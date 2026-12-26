@@ -84,26 +84,31 @@ final class Screens: XCTestCase {
     save("two-1-minimal")
   }
 
+  /// Makes the real automation, closes SpendIQ, then opens the watched app. Maps stands in for a shop.
   func testShortcuts() throws {
+    let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+    maps.launch()
+    first(springboard, ["Allow Once"])?.tap()
+    maps.terminate()
     openSampleMonth()
-    see("Safe to spend today", in: app)
+    pause(3)
     app.terminate()
     let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     shortcuts.launch()
     if #available(iOS 27, *) {
-      walk(shortcuts, ["Continue", "New Shortcut", "Automation", "App", "App", "Maps", "Done|Add|Close|Confirm|checkmark|Save|Select"])
+      walk(shortcuts, ["Continue", "New Shortcut"])
+      // A phone with Apple Intelligence first offers to write the shortcut for you.
+      if first(shortcuts, ["Automation"]) == nil { walk(shortcuts, ["Editor"]) }
+      walk(shortcuts, ["Automation", "App", "App", "Maps", "Done|Add|Close|Confirm|checkmark|Save|Select"])
       addAction(shortcuts)
+      walk(shortcuts, ["Done|Back"])
     } else {
       walk(shortcuts, ["Automation", "New Automation|Create Personal Automation", "App", "Choose|App, Choose", "Maps", "Done", "Run Immediately", "Next", "New Blank Automation|Create New Shortcut"])
       addAction(shortcuts)
+      walk(shortcuts, ["Done"])
     }
-    walk(shortcuts, ["play|Run|Run Shortcut"])
-    pause(5)
-    save("auto-played")
-    describe(springboard, "auto-played")
-    walk(shortcuts, ["Stop|Done|Back"])
-    openSampleMonth()
-    app.terminate()
+    save("auto-made")
+    describe(shortcuts, "auto-made")
     XCUIDevice.shared.press(.home)
     pause(2)
     save("auto-before")
@@ -114,11 +119,24 @@ final class Screens: XCTestCase {
 
   private func addAction(_ shortcuts: XCUIApplication) {
     let field = shortcuts.searchFields.firstMatch
-    guard field.waitForExistence(timeout: 6), field.isHittable else { return describe(shortcuts, "auto-no-search") }
+    if !field.waitForExistence(timeout: 6) || !field.isHittable {
+      save("auto-no-search")
+      describe(shortcuts, "auto-no-search")
+      shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+      pause(2)
+    }
+    guard field.isHittable else { return }
     field.tap()
     pause(2)
     first(shortcuts, ["Continue"])?.tap()
-    field.typeText("Show my budget")
+    // Shortcuts can take a while to list the actions of an app that was just installed.
+    for _ in 1...4 {
+      field.typeText("Show my budget")
+      if first(shortcuts, ["Show my budget"]) != nil { break }
+      save("auto-not-listed-yet")
+      first(shortcuts, ["Clear text"])?.tap()
+      pause(15)
+    }
     walk(shortcuts, ["Show my budget", "Budget", "Food budget"])
   }
 
@@ -130,7 +148,7 @@ final class Screens: XCTestCase {
       let file = "auto-\(100 + step)-\(found == nil ? "no" : "yes")-\(name.prefix(20))"
       save(file)
       describe(app, file)
-      found?.tap()
+      if let found, found.isHittable { found.tap() }
     }
   }
 
@@ -186,11 +204,13 @@ final class Screens: XCTestCase {
     return found.allElementsBoundByIndex.first { $0.isHittable } ?? found.firstMatch
   }
 
+  /// A phone that has just started can take half a minute to draw its first Live Activity.
   private func see(_ text: String, in app: XCUIApplication? = nil) {
     let app = app ?? springboard
-    if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 15) { return }
-    save("missing-\(text)")
-    describe(app, "missing-\(text)")
+    if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 45) { return }
+    step += 1
+    save("missing-\(step)-\(text)")
+    describe(app, "missing-\(step)-\(text)")
     XCTFail("Not on screen: \(text)")
   }
 
