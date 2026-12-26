@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { mergeSpends } from '../../app/src/core/money.ts';
 import { seedSpends } from '../../app/src/core/seed.ts';
 import { forwardedIp, memoryLimit } from '../src/limit.ts';
+import { mockProvider } from '../src/mock.ts';
 import { readSettings } from '../src/settings.ts';
 import { clip, makeApp, pdf, PNG, post, speak } from './helpers.ts';
 
@@ -118,4 +119,31 @@ test('only listed origins may call from a browser, including when a call fails',
 
 test('live mode refuses to start without a key', () => {
   assert.throws(() => readSettings({ SARVAM_MODE: 'live' }), /SARVAM_API_KEY/);
+});
+
+test('live authorization precedes charging, and all clients share the daily ceiling', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-26T23:59:59Z') });
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', APP_TOKEN: 'demo', DAILY_LIMIT: '1' });
+  const server = makeApp({ settings, provider: mockProvider, clientIp: (c) => c.req.header('ip')! });
+  const send = (ip: string, authorization = 'Bearer demo') => server.request('/v1/speak', {
+    method: 'POST', headers: { ip, authorization }, body: JSON.stringify({ text: 'hello', lang: 'en-IN' }),
+  });
+  assert.equal((await server.request('/health')).status, 200);
+  assert.equal((await send('a', '')).status, 401);
+  assert.equal((await send('a', 'Bearer dem')).status, 401);
+  assert.equal((await send('a')).status, 204);
+  const blocked = await send('b');
+  assert.equal(blocked.status, 429);
+  assert.equal((await blocked.json()).retryable, false);
+  t.mock.timers.tick(1000);
+  assert.equal((await send('b')).status, 204);
+});
+
+test('only valid live requests count, documents cost five and the token is optional', async () => {
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', DAILY_LIMIT: '5' });
+  const server = makeApp({ settings, provider: mockProvider });
+  assert.equal((await post(server, '/v1/ask', {})).status, 422);
+  assert.equal((await post(server, '/v1/documents', { kind: 'receipt', file: PNG })).status, 200);
+  assert.equal((await post(server, '/v1/purchase', { text: 'tea' })).status, 429);
+  assert.throws(() => readSettings({ DAILY_LIMIT: '-1' }));
 });

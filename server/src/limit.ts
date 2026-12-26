@@ -30,3 +30,20 @@ export function forwardedIp(header: string | undefined, trustedProxies: number):
   if (!trustedProxies || !header) return undefined;
   return header.split(',').map((s) => s.trim()).at(-trustedProxies) || undefined;
 }
+
+type Usage = { day: string; spent: number };
+type Storage = { get(key: string): Usage | undefined; put(key: string, value: Usage): void };
+
+/** Synchronous so two clients can't both take the last unit. */
+export function dailyLimit(max: number, storage?: Storage) {
+  let memory: Usage | undefined;
+  return (cost: number) => {
+    const day = new Date().toISOString().slice(0, 10);
+    const last = storage ? storage.get('usage') : memory;
+    const spent = (last?.day === day ? last.spent : 0) + cost;
+    if (spent > max) return false;
+    if (storage) storage.put('usage', { day, spent });
+    else memory = { day, spent };
+    return true;
+  };
+}

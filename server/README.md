@@ -1,10 +1,10 @@
 # SpendIQ server
 
 Turns what a user says or uploads into structured data for the app. It is the only place that holds the Sarvam key.
-It keeps nothing: no database, no logins, and no logs of what people said or sent. It never sees balances or budgets.
+It keeps only usage counters, with no logins or logs of what people said or sent. It never sees balances or budgets.
 
-It imports the parser and types straight from `../app/src`, so the app and the server always agree. The code uses only
-web-standard APIs and runs on Node and on Cloudflare Workers.
+It imports the parser and types straight from `../app/src`, so the app and the server always agree. It runs on Node and on
+Cloudflare Workers with Node compatibility for constant-time token comparison.
 
 ## Run
 
@@ -37,6 +37,8 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
+- A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
+  A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
 - If a language model fails, the app's offline parser answers instead, as long as there is text to read.
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
@@ -47,10 +49,27 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 |---|---|---|
 | `SARVAM_MODE` | `mock` | `mock` is offline and always gives the same answer. `live` calls Sarvam |
 | `SARVAM_API_KEY` | | Needed in live mode |
+| `DAILY_LIMIT` | `100` | Live request units across all clients per UTC day. Zero blocks live requests |
+| `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |
 | `CORS_ORIGINS` | `http://localhost:8081` | Browser origins allowed to call the server, separated by commas |
 | `RATE_LIMIT_PER_MINUTE` | `30` | Calls per IP address. A document counts as 5. Node only: on Cloudflare it is in `wrangler.jsonc` |
 | `TRUSTED_PROXIES` | `0` | Reverse proxies in front of Node. Set 1 on most hosts, or everyone shares one limit |
 | `PORT` | `8787` | Node only |
+
+## Protecting live credits
+
+The minute limit slows one IP. CORS only controls browsers. To block casual unauthenticated use, set a long random
+`APP_TOKEN` and send `Authorization: Bearer <token>` over HTTPS. On Workers use `npx wrangler secret put APP_TOKEN`.
+A token embedded in an app can be extracted and replayed. Keep the Sarvam key on the server.
+
+The daily ceiling limits damage even with many IPs or a leaked token. Each valid live request reserves one unit
+before calling Sarvam, or five for a document. Failed calls still count. This approximates cost because retries,
+audio length and page counts vary. At the limit, HTTP 429 with `retryable: false` tells the app to switch offline.
+Health checks, preflight and mock mode are free.
+
+Node counts in memory in one process. Restarts reset it and replicas have separate counters, so the ceiling is
+approximate across restarts or multiple processes. Workers share one SQLite-backed Durable Object across locations.
+Its synchronous update persists only the UTC date and total. Deploy the binding and migration in `wrangler.jsonc`.
 
 ## Cloudflare Workers
 
