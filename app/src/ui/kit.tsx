@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Pressable, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import type { CategoryIcon } from '../core/types.ts';
 import { rupees } from '../core/format.ts';
 import { Icon, type IconName } from './Icon.tsx';
@@ -23,15 +23,16 @@ export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: str
 export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...rest }: TProps) {
   const isDeva = DEVANAGARI.test(flat(children));
   const s = SIZES[size];
+  const own = StyleSheet.flatten(style);
   return (
     <Text
       {...rest}
       style={[
         s,
         { fontFamily: isDeva ? deva[w] : font[w], color, fontVariant: ['tabular-nums'] },
-        // Devanagari needs room above the headline and loses clarity with tight tracking.
-        isDeva && { letterSpacing: 0, lineHeight: Math.round((s.fontSize ?? 15) * 1.42) },
         style,
+        // Devanagari needs room above the headline and loses clarity with tight tracking, whatever size a screen picks.
+        isDeva && { letterSpacing: 0, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round((own?.fontSize ?? s.fontSize ?? 15) * 1.42)) },
       ]}>
       {children}
     </Text>
