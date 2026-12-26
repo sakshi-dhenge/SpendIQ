@@ -69,18 +69,22 @@ const half = new Set(['साढे', 'साडे', 'sadhe', 'sade', 'sarhe', 
 // Keep unsupported fractions in the phrase so "sava teen sau" can't become 300.
 const unsupported = new Set(['sava', 'sawa', 'सवा', 'सव्वा', 'paune', 'paun', 'पौने', 'पावणे', 'half', 'quarter']);
 const scales = new Map<string, number>();
-for (const w of ['hundred', 'sau', 'so', 'सौ', 'शे']) scales.set(w, 100);
+for (const w of ['hundred', 'sau', 'सौ', 'शे']) scales.set(w, 100);
 for (const w of ['thousand', 'k', 'hazar', 'hajar', 'hzar', 'हजार']) scales.set(w, 1000);
 for (const w of ['lakh', 'lakhs', 'lac', 'लाख']) scales.set(w, 100_000);
 for (const w of ['crore', 'crores', 'karod', 'karor', 'करोड', 'कोटी']) scales.set(w, 10_000_000);
 
-const currency = new Set(['rupees', 'rupee', 'rupaye', 'rs', 'inr', '₹', 'रुपये', 'रुपए', 'रुपयांची', 'रुपयांचा', 'रुपयांचे', 'रु', 'rupay'].map(key));
-const afterPrice = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', '"']);
-const fillers = new Set(['for', 'of', 'the', 'a', 'and', ...afterPrice]);
+const currency = new Set(['rupees', 'rupee', 'rupaye', 'rs', 'inr', '₹', 'रुपये', 'रुपए', 'रुपयांची', 'रुपयांचा', 'रुपयांचे', 'रु', 'rupay', 'bucks'].map(key));
+/** Words that usually sit next to a price: "for 500", "500 ka", "पाचशे ला". */
+const beforePrice = new Set(['for', 'at', 'worth', 'cost', 'costs']);
+const afterPrice = new Set(['ka', 'ki', 'ke', 'mein', 'me', 'wala', 'wali', 'wale', 'का', 'की', 'के', 'में', 'वाला', 'वाली', 'वाले', 'ला'].map(key));
+const fillers = new Set(['for', 'of', 'the', 'a', 'and', 'ka', 'ki', 'ke', 'का', 'की', 'के', '"']);
+/** Marathi joins these to the number: हजारला, पाचशेची, हजारात. */
+const joined = /(ा?)(ला|ची|चा|चे|चं|च्या|मध्ये|पर्यंत|त)$/;
 
 const tidy = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966))
   .replace(/(\d),(?=\d)/g, '$1').replace(/\.(?!\d)|(?<!\d)\./g, ' ')
-  .replace(/["“”]/g, ' " ').replace(/₹/g, ' ₹ ').replace(/(\d)(k)\b/gi, '$1 $2');
+  .replace(/["“”]/g, ' " ').replace(/₹/g, ' ₹ ').replace(/(\d)(?=\p{L})/gu, '$1 ');
 
 export const tokens = (s: string) => tidy(s).split(/[^\p{L}\p{M}\p{N}₹."]+/u).filter(Boolean);
 
@@ -94,7 +98,13 @@ function expand(w: string): string[] {
   if (w === 'शंभर') return ['एक', 'शे'];
   if (w.startsWith('साडे') && w.length > 4) return ['साडे', ...expand(w.slice(4))];
   const prefix = w.slice(0, -2);
-  return w.endsWith('शे') && units.has(prefix) ? [prefix, 'शे'] : [w];
+  if (w.endsWith('शे') && units.has(prefix)) return [prefix, 'शे'];
+  const stem = w.replace(joined, '');
+  if (stem !== w && !numeric(w)) {
+    const parts = expand(stem);
+    if (parts.every(numeric)) return [...parts, 'ला'];
+  }
+  return [w];
 }
 const numeric = (w: string) => value(w) !== undefined || scales.has(w) || half.has(w) || unsupported.has(w);
 
@@ -136,28 +146,51 @@ function phrase(words: string[]) {
   return Number.isSafeInteger(rounded) ? rounded : 0;
 }
 
-export function readAmount(text: string): number {
+/** Romanised numbers that are also everyday words: "tera" is 13 and "your", "bara" is 12 and "big". */
+const doubtful = new Set(['tera', 'bara', 'sath']);
+
+/** `sure` is 2 beside a currency word, 1 beside a price word and 0 on its own. */
+type Amount = { value: number; sure: 0 | 1 | 2; doubt: boolean };
+
+/** Every number that could be a price. Undefined when one of them can't be read safely. */
+function amounts(text: string): Amount[] | undefined {
   const words = tokens(text).map((w) => key(w.toLowerCase())).flatMap(expand);
-  let price = 0;
+  const found: Amount[] = [];
   for (let i = 0; i < words.length;) {
-    if (!numeric(words[i])) {
+    // "Coke ke saath" means "with a coke", not sixty.
+    if (!numeric(words[i]) || (words[i] === 'sath' && words[i - 1] === 'ke')) {
       i++;
       continue;
     }
     const start = i++;
-    while (numeric(words[i]) || words[i] === 'and') i++;
+    while (numeric(words[i]) || (words[i] === 'and' && numeric(words[i + 1]))) i++;
     const part = words.slice(start, i);
-    const marked = currency.has(words[start - 1]) || currency.has(words[i]);
-    // A count before an item ("do pizza") is never evidence of a price.
-    if (!marked && i < words.length && !afterPrice.has(words[i])) {
-      if (part.length > 1 || !Number.isInteger(value(part[0])) || ['or', 'या', 'किंवा'].includes(words[i])) return 0;
-      continue;
-    }
-    if (price || (start && scales.has(part[0]) && !currency.has(words[start - 1]))) return 0;
-    price = phrase(part);
-    if (!price) return 0;
+    const [before, after] = [words[start - 1], words[i]];
+    // "Half biryani" is a portion.
+    if (part.every((w) => unsupported.has(w))) continue;
+    if (after === 'and' && i === words.length - 1) return undefined;
+    const value = phrase([...part]);
+    if (!value) return undefined;
+    const sure = currency.has(before) || currency.has(after) ? 2 : beforePrice.has(before) || afterPrice.has(after) ? 1 : 0;
+    // A small number with no currency beside it is a count, a size or a time: "do pizza", "7 baje".
+    if (sure === 2 || value >= 10) found.push({ value, sure, doubt: part.length === 1 && doubtful.has(part[0]) });
   }
-  return price;
+  return found;
+}
+
+/** Every price that was really said, so a model's answer can be checked against it. */
+export const saidPrices = (text: string) => amounts(text)?.map((a) => a.value) ?? [];
+
+/** The price, or 0 when none was said or when it isn't clear which number it is. The app then asks. */
+export function readAmount(text: string): number {
+  const all = amounts(text) ?? [];
+  const only = (xs: Amount[]) => (new Set(xs.map((a) => a.value)).size === 1 ? xs[0].value : 0);
+  for (const sure of [2, 1] as const) {
+    const near = all.filter((a) => a.sure === sure);
+    if (near.length) return only(near);
+  }
+  const clear = all.filter((a) => !a.doubt);
+  return only(clear.length ? clear : all);
 }
 
 export function guessCategory(text: string, cats: CategoryHint[]): string | undefined {

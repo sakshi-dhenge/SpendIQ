@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { guessCategory, parsePurchase, readAmount, routeQuestion, tokens } from '../../app/src/services/parse.ts';
+import { guessCategory, parsePurchase, routeQuestion, saidPrices, tokens } from '../../app/src/services/parse.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
@@ -39,14 +39,14 @@ const names = (categories: CategoryHint[]) => [...new Set(categories.map((c) => 
 const byName = (categories: CategoryHint[], name: unknown) =>
   typeof name === 'string' ? categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.id : undefined;
 
-// The full utterance disambiguates counts. A quote must also match complete tokens.
+/** The model decides which number is the price. It counts only if that number was really said. */
 export function saidAmount({ amount, amount_words }: Found, heard: string[]): number {
   const price = wholeRupees(amount);
   const sources = heard.filter((s) => s.trim());
-  if (!price || !sources.length || sources.some((s) => readAmount(s) !== price)) return 0;
+  if (!price || !sources.length || sources.some((s) => !saidPrices(s).includes(price))) return 0;
   const quote = amount_words?.trim();
   if (!quote) return price;
-  if (readAmount(quote) !== price) return 0;
+  if (!saidPrices(quote).includes(price)) return 0;
   const words = (s: string) => ` ${tokens(s.toLowerCase()).join(' ')} `;
   return sources.some((s) => words(s).includes(words(quote))) ? price : 0;
 }

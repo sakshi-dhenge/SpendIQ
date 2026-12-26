@@ -1,7 +1,8 @@
 # SpendIQ server
 
 Turns what a user says or uploads into structured data for the app. It is the only place that holds the Sarvam key.
-It keeps only usage counters, with no logins or logs of what people said or sent. It never sees balances or budgets.
+It keeps only usage counters, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
+read aloud can include an amount, such as what's left per day.
 
 It imports the parser and types straight from `../app/src`, so the app and the server always agree. It runs on Node and on
 Cloudflare Workers with Node compatibility for constant-time token comparison.
