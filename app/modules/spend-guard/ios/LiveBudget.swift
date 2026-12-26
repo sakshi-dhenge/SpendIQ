@@ -13,8 +13,8 @@ public enum LiveBudget {
 
   private typealias Live = Activity<BudgetAttributes>
   private static var ending: Task<Void, Never>?
-  /// ActivityKit's own copy can still hold the previous category just after an update.
-  private static var shown: String?
+  /// ActivityKit's own copy can still hold the previous category and time just after an update.
+  private static var shown: (category: String, until: Date)?
 
   /// Today's budgets, for the list in Shortcuts.
   public static var budgets: [(id: String, name: String)] {
@@ -24,11 +24,9 @@ public enum LiveBudget {
   /// iOS allows this only while the app is open or inside a LiveActivityIntent.
   public static func show(_ categoryId: String) async throws {
     guard let pill = GuardConfig.saved?.today[categoryId] else { throw BudgetNotReady() }
-    shown = categoryId
-    let content = ActivityContent(
-      state: BudgetAttributes.ContentState(categoryId: categoryId, pill: pill),
-      staleDate: .now + lifetime
-    )
+    let until = Date.now + lifetime
+    shown = (categoryId, until)
+    let content = ActivityContent(state: BudgetAttributes.ContentState(categoryId: categoryId, pill: pill), staleDate: until)
     let live: Live
     if let current = Live.activities.first(where: { $0.activityState == .active }) {
       live = current
@@ -44,6 +42,7 @@ public enum LiveBudget {
 
   public static func hide() async {
     ending?.cancel()
+    shown = nil
     for live in Live.activities { await live.end(nil, dismissalPolicy: .immediate) }
   }
 
@@ -51,18 +50,15 @@ public enum LiveBudget {
   static func save(_ json: String) async throws {
     try GuardConfig.save(json)
     guard let live = Live.activities.first(where: { $0.activityState == .active }) else { return }
-    let categoryId = shown ?? live.content.state.categoryId
+    let categoryId = shown?.category ?? live.content.state.categoryId
     guard let pill = GuardConfig.saved?.today[categoryId] else { return await hide() }
     let state = BudgetAttributes.ContentState(categoryId: categoryId, pill: pill)
     guard state != live.content.state else { return }
-    await live.update(ActivityContent(
-      state: state,
-      staleDate: live.content.staleDate
-    ))
+    await live.update(ActivityContent(state: state, staleDate: shown?.until ?? live.content.staleDate))
   }
 
   static func endExpired() async {
-    for live in Live.activities where (live.content.staleDate ?? .distantFuture) <= .now {
+    for live in Live.activities where (shown?.until ?? live.content.staleDate ?? .distantFuture) <= .now {
       await live.end(nil, dismissalPolicy: .immediate)
     }
   }
