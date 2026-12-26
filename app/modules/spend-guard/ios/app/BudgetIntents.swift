@@ -1,5 +1,5 @@
 import AppIntents
-import SpendGuard
+internal import SpendGuard
 
 // These live in the app target, because Shortcuts only lists the intents it finds there.
 
