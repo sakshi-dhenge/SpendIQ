@@ -36,7 +36,8 @@ struct BudgetLiveActivity: Widget {
           }
         }
       } compactLeading: {
-        CategoryIcon(pill: pill).font(.system(size: 15, weight: .semibold))
+        // Symbols stand taller than digits of the same size, so this is what makes the two look equal.
+        CategoryIcon(pill: pill).font(.system(size: 13, weight: .semibold))
       } compactTrailing: {
         // Past its time, the island shrinks to the icon until the app can end it.
         if !context.isStale {
@@ -74,6 +75,8 @@ private struct LockScreenBudget: View {
       }
     }
     .padding(16)
+    // The tint alone lets the wallpaper through.
+    .background(.black)
   }
 }
 

@@ -22,12 +22,10 @@ public final class SpendGuardAppDelegate: ExpoAppDelegateSubscriber {
   #if targetEnvironment(simulator)
   /// Lets the screenshot tests show any amount in any language. Left out of builds for a real phone.
   private func showFixture() {
-    let env = ProcessInfo.processInfo.environment
-    guard let json = env["SPENDIQ_CONFIG"], let category = env["SPENDIQ_CATEGORY"] else { return }
+    guard let category = ProcessInfo.processInfo.environment["SPENDIQ_CATEGORY"] else { return }
     NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
       Task { @MainActor in
         do {
-          try await LiveBudget.save(json)
           try await LiveBudget.show(category)
         } catch {
           NSLog("SpendIQ fixture failed: \(error)")

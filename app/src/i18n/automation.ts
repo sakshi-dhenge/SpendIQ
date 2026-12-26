@@ -1,12 +1,13 @@
 import type { Lang } from '../core/types.ts';
 
-/** `apps` is a ready list such as "Swiggy, Zomato". Names in quotes are what the Shortcuts app shows, so they stay in English. */
+/** Names in quotes are what the Shortcuts app shows, so they stay in English. */
 type Copy = {
   title: string;
   note: string;
   start: string;
   pick: string;
-  show: (apps: string, budget: string) => string;
+  /** Followed by a list of which apps use which budget. */
+  show: string;
   hide: string;
   open: string;
   tryIt: string;
@@ -15,32 +16,32 @@ type Copy = {
 export const automationCopy: Record<Lang, Copy> = {
   'en-IN': {
     title: 'Show it when a shop opens',
-    note: 'iPhone lets only you set this up. It takes a minute, once.',
+    note: 'iPhone lets only you set this up. It takes a few minutes, once.',
     start: 'In Shortcuts, open “Automation” and tap +.',
-    pick: 'Choose “App”, pick the apps below, then “Is Opened” and “Run Immediately”.',
-    show: (apps, budget) => `${apps}: add “Show my budget” and choose ${budget}.`,
-    hide: 'To clear it when you leave, make one more with “Is Closed” and “Hide my budget”.',
+    pick: 'Choose “App”, pick your apps, then “Is Opened” and “Run Immediately”.',
+    show: 'Add “Show my budget” and pick the budget for those apps. Make one for each line:',
+    hide: 'Last, make one for all the apps with “Is Closed” and “Hide my budget”, so it clears when you leave.',
     open: 'Open Shortcuts',
-    tryIt: 'Then go to your Home Screen to see it. It leaves by itself after a few minutes.',
+    tryIt: 'Then go to your Home Screen to see it. The amount goes away by itself after a few minutes.',
   },
   'hi-IN': {
     title: 'शॉपिंग ऐप खुलते ही दिखे',
-    note: 'iPhone में यह सिर्फ़ आप चालू कर सकते हैं। बस एक मिनट, एक ही बार।',
+    note: 'iPhone में यह सिर्फ़ आप चालू कर सकते हैं। बस कुछ मिनट, एक ही बार।',
     start: 'Shortcuts में “Automation” खोलिए और + पर टैप कीजिए।',
-    pick: '“App” चुनिए, नीचे के ऐप चुनिए, फिर “Is Opened” और “Run Immediately”।',
-    show: (apps, budget) => `${apps}: “Show my budget” जोड़िए और ${budget} चुनिए।`,
-    hide: 'ऐप से निकलते ही हटाना हो तो एक और बनाइए: “Is Closed” और “Hide my budget”।',
+    pick: '“App” चुनिए, अपने ऐप चुनिए, फिर “Is Opened” और “Run Immediately”।',
+    show: '“Show my budget” जोड़िए और उन ऐप का बजट चुनिए। हर लाइन के लिए एक बनाइए:',
+    hide: 'आख़िर में सब ऐप के लिए एक और: “Is Closed” और “Hide my budget”, ताकि निकलते ही हट जाए।',
     open: 'Shortcuts खोलें',
-    tryIt: 'फिर होम स्क्रीन पर जाकर देखिए। कुछ मिनट में यह अपने आप हट जाता है।',
+    tryIt: 'फिर होम स्क्रीन पर जाकर देखिए। कुछ मिनट में रकम अपने आप हट जाती है।',
   },
   'mr-IN': {
     title: 'शॉपिंग अॅप उघडताच दिसेल',
-    note: 'iPhone वर हे फक्त तुम्हीच सुरू करू शकता. एकच मिनिट, एकदाच.',
+    note: 'iPhone वर हे फक्त तुम्हीच सुरू करू शकता. थोडी मिनिटं लागतात, एकदाच.',
     start: 'Shortcuts मध्ये “Automation” उघडा आणि + वर टॅप करा.',
-    pick: '“App” निवडा, खालची अॅप्स निवडा, मग “Is Opened” आणि “Run Immediately”.',
-    show: (apps, budget) => `${apps}: “Show my budget” जोडा आणि ${budget} निवडा.`,
-    hide: 'अॅपमधून बाहेर पडताच हटवायचं असेल तर आणखी एक बनवा: “Is Closed” आणि “Hide my budget”.',
+    pick: '“App” निवडा, तुमची अॅप्स निवडा, मग “Is Opened” आणि “Run Immediately”.',
+    show: '“Show my budget” जोडा आणि त्या अॅप्सचं बजेट निवडा. प्रत्येक ओळीसाठी एक बनवा:',
+    hide: 'शेवटी सगळ्या अॅप्ससाठी आणखी एक: “Is Closed” आणि “Hide my budget”, म्हणजे बाहेर पडताच ते जाईल.',
     open: 'Shortcuts उघडा',
-    tryIt: 'मग होम स्क्रीनवर जाऊन बघा. काही मिनिटांत ते आपोआप जातं.',
+    tryIt: 'मग होम स्क्रीनवर जाऊन बघा. काही मिनिटांत रक्कम आपोआप जाते.',
   },
 };

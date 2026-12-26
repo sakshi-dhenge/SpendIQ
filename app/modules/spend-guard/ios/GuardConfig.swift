@@ -9,7 +9,13 @@ struct GuardConfig: Decodable {
   private let days: [[String: Pill]]
 
   static var saved: GuardConfig? {
-    store.string(forKey: key).flatMap { try? JSONDecoder().decode(GuardConfig.self, from: Data($0.utf8)) }
+    #if targetEnvironment(simulator)
+    // The screenshot tests can put any amount in any language in place of the saved one.
+    let json = ProcessInfo.processInfo.environment["SPENDIQ_CONFIG"] ?? store.string(forKey: key)
+    #else
+    let json = store.string(forKey: key)
+    #endif
+    return json.flatMap { try? JSONDecoder().decode(GuardConfig.self, from: Data($0.utf8)) }
   }
 
   static func save(_ json: String) throws {

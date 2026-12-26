@@ -3,8 +3,8 @@ import { WATCHABLE } from '../core/apps.ts';
 import { automationCopy } from '../i18n/automation.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useStore } from '../state/store.ts';
-import { Button, Card, T } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { Card, T, Tap } from '../ui/kit.tsx';
+import { c, radius } from '../ui/tokens.ts';
 
 /** iPhone only: how to make the Shortcuts automation that shows the budget when a watched app opens. */
 export function AutomationSteps() {
@@ -13,18 +13,26 @@ export function AutomationSteps() {
   const watched = WATCHABLE.filter((a) => profile.watchedApps.includes(a.pkg));
   const perBudget = categories.flatMap((k) => {
     const apps = watched.filter((a) => a.categoryId === k.id).map((a) => a.name);
-    return apps.length ? [t.show(apps.join(', '), categoryWords(profile.lang, k).budget)] : [];
+    return apps.length ? [{ apps: apps.join(', '), budget: categoryWords(profile.lang, k).budget }] : [];
   });
   return (
     <Card style={{ padding: 16, gap: 14 }}>
       <View><T w="m">{t.title}</T><T size="small" color={c.sub}>{t.note}</T></View>
-      {[t.start, t.pick, perBudget, t.hide].map((step, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
+      {[t.start, t.pick, t.show, t.hide].map((step, i) => (
+        <View key={step} style={{ flexDirection: 'row', gap: 12 }}>
           <T w="s" color={c.sub} style={{ width: 14 }}>{i + 1}</T>
-          <View style={{ flex: 1, gap: 4 }}>{[step].flat().map((line) => <T key={line}>{line}</T>)}</View>
+          <View style={{ flex: 1, gap: 6 }}>
+            <T>{step}</T>
+            {step === t.show ? perBudget.map((b) => (
+              <View key={b.apps} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <T size="small" color={c.sub} style={{ flexShrink: 1 }}>{b.apps}</T>
+                <T size="small" w="m">{b.budget}</T>
+              </View>
+            )) : null}
+          </View>
         </View>
       ))}
-      <Button label={t.open} onPress={() => void Linking.openURL('shortcuts://')} />
+      <Tap onPress={() => void Linking.openURL('shortcuts://')} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.open}</T></Tap>
     </Card>
   );
 }
