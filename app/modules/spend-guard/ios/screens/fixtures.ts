@@ -1,0 +1,24 @@
+import { budgetState } from '../../../../src/core/money.ts';
+import { seedCategories } from '../../../../src/core/seed.ts';
+import type { Lang } from '../../../../src/core/types.ts';
+import { pillFor } from '../../../../src/moment/pillData.ts';
+
+const on26th = new Date('2026-12-26T21:00:00');
+
+function fixture(name: string, lang: Lang, category: string, limit: number, spent: number) {
+  const c = seedCategories.find((k) => k.id === category)!;
+  const config = { from: 0, days: [{ [category]: pillFor(c, budgetState(limit, spent, on26th), lang) }] };
+  return { name, category, config: JSON.stringify(config) };
+}
+
+console.log(JSON.stringify([
+  fixture('en-840', 'en-IN', 'food', 3000, 2160),
+  fixture('hi-840', 'hi-IN', 'food', 3000, 2160),
+  fixture('mr-840', 'mr-IN', 'groceries', 3000, 2160),
+  fixture('en-over', 'en-IN', 'food', 5000, 5160),
+  fixture('hi-over', 'hi-IN', 'groceries', 5000, 5160),
+  fixture('mr-over', 'mr-IN', 'food', 5000, 5160),
+  fixture('en-low', 'en-IN', 'travel', 5000, 4160),
+  fixture('en-12500', 'en-IN', 'shopping', 20000, 7500),
+  fixture('mr-100000', 'mr-IN', 'groceries', 150000, 50000),
+]));

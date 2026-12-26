@@ -1,0 +1,96 @@
+name: iOS screens
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-live]
+    paths: ['app/**', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+        shell: bash
+    env:
+      CI: '1'
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      SCREENS: modules/spend-guard/ios/screens
+      OUT: ${{ github.workspace }}/screens
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # A change to the screenshot test alone reuses the app that is already built.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: built
+        with:
+          path: app/build/SpendIQ.app
+          key: ios-app-${{ hashFiles('app/**', '!app/modules/spend-guard/ios/screens/**', '!app/modules/spend-guard/android/**') }}
+
+      - name: Generate the iOS project
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+
+      # "-" signs for the simulator only. It needs no Apple account and keeps the App Group.
+      - name: Build the app for the simulator
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p build "$OUT"
+          xcodebuild build -workspace ios/SpendIQ.xcworkspace -scheme SpendIQ -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/derived \
+            ARCHS=arm64 CODE_SIGN_IDENTITY=- > "$OUT/build.log" 2>&1 \
+            || { grep -E 'error:|BUILD FAILED' "$OUT/build.log" | sort -u | head -40; exit 1; }
+          ditto build/derived/Build/Products/Release-iphonesimulator/SpendIQ.app build/SpendIQ.app
+
+      # iOS shows its minimal layout only when two apps have an activity, so install a renamed copy as the second one.
+      - name: Install the app and a second copy
+        run: |
+          mkdir -p "$OUT"
+          phone=$(xcrun simctl create Screens 'iPhone 17 Pro' com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          copy="$RUNNER_TEMP/Second.app"
+          ditto build/SpendIQ.app "$copy"
+          widget="$copy/PlugIns/BudgetWidget.appex"
+          plutil -replace CFBundleIdentifier -string com.spendiq.second "$copy/Info.plist"
+          plutil -remove CFBundleURLTypes "$copy/Info.plist"
+          plutil -replace CFBundleIdentifier -string com.spendiq.second.widget "$widget/Info.plist"
+          codesign --force --sign - --preserve-metadata=entitlements "$widget"
+          codesign --force --sign - --preserve-metadata=entitlements "$copy"
+          xcrun simctl install "$phone" build/SpendIQ.app
+          xcrun simctl install "$phone" "$copy"
+
+      - name: Photograph the budget
+        run: |
+          node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
+          ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+            -destination "id=$PHONE" -resultBundlePath "$RUNNER_TEMP/screens.xcresult" 2>&1 | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-screens
+          path: screens
+          retention-days: 14
