@@ -6,6 +6,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { dayKey, mergeSpends } from '../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
+import type { NudgeLog } from '../nudges/plan.ts';
 
 type Data = {
   /** Sample data runs on its own clock, so the demo month never empties out. */
@@ -21,6 +22,10 @@ type Data = {
   wishes: Wish[];
   /** Traits the user said are wrong. They stay hidden. */
   forgotten: string[];
+  /** Whether the phone may speak up on its own. */
+  nudges: boolean;
+  /** What it has said and is about to say, so a new plan never repeats itself. */
+  nudgeLog: NudgeLog[];
 };
 
 type Actions = {
@@ -36,13 +41,14 @@ type Actions = {
   importSpends(s: Spend[]): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
   forget(traitId: string): void;
+  setNudges(on: boolean): void;
   finishSetup(demo: boolean): void;
   resetDemo(): void;
   setDemoClock(iso: string): void;
 };
 
 const demoData = (): Data => ({
-  demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [],
+  demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [],
 });
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -75,12 +81,13 @@ export const useStore = create<Data & Actions>()(
       recategorise: (sid, categoryId) =>
         set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
+      setNudges: (nudges) => set({ nudges }),
       finishSetup: (demo) =>
         set((s) =>
           demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
-      resetDemo: () => set({ ...demoData(), ready: true }),
+      resetDemo: () => set((s) => ({ ...demoData(), ready: true, nudges: s.nudges })),
     }),
     {
       name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage),

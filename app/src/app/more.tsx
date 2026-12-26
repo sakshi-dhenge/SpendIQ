@@ -6,6 +6,7 @@ import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
+import { NudgeSettings } from '../features/NudgeSettings.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Badge, Card, T, Tap } from '../ui/kit.tsx';
 import { c, radius } from '../ui/tokens.ts';
@@ -20,6 +21,7 @@ export default function More() {
   const rows: { href: Href; icon: IconName; title: string; note: string }[] = [
     { href: '/add', icon: 'upload', title: 'Add spending', note: 'Statements, screenshots, receipts' },
     { href: '/repeats', icon: 'repeat', title: 'Repeat charges', note: due.length ? `${due.length} found, ${rupees(due.reduce((n, u) => n + u.amount, 0))} a month` : 'None found yet' },
+    { href: '/groceries', icon: 'groceries', title: 'Compare groceries', note: 'The same basket at three sample shops' },
     { href: '/wishlist', icon: 'clock', title: 'Wishlist', note: s.wishes.length ? `${s.wishes.length} waiting` : 'Things you chose to wait on' },
     { href: '/shop', icon: 'food', title: 'See the bubble at work', note: 'Try it on a pretend food app' },
     { href: { pathname: '/setup', params: { step: '5' } }, icon: 'phone', title: 'Bubble and permissions', note: 'Apps to watch and what I can see' },
@@ -47,6 +49,7 @@ export default function More() {
           </Tap>
         ))}
       </Card>
+      <NudgeSettings />
       <Card style={{ padding: 16, gap: 12 }}>
         <T w="s">The coach speaks</T>
         <View style={{ flexDirection: 'row', gap: 6 }}>

@@ -30,6 +30,14 @@
       "expo-router",
       "expo-font",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#111413",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "SpendIQ listens only while you hold the button, to hear what you are buying."
