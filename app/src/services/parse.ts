@@ -9,52 +9,155 @@ const WORDS: Record<string, string[]> = {
   travel: ['cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास'],
 };
 
-const UNITS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
-  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10,
-  एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, छह: 6, सात: 7, आठ: 8, नौ: 9, दस: 10,
-  दोन: 2, पाच: 5, सहा: 6, नऊ: 9, दहा: 10,
-};
-const SCALE: Record<string, number> = { hundred: 100, sau: 100, सौ: 100, शंभर: 100, thousand: 1000, hazaar: 1000, hazar: 1000, हज़ार: 1000, हजार: 1000, k: 1000 };
-const MONEY = new Set(['rupees', 'rupee', 'rupaye', 'rs', '₹', 'रुपये', 'रुपए', 'रुपयांची', 'rupay', 'for', 'of', 'the', 'a', 'and', 'ka', 'ki', 'ke', 'का', 'की', 'के']);
+// One row per decade, starting at zero. Slashes separate common spellings.
+const units = new Map<string, number>();
+const key = (w: string) => w.normalize('NFD').replace(/़/g, '').replace(/ँ/g, 'ं').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u');
 
-/** Drops thousands commas, and full stops that aren't decimal points, so "Rs.500" and "500." read as 500. */
-const tidy = (s: string) => s.replace(/(\d),(?=\d)/g, '$1').replace(/\.(?!\d)|(?<!\d)\./g, ' ');
+function numbers(rows: string[]) {
+  rows.forEach((row, tens) => row.split(' ').forEach((cell, ones) => {
+    for (const word of cell.split('/')) units.set(key(word), tens * 10 + ones);
+  }));
+}
 
-const tokens = (s: string) =>
-  tidy(s).toLowerCase().replace(/₹/g, ' ₹ ').replace(/(\d)(k)\b/g, '$1 $2').split(/[^\p{L}\p{M}\p{N}₹.]+/u).filter(Boolean);
+numbers([
+  'zero one two three four five six seven eight nine',
+  'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen',
+]);
+const tens = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+tens.forEach((w, i) => units.set(key(w), (i + 2) * 10));
 
-const wordValue = (w: string) => (/^\d+(\.\d+)?$/.test(w) ? Number(w) : UNITS[w]);
+numbers([
+  'शून्य एक दो तीन चार पाँच छह/छः/छे सात आठ नौ',
+  'दस ग्यारह बारह तेरह चौदह पंद्रह/पन्द्रह सोलह सत्रह अठारह उन्नीस',
+  'बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस/अट्ठाइस उनतीस',
+  'तीस इकतीस/इकत्तीस बत्तीस तैंतीस/तैतीस चौंतीस/चौतीस पैंतीस/पैतीस छत्तीस सैंतीस अड़तीस उनतालीस',
+  'चालीस इकतालीस बयालीस/बयालिस तैंतालीस चवालीस/चौवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास',
+  'पचास इक्यावन/इकावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन/अठावन उनसठ',
+  'साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर',
+  'सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्नासी',
+  'अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी',
+  'नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे/निनानवे',
+]);
+numbers([
+  'shunya ek do teen char panch chhe/chhah/chhey/che/chha/chah/chheh saat ath nau/nav',
+  'das gyarah/gyara barah/bara terah/tera chaudah/chauda pandrah/pandra solah/sola satrah/satra atharah/athara unnis/unis',
+  'bis ikkis/ikis/ekkis bais/baiis teis/teyis/tevis chaubis pachis/pachchis/pacchis/paccis chhabbis/chabbis sattais/satais atthais/athais untis',
+  'tis iktis/ikattis battis/batis taintis/taitis chauntis/chautis paintis/paitis chhattis/chattis/chatis saintis/saitis adtis/artis/adhtis untalis',
+  'chalis/challis iktalis/ektalis bayalis/byalis taintalis/taitalis chavalis/chawalis/chauvalis/chaualis paintalis/paitalis chhiyalis/chiyalis saintalis/saitalis adtalis/artalis unchas',
+  'pachas ikyavan/ikyawan/ikavan bavan/bawan tirpan chauvan/chawan/chauwan pachpan chhappan/chappan/chhapan sattavan/sattawan atthavan/athavan/atthawan unsath',
+  'saath iksath basath tirsath chaunsath/chausath painsath/paisath chhiyasath/chiyasath sadsath/sarsath adsath/arsath unhattar/unhatar',
+  'sattar/satar ikhattar/ikhatar bahattar tihattar chauhattar pachhattar/pachattar chhihattar/chihattar satahattar/sathattar athhattar/athattar unnasi/unasi',
+  'assi/asi ikyasi/ikasi bayasi/byasi tirasi chaurasi pachasi chhiyasi/chiyasi sattasi atthasi/athasi navasi/nawasi',
+  'nabbe/nabey ikyanve/ikyanwe/ikyanway banve/banwe tiranve/tiranwe chauranve/chauranwe pachanve/pachanwe chhiyanve/chiyanve/chhiyanwe sattanve/sattanwe atthanve/atthanwe/athanve ninyanve/ninyanwe/ninnanve/ninyanvey/ninnanwe',
+]);
+numbers([
+  'शून्य एक दोन तीन चार पाच सहा सात आठ नऊ',
+  'दहा अकरा बारा तेरा चौदा पंधरा सोळा सतरा अठरा एकोणीस',
+  'वीस एकवीस बावीस तेवीस चोवीस पंचवीस सव्वीस/सविस सत्तावीस अठ्ठावीस एकोणतीस',
+  'तीस एकतीस बत्तीस तेहतीस/तेहेतीस चौतीस पस्तीस छत्तीस सदतीस अडतीस एकोणचाळीस',
+  'चाळीस एकेचाळीस बेचाळीस त्रेचाळीस चव्वेचाळीस पंचेचाळीस सेहेचाळीस/शेहेचाळीस/सेचाळीस सत्तेचाळीस अठ्ठेचाळीस एकोणपन्नास',
+  'पन्नास एकावन्न बावन्न त्रेपन्न चोपन्न/चौपन्न पंचावन्न छप्पन्न सत्तावन्न अठ्ठावन्न एकोणसाठ',
+  'साठ एकसष्ट बासष्ट त्रेसष्ट चौसष्ट पासष्ट सहासष्ट सदुसष्ट/सदुसष्ठ अडुसष्ट/अडुसष्ठ एकोणसत्तर',
+  'सत्तर एकाहत्तर बहात्तर त्र्याहत्तर चौऱ्याहत्तर पंच्याहत्तर शहात्तर सत्याहत्तर/सत्त्याहत्तर अठ्ठ्याहत्तर एकोणऐंशी',
+  'ऐंशी एक्याऐंशी ब्याऐंशी त्र्याऐंशी चौऱ्याऐंशी पंच्याऐंशी शहाऐंशी सत्त्याऐंशी/सत्याऐंशी अठ्ठ्याऐंशी एकोणनव्वद',
+  'नव्वद एक्याण्णव ब्याण्णव त्र्याण्णव चौऱ्याण्णव पंच्याण्णव शहाण्णव सत्त्याण्णव अठ्ठ्याण्णव नव्याण्णव',
+]);
+
+for (const w of ['डेढ', 'दीड', 'dedh', 'derh']) units.set(w, 1.5);
+for (const w of ['ढाई', 'अडीच', 'dhai', 'adich']) units.set(w, 2.5);
+const half = new Set(['साढे', 'साडे', 'sadhe', 'sade', 'sarhe', 'sadhey']);
+// Keep unsupported fractions in the phrase so "sava teen sau" can't become 300.
+const unsupported = new Set(['sava', 'sawa', 'सवा', 'सव्वा', 'paune', 'paun', 'पौने', 'पावणे', 'half', 'quarter']);
+const scales = new Map<string, number>();
+for (const w of ['hundred', 'sau', 'so', 'सौ', 'शे']) scales.set(w, 100);
+for (const w of ['thousand', 'k', 'hazar', 'hajar', 'hzar', 'हजार']) scales.set(w, 1000);
+for (const w of ['lakh', 'lakhs', 'lac', 'लाख']) scales.set(w, 100_000);
+for (const w of ['crore', 'crores', 'karod', 'karor', 'करोड', 'कोटी']) scales.set(w, 10_000_000);
+
+const currency = new Set(['rupees', 'rupee', 'rupaye', 'rs', 'inr', '₹', 'रुपये', 'रुपए', 'रुपयांची', 'रुपयांचा', 'रुपयांचे', 'रु', 'rupay'].map(key));
+const afterPrice = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', '"']);
+const fillers = new Set(['for', 'of', 'the', 'a', 'and', ...afterPrice]);
+
+const tidy = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966))
+  .replace(/(\d),(?=\d)/g, '$1').replace(/\.(?!\d)|(?<!\d)\./g, ' ')
+  .replace(/["“”]/g, ' " ').replace(/₹/g, ' ₹ ').replace(/(\d)(k)\b/gi, '$1 $2');
+
+export const tokens = (s: string) => tidy(s).split(/[^\p{L}\p{M}\p{N}₹."]+/u).filter(Boolean);
+
+function value(w: string) {
+  if (/^\d+(\.\d+)?$/.test(w)) return Number(w);
+  return units.get(w);
+}
+
+// Read Marathi compound hundreds with the same rules as separate words.
+function expand(w: string): string[] {
+  if (w === 'शंभर') return ['एक', 'शे'];
+  if (w.startsWith('साडे') && w.length > 4) return ['साडे', ...expand(w.slice(4))];
+  const prefix = w.slice(0, -2);
+  return w.endsWith('शे') && units.has(prefix) ? [prefix, 'शे'] : [w];
+}
+const numeric = (w: string) => value(w) !== undefined || scales.has(w) || half.has(w) || unsupported.has(w);
+
+/** Each term must fit below the previous scale. Never keep just the understood part. */
+function phrase(words: string[]) {
+  if (scales.has(words[0])) words.unshift('one');
+  let total = 0;
+  let limit = Infinity;
+  let i = 0;
+  while (i < words.length) {
+    if (i && words[i] === 'and') i++;
+    const plusHalf = half.has(words[i]);
+    if (plusHalf) i++;
+    const word = words[i++];
+    let n = value(word);
+    if (!n) return 0;
+    const next = value(words[i]);
+    if (tens.includes(word) && next && next < 10) {
+      n += next;
+      i++;
+    }
+    if (plusHalf) {
+      if (!Number.isInteger(n)) return 0;
+      n += 0.5;
+    }
+
+    const scale = scales.get(words[i]);
+    if (scale) {
+      if (scale >= limit || n * scale >= limit) return 0;
+      total += n * scale;
+      limit = scale;
+      i++;
+    } else {
+      if (i !== words.length || n >= limit || plusHalf || (!Number.isInteger(n) && !/^\d/.test(word))) return 0;
+      total += n;
+    }
+  }
+  const rounded = Math.round(total);
+  return Number.isSafeInteger(rounded) ? rounded : 0;
+}
 
 export function readAmount(text: string): number {
-  let best = 0;
-  let total = 0;
-  let part = 0;
-  let open = false;
-  const close = () => {
-    if (open) best = Math.max(best, total + part);
-    total = 0;
-    part = 0;
-    open = false;
-  };
-  for (const w of tokens(text)) {
-    const v = wordValue(w);
-    const s = SCALE[w];
-    if (v !== undefined) {
-      part += v;
-      open = true;
-    } else if (s) {
-      const n = (part || 1) * s;
-      if (s === 1000) {
-        total += n;
-        part = 0;
-      } else part = n;
-      open = true;
-    } else if (w !== 'and') close();
+  const words = tokens(text).map((w) => key(w.toLowerCase())).flatMap(expand);
+  let price = 0;
+  for (let i = 0; i < words.length;) {
+    if (!numeric(words[i])) {
+      i++;
+      continue;
+    }
+    const start = i++;
+    while (numeric(words[i]) || words[i] === 'and') i++;
+    const part = words.slice(start, i);
+    const marked = currency.has(words[start - 1]) || currency.has(words[i]);
+    // A count before an item ("do pizza") is never evidence of a price.
+    if (!marked && i < words.length && !afterPrice.has(words[i])) {
+      if (part.length > 1 || !Number.isInteger(value(part[0])) || ['or', 'या', 'किंवा'].includes(words[i])) return 0;
+      continue;
+    }
+    if (price || (start && scales.has(part[0]) && !currency.has(words[start - 1]))) return 0;
+    price = phrase(part);
+    if (!price) return 0;
   }
-  close();
-  return Math.round(best);
+  return price;
 }
 
 export function guessCategory(text: string, cats: CategoryHint[]): string | undefined {
@@ -69,11 +172,10 @@ export function guessCategory(text: string, cats: CategoryHint[]): string | unde
 
 /** Offline reading of a typed or transcribed purchase. Used by the mock and as the live fallback. */
 export function parsePurchase(text: string, cats: CategoryHint[], fallbackCategory = cats[0].id): Intent {
-  const item = tidy(text)
-    .split(/[^\p{L}\p{M}\p{N}₹.]+/u)
+  const item = tokens(text)
     .filter((w) => {
-      const l = w.toLowerCase().replace(/\.$/, '');
-      return l && wordValue(l) === undefined && !SCALE[l] && !MONEY.has(l) && !/^₹|^\d+k?$/.test(l);
+      const l = key(w.toLowerCase());
+      return !numeric(expand(l)[0]) && !currency.has(l) && !fillers.has(l);
     })
     .join(' ')
     .trim();
