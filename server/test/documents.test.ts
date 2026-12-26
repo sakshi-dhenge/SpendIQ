@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cleanMerchant, cleanRef, indiaDay, readDay, readTime, rowsFromExtract, wholeRupees } from '../src/documents.ts';
+
+const TODAY = '2026-12-26';
+const NOW = new Date('2026-12-26T12:00:00Z');
+
+test('printed dates become ISO days, day first, and doubtful ones say so', () => {
+  const cases: [string, string | undefined, boolean][] = [
+    ['03 Oct 2026', '2026-10-03', true], ['3-Dec-26', '2026-12-03', true], ['Dec 3, 2026', '2026-12-03', true], ['1st December 2026', '2026-12-01', true],
+    ['03/10/2026', '2026-10-03', true], ['03.10.26', '2026-10-03', true], ['2026-10-03', '2026-10-03', true], ['24 Dec 2026, 08:52 PM', '2026-12-24', true],
+    ['12/25/2026', '2026-12-25', false], ['24 Dec', '2026-12-24', false], ['24 Dec, 08:52 PM', '2026-12-24', false], ['28 Dec', '2025-12-28', false],
+    ['Today, 9:41 AM', TODAY, false], ['Yesterday', '2026-12-25', false], ['30 Dec 2026', '2026-12-30', false],
+    ['31 Feb 2026', undefined, false], ['', undefined, false], ['Order 88', undefined, false],
+  ];
+  for (const [printed, day, certain] of cases) assert.deepEqual(readDay(printed, TODAY), day && { day, certain }, printed);
+  assert.equal(indiaDay(new Date('2026-12-25T19:00:00Z')), TODAY);
+});
+
+test('times and amounts', () => {
+  assert.deepEqual(['08:52 PM', '12:05 am', '19:42', '7.05 p.m.', '99:10', ''].map(readTime), ['20:52:00', '00:05:00', '19:42:00', '19:05:00', undefined, undefined]);
+  assert.deepEqual([499.5, '₹1,00,000.00', 'Rs. 250', -5, null, true, 'abc', Infinity, ''].map(wholeRupees), [500, 100000, 250, 0, 0, 0, 0, 0, 0]);
+});
+
+test('merchant names lose phone, account and card numbers', () => {
+  const cases: [string, string][] = [
+    ['ZOMATO LTD', 'ZOMATO LTD'], ['7-Eleven', '7-Eleven'], ['श्री साई किराणा', 'श्री साई किराणा'], ['Maxx Fitness', 'Maxx Fitness'],
+    ['Rahul 9876543210@ybl', 'Rahul'], ['Acct XX1234 Rahul', 'Acct Rahul'], ['CARD 4111 1111 1111 1111 AMAZON', 'CARD AMAZON'],
+    ['UPI/635402917730/SWIGGY', 'UPI SWIGGY'], ['swiggy@icici', 'swiggy'], ['Swiggy swiggy.rzp@icici', 'Swiggy'], ['50100012345678', ''],
+  ];
+  for (const [raw, clean] of cases) assert.equal(cleanMerchant(raw), clean, raw);
+});
+
+test('only real payment references are kept', () => {
+  assert.equal(cleanRef('6354 0291 7730'), '635402917730');
+  assert.equal(cleanRef('HDFCN52026120312'), 'HDFCN52026120312');
+  for (const bad of ['50100012345678', '4111111111111111', 'XXXX1234', '9876543210', 'ORDER-1', 12]) assert.equal(cleanRef(bad), undefined);
+});
+
+test('statement rows we can’t fully trust are kept for review, and shared references are dropped', () => {
+  const rows = rowsFromExtract('statement', {
+    rows: [
+      { date: '10/12/2026', payee: 'Zepto', debit: 100, reference: '501000123456' },
+      { date: null, payee: 'Blinkit', debit: 200, reference: '501000123456' },
+      { date: '11/12/2026', payee: 'UPI Lite top-up', debit: 500 },
+      { date: '11/12/2026', payee: null, debit: 60 },
+      { date: '11/12/2026', payee: 'Refund', debit: 0, credit: 90 },
+      'junk',
+    ],
+  }, {}, NOW);
+  assert.deepEqual(rows.map((r) => [r.at, r.merchant, r.amount, r.ref, r.review]), [
+    ['2026-12-10', 'Zepto', 100, undefined, false],
+    ['2026-12-10', 'Blinkit', 200, undefined, true],
+    ['2026-12-11', 'UPI Lite top-up', 500, undefined, true],
+    ['2026-12-11', 'Unknown payee', 60, undefined, true],
+  ]);
+});
+
+test('failed UPI Lite payments are not spends, and a receipt is one spend', () => {
+  const lite = rowsFromExtract('upi_lite', { rows: [
+    { date: '24 Dec 2026', time: '5:15 PM', payee: 'Chai Point', debit: 40, status: 'Success' },
+    { date: '24 Dec 2026', payee: 'Chai Point', debit: 40, status: 'Failed' },
+  ] }, {}, NOW);
+  assert.deepEqual(lite.map((r) => r.at), ['2026-12-24T17:15:00']);
+
+  const receipt = { payee: 'Smart Bazaar', date: 'smudged', debit: '684.00', items: 'rice, dal' };
+  const [row] = rowsFromExtract('receipt', receipt, { date: { confidence: 0.9, normalized_value: '2026-12-25' }, debit: { confidence: 0.95 } }, NOW);
+  assert.deepEqual([row.at, row.amount, row.review, row.hint], ['2026-12-25', 684, false, 'Smart Bazaar: rice, dal']);
+  assert.deepEqual(rowsFromExtract('receipt', { payee: null, debit: null }, {}, NOW), []);
+});

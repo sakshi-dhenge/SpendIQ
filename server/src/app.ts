@@ -1,0 +1,137 @@
+/** The whole server. It uses only web-standard APIs, so it runs the same on Node and on Cloudflare Workers. */
+
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { z } from 'zod';
+import { ApiError } from './errors.ts';
+import type { Allow } from './limit.ts';
+import { LiveProvider } from './live.ts';
+import { mockProvider } from './mock.ts';
+import { checkDocument } from './pdf.ts';
+import type { Provider, Said } from './provider.ts';
+import { Sarvam } from './sarvam.ts';
+import type { Settings } from './settings.ts';
+
+/** Dictate's own limit for a clip, used for documents too. */
+const MAX_FILE = 10_000_000;
+const MAX_TEXT = 500;
+const DOCUMENT_COST = 5;
+
+const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
+const kind = z.enum(['statement', 'upi_lite', 'receipt']);
+// These sizes keep Dictate's output_rules under its 4,000 character limit.
+const categories = z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(80) })).min(1).max(30);
+const speech = z.object({ text: z.string().trim().min(1).max(600), lang });
+
+// Browsers and phones label some voice recordings as video.
+const AUDIO = /^(audio\/[\w.+-]+|video\/(mp4|webm|3gpp))$/;
+
+const invalid = (message: string, status = 422) => new ApiError(status, message, { retryable: false });
+
+function check<T>(shape: z.ZodType<T>, value: unknown, message: string): T {
+  const parsed = shape.safeParse(value);
+  if (!parsed.success) throw invalid(message);
+  return parsed.data;
+}
+
+const readForm = (c: Context) =>
+  c.req.formData().catch((error: unknown) => {
+    if (error instanceof ApiError) throw error;
+    throw invalid('Send this as multipart/form-data.', 400);
+  });
+
+const readLang = (form: FormData) => check(lang, form.get('lang'), 'lang must be en-IN, hi-IN or mr-IN.');
+
+function readCategories(form: FormData) {
+  let value: unknown;
+  try {
+    value = JSON.parse(String(form.get('categories')));
+  } catch {
+    // Falls through to the same message as a wrong shape.
+  }
+  return check(categories, value, 'categories must be a JSON list of 1 to 30 {id, name}.');
+}
+
+async function readFile(entry: File, what: string): Promise<Uint8Array<ArrayBuffer>> {
+  if (entry.size === 0) throw invalid(`The ${what} is empty.`);
+  if (entry.size > MAX_FILE) throw tooLarge();
+  return new Uint8Array(await entry.arrayBuffer());
+}
+
+async function readSaid(form: FormData): Promise<Said> {
+  const audio = form.get('audio');
+  const text = String(form.get('text') ?? '').trim();
+  if (audio instanceof File) {
+    if (text) throw invalid('Send audio or text, not both.');
+    const mime = audio.type.split(';')[0].trim().toLowerCase();
+    if (!AUDIO.test(mime)) throw invalid('Send an audio recording, such as M4A, WebM or WAV.', 415);
+    return { data: await readFile(audio, 'recording'), mime: mime.replace('video/', 'audio/') };
+  }
+  if (!text) throw invalid('Send an audio file or some text.');
+  if (text.length > MAX_TEXT) throw invalid(`Keep it under ${MAX_TEXT} characters.`);
+  return text;
+}
+
+const tooLarge = () => invalid('That file is too large. The limit is 10 MB.', 413);
+
+export type AppOptions = { settings: Settings; allow: Allow; clientIp: (c: Context) => string; provider?: Provider };
+
+export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey)) : mockProvider);
+
+export function createApp({ settings, allow, clientIp, provider = makeProvider(settings) }: AppOptions) {
+  const app = new Hono();
+
+  app.onError((error, c) => {
+    if (error instanceof ApiError) {
+      if (error.retryAfter) c.header('Retry-After', String(error.retryAfter));
+      return c.json({ error: error.message, retryable: error.retryable }, error.status as ContentfulStatusCode);
+    }
+    // The message is left out: JSON errors quote the text they failed on, which is the user's.
+    console.error('unexpected', error.name, error.stack?.split('\n').filter((l) => /^\s+at /.test(l)).slice(0, 5).join('\n'));
+    return c.json({ error: 'Something went wrong. Try again.', retryable: true }, 500);
+  });
+  app.notFound((c) => c.json({ error: 'Not found', retryable: false }, 404));
+
+  app.use(cors({ origin: settings.corsOrigins, allowMethods: ['GET', 'POST'], allowHeaders: ['content-type'], maxAge: 86_400 }));
+  app.use('/v1/*', async (c, next) => {
+    const cost = c.req.path === '/v1/documents' ? DOCUMENT_COST : 1;
+    if (!(await allow(clientIp(c), cost))) {
+      throw new ApiError(429, 'That’s a lot of requests. Wait a minute and try again.', { retryable: true, retryAfter: 60 });
+    }
+    await next();
+  });
+  app.use('/v1/*', bodyLimit({ maxSize: MAX_FILE + 100_000, onError: () => { throw tooLarge(); } }));
+
+  app.get('/health', (c) => c.json({ ok: true, mode: settings.mode }));
+
+  app.post('/v1/purchase', async (c) => {
+    const form = await readForm(c);
+    const [language, cats] = [readLang(form), readCategories(form)];
+    return c.json(await provider.understand(await readSaid(form), language, cats));
+  });
+
+  app.post('/v1/ask', async (c) => {
+    const form = await readForm(c);
+    const [language, cats] = [readLang(form), readCategories(form)];
+    return c.json(await provider.route(await readSaid(form), language, cats));
+  });
+
+  app.post('/v1/speak', async (c) => {
+    const body = check(speech, await c.req.json().catch(() => undefined), 'Send {text, lang} with up to 600 characters.');
+    const audio = await provider.speak(body.text, body.lang);
+    return audio ? c.body(audio, 200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }) : c.body(null, 204);
+  });
+
+  app.post('/v1/documents', async (c) => {
+    const form = await readForm(c);
+    const documentKind = check(kind, form.get('kind'), 'kind must be statement, upi_lite or receipt.');
+    const cats = readCategories(form);
+    const file = form.get('file');
+    if (!(file instanceof File)) throw invalid('Send a file.');
+    return c.json(await provider.readDocument(await checkDocument(await readFile(file, 'file')), documentKind, cats));
+  });
+
+  return app;
+}
