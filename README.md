@@ -4,7 +4,7 @@ Spend smartly and stay on top of your budgets.
 
 SpendIQ is an Android app that shows what you have left at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
 
-**Status:** design finished, build in progress.
+**Status:** a working prototype with sample data. Voice and document reading use built-in samples until the Sarvam key is connected.
 
 ## How it works
 
@@ -23,8 +23,20 @@ SpendIQ is an Android app that shows what you have left at the moment you are ab
 ## Privacy
 
 - One-time passwords and personal messages are ignored on the phone.
-- Account numbers are hidden before anything is sent to Sarvam.
+- Budgets, balances and spending history stay on the phone. What you say, type or upload is sent to Sarvam to be read.
 - The demo uses made-up data, and transfers to goals are simulated.
+
+## Run it
+
+You need Node 22.13 or newer.
+
+```bash
+cd app
+npm install
+npm run web
+```
+
+Open it in a wide browser window to get a demo phone, a pretend food app and controls for the time of day.
 
 ## Built with
 

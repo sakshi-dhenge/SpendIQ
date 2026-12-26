@@ -26,6 +26,7 @@ If a feature doesn't make that moment smarter or its result clearer, leave it ou
 
 - `app/`: Expo SDK 58, React Native 0.88, TypeScript. One codebase for Android, the web demo, and iOS later.
   - `src/core/`: money maths and types. Pure TypeScript with no React Native imports, so tests run in Node.
+  - `src/brain/`: what to show now, and what the app has learned about the person. Pure, on-device, tested.
   - `src/state/`: the on-device ledger. `src/services/`: the `Coach` interface to our server, with a mock.
   - `src/guard/`: the `Guard` interface that detects watched apps. Each platform implements it separately.
   - `src/moment/`: the talk and decide card. `src/ui/`: tokens and components. `src/app/`: Expo Router screens.
@@ -51,6 +52,10 @@ pill or microphone, only a real phone proves it works, so say plainly when you h
   unless it read that number from the user's own words or document.
 - **The ledger stays on the phone.** The server receives what the user said or uploaded, never balances,
   budgets or history. For a question, the model picks which answer is wanted and the app computes it.
+- **The app adapts from evidence.** `nowCards()` in `src/brain/` scores typed cards by time and ledger, and Home leads
+  with the best one. Every card says why it appeared, and every learned trait shows its evidence and can be removed.
+  A model may reword a card but never invents one.
+- When a budget runs over, offer a way to absorb it, such as covering it from a budget with room. Never only report it.
 - The Sarvam key lives only in the server's environment. An APK can be unpacked, so nothing in `app/` holds one.
 - Every voice step also works by tapping or typing, and every Sarvam call has a fallback. A slow or failed
   request never blocks the user from buying.

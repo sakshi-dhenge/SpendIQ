@@ -3,7 +3,7 @@ import type { Intent } from '../core/types.ts';
 import type { CategoryHint } from './types.ts';
 
 const WORDS: Record<string, string[]> = {
-  food: ['biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'khana', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'जेवण', 'बिर्याणी'],
+  food: ['biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'जेवण', 'बिर्याणी'],
   shopping: ['shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
   groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा'],
   travel: ['cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास'],
@@ -19,8 +19,11 @@ const UNITS: Record<string, number> = {
 const SCALE: Record<string, number> = { hundred: 100, sau: 100, सौ: 100, शंभर: 100, thousand: 1000, hazaar: 1000, hazar: 1000, हज़ार: 1000, हजार: 1000, k: 1000 };
 const MONEY = new Set(['rupees', 'rupee', 'rupaye', 'rs', '₹', 'रुपये', 'रुपए', 'रुपयांची', 'rupay', 'for', 'of', 'the', 'a', 'and', 'ka', 'ki', 'ke', 'का', 'की', 'के']);
 
+/** Drops thousands commas, and full stops that aren't decimal points, so "Rs.500" and "500." read as 500. */
+const tidy = (s: string) => s.replace(/(\d),(?=\d)/g, '$1').replace(/\.(?!\d)|(?<!\d)\./g, ' ');
+
 const tokens = (s: string) =>
-  s.toLowerCase().replace(/(\d),(?=\d)/g, '$1').replace(/₹/g, ' ₹ ').replace(/(\d)(k)\b/g, '$1 $2').split(/[^\p{L}\p{M}\p{N}₹.]+/u).filter(Boolean);
+  tidy(s).toLowerCase().replace(/₹/g, ' ₹ ').replace(/(\d)(k)\b/g, '$1 $2').split(/[^\p{L}\p{M}\p{N}₹.]+/u).filter(Boolean);
 
 const wordValue = (w: string) => (/^\d+(\.\d+)?$/.test(w) ? Number(w) : UNITS[w]);
 
@@ -58,13 +61,15 @@ export function guessCategory(text: string, cats: CategoryHint[]): string | unde
   const t = text.toLowerCase();
   const named = cats.find((c) => t.includes(c.name.toLowerCase()));
   if (named) return named.id;
-  return cats.find((c) => WORDS[c.id]?.some((w) => t.includes(w)))?.id;
+  const said = t.split(/[^\p{L}\p{M}]+/u);
+  // Match from the start of a word, so "ola" doesn't match "chocolate". Very short words must match whole.
+  const hit = (w: string) => said.some((x) => (w.length <= 3 ? x === w || x === `${w}s` : x.startsWith(w)));
+  return cats.find((c) => WORDS[c.id]?.some(hit))?.id;
 }
 
 /** Offline reading of a typed or transcribed purchase. Used by the mock and as the live fallback. */
 export function parsePurchase(text: string, cats: CategoryHint[], fallbackCategory = cats[0].id): Intent {
-  const item = text
-    .replace(/(\d),(?=\d)/g, '$1')
+  const item = tidy(text)
     .split(/[^\p{L}\p{M}\p{N}₹.]+/u)
     .filter((w) => {
       const l = w.toLowerCase().replace(/\.$/, '');
