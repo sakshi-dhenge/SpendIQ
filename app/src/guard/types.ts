@@ -2,11 +2,12 @@ import type { BudgetTone } from '../core/money.ts';
 import type { CategoryIcon } from '../core/types.ts';
 
 /**
- * The "guard" notices that a watched app opened and shows the budget pill.
- * Android: native overlay service. iOS (later): Shortcuts automation or Screen Time shield, with a
+ * The "guard" notices that a watched app opened and shows the budget at the top of the screen.
+ * Android 16 and later: a Live Update, which the phone draws itself. Older Android: our own pill. iOS (later): Shortcuts automation or Screen Time shield, with a
  * Live Activity. Web: the simulated phone in the demo. Everything after the tap is shared React.
  */
-export type GuardPermission = 'usage' | 'overlay' | 'microphone' | 'notifications';
+/** `live` is the phone's own space beside the camera or in the status bar. Where it exists, `overlay` isn't needed. */
+export type GuardPermission = 'usage' | 'live' | 'overlay' | 'microphone' | 'notifications';
 export type PermissionState = 'granted' | 'denied' | 'unavailable';
 
 export type Pill = {
@@ -14,7 +15,13 @@ export type Pill = {
   text: string;
   /** Read out by TalkBack, for example "Food budget, 840 rupees left. Open". */
   label: string;
-  /** Share of the budget left, 0 to 1, drawn as the ring. */
+  /** Beside the camera or in the status bar, where only about six characters fit: "₹840". */
+  short: string;
+  /** The Live Update once opened: "Food budget: ₹840 left", then "₹140 a day, 6 days to go", then a button. */
+  title: string;
+  detail: string;
+  action: string;
+  /** Share of the budget left, 0 to 1, drawn as the ring or the bar. */
   fraction: number;
   tone: BudgetTone;
   icon: CategoryIcon;

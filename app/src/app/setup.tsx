@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, ScrollView, TextInput, View } from 'react-native';
+import { AppState, Platform, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
@@ -59,8 +59,9 @@ function Stepper({ value, by, min, onChange, label }: { value: number; by: numbe
 }
 
 const NEEDS: { id: GuardPermission; icon: IconName; title: string; why: string }[] = [
-  { id: 'usage', icon: 'phone', title: 'Which app is open', why: 'So the bubble appears only in the apps you picked.' },
-  { id: 'overlay', icon: 'layers', title: 'Show over other apps', why: 'Lets the bubble sit at the top of the screen.' },
+  { id: 'usage', icon: 'phone', title: 'Which app is open', why: 'So your budget appears only in the apps you picked.' },
+  { id: 'live', icon: 'layers', title: 'Beside the camera', why: 'Your phone shows the amount at the top, like a timer or a delivery.' },
+  { id: 'overlay', icon: 'layers', title: 'Show over other apps', why: 'Lets the amount sit at the top of the screen.' },
   { id: 'microphone', icon: 'mic', title: 'Microphone', why: 'So you can say what you’re buying.' },
   { id: 'notifications', icon: 'message', title: 'Notifications', why: 'A nudge before a payment leaves, at most one a day.' },
 ];
@@ -81,10 +82,14 @@ function Permissions() {
     const r = await guard.request(id);
     setState((s) => ({ ...s, [id]: r }));
   };
+  // Phones that can draw the amount themselves don't need our own bubble.
+  const native = !simulated && state.live !== 'unavailable';
+  const shown = state[native ? 'live' : 'overlay'] === 'granted';
+  const onePlus = Platform.OS === 'android' && Platform.constants.Brand.toLowerCase() === 'oneplus';
   return (
     <>
       <Card style={{ paddingHorizontal: 16 }}>
-        {NEEDS.map((n, i) => {
+        {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live')).map((n, i) => {
           const on = state[n.id] === 'granted';
           return (
             <View key={n.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
@@ -97,6 +102,12 @@ function Permissions() {
           );
         })}
       </Card>
+      {!simulated && shown ? (
+        <Tap onPress={() => void guard.preview('food')} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><T w="s">Show me how it looks</T></Tap>
+      ) : null}
+      {native && onePlus ? (
+        <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>OnePlus also has its own switch: Settings, Notifications & Quick Settings, Live Alerts, then turn on SpendIQ.</T>
+      ) : null}
       <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>
         {simulated ? 'This is a preview, so nothing is really switched on.' : 'If Android says a setting is restricted: open Settings, Apps, SpendIQ, tap the three dots, then “Allow restricted settings”.'}
       </T>

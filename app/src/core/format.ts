@@ -15,3 +15,10 @@ export const shortDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].sli
 export const longDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 export const clock = (d: Date) =>
   `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}`;
+
+/** For the smallest places: "₹840", "₹12.5k", "₹1.2L". Rounds down, so it never promises more than there is. */
+export function shortRupees(n: number) {
+  if (n < 10_000) return rupees(n);
+  const [size, unit] = n < 100_000 ? [1000, 'k'] : [100_000, 'L'];
+  return `₹${oneDecimal(Math.floor((n / size) * 10) / 10)}${unit}`;
+}

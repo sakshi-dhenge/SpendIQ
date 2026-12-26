@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer } from './ask.ts';
-import { oneDecimal, rupees } from './format.ts';
+import { oneDecimal, rupees, shortRupees } from './format.ts';
 import { categoryState, cumulative, goalState, mergeSpends, monthState, paceGap, weigh } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
@@ -69,4 +69,8 @@ test('answers come from the ledger', () => {
   assert.equal(answer({ kind: 'category_left', categoryId: 'food' }, l, now).headline, '₹840');
   assert.match(answer({ kind: 'top_category' }, l, now).text, /Food is 39%.*₹4,100/);
   assert.equal(answer({ kind: 'goal' }, l, now).headline, '₹13,250');
+});
+
+test('the amount beside the camera is short and never more than what is left', () => {
+  assert.deepEqual([0, 840, 9999, 10000, 12590, 99999, 125900].map(shortRupees), ['₹0', '₹840', '₹9,999', '₹10k', '₹12.5k', '₹99.9k', '₹1.2L']);
 });

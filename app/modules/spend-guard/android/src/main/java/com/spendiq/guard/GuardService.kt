@@ -16,7 +16,6 @@ import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
@@ -42,6 +41,7 @@ class GuardService : Service() {
   private var polling: Job? = null
   private val tracker = ForegroundTracker()
   private val overlay by lazy { PillWindow(this) }
+  private val live by lazy { LiveBudget(this) }
   private val prefs by lazy { guardPrefs() }
   private val usage by lazy { requireNotNull(getSystemService(UsageStatsManager::class.java)) }
   private val power by lazy { requireNotNull(getSystemService(PowerManager::class.java)) }
@@ -49,12 +49,10 @@ class GuardService : Service() {
   private var config: GuardConfig? = null
 
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-    when (key) {
-      CONFIG -> {
-        config = prefs.getString(CONFIG, null)?.let(::GuardConfig)
-        overlay.refresh(config)
-      }
-      PLACEMENT -> overlay.position()
+    if (key == CONFIG) {
+      config = prefs.getString(CONFIG, null)?.let(::GuardConfig)
+      overlay.refresh(config)
+      live.refresh(config)
     }
   }
 
@@ -123,7 +121,7 @@ class GuardService : Service() {
           if (lastResume > now) lastResume = now - 2000L
           val start = maxOf(lastResume + 1, now - 10000L)
           val events = withContext(Dispatchers.IO) {
-            if (!hasUsageAccess() || !Settings.canDrawOverlays(this@GuardService)) {
+            if (!hasUsageAccess() || !canShowBudget()) {
               throw SecurityException("Guard access revoked")
             }
             if (start < now) usage.queryEvents(start, now) else null
@@ -138,9 +136,10 @@ class GuardService : Service() {
             val active = config ?: continue
             val category = active.watched[pkg]?.takeIf(active.pills::containsKey)
             when (tracker.resumed(pkg, category != null, moment)) {
-              ForegroundTracker.Change.ENTER -> overlay.show(pkg, requireNotNull(category), active)
-              ForegroundTracker.Change.LEAVE -> overlay.hide()
-              ForegroundTracker.Change.NONE -> Unit
+              ForegroundTracker.Change.ENTER -> show(pkg, requireNotNull(category), active)
+              ForegroundTracker.Change.LEAVE -> hide()
+              // The card is open, so the amount above it has done its job.
+              ForegroundTracker.Change.NONE -> if (moment) hide()
             }
           }
           delay(500)
@@ -154,7 +153,7 @@ class GuardService : Service() {
       } finally {
         if (isActive) {
           tracker.clear()
-          overlay.hide()
+          hide()
         }
       }
     }
@@ -164,7 +163,17 @@ class GuardService : Service() {
     polling?.cancel()
     polling = null
     tracker.clear()
+    hide()
+  }
+
+  private fun show(pkg: String, category: String, config: GuardConfig) {
+    if (LiveBudget.allowed(this)) live.show(pkg, category, config.pills.getValue(category))
+    else overlay.show(pkg, category, config)
+  }
+
+  private fun hide() {
     overlay.hide()
+    live.hide()
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {

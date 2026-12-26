@@ -17,7 +17,8 @@ import { deva, font, night, radius } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
 import { VoiceBars } from './VoiceBars.tsx';
 
-const PILL = { w: 184, h: 38 };
+/** Where the card grows from. Over another app that is Android's own bubble, which is narrower than the one on the demo phone. */
+const PILL = { w: Platform.OS === 'android' ? 126 : 184, h: 38 };
 const SPRING = { damping: 24, stiffness: 260, mass: 0.9 };
 
 type Step =
@@ -61,7 +62,8 @@ const Change = ({ from, to }: { from: string; to: string }) => (
   </>
 );
 
-export function Moment({ categoryId, onClose, quiet = false }: { categoryId: string; onClose: () => void; quiet?: boolean }) {
+/** `buying` skips the first question, for someone who already said so on the notification. */
+export function Moment({ categoryId, onClose, quiet = false, buying = false }: { categoryId: string; onClose: () => void; quiet?: boolean; buying?: boolean }) {
   const { categories, spends, skips, goal, profile, forgotten, demo, skip, wait, buy, moveLimit } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
@@ -166,6 +168,11 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     setDraft('');
     setStep({ s: 'type' });
   };
+
+  useEffect(() => {
+    if (buying) (canTalk ? talk : type)();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const decide = (how: 'skip' | 'wait' | 'buy') => {
     if (!intent) return;
