@@ -1,10 +1,10 @@
 import type { AskRoute } from '../core/ask.ts';
 import type { Category, Intent, Lang, Spend } from '../core/types.ts';
 
-export type Said = { kind: 'audio'; uri: string } | { kind: 'text'; text: string };
 export type CategoryHint = Pick<Category, 'id' | 'name'>;
 export type DocumentKind = 'statement' | 'upi_lite' | 'receipt';
 export type PickedFile = { uri: string; name: string; mime: string };
+export type Said = { kind: 'audio'; file: PickedFile } | { kind: 'text'; text: string };
 
 /**
  * Everything that needs a model. Budgets, balances and goals never go through here: the server
@@ -19,5 +19,6 @@ export interface Coach {
   /** Speaks the line and resolves when playback ends. */
   speak(text: string, lang: Lang): Promise<void>;
   hush(): void;
-  readDocument(file: PickedFile, kind: DocumentKind, categories: CategoryHint[]): Promise<Spend[]>;
+  /** `partial` means some pages couldn't be read, so the person should know spends may be missing. */
+  readDocument(file: PickedFile, kind: DocumentKind, categories: CategoryHint[]): Promise<{ spends: Spend[]; partial: boolean }>;
 }

@@ -6,7 +6,6 @@ import kotlin.math.roundToInt
 import org.json.JSONObject
 
 internal const val MOMENT_ACTIVITY = "com.spendiq.guard.MomentActivity"
-internal const val PLACEMENT = "placement"
 internal const val CONFIG = "config"
 
 internal fun Context.guardPrefs() = getSharedPreferences("spend_guard", Context.MODE_PRIVATE)
@@ -14,6 +13,10 @@ internal fun Context.guardPrefs() = getSharedPreferences("spend_guard", Context.
 internal data class Pill(
   val text: String,
   val label: String,
+  val short: String,
+  val title: String,
+  val detail: String,
+  val action: String,
   val fraction: Float,
   val icon: String,
   val warning: Boolean
@@ -47,6 +50,7 @@ internal class GuardConfig(json: String) {
     val p = budgets.getJSONObject(id)
     Pill(
       p.getString("text"), p.getString("label"),
+      p.getString("short"), p.getString("title"), p.getString("detail"), p.getString("action"),
       p.getDouble("fraction").coerceIn(0.0, 1.0).toFloat(),
       p.getString("icon"), p.getString("tone") != "ok"
     )

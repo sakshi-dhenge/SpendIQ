@@ -54,6 +54,12 @@ test('Dictate’s rules stay under its 4,000 character limit with the most and l
 test('a price the user never said becomes 0', async () => {
   const said = (heard: string, found: object) =>
     body(post(liveApp({ [DICTATE]: dictated(heard, { item: 'Burger', category: 'Food', ...found }) }).app, '/v1/purchase', { audio: clip() }));
+  assert.equal((await said('biryani 500', { amount: 5000, amount_words: '500' })).amount, 0);
+  assert.equal((await said('2 burgers', { amount: 700, amount_words: null })).amount, 0);
+  assert.equal((await said('2 burgers', { amount: 2, amount_words: '2' })).amount, 0);
+  assert.equal((await said('2 burgers 300 rupees', { amount: 2, amount_words: '2' })).amount, 0);
+  assert.equal((await said('burger 500', { amount: 500, amount_words: 'five hundred' })).amount, 0);
+  assert.equal((await said('burger paanch sau pachaas', { amount: 500, amount_words: 'paanch sau' })).amount, 0);
   assert.equal((await said('Just a burger', { amount: 150, amount_words: 'about 150' })).amount, 0);
   assert.equal((await said('Just a burger', { amount: null, amount_words: null })).amount, 0);
   assert.equal((await said('A burger for pachas', { amount: 50, amount_words: 'pachas' })).amount, 50);
@@ -137,6 +143,42 @@ test('retries once for 429 and 5xx, waits as told, and gives up when waiting can
   assert.deepEqual([unreadable.tries, unreadable.status, unreadable.body.retryable], [1, 422, false]);
   // The load balancer can answer with an HTML page.
   assert.equal((await attempt(new Response('<html>', { status: 400 }))).status, 422);
+});
+
+test('a usable transcript survives empty Dictate text and disputes a corrected price', async () => {
+  const transcript = 'pizza paanch sau';
+  const live = liveApp({ [DICTATE]: [
+    reply({ text: ' ', transcript }),
+    reply({ text: 'pizza 5000', transcript, output: { text: '{"amount":5000,"amount_words":"5000","category":"Food"}' } }),
+  ] });
+  const buy = () => body(post(live.app, '/v1/purchase', { audio: clip() }));
+  assert.deepEqual(await buy(), { heard: transcript, amount: 500, item: 'Pizza', confident: true, categoryId: 'food' });
+  assert.equal((await buy()).amount, 0);
+  assert.equal(live.sent.length, 2);
+});
+
+test('Dictate retries and the transcription fallback share one checkout deadline', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const stall = (request: Request) => new Promise<Response>((_, reject) => {
+    request.signal.addEventListener('abort', () => reject(request.signal.reason));
+  });
+  for (const timeout of [false, true]) {
+    let started!: () => void;
+    const retry = new Promise<void>((resolve) => { started = resolve; });
+    const live = liveApp({
+      [DICTATE]: [failed(502), (request) => { started(); return stall(request); }],
+      [LISTEN]: timeout ? stall : reply({ transcript: 'pizza 300' }),
+    });
+    const pending = post(live.app, '/v1/purchase', { audio: clip() });
+    await retry;
+    t.mock.timers.tick(3500);
+    await new Promise<void>((done) => setImmediate(done));
+    assert.deepEqual(live.sent.map((s) => s.path), [DICTATE, DICTATE, LISTEN]);
+    t.mock.timers.tick(3000);
+    const res = await pending;
+    assert.equal(res.status, timeout ? 504 : 200);
+    if (!timeout) assert.equal((await res.json()).amount, 300);
+  }
 });
 
 test('silence and lost connections are errors the app can act on', async () => {

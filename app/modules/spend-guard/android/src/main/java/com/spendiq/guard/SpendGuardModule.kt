@@ -22,6 +22,9 @@ internal fun Context.hasUsageAccess() =
     AppOpsManager.OPSTR_GET_USAGE_STATS, applicationInfo.uid, packageName
   ) == AppOpsManager.MODE_ALLOWED
 
+/** Either the phone draws the budget for us, or we may draw over other apps. */
+internal fun Context.canShowBudget() = LiveBudget.allowed(this) || Settings.canDrawOverlays(this)
+
 class SpendGuardModule : Module() {
   private val context get() = requireNotNull(appContext.reactContext).applicationContext
   private var settingsRequest: Pair<String, Promise>? = null
@@ -31,7 +34,7 @@ class SpendGuardModule : Module() {
     Name("SpendGuard")
 
     AsyncFunction("permissions") {
-      listOf("usage", "overlay", "microphone", "notifications").associateWith(::permission)
+      listOf("usage", "live", "overlay", "microphone", "notifications").associateWith(::permission)
     }
 
     AsyncFunction("request") { name: String, promise: Promise ->
@@ -40,13 +43,15 @@ class SpendGuardModule : Module() {
       when {
         current != "denied" -> promise.resolve(current)
         name == "usage" -> openSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS, name, promise)
+        name == "live" && permission("notifications") == "granted" ->
+          openSettings(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS, name, promise)
         name == "overlay" -> openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, name, promise)
         name == "notifications" && Build.VERSION.SDK_INT < 33 ->
           openSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS, name, promise)
         else -> {
           val runtime = when (name) {
             "microphone" -> Manifest.permission.RECORD_AUDIO
-            "notifications" -> Manifest.permission.POST_NOTIFICATIONS
+            "notifications", "live" -> Manifest.permission.POST_NOTIFICATIONS
             else -> error("Unknown permission")
           }
           requireNotNull(appContext.permissions).askForPermissions({
@@ -68,14 +73,8 @@ class SpendGuardModule : Module() {
       check(context.guardPrefs().edit().putString(CONFIG, json).commit()) { "Cannot save guard config" }
     }
 
-    AsyncFunction("setPlacement") { placement: String ->
-      require(placement == "below" || placement == "cutout")
-      context.guardPrefs().edit().putString(PLACEMENT, placement).apply()
-      preview?.position()
-    }.runOnQueue(Queues.MAIN)
-
     AsyncFunction("start") {
-      check(context.hasUsageAccess() && permission("overlay") == "granted") { "Grant usage and overlay access first" }
+      check(context.hasUsageAccess() && context.canShowBudget()) { "Grant usage access and a way to show the budget first" }
       check(context.guardPrefs().contains(CONFIG)) { "Configure the guard before starting" }
       ContextCompat.startForegroundService(context, Intent(context, GuardService::class.java))
       Unit
@@ -90,11 +89,18 @@ class SpendGuardModule : Module() {
     AsyncFunction("isRunning") { GuardService.running }
 
     AsyncFunction("preview") { categoryId: String ->
-      check(permission("overlay") == "granted") { "Grant overlay access first" }
+      check(context.canShowBudget()) { "Grant a way to show the budget first" }
       val config = GuardConfig(requireNotNull(context.guardPrefs().getString(CONFIG, null)))
       val pkg = config.watched.entries.firstOrNull { it.value == categoryId }?.key ?: context.packageName
       dismissPreview()
-      preview = PillWindow(context).also { it.show(pkg, categoryId, config) }
+      if (LiveBudget.allowed(context)) {
+        // Phones hide an app's own live updates while it is open, so step aside to let the person see it.
+        LiveBudget(context).show(pkg, categoryId, config.pills.getValue(categoryId), forMillis = 20_000)
+        appContext.currentActivity?.moveTaskToBack(true)
+      } else {
+        preview = PillWindow(context).also { it.show(pkg, categoryId, config) }
+      }
+      Unit
     }.runOnQueue(Queues.MAIN)
 
     OnActivityEntersBackground { dismissPreview() }
@@ -113,6 +119,7 @@ class SpendGuardModule : Module() {
   private fun permission(name: String): String {
     val granted = when (name) {
       "usage" -> context.hasUsageAccess()
+      "live" -> if (!LiveBudget.supported()) return "unavailable" else LiveBudget.allowed(context)
       "overlay" -> if (Build.VERSION.SDK_INT < 26) return "unavailable" else Settings.canDrawOverlays(context)
       "microphone" -> context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
       "notifications" -> requireNotNull(context.getSystemService(NotificationManager::class.java)).areNotificationsEnabled()
@@ -123,7 +130,7 @@ class SpendGuardModule : Module() {
 
   private fun openSettings(action: String, name: String, promise: Promise) {
     val activity = requireNotNull(appContext.currentActivity)
-    val intent = if (name == "notifications") {
+    val intent = if (name == "notifications" || name == "live") {
       Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
     } else {
       Intent(action, Uri.parse("package:${context.packageName}"))

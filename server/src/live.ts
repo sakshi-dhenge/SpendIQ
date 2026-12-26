@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { guessCategory, parsePurchase, routeQuestion } from '../../app/src/services/parse.ts';
+import { guessCategory, parsePurchase, routeQuestion, saidPrices, tokens } from '../../app/src/services/parse.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
@@ -39,12 +39,16 @@ const names = (categories: CategoryHint[]) => [...new Set(categories.map((c) => 
 const byName = (categories: CategoryHint[], name: unknown) =>
   typeof name === 'string' ? categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.id : undefined;
 
-/** The model's amount, only if the user really said one: it must quote words we can find, or a digit must be there. */
+/** The model decides which number is the price. It counts only if that number was really said. */
 export function saidAmount({ amount, amount_words }: Found, heard: string[]): number {
-  const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
-  const quote = squash(amount_words ?? '');
-  const said = heard.some((h) => /\p{Nd}/u.test(h) || (quote !== '' && squash(h).includes(quote)));
-  return said ? wholeRupees(amount) : 0;
+  const price = wholeRupees(amount);
+  const sources = heard.filter((s) => s.trim());
+  if (!price || !sources.length || sources.some((s) => !saidPrices(s).includes(price))) return 0;
+  const quote = amount_words?.trim();
+  if (!quote) return price;
+  if (!saidPrices(quote).includes(price)) return 0;
+  const words = (s: string) => ` ${tokens(s.toLowerCase()).join(' ')} `;
+  return sources.some((s) => words(s).includes(words(quote))) ? price : 0;
 }
 
 /** Runs a model call and uses the fallback if it fails. Bugs in our own code still surface. */
@@ -66,11 +70,23 @@ export class LiveProvider implements Provider {
 
   async understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Understood> {
     if (typeof said === 'string') return this.#understandText(said, categories);
-    const { text, transcript, output } = await this.#sarvam.dictate(said, lang, prompts.dictatePurchase(names(categories)));
-    const heard = text.trim();
+    // Reserve three seconds for transcription even if Dictate times out.
+    const deadline = Date.now() + 6_500;
+    let result;
+    try {
+      result = await this.#sarvam.dictate(said, lang, prompts.dictatePurchase(names(categories)), deadline - 3_000);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.retryable)) throw error;
+      if (error.retryAfter && Date.now() + error.retryAfter * 1000 >= deadline) throw error;
+      const heard = (await this.#sarvam.transcribe(said, lang, deadline)).transcript.trim();
+      if (!heard) throw nothingHeard();
+      return parsed(heard, categories);
+    }
+    const { text, transcript, output } = result;
+    const heard = text?.trim() || transcript?.trim();
     if (!heard) throw nothingHeard();
     const read = output?.degraded ? undefined : readFound(output?.text);
-    return read ? this.#settle(read, heard, [heard, transcript ?? ''], categories) : this.#understandText(heard, categories);
+    return read ? this.#settle(read, heard, [heard, transcript ?? ''], categories, deadline) : parsed(transcript?.trim() || heard, categories);
   }
 
   async #understandText(text: string, categories: CategoryHint[]): Promise<Understood> {
@@ -91,7 +107,7 @@ export class LiveProvider implements Provider {
   }
 
   /** Checks everything the model said before the app sees it. */
-  async #settle(read: Found, heard: string, sources: string[], categories: CategoryHint[]): Promise<Understood> {
+  async #settle(read: Found, heard: string, sources: string[], categories: CategoryHint[], deadline?: number): Promise<Understood> {
     const item = read.item?.trim().slice(0, 80) || parsePurchase(heard, categories).item;
     const intent = { item: item[0].toUpperCase() + item.slice(1), amount: saidAmount(read, sources), heard };
     const named = byName(categories, read.category);
@@ -99,17 +115,17 @@ export class LiveProvider implements Provider {
     if (named && (!guess || guess === named)) return { ...intent, categoryId: named, confident: true };
 
     // Unclear: the model was unsure, or the offline reading disagrees with it.
-    const picks = await this.#pick({ purchase: heard }, { purchase: 'this purchase' }, categories);
+    const picks = await this.#pick({ purchase: heard }, { purchase: 'this purchase' }, categories, undefined, deadline);
     const pick = picks.purchase;
     return { ...intent, categoryId: pick?.id ?? named ?? guess ?? categories[0].id, confident: pick?.sure ?? false };
   }
 
   /** Asks sarvam-prism for a category per key. A key is missing when nothing fits or the call failed. */
-  async #pick(state: Record<string, string>, subjects: Record<string, string>, categories: CategoryHint[], timeoutMs?: number) {
+  async #pick(state: Record<string, string>, subjects: Record<string, string>, categories: CategoryHint[], timeoutMs?: number, deadline?: number) {
     const questions = Object.fromEntries(
       Object.entries(subjects).map(([key, subject]) => [key, prompts.categoryQuestion(categories.map((c) => c.name), subject)]),
     );
-    const answers = await orElse(() => this.#sarvam.decide(state, questions, timeoutMs), () => ({}) as Awaited<ReturnType<Sarvam['decide']>>);
+    const answers = await orElse(() => this.#sarvam.decide(state, questions, timeoutMs, deadline), () => ({}) as Awaited<ReturnType<Sarvam['decide']>>);
     const picks: Record<string, { id: string; sure: boolean } | undefined> = {};
     for (const [key, { choice, probabilities }] of Object.entries(answers)) {
       const id = /^c\d+$/.test(choice) ? categories[Number(choice.slice(1))]?.id : undefined;

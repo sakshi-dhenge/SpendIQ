@@ -28,7 +28,7 @@ function sync() {
     })
     .then(async () => {
       const p = await guard.permissions();
-      if (p.usage === 'granted' && p.overlay === 'granted' && !(await guard.isRunning())) await guard.start();
+      if (p.usage === 'granted' && (p.live === 'granted' || p.overlay === 'granted') && !(await guard.isRunning())) await guard.start();
     })
     .catch((e: unknown) => console.warn('Budget bubble could not start', e));
 }

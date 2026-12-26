@@ -6,6 +6,7 @@ import { learn } from '../brain/traits.ts';
 import { rupees } from '../core/format.ts';
 import { categoryState, coverFor, goalState, weigh, type Cover } from '../core/money.ts';
 import type { Intent } from '../core/types.ts';
+import type { Said } from '../services/types.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
@@ -13,15 +14,17 @@ import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Amount, Bar, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { deva, font, night, radius } from '../ui/tokens.ts';
+import { useListen } from '../voice/useListen.ts';
 import { VoiceBars } from './VoiceBars.tsx';
 
-const PILL = { w: 184, h: 38 };
+/** Where the card grows from. Over another app that is Android's own bubble, which is narrower than the one on the demo phone. */
+const PILL = { w: Platform.OS === 'android' ? 126 : 184, h: 38 };
 const SPRING = { damping: 24, stiffness: 260, mass: 0.9 };
 
 type Step =
   | { s: 'open' }
   | { s: 'talk' }
-  | { s: 'type' }
+  | { s: 'type'; note?: string }
   | { s: 'think' }
   | { s: 'price'; intent: Intent }
   | { s: 'weigh'; intent: Intent }
@@ -59,14 +62,17 @@ const Change = ({ from, to }: { from: string; to: string }) => (
   </>
 );
 
-export function Moment({ categoryId, onClose, quiet = false }: { categoryId: string; onClose: () => void; quiet?: boolean }) {
+/** `buying` skips the first question, for someone who already said so on the notification. */
+export function Moment({ categoryId, onClose, quiet = false, buying = false }: { categoryId: string; onClose: () => void; quiet?: boolean; buying?: boolean }) {
   const { categories, spends, skips, goal, profile, forgotten, demo, skip, wait, buy, moveLimit } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
-  const canTalk = coach.mode === 'live' || demo;
+  const live = coach.mode === 'live';
+  const canTalk = live || demo;
   const [step, setStep] = useState<Step>({ s: 'open' });
   const [draft, setDraft] = useState('');
   const [words, setWords] = useState(0);
   const [covered, setCovered] = useState<Cover>();
+  const [choosing, setChoosing] = useState(false);
   const alive = useRef(true);
   const reduced = useReducedMotion();
   const [full, setFull] = useState(0);
@@ -116,17 +122,18 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
 
   const sample = sampleSaid(profile.lang).split(' ');
   useEffect(() => {
-    if (step.s !== 'talk') return;
+    if (step.s !== 'talk' || live) return;
     setWords(0);
     const id = setInterval(() => setWords((n) => Math.min(n + 1, sample.length)), 380);
     return () => clearInterval(id);
-  }, [step.s, sample.length]);
+  }, [step.s, sample.length, live]);
 
   const understood = (i: Intent) => {
     if (i.amount <= 0) {
       setDraft('');
       return setStep({ s: 'price', intent: i });
     }
+    setChoosing(i.confident === false);
     setStep({ s: 'weigh', intent: i });
     if (quiet) return;
     const c2 = categories.find((x) => x.id === i.categoryId) ?? cat;
@@ -134,13 +141,38 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     void coach.speak(copy.spoken({ item: i.item, amount: i.amount, hours: v.hours, left: v.after.left, perDay: v.after.perDay, goal: goal.name, days: v.daysCloser }), profile.lang);
   };
 
-  const say = async (text: string) => {
-    if (!text.trim()) return;
+  const say = async (said: Said) => {
+    if (said.kind === 'text' && !said.text.trim()) return;
     setStep({ s: 'think' });
     const ordered = [...hints].sort((a, b) => Number(b.id === categoryId) - Number(a.id === categoryId));
-    const i = await coach.understand({ kind: 'text', text }, profile.lang, ordered).catch(() => parsePurchase(text, ordered, categoryId));
-    if (alive.current) understood(i);
+    // Typed words can still be read on the phone when there is no connection. A recording can't.
+    const i = await coach.understand(said, profile.lang, ordered).catch(() => (said.kind === 'text' ? parsePurchase(said.text, ordered, categoryId) : undefined));
+    if (!alive.current) return;
+    if (i) return understood(i);
+    setDraft('');
+    setStep({ s: 'type', note: copy.missed });
   };
+  const ear = useListen((o) => {
+    if (!alive.current) return;
+    if (typeof o === 'object') return void say({ kind: 'audio', file: o.clip });
+    setDraft('');
+    setStep({ s: 'type', note: o === 'blocked' ? copy.micOff : copy.missed });
+  });
+  const talk = () => {
+    buzz('tap');
+    setStep({ s: 'talk' });
+    if (live) void ear.start();
+  };
+  const type = () => {
+    ear.cancel();
+    setDraft('');
+    setStep({ s: 'type' });
+  };
+
+  useEffect(() => {
+    if (buying) (canTalk ? talk : type)();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const decide = (how: 'skip' | 'wait' | 'buy') => {
     if (!intent) return;
@@ -182,20 +214,20 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
         <Row first left={copy.safe} right={<T w="s" color={night.ink}>{copy.aDay(state.perDay)}</T>} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <NightButton flex={1} label={copy.looking} onPress={leave} />
-          <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={() => { buzz('tap'); setStep({ s: canTalk ? 'talk' : 'type' }); }} />
+          <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={canTalk ? talk : type} />
         </View>
       </>
     );
   } else if (step.s === 'talk') {
     body = (
       <>
-        {head(copy.listening, coach.mode === 'mock' ? 'Sample voice' : undefined)}
+        {head(copy.listening, live ? undefined : 'Sample voice')}
         <T w="s" color={night.ink} style={{ fontSize: 22, lineHeight: 30 }}>{copy.ask}</T>
-        <VoiceBars active={!reduced} />
-        <T color={night.ink} style={{ fontSize: 16, minHeight: 24 }}>{sample.slice(0, words).join(' ')}</T>
+        <VoiceBars active={!reduced} levels={live ? ear.levels : undefined} />
+        {live ? null : <T color={night.ink} style={{ fontSize: 16, minHeight: 24 }}>{sample.slice(0, words).join(' ')}</T>}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <NightButton flex={1} label={copy.type} onPress={() => { setDraft(''); setStep({ s: 'type' }); }} />
-          <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => void say(sample.join(' '))} />
+          <NightButton flex={1} label={copy.type} onPress={type} />
+          <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => (live ? ear.finish() : void say({ kind: 'text', text: sample.join(' ') }))} />
         </View>
       </>
     );
@@ -204,10 +236,11 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
       <>
         {head(copy.budget(nameIn(profile.lang, cat)))}
         <T w="s" color={night.ink} style={{ fontSize: 22, lineHeight: 30 }}>{copy.ask}</T>
-        <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={() => void say(draft)} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={[input, noOutline]} returnKeyType="done" />
+        {step.note ? <T color={night.sub}>{step.note}</T> : null}
+        <TextInput autoFocus={!step.note} value={draft} onChangeText={setDraft} onSubmitEditing={() => void say({ kind: 'text', text: draft })} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={[input, noOutline]} returnKeyType="done" />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <NightButton flex={1} label={copy.cancel} onPress={leave} />
-          <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => void say(draft)} />
+          {live && !draft ? <NightButton flex={1} label={copy.speakAgain} icon="mic" onPress={talk} /> : <NightButton flex={1} label={copy.cancel} onPress={leave} />}
+          <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => void say({ kind: 'text', text: draft })} />
         </View>
       </>
     );
@@ -231,7 +264,27 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     const over = verdict.after.overBy > 0;
     body = (
       <>
-        {head(copy.ifYouBuy, copy.budget(nameIn(profile.lang, cat)))}
+        <View style={{ minHeight: 32, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <T color={night.sub} style={{ fontSize: 14 }}>{choosing ? copy.whichBudget : copy.ifYouBuy}</T>
+          {choosing ? null : (
+            <Tap accessibilityLabel={`${copy.budget(nameIn(profile.lang, cat))}. ${copy.whichBudget}`} onPress={() => setChoosing(true)} style={{ minHeight: 32, paddingLeft: 16, flexDirection: 'row', gap: 2, alignItems: 'center' }}>
+              <T color={night.sub} style={{ fontSize: 14 }}>{copy.budget(nameIn(profile.lang, cat))}</T>
+              <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="next" size={14} color={night.sub} /></View>
+            </Tap>
+          )}
+        </View>
+        {choosing ? (
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {categories.map((k) => {
+              const on = k.id === cat.id;
+              return (
+                <Tap key={k.id} accessibilityRole="radio" aria-checked={on} onPress={() => { buzz('tap'); coach.hush(); setStep({ s: 'weigh', intent: { ...step.intent, categoryId: k.id, confident: true } }); setChoosing(false); }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? night.ink : night.button, justifyContent: 'center' }}>
+                  <T w="m" color={on ? '#111413' : night.ink}>{nameIn(profile.lang, k)}</T>
+                </Tap>
+              );
+            })}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
           <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 32, flexShrink: 1 }} numberOfLines={2}>{step.intent.item}</T>
           <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 32 }}>{rupees(step.intent.amount)}</T>

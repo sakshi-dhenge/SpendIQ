@@ -63,3 +63,10 @@ export const clock = (d: Date, lang: Lang) => {
   const part = partOfDay[lang](d.getHours());
   return lang === 'en-IN' ? `${clockDigits(d)} ${part}` : `${part} ${clockDigits(d)}`;
 };
+
+/** For the smallest places: "₹840", "₹12.5k", "₹1.2L". Rounds down, so it never promises more than there is. */
+export function shortRupees(n: number) {
+  if (n < 10_000) return rupees(n);
+  const [size, unit] = n < 100_000 ? [1000, 'k'] : [100_000, 'L'];
+  return `₹${oneDecimal(Math.floor((n / size) * 10) / 10)}${unit}`;
+}

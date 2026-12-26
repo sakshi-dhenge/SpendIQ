@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { night } from '../ui/tokens.ts';
@@ -14,8 +15,15 @@ function Voice({ i, active }: { i: number; active: boolean }) {
   return <Animated.View style={[{ width: 3, height: 40, borderRadius: 2, backgroundColor: night.ink }, style]} />;
 }
 
-export const VoiceBars = ({ active }: { active: boolean }) => (
+/** One moment of the person's own voice. */
+function Level({ i, levels }: { i: number; levels: SharedValue<number[]> }) {
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: withTiming(0.08 + 0.92 * (levels.value[i] ?? 0), { duration: 90 }) }] }));
+  return <Animated.View style={[{ width: 3, height: 40, borderRadius: 2, backgroundColor: night.ink }, style]} />;
+}
+
+/** With `levels` it draws what the microphone really hears. Without, it plays along with the sample sentence. */
+export const VoiceBars = ({ active, levels }: { active: boolean; levels?: SharedValue<number[]> }) => (
   <View accessible={false} style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-    {Array.from({ length: 36 }, (_, i) => <Voice key={i} i={i} active={active} />)}
+    {Array.from({ length: 36 }, (_, i) => (levels ? <Level key={i} i={i} levels={levels} /> : <Voice key={i} i={i} active={active} />))}
   </View>
 );

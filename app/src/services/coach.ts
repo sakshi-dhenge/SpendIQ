@@ -1,7 +1,8 @@
-import * as Speech from 'expo-speech';
 import type { Spend } from '../core/types.ts';
 import { now } from '../state/store.ts';
+import { liveCoach } from './live.ts';
 import { parsePurchase, routeQuestion } from './parse.ts';
+import { phoneVoice } from './phoneVoice.ts';
 import type { Coach, Said } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -21,12 +22,7 @@ const mock: Coach = {
     const heard = textOf(said, 'How far is my goal?');
     return { heard, route: routeQuestion(heard, cats) };
   },
-  speak: (text, lang) =>
-    new Promise((resolve) => {
-      Speech.stop();
-      Speech.speak(text, { language: lang, rate: 1, onDone: () => resolve(), onStopped: () => resolve(), onError: () => resolve() });
-    }),
-  hush: () => void Speech.stop(),
+  ...phoneVoice,
   async readDocument(_file, kind) {
     await pause(900);
     const at = (h: string) => `${now().toISOString().slice(0, 8)}26T${h}:00`;
@@ -36,8 +32,10 @@ const mock: Coach = {
         : kind === 'upi_lite'
           ? [['Tea stall', 'food', 20, '10:15'], ['Parking', 'travel', 30, '12:40']]
           : [['Bookshop', 'shopping', 349, '17:05'], ['Fruit cart', 'groceries', 120, '19:10']];
-    return rows.map(([merchant, categoryId, amount, t], i): Spend => ({ id: `mock-${kind}-${i}`, at: at(t), merchant, categoryId, amount, source: kind, ref: `mock-${kind}-${i}` }));
+    return { partial: false, spends: rows.map(([merchant, categoryId, amount, t], i): Spend => ({ id: `mock-${kind}-${i}`, at: at(t), merchant, categoryId, amount, source: kind, ref: `mock-${kind}-${i}` })) };
   },
 };
 
-export const coach: Coach = mock;
+/** Set EXPO_PUBLIC_COACH_URL to our server for real voice. Expo puts these two values inside the app, so neither is a secret. */
+const server = process.env.EXPO_PUBLIC_COACH_URL?.replace(/\/+$/, '');
+export const coach: Coach = server ? liveCoach(server, process.env.EXPO_PUBLIC_COACH_TOKEN) : mock;

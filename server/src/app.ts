@@ -1,12 +1,11 @@
-/** The whole server. It uses only web-standard APIs, so it runs the same on Node and on Cloudflare Workers. */
-
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import { ApiError } from './errors.ts';
-import type { Allow } from './limit.ts';
+import { type Allow, dailyLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
 import { checkDocument } from './pdf.ts';
@@ -76,12 +75,27 @@ async function readSaid(form: FormData): Promise<Said> {
 
 const tooLarge = () => invalid('That file is too large. The limit is 10 MB.', 413);
 
-export type AppOptions = { settings: Settings; allow: Allow; clientIp: (c: Context) => string; provider?: Provider };
+export type AppOptions = {
+  settings: Settings;
+  allow: Allow;
+  clientIp: (c: Context) => string;
+  provider?: Provider;
+  charge?: (cost: number) => boolean | Promise<boolean>;
+};
+
+const digest = (s: string) => createHash('sha256').update(s).digest();
 
 export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey)) : mockProvider);
 
-export function createApp({ settings, allow, clientIp, provider = makeProvider(settings) }: AppOptions) {
+export function createApp({ settings, allow, clientIp, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
   const app = new Hono();
+  const token = settings.mode === 'live' && settings.appToken && digest(`Bearer ${settings.appToken}`);
+
+  async function reserve(cost = 1) {
+    if (settings.mode === 'live' && !(await charge(cost))) {
+      throw invalid('Daily limit reached. Use offline mode until midnight UTC.', 429);
+    }
+  }
 
   app.onError((error, c) => {
     if (error instanceof ApiError) {
@@ -94,8 +108,11 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
   });
   app.notFound((c) => c.json({ error: 'Not found', retryable: false }, 404));
 
-  app.use(cors({ origin: settings.corsOrigins, allowMethods: ['GET', 'POST'], allowHeaders: ['content-type'], maxAge: 86_400 }));
+  app.use(cors({ origin: settings.corsOrigins, allowMethods: ['GET', 'POST'], allowHeaders: ['content-type', 'authorization'], maxAge: 86_400 }));
   app.use('/v1/*', async (c, next) => {
+    if (token && !timingSafeEqual(token, digest(c.req.header('authorization') ?? ''))) {
+      throw invalid('A valid app token is required.', 401);
+    }
     const cost = c.req.path === '/v1/documents' ? DOCUMENT_COST : 1;
     if (!(await allow(clientIp(c), cost))) {
       throw new ApiError(429, 'That’s a lot of requests. Wait a minute and try again.', { retryable: true, retryAfter: 60 });
@@ -109,17 +126,22 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
   app.post('/v1/purchase', async (c) => {
     const form = await readForm(c);
     const [language, cats] = [readLang(form), readCategories(form)];
-    return c.json(await provider.understand(await readSaid(form), language, cats));
+    const said = await readSaid(form);
+    await reserve();
+    return c.json(await provider.understand(said, language, cats));
   });
 
   app.post('/v1/ask', async (c) => {
     const form = await readForm(c);
     const [language, cats] = [readLang(form), readCategories(form)];
-    return c.json(await provider.route(await readSaid(form), language, cats));
+    const said = await readSaid(form);
+    await reserve();
+    return c.json(await provider.route(said, language, cats));
   });
 
   app.post('/v1/speak', async (c) => {
     const body = check(speech, await c.req.json().catch(() => undefined), 'Send {text, lang} with up to 600 characters.');
+    await reserve();
     const audio = await provider.speak(body.text, body.lang);
     return audio ? c.body(audio, 200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }) : c.body(null, 204);
   });
@@ -130,7 +152,9 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
     const cats = readCategories(form);
     const file = form.get('file');
     if (!(file instanceof File)) throw invalid('Send a file.');
-    return c.json(await provider.readDocument(await checkDocument(await readFile(file, 'file')), documentKind, cats));
+    const document = await checkDocument(await readFile(file, 'file'));
+    await reserve(DOCUMENT_COST);
+    return c.json(await provider.readDocument(document, documentKind, cats));
   });
 
   return app;

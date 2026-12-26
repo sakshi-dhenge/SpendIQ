@@ -13,6 +13,38 @@ test('amounts in digits, English, Hinglish, Hindi and Marathi', () => {
   for (const [text, want] of said) assert.equal(readAmount(text), want, text);
 });
 
+test('spoken prices use whole phrases, including Indian scales and half units', () => {
+  const cases: [string, number][] = [
+    ['paanch sau pachaas', 550], ['पाँच सौ पचास', 550], ['दोन हजार पाचशे', 2500], ['पाचशे', 500], ['५००', 500],
+    ['dedh sau', 150], ['dhai hazaar', 2500], ['saadhe teen sau', 350], ['डेढ़ सौ', 150], ['ढाई लाख', 250000],
+    ['साढ़े तीन हज़ार', 3500], ['दीड हजार', 1500], ['अडीचशे', 250], ['साडे तीनशे', 350], ['अडीच लाख', 250000],
+    ['दोनशे पंचवीस', 225], ['एक कोटी दोन लाख', 10200000], ['one crore twenty five lakh', 12500000],
+    ['इक्कीस', 21], ['अड़तीस', 38], ['छप्पन', 56], ['निन्यानवे', 99], ['पंचेचाळीस', 45], ['नव्याण्णव', 99],
+    ['gyarah', 11], ['pachchees', 25], ['paintees', 35], ['chaalis', 40], ['sattar', 70], ['ninyanve', 99],
+  ];
+  for (const [text, want] of cases) assert.equal(readAmount(text), want, text);
+  assert.equal(parsePurchase('चाय दोनशे रुपये', cats).item, 'चाय');
+});
+
+test('counts, competing prices and incomplete numbers do not become prices', () => {
+  assert.equal(readAmount('2 burgers 300 rupees'), 300);
+  assert.equal(readAmount('do pizza paanch sau'), 500);
+  for (const text of ['2 burgers', 'do pizza', 'दोन चहा', 'saadhe teen', 'saadhe sau', 'sava teen sau',
+    'paanch sau blah pachaas', 'two hundred and', '५०० ४००', '₹500 or ₹600', 'teen sau hazaar']) {
+    assert.equal(readAmount(text), 0, text);
+  }
+});
+
+test('a price is found inside an ordinary sentence', () => {
+  const cases: [string, number][] = [
+    ['I want to buy biryani for 500 on Zomato', 500], ['biryani paanch sau mein mil rahi hai', 500], ['बिरयानी पाँच सौ में मिल रही है', 500],
+    ['जॅकेट दोन हजारला आहे', 2000], ['बिर्याणी पाचशेला मिळते', 500], ['mujhe 500 wali biryani leni hai', 500], ['500 biryani', 500], ['biryani 500rs', 500],
+    ['iPhone 15 for 70000', 70000], ['size 42 shoes 2500 rupees', 2500], ['kal 7 baje dinner 800', 800], ['half biryani 250', 250], ['biryani coke ke saath 300', 300],
+    ['shirt 1200 with 200 off', 0], ['biryani for 500 and coke for 60', 0], ['order 2 biryani', 0],
+  ];
+  for (const [text, want] of cases) assert.equal(readAmount(text), want, text);
+});
+
 test('item and category are separated from the price', () => {
   assert.deepEqual(parsePurchase('Chicken biryani, five hundred rupees', cats), {
     heard: 'Chicken biryani, five hundred rupees', item: 'Chicken biryani', amount: 500, categoryId: 'food',

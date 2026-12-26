@@ -7,7 +7,10 @@ import { ideasFor } from '../brain/now.ts';
 import { answer, type AskAnswer } from '../core/ask.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { VoiceBars } from '../moment/VoiceBars.tsx';
+import type { Said } from '../services/types.ts';
+import { useListen } from '../voice/useListen.ts';
 import { coach } from '../services/coach.ts';
+import { routeQuestion } from '../services/parse.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -38,7 +41,15 @@ export default function Ask() {
   const [a, setA] = useState<AskAnswer>();
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const [note, setNote] = useState('');
+  const live = coach.mode === 'live';
   const turn = useRef(0);
+  const ear = useListen((o) => {
+    if (typeof o === 'object') return void ask({ kind: 'audio', file: o.clip });
+    setListening(false);
+    setNote(o === 'blocked' ? 'The microphone is off, so type your question below.' : 'I didn’t hear anything. Try again, or type it.');
+  });
   const open = useSharedValue(0);
   const reach = (2.2 * Math.hypot(Math.min(width, 500), Math.min(height, 950))) / MIC;
 
@@ -53,31 +64,51 @@ export default function Ask() {
     open.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, () => runOnJS(leave)());
   };
 
-  const ask = async (text: string) => {
-    if (!text.trim()) return;
+  const ask = async (said: Said) => {
+    if (said.kind === 'text' && !said.text.trim()) return;
     const mine = ++turn.current;
+    ear.cancel();
     coach.hush();
     setListening(false);
-    setAsked(text);
+    setNote('');
+    setThinking(true);
+    setAsked(said.kind === 'text' ? said.text : '');
     setA(undefined);
     setDraft('');
-    const r = await coach.route({ kind: 'text', text }, s.profile.lang, s.categories).catch(() => ({ route: { kind: 'unknown' as const } }));
+    // Typed words can still be understood on the phone when there is no connection.
+    const r = await coach.route(said, s.profile.lang, s.categories).catch(() => (said.kind === 'text' ? { heard: said.text, route: routeQuestion(said.text, s.categories) } : undefined));
     if (mine !== turn.current) return;
+    setThinking(false);
+    if (!r) return setNote(copy.ask.missed);
+    setAsked(r.heard);
     const next = answer(r.route, s, now(), lang);
     setA(next);
     void coach.speak(`${next.headline} ${next.after}. ${next.text}`, lang);
   };
   const listen = () => {
+    setNote('');
+    setThinking(false);
+    if (live) {
+      if (listening) return ear.finish();
+      turn.current++;
+      coach.hush();
+      setA(undefined);
+      setAsked('');
+      setListening(true);
+      return void ear.start();
+    }
     const mine = ++turn.current;
     const idea = ideas.find((x) => x !== asked) ?? ideas[0];
     coach.hush();
     setA(undefined);
     setAsked(idea);
     setListening(true);
-    setTimeout(() => mine === turn.current && void ask(idea), 1500);
+    setTimeout(() => mine === turn.current && void ask({ kind: 'text', text: idea }), 1500);
   };
   useEffect(() => {
-    if (q) void ask(q);
+    if (q) void ask({ kind: 'text', text: q });
+    // The person got here by tapping a microphone, so start listening.
+    else if (live) listen();
     return () => {
       turn.current++;
       coach.hush();
@@ -96,10 +127,11 @@ export default function Ask() {
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 24 }}>
           <Animated.View key={`q-${asked}`} entering={reduced ? undefined : FadeIn.duration(220)}>
-            <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 20 : 30, lineHeight: asked ? 27 : 37, letterSpacing: asked ? -0.3 : -0.9 }}>{asked || copy.ask.title}</T>
+            <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 20 : 30, lineHeight: asked ? 27 : 37, letterSpacing: asked ? -0.3 : -0.9 }}>{asked || (listening ? copy.ask.listening : copy.ask.title)}</T>
           </Animated.View>
-          {listening ? <VoiceBars active={!reduced} /> : null}
-          {asked && !listening && !a ? <T color={night.sub}>{copy.ask.checking}</T> : null}
+          {listening ? <VoiceBars active={!reduced} levels={live ? ear.levels : undefined} /> : null}
+          {note && !listening && !a ? <T color={night.sub} accessibilityLiveRegion="polite">{note}</T> : null}
+          {thinking ? <T color={night.sub}>{copy.ask.checking}</T> : null}
           {a ? (
             <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(300)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
               <View style={{ gap: 4 }}>
@@ -113,13 +145,13 @@ export default function Ask() {
         </ScrollView>
         <View style={{ gap: 8, paddingTop: 12 }}>
           {ideas.filter((x) => x !== asked).map((x) => (
-            <Tap key={x} onPress={() => void ask(x)} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
+            <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
           ))}
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 14 }}>
-            <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask(draft)} placeholder={copy.ask.type} placeholderTextColor={night.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: font.m, fontSize: 16, color: night.ink }, noOutline]} />
-            <Tap accessibilityLabel={coach.mode === 'mock' ? copy.ask.sampleLabel : copy.askByVoice} onPress={listen} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: night.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="mic" size={26} /></Tap>
+            <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask({ kind: 'text', text: draft })} placeholder={copy.ask.type} placeholderTextColor={night.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: font.m, fontSize: 16, color: night.ink }, noOutline]} />
+            <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={listen} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: night.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && listening ? 'check' : 'mic'} size={26} /></Tap>
           </View>
-          <T size="small" color={night.sub}>{coach.mode === 'mock' ? copy.ask.footSample : copy.ask.footLive}</T>
+          <T size="small" color={night.sub}>{!live ? copy.ask.footSample : copy.ask.footLive}</T>
         </View>
       </Animated.View>
     </View>

@@ -40,7 +40,7 @@ internal class PillWindow(private val context: Context) {
     showingCategory = category
     val pill = PillView(windowContext, config.pills.getValue(category))
     params.width = pill.wideWidth()
-    params.height = pill.dp(38)
+    params.height = pill.dp(PillView.BODY)
     pill.setOnClickListener {
       context.startActivity(Intent().apply {
         setClassName(context, MOMENT_ACTIVITY)
@@ -66,6 +66,8 @@ internal class PillWindow(private val context: Context) {
     val data = config.pills[category] ?: return hide()
     showingCategory = category
     pill.update(data)
+    // The new amount may be longer or shorter.
+    resize(pill, pill.progress)
   }
 
   fun hide() {
@@ -79,10 +81,9 @@ internal class PillWindow(private val context: Context) {
 
   fun position() {
     val pill = view ?: return
-    val previousX = params.x
-    val previousY = params.y
+    val before = params.x to params.y
     updatePosition(pill)
-    if (previousX != params.x || previousY != params.y) manager.updateViewLayout(pill, params)
+    if (before != params.x to params.y) manager.updateViewLayout(pill, params)
   }
 
   @Suppress("DEPRECATION")
@@ -97,13 +98,9 @@ internal class PillWindow(private val context: Context) {
     val cutout = insets?.displayCutout?.boundingRects?.firstOrNull {
       it.top < top && it.left <= width / 2 && it.right >= width / 2
     }
-    if (cutout != null && context.guardPrefs().getString(PLACEMENT, "below") == "cutout") {
-      params.x = cutout.centerX() - width / 2
-      params.y = (cutout.centerY() - params.height / 2).coerceAtLeast(0)
-    } else {
-      params.x = 0
-      params.y = top + pill.dp(2)
-    }
+    // Android draws the status bar over other apps' windows and takes the touches there, so stay below it.
+    params.x = cutout?.let { it.centerX() - width / 2 } ?: 0
+    params.y = top + pill.dp(4)
   }
 
   private val collapse = Runnable {
@@ -121,7 +118,7 @@ internal class PillWindow(private val context: Context) {
 
   private fun resize(pill: PillView, progress: Float) {
     // Resize the actual input window along with the drawing, including during the animation.
-    params.width = (pill.wideWidth() + progress * (pill.dp(38) - pill.wideWidth())).roundToInt()
+    params.width = (pill.wideWidth() + progress * (pill.dp(PillView.BODY) - pill.wideWidth())).roundToInt()
     manager.updateViewLayout(pill, params)
     pill.progress = progress
     pill.invalidate()

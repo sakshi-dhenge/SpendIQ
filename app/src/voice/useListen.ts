@@ -1,0 +1,109 @@
+import { AudioQuality, getRecordingPermissionsAsync, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import type { PickedFile } from '../services/types.ts';
+import { barOf, createEar } from './ear.ts';
+
+const TICK_MS = 80;
+export const BARS = 36;
+const FLAT = new Array<number>(BARS).fill(0);
+
+/** Small, clear speech: a five second sentence is about 20 KB, so it uploads quickly on a weak connection. */
+const SPEECH: RecordingOptions = {
+  isMeteringEnabled: true,
+  extension: '.m4a',
+  sampleRate: 16_000,
+  numberOfChannels: 1,
+  bitRate: 32_000,
+  android: { outputFormat: 'mpeg4', audioEncoder: 'aac', audioSource: 'voice_recognition' },
+  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM },
+  web: { mimeType: 'audio/webm', bitsPerSecond: 32_000 },
+};
+
+/** `blocked` means the microphone isn't allowed. `nothing` means nobody spoke. */
+export type Outcome = { clip: PickedFile } | 'nothing' | 'blocked';
+
+export type Listen = {
+  /** The last few seconds of loudness, newest at the end, each between 0 and 1. */
+  levels: SharedValue<number[]>;
+  /** True from the moment the microphone is really open. */
+  on: boolean;
+  start(): Promise<void>;
+  /** Ends the sentence now instead of waiting for silence. */
+  finish(): void;
+  cancel(): void;
+};
+
+/** Records one sentence. It ends by itself when the person stops talking. */
+export function useListen(onEnd: (o: Outcome) => void): Listen {
+  const recorder = useAudioRecorder(SPEECH);
+  const levels = useSharedValue<number[]>(FLAT);
+  const [on, setOn] = useState(false);
+  const tell = useRef(onEnd);
+  tell.current = onEnd;
+  // Counts recordings, so a slow microphone that opens after the card closed is shut again.
+  const turn = useRef(0);
+  const tick = useRef<ReturnType<typeof setInterval>>(undefined);
+  const open = useRef(false);
+
+  const close = useCallback(async () => {
+    clearInterval(tick.current);
+    setOn(false);
+    if (!open.current) return undefined;
+    open.current = false;
+    await recorder.stop();
+    // Without this an iPhone would play the coach through the earpiece.
+    void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    return recorder.uri ?? undefined;
+  }, [recorder]);
+
+  const end = useCallback(async (heard: boolean) => {
+    const mine = ++turn.current;
+    const uri = await close().catch(() => undefined);
+    if (mine !== turn.current) return;
+    tell.current(heard && uri ? { clip: { uri, name: 'speech.m4a', mime: 'audio/mp4' } } : 'nothing');
+  }, [close]);
+
+  const start = useCallback(async () => {
+    const mine = ++turn.current;
+    levels.value = FLAT;
+    try {
+      const allowed = (await getRecordingPermissionsAsync()).granted || (await requestRecordingPermissionsAsync()).granted;
+      if (mine !== turn.current) return;
+      if (!allowed) return tell.current('blocked');
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: 'doNotMix' });
+      await recorder.prepareToRecordAsync();
+      open.current = true;
+      if (mine !== turn.current) return void close().catch(() => {});
+      recorder.record();
+    } catch {
+      if (mine === turn.current) tell.current('blocked');
+      return;
+    }
+    setOn(true);
+    const ear = createEar();
+    const began = Date.now();
+    tick.current = setInterval(() => {
+      const db = recorder.getStatus().metering ?? -160;
+      levels.value = [...levels.value.slice(1), barOf(db)];
+      const h = ear.hear(db, Date.now() - began);
+      if (h !== 'more') void end(h === 'done');
+    }, TICK_MS);
+  }, [close, end, levels, recorder]);
+
+  const cancel = useCallback(() => {
+    turn.current++;
+    void close().catch(() => {});
+  }, [close]);
+  const finish = useCallback(() => void end(true), [end]);
+  useEffect(() => {
+    // Never keep listening once the app is out of sight.
+    const sub = AppState.addEventListener('change', (s) => s === 'background' && open.current && void end(false));
+    return () => {
+      sub.remove();
+      cancel();
+    };
+  }, [cancel, end]);
+  return { levels, on, start, finish, cancel };
+}

@@ -43,9 +43,9 @@ export default function Add() {
       const file = coach.mode === 'mock' ? { uri: 'sample', name: 'sample', mime: 'application/pdf' } : await pick(kind);
       if (!file) return;
       setBusy(kind);
-      const found = await coach.readDocument(file, kind, s.categories);
+      const { spends: found, partial } = await coach.readDocument(file, kind, s.categories);
       const r = s.importSpends(found);
-      setSaid({ title: r.added ? t.added(r.added) : t.nothingNew, note: r.duplicates ? t.duplicates(r.duplicates) : t.once });
+      setSaid({ title: r.added ? t.added(r.added) : t.nothingNew, note: partial ? t.partial : r.duplicates ? t.duplicates(r.duplicates) : t.once });
     } catch {
       setSaid({ title: t.failed, note: t.failedNote });
     } finally {

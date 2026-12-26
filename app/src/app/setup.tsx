@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, ScrollView, TextInput, View } from 'react-native';
+import { AppState, Platform, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
@@ -63,6 +63,7 @@ function Stepper({ value, by, min, onChange, label }: { value: number; by: numbe
 
 const NEEDS: { id: GuardPermission; icon: IconName }[] = [
   { id: 'usage', icon: 'phone' },
+  { id: 'live', icon: 'layers' },
   { id: 'overlay', icon: 'layers' },
   { id: 'microphone', icon: 'mic' },
   { id: 'notifications', icon: 'message' },
@@ -85,10 +86,14 @@ function Permissions() {
     const r = await guard.request(id);
     setState((s) => ({ ...s, [id]: r }));
   };
+  // Phones that can draw the amount themselves don't need our own bubble.
+  const native = !simulated && state.live !== 'unavailable';
+  const shown = state[native ? 'live' : 'overlay'] === 'granted';
+  const onePlus = Platform.OS === 'android' && Platform.constants.Brand.toLowerCase() === 'oneplus';
   return (
     <>
       <Card style={{ paddingHorizontal: 16 }}>
-        {NEEDS.map((n, i) => {
+        {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live')).map((n, i) => {
           const on = state[n.id] === 'granted';
           const { title, note } = t[n.id];
           return (
@@ -102,6 +107,12 @@ function Permissions() {
           );
         })}
       </Card>
+      {!simulated && shown ? (
+        <Tap onPress={() => void guard.preview('food')} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.show}</T></Tap>
+      ) : null}
+      {native && onePlus ? (
+        <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{t.onePlus}</T>
+      ) : null}
       <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>
         {simulated ? t.preview : t.restricted}
       </T>
