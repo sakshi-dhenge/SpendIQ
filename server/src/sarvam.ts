@@ -7,8 +7,8 @@ import type { Clip, Lang } from './provider.ts';
 const BASE = 'https://api.sarvam.ai';
 
 const dictated = z.object({
-  text: z.string(),
-  transcript: z.string().optional(),
+  text: z.string().nullish(),
+  transcript: z.string().nullish(),
   output: z.object({ text: z.string().nullable(), degraded: z.string().nullish() }).nullish(),
 });
 const transcribed = z.object({ transcript: z.string() });
@@ -25,7 +25,7 @@ const submitted = z.object({ job_id: z.string() });
 const jobStatus = z.object({ status: z.string(), error: z.object({ retryable: z.boolean().optional() }).nullish() });
 const jobResult = z.object({ status: z.string(), result: z.unknown(), annotations: z.unknown() });
 
-type Call = { method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; retry?: boolean };
+type Call = { method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; deadline?: number; retry?: boolean };
 
 export type SarvamOptions = { fetch?: typeof fetch; wait?: (ms: number) => Promise<void> };
 
@@ -50,14 +50,14 @@ export class Sarvam {
     this.wait = options.wait ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   }
 
-  dictate(clip: Clip, lang: Lang, outputRules: string) {
+  dictate(clip: Clip, lang: Lang, outputRules: string, deadline: number) {
     const body = form({ language_code: lang, output_rules: outputRules }, clip, 'clip');
-    return this.#json('/v2/dictate', { body, timeoutMs: 15_000 }, dictated);
+    return this.#json('/v2/dictate', { body, timeoutMs: 3_500, deadline }, dictated);
   }
 
-  transcribe(clip: Clip, lang: Lang) {
+  transcribe(clip: Clip, lang: Lang, deadline?: number) {
     const body = form({ model: 'saaras:v4', mode: 'transcribe', language_code: lang }, clip, 'clip');
-    return this.#json('/speech-to-text', { body, timeoutMs: 12_000 }, transcribed);
+    return this.#json('/speech-to-text', { body, timeoutMs: 12_000, deadline }, transcribed);
   }
 
   async chat(request: { model: 'sarvam-105b' | 'sarvam-105b-conversations'; messages: { role: 'system' | 'user'; content: string }[]; [key: string]: unknown }) {
@@ -65,8 +65,8 @@ export class Sarvam {
     return choices[0].message;
   }
 
-  async decide(state: unknown, questions: Record<string, object>, timeoutMs = 4_000) {
-    const { answers } = await this.#json('/v2/systemone', { ...json({ model: 'sarvam-prism', state, questions }), timeoutMs }, decided);
+  async decide(state: unknown, questions: Record<string, object>, timeoutMs = 4_000, deadline?: number) {
+    const { answers } = await this.#json('/v2/systemone', { ...json({ model: 'sarvam-prism', state, questions }), timeoutMs, deadline }, decided);
     return answers;
   }
 
@@ -112,8 +112,10 @@ export class Sarvam {
 
   async #call<T>(path: string, call: Call, read: (r: Response) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
+      const remaining = (call.deadline ?? Infinity) - Date.now();
+      if (remaining <= 0) throw timedOut();
       const abort = new AbortController();
-      const timer = setTimeout(() => abort.abort(), call.timeoutMs);
+      const timer = setTimeout(() => abort.abort(), Math.min(call.timeoutMs, remaining));
       let failure: Failure;
       try {
         const response = await this.#fetch(BASE + path, {
@@ -129,7 +131,7 @@ export class Sarvam {
       } catch (error) {
         if (error instanceof ApiError) throw error;
         throw abort.signal.aborted
-          ? new ApiError(504, 'That took too long. Try again.', { retryable: true })
+          ? timedOut()
           : new ApiError(502, 'We couldn’t reach the voice service. Try again.', { retryable: true });
       } finally {
         clearTimeout(timer);
@@ -137,11 +139,13 @@ export class Sarvam {
       console.warn(`sarvam ${path.replace(/job\/(?!extract)[^/]+/, 'job/:id')} ${failure.status} ${failure.code}`);
       const delay = retryDelay(failure);
       if (attempt > 0 || call.retry === false || delay === undefined) throw toApiError(failure);
+      if (call.deadline && Date.now() + delay >= call.deadline) throw toApiError(failure);
       await this.wait(delay);
     }
   }
 }
 
+const timedOut = () => new ApiError(504, 'That took too long. Try again.', { retryable: true });
 const badReply = () => new ApiError(502, 'The voice service sent a reply we couldn’t read. Try again.', { retryable: true });
 
 type Failure = { status: number; code: string; retryAfter?: number };
