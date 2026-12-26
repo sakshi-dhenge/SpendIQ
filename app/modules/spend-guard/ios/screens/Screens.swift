@@ -6,6 +6,7 @@ final class Screens: XCTestCase {
 
   private let app = XCUIApplication(bundleIdentifier: "com.spendiq.app")
   private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  private var step = 0
   private let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS_DIR"]!)
 
   private var fixtures: [Fixture] {
@@ -85,24 +86,52 @@ final class Screens: XCTestCase {
 
   func testShortcuts() throws {
     openSampleMonth()
+    see("Safe to spend today", in: app)
     app.terminate()
     let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     shortcuts.launch()
-    let steps: [[String]] = [
-      ["Continue"], ["New Shortcut", "Create Shortcut"], ["Automation", "Automations", "Add Automation", "Add an Automation", "Add Trigger", "Automate"],
-      ["App"], ["Choose", "Choose App", "Any App"], ["Maps"], ["Done"], ["Is Opened"], ["Run Immediately"], ["Next", "Done", "Add"],
-      ["Search Actions", "Add Action", "Search"],
-    ]
-    for (i, names) in steps.enumerated() {
-      let found = first(shortcuts, names)
+    if #available(iOS 27, *) {
+      walk(shortcuts, ["Continue", "New Shortcut", "Automation", "App", "App", "Maps", "Done|Add|Close"])
+      addAction(shortcuts)
+    } else {
+      walk(shortcuts, ["Automation", "New Automation|Create Personal Automation", "App", "Choose|App, Choose", "Maps", "Done", "Run Immediately", "Next", "New Blank Automation|Create New Shortcut"])
+      addAction(shortcuts)
+    }
+    walk(shortcuts, ["play|Run|Run Shortcut"])
+    pause(5)
+    save("auto-played")
+    describe(springboard, "auto-played")
+    walk(shortcuts, ["Stop|Done|Back"])
+    openSampleMonth()
+    app.terminate()
+    XCUIDevice.shared.press(.home)
+    pause(2)
+    save("auto-before")
+    springboard.icons["Maps"].firstMatch.tap()
+    see("Food budget, ₹840 left")
+    save("auto-maps-opened")
+  }
+
+  private func addAction(_ shortcuts: XCUIApplication) {
+    let field = shortcuts.searchFields.firstMatch
+    guard field.waitForExistence(timeout: 6) else { return describe(shortcuts, "auto-no-search") }
+    field.tap()
+    pause(2)
+    first(shortcuts, ["Continue"])?.tap()
+    field.typeText("Show my budget")
+    walk(shortcuts, ["Show my budget", "Budget", "Food budget"])
+  }
+
+  private func walk(_ app: XCUIApplication, _ names: [String]) {
+    for name in names {
+      step += 1
+      let found = first(app, name.components(separatedBy: "|"))
       pause(1)
-      save("auto-\(i)-\(found == nil ? "no" : "yes")-\(names[0])")
-      describe(shortcuts, "auto-\(i)")
+      let file = "auto-\(100 + step)-\(found == nil ? "no" : "yes")-\(name.prefix(20))"
+      save(file)
+      describe(app, file)
       found?.tap()
     }
-    shortcuts.typeText("Show my budget")
-    save("auto-search")
-    describe(shortcuts, "auto-search")
   }
 
   // MARK: Steps
@@ -111,6 +140,8 @@ final class Screens: XCTestCase {
     let app = app ?? self.app
     app.launchEnvironment = ["SPENDIQ_CONFIG": f.config, "SPENDIQ_CATEGORY": f.category, "SPENDIQ_LIFETIME": "\(lifetime)"]
     app.launch()
+    // Once React has drawn something, the activity has been asked for too.
+    _ = app.staticTexts.firstMatch.waitForExistence(timeout: 30)
     pause(2)
   }
 
@@ -143,7 +174,7 @@ final class Screens: XCTestCase {
   }
 
   private func openSampleMonth() {
-    app.launchEnvironment = [:]
+    app.launchEnvironment = ["SPENDIQ_CATEGORY": "none"]
     app.launch()
     if let sample = first(app, ["Look around with a sample month", "Left for December"]), sample.label != "Left for December" { sample.tap() }
     see("Left for December", in: app)
@@ -158,8 +189,8 @@ final class Screens: XCTestCase {
   private func see(_ text: String, in app: XCUIApplication? = nil) {
     let app = app ?? springboard
     if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 15) { return }
-    save("missing")
-    describe(app, "missing")
+    save("missing-\(text)")
+    describe(app, "missing-\(text)")
     XCTFail("Not on screen: \(text)")
   }
 
