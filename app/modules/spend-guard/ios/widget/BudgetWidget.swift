@@ -28,7 +28,7 @@ struct BudgetLiveActivity: Widget {
           VStack(spacing: 12) {
             HStack(spacing: 8) {
               BudgetName(pill: pill).frame(maxWidth: .infinity, alignment: .leading)
-              Detail(pill: pill)
+              Detail(pill: pill).layoutPriority(1)
             }
             ShareLeft(pill: pill)
             BuyingButton(state: state)
