@@ -1,5 +1,5 @@
 import { longDate, rupees } from '../core/format.ts';
-import { categoryState, coverFor, dailyPlan, dayKey, goalState, monthState } from '../core/money.ts';
+import { categoryState, coverFor, dailyPlan, dayKey, goalState, missingStart, monthState } from '../core/money.ts';
 import { upcoming } from '../core/repeats.ts';
 import type { Category, Goal, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import { learn } from './traits.ts';
@@ -57,6 +57,16 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
   const goal = goalState(l.goal, l.skips, now);
   const traits = learn(l.spends, l.skips, l.categories);
   const today = dayKey(now);
+  const unsure = missingStart(l, now);
+
+  if (unsure) {
+    cards.push({
+      id: 'learn', kind: 'learn', score: l.spends.length ? 73 : 99, tone: 'ink',
+      why: l.spends.length ? 'Something is missing' : 'Let’s get to know your month', title: 'What’s already gone?',
+      body: 'Add a statement or a few screenshots. Then I can tell you what’s safe to spend, what repeats and where your money goes.',
+      action: { label: 'Add my spending', do: { kind: 'open', route: '/add' } },
+    });
+  }
 
   for (const w of l.wishes) {
     if (new Date(w.readyAt) > now) continue;
@@ -118,7 +128,7 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     });
   }
 
-  if (part === 'morning' || part === 'day') {
+  if (!unsure && (part === 'morning' || part === 'day')) {
     cards.push({
       id: 'today', kind: 'today', score: part === 'morning' ? 86 : 60, tone: 'ink', amount: month.perDay,
       why: part === 'morning' ? 'Your day' : 'Today', title: `${rupees(month.perDay)} is comfortable today`,

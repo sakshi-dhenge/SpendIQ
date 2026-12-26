@@ -95,6 +95,15 @@ export const hoursOfWork = (amount: number, p: Pick<Profile, 'monthlyPay' | 'mon
 export const dailyPlan = (g: Goal) => g.target / g.planDays;
 export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
 
+/**
+ * True while the start of the month is missing: the person joined partway through and hasn't added what
+ * they spent before that. Any amount called comfortable would be too high.
+ */
+export const missingStart = (l: { goal: Goal; spends: Spend[] }, now: Date) => {
+  const start = l.goal.startedOn;
+  return inMonth(start, now) && Number(start.slice(8, 10)) > 1 && !l.spends.some((s) => inMonth(s.at, now) && s.at.slice(0, 10) < start);
+};
+
 export type GoalState = {
   saved: number;
   fromPlan: number;

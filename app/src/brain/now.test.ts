@@ -73,3 +73,11 @@ test('an overspent budget is raised before one that is exactly used up', () => {
   const [card] = nowCards({ ...l, spends: [spend('a', 'food', 6000), spend('b', 'shopping', 4200)] }, new Date(DEMO_NOW));
   assert.deepEqual(card.action?.do, { kind: 'move', from: 'travel', to: 'shopping', amount: 200 });
 });
+
+test('someone who joins partway through a month is never told an amount is comfortable', () => {
+  const fresh = { ...l, spends: [], skips: [], goal: { ...seedGoal, startedOn: '2026-12-26' } };
+  assert.deepEqual([nowCards(fresh, at('08:30'))[0].kind, nowCards(fresh, at('08:30')).some((k) => k.kind === 'today')], ['learn', false]);
+  const told = { ...fresh, spends: seedSpends };
+  assert.equal(nowCards(told, at('08:30'))[0].kind, 'today');
+  assert.equal(nowCards(fresh, new Date('2027-01-01T08:30:00'))[0].kind, 'today');
+});

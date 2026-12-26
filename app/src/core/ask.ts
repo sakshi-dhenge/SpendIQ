@@ -1,6 +1,6 @@
 import type { Category, Goal, Skip, Spend } from './types.ts';
 import { longDate, rupees } from './format.ts';
-import { categoryState, countable, goalState, monthState } from './money.ts';
+import { categoryState, countable, goalState, missingStart, monthState } from './money.ts';
 import { upcoming } from './repeats.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
@@ -40,6 +40,7 @@ export function answer(route: AskRoute, l: Ledger, now: Date): AskAnswer {
   }
   if (route.kind === 'today') {
     const m = monthState(l.categories, l.spends, now);
+    if (missingStart(l, now)) return { headline: rupees(m.left), after: 'left, from what I’ve seen', fraction: m.fraction, tone: 'plain', text: 'I don’t know what you spent before you joined. Add this month’s statement and I can give you a daily amount you can trust.' };
     return {
       headline: rupees(m.perDay),
       after: 'comfortable today',

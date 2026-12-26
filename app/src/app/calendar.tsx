@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { longDate, monthName, rupees } from '../core/format.ts';
-import { countable, monthState } from '../core/money.ts';
+import { countable, missingStart, monthState } from '../core/money.ts';
 import { upcoming } from '../brain/now.ts';
 import { SkipRow, SpendRow } from '../features/SpendRow.tsx';
 import { useNow, useStore } from '../state/store.ts';
@@ -30,6 +30,9 @@ export default function Calendar() {
   const due = debits.filter((u) => u.on.getDate() === sel);
   const date = new Date(t.getFullYear(), t.getMonth(), sel);
   const future = sel > t.getDate();
+  // Days before the person joined are unknown, which is not the same as nothing spent.
+  const from = missingStart({ goal, spends }, t) ? Number(goal.startedOn.slice(8, 10)) : 1;
+  const blank = sel < from;
   return (
     <Screen title={monthName(t)}>
       <View style={{ flexDirection: 'row', gap: 32, paddingHorizontal: 4 }}>
@@ -44,15 +47,16 @@ export default function Calendar() {
             const d = i + 1;
             const n = sum(d);
             const later = d > t.getDate();
+            const unknown = d < from;
             const picked = d === sel;
             const level = n === 0 ? 0 : n < 400 ? 1 : n < 800 ? 2 : 3;
             const skipped = mine.some((s) => new Date(s.at).getDate() === d);
             const debit = debits.some((u) => u.on.getDate() === d);
             return (
               <View key={d} style={{ width: `${100 / 7}%`, padding: 2 }}>
-                <Tap onPress={() => setSel(d)} accessibilityState={{ selected: picked }} accessibilityLabel={`${longDate(new Date(t.getFullYear(), t.getMonth(), d))}${later ? '' : `, ${rupees(n)} spent`}${skipped ? ', skipped a purchase' : ''}${debit ? ', a repeat charge is due' : ''}`} style={{ height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.ink : later ? 'transparent' : c.heat[level] }}>
-                  <T w="s" color={picked ? '#fff' : later ? c.sub : c.ink} style={{ fontSize: 14, lineHeight: 17 }}>{d}</T>
-                  <T color={picked ? '#fff' : c.sub} style={{ fontSize: 11, lineHeight: 14 }}>{later ? (debit ? 'due' : ' ') : short(n)}</T>
+                <Tap onPress={() => setSel(d)} accessibilityState={{ selected: picked }} accessibilityLabel={`${longDate(new Date(t.getFullYear(), t.getMonth(), d))}${later ? '' : unknown ? ', not added yet' : `, ${rupees(n)} spent`}${skipped ? ', skipped a purchase' : ''}${debit ? ', a repeat charge is due' : ''}`} style={{ height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.ink : later || unknown ? 'transparent' : c.heat[level] }}>
+                  <T w="s" color={picked ? '#fff' : later || unknown ? c.sub : c.ink} style={{ fontSize: 14, lineHeight: 17 }}>{d}</T>
+                  <T color={picked ? '#fff' : c.sub} style={{ fontSize: 11, lineHeight: 14 }}>{later ? (debit ? 'due' : ' ') : unknown ? ' ' : short(n)}</T>
                   {skipped ? <View style={{ position: 'absolute', top: 5, right: 5, width: 6, height: 6, borderRadius: 3, backgroundColor: picked ? '#fff' : c.saved }} /> : null}
                 </Tap>
               </View>
@@ -67,7 +71,7 @@ export default function Calendar() {
       <Card style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 8 }}>
           <T w="s">{`${DAYS[date.getDay()]}, ${longDate(date)}`}</T>
-          <T w="s">{future ? '' : rupees(sum(sel))}</T>
+          <T w="s">{future || blank ? '' : rupees(sum(sel))}</T>
         </View>
         {rows.map((s) => <SpendRow key={s.id} s={s} category={categories.find((k) => k.id === s.categoryId)} />)}
         {kept.map((s) => <SkipRow key={s.id} s={s} meta={`Skipped, saved for ${goal.name}`} />)}
@@ -80,8 +84,8 @@ export default function Calendar() {
         ))}
         {!rows.length && !kept.length && !due.length ? (
           <View style={{ minHeight: 56, justifyContent: 'center', borderTopWidth: 1, borderColor: c.line }}>
-            <T w="m">{future ? 'Not here yet' : 'Nothing spent'}</T>
-            <T size="small" color={c.sub}>{future ? `Safe to spend ${rupees(m.perDay)} a day` : 'A no-spend day'}</T>
+            <T w="m">{future ? 'Not here yet' : blank ? 'I don’t know this day yet' : 'Nothing spent'}</T>
+            <T size="small" color={c.sub}>{blank ? 'Add a statement and it fills in.' : !future ? 'A no-spend day' : from > 1 ? 'Nothing planned' : `Safe to spend ${rupees(m.perDay)} a day`}</T>
           </View>
         ) : null}
       </Card>

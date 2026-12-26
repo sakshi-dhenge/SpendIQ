@@ -114,7 +114,7 @@ export default function GoalScreen() {
             {extra ? `${rupees(extra)} more a day gets you there ${count(g.daysLeft - days, 'day')} sooner.` : `${count(g.daysLeft, 'day')} to go at ${rupees(plan)} a day.`}
           </T>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36 }}>
-            <T color={c.sub} style={{ flex: 1 }}>{extra ? inOrders(extra, spends) ?? 'Try another date.' : 'Want it sooner? Drag the date to see what it takes.'}</T>
+            <T color={c.sub} style={{ flex: 1 }}>{extra ? inOrders(extra, spends) ?? 'Try another date.' : 'Want it sooner? Drag the date.'}</T>
             {extra ? <Tap onPress={() => setAim(undefined)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">Reset</T></Tap> : null}
           </View>
         </View>

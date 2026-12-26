@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { dayPart, greeting, nowCards } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { monthName, rupees, shortDate } from '../core/format.ts';
-import { categoryState, cumulative, goalState, monthState } from '../core/money.ts';
+import { categoryState, cumulative, goalState, missingStart, monthState } from '../core/money.ts';
 import { Also, Lead } from '../features/Lead.tsx';
 import { Pace } from '../features/Pace.tsx';
 import { useNow, useStore } from '../state/store.ts';
@@ -30,23 +30,24 @@ export default function Home() {
   const late = part === 'evening' || part === 'night' ? learn(s.spends, s.skips, s.categories).find((x) => x.id === 'late_orders' && !s.forgotten.includes(x.id)) : undefined;
   const skipped = s.skips.filter((x) => new Date(x.at).getMonth() === t.getMonth()).reduce((n, x) => n + x.amount, 0);
   const days = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  const unsure = missingStart(s, t);
   if (!s.ready) return <Redirect href="/setup" />;
   return (
     <Screen title={greeting(t, month.tone)} bg={AIR[part]} right={<T size="small" color={c.sub}>{`${WEEK[t.getDay()]} ${shortDate(t)}`}</T>}>
       <Lead card={cards[0]} />
       <View style={{ paddingHorizontal: 6, paddingTop: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <T color={c.sub} style={{ fontSize: 14 }}>{at ? `${at.ahead ? 'On plan for' : 'Left on'} ${at.day} ${monthName(t)}` : month.left < 0 ? `${monthName(t)}, over by` : `Left for ${monthName(t)}`}</T>
+          <T color={c.sub} style={{ fontSize: 14 }}>{at ? `${at.ahead ? 'On plan for' : 'Left on'} ${at.day} ${monthName(t)}` : month.left < 0 ? `${monthName(t)}, over by` : s.spends.length ? `Left for ${monthName(t)}` : `Your plan for ${monthName(t)}`}</T>
           <T size="small" w="m" color={c.sub}>{month.daysToGo === 1 ? 'Last day' : `${month.daysToGo} days to go`}</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 4, marginBottom: 12, flexWrap: 'wrap' }}>
           {at ? <T w="s" style={BIG}>{rupees(Math.abs(at.left))}</T> : <Amount value={Math.abs(month.left)} w="s" style={BIG} />}
-          <T color={c.sub}>{at && at.left < 0 ? 'over' : `of ${rupees(month.limit)}`}</T>
+          {s.spends.length ? <T color={c.sub}>{at && at.left < 0 ? 'over' : `of ${rupees(month.limit)}`}</T> : null}
         </View>
-        <Pace daily={cumulative(s.spends, t)} limit={month.limit} days={days} today={t.getDate()} month={monthName(t)} onRead={setAt} />
+        {s.spends.length ? <Pace daily={cumulative(s.spends, t)} limit={month.limit} days={days} today={t.getDate()} month={monthName(t)} onRead={setAt} /> : null}
         <View style={{ flexDirection: 'row', gap: 28, marginTop: 18, marginBottom: 12 }}>
-          <View><T size="small" color={c.sub}>Safe to spend today</T><Amount value={month.perDay} size="h1" w="s" /></View>
-          <View><T size="small" color={c.sub}>Saved by skipping</T><Amount value={skipped} size="h1" w="s" color={c.saved} /></View>
+          {unsure ? null : <View><T size="small" color={c.sub}>Safe to spend today</T><Amount value={month.perDay} size="h1" w="s" /></View>}
+          {unsure && !skipped ? null : <View><T size="small" color={c.sub}>Saved by skipping</T><Amount value={skipped} size="h1" w="s" color={c.saved} /></View>}
         </View>
       </View>
       <Card style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
