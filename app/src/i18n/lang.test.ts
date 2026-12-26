@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { greeting, ideasFor, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
@@ -120,4 +122,9 @@ test('every grocery item has a name in Hindi and Marathi', () => {
 
 test('the sample clock used here is the one the app ships with', () => {
   assert.equal(new Date(DEMO_NOW).toDateString(), at('08:30').toDateString());
+});
+
+test('Marathi app names use the single letter ॲ, because the two-part spelling shows a dotted circle', () => {
+  for (const file of readdirSync(import.meta.dirname).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')))
+    assert.doesNotMatch(readFileSync(join(import.meta.dirname, file), 'utf8'), /\u0905\u0945/, file);
 });

@@ -93,7 +93,7 @@ const hi: NudgeCopy = {
 };
 
 const mrCopy: NudgeCopy = {
-  debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड अॅपमध्ये थांबवायला अजून वेळ आहे.' }),
+  debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड ॲपमध्ये थांबवायला अजून वेळ आहे.' }),
   wish: (item, amount, goal) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${mr(goal, 'साठी')} ${rupees(amount)} वाचले.` }),
   today: {
     left: (cat, left) => `महिनाअखेरपर्यंत ${cat.for} ${rupees(left)}`,
