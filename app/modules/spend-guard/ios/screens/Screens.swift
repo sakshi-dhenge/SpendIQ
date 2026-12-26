@@ -14,8 +14,12 @@ final class Screens: XCTestCase {
 
   override func setUp() { continueAfterFailure = true }
 
-  func test1EveryAmount() throws {
-    for f in try fixtures {
+  func testEnglish() throws { try everyPlace("en") }
+  func testHindi() throws { try everyPlace("hi") }
+  func testMarathi() throws { try everyPlace("mr") }
+
+  private func everyPlace(_ language: String) throws {
+    for f in try fixtures where f.name.hasPrefix(language) {
       start(f)
       XCUIDevice.shared.press(.home)
       save("\(f.name)-1-compact")
@@ -29,7 +33,7 @@ final class Screens: XCTestCase {
   }
 
   /// The real path: sample month, setup page, "Show me how it looks", then the button on the island.
-  func test2FromTheApp() throws {
+  func testFromTheApp() throws {
     app.launchEnvironment = [:]
     app.launch()
     tap(app, "Look around with a sample month")
@@ -58,7 +62,7 @@ final class Screens: XCTestCase {
   }
 
   /// iOS suspends the app before the time is up, so this is what the widget does alone.
-  func test3PastItsTime() throws {
+  func testPastItsTime() throws {
     start(try fixtures[0], lifetime: 25)
     XCUIDevice.shared.press(.home)
     pause(40)
@@ -66,7 +70,7 @@ final class Screens: XCTestCase {
   }
 
   /// A second copy of the app starts its own activity, so iOS uses the minimal layout.
-  func test4TwoAtOnce() throws {
+  func testTwoAtOnce() throws {
     start(try fixtures[0])
     start(try fixtures[3], in: XCUIApplication(bundleIdentifier: "com.spendiq.second"))
     XCUIDevice.shared.press(.home)
@@ -74,7 +78,7 @@ final class Screens: XCTestCase {
     save("two-1-minimal")
   }
 
-  func test5Shortcuts() throws {
+  func testShortcuts() throws {
     let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     shortcuts.launch()
     pause(5)
