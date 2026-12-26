@@ -1,5 +1,6 @@
 import { oneDecimal, rupees } from '../core/format.ts';
 import type { Category, Lang } from '../core/types.ts';
+import { categoryWords, mr } from './words.ts';
 
 type Copy = {
   budget: (cat: string) => string;
@@ -45,15 +46,8 @@ type Copy = {
   spoken: (a: { item: string; amount: number; hours: number; left: number; perDay: number; goal: string; days: number }) => string;
 };
 
-const NAMES: Record<string, Record<Lang, string>> = {
-  food: { 'en-IN': 'Food', 'hi-IN': 'खाने', 'mr-IN': 'खाण्याचं' },
-  shopping: { 'en-IN': 'Shopping', 'hi-IN': 'शॉपिंग', 'mr-IN': 'शॉपिंग' },
-  groceries: { 'en-IN': 'Groceries', 'hi-IN': 'किराने', 'mr-IN': 'किराणा' },
-  travel: { 'en-IN': 'Travel', 'hi-IN': 'सफ़र', 'mr-IN': 'प्रवास' },
-};
-
-/** Translates the built-in names. A name the user typed is left alone. */
-export const nameIn = (lang: Lang, k: Category) => (NAMES[k.id]?.['en-IN'] === k.name ? NAMES[k.id][lang] : k.name);
+/** Translates the built-in names, in the form that goes in front of "budget". A name the user typed is left alone. */
+export const nameIn = (lang: Lang, k: Category) => categoryWords(lang, k).owner;
 
 const d1 = (n: number) => oneDecimal(n);
 
@@ -124,7 +118,7 @@ export const momentCopy: Record<Lang, Copy> = {
     budgetLeft: 'बजट में बचेगा',
     perDay: 'कल से रोज़',
     work: 'आपकी मेहनत',
-    hours: (h) => `${d1(h)} घंटे`,
+    hours: (h) => `${d1(h)} ${d1(h) === '1' ? 'घंटा' : 'घंटे'}`,
     closer: (g, d) => [`छोड़ दें तो ${g} `, `${d1(d)} दिन और पास`, '।'],
     skip: (n) => `छोड़ें, ${rupees(n)} बचाएँ`,
     wait: '24 घंटे रुकें',
@@ -140,7 +134,7 @@ export const momentCopy: Record<Lang, Copy> = {
     lateHabit: (n) => `खाने का ${n}% खर्च रात 8 के बाद होता है`,
     nowOver: (x, n) => `${x} का बजट ${rupees(n)} ज़्यादा हो गया।`,
     coverFrom: (x) => `${x} के बजट से लें`,
-    covered: (x) => `${x} से पूरा हो गया। महीना प्लान पर है।`,
+    covered: (x) => `${x} के बजट से पूरा हो गया। महीना प्लान पर है।`,
     spoken: (a) =>
       a.left >= 0
         ? `${a.item}, यानी ${d1(a.hours)} घंटे की मेहनत। इसके बाद रोज़ ${a.perDay} रुपये बचेंगे। छोड़ दें तो ${a.goal} ${d1(a.days)} दिन और पास।`
@@ -154,9 +148,9 @@ export const momentCopy: Record<Lang, Copy> = {
     leftOf: (n) => `शिल्लक, ${rupees(n)} पैकी`,
     safe: 'निवांत खर्च करा',
     aDay: (n) => `रोज ${rupees(n)}`,
-    looking: 'फक्त बघतोय',
+    looking: 'फक्त बघायचंय',
     buying: 'घ्यायचं आहे',
-    listening: 'ऐकतोय',
+    listening: 'ऐकत आहे',
     ask: 'काय घेताय, आणि कितीला?',
     thinking: 'एक सेकंद',
     cancel: 'राहू द्या',
@@ -174,7 +168,7 @@ export const momentCopy: Record<Lang, Copy> = {
     wait: '24 तास थांबा',
     buy: 'तरीही घ्या',
     skipped: 'सोडून दिलं',
-    added: (n, g) => `${g} मध्ये ${rupees(n)} जमा`,
+    added: (n, g) => `${mr(g, 'साठी')} ${rupees(n)} जमा`,
     simulated: 'फक्त हिशोबात. खरे पैसे हलले नाहीत.',
     goalLeft: (n) => `${n} दिवस बाकी`,
     waiting: 'विशलिस्टमध्ये ठेवलं',
@@ -183,11 +177,11 @@ export const momentCopy: Record<Lang, Copy> = {
     boughtWhy: (n) => `प्लॅन बदलला. रोज ${rupees(n)} पर्यंत ठीक आहे.`,
     lateHabit: (n) => `खाण्याचा ${n}% खर्च रात्री 8 नंतर होतो`,
     nowOver: (x, n) => `${x} बजेट ${rupees(n)} जास्त झालं.`,
-    coverFrom: (x) => `${x} बजेटमधून घ्या`,
-    covered: (x) => `${x} मधून भरलं. महिना प्लॅनवर आहे.`,
+    coverFrom: (x) => `${x} बजेट वापरा`,
+    covered: (x) => `${x} बजेट वापरलं. महिना प्लॅनवर आहे.`,
     spoken: (a) =>
       a.left >= 0
-        ? `${a.item}, म्हणजे ${d1(a.hours)} तासांची मेहनत. यानंतर रोज ${a.perDay} रुपये उरतील. सोडून दिलं तर ${a.goal} ${d1(a.days)} दिवस जवळ.`
+        ? `${a.item}, म्हणजे ${d1(a.hours)} ${d1(a.hours) === '1' ? 'तासाची' : 'तासांची'} मेहनत. यानंतर रोज ${a.perDay} रुपये उरतील. सोडून दिलं तर ${a.goal} ${d1(a.days)} दिवस जवळ.`
         : `${a.item} घेतलं तर बजेटपेक्षा ${-a.left} रुपये जास्त होतील. सोडून दिलं तर ${a.goal} ${d1(a.days)} दिवस जवळ.`,
   },
 };

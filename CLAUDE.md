@@ -87,6 +87,8 @@ else. It looks and moves the same over another app, inside ours, and in the web 
   `Coach`), so iOS is a new implementation, not a rewrite. Only `modules/spend-guard/` may be Android-specific.
 - `src/core/` and `src/brain/` stay pure TypeScript with no React Native imports, so their tests run in Node.
   `server/` is the only place that calls Sarvam, and it imports the parser and types from `app/src`.
+- Every word the app shows or reads aloud to a screen reader lives in `src/i18n/`, typed so a line missing in Hindi or
+  Marathi fails the typecheck. Write whole sentences per language, and get category names from `categoryWords()`.
 - Expo needs Node 22.13 or newer, and Android builds need JDK 17. From `app/`: `npm test`, `npm run typecheck`,
   `npm run web`, `npm run android`. One test file: `node --test src/core/money.test.ts`. From `server/`: `npm test`,
   `npm run typecheck`, `npm run dev` (`SARVAM_MODE=mock` needs no key).

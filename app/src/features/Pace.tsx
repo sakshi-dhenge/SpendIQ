@@ -2,14 +2,19 @@ import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { rupees } from '../core/format.ts';
+import { shortDate } from '../core/format.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { T } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const H = 92;
 
 /** Month so far against an even pace. Drag along it to read any day, including what lies ahead. */
-export function Pace({ daily, limit, days, today, month, onRead }: { daily: number[]; limit: number; days: number; today: number; month: string; onRead?: (r?: { day: number; left: number; ahead: boolean }) => void }) {
+export function Pace({ daily, limit, days, now, onRead }: { daily: number[]; limit: number; days: number; now: Date; onRead?: (r?: { day: number; left: number; ahead: boolean }) => void }) {
+  const { lang, copy } = useCopy();
+  const t = copy.pace;
+  const today = now.getDate();
+  const on = (d: number) => new Date(now.getFullYear(), now.getMonth(), d);
   const [w, setW] = useState(318);
   const [at, setAt] = useState<number | null>(null);
   const y = (n: number) => H - 4 - (Math.min(n, limit * 1.15) / limit) * (H - 10);
@@ -38,7 +43,7 @@ export function Pace({ daily, limit, days, today, month, onRead }: { daily: numb
       <View
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={`${rupees(value)} spent by ${day} ${month}, ${rupees(Math.abs(gap))} ${gap >= 0 ? 'under' : 'over'} an even pace`}
+        accessibilityLabel={t.label(value, on(day), gap)}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => read(Math.max(1, Math.min(days, day + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
@@ -61,11 +66,11 @@ export function Pace({ daily, limit, days, today, month, onRead }: { daily: numb
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-        <T size="tiny" color={c.sub}>{at === null ? `1 ${month.slice(0, 3)}` : `${day} ${month.slice(0, 3)}`}</T>
+        <T size="tiny" color={c.sub}>{shortDate(on(at === null ? 1 : day), lang)}</T>
         <T size="tiny" color={at === null ? c.sub : c.ink} w={at === null ? 'r' : 's'}>
-          {at === null ? `${rupees(Math.abs(gap))} ${gap >= 0 ? 'under' : 'over'} even pace` : day > last ? `${rupees(value)} if you use it all` : `${rupees(value)} spent`}
+          {at === null ? t.gap(gap) : day > last ? t.ahead(value) : t.spent(value)}
         </T>
-        <T size="tiny" color={c.sub}>{`${days} ${month.slice(0, 3)}`}</T>
+        <T size="tiny" color={c.sub}>{shortDate(on(days), lang)}</T>
       </View>
     </View>
   );

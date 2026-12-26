@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SPLIT_WORTH, type Bill, type Comparison, type ShopId } from '../core/groceries.ts';
+import { SPLIT_WORTH, type Comparison, type ShopId } from '../core/groceries.ts';
+import { groceryCopy } from '../i18n/groceries.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { rupees } from '../core/format.ts';
 import { Amount, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
@@ -33,14 +35,13 @@ function BillBar({ goods, delivery, kept = 0, short = 0, scale, lead }: Parts & 
   );
 }
 
-const partsText = (b: Pick<Bill, 'goods' | 'delivery'>) => `${rupees(b.goods)} items${b.delivery ? ` + ${rupees(b.delivery)} delivery` : ', free delivery'}`;
-
 const Key = ({ style, label }: { style: ViewStyle; label: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={[{ width: 12, height: 12, borderRadius: 3 }, style]} /><T size="tiny" color={c.sub}>{label}</T></View>
 );
 
 /** The whole bill at each shop on one scale. Tap a shop to measure the saving against it. */
 export function ShopBars({ cmp, against, onCompare }: { cmp: Comparison; against?: ShopId; onCompare: (id: ShopId) => void }) {
+  const t = groceryCopy[useCopy().lang].bill;
   const { bills, split, best } = cmp;
   const scale = Math.max(1, ...bills.map((b) => (b.shortBy ? Math.max(b.goods, b.shop.minOrder) : b.total)));
   const measured = bills.find((b) => b.shop.id === against);
@@ -49,14 +50,14 @@ export function ShopBars({ cmp, against, onCompare }: { cmp: Comparison; against
   const choices = bills.filter((b) => !b.shortBy && (split || b !== cmp.single));
   return (
     <Card style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14 }}>
-      <T w="s">The whole bill</T>
-      {choices.length > 1 ? <T size="small" color={c.sub}>Tap the shop you usually use to compare with it.</T> : null}
+      <T w="s">{t.title}</T>
+      {choices.length > 1 ? <T size="small" color={c.sub}>{t.hint}</T> : null}
       <View style={{ paddingTop: 6 }}>
         {bills.map((b) => {
           const lead = !split && b === cmp.single;
           const on = b.shop.id === against;
           const tappable = choices.length > 1 && choices.includes(b);
-          const note = b.shortBy ? `${rupees(b.shortBy)} short of its ${rupees(b.shop.minOrder)} minimum` : partsText(b);
+          const note = b.shortBy ? t.short(b.shortBy, b.shop.minOrder) : t.parts(b.goods, b.delivery);
           return (
             <Tap
               key={b.shop.id}
@@ -67,8 +68,8 @@ export function ShopBars({ cmp, against, onCompare }: { cmp: Comparison; against
               onPress={() => onCompare(b.shop.id)}
               style={{ paddingVertical: 9, gap: 5 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                <T w={lead ? 's' : 'm'} color={b.shortBy ? c.sub : c.ink} style={{ flex: 1 }}>{b.shop.name}{on ? <T size="small" color={c.sub}>  comparing with this</T> : null}</T>
-                {b.shortBy ? <T size="small" color={c.sub}>Won’t deliver yet</T> : <Amount value={b.total} w={lead ? 's' : 'm'} />}
+                <T w={lead ? 's' : 'm'} color={b.shortBy ? c.sub : c.ink} style={{ flex: 1 }}>{b.shop.name}{on ? <T size="small" color={c.sub}>{`  ${t.comparing}`}</T> : null}</T>
+                {b.shortBy ? <T size="small" color={c.sub}>{t.closed}</T> : <Amount value={b.total} w={lead ? 's' : 'm'} />}
               </View>
               <BillBar scale={scale} lead={lead} goods={b.goods} delivery={b.shortBy ? 0 : b.delivery} kept={lead ? kept : 0} short={b.shortBy} />
               <T size="small" color={c.sub}>{note}</T>
@@ -77,17 +78,17 @@ export function ShopBars({ cmp, against, onCompare }: { cmp: Comparison; against
         })}
         <View style={{ paddingVertical: 9, gap: 5, minHeight: 44 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <T w={split ? 's' : 'm'} color={split ? c.ink : c.sub} style={{ flex: 1 }}>Two orders</T>
+            <T w={split ? 's' : 'm'} color={split ? c.ink : c.sub} style={{ flex: 1 }}>{t.two}</T>
             {split ? <Amount value={split.total} w="s" /> : null}
           </View>
           {splitParts ? <BillBar scale={scale} lead {...splitParts} kept={kept} /> : null}
-          <T size="small" color={c.sub}>{splitParts ? partsText(splitParts) : bills.filter((b) => !b.shortBy).length > 1 ? `Not worth it. It wouldn’t save you even ${rupees(SPLIT_WORTH)}.` : 'This basket is too small to divide.'}</T>
+          <T size="small" color={c.sub}>{splitParts ? t.parts(splitParts.goods, splitParts.delivery) : bills.filter((b) => !b.shortBy).length > 1 ? t.notWorth(SPLIT_WORTH) : t.tooSmall}</T>
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, paddingTop: 6 }}>
-        <Key style={{ backgroundColor: c.ink }} label="Items" />
-        <Key style={{ borderWidth: 2, borderColor: c.ink }} label="Delivery" />
-        {kept > 0 ? <Key style={{ backgroundColor: c.saved, opacity: 0.32 }} label="What you keep" /> : null}
+        <Key style={{ backgroundColor: c.ink }} label={t.items} />
+        <Key style={{ borderWidth: 2, borderColor: c.ink }} label={t.delivery} />
+        {kept > 0 ? <Key style={{ backgroundColor: c.saved, opacity: 0.32 }} label={t.kept} /> : null}
       </View>
     </Card>
   );

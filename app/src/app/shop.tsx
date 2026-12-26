@@ -10,17 +10,18 @@ import { useStageState } from '../features/stageState.ts';
 import { Moment } from '../moment/Moment.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
 
 /** A pretend food app, so the bubble can be tried anywhere. Every name and price here is invented. */
 const MENU = [
-  { name: 'Chicken biryani', from: 'Biryani House', price: 500, mins: 32, food: '#e2a03f', dots: '#7b2f14', leaf: '#4d8a4a' },
-  { name: 'Paneer rice bowl', from: 'Bowl Story', price: 320, mins: 27, food: '#e8773c', dots: '#fff3e2', leaf: '#5d9a52' },
-  { name: 'Masala dosa', from: 'Udupi Corner', price: 180, mins: 22, food: '#d9a150', dots: '#f3e6cf', leaf: '#6aa35a' },
-  { name: 'Chocolate brownie', from: 'Night Bakery', price: 240, mins: 18, food: '#5a3325', dots: '#c98b5c', leaf: '#e9d3bd' },
-];
+  { id: 'biryani', from: 'Biryani House', price: 500, mins: 32, food: '#e2a03f', dots: '#7b2f14', leaf: '#4d8a4a' },
+  { id: 'bowl', from: 'Bowl Story', price: 320, mins: 27, food: '#e8773c', dots: '#fff3e2', leaf: '#5d9a52' },
+  { id: 'dosa', from: 'Udupi Corner', price: 180, mins: 22, food: '#d9a150', dots: '#f3e6cf', leaf: '#6aa35a' },
+  { id: 'brownie', from: 'Night Bakery', price: 240, mins: 18, food: '#5a3325', dots: '#c98b5c', leaf: '#e9d3bd' },
+] as const;
 
 const Plate = ({ m, size }: { m: (typeof MENU)[number]; size: number }) => (
   <Svg width={size} height={size} viewBox="0 0 100 100">
@@ -36,6 +37,8 @@ const Plate = ({ m, size }: { m: (typeof MENU)[number]; size: number }) => (
 
 export default function Shop() {
   const { categories, spends, profile } = useStore();
+  const { copy } = useCopy();
+  const say = copy.shop;
   const t = useNow();
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -60,32 +63,32 @@ export default function Shop() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <T w="s" size="h1" color="#b3261e">Khaana</T>
-            <T size="small" color="#6d625c">Pretend food app, delivering to Home</T>
+            <T size="small" color="#6d625c">{say.note}</T>
           </View>
-          <Tap accessibilityLabel="Leave the food app" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#f6f1ed', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
+          <Tap accessibilityLabel={say.leave} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#f6f1ed', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
         </View>
         <View style={{ height: 48, borderRadius: 14, backgroundColor: '#f6f1ed', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
           <Icon name="search" size={18} color="#6d625c" />
-          <T color="#6d625c">Biryani, dosa, dessert</T>
+          <T color="#6d625c">{say.search}</T>
         </View>
         <View style={{ borderRadius: 22, backgroundColor: '#fff1e3', padding: 18, overflow: 'hidden', minHeight: 178, justifyContent: 'space-between' }}>
           <View style={{ position: 'absolute', right: -34, top: -8 }}><Plate m={MENU[0]} size={200} /></View>
           <View style={{ width: '58%', gap: 4 }}>
-            <T w="s" size="h1">Hungry? 32 minutes away</T>
-            <T size="small" color="#6d625c">{`${MENU[0].name}, ${rupees(MENU[0].price)}`}</T>
+            <T w="s" size="h1">{say.hungry(MENU[0].mins)}</T>
+            <T size="small" color="#6d625c">{`${say.menu[MENU[0].id]}, ${rupees(MENU[0].price)}`}</T>
           </View>
-          <View style={{ alignSelf: 'flex-start', minHeight: 40, borderRadius: 12, backgroundColor: '#b3261e', justifyContent: 'center', paddingHorizontal: 18 }}><T w="s" color="#fff" style={{ fontSize: 14 }}>Order now</T></View>
+          <View style={{ alignSelf: 'flex-start', minHeight: 40, borderRadius: 12, backgroundColor: '#b3261e', justifyContent: 'center', paddingHorizontal: 18 }}><T w="s" color="#fff" style={{ fontSize: 14 }}>{say.order}</T></View>
         </View>
-        <T w="s" size="big">Open near you</T>
+        <T w="s" size="big">{say.near}</T>
         {MENU.slice(1).map((m) => (
-          <View key={m.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ width: 84, height: 84, borderRadius: 20, backgroundColor: '#fbf4ee', alignItems: 'center', justifyContent: 'center' }}><Plate m={m} size={72} /></View>
             <View style={{ flex: 1, gap: 2 }}>
-              <T w="s">{m.name}</T>
-              <T size="small" color="#6d625c">{`${m.from}, ${m.mins} min`}</T>
+              <T w="s">{say.menu[m.id]}</T>
+              <T size="small" color="#6d625c">{say.mins(m.from, m.mins)}</T>
               <T w="m">{rupees(m.price)}</T>
             </View>
-            <View style={{ minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: '#e6cfc6', justifyContent: 'center', paddingHorizontal: 18 }}><T w="s" color="#b3261e" style={{ fontSize: 14 }}>Add</T></View>
+            <View style={{ minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: '#e6cfc6', justifyContent: 'center', paddingHorizontal: 18 }}><T w="s" color="#b3261e" style={{ fontSize: 14 }}>{say.add}</T></View>
           </View>
         ))}
       </ScrollView>
@@ -96,7 +99,7 @@ export default function Shop() {
       ) : null}
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
-          <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
+          <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
           <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} /></View>
         </Animated.View>
       ) : null}

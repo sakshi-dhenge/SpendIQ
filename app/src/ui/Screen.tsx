@@ -2,19 +2,22 @@ import { router, usePathname, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ScreenCopy } from '../i18n/screens.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { Icon, type IconName } from './Icon.tsx';
 import { T, Tap } from './kit.tsx';
 import { c } from './tokens.ts';
 
 export function Screen({ title, back, right, children, nav = true, bg = c.page, pinned, onScrollY }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean; bg?: string; pinned?: ReactNode; onScrollY?: (y: number) => void }) {
   const inset = useSafeAreaInsets();
+  const { copy } = useCopy();
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       <ScrollView onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
         {title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>
             {back ? (
-              <Tap accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
+              <Tap accessibilityLabel={copy.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="back" />
               </Tap>
             ) : null}
@@ -30,15 +33,16 @@ export function Screen({ title, back, right, children, nav = true, bg = c.page, 
   );
 }
 
-const TABS: { href: Href; label: string; icon: IconName }[] = [
-  { href: '/', label: 'Home', icon: 'home' },
-  { href: '/calendar', label: 'Calendar', icon: 'calendar' },
-  { href: '/goal', label: 'Goals', icon: 'target' },
-  { href: '/more', label: 'More', icon: 'more' },
+const TABS: { href: Href; label: keyof ScreenCopy['tabs']; icon: IconName }[] = [
+  { href: '/', label: 'home', icon: 'home' },
+  { href: '/calendar', label: 'calendar', icon: 'calendar' },
+  { href: '/goal', label: 'goals', icon: 'target' },
+  { href: '/more', label: 'more', icon: 'more' },
 ];
 
 function Nav() {
   const path = usePathname();
+  const { copy } = useCopy();
   const inset = useSafeAreaInsets();
   const at = TABS.some((t) => t.href === path) ? path : path.startsWith('/category') ? '/' : '/more';
   return (
@@ -48,11 +52,11 @@ function Nav() {
         return (
           <Tap key={t.label} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => router.navigate(t.href)} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
             <Icon name={t.icon} color={on ? c.ink : c.sub} />
-            <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub}>{t.label}</T>
+            <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub}>{copy.tabs[t.label]}</T>
           </Tap>
         );
       })}
-      <Tap accessibilityLabel="Ask by voice" onPress={() => router.push('/ask')} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }}>
+      <Tap accessibilityLabel={copy.askByVoice} onPress={() => router.push('/ask')} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }}>
         <Icon name="mic" color="#fff" />
       </Tap>
     </View>

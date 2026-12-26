@@ -3,7 +3,8 @@
  * demo and none is based on a real service, so any screen using them must call them samples.
  */
 import { dailyPlan, daysCloser } from './money.ts';
-import type { Goal } from './types.ts';
+import { UNITS } from '../i18n/groceries.ts';
+import type { Goal, Lang } from './types.ts';
 
 export type Unit = 'g' | 'ml' | 'pc';
 /** Pack size in grams, millilitres or pieces, then its price in whole rupees. */
@@ -269,10 +270,10 @@ export const setQty = (basket: readonly Line[], itemId: string, qty: number): Li
 
 /** Whole rupees for a kilo, a litre or one piece, so different pack sizes can be compared. */
 export const unitPrice = (cost: number, amount: number, unit: Unit) => Math.round((cost * (unit === 'pc' ? 1 : 1000)) / amount);
-export const unitName = (unit: Unit) => (unit === 'g' ? 'kg' : unit === 'ml' ? 'litre' : 'piece');
 
-export function amountText(amount: number, unit: Unit) {
-  if (unit === 'pc') return amount === 1 ? '1 pc' : `${amount} pcs`;
-  return amount >= 1000 ? `${amount / 1000} ${unit === 'g' ? 'kg' : 'L'}` : `${amount} ${unit}`;
+export function amountText(amount: number, unit: Unit, lang: Lang) {
+  const u = UNITS[lang];
+  if (unit === 'pc') return `${amount} ${u.pc(amount)}`;
+  return amount >= 1000 ? `${amount / 1000} ${unit === 'g' ? u.kg : u.l}` : `${amount} ${unit === 'g' ? u.g : u.ml}`;
 }
-export const packText = (packs: Picked[], unit: Unit) => packs.map((p) => `${p.count} × ${amountText(p.size, unit)}`).join(' + ');
+export const packText = (packs: Picked[], unit: Unit, lang: Lang = 'en-IN') => packs.map((p) => `${p.count} × ${amountText(p.size, unit, lang)}`).join(' + ');

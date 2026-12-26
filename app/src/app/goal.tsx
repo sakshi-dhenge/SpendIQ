@@ -3,10 +3,12 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { count, longDate, rupees, shortDate } from '../core/format.ts';
+import { longDate, rupees, shortDate } from '../core/format.ts';
 import { dailyPlan, dayKey, goalState } from '../core/money.ts';
 import type { Spend } from '../core/types.ts';
 import { SkipRow } from '../features/SpendRow.tsx';
+import type { ScreenCopy } from '../i18n/screens.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Amount, Button, Card, T, Tap } from '../ui/kit.tsx';
@@ -16,18 +18,20 @@ const H = 148;
 const TOP = 34;
 
 /** Says an extra daily amount in something the person actually does: their own usual late order. */
-function inOrders(extra: number, spends: Spend[]): string | undefined {
+function inOrders(extra: number, spends: Spend[], say: ScreenCopy['goal']): string | undefined {
   const late = spends.filter((s) => s.categoryId === 'food' && !s.repeats && new Date(s.at).getHours() >= 20);
   if (late.length < 4 || extra <= 0) return undefined;
   const usual = late.reduce((n, s) => n + s.amount, 0) / late.length;
   const perWeek = (extra * 7) / usual;
   return perWeek >= 0.75
-    ? `That’s about ${count(Math.round(perWeek), 'fewer dinner order', 'fewer dinner orders')} a week.`
-    : `That’s one fewer dinner order every ${count(Math.max(2, Math.round(1 / perWeek)), 'week')}.`;
+    ? say.fewerAWeek(Math.round(perWeek))
+    : say.fewerEvery(Math.max(2, Math.round(1 / perWeek)));
 }
 
 export default function GoalScreen() {
   const { goal, skips, spends } = useStore();
+  const { lang, copy } = useCopy();
+  const say = copy.goal;
   const t = useNow();
   const [w, setW] = useState(326);
   const [aim, setAim] = useState<number>();
@@ -65,13 +69,13 @@ export default function GoalScreen() {
       <View style={{ paddingHorizontal: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <Amount value={g.saved} w="s" style={{ fontSize: 56, lineHeight: 62, letterSpacing: -2.2 }} />
-          <T color={c.sub}>of {rupees(goal.target)}</T>
+          <T color={c.sub}>{copy.of(goal.target)}</T>
         </View>
-        <T size="small" color={c.sub} style={{ marginBottom: 14 }}>Simulated savings. No real money moves.</T>
+        <T size="small" color={c.sub} style={{ marginBottom: 14 }}>{say.simulated}</T>
         <View
           accessible
           accessibilityRole={done ? 'image' : 'adjustable'}
-          accessibilityLabel={`${rupees(g.saved)} saved. ${done ? 'Goal reached' : `Arriving ${longDate(eta)}${extra ? `, with ${rupees(extra)} more a day` : ''}`}`}
+          accessibilityLabel={say.chart(g.saved, done ? undefined : eta, extra)}
           accessibilityActions={done ? undefined : [{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 5 : -5)}
           onLayout={(e) => setW(e.nativeEvent.layout.width)}
@@ -98,41 +102,41 @@ export default function GoalScreen() {
                 </>
               )}
             </Svg>
-            {done ? null : <T size="small" w="s" color={extra ? c.saved : c.ink} style={{ position: 'absolute', top: 0, left: label, width: 74, textAlign: 'center' }}>{shortDate(eta)}</T>}
+            {done ? null : <T size="small" w="s" color={extra ? c.saved : c.ink} style={{ position: 'absolute', top: 0, left: label, width: 74, textAlign: 'center' }}>{shortDate(eta, lang)}</T>}
           </View>
         </View>
-        <T size="tiny" color={c.sub} style={{ marginTop: 6 }}>{`Started ${shortDate(start)}`}</T>
+        <T size="tiny" color={c.sub} style={{ marginTop: 6 }}>{say.started(start)}</T>
       </View>
       {done ? (
         <Card style={{ padding: 18, gap: 14 }}>
-          <View><T w="s" size="big">You saved all of it</T><T color={c.sub}>Pick what comes next while the habit is warm.</T></View>
-          <Button label="Set the next goal" onPress={() => router.push('/setup?step=4')} />
+          <View><T w="s" size="big">{say.done}</T><T color={c.sub}>{say.doneNote}</T></View>
+          <Button label={say.next} onPress={() => router.push('/setup?step=4')} />
         </Card>
       ) : (
         <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 6, paddingTop: 6, paddingBottom: 10, minHeight: 92 }}>
           <T w="s" style={{ fontSize: 22, lineHeight: 29, letterSpacing: -0.45 }}>
-            {extra ? `${rupees(extra)} more a day gets you there ${count(g.daysLeft - days, 'day')} sooner.` : `${count(g.daysLeft, 'day')} to go at ${rupees(plan)} a day.`}
+            {extra ? say.sooner(extra, g.daysLeft - days) : say.pace(g.daysLeft, plan)}
           </T>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36 }}>
-            <T color={c.sub} style={{ flex: 1 }}>{extra ? inOrders(extra, spends) ?? 'Try another date.' : 'Want it sooner? Drag the date.'}</T>
-            {extra ? <Tap onPress={() => setAim(undefined)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">Reset</T></Tap> : null}
+            <T color={c.sub} style={{ flex: 1 }}>{extra ? inOrders(extra, spends, say) ?? say.tryAnother : say.drag}</T>
+            {extra ? <Tap onPress={() => setAim(undefined)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">{say.reset}</T></Tap> : null}
           </View>
         </View>
       )}
       <Card style={{ padding: 18, gap: 14 }}>
-        <T w="s">Where it came from</T>
+        <T w="s">{say.from}</T>
         <View style={{ height: 10, borderRadius: 5, backgroundColor: c.track, flexDirection: 'row', overflow: 'hidden' }}>
           <View style={{ width: share(g.fromPlan), backgroundColor: '#8cc4aa' }} />
           <View style={{ width: share(Math.min(g.fromSkips, goal.target - g.fromPlan)), backgroundColor: c.saved }} />
         </View>
         <View style={{ flexDirection: 'row', gap: 28 }}>
-          <View><T size="small" color={c.sub}>Your daily plan</T><Amount value={Math.round(g.fromPlan)} size="big" w="s" /><T size="small" color={c.sub}>{count(gone, 'day')}</T></View>
-          <View><T size="small" color={c.saved} w="m">Things you skipped</T><Amount value={g.fromSkips} size="big" w="s" color={c.saved} /><T size="small" color={c.sub}>{count(mine.length, 'purchase')}</T></View>
+          <View><T size="small" color={c.sub}>{say.plan}</T><Amount value={Math.round(g.fromPlan)} size="big" w="s" /><T size="small" color={c.sub}>{say.days(gone)}</T></View>
+          <View><T size="small" color={c.saved} w="m">{say.skips}</T><Amount value={g.fromSkips} size="big" w="s" color={c.saved} /><T size="small" color={c.sub}>{say.purchases(mine.length)}</T></View>
         </View>
       </Card>
       <Card style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4 }}>
-        <T w="s" style={{ paddingBottom: 8 }}>Purchases you skipped</T>
-        {mine.length ? [...mine].reverse().map((s) => <SkipRow key={s.id} s={s} meta={dayKey(new Date(s.at)) === dayKey(t) ? 'Today' : longDate(new Date(s.at))} />) : <T color={c.sub} style={{ paddingBottom: 14 }}>Your first skip will show up here.</T>}
+        <T w="s" style={{ paddingBottom: 8 }}>{say.list}</T>
+        {mine.length ? [...mine].reverse().map((s) => <SkipRow key={s.id} s={s} meta={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} />) : <T color={c.sub} style={{ paddingBottom: 14 }}>{say.listEmpty}</T>}
       </Card>
     </Screen>
   );

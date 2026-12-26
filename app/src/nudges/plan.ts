@@ -1,7 +1,9 @@
 import { nowCards, upcoming, type CardAction, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { categoryState, dayKey } from '../core/money.ts';
+import type { Category } from '../core/types.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
+import { categoryWords } from '../i18n/words.ts';
 
 /** The most the phone may say in one day. */
 export const NUDGES_A_DAY = 1;
@@ -47,6 +49,7 @@ function routeFor(a: CardAction | undefined): string {
  */
 function candidates(l: NudgeLedger, day: Date, isToday: boolean): Nudge[] {
   const t = nudgeCopy(l.profile.lang);
+  const words = (c: Category) => categoryWords(l.profile.lang, c);
   const out: Nudge[] = [];
   const add = (about: string, when: Date, card: NowCard, line: { title: string; body: string }) =>
     out.push({ id: `${dayKey(when)}:${about}`, about, when, ...line, route: routeFor(card.action?.do) });
@@ -67,7 +70,7 @@ function candidates(l: NudgeLedger, day: Date, isToday: boolean): Nudge[] {
   }
 
   // Budgets come up only at a time the person's own habits point to, and never from a trait they removed.
-  const traits = learn(l.spends, l.skips, l.categories).filter((x) => !l.forgotten.includes(x.id));
+  const traits = learn(l.spends, l.skips, l.categories, l.profile.lang).filter((x) => !l.forgotten.includes(x.id));
   for (const trait of traits) {
     const late = trait.id === 'late_orders' && trait.hour !== undefined;
     if (!late && !(trait.id === 'weekend_shopper' && [0, 6].includes(day.getDay()))) continue;
@@ -80,16 +83,16 @@ function candidates(l: NudgeLedger, day: Date, isToday: boolean): Nudge[] {
     const s = categoryState(c, l.spends, when);
     const state = s.left < 0 ? 'over' : s.perDay === 0 ? 'used' : 'tight';
     const line = () => {
-      if (!isToday) return { title: t.later[state](c.name), body: t.later.body };
+      if (!isToday) return { title: t.later[state](words(c)), body: t.later.body };
       if (state === 'over') {
         const move = card.action?.do.kind === 'move' ? card.action.do : undefined;
         const from = l.categories.find((k) => k.id === move?.from);
-        return { title: t.today.over(c.name, -s.left), body: move && from ? t.today.cover(from.name, move.amount) : t.today.room };
+        return { title: t.today.over(words(c), -s.left), body: move && from ? t.today.cover(words(from), move.amount) : t.today.room };
       }
-      if (state === 'used') return { title: t.today.used(c.name), body: t.today.room };
+      if (state === 'used') return { title: t.today.used(words(c)), body: t.today.room };
       const tomorrow = categoryState(c, l.spends, addDays(when, 1)).perDay;
       const body = !late ? t.today.weekend(s.perDay) : s.daysToGo === 1 ? t.today.lastNight : t.today.skipTonight(tomorrow);
-      return { title: t.today.left(c.name, s.left), body };
+      return { title: t.today.left(words(c), s.left), body };
     };
     add(`budget-${c.id}`, when, card, line());
   }

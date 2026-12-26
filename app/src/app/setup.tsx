@@ -9,13 +9,15 @@ import { dailyPlan, dayKey, goalState, hoursOfWork } from '../core/money.ts';
 import type { Lang } from '../core/types.ts';
 import { guard } from '../guard';
 import type { GuardPermission, PermissionState } from '../guard/types.ts';
+import { useCopy } from '../i18n/useCopy.ts';
+import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount, Badge, Button, Card, CategoryBadge, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { c, font, night, radius } from '../ui/tokens.ts';
+import { c, deva, font, night, radius } from '../ui/tokens.ts';
 
 const STEPS = 6;
-const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'Hindi'], ['en-IN', 'English', 'You can mix in Hindi'], ['mr-IN', 'मराठी', 'Marathi']];
+const LANGS: [Lang, string][] = [['hi-IN', 'हिन्दी'], ['en-IN', 'English'], ['mr-IN', 'मराठी']];
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
 const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
 
@@ -44,8 +46,9 @@ function Field({ label, value, onChange, unit, hint, rupee = true }: { label: st
 }
 
 function Stepper({ value, by, min, onChange, label }: { value: number; by: number; min: number; onChange: (n: number) => void; label: string }) {
+  const t = useCopy().copy.setup;
   const side = (sign: 1 | -1) => (
-    <Tap accessibilityLabel={`${label}, ${sign > 0 ? 'more' : 'less'}`} disabled={sign < 0 && value <= min} onPress={() => onChange(Math.max(min, value + sign * by))} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center', opacity: sign < 0 && value <= min ? 0.35 : 1 }}>
+    <Tap accessibilityLabel={sign > 0 ? t.more(label) : t.less(label)} disabled={sign < 0 && value <= min} onPress={() => onChange(Math.max(min, value + sign * by))} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center', opacity: sign < 0 && value <= min ? 0.35 : 1 }}>
       <T w="s" size="big">{sign > 0 ? '+' : '−'}</T>
     </Tap>
   );
@@ -58,15 +61,16 @@ function Stepper({ value, by, min, onChange, label }: { value: number; by: numbe
   );
 }
 
-const NEEDS: { id: GuardPermission; icon: IconName; title: string; why: string }[] = [
-  { id: 'usage', icon: 'phone', title: 'Which app is open', why: 'So the bubble appears only in the apps you picked.' },
-  { id: 'overlay', icon: 'layers', title: 'Show over other apps', why: 'Lets the bubble sit at the top of the screen.' },
-  { id: 'microphone', icon: 'mic', title: 'Microphone', why: 'So you can say what you’re buying.' },
-  { id: 'notifications', icon: 'message', title: 'Notifications', why: 'A nudge before a payment leaves, at most one a day.' },
+const NEEDS: { id: GuardPermission; icon: IconName }[] = [
+  { id: 'usage', icon: 'phone' },
+  { id: 'overlay', icon: 'layers' },
+  { id: 'microphone', icon: 'mic' },
+  { id: 'notifications', icon: 'message' },
 ];
 
 function Permissions() {
   const [state, setState] = useState<Partial<Record<GuardPermission, PermissionState>>>({});
+  const t = useCopy().copy.setup.needs;
   const simulated = guard.platform !== 'android';
   useEffect(() => {
     if (simulated) return;
@@ -86,19 +90,20 @@ function Permissions() {
       <Card style={{ paddingHorizontal: 16 }}>
         {NEEDS.map((n, i) => {
           const on = state[n.id] === 'granted';
+          const { title, note } = t[n.id];
           return (
             <View key={n.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
               <Badge icon={n.icon} />
-              <View style={{ flex: 1 }}><T w="m">{n.title}</T><T size="small" color={c.sub}>{n.why}</T></View>
-              <Tap accessibilityLabel={`${n.title}, ${on ? 'allowed' : 'allow'}`} disabled={on && !simulated} onPress={() => void ask(n.id)} style={{ width: 82, minHeight: 44, borderRadius: 12, backgroundColor: on ? c.savedSoft : c.ink, alignItems: 'center', justifyContent: 'center' }}>
-                <T w="s" color={on ? c.saved : '#fff'} style={{ fontSize: 14 }}>{on ? 'Allowed' : 'Allow'}</T>
+              <View style={{ flex: 1 }}><T w="m">{title}</T><T size="small" color={c.sub}>{note}</T></View>
+              <Tap accessibilityLabel={on ? t.allowedLabel(title) : t.allowLabel(title)} disabled={on && !simulated} onPress={() => void ask(n.id)} style={{ width: 82, minHeight: 44, borderRadius: 12, backgroundColor: on ? c.savedSoft : c.ink, alignItems: 'center', justifyContent: 'center' }}>
+                <T w="s" color={on ? c.saved : '#fff'} style={{ fontSize: 14 }}>{on ? t.allowed : t.allow}</T>
               </Tap>
             </View>
           );
         })}
       </Card>
       <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>
-        {simulated ? 'This is a preview, so nothing is really switched on.' : 'If Android says a setting is restricted: open Settings, Apps, SpendIQ, tap the three dots, then “Allow restricted settings”.'}
+        {simulated ? t.preview : t.restricted}
       </T>
     </>
   );
@@ -106,6 +111,8 @@ function Permissions() {
 
 export default function Setup() {
   const s = useStore();
+  const { lang, copy } = useCopy();
+  const t = copy.setup;
   const from = Number(useLocalSearchParams<{ step?: string }>().step ?? 1);
   const [step, setStep] = useState(Math.min(STEPS, Math.max(1, from || 1)));
   const [back, setBack] = useState(false);
@@ -144,15 +151,15 @@ export default function Setup() {
 
   const pages: { title: string; note: string; body: ReactNode; blocked?: boolean }[] = [
     {
-      title: 'Know what’s left before you spend',
-      note: 'Choose the language you want to use.',
+      title: t.welcome.title,
+      note: t.welcome.note,
       body: (
         <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-          {LANGS.map(([id, name, sub]) => {
+          {LANGS.map(([id, name]) => {
             const on = s.profile.lang === id;
             return (
               <Tap key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => s.setProfile({ lang: id })} style={{ minHeight: 72, borderRadius: radius.card, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.step, paddingHorizontal: on ? 17 : 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View><T w="s" size="big">{name}</T><T color={c.sub} style={{ fontSize: 14 }}>{sub}</T></View>
+                <View><T w="s" size="big">{name}</T><T color={c.sub} style={{ fontSize: 14 }}>{t.welcome.langs[id]}</T></View>
                 {on ? <Icon name="check" weight={2.25} /> : null}
               </Tap>
             );
@@ -161,75 +168,75 @@ export default function Setup() {
       ),
     },
     {
-      title: 'Your pay and hours',
-      note: 'I turn prices into hours of your work.',
+      title: t.pay.title,
+      note: t.pay.note,
       blocked: !d.pay || !d.hours,
       body: (
         <>
-          <Field label="Monthly pay" value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint="Take-home pay" />
-          <Field label="Working hours a month" value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit="hours" rupee={false} />
-          <Field label="Monthly rent, optional" value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint="Add rent" />
+          <Field label={t.pay.pay} value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint={t.pay.payHint} />
+          <Field label={t.pay.hours} value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit={t.pay.hoursUnit} rupee={false} />
+          <Field label={t.pay.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.pay.rentHint} />
           {hour ? (
             <View style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 10, marginTop: 4 }}>
-              <T color={night.sub} style={{ fontSize: 14 }}>{`An hour of your work is ${rupees(hour)}, so`}</T>
-              <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6 }}>{`a ₹500 biryani costs you ${oneDecimal(hoursOfWork(500, typed))} hours.`}</T>
-              <T color={night.sub}>I’ll tell you this before you pay.</T>
+              <T color={night.sub} style={{ fontSize: 14 }}>{t.pay.hourIs(hour)}</T>
+              <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6 }}>{t.pay.costs(oneDecimal(hoursOfWork(500, typed)))}</T>
+              <T color={night.sub}>{t.pay.promise}</T>
             </View>
           ) : null}
         </>
       ),
     },
     {
-      title: 'A limit for what you’d like to watch',
-      note: 'Start loose. I’ll suggest changes once I’ve seen a real month.',
+      title: t.limits.title,
+      note: t.limits.note,
       body: (
         <>
           <Card style={{ paddingHorizontal: 16 }}>
             {s.categories.map((k, i) => (
               <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
                 <CategoryBadge icon={k.icon} />
-                <T w="m" style={{ flex: 1 }}>{k.name}</T>
-                <Stepper label={k.name} value={k.limit} by={500} min={500} onChange={(limit) => s.saveCategory({ ...k, limit })} />
+                <T w="m" style={{ flex: 1 }}>{categoryWords(lang, k).name}</T>
+                <Stepper label={categoryWords(lang, k).name} value={k.limit} by={500} min={500} onChange={(limit) => s.saveCategory({ ...k, limit })} />
               </View>
             ))}
           </Card>
           <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>{free >= 0 ? 'Left for savings, bills and the rest' : 'More than you earn, by'}</T>
+            <T color={c.sub} style={{ fontSize: 14 }}>{free >= 0 ? t.limits.free : t.limits.tooMuch}</T>
             <Amount value={Math.abs(free)} size="title" w="s" color={free < 0 ? c.low : c.ink} />
           </Card>
         </>
       ),
     },
     {
-      title: 'What are you saving for?',
-      note: 'Every purchase you skip moves this closer.',
+      title: t.goal.title,
+      note: t.goal.note,
       blocked: !d.goal.name.trim() || !d.goal.target,
       body: (
         <>
           <View style={{ gap: 6 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>Name it</T>
-            <TextInput accessibilityLabel="Goal name" value={d.goal.name} onChangeText={(name) => setGoal({ name: name.slice(0, 28) })} placeholder="A trip, a phone, a cushion" placeholderTextColor={c.sub} style={[{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: font.s, fontSize: 18, color: c.ink }, noOutline]} />
+            <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.name}</T>
+            <TextInput accessibilityLabel={t.goal.nameLabel} value={d.goal.name} onChangeText={(name) => setGoal({ name: name.slice(0, 28) })} placeholder={t.goal.nameHint} placeholderTextColor={c.sub} style={[{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: lang === 'en-IN' ? font.s : deva.s, fontSize: 18, color: c.ink }, noOutline]} />
           </View>
-          <Field label="How much" value={d.goal.target} onChange={(target) => setGoal({ target })} />
+          <Field label={t.goal.amount} value={d.goal.target} onChange={(target) => setGoal({ target })} />
           <View style={{ gap: 6 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>By when</T>
+            <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.when}</T>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[60, 90, 180, 365].map((n) => {
                 const on = d.goal.planDays === n;
-                return <Tap key={n} accessibilityState={{ selected: on }} onPress={() => setGoal({ planDays: n })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{n === 365 ? '1 year' : `${Math.round(n / 30)} months`}</T></Tap>;
+                return <Tap key={n} accessibilityState={{ selected: on }} onPress={() => setGoal({ planDays: n })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{n === 365 ? t.goal.year : t.goal.months(Math.round(n / 30))}</T></Tap>;
               })}
             </View>
           </View>
           <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>That works out to</T>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={Math.round(plan)} size="title" w="s" /><T color={c.sub}>a day</T></View>
+            <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.worksOut}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={Math.round(plan)} size="title" w="s" /><T color={c.sub}>{t.goal.aDay}</T></View>
           </Card>
         </>
       ),
     },
     {
-      title: 'Where should I speak up?',
-      note: 'I’ll show your budget when one of these opens.',
+      title: t.apps.title,
+      note: t.apps.note,
       body: (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' }}>
           {WATCHABLE.map((a) => {
@@ -237,7 +244,7 @@ export default function Setup() {
             const k = s.categories.find((x) => x.id === a.categoryId);
             return (
               <Tap key={a.pkg} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} style={{ width: '48.8%', minHeight: 64, borderRadius: radius.card, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.step, paddingHorizontal: on ? 13 : 14, flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}><T w="s">{a.name}</T><T size="small" color={c.sub}>{k?.name ?? 'Other'}</T></View>
+                <View style={{ flex: 1 }}><T w="s">{a.name}</T><T size="small" color={c.sub}>{(k ? categoryWords(lang, k) : otherWords(lang)).name}</T></View>
                 {on ? <Icon name="check" size={18} weight={2.25} /> : null}
               </Tap>
             );
@@ -245,7 +252,7 @@ export default function Setup() {
         </View>
       ),
     },
-    { title: 'Four things I need', note: 'You can turn any of these off later.', body: <Permissions /> },
+    { title: t.needs.title, note: t.needs.note, body: <Permissions /> },
   ];
   const page = pages[step - 1];
 
@@ -253,9 +260,9 @@ export default function Setup() {
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12), paddingBottom: Math.max(inset.bottom, 20) }}>
       <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
         {step > 1 || again ? (
-          <Tap accessibilityLabel="Back" onPress={() => (step > (again ? from : 1) ? go(step - 1) : router.canGoBack() ? router.back() : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
+          <Tap accessibilityLabel={copy.back} onPress={() => (step > (again ? from : 1) ? go(step - 1) : router.canGoBack() ? router.back() : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
         ) : null}
-        <View accessible accessibilityLabel={`Step ${step} of ${STEPS}`} style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+        <View accessible accessibilityLabel={t.step(step, STEPS)} style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {pages.map((p, i) => <View key={p.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? c.ink : c.step }} />)}
         </View>
       </View>
@@ -269,9 +276,9 @@ export default function Setup() {
         </Animated.View>
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 4 }}>
-        <Button label={step < last ? 'Continue' : again ? 'Save' : 'Finish'} disabled={page.blocked} onPress={() => (step === last ? finish(true) : go(step + 1))} />
-        {step === 1 && !again ? <Tap onPress={() => finish(true)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>Look around with a sample month</T></Tap> : null}
-        {step === STEPS && !again ? <Tap onPress={() => finish(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>Start empty instead</T></Tap> : null}
+        <Button label={step < last ? t.next : again ? t.save : t.finish} disabled={page.blocked} onPress={() => (step === last ? finish(true) : go(step + 1))} />
+        {step === 1 && !again ? <Tap onPress={() => finish(true)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>{t.sample}</T></Tap> : null}
+        {step === STEPS && !again ? <Tap onPress={() => finish(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>{t.empty}</T></Tap> : null}
       </View>
     </View>
   );
