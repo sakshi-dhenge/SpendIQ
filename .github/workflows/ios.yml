@@ -20,14 +20,21 @@ defaults:
 
 env:
   CI: '1'
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   OUT: ${{ github.workspace }}/screens
 
 jobs:
   screens:
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { machine: macos-26, xcode: '26.6', phone: iPhone 17 Pro, ios: iOS-26-5 }
+          - { machine: macos-26-intel, xcode: '26.6', phone: iPhone 17 Pro, ios: iOS-26-5 }
+          - { machine: xcode-27, xcode: '27.2', phone: iPhone 18 Pro, ios: iOS-27-2 }
     env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       SCREENS: modules/spend-guard/ios/screens
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +52,7 @@ jobs:
         id: built
         with:
           path: app/build/SpendIQ.app
-          key: ios-app-${{ hashFiles('app/**', '!app/modules/spend-guard/ios/screens/**', '!app/modules/spend-guard/android/**') }}
+          key: ios-app-${{ matrix.machine }}-${{ hashFiles('app/**', '!app/modules/spend-guard/ios/screens/**', '!app/modules/spend-guard/android/**') }}
 
       - name: Generate the iOS project
         if: steps.built.outputs.cache-hit != 'true'
@@ -60,7 +67,7 @@ jobs:
         id: compiled
         with:
           path: app/build/compiled
-          key: ios-compiled-${{ hashFiles('app/package-lock.json') }}
+          key: ios-compiled-${{ matrix.machine }}-${{ hashFiles('app/package-lock.json') }}
 
       # "-" signs for the simulator only. It needs no Apple account and keeps the App Group.
       - name: Build the app for the simulator
@@ -69,7 +76,7 @@ jobs:
           mkdir -p build "$OUT"
           xcodebuild build -workspace ios/SpendIQ.xcworkspace -scheme SpendIQ -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/derived \
-            ARCHS=arm64 CODE_SIGN_IDENTITY=- \
+            ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- \
             COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$PWD/build/compiled" > "$OUT/build.log" 2>&1 \
             || { grep -E 'error:|BUILD FAILED' "$OUT/build.log" | sort -u | head -40; exit 1; }
           ditto build/derived/Build/Products/Release-iphonesimulator/SpendIQ.app build/SpendIQ.app
@@ -92,7 +99,7 @@ jobs:
       - name: Install the app and a second copy
         run: |
           mkdir -p "$OUT"
-          phone=$(xcrun simctl create Screens 'iPhone 17 Pro' com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+          phone=$(xcrun simctl create Screens '${{ matrix.phone }}' com.apple.CoreSimulator.SimRuntime.${{ matrix.ios }})
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
@@ -117,6 +124,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios-screens
+          name: ios-screens-${{ matrix.machine }}
           path: screens
           retention-days: 14
