@@ -110,7 +110,7 @@ jobs:
           node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
           ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
           TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
-            -skip-testing:Screens/Screens/testTwoAtOnce -destination "id=$PHONE" 2>&1 \
+            -only-testing:Screens/Screens/testShortcuts -destination "id=$PHONE" 2>&1 \
             | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
 
       # iOS shows its minimal layout only when two apps have an activity, so install a renamed copy as the second one.

@@ -147,14 +147,18 @@ final class Screens: XCTestCase {
     guard field.isHittable else { return }
     field.tap()
     pause(2)
-    first(shortcuts, ["Continue"])?.tap()
+    if let tip = first(shortcuts, ["Continue"]) {
+      tip.tap()
+      field.tap()
+    }
     // Shortcuts can take a while to list the actions of an app that was just installed.
-    for _ in 1...4 {
+    for _ in 1...10 {
       field.typeText("Show my budget")
       if first(shortcuts, ["Show my budget"]) != nil { break }
       save("auto-not-listed-yet")
       first(shortcuts, ["Clear text"])?.tap()
       pause(15)
+      field.tap()
     }
     walk(shortcuts, ["Show my budget", "Budget", "Food budget"])
   }
@@ -168,8 +172,9 @@ final class Screens: XCTestCase {
       save(file)
       describe(app, file)
       guard let found else { continue }
-      for _ in 1...5 where !found.isHittable { app.swipeUp() }
-      if found.isHittable { found.tap() }
+      for _ in 1...5 where !found.isHittable && found.frame.midY > app.frame.maxY - 150 { app.swipeUp() }
+      // Shortcuts says the buttons inside an action can't be tapped, though they can.
+      if found.isHittable { found.tap() } else { found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
   }
 
