@@ -83,8 +83,10 @@ else. It looks and moves the same over another app, inside ours, and in the web 
 
 ## Build and check
 
-- `app/` is one codebase for Android, the web demo, and iOS later. Platform code sits behind an interface (`Guard`,
-  `Coach`), so iOS is a new implementation, not a rewrite. Only `modules/spend-guard/` may be Android-specific.
+- `app/` is one codebase for Android, iPhone and the web demo. Platform code sits behind an interface (`Guard`,
+  `Coach`), and native code lives only in `modules/spend-guard/`.
+- An iPhone never tells an app which app is open. The person makes a Shortcuts automation once, and it runs our "Show my
+  budget" action, which starts a Live Activity. GitHub photographs it in a simulator (`.github/workflows/ios.yml`).
 - `src/core/` and `src/brain/` stay pure TypeScript with no React Native imports, so their tests run in Node.
   `server/` is the only place that calls Sarvam, and it imports the parser and types from `app/src`.
 - Every word the app shows or reads aloud to a screen reader lives in `src/i18n/`, typed so a line missing in Hindi or
