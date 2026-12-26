@@ -63,6 +63,25 @@ final class Screens: XCTestCase {
     save("app-8-after-the-card")
   }
 
+  /// The longest text on the setup page, in each language.
+  func testSetupPage() throws {
+    openSampleMonth()
+    for (name, file) in [("हिन्दी", "hi"), ("मराठी", "mr"), ("English", "en")] {
+      XCUIDevice.shared.system.open(URL(string: "spendiq://setup?step=1")!)
+      let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+      XCTAssert(choice.waitForExistence(timeout: 45))
+      choice.tap()
+      pause(2)
+      app.terminate()
+      XCUIDevice.shared.system.open(URL(string: "spendiq://setup?step=6")!)
+      see("Shortcuts", in: app)
+      save("setup-\(file)-1")
+      app.swipeUp()
+      save("setup-\(file)-2")
+      app.terminate()
+    }
+  }
+
   /// iOS suspends the app long before the time is up, so this is what the widget does alone.
   func testPastItsTime() throws {
     let f = try fixtures[0]
@@ -112,7 +131,7 @@ final class Screens: XCTestCase {
     XCUIDevice.shared.press(.home)
     pause(2)
     save("auto-before")
-    springboard.icons["Maps"].firstMatch.tap()
+    maps.activate()
     see("Food budget, ₹840 left")
     save("auto-maps-opened")
   }
@@ -148,7 +167,9 @@ final class Screens: XCTestCase {
       let file = "auto-\(100 + step)-\(found == nil ? "no" : "yes")-\(name.prefix(20))"
       save(file)
       describe(app, file)
-      if let found, found.isHittable { found.tap() }
+      guard let found else { continue }
+      for _ in 1...5 where !found.isHittable { app.swipeUp() }
+      if found.isHittable { found.tap() }
     }
   }
 

@@ -102,20 +102,40 @@ jobs:
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl install "$phone" build/SpendIQ.app
+          # Shortcuts takes minutes to list the actions of a new app, and starts only once it is opened.
+          xcrun simctl launch "$phone" com.apple.shortcuts
 
       - name: Photograph the budget
         run: |
           node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
           ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
           TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
-            -only-testing:Screens/Screens/testShortcuts -only-testing:Screens/Screens/testFromTheApp \
-            -destination "id=$PHONE" 2>&1 | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
+            -skip-testing:Screens/Screens/testTwoAtOnce -destination "id=$PHONE" 2>&1 \
+            | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
+
+      # iOS shows its minimal layout only when two apps have an activity, so install a renamed copy as the second one.
+      # It comes last, because Shortcuts would mix up the two copies.
+      - name: Photograph two activities at once
+        if: success() || failure()
+        run: |
+          copy="$RUNNER_TEMP/Second.app"
+          ditto build/SpendIQ.app "$copy"
+          widget="$copy/PlugIns/BudgetWidget.appex"
+          plutil -replace CFBundleIdentifier -string com.spendiq.second "$copy/Info.plist"
+          plutil -remove CFBundleURLTypes "$copy/Info.plist"
+          plutil -replace CFBundleIdentifier -string com.spendiq.second.widget "$widget/Info.plist"
+          codesign --force --sign - --preserve-metadata=entitlements "$widget"
+          codesign --force --sign - --preserve-metadata=entitlements "$copy"
+          xcrun simctl install "$PHONE" "$copy"
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+            -only-testing:Screens/Screens/testTwoAtOnce -destination "id=$PHONE" 2>&1 \
+            | tee "$OUT/test-two.log" | grep -E "error:|Test Case|\*\* TEST"
 
       - name: Keep the phone's log
         if: always()
         run: |
           xcrun simctl spawn "$PHONE" log show --last 25m --style compact --predicate \
-            '(process == "SpendIQ" AND (eventMessage CONTAINS "SpendIQ fixture" OR eventMessage CONTAINS "SpendIQ check")) OR (process == "linkd" AND eventMessage CONTAINS "spendiq") OR (process == "liveactivitiesd" AND eventMessage CONTAINS "spendiq")' > "$OUT/phone.log" || true
+            '(process == "SpendIQ" AND eventMessage CONTAINS "SpendIQ fixture") OR (process == "linkd" AND eventMessage CONTAINS "spendiq") OR (process == "liveactivitiesd" AND eventMessage CONTAINS "spendiq")' > "$OUT/phone.log" || true
 
       # A tenth of the size, with no loss you can see.
       - name: Shrink the pictures

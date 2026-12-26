@@ -24,14 +24,15 @@ public final class SpendGuardAppDelegate: ExpoAppDelegateSubscriber {
   /// Lets the screenshot tests show any amount in any language, or start with none. Left out of builds for a real phone.
   private func showFixture() {
     guard let category = ProcessInfo.processInfo.environment["SPENDIQ_CATEGORY"] else { return }
-    NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-      Task { @MainActor in
-        do {
-          if category == "none" { await LiveBudget.hide() } else { try await LiveBudget.show(category) }
-          NSLog("SpendIQ fixture: \(category), allowed \(ActivityAuthorizationInfo().areActivitiesEnabled)")
-        } catch {
-          NSLog("SpendIQ fixture failed: \(category), \(error)")
-        }
+    Task { @MainActor in
+      // iOS starts an activity only for an app that is in front. Once is enough, so coming back later changes nothing.
+      if UIApplication.shared.applicationState != .active {
+        for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) { break }
+      }
+      do {
+        if category == "none" { await LiveBudget.hide() } else { try await LiveBudget.show(category) }
+      } catch {
+        NSLog("SpendIQ fixture failed: \(category), \(error)")
       }
     }
   }
