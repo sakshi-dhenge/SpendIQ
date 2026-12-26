@@ -91,7 +91,7 @@ final class Screens: XCTestCase {
     let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     shortcuts.launch()
     if #available(iOS 27, *) {
-      walk(shortcuts, ["Continue", "New Shortcut", "Automation", "App", "App", "Maps", "Done|Add|Close"])
+      walk(shortcuts, ["Continue", "New Shortcut", "Automation", "App", "App", "Maps", "Done|Add|Close|Confirm|checkmark|Save|Select"])
       addAction(shortcuts)
     } else {
       walk(shortcuts, ["Automation", "New Automation|Create Personal Automation", "App", "Choose|App, Choose", "Maps", "Done", "Run Immediately", "Next", "New Blank Automation|Create New Shortcut"])
@@ -114,7 +114,7 @@ final class Screens: XCTestCase {
 
   private func addAction(_ shortcuts: XCUIApplication) {
     let field = shortcuts.searchFields.firstMatch
-    guard field.waitForExistence(timeout: 6) else { return describe(shortcuts, "auto-no-search") }
+    guard field.waitForExistence(timeout: 6), field.isHittable else { return describe(shortcuts, "auto-no-search") }
     field.tap()
     pause(2)
     first(shortcuts, ["Continue"])?.tap()
@@ -204,10 +204,14 @@ final class Screens: XCTestCase {
   private func save(_ name: String) {
     // Long enough for the island to finish moving.
     pause(2)
-    XCTAssertNoThrow(try XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(name).png")))
+    XCTAssertNoThrow(try XCUIScreen.main.screenshot().pngRepresentation.write(to: file(name, "png")))
   }
 
   private func describe(_ app: XCUIApplication, _ name: String) {
-    try? app.debugDescription.write(to: folder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
+    try? app.debugDescription.write(to: file(name, "txt"), atomically: true, encoding: .utf8)
+  }
+
+  private func file(_ name: String, _ type: String) -> URL {
+    folder.appendingPathComponent(name.replacingOccurrences(of: "[^A-Za-z0-9]+", with: "-", options: .regularExpression) + "." + type)
   }
 }

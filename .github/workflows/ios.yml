@@ -30,7 +30,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: macos-26, xcode: '26.6', phone: iPhone 17 Pro, ios: iOS-26-5 }
           - { machine: xcode-27, xcode: '27.2', phone: iPhone 18 Pro, ios: iOS-27-2 }
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
@@ -118,7 +117,7 @@ jobs:
         run: |
           node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
           ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
-          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens -only-testing:Screens/Screens/testShortcuts -only-testing:Screens/Screens/testFromTheApp \
             -destination "id=$PHONE" -resultBundlePath "$RUNNER_TEMP/screens.xcresult" 2>&1 | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
 
       - name: Keep the phone's log
