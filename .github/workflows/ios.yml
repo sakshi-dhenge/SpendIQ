@@ -24,11 +24,11 @@ env:
   OUT: ${{ github.workspace }}/screens
 
 jobs:
-  build:
+  screens:
     runs-on: macos-26
     timeout-minutes: 60
-    outputs:
-      app: ${{ steps.built.outputs.cache-primary-key }}
+    env:
+      SCREENS: modules/spend-guard/ios/screens
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +41,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
 
       # A change to the screenshot test alone reuses the app that is already built.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: built
         with:
           path: app/build/SpendIQ.app
@@ -55,8 +55,9 @@ jobs:
           pod install --project-directory=ios
 
       # Compiled React Native, so a small change to the app doesn't wait for all of it again.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.built.outputs.cache-hit != 'true'
+        id: compiled
         with:
           path: app/build/compiled
           key: ios-compiled-${{ hashFiles('app/package-lock.json') }}
@@ -74,38 +75,18 @@ jobs:
           ditto build/derived/Build/Products/Release-iphonesimulator/SpendIQ.app build/SpendIQ.app
           du -sh build/compiled build/SpendIQ.app
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: ios-build-log
-          path: screens
-          retention-days: 14
-
-  # Each part gets its own simulator, so the pictures are ready sooner.
-  screens:
-    needs: build
-    runs-on: macos-26
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        test: [English, Hindi, Marathi, FromTheApp, PastItsTime, TwoAtOnce, Shortcuts]
-    env:
-      SCREENS: modules/spend-guard/ios/screens
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.24.0
-
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Saved here and not at the end, so a failed picture doesn't cost the next run a whole build.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           path: app/build/SpendIQ.app
-          key: ${{ needs.build.outputs.app }}
-          fail-on-cache-miss: true
+          key: ${{ steps.built.outputs.cache-primary-key }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.built.outputs.cache-hit != 'true' && steps.compiled.outputs.cache-hit != 'true'
+        with:
+          path: app/build/compiled
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
 
       # iOS shows its minimal layout only when two apps have an activity, so install a renamed copy as the second one.
       - name: Install the app and a second copy
@@ -130,12 +111,12 @@ jobs:
         run: |
           node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
           ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
-          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens -only-testing:Screens/Screens/test${{ matrix.test }} \
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
             -destination "id=$PHONE" -resultBundlePath "$RUNNER_TEMP/screens.xcresult" 2>&1 | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios-screens-${{ matrix.test }}
+          name: ios-screens
           path: screens
           retention-days: 14
