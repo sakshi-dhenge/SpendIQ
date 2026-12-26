@@ -26,9 +26,8 @@ struct BudgetLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(spacing: 12) {
-            HStack(spacing: 12) {
-              BudgetName(pill: pill)
-              Spacer(minLength: 0)
+            HStack(spacing: 8) {
+              BudgetName(pill: pill).frame(maxWidth: .infinity, alignment: .leading)
               Detail(pill: pill)
             }
             ShareLeft(pill: pill)
@@ -40,15 +39,9 @@ struct BudgetLiveActivity: Widget {
         CategoryIcon(pill: pill).font(.system(size: 13, weight: .semibold))
       } compactTrailing: {
         // Past its time, the island shrinks to the icon until the app can end it.
-        if !context.isStale {
-          Text(pill.short)
-            .font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(pill.tint)
-            .accessibilityLabel(pill.label)
-        }
+        if !context.isStale { ShortAmount(pill: pill) }
       } minimal: {
-        RingLeft(pill: pill)
+        RingLeft(pill: pill, size: 23, symbol: true)
       }
       .widgetURL(state.card())
       .keylineTint(pill.tint)
@@ -84,6 +77,28 @@ private struct CategoryIcon: View {
   let pill: Pill
   var body: some View {
     Image(systemName: pill.symbol).foregroundStyle(pill.tint).accessibilityHidden(true)
+  }
+}
+
+/// iOS 27 narrows the island beside another activity and in landscape. A ring says more there than "₹…".
+private struct ShortAmount: View {
+  let pill: Pill
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      amount(15)
+      amount(13)
+      RingLeft(pill: pill, size: 17, symbol: false)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(pill.label)
+  }
+
+  private func amount(_ size: CGFloat) -> some View {
+    Text(pill.short)
+      .font(.system(size: size, weight: .semibold))
+      .monospacedDigit()
+      .foregroundStyle(pill.tint)
+      .lineLimit(1)
   }
 }
 
@@ -135,15 +150,17 @@ private struct ShareLeft: View {
 
 private struct RingLeft: View {
   let pill: Pill
+  let size: CGFloat
+  let symbol: Bool
   var body: some View {
     ZStack {
       Circle().stroke(.white.opacity(0.25), lineWidth: 2.5)
       Circle().trim(from: 0, to: pill.share)
         .stroke(pill.tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
         .rotationEffect(.degrees(-90))
-      Image(systemName: pill.symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(pill.tint)
+      if symbol { Image(systemName: pill.symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(pill.tint) }
     }
-    .frame(width: 23, height: 23)
+    .frame(width: size, height: size)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(pill.label)
   }
