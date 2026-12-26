@@ -39,9 +39,9 @@ export default function Add() {
       const file = coach.mode === 'mock' ? { uri: 'sample', name: 'sample', mime: 'application/pdf' } : await pick(kind);
       if (!file) return;
       setBusy(kind);
-      const found = await coach.readDocument(file, kind, s.categories);
+      const { spends: found, partial } = await coach.readDocument(file, kind, s.categories);
       const r = s.importSpends(found);
-      setSaid({ title: r.added ? `${r.added} spends added` : 'Nothing new here', note: r.duplicates ? `${r.duplicates} were already counted, so I left them out.` : 'Each one is counted once.' });
+      setSaid({ title: r.added ? `${r.added} spends added` : 'Nothing new here', note: partial ? 'Some pages were hard to read, so a few spends may be missing.' : r.duplicates ? `${r.duplicates} were already counted, so I left them out.` : 'Each one is counted once.' });
     } catch {
       setSaid({ title: 'I couldn’t read that one', note: 'Nothing was changed. Try a clearer file, or type it to the coach.' });
     } finally {

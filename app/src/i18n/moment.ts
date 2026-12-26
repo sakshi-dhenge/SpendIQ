@@ -17,6 +17,11 @@ type Copy = {
   cancel: string;
   done: string;
   type: string;
+  /** Shown above the text box when the microphone couldn't help. */
+  micOff: string;
+  missed: string;
+  speakAgain: string;
+  whichBudget: string;
   typeHint: string;
   howMuch: string;
   ifYouBuy: string;
@@ -74,6 +79,10 @@ export const momentCopy: Record<Lang, Copy> = {
     cancel: 'Cancel',
     done: 'Done',
     type: 'Type instead',
+    micOff: 'The microphone is off, so type it here.',
+    missed: 'I didn’t catch that. Say it again or type it.',
+    speakAgain: 'Say it',
+    whichBudget: 'Which budget is this from?',
     typeHint: 'Biryani, 500',
     howMuch: 'How much is it?',
     ifYouBuy: 'If you buy this',
@@ -118,6 +127,10 @@ export const momentCopy: Record<Lang, Copy> = {
     cancel: 'रहने दें',
     done: 'हो गया',
     type: 'लिखकर बताएँ',
+    micOff: 'माइक बंद है, यहाँ लिख दें।',
+    missed: 'ठीक से सुन नहीं पाए। फिर से बोलें या लिख दें।',
+    speakAgain: 'बोलकर बताएँ',
+    whichBudget: 'यह किस बजट से है?',
     typeHint: 'बिरयानी, 500',
     howMuch: 'कितने का है?',
     ifYouBuy: 'अगर यह लिया',
@@ -162,6 +175,10 @@ export const momentCopy: Record<Lang, Copy> = {
     cancel: 'राहू द्या',
     done: 'झालं',
     type: 'टाइप करा',
+    micOff: 'माइक बंद आहे, इथे टाइप करा.',
+    missed: 'नीट ऐकू आलं नाही. पुन्हा बोला किंवा टाइप करा.',
+    speakAgain: 'बोलून सांगा',
+    whichBudget: 'हे कोणत्या बजेटमधून?',
     typeHint: 'बिर्याणी, 500',
     howMuch: 'कितीला आहे?',
     ifYouBuy: 'हे घेतलं तर',

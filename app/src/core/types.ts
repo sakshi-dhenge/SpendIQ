@@ -54,4 +54,11 @@ export type Profile = {
 };
 
 /** What the user said they are about to buy. */
-export type Intent = { item: string; amount: number; categoryId: string; heard: string };
+export type Intent = {
+  item: string;
+  amount: number;
+  categoryId: string;
+  heard: string;
+  /** False when the category is a guess, so the card asks. */
+  confident?: boolean;
+};
