@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { greeting, ideasFor, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
+import { learn } from '../brain/traits.ts';
+import { answer, type AskRoute } from '../core/ask.ts';
+import { dueDay, monthName, onDate } from '../core/format.ts';
+import { ITEMS } from '../core/groceries.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import type { Lang, Spend } from '../core/types.ts';
+import { nudgeForNow, planNudges } from '../nudges/plan.ts';
+import { routeQuestion } from '../services/parse.ts';
+import { itemName } from './groceries.ts';
+import { screenCopy } from './screens.ts';
+import { categoryWords } from './words.ts';
+
+const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
+const NATIVE: Lang[] = ['hi-IN', 'mr-IN'];
+const DEVANAGARI = /[\u0900-\u097F]/;
+const ledger = (lang: Lang): Ledger => ({ categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: { ...seedProfile, lang } });
+const at = (t: string) => new Date(`2026-12-26T${t}:00`);
+const spend = (categoryId: string, amount: number): Spend => ({ id: `x-${categoryId}`, at: '2026-12-26T08:20:00', merchant: 'Dabba', amount, categoryId, source: 'manual' });
+
+/** Names stay as they are written, and people say UPI in every language. Any other Latin word is a line we forgot. */
+const NAMES = [...new Set([...seedSpends.map((s) => s.merchant), ...seedSkips.map((s) => s.item), seedGoal.name, 'Jacket', 'Dabba', 'UPI Lite', 'UPI', 'PDF'])].sort((a, b) => b.length - a.length);
+function native(text: string) {
+  const rest = NAMES.reduce((t, name) => t.replaceAll(name, ''), text);
+  assert.doesNotMatch(rest, /[A-Za-z]/, `English left in: ${text}`);
+}
+const said = (c: NowCard) => [c.why, c.title, c.body, c.action?.label ?? ''];
+
+/** Ledgers that between them bring up every kind of card. */
+const situations = (lang: Lang): [Ledger, Date][] => {
+  const l = ledger(lang);
+  const wish = { id: 'w', addedAt: '', item: 'Jacket', amount: 2000, categoryId: 'shopping', readyAt: '2026-12-26T20:00:00' };
+  const over = { ...l, spends: [...seedSpends, spend('food', 1200)] };
+  return [
+    ...['08:30', '14:00', '23:00'].map((t): [Ledger, Date] => [l, at(t)]),
+    [{ ...l, wishes: [wish] }, at('21:00')],
+    [over, at('21:00')],
+    [{ ...l, spends: [...seedSpends, spend('food', 840)] }, at('21:00')],
+    [{ ...l, spends: [...seedSpends, spend('food', 90000), spend('shopping', 5000)] }, at('14:00')],
+    [{ ...l, goal: { ...seedGoal, target: 3000 } }, at('14:00')],
+    [{ ...l, skips: [...seedSkips, { id: 'k', at: '2026-12-26T20:00:00', item: 'Dabba', amount: 300, categoryId: 'food' }] }, at('22:00')],
+    [{ ...l, spends: [], skips: [], goal: { ...seedGoal, startedOn: '2026-12-26' } }, at('19:00')],
+    [l, new Date('2026-12-31T08:10:00')],
+  ];
+};
+
+test('every language can say every kind of card, and picks the same ones', () => {
+  const kinds = ['today', 'tight', 'risk_hour', 'debit', 'wish', 'milestone', 'review', 'learn', 'quiet_win'];
+  const ids = (lang: Lang) => situations(lang).map(([l, t]) => nowCards(l, t).map((c) => c.id));
+  assert.deepEqual([...new Set(situations('en-IN').flatMap(([l, t]) => nowCards(l, t).map((c) => c.kind)))].sort(), kinds.sort());
+  for (const lang of NATIVE) {
+    assert.deepEqual(ids(lang), ids('en-IN'));
+    for (const c of situations(lang).flatMap(([l, t]) => nowCards(l, t))) {
+      assert.ok(c.why && c.title && c.body, `${lang} ${c.id}`);
+      said(c).forEach(native);
+      assert.match(c.body, DEVANAGARI);
+    }
+  }
+});
+
+test('greetings, traits and nudges have no English left in them', () => {
+  for (const lang of NATIVE) {
+    for (const h of ['08:30', '14:00', '19:00', '23:00']) native(greeting(at(h), 'ok', lang));
+    native(greeting(at('14:00'), 'over', lang));
+    const traits = learn(seedSpends, seedSkips, seedCategories, lang);
+    assert.equal(traits.length, learn(seedSpends, seedSkips, seedCategories).length);
+    traits.forEach((t) => [t.title, t.evidence].forEach(native));
+    for (const [l, t] of situations(lang)) {
+      const nudges = [...planNudges({ ...l, forgotten: [] }, t), nudgeForNow({ ...l, forgotten: [] }, t)];
+      nudges.forEach((n) => n && [n.title, n.body].forEach(native));
+    }
+  }
+});
+
+test('every question has an answer in every language, with the same figures', () => {
+  const routes: AskRoute[] = [{ kind: 'goal' }, { kind: 'category_left', categoryId: 'food' }, { kind: 'top_category' }, { kind: 'today' }, { kind: 'next_debit' }, { kind: 'unknown' }];
+  for (const route of routes)
+    for (const lang of NATIVE)
+      for (const [l, t] of situations(lang)) {
+        const a = answer(route, l, t, lang);
+        [a.headline, a.after, a.text].forEach(native);
+        assert.match(a.text, DEVANAGARI);
+        const e = answer(route, l, t);
+        assert.deepEqual([a.fraction, a.tone], [e.fraction, e.tone]);
+        if (e.headline.startsWith('₹')) assert.equal(a.headline, e.headline);
+      }
+});
+
+test('the questions on the Ask screen are understood in every language', () => {
+  for (const lang of LANGS) {
+    const l = ledger(lang);
+    const kinds = ['08:30', '14:00', '21:00'].map((t) => ideasFor(l, at(t)).map((q) => routeQuestion(q, seedCategories).kind));
+    assert.deepEqual(kinds, ['08:30', '14:00', '21:00'].map((t) => ideasFor(ledger('en-IN'), at(t)).map((q) => routeQuestion(q, seedCategories).kind)), lang);
+    assert.ok(!kinds.flat().includes('unknown'), lang);
+  }
+});
+
+test('built-in categories are translated and a name the person typed is not', () => {
+  assert.deepEqual(NATIVE.map((l) => categoryWords(l, seedCategories[0]).name), ['खाना', 'खाणं']);
+  for (const lang of NATIVE) seedCategories.forEach((c) => Object.values(categoryWords(lang, c)).forEach(native));
+  assert.equal(categoryWords('mr-IN', { id: 'food', name: 'Office LUNCH' }).name, 'Office LUNCH');
+  assert.equal(categoryWords('hi-IN', { id: 'c1', name: 'Gym' }).budget, 'Gym का बजट');
+  assert.equal(categoryWords('mr-IN', { id: 'c1', name: 'Gym' }).for, 'Gym साठी');
+});
+
+test('dates and counts take the right form', () => {
+  const dec28 = new Date(2026, 11, 28);
+  assert.deepEqual(LANGS.map((l) => dueDay(1, dec28, l)), ['tomorrow', 'कल', 'उद्या']);
+  assert.deepEqual(LANGS.map((l) => onDate(dec28, l)), ['on 28 December', '28 दिसंबर को', '28 डिसेंबरला']);
+  assert.equal(onDate(new Date(2027, 4, 5), 'mr-IN'), '5 मे ला');
+  for (const lang of NATIVE) for (let m = 0; m < 12; m++) native(monthName(new Date(2026, m, 1), lang));
+  assert.deepEqual([1, 2].map(screenCopy['mr-IN'].more.wishes), ['1 गोष्ट थांबवून ठेवलीय', '2 गोष्टी थांबवून ठेवल्यात']);
+});
+
+test('every grocery item has a name in Hindi and Marathi', () => {
+  for (const lang of NATIVE) for (const i of ITEMS) native(itemName(i, lang));
+});
+
+test('the sample clock used here is the one the app ships with', () => {
+  assert.equal(new Date(DEMO_NOW).toDateString(), at('08:30').toDateString());
+});
