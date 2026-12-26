@@ -8,7 +8,7 @@ SpendIQ is an Android app that shows what you have left at the moment you are ab
 
 ## How it works
 
-1. **See:** open a food or shopping app, and a small bubble shows the budget you have left.
+1. **See:** open a food or shopping app, and your phone shows the budget you have left beside its camera.
 2. **Talk:** say what you want to buy. The voice coach tells you what it costs in hours of work and what it leaves for the month.
 3. **Decide:** buy it, wait 24 hours, or put the money towards a goal.
 

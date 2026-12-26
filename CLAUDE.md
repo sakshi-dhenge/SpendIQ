@@ -13,7 +13,7 @@ We are heading towards one place that understands all of that spending, helps co
 little at the right moment, and takes money chores off the person's plate. What exists today is the sharpest proof of
 the idea, the moment of spending:
 
-1. **Catch:** a watched app opens, and a small black pill at the top of the screen shows the budget.
+1. **Catch:** a watched app opens, and the phone shows the budget in a small black capsule beside its camera.
 2. **Talk:** "Biryani, paanch sau." The coach shows what is left, the cost in working hours, and the effect on the goal.
 3. **Offer:** skip, wait 24 hours, or buy anyway. Skip is the main button. Buying takes one tap.
 4. **Act:** a skipped amount moves the goal closer. Transfers are simulated and always labelled so.
@@ -53,6 +53,11 @@ finish its natural follow-on and edge cases, and say so when you see a bolder ve
 The direction is light, calm and precise, with one black presence: the coach. The pill, the card it unfolds into,
 the card that leads Home and the Ask screen are black, so black always means the coach is speaking. Use it for nothing
 else. It looks and moves the same over another app, inside ours, and in the web demo.
+
+Let the phone draw what sits at the top of the screen: a Live Update on Android 16 and later (a Live Alert on OnePlus),
+the Dynamic Island on iPhone. It is aligned, animated and tapped like the phone's own. Don't draw around the camera
+ourselves, because Android keeps other apps' windows under the status bar. Our own pill is only for older phones and
+the web demo. The amount there must stay about six characters, such as "₹840", so it is never cut.
 
 - **Never a template.** If a screen could sit in any finance app, it isn't done. The defaults to resist are a dashboard
   of equal cards, pie and donut charts, gradient heroes, emoji as icons, confetti, streaks and badges.
