@@ -1,0 +1,27 @@
+{
+  "name": "spendiq-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch --env-file-if-exists=.env src/node.ts",
+    "start": "node --experimental-strip-types --env-file-if-exists=.env src/node.ts",
+    "worker": "wrangler dev",
+    "test": "node --experimental-strip-types --test 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node --experimental-strip-types --env-file-if-exists=.env scripts/smoke-live.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3",
+    "wrangler": "4.177.0"
+  }
+}

@@ -30,7 +30,8 @@ If a feature doesn't make that moment smarter or its result clearer, leave it ou
   - `src/guard/`: the `Guard` interface that detects watched apps. Each platform implements it separately.
   - `src/moment/`: the talk and decide card. `src/ui/`: tokens and components. `src/app/`: Expo Router screens.
   - `modules/spend-guard/`: Kotlin for the pill and app detection. Only this folder may be Android-specific.
-- `server/`: FastAPI. The only place that calls Sarvam. `SARVAM_MODE=mock` needs no key.
+- `server/`: TypeScript with Hono, for Node and Cloudflare Workers. The only place that calls Sarvam. It imports the
+  parser and types from `app/src`. `SARVAM_MODE=mock` needs no key.
 
 ## Commands
 
@@ -38,7 +39,7 @@ Expo needs Node 22.13 or newer. Android builds need JDK 17.
 
 - App, from `app/`: `npm test`, `npm run typecheck`, `npm run web`, `npm run android`
 - One test file: `node --test src/core/money.test.ts`
-- Server, from `server/`: `uv run pytest`, `uv run fastapi dev`
+- Server, from `server/`: `npm test`, `npm run typecheck`, `npm run dev`
 
 Run the tests and typecheck before calling work done. For a screen, also look at it at 390 × 844. For the
 pill or microphone, only a real phone proves it works, so say plainly when you haven't tested on one.
