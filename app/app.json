@@ -8,7 +8,15 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.spendiq.app"
+      "bundleIdentifier": "com.spendiq.app",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.spendiq.app"]
+      },
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "UIBackgroundModes": ["fetch"],
+        "BGTaskSchedulerPermittedIdentifiers": ["com.spendiq.app.end-budget"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -27,6 +35,7 @@
     },
     "plugins": [
       "./plugins/withSpendGuard",
+      "./plugins/withBudgetWidget",
       "expo-router",
       "expo-font",
       [

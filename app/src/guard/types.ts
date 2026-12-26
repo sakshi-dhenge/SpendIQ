@@ -3,8 +3,8 @@ import type { CategoryIcon } from '../core/types.ts';
 
 /**
  * The "guard" notices that a watched app opened and shows the budget at the top of the screen.
- * Android 16 and later: a Live Update, which the phone draws itself. Older Android: our own pill. iOS (later): Shortcuts automation or Screen Time shield, with a
- * Live Activity. Web: the simulated phone in the demo. Everything after the tap is shared React.
+ * Android 16 and later: a Live Update, which the phone draws itself. Older Android: our own pill. iOS: a Live Activity,
+ * started by the person's own Shortcuts automation. Web: the simulated phone in the demo. Everything after the tap is shared React.
  */
 /** `live` is the phone's own space beside the camera or in the status bar. Where it exists, `overlay` isn't needed. */
 export type GuardPermission = 'usage' | 'live' | 'overlay' | 'microphone' | 'notifications';
@@ -15,6 +15,8 @@ export type Pill = {
   text: string;
   /** Read out by TalkBack, for example "Food budget, 840 rupees left. Open". */
   label: string;
+  /** The budget's name alone, for the iPhone's wider layouts and the list in Shortcuts: "Food budget". */
+  budget: string;
   /** Beside the camera or in the status bar, where only about six characters fit: "₹840". */
   short: string;
   /** The Live Update once opened: "Food budget: ₹840 left", then "₹140 a day, 6 days to go", then a button. */
