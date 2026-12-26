@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { nowCards, upcoming, type Ledger } from './now.ts';
+import { learn } from './traits.ts';
+
+const l: Ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile };
+const at = (t: string) => new Date(`2026-12-26T${t}:00`);
+
+test('the lead card follows the time of day', () => {
+  assert.equal(nowCards(l, at('08:30'))[0].kind, 'today');
+  assert.equal(nowCards(l, at('14:00'))[0].kind, 'debit');
+  assert.equal(nowCards(l, new Date(DEMO_NOW))[0].kind, 'risk_hour');
+});
+
+test('tomorrow’s repeat charge is found from last month', () => {
+  const [u] = upcoming(seedSpends, new Date(DEMO_NOW));
+  assert.deepEqual([u.merchant, u.amount, u.inDays], ['Video streaming', 299, 1]);
+});
+
+test('a charge on the 31st lands on the last day of a shorter month', () => {
+  const s = [{ id: 'a', at: '2027-01-31T08:00:00', merchant: 'Rent app', amount: 10, categoryId: 'other', source: 'sms' as const, repeats: true }];
+  assert.equal(upcoming(s, new Date('2027-02-10T10:00:00'))[0].on.getDate(), 28);
+});
+
+test('a wish is raised only after its 24 hours', () => {
+  const wish = { id: 'w', addedAt: '', item: 'Jacket', amount: 2000, categoryId: 'shopping', readyAt: '2026-12-26T20:00:00' };
+  assert.notEqual(nowCards({ ...l, wishes: [wish] }, at('19:00'))[0].kind, 'wish');
+  assert.equal(nowCards({ ...l, wishes: [wish] }, at('21:00'))[0].kind, 'wish');
+});
+
+test('an empty ledger gives calm cards and no invented traits', () => {
+  const empty = { ...l, spends: [], skips: [] };
+  assert.deepEqual(learn([], [], seedCategories), []);
+  assert.ok(nowCards(empty, at('22:00')).every((c) => !['tight', 'risk_hour', 'debit', 'review'].includes(c.kind)));
+});
+
+test('traits quote real evidence', () => {
+  const late = learn(seedSpends, seedSkips, seedCategories).find((t) => t.id === 'late_orders');
+  const food = seedSpends.filter((s) => s.categoryId === 'food');
+  const n = food.filter((s) => new Date(s.at).getHours() >= 20).length;
+  assert.ok(late?.evidence.endsWith(`${n} of ${food.length} food spends.`));
+});
+
+test('going over offers a budget that can cover it, and the month total holds', () => {
+  const spend = { id: 'x', at: '2026-12-26T22:00:00', merchant: 'Party platter', amount: 1200, categoryId: 'food', source: 'moment' as const };
+  const [card] = nowCards({ ...l, spends: [...seedSpends, spend] }, new Date(DEMO_NOW));
+  assert.equal(card.id, 'over');
+  assert.deepEqual(card.action?.do, { kind: 'move', from: 'shopping', to: 'food', amount: 360 });
+});
+
+test('the morning card says how yesterday changed today', () => {
+  const body = (d: string) => nowCards(l, new Date(d)).find((k) => k.kind === 'today')!.body;
+  assert.match(body('2026-12-27T08:10:00'), /Up from ₹698/);
+  assert.match(body('2026-12-26T08:10:00'), /down from ₹720/);
+});
+
+test('a used-up budget never offers zero rupees a day', () => {
+  const spend = { id: 'x', at: '2026-12-26T22:00:00', merchant: 'Dinner', amount: 840, categoryId: 'food', source: 'moment' as const };
+  const [card] = nowCards({ ...l, spends: [...seedSpends, spend] }, new Date(DEMO_NOW));
+  assert.equal(card.id, 'spent');
+  assert.ok(!`${card.title} ${card.body}`.includes('₹0'));
+});

@@ -42,7 +42,7 @@ export const seedSpends: Spend[] = [
     source: SOURCES[i % SOURCES.length],
     needsReview: merchant === 'Sweet shop',
   })),
-  { id: 'demo-r1', at: day(3, '08:00'), merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', repeats: true },
+  { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', repeats: true },
   { id: 'demo-r2', at: day(9, '08:00'), merchant: 'Music plan', categoryId: 'other', amount: 119, source: 'sms', repeats: true },
   { id: 'demo-r3', at: day(12, '08:00'), merchant: 'Gym membership', categoryId: 'other', amount: 1200, source: 'statement', repeats: true },
   { id: 'demo-r4', at: day(18, '08:00'), merchant: 'Cloud storage', categoryId: 'other', amount: 130, source: 'sms', repeats: true },

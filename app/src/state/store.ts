@@ -9,30 +9,38 @@ type Data = {
   /** Sample data runs on its own clock, so the demo month never empties out. */
   demo: boolean;
   ready: boolean;
+  /** Demo only: the moment being shown, so the day can be scrubbed. */
+  demoClock: string;
   profile: Profile;
   categories: Category[];
   goal: Goal;
   spends: Spend[];
   skips: Skip[];
   wishes: Wish[];
+  /** Traits the user said are wrong. They stay hidden. */
+  forgotten: string[];
 };
 
 type Actions = {
   setProfile(p: Partial<Profile>): void;
   setGoal(g: Partial<Goal>): void;
   saveCategory(c: Category): void;
+  /** Moves part of one monthly limit to another. The month's total stays the same. */
+  moveLimit(from: string, to: string, amount: number): void;
   skip(i: Intent): void;
   wait(i: Intent): void;
   buy(i: Intent): void;
   dropWish(id: string): void;
   importSpends(s: Spend[]): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
+  forget(traitId: string): void;
   finishSetup(demo: boolean): void;
   resetDemo(): void;
+  setDemoClock(iso: string): void;
 };
 
 const demoData = (): Data => ({
-  demo: true, ready: false, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [],
+  demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [],
 });
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -45,6 +53,8 @@ export const useStore = create<Data & Actions>()(
       setGoal: (g) => set((s) => ({ goal: { ...s.goal, ...g } })),
       saveCategory: (c) =>
         set((s) => ({ categories: s.categories.some((x) => x.id === c.id) ? s.categories.map((x) => (x.id === c.id ? c : x)) : [...s.categories, c] })),
+      moveLimit: (from, to, amount) =>
+        set((s) => ({ categories: s.categories.map((x) => (x.id === from ? { ...x, limit: x.limit - amount } : x.id === to ? { ...x, limit: x.limit + amount } : x)) })),
       skip: ({ item, amount, categoryId }) =>
         set((s) => ({ skips: [...s.skips, { id: id(), at: now().toISOString(), item, amount, categoryId }] })),
       wait: ({ item, amount, categoryId }) =>
@@ -62,14 +72,24 @@ export const useStore = create<Data & Actions>()(
       },
       recategorise: (sid, categoryId) =>
         set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) })),
+      forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       finishSetup: (demo) =>
         set((s) =>
           demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, startedOn: new Date().toISOString().slice(0, 10) } },
         ),
+      setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set({ ...demoData(), ready: true }),
     }),
     { name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage) },
   ),
 );
 
-export const now = (): Date => (useStore.getState().demo ? new Date(DEMO_NOW) : new Date());
+const clockOf = (s: { demo: boolean; demoClock: string }): Date => (s.demo ? new Date(s.demoClock) : new Date());
+
+export const now = (): Date => clockOf(useStore.getState());
+
+/** Re-renders when the demo clock moves. */
+export const useNow = (): Date => {
+  useStore((s) => s.demoClock);
+  return now();
+};

@@ -57,6 +57,21 @@ export const monthState = (cats: Category[], spends: Spend[], now: Date) =>
     now,
   );
 
+export type Cover = { from: Category; to: Category; amount: number };
+
+/** Finds a budget with room to cover one that ran over. Saving goals are never raided. */
+export function coverFor(id: string, cats: Category[], spends: Spend[], now: Date): Cover | undefined {
+  const to = cats.find((c) => c.id === id);
+  if (!to) return undefined;
+  const amount = -categoryState(to, spends, now).left;
+  if (amount <= 0) return undefined;
+  const from = cats
+    .filter((c) => c.id !== id && c.goal.kind === 'limit')
+    .map((c) => ({ c, left: categoryState(c, spends, now).left }))
+    .sort((a, b) => b.left - a.left)[0];
+  return from && from.left >= amount ? { from: from.c, to, amount } : undefined;
+}
+
 /** Positive means under an even daily pace, measured to the end of yesterday. */
 export function paceGap(state: BudgetState, now: Date) {
   const total = daysInMonth(now);
