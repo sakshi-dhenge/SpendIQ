@@ -39,4 +39,6 @@ export interface Guard {
   isRunning(): Promise<boolean>;
   /** Shows the pill now, for testing without opening a watched app. */
   preview(categoryId: string): Promise<void>;
+  /** Closes the card that the pill opened and returns to the watched app. */
+  closeMoment(): Promise<void>;
 }

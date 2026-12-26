@@ -26,6 +26,7 @@
       "output": "single"
     },
     "plugins": [
+      "./plugins/withSpendGuard",
       "expo-router",
       "expo-font",
       [

@@ -10,4 +10,5 @@ export const guard: Guard = {
   stop: async () => {},
   isRunning: async () => false,
   preview: async () => {},
+  closeMoment: async () => {},
 };

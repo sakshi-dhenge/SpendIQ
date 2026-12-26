@@ -1,0 +1,183 @@
+package com.spendiq.guard
+
+import android.app.KeyguardManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
+import android.view.WindowManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class GuardService : Service() {
+  companion object {
+    private const val CHANNEL = "budget_guard"
+    private const val STOP = "com.spendiq.guard.STOP"
+    @Volatile var running = false
+      private set
+  }
+
+  private val scope = MainScope()
+  private var polling: Job? = null
+  private val tracker = ForegroundTracker()
+  private val overlay by lazy { PillWindow(this) }
+  private val prefs by lazy { guardPrefs() }
+  private val usage by lazy { requireNotNull(getSystemService(UsageStatsManager::class.java)) }
+  private val power by lazy { requireNotNull(getSystemService(PowerManager::class.java)) }
+  private val lock by lazy { requireNotNull(getSystemService(KeyguardManager::class.java)) }
+  private var config: GuardConfig? = null
+
+  private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+    when (key) {
+      CONFIG -> {
+        config = prefs.getString(CONFIG, null)?.let(::GuardConfig)
+        overlay.refresh(config)
+      }
+      PLACEMENT -> overlay.position()
+    }
+  }
+
+  private val screen = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == Intent.ACTION_SCREEN_OFF) suspendPolling() else startPolling()
+    }
+  }
+
+  override fun onBind(intent: Intent?) = null
+
+  override fun onCreate() {
+    super.onCreate()
+    config = prefs.getString(CONFIG, null)?.let(::GuardConfig)
+    prefs.registerOnSharedPreferenceChangeListener(changes)
+    ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
+      addAction(Intent.ACTION_SCREEN_OFF)
+      addAction(Intent.ACTION_SCREEN_ON)
+      addAction(Intent.ACTION_USER_PRESENT)
+    }, ContextCompat.RECEIVER_NOT_EXPORTED)
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == STOP || config == null) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    val manager = requireNotNull(getSystemService(NotificationManager::class.java))
+    if (Build.VERSION.SDK_INT >= 26) {
+      manager.createNotificationChannel(NotificationChannel(
+        CHANNEL, "Budget reminders", NotificationManager.IMPORTANCE_LOW
+      ).apply { setShowBadge(false) })
+    }
+    val stop = PendingIntent.getService(
+      this, 0, Intent(this, GuardService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE
+    )
+    val notification = NotificationCompat.Builder(this, CHANNEL)
+      .setSmallIcon(R.drawable.spend_guard_status)
+      .setContentTitle("SpendIQ budget reminders")
+      .setContentText("Watching your selected apps")
+      .setOngoing(true)
+      .setSilent(true)
+      .setPriority(NotificationCompat.PRIORITY_LOW)
+      .addAction(0, "Stop", stop)
+      .build()
+    if (Build.VERSION.SDK_INT >= 34) {
+      startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    } else {
+      startForeground(1, notification)
+    }
+    running = true
+    startPolling()
+    return START_STICKY
+  }
+
+  private fun unlocked() = power.isInteractive && !lock.isKeyguardLocked
+
+  private fun startPolling() {
+    if (!running || polling?.isActive == true || !unlocked()) return
+    polling = scope.launch {
+      // Usage events can arrive after their timestamp. Overlap reads, but consume each resume once.
+      var lastResume = System.currentTimeMillis() - 2000L
+      try {
+        while (isActive && unlocked()) {
+          val now = System.currentTimeMillis()
+          if (lastResume > now) lastResume = now - 2000L
+          val start = maxOf(lastResume + 1, now - 10000L)
+          val events = withContext(Dispatchers.IO) {
+            if (!hasUsageAccess() || !Settings.canDrawOverlays(this@GuardService)) {
+              throw SecurityException("Guard access revoked")
+            }
+            if (start < now) usage.queryEvents(start, now) else null
+          }
+          if (!unlocked()) break
+          val event = UsageEvents.Event()
+          while (events?.hasNextEvent() == true && events.getNextEvent(event)) {
+            if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
+            lastResume = event.timeStamp
+            val pkg = event.packageName
+            val moment = pkg == packageName && event.className == MOMENT_ACTIVITY
+            val active = config ?: continue
+            val category = active.watched[pkg]?.takeIf(active.pills::containsKey)
+            when (tracker.resumed(pkg, category != null, moment)) {
+              ForegroundTracker.Change.ENTER -> overlay.show(pkg, requireNotNull(category), active)
+              ForegroundTracker.Change.LEAVE -> overlay.hide()
+              ForegroundTracker.Change.NONE -> Unit
+            }
+          }
+          delay(500)
+        }
+      } catch (error: SecurityException) {
+        Log.w("SpendGuard", "Guard access lost", error)
+        stopSelf()
+      } catch (error: WindowManager.BadTokenException) {
+        Log.w("SpendGuard", "Overlay rejected by Android", error)
+        stopSelf()
+      } finally {
+        if (isActive) {
+          tracker.clear()
+          overlay.hide()
+        }
+      }
+    }
+  }
+
+  private fun suspendPolling() {
+    polling?.cancel()
+    polling = null
+    tracker.clear()
+    overlay.hide()
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    overlay.position()
+  }
+
+  override fun onDestroy() {
+    running = false
+    unregisterReceiver(screen)
+    prefs.unregisterOnSharedPreferenceChangeListener(changes)
+    scope.cancel()
+    suspendPolling()
+    super.onDestroy()
+  }
+}
