@@ -1,5 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
-import { View, type GestureResponderEvent } from 'react-native';
+import { Platform, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { rupees } from '../core/format.ts';
 import { T } from '../ui/kit.tsx';
@@ -8,7 +9,7 @@ import { c } from '../ui/tokens.ts';
 const H = 92;
 
 /** Month so far against an even pace. Drag along it to read any day, including what lies ahead. */
-export function Pace({ daily, limit, days, today, month }: { daily: number[]; limit: number; days: number; today: number; month: string }) {
+export function Pace({ daily, limit, days, today, month, onRead }: { daily: number[]; limit: number; days: number; today: number; month: string; onRead?: (r?: { day: number; left: number; ahead: boolean }) => void }) {
   const [w, setW] = useState(318);
   const [at, setAt] = useState<number | null>(null);
   const y = (n: number) => H - 4 - (Math.min(n, limit * 1.15) / limit) * (H - 10);
@@ -20,7 +21,18 @@ export function Pace({ daily, limit, days, today, month }: { daily: number[]; li
   const day = at ?? last;
   const value = day <= last ? daily[day] : Math.round(spent + ((limit - spent) * (day - last)) / Math.max(1, days - last));
   const gap = Math.round((limit * day) / days) - value;
-  const move = (e: GestureResponderEvent) => setAt(Math.max(1, Math.min(days, Math.round((e.nativeEvent.locationX / w) * days))));
+  const read = (d: number) => {
+    if (d === at) return;
+    if (Platform.OS !== 'web') void Haptics.selectionAsync();
+    setAt(d);
+    const v = d <= last ? daily[d] : Math.round(spent + ((limit - spent) * (d - last)) / Math.max(1, days - last));
+    onRead?.({ day: d, left: limit - v, ahead: d > last });
+  };
+  const rest = () => {
+    setAt(null);
+    onRead?.();
+  };
+  const move = (e: GestureResponderEvent) => read(Math.max(1, Math.min(days, Math.round((e.nativeEvent.locationX / w) * days))));
   return (
     <View>
       <View
@@ -28,14 +40,15 @@ export function Pace({ daily, limit, days, today, month }: { daily: number[]; li
         accessibilityRole="adjustable"
         accessibilityLabel={`${rupees(value)} spent by ${day} ${month}, ${rupees(Math.abs(gap))} ${gap >= 0 ? 'under' : 'over'} an even pace`}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => setAt(Math.max(1, Math.min(days, day + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+        onAccessibilityAction={(e) => read(Math.max(1, Math.min(days, day + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
         onResponderGrant={move}
         onResponderMove={move}
-        onResponderRelease={() => setAt(null)}
+        onResponderRelease={rest}
+        onResponderTerminate={rest}
         style={{ height: H + 8, justifyContent: 'center' }}>
         <View pointerEvents="none">
           <Svg width={w} height={H} style={{ overflow: 'visible' }}>

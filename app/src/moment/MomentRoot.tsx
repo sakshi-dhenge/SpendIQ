@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guard } from '../guard';
+import { startGuardSync } from '../guard/sync.ts';
 import { useStore } from '../state/store.ts';
 import { useAppFonts } from '../ui/fonts.ts';
 import { Moment } from './Moment.tsx';
@@ -22,6 +23,7 @@ function Card({ categoryId }: { categoryId: string }) {
 export function MomentRoot({ categoryId = 'food' }: { pkg?: string; categoryId?: string }) {
   const fonts = useAppFonts();
   const [loaded, setLoaded] = useState(useStore.persist.hasHydrated());
+  useEffect(startGuardSync, []);
   useEffect(() => useStore.persist.onFinishHydration(() => setLoaded(true)), []);
   return fonts && loaded ? <SafeAreaProvider><Card categoryId={categoryId} /></SafeAreaProvider> : null;
 }

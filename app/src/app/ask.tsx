@@ -1,34 +1,78 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeInDown, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ideasFor } from '../brain/now.ts';
 import { answer, type AskAnswer } from '../core/ask.ts';
+import { VoiceBars } from '../moment/VoiceBars.tsx';
 import { coach } from '../services/coach.ts';
-import { now, useStore } from '../state/store.ts';
+import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Screen } from '../ui/Screen.tsx';
-import { Bar, Card, T, Tap } from '../ui/kit.tsx';
-import { c, font, radius } from '../ui/tokens.ts';
+import { noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { font, night, radius } from '../ui/tokens.ts';
 
+const MIC = 52;
+
+function Fill({ fraction, color, reduced }: { fraction: number; color: string; reduced: boolean }) {
+  const w = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) w.value = withDelay(140, withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) }));
+  }, [reduced, w]);
+  const grown = useAnimatedStyle(() => ({ width: `${fraction * 100 * w.value}%` }), [fraction]);
+  return <View style={{ height: 6, borderRadius: 3, backgroundColor: night.line, overflow: 'hidden' }}><Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: color }, grown]} /></View>;
+}
+
+/** The coach's own room. It grows out of the microphone and is black, as everywhere the coach speaks. */
 export default function Ask() {
   const s = useStore();
+  const t = useNow();
   const { q } = useLocalSearchParams<{ q?: string }>();
-  const ideas = [`How far is my ${s.goal.name}?`, 'What is left for food?', 'Where did I spend the most?'];
+  const inset = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const ideas = useMemo(() => ideasFor(s, t), [s, t.getTime()]);
   const [asked, setAsked] = useState('');
   const [a, setA] = useState<AskAnswer>();
   const [draft, setDraft] = useState('');
+  const [listening, setListening] = useState(false);
   const turn = useRef(0);
+  const open = useSharedValue(0);
+  const reach = (2.2 * Math.hypot(Math.min(width, 500), Math.min(height, 950))) / MIC;
+
+  useEffect(() => {
+    open.value = withTiming(1, { duration: reduced ? 0 : 420, easing: Easing.bezier(0.3, 0, 0.1, 1) });
+  }, [open, reduced]);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const close = () => {
+    turn.current++;
+    coach.hush();
+    if (reduced) return leave();
+    open.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, () => runOnJS(leave)());
+  };
+
   const ask = async (text: string) => {
     if (!text.trim()) return;
     const mine = ++turn.current;
     coach.hush();
+    setListening(false);
     setAsked(text);
     setA(undefined);
     setDraft('');
-    const r = await coach.route({ kind: 'text', text }, s.profile.lang, s.categories);
+    const r = await coach.route({ kind: 'text', text }, s.profile.lang, s.categories).catch(() => ({ route: { kind: 'unknown' as const } }));
     if (mine !== turn.current) return;
     const next = answer(r.route, s, now());
     setA(next);
     void coach.speak(`${next.headline} ${next.after}. ${next.text}`, 'en-IN');
+  };
+  const listen = () => {
+    const mine = ++turn.current;
+    const idea = ideas.find((x) => x !== asked) ?? ideas[0];
+    coach.hush();
+    setA(undefined);
+    setAsked(idea);
+    setListening(true);
+    setTimeout(() => mine === turn.current && void ask(idea), 1500);
   };
   useEffect(() => {
     if (q) void ask(q);
@@ -37,38 +81,45 @@ export default function Ask() {
       coach.hush();
     };
   }, [q]);
-  const bar = a?.tone === 'saved' ? c.saved : a?.tone === 'low' ? c.low : c.ink;
+
+  const ink = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (reach - 1) * open.value }] }), [reach]);
+  const content = useAnimatedStyle(() => ({ opacity: Math.max(0, open.value * 2.5 - 1.5) }));
+  const accent = a?.tone === 'saved' ? night.saved : a?.tone === 'low' ? night.low : night.ink;
   return (
-    <Screen nav={false}>
-      <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: 4 }}>
-        <T size="h1" w="s" style={{ flex: 1 }}>Ask</T>
-        <Tap accessibilityLabel="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" /></Tap>
-      </View>
-      <T w="s" style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.5, paddingHorizontal: 4, paddingVertical: 10 }}>{asked || 'What would you like to know about your money?'}</T>
-      {asked ? (
-        <Card style={{ padding: 20, minHeight: 150, justifyContent: 'center' }}>
+    <View style={{ flex: 1, overflow: 'hidden' }}>
+      <Animated.View style={[{ position: 'absolute', right: 16, bottom: Math.max(inset.bottom, 14), width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: night.bg }, ink]} />
+      <Animated.View style={[{ flex: 1, paddingTop: Math.max(inset.top, 12), paddingBottom: Math.max(inset.bottom, 18), paddingHorizontal: 20 }, content]}>
+        <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <Tap accessibilityLabel="Close" onPress={close} style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={night.sub} /></Tap>
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 24 }}>
+          <Animated.View key={`q-${asked}`} entering={reduced ? undefined : FadeIn.duration(220)}>
+            <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 20 : 30, lineHeight: asked ? 27 : 37, letterSpacing: asked ? -0.3 : -0.9 }}>{asked || 'What’s on your mind?'}</T>
+          </Animated.View>
+          {listening ? <VoiceBars active={!reduced} /> : null}
+          {asked && !listening && !a ? <T color={night.sub}>Checking your month</T> : null}
           {a ? (
-            <View accessibilityLiveRegion="polite">
-              <T w="s" style={{ fontSize: 34, lineHeight: 41, letterSpacing: -1 }}>{a.headline}</T>
-              {a.after ? <T color={c.sub}>{a.after}</T> : null}
-              {a.after ? <View style={{ marginVertical: 18 }}><Bar height={6} fraction={a.fraction} color={bar} /></View> : <View style={{ height: 8 }} />}
-              <T style={{ fontSize: 16, lineHeight: 23 }}>{a.text}</T>
-            </View>
-          ) : <T color={c.sub}>Checking your month</T>}
-        </Card>
-      ) : null}
-      <T w="s" style={{ marginTop: 8, marginLeft: 4 }}>{asked ? 'You can also ask' : 'Try one of these'}</T>
-      {ideas.filter((x) => x !== asked).map((x) => (
-        <Tap key={x} onPress={() => void ask(x)} style={{ minHeight: 52, borderRadius: radius.card, backgroundColor: c.card, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}>
-          <T w="m" style={{ flex: 1 }}>{x}</T><Icon name="next" size={18} color={c.sub} />
-        </Tap>
-      ))}
-      <View style={{ flex: 1, minHeight: 20 }} />
-      <View style={{ alignItems: 'center', gap: 14 }}>
-        <Tap accessibilityLabel="Ask a sample question by voice" onPress={() => void ask(ideas[0])} style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="mic" size={28} color="#fff" /></Tap>
-        <T color={c.sub} style={{ fontSize: 14 }}>{coach.mode === 'mock' ? 'Sample voice question for now' : 'Speak in Hindi, English or Marathi'}</T>
-        <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask(draft)} placeholder="Or type here" placeholderTextColor={c.sub} accessibilityLabel="Type a question" returnKeyType="send" style={{ width: '100%', height: 48, borderWidth: 1, borderColor: c.line, borderRadius: radius.button, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: font.r, fontSize: 16, color: c.ink }} />
-      </View>
-    </Screen>
+            <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(300)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
+              <View style={{ gap: 4 }}>
+                <T w="s" color={night.ink} style={{ fontSize: a.after ? 60 : 30, lineHeight: a.after ? 66 : 37, letterSpacing: a.after ? -2.4 : -0.9 }}>{a.headline}</T>
+                {a.after ? <T color={night.sub} style={{ fontSize: 17, lineHeight: 24 }}>{a.after}</T> : null}
+              </View>
+              {a.fraction > 0 ? <Fill key={asked} fraction={a.fraction} color={accent} reduced={reduced} /> : null}
+              <T color={night.ink} style={{ fontSize: 18, lineHeight: 27 }}>{a.text}</T>
+            </Animated.View>
+          ) : null}
+        </ScrollView>
+        <View style={{ gap: 8, paddingTop: 12 }}>
+          {ideas.filter((x) => x !== asked).map((x) => (
+            <Tap key={x} onPress={() => void ask(x)} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
+          ))}
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 14 }}>
+            <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask(draft)} placeholder="Type it instead" placeholderTextColor={night.sub} accessibilityLabel="Type a question" returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: font.m, fontSize: 16, color: night.ink }, noOutline]} />
+            <Tap accessibilityLabel={coach.mode === 'mock' ? 'Ask a sample question by voice' : 'Ask by voice'} onPress={listen} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: night.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="mic" size={26} /></Tap>
+          </View>
+          <T size="small" color={night.sub}>{coach.mode === 'mock' ? 'The microphone plays a sample question for now.' : 'Hindi, English or Marathi. Mix them if you like.'}</T>
+        </View>
+      </Animated.View>
+    </View>
   );
 }

@@ -32,6 +32,8 @@ export default function Add() {
   const s = useStore();
   const [busy, setBusy] = useState<DocumentKind>();
   const [said, setSaid] = useState<{ title: string; note: string }>();
+  // Samples are for the sample month. They must never land in a real ledger.
+  const off = coach.mode === 'mock' && !s.demo;
   const run = async (kind: DocumentKind) => {
     try {
       const file = coach.mode === 'mock' ? { uri: 'sample', name: 'sample', mime: 'application/pdf' } : await pick(kind);
@@ -54,7 +56,7 @@ export default function Add() {
           <View key={w.kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
             <Badge icon={w.icon} />
             <View style={{ flex: 1 }}><T w="m">{w.title}</T><T size="small" color={c.sub}>{w.note}</T></View>
-            <Tap disabled={!!busy} onPress={() => void run(w.kind)} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: radius.button - 2, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s" style={{ fontSize: 14 }}>{busy === w.kind ? 'Reading' : coach.mode === 'mock' ? 'Try sample' : w.verb}</T></Tap>
+            <Tap disabled={!!busy || off} onPress={() => void run(w.kind)} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: radius.button - 2, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s" style={{ fontSize: 14 }}>{off ? 'Soon' : busy === w.kind ? 'Reading' : coach.mode === 'mock' ? 'Try sample' : w.verb}</T></Tap>
           </View>
         ))}
       </Card>
@@ -68,7 +70,7 @@ export default function Add() {
           </View>
         </Card>
       ))}
-      <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{coach.mode === 'mock' ? 'Sample files for now, so nothing leaves this phone.' : 'Files are read by Sarvam to find your spends. We don’t keep them.'}</T>
+      <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{off ? 'Reading files isn’t connected yet. Until then, tell the coach what you buy as you buy it.' : coach.mode === 'mock' ? 'Sample files for now, so nothing leaves this phone.' : 'Files are read by Sarvam to find your spends. We don’t keep them.'}</T>
     </Screen>
   );
 }

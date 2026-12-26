@@ -82,7 +82,8 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
   const tight = l.categories
     .map((c) => ({ c, s: categoryState(c, l.spends, now) }))
     .filter((x) => x.s.tone !== 'ok')
-    .sort((a, b) => a.s.fraction - b.s.fraction)[0];
+    // An overspent budget outranks one that is only used up: it is the one we can offer to fix.
+    .sort((a, b) => Math.min(0, a.s.left) - Math.min(0, b.s.left) || a.s.fraction - b.s.fraction)[0];
   const lateOrders = traits.find((t) => t.id === 'late_orders');
 
   const cover = tight && coverFor(tight.c.id, l.categories, l.spends, now);
@@ -96,7 +97,7 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
   } else if (tight && tight.s.perDay === 0) {
     cards.push({
       id: 'spent', kind: 'tight', score: 84, tone: 'low', amount: 0, fraction: 0,
-      why: `${tight.s.daysToGo} days to go`, title: `${tight.c.name} is used up for this month`,
+      why: `${tight.s.daysToGo} days to go`, title: tight.s.left === 0 ? `${tight.c.name} is used up for this month` : `Only ${rupees(tight.s.left)} left for ${tight.c.name.toLowerCase()}`,
       body: `Your month still has ${rupees(Math.max(0, month.left))}. Ask me before the next one and we’ll find room.`,
       action: { label: 'I want to buy something', do: { kind: 'talk', categoryId: tight.c.id } },
     });

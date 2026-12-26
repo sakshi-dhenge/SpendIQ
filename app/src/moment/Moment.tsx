@@ -8,7 +8,7 @@ import { categoryState, coverFor, goalState, weigh, type Cover } from '../core/m
 import type { Intent } from '../core/types.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
-import { parsePurchase } from '../services/parse.ts';
+import { parsePurchase, readAmount } from '../services/parse.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Amount, Bar, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -60,7 +60,9 @@ const Change = ({ from, to }: { from: string; to: string }) => (
 );
 
 export function Moment({ categoryId, onClose, quiet = false }: { categoryId: string; onClose: () => void; quiet?: boolean }) {
-  const { categories, spends, skips, goal, profile, forgotten, skip, wait, buy, moveLimit } = useStore();
+  const { categories, spends, skips, goal, profile, forgotten, demo, skip, wait, buy, moveLimit } = useStore();
+  // The sample voice must never put a made-up purchase into someone's real ledger.
+  const canTalk = coach.mode === 'live' || demo;
   const [step, setStep] = useState<Step>({ s: 'open' });
   const [draft, setDraft] = useState('');
   const [words, setWords] = useState(0);
@@ -70,6 +72,7 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
   const [full, setFull] = useState(0);
   const grow = useSharedValue(0);
   const tall = useSharedValue(PILL.h);
+  const folded = useSharedValue(PILL.w);
   const t = useNow();
   const copy = momentCopy[profile.lang];
   const hints = useMemo(() => categories.map(({ id, name }) => ({ id, name })), [categories]);
@@ -90,6 +93,7 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     if (leaving.current) return;
     leaving.current = true;
     if (reduced) return onClose();
+    folded.value = PILL.h;
     grow.value = withTiming(0, { duration: 210, easing: Easing.out(Easing.cubic) });
     tall.value = withTiming(PILL.h, { duration: 210, easing: Easing.out(Easing.cubic) });
     setTimeout(onClose, 200);
@@ -146,7 +150,7 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     setStep({ s: 'done', how, intent });
   };
 
-  const shell = useAnimatedStyle(() => ({ width: PILL.w + (full - PILL.w) * grow.value, height: tall.value, borderRadius: PILL.h / 2 + (radius.night - PILL.h / 2) * Math.min(1, grow.value) }), [full]);
+  const shell = useAnimatedStyle(() => ({ width: folded.value + (full - folded.value) * grow.value, height: tall.value, borderRadius: PILL.h / 2 + (radius.night - PILL.h / 2) * Math.min(1, grow.value) }), [full]);
   const ink = useAnimatedStyle(() => ({ opacity: Math.max(0, grow.value * 1.6 - 0.6) }));
   const hour = t.getHours();
   const habit = useMemo(() => learn(spends, skips, categories).find((x) => x.id === 'late_orders' && !forgotten.includes(x.id)), [spends, skips, categories, forgotten]);
@@ -178,7 +182,7 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
         <Row first left={copy.safe} right={<T w="s" color={night.ink}>{copy.aDay(state.perDay)}</T>} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <NightButton flex={1} label={copy.looking} onPress={leave} />
-          <NightButton flex={1.4} label={copy.buying} kind="light" icon="mic" onPress={() => { buzz('tap'); setStep({ s: 'talk' }); }} />
+          <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={() => { buzz('tap'); setStep({ s: canTalk ? 'talk' : 'type' }); }} />
         </View>
       </>
     );
@@ -210,12 +214,12 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
   } else if (step.s === 'think') {
     body = <View style={{ minHeight: 120, justifyContent: 'center' }}><T w="s" color={night.sub} style={{ fontSize: 22, lineHeight: 30 }}>{copy.thinking}</T></View>;
   } else if (step.s === 'price') {
-    const ok = Number(draft.replace(/\D/g, ''));
+    const ok = readAmount(draft);
     body = (
       <>
         {head(step.intent.item)}
         <T w="s" color={night.ink} style={{ fontSize: 22, lineHeight: 30 }}>{copy.howMuch}</T>
-        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="number-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={copy.howMuch} style={[input, noOutline]} onSubmitEditing={() => ok > 0 && understood({ ...step.intent, amount: ok })} />
+        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={copy.howMuch} style={[input, noOutline]} onSubmitEditing={() => ok > 0 && understood({ ...step.intent, amount: ok })} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <NightButton flex={1} label={copy.cancel} onPress={leave} />
           <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => ok > 0 && understood({ ...step.intent, amount: ok })} />

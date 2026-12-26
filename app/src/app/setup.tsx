@@ -11,8 +11,8 @@ import { guard } from '../guard';
 import type { GuardPermission, PermissionState } from '../guard/types.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Amount, Badge, Button, Card, CategoryBadge, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { c, font, radius } from '../ui/tokens.ts';
+import { Amount, Badge, Button, Card, CategoryBadge, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { c, font, night, radius } from '../ui/tokens.ts';
 
 const STEPS = 6;
 const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'Hindi'], ['en-IN', 'English', 'You can mix in Hindi'], ['mr-IN', 'मराठी', 'Marathi']];
@@ -35,7 +35,7 @@ function Field({ label, value, onChange, unit, hint, rupee = true }: { label: st
           keyboardType="number-pad"
           placeholder={hint}
           placeholderTextColor={c.sub}
-          style={{ flex: 1, minWidth: 0, padding: 0, fontFamily: font.s, fontSize: 18, color: c.ink, outlineWidth: 0 }}
+          style={[{ flex: 1, minWidth: 0, padding: 0, fontFamily: font.s, fontSize: 18, color: c.ink }, noOutline]}
         />
         {unit ? <T w="m" color={c.sub} style={{ fontSize: 14 }}>{unit}</T> : null}
       </View>
@@ -115,21 +115,32 @@ export default function Setup() {
   // Coming back from More edits one part, then returns.
   const last = again && step <= 4 ? 4 : STEPS;
   const [before] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
-  const go = (n: number) => { setBack(n < step); setStep(n); };
+  // Half-typed numbers stay here until Continue, so leaving midway can't save a zero.
+  const [d, setD] = useState({ pay: s.profile.monthlyPay, hours: s.profile.monthlyHours, rent: s.profile.rent ?? 0, goal: s.goal });
+  const setGoal = (g: Partial<typeof d.goal>) => setD((x) => ({ ...x, goal: { ...x.goal, ...g } }));
+  const keep = () => {
+    if (d.pay > 0 && d.hours > 0) s.setProfile({ monthlyPay: d.pay, monthlyHours: d.hours, rent: d.rent || undefined });
+    if (d.goal.name.trim() && d.goal.target > 0) {
+      // A new goal after a finished one starts from zero.
+      const fresh = before.reached && (before.goal.name !== d.goal.name || before.goal.target !== d.goal.target);
+      s.setGoal({ ...d.goal, name: d.goal.name.trim(), ...(fresh ? { startedOn: dayKey(now()) } : null) });
+    }
+  };
+  const go = (n: number) => { if (n > step) keep(); setBack(n < step); setStep(n); };
   const finish = (sample: boolean) => {
+    keep();
     if (!again) {
       s.finishSetup(sample);
       return router.replace('/');
     }
-    // A new goal after a finished one starts from zero.
-    if (before.reached && (before.goal.name !== s.goal.name || before.goal.target !== s.goal.target)) s.setGoal({ startedOn: dayKey(now()) });
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
-  const hour = s.profile.monthlyHours ? Math.round(s.profile.monthlyPay / s.profile.monthlyHours) : 0;
+  const typed = { monthlyPay: d.pay, monthlyHours: d.hours };
+  const hour = d.hours ? Math.round(d.pay / d.hours) : 0;
   const total = s.categories.reduce((n, k) => n + k.limit, 0);
   const free = s.profile.monthlyPay - (s.profile.rent ?? 0) - total;
-  const plan = dailyPlan(s.goal);
+  const plan = dailyPlan(d.goal);
 
   const pages: { title: string; note: string; body: ReactNode; blocked?: boolean }[] = [
     {
@@ -152,18 +163,18 @@ export default function Setup() {
     {
       title: 'Your pay and hours',
       note: 'I turn prices into hours of your work.',
-      blocked: !s.profile.monthlyPay || !s.profile.monthlyHours,
+      blocked: !d.pay || !d.hours,
       body: (
         <>
-          <Field label="Monthly pay" value={s.profile.monthlyPay} onChange={(monthlyPay) => s.setProfile({ monthlyPay })} hint="Take-home pay" />
-          <Field label="Working hours a month" value={s.profile.monthlyHours} onChange={(n) => s.setProfile({ monthlyHours: Math.min(n, 744) })} unit="hours" rupee={false} />
-          <Field label="Monthly rent, optional" value={s.profile.rent ?? 0} onChange={(rent) => s.setProfile({ rent: rent || undefined })} hint="Add rent" />
+          <Field label="Monthly pay" value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint="Take-home pay" />
+          <Field label="Working hours a month" value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit="hours" rupee={false} />
+          <Field label="Monthly rent, optional" value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint="Add rent" />
           {hour ? (
-            <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
-              <T color={c.sub} style={{ fontSize: 14 }}>One hour of your work</T>
-              <Amount value={hour} size="title" w="s" />
-              <T color={c.sub} style={{ fontSize: 14 }}>{`So a ₹500 biryani costs ${oneDecimal(hoursOfWork(500, s.profile))} hours`}</T>
-            </Card>
+            <View style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 10, marginTop: 4 }}>
+              <T color={night.sub} style={{ fontSize: 14 }}>{`An hour of your work is ${rupees(hour)}, so`}</T>
+              <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6 }}>{`a ₹500 biryani costs you ${oneDecimal(hoursOfWork(500, typed))} hours.`}</T>
+              <T color={night.sub}>I’ll tell you this before you pay.</T>
+            </View>
           ) : null}
         </>
       ),
@@ -192,20 +203,20 @@ export default function Setup() {
     {
       title: 'What are you saving for?',
       note: 'Every purchase you skip moves this closer.',
-      blocked: !s.goal.name.trim() || !s.goal.target,
+      blocked: !d.goal.name.trim() || !d.goal.target,
       body: (
         <>
           <View style={{ gap: 6 }}>
             <T color={c.sub} style={{ fontSize: 14 }}>Name it</T>
-            <TextInput accessibilityLabel="Goal name" value={s.goal.name} onChangeText={(name) => s.setGoal({ name: name.slice(0, 28) })} placeholder="A trip, a phone, a cushion" placeholderTextColor={c.sub} style={{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: font.s, fontSize: 18, color: c.ink }} />
+            <TextInput accessibilityLabel="Goal name" value={d.goal.name} onChangeText={(name) => setGoal({ name: name.slice(0, 28) })} placeholder="A trip, a phone, a cushion" placeholderTextColor={c.sub} style={[{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: font.s, fontSize: 18, color: c.ink }, noOutline]} />
           </View>
-          <Field label="How much" value={s.goal.target} onChange={(target) => s.setGoal({ target })} />
+          <Field label="How much" value={d.goal.target} onChange={(target) => setGoal({ target })} />
           <View style={{ gap: 6 }}>
             <T color={c.sub} style={{ fontSize: 14 }}>By when</T>
             <View style={{ flexDirection: 'row', gap: 6 }}>
-              {[60, 90, 180, 365].map((d) => {
-                const on = s.goal.planDays === d;
-                return <Tap key={d} accessibilityState={{ selected: on }} onPress={() => s.setGoal({ planDays: d })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{d === 365 ? '1 year' : `${Math.round(d / 30)} months`}</T></Tap>;
+              {[60, 90, 180, 365].map((n) => {
+                const on = d.goal.planDays === n;
+                return <Tap key={n} accessibilityState={{ selected: on }} onPress={() => setGoal({ planDays: n })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{n === 365 ? '1 year' : `${Math.round(n / 30)} months`}</T></Tap>;
               })}
             </View>
           </View>

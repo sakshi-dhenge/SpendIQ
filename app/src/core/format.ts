@@ -5,6 +5,8 @@ export function rupees(n: number) {
   return `${n < 0 ? '-' : ''}₹${head ? `${head},` : ''}${s.slice(-3)}`;
 }
 
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 export const oneDecimal = (n: number) => String(Math.round(n * 10) / 10);
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

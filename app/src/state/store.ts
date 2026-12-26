@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useReducer } from 'react';
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { dayKey, mergeSpends } from '../core/money.ts';
@@ -80,7 +82,13 @@ export const useStore = create<Data & Actions>()(
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set({ ...demoData(), ready: true }),
     }),
-    { name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage) },
+    {
+      name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage),
+      merge: (saved, fresh) => {
+        const s = { ...fresh, ...(saved as Partial<Data>) };
+        return s.goal.target > 0 && s.goal.planDays > 0 ? s : { ...s, goal: { ...s.goal, target: fresh.goal.target, planDays: fresh.goal.planDays } };
+      },
+    },
   ),
 );
 
@@ -88,8 +96,21 @@ const clockOf = (s: { demo: boolean; demoClock: string }): Date => (s.demo ? new
 
 export const now = (): Date => clockOf(useStore.getState());
 
-/** Re-renders when the demo clock moves. */
+/** Re-renders when the demo clock moves, and in real use every half hour and on returning to the app. */
 export const useNow = (): Date => {
   useStore((s) => s.demoClock);
+  const demo = useStore((s) => s.demo);
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (demo) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { tick(); arm(); }, 1_800_000 - (Date.now() % 1_800_000) + 500);
+    };
+    arm();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); arm(); } });
+    return () => { clearTimeout(timer); sub.remove(); };
+  }, [demo]);
   return now();
 };

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { categoryForApp } from '../core/apps.ts';
 import { categoryState } from '../core/money.ts';
 import { pillFor } from '../moment/pillData.ts';
@@ -33,14 +33,16 @@ function sync() {
     .catch((e: unknown) => console.warn('Budget bubble could not start', e));
 }
 
-export function useGuard() {
-  useEffect(() => {
-    if (guard.platform !== 'android') return;
-    const stopHydration = useStore.persist.onFinishHydration(sync);
-    if (useStore.persist.hasHydrated()) sync();
-    const stop = useStore.subscribe((a, b) => {
-      if (a.spends !== b.spends || a.categories !== b.categories || a.profile !== b.profile || a.ready !== b.ready) sync();
-    });
-    return () => { stop(); stopHydration(); };
-  }, []);
+let started = false;
+
+/** Starts once, from whichever React root runs first: a purchase made in the card must reach the next pill too. */
+export function startGuardSync() {
+  if (started || guard.platform !== 'android') return;
+  started = true;
+  useStore.persist.onFinishHydration(sync);
+  if (useStore.persist.hasHydrated()) sync();
+  useStore.subscribe((a, b) => {
+    if (a.spends !== b.spends || a.categories !== b.categories || a.profile !== b.profile || a.ready !== b.ready) sync();
+  });
+  AppState.addEventListener('change', (s) => s === 'active' && sync());
 }

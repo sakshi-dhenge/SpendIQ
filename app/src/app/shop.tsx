@@ -43,6 +43,7 @@ export default function Shop() {
   const hole = Platform.OS === 'web' && inset.top >= 40;
   const [arrived, setArrived] = useState(false);
   const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(false);
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
   const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), profile.lang), [food, spends, t.getTime(), profile.lang]);
   useEffect(() => {
@@ -89,12 +90,12 @@ export default function Shop() {
         ))}
       </ScrollView>
       {arrived && !open ? (
-        <Animated.View entering={reduced ? undefined : SlideInUp.duration(420)} style={{ position: 'absolute', top: hole ? 5 : Math.max(inset.top, 12) + 2, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
-          <Pill data={pill} onPress={() => setOpen(true)} />
+        <Animated.View entering={reduced || seen ? undefined : SlideInUp.duration(420)} style={{ position: 'absolute', top: hole ? 5 : Math.max(inset.top, 12) + 2, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
+          <Pill data={pill} startSmall={seen} onPress={() => { setSeen(true); setOpen(true); }} />
         </Animated.View>
       ) : null}
       {open ? (
-        <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(140)} style={{ position: 'absolute', inset: 0 }}>
+        <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
           <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} /></View>
         </Animated.View>

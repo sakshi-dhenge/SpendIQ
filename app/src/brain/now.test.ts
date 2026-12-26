@@ -67,3 +67,9 @@ test('home always has a card, even at night with the goal reached and nothing sp
   for (const t of ['02:00', '08:30', '14:00', '19:00', '23:30']) assert.ok(nowCards(done, at(t)).length > 0, t);
   assert.equal(nowCards(done, at('23:30'))[0].id, 'reached');
 });
+
+test('an overspent budget is raised before one that is exactly used up', () => {
+  const spend = (id: string, categoryId: string, amount: number) => ({ id, at: '2026-12-20T12:00:00', merchant: id, amount, categoryId, source: 'manual' as const });
+  const [card] = nowCards({ ...l, spends: [spend('a', 'food', 6000), spend('b', 'shopping', 4200)] }, new Date(DEMO_NOW));
+  assert.deepEqual(card.action?.do, { kind: 'move', from: 'travel', to: 'shopping', amount: 200 });
+});
