@@ -7,8 +7,8 @@ const on26th = new Date('2026-12-26T21:00:00');
 
 function fixture(name: string, lang: Lang, category: string, limit: number, spent: number) {
   const c = seedCategories.find((k) => k.id === category)!;
-  const config = { from: 0, days: [{ [category]: pillFor(c, budgetState(limit, spent, on26th), lang) }] };
-  return { name, category, config: JSON.stringify(config) };
+  const pill = pillFor(c, budgetState(limit, spent, on26th), lang);
+  return { name, category, label: pill.label, detail: pill.detail, config: JSON.stringify({ from: 0, days: [{ [category]: pill }] }) };
 }
 
 console.log(JSON.stringify([
