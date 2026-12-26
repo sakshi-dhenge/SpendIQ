@@ -7,6 +7,7 @@ import { WATCHABLE } from '../core/apps.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { dailyPlan, dayKey, goalState, hoursOfWork } from '../core/money.ts';
 import type { Lang } from '../core/types.ts';
+import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { guard } from '../guard';
 import type { GuardPermission, PermissionState } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -72,7 +73,8 @@ const NEEDS: { id: GuardPermission; icon: IconName }[] = [
 function Permissions() {
   const [state, setState] = useState<Partial<Record<GuardPermission, PermissionState>>>({});
   const t = useCopy().copy.setup.needs;
-  const simulated = guard.platform !== 'android';
+  const simulated = guard.platform === 'web';
+  const ios = guard.platform === 'ios';
   useEffect(() => {
     if (simulated) return;
     const refresh = () => void guard.permissions().then(setState);
@@ -92,8 +94,9 @@ function Permissions() {
   const onePlus = Platform.OS === 'android' && Platform.constants.Brand.toLowerCase() === 'oneplus';
   return (
     <>
+      {ios ? <AutomationSteps /> : null}
       <Card style={{ paddingHorizontal: 16 }}>
-        {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live')).map((n, i) => {
+        {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live') && !(ios && n.id === 'usage')).map((n, i) => {
           const on = state[n.id] === 'granted';
           const { title, note } = t[n.id];
           return (
@@ -113,9 +116,11 @@ function Permissions() {
       {native && onePlus ? (
         <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{t.onePlus}</T>
       ) : null}
-      <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>
-        {simulated ? t.preview : t.restricted}
-      </T>
+      {ios ? <TryIt /> : (
+        <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>
+          {simulated ? t.preview : t.restricted}
+        </T>
+      )}
     </>
   );
 }
