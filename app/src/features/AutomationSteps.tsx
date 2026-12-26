@@ -1,4 +1,4 @@
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { WATCHABLE } from '../core/apps.ts';
 import { automationCopy } from '../i18n/automation.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -10,6 +10,7 @@ import { c, radius } from '../ui/tokens.ts';
 export function AutomationSteps() {
   const { categories, profile } = useStore();
   const t = automationCopy[profile.lang];
+  const ios = Number.parseInt(String(Platform.Version), 10) >= 27 ? 'ios27' : 'earlier';
   const watched = WATCHABLE.filter((a) => profile.watchedApps.includes(a.pkg));
   const perBudget = categories.flatMap((k) => {
     const apps = watched.filter((a) => a.categoryId === k.id).map((a) => a.name);
@@ -18,7 +19,7 @@ export function AutomationSteps() {
   return (
     <Card style={{ padding: 16, gap: 14 }}>
       <View><T w="m">{t.title}</T><T size="small" color={c.sub}>{t.note}</T></View>
-      {[t.start, t.pick, t.show, t.hide].map((step, i) => (
+      {[t.start[ios], t.pick[ios], t.show, t.hide[ios]].map((step, i) => (
         <View key={step} style={{ flexDirection: 'row', gap: 12 }}>
           <T w="s" color={c.sub} style={{ width: 14 }}>{i + 1}</T>
           <View style={{ flex: 1, gap: 6 }}>
