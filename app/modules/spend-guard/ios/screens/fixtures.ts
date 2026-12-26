@@ -6,9 +6,9 @@ import { pillFor } from '../../../../src/moment/pillData.ts';
 const on26th = new Date('2026-12-26T21:00:00');
 
 function fixture(name: string, lang: Lang, category: string, limit: number, spent: number) {
-  const c = seedCategories.find((k) => k.id === category)!;
-  const pill = pillFor(c, budgetState(limit, spent, on26th), lang);
-  return { name, category, label: pill.label, detail: pill.detail, config: JSON.stringify({ from: 0, days: [{ [category]: pill }] }) };
+  const pills = Object.fromEntries(seedCategories.map((c) => [c.id, pillFor(c, budgetState(limit, spent, on26th), lang)]));
+  const { label, detail } = pills[category];
+  return { name, category, label, detail, config: JSON.stringify({ from: 0, days: [pills] }) };
 }
 
 console.log(JSON.stringify([

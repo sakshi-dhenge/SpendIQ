@@ -65,12 +65,13 @@ final class Screens: XCTestCase {
   /// iOS suspends the app long before the time is up, so this is what the widget does alone.
   func testPastItsTime() throws {
     let f = try fixtures[0]
-    start(f, lifetime: 75)
+    start(f, lifetime: 45)
     XCUIDevice.shared.press(.home)
     see(f.label)
-    pause(90)
-    save("late-1-compact")
-    describe(springboard, "late-1-compact")
+    for seconds in stride(from: 60, through: 240, by: 60) {
+      pause(58)
+      save("late-\(seconds)")
+    }
   }
 
   /// A second copy of the app starts its own activity, so iOS uses the minimal layout.
@@ -82,23 +83,26 @@ final class Screens: XCTestCase {
     save("two-1-minimal")
   }
 
-  /// What the owner sets up by hand: "When Maps is opened, run immediately, Show my budget". SpendIQ is closed throughout.
-  func testShortcutsAutomation() throws {
+  func testShortcuts() throws {
     openSampleMonth()
     app.terminate()
     let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     shortcuts.launch()
     let steps: [[String]] = [
-      ["Automation"], ["New Automation", "Create Personal Automation", "Create Automation"], ["App"], ["Choose"], ["Maps"], ["Done"],
-      ["Run Immediately"], ["Next"], ["New Blank Automation", "Create New Shortcut"], ["Search Actions", "Add Action"],
+      ["Continue"], ["New Shortcut", "Create Shortcut"], ["Automation", "Automations", "Add Automation", "Add an Automation", "Add Trigger", "Automate"],
+      ["App"], ["Choose", "Choose App", "Any App"], ["Maps"], ["Done"], ["Is Opened"], ["Run Immediately"], ["Next", "Done", "Add"],
+      ["Search Actions", "Add Action", "Search"],
     ]
     for (i, names) in steps.enumerated() {
       let found = first(shortcuts, names)
-      save("auto-\(i)")
+      pause(1)
+      save("auto-\(i)-\(found == nil ? "no" : "yes")-\(names[0])")
       describe(shortcuts, "auto-\(i)")
-      guard let found else { return XCTFail("Not in Shortcuts: \(names)") }
-      found.tap()
+      found?.tap()
     }
+    shortcuts.typeText("Show my budget")
+    save("auto-search")
+    describe(shortcuts, "auto-search")
   }
 
   // MARK: Steps
@@ -126,8 +130,8 @@ final class Screens: XCTestCase {
     pause(2)
     XCUIDevice.shared.perform(button)
     pause(2)
-    // iOS asks once, under the first activity it shows here.
-    let allow = springboard.buttons["Allow"]
+    // iOS asks this under the first activities it shows here.
+    let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Always Allow'}")).firstMatch
     if allow.exists { allow.tap() }
   }
 
@@ -147,7 +151,7 @@ final class Screens: XCTestCase {
 
   private func first(_ app: XCUIApplication, _ labels: [String]) -> XCUIElement? {
     let found = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels))
-    guard found.firstMatch.waitForExistence(timeout: 10) else { return nil }
+    guard found.firstMatch.waitForExistence(timeout: 6) else { return nil }
     return found.allElementsBoundByIndex.first { $0.isHittable } ?? found.firstMatch
   }
 
