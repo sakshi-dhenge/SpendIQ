@@ -6,11 +6,11 @@ import { Icon, type IconName } from './Icon.tsx';
 import { T, Tap } from './kit.tsx';
 import { c } from './tokens.ts';
 
-export function Screen({ title, back, right, children, nav = true, bg = c.page }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean; bg?: string }) {
+export function Screen({ title, back, right, children, nav = true, bg = c.page, pinned, onScrollY }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean; bg?: string; pinned?: ReactNode; onScrollY?: (y: number) => void }) {
   const inset = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
+      <ScrollView onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
         {title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>
             {back ? (
@@ -24,6 +24,7 @@ export function Screen({ title, back, right, children, nav = true, bg = c.page }
         ) : null}
         {children}
       </ScrollView>
+      {pinned}
       {nav ? <Nav /> : null}
     </View>
   );
@@ -39,7 +40,7 @@ const TABS: { href: Href; label: string; icon: IconName }[] = [
 function Nav() {
   const path = usePathname();
   const inset = useSafeAreaInsets();
-  const at = TABS.some((t) => t.href === path) ? path : '/more';
+  const at = TABS.some((t) => t.href === path) ? path : path.startsWith('/category') ? '/' : '/more';
   return (
     <View accessibilityRole="tablist" style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), paddingLeft: 8, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }}>
       {TABS.map((t) => {
