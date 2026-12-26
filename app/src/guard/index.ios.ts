@@ -12,20 +12,16 @@ const native = requireNativeModule<{
 
 const state = (granted: boolean): PermissionState => (granted ? 'granted' : 'denied');
 
-const timed = async <V>(name: string, p: Promise<V>) => {
-  const t = Date.now();
-  const v = await p;
-  console.error('SpendIQ check:', name, JSON.stringify(v), Date.now() - t);
-  return v;
-};
+/** A phone that has just started can take half a minute to answer this, and nothing else on the page should wait for it. */
+const notificationsAllowed = () =>
+  Promise.race([
+    Notifications.getPermissionsAsync().then((p) => p.granted),
+    new Promise<boolean>((done) => setTimeout(() => done(false), 1000)),
+  ]);
 
 const permissions: Guard['permissions'] = async () => {
-  const [live, microphone, notifications] = await Promise.all([
-    timed('live', native.liveAllowed()),
-    timed('mic', getRecordingPermissionsAsync()),
-    timed('notifications', Notifications.getPermissionsAsync()),
-  ]);
-  return { usage: 'unavailable', live: state(live), overlay: 'unavailable', microphone: state(microphone.granted), notifications: state(notifications.granted) };
+  const [live, microphone, notifications] = await Promise.all([native.liveAllowed(), getRecordingPermissionsAsync(), notificationsAllowed()]);
+  return { usage: 'unavailable', live: state(live), overlay: 'unavailable', microphone: state(microphone.granted), notifications: state(notifications) };
 };
 
 /** iOS never tells an app which app is open. The owner's Shortcuts automation runs "Show my budget" instead. */
