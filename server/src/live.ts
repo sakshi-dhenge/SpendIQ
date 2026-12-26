@@ -193,6 +193,8 @@ export class LiveProvider implements Provider {
 function readRoute(call: { name: string; arguments: string } | undefined, categories: CategoryHint[]): AskRoute | undefined {
   if (call?.name === 'show_goal') return { kind: 'goal' };
   if (call?.name === 'show_top_category') return { kind: 'top_category' };
+  if (call?.name === 'show_today') return { kind: 'today' };
+  if (call?.name === 'show_next_payment') return { kind: 'next_debit' };
   if (call?.name === 'cannot_answer') return { kind: 'unknown' };
   if (call?.name !== 'show_category_left') return undefined;
   try {

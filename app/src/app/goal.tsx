@@ -4,9 +4,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { longDate, rupees, shortDate } from '../core/format.ts';
 import { dailyPlan, dayKey, goalState } from '../core/money.ts';
 import { SkipRow } from '../features/SpendRow.tsx';
+import { router } from 'expo-router';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { Amount, Card, T, Tap } from '../ui/kit.tsx';
+import { Amount, Button, Card, T, Tap } from '../ui/kit.tsx';
 import { c, radius } from '../ui/tokens.ts';
 
 const H = 112;
@@ -59,7 +60,12 @@ export default function GoalScreen() {
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}><T size="tiny" color={c.sub}>{shortDate(start)}</T><T size="tiny" color={extra ? c.saved : c.sub} w={extra ? 's' : 'r'}>{shortDate(eta)}</T></View>
       </View>
-      <Card style={{ padding: 16, gap: 12 }}>
+      {g.left === 0 ? (
+        <Card style={{ padding: 16, gap: 12 }}>
+          <View><T w="s" size="big">You saved all of it</T><T color={c.sub}>Pick what comes next while the habit is warm.</T></View>
+          <Button label="Set the next goal" onPress={() => router.push('/setup?step=4')} />
+        </Card>
+      ) : <Card style={{ padding: 16, gap: 12 }}>
         <View><T w="s">What if you kept a little more?</T><T size="small" color={c.sub}>{extra ? `${rupees(extra)} more a day gets you there ${g.daysLeft - daysNow} days sooner.` : 'Try an amount. Nothing changes until you decide.'}</T></View>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {EXTRA.map((n) => (
@@ -68,10 +74,10 @@ export default function GoalScreen() {
             </Tap>
           ))}
         </View>
-      </Card>
+      </Card>}
       <Card style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         <Cell label="Left to save" value={rupees(g.left)} note={`${g.daysLeft} days at ${rupees(plan)}`} />
-        <Cell right label="On track for" value={longDate(g.arrivesOn)} note={String(g.arrivesOn.getFullYear())} />
+        <Cell right label={g.left ? 'On track for' : 'Finished by'} value={longDate(g.arrivesOn)} note={String(g.arrivesOn.getFullYear())} />
         <Cell top label="Daily plan" value={rupees(g.fromPlan)} note={`${gone} days at ${rupees(plan)}`} />
         <Cell top right label="From skipping" value={rupees(g.fromSkips)} note={`${mine.length} purchases`} />
       </Card>

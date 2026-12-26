@@ -5,7 +5,7 @@ import type { Category, Skip, Spend } from '../core/types.ts';
  * What the app has learned about the person, worked out on the phone from their own ledger.
  * Each trait carries its evidence, so the user can see why we think it and remove it.
  */
-export type Trait = { id: 'late_orders' | 'weekend_shopper' | 'good_at_skipping' | 'favourite_time'; title: string; evidence: string; categoryId?: string; hour?: number };
+export type Trait = { id: 'late_orders' | 'weekend_shopper' | 'good_at_skipping' | 'favourite_time'; title: string; evidence: string; categoryId?: string; hour?: number; share?: number };
 
 const hour = (s: { at: string }) => new Date(s.at).getHours();
 const isWeekend = (s: { at: string }) => [0, 6].includes(new Date(s.at).getDay());
@@ -20,7 +20,7 @@ export function learn(spends: Spend[], skips: Skip[], categories: Category[]): T
   const share = sum(late) / Math.max(1, sum(food));
   if (food.length >= 8 && late.length >= 4 && share >= 0.35) {
     out.push({
-      id: 'late_orders', categoryId: 'food', hour: 20,
+      id: 'late_orders', categoryId: 'food', hour: 20, share,
       title: share > 0.5 ? 'Most of your food money goes after 8 pm' : 'Late orders add up',
       evidence: `${rupees(sum(late))} of ${rupees(sum(food))}, across ${late.length} of ${food.length} food spends.`,
     });

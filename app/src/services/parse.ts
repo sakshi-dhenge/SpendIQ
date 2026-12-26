@@ -89,6 +89,8 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   const t = text.toLowerCase();
   if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t)) return { kind: 'top_category' };
   if (/goal|goa|trip|far|kitna door|गोवा|लक्ष्य|कितनी दूर|किती दूर|ध्येय/.test(t)) return { kind: 'goal' };
+  if (/leaves|debit|autopay|mandate|subscription|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
   const categoryId = guessCategory(t, cats);
-  return categoryId ? { kind: 'category_left', categoryId } : { kind: 'unknown' };
+  if (categoryId) return { kind: 'category_left', categoryId };
+  return /today|aaj|आज/.test(t) ? { kind: 'today' } : { kind: 'unknown' };
 }

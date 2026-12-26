@@ -1,5 +1,6 @@
 import { longDate, rupees } from '../core/format.ts';
 import { categoryState, coverFor, dailyPlan, dayKey, goalState, monthState } from '../core/money.ts';
+import { upcoming } from '../core/repeats.ts';
 import type { Category, Goal, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import { learn } from './traits.ts';
 
@@ -12,7 +13,7 @@ export type CardAction =
   | { kind: 'open_category'; categoryId: string }
   | { kind: 'talk'; categoryId: string }
   | { kind: 'move'; from: string; to: string; amount: number }
-  | { kind: 'open'; route: '/calendar' | '/goal' | '/repeats' | '/wishlist' | '/add' }
+  | { kind: 'open'; route: '/calendar' | '/goal' | '/repeats' | '/wishlist' | '/add' | '/setup?step=4' }
   | { kind: 'ask'; question: string };
 
 export type NowCard = {
@@ -31,24 +32,7 @@ export type NowCard = {
 
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; wishes: Wish[]; goal: Goal; profile: Profile };
 
-export type Upcoming = { merchant: string; amount: number; on: Date; inDays: number };
-
-/** Next charge for each repeating payment, assuming it lands on the same day each month. */
-export function upcoming(spends: Spend[], now: Date): Upcoming[] {
-  const latest = new Map<string, Spend>();
-  for (const s of spends) if (s.repeats && (latest.get(s.merchant)?.at ?? '') < s.at) latest.set(s.merchant, s);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return [...latest.values()]
-    .map((s) => {
-      const last = new Date(s.at);
-      const on = new Date(last.getFullYear(), last.getMonth() + 1, 1);
-      const monthEnd = new Date(on.getFullYear(), on.getMonth() + 1, 0).getDate();
-      on.setDate(Math.min(last.getDate(), monthEnd));
-      return { merchant: s.merchant, amount: s.amount, on, inDays: Math.round((on.getTime() - today.getTime()) / 86_400_000) };
-    })
-    .filter((u) => u.inDays >= 0)
-    .sort((a, b) => a.inDays - b.inDays);
-}
+export { upcoming, type Upcoming } from '../core/repeats.ts';
 
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
 export const dayPart = (d: Date): DayPart => {
@@ -154,6 +138,15 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     });
   }
 
+  if (!step) {
+    cards.push({
+      id: 'reached', kind: 'milestone', score: 71, tone: 'saved', amount: l.goal.target, fraction: 1,
+      why: 'You did it', title: `${l.goal.name} is fully saved`,
+      body: 'Pick what comes next while the habit is warm.',
+      action: { label: 'Set the next goal', do: { kind: 'open', route: '/setup?step=4' } },
+    });
+  }
+
   const review = l.spends.filter((s) => s.needsReview);
   if (review.length) {
     const r = review[0];
@@ -174,6 +167,18 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
   }
 
   return cards.sort((a, b) => b.score - a.score);
+}
+
+/** Questions worth asking at this hour. */
+export function ideasFor(l: Ledger, now: Date): string[] {
+  const part = dayPart(now);
+  const next = upcoming(l.spends, now)[0];
+  return [
+    part === 'evening' || part === 'night' ? 'Can I order dinner?' : 'What can I spend today?',
+    ...(next && next.inDays <= 3 ? ['What leaves my account next?'] : []),
+    `How far is my ${l.goal.name}?`,
+    'Where did I spend the most?',
+  ].slice(0, 3);
 }
 
 /** One line that sets the scene. It changes with the hour and with how the month is going. */

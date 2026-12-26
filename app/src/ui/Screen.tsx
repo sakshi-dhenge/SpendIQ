@@ -6,10 +6,10 @@ import { Icon, type IconName } from './Icon.tsx';
 import { T, Tap } from './kit.tsx';
 import { c } from './tokens.ts';
 
-export function Screen({ title, back, right, children, nav = true }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean }) {
+export function Screen({ title, back, right, children, nav = true, bg = c.page }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean; bg?: string }) {
   const inset = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
+    <View style={{ flex: 1, backgroundColor: bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
         {title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>

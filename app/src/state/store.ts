@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { mergeSpends } from '../core/money.ts';
+import { dayKey, mergeSpends } from '../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
 
@@ -75,7 +75,7 @@ export const useStore = create<Data & Actions>()(
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       finishSetup: (demo) =>
         set((s) =>
-          demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, startedOn: new Date().toISOString().slice(0, 10) } },
+          demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set({ ...demoData(), ready: true }),

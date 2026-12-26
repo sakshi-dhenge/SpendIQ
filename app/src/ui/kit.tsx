@@ -38,6 +38,9 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...r
   );
 }
 
+/** The field draws its own focus border, so the browser's blue box is switched off. */
+export const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
+
 export function useReducedMotion() {
   const [reduced, set] = useState(false);
   useEffect(() => {

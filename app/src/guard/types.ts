@@ -22,7 +22,13 @@ export type Pill = {
 
 export type GuardConfig = {
   watched: { pkg: string; categoryId: string }[];
-  pills: Record<string, Pill>;
+  /** Local midnight, in epoch milliseconds, of the day `days[0]` belongs to. */
+  from: number;
+  /**
+   * The pill for each category on each coming day, assuming nothing more is spent. The native side draws while
+   * JavaScript is asleep, so without this it would show last month's amount on the 1st.
+   */
+  days: Record<string, Pill>[];
   /** Milliseconds before the pill shrinks to a ring. */
   collapseAfter: number;
 };

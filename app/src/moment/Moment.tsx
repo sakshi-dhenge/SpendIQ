@@ -1,16 +1,22 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { PanResponder, Platform, TextInput, View } from 'react-native';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { learn } from '../brain/traits.ts';
 import { rupees } from '../core/format.ts';
 import { categoryState, coverFor, goalState, weigh, type Cover } from '../core/money.ts';
 import type { Intent } from '../core/types.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
+import { parsePurchase } from '../services/parse.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, Bar, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, Bar, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { deva, font, night, radius } from '../ui/tokens.ts';
+import { VoiceBars } from './VoiceBars.tsx';
+
+const PILL = { w: 184, h: 38 };
+const SPRING = { damping: 24, stiffness: 260, mass: 0.9 };
 
 type Step =
   | { s: 'open' }
@@ -53,26 +59,17 @@ const Change = ({ from, to }: { from: string; to: string }) => (
   </>
 );
 
-function Voice({ i, active }: { i: number; active: boolean }) {
-  const h = useSharedValue(0.15);
-  useEffect(() => {
-    if (!active) return;
-    const peak = 0.35 + 0.65 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6));
-    h.value = withDelay((i % 7) * 60, withRepeat(withSequence(withTiming(peak, { duration: 260 + (i % 5) * 50 }), withTiming(0.18, { duration: 300 })), -1, true));
-  }, [active, h, i]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: h.value }] }));
-  return <Animated.View style={[{ width: 3, height: 40, borderRadius: 2, backgroundColor: night.ink }, style]} />;
-}
-
 export function Moment({ categoryId, onClose, quiet = false }: { categoryId: string; onClose: () => void; quiet?: boolean }) {
-  const { categories, spends, skips, goal, profile, skip, wait, buy, moveLimit } = useStore();
+  const { categories, spends, skips, goal, profile, forgotten, skip, wait, buy, moveLimit } = useStore();
   const [step, setStep] = useState<Step>({ s: 'open' });
   const [draft, setDraft] = useState('');
   const [words, setWords] = useState(0);
   const [covered, setCovered] = useState<Cover>();
   const alive = useRef(true);
   const reduced = useReducedMotion();
+  const [full, setFull] = useState(0);
   const grow = useSharedValue(0);
+  const tall = useSharedValue(PILL.h);
   const t = useNow();
   const copy = momentCopy[profile.lang];
   const hints = useMemo(() => categories.map(({ id, name }) => ({ id, name })), [categories]);
@@ -84,12 +81,34 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
   const g = goalState(goal, skips, t);
 
   useEffect(() => {
-    grow.value = withTiming(1, { duration: reduced ? 0 : 320, easing: Easing.bezier(0.2, 0.9, 0.25, 1) });
+    if (full) grow.value = reduced ? 1 : withSpring(1, SPRING);
+  }, [full, grow, reduced]);
+
+  /** Folds back into the pill before the screen underneath takes over. */
+  const leaving = useRef(false);
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (reduced) return onClose();
+    grow.value = withTiming(0, { duration: 210, easing: Easing.out(Easing.cubic) });
+    tall.value = withTiming(PILL.h, { duration: 210, easing: Easing.out(Easing.cubic) });
+    setTimeout(onClose, 200);
+  };
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  const swipe = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, m) => m.dy < -12 && Math.abs(m.dy) > Math.abs(m.dx) * 1.5,
+    onPanResponderRelease: (_, m) => m.dy < -36 && leaveRef.current(),
+  }), []);
+
+  // Kept apart from the animation: that effect reruns when reduced motion loads, and must not mark the card closed.
+  useEffect(() => {
+    alive.current = true;
     return () => {
       alive.current = false;
       coach.hush();
     };
-  }, [grow, reduced]);
+  }, []);
 
   const sample = sampleSaid(profile.lang).split(' ');
   useEffect(() => {
@@ -115,7 +134,7 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     if (!text.trim()) return;
     setStep({ s: 'think' });
     const ordered = [...hints].sort((a, b) => Number(b.id === categoryId) - Number(a.id === categoryId));
-    const i = await coach.understand({ kind: 'text', text }, profile.lang, ordered);
+    const i = await coach.understand({ kind: 'text', text }, profile.lang, ordered).catch(() => parsePurchase(text, ordered, categoryId));
     if (alive.current) understood(i);
   };
 
@@ -127,7 +146,11 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
     setStep({ s: 'done', how, intent });
   };
 
-  const shell = useAnimatedStyle(() => ({ opacity: 0.4 + 0.6 * grow.value, transform: [{ scaleX: 0.5 + 0.5 * grow.value }, { scaleY: 0.14 + 0.86 * grow.value }] }));
+  const shell = useAnimatedStyle(() => ({ width: PILL.w + (full - PILL.w) * grow.value, height: tall.value, borderRadius: PILL.h / 2 + (radius.night - PILL.h / 2) * Math.min(1, grow.value) }), [full]);
+  const ink = useAnimatedStyle(() => ({ opacity: Math.max(0, grow.value * 1.6 - 0.6) }));
+  const hour = t.getHours();
+  const habit = useMemo(() => learn(spends, skips, categories).find((x) => x.id === 'late_orders' && !forgotten.includes(x.id)), [spends, skips, categories, forgotten]);
+  const late = habit?.share && habit.categoryId === cat.id && (hour >= 18 || hour < 4) ? copy.lateHabit(Math.round(habit.share * 100)) : undefined;
   const input = { minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17, fontFamily: profile.lang === 'en-IN' ? font.m : deva.m } as const;
   const head = (l: string, r?: string) => (
     <View style={{ minHeight: 32, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -146,9 +169,15 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
           <T color={night.sub}>{state.left < 0 ? copy.over : copy.leftOf(state.limit)}</T>
         </View>
         <Bar fraction={state.fraction} height={6} track={night.line} color={state.tone === 'ok' ? night.ink : night.low} />
+        {late ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: night.low }} />
+            <T color={night.ink} style={{ flex: 1, fontSize: 14 }}>{late}</T>
+          </View>
+        ) : null}
         <Row first left={copy.safe} right={<T w="s" color={night.ink}>{copy.aDay(state.perDay)}</T>} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <NightButton flex={1} label={copy.looking} onPress={onClose} />
+          <NightButton flex={1} label={copy.looking} onPress={leave} />
           <NightButton flex={1.4} label={copy.buying} kind="light" icon="mic" onPress={() => { buzz('tap'); setStep({ s: 'talk' }); }} />
         </View>
       </>
@@ -158,9 +187,7 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
       <>
         {head(copy.listening, coach.mode === 'mock' ? 'Sample voice' : undefined)}
         <T w="s" color={night.ink} style={{ fontSize: 22, lineHeight: 30 }}>{copy.ask}</T>
-        <View accessible={false} style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          {Array.from({ length: 36 }, (_, i) => <Voice key={i} i={i} active={!reduced} />)}
-        </View>
+        <VoiceBars active={!reduced} />
         <T color={night.ink} style={{ fontSize: 16, minHeight: 24 }}>{sample.slice(0, words).join(' ')}</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <NightButton flex={1} label={copy.type} onPress={() => { setDraft(''); setStep({ s: 'type' }); }} />
@@ -173,9 +200,9 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
       <>
         {head(copy.budget(nameIn(profile.lang, cat)))}
         <T w="s" color={night.ink} style={{ fontSize: 22, lineHeight: 30 }}>{copy.ask}</T>
-        <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={() => void say(draft)} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={input} returnKeyType="done" />
+        <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={() => void say(draft)} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={[input, noOutline]} returnKeyType="done" />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <NightButton flex={1} label={copy.cancel} onPress={onClose} />
+          <NightButton flex={1} label={copy.cancel} onPress={leave} />
           <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => void say(draft)} />
         </View>
       </>
@@ -188,9 +215,9 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
       <>
         {head(step.intent.item)}
         <T w="s" color={night.ink} style={{ fontSize: 22, lineHeight: 30 }}>{copy.howMuch}</T>
-        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="number-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={copy.howMuch} style={input} onSubmitEditing={() => ok > 0 && understood({ ...step.intent, amount: ok })} />
+        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="number-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={copy.howMuch} style={[input, noOutline]} onSubmitEditing={() => ok > 0 && understood({ ...step.intent, amount: ok })} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <NightButton flex={1} label={copy.cancel} onPress={onClose} />
+          <NightButton flex={1} label={copy.cancel} onPress={leave} />
           <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => ok > 0 && understood({ ...step.intent, amount: ok })} />
         </View>
       </>
@@ -249,17 +276,28 @@ export function Moment({ categoryId, onClose, quiet = false }: { categoryId: str
           </>
         ) : null}
         {cover ? <NightButton kind="light" label={copy.coverFrom(nameIn(profile.lang, cover.from))} onPress={() => { buzz('tap'); moveLimit(cover.from.id, cover.to.id, cover.amount); setCovered(cover); }} /> : null}
-        <NightButton label={copy.done} onPress={onClose} />
+        <NightButton label={copy.done} onPress={leave} />
       </>
     );
   }
 
   return (
-    <Animated.View accessibilityViewIsModal style={[{ backgroundColor: night.bg, borderRadius: radius.night, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 20, transformOrigin: '50% 22px' }, shell]}>
-      <Animated.View key={step.s} entering={reduced ? undefined : FadeIn.duration(180)} style={{ gap: 14 }}>
-        {body}
+    <View onLayout={(e) => setFull(e.nativeEvent.layout.width)} style={{ alignItems: 'center' }}>
+      <Animated.View {...swipe.panHandlers} accessibilityViewIsModal style={[{ backgroundColor: night.bg, overflow: 'hidden' }, shell]}>
+        {full ? (
+          <Animated.View
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height + 26;
+              if (!leaving.current) tall.value = reduced ? h : withSpring(h, SPRING);
+            }}
+            style={[{ position: 'absolute', top: 6, left: 20, width: full - 40 }, ink]}>
+            <Animated.View key={step.s} entering={reduced ? undefined : FadeIn.duration(180)} style={{ gap: 14 }}>
+              {body}
+            </Animated.View>
+          </Animated.View>
+        ) : null}
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 

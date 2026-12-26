@@ -61,3 +61,9 @@ test('a used-up budget never offers zero rupees a day', () => {
   assert.equal(card.id, 'spent');
   assert.ok(!`${card.title} ${card.body}`.includes('₹0'));
 });
+
+test('home always has a card, even at night with the goal reached and nothing spent', () => {
+  const done = { ...l, spends: [], goal: { ...seedGoal, target: 3000 } };
+  for (const t of ['02:00', '08:30', '14:00', '19:00', '23:30']) assert.ok(nowCards(done, at(t)).length > 0, t);
+  assert.equal(nowCards(done, at('23:30'))[0].id, 'reached');
+});

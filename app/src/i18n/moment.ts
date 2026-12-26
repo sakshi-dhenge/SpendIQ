@@ -36,6 +36,8 @@ type Copy = {
   waitingWhy: string;
   bought: string;
   boughtWhy: (perDay: number) => string;
+  /** The learned habit, said when it matters: as they are about to order. */
+  lateHabit: (percent: number) => string;
   nowOver: (cat: string, n: number) => string;
   coverFrom: (cat: string) => string;
   covered: (cat: string) => string;
@@ -91,6 +93,7 @@ export const momentCopy: Record<Lang, Copy> = {
     waitingWhy: 'I’ll ask you again this time tomorrow.',
     bought: 'Enjoy it',
     boughtWhy: (n) => `Plan updated. ${rupees(n)} a day keeps you on track.`,
+    lateHabit: (n) => `${n}% of your food money goes after 8 pm`,
     nowOver: (x, n) => `${x} is ${rupees(n)} over now.`,
     coverFrom: (x) => `Cover it from ${x}`,
     covered: (x) => `${x} covers it. Your month is on plan.`,
@@ -134,6 +137,7 @@ export const momentCopy: Record<Lang, Copy> = {
     waitingWhy: 'कल इसी समय फिर पूछेंगे।',
     bought: 'मज़े लीजिए',
     boughtWhy: (n) => `प्लान बदल दिया। रोज़ ${rupees(n)} तक ठीक रहेगा।`,
+    lateHabit: (n) => `खाने का ${n}% खर्च रात 8 के बाद होता है`,
     nowOver: (x, n) => `${x} का बजट ${rupees(n)} ज़्यादा हो गया।`,
     coverFrom: (x) => `${x} के बजट से लें`,
     covered: (x) => `${x} से पूरा हो गया। महीना प्लान पर है।`,
@@ -177,6 +181,7 @@ export const momentCopy: Record<Lang, Copy> = {
     waitingWhy: 'उद्या याच वेळी पुन्हा विचारू.',
     bought: 'मजा करा',
     boughtWhy: (n) => `प्लॅन बदलला. रोज ${rupees(n)} पर्यंत ठीक आहे.`,
+    lateHabit: (n) => `खाण्याचा ${n}% खर्च रात्री 8 नंतर होतो`,
     nowOver: (x, n) => `${x} बजेट ${rupees(n)} जास्त झालं.`,
     coverFrom: (x) => `${x} बजेटमधून घ्या`,
     covered: (x) => `${x} मधून भरलं. महिना प्लॅनवर आहे.`,

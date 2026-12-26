@@ -32,5 +32,8 @@ test('questions are routed, not answered', () => {
   assert.deepEqual(routeQuestion('How far is my Goa trip?', cats), { kind: 'goal' });
   assert.deepEqual(routeQuestion('What is left for food?', cats), { kind: 'category_left', categoryId: 'food' });
   assert.deepEqual(routeQuestion('Where did I spend the most?', cats), { kind: 'top_category' });
+  assert.deepEqual(routeQuestion('What can I spend today?', cats), { kind: 'today' });
+  assert.deepEqual(routeQuestion('Can I order dinner?', cats), { kind: 'category_left', categoryId: 'food' });
+  assert.deepEqual(routeQuestion('What leaves my account next?', cats), { kind: 'next_debit' });
   assert.deepEqual(routeQuestion('Who won the match', cats), { kind: 'unknown' });
 });

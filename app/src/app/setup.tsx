@@ -5,11 +5,11 @@ import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
-import { dailyPlan, hoursOfWork } from '../core/money.ts';
+import { dailyPlan, dayKey, goalState, hoursOfWork } from '../core/money.ts';
 import type { Lang } from '../core/types.ts';
 import { guard } from '../guard';
 import type { GuardPermission, PermissionState } from '../guard/types.ts';
-import { useStore } from '../state/store.ts';
+import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount, Badge, Button, Card, CategoryBadge, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c, font, radius } from '../ui/tokens.ts';
@@ -112,10 +112,19 @@ export default function Setup() {
   const reduced = useReducedMotion();
   const inset = useSafeAreaInsets();
   const again = s.ready;
+  // Coming back from More edits one part, then returns.
+  const last = again && step <= 4 ? 4 : STEPS;
+  const [before] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
   const go = (n: number) => { setBack(n < step); setStep(n); };
   const finish = (sample: boolean) => {
-    if (!again) s.finishSetup(sample);
-    router.replace('/');
+    if (!again) {
+      s.finishSetup(sample);
+      return router.replace('/');
+    }
+    // A new goal after a finished one starts from zero.
+    if (before.reached && (before.goal.name !== s.goal.name || before.goal.target !== s.goal.target)) s.setGoal({ startedOn: dayKey(now()) });
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
   const hour = s.profile.monthlyHours ? Math.round(s.profile.monthlyPay / s.profile.monthlyHours) : 0;
   const total = s.categories.reduce((n, k) => n + k.limit, 0);
@@ -233,7 +242,7 @@ export default function Setup() {
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12), paddingBottom: Math.max(inset.bottom, 20) }}>
       <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
         {step > 1 || again ? (
-          <Tap accessibilityLabel="Back" onPress={() => (step > 1 ? go(step - 1) : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
+          <Tap accessibilityLabel="Back" onPress={() => (step > (again ? from : 1) ? go(step - 1) : router.canGoBack() ? router.back() : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
         ) : null}
         <View accessible accessibilityLabel={`Step ${step} of ${STEPS}`} style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {pages.map((p, i) => <View key={p.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? c.ink : c.step }} />)}
@@ -249,7 +258,7 @@ export default function Setup() {
         </Animated.View>
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 4 }}>
-        <Button label={step === STEPS ? 'Finish' : 'Continue'} disabled={page.blocked} onPress={() => (step === STEPS ? finish(true) : go(step + 1))} />
+        <Button label={step < last ? 'Continue' : again ? 'Save' : 'Finish'} disabled={page.blocked} onPress={() => (step === last ? finish(true) : go(step + 1))} />
         {step === 1 && !again ? <Tap onPress={() => finish(true)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>Look around with a sample month</T></Tap> : null}
         {step === STEPS && !again ? <Tap onPress={() => finish(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>Start empty instead</T></Tap> : null}
       </View>

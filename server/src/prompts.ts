@@ -55,6 +55,8 @@ export const routeTools = (names: string[]) => [
   tool('show_category_left', 'What is left to spend in one budget category, or whether they can still spend on it.', {
     category: { type: 'string', enum: names, description: 'The category they asked about' },
   }),
+  tool('show_today', 'How much they can spend today, or whether today is fine, when no category is named.'),
+  tool('show_next_payment', 'Which repeat payment, subscription or mandate leaves next, and when.'),
   tool('show_top_category', 'Where most of the money went, or the biggest spending category.'),
   tool('cannot_answer', 'Anything else, including a category that is not in the list.'),
 ];
