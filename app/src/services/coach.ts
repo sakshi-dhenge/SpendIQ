@@ -1,0 +1,43 @@
+import * as Speech from 'expo-speech';
+import type { Spend } from '../core/types.ts';
+import { now } from '../state/store.ts';
+import { parsePurchase, routeQuestion } from './parse.ts';
+import type { Coach, Said } from './types.ts';
+
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const SAMPLE = { 'en-IN': 'Chicken biryani, five hundred rupees', 'hi-IN': 'चिकन बिरयानी, पाँच सौ रुपये', 'mr-IN': 'चिकन बिर्याणी, पाच सौ रुपये' } as const;
+export const sampleSaid = (lang: keyof typeof SAMPLE) => SAMPLE[lang];
+const textOf = (s: Said, fallback: string) => (s.kind === 'text' ? s.text : fallback);
+
+/** Runs with no server or key. Typed input is really parsed; audio returns a sample sentence. */
+const mock: Coach = {
+  mode: 'mock',
+  async understand(said, lang, cats) {
+    await pause(450);
+    return parsePurchase(textOf(said, SAMPLE[lang]), cats);
+  },
+  async route(said, _lang, cats) {
+    await pause(450);
+    const heard = textOf(said, 'How far is my goal?');
+    return { heard, route: routeQuestion(heard, cats) };
+  },
+  speak: (text, lang) =>
+    new Promise((resolve) => {
+      Speech.stop();
+      Speech.speak(text, { language: lang, rate: 1, onDone: () => resolve(), onStopped: () => resolve(), onError: () => resolve() });
+    }),
+  hush: () => void Speech.stop(),
+  async readDocument(_file, kind) {
+    await pause(900);
+    const at = (h: string) => `${now().toISOString().slice(0, 8)}26T${h}:00`;
+    const rows: [string, string, number, string][] =
+      kind === 'receipt'
+        ? [['Corner bakery', 'food', 145, '18:20']]
+        : kind === 'upi_lite'
+          ? [['Tea stall', 'food', 20, '10:15'], ['Parking', 'travel', 30, '12:40']]
+          : [['Bookshop', 'shopping', 349, '17:05'], ['Fruit cart', 'groceries', 120, '19:10']];
+    return rows.map(([merchant, categoryId, amount, t], i): Spend => ({ id: `mock-${kind}-${i}`, at: at(t), merchant, categoryId, amount, source: kind, ref: `mock-${kind}-${i}` }));
+  },
+};
+
+export const coach: Coach = mock;

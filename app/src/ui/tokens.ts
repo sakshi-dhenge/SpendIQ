@@ -1,0 +1,42 @@
+import type { CategoryIcon } from '../core/types.ts';
+
+export const c = {
+  page: '#f3f4f3',
+  card: '#ffffff',
+  ink: '#111413',
+  sub: '#5b635f',
+  line: '#e5e8e6',
+  track: '#e6e9e7',
+  step: '#d5dad7',
+  saved: '#0a7548',
+  savedSoft: '#e2f2ea',
+  low: '#8f4d00',
+  heat: ['#f3f4f3', '#e9ecea', '#d9dedb', '#c4ccc7'],
+} as const;
+
+/** The pill and its card. Pure black, so it merges with the camera cutout. */
+export const night = {
+  bg: '#000000',
+  ink: '#f3f5f4',
+  sub: '#a6aeaa',
+  line: '#2a2f2c',
+  button: '#242927',
+  ring: '#333936',
+  saved: '#5fd99c',
+  savedInk: '#06170e',
+  low: '#f0b45c',
+  idle: '#454c48',
+} as const;
+
+export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = {
+  food: { bg: '#fbeadc', fg: '#8f4511' },
+  shopping: { bg: '#eae8fb', fg: '#4a40b0' },
+  groceries: { bg: '#dff0f5', fg: '#0d5f7a' },
+  travel: { bg: '#f9e5ed', fg: '#952c5e' },
+  bills: { bg: '#e8ecf4', fg: '#3b4f7a' },
+  other: { bg: '#eceeed', fg: '#3c4441' },
+};
+
+export const radius = { card: 18, button: 14, icon: 10, night: 34 } as const;
+export const font = { r: 'Inter_400Regular', m: 'Inter_500Medium', s: 'Inter_600SemiBold' } as const;
+export const deva = { r: 'NotoSansDevanagari_400Regular', m: 'NotoSansDevanagari_500Medium', s: 'NotoSansDevanagari_600SemiBold' } as const;

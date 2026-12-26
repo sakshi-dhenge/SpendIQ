@@ -1,0 +1,59 @@
+import { router, usePathname, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, type IconName } from './Icon.tsx';
+import { T, Tap } from './kit.tsx';
+import { c } from './tokens.ts';
+
+export function Screen({ title, back, right, children, nav = true }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean }) {
+  const inset = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
+        {title ? (
+          <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>
+            {back ? (
+              <Tap accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="back" />
+              </Tap>
+            ) : null}
+            <T size="h1" w="s" accessibilityRole="header" style={{ flex: 1 }}>{title}</T>
+            {right}
+          </View>
+        ) : null}
+        {children}
+      </ScrollView>
+      {nav ? <Nav /> : null}
+    </View>
+  );
+}
+
+const TABS: { href: Href; label: string; icon: IconName }[] = [
+  { href: '/', label: 'Home', icon: 'home' },
+  { href: '/calendar', label: 'Calendar', icon: 'calendar' },
+  { href: '/goal', label: 'Goals', icon: 'target' },
+  { href: '/more', label: 'More', icon: 'more' },
+];
+
+function Nav() {
+  const path = usePathname();
+  const inset = useSafeAreaInsets();
+  const at = TABS.some((t) => t.href === path) ? path : '/more';
+  return (
+    <View accessibilityRole="tablist" style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), paddingLeft: 8, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }}>
+      {TABS.map((t) => {
+        const on = t.href === at;
+        return (
+          <Tap key={t.label} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => router.navigate(t.href)} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            <Icon name={t.icon} color={on ? c.ink : c.sub} />
+            <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub}>{t.label}</T>
+          </Tap>
+        );
+      })}
+      <Tap accessibilityLabel="Ask by voice" onPress={() => router.push('/ask')} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }}>
+        <Icon name="mic" color="#fff" />
+      </Tap>
+    </View>
+  );
+}
