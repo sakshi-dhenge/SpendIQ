@@ -4,9 +4,11 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepe
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { budgetFor, itemKey, leftFor, priceFrom } from '../core/jobs.ts';
 import { dayKey } from '../core/money.ts';
+import { replyLang } from '../core/replyLang.ts';
 import { compareShared } from '../core/shared.ts';
 import { offlineJob } from '../core/shopJob.ts';
 import type { ShopEvent, ShopJob, ShopOffer, ShopResult } from '../core/shopping.ts';
+import type { Lang } from '../core/types.ts';
 import { shareCopy } from '../i18n/shared.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { itemText, packText, productName, shoppingCopy, type ShoppingCopy } from '../i18n/shopping.ts';
@@ -67,8 +69,7 @@ function noteFor(o: ShopOffer, t: ShoppingCopy, lang: Parameters<typeof productN
 }
 
 /** One line per shop. It keeps its place while the prices come in, so nothing jumps when the answer is ready. */
-function Rows({ shops, answered, result, t, still }: { shops: string[]; answered: Record<string, string>; result?: ShopResult; t: ShoppingCopy; still: boolean }) {
-  const lang = useStore((s) => s.profile.lang);
+function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; answered: Record<string, string>; result?: ShopResult; t: ShoppingCopy; lang: Lang; still: boolean }) {
   const offers = result ? [...(result.recommendation ? [result.recommendation] : []), ...result.others] : [];
   const most = Math.max(1, ...offers.map((o) => bill(o) ?? 0)) * 1.04;
   return (
@@ -101,7 +102,8 @@ function Rows({ shops, answered, result, t, still }: { shops: string[]; answered
  */
 export function ShopAnswer({ heard, shared = false, still, onClose, onList, children }: { heard: string; shared?: boolean; still: boolean; onClose: () => void; onList: () => void; /** Where they can ask again, when there is nothing here to decide. */ children: ReactNode }) {
   const ledger = useStore();
-  const { lang } = ledger.profile;
+  // A shared product's name says nothing about the language they speak.
+  const lang = shared ? ledger.profile.lang : replyLang(heard, ledger.profile.lang);
   const t = shoppingCopy[lang];
   const request = useMemo(() => offlineJob(heard), [heard]);
   const [job, setJob] = useState<Looking>();
@@ -245,7 +247,7 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
         {rows ? (
           <View style={{ gap: 14 }}>
             <T size="small" color={night.sub}>{job.origin === 'sample' ? t.sample : t.live}</T>
-            <Rows shops={job.shops} answered={answered} result={result} t={t} still={still} />
+            <Rows shops={job.shops} answered={answered} result={result} t={t} lang={lang} still={still} />
           </View>
         ) : null}
         {said.body ? <Rise key={said.body} still={still}><T color={night.ink} style={{ fontSize: 17, lineHeight: 25 }}>{said.body}</T></Rise> : null}
