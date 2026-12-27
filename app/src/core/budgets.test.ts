@@ -39,7 +39,8 @@ test('together they never pass what the salary leaves after bills and the goal',
 });
 
 test('a goal is said by the month, in whole tens, and never needs more than itself', () => {
-  assert.equal(goalEachMonth({ amount: 22000, by: '2027-02-28' }, now), 10480);
+  // Two months to go, so two payments that come to all of it.
+  assert.equal(goalEachMonth({ amount: 22000, by: '2027-02-28' }, now), 11000);
   assert.equal(goalEachMonth({ amount: 3000, by: '2027-01-02' }, now), 3000);
   assert.equal(goalEachMonth({ amount: 3000 }, now), 0);
 });

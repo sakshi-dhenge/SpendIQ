@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { oneDecimal, rupees, shortRupees } from './format.ts';
-import { categoryState, cumulative, goalState, mergeSpends, monthState, paceGap, todayState, toldFor, weigh } from './money.ts';
+import { categoryState, cumulative, goalState, mergeSpends, monthlyPlan, monthState, paceGap, todayState, toldFor, weigh } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -157,4 +157,14 @@ test('a payment is what they told us about in the same visit only when the amoun
   const paid = spend({ id: 'paid', merchant: 'Khaana', amount: 500, categoryId: 'food' });
   assert.equal(toldFor(paid, [told])?.id, 'told');
   for (const other of [{ amount: 480 }, { categoryId: 'shopping' }, { source: 'sms' as const }, { matchedIds: ['sms:earlier'] }]) assert.equal(toldFor(paid, [{ ...told, ...other }]), undefined);
+});
+
+test('what we say to save each month adds up to the goal by its date', () => {
+  // [target, days, payments]: a year and a few days is still said as twelve months.
+  for (const [target, planDays, times] of [[22500, 90, 3], [90000, 365, 12], [90000, 368, 12], [22500, 60, 2], [40000, 180, 6]])
+    assert.ok(monthlyPlan({ target, planDays }) * times >= target, `${target} in ${planDays} days`);
+  assert.equal(monthlyPlan({ target: 22500, planDays: 90 }), 7500);
+  assert.equal(monthlyPlan({ target: 90000, planDays: 368 }), 7500);
+  assert.equal(monthlyPlan({ target: 5000, planDays: 10 }), 5000);
+  assert.equal(monthlyPlan({ target: 0, planDays: 90 }), 0);
 });

@@ -151,9 +151,18 @@ export const hasGoal = (g: Goal) => g.target > 0 && g.planDays > 0;
 /** Its name for a sentence, or nothing while there is none. */
 export const goalName = (g: Goal) => (hasGoal(g) ? g.name : undefined);
 export const dailyPlan = (g: Goal) => (hasGoal(g) ? g.target / g.planDays : 0);
-/** People are paid by the month, so saving is only ever said by the month, rounded up to ₹10. The goal itself counts in days. */
-export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) =>
-  g.target > 0 && g.planDays > 0 ? Math.min(g.target, Math.ceil((g.target * 3) / g.planDays) * 10) : 0;
+const MONTH = 365 / 12;
+/**
+ * People are paid by the month, so saving is only ever said by the month, rounded up to ₹10. The goal itself counts in days.
+ * About three months is three payments, so what we say each month always adds up to the goal.
+ */
+export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) => {
+  if (g.target <= 0 || g.planDays <= 0) return 0;
+  const months = g.planDays / MONTH;
+  const whole = Math.round(months);
+  const payments = Math.max(1, Math.abs(months - whole) < 0.2 ? whole : months);
+  return Math.min(g.target, Math.ceil(g.target / payments / 10) * 10);
+};
 export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
 
 /**

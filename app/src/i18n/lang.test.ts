@@ -12,6 +12,7 @@ import { nudgeForNow, planNudges } from '../nudges/plan.ts';
 import { paidIn } from '../services/paid.ts';
 import { routesOffline, settle } from '../services/route.ts';
 import { homeCopy } from './home.ts';
+import { itemWords } from './items.ts';
 import { screenCopy } from './screens.ts';
 import { startCopy } from './start.ts';
 import { categoryWords } from './words.ts';
@@ -171,4 +172,12 @@ test('under the amount, Home says what is spent of the budgets and how long is l
   assert.equal(homeCopy['en-IN'].spentOf(13310, 0, 17500, 6), '₹13,310 spent of ₹17,500, 6 days to go');
   assert.equal(homeCopy['en-IN'].spentOf(100000, 1200, 117500, 1), '₹1,00,000 spent and ₹1,200 set aside of ₹1,17,500, last day');
   for (const lang of NATIVE) for (const line of [homeCopy[lang].talk, homeCopy[lang].goalSaved(41), homeCopy[lang].spentOf(13310, 1200, 17500, 6), homeCopy[lang].spentOf(13310, 0, 17500, 1)]) native(line);
+});
+
+test('what the sample month bought is said in Hindi and Marathi, and an unknown thing stays as it was written', () => {
+  for (const lang of NATIVE) {
+    for (const x of [...seedSpends, ...seedSkips]) if (x.item && x.item !== 'SIP') assert.match(itemWords(lang, x.item), DEVANAGARI, x.item);
+    assert.equal(itemWords(lang, 'Zoravia'), 'Zoravia');
+  }
+  assert.equal(itemWords('en-IN', 'Dinner'), 'Dinner');
 });

@@ -8,6 +8,7 @@ import { goToShop, JobLead } from '../features/JobLead.tsx';
 import { Listed, OpenRow, Quiet, Whisper } from '../features/Open.tsx';
 import { ChoicePair } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
+import { itemWords } from '../i18n/items.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { itemText, productName } from '../i18n/shopping.ts';
@@ -59,7 +60,7 @@ export default function Helper() {
     const answers = <View style={{ paddingBottom: 16 }}><ChoicePair choices={[{ label: copy.wishlist.buy, onPress: () => settle(w, 'buy') }, { label: copy.wishlist.skip, onPress: () => settle(w, 'skip') }]} /></View>;
     return (
       <OpenRow
-        first={!i} title={w.item} note={ready ? copy.wishlist.ready : copy.wishlist.waiting(hours, at, clock(at, lang))}
+        first={!i} title={itemWords(lang, w.item)} note={ready ? copy.wishlist.ready : copy.wishlist.waiting(hours, at, clock(at, lang))}
         right={<T w="m" style={[COLUMN, ready ? { marginRight: 28 } : null]}>{rupees(w.amount)}</T>}
         open={open === w.id} onPress={ready ? undefined : toggle(w.id)} always={ready ? answers : undefined}>
         {answers}

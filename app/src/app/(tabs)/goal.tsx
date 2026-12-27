@@ -12,6 +12,7 @@ import type { Goal, Skip, Spend } from '../../core/types.ts';
 import { Coach } from '../../features/Coach.tsx';
 import { OnSky } from '../../features/OnSky.tsx';
 import { useGoalStep } from '../../features/start/useGoalStep.tsx';
+import { itemWords } from '../../i18n/items.ts';
 import type { ScreenCopy } from '../../i18n/screens.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { GoalPicture } from '../../moment/GoalPicture.tsx';
@@ -108,7 +109,7 @@ function Progress() {
         <Tap disabled={!mine.length} accessibilityLabel={`${say.skips}, ${rupees(g.fromSkips)}`} onPressIn={() => { feedback('tick'); setWithout(true); }} onPressOut={() => setWithout(false)}>{source(c.saved, say.skips, '', g.fromSkips)}</Tap>
       </Section>
       <Section label={say.list}>
-        {mine.length ? [...mine].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item} note={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} right={<T w="s" color={c.saved}>{rupees(s.amount)}</T>} />) : <T color={c.sub} style={{ paddingVertical: 12 }}>{say.listEmpty}</T>}
+        {mine.length ? [...mine].reverse().map((s, i) => <Row key={s.id} first={!i} title={itemWords(lang, s.item)} note={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} right={<T w="s" color={c.saved}>{rupees(s.amount)}</T>} />) : <T color={c.sub} style={{ paddingVertical: 12 }}>{say.listEmpty}</T>}
       </Section>
       <OnPage><T size="small" color={c.onSky}>{say.simulated}</T></OnPage>
     </Screen>

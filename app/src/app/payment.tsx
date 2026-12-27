@@ -9,6 +9,7 @@ import type { Spend } from '../core/types.ts';
 import { apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
 import { budgetOptions, Choices } from '../features/Choices.tsx';
 import { Segments, Unfold } from '../features/Open.tsx';
+import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
@@ -63,7 +64,7 @@ function One({ s }: { s: Spend }) {
     <>
       <Mover
         name={plan ? s.merchant : placeFor(s)?.name ?? s.merchant} was={was.to} loose={looseOf(s) ?? 'unsorted'}
-        note={[s.item, longDate(d, lang), plan ? copy.spend.from.plan : clock(d, lang)].filter(Boolean).join(', ')}
+        note={[s.item && itemWords(lang, s.item), longDate(d, lang), plan ? copy.spend.from.plan : clock(d, lang)].filter(Boolean).join(', ')}
         amount={s.amount} aside={s.shared && people > 1 ? copy.of(s.shared.paid) : s.refunded ? say.back(s.refunded.amount) : undefined} once={!known}
         move={(to) => (to.kind ? usePlaces.getState().teach(s.merchant, to, s.id) : useStore.getState().recategorise(s.id, to.categoryId))} />
       {plan ? null : (
