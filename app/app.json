@@ -61,6 +61,7 @@
       "./plugins/withBankMessages",
       "./plugins/withBudgetWidget",
       "expo-router",
+      ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] } }],
       "expo-font",
       [
         "expo-splash-screen",

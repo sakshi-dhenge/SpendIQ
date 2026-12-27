@@ -1,0 +1,12 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="buy" android:shortcutShortLabel="@string/shortcut_buy">
+    <intent android:action="android.intent.action.VIEW"
+      android:targetPackage="com.spendiq.app" android:targetClass="com.spendiq.app.MainActivity"
+      android:data="spendiq://moment?categoryId=food&amp;buying=1" />
+  </shortcut>
+  <shortcut android:shortcutId="plan" android:shortcutShortLabel="@string/shortcut_plan">
+    <intent android:action="android.intent.action.VIEW"
+      android:targetPackage="com.spendiq.app" android:targetClass="com.spendiq.app.MainActivity"
+      android:data="spendiq://ask" />
+  </shortcut>
+</shortcuts>

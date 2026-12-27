@@ -14,6 +14,7 @@ import { ShopAnswer } from '../features/ShopAnswer.tsx';
 import { homeCopy } from '../i18n/home.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
+import { shareCopy } from '../i18n/shared.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { VoiceBars } from '../moment/VoiceBars.tsx';
 import type { Asked, Said } from '../services/types.ts';
@@ -67,7 +68,7 @@ export default function Ask() {
   const s = useMemo(() => ({ ...ledger, choices, watches, log }), [ledger, choices, watches, log]);
   const { lang, copy } = useCopy();
   const t = useNow();
-  const { q } = useLocalSearchParams<{ q?: string }>();
+  const { q, share } = useLocalSearchParams<{ q?: string; share?: string }>();
   const inset = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -119,7 +120,8 @@ export default function Ask() {
     open.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, () => runOnJS(leave)());
   };
 
-  const ask = async (said: Said) => {
+  /** `fromShare` when another app handed us a product, which only ever goes to the shops. */
+  const ask = async (said: Said, fromShare = false) => {
     if (said.kind === 'text' && !said.text.trim()) return;
     const mine = ++turn.current;
     useDid.getState().say('ask');
@@ -136,6 +138,12 @@ export default function Ask() {
     setDone(undefined);
     setShop(undefined);
     setDraft('');
+    if (fromShare) {
+      setThinking(false);
+      last.current = undefined;
+      if (q) setShop(mine);
+      return;
+    }
     // Typed words can still be understood on the phone when there is no connection.
     const r = await coach.route(said, s.profile.lang, s.categories).catch((): Asked | undefined => {
       if (said.kind !== 'text') return undefined;
@@ -197,14 +205,15 @@ export default function Ask() {
     setTimeout(() => mine === turn.current && void ask({ kind: 'text', text: idea }), 1500);
   };
   useEffect(() => {
-    if (q) void ask({ kind: 'text', text: q });
+    if (share) void ask({ kind: 'text', text: q || shareCopy[lang].ask }, true);
+    else if (q) void ask({ kind: 'text', text: q });
     // The person got here by tapping a microphone, so start listening.
     else if (live) listen();
     return () => {
       turn.current++;
       coach.hush();
     };
-  }, [q]);
+  }, [q, share]);
 
   const ink = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (reach - 1) * open.value }] }), [reach]);
   const content = useAnimatedStyle(() => ({ opacity: Math.max(0, open.value * 2.5 - 1.5) }));
@@ -249,7 +258,7 @@ export default function Ask() {
         <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
           <Tap accessibilityLabel={copy.close} onPress={close} style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={night.sub} /></Tap>
         </View>
-        {shop ? <ShopAnswer key={shop} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{typing}</ShopAnswer> : a?.plan ? (
+        {shop ? <ShopAnswer key={shop} shared={!!share && q === asked} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{typing}</ShopAnswer> : a?.plan ? (
           <View style={{ flex: 1, paddingTop: 12, gap: 14 }}>
             {heading}
             {kept}

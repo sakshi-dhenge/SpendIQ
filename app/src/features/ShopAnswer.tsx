@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { budgetFor, itemKey, leftFor, priceFrom } from '../core/jobs.ts';
 import { dayKey } from '../core/money.ts';
+import { compareShared } from '../core/shared.ts';
 import { offlineJob } from '../core/shopJob.ts';
 import type { ShopEvent, ShopJob, ShopOffer, ShopResult } from '../core/shopping.ts';
+import { shareCopy } from '../i18n/shared.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { itemText, packText, productName, shoppingCopy, type ShoppingCopy } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -97,10 +99,11 @@ function Rows({ shops, answered, result, t, still }: { shops: string[]; answered
  * Finds what they asked for and says where it costs least, fees and all. A price never comes before the question of
  * whether they need it now, so a bargain can't talk anyone into buying. It only looks: they choose and pay in the shop.
  */
-export function ShopAnswer({ heard, still, onClose, onList, children }: { heard: string; still: boolean; onClose: () => void; onList: () => void; /** Where they can ask again, when there is nothing here to decide. */ children: ReactNode }) {
+export function ShopAnswer({ heard, shared = false, still, onClose, onList, children }: { heard: string; shared?: boolean; still: boolean; onClose: () => void; onList: () => void; /** Where they can ask again, when there is nothing here to decide. */ children: ReactNode }) {
   const ledger = useStore();
   const { lang } = ledger.profile;
   const t = shoppingCopy[lang];
+  const request = useMemo(() => offlineJob(heard), [heard]);
   const [job, setJob] = useState<Looking>();
   const [answered, setAnswered] = useState<Record<string, string>>({});
   const [result, setResult] = useState<ShopResult>();
@@ -131,13 +134,14 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
     setAnswered({});
     setResult(undefined);
     setFailed(false);
-    void coach.shop({ kind: 'text', text: heard }, lang, shopFacts(offlineJob(heard).kind), (e) => {
+    if (shared && request.kind !== 'find_product') return setFailed(true);
+    void coach.shop(shared ? { kind: 'job', job: request } : { kind: 'text', text: heard }, lang, shopFacts(request.kind), (e) => {
       // The price still counts for a watch when they have already closed this.
       if (e.type === 'result' && watched.current) firstPrice(watched.current, e.result);
       if (mine !== turn.current) return;
       if (e.type === 'job') {
         setJob(e);
-        if (e.job.kind === 'watch_price') watch(e.job);
+        if (!shared && e.job.kind === 'watch_price') watch(e.job);
       } else if (e.type === 'shop') setAnswered((x) => ({ ...x, [e.shop]: e.found.length ? t.row.ready : e.issues.length ? t.row.failed : t.notHere }));
       else setResult(e.result);
     }).catch(() => mine === turn.current && setFailed(true));
@@ -148,7 +152,7 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
   }, []);
 
   const items = job?.job.items ?? [];
-  const lead = items[0];
+  const lead = items[0] ?? (shared ? request.items[0] : undefined);
   const today = now();
   const left = lead && leftFor(lead, ledger, today);
   const category = lead && ledger.categories.find((c) => c.id === budgetFor(lead));
@@ -156,7 +160,9 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
   const best = result?.recommendation ?? undefined;
   const cost = best ? inRupees(bill(best)!) : 0;
   // Something that doesn't fit this month, or that we can't tell about, is a question of when before it is one of where.
+  const quoted = shared && request.limit ? inRupees(request.limit.paise) : undefined;
   const most = job?.job.limit ? inRupees(job.job.limit.paise) : cost;
+  const heading = shared && lead ? shareCopy[lang].compare(itemText(lead, lang), quoted) : heard;
   const asks = job?.job.kind === 'find_product' && !!lead && budgetFor(lead) === 'shopping' && !!most && (left === undefined || most > left);
   const at: Step = step === 'look' && asks && !decided ? 'when' : step;
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
@@ -184,14 +190,21 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
       const hidden = feesCouldChangeWinner ? result.others.find((o) => o.fees === null && o.goods !== null && !o.overLimit) : undefined;
       const dearer = best.total === null ? undefined : result.others.find((o) => o.goods !== null && o.goods < best.goods! && o.total !== null && o.total > best.total!);
       const shop = hidden ? t.unknownFees(hidden.shop) : dearer ? t.dearerByFees(dearer.shop) : '';
-      const money = left === undefined || !w ? '' : cost > left ? t.over(cost - Math.max(0, left), w) : t.leaves(left - cost, w);
+      const money = quoted || left === undefined || !w ? '' : cost > left ? t.over(cost - Math.max(0, left), w) : t.leaves(left - cost, w);
       return { title: best.total === null ? t.beforeFees(best.shop, cost) : t.delivered(best.shop, cost), body: [shop, money].filter(Boolean).join(' ') };
     }
     const over = result.others.filter((o) => o.overLimit).sort((a, b) => bill(a)! - bill(b)!)[0];
+    // Nothing cheaper than what they shared is good news about what they shared.
+    if (over && quoted) return { title: shareCopy[lang].lowest, body: shareCopy[lang].others(inRupees(bill(over)!), over.shop) };
     if (over && job?.job.limit) return { title: t.noneUnder(inRupees(job.job.limit.paise)), body: t.lowest(over.shop, inRupees(bill(over)!)) };
     if (result.others.every((o) => o.issues.length)) return { title: t.failed, body: t.failedNote };
     return { title: t.notFound(t.list(items.filter((i) => !result.missing.length || result.missing.includes(i.query)).map((i) => itemText(i, lang)))), body: t.notFoundNote };
   })();
+  if (quoted && at === 'look' && left !== undefined && w && (result || failed || (job && !job.shops.length))) {
+    const { after, less } = compareShared(quoted, left, best?.total);
+    const fit = after >= 0 ? t.leaves(after, w) : t.over(-after, w);
+    said.body = [fit, less && shareCopy[lang].less(less), said.body].filter(Boolean).join(' ');
+  }
   // A made-up price is called one out loud too, not only on the screen.
   const priced = result?.origin === 'sample' && at === 'look' && result.others.concat(best ?? []).some((o) => bill(o) !== null);
   const line = said.body || at === 'when' ? [priced && `${t.sample}.`, said.title, said.body].filter(Boolean).join(' ') : '';
@@ -222,7 +235,7 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
   return (
     <View style={{ flex: 1 }}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: 16, gap: 22 }} accessibilityLiveRegion="polite">
-        <T w="s" color={night.sub} style={{ fontSize: 20, lineHeight: 27, letterSpacing: -0.3 }}>{heard}</T>
+        <T w="s" color={night.sub} style={{ fontSize: 20, lineHeight: 27, letterSpacing: -0.3 }}>{heading}</T>
         <Rise key={said.title} still={still}>
           <View style={{ gap: 8 }}>
             <T w="s" color={night.ink} style={{ fontSize: 30, lineHeight: 37, letterSpacing: -0.9 }}>{said.title}</T>
