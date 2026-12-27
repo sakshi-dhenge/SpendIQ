@@ -16,6 +16,8 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 
 ## What else it does
 
+- An Android home-screen widget with today's amount and the whole month as a drawing. It turns black and shows your own words at the hour you asked for, and shows what you kept right after you skip something
+- Spending added by saying it: "auto ke 60 diye", with one tap to undo
 - A first run that finds your pay, rent and bills in your bank messages, so there is little to type
 - Spending added from bank and UPI messages, bank statements, UPI Lite screenshots and receipts
 - Monthly budgets, savings goals and a spending calendar

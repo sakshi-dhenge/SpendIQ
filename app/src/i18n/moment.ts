@@ -47,7 +47,11 @@ type Copy = {
   /** After a skip. The money is in one place, and they choose which. */
   where: string;
   sooner: (days: number, amount: number) => string;
-  gets: (perDay: number, w: CategoryWords) => string;
+  /** What a budget still has, in the same words whichever place the money goes to. */
+  stays: (left: number, w: CategoryWords) => string;
+  /** The day after they closed the shop without buying: what waiting is worth. */
+  tomorrow: (n: number) => string;
+  upFrom: (n: number) => string;
   /** On a day with money set aside for something. */
   setAside: string;
   /** The same in the bubble, where there is little room. */
@@ -137,7 +141,9 @@ export const momentCopy: Record<Lang, Copy> = {
     closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} can be `, 'fully saved', '.'] : days ? [`Skip it, and ${g} can come `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} can be `, `${rupees(amount)} closer`, '.'],
     where: 'Where should it go?',
     sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
-    gets: (n, w) => `${w.name} gets ${rupees(n)} a day.`,
+    stays: (n, w) => `${rupees(n)} stays ${w.for}.`,
+    tomorrow: (n) => `Tomorrow has ${rupees(n)}.`,
+    upFrom: (n) => `Up from ${rupees(n)}, because today’s money is still here.`,
     setAside: 'set aside for today',
     aside: 'set aside',
     enjoyPlan: 'You planned this, so enjoy it.',
@@ -211,7 +217,9 @@ export const momentCopy: Record<Lang, Copy> = {
     closer: (g, { days, done, amount }) => done ? [`छोड़ दें तो ${g} के `, 'पूरे पैसे जुड़ जाएँगे', '।'] : [`छोड़ दें तो ${g} `, days ? `${days} दिन और पास` : `${rupees(amount)} और पास`, '।'],
     where: 'इसे कहाँ रखें?',
     sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
-    gets: (n, w) => `${w.for} रोज़ ${rupees(n)} रहेंगे।`,
+    stays: (n, w) => `${w.for} ${rupees(n)} रहेंगे।`,
+    tomorrow: (n) => `कल के लिए ${rupees(n)} होंगे।`,
+    upFrom: (n) => `आज के ${rupees(n)} बच गए, इसलिए।`,
     setAside: 'आज के लिए अलग रखे हैं',
     aside: 'अलग रखे हैं',
     enjoyPlan: 'यह पहले से तय था, तो मज़ा लीजिए।',
@@ -285,7 +293,9 @@ export const momentCopy: Record<Lang, Copy> = {
     closer: (g, { days, done, amount }) => done ? [`सोडून दिलं तर ${mr(g, 'साठी')} `, 'पूर्ण रक्कम जमा होईल', '.'] : [`सोडून दिलं तर ${g} `, days ? `${days} दिवस जवळ` : `${rupees(amount)} जवळ`, '.'],
     where: 'हे कुठे ठेवायचे?',
     sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
-    gets: (n, w) => `${w.for} रोज ${rupees(n)} राहतील.`,
+    stays: (n, w) => `${w.for} ${rupees(n)} राहतील.`,
+    tomorrow: (n) => `उद्यासाठी ${rupees(n)} असतील.`,
+    upFrom: (n) => `आजचे ${rupees(n)} वाचले, म्हणून.`,
     setAside: 'आजसाठी वेगळे ठेवले आहेत',
     aside: 'वेगळे ठेवले',
     enjoyPlan: 'हे आधीच ठरलं होतं, तेव्हा मजा करा.',

@@ -61,7 +61,7 @@ export default function Home() {
     : unsure ? [total.left, say.plan(t)] : over ? [-total.left, say.over(t)] : [month.today.left, say.today];
   const under = on && read.when !== 'today'
     ? read.unknown ? say.unknownOn(on) : read.kept ? say.keptOn : read.planned.length ? say.withPlan(read.planned.map((p) => p.item || categoryWords(lang, s.categories.find((k) => k.id === p.categoryId)!).name)) : ' '
-    : unsure || over ? ' ' : say.monthLeft(total.left, total.daysToGo);
+    : unsure ? say.starting : over ? ' ' : say.monthLeft(total.left, total.daysToGo);
 
   return (
     <Screen bg={AIR[dayPart(t)]} pinned={<AskHint />}>
@@ -89,6 +89,7 @@ export default function Home() {
       {question ? <Question now={t} /> : null}
       {noPlan ? null : <Card style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         <View accessibilityLabel={say.budgets}>
+          {unsure ? null : <T size="small" color={c.sub} style={{ textAlign: 'right', paddingTop: 8, marginBottom: -8 }}>{say.column}</T>}
           {month.today.parts.map(({ id, today, monthLeft, fraction }, i) => {
             const k = s.categories.find((x) => x.id === id)!;
             const w = categoryWords(lang, k);

@@ -66,7 +66,9 @@ function Tick({ on, still }: { on: boolean; still: boolean }) {
   useEffect(() => { p.value = still ? Number(on) : withTiming(Number(on), { duration: 180, easing: ease }); }, [on, still, p]);
   const full = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.7 + 0.3 * p.value }] }));
   return (
-    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: night.idle, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+      {/* A dot, not a ring: these are what will change, not boxes to tick. */}
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: night.sub }} />
       <Animated.View style={[{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: night.saved, alignItems: 'center', justifyContent: 'center' }, full]}><Icon name="check" size={15} color={night.savedInk} /></Animated.View>
     </View>
   );

@@ -44,6 +44,8 @@ const SPRING = { damping: 41, stiffness: 420, mass: 1 };
 
 type Step =
   | { s: 'open' }
+  /** They closed the shop without buying. It says what that is worth and goes away by itself. */
+  | { s: 'left' }
   | { s: 'talk' }
   | { s: 'type'; note?: string }
   /** `words` is what they typed or said, when we already have it as text. */
@@ -104,6 +106,9 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const cat = categories.find((x) => x.id === (intent?.categoryId ?? categoryId)) ?? categories[0];
   const named = categoryWords(profile.lang, cat);
   const { month: state, today, shares } = dayTotals(cat, spends, t);
+  const next = dayTotals(cat, spends, new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)).today;
+  /** What tomorrow has if nothing is bought today. Nothing to say on the last day, or beside a plan. */
+  const tomorrow = state.daysToGo > 1 && state.left > 0 && !today.plan && !next.plan ? next.left : 0;
   const verdict = intent && step.s === 'weigh' ? weigh(intent.amount, cat, spends, profile, goal, skips, t, intent.item) : undefined;
   const g = goalState(goal, skips, t);
 
@@ -125,6 +130,11 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     });
   };
   const leave = () => exitCard(false);
+  useEffect(() => {
+    if (step.s !== 'left') return;
+    const id = setTimeout(() => exitCard(true), 2000);
+    return () => clearTimeout(id);
+  }, [step.s]);
   const swipe = usePanGesture({
     enabled: !overflow && !(typing && keyboard.open),
     activeOffsetY: [-8, 8],
@@ -259,10 +269,10 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const late = rested && habit?.share && habit.categoryId === cat.id && (hour >= 18 || hour < 4) ? copy.lateHabit : undefined;
   const saidLate = !!late && !own.note && !today.plan && !start;
   useEffect(() => { if (saidLate) useDid.getState().say('late'); }, [saidLate]);
-  const labels = (days: number) =>
+  const labels = (days: number, skip = 0) =>
     days > 7
-      ? [copy.todayLabel, shortDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + days - 1), profile.lang)]
-      : Array.from({ length: days }, (_, i) => (i ? DAYS_SHORT[profile.lang][(t.getDay() + i) % 7] : copy.todayLabel));
+      ? [skip ? DAYS_SHORT[profile.lang][(t.getDay() + skip) % 7] : copy.todayLabel, shortDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + days - 1 + skip), profile.lang)]
+      : Array.from({ length: days }, (_, i) => (i + skip ? DAYS_SHORT[profile.lang][(t.getDay() + i + skip) % 7] : copy.todayLabel));
   const lastDay = t.getDate() + state.daysToGo - 1;
   const field = { minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17, fontFamily: profile.lang === 'en-IN' ? font.m : deva.m } as const;
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
@@ -291,11 +301,16 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
           </View>
         ) : null}
         {pair(
-          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); exitCard(true); }} />,
+          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); if (tomorrow > today.left) { feedback('confirm'); setStep({ s: 'left' }); } else exitCard(true); }} />,
           <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={() => { own.answered(); (canTalk ? talk : type)(); }} />,
         )}
       </>
     );
+  } else if (step.s === 'left') {
+    line = [named.name];
+    title = <Title>{copy.tomorrow(tomorrow)}</Title>;
+    strip = { m: 'days', days: blocks(state.daysToGo - 1, 0), gone: 0, low: false, slim: true };
+    below = <Note>{copy.upFrom(today.left)}</Note>;
   } else if (step.s === 'talk') {
     const listening = !live || ear.on;
     line = [!live ? copy.sampleVoice : ear.on ? copy.listening : copy.thinking];
@@ -425,7 +440,6 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
           </>
         );
       } else {
-        const perDay = (n: number) => Math.max(0, Math.floor(n / shares));
         if (also) line = [copy.goalHolds(g.saved, goal.target)];
         title = !also ? <Title>{plans.kept.title(keeps)}</Title> : g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : before.daysLeft !== g.daysLeft ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -441,8 +455,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
               label={copy.where} at={also ? 'goal' : 'budget'}
               onPick={(id) => { if (id === 'goal') andAlso('goal', [{ do: 'save', skipId: step.id, from: cat.id, amount: keeps, goal: goal.name }]); else { notAlso(); feedback('tick'); } }}
               places={[
-                { id: 'budget', picture: <CategoryBadge icon={cat.icon} />, name: named.name, colour: night.ink, says: state.daysToGo === 1 ? copy.leftAfter(left) : copy.perDayTill(perDay(left), lastDay) },
-                { id: 'goal', picture: <GoalPicture picture={goal.picture} size={40} />, name: goal.name, colour: night.saved, says: `${copy.sooner(before.daysLeft - sooner.daysLeft, keeps)} ${state.daysToGo === 1 ? '' : copy.gets(perDay(left - keeps), named)}`.trim() },
+                { id: 'budget', picture: <CategoryBadge icon={cat.icon} />, name: named.name, colour: night.ink, says: copy.stays(left, named) },
+                { id: 'goal', picture: <GoalPicture picture={goal.picture} size={40} />, name: goal.name, colour: night.saved, says: `${copy.sooner(before.daysLeft - sooner.daysLeft, keeps)} ${copy.stays(left - keeps, named)}` },
               ]} />
             {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
           </>
@@ -522,7 +536,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
               </View>
               <View style={{ height: strip.m === 'none' ? 0 : GAP + stripHeight(strip) }} />
               <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, opacity: strip.m === 'none' ? 0 : 1 }, slide]}>
-                <Strip mode={strip} width={inner} levels={live ? ear.levels : undefined} labels={strip.m === 'days' ? labels(strip.days) : undefined} still={reduced} />
+                <Strip mode={strip} width={inner} levels={live ? ear.levels : undefined} labels={strip.m === 'days' ? labels(strip.days, Number(step.s === 'left')) : undefined} still={reduced} />
               </Animated.View>
               {below ? <Rise key={`${at}-below`} still={reduced} gap={GAP}>{below}</Rise> : null}
               {pin ? <Tap onPress={pin} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>

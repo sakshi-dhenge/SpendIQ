@@ -36,11 +36,13 @@ function message(l: Ledger, month: Month, day: Date) {
   const plan = month.days[day.getDate() - 1].planned[0];
   if (plan) return { kind: 'plan', amount: rupees(plan.amount), caption: plan.item ? t.plan(plan.item) : homeCopy[lang].today, detail: t.enjoy } as const;
   const skip = l.skips.findLast((s) => s.amount > 0 && dayKey(new Date(s.at)) === dayKey(day));
-  if (skip) {
+  // As on the card: a budget can't keep more than it had.
+  const had = skip && (month.today.parts.find((p) => p.id === skip.categoryId)?.monthLeft ?? skip.amount);
+  const kept = skip ? toGoal(skip) || Math.min(skip.amount, Math.max(0, had!)) : 0;
+  if (skip && kept) {
     const before = goalState(l.goal, l.skips.filter((s) => s !== skip), day);
     const sent = toGoal(skip);
     const closer = before.daysLeft - goalState(l.goal, l.skips, day).daysLeft;
-    const kept = sent || skip.amount;
     return {
       kind: 'kept', amount: rupees(kept), headline: t.kept(kept), caption: t.saved,
       detail: sent && before.left && dayKey(day) >= l.goal.startedOn ? t.sooner(l.goal.name, closer) : t.stays,

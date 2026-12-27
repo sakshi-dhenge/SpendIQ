@@ -5,6 +5,10 @@ import { mr } from './words.ts';
 /** Home says one thing in large type. These are the words around it. */
 const en = {
   today: 'for today',
+  /** Over the column of amounts. */
+  column: 'Today',
+  /** Under the month's total while the budgets are still the ones we started them with. */
+  starting: 'To start with, across these budgets. Tap one to change it.',
   /** While a day is being read in the drawing. */
   spentOn: (d: Date) => `spent on ${longDate(d, 'en-IN')}`,
   aheadOn: (d: Date) => `for ${dayName(d, 'en-IN')}`,
@@ -36,6 +40,8 @@ export type HomeCopy = typeof en;
 
 const hi: HomeCopy = {
   today: 'आज के लिए',
+  column: 'आज',
+  starting: 'शुरुआत के लिए, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
   spentOn: (d) => `${longDate(d, 'hi-IN')} को खर्च`,
   aheadOn: (d) => `${dayName(d, 'hi-IN')} के लिए`,
   withPlan: (items) => `${items.join(' और ')} मिलाकर`,
@@ -63,6 +69,8 @@ const hi: HomeCopy = {
 
 const mrCopy: HomeCopy = {
   today: 'आजसाठी',
+  column: 'आज',
+  starting: 'सुरुवातीला, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
   spentOn: (d) => `${longDate(d, 'mr-IN')} रोजी खर्च`,
   aheadOn: (d) => mr(dayName(d, 'mr-IN'), 'साठी'),
   withPlan: (items) => `${items.join(' आणि ')} धरून`,
