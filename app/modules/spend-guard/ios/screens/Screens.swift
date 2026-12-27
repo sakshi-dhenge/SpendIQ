@@ -116,19 +116,24 @@ final class Screens: XCTestCase {
     pause(3)
     app.terminate()
 
-    shortcuts.launch()
-    first(shortcuts, ["Continue"])?.tap()
-    choose("New Shortcut")
-    // A phone with Apple Intelligence first offers to write the shortcut for you.
-    first(shortcuts, ["Editor"])?.tap()
-    for name in ["Automation", "App", "App", "Maps"] { choose(name) }
-    searchForAction()
+    // Shortcuts can take minutes to list the actions of an app that was just installed, and only looks when it opens.
+    for _ in 1...8 {
+      step = 0
+      shortcuts.launch()
+      first(shortcuts, ["Continue"])?.tap()
+      choose("New Shortcut")
+      // A phone with Apple Intelligence first offers to write the shortcut for you.
+      first(shortcuts, ["Editor"])?.tap()
+      for name in ["Automation", "App", "App", "Maps"] { choose(name) }
+      if findsAction() { break }
+    }
     for name in ["Show my budget", "Budget", "Food budget"] { choose(name) }
     save("shortcuts-made")
     choose("Back")
 
     choose("Play, Show my budget")
-    XCUIDevice.shared.press(.home)
+    save("shortcuts-after-play")
+    describe(springboard, "shortcuts-after-play")
     see("Food budget, ₹840 left")
     save("shortcuts-played")
 
@@ -147,7 +152,7 @@ final class Screens: XCTestCase {
     save("shortcuts-maps-opened-\(shown ? "shown" : "not-shown")")
   }
 
-  private func searchForAction() {
+  private func findsAction() -> Bool {
     let field = shortcuts.searchFields.firstMatch
     field.tap()
     pause(2)
@@ -155,14 +160,8 @@ final class Screens: XCTestCase {
       tip.tap()
       field.tap()
     }
-    // Shortcuts can take minutes to list the actions of an app that was just installed.
-    for _ in 1...10 {
-      field.typeText("Show my budget")
-      if first(shortcuts, ["Show my budget"]) != nil { return }
-      first(shortcuts, ["Clear text"])?.tap()
-      pause(15)
-      field.tap()
-    }
+    field.typeText("Show my budget")
+    return first(shortcuts, ["Show my budget"]) != nil
   }
 
   private func choose(_ name: String) {
