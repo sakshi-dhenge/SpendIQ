@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The build number is the count of commits, as in scripts/phone.sh, so a newer APK installs over an older one.
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -48,7 +50,7 @@ jobs:
       - run: npm ci
 
       - name: Generate the Android project
-        run: npx expo prebuild --platform android --no-install
+        run: SPENDIQ_BUILD=$(git rev-list --count HEAD) npx expo prebuild --platform android --no-install
         env:
           CI: '1'
 
