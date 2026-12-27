@@ -56,14 +56,29 @@ SPENDIQ_SMS=1 npx expo prebuild -p android   # for your own phone, by cable: can
 npm run android
 ```
 
-For an iPhone you need a Mac with Xcode 27, a cable and an Apple account signed in to Xcode. A free account works, and the app then runs for 7 days before you install it again. Turn on Developer Mode on the iPhone first, under Settings > Privacy & Security.
+### On an iPhone
+
+Apple runs an app only after someone signs it, so there is nothing to download and open. You need a Mac with Xcode 27, a cable and an Apple account. A free account works, and the app then runs for 7 days before you install it again.
+
+A person has to do these, even if an AI agent does the rest:
+
+1. Open Xcode once, and add your Apple account in its settings, under Accounts.
+2. Plug in the iPhone, unlock it and tap Trust.
+3. On the iPhone, turn on Settings > Privacy & Security > Developer Mode. The switch appears once the phone has been connected to Xcode.
+
+Then, in `app/`:
 
 ```bash
+npm install
 npx expo prebuild -p ios
-npm run iphone
+npm run iphone -- "Name of your iPhone"      # leave the name out to pick from a list
 ```
 
-If Apple says `com.spendiq.app` is taken, change `bundleIdentifier` in `app/app.json` and run both again.
+If Apple says `com.spendiq.app` is taken, change `bundleIdentifier` in `app/app.json` and run the last two again. If the iPhone says the developer isn't trusted, allow it in Settings > General > VPN & Device Management.
+
+To see today's amount when Swiggy opens, make one automation in Apple's Shortcuts app: when Swiggy is opened, run immediately, "Show my budget". It needs iOS 17.
+
+### Your own bank messages, on Android
 
 Bank messages work with your own spends, not the sample month: pick a language on the first screen, and say yes when it asks to read them.
 
