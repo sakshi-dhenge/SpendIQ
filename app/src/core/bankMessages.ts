@@ -197,12 +197,15 @@ const MOVED: [Moved, RegExp][] = [
   ['wallet', /^(?!.*fastag).*(?:\b(?:to|into|towards|for) (?:(?!from\b|using\b|via\b|with\b)\w+ ){0,3}wallet\b|\b(?:wallet|pay balance) (?:load|top[- ]?up|recharge))/],
   ['invested', /\b(?:fixed|recurring|term) deposit|\be?-?fd\b|\brd (?:a\/?c|account|instal)|\bmutual funds?\b|\bsip\b|\bclearing corp|\b(?:zerodha|groww|upstox|angel ?one|kuvera|indmoney)\b|\bbroking\b/],
 ];
-const CARD_BILL_PAYEE = /^(?:cred(?: club)?|sbi ?cards?|onecard|amex|american express)$|\bcredit ?card\b/i;
+const CARD_BILL_PAYEE = /^(?:cred(?: ?club)?|sbi ?cards?(?: ?(?:and|&) ?pay\w*)?|onecard|amex|american ?express)$|\bcredit ?card\b/i;
+/** Paid by card or UPI, whether or not the bank joined the name: "Kotak Securities Lim", "Zerodhabrokingltd". */
+const INVESTED_PAYEE = /^(?:zerodha|groww(?!e)|upstox|angelone|kuvera|indmoney)|securities|broking|clearingcorp|mutualfund/;
 
 function movedTo(text: string, merchant: string): Moved | undefined {
   if (LITE_TOP_UP.test(text)) return 'wallet';
   if (CARD_BILL_PAYEE.test(merchant)) return 'card bill';
   if (/^self$/i.test(merchant)) return 'own account';
+  if (INVESTED_PAYEE.test(merchant.toLowerCase().replace(/[^a-z]/g, ''))) return 'invested';
   const line = text.replace(/\s+/g, ' ').toLowerCase();
   return /\bspent\b/.test(line) ? undefined : MOVED.find(([kind, p]) => p.test(line) && !(kind === 'invested' && knownPayee(merchant)))?.[0];
 }
@@ -213,7 +216,8 @@ function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsRev
   if (CASH.test(text)) return { merchant: 'ATM cash', categoryId: NO_BUDGET, needsReview: true };
   const merchant = payeeIn(text);
   const place = placeOf(merchant);
-  return { merchant: place?.name || merchant || 'Unknown payee', categoryId: place?.categoryId ?? NO_BUDGET, ...(!place?.sure && { needsReview: true }) };
+  // A name the rules only guess at stays as the bank wrote it, so better rules and AI can read it later.
+  return { merchant: (place?.sure ? place.name : merchant) || 'Unknown payee', categoryId: place?.categoryId ?? NO_BUDGET, ...(!place?.sure && { needsReview: true }) };
 }
 
 /** Shops that write about an order, by the name they send under. */

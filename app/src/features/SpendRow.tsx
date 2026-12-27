@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { clock, rupees, shortDate } from '../core/format.ts';
+import { placeFor } from '../core/merchants.ts';
 import type { Category, Skip, Spend } from '../core/types.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -10,6 +11,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { CategoryBadge, SavedBadge, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 import { Fold } from './start/Fold.tsx';
+import { looseBadge } from './Where.tsx';
 import { Chips } from './start/Rows.tsx';
 
 const box = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderColor: c.line } as const;
@@ -23,9 +25,9 @@ export function SpendRow({ s, category, withDate }: { s: Spend; category?: Categ
   const d = new Date(s.at);
   const inside = (
     <>
-      <CategoryBadge icon={category?.icon ?? 'other'} />
+      {category ? <CategoryBadge icon={category.icon} /> : looseBadge(s)}
       <View style={{ flex: 1 }}>
-        <T w="m" numberOfLines={1}>{s.merchant}</T>
+        <T w="m" numberOfLines={1}>{s.source === 'plan' ? s.merchant : placeFor(s)?.name ?? s.merchant}</T>
         <T size="small" color={c.sub}>{[s.item, withDate && shortDate(d, lang), s.source !== 'plan' && clock(d, lang), !s.item && copy.spend.from[s.source]].filter(Boolean).join(', ')}</T>
         {s.refunded ? <T size="small" color={c.saved}>{whereCopy[lang].back(s.refunded.amount)}</T> : null}
         {s.shared ? <T size="small" color={c.sub}>{know.part(s.shared.paid, s.shared.people)}</T> : null}

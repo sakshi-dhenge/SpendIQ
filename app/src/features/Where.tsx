@@ -1,75 +1,119 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { rupees } from '../core/format.ts';
-import type { Kind } from '../core/merchants.ts';
-import type { Where } from '../core/where.ts';
+import { NO_BUDGET } from '../core/merchants.ts';
+import type { Category, CategoryIcon, Spend } from '../core/types.ts';
+import { looseOf, type Loose, type Split, type SplitPlace } from '../core/where.ts';
+import { categoryWords } from '../i18n/words.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Badge, Bar, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { c, categoryColour } from '../ui/tokens.ts';
-import type { CategoryIcon } from '../core/types.ts';
+import { Badge, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { c, categoryColour, partColour } from '../ui/tokens.ts';
 import { Fold } from './start/Fold.tsx';
 
-const LOOK: Record<Kind, [IconName, CategoryIcon]> = {
-  food_app: ['food', 'food'], eating_out: ['food', 'food'], quick: ['groceries', 'groceries'], grocery: ['groceries', 'groceries'],
-  online: ['shopping', 'shopping'], store: ['store', 'shopping'], cab: ['car', 'travel'], travel: ['travel', 'travel'], fuel: ['fuel', 'travel'],
-  health: ['heart', 'other'], fun: ['ticket', 'other'], subscription: ['repeat', 'bills'], bills: ['bills', 'bills'], finance: ['bank', 'bills'],
-  person: ['user', 'other'], cash: ['cash', 'other'], local: ['pin', 'other'],
+const LOOK: Record<Loose, [IconName, CategoryIcon]> = {
+  health: ['heart', 'other'], fun: ['ticket', 'other'], bills: ['bills', 'bills'], people: ['user', 'other'], cash: ['cash', 'other'], local: ['store', 'other'], unsorted: ['search', 'other'],
 };
+/** The picture for a payment no budget covers. */
+export const looseBadge = (s: Spend) => { const [icon, look] = LOOK[looseOf(s) ?? 'unsorted']; return <Badge icon={icon} bg={categoryColour[look].bg} fg={categoryColour[look].fg} />; };
+const colourOf = (id: string) => partColour[id] ?? partColour.local;
 
-/** One kind of place. `most` is what the longest bar stands for, so that all of them can be compared. */
-export function KindRow({ row, most, first, opened }: { row: Where[number]; most: number; first?: boolean; opened?: boolean }) {
+function useNames(categories: Category[]) {
+  const { lang } = useCopy();
+  const say = whereCopy[lang];
+  return (id: string) => { const k = categories.find((x) => x.id === id); return k ? categoryWords(lang, k).name : say.loose[id as Loose] ?? categoryWords(lang, { id, name: id.charAt(0).toUpperCase() + id.slice(1) }).name; };
+}
+
+/** The whole month as one line. Parts too thin to see still get a sliver, so nothing disappears. */
+export function SplitBar({ rows, height = 14 }: { rows: Split; height?: number }) {
+  const all = rows.reduce((n, r) => n + r.total, 0);
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', height, gap: 2, borderRadius: height / 2, overflow: 'hidden' }}>
+      {rows.map((r) => <View key={r.id} style={{ flexGrow: Math.max(r.total / all, 0.012), flexBasis: 0, backgroundColor: colourOf(r.id) }} />)}
+    </View>
+  );
+}
+
+export type Move = (p: SplitPlace, categoryId: string, name: string) => void;
+
+/** What it went on. Opens to the places. */
+export function SplitRow({ row, all, categories, first, onMove }: { row: Split[number]; all: number; categories: Category[]; first?: boolean; onMove: Move }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
   const still = useReducedMotion();
-  const [open, setOpen] = useState(!!opened);
-  const [icon, colour] = LOOK[row.kind];
-  const names = row.places.slice(0, 2).map((p) => p.name).join(', ');
-  const rest = row.places.length - 2;
+  const [open, setOpen] = useState(false);
+  const name = useNames(categories)(row.id);
+  const icon = categories.find((k) => k.id === row.id)?.icon ?? (row.id in categoryColour ? (row.id as CategoryIcon) : undefined);
+  const [sign, look] = icon ? [icon, icon] as const : LOOK[row.id as Loose];
+  const rest = row.places.length - 3;
+  const share = Math.round((row.total / all) * 100);
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderColor: c.line }}>
-      <Tap aria-expanded={open} accessibilityLabel={`${say.kinds[row.kind]}, ${rupees(row.total)}, ${say.times(row.kind, row.count)}`} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
-        <Badge icon={icon} bg={categoryColour[colour].bg} fg={categoryColour[colour].fg} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={{ flexDirection: 'row', gap: 12 }}><T w="m" style={{ flex: 1 }} numberOfLines={1}>{say.kinds[row.kind]}</T><T w="s">{rupees(row.total)}</T></View>
-          <T size="small" color={c.sub} numberOfLines={1}>{open ? say.times(row.kind, row.count) : `${names}${rest > 0 ? ` +${rest}` : ''}`}</T>
-          <View style={{ marginTop: 5 }}><Bar fraction={row.total / most} color={c.spend} height={5} /></View>
+      <Tap aria-expanded={open} accessibilityLabel={`${name}, ${rupees(row.total)}, ${share}%`} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 12 }}>
+        <View>
+          <Badge icon={sign} bg={categoryColour[look].bg} fg={categoryColour[look].fg} />
+          <View style={{ position: 'absolute', right: -3, bottom: -3, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: c.card, backgroundColor: colourOf(row.id) }} />
         </View>
-        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View>
+        <View style={{ flex: 1 }}>
+          <T w="s">{name}</T>
+          <T size="small" color={c.sub} numberOfLines={1}>{`${row.places.slice(0, 3).map((p) => p.name).join(', ')}${rest > 0 ? ` +${rest}` : ''}`}</T>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}><T w="s">{rupees(row.total)}</T><T size="small" color={c.sub}>{share ? `${share}%` : '<1%'}</T></View>
+        <View style={{ marginLeft: -4, transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View>
       </Tap>
       <Fold open={open} still={still}>
-        <View style={{ paddingLeft: 48, paddingRight: 28, paddingBottom: 14, gap: 12 }}>
-          {row.places.map((p) => (
-            <View key={p.name} style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <T w="m" numberOfLines={1}>{p.name}</T>
-                <T size="small" color={c.sub}>{p.count > 1 ? say.each(say.times(row.kind, p.count), Math.round(p.total / p.count)) : say.times(row.kind, 1)}</T>
-              </View>
-              <T w="m">{rupees(p.total)}</T>
-            </View>
-          ))}
+        <View style={{ paddingLeft: 48, paddingBottom: 12 }}>
+          {row.id === 'unsorted' ? <T size="small" color={c.sub} style={{ paddingBottom: 4 }}>{say.move.hint}</T> : null}
+          {row.places.map((p) => <PlaceRow key={p.name} p={p} group={row.id} categories={categories} onMove={onMove} />)}
         </View>
       </Fold>
     </View>
   );
 }
 
-/** The three largest, for a page that is about something else. */
-export function WhereTop({ rows }: { rows: Where }) {
+/** One place. Tapping it offers to file it elsewhere, which then holds for every payment to it. */
+function PlaceRow({ p, group, categories, onMove }: { p: SplitPlace; group: string; categories: Category[]; onMove: Move }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
+  const still = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const note = [say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ');
+  const budgets = categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name }));
+  // Something no budget covers has no budget to leave.
+  const choices = budgets.some((k) => k.id === group) ? [...budgets.filter((k) => k.id !== group), { id: NO_BUDGET, name: say.move.none }] : budgets;
   return (
-    <View style={{ gap: 12 }}>
-      {rows.slice(0, 3).map((r) => (
-        <View key={r.kind} style={{ gap: 5 }}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <T style={{ flex: 1 }} numberOfLines={1}>{say.kinds[r.kind]}<T color={c.sub}>{`  ${r.places[0].name}`}</T></T>
-            <T w="m">{rupees(r.total)}</T>
+    <View>
+      <Tap aria-expanded={open} accessibilityHint={say.move.to(p.name)} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', gap: 12, minHeight: 48, paddingVertical: 6, paddingRight: 28 }}>
+        <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{p.name}</T><T size="small" color={c.sub}>{note}</T></View>
+        <T w="m">{rupees(p.total)}</T>
+      </Tap>
+      <Fold open={open} still={still}>
+        <View style={{ gap: 8, paddingBottom: 14 }}>
+          <T size="small" color={c.sub}>{say.move.to(p.name)}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {choices.map((k) => <Tap key={k.id} onPress={() => onMove(p, k.id, k.name)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s" style={{ fontSize: 14 }}>{k.name}</T></Tap>)}
           </View>
-          <Bar fraction={r.total / rows[0].total} color={c.spend} height={5} />
         </View>
-      ))}
+      </Fold>
+    </View>
+  );
+}
+
+/** The split at a glance, for a page that is about something else. */
+export function SplitTop({ rows, categories }: { rows: Split; categories: Category[] }) {
+  const nameOf = useNames(categories);
+  return (
+    <View style={{ gap: 14 }}>
+      <SplitBar rows={rows} height={12} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
+        {rows.slice(0, 4).map((r) => (
+          <View key={r.id} style={{ width: '50%', flexDirection: 'row', gap: 8, paddingRight: 8 }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, marginTop: 6, backgroundColor: colourOf(r.id) }} />
+            <View style={{ flex: 1 }}><T size="small" color={c.sub} numberOfLines={1}>{nameOf(r.id)}</T><T w="s">{rupees(r.total)}</T></View>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spendFromMessage } from './bankMessages.ts';
-import { importMessages, type MessageLedger } from './messageImport.ts';
+import { importMessages, READER, type MessageLedger } from './messageImport.ts';
 import { knownPayee } from './merchants.ts';
 import { mergeSpends } from './money.ts';
 import { paidOf } from './share.ts';
@@ -119,11 +119,11 @@ test('short names of shops do not match people', () => {
 const NOW = new Date('2026-12-26T18:00:00').getTime();
 function ledgerWith(start: Partial<MessageLedger & { spends: Spend[] }> = {}) {
   const l: MessageLedger & { spends: Spend[] } = {
-    ready: true, demo: false, spends: [], readMessages: true, messagesReadAt: 0,
+    ready: true, demo: false, spends: [], readMessages: true, messagesReadAt: 0, readBy: READER,
     importSpends: (s, readAt, settle = (rows) => rows) => {
       const r = mergeSpends(l.spends, s);
       l.spends = settle(r.ledger);
-      if (readAt !== undefined) l.messagesReadAt = readAt;
+      if (readAt !== undefined) Object.assign(l, { messagesReadAt: readAt, readBy: READER });
       return { added: r.added.length, duplicates: r.duplicates.length };
     },
     ...start,

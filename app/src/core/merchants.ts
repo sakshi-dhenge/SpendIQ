@@ -1,4 +1,6 @@
+import { readName, SHOP_WORDS, withoutEndings } from './payeeName.ts';
 import { plain, serviceFor } from './subscriptions.ts';
+import type { Spend } from './types.ts';
 
 /** Money that left but fits none of the starting budgets: bills, cash, people. It never counts against one. */
 export const NO_BUDGET = 'other';
@@ -16,7 +18,7 @@ const budgets: Partial<Record<Kind, string>> = {
 const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['quick', 'DMart Ready', 'avenue ecommerce'],
   ['quick', 'Swiggy Instamart', 'instamart', 'swiggyinsta', 'इंस्टामार्ट', 'इन्स्टामार्ट'],
-  ['quick', 'Blinkit', 'grofers', 'blink commerce', 'blinkcomm', 'ब्लिंकिट'],
+  ['quick', 'Blinkit', 'grofers', 'blink commerce', 'blinkcomm', 'blinkmerce', 'ब्लिंकिट'],
   ['quick', 'Zepto', 'kiranakart', 'जेप्टो', 'झेप्टो'],
   ['quick', 'BigBasket', 'innovative retail', 'bbnow', 'supermarket grocery supplies'],
   ['quick', 'JioMart'],
@@ -38,7 +40,8 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['grocery', 'Spar Hypermarket'],
 
   ['food_app', 'Swiggy', 'bundl technologies', 'bundl tech', 'स्विगी', 'स्विग्गी'],
-  ['fun', 'District by Zomato', 'district tickets'],
+  ['eating_out', 'District Dining'],
+  ['fun', 'District by Zomato', 'district tickets', 'district movies', 'district events'],
   ['food_app', 'Zomato', 'eternal limited', 'eternal ltd', 'जोमैटो', 'जोमेटो', 'झोमॅटो', 'झोमाटो'],
   ['food_app', 'EatClub'],
   ['food_app', 'magicpin'],
@@ -48,8 +51,8 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['food_app', 'Behrouz Biryani', 'behrouz'],
   ['food_app', 'EatSure', 'rebel foods'],
   ['food_app', 'FreshMenu'],
-  ['eating_out', 'Domino’s', 'dominos', 'jubilant foodworks'],
-  ['eating_out', 'McDonald’s', 'mcdonalds', 'hardcastle restaurants'],
+  ['eating_out', 'Domino’s', 'dominos', 'domino s', 'domino pizza', 'jubilant foodworks'],
+  ['eating_out', 'McDonald’s', 'mcdonalds', 'mcdonald', 'hardcastle restaurants'],
   ['eating_out', 'KFC'],
   ['eating_out', 'Burger King', 'restaurant brands asia'],
   ['eating_out', 'Pizza Hut'],
@@ -71,7 +74,8 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['eating_out', 'Taco Bell'],
   ['eating_out', 'California Burrito'],
   ['eating_out', 'Theobroma'],
-  ['eating_out', 'Baskin Robbins'],
+  ['eating_out', 'Baskin Robbins', 'baskin robins'],
+  ['eating_out', 'Monginis'],
   ['eating_out', 'Naturals Ice Cream', 'natural ice cream'],
   ['eating_out', 'NIC Ice Creams'],
   ['eating_out', 'Belgian Waffle'],
@@ -136,10 +140,11 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['store', 'Sangeetha Mobiles'],
   ['store', 'H&M', 'h and m'],
   ['store', 'Apple Store', 'apple retail'],
+  ['store', 'Mr DIY'],
   ['store', 'Samsung Store', 'samsung smart'],
 
   ['travel', 'FASTag'],
-  ['cab', 'Uber', 'uberrides', 'uber trip', 'उबर', 'ऊबर'],
+  ['cab', 'Uber', 'uberraides', 'uberrides', 'uber trip', 'उबर', 'ऊबर'],
   ['cab', 'Ola', 'olacabs', 'ani technologies', 'olamoney', 'ओला'],
   ['cab', 'Rapido', 'roppen', 'रैपिडो', 'रॅपिडो'],
   ['cab', 'Namma Yatri'],
@@ -255,11 +260,24 @@ const payees = brands.map(([kind, name, ...aliases]) => ({
   kind, name, keys: [name, ...aliases].map((s) => plain(s).replaceAll(' ', '')),
 }));
 
+export const budgetOfKind = (kind: Kind): string => budgets[kind] ?? NO_BUDGET;
+
 function place(name: string, kind: Kind, sure: boolean): Place {
-  return { name, kind, categoryId: budgets[kind] ?? NO_BUDGET, sure };
+  return { name, kind, categoryId: budgetOfKind(kind), sure };
 }
 
-// Match whole words or whole runs ("D MART", "bigbasket"). Short prefixes would turn Uberoi into Uber.
+/** What may follow a short brand in a joined name. Without it, "Olavakkodstores" would be Ola. */
+const FOLLOWS = /^(?:india|systems?|technolog|digital|online|orders?|upi|pay|payments?|pvt|priv|ltd|limited|cabs?|rides?|trips?|eats|money|e?retail|marketplace|tech|services?|web|internet|mobile|tourism|hotels?|flights?|trains?|bus|restaurants?|cinemas?|rooms|recharge|prepaid|postpaid|foods?|stores?|outlet|showroom|\d)/;
+/** Longer brands that also start ordinary words or people's names: "Handmade", "Tanishqsharma". */
+const ORDINARY = new Set(['subway', 'porter', 'indigo', 'handm', 'playo', 'audible', 'tanishq', 'ratnadeep']);
+
+function startsBrand(joined: string, key: string) {
+  if (!joined.startsWith(key)) return joined.length >= 12 && key.startsWith(joined);
+  const rest = joined.slice(key.length);
+  return !rest || FOLLOWS.test(rest) || (key.length >= 5 && !ORDINARY.has(key));
+}
+
+// Match whole words or whole runs ("D MART", "bigbasket"), then the start of a name that was joined or cut.
 function brandOf(said: string) {
   const words = said.split(' ');
   const keys = new Set<string>();
@@ -271,30 +289,35 @@ function brandOf(said: string) {
       keys.add(key.replace(/(?:upi|online|orders?|payments?|(?:india)?pvtltd|limited|india)\d*$/, ''));
     }
   }
-  return payees.find((b) => b.keys.some((key) => keys.has(key)));
+  const joined = withoutEndings(words.join(''));
+  return payees.find((b) => b.keys.some((key) => keys.has(key))) ??
+    payees.flatMap((b) => b.keys.filter((key) => startsBrand(joined, key)).map((key) => ({ b, key }))).sort((x, y) => y.key.length - x.key.length)[0]?.b;
 }
 
 // Surround Devanagari words with spaces too. JavaScript's \b only works for ASCII here.
 const shops: [Kind, RegExp][] = [
-  ['health', / (?:medicals?|medical ?store|chemists?|pharmacy|pharma|hospital|clinic|dental|diagnostics?|pathology|opticals|gym|fitness|healthcare) /],
   ['health', / (?:मेडिकल्स|मेडिकल|औषधालय|दवाखाना|अस्पताल|रुग्णालय|फार्मसी|हॉस्पिटल) /],
-  ['fuel', / (?:petrol|petroleum|petrolpump|diesel|fuel|cng|filling station) /],
+  ['health', / (?:eye|skin|health|heart) (?:care|clinic|hospital|institute|cent(?:re|er)) /],
+  ['health', /^ dr (?=\S+ \S)|^ dr\S* (?:\S+ )?(?:agarwal|agrawal|desai|deshmukh|deshpande|gupta|iyer|jain|joshi|kulkarni|mehta|patel|patil|rao|reddy|shah|sharma|singh|verma) /],
   ['fuel', / (?:पेट्रोल|पेट्रोलपंप|डिझेल|डीजल) /],
-  ['grocery', / (?:kirana|kiraana|grocery|groceries|super ?market|provisions?|general stores?|vegetables?|fruits?|dairy|milk|sabji|sabzi|bhaji) /],
-  ['grocery', / (?:किराना|किराणा|जनरल स्टोअर्स|डेअरी|दूध|सब्जी|भाजीपाला|भाजी) /],
+  ['eating_out', / (?:pa?av bhaji|pani puri) /],
+  ['travel', / boutique hotel /],
+  ['grocery', / (?:super market|mini market|dry fruits?|general stores?|किराना|किराणा|जनरल स्टोअर्स|डेअरी|दूध|सब्जी|भाजीपाला|भाजी) /],
   ['food_app', / (?:(?:lunch|dinner|food|snacks) (?:delivery|order)) /],
-  ['eating_out', / (?:tea|teastall|chai|chaha|coffee|cafe|café|juice|juicecorner|bakery|bakers|dhaba|dhaaba|restaurant|resto|canteen|tiffins?|mess|farsan|namkeen|sweets?|mithai|snacks?) /],
-  ['eating_out', / (?:breakfast|lunch|dinner|thali|biryani|fast ?food|dosa|idli|vada pav|pizza|momos?|ice cream) /],
-  ['eating_out', / (?:चाय|चहा|अमृततुल्य|ढाबा|मिठाई|स्वीट्स|खानावळ|नाश्ता|भोजनालय|बेकरी|वडापाव|उपहारगृह|हॉटेल) /],
-  ['cab', / (?:cabs?|taxi|rickshaw|auto ?rickshaw|रिक्षा|रिक्शा|टॅक्सी) /],
-  ['travel', / (?:metro|railways?|travels|bus ticket|parking|toll plaza|मेट्रो|रेल्वे|पार्किंग) /],
-  ['store', / (?:garments|clothing|footwear|textiles|electronics|electricals|hardware|furniture|mobiles|toys|book ?store|stationery|jewellers|मोबाइल शॉप|कपड़े|कापड|इलेक्ट्रॉनिक्स) /],
-  ['fun', / (?:cinema|multiplex|theatre|सिनेमा|चित्रपटगृह) /],
-  ['bills', / (?:broadband|electricity|recharge|water bill|gas agency|वीज बिल|बिजली बिल|रिचार्ज) /],
+  ['eating_out', / (?:tea|ice cream|fast food|pure veg|café|चाय|चहा|अमृततुल्य|ढाबा|मिठाई|स्वीट्स|खानावळ|नाश्ता|भोजनालय|बेकरी|वडापाव|उपहारगृह|हॉटेल) /],
+  ['cab', / (?:cabs?|taxi|(?:auto ?)?rickshaw|रिक्षा|रिक्शा|टॅक्सी) /],
+  ['travel', / (?:guest house|service apartments?|bus ticket|toll plaza|मेट्रो|रेल्वे|पार्किंग) /],
+  ['bills', / (?:water bill|gas agency|वीज बिल|बिजली बिल|रिचार्ज) /],
   ['subscription', / (?:subscription|video streaming|music plan|cloud storage) /],
-  ['finance', / (?:insurance|life assurance|finance|loans?|emi|विमा|बीमा) /],
-  ['local', / (?:salon|saloon|barber|haircut|beauty parlou?r|laundry|tailors?|xerox|stores?|shops?|traders|enterprises|services|pvt|ltd|limited) /],
-  ['local', / (?:सैलून|सलून|दुकान|स्टोअर्स|स्टोर|लॉन्ड्री) /],
+  ...SHOP_WORDS.map(([kind, words]): [Kind, RegExp] => [kind, new RegExp(` (?:${words.replaceAll(' ', '|')}) `)]),
+  // In India "Hotel" on a sign is a place to eat about three times in four.
+  ['travel', / hotel .*(?:inn|grand|international|regency|suites|stay) | (?:inn|stays?) /],
+  ['eating_out', / hotels? /],
+  ['eating_out', / (?:veg|hut) /],
+  ['store', / (?:कपड़े|कापड|मोबाइल शॉप|इलेक्ट्रॉनिक्स) /],
+  ['fun', / (?:सिनेमा|चित्रपटगृह) /],
+  ['finance', / (?:emi|विमा|बीमा) /],
+  ['local', / (?:beauty parlou?r|pvt|ltd|limited|सैलून|सलून|दुकान|स्टोअर्स|स्टोर|लॉन्ड्री) /],
 ];
 
 const FIRST = /^(?:ravi|rahul|asha|ramesh|suresh|priya|sneha|anjali|amit|rohit|pooja|neha|vikas|aakash|akash|aditya|arjun|रवि|रवी|अमित|अंजली|प्रिया|राहुल)(?: [\p{L}\p{M}]+){0,2}$/u;
@@ -302,8 +325,18 @@ const PERSON = /^(?:mr|mrs|ms|smt|श्रीमती) | (?:singh|shah|patel|p
 const QR = /\b(?:paytm[-.]|paytmqr|bharatpe[.-]|gpay-|phonepeqr|q\d{4,}|bqr\d)\S*|@(?:okbizaxis|paytmmerchant|pnbmerchant)\b/i;
 const GATEWAY = /^(?:(?:raz|razorpay|payu|pyu|ccavenue|paytm|cashfree)[*\/\s-]+)+/i;
 
-/** Bank narrations can carry the transfer type and a reference before the payee. Neither belongs in its name. */
+const read = new Map<string, Place | undefined>();
+/** What the name alone says. Remembered, because every screen asks about the same few hundred names. */
 export function placeOf(merchant: string): Place | undefined {
+  if (!read.has(merchant)) {
+    if (read.size > 2000) read.clear();
+    read.set(merchant, placeByRule(merchant));
+  }
+  return read.get(merchant);
+}
+
+/** Bank narrations can carry the transfer type and a reference before the payee. Neither belongs in its name. */
+function placeByRule(merchant: string): Place | undefined {
   const raw = merchant.trim().replace(/^(?:vpa|upi id)[\s:]+/i, '');
   const narration = raw.match(/^(?:(?:upi|imps)[/-])?(p2pm|p2m|p2a|p2p)[/-](?:\d+[/-])?([^/]+)/i);
   const source = narration?.[2] ?? raw;
@@ -318,8 +351,9 @@ export function placeOf(merchant: string): Place | undefined {
   const handle = source.split('@')[0];
   const name = (label || handle.replace(/[._-]+/g, ' ').replace(/\d+(?=\s|$)/g, ''))
     .replace(GATEWAY, '').replace(/\b\S*\d{4,}\S*/g, '').trim();
-  const words = plain(name);
-  const person = /^[\p{L}\p{M} .'-]+$/u.test(name) && (FIRST.test(words) || PERSON.test(words));
+  const apart = readName(name);
+  const words = plain(apart.words);
+  const person = apart.person || (/^[\p{L}\p{M} .'-]+$/u.test(name) && (FIRST.test(words) || PERSON.test(words)));
   const brand = brandOf(said);
   // Initials and first names can look exactly like shop names.
   const initials = brand?.name === 'H&M' && !/h\s*(?:&|and)\s*m/i.test(source) && said !== 'h m';
@@ -336,9 +370,14 @@ export function placeOf(merchant: string): Place | undefined {
   if (!name || qr === source) return isShop || source.includes('@') ? place('Unknown payee', 'local', false) : undefined;
   if (words === 'auto') return place(name, 'cab', false);
   const shop = shops.find(([, pattern]) => pattern.test(' ' + words + ' '));
-  if (shop) return place(name, shop[0], false);
-  if (!isShop && (narration || person)) return place(name, 'person', false);
-  if (isShop || source.includes('@')) return place(label ? name : 'Unknown payee', 'local', false);
+  if (shop) return place(apart.name, shop[0], false);
+  if (!isShop && (narration || person)) return place(apart.name, 'person', false);
+  if (isShop || source.includes('@')) return place(label ? apart.name : 'Unknown payee', 'local', false);
+}
+
+/** Where a payment went, for every screen: what the person or AI said about it first, then the rules. */
+export function placeFor(s: Pick<Spend, 'merchant' | 'place'>): Place | undefined {
+  return s.place ? place(s.place.name, s.place.kind, s.place.by === 'you') : placeOf(s.merchant);
 }
 
 /** Only recognised brands are evidence for automatic payment matching. */

@@ -11,9 +11,8 @@ export const c = {
   saved: '#0a7548',
   savedSoft: '#e2f2ea',
   low: '#8f4d00',
-  /** Nothing spent, then five shades of one colour. Violet, because green means saved and amber means running low. */
-  heat: ['#f3f4f3', '#e5e8fb', '#c7cef9', '#a1aaf6', '#5e61d2', '#3c3c94'],
-  spend: '#5e61d2',
+  /** Nothing spent, then five shades of one colour. All of them carry black words. */
+  heat: ['#f4f5f4', '#e9f8ef', '#d0f2dd', '#b2e8c7', '#8fd9ac', '#68c78f'],
 } as const;
 
 /** The pill and its card. Pure black, so it merges with the camera cutout. */
@@ -37,6 +36,12 @@ export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = 
   travel: { bg: '#f9e5ed', fg: '#952c5e' },
   bills: { bg: '#e8ecf4', fg: '#3b4f7a' },
   other: { bg: '#eceeed', fg: '#3c4441' },
+};
+
+/** Parts of one whole: four colours that stay apart for colour-blind eyes too, and greys for what no budget covers. */
+export const partColour: Record<string, string> = {
+  food: '#f0935a', groceries: '#1fa9a3', shopping: '#8274e6', travel: '#e77aa8',
+  bills: '#8494aa', people: '#a99f92', health: '#8a938f', fun: '#b3aa8a', cash: '#bcc4bf', local: '#c9cfcc', unsorted: '#dfe3e1',
 };
 
 export const radius = { card: 18, button: 14, icon: 10, night: 34 } as const;

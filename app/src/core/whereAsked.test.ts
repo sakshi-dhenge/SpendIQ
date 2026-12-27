@@ -4,7 +4,8 @@ import { routeQuestion, settle } from '../services/route.ts';
 import { answer, type AskRoute } from './ask.ts';
 import { monthState } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
-import { spentWhere, topPlaces } from './where.ts';
+import type { Spend } from './types.ts';
+import { spentWhere, splitOf, topPlaces } from './where.ts';
 
 const NOW = new Date(DEMO_NOW);
 const ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, goal: seedGoal };
@@ -13,7 +14,10 @@ const reply = (said: string, last?: AskRoute) => answer(hear(said, last) as Excl
 
 test('where the money went adds up to the month’s total on the calendar', () => {
   const rows = spentWhere(seedSpends, NOW);
-  assert.equal(rows.reduce((n, r) => n + r.total, 0), monthState(seedCategories, seedSpends, NOW).spent);
+  const budgeted = splitOf(seedSpends, seedCategories, NOW).filter((r) => seedCategories.some((c) => c.id === r.id));
+  assert.equal(budgeted.reduce((n, r) => n + r.total, 0), monthState(seedCategories, seedSpends, NOW).spent);
+  // The two places no budget covers.
+  assert.equal(rows.reduce((n, r) => n + r.total, 0), monthState(seedCategories, seedSpends, NOW).spent + 950);
   assert.deepEqual([topPlaces(rows)[0].name, topPlaces(rows)[0].total, topPlaces(rows)[0].count], ['Swiggy', 1831, 6]);
 });
 
@@ -37,4 +41,14 @@ test('“where did my money go” names the places that got the most', () => {
     assert.equal(a.open, '/where', said);
     assert.match(a.lines![0], /^Swiggy ₹1,831, 6 orders$/);
   }
+});
+
+test('the split covers every rupee once: a chosen budget wins, the name comes next, and the rest waits at the end', () => {
+  const buy = (merchant: string, amount: number, x: Partial<Spend> = {}): Spend => ({ id: merchant, merchant, amount, at: '2026-12-12T10:00:00', categoryId: 'other', source: 'sms', ...x });
+  const more = [buy('Apollo Pharmacy', 400), buy('Swiggy', 250), buy('Qwertyzon', 9000), buy('Nakshatra', 300, { categoryId: 'shopping' }), buy('Asdfghjk', 70, { place: { name: 'Asha Salon', kind: 'local', by: 'ai' } }), buy('Goa trip', 5000, { source: 'plan' })];
+  const rows = splitOf([...seedSpends, ...more], seedCategories, NOW);
+  const of = (id: string) => rows.find((r) => r.id === id)!;
+  assert.equal(rows.reduce((n, r) => n + r.total, 0), 14260 + 400 + 250 + 9000 + 300 + 70);
+  assert.deepEqual([of('health').total, of('food').total, of('shopping').total, of('local').places[0].name], [400, 5160 + 250, 2350 + 300, 'Asha Salon']);
+  assert.deepEqual([rows.at(-1)!.id, rows.at(-1)!.total], ['unsorted', 9950]);
 });

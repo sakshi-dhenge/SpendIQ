@@ -1,7 +1,7 @@
-import { placeOf, type Kind } from './merchants.ts';
+import { placeFor, placeOf, type Kind } from './merchants.ts';
 import { inMonth } from './money.ts';
 import { plain } from './subscriptions.ts';
-import type { Spend } from './types.ts';
+import type { Category, Spend } from './types.ts';
 
 export type WherePlace = { name: string; total: number; count: number; last: string };
 export type Where = { kind: Kind; total: number; count: number; places: WherePlace[] }[];
@@ -13,7 +13,7 @@ export function whereItWent(spends: Spend[], now: Date): Where {
   const groups = new Map<Kind, Map<string, WherePlace>>();
   for (const s of spends) {
     if (s.source === 'plan' || s.amount <= 0 || !inMonth(s.at, now)) continue;
-    const match = placeOf(s.merchant);
+    const match = placeFor(s);
     const kind = match?.kind ?? 'local';
     const name = match?.name ?? (s.merchant.trim() || 'Unknown payee');
     const places = groups.get(kind) ?? new Map<string, WherePlace>();
@@ -38,12 +38,44 @@ export const spentWhere = (spends: Spend[], now: Date): Where => whereItWent(spe
 
 /** Rent to a person or an electricity bill would hide everything they chose to buy, so these stand apart. */
 const APART: Kind[] = ['person', 'cash', 'bills', 'finance'];
-export const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind));
-export const apart = (rows: Where): Where => rows.filter((r) => APART.includes(r.kind));
+const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind));
 
 /** The shops and apps that got the most. A payee we can't place isn't named as one. */
 export const topPlaces = (rows: Where): (WherePlace & { kind: Kind })[] =>
   chosen(rows).filter((r) => r.kind !== 'local').flatMap((r) => r.places.map((p) => ({ ...p, kind: r.kind }))).sort((a, b) => b.total - a.total);
+
+/** What money went on when no budget covers it. `unsorted` is a payee nothing could place yet. */
+export type Loose = 'health' | 'fun' | 'bills' | 'people' | 'cash' | 'local' | 'unsorted';
+/** `from` is every spelling the bank used, so all of them move together. */
+export type SplitPlace = WherePlace & { kind?: Kind; from: string[]; by?: 'ai' | 'you' };
+/** `id` is a budget's id, or one of the above. */
+export type Split = { id: string; total: number; count: number; places: SplitPlace[] }[];
+
+const BUDGET: Partial<Record<Kind, string>> = { food_app: 'food', eating_out: 'food', quick: 'groceries', grocery: 'groceries', online: 'shopping', store: 'shopping', cab: 'travel', travel: 'travel', fuel: 'travel' };
+const LOOSE: Partial<Record<Kind, Loose>> = { health: 'health', fun: 'fun', subscription: 'bills', bills: 'bills', finance: 'bills', person: 'people', cash: 'cash' };
+
+export const looseOf = (s: Spend): Loose | undefined => { const at = placeFor(s); return (at && LOOSE[at.kind]) ?? (s.place ? 'local' : undefined); };
+
+/** The month by what it went on, and in each part where. A budget the person chose always wins over what the name says. */
+export function splitOf(spends: Spend[], categories: Category[], now: Date): Split {
+  const groups = new Map<string, Map<string, SplitPlace>>();
+  for (const s of spends) {
+    if (s.source === 'plan' || s.repeats || s.amount <= 0 || !inMonth(s.at, now)) continue;
+    const at = placeFor(s);
+    const id = categories.some((c) => c.id === s.categoryId) ? s.categoryId : (at && BUDGET[at.kind]) ?? looseOf(s) ?? 'unsorted';
+    const name = at?.name ?? (s.merchant.trim() || 'Unknown payee');
+    const places = groups.get(id) ?? new Map<string, SplitPlace>();
+    groups.set(id, places);
+    const row = places.get(plain(name) || name) ?? { name, kind: at?.kind, total: 0, count: 0, last: s.at, from: [], ...(s.place && { by: s.place.by }) };
+    places.set(plain(name) || name, { ...row, total: row.total + s.amount, count: row.count + 1, last: s.at > row.last ? s.at : row.last, from: row.from.includes(s.merchant) ? row.from : [...row.from, s.merchant] });
+  }
+  const rows = Array.from(groups, ([id, by]) => {
+    const places = [...by.values()].sort(largest);
+    return { id, total: places.reduce((n, x) => n + x.total, 0), count: places.reduce((n, x) => n + x.count, 0), places };
+  });
+  // What isn't sorted yet closes the list, however much it is.
+  return rows.sort((a, b) => Number(a.id === 'unsorted') - Number(b.id === 'unsorted') || largest(a, b));
+}
 
 /** Written without the dot below, which people and speech readers leave out as often as not. */
 const SPOKEN: [RegExp, string][] = [

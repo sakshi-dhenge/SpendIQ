@@ -4,6 +4,8 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { combinePayments, dayKey, mergeSpends, todayState, meant, withIds, type Payment } from '../core/money.ts';
+import { sortedAgain } from '../core/learned.ts';
+import { READER } from '../core/messageImport.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
@@ -33,6 +35,8 @@ type Data = {
   readMessages: boolean;
   /** When messages were last read, in epoch milliseconds. The one thing kept about them. 0 means never. */
   messagesReadAt: number;
+  /** The version of the reader that last read them. An older one means the rows are sorted and the messages read again. */
+  readBy?: number;
 };
 
 type Actions = {
@@ -60,7 +64,8 @@ type Actions = {
   dropWish(id: string): void;
   /** `settle` then puts refunds and the things bought on the payments they belong to. */
   importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
-  recategorise(id: string, categoryId: string): void;
+  /** `usePlaces` also remembers it for the payee's other payments, unless the payee is a person or has no name. Returns what takes it back. */
+  recategorise(id: string, categoryId: string): () => void;
   /** Counts only their part of a payment. Without `people`, the whole of it counts again. */
   share(id: string, people?: number): void;
   forget(traitId: string): void;
@@ -74,7 +79,7 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
@@ -82,6 +87,11 @@ export const sampleRestarted = (a: Data, b: Data) => a.demo && a.wishes !== b.wi
 
 /** The sample month has just ended, whether the person went back to the first run or straight to their own money. */
 export const sampleLeft = (a: Data, b: Data) => b.demo && b.ready && !(a.demo && a.ready);
+
+type Chosen = (s: Spend, categoryId: string) => (() => void) | undefined;
+let chosen: Chosen = () => undefined;
+/** `state/places.ts` needs this store, so it can't be imported here. */
+export const onRecategorise = (f: Chosen) => { chosen = f; };
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -159,9 +169,9 @@ function restore(s: Data): Data {
   }
   return {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
-    profile, goal, categories, spends: withIds(spends), skips, wishes, forgotten, nudgeLog,
+    profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips, wishes, forgotten, nudgeLog,
     nudges: s.nudges !== false, readMessages: s.readMessages === true,
-    messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0,
+    messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0, readBy: s.readBy,
   };
 }
 
@@ -242,10 +252,10 @@ export const useStore = create<Data & Actions>()(
         set((s) => (how === 'skip' ? undoSkip(s, gone) : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
       importSpends: (incoming, readAt, settle = (rows) => rows) => {
-        const { spends, messagesReadAt } = get();
+        const { spends } = get();
         const r = mergeSpends(spends, incoming);
         const rows = settle(r.ledger === spends ? spends : fillPlans(r.ledger, spends.length));
-        if (rows !== spends || readAt !== undefined) set({ spends: rows, messagesReadAt: readAt ?? messagesReadAt });
+        if (rows !== spends || readAt !== undefined) set({ spends: rows, ...(readAt !== undefined && { messagesReadAt: readAt, readBy: READER }) });
         return { added: r.added.length, duplicates: r.duplicates.length };
       },
       resolvePayment: (first, second, same) => {
@@ -265,8 +275,15 @@ export const useStore = create<Data & Actions>()(
           set({ spends: spends.map(s => s === b ? { ...s, possibleDuplicateOf: undefined } : s) });
         }
       },
-      recategorise: (sid, categoryId) =>
-        set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) })),
+      recategorise: (sid, categoryId) => {
+        const row = get().spends.find((x) => x.id === sid);
+        set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) }));
+        const forget = row && chosen(row, categoryId);
+        return () => {
+          forget?.();
+          set((s) => ({ spends: s.spends.map((x) => (x.id === sid && row ? { ...x, categoryId: row.categoryId, needsReview: row.needsReview, place: row.place } : x)) }));
+        };
+      },
       share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),

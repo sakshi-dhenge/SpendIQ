@@ -1,4 +1,5 @@
 import { arrivalFromMessage, orderFromMessage, refundFromMessage, spendFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
+import { sortedAgain } from './learned.ts';
 import { knownPayee } from './merchants.ts';
 import { mergeSpends } from './money.ts';
 import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
@@ -8,6 +9,9 @@ import type { Spend } from './types.ts';
 
 const DAY = 86_400_000;
 export const FIRST_READ_DAYS = 90;
+/** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
+export const READER = 2;
+const READ_AGAIN_DAYS = 35;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -18,6 +22,8 @@ export type MessageLedger = {
   readMessages: boolean;
   /** When messages were last read, in epoch milliseconds. 0 means never. */
   messagesReadAt: number;
+  /** The `READER` that read them. */
+  readBy?: number;
   importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
 };
 
@@ -27,6 +33,9 @@ const sameShop = (a: string, b: string) => {
   const [x, y] = [a, b].map((m) => plain(knownPayee(m)?.name ?? m));
   return x !== '' && x !== 'unknown payee' && x === y;
 };
+
+/** Whether the person changed anything about a payment. Then it stays, whatever the message says. */
+const touched = (s: Spend) => s.needsReview === false || !!s.shared || !!s.planned;
 
 const REFUND_DAYS = 60;
 /** The shop and the bank can both tell of one refund, some days apart. */
@@ -61,8 +70,27 @@ function settling(messages: Message[]) {
   const refunds = messages.flatMap((m) => refundFromMessage(m) ?? []);
   const orders = messages.flatMap((m) => orderFromMessage(m) ?? []);
   // The whole sum arrived under the same reference: it failed, or went to another account of theirs.
-  const wentNowhere = (s: Spend) => s.source === 'sms' && !!s.ref && arrived.get(s.ref) === paidOf(s);
+  const wentNowhere = (s: Spend) => s.source === 'sms' && !touched(s) && !!s.ref && arrived.get(s.ref) === paidOf(s);
   return (rows: Spend[]) => orders.reduce(nameThing, refunds.reduce(giveBack, rows.some(wentNowhere) ? rows.filter((s) => !wentNowhere(s)) : rows));
+}
+
+/** Puts right what an older reader made of these messages: names it misread, and payments that weren't spending. */
+function readBetter(messages: Message[]) {
+  const now = new Map<string, Spend>();
+  const gone: string[] = [];
+  for (const m of messages) {
+    const s = spendFromMessage(m);
+    if (s) now.set(s.id, s);
+    else gone.push(`sms-${m.at}-`);
+  }
+  const from = (id: string) => gone.some((start) => id.startsWith(start));
+  return (rows: Spend[]) => rows
+    .filter((s) => s.source !== 'sms' || now.has(s.id) || touched(s) || !from(s.id))
+    .map((s) => {
+      const better = s.source === 'sms' ? now.get(s.id) : undefined;
+      // What they decided about a repeating charge is kept under its name.
+      return better && better.merchant !== s.merchant && !s.repeats ? { ...s, merchant: better.merchant } : s;
+    });
 }
 
 /**
@@ -73,10 +101,13 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   const allowed = () => { const l = ledger(); return l.ready && !l.demo && l.readMessages; };
   if (!allowed()) return undefined;
   const last = Math.min(ledger().messagesReadAt, now);
-  const messages = await read(Math.max(last - OVERLAP, now - FIRST_READ_DAYS * DAY));
+  const again = last > 0 && ledger().readBy !== READER;
+  const messages = await read(Math.max(Math.min(last - OVERLAP, again ? now - READ_AGAIN_DAYS * DAY : now), now - FIRST_READ_DAYS * DAY));
   if (!allowed()) return undefined;
 
-  const settle = settling(messages);
+  const settled = settling(messages);
+  const better = again ? readBetter(messages) : undefined;
+  const settle = (rows: Spend[]) => settled(better ? sortedAgain(better(rows)) : rows);
   // Settled before too, so money that went nowhere isn't reported as added.
   return ledger().importSpends(settle(messages.flatMap((m) => spendFromMessage(m) ?? [])), now, settle).added;
 }

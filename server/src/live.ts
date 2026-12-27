@@ -6,6 +6,7 @@ import { routesOffline } from '../../app/src/services/route.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
+import { readPlaces } from './places.ts';
 import * as prompts from './prompts.ts';
 import type { Answered, Asked, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
 import { byName, readRoutes } from './routes.ts';
@@ -203,6 +204,16 @@ export class LiveProvider implements Provider {
       return readAnswered(content);
     }, () => null);
     return { heard, answer };
+  }
+
+  async places(names: string[]) {
+    const { content } = await this.#sarvam.chat({
+      model: 'sarvam-105b',
+      messages: [{ role: 'system', content: prompts.PLACES }, { role: 'user', content: JSON.stringify(names) }],
+      response_format: { type: 'json_schema', json_schema: { name: 'places', strict: true, schema: prompts.PLACES_SCHEMA } },
+      reasoning_effort: 'none', temperature: 0, max_tokens: 4096,
+    }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
+    return readPlaces(names, content);
   }
 
   async shop(said: Said, lang: Lang) {

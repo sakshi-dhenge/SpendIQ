@@ -9,13 +9,14 @@ import { ASKING, type Asking, LiveProvider } from '../src/live.ts';
 import type { AskRoute } from '../src/provider.ts';
 import { readRoutes } from '../src/routes.ts';
 import { Sarvam } from '../src/sarvam.ts';
+import { evaluatePlaces } from './places.ts';
 import { type Case, CATEGORIES, GROUPS } from './cases.ts';
 
 const RUNS = 3;
 /** Sarvam allows 50 to 60 chat calls a minute, depending on the model. */
 const EVERY_MS = 1_250;
 
-const { values } = parseArgs({ options: { live: { type: 'boolean' }, model: { type: 'string' }, thinking: { type: 'string' } } });
+const { values } = parseArgs({ options: { live: { type: 'boolean' }, places: { type: 'boolean' }, model: { type: 'string' }, thinking: { type: 'string' } } });
 const cases = Object.values(GROUPS).flat();
 
 const matches = (got: AskRoute[], want: AskRoute[]) => {
@@ -99,7 +100,11 @@ const refuse = (message: string) => {
   console.error(message);
   process.exit(2);
 };
-if (!values.live) offline();
+if (values.places) {
+  if (values.model || values.thinking) refuse('--places uses the same settings as the app.');
+  if (values.live && !process.env.SARVAM_API_KEY?.trim()) refuse('--live needs SARVAM_API_KEY. Nothing was sent.');
+  await evaluatePlaces(values.live ? new LiveProvider(new Sarvam(process.env.SARVAM_API_KEY!.trim())) : undefined);
+} else if (!values.live) offline();
 else {
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) refuse('--live needs SARVAM_API_KEY in server/.env or the environment. Nothing was sent.');

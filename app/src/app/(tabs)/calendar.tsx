@@ -5,10 +5,10 @@ import { DAYS_SHORT, monthName, rupees } from '../../core/format.ts';
 import { costlyDay, heatOf, usualDay } from '../../core/heat.ts';
 import { countable, goalName, missingStart, monthState } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
-import { chosen, spentWhere } from '../../core/where.ts';
+import { splitOf } from '../../core/where.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { SkipRow, SpendRow } from '../../features/SpendRow.tsx';
-import { WhereTop } from '../../features/Where.tsx';
+import { SplitTop } from '../../features/Where.tsx';
 import { placesCopy } from '../../i18n/places.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
@@ -18,8 +18,6 @@ import { Screen } from '../../ui/Screen.tsx';
 import { Badge, Card, T, Tap } from '../../ui/kit.tsx';
 import { c } from '../../ui/tokens.ts';
 
-/** Shades above this one carry white words. */
-const DARK = 3;
 /** The week starts on Monday here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const mark = { flexDirection: 'row', alignItems: 'center', gap: 6 } as const;
@@ -40,7 +38,7 @@ export default function Calendar() {
   const choices = useRepeatChoices((x) => x.choices);
   const usual = usualDay(spends, t);
   const costly = costlyDay(spends, t);
-  const where = chosen(spentWhere(spends, t));
+  const where = splitOf(spends, categories, t);
   const debits = running(spends, t, choices).filter((u) => u.on.getMonth() === t.getMonth());
   const on = (d: number) => inThis.filter((s) => new Date(s.at).getDate() === d);
   const sumOf = (list: { amount: number }[]) => list.reduce((n, s) => n + s.amount, 0);
@@ -75,7 +73,7 @@ export default function Calendar() {
             const unknown = d < from;
             const picked = d === sel;
             const level = later || unknown ? 0 : heatOf(n, usual);
-            const ink = level > DARK ? '#fff' : later || unknown ? c.sub : c.ink;
+            const ink = later || unknown ? c.sub : c.ink;
             const skipped = mine.some((s) => new Date(s.at).getDate() === d);
             const held = aside(d);
             const coming = d >= t.getDate() ? charge(d) : 0;
@@ -89,7 +87,7 @@ export default function Calendar() {
                     <T w={later ? 'm' : 'r'} color={later ? c.ink : ink} style={{ fontSize: 11, lineHeight: 14 }}>{says}</T>
                   </View>
                   {coming ? <View style={{ position: 'absolute', top: 2, left: 2, width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: c.ink, backgroundColor: c.card }} /> : null}
-                  {skipped ? <View style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: c.card, backgroundColor: c.saved }} /> : null}
+                  {skipped ? <View style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink }} /> : null}
                 </Tap>
               </View>
             );
@@ -105,7 +103,7 @@ export default function Calendar() {
       {/* Only the marks this month uses are explained. */}
       {mine.length || plans || debits.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, paddingHorizontal: 4 }}>
-          {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.saved }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
+          {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
           {plans ? <View style={mark}><View style={{ width: 11, height: 11, borderRadius: 3, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.ink }} /><T size="small" color={c.sub}>{p.aside}</T></View> : null}
           {debits.length ? <View style={mark}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink }} /><T size="small" color={c.sub}>{p.charge}</T></View> : null}
         </View>
@@ -135,7 +133,7 @@ export default function Calendar() {
         <Tap onPress={() => router.push('/where')} accessibilityLabel={`${whereCopy[lang].title}. ${whereCopy[lang].all}`}>
           <Card style={{ padding: 16, gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="s" style={{ flex: 1 }}>{whereCopy[lang].title}</T><Icon name="next" size={18} color={c.sub} /></View>
-            <WhereTop rows={where} />
+            <SplitTop rows={where} categories={categories} />
           </Card>
         </Tap>
       ) : null}

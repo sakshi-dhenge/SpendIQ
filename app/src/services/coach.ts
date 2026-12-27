@@ -8,7 +8,7 @@ import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import { routesOffline } from './route.ts';
 import { askOnce, onlyTheirs } from './samples.ts';
-import type { Coach, Said } from './types.ts';
+import { samplePlaces, type Coach, type Said } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const SAMPLE = { 'en-IN': 'Chicken biryani, five hundred rupees', 'hi-IN': 'चिकन बिरयानी, पाँच सौ रुपये', 'mr-IN': 'चिकन बिर्याणी, पाच सौ रुपये' } as const;
@@ -18,6 +18,10 @@ const textOf = (s: Said, fallback: string) => (s.kind === 'text' ? s.text : fall
 /** Runs with no server or key. Typed input is really parsed; audio returns a sample sentence. */
 const mock: Coach = {
   mode: 'mock',
+  async places(names) {
+    if (!useStore.getState().demo) throw new Error('Sorting needs a live server');
+    return samplePlaces(names);
+  },
   async understand(said, lang, cats) {
     return parsePurchase(textOf(said, SAMPLE[lang]), cats);
   },
@@ -54,6 +58,15 @@ function connected(url: string): Coach {
   });
   // Asked ahead of time, so nobody waits for it after speaking.
   void samples().catch(() => {});
-  return onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN), () => useStore.getState().demo, samples);
+  const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN), () => useStore.getState().demo, samples);
+  return {
+    ...live,
+    async places(names) {
+      // The sample month's shops are made up, so a live server may really sort them.
+      const demo = useStore.getState().demo;
+      if (await samples()) { if (demo) return samplePlaces(names); throw new Error('Sorting needs a live server'); }
+      return demo ? live.places(names).catch(() => samplePlaces(names)) : live.places(names);
+    },
+  };
 }
 export const coach: Coach = server ? connected(server) : mock;

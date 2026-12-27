@@ -11,7 +11,7 @@ import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
 import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState, todayState } from './money.ts';
 import { monthOf } from './month.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
-import { placeOf } from './merchants.ts';
+import { placeFor } from './merchants.ts';
 import { spentWhere, topPlaces } from './where.ts';
 import { plain, serviceFor } from './subscriptions.ts';
 import { whereCopy } from '../i18n/where.ts';
@@ -166,7 +166,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const say = planCopy[lang];
     const [from, to] = span(route.period, now);
     const c = l.categories.find((x) => x.id === route.categoryId);
-    const all = l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to && (route.place ? placeOf(x.merchant)?.name === route.place : c ? x.categoryId === c.id : l.categories.some((k) => k.id === x.categoryId) && !x.repeats));
+    const all = l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to && (route.place ? placeFor(x)?.name === route.place : c ? x.categoryId === c.id : l.categories.some((k) => k.id === x.categoryId) && !x.repeats));
     const top = [...all].sort((x, y) => y.amount - x.amount)[0];
     return {
       headline: rupees(all.reduce((n, x) => n + x.amount, 0)), after: route.place ? whereCopy[lang].at(route.place, say.periods[route.period]) : say.spent(c && categoryWords(lang, c), say.periods[route.period]), fraction: 0, tone: 'plain',

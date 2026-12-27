@@ -70,7 +70,7 @@ test('money is grouped the Indian way', () => {
 test('answers come from the ledger', () => {
   const l = { categories: seedCategories, spends: seedSpends, skips: seedSkips, goal: seedGoal };
   assert.equal(answer({ kind: 'category_left', categoryId: 'food' }, l, now).headline, '₹840');
-  assert.match(answer({ kind: 'top_category' }, l, now).text, /Food is 39%.*₹4,100/);
+  assert.match(answer({ kind: 'top_category' }, l, now).text, /Food is 36%.*₹4,100/);
   assert.equal(answer({ kind: 'goal' }, l, now).headline, '₹13,250');
 });
 

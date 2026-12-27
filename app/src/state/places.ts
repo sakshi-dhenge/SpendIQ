@@ -1,0 +1,129 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { isOnePayee, leftOver, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
+import type { Kind } from '../core/merchants.ts';
+import { inMonth } from '../core/money.ts';
+import { coach } from '../services/coach.ts';
+import { merchantName } from '../services/types.ts';
+import { now, onRecategorise, sampleRestarted, useStore } from './store.ts';
+
+type Data = {
+  /** By `payeeKey`. */
+  learned: Record<string, Learned>;
+  /** Names AI has already seen, so one it couldn't tell is never sent twice. */
+  asked: string[];
+};
+type State = Data & {
+  busy: boolean;
+  /** Asks AI about the names left over that it hasn't seen, and returns how many it placed. It runs by itself and never fails loudly. */
+  sort(): Promise<number>;
+  /**
+   * One answer covers every payment to this payee, past and future. For a person, or a payee without a name, it covers this
+   * month's only. `categoryId: 'other'` means no budget. Returns what takes it back.
+   */
+  teach(merchant: string, to: { categoryId: string; kind?: Kind }): () => void;
+};
+
+const empty: Data = { learned: {}, asked: [] };
+/** The most the server takes at once. */
+const AT_ONCE = 40;
+
+/** The sample month and their own month never share an answer, even one that was on its way. */
+let month = 0;
+/** After a failure it waits until the app is opened again. */
+let failed = false;
+
+function settle() {
+  const { spends } = useStore.getState();
+  const rows = withLearned(spends, usePlaces.getState().learned);
+  if (rows !== spends) useStore.setState({ spends: rows });
+}
+
+function unasked(): string[] {
+  const seen = new Set(usePlaces.getState().asked);
+  return leftOver(useStore.getState().spends, now()).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m)));
+}
+
+/** What is known about payees beyond the rules. It stays on this phone. */
+export const usePlaces = create<State>()(
+  persist(
+    (set, get) => ({
+      ...empty,
+      busy: false,
+      sort: async () => {
+        if (get().busy || failed || !useStore.getState().ready) return 0;
+        const mine = month;
+        let placed = 0;
+        // Payments that arrive while AI is thinking are asked about next.
+        for (let names = unasked(); names.length; names = unasked()) {
+          const sent = names.slice(0, AT_ONCE);
+          set({ busy: true });
+          const answer = await coach.places(sent).catch(() => undefined);
+          if (mine !== month) return 0;
+          if (!answer) {
+            failed = true;
+            break;
+          }
+          const found = answer.filter((p) => sent.includes(p.said) && p.kind !== 'person' && p.kind !== 'cash');
+          set((s) => ({
+            asked: [...s.asked, ...sent.map(payeeKey)],
+            // Something they moved while AI was thinking stays.
+            learned: { ...s.learned, ...Object.fromEntries(found.filter((p) => s.learned[payeeKey(p.said)]?.by !== 'you').map((p) => [payeeKey(p.said), { name: p.name, kind: p.kind, by: 'ai' as const }])) },
+          }));
+          settle();
+          placed += found.length;
+        }
+        set({ busy: false });
+        return placed;
+      },
+      teach: (merchant, { categoryId, kind }) => {
+        const key = payeeKey(merchant);
+        const { spends, categories } = useStore.getState();
+        const same = spends.filter((s) => payeeKey(s.merchant) === key && s.source !== 'plan');
+        const before = new Map(same.map((s) => [s.id, s]));
+        const had = get().learned[key];
+        if (same.length ? same.some(isOnePayee) : isOnePayee({ merchant, source: 'sms' })) {
+          set((s) => ({ learned: { ...s.learned, [key]: lesson(merchant, categoryId, categories.find((c) => c.id === categoryId)?.icon, kind, had) } }));
+          settle();
+        }
+        const only = new Set(same.filter((s) => !isOnePayee(s) && !s.repeats && inMonth(s.at, now())).map((s) => s.id));
+        if (only.size) useStore.setState((s) => ({ spends: s.spends.map((x) => (only.has(x.id) ? { ...x, categoryId, needsReview: false } : x)) }));
+        return () => {
+          set(({ learned: { [key]: _, ...rest } }) => ({ learned: had ? { ...rest, [key]: had } : rest }));
+          useStore.setState((s) => ({ spends: s.spends.map((x) => { const was = before.get(x.id); return was ? { ...x, categoryId: was.categoryId, needsReview: was.needsReview, place: was.place } : x; }) }));
+        };
+      },
+    }),
+    // `busy` is never saved, or a call cut off by closing the app would stop every later one.
+    { name: 'spendiq-places', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: ({ learned, asked }) => ({ learned, asked }) },
+  ),
+);
+
+onRecategorise((s, categoryId) => (isOnePayee(s) ? usePlaces.getState().teach(s.merchant, { categoryId }) : undefined));
+
+/** New payments get what is already known, and AI is asked about the rest. */
+function arrived() {
+  if (!useStore.persist.hasHydrated() || !usePlaces.persist.hasHydrated()) return;
+  settle();
+  void usePlaces.getState().sort();
+}
+function opened() {
+  failed = false;
+  arrived();
+}
+
+useStore.subscribe((a, b) => {
+  if (!useStore.persist.hasHydrated() || !usePlaces.persist.hasHydrated()) return;
+  // Starting the sample month again, or leaving it, also forgets what was learned there.
+  if (sampleRestarted(a, b) || a.demo !== b.demo) {
+    month++;
+    usePlaces.setState({ ...empty, busy: false });
+    opened();
+  } else if (a.spends.length > b.spends.length || a.readBy !== b.readBy || a.ready !== b.ready) arrived();
+});
+useStore.persist.onFinishHydration(opened);
+usePlaces.persist.onFinishHydration(opened);
+AppState.addEventListener('change', (state) => { if (state === 'active') opened(); });
+opened();

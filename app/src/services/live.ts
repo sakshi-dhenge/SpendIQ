@@ -5,7 +5,7 @@ import type { Intent, Lang, Spend } from '../core/types.ts';
 import { playMp3, uploadPart } from '../voice/audio';
 import type { Playing } from '../voice/player.ts';
 import { phoneVoice } from './phoneVoice.ts';
-import type { Asked, CategoryHint, Coach, Said } from './types.ts';
+import { merchantName, type Asked, type CategoryHint, type Coach, type PlaceMatch, type Said } from './types.ts';
 
 /** Longer than the server's own limit of 16 seconds, with time to send the recording. */
 const HEAR_MS = 21_000;
@@ -77,6 +77,15 @@ export function liveCoach(url: string, token?: string): Coach {
     understand: async (said, lang, cats) => post('/v1/purchase', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Intent>),
     route: async (said, lang, cats) => post('/v1/ask', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Asked>),
     answer: async (said, lang, asked) => post('/v1/answer', await saidForm(said, lang, { asked }), HEAR_MS, (r) => r.json() as Promise<Answered>),
+    async places(names) {
+      const batch = [...new Set(names.filter(merchantName))];
+      if (!batch.length) return [];
+      return post('/v1/places', JSON.stringify({ names: batch }), HEAR_MS, async (r) => {
+        const body = await r.json() as { places: PlaceMatch[] };
+        if (!Array.isArray(body?.places)) throw new Error('Invalid places reply');
+        return body.places;
+      });
+    },
     async shop(ask, lang, facts, onEvent) {
       const form = new FormData();
       form.append(ask.kind, ask.kind === 'text' ? ask.text : JSON.stringify(ask.job, (k, v) => (k === 'assumedPack' ? undefined : v)));

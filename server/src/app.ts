@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
+import { merchantName } from '../../app/src/services/types.ts';
 import { ApiError } from './errors.ts';
 import { type Allow, dailyLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
@@ -25,6 +26,7 @@ const topic = z.enum(['goal', 'money']);
 const kind = z.enum(['statement', 'upi_lite', 'receipt']);
 // These sizes keep Dictate's output_rules under its 4,000 character limit.
 const categories = z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(80) })).min(1).max(30);
+const payees = z.strictObject({ names: z.array(z.string()).min(1).max(40).pipe(z.array(z.string().refine(merchantName))) });
 const speech = z.object({ text: z.string().trim().min(1).max(600), lang });
 
 // Browsers and phones label some voice recordings as video.
@@ -155,6 +157,13 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
     const said = await readSaid(form);
     await reserve();
     return c.json(await provider.answer(said, language, asked));
+  });
+
+  app.post('/v1/places', async (c) => {
+    const body = check(payees, await c.req.json().catch(() => undefined), 'Send 1 to 40 merchant names of up to 60 characters each.');
+    await reserve();
+    c.header('Cache-Control', 'no-store');
+    return c.json({ places: await provider.places([...new Set(body.names)]) });
   });
 
   app.post('/v1/shop', async (c) => {

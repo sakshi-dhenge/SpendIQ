@@ -27,6 +27,12 @@ const jobResult = z.object({ status: z.string(), result: z.unknown(), annotation
 
 type Call = { method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; deadline?: number; retry?: boolean };
 
+type Chat = {
+  model: 'sarvam-105b' | 'sarvam-105b-conversations';
+  messages: { role: 'system' | 'user'; content: string }[];
+  [key: string]: unknown;
+};
+
 export type SarvamOptions = { fetch?: typeof fetch; wait?: (ms: number) => Promise<void> };
 
 const json = (body: unknown) => ({ body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
@@ -60,8 +66,8 @@ export class Sarvam {
     return this.#json('/speech-to-text', { body, timeoutMs: 12_000, deadline }, transcribed);
   }
 
-  async chat(request: { model: 'sarvam-105b' | 'sarvam-105b-conversations'; messages: { role: 'system' | 'user'; content: string }[]; [key: string]: unknown }, deadline?: number) {
-    const { choices } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000, deadline }, chatted);
+  async chat(request: Chat, deadline?: number, options: Partial<Pick<Call, 'retry' | 'timeoutMs'>> = {}) {
+    const { choices } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000, deadline, ...options }, chatted);
     return choices[0].message;
   }
 
@@ -136,7 +142,9 @@ export class Sarvam {
       } finally {
         clearTimeout(timer);
       }
-      console.warn(`sarvam ${path.replace(/job\/(?!extract)[^/]+/, 'job/:id')} ${failure.status} ${failure.code}`);
+      // Untrusted upstream codes on chat calls can echo a merchant name.
+      const code = path === '/v2/chat/completions' ? '' : ` ${failure.code}`;
+      console.warn(`sarvam ${path.replace(/job\/(?!extract)[^/]+/, 'job/:id')} ${failure.status}${code}`);
       const delay = retryDelay(failure);
       if (attempt > 0 || call.retry === false || delay === undefined) throw toApiError(failure);
       if (call.deadline && Date.now() + delay >= call.deadline) throw toApiError(failure);

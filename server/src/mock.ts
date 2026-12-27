@@ -1,4 +1,5 @@
 import { offlineJob } from '../../app/src/core/shopJob.ts';
+import { samplePlaces } from '../../app/src/services/types.ts';
 import { routesOffline } from '../../app/src/services/route.ts';
 import { guessCategory, parsePurchase } from '../../app/src/services/parse.ts';
 import { type Row, toSpend } from './documents.ts';
@@ -51,6 +52,8 @@ export const mockProvider: Provider = {
 
   // The app reads the words with its own offline reader.
   answer: async (said, _lang, asked) => ({ heard: typeof said === 'string' ? said : SAMPLE_ANSWERS[asked], answer: null }),
+
+  places: async (names) => samplePlaces(names),
 
   shop: async (said) => {
     const heard = typeof said === 'string' ? said : 'Doodh, ande aur bread, aaj raat kahan sasta padega?';

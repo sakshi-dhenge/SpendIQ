@@ -1,3 +1,5 @@
+import type { Kind } from './merchants.ts';
+
 /** Whole rupees everywhere. Dates are local ISO days (YYYY-MM-DD) or ISO timestamps. */
 export type Lang = 'en-IN' | 'hi-IN' | 'mr-IN';
 
@@ -34,6 +36,8 @@ export type Spend = {
   item?: string;
   /** Money that came back, already taken off `amount`. `ids` are the messages that said so. */
   refunded?: { amount: number; ids: string[] };
+  /** Where it was paid, when the rules can't tell from the name: read by AI, or told by the person. `merchant` stays as the bank wrote it. */
+  place?: { name: string; kind: Kind; by: 'ai' | 'you' };
 };
 
 export type Skip = {

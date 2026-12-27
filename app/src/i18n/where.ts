@@ -1,6 +1,7 @@
 import { count, rupees } from '../core/format.ts';
 import type { Kind } from '../core/merchants.ts';
 import type { Lang } from '../core/types.ts';
+import type { Loose } from '../core/where.ts';
 
 const ORDERS: Kind[] = ['food_app', 'quick', 'online'];
 const pays = (one: { order: string; ride: string; pay: string }) => (kind: Kind, n: number) => `${n} ${ORDERS.includes(kind) ? one.order : kind === 'cab' ? one.ride : one.pay}`;
@@ -11,16 +12,17 @@ const en = {
   all: 'See every place',
   none: 'Nothing spent yet this month',
   spentIn: (month: string) => `spent in ${month}`,
-  kinds: {
-    food_app: 'Food apps', eating_out: 'Eating out', quick: 'Delivered groceries', grocery: 'Grocery shops', online: 'Online shopping', store: 'Shops', cab: 'Cabs and autos',
-    travel: 'Travel', fuel: 'Fuel', health: 'Health', fun: 'Movies and fun', subscription: 'Subscriptions', bills: 'Bills', finance: 'Loans and insurance', person: 'People', cash: 'Cash', local: 'Other places',
-  } as Record<Kind, string>,
   times: (kind: Kind, n: number) => count(n, ORDERS.includes(kind) ? 'order' : kind === 'cab' ? 'ride' : 'payment'),
   most: (name: string, total: number, times: string) => `Of shops and apps, ${name} got the most: ${rupees(total)} in ${times}.`,
-  each: (times: string, n: number) => `${times}, about ${rupees(n)} each`,
   line: (name: string, total: number, times: string) => `${name} ${rupees(total)}, ${times}`,
-  outside: (n: number) => `${rupees(n)} of it has no budget.`,
-  apart: 'People, cash and bills',
+  loose: { health: 'Health', fun: 'Movies and fun', bills: 'Bills and loans', people: 'People', cash: 'Cash', local: 'Other shops', unsorted: 'Not sorted yet' } as Record<Loose, string>,
+  /** The kind of place, in front of how often: "App, 6 orders". */
+  tag: {
+    food_app: 'App', eating_out: 'Eating out', quick: 'Delivered', grocery: 'Shop', online: 'Online', store: 'Shop', cab: 'Ride', travel: 'Travel', fuel: 'Fuel', health: '', fun: '', subscription: 'Subscription',
+    bills: 'Bill', finance: 'Loan or insurance', person: '', cash: '', local: '',
+  } as Record<Kind, string>,
+  budgets: (n: number) => `Your budgets cover ${rupees(n)} of this.`,
+  move: { to: (name: string) => `Move ${name} to`, none: 'No budget', done: (name: string, to: string) => `${name} is in ${to} now, and will be next time.`, hint: 'Tap one to say what it is, and I’ll remember it.', ai: 'sorted by AI' },
   regular: 'Regular payments',
   regularNote: 'Kept apart from your budgets',
   /** A refund, already taken off the payment. */
@@ -34,16 +36,16 @@ const hi: WhereCopy = {
   all: 'हर जगह देखें',
   none: 'इस महीने अभी कुछ ख़र्च नहीं हुआ',
   spentIn: (month) => `${month} में ख़र्च`,
-  kinds: {
-    food_app: 'फ़ूड ऐप', eating_out: 'बाहर खाना', quick: 'घर आया किराना', grocery: 'किराना दुकानें', online: 'ऑनलाइन शॉपिंग', store: 'दुकानें', cab: 'कैब और ऑटो',
-    travel: 'सफ़र', fuel: 'पेट्रोल', health: 'सेहत', fun: 'फ़िल्में और मस्ती', subscription: 'सब्सक्रिप्शन', bills: 'बिल', finance: 'लोन और बीमा', person: 'लोग', cash: 'नकद', local: 'बाकी जगहें',
-  },
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
   most: (name, total, times) => `दुकानों और ऐप में सबसे ज़्यादा ${name} पर गए: ${times} में ${rupees(total)}।`,
-  each: (times, n) => `${times}, हर बार क़रीब ${rupees(n)}`,
   line: (name, total, times) => `${name} ${rupees(total)}, ${times}`,
-  outside: (n) => `इसमें से ${rupees(n)} किसी बजट में नहीं है।`,
-  apart: 'लोग, नकद और बिल',
+  loose: { health: 'सेहत', fun: 'फ़िल्में और मस्ती', bills: 'बिल और लोन', people: 'लोग', cash: 'नकद', local: 'बाकी दुकानें', unsorted: 'अभी तय नहीं' },
+  tag: {
+    food_app: 'ऐप', eating_out: 'बाहर खाना', quick: 'घर पर', grocery: 'दुकान', online: 'ऑनलाइन', store: 'दुकान', cab: 'सवारी', travel: 'सफ़र', fuel: 'पेट्रोल', health: '', fun: '', subscription: 'सब्सक्रिप्शन',
+    bills: 'बिल', finance: 'लोन या बीमा', person: '', cash: '', local: '',
+  },
+  budgets: (n) => `इसमें से ${rupees(n)} आपके बजट में हैं।`,
+  move: { to: (name) => `${name} को यहाँ रखें`, none: 'कोई बजट नहीं', done: (name, to) => `${name} अब ${to} में है, और आगे भी वहीं रहेगा।`, hint: 'किसी पर टैप करके बताएँ कि वह क्या है। मैं याद रखूँगा।', ai: 'AI ने छाँटा' },
   regular: 'हर महीने के पेमेंट',
   regularNote: 'आपके बजट से अलग गिने जाते हैं',
   back: (n) => `${rupees(n)} वापस आए`,
@@ -55,16 +57,16 @@ const mr: WhereCopy = {
   all: 'सगळ्या जागा पाहा',
   none: 'या महिन्यात अजून काही खर्च नाही',
   spentIn: (month) => `${month}मध्ये खर्च`,
-  kinds: {
-    food_app: 'फूड ॲप', eating_out: 'बाहेर खाणं', quick: 'घरपोच किराणा', grocery: 'किराणा दुकानं', online: 'ऑनलाइन शॉपिंग', store: 'दुकानं', cab: 'कॅब आणि ऑटो',
-    travel: 'प्रवास', fuel: 'पेट्रोल', health: 'आरोग्य', fun: 'सिनेमा आणि मजा', subscription: 'सबस्क्रिप्शन', bills: 'बिलं', finance: 'कर्ज आणि विमा', person: 'माणसं', cash: 'रोख', local: 'बाकी जागा',
-  },
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
   most: (name, total, times) => `दुकानं आणि ॲपमध्ये सर्वात जास्त ${name} वर गेले: ${times}, ${rupees(total)}.`,
-  each: (times, n) => `${times}, दर वेळी साधारण ${rupees(n)}`,
   line: (name, total, times) => `${name} ${rupees(total)}, ${times}`,
-  outside: (n) => `यातले ${rupees(n)} कोणत्याही बजेटमध्ये नाहीत.`,
-  apart: 'माणसं, रोख आणि बिलं',
+  loose: { health: 'आरोग्य', fun: 'सिनेमा आणि मजा', bills: 'बिलं आणि कर्ज', people: 'माणसं', cash: 'रोख', local: 'बाकी दुकानं', unsorted: 'अजून ठरलं नाही' },
+  tag: {
+    food_app: 'ॲप', eating_out: 'बाहेर खाणं', quick: 'घरपोच', grocery: 'दुकान', online: 'ऑनलाइन', store: 'दुकान', cab: 'राइड', travel: 'प्रवास', fuel: 'पेट्रोल', health: '', fun: '', subscription: 'सबस्क्रिप्शन',
+    bills: 'बिल', finance: 'कर्ज किंवा विमा', person: '', cash: '', local: '',
+  },
+  budgets: (n) => `यातले ${rupees(n)} तुमच्या बजेटमध्ये आहेत.`,
+  move: { to: (name) => `${name} इथे ठेवा`, none: 'बजेट नाही', done: (name, to) => `${name} आता ${to} मध्ये आहे, आणि पुढेही तिथेच राहील.`, hint: 'एखाद्यावर टॅप करून ते काय आहे ते सांगा. मी लक्षात ठेवेन.', ai: 'AI ने लावलं' },
   regular: 'दर महिन्याचे पेमेंट',
   regularNote: 'तुमच्या बजेटपासून वेगळे मोजतो',
   back: (n) => `${rupees(n)} परत आले`,

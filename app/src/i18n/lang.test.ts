@@ -110,7 +110,7 @@ test('the bank messages row is written in every language, with the time and coun
   for (const lang of NATIVE) {
     const { added, nothingNew, ...lines } = screenCopy[lang].add.messages;
     const all = [...Object.values(lines), added(1), added(12), nothingNew(clock(at('16:45'), lang))];
-    all.forEach((line) => { assert.match(line, DEVANAGARI); native(line.replace('OTP', '')); });
+    all.forEach((line) => { assert.match(line, DEVANAGARI); native(line.replace('OTP', '').replace('Sarvam', '')); });
     assert.match(added(12), /12/);
   }
 });

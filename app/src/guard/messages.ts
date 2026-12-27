@@ -2,6 +2,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { importMessages } from '../core/messageImport.ts';
 import { dayKey } from '../core/money.ts';
+import '../state/places.ts';
 import { useStore } from '../state/store.ts';
 import { guard } from './index';
 
