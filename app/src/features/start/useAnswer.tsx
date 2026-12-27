@@ -49,14 +49,14 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const send = () => (draft.trim() ? void say({ kind: 'text', text: draft }) : rest());
 
   /** The card while they are answering, or nothing when it is the step's turn. */
-  const card = (line: string, question: string, hint: string): (CardView & { at: string }) | undefined => {
+  const card = (line: string | undefined, question: string, hint: string): (CardView & { at: string }) | undefined => {
     if (state.s === 'talk') return {
       at: 'talk', line: [t.listening], title: <Big>{question}</Big>, strip: { m: 'voice' }, levels: ear.levels,
       below: <Pair><NightButton flex={1} label={t.type} onPress={() => { ear.cancel(); type(); }} /><NightButton flex={1} kind="light" label={t.done} onPress={ear.finish} /></Pair>,
     };
     if (state.s === 'think') return { at: 'think', line: [t.thinking], title: state.words ? <Big>{state.words}</Big> : undefined, strip: { m: 'think' } };
     if (state.s === 'type') return {
-      at: 'type', line: [line], title: <Big>{question}</Big>,
+      at: 'type', line: line ? [line] : undefined, title: <Big>{question}</Big>,
       below: (
         <>
           {state.note ? <Small>{state.note}</Small> : null}

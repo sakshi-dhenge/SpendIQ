@@ -16,13 +16,13 @@ export type StartCopy = {
   ideas: [label: string, name: string][];
   notSure: string; goalHint: string; unsure: string; unsureNote: string; fix: string; missedGoal: string; missedGoalNote: string;
   aDay: (n: string) => string; weeks: (n: number) => string; months: (n: number) => string; howMuch: string; howMuchNote: string; byWhen: string; byWhenNote: string;
-  /** The goal of someone who hasn't chosen one yet. */
-  savings: string;
   money: string; moneyNote: string; moneyHint: string; missedMoney: string; missedMoneyNote: string;
   each: string; rest: string; left: (n: string) => string; out: (n: string) => string; only: string; short: (n: string) => string;
   part: { rent: string; family: string; emi: string; sip: string; insurance: string };
   forGoal: (n: string, rest: string) => string; tight: (n: string) => string;
   ask: string; askNote: string; notNow: string; yes: string; example: string; exampleAt: string; keep: string; ignore: string;
+  /** The same first look, played with the sample month. */
+  tour: { reading: string; month: string; note: string; skip: string };
   reading: string; found: (n: number) => string;
   from: (n: number) => string; span: string; hours: [string, string, string]; those: (n: number) => string; notMe: string; gone: string; goneNote: string;
   looksRight: string; foundNote: string; source: (n: number, day?: number | 'last') => string; changed: (day?: number | 'last') => string;
@@ -42,13 +42,13 @@ const en: StartCopy = {
   notSure: 'Not sure yet', goalHint: 'A trip to Goa by February, 22,000', unsure: 'That’s fine. We’ll start without a goal.', unsureNote: 'You can add one any day.', fix: 'Tap anything to change it',
   missedGoal: 'I didn’t catch what it’s for.', missedGoalNote: 'Try a few words, like “a phone, twenty thousand, by June”.',
   aDay: (n) => `${n} a day gets you there.`, weeks: (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`, months: (n) => `${n} months`, howMuch: 'Roughly how much?', howMuchNote: 'A guess is fine. You can change it any day.', byWhen: 'By when?', byWhenNote: 'A month is enough.',
-  savings: 'My savings',
-  money: 'When are you paid, and what has to go out every month?', moneyNote: 'So I never count your rent as money to spend.', moneyHint: '1st, 55,000. Rent 12,000, EMI 1,850', missedMoney: 'I didn’t catch an amount or a date.', missedMoneyNote: 'Try “salary on the 1st, rent twelve thousand”.',
+  money: 'When are you paid, and what has to go out every month?', moneyNote: 'So I never count your rent as money to spend.', moneyHint: 'Salary 55,000 on the 1st, rent 12,000', missedMoney: 'I didn’t catch an amount or a date.', missedMoneyNote: 'Try “salary on the 1st, rent twelve thousand”.',
   each: 'Each month', rest: 'The rest', left: (n) => `${n} is left once these are paid.`, out: (n) => `${n} goes out before you spend anything.`, only: 'Got it. Your month runs from payday.', short: (n) => `That’s ${n} more than you earn.`,
   part: { rent: 'Rent', family: 'Home', emi: 'EMI', sip: 'SIP', insurance: 'Insurance' },
   forGoal: (n, rest) => `${n} of that goes to your goal, and ${rest} is for everything else.`, tight: (n) => `Your goal needs ${n} a month, which is more than that. You can move its date any day.`,
   ask: 'Can I read your bank’s payment messages?', askNote: 'Then you don’t have to type your spends, your payday or your bills.', notNow: 'Not now', yes: 'Yes, read them', example: 'For example', exampleAt: '23 Dec, 9:02 pm',
   keep: 'I keep the amount, who it went to or came from, the date and the payment reference.', ignore: 'I read them on this phone, and ignore balances, OTPs, adverts and personal messages.',
+  tour: { reading: 'Reading the sample person’s bank messages', month: 'Sample month', note: 'From the sample messages. Tap one to change it.', skip: 'Go to the sample month' },
   reading: 'Reading your last three months', found: (n) => `${n} payments so far`,
   from: (n) => `From ${n} payments`, span: 'Last 60 days', hours: ['6 am', 'Noon', '8 pm'], those: (n) => `Those ${n} payments`, notMe: 'That’s not me', gone: 'Then I’ll leave it out.', goneNote: 'It won’t come back unless you bring it up.',
   looksRight: 'Looks right', foundNote: 'From your bank messages. Tap one to change it.',
@@ -71,13 +71,13 @@ const hi: StartCopy = {
   notSure: 'अभी पता नहीं', goalHint: 'फ़रवरी तक गोवा, 22,000', unsure: 'कोई बात नहीं। बिना लक्ष्य के शुरू करते हैं।', unsureNote: 'लक्ष्य कभी भी जोड़ सकते हैं।', fix: 'बदलने के लिए किसी पर भी टैप करें',
   missedGoal: 'किस चीज़ के लिए, यह समझ नहीं आया।', missedGoalNote: 'ऐसे बताकर देखिए: “फ़ोन, बीस हज़ार, जून तक”।',
   aDay: (n) => `रोज़ ${n} बचाएँ तो हो जाएगा।`, weeks: (n) => `${n} हफ़्ते`, months: (n) => `${n} महीने`, howMuch: 'करीब कितने पैसे?', howMuchNote: 'अंदाज़ा भी चलेगा। कभी भी बदल सकते हैं।', byWhen: 'कब तक?', byWhenNote: 'बस महीना बता दीजिए।',
-  savings: 'मेरी बचत',
-  money: 'सैलरी कब आती है, और हर महीने क्या देना ही होता है?', moneyNote: 'ताकि किराए के पैसे कभी खर्च के लिए न गिने जाएँ।', moneyHint: '1 तारीख, 55,000। किराया 12,000, किस्त 1,850', missedMoney: 'रकम या तारीख समझ नहीं आई।', missedMoneyNote: 'ऐसे बताकर देखिए: “एक तारीख को सैलरी, किराया बारह हज़ार”।',
+  money: 'सैलरी कब आती है, और हर महीने क्या देना ही होता है?', moneyNote: 'ताकि किराए के पैसे कभी खर्च के लिए न गिने जाएँ।', moneyHint: 'सैलरी 1 तारीख को, किराया 12,000', missedMoney: 'रकम या तारीख समझ नहीं आई।', missedMoneyNote: 'ऐसे बताकर देखिए: “एक तारीख को सैलरी, किराया बारह हज़ार”।',
   each: 'हर महीने', rest: 'बाकी', left: (n) => `यह सब देने के बाद ${n} बचते हैं।`, out: (n) => `खर्च से पहले ही ${n} निकल जाते हैं।`, only: 'ठीक है। महीना सैलरी के दिन से गिनेंगे।', short: (n) => `यह सैलरी से ${n} ज़्यादा है।`,
   part: { rent: 'किराया', family: 'घर', emi: 'किस्त', sip: 'निवेश', insurance: 'बीमा' },
   forGoal: (n, rest) => `इसमें से ${n} लक्ष्य के लिए, और ${rest} बाकी सब के लिए।`, tight: (n) => `लक्ष्य के लिए हर महीने ${n} चाहिए, जो इससे ज़्यादा है। तारीख कभी भी आगे बढ़ा सकते हैं।`,
   ask: 'क्या बैंक के पेमेंट वाले मैसेज पढ़ सकते हैं?', askNote: 'फिर खर्च, सैलरी की तारीख या किराया, कुछ भी लिखना नहीं पड़ेगा।', notNow: 'अभी नहीं', yes: 'हाँ, पढ़िए', example: 'एक उदाहरण', exampleAt: '23 दिसंबर, रात 9:02',
   keep: 'रकम, पैसे किसे गए या किससे आए, तारीख और पेमेंट का रेफ़रेंस नंबर रखते हैं।', ignore: 'मैसेज इसी फ़ोन पर पढ़ते हैं। बैलेंस, OTP, विज्ञापन और निजी मैसेज छोड़ देते हैं।',
+  tour: { reading: 'सैंपल बैंक मैसेज पढ़ रहे हैं', month: 'सैंपल महीना', note: 'सैंपल मैसेज से मिला। बदलने के लिए टैप करें।', skip: 'सैंपल महीने पर जाएँ' },
   reading: 'पिछले तीन महीने पढ़ रहे हैं', found: (n) => `अब तक ${n} पेमेंट`,
   from: (n) => `${n} पेमेंट से`, span: 'पिछले 60 दिन', hours: ['सुबह 6', 'दोपहर 12', 'रात 8'], those: (n) => `वे ${n} पेमेंट`, notMe: 'ऐसा नहीं है', gone: 'ठीक है, इसे हटा दिया।', goneNote: 'जब तक आप न कहें, यह वापस नहीं आएगा।',
   looksRight: 'सब सही है', foundNote: 'बैंक के मैसेज से मिला। बदलने के लिए टैप करें।',
@@ -100,13 +100,13 @@ const mr: StartCopy = {
   notSure: 'अजून ठरलं नाही', goalHint: 'फेब्रुवारीपर्यंत गोवा, 22,000', unsure: 'हरकत नाही. ध्येयाशिवाय सुरुवात करू.', unsureNote: 'ध्येय कधीही जोडता येईल.', fix: 'बदलायचं असेल त्यावर टॅप करा',
   missedGoal: 'कशासाठी ते कळलं नाही.', missedGoalNote: 'असं सांगून बघा: “फोन, वीस हजार, जूनपर्यंत”.',
   aDay: (n) => `रोज ${n} वाचवले की जमेल.`, weeks: (n) => `${n} ${n === 1 ? 'आठवडा' : 'आठवडे'}`, months: (n) => `${n} महिने`, howMuch: 'साधारण किती पैसे?', howMuchNote: 'अंदाज चालेल. कधीही बदलता येईल.', byWhen: 'कधीपर्यंत?', byWhenNote: 'फक्त महिना सांगा.',
-  savings: 'माझी बचत',
-  money: 'पगार कधी येतो, आणि दर महिन्याला काय द्यावंच लागतं?', moneyNote: 'म्हणजे भाड्याचे पैसे कधीच खर्चासाठी धरले जाणार नाहीत.', moneyHint: '1 तारीख, 55,000. भाडं 12,000, हप्ता 1,850', missedMoney: 'रक्कम किंवा तारीख कळली नाही.', missedMoneyNote: 'असं सांगून बघा: “एक तारखेला पगार, भाडं बारा हजार”.',
+  money: 'पगार कधी येतो, आणि दर महिन्याला काय द्यावंच लागतं?', moneyNote: 'म्हणजे भाड्याचे पैसे कधीच खर्चासाठी धरले जाणार नाहीत.', moneyHint: 'पगार 1 तारखेला 55,000, भाडं 12,000', missedMoney: 'रक्कम किंवा तारीख कळली नाही.', missedMoneyNote: 'असं सांगून बघा: “एक तारखेला पगार, भाडं बारा हजार”.',
   each: 'दर महिन्याला', rest: 'बाकी', left: (n) => `हे सगळं दिल्यावर ${n} उरतात.`, out: (n) => `खर्चाआधीच ${n} जातात.`, only: 'ठीक आहे. महिना पगाराच्या दिवसापासून मोजू.', short: (n) => `हे पगारापेक्षा ${n} जास्त आहे.`,
   part: { rent: 'भाडं', family: 'घर', emi: 'हप्ता', sip: 'गुंतवणूक', insurance: 'विमा' },
   forGoal: (n, rest) => `यातले ${n} ध्येयासाठी, आणि ${rest} बाकी सगळ्यासाठी.`, tight: (n) => `ध्येयासाठी महिन्याला ${n} लागतील, जे यापेक्षा जास्त आहेत. तारीख कधीही पुढे नेता येईल.`,
   ask: 'बँकेचे पेमेंटचे मेसेज वाचू का?', askNote: 'मग खर्च, पगाराची तारीख किंवा भाडं, काहीच लिहावं लागणार नाही.', notNow: 'आत्ता नको', yes: 'हो, वाचा', example: 'एक उदाहरण', exampleAt: '23 डिसेंबर, रात्री 9:02',
   keep: 'रक्कम, पैसे कोणाला गेले किंवा कोणाकडून आले, तारीख आणि पेमेंटचा रेफरन्स नंबर ठेवतो.', ignore: 'मेसेज याच फोनवर वाचतो. शिल्लक, OTP, जाहिराती आणि खासगी मेसेज सोडून देतो.',
+  tour: { reading: 'नमुना बँक मेसेज वाचत आहोत', month: 'नमुना महिना', note: 'नमुना मेसेजमधून मिळालं. बदलायला टॅप करा.', skip: 'नमुना महिन्यावर जा' },
   reading: 'मागचे तीन महिने वाचत आहोत', found: (n) => `आतापर्यंत ${n} पेमेंट`,
   from: (n) => `${n} पेमेंटवरून`, span: 'मागचे 60 दिवस', hours: ['सकाळी 6', 'दुपारी 12', 'रात्री 8'], those: (n) => `ती ${n} पेमेंट`, notMe: 'असं नाही', gone: 'ठीक आहे, हे काढून टाकलं.', goneNote: 'तुम्ही सांगितल्याशिवाय परत येणार नाही.',
   looksRight: 'सगळं बरोबर आहे', foundNote: 'बँकेच्या मेसेजमधून मिळालं. बदलायला टॅप करा.',

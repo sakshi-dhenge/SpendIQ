@@ -18,6 +18,8 @@ export type Quote = Pack & {
   fees: number | null; // for the whole order, never summed across items
   link: string | null;
   seenAt: number; // Unix milliseconds
+  /** Two one-litre packs for two litres. The price and amount here are for all of them. */
+  count?: number;
 };
 export type ShopIssue = 'location' | 'credit_limit' | 'unavailable';
 export type ShopRead = { shop: string; results: { quotes: Quote[]; issue?: ShopIssue }[] };

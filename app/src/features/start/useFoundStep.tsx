@@ -26,7 +26,7 @@ const itemsFrom = (look: FirstLook): Item[] => {
 const order = (d?: number | 'last') => (d === 'last' ? 31 : d ?? 32);
 
 /** What the messages say about the month. One tap agrees to all of it. A payee we can't place is asked about, never assumed. */
-export function useFoundStep({ look, lang, still, goal, next, say }: { look?: FirstLook; lang: Lang; still: boolean; goal?: { name: string; amount: number }; next: (told: Told) => void; say: Say }): StepView {
+export function useFoundStep({ look, lang, still, goal, from, skip, next, say }: { look?: FirstLook; /** Whose messages these are. */ from: string; skip: string; lang: Lang; still: boolean; goal?: { name: string; amount: number }; next: (told: Told) => void; say: Say }): StepView {
   const start = useMemo(() => (look ? itemsFrom(look) : []), [look]);
   const [edited, setItems] = useState<Item[]>();
   const [answered, setAnswered] = useState(0);
@@ -92,7 +92,7 @@ export function useFoundStep({ look, lang, still, goal, next, say }: { look?: Fi
     },
     page: (
       <View style={{ gap: 8 }}>
-        {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{t.foundNote}</T> : null}
+        {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{from}</T> : null}
         <Rows rows={rows} open={open} onOpen={setOpen} lang={lang} still={still} />
         {who ? (
           <Rise key={who.payee} still={still}>
@@ -105,6 +105,6 @@ export function useFoundStep({ look, lang, still, goal, next, say }: { look?: Fi
         ) : null}
       </View>
     ),
-    foot: { label: t.skip, onPress: () => next({ chose: [], said: [] }) },
+    foot: { label: skip, onPress: () => next({ chose: [], said: [] }) },
   };
 }

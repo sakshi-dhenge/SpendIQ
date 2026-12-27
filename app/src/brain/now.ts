@@ -1,5 +1,5 @@
 import { onDate } from '../core/format.ts';
-import { categoryState, coverFor, dailyPlan, dayKey, goalState, missingStart, monthState } from '../core/money.ts';
+import { categoryState, coverFor, dailyPlan, dayKey, goalName, goalState, hasGoal, missingStart, monthState } from '../core/money.ts';
 import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import { coachCopy } from '../i18n/coach.ts';
@@ -37,7 +37,7 @@ export type NowCard = {
 /** From this score up, a card can't wait: a renewal tomorrow, the usual ordering hour, an overspent budget. */
 export const URGENT = 88;
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; wishes: Wish[]; goal: Goal; profile: Profile; choices?: Choices; opened?: Record<string, Date> };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; wishes: Wish[]; goal: Goal; joinedOn?: string; profile: Profile; choices?: Choices; opened?: Record<string, Date> };
 
 export { upcoming, type Upcoming } from '../core/repeats.ts';
 
@@ -97,7 +97,7 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
     cards.push({
       id: `wish-${w.id}`, kind: 'wish', score: 95, tone: 'ink', amount: w.amount,
       why: t.wish.why, title: t.wish.title(w.item),
-      body: t.wish.body(w.amount, l.goal.name),
+      body: t.wish.body(w.amount, goalName(l.goal)),
       action: { label: t.wish.action, do: { kind: 'open', route: '/helper' } },
     });
   }
@@ -164,7 +164,8 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
     });
   }
 
-  const step = [0.25, 0.5, 0.75, 1].find((f) => goal.fraction < f);
+  const saving = hasGoal(l.goal);
+  const step = saving && [0.25, 0.5, 0.75, 1].find((f) => goal.fraction < f);
   if (step) {
     const gap = Math.ceil(l.goal.target * step - goal.saved);
     const title = step === 1 ? t.milestone.finish : step === 0.5 ? t.milestone.half : step === 0.25 ? t.milestone.quarter : t.milestone.threeQuarters;
@@ -177,7 +178,7 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
     });
   }
 
-  if (!step) {
+  if (saving && !step) {
     cards.push({
       id: 'reached', kind: 'milestone', score: 71, tone: 'saved', amount: l.goal.target, fraction: 1,
       why: t.reached.why, title: t.reached.title(l.goal.name),
@@ -199,12 +200,14 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
   const saved = l.skips.filter((s) => dayKey(new Date(s.at)) === today).reduce((n, s) => n + s.amount, 0);
   if (saved > 0) {
     cards.push({
-      id: 'quiet-win', kind: 'quiet_win', score: 78, tone: 'saved', amount: saved, fraction: goal.fraction,
-      why: t.quietWin.why, title: t.quietWin.title(saved), body: t.quietWin.body(l.goal.name, goal.daysLeft),
-      action: { label: t.seeGoal, do: { kind: 'open', route: '/goal' } },
+      id: 'quiet-win', kind: 'quiet_win', score: 78, tone: 'saved', amount: saved,
+      why: t.quietWin.why, title: t.quietWin.title(saved), body: saving ? t.quietWin.body(l.goal.name, goal.daysLeft) : t.quietWin.inBudget,
+      ...(saving && { fraction: goal.fraction, action: { label: t.seeGoal, do: { kind: 'open', route: '/goal' } } }),
     });
   }
 
+  // Late at night with no goal, nothing above may apply, and Home always leads with one card.
+  if (!cards.length) cards.push({ id: 'today', kind: 'today', score: 10, tone: 'ink', amount: month.perDay, why: t.today.why, title: t.today.title(month.perDay), body: sinceYesterday(l, now, month.perDay) });
   return cards.sort((a, b) => b.score - a.score);
 }
 
@@ -216,7 +219,7 @@ export function ideasFor(l: Ledger, now: Date): string[] {
   return [
     part === 'evening' || part === 'night' ? t.dinner : t.today,
     ...(next && next.inDays <= 3 ? [t.next] : []),
-    t.goal(l.goal.name),
+    ...(hasGoal(l.goal) ? [t.goal(l.goal.name)] : []),
     t.most,
   ].slice(0, 3);
 }

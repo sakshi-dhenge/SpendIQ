@@ -64,7 +64,7 @@ export function liveCoach(url: string, token?: string): Coach {
     answer: async (said, lang, asked) => post('/v1/answer', await saidForm(said, lang, { asked }), HEAR_MS, (r) => r.json() as Promise<Answered>),
     async shop(ask, lang, facts, onEvent) {
       const form = new FormData();
-      form.append(ask.kind, ask.kind === 'text' ? ask.text : JSON.stringify(ask.job));
+      form.append(ask.kind, ask.kind === 'text' ? ask.text : JSON.stringify(ask.job, (k, v) => (k === 'assumedPack' ? undefined : v)));
       form.append('lang', lang);
       form.append('facts', JSON.stringify(facts));
       const abort = new AbortController();

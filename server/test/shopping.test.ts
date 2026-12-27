@@ -187,6 +187,16 @@ test('a ready job is looked up without a model, and only with catalogue words', 
 });
 
 test('a question about their own money never goes to the shops', () => {
-  for (const said of ['Where are milk, eggs and bread cheapest?', 'Doodh kahan sasta hai?', 'Running shoes chahiye, four thousand ke andar', 'दूध, अंडे, ब्रेड', 'हेडफोन कुठे स्वस्त मिळतील?', 'Tell me when headphones drop below 1500', 'चार हज़ार से कम में रनिंग जूते', 'चार हजारांच्या आत रनिंग शूज']) assert.ok(isShopping(said), said);
+  for (const said of ['Where are milk, eggs and bread cheapest?', 'Doodh kahan sasta hai?', 'Running shoes chahiye, four thousand ke andar', 'दूध, अंडे, ब्रेड', 'हेडफोन कुठे स्वस्त मिळतील?', 'Tell me when headphones drop below 1500', 'चार हज़ार से कम में रनिंग जूते', 'चार हजारांच्या आत रनिंग शूज', 'Running shoes', 'काले रनिंग जूते', 'हेडफोन']) assert.ok(isShopping(said), said);
   for (const said of ['How much did I spend on milk?', 'Can I order dinner?', 'What is left for groceries?', 'दूध पर कितना खर्च हुआ?', 'Tea', 'How far is my Goa trip?']) assert.ok(!isShopping(said), said);
+});
+
+test('spoken amounts are kept, and each stays with its own item', () => {
+  const packs = (heard: string) => offlineJob(heard).items.map(({ query, pack }) => [query, pack && `${pack.amount}${pack.unit}`]);
+  for (const heard of ['दो लीटर दूध और बारह अंडे', 'दोन लिटर दूध आणि बारा अंडी', 'do litre doodh aur barah ande', 'two litres milk and a dozen eggs', 'milk 2 litre, 12 eggs', 'milk 2 litre eggs 12 pcs'])
+    assert.deepEqual(packs(heard), [['milk', '2000ml'], ['eggs', '12pc']], heard);
+  assert.deepEqual(packs('आधा किलो प्याज और पाव किलो पनीर'), [['onions', '500g'], ['paneer', '250g']]);
+  assert.deepEqual(packs('डझन अंडी, अर्धा लिटर दूध'), [['eggs', '12pc'], ['milk', '500ml']]);
+  assert.deepEqual(packs('Where do eggs cost least?'), [['eggs', undefined]]);
+  assert.deepEqual(packs('do ande'), [['eggs', '2pc']]);
 });

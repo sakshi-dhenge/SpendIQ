@@ -4,7 +4,7 @@ import { PanResponder, Platform, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { learn } from '../brain/traits.ts';
 import { clock, DAYS_SHORT, rupees, shortDate } from '../core/format.ts';
-import { categoryState, coverFor, goalState, todayState, weigh, type Cover } from '../core/money.ts';
+import { categoryState, coverFor, goalState, hasGoal, todayState, weigh, type Cover } from '../core/money.ts';
 import { isWorthIt } from '../core/worth.ts';
 import type { Intent } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
@@ -39,7 +39,7 @@ type Step =
   /** `why` is their answer to the one question. A purchase that fits today is never asked. */
   | { s: 'weigh'; intent: Intent; why?: 'planned' | 'felt' }
   /** `was` and `due` are what the goal held, and when it would have been reached, before a skip. */
-  | { s: 'done'; how: 'skip' | 'wait' | 'buy'; intent: Intent; why?: 'planned' | 'felt'; was: number; due: Date };
+  | { s: 'done'; how: 'skip' | 'wait' | 'buy'; id: string; intent: Intent; why?: 'planned' | 'felt'; was: number; due: Date };
 
 const buzz = (kind: 'tap' | 'win') => {
   if (Platform.OS === 'web') return;
@@ -191,14 +191,13 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, buying 
     if (!intent) return;
     coach.hush();
     const planned = step.s === 'weigh' && step.why === 'planned';
-    if (how === 'buy') buy({ ...intent, ...(planned && { planned }) });
-    else ({ skip, wait })[how](intent);
+    const id = { skip, wait, buy }[how](how === 'buy' && planned ? { ...intent, planned } : intent);
     buzz(how === 'skip' ? 'win' : 'tap');
-    setStep({ s: 'done', how, intent, why: step.s === 'weigh' ? step.why : undefined, was: g.saved, due: g.arrivesOn });
+    setStep({ s: 'done', how, id, intent, why: step.s === 'weigh' ? step.why : undefined, was: g.saved, due: g.arrivesOn });
   };
   const undo = () => {
     if (step.s !== 'done') return;
-    takeBack(step.how);
+    takeBack(step.how, step.id);
     buzz('tap');
     setCovered(undefined);
     setStep({ s: 'weigh', intent: step.intent, why: step.why });
@@ -341,8 +340,21 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, buying 
     }
   } else if (step.s === 'done') {
     const { intent: it, how } = step;
-    line = how === 'skip' ? [copy.goalHolds(g.saved, goal.target)] : [it.item, rupees(it.amount)];
-    if (how === 'skip') {
+    // With no goal to move, a skip shows the budget it stays in.
+    const saving = hasGoal(goal);
+    const share = todayState(cat, spends, t);
+    const daysNow: StripMode = state.left < 0 ? { m: 'none' } : { m: 'days', days: blocks(state.daysToGo, share.share ? share.spent / share.share : 0), gone: share.share ? share.spent / share.share : state.daysToGo, low: state.tone !== 'ok', slim: true };
+    line = how === 'skip' && saving ? [copy.goalHolds(g.saved, goal.target)] : [it.item, rupees(it.amount)];
+    if (how === 'skip' && !saving) {
+      title = <Title>{copy.kept(it.amount, state.left < 0 ? undefined : named)}</Title>;
+      strip = daysNow;
+      below = (
+        <>
+          <Note>{state.left < 0 ? copy.nowOver(named.name, -state.left) : copy.stillToday(share.left)}</Note>
+          {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
+        </>
+      );
+    } else if (how === 'skip') {
       const moved = step.due.getTime() !== g.arrivesOn.getTime();
       title = g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : moved ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -362,11 +374,10 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, buying 
       below = <><Note>{copy.onList}</Note>{pair(<NightButton flex={1} label={onLeaveApp ? copy.stay : copy.undo} onPress={onLeaveApp ? () => leave() : undo} />, exit)}</>;
     } else {
       const cover = coverFor(cat.id, categories, spends, t);
-      const share = todayState(cat, spends, t);
       const spare = Math.max(0, state.left);
       const after = state.daysToGo > 1 ? Math.floor(spare / (state.daysToGo - 1)) : spare;
       title = <Title>{copy.enjoy}</Title>;
-      if (state.left >= 0) strip = { m: 'days', days: blocks(state.daysToGo, share.share ? share.spent / share.share : 0), gone: share.share ? share.spent / share.share : state.daysToGo, low: state.tone !== 'ok', slim: true };
+      strip = daysNow;
       below = (
         <>
           <Note>{covered ? copy.covered(categoryWords(profile.lang, covered.from).name) : state.left < 0 ? copy.nowOver(named.name, -state.left) : share.spent <= share.share ? copy.stillToday(share.left) : state.daysToGo === 1 ? copy.leftAfter(spare) : copy.onPlan(after)}</Note>

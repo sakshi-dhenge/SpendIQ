@@ -15,6 +15,17 @@ async function look(job: ShopJob) {
   return demo === useStore.getState().demo && (demo || !found?.sample) ? found : undefined;
 }
 
+/** One lookup that fails must not hold up the others. It isn't marked as tried, so the next opening tries again. */
+async function each(what: string, job: ShopJob, keep: (found: NonNullable<Awaited<ReturnType<typeof look>>>) => void) {
+  try {
+    const found = await look(job);
+    useJobs.getState().tried(what);
+    if (found) keep(found);
+  } catch (e) {
+    console.warn('A price could not be checked', e);
+  }
+}
+
 async function checkAll() {
   const { demo, ready } = useStore.getState();
   if (!ready || (!demo && coach.mode === 'mock')) return;
@@ -22,15 +33,11 @@ async function checkAll() {
   const due = dueItems(jobs.bought, now(), jobs.stopped).map((d) => d.item);
   // The sample month comes with its own prices.
   if (!demo && due.length && jobs.notYet !== dayKey(now()) && mayCheck(jobs.checked.basket, Date.now())) {
-    const found = await look({ kind: 'compare_basket', items: due });
-    jobs.tried('basket');
-    if (found) jobs.basketSeen({ ...found, items: due.map((i) => i.query.trim().toLowerCase()) });
+    await each('basket', { kind: 'compare_basket', items: due }, (found) => jobs.basketSeen({ ...found, items: due.map((i) => i.query.trim().toLowerCase()) }));
   }
   for (const { id, item, limit } of jobs.watches) {
     if (id.startsWith('sample-') || !mayCheck(jobs.checked[id], Date.now())) continue;
-    const found = await look({ kind: 'watch_price', items: [item], limit });
-    jobs.tried(id);
-    if (found) jobs.priceSeen(id, found);
+    await each(id, { kind: 'watch_price', items: [item], limit }, (found) => jobs.priceSeen(id, found));
   }
 }
 
@@ -38,7 +45,6 @@ let running = false;
 async function check() {
   if (running || !useStore.persist.hasHydrated() || !useJobs.persist.hasHydrated()) return;
   running = true;
-  // A failed lookup ends this round, so being offline costs one try. The next opening starts again.
   await checkAll().catch((e: unknown) => console.warn('Prices could not be checked', e));
   running = false;
 }

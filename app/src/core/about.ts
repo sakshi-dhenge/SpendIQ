@@ -87,7 +87,8 @@ export function tell(book: Book, told: Tell[], from: 'said' | 'chose', now: Date
 }
 
 export function remove(book: Book, id: string): Book {
-  return { ...book, facts: book.facts.filter((f) => idOf(f) !== id), removed: [...new Set([...book.removed, id])] };
+  // Their reason has nothing to stand on without the goal.
+  return { ...book, facts: book.facts.filter((f) => idOf(f) !== id && !(id === 'goal' && f.key === 'goalWhy')), removed: [...new Set([...book.removed, id])] };
 }
 
 /**

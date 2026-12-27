@@ -32,3 +32,12 @@ test('an order counts as big from twice the usual, once there are enough orders 
   assert.equal(bigOrder([...usual.slice(1), buy('x', 2400, '2026-12-20T18:50:00')], seedCategories, NOW), undefined);
   assert.equal(bigOrder([...usual, buy('x', 2400, '2026-12-18T18:50:00')], seedCategories, NOW), undefined);
 });
+
+test('a reference finds its payment every time, however many messages carry it', () => {
+  const mine = { ...shareSpend(buy('typed', 2400, '2026-12-20T18:50:00', { source: 'moment' }), 3), ref: '634500000001' };
+  const again = ['a', 'b', 'c'].map((id) => buy(id, 2400, '2026-12-20T18:51:00', { ref: '634500000001' }));
+  assert.equal(mergeSpends([asPaid(mine)], again).added.length, 0);
+  // It also holds when the first of them is matched by shop and amount.
+  assert.equal(mergeSpends([buy('row', 2400, '2026-12-20T00:00:00', { source: 'statement' })], again).added.length, 0);
+  assert.equal(mergeSpends([asPaid(mine)], [...again, buy('d', 2400, '2026-12-20T19:30:00', { ref: '634500000002' })]).added.length, 1);
+});

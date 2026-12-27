@@ -5,7 +5,7 @@ import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
-import { dailyPlan, dayKey, goalState, hoursOfWork } from '../core/money.ts';
+import { dailyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
 import type { Lang } from '../core/types.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
@@ -134,7 +134,7 @@ function Edit() {
   const setGoal = (g: Partial<typeof d.goal>) => setD((x) => ({ ...x, goal: { ...x.goal, ...g } }));
   const keep = () => {
     if (d.pay > 0 && d.hours > 0) s.setProfile({ monthlyPay: d.pay, monthlyHours: d.hours, rent: d.rent || undefined });
-    if (d.goal.name.trim() && d.goal.target > 0) {
+    if (d.goal.name.trim() && hasGoal(d.goal)) {
       // A new goal after a finished one starts from zero.
       const fresh = before.reached && (before.goal.name !== d.goal.name || before.goal.target !== d.goal.target);
       s.setGoal({ ...d.goal, name: d.goal.name.trim(), ...(fresh ? { startedOn: dayKey(now()) } : null) });
@@ -151,6 +151,8 @@ function Edit() {
   const total = s.categories.reduce((n, k) => n + k.limit, 0);
   const free = s.profile.monthlyPay - (s.profile.rent ?? 0) - total;
   const plan = dailyPlan(d.goal);
+  // Pay and limits come first on the way here, so having no goal must not stop them from being saved.
+  const noGoal = !hasGoal(before.goal) && !d.goal.name.trim() && !d.goal.target;
 
   const pages: { title: string; note: string; body: ReactNode; blocked?: boolean }[] = [
     {
@@ -213,7 +215,7 @@ function Edit() {
     {
       title: t.goal.title,
       note: t.goal.note,
-      blocked: !d.goal.name.trim() || !d.goal.target,
+      blocked: !noGoal && (!d.goal.name.trim() || !hasGoal(d.goal)),
       body: (
         <>
           <View style={{ gap: 6 }}>
@@ -230,10 +232,10 @@ function Edit() {
               })}
             </View>
           </View>
-          <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
+          {plan ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
             <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.worksOut}</T>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={Math.round(plan)} size="title" w="s" /><T color={c.sub}>{t.goal.aDay}</T></View>
-          </Card>
+          </Card> : null}
         </>
       ),
     },

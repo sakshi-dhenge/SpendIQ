@@ -148,6 +148,25 @@ test('one sentence gives payday and every monthly payment, and days are never re
   assert.deepEqual(told('I pay my flatmate 8000'), []);
 });
 
+test('rent is never read as salary, and an amount nobody can place is left for the model', () => {
+  const read = (heard: string) => readAnswer('money', heard, now);
+  const payday = { key: 'payday', value: 5 } as const;
+  const bill = (subject: 'rent' | 'emi' | 'family', amount: number) => ({ key: 'bill', subject, value: { amount } }) as const;
+  for (const [heard, ...bills] of [
+    ['सैलरी ५ तारीख को आती है, रेंट १० हजार है', bill('rent', 10000)],
+    ['पगार ५ तारखेला येतो आणि घरभाडे १० हजार आहे', bill('rent', 10000)],
+    ['salary 5 tarikh ko aati hai, bhaada 10 hazaar hai', bill('rent', 10000)],
+    ['पगार ५ तारखेला, हप्ते ३ हजार, घरखर्च ८ हजार', bill('emi', 3000), bill('family', 8000)],
+    ['salary 5th, kisht 3000, ghar kharch 8000', bill('emi', 3000), bill('family', 8000)],
+  ] as const) assert.deepEqual(read(heard), { told: [payday, ...bills], complete: true }, heard);
+  for (const heard of ['salary on the 5th, flat 10 thousand', 'salary on the 5th flat 10 thousand', 'salary 5 tareekh ko aati hai aur bijli ka bill 2000', 'पगार ५ तारखेला, मेस ३ हजार'])
+    assert.deepEqual(read(heard), { told: [payday], complete: false }, heard);
+  assert.deepEqual(read('salary flat 10000'), { told: [], complete: false });
+  assert.deepEqual(read('salary not sure rent 10000'), { told: [bill('rent', 10000)], complete: false });
+  for (const heard of ['my take home salary is 55,000', 'हर महीने मेरी सैलरी ₹55,000 आती है', 'माझा पगार ५५ हजार आहे'])
+    assert.deepEqual(read(heard), { told: [{ key: 'pay', value: 55000 }], complete: true }, heard);
+});
+
 test('an amount from the model counts only if the person said it, and our code works out the date', () => {
   const heard = 'Goa trip in Feb for twenty two thousand, rent is eight thousand';
   const model = { goal: { name: 'Goa trip', amount: 22000, day: 0, month: 2, year: 0, months_from_now: 0, why: '' }, payday: 0, last_working_day: false, pay: 45000, bills: [{ kind: 'rent' as const, amount: 8000, day: 0 }, { kind: 'emi' as const, amount: 3000, day: 5 }] };

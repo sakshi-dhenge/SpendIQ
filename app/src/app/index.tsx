@@ -5,15 +5,17 @@ import { dayPart, greeting, nowCards } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { rupees } from '../core/format.ts';
 import { jobCards } from '../core/jobs.ts';
-import { categoryState, cumulative, goalState, missingStart, monthState } from '../core/money.ts';
+import { categoryState, cumulative, goalState, hasGoal, missingStart, monthState } from '../core/money.ts';
 import { Also, Lead } from '../features/Lead.tsx';
 import { Pace } from '../features/Pace.tsx';
 import { Question, useHomeQuestion } from '../features/Question.tsx';
 import { useRepeatFacts } from '../features/useRepeatFacts.ts';
+import { aboutCopy } from '../i18n/about.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNow, useStore } from '../state/store.ts';
+import { Icon } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Amount, Badge, Bar, Card, CategoryBadge, T, Tap } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
@@ -80,7 +82,7 @@ export default function Home() {
         })}
       </Card>
       <Tap onPress={() => router.navigate('/goal')}>
-        <Card style={{ paddingHorizontal: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {hasGoal(s.goal) ? <Card style={{ paddingHorizontal: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Badge icon="plane" bg={c.savedSoft} fg={c.saved} />
           <View style={{ flex: 1 }}>
             <T w="m">{s.goal.name}</T>
@@ -90,7 +92,12 @@ export default function Home() {
             <Amount value={goal.saved} w="s" />
             <T size="small" color={c.sub}>{copy.of(s.goal.target)}</T>
           </View>
-        </Card>
+        </Card> : (
+          <Card style={{ paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <T color={c.sub} style={{ flex: 1 }}>{aboutCopy[lang].ask.goal.title}</T>
+            <Icon name="next" size={18} color={c.sub} />
+          </Card>
+        )}
       </Tap>
       <Also cards={question === 'lead' ? cards.slice(0, 3) : cards.slice(1, 4)} />
     </Screen>

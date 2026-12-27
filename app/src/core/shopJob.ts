@@ -1,4 +1,5 @@
-import { readAmount, tokens } from '../services/parse.ts';
+import { numberWord, readAmount, tokens } from '../services/parse.ts';
+import { isGrocery } from './shopRun.ts';
 import type { Pack, ShopItem, ShopJob } from './shopping.ts';
 
 // Only catalogue terms can become third-party searches, even if the model echoes a name or an address.
@@ -26,14 +27,22 @@ export const unknown: ShopJob = { kind: 'unknown', items: [] };
 /** Undefined for an amount no shop sells. */
 const sane = (p: Pack) => (Number.isInteger(p.amount) && p.amount >= 1 && p.amount <= 100_000 ? p : undefined);
 
+const PART: Record<string, number> = { half: 0.5, aadha: 0.5, adha: 0.5, आधा: 0.5, अर्धा: 0.5, पाव: 0.25 };
+/** Things sold by the piece, where a bare number is how many. */
+const COUNTED = ['eggs', 'bananas'];
+
 export function readPack(text: string): Pack | undefined {
-  const raw = text.toLowerCase().trim();
-  const count = /^(?:pack of )?(\d+)\s*(?:pcs?|pieces?|units?|nos?\.?|eggs?|pack|pairs?)?$/.exec(raw);
+  const said = text.toLowerCase().trim();
+  const first = said.split(/\s+/)[0];
+  const raw = said.replace(first, String(PART[first] ?? numberWord(first) ?? first));
+  const dozen = /^(?:(?:a|([\d.]+)) )?(?:dozen|darjan|दर्जन|डझन)(?: \S+)?$/.exec(raw);
+  if (dozen) return sane({ amount: 12 * Number(dozen[1] ?? 1), unit: 'pc' });
+  const count = /^(?:pack of )?(\d+)\s*(?:pcs?|pieces?|units?|nos?\.?|eggs?|अंडे|अंडी|pack|pairs?)?$/.exec(raw);
   if (count) return sane({ amount: Number(count[1]), unit: 'pc' });
-  const m = /^(\d+(?:\.\d+)?)\s*(kg|g|gms?|grams?|ml|l|ltr|litres?|liters?|किलो|ग्राम|लीटर|लिटर)$/.exec(raw);
+  const m = /^(\d+(?:\.\d+)?)\s*(?:(kg|kilos?|किलो)|(g|gms?|grams?|ग्राम|ग्रैम|ग्रॅम)|(ml|मिली|एमएल)|(l|ltr|litres?|liters?|लीटर|लिटर))$/.exec(raw);
   if (!m) return;
-  const unit = /^(ml|l|लीटर|लिटर)/.test(m[2]) ? 'ml' : 'g';
-  const amount = Number(m[1]) * (/^(kg|किलो|l|लीटर|लिटर)/.test(m[2]) ? 1000 : 1);
+  const unit = m[2] || m[3] ? 'g' : 'ml';
+  const amount = Math.round(Number(m[1]) * (m[2] || m[5] ? 1000 : 1));
   return sane({ amount, unit });
 }
 
@@ -55,6 +64,8 @@ export function offlineJob(heard: string): ShopJob {
   // Preserve item boundaries so "milk, 6 eggs" never becomes six pieces of milk.
   const words = tokens(text.replace(/,(?!\d)|(?<!\d),/g, ' and ').replace(/रनिंग|धावण्याचे/g, 'running'));
   const items: ShopItem[] = [];
+  /** Where the last amount ended, so "milk 2 litre eggs" gives the litres to milk only. */
+  let used = 0;
   words.forEach((word, i) => {
     const product = lookup(products, word);
     if (!product) return;
@@ -73,11 +84,14 @@ export function offlineJob(heard: string): ShopJob {
       const colour = words.map((w) => lookup(colours, w)).find(Boolean);
       if (colour) item.colour = colour;
     } else {
-      const before = i >= 2 ? readPack(words.slice(i - 2, i).join(' ')) : undefined;
+      const before = i - 2 >= used ? readPack(words.slice(i - 2, i).join(' ')) : undefined;
       const after = i + 2 < words.length && !lookup(products, words[i + 2]) ? readPack(words.slice(i + 1, i + 3).join(' ')) : undefined;
-      const count = product === 'eggs' && /^\d+$/.test(words[i - 1]) ? readPack(words[i - 1]) : undefined;
+      // "Where do eggs cost least" is English, and "do ande" is two eggs.
+      const asked = words[i - 1] === 'do' && /^[a-z]+s$/.test(word);
+      const count = COUNTED.includes(product) && i - 1 >= used && !asked ? readPack(words[i - 1]) : undefined;
       const quantity = before ?? after ?? count;
-      if (quantity) item.pack = quantity;
+      if (quantity && COUNTED.includes(product) === (quantity.unit === 'pc')) item.pack = quantity;
+      if (!before && after && item.pack) used = i + 3;
     }
     items.push(item);
   });
@@ -97,5 +111,7 @@ export function isShopping(text: string): boolean {
   const t = text.toLowerCase();
   if (ABOUT_THEIR_MONEY.test(t)) return false;
   const { items, kind, limit: most } = offlineJob(text);
+  // "Running shoes" and nothing else can only be something to find. "Tea" could be a purchase to note.
+  if (items.length === 1 && !isGrocery(items[0].query) && tokens(t.replace(/रनिंग|धावण्याचे/g, 'running')).every((w) => lookup(products, w) || lookup(colours, w) || qualifiers.includes(w))) return true;
   return items.length > 1 || (items.length === 1 && (kind === 'watch_price' || !!most || WANTS_PRICES.test(t)));
 }

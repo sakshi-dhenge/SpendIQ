@@ -2,12 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { askedAt, type HomeQuestion } from '../brain/question.ts';
-import { emptyBook, type Book } from '../core/about.ts';
-import { withoutSample, withSample } from '../core/aboutSample.ts';
+import type { Book } from '../core/about.ts';
 import type { Verdict } from '../core/aboutNotice.ts';
 import { dayKey } from '../core/money.ts';
 import { useAbout } from './about.ts';
-import { now, sampleRestarted, useStore } from './store.ts';
+import { now, sampleLeft, sampleRestarted, useStore } from './store.ts';
 
 export type Answer = { people: number } | { worth: boolean } | 'later';
 type State = {
@@ -57,22 +56,8 @@ export const useQuestion = create<State>()(
   ),
 );
 
-const known = () => { const { book, verdicts } = useAbout.getState(); return { book, verdicts }; };
-const put = (k: ReturnType<typeof known>) => { useAbout.setState(k); useAbout.getState().refresh(); };
-
-/** The sample month comes with made-up answers, and they leave with it. */
-function sample(restarted = false) {
-  if (!useStore.persist.hasHydrated() || !useAbout.persist.hasHydrated()) return;
-  const { ready, demo, profile } = useStore.getState();
-  if (ready && demo) put(withSample(restarted ? { book: emptyBook, verdicts: [] } : known(), profile.lang));
-  else if (ready) put(withoutSample(known()));
-}
-useStore.persist.onFinishHydration(() => sample());
-useAbout.persist.onFinishHydration(() => sample());
-sample();
+// What was asked in the sample month goes with it.
 useStore.subscribe((a, b) => {
   if (!useStore.persist.hasHydrated()) return;
-  const restarted = sampleRestarted(a, b);
-  if (restarted || a.demo !== b.demo) useQuestion.setState({ shown: undefined, answer: undefined });
-  if (restarted || a.demo !== b.demo || a.ready !== b.ready || (a.demo && a.profile.lang !== b.profile.lang)) sample(restarted);
+  if (sampleRestarted(a, b) || sampleLeft(a, b)) useQuestion.setState({ shown: undefined, answer: undefined });
 });

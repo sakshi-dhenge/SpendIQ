@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { current, idOf, type Book, type Fact, type Key, type Tell } from '../core/about.ts';
-import type { Profile } from '../core/types.ts';
+import { current, idOf, type Fact, type Key, type Tell } from '../core/about.ts';
 import { FactRow } from '../features/FactRow.tsx';
 import { TellMe } from '../features/TellMe.tsx';
 import { knowCopy } from '../i18n/know.ts';
@@ -30,7 +29,7 @@ export default function About() {
   const [open, setOpen] = useState<string>();
   const [telling, setTelling] = useState(false);
   const [fresh, setFresh] = useState<string[]>([]);
-  const [gone, setGone] = useState<{ book: Book; forgotten: string[]; profile: Profile }>();
+  const [gone, setGone] = useState<{ back: () => void }>();
   useEffect(() => {
     if (!gone) return;
     const id = setTimeout(() => setGone(undefined), UNDO_MS);
@@ -43,14 +42,11 @@ export default function About() {
   const noticed = facts.filter((f) => f.from === 'noticed');
 
   const drop = (id: string) => {
-    setGone({ book, forgotten: useStore.getState().forgotten, profile });
     setOpen(undefined);
-    remove(id);
+    setGone({ back: remove(id) });
   };
   const undo = () => {
-    if (!gone) return;
-    useStore.setState({ forgotten: gone.forgotten, profile: { ...useStore.getState().profile, rent: gone.profile.rent } });
-    useAbout.setState({ book: gone.book });
+    gone?.back();
     setGone(undefined);
   };
   const save = (x: Tell) => { tell([x], 'chose'); setOpen(undefined); };

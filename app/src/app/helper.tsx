@@ -67,13 +67,13 @@ export default function Helper() {
     );
   };
 
-  const waits = (w: Watch, price: number | undefined, left: number | undefined) => {
+  const waits = (w: Watch, price: number | undefined, left: number | undefined, unsure?: true) => {
     const why = price === undefined ? (w.limit ? 'limit' : w.from && new Date(`${w.from}T00:00:00`) > now ? 'date' : undefined) : waitingFor(w, price, left, now);
     if (why === 'limit') return t.page.waits.limit(rupees(w.limit!.paise / 100), w.limit!.inclusive);
     if (why === 'date') return t.page.waits.date(new Date(`${w.from}T00:00:00`));
     // With no idea of what is left this month, saying it doesn't fit would be a guess.
     if (why === 'money') return left === undefined ? undefined : t.page.waits.money(budgetFor(w.item));
-    return price === undefined ? undefined : t.page.waits.nothing;
+    return price === undefined ? undefined : unsure ? t.page.waits.perhaps : t.page.waits.nothing;
   };
 
   const watchRow = (w: Watch, i: number) => {
@@ -81,8 +81,10 @@ export default function Helper() {
     if (isGone(w)) return <Row key={w.id} top={!i} title={t.page.stopped(title)} right={<Quiet label={t.page.undo} onPress={() => jobs.restore(w)} />} />;
     const price = pricesOf(w, now, s.demo).at(-1);
     const left = leftFor(w.item, s, now);
-    const ready = price && !waitingFor(w, price.price, left, now);
-    const status = waits(w, price?.price, left);
+    const why = price && waitingFor(w, price.price, left, now);
+    const ready = price && !why;
+    const status = waits(w, price?.price, left, price?.plusFees);
+    const checked = price && t.page.checked(Math.floor((now.getTime() - new Date(price.at).getTime()) / 3_600_000));
     const stop = () => {
       setGone([...gone.filter((x) => x.id !== w.id), w]);
       jobs.stop(w.id);
@@ -90,7 +92,8 @@ export default function Helper() {
     return (
       <Row key={w.id} top={!i} title={title} right={<Quiet label={t.page.stop} says={t.page.stopLabel(title)} onPress={stop} />}
         below={ready ? <Tap onPress={() => goToShop(w.id, w.item, price)} style={{ minHeight: 46, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="m">{t.cards.open(price.shop)}</T></Tap> : null}>
-        <Note>{price ? t.page.at(rupees(price.price / 100), price.shop, !!price.plusFees, t.page.checked(Math.floor((now.getTime() - new Date(price.at).getTime()) / 3_600_000))) : t.page.unchecked}</Note>
+        {/* A low price they have no money for, or chose to leave till next month, would only tempt them. */}
+        <Note>{!price ? t.page.unchecked : ready || why === 'limit' ? t.page.at(rupees(price.price / 100), price.shop, !!price.plusFees, checked!) : t.page.seen(checked!)}</Note>
         {status ? <Note color={ready ? c.saved : c.sub}>{status}</Note> : null}
       </Row>
     );

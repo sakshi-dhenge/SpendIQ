@@ -1,6 +1,6 @@
 import { learn } from '../brain/traits.ts';
 import { current, idOf, type Book, type Fact, type Noticed, type Tell, type Values } from './about.ts';
-import { dayKey } from './money.ts';
+import { dayKey, hasGoal } from './money.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 
 /** "Biryani, ₹500. Worth it?" and what they answered. */
@@ -97,11 +97,14 @@ export function firstTrueThing(book: Book, now: Date): Fact | undefined {
 
 const daysBetween = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / DAY);
 
-/** Their goal in the shape the budget screens use. A new goal starts today, and an unknown amount or date is left as it was. */
+/**
+ * Their goal in the shape the budget screens use. A new goal starts today, and an unknown amount or date is left as it was.
+ * With no goal before, an unknown date stays unknown, so the goal screen can ask for it.
+ */
 export function goalForStore(g: Values['goal'], was: Goal, today: Date): Partial<Goal> {
-  const startedOn = g.name === was.name ? was.startedOn : dayKey(today);
+  const startedOn = g.name === was.name && hasGoal(was) ? was.startedOn : dayKey(today);
   const planDays = g.by ? daysBetween(startedOn, g.by) : 0;
-  return { name: g.name, startedOn, ...(g.amount && { target: g.amount }), ...(planDays > 0 && { planDays }) };
+  return { name: g.name, startedOn, ...(g.amount && { target: g.amount }), ...(planDays > 0 ? { planDays } : !hasGoal(was) && { planDays: 0 }) };
 }
 
 type Screens = { goal: Goal; profile: Profile };
@@ -121,7 +124,7 @@ export function toldByScreens(is: Screens, was: Screens, book: Book): Tell[] {
   };
   const before = read(was).map((t) => JSON.stringify(t.value));
   return read(is).flatMap((t, i): Tell[] => {
-    if (before[i] === JSON.stringify(t.value) || (t.key === 'pay' ? !t.value : t.key === 'bill' && !t.value.amount)) return [];
+    if (before[i] === JSON.stringify(t.value) || (t.key === 'pay' ? !t.value : t.key === 'goal' ? !hasGoal(is.goal) : t.key === 'bill' && !t.value.amount)) return [];
     const old = book.facts.find((f) => idOf(f) === idOf(t));
     if (!old || t.key === 'pay') return [t];
     const [had, has] = [old.value, t.value] as Record<string, unknown>[];

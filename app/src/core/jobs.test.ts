@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { basketQuestion, dueItems, fits, jobCards, mayCheck, priceFrom, regulars, type Bought, type JobState, type Watch } from './jobs.ts';
+import { basketQuestion, dueItems, fits, itemKey, jobCards, mayCheck, priceFrom, regulars, type Bought, type JobState, type Watch } from './jobs.ts';
 import { sampleBasket, sampleBought, sampleWatches } from './jobsSample.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSpends } from './seed.ts';
 import { isShopping, offlineJob } from './shopJob.ts';
-import { runShop } from './shopRun.ts';
+import { runShop, USUAL } from './shopRun.ts';
 import { sampleSources } from './shopSample.ts';
+import type { ShopItem } from './shopping.ts';
 
 const day = (d: number, time = '12:00') => new Date(`2026-12-${String(d).padStart(2, '0')}T${time}:00`);
 const bought = (query: string, ...days: number[]): Bought[] => days.map((d) => ({ at: day(d).toISOString(), shop: 'Zepto', items: [{ query }] }));
@@ -115,7 +116,30 @@ test('comparing starts with their own basket, in words the app can read back', (
   for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
     const ask = basketQuestion({ bought: sampleBought, stopped: [] }, lang, new Date(DEMO_NOW));
     assert.ok(isShopping(ask), ask);
-    assert.deepEqual(offlineJob(ask).items.map((i) => i.query).sort(), ['bread', 'eggs', 'milk'], ask);
+    const packs = (items: ShopItem[]) => Object.fromEntries(items.map((i) => [i.query, i.pack ?? USUAL[i.query]]));
+    assert.deepEqual(packs(offlineJob(ask).items), packs(sampleBought.at(-1)!.items), ask);
     assert.ok(isShopping(basketQuestion({ bought: [], stopped: [] }, lang, new Date(DEMO_NOW))));
   }
+});
+
+test('an unusual amount is said out loud and compared as that much', async () => {
+  const items: ShopItem[] = [{ query: 'milk', pack: { amount: 2000, unit: 'ml' } }, { query: 'eggs', pack: { amount: 12, unit: 'pc' } }];
+  const bought = [1, 5, 9].map((d) => ({ at: day(d).toISOString(), shop: 'Zepto', items }));
+  for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) assert.deepEqual(offlineJob(basketQuestion({ bought, stopped: [] }, lang, day(13))).items, items);
+  const { recommendation } = await runShop({ heard: '', job: { kind: 'compare_basket', items } }, {}, sampleSources());
+  // Zepto: two one-litre packs at 59, and twelve eggs at 101 against two sixes at 54.
+  assert.deepEqual([recommendation?.shop, recommendation?.goods, recommendation?.lines.map((l) => l.count)], ['Zepto', 21_900, [2, undefined]]);
+});
+
+test('two pack sizes are watched apart', () => {
+  const milk = (amount: number): ShopItem => ({ query: 'milk', pack: { amount, unit: 'ml' } });
+  assert.notEqual(itemKey(milk(500)), itemKey(milk(1000)));
+  assert.equal(itemKey(milk(500)), itemKey({ ...milk(500), assumedPack: true }));
+});
+
+test('Home says "may fit" until delivery is known', () => {
+  const at = day(26, '13:00').toISOString();
+  const card = (plusFees?: true) => jobCards({ ...jobs, bought: [], watches: [{ ...watch, seen: [{ at, price: 149_900, shop: 'Amazon', ...(plusFees && { plusFees }) }] }] }, ledger, day(26, '14:00'))[0].title;
+  assert.equal(card(), 'The headphones fit now');
+  assert.equal(card(true), 'The headphones may fit now');
 });

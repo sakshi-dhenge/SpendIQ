@@ -155,9 +155,9 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
   const w = category && categoryWords(lang, category);
   const best = result?.recommendation ?? undefined;
   const cost = best ? inRupees(bill(best)!) : 0;
-  // Something that doesn't fit this month is a question of when, before it is a question of where.
+  // Something that doesn't fit this month, or that we can't tell about, is a question of when before it is one of where.
   const most = job?.job.limit ? inRupees(job.job.limit.paise) : cost;
-  const asks = job?.job.kind === 'find_product' && !!lead && budgetFor(lead) === 'shopping' && left !== undefined && most > left;
+  const asks = job?.job.kind === 'find_product' && !!lead && budgetFor(lead) === 'shopping' && !!most && (left === undefined || most > left);
   const at: Step = step === 'look' && asks && !decided ? 'when' : step;
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
   const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
@@ -172,7 +172,7 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
 
   const said = ((): { title: string; body?: string } => {
     if (failed) return { title: t.failed, body: t.failedNote };
-    if (at === 'when') return { title: t.now.title, body: t.now.body(Math.max(0, left!), w!, longDate(monthEnd, lang)) };
+    if (at === 'when') return { title: t.now.title, body: left === undefined || !w ? undefined : t.now.body(Math.max(0, left), w, longDate(monthEnd, lang)) };
     if (at === 'later') return { title: t.later.title(monthName(nextMonth, lang)), body: t.later.body };
     if (at === 'watching') return { title: t.watching.title(t.list(items.map((i) => productName(i.query, lang)))), body: t.watching.body };
     if (at === 'opened' && best) return { title: t.opened(best.shop), body: t.openedNote };
@@ -190,9 +190,11 @@ export function ShopAnswer({ heard, still, onClose, onList, children }: { heard:
     const over = result.others.filter((o) => o.overLimit).sort((a, b) => bill(a)! - bill(b)!)[0];
     if (over && job?.job.limit) return { title: t.noneUnder(inRupees(job.job.limit.paise)), body: t.lowest(over.shop, inRupees(bill(over)!)) };
     if (result.others.every((o) => o.issues.length)) return { title: t.failed, body: t.failedNote };
-    return { title: t.notFound(t.list((result.missing.length ? result.missing : items.map((i) => i.query)).map((q) => productName(q, lang)))), body: t.notFoundNote };
+    return { title: t.notFound(t.list(items.filter((i) => !result.missing.length || result.missing.includes(i.query)).map((i) => itemText(i, lang)))), body: t.notFoundNote };
   })();
-  const line = said.body ? `${said.title} ${said.body}` : '';
+  // A made-up price is called one out loud too, not only on the screen.
+  const priced = result?.origin === 'sample' && at === 'look' && result.others.concat(best ?? []).some((o) => bill(o) !== null);
+  const line = said.body || at === 'when' ? [priced && `${t.sample}.`, said.title, said.body].filter(Boolean).join(' ') : '';
   useEffect(() => { if (line) void coach.speak(line, lang); }, [line, lang]);
 
   const rows = at === 'look' && !failed && job && !!job.shops.length;

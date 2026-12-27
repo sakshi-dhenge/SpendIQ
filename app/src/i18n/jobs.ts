@@ -22,7 +22,8 @@ export type JobsCopy = {
     /** Said to the Ask screen, so it must read as the person's own words. */
     ask: (items: string) => string;
     listed: (days: number) => string; listedSample: (days: number) => string;
-    fits: (item: string, many: boolean) => string;
+    /** Not `sure` while the shop hasn't said what delivery adds. */
+    fits: (item: string, many: boolean, sure: boolean) => string;
     price: (cost: string, was: string | undefined, plusFees: boolean) => string;
     left: (left: string, id: Budget) => string;
     bought: (item: string) => string; boughtNote: string;
@@ -35,7 +36,9 @@ export type JobsCopy = {
     checked: (hours: number) => string;
     unchecked: string;
     /** What a watch is waiting for. */
-    waits: { limit: (max: string, inclusive: boolean) => string; date: (d: Date) => string; money: (id: Budget) => string; nothing: string };
+    waits: { limit: (max: string, inclusive: boolean) => string; date: (d: Date) => string; money: (id: Budget) => string; nothing: string; perhaps: string };
+    /** Without the price, which stays hidden until it is a good time to buy. */
+    seen: (checked: string) => string;
     stop: string; stopLabel: (item: string) => string; stopped: (item: string) => string; undo: string; paused: string; again: string;
     often: string; oftenNote: string;
     every: (days: number) => string; now: string; next: (day: string) => string;
@@ -55,7 +58,7 @@ const en: JobsCopy = {
     gotThem: (x) => `Did you get ${x}?`, gotThemNote: 'Then I know when you’ll need more.',
     ask: (x) => `Which shop is cheapest for ${x}?`,
     listed: (d) => (d ? `On your list for ${count(d, 'day')}` : 'On your list since today'), listedSample: (d) => `On your list for ${count(d, 'day')}, sample price`,
-    fits: (x, many) => `The ${x} ${many ? 'fit' : 'fits'} now`,
+    fits: (x, many, sure) => `The ${x} ${sure ? (many ? 'fit' : 'fits') : 'may fit'} now`,
     price: (n, was, plus) => `${n}${plus ? ' before delivery' : ''}${was ? `, down from ${was}` : ''}.`,
     left: (n, id) => `You have ${n} ${budget('en-IN', id).for} this month.`,
     bought: (x) => `Did you buy the ${x}?`, boughtNote: 'If you did, I’ll stop watching the price.',
@@ -72,7 +75,9 @@ const en: JobsCopy = {
       date: (d) => `I’ll tell you ${onDate(d, 'en-IN')}, if it still fits`,
       money: (id) => `The price is fine, but it doesn’t fit this month’s ${budget('en-IN', id).inline} money`,
       nothing: 'It fits this month',
+      perhaps: 'It may fit, once delivery is added',
     },
+    seen: (checked) => `Checked ${checked}`,
     stop: 'Stop', stopLabel: (x) => `Stop watching ${x}`, stopped: (x) => `Stopped: ${x}`, undo: 'Undo', paused: 'I won’t mention this one', again: 'Start again',
     often: 'What you buy often', oftenNote: 'I’ll tell you when one is running low.',
     every: (d) => (d === 1 ? 'About every day' : `About every ${d} days`), now: 'due now', next: (day) => `next ${day}`,
@@ -97,7 +102,7 @@ const hi: JobsCopy = {
     gotThem: (x) => `${x} आ गया?`, gotThemNote: 'इससे पता रहेगा कि अगली बार कब चाहिए।',
     ask: (x) => `${x} सबसे सस्ता कहाँ मिलेगा?`,
     listed: (d) => (d ? `${d} दिन से आपकी लिस्ट में` : 'आज से आपकी लिस्ट में'), listedSample: (d) => `${d} दिन से आपकी लिस्ट में, सैंपल दाम`,
-    fits: (x) => `अब ${x} ले सकते हैं`,
+    fits: (x, _, sure) => (sure ? `अब ${x} ले सकते हैं` : `अब ${x} शायद बजट में आ जाए`),
     price: (n, was, plus) => `दाम ${n}${plus ? ', डिलीवरी अलग' : ''}${was ? `, पहले ${was} था` : ''}।`,
     left: (n, id) => `इस महीने ${budget('hi-IN', id).for} ${n} बाकी हैं।`,
     bought: (x) => `${x} की ख़रीदारी हो गई?`, boughtNote: 'हो गई हो तो दाम देखना बंद कर देंगे।',
@@ -114,7 +119,9 @@ const hi: JobsCopy = {
       date: (d) => `तब भी बजट में रहा तो ${onDate(d, 'hi-IN')} बताएँगे`,
       money: (id) => `दाम ठीक है, पर इस महीने ${budget('hi-IN', id).budgetOf} में इतने पैसे नहीं हैं`,
       nothing: 'इस महीने के बजट में है',
+      perhaps: 'डिलीवरी जोड़कर भी शायद बजट में रहे',
     },
+    seen: (checked) => `दाम ${checked} देखा`,
     stop: 'रोकें', stopLabel: (x) => `${x} पर नज़र रखना बंद करें`, stopped: (x) => `बंद किया: ${x}`, undo: 'वापस लाएँ', paused: 'इसके बारे में नहीं बताएँगे', again: 'फिर शुरू करें',
     often: 'जो अक्सर आता है', oftenNote: 'ख़त्म होने का वक़्त आते ही बता देंगे।',
     every: (d) => (d === 1 ? 'करीब रोज़' : `करीब हर ${d} दिन में`), now: 'अब चाहिए', next: (day) => `${day} चाहिए होगा`,
@@ -139,7 +146,7 @@ const mrCopy: JobsCopy = {
     gotThem: (x) => `${x} आणून झालं का?`, gotThemNote: 'म्हणजे पुढच्या वेळी कधी लागेल ते कळेल.',
     ask: (x) => `${x} सगळ्यात स्वस्त कुठे मिळेल?`,
     listed: (d) => (d ? `${d} दिवसांपासून तुमच्या यादीत` : 'आजपासून तुमच्या यादीत'), listedSample: (d) => `${d} दिवसांपासून तुमच्या यादीत, नमुना किंमत`,
-    fits: (x) => `आता ${x} घेता येईल`,
+    fits: (x, _, sure) => (sure ? `आता ${x} घेता येईल` : `आता ${x} कदाचित बजेटमध्ये बसेल`),
     price: (n, was, plus) => `किंमत ${n}${plus ? ', डिलिव्हरी वेगळी' : ''}${was ? `, आधी ${was} होती` : ''}.`,
     left: (n, id) => `या महिन्यात ${budget('mr-IN', id).for} ${n} बाकी आहेत.`,
     bought: (x) => `${x} घेऊन झालं का?`, boughtNote: 'घेतलं असेल तर किंमत बघणं थांबवू.',
@@ -156,7 +163,9 @@ const mrCopy: JobsCopy = {
       date: (d) => `तेव्हाही बजेटमध्ये असेल तर ${onDate(d, 'mr-IN')} सांगू`,
       money: (id) => `किंमत ठीक आहे, पण या महिन्यात ${budget('mr-IN', id).budgetOf}मध्ये तेवढे पैसे नाहीत`,
       nothing: 'या महिन्याच्या बजेटमध्ये आहे',
+      perhaps: 'डिलिव्हरी धरूनही कदाचित बजेटमध्ये बसेल',
     },
+    seen: (checked) => `किंमत ${checked} पाहिली`,
     stop: 'थांबवा', stopLabel: (x) => `${x}: लक्ष ठेवणं थांबवा`, stopped: (x) => `थांबवलं: ${x}`, undo: 'परत आणा', paused: 'याबद्दल सांगणार नाही', again: 'पुन्हा सुरू करा',
     often: 'जे नेहमी लागतं', oftenNote: 'संपत आलं की सांगू.',
     every: (d) => (d === 1 ? 'साधारण रोज' : `साधारण दर ${d} दिवसांनी`), now: 'आता लागेल', next: (day) => `${day} लागेल`,

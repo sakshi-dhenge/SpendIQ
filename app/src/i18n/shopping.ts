@@ -32,7 +32,8 @@ const UNITS: Record<Lang, Record<Pack['unit'], readonly [small: string, large: s
 /** "1 litre", "400 g", "6". */
 export function packText({ amount, unit }: Pack, lang: Lang) {
   const [small, large] = UNITS[lang][unit];
-  return unit === 'pc' ? String(amount) : amount >= 1000 ? `${amount / 1000} ${large}` : `${amount} ${small}`;
+  if (unit === 'pc') return String(amount);
+  return amount < 1000 ? `${amount} ${small}` : `${amount / 1000} ${large}${large === 'litre' && amount > 1000 ? 's' : ''}`;
 }
 
 /** "Milk, 1 litre", "6 eggs", "running shoes, size 9". */

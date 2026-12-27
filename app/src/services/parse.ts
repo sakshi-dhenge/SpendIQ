@@ -93,6 +93,9 @@ function value(w: string) {
   return units.get(w);
 }
 
+/** A single number as people say it: "दो", "twelve", "dedh". */
+export const numberWord = (w: string) => value(key(w));
+
 // Read Marathi compound hundreds with the same rules as separate words.
 function expand(w: string): string[] {
   if (w === 'शंभर') return ['एक', 'शे'];

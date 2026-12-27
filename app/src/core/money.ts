@@ -105,15 +105,22 @@ export function cumulative(cats: Category[], spends: Spend[], now: Date): number
 export const hoursOfWork = (amount: number, p: Pick<Profile, 'monthlyPay' | 'monthlyHours'>) =>
   p.monthlyPay > 0 ? amount / (p.monthlyPay / p.monthlyHours) : 0;
 
-export const dailyPlan = (g: Goal) => g.target / g.planDays;
+/** The store's goal before they choose one, and after they remove it. */
+export const NO_GOAL: Omit<Goal, 'startedOn'> = { name: '', target: 0, planDays: 0, picture: undefined };
+/** False until there is an amount and a date to work towards. */
+export const hasGoal = (g: Goal) => g.target > 0 && g.planDays > 0;
+/** Its name for a sentence, or nothing while there is none. */
+export const goalName = (g: Goal) => (hasGoal(g) ? g.name : undefined);
+export const dailyPlan = (g: Goal) => (hasGoal(g) ? g.target / g.planDays : 0);
 export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
 
 /**
  * True while the start of the month is missing: the person joined partway through and hasn't added what
  * they spent before that. Any amount called comfortable would be too high.
  */
-export const missingStart = (l: { goal: Goal; spends: Spend[] }, now: Date) => {
-  const start = l.goal.startedOn;
+export const missingStart = (l: { goal: Goal; spends: Spend[]; joinedOn?: string }, now: Date) => {
+  // A goal can be chosen or changed long after they joined. Installs from before `joinedOn` have only the goal's date.
+  const start = l.joinedOn ?? l.goal.startedOn;
   return inMonth(start, now) && Number(start.slice(8, 10)) > 1 && !l.spends.some((s) => inMonth(s.at, now) && s.at.slice(0, 10) < start);
 };
 
@@ -128,6 +135,7 @@ export type GoalState = {
 };
 
 export function goalState(g: Goal, skips: Skip[], now: Date): GoalState {
+  if (!hasGoal(g)) return { saved: 0, fromPlan: 0, fromSkips: 0, left: 0, fraction: 0, daysLeft: 0, arrivesOn: new Date(now.getFullYear(), now.getMonth(), now.getDate()) };
   const start = new Date(`${g.startedOn}T00:00:00`);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const elapsed = Math.max(0, Math.round((today.getTime() - start.getTime()) / 86_400_000));
@@ -182,7 +190,7 @@ export function weigh(
     after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
     fits: amount <= today.left,
     hours: hoursOfWork(amount, profile),
-    daysCloser: saving.daysLeft - Math.ceil(Math.max(0, saving.left - amount) / dailyPlan(goal)),
+    daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - Math.ceil(Math.max(0, saving.left - amount) / dailyPlan(goal)),
     completesGoal: saving.left > 0 && amount >= saving.left,
     rentDays: profile.rent ? amount / (profile.rent / 30) : undefined,
   };
@@ -196,19 +204,22 @@ export function mergeSpends(ledger: Spend[], incoming: Spend[]) {
   const added: Spend[] = [];
   const duplicates: Spend[] = [];
   const claimed = new Set<string>();
+  /** Which spend a reference belongs to. A bank may send it any number of times. */
+  const byRef = new Map(ledger.flatMap((x) => (x.ref ? [[x.ref, x.id] as const] : [])));
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
   for (const s of incoming) {
-    const twin = [...ledger, ...added].find((x) => {
-      if (claimed.has(x.id)) return false;
-      if (s.ref && x.ref) return s.ref === x.ref;
+    const alike = (x: Spend) => {
+      if (claimed.has(x.id) || (s.ref && x.ref)) return false;
       if (x.source === s.source || x.amount !== s.amount) return false;
       if (dayKey(new Date(x.at)) !== dayKey(new Date(s.at))) return false;
       const a = norm(x.merchant);
       const b = norm(s.merchant);
       return a.length > 0 && b.length > 0 && (a.includes(b) || b.includes(a));
-    });
+    };
+    const twin = (s.ref && byRef.get(s.ref)) || [...ledger, ...added].find(alike)?.id;
+    if (s.ref) byRef.set(s.ref, twin ?? s.id);
     if (twin) {
-      claimed.add(twin.id);
+      claimed.add(twin);
       duplicates.push(s);
     } else added.push(s);
   }

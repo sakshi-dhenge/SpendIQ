@@ -16,7 +16,14 @@ const GROCERIES = new Set('milk eggs bread atta rice dal paneer curd butter oil 
 export const productOf = (query: string) => query.split(' ').at(-1)!;
 export const isGrocery = (query: string) => GROCERIES.has(productOf(query));
 
-const USUAL: Record<string, Pack> = {
+const MAX_PACKS = 12;
+/** Two litres is two one-litre packs, and a dozen eggs may cost less as two sixes. */
+function inPacks(want: Pack | undefined, q: Quote): Quote[] {
+  const count = want && want.unit === q.unit ? want.amount / q.amount : 1;
+  return Number.isInteger(count) && count > 1 && count <= MAX_PACKS ? [{ ...q, count, amount: want!.amount, price: q.price * count, mrp: q.mrp && q.mrp * count }] : [q];
+}
+
+export const USUAL: Record<string, Pack> = {
   milk: { amount: 1000, unit: 'ml' }, eggs: { amount: 6, unit: 'pc' }, bread: { amount: 400, unit: 'g' },
 };
 
@@ -41,7 +48,7 @@ export async function runShop({ job, heard }: UnderstoodShop, facts: ShopFacts, 
       if (origin === 'live' && !facts.location) return { quotes: [], issue: 'location' };
       try {
         const all = await source.search(shop, item.query, facts.location);
-        return { quotes: all.filter((q) => q.shop === shop && q.origin === origin && matches(item, q)) };
+        return { quotes: all.filter((q) => q.shop === shop && q.origin === origin && matches(item, q)).flatMap((q) => inPacks(item.pack, q)) };
       } catch (error) {
         return { quotes: [], issue: error instanceof CreditLimit ? 'credit_limit' : 'unavailable' };
       }

@@ -50,9 +50,17 @@ npm run android
 
 Bank messages work with your own spends, not the sample month: pick a language on the first screen, and say yes when it asks to read them.
 
-## Built with
+## Where Sarvam does the work
 
-Sarvam models for reading messages and documents, speech to text, conversation, text to speech and translation.
+| What the person does | Sarvam products | Without a connection |
+|---|---|---|
+| Says "Biryani, paanch sau" before paying | Dictate, then `sarvam-105b`, and `sarvam-prism` when the category is unclear | Our own reader for typed prices in English, Hindi, Marathi and mixes |
+| Asks about their money, or where milk is cheapest | Saaras v4, then `sarvam-105b`, which picks one tool | The same reader picks from typed words |
+| Tells it about a goal or a salary in one sentence | Saaras v4, then `sarvam-105b` with a JSON schema | The same reader |
+| Hears the answer | Bulbul v4 Flash, streamed | The phone's own voice |
+| Adds a statement, a receipt or a UPI Lite screenshot | Document AI Extract, then `sarvam-prism` for categories | Added by hand or from bank messages |
+
+The model understands the words, and our own code does every sum. [`server/README.md`](server/README.md) has each endpoint.
 
 ## Team
 

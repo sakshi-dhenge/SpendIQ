@@ -26,7 +26,7 @@ const en = {
     wish: {
       why: 'You waited 24 hours',
       title: (item: string) => `Still want the ${item.toLowerCase()}?`,
-      body: (n: number, goal: string) => `If the urge has passed, ${rupees(n)} goes to ${goal}.`,
+      body: (n: number, goal?: string) => (goal ? `If the urge has passed, ${rupees(n)} goes to ${goal}.` : `If the urge has passed, you keep ${rupees(n)}.`),
       action: 'Decide',
     },
     debit: {
@@ -112,6 +112,7 @@ const en = {
       why: 'Today',
       title: (n: number) => `${rupees(n)} kept`,
       body: (goal: string, days: number) => `${goal} is now ${days} days away.`,
+      inBudget: 'It stays in your budget for the rest of the month.',
     },
   },
   traits: {
@@ -155,6 +156,7 @@ const en = {
     },
     unknown: 'I can’t answer that yet',
     unknownText: 'Try asking what is left for a category, how far your goal is, or where you spent the most.',
+    noGoal: { headline: 'You haven’t picked a goal yet', text: 'Open Goals and say what you’re saving for. Then I can tell you how far it is.', unknownText: 'Try asking what is left for a category, or where you spent the most.' },
   },
 };
 
@@ -181,7 +183,7 @@ const hi: CoachCopy = {
     wish: {
       why: '24 घंटे पूरे हुए',
       title: (item) => `${item} अब भी चाहिए?`,
-      body: (n, g) => `मन बदल गया हो तो ${rupees(n)} ${g} में जुड़ जाएँगे।`,
+      body: (n, g) => (g ? `मन बदल गया हो तो ${rupees(n)} ${g} में जुड़ जाएँगे।` : `मन बदल गया हो तो ${rupees(n)} बच जाएँगे।`),
       action: 'तय करें',
     },
     debit: {
@@ -261,7 +263,7 @@ const hi: CoachCopy = {
       body: (n, on) => `${on} ${rupees(n)}। एक बार बता दीजिए, आगे याद रहेगा।`,
       action: 'बताएँ',
     },
-    quietWin: { why: 'आज', title: (n) => `${rupees(n)} बचाए`, body: (g, n) => `${g} अब ${n} दिन दूर है।` },
+    quietWin: { why: 'आज', title: (n) => `${rupees(n)} बचाए`, body: (g, n) => `${g} अब ${n} दिन दूर है।`, inBudget: 'ये पैसे महीने के बाकी दिनों के लिए बजट में ही हैं।' },
   },
   traits: {
     mostlyLate: 'खाने का ज़्यादातर खर्च रात 8 के बाद होता है',
@@ -300,6 +302,7 @@ const hi: CoachCopy = {
     top: { after: (w) => w.on, text: (a, p, b, n) => `इस महीने का ${p}% खर्च ${a.on} हुआ। उसके बाद ${b.on} ${rupees(n)}।` },
     unknown: 'इसका जवाब अभी नहीं आता',
     unknownText: 'पूछकर देखिए: किसी बजट में कितना बचा है, लक्ष्य कितनी दूर है, या सबसे ज़्यादा खर्च कहाँ हुआ।',
+    noGoal: { headline: 'अभी कोई लक्ष्य नहीं चुना है', text: 'लक्ष्य वाला पेज खोलकर बताइए कि किस चीज़ के लिए बचाना है। फिर दूरी भी बता पाएँगे।', unknownText: 'पूछकर देखिए: किसी बजट में कितना बचा है, या सबसे ज़्यादा खर्च कहाँ हुआ।' },
   },
 };
 
@@ -324,7 +327,7 @@ const mrCopy: CoachCopy = {
     wish: {
       why: '24 तास झाले',
       title: (item) => `${item} अजूनही घ्यावंसं वाटतंय?`,
-      body: (n, g) => `मन बदललं असेल तर ${rupees(n)} ${mr(g, 'साठी')} जमा होतील.`,
+      body: (n, g) => (g ? `मन बदललं असेल तर ${rupees(n)} ${mr(g, 'साठी')} जमा होतील.` : `मन बदललं असेल तर ${rupees(n)} वाचतील.`),
       action: 'ठरवा',
     },
     debit: {
@@ -404,7 +407,7 @@ const mrCopy: CoachCopy = {
       body: (n, on) => `${on} ${rupees(n)}. एकदा सांगा, पुढे लक्षात राहील.`,
       action: 'सांगा',
     },
-    quietWin: { why: 'आज', title: (n) => `${rupees(n)} वाचवले`, body: (g, n) => `${g} आता ${n} ${n === 1 ? 'दिवसावर' : 'दिवसांवर'}.` },
+    quietWin: { why: 'आज', title: (n) => `${rupees(n)} वाचवले`, body: (g, n) => `${g} आता ${n} ${n === 1 ? 'दिवसावर' : 'दिवसांवर'}.`, inBudget: 'हे पैसे महिन्याच्या उरलेल्या दिवसांसाठी बजेटमध्येच आहेत.' },
   },
   traits: {
     mostlyLate: 'खाण्याचा बहुतेक खर्च रात्री 8 नंतर होतो',
@@ -443,6 +446,7 @@ const mrCopy: CoachCopy = {
     top: { after: (w) => w.on, text: (a, p, b, n) => `या महिन्याचा ${p}% खर्च ${a.on} झाला. त्यानंतर ${b.on} ${rupees(n)}.` },
     unknown: 'याचं उत्तर अजून येत नाही',
     unknownText: 'असं विचारून बघा: एखाद्या बजेटमध्ये किती उरलंय, ध्येय किती दूर आहे, किंवा सगळ्यात जास्त खर्च कुठे झाला.',
+    noGoal: { headline: 'अजून ध्येय ठरलेलं नाही', text: 'ध्येय पान उघडून सांगा, कशासाठी पैसे साठवायचे आहेत. मग ते किती दूर आहे तेही सांगता येईल.', unknownText: 'असं विचारून बघा: एखाद्या बजेटमध्ये किती उरलंय, किंवा सगळ्यात जास्त खर्च कुठे झाला.' },
   },
 };
 

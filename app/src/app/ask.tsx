@@ -134,7 +134,7 @@ export default function Ask() {
   const typing = (
     <View style={{ gap: 8, paddingTop: 12 }}>
       {ideas.filter((x) => x !== asked).map((x) => (
-        <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
+        <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, paddingVertical: 10, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
       ))}
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 14 }}>
         <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask({ kind: 'text', text: draft })} placeholder={copy.ask.type} placeholderTextColor={night.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: font.m, fontSize: 16, color: night.ink }, noOutline]} />

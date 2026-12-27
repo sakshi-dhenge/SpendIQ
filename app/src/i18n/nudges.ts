@@ -10,7 +10,7 @@ type Line = { title: string; body: string };
  */
 export type NudgeCopy = {
   debit: (merchant: string, amount: number) => Line;
-  wish: (item: string, amount: number, goal: string) => Line;
+  wish: (item: string, amount: number, goal?: string) => Line;
   today: {
     left: (cat: CategoryWords, left: number) => string;
     used: (cat: CategoryWords) => string;
@@ -28,7 +28,7 @@ export type NudgeCopy = {
 
 const en: NudgeCopy = {
   debit: (merchant, amount) => ({ title: `${merchant} takes ${rupees(amount)} tomorrow`, body: 'Still using it? There is time to stop it in your UPI or card app.' }),
-  wish: (item, amount, goal) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If the urge has passed, that’s ${rupees(amount)} for ${goal}.` }),
+  wish: (item, amount, goal) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If the urge has passed, that’s ${rupees(amount)} ${goal ? `for ${goal}` : 'you keep'}.` }),
   today: {
     left: (cat, left) => `${rupees(left)} for ${cat.inline} till the month ends`,
     used: (cat) => `${cat.name} is used up for this month`,
@@ -61,7 +61,7 @@ const en: NudgeCopy = {
 
 const hi: NudgeCopy = {
   debit: (merchant, amount) => ({ title: `${merchant} के ${rupees(amount)} कल कटेंगे`, body: 'अब भी काम आ रहा है? नहीं तो UPI या कार्ड ऐप में इसे रोकने का अभी वक़्त है।' }),
-  wish: (item, amount, goal) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। मन बदल गया हो तो ${goal} के लिए ${rupees(amount)} बच गए।` }),
+  wish: (item, amount, goal) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। मन बदल गया हो तो ${goal ? `${goal} के लिए ` : ''}${rupees(amount)} बच गए।` }),
   today: {
     left: (cat, left) => `महीने के आख़िर तक ${cat.for} ${rupees(left)}`,
     used: (cat) => `इस महीने ${cat.budget} ख़त्म हो गया`,
@@ -94,7 +94,7 @@ const hi: NudgeCopy = {
 
 const mrCopy: NudgeCopy = {
   debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड ॲपमध्ये थांबवायला अजून वेळ आहे.' }),
-  wish: (item, amount, goal) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${mr(goal, 'साठी')} ${rupees(amount)} वाचले.` }),
+  wish: (item, amount, goal) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${goal ? `${mr(goal, 'साठी')} ` : ''}${rupees(amount)} वाचले.` }),
   today: {
     left: (cat, left) => `महिनाअखेरपर्यंत ${cat.for} ${rupees(left)}`,
     used: (cat) => `${cat.budget} या महिन्यापुरतं संपलं`,

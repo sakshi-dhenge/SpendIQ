@@ -5,7 +5,7 @@ import { itemKey, KEEP_BASKETS, KEEP_PRICES, type Basket, type Bought, type Open
 import { sampleBasket, sampleBought, sampleWatches } from '../core/jobsSample.ts';
 import { dayKey } from '../core/money.ts';
 import type { ShopItem } from '../core/shopping.ts';
-import { now, useStore } from './store.ts';
+import { now, sampleRestarted, useStore } from './store.ts';
 
 type Data = {
   watches: Watch[];
@@ -86,5 +86,5 @@ useJobs.persist.onFinishHydration(() => settle());
 settle();
 useStore.subscribe((a, b) => {
   if (a.demo !== b.demo) settle();
-  else if (a.demo && a.forgotten !== b.forgotten && !a.forgotten.length) settle(true);
+  else if (sampleRestarted(a, b)) settle(true);
 });

@@ -1,6 +1,6 @@
 import { leavingTomorrow, nowCards, type CardAction, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
-import { categoryState, dayKey } from '../core/money.ts';
+import { categoryState, dayKey, goalName } from '../core/money.ts';
 import { mustPay } from '../core/repeats.ts';
 import type { Category } from '../core/types.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
@@ -67,7 +67,7 @@ function candidates(l: NudgeLedger, day: Date, isToday: boolean): Nudge[] {
     const ready = new Date(new Date(w.readyAt).getTime() + 60_000);
     const when = isQuiet(ready) ? at(day, MORNING) : at(day, ready.getHours(), ready.getMinutes());
     const card = nowCards(l, when).find((k) => k.id === `wish-${w.id}`);
-    if (card) add(card.id, when, card, t.wish(w.item, w.amount, l.goal.name));
+    if (card) add(card.id, when, card, t.wish(w.item, w.amount, goalName(l.goal)));
   }
 
   // Budgets come up only at a time the person's own habits point to, and never from a trait they removed.

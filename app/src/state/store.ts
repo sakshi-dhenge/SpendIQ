@@ -13,6 +13,8 @@ type Data = {
   /** Sample data runs on its own clock, so the demo month never empties out. */
   demo: boolean;
   ready: boolean;
+  /** The day they started with their own money. Not set in the sample month. */
+  joinedOn?: string;
   /** Demo only: the moment being shown, so the day can be scrubbed. */
   demoClock: string;
   profile: Profile;
@@ -39,11 +41,12 @@ type Actions = {
   saveCategory(c: Category): void;
   /** Moves part of one monthly limit to another. The month's total stays the same. */
   moveLimit(from: string, to: string, amount: number): void;
-  skip(i: Intent): void;
-  wait(i: Intent): void;
-  buy(i: Intent): void;
-  /** Undoes the last choice made on the card. */
-  takeBack(how: 'skip' | 'wait' | 'buy'): void;
+  /** These three return the id of what they added. */
+  skip(i: Intent): string;
+  wait(i: Intent): string;
+  buy(i: Intent): string;
+  /** Undoes one choice by its id. Another card may have added something since. */
+  takeBack(how: 'skip' | 'wait' | 'buy', id: string): void;
   dropWish(id: string): void;
   importSpends(s: Spend[]): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
@@ -62,11 +65,14 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
 export const sampleRestarted = (a: Data, b: Data) => a.demo && a.wishes !== b.wishes && a.forgotten !== b.forgotten && !a.forgotten.length;
+
+/** The sample month has just ended, whether the person went back to the first run or straight to their own money. */
+export const sampleLeft = (a: Data, b: Data) => b.demo && b.ready && !(a.demo && a.ready);
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -80,17 +86,24 @@ export const useStore = create<Data & Actions>()(
         set((s) => ({ categories: s.categories.some((x) => x.id === c.id) ? s.categories.map((x) => (x.id === c.id ? c : x)) : [...s.categories, c] })),
       moveLimit: (from, to, amount) =>
         set((s) => ({ categories: s.categories.map((x) => (x.id === from ? { ...x, limit: x.limit - amount } : x.id === to ? { ...x, limit: x.limit + amount } : x)) })),
-      skip: ({ item, amount, categoryId }) =>
-        set((s) => ({ skips: [...s.skips, { id: id(), at: now().toISOString(), item, amount, categoryId }] })),
-      wait: ({ item, amount, categoryId }) =>
-        set((s) => {
-          const t = now();
-          return { wishes: [...s.wishes, { id: id(), item, amount, categoryId, addedAt: t.toISOString(), readyAt: new Date(t.getTime() + 86_400_000).toISOString() }] };
-        }),
-      buy: ({ item, amount, categoryId, planned }) =>
-        set((s) => ({ spends: [...s.spends, { id: id(), at: now().toISOString(), merchant: item, amount, categoryId, source: 'moment', ...(planned && { planned }) }] })),
-      takeBack: (how) =>
-        set((s) => (how === 'skip' ? { skips: s.skips.slice(0, -1) } : how === 'wait' ? { wishes: s.wishes.slice(0, -1) } : { spends: s.spends.filter((x, i) => i !== s.spends.findLastIndex((y) => y.source === 'moment')) })),
+      skip: ({ item, amount, categoryId }) => {
+        const added: Skip = { id: id(), at: now().toISOString(), item, amount, categoryId };
+        set((s) => ({ skips: [...s.skips, added] }));
+        return added.id;
+      },
+      wait: ({ item, amount, categoryId }) => {
+        const t = now();
+        const added: Wish = { id: id(), item, amount, categoryId, addedAt: t.toISOString(), readyAt: new Date(t.getTime() + 86_400_000).toISOString() };
+        set((s) => ({ wishes: [...s.wishes, added] }));
+        return added.id;
+      },
+      buy: ({ item, amount, categoryId, planned }) => {
+        const added: Spend = { id: id(), at: now().toISOString(), merchant: item, amount, categoryId, source: 'moment', ...(planned && { planned }) };
+        set((s) => ({ spends: [...s.spends, added] }));
+        return added.id;
+      },
+      takeBack: (how, gone) =>
+        set((s) => (how === 'skip' ? { skips: s.skips.filter((x) => x.id !== gone) } : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: s.spends.filter((x) => x.id !== gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
       importSpends: (incoming) => {
         const { spends } = get();
@@ -108,7 +121,7 @@ export const useStore = create<Data & Actions>()(
       setMessagesReadAt: (messagesReadAt) => set({ messagesReadAt }),
       finishSetup: (demo) =>
         set((s) =>
-          demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
+          demo ? { ready: true, demo } : { ready: true, demo, joinedOn: dayKey(new Date()), spends: [], skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges })),
@@ -116,10 +129,6 @@ export const useStore = create<Data & Actions>()(
     }),
     {
       name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage),
-      merge: (saved, fresh) => {
-        const s = { ...fresh, ...(saved as Partial<Data>) };
-        return s.goal.target > 0 && s.goal.planDays > 0 ? s : { ...s, goal: { ...s.goal, target: fresh.goal.target, planDays: fresh.goal.planDays } };
-      },
     },
   ),
 );

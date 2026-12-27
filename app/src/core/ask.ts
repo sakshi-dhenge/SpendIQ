@@ -2,7 +2,7 @@ import { coachCopy } from '../i18n/coach.ts';
 import { categoryWords } from '../i18n/words.ts';
 import type { Category, Goal, Lang, Skip, Spend } from './types.ts';
 import { dueDay, longDate, rupees } from './format.ts';
-import { categoryState, countable, goalState, missingStart, monthState } from './money.ts';
+import { categoryState, countable, goalState, hasGoal, missingStart, monthState } from './money.ts';
 import { running, type Choices } from './repeats.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
@@ -18,11 +18,12 @@ export type AskRoute =
 
 export type AskAnswer = { headline: string; after: string; fraction: number; tone: 'saved' | 'low' | 'plain'; text: string };
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; choices?: Choices };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices };
 
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
   if (route.kind === 'goal') {
+    if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
     const g = goalState(l.goal, l.skips, now);
     return {
       headline: rupees(g.left),
@@ -88,6 +89,6 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     after: '',
     fraction: 0,
     tone: 'plain',
-    text: t.unknownText,
+    text: hasGoal(l.goal) ? t.unknownText : t.noGoal.unknownText,
   };
 }

@@ -43,8 +43,11 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   const spends = ledger().spends.map(asPaid);
   const fresh: Spend[] = [];
   const matched = new Set<string>();
+  /** A payment already here. Its message must not be taken for another purchase of the same amount. */
+  const refs = new Set(spends.flatMap((s) => s.ref ?? []));
   for (const paid of messages.map(spendFromMessage)) {
-    if (!paid || [...spends, ...fresh].some((s) => sameMessage(s, paid))) continue;
+    if (!paid || (paid.ref && refs.has(paid.ref)) || [...spends, ...fresh].some((s) => sameMessage(s, paid))) continue;
+    if (paid.ref) refs.add(paid.ref);
     const told = spends.find((s) => !matched.has(s.id) && toldUs(s, paid));
     if (!told) {
       fresh.push(paid);

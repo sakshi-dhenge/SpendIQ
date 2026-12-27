@@ -137,20 +137,20 @@ function readGoal(heard: string, now: Date): Heard {
 type Kind = 'pay' | BillKind;
 /** The first match wins, so "home loan" is a loan and "ghar ka kiraya" is rent. */
 const KINDS: [Kind, RegExp][] = [
-  ['pay', /^(salary|payday|paycheck|stipend|earn|tankhwah|pagar|सैलरी|तनख्वाह|वेतन|पगार\S*)$/],
-  ['rent', /^(rent|kiraya|bhada|pg|किराया|भाडं|भाडे|भाड्\S*)$/],
-  ['emi', /^(emis?|loans?|installments?|instalments?|kist|qist|ईएमआई|ईएमआय|लोन|किस्त|हप्ता|हफ्ता|कर्ज)$/],
+  ['pay', /^(salary|payday|paycheck|stipend|earn|tankhwah|pagar|sallery|tankha|income|सैलरी|सैलेरी|सॅलरी|सेलरी|तनख्वाह|तनखा|वेतन|इनकम|पगार\S*)$/],
+  ['rent', /^(rents?|kira+ya+|kiraye|(ghar)?bha+d(a+|e|ya\S*)|pg|रेंट\S*|किराया|किराये|किराए|किरायाचे|(घर)?भाड(ं|े|ा|्\S*)|पीजी)$/],
+  ['emi', /^(emis?|loans?|installments?|instalments?|kist|qist|kisht|haptas?|karz|karja|ईएमआई|ईएमआय|इएमआई|इएमआय|लोन|किस्त|किस्तें|किश्त|हप्ता|हप्ते|हप्त्\S*|हफ्ता|कर्ज|कर्जा\S*)$/],
   ['sip', /^(sips?|एसआईपी|एसआयपी)$/],
-  ['insurance', /^(insurance|premium|lic|बीमा|विमा)$/],
-  ['family', /^(home|parents|family|mom|mum|mother|dad|father|ghar|gharwale|mummy|papa|maa|aai|baba|घर|घरी|मम्मी|पापा|मां|माँ|आई|बाबा|आईबाबांना)$/],
+  ['insurance', /^(insurance|premium|lic|policy|bima|vima|बीमा|विमा|विम्या\S*|इंश्योरेंस|इन्शुरन्स|प्रीमियम|पॉलिसी|एलआईसी|एलआयसी)$/],
+  ['family', /^(home|parents|family|mom|mum|mother|dad|father|ghar|gharwale|mummy|papa|maa|aai|baba|(ghar|घर)(kharch|kharcha|खर्च\S*)|घर|घरी|घरच्यांना|घरवालों|घरवाले|मम्मी|पापा|मां|माँ|आई|बाबा|आईबाबांना)$/],
 ];
 const kindOf = (w: string) => KINDS.find(([, r]) => r.test(w))?.[0];
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-const DATE_WORD = /^(tareekh|tarikh|tarik|taarikh|तारीख|तारखेला)$/;
+const DATE_WORD = /^(ta+(ree|ri)kh?|ta+rkhe?la|तारीख|तारखे\S*)$/;
 
 /** Marks days of the month as "@5", so they can't be read as rupees. */
 function markDays(text: string): string[] {
-  const words = wordsOf(text.replace(/\blast (working )?day\b|month[- ]?end|end of (the )?month|mahine ke (ant|end)|महीने के (आख़िर|आखिर|अंत)( में)?|महिन्याच्या शेवटी/giu, ' lastday '));
+  const words = wordsOf(text.replace(/\btake[- ]home\b/gi, 'in hand').replace(/\blast (working )?day\b|month[- ]?end|end of (the )?month|mahine ke (ant|end)|महीने के (आख़िर|आखिर|अंत)( में)?|महिन्याच्या शेवटी/giu, ' lastday '));
   const out: string[] = [];
   for (let i = 0; i < words.length; i++) {
     const n = ORDINALS.indexOf(words[i]) + 1 || (words[i] === 'pehli' || words[i] === 'पहली' ? 1 : asNumberWord(words[i]));
@@ -165,11 +165,18 @@ const ONE = /^(one|ek|एक)$/;
 /** A count said as a word. The price reader ignores words that aren't numbers, so "one" is matched by itself. */
 const asNumberWord = (w: string) => (ONE.test(w) ? 1 : asNumber(w));
 
+/** Words that can sit beside a salary without saying the money is for something else. */
+const PAY_FILL = new Set(('k l comes come coming credited credit gets get got arrives received every each per monthly month mahine mahina har hota hoti aata aati ata ati aate milta milti milte mera meri mere our take takes in hand inhand to day date on paid pay only total around ' +
+  'हर महीने महीना महीनों आती आता आते मिलती मिलता मिलते होती होता मेरी मेरा मेरे हमारी कुल हाथ सिर्फ दिन को ' +
+  'दर महिन्याला महिना येतो येते येतात मिळतो मिळते मिळतात माझा माझी माझे आमचा असतो असते होतो होते जमा एकूण हातात फक्त').split(' ').map(plain));
+
 /** "Salary on the 1st, rent eight thousand, five thousand goes home." Each part needs a word for what it is. */
 function readMoney(heard: string): Heard {
   type Part = { kind?: Kind; day?: number | 'last'; words: string[]; paid?: true };
   const parts: Part[] = [{ words: [] }];
   const amountOf = (p: Part) => readAmount(p.words.join(' '));
+  /** Only then can an amount be the salary. "Flat 10,000" after a payday is somebody's rent, in a word we don't know. */
+  const plainlyPay = (p: Part) => p.words.every((w) => isNumber(w) || MONEY.has(w) || FILL.has(w) || PAY_FILL.has(w) || kindOf(w) === 'pay');
   const words = markDays(heard);
   words.forEach((w, i) => {
     let p = parts[parts.length - 1];
@@ -178,7 +185,7 @@ function readMoney(heard: string): Heard {
     const startsNumber = isNumber(w) && !isNumber(words[i - 1] ?? '');
     const full = p.kind && (amountOf(p) > 0 || (p.kind === 'pay' && p.day));
     const joins = /^(and|aur|और|आणि)$/.test(w) && !isNumber(words[i - 1] ?? '');
-    if (w === ',' || joins || (full && ((kind && kind !== p.kind) || startsNumber))) parts.push(p = { words: [] });
+    if (w === ',' || joins || (full && ((kind && kind !== p.kind) || startsNumber)) || (p.kind === 'pay' && kind && kind !== 'pay')) parts.push(p = { words: [] });
     if (w === ',' || joins) return;
     // The more exact word wins: "home loan" is a loan.
     if (kind && (!p.kind || p.kind === 'family')) p.kind = kind;
@@ -195,7 +202,7 @@ function readMoney(heard: string): Heard {
     const last = parts.slice(0, i).findLast((x) => x.kind || x.words.length);
     if (!p.kind && !amount && p.day && !p.paid && last && !last.day) last.day = p.day;
     // "Salary comes on the 1st, forty thousand": so does an amount on its own, after the salary.
-    if (!p.kind && amount && last?.kind === 'pay' && !amountOf(last)) { last.words = p.words; p.words = []; }
+    if (!p.kind && amount && last?.kind === 'pay' && !amountOf(last) && plainlyPay(p) && plainlyPay(last)) { last.words = p.words; p.words = []; }
   });
   for (const p of parts) {
     const amount = amountOf(p);
@@ -203,8 +210,9 @@ function readMoney(heard: string): Heard {
     if (!p.kind && p.paid && p.day && !amount) p.kind = 'pay';
     if (p.kind === 'pay') {
       if (p.day) told.push({ key: 'payday', value: p.day });
-      if (amount) told.push({ key: 'pay', value: amount });
-      if (!p.day && !amount) complete = false;
+      const pay = amount && plainlyPay(p) ? amount : 0;
+      if (pay) told.push({ key: 'pay', value: pay });
+      if (!pay && (amount || !p.day)) complete = false;
     } else if (p.kind && amount) {
       told.push({ key: 'bill', subject: p.kind, value: { amount, ...(typeof p.day === 'number' && { day: p.day }) } });
     } else if (p.kind || amount) complete = false;

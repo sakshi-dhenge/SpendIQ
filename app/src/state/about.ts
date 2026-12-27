@@ -4,13 +4,16 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import * as about from '../core/about.ts';
 import type { Book, Doing, Tell, Want } from '../core/about.ts';
 import { goalForStore, noticedFrom, toldByScreens, type Verdict } from '../core/aboutNotice.ts';
-import { now, useStore } from './store.ts';
+import { withoutSample, withSample } from '../core/aboutSample.ts';
+import { NO_GOAL } from '../core/money.ts';
+import { now, sampleLeft, sampleRestarted, useStore } from './store.ts';
 
 type About = {
   book: Book;
   verdicts: Verdict[];
   tell(told: Tell[], from: 'said' | 'chose'): void;
-  remove(id: string): void;
+  /** Also clears the copy other screens read. Returns what puts both back. */
+  remove(id: string): () => void;
   /** Call when a question is shown, and `skipped` when they pass on it. */
   asked(id: string, doing: Doing): void;
   skipped(id: string): void;
@@ -37,10 +40,22 @@ export const useAbout = create<About>()(
         }
       },
       remove: (id) => {
-        set((s) => ({ book: about.remove(s.book, id) }));
-        if (id === 'bill:rent') useStore.getState().setProfile({ rent: undefined });
+        const { book } = get();
+        const main = useStore.getState();
+        const { goal, profile: { monthlyPay, rent }, forgotten } = main;
+        set({ book: about.remove(book, id) });
+        if (id === 'goal') main.setGoal(NO_GOAL);
+        if (id === 'pay') main.setProfile({ monthlyPay: 0 });
+        if (id === 'bill:rent') main.setProfile({ rent: undefined });
         // The cards on Home check this list, so a removed habit has to be on both.
-        if (id.startsWith('habit:')) useStore.getState().forget(id.slice('habit:'.length));
+        if (id.startsWith('habit:')) main.forget(id.slice('habit:'.length));
+        // Some habits are counted from payday.
+        get().refresh();
+        return () => {
+          // The book listens to the main store, so it goes back last.
+          useStore.setState((s) => ({ goal, forgotten, profile: { ...s.profile, monthlyPay, rent } }));
+          set({ book });
+        };
       },
       asked: (id, doing) => set((s) => ({ book: about.asked(s.book, id, doing, now()) })),
       skipped: (id) => set((s) => ({ book: about.skipped(s.book, id) })),
@@ -49,7 +64,9 @@ export const useAbout = create<About>()(
         get().refresh();
       },
       refresh: () => {
-        const { spends, skips, categories, forgotten } = useStore.getState();
+        const { ready, spends, skips, categories, forgotten } = useStore.getState();
+        // Before the first run ends there are only the sample payments.
+        if (!ready) return;
         const { book, verdicts } = get();
         const removed = [...new Set([...book.removed, ...forgotten.map((t) => `habit:${t}`)])];
         const { payday } = about.read(book, ['payday'], now()).have;
@@ -70,6 +87,23 @@ useStore.subscribe((s, was) => {
   // there before setup finished is sample data, never something they told us.
   if (s.ready && !s.demo && was.ready && !was.demo && (s.goal !== was.goal || s.profile !== was.profile))
     useAbout.setState((a) => ({ book: about.tell(a.book, toldByScreens(s, was, a.book), 'chose', now()) }));
+});
+
+/** The sample month comes with made-up answers. Everything said or asked in it goes when it ends. */
+function settle(left = false) {
+  if (!useStore.persist.hasHydrated() || !useAbout.persist.hasHydrated()) return;
+  const { ready, demo, profile } = useStore.getState();
+  const { book, verdicts } = left ? { book: about.emptyBook, verdicts: [] } : useAbout.getState();
+  // The first run is kept only once it is finished, so until then there is nothing about this person.
+  useAbout.setState(!ready ? { book: about.emptyBook, verdicts: [] } : demo ? withSample({ book, verdicts }, profile.lang) : withoutSample({ book, verdicts }));
+  useAbout.getState().refresh();
+}
+useStore.persist.onFinishHydration(() => settle());
+useAbout.persist.onFinishHydration(() => settle());
+settle();
+useStore.subscribe((a, b) => {
+  const left = sampleLeft(a, b) || sampleRestarted(a, b);
+  if (left || a.demo !== b.demo || a.ready !== b.ready || (a.demo && a.profile.lang !== b.profile.lang)) settle(left);
 });
 
 /** What a feature calls: the facts it needs, what is missing, and the one question worth asking now. */

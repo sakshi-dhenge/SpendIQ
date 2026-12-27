@@ -33,19 +33,23 @@ const FirstAmount = ({ value, onChange, lang }: { value?: number; onChange: (n: 
 const FirstDate = ({ value, onChange, lang }: { value?: string; onChange: (d: string) => void; lang: Lang }) =>
   <DateEdit value={useStart(value, monthEnd(dayKey(new Date()), 3), onChange)} onChange={onChange} lang={lang} />;
 
-export function useGoalStep({ lang, still, next }: { lang: Lang; still: boolean; next: (goal: Tell[]) => void }): StepView {
-  const [goal, setGoal] = useState<Draft>({});
-  const [mood, setMood] = useState<'ask' | 'missed' | 'none' | 'got'>('ask');
+const missingFrom = (d: Draft) => (!d.name ? undefined : !d.amount ? 'amount' : !d.by ? 'by' : undefined);
+
+/** `known` is what they said earlier, for asking again outside the first run. There, passing on it means leaving the page. */
+export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: boolean; known?: Draft; next: (goal: Tell[]) => void }): StepView {
+  const [goal, setGoal] = useState<Draft>(known ?? {});
+  const [mood, setMood] = useState<'ask' | 'missed' | 'none' | 'got'>(known?.name ? 'got' : 'ask');
   /** Asked for by the coach, and not yet confirmed with Continue. */
-  const [need, setNeed] = useState<'amount' | 'by'>();
-  const [open, setOpen] = useState<string>();
+  const [need, setNeed] = useState<'amount' | 'by' | undefined>(() => missingFrom(known ?? {}));
+  const [open, setOpen] = useState<string | undefined>(need);
   const t = startCopy[lang];
+  const line: [string] | undefined = known ? undefined : [t.first];
   const q = aboutCopy[lang].ask.goal;
 
   const settle = (d: Draft) => {
     setGoal(d);
     setMood(d.name ? 'got' : 'missed');
-    const missing = !d.name ? undefined : !d.amount ? 'amount' : !d.by ? 'by' : undefined;
+    const missing = missingFrom(d);
     setNeed(missing);
     setOpen(missing);
   };
@@ -67,16 +71,16 @@ export function useGoalStep({ lang, still, next }: { lang: Lang; still: boolean;
     </View>
   ) : null;
 
-  const answering = ans.card(t.first, q.title, t.goalHint);
+  const answering = ans.card(line?.[0], q.title, t.goalHint);
   if (answering) return { card: answering, page, foot: skip, back: ans.rest };
-  if (mood === 'none') return { card: { at: 'none', line: [t.first], title: <Big>{t.unsure}</Big>, below: <><Small>{t.unsureNote}</Small><NightButton kind="light" label={t.ok} onPress={() => next([])} /></> }, back: () => setMood('ask') };
+  if (mood === 'none') return { card: { at: 'none', line, title: <Big>{t.unsure}</Big>, below: <><Small>{t.unsureNote}</Small><NightButton kind="light" label={t.ok} onPress={() => next([])} /></> }, back: () => setMood('ask') };
   if (mood !== 'got') {
     return {
-      card: { at: mood, line: [t.first], title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <><Small>{mood === 'missed' ? t.missedGoalNote : t.friend}</Small>{ans.ways}</> },
+      card: { at: mood, line, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <><Small>{mood === 'missed' ? t.missedGoalNote : t.friend}</Small>{ans.ways}</> },
       page: (
         <View style={{ gap: 10 }}>
           <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8 }}>{t.pick}</T>
-          <View style={{ paddingHorizontal: 4 }}><Chips options={[...t.ideas.map(([label, name]): [string, string] => [name, label]), [NONE, t.notSure]]} onPick={(name) => (name === NONE ? setMood('none') : settle({ name }))} /></View>
+          <View style={{ paddingHorizontal: 4 }}><Chips options={[...t.ideas.map(([label, name]): [string, string] => [name, label]), ...(known ? [] : [[NONE, t.notSure] as [string, string]])]} onPick={(name) => (name === NONE ? setMood('none') : settle({ name }))} /></View>
         </View>
       ),
       foot: skip,

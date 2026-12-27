@@ -13,7 +13,7 @@ export function Screen({ title, back, right, children, nav = true, bg = c.page, 
   const { copy } = useCopy();
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <ScrollView ref={scroll} onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
+      <ScrollView ref={scroll} onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
         {title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>
             {back ? (

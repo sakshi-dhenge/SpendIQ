@@ -44,6 +44,7 @@ export type Wish = {
 
 export type Goal = {
   name: string;
+  /** 0 while they haven't chosen a goal, or part of it is still unknown. Ask `hasGoal` before showing progress. */
   target: number;
   startedOn: string;
   planDays: number;

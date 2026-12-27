@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { DAYS_SHORT, monthName, rupees } from '../core/format.ts';
-import { countable, missingStart, monthState } from '../core/money.ts';
+import { countable, goalName, missingStart, monthState } from '../core/money.ts';
 import { running } from '../core/repeats.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { SkipRow, SpendRow } from '../features/SpendRow.tsx';
@@ -16,7 +16,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-IN'));
 
 export default function Calendar() {
-  const { spends, skips, categories, goal } = useStore();
+  const { spends, skips, categories, goal, joinedOn } = useStore();
   const { lang, copy } = useCopy();
   const say = copy.calendar;
   const t = useNow();
@@ -36,7 +36,7 @@ export default function Calendar() {
   const date = new Date(t.getFullYear(), t.getMonth(), sel);
   const future = sel > t.getDate();
   // Days before the person joined are unknown, which is not the same as nothing spent.
-  const from = missingStart({ goal, spends }, t) ? Number(goal.startedOn.slice(8, 10)) : 1;
+  const from = missingStart({ goal, spends, joinedOn }, t) ? Number((joinedOn ?? goal.startedOn).slice(8, 10)) : 1;
   const blank = sel < from;
   return (
     <Screen title={monthName(t, lang)}>
@@ -79,7 +79,7 @@ export default function Calendar() {
           <T w="s">{future || blank ? '' : rupees(sum(sel))}</T>
         </View>
         {rows.map((s) => <SpendRow key={s.id} s={s} category={categories.find((k) => k.id === s.categoryId)} />)}
-        {kept.map((s) => <SkipRow key={s.id} s={s} meta={say.savedFor(goal.name)} />)}
+        {kept.map((s) => <SkipRow key={s.id} s={s} meta={say.savedFor(goalName(goal))} />)}
         {due.map((u) => (
           <View key={u.merchant} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 56, borderTopWidth: 1, borderColor: c.line }}>
             <Badge icon="repeat" />

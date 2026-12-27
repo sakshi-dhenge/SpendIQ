@@ -1,10 +1,11 @@
 import type { NowCard } from '../brain/now.ts';
 import { jobsCopy, listed } from '../i18n/jobs.ts';
-import { productName, shoppingCopy } from '../i18n/shopping.ts';
+import { itemText, productName, shoppingCopy } from '../i18n/shopping.ts';
 import { rupees } from './format.ts';
 import { categoryState, dayKey, missingStart } from './money.ts';
-import { isGrocery } from './shopRun.ts';
-import type { ShopItem, ShopJob, ShopResult } from './shopping.ts';
+import { MAX_ITEMS } from './shopJob.ts';
+import { isGrocery, USUAL } from './shopRun.ts';
+import type { Pack, ShopItem, ShopJob, ShopResult } from './shopping.ts';
 import type { Category, Goal, Lang, Spend } from './types.ts';
 
 /** `price` is in paise, for the whole order. `plusFees` means the shop didn't say what delivery adds. */
@@ -19,7 +20,8 @@ export const KEEP_BASKETS = 60;
 export const KEEP_PRICES = 8;
 
 const words = (s: string) => s.trim().toLowerCase();
-export const itemKey = (i: ShopItem) => [i.query, i.size, i.colour].map((x) => words(x ?? '')).join('|');
+/** Two pack sizes are two things to watch, or one would take on the other's prices. */
+export const itemKey = (i: ShopItem) => [i.query, i.size, i.colour, i.pack && `${i.pack.amount}${i.pack.unit}`].map((x) => words(x ?? '')).join('|');
 const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime()) / 86_400_000);
 const dayOf = (at: string) => dayKey(new Date(at));
 
@@ -51,16 +53,20 @@ export function regulars(bought: Bought[], now: Date, stopped: string[] = []): R
 }
 
 /** What is running out by now, going by their own baskets. */
-export const dueItems = (bought: Bought[], now: Date, stopped?: string[]) => regulars(bought, now, stopped).filter((r) => r.inDays <= 0);
+export const dueItems = (bought: Bought[], now: Date, stopped?: string[]) => regulars(bought, now, stopped).filter((r) => r.inDays <= 0).slice(0, MAX_ITEMS);
+
+/** Unusual amounts go along, or two litres of milk would be compared as one. */
+const samePack = (a?: Pack, b?: Pack) => !!a && a.amount === b?.amount && a.unit === b.unit;
+const askFor = (lang: Lang, items: ShopItem[]) => jobsCopy[lang].cards.ask(shoppingCopy[lang].list(items.map((i) => itemText(samePack(i.pack, USUAL[i.query]) ? { ...i, pack: undefined } : i, lang))));
 
 /** Where to start comparing: their own regular basket, or an example until we know one. Said to Ask, so it reads as their words. */
 export function basketQuestion(jobs: Pick<JobState, 'bought' | 'stopped'>, lang: Lang, now: Date): string {
   const usual = regulars(jobs.bought, now, jobs.stopped).slice(0, 4).map((r) => r.item);
-  return usual.length ? jobsCopy[lang].cards.ask(listed(lang, usual)) : shoppingCopy[lang].idea;
+  return usual.length ? askFor(lang, usual) : shoppingCopy[lang].idea;
 }
 
 export const budgetFor = (item: ShopItem) => (isGrocery(item.query) ? 'groceries' : 'shopping');
-export type Money = { categories: Category[]; spends: Spend[]; goal: Goal };
+export type Money = { categories: Category[]; spends: Spend[]; goal: Goal; joinedOn?: string };
 /** Rupees left this month for this kind of thing. Nothing when we don't know, as when the start of the month is missing. */
 export function leftFor(item: ShopItem, l: Money, now: Date): number | undefined {
   const c = l.categories.find((x) => x.id === budgetFor(item));
@@ -123,7 +129,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): JobCard[] {
       title: asking ? t.gotThem(names, many) : t.due(names, many),
       body: asking ? t.gotThemNote : [t.every(median(due.map((d) => d.everyDays)), many), price && (price.cheapest && !price.plusFees ? t.cheapest(price.shop, cost!) : t.comesTo(price.shop, cost!, !!price.plusFees))].filter(Boolean).join(' '),
       action: open(t.see),
-      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: t.ask(names), ...(price && { shop: { shop: price.shop, link: price.link } }) },
+      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: askFor(lang, due.map((d) => d.item)), ...(price && { shop: { shop: price.shop, link: price.link } }) },
     });
   }
 
@@ -139,7 +145,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): JobCard[] {
     cards.push({
       id: `fits-${w.id}`, kind: 'wish', tone: 'ink', score: asking ? 96 : daytime ? 89 : 80, amount: Math.round(price.price / 100),
       why: price.sample && !asking ? t.listedSample(daysBetween(dayOf(w.addedAt), dayKey(now))) : t.listed(daysBetween(dayOf(w.addedAt), dayKey(now))),
-      title: asking ? t.bought(name) : t.fits(name, many),
+      title: asking ? t.bought(name) : t.fits(name, many, !price.plusFees),
       body: asking ? t.boughtNote : [t.price(cost, first > price.price ? rupees(first / 100) : undefined, !!price.plusFees), t.left(rupees(left ?? 0), budgetFor(w.item))].join(' '),
       action: open(t.see),
       job: { kind: 'watch', id: w.id, asking, shop: { shop: price.shop, link: price.link } },

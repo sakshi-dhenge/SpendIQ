@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { emptyBook, idOf, notice, type Fact, type Tell } from '../../core/about.ts';
 import { firstTrueThing, noticedFrom, paymentsBehind } from '../../core/aboutNotice.ts';
+import { sampleLook, sampleSaving } from '../../core/aboutSample.ts';
 import { goalThisMonth } from '../../core/budgets.ts';
 import { clock, rupees, shortDate } from '../../core/format.ts';
 import { firstLook, type FirstLook } from '../../core/messageImport.ts';
@@ -12,7 +13,7 @@ import type { Lang } from '../../core/types.ts';
 import { guard } from '../../guard';
 import { factLine, sourceLine } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
-import { useStore } from '../../state/store.ts';
+import { now as storeNow, useStore } from '../../state/store.ts';
 import { Card, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
 import { c, night } from '../../ui/tokens.ts';
@@ -95,6 +96,8 @@ export function FirstRun() {
   const [counted, setCounted] = useState(0);
   const [wrong, setWrong] = useState<string>();
   const [canRead, setCanRead] = useState(false);
+  /** Looking around with the sample person, so nothing here is kept. */
+  const [tour, setTour] = useState(false);
   const [said, setSaid] = useState<Said>();
   const trail = useRef<Scene[]>([]);
   const alive = useRef(true);
@@ -116,10 +119,14 @@ export function FirstRun() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const home = () => router.replace('/');
+  const endTour = () => { finishSetup(true); home(); };
+  /** The sample month has its own clock. */
+  const today = () => (tour ? storeNow() : new Date());
 
   const answers = (told: Told): FirstRunAnswers => ({ chose: told.chose, said: [...goal, ...told.said], spends: look?.spends ?? [], wrong: wrong ? [wrong] : [], readMessages: !!look });
   /** Saved before the permissions, which open the phone's own settings: Android may close the app behind them. */
   const finish = (told: Told) => {
+    if (tour) return endTour();
     saveFirstRun(answers(told));
     if (guard.platform === 'web') home();
     else go('needs');
@@ -127,8 +134,11 @@ export function FirstRun() {
 
   const readMessages = async () => {
     if ((await guard.request('messages')) !== 'granted') { setLook(undefined); return go('money'); }
+    await show(firstLook(guard.messagesSince).catch(() => undefined));
+  };
+  const show = async (looking: Promise<FirstLook | undefined>, at = new Date()) => {
     go('read');
-    const [found] = await Promise.all([firstLook(guard.messagesSince).catch(() => undefined), pause(still ? 0 : 700)]);
+    const [found] = await Promise.all([looking, pause(still ? 0 : 700)]);
     if (!alive.current) return;
     // Yes was still yes: the normal import tries again by itself.
     const seen = found ?? { noticed: [], isThisRent: [], spends: [] };
@@ -142,19 +152,18 @@ export function FirstRun() {
       await pause(350);
     }
     if (!alive.current) return;
-    setScene(trueThing(seen) ? 'truth' : seen.noticed.length || seen.isThisRent.length ? 'found' : 'money');
+    setScene(trueThing(seen, at) ? 'truth' : seen.noticed.length || seen.isThisRent.length ? 'found' : 'money');
   };
-  const trueThing = (seen: FirstLook): Fact | undefined => {
-    const now = new Date();
+  const trueThing = (seen: FirstLook, now = today()): Fact | undefined => {
     const payday = seen.noticed.find((n) => n.key === 'payday');
     return firstTrueThing(notice(emptyBook, noticedFrom({ spends: seen.spends, skips: [], categories, verdicts: [], payday: payday?.key === 'payday' ? payday.value : undefined }, now), now), now);
   };
 
   const wanted = goal.find((g) => g.key === 'goal');
-  const saving = wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalThisMonth(wanted.value, new Date()) } : undefined;
+  const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalThisMonth(wanted.value, new Date()) } : undefined;
   const goalStep = useGoalStep({ lang, still, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
   const moneyStep = useMoneyStep({ lang, still, goal: saving, next: (told) => finish({ chose: [], said: told }) });
-  const foundStep = useFoundStep({ look, lang, still, goal: saving, next: finish, say: (text, undo) => setSaid((s) => ({ text, undo, n: (s?.n ?? 0) + 1 })) });
+  const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => setSaid((s) => ({ text, undo, n: (s?.n ?? 0) + 1 })) });
   const needsStep = useNeedsStep({ done: home });
   const afterTruth = () => (look && (look.noticed.length || look.isThisRent.length) ? go('found') : go('money'));
 
@@ -164,13 +173,13 @@ export function FirstRun() {
       <View style={{ gap: 8 }}>
         <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{t.mix}</T>
         {LANGS.map(([id, name]) => (
-          <Tap key={id} onPress={() => { setProfile({ lang: id }); go('goal'); }} style={{ minHeight: 68, borderRadius: 20, backgroundColor: c.card, justifyContent: 'center', paddingHorizontal: 20 }}>
+          <Tap key={id} onPress={() => { setTour(false); setLook(undefined); setProfile({ lang: id }); go('goal'); }} style={{ minHeight: 68, borderRadius: 20, backgroundColor: c.card, justifyContent: 'center', paddingHorizontal: 20 }}>
             <T w="s" style={{ fontSize: 21, lineHeight: 32 }}>{name}</T>
           </Tap>
         ))}
       </View>
     ),
-    foot: { label: t.sample, onPress: () => { finishSetup(true); home(); } },
+    foot: { label: t.sample, onPress: () => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); } },
   });
   const ask = (): StepView => ({
     card: { at: 'ask', line: [t.next], title: <Big>{t.ask}</Big>, below: <><Small>{t.askNote}</Small><Pair><NightButton flex={1} label={t.notNow} onPress={() => { setLook(undefined); go('money'); }} /><NightButton flex={1} kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair></> },
@@ -185,7 +194,7 @@ export function FirstRun() {
     const fact = look && trueThing(look);
     if (!look || !fact) return { card: { at: 'read', strip: { m: 'think' } } };
     if (wrong) return { card: { at: 'gone', title: <Big>{t.gone}</Big>, below: <><Small>{t.goneNote}</Small><NightButton kind="light" label={t.ok} onPress={afterTruth} /></> }, back: () => setWrong(undefined) };
-    const now = new Date();
+    const now = today();
     const behind = paymentsBehind(fact, look.spends, now);
     const recent = look.spends.filter((s) => !s.repeats && now.getTime() - new Date(s.at).getTime() <= 60 * DAY);
     const late = fact.key === 'habit' && fact.subject === 'late_orders' ? fact.value : undefined;
@@ -197,7 +206,7 @@ export function FirstRun() {
     const lit = ((late?.hour ?? 20) - 6) * 2;
     return {
       card: {
-        at: 'truth', line: [t.from(recent.length), t.span], title: <Big>{`${factLine(fact, lang, categories)}${lang === 'hi-IN' ? '।' : '.'}`}</Big>,
+        at: 'truth', line: [t.from(recent.length), tour ? t.tour.month : t.span], title: <Big>{`${factLine(fact, lang, categories)}${lang === 'hi-IN' ? '।' : '.'}`}</Big>,
         ...(late && { strip: { m: 'hours', h, lit } as const, marks: [0, 12, lit].map((bar, i) => ({ bar, text: t.hours[i] })) }),
         below: <View style={{ gap: 14 }}><Small>{sourceLine(fact, lang)}</Small><NightButton kind="light" label={t.ok} onPress={afterTruth} /></View>,
       },
@@ -214,12 +223,12 @@ export function FirstRun() {
           </Card>
         </View>
       ) : null,
-      foot: { label: t.notMe, onPress: () => setWrong(idOf(fact)) },
+      foot: tour ? { label: t.tour.skip, onPress: endTour } : { label: t.notMe, onPress: () => setWrong(idOf(fact)) },
     };
   };
   const steps: Record<Scene, () => StepView> = {
     hello, goal: () => goalStep, ask, truth, found: () => foundStep, money: () => moneyStep, needs: () => needsStep,
-    read: () => ({ card: { at: 'read', line: [t.reading], title: counted ? <Big>{t.found(counted)}</Big> : undefined, strip: { m: 'think' } } }),
+    read: () => ({ card: { at: 'read', line: [tour ? t.tour.reading : t.reading], title: counted ? <Big>{t.found(counted)}</Big> : undefined, strip: { m: 'think' } } }),
   };
   const view = steps[scene]();
 

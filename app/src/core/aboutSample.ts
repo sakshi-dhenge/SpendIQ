@@ -1,7 +1,8 @@
 import { emptyBook, idOf, tell, type Book, type Fact, type Tell } from './about.ts';
 import type { Verdict } from './aboutNotice.ts';
-import { dayKey } from './money.ts';
-import { seedGoal, seedProfile } from './seed.ts';
+import { dailyPlan, dayKey } from './money.ts';
+import type { FirstLook } from './messageImport.ts';
+import { seedGoal, seedProfile, seedSpends } from './seed.ts';
 import type { Lang } from './types.ts';
 
 /** Made-up answers that go with the made-up December. Biryani stays unknown, because it is what the sample purchase asks about. */
@@ -12,15 +13,32 @@ const WORDS: Record<Lang, { why: string; yes: string; no: string }> = {
 };
 const LANGS = Object.keys(WORDS) as Lang[];
 
-function facts(lang: Lang): Fact[] {
+const RENT = { amount: 12000, day: 3 };
+const goalBy = () => {
   const by = new Date(`${seedGoal.startedOn}T00:00:00`);
   by.setDate(by.getDate() + seedGoal.planDays);
+  return dayKey(by);
+};
+/** What December takes for the sample goal, at the pace its own page shows. */
+export const sampleSaving = { name: seedGoal.name, amount: dailyPlan(seedGoal) * 31 };
+
+/** What the first look at bank messages would find for the sample person, so anyone can see it work without giving us theirs. */
+export function sampleLook(): FirstLook {
+  const on = (d: number) => [10, 11, 12].map((m) => `2026-${m}-${String(d).padStart(2, '0')}`);
+  return {
+    spends: seedSpends,
+    noticed: [{ key: 'pay', value: seedProfile.monthlyPay, events: 3, sure: 1, dates: on(1) }, { key: 'payday', value: 1, events: 3, sure: 1, dates: on(1) }],
+    isThisRent: [{ payee: 'Ramesh', ifYes: { key: 'bill', subject: 'rent', value: RENT }, events: 3, dates: on(RENT.day) }],
+  };
+}
+
+function facts(lang: Lang): Fact[] {
   const first: Tell[] = [
-    { key: 'goal', value: { name: seedGoal.name, amount: seedGoal.target, by: dayKey(by) } },
+    { key: 'goal', value: { name: seedGoal.name, amount: seedGoal.target, by: goalBy() } },
     { key: 'goalWhy', value: WORDS[lang].why },
     { key: 'payday', value: 1 },
     { key: 'pay', value: seedProfile.monthlyPay },
-    { key: 'bill', subject: 'rent', value: { amount: 12000, day: 3 } },
+    { key: 'bill', subject: 'rent', value: RENT },
   ];
   const start = tell(emptyBook, first, 'said', new Date(`${seedGoal.startedOn}T10:00:00`));
   return tell(start, [{ key: 'splits', subject: 'groceries', value: 3 }], 'chose', new Date('2026-12-19T12:20:00')).facts;

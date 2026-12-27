@@ -54,6 +54,8 @@ type Copy = {
   goalHolds: (n: number, target: number) => string;
   goalDone: (goal: string) => string;
   nearer: (n: number, goal: string) => string;
+  /** After a skip with no goal to move. Without `w` that budget is already over, so nothing stays in it. */
+  kept: (n: number, w?: CategoryWords) => string;
   simulated: string;
   undo: string;
   stay: string;
@@ -126,6 +128,7 @@ export const momentCopy: Record<Lang, Copy> = {
     goalHolds: (n, t) => `${rupees(n)} of ${rupees(t)}`,
     goalDone: (g) => `${g} is fully saved.`,
     nearer: (n, g) => `${rupees(n)} closer to ${g}.`,
+    kept: (n, w) => (w ? `${rupees(n)} stays in your ${w.budgetOf}.` : `${rupees(n)} not spent.`),
     simulated: 'Simulated. No real money moved.',
     undo: 'Undo',
     stay: 'Stay here',
@@ -187,6 +190,7 @@ export const momentCopy: Record<Lang, Copy> = {
     goalHolds: (n, t) => `${rupees(t)} में से ${rupees(n)}`,
     goalDone: (g) => `${g} के पूरे पैसे जुड़ गए।`,
     nearer: (n, g) => `${g} ${rupees(n)} और पास।`,
+    kept: (n, w) => (w ? `${rupees(n)} ${w.budgetOf} में ही रहे।` : `${rupees(n)} खर्च नहीं हुए।`),
     simulated: 'सिर्फ़ हिसाब में। असली पैसे नहीं हिले।',
     undo: 'वापस लें',
     stay: 'यहीं रहें',
@@ -248,6 +252,7 @@ export const momentCopy: Record<Lang, Copy> = {
     goalHolds: (n, t) => `${rupees(t)} पैकी ${rupees(n)}`,
     goalDone: (g) => `${mr(g, 'साठी')} पूर्ण रक्कम जमा झाली.`,
     nearer: (n, g) => `${g} ${rupees(n)} जवळ.`,
+    kept: (n, w) => (w ? `${rupees(n)} ${w.budgetOf}मध्येच राहिले.` : `${rupees(n)} खर्च झाले नाहीत.`),
     simulated: 'फक्त हिशोबात. खरे पैसे हलले नाहीत.',
     undo: 'रद्द करा',
     stay: 'इथेच राहा',

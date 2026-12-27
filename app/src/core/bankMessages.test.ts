@@ -195,3 +195,14 @@ test('a purchase they told us about is not added again when the bank reports it'
   assert.deepEqual(l.spends.map((s) => [s.merchant, s.ref]), [['Chicken biryani', '634512345678'], ['Swiggy', '634512345679']]);
   assert.equal(await importMessages(() => l, phone.read, NOW + MIN), 0);
 });
+
+test('a payment they told us about is counted once, however often its bank message is read', async () => {
+  const told = (id: string, minutesAgo: number): Spend => ({ id, at: new Date(NOW - minutesAgo * MIN).toISOString(), merchant: 'Groceries', amount: 2400, categoryId: 'groceries', source: 'moment' });
+  const l = ledgerWith({ spends: [told('first', 30)] });
+  assert.equal(await importMessages(() => l, inbox([swiggy('634500000001', 2400), NOW - 28 * MIN]).read, NOW - 20 * MIN), 0);
+  // They then buy something else at the same price, and the first message comes twice more.
+  l.spends = [...l.spends, told('second', 12)];
+  const twice = inbox([swiggy('634500000001', 2400), NOW - 11 * MIN], [swiggy('634500000001', 2400), NOW - 10 * MIN], [swiggy('634500000002', 2400), NOW - 9 * MIN]);
+  assert.equal(await importMessages(() => l, twice.read, NOW), 0);
+  assert.deepEqual(l.spends.map((s) => [s.id, s.ref]), [['first', '634500000001'], ['second', '634500000002']]);
+});

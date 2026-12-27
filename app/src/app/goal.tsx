@@ -4,14 +4,18 @@ import { useMemo, useState } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { longDate, rupees, shortDate } from '../core/format.ts';
-import { dailyPlan, dayKey, goalState } from '../core/money.ts';
+import { read } from '../core/about.ts';
+import { dailyPlan, dayKey, goalState, hasGoal } from '../core/money.ts';
 import type { Spend } from '../core/types.ts';
 import { SkipRow } from '../features/SpendRow.tsx';
+import { StartCard } from '../features/start/StartCard.tsx';
+import { useGoalStep } from '../features/start/useGoalStep.tsx';
 import type { ScreenCopy } from '../i18n/screens.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { useAbout } from '../state/about.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { Amount, Button, Card, T, Tap } from '../ui/kit.tsx';
+import { Amount, Button, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const H = 148;
@@ -29,6 +33,26 @@ function inOrders(extra: number, spends: Spend[], say: ScreenCopy['goal']): stri
 }
 
 export default function GoalScreen() {
+  return hasGoal(useStore((s) => s.goal)) ? <Progress /> : <Choose />;
+}
+
+/** No goal yet, so the page asks for one, the way the first run does. */
+function Choose() {
+  const { lang, copy } = useCopy();
+  const still = useReducedMotion();
+  const book = useAbout((s) => s.book);
+  // They may have named it somewhere else without an amount or a date. Then only the missing part is asked.
+  const [known] = useState(() => read(book, ['goal', 'goalWhy'], new Date()).have);
+  const { card: { at, ...card }, page } = useGoalStep({ lang, still, known: { ...known.goal, why: known.goalWhy }, next: (told) => useAbout.getState().tell(told, 'said') });
+  return (
+    <Screen title={copy.tabs.goals}>
+      <StartCard {...card} at={at} still={still} />
+      {page}
+    </Screen>
+  );
+}
+
+function Progress() {
   const { goal, skips, spends } = useStore();
   const { lang, copy } = useCopy();
   const say = copy.goal;
