@@ -27,6 +27,13 @@ export const heatOf = (spent: number, usual: number): number =>
   spent <= 0 ? 0 : 1 + STEPS.filter((s) => usual > 0 && spent >= s * usual).length;
 
 /**
+ * How wide a day's bubble is, from 0 for nothing spent to 1. By area, as the eye reads circles, and against a usual day, so one
+ * huge payment doesn't shrink the rest. The smallest still holds its date.
+ */
+export const bubbleOf = (spent: number, usual: number): number =>
+  spent <= 0 ? 0 : 0.6 + 0.4 * Math.sqrt(usual > 0 ? Math.min(1, spent / (STEPS[3] * usual)) : 0.5);
+
+/**
  * The weekday that stands out this month, once it has come three times and usually costs at least half as much again as the
  * others. Middle days again, so a single big payment on a Saturday says nothing about Saturdays.
  */

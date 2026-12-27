@@ -20,7 +20,7 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 - Spending added by saying it: "auto ke 60 diye", with one tap to undo
 - A first run that finds your pay, rent and bills in your bank messages, so there is little to type
 - Spending added from bank and UPI messages, bank statements, UPI Lite screenshots and receipts
-- Monthly budgets, savings goals, and a calendar shaded by what each day cost against your usual day
+- Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day
 - Where the money went: food apps, online shops, local shops, cabs and the places in each. It reads names the way banks squash them, so "Zomatocybs" is Zomato and "BUNDL TECHNOLOGIES" is Swiggy. What the rules can't tell, Sarvam sorts by name, and one tap from you corrects it for good. Ask "Swiggy pe kitna gaya?" and it answers for Swiggy alone
 - A voice coach in Hindi, English and Marathi
 - Repeat charges, with a word the day before one leaves and the way to cancel it
@@ -45,7 +45,10 @@ npm run web
 
 Open it in a wide browser window to get a demo phone, a pretend food app and controls for the time of day.
 
-For Android there are two builds. Run `prebuild` again whenever you switch, because it decides what the app may ask for.
+Before a push, `npm run check` in `app/` runs the types, every test and [six made-up people's last 90 days](app/sim/README.md) side by side,
+in about 20 seconds. `npm run phone` puts the newest commit on your Android phone, over cable or Wi-Fi, and keeps its data.
+
+For Android there are two builds, and `npm run phone` makes the second. By hand, run `prebuild` again whenever you switch, because it decides what the app may ask for.
 
 ```bash
 npx expo prebuild -p android                 # to share: asks for no SMS permission

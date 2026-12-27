@@ -11,8 +11,8 @@ export const c = {
   saved: '#0a7548',
   savedSoft: '#e2f2ea',
   low: '#8f4d00',
-  /** Nothing spent, then five shades of one colour. All of them carry black words. */
-  heat: ['#f4f5f4', '#e9f8ef', '#d0f2dd', '#b2e8c7', '#8fd9ac', '#68c78f'],
+  /** From a light day to a heavy one. All of them carry black words. */
+  heat: ['#daf5e5', '#c8efd8', '#aee5c3', '#8fd9ac', '#68c78f'],
 } as const;
 
 /** The pill and its card. Pure black, so it merges with the camera cutout. */

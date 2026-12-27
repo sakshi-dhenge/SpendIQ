@@ -66,10 +66,12 @@ and the two full screens where you talk to it (Ask and the first run). Cards ins
 - **Never a template.** If a screen could sit in any finance app, it isn't done. No grids of equal cards, pie charts,
   gradients, emoji icons, confetti, streaks or badges.
 - **One idea leads each screen:** the answer at large size, then the reason, then one action.
+- **Clean before clever.** Show the fewest numbers that answer the question, and let a tap bring the rest. When a screen feels
+  full, take something away before making it smaller.
 - **Motion explains a change.** It is smooth and springy, moves one thing into the next, never delays a tap, and respects
   reduced motion. Prefer something the person can touch over a static chart.
-- **Colour carries meaning:** green is saved, amber is under 20% left. The calendar's days go from pale to deep mint with what
-  each cost, always under black words. "Where it went" gives food, groceries, shopping and travel a colour each (`partColour`)
+- **Colour carries meaning:** green is saved, amber is under 20% left. On the calendar a costlier day is a bigger, deeper mint
+  bubble, and its amount waits for a tap. "Where it went" gives food, groceries, shopping and travel a colour each (`partColour`)
   and greys to the rest. Everything else is ink on light grey. No dark or heavy colour blocks.
 - **The phone draws what sits at the top:** a Live Update on Android 16 and later, the Dynamic Island on iPhone. Never
   draw around the camera ourselves. The amount there stays about six characters. Our own pill is for older phones and web.

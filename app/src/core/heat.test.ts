@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { costlyDay, heatOf, usualDay } from './heat.ts';
+import { bubbleOf, costlyDay, heatOf, usualDay } from './heat.ts';
 import type { Spend } from './types.ts';
 
 const NOW = new Date('2026-12-27T17:00:00');
@@ -11,6 +11,9 @@ test('a day is coloured against the person’s usual day, and one rent payment d
   const usual = usualDay(month, NOW);
   assert.equal(usual, 500);
   assert.deepEqual([0, 150, 300, 500, 800, 14000].map((n) => heatOf(n, usual)), [0, 1, 2, 3, 4, 5]);
+  const wide = [0, 20, 150, 500, 850, 14000].map((n) => bubbleOf(n, usual));
+  assert.deepEqual([wide[0], wide[4], wide[5]], [0, 1, 1]);
+  assert.ok(wide[1] >= 0.6 && wide[1] < wide[2] && wide[2] < wide[3] && wide[3] < 1);
 });
 
 test('the first of the month goes by the weeks before it, and money only set aside is not a day’s cost', () => {

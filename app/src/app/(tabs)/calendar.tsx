@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { DAYS_SHORT, monthName, rupees } from '../../core/format.ts';
-import { costlyDay, heatOf, usualDay } from '../../core/heat.ts';
+import { bubbleOf, costlyDay, heatOf, usualDay } from '../../core/heat.ts';
 import { countable, goalName, missingStart, monthState } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import { splitOf } from '../../core/where.ts';
@@ -21,7 +22,9 @@ import { c } from '../../ui/tokens.ts';
 /** The week starts on Monday here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const mark = { flexDirection: 'row', alignItems: 'center', gap: 6 } as const;
-const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-IN'));
+/** The widest a day's bubble gets. */
+const BUBBLE = 38;
+const centred = { position: 'absolute', alignItems: 'center', justifyContent: 'center' } as const;
 
 export default function Calendar() {
   const { spends, skips, categories, goal, joinedOn } = useStore();
@@ -30,6 +33,7 @@ export default function Calendar() {
   const p = placesCopy[lang].calendar;
   const t = useNow();
   const [sel, setSel] = useState(t.getDate());
+  const still = useReducedMotion();
   const total = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
   const lead = (new Date(t.getFullYear(), t.getMonth(), 1).getDay() + 6) % 7;
   const m = monthState(categories, spends, t);
@@ -71,37 +75,34 @@ export default function Calendar() {
             const later = d > t.getDate();
             const unknown = d < from;
             const picked = d === sel;
-            const level = later || unknown ? 0 : heatOf(n, usual);
-            const ink = later || unknown ? c.sub : c.ink;
+            const size = later || unknown ? 0 : Math.round(BUBBLE * bubbleOf(n, usual));
             const skipped = mine.some((s) => new Date(s.at).getDate() === d);
             const held = aside(d);
             const coming = d >= t.getDate() ? charge(d) : 0;
-            // A day still to come shows what is already spoken for. A day that has been shows what it cost.
-            const says = unknown ? ' ' : later ? (held + coming ? short(held + coming) : ' ') : short(n);
             return (
-              <View key={d} style={{ width: `${100 / 7}%`, padding: 1 }}>
-                <Tap onPress={() => setSel(d)} accessibilityState={{ selected: picked }} accessibilityLabel={[say.day({ date: new Date(t.getFullYear(), t.getMonth(), d), spent: later ? undefined : n, unknown, skipped, debit: false }), held ? p.asideDay(held) : '', coming ? p.chargeDay(coming) : ''].filter(Boolean).join(', ')} style={{ padding: 1.5, borderRadius: 13, borderWidth: 2, borderColor: picked ? c.ink : 'transparent' }}>
-                  <View style={{ height: 46, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: later || unknown ? 'transparent' : c.heat[level], borderWidth: held ? 1.5 : 0, borderStyle: 'dashed', borderColor: ink }}>
-                    <T w="s" color={ink} style={{ fontSize: 14, lineHeight: 17 }}>{d}</T>
-                    <T w={later ? 'm' : 'r'} color={later ? c.ink : ink} style={{ fontSize: 11, lineHeight: 14 }}>{says}</T>
+              <View key={d} style={{ width: `${100 / 7}%` }}>
+                <Tap onPress={() => setSel(d)} accessibilityState={{ selected: picked }} accessibilityLabel={[say.day({ date: new Date(t.getFullYear(), t.getMonth(), d), spent: later ? undefined : n, unknown, skipped, debit: false }), held ? p.asideDay(held) : '', coming ? p.chargeDay(coming) : ''].filter(Boolean).join(', ')} style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: BUBBLE + 6, height: BUBBLE + 6, borderRadius: BUBBLE, borderWidth: 2, borderColor: picked ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                    {held ? <View style={[centred, { width: BUBBLE - 2, height: BUBBLE - 2, borderRadius: BUBBLE, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.ink }]} /> : null}
+                    {size ? <Animated.View key={size} entering={still ? undefined : ZoomIn.duration(260).delay(d * 7)} style={[centred, { width: size, height: size, borderRadius: size, backgroundColor: c.heat[heatOf(n, usual) - 1] }]} /> : null}
+                    <T w={later || unknown ? 'm' : 's'} color={later || unknown ? c.sub : c.ink} style={{ fontSize: 14.5, lineHeight: 18 }}>{d}</T>
                   </View>
-                  {coming ? <View style={{ position: 'absolute', top: 2, left: 2, width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: c.ink, backgroundColor: c.card }} /> : null}
-                  {skipped ? <View style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink }} /> : null}
+                  {skipped || coming ? (
+                    <View style={{ position: 'absolute', bottom: 0, flexDirection: 'row', gap: 3 }}>
+                      {skipped ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.ink }} /> : null}
+                      {coming ? <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: c.ink }} /> : null}
+                    </View>
+                  ) : null}
                 </Tap>
               </View>
             );
           })}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingTop: 12, paddingHorizontal: 6, paddingBottom: 4 }}>
-          <View style={{ flex: 1, paddingRight: 8 }}>{costly ? <T size="small">{p.costly(costly.day, costly.each)}</T> : null}</View>
-          <T size="tiny" color={c.sub} style={{ marginRight: 2 }}>{p.less}</T>
-          {c.heat.map((shade) => <View key={shade} style={{ width: 12, height: 12, borderRadius: 3.5, backgroundColor: shade }} />)}
-          <T size="tiny" color={c.sub} style={{ marginLeft: 2 }}>{p.more}</T>
-        </View>
+        {costly ? <T size="small" color={c.sub} style={{ textAlign: 'center', paddingTop: 10, paddingBottom: 4 }}>{p.costly(costly.day, costly.each)}</T> : null}
       </Card>
       {/* Only the marks this month uses are explained. */}
       {mine.length || plans || debits.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16, rowGap: 4, paddingHorizontal: 4 }}>
           {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
           {plans ? <View style={mark}><View style={{ width: 11, height: 11, borderRadius: 3, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.ink }} /><T size="small" color={c.sub}>{p.aside}</T></View> : null}
           {debits.length ? <View style={mark}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink }} /><T size="small" color={c.sub}>{p.charge}</T></View> : null}
