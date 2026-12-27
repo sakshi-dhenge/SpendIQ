@@ -1,4 +1,5 @@
 import { plain, serviceFor, type Service } from './subscriptions.ts';
+import { asPaid } from './share.ts';
 import type { Spend } from './types.ts';
 
 export type Every = 'week' | 'month' | 'quarter' | 'year';
@@ -130,7 +131,7 @@ function groups(spends: Spend[]) {
 /** The next charge of every plan still running, soonest first. */
 export function upcoming(spends: Spend[], now: Date): Upcoming[] {
   const today = midnight(now);
-  return groups(spends.filter((s) => midnight(new Date(s.at)) <= today))
+  return groups(spends.filter((s) => midnight(new Date(s.at)) <= today).map(asPaid))
     .flatMap(({ key, service, charges }) => {
       const plans = plansIn(charges, service);
       return plans.flatMap(({ chain, every }): Upcoming[] => {

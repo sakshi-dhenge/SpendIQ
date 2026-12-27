@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { dayKey, mergeSpends } from '../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { asPaid, shareSpend } from '../core/share.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import type { NudgeLog } from '../nudges/plan.ts';
 
@@ -46,6 +47,8 @@ type Actions = {
   dropWish(id: string): void;
   importSpends(s: Spend[]): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
+  /** Counts only their part of a payment. Without `people`, the whole of it counts again. */
+  share(id: string, people?: number): void;
   forget(traitId: string): void;
   setNudges(on: boolean): void;
   setRef(id: string, ref: string): void;
@@ -59,6 +62,9 @@ type Actions = {
 const demoData = (): Data => ({
   demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
 });
+
+/** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
+export const sampleRestarted = (a: Data, b: Data) => a.demo && a.wishes !== b.wishes && a.forgotten !== b.forgotten && !a.forgotten.length;
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -79,18 +85,20 @@ export const useStore = create<Data & Actions>()(
           const t = now();
           return { wishes: [...s.wishes, { id: id(), item, amount, categoryId, addedAt: t.toISOString(), readyAt: new Date(t.getTime() + 86_400_000).toISOString() }] };
         }),
-      buy: ({ item, amount, categoryId }) =>
-        set((s) => ({ spends: [...s.spends, { id: id(), at: now().toISOString(), merchant: item, amount, categoryId, source: 'moment' }] })),
+      buy: ({ item, amount, categoryId, planned }) =>
+        set((s) => ({ spends: [...s.spends, { id: id(), at: now().toISOString(), merchant: item, amount, categoryId, source: 'moment', ...(planned && { planned }) }] })),
       takeBack: (how) =>
         set((s) => (how === 'skip' ? { skips: s.skips.slice(0, -1) } : how === 'wait' ? { wishes: s.wishes.slice(0, -1) } : { spends: s.spends.filter((x, i) => i !== s.spends.findLastIndex((y) => y.source === 'moment')) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
       importSpends: (incoming) => {
-        const r = mergeSpends(get().spends, incoming);
-        set({ spends: r.ledger });
+        const { spends } = get();
+        const r = mergeSpends(spends.map(asPaid), incoming);
+        set({ spends: [...spends, ...r.added] });
         return { added: r.added.length, duplicates: r.duplicates.length };
       },
       recategorise: (sid, categoryId) =>
         set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) })),
+      share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),
       setRef: (sid, ref) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, ref } : x)) })),

@@ -1,5 +1,7 @@
 import { gap, MINUTE, sameMessage, spendFromMessage, type Message } from './bankMessages.ts';
+import { mergeSpends } from './money.ts';
 import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
+import { asPaid } from './share.ts';
 import type { Spend } from './types.ts';
 
 const DAY = 86_400_000;
@@ -37,7 +39,8 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   const messages = await read(Math.max(last - OVERLAP, now - FIRST_READ_DAYS * DAY));
   if (!allowed()) return undefined;
 
-  const { spends, importSpends, setRef, setMessagesReadAt } = ledger();
+  const { importSpends, setRef, setMessagesReadAt } = ledger();
+  const spends = ledger().spends.map(asPaid);
   const fresh: Spend[] = [];
   const matched = new Set<string>();
   for (const paid of messages.map(spendFromMessage)) {
@@ -55,9 +58,16 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   return added;
 }
 
+export type FirstLook = MoneyNoticed & { spends: Spend[] };
+
 /**
- * What onboarding asks "is this right?" about. It only looks: it adds no spends and doesn't count as a read, so it works
- * before setup is finished and the normal import still starts from 90 days back. Call it only once the person has said yes.
+ * What onboarding asks "is this right?" about, and the payments it draws its first true thing from. It only looks: it
+ * stores nothing and doesn't count as a read, so it works before setup is finished and the normal import still starts
+ * from 90 days back. Call it only once the person has said yes.
  */
-export const firstLook = async (read: (since: number) => Promise<Message[]>, now = Date.now()): Promise<MoneyNoticed> =>
-  noticeMoney(await read(now - FIRST_READ_DAYS * DAY), new Date(now));
+export async function firstLook(read: (since: number) => Promise<Message[]>, now = Date.now()): Promise<FirstLook> {
+  const messages = await read(now - FIRST_READ_DAYS * DAY);
+  const spends: Spend[] = [];
+  for (const paid of messages.map(spendFromMessage)) if (paid && !spends.some((s) => sameMessage(s, paid))) spends.push(paid);
+  return { ...noticeMoney(messages, new Date(now)), spends: mergeSpends([], spends).ledger };
+}

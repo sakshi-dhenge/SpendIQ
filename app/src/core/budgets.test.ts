@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { firstBudgets, goalThisMonth } from './budgets.ts';
+import { seedCategories } from './seed.ts';
+import type { Spend } from './types.ts';
+
+const now = new Date('2026-12-27T14:00:00');
+const paid = (daysAgo: number, categoryId: string, amount: number, repeats = false): Spend =>
+  ({ id: `${daysAgo}-${categoryId}`, at: new Date(now.getTime() - daysAgo * 86_400_000).toISOString(), merchant: 'x', amount, categoryId, source: 'sms', repeats });
+const limits = (spends: Spend[], month: Partial<Parameters<typeof firstBudgets>[2]> = {}) =>
+  firstBudgets(seedCategories, spends, { bills: 0, goal: 0, ...month }, now).map((c) => c.limit);
+const total = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
+
+test('four weeks of their own payments replace the defaults, and only where they show something', () => {
+  const twoMonths = [paid(60, 'food', 7000), paid(20, 'food', 6900), paid(10, 'shopping', 1100), paid(5, 'food', 9000, true), paid(3, 'other', 20000)];
+  assert.deepEqual(limits(twoMonths), [7000, 500, 5000, 2500]);
+  assert.deepEqual(limits([paid(27, 'food', 20000), paid(1, 'food', 9000)]), [6000, 4000, 5000, 2500]);
+  assert.deepEqual(limits([]), [6000, 4000, 5000, 2500]);
+});
+
+test('together they never pass what the salary leaves after bills and the goal', () => {
+  for (let pay = 12_000; pay <= 60_000; pay += 1_370) {
+    const got = limits([], { pay, bills: 8_000, goal: 3_300 });
+    assert.ok(total(got) <= Math.max(2000, pay - 11_300), `${pay}: ${got}`);
+    assert.ok(got.every((n) => n >= 500 && n % 500 === 0));
+  }
+  assert.deepEqual(limits([], { pay: 55_000, bills: 13_850, goal: 10_825 }), [6000, 4000, 5000, 2500], 'room to spare never raises them');
+  assert.deepEqual(limits([], { pay: 10_000, bills: 12_000 }), [500, 500, 500, 500]);
+  assert.deepEqual(limits([], { pay: 55_000, bills: 13_850, goal: 98_413 }), [6000, 4000, 5000, 2500], 'a goal no month could hold is left out');
+});
+
+test('a goal needs its daily amount for each day of the month, and never more than itself', () => {
+  assert.equal(goalThisMonth({ amount: 22000, by: '2027-02-28' }, now), 10825);
+  assert.equal(goalThisMonth({ amount: 3000, by: '2027-01-02' }, now), 3000);
+  assert.equal(goalThisMonth({ amount: 3000 }, now), 0);
+});

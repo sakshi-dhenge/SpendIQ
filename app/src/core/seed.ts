@@ -41,6 +41,8 @@ export const seedSpends: Spend[] = [
     amount,
     source: SOURCES[i % SOURCES.length],
     needsReview: merchant === 'Sweet shop',
+    // Three flatmates bought this one together, so 580 is one part of it.
+    ...(d === 19 && merchant === 'Groceries' && { shared: { paid: 1740, people: 3 } }),
   })),
   { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', repeats: true },
   { id: 'demo-r2', at: day(9, '08:00'), merchant: 'Music plan', categoryId: 'other', amount: 119, source: 'sms', repeats: true },

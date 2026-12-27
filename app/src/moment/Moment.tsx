@@ -5,15 +5,18 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpri
 import { learn } from '../brain/traits.ts';
 import { clock, DAYS_SHORT, rupees, shortDate } from '../core/format.ts';
 import { categoryState, coverFor, goalState, todayState, weigh, type Cover } from '../core/money.ts';
+import { isWorthIt } from '../core/worth.ts';
 import type { Intent } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
+import { useAbout } from '../state/about.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Amount, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { NightButton, Rise } from '../ui/night.tsx';
 import { deva, font, night, radius } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
 import { GoalPicture } from './GoalPicture.tsx';
@@ -43,27 +46,6 @@ const buzz = (kind: 'tap' | 'win') => {
   if (kind === 'win') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   else void Haptics.selectionAsync();
 };
-
-function NightButton({ label, onPress, kind = 'dark', icon, flex }: { label: string; onPress: () => void; kind?: 'dark' | 'light' | 'save'; icon?: 'mic'; flex?: number }) {
-  const bg = kind === 'save' ? night.saved : kind === 'light' ? night.ink : night.button;
-  const fg = kind === 'save' ? night.savedInk : kind === 'light' ? '#111413' : night.ink;
-  return (
-    <Tap onPress={onPress} style={{ flex, minHeight: 50, borderRadius: radius.button, backgroundColor: bg, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-      {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <T w="s" color={fg} style={{ textAlign: 'center' }}>{label}</T>
-    </Tap>
-  );
-}
-
-/** Each step's words come up into place. Reanimated's own `entering` takes them out of the layout on the web, and the card shrinks. */
-function Rise({ children, still, gap }: { children: ReactNode; still: boolean; gap?: number }) {
-  const p = useSharedValue(still ? 1 : 0);
-  useEffect(() => {
-    if (!still) p.value = withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) });
-  }, [still, p]);
-  const style = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: 7 * (1 - p.value) }] }));
-  return <Animated.View style={[gap ? { marginTop: gap, gap } : null, style]}>{children}</Animated.View>;
-}
 
 /** The goal's date rolls to the nearer one, so the person sees what the skip did. */
 function Rolling({ from, to, still }: { from: string; to: string; still: boolean }) {
@@ -108,6 +90,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, buying 
   const stripY = useSharedValue(0);
   const stripShown = useRef(false);
   const t = useNow();
+  const book = useAbout((x) => x.book);
   const copy = momentCopy[profile.lang];
   const hints = useMemo(() => categories.map(({ id, name }) => ({ id, name })), [categories]);
 
@@ -207,7 +190,9 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, buying 
   const decide = (how: 'skip' | 'wait' | 'buy') => {
     if (!intent) return;
     coach.hush();
-    ({ skip, wait, buy })[how](intent);
+    const planned = step.s === 'weigh' && step.why === 'planned';
+    if (how === 'buy') buy({ ...intent, ...(planned && { planned }) });
+    else ({ skip, wait })[how](intent);
     buzz(how === 'skip' ? 'win' : 'tap');
     setStep({ s: 'done', how, intent, why: step.s === 'weigh' ? step.why : undefined, was: g.saved, due: g.arrivesOn });
   };
@@ -328,9 +313,10 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, buying 
       strip = { m: 'days', days: n, gone, low: after.tone !== 'ok', slim: !!why };
       const [a, b, z] = copy.closer(goal.name, { days: verdict.daysCloser, done: verdict.completesGoal, amount: it.amount });
       const answer = (x: 'planned' | 'felt') => { buzz('tap'); coach.hush(); setStep({ ...step, why: x }); };
-      below = fits || why === 'planned' ? (
+      const worth = !fits && !why && isWorthIt(book, it.item, t);
+      below = fits || why === 'planned' || worth ? (
         <>
-          <Note>{fits ? copy.leftToday(share.left - it.amount) : copy.yourCall}</Note>
+          <Note>{fits ? copy.leftToday(share.left - it.amount) : worth ? copy.worthIt : copy.yourCall}</Note>
           {pair(<NightButton flex={1} label={copy.skipIt} onPress={() => decide('skip')} />, <NightButton flex={1.4} label={copy.buyIt} kind="light" onPress={() => decide('buy')} />)}
         </>
       ) : why === 'felt' ? (

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { readPack } from '../../../app/src/core/shopJob.ts';
 import type { Quote } from '../../../app/src/core/shopping.ts';
-import type { Source } from './index.ts';
-import { readPack } from './parse.ts';
+import { CreditLimit, type Source } from '../../../app/src/core/shopRun.ts';
 
 const platforms = new Map([
   ['Blinkit', { platform: 'BlinkIt', domain: 'blinkit.com' }],
@@ -46,11 +46,10 @@ function quotes(body: unknown, shop: string): Quote[] {
   });
 }
 
-export class CreditLimit extends Error {}
 type Charge = (cost: number) => boolean | Promise<boolean>;
 type CacheEntry = { expires: number; value: Promise<Quote[]> };
 
-export function quickCommerce(key: string, charge: Charge, request: typeof fetch = fetch): Source {
+export function quickCommerce(key: string, charge: Charge, request: typeof fetch = fetch): Omit<Source, 'sells'> {
   const cache = new Map<string, CacheEntry>();
 
   async function lookup(url: URL, shop: string) {

@@ -84,6 +84,7 @@ export const routeTools = (names: string[]) => [
   tool('show_today', 'How much they can spend today, or whether today is fine, when no category is named.'),
   tool('show_next_payment', 'Which repeat payment, subscription or mandate leaves next, and when.'),
   tool('show_top_category', 'Where most of the money went, or the biggest spending category.'),
+  tool('ask_the_shops', 'What something costs in shops, where it is cheapest, finding a product to buy, or watching for a lower price.'),
   tool('cannot_answer', 'Anything else, including a category that is not in the list.'),
 ];
 

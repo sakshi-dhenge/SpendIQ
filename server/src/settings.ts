@@ -3,6 +3,8 @@ export type Settings = {
   apiKey: string;
   quickCommerceKey: string;
   quickCommerceDailyLimit: number;
+  /** Used when the app sends no location, so a demo needs no location permission. */
+  shopLocation?: { lat: number; lon: number };
   appToken: string;
   dailyLimit: number;
   corsOrigins: string[];
@@ -16,6 +18,11 @@ const count = (value: string | undefined, fallback: number) => {
   return n;
 };
 
+function place(raw?: string): Settings['shopLocation'] {
+  const [lat, lon] = (raw ?? '').split(',').map((n) => Number.parseFloat(n));
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : undefined;
+}
+
 export function readSettings(env: Record<string, string | undefined>): Settings {
   const mode = env.SARVAM_MODE?.trim().toLowerCase() || 'mock';
   const apiKey = env.SARVAM_API_KEY?.trim() ?? '';
@@ -26,6 +33,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     apiKey,
     quickCommerceKey: env.QUICKCOMMERCE_API_KEY?.trim() ?? '',
     quickCommerceDailyLimit: count(env.QUICKCOMMERCE_DAILY_LIMIT, 48),
+    shopLocation: place(env.SHOP_LOCATION),
     appToken: env.APP_TOKEN?.trim() ?? '',
     dailyLimit: count(env.DAILY_LIMIT, 100),
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:8081').split(',').map((o) => o.trim()).filter(Boolean),

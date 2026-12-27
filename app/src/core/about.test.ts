@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aboutCopy, factLine, questionLine, sourceLine } from '../i18n/about.ts';
 import { asked, emptyBook, idOf, MAY_LEAVE, need, nextQuestion, notice, read, remove, skipped, tell, toSend, type Book, type Key, type Noticed, type Tell } from './about.ts';
-import { fromModel, readAnswer } from './aboutAnswer.ts';
-import { firstTrueThing, goalForStore, noticedFrom, toldByScreens, type Verdict } from './aboutNotice.ts';
+import { fromModel, readAnswer, settle } from './aboutAnswer.ts';
+import { firstTrueThing, goalForStore, noticedFrom, paymentsBehind, toldByScreens, type Verdict } from './aboutNotice.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Lang, Spend } from './types.ts';
 
@@ -109,6 +109,7 @@ test('a spoken goal is read offline in English, Hinglish, Hindi and Marathi', ()
     told: [{ key: 'goal', value: { name: 'Goa', amount: 22000, by: '2027-02-28' } }, { key: 'goalWhy', value: 'with my college friends' }], complete: true,
   });
   const cases: [string, string, number | undefined, string | undefined, boolean][] = [
+    ['A trip to Goa by February, 22,000', 'Goa', 22000, '2027-02-28', true],
     ['iPhone 17 for 80,000 by next December', 'iPhone 17', 80000, '2027-12-31', true],
     ['my sister’s wedding by 15 March, 2 lakh', 'Sister’s wedding', 200000, '2027-03-15', true],
     ['February tak college friends ke saath Goa jana hai, baees hazaar', 'Goa', 22000, '2027-02-28', true],
@@ -159,6 +160,20 @@ test('an amount from the model counts only if the person said it, and our code w
   };
   assert.deepEqual([by({ day: 15, month: 3 }), by({ month: 12 }), by({ month: 12, year: 2028 }), by({ month: 0, months_from_now: 6 }), by({ month: 0 })],
     ['2027-03-15', '2026-12-31', '2028-12-31', '2027-06-27', undefined]);
+});
+
+test('when no model read the words, or it found nothing, our own reading counts', () => {
+  const heard = 'Goa by February, 22000';
+  const nothing = { goal: { name: '', amount: 0, day: 0, month: 0, year: 0, months_from_now: 0, why: '' }, payday: 0, last_working_day: false, pay: 0, bills: [] };
+  for (const answer of [null, nothing]) assert.deepEqual(settle('goal', { heard, answer }, now), readAnswer('goal', heard, now));
+  assert.deepEqual(settle('goal', { heard, answer: { ...nothing, goal: { ...nothing.goal, name: 'Beach' } } }, now).told[0].value, { name: 'Beach' });
+});
+
+test('the payments shown under a habit are the ones it was counted from', () => {
+  const [f] = notice(emptyBook, noticedFrom({ spends: seedSpends, skips: [], categories: seedCategories, verdicts: [] }, new Date(DEMO_NOW)), new Date(DEMO_NOW)).facts;
+  const behind = paymentsBehind(f, seedSpends, new Date(DEMO_NOW));
+  assert.ok(f.key === 'habit' && f.subject === 'late_orders');
+  assert.deepEqual([behind.length, behind.reduce((n, s) => n + s.amount, 0)], [f.events, f.value.amount]);
 });
 
 test('the budget screens and the facts stay in step without reviving a removed one', () => {

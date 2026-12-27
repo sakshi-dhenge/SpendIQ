@@ -12,13 +12,15 @@ export type AskRoute =
   | { kind: 'top_category' }
   | { kind: 'today' }
   | { kind: 'next_debit' }
+  /** A job for the shops, which `answer` below knows nothing about. */
+  | { kind: 'shop' }
   | { kind: 'unknown' };
 
 export type AskAnswer = { headline: string; after: string; fraction: number; tone: 'saved' | 'low' | 'plain'; text: string };
 
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; choices?: Choices };
 
-export function answer(route: AskRoute, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
+export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
   if (route.kind === 'goal') {
     const g = goalState(l.goal, l.skips, now);

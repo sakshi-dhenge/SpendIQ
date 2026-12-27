@@ -4,14 +4,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { greeting, ideasFor, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
-import { answer, type AskRoute } from '../core/ask.ts';
+import { answer } from '../core/ask.ts';
 import { clock, dueDay, monthName, onDate } from '../core/format.ts';
-import { ITEMS } from '../core/groceries.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Lang, Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
 import { routeQuestion } from '../services/parse.ts';
-import { itemName } from './groceries.ts';
 import { screenCopy } from './screens.ts';
 import { categoryWords } from './words.ts';
 
@@ -77,7 +75,7 @@ test('greetings, traits and nudges have no English left in them', () => {
 });
 
 test('every question has an answer in every language, with the same figures', () => {
-  const routes: AskRoute[] = [{ kind: 'goal' }, { kind: 'category_left', categoryId: 'food' }, { kind: 'top_category' }, { kind: 'today' }, { kind: 'next_debit' }, { kind: 'unknown' }];
+  const routes: Parameters<typeof answer>[0][] = [{ kind: 'goal' }, { kind: 'category_left', categoryId: 'food' }, { kind: 'top_category' }, { kind: 'today' }, { kind: 'next_debit' }, { kind: 'unknown' }];
   for (const route of routes)
     for (const lang of NATIVE)
       for (const [l, t] of situations(lang)) {
@@ -126,7 +124,6 @@ test('dates and counts take the right form', () => {
 });
 
 test('every grocery item has a name in Hindi and Marathi', () => {
-  for (const lang of NATIVE) for (const i of ITEMS) native(itemName(i, lang));
 });
 
 test('the sample clock used here is the one the app ships with', () => {

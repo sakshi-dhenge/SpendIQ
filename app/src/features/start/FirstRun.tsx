@@ -1,0 +1,261 @@
+import { router } from 'expo-router';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { BackHandler, Keyboard, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { emptyBook, idOf, notice, type Fact, type Tell } from '../../core/about.ts';
+import { firstTrueThing, noticedFrom, paymentsBehind } from '../../core/aboutNotice.ts';
+import { goalThisMonth } from '../../core/budgets.ts';
+import { clock, rupees, shortDate } from '../../core/format.ts';
+import { firstLook, type FirstLook } from '../../core/messageImport.ts';
+import type { Lang } from '../../core/types.ts';
+import { guard } from '../../guard';
+import { factLine, sourceLine } from '../../i18n/about.ts';
+import { startCopy } from '../../i18n/start.ts';
+import { useStore } from '../../state/store.ts';
+import { Card, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { NightButton, Rise } from '../../ui/night.tsx';
+import { c, night } from '../../ui/tokens.ts';
+import { SampleMessage } from './SampleMessage.tsx';
+import { saveFirstRun, type FirstRunAnswers } from './save.ts';
+import { Big, Small, StartCard } from './StartCard.tsx';
+import { Pair } from './useAnswer.tsx';
+import { useFoundStep } from './useFoundStep.tsx';
+import { useGoalStep } from './useGoalStep.tsx';
+import { useMoneyStep } from './useMoneyStep.tsx';
+import { useNeedsStep } from './useNeedsStep.tsx';
+import type { StepView, Told } from './view.ts';
+
+type Scene = 'hello' | 'goal' | 'ask' | 'read' | 'truth' | 'found' | 'money' | 'needs';
+const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'नमस्ते।'], ['en-IN', 'English', 'Hello.'], ['mr-IN', 'मराठी', 'नमस्कार.']];
+const DAY = 86_400_000;
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** The greeting goes through the three languages, one rising after another. */
+function Hello({ lang, still }: { lang: Lang; still: boolean }) {
+  const [i, setI] = useState(LANGS.findIndex(([id]) => id === lang));
+  useEffect(() => {
+    if (still) return;
+    const id = setInterval(() => setI((n) => (n + 1) % LANGS.length), 1900);
+    return () => clearInterval(id);
+  }, [still]);
+  return <View style={{ minHeight: 63, overflow: 'hidden' }}><Up key={i} still={still}><T w="s" color={night.ink} style={{ fontSize: 44, lineHeight: 60, letterSpacing: -1.4 }}>{LANGS[i][2]}</T></Up></View>;
+}
+function Up({ still, children }: { still: boolean; children: ReactNode }) {
+  const y = useSharedValue(still ? 0 : 60);
+  useEffect(() => { if (!still) y.value = withTiming(0, { duration: 520 }); }, [still, y]);
+  return <Animated.View style={useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))}>{children}</Animated.View>;
+}
+
+type Said = { text: string; undo: () => void; n: number };
+function Toast({ said, undo, onGone, bottom, still }: { said: Said; undo: string; onGone: () => void; bottom: number; still: boolean }) {
+  const y = useSharedValue(still ? 0 : 140);
+  useEffect(() => {
+    if (!still) y.value = withSpring(0, { damping: 22, stiffness: 220 });
+    const id = setTimeout(onGone, 5000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Animated.View accessibilityLiveRegion="polite" style={[{ position: 'absolute', left: 12, right: 12, bottom, backgroundColor: night.bg, borderRadius: 22, paddingVertical: 12, paddingLeft: 20, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }, useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))]}>
+      <T w="m" color={night.ink} style={{ flex: 1 }}>{said.text}</T>
+      <NightButton label={undo} onPress={() => { said.undo(); onGone(); }} />
+    </Animated.View>
+  );
+}
+
+/** The keyboard's height, and a scroll that keeps the field being typed in above it. */
+function useKeyboard(scroll: RefObject<ComponentRef<typeof ScrollView> | null>, at: RefObject<number>) {
+  const [height, setHeight] = useState(0);
+  const screen = useWindowDimensions().height;
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', (e) => {
+      setHeight(e.endCoordinates.height);
+      setTimeout(() => TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _w, h) => {
+        const under = y + h + 24 - (screen - e.endCoordinates.height);
+        if (under > 0) scroll.current?.scrollTo({ y: at.current + under });
+      }), 60);
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => { shown.remove(); hidden.remove(); };
+  }, [scroll, at, screen]);
+  return height;
+}
+
+/** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
+export function FirstRun() {
+  const { profile, categories, setProfile, finishSetup } = useStore();
+  const lang = profile.lang;
+  const t = startCopy[lang];
+  const still = useReducedMotion();
+  const inset = useSafeAreaInsets();
+  const [scene, setScene] = useState<Scene>('hello');
+  const [goal, setGoal] = useState<Tell[]>([]);
+  const [look, setLook] = useState<FirstLook>();
+  const [counted, setCounted] = useState(0);
+  const [wrong, setWrong] = useState<string>();
+  const [canRead, setCanRead] = useState(false);
+  const [said, setSaid] = useState<Said>();
+  const trail = useRef<Scene[]>([]);
+  const alive = useRef(true);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrolled = useRef(0);
+  const keyboard = useKeyboard(scroll, scrolled);
+
+  useEffect(() => {
+    alive.current = true;
+    void guard.permissions().then((p) => { if (alive.current) setCanRead(p.messages !== 'unavailable'); });
+    return () => { alive.current = false; };
+  }, []);
+  const go = (to: Scene) => {
+    // Reading is not a place to come back to, and nothing after saving can be undone here.
+    if (scene !== 'read') trail.current.push(scene);
+    if (to === 'needs') trail.current = [];
+    setSaid(undefined);
+    setScene(to);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const home = () => router.replace('/');
+
+  const answers = (told: Told): FirstRunAnswers => ({ chose: told.chose, said: [...goal, ...told.said], spends: look?.spends ?? [], wrong: wrong ? [wrong] : [], readMessages: !!look });
+  /** Saved before the permissions, which open the phone's own settings: Android may close the app behind them. */
+  const finish = (told: Told) => {
+    saveFirstRun(answers(told));
+    if (guard.platform === 'web') home();
+    else go('needs');
+  };
+
+  const readMessages = async () => {
+    if ((await guard.request('messages')) !== 'granted') { setLook(undefined); return go('money'); }
+    go('read');
+    const [found] = await Promise.all([firstLook(guard.messagesSince).catch(() => undefined), pause(still ? 0 : 700)]);
+    if (!alive.current) return;
+    // Yes was still yes: the normal import tries again by itself.
+    const seen = found ?? { noticed: [], isThisRent: [], spends: [] };
+    setLook(seen);
+    if (seen.spends.length) {
+      for (let i = 1; i <= 10 && !still; i++) {
+        setCounted(Math.round((seen.spends.length * i) / 10));
+        await pause(60);
+      }
+      setCounted(seen.spends.length);
+      await pause(350);
+    }
+    if (!alive.current) return;
+    setScene(trueThing(seen) ? 'truth' : seen.noticed.length || seen.isThisRent.length ? 'found' : 'money');
+  };
+  const trueThing = (seen: FirstLook): Fact | undefined => {
+    const now = new Date();
+    const payday = seen.noticed.find((n) => n.key === 'payday');
+    return firstTrueThing(notice(emptyBook, noticedFrom({ spends: seen.spends, skips: [], categories, verdicts: [], payday: payday?.key === 'payday' ? payday.value : undefined }, now), now), now);
+  };
+
+  const wanted = goal.find((g) => g.key === 'goal');
+  const saving = wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalThisMonth(wanted.value, new Date()) } : undefined;
+  const goalStep = useGoalStep({ lang, still, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
+  const moneyStep = useMoneyStep({ lang, still, goal: saving, next: (told) => finish({ chose: [], said: told }) });
+  const foundStep = useFoundStep({ look, lang, still, goal: saving, next: finish, say: (text, undo) => setSaid((s) => ({ text, undo, n: (s?.n ?? 0) + 1 })) });
+  const needsStep = useNeedsStep({ done: home });
+  const afterTruth = () => (look && (look.noticed.length || look.isThisRent.length) ? go('found') : go('money'));
+
+  const hello = (): StepView => ({
+    card: { at: 'hello', title: <Hello lang={lang} still={still} />, below: <Small>{t.about}</Small> },
+    page: (
+      <View style={{ gap: 8 }}>
+        <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{t.mix}</T>
+        {LANGS.map(([id, name]) => (
+          <Tap key={id} onPress={() => { setProfile({ lang: id }); go('goal'); }} style={{ minHeight: 68, borderRadius: 20, backgroundColor: c.card, justifyContent: 'center', paddingHorizontal: 20 }}>
+            <T w="s" style={{ fontSize: 21, lineHeight: 32 }}>{name}</T>
+          </Tap>
+        ))}
+      </View>
+    ),
+    foot: { label: t.sample, onPress: () => { finishSetup(true); home(); } },
+  });
+  const ask = (): StepView => ({
+    card: { at: 'ask', line: [t.next], title: <Big>{t.ask}</Big>, below: <><Small>{t.askNote}</Small><Pair><NightButton flex={1} label={t.notNow} onPress={() => { setLook(undefined); go('money'); }} /><NightButton flex={1} kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair></> },
+    page: (
+      <View style={{ gap: 16 }}>
+        <SampleMessage t={t} still={still} />
+        <View style={{ paddingHorizontal: 8 }}><T w="s" style={{ lineHeight: 22 }}>{t.keep}</T><T color={c.sub} style={{ lineHeight: 22 }}>{t.ignore}</T></View>
+      </View>
+    ),
+  });
+  const truth = (): StepView => {
+    const fact = look && trueThing(look);
+    if (!look || !fact) return { card: { at: 'read', strip: { m: 'think' } } };
+    if (wrong) return { card: { at: 'gone', title: <Big>{t.gone}</Big>, below: <><Small>{t.goneNote}</Small><NightButton kind="light" label={t.ok} onPress={afterTruth} /></> }, back: () => setWrong(undefined) };
+    const now = new Date();
+    const behind = paymentsBehind(fact, look.spends, now);
+    const recent = look.spends.filter((s) => !s.repeats && now.getTime() - new Date(s.at).getTime() <= 60 * DAY);
+    const late = fact.key === 'habit' && fact.subject === 'late_orders' ? fact.value : undefined;
+    const h = new Array<number>(36).fill(0);
+    if (late) for (const s of recent) {
+      const d = new Date(s.at);
+      if (s.categoryId === late.categoryId && d.getHours() >= 6) h[(d.getHours() - 6) * 2 + (d.getMinutes() >= 30 ? 1 : 0)] += s.amount;
+    }
+    const lit = ((late?.hour ?? 20) - 6) * 2;
+    return {
+      card: {
+        at: 'truth', line: [t.from(recent.length), t.span], title: <Big>{`${factLine(fact, lang, categories)}${lang === 'hi-IN' ? '।' : '.'}`}</Big>,
+        ...(late && { strip: { m: 'hours', h, lit } as const, marks: [0, 12, lit].map((bar, i) => ({ bar, text: t.hours[i] })) }),
+        below: <View style={{ gap: 14 }}><Small>{sourceLine(fact, lang)}</Small><NightButton kind="light" label={t.ok} onPress={afterTruth} /></View>,
+      },
+      page: behind.length ? (
+        <View style={{ gap: 10 }}>
+          <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8 }}>{t.those(behind.length)}</T>
+          <Card style={{ borderRadius: 20 }}>
+            {behind.map((s, i) => (
+              <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
+                <View style={{ flexShrink: 1 }}><T w="s">{s.merchant}</T><T color={c.sub} style={{ fontSize: 14 }}>{`${shortDate(new Date(s.at), lang)}, ${clock(new Date(s.at), lang)}`}</T></View>
+                <T w="s">{rupees(s.amount)}</T>
+              </View>
+            ))}
+          </Card>
+        </View>
+      ) : null,
+      foot: { label: t.notMe, onPress: () => setWrong(idOf(fact)) },
+    };
+  };
+  const steps: Record<Scene, () => StepView> = {
+    hello, goal: () => goalStep, ask, truth, found: () => foundStep, money: () => moneyStep, needs: () => needsStep,
+    read: () => ({ card: { at: 'read', line: [t.reading], title: counted ? <Big>{t.found(counted)}</Big> : undefined, strip: { m: 'think' } } }),
+  };
+  const view = steps[scene]();
+
+  const back = useRef<() => boolean>(() => false);
+  back.current = () => {
+    if (scene === 'read') return true;
+    if (view.back) { view.back(); return true; }
+    const to = trail.current.pop();
+    if (to) { setSaid(undefined); setScene(to); return true; }
+    if (scene === 'needs') { home(); return true; }
+    return false;
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => back.current());
+    return () => sub.remove();
+  }, []);
+
+  const { at, ...card } = view.card;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12) }}>
+      <ScrollView
+        ref={scroll}
+        onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={32}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 16 + keyboard }}>
+        <StartCard {...card} at={`${scene}-${at}`} still={still} />
+        {view.page ? <Rise key={scene} still={still}><View style={{ paddingTop: 20 }}>{view.page}</View></Rise> : null}
+      </ScrollView>
+      {keyboard ? null : (
+        <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: 12, paddingBottom: Math.max(inset.bottom, 14) }}>
+          {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}
+        </View>
+      )}
+      {said ? <Toast key={said.n} said={said} undo={t.undo} onGone={() => setSaid(undefined)} bottom={Math.max(inset.bottom, 14) + 4} still={still} /> : null}
+    </View>
+  );
+}

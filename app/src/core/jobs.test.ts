@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { basketQuestion, dueItems, fits, jobCards, mayCheck, priceFrom, regulars, type Bought, type JobState, type Watch } from './jobs.ts';
+import { sampleBasket, sampleBought, sampleWatches } from './jobsSample.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedSpends } from './seed.ts';
+import { isShopping, offlineJob } from './shopJob.ts';
+import { runShop } from './shopRun.ts';
+import { sampleSources } from './shopSample.ts';
+
+const day = (d: number, time = '12:00') => new Date(`2026-12-${String(d).padStart(2, '0')}T${time}:00`);
+const bought = (query: string, ...days: number[]): Bought[] => days.map((d) => ({ at: day(d).toISOString(), shop: 'Zepto', items: [{ query }] }));
+const ledger = { demo: true, profile: { lang: 'en-IN' as const }, categories: seedCategories, spends: seedSpends, goal: seedGoal };
+const jobs: JobState = { watches: sampleWatches, bought: sampleBought, basket: sampleBasket, stopped: [] };
+const watch: Watch = { ...sampleWatches[0], id: 'w', limit: { paise: 150_000, inclusive: false }, seen: [] };
+
+test('something is due after its usual gap, from three baskets on', () => {
+  assert.deepEqual(dueItems(bought('milk', 2, 6), day(26)), []);
+  assert.deepEqual(dueItems(bought('milk', 2, 6, 10), day(13)), []);
+  assert.deepEqual(dueItems(bought('milk', 2, 6, 10), day(14, '00:05')).map((r) => [r.key, r.everyDays, r.inDays]), [['milk', 4, 0]]);
+  assert.deepEqual(dueItems(bought('milk', 2, 6, 10), day(14), ['milk']), []);
+});
+
+test('two baskets in one day count once, and one long break does not move the usual gap', () => {
+  assert.deepEqual(regulars(bought('milk', 1, 1, 1), day(2)), []);
+  assert.equal(regulars(bought('milk', 1, 3, 5, 15, 17), day(18))[0].everyDays, 2);
+});
+
+test('something left alone for three gaps is no longer a habit', () => {
+  assert.equal(dueItems(bought('milk', 2, 6, 10), day(21)).length, 1);
+  assert.deepEqual(regulars(bought('milk', 2, 6, 10), day(22)), []);
+});
+
+test('a watch speaks only when the limit, the money and the day all agree', () => {
+  assert.equal(fits(watch, 149_900, 1_650, day(26)), true);
+  assert.equal(fits(watch, 150_000, 1_650, day(26)), false);
+  assert.equal(fits({ ...watch, limit: { paise: 150_000, inclusive: true } }, 150_000, 1_650, day(26)), true);
+  assert.equal(fits(watch, 149_900, 1_498, day(26)), false);
+  assert.equal(fits(watch, 149_900, undefined, day(26)), false);
+  assert.equal(fits({ ...watch, from: '2027-01-01' }, 149_900, 9_000, day(31, '23:59')), false);
+  assert.equal(fits({ ...watch, from: '2027-01-01' }, 149_900, 9_000, new Date('2027-01-01T00:01:00')), true);
+});
+
+test('it is said on one day, then not again', () => {
+  assert.equal(fits({ ...watch, told: '2026-12-26' }, 149_900, 1_650, day(26, '22:00')), true);
+  assert.equal(fits({ ...watch, told: '2026-12-26' }, 149_900, 1_650, day(27)), false);
+});
+
+test('the sample month has both cards, and its shoes wait for January', () => {
+  assert.deepEqual(jobCards(jobs, ledger, day(26, '13:15')).map((k) => k.id), ['fits-sample-headphones', 'runs-out']);
+  const [groceries] = jobCards(jobs, ledger, day(26, '19:30'));
+  assert.equal(groceries.title, 'Milk, eggs and bread are due');
+  assert.equal(groceries.body, 'You buy them about every 4 days. Today it comes to ₹175 at Zepto, delivered.');
+  assert.match(groceries.why, /sample/);
+});
+
+test('a shop is called the cheapest only when no hidden fee could beat it', () => {
+  const body = (basket: JobState['basket']) => jobCards({ ...jobs, basket }, ledger, day(26, '19:30'))[0].body;
+  assert.match(body({ ...sampleBasket, cheapest: true }), /Zepto is cheapest today/);
+  assert.doesNotMatch(body({ ...sampleBasket, cheapest: true, plusFees: true }), /cheapest/);
+});
+
+test('an invented price never raises a card for a real person', () => {
+  const real = { ...ledger, demo: false };
+  const cards = jobCards(jobs, real, day(26, '19:30'));
+  assert.deepEqual(cards.map((k) => k.id), ['runs-out']);
+  assert.doesNotMatch(cards[0].body, /₹/);
+  assert.equal('shop' in cards[0].job, false);
+});
+
+test('a price for another basket, or from another day, is left out', () => {
+  const basket = { ...sampleBasket, sample: undefined };
+  assert.doesNotMatch(jobCards({ ...jobs, basket: { ...basket, items: ['milk'] } }, ledger, day(26, '19:30'))[0].body, /₹/);
+  assert.doesNotMatch(jobCards({ ...jobs, watches: [], basket }, ledger, day(27, '08:10'))[0].body, /₹/);
+});
+
+test('"not yet" is quiet for the day, and going to the shop is asked about once they are back', () => {
+  assert.deepEqual(jobCards({ ...jobs, watches: [], notYet: '2026-12-26' }, ledger, day(26, '19:30')), []);
+  assert.equal(jobCards({ ...jobs, watches: [], notYet: '2026-12-26' }, ledger, day(27, '08:10')).length, 1);
+  const [asked] = jobCards({ ...jobs, opened: { what: 'basket', day: '2026-12-26' } }, ledger, day(26, '19:40'));
+  assert.equal(asked.title, 'Did you get milk, eggs and bread?');
+  assert.equal(jobCards({ ...jobs, watches: [], opened: { what: 'basket', day: '2026-12-26' } }, ledger, day(28)).some((k) => k.job.asking), false);
+});
+
+test('the question it hands to Ask is understood in every language', () => {
+  for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
+    const [k] = jobCards({ ...jobs, watches: [], basket: undefined }, { ...ledger, profile: { lang } }, day(26, '19:30'));
+    assert.ok(k.job.kind === 'basket');
+    assert.deepEqual(offlineJob(k.job.ask).items.map((i) => i.query).sort(), ['bread', 'eggs', 'milk'], k.job.ask);
+  }
+});
+
+test('a looked-up basket keeps its real total, and stays marked as a sample', async () => {
+  const items = ['milk', 'eggs', 'bread'].map((query) => ({ query }));
+  const found = priceFrom(await runShop({ heard: '', job: { kind: 'compare_basket', items } }, {}, sampleSources()), day(26));
+  assert.equal(found?.price, sampleBasket.price);
+  assert.equal(found?.shop, sampleBasket.shop);
+  assert.equal(found?.cheapest, sampleBasket.cheapest);
+  assert.equal(found?.sample, true);
+});
+
+test('a price over the limit is still kept, so the list can show it', async () => {
+  const job = { kind: 'watch_price' as const, items: [{ query: 'headphones' }], limit: { paise: 100_000, inclusive: true } };
+  const found = priceFrom(await runShop({ heard: '', job }, {}, sampleSources()), day(26));
+  assert.deepEqual([found?.price, found?.shop, found?.cheapest], [149_900, 'Amazon', false]);
+});
+
+test('a price is looked up at most once in six hours', () => {
+  const at = day(26).getTime();
+  assert.equal(mayCheck(undefined, at), true);
+  assert.equal(mayCheck(at - 5.9 * 3_600_000, at), false);
+  assert.equal(mayCheck(at - 6 * 3_600_000, at), true);
+});
+
+test('comparing starts with their own basket, in words the app can read back', () => {
+  for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
+    const ask = basketQuestion({ bought: sampleBought, stopped: [] }, lang, new Date(DEMO_NOW));
+    assert.ok(isShopping(ask), ask);
+    assert.deepEqual(offlineJob(ask).items.map((i) => i.query).sort(), ['bread', 'eggs', 'milk'], ask);
+    assert.ok(isShopping(basketQuestion({ bought: [], stopped: [] }, lang, new Date(DEMO_NOW))));
+  }
+});

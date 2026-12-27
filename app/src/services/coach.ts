@@ -1,8 +1,12 @@
+import { offlineJob } from '../core/shopJob.ts';
+import { runShop } from '../core/shopRun.ts';
+import { sampleSources } from '../core/shopSample.ts';
 import type { Spend } from '../core/types.ts';
 import { now } from '../state/store.ts';
 import { liveCoach } from './live.ts';
-import { parsePurchase, routeQuestion } from './parse.ts';
+import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
+import { routeOffline } from './route.ts';
 import type { Coach, Said } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -20,8 +24,12 @@ const mock: Coach = {
   async route(said, _lang, cats) {
     await pause(450);
     const heard = textOf(said, 'How far is my goal?');
-    return { heard, route: routeQuestion(heard, cats) };
+    return { heard, route: routeOffline(heard, cats) };
   },
+  async answer(said) {
+    return { heard: textOf(said, ''), answer: null };
+  },
+  shop: (ask, _lang, facts, onEvent) => runShop(ask.kind === 'job' ? { heard: '', job: ask.job } : { heard: ask.text, job: offlineJob(ask.text) }, facts, sampleSources(true), onEvent),
   ...phoneVoice,
   async readDocument(_file, kind) {
     await pause(900);

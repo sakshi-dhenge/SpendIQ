@@ -25,6 +25,10 @@ export type Spend = {
   ref?: string;
   needsReview?: boolean;
   repeats?: boolean;
+  /** Bought together: what was paid, and how many shared it. `amount` is then only their part. */
+  shared?: { paid: number; people: number };
+  /** They said on the spending card that they had planned it. */
+  planned?: true;
 };
 
 export type Skip = { id: string; at: string; item: string; amount: number; categoryId: string };
@@ -63,4 +67,5 @@ export type Intent = {
   heard: string;
   /** False when the category is a guess, so the card asks. */
   confident?: boolean;
+  planned?: true;
 };

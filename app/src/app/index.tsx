@@ -4,12 +4,15 @@ import { View } from 'react-native';
 import { dayPart, greeting, nowCards } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { rupees } from '../core/format.ts';
+import { jobCards } from '../core/jobs.ts';
 import { categoryState, cumulative, goalState, missingStart, monthState } from '../core/money.ts';
 import { Also, Lead } from '../features/Lead.tsx';
 import { Pace } from '../features/Pace.tsx';
+import { Question, useHomeQuestion } from '../features/Question.tsx';
 import { useRepeatFacts } from '../features/useRepeatFacts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
+import { useJobs } from '../state/jobs.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Amount, Badge, Bar, Card, CategoryBadge, T, Tap } from '../ui/kit.tsx';
@@ -27,7 +30,9 @@ export default function Home() {
   const month = monthState(s.categories, s.spends, t);
   const goal = goalState(s.goal, s.skips, t);
   const repeats = useRepeatFacts(t);
-  const cards = useMemo(() => nowCards({ ...s, ...repeats }, t), [s, repeats, t.getTime()]);
+  const jobs = useJobs();
+  const cards = useMemo(() => [...nowCards({ ...s, ...repeats }, t), ...jobCards(jobs, s, t)].sort((a, b) => b.score - a.score), [s, repeats, jobs, t.getTime()]);
+  const question = useHomeQuestion(cards, t);
   const [at, setAt] = useState<{ day: number; left: number; ahead: boolean }>();
   // The budget that needs attention first comes first.
   const watch = s.categories.map((k) => ({ k, b: categoryState(k, s.spends, t) })).sort((x, y) => x.b.left / x.b.limit - y.b.left / y.b.limit);
@@ -39,7 +44,8 @@ export default function Home() {
   if (!s.ready) return <Redirect href="/setup" />;
   return (
     <Screen title={greeting(t, month.tone, lang)} bg={AIR[part]} right={<T size="small" color={c.sub}>{say.date(t)}</T>}>
-      <Lead card={cards[0]} />
+      {question === 'lead' ? null : <Lead card={cards[0]} />}
+      {question ? <Question now={t} /> : null}
       <View style={{ paddingHorizontal: 6, paddingTop: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T color={c.sub} style={{ fontSize: 14 }}>{at ? (at.ahead ? say.planOn : say.leftOn)(new Date(t.getFullYear(), t.getMonth(), at.day)) : month.left < 0 ? say.overBy(t) : s.spends.length ? say.leftFor(t) : say.planFor(t)}</T>
@@ -49,7 +55,7 @@ export default function Home() {
           {at ? <T w="s" style={BIG}>{rupees(Math.abs(at.left))}</T> : <Amount value={Math.abs(month.left)} w="s" style={BIG} />}
           {s.spends.length ? <T color={c.sub}>{at && at.left < 0 ? copy.over : copy.of(month.limit)}</T> : null}
         </View>
-        {s.spends.length ? <Pace daily={cumulative(s.spends, t)} limit={month.limit} days={days} now={t} onRead={setAt} /> : null}
+        {s.spends.length ? <Pace daily={cumulative(s.categories, s.spends, t)} limit={month.limit} days={days} now={t} onRead={setAt} /> : null}
         <View style={{ flexDirection: 'row', gap: 28, marginTop: 18, marginBottom: 12 }}>
           {unsure ? null : <View><T size="small" color={c.sub}>{say.safe}</T><Amount value={month.perDay} size="h1" w="s" /></View>}
           {unsure && !skipped ? null : <View><T size="small" color={c.sub}>{say.skipped}</T><Amount value={skipped} size="h1" w="s" color={c.saved} /></View>}
@@ -86,7 +92,7 @@ export default function Home() {
           </View>
         </Card>
       </Tap>
-      <Also cards={cards.slice(1, 4)} />
+      <Also cards={question === 'lead' ? cards.slice(0, 3) : cards.slice(1, 4)} />
     </Screen>
   );
 }

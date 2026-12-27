@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
+import { basketQuestion } from '../../core/jobs.ts';
 import { categoryState, countable } from '../../core/money.ts';
 import { SpendRow } from '../../features/SpendRow.tsx';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { categoryWords } from '../../i18n/words.ts';
+import { useJobs } from '../../state/jobs.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -36,7 +38,7 @@ export default function CategoryScreen() {
         {([-500, 500] as const).map((n) => <Tap key={n} accessibilityLabel={n > 0 ? say.raise : say.lower} onPress={() => nudge(n)} style={{ width: 52, height: 44, borderRadius: radius.button - 2, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T size="big" w="s">{n > 0 ? '+' : '−'}</T></Tap>)}
       </Card>
       {k.id === 'groceries' ? (
-        <Tap onPress={() => router.push('/groceries')}>
+        <Tap onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })}>
           <Card style={{ paddingHorizontal: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Badge icon="groceries" />
             <View style={{ flex: 1 }}><T w="m">{say.compare}</T><T size="small" color={c.sub}>{say.compareNote}</T></View>

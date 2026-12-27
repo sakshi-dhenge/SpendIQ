@@ -76,6 +76,19 @@ export function noticedFrom({ spends, skips, categories, verdicts, payday }: See
   return out;
 }
 
+/** The payments a habit was counted from, newest first, for showing under it. */
+export function paymentsBehind(f: Fact, spends: Spend[], now: Date): Spend[] {
+  if (f.key !== 'habit') return [];
+  const days = f.subject === 'small_spends' ? 30 : HABIT_DAYS;
+  const fits = (s: Spend) => {
+    const d = new Date(s.at);
+    if (f.subject === 'late_orders') return s.categoryId === f.value.categoryId && d.getHours() >= (f.value.hour ?? 20);
+    if (f.subject === 'weekend_shopper') return s.categoryId === f.value.categoryId && [0, 6].includes(d.getDay());
+    return f.subject === 'small_spends' && s.amount < SMALL;
+  };
+  return spends.filter((s) => !s.repeats && new Date(s.at) <= now && now.getTime() - new Date(s.at).getTime() <= days * DAY && fits(s)).sort((a, b) => b.at.localeCompare(a.at));
+}
+
 /** The first thing worth saying once their payments are in: the habit with the most money in it, or nothing yet. */
 export function firstTrueThing(book: Book, now: Date): Fact | undefined {
   const amount = (f: Fact) => (f.key === 'habit' ? f.value.amount ?? 0 : 0);
@@ -96,7 +109,7 @@ type Screens = { goal: Goal; profile: Profile };
  * What those screens changed since `was`, as facts. Anything untouched is left out, so a removed fact can't slip back in,
  * and details the screens don't hold, such as the day rent is due, are kept.
  */
-export function toldByScreens(is: Screens, was: Screens | undefined, book: Book): Tell[] {
+export function toldByScreens(is: Screens, was: Screens, book: Book): Tell[] {
   const read = ({ goal, profile }: Screens): Tell[] => {
     const by = new Date(`${goal.startedOn}T00:00:00`);
     by.setDate(by.getDate() + goal.planDays);
@@ -106,9 +119,9 @@ export function toldByScreens(is: Screens, was: Screens | undefined, book: Book)
       { key: 'bill', subject: 'rent', value: { amount: profile.rent ?? 0 } },
     ];
   };
-  const before = was && read(was).map((t) => JSON.stringify(t.value));
+  const before = read(was).map((t) => JSON.stringify(t.value));
   return read(is).flatMap((t, i): Tell[] => {
-    if (before?.[i] === JSON.stringify(t.value) || (t.key === 'pay' ? !t.value : t.key === 'bill' && !t.value.amount)) return [];
+    if (before[i] === JSON.stringify(t.value) || (t.key === 'pay' ? !t.value : t.key === 'bill' && !t.value.amount)) return [];
     const old = book.facts.find((f) => idOf(f) === idOf(t));
     if (!old || t.key === 'pay') return [t];
     const [had, has] = [old.value, t.value] as Record<string, unknown>[];

@@ -53,7 +53,8 @@ export type ShopResult = {
   missing: string[];
 };
 export type ShopEvent =
-  | { type: 'job'; heard: string; job: ShopJob; origin: Origin }
+  /** `shops` is everyone about to be asked. */
+  | { type: 'job'; heard: string; job: ShopJob; origin: Origin; shops: string[] }
   | { type: 'shop'; shop: string; found: string[]; issues: ShopIssue[] }
   | { type: 'result'; result: ShopResult };
 

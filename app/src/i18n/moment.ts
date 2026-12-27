@@ -42,6 +42,7 @@ type Copy = {
   perDayTill: (n: number, lastDay: number, was?: number) => string;
   leftAfter: (n: number) => string;
   yourCall: string;
+  worthIt: string;
   closer: (goal: string, by: { days: number; done: boolean; amount: number }) => [string, string, string];
   skip: (n: number) => string;
   skipIt: string;
@@ -114,6 +115,7 @@ export const momentCopy: Record<Lang, Copy> = {
     perDayTill: (n, d, was) => `${rupees(n)} a day till the ${nth(d)}${was ? `, not ${rupees(was)}` : ''}.`,
     leftAfter: (n) => `Leaves ${rupees(n)} for the month.`,
     yourCall: 'You planned this one, so it’s your call.',
+    worthIt: 'You usually find this worth it, so it’s your call.',
     closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} is `, 'fully saved', '.'] : days ? [`Skip it, and ${g} comes `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} is `, `${rupees(amount)} closer`, '.'],
     skip: (n) => `Skip and save ${rupees(n)}`,
     skipIt: 'Skip it',
@@ -174,6 +176,7 @@ export const momentCopy: Record<Lang, Copy> = {
     perDayTill: (n, d, was) => (was ? `${d} तक रोज़ ${rupees(was)} नहीं, ${rupees(n)} बचेंगे।` : `${d} तक रोज़ ${rupees(n)} बचेंगे।`),
     leftAfter: (n) => `इसके बाद महीने के लिए ${rupees(n)} बचेंगे।`,
     yourCall: 'यह पहले से तय था, तो जैसा आप चाहें।',
+    worthIt: 'यह आपको अक्सर पैसा वसूल लगता है, तो जैसा आप चाहें।',
     closer: (g, { days, done, amount }) => done ? [`छोड़ दें तो ${g} के `, 'पूरे पैसे जुड़ जाएँगे', '।'] : [`छोड़ दें तो ${g} `, days ? `${days} दिन और पास` : `${rupees(amount)} और पास`, '।'],
     skip: (n) => `छोड़ें, ${rupees(n)} बचाएँ`,
     skipIt: 'छोड़ दें',
@@ -234,6 +237,7 @@ export const momentCopy: Record<Lang, Copy> = {
     perDayTill: (n, d, was) => (was ? `${d} पर्यंत रोज ${rupees(was)} नाही, ${rupees(n)} उरतील.` : `${d} पर्यंत रोज ${rupees(n)} उरतील.`),
     leftAfter: (n) => `यानंतर महिन्यासाठी ${rupees(n)} उरतील.`,
     yourCall: 'हे आधीच ठरलं होतं, त्यामुळे तुमची इच्छा.',
+    worthIt: 'हे तुम्हाला सहसा पैसा वसूल वाटतं, त्यामुळे तुमची इच्छा.',
     closer: (g, { days, done, amount }) => done ? [`सोडून दिलं तर ${mr(g, 'साठी')} `, 'पूर्ण रक्कम जमा होईल', '.'] : [`सोडून दिलं तर ${g} `, days ? `${days} दिवस जवळ` : `${rupees(amount)} जवळ`, '.'],
     skip: (n) => `सोडा, ${rupees(n)} वाचवा`,
     skipIt: 'सोडून द्या',

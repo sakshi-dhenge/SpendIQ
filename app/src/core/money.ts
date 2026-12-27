@@ -60,10 +60,13 @@ export function todayState(c: Category, spends: Spend[], now: Date): Today {
   return { share, spent, left: Math.max(0, share - spent) };
 }
 
+/** What the budgets cover. Rent and anything else without a budget is left out of every total. */
+const budgeted = (cats: Category[], spends: Spend[], now: Date) => countable(spends, now).filter((s) => cats.some((c) => c.id === s.categoryId));
+
 export const monthState = (cats: Category[], spends: Spend[], now: Date) =>
   budgetState(
     cats.reduce((n, c) => n + c.limit, 0),
-    sum(countable(spends, now).filter((s) => cats.some((c) => c.id === s.categoryId))),
+    sum(budgeted(cats, spends, now)),
     now,
   );
 
@@ -89,9 +92,9 @@ export function paceGap(state: BudgetState, now: Date) {
 }
 
 /** Cumulative spend at the end of each day so far, starting from zero. */
-export function cumulative(spends: Spend[], now: Date): number[] {
+export function cumulative(cats: Category[], spends: Spend[], now: Date): number[] {
   const byDay = new Array(now.getDate() + 1).fill(0);
-  for (const s of countable(spends, now)) {
+  for (const s of budgeted(cats, spends, now)) {
     const d = new Date(s.at).getDate();
     if (d < byDay.length) byDay[d] += s.amount;
   }

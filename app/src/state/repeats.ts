@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { dayKey } from '../core/money.ts';
 import { choiceKey, type Choice, type Choices, type Upcoming } from '../core/repeats.ts';
-import { now, useStore } from './store.ts';
+import { now, sampleRestarted, useStore } from './store.ts';
 
 type State = {
   choices: Choices;
@@ -35,6 +35,5 @@ export const useRepeatChoices = create<State>()(
 // Starting the sample month again, or leaving it, also forgets what was decided there.
 useStore.subscribe((a, b) => {
   if (!useStore.persist.hasHydrated()) return;
-  const restarted = a.demo && a.forgotten !== b.forgotten && !a.forgotten.length;
-  if (restarted || a.demo !== b.demo) useRepeatChoices.setState({ choices: {} });
+  if (sampleRestarted(a, b) || a.demo !== b.demo) useRepeatChoices.setState({ choices: {} });
 });

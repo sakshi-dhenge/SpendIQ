@@ -15,7 +15,7 @@ export type CardAction =
   | { kind: 'open_category'; categoryId: string }
   | { kind: 'talk'; categoryId: string }
   | { kind: 'move'; from: string; to: string; amount: number }
-  | { kind: 'open'; route: '/calendar' | '/goal' | '/repeats' | '/wishlist' | '/add' | '/setup?step=4' }
+  | { kind: 'open'; route: '/calendar' | '/goal' | '/repeats' | '/helper' | '/add' | '/setup?step=4' }
   | { kind: 'ask'; question: string };
 
 export type NowCard = {
@@ -33,6 +33,9 @@ export type NowCard = {
   /** A plan that can be kept or cancelled from the card. `asking` once they are back from cancelling it. */
   charge?: { due: Upcoming; asking: boolean };
 };
+
+/** From this score up, a card can't wait: a renewal tomorrow, the usual ordering hour, an overspent budget. */
+export const URGENT = 88;
 
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; wishes: Wish[]; goal: Goal; profile: Profile; choices?: Choices; opened?: Record<string, Date> };
 
@@ -95,7 +98,7 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
       id: `wish-${w.id}`, kind: 'wish', score: 95, tone: 'ink', amount: w.amount,
       why: t.wish.why, title: t.wish.title(w.item),
       body: t.wish.body(w.amount, l.goal.name),
-      action: { label: t.wish.action, do: { kind: 'open', route: '/wishlist' } },
+      action: { label: t.wish.action, do: { kind: 'open', route: '/helper' } },
     });
   }
 

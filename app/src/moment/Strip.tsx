@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { T } from '../ui/kit.tsx';
 import { night } from '../ui/tokens.ts';
-import { BARS, barShape, dayHeight, stripHeight, type BarShape, type StripMode } from './strip.ts';
+import { BARS, barShape, dayHeight, LABEL_H, stripHeight, type BarShape, type StripMode } from './strip.ts';
 
 const SPRING = { damping: 19, stiffness: 190, mass: 0.8 };
 const MAX = 42;
@@ -36,8 +36,18 @@ function Bar({ i, to, mode, clock, levels, still }: { i: number; to: BarShape; m
   return <Animated.View style={[{ position: 'absolute' }, style]} />;
 }
 
+/** A word under the bar where its part begins. The last one of a split sits at the right edge. */
+export type Mark = { text: string; bar: number; end?: boolean };
+
+/** The marks that fit. One that would run into the next is left out, because the next is the larger part. */
+function placed(marks: Mark[], shapes: BarShape[], width: number) {
+  const wide = (m: Mark) => m.text.length * 7 * PixelRatio.getFontScale();
+  const at = marks.map((m) => ({ m, x: m.end ? width - wide(m) : shapes[m.bar].x }));
+  return at.filter(({ m, x }, i) => !at[i + 1] || x + wide(m) <= at[i + 1].x).map(({ m, x }) => ({ ...m, x }));
+}
+
 /** The card's one drawing. It stays mounted from the first word to the last answer, so its bars move between meanings. */
-export function Strip({ mode, width, levels, labels, still }: { mode: StripMode; width: number; levels?: SharedValue<number[]>; labels?: string[]; still: boolean }) {
+export function Strip({ mode, width, levels, labels, marks, still }: { mode: StripMode; width: number; levels?: SharedValue<number[]>; labels?: string[]; marks?: Mark[]; still: boolean }) {
   const clock = useSharedValue(0);
   const busy = mode.m === 'voice' || mode.m === 'think';
   useEffect(() => {
@@ -56,6 +66,11 @@ export function Strip({ mode, width, levels, labels, still }: { mode: StripMode;
       {mode.m === 'days' && labels ? (
         <Animated.View key={labels.length} entering={still ? undefined : FadeIn.delay(260).duration(260)} style={{ position: 'absolute', top: dayHeight(mode.slim) + 4, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between' }}>
           {labels.map((x) => <T key={x} size="tiny" color={night.sub} style={labels.length > 2 ? { flex: 1, textAlign: 'center' } : undefined}>{x}</T>)}
+        </Animated.View>
+      ) : null}
+      {marks && (mode.m === 'split' || mode.m === 'hours') ? (
+        <Animated.View key={key} entering={still ? undefined : FadeIn.delay(260).duration(260)} style={{ position: 'absolute', top: stripHeight(mode) - LABEL_H + 4, left: 0, right: 0 }}>
+          {placed(marks, shapes, width).map((m) => <T key={m.text} size="tiny" color={night.sub} numberOfLines={1} style={[{ position: 'absolute' }, m.end ? { right: 0 } : { left: m.x }]}>{m.text}</T>)}
         </Animated.View>
       ) : null}
     </View>

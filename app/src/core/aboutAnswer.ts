@@ -7,6 +7,8 @@ import type { Lang } from './types.ts';
 /** `complete` is false when a part is missing or may be wrong. The screen then asks for it, or Sarvam reads the words. */
 export type Heard = { told: Tell[]; complete: boolean };
 export type Asked = 'goal' | 'money' | 'shoeSize' | 'splits';
+/** What the server sends back. `answer` is null when no model read the words. */
+export type Answered = { heard: string; answer: ModelAnswer | null };
 
 const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
@@ -91,7 +93,12 @@ function takeWhy(words: string[]): { why?: string; rest: string[] } {
   return m >= 0 ? cut(/च्या$/.test(words[m - 1] ?? '') ? m - 1 : m, m + 1) : { rest: words };
 }
 
-const capital = (s: string) => (s === s.toLowerCase() ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** "trip to Goa" is stored as "Goa". A first word with a capital inside, such as "iPhone", stays as it is. */
+const nameOf = (s: string) => {
+  const name = s.replace(/^(a )?(trip|holiday|vacation) to (?=\S)/i, '');
+  const first = name.split(' ')[0];
+  return first === first.toLowerCase() ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+};
 /** The goal screens hold 28 letters. Stops at a whole word. */
 const short = (s: string) => (s.length <= 28 ? s : s.slice(0, 29).replace(/\s+\S*$/, '').replace(/\s+(in|for|of|a|the|to|के|की|का)$/i, '')).slice(0, 28);
 /** Gives the words back as they were written, so "iPhone" keeps its shape. */
@@ -120,7 +127,7 @@ function readGoal(heard: string, now: Date): Heard {
   });
   const found = phrases.find((p) => /[\p{L}\p{M}]{2}/u.test(p) && !/^(don't know|dont know|not sure|nothing|no idea|pata nahi|पता नहीं|माहीत नाही|माहित नाही)/.test(p));
   if (!found) return { told: [], complete: false };
-  const name = short(capital(asWritten(found, heard)));
+  const name = short(nameOf(asWritten(found, heard)));
   const told: Tell[] = [{ key: 'goal', value: { name, ...(amount && { amount }), ...(dated.by && { by: dated.by }) } }];
   if (why) told.push({ key: 'goalWhy', value: asWritten(why, heard) });
   // Marathi bends a place name ("गोव्याला"), which only the model can straighten out.
@@ -260,7 +267,7 @@ export function fromModel(a: ModelAnswer, heard: string, now: Date): Heard {
     const [thisYear, today] = [now.getFullYear(), new Date(now.getFullYear(), now.getMonth(), now.getDate())];
     const by = month >= 1 && month <= 12 ? on(year >= thisYear ? year : on(thisYear) < today ? thisYear + 1 : thisYear)
       : ahead > 0 && ahead <= 600 ? new Date(thisYear, now.getMonth() + ahead, now.getDate()) : undefined;
-    told.push({ key: 'goal', value: { name: short(capital(a.goal.name.trim())), ...(amount && { amount }), ...(by && { by: dayKey(by) }) } });
+    told.push({ key: 'goal', value: { name: short(nameOf(a.goal.name.trim())), ...(amount && { amount }), ...(by && { by: dayKey(by) }) } });
     if (a.goal.why.trim()) told.push({ key: 'goalWhy', value: a.goal.why.trim().slice(0, 80) });
     complete = !!amount && !!by;
   }
@@ -275,4 +282,10 @@ export function fromModel(a: ModelAnswer, heard: string, now: Date): Heard {
     else complete = false;
   }
   return { told, complete: complete && told.length > 0 };
+}
+
+/** The model's reading when it found something, or else our own. */
+export function settle(asked: 'goal' | 'money', { heard, answer }: Answered, now: Date): Heard {
+  const model = answer && fromModel(answer, heard, now);
+  return model?.told.length ? model : readAnswer(asked, heard, now);
 }

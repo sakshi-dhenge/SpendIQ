@@ -66,9 +66,10 @@ export const useAbout = create<About>()(
 
 useStore.subscribe((s, was) => {
   if (s.spends !== was.spends || s.skips !== was.skips || s.categories !== was.categories || s.forgotten !== was.forgotten || s.demoClock !== was.demoClock) useAbout.getState().refresh();
-  // Setup and the goal screen write to the main store, so carry their edits over as things the person chose.
-  if (s.ready && !s.demo && (s.goal !== was.goal || s.profile !== was.profile || !was.ready))
-    useAbout.setState((a) => ({ book: about.tell(a.book, toldByScreens(s, was.ready && !was.demo ? was : undefined, a.book), 'chose', now()) }));
+  // The number and goal screens write to the main store, so carry their edits over as things the person chose. What was
+  // there before setup finished is sample data, never something they told us.
+  if (s.ready && !s.demo && was.ready && !was.demo && (s.goal !== was.goal || s.profile !== was.profile))
+    useAbout.setState((a) => ({ book: about.tell(a.book, toldByScreens(s, was, a.book), 'chose', now()) }));
 });
 
 /** What a feature calls: the facts it needs, what is missing, and the one question worth asking now. */

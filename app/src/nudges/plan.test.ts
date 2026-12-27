@@ -69,7 +69,7 @@ test('the same charge can come up again next month', () => {
 test('a wish comes up when it is ready, once, and waits for morning if that is at night', () => {
   const empty = { ...l, spends: [], skips: [] };
   const at = (ready: string) => planNudges({ ...empty, wishes: [wish(ready)] }, d('2026-12-26T09:00'));
-  assert.deepEqual(at('2026-12-26T14:20').map((n) => [n.when.getTime(), n.route]), [[d('2026-12-26T14:21').getTime(), '/wishlist']]);
+  assert.deepEqual(at('2026-12-26T14:20').map((n) => [n.when.getTime(), n.route]), [[d('2026-12-26T14:21').getTime(), '/helper']]);
   assert.deepEqual(at('2026-12-26T23:30').map((n) => n.when.getTime()), [d('2026-12-27T09:00').getTime()]);
   assert.deepEqual(at('2026-12-26T21:59').map((n) => n.when.getTime()), [d('2026-12-27T09:00').getTime()]);
   const [said] = at('2026-12-26T14:20');

@@ -1,0 +1,185 @@
+import { rupees } from '../core/format.ts';
+import type { Pack, ShopItem } from '../core/shopping.ts';
+import type { Lang } from '../core/types.ts';
+import type { CategoryWords } from './words.ts';
+
+/** Product names in the catalogue are English, so a price can be looked up. This is how each is shown. */
+const NAMES: Record<string, readonly [en: string, hi: string, mr: string]> = {
+  milk: ['milk', 'दूध', 'दूध'], eggs: ['eggs', 'अंडे', 'अंडी'], bread: ['bread', 'ब्रेड', 'ब्रेड'], atta: ['atta', 'आटा', 'पीठ'], rice: ['rice', 'चावल', 'तांदूळ'],
+  dal: ['dal', 'दाल', 'डाळ'], paneer: ['paneer', 'पनीर', 'पनीर'], curd: ['curd', 'दही', 'दही'], butter: ['butter', 'मक्खन', 'लोणी'], oil: ['oil', 'तेल', 'तेल'],
+  sugar: ['sugar', 'चीनी', 'साखर'], tea: ['tea', 'चाय पत्ती', 'चहा पावडर'], coffee: ['coffee', 'कॉफ़ी', 'कॉफी'], salt: ['salt', 'नमक', 'मीठ'], onions: ['onions', 'प्याज़', 'कांदे'],
+  potatoes: ['potatoes', 'आलू', 'बटाटे'], tomatoes: ['tomatoes', 'टमाटर', 'टोमॅटो'], bananas: ['bananas', 'केले', 'केळी'], apples: ['apples', 'सेब', 'सफरचंद'], poha: ['poha', 'पोहा', 'पोहे'],
+  soap: ['soap', 'साबुन', 'साबण'], detergent: ['detergent', 'डिटर्जेंट', 'डिटर्जंट'], biscuits: ['biscuits', 'बिस्कुट', 'बिस्किटं'], pizza: ['pizza', 'पिज़्ज़ा', 'पिझ्झा'],
+  shoes: ['shoes', 'जूते', 'शूज'], headphones: ['headphones', 'हेडफ़ोन', 'हेडफोन'], earbuds: ['earbuds', 'ईयरबड', 'इअरबड'], phone: ['phone', 'फ़ोन', 'फोन'], shirt: ['shirt', 'शर्ट', 'शर्ट'], backpack: ['backpack', 'बैग', 'बॅग'],
+};
+const COLUMN: Record<Lang, 0 | 1 | 2> = { 'en-IN': 0, 'hi-IN': 1, 'mr-IN': 2 };
+const RUNNING = ['running', 'रनिंग', 'रनिंग'] as const;
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** "running shoes" → "running shoes", "रनिंग जूते". A brand stays as it is written. */
+export function productName(query: string, lang: Lang): string {
+  const words = query.split(' ');
+  const product = words.pop()!;
+  const name = NAMES[product]?.[COLUMN[lang]] ?? product;
+  return [...words.map((w) => (w === 'running' ? RUNNING[COLUMN[lang]] : capital(w))), name].join(' ');
+}
+
+const UNITS: Record<Lang, Record<Pack['unit'], readonly [small: string, large: string]>> = {
+  'en-IN': { g: ['g', 'kg'], ml: ['ml', 'litre'], pc: ['', ''] },
+  'hi-IN': { g: ['ग्राम', 'किलो'], ml: ['मिली', 'लीटर'], pc: ['', ''] },
+  'mr-IN': { g: ['ग्रॅम', 'किलो'], ml: ['मिली', 'लिटर'], pc: ['', ''] },
+};
+/** "1 litre", "400 g", "6". */
+export function packText({ amount, unit }: Pack, lang: Lang) {
+  const [small, large] = UNITS[lang][unit];
+  return unit === 'pc' ? String(amount) : amount >= 1000 ? `${amount / 1000} ${large}` : `${amount} ${small}`;
+}
+
+/** "Milk, 1 litre", "6 eggs", "running shoes, size 9". */
+export function itemText(i: ShopItem, lang: Lang): string {
+  const name = productName(i.query, lang);
+  if (i.size) return `${name}, ${shoppingCopy[lang].size(i.size)}`;
+  if (!i.pack) return name;
+  return `${packText(i.pack, lang)} ${name}`;
+}
+
+const list = (and: string) => (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${and} ${xs.at(-1)}` : xs[0] ?? '');
+type W = CategoryWords;
+
+const en = {
+  idea: 'Where are milk, eggs and bread cheapest?',
+  list: list('and'),
+  size: (s: string) => `size ${s}`,
+  sample: 'Sample prices',
+  live: 'Prices just now',
+  checking: (n: number) => (n ? `Checking ${n} shops` : 'Checking the shops'),
+  delivered: (shop: string, n: number) => `${shop}, ${rupees(n)} delivered.`,
+  beforeFees: (shop: string, n: number) => `${shop}, ${rupees(n)} before fees.`,
+  row: {
+    waiting: 'checking',
+    ready: 'price found',
+    fees: (n: number) => `${rupees(n)} of it is fees`,
+    free: 'free delivery',
+    noFees: 'fees not shown',
+    missing: (items: string) => `no ${items}`,
+    failed: 'couldn’t check',
+    other: (size: string) => `only ${size}`,
+  },
+  dearerByFees: (shop: string) => `${shop} is cheaper before fees, not after.`,
+  unknownFees: (shop: string) => `${shop} doesn’t show its fees, so it could still be less.`,
+  leaves: (n: number, w: W) => `This leaves ${rupees(n)} ${w.for}.`,
+  over: (n: number, w: W) => `That is ${rupees(n)} more than you have left ${w.for}.`,
+  notNow: 'Not now',
+  open: (shop: string) => `Open ${shop}`,
+  opened: (shop: string) => `${shop} is open.`,
+  openedNote: 'Tap each one to find it there. You check and pay in their app.',
+  now: { title: 'Do you need this now?', body: (left: number, w: W, date: string) => `You have ${rupees(left)} ${w.for} till ${date}.`, wait: 'It can wait', need: 'I need it now' },
+  later: { title: (month: string) => `${month} suits this better.`, body: 'I’ll keep checking the price, and tell you once when it fits your month.', no: 'No, thanks', watch: 'Watch for me' },
+  watching: { title: (item: string) => `Watching ${item}.`, under: (n: number) => `under ${rupees(n)}`, body: 'I’ll tell you once, when it fits. Nothing for you to do till then.', see: 'See my list' },
+  noneUnder: (n: number) => `Nothing under ${rupees(n)} yet.`,
+  lowest: (shop: string, n: number) => `The lowest is ${rupees(n)} at ${shop}.`,
+  notFound: (item: string) => `I couldn’t find ${item}.`,
+  notHere: 'not there',
+  notFoundNote: 'No shop I can check has it right now.',
+  cannot: (item: string) => `I can’t check ${item} yet.`,
+  cannotNote: 'I can compare groceries for now.',
+  unclear: 'What should I look for?',
+  unclearNote: 'Say it like “milk, eggs and bread” or “running shoes under 3,000”.',
+  failed: 'I couldn’t reach the shops.',
+  failedNote: 'Check your connection and try again.',
+  again: 'Try again',
+  done: 'Done',
+};
+export type ShoppingCopy = typeof en;
+
+const hi: ShoppingCopy = {
+  idea: 'दूध, अंडे और ब्रेड कहाँ सस्ते मिलेंगे?',
+  list: list('और'),
+  size: (s) => `साइज़ ${s}`,
+  sample: 'सैंपल दाम',
+  live: 'अभी के दाम',
+  checking: (n) => (n ? `${n} दुकानों के दाम देख रहे हैं` : 'दुकानों के दाम देख रहे हैं'),
+  delivered: (shop, n) => `${shop} पर ${rupees(n)}, डिलीवरी मिलाकर।`,
+  beforeFees: (shop, n) => `${shop} पर ${rupees(n)}, फ़ीस अलग।`,
+  row: {
+    waiting: 'देख रहे हैं',
+    ready: 'दाम मिल गया',
+    fees: (n) => `इसमें ${rupees(n)} फ़ीस`,
+    free: 'डिलीवरी फ़्री',
+    noFees: 'फ़ीस नहीं दिखाई',
+    missing: (items) => `${items} नहीं`,
+    failed: 'देख नहीं पाए',
+    other: (size) => `सिर्फ़ ${size}`,
+  },
+  dearerByFees: (shop) => `${shop} पर सामान सस्ता है, पर फ़ीस जोड़ें तो नहीं।`,
+  unknownFees: (shop) => `${shop} फ़ीस नहीं दिखाता, इसलिए वहाँ और कम भी हो सकता है।`,
+  leaves: (n, w) => `इसके बाद ${w.for} ${rupees(n)} बचेंगे।`,
+  over: (n, w) => `${w.for} जितना बचा है, यह उससे ${rupees(n)} ज़्यादा है।`,
+  notNow: 'अभी नहीं',
+  open: (shop) => `${shop} खोलें`,
+  opened: (shop) => `${shop} खुल गया है।`,
+  openedNote: 'हर चीज़ पर टैप करके उसे वहाँ ढूँढिए। देखना और पैसे देना उनके ऐप में होगा।',
+  now: { title: 'यह अभी चाहिए?', body: (left, w, date) => `${date} तक ${w.for} ${rupees(left)} बचे हैं।`, wait: 'रुक सकते हैं', need: 'अभी चाहिए' },
+  later: { title: (month) => `इसके लिए ${month} बेहतर रहेगा।`, body: 'दाम देखते रहेंगे, और जब यह आपके महीने में बैठे तब एक बार बताएँगे।', no: 'नहीं, रहने दें', watch: 'नज़र रखें' },
+  watching: { title: (item) => `${item} पर नज़र है।`, under: (n) => `${rupees(n)} से कम`, body: 'जब यह आपके महीने में बैठेगा, एक बार बताएँगे। तब तक आपको कुछ नहीं करना है।', see: 'मेरी लिस्ट' },
+  noneUnder: (n) => `अभी ${rupees(n)} से कम में नहीं है।`,
+  lowest: (shop, n) => `सबसे कम ${rupees(n)} है, ${shop} पर।`,
+  notFound: (item) => `${item} नहीं मिला।`,
+  notHere: 'नहीं मिला',
+  notFoundNote: 'जिन दुकानों को देख पाते हैं, उनमें यह अभी नहीं है।',
+  cannot: (item) => `${item} के दाम अभी नहीं देख पाते।`,
+  cannotNote: 'फ़िलहाल किराने के दाम मिला सकते हैं।',
+  unclear: 'क्या ढूँढना है?',
+  unclearNote: 'ऐसे कहिए: “दूध, अंडे और ब्रेड” या “तीन हज़ार से कम में रनिंग जूते”।',
+  failed: 'दुकानों तक पहुँच नहीं पाए।',
+  failedNote: 'इंटरनेट देखकर फिर कोशिश कीजिए।',
+  again: 'फिर कोशिश करें',
+  done: 'हो गया',
+};
+
+const mrCopy: ShoppingCopy = {
+  idea: 'दूध, अंडी आणि ब्रेड कुठे स्वस्त मिळतील?',
+  list: list('आणि'),
+  size: (s) => `साइज ${s}`,
+  sample: 'नमुना किमती',
+  live: 'आत्ताच्या किमती',
+  checking: (n) => (n ? `${n} दुकानांच्या किमती बघत आहे` : 'दुकानांच्या किमती बघत आहे'),
+  delivered: (shop, n) => `${shop} वर ${rupees(n)}, डिलिव्हरी धरून.`,
+  beforeFees: (shop, n) => `${shop} वर ${rupees(n)}, फी वेगळी.`,
+  row: {
+    waiting: 'बघत आहे',
+    ready: 'किंमत मिळाली',
+    fees: (n) => `यात ${rupees(n)} फी`,
+    free: 'डिलिव्हरी फ्री',
+    noFees: 'फी दाखवली नाही',
+    missing: (items) => `${items} नाही`,
+    failed: 'बघता आलं नाही',
+    other: (size) => `फक्त ${size}`,
+  },
+  dearerByFees: (shop) => `${shop} वर सामान स्वस्त आहे, पण फी धरली तर नाही.`,
+  unknownFees: (shop) => `${shop} फी दाखवत नाही, त्यामुळे तिथे अजून कमी असू शकतं.`,
+  leaves: (n, w) => `यानंतर ${w.for} ${rupees(n)} उरतील.`,
+  over: (n, w) => `${w.for} जेवढे उरलेत, त्यापेक्षा हे ${rupees(n)} जास्त आहे.`,
+  notNow: 'आत्ता नको',
+  open: (shop) => `${shop} उघडा`,
+  opened: (shop) => `${shop} उघडलं आहे.`,
+  openedNote: 'प्रत्येक गोष्टीवर टॅप करून ती तिथे शोधा. बघणं आणि पैसे देणं त्यांच्या ॲपमध्ये होईल.',
+  now: { title: 'हे आत्ताच हवंय का?', body: (left, w, date) => `${date} पर्यंत ${w.for} ${rupees(left)} उरलेत.`, wait: 'थांबू शकतो', need: 'आत्ताच हवंय' },
+  later: { title: (month) => `यासाठी ${month} जास्त बरा.`, body: 'किमतीवर लक्ष ठेवू, आणि तुमच्या महिन्यात बसेल तेव्हा एकदाच सांगू.', no: 'नको, राहू दे', watch: 'लक्ष ठेवा' },
+  watching: { title: (item) => `${item}, यावर लक्ष आहे.`, under: (n) => `${rupees(n)} पेक्षा कमी`, body: 'तुमच्या महिन्यात बसेल तेव्हा एकदाच सांगू. तोपर्यंत तुम्हाला काही करायचं नाही.', see: 'माझी यादी' },
+  noneUnder: (n) => `अजून ${rupees(n)} पेक्षा कमी किमतीत नाही.`,
+  lowest: (shop, n) => `सगळ्यात कमी ${rupees(n)} आहे, ${shop} वर.`,
+  notFound: (item) => `${item} मिळालं नाही.`,
+  notHere: 'मिळालं नाही',
+  notFoundNote: 'ज्या दुकानांच्या किमती बघता येतात, तिथे हे आत्ता नाही.',
+  cannot: (item) => `${item}, याच्या किमती अजून बघता येत नाहीत.`,
+  cannotNote: 'सध्या किराण्याच्या किमतींची तुलना करता येते.',
+  unclear: 'काय शोधायचं?',
+  unclearNote: 'असं सांगा: “दूध, अंडी आणि ब्रेड” किंवा “तीन हजारांच्या आत रनिंग शूज”.',
+  failed: 'दुकानांपर्यंत पोहोचता आलं नाही.',
+  failedNote: 'इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.',
+  again: 'पुन्हा प्रयत्न करा',
+  done: 'झालं',
+};
+
+export const shoppingCopy: Record<Lang, ShoppingCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

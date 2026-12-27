@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
-import { guessCategory, parsePurchase, routeQuestion, saidPrices, tokens } from '../../app/src/services/parse.ts';
+import { offlineJob } from '../../app/src/core/shopJob.ts';
+import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
+import { routeOffline } from '../../app/src/services/route.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
 import * as prompts from './prompts.ts';
 import type { Answered, Asked, AskRoute, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
-import { instructions, offlineJob, readJob, tools } from './shopping/parse.ts';
+import { instructions, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 
 /** Prism's probabilities are calibrated, so at 0.8 about one accepted answer in five or fewer is wrong. */
@@ -167,7 +169,7 @@ export class LiveProvider implements Provider {
       });
       return readRoute(tool_calls?.[0]?.function, categories);
     }, () => undefined);
-    return { heard, route: route ?? routeQuestion(heard, categories) };
+    return { heard, route: route ?? routeOffline(heard, categories) };
   }
 
   async answer(said: Said, lang: Lang, asked: Topic): Promise<Answered> {
@@ -260,6 +262,7 @@ function readRoute(call: { name: string; arguments: string } | undefined, catego
   if (call?.name === 'show_top_category') return { kind: 'top_category' };
   if (call?.name === 'show_today') return { kind: 'today' };
   if (call?.name === 'show_next_payment') return { kind: 'next_debit' };
+  if (call?.name === 'ask_the_shops') return { kind: 'shop' };
   if (call?.name === 'cannot_answer') return { kind: 'unknown' };
   if (call?.name !== 'show_category_left') return undefined;
   try {

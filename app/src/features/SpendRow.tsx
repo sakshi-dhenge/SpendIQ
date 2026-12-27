@@ -1,23 +1,49 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { clock, rupees, shortDate } from '../core/format.ts';
 import type { Category, Skip, Spend } from '../core/types.ts';
+import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { CategoryBadge, SavedBadge, T } from '../ui/kit.tsx';
+import { useStore } from '../state/store.ts';
+import { Icon } from '../ui/Icon.tsx';
+import { CategoryBadge, SavedBadge, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
+import { Fold } from './start/Fold.tsx';
+import { Chips } from './start/Rows.tsx';
 
-const box = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderTopWidth: 1, borderColor: c.line } as const;
+const box = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderColor: c.line } as const;
 
 export function SpendRow({ s, category, withDate }: { s: Spend; category?: Category; withDate?: boolean }) {
   const { lang, copy } = useCopy();
+  const share = useStore((x) => x.share);
+  const still = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const know = knowCopy[lang];
   const d = new Date(s.at);
-  return (
-    <View style={box}>
+  const inside = (
+    <>
       <CategoryBadge icon={category?.icon ?? 'other'} />
       <View style={{ flex: 1 }}>
         <T w="m" numberOfLines={1}>{s.merchant}</T>
         <T size="small" color={c.sub}>{`${withDate ? `${shortDate(d, lang)}, ` : ''}${clock(d, lang)}, ${copy.spend.from[s.source]}`}</T>
+        {s.shared ? <T size="small" color={c.sub}>{know.part(s.shared.paid, s.shared.people)}</T> : null}
       </View>
       <T w="m">{rupees(s.amount)}</T>
+    </>
+  );
+  if (!s.shared) return <View style={box}>{inside}</View>;
+  return (
+    <View>
+      <Tap aria-expanded={open} accessibilityHint={know.whoShared} onPress={() => setOpen(!open)} style={box}>
+        {inside}
+        <View style={{ marginLeft: -4, transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View>
+      </Tap>
+      <Fold open={open} still={still}>
+        <View style={{ paddingLeft: 48, paddingBottom: 14, gap: 8 }}>
+          <T size="small" color={c.sub}>{know.whoShared}</T>
+          <Chips quiet value={s.shared.people} options={[1, 2, 3, 4].map((n) => [n, know.people(n)])} onPick={(n) => share(s.id, n)} />
+        </View>
+      </Fold>
     </View>
   );
 }

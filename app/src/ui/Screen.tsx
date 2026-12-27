@@ -1,6 +1,6 @@
 import { router, usePathname, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ScreenCopy } from '../i18n/screens.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -8,12 +8,12 @@ import { Icon, type IconName } from './Icon.tsx';
 import { T, Tap } from './kit.tsx';
 import { c } from './tokens.ts';
 
-export function Screen({ title, back, right, children, nav = true, bg = c.page, pinned, onScrollY }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean; bg?: string; pinned?: ReactNode; onScrollY?: (y: number) => void }) {
+export function Screen({ title, back, right, children, nav = true, bg = c.page, pinned, onScrollY, scroll }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; nav?: boolean; bg?: string; pinned?: ReactNode; onScrollY?: (y: number) => void; scroll?: Ref<ScrollViewInstance> }) {
   const inset = useSafeAreaInsets();
   const { copy } = useCopy();
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <ScrollView onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
+      <ScrollView ref={scroll} onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28, gap: 12, flexGrow: 1 }}>
         {title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>
             {back ? (

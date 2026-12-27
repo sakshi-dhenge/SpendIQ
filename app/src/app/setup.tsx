@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, Platform, ScrollView, TextInput, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
@@ -8,8 +8,10 @@ import { oneDecimal, rupees } from '../core/format.ts';
 import { dailyPlan, dayKey, goalState, hoursOfWork } from '../core/money.ts';
 import type { Lang } from '../core/types.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
+import { FirstRun } from '../features/start/FirstRun.tsx';
+import { usePermissions } from '../features/start/usePermissions.ts';
 import { guard } from '../guard';
-import type { GuardPermission, PermissionState } from '../guard/types.ts';
+import type { GuardPermission } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
@@ -73,27 +75,9 @@ const NEEDS: { id: Need; icon: IconName }[] = [
 ];
 
 function Permissions() {
-  const [state, setState] = useState<Partial<Record<GuardPermission, PermissionState>>>({});
+  const { state, ask, simulated, native, shown, onePlus } = usePermissions();
   const t = useCopy().copy.setup.needs;
-  const simulated = guard.platform === 'web';
   const ios = guard.platform === 'ios';
-  useEffect(() => {
-    if (simulated) return;
-    const refresh = () => void guard.permissions().then(setState);
-    refresh();
-    // The user grants these on system pages, so check again each time they come back.
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
-    return () => sub.remove();
-  }, [simulated]);
-  const ask = async (id: GuardPermission) => {
-    if (simulated) return setState((s) => ({ ...s, [id]: s[id] === 'granted' ? 'denied' : 'granted' }));
-    const r = await guard.request(id);
-    setState((s) => ({ ...s, [id]: r }));
-  };
-  // Phones that can draw the amount themselves don't need our own bubble.
-  const native = !simulated && state.live !== 'unavailable';
-  const shown = state[native ? 'live' : 'overlay'] === 'granted';
-  const onePlus = Platform.OS === 'android' && Platform.constants.Brand.toLowerCase() === 'oneplus';
   return (
     <>
       {ios ? <AutomationSteps /> : null}
@@ -127,7 +111,13 @@ function Permissions() {
   );
 }
 
+/** The first run, and after it the same facts as plain screens, opened from More one at a time. */
 export default function Setup() {
+  const [first] = useState(() => !useStore.getState().ready);
+  return first ? <FirstRun /> : <Edit />;
+}
+
+function Edit() {
   const s = useStore();
   const { lang, copy } = useCopy();
   const t = copy.setup;
@@ -136,9 +126,8 @@ export default function Setup() {
   const [back, setBack] = useState(false);
   const reduced = useReducedMotion();
   const inset = useSafeAreaInsets();
-  const again = s.ready;
   // Coming back from More edits one part, then returns.
-  const last = again && step <= 4 ? 4 : STEPS;
+  const last = step <= 4 ? 4 : STEPS;
   const [before] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
   // Half-typed numbers stay here until Continue, so leaving midway can't save a zero.
   const [d, setD] = useState({ pay: s.profile.monthlyPay, hours: s.profile.monthlyHours, rent: s.profile.rent ?? 0, goal: s.goal });
@@ -152,12 +141,8 @@ export default function Setup() {
     }
   };
   const go = (n: number) => { if (n > step) keep(); setBack(n < step); setStep(n); };
-  const finish = (sample: boolean) => {
+  const finish = () => {
     keep();
-    if (!again) {
-      s.finishSetup(sample);
-      return router.replace('/');
-    }
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
@@ -218,10 +203,10 @@ export default function Setup() {
               </View>
             ))}
           </Card>
-          <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
+          {s.profile.monthlyPay > 0 ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
             <T color={c.sub} style={{ fontSize: 14 }}>{free >= 0 ? t.limits.free : t.limits.tooMuch}</T>
             <Amount value={Math.abs(free)} size="title" w="s" color={free < 0 ? c.low : c.ink} />
-          </Card>
+          </Card> : null}
         </>
       ),
     },
@@ -277,9 +262,7 @@ export default function Setup() {
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12), paddingBottom: Math.max(inset.bottom, 20) }}>
       <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
-        {step > 1 || again ? (
-          <Tap accessibilityLabel={copy.back} onPress={() => (step > (again ? from : 1) ? go(step - 1) : router.canGoBack() ? router.back() : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
-        ) : null}
+        <Tap accessibilityLabel={copy.back} onPress={() => (step > from ? go(step - 1) : router.canGoBack() ? router.back() : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
         <View accessible accessibilityLabel={t.step(step, STEPS)} style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {pages.map((p, i) => <View key={p.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? c.ink : c.step }} />)}
         </View>
@@ -294,9 +277,7 @@ export default function Setup() {
         </Animated.View>
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 4 }}>
-        <Button label={step < last ? t.next : again ? t.save : t.finish} disabled={page.blocked} onPress={() => (step === last ? finish(true) : go(step + 1))} />
-        {step === 1 && !again ? <Tap onPress={() => finish(true)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>{t.sample}</T></Tap> : null}
-        {step === STEPS && !again ? <Tap onPress={() => finish(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>{t.empty}</T></Tap> : null}
+        <Button label={step < last ? t.next : t.save} disabled={page.blocked} onPress={() => (step === last ? finish() : go(step + 1))} />
       </View>
     </View>
   );

@@ -22,8 +22,11 @@ The heart is the moment of spending. It has to work flawlessly before anything a
 4. **Act:** a skipped amount moves the goal closer, and the next tap leaves the shopping app. Transfers are simulated and
    always labelled so.
 
-Around it: setup, spend logging (statements, UPI Lite screenshots, receipts, voice), one main goal, calendar, wishlist,
-repeat charges, grocery comparison, and voice questions.
+Around it: a first run that finds pay and bills in bank messages, spend logging (statements, UPI Lite screenshots,
+receipts, voice), one main goal, calendar, repeat charges and how to cancel them, and voice questions.
+
+**The shopping helper** works for them between those moments. It compares a basket with fees counted, watches a price, and
+notices when milk is due. It speaks up on Home once, when there is something to decide.
 
 ## How it treats people
 
@@ -35,6 +38,7 @@ repeat charges, grocery comparison, and voice questions.
   their money, and general advice gets ignored.
 - **Know them.** Build the picture from their own words, choices and habits, on the phone. Show why we think each thing,
   and let them correct or remove it everywhere. Never guess a need from an hour, an app or a payday.
+- **A bargain is not a reason.** A lower price stays hidden until they have decided to buy, or it fits their month.
 - **Grow better habits.** One small change at a time, chosen by them. Notice what they were glad to have bought, not only
   what they skipped.
 - **Talking is the fastest way in.** Anything the app does can be said in English, Hindi or Marathi, and equally tapped
@@ -63,7 +67,9 @@ Light, calm and precise, with one black presence: the coach. Black means the coa
 - **The model understands; our code calculates.** Every rupee, hour and date shown comes from `src/core/`, or was read
   from the person's own words or document.
 - **The ledger stays on the phone.** The server gets only what the person said, typed or uploaded, and the one sentence
-  to read aloud, which can hold an amount. It keeps none of it, and never gets the ledger, budgets or what we learned.
+  to read aloud, which can hold an amount. It keeps none of it, and never gets the ledger or budgets. Of what we know
+  about them, only a usual pack or a shoe size goes along with a price search (`MAY_LEAVE` in `core/about.ts`).
+- **Shops are read-only.** We look up prices and open a page. We never fill a cart, order or pay.
 - Every Sarvam call has a fallback, and a slow one never blocks buying. The Sarvam key lives only on the server.
 - Never claim that money moved, a subscription was cancelled, or a sample price is live.
 - One payment can arrive by statement, screenshot and voice. Import through `mergeSpends` so it counts once.

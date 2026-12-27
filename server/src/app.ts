@@ -12,7 +12,7 @@ import { checkDocument } from './pdf.ts';
 import type { Provider, Said } from './provider.ts';
 import { Sarvam } from './sarvam.ts';
 import { shop, sources } from './shopping/index.ts';
-import { facts } from './shopping/parse.ts';
+import { facts, readyJob } from './shopping/parse.ts';
 import type { Settings } from './settings.ts';
 
 /** Dictate's own limit for a clip, used for documents too. */
@@ -88,6 +88,11 @@ export type AppOptions = {
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
+function readJson(raw: unknown): unknown {
+  if (typeof raw !== 'string' || raw.length > 2048) throw invalid('Send facts and job as small JSON objects.');
+  try { return JSON.parse(raw); } catch { throw invalid('Send facts and job as JSON.'); }
+}
+
 export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey)) : mockProvider);
 
 export function createApp({ settings, allow, clientIp, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
@@ -154,20 +159,18 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
 
   app.post('/v1/shop', async (c) => {
     const form = await readForm(c);
-    if ([...form.keys()].some((k) => !['lang', 'text', 'audio', 'facts'].includes(k) || form.getAll(k).length !== 1)) {
-      throw invalid('Send only lang, text or audio, and optional facts.');
+    if ([...form.keys()].some((k) => !['lang', 'text', 'audio', 'job', 'facts'].includes(k) || form.getAll(k).length !== 1)) {
+      throw invalid('Send only lang, one of text, audio or job, and optional facts.');
     }
-    if (form.has('audio') === form.has('text') || (form.has('audio') && !(form.get('audio') instanceof File))
-      || (form.has('text') && typeof form.get('text') !== 'string')) throw invalid('Send one audio file or one text request.');
+    if (['audio', 'text', 'job'].filter((k) => form.has(k)).length !== 1 || (form.has('audio') && !(form.get('audio') instanceof File))
+      || (form.has('text') && typeof form.get('text') !== 'string')) throw invalid('Send one audio file, one text request or one job.');
     const language = readLang(form);
-    const said = await readSaid(form);
-    const raw = form.get('facts') ?? '{}';
-    if (typeof raw !== 'string' || raw.length > 2048) throw invalid('Send shopping facts as a small JSON object.');
-    let value: unknown;
-    try { value = JSON.parse(raw); } catch { throw invalid('Send shopping facts as JSON.'); }
-    const context = check(facts, value, 'Check the packs, location and size.');
-    await reserve();
-    const request = await provider.shop(said, language);
+    const context = { location: settings.shopLocation, ...check(facts, readJson(form.get('facts') ?? '{}'), 'Check the packs, location and size.') };
+    // A price being watched is already understood, so it costs no model call.
+    const ready = form.has('job') ? check(readyJob, readJson(form.get('job')), 'Check the shopping job.') : undefined;
+    const said = ready ? '' : await readSaid(form);
+    if (!ready) await reserve();
+    const request = ready ? { heard: '', job: ready } : await provider.shop(said, language);
     c.header('Cache-Control', 'no-store');
     if (c.req.header('Accept') !== 'application/x-ndjson') return c.json(await shop(request, context, registry));
     const encoder = new TextEncoder();

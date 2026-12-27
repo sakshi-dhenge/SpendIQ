@@ -1,0 +1,50 @@
+import { dayKey } from './money.ts';
+import type { Category, Spend } from './types.ts';
+
+const DAY = 86_400_000;
+const STEP = 500;
+/** Fewer days than this say little about a month. */
+const ENOUGH_DAYS = 28;
+const LOOK_BACK_DAYS = 90;
+
+const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
+
+/** What a goal needs this month, or 0 while its amount or date is unknown. */
+export function goalThisMonth(goal: { amount?: number; by?: string } | undefined, now: Date): number {
+  if (!goal?.amount || !goal.by) return 0;
+  const days = Math.max(1, Math.round((new Date(`${goal.by}T00:00:00`).getTime() - new Date(`${dayKey(now)}T00:00:00`).getTime()) / DAY));
+  const month = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return Math.min(goal.amount, Math.round((goal.amount / days) * month));
+}
+
+/** What an average 30 days cost, per category. Nothing until four weeks of payments can be seen. */
+function usual(spends: Spend[], now: Date): Map<string, number> {
+  const past = spends.filter((s) => new Date(s.at) <= now && now.getTime() - new Date(s.at).getTime() <= LOOK_BACK_DAYS * DAY);
+  const days = past.length ? (now.getTime() - Math.min(...past.map((s) => new Date(s.at).getTime()))) / DAY : 0;
+  const out = new Map<string, number>();
+  if (days < ENOUGH_DAYS) return out;
+  for (const s of past) if (!s.repeats) out.set(s.categoryId, (out.get(s.categoryId) ?? 0) + (s.amount * 30) / days);
+  return out;
+}
+
+/**
+ * The first budgets, so nobody has to fill them in: what the person usually spends, or the default where their payments
+ * don't show it. Together they fit in what is left of the salary after bills and the goal, when the salary is known.
+ * A goal that needs more than all of that is left out, because no budget could make room for it.
+ * Only the smallest budget the app can hold, ₹500 each, may go past that.
+ */
+export function firstBudgets(categories: Category[], spends: Spend[], month: { pay?: number; bills: number; goal: number }, now: Date): Category[] {
+  const seen = usual(spends, now);
+  const want = categories.map((c) => Math.max(STEP, Math.round((seen.get(c.id) ?? c.limit) / STEP) * STEP));
+  const total = sum(want);
+  const left = (month.pay ?? 0) - month.bills;
+  const room = month.pay ? Math.max(0, left > month.goal ? left - month.goal : left) : total;
+  const share = Math.min(1, room / total);
+  const limits = want.map(() => STEP);
+  // One step at a time to whoever is furthest from their share, so the rounding never adds up past the room.
+  while (sum(limits) + STEP <= Math.min(room, total)) {
+    const short = want.map((w, i) => w * share - limits[i]);
+    limits[short.indexOf(Math.max(...short))] += STEP;
+  }
+  return categories.map((c, i) => ({ ...c, limit: limits[i], goal: { kind: 'limit' } }));
+}

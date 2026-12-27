@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import type { CardAction, NowCard } from '../brain/now.ts';
+import type { JobCard } from '../core/jobs.ts';
 import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Badge, Bar, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c, night, radius } from '../ui/tokens.ts';
+import { JobLead } from './JobLead.tsx';
 import { ChoicePair, useRenewal } from './Renewal.tsx';
 
 export function act(a: CardAction) {
@@ -23,7 +25,7 @@ export function Lead({ card }: { card: NowCard }) {
   const accent = card.tone === 'low' ? night.low : card.tone === 'saved' ? night.saved : night.ink;
   return (
     <Animated.View key={card.id} entering={reduced ? undefined : FadeInDown.duration(320)} exiting={reduced ? undefined : FadeOut.duration(120)} style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 12 }}>
-      {card.charge ? <Renewing card={card} charge={card.charge} /> : (
+      {'job' in card ? <JobLead card={card as JobCard} /> : card.charge ? <Renewing card={card} charge={card.charge} /> : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />

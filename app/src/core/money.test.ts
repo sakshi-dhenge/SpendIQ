@@ -16,7 +16,10 @@ test('demo month matches every figure in the locked design', () => {
   assert.equal(categoryState(food, seedSpends, now).left, 840);
   assert.equal(categoryState(food, seedSpends, now).tone, 'low');
   assert.equal(categoryState(groceries, seedSpends, now).left, 900);
-  assert.equal(cumulative(seedSpends, now).at(-1), 13310);
+  assert.equal(cumulative(seedCategories, seedSpends, now).at(-1), 13310);
+  // Rent has no budget, so neither the chart nor the amount left may count it.
+  const rent: Spend = { id: 'rent', at: '2026-12-03T09:00:00', merchant: 'Ramesh', amount: 12000, categoryId: 'home', source: 'sms' };
+  assert.equal(cumulative(seedCategories, [...seedSpends, rent], now).at(-1), monthState(seedCategories, [...seedSpends, rent], now).spent);
 });
 
 test('the biryani decision card: 2.2 hours, 340 left, 68 a day, 2 days closer', () => {

@@ -60,7 +60,8 @@ places on the phone. Leave out categories, budgets, account details, addresses a
 
 The exact [shared types](../app/src/core/shopping.ts) use integer paise and Unix milliseconds. With
 `Accept: application/x-ndjson` the response has one `job`, a `shop` event per finished shop and one final `result`.
-The default response is the result alone. `assumedPack` marks a suggested basket pack when neither speech nor the
+The default response is the result alone. Send `job`, a `ShopJob` as JSON, in place of the words to look up a job the app
+already understood. That uses no model. `assumedPack` marks a suggested basket pack when neither speech nor the
 phone provided one. `watch_price` is a typed request and a current lookup. The server never schedules alerts or orders.
 
 Mock mode or a missing shopping key gives invented prices marked `sample`. Mock audio uses the demo basket.
@@ -84,6 +85,7 @@ also bounds shopping across Worker locations. Both counters roll over at 5:30 AM
 | `SARVAM_API_KEY` | | Needed in live mode |
 | `QUICKCOMMERCE_API_KEY` | | Server only. Enables read-only live shopping searches in live mode |
 | `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Shopping attempts per instance per day. Zero blocks live searches |
+| `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59` |
 | `DAILY_LIMIT` | `100` | Live request units across all clients per UTC day. Zero blocks live requests |
 | `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |
 | `CORS_ORIGINS` | `http://localhost:8081` | Browser origins allowed to call the server, separated by commas |

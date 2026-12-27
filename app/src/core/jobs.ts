@@ -1,0 +1,166 @@
+import type { NowCard } from '../brain/now.ts';
+import { jobsCopy, listed } from '../i18n/jobs.ts';
+import { productName, shoppingCopy } from '../i18n/shopping.ts';
+import { rupees } from './format.ts';
+import { categoryState, dayKey, missingStart } from './money.ts';
+import { isGrocery } from './shopRun.ts';
+import type { ShopItem, ShopJob, ShopResult } from './shopping.ts';
+import type { Category, Goal, Lang, Spend } from './types.ts';
+
+/** `price` is in paise, for the whole order. `plusFees` means the shop didn't say what delivery adds. */
+export type Price = { at: string; price: number; shop: string; link?: string; plusFees?: true; sample?: true };
+/** Something the person asked us to watch. `from` is the first day to speak, and `told` the day we did. */
+export type Watch = { id: string; item: ShopItem; limit?: ShopJob['limit']; from?: string; addedAt: string; seen: Price[]; told?: string };
+export type Bought = { at: string; shop: string; items: ShopItem[] };
+/** What everything running out costs at one shop. `cheapest` only when no other shop's bill could be lower. */
+export type Basket = Price & { items: string[]; cheapest: boolean };
+
+export const KEEP_BASKETS = 60;
+export const KEEP_PRICES = 8;
+
+const words = (s: string) => s.trim().toLowerCase();
+export const itemKey = (i: ShopItem) => [i.query, i.size, i.colour].map((x) => words(x ?? '')).join('|');
+const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime()) / 86_400_000);
+const dayOf = (at: string) => dayKey(new Date(at));
+
+export type Regular = { item: ShopItem; key: string; everyDays: number; /** 0 is today, and a minus is late. */ inDays: number };
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return Math.max(1, Math.round(s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2));
+};
+
+/** What they buy again and again: at least three days, and not left alone for three gaps in a row. Soonest first. */
+export function regulars(bought: Bought[], now: Date, stopped: string[] = []): Regular[] {
+  const byItem = new Map<string, { item: ShopItem; days: string[] }>();
+  for (const b of [...bought].sort((x, y) => x.at.localeCompare(y.at))) {
+    if (new Date(b.at) > now) continue;
+    for (const item of b.items) {
+      const key = words(item.query);
+      const days = byItem.get(key)?.days ?? [];
+      byItem.set(key, { item, days: days.includes(dayOf(b.at)) ? days : [...days, dayOf(b.at)] });
+    }
+  }
+  return [...byItem].flatMap(([key, { item, days }]): Regular[] => {
+    if (days.length < 3 || stopped.includes(key)) return [];
+    const everyDays = median(days.slice(1).map((d, i) => daysBetween(days[i], d)));
+    const since = daysBetween(days.at(-1)!, dayKey(now));
+    return since >= everyDays * 3 ? [] : [{ item, key, everyDays, inDays: everyDays - since }];
+  }).sort((a, b) => a.inDays - b.inDays);
+}
+
+/** What is running out by now, going by their own baskets. */
+export const dueItems = (bought: Bought[], now: Date, stopped?: string[]) => regulars(bought, now, stopped).filter((r) => r.inDays <= 0);
+
+/** Where to start comparing: their own regular basket, or an example until we know one. Said to Ask, so it reads as their words. */
+export function basketQuestion(jobs: Pick<JobState, 'bought' | 'stopped'>, lang: Lang, now: Date): string {
+  const usual = regulars(jobs.bought, now, jobs.stopped).slice(0, 4).map((r) => r.item);
+  return usual.length ? jobsCopy[lang].cards.ask(listed(lang, usual)) : shoppingCopy[lang].idea;
+}
+
+export const budgetFor = (item: ShopItem) => (isGrocery(item.query) ? 'groceries' : 'shopping');
+export type Money = { categories: Category[]; spends: Spend[]; goal: Goal };
+/** Rupees left this month for this kind of thing. Nothing when we don't know, as when the start of the month is missing. */
+export function leftFor(item: ShopItem, l: Money, now: Date): number | undefined {
+  const c = l.categories.find((x) => x.id === budgetFor(item));
+  return c && !missingStart(l, now) ? categoryState(c, l.spends, now).left : undefined;
+}
+
+export type Waiting = 'date' | 'limit' | 'money';
+/** Why a watch stays quiet, or nothing when it is a good time to buy. */
+export function waitingFor(w: Pick<Watch, 'limit' | 'from'>, price: number, budgetLeft: number | undefined, now: Date): Waiting | undefined {
+  if (w.limit && (w.limit.inclusive ? price > w.limit.paise : price >= w.limit.paise)) return 'limit';
+  if (w.from && dayKey(now) < w.from) return 'date';
+  return budgetLeft === undefined || price > budgetLeft * 100 ? 'money' : undefined;
+}
+
+/** Whether to speak up. A price drop alone is never a reason. We say it on one day, then leave it until they ask again. */
+export const fits = (w: Pick<Watch, 'limit' | 'from' | 'told'>, price: number, budgetLeft: number | undefined, now: Date) =>
+  !waitingFor(w, price, budgetLeft, now) && (!w.told || w.told === dayKey(now));
+
+/** Prices found up to now. An invented one counts only in the sample month. */
+const usable = <T extends Price>(prices: T[], now: Date, demo: boolean) => prices.filter((p) => new Date(p.at) <= now && (demo || !p.sample));
+export const pricesOf = (w: Watch, now: Date, demo: boolean) => usable(w.seen, now, demo);
+
+/** Older than this, a price is no reason to interrupt anyone. */
+const FRESH_MS = 24 * 3_600_000;
+
+/** They left the app to buy this on `day`: a watch's id, or "basket". We ask how it went that day or the next. */
+export type Opened = { what: string; day: string };
+
+export type JobState = { watches: Watch[]; bought: Bought[]; basket?: Basket; stopped: string[]; notYet?: string; opened?: Opened };
+export type JobLedger = Money & { demo: boolean; profile: { lang: Lang } };
+/** What the card's two buttons work on. Without a `shop` there is no price yet, so the second button compares. */
+export type JobAct =
+  | { kind: 'watch'; id: string; asking: boolean; shop: Pick<Price, 'shop' | 'link'> }
+  | { kind: 'basket'; asking: boolean; items: ShopItem[]; ask: string; shop?: Pick<Price, 'shop' | 'link'> };
+/** A Home card. Shown as a plain card it opens the list. `job` adds the two buttons of `features/JobLead.tsx`. */
+export type JobCard = NowCard & { job: JobAct };
+
+const open = (label: string): NowCard['action'] => ({ label, do: { kind: 'open', route: '/helper' } });
+
+/** Whatever is ready to decide now. Groceries lead in the evening, and a wish in the daytime. */
+export function jobCards(jobs: JobState, l: JobLedger, now: Date): JobCard[] {
+  const lang = l.profile.lang;
+  const t = jobsCopy[lang].cards;
+  const evening = now.getHours() >= 17 && now.getHours() < 21;
+  const daytime = now.getHours() >= 11 && now.getHours() < 17;
+  const cards: JobCard[] = [];
+  const wentFor = (what: string) => jobs.opened?.what === what && daysBetween(jobs.opened.day, dayKey(now)) <= 1;
+
+  const due = dueItems(jobs.bought, now, jobs.stopped);
+  if (due.length && jobs.notYet !== dayKey(now)) {
+    const names = listed(lang, due.map((d) => d.item));
+    const asking = wentFor('basket');
+    const keys = due.map((d) => d.key).sort().join();
+    const [price] = usable(jobs.basket ? [jobs.basket] : [], now, l.demo).filter((b) => dayOf(b.at) === dayKey(now) && [...b.items].sort().join() === keys);
+    const cost = price && rupees(price.price / 100);
+    const many = due.length > 1 || /s$/.test(due[0].key);
+    cards.push({
+      id: 'runs-out', kind: 'wish', tone: 'ink', score: asking ? 96 : evening ? 91 : 72,
+      why: price?.sample && !asking ? t.groceriesSample : t.groceries,
+      title: asking ? t.gotThem(names, many) : t.due(names, many),
+      body: asking ? t.gotThemNote : [t.every(median(due.map((d) => d.everyDays)), many), price && (price.cheapest && !price.plusFees ? t.cheapest(price.shop, cost!) : t.comesTo(price.shop, cost!, !!price.plusFees))].filter(Boolean).join(' '),
+      action: open(t.see),
+      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: t.ask(names), ...(price && { shop: { shop: price.shop, link: price.link } }) },
+    });
+  }
+
+  for (const w of jobs.watches) {
+    const seen = pricesOf(w, now, l.demo);
+    const price = seen.at(-1);
+    const asking = wentFor(w.id);
+    const left = leftFor(w.item, l, now);
+    if (!price || (!asking && (now.getTime() - new Date(price.at).getTime() > FRESH_MS || !fits(w, price.price, left, now)))) continue;
+    const name = productName(w.item.query, lang);
+    const many = /s$/.test(w.item.query);
+    const [cost, first] = [rupees(price.price / 100), seen[0].price];
+    cards.push({
+      id: `fits-${w.id}`, kind: 'wish', tone: 'ink', score: asking ? 96 : daytime ? 89 : 80, amount: Math.round(price.price / 100),
+      why: price.sample && !asking ? t.listedSample(daysBetween(dayOf(w.addedAt), dayKey(now))) : t.listed(daysBetween(dayOf(w.addedAt), dayKey(now))),
+      title: asking ? t.bought(name) : t.fits(name, many),
+      body: asking ? t.boughtNote : [t.price(cost, first > price.price ? rupees(first / 100) : undefined, !!price.plusFees), t.left(rupees(left ?? 0), budgetFor(w.item))].join(' '),
+      action: open(t.see),
+      job: { kind: 'watch', id: w.id, asking, shop: { shop: price.shop, link: price.link } },
+    });
+  }
+  return cards.sort((a, b) => b.score - a.score);
+}
+
+const CHECK_EVERY_MS = 6 * 3_600_000;
+/** `checked` holds when each was last tried, found or not, so a shop that is down isn't asked again and again. */
+export const mayCheck = (checked: number | undefined, nowMs: number) => checked === undefined || checked > nowMs || nowMs - checked >= CHECK_EVERY_MS;
+
+/** The best offer in an answer, even one over the limit, so the list can show where the price stands. */
+export function priceFrom(r: ShopResult, at: Date): (Price & { cheapest: boolean }) | undefined {
+  const cost = (o: ShopResult['others'][number]) => o.total ?? o.goods ?? Infinity;
+  const best = r.recommendation ?? r.others.filter((o) => o.goods !== null).sort((a, b) => cost(a) - cost(b))[0];
+  if (!best || best.goods === null) return undefined;
+  const links = [...new Set(best.lines.flatMap((q) => (q.link?.startsWith('https://') ? [q.link] : [])))];
+  return {
+    at: at.toISOString(), price: best.total ?? best.goods, shop: best.shop,
+    cheapest: best === r.recommendation && r.reason.comparableShops > 1 && !r.reason.feesCouldChangeWinner && !r.reason.differentPacks,
+    ...(best.total === null && { plusFees: true as const }), ...(links.length === 1 && { link: links[0] }), ...(r.origin === 'sample' && { sample: true as const }),
+  };
+}

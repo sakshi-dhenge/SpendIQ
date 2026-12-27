@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { night } from '../ui/tokens.ts';
-import { BARS, barShape, blocks, type StripMode } from './strip.ts';
+import { BARS, barShape, barsPerPart, blocks, type StripMode } from './strip.ts';
 
 const all = (s: StripMode, width = 300) => Array.from({ length: BARS }, (_, i) => barShape(s, i, width));
 
@@ -28,4 +28,13 @@ test('even a small skip is seen on the goal', () => {
   const fresh = (add: number) => all({ m: 'goal', base: 0.41, add }).filter((x) => x.colour === night.saved).length;
   assert.equal(fresh(0.002), 1);
   assert.ok(fresh(0.2) > 5);
+});
+
+test('the parts of a month share every bar, fill the card, and even a small one is seen', () => {
+  const parts = [1850, 12000, 10825, 30325].map((v) => ({ v, colour: '#fff' }));
+  assert.equal(barsPerPart(parts).reduce((a, b) => a + b, 0), BARS);
+  assert.ok(barsPerPart(parts).every((n) => n >= 1));
+  const b = all({ m: 'split', parts });
+  assert.ok(Math.abs(b[BARS - 1].x + b[BARS - 1].w - 300) < 0.01);
+  assert.equal(b.filter((x) => x.left > 0).length, parts.length);
 });

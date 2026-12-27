@@ -201,7 +201,7 @@ test('a spoken question is transcribed, then routed with one tool per screen', a
   assert.deepEqual([form.get('model'), form.get('language_code')], ['saaras:v4', 'hi-IN']);
   const sent = await live.to(CHAT)[0].json();
   assert.deepEqual([sent.model, sent.tool_choice, sent.parallel_tool_calls], ['sarvam-105b-conversations', 'required', false]);
-  assert.deepEqual(sent.tools.map((t: any) => t.function.name), ['show_goal', 'show_category_left', 'show_today', 'show_next_payment', 'show_top_category', 'cannot_answer']);
+  assert.deepEqual(sent.tools.map((t: any) => t.function.name), ['show_goal', 'show_category_left', 'show_today', 'show_next_payment', 'show_top_category', 'ask_the_shops', 'cannot_answer']);
 
   for (const [name, kind] of [['show_goal', 'goal'], ['show_today', 'today'], ['show_next_payment', 'next_debit'], ['show_top_category', 'top_category'], ['cannot_answer', 'unknown']]) {
     assert.deepEqual((await body(post(liveApp({ [CHAT]: calls(name) }).app, '/v1/ask', { text: 'hello' }))).route, { kind });
