@@ -34,6 +34,9 @@ holds the reasons.
 - **Look at the night sky too.** Green and amber words that read well in daylight had a contrast of 1.8 at night. Words on the
   sky are always ink, and colour stays on the cards.
 - **Open the last row on the page.** Its buttons came up underneath the bar, where nobody would find them.
+- **Numbers shown together must add up.** "12 months" and ₹7,340 a month came to ₹1,920 less than the ₹90,000 goal beside them.
+  Multiply out every pair of numbers on a screen, because a judge will.
+- **One fact, one wording.** The same renewal was certain on Home and only likely on its own page.
 - **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
 - **Say what is not done.** "Tested on the web" and "tested on a phone" are different claims.
 
