@@ -2,7 +2,7 @@ import Foundation
 
 /// The part of the config from JavaScript that iOS needs.
 struct GuardConfig: Decodable {
-  private static let store = UserDefaults(suiteName: "group.com.spendiq.app") ?? .standard
+  private static let store = UserDefaults.standard
   private static let key = "config"
 
   private let from: Double

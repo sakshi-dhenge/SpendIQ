@@ -44,6 +44,7 @@
     "start": "expo start --dev-client",
     "web": "expo start --web",
     "android": "expo run:android",
+    "iphone": "expo run:ios --device --configuration Release",
     "test": "node --test 'src/**/*.test.ts'",
     "sim": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/run.ts",
     "typecheck": "tsc --noEmit",

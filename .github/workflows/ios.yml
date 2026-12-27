@@ -62,7 +62,7 @@ jobs:
           path: app/build/compiled
           key: ios-compiled-xcode-27-${{ hashFiles('app/package-lock.json') }}
 
-      # "-" signs for the simulator only. It needs no Apple account and keeps the App Group.
+      # "-" signs for the simulator only, and needs no Apple account.
       - name: Build the app for the simulator
         if: steps.built.outputs.cache-hit != 'true'
         run: |

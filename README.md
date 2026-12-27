@@ -56,6 +56,15 @@ SPENDIQ_SMS=1 npx expo prebuild -p android   # for your own phone, by cable: can
 npm run android
 ```
 
+For an iPhone you need a Mac with Xcode 27, a cable and an Apple account signed in to Xcode. A free account works, and the app then runs for 7 days before you install it again. Turn on Developer Mode on the iPhone first, under Settings > Privacy & Security.
+
+```bash
+npx expo prebuild -p ios
+npm run iphone
+```
+
+If Apple says `com.spendiq.app` is taken, change `bundleIdentifier` in `app/app.json` and run both again.
+
 Bank messages work with your own spends, not the sample month: pick a language on the first screen, and say yes when it asks to read them.
 
 ## Where Sarvam does the work

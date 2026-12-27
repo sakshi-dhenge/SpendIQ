@@ -9,9 +9,6 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.spendiq.app",
-      "entitlements": {
-        "com.apple.security.application-groups": ["group.com.spendiq.app"]
-      },
       "infoPlist": {
         "NSSupportsLiveActivities": true,
         "UIBackgroundModes": ["fetch"],
