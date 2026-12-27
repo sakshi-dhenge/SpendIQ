@@ -50,6 +50,16 @@ export const countable = (spends: Spend[], now: Date) =>
 export const categoryState = (c: Category, spends: Spend[], now: Date) =>
   budgetState(c.limit, sum(countable(spends, now).filter((s) => s.categoryId === c.id)), now);
 
+export type Today = { share: number; spent: number; left: number };
+
+/** Today's share of a budget: what was left this morning, split over the days to go, less what today has already taken. */
+export function todayState(c: Category, spends: Spend[], now: Date): Today {
+  const month = categoryState(c, spends, now);
+  const spent = sum(countable(spends, now).filter((s) => s.categoryId === c.id && dayKey(new Date(s.at)) === dayKey(now)));
+  const share = Math.max(0, Math.floor((month.left + spent) / month.daysToGo));
+  return { share, spent, left: Math.max(0, share - spent) };
+}
+
 export const monthState = (cats: Category[], spends: Spend[], now: Date) =>
   budgetState(
     cats.reduce((n, c) => n + c.limit, 0),
@@ -130,9 +140,19 @@ export function goalState(g: Goal, skips: Skip[], now: Date): GoalState {
 
 export type Verdict = {
   before: BudgetState;
-  after: { left: number; perDay: number; overBy: number };
+  today: Today;
+  /** The purchase in days of this budget, to the nearest half. 0 when there is no daily share left to count in. */
+  days: number;
+  /** Days of the budget gone once it is bought, counting from this morning. */
+  gone: number;
+  after: { left: number; perDay: number; overBy: number; tone: BudgetTone };
+  /** Within today's share: buying it doesn't lower what is left for each coming day. */
+  fits: boolean;
   hours: number;
+  /** Whole days, the same as the goal's own "days to go" would drop by. */
   daysCloser: number;
+  /** Skipping it would pay for all that the goal still needs. */
+  completesGoal: boolean;
   rentDays?: number;
 };
 
@@ -143,16 +163,24 @@ export function weigh(
   spends: Spend[],
   profile: Profile,
   goal: Goal,
+  skips: Skip[],
   now: Date,
 ): Verdict {
   const before = categoryState(category, spends, now);
   const left = before.left - amount;
   const remaining = Math.max(1, before.daysToGo - 1);
+  const saving = goalState(goal, skips, now);
+  const today = todayState(category, spends, now);
   return {
     before,
-    after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left) },
+    today,
+    days: today.share ? Math.round((amount / today.share) * 2) / 2 : 0,
+    gone: today.share ? Math.min(before.daysToGo, (today.spent + amount) / today.share) : before.daysToGo,
+    after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
+    fits: amount <= today.left,
     hours: hoursOfWork(amount, profile),
-    daysCloser: daysCloser(amount, goal),
+    daysCloser: saving.daysLeft - Math.ceil(Math.max(0, saving.left - amount) / dailyPlan(goal)),
+    completesGoal: saving.left > 0 && amount >= saving.left,
     rentDays: profile.rent ? amount / (profile.rent / 30) : undefined,
   };
 }

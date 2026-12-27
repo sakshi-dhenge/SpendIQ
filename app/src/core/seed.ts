@@ -62,7 +62,7 @@ export const seedCategories: Category[] = [
   { id: 'travel', name: 'Travel', icon: 'travel', limit: 2500, goal: { kind: 'limit' } },
 ];
 
-export const seedGoal: Goal = { name: 'Goa trip', target: 22500, startedOn: '2026-11-28', planDays: 90 };
+export const seedGoal: Goal = { name: 'Goa trip', target: 22500, startedOn: '2026-11-28', planDays: 90, picture: 'sample:beach' };
 
 export const seedProfile: Profile = {
   lang: 'en-IN',

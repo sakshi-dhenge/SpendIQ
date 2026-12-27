@@ -16,8 +16,9 @@ export default function MomentScreen() {
   const [loaded, setLoaded] = useState(useStore.persist.hasHydrated());
   useEffect(() => useStore.persist.onFinishHydration(() => setLoaded(true)), []);
   return (
+    // Over our own pages the backdrop is light: a dark one would hide the edge between this card and Home's black one.
     <View style={{ flex: 1 }}>
-      <Pressable accessibilityLabel={copy.close} onPress={leave} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
+      <Pressable accessibilityLabel={copy.close} onPress={leave} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(243,244,243,.9)' }} />
       <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}>
         {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} buying={buying === '1'} onClose={leave} /> : null}
       </View>

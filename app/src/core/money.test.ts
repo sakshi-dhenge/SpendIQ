@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { oneDecimal, rupees, shortRupees } from './format.ts';
-import { categoryState, cumulative, goalState, mergeSpends, monthState, paceGap, weigh } from './money.ts';
+import { categoryState, cumulative, goalState, mergeSpends, monthState, paceGap, todayState, weigh } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -20,13 +20,13 @@ test('demo month matches every figure in the locked design', () => {
 });
 
 test('the biryani decision card: 2.2 hours, 340 left, 68 a day, 2 days closer', () => {
-  const v = weigh(500, food, seedSpends, seedProfile, seedGoal, now);
+  const v = weigh(500, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
   assert.equal(oneDecimal(v.hours), '2.2');
   assert.deepEqual([v.before.perDay, v.after.left, v.after.perDay, v.daysCloser], [140, 340, 68, 2]);
 });
 
 test('going over budget reports the overshoot and never a negative daily amount', () => {
-  const v = weigh(1000, food, seedSpends, seedProfile, seedGoal, now);
+  const v = weigh(1000, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
   assert.deepEqual([v.after.overBy, v.after.perDay], [160, 0]);
 });
 
@@ -39,7 +39,7 @@ test('skipping moves the goal by exactly the skipped amount', () => {
 
 test('the last day of the month still divides by a real day', () => {
   const last = new Date('2026-12-31T20:00:00');
-  const v = weigh(100, food, seedSpends, seedProfile, seedGoal, last);
+  const v = weigh(100, food, seedSpends, seedProfile, seedGoal, seedSkips, last);
   assert.deepEqual([v.before.daysToGo, v.before.perDay, v.after.perDay], [1, 840, 740]);
 });
 
@@ -73,4 +73,38 @@ test('answers come from the ledger', () => {
 
 test('the amount beside the camera is short and never more than what is left', () => {
   assert.deepEqual([0, 840, 9999, 10000, 12590, 99999, 125900].map(shortRupees), ['₹0', '₹840', '₹9,999', '₹10k', '₹12.5k', '₹99.9k', '₹1.2L']);
+});
+
+test('a purchase fits only when the coming days keep at least as much', () => {
+  const at = (n: number) => weigh(n, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
+  assert.deepEqual([at(140).fits, at(141).fits], [true, false]);
+  assert.ok(at(140).after.perDay >= at(140).before.perDay);
+  assert.ok(at(141).after.left / 5 < at(141).before.left / 6);
+});
+
+test('skipping never brings a goal closer than it has left to go', () => {
+  const goal = goalState(seedGoal, seedSkips, now);
+  for (const n of [60, 450, 500, 1200, goal.left - 1, goal.left, 100_000]) {
+    const v = weigh(n, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
+    const after = goalState(seedGoal, [...seedSkips, { id: 'x', at: now.toISOString(), item: 'x', amount: n, categoryId: 'food' }], now);
+    assert.equal(v.daysCloser, goal.daysLeft - after.daysLeft, `${n}`);
+    assert.equal(v.completesGoal, after.left === 0, `${n}`);
+  }
+});
+
+test('today’s share is set in the morning, and spending today uses it up', () => {
+  const lunch = (amount: number): Spend => ({ id: 'l', at: '2026-12-26T13:00:00', merchant: 'Lunch', amount, categoryId: 'food', source: 'voice' });
+  assert.deepEqual(todayState(food, seedSpends, now), { share: 140, spent: 0, left: 140 });
+  assert.deepEqual(todayState(food, [...seedSpends, lunch(60)], now), { share: 140, spent: 60, left: 80 });
+  assert.deepEqual(todayState(food, [...seedSpends, lunch(400)], now).left, 0);
+  // A second small order must not be waved through because the first one lowered the average.
+  assert.equal(weigh(81, food, [...seedSpends, lunch(60)], seedProfile, seedGoal, seedSkips, now).fits, false);
+});
+
+test('a purchase is counted in days of its own budget', () => {
+  const at = (n: number) => weigh(n, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
+  assert.deepEqual([at(500).days, at(420).days, at(150).days], [3.5, 3, 1]);
+  assert.equal(at(5000).gone, 6);
+  const spent: Spend = { id: 'all', at: '2026-12-20T13:00:00', merchant: 'x', amount: 900, categoryId: 'food', source: 'voice' };
+  assert.equal(weigh(100, food, [...seedSpends, spent], seedProfile, seedGoal, seedSkips, now).days, 0);
 });

@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { categoryForApp } from '../core/apps.ts';
-import { categoryState } from '../core/money.ts';
+import { categoryState, todayState } from '../core/money.ts';
 import { pillFor } from '../moment/pillData.ts';
 import { now, useStore } from '../state/store.ts';
 import { guard } from './index';
@@ -17,7 +17,7 @@ function sync() {
   const pillsOn = (i: number) => {
     // The sample month stands still, so every day shows the same amounts.
     const day = demo || i === 0 ? t : new Date(t.getFullYear(), t.getMonth(), t.getDate() + i);
-    return Object.fromEntries(categories.map((k) => [k.id, pillFor(k, categoryState(k, spends, day), profile.lang)]));
+    return Object.fromEntries(categories.map((k) => [k.id, pillFor(k, categoryState(k, spends, day), todayState(k, spends, day), profile.lang)]));
   };
   void guard
     .configure({

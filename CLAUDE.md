@@ -15,10 +15,12 @@ Judges look at whether it works, how deeply it uses Sarvam, usefulness, original
 
 The heart is the moment of spending. It has to work flawlessly before anything around it grows:
 
-1. **Catch:** a shopping app opens, and the phone shows the budget in a small black capsule beside its camera.
-2. **Talk:** "Biryani, paanch sau." The coach shows what that does to the days ahead and to their goal.
-3. **Decide:** skip, wait a day, or buy.
-4. **Act:** a skipped amount moves the goal closer. Transfers are simulated and always labelled so.
+1. **Catch:** a shopping app opens, and the phone shows today's money in a small black capsule beside its camera.
+2. **Talk:** "Biryani, paanch sau." The card shows how many days of money that is.
+3. **Decide:** it asks one thing, planned or just felt like it. Planned gets a plain yes or no. Felt like it also gets the
+   goal, and a day to wait. What fits today is never questioned.
+4. **Act:** a skipped amount moves the goal closer, and the next tap leaves the shopping app. Transfers are simulated and
+   always labelled so.
 
 Around it: setup, spend logging (statements, UPI Lite screenshots, receipts, voice), one main goal, calendar, wishlist,
 repeat charges, grocery comparison, and voice questions.
@@ -66,7 +68,8 @@ Light, calm and precise, with one black presence: the coach. Black means the coa
 - Never claim that money moved, a subscription was cancelled, or a sample price is live.
 - One payment can arrive by statement, screenshot and voice. Import through `mergeSpends` so it counts once.
 - The demo month has its own clock: use `now()` from the store, not `new Date()`.
-- The APK asks for no SMS permission, because Google can block sideloaded apps that do.
+- The APK we share asks for no SMS permission, because Google can block sideloaded apps that do. Only a build made with
+  `SPENDIQ_SMS=1` at prebuild, installed by cable, reads bank messages. Their text never leaves the phone or gets logged.
 
 ## Build and check
 
@@ -86,7 +89,6 @@ Light, calm and precise, with one black presence: the coach. Black means the coa
 - Sakshi owns product and design. Yogesh owns the build. Ask when in doubt.
 - **Major change to a screen or the flow:** show mocks, get approval, then build. Small and easy to undo: build it and
   show before and after. Suggest improvements without being asked.
-- **Open, so don't settle it in code or copy:** whether the capsule shows the total left or today's amount, and how often
-  nudges are sent.
+- **Open, so don't settle it in code or copy:** how often nudges are sent.
 - This repository is public: no keys, real bank data, phone numbers or private notes.
 - Small commits on a branch, under your own name, with no AI attribution. Update this file when a decision changes.

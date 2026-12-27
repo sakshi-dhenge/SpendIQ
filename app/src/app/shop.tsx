@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeOut, SlideInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { rupees } from '../core/format.ts';
-import { categoryState } from '../core/money.ts';
+import { categoryState, todayState } from '../core/money.ts';
 import { useStageState } from '../features/stageState.ts';
 import { Moment } from '../moment/Moment.tsx';
 import { Pill } from '../moment/Pill.tsx';
@@ -48,7 +48,7 @@ export default function Shop() {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false);
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
-  const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), profile.lang), [food, spends, t.getTime(), profile.lang]);
+  const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t), profile.lang), [food, spends, t.getTime(), profile.lang]);
   useEffect(() => {
     const id = setTimeout(() => setArrived(true), 700);
     return () => clearTimeout(id);
@@ -100,7 +100,7 @@ export default function Shop() {
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
-          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} /></View>
+          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} onLeaveApp={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>
         </Animated.View>
       ) : null}
     </View>

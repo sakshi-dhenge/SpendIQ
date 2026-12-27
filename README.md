@@ -8,9 +8,9 @@ SpendIQ is an app for Android and iPhone that shows what you have left at the mo
 
 ## How it works
 
-1. **See:** open a food or shopping app, and your phone shows the budget you have left beside its camera. On an iPhone, a one-time setup in Apple's Shortcuts app does this.
-2. **Talk:** say what you want to buy. The voice coach tells you what it costs in hours of work and what it leaves for the month.
-3. **Decide:** buy it, wait 24 hours, or put the money towards a goal.
+1. **See:** open a food or shopping app, and your phone shows what you can spend today beside its camera. On an iPhone, a one-time setup in Apple's Shortcuts app does this.
+2. **Talk:** say what you want to buy. It shows how many days of money that is.
+3. **Decide:** it asks if you planned it or just felt like it. Then buy it, wait 24 hours, or put the money towards a goal.
 
 ## Planned features
 
@@ -22,7 +22,7 @@ SpendIQ is an app for Android and iPhone that shows what you have left at the mo
 
 ## Privacy
 
-- One-time passwords and personal messages are ignored on the phone.
+- Bank messages are read only in our own Android build, only after you allow it, and only on the phone. Messages from phone numbers and one-time passwords are ignored. The shop, amount, date and payment reference are kept, never the text. The APK we share can't read messages at all.
 - Budgets, balances and spending history stay on the phone, and Android does not copy them to a Google backup. What you say, type or upload is sent to Sarvam to be read, and so is each sentence it reads aloud, which can include an amount.
 - The demo uses made-up data, and transfers to goals are simulated.
 
@@ -37,6 +37,16 @@ npm run web
 ```
 
 Open it in a wide browser window to get a demo phone, a pretend food app and controls for the time of day.
+
+For Android there are two builds. Run `prebuild` again whenever you switch, because it decides what the app may ask for.
+
+```bash
+npx expo prebuild -p android                 # to share: asks for no SMS permission
+SPENDIQ_SMS=1 npx expo prebuild -p android   # for your own phone, by cable: can read bank messages
+npm run android
+```
+
+Bank messages work with your own spends, not the sample month: choose "Start empty instead" at the end of setup, then turn on More, Add spending, Bank messages.
 
 ## Built with
 
