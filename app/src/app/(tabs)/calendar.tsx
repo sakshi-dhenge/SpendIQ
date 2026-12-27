@@ -16,7 +16,7 @@ import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { feedback, Row, Section, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Badge, feedback, Row, Section, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 
@@ -122,7 +122,7 @@ export default function Calendar() {
         </View>
         {rows.map((s) => <SpendRow key={s.id} s={s} category={categories.find((k) => k.id === s.categoryId)} />)}
         {kept.map((s) => <SkipRow key={s.id} s={s} meta={say.savedFor(goalName(goal))} />)}
-        {due.map((u) => <Row key={u.merchant} icon="repeat" title={u.merchant} note={say.likely} right={<T w="m">{rupees(u.amount)}</T>} />)}
+        {due.map((u) => <Row key={u.merchant} icon={<Badge icon="repeat" />} title={u.merchant} note={say.likely} right={<T w="m">{rupees(u.amount)}</T>} />)}
         {!rows.length && !kept.length && !due.length ? <T color={c.sub} style={{ paddingVertical: 8, lineHeight: 23 }}>{future ? say.futureNote : blank ? say.unknownNote : sel === t.getDate() ? say.nothingYet : say.nothingNote}</T> : null}
       </Rise>
       {where.length ? (

@@ -8,6 +8,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion as useReducedAtLau
 import type { CategoryIcon } from '../core/types.ts';
 import { rupees } from '../core/format.ts';
 import { Icon, type IconName } from './Icon.tsx';
+import { isSolid, Solid, type SolidName } from './Solid.tsx';
 import { c, categoryColour, deva, font, radius } from './tokens.ts';
 
 type Size = 'hero' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
@@ -186,7 +187,7 @@ export function Row({ icon, title, note, right, below, onPress, first, chevron =
   const turns = on !== undefined;
   const inside = (
     <>
-      {icon ? <View style={[{ width: 24, alignItems: 'center' }, below ? { height: 60, justifyContent: 'center' } : null]}>{typeof icon === 'string' ? <Icon name={icon as IconName} size={23} /> : icon}</View> : null}
+      {icon ? <View style={[{ minWidth: 24, alignItems: 'center' }, below ? { height: 60, justifyContent: 'center' } : null]}>{typeof icon === 'string' ? <Icon name={icon as IconName} size={23} /> : icon}</View> : null}
       <View style={{ flex: 1, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: c.edge, paddingVertical: 13, minHeight: 60, justifyContent: 'center', gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 1 }}>{words(title, true)}{note ? words(note, false) : null}</View>
@@ -211,14 +212,19 @@ export function Chip({ label, on, onPress, icon, role, said, small }: { label: s
   );
 }
 
-export const Card = ({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) => (
-  <View style={[{ backgroundColor: c.card, borderRadius: radius.card, overflow: 'hidden' }, style]}>{children}</View>
+/** `plain` is white with a hairline round it, for a card that holds a picture or coloured tiles. */
+export const Card = ({ style, plain, children }: { style?: StyleProp<ViewStyle>; plain?: boolean; children: ReactNode }) => (
+  <View style={[{ backgroundColor: c.card, borderRadius: radius.card, overflow: 'hidden' }, plain && { backgroundColor: c.page, borderWidth: 1, borderColor: c.line }, style]}>{children}</View>
 );
 
-export function Badge({ icon, bg = c.page, fg = c.ink, weight }: { icon: IconName; bg?: string; fg?: string; weight?: number }) {
+const tileOf = (icon: string) => (icon in categoryColour ? categoryColour[icon as CategoryIcon] : categoryColour.other);
+
+/** The tile in front of a row, in its category's colour or grey. An icon with no solid version is drawn as a heavier line. */
+export function Badge({ icon, saved, weight = 2, size = 36 }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; weight?: number; size?: number }) {
+  const { bg, fg } = saved ? { bg: c.savedSoft, fg: c.saved } : tileOf(icon);
   return (
-    <View style={{ width: 36, height: 36, borderRadius: radius.icon, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={18} color={fg} weight={weight} />
+    <View style={{ width: size, height: size, borderRadius: size / 3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      {isSolid(icon) ? <Solid name={icon} size={Math.round(size * 0.55)} color={fg} on={bg} /> : <Icon name={icon} size={Math.round(size * 0.5)} color={fg} weight={weight} />}
     </View>
   );
 }
@@ -238,8 +244,8 @@ export function Toggle({ on }: { on: boolean }) {
   );
 }
 
-export const CategoryBadge = ({ icon }: { icon: CategoryIcon }) => <Badge icon={icon} bg={categoryColour[icon].bg} fg={categoryColour[icon].fg} />;
-export const SavedBadge = () => <Badge icon="check" bg={c.savedSoft} fg={c.saved} weight={2} />;
+export const CategoryBadge = ({ icon, size }: { icon: CategoryIcon; size?: number }) => <Badge icon={icon} size={size} />;
+export const SavedBadge = () => <Badge icon="check" saved />;
 
 export const Bar = ({ fraction, color = c.ink, track = c.track, height = 4 }: { fraction: number; color?: string; track?: string; height?: number }) => (
   <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>

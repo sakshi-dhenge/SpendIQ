@@ -72,13 +72,14 @@ export const air: Tone = {
   lowGone: '#e3cdb4',
 };
 
+/** A category's tile: a light tint of its `partColour`, with the icon in a dark one. */
 export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = {
-  food: { bg: '#fbeadc', fg: '#8f4511' },
-  shopping: { bg: '#eae8fb', fg: '#4a40b0' },
-  groceries: { bg: '#dff0f5', fg: '#0d5f7a' },
-  travel: { bg: '#f9e5ed', fg: '#952c5e' },
+  food: { bg: '#fdebe0', fg: '#a9501a' },
+  shopping: { bg: '#ebe8fc', fg: '#5443c2' },
+  groceries: { bg: '#dcf3f1', fg: '#0d706b' },
+  travel: { bg: '#fce7f0', fg: '#a8336a' },
   bills: { bg: '#e8ecf4', fg: '#3b4f7a' },
-  other: { bg: '#eceeed', fg: '#3c4441' },
+  other: { bg: '#e9ebef', fg: '#454a55' },
 };
 
 /** Parts of one whole: four colours that stay apart for colour-blind eyes too, and greys for what no budget covers. */
