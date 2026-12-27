@@ -8,7 +8,6 @@ import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { Chip, T, Tap } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
-import { useSky } from './sky.ts';
 
 type UpiApp = (typeof UPI_APPS)[number];
 export type Choice = { label: string; onPress: () => void };
@@ -52,17 +51,16 @@ export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: s
   };
 }
 
-/** In `lead`, a card that suggests something, the last choice takes the colour of the sky. In a list they are quiet chips, each as wide as its words. */
+/** In `lead` the last choice is the likely one and stands out. In a list they are quiet chips, each as wide as its words. */
 export function ChoicePair({ choices, lead }: { choices: Choice[]; lead?: boolean }) {
-  const { tint } = useSky();
   if (!lead) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map(({ label, onPress }) => <Chip key={label} label={label} onPress={onPress} />)}</View>;
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {choices.map(({ label, onPress }, i) => {
         const main = i === choices.length - 1;
         return (
-          <Tap key={label} onPress={onPress} style={{ flex: i ? 1.35 : 1, minHeight: 52, borderRadius: 18, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? tint : c.page }}>
-            <T w="s" style={{ textAlign: 'center' }}>{label}</T>
+          <Tap key={label} onPress={onPress} style={{ flexGrow: 1, flexBasis: 'auto', minHeight: 48, borderRadius: 17, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? c.ink : c.soft }}>
+            <T w="s" color={main ? '#fff' : c.ink} style={{ fontSize: 15.5, textAlign: 'center' }}>{label}</T>
           </Tap>
         );
       })}

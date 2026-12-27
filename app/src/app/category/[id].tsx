@@ -15,19 +15,9 @@ import { categoryWords } from '../../i18n/words.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Amount, COLUMN, feedback, Row, Section, T, Tap } from '../../ui/kit.tsx';
+import { Amount, COLUMN, Row, Section, T } from '../../ui/kit.tsx';
+import { Stepper } from '../../ui/Stepper.tsx';
 import { c } from '../../ui/tokens.ts';
-
-/** Minus or plus, drawn, so it sits in the exact middle of its circle. */
-function Step({ plus, label, onPress }: { plus?: boolean; label: string; onPress: () => void }) {
-  const bar = { position: 'absolute', width: 14, height: 1.75, borderRadius: 1, backgroundColor: c.ink } as const;
-  return (
-    <Tap accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={bar} />
-      {plus ? <View style={[bar, { transform: [{ rotate: '90deg' }] }]} /> : null}
-    </Tap>
-  );
-}
 
 /** What is left and the month's line. Apart from the page, so a finger on the line doesn't draw every payment again for each day it crosses. */
 function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
@@ -41,14 +31,14 @@ function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
   const on = (day: number) => new Date(now.getFullYear(), now.getMonth(), day);
   const left = read ? Math.round(pace.limit * (1 - read.spent)) : b.left;
   return (
-    <>
+    <View style={{ paddingHorizontal: 8 }}>
       <Total
-        value={Math.abs(left)} quick={!!read} color={left < 0 || (!read && b.tone !== 'ok') ? c.low : c.ink}
+        value={Math.abs(left)} quick={!!read}
         label={read && read.day !== now.getDate() ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
-      <View style={{ paddingTop: 22, paddingBottom: 14 }}>
-        <MonthLine pace={pace} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
+      <View style={{ paddingTop: 22, paddingBottom: 8 }}>
+        <MonthLine pace={pace} says={pace.state === 'on' && b.tone === 'low' ? home.line.on(categoryWords(lang, k)) : undefined} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
       </View>
-    </>
+    </View>
   );
 }
 
@@ -64,26 +54,23 @@ export default function CategoryScreen() {
   const rows = countable(spends, t).filter((s) => s.categoryId === k.id).sort((a, z) => z.at.localeCompare(a.at));
   const nudge = (by: number) => {
     const limit = Math.max(500, k.limit + by);
-    if (limit !== k.limit) feedback('tick');
     saveCategory({ ...k, limit, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - limit) } : k.goal });
   };
   return (
     <Screen title={categoryWords(lang, k).name} back>
       <Pace k={k} spends={spends} now={t} />
-      <View>
+      <Section>
         <Row
-          title={say.limit} note={k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}
+          first title={say.limit} note={k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}
           right={(
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Step label={say.lower} onPress={() => nudge(-500)} />
-              <View style={{ minWidth: 76, alignItems: 'center' }}><Amount value={k.limit} w="s" style={[COLUMN, { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]} /></View>
-              <Step plus label={say.raise} onPress={() => nudge(500)} />
-            </View>
+            <Stepper less={{ label: say.lower, off: k.limit <= 500, onPress: () => nudge(-500) }} more={{ label: say.raise, onPress: () => nudge(500) }}>
+              <Amount value={k.limit} w="s" style={[COLUMN, { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]} />
+            </Stepper>
           )} />
         {k.id === 'groceries' ? <Row icon={undefined} title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })} /> : null}
-      </View>
+      </Section>
       {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}
-      <Section label={rows.length ? say.spends(rows.length) : say.none} style={{ marginTop: 16 }}>
+      {rows.length ? <Section label={say.spends(rows.length)}>
         {rows.map((s, i) => {
           const d = new Date(s.at);
           const head = !i || dayKey(new Date(rows[i - 1].at)) !== dayKey(d);
@@ -95,10 +82,10 @@ export default function CategoryScreen() {
                   <T w="m" style={{ letterSpacing: -0.15 }}>{d.getDate()}</T>
                   <T size="tiny" color={c.faint}>{dayKey(d) === dayKey(t) ? copy.today : DAYS_SHORT[lang][d.getDay()]}</T>
                 </View>
-              ) : <View />} />
+              ) : <View style={{ width: 40 }} />} />
           );
         })}
-      </Section>
+      </Section> : <T color={c.onSky} style={{ paddingHorizontal: 8, paddingTop: 8 }}>{say.none}</T>}
     </Screen>
   );
 }

@@ -8,7 +8,7 @@ import { aboutCopy } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { T, Tap } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
-import { air, c } from '../../ui/tokens.ts';
+import { air } from '../../ui/tokens.ts';
 import { AmountEdit, DayEdit, Rows, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
 import { Pair } from './useAnswer.tsx';

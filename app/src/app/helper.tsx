@@ -113,12 +113,12 @@ export default function Helper() {
   const listed = [...wishes.map((w, i) => ({ key: w.id, node: wishRow(w, i) })), ...watches.map((w, i) => ({ key: w.id, node: watchRow(w, i + wishes.length) }))];
   return (
     <Screen title={t.page.title} back>
-      {basket ? <View style={{ marginHorizontal: -8, paddingTop: 4 }}><Suggestion><JobLead card={basket} /></Suggestion></View> : null}
+      {basket ? <View><Suggestion><JobLead card={basket} /></Suggestion></View> : null}
       {listed.length ? (
         <Section><Listed items={listed} /></Section>
       ) : (
         <Section>
-          <View style={{ gap: 2, paddingBottom: 10 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>
+          <View style={{ gap: 2, paddingTop: 16, paddingBottom: 10 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>
           {often.length ? null : <Row title={basketQuestion(jobs, lang, now)} note={t.page.start.basket} onPress={ask(basketQuestion(jobs, lang, now))} />}
           <Row title={t.page.start.watch} note={t.page.start.watchNote} onPress={ask(t.page.start.watch)} />
         </Section>

@@ -8,13 +8,16 @@ import { slackAt, stateAt, type MonthPace } from '../core/pace.ts';
 import { feedback, T, useReducedMotion } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
-const TICKS = 100;
+/** Two for each day. */
+const TICKS = 62;
 const HIGH = 28;
 const FOOT = 26;
 const LABEL = 84;
+const WIDE = 2.2;
+const AXIS = { fontSize: 12.5, lineHeight: 18 } as const;
 
-/** Every tick in one path, so a hundred of them cost the same to draw as one. */
-const ticks = (width: number, top: number) => Array.from({ length: TICKS }, (_, k) => `M${(1 + (k * (width - 2)) / (TICKS - 1)).toFixed(2)} ${top}V${FOOT}`).join('');
+/** Every tick in one path, so all of them cost the same to draw as one. */
+const ticks = (width: number, top: number) => Array.from({ length: TICKS }, (_, k) => `M${(WIDE / 2 + (k * (width - WIDE)) / (TICKS - 1)).toFixed(2)} ${top}V${FOOT}`).join('');
 
 /** Shows the ticks from `from` to `to`. The ticks stand still while the window slides over them, so nothing but transforms ever changes. */
 function Window({ from, to, width, children, tall }: { from?: SharedValue<number>; to: SharedValue<number>; width: number; children: ReactNode; tall?: SharedValue<number> }) {
@@ -33,14 +36,16 @@ function Window({ from, to, width, children, tall }: { from?: SharedValue<number
 }
 
 /**
- * The month as a hundred ticks. Dark ones are money spent. The tall ones lie between that and the day: green when more of
+ * The month as fine ticks. Dark ones are money spent. The tall ones lie between that and the day: green when more of
  * the month has gone than of the money, amber when the money is ahead. It opens by playing the month up to today, and a
  * finger can take it back to any day.
  */
-export function MonthLine({ pace, words, today, day, onRead }: {
+export function MonthLine({ pace, words, says, today, day, onRead }: {
   pace: MonthPace;
   /** What to call each state. */
   words: Record<MonthPace['state'], string>;
+  /** A fuller sentence for today, when the page has one. */
+  says?: string;
   today: string;
   /** The short name of a day being read. */
   day: (n: number) => string;
@@ -82,12 +87,12 @@ export function MonthLine({ pace, words, today, day, onRead }: {
     extra.value = withTiming(0, { duration: 800, easing: Easing.out(Easing.cubic) });
   }, [pace.spent]);
 
-  const step = width ? (width - 2) / (TICKS - 1) : 0;
+  const step = width ? (width - WIDE) / (TICKS - 1) : 0;
   /** Windows open and close between two ticks, so none is ever cut. */
   const edge = (share: number) => {
     'worklet';
     const n = Math.round(Math.max(0, Math.min(1, share)) * TICKS);
-    return n >= TICKS ? width : Math.max(0, 1 + (n - 0.5) * step);
+    return n >= TICKS ? width : Math.max(0, WIDE / 2 + (n - 0.5) * step);
   };
   const spent = useDerivedValue(() => interpolate(x.value, at, spent0, 'clamp') + extra.value * (held.value ? 0 : 1), [at, spent0]);
   const fast = useDerivedValue(() => spent.value > x.value + slackAt(x.value) || spent.value > 1);
@@ -95,7 +100,10 @@ export function MonthLine({ pace, words, today, day, onRead }: {
   const top = useDerivedValue(() => Math.max(dark.value, edge(fast.value ? spent.value : x.value)), [width]);
   const green = useAnimatedStyle(() => ({ opacity: fast.value ? 0 : 1 }));
   const amber = useAnimatedStyle(() => ({ opacity: fast.value ? 1 : 0 }));
-  const flag = useAnimatedStyle(() => ({ opacity: named.value * (1 - held.value), transform: [{ translateX: Math.max(-(LABEL / 2) + 18, Math.min(width - LABEL / 2 - 18, x.value * width - LABEL / 2)) }] }), [width]);
+  const flag = useAnimatedStyle(() => ({ opacity: named.value, transform: [{ translateX: Math.max(-(LABEL / 2) + 18, Math.min(width - LABEL / 2 - 18, x.value * width - LABEL / 2)) }] }), [width]);
+  // The ends of the month step aside for the day on show.
+  const first = useAnimatedStyle(() => ({ opacity: interpolate(x.value * width, [58, 78], [0, 1], 'clamp') }), [width]);
+  const end = useAnimatedStyle(() => ({ opacity: interpolate(x.value * width, [width - 58, width - 40], [1, 0], 'clamp') }), [width]);
   const head = useAnimatedStyle(() => ({ opacity: held.value, transform: [{ translateX: Math.min(width - 2, x.value * width - 1) }, { scaleY: 0.6 + 0.4 * held.value }] }), [width]);
 
   const say = (n: number, before: number) => {
@@ -128,11 +136,9 @@ export function MonthLine({ pace, words, today, day, onRead }: {
   const drag = usePanGesture(config);
 
   const lines = useMemo(() => (width ? { low: ticks(width, 8), high: ticks(width, 2) } : undefined), [width]);
-  const drawn = (d: string, colour: string, opacity = 1, weight = 1.5) => <Svg width={width} height={HIGH}><Path d={d} stroke={colour} strokeOpacity={opacity} strokeWidth={weight} strokeLinecap="round" /></Svg>;
+  const drawn = (d: string, colour: string, opacity = 1, weight = WIDE) => <Svg width={width} height={HIGH}><Path d={d} stroke={colour} strokeOpacity={opacity} strokeWidth={weight} strokeLinecap="round" /></Svg>;
   const shown = read ? { spent: spent0[Math.min(read, spent0.length - 1)], gone: Math.min(gone, read / days) } : { spent: pace.spent, gone };
-  const status = words[read ? stateAt(shown.spent, shown.gone) : pace.state];
-  /** The words keep to the side today isn't on. */
-  const right = gone < 0.46;
+  const status = read ? words[stateAt(shown.spent, shown.gone)] : says ?? words[pace.state];
   return (
     <GestureDetector gesture={drag} touchAction="pan-y">
       <View
@@ -140,20 +146,23 @@ export function MonthLine({ pace, words, today, day, onRead }: {
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => { const n = Math.max(1, Math.min(Math.ceil(gone * days), (read ?? Math.ceil(gone * days)) + (e.nativeEvent.actionName === 'increment' ? 1 : -1))); x.value = Math.min(gone, n / days); say(n, -1); }}
         style={{ paddingTop: 8, paddingBottom: 8, marginVertical: -8 }}>
-        <View style={{ height: 24, justifyContent: 'center' }}>
-          <T w="s" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.2, textAlign: right ? 'right' : 'left' }}>{status}</T>
-          {width ? <Animated.View style={[{ position: 'absolute', left: 0, width: LABEL, alignItems: 'center' }, flag]}><T w="m" style={{ fontSize: 13, lineHeight: 18 }}>{today}</T></Animated.View> : null}
-        </View>
-        <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: HIGH, marginTop: 4 }}>
+        <T w="s" numberOfLines={2} style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.35 }}>{status}</T>
+        <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: HIGH, marginTop: 8 }}>
           {lines ? (
             <>
               <View style={{ position: 'absolute' }}>{drawn(lines.low, c.ink, 0.2)}</View>
               <Window to={dark} width={width}>{drawn(lines.low, c.ink, 0.8)}</Window>
-              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, green]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.saved, 1, 1.9)}</Window></Animated.View>
-              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, amber]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.low, 1, 1.9)}</Window></Animated.View>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, green]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.saved, 1)}</Window></Animated.View>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, amber]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, '#a85d00', 1)}</Window></Animated.View>
               <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: -4, width: 2, height: HIGH + 4, borderRadius: 1, backgroundColor: c.ink }, head]} />
             </>
           ) : null}
+        </View>
+        {/* The two ends of the month, and the day the line has come to. */}
+        <View style={{ height: 18, marginTop: 3, flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Animated.View style={first}><T color={c.onSky} style={AXIS}>{day(1)}</T></Animated.View>
+          <Animated.View style={end}><T color={c.onSky} style={AXIS}>{String(days)}</T></Animated.View>
+          {width ? <Animated.View style={[{ position: 'absolute', left: 0, width: LABEL, alignItems: 'center' }, flag]}><T w="s" style={AXIS}>{read ? day(read) : today}</T></Animated.View> : null}
         </View>
       </View>
     </GestureDetector>

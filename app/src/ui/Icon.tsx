@@ -1,4 +1,3 @@
-import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { c } from './tokens.ts';
 
@@ -59,8 +58,3 @@ export function Icon({ name, size = 22, color = c.ink, weight = 1.65 }: { name: 
     </Svg>
   );
 }
-
-/** A picture on a round ground, for the few rows that stand on their own. Green only for money that was saved. */
-export const Disc = ({ icon, saved, size = 44 }: { icon: IconName; saved?: boolean; size?: number }) => (
-  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: saved ? c.savedSoft : c.card, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={Math.round(size * 0.48)} color={saved ? c.saved : c.ink} /></View>
-);

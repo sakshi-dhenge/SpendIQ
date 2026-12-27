@@ -9,7 +9,7 @@ import { aboutCopy, goalDate } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { T } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
-import { air, c } from '../../ui/tokens.ts';
+import { air } from '../../ui/tokens.ts';
 import { AmountEdit, Chips, DateEdit, monthEnd, Rows, TextEdit, useStart, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
 import { canTalk, Pair, useAnswer } from './useAnswer.tsx';

@@ -19,7 +19,7 @@ import { useJobs } from '../../state/jobs.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Button, Row, Section, T } from '../../ui/kit.tsx';
+import { Button, Panel, Row, Section, T } from '../../ui/kit.tsx';
 import { c } from '../../ui/tokens.ts';
 
 const LANGS: [Lang, string][] = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN', 'मराठी']];
@@ -50,19 +50,19 @@ export default function More() {
   return (
     <Screen tab title={say.title}>
       {visiting ? (
-        <View style={{ gap: 14, paddingTop: 4, paddingBottom: 8 }}>
+        <Panel style={{ gap: 14, paddingVertical: 16 }}>
           <T color={c.sub}>{p.visiting}</T>
           <Button label={p.back} onPress={back} />
-        </View>
+        </Panel>
       ) : null}
 
       {/* What it has learned is the part no other app has, so it leads, with the latest thing it noticed. */}
-      <View style={{ paddingTop: 4 }}>
+      <Panel style={{ marginTop: 4 }}>
         <Row
           first icon="user" onPress={go('/about')}
           title={<T size="big" w="s">{know.title}</T>}
           note={<T size="small" color={c.sub} numberOfLines={2}>{noticed ? factLine(noticed, lang, s.categories) : know.count(facts.length)}</T>} />
-      </View>
+      </Panel>
 
       <Section label={p.month}>
         <Row first icon="upload" {...say.add} onPress={go('/add')} />

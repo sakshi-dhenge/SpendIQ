@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { feedback, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { EASE, OPENS, useReveal } from '../ui/reveal.ts';
 import { Rolling } from '../ui/Rolling.tsx';
 import { c } from '../ui/tokens.ts';
 
-const EASE = Easing.out(Easing.cubic);
-const OPENS = 300;
 const SHUTS = 230;
 
 /**
@@ -30,12 +29,16 @@ export function Unfold({ open, appear, onShut, children }: { open: boolean; /** 
   const held = useRef(0);
   const shut = useRef(onShut);
   shut.current = onShut;
+  const { box, show } = useReveal();
+  /** Just opened by a tap, and not yet brought into view. */
+  const fresh = useRef(false);
   const settle = useCallback((to: boolean) => {
     if (heading.current !== to) return;
     if (!to) { setHere(false); held.current = 0; shut.current?.(); }
   }, []);
   useEffect(() => {
     if (heading.current === open) return;
+    fresh.current = open && heading.current === false;
     heading.current = open;
     setPlain(false);
     if (open) setHere(true);
@@ -46,14 +49,52 @@ export function Unfold({ open, appear, onShut, children }: { open: boolean; /** 
   const words = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: -8 * (1 - p.value) }] }));
   if (!here) return null;
   return (
-    <Animated.View style={plain ? null : [{ overflow: 'hidden', height: held.current }, room]}>
+    <Animated.View ref={box} style={plain ? null : [{ overflow: 'hidden', height: held.current }, room]}>
       <Animated.View
-        onLayout={(e) => { held.current = e.nativeEvent.layout.height; full.value = held.current; }}
+        onLayout={(e) => {
+          held.current = e.nativeEvent.layout.height;
+          full.value = held.current;
+          if (fresh.current) { fresh.current = false; show(held.current); }
+        }}
         style={plain ? null : [{ position: 'absolute', top: 0, left: 0, right: 0 }, words]}>
         {children}
       </Animated.View>
     </Animated.View>
   );
+}
+
+/**
+ * Changes what it holds without a jump: the new words come in from the side they lie on, and the card's own edge glides to
+ * its new height, so what is below only ever slides. `way` is 1 when the new thing comes later, and -1 when earlier.
+ */
+export function Glide({ at, way, children }: { at: string | number; way: 1 | -1; children: ReactNode }) {
+  const still = useReducedMotion();
+  const [first] = useState(at);
+  /** Until something changes, the height is left to the words. */
+  const [plain, setPlain] = useState(true);
+  if (plain && at !== first) setPlain(false);
+  const height = useSharedValue(0);
+  const held = useRef(0);
+  const room = useAnimatedStyle(() => ({ height: height.value }));
+  return (
+    <Animated.View style={plain ? null : [{ overflow: 'hidden', height: held.current }, room]}>
+      <View
+        onLayout={(e) => {
+          const to = e.nativeEvent.layout.height;
+          height.value = plain || still ? to : withTiming(to, { duration: 340, easing: EASE });
+          held.current = to;
+        }}
+        style={plain ? null : { position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <Beside key={at} from={plain || still ? 0 : 20 * way}>{children}</Beside>
+      </View>
+    </Animated.View>
+  );
+}
+function Beside({ from, children }: { from: number; children: ReactNode }) {
+  const p = useSharedValue(from ? 0 : 1);
+  useEffect(() => { p.value = withTiming(1, { duration: 300, easing: EASE }); }, [p]);
+  const style = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateX: from * (1 - p.value) }] }), [from]);
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 type Line = { key: string; node: ReactNode };
@@ -124,7 +165,7 @@ export function Total({ value, label, color, quick, note }: { value: number; lab
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ paddingTop: 4 }}>
       <View style={{ height: 54, marginLeft: -2 }}>{width ? <Rolling value={value} size={48} width={width} color={color} quick={quick} /> : null}</View>
       <T w="m" style={{ fontSize: 17, lineHeight: 23, letterSpacing: -0.1 }}>{label}</T>
-      {note ? <T size="small" color={c.sub} style={{ marginTop: 4 }}>{note}</T> : null}
+      {note ? <T size="small" color={c.onSky} style={{ marginTop: 4 }}>{note}</T> : null}
     </View>
   );
 }
@@ -135,7 +176,7 @@ export const Quiet = ({ label, onPress, color = c.ink, said }: { label: string; 
 );
 
 /** Said once, at the foot of a page that shows made-up or simulated things. */
-export const Whisper = ({ children }: { children: string }) => <T size="small" color={c.sub} style={{ marginTop: 20 }}>{children}</T>;
+export const Whisper = ({ children }: { children: string }) => <T size="small" color={c.onSky} style={{ marginTop: 8, paddingHorizontal: 8 }}>{children}</T>;
 
 /** Chosen or not, for a row that can be ticked. */
 export const Tick = ({ on }: { on: boolean }) => (
@@ -157,7 +198,7 @@ export function Segments<V extends string | number>({ options, value, onPick }: 
   const each = (width - INSET * 2) / options.length;
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * each }] }), [each]);
   return (
-    <View accessibilityRole="radiogroup" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: 50, borderRadius: 17, backgroundColor: c.card, padding: INSET, flexDirection: 'row' }}>
+    <View accessibilityRole="radiogroup" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: 50, borderRadius: 17, backgroundColor: c.soft, padding: INSET, flexDirection: 'row' }}>
       {width && found >= 0 ? <Animated.View style={[{ position: 'absolute', top: INSET, left: INSET, width: each, height: 44, borderRadius: 14, backgroundColor: c.page, boxShadow: '0 1px 3px rgba(20,22,28,.12), 0 0 0 0.5px rgba(20,22,28,.05)' }, thumb]} /> : null}
       {options.map(([v, name]) => {
         const on = v === value;

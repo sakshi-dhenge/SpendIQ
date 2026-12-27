@@ -16,8 +16,6 @@ import { Big, Coach, type CoachView } from './Coach.tsx';
 import { useSky } from './sky.ts';
 import { carry, useLedger, useTalk } from './useTalk.ts';
 
-/** White enough that amber and green words can be read on it over the night sky. */
-const PANEL = 'rgba(255,255,255,0.88)';
 const TONE = { ...air, button: c.line };
 
 /** The coach on Home, under the amount it talks about. What needs more room than a few lines opens on its own page. */
@@ -48,7 +46,7 @@ export function SkyTalk() {
   const label = listening && live ? copy.ask.done : homeCopy[lang].talk;
   return (
     <ToneContext value={TONE}>
-      <View style={{ borderRadius: 30, backgroundColor: PANEL, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
+      <View style={{ borderRadius: 30, backgroundColor: c.panel, overflow: 'hidden' }}>
         <Grow still={still}>{words ? <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 8 }}><Coach {...words} still={still} /></View> : null}</Grow>
         {typing ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 20, paddingRight: 8 }}>

@@ -12,7 +12,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { COLUMN, Row, Section, T } from '../ui/kit.tsx';
+import { COLUMN, OnPage, Row, Section, T } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 /** Days until a charge leaves, from when it is worth a decision today. */
@@ -45,8 +45,8 @@ export default function Repeats() {
   const total = monthlyTotal(live.map((x) => x.u));
   return (
     <Screen title={say.title} back>
-      {live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12, profile.monthlyPay > 0 ? oneDecimal(hoursOfWork(total * 12, profile) / 8) : undefined)} /> : <T color={c.sub}>{say.none}</T>}
-      {lead ? <View style={{ marginHorizontal: -8, paddingTop: 14 }}><Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /></View> : null}
+      <OnPage>{live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12, profile.monthlyPay > 0 ? oneDecimal(hoursOfWork(total * 12, profile) / 8) : undefined)} /> : <T color={c.onSky}>{say.none}</T>}</OnPage>
+      {lead ? <View style={{ paddingTop: 8 }}><Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /></View> : null}
       {list.length ? (
         <Section>
           <Listed items={list.map(({ u, now }, i) => ({ key: u.key, node: <Line u={u} now={now} first={!i} fixed={!!mustPay(u, profile.rent)} opened={opened[u.key]} open={open === u.key} onOpen={() => setOpen(open === u.key ? undefined : u.key)} /> }))} />

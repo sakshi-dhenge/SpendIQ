@@ -31,7 +31,9 @@ function choicesFor({ job }: Pick<JobCard, 'job'>, t: (typeof jobsCopy)['en-IN']
   return [{ label: t.notYet, onPress: waitWithBasket }, second];
 }
 
-/** What the coach says when the shopping helper has something ready. It goes inside the card of `Lead`, and leads the helper's own page. */
+export const useJobChoices = (card: Pick<JobCard, 'job'>) => choicesFor(card, jobsCopy[useStore((s) => s.profile.lang)].cards);
+
+/** What the coach says when the shopping helper has something ready. It leads the helper's own page. */
 export function JobLead({ card }: { card: Pick<JobCard, 'why' | 'title' | 'body' | 'job'> }) {
   const t = jobsCopy[useStore((s) => s.profile.lang)].cards;
   const { job } = card;

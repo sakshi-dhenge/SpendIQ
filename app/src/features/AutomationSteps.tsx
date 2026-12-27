@@ -40,5 +40,5 @@ export function AutomationSteps() {
 
 export const TryIt = () => {
   const lang = useStore((s) => s.profile.lang);
-  return <T size="small" color={c.sub} style={{ marginTop: 8 }}>{automationCopy[lang].tryIt}</T>;
+  return <T size="small" color={c.onSky}>{automationCopy[lang].tryIt}</T>;
 };

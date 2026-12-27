@@ -17,7 +17,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Amount, Button, Chip, noOutline, Row, Section, T, Tap } from '../ui/kit.tsx';
+import { Amount, Button, Chip, noOutline, OnPage, Panel, Row, Section, T, Tap } from '../ui/kit.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c, deva, font } from '../ui/tokens.ts';
 
@@ -28,10 +28,10 @@ const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
 function Box({ label, focus, children }: { label: string; focus: boolean; children: ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
-      <T size="small" color={c.sub}>{label}</T>
-      <View style={{ height: 56, borderRadius: 16, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', gap: 1, paddingHorizontal: 16 }}>
+      <OnPage><T size="small" w="m" color={c.onSky}>{label}</T></OnPage>
+      <View style={{ height: 56, borderRadius: 18, backgroundColor: c.panel, flexDirection: 'row', alignItems: 'center', gap: 1, paddingHorizontal: 16 }}>
         {children}
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, opacity: focus ? 1 : 0, transitionProperty: 'opacity', transitionDuration: 120 }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 18, borderWidth: 1.5, borderColor: c.ink, opacity: focus ? 1 : 0, transitionProperty: 'opacity', transitionDuration: 120 }]} />
       </View>
     </View>
   );
@@ -75,8 +75,8 @@ function Permissions() {
   const ios = guard.platform === 'ios';
   return (
     <>
-      {ios ? <AutomationSteps /> : null}
-      <View>
+      {ios ? <Panel><AutomationSteps /></Panel> : null}
+      <Panel>
         {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live') && !(ios && n.id === 'usage')).map((n, i) => {
           const on = state[n.id] === 'granted';
           const { title, note } = t[n.id];
@@ -91,9 +91,9 @@ function Permissions() {
           );
         })}
         {!simulated && shown ? <Row title={t.show} onPress={() => void guard.preview('food')} /> : null}
-      </View>
-      {native && onePlus ? <T size="small" color={c.sub} style={{ marginTop: 8 }}>{t.onePlus}</T> : null}
-      {ios ? <TryIt /> : simulated ? <Whisper>{t.preview}</Whisper> : <T size="small" color={c.sub} style={{ marginTop: 8 }}>{t.restricted}</T>}
+      </Panel>
+      {native && onePlus ? <OnPage><T size="small" color={c.onSky}>{t.onePlus}</T></OnPage> : null}
+      <OnPage>{ios ? <TryIt /> : simulated ? <Whisper>{t.preview}</Whisper> : <T size="small" color={c.onSky}>{t.restricted}</T>}</OnPage>
     </>
   );
 }
@@ -116,8 +116,8 @@ function Page({ title, note, children, save }: { title: string; note: string; ch
     <Screen
       title={title}
       back
-      pinned={save ? <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 16), backgroundColor: c.page }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
-      <T color={c.sub} style={{ marginBottom: 8 }}>{note}</T>
+      pinned={save ? <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 16), }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
+      <OnPage><T color={c.onSky} style={{ marginBottom: 4, lineHeight: 23 }}>{note}</T></OnPage>
       {children}
     </Screen>
   );
@@ -142,11 +142,11 @@ function Pay() {
       <Field label={t.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.rentHint} />
       {/* What the numbers are for, said with their own numbers. */}
       {hour ? (
-        <View style={{ gap: 6, paddingTop: 16 }}>
+        <Panel style={{ gap: 6, paddingVertical: 16, marginTop: 6 }}>
           <T size="small" color={c.sub}>{t.hourIs(hour)}</T>
           <T size="h1" w="s">{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
           <T size="small" color={c.sub}>{t.promise}</T>
-        </View>
+        </Panel>
       ) : null}
     </Page>
   );
@@ -173,15 +173,15 @@ function GoalPage() {
       </Box>
       <Field label={t.amount} value={d.target} onChange={(target) => set({ target })} />
       <View style={{ gap: 8 }}>
-        <T size="small" color={c.sub}>{t.when}</T>
+        <OnPage><T size="small" w="m" color={c.onSky}>{t.when}</T></OnPage>
         {/* Four lengths of the same thing, so they sit in one line and the choice slides between them. */}
         <Segments options={[60, 90, 180, 365].map((n): [number, string] => [n, n === 365 ? t.year : t.months(Math.round(n / 30))])} value={d.planDays} onPick={(planDays) => set({ planDays })} />
       </View>
       {plan ? (
-        <View style={{ paddingTop: 16 }}>
+        <Panel style={{ paddingVertical: 14, marginTop: 6 }}>
           <T size="small" color={c.sub}>{t.worksOut}</T>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}><Amount value={plan} size="title" w="s" /><T w="m" style={{ fontSize: 17, lineHeight: 23 }}>{t.aMonth}</T></View>
-        </View>
+        </Panel>
       ) : null}
     </Page>
   );
@@ -194,13 +194,13 @@ function Apps() {
   const t = copy.setup;
   return (
     <Page title={t.apps.title} note={t.apps.note}>
-      <View>
+      <Panel>
         {WATCHABLE.map((a, i) => {
           const on = s.profile.watchedApps.includes(a.pkg);
           const k = s.categories.find((x) => x.id === a.categoryId);
           return <Row key={a.pkg} first={!i} role="checkbox" on={on} right={<Tick on={on} />} title={a.name} note={(k ? categoryWords(lang, k) : otherWords(lang)).name} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} />;
         })}
-      </View>
+      </Panel>
       <Section>
         <Row first title={t.needs.title} note={t.needs.note} onPress={() => router.push('/setup?step=6')} />
       </Section>

@@ -7,18 +7,18 @@ import { toReview } from '../brain/now.ts';
 import { clock, longDate, rupees } from '../core/format.ts';
 import { NO_BUDGET } from '../core/merchants.ts';
 import { BankMessages } from '../features/BankMessages.tsx';
+import { budgetOptions, Choices } from '../features/Choices.tsx';
 import { Unfold, Whisper } from '../features/Open.tsx';
 import { SkyButton, Suggestion } from '../features/Suggestion.tsx';
 import { placesCopy } from '../i18n/places.ts';
 import { startCopy } from '../i18n/start.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { categoryWords, otherWords } from '../i18n/words.ts';
 import { coach } from '../services/coach.ts';
 import type { DocumentKind, PickedFile } from '../services/types.ts';
 import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Button, Chip, feedback, Row, Section, T } from '../ui/kit.tsx';
+import { Button, feedback, Panel, Row, Section, T } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const WAYS: { kind: DocumentKind; icon: IconName }[] = [
@@ -64,14 +64,14 @@ export default function Add() {
   // The first read of bank messages can raise many questions. One at a time, and the next takes the place of an answer.
   const [r] = toReview(s.spends);
   // "Other" is where a payment waits until they say, so it is never shown as our guess.
-  const choices = [...s.categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name })), { id: NO_BUDGET, name: otherWords(lang).name }];
+  const choices = budgetOptions(s.categories, lang);
   const guess = r && r.categoryId !== NO_BUDGET ? choices.find((k) => k.id === r.categoryId) : undefined;
   const file = (id: string) => { feedback('tick'); s.recategorise(r.id, id); };
   return (
     <Screen title={t.title} back>
       {/* A payment waiting for an answer is the only thing here that needs them, so it has the page's one surface. */}
       {r ? (
-        <View style={{ marginHorizontal: -8, paddingTop: 4, paddingBottom: 6 }}>
+        <View>
           <Suggestion key={r.id}>
             <View style={{ gap: 5, paddingHorizontal: 10 }}>
               <T size="small" color={c.sub}>{t.review}</T>
@@ -81,26 +81,24 @@ export default function Add() {
               </View>
               <T color={c.sub}>{`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}</T>
             </View>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 8 }}>
-              {choices.map((k) => <Chip key={k.id} role="radio" label={k.name} on={k.id === guess?.id} onPress={() => file(k.id)} />)}
-            </View>
+            <View style={{ paddingHorizontal: 8 }}><Choices label={t.review} options={choices} value={guess?.id} onPick={file} /></View>
             {guess ? <SkyButton label={t.confirm(guess.name)} onPress={() => file(guess.id)} /> : <View style={{ height: 2 }} />}
           </Suggestion>
         </View>
       ) : null}
       <Unfold open={!!said} appear>
-        {said ? <View accessibilityLiveRegion="polite"><Row first icon="check" title={said.title} note={said.note} /></View> : null}
+        {said ? <View accessibilityLiveRegion="polite"><Panel><Row first icon="check" title={said.title} note={said.note} /></Panel></View> : null}
       </Unfold>
       <BankMessages />
       {off ? (
         // Three rows that all say "Soon" are three dead ends. One line says it once and offers what does work.
-        <View style={{ gap: 16, paddingTop: 8 }}>
+        <Panel style={{ gap: 16, paddingVertical: 18 }}>
           <View style={{ gap: 4 }}><T w="s" size="big">{spent.title}</T><T color={c.sub}>{spent.note}</T></View>
           <View style={{ gap: 8 }}>
             <Button label={spent.add} onPress={() => router.push('/ask')} />
             <Button kind="soft" label={placesCopy[lang].add.tell} onPress={() => router.push('/moment')} />
           </View>
-        </View>
+        </Panel>
       ) : (
         <>
           <Section style={{ marginTop: 4 }}>

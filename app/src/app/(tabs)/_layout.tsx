@@ -1,6 +1,8 @@
 import { router, Tabs } from 'expo-router';
 import { useEffect } from 'react';
-import { Easing } from 'react-native';
+import { Easing, View } from 'react-native';
+import { Sky } from '../../features/Sky.tsx';
+import { dayPassed, useSky } from '../../features/sky.ts';
 import { useStore } from '../../state/store.ts';
 import { useReducedMotion } from '../../ui/kit.tsx';
 import { MOVE, Nav } from '../../ui/Nav.tsx';
@@ -17,10 +19,11 @@ const page = {
   }),
 } as const;
 
-/** The four main pages. They stay loaded and the bar stays still, so changing between them only moves what is different. */
+/** The four main pages. They stay loaded, and the sky and the bar stay still, so changing between them only moves what is different. */
 export default function TabsLayout() {
   const still = useReducedMotion();
   const ready = useStore((s) => s.ready);
+  const { part } = useSky();
   useEffect(() => {
     if (!ready) return;
     // Built once Home has settled, so the first visit is as quick as the next.
@@ -28,11 +31,14 @@ export default function TabsLayout() {
     return () => clearTimeout(id);
   }, [ready]);
   return (
-    <Tabs tabBar={({ state }) => <Nav at={state.routes[state.index].name} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.page }, ...(still ? { animation: 'none' } : page) }}>
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="calendar" />
-      <Tabs.Screen name="goal" />
-      <Tabs.Screen name="more" />
-    </Tabs>
+    <View style={{ flex: 1, backgroundColor: c.page, overflow: 'hidden' }}>
+      <Sky part={part} day={dayPassed} />
+      <Tabs tabBar={({ state }) => <Nav at={state.routes[state.index].name} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' }, ...(still ? { animation: 'none' } : page) }}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="calendar" />
+        <Tabs.Screen name="goal" />
+        <Tabs.Screen name="more" />
+      </Tabs>
+    </View>
   );
 }

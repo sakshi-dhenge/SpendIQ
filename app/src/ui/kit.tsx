@@ -169,15 +169,23 @@ export function Tap({ style, children, onPressIn, onPressOut, ...rest }: Pressab
   );
 }
 
-/** Space and a quiet name keep groups apart. */
-export const Section = ({ label, right, children, style }: { label?: string; right?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) => (
-  <View style={[{ marginTop: 20 }, style]}>
-    {label ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 2 }}><T size="small" w="m" color={c.sub} accessibilityRole="header">{label}</T>{right}</View> : null}
-    {children}
+/** The soft white card that every page is made of. What it holds keeps 16 px from its sides. */
+export const Panel = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
+  <View style={[{ backgroundColor: c.panel, borderRadius: radius.card, paddingHorizontal: 16 }, style]}>{children}</View>
+);
+
+/** Words or a drawing straight on the sky, in line with the words of a card's title. */
+export const OnPage = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ paddingHorizontal: 8 }, style]}>{children}</View>;
+
+/** One group: a quiet name on the sky and its card. */
+export const Section = ({ label, right, children, style, card }: { label?: string; right?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle>; /** For the card itself. */ card?: StyleProp<ViewStyle> }) => (
+  <View style={[{ marginTop: label ? 14 : 4 }, style]}>
+    {label ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 8, paddingHorizontal: 8 }}><T size="small" w="m" color={c.onSky} accessibilityRole="header">{label}</T>{right}</View> : null}
+    <Panel style={card}>{children}</Panel>
   </View>
 );
 
-/** One line of a list, straight on the page. The hairline above it starts where its words do. */
+/** One line of a list on a card. The hairline above it starts where its words do. */
 export function Row({ icon, title, note, right, below, onPress, first, chevron = !!onPress && right === undefined, label, on, role = 'switch' }: {
   icon?: IconName | ReactNode; title: ReactNode; note?: ReactNode; right?: ReactNode; /** Goes under the words, at full width. */ below?: ReactNode;
   onPress?: () => void; first?: boolean; chevron?: boolean; label?: string;
@@ -199,24 +207,19 @@ export function Row({ icon, title, note, right, below, onPress, first, chevron =
       </View>
     </>
   );
-  const style = { flexDirection: 'row', alignItems: below ? 'flex-start' : 'center', gap: 16 } as const;
+  const style = { flexDirection: 'row', alignItems: below ? 'flex-start' : 'center', gap: 13 } as const;
   const turn = turns ? ({ accessibilityRole: role, accessibilityState: { checked: on, disabled: !onPress }, 'aria-checked': on } as const) : null;
   return onPress ? <Tap accessibilityLabel={label} {...turn} onPress={onPress} style={style}>{inside}</Tap> : <View accessible={turns || undefined} accessibilityLabel={turns ? label : undefined} {...turn} style={style}>{inside}</View>;
 }
 
 /** One of a few answers. */
-export function Chip({ label, on, onPress, icon, role, said, small }: { label: string; on?: boolean; onPress: () => void; icon?: IconName; /** When it is one of a set, or can be ticked. */ role?: 'radio' | 'checkbox'; /** For a screen reader, when the label alone doesn't say what it acts on. */ said?: string; /** Drawn smaller for a long set of answers. A thumb still gets the full height. */ small?: boolean }) {
-  const pill = { minHeight: small ? 36 : 44, borderRadius: 22, paddingHorizontal: small ? 12 : 16, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : c.page } as const;
-  const inside = <>{icon ? <Icon name={icon} size={17} color={on ? '#fff' : c.ink} /> : null}<T w="m" color={on ? '#fff' : c.ink} style={{ fontSize: small ? 14 : 15, lineHeight: 20 }}>{label}</T></>;
+export function Chip({ label, on, onPress, said }: { label: string; on?: boolean; onPress: () => void; /** For a screen reader, when the label alone doesn't say what it acts on. */ said?: string }) {
   return (
-    <Tap {...(role ? { accessibilityRole: role } : null)} accessibilityLabel={said} accessibilityState={role === 'checkbox' ? { checked: !!on } : { selected: !!on }} onPress={onPress} style={small ? { minHeight: 44, justifyContent: 'center' } : pill}>{small ? <View style={pill}>{inside}</View> : inside}</Tap>
+    <Tap accessibilityLabel={said} accessibilityState={on === undefined ? undefined : { selected: on }} onPress={onPress} style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 17, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : c.soft }}>
+      <T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 15, lineHeight: 20 }}>{label}</T>
+    </Tap>
   );
 }
-
-/** `plain` is white with a hairline round it, for a card that holds a picture or coloured tiles. */
-export const Card = ({ style, plain, children }: { style?: StyleProp<ViewStyle>; plain?: boolean; children: ReactNode }) => (
-  <View style={[{ backgroundColor: c.card, borderRadius: radius.card, overflow: 'hidden' }, plain && { backgroundColor: c.page, borderWidth: 1, borderColor: c.line }, style]}>{children}</View>
-);
 
 const tileOf = (icon: string) => (icon in categoryColour ? categoryColour[icon as CategoryIcon] : categoryColour.other);
 
@@ -246,7 +249,7 @@ export function Toggle({ on }: { on: boolean }) {
 }
 
 export const CategoryBadge = ({ icon, size }: { icon: CategoryIcon; size?: number }) => <Badge icon={icon} size={size} />;
-export const SavedBadge = () => <Badge icon="check" saved />;
+export const SavedBadge = ({ size }: { size?: number }) => <Badge icon="check" saved size={size} />;
 
 export const Bar = ({ fraction, color = c.ink, track = c.track, height = 4 }: { fraction: number; color?: string; track?: string; height?: number }) => (
   <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
@@ -260,7 +263,7 @@ export function Button({ label, onPress, kind = 'ink', icon, disabled }: { label
     <Tap
       onPress={onPress}
       disabled={disabled}
-      style={{ minHeight: 56, borderRadius: 19, backgroundColor: kind === 'ink' ? c.ink : c.card, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+      style={{ minHeight: 56, borderRadius: 19, backgroundColor: kind === 'ink' ? c.ink : c.soft, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <T w="s" color={fg} style={{ fontSize: 17 }}>{label}</T>
     </Tap>

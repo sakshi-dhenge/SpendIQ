@@ -2,19 +2,19 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { rupees } from '../core/format.ts';
-import { NO_BUDGET, type Apart, type Finance } from '../core/merchants.ts';
+import type { Apart } from '../core/merchants.ts';
 import type { Category, Spend } from '../core/types.ts';
 import { looseOf, type Loose, type Split, type SplitPlace } from '../core/where.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { Badge, Chip, COLUMN, Row, T, Tap } from '../ui/kit.tsx';
+import { Badge, COLUMN, Row, T, Tap } from '../ui/kit.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
 import { c, partColour } from '../ui/tokens.ts';
-import { OpenRow, Unfold } from './Open.tsx';
+import { OpenRow } from './Open.tsx';
 
 /** The picture for a payment no budget covers. */
-export const looseBadge = (s: Spend) => <Badge icon={looseOf(s) ?? 'unsorted'} />;
+export const looseBadge = (s: Spend, size?: number) => <Badge icon={looseOf(s) ?? 'unsorted'} size={size} />;
 /** A budget the person made themselves takes the colour of its icon, as its tile does. */
 const colourOf = (id: string, categories: Category[]) => partColour[id] ?? partColour[categories.find((k) => k.id === id)?.icon ?? 'local'] ?? partColour.local;
 
@@ -34,12 +34,8 @@ export function SplitBar({ rows, categories, height = 8 }: { rows: Split; catego
   );
 }
 
-export type Move = (p: SplitPlace, categoryId: string, name: string, kind?: Finance) => void;
-
-const finance: Finance[] = ['invest', 'loan', 'insurance'];
-
 /** What it went on. Opens to the places. */
-export function SplitRow({ row, all, categories, first, onMove }: { row: Split[number]; all?: number; categories: Category[]; first?: boolean; onMove: Move }) {
+export function SplitRow({ row, all, categories, first, back }: { row: Split[number]; all?: number; categories: Category[]; first?: boolean; /** How many months ago. */ back?: number }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
   const [open, setOpen] = useState(false);
@@ -53,7 +49,7 @@ export function SplitRow({ row, all, categories, first, onMove }: { row: Split[n
   return (
     <OpenRow
       first={first} open={open} onPress={() => setOpen(!open)} label={[name, rupees(row.total), percent].filter(Boolean).join(', ')}
-      icon={<Badge icon={icon} saved={apart === 'invest'} />}
+      icon={<Badge icon={icon} saved={apart === 'invest'} size={40} />}
       title={name}
       note={apart ? undefined : <T size="small" color={c.sub} numberOfLines={1}>{row.id === 'unsorted' ? say.included : row.places.slice(0, 2).map((p) => p.name).join(', ') + (rest > 0 ? ' +' + rest : '')}</T>}
       right={(
@@ -64,42 +60,24 @@ export function SplitRow({ row, all, categories, first, onMove }: { row: Split[n
       )}>
       <View style={{ paddingBottom: 10 }}>
         {row.id === 'unsorted' ? <T size="small" color={c.sub} style={{ paddingBottom: 6 }}>{say.move.hint}</T> : null}
-        {row.places.map((p) => <PlaceRow key={p.name} p={p} group={row.id} categories={categories} onMove={onMove} />)}
+        {row.places.map((p) => <PlaceRow key={p.name} p={p} group={row.id} back={back} />)}
         {apart === 'subscription' ? <Row title={say.manage} onPress={() => router.push('/repeats')} /> : null}
       </View>
     </OpenRow>
   );
 }
 
-/** One place. Tapping it offers to file it elsewhere, which then holds for every payment to it. */
-function PlaceRow({ p, group, categories, onMove }: { p: SplitPlace; group: string; categories: Category[]; onMove: Move }) {
+/** One place. It opens the same card as a payment, where everything paid there moves together. */
+function PlaceRow({ p, group, back }: { p: SplitPlace; group: string; back?: number }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
-  const [open, setOpen] = useState(false);
   const note = [say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ');
-  const budgets = categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name }));
-  const choices: { id: string; name: string; kind?: Finance }[] = [
-    ...budgets.filter((k) => k.id !== group),
-    ...finance.filter((kind) => kind !== group).map((kind) => ({ id: NO_BUDGET, name: say.apart[kind], kind })),
-    // Something no budget covers has no budget to leave.
-    ...(budgets.some((k) => k.id === group) ? [{ id: NO_BUDGET, name: say.move.none }] : []),
-  ];
+  // The amount stands under the one above it, which has an arrow after it.
   return (
-    <View>
-      {/* The amount stands under the one above it, which has an arrow after it. */}
-      <Tap aria-expanded={open} accessibilityState={{ expanded: open }} accessibilityHint={say.move.to(p.name)} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 7, paddingRight: 28 }}>
-        <View style={{ flex: 1, gap: 1 }}><T style={{ letterSpacing: -0.1 }}>{p.name}</T>{note ? <T size="small" color={c.sub}>{note}</T> : null}</View>
-        <T style={COLUMN}>{rupees(p.total)}</T>
-      </Tap>
-      <Unfold open={open}>
-        <View style={{ gap: 4, paddingTop: 2, paddingBottom: 10 }}>
-          {group === 'unsorted' ? null : <T size="small" color={c.sub}>{say.move.to(p.name)}</T>}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 }}>
-            {choices.map(({ id, name, kind }) => <Chip key={kind ?? id} small label={name} onPress={() => onMove(p, id, name, kind)} />)}
-          </View>
-        </View>
-      </Unfold>
-    </View>
+    <Tap accessibilityHint={say.move.to(p.name)} onPress={() => router.push({ pathname: '/payment', params: { place: p.name, group, ...(back && { back }) } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 7, paddingRight: 28 }}>
+      <View style={{ flex: 1, gap: 1 }}><T style={{ letterSpacing: -0.1 }}>{p.name}</T>{note ? <T size="small" color={c.sub}>{note}</T> : null}</View>
+      <T style={COLUMN}>{rupees(p.total)}</T>
+    </Tap>
   );
 }
 

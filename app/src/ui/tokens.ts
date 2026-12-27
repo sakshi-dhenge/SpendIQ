@@ -4,8 +4,14 @@ export const c = {
   page: '#ffffff',
   /** A quiet surface on the white page, for the few things that need one. */
   card: '#f5f6f8',
+  /** Every group of things sits on one of these, over the sky. */
+  panel: 'rgba(255,255,255,0.8)',
+  /** A quiet button or field, on the sky and on a card. */
+  soft: 'rgba(20,22,28,0.06)',
   ink: '#14161c',
   sub: '#5a5e68',
+  /** Quiet words straight on the sky, which is darker than a card. */
+  onSky: '#20242d',
   line: '#e6e8ec',
   /** Hairlines and outlines, which are too thin for `line`. */
   edge: '#d6d9e0',
@@ -88,6 +94,6 @@ export const partColour: Record<string, string> = {
   bills: '#8494aa', people: '#a99f92', health: '#8a938f', fun: '#b3aa8a', cash: '#bcc4bf', local: '#c9cfcc', unsorted: '#dfe3e1',
 };
 
-export const radius = { card: 24, button: 16, icon: 12, night: 34 } as const;
+export const radius = { card: 26, button: 16, icon: 12, night: 34 } as const;
 export const font = { r: 'Figtree_400Regular', m: 'Figtree_500Medium', s: 'Figtree_600SemiBold' } as const;
 export const deva = { r: 'AnekDevanagari_400Regular', m: 'AnekDevanagari_500Medium', s: 'AnekDevanagari_600SemiBold' } as const;

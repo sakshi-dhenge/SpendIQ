@@ -17,7 +17,7 @@ import { useDid } from '../state/did.ts';
 import { useNotes } from '../state/notes.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { Button, Row, Section, T, useReducedMotion } from '../ui/kit.tsx';
+import { Button, OnPage, Row, Section, T, useReducedMotion } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const ORDER: Key[] = ['goal', 'goalWhy', 'splits', 'payday', 'pay', 'bill'];
@@ -91,7 +91,7 @@ export default function About() {
 
   // The bar is white and has its own line, so the list passes under it without showing through.
   const pinned = telling && !gone ? undefined : (
-    <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 16), backgroundColor: c.page }}>
+    <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 16), backgroundColor: c.page }}>
       <Fade />
       {gone ? (
         <View accessibilityLiveRegion="polite" style={{ minHeight: 56, borderRadius: 19, backgroundColor: c.card, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -105,8 +105,8 @@ export default function About() {
   );
   return (
     <Screen title={t.title} back pinned={pinned} scroll={scroll}>
-      <T size="small" color={c.sub}>{t.sub}</T>
-      {telling ? <View style={{ marginHorizontal: -8, paddingTop: 6 }}><TellMe onNoted={setFresh} onClose={() => setTelling(false)} /></View> : null}
+      <OnPage><T size="small" color={c.onSky}>{t.sub}</T></OnPage>
+      {telling ? <View><TellMe onNoted={setFresh} onClose={() => setTelling(false)} /></View> : null}
       {asked.length && !telling ? (
         <Section label={say.title}>
           <Listed items={asked.map((x, i) => ({

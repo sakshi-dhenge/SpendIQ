@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { dueDate, longDate, rupees, shortDate } from '../../core/format.ts';
+import { dueDate, longDate, rupees } from '../../core/format.ts';
 import { read } from '../../core/about.ts';
 import { countsAsSpent, dailyPlan, dayKey, goalState, hasGoal, monthlyPlan, type GoalState, toGoal } from '../../core/money.ts';
 import type { Goal, Skip, Spend } from '../../core/types.ts';
@@ -14,12 +14,12 @@ import { OnSky } from '../../features/OnSky.tsx';
 import { useGoalStep } from '../../features/start/useGoalStep.tsx';
 import type { ScreenCopy } from '../../i18n/screens.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
+import { GoalPicture } from '../../moment/GoalPicture.tsx';
 import { useAbout } from '../../state/about.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
 import { goalIcon } from '../../ui/goalIcon.ts';
-import { Disc } from '../../ui/Icon.tsx';
-import { Amount, Button, feedback, Row, Section, T, Tap, useDayDrag, useReducedMotion } from '../../ui/kit.tsx';
+import { Amount, Badge, Button, feedback, OnPage, Row, Section, T, Tap, useDayDrag, useReducedMotion } from '../../ui/kit.tsx';
 import { Reveal } from '../../ui/Reveal.tsx';
 import { c } from '../../ui/tokens.ts';
 
@@ -55,7 +55,7 @@ export default function GoalScreen() {
 
 /** No goal yet, so the page asks for one, the way the first run does. */
 function Choose() {
-  const { lang, copy } = useCopy();
+  const { lang } = useCopy();
   const still = useReducedMotion();
   const book = useAbout((s) => s.book);
   // They may have named it somewhere else without an amount or a date. Then only the missing part is asked.
@@ -63,7 +63,7 @@ function Choose() {
   const { card: { at, ...card }, page, actions } = useGoalStep({ lang, still, known: { ...known.goal, why: known.goalWhy }, next: (told) => useAbout.getState().tell(told, 'said') });
   const inset = useSafeAreaInsets();
   return (
-    <OnSky>
+    <OnSky tab>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12) + 24, paddingHorizontal: 24, paddingBottom: 28 }}>
         <Coach {...card} at={at} still={still} />
         {page ? <View style={{ paddingTop: 28 }}>{page}</View> : null}
@@ -97,8 +97,8 @@ function Progress() {
     </View>
   );
   return (
-    <Screen tab title={goal.name} right={<Disc icon={goalIcon(goal.name)} saved />}>
-      <Projection goal={goal} g={g} t={t} start={start} gone={gone} mine={mine} without={without} />
+    <Screen tab title={goal.name} right={goal.picture ? <GoalPicture picture={goal.picture} size={44} /> : <Badge icon={goalIcon(goal.name)} saved size={44} />}>
+      <OnPage><Projection goal={goal} g={g} t={t} start={start} gone={gone} mine={mine} without={without} /></OnPage>
       <Section label={say.from}>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: c.track, flexDirection: 'row', gap: 2, overflow: 'hidden', marginTop: 12, marginBottom: 6 }}>
           <View style={{ width: share(g.fromPlan), backgroundColor: PLAN }} />
@@ -108,9 +108,9 @@ function Progress() {
         <Tap disabled={!mine.length} accessibilityLabel={`${say.skips}, ${rupees(g.fromSkips)}`} onPressIn={() => { feedback('tick'); setWithout(true); }} onPressOut={() => setWithout(false)}>{source(c.saved, say.skips, '', g.fromSkips)}</Tap>
       </Section>
       <Section label={say.list}>
-        {mine.length ? [...mine].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item} note={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} right={<T w="s" color={c.saved}>+{rupees(s.amount)}</T>} />) : <T color={c.sub} style={{ paddingVertical: 12 }}>{say.listEmpty}</T>}
+        {mine.length ? [...mine].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item} note={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} right={<T w="s" color={c.saved}>{rupees(s.amount)}</T>} />) : <T color={c.sub} style={{ paddingVertical: 12 }}>{say.listEmpty}</T>}
       </Section>
-      <T size="small" color={c.sub} style={{ paddingTop: 12 }}>{say.simulated}</T>
+      <OnPage><T size="small" color={c.onSky}>{say.simulated}</T></OnPage>
     </Screen>
   );
 }
@@ -189,7 +189,7 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginLeft: -2 }}>
           <Amount value={g.saved} w="s" style={{ fontSize: 60, lineHeight: 68, letterSpacing: -2.8 }} />
-          <T w="m" color={c.sub}>{copy.of(goal.target)}</T>
+          <T w="m" color={c.onSky}>{copy.of(goal.target)}</T>
         </View>
         <GestureDetector gesture={pan} touchAction="pan-y">
           <View
@@ -231,11 +231,11 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
             </View>
           </View>
         </GestureDetector>
-        <T size="small" color={c.sub} style={{ marginTop: 6 }}>{say.started(start)}</T>
+        <T size="small" color={c.onSky} style={{ marginTop: 6 }}>{say.started(start)}</T>
       </View>
       {done ? (
         <View style={{ gap: 16, paddingTop: 8 }}>
-          <View style={{ gap: 2 }}><T w="s" size="h1">{say.done}</T><T color={c.sub}>{say.doneNote}</T></View>
+          <View style={{ gap: 2 }}><T w="s" size="h1">{say.done}</T><T color={c.onSky}>{say.doneNote}</T></View>
           <Button label={say.next} onPress={() => router.push('/setup?step=4')} />
         </View>
       ) : (
@@ -244,7 +244,7 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
             {extra ? say.sooner(extra, g.daysLeft - days) : say.pace(aMonth, eta)}
           </T>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40 }}>
-            <T color={c.sub} style={{ flex: 1 }}>{extra ? inOrders(extra, usual, say) ?? say.tryAnother : say.drag}</T>
+            <T color={c.onSky} style={{ flex: 1 }}>{extra ? inOrders(extra, usual, say) ?? say.tryAnother : say.drag}</T>
             {extra ? <Tap onPress={() => setMore(0)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">{say.reset}</T></Tap> : null}
           </View>
         </View>

@@ -1,4 +1,4 @@
-import { count, DAYS_SHORT, dayName, longDate, monthName, onDate, rupees, shortDate } from '../core/format.ts';
+import { count, dayName, longDate, onDate, rupees, shortDate } from '../core/format.ts';
 import type { Lang, Spend } from '../core/types.ts';
 import { mr } from './words.ts';
 
@@ -27,8 +27,13 @@ const en = {
   calendar: {
     spentIn: (month: string) => `Spent in ${month}`,
     skipped: 'Saved by skipping',
+    /** Under the month's name. */
+    total: (n: number) => `${rupees(n)} spent`,
+    kept: (n: number) => `${rupees(n)} skipped`,
+    earlier: 'The month before',
+    later: 'The month after',
     day: (x: DaySaid) => said([longDate(x.date, 'en-IN'), x.spent !== undefined && (x.unknown ? 'not added yet' : `${rupees(x.spent)} spent`), x.skipped && 'skipped a purchase', x.debit && 'a repeat charge is due']),
-    legend: 'You skipped something',
+    legend: 'Skipped',
     heading: (d: Date) => `${dayName(d, 'en-IN')}, ${longDate(d, 'en-IN')}`,
     savedFor: (goal?: string) => (goal ? `Skipped, saved for ${goal}` : 'Skipped'),
     likely: 'Likely to be charged',
@@ -250,8 +255,12 @@ const hi: ScreenCopy = {
   calendar: {
     spentIn: (month) => `${month} में खर्च`,
     skipped: 'छोड़कर बचाए',
+    total: (n) => `${rupees(n)} खर्च`,
+    kept: (n) => `${rupees(n)} बचाए`,
+    earlier: 'पिछला महीना',
+    later: 'अगला महीना',
     day: (x) => said([longDate(x.date, 'hi-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अभी जुड़ा नहीं' : `${rupees(x.spent)} खर्च`), x.skipped && 'कुछ छोड़ा', x.debit && 'पेमेंट कटने वाला है']),
-    legend: 'इस दिन कुछ छोड़ा',
+    legend: 'कुछ छोड़ा',
     heading: (d) => `${dayName(d, 'hi-IN')}, ${longDate(d, 'hi-IN')}`,
     savedFor: (g) => (g ? `छोड़ दिया, ${g} के लिए बचाए` : 'छोड़ दिया'),
     likely: 'शायद कटेंगे',
@@ -468,8 +477,12 @@ const mrCopy: ScreenCopy = {
   calendar: {
     spentIn: (month) => `${month}मध्ये खर्च`,
     skipped: 'सोडून वाचवले',
+    total: (n) => `${rupees(n)} खर्च`,
+    kept: (n) => `${rupees(n)} वाचवले`,
+    earlier: 'मागचा महिना',
+    later: 'पुढचा महिना',
     day: (x) => said([longDate(x.date, 'mr-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अजून जोडला नाही' : `${rupees(x.spent)} खर्च`), x.skipped && 'काहीतरी सोडलं', x.debit && 'पेमेंट कापलं जाणार आहे']),
-    legend: 'या दिवशी काहीतरी सोडलं',
+    legend: 'काहीतरी सोडलं',
     heading: (d) => `${dayName(d, 'mr-IN')}, ${longDate(d, 'mr-IN')}`,
     savedFor: (g) => (g ? `सोडलं, ${mr(g, 'साठी')} वाचवले` : 'सोडलं'),
     likely: 'बहुतेक कापले जातील',

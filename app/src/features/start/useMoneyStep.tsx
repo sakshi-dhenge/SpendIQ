@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 import type { Tell } from '../../core/about.ts';
 import { readReply } from '../../core/aboutAnswer.ts';
 import { rupees } from '../../core/format.ts';
