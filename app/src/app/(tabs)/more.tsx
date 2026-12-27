@@ -1,12 +1,11 @@
 import { router, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
-import { OpenRow, Quiet } from '../../features/Open.tsx';
+import { OpenRow, Quiet, Segments } from '../../features/Open.tsx';
 import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
 import { usePinWidget } from '../../guard/usePinWidget.ts';
 import { factLine } from '../../i18n/about.ts';
@@ -20,36 +19,10 @@ import { useJobs } from '../../state/jobs.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Button, feedback, Row, Section, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Button, Row, Section, T } from '../../ui/kit.tsx';
 import { c } from '../../ui/tokens.ts';
 
 const LANGS: [Lang, string][] = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN', 'मराठी']];
-const INSET = 3;
-
-/** One of a few, all in view. The white thumb slides to the one that is chosen. */
-function Segments<V extends string>({ options, value, onPick }: { options: [V, string][]; value: V; onPick: (v: V) => void }) {
-  const still = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  const at = Math.max(0, options.findIndex(([v]) => v === value));
-  const x = useSharedValue(at);
-  useEffect(() => { x.value = still ? at : withSpring(at, { damping: 26, stiffness: 320, mass: 0.8 }); }, [at, still, x]);
-  const each = (width - INSET * 2) / options.length;
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * each }] }), [each]);
-  return (
-    <View accessibilityRole="radiogroup" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: 50, borderRadius: 17, backgroundColor: c.card, padding: INSET, flexDirection: 'row' }}>
-      {width ? <Animated.View style={[{ position: 'absolute', top: INSET, left: INSET, width: each, height: 44, borderRadius: 14, backgroundColor: c.page, boxShadow: '0 1px 3px rgba(20,22,28,.12), 0 0 0 0.5px rgba(20,22,28,.05)' }, thumb]} /> : null}
-      {options.map(([v, name]) => {
-        const on = v === value;
-        return (
-          <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); onPick(v); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <T w={on ? 's' : 'm'} color={on ? c.ink : c.sub} style={{ fontSize: 15, lineHeight: 20 }}>{name}</T>
-          </Tap>
-        );
-      })}
-    </View>
-  );
-}
-
 export default function More() {
   const s = useStore();
   const { lang, copy } = useCopy();

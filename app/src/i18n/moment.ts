@@ -80,8 +80,8 @@ type Copy = {
   coverFrom: (cat: string) => string;
   /** What the budget would have once this is bought. In a title, an amount never wraps away from its word. */
   leaves: (n: number, w: CategoryWords) => string;
-  /** The same against what it has now. No `lastDay` when the month ends today. */
-  notWas: (n: number, was: number, lastDay: number | undefined, w: CategoryWords) => string;
+  /** The same against what it has now. */
+  notWas: (n: number, was: number, w: CategoryWords) => string;
   fits: string;
   leftAfter: (n: number, w: CategoryWords) => string;
   /** Once they have decided: what the budget has now. */
@@ -93,7 +93,6 @@ type Copy = {
 /** Translates the built-in names, in the form that goes in front of "budget". A name the user typed is left alone. */
 export const nameIn = (lang: Lang, k: Category) => categoryWords(lang, k).owner;
 
-const nth = (n: number) => `${n}${n === 31 ? 'st' : 'th'}`;
 
 export const momentCopy: Record<Lang, Copy> = {
   'en-IN': {
@@ -159,7 +158,7 @@ export const momentCopy: Record<Lang, Copy> = {
     nowOver: (n, w) => `${w.name} is ${rupees(n)} over now.`,
     coverFrom: (x) => `Cover it from ${x}`,
     leaves: (n, w) => (n > 0 ? `This leaves ${rupees(n)} ${w.for}.` : `This uses up your ${w.budgetOf}.`),
-    notWas: (n, was, lastDay, w) => (n > 0 ? `${rupees(n)} ${w.for}${lastDay ? ` till the ${nth(lastDay)}` : ''}, not\u00a0${rupees(was)}.` : `This uses up your ${w.budgetOf}.`),
+    notWas: (n, was, w) => (n > 0 ? `${w.name} goes from ${rupees(was)} to\u00a0${rupees(n)}.` : `This uses up your ${w.budgetOf}.`),
     fits: 'That fits your month.',
     leftAfter: (n, w) => (n > 0 ? `${rupees(n)} left ${w.for} after this.` : `This uses up your ${w.budgetOf}.`),
     leftNow: (n, w) => (n > 0 ? `${rupees(n)} left ${w.for} this month.` : `Your ${w.budgetOf} is used up.`),
@@ -231,7 +230,7 @@ export const momentCopy: Record<Lang, Copy> = {
     nowOver: (n, w) => `${w.budget} ${rupees(n)} ज़्यादा हो गया।`,
     coverFrom: (x) => `${x} के बजट से लें`,
     leaves: (n, w) => (n > 0 ? `इसके बाद ${w.for} ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
-    notWas: (n, was, lastDay, w) => (n > 0 ? `${lastDay ? `${lastDay} तक ` : ''}${w.for} ${rupees(was)}\u00a0नहीं, ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
+    notWas: (n, was, w) => (n > 0 ? `${w.for} ${rupees(was)} की जगह ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
     fits: 'यह इस महीने के बजट में है।',
     leftAfter: (n, w) => (n > 0 ? `इसके बाद ${w.for} ${rupees(n)} बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
     leftNow: (n, w) => (n > 0 ? `इस महीने ${w.for} ${rupees(n)} बाकी हैं।` : `${w.budget} ख़त्म हो गया।`),
@@ -303,7 +302,7 @@ export const momentCopy: Record<Lang, Copy> = {
     nowOver: (n, w) => `${w.budget} ${rupees(n)} जास्त झालं.`,
     coverFrom: (x) => `${x} बजेट वापरा`,
     leaves: (n, w) => (n > 0 ? `यानंतर ${w.for} ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
-    notWas: (n, was, lastDay, w) => (n > 0 ? `${lastDay ? `${lastDay} पर्यंत ` : ''}${w.for} ${rupees(was)}\u00a0नाही, ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
+    notWas: (n, was, w) => (n > 0 ? `${w.for} ${rupees(was)} ऐवजी ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
     fits: 'हे या महिन्याच्या बजेटमध्ये बसतं.',
     leftAfter: (n, w) => (n > 0 ? `यानंतर ${w.for} ${rupees(n)} उरतील.` : `यात ${w.budget} संपेल.`),
     leftNow: (n, w) => (n > 0 ? `या महिन्यात ${w.for} ${rupees(n)} बाकी आहेत.` : `${w.budget} संपलं.`),

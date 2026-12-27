@@ -27,6 +27,8 @@ const FIGURES = /([₹−-]?₹?\d[\d,.:]*)/;
 const mixed = (n: ReactNode, family: string): ReactNode => (typeof n === 'string' && FIGURES.test(n) ? n.split(FIGURES).map((x, i) => (i % 2 ? <Text key={i} style={{ fontFamily: family }}>{x}</Text> : x)) : n);
 const flat = (n: ReactNode): string => (typeof n === 'string' || typeof n === 'number' ? String(n) : Array.isArray(n) ? n.map(flat).join('') : '');
 
+const num = (x: unknown) => (typeof x === 'number' ? x : 0);
+
 /** For amounts that line up under each other. Everywhere else digits keep their own widths. */
 export const COLUMN = { fontVariant: ['tabular-nums' as const] };
 
@@ -37,6 +39,10 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...r
   const s = SIZES[size];
   const own = StyleSheet.flatten(style);
   const size1 = own?.fontSize ?? s.fontSize ?? 16;
+  // The signs above the letters are taller than the line, and a text is cut at its own edge. This makes the room without moving a word.
+  const above = Math.ceil(size1 * 0.12);
+  // Its letters hang from a line near the top, so beside an icon or inside a button they look too high until they move down a little.
+  const down = Math.round(size1 * 0.1);
   return (
     <Text
       maxFontSizeMultiplier={1.2}
@@ -47,7 +53,7 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...r
         isLoaded(family) ? { fontFamily: family } : { fontWeight: w === 's' ? '600' : w === 'm' ? '500' : '400' },
         style,
         // Devanagari looks smaller than Latin at the same size, needs room above the headline, and loses clarity with tight tracking.
-        isDeva && { letterSpacing: 0, fontSize: Math.round(size1 * 1.05 * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * 1.45)) },
+        isDeva && { letterSpacing: 0, fontSize: Math.round(size1 * 1.05 * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * 1.45)), paddingTop: num(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + above + down, marginTop: num(own?.marginTop ?? own?.marginVertical ?? own?.margin) - above, marginBottom: num(own?.marginBottom ?? own?.marginVertical ?? own?.margin) - down },
       ]}>
       {isDeva && isLoaded(font[w]) ? mixed(children, font[w]) : children}
     </Text>
@@ -170,11 +176,11 @@ export const Section = ({ label, right, children, style }: { label?: string; rig
 );
 
 /** One line of a list, straight on the page. The hairline above it starts where its words do. */
-export function Row({ icon, title, note, right, below, onPress, first, chevron = !!onPress && right === undefined, label, on }: {
+export function Row({ icon, title, note, right, below, onPress, first, chevron = !!onPress && right === undefined, label, on, role = 'switch' }: {
   icon?: IconName | ReactNode; title: ReactNode; note?: ReactNode; right?: ReactNode; /** Goes under the words, at full width. */ below?: ReactNode;
   onPress?: () => void; first?: boolean; chevron?: boolean; label?: string;
-  /** Makes the row a switch, drawn at its right. Without `onPress` it can't be turned. */
-  on?: boolean;
+  /** Makes the row a switch, drawn at its right unless `right` draws it another way. Without `onPress` it can't be turned. */
+  on?: boolean; role?: 'switch' | 'checkbox';
 }) {
   const words = (x: ReactNode, big: boolean) => (typeof x === 'string' ? big ? <T w="m" style={{ letterSpacing: -0.15 }}>{x}</T> : <T size="small" color={c.sub}>{x}</T> : x);
   const turns = on !== undefined;
@@ -184,7 +190,7 @@ export function Row({ icon, title, note, right, below, onPress, first, chevron =
       <View style={{ flex: 1, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: c.edge, paddingVertical: 13, minHeight: 60, justifyContent: 'center', gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 1 }}>{words(title, true)}{note ? words(note, false) : null}</View>
-          {turns ? <Toggle on={on} /> : right}
+          {turns ? right ?? <Toggle on={on} /> : right}
           {chevron && !turns ? <Icon name="next" size={16} color={c.faint} /> : null}
         </View>
         {below}
@@ -192,7 +198,7 @@ export function Row({ icon, title, note, right, below, onPress, first, chevron =
     </>
   );
   const style = { flexDirection: 'row', alignItems: below ? 'flex-start' : 'center', gap: 16 } as const;
-  const turn = turns ? ({ accessibilityRole: 'switch', accessibilityState: { checked: on, disabled: !onPress }, 'aria-checked': on } as const) : null;
+  const turn = turns ? ({ accessibilityRole: role, accessibilityState: { checked: on, disabled: !onPress }, 'aria-checked': on } as const) : null;
   return onPress ? <Tap accessibilityLabel={label} {...turn} onPress={onPress} style={style}>{inside}</Tap> : <View accessible={turns || undefined} accessibilityLabel={turns ? label : undefined} {...turn} style={style}>{inside}</View>;
 }
 

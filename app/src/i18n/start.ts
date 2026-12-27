@@ -4,8 +4,8 @@ import { nth } from './about.ts';
 /** The first run: a goal, bank messages, the first true thing, payday and bills, and the phone's permissions. */
 type RowId = 'name' | 'why' | 'amount' | 'by' | 'payday' | 'pay' | 'rent' | 'family' | 'emi';
 export type StartCopy = {
-  mix: string; about: string; peek: string; sample: string; own: string; skip: string; type: string; speak: string; done: string; back: string;
-  listening: string; thinking: string; again: string; right: string; ok: string; first: string; next: string; add: string; remove: string; undo: string;
+  mix: string; about: string; peek: string; sample: string; own: string; skip: string; type: string; retype: string; speak: string; done: string; back: string;
+  listening: string; thinking: string; again: string; right: string; ok: string; add: string; remove: string; undo: string;
   micOff: string; missed: string;
   /** Read out for the two buttons beside a value. */
   less: string; more: string;
@@ -31,8 +31,8 @@ export type StartCopy = {
 };
 
 const en: StartCopy = {
-  mix: 'You can mix them in one sentence.', about: 'I show what a purchase does to the rest of your month, before you pay.', peek: 'When a food app opens, what’s left for food sits beside the camera.', sample: 'Look around with a sample month', own: 'Start with my own money', skip: 'Skip this', type: 'Type', speak: 'Speak', done: 'Done', back: 'Back',
-  listening: 'Listening', thinking: 'One second', again: 'Say it again', right: 'That’s right', ok: 'Continue', first: 'First', next: 'Next', add: 'Add', remove: 'Remove', undo: 'Undo',
+  mix: 'You can mix them in one sentence.', about: 'I show what a purchase does to the rest of your month, before you pay.', peek: 'When a food app opens, what’s left for food sits beside the camera.', sample: 'Look around with a sample month', own: 'Start with my own money', skip: 'Skip this', type: 'Type', retype: 'Type again', speak: 'Speak', done: 'Done', back: 'Back',
+  listening: 'Listening', thinking: 'One second', again: 'Say it again', right: 'That’s right', ok: 'Continue', add: 'Add', remove: 'Remove', undo: 'Undo',
   micOff: 'The microphone is off. You can type it here.', missed: 'I couldn’t hear that. You can type it here.',
   less: 'Less', more: 'More',
   row: { name: 'Saving for', why: 'In your words', by: 'By', amount: 'How much', payday: 'Salary day', pay: 'Salary', rent: 'Rent', family: 'Money for home', emi: 'EMI' },
@@ -60,8 +60,8 @@ const en: StartCopy = {
 };
 
 const hi: StartCopy = {
-  mix: 'इन्हें एक ही वाक्य में मिला सकते हैं।', about: 'पैसे देने से पहले दिखाएँगे कि बाकी महीने पर क्या असर होगा।', peek: 'फ़ूड ऐप खुलते ही कैमरे के पास दिखता है कि खाने के लिए कितने पैसे बाकी हैं।', sample: 'सैंपल महीने के साथ देखें', own: 'अपने पैसों से शुरू करें', skip: 'इसे छोड़ें', type: 'लिखें', speak: 'बोलें', done: 'हो गया', back: 'पीछे',
-  listening: 'सुन रहे हैं', thinking: 'एक पल', again: 'फिर से बोलें', right: 'सही है', ok: 'आगे बढ़ें', first: 'सबसे पहले', next: 'अब', add: 'जोड़ें', remove: 'हटाएँ', undo: 'वापस लें',
+  mix: 'इन्हें एक ही वाक्य में मिला सकते हैं।', about: 'पैसे देने से पहले दिखाएँगे कि बाकी महीने पर क्या असर होगा।', peek: 'फ़ूड ऐप खुलते ही कैमरे के पास दिखता है कि खाने के लिए कितने पैसे बाकी हैं।', sample: 'सैंपल महीने के साथ देखें', own: 'अपने पैसों से शुरू करें', skip: 'इसे छोड़ें', type: 'लिखें', retype: 'फिर से लिखें', speak: 'बोलें', done: 'हो गया', back: 'पीछे',
+  listening: 'सुन रहे हैं', thinking: 'एक पल', again: 'फिर से बोलें', right: 'सही है', ok: 'आगे बढ़ें', add: 'जोड़ें', remove: 'हटाएँ', undo: 'वापस लें',
   micOff: 'माइक बंद है। यहाँ लिख सकते हैं।', missed: 'सुनाई नहीं दिया। यहाँ लिख सकते हैं।',
   less: 'कम करें', more: 'बढ़ाएँ',
   row: { name: 'किसके लिए', why: 'आपके शब्दों में', by: 'कब तक', amount: 'कितने', payday: 'सैलरी की तारीख', pay: 'सैलरी', rent: 'किराया', family: 'घर के लिए', emi: 'किस्त' },
@@ -89,8 +89,8 @@ const hi: StartCopy = {
 };
 
 const mr: StartCopy = {
-  mix: 'एकाच वाक्यात मिसळल्या तरी चालेल.', about: 'पैसे देण्याआधी दाखवू, उरलेल्या महिन्यावर काय परिणाम होईल ते.', peek: 'फूड ॲप उघडताच खाण्यासाठी किती पैसे बाकी आहेत ते कॅमेऱ्याजवळ दिसतं.', sample: 'सॅम्पल महिना घेऊन बघा', own: 'माझ्या पैशांनी सुरुवात करा', skip: 'हे सोडा', type: 'लिहा', speak: 'बोला', done: 'झालं', back: 'मागे',
-  listening: 'ऐकत आहोत', thinking: 'एक क्षण', again: 'पुन्हा सांगा', right: 'बरोबर आहे', ok: 'पुढे चला', first: 'सगळ्यात आधी', next: 'आता', add: 'जोडा', remove: 'काढून टाका', undo: 'रद्द करा',
+  mix: 'एकाच वाक्यात मिसळल्या तरी चालेल.', about: 'पैसे देण्याआधी दाखवू, उरलेल्या महिन्यावर काय परिणाम होईल ते.', peek: 'फूड ॲप उघडताच खाण्यासाठी किती पैसे बाकी आहेत ते कॅमेऱ्याजवळ दिसतं.', sample: 'सॅम्पल महिना घेऊन बघा', own: 'माझ्या पैशांनी सुरुवात करा', skip: 'हे सोडा', type: 'लिहा', retype: 'पुन्हा लिहा', speak: 'बोला', done: 'झालं', back: 'मागे',
+  listening: 'ऐकत आहोत', thinking: 'एक क्षण', again: 'पुन्हा सांगा', right: 'बरोबर आहे', ok: 'पुढे चला', add: 'जोडा', remove: 'काढून टाका', undo: 'रद्द करा',
   micOff: 'माइक बंद आहे. इथे लिहिता येईल.', missed: 'ऐकू आलं नाही. इथे लिहिता येईल.',
   less: 'कमी करा', more: 'वाढवा',
   row: { name: 'कशासाठी', why: 'तुमच्या शब्दांत', by: 'कधीपर्यंत', amount: 'किती', payday: 'पगाराची तारीख', pay: 'पगार', rent: 'भाडं', family: 'घरासाठी', emi: 'कर्जाचा हप्ता' },

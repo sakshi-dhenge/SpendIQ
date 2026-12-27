@@ -65,12 +65,12 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
   const rows = all.filter((r) => r.value || r.id === open || (said && !ans.busy && r.id === 'rent'));
   const page = rows.length ? <Rows rows={rows} open={ans.busy ? undefined : open} onOpen={setOpen} lang={lang} still={still} /> : null;
 
-  const answering = ans.card(t.next, t.money, t.moneyHint);
-  if (answering) return { card: answering, page, foot: skip, back: ans.rest };
+  const answering = ans.card(undefined, t.money, t.moneyHint);
+  if (answering) return { ...answering, page, foot: skip, back: ans.rest };
   const extra = others.filter((o): o is Extract<Tell, { key: 'bill' }> => o.key === 'bill' && !(BILLS as readonly string[]).includes(o.subject));
   const bills = [...BILLS.flatMap((id) => (money[id] ? [{ id, amount: money[id] }] : [])), ...extra.map((o) => ({ id: o.subject, amount: o.value.amount }))];
   if (!said && !bills.length)
-    return { card: { at: missed ? 'missed' : 'ask', line: [t.next], title: <Big>{missed ? t.missedMoney : t.money}</Big>, below: <><Small>{missed ? t.missedMoneyNote : t.moneyNote}</Small>{ans.ways}</> }, page, foot: skip };
+    return { card: { at: missed ? 'missed' : 'ask', title: <Big>{missed ? t.missedMoney : t.money}</Big>, below: <Small>{missed ? t.missedMoneyNote : t.moneyNote}</Small> }, actions: ans.ways, page, foot: skip };
 
   const month = monthView(t, money.pay ?? 0, bills, goal);
   // A salary alone is enough to begin with.
@@ -85,7 +85,8 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
     ...extra,
   ]);
   return {
-    card: { at: v.title === t.only ? 'only' : 'month', line: v.line, title: <Big>{v.title}</Big>, strip: v.strip, marks: v.marks, below: <View style={{ gap: 14 }}>{v.note ? <Small>{v.note}</Small> : null}<Pair>{ans.again}<NightButton flex={1} kind="light" label={t.right} onPress={save} /></Pair></View> },
+    card: { at: v.title === t.only ? 'only' : 'month', line: v.line, title: <Big>{v.title}</Big>, strip: v.strip, marks: v.marks, below: v.note ? <Small>{v.note}</Small> : undefined },
+    actions: <Pair>{ans.again}<NightButton flex={1} kind="light" label={t.right} onPress={save} /></Pair>,
     page, foot: skip,
   };
 }

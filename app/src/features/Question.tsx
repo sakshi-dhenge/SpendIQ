@@ -17,7 +17,7 @@ import { useQuestion } from '../state/question.ts';
 import { useStore } from '../state/store.ts';
 import { T, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
-import { c, night } from '../ui/tokens.ts';
+import { c } from '../ui/tokens.ts';
 import { AskButton, AskCard, AskRow, AskTitle } from './AskCard.tsx';
 
 /** Where today's question goes on Home, if there is one. Choosing it counts as asking, so it waits until Home is in view. */
@@ -98,9 +98,9 @@ function Splits({ spend, usual, now }: { spend: Spend; usual: number; now: Date 
   const title = !people ? questionLine({ id: '', key: 'splits', subject: own.id }, lang, categories).title : people === 1 ? copy.allYours : copy.yourPart(spend.amount);
   const body = !people ? copy.usual(usual) : people === 1 ? copy.allYoursBody(w) : b.left < 0 ? copy.over(w, -b.left) : copy.leaves(w, b.left);
   const parts = [
-    { v: b.spent - spend.amount, colour: night.quiet, text: copy.before },
-    { v: spend.amount, colour: night.ink, text: copy.order },
-    { v: b.left, colour: night.ring, text: copy.left },
+    { v: b.spent - spend.amount, colour: 'quiet' as const, text: copy.before },
+    { v: spend.amount, colour: 'ink' as const, text: copy.order },
+    { v: b.left, colour: 'ring' as const, text: copy.left },
   ].filter((p) => p.v > 0);
   const bars = barsPerPart(parts);
   const marks = parts.map((p, i) => ({ text: p.text, bar: bars.slice(0, i).reduce((n, x) => n + x, 0), end: p.text === copy.left }));

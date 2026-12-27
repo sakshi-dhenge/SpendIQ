@@ -111,6 +111,8 @@ test('a spoken goal is read offline in English, Hinglish, Hindi and Marathi', ()
   const cases: [string, string, number | undefined, string | undefined, boolean][] = [
     ['A trip to Goa by February, 22,000', 'Goa', 22000, '2027-02-28', true],
     ['iPhone 17 for 80,000 by next December', 'iPhone 17', 80000, '2027-12-31', true],
+    ['Royal Enfield, 90000 by december next year', 'Royal Enfield', 90000, '2027-12-31', true],
+    ['अगले साल मार्च तक स्कूटी, 80000', 'स्कूटी', 80000, '2027-03-31', true],
     ['my sister’s wedding by 15 March, 2 lakh', 'Sister’s wedding', 200000, '2027-03-15', true],
     ['February tak college friends ke saath Goa jana hai, baees hazaar', 'Goa', 22000, '2027-02-28', true],
     ['मुझे फ़रवरी तक दोस्तों के साथ गोवा जाना है, करीब बाईस हज़ार', 'गोवा', 22000, '2027-02-28', true],

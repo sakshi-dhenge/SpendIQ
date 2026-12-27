@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { night } from '../ui/tokens.ts';
+import type { Tone } from '../ui/tokens.ts';
 import { BARS, barShape, barsPerPart, type StripMode } from './strip.ts';
 
 const all = (s: StripMode, width = 300) => Array.from({ length: BARS }, (_, i) => barShape(s, i, width));
 
 const shown = (left: number, take: number, limit = 6000) => {
   const colours = all({ m: 'left', left: left / limit, take: take / limit, slim: false }).map((x) => x.colour);
-  return [night.idle, night.low, night.ink].map((c) => colours.filter((x) => x === c).length);
+  return ['spent', 'low', 'left'].map((c) => colours.filter((x) => x === c).length);
 };
 
 test('the budget is spent, then what this takes, then what stays', () => {
   assert.deepEqual(shown(840, 500), [31, 3, 2]);
   const colours = all({ m: 'left', left: 0.5, take: 0.25, slim: true }).map((x) => x.colour);
-  assert.deepEqual([colours[0], colours[17], colours[18], colours[26], colours[27], colours[35]], [night.idle, night.idle, night.low, night.low, night.ink, night.ink]);
+  assert.deepEqual([colours[0], colours[17], colours[18], colours[26], colours[27], colours[35]], ['spent', 'spent', 'low', 'low', 'left', 'left']);
 });
 
 test('a small purchase always shows, and so does the little that stays', () => {
@@ -33,13 +33,14 @@ test('the budget and the voice share their places, so one grows into the other',
 });
 
 test('even a small skip is seen on the goal', () => {
-  const fresh = (add: number) => all({ m: 'goal', base: 0.41, add }).filter((x) => x.colour === night.saved).length;
+  const fresh = (add: number) => all({ m: 'goal', base: 0.41, add }).filter((x) => x.colour === 'saved').length;
   assert.equal(fresh(0.002), 1);
   assert.ok(fresh(0.2) > 5);
 });
 
 test('the parts of a month share every bar, fill the card, and even a small one is seen', () => {
-  const parts = [1850, 12000, 10825, 30325].map((v) => ({ v, colour: `part ${v}` }));
+  const jobs: (keyof Tone)[] = ['quiet', 'sub', 'saved', 'ink'];
+  const parts = [1850, 12000, 10825, 30325].map((v, i) => ({ v, colour: jobs[i] }));
   assert.equal(barsPerPart(parts).reduce((a, b) => a + b, 0), BARS);
   assert.ok(barsPerPart(parts).every((n) => n >= 1));
   const b = all({ m: 'split', parts });

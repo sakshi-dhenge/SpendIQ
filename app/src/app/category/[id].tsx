@@ -57,7 +57,7 @@ export default function CategoryScreen() {
         value={Math.abs(left)} quick={!!read} color={left < 0 || (!read && b.tone !== 'ok') ? c.low : c.ink}
         label={past ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
       <View style={{ paddingTop: 22, paddingBottom: 14 }}>
-        <MonthLine pace={pace} words={home.pace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
+        <MonthLine pace={pace} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
       </View>
       <View>
         <Row

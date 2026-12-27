@@ -1,12 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
 import { firstBudgets } from '../core/budgets.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
+import { Segments, Tick, Whisper } from '../features/Open.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
 import { usePermissions } from '../features/start/usePermissions.ts';
 import { guard } from '../guard';
@@ -15,34 +17,45 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Amount, Badge, Button, Card, noOutline, T, Tap } from '../ui/kit.tsx';
+import { Amount, Button, Chip, noOutline, Row, Section, T, Tap } from '../ui/kit.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { c, deva, font, radius } from '../ui/tokens.ts';
+import { c, deva, font } from '../ui/tokens.ts';
 
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
 const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
 
+/** A quiet filled box to type in. Its ring fades in over it, so nothing inside moves when it is chosen. */
+function Box({ label, focus, children }: { label: string; focus: boolean; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <T size="small" color={c.sub}>{label}</T>
+      <View style={{ height: 56, borderRadius: 16, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', gap: 1, paddingHorizontal: 16 }}>
+        {children}
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, opacity: focus ? 1 : 0, transitionProperty: 'opacity', transitionDuration: 120 }]} />
+      </View>
+    </View>
+  );
+}
+const typed = { flex: 1, minWidth: 0, height: 56, padding: 0, fontSize: 18, color: c.ink } as const;
+
 function Field({ label, value, onChange, unit, hint, rupee = true }: { label: string; value: number; onChange: (n: number) => void; unit?: string; hint?: string; rupee?: boolean }) {
   const [focus, setFocus] = useState(false);
   return (
-    <View style={{ gap: 6 }}>
-      <T color={c.sub} style={{ fontSize: 14 }}>{label}</T>
-      <View style={{ height: 54, borderRadius: radius.button, borderWidth: focus ? 2 : 1, borderColor: focus ? c.ink : c.step, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: focus ? 15 : 16 }}>
-        {rupee ? <T w="s" size="big">₹</T> : null}
-        <TextInput
-          accessibilityLabel={label}
-          value={grouped(value)}
-          onChangeText={(s) => onChange(digits(s))}
-          onFocus={() => setFocus(true)}
-          onBlur={() => setFocus(false)}
-          keyboardType="number-pad"
-          placeholder={hint}
-          placeholderTextColor={c.sub}
-          style={[{ flex: 1, minWidth: 0, padding: 0, fontFamily: font.s, fontSize: 18, color: c.ink }, noOutline]}
-        />
-        {unit ? <T w="m" color={c.sub} style={{ fontSize: 14 }}>{unit}</T> : null}
-      </View>
-    </View>
+    <Box label={label} focus={focus}>
+      {rupee ? <T w="s" size="big" color={value ? c.ink : c.faint}>₹</T> : null}
+      <TextInput
+        accessibilityLabel={label}
+        value={grouped(value)}
+        onChangeText={(s) => onChange(digits(s))}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
+        keyboardType="number-pad"
+        placeholder={hint}
+        placeholderTextColor={c.faint}
+        style={[typed, { fontFamily: font.s }, noOutline]}
+      />
+      {unit ? <T size="small" color={c.sub}>{unit}</T> : null}
+    </Box>
   );
 }
 
@@ -63,32 +76,24 @@ function Permissions() {
   return (
     <>
       {ios ? <AutomationSteps /> : null}
-      <Card style={{ paddingHorizontal: 16 }}>
+      <View>
         {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live') && !(ios && n.id === 'usage')).map((n, i) => {
           const on = state[n.id] === 'granted';
           const { title, note } = t[n.id];
           return (
-            <View key={n.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
-              <Badge icon={n.icon} />
-              <View style={{ flex: 1 }}><T w="m">{title}</T><T size="small" color={c.sub}>{note}</T></View>
-              <Tap accessibilityLabel={on ? t.allowedLabel(title) : t.allowLabel(title)} disabled={on && !simulated} onPress={() => void ask(n.id)} style={{ width: 82, minHeight: 44, borderRadius: 12, backgroundColor: on ? c.savedSoft : c.ink, alignItems: 'center', justifyContent: 'center' }}>
-                <T w="s" color={on ? c.saved : '#fff'} style={{ fontSize: 14 }}>{on ? t.allowed : t.allow}</T>
-              </Tap>
-            </View>
+            <Row
+              key={n.id} first={!i} icon={n.icon} title={title} note={note}
+              right={on ? (
+                <Tap accessibilityLabel={t.allowedLabel(title)} disabled={!simulated} onPress={() => void ask(n.id)} style={{ minHeight: 44, paddingLeft: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Icon name="check" size={16} weight={2.1} /><T w="m" style={{ fontSize: 15, lineHeight: 20 }}>{t.allowed}</T>
+                </Tap>
+              ) : <Chip label={t.allow} said={t.allowLabel(title)} onPress={() => void ask(n.id)} />} />
           );
         })}
-      </Card>
-      {!simulated && shown ? (
-        <Tap onPress={() => void guard.preview('food')} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.show}</T></Tap>
-      ) : null}
-      {native && onePlus ? (
-        <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{t.onePlus}</T>
-      ) : null}
-      {ios ? <TryIt /> : (
-        <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>
-          {simulated ? t.preview : t.restricted}
-        </T>
-      )}
+        {!simulated && shown ? <Row title={t.show} onPress={() => void guard.preview('food')} /> : null}
+      </View>
+      {native && onePlus ? <T size="small" color={c.sub} style={{ marginTop: 8 }}>{t.onePlus}</T> : null}
+      {ios ? <TryIt /> : simulated ? <Whisper>{t.preview}</Whisper> : <T size="small" color={c.sub} style={{ marginTop: 8 }}>{t.restricted}</T>}
     </>
   );
 }
@@ -111,8 +116,8 @@ function Page({ title, note, children, save }: { title: string; note: string; ch
     <Screen
       title={title}
       back
-      pinned={save ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 20) }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
-      <T color={c.sub} style={{ fontSize: 16, lineHeight: 23, paddingHorizontal: 4, marginTop: -6, marginBottom: 4 }}>{note}</T>
+      pinned={save ? <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 16), backgroundColor: c.page }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
+      <T color={c.sub} style={{ marginBottom: 8 }}>{note}</T>
       {children}
     </Screen>
   );
@@ -135,12 +140,13 @@ function Pay() {
       <Field label={t.pay} value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint={t.payHint} />
       <Field label={t.hours} value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit={t.hoursUnit} rupee={false} />
       <Field label={t.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.rentHint} />
+      {/* What the numbers are for, said with their own numbers. */}
       {hour ? (
-        <Card style={{ padding: 18, gap: 8, marginTop: 4 }}>
-          <T color={c.sub} style={{ fontSize: 14 }}>{t.hourIs(hour)}</T>
-          <T w="s" style={{ fontSize: 23, lineHeight: 30, letterSpacing: -0.5 }}>{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
-          <T color={c.sub}>{t.promise}</T>
-        </Card>
+        <View style={{ gap: 6, paddingTop: 16 }}>
+          <T size="small" color={c.sub}>{t.hourIs(hour)}</T>
+          <T size="h1" w="s">{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
+          <T size="small" color={c.sub}>{t.promise}</T>
+        </View>
       ) : null}
     </Page>
   );
@@ -154,6 +160,7 @@ function GoalPage() {
   const [d, setD] = useState(s.goal);
   const set = (g: Partial<typeof d>) => setD((x) => ({ ...x, ...g }));
   const plan = monthlyPlan(d);
+  const [naming, setNaming] = useState(false);
   const keep = () => {
     // A new goal after a finished one starts from zero.
     const fresh = was.reached && (was.goal.name !== d.name || was.goal.target !== d.target);
@@ -161,24 +168,21 @@ function GoalPage() {
   };
   return (
     <Page title={t.title} note={t.note} save={{ blocked: !d.name.trim() || !hasGoal(d), keep }}>
-      <View style={{ gap: 6 }}>
-        <T color={c.sub} style={{ fontSize: 14 }}>{t.name}</T>
-        <TextInput accessibilityLabel={t.nameLabel} value={d.name} onChangeText={(name) => set({ name: name.slice(0, 28) })} placeholder={t.nameHint} placeholderTextColor={c.sub} style={[{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: lang === 'en-IN' ? font.s : deva.s, fontSize: 18, color: c.ink }, noOutline]} />
-      </View>
+      <Box label={t.name} focus={naming}>
+        <TextInput accessibilityLabel={t.nameLabel} value={d.name} onChangeText={(name) => set({ name: name.slice(0, 28) })} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)} placeholder={t.nameHint} placeholderTextColor={c.faint} style={[typed, { fontFamily: lang === 'en-IN' ? font.s : deva.s }, noOutline]} />
+      </Box>
       <Field label={t.amount} value={d.target} onChange={(target) => set({ target })} />
-      <View style={{ gap: 6 }}>
-        <T color={c.sub} style={{ fontSize: 14 }}>{t.when}</T>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
-          {[60, 90, 180, 365].map((n) => {
-            const on = d.planDays === n;
-            return <Tap key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => set({ planDays: n })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{n === 365 ? t.year : t.months(Math.round(n / 30))}</T></Tap>;
-          })}
-        </View>
+      <View style={{ gap: 8 }}>
+        <T size="small" color={c.sub}>{t.when}</T>
+        {/* Four lengths of the same thing, so they sit in one line and the choice slides between them. */}
+        <Segments options={[60, 90, 180, 365].map((n): [number, string] => [n, n === 365 ? t.year : t.months(Math.round(n / 30))])} value={d.planDays} onPick={(planDays) => set({ planDays })} />
       </View>
-      {plan ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
-        <T color={c.sub} style={{ fontSize: 14 }}>{t.worksOut}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={plan} size="title" w="s" /><T color={c.sub}>{t.aMonth}</T></View>
-      </Card> : null}
+      {plan ? (
+        <View style={{ paddingTop: 16 }}>
+          <T size="small" color={c.sub}>{t.worksOut}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}><Amount value={plan} size="title" w="s" /><T w="m" style={{ fontSize: 17, lineHeight: 23 }}>{t.aMonth}</T></View>
+        </View>
+      ) : null}
     </Page>
   );
 }
@@ -190,25 +194,16 @@ function Apps() {
   const t = copy.setup;
   return (
     <Page title={t.apps.title} note={t.apps.note}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' }}>
-        {WATCHABLE.map((a) => {
+      <View>
+        {WATCHABLE.map((a, i) => {
           const on = s.profile.watchedApps.includes(a.pkg);
           const k = s.categories.find((x) => x.id === a.categoryId);
-          return (
-            <Tap key={a.pkg} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} style={{ width: '48.8%', minHeight: 64, borderRadius: radius.card, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.step, paddingHorizontal: on ? 13 : 14, flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}><T w="s">{a.name}</T><T size="small" color={c.sub}>{(k ? categoryWords(lang, k) : otherWords(lang)).name}</T></View>
-              {on ? <Icon name="check" size={18} weight={2.25} /> : null}
-            </Tap>
-          );
+          return <Row key={a.pkg} first={!i} role="checkbox" on={on} right={<Tick on={on} />} title={a.name} note={(k ? categoryWords(lang, k) : otherWords(lang)).name} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} />;
         })}
       </View>
-      <Tap onPress={() => router.push('/setup?step=6')}>
-        <Card style={{ paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Badge icon="phone" />
-          <View style={{ flex: 1 }}><T w="m">{t.needs.title}</T><T size="small" color={c.sub}>{t.needs.note}</T></View>
-          <Icon name="next" size={18} color={c.sub} />
-        </Card>
-      </Tap>
+      <Section>
+        <Row first title={t.needs.title} note={t.needs.note} onPress={() => router.push('/setup?step=6')} />
+      </Section>
     </Page>
   );
 }

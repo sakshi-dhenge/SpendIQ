@@ -10,6 +10,8 @@ const pays = (one: { order: string; ride: string; pay: string }) => (kind: Kind,
 const en = {
   title: 'Where it went',
   all: 'See every place',
+  /** The parts too small for a line of their own. */
+  rest: 'Everything else',
   none: 'Nothing spent yet this month',
   spentIn: (month: string) => `spent in ${month}`,
   times: (kind: Kind, n: number) => count(n, ORDERS.includes(kind) ? 'order' : kind === 'cab' ? 'ride' : 'payment'),
@@ -38,6 +40,7 @@ export type WhereCopy = typeof en;
 const hi: WhereCopy = {
   title: 'पैसा कहाँ गया',
   all: 'हर जगह देखें',
+  rest: 'बाकी सब',
   none: 'इस महीने अभी कुछ ख़र्च नहीं हुआ',
   spentIn: (month) => `${month} में ख़र्च`,
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
@@ -63,6 +66,7 @@ const hi: WhereCopy = {
 const mr: WhereCopy = {
   title: 'पैसे कुठे गेले',
   all: 'सगळ्या जागा पाहा',
+  rest: 'बाकी सगळं',
   none: 'या महिन्यात अजून काही खर्च नाही',
   spentIn: (month) => `${month}मध्ये खर्च`,
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),

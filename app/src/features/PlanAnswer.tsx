@@ -29,9 +29,9 @@ function Budget({ plan, own, still, lang }: { plan: Plan; own: Category; still: 
   const spent = total - want.amount - left;
   const what = want.item ? planCopy[lang].forItem(want.item) : categoryWords(lang, own).for;
   const parts = [
-    ...(spent ? [{ color: tone.idle, text: say.spent(spent) }] : []),
+    ...(spent ? [{ color: tone.spent, text: say.spent(spent) }] : []),
     { color: tone.low, text: say.takes(want.amount, what) },
-    ...(left ? [{ color: tone.ink, text: say.stays(left) }] : []),
+    ...(left ? [{ color: tone.left, text: say.stays(left) }] : []),
   ];
   return (
     <View accessible accessibilityLabel={parts.map((x) => x.text).join(', ')} style={{ gap: 12 }}>
@@ -70,17 +70,20 @@ export function PlanAnswer({ a, plan, still, lang, children }: { lang: Lang; a: 
   const short = useWindowDimensions().height < 780;
   const [did, setDid] = useState<string>();
   const [back, setBack] = useState(false);
+  // Setting the money aside is the point of it, not one of the changes.
+  const others = plan.steps.filter((s) => s.do !== 'set_aside');
+  const changes = others.length ? others : plan.steps;
   const own = cats.find((c) => c.id === plan.want.categoryId)!;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: short ? 16 : 22, paddingBottom: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ marginTop: -8 }} contentContainerStyle={{ gap: short ? 16 : 22, paddingTop: 8, paddingBottom: 16 }}>
         <Rise still={still}>
           <T w="s" accessibilityRole="header" accessibilityLiveRegion="polite" color={tone.ink} style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1 }}>{a.headline}</T>
         </Rise>
         {plan.steps.length ? <Budget lang={lang} plan={plan} own={own} still={still} /> : null}
         {plan.steps.length ? (
           <View style={{ gap: 14 }}>
-            {plan.steps.map((s, i) => {
+            {changes.map((s, i) => {
               const line = stepLine(s, cats, lang);
               return (
                 <View key={i} style={{ flexDirection: 'row', gap: 12 }}>

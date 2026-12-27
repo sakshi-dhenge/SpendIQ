@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState } from 'react-native';
 import { clock } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
 import { guard } from '../guard';
@@ -7,7 +7,7 @@ import { checkMessages, useMessageStatus } from '../guard/messages.ts';
 import type { PermissionState } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
-import { Badge, Card, T, Tap, Toggle } from '../ui/kit.tsx';
+import { Row, T } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 /** The switch for reading payments from bank messages. Only the Android build made with SPENDIQ_SMS=1 shows it. */
@@ -42,13 +42,8 @@ export function BankMessages() {
     : added ? t.added(added)
     : messagesReadAt ? t.nothingNew(clock(new Date(messagesReadAt), lang)) : t.what;
   return (
-    <Card style={{ paddingHorizontal: 16 }}>
-      <Tap accessibilityRole="switch" accessibilityLabel={`${t.title}. ${note}`} accessibilityState={{ checked: on, disabled: demo }} aria-checked={on} disabled={demo} onPress={() => void toggle()} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 }}>
-        <Badge icon="message" />
-        <View style={{ flex: 1 }}><T w="m">{t.title}</T><T size="small" color={c.sub}>{note}</T></View>
-        <Toggle on={on} />
-      </Tap>
-      {on || demo ? null : <T size="small" color={c.sub} style={{ borderTopWidth: 1, borderColor: c.line, paddingVertical: 12 }}>{t.privacy}</T>}
-    </Card>
+    <Row
+      first icon="message" title={t.title} note={note} label={`${t.title}. ${note}`} on={on} onPress={demo ? undefined : () => void toggle()}
+      below={on || demo ? undefined : <T size="small" color={c.sub}>{t.privacy}</T>} />
   );
 }

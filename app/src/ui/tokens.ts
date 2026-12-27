@@ -27,11 +27,16 @@ export const night = {
   sub: '#a6aeaa',
   line: '#2a2f2c',
   button: '#242927',
+  /** Something in a list that can be picked. */
+  row: '#242927',
   ring: '#333936',
   saved: '#5fd99c',
   savedInk: '#06170e',
   low: '#f0b45c',
   idle: '#454c48',
+  /** A budget in ticks: on black the money that is left is lit, like a charge. */
+  spent: '#454c48',
+  left: '#f3f5f4',
   /** On `ink`. */
   onInk: '#111413',
   /** Money or hours that are only there for comparison. */
@@ -47,14 +52,19 @@ export type Tone = Record<keyof typeof night, string>;
 export const air: Tone = {
   bg: 'transparent',
   ink: c.ink,
-  sub: '#2f343e',
-  line: '#d8dce3',
-  button: 'rgba(255,255,255,0.72)',
+  sub: '#242933',
+  line: '#c6ccd6',
+  /** Seen on the sky and also on the white it ends in. */
+  button: 'rgba(20,22,28,0.06)',
+  row: 'rgba(255,255,255,0.78)',
   ring: '#cfd3db',
   saved: c.saved,
   savedInk: '#ffffff',
-  low: c.low,
+  low: '#7a4000',
   idle: 'rgba(20,22,28,0.2)',
+  /** As on Home, where dark ticks are money that has gone. */
+  spent: 'rgba(20,22,28,0.8)',
+  left: 'rgba(20,22,28,0.22)',
   onInk: '#ffffff',
   quiet: '#a3a8b2',
   track: 'rgba(20,22,28,0.07)',

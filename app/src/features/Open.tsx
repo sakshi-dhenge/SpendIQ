@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { feedback, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { Rolling } from '../ui/Rolling.tsx';
 import { c } from '../ui/tokens.ts';
 
@@ -86,12 +86,14 @@ export function Turn({ open }: { open: boolean }) {
 }
 
 /** A row of the page that opens to what can be done about it. It keeps the measures of `Row`, and what opens sits under its words. */
-export function OpenRow({ icon, title, note, right, open, onPress, first, label, hint, always, children }: {
+export function OpenRow({ icon, title, note, right, open, onPress, first, label, hint, always, tucked, children }: {
   icon?: IconName | ReactNode; title: ReactNode; note?: ReactNode; right?: ReactNode; open: boolean;
   /** Left out, the row can't be opened and shows no arrow. */
   onPress?: () => void; first?: boolean; label?: string; hint?: string;
   /** Stays under the words, open or not. */
-  always?: ReactNode; children?: ReactNode;
+  always?: ReactNode;
+  /** The note draws the arrow, so the amount stays in line with those of rows that don't open. */
+  tucked?: boolean; children?: ReactNode;
 }) {
   const say = (x: ReactNode, big: boolean) => (typeof x === 'string' ? big ? <T w="m" style={{ letterSpacing: -0.15 }}>{x}</T> : <T size="small" color={c.sub}>{x}</T> : x);
   return (
@@ -104,7 +106,7 @@ export function OpenRow({ icon, title, note, right, open, onPress, first, label,
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 13 }}>
           <View style={{ flex: 1, gap: 1 }}>{say(title, true)}{note ? say(note, false) : null}</View>
           {right}
-          {onPress ? <Turn open={open} /> : null}
+          {onPress && !tucked ? <Turn open={open} /> : null}
         </Tap>
         {always}
         <Unfold open={open}>{children}</Unfold>
@@ -132,3 +134,37 @@ export const Quiet = ({ label, onPress, color = c.ink, said }: { label: string; 
 
 /** Said once, at the foot of a page that shows made-up or simulated things. */
 export const Whisper = ({ children }: { children: string }) => <T size="small" color={c.sub} style={{ marginTop: 20 }}>{children}</T>;
+
+/** Chosen or not, for a row that can be ticked. */
+export const Tick = ({ on }: { on: boolean }) => (
+  <Animated.View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.step, backgroundColor: on ? c.ink : c.page, alignItems: 'center', justifyContent: 'center', transitionProperty: ['backgroundColor', 'borderColor'], transitionDuration: 160 }}>
+    <Animated.View style={{ opacity: on ? 1 : 0, transform: [{ scale: on ? 1 : 0.6 }], transitionProperty: ['opacity', 'transform'], transitionDuration: 180, transitionTimingFunction: 'ease-out' }}><Icon name="check" size={14} color="#fff" weight={2.4} /></Animated.View>
+  </Animated.View>
+);
+
+const INSET = 3;
+
+/** One of a few, all in view. The white thumb slides to the one that is chosen. */
+export function Segments<V extends string | number>({ options, value, onPick }: { options: [V, string][]; value: V; onPick: (v: V) => void }) {
+  const still = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const found = options.findIndex(([v]) => v === value);
+  const at = Math.max(0, found);
+  const x = useSharedValue(at);
+  useEffect(() => { x.value = still ? at : withSpring(at, { damping: 26, stiffness: 320, mass: 0.8 }); }, [at, still, x]);
+  const each = (width - INSET * 2) / options.length;
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * each }] }), [each]);
+  return (
+    <View accessibilityRole="radiogroup" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: 50, borderRadius: 17, backgroundColor: c.card, padding: INSET, flexDirection: 'row' }}>
+      {width && found >= 0 ? <Animated.View style={[{ position: 'absolute', top: INSET, left: INSET, width: each, height: 44, borderRadius: 14, backgroundColor: c.page, boxShadow: '0 1px 3px rgba(20,22,28,.12), 0 0 0 0.5px rgba(20,22,28,.05)' }, thumb]} /> : null}
+      {options.map(([v, name]) => {
+        const on = v === value;
+        return (
+          <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); onPick(v); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <T w={on ? 's' : 'm'} color={on ? c.ink : c.sub} style={{ fontSize: 15, lineHeight: 20 }}>{name}</T>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}

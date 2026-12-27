@@ -15,6 +15,9 @@ import { Screen } from '../ui/Screen.tsx';
 import { COLUMN, Row, Section, T } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
+/** Days until a charge leaves, from when it is worth a decision today. */
+const SOON = 2;
+
 const useWhen = () => {
   const say = useCopy().copy.repeats;
   return (u: Upcoming) => (u.inDays === 0 ? say.today : u.inDays === 1 ? say.tomorrow : say.around(u.on));
@@ -35,8 +38,8 @@ export default function Repeats() {
   const all = upcoming(spends, t).map((u) => ({ u, now: standing(u, choices) }));
   const live = all.filter((x) => x.now !== 'cancelled');
   const cancelled = all.filter((x) => x.now === 'cancelled');
-  // The one worth deciding now gets the page's one surface: the first that can be stopped and hasn't been answered.
-  const lead = live.find((x) => !mustPay(x.u, profile.rent) && x.now !== 'kept');
+  // The one to decide now gets the page's one surface: a charge that can be stopped and leaves within two days, or one they went to cancel.
+  const lead = live.find((x) => !mustPay(x.u, profile.rent) && (x.now === 'asking' || (x.now === 'open' && x.u.inDays <= SOON)));
   const list = live.filter((x) => x !== lead);
   const [open, setOpen] = useState<string>();
   const total = monthlyTotal(live.map((x) => x.u));
@@ -72,7 +75,7 @@ function Leading({ u, now, opened }: { u: Upcoming; now: Standing; opened?: Date
     <Suggestion>
       <View style={{ gap: 5, paddingHorizontal: 10 }}>
         {/* Money leaves within two days: the one place on this page for amber. */}
-        <T size="small" w={u.inDays <= 2 ? 'm' : 'r'} color={u.inDays <= 2 ? c.low : c.sub}>{[when(u), u.every !== 'month' && copy.repeats.every[u.every]].filter(Boolean).join(', ')}</T>
+        <T size="small" w={u.inDays <= SOON ? 'm' : 'r'} color={u.inDays <= SOON ? c.low : c.sub}>{[when(u), u.every !== 'month' && copy.repeats.every[u.every]].filter(Boolean).join(', ')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
           <T w="s" style={{ flex: 1, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{u.merchant}</T>
           <T w="s" style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{rupees(u.amount)}</T>
@@ -96,7 +99,7 @@ function Line({ u, now, first, fixed, opened, open, onOpen }: { u: Upcoming; now
   const words = asking ? { title: t.asked, body: t.askedBody } : steps;
   // Once a charge is kept, only the way out is left.
   const shown: Choice[] = now === 'kept' && !steps ? choices.slice(1) : choices;
-  const soon = u.inDays <= 2 && now !== 'kept';
+  const soon = u.inDays <= SOON && now !== 'kept';
   const acts = (
     <View style={{ gap: 10, paddingBottom: 16 }}>
       {words ? <View style={{ gap: 2 }}><T w="m">{words.title}</T><T size="small" color={c.sub}>{words.body}</T></View> : since(opened) ? <T size="small" color={c.sub}>{since(opened)}</T> : null}

@@ -8,7 +8,7 @@ import { aboutCopy } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { T, Tap } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
-import { c } from '../../ui/tokens.ts';
+import { air, c } from '../../ui/tokens.ts';
 import { AmountEdit, DayEdit, Rows, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
 import { Pair } from './useAnswer.tsx';
@@ -87,7 +87,7 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
   };
   const rowsBelow = (
     <View style={{ gap: 8 }}>
-      {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 2, paddingBottom: 2 }}>{from}</T> : null}
+      {live.length ? <T color={air.sub} style={{ fontSize: 14, paddingHorizontal: 2, paddingBottom: 2 }}>{from}</T> : null}
       <Rows rows={rows} open={open} onOpen={setOpen} lang={lang} still={still} />
     </View>
   );
@@ -96,16 +96,14 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
     return {
       card: {
         at: `who-${who.payee}`, line: v.line, title: <Big>{t.who(rupees(who.ifYes.value.amount), who.payee)}</Big>,
-        below: (
-          <View style={{ gap: 14 }}>
-            <Small>{t.source(who.events, who.ifYes.value.day)}</Small>
+        below: <Small>{t.source(who.events, who.ifYes.value.day)}</Small>,
+      },
+      actions: (
             <View style={{ gap: 8 }}>
               <Pair><NightButton flex={1} label={t.whoFamily} onPress={() => place('family')} /><NightButton flex={1} kind="light" label={t.whoRent} onPress={() => place('rent')} /></Pair>
               <NightButton label={t.whoNeither} onPress={neither} />
             </View>
-          </View>
-        ),
-      },
+      ),
       page: rowsBelow, foot,
     };
   }
@@ -113,8 +111,9 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
     card: {
       at: live.length ? 'month' : 'empty', line: v.line, strip: v.strip, marks: v.marks,
       title: <Big>{live.length ? v.title : t.gone}</Big>,
-      below: <View style={{ gap: 14 }}>{live.length && v.note ? <Small>{v.note}</Small> : null}<NightButton kind="light" label={live.length ? t.looksRight : t.ok} onPress={agree} /></View>,
+      below: live.length && v.note ? <Small>{v.note}</Small> : undefined,
     },
+    actions: <NightButton kind="light" label={live.length ? t.looksRight : t.ok} onPress={agree} />,
     page: rowsBelow,
     foot,
   };

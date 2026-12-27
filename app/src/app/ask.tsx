@@ -50,7 +50,7 @@ function Headline({ a, small }: { a: AskAnswer; small?: boolean }) {
   const big = a.after ? (small ? 36 : 64) : small ? 22 : 30;
   return (
     <View style={{ gap: 2 }}>
-      <T w="s" color={a.tone === 'saved' ? tone.saved : a.tone === 'low' ? tone.low : tone.ink} style={{ fontSize: big, lineHeight: Math.round(big * (a.after ? 1.1 : 1.22)), letterSpacing: -big * (a.after ? 0.045 : 0.032) }}>{a.headline}</T>
+      <T w="s" color={a.tone === 'low' ? tone.low : tone.ink} style={{ fontSize: big, lineHeight: Math.round(big * (a.after ? 1.1 : 1.22)), letterSpacing: -big * (a.after ? 0.045 : 0.032) }}>{a.headline}</T>
       {a.after ? <T w="m" color={tone.ink} style={{ fontSize: 17, lineHeight: 23 }}>{a.after}</T> : null}
     </View>
   );
@@ -138,14 +138,14 @@ export default function Ask() {
   const open = useSharedValue(0);
 
   useEffect(() => {
-    if (page) open.value = withTiming(1, { duration: reduced ? 0 : 520, easing: Easing.bezier(0.3, 0, 0.1, 1) });
+    if (page) open.value = withTiming(1, { duration: reduced ? 0 : 560, easing: Easing.bezier(0.3, 0, 0.1, 1) });
   }, [!page, open, reduced]);
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const close = () => {
     turn.current++;
     coach.hush();
     if (reduced) return leave();
-    open.value = withTiming(0, { duration: 300, easing: Easing.bezier(0.4, 0, 0.6, 1) }, () => scheduleOnRN(leave));
+    open.value = withTiming(0, { duration: 340, easing: Easing.bezier(0.4, 0, 0.6, 1) }, () => scheduleOnRN(leave));
   };
   const shut = useRef(close);
   shut.current = close;
@@ -196,8 +196,8 @@ export default function Ask() {
     // What is left of the sentence is read on the phone: the server answered for all of it.
     const heard = found ? found.rest : r.heard;
     const [route, ...more] = (found ? routesOffline(heard, s.categories) : [r.route, ...(r.more ?? [])]).map((x) => settle(x, heard, found ? undefined : last.current, now(), s.categories))
-      // Two parts can turn out to ask one thing: "Uber and DMart".
-      .filter((x, i, all) => x.kind === 'log' || all.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i);
+      // Two parts can turn out to ask one thing: "Uber and DMart". And adding a spend already says what its budget has left.
+      .filter((x, i, all) => (x.kind === 'category_left' ? !all.some((y) => y.kind === 'log' && y.categoryId === x.categoryId) : true) && (x.kind === 'log' || all.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i));
     if (found && route.kind === 'unknown') return;
     last.current = route;
     if (route.kind === 'shop') return setShop(mine);
@@ -263,10 +263,9 @@ export default function Ask() {
   // A phone can take a moment to open the microphone, and words said before that would be lost.
   const hearing = listening && (!live || ear.on);
   const { ink, sub } = air;
-  const answered = !!(a || left);
   const examples = (
     <View>
-      {ideas.filter((x) => x !== asked).slice(0, answered || shop ? 1 : 3).map((x, i) => (
+      {ideas.filter((x) => x !== asked).slice(0, shop ? 1 : 3).map((x, i) => (
         <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ minHeight: 54, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: c.edge, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <T w="m" color={ink} style={{ flex: 1, letterSpacing: -0.15 }}>{x}</T>
           <Icon name="next" size={16} color={c.faint} />
@@ -314,7 +313,7 @@ export default function Ask() {
   const pad = Math.max(inset.bottom, 14);
   const composer = typing ? (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: MIC }}>
-      <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={() => (draft.trim() ? void ask({ kind: 'text', text: draft }) : setTyping(false))} placeholder={ideas.find((x) => x !== asked) ?? copy.ask.type} placeholderTextColor={c.faint} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: 28, borderWidth: 1, borderColor: c.edge, backgroundColor: c.page, paddingHorizontal: 20, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: ink }, noOutline]} />
+      <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={() => (draft.trim() ? void ask({ kind: 'text', text: draft }) : setTyping(false))} placeholder={copy.ask.typeLabel} placeholderTextColor={c.faint} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: 28, borderWidth: 1, borderColor: c.edge, backgroundColor: c.page, paddingHorizontal: 20, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: ink }, noOutline]} />
       <Tap accessibilityLabel={draft.trim() ? copy.ask.typeLabel : copy.close} onPress={() => (draft.trim() ? void ask({ kind: 'text', text: draft }) : setTyping(false))} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: draft.trim() ? ink : c.card, alignItems: 'center', justifyContent: 'center' }}><Icon name={draft.trim() ? 'send' : 'mic'} size={23} color={draft.trim() ? '#fff' : ink} /></Tap>
     </View>
   ) : (
@@ -331,7 +330,7 @@ export default function Ask() {
   return (
     <ToneContext value={air}>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
-        {page ? <Bloom open={open} x={page.width / 2} y={page.height - pad - MIDDLE} width={page.width} height={page.height} colour={sky.tint}><Sky part={sky.part} /></Bloom> : null}
+        {page ? <Bloom open={open} x={page.width / 2} y={page.height - pad - MIDDLE} width={page.width} height={page.height}><Sky part={sky.part} /></Bloom> : null}
         <View style={{ flex: 1, maxHeight: keyboard.open ? keyboard.bottom : undefined, paddingTop: Math.max(inset.top, 12) + 24, paddingBottom: keyboard.open ? 10 : pad + MIDDLE - MIC / 2, paddingHorizontal: 24 }}>
           <Animated.View style={[{ flex: 1 }, content]}>
             {shop ? <ShopAnswer key={shop} shared={!!share && q === asked} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{examples}</ShopAnswer> : a?.plan ? (
@@ -341,11 +340,11 @@ export default function Ask() {
                 <PlanAnswer key={turn.current} lang={reply} a={a} plan={a.plan} still={reduced}>{others}</PlanAnswer>
               </>
             ) : (
-              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ marginTop: -8 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 8, paddingBottom: 12 }}>
                 <Coach {...words} still={reduced} />
               </ScrollView>
             )}
-            {shop || a?.plan || listening || thinking || keyboard.open ? null : examples}
+            {shop || a || left || listening || thinking || keyboard.open ? null : examples}
           </Animated.View>
           <View style={{ height: 14 }} />
           {composer}

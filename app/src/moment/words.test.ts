@@ -23,7 +23,7 @@ function lines(lang: Lang): string[] {
   return [
     ...[...Object.values(c), ...Object.values(widgetCopy[lang])].filter((x) => typeof x === 'string'),
     ...Object.values(widgetCopy[lang].pin),
-    ...[340, 0].flatMap((n) => [c.leaves(n, w), c.notWas(n, 840, 31, w), c.notWas(n, 840, undefined, w), c.leftAfter(n, w), c.leftNow(n, w), c.stays(n, w)]),
+    ...[340, 0].flatMap((n) => [c.leaves(n, w), c.notWas(n, 840, w), c.leftAfter(n, w), c.leftNow(n, w), c.stays(n, w)]),
     c.left(840), c.leftFor(840, w), c.monthTitle(840, w), c.till(day), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500, w), c.kept(500),
     ...[true, false].flatMap((fits) => [[0, 700], [0, 0], [210, -210]].map(([overBy, left]) => c.spoken({ item: 'Biryani', fits, overBy, left }, w))),
   ];
@@ -53,5 +53,5 @@ test('the card says what the budget would have, in every language', () => {
   const v = weigh(500, food, seedSpends, seedProfile, seedGoal, seedSkips, new Date('2026-12-26T21:00:00'));
   const say = LANGS.map((lang) => [momentCopy[lang], categoryWords(lang, food)] as const);
   assert.deepEqual(say.map(([c, w]) => c.leaves(v.after.left, w).replaceAll('\u00a0', ' ')), ['This leaves ₹340 for food.', 'इसके बाद खाने के लिए ₹340 बचेंगे।', 'यानंतर खाण्यासाठी ₹340 उरतील.']);
-  assert.deepEqual(say.map(([c, w]) => c.notWas(v.after.left, v.before.left, 31, w).replaceAll('\u00a0', ' ')), ['₹340 for food till the 31st, not ₹840.', '31 तक खाने के लिए ₹840 नहीं, ₹340 बचेंगे।', '31 पर्यंत खाण्यासाठी ₹840 नाही, ₹340 उरतील.']);
+  assert.deepEqual(say.map(([c, w]) => c.notWas(v.after.left, v.before.left, w).replaceAll('\u00a0', ' ')), ['Food goes from ₹840 to ₹340.', 'खाने के लिए ₹840 की जगह ₹340 बचेंगे।', 'खाण्यासाठी ₹840 ऐवजी ₹340 उरतील.']);
 });

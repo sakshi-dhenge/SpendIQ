@@ -1,4 +1,4 @@
-import { night } from '../ui/tokens.ts';
+import type { Tone } from '../ui/tokens.ts';
 
 /** How many bars the card has. The same ones are the voice, then the budget, then the goal, so each step grows out of the last. */
 export const BARS = 36;
@@ -14,11 +14,11 @@ export type StripMode =
   /** Shares of the goal: what it held, and what a skip adds. */
   | { m: 'goal'; base: number; add: number }
   /** The month's money in parts, one after another. */
-  | { m: 'split'; parts: { v: number; colour: string }[] }
+  | { m: 'split'; parts: { v: number; colour: keyof Tone }[] }
   /** Rupees per half hour from 6 am to midnight, with those from bar `lit` on standing out. */
   | { m: 'hours'; h: number[]; lit: number };
 
-export type BarShape = { x: number; y: number; w: number; h: number; left: number; right: number; colour: string; delay: number; colourDelay: number };
+export type BarShape = { x: number; y: number; w: number; h: number; left: number; right: number; /** Its job. Black and the sky each have a colour for it. */ colour: keyof Tone; delay: number; colourDelay: number };
 
 const VOICE_H = 44;
 const GOAL_H = 8;
@@ -51,17 +51,17 @@ export function barsPerPart(parts: { v: number }[]): number[] {
   return n;
 }
 
-/** Where bar `i` belongs, in the colours of the black card. Pure, so it is worked out once per step and the animation only moves toward it. */
+/** Where bar `i` belongs. Pure, so it is worked out once per step and the animation only moves toward it. */
 export function barShape(s: StripMode, i: number, width: number): BarShape {
   const tick = { x: (i * (width - 3)) / (BARS - 1), y: 0, w: 3, left: 1.5, right: 1.5 };
-  if (s.m === 'time') return { ...tick, h: TIME_H, colour: night.ink, delay: i * 5, colourDelay: i * 5 };
+  if (s.m === 'time') return { ...tick, h: TIME_H, colour: 'ink', delay: i * 5, colourDelay: i * 5 };
   if (s.m === 'left') {
     const { from, stays } = leftBars(s);
     const taken = i >= from && i < stays;
     // As wide and as far apart as the voice, so speaking turns into this by height alone.
     return {
       ...tick, h: leftHeight(s.slim),
-      colour: i < from ? night.idle : taken ? night.low : night.ink,
+      colour: i < from ? 'spent' : taken ? 'low' : 'left',
       delay: s.slim ? 0 : i * 5,
       // What is left shows first, then the purchase takes its part of it, one tick after another.
       colourDelay: taken && !s.slim ? 520 + (i - from) * 30 : i * 5,
@@ -76,7 +76,7 @@ export function barShape(s: StripMode, i: number, width: number): BarShape {
   if (s.m === 'hours') {
     const top = Math.max(...s.h, 1);
     const h = s.h[i] ? Math.max(8, (s.h[i] / top) * HOURS_H) : 3;
-    return { x: (i * (width - 6)) / (BARS - 1), y: HOURS_H - h, w: 6, h, left: 2.5, right: 2.5, colour: !s.h[i] ? night.ring : i >= s.lit ? night.ink : night.quiet, delay: i * 8, colourDelay: i * 8 };
+    return { x: (i * (width - 6)) / (BARS - 1), y: HOURS_H - h, w: 6, h, left: 2.5, right: 2.5, colour: !s.h[i] ? 'ring' : i >= s.lit ? 'ink' : 'quiet', delay: i * 8, colourDelay: i * 8 };
   }
   if (s.m === 'goal') {
     const at = (i + 0.5) / BARS;
@@ -86,9 +86,9 @@ export function barShape(s: StripMode, i: number, width: number): BarShape {
     return {
       x: (i * width) / BARS, y: 0, w: width / BARS + (i < BARS - 1 ? SEAM : 0), h: GOAL_H,
       left: i ? 0 : GOAL_H / 2, right: i < BARS - 1 ? 0 : GOAL_H / 2,
-      colour: fresh ? night.saved : at <= s.base ? night.savedBefore : night.line,
+      colour: fresh ? 'saved' : at <= s.base ? 'savedBefore' : 'line',
       delay: 200 + i * 6, colourDelay: fresh ? 800 : 200 + i * 8,
     };
   }
-  return { ...tick, y: VOICE_H / 2 - 2, h: 4, colour: s.m === 'think' ? night.sub : night.ink, delay: 0, colourDelay: 0 };
+  return { ...tick, y: VOICE_H / 2 - 2, h: 4, colour: s.m === 'think' ? 'sub' : 'ink', delay: 0, colourDelay: 0 };
 }

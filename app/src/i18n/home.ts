@@ -1,4 +1,4 @@
-import { longDate, monthName, rupees, shortDate } from '../core/format.ts';
+import { longDate, monthName, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
 
@@ -10,17 +10,21 @@ const en = {
   /** Under the month's total while the start of the month is missing. */
   starting: 'To start with, across these budgets. Tap one to change it.',
   /** How the money is going against the month. */
-  pace: { on: 'On track', fast: 'Spending fast', over: 'Over budget' },
+  pace: { on: 'Month on track', fast: 'Spending fast', over: 'Over budget' },
+  /** The same for one budget. */
+  budgetPace: { on: 'On track', fast: 'Spending fast', over: 'Over budget' },
   /** While an earlier day is being read in the month line. */
   leftOn: (d: Date) => `left on ${longDate(d, 'en-IN')}`,
   overOn: (d: Date) => `over on ${longDate(d, 'en-IN')}`,
+  /** While they hold one budget: "left for food". */
+  leftFor: (what: string) => `left ${what}`,
+  overFor: (what: string) => `over ${what}`,
   today: 'Today',
   budgets: 'What each budget has left this month',
   budgetLeft: (n: number) => `${rupees(n)} left this month`,
   budgetOver: (n: number) => `${rupees(n)} over this month`,
   /** When nothing needs them, the one card offers the quickest thing they can do. */
   add: { title: 'Spent something?', action: 'Say it, and it’s added' },
-  arrives: (d: Date) => shortDate(d, 'en-IN'),
   goalPlan: (saved: number, target: number) => `${rupees(saved)} of ${rupees(target)}, simulated`,
   goalDone: 'Fully saved',
   hintSay: '31 ko dosto ke saath dinner, 1200',
@@ -37,15 +41,17 @@ const hi: HomeCopy = {
   over: (d) => `${monthName(d, 'hi-IN')} में ज़्यादा`,
   plan: (d) => `${monthName(d, 'hi-IN')} के लिए`,
   starting: 'शुरुआत के लिए, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
-  pace: { on: 'सब सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
+  pace: { on: 'महीना सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
+  budgetPace: { on: 'सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
   leftOn: (d) => `${longDate(d, 'hi-IN')} को बाकी थे`,
   overOn: (d) => `${longDate(d, 'hi-IN')} को ज़्यादा थे`,
+  leftFor: (what) => `${what} बाकी`,
+  overFor: (what) => `${what} ज़्यादा खर्च`,
   today: 'आज',
   budgets: 'इस महीने हर बजट में कितना बाकी है',
   budgetLeft: (n) => `इस महीने ${rupees(n)} बाकी`,
   budgetOver: (n) => `इस महीने ${rupees(n)} ज़्यादा`,
   add: { title: 'कुछ खर्च किया?', action: 'बस बोलिए, जुड़ जाएगा' },
-  arrives: (d) => shortDate(d, 'hi-IN'),
   goalPlan: (saved, target) => `${rupees(target)} में से ${rupees(saved)}, सिर्फ़ हिसाब में`,
   goalDone: 'पूरे पैसे जुड़ गए',
   hintSay: '31 को दोस्तों के साथ डिनर, 1200',
@@ -59,15 +65,17 @@ const mrCopy: HomeCopy = {
   over: (d) => `${mr(monthName(d, 'mr-IN'), 'मध्ये')} जास्त`,
   plan: (d) => mr(monthName(d, 'mr-IN'), 'साठी'),
   starting: 'सुरुवातीला, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
-  pace: { on: 'सगळं नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
+  pace: { on: 'महिना नीट चाललाय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
+  budgetPace: { on: 'नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
   leftOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} बाकी होते`,
   overOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} जास्त होते`,
+  leftFor: (what) => `${what} बाकी`,
+  overFor: (what) => `${what} जास्त खर्च`,
   today: 'आज',
   budgets: 'या महिन्यात प्रत्येक बजेटमध्ये किती बाकी आहे',
   budgetLeft: (n) => `या महिन्यात ${rupees(n)} बाकी`,
   budgetOver: (n) => `या महिन्यात ${rupees(n)} जास्त`,
   add: { title: 'काही खर्च केला?', action: 'फक्त बोला, नोंद होईल' },
-  arrives: (d) => shortDate(d, 'mr-IN'),
   goalPlan: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)}, फक्त हिशोबात`,
   goalDone: 'पूर्ण पैसे जमले',
   hintSay: '31 ला मित्रांसोबत जेवण, 1200',

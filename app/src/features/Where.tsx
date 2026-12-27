@@ -106,14 +106,18 @@ function PlaceRow({ p, group, categories, onMove }: { p: SplitPlace; group: stri
 /** The split at a glance, for a page that is about something else. */
 export function SplitTop({ rows, categories }: { rows: Split; categories: Category[] }) {
   const nameOf = useNames(categories);
+  const { lang } = useCopy();
+  const alone = rows.length > 4 ? rows.slice(0, 3) : rows;
+  const rest = rows.slice(alone.length);
+  const parts = [...alone.map((r) => ({ id: r.id, name: nameOf(r.id), total: r.total, colours: [colourOf(r.id)] })), ...(rest.length ? [{ id: 'rest', name: whereCopy[lang].rest, total: rest.reduce((n, r) => n + r.total, 0), colours: rest.slice(0, 3).map((r) => colourOf(r.id)) }] : [])];
   return (
     <View style={{ gap: 14 }}>
       <SplitBar rows={rows} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
-        {rows.slice(0, 4).map((r) => (
-          <View key={r.id} style={{ width: '50%', flexDirection: 'row', gap: 8, paddingRight: 8 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: colourOf(r.id) }} />
-            <View style={{ flex: 1 }}><T size="small" color={c.sub} numberOfLines={1}>{nameOf(r.id)}</T><T w="m" style={COLUMN}>{rupees(r.total)}</T></View>
+        {parts.map((p) => (
+          <View key={p.id} style={{ width: '50%', flexDirection: 'row', gap: 8, paddingRight: 8 }}>
+            <View style={{ flexDirection: 'row', marginTop: 6, gap: 2 }}>{p.colours.map((k, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k }} />)}</View>
+            <View style={{ flex: 1 }}><T size="small" color={c.sub} numberOfLines={1}>{p.name}</T><T w="m" style={COLUMN}>{rupees(p.total)}</T></View>
           </View>
         ))}
       </View>

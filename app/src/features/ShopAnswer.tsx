@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { asWatched, budgetFor, itemKey, leftFor, priceFrom } from '../core/jobs.ts';
 import { dayKey } from '../core/money.ts';
@@ -70,14 +70,21 @@ function noteFor(o: ShopOffer, t: ShoppingCopy, lang: Parameters<typeof productN
   return o.fees === null ? t.row.noFees : o.fees ? t.row.fees(inRupees(o.fees)) : t.row.free;
 }
 
-/** One line per shop. It keeps its place while the prices come in, so nothing jumps when the answer is ready. */
+const GLIDE = LinearTransition.duration(460).easing(Easing.inOut(Easing.cubic));
+
+/** One line per shop. They keep their places while the prices come in, then glide into order: the best one, then by price, then those that didn't say what delivery costs. */
 function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; answered: Record<string, string>; result?: ShopResult; t: ShoppingCopy; lang: Lang; still: boolean }) {
   const tone = useTone();
   const offers = result ? [...(result.recommendation ? [result.recommendation] : []), ...result.others] : [];
   const most = Math.max(1, ...offers.map((o) => bill(o) ?? 0)) * 1.04;
+  const place = (shop: string) => {
+    const o = offers.find((x) => x.shop === shop);
+    return !o || bill(o) === null ? Infinity : o === result?.recommendation ? -1 : bill(o)! + (o.total === null ? 1e9 : 0);
+  };
+  const order = result ? [...shops].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b))) : shops;
   return (
     <View style={{ gap: 18 }}>
-      {shops.map((shop) => {
+      {order.map((shop) => {
         const offer = offers.find((o) => o.shop === shop);
         const best = !!offer && offer === result?.recommendation;
         const cost = offer ? bill(offer) : null;
@@ -85,14 +92,14 @@ function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; an
         const note = offer ? noteFor(offer, t, lang) : answered[shop] ?? t.row.waiting;
         const price = cost === null ? '' : `${rupees(inRupees(cost))}${offer!.total === null ? '+' : ''}`;
         return (
-          <View key={shop} accessible accessibilityLabel={[shop, price, note].filter(Boolean).join(', ')} style={{ gap: 8 }}>
+          <Animated.View key={shop} layout={still ? undefined : GLIDE} accessible accessibilityLabel={[shop, price, note].filter(Boolean).join(', ')} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
               <T w={dim ? 'm' : 's'} color={dim ? tone.sub : tone.ink}>{shop}</T>
               <T size="small" color={tone.sub} numberOfLines={1} style={{ flex: 1 }}>{note}</T>
               <T w={dim ? 'm' : 's'} color={dim ? tone.sub : tone.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
             </View>
             <Bar offer={offer} most={most} best={best} waiting={!result && !(shop in answered)} still={still} />
-          </View>
+          </Animated.View>
         );
       })}
     </View>
@@ -113,7 +120,7 @@ function Choices({ result, t, onOpen }: { result: ShopResult; t: ShoppingCopy; o
         const name = result.job.items[0]?.size ? o.lines[0].name : o.lines[0].name.replace(/, size \S+$/i, '');
         const note = `${o.shop}, ${o.fees === null ? t.row.noFees : o.fees ? t.row.fees(inRupees(o.fees)) : t.row.free}`;
         return (
-          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.button, backgroundColor: tone.button, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.button, backgroundColor: tone.row, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <T w="m" color={tone.ink} numberOfLines={2}>{name}</T>
               <T size="small" color={tone.sub} numberOfLines={1}>{note}</T>
@@ -278,7 +285,7 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
   return (
     <View style={{ flex: 1 }}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: 16, gap: 22 }} accessibilityLiveRegion="polite">
-        <T w="s" color={tone.sub} style={{ fontSize: 20, lineHeight: 27, letterSpacing: -0.3 }}>{heading}</T>
+        <T w="m" color={tone.ink} numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, marginBottom: -10 }}>{heading}</T>
         <Rise key={said.title} still={still}>
           <View style={{ gap: 8 }}>
             <T w="s" color={tone.ink} style={{ fontSize: 30, lineHeight: 37, letterSpacing: -0.9 }}>{said.title}</T>
@@ -295,7 +302,7 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
         {at === 'opened' && best ? (
           <View style={{ gap: 8 }}>
             {items.map((i) => (
-              <Tap key={i.query} accessibilityRole="link" onPress={() => open(i.query)} style={{ minHeight: 52, borderRadius: radius.button, backgroundColor: tone.button, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Tap key={i.query} accessibilityRole="link" onPress={() => open(i.query)} style={{ minHeight: 52, borderRadius: radius.button, backgroundColor: tone.row, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <T w="m" color={tone.ink} style={{ flex: 1 }}>{itemText(i, lang)}</T>
                 <Icon name={seen.includes(i.query) ? 'check' : 'next'} size={18} color={tone.sub} />
               </Tap>

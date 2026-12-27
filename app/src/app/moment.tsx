@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Moment } from '../moment/Moment.tsx';
@@ -16,9 +17,8 @@ export default function MomentScreen() {
   const [loaded, setLoaded] = useState(useStore.persist.hasHydrated());
   useEffect(() => useStore.persist.onFinishHydration(() => setLoaded(true)), []);
   return (
-    // Over our own pages the backdrop is light: a dark one would hide the edge between this card and Home's black one.
     <View style={{ flex: 1 }}>
-      <Pressable accessibilityLabel={copy.close} onPress={leave} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(243,244,243,.9)' }} />
+      <Animated.View entering={FadeIn.duration(160)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,0.5)' }}><Pressable accessibilityLabel={copy.close} onPress={leave} style={{ flex: 1 }} /></Animated.View>
       <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}>
         {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} start={buying === '1' ? 'buy' : undefined} onClose={leave} /> : null}
       </View>

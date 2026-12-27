@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon.tsx';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -88,11 +89,12 @@ export default function Calendar() {
             return (
               <View key={d} style={{ width: `${100 / 7}%` }}>
                 <Tap onPress={() => { if (d !== sel) feedback('tick'); setSel(d); }} accessibilityState={{ selected: d === sel }} accessibilityLabel={[say.day({ date: new Date(t.getFullYear(), t.getMonth(), d), spent: later ? undefined : n, unknown, skipped, debit: false }), held ? p.asideDay(held) : '', coming ? p.chargeDay(coming) : ''].filter(Boolean).join(', ')} style={{ height: TALL, alignItems: 'center', justifyContent: 'center' }}>
+                  {d === t.getDate() ? <View style={[centred, { width: BUBBLE - 2, height: BUBBLE - 2, borderRadius: BUBBLE, borderWidth: 1, borderColor: d === sel ? 'transparent' : c.faint }]} /> : null}
                   {held ? <View style={[centred, { width: BUBBLE - 2, height: BUBBLE - 2, borderRadius: BUBBLE, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.faint }]} /> : null}
                   {size ? <Animated.View entering={still ? undefined : ZoomIn.duration(320).delay(60 + d * 9)} style={[centred, { width: size, height: size, borderRadius: size, backgroundColor: c.heat[heatOf(n, usual) - 1] }]} /> : null}
-                  <T w={later || unknown ? 'm' : 's'} color={later || unknown ? c.faint : c.ink} style={{ fontSize: 15, lineHeight: 19 }}>{d}</T>
-                  {skipped || coming ? (
-                    <View style={{ position: 'absolute', bottom: -1, flexDirection: 'row', gap: 3 }}>
+                  <T w={later || unknown ? 'm' : 's'} color={later || unknown ? c.sub : c.ink} style={{ fontSize: 15, lineHeight: 19 }}>{d}</T>
+                  {(skipped || coming) && d !== sel ? (
+                    <View style={{ position: 'absolute', top: TALL / 2 + Math.max(size, 24) / 2 + 1, flexDirection: 'row', gap: 3 }}>
                       {skipped ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.saved }} /> : null}
                       {coming ? <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: c.ink }} /> : null}
                     </View>
@@ -119,14 +121,14 @@ export default function Calendar() {
         {rows.map((s) => <SpendRow key={s.id} s={s} category={categories.find((k) => k.id === s.categoryId)} />)}
         {kept.map((s) => <SkipRow key={s.id} s={s} meta={say.savedFor(goalName(goal))} />)}
         {due.map((u) => <Row key={u.merchant} icon="repeat" title={u.merchant} note={say.likely} right={<T w="m">{rupees(u.amount)}</T>} />)}
-        {!rows.length && !kept.length && !due.length ? <T color={c.sub} style={{ paddingVertical: 8, lineHeight: 23 }}>{future ? say.futureNote : blank ? say.unknownNote : say.nothingNote}</T> : null}
+        {!rows.length && !kept.length && !due.length ? <T color={c.sub} style={{ paddingVertical: 8, lineHeight: 23 }}>{future ? say.futureNote : blank ? say.unknownNote : sel === t.getDate() ? say.nothingYet : say.nothingNote}</T> : null}
       </Rise>
       {where.length ? (
-        <Section label={whereCopy[lang].title}>
+        <Section label={whereCopy[lang].title} right={<View style={{ alignSelf: 'center' }}><Icon name="next" size={16} color={c.faint} /></View>}>
           <Tap onPress={() => router.push('/where')} accessibilityLabel={`${whereCopy[lang].title}. ${whereCopy[lang].all}`} style={{ paddingTop: 12 }}>
             <SplitTop rows={where} categories={categories} />
           </Tap>
-          {costly ? <T color={c.sub} style={{ paddingTop: 14 }}>{p.costly(costly.day, costly.each)}</T> : null}
+          {costly ? <T color={c.sub} style={{ paddingTop: 14 }}>{p.costly(costly.day)}</T> : null}
         </Section>
       ) : null}
     </Screen>

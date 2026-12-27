@@ -3,8 +3,8 @@ import { WATCHABLE } from '../core/apps.ts';
 import { automationCopy } from '../i18n/automation.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useStore } from '../state/store.ts';
-import { Card, T, Tap } from '../ui/kit.tsx';
-import { c, radius } from '../ui/tokens.ts';
+import { Chip, T } from '../ui/kit.tsx';
+import { c } from '../ui/tokens.ts';
 
 /** iPhone only: how to make the Shortcuts automation that shows the budget when a watched app opens. */
 export function AutomationSteps() {
@@ -17,11 +17,11 @@ export function AutomationSteps() {
     return apps.length ? [{ apps: apps.join(', '), budget: categoryWords(profile.lang, k).budget }] : [];
   });
   return (
-    <Card style={{ padding: 16, gap: 14 }}>
-      <View><T w="m">{t.title}</T><T size="small" color={c.sub}>{t.note}</T></View>
+    <View style={{ gap: 16, paddingTop: 8, paddingBottom: 12 }}>
+      <View style={{ gap: 2 }}><T w="s" size="big">{t.title}</T><T size="small" color={c.sub}>{t.note}</T></View>
       {[t.start[ios], t.pick[ios], t.show, t.hide[ios]].map((step, i) => (
-        <View key={step} style={{ flexDirection: 'row', gap: 12 }}>
-          <T w="s" color={c.sub} style={{ width: 14 }}>{i + 1}</T>
+        <View key={step} style={{ flexDirection: 'row', gap: 16 }}>
+          <T w="m" color={c.faint} style={{ width: 24, textAlign: 'center' }}>{i + 1}</T>
           <View style={{ flex: 1, gap: 6 }}>
             <T>{step}</T>
             {step === t.show ? perBudget.map((b) => (
@@ -33,12 +33,12 @@ export function AutomationSteps() {
           </View>
         </View>
       ))}
-      <Tap onPress={() => void Linking.openURL('shortcuts://')} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.open}</T></Tap>
-    </Card>
+      <View style={{ flexDirection: 'row', paddingLeft: 40 }}><Chip label={t.open} onPress={() => void Linking.openURL('shortcuts://')} /></View>
+    </View>
   );
 }
 
 export const TryIt = () => {
   const lang = useStore((s) => s.profile.lang);
-  return <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{automationCopy[lang].tryIt}</T>;
+  return <T size="small" color={c.sub} style={{ marginTop: 8 }}>{automationCopy[lang].tryIt}</T>;
 };

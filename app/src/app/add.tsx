@@ -7,6 +7,8 @@ import { toReview } from '../brain/now.ts';
 import { clock, longDate, rupees } from '../core/format.ts';
 import { NO_BUDGET } from '../core/merchants.ts';
 import { BankMessages } from '../features/BankMessages.tsx';
+import { Unfold, Whisper } from '../features/Open.tsx';
+import { SkyButton, Suggestion } from '../features/Suggestion.tsx';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
@@ -15,17 +17,14 @@ import type { DocumentKind, PickedFile } from '../services/types.ts';
 import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Badge, Button, Card, T, Tap } from '../ui/kit.tsx';
-import { c, radius } from '../ui/tokens.ts';
+import { Button, Chip, feedback, Row, Section, T } from '../ui/kit.tsx';
+import { c } from '../ui/tokens.ts';
 
 const WAYS: { kind: DocumentKind; icon: IconName }[] = [
   { kind: 'statement', icon: 'upload' },
   { kind: 'upi_lite', icon: 'image' },
   { kind: 'receipt', icon: 'camera' },
 ];
-
-/** The first read of bank messages can raise many questions. A few at a time, and the next one takes the place of an answer. */
-const REVIEW_AT_ONCE = 5;
 
 async function pick(kind: DocumentKind): Promise<PickedFile | undefined> {
   if (kind === 'statement') {
@@ -61,46 +60,49 @@ export default function Add() {
       setBusy(undefined);
     }
   };
-  const review = toReview(s.spends).slice(0, REVIEW_AT_ONCE);
+  // The first read of bank messages can raise many questions. One at a time, and the next takes the place of an answer.
+  const [r] = toReview(s.spends);
   // "Other" is where a payment waits until they say, so it is never shown as our guess.
   const choices = [...s.categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name })), { id: NO_BUDGET, name: otherWords(lang).name }];
-  const reviewing = review.length ? (
-    <>
-      <T w="s" size="big" accessibilityRole="header" style={{ marginLeft: 4 }}>{t.review}</T>
-      {review.map((r) => (
-        <Card key={r.id} style={{ padding: 16, gap: 12 }}>
-          <View style={{ flexDirection: 'row' }}><View style={{ flex: 1 }}><T w="m">{r.merchant}</T><T size="small" color={c.sub}>{`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}</T></View><T w="s">{rupees(r.amount)}</T></View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {choices.map((k) => { const on = k.id === r.categoryId && k.id !== NO_BUDGET; return <Tap key={k.id} accessibilityState={{ selected: on }} onPress={() => s.recategorise(r.id, k.id)} style={{ flexGrow: 1, flexBasis: '30%', minHeight: 44, paddingHorizontal: 10, borderRadius: radius.button - 2, backgroundColor: on ? c.ink : c.page, alignItems: 'center', justifyContent: 'center' }}><T size="small" w="s" color={on ? '#fff' : c.ink}>{k.name}</T></Tap>; })}
-          </View>
-        </Card>
-      ))}
-    </>
-  ) : null;
+  const guess = r && r.categoryId !== NO_BUDGET ? choices.find((k) => k.id === r.categoryId) : undefined;
+  const file = (id: string) => { feedback('tick'); s.recategorise(r.id, id); };
   return (
     <Screen title={t.title} back>
-      {/* A payment waiting for an answer is the only thing here that needs them, so it comes before the ways to add more. */}
-      {reviewing}
-      {said ? <Card style={{ padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}><Badge icon="check" bg={c.savedSoft} fg={c.saved} /><View style={{ flex: 1 }} accessibilityLiveRegion="polite"><T w="m">{said.title}</T><T size="small" color={c.sub}>{said.note}</T></View></Card> : null}
+      {/* A payment waiting for an answer is the only thing here that needs them, so it has the page's one surface. */}
+      {r ? (
+        <View style={{ marginHorizontal: -8, paddingTop: 4, paddingBottom: 6 }}>
+          <Suggestion key={r.id}>
+            <View style={{ gap: 5, paddingHorizontal: 10 }}>
+              <T size="small" color={c.sub}>{t.review}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
+                <T w="s" style={{ flex: 1, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{r.merchant}</T>
+                <T w="s" style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{rupees(r.amount)}</T>
+              </View>
+              <T color={c.sub}>{`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}</T>
+            </View>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 8 }}>
+              {choices.map((k) => <Chip key={k.id} role="radio" label={k.name} on={k.id === guess?.id} onPress={() => file(k.id)} />)}
+            </View>
+            {guess ? <SkyButton label={t.confirm(guess.name)} onPress={() => file(guess.id)} /> : <View style={{ height: 2 }} />}
+          </Suggestion>
+        </View>
+      ) : null}
+      <Unfold open={!!said} appear>
+        {said ? <View accessibilityLiveRegion="polite"><Row first icon="check" title={said.title} note={said.note} /></View> : null}
+      </Unfold>
       <BankMessages />
       {off ? (
-        // Three rows that all say "Soon" are three dead ends. One card says it once and offers what does work.
-        <Card style={{ padding: 18, gap: 14 }}>
+        // Three rows that all say "Soon" are three dead ends. One line says it once and offers what does work.
+        <View style={{ gap: 16, paddingTop: 8 }}>
           <View style={{ gap: 4 }}><T w="s" size="big">{p.off}</T><T color={c.sub}>{p.offNote}</T></View>
           <Button label={p.tell} onPress={() => router.push('/moment')} />
-        </Card>
+        </View>
       ) : (
         <>
-          <Card style={{ paddingHorizontal: 16 }}>
-            {WAYS.map((w, i) => (
-              <View key={w.kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
-                <Badge icon={w.icon} />
-                <View style={{ flex: 1 }}><T w="m">{t.ways[w.kind].title}</T><T size="small" color={c.sub}>{t.ways[w.kind].note}</T></View>
-                <Tap disabled={!!busy} onPress={() => void run(w.kind)} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: radius.button - 2, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s" style={{ fontSize: 14 }}>{busy === w.kind ? t.reading : coach.mode === 'mock' ? t.sample : t.ways[w.kind].verb}</T></Tap>
-              </View>
-            ))}
-          </Card>
-          <T size="small" color={c.sub} style={{ paddingHorizontal: 4 }}>{coach.mode === 'mock' ? t.footSample : t.footLive}</T>
+          <Section style={{ marginTop: 4 }}>
+            {WAYS.map((w, i) => <Row key={w.kind} first={!i} icon={w.icon} title={t.ways[w.kind].title} note={busy === w.kind ? t.reading : t.ways[w.kind].note} onPress={busy ? undefined : () => void run(w.kind)} chevron />)}
+          </Section>
+          <Whisper>{coach.mode === 'mock' ? t.footSample : t.footLive}</Whisper>
         </>
       )}
     </Screen>

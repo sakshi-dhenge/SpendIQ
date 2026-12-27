@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { learn } from '../brain/traits.ts';
-import { clock, dayName, monthName, rupees, shortDate } from '../core/format.ts';
+import { clock, dayName, dueDate, monthName, rupees } from '../core/format.ts';
 import { stepLine } from '../core/ask.ts';
 import { dayKey, dayTotals, goalState, hasGoal, weigh } from '../core/money.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
@@ -259,9 +259,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const late = rested && habit?.share && habit.categoryId === cat.id && (hour >= 18 || hour < 4) ? copy.lateHabit : undefined;
   const saidLate = !!late && !own.note && !today.plan && !start;
   useEffect(() => { if (saidLate) useDid.getState().say('late'); }, [saidLate]);
-  const lastDay = state.daysToGo > 1 ? t.getDate() + state.daysToGo - 1 : undefined;
   /** This budget for the month: what it has, and what a purchase would take of that. */
-  const ticks = (left: number, take: number, slim: boolean): StripMode => (left <= 0 && !take ? { m: 'none' } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
+  const ticks = (left: number, take: number, slim: boolean): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
   const field = { minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17, fontFamily: profile.lang === 'en-IN' ? font.m : deva.m } as const;
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
   const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard(true)} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
@@ -337,7 +336,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     const { intent: it } = step;
     const why = plan ? 'planned' : step.why;
     const had = after.left + it.amount;
-    const leaves = after.overBy ? copy.overBy(after.overBy, named) : why === 'felt' ? copy.notWas(after.left, had, lastDay, named) : copy.leaves(after.left, named);
+    const leaves = after.overBy ? copy.overBy(after.overBy, named) : why === 'felt' ? copy.notWas(after.left, had, named) : copy.leaves(after.left, named);
     line = [
       `${it.item}, ${rupees(it.amount)}`,
       <Tap key="budget" accessibilityLabel={`${named.budget}. ${copy.whichBudget}`} onPress={() => setChoosing((x) => !x)} hitSlop={{ top: 8, bottom: 8, left: 12, right: 8 }} style={{ minHeight: 32, flexDirection: 'row', gap: 2, alignItems: 'center' }}>
@@ -424,7 +423,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         title = !also ? <Title>{plans.kept.title(keeps)}</Title> : g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : before.daysLeft !== g.daysLeft ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
             <Title>{`${goal.name},`}</Title>
-            <Title>{shortDate(g.arrivesOn, profile.lang)}</Title>
+            <Title>{dueDate(g.arrivesOn, t, profile.lang)}</Title>
           </View>
         ) : <Title>{copy.nearer(keeps, goal.name)}</Title>;
         strip = also ? { m: 'goal', base: before.saved / goal.target, add: (g.saved - before.saved) / goal.target } : ticks(left, 0, true);

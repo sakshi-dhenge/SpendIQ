@@ -7,10 +7,9 @@ import type { Category, Lang } from '../core/types.ts';
 import { factLine, sourceLine } from '../i18n/about.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { startCopy } from '../i18n/start.ts';
-import { Icon } from '../ui/Icon.tsx';
-import { T, Tap } from '../ui/kit.tsx';
-import { c, radius } from '../ui/tokens.ts';
-import { Fold } from './start/Fold.tsx';
+import { Chip, T } from '../ui/kit.tsx';
+import { c } from '../ui/tokens.ts';
+import { OpenRow } from './Open.tsx';
 import { AmountEdit, Chips, DateEdit, DayEdit, monthEnd, TextEdit } from './start/Rows.tsx';
 import { dayKey } from '../core/money.ts';
 
@@ -55,10 +54,11 @@ function Fresh({ on, children }: { on: boolean; children: ReactNode }) {
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => { if (on) p.value = withTiming(0, { duration: 1600 }); }, [on, p]);
   const tint = useAnimatedStyle(() => ({ opacity: p.value }));
-  return <View>{on ? <Animated.View style={[{ position: 'absolute', inset: 0, pointerEvents: 'none', backgroundColor: c.savedSoft }, tint]} /> : null}{children}</View>;
+  return <View>{on ? <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: -12, right: -12, borderRadius: 16, pointerEvents: 'none', backgroundColor: c.savedSoft }, tint]} /> : null}{children}</View>;
 }
 
 type Props = { f: Fact; first: boolean; open: boolean; fresh: boolean; still: boolean; lang: Lang; categories: Category[]; onOpen: () => void; onSave: (t: Tell) => void; onRemove: (id: string) => void };
+/** One thing we know, as a sentence. Opened, it says how we know and what it is for, and can be changed or taken out. */
 export function FactRow({ f, first, open, fresh, still, lang, categories, onOpen, onSave, onRemove }: Props) {
   const t = knowCopy[lang];
   const [draft, setDraft] = useState<Tell>();
@@ -69,33 +69,22 @@ export function FactRow({ f, first, open, fresh, still, lang, categories, onOpen
   };
   const { key, value, subject } = f;
   const now = { key, value, ...(subject !== undefined && { subject }) } as Tell;
-  const act = (label: string, onPress: () => void, solid?: boolean) => (
-    <Tap onPress={onPress} style={{ flex: 1, minHeight: 46, borderRadius: radius.button, backgroundColor: solid ? c.ink : c.page, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6 }}><T w="s" color={solid ? '#fff' : c.ink} style={{ textAlign: 'center' }}>{label}</T></Tap>
-  );
   return (
     <Fresh on={fresh && !still}>
-      <View style={{ borderTopWidth: first ? 0 : 1, borderColor: c.line }}>
-        <Tap aria-expanded={open} onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 13 }}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <T w="m" style={{ fontSize: 16, lineHeight: 22 }}>{factLine(f, lang, categories)}</T>
-            {f.from === 'noticed' ? <T size="small" color={c.sub}>{sourceLine(f, lang)}</T> : null}
+      <OpenRow first={first} open={open} onPress={onOpen} title={factLine(f, lang, categories)}>
+        <View style={{ paddingBottom: 18, gap: 14 }}>
+          <View style={{ gap: 4 }}>
+            <T size="small" color={c.sub}>{sourceLine(f, lang)}</T>
+            <T size="small" color={c.sub}>{t.use[useOf(f)]}</T>
           </View>
-          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={18} color={c.sub} /></View>
-        </Tap>
-        <Fold open={open} still={still}>
-          <View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 12 }}>
-            <View style={{ gap: 4 }}>
-              <T color={c.sub}>{t.use[useOf(f)]}</T>
-              {f.from === 'noticed' ? null : <T size="small" color={c.sub}>{sourceLine(f, lang)}</T>}
-            </View>
-            {draft ? <View style={{ gap: 8 }}><Editor f={draft} lang={lang} onChange={setDraft} /></View> : null}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {act(t.remove, () => onRemove(idOf(f)))}
-              {editable(f) ? (draft ? act(t.save, save, true) : act(t.change, () => setDraft(now))) : null}
-            </View>
+          {/* The fields are white, so they get a quiet ground to stand on. */}
+          {draft ? <View style={{ gap: 6, padding: 6, borderRadius: 20, backgroundColor: c.card }}><Editor f={draft} lang={lang} onChange={setDraft} /></View> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {editable(f) ? (draft ? <Chip on label={t.save} onPress={save} /> : <Chip label={t.change} onPress={() => setDraft(now)} />) : null}
+            <Chip label={t.remove} onPress={() => onRemove(idOf(f))} />
           </View>
-        </Fold>
-      </View>
+        </View>
+      </OpenRow>
     </Fresh>
   );
 }

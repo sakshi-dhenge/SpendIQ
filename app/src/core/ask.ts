@@ -10,7 +10,7 @@ import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
 import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
-import { isFinance, keptApart, NO_BUDGET, placeFor, type Kind } from './merchants.ts';
+import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
 import { financeWord, matching } from './things.ts';
 import type { Span } from './when.ts';
 import { spentWhere, splitOf, topPlaces, type Loose } from './where.ts';
@@ -230,9 +230,12 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const w = categoryWords(lang, c);
     const say = planCopy[lang].log;
     const { left } = categoryState(c, l.spends, now);
+    // A shop we know is written the way it writes itself.
+    const shop = route.item && placeOf(route.item)?.name;
+    const item = shop && shop.toLowerCase() === route.item!.toLowerCase() ? shop : route.item;
     if (route.loose) return { ...PLAIN, headline: say.added(route.amount, planCopy[lang].forItem(route.item ?? looseName(route, lang), route.loose === 'person'), !!route.yesterday), text: planCopy[lang].loose };
     return {
-      headline: say.added(route.amount, route.item ? planCopy[lang].forItem(route.item) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
+      headline: say.added(route.amount, item ? planCopy[lang].forItem(item) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
       // Until the start of the month is known, what is left would be a guess.
       text: missingStart(l, now) ? say.inBudget(w) : left > 0 ? say.left(left, w) : left ? say.over(-left, w) : say.none(w),
     };

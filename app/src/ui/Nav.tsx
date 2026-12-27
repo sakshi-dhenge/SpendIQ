@@ -1,10 +1,11 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ScreenCopy } from '../i18n/screens.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { Fade } from './Fade.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { feedback, T, Tap, useReducedMotion } from './kit.tsx';
 import { c } from './tokens.ts';
@@ -48,7 +49,8 @@ export function Nav({ at }: { at: string }) {
     );
   };
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.page, borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.edge, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), paddingHorizontal: 8 }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.page, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), paddingHorizontal: 8 }}>
+      <Fade />
       {TABS.slice(0, HALF).map(tab)}
       <View style={{ flex: 1, alignItems: 'center' }}>
         <Tap accessibilityLabel={copy.askByVoice} onPress={() => router.push('/ask')} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>

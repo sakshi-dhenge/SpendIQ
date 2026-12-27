@@ -39,6 +39,9 @@ function monthOf(words: string[], i: number): number {
 const UNIT: [RegExp, 'day' | 'month'][] = [[/^(months?|mahine|mahina|mahino|महीने|महीनों|महिन्यां\S*|महिने)$/, 'month'], [/^(years?|saal|साल|वर्षा\S*|वर्ष)$/, 'month'], [/^(weeks?|hafte|हफ्ते|हफ्तों|आठवड्यां\S*)$/, 'day']];
 const DATE_FILL = new Set(['by', 'in', 'before', 'till', 'until', 'within', 'next', 'this', 'of', 'the', 'end', 'tak', 'mein', 'me', 'तक', 'में', 'पर्यंत', 'के', 'ke', 'के', 'अंत']);
 
+/** "December next year", or the other way round. */
+const NEXT_YEAR = /^(next year|agle saal|अगले साल|पुढच्या वर्षी|पुढील वर्षी)$/;
+
 /** Finds "by February", "15 March", "in six months". "By February" runs to the end of it. Returns the words without the date. */
 function takeDate(words: string[], now: Date): { by?: string; rest: string[] } {
   const cut = (from: number, to: number) => {
@@ -56,8 +59,10 @@ function takeDate(words: string[], now: Date): { by?: string; rest: string[] } {
       const day = /^\d{1,2}$/.test(words[at] ?? '') && Number(words[at]) <= 31 ? Number(words[at]) : 0;
       const on = (y: number) => (day ? new Date(y, m, day) : new Date(y, m + 1, 0));
       const skipsThis = words[i - 1] === 'next' && m === now.getMonth();
-      const year = saidYear || (on(now.getFullYear()) < now || skipsThis ? now.getFullYear() + 1 : now.getFullYear());
-      return { by: dayKey(on(year)), rest: cut(day ? at : i, saidYear ? i + 1 : i) };
+      const after = NEXT_YEAR.test(words.slice(i + 1, i + 3).join(' '));
+      const before = !day && NEXT_YEAR.test(words.slice(Math.max(0, i - 2), i).join(' '));
+      const year = saidYear || (on(now.getFullYear()) < now || skipsThis || after || before ? now.getFullYear() + 1 : now.getFullYear());
+      return { by: dayKey(on(year)), rest: cut(day ? at : before ? i - 2 : i, saidYear ? i + 1 : after ? i + 2 : i) };
     }
     const unit = UNIT.find(([r]) => r.test(words[i]));
     const n = unit && (words[i - 1] === 'next' || (words[i - 1] === 'a' && /^(in|within)$/.test(words[i - 2] ?? '')) ? 1 : asNumber(words[i - 1] ?? ''));

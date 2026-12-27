@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
-import Animated, { Easing, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { slackAt, stateAt, type MonthPace } from '../core/pace.ts';
@@ -37,16 +37,22 @@ function Window({ from, to, width, children, tall }: { from?: SharedValue<number
  * the month has gone than of the money, amber when the money is ahead. It opens by playing the month up to today, and a
  * finger can take it back to any day.
  */
-export function MonthLine({ pace, words, today, day, onRead }: {
+export function MonthLine({ pace, words, today, day, held: page, passed, onRead }: {
   pace: MonthPace;
   /** What to call each state. */
   words: Record<MonthPace['state'], string>;
   today: string;
   /** The short name of a day being read. */
   day: (n: number) => string;
+  /** 1 while a finger is on the line, for the page to step back. */
+  held?: SharedValue<number>;
+  /** How much of the time up to today is on show, from 0 to 1. */
+  passed?: SharedValue<number>;
   onRead: (read?: { day: number; spent: number }) => void;
 }) {
   const still = useReducedMotion();
+  const own = useSharedValue(0);
+  const held = page ?? own;
   const [width, setWidth] = useState(0);
   const [read, setRead] = useState<number>();
   const { at, spent0, gone, days } = pace;
@@ -55,7 +61,6 @@ export function MonthLine({ pace, words, today, day, onRead }: {
   const x = useSharedValue(still ? gone : 0);
   /** After a purchase the line moves from what it was instead of jumping. */
   const extra = useSharedValue(0);
-  const held = useSharedValue(0);
   const tall = useSharedValue(still ? 1 : 0.62);
   /** The day's name waits until the line has reached it. */
   const named = useSharedValue(still ? 1 : 0);
@@ -66,9 +71,9 @@ export function MonthLine({ pace, words, today, day, onRead }: {
 
   useEffect(() => {
     if (!width || still) return;
-    x.value = withDelay(220, withTiming(gone, { duration: 1150, easing: Easing.inOut(Easing.cubic) }));
-    named.value = withDelay(1120, withTiming(1, { duration: 260 }));
-    tall.value = withDelay(1180, withSpring(1, { damping: 11, stiffness: 210, mass: 0.6 }));
+    x.value = withDelay(220, withTiming(gone, { duration: 1500, easing: Easing.inOut(Easing.cubic) }));
+    named.value = withDelay(1480, withTiming(1, { duration: 260 }));
+    tall.value = withDelay(1540, withSpring(1, { damping: 11, stiffness: 210, mass: 0.6 }));
   }, [!width, still]);
   useEffect(() => {
     const from = now.value;
@@ -82,6 +87,7 @@ export function MonthLine({ pace, words, today, day, onRead }: {
     extra.value = withTiming(0, { duration: 800, easing: Easing.out(Easing.cubic) });
   }, [pace.spent]);
 
+  useAnimatedReaction(() => Math.min(1, x.value / gone), (v) => { if (passed) passed.value = v; }, [gone]);
   const step = width ? (width - 2) / (TICKS - 1) : 0;
   /** Windows open and close between two ticks, so none is ever cut. */
   const edge = (share: number) => {
@@ -95,7 +101,7 @@ export function MonthLine({ pace, words, today, day, onRead }: {
   const top = useDerivedValue(() => Math.max(dark.value, edge(fast.value ? spent.value : x.value)), [width]);
   const green = useAnimatedStyle(() => ({ opacity: fast.value ? 0 : 1 }));
   const amber = useAnimatedStyle(() => ({ opacity: fast.value ? 1 : 0 }));
-  const flag = useAnimatedStyle(() => ({ opacity: Math.max(named.value, held.value), transform: [{ translateX: Math.max(-(LABEL / 2) + 18, Math.min(width - LABEL / 2 - 18, x.value * width - LABEL / 2)) }] }), [width]);
+  const flag = useAnimatedStyle(() => ({ opacity: named.value * (1 - held.value), transform: [{ translateX: Math.max(-(LABEL / 2) + 18, Math.min(width - LABEL / 2 - 18, x.value * width - LABEL / 2)) }] }), [width]);
   const head = useAnimatedStyle(() => ({ opacity: held.value, transform: [{ translateX: Math.min(width - 2, x.value * width - 1) }, { scaleY: 0.6 + 0.4 * held.value }] }), [width]);
 
   const say = (n: number, before: number) => {
@@ -131,8 +137,8 @@ export function MonthLine({ pace, words, today, day, onRead }: {
   const drawn = (d: string, colour: string, opacity = 1, weight = 1.5) => <Svg width={width} height={HIGH}><Path d={d} stroke={colour} strokeOpacity={opacity} strokeWidth={weight} strokeLinecap="round" /></Svg>;
   const shown = read ? { spent: spent0[Math.min(read, spent0.length - 1)], gone: Math.min(gone, read / days) } : { spent: pace.spent, gone };
   const status = words[read ? stateAt(shown.spent, shown.gone) : pace.state];
-  /** The words keep to the side the day isn't on. */
-  const right = shown.gone < 0.46;
+  /** The words keep to the side today isn't on. */
+  const right = gone < 0.46;
   return (
     <GestureDetector gesture={drag} touchAction="pan-y">
       <View
@@ -142,7 +148,7 @@ export function MonthLine({ pace, words, today, day, onRead }: {
         style={{ paddingTop: 8, paddingBottom: 8, marginVertical: -8 }}>
         <View style={{ height: 24, justifyContent: 'center' }}>
           <T w="s" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.2, textAlign: right ? 'right' : 'left' }}>{status}</T>
-          {width ? <Animated.View style={[{ position: 'absolute', left: 0, width: LABEL, alignItems: 'center' }, flag]}><T w={read ? 's' : 'm'} style={{ fontSize: 13, lineHeight: 18 }}>{read ? day(read) : today}</T></Animated.View> : null}
+          {width ? <Animated.View style={[{ position: 'absolute', left: 0, width: LABEL, alignItems: 'center' }, flag]}><T w="m" style={{ fontSize: 13, lineHeight: 18 }}>{today}</T></Animated.View> : null}
         </View>
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: HIGH, marginTop: 4 }}>
           {lines ? (

@@ -89,7 +89,7 @@ export function Also({ cards, onPick }: { cards: NowCard[]; /** A card with answ
         <Tap key={k.id} disabled={!opens(k)} onPress={() => { const it = k.action?.do; if (!it || !goes(k)) onPick(k); else if (it.kind !== 'how_much') act(it); }} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 68, paddingVertical: 12 }}>
           <Disc icon={ICON[k.kind]} saved={k.tone === 'saved'} />
           <View style={{ flex: 1, gap: 1 }}>
-            <T w="s" style={{ letterSpacing: -0.15 }}>{k.title}</T>
+            <T w="s" style={{ letterSpacing: -0.15 }}>{k.title.replace(/[.।]$/, '')}</T>
             <T size="small" color={c.sub} numberOfLines={2}>{k.kind === 'debit' ? k.why : brief(k.body)}</T>
           </View>
           {opens(k) ? <Icon name="next" size={16} color={c.sub} /> : null}

@@ -4,7 +4,6 @@ import { rupees } from '../../core/format.ts';
 import type { StartCopy } from '../../i18n/start.ts';
 import type { Mark } from '../../moment/Strip.tsx';
 import { barsPerPart, type StripMode } from '../../moment/strip.ts';
-import { night } from '../../ui/tokens.ts';
 import type { CoachView } from '../Coach.tsx';
 
 /** One step of the first run: what the coach says, what is under it, and the quiet way past it. */
@@ -26,9 +25,9 @@ export function monthView(t: StartCopy, pay: number, bills: Bills, goal: { name:
   if (rest < 0) return { line, title: t.short(rupees(-rest)) };
   const cut = goal && goal.amount < rest ? goal.amount : 0;
   const parts = [
-    ...bills.map((b) => ({ v: b.amount, colour: night.quiet as string, text: t.part[b.id as keyof StartCopy['part']] ?? '' })),
-    ...(cut ? [{ v: cut, colour: night.saved as string, text: goal!.name }] : []),
-    ...(rest - cut > 0 ? [{ v: rest - cut, colour: night.ink as string, text: t.rest }] : []),
+    ...bills.map((b) => ({ v: b.amount, colour: 'quiet' as const, text: t.part[b.id as keyof StartCopy['part']] ?? '' })),
+    ...(cut ? [{ v: cut, colour: 'saved' as const, text: goal!.name }] : []),
+    ...(rest - cut > 0 ? [{ v: rest - cut, colour: 'ink' as const, text: t.rest }] : []),
   ];
   const bars = barsPerPart(parts);
   return {
