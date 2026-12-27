@@ -57,12 +57,17 @@ final class Screens: XCTestCase {
     tap(springboard, "I’m buying")
     see("What are you buying, and for how much?", in: app)
     save("app-6-buying")
-    app.terminate()
-    pause(2)
-    island.tap()
-    see("Just looking", in: app)
-    save("app-7-tapped-from-closed")
-    tap(app, "Just looking")
+    // More than once, because the card must open every time however slowly the app starts.
+    for _ in 1...4 {
+      app.terminate()
+      pause(2)
+      island.tap()
+      see("Just looking", in: app)
+      save("app-7-tapped-from-closed")
+      tap(app, "Just looking")
+      pause(1)
+      XCTAssertFalse(app.buttons["Just looking"].exists)
+    }
     save("app-8-after-the-card")
   }
 
@@ -211,7 +216,7 @@ final class Screens: XCTestCase {
   }
 
   private func openSampleMonth() {
-    app.launchEnvironment = ["SPENDIQ_CATEGORY": "none"]
+    app.launchEnvironment = ["SPENDIQ_CATEGORY": "none", "SPENDIQ_LIFETIME": "600"]
     app.launch()
     if let sample = first(app, ["Look around with a sample month", "Left for December"]), sample.label != "Left for December" { sample.tap() }
     see("Left for December", in: app)
