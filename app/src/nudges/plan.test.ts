@@ -99,3 +99,8 @@ test('the preview follows the demo clock and never raises a wish early', () => {
   assert.equal(nudgeForNow(l, d('2026-12-26T23:04'))?.title, '₹840 for food till the month ends');
   assert.equal(nudgeForNow({ ...l, spends: [], wishes: [wish('2026-12-26T20:00')] }, d('2026-12-26T19:00')), undefined);
 });
+
+test('a plan they kept or cancelled is not mentioned', () => {
+  for (const choice of [{ kept: '2026-12-27' }, { cancelled: '2026-12-26' }])
+    assert.ok(planNudges({ ...l, choices: { videostreaming: choice } }, d('2026-12-26T09:00')).every((n) => n.route !== '/repeats'));
+});

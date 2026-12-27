@@ -1,6 +1,7 @@
-import { nowCards, upcoming, type CardAction, type Ledger, type NowCard } from '../brain/now.ts';
+import { leavingTomorrow, nowCards, type CardAction, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { categoryState, dayKey } from '../core/money.ts';
+import { mustPay } from '../core/repeats.ts';
 import type { Category } from '../core/types.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -55,10 +56,10 @@ function candidates(l: NudgeLedger, day: Date, isToday: boolean): Nudge[] {
     out.push({ id: `${dayKey(when)}:${about}`, about, when, ...line, route: routeFor(card.action?.do) });
 
   const afternoon = at(day, AFTERNOON);
-  const due = upcoming(l.spends, afternoon).filter((u) => u.inDays === 1).sort((a, b) => b.amount - a.amount);
+  // A loan or a bill has nothing to stop, and that is all this line offers.
+  const due = leavingTomorrow(l, afternoon).filter((u) => !mustPay(u, l.profile.rent));
   for (const u of due) {
-    const only = l.spends.filter((s) => !s.repeats || s.merchant === u.merchant);
-    const card = nowCards({ ...l, spends: only }, afternoon).find((k) => k.kind === 'debit');
+    const card = nowCards(l, afternoon).find((k) => k.kind === 'debit');
     if (card) add(`debit-${u.merchant}-${dayKey(u.on)}`, afternoon, card, t.debit(u.merchant, u.amount));
   }
 

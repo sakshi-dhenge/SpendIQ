@@ -1,9 +1,10 @@
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
-import { upcoming } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
+import { monthlyTotal, running } from '../core/repeats.ts';
 import type { Lang } from '../core/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { useRepeatChoices } from '../state/repeats.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { NudgeSettings } from '../features/NudgeSettings.tsx';
@@ -19,10 +20,11 @@ export default function More() {
   const say = copy.more;
   const t = useNow();
   const traits = learn(s.spends, s.skips, s.categories, lang).filter((x) => !s.forgotten.includes(x.id));
-  const due = upcoming(s.spends, t);
+  const choices = useRepeatChoices((x) => x.choices);
+  const due = running(s.spends, t, choices);
   const rows: { href: Href; icon: IconName; title: string; note: string }[] = [
     { href: '/add', icon: 'upload', ...say.add },
-    { href: '/repeats', icon: 'repeat', title: say.repeats, note: due.length ? say.repeatsFound(due.length, due.reduce((n, u) => n + u.amount, 0)) : say.repeatsNone },
+    { href: '/repeats', icon: 'repeat', title: say.repeats, note: due.length ? say.repeatsFound(due.length, monthlyTotal(due)) : say.repeatsNone },
     { href: '/groceries', icon: 'groceries', ...say.groceries },
     { href: '/wishlist', icon: 'clock', title: say.wishlist, note: s.wishes.length ? say.wishes(s.wishes.length) : say.wishesNone },
     { href: '/shop', icon: 'food', ...say.bubble },

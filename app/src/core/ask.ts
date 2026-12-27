@@ -3,7 +3,7 @@ import { categoryWords } from '../i18n/words.ts';
 import type { Category, Goal, Lang, Skip, Spend } from './types.ts';
 import { dueDay, longDate, rupees } from './format.ts';
 import { categoryState, countable, goalState, missingStart, monthState } from './money.ts';
-import { upcoming } from './repeats.ts';
+import { running, type Choices } from './repeats.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
 export type AskRoute =
@@ -16,7 +16,7 @@ export type AskRoute =
 
 export type AskAnswer = { headline: string; after: string; fraction: number; tone: 'saved' | 'low' | 'plain'; text: string };
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; choices?: Choices };
 
 export function answer(route: AskRoute, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
@@ -54,7 +54,7 @@ export function answer(route: AskRoute, l: Ledger, now: Date, lang: Lang = 'en-I
     };
   }
   if (route.kind === 'next_debit') {
-    const [n, then] = upcoming(l.spends, now);
+    const [n, then] = running(l.spends, now, l.choices);
     if (!n) return { headline: t.next.none, after: '', fraction: 0, tone: 'plain', text: t.next.noneText };
     return {
       headline: rupees(n.amount),

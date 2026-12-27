@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
 import { nudgeCopy } from '../i18n/nudges.ts';
+import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { PREVIEW_SECONDS, showBannerSoon } from './banner.ts';
 import { planNudges, type Nudge } from './plan.ts';
@@ -32,7 +33,7 @@ async function replan() {
     return age >= 0 && age < REMEMBER_MS && !pending.includes(n.id);
   });
   const on = s.ready && !s.demo && s.nudges && (await nudgesAllowed());
-  const plan = on ? planNudges(s, now, sent) : [];
+  const plan = on ? planNudges({ ...s, choices: useRepeatChoices.getState().choices }, now, sent) : [];
   if (sent.length || plan.length || s.nudgeLog.length) useStore.setState({ nudgeLog: [...sent, ...plan.map((n) => ({ id: n.id, about: n.about, at: n.when.toISOString() }))] });
   if (!plan.length) return;
   await openChannel();
@@ -67,6 +68,7 @@ export function startNudges() {
     const keys = ['spends', 'skips', 'wishes', 'categories', 'goal', 'profile', 'forgotten', 'nudges', 'ready', 'demo'] as const;
     if (keys.some((k) => a[k] !== b[k])) replanSoon();
   });
+  useRepeatChoices.subscribe(replanSoon);
   // Coming back may mean a new day or a changed permission. Leaving pauses timers, so finish first.
   AppState.addEventListener('change', (state) => {
     if (state === 'active') replanSoon();

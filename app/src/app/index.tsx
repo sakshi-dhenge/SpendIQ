@@ -7,6 +7,7 @@ import { rupees } from '../core/format.ts';
 import { categoryState, cumulative, goalState, missingStart, monthState } from '../core/money.ts';
 import { Also, Lead } from '../features/Lead.tsx';
 import { Pace } from '../features/Pace.tsx';
+import { useRepeatFacts } from '../features/useRepeatFacts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useNow, useStore } from '../state/store.ts';
@@ -25,7 +26,8 @@ export default function Home() {
   const t = useNow();
   const month = monthState(s.categories, s.spends, t);
   const goal = goalState(s.goal, s.skips, t);
-  const cards = useMemo(() => nowCards(s, t), [s, t.getTime()]);
+  const repeats = useRepeatFacts(t);
+  const cards = useMemo(() => nowCards({ ...s, ...repeats }, t), [s, repeats, t.getTime()]);
   const [at, setAt] = useState<{ day: number; left: number; ahead: boolean }>();
   // The budget that needs attention first comes first.
   const watch = s.categories.map((k) => ({ k, b: categoryState(k, s.spends, t) })).sort((x, y) => x.b.left / x.b.limit - y.b.left / y.b.limit);

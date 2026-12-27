@@ -1,6 +1,6 @@
 import { onDate } from '../core/format.ts';
 import { categoryState, coverFor, dailyPlan, dayKey, goalState, missingStart, monthState } from '../core/money.ts';
-import { standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
+import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -102,8 +102,7 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
   const asked = upcoming(l.spends, now).find((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
   const next = asked ?? leavingTomorrow(l, now)[0];
   if (next) {
-    // Someone who pays rent by hand each month pays a fixed sum too.
-    const owed = next.owed || next.amount === l.profile.rent;
+    const owed = mustPay(next, l.profile.rent);
     const opened = l.opened?.[next.key];
     const words = asked
       ? { why: t.debit.name(next.merchant, next.amount), title: t.debit.asked, body: t.debit.askedBody }
@@ -210,7 +209,7 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
 export function ideasFor(l: Ledger, now: Date): string[] {
   const t = coachCopy[l.profile.lang].ideas;
   const part = dayPart(now);
-  const next = upcoming(l.spends, now)[0];
+  const next = running(l.spends, now, l.choices)[0];
   return [
     part === 'evening' || part === 'night' ? t.dinner : t.today,
     ...(next && next.inDays <= 3 ? [t.next] : []),

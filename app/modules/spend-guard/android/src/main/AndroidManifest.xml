@@ -8,6 +8,14 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+  <!-- Android hides other apps by default, and these are opened to cancel an AutoPay mandate. -->
+  <queries>
+    <package android:name="com.google.android.apps.nbu.paisa.user" />
+    <package android:name="com.phonepe.app" />
+    <package android:name="net.one97.paytm" />
+    <package android:name="in.org.npci.upiapp" />
+  </queries>
+
   <application>
     <service
       android:name=".GuardService"

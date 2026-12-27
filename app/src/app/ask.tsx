@@ -11,6 +11,7 @@ import type { Said } from '../services/types.ts';
 import { useListen } from '../voice/useListen.ts';
 import { coach } from '../services/coach.ts';
 import { routeQuestion } from '../services/parse.ts';
+import { useRepeatChoices } from '../state/repeats.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -29,7 +30,9 @@ function Fill({ fraction, color, reduced }: { fraction: number; color: string; r
 
 /** The coach's own room. It grows out of the microphone and is black, as everywhere the coach speaks. */
 export default function Ask() {
-  const s = useStore();
+  const ledger = useStore();
+  const choices = useRepeatChoices((x) => x.choices);
+  const s = useMemo(() => ({ ...ledger, choices }), [ledger, choices]);
   const { lang, copy } = useCopy();
   const t = useNow();
   const { q } = useLocalSearchParams<{ q?: string }>();

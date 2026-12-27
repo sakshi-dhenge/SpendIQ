@@ -8,7 +8,7 @@ const l: Ledger = { categories: seedCategories, spends: seedSpends, skips: seedS
 const at = (t: string) => new Date(`2026-12-26T${t}:00`);
 
 test('the lead card follows the time of day', () => {
-  assert.equal(nowCards(l, at('08:30'))[0].kind, 'today');
+  assert.equal(nowCards(l, new Date('2026-12-24T08:30:00'))[0].kind, 'today');
   assert.equal(nowCards(l, at('14:00'))[0].kind, 'debit');
   assert.equal(nowCards(l, new Date(DEMO_NOW))[0].kind, 'risk_hour');
 });
@@ -64,7 +64,7 @@ test('the morning card says how yesterday changed today', () => {
 
 test('a used-up budget never offers zero rupees a day', () => {
   const spend = { id: 'x', at: '2026-12-26T22:00:00', merchant: 'Dinner', amount: 840, categoryId: 'food', source: 'moment' as const };
-  const [card] = nowCards({ ...l, spends: [...seedSpends, spend] }, new Date(DEMO_NOW));
+  const card = nowCards({ ...l, spends: [...seedSpends, spend] }, new Date(DEMO_NOW)).find((k) => k.kind === 'tight')!;
   assert.equal(card.id, 'spent');
   assert.ok(!`${card.title} ${card.body}`.includes('₹0'));
 });
@@ -85,6 +85,28 @@ test('someone who joins partway through a month is never told an amount is comfo
   const fresh = { ...l, spends: [], skips: [], goal: { ...seedGoal, startedOn: '2026-12-26' } };
   assert.deepEqual([nowCards(fresh, at('08:30'))[0].kind, nowCards(fresh, at('08:30')).some((k) => k.kind === 'today')], ['learn', false]);
   const told = { ...fresh, spends: seedSpends };
-  assert.equal(nowCards(told, at('08:30'))[0].kind, 'today');
+  assert.ok(nowCards(told, at('08:30')).some((k) => k.kind === 'today'));
   assert.equal(nowCards(fresh, new Date('2027-01-01T08:30:00'))[0].kind, 'today');
+});
+
+test('the day before a charge, the card names it, says when it was last opened if known, and offers both choices', () => {
+  const lead = (x: Partial<Ledger>) => nowCards({ ...l, ...x }, at('08:30'))[0];
+  const card = lead({ opened: { videostreaming: new Date('2026-11-21T21:00:00') } });
+  assert.deepEqual([card.why, card.title, card.body, card.charge?.asking], ['Renews tomorrow', 'Video streaming, ₹299.', 'You last opened it on this phone 5 weeks ago.', false]);
+  assert.doesNotMatch(lead({}).body, /opened/);
+  assert.ok(nowCards(l, new Date('2026-12-25T08:30:00')).every((k) => k.kind !== 'debit'));
+});
+
+test('keeping or cancelling a plan silences it, and coming back from cancelling asks once', () => {
+  const kinds = (choices: Ledger['choices']) => nowCards({ ...l, choices }, at('08:30')).map((k) => k.id);
+  assert.ok(!kinds({ videostreaming: { kept: '2026-12-27' } }).includes('debit-videostreaming'));
+  assert.ok(!kinds({ videostreaming: { cancelled: '2026-12-26' } }).includes('debit-videostreaming'));
+  assert.equal(kinds({ videostreaming: { went: '2026-12-27' } })[0], 'asked-videostreaming');
+  assert.equal(kinds({ videostreaming: {} })[0], 'debit-videostreaming');
+});
+
+test('rent and loans are announced without a way to cancel them', () => {
+  const rent = { id: 'r', at: '2026-11-27T08:00:00', merchant: 'Asha Rao', amount: 14000, categoryId: 'other', source: 'sms' as const, repeats: true };
+  const card = nowCards({ ...l, spends: [rent], profile: { ...seedProfile, rent: 14000 } }, at('08:30')).find((k) => k.kind === 'debit');
+  assert.deepEqual([card?.why, card?.charge], ['Goes out tomorrow', undefined]);
 });
