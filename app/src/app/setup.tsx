@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
 import { firstBudgets } from '../core/budgets.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
-import { dailyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
+import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
 import { usePermissions } from '../features/start/usePermissions.ts';
@@ -128,7 +128,7 @@ function Pay() {
     // Someone who skipped this at the start has only the default budgets. Their first salary is what makes a plan.
     const first = !s.profile.monthlyPay && !s.spends.length;
     s.setProfile({ monthlyPay: d.pay, monthlyHours: d.hours, rent: d.rent || undefined });
-    if (first) for (const k of firstBudgets(s.categories, [], { pay: d.pay, bills: d.rent, goal: Math.min(s.goal.target, Math.round(dailyPlan(s.goal) * 30)) }, now())) s.saveCategory(k);
+    if (first) for (const k of firstBudgets(s.categories, [], { pay: d.pay, bills: d.rent, goal: Math.min(s.goal.target, monthlyPlan(s.goal)) }, now())) s.saveCategory(k);
   };
   return (
     <Page title={t.title} note={t.note} save={{ blocked: !d.pay || !d.hours, keep }}>
@@ -153,7 +153,7 @@ function GoalPage() {
   const [was] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
   const [d, setD] = useState(s.goal);
   const set = (g: Partial<typeof d>) => setD((x) => ({ ...x, ...g }));
-  const plan = dailyPlan(d);
+  const plan = monthlyPlan(d);
   const keep = () => {
     // A new goal after a finished one starts from zero.
     const fresh = was.reached && (was.goal.name !== d.name || was.goal.target !== d.target);
@@ -177,7 +177,7 @@ function GoalPage() {
       </View>
       {plan ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
         <T color={c.sub} style={{ fontSize: 14 }}>{t.worksOut}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={Math.round(plan)} size="title" w="s" /><T color={c.sub}>{t.aDay}</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={plan} size="title" w="s" /><T color={c.sub}>{t.aMonth}</T></View>
       </Card> : null}
     </Page>
   );

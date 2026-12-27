@@ -13,15 +13,15 @@ export function Screen({ title, back, right, children, tab, bg = c.page, pinned,
   const { copy } = useCopy();
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
-      <ScrollView ref={scroll} onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 16, paddingBottom: 28 + (tab || pinned ? 0 : inset.bottom), gap: 12, flexGrow: 1 }}>
+      <ScrollView ref={scroll} onScroll={onScrollY && ((e) => onScrollY(e.nativeEvent.contentOffset.y))} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: 24, paddingBottom: 28 + (tab || pinned ? 0 : inset.bottom), gap: 12, flexGrow: 1 }}>
         {title ? (
-          <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: back ? 0 : 4 }}>
+          <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', marginTop: back ? 0 : 12 }}>
             {back ? (
-              <Tap accessibilityLabel={copy.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
+              <Tap accessibilityLabel={copy.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, marginLeft: -12, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="back" />
               </Tap>
             ) : null}
-            <T size="h1" w="s" accessibilityRole="header" style={{ flex: 1 }}>{title}</T>
+            <T size={back ? 'h1' : 'title'} w="s" accessibilityRole="header" style={{ flex: 1 }}>{title}</T>
             {right}
           </View>
         ) : null}

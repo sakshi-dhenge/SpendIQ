@@ -6,7 +6,7 @@ import { startCopy, type StartCopy } from '../../i18n/start.ts';
 import { rupees } from '../../core/format.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
-import { Card, noOutline, T, Tap } from '../../ui/kit.tsx';
+import { noOutline, T, Tap } from '../../ui/kit.tsx';
 import { c, deva, font } from '../../ui/tokens.ts';
 import { Fold } from './Fold.tsx';
 
@@ -36,7 +36,7 @@ export function Rows({ rows, open, onOpen, lang, still }: { rows: Row[]; open?: 
   const first = rows.find((r) => !r.gone)?.id;
   if (!rows.length) return null;
   return (
-    <Card style={{ borderRadius: 20 }}>
+    <View style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.78)' }}>
       {rows.map((r) => {
         const on = open === r.id;
         const strong = r.source !== undefined;
@@ -57,11 +57,11 @@ export function Rows({ rows, open, onOpen, lang, still }: { rows: Row[]; open?: 
           </Fold>
         );
       })}
-    </Card>
+    </View>
   );
 }
 
-const box = { minHeight: 48, borderRadius: 15, backgroundColor: c.page } as const;
+const box = { minHeight: 48, borderRadius: 15, backgroundColor: '#eceef2' } as const;
 const typed = (lang: Lang) => ({ fontFamily: lang === 'en-IN' ? font.s : deva.s, fontSize: 17, color: c.ink });
 
 export const TextEdit = ({ value, onChange, label, max, lang }: { value?: string; onChange: (v?: string) => void; label: string; max: number; lang: Lang }) => (
@@ -70,7 +70,7 @@ export const TextEdit = ({ value, onChange, label, max, lang }: { value?: string
 
 function Sides({ less, more, children }: { less: [string, () => void]; more: [string, () => void]; children: ReactNode }) {
   const side = (sign: string, [label, press]: [string, () => void]) => (
-    <Tap accessibilityLabel={label} onPress={press} style={{ width: 52, height: 46, borderRadius: 12, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}><T w="m" style={{ fontSize: 22, lineHeight: 28 }}>{sign}</T></Tap>
+    <Tap accessibilityLabel={label} onPress={press} style={{ width: 52, height: 46, borderRadius: 12, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="m" style={{ fontSize: 22, lineHeight: 28 }}>{sign}</T></Tap>
   );
   return <View style={[box, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4 }]}>{side('−', less)}{children}{side('+', more)}</View>;
 }
@@ -118,13 +118,13 @@ export const DateEdit = ({ value, onChange, lang }: { value: string; onChange: (
   return <Sides less={[t.less, () => onChange(monthEnd(value, -1))]} more={[t.more, () => onChange(monthEnd(value, 1))]}><T w="s" style={{ fontSize: 16, textAlign: 'center', flex: 1 }}>{goalDate(value, new Date(), lang)}</T></Sides>;
 };
 
-export function Chips<V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** On a white card. */ quiet?: boolean }) {
+export function Chips<V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** Inside a white surface. */ quiet?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map(([v, label]) => {
         const on = v === value;
         return (
-          <Tap key={v} accessibilityState={value === undefined ? undefined : { selected: on }} onPress={() => onPick(v)} style={{ minHeight: quiet ? 44 : 46, borderRadius: 15, paddingHorizontal: quiet ? 14 : 16, paddingVertical: 8, justifyContent: 'center', backgroundColor: on ? c.ink : quiet ? c.page : c.card }}>
+          <Tap key={v} accessibilityState={value === undefined ? undefined : { selected: on }} onPress={() => onPick(v)} style={{ minHeight: quiet ? 44 : 46, borderRadius: 23, paddingHorizontal: quiet ? 14 : 18, paddingVertical: 8, justifyContent: 'center', backgroundColor: on ? c.ink : quiet ? '#eceef2' : 'rgba(255,255,255,0.78)' }}>
             <T w="m" color={on ? '#fff' : c.ink} style={{ fontSize: 15.5, lineHeight: 22 }}>{label}</T>
           </Tap>
         );

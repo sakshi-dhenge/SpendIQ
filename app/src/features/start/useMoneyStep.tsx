@@ -6,7 +6,7 @@ import type { Lang } from '../../core/types.ts';
 import { startCopy, type StartCopy } from '../../i18n/start.ts';
 import { NightButton } from '../../ui/night.tsx';
 import { AmountEdit, Chips, DayEdit, Rows, useStart, type Row } from './Rows.tsx';
-import { Big, Small } from './StartCard.tsx';
+import { Big, Small } from '../Coach.tsx';
 import { Pair, readTyped, useAnswer } from './useAnswer.tsx';
 import { monthView, type StepView } from './view.ts';
 

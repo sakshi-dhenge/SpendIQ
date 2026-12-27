@@ -7,9 +7,9 @@ import { coach } from '../../services/coach.ts';
 import type { Said } from '../../services/types.ts';
 import { noOutline } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
-import { deva, font, night, radius } from '../../ui/tokens.ts';
+import { c, deva, font } from '../../ui/tokens.ts';
 import { useListen } from '../../voice/useListen.ts';
-import { Big, Small, type CardView } from './StartCard.tsx';
+import { Big, Small, type CoachView } from '../Coach.tsx';
 
 type State = { s: 'rest' } | { s: 'talk' } | { s: 'type'; note?: string } | { s: 'think'; words?: string };
 
@@ -54,8 +54,8 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const talk = () => { turn.current++; setState({ s: 'talk' }); void ear.start(); };
   const send = () => (draft.trim() ? void say({ kind: 'text', text: draft }) : rest());
 
-  /** The card while they are answering, or nothing when it is the step's turn. */
-  const card = (line: string | undefined, question: string, hint: string): (CardView & { at: string }) | undefined => {
+  /** What the coach shows while they are answering, or nothing when it is the step's turn. */
+  const card = (line: string | undefined, question: string, hint: string): (CoachView & { at: string }) | undefined => {
     if (state.s === 'talk') return {
       at: 'talk', line: [t.listening], title: <Big>{question}</Big>, strip: { m: 'voice' }, levels: ear.levels,
       below: <Pair><NightButton flex={1} label={t.type} onPress={() => { ear.cancel(); type(); }} /><NightButton flex={1} kind="light" label={t.done} onPress={ear.finish} /></Pair>,
@@ -66,7 +66,7 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
       below: (
         <>
           {state.note ? <Small>{state.note}</Small> : null}
-          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} maxLength={300} returnKeyType="done" placeholder={hint} placeholderTextColor={night.sub} accessibilityLabel={question} style={[{ minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 16, fontFamily: lang === 'en-IN' ? font.m : deva.m }, noOutline]} />
+          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} maxLength={300} returnKeyType="done" placeholder={hint} placeholderTextColor={c.faint} accessibilityLabel={question} style={[{ minHeight: 56, borderRadius: 28, backgroundColor: c.page, borderWidth: 1, borderColor: c.edge, color: c.ink, paddingHorizontal: 20, fontSize: 16, fontFamily: lang === 'en-IN' ? font.m : deva.m }, noOutline]} />
           <Pair><NightButton flex={1} label={t.back} onPress={rest} /><NightButton flex={1} kind="light" label={t.done} onPress={send} /></Pair>
         </>
       ),

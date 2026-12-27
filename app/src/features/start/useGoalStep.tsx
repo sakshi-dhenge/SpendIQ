@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { Tell, Values } from '../../core/about.ts';
 import { readAnswer } from '../../core/aboutAnswer.ts';
 import { rupees, shortDate } from '../../core/format.ts';
-import { dayKey } from '../../core/money.ts';
+import { dayKey, monthlyPlan } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { aboutCopy, goalDate } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
@@ -11,7 +11,7 @@ import { T } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 import { AmountEdit, Chips, DateEdit, monthEnd, Rows, TextEdit, useStart, type Row } from './Rows.tsx';
-import { Big, Small } from './StartCard.tsx';
+import { Big, Small } from '../Coach.tsx';
 import { canTalk, Pair, useAnswer } from './useAnswer.tsx';
 import type { StepView } from './view.ts';
 
@@ -67,7 +67,7 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
   const page = rows.length ? (
     <View style={{ gap: 12 }}>
       <Rows rows={rows} open={ans.busy ? undefined : open} onOpen={setOpen} lang={lang} still={still} />
-      {ans.busy ? null : <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8 }}>{t.fix}</T>}
+      {ans.busy ? null : <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 2 }}>{t.fix}</T>}
     </View>
   ) : null;
 
@@ -79,7 +79,7 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
       card: { at: mood, line, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <><Small>{mood === 'missed' ? t.missedGoalNote : canTalk ? t.friend : t.friendType}</Small>{ans.ways}</> },
       page: (
         <View style={{ gap: 10 }}>
-          <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8 }}>{t.pick}</T>
+          <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 2 }}>{t.pick}</T>
           <View style={{ paddingHorizontal: 4 }}><Chips options={[...t.ideas.map(([label, name]): [string, string] => [name, label]), ...(known ? [] : [[NONE, t.notSure] as [string, string]])]} onPick={(name) => (name === NONE ? setMood('none') : settle({ name }))} /></View>
         </View>
       ),
@@ -96,8 +96,8 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
   const weeks = Math.max(1, Math.round(days / 7));
   return {
     card: {
-      at: 'got', line: [name, weeks > 36 ? t.months(Math.round(days / 30.4)) : t.weeks(weeks)], title: <Big>{t.aDay(rupees(Math.ceil(goal.amount! / days)))}</Big>,
-      strip: { m: 'days', days: Math.min(36, weeks), gone: 0, low: false, slim: false },
+      at: 'got', line: [name, weeks > 36 ? t.months(Math.round(days / 30.4)) : t.weeks(weeks)], title: <Big>{t.aMonth(rupees(monthlyPlan({ target: goal.amount!, planDays: days })))}</Big>,
+      strip: { m: 'time' },
       labels: [shortDate(new Date(), lang), `${shortDate(by, lang)}${days > 300 ? ` ${by.getFullYear()}` : ''}`],
       below: <Pair>{ans.again}<NightButton flex={1} kind="light" label={t.right} onPress={() => next([{ key: 'goal', value: { name, amount: goal.amount, by: goal.by } }, ...(goal.why ? [{ key: 'goalWhy', value: goal.why } as const] : [])])} /></Pair>,
     },

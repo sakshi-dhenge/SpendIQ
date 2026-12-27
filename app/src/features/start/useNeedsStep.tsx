@@ -5,11 +5,11 @@ import type { GuardPermission } from '../../guard/types.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { Icon, type IconName } from '../../ui/Icon.tsx';
-import { Badge, Card, T, Tap } from '../../ui/kit.tsx';
+import { Badge, T, Tap } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 import { AutomationSteps, TryIt } from '../AutomationSteps.tsx';
-import { Big, Small } from './StartCard.tsx';
+import { Big, Small } from '../Coach.tsx';
 import { Pair } from './useAnswer.tsx';
 import { usePermissions } from './usePermissions.ts';
 import type { StepView } from './view.ts';
@@ -40,7 +40,7 @@ export function useNeedsStep({ done }: { done: () => void }): StepView {
       : { at: 'needs', line: [t.last], title: <Big>{t.show}</Big>, below: <><Small>{t.showNote[ios ? 'ios' : 'android']}</Small><Pair><NightButton flex={1} label={t.later} onPress={done} /><NightButton flex={1} kind="light" label={t.allow} onPress={() => { if (next) void allow(next); }} /></Pair></> },
     page: (
       <View style={{ gap: 12 }}>
-        <Card style={{ borderRadius: 20, paddingHorizontal: 18 }}>
+        <View style={{ borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.78)', paddingHorizontal: 18 }}>
           {needs.map((id, i) => {
             const on = state[id] === 'granted';
             const { title, note } = say[id];
@@ -52,11 +52,11 @@ export function useNeedsStep({ done }: { done: () => void }): StepView {
               </Tap>
             );
           })}
-        </Card>
+        </View>
         {ios ? <><AutomationSteps /><TryIt /></> : null}
         {/* Android blocks usage access for an app that wasn't installed from a store, until the person lifts that. */}
-        {!ios && tried && state.usage === 'denied' ? <T size="small" color={c.sub} style={{ paddingHorizontal: 8 }}>{say.restricted}</T> : null}
-        {native && onePlus && all ? <T size="small" color={c.sub} style={{ paddingHorizontal: 8 }}>{say.onePlus}</T> : null}
+        {!ios && tried && state.usage === 'denied' ? <T size="small" color={c.sub} style={{ paddingHorizontal: 2 }}>{say.restricted}</T> : null}
+        {native && onePlus && all ? <T size="small" color={c.sub} style={{ paddingHorizontal: 2 }}>{say.onePlus}</T> : null}
       </View>
     ),
   };

@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { c } from './tokens.ts';
 
@@ -14,6 +15,7 @@ const P = {
   more: ['M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z', 'M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z'],
   mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v3'],
   check: ['M20 6 9 17l-5-5'],
+  send: ['m5 12 7-7 7 7', 'M12 19V5'],
   clock: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z', 'M12 6v6l4 2'],
   plane: ['M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'],
   close: ['M18 6 6 18', 'm6 6 12 12'],
@@ -37,12 +39,18 @@ const P = {
   bank: ['M3 22h18', 'M6 18v-7', 'M10 18v-7', 'M14 18v-7', 'M18 18v-7', 'm12 2 8 5H4z'],
   user: ['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'],
   cash: ['M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z', 'M6 12h.01', 'M18 12h.01'],
+  bike: ['M22 17.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z', 'M9 17.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z', 'M16 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', 'M12 17.5V14l-3-3 4-3 2 3h2'],
+  gift: ['M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8', 'M3 7h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z', 'M12 22V7', 'M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z', 'M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z'],
+  laptop: ['M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9', 'M4 16h16l1.3 2.6a1 1 0 0 1-.9 1.4H3.6a1 1 0 0 1-.9-1.4L4 16z'],
+  book: ['M22 10v6', 'M2 10l10-5 10 5-10 5z', 'M6 12v5c3 3 9 3 12 0v-5'],
+  watch: ['M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z', 'M12 10v2l1 1', 'm16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05', 'm7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05'],
+  globe: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z', 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20', 'M2 12h20'],
   pin: ['M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0', 'M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
 } as const;
 
 export type IconName = keyof typeof P;
 
-export function Icon({ name, size = 22, color = c.ink, weight = 1.75 }: { name: IconName; size?: number; color?: string; weight?: number }) {
+export function Icon({ name, size = 22, color = c.ink, weight = 1.65 }: { name: IconName; size?: number; color?: string; weight?: number }) {
   return (
     <Svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round">
       {P[name].map((d) => (
@@ -51,3 +59,8 @@ export function Icon({ name, size = 22, color = c.ink, weight = 1.75 }: { name: 
     </Svg>
   );
 }
+
+/** A picture on a round ground, for the few rows that stand on their own. Green only for money that was saved. */
+export const Disc = ({ icon, saved, size = 44 }: { icon: IconName; saved?: boolean; size?: number }) => (
+  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: saved ? c.savedSoft : c.card, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={Math.round(size * 0.48)} color={saved ? c.saved : c.ink} /></View>
+);

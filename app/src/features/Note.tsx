@@ -8,7 +8,7 @@ import { clipUri, useNotes } from '../state/notes.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { T, Tap } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
-import { night } from '../ui/tokens.ts';
+import { useTone } from '../ui/tone.ts';
 import { playUntilDone, type Playing } from '../voice/player.ts';
 
 const BARS = 22;
@@ -30,6 +30,7 @@ export function useNoteHere(categoryId?: string): { note?: Note; answered: () =>
 
 /** Their recording, to hear if they want to. It plays once, only when tapped, and a second tap stops it. */
 function Voice({ clip, shape }: { clip: string; shape?: number[] }) {
+  const tone = useTone();
   const t = noteCopy[useStore((s) => s.profile.lang)];
   const [part, setPart] = useState<number>();
   const [gone, setGone] = useState(false);
@@ -62,9 +63,9 @@ function Voice({ clip, shape }: { clip: string; shape?: number[] }) {
   if (gone) return null;
   const on = part !== undefined;
   return (
-    <Tap accessibilityLabel={on ? t.stop : t.hear} onPress={() => (on ? stop() : void play())} hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }} style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, backgroundColor: night.button, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+    <Tap accessibilityLabel={on ? t.stop : t.hear} onPress={() => (on ? stop() : void play())} hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }} style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, backgroundColor: tone.button, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
       {Array.from({ length: BARS }, (_, i) => (
-        <View key={i} style={{ width: 2, borderRadius: 1, height: Math.max(3, TALL * (shape?.[i] ?? 0.3)), backgroundColor: on && i / BARS >= part ? night.idle : on ? night.ink : night.sub }} />
+        <View key={i} style={{ width: 2, borderRadius: 1, height: Math.max(3, TALL * (shape?.[i] ?? 0.3)), backgroundColor: on && i / BARS >= part ? tone.idle : on ? tone.ink : tone.sub }} />
       ))}
     </Tap>
   );
@@ -72,13 +73,14 @@ function Voice({ clip, shape }: { clip: string; shape?: number[] }) {
 
 /** On the spending card: what they told themselves earlier, as they said it. */
 export function NoteLines({ note }: { note: Note }) {
+  const tone = useTone();
   const { lang } = useStore((s) => s.profile);
   const now = useNow();
   return (
     <View style={{ gap: 4 }}>
-      <T w="m" color={night.ink} numberOfLines={5} style={{ fontSize: 19, lineHeight: 26, letterSpacing: -0.25 }}>{`“${note.words}”`}</T>
+      <T w="m" color={tone.ink} numberOfLines={5} style={{ fontSize: 19, lineHeight: 26, letterSpacing: -0.25 }}>{`“${note.words}”`}</T>
       <View style={{ minHeight: note.clip ? 44 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <T color={night.sub} style={{ fontSize: 14, lineHeight: 20, flexShrink: 1 }}>{fromLine(new Date(note.at), lang, now)}</T>
+        <T color={tone.sub} style={{ fontSize: 14, lineHeight: 20, flexShrink: 1 }}>{fromLine(new Date(note.at), lang, now)}</T>
         {note.clip ? <Voice clip={note.clip} shape={note.shape} /> : null}
       </View>
     </View>
@@ -87,6 +89,7 @@ export function NoteLines({ note }: { note: Note }) {
 
 /** On the voice screen, just after they leave one: when it will come back, and the words that will. `small` when something else is answered below it. */
 export function NoteAnswer({ note, still, small = false }: { note: Note; still: boolean; small?: boolean }) {
+  const tone = useTone();
   const { profile: { lang }, categories } = useStore();
   const now = useNow();
   const t = noteCopy[lang];
@@ -94,9 +97,9 @@ export function NoteAnswer({ note, still, small = false }: { note: Note; still: 
   return (
     <Rise still={still}>
       <View accessibilityLiveRegion="polite" style={{ gap: small ? 6 : 12 }}>
-        <T color={night.sub} style={{ fontSize: small ? 15 : 17, lineHeight: small ? 21 : 24 }}>{whenLine(note, categories.find((c) => c.id === note.categoryId) ?? categories[0], lang, now)}</T>
-        <T w="s" color={night.ink} style={{ fontSize: size, lineHeight: Math.round(size * 1.25), letterSpacing: -size * 0.03 }}>{`“${note.words}”`}</T>
-        {small ? null : <T color={night.sub} style={{ fontSize: 15, lineHeight: 22 }}>{note.on ? t.forDay : t.forWhile}</T>}
+        <T color={tone.sub} style={{ fontSize: small ? 15 : 17, lineHeight: small ? 21 : 24 }}>{whenLine(note, categories.find((c) => c.id === note.categoryId) ?? categories[0], lang, now)}</T>
+        <T w="s" color={tone.ink} style={{ fontSize: size, lineHeight: Math.round(size * 1.25), letterSpacing: -size * 0.03 }}>{`“${note.words}”`}</T>
+        {small ? null : <T color={tone.sub} style={{ fontSize: 15, lineHeight: 22 }}>{note.on ? t.forDay : t.forWhile}</T>}
       </View>
     </Rise>
   );

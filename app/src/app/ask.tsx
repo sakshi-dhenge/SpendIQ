@@ -1,16 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { BackHandler, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { ideasFor } from '../brain/now.ts';
 import { answer, paidRow, type AskAnswer, type AskRoute } from '../core/ask.ts';
 import { basketQuestion } from '../core/jobs.ts';
 import { noteIn, type Note } from '../core/notes.ts';
 import { replyLang } from '../core/replyLang.ts';
+import { Bloom } from '../features/Bloom.tsx';
+import { Big, Coach, Small, type CoachView } from '../features/Coach.tsx';
 import { NoteAnswer } from '../features/Note.tsx';
 import { PlanAnswer } from '../features/PlanAnswer.tsx';
 import { ShopAnswer } from '../features/ShopAnswer.tsx';
+import { Sky } from '../features/Sky.tsx';
+import { useSky } from '../features/sky.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { momentCopy } from '../i18n/moment.ts';
@@ -18,7 +23,7 @@ import { planCopy } from '../i18n/plan.ts';
 import { shareCopy } from '../i18n/shared.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
-import { VoiceBars } from '../moment/VoiceBars.tsx';
+import type { StripMode } from '../moment/strip.ts';
 import type { Asked, Said } from '../services/types.ts';
 import { useListen } from '../voice/useListen.ts';
 import { coach } from '../services/coach.ts';
@@ -28,40 +33,58 @@ import { useJobs } from '../state/jobs.ts';
 import { useNotes } from '../state/notes.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { now, undoable, useNow, useStore } from '../state/store.ts';
-import { Icon } from '../ui/Icon.tsx';
-import { noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Icon, type IconName } from '../ui/Icon.tsx';
+import { feedback, noOutline, T, Tap, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
 import { NightButton } from '../ui/night.tsx';
-import { deva, font, night, radius } from '../ui/tokens.ts';
+import { air, c, deva, font } from '../ui/tokens.ts';
+import { ToneContext, useTone } from '../ui/tone.ts';
 
-const MIC = 52;
-
-function Fill({ fraction, color, reduced }: { fraction: number; color: string; reduced: boolean }) {
-  const w = useSharedValue(reduced ? 1 : 0);
-  useEffect(() => {
-    if (!reduced) w.value = withDelay(140, withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) }));
-  }, [reduced, w]);
-  const grown = useAnimatedStyle(() => ({ width: `${fraction * 100 * w.value}%` }), [fraction]);
-  return <View style={{ height: 6, borderRadius: 3, backgroundColor: night.line, overflow: 'hidden' }}><Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: color }, grown]} /></View>;
-}
+/** The microphone here, over the one in the bar it was opened from. */
+const MIC = 64;
+/** From the bottom of the bar to the middle of its microphone. */
+const MIDDLE = 27;
 
 /** One answer: the amount or the sentence first, then what it means. */
-function Answered({ a, still, small }: { a: AskAnswer; still: boolean; small?: boolean }) {
-  const accent = a.tone === 'saved' ? night.saved : a.tone === 'low' ? night.low : night.ink;
-  const big = a.after ? (small ? 36 : 60) : small ? 22 : 30;
+function Headline({ a, small }: { a: AskAnswer; small?: boolean }) {
+  const tone = useTone();
+  const big = a.after ? (small ? 36 : 64) : small ? 22 : 30;
   return (
-    <>
-      <View style={{ gap: 4 }}>
-        <T w="s" color={night.ink} style={{ fontSize: big, lineHeight: Math.round(big * (a.after ? 1.12 : 1.25)), letterSpacing: -big * 0.035 }}>{a.headline}</T>
-        {a.after ? <T color={night.sub} style={{ fontSize: 17, lineHeight: 24 }}>{a.after}</T> : null}
-      </View>
-      {a.fraction > 0 ? <Fill fraction={a.fraction} color={accent} reduced={still} /> : null}
-      {a.lines?.map((x) => <T key={x} w="m" color={night.ink} style={{ fontSize: 17, lineHeight: 24 }}>{x}</T>)}
-      {a.text ? <T color={night.ink} style={{ fontSize: 18, lineHeight: 27 }}>{a.text}</T> : null}
-    </>
+    <View style={{ gap: 2 }}>
+      <T w="s" color={a.tone === 'saved' ? tone.saved : a.tone === 'low' ? tone.low : tone.ink} style={{ fontSize: big, lineHeight: Math.round(big * (a.after ? 1.1 : 1.22)), letterSpacing: -big * (a.after ? 0.045 : 0.032) }}>{a.headline}</T>
+      {a.after ? <T w="m" color={tone.ink} style={{ fontSize: 17, lineHeight: 23 }}>{a.after}</T> : null}
+    </View>
+  );
+}
+function Details({ a }: { a: AskAnswer }) {
+  const tone = useTone();
+  if (!a.text && !a.lines?.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      {a.lines?.map((x) => <T key={x} w="m" color={tone.ink} style={{ fontSize: 17, lineHeight: 25 }}>{x}</T>)}
+      {a.text ? <T color={tone.ink} style={{ fontSize: 17, lineHeight: 25 }}>{a.text}</T> : null}
+    </View>
   );
 }
 
-/** The coach's own room. It grows out of the microphone and is black, as everywhere the coach speaks. */
+/** What is left, or how far the goal has come, in the same ticks that carried the voice. */
+const drawn = (a: AskAnswer): StripMode => (a.fraction <= 0 || a.plan ? { m: 'none' } : a.tone === 'saved' ? { m: 'goal', base: Math.min(1, a.fraction), add: 0 } : { m: 'left', left: Math.min(1, a.fraction), take: 0, slim: false });
+
+/** A soft ring that swells with the voice. */
+function Halo({ on, levels, colour }: { on: boolean; levels?: SharedValue<number[]>; colour: string }) {
+  const beat = useSharedValue(0);
+  useEffect(() => {
+    if (!on || levels) return;
+    beat.value = withRepeat(withSequence(withTiming(0.7, { duration: 420 }), withTiming(0.15, { duration: 520 })), -1);
+    return () => { cancelAnimation(beat); beat.value = 0; };
+  }, [on, levels, beat]);
+  const ring = useAnimatedStyle(() => {
+    const now = levels ? levels.value.slice(-3).reduce((n, x) => Math.max(n, x), 0) : beat.value;
+    return { opacity: withTiming(on ? 1 : 0, { duration: 180 }), transform: [{ scale: withTiming(on ? 1.12 + 0.42 * now : 1, { duration: 130 }) }] };
+  }, [on, levels]);
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: colour }, ring]} />;
+}
+
+/** The coach has the page to itself. The sky opens out of the microphone, and its button stays where the finger was. */
 export default function Ask() {
   const ledger = useStore();
   const choices = useRepeatChoices((x) => x.choices);
@@ -72,8 +95,10 @@ export default function Ask() {
   const t = useNow();
   const { q, share } = useLocalSearchParams<{ q?: string; share?: string }>();
   const inset = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const [page, setPage] = useState<{ width: number; height: number }>();
   const reduced = useReducedMotion();
+  const keyboard = useKeyboardTop();
+  const sky = useSky();
   const notes = useNotes((x) => x.notes);
   // What nobody would guess comes first, until they have done it once.
   const ideas = useMemo(() => [
@@ -98,6 +123,8 @@ export default function Ask() {
   /** The language of the last question, which its answer keeps. */
   const [reply, setReply] = useState(lang);
   const [draft, setDraft] = useState('');
+  /** The field is open instead of the microphone. */
+  const [typing, setTyping] = useState(false);
   const [listening, setListening] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [note, setNote] = useState('');
@@ -109,18 +136,23 @@ export default function Ask() {
     setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
   });
   const open = useSharedValue(0);
-  const reach = (2.2 * Math.hypot(Math.min(width, 500), Math.min(height, 950))) / MIC;
 
   useEffect(() => {
-    open.value = withTiming(1, { duration: reduced ? 0 : 420, easing: Easing.bezier(0.3, 0, 0.1, 1) });
-  }, [open, reduced]);
+    if (page) open.value = withTiming(1, { duration: reduced ? 0 : 520, easing: Easing.bezier(0.3, 0, 0.1, 1) });
+  }, [!page, open, reduced]);
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const close = () => {
     turn.current++;
     coach.hush();
     if (reduced) return leave();
-    open.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, () => runOnJS(leave)());
+    open.value = withTiming(0, { duration: 300, easing: Easing.bezier(0.4, 0, 0.6, 1) }, () => scheduleOnRN(leave));
   };
+  const shut = useRef(close);
+  shut.current = close;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { shut.current(); return true; });
+    return () => sub.remove();
+  }, []);
 
   /** `fromShare` when another app handed us a product, which only ever goes to the shops. */
   const ask = async (said: Said, fromShare = false) => {
@@ -140,6 +172,7 @@ export default function Ask() {
     setDone(undefined);
     setShop(undefined);
     setDraft('');
+    setTyping(false);
     if (fromShare) {
       setThinking(false);
       last.current = undefined;
@@ -225,31 +258,22 @@ export default function Ask() {
     };
   }, [q, share]);
 
-  const ink = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (reach - 1) * open.value }] }), [reach]);
-  const content = useAnimatedStyle(() => ({ opacity: Math.max(0, open.value * 2.5 - 1.5) }));
+  const content = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.78, 1], [0, 1], 'clamp') }));
+  const button = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(open.value, [0, 1], [54 / MIC, 1]) }] }));
   // A phone can take a moment to open the microphone, and words said before that would be lost.
   const hearing = listening && (!live || ear.on);
-  const composer = (
-    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask({ kind: 'text', text: draft })} placeholder={copy.ask.type} placeholderTextColor={night.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: night.ink }, noOutline]} />
-      <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={listen} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: night.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && hearing ? 'check' : 'mic'} size={24} /></Tap>
-    </View>
-  );
-  const typing = (
-    <View style={{ gap: 8, paddingTop: 12 }}>
-      {ideas.filter((x) => x !== asked).slice(0, a || left ? 1 : 3).map((x) => (
-        <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, paddingVertical: 10, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
+  const { ink, sub } = air;
+  const answered = !!(a || left);
+  const examples = (
+    <View>
+      {ideas.filter((x) => x !== asked).slice(0, answered || shop ? 1 : 3).map((x, i) => (
+        <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ minHeight: 54, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: c.edge, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <T w="m" color={ink} style={{ flex: 1, letterSpacing: -0.15 }}>{x}</T>
+          <Icon name="next" size={16} color={c.faint} />
+        </Tap>
       ))}
-      <View style={{ marginTop: 14 }}>{composer}</View>
-      <T size="small" color={night.sub}>{!live ? copy.ask.footSample : copy.ask.footLive}</T>
     </View>
   );
-  const kept = left ? (
-    <View style={{ gap: a ? 10 : 20 }}>
-      <NoteAnswer key={left.id} note={left} still={reduced} small={!!a} />
-      <View style={{ flexDirection: 'row' }}><NightButton label={planCopy[lang].undo} onPress={() => { useNotes.getState().remove(left.id); setLeft(undefined); if (!a) setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /></View>
-    </View>
-  ) : null;
   const takeBack = () => {
     done?.undo();
     setDone(undefined);
@@ -259,52 +283,78 @@ export default function Ask() {
     setA(back);
     setAlso([]);
   };
+  const kept = left ? (
+    <View style={{ gap: a ? 10 : 20 }}>
+      <NoteAnswer key={left.id} note={left} still={reduced} small={!!a} />
+      <View style={{ flexDirection: 'row' }}><NightButton label={planCopy[lang].undo} onPress={() => { useNotes.getState().remove(left.id); setLeft(undefined); if (!a) setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /></View>
+    </View>
+  ) : null;
+  const pages = [...new Set([a, ...also].flatMap((x) => x?.open ?? []))];
   const others = (
     <>
-      {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
-      {done ? <NightButton label={planCopy[reply].undo} onPress={takeBack} /> : null}
-      {[...new Set([a, ...also].flatMap((x) => x?.open ?? []))].map((page) => <NightButton key={page} label={page === '/where' ? whereCopy[reply].all : coachCopy[reply].cards.debit.action} onPress={() => { coach.hush(); router.push(page); }} />)}
-      {shopsToo ? <NightButton label={homeCopy[reply].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
+      {also.map((x, i) => <View key={i} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.edge, paddingTop: 20, gap: 12 }}><Headline a={x} small /><Details a={x} /></View>)}
+      {done || pages.length || shopsToo ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 4 }}>
+          {done ? <NightButton label={planCopy[reply].undo} onPress={takeBack} /> : null}
+          {pages.map((to) => <NightButton key={to} label={to === '/where' ? whereCopy[reply].all : coachCopy[reply].cards.debit.action} onPress={() => { coach.hush(); router.push(to); }} />)}
+          {shopsToo ? <NightButton label={homeCopy[reply].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
+        </View>
+      ) : null}
     </>
   );
-  const heading = (
-    <Animated.View key={`q-${asked}`} entering={reduced ? undefined : FadeIn.duration(180)}>
-      <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 18 : 30, lineHeight: asked ? 25 : 37, letterSpacing: asked ? -0.2 : -0.9 }}>{asked || (hearing ? copy.ask.listening : listening ? momentCopy[lang].thinking : copy.ask.title)}</T>
-    </Animated.View>
-  );
-  return (
-    <View style={{ flex: 1, overflow: 'hidden' }}>
-      <Animated.View style={[{ position: 'absolute', right: 16, bottom: Math.max(inset.bottom, 14), width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: night.bg }, ink]} />
-      <Animated.View style={[{ flex: 1, paddingTop: Math.max(inset.top, 12), paddingBottom: Math.max(inset.bottom, 18), paddingHorizontal: 20 }, content]}>
-        <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-          <Tap accessibilityLabel={copy.close} onPress={close} style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={night.sub} /></Tap>
-        </View>
-        {shop ? <ShopAnswer key={shop} shared={!!share && q === asked} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{typing}</ShopAnswer> : a?.plan ? (
-          <View style={{ flex: 1, paddingTop: 12, gap: 14 }}>
-            {heading}
-            {kept}
-            <PlanAnswer key={turn.current} lang={reply} a={a} plan={a.plan} now={now()} still={reduced}>{others}</PlanAnswer>
-            {composer}
-          </View>
-        ) : (
-          <>
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 24, justifyContent: asked || listening || left ? 'flex-start' : 'flex-end' }}>
-              {heading}
-              {listening ? <VoiceBars active={hearing && !reduced} levels={live ? ear.levels : undefined} /> : null}
-              {note && !listening && !a ? <T color={night.sub} accessibilityLiveRegion="polite">{note}</T> : null}
-              {thinking ? <T color={night.sub}>{copy.ask.checking}</T> : null}
-              {kept}
-              {a ? (
-                <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
-                  <Answered a={a} still={reduced} />
-                  {others}
-                </Animated.View>
-              ) : null}
-            </ScrollView>
-            {typing}
-          </>
-        )}
+  const words: CoachView & { at: string } = listening
+    ? { at: `hear-${asked}-${hearing}`, title: <Big>{asked || (hearing ? copy.ask.listening : momentCopy[lang].thinking)}</Big>, strip: { m: 'voice' }, levels: live ? ear.levels : undefined }
+    : thinking
+      ? { at: 'think', title: <Big>{asked || copy.ask.checking}</Big>, strip: { m: 'think' } }
+      : a && !a.plan
+        ? { at: `answer-${turn.current}`, line: asked ? [asked] : undefined, title: <Headline a={a} />, strip: drawn(a), below: <>{kept}<Details a={a} />{others}</> }
+        : left
+          ? { at: 'kept', line: asked ? [asked] : undefined, title: kept }
+          : { at: `rest-${note}`, title: <Big>{note || copy.ask.title}</Big>, below: note || live ? undefined : <Small>{copy.ask.footSample}</Small> };
+  const pad = Math.max(inset.bottom, 14);
+  const composer = typing ? (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: MIC }}>
+      <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={() => (draft.trim() ? void ask({ kind: 'text', text: draft }) : setTyping(false))} placeholder={ideas.find((x) => x !== asked) ?? copy.ask.type} placeholderTextColor={c.faint} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: 28, borderWidth: 1, borderColor: c.edge, backgroundColor: c.page, paddingHorizontal: 20, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: ink }, noOutline]} />
+      <Tap accessibilityLabel={draft.trim() ? copy.ask.typeLabel : copy.close} onPress={() => (draft.trim() ? void ask({ kind: 'text', text: draft }) : setTyping(false))} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: draft.trim() ? ink : c.card, alignItems: 'center', justifyContent: 'center' }}><Icon name={draft.trim() ? 'send' : 'mic'} size={23} color={draft.trim() ? '#fff' : ink} /></Tap>
+    </View>
+  ) : (
+    <View style={{ height: MIC, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Animated.View style={[{ flex: 1, alignItems: 'flex-start' }, content]}><Side icon="keyboard" label={copy.ask.type} onPress={() => { turn.current++; ear.cancel(); setListening(false); coach.hush(); setTyping(true); }} /></Animated.View>
+      <Animated.View style={button}>
+        <Halo on={hearing && !reduced} levels={live ? ear.levels : undefined} colour="rgba(20,22,28,0.12)" />
+        <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={() => { feedback('tick'); listen(); }} style={{ width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && hearing ? 'check' : 'mic'} size={26} color="#fff" /></Tap>
       </Animated.View>
+      <Animated.View style={[{ flex: 1, alignItems: 'flex-end' }, content]}><Side icon="close" label={copy.close} onPress={close} /></Animated.View>
     </View>
   );
+  const askedAbove = a?.plan && asked ? <T w="m" color={ink} numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, paddingBottom: 12 }}>{asked}</T> : null;
+  return (
+    <ToneContext value={air}>
+      <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
+        {page ? <Bloom open={open} x={page.width / 2} y={page.height - pad - MIDDLE} width={page.width} height={page.height} colour={sky.tint}><Sky part={sky.part} /></Bloom> : null}
+        <View style={{ flex: 1, maxHeight: keyboard.open ? keyboard.bottom : undefined, paddingTop: Math.max(inset.top, 12) + 24, paddingBottom: keyboard.open ? 10 : pad + MIDDLE - MIC / 2, paddingHorizontal: 24 }}>
+          <Animated.View style={[{ flex: 1 }, content]}>
+            {shop ? <ShopAnswer key={shop} shared={!!share && q === asked} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{examples}</ShopAnswer> : a?.plan ? (
+              <>
+                {askedAbove}
+                {kept}
+                <PlanAnswer key={turn.current} lang={reply} a={a} plan={a.plan} still={reduced}>{others}</PlanAnswer>
+              </>
+            ) : (
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }}>
+                <Coach {...words} still={reduced} />
+              </ScrollView>
+            )}
+            {shop || a?.plan || listening || thinking || keyboard.open ? null : examples}
+          </Animated.View>
+          <View style={{ height: 14 }} />
+          {composer}
+        </View>
+      </View>
+    </ToneContext>
+  );
 }
+
+const Side = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => (
+  <Tap accessibilityLabel={label} onPress={onPress} style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={24} color={air.sub} /></Tap>
+);

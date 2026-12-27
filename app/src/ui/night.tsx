@@ -2,14 +2,16 @@ import { useEffect, type ReactNode } from 'react';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Icon } from './Icon.tsx';
 import { T, Tap } from './kit.tsx';
-import { night, radius } from './tokens.ts';
+import { radius } from './tokens.ts';
+import { useTone } from './tone.ts';
 
-/** A button on black, where the coach speaks. */
+/** A button beside the coach's words, on black or on the sky. */
 export function NightButton({ label, onPress, kind = 'dark', icon, flex }: { label: string; onPress: () => void; kind?: 'dark' | 'light' | 'save'; icon?: 'mic'; flex?: number }) {
-  const bg = kind === 'save' ? night.saved : kind === 'light' ? night.ink : night.button;
-  const fg = kind === 'save' ? night.savedInk : kind === 'light' ? '#111413' : night.ink;
+  const tone = useTone();
+  const bg = kind === 'save' ? tone.saved : kind === 'light' ? tone.ink : tone.button;
+  const fg = kind === 'save' ? tone.savedInk : kind === 'light' ? tone.onInk : tone.ink;
   return (
-    <Tap onPress={onPress} style={{ flex, minHeight: 50, borderRadius: radius.button, backgroundColor: bg, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+    <Tap onPress={onPress} style={{ flex, minHeight: 54, borderRadius: radius.button, backgroundColor: bg, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: flex ? 12 : 22 }}>
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <T w="s" color={fg} style={{ textAlign: 'center' }}>{label}</T>
     </Tap>

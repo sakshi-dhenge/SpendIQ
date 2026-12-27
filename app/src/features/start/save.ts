@@ -1,5 +1,5 @@
 import type { Tell } from '../../core/about.ts';
-import { firstBudgets, goalThisMonth } from '../../core/budgets.ts';
+import { firstBudgets, goalEachMonth } from '../../core/budgets.ts';
 import { NO_GOAL } from '../../core/money.ts';
 import type { Spend } from '../../core/types.ts';
 import { useAbout } from '../../state/about.ts';
@@ -25,7 +25,7 @@ export function saveFirstRun({ chose, said, spends, wrong, readMessages }: First
   // The sample person's salary, rent and goal go first, or they would pass for this person's own.
   s.setProfile({ monthlyPay: 0, rent: undefined });
   s.setGoal(NO_GOAL);
-  for (const k of firstBudgets(s.categories, spends, { pay: pay?.key === 'pay' ? pay.value : undefined, bills, goal: goalThisMonth(goal?.key === 'goal' ? goal.value : undefined, now) }, now)) s.saveCategory(k);
+  for (const k of firstBudgets(s.categories, spends, { pay: pay?.key === 'pay' ? pay.value : undefined, bills, goal: goalEachMonth(goal?.key === 'goal' ? goal.value : undefined, now) }, now)) s.saveCategory(k);
   s.finishSetup(false);
   const about = useAbout.getState();
   about.tell(said, 'said');

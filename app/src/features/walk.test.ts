@@ -82,19 +82,19 @@ const planDinner = () => {
  * `phone` is a notification arriving with the app closed. `THEY` is something the person does.
  */
 const MONTH_END = `
-26 Dec 18:00  home   Milk, eggs and bread are due  +  ₹840 for food till the month ends  +  Video streaming, ₹299.
+26 Dec 18:00  home   Milk, eggs and bread are due  +  You usually order around now  +  Video streaming, ₹299.
 26 Dec 19:30  phone  Food is tight till the month ends. ₹840 was left when you last looked. Ask me before the next one.
-26 Dec 21:00  home   ₹840 for food till the month ends  +  Video streaming, ₹299.  +  The headphones fit now
+26 Dec 21:00  home   You usually order around now  +  Video streaming, ₹299.  +  The headphones fit now
 26 Dec 23:04  THEY   skip a ₹500 biryani, and leave it in the budget
 26 Dec 23:04  home   Video streaming, ₹299.  +  You kept ₹500.  +  The headphones fit now
 27 Dec 00:00  home   You kept ₹500.  +  The headphones fit now  +  Milk, eggs and bread are due
 27 Dec 10:30  THEY   plan a ₹1,200 dinner on the 31st
 27 Dec 10:30  home   You kept ₹500.  +  Milk, eggs and bread are due
 27 Dec 11:00  home   Milk, eggs and bread are due
-27 Dec 18:00  home   Milk, eggs and bread are due  +  ₹672 for food till the month ends
-27 Dec 21:00  home   ₹672 for food till the month ends  +  Milk, eggs and bread are due
+27 Dec 18:00  home   Milk, eggs and bread are due  +  You usually order around now
+27 Dec 21:00  home   You usually order around now  +  Milk, eggs and bread are due
 28 Dec 00:00  home   (quiet)
-28 Dec 18:00  home   ₹672 for food till the month ends
+28 Dec 18:00  home   You usually order around now
 28 Dec 19:15  THEY   say "stop telling me about food"
 28 Dec 19:15  home   (quiet)
 31 Dec 05:00  home   ₹1,200 is ready for dinner today.

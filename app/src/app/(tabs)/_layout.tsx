@@ -11,8 +11,8 @@ const page = {
   transitionSpec: { animation: 'timing', config: { duration: MOVE, easing: Easing.out(Easing.cubic) } },
   sceneStyleInterpolator: ({ current: { progress } }: { current: { progress: import('react-native').Animated.Value } }) => ({
     sceneStyle: {
-      opacity: progress.interpolate({ inputRange: [-1, -0.6, 0, 0.6, 1], outputRange: [0, 0, 1, 0, 0] }),
-      transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],
+      opacity: progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }),
+      transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-12, 0, 12] }) }],
     },
   }),
 } as const;

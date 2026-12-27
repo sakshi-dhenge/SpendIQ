@@ -1,13 +1,18 @@
 import type { CategoryIcon } from '../core/types.ts';
 
 export const c = {
-  page: '#f3f4f3',
-  card: '#ffffff',
-  ink: '#111413',
-  sub: '#5b635f',
-  line: '#e5e8e6',
-  track: '#e6e9e7',
-  step: '#d5dad7',
+  page: '#ffffff',
+  /** A quiet surface on the white page, for the few things that need one. */
+  card: '#f5f6f8',
+  ink: '#14161c',
+  sub: '#5a5e68',
+  line: '#e6e8ec',
+  /** Hairlines and outlines, which are too thin for `line`. */
+  edge: '#d6d9e0',
+  /** Chevrons, and days that haven't come. */
+  faint: '#8a8f99',
+  track: '#e2e4e9',
+  step: '#d3d6dd',
   saved: '#0a7548',
   savedSoft: '#e2f2ea',
   low: '#8f4d00',
@@ -27,7 +32,35 @@ export const night = {
   savedInk: '#06170e',
   low: '#f0b45c',
   idle: '#454c48',
+  /** On `ink`. */
+  onInk: '#111413',
+  /** Money or hours that are only there for comparison. */
+  quiet: '#6d7571',
+  /** Where a bar is still to come. */
+  track: '#171a19',
+  savedBefore: '#2f7d58',
+  lowGone: '#3d2f1a',
 } as const;
+
+export type Tone = Record<keyof typeof night, string>;
+/** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */
+export const air: Tone = {
+  bg: 'transparent',
+  ink: c.ink,
+  sub: '#2f343e',
+  line: '#d8dce3',
+  button: 'rgba(255,255,255,0.72)',
+  ring: '#cfd3db',
+  saved: c.saved,
+  savedInk: '#ffffff',
+  low: c.low,
+  idle: 'rgba(20,22,28,0.2)',
+  onInk: '#ffffff',
+  quiet: '#a3a8b2',
+  track: 'rgba(20,22,28,0.07)',
+  savedBefore: '#6fb193',
+  lowGone: '#e3cdb4',
+};
 
 export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = {
   food: { bg: '#fbeadc', fg: '#8f4511' },
@@ -44,6 +77,6 @@ export const partColour: Record<string, string> = {
   bills: '#8494aa', people: '#a99f92', health: '#8a938f', fun: '#b3aa8a', cash: '#bcc4bf', local: '#c9cfcc', unsorted: '#dfe3e1',
 };
 
-export const radius = { card: 18, button: 14, icon: 10, night: 34 } as const;
-export const font = { r: 'Inter_400Regular', m: 'Inter_500Medium', s: 'Inter_600SemiBold' } as const;
-export const deva = { r: 'NotoSansDevanagari_400Regular', m: 'NotoSansDevanagari_500Medium', s: 'NotoSansDevanagari_600SemiBold' } as const;
+export const radius = { card: 24, button: 16, icon: 12, night: 34 } as const;
+export const font = { r: 'Figtree_400Regular', m: 'Figtree_500Medium', s: 'Figtree_600SemiBold' } as const;
+export const deva = { r: 'AnekDevanagari_400Regular', m: 'AnekDevanagari_500Medium', s: 'AnekDevanagari_600SemiBold' } as const;

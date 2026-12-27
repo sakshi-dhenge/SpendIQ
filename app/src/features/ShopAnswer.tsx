@@ -19,7 +19,8 @@ import { now, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
-import { night, radius } from '../ui/tokens.ts';
+import { radius } from '../ui/tokens.ts';
+import { useTone } from '../ui/tone.ts';
 import { shopFacts, shopPage } from './shopFacts.ts';
 
 type Step = 'look' | 'when' | 'later' | 'watching' | 'opened';
@@ -30,6 +31,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const BAR = 10;
 function Bar({ offer, most, best, waiting, still }: { offer?: ShopOffer; most: number; best: boolean; waiting: boolean; still: boolean }) {
+  const tone = useTone();
   const [wide, setWide] = useState(0);
   const sweep = useSharedValue(0);
   const grown = useSharedValue(0);
@@ -44,16 +46,16 @@ function Bar({ offer, most, best, waiting, still }: { offer?: ShopOffer; most: n
   const bar = useAnimatedStyle(() => ({ width: width * grown.value }), [width]);
   const after = useAnimatedStyle(() => ({ opacity: grown.value, transform: [{ translateX: width * grown.value }] }), [width]);
   return (
-    <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: BAR, borderRadius: BAR / 2, overflow: 'hidden', backgroundColor: cost === null ? '#171a19' : 'transparent' }}>
-      {waiting ? <Animated.View style={[{ width: 80, height: BAR, borderRadius: BAR / 2, backgroundColor: night.idle }, light]} /> : null}
+    <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: BAR, borderRadius: BAR / 2, overflow: 'hidden', backgroundColor: cost === null ? tone.track : 'transparent' }}>
+      {waiting ? <Animated.View style={[{ width: 80, height: BAR, borderRadius: BAR / 2, backgroundColor: tone.idle }, light]} /> : null}
       {offer && cost !== null ? (
         <>
           <Animated.View style={[{ height: BAR, borderRadius: BAR / 2, overflow: 'hidden', flexDirection: 'row' }, bar]}>
-            <View style={{ flex: offer.goods!, backgroundColor: best ? night.ink : '#7b8480' }} />
-            {offer.fees ? <View style={{ flex: offer.fees, backgroundColor: best ? '#8d9691' : night.idle }} /> : null}
+            <View style={{ flex: offer.goods!, backgroundColor: best ? tone.ink : tone.quiet }} />
+            {offer.fees ? <View style={{ flex: offer.fees, backgroundColor: best ? tone.sub : tone.idle }} /> : null}
           </Animated.View>
           {/* A dashed end: this bill isn't finished, because the shop didn't say what delivery adds. */}
-          {offer.fees === null ? <Animated.View style={[{ position: 'absolute', left: 3, top: 0, width: 34, height: BAR, borderRadius: BAR / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#6b736f' }, after]} /> : null}
+          {offer.fees === null ? <Animated.View style={[{ position: 'absolute', left: 3, top: 0, width: 34, height: BAR, borderRadius: BAR / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: tone.quiet }, after]} /> : null}
         </>
       ) : null}
     </View>
@@ -70,6 +72,7 @@ function noteFor(o: ShopOffer, t: ShoppingCopy, lang: Parameters<typeof productN
 
 /** One line per shop. It keeps its place while the prices come in, so nothing jumps when the answer is ready. */
 function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; answered: Record<string, string>; result?: ShopResult; t: ShoppingCopy; lang: Lang; still: boolean }) {
+  const tone = useTone();
   const offers = result ? [...(result.recommendation ? [result.recommendation] : []), ...result.others] : [];
   const most = Math.max(1, ...offers.map((o) => bill(o) ?? 0)) * 1.04;
   return (
@@ -84,9 +87,9 @@ function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; an
         return (
           <View key={shop} accessible accessibilityLabel={[shop, price, note].filter(Boolean).join(', ')} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-              <T w={dim ? 'm' : 's'} color={dim ? night.sub : night.ink}>{shop}</T>
-              <T size="small" color={night.sub} numberOfLines={1} style={{ flex: 1 }}>{note}</T>
-              <T w={dim ? 'm' : 's'} color={dim ? night.sub : night.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
+              <T w={dim ? 'm' : 's'} color={dim ? tone.sub : tone.ink}>{shop}</T>
+              <T size="small" color={tone.sub} numberOfLines={1} style={{ flex: 1 }}>{note}</T>
+              <T w={dim ? 'm' : 's'} color={dim ? tone.sub : tone.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
             </View>
             <Bar offer={offer} most={most} best={best} waiting={!result && !(shop in answered)} still={still} />
           </View>
@@ -100,6 +103,7 @@ function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; an
 const choicesIn = (r?: ShopResult) => r?.origin === 'live' && !!r.recommendation && r.recommendation.lines.length === 1 && r.reason.comparableShops < 2;
 
 function Choices({ result, t, onOpen }: { result: ShopResult; t: ShoppingCopy; onOpen: (o: ShopOffer) => void }) {
+  const tone = useTone();
   const offers = [result.recommendation!, ...result.others.filter((o) => o.goods !== null && !o.overLimit)];
   return (
     <View style={{ gap: 8 }}>
@@ -109,13 +113,13 @@ function Choices({ result, t, onOpen }: { result: ShopResult; t: ShoppingCopy; o
         const name = result.job.items[0]?.size ? o.lines[0].name : o.lines[0].name.replace(/, size \S+$/i, '');
         const note = `${o.shop}, ${o.fees === null ? t.row.noFees : o.fees ? t.row.fees(inRupees(o.fees)) : t.row.free}`;
         return (
-          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.button, backgroundColor: night.button, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.button, backgroundColor: tone.button, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T w="m" color={night.ink} numberOfLines={2}>{name}</T>
-              <T size="small" color={night.sub} numberOfLines={1}>{note}</T>
+              <T w="m" color={tone.ink} numberOfLines={2}>{name}</T>
+              <T size="small" color={tone.sub} numberOfLines={1}>{note}</T>
             </View>
-            <T w="s" color={night.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
-            <Icon name="next" size={18} color={night.sub} />
+            <T w="s" color={tone.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
+            <Icon name="next" size={18} color={tone.sub} />
           </Tap>
         );
       })}
@@ -128,6 +132,7 @@ function Choices({ result, t, onOpen }: { result: ShopResult; t: ShoppingCopy; o
  * whether they need it now, so a bargain can't talk anyone into buying. It only looks: they choose and pay in the shop.
  */
 export function ShopAnswer({ heard, shared = false, still, onClose, onList, children }: { heard: string; shared?: boolean; still: boolean; onClose: () => void; onList: () => void; /** Where they can ask again, when there is nothing here to decide. */ children: ReactNode }) {
+  const tone = useTone();
   const ledger = useStore();
   // A shared product's name says nothing about the language they speak.
   const lang = shared ? ledger.profile.lang : replyLang(heard, ledger.profile.lang);
@@ -273,26 +278,26 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
   return (
     <View style={{ flex: 1 }}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: 16, gap: 22 }} accessibilityLiveRegion="polite">
-        <T w="s" color={night.sub} style={{ fontSize: 20, lineHeight: 27, letterSpacing: -0.3 }}>{heading}</T>
+        <T w="s" color={tone.sub} style={{ fontSize: 20, lineHeight: 27, letterSpacing: -0.3 }}>{heading}</T>
         <Rise key={said.title} still={still}>
           <View style={{ gap: 8 }}>
-            <T w="s" color={night.ink} style={{ fontSize: 30, lineHeight: 37, letterSpacing: -0.9 }}>{said.title}</T>
-            {asked && at !== 'opened' ? <T color={night.sub}>{capital([asked, max].filter(Boolean).join(', '))}</T> : null}
+            <T w="s" color={tone.ink} style={{ fontSize: 30, lineHeight: 37, letterSpacing: -0.9 }}>{said.title}</T>
+            {asked && at !== 'opened' ? <T color={tone.sub}>{capital([asked, max].filter(Boolean).join(', '))}</T> : null}
           </View>
         </Rise>
         {rows ? (
           <View style={{ gap: 14 }}>
-            <T size="small" color={night.sub}>{job.origin === 'sample' ? t.sample : t.live}</T>
+            <T size="small" color={tone.sub}>{job.origin === 'sample' ? t.sample : t.live}</T>
             {choices ? <Choices result={result!} t={t} onOpen={(o) => open(lead!.query, o)} /> : <Rows shops={job.shops} answered={answered} result={result} t={t} lang={lang} still={still} />}
           </View>
         ) : null}
-        {said.body ? <Rise key={said.body} still={still}><T color={night.ink} style={{ fontSize: 17, lineHeight: 25 }}>{said.body}</T></Rise> : null}
+        {said.body ? <Rise key={said.body} still={still}><T color={tone.ink} style={{ fontSize: 17, lineHeight: 25 }}>{said.body}</T></Rise> : null}
         {at === 'opened' && best ? (
           <View style={{ gap: 8 }}>
             {items.map((i) => (
-              <Tap key={i.query} accessibilityRole="link" onPress={() => open(i.query)} style={{ minHeight: 52, borderRadius: radius.button, backgroundColor: night.button, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <T w="m" color={night.ink} style={{ flex: 1 }}>{itemText(i, lang)}</T>
-                <Icon name={seen.includes(i.query) ? 'check' : 'next'} size={18} color={night.sub} />
+              <Tap key={i.query} accessibilityRole="link" onPress={() => open(i.query)} style={{ minHeight: 52, borderRadius: radius.button, backgroundColor: tone.button, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <T w="m" color={tone.ink} style={{ flex: 1 }}>{itemText(i, lang)}</T>
+                <Icon name={seen.includes(i.query) ? 'check' : 'next'} size={18} color={tone.sub} />
               </Tap>
             ))}
           </View>
@@ -300,7 +305,7 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
       </ScrollView>
       {buttons.length ? (
         <View style={{ gap: 12, paddingTop: 12 }}>
-          {gotThem ? <T w="s" color={night.ink} style={{ fontSize: 17, lineHeight: 24 }}>{gotThem}</T> : null}
+          {gotThem ? <T w="s" color={tone.ink} style={{ fontSize: 17, lineHeight: 24 }}>{gotThem}</T> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>{buttons}</View>
         </View>
       ) : nothing ? children : null}

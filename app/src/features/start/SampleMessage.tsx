@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { StartCopy } from '../../i18n/start.ts';
-import { Card, T } from '../../ui/kit.tsx';
+import { T } from '../../ui/kit.tsx';
 import { c, font } from '../../ui/tokens.ts';
 
 /** An invented message. The words we keep turn black, and the rest fades. */
@@ -24,10 +24,10 @@ function Word({ text, keep, i, still }: { text: string; keep?: true; i: number; 
 }
 
 export const SampleMessage = ({ t, still }: { t: StartCopy; still: boolean }) => (
-  <Card style={{ borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 8 }}>
+  <View style={{ borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.78)', paddingHorizontal: 18, paddingVertical: 16, gap: 8 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T color={c.sub} style={{ fontSize: 14 }}>{t.example}</T><T color={c.sub} style={{ fontSize: 14 }}>{t.exampleAt}</T></View>
     <View accessible accessibilityLabel={WORDS.map(([w]) => w).join(' ')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 5, rowGap: 2 }}>
       {WORDS.map(([text, keep], i) => <Word key={i} text={text} keep={keep} i={i} still={still} />)}
     </View>
-  </Card>
+  </View>
 );

@@ -1,27 +1,39 @@
 import { GestureDetector } from 'react-native-gesture-handler';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { longDate, rupees, shortDate } from '../../core/format.ts';
 import { read } from '../../core/about.ts';
-import { countsAsSpent, dailyPlan, dayKey, goalState, hasGoal, type GoalState, toGoal } from '../../core/money.ts';
+import { countsAsSpent, dailyPlan, dayKey, goalState, hasGoal, monthlyPlan, type GoalState, toGoal } from '../../core/money.ts';
 import type { Goal, Skip, Spend } from '../../core/types.ts';
-import { SkipRow } from '../../features/SpendRow.tsx';
-import { StartCard } from '../../features/start/StartCard.tsx';
+import { Coach } from '../../features/Coach.tsx';
+import { OnSky } from '../../features/OnSky.tsx';
 import { useGoalStep } from '../../features/start/useGoalStep.tsx';
 import type { ScreenCopy } from '../../i18n/screens.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { useAbout } from '../../state/about.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Amount, Button, Card, feedback, T, Tap, useDayDrag, useReducedMotion } from '../../ui/kit.tsx';
+import { goalIcon } from '../../ui/goalIcon.ts';
+import { Disc } from '../../ui/Icon.tsx';
+import { Amount, Button, feedback, Row, Section, T, Tap, useDayDrag, useReducedMotion } from '../../ui/kit.tsx';
+import { Reveal } from '../../ui/Reveal.tsx';
 import { c } from '../../ui/tokens.ts';
 
-const H = 148;
-const TOP = 34;
+const H = 176;
+/** Room above the line for the date and half its handle. */
+const TOP = 44;
+const KNOB = 32;
+/** The plan's own part of the savings, a quieter green than what they skipped. */
+const PLAN = '#9bcfb6';
 
-/** Says an extra daily amount in something the person actually does: their own usual late order. */
+/** The extra saving moves in steps of round money, about a twentieth of what the plan already takes. */
+const STEPS = [50, 100, 250, 500, 1000, 2500, 5000, 10_000];
+
+/** Says the extra amount in something the person actually does: their own usual late order. */
 function usualOrder(spends: Spend[]) {
   const late = spends.filter((s) => s.categoryId === 'food' && countsAsSpent(s) && new Date(s.at).getHours() >= 20);
   return late.length < 4 ? 0 : late.reduce((n, s) => n + s.amount, 0) / late.length;
@@ -29,7 +41,7 @@ function usualOrder(spends: Spend[]) {
 
 function inOrders(extra: number, usual: number, say: ScreenCopy['goal']): string | undefined {
   if (!usual || extra <= 0) return undefined;
-  const perWeek = (extra * 7) / usual;
+  const perWeek = (extra * 7) / 30 / usual;
   return perWeek >= 0.75
     ? say.fewerAWeek(Math.round(perWeek))
     : say.fewerEvery(Math.max(2, Math.round(1 / perWeek)));
@@ -47,11 +59,14 @@ function Choose() {
   // They may have named it somewhere else without an amount or a date. Then only the missing part is asked.
   const [known] = useState(() => read(book, ['goal', 'goalWhy'], new Date()).have);
   const { card: { at, ...card }, page } = useGoalStep({ lang, still, known: { ...known.goal, why: known.goalWhy }, next: (told) => useAbout.getState().tell(told, 'said') });
+  const inset = useSafeAreaInsets();
   return (
-    <Screen tab title={copy.tabs.goals}>
-      <StartCard {...card} at={at} still={still} />
-      {page}
-    </Screen>
+    <OnSky>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12) + 24, paddingHorizontal: 24, paddingBottom: 28 }}>
+        <Coach {...card} at={at} still={still} />
+        {page ? <View style={{ paddingTop: 28 }}>{page}</View> : null}
+      </ScrollView>
+    </OnSky>
   );
 }
 
@@ -68,24 +83,29 @@ function Progress() {
   const mine = useMemo(() => skips.filter((s) => new Date(s.at) >= start && toGoal(s) > 0).map((s) => ({ ...s, amount: toGoal(s) })), [skips, start]);
   const share = (n: number) => `${Math.min(100, (n / goal.target) * 100)}%` as const;
 
+  const source = (colour: string, name: string, note: string, n: number) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colour }} />
+      <T w="m" style={{ flexShrink: 1 }}>{name}</T>
+      <T size="small" color={c.sub} style={{ flex: 1 }}>{note}</T>
+      <Amount value={n} w="s" />
+    </View>
+  );
   return (
-    <Screen tab title={goal.name}>
+    <Screen tab title={goal.name} right={<Disc icon={goalIcon(goal.name)} saved />}>
       <Projection goal={goal} g={g} t={t} start={start} gone={gone} mine={mine} />
-      <Card style={{ padding: 18, gap: 14 }}>
-        <T w="s">{say.from}</T>
-        <View style={{ height: 10, borderRadius: 5, backgroundColor: c.track, flexDirection: 'row', overflow: 'hidden' }}>
-          <View style={{ width: share(g.fromPlan), backgroundColor: '#8cc4aa' }} />
+      <Section label={say.from}>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.track, flexDirection: 'row', gap: 2, overflow: 'hidden', marginTop: 12, marginBottom: 6 }}>
+          <View style={{ width: share(g.fromPlan), backgroundColor: PLAN }} />
           <View style={{ width: share(Math.min(g.fromSkips, goal.target - g.fromPlan)), backgroundColor: c.saved }} />
         </View>
-        <View style={{ flexDirection: 'row', gap: 28 }}>
-          <View><T size="small" color={c.sub}>{say.plan}</T><Amount value={Math.round(g.fromPlan)} size="big" w="s" /><T size="small" color={c.sub}>{say.days(gone)}</T></View>
-          <View><T size="small" color={c.saved} w="m">{say.skips}</T><Amount value={g.fromSkips} size="big" w="s" color={c.saved} /><T size="small" color={c.sub}>{say.purchases(mine.length)}</T></View>
-        </View>
-      </Card>
-      <Card style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4 }}>
-        <T w="s" style={{ paddingBottom: 8 }}>{say.list}</T>
-        {mine.length ? [...mine].reverse().map((s) => <SkipRow key={s.id} s={s} plain meta={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} />) : <T color={c.sub} style={{ paddingBottom: 14 }}>{say.listEmpty}</T>}
-      </Card>
+        {source(PLAN, say.plan, say.days(gone), Math.round(g.fromPlan))}
+        {source(c.saved, say.skips, '', g.fromSkips)}
+      </Section>
+      <Section label={say.list}>
+        {mine.length ? [...mine].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item} note={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} right={<T w="s" color={c.saved}>+{rupees(s.amount)}</T>} />) : <T color={c.sub} style={{ paddingVertical: 12 }}>{say.listEmpty}</T>}
+      </Section>
+      <T size="small" color={c.sub} style={{ paddingTop: 12 }}>{say.simulated}</T>
     </Screen>
   );
 }
@@ -96,11 +116,17 @@ function Projection({ goal, g, t, start, gone, mine }: { goal: Goal; g: GoalStat
   const spends = useStore((s) => s.spends);
   const usual = useMemo(() => usualOrder(spends), [spends]);
   const [w, setW] = useState(326);
-  const [aim, setAim] = useState<number>();
+  /** How many steps more than planned they are trying out. */
+  const [more, setMore] = useState(0);
   const plan = dailyPlan(goal);
-  const soonest = Math.max(1, Math.ceil(g.left / (plan * 4)));
-  const days = aim === undefined ? g.daysLeft : Math.min(g.daysLeft, Math.max(soonest, aim));
-  const extra = days < g.daysLeft ? Math.ceil(g.left / days - plan) : 0;
+  const aMonth = monthlyPlan(goal);
+  const by = STEPS.find((n) => n >= aMonth / 20) ?? STEPS.at(-1)!;
+  const daysAt = (k: number) => Math.min(g.daysLeft, Math.max(1, Math.ceil(g.left / (plan + (k * by) / 30))));
+  /** Up to four times the plan. */
+  const most = Math.ceil((plan * 90) / by);
+  const soonest = daysAt(most);
+  const days = daysAt(more);
+  const extra = days < g.daysLeft ? more * by : 0;
   const span = Math.max(1, gone + g.daysLeft);
   const x = (d: number) => (d / span) * (w - 12);
   const y = (n: number) => H - 2 - (Math.min(n, goal.target) / goal.target) * (H - 2 - TOP);
@@ -116,66 +142,84 @@ function Projection({ goal, g, t, start, gone, mine }: { goal: Goal; g: GoalStat
   const eta = new Date(t.getFullYear(), t.getMonth(), t.getDate() + days);
   const done = g.left === 0;
   const pan = useDayDrag(w - 12, span, gone + soonest, (day, previous) => {
-    const d = day - gone;
-    const before = previous < 0 ? days : previous - gone;
-    if ((before === g.daysLeft) !== (d === g.daysLeft)) feedback('tick');
-    setAim(d === g.daysLeft ? undefined : d);
+    const steps = (d: number) => (d >= g.daysLeft ? 0 : Math.min(most, Math.max(0, Math.round(((g.left / d - plan) * 30) / by))));
+    const k = steps(day - gone);
+    if (!(previous < 0 ? more : steps(previous - gone)) !== !k) feedback('tick');
+    setMore(k);
   });
-  const step = (by: number) => setAim(Math.min(g.daysLeft, Math.max(soonest, days + by)));
-  const label = Math.min(w - 74, Math.max(0, x(gone + days) - 37));
+  const step = (n: number) => setMore(Math.min(most, Math.max(0, more + n)));
+  const label = Math.min(w - 90, Math.max(0, x(gone + days) - 45));
+  const still = useReducedMotion();
+  const drawnTo = useSharedValue(still ? 1 : 0);
+  const ahead = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still) return;
+    drawnTo.value = withDelay(160, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
+    ahead.value = withDelay(760, withSpring(1, { damping: 15, stiffness: 180, mass: 0.7 }));
+  }, [still, drawnTo, ahead]);
+  const future = useAnimatedStyle(() => ({ opacity: Math.min(1, ahead.value) }));
+  const knob = useAnimatedStyle(() => ({ opacity: Math.min(1, ahead.value * 1.5), transform: [{ scale: 0.5 + 0.5 * ahead.value }] }));
+  const [ex, ey] = [x(gone + days), y(goal.target)];
+  const tint = extra ? c.saved : c.ink;
   return (
     <>
-      <View style={{ paddingHorizontal: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <Amount value={g.saved} w="s" style={{ fontSize: 56, lineHeight: 62, letterSpacing: -2.2 }} />
-          <T color={c.sub}>{copy.of(goal.target)}</T>
+      <View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginLeft: -2 }}>
+          <Amount value={g.saved} w="s" style={{ fontSize: 60, lineHeight: 68, letterSpacing: -2.8 }} />
+          <T w="m" color={c.sub}>{copy.of(goal.target)}</T>
         </View>
-        <T size="small" color={c.sub} style={{ marginBottom: 14 }}>{say.simulated}</T>
         <GestureDetector gesture={pan} touchAction="pan-y">
           <View
             accessible
             accessibilityRole={done ? 'image' : 'adjustable'}
             accessibilityLabel={say.chart(g.saved, done ? undefined : eta, extra)}
             accessibilityActions={done ? undefined : [{ name: 'increment' }, { name: 'decrement' }]}
-            onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 5 : -5)}
+            onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? -1 : 1)}
             onLayout={(e) => setW(e.nativeEvent.layout.width)}
-            style={{ height: H }}>
+            style={{ height: H, marginTop: 4 }}>
             <View pointerEvents="none">
-              <Svg width={w} height={H} style={{ overflow: 'visible' }}>
-                <Path d={`M0 ${y(goal.target)}H${w}`} stroke={c.step} strokeWidth={1.5} />
-                <Path d={`M0 ${H - 2}H${w}`} stroke={c.line} strokeWidth={1.5} />
-                {extra ? <Path d={`M${x(gone)} ${y(g.saved)}L${x(gone + g.daysLeft)} ${y(goal.target)}`} stroke={c.step} strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" /> : null}
-                {done ? null : <Path d={`M${x(gone)} ${y(g.saved)}L${x(gone + days)} ${y(goal.target)}`} stroke={extra ? c.saved : c.sub} strokeWidth={extra ? 2.25 : 1.5} strokeDasharray="2 5" strokeLinecap="round" />}
-                {gone ? <Path d={`${history} V${H - 2} H0 Z`} fill={c.saved} opacity={0.12} /> : null}
-                {gone ? <Path d={history} fill="none" stroke={c.saved} strokeWidth={2.25} strokeLinejoin="round" /> : null}
-                <Circle cx={x(gone)} cy={y(g.saved)} r={5} fill={c.saved} stroke={c.page} strokeWidth={2.5} />
-                {done ? null : (
-                  <>
-                    <Line x1={x(gone + days)} x2={x(gone + days)} y1={y(goal.target)} y2={H - 2} stroke={extra ? c.saved : c.step} strokeWidth={1.5} />
-                    <Circle cx={x(gone + days)} cy={y(goal.target)} r={10} fill={c.card} stroke={extra ? c.saved : c.ink} strokeWidth={2.5} />
-                    <Path d={`M${x(gone + days) - 2} ${y(goal.target) - 3}v6m4 -6v6`} stroke={extra ? c.saved : c.ink} strokeWidth={1.5} strokeLinecap="round" />
-                  </>
-                )}
-              </Svg>
-              {done ? null : <T size="small" w="s" color={extra ? c.saved : c.ink} style={{ position: 'absolute', top: 0, left: label, width: 74, textAlign: 'center' }}>{shortDate(eta, lang)}</T>}
+              <Svg width={w} height={H} style={{ position: 'absolute' }}><Path d={`M0 ${H - 2}H${w}`} stroke={c.line} strokeWidth={1.5} /></Svg>
+              {done ? null : (
+                <Animated.View style={[{ position: 'absolute' }, future]}>
+                  <Svg width={w} height={H}>
+                    {extra ? <Path d={`M${x(gone)} ${y(g.saved)}L${x(gone + g.daysLeft)} ${ey}`} stroke={c.step} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" /> : null}
+                    <Path d={`M${x(gone)} ${y(g.saved)}L${ex} ${ey}`} stroke={extra ? c.saved : c.faint} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" />
+                    <Line x1={ex} x2={ex} y1={ey} y2={H - 2} stroke={extra ? c.saved : c.edge} strokeWidth={1.5} />
+                  </Svg>
+                </Animated.View>
+              )}
+              <Reveal at={drawnTo} width={w} height={H}>
+                <Svg width={w} height={H}>
+                  {gone ? <Path d={history} fill="none" stroke={c.saved} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" /> : null}
+                  <Circle cx={x(gone)} cy={y(g.saved)} r={6} fill={c.saved} stroke={c.page} strokeWidth={3} />
+                </Svg>
+              </Reveal>
+              {done ? null : (
+                <>
+                  <Animated.View style={[{ position: 'absolute', left: ex - KNOB / 2, top: ey - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: c.page, borderWidth: 1.5, borderColor: tint, alignItems: 'center', justifyContent: 'center' }, knob]}>
+                    <Svg width={18} height={12}><Path d="M6 2 2 6l4 4M12 2l4 4-4 4" stroke={tint} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+                  </Animated.View>
+                  <T w="s" color={tint} style={{ position: 'absolute', top: 0, left: label, width: 90, textAlign: 'center' }}>{shortDate(eta, lang)}</T>
+                </>
+              )}
             </View>
           </View>
         </GestureDetector>
-        <T size="tiny" color={c.sub} style={{ marginTop: 6 }}>{say.started(start)}</T>
+        <T size="small" color={c.sub} style={{ marginTop: 6 }}>{say.started(start)}</T>
       </View>
       {done ? (
-        <Card style={{ padding: 18, gap: 14 }}>
-          <View><T w="s" size="big">{say.done}</T><T color={c.sub}>{say.doneNote}</T></View>
+        <View style={{ gap: 16, paddingTop: 8 }}>
+          <View style={{ gap: 2 }}><T w="s" size="h1">{say.done}</T><T color={c.sub}>{say.doneNote}</T></View>
           <Button label={say.next} onPress={() => router.push('/setup?step=4')} />
-        </Card>
+        </View>
       ) : (
-        <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 6, paddingTop: 6, paddingBottom: 10, minHeight: 92 }}>
-          <T w="s" style={{ fontSize: 22, lineHeight: 29, letterSpacing: -0.45 }}>
-            {extra ? say.sooner(extra, g.daysLeft - days) : say.pace(g.daysLeft, plan)}
+        <View accessibilityLiveRegion="polite" style={{ paddingTop: 10, minHeight: 104 }}>
+          <T w="s" style={{ fontSize: 22, lineHeight: 29, letterSpacing: -0.5 }}>
+            {extra ? say.sooner(extra, g.daysLeft - days) : say.pace(aMonth, eta)}
           </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40 }}>
             <T color={c.sub} style={{ flex: 1 }}>{extra ? inOrders(extra, usual, say) ?? say.tryAnother : say.drag}</T>
-            {extra ? <Tap onPress={() => setAim(undefined)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">{say.reset}</T></Tap> : null}
+            {extra ? <Tap onPress={() => setMore(0)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">{say.reset}</T></Tap> : null}
           </View>
         </View>
       )}

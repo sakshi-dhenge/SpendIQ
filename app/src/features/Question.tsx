@@ -11,7 +11,7 @@ import { questionLine } from '../i18n/about.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { Strip } from '../moment/Strip.tsx';
-import { barsPerPart, QUIET } from '../moment/strip.ts';
+import { barsPerPart } from '../moment/strip.ts';
 import { useAbout } from '../state/about.ts';
 import { useQuestion } from '../state/question.ts';
 import { useStore } from '../state/store.ts';
@@ -98,7 +98,7 @@ function Splits({ spend, usual, now }: { spend: Spend; usual: number; now: Date 
   const title = !people ? questionLine({ id: '', key: 'splits', subject: own.id }, lang, categories).title : people === 1 ? copy.allYours : copy.yourPart(spend.amount);
   const body = !people ? copy.usual(usual) : people === 1 ? copy.allYoursBody(w) : b.left < 0 ? copy.over(w, -b.left) : copy.leaves(w, b.left);
   const parts = [
-    { v: b.spent - spend.amount, colour: QUIET, text: copy.before },
+    { v: b.spent - spend.amount, colour: night.quiet, text: copy.before },
     { v: spend.amount, colour: night.ink, text: copy.order },
     { v: b.left, colour: night.ring, text: copy.left },
   ].filter((p) => p.v > 0);

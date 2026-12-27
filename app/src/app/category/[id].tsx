@@ -1,55 +1,93 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { basketQuestion } from '../../core/jobs.ts';
-import { categoryState, countable } from '../../core/money.ts';
+import { DAYS_SHORT, dayName, longDate, shortDate } from '../../core/format.ts';
+import { categoryState, countable, dayKey } from '../../core/money.ts';
+import { paceOf } from '../../core/pace.ts';
+import { MonthLine } from '../../features/MonthLine.tsx';
+import { Total } from '../../features/Open.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
+import { homeCopy } from '../../i18n/home.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Icon } from '../../ui/Icon.tsx';
-import { Amount, Badge, Bar, Card, T, Tap } from '../../ui/kit.tsx';
-import { c, radius } from '../../ui/tokens.ts';
+import { Amount, COLUMN, feedback, Row, Section, T, Tap } from '../../ui/kit.tsx';
+import { c } from '../../ui/tokens.ts';
+
+/** Minus or plus, drawn, so it sits in the exact middle of its circle. */
+function Step({ plus, label, onPress }: { plus?: boolean; label: string; onPress: () => void }) {
+  const bar = { position: 'absolute', width: 14, height: 1.75, borderRadius: 1, backgroundColor: c.ink } as const;
+  return (
+    <Tap accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={bar} />
+      {plus ? <View style={[bar, { transform: [{ rotate: '90deg' }] }]} /> : null}
+    </Tap>
+  );
+}
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { categories, spends, saveCategory } = useStore();
   const { lang, copy } = useCopy();
   const say = copy.category;
+  const home = homeCopy[lang];
   const t = useNow();
   const k = categories.find((x) => x.id === id);
-  if (!k) return <Screen title={say.title} back><T color={c.sub}>{say.gone}</T></Screen>;
+  /** An earlier day, while a finger is on the month line. */
+  const [read, setRead] = useState<{ day: number; spent: number }>();
+  const pace = useMemo(() => (k ? paceOf([k], spends, t) : undefined), [k, spends, t.getTime()]);
+  if (!k || !pace) return <Screen title={say.title} back><T color={c.sub}>{say.gone}</T></Screen>;
+
   const b = categoryState(k, spends, t);
+  const on = (day: number) => new Date(t.getFullYear(), t.getMonth(), day);
+  const past = read && read.day !== t.getDate();
+  const left = read ? Math.round(pace.limit * (1 - read.spent)) : b.left;
   const rows = countable(spends, t).filter((s) => s.categoryId === k.id).sort((a, z) => z.at.localeCompare(a.at));
   const nudge = (by: number) => {
     const limit = Math.max(500, k.limit + by);
+    if (limit !== k.limit) feedback('tick');
     saveCategory({ ...k, limit, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - limit) } : k.goal });
   };
   return (
     <Screen title={categoryWords(lang, k).name} back>
-      <View style={{ paddingHorizontal: 6, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Amount value={Math.abs(b.left)} size="hero" w="s" color={b.tone === 'ok' ? c.ink : c.low} /><T color={c.sub}>{b.left < 0 ? copy.over : copy.left}</T></View>
-        <Bar fraction={b.fraction} height={6} color={b.tone === 'ok' ? c.ink : c.low} />
-        <T color={c.sub}>{b.left < 0 ? say.spentOver(b.spent, k.limit) : say.perDay(b.perDay, b.daysToGo)}</T>
+      <Total
+        value={Math.abs(left)} quick={!!read} color={left < 0 || (!read && b.tone !== 'ok') ? c.low : c.ink}
+        label={past ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
+      <View style={{ paddingTop: 22, paddingBottom: 14 }}>
+        <MonthLine pace={pace} words={home.pace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
       </View>
-      <Card style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}><T w="m">{k.goal.kind === 'save' ? say.save(k.goal.amount) : say.limit}</T><T size="small" color={c.sub}>{say.upTo(k.limit)}</T></View>
-        {([-500, 500] as const).map((n) => <Tap key={n} accessibilityLabel={n > 0 ? say.raise : say.lower} onPress={() => nudge(n)} style={{ width: 52, height: 44, borderRadius: radius.button - 2, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T size="big" w="s">{n > 0 ? '+' : '−'}</T></Tap>)}
-      </Card>
-      {k.id === 'groceries' ? (
-        <Tap onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })}>
-          <Card style={{ paddingHorizontal: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Badge icon="groceries" />
-            <View style={{ flex: 1 }}><T w="m">{say.compare}</T><T size="small" color={c.sub}>{say.compareNote}</T></View>
-            <Icon name="next" size={18} color={c.sub} />
-          </Card>
-        </Tap>
-      ) : null}
-      <Card style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
-        <T w="s" style={{ paddingBottom: 8 }}>{rows.length ? say.spends(rows.length) : say.none}</T>
-        {rows.map((s) => <SpendRow key={s.id} s={s} withDate plain />)}
-      </Card>
+      <View>
+        <Row
+          title={say.limit} note={k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}
+          right={(
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Step label={say.lower} onPress={() => nudge(-500)} />
+              <View style={{ minWidth: 76, alignItems: 'center' }}><Amount value={k.limit} w="s" style={[COLUMN, { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]} /></View>
+              <Step plus label={say.raise} onPress={() => nudge(500)} />
+            </View>
+          )} />
+        {k.id === 'groceries' ? <Row icon={undefined} title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })} /> : null}
+      </View>
+      {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}
+      <Section label={rows.length ? say.spends(rows.length) : say.none} style={{ marginTop: 16 }}>
+        {rows.map((s, i) => {
+          const d = new Date(s.at);
+          const head = !i || dayKey(new Date(rows[i - 1].at)) !== dayKey(d);
+          return (
+            <SpendRow
+              key={s.id} s={s} plain first={!i}
+              lead={head ? (
+                <View accessible accessibilityRole="header" accessibilityLabel={`${dayName(d, lang)}, ${longDate(d, lang)}`} style={{ width: 40, alignSelf: 'flex-start' }}>
+                  <T w="m" style={{ letterSpacing: -0.15 }}>{d.getDate()}</T>
+                  <T size="tiny" color={c.faint}>{dayKey(d) === dayKey(t) ? copy.today : DAYS_SHORT[lang][d.getDay()]}</T>
+                </View>
+              ) : <View />} />
+          );
+        })}
+      </Section>
     </Screen>
   );
 }

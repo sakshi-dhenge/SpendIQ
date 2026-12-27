@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { emptyBook, idOf, notice, type Fact, type Tell } from '../../core/about.ts';
 import { firstTrueThing, noticedFrom, paymentsBehind } from '../../core/aboutNotice.ts';
 import { sampleLook, sampleSaving } from '../../core/aboutSample.ts';
-import { goalThisMonth } from '../../core/budgets.ts';
+import { goalEachMonth } from '../../core/budgets.ts';
 import { clock, rupees, shortDate } from '../../core/format.ts';
 import { countsAsSpent, categoryState, todayState } from '../../core/money.ts';
 import { firstLook, type FirstLook } from '../../core/messageImport.ts';
@@ -17,14 +17,15 @@ import { screenCopy } from '../../i18n/screens.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { pillFor } from '../../moment/pillData.ts';
 import { now as storeNow, useStore } from '../../state/store.ts';
-import { Button, Card, T, Tap, useKeyboardTop, useReducedMotion } from '../../ui/kit.tsx';
+import { Button, T, Tap, useKeyboardTop, useReducedMotion } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
-import { c, night, radius } from '../../ui/tokens.ts';
+import { c } from '../../ui/tokens.ts';
+import { Big, Coach, Small } from '../Coach.tsx';
 import { MENU } from '../Khaana.tsx';
+import { OnSky } from '../OnSky.tsx';
 import { Peek } from './Peek.tsx';
 import { SampleMessage } from './SampleMessage.tsx';
 import { saveFirstRun, type FirstRunAnswers } from './save.ts';
-import { Big, Small, StartCard } from './StartCard.tsx';
 import { Pair } from './useAnswer.tsx';
 import { useFoundStep } from './useFoundStep.tsx';
 import { useGoalStep } from './useGoalStep.tsx';
@@ -46,10 +47,10 @@ function Hello({ lang, still }: { lang: Lang; still: boolean }) {
     const id = setInterval(() => setI((n) => (n + 1) % LANGS.length), 1900);
     return () => clearInterval(id);
   }, [still, lang]);
-  return <View style={{ minHeight: 63, overflow: 'hidden' }}><Up key={i} still={still}><T w="s" color={night.ink} style={{ fontSize: 44, lineHeight: 60, letterSpacing: -1.4 }}>{LANGS[i][2]}</T></Up></View>;
+  return <View style={{ minHeight: 74, overflow: 'hidden' }}><Up key={i} still={still}><T w="s" style={{ fontSize: 52, lineHeight: 70, letterSpacing: -1.9 }}>{LANGS[i][2]}</T></Up></View>;
 }
 function Up({ still, children }: { still: boolean; children: ReactNode }) {
-  const y = useSharedValue(still ? 0 : 60);
+  const y = useSharedValue(still ? 0 : 74);
   useEffect(() => { if (!still) y.value = withTiming(0, { duration: 520 }); }, [still, y]);
   return <Animated.View style={useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))}>{children}</Animated.View>;
 }
@@ -64,9 +65,9 @@ function Toast({ said, undo, onGone, bottom, still }: { said: Said; undo: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <Animated.View accessibilityLiveRegion="polite" style={[{ position: 'absolute', left: 12, right: 12, bottom, backgroundColor: night.bg, borderRadius: 22, paddingVertical: 12, paddingLeft: 20, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }, useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))]}>
-      <T w="m" color={night.ink} style={{ flex: 1 }}>{said.text}</T>
-      <NightButton label={undo} onPress={() => { said.undo(); onGone(); }} />
+    <Animated.View accessibilityLiveRegion="polite" style={[{ position: 'absolute', left: 12, right: 12, bottom, backgroundColor: c.ink, borderRadius: 22, paddingVertical: 8, paddingLeft: 20, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }, useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))]}>
+      <T w="m" color="#fff" style={{ flex: 1 }}>{said.text}</T>
+      <Tap onPress={() => { said.undo(); onGone(); }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}><T w="s" color="#fff">{undo}</T></Tap>
     </Animated.View>
   );
 }
@@ -158,7 +159,7 @@ export function FirstRun() {
   };
 
   const wanted = goal.find((g) => g.key === 'goal');
-  const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalThisMonth(wanted.value, new Date()) } : undefined;
+  const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalEachMonth(wanted.value, new Date()) } : undefined;
   const goalStep = useGoalStep({ lang, still, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
   const moneyStep = useMoneyStep({ lang, still, goal: saving, next: (told) => finish({ chose: [], said: told }) });
   const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => setSaid((s) => ({ text, undo, n: (s?.n ?? 0) + 1 })) });
@@ -175,18 +176,18 @@ export function FirstRun() {
       page: (
         <View style={{ gap: 12 }}>
           <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at), lang)} line={shop.hungry(MENU[0].mins)} order={shop.order} says={t.peek} />
-          <T color={c.sub} style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 8 }}>{t.peek}</T>
+          <T color={c.sub} style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 2 }}>{t.peek}</T>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingTop: 4 }}>
             {LANGS.map(([id, name]) => {
               const on = id === lang;
               return (
-                <Tap key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setChose(true); setProfile({ lang: id }); }} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.card : 'transparent', borderWidth: 1, borderColor: on ? c.ink : c.step, alignItems: 'center', justifyContent: 'center' }}>
-                  <T w={on ? 's' : 'm'} style={{ fontSize: 16 }}>{name}</T>
+                <Tap key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setChose(true); setProfile({ lang: id }); }} style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: on ? c.ink : 'rgba(255,255,255,0.72)', alignItems: 'center', justifyContent: 'center' }}>
+                  <T w={on ? 's' : 'm'} color={on ? '#fff' : c.ink} style={{ fontSize: 16 }}>{name}</T>
                 </Tap>
               );
             })}
           </View>
-          <T color={c.sub} style={{ fontSize: 13, lineHeight: 18, paddingHorizontal: 8, marginTop: -4 }}>{t.mix}</T>
+          <T color={c.sub} style={{ fontSize: 13, lineHeight: 18, paddingHorizontal: 2, marginTop: -4 }}>{t.mix}</T>
         </View>
       ),
       actions: (
@@ -202,7 +203,7 @@ export function FirstRun() {
     page: (
       <View style={{ gap: 16 }}>
         <SampleMessage t={t} still={still} />
-        <View style={{ paddingHorizontal: 8 }}><T w="s" style={{ lineHeight: 22 }}>{t.keep}</T><T color={c.sub} style={{ lineHeight: 22 }}>{t.ignore}</T></View>
+        <View style={{ paddingHorizontal: 2 }}><T w="s" style={{ lineHeight: 22 }}>{t.keep}</T><T color={c.sub} style={{ lineHeight: 22 }}>{t.ignore}</T></View>
       </View>
     ),
   });
@@ -228,15 +229,15 @@ export function FirstRun() {
       },
       page: behind.length ? (
         <View style={{ gap: 10 }}>
-          <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8 }}>{t.those(behind.length)}</T>
-          <Card style={{ borderRadius: 20 }}>
+          <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 2 }}>{t.those(behind.length)}</T>
+          <View style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.78)' }}>
             {behind.map((s, i) => (
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
                 <View style={{ flexShrink: 1 }}><T w="s">{s.merchant}</T><T color={c.sub} style={{ fontSize: 14 }}>{`${shortDate(new Date(s.at), lang)}, ${clock(new Date(s.at), lang)}`}</T></View>
                 <T w="s">{rupees(s.amount)}</T>
               </View>
             ))}
-          </Card>
+          </View>
         </View>
       ) : null,
       foot: tour ? { label: t.tour.skip, onPress: endTour } : { label: t.notMe, onPress: () => setWrong(idOf(fact)) },
@@ -264,7 +265,8 @@ export function FirstRun() {
 
   const { at, ...card } = view.card;
   return (
-    <View style={{ height: keyboard.bottom, flexShrink: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12) }}>
+    <OnSky>
+    <View style={{ height: keyboard.bottom, flexShrink: 1, paddingTop: Math.max(inset.top, 12) }}>
       <ScrollView
         ref={scroll}
         onLayout={revealField}
@@ -273,17 +275,18 @@ export function FirstRun() {
         scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: keyboard.open ? 80 : 16 }}>
-        <StartCard {...card} at={`${scene}-${at}`} still={still} />
-        {view.page ? <Rise key={scene} still={still}><View style={{ paddingTop: 20 }}>{view.page}</View></Rise> : null}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: keyboard.open ? 80 : 16 }}>
+        <Coach {...card} at={`${scene}-${at}`} still={still} />
+        {view.page ? <Rise key={scene} still={still}><View style={{ paddingTop: 28 }}>{view.page}</View></Rise> : null}
       </ScrollView>
       {keyboard.open ? null : (
-        <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: 12, paddingBottom: Math.max(inset.bottom, 14) }}>
+        <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: 24, paddingBottom: Math.max(inset.bottom, 14) }}>
           {view.actions}
           {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}
         </View>
       )}
       {said ? <Toast key={said.n} said={said} undo={t.undo} onGone={() => setSaid(undefined)} bottom={Math.max(inset.bottom, 14) + 4} still={still} /> : null}
     </View>
+    </OnSky>
   );
 }

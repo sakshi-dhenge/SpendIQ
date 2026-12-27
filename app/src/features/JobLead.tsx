@@ -41,9 +41,9 @@ export function JobLead({ card }: { card: Pick<JobCard, 'why' | 'title' | 'body'
   }, [id]);
   return (
     <>
-      <T size="small" color={c.sub}>{card.why}</T>
-      <View style={{ gap: 6 }}>
-        <T w="s" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.5 }}>{card.title}</T>
+      <View style={{ gap: 5, paddingHorizontal: 10 }}>
+        <T size="small" color={c.sub}>{card.why}</T>
+        <T w="s" style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{card.title}</T>
         <T color={c.sub}>{card.body}</T>
       </View>
       <ChoicePair lead choices={choicesFor(card, t)} />

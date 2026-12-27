@@ -3,12 +3,12 @@ import type { Tell } from '../../core/about.ts';
 import { rupees } from '../../core/format.ts';
 import type { StartCopy } from '../../i18n/start.ts';
 import type { Mark } from '../../moment/Strip.tsx';
-import { barsPerPart, QUIET, type StripMode } from '../../moment/strip.ts';
+import { barsPerPart, type StripMode } from '../../moment/strip.ts';
 import { night } from '../../ui/tokens.ts';
-import type { CardView } from './StartCard.tsx';
+import type { CoachView } from '../Coach.tsx';
 
 /** One step of the first run: what the coach says, what is under it, and the quiet way past it. */
-export type StepView = { card: CardView & { at: string }; page?: ReactNode; /** Full buttons kept at the bottom, for a step whose choices are the point of it. */ actions?: ReactNode; foot?: { label: string; onPress: () => void }; /** One thought back, inside the step. */ back?: () => void };
+export type StepView = { card: CoachView & { at: string }; page?: ReactNode; /** Full buttons kept at the bottom, for a step whose choices are the point of it. */ actions?: ReactNode; foot?: { label: string; onPress: () => void }; /** One thought back, inside the step. */ back?: () => void };
 
 /** What they agreed to as it was, and what they changed. */
 export type Told = { chose: Tell[]; said: Tell[] };
@@ -26,8 +26,8 @@ export function monthView(t: StartCopy, pay: number, bills: Bills, goal: { name:
   if (rest < 0) return { line, title: t.short(rupees(-rest)) };
   const cut = goal && goal.amount < rest ? goal.amount : 0;
   const parts = [
-    ...bills.map((b) => ({ v: b.amount, colour: QUIET, text: t.part[b.id as keyof StartCopy['part']] ?? '' })),
-    ...(cut ? [{ v: cut, colour: night.sub as string, text: goal!.name }] : []),
+    ...bills.map((b) => ({ v: b.amount, colour: night.quiet as string, text: t.part[b.id as keyof StartCopy['part']] ?? '' })),
+    ...(cut ? [{ v: cut, colour: night.saved as string, text: goal!.name }] : []),
     ...(rest - cut > 0 ? [{ v: rest - cut, colour: night.ink as string, text: t.rest }] : []),
   ];
   const bars = barsPerPart(parts);

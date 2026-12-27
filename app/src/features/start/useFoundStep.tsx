@@ -10,7 +10,7 @@ import { T, Tap } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 import { AmountEdit, DayEdit, Rows, type Row } from './Rows.tsx';
-import { Big, Small } from './StartCard.tsx';
+import { Big, Small } from '../Coach.tsx';
 import { Pair } from './useAnswer.tsx';
 import { monthView, type Say, type StepView, type Told } from './view.ts';
 
@@ -72,7 +72,7 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
         <>
           <AmountEdit value={x.amount} label={label} lang={lang} onChange={(amount) => set(x.id, { amount, mine: true })} />
           {x.day === undefined ? null : <DayEdit value={x.day} last={x.id === 'pay'} t={t} onChange={(day) => set(x.id, { day, mine: true })} />}
-          <Tap onPress={() => remove(x.id)} style={{ minHeight: 46, borderRadius: 14, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.remove}</T></Tap>
+          <Tap onPress={() => remove(x.id)} style={{ minHeight: 46, borderRadius: 15, backgroundColor: '#eceef2', alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.remove}</T></Tap>
         </>
       ),
     };
@@ -87,7 +87,7 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
   };
   const rowsBelow = (
     <View style={{ gap: 8 }}>
-      {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{from}</T> : null}
+      {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 2, paddingBottom: 2 }}>{from}</T> : null}
       <Rows rows={rows} open={open} onOpen={setOpen} lang={lang} still={still} />
     </View>
   );

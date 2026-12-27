@@ -6,8 +6,9 @@ import { lastUsed, openApp } from '../guard/usage';
 import { coachCopy } from '../i18n/coach.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
-import { T, Tap } from '../ui/kit.tsx';
-import { c, radius } from '../ui/tokens.ts';
+import { Chip, T, Tap } from '../ui/kit.tsx';
+import { c } from '../ui/tokens.ts';
+import { useSky } from './sky.ts';
 
 type UpiApp = (typeof UPI_APPS)[number];
 export type Choice = { label: string; onPress: () => void };
@@ -51,15 +52,17 @@ export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: s
   };
 }
 
-/** In `lead`, Home's first card, the last choice stands out. In a list they all stay quiet. */
+/** In `lead`, a card that suggests something, the last choice takes the colour of the sky. In a list they are quiet chips, each as wide as its words. */
 export function ChoicePair({ choices, lead }: { choices: Choice[]; lead?: boolean }) {
+  const { tint } = useSky();
+  if (!lead) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map(({ label, onPress }) => <Chip key={label} label={label} onPress={onPress} />)}</View>;
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {choices.map(({ label, onPress }, i) => {
-        const main = lead && i === choices.length - 1;
+        const main = i === choices.length - 1;
         return (
-          <Tap key={label} onPress={onPress} style={{ flex: i ? 1.35 : 1, minHeight: lead ? 48 : 44, borderRadius: radius.button, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? c.ink : c.page }}>
-            <T w={lead ? 's' : 'm'} color={main ? '#fff' : c.ink} style={{ textAlign: 'center' }}>{label}</T>
+          <Tap key={label} onPress={onPress} style={{ flex: i ? 1.35 : 1, minHeight: 52, borderRadius: 18, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? tint : c.page }}>
+            <T w="s" style={{ textAlign: 'center' }}>{label}</T>
           </Tap>
         );
       })}
