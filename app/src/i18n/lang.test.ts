@@ -9,7 +9,7 @@ import { clock, dueDay, monthName, onDate } from '../core/format.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Lang, Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
-import { routeQuestion } from '../services/route.ts';
+import { routesOffline, settle } from '../services/route.ts';
 import { screenCopy } from './screens.ts';
 import { categoryWords } from './words.ts';
 
@@ -55,7 +55,8 @@ test('every language can say every kind of card, and picks the same ones', () =>
   for (const lang of NATIVE) {
     assert.deepEqual(ids(lang), ids('en-IN'));
     for (const c of situations(lang).flatMap(([l, t]) => nowCards(l, t))) {
-      assert.ok(c.why && c.title && c.body, `${lang} ${c.id}`);
+      assert.ok((c.why || c.kind === 'risk_hour') && c.title && c.body, `${lang} ${c.id}`);
+      assert.notEqual(c.why, c.title);
       said(c).forEach(native);
       assert.match(c.body, DEVANAGARI);
     }
@@ -90,12 +91,34 @@ test('every question has an answer in every language, with the same figures', ()
       }
 });
 
+test('no answer, card or notification ever names an amount for a day', () => {
+  // Dates, "a day sooner" and "set aside for today" are fine, so only a line with money in it is read, and never for its plans.
+  const daily = /(a|per|each|every) day\b(?! (sooner|closer))|for today|रोज़|रोज(?!ी)|आज के लिए|आजसाठी/i;
+  const now = new Date(DEMO_NOW);
+  const asks: Parameters<typeof answer>[0][] = [
+    { kind: 'today' }, { kind: 'left' }, { kind: 'goal' }, ...seedCategories.map((c) => ({ kind: 'category_left' as const, categoryId: c.id })),
+    ...(['hi', 'who', 'okay', 'save'] as const).map((about) => ({ kind: 'talk' as const, about })),
+    { kind: 'price', item: 'shoes' }, { kind: 'log', amount: 60, categoryId: 'travel' }, { kind: 'log', amount: 900, item: 'gift', loose: 'person' },
+    ...[100, 1200, 3000, 9000].flatMap((amount) => [undefined, '2026-12-31', '2027-01-02'].map((on) => ({ kind: 'plan' as const, amount, categoryId: 'food', item: 'dinner', on }))),
+  ];
+  for (const lang of LANGS) {
+    const lines = asks.flatMap((r) => { const a = answer(r, ledger(lang), now, lang); return [a.headline, a.after, a.text]; });
+    for (const [l, on] of [...situations(lang), [ledger(lang), now] as const])
+      for (let h = 0; h < 24; h++) {
+        const t = new Date(on.getFullYear(), on.getMonth(), on.getDate(), h, 5);
+        lines.push(...nowCards(l, t).flatMap(said), ...[...planNudges(l, t), nudgeForNow(l, t)].flatMap((n) => (n ? [n.title, n.body] : [])));
+      }
+    const money = lines.filter((x) => /₹/.test(x));
+    assert.ok(money.length > 100);
+    for (const x of money) { assert.doesNotMatch(x, daily, lang); assert.doesNotMatch(x, /₹(698|168)(?!\d)/, x); }
+  }
+});
+
 test('the questions on the Ask screen are understood in every language', () => {
   for (const lang of LANGS) {
     const l = ledger(lang);
-    const kinds = ['08:30', '14:00', '21:00'].map((t) => ideasFor(l, at(t)).map((q) => routeQuestion(q, seedCategories).kind));
-    assert.deepEqual(kinds, ['08:30', '14:00', '21:00'].map((t) => ideasFor(ledger('en-IN'), at(t)).map((q) => routeQuestion(q, seedCategories).kind)), lang);
-    assert.ok(!kinds.flat().includes('unknown'), lang);
+    const kinds = ['08:30', '21:00'].map((t) => ideasFor(l, at(t)).map((q) => settle(routesOffline(q, seedCategories)[0], q, undefined, at(t), seedCategories).kind));
+    assert.deepEqual(kinds, [['left', 'next_debit', 'goal'], ['category_left', 'next_debit', 'goal']], lang);
   }
 });
 

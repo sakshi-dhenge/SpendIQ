@@ -16,7 +16,7 @@ public enum LiveBudget {
   /// ActivityKit's own copy can still hold the previous category and time just after an update.
   private static var shown: (category: String, until: Date)?
 
-  /// Today's budgets, for the list in Shortcuts.
+  /// The budgets, for the list in Shortcuts.
   public static var budgets: [(id: String, name: String)] {
     (GuardConfig.saved?.today ?? [:]).map { ($0.key, $0.value.budget) }.sorted { $0.name < $1.name }
   }

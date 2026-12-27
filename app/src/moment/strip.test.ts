@@ -1,27 +1,35 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { night } from '../ui/tokens.ts';
-import { BARS, barShape, barsPerPart, blocks, type StripMode } from './strip.ts';
+import { BARS, barShape, barsPerPart, type StripMode } from './strip.ts';
 
 const all = (s: StripMode, width = 300) => Array.from({ length: BARS }, (_, i) => barShape(s, i, width));
 
-test('every number of days fills the card edge to edge, with no bar outside it', () => {
-  for (let days = 1; days <= 31; days++) {
-    const b = all({ m: 'days', days, gone: 0, low: false, slim: false });
-    assert.equal(b[0].x, 0);
-    assert.ok(Math.abs(b[BARS - 1].x + b[BARS - 1].w - 300) < 0.01, `${days} days`);
-    assert.ok(b.every((x, i) => x.w > 0 && (!i || x.x > b[i - 1].x)), `${days} days`);
-    assert.equal(b.filter((x) => x.left > 0).length, days);
-  }
+const shown = (left: number, take: number, limit = 6000) => {
+  const colours = all({ m: 'left', left: left / limit, take: take / limit, slim: false }).map((x) => x.colour);
+  return [night.idle, night.low, night.ink].map((c) => colours.filter((x) => x === c).length);
+};
+
+test('the budget is spent, then what this takes, then what stays', () => {
+  assert.deepEqual(shown(840, 500), [31, 3, 2]);
+  const colours = all({ m: 'left', left: 0.5, take: 0.25, slim: true }).map((x) => x.colour);
+  assert.deepEqual([colours[0], colours[17], colours[18], colours[26], colours[27], colours[35]], [night.idle, night.idle, night.low, night.low, night.ink, night.ink]);
 });
 
-test('a purchase darkens its own share of the days', () => {
-  const lit = (gone: number) => all({ m: 'days', days: 6, gone, low: true, slim: false }).filter((x) => x.colour === night.low).length;
-  assert.deepEqual([lit(0), lit(3), lit(500 / 140), lit(6)], [36, 18, 15, 0]);
+test('a small purchase always shows, and so does the little that stays', () => {
+  assert.deepEqual(shown(5000, 10), [6, 1, 29]);
+  assert.deepEqual(shown(840, 830), [31, 4, 1]);
+  assert.deepEqual(shown(0, 50), [35, 1, 0]);
+  assert.deepEqual(shown(840, 5000), [31, 5, 0]);
 });
 
-test('the days shown never run past the end of the month', () => {
-  assert.deepEqual([blocks(6, 3.6), blocks(1, 1), blocks(31, 2), blocks(31, 15), blocks(20, 20)], [6, 1, 7, 16, 20]);
+test('naming a purchase never moves what is already spent', () => {
+  for (let left = 0; left <= 6000; left += 170) for (const take of [10, 400, 3000]) if (left) assert.equal(shown(left, take)[0], shown(left, 0)[0]);
+});
+
+test('the budget and the voice share their places, so one grows into the other', () => {
+  const [ticks, voice] = [all({ m: 'left', left: 1, take: 0, slim: false }), all({ m: 'voice' })];
+  assert.deepEqual(ticks.map((x) => [x.x, x.w]), voice.map((x) => [x.x, x.w]));
 });
 
 test('even a small skip is seen on the goal', () => {
@@ -31,10 +39,10 @@ test('even a small skip is seen on the goal', () => {
 });
 
 test('the parts of a month share every bar, fill the card, and even a small one is seen', () => {
-  const parts = [1850, 12000, 10825, 30325].map((v) => ({ v, colour: '#fff' }));
+  const parts = [1850, 12000, 10825, 30325].map((v) => ({ v, colour: `part ${v}` }));
   assert.equal(barsPerPart(parts).reduce((a, b) => a + b, 0), BARS);
   assert.ok(barsPerPart(parts).every((n) => n >= 1));
   const b = all({ m: 'split', parts });
   assert.ok(Math.abs(b[BARS - 1].x + b[BARS - 1].w - 300) < 0.01);
-  assert.equal(b.filter((x) => x.left > 0).length, parts.length);
+  assert.deepEqual([...new Set(b.map((x) => x.colour))], parts.map((x) => x.colour));
 });

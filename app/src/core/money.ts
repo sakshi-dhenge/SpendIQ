@@ -151,6 +151,9 @@ export const hasGoal = (g: Goal) => g.target > 0 && g.planDays > 0;
 /** Its name for a sentence, or nothing while there is none. */
 export const goalName = (g: Goal) => (hasGoal(g) ? g.name : undefined);
 export const dailyPlan = (g: Goal) => (hasGoal(g) ? g.target / g.planDays : 0);
+/** People are paid by the month, so saving is only ever said by the month, rounded up to ₹10. The goal itself counts in days. */
+export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) =>
+  g.target > 0 && g.planDays > 0 ? Math.min(g.target, Math.ceil((g.target * 3) / g.planDays) * 10) : 0;
 export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
 
 /**
@@ -198,10 +201,6 @@ export type Verdict = {
   plan?: Spend;
   /** What not buying it really leaves over. Less than the price when the budget doesn't have that much. */
   keeps: number;
-  /** The purchase in days of this budget, to the nearest half. 0 when there is no daily share left to count in. */
-  days: number;
-  /** Days of the budget gone once it is bought, counting from this morning. */
-  gone: number;
   after: { left: number; perDay: number; overBy: number; tone: BudgetTone };
   /** Within today's share: buying it doesn't lower what is left for each coming day. */
   fits: boolean;
@@ -240,8 +239,6 @@ export function weigh(
     today,
     ...(plan && { plan }),
     keeps,
-    days: today.share ? Math.round((amount / today.share) * 2) / 2 : 0,
-    gone: today.share ? Math.min(before.daysToGo, (today.spent + amount) / today.share) : before.daysToGo,
     after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
     fits: amount <= today.left,
     hours: hoursOfWork(amount, profile),

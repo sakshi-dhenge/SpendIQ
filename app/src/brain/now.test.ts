@@ -76,12 +76,18 @@ test('one thing leads and at most two others follow', () => {
   assert.deepEqual([lead?.id, also.map((k) => k.id)], ['wish-a', ['wish-b', 'wish-c']]);
 });
 
-test('a used-up budget never offers zero rupees a day', () => {
+test('a used-up budget never offers zero rupees', () => {
   // Bought at lunch: something bought in the evening would settle the evening.
   const spend = { id: 'x', at: '2026-12-26T13:00:00', merchant: 'Lunch', amount: 840, categoryId: 'food', source: 'moment' as const };
   const card = nowCards({ ...l, spends: [...seedSpends, spend] }, new Date(DEMO_NOW)).find((k) => k.kind === 'risk_hour')!;
   assert.equal(card.title, 'Food is used up for this month');
   assert.ok(!`${card.title} ${card.body}`.includes('₹0'));
+});
+
+test('at their ordering hour the card says why once, and what is left for the rest of the month', () => {
+  const said = (time: string) => { const k = nowCards(l, new Date(time)).find((x) => x.kind === 'risk_hour')!; return [k.why, k.title, k.body]; };
+  assert.deepEqual(said(DEMO_NOW), ['', 'You usually order around now', '₹840 left for food, till 31 December.']);
+  assert.deepEqual(said('2026-12-31T21:00:00'), ['', 'You usually order around now', '₹840 left for food, and the month ends tonight.']);
 });
 
 test('with nothing to do, Home is quiet at every hour, and a reached goal only asks what comes next', () => {

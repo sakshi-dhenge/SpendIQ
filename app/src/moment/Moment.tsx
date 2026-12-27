@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { learn } from '../brain/traits.ts';
-import { clock, dayName, DAYS_SHORT, monthName, rupees, shortDate } from '../core/format.ts';
+import { clock, dayName, monthName, rupees, shortDate } from '../core/format.ts';
 import { stepLine } from '../core/ask.ts';
 import { dayKey, dayTotals, goalState, hasGoal, weigh } from '../core/money.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
@@ -32,7 +32,7 @@ import { useListen } from '../voice/useListen.ts';
 import { GoalPicture } from './GoalPicture.tsx';
 import { Places } from './Places.tsx';
 import { Strip } from './Strip.tsx';
-import { blocks, stripHeight, type StripMode } from './strip.ts';
+import { stripHeight, type StripMode } from './strip.ts';
 
 /** Where the card grows from. A real phone's own bubble is narrower than the one on the demo phone. */
 const PILL = { w: Platform.OS === 'web' ? 184 : 126, h: 38 };
@@ -44,14 +44,12 @@ const SPRING = { damping: 41, stiffness: 420, mass: 1 };
 
 type Step =
   | { s: 'open' }
-  /** They closed the shop without buying. It says what that is worth and goes away by itself. */
-  | { s: 'left' }
   | { s: 'talk' }
   | { s: 'type'; note?: string }
   /** `words` is what they typed or said, when we already have it as text. */
   | { s: 'think'; words?: string }
   | { s: 'price'; intent: Intent }
-  /** `why` is their answer to the one question. A purchase that fits today is never asked. */
+  /** `why` is their answer to the one question. A purchase that fits comfortably is never asked. */
   | { s: 'weigh'; intent: Intent; why?: 'planned' | 'felt' }
   /** `id` is the skip, the wish or the payment, or for a later day what was done to make room for it. */
   | { s: 'done'; how: 'skip' | 'wait' | 'buy' | 'later'; id: string; intent: Intent; why?: 'planned' | 'felt'; steps?: Change[]; on?: Date };
@@ -105,10 +103,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const intent = 'intent' in step ? step.intent : undefined;
   const cat = categories.find((x) => x.id === (intent?.categoryId ?? categoryId)) ?? categories[0];
   const named = categoryWords(profile.lang, cat);
-  const { month: state, today, shares } = dayTotals(cat, spends, t);
-  const next = dayTotals(cat, spends, new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)).today;
-  /** What tomorrow has if nothing is bought today. Nothing to say on the last day, or beside a plan. */
-  const tomorrow = state.daysToGo > 1 && state.left > 0 && !today.plan && !next.plan ? next.left : 0;
+  const { month: state, today } = dayTotals(cat, spends, t);
   const verdict = intent && step.s === 'weigh' ? weigh(intent.amount, cat, spends, profile, goal, skips, t, intent.item) : undefined;
   const g = goalState(goal, skips, t);
 
@@ -130,11 +125,6 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     });
   };
   const leave = () => exitCard(false);
-  useEffect(() => {
-    if (step.s !== 'left') return;
-    const id = setTimeout(() => exitCard(true), 2000);
-    return () => clearTimeout(id);
-  }, [step.s]);
   const swipe = usePanGesture({
     enabled: !overflow && !(typing && keyboard.open),
     activeOffsetY: [-8, 8],
@@ -189,7 +179,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     const c2 = categories.find((x) => x.id === i.categoryId) ?? cat;
     const v = weigh(i.amount, c2, spends, profile, goal, skips, now(), i.item);
     if (v.plan) return void coach.speak(v.fits ? copy.itsPlanned(v.plan.amount) : copy.overPlan(i.amount - v.plan.amount), profile.lang);
-    void coach.speak(copy.spoken({ item: i.item, fits: v.fits, days: v.days, overBy: v.after.overBy, leftToday: v.today.left - i.amount }), profile.lang);
+    void coach.speak(copy.spoken({ item: i.item, fits: v.fits, overBy: v.after.overBy, left: v.after.left }, categoryWords(profile.lang, c2)), profile.lang);
   };
 
   const say = async (said: Said) => {
@@ -269,11 +259,9 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const late = rested && habit?.share && habit.categoryId === cat.id && (hour >= 18 || hour < 4) ? copy.lateHabit : undefined;
   const saidLate = !!late && !own.note && !today.plan && !start;
   useEffect(() => { if (saidLate) useDid.getState().say('late'); }, [saidLate]);
-  const labels = (days: number, skip = 0) =>
-    days > 7
-      ? [skip ? DAYS_SHORT[profile.lang][(t.getDay() + skip) % 7] : copy.todayLabel, shortDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + days - 1 + skip), profile.lang)]
-      : Array.from({ length: days }, (_, i) => (i + skip ? DAYS_SHORT[profile.lang][(t.getDay() + i + skip) % 7] : copy.todayLabel));
-  const lastDay = t.getDate() + state.daysToGo - 1;
+  const lastDay = state.daysToGo > 1 ? t.getDate() + state.daysToGo - 1 : undefined;
+  /** This budget for the month: what it has, and what a purchase would take of that. */
+  const ticks = (left: number, take: number, slim: boolean): StripMode => (left <= 0 && !take ? { m: 'none' } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
   const field = { minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17, fontFamily: profile.lang === 'en-IN' ? font.m : deva.m } as const;
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
   const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard(true)} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
@@ -285,13 +273,14 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   let below: ReactNode;
 
   if (step.s === 'open') {
-    line = [named.name, state.left < 0 ? copy.daysToGo(state.daysToGo) : copy.forDays(state.left, state.daysToGo)];
+    line = [named.name, copy.daysToGo(state.daysToGo)];
     title = (
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <Amount value={today.plan ? today.left : state.left < 0 ? -state.left : today.left} size="hero" w="s" color={state.tone === 'ok' || today.plan ? night.ink : night.low} />
-        <T color={night.sub}>{today.plan ? copy.setAside : state.left < 0 ? copy.over : copy.today}</T>
+        <Amount value={today.plan ? today.left : Math.abs(state.left)} size="hero" w="s" color={state.tone === 'ok' || today.plan ? night.ink : night.low} />
+        <T color={night.sub}>{today.plan ? copy.setAside : state.left < 0 ? copy.over : copy.thisMonth}</T>
       </View>
     );
+    if (!today.plan) strip = ticks(state.left, 0, true);
     below = (
       <>
         {own.note ? <NoteLines note={own.note} /> : today.plan ? <Note>{copy.enjoyPlan}</Note> : late ? (
@@ -301,16 +290,11 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
           </View>
         ) : null}
         {pair(
-          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); if (tomorrow > today.left) { feedback('confirm'); setStep({ s: 'left' }); } else exitCard(true); }} />,
+          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); exitCard(true); }} />,
           <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={() => { own.answered(); (canTalk ? talk : type)(); }} />,
         )}
       </>
     );
-  } else if (step.s === 'left') {
-    line = [named.name];
-    title = <Title>{copy.tomorrow(tomorrow)}</Title>;
-    strip = { m: 'days', days: blocks(state.daysToGo - 1, 0), gone: 0, low: false, slim: true };
-    below = <Note>{copy.upFrom(today.left)}</Note>;
   } else if (step.s === 'talk') {
     const listening = !live || ear.on;
     line = [!live ? copy.sampleVoice : ear.on ? copy.listening : copy.thinking];
@@ -349,11 +333,11 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       </>
     );
   } else if (step.s === 'weigh' && verdict) {
-    const { before, after, fits, gone, today: share, plan } = verdict;
+    const { after, fits, plan } = verdict;
     const { intent: it } = step;
     const why = plan ? 'planned' : step.why;
-    const n = blocks(before.daysToGo, gone);
-    const later = after.overBy ? copy.overBy(after.overBy, named) : before.daysToGo === 1 ? copy.leftAfter(after.left) : copy.perDayTill(after.perDay, lastDay, why === 'felt' && before.perDay !== after.perDay ? before.perDay : undefined);
+    const had = after.left + it.amount;
+    const leaves = after.overBy ? copy.overBy(after.overBy, named) : why === 'felt' ? copy.notWas(after.left, had, lastDay, named) : copy.leaves(after.left, named);
     line = [
       `${it.item}, ${rupees(it.amount)}`,
       <Tap key="budget" accessibilityLabel={`${named.budget}. ${copy.whichBudget}`} onPress={() => setChoosing((x) => !x)} hitSlop={{ top: 8, bottom: 8, left: 12, right: 8 }} style={{ minHeight: 32, flexDirection: 'row', gap: 2, alignItems: 'center' }}>
@@ -361,7 +345,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         <View style={{ transform: [{ rotate: choosing ? '-90deg' : '90deg' }] }}><Icon name="next" size={14} color={night.sub} /></View>
       </Tap>,
     ];
-    title = <Title>{choosing ? copy.whichBudget : plan ? (fits ? copy.itsPlanned(plan.amount) : copy.overPlan(it.amount - plan.amount)) : fits ? copy.fits : why ? later : after.overBy ? copy.overBy(after.overBy, named) : verdict.days > 1 ? copy.daysOf(verdict.days, named) : copy.moreThanToday(share.share)}</Title>;
+    title = <Title>{choosing ? copy.whichBudget : plan ? (fits ? copy.itsPlanned(plan.amount) : copy.overPlan(it.amount - plan.amount)) : fits ? copy.fits : leaves}</Title>;
     if (choosing) {
       below = (
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -376,7 +360,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         </View>
       );
     } else {
-      strip = { m: 'days', days: n, gone, low: after.tone !== 'ok', slim: !!why };
+      strip = ticks(had, it.amount, !!why);
       const [a, b, z] = copy.closer(goal.name, { days: verdict.daysCloser, done: verdict.completesGoal, amount: it.amount });
       const answer = (x: 'planned' | 'felt') => { feedback('tick'); coach.hush(); setStep({ ...step, why: x }); };
       const worth = !fits && !why && isWorthIt(book, it.item, t);
@@ -385,7 +369,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       const keep = room && (room.verdict === 'fits' || room.verdict === 'room') ? room : undefined;
       below = fits || why === 'planned' || worth ? (
         <>
-          <Note>{plan ? (fits && plan.amount > it.amount ? copy.goesBack(plan.amount - it.amount, named) : later) : fits ? copy.leftToday(share.left - it.amount) : worth ? copy.worthIt : copy.yourCall}</Note>
+          <Note>{plan ? (fits && plan.amount > it.amount ? copy.goesBack(plan.amount - it.amount, named) : after.overBy ? leaves : copy.leftAfter(after.left, named)) : fits ? copy.leftAfter(after.left, named) : worth ? copy.worthIt : copy.yourCall}</Note>
           {pair(<NightButton flex={1} label={copy.skipIt} onPress={() => decide('skip')} />, <NightButton flex={1.4} label={copy.buyIt} kind="light" onPress={() => decide('buy')} />)}
         </>
       ) : why === 'felt' ? (
@@ -417,11 +401,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   } else if (step.s === 'done') {
     const { intent: it, how } = step;
     const plans = planCopy[profile.lang];
-    const daysNow = (left: number): StripMode => {
-      if (left < 0) return { m: 'none' };
-      const used = today.share && !today.plan ? today.spent / today.share : 0;
-      return { m: 'days', days: blocks(state.daysToGo, used), gone: used, low: state.tone !== 'ok', slim: true };
-    };
+    const has = state.left < 0 ? copy.nowOver(-state.left, named) : copy.leftNow(state.left, named);
     line = [it.item, rupees(it.amount)];
     if (how === 'skip') {
       // What the budget and the goal are without this choice, so both places can say what they would become.
@@ -431,11 +411,11 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       const before = goalState(goal, skips.filter((x) => x.id !== step.id), t);
       const sooner = goalState(goal, [...skips.filter((x) => x.id !== step.id), { id: '', at: t.toISOString(), item: '', categoryId: cat.id, amount: keeps }], t);
       if (!hasGoal(goal) || !keeps || before.left <= 0) {
-        title = <Title>{copy.kept(it.amount, state.left < 0 ? undefined : named)}</Title>;
-        strip = daysNow(state.left);
+        title = <Title>{copy.kept(it.amount, state.left <= 0 ? undefined : named)}</Title>;
+        strip = ticks(state.left, 0, true);
         below = (
           <>
-            <Note>{state.left < 0 ? copy.nowOver(named.name, -state.left) : copy.stillToday(today.left)}</Note>
+            <Note>{has}</Note>
             {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
           </>
         );
@@ -447,7 +427,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
             <Title>{shortDate(g.arrivesOn, profile.lang)}</Title>
           </View>
         ) : <Title>{copy.nearer(keeps, goal.name)}</Title>;
-        strip = also ? { m: 'goal', base: before.saved / goal.target, add: (g.saved - before.saved) / goal.target } : daysNow(left);
+        strip = also ? { m: 'goal', base: before.saved / goal.target, add: (g.saved - before.saved) / goal.target } : ticks(left, 0, true);
         below = (
           <>
             <Note>{also ? copy.simulated : copy.where}</Note>
@@ -464,16 +444,17 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       }
     } else if (how === 'wait') {
       title = <Title>{copy.askAt(clock(t, profile.lang))}</Title>;
-      below = <><Note>{copy.onList}</Note>{pair(<NightButton flex={1} label={onLeaveApp ? copy.stay : copy.undo} onPress={onLeaveApp ? leave : undo} />, exit)}</>;
+      strip = ticks(state.left, 0, true);
+      below = <><Note>{`${copy.onList} ${has}`}</Note>{pair(<NightButton flex={1} label={onLeaveApp ? copy.stay : copy.undo} onPress={onLeaveApp ? leave : undo} />, exit)}</>;
     } else if (how === 'later') {
       const on = step.on ?? t;
       const later = on.getMonth() !== t.getMonth();
       const sentence = (x: Change) => `${stepLine(x, categories, profile.lang).title}${profile.lang === 'hi-IN' ? '।' : '.'}`;
       title = <Title>{copy.dayIs(dayName(on, profile.lang))}</Title>;
-      strip = daysNow(state.left);
+      strip = ticks(state.left, 0, true);
       below = (
         <>
-          <Note>{[sentence(step.steps!.at(-1)!), later ? copy.fromMonth(monthName(on, profile.lang)) : '', ...step.steps!.slice(0, -1).map(sentence)].filter(Boolean).join(' ')}</Note>
+          <Note>{[sentence(step.steps!.at(-1)!), later ? copy.fromMonth(monthName(on, profile.lang)) : '', ...step.steps!.slice(0, -1).map(sentence), has].filter(Boolean).join(' ')}</Note>
           {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
         </>
       );
@@ -483,13 +464,11 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         : makeRoom({ item: it.item, amount: it.amount, categoryId: cat.id, on: t }, { categories, spends: spends.filter((x) => x.id !== step.id), watches: [] }, t);
       const moves = room?.verdict === 'room' ? room.steps.filter((x) => x.do === 'move') : [];
       const lender = moves.length === 1 ? categories.find((x) => x.id === moves[0].from) : undefined;
-      const spare = Math.max(0, state.left);
-      const after = state.daysToGo > 1 ? Math.floor(spare / Math.max(1, shares - 1)) : spare;
       title = <Title>{copy.enjoy}</Title>;
-      strip = daysNow(state.left);
+      strip = ticks(state.left, 0, true);
       below = (
         <>
-          <Note>{also ? plans.keeps(after, named) : state.left < 0 ? copy.nowOver(named.name, -state.left) : today.spent <= today.share ? copy.stillToday(today.left) : state.daysToGo === 1 ? copy.leftAfter(spare) : copy.onPlan(after)}</Note>
+          <Note>{has}</Note>
           {lender ? <NightButton kind="light" label={copy.coverFrom(nameIn(profile.lang, lender))} onPress={() => andAlso(cat.id, moves)} /> : null}
           {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, <NightButton flex={1.4} label={copy.done} kind={lender ? 'dark' : 'light'} onPress={leave} />)}
         </>
@@ -536,7 +515,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
               </View>
               <View style={{ height: strip.m === 'none' ? 0 : GAP + stripHeight(strip) }} />
               <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, opacity: strip.m === 'none' ? 0 : 1 }, slide]}>
-                <Strip mode={strip} width={inner} levels={live ? ear.levels : undefined} labels={strip.m === 'days' ? labels(strip.days, Number(step.s === 'left')) : undefined} still={reduced} />
+                <Strip mode={strip} width={inner} levels={live ? ear.levels : undefined} still={reduced} />
               </Animated.View>
               {below ? <Rise key={`${at}-below`} still={reduced} gap={GAP}>{below}</Rise> : null}
               {pin ? <Tap onPress={pin} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>

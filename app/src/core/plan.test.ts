@@ -4,9 +4,7 @@ import { routesOffline, settle } from '../services/route.ts';
 import type { Lang } from './types.ts';
 import { answer, paidRow, type AskAnswer, type AskRoute } from './ask.ts';
 import { sampleWatches } from './jobsSample.ts';
-import { dayKey, todayState } from './money.ts';
-import { rupees } from './format.ts';
-import { monthOf } from './month.ts';
+import { dayKey } from './money.ts';
 import { makeRoom, treatDay, type Step } from './plan.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import { dayIn } from './when.ts';
@@ -32,20 +30,19 @@ test('the day somebody means is read in all three languages, and never lies behi
   assert.equal(on('a 1200 dinner'), undefined);
 });
 
-test('making room moves the least that keeps the other days as they are, and names what gives way', () => {
+test('making room moves the least that keeps the rest of the month as it was, and names what gives way', () => {
   const a = say('31 ko dosto ke saath dinner, 1200. Goa late nahi hona chahiye.');
   assert.deepEqual(a.plan!.steps.map(brief), ['shopping>food 1060, keeps 590', 'headphones till 2027-01-01', '1200 on 2026-12-31']);
   assert.equal(a.headline, 'Yes, with 2 changes.');
-  assert.match(a.text, /₹140 a day stays for food\. Goa trip stays on 17 February/);
-  // The other five days really do keep ₹140.
-  assert.equal(a.plan!.perDay, 140);
+  assert.match(a.text, /^That leaves ₹700 for food this month\. Goa trip stays on 17 February\.$/);
+  // Food had ₹840 for six days, so the other five keep five sixths of it.
   assert.equal(a.plan!.left, 700);
 });
 
 test('something that fits needs no change, and what falls in January is paid by January', () => {
   const january = say('Can I afford a 1200 dinner on Saturday?');
   assert.deepEqual([january.headline, january.plan!.verdict, january.plan!.steps.length], ['Yes, it fits.', 'fits', 1]);
-  assert.match(january.text, /₹4,800 for food in January, about ₹160 a day/);
+  assert.equal(january.text, 'That leaves ₹4,800 for food in January.');
   assert.equal(say('Can I afford a 100 snack tomorrow?').plan!.verdict, 'fits');
 });
 
@@ -71,7 +68,7 @@ test('two plans in one month are both kept', () => {
   const plan = { id: 'p', at: '2026-12-31T18:00:00', merchant: 'Dinner', amount: 1200, categoryId: 'food', source: 'plan' as const };
   const cats = seedCategories.map((c) => (c.id === 'food' ? { ...c, limit: c.limit + 1060 } : c.id === 'shopping' ? { ...c, limit: c.limit - 1060 } : c));
   const p = makeRoom({ item: 'lunch', amount: 140, categoryId: 'food', on: new Date(2026, 11, 29) }, { categories: cats, spends: [...seedSpends, plan], watches: [] }, now);
-  assert.deepEqual([p.verdict, p.perDay], ['fits', 140]);
+  assert.deepEqual([p.verdict, p.left], ['fits', 560]);
 });
 
 test('a follow-up keeps what was said before', () => {
@@ -108,7 +105,7 @@ test('Hindi and Marathi get the same plan', () => {
   for (const [said, lang] of [['31 को दोस्तों के साथ डिनर, 1200', 'hi-IN'], ['३१ ला मित्रांसोबत डिनर, १२००', 'mr-IN']] as const) {
     const a = say(said, lang);
     assert.equal(a.plan!.steps.length, 3, said);
-    assert.match(a.text, /₹140/);
+    assert.match(a.text, /₹700/);
   }
 });
 
@@ -151,11 +148,15 @@ test('planning and keeping aside are never recorded as paid, and a "no" changes 
   }
 });
 
-test('today is the number Home shows, also after another budget covered one', () => {
-  const spends = [...l.spends, { id: 'big', at: now.toISOString(), merchant: 'Party', amount: 500, categoryId: 'food', source: 'moment' as const }];
-  const categories = l.categories.map((c) => ({ ...c, limit: c.limit + (c.id === 'food' ? 500 : c.id === 'shopping' ? -500 : 0) }));
-  const home = monthOf({ categories, spends, skips: l.skips }, now).today.left;
-  assert.equal(answer({ kind: 'today' }, { ...l, categories, spends }, now).headline, rupees(home));
+test('asked about today or the month, it says what the month has left and which budget is tight', () => {
+  const said = (a: AskAnswer) => `${a.headline} ${a.after}. ${a.text}`;
+  for (const q of ['What can I spend today?', 'How much is left this month?']) assert.equal(said(say(q)), '₹4,190 left this month. Food is the tight one: ₹840 till 31 December.', q);
+  const buy = (amount: number, at = now) => said(answer({ kind: 'today' }, { ...l, spends: [...l.spends, { id: 'x', at: now.toISOString(), merchant: 'Party', amount, categoryId: 'food', source: 'moment' }] }, at));
+  assert.match(buy(840), /^₹3,350 left this month\. Food is used up\.$/);
+  assert.match(buy(1000), /Food is ₹160 over\.$/);
+  assert.match(buy(100, new Date('2026-12-31T20:00:00')), /Food is the tight one: ₹740 till tonight\.$/);
+  const easy = { ...l, categories: l.categories.map((c) => ({ ...c, limit: c.limit * 2 })) };
+  assert.match(answer({ kind: 'today' }, easy, now).text, /no budget is tight/);
 });
 
 test('a repeat charge they name is shown with its date and its page, and an unknown one lists the others', () => {
@@ -177,11 +178,10 @@ test('the answer to a payment counts it and names its budget, in all three langu
     const row = paidRow(r, 'x', 'manual', l.categories, now, lang);
     return { row, a: answer(r, { ...l, spends: [...l.spends, row] }, now, lang) };
   };
-  const before = todayState(l.categories.find((c) => c.id === 'travel')!, l.spends, now).left;
   const { row, a } = told('auto ke 60 diye', 'en-IN');
   assert.deepEqual([row.merchant, row.amount, row.categoryId, row.at], ['Auto', 60, 'travel', now.toISOString()]);
   assert.equal(a.headline, 'Added ₹60 for auto.');
-  assert.equal(a.text, `Your travel budget has ₹${before - 60} left today.`);
+  assert.equal(a.text, '₹740 left for travel this month.');
   assert.equal(dayKey(new Date(told('kal auto ke 60 diye', 'hi-IN').row.at)), '2026-12-25');
   // Something we don't know goes in a budget they can see and undo. What no budget covers is kept out of all of them.
   assert.equal(told('gift 500', 'en-IN').row.categoryId, 'shopping');
@@ -193,5 +193,5 @@ test('the answer to a payment counts it and names its budget, in all three langu
   }
   assert.deepEqual([told('paid 500 to Decathlon', 'en-IN').row.categoryId], ['shopping']);
   assert.match(told('आज दोपहर खाने पर 180 दिए', 'hi-IN').a.headline, /खाने के लिए ₹180/);
-  assert.match(told('auto ला 60 दिले', 'mr-IN').a.text, /प्रवासाच्या बजेटमध्ये/);
+  assert.match(told('auto ला 60 दिले', 'mr-IN').a.text, /^या महिन्यात प्रवासासाठी ₹740 बाकी आहेत\.$/);
 });

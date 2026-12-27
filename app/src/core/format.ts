@@ -54,6 +54,14 @@ const NEAR: Record<Lang, readonly [string, string]> = { 'en-IN': ['today', 'tomo
 /** "today", "tomorrow" or "on 28 December", for a day that is still ahead. */
 export const dueDay = (inDays: number, on: Date, lang: Lang) => NEAR[lang][inDays] ?? onDate(on, lang);
 
+const TILL: Record<Lang, (date: string) => string> = { 'en-IN': (x) => `till ${x}`, 'hi-IN': (x) => `${x} तक`, 'mr-IN': (x) => `${x}पर्यंत` };
+const TONIGHT: Record<Lang, string> = { 'en-IN': 'tonight', 'hi-IN': 'आज रात', 'mr-IN': 'आज रात्री' };
+/** "till 31 December", and "till tonight" on the last day: how long this month's money has to last. */
+export const tillMonthEnd = (now: Date, lang: Lang) => {
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return TILL[lang](end.getDate() === now.getDate() ? TONIGHT[lang] : longDate(end, lang));
+};
+
 const partOfDay: Record<Lang, (h: number) => string> = {
   'en-IN': (h) => (h < 12 ? 'am' : 'pm'),
   'hi-IN': (h) => (h < 4 ? 'रात' : h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : h < 20 ? 'शाम' : 'रात'),

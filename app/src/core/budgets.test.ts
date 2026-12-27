@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { firstBudgets, goalThisMonth, guessed } from './budgets.ts';
+import { firstBudgets, goalEachMonth, guessed } from './budgets.ts';
 import { seedCategories } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -38,8 +38,8 @@ test('together they never pass what the salary leaves after bills and the goal',
   assert.deepEqual(limits([], { pay: 55_000, bills: 13_850, goal: 98_413 }), [6000, 4000, 5000, 2500], 'a goal no month could hold is left out');
 });
 
-test('a goal needs its daily amount for each day of the month, and never more than itself', () => {
-  assert.equal(goalThisMonth({ amount: 22000, by: '2027-02-28' }, now), 10825);
-  assert.equal(goalThisMonth({ amount: 3000, by: '2027-01-02' }, now), 3000);
-  assert.equal(goalThisMonth({ amount: 3000 }, now), 0);
+test('a goal is said by the month, in whole tens, and never needs more than itself', () => {
+  assert.equal(goalEachMonth({ amount: 22000, by: '2027-02-28' }, now), 10480);
+  assert.equal(goalEachMonth({ amount: 3000, by: '2027-01-02' }, now), 3000);
+  assert.equal(goalEachMonth({ amount: 3000 }, now), 0);
 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { monthState } from '../core/money.ts';
 import { monthOf } from '../core/month.ts';
 import { rupees } from '../core/format.ts';
 import { noteFor, type Note } from '../core/notes.ts';
@@ -16,13 +17,21 @@ test('the widget and Home agree across a new month, including a month over budge
   for (const date of [at, new Date('2027-01-01T00:00:00'), new Date('2027-02-01T00:00:00')]) {
     const day = widgetOn(ledger, [], date);
     const home = monthOf(ledger, date);
-    assert.equal(day.amount, rupees(home.today.left));
+    assert.deepEqual([day.amount, day.caption], [rupees(monthState(seedCategories, seedSpends, date).left), 'left this month']);
     assert.equal(day.bars.length, home.days.length);
     assert.deepEqual(day.kept, home.days.filter((d) => d.kept).map((d) => d.day));
   }
   const over = widgetOn({ ...ledger, spends: [{ ...dinner, amount: 18000, source: 'manual' }] }, [], at);
   assert.equal(over.kind, 'over');
   assert.equal(over.amount, '₹500');
+});
+
+test('the bars are only what was spent, and every coming day is empty', () => {
+  const { bars, today } = widgetOn(ledger, [], at);
+  const { days } = monthOf(ledger, at);
+  assert.equal(Math.max(...bars), 100);
+  assert.ok(bars.slice(0, today).every((b, i) => (b > 0) === (days[i].spent > 0)));
+  assert.ok(bars.slice(today).every((b) => b === 0));
 });
 
 test('a timed note overlays a plan, a plan beats a skip, and goal days only change after sending money', () => {
@@ -58,7 +67,8 @@ test('only the surrounding words change language', () => {
   for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
     const day = widgetOn({ ...ledger, profile: { lang } }, [note], at);
     assert.equal(day.notes[0].quote, '“ghar pe dal hai”');
-    assert.equal(day.caption, { 'en-IN': 'for today', 'hi-IN': 'आज के लिए', 'mr-IN': 'आजसाठी' }[lang]);
+    assert.equal(day.notes[0].detail, { 'en-IN': '₹840 left for food', 'hi-IN': 'खाने के लिए ₹840 बाकी', 'mr-IN': 'खाण्यासाठी ₹840 बाकी' }[lang]);
+    assert.equal(day.caption, { 'en-IN': 'left this month', 'hi-IN': 'इस महीने बाकी', 'mr-IN': 'या महिन्यात बाकी' }[lang]);
     if (lang !== 'en-IN') assert.doesNotMatch(day.detail + day.notes[0].detail + day.notes[0].by, /[a-z]/i);
   }
 });

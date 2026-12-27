@@ -93,7 +93,7 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
     const c = l.categories.find((x) => x.id === about)!;
     const s = categoryState(c, l.spends, ahead);
     const cover = coverFor(about, l.categories, l.spends, ahead);
-    const line = cover ? t.over(words(about), cover.amount, words(cover.from.id)) : s.perDay ? t.tight(words(about), s.left) : t.used(words(about));
+    const line = cover ? t.over(words(about), cover.amount, words(cover.from.id)) : s.left > 0 ? t.tight(words(about), s.left) : t.used(words(about));
     out.push({ rank: 2, ...nudge(`budget-${about}`, ahead, cover ? '/' : `/moment?categoryId=${encodeURIComponent(about)}`, line) });
   }
   return out;

@@ -1,6 +1,6 @@
 import { emptyBook, idOf, tell, type Book, type Fact } from './about.ts';
 import type { Verdict } from './aboutNotice.ts';
-import { dailyPlan, dayKey } from './money.ts';
+import { dayKey, monthlyPlan } from './money.ts';
 import type { FirstLook } from './messageImport.ts';
 import { seedGoal, seedProfile, seedSpends } from './seed.ts';
 import type { Lang } from './types.ts';
@@ -19,8 +19,8 @@ const goalBy = () => {
   by.setDate(by.getDate() + seedGoal.planDays);
   return dayKey(by);
 };
-/** What December takes for the sample goal, at the pace its own page shows. */
-export const sampleSaving = { name: seedGoal.name, amount: dailyPlan(seedGoal) * 31 };
+/** What the sample goal takes each month, as its own page says. */
+export const sampleSaving = { name: seedGoal.name, amount: monthlyPlan(seedGoal) };
 
 /** What the first look at bank messages would find for the sample person, so anyone can see it work without giving us theirs. */
 export function sampleLook(): FirstLook {

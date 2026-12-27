@@ -1,4 +1,4 @@
-import { countsAsSpent, dayKey } from './money.ts';
+import { countsAsSpent, dayKey, monthlyPlan } from './money.ts';
 import { seedCategories } from './seed.ts';
 import type { Category, Profile, Spend } from './types.ts';
 
@@ -17,12 +17,11 @@ const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
 export const guessed = (l: { demo?: boolean; profile?: Pick<Profile, 'monthlyPay'>; spends: Spend[]; categories: Category[] }) =>
   !l.demo && !!l.profile && !l.profile.monthlyPay && !l.spends.length && l.categories.every((c) => c.limit === seedCategories.find((x) => x.id === c.id)?.limit);
 
-/** What a goal needs this month, or 0 while its amount or date is unknown. */
-export function goalThisMonth(goal: { amount?: number; by?: string } | undefined, now: Date): number {
+/** What a goal needs each month, or 0 while its amount or date is unknown. */
+export function goalEachMonth(goal: { amount?: number; by?: string } | undefined, now: Date): number {
   if (!goal?.amount || !goal.by) return 0;
-  const days = Math.max(1, Math.round((new Date(`${goal.by}T00:00:00`).getTime() - new Date(`${dayKey(now)}T00:00:00`).getTime()) / DAY));
-  const month = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  return Math.min(goal.amount, Math.round((goal.amount / days) * month));
+  const planDays = Math.max(1, Math.round((new Date(`${goal.by}T00:00:00`).getTime() - new Date(`${dayKey(now)}T00:00:00`).getTime()) / DAY));
+  return monthlyPlan({ target: goal.amount, planDays });
 }
 
 /** What an average 30 days cost, per category. Nothing until four weeks of payments can be seen. */

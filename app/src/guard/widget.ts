@@ -1,9 +1,8 @@
 import { dayName, rupees } from '../core/format.ts';
-import { dayKey, goalState, monthState, toGoal } from '../core/money.ts';
+import { categoryState, dayKey, goalState, monthState, toGoal } from '../core/money.ts';
 import { monthOf, type Month } from '../core/month.ts';
 import { noteFor, type Note } from '../core/notes.ts';
 import type { Category, Goal, Lang, Skip, Spend } from '../core/types.ts';
-import { homeCopy } from '../i18n/home.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { fromLine } from '../i18n/notes.ts';
 import { widgetCopy } from '../i18n/widget.ts';
@@ -33,8 +32,9 @@ function windows(n: Note, day: Date, demo: boolean) {
 function message(l: Ledger, month: Month, day: Date) {
   const lang = l.profile.lang;
   const t = widgetCopy[lang];
+  const say = momentCopy[lang];
   const plan = month.days[day.getDate() - 1].planned[0];
-  if (plan) return { kind: 'plan', amount: rupees(plan.amount), caption: plan.item ? t.plan(plan.item) : homeCopy[lang].today, detail: t.enjoy } as const;
+  if (plan) return { kind: 'plan', amount: rupees(plan.amount), caption: plan.item ? t.plan(plan.item) : say.setAside, detail: t.enjoy } as const;
   const skip = l.skips.findLast((s) => s.amount > 0 && dayKey(new Date(s.at)) === dayKey(day));
   // As on the card: a budget can't keep more than it had.
   const had = skip && (month.today.parts.find((p) => p.id === skip.categoryId)?.monthLeft ?? skip.amount);
@@ -49,9 +49,7 @@ function message(l: Ledger, month: Month, day: Date) {
     } as const;
   }
   const { left, daysToGo } = monthState(l.categories, l.spends, day);
-  const home = homeCopy[lang];
-  if (left < 0) return { kind: 'over', amount: rupees(-left), caption: home.over(day), detail: momentCopy[lang].daysToGo(daysToGo) } as const;
-  return { kind: 'today', amount: rupees(month.today.left), caption: home.today, detail: home.monthLeft(left, daysToGo) } as const;
+  return { kind: left < 0 ? 'over' : 'left', amount: rupees(Math.abs(left)), caption: left < 0 ? t.over : say.thisMonth, detail: say.daysToGo(daysToGo) } as const;
 }
 
 export function widgetOn(l: Ledger, notes: Note[], day: Date): WidgetDay {
@@ -61,17 +59,18 @@ export function widgetOn(l: Ledger, notes: Note[], day: Date): WidgetDay {
   const timed = [...notes].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).flatMap((n): WidgetNote[] => {
     const category = l.categories.find((c) => c.id === n.categoryId);
     if (!category) return [];
-    const part = month.today.parts.find((p) => p.id === category.id)!;
+    const { left } = categoryState(category, l.spends, day);
+    const w = categoryWords(lang, category);
+    const say = momentCopy[lang];
     return windows(n, day, l.demo).map((hours) => ({
       ...hours, categoryId: n.categoryId, quote: `“${n.words}”`, by: dayKey(new Date(n.at)) === dayKey(day) ? fromLine(new Date(n.at), lang, day) : t.by(dayName(new Date(n.at), lang)),
-      detail: t.budget(part.today.left, categoryWords(lang, category).for),
+      detail: left < 0 ? `${w.budget}, ${rupees(-left)} ${say.over}` : say.leftFor(left, w),
     }));
   });
-  const heights = month.days.map((d) => Math.max(d.spent, d.has));
-  const top = Math.max(1, ...heights);
+  const top = Math.max(1, ...month.days.map((d) => d.spent));
   return {
     ...message(l, month, day), notes: timed, today: day.getDate(),
-    bars: heights.map((h) => Math.round(100 * h / top)),
+    bars: month.days.map((d) => (d.when === 'ahead' ? 0 : Math.round((100 * d.spent) / top))),
     kept: month.days.filter((d) => d.kept).map((d) => d.day),
   };
 }

@@ -130,7 +130,8 @@ class BudgetWidget : AppWidgetProvider() {
         val future = i + 1 > today
         val inset = if (future) paint.strokeWidth / 2 else 0f
         val x = i * step
-        val h = maxOf(2.4f, (height - 9) * bars.getInt(i) / 100f)
+        // A coming day has spent nothing yet, so it is only a small outline.
+        val h = if (future) 4.5f else maxOf(2.4f, (height - 9) * bars.getInt(i) / 100f)
         paint.style = if (future) Paint.Style.STROKE else Paint.Style.FILL
         paint.color = when {
           future -> if (dark) 0xff6d7572.toInt() else 0xffc3cac7.toInt()

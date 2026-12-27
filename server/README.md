@@ -2,7 +2,7 @@
 
 Understands speech, uploads and the names of shops the phone could not place. It is the only place that holds the Sarvam key.
 It keeps usage counters and a short-lived cache of public product results, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
-read aloud can include an amount, such as what's left per day.
+read aloud can include an amount, such as what's left this month.
 
 It imports the parser and types straight from `../app/src`, so the app and the server always agree. It runs on Node and on
 Cloudflare Workers with Node compatibility for constant-time token comparison.

@@ -8,15 +8,15 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 
 ## How it works
 
-1. **See:** open a food or shopping app, and your phone shows what today has beside its camera. On an iPhone, a one-time setup in Apple's Shortcuts app does this.
+1. **See:** open a food or shopping app, and your phone shows what is left in that budget beside its camera: "₹840 left for food". On an iPhone, a one-time setup in Apple's Shortcuts app does this.
 2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your voice.
-3. **Talk:** say what you want to buy. It shows how many days of money that is.
+3. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
 4. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes. A rupee is only ever counted in one place.
 5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one tap undoes them.
 
 ## What else it does
 
-- An Android home-screen widget with today's amount and the whole month as a drawing. It turns black and shows your own words at the hour you asked for, and shows what you kept right after you skip something
+- An Android home-screen widget with what is left this month and the whole month as a drawing. It turns black and shows your own words at the hour you asked for, and shows what you kept right after you skip something
 - Spending added by saying it: "auto ke 60 diye", with one tap to undo
 - A first run that finds your pay, rent and bills in your bank messages, so there is little to type
 - Spending added from bank and UPI messages, bank statements, UPI Lite screenshots and receipts
@@ -84,7 +84,7 @@ npm run iphone -- "Name of your iPhone"      # leave the name out to pick from a
 
 If Apple says `com.spendiq.app` is taken, change `bundleIdentifier` in `app/app.json` and run the last two again. If the iPhone says the developer isn't trusted, allow it in Settings > General > VPN & Device Management.
 
-To see today's amount when Swiggy opens, make one automation in Apple's Shortcuts app: when Swiggy is opened, run immediately, "Show my budget". It needs iOS 17.
+To see what is left when Swiggy opens, make one automation in Apple's Shortcuts app: when Swiggy is opened, run immediately, "Show my budget". It needs iOS 17.
 
 ### Your own bank messages, on Android
 

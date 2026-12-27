@@ -1,5 +1,5 @@
 import { jobCards, type JobState } from '../core/jobs.ts';
-import { longDate, monthName, onDate } from '../core/format.ts';
+import { longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
 import { countsAsSpent, categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
@@ -38,7 +38,7 @@ export type NowCard = {
   score: number;
   /** The budget it is about, or "goal": what "stop telling me about it" would silence. */
   about?: string;
-  /** Short reason shown above the title, so a suggestion never feels random. */
+  /** Short reason shown above the title, so a suggestion never feels random. Empty when the title is the reason. */
   why: string;
   title: string;
   body: string;
@@ -246,13 +246,13 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     if (!h.on || !c || !s || s.tone === 'ok' || s.left < 0) continue;
     // Once something is bought or planned in those hours, the question is settled for the day.
     if (l.spends.some((x) => x.categoryId === c.id && (x.source === 'plan' || countsAsSpent(x)) && dayKey(new Date(x.at)) === dayKey(now) && new Date(x.at).getHours() >= HABITS[h.id].from)) continue;
-    const used = s.perDay === 0;
+    const used = s.left === 0;
     const month = monthState(l.categories, l.spends, now).left;
     if (used && month <= 0) continue;
     cards.push({
-      id: 'risk-hour', kind: 'risk_hour', about: c.id, tone: 'low', fraction: s.fraction, why: t.risk.why[h.id],
-      title: !used ? t.risk.title(words(c.id), s.left) : s.left ? t.risk.onlyLeft(words(c.id), s.left) : t.risk.usedUp(words(c.id)),
-      body: used ? t.risk.room(month) : h.id === 'weekend_shopper' ? t.risk.perDay(s.perDay) : s.daysToGo === 1 ? t.risk.lastNight : t.risk.body(categoryState(c, l.spends, addDays(now, 1)).perDay),
+      id: 'risk-hour', kind: 'risk_hour', about: c.id, tone: 'low', fraction: s.fraction,
+      ...(used ? { why: t.risk.habit[h.id], title: t.risk.usedUp(words(c.id)) } : { why: '', title: t.risk.habit[h.id] }),
+      body: used ? t.risk.room(month) : s.daysToGo === 1 ? t.risk.lastNight(words(c.id), s.left) : t.risk.left(words(c.id), s.left, tillMonthEnd(now, lang)),
       action: { label: h.id === 'late_orders' ? t.risk.order : t.risk.buy, do: { kind: 'talk', categoryId: c.id } },
     });
   }
@@ -323,7 +323,7 @@ export function ideasFor(l: Ledger, now: Date): string[] {
   const part = dayPart(now);
   const next = running(l.spends, now, l.choices)[0];
   return [
-    part === 'evening' || part === 'night' ? t.dinner : t.today,
+    part === 'evening' || part === 'night' ? t.dinner : t.left,
     ...(next && next.inDays <= 3 ? [t.next] : []),
     ...(hasGoal(l.goal) ? [t.goal(l.goal.name)] : []),
     t.most,

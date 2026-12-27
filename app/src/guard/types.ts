@@ -12,15 +12,17 @@ export type GuardPermission = 'usage' | 'live' | 'overlay' | 'microphone' | 'not
 export type PermissionState = 'granted' | 'denied' | 'unavailable';
 
 export type Pill = {
-  /** Shown while the pill is wide, for example "₹140 for today". */
+  /** Shown while the pill is wide, for example "₹840 left for food". */
   text: string;
-  /** Read out by TalkBack, for example "Food budget, 140 rupees for today. Open". */
+  /** Read out by TalkBack, for example "Food budget, ₹840 left". */
   label: string;
   /** The budget's name alone, for the iPhone's wider layouts and the list in Shortcuts: "Food budget". */
   budget: string;
-  /** Beside the camera or in the status bar, where only about six characters fit: "₹140". */
+  /** The amount beside that name: "₹840 left". */
+  left: string;
+  /** Beside the camera or in the status bar, where only about six characters fit: "₹840". */
   short: string;
-  /** The Live Update once opened: "Food budget: ₹140 for today", then "₹840 for 6 days", then a button. */
+  /** The Live Update once opened: "Food: ₹840 left this month", then "Till 31 December", then a button. */
   title: string;
   detail: string;
   action: string;
@@ -37,9 +39,11 @@ export type WidgetNote = {
 };
 
 export type WidgetDay = {
-  kind: 'today' | 'over' | 'plan' | 'kept';
+  kind: 'left' | 'over' | 'plan' | 'kept';
   amount: string; caption: string; detail: string; headline?: string;
-  today: number; bars: number[]; kept: number[];
+  today: number;
+  /** What each day spent, as a share of the highest. A coming day is 0. */
+  bars: number[]; kept: number[];
   notes: WidgetNote[];
 };
 

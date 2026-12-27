@@ -10,7 +10,7 @@ const en = {
   /** The offline reader in `services/parse.ts` must be able to route every one of these. */
   ideas: {
     dinner: 'Can I order dinner?',
-    today: 'What can I spend today?',
+    left: 'How much is left this month?',
     next: 'What leaves my account next?',
     goal: (goal: string) => `How far is my ${goal}?`,
     most: 'Where did I spend the most?',
@@ -20,7 +20,7 @@ const en = {
       whySome: 'Something is missing',
       whyNone: 'Let’s get to know your month',
       title: 'What’s already gone?',
-      body: 'Add a statement or a few screenshots. Then I can tell you what’s safe to spend, what repeats and where your money goes.',
+      body: 'Add a statement or a few screenshots. Then I can tell you what’s really left, what repeats and where your money goes.',
       action: 'Add my spending',
     },
     wish: {
@@ -65,13 +65,10 @@ const en = {
     },
     /** Just ahead of a habit, when that budget is low. */
     risk: {
-      why: { late_orders: 'This is your usual ordering time', weekend_shopper: 'You mostly shop at weekends' },
-      title: (w: W, n: number) => `${rupees(n)} for ${w.inline} till the month ends`,
+      habit: { late_orders: 'You usually order around now', weekend_shopper: 'You mostly shop at weekends' },
+      left: (w: W, n: number, till: string) => `${rupees(n)} left ${w.for}, ${till}.`,
+      lastNight: (w: W, n: number) => `${rupees(n)} left ${w.for}, and the month ends tonight.`,
       usedUp: (w: W) => `${w.name} is used up for this month`,
-      onlyLeft: (w: W, n: number) => `Only ${rupees(n)} left for ${w.inline}`,
-      body: (perDay: number) => `Skipping tonight’s order leaves ${rupees(perDay)} a day from tomorrow.`,
-      lastNight: 'Skip tonight and the month ends inside it.',
-      perDay: (perDay: number) => `That’s about ${rupees(perDay)} a day.`,
       room: (monthLeft: number) => `Your month still has ${rupees(monthLeft)}. Ask me before the next one and we’ll find room.`,
       order: 'I’m about to order',
       buy: 'I want to buy something',
@@ -117,23 +114,18 @@ const en = {
   },
   /** `after` completes the big number above it. */
   answers: {
-    goal: { after: 'to go', text: (saved: number, perDay: number, date: string) => `You have saved ${rupees(saved)} so far. At ${rupees(perDay)} a day you get there on ${date}.` },
+    goal: { after: 'to go', text: (saved: number, aMonth: number, date: string) => `You have saved ${rupees(saved)} so far. ${rupees(aMonth)} a month gets you there by ${date}.` },
     category: {
       over: (w: W) => `over ${w.for}`,
-      left: (w: W, days: number) => `left ${w.for}, ${days} days to go`,
+      left: (w: W, till: string) => `left ${w.for} ${till}`,
       overText: 'Every rupee you skip now brings next month closer to normal.',
-      perDay: (n: number) => `Anything up to ${rupees(n)} today keeps you on plan.`,
+      ask: 'Tell me what it costs, and I’ll show what stays.',
       none: 'The rest of the month is already spoken for here.',
     },
     unsure: {
       headline: 'I can’t say for sure yet',
       after: 'left, from what I’ve seen',
-      text: 'I don’t know what you spent before you joined. Add this month’s statement and I can give you a daily amount you can trust.',
-    },
-    today: {
-      after: 'comfortable today',
-      over: (by: number) => `This month is ${rupees(by)} over, so a quiet day helps most.`,
-      left: (n: number, days: number) => `${rupees(n)} is left for ${days} days. What you don’t use rolls into tomorrow.`,
+      text: 'I don’t know what you spent before you joined. Add this month’s statement, and this becomes a number you can trust.',
     },
     next: {
       none: 'Nothing I know of',
@@ -148,7 +140,7 @@ const en = {
     },
     /** Small talk. `money` says how the month stands, when that is known. */
     talk: {
-      money: (today: number, left: number, days: number) => `You have ${rupees(today)} for today and ${rupees(left)} for ${days === 1 ? 'the last day' : `${days} days`}.`,
+      money: (left: number, till: string) => `You have ${rupees(left)} left ${till}.`,
       hi: 'Hi, good to see you.', thanks: 'Any time.', who: 'I’m SpendIQ, your friend for money.', joke: 'I’m better with money than with jokes.', okay: 'Yes, so far.',
       over: (n: number) => `You’re ${rupees(n)} over, and it’s fixable.`,
       next: 'Tell me what you’re about to buy, and I’ll show what it does to your month.',
@@ -171,7 +163,7 @@ const hi: CoachCopy = {
   greeting: { over: 'ज़्यादा हुआ, सँभल जाएगा', morning: 'गुड मॉर्निंग', day: 'नमस्ते', evening: 'गुड ईवनिंग', night: 'दिन पूरा होने को है' },
   ideas: {
     dinner: 'क्या खाना ऑर्डर कर लें?',
-    today: 'आज कितना खर्च ठीक रहेगा?',
+    left: 'इस महीने कितने पैसे बाकी हैं?',
     next: 'अगला पैसा किसका कटेगा?',
     goal: (g) => `${g} कितनी दूर है?`,
     most: 'सबसे ज़्यादा खर्च कहाँ हुआ?',
@@ -181,7 +173,7 @@ const hi: CoachCopy = {
       whySome: 'कुछ छूट रहा है',
       whyNone: 'पहले आपका महीना समझ लें',
       title: 'अब तक कितना खर्च हुआ?',
-      body: 'स्टेटमेंट या कुछ स्क्रीनशॉट जोड़िए। फिर पता चलेगा कि कितना खर्च आराम से चलेगा, हर महीने क्या कटता है और पैसा कहाँ जाता है।',
+      body: 'स्टेटमेंट या कुछ स्क्रीनशॉट जोड़िए। फिर पता चलेगा कि सच में कितना बाकी है, हर महीने क्या कटता है और पैसा कहाँ जाता है।',
       action: 'मेरे खर्च जोड़ें',
     },
     wish: {
@@ -222,13 +214,10 @@ const hi: CoachCopy = {
       coverPart: (w, n) => `${w.budgetOf} से ${rupees(n)} लें`,
     },
     risk: {
-      why: { late_orders: 'आपके ऑर्डर का यही वक़्त होता है', weekend_shopper: 'शॉपिंग अक्सर वीकेंड पर होती है' },
-      title: (w, n) => `महीने के आख़िर तक ${w.for} ${rupees(n)}`,
+      habit: { late_orders: 'आपके ऑर्डर का यही वक़्त होता है', weekend_shopper: 'शॉपिंग अक्सर वीकेंड पर होती है' },
+      left: (w, n, till) => `${till} ${w.for} ${rupees(n)} बाकी हैं।`,
+      lastNight: (w, n) => `${w.for} ${rupees(n)} बाकी हैं, और महीना आज रात ख़त्म हो रहा है।`,
       usedUp: (w) => `इस महीने ${w.budget} ख़त्म हो गया`,
-      onlyLeft: (w, n) => `${w.for} बस ${rupees(n)} बचे हैं`,
-      body: (n) => `आज रात का ऑर्डर छोड़ दें तो कल से रोज़ ${rupees(n)} मिलेंगे।`,
-      lastNight: 'आज रात छोड़ दें तो महीना बजट में ही पूरा होगा।',
-      perDay: (n) => `रोज़ के करीब ${rupees(n)} बनते हैं।`,
       room: (n) => `महीने में अब भी ${rupees(n)} बाकी हैं। अगली चीज़ लेने से पहले पूछ लीजिए, जगह निकाल लेंगे।`,
       order: 'कुछ ऑर्डर करना है',
       buy: 'कुछ लेना है',
@@ -271,23 +260,18 @@ const hi: CoachCopy = {
     skipperWhy: (n, of) => `अब तक छोड़ी ${of} चीज़ों में से ${n} यहीं की ${n === 1 ? 'थी' : 'थीं'}।`,
   },
   answers: {
-    goal: { after: 'और जोड़ने हैं', text: (saved, n, date) => `अब तक ${rupees(saved)} बचे हैं। रोज़ ${rupees(n)} जोड़ें तो ${date} तक पूरा।` },
+    goal: { after: 'और जोड़ने हैं', text: (saved, n, date) => `अब तक ${rupees(saved)} बचे हैं। महीने के ${rupees(n)} जोड़ें तो ${date} तक पूरा।` },
     category: {
       over: (w) => `${w.budgetOf} से ज़्यादा`,
-      left: (w, n) => `${w.for} बाकी, ${n === 1 ? 'महीने का आख़िरी दिन' : `महीने के ${n} दिन और`}`,
+      left: (w, till) => `${w.for} बाकी, ${till}`,
       overText: 'अब हर छोड़ी हुई चीज़ अगले महीने को सँभालेगी।',
-      perDay: (n) => `आज ${rupees(n)} तक खर्च रखें तो प्लान सही चलेगा।`,
+      ask: 'दाम बता दीजिए, फिर दिखा देंगे कि कितना बचेगा।',
       none: 'इस महीने इसमें अब और जगह नहीं है।',
     },
     unsure: {
       headline: 'अभी पक्का नहीं कह सकते',
       after: 'बाकी, जितना अब तक दिखा उसके हिसाब से',
-      text: 'ऐप शुरू करने से पहले का खर्च अभी नहीं पता। इस महीने का स्टेटमेंट जोड़िए, फिर रोज़ की भरोसेमंद रकम बता पाएँगे।',
-    },
-    today: {
-      after: 'आज आराम से चलेगा',
-      over: (n) => `यह महीना ${rupees(n)} ज़्यादा हो गया है। आज कम खर्च करना सबसे काम आएगा।`,
-      left: (n, days) => `${days} दिन के लिए ${rupees(n)} बाकी हैं। आज जो बचेगा, वह कल में जुड़ जाएगा।`,
+      text: 'ऐप शुरू करने से पहले का खर्च अभी नहीं पता। इस महीने का स्टेटमेंट जोड़िए, फिर बाकी रकम भरोसे से बता पाएँगे।',
     },
     next: {
       none: 'अभी कुछ नहीं दिख रहा',
@@ -298,7 +282,7 @@ const hi: CoachCopy = {
     },
     top: { after: (w) => w.on, text: (a, p, b, n) => `इस महीने का ${p}% खर्च ${a.on} हुआ। उसके बाद ${b.on} ${rupees(n)}।` },
     talk: {
-      money: (today, left, days) => `आज के लिए ${rupees(today)} हैं, और ${days} दिन के लिए ${rupees(left)}।`,
+      money: (left, till) => `${till} के लिए ${rupees(left)} बाकी हैं।`,
       hi: 'नमस्ते, अच्छा लगा आप आए।', thanks: 'कभी भी।', who: 'हम SpendIQ हैं, पैसों के मामले में आपके दोस्त।', joke: 'चुटकुलों से बेहतर हम पैसों में हैं।', okay: 'हाँ, अब तक सब ठीक है।',
       over: (n) => `${rupees(n)} ज़्यादा ख़र्च हुए हैं, पर संभल जाएगा।`,
       next: 'जो ख़रीदने जा रहे हैं वह बताइए, दिखा देंगे कि महीने पर क्या असर होगा।',
@@ -319,7 +303,7 @@ const mrCopy: CoachCopy = {
   greeting: { over: 'जास्त झालं, पण सावरेल', morning: 'शुभ सकाळ', day: 'नमस्कार', evening: 'शुभ संध्याकाळ', night: 'दिवस संपत आला' },
   ideas: {
     dinner: 'जेवण ऑर्डर करू का?',
-    today: 'आज किती खर्च चालेल?',
+    left: 'या महिन्यात किती पैसे बाकी आहेत?',
     next: 'पुढचे पैसे कशाचे कापले जातील?',
     goal: (g) => `${g} किती दूर आहे?`,
     most: 'सगळ्यात जास्त खर्च कुठे झाला?',
@@ -329,7 +313,7 @@ const mrCopy: CoachCopy = {
       whySome: 'काहीतरी राहिलंय',
       whyNone: 'आधी तुमचा महिना समजून घेऊ',
       title: 'आतापर्यंत किती खर्च झाला?',
-      body: 'स्टेटमेंट किंवा काही स्क्रीनशॉट जोडा. मग कळेल की किती खर्च निवांत चालेल, दर महिन्याला काय कापलं जातं आणि पैसे कुठे जातात.',
+      body: 'स्टेटमेंट किंवा काही स्क्रीनशॉट जोडा. मग कळेल की खरंच किती बाकी आहे, दर महिन्याला काय कापलं जातं आणि पैसे कुठे जातात.',
       action: 'माझे खर्च जोडा',
     },
     wish: {
@@ -363,21 +347,18 @@ const mrCopy: CoachCopy = {
     over: {
       why: 'होतं असं',
       title: (w, by) => `${w.budget} ${rupees(by)} जास्त झालं`,
-      cover: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} शिल्लक आहेत. त्यातले थोडे घेतले तर महिना प्लॅनवर राहील.`,
-      covers: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} शिल्लक आहेत. तेवढ्यात हे भरून निघेल.`,
-      part: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} शिल्लक आहेत. त्यातून थोडं भरून निघेल.`,
+      cover: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. त्यातले थोडे घेतले तर महिना प्लॅनवर राहील.`,
+      covers: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. तेवढ्यात हे भरून निघेल.`,
+      part: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. त्यातून थोडं भरून निघेल.`,
       coverFrom: (w) => `${w.budgetOf}मधून घ्या`,
       coverPart: (w, n) => `${w.budgetOf}मधून ${rupees(n)} घ्या`,
     },
     risk: {
-      why: { late_orders: 'ही तुमची नेहमीची ऑर्डरची वेळ', weekend_shopper: 'शॉपिंग बहुतेक वीकेंडला होते' },
-      title: (w, n) => `महिनाअखेरपर्यंत ${w.for} ${rupees(n)}`,
+      habit: { late_orders: 'ही तुमची नेहमीची ऑर्डरची वेळ आहे', weekend_shopper: 'शॉपिंग बहुतेक वीकेंडला होते' },
+      left: (w, n, till) => `${till} ${w.for} ${rupees(n)} बाकी आहेत.`,
+      lastNight: (w, n) => `${w.for} ${rupees(n)} बाकी आहेत, आणि महिना आज रात्री संपतोय.`,
       usedUp: (w) => `${w.budget} या महिन्यापुरतं संपलं`,
-      onlyLeft: (w, n) => `${w.for} फक्त ${rupees(n)} उरलेत`,
-      body: (n) => `आज रात्रीची ऑर्डर सोडली तर उद्यापासून रोज ${rupees(n)} मिळतील.`,
-      lastNight: 'आज रात्री सोडली तर महिना बजेटमध्येच पूर्ण होईल.',
-      perDay: (n) => `रोजचे साधारण ${rupees(n)} पडतात.`,
-      room: (n) => `महिन्यात अजून ${rupees(n)} शिल्लक आहेत. पुढचं काही घेण्याआधी विचारा, जागा काढू.`,
+      room: (n) => `महिन्यात अजून ${rupees(n)} बाकी आहेत. पुढचं काही घेण्याआधी विचारा, जागा काढू.`,
       order: 'काहीतरी ऑर्डर करायचंय',
       buy: 'काहीतरी घ्यायचंय',
     },
@@ -419,23 +400,18 @@ const mrCopy: CoachCopy = {
     skipperWhy: (n, of) => `आतापर्यंत सोडलेल्या ${of} गोष्टींपैकी ${n} ${n === 1 ? 'यातली' : 'यातल्या'}.`,
   },
   answers: {
-    goal: { after: 'अजून जमवायचेत', text: (saved, n, date) => `आतापर्यंत ${rupees(saved)} वाचलेत. रोज ${rupees(n)} जमवले तर ${date}पर्यंत पोहोचाल.` },
+    goal: { after: 'अजून जमवायचेत', text: (saved, n, date) => `आतापर्यंत ${rupees(saved)} वाचलेत. महिन्याला ${rupees(n)} जमवले तर ${date}पर्यंत पोहोचाल.` },
     category: {
       over: (w) => `${w.budgetOf}पेक्षा जास्त`,
-      left: (w, n) => `${w.for} शिल्लक, ${n === 1 ? 'महिन्याचा शेवटचा दिवस' : `महिन्याचे ${n} दिवस बाकी`}`,
+      left: (w, till) => `${w.for} बाकी, ${till}`,
       overText: 'आता जे सोडाल, त्याने पुढचा महिना सावरेल.',
-      perDay: (n) => `आज ${rupees(n)} पर्यंत खर्च केला तर प्लॅनवर राहाल.`,
+      ask: 'किंमत सांगा, मग किती उरेल ते दाखवू.',
       none: 'या महिन्यात यात आता जागा उरलेली नाही.',
     },
     unsure: {
       headline: 'अजून खात्रीने सांगता येत नाही',
-      after: 'शिल्लक, आतापर्यंत जेवढं दिसलं त्यावरून',
-      text: 'ॲप सुरू करण्याआधीचा खर्च अजून माहीत नाही. या महिन्याचं स्टेटमेंट जोडा, मग रोजची खात्रीची रक्कम सांगता येईल.',
-    },
-    today: {
-      after: 'आज निवांत चालतील',
-      over: (n) => `या महिन्यात ${rupees(n)} जास्त झालेत. आज कमी खर्च केला तर सगळ्यात जास्त मदत होईल.`,
-      left: (n, days) => `${days} ${days === 1 ? 'दिवसासाठी' : 'दिवसांसाठी'} ${rupees(n)} शिल्लक आहेत. आज जे उरेल ते उद्यासाठी मिळेल.`,
+      after: 'बाकी, आतापर्यंत जेवढं दिसलं त्यावरून',
+      text: 'ॲप सुरू करण्याआधीचा खर्च अजून माहीत नाही. या महिन्याचं स्टेटमेंट जोडा, मग बाकी रक्कम खात्रीने सांगता येईल.',
     },
     next: {
       none: 'सध्या काही दिसत नाही',
@@ -446,7 +422,7 @@ const mrCopy: CoachCopy = {
     },
     top: { after: (w) => w.on, text: (a, p, b, n) => `या महिन्याचा ${p}% खर्च ${a.on} झाला. त्यानंतर ${b.on} ${rupees(n)}.` },
     talk: {
-      money: (today, left, days) => `आजसाठी ${rupees(today)} आहेत, आणि ${days} दिवसांसाठी ${rupees(left)}.`,
+      money: (left, till) => `${till} ${rupees(left)} बाकी आहेत.`,
       hi: 'नमस्कार, छान वाटलं.', thanks: 'कधीही.', who: 'आम्ही SpendIQ, पैशांच्या बाबतीत तुमचे मित्र.', joke: 'विनोदांपेक्षा आम्हाला पैशांचं जास्त जमतं.', okay: 'हो, आतापर्यंत सगळं ठीक आहे.',
       over: (n) => `${rupees(n)} जास्त खर्च झाले आहेत, पण सावरता येईल.`,
       next: 'काय घेणार आहात ते सांगा, महिन्यावर काय परिणाम होईल ते दाखवू.',

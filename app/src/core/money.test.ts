@@ -104,14 +104,6 @@ test('today’s share is set in the morning, and spending today uses it up', () 
   assert.equal(weigh(81, food, [...seedSpends, lunch(60)], seedProfile, seedGoal, seedSkips, now).fits, false);
 });
 
-test('a purchase is counted in days of its own budget', () => {
-  const at = (n: number) => weigh(n, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
-  assert.deepEqual([at(500).days, at(420).days, at(150).days], [3.5, 3, 1]);
-  assert.equal(at(5000).gone, 6);
-  const spent: Spend = { id: 'all', at: '2026-12-20T13:00:00', merchant: 'x', amount: 900, categoryId: 'food', source: 'voice' };
-  assert.equal(weigh(100, food, [...seedSpends, spent], seedProfile, seedGoal, seedSkips, now).days, 0);
-});
-
 test('a receipt replay counts once, even after the receipt was matched to a bank row', () => {
   const receipt = spend({ id: 'receipt', source: 'receipt' });
   assert.equal(mergeSpends([receipt], [receipt]).ledger.length, 1);

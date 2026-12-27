@@ -5,11 +5,10 @@ import { categoryWords } from '../i18n/words.ts';
 import { guessed } from './budgets.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend } from './types.ts';
 import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
-import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
+import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
-import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthState, todayState } from './money.ts';
-import { monthOf } from './month.ts';
+import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, type Kind } from './merchants.ts';
 import { financeWord, matching } from './things.ts';
@@ -177,7 +176,7 @@ function talkAnswer(about: Of<'talk'>['about'], l: Ledger, now: Date, lang: Lang
   const say = coachCopy[lang].answers.talk;
   const known = !guessed(l) && !missingStart(l, now);
   const m = monthState(l.categories, l.spends, now);
-  const money = !known ? '' : m.left < 0 ? say.over(-m.left) : say.money(monthOf(l, now).today.left, m.left, m.daysToGo);
+  const money = !known ? '' : m.left < 0 ? say.over(-m.left) : say.money(m.left, tillMonthEnd(now, lang));
   if (about === 'save') {
     // Food apps and shopping are chosen each time. The weekly groceries are not where to start.
     const top = topPlaces(spentWhere(l.spends, now)).find((x) => x.count > 1 && !['quick', 'grocery', 'travel', 'fuel', 'health', 'subscription'].includes(x.kind));
@@ -188,6 +187,15 @@ function talkAnswer(about: Of<'talk'>['about'], l: Ledger, now: Date, lang: Lang
   }
   if (about === 'okay') return known && m.left < 0 ? { ...PLAIN, tone: 'low', headline: say.over(-m.left), text: say.next } : { ...PLAIN, headline: known ? say.okay : coachCopy[lang].answers.unsure.headline, text: [money, say.next].filter(Boolean).join(' ') };
   return { ...PLAIN, headline: say[about], text: [about === 'who' && say.whoText, money, about !== 'who' && say.next].filter(Boolean).join(' ') };
+}
+
+/** The budget to be careful with till the month ends, or that none of them is low. */
+function tightest(l: Ledger, now: Date, lang: Lang): string {
+  const say = planCopy[lang].left;
+  const [first] = l.categories.filter((c) => c.limit > 0).map((c) => ({ w: categoryWords(lang, c), s: categoryState(c, l.spends, now) })).sort((a, b) => a.s.left / a.s.limit - b.s.left / b.s.limit);
+  const till = tillMonthEnd(now, lang);
+  if (!first || first.s.tone === 'ok') return say.easy(till);
+  return first.s.left > 0 ? say.tight(first.w, first.s.left, till) : first.s.left ? say.overOne(first.w, -first.s.left) : say.usedUp(first.w);
 }
 
 /** Answers from the ledger as it is. A `log` is answered after its row was added. */
@@ -202,7 +210,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: t.goal.after,
       fraction: g.fraction,
       tone: 'saved',
-      text: t.goal.text(g.saved, l.goal.target / l.goal.planDays, longDate(g.arrivesOn, lang)),
+      text: t.goal.text(g.saved, monthlyPlan(l.goal), longDate(g.arrivesOn, lang)),
     };
   }
   if (route.kind === 'category_left') {
@@ -211,22 +219,22 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const w = categoryWords(lang, c);
     return {
       headline: rupees(Math.abs(s.left)),
-      after: s.left < 0 ? t.category.over(w) : t.category.left(w, s.daysToGo),
+      after: s.left < 0 ? t.category.over(w) : t.category.left(w, tillMonthEnd(now, lang)),
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
-      text: s.left < 0 ? t.category.overText : s.perDay > 0 ? t.category.perDay(s.perDay) : t.category.none,
+      text: s.left < 0 ? t.category.overText : s.left > 0 ? t.category.ask : t.category.none,
     };
   }
   if (route.kind === 'log') {
     const c = budgetFor(route.categoryId, l.categories);
     const w = categoryWords(lang, c);
     const say = planCopy[lang].log;
-    const { left } = todayState(c, l.spends, now);
+    const { left } = categoryState(c, l.spends, now);
     if (route.loose) return { ...PLAIN, headline: say.added(route.amount, planCopy[lang].forItem(route.item ?? looseName(route, lang), route.loose === 'person'), !!route.yesterday), text: planCopy[lang].loose };
     return {
       headline: say.added(route.amount, route.item ? planCopy[lang].forItem(route.item) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
-      // Until the start of the month is known, what today has would be a guess.
-      text: missingStart(l, now) ? say.inBudget(w) : left > 0 ? say.left(left, w) : say.none(w),
+      // Until the start of the month is known, what is left would be a guess.
+      text: missingStart(l, now) ? say.inBudget(w) : left > 0 ? say.left(left, w) : left ? say.over(-left, w) : say.none(w),
     };
   }
   if (route.kind === 'plan') {
@@ -241,10 +249,9 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     return {
       headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict],
       after: '', fraction: 0, tone: p.verdict === 'fits' || p.verdict === 'room' ? 'plain' : 'low', plan: p,
-      text: p.verdict === 'room' ? say.keeps(p.perDay, w) + goal
-        : p.verdict === 'waits' ? say.waitsText(p.short, nextStart)
+      text: p.verdict === 'waits' ? say.waitsText(p.short, nextStart)
         : p.verdict === 'never' ? say.neverText(c.limit, w)
-        : say.leaves(p.left, p.perDay, w, p.later ? monthName(on, lang) : undefined),
+        : say.leaves(p.left, w, p.later ? monthName(on, lang) : undefined) + goal,
     };
   }
   if (route.kind === 'move') {
@@ -262,11 +269,12 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   if (route.kind === 'biggest') return biggestAnswer(route, l, now, lang);
   if (route.kind === 'saved') return savedAnswer(l, now, lang);
   if (route.kind === 'talk') return talkAnswer(route.about, l, now, lang);
-  if (route.kind === 'left') {
+  // Asked about today, the honest answer is still what the month has left, and which budget to be careful with.
+  if (route.kind === 'left' || route.kind === 'today') {
     const m = monthState(l.categories, l.spends, now);
     const say = planCopy[lang].left;
     if (missingStart(l, now)) return { headline: rupees(m.left), after: t.unsure.after, fraction: m.fraction, tone: 'plain', text: t.unsure.text };
-    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? t.category.overText : say.text(monthOf(l, now).today.left, m.daysToGo) };
+    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? t.category.overText : tightest(l, now, lang) };
   }
   if (route.kind === 'price') {
     const c = budgetFor(route.categoryId, l.categories);
@@ -285,18 +293,6 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const c = l.categories.find((x) => x.id === route.about);
     const say = planCopy[lang];
     return { headline: say.hushed(c ? categoryWords(lang, c).inline : goalName(l.goal) ?? route.about), after: '', fraction: 0, tone: 'plain', text: say.hushedText, hush: route.about };
-  }
-  if (route.kind === 'today') {
-    const m = monthState(l.categories, l.spends, now);
-    if (missingStart(l, now)) return { headline: rupees(m.left), after: t.unsure.after, fraction: m.fraction, tone: 'plain', text: t.unsure.text };
-    return {
-      // The number Home shows.
-      headline: rupees(m.left < 0 ? 0 : monthOf(l, now).today.left),
-      after: t.today.after,
-      fraction: m.fraction,
-      tone: m.tone === 'ok' ? 'plain' : 'low',
-      text: m.left < 0 ? t.today.over(-m.left) : t.today.left(m.left, m.daysToGo),
-    };
   }
   if (route.kind === 'next_debit') {
     const all = running(l.spends, now, l.choices);

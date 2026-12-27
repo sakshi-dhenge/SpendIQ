@@ -101,7 +101,7 @@ test('what is left, what was saved and the largest payment are answered in every
 });
 
 test('small talk uses their own month, and something to buy without a price asks for it', () => {
-  for (const said of ['hi', 'thanks', 'who are you', 'नमस्ते']) assert.match(reply(said).text, /₹698.*₹4,190/, said);
+  for (const said of ['hi', 'thanks', 'who are you', 'नमस्ते']) assert.match(reply(said).text, /₹4,190/, said);
   assert.match(reply('how can I save more money').text, /Swiggy took ₹1,831/);
   const asked = hear('should I buy airpods');
   assert.deepEqual(asked, { kind: 'price', item: 'airpods' });

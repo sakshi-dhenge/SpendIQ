@@ -77,7 +77,7 @@ const mrCopy: NudgeCopy = {
   month: (month, goal) => ({ title: `${month} संपला`, body: `काही उरलं असेल तर एका टॅपमध्ये ${mr(goal, 'मध्ये')} टाकता येईल.` }),
   debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड ॲपमध्ये थांबवायला अजून वेळ आहे.' }),
   over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} जास्त झालं`, body: `मागच्या वेळी बघितलं तेव्हा ${from.budgetOf}मध्ये जागा होती. एका टॅपमध्ये भरून निघेल.` }),
-  tight: (cat, left) => ({ title: `महिनाअखेरपर्यंत ${cat.budget} कमी आहे`, body: `मागच्या वेळी बघितलं तेव्हा ${rupees(left)} शिल्लक होते. पुढचं काही घेण्याआधी विचारा.` }),
+  tight: (cat, left) => ({ title: `महिनाअखेरपर्यंत ${cat.budget} कमी आहे`, body: `मागच्या वेळी बघितलं तेव्हा ${rupees(left)} बाकी होते. पुढचं काही घेण्याआधी विचारा.` }),
   used: (cat) => ({ title: `${cat.budget} या महिन्यापुरतं संपलं`, body: 'पुढचं काही घेण्याआधी विचारा, जागा शोधू.' }),
   channel: 'कामाच्या सूचना',
   settings: {

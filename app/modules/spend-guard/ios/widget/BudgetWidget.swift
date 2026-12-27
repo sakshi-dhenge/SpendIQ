@@ -121,7 +121,8 @@ private struct ShortAmount: View {
 private struct AmountLeft: View {
   let pill: Pill
   var body: some View {
-    Text(pill.text)
+    // The budget's name is always beside it.
+    Text(pill.left)
       .font(.system(size: 20, weight: .semibold))
       .monospacedDigit()
       .foregroundStyle(pill.tint)

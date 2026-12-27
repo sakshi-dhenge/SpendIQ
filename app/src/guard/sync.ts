@@ -40,7 +40,7 @@ function sync(resumed = false) {
     from,
     days: ready ? ahead((day) => Object.fromEntries(categories.map((k) => {
       const { month, today } = dayTotals(k, spends, day);
-      return [k.id, pillFor(k, month, today, profile.lang)];
+      return [k.id, pillFor(k, month, today, profile.lang, day)];
     }))) : [],
     widget: android && known ? ahead((day) => widgetOn(ledger, notes, day)) : undefined,
     collapseAfter: 4000,

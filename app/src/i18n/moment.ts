@@ -1,4 +1,4 @@
-import { rupees } from '../core/format.ts';
+import { longDate, rupees } from '../core/format.ts';
 import type { Category, Lang } from '../core/types.ts';
 import { categoryWords, mr, type CategoryWords } from './words.ts';
 
@@ -6,12 +6,16 @@ type Copy = {
   budget: (cat: string) => string;
   daysToGo: (n: number) => string;
   over: string;
-  /** "₹140 for today". */
-  forToday: (amount: string) => string;
-  /** The same words alone, beside the large amount. */
-  today: string;
-  /** "₹840 for 6 days". */
-  forDays: (n: number, days: number) => string;
+  /** "₹840 left", where the budget's name is already beside it. */
+  left: (n: number) => string;
+  /** "₹840 left for food". */
+  leftFor: (n: number, w: CategoryWords) => string;
+  /** The words alone, beside the large amount. */
+  thisMonth: string;
+  monthTitle: (n: number, w: CategoryWords) => string;
+  /** "Till 31 December", and what to say when that is today. */
+  till: (lastDay: Date) => string;
+  lastDay: string;
   notToday: string;
   buying: string;
   listening: string;
@@ -29,18 +33,10 @@ type Copy = {
   whichBudget: string;
   typeHint: string;
   howMuch: string;
-  /** The first block of the days. */
-  todayLabel: string;
-  /** What the purchase is, in days of this budget. */
-  daysOf: (days: number, w: CategoryWords) => string;
-  moreThanToday: (share: number) => string;
   overBy: (n: number, w: CategoryWords) => string;
   question: string;
   planned: string;
   felt: string;
-  /** What each coming day would have, against what it has now. */
-  perDayTill: (n: number, lastDay: number, was?: number) => string;
-  leftAfter: (n: number) => string;
   yourCall: string;
   worthIt: string;
   closer: (goal: string, by: { days: number; done: boolean; amount: number }) => [string, string, string];
@@ -49,9 +45,6 @@ type Copy = {
   sooner: (days: number, amount: number) => string;
   /** What a budget still has, in the same words whichever place the money goes to. */
   stays: (left: number, w: CategoryWords) => string;
-  /** The day after they closed the shop without buying: what waiting is worth. */
-  tomorrow: (n: number) => string;
-  upFrom: (n: number) => string;
   /** On a day with money set aside for something. */
   setAside: string;
   /** The same in the bubble, where there is little room. */
@@ -68,8 +61,6 @@ type Copy = {
   skipIt: string;
   wait: string;
   buyIt: string;
-  fits: string;
-  leftToday: (n: number) => string;
   /** "₹9,750 of ₹22,500". */
   goalHolds: (n: number, target: number) => string;
   goalDone: (goal: string) => string;
@@ -81,27 +72,27 @@ type Copy = {
   stay: string;
   leaveApp: string;
   enjoy: string;
-  onPlan: (perDay: number) => string;
-  stillToday: (n: number) => string;
   askAt: (time: string) => string;
   onList: string;
   /** The learned habit, said when it matters: as they are about to order. */
   lateHabit: string;
-  nowOver: (cat: string, n: number) => string;
+  nowOver: (n: number, w: CategoryWords) => string;
   coverFrom: (cat: string) => string;
-  covered: (cat: string) => string;
+  /** What the budget would have once this is bought. In a title, an amount never wraps away from its word. */
+  leaves: (n: number, w: CategoryWords) => string;
+  /** The same against what it has now. No `lastDay` when the month ends today. */
+  notWas: (n: number, was: number, lastDay: number | undefined, w: CategoryWords) => string;
+  fits: string;
+  leftAfter: (n: number, w: CategoryWords) => string;
+  /** Once they have decided: what the budget has now. */
+  leftNow: (n: number, w: CategoryWords) => string;
   /** What the coach says aloud. Amounts are in words a voice reads well. */
-  spoken: (a: { item: string; fits: boolean; days: number; overBy: number; leftToday: number }) => string;
+  spoken: (a: { item: string; fits: boolean; overBy: number; left: number }, w: CategoryWords) => string;
 };
 
 /** Translates the built-in names, in the form that goes in front of "budget". A name the user typed is left alone. */
 export const nameIn = (lang: Lang, k: Category) => categoryWords(lang, k).owner;
 
-const half = (n: number) => n % 1 !== 0;
-const enDays = (n: number) => `${Math.floor(n) || ''}${half(n) ? '½' : ''} ${n > 1 ? 'days' : 'day'}`;
-const hiDays = (n: number) => (n === 1.5 ? 'डेढ़ दिन' : n === 2.5 ? 'ढाई दिन' : `${half(n) ? 'साढ़े ' : ''}${Math.floor(n)} दिन`);
-/** The form that goes before what the days are of. */
-const mrDays = (n: number) => (n === 1 ? '1 दिवसाचे' : n === 1.5 ? 'दीड दिवसाचे' : n === 2.5 ? 'अडीच दिवसांचे' : `${half(n) ? 'साडे ' : ''}${Math.floor(n)} दिवसांचे`);
 const nth = (n: number) => `${n}${n === 31 ? 'st' : 'th'}`;
 
 export const momentCopy: Record<Lang, Copy> = {
@@ -109,9 +100,12 @@ export const momentCopy: Record<Lang, Copy> = {
     budget: (x) => `${x} budget`,
     daysToGo: (n) => (n === 1 ? 'Last day' : `${n} days to go`),
     over: 'over',
-    forToday: (x) => `${x} for today`,
-    today: 'for today',
-    forDays: (n, d) => (d === 1 ? 'Last day of the month' : `${rupees(n)} for ${d} days`),
+    left: (n) => `${rupees(n)} left`,
+    leftFor: (n, w) => `${rupees(n)} left ${w.for}`,
+    thisMonth: 'left this month',
+    monthTitle: (n, w) => `${w.name}: ${rupees(n)} left this month`,
+    till: (d) => `Till ${longDate(d, 'en-IN')}`,
+    lastDay: 'Last day of the month',
     notToday: 'Not today',
     buying: 'I’m buying',
     listening: 'Listening',
@@ -127,23 +121,16 @@ export const momentCopy: Record<Lang, Copy> = {
     whichBudget: 'Which budget is this from?',
     typeHint: 'Biryani, 500',
     howMuch: 'How much is it?',
-    todayLabel: 'Today',
-    daysOf: (n, w) => `That’s ${enDays(n)} of ${w.inline === 'groceries' ? 'grocery' : w.inline} money.`,
-    moreThanToday: (n) => `That’s more than today’s ${rupees(n)}.`,
     overBy: (n, w) => `That’s ${rupees(n)} over your ${w.budgetOf}.`,
     question: 'Planned, or just felt like it?',
     planned: 'Planned',
     felt: 'Just felt like it',
-    perDayTill: (n, d, was) => `${rupees(n)} a day till the ${nth(d)}${was ? `, not ${rupees(was)}` : ''}.`,
-    leftAfter: (n) => `Leaves ${rupees(n)} for the month.`,
     yourCall: 'You planned this one, so it’s your call.',
     worthIt: 'You usually find this worth it, so it’s your call.',
     closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} can be `, 'fully saved', '.'] : days ? [`Skip it, and ${g} can come `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} can be `, `${rupees(amount)} closer`, '.'],
     where: 'Where should it go?',
     sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
     stays: (n, w) => `${rupees(n)} stays ${w.for}.`,
-    tomorrow: (n) => `Tomorrow has ${rupees(n)}.`,
-    upFrom: (n) => `Up from ${rupees(n)}, because today’s money is still here.`,
     setAside: 'set aside for today',
     aside: 'set aside',
     enjoyPlan: 'You planned this, so enjoy it.',
@@ -157,8 +144,6 @@ export const momentCopy: Record<Lang, Copy> = {
     skipIt: 'Skip it',
     wait: 'Ask me tomorrow',
     buyIt: 'Buy it',
-    fits: 'Fits today.',
-    leftToday: (n) => (n > 0 ? `${rupees(n)} left for today after this.` : 'This uses up today’s amount.'),
     goalHolds: (n, t) => `${rupees(n)} of ${rupees(t)}`,
     goalDone: (g) => `${g} is fully saved.`,
     nearer: (n, g) => `${rupees(n)} closer to ${g}.`,
@@ -168,26 +153,31 @@ export const momentCopy: Record<Lang, Copy> = {
     stay: 'Stay here',
     leaveApp: 'Leave the app',
     enjoy: 'Enjoy it.',
-    onPlan: (n) => `${rupees(n)} a day from tomorrow keeps you on plan.`,
-    stillToday: (n) => (n > 0 ? `You still have ${rupees(n)} for today.` : 'That was today’s amount. Tomorrow starts fresh.'),
-    askAt: (x) => `I’ll ask you tomorrow at ${x}.`,
+    askAt: (x) => `I’ll ask you tomorrow at ${x.replace(' ', '\u00a0')}.`,
     onList: 'It’s on your list till then.',
     lateHabit: 'Most of your food money goes after 8 pm.',
-    nowOver: (x, n) => `${x} is ${rupees(n)} over now.`,
+    nowOver: (n, w) => `${w.name} is ${rupees(n)} over now.`,
     coverFrom: (x) => `Cover it from ${x}`,
-    covered: (x) => `${x} covers it. Your month is on plan.`,
-    spoken: (a) =>
-      a.fits
-        ? `${a.item} fits today.${a.leftToday > 0 ? ` You’ll have ${a.leftToday} rupees left for today.` : ''}`
-        : `${a.overBy > 0 ? `That’s ${a.overBy} rupees over your budget.` : a.days > 1 ? `That’s ${Math.floor(a.days)}${half(a.days) ? ' and a half' : ''} days of money.` : 'That’s more than today’s amount.'} Did you plan it, or did you just feel like it?`,
+    leaves: (n, w) => (n > 0 ? `This leaves ${rupees(n)} ${w.for}.` : `This uses up your ${w.budgetOf}.`),
+    notWas: (n, was, lastDay, w) => (n > 0 ? `${rupees(n)} ${w.for}${lastDay ? ` till the ${nth(lastDay)}` : ''}, not\u00a0${rupees(was)}.` : `This uses up your ${w.budgetOf}.`),
+    fits: 'That fits your month.',
+    leftAfter: (n, w) => (n > 0 ? `${rupees(n)} left ${w.for} after this.` : `This uses up your ${w.budgetOf}.`),
+    leftNow: (n, w) => (n > 0 ? `${rupees(n)} left ${w.for} this month.` : `Your ${w.budgetOf} is used up.`),
+    spoken: ({ item, fits, overBy, left }, w) =>
+      fits
+        ? `${item} fits your month. ${left > 0 ? `You’ll have ${left} rupees left ${w.for}.` : `That uses up your ${w.budgetOf}.`}`
+        : `${overBy > 0 ? `That’s ${overBy} rupees over your ${w.budgetOf}.` : left > 0 ? `That leaves ${left} rupees ${w.for}.` : `That uses up your ${w.budgetOf}.`} Did you plan it, or did you just feel like it?`,
   },
   'hi-IN': {
     budget: (x) => `${x} का बजट`,
     daysToGo: (n) => (n === 1 ? 'आख़िरी दिन' : `${n} दिन बाकी`),
     over: 'ज़्यादा',
-    forToday: (x) => `आज के लिए ${x}`,
-    today: 'आज के लिए',
-    forDays: (n, d) => (d === 1 ? 'महीने का आख़िरी दिन' : `${d} दिन के लिए ${rupees(n)}`),
+    left: (n) => `${rupees(n)} बाकी`,
+    leftFor: (n, w) => `${w.for} ${rupees(n)} बाकी`,
+    thisMonth: 'इस महीने बाकी',
+    monthTitle: (n, w) => `${w.name}: इस महीने ${rupees(n)} बाकी`,
+    till: (d) => `${longDate(d, 'hi-IN')} तक`,
+    lastDay: 'महीने का आख़िरी दिन',
     notToday: 'आज नहीं',
     buying: 'कुछ लेना है',
     listening: 'सुन रहे हैं',
@@ -203,23 +193,16 @@ export const momentCopy: Record<Lang, Copy> = {
     whichBudget: 'यह किस बजट से है?',
     typeHint: 'बिरयानी, 500',
     howMuch: 'कितने का है?',
-    todayLabel: 'आज',
-    daysOf: (n, w) => `यह ${hiDays(n)} के ${w.owner} का पैसा है।`,
-    moreThanToday: (n) => `यह आज के ${rupees(n)} से ज़्यादा है।`,
     overBy: (n, w) => `यह ${w.budgetOf} से ${rupees(n)} ज़्यादा है।`,
     question: 'पहले से सोचा था, या अभी मन हुआ?',
     planned: 'पहले से सोचा था',
     felt: 'अभी मन हुआ',
-    perDayTill: (n, d, was) => (was ? `${d} तक रोज़ ${rupees(was)} नहीं, ${rupees(n)} बचेंगे।` : `${d} तक रोज़ ${rupees(n)} बचेंगे।`),
-    leftAfter: (n) => `इसके बाद महीने के लिए ${rupees(n)} बचेंगे।`,
     yourCall: 'यह पहले से तय था, तो जैसा आप चाहें।',
     worthIt: 'यह आपको अक्सर पैसा वसूल लगता है, तो जैसा आप चाहें।',
     closer: (g, { days, done, amount }) => done ? [`छोड़ दें तो ${g} के `, 'पूरे पैसे जुड़ जाएँगे', '।'] : [`छोड़ दें तो ${g} `, days ? `${days} दिन और पास` : `${rupees(amount)} और पास`, '।'],
     where: 'इसे कहाँ रखें?',
     sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
     stays: (n, w) => `${w.for} ${rupees(n)} रहेंगे।`,
-    tomorrow: (n) => `कल के लिए ${rupees(n)} होंगे।`,
-    upFrom: (n) => `आज के ${rupees(n)} बच गए, इसलिए।`,
     setAside: 'आज के लिए अलग रखे हैं',
     aside: 'अलग रखे हैं',
     enjoyPlan: 'यह पहले से तय था, तो मज़ा लीजिए।',
@@ -233,8 +216,6 @@ export const momentCopy: Record<Lang, Copy> = {
     skipIt: 'छोड़ दें',
     wait: 'कल पूछना',
     buyIt: 'ले लेते हैं',
-    fits: 'आज के बजट में है।',
-    leftToday: (n) => (n > 0 ? `इसके बाद आज के लिए ${rupees(n)} बचेंगे।` : 'इससे आज का हिस्सा पूरा हो जाएगा।'),
     goalHolds: (n, t) => `${rupees(t)} में से ${rupees(n)}`,
     goalDone: (g) => `${g} के पूरे पैसे जुड़ गए।`,
     nearer: (n, g) => `${g} ${rupees(n)} और पास।`,
@@ -244,26 +225,31 @@ export const momentCopy: Record<Lang, Copy> = {
     stay: 'यहीं रहें',
     leaveApp: 'ऐप से बाहर जाएँ',
     enjoy: 'मज़े लीजिए।',
-    onPlan: (n) => `कल से रोज़ ${rupees(n)} तक ठीक रहेगा।`,
-    stillToday: (n) => (n > 0 ? `आज के लिए अब भी ${rupees(n)} हैं।` : 'आज का हिस्सा पूरा हुआ। कल फिर से शुरू।'),
     askAt: (x) => `कल ${x} बजे फिर पूछेंगे।`,
     onList: 'तब तक यह आपकी लिस्ट में है।',
     lateHabit: 'खाने का ज़्यादातर खर्च रात 8 के बाद होता है।',
-    nowOver: (x, n) => `${x} का बजट ${rupees(n)} ज़्यादा हो गया।`,
+    nowOver: (n, w) => `${w.budget} ${rupees(n)} ज़्यादा हो गया।`,
     coverFrom: (x) => `${x} के बजट से लें`,
-    covered: (x) => `${x} के बजट से पूरा हो गया। महीना प्लान पर है।`,
-    spoken: (a) =>
-      a.fits
-        ? `${a.item} आज के बजट में है।${a.leftToday > 0 ? ` इसके बाद आज के लिए ${a.leftToday} रुपये बचेंगे।` : ''}`
-        : `${a.overBy > 0 ? `यह बजट से ${a.overBy} रुपये ज़्यादा है।` : a.days > 1 ? `यह ${hiDays(a.days)} का पैसा है।` : 'यह आज के हिस्से से ज़्यादा है।'} पहले से सोचा था, या अभी मन हुआ?`,
+    leaves: (n, w) => (n > 0 ? `इसके बाद ${w.for} ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
+    notWas: (n, was, lastDay, w) => (n > 0 ? `${lastDay ? `${lastDay} तक ` : ''}${w.for} ${rupees(was)}\u00a0नहीं, ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
+    fits: 'यह इस महीने के बजट में है।',
+    leftAfter: (n, w) => (n > 0 ? `इसके बाद ${w.for} ${rupees(n)} बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
+    leftNow: (n, w) => (n > 0 ? `इस महीने ${w.for} ${rupees(n)} बाकी हैं।` : `${w.budget} ख़त्म हो गया।`),
+    spoken: ({ item, fits, overBy, left }, w) =>
+      fits
+        ? `${item} इस महीने के बजट में है। ${left > 0 ? `इसके बाद ${w.for} ${left} रुपये बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`}`
+        : `${overBy > 0 ? `यह ${w.budgetOf} से ${overBy} रुपये ज़्यादा है।` : left > 0 ? `इसके बाद ${w.for} ${left} रुपये बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`} पहले से सोचा था, या अभी मन हुआ?`,
   },
   'mr-IN': {
     budget: (x) => `${x} बजेट`,
     daysToGo: (n) => (n === 1 ? 'शेवटचा दिवस' : `${n} दिवस बाकी`),
     over: 'जास्त',
-    forToday: (x) => `आजसाठी ${x}`,
-    today: 'आजसाठी',
-    forDays: (n, d) => (d === 1 ? 'महिन्याचा शेवटचा दिवस' : `${d} दिवसांसाठी ${rupees(n)}`),
+    left: (n) => `${rupees(n)} बाकी`,
+    leftFor: (n, w) => `${w.for} ${rupees(n)} बाकी`,
+    thisMonth: 'या महिन्यात बाकी',
+    monthTitle: (n, w) => `${w.name}: या महिन्यात ${rupees(n)} बाकी`,
+    till: (d) => mr(longDate(d, 'mr-IN'), 'पर्यंत'),
+    lastDay: 'महिन्याचा शेवटचा दिवस',
     notToday: 'आज नको',
     buying: 'घ्यायचं आहे',
     listening: 'ऐकत आहे',
@@ -279,23 +265,16 @@ export const momentCopy: Record<Lang, Copy> = {
     whichBudget: 'हे कोणत्या बजेटमधून?',
     typeHint: 'बिर्याणी, 500',
     howMuch: 'कितीला आहे?',
-    todayLabel: 'आज',
-    daysOf: (n, w) => `हे ${mrDays(n)} ${mr(w.for, 'चे')} पैसे आहेत.`,
-    moreThanToday: (n) => `हे आजच्या ${rupees(n)} पेक्षा जास्त आहे.`,
     overBy: (n, w) => `हे ${w.budgetOf}पेक्षा ${rupees(n)} जास्त आहे.`,
     question: 'आधीच ठरवलं होतं, की आत्ता मन झालं?',
     planned: 'आधीच ठरवलं होतं',
     felt: 'आत्ता मन झालं',
-    perDayTill: (n, d, was) => (was ? `${d} पर्यंत रोज ${rupees(was)} नाही, ${rupees(n)} उरतील.` : `${d} पर्यंत रोज ${rupees(n)} उरतील.`),
-    leftAfter: (n) => `यानंतर महिन्यासाठी ${rupees(n)} उरतील.`,
     yourCall: 'हे आधीच ठरलं होतं, त्यामुळे तुमची इच्छा.',
     worthIt: 'हे तुम्हाला सहसा पैसा वसूल वाटतं, त्यामुळे तुमची इच्छा.',
     closer: (g, { days, done, amount }) => done ? [`सोडून दिलं तर ${mr(g, 'साठी')} `, 'पूर्ण रक्कम जमा होईल', '.'] : [`सोडून दिलं तर ${g} `, days ? `${days} दिवस जवळ` : `${rupees(amount)} जवळ`, '.'],
     where: 'हे कुठे ठेवायचे?',
     sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
     stays: (n, w) => `${w.for} ${rupees(n)} राहतील.`,
-    tomorrow: (n) => `उद्यासाठी ${rupees(n)} असतील.`,
-    upFrom: (n) => `आजचे ${rupees(n)} वाचले, म्हणून.`,
     setAside: 'आजसाठी वेगळे ठेवले आहेत',
     aside: 'वेगळे ठेवले',
     enjoyPlan: 'हे आधीच ठरलं होतं, तेव्हा मजा करा.',
@@ -309,8 +288,6 @@ export const momentCopy: Record<Lang, Copy> = {
     skipIt: 'सोडून द्या',
     wait: 'उद्या विचारा',
     buyIt: 'घेऊया',
-    fits: 'आजच्या बजेटमध्ये बसतं.',
-    leftToday: (n) => (n > 0 ? `यानंतर आजसाठी ${rupees(n)} उरतील.` : 'यात आजचा वाटा संपेल.'),
     goalHolds: (n, t) => `${rupees(t)} पैकी ${rupees(n)}`,
     goalDone: (g) => `${mr(g, 'साठी')} पूर्ण रक्कम जमा झाली.`,
     nearer: (n, g) => `${g} ${rupees(n)} जवळ.`,
@@ -320,17 +297,19 @@ export const momentCopy: Record<Lang, Copy> = {
     stay: 'इथेच राहा',
     leaveApp: 'ॲपमधून बाहेर पडा',
     enjoy: 'मजा करा.',
-    onPlan: (n) => `उद्यापासून रोज ${rupees(n)} पर्यंत ठीक आहे.`,
-    stillToday: (n) => (n > 0 ? `आजसाठी अजून ${rupees(n)} आहेत.` : 'आजचा वाटा संपला. उद्या नवी सुरुवात.'),
     askAt: (x) => `उद्या ${x} वाजता पुन्हा विचारू.`,
     onList: 'तोपर्यंत हे तुमच्या यादीत आहे.',
     lateHabit: 'खाण्याचा बराचसा खर्च रात्री 8 नंतर होतो.',
-    nowOver: (x, n) => `${x} बजेट ${rupees(n)} जास्त झालं.`,
+    nowOver: (n, w) => `${w.budget} ${rupees(n)} जास्त झालं.`,
     coverFrom: (x) => `${x} बजेट वापरा`,
-    covered: (x) => `${x} बजेट वापरलं. महिना प्लॅनवर आहे.`,
-    spoken: (a) =>
-      a.fits
-        ? `${a.item} आजच्या बजेटमध्ये बसतं.${a.leftToday > 0 ? ` यानंतर आजसाठी ${a.leftToday} रुपये उरतील.` : ''}`
-        : `${a.overBy > 0 ? `हे बजेटपेक्षा ${a.overBy} रुपये जास्त आहे.` : a.days > 1 ? `हे ${mrDays(a.days)} पैसे आहेत.` : 'हे आजच्या वाट्यापेक्षा जास्त आहे.'} आधीच ठरवलं होतं, की आत्ता मन झालं?`,
+    leaves: (n, w) => (n > 0 ? `यानंतर ${w.for} ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
+    notWas: (n, was, lastDay, w) => (n > 0 ? `${lastDay ? `${lastDay} पर्यंत ` : ''}${w.for} ${rupees(was)}\u00a0नाही, ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
+    fits: 'हे या महिन्याच्या बजेटमध्ये बसतं.',
+    leftAfter: (n, w) => (n > 0 ? `यानंतर ${w.for} ${rupees(n)} उरतील.` : `यात ${w.budget} संपेल.`),
+    leftNow: (n, w) => (n > 0 ? `या महिन्यात ${w.for} ${rupees(n)} बाकी आहेत.` : `${w.budget} संपलं.`),
+    spoken: ({ item, fits, overBy, left }, w) =>
+      fits
+        ? `${item} या महिन्याच्या बजेटमध्ये बसतं. ${left > 0 ? `यानंतर ${w.for} ${left} रुपये उरतील.` : `यात ${w.budget} संपेल.`}`
+        : `${overBy > 0 ? `हे ${w.budgetOf}पेक्षा ${overBy} रुपये जास्त आहे.` : left > 0 ? `यानंतर ${w.for} ${left} रुपये उरतील.` : `यात ${w.budget} संपेल.`} आधीच ठरवलं होतं, की आत्ता मन झालं?`,
   },
 };

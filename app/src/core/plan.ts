@@ -17,12 +17,10 @@ export type Step =
 
 export type Plan = {
   want: Want;
-  /** `fits` needs no change, `room` does. `tight` leaves less for each day. `waits` fits next month, and `never` is more than a whole month. */
+  /** `fits` needs no change, `room` does. `tight` leaves less for the rest of the month. `waits` fits next month, and `never` is more than a whole month. */
   verdict: 'fits' | 'room' | 'tight' | 'waits' | 'never';
   steps: Step[];
-  /** What is left for each of the other days in that month once it is done. */
-  perDay: number;
-  /** What is left in that budget besides it. */
+  /** What is left in that budget besides it, for the rest of that month. */
   left: number;
   /** Rupees missing when nothing can make it fit. */
   short: number;
@@ -71,19 +69,18 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
   const aside: Step = { do: 'set_aside', item: want.item, amount, categoryId: own.id, on: dayKey(on) };
   const from = later ? new Date(on.getFullYear(), on.getMonth(), 1) : now;
   const before = categoryState(own, w.spends, from);
-  // A day with something planned is paid for by the plan, so only the other days need a share.
+  // The other days keep what they had. One with something planned is already paid for by the plan.
   const planned = w.spends.filter((s) => s.source === 'plan' && s.categoryId === own.id && s.at >= dayKey(from) && s.at < dayKey(nextMonth(from))).map((s) => s.at.slice(0, 10));
   const days = before.daysToGo - new Set([...planned, dayKey(on)]).size;
-  const each = (left: number) => (days > 0 ? Math.max(0, Math.floor(left / days)) : 0);
   const left = before.left - amount;
   if (later) {
     return left < 0
-      ? { want, verdict: 'never', steps: [], perDay: 0, left: 0, short: -left, later }
-      : { want, verdict: 'fits', steps: [aside], perDay: each(left), left, short: 0, later };
+      ? { want, verdict: 'never', steps: [], left: 0, short: -left, later }
+      : { want, verdict: 'fits', steps: [aside], left, short: 0, later };
   }
 
   const short = Math.max(0, before.perDay * days - left);
-  if (!short) return { want, verdict: 'fits', steps: [aside], perDay: each(left), left, short: 0, later };
+  if (!short) return { want, verdict: 'fits', steps: [aside], left, short: 0, later };
 
   // The fewest lenders that can cover it, the fullest first.
   const lenders = w.categories
@@ -115,10 +112,10 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
     return [...lent.map((l): Step => ({ do: 'move', from: l.c.id, to: own.id, amount: l.amount, leaves: l.leaves })), ...held.map((x): Step => ({ do: 'hold', watch: x, until })), aside];
   };
   const lent = borrow(short);
-  if (lent) return { want, verdict: 'room', perDay: each(left + short), left: left + short, short: 0, later, steps: changes(lent) };
-  if (left >= 0) return { want, verdict: 'tight', steps: [aside], perDay: each(left), left, short: 0, later };
-  // The thing itself can still be paid for, and then its budget has nothing left for the other days.
+  if (lent) return { want, verdict: 'room', left: left + short, short: 0, later, steps: changes(lent) };
+  if (left >= 0) return { want, verdict: 'tight', steps: [aside], left, short: 0, later };
+  // The thing itself can still be paid for, and then its budget has nothing left for the rest of the month.
   const bare = borrow(-left);
-  if (bare) return { want, verdict: 'tight', steps: changes(bare), perDay: 0, left: 0, short: 0, later };
-  return { want, verdict: amount <= own.limit ? 'waits' : 'never', steps: [], perDay: 0, left: 0, short: -left, later };
+  if (bare) return { want, verdict: 'tight', steps: changes(bare), left: 0, short: 0, later };
+  return { want, verdict: amount <= own.limit ? 'waits' : 'never', steps: [], left: 0, short: -left, later };
 }
