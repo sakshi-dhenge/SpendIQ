@@ -40,8 +40,8 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
-- `/v1/ask` hears up to three things in one sentence. `route` is the one to act on first: a plan, then a request to move money
-  or stay quiet, then the rest as they were said. `more` holds the others and is often empty. The server checks every call
+- `/v1/ask` hears up to three things in one sentence. `route` is the one to act on first: a plan, then a payment they already
+  made (`log`), a request to move money or stay quiet, then the rest as they were said. `more` holds the others and is often empty. The server checks every call
   before the app sees it (`src/routes.ts`): an amount must have been said and not be part of the date, a budget must be in
   `categories`, and an item must be the person's own word. A plan already covers the goal and its own budget. The day of a
   plan and follow-ups such as "and on Sunday?" are settled on the phone, so no earlier question is ever sent.
@@ -58,8 +58,8 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 ## Does it understand people?
 
-`evals/cases.ts` has 53 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
-two or three requests, some have dates that look like prices, and ten can't be answered.
+`evals/cases.ts` has 69 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
+two or three requests, some have dates that look like prices, some tell the app about a payment, and ten can't be answered.
 
 ```sh
 npm run eval                 # the offline reader, which is also the fallback. No key, no network

@@ -2,10 +2,10 @@ import type { Intent } from '../core/types.ts';
 import type { CategoryHint } from './types.ts';
 
 const WORDS: Record<string, string[]> = {
-  food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'खाण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'khane', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'जेवण', 'बिर्याणी'],
+  food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'खाण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'khane', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'चहा', 'समोस', 'वडापाव', 'कॉफ़ी', 'कॉफी', 'बिर्याणी', 'samosa', 'vada', 'breakfast', 'nashta', 'juice', 'chaha', 'jevan', 'swiggy', 'zomato'],
   shopping: ['शॉपिंग', 'shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
-  groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा'],
-  travel: ['सफ़र', 'सफर', 'cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास'],
+  groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा', 'भाजी', 'sabzi', 'sabji', 'fruit', 'kirana', 'doodh'],
+  travel: ['सफ़र', 'सफर', 'cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास', 'कैब', 'कॅब', 'रिक्श', 'रिक्षा', 'मेट्रो', 'पेट्रोल', 'rickshaw', 'riksha', 'rapido', 'parking', 'fuel'],
 };
 
 // One row per decade, starting at zero. Slashes separate common spellings.

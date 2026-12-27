@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { routesOffline, settle } from '../services/route.ts';
 import type { Lang } from './types.ts';
-import { answer, type AskAnswer, type AskRoute } from './ask.ts';
+import { answer, paidRow, type AskAnswer, type AskRoute } from './ask.ts';
 import { sampleWatches } from './jobsSample.ts';
-import { dayKey } from './money.ts';
+import { dayKey, todayState } from './money.ts';
 import { makeRoom, treatDay, type Step } from './plan.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import { dayIn } from './when.ts';
@@ -114,4 +114,38 @@ test('a treat is saved for the coming weekend, at least two days off, and never 
   assert.equal(day('2026-12-21T20:00:00'), '2026-12-25');
   assert.equal(day('2026-12-25T20:00:00'), '2026-12-27');
   assert.equal(day('2026-12-21T20:00:00', [...seedSpends, { id: 'p', at: '2026-12-25T18:00:00', merchant: 'cake', amount: 300, categoryId: 'food', source: 'plan' }]), '2026-12-26');
+});
+
+test('money already gone is added, and a question, a plan, a wish or money received never is', () => {
+  const log = (said: string) => { const [r] = hear(said); return r.kind === 'log' ? [r.amount, r.categoryId, r.item, !!r.yesterday] : r.kind; };
+  assert.deepEqual(log('auto ke 60 diye'), [60, 'travel', 'auto', false]);
+  assert.deepEqual(log('Paid ₹1,240 for lunch with friends'), [1240, 'food', 'lunch', false]);
+  assert.deepEqual(log('मैंने चाय के बीस रुपये दिए'), [20, 'food', 'चाय', false]);
+  assert.deepEqual(log('चहाला २० दिले'), [20, 'food', 'चहा', false]);
+  assert.deepEqual(log('haircut ke 300 diye'), [300, undefined, 'haircut', false]);
+  assert.deepEqual(log('gift 500'), [500, undefined, 'gift', false]);
+  assert.deepEqual(log('kal auto ke 60 diye'), [60, 'travel', 'auto', true]);
+  assert.deepEqual(log('कल लंच पर 240 खर्च किए'), [240, 'food', 'लंच', true]);
+  // "Kal" and no verb is tomorrow.
+  assert.equal(log('kal dinner 1200'), 'plan');
+  for (const said of ['31 ko dinner 1200', '1500 ke shoes le lu?', '1500 ke shoes le lu', '1200 ka dinner chalega', 'dinner 1200 ho jayega kya', '600 ची कॅब चालेल का']) assert.equal(log(said), 'plan', said);
+  for (const said of ['aur 700?', 'only 900', 'Papa ne 500 diye', 'Rahul gave me 500', 'mujhe 500 mile', 'Rent ke 8000 diye', 'auto ke 60 nahi diye', 'I spent 5000 last month', 'Rahul ko 500 bhej do', 'Goa trip 5000', 'iPhone 15', 'atta 10 kg', 'find shoes 2500', 'shoes under 3000']) assert.ok(!Array.isArray(log(said)), said);
+  assert.deepEqual(hear('chai 20 aur auto 60 diye').map((r) => r.kind), ['log', 'log']);
+});
+
+test('the answer to a payment counts it and names its budget, in all three languages', () => {
+  const told = (said: string, lang: Lang) => {
+    const [r] = hear(said) as Extract<AskRoute, { kind: 'log' }>[];
+    const row = paidRow(r, 'x', 'manual', l.categories, now, lang);
+    return { row, a: answer(r, { ...l, spends: [...l.spends, row] }, now, lang) };
+  };
+  const before = todayState(l.categories.find((c) => c.id === 'travel')!, l.spends, now).left;
+  const { row, a } = told('auto ke 60 diye', 'en-IN');
+  assert.deepEqual([row.merchant, row.amount, row.categoryId, row.at], ['Auto', 60, 'travel', now.toISOString()]);
+  assert.equal(a.headline, 'Added ₹60 for auto.');
+  assert.equal(a.text, `Your travel budget has ₹${before - 60} left today.`);
+  assert.equal(dayKey(new Date(told('kal auto ke 60 diye', 'hi-IN').row.at)), '2026-12-25');
+  assert.equal(told('haircut ke 300 diye', 'en-IN').row.categoryId, 'shopping');
+  assert.match(told('आज दोपहर खाने पर 180 दिए', 'hi-IN').a.headline, /खाने के लिए ₹180/);
+  assert.match(told('auto ला 60 दिले', 'mr-IN').a.text, /प्रवासाच्या बजेटमध्ये/);
 });

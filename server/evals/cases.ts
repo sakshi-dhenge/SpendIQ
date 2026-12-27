@@ -8,6 +8,7 @@ export const CATEGORIES = [
 ];
 
 const plan = (amount: number, categoryId?: string, item?: string): AskRoute => ({ kind: 'plan', amount, ...(categoryId && { categoryId }), ...(item && { item }) });
+const log = (amount: number, categoryId?: string, item?: string, yesterday?: true): AskRoute => ({ kind: 'log', amount, ...(categoryId && { categoryId }), ...(item && { item }), ...(yesterday && { yesterday }) });
 const left = (categoryId: string): AskRoute => ({ kind: 'category_left', categoryId });
 const move = (amount: number, from: string, to: string): AskRoute => ({ kind: 'move', amount, from, to });
 const spent = (period: Extract<AskRoute, { kind: 'spent' }>['period'], categoryId?: string): AskRoute => ({ kind: 'spent', period, ...(categoryId && { categoryId }) });
@@ -28,7 +29,7 @@ export const GROUPS: Record<string, Case[]> = {
     { said: 'Why is my food budget so low?', want: [spent('this_month', 'food')], or: [[unknown], [left('food'), spent('this_month', 'food')]] },
     { said: 'Can I buy headphones for 1499 and still go to Goa in February?', want: [plan(1499, 'shopping', 'headphones')] },
     { said: 'What should I do to save 2000 more this month?', want: [unknown] },
-    { said: 'I spent 300 on auto yesterday', want: [unknown] },
+    { said: 'I spent 300 on auto yesterday', want: [log(300, 'travel', 'auto', true)] },
     { said: 'Remind me before my rent goes', want: [unknown] },
     { said: 'Doodh mangwa do aur batao shopping mein kitna bacha hai', want: [left('shopping')], or: [[left('shopping'), shop]] },
     { said: 'मैं इस हफ्ते बाहर खाना खा सकता हूँ क्या?', want: [left('food')] },
@@ -54,6 +55,24 @@ export const GROUPS: Record<string, Case[]> = {
     { said: 'किराणा में कितना बचा है और सबसे ज़्यादा खर्च कहाँ हुआ?', want: [left('groceries'), top] },
     { said: 'Move 300 from travel to groceries and tell me what is left for shopping', want: [move(300, 'travel', 'groceries'), left('shopping')] },
     { said: 'शॉपिंगसाठी किती शिल्लक आहे आणि पुढचे पैसे कधी कापले जातील?', want: [left('shopping'), next] },
+  ],
+  'Already paid, or not': [
+    { said: 'auto ke 60 diye', want: [log(60, 'travel', 'auto')] },
+    { said: 'paid 240 for lunch', want: [log(240, 'food', 'lunch')] },
+    { said: 'chai 20', want: [log(20, 'food', 'chai')] },
+    { said: 'आज दोपहर खाने पर 180 दिए', want: [log(180, 'food')] },
+    { said: 'auto ला 60 दिले', want: [log(60, 'travel', 'auto')] },
+    { said: 'Kal movie pe 350 kharch kiye', want: [log(350, undefined, 'movie', true)], or: [[log(350, 'shopping', 'movie', true)], [log(350, 'food', 'movie', true)]] },
+    { said: 'काल भाजीला 90 दिले', want: [log(90, 'groceries', undefined, true)] },
+    { said: 'Chai 20 aur auto 60 diye', want: [log(20, 'food', 'chai'), log(60, 'travel', 'auto')] },
+    { said: 'Bread aur doodh 90', want: [log(90, 'groceries')] },
+    { said: 'Auto ke 60 diye, aur food mein kitna bacha hai?', want: [log(60, 'travel', 'auto'), left('food')] },
+    { said: '31 ko dinner 1200', want: [plan(1200, 'food', 'dinner')] },
+    { said: '1500 ke shoes le lu?', want: [plan(1500, 'shopping', 'shoes')] },
+    { said: 'How much did I spend on food?', want: [spent('this_month', 'food')] },
+    { said: 'Rent ke 8000 diye', want: [unknown] },
+    { said: 'Rahul ne 500 diye', want: [unknown] },
+    { said: 'Auto ke paise nahi diye, 60 the', want: [unknown], or: [[left('travel')]] },
   ],
   'Silence': [
     { said: 'Khane ke baare mein mat bolo', want: [quiet('food')] },

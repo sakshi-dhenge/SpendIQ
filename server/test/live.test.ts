@@ -234,6 +234,18 @@ test('nothing the person didn’t say gets through', async () => {
   assert.deepEqual((await ask('What about 800?', calls('plan_purchase', { amount: 800, category: 'none', item: '' }))).route, { kind: 'unknown' });
 });
 
+test('a payment is added only for an amount and a day they said', async () => {
+  const paid = async (said: string, args: object = {}) => (await ask(said, calls('add_spend', { amount: 60, category: 'Food', item: 'auto', day: 'today', ...args }))).route;
+  assert.deepEqual(await paid('auto ke 60 diye'), { kind: 'log', amount: 60, categoryId: 'food', item: 'auto' });
+  assert.deepEqual(await paid('kal auto ke 60 diye', { day: 'yesterday' }), { kind: 'log', amount: 60, categoryId: 'food', item: 'auto', yesterday: true });
+  assert.deepEqual(await paid('auto ke 60 diye', { day: 'yesterday' }), { kind: 'unknown' });
+  assert.deepEqual(await paid('Monday ko auto ke 60 diye', { day: 'another_day' }), { kind: 'unknown' });
+  // Still to come, so it is planned and nothing is added.
+  assert.deepEqual(await paid('31 ko dinner 1200', { amount: 1200, item: 'dinner', day: 'another_day' }), { kind: 'plan', amount: 1200, categoryId: 'food', item: 'dinner' });
+  // An amount they never said is thrown away, and the offline reader answers instead.
+  assert.equal((await paid('auto ke 60 diye', { amount: 600 }) as { amount: number }).amount, 60);
+});
+
 test('a plan leads and covers its own budget and the goal, and at most three things come back', async () => {
   const said = 'Dinner on the 31st, 1200, is Goa okay, what is left for food and gifts, and what leaves next?';
   const heard = await ask(said, several(['show_goal'], ['show_category_left', { category: 'Food' }], ['show_category_left', { category: 'Gifts' }], ['cannot_answer'], ['show_next_payment'], ['show_next_payment'], ['plan_purchase', { amount: 1200, category: 'Food', item: 'dinner' }], ['show_today']));

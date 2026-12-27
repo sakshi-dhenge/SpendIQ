@@ -3,6 +3,7 @@ import { dayKey } from '../core/money.ts';
 import { isShopping } from '../core/shopJob.ts';
 import { dayIn } from '../core/when.ts';
 import type { Period } from '../i18n/plan.ts';
+import { paidIn, saysPaid } from './paid.ts';
 import { guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
@@ -46,12 +47,14 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   if (CANCEL.test(t)) return { kind: 'unknown' };
   if (MOVE.test(t)) { const move = moveIn(text, cats); if (move) return move; }
   if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t)) return { kind: 'top_category' };
-  // "I spent 300 on auto" tells us something, and Ask can't note it down yet.
+  // An amount they spent that isn't one payment, such as a whole month's.
   if (SPENT.test(t) && /\bspent\b|kharch|खर्च/.test(t) && priceIn(text)) return { kind: 'unknown' };
   if (categoryId && WHY.test(t)) return { kind: 'spent', period: 'this_month', categoryId };
   if (SPENT.test(t) && (categoryId || SPENDING.test(t))) return { kind: 'spent', period: PERIODS.find(([r]) => r.test(t))?.[1] ?? 'this_month', ...(categoryId && { categoryId }) };
   // A price for something they haven't bought yet, however they put it: "1200 ka dinner chalega?"
   const amount = priceIn(text);
+  // "Auto ke 60 nahi diye" has a price and nothing to plan.
+  if (amount && !text.includes('?') && !CAN_I.test(t) && saysPaid(text)) return { kind: 'unknown' };
   if (amount && (categoryId || CAN_I.test(t))) {
     const item = itemIn(text, cats);
     return { kind: 'plan', amount, ...(categoryId && { categoryId }), ...(item && { item }) };
@@ -63,20 +66,31 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
 }
 
 /** "Can I afford shoes for 3,000?" is about their own money, though it names something to buy. */
-const one = (text: string, cats: CategoryHint[]): AskRoute =>
+const asked = (text: string, cats: CategoryHint[]): AskRoute =>
   !(priceIn(text) && (CAN_I.test(text.toLowerCase()) || (dayIn(text, new Date()).on && !AT_MOST.test(text.toLowerCase())))) && isShopping(text) ? { kind: 'shop' } : routeQuestion(text, cats);
+
+/** What they already paid for comes first, so "bread and milk 90" isn't taken for a shopping list. A thing no budget knows may be one: "iPhone 15". */
+function one(text: string, cats: CategoryHint[]): AskRoute {
+  if (MOVE.test(text.toLowerCase()) && moveIn(text, cats)) return asked(text, cats);
+  const paid = paidIn(text, cats);
+  return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : asked(text, cats);
+}
 
 export const MAX_ASKS = 3;
 /** Everything asked in one go, worked out without a model. Used by the mock and when there is no connection. */
 export function routesOffline(text: string, cats: CategoryHint[]): AskRoute[] {
   const whole = one(text, cats);
-  if (whole.kind === 'shop' || whole.kind === 'move' || whole.kind === 'quiet' || whole.kind === 'did') return [whole];
-  const parts = text.split(/[?।;.](?=\s|$)|,\s|\s(?:and|aur|और|आणि)\s/i).map((x) => x.trim()).filter(Boolean).map((x) => one(x, cats));
+  if (whole.kind === 'log' || whole.kind === 'shop' || whole.kind === 'move' || whole.kind === 'quiet' || whole.kind === 'did') return [whole];
+  const said = text.split(/[?।;.](?=\s|$)|,\s|\s(?:and|aur|और|आणि)\s/i).map((x) => x.trim()).filter(Boolean);
+  const parts = said.map((x) => one(x, cats));
   const asks = parts.filter((r, i) => r.kind !== 'unknown' && parts.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === i);
   // A plan says what happens to the goal and to its own budget, so those are not separate questions.
-  const plan = [whole, ...asks].find((r) => r.kind === 'plan');
-  if (plan) return [plan.kind === whole.kind ? whole : plan, ...asks.filter((r) => r.kind === 'next_debit' || r.kind === 'move')].slice(0, MAX_ASKS);
-  return asks.length > 1 && new Set(asks.map((r) => r.kind)).size > 1 ? asks.slice(0, MAX_ASKS) : [whole];
+  // "Auto ke 60 diye, aur khane mein kitna bacha hai?" is a payment and a question, though all of it together reads like a plan.
+  const told = parts.length > 1 && whole.kind === 'plan' && said.some((x, i) => saysPaid(x) && parts[i].kind === 'log' && (parts[i] as { amount: number }).amount === whole.amount);
+  const plan = [...(told ? [] : [whole]), ...asks].find((r) => r.kind === 'plan');
+  // Cut out of its sentence, a plan can sound like something paid. It has the plan's own amount.
+  if (plan) return [plan.kind === whole.kind ? whole : plan, ...asks.filter((r) => r.kind === 'next_debit' || r.kind === 'move' || (r.kind === 'log' && r.amount !== (plan as { amount: number }).amount))].slice(0, MAX_ASKS);
+  return asks.length > 1 && (new Set(asks.map((r) => r.kind)).size > 1 || asks[0].kind === 'log') ? asks.slice(0, MAX_ASKS) : [whole];
 }
 export const routeOffline = (text: string, cats: CategoryHint[]): AskRoute => routesOffline(text, cats)[0];
 

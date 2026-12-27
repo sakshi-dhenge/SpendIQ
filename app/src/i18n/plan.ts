@@ -47,6 +47,15 @@ const en = {
   cantMove: (n: number, w: W) => `${w.name} only has ${rupees(n)} left to give.`,
   hushed: (w: string) => `Okay, no more about ${w}.`,
   hushedText: 'I’ll still answer when you ask. You can turn it back on in What I know about you.',
+  /** They said they paid for something, and it was added. `what` is a whole phrase, "for auto". */
+  log: {
+    added: (n: number, what: string, yesterday: boolean) => `${yesterday ? 'Added to yesterday: ' : 'Added '}${rupees(n)} ${what}.`,
+    left: (n: number, w: W) => `Your ${w.budgetOf} has ${rupees(n)} left today.`,
+    none: (w: W) => `Your ${w.budgetOf} has nothing left for today.`,
+    inBudget: (w: W) => `It’s in your ${w.budgetOf}.`,
+  },
+  /** On the page about them: what they asked us to say later, and what they asked us to stop saying. */
+  asked: { title: 'You asked me', quiet: (w: string) => `${w}: not bringing it up`, again: 'Bring it up', back: (w: string) => `Okay, ${low(w)} can come up again.` },
   spent: (w: W | undefined, when: string) => `spent ${w ? `${w.on} ` : ''}${when}`,
   spentText: (count: number, top?: string) => (count ? `${count === 1 ? 'One payment' : `${count} payments`}${top ? `. The largest was ${top}` : ''}.` : 'I haven’t seen any payments there.'),
   periods: { today: 'today', yesterday: 'yesterday', this_week: 'this week', last_week: 'last week', this_month: 'this month', last_month: 'last month' },
@@ -92,6 +101,13 @@ const hi: PlanCopy = {
   cantMove: (n, w) => `${w.budgetOf} में देने के लिए सिर्फ़ ${rupees(n)} हैं।`,
   hushed: (w) => `ठीक है, ${w} की बात अब नहीं छेड़ेंगे।`,
   hushedText: 'पूछने पर जवाब मिलता रहेगा। इसे "आपके बारे में" वाले पेज से फिर चालू कर सकते हैं।',
+  log: {
+    added: (n, what, yesterday) => `${yesterday ? 'कल के' : 'आज के'} खर्च में ${what} ${rupees(n)} जोड़ दिए।`,
+    left: (n, w) => `${w.budgetOf} में आज ${rupees(n)} और बचे हैं।`,
+    none: (w) => `${w.budgetOf} में आज के लिए अब कुछ नहीं बचा।`,
+    inBudget: (w) => `यह ${w.budgetOf} में गिना है।`,
+  },
+  asked: { title: 'आपने कहा था', quiet: (w) => `${w}: इस पर चुप हैं`, again: 'फिर बताएँ', back: (w) => `ठीक है, ${w} की बात फिर से होगी।` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}खर्च`,
   spentText: (count, top) => (count ? `${count} पेमेंट${top ? `। सबसे बड़ा ${top}` : ''}।` : 'वहाँ कोई पेमेंट नहीं दिखा।'),
   periods: { today: 'आज', yesterday: 'कल', this_week: 'इस हफ़्ते', last_week: 'पिछले हफ़्ते', this_month: 'इस महीने', last_month: 'पिछले महीने' },
@@ -135,6 +151,13 @@ const mrCopy: PlanCopy = {
   cantMove: (n, w) => `${w.budgetOf}मध्ये देण्यासाठी फक्त ${rupees(n)} आहेत.`,
   hushed: (w) => `ठीक आहे, ${mr(w, 'बद्दल')} आता बोलणार नाही.`,
   hushedText: 'विचारलं तर उत्तर मिळत राहील. "तुमच्याबद्दल" पानावर हे परत सुरू करता येईल.',
+  log: {
+    added: (n, what, yesterday) => `${yesterday ? 'कालच्या' : 'आजच्या'} खर्चात ${what} ${rupees(n)} जोडले.`,
+    left: (n, w) => `${w.budgetOf}मध्ये आज अजून ${rupees(n)} उरले आहेत.`,
+    none: (w) => `${w.budgetOf}मध्ये आजसाठी आता काही उरलं नाही.`,
+    inBudget: (w) => `हे ${w.budgetOf}मध्ये मोजलं आहे.`,
+  },
+  asked: { title: 'तुम्ही सांगितलं होतं', quiet: (w) => `${w}: यावर सध्या शांत`, again: 'परत सांगा', back: (w) => `ठीक आहे, ${w} हा विषय परत निघेल.` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}खर्च`,
   spentText: (count, top) => (count ? `${count} ${count === 1 ? 'पेमेंट' : 'पेमेंट्स'}${top ? `. सगळ्यात मोठं ${top}` : ''}.` : 'तिथे एकही पेमेंट दिसलं नाही.'),
   periods: { today: 'आज', yesterday: 'काल', this_week: 'या आठवड्यात', last_week: 'मागच्या आठवड्यात', this_month: 'या महिन्यात', last_month: 'मागच्या महिन्यात' },

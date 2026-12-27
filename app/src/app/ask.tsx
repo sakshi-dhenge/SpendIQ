@@ -4,7 +4,7 @@ import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ideasFor } from '../brain/now.ts';
-import { answer, type AskAnswer, type AskRoute } from '../core/ask.ts';
+import { answer, paidRow, type AskAnswer, type AskRoute } from '../core/ask.ts';
 import { basketQuestion } from '../core/jobs.ts';
 import { noteIn, type Note } from '../core/notes.ts';
 import { replyLang } from '../core/replyLang.ts';
@@ -25,7 +25,7 @@ import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNotes } from '../state/notes.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
-import { now, useNow, useStore } from '../state/store.ts';
+import { now, undoable, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { NightButton } from '../ui/night.tsx';
@@ -164,7 +164,14 @@ export default function Ask() {
     if (found && route.kind === 'unknown') return;
     last.current = route;
     if (route.kind === 'shop') return setShop(mine);
-    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, s, now(), speaks)]);
+    // What they paid goes in first, so that every answer already counts it.
+    const undos = [route, ...more].flatMap((x, i): (() => void)[] => {
+      if (x.kind !== 'log') return [];
+      const row = paidRow(x, `said-${Date.now().toString(36)}-${i}`, said.kind === 'audio' ? 'voice' : 'manual', s.categories, now(), speaks);
+      return [undoable(() => useStore.getState().importSpends([row]))];
+    });
+    const here = { ...s, spends: useStore.getState().spends };
+    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, here, now(), speaks)]);
     const [next] = say(route);
     const rest = more.flatMap(say);
     setShopsToo(more.some((x) => x.kind === 'shop'));
@@ -172,11 +179,10 @@ export default function Ask() {
     setAlso(rest);
     const { doIt, undo, hush } = useDid.getState();
     // Every part that says it was done has to be done, not only the first.
-    const undos = [next, ...rest].flatMap(({ does, hush: about }): (() => void)[] => {
-      if (does) { const id = doIt(does.about, does.steps); return [() => undo(id)]; }
-      if (about) { hush(about); return [() => hush(about, false)]; }
-      return [];
-    });
+    for (const { does, hush: about } of [next, ...rest]) {
+      if (does) { const id = doIt(does.about, does.steps); undos.push(() => undo(id)); }
+      if (about) { hush(about); undos.push(() => hush(about, false)); }
+    }
     if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
     void coach.speak([next, ...rest].map(aloud).join(' '), speaks);
@@ -240,9 +246,19 @@ export default function Ask() {
       <View style={{ flexDirection: 'row' }}><NightButton label={planCopy[lang].undo} onPress={() => { useNotes.getState().remove(left.id); setLeft(undefined); if (!a) setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /></View>
     </View>
   ) : null;
+  const takeBack = () => {
+    done?.undo();
+    setDone(undefined);
+    const back: AskAnswer = { headline: planCopy[reply].undone, after: '', fraction: 0, tone: 'plain', text: '' };
+    // A plan is still waiting for its answer.
+    if (a?.plan) return setAlso([back]);
+    setA(back);
+    setAlso([]);
+  };
   const others = (
     <>
       {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
+      {done ? <NightButton label={planCopy[reply].undo} onPress={takeBack} /> : null}
       {shopsToo ? <NightButton label={homeCopy[reply].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
     </>
   );
@@ -277,7 +293,6 @@ export default function Ask() {
                 <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
                   <Answered a={a} still={reduced} />
                   {others}
-                  {done ? <NightButton label={planCopy[reply].undo} onPress={() => { done.undo(); setDone(undefined); setA({ headline: planCopy[reply].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /> : null}
                 </Animated.View>
               ) : null}
             </ScrollView>

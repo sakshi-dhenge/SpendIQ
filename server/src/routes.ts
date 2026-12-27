@@ -1,6 +1,7 @@
 import type { AskRoute } from '../../app/src/core/ask.ts';
 import { dayIn } from '../../app/src/core/when.ts';
 import type { Period } from '../../app/src/i18n/plan.ts';
+import { saysPaid, saysYesterday } from '../../app/src/services/paid.ts';
 import { guessCategory, itemIn, saidPrices, tokens } from '../../app/src/services/parse.ts';
 import { MAX_ASKS, routeOffline } from '../../app/src/services/route.ts';
 import { wholeRupees } from './documents.ts';
@@ -10,9 +11,11 @@ export const PERIODS = ['today', 'yesterday', 'this_week', 'last_week', 'this_mo
 /** What the model answers when they named no budget. */
 export const NO_BUDGET = 'none';
 export const GOAL = 'goal';
+/** The app can add a payment to today or yesterday. Any other day has to be left out, not moved. */
+export const DAYS = ['today', 'yesterday', 'another_day'] as const;
 
 export type ToolCall = { function: { name: string; arguments: string } };
-type Args = Partial<Record<'amount' | 'category' | 'item' | 'from' | 'to' | 'period' | 'about', unknown>>;
+type Args = Partial<Record<'amount' | 'category' | 'item' | 'from' | 'to' | 'period' | 'about' | 'day', unknown>>;
 
 const PLAIN: Record<string, AskRoute> = {
   show_goal: { kind: 'goal' }, show_today: { kind: 'today' }, show_next_payment: { kind: 'next_debit' }, show_top_category: { kind: 'top_category' },
@@ -58,6 +61,16 @@ function readCall({ function: { name, arguments: json } }: ToolCall, heard: stri
     if (!categoryId && !item && routeOffline(heard, categories).kind === 'unknown') return { kind: 'unknown' };
     return { kind: 'plan', amount, ...(categoryId && { categoryId }), ...(item && { item }) };
   }
+  if (name === 'add_spend') {
+    const amount = saidAmount(args.amount, heard);
+    if (!amount) return undefined;
+    const item = saidItem(args.item, heard, amount, categories);
+    const what = { amount, ...(categoryId && { categoryId }), ...(item && { item }) };
+    // "31 ko dinner 1200" is still to come, whatever the model made of it. A plan asks before it does anything.
+    if (dayIn(heard, new Date()).on && !saysPaid(heard) && !saysYesterday(heard) && args.day !== 'today') return { kind: 'plan', ...what };
+    if (args.day === 'today') return { kind: 'log', ...what };
+    return args.day === 'yesterday' && saysYesterday(heard) ? { kind: 'log', ...what, yesterday: true } : { kind: 'unknown' };
+  }
   if (name === 'move_money') {
     const amount = saidAmount(args.amount, heard);
     const [from, to] = [byName(categories, args.from), byName(categories, args.to)];
@@ -77,7 +90,7 @@ function readCall({ function: { name, arguments: json } }: ToolCall, heard: stri
 }
 
 /** The app acts on the first, and shows the others under it. */
-const rank = (r: AskRoute) => (r.kind === 'plan' ? 0 : r.kind === 'move' || r.kind === 'quiet' ? 1 : 2);
+const rank = (r: AskRoute) => (r.kind === 'plan' ? 0 : r.kind === 'log' || r.kind === 'move' || r.kind === 'quiet' ? 1 : 2);
 
 /** Everything the model heard, checked, with the one to act on first. Empty when none of it can be used. */
 export function readRoutes(calls: ToolCall[], heard: string, categories: CategoryHint[]): AskRoute[] {

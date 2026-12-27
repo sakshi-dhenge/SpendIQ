@@ -8,7 +8,7 @@ import { planCopy, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
-import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState } from './money.ts';
+import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState, todayState } from './money.ts';
 import { running, type Choices } from './repeats.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
@@ -17,6 +17,8 @@ export type AskRoute =
   | { kind: 'category_left'; categoryId: string }
   /** "Dinner on the 31st, 1,200." The day is read on the phone, from what they said. */
   | { kind: 'plan'; amount: number; categoryId?: string; item?: string; on?: string }
+  /** "Auto ke 60 diye." It has happened, so it is added at once. */
+  | { kind: 'log'; amount: number; categoryId?: string; item?: string; yesterday?: true }
   | { kind: 'move'; amount: number; from: string; to: string }
   | { kind: 'spent'; period: Period; categoryId?: string }
   /** "Stop telling me about food." A budget's id, or "goal". */
@@ -65,6 +67,17 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
 }
 
+/** The budget something goes in when they didn't name one we know. */
+export const budgetFor = (id: string | undefined, categories: Category[]) => categories.find((x) => x.id === id) ?? categories.find((x) => x.id === 'shopping') ?? categories[0];
+
+/** What they told us they paid, as a row for the ledger. The bank's message for it can still find it there. */
+export function paidRow(r: Extract<AskRoute, { kind: 'log' }>, id: string, source: 'voice' | 'manual', categories: Category[], now: Date, lang: Lang): Spend {
+  const c = budgetFor(r.categoryId, categories);
+  const at = r.yesterday ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, now.getHours(), now.getMinutes()) : now;
+  return { id, at: at.toISOString(), merchant: r.item ? capital(r.item) : categoryWords(lang, c).name, amount: r.amount, categoryId: c.id, source };
+}
+
+/** Answers from the ledger as it is. A `log` is answered after its row was added. */
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
   if (guessed(l) && (route.kind === 'today' || route.kind === 'category_left' || route.kind === 'plan' || route.kind === 'move')) return { headline: homeCopy[lang].start.title, after: '', fraction: 0, tone: 'plain', text: homeCopy[lang].start.text };
@@ -91,8 +104,19 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       text: s.left < 0 ? t.category.overText : s.perDay > 0 ? t.category.perDay(s.perDay) : t.category.none,
     };
   }
+  if (route.kind === 'log') {
+    const c = budgetFor(route.categoryId, l.categories);
+    const w = categoryWords(lang, c);
+    const say = planCopy[lang].log;
+    const { left } = todayState(c, l.spends, now);
+    return {
+      headline: say.added(route.amount, route.item ? planCopy[lang].forItem(route.item) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
+      // Until the start of the month is known, what today has would be a guess.
+      text: missingStart(l, now) ? say.inBudget(w) : left > 0 ? say.left(left, w) : say.none(w),
+    };
+  }
   if (route.kind === 'plan') {
-    const c = l.categories.find((x) => x.id === route.categoryId) ?? l.categories.find((x) => x.id === 'shopping') ?? l.categories[0];
+    const c = budgetFor(route.categoryId, l.categories);
     const on = route.on ? new Date(`${route.on}T00:00:00`) : now;
     if (dayKey(on).slice(0, 7) === dayKey(now).slice(0, 7) && missingStart(l, now)) return { headline: t.unsure.headline, after: '', fraction: 0, tone: 'plain', text: t.unsure.text };
     const p = makeRoom({ item: route.item ?? '', amount: route.amount, categoryId: c.id, on }, { categories: l.categories, spends: l.spends, watches: l.watches ?? [] }, now);
