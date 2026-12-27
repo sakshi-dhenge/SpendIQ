@@ -31,6 +31,9 @@ holds the reasons.
   several of them overspent, and payments with odd names. Look at each screen in that state too (`home` overspent, an empty
   month, long Hindi words, a small phone).
 - **When every budget is over, the budgets are wrong.** Say that our first guess was off and offer what they usually spend.
+- **Look at the night sky too.** Green and amber words that read well in daylight had a contrast of 1.8 at night. Words on the
+  sky are always ink, and colour stays on the cards.
+- **Open the last row on the page.** Its buttons came up underneath the bar, where nobody would find them.
 - **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
 - **Say what is not done.** "Tested on the web" and "tested on a phone" are different claims.
 
@@ -46,8 +49,12 @@ holds the reasons.
 - **Devanagari sits higher than Latin and is cut at the top.** `T` in `ui/kit.tsx` corrects both, so never use a bare `Text`.
 - **A disabled button needs to look disabled.** The press animation once overwrote its opacity.
 
+- **A mouse click follows a drag on the web.** A finger that slid across the calendar chose the first day again when it was let
+  go (`features/MonthGrid.tsx`).
+
 ## Machines and phones
 
+- Two of us merge to `main`. Fetch it before starting something large, and merge it before pushing.
 - Keep scripts, seeds and pictures out of `/tmp`. A restart deleted all of ours.
 - Never run tests beside an Android build on a 16 GB Mac. Both slow to a crawl, and the build can die.
 - On someone's own phone, open and read only SpendIQ. Don't dump the system's own screens: it can restart the display.

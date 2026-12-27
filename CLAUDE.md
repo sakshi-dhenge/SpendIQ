@@ -64,9 +64,9 @@ When you find a bolder idea that only an app that knows this person could have, 
 
 ## Taste
 
-White, airy and precise, under a sky. The top of Home is the sky of this part of the day: morning, afternoon, evening or
-night, and they can talk to the coach right there: a short answer stays under the amount. When it needs the page (Ask, the
-first run, asking for a goal) the sky fills it, and it opens out of the microphone. Black is only for speaking over
+Airy and precise, under one sky. The sky of this part of the day (morning, afternoon, evening or night) lies behind every
+page, and stays still while the four main pages change over it. On Home they can talk to the coach right there: a short
+answer stays under the amount. Ask and the first run open out of the microphone. Black is only for speaking over
 something else: the capsule, its card, the live alert and notifications.
 
 - **Money is always the month's.** Say what is left this month, or what a purchase leaves. Never an amount for a day or a
@@ -75,19 +75,23 @@ something else: the capsule, its card, the live alert and notifications.
   emoji icons, confetti, streaks or badges.
 - **One idea leads each screen:** the answer at large size, then the reason, then one action.
 - **Clean before clever.** Show the fewest numbers that answer the question, and let a tap bring the rest. When a screen
-  feels full, take something away before making it smaller. Lists are open rows with hairlines, 24 px from the edge. On
-  Home the goal's picture and the smaller suggestions sit in plain white cards. One surface per page may be tinted, by the
-  sky, for the one thing that needs an answer.
+  feels full, take something away before making it smaller.
+- **Two layers, everywhere:** the page's name, its one big number and its labels sit straight on the sky in ink. What can be
+  tapped sits on a white card (`Panel`, or `Section` with its label). Colour is never used for words on the sky, because at
+  night green and amber can't be read there.
+- **A tap brings the choice, never a wall of them.** A row shows one line of why and at most one small button. A payment opens
+  a sheet (`ui/Sheet.tsx`) with one line of icons (`features/Choices.tsx`). What opens near the bottom moves into view.
+- **No minus or plus before an amount.** The words beside it say it was spent, left, over or skipped.
 - **Motion explains a change.** It is smooth and springy, moves one thing into the next, never delays a tap, and respects
   reduced motion. Prefer something the person can touch over a static chart. Animate transforms and
   opacity on the UI thread, let every movement come to rest, and let changes be seen: a spend said out loud leaves the number
   on Home as the page comes back (`useWhenSeen`).
-- **One drawing runs through it: fine ticks.** They are the month on a budget's own page, the voice while someone speaks,
-  and then the answer. Home has no chart and no bars.
+- **One drawing runs through it: fine ticks.** They are the month on Home and on a budget's own page, the voice while
+  someone speaks, and then the answer. One sentence above them says what they mean.
 - **Colour carries meaning:** green is saved, amber is under 20% left. On the calendar a costlier day is a bigger, deeper
   mint bubble, and its amount waits for a tap. "Where it went" gives food, groceries, shopping and travel a colour each
   (`partColour`) and greys to the rest. A payment or a budget has a solid icon on a light tile of the same colour
-  (`Badge`). Everything else is ink on white. No dark or heavy colour blocks.
+  (`Badge`). Everything else is ink. No dark or heavy colour blocks.
 - **The phone draws what sits at the top:** a Live Update on Android 16 and later, the Dynamic Island on iPhone. Never
   draw around the camera ourselves. The amount there stays about six characters. Our own pill is for older phones and web.
 - Type is Figtree, with Anek Devanagari for Hindi and Marathi. Charts, icons and ticks are hand-built. Tokens are in
