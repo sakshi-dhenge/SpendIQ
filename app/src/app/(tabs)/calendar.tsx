@@ -45,7 +45,6 @@ export default function Calendar() {
   // Money set aside for a day hasn't been spent, so it is never part of what the day cost.
   const paid = (d: number) => sumOf(on(d).filter((s) => s.source !== 'plan'));
   const aside = (d: number) => sumOf(on(d).filter((s) => s.source === 'plan'));
-  // The month's total counts money set aside as gone. Under the word "Spent" it would be a claim that isn't true yet.
   const plans = sumOf(inThis.filter((s) => s.source === 'plan'));
   const charge = (d: number) => sumOf(debits.filter((u) => u.on.getDate() === d));
   const rows = on(sel).sort((a, b) => b.at.localeCompare(a.at));
@@ -59,7 +58,7 @@ export default function Calendar() {
   return (
     <Screen tab title={monthName(t, lang)}>
       <View style={{ flexDirection: 'row', gap: 32, paddingHorizontal: 4 }}>
-        <View><T size="small" color={c.sub}>{say.spent}</T><T w="s" style={{ fontSize: 20, lineHeight: 26 }}>{rupees(m.spent - plans)}</T></View>
+        <View><T size="small" color={c.sub}>{say.spent}</T><T w="s" style={{ fontSize: 20, lineHeight: 26 }}>{rupees(sumOf(inThis.filter((s) => s.source !== 'plan')))}</T></View>
         <View><T size="small" color={c.sub}>{say.skipped}</T><T w="s" color={c.saved} style={{ fontSize: 20, lineHeight: 26 }}>{rupees(mine.reduce((n, s) => n + s.amount, 0))}</T></View>
       </View>
       <Card style={{ padding: 10 }}>

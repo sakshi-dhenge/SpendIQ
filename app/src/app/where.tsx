@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { monthName, rupees } from '../core/format.ts';
+import { NO_BUDGET } from '../core/merchants.ts';
 import { inMonth } from '../core/money.ts';
 import { spentWhere, splitOf, topPlaces } from '../core/where.ts';
 import { SplitBar, SplitRow, type Move } from '../features/Where.tsx';
@@ -30,7 +31,7 @@ export default function WherePage() {
   const move: Move = (p, categoryId, name) => {
     const undos = p.from.map((merchant) => usePlaces.getState().teach(merchant, { categoryId }));
     feedback('confirm');
-    setMoved({ said: say.move.done(p.name, name), undo: () => undos.reverse().forEach((u) => u()) });
+    setMoved({ said: say.move.done(p.name, categoryId === NO_BUDGET ? undefined : name), undo: () => undos.reverse().forEach((u) => u()) });
   };
   return (
     <Screen title={say.title} back>

@@ -1,4 +1,4 @@
-import { emptyBook, idOf, tell, type Book, type Fact, type Tell } from './about.ts';
+import { emptyBook, idOf, tell, type Book, type Fact } from './about.ts';
 import type { Verdict } from './aboutNotice.ts';
 import { dailyPlan, dayKey } from './money.ts';
 import type { FirstLook } from './messageImport.ts';
@@ -33,15 +33,18 @@ export function sampleLook(): FirstLook {
 }
 
 function facts(lang: Lang): Fact[] {
-  const first: Tell[] = [
+  const began = new Date(`${seedGoal.startedOn}T10:00:00`);
+  const start = tell(emptyBook, [
     { key: 'goal', value: { name: seedGoal.name, amount: seedGoal.target, by: goalBy() } },
     { key: 'goalWhy', value: WORDS[lang].why },
+  ], 'said', began);
+  // The first look finds these in the bank messages and the person agrees, so they never typed them.
+  const agreed = tell(start, [
     { key: 'payday', value: 1 },
     { key: 'pay', value: seedProfile.monthlyPay },
     { key: 'bill', subject: 'rent', value: RENT },
-  ];
-  const start = tell(emptyBook, first, 'said', new Date(`${seedGoal.startedOn}T10:00:00`));
-  return tell(start, [{ key: 'splits', subject: 'groceries', value: 3 }], 'chose', new Date('2026-12-19T12:20:00')).facts;
+  ], 'chose', began);
+  return tell(agreed, [{ key: 'splits', subject: 'groceries', value: 3 }], 'chose', new Date('2026-12-19T12:20:00')).facts;
 }
 const verdicts = (lang: Lang): Verdict[] => {
   const of = (subject: string, days: number[], but?: number): Verdict[] => days.map((d) => ({ subject, worth: (subject === WORDS[lang].yes) !== (d === but), at: `2026-12-${String(d).padStart(2, '0')}T08:30:00` }));
