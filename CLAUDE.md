@@ -69,6 +69,7 @@ the web demo. The amount there must stay about six characters, such as "₹840",
 - **Colour carries meaning:** green is money saved, amber is under 20% left. Everything else is ink on light grey.
 - **Hand-built where it shows.** The chart, icons and voice bars are our own, with no chart or component library. Use
   the best tool for each job, and fork or write our own when a library would cap how a screen looks or feels.
+- The icon is a ₹ whose top bar is our budget meter. `app/assets/icon.svg` is the drawing behind every size.
 - Tokens live in `src/ui/tokens.ts`, and touch targets are at least 44 px. Look at every screen you change at
   390 × 844, with long Hindi text, ₹1,00,000 amounts, an empty month, an overspent budget and a slow network.
 

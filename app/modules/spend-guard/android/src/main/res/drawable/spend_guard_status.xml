@@ -1,5 +1,9 @@
+<!-- The app's mark, from app/assets/icon.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
-      android:pathData="M12,2 A10,10 0,1 1,11.99,2 M8,7 H16 M8,10 H16 M12,7 C16,9 14,13 9,13 L14,18"/>
+    android:width="24dp" android:height="24dp" android:viewportWidth="76" android:viewportHeight="76">
+  <group android:translateX="-12" android:translateY="-14">
+    <path android:strokeColor="#66FFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round" android:pathData="M28.5,25H71.5"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M28.5,25H53 M28.5,41H71.5 M48.5,41a10.25,10.25 0,0 1,0 20.5H33.5L56.5,79"/>
+  </group>
 </vector>
