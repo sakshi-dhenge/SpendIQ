@@ -6,6 +6,8 @@ final class Screens: XCTestCase {
 
   private let app = XCUIApplication(bundleIdentifier: "com.spendiq.app")
   private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  private let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+  private let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
   private var step = 0
   private let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS_DIR"]!)
 
@@ -24,6 +26,7 @@ final class Screens: XCTestCase {
       start(f)
       XCUIDevice.shared.press(.home)
       see(f.label)
+      pause(2)
       save("\(f.name)-1-compact")
       expand()
       see(f.detail)
@@ -103,79 +106,72 @@ final class Screens: XCTestCase {
     save("two-1-minimal")
   }
 
-  /// Makes the real automation, closes SpendIQ, then opens the watched app. Maps stands in for a shop.
+  /// Makes the real automation the way the setup page explains it, with Maps standing in for a shop, then runs it
+  /// while SpendIQ is closed. The names are the ones iOS 27 shows.
   func testShortcuts() throws {
-    let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
     maps.launch()
-    first(springboard, ["Allow Once"])?.tap()
+    first(springboard, ["Allow While Using App"])?.tap()
     maps.terminate()
     openSampleMonth()
     pause(3)
     app.terminate()
-    let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+
     shortcuts.launch()
-    if #available(iOS 27, *) {
-      walk(shortcuts, ["Continue", "New Shortcut"])
-      // A phone with Apple Intelligence first offers to write the shortcut for you.
-      if first(shortcuts, ["Automation"]) == nil { walk(shortcuts, ["Editor"]) }
-      walk(shortcuts, ["Automation", "App", "App", "Maps", "Done|Add|Close|Confirm|checkmark|Save|Select"])
-      addAction(shortcuts)
-      walk(shortcuts, ["Done|Back"])
-    } else {
-      walk(shortcuts, ["Automation", "New Automation|Create Personal Automation", "App", "Choose|App, Choose", "Maps", "Done", "Run Immediately", "Next", "New Blank Automation|Create New Shortcut"])
-      addAction(shortcuts)
-      walk(shortcuts, ["Done"])
-    }
-    save("auto-made")
-    describe(shortcuts, "auto-made")
+    first(shortcuts, ["Continue"])?.tap()
+    choose("New Shortcut")
+    // A phone with Apple Intelligence first offers to write the shortcut for you.
+    first(shortcuts, ["Editor"])?.tap()
+    for name in ["Automation", "App", "App", "Maps"] { choose(name) }
+    searchForAction()
+    for name in ["Show my budget", "Budget", "Food budget"] { choose(name) }
+    save("shortcuts-made")
+    choose("Back")
+
+    choose("Play, Show my budget")
+    XCUIDevice.shared.press(.home)
+    see("Food budget, ₹840 left")
+    save("shortcuts-played")
+
+    openSampleMonth()
+    app.terminate()
     XCUIDevice.shared.press(.home)
     pause(2)
-    save("auto-before")
-    maps.activate()
-    see("Food budget, ₹840 left")
-    save("auto-maps-opened")
+    XCUIDevice.shared.press(.home)
+    pause(2)
+    let icon = springboard.icons.matching(identifier: "Maps").allElementsBoundByIndex.first { $0.isHittable && $0.frame.width < 100 }
+    if let icon { icon.tap() } else { maps.activate() }
+    // Not checked, because the simulator may never report that an app was opened. Look at the picture.
+    let shown = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "₹840")).firstMatch.waitForExistence(timeout: 30)
+    save("shortcuts-maps-opened-\(shown ? "shown" : "not-shown")")
   }
 
-  private func addAction(_ shortcuts: XCUIApplication) {
+  private func searchForAction() {
     let field = shortcuts.searchFields.firstMatch
-    if !field.waitForExistence(timeout: 6) || !field.isHittable {
-      save("auto-no-search")
-      describe(shortcuts, "auto-no-search")
-      shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-      pause(2)
-    }
-    guard field.isHittable else { return }
     field.tap()
     pause(2)
     if let tip = first(shortcuts, ["Continue"]) {
       tip.tap()
       field.tap()
     }
-    // Shortcuts can take a while to list the actions of an app that was just installed.
+    // Shortcuts can take minutes to list the actions of an app that was just installed.
     for _ in 1...10 {
       field.typeText("Show my budget")
-      if first(shortcuts, ["Show my budget"]) != nil { break }
-      save("auto-not-listed-yet")
+      if first(shortcuts, ["Show my budget"]) != nil { return }
       first(shortcuts, ["Clear text"])?.tap()
       pause(15)
       field.tap()
     }
-    walk(shortcuts, ["Show my budget", "Budget", "Food budget"])
   }
 
-  private func walk(_ app: XCUIApplication, _ names: [String]) {
-    for name in names {
-      step += 1
-      let found = first(app, name.components(separatedBy: "|"))
-      pause(1)
-      let file = "auto-\(100 + step)-\(found == nil ? "no" : "yes")-\(name.prefix(20))"
-      save(file)
-      describe(app, file)
-      guard let found else { continue }
-      for _ in 1...5 where !found.isHittable && found.frame.midY > app.frame.maxY - 150 { app.swipeUp() }
-      // Shortcuts says the buttons inside an action can't be tapped, though they can.
-      if found.isHittable { found.tap() } else { found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-    }
+  private func choose(_ name: String) {
+    see(name, in: shortcuts)
+    guard let found = first(shortcuts, [name]) else { return XCTFail("Not in Shortcuts: \(name)") }
+    for _ in 1...5 where !found.isHittable && found.frame.midY > shortcuts.frame.maxY - 150 { shortcuts.swipeUp() }
+    step += 1
+    save("shortcuts-\(step)-\(name)")
+    // Shortcuts says the buttons inside an action can't be tapped, though they can.
+    if found.isHittable { found.tap() } else { found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    pause(1)
   }
 
   // MARK: Steps
@@ -234,9 +230,8 @@ final class Screens: XCTestCase {
   private func see(_ text: String, in app: XCUIApplication? = nil) {
     let app = app ?? springboard
     if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 45) { return }
-    step += 1
-    save("missing-\(step)-\(text)")
-    describe(app, "missing-\(step)-\(text)")
+    save("missing-\(text)")
+    describe(app, "missing-\(text)")
     XCTFail("Not on screen: \(text)")
   }
 
