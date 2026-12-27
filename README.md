@@ -4,6 +4,8 @@ Spend smartly and stay on top of your budgets.
 
 SpendIQ is an app for Android and iPhone that keeps the promises you make to yourself about money. Say it once, in English, Hindi or Marathi, and it is there at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
 
+![Eight screens of SpendIQ: Home in the morning, by day, in the evening and at night, the budget card over a food app, a dinner plan with two changes, the calendar, and a goal](docs/look.webp)
+
 **Status:** a working prototype with sample data. Voice and document reading use built-in samples until the Sarvam key is connected.
 
 ## How it works
@@ -20,7 +22,7 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 - Spending added by saying it: "auto ke 60 diye", with one tap to undo
 - A first run that finds your pay, rent and bills in your bank messages, so there is little to type
 - Spending added from bank and UPI messages, bank statements, UPI Lite screenshots and receipts
-- Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day
+- Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day. Home plays the month when it opens, a finger takes it back to any day, and holding a budget shows its month alone
 - Where the money went: food apps, online shops, local shops, cabs and the places in each. It reads names the way banks squash them, so "Zomatocybs" is Zomato and "BUNDL TECHNOLOGIES" is Swiggy. What the rules can't tell, Sarvam sorts by name, and one tap from you corrects it for good. Ask "Swiggy pe kitna gaya?" and it answers for Swiggy alone
 - A voice coach in Hindi, English and Marathi
 - Repeat charges, with a word the day before one leaves and the way to cancel it
