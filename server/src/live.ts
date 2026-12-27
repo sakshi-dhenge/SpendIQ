@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dayIn } from '../../app/src/core/afford.ts';
 import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
@@ -167,7 +168,7 @@ export class LiveProvider implements Provider {
         temperature: 0,
         max_tokens: 200,
       });
-      return readRoute(tool_calls?.[0]?.function, categories);
+      return readRoute(tool_calls?.[0]?.function, categories, heard);
     }, () => undefined);
     return { heard, route: route ?? routeOffline(heard, categories) };
   }
@@ -257,16 +258,22 @@ export class LiveProvider implements Provider {
   }
 }
 
-function readRoute(call: { name: string; arguments: string } | undefined, categories: CategoryHint[]): AskRoute | undefined {
+function readRoute(call: { name: string; arguments: string } | undefined, categories: CategoryHint[], heard: string): AskRoute | undefined {
   if (call?.name === 'show_goal') return { kind: 'goal' };
   if (call?.name === 'show_top_category') return { kind: 'top_category' };
   if (call?.name === 'show_today') return { kind: 'today' };
   if (call?.name === 'show_next_payment') return { kind: 'next_debit' };
   if (call?.name === 'ask_the_shops') return { kind: 'shop' };
   if (call?.name === 'cannot_answer') return { kind: 'unknown' };
-  if (call?.name !== 'show_category_left') return undefined;
+  if (call?.name !== 'show_category_left' && call?.name !== 'can_they_afford') return undefined;
   try {
-    const categoryId = byName(categories, (JSON.parse(call.arguments) as { category?: unknown }).category);
+    const said = JSON.parse(call.arguments) as { category?: unknown; amount?: unknown };
+    const categoryId = byName(categories, said.category);
+    if (call.name === 'can_they_afford') {
+      // A price counts only if it was really said, and "on the 28th" is not a price.
+      const amount = wholeRupees(said.amount);
+      if (amount && saidPrices(dayIn(heard, new Date()).rest).includes(amount)) return { kind: 'afford', amount, ...(categoryId && { categoryId }) };
+    }
     return categoryId ? { kind: 'category_left', categoryId } : undefined;
   } catch {
     return undefined;

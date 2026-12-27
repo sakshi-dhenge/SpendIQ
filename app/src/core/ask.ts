@@ -1,7 +1,8 @@
 import { coachCopy } from '../i18n/coach.ts';
 import { categoryWords } from '../i18n/words.ts';
 import type { Category, Goal, Lang, Skip, Spend } from './types.ts';
-import { dueDay, longDate, rupees } from './format.ts';
+import { afford, dayIn } from './afford.ts';
+import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
 import { categoryState, countable, goalState, hasGoal, missingStart, monthState } from './money.ts';
 import { running, type Choices } from './repeats.ts';
 
@@ -9,6 +10,8 @@ import { running, type Choices } from './repeats.ts';
 export type AskRoute =
   | { kind: 'goal' }
   | { kind: 'category_left'; categoryId: string }
+  /** "Can I afford a ₹1,200 dinner on Saturday?" The day is read from what they said. */
+  | { kind: 'afford'; amount: number; categoryId?: string }
   | { kind: 'top_category' }
   | { kind: 'today' }
   | { kind: 'next_debit' }
@@ -20,7 +23,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
 
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices };
 
-export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
+export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN', heard = ''): AskAnswer {
   const t = coachCopy[lang].answers;
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
@@ -43,6 +46,23 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
       text: s.left < 0 ? t.category.overText : s.perDay > 0 ? t.category.perDay(s.perDay) : t.category.none,
+    };
+  }
+  if (route.kind === 'afford') {
+    const c = l.categories.find((x) => x.id === route.categoryId);
+    const on = dayIn(heard, now).on ?? now;
+    const a = afford(route.amount, c, on, l, now);
+    const w = c && categoryWords(lang, c);
+    if (!a.later && missingStart(l, now)) return { headline: t.unsure.headline, after: '', fraction: 0, tone: 'plain', text: t.unsure.text };
+    const inDays = Math.round((new Date(on).setHours(12) - new Date(now).setHours(12)) / 86_400_000);
+    const when = inDays < 2 ? dueDay(inDays, on, lang) : t.afford.when(dayName(on, lang), longDate(on, lang));
+    if (a.left >= 0) return { headline: t.afford.yes, after: '', fraction: a.fraction, tone: 'plain', text: t.afford.leaves(when, a.left, a.perDay, w, a.later ? monthName(on, lang) : undefined) };
+    return {
+      headline: t.afford.short(-a.left, w),
+      after: '',
+      fraction: 0,
+      tone: 'low',
+      text: a.from ? t.afford.cover(categoryWords(lang, a.from.category), a.from.leaves) : a.fitsFrom ? t.afford.waits(longDate(a.fitsFrom, lang)) : t.afford.never(a.limit, w),
     };
   }
   if (route.kind === 'today') {

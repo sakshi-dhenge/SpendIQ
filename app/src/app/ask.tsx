@@ -92,7 +92,7 @@ export default function Ask() {
     if (!r) return setNote(copy.ask.missed);
     setAsked(r.heard);
     if (r.route.kind === 'shop') return setShop(mine);
-    const next = answer(r.route, s, now(), lang);
+    const next = answer(r.route, s, now(), lang, r.heard);
     setA(next);
     void coach.speak(`${next.headline} ${next.after}. ${next.text}`, lang);
   };

@@ -81,6 +81,10 @@ export const routeTools = (names: string[]) => [
   tool('show_category_left', 'What is left to spend in one budget category, or whether they can still spend on it.', {
     category: { type: 'string', enum: names, description: 'The category they asked about' },
   }),
+  tool('can_they_afford', 'Whether something with a price they said fits, today or on a later day.', {
+    amount: { type: 'number', description: 'The price they said, in whole rupees. 0 if they gave none' },
+    category: { type: 'string', enum: [...names, 'none'], description: 'The budget it belongs to, or none' },
+  }),
   tool('show_today', 'How much they can spend today, or whether today is fine, when no category is named.'),
   tool('show_next_payment', 'Which repeat payment, subscription or mandate leaves next, and when.'),
   tool('show_top_category', 'Where most of the money went, or the biggest spending category.'),

@@ -12,6 +12,8 @@ Judges look at whether it works, how deeply it uses Sarvam, usefulness, original
   they save more, notice their own habits, change them, and need the app less over time.
 - **For the product:** best in class, not good for a hackathon. Useful first, then elegant, calm and smooth. It feels
   alive because it is proactive, easy to talk to, and clearly built around this one person.
+- **For the hackathon:** we are here to win this track. Research deeply, rebuild a part from scratch when it deserves it,
+  and keep polishing past good enough. A version that works stays ready at every step, because a demo beats a promise.
 
 The heart is the moment of spending. It has to work flawlessly before anything around it grows:
 
@@ -43,6 +45,16 @@ notices when milk is due. It speaks up on Home once, when there is something to 
   what they skipped.
 - **Talking is the fastest way in.** Anything the app does can be said in English, Hindi or Marathi, and equally tapped
   or typed. The voice is a sharp, kind friend: short sentences, real numbers, no scolding, nothing cute.
+
+## Look at every change from six sides
+
+1. **The person:** what they feel at this moment, and which habit this helps. It must never shame, nag or tempt.
+2. **The screen:** one idea, understood in three seconds, used with one thumb.
+3. **Speed and motion:** a tap answers at once, nothing stutters, and any movement can be interrupted.
+4. **Outside the app:** the live alert, notifications and widget carry the answer to where the person already is, each with
+   something to do there. Silence is the default, and speaking up has to be earned.
+5. **Intelligence:** it uses what every other part knows, acts first when it can help, says why, and learns from a no.
+6. **Data:** each fact has one home and a source, and a new skill plugs in without changing the others.
 
 When you find a bolder idea that only an app that knows this person could have, say so. Keep the code beneath it plain.
 

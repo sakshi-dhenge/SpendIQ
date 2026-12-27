@@ -201,11 +201,15 @@ test('a spoken question is transcribed, then routed with one tool per screen', a
   assert.deepEqual([form.get('model'), form.get('language_code')], ['saaras:v4', 'hi-IN']);
   const sent = await live.to(CHAT)[0].json();
   assert.deepEqual([sent.model, sent.tool_choice, sent.parallel_tool_calls], ['sarvam-105b-conversations', 'required', false]);
-  assert.deepEqual(sent.tools.map((t: any) => t.function.name), ['show_goal', 'show_category_left', 'show_today', 'show_next_payment', 'show_top_category', 'ask_the_shops', 'cannot_answer']);
+  assert.deepEqual(sent.tools.map((t: any) => t.function.name), ['show_goal', 'show_category_left', 'can_they_afford', 'show_today', 'show_next_payment', 'show_top_category', 'ask_the_shops', 'cannot_answer']);
 
   for (const [name, kind] of [['show_goal', 'goal'], ['show_today', 'today'], ['show_next_payment', 'next_debit'], ['show_top_category', 'top_category'], ['cannot_answer', 'unknown']]) {
     assert.deepEqual((await body(post(liveApp({ [CHAT]: calls(name) }).app, '/v1/ask', { text: 'hello' }))).route, { kind });
   }
+  const dinner = (amount: number) => body(post(liveApp({ [CHAT]: calls('can_they_afford', { amount, category: 'Food' }) }).app, '/v1/ask', { text: 'Can I afford a 1,200 dinner on the 28th?' }));
+  assert.deepEqual((await dinner(1200)).route, { kind: 'afford', amount: 1200, categoryId: 'food' });
+  // A price nobody said is never used, not even one that looks like the date.
+  for (const amount of [900, 28, 0]) assert.deepEqual((await dinner(amount)).route, { kind: 'category_left', categoryId: 'food' });
   const invented = liveApp({ [CHAT]: calls('show_category_left', { category: 'Rent' }) });
   assert.deepEqual((await body(post(invented.app, '/v1/ask', { text: 'what about rent' }))).route, { kind: 'unknown' });
 });
