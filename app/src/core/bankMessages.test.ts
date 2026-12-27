@@ -4,6 +4,7 @@ import { spendFromMessage } from './bankMessages.ts';
 import { importMessages, type MessageLedger } from './messageImport.ts';
 import { knownPayee } from './merchants.ts';
 import { mergeSpends } from './money.ts';
+import { paidOf } from './share.ts';
 import type { Spend } from './types.ts';
 
 // Every message here is invented, in the wording banks publish. No real accounts, people or references.
@@ -12,35 +13,34 @@ const read = (text: string, from = 'VM-HDFCBK-S', at = AT) => spendFromMessage({
 
 type Case = [bank: string, text: string, merchant: string, amount: number, categoryId: string, ref?: string];
 const PAYMENTS: Case[] = [
-  ['HDFC UPI', 'Sent Rs.60.00\nFrom HDFC Bank A/C *1234\nTo SHARMA TEA STALL\nOn 12/12/26\nRef 634512345678\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000', 'Sharma Tea Stall', 60, 'other', '634512345678'],
+  ['HDFC UPI', 'Sent Rs.60.00\nFrom HDFC Bank A/C *1234\nTo SHARMA TEA STALL\nOn 12/12/26\nRef 634512345678\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000', 'Sharma Tea Stall', 60, 'food', '634512345678'],
   ['HDFC UPI, older', 'Rs.420.00 debited from a/c **1234 on 12-12-26 to VPA swiggy.rzp@icici(UPI Ref No 634512345678). Not you? Call on 18000000000 to report', 'Swiggy', 420, 'food', '634512345678'],
   ['HDFC RuPay card on UPI', 'Txn Rs.250.00\nOn HDFC Bank Card 1234\nAt zomato-order@hdfcbank \nby UPI 634512345678\nOn 12-12\nNot You?\nCall 18000000000/SMS BLOCK CC 1234 to 7300000000', 'Zomato', 250, 'food', '634512345678'],
-  ['HDFC credit card', 'Spent Rs.1249 On HDFC Bank Card 1234 At AMAZON PAY INDIA On 2026-12-12:14:30:12.Not You? To Block+Reissue Call 18000000000/SMS BLOCK CC 1234 to 7300000000', 'Amazon Pay India', 1249, 'shopping'],
-  ['HDFC debit card', "Alert: You've spent Rs.2,499.00 via Debit Card xx1234 at MYNTRA DESIGNS on 2026-12-12:14:30:12. Avl bal: Rs.10,000.00", 'Myntra Designs', 2499, 'shopping'],
+  ['HDFC credit card', 'Spent Rs.1249 On HDFC Bank Card 1234 At AMAZON PAY INDIA On 2026-12-12:14:30:12.Not You? To Block+Reissue Call 18000000000/SMS BLOCK CC 1234 to 7300000000', 'Amazon', 1249, 'shopping'],
+  ['HDFC debit card', "Alert: You've spent Rs.2,499.00 via Debit Card xx1234 at MYNTRA DESIGNS on 2026-12-12:14:30:12. Avl bal: Rs.10,000.00", 'Myntra', 2499, 'shopping'],
   ['HDFC ATM', 'Rs.2000 withdrawn from HDFC Bank Card x1234 at +MG ROAD ATM on 2026-12-12:18:20:10 Avl bal Rs.10,500.50 Not you? Call 18000000000', 'ATM cash', 2000, 'other'],
-  ['HDFC NetBanking', 'Rs.1,00,000.00 debited from HDFC Bank A/c XX1234 on 12-DEC-26 for NetBanking payment to BESCOM. Ref HDFCN52026121212345. Avl bal INR 2,34,567.89', 'Bescom', 100000, 'other', 'HDFCN52026121212345'],
-  ['HDFC NACH', 'PAYMENT ALERT! INR 1500.00 deducted from HDFC Bank A/C No 1234 towards LIC OF INDIA UMRN: HDFC0000001234567890', 'Lic Of India', 1500, 'other'],
+  ['HDFC NetBanking', 'Rs.1,00,000.00 debited from HDFC Bank A/c XX1234 on 12-DEC-26 for NetBanking payment to BESCOM. Ref HDFCN52026121212345. Avl bal INR 2,34,567.89', 'BESCOM', 100000, 'other', 'HDFCN52026121212345'],
+  ['HDFC NACH', 'PAYMENT ALERT! INR 1500.00 deducted from HDFC Bank A/C No 1234 towards LIC OF INDIA UMRN: HDFC0000001234567890', 'LIC', 1500, 'other'],
   ['ICICI UPI', 'ICICI Bank Acct XX123 debited for Rs 240.00 on 12-Dec-26; BLINKIT credited. UPI:634512345678. Call 18000000000 for dispute. SMS BLOCK 123 to 9200000000.', 'Blinkit', 240, 'groceries', '634512345678'],
   ['ICICI credit card', 'INR 1,899.00 spent using ICICI Bank Card XX1234 on 12-Dec-26 on FLIPKART. Avl Limit: INR 1,20,000.00. If not you, call 18000000000/SMS BLOCK 1234 to 9200000000.', 'Flipkart', 1899, 'shopping'],
-  ['ICICI AutoPay', 'Rs 199.00 debited from ICICI Bank Savings Account XX123 on 12-Dec-26 towards Netflix Entertai for Netflix AutoPay Retrieval Ref No.634512345678', 'Netflix Entertai', 199, 'other', '634512345678'],
+  ['ICICI AutoPay', 'Rs 199.00 debited from ICICI Bank Savings Account XX123 on 12-Dec-26 towards Netflix Entertai for Netflix AutoPay Retrieval Ref No.634512345678', 'Netflix', 199, 'other', '634512345678'],
   ['ICICI NetBanking', 'ICICI Bank Account XX123 is debited with INR 799.00 on 12-Dec-26. Info: BIL*ONL*001234567*Airtel. The Available Balance is INR 5,000.00.', 'Airtel', 799, 'other'],
-  ['SBI UPI, no currency', 'Dear UPI user A/C X1234 debited by 60.0 on date 12Dec26 trf to ZEPTO MARKETPLACE Refno 634512345678. If not u? call 1800000000. -SBI', 'Zepto Marketplace', 60, 'groceries', '634512345678'],
+  ['SBI UPI, no currency', 'Dear UPI user A/C X1234 debited by 60.0 on date 12Dec26 trf to ZEPTO MARKETPLACE Refno 634512345678. If not u? call 1800000000. -SBI', 'Zepto', 60, 'groceries', '634512345678'],
   ['SBI credit card', 'Rs.500.00 spent on your SBI Credit Card ending 1234 at SWIGGY on 12/12/26. Trxn. not done by you? Report at https://example.com', 'Swiggy', 500, 'food'],
-  ['SBI debit card', 'Dear Customer, transaction number 123456789012 for Rs450.00 by SBI Debit Card X1234 done at 12345678 DMART on 12Dec26 at 19:23:11. Your updated available balance is Rs9000.00.', 'Dmart', 450, 'groceries'],
+  ['SBI debit card', 'Dear Customer, transaction number 123456789012 for Rs450.00 by SBI Debit Card X1234 done at 12345678 DMART on 12Dec26 at 19:23:11. Your updated available balance is Rs9000.00.', 'DMart', 450, 'groceries'],
   ['SBI ATM', 'Dear SBI Customer, Rs.2000 withdrawn at SBI ATM S1BW012345 from A/cX1234 on 12Dec26 Transaction Number 1234. Available Balance Rs.8000', 'ATM cash', 2000, 'other'],
   ['Axis UPI', 'INR 350.00 debited\nA/c no. XX1234\n12-12-26, 20:15:30\nUPI/P2M/634512345678/ZOMATO\nNot you? SMS BLOCKUPI Cust ID to 919900000000\nAxis Bank', 'Zomato', 350, 'food', '634512345678'],
   ['Axis credit card', 'Spent INR 799\nAxis Bank Card no. XX1234\n12-12-26 14:33:21 IST\nMYNTRA\nAvl Limit: INR 80000\nNot you? SMS BLOCK 1234 to 919900000000', 'Myntra', 799, 'shopping'],
-  ['Axis credit card, older', 'Spent\nCard no. XX1234\nINR 412\n12-12-26 14:33:21\nUber India\nAvl Lmt INR 80000', 'Uber India', 412, 'travel'],
+  ['Axis credit card, older', 'Spent\nCard no. XX1234\nINR 412\n12-12-26 14:33:21\nUber India\nAvl Lmt INR 80000', 'Uber', 412, 'travel'],
   ['Kotak UPI', 'Sent Rs.150.00 from Kotak Bank AC X1234 to blinkit@hdfcbank on 12-12-26.UPI Ref 634512345678. Not you, https://example.com/Fraud', 'Blinkit', 150, 'groceries', '634512345678'],
-  ['Kotak credit card', 'INR 1200 spent on Kotak Credit Card x1234 on 12-DEC-26 at IRCTC. Avl limit INR 45000. Not you? Call 18000000000', 'Irctc', 1200, 'travel'],
-  ['Paytm', 'Paid Rs.60 to Corner Bakery from Paytm Payments Bank a/c 91XX1234 on 12-12-2026. UPI Ref: 634512345678. Bal Rs.900', 'Corner Bakery', 60, 'other', '634512345678'],
-  ['Bank of Baroda', 'Rs.60.00 Dr. from A/C XXXXXX1234 and Cr. to juicecorner@ybl. Ref:634512345678. AvlBal:Rs1234.50(2026:12:12 20:15:22). Not you? Call 18000000000-BOB', 'Juicecorner', 60, 'other', '634512345678'],
+  ['Kotak credit card', 'INR 1200 spent on Kotak Credit Card x1234 on 12-DEC-26 at IRCTC. Avl limit INR 45000. Not you? Call 18000000000', 'IRCTC', 1200, 'travel'],
+  ['Paytm', 'Paid Rs.60 to Corner Bakery from Paytm Payments Bank a/c 91XX1234 on 12-12-2026. UPI Ref: 634512345678. Bal Rs.900', 'Corner Bakery', 60, 'food', '634512345678'],
+  ['Bank of Baroda', 'Rs.60.00 Dr. from A/C XXXXXX1234 and Cr. to juicecorner@ybl. Ref:634512345678. AvlBal:Rs1234.50(2026:12:12 20:15:22). Not you? Call 18000000000-BOB', 'Juicecorner', 60, 'food', '634512345678'],
   ['Punjab National Bank', 'A/c XX1234 debited for Rs 60.00 on 12-12-26 thru UPI:634512345678. Not you? SMS BLOCK to 9200000000', 'Unknown payee', 60, 'other', '634512345678'],
   ['Union Bank', 'A/c *1234 Debited for Rs:50.00 on 12-12-2026 20:15:22 by Mob Bk ref no 634512345678 Avl Bal Rs:900.00. If not you, call 18000000000', 'Unknown payee', 50, 'other', '634512345678'],
   ['Federal Bank', 'Rs 60.00 debited via UPI on 12-12-2026 20:15:22 to VPA gpay-11200000000@okbizaxis.Ref No 634512345678.Small txns? Use UPI Lite!-Federal Bank', 'Unknown payee', 60, 'other', '634512345678'],
-  ['UPI Lite top-up', 'Rs.500.00 debited from HDFC Bank A/c XX1234 on 12-12-26 for UPI Lite top-up. UPI Ref 634512345678', 'UPI Lite top-up', 500, 'other', '634512345678'],
-  ['Rupee sign', '₹60 debited from your Demo Bank account XX1234 to uberindia@axisbank on 12 Dec 2026. RRN 634512345678', 'Uberindia', 60, 'travel', '634512345678'],
-  ['OneCard', "You've spent Rs. 450.00 at DOMINOS PIZZA on your OneCard ending 1234 on 12 Dec.", 'Dominos Pizza', 450, 'food'],
+  ['Rupee sign', '₹60 debited from your Demo Bank account XX1234 to uberindia@axisbank on 12 Dec 2026. RRN 634512345678', 'Uber', 60, 'travel', '634512345678'],
+  ['OneCard', "You've spent Rs. 450.00 at DOMINOS PIZZA on your OneCard ending 1234 on 12 Dec.", 'Domino’s', 450, 'food'],
   ['IMPS', 'INR 5,000.00 debited from HDFC Bank XX1234 on 12-DEC-26. Info: IMPS-634512345678-RAVI-DEMO-rent. Avl bal:INR 20,000.00', 'Ravi', 5000, 'other', '634512345678'],
   ['Old UPI wording', 'Money Transfer:Rs 60.00 from HDFC Bank A/c **1234 on 12-12-26 to SHREE STORES UPI: 634512345678 Not you? Call 18000000000', 'Shree Stores', 60, 'other', '634512345678'],
 ];
@@ -56,7 +56,7 @@ test('payments from the common Indian banks are read', () => {
 
 test('an unsure payee or budget asks, and a well-known one does not', () => {
   const asks = PAYMENTS.filter(([, text]) => read(text)?.needsReview).map(([bank]) => bank);
-  assert.deepEqual(asks, ['HDFC UPI', 'HDFC ATM', 'SBI ATM', 'Paytm', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank', 'Federal Bank', 'UPI Lite top-up', 'IMPS', 'Old UPI wording']);
+  assert.deepEqual(asks, ['HDFC UPI', 'HDFC ATM', 'SBI ATM', 'Paytm', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank', 'Federal Bank', 'IMPS', 'Old UPI wording']);
   const repeats = PAYMENTS.filter(([, text]) => read(text)?.repeats).map(([bank]) => bank);
   assert.deepEqual(repeats, ['HDFC NACH', 'ICICI AutoPay']);
 });
@@ -120,9 +120,9 @@ const NOW = new Date('2026-12-26T18:00:00').getTime();
 function ledgerWith(start: Partial<MessageLedger & { spends: Spend[] }> = {}) {
   const l: MessageLedger & { spends: Spend[] } = {
     ready: true, demo: false, spends: [], readMessages: true, messagesReadAt: 0,
-    importSpends: (s, readAt) => {
+    importSpends: (s, readAt, settle = (rows) => rows) => {
       const r = mergeSpends(l.spends, s);
-      l.spends = r.ledger;
+      l.spends = settle(r.ledger);
       if (readAt !== undefined) l.messagesReadAt = readAt;
       return { added: r.added.length, duplicates: r.duplicates.length };
     },
@@ -242,4 +242,64 @@ test('two named food shops do not match on the category alone', async () => {
   const told: Spend = { id: 'z', at: new Date(NOW - MIN).toISOString(), merchant: 'Zomato', amount: 420, categoryId: 'food', source: 'moment' };
   const l = ledgerWith({ spends: [told] });
   assert.equal(await importMessages(() => l, inbox([swiggy('700000100007'), NOW]).read, NOW), 1);
+});
+
+const DAYS = 24 * 60 * MIN;
+/** An inbox where each message has its own sender. */
+const mail = (...rows: [from: string, text: string, at: number][]) => async () => rows.map(([from, text, at]) => ({ from, text, at }));
+
+test('a refund days later goes back to the budget the money left, once', async () => {
+  const l = ledgerWith();
+  await importMessages(() => l, mail(['VM-HDFCBK-S', 'Spent Rs.1249 On HDFC Bank Card 1234 At AMAZON PAY INDIA', NOW - 6 * DAYS], ['VM-HDFCBK-S', swiggy('634512345678'), NOW - 5 * DAYS]), NOW - 4 * DAYS);
+  // Moved to another budget meanwhile. The money goes back there.
+  l.spends = l.spends.map((s) => (s.amount === 1249 ? { ...s, categoryId: 'groceries' } : s));
+  const back: [string, string, number] = ['VM-ICICIT-S', 'AMAZON PAY INDIA refund of Rs 249.00 credited to your ICICI Bank Credit Card XX1234 on 26-DEC-26.', NOW - MIN];
+  const shop: [string, string, number] = ['VM-AMAZON-S', 'Refund of Rs.249 for your Amazon order has been processed to your card.', NOW - 2 * DAYS];
+  assert.equal(await importMessages(() => l, mail(shop, back), NOW), 0);
+  assert.equal(await importMessages(() => l, mail(shop, back), NOW), 0);
+  assert.deepEqual(l.spends.map((s) => [s.merchant, s.amount, s.categoryId]), [['Amazon', 1000, 'groceries'], ['Swiggy', 420, 'food']]);
+  assert.equal(paidOf(l.spends[0]), 1249);
+  // A statement still knows it as the same payment.
+  const row: Spend = { id: 'st', at: l.spends[0].at.slice(0, 10), merchant: 'AMAZON PAY INDIA', amount: 1249, categoryId: 'shopping', source: 'statement' };
+  assert.equal(l.importSpends([row]).added, 0);
+});
+
+test('a refund with no payment to go back to changes nothing', async () => {
+  const l = ledgerWith();
+  await importMessages(() => l, mail(['VM-HDFCBK-S', swiggy('634512345678'), NOW - DAYS], ['VM-ICICIT-S', 'MYNTRA refund of Rs 420.00 credited to your ICICI Bank Credit Card XX1234 on 26-DEC-26.', NOW]), NOW);
+  assert.deepEqual(l.spends.map((s) => s.amount), [420]);
+});
+
+test('money that failed, or went to another account of theirs, is no payment', async () => {
+  const sent = (ref: string) => `Rs.5000.00 debited from a/c **1234 to a/c **5678 (UPI Ref No ${ref})`;
+  const l = ledgerWith();
+  const phone = mail(
+    ['VM-HDFCBK-S', sent('700000100001'), NOW - 9 * MIN], ['VM-ICICIT-S', 'Rs.5000.00 credited to your ICICI Bank A/c XX5678 on 26-12-26 (UPI Ref No 700000100001)', NOW - 9 * MIN],
+    ['VM-HDFCBK-S', sent('700000100002'), NOW - 8 * MIN], ['VM-HDFCBK-S', 'Rs.5000.00 debited from A/c XX1234 has been reversed. UPI Ref 700000100002', NOW - 7 * MIN],
+    // The bank confirms that a person they paid has it. That is still a payment.
+    ['VM-HDFCBK-S', sent('700000100003'), NOW - 6 * MIN], ['VM-HDFCBK-S', 'Your beneficiary ASHA DEMO has received Rs. 5000.00 by IMPS Ref No 700000100003', NOW - 5 * MIN],
+  );
+  assert.equal(await importMessages(() => l, phone, NOW), 1);
+  assert.deepEqual(l.spends.map((s) => s.ref), ['700000100003']);
+});
+
+test('the thing bought is named on its payment, and never adds one', async () => {
+  const l = ledgerWith();
+  const card = (amount: number, at: string) => `Spent Rs.${amount} On HDFC Bank Card 1234 At ${at}`;
+  await importMessages(() => l, mail(['VM-HDFCBK-S', card(2499, 'AMAZON PAY INDIA'), NOW - 3 * DAYS], ['VM-HDFCBK-S', card(799, 'AMAZON PAY INDIA'), NOW - 2 * DAYS], ['VM-HDFCBK-S', card(1299, 'MYNTRA'), NOW - 2 * DAYS]), NOW - DAYS);
+  const orders = mail(
+    ['VM-AMAZON-S', 'Your order for Puma Running Shoes worth Rs.2,499 has been placed.', NOW - 5 * MIN],
+    // Either Amazon payment could be this one.
+    ['VM-AMAZON-S', 'Out for delivery: Your package with "Steel Bottle" will be delivered today.', NOW - 4 * MIN],
+    ['VM-MYNTRA-S', 'Shipped: Your Denim Jacket has been shipped.', NOW - 3 * MIN],
+    ['VM-ZOMATO-S', 'Your order of Paneer Biryani for Rs.799 has been placed.', NOW - 2 * MIN],
+  );
+  assert.equal(await importMessages(() => l, orders, NOW), 0);
+  assert.equal(await importMessages(() => l, orders, NOW), 0);
+  assert.deepEqual(l.spends.map((s) => [s.amount, s.item]), [[2499, 'Puma Running Shoes'], [799, undefined], [1299, 'Denim Jacket']]);
+});
+
+test('an investment that repeats stays, so the day before it leaves can be told', () => {
+  const sip = read('PAYMENT ALERT! INR 5000.00 deducted from HDFC Bank A/C No 1234 towards DEMO MUTUAL FUND SIP UMRN: HDFC0000001234567890');
+  assert.deepEqual([sip?.amount, sip?.categoryId, sip?.repeats], [5000, 'other', true]);
 });

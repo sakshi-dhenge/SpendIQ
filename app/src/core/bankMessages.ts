@@ -1,5 +1,5 @@
 import { dayKey } from './money.ts';
-import { knownPayee, NO_BUDGET } from './merchants.ts';
+import { knownPayee, NO_BUDGET, placeOf } from './merchants.ts';
 import type { Spend } from './types.ts';
 
 /** One message as it arrived. An SMS today; an email receipt has the same three parts. */
@@ -35,36 +35,39 @@ const NOT_A_PAYMENT = [
   /\b(?:this|last) (?:week|month|quarter|year)\b|\bso far\b/,
   /\b(?:can|eligible|convert(?:ed)?)\b[^.]{0,40}\bemis?\b/,
   // Setting up a repeat payment, or holding money for one, isn't paying.
-  /\b(?:mandate|autopay|auto-pay)\b.*\b(?:created|registered|set ?up|activated|approved|revoked|paused|modified|cancelled)\b|\bblocked for\b/,
+  /^(?!.*(?:has been debited|successfully executed)).*\b(?:mandate|autopay|auto-pay)\b.*\b(?:created|registered|set ?up|activated|approved|revoked|paused|modified|cancelled)\b|\bblocked for\b/,
   // The toll comes out of money already moved to the tag, and that top-up is counted.
   /fastag.*\b(?:toll|plaza)\b|\b(?:toll|plaza)\b.*fastag/,
 ];
 
 const NUMBER = '([\\d,]*\\d(?:\\.\\d{1,2})?)(?![\\d,]*\\d)';
-export const MONEY = `(?:rs|inr|₹|rupees)[.:\\s]*${NUMBER}(?:\\s*/-)?`;
-const HARD = 'debited|deducted|withdrawn|spent|charged|dr\\.?(?= from)';
+export const MONEY = `(?:rs|inr|₹|rupees)(?! \\.\\d)[.:\\s]*${NUMBER}(?:\\s*/-)?`;
+const HARD = 'debited|deducted|withdrawn|spent|charged|dr\\.?(?= from| a\\/c)';
 const SOFT = 'sent|paid|transferred';
 /** Text between an amount and its verb: short, inside one sentence, and with no second amount. */
 const NEAR = '(?:(?!rs[.\\s\\d]|inr|₹|bal|limit|lmt|credited|received)[^;\\n]){0,40}?';
 
 type Clause = { pattern: RegExp; soft?: boolean };
 const CLAUSES: Clause[] = [
-  { pattern: new RegExp(`\\b(?:${HARD}|debit)\\s+(?:for|by|with|of)?\\s*(?:(?:a )?sum of |an amount of )?${MONEY}`) },
+  { pattern: new RegExp(`\\b(?:${HARD}|debit|dr\\.?)!?\\s+(?:for|by transfer of|by|with|of)?\\s*(?:(?:a )?sum of |an amount of )?${MONEY}`) },
   // State Bank writes "debited by 60.0", with no currency.
   { pattern: /\bdebited by (\d[\d,]*\.\d{1,2})(?!\d)/ },
   // Axis cards put the card's number between the two.
   { pattern: new RegExp(`\\bspent\\s+(?:\\S+ )?card no\\.? \\S+\\s+${MONEY}`) },
   { pattern: new RegExp(`${MONEY}${NEAR}\\b(?:${HARD})`) },
   { pattern: new RegExp(`\\b(?:txn|transaction|tranx|purchase)\\b(?: number \\S+)?\\s*(?:of|for)?\\s*${MONEY}\\s*(?:on|by|using|via|at|done|has|was|is)\\b`) },
+  { pattern: new RegExp(`\\bmandate\\b.{0,80} for ${MONEY} (?:is |was |has been )?successfully executed`) },
+  { pattern: new RegExp(`\\bbill of ${MONEY} at .{2,60} cleared with\\b`) },
+  { pattern: new RegExp(`\\bprocessed the payment of ${MONEY}`), soft: true },
   { pattern: new RegExp(`\\b(?:${SOFT})\\s+${MONEY}`), soft: true },
   { pattern: new RegExp(`${MONEY}\\s*(?:has been |have been |was |is )?(?:successfully )?(?:${SOFT})\\b(?! by)`), soft: true },
   { pattern: new RegExp(`\\bmoney transfer\\s*:?\\s*${MONEY}`), soft: true },
   { pattern: new RegExp(`\\b(?:payment|autopay|mandate) (?:of|for) ${MONEY}.{0,80}\\bsuccess`), soft: true },
 ];
 
-const ACCOUNT = /\ba\/?c\b|\bacct\b|\baccount\b|\b(?:one)?card\b|\bupi\b|\bvpa\b|\bwallet\b|\bnet ?banking\b|\bbank\b|\batm\b/;
+const ACCOUNT = /\ba\/?c\b|\bacct\b|\baccount\b|\b(?:one)?card\b|\bupi\b|\bvpa\b|\bwallet\b|\bnet ?banking\b|\bbank\b|\batm\b|\b(?:spent|withdrawn) ?@/;
 /** "Paid Rs 420 for your order" may come from the shop, for a payment the bank reports too. These name the account it left. */
-const OWN_ACCOUNT = /\b(?:from|using|via|on)\b[^;]{0,40}?(?:\ba\/?c\b|\bac\b|\bacct\b|\baccount\b|\bbank\b|\bwallet\b|\bcard\b|\bupi lite\b)/;
+const OWN_ACCOUNT = /\bsent via upi\b|\b(?:from|using|via|on)\b[^;]{0,40}?(?:\ba\/?c\b|\bac\b|\bacct\b|\baccount\b|\bbank\b|\bwallet\b|\bcard\b|\bupi lite\b)/;
 
 /** The whole-rupee amount that left, or 0. */
 function amountOut(line: string): number {
@@ -119,26 +122,29 @@ export function paidAt(text: string, at: number): string {
 }
 
 /** Where a payee's name stops. */
-const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no|erence)?|rrn|retrieval|umrn|umn|utr|dated|thru|from|via|by upi|using|autopay|e?-?mandate|has been|is success|was success|success|for)\b|\s+on (?:date |your |\d)|\s-\s|$))`;
+const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no|erence)?|rrn|retrieval|umrn|umn|utr|dated|thru|from|via|by upi|using|autopay|e?-?mandate|has been|is success|was success|is reversed|success|against|for)\b|\s+on (?:date |your |\d)|\s-\s|$))`;
 const NAME = String.raw`([\p{L}\p{N}+*][^;\n(]{1,60}?)`;
 const payee = (lead: string) => new RegExp(`${lead}\\s*:?\\s*${NAME}${END}`, 'giu');
 const PAYEES = [
   // Bank narrations: "UPI/P2M/634512345678/ZOMATO", "IMPS-634512345678-RAVI".
   /\bupi\/[a-z0-9]{2,3}\/\d+\/([^/\n]+)/giu,
   /\b(?:upi|imps|neft)[-/]\d{12}[-/]([^/\n.-]+)/giu,
+  /\b(?:imps|neft|rtgs)\/\s*[a-z0-9]{10,24}\/([^/\n.]+)/giu,
+  // Yes Bank: "spent on YES BANK Card X1234 @UPI_MYNTRA 12-12-2026".
+  /(?:spent|card \S+) ?@ ?([^@;\n]+?)\s+(?:on\s+)?\d{1,2}[-/ ]?\w{2,3}[-/ ]?\d{2}/giu,
   // ICICI: "debited for Rs 240 on 12-Dec-26; SWIGGY credited."
   /;\s*([^;\n]{2,60}?)\s+credited\b/giu,
   /\binfo:?\s*(?:bil|vin|vps|inb|onl|mmt|iin)[*/](?:[^*/\n]*[*/])*([^*/.\n]*\p{L}[^*/.\n]*)/giu,
-  payee(String.raw`\b(?:trf to|to vpa|credited to a\/?c of|cr\.? to|towards)`),
+  payee(String.raw`\b(?:trf to|to vpa|credited to a\/?c of|cr\.? to|towards|fvg|registered against)`),
   payee(String.raw`\bto(?!\s+(?:your|a\/?c|block|report|call|be)\b)`),
-  payee(String.raw`\bon\s+\d{1,2}[-/ ]?(?:\w{3}|\d{2})[-/ ]?\d{2,4}\s+(?:on|at)`),
+  payee(String.raw`\bon\s+\d{1,2}[-/ ]?(?:\w{3}|\d{2})[-/ ]?\d{2,4}\s+(?:on|at)(?!\s+\d{1,2}:)`),
   payee(String.raw`\bat(?!\s+\d{1,2}[:.])`),
   payee(String.raw`\bfor(?!\s+(?:rs|inr|₹|your|txn|a\s|upi|autopay|using|\d))`),
   // Axis puts the payee alone on the line under the date and time.
   /\d{1,2}:\d{2}(?::\d{2})?(?: ist)?\s*\n\s*([^\n]{2,60})/giu,
 ];
 /** The person's own account, or a leftover of the sentence, is never who was paid. */
-const NOT_A_PAYEE = /^(?:your|the|a|an|a\/?c|ac|acct|account|vpa|upi|bank|card|debit card|credit card|avl|not|sms|call|mandate|autopay|date|payment|purchase|txn|transaction|merchant|net ?banking|dear|rs|inr)\b|\b(?:bank|savings|current) (?:a\/?c|acct|account|card|credit card|debit card)\b/i;
+const NOT_A_PAYEE = /^(?:your|our|neft|imps|rtgs|the|a|an|a\/?c|ac|acct|account|vpa|upi|bank|card|debit card|credit card|avl|not|sms|call|mandate|autopay|date|payment|purchase|txn|transaction|merchant|net ?banking|dear|rs|inr)\b|\b(?:bank|savings|current) (?:a\/?c|acct|account|card|credit card|debit card)\b/i;
 
 /** Without phone, account and terminal numbers. "SHARMA TEA STALL" reads better as "Sharma Tea Stall". */
 function tidy(raw: string): string {
@@ -156,10 +162,10 @@ function tidy(raw: string): string {
 /** Payment companies' own handles, which say nothing about the shop: "paytmqr2810@paytm", "gpay-112@okbizaxis". */
 const HANDLE_NOISE = /^(?:paytm|gpay|bharatpe|phonepe|vyapar|razorpay|q|bqr|merchant|pay)[a-z]{0,3}$/i;
 
-function payeeIn(text: string): string {
-  for (const pattern of PAYEES) {
+function payeeIn(text: string, patterns = PAYEES): string {
+  for (const pattern of patterns) {
     for (const [, found] of text.matchAll(pattern)) {
-      const raw = found.trim();
+      const raw = found.trim().replace(/^upi[-_]/i, '');
       if (NOT_A_PAYEE.test(raw)) continue;
       const handle = raw.match(/^(\S+)@\S+$/)?.[1];
       if (!handle) {
@@ -180,15 +186,43 @@ const LITE_TOP_UP = /\b(?:to|into|in|for|towards|load(?:ed)?)\s+(?:your |the )?u
 const CASH = /\bwithdrawn\b|\bcash wdl\b|\batm\b.*\b(?:wdl|withdrawal)\b/i;
 const REPEATS = /\bauto[- ]?pay\b|\be?-?mandate\b|\bumrn\b|\bstanding instruction\b|\bnach\b/i;
 
+/**
+ * Money that left one place of theirs for another. A card's bill is left out because each thing bought on the card is
+ * already counted, and a wallet because what it pays for is.
+ */
+type Moved = 'card bill' | 'own account' | 'wallet' | 'invested';
+const MOVED: [Moved, RegExp][] = [
+  ['card bill', /\b(?:credit ?card|cc) (?:bill|dues|outstanding|payment|autopay)\b|\bdues on\b.*\bcredit ?card\b|\b(?:towards|for) (?:(?!on\b|at\b|using\b|from\b|via\b)[\w.]+ ){0,4}credit ?card\b/],
+  ['own account', /\bown (?:bank )?(?:a\/?c|acct|account)\b|\bto self\b|\bself credited\b|\b(?:ppf|ssy|nps)\b/],
+  ['wallet', /^(?!.*fastag).*(?:\b(?:to|into|towards|for) (?:(?!from\b|using\b|via\b|with\b)\w+ ){0,3}wallet\b|\b(?:wallet|pay balance) (?:load|top[- ]?up|recharge))/],
+  ['invested', /\b(?:fixed|recurring|term) deposit|\be?-?fd\b|\brd (?:a\/?c|account|instal)|\bmutual funds?\b|\bsip\b|\bclearing corp|\b(?:zerodha|groww|upstox|angel ?one|kuvera|indmoney)\b|\bbroking\b/],
+];
+const CARD_BILL_PAYEE = /^(?:cred(?: club)?|sbi ?cards?|onecard|amex|american express)$|\bcredit ?card\b/i;
+
+function movedTo(text: string, merchant: string): Moved | undefined {
+  if (LITE_TOP_UP.test(text)) return 'wallet';
+  if (CARD_BILL_PAYEE.test(merchant)) return 'card bill';
+  if (/^self$/i.test(merchant)) return 'own account';
+  const line = text.replace(/\s+/g, ' ').toLowerCase();
+  return /\bspent\b/.test(line) ? undefined : MOVED.find(([kind, p]) => p.test(line) && !(kind === 'invested' && knownPayee(merchant)))?.[0];
+}
+
 /** Who was paid, which budget it belongs to, and whether the person should check. */
 function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsReview'> {
-  // Neither has been spent yet, so no budget is charged: UPI Lite has its own history, and only the person knows about cash.
-  if (LITE_TOP_UP.test(text)) return { merchant: 'UPI Lite top-up', categoryId: NO_BUDGET, needsReview: true };
+  // Cash hasn't been spent yet, and only the person knows what it goes on.
   if (CASH.test(text)) return { merchant: 'ATM cash', categoryId: NO_BUDGET, needsReview: true };
   const merchant = payeeIn(text);
-  const known = knownPayee(merchant);
-  return known ? { merchant, categoryId: known.categoryId } : { merchant: merchant || 'Unknown payee', categoryId: NO_BUDGET, needsReview: true };
+  const place = placeOf(merchant);
+  return { merchant: place?.name || merchant || 'Unknown payee', categoryId: place?.categoryId ?? NO_BUDGET, ...(!place?.sure && { needsReview: true }) };
 }
+
+/** Shops that write about an order, by the name they send under. */
+const SHOPS: [RegExp, string][] = [
+  [/amazon|amzn/, 'Amazon'], [/flpkrt|flipkr?t|fkrt/, 'Flipkart'], [/myntra/, 'Myntra'], [/swiggy/, 'Swiggy'], [/zomato/, 'Zomato'],
+  [/bli?nkit/, 'Blinkit'], [/zepto/, 'Zepto'], [/bms|bookmy/, 'BookMyShow'], [/ajio/, 'AJIO'], [/nykaa/, 'Nykaa'], [/meesho/, 'Meesho'],
+];
+const shopFrom = (from: string) => SHOPS.find(([p]) => p.test(from.toLowerCase()))?.[1];
+const clean = (text: string) => text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
 
 /**
  * What a bank or shop says about money, without the helpline, balance and warnings after it. Nothing for a person's
@@ -196,27 +230,99 @@ function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsRev
  */
 export function moneyText({ from, text }: Message): string | undefined {
   if (!fromBusiness(from)) return undefined;
-  const said = before(before(text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' '), HELP), BALANCE);
+  const said = before(before(clean(text), HELP), BALANCE);
   const line = said.toLowerCase();
   return ACCOUNT.test(line) && !NOT_A_PAYMENT.some((p) => p.test(line)) ? said : undefined;
 }
 
-/** The payment a bank message reports, or nothing when no money left or we can't be sure. */
-export function spendFromMessage({ rowId, from, text, at }: Message): Spend | undefined {
-  if (!fromBusiness(from)) return undefined;
-  const said = before(text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' '), HELP);
+/** Money that left the bank, and where to when it was only moved. */
+export function paymentFromMessage({ rowId, from, text, at }: Message): { spend: Spend; moved?: Moved } | undefined {
+  // A shop writes about a payment the bank reports too, unless it came from a balance kept with the shop.
+  if (!fromBusiness(from) || (shopFrom(from) && !/\bwallet\b|\bpay balance\b/i.test(text))) return undefined;
+  const said = before(clean(text), HELP);
   const amount = amountOut(said.replace(/\s+/g, ' ').toLowerCase());
   if (!amount) return undefined;
   const ref = refIn(said);
   const payment = before(said, BALANCE);
+  const who = whoFor(payment);
+  const moved = movedTo(said, who.merchant);
   return {
-    // The same message read twice gets the same id.
-    id: `sms-${at}-${amount}${rowId ? `-row-${rowId}` : ''}${ref ? `-${ref}` : ''}`,
-    at: paidAt(payment, at),
-    ...whoFor(payment),
-    amount,
-    source: 'sms',
-    ...(ref && { ref }),
-    ...(REPEATS.test(payment) && !LITE_TOP_UP.test(payment) && { repeats: true }),
+    spend: {
+      // The same message read twice gets the same id.
+      id: `sms-${at}-${amount}${rowId ? `-row-${rowId}` : ''}${ref ? `-${ref}` : ''}`,
+      at: paidAt(payment, at),
+      ...who,
+      amount,
+      source: 'sms',
+      ...(ref && { ref }),
+      ...(REPEATS.test(payment) && { repeats: true }),
+    },
+    ...(moved && { moved }),
   };
+}
+
+/**
+ * The spending a bank message reports, or nothing when no money left, it only moved, or we can't be sure. An investment
+ * that repeats stays, because the person is told the day before it leaves. Repeats are never counted in a budget.
+ */
+export function spendFromMessage(message: Message): Spend | undefined {
+  const paid = paymentFromMessage(message);
+  return paid && (!paid.moved || (paid.moved === 'invested' && paid.spend.repeats)) ? paid.spend : undefined;
+}
+
+export type Refund = { at: number; amount: number; merchant: string; ref?: string };
+const BACK = /\brefund(?:ed)?\b|\brevers(?:ed|al)\b/;
+const NOT_BACK_YET = /\b(?:initiated|will|shall|to be|request(?:ed)?|raised|within|failed|otp|excess)\b/;
+const BACK_FROM = [
+  /^([^.\n]{2,60}?) refund of\b/giu,
+  /\bfor your (\S+(?: \S+)?) order\b/giu,
+  payee(String.raw`\b(?:from vpa|from|by)`),
+  ...PAYEES,
+];
+
+/** Money that came back for something bought: the bank says so, or a shop we know sent it. */
+export function refundFromMessage({ from, text, at }: Message): Refund | undefined {
+  if (!fromBusiness(from)) return undefined;
+  const said = before(before(clean(text), HELP), BALANCE);
+  const line = said.replace(/\s+/g, ' ').toLowerCase();
+  const amount = Math.round(Number(line.match(new RegExp(MONEY))?.[1].replace(/,/g, '') ?? 0));
+  if (!amount || NOT_BACK_YET.test(line)) return undefined;
+  const merchant = payeeIn(said, BACK_FROM);
+  if (!BACK.test(line) && !(/\b(?:credited|received)\b/.test(line) && !/\bdebited\b|\bcredit card\b|\bcash ?back\b/.test(line) && !shopFrom(from) && knownPayee(merchant))) return undefined;
+  const ref = refIn(said);
+  return { at, amount, merchant: placeOf(merchant)?.name ?? merchant, ...(ref && { ref }) };
+}
+
+/** Money that arrived in an account of theirs. With the reference of a payment, it is that same money. */
+export function arrivalFromMessage(message: Message): { ref: string; amount: number } | undefined {
+  if (!fromBusiness(message.from) || paymentFromMessage(message)) return undefined;
+  const said = before(before(clean(message.text), HELP), BALANCE);
+  const line = said.replace(/\s+/g, ' ').toLowerCase();
+  const ref = refIn(said);
+  const amount = Math.round(Number(line.match(new RegExp(MONEY))?.[1].replace(/,/g, '') ?? 0));
+  // The bank also says when the money reached the person they paid.
+  return ref && amount && /\b(?:credited|received|reversed|reversal)\b/.test(line) && !/\bbeneficiary\b/.test(line) && !NOT_BACK_YET.test(line) ? { ref, amount } : undefined;
+}
+
+export type Order = { shop: string; item: string; amount?: number; at: number };
+const ORDERED = /\b(?:placed|received|confirmed|packed|shipped|dispatched|delivered|delivery|arriving|on its way)\b/i;
+const NOT_AN_ORDER = /\b(?:cancel\w*|refund\w*|return\w*|failed|otp|offers?|sale|off)\b/i;
+const THING_ENDS = String.raw`(?=\s+(?:worth|amounting|from|with order|has been|have been|is|was|will|and is|(?:for|of) (?:rs|inr|₹))\b|[(;,]|\.(?:\s|$)|$)`;
+const THINGS = [
+  /["“]([^"”]{3,80})["”]/i,
+  /\btickets? for (.+?)(?= (?:at|on)\b|[,.]|$)/i,
+  new RegExp(String.raw`\border (?:of|for) (.+?)${THING_ENDS}`, 'i'),
+  new RegExp(String.raw`^(?:delivered|shipped|dispatched|out for delivery)\s*:\s*(?:your )?(.+?)${THING_ENDS}`, 'i'),
+  /\byour (.+?) (?:has been|was|is) (?:packed|shipped|dispatched|delivered|out for)/i,
+];
+const NOT_A_THING = /^(?:the|an?|your|rs|inr|₹|\d+ (?:items?|products?|packages?)|items?)(?![\p{L}\p{N}])|\b(?:order|package|parcel|shipment)\b|\d{6}/iu;
+
+/** What a shop says was bought. It is only ever a name for a payment the bank reported, never a payment. */
+export function orderFromMessage({ from, text, at }: Message): Order | undefined {
+  const shop = shopFrom(from);
+  const said = clean(text).replace(/\s+/g, ' ').trim();
+  if (!shop || !fromBusiness(from) || !ORDERED.test(said) || NOT_AN_ORDER.test(said)) return undefined;
+  const item = THINGS.map((p) => said.match(p)?.[1].replace(/^\d+ ?x /i, '').trim()).find((x) => x && x.length > 2 && !NOT_A_THING.test(x))?.slice(0, 60).trim();
+  const amount = said.toLowerCase().match(new RegExp(MONEY))?.[1];
+  return item ? { shop: shop === 'Swiggy' && /instamart/i.test(said) ? 'Swiggy Instamart' : shop, item, at, ...(amount && { amount: Math.round(Number(amount.replace(/,/g, ''))) }) } : undefined;
 }

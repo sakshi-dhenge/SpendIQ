@@ -1,6 +1,6 @@
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { longDate, monthName, onDate } from '../core/format.ts';
-import { categoryState, coverFor, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
+import { categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
@@ -105,6 +105,8 @@ export type Ledger = {
 
 export { upcoming, type Upcoming } from '../core/repeats.ts';
 
+/** Covering less than this of a budget that is over isn't worth a tap. */
+const WORTH_LENDING = 100;
 const byAmount = (a: Upcoming, b: Upcoming) => b.amount - a.amount;
 
 /** Tomorrow's charges that are still worth a word, largest first. */
@@ -219,15 +221,19 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     });
   }
 
-  // Being over is only worth a word when one tap can put it right.
-  for (const c of l.categories) {
-    const cover = coverFor(c.id, l.categories, l.spends, now);
-    if (!cover) continue;
-    const free = categoryState(cover.from, l.spends, now).left;
+  // Being over is only worth a word when one tap can put it right, or part of it. The largest comes first.
+  const lefts = l.categories.map((c) => ({ c, left: categoryState(c, l.spends, now).left }));
+  const lender = lefts.filter((x) => x.c.goal.kind === 'limit').sort((a, b) => b.left - a.left)[0];
+  const monthFits = monthState(l.categories, l.spends, now).left >= 0;
+  for (const { c, left } of lefts.filter((x) => x.left < 0).sort((a, b) => a.left - b.left)) {
+    const free = lender?.left ?? 0;
+    const amount = Math.min(-left, free);
+    if (amount < Math.min(-left, WORTH_LENDING)) continue;
+    const from = words(lender.c.id);
     cards.push({
-      id: `over-${c.id}`, kind: 'over', about: c.id, tone: 'low', fraction: 0,
-      why: t.over.why, title: t.over.title(words(c.id), cover.amount), body: t.over.cover(words(cover.from.id), free),
-      action: { label: t.over.coverFrom(words(cover.from.id)), do: { kind: 'do', about: c.id, steps: [{ do: 'move', from: cover.from.id, to: c.id, amount: cover.amount, leaves: free - cover.amount }] } },
+      id: `over-${c.id}`, kind: 'over', about: c.id, tone: 'low',
+      why: t.over.why, title: t.over.title(words(c.id), -left), body: amount < -left ? t.over.part(from, free) : monthFits ? t.over.cover(from, free) : t.over.covers(from, free),
+      action: { label: amount < -left ? t.over.coverPart(from, amount) : t.over.coverFrom(from), do: { kind: 'do', about: c.id, steps: [{ do: 'move', from: lender.c.id, to: c.id, amount, leaves: free - amount }] } },
     });
   }
 

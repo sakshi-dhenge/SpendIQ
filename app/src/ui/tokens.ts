@@ -13,6 +13,7 @@ export const c = {
   low: '#8f4d00',
   /** Nothing spent, then five shades of one colour. Violet, because green means saved and amber means running low. */
   heat: ['#f3f4f3', '#e5e8fb', '#c7cef9', '#a1aaf6', '#5e61d2', '#3c3c94'],
+  spend: '#5e61d2',
 } as const;
 
 /** The pill and its card. Pure black, so it merges with the camera cutout. */

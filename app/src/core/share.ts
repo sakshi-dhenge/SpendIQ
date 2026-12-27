@@ -1,14 +1,15 @@
 import type { Category, Spend } from './types.ts';
 
 /** What left the bank, whoever it was for. Match payments on this and never on `amount`, which is only their part. */
-export const paidOf = (s: Spend) => s.shared?.paid ?? s.amount;
+export const paidOf = (s: Spend) => s.shared?.paid ?? s.amount + (s.refunded?.amount ?? 0);
 export const asPaid = (s: Spend): Spend => (s.shared ? { ...s, amount: s.shared.paid } : s);
 
 /** Counts only their part from now on. Leaving out `people` puts the payment back as it came. */
 export function shareSpend(s: Spend, people?: number): Spend {
   const { shared: _, ...rest } = s;
   const paid = paidOf(s);
-  return people ? { ...rest, amount: Math.round(paid / people), shared: { paid, people } } : { ...rest, amount: paid };
+  const kept = paid - (s.refunded?.amount ?? 0);
+  return people ? { ...rest, amount: Math.round(kept / people), shared: { paid, people } } : { ...rest, amount: kept };
 }
 
 const HOUR = 3_600_000;

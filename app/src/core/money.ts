@@ -251,6 +251,8 @@ export type Payment = Spend & { matchedIds?: string[]; possibleDuplicateOf?: str
 
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+/** A message can say "Domino's" where the statement has "JUBILANT FOODWORKS". */
+const brand = (s: Spend) => name({ ...s, merchant: knownPayee(s.merchant)?.name ?? s.merchant });
 /** One name inside the other, as whole words: "Cab" is in "Uber Cab", but "tea" is not in "Steak house". */
 type Named = Pick<Spend, 'merchant'>;
 function within(a: Named, b: Named) {
@@ -284,7 +286,7 @@ function match(a: Payment, b: Payment) {
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
   const nearby = minutes <= 120 && (told(a) || told(b));
   if (!sameDay && !nearby) return;
-  const x = name(a), y = name(b);
+  const x = brand(a), y = brand(b);
   const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
   const seenSource = a.matchedIds?.some((id) => id.startsWith(b.source + ':'));
   if (a.source === 'sms' && b.source === 'sms' && alike && !seenSource) {

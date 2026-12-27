@@ -1,5 +1,5 @@
 import type { BillKind, Noticed, Tell } from './about.ts';
-import { MONEY, moneyText, paidAt, spendFromMessage, type Message } from './bankMessages.ts';
+import { MONEY, moneyText, paidAt, paymentFromMessage, type Message } from './bankMessages.ts';
 import { knownPayee } from './merchants.ts';
 import { dayKey } from './money.ts';
 import { mustPay, upcoming } from './repeats.ts';
@@ -208,8 +208,9 @@ export function noticeMoney(messages: Message[], now: Date): MoneyNoticed {
   const paid: Paid[] = [];
   const seen = new Set<string>();
   for (const m of past) {
-    const spend = spendFromMessage(m);
-    if (!spend || seen.has(spend.ref ?? spend.id)) continue;
+    const { spend, moved } = paymentFromMessage(m) ?? {};
+    // An investment is a monthly bill to plan for. Money moved in any other way isn't.
+    if (!spend || (moved && moved !== 'invested') || seen.has(spend.ref ?? spend.id)) continue;
     seen.add(spend.ref ?? spend.id);
     const text = plain(moneyText(m) ?? '');
     const byCard = /\bcard\b/.test(text);

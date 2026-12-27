@@ -1,14 +1,19 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { DAYS_SHORT, monthName, rupees } from '../../core/format.ts';
 import { costlyDay, heatOf, usualDay } from '../../core/heat.ts';
 import { countable, goalName, missingStart, monthState } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
+import { spentWhere } from '../../core/where.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { SkipRow, SpendRow } from '../../features/SpendRow.tsx';
+import { WhereTop } from '../../features/Where.tsx';
 import { placesCopy } from '../../i18n/places.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
+import { whereCopy } from '../../i18n/where.ts';
 import { useNow, useStore } from '../../state/store.ts';
+import { Icon } from '../../ui/Icon.tsx';
 import { Screen } from '../../ui/Screen.tsx';
 import { Badge, Card, T, Tap } from '../../ui/kit.tsx';
 import { c } from '../../ui/tokens.ts';
@@ -35,6 +40,7 @@ export default function Calendar() {
   const choices = useRepeatChoices((x) => x.choices);
   const usual = usualDay(spends, t);
   const costly = costlyDay(spends, t);
+  const where = spentWhere(spends, t);
   const debits = running(spends, t, choices).filter((u) => u.on.getMonth() === t.getMonth());
   const on = (d: number) => inThis.filter((s) => new Date(s.at).getDate() === d);
   const sumOf = (list: { amount: number }[]) => list.reduce((n, s) => n + s.amount, 0);
@@ -125,6 +131,14 @@ export default function Calendar() {
           </View>
         ) : null}
       </Card>
+      {where.length ? (
+        <Tap onPress={() => router.push('/where')} accessibilityLabel={`${whereCopy[lang].title}. ${whereCopy[lang].all}`}>
+          <Card style={{ padding: 16, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="s" style={{ flex: 1 }}>{whereCopy[lang].title}</T><Icon name="next" size={18} color={c.sub} /></View>
+            <WhereTop rows={where} />
+          </Card>
+        </Tap>
+      ) : null}
     </Screen>
   );
 }

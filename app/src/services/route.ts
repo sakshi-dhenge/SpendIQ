@@ -1,5 +1,6 @@
 import type { AskRoute } from '../core/ask.ts';
 import { dayKey } from '../core/money.ts';
+import { brandIn } from '../core/where.ts';
 import { isShopping } from '../core/shopJob.ts';
 import { dayIn } from '../core/when.ts';
 import type { Period } from '../i18n/plan.ts';
@@ -17,6 +18,9 @@ const SPENDING = /\bspen[dt]|\bpaid\b|\bhow much\b|\bleft\b|kharch|\bkitn|\bbach
 const CANCEL = /\bcancel\b|\bunsubscribe\b|\bband kar|रद्द|बंद कर/;
 /** What is left of "cancel my gym membership" without these is the name of the charge. */
 const AROUND_NAME = /^(cancel|unsubscribe|from|i|want|to|please|my|the|a|subscription|plan|membership|autopay|band|kar\w*|do|de|dena|hai|ko|ka|ki|mer[aie]|रद्द|बंद|कर.*|दो|दें|दीजिए|है|आहे|को|का|की|मेर[ाीे]|माझ.*|प्लान|सब्सक्रिप्शन|द्या)$/;
+/** "Where did my money go?", "paisa kahan gaya". */
+const WHERE = /\bwhere\b.*\b(money|salary|it all|spend|spent)\b|\b(pais[ae]|salary|kharch)\b.*\bkaha?n?\b|(पैस|सैलरी|पगार|खर्च).*(कहाँ|कहां|कुठे)/;
+const LEFT = /\bleft\b|\bbach|बच|उर|शिल्लक|बाकी/;
 const WHY = /\bwhy\b|\bkyu|\bkyo|क्यों|क्यूँ/;
 const AT_MOST = /\b(under|below|within|upto|up to|less than|andar|kam)\b|अंदर|से कम|पेक्षा कमी|पर्यंत|च्या आत/;
 const DID = /what (did|have) you (do|done)|\b(tumne|aapne) kya kiya|क्या[- ]?क्या किया|(तुमने|आपने) क्या किया|काय(काय)? केलं/;
@@ -57,7 +61,7 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   }
   if (MOVE.test(t) && moveIn(text, cats) && saysNo(text)) return { kind: 'unknown' };
   if (MOVE.test(t)) { const move = moveIn(text, cats); if (move) return move; }
-  if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t)) return { kind: 'top_category' };
+  if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t) || WHERE.test(t)) return { kind: 'top_category' };
   // An amount they spent that isn't one payment, such as a whole month's.
   if (SPENT.test(t) && /\bspent\b|kharch|खर्च/.test(t) && priceIn(text)) return { kind: 'unknown' };
   if (categoryId && WHY.test(t)) return { kind: 'spent', period: 'this_month', categoryId };
@@ -114,6 +118,12 @@ export const routeOffline = (text: string, cats: CategoryHint[]): AskRoute => ro
  */
 export function settle(route: AskRoute, heard: string, last: AskRoute | undefined, now: Date, cats: CategoryHint[]): AskRoute {
   const { on, rest } = dayIn(heard, now);
+  const said = heard.toLowerCase();
+  // "Swiggy pe kitna gaya?" is about Swiggy, not about all food. What is left is a budget's question, whatever they name.
+  if (['spent', 'category_left', 'today', 'top_category', 'unknown'].includes(route.kind) && !LEFT.test(said) && !readAmount(rest)) {
+    const place = brandIn(heard);
+    if (place && (SPENDING.test(said) || last?.kind === 'spent')) return { kind: 'spent', period: PERIODS.find(([r]) => r.test(said))?.[1] ?? (last?.kind === 'spent' ? last.period : 'this_month'), place };
+  }
   if (route.kind === 'plan') return { ...route, on: dayKey(on ?? now) };
   const vague = route.kind === 'unknown' || route.kind === 'today' || route.kind === 'category_left';
   if (!last || !vague) return route;
@@ -122,7 +132,8 @@ export function settle(route: AskRoute, heard: string, last: AskRoute | undefine
   if (last.kind === 'plan' && (on || amount)) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
   if (last.kind === 'spent') {
     const period = PERIODS.find(([r]) => r.test(heard.toLowerCase()))?.[1];
-    if (period || categoryId) return { ...last, ...(period && { period }), ...(categoryId && { categoryId }) };
+    const { place, ...before } = last;
+    if (period || categoryId) return { ...before, ...(period && { period }), ...(categoryId ? { categoryId } : place && { place }) };
   }
   if (last.kind === 'plan' && categoryId && route.kind === 'category_left' && heard.split(/\s+/).length <= 4) return { ...last, categoryId };
   return route;

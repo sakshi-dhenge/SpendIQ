@@ -43,7 +43,7 @@ test('mock documents give spends the app can import, counting a known payment on
   }
   const { spends } = await (await post(app, '/v1/documents', { kind: 'statement', file: await pdf(1) })).json();
   const merged = mergeSpends(seedSpends, spends.map((s: object, i: number) => ({ ...s, id: `new-${i}` })));
-  assert.deepEqual(merged.duplicates.map((s) => s.merchant), ['Cab']);
+  assert.deepEqual(merged.duplicates.map((s) => s.merchant), ['Uber']);
 });
 
 test('bad input gets a clear error that never repeats what was sent', async () => {

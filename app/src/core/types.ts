@@ -30,6 +30,10 @@ export type Spend = {
   shared?: { paid: number; people: number };
   /** They said on the spending card that they had planned it. */
   planned?: true;
+  /** What was bought, when the shop's own message names it. */
+  item?: string;
+  /** Money that came back, already taken off `amount`. `ids` are the messages that said so. */
+  refunded?: { amount: number; ids: string[] };
 };
 
 export type Skip = {

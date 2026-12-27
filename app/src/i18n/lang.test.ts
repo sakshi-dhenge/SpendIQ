@@ -21,7 +21,7 @@ const at = (t: string) => new Date(`2026-12-26T${t}:00`);
 const spend = (categoryId: string, amount: number): Spend => ({ id: `x-${categoryId}`, at: '2026-12-26T08:20:00', merchant: 'Dabba', amount, categoryId, source: 'manual' });
 
 /** Names stay as they are written, and people say UPI in every language. Any other Latin word is a line we forgot. */
-const NAMES = [...new Set([...seedSpends.map((s) => s.merchant), ...seedSkips.map((s) => s.item), seedGoal.name, 'Jacket', 'Dabba', 'UPI Lite', 'UPI', 'PDF'])].sort((a, b) => b.length - a.length);
+const NAMES = [...new Set([...seedSpends.flatMap((s) => [s.merchant, s.item ?? s.merchant]), ...seedSkips.map((s) => s.item), seedGoal.name, 'Jacket', 'Dabba', 'UPI Lite', 'UPI', 'PDF'])].sort((a, b) => b.length - a.length);
 function native(text: string) {
   const rest = NAMES.reduce((t, name) => t.replaceAll(name, ''), text);
   assert.doesNotMatch(rest, /[A-Za-z]/, `English left in: ${text}`);

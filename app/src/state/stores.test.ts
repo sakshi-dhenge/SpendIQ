@@ -9,11 +9,12 @@ const PHONE: Record<string, string> = {
   '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
 };
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
-const { useStore } = await import('./store.ts');
+const { undoable, useStore } = await import('./store.ts');
 const { useAbout } = await import('./about.ts');
 const { useQuestion } = await import('./question.ts');
 const { useJobs } = await import('./jobs.ts');
 const { useDid } = await import('./did.ts');
+const { importMessages } = await import('../core/messageImport.ts');
 const { makeRoom } = await import('../core/plan.ts');
 const { categoryState, goalState, todayState } = await import('../core/money.ts');
 const stores = [useStore, useAbout, useQuestion, useJobs, useDid];
@@ -244,4 +245,21 @@ test('an app left open over the end of the month settles when it comes back to t
   t.mock.timers.setTime(+new Date(2027, 0, 1, 9));
   (globalThis as unknown as { woken: ((state: string) => void)[] }).woken.forEach((f) => f('active'));
   assert.deepEqual(limits(), usual);
+});
+
+test('a refund and the thing bought reach a payment already in the ledger, and one undo covers the whole import', async () => {
+  s().leaveDemo();
+  s().finishSetup(false);
+  s().setReadMessages(true);
+  const at = Date.now() - 3 * 86_400_000;
+  const read = (...rows: [from: string, text: string, at: number][]) => importMessages(useStore.getState, async () => rows.map(([from, text, at]) => ({ from, text, at })));
+  await read(['VM-HDFCBK-S', 'Spent Rs.1249 On HDFC Bank Card 1234 At MYNTRA', at]);
+  const before = s().spends;
+  await read(['VM-MYNTRA-S', 'Shipped: Your Denim Jacket has been shipped.', at + 60_000], ['VM-ICICIT-S', 'MYNTRA refund of Rs 249.00 credited to your ICICI Bank Credit Card XX1234.', Date.now()]);
+  assert.deepEqual(s().spends.map((x) => [x.merchant, x.amount, x.item]), [['Myntra', 1000, 'Denim Jacket']]);
+  assert.equal(categoryState(s().categories.find((c) => c.id === 'shopping')!, s().spends, new Date(at)).spent, 1000);
+  const after = s().spends;
+  const undo = undoable(() => s().importSpends([], undefined, () => before));
+  undo();
+  assert.deepEqual(s().spends, after);
 });

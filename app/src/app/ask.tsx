@@ -17,6 +17,7 @@ import { momentCopy } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { shareCopy } from '../i18n/shared.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { whereCopy } from '../i18n/where.ts';
 import { VoiceBars } from '../moment/VoiceBars.tsx';
 import type { Asked, Said } from '../services/types.ts';
 import { useListen } from '../voice/useListen.ts';
@@ -260,7 +261,7 @@ export default function Ask() {
     <>
       {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
       {done ? <NightButton label={planCopy[reply].undo} onPress={takeBack} /> : null}
-      {[a, ...also].some((x) => x?.open) ? <NightButton label={coachCopy[reply].cards.debit.action} onPress={() => { coach.hush(); router.push('/repeats'); }} /> : null}
+      {[...new Set([a, ...also].flatMap((x) => x?.open ?? []))].map((page) => <NightButton key={page} label={page === '/where' ? whereCopy[reply].all : coachCopy[reply].cards.debit.action} onPress={() => { coach.hush(); router.push(page); }} />)}
       {shopsToo ? <NightButton label={homeCopy[reply].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
     </>
   );

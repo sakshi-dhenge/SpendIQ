@@ -20,7 +20,8 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 - Spending added by saying it: "auto ke 60 diye", with one tap to undo
 - A first run that finds your pay, rent and bills in your bank messages, so there is little to type
 - Spending added from bank and UPI messages, bank statements, UPI Lite screenshots and receipts
-- Monthly budgets, savings goals and a spending calendar
+- Monthly budgets, savings goals, and a calendar shaded by what each day cost against your usual day
+- Where the money went: food apps, online shops, local shops, cabs and the places in each. It knows Indian brands by the names banks use, so "BUNDL TECHNOLOGIES" is Swiggy. Ask "Swiggy pe kitna gaya?" and it answers for Swiggy alone
 - A voice coach in Hindi, English and Marathi
 - Repeat charges, with a word the day before one leaves and the way to cancel it
 - A shopping helper that compares a basket with delivery fees counted, watches a price until it fits your month, and knows when milk is due. Prices are samples until a price service is connected, and it never orders or fills a cart
@@ -28,7 +29,7 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 
 ## Privacy
 
-- Bank messages are read only in our own Android build, only after you allow it, and only on the phone. Messages from phone numbers and one-time passwords are ignored. The shop, amount, date and payment reference are kept, never the text. The APK we share can't read messages at all.
+- Bank messages are read only in our own Android build, only after you allow it, and only on the phone. Messages from phone numbers and one-time passwords are ignored. The shop, amount, date, payment reference and what was bought are kept, never the text. The APK we share can't read messages at all.
 - Budgets, balances and spending history stay on the phone, and Android does not copy them to a Google backup. What you say, type or upload is sent to Sarvam to be read, and so is each sentence it reads aloud, which can include an amount. A price search can carry your usual pack size or shoe size, and nothing else about you.
 - The demo uses made-up data, and transfers to goals are simulated.
 

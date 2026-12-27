@@ -57,6 +57,19 @@ test('going over offers a budget that can cover it, and the month total holds', 
   assert.deepEqual(card.action?.do, { kind: 'do', about: 'food', steps: [{ do: 'move', from: 'shopping', to: 'food', amount: 360, leaves: 1290 }] });
 });
 
+test('a budget that is over is covered as far as another can, the largest first, and says only what is true', () => {
+  const buy = (categoryId: string, amount: number) => ({ id: categoryId, at: '2026-12-26T22:00:00', merchant: 'Big buy', amount, categoryId, source: 'moment' as const });
+  const over = (...spends: Spend[]) => nowCards({ ...l, spends: [...seedSpends, ...spends] }, new Date(DEMO_NOW)).filter((k) => k.kind === 'over');
+  // Shopping has 1,650 free, which covers part of 4,160.
+  const [part, small] = over(buy('food', 5000), buy('travel', 1500));
+  assert.deepEqual([part.id, small.id, part.fraction], ['over-food', 'over-travel', undefined]);
+  assert.equal(part.action?.label, 'Cover ₹1,650 of it from Shopping');
+  assert.ok(!part.body!.includes('stays on plan') && !small.body!.includes('stays on plan'));
+  assert.ok(over(buy('food', 1200))[0].body!.includes('stays on plan'));
+  // Nothing left to lend.
+  assert.deepEqual(over(buy('food', 5000), buy('shopping', 1650), buy('groceries', 5000), buy('travel', 5000)), []);
+});
+
 test('one thing leads and at most two others follow', () => {
   const wishes = ['a', 'b', 'c', 'd'].map((id) => ({ id, addedAt: '', item: id, amount: 200, categoryId: 'shopping', readyAt: '2026-12-26T10:00:00' }));
   const { lead, also } = homeCards({ ...l, wishes }, new Date(DEMO_NOW));

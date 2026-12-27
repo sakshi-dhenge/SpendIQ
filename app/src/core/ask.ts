@@ -11,7 +11,10 @@ import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
 import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState, todayState } from './money.ts';
 import { monthOf } from './month.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
+import { placeOf } from './merchants.ts';
+import { spentWhere, topPlaces } from './where.ts';
 import { plain, serviceFor } from './subscriptions.ts';
+import { whereCopy } from '../i18n/where.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
 export type AskRoute =
@@ -22,7 +25,8 @@ export type AskRoute =
   /** "Auto ke 60 diye." It has happened, so it is added at once. */
   | { kind: 'log'; amount: number; categoryId?: string; item?: string; yesterday?: true }
   | { kind: 'move'; amount: number; from: string; to: string }
-  | { kind: 'spent'; period: Period; categoryId?: string }
+  /** `place` is a brand they named, which is read on the phone. */
+  | { kind: 'spent'; period: Period; categoryId?: string; place?: string }
   /** "Stop telling me about food." A budget's id, or "goal". */
   | { kind: 'quiet'; about: string }
   /** "What did you do for me this week?" */
@@ -42,7 +46,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   does?: { about: string; steps: Step[] };
   hush?: string;
   /** The page where they can do something about it. */
-  open?: '/repeats';
+  open?: '/repeats' | '/where';
   /** One line for each thing, when the answer is a list. */
   lines?: string[];
 };
@@ -162,11 +166,12 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const say = planCopy[lang];
     const [from, to] = span(route.period, now);
     const c = l.categories.find((x) => x.id === route.categoryId);
-    const all = l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to && (c ? x.categoryId === c.id : l.categories.some((k) => k.id === x.categoryId) && !x.repeats));
+    const all = l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to && (route.place ? placeOf(x.merchant)?.name === route.place : c ? x.categoryId === c.id : l.categories.some((k) => k.id === x.categoryId) && !x.repeats));
     const top = [...all].sort((x, y) => y.amount - x.amount)[0];
     return {
-      headline: rupees(all.reduce((n, x) => n + x.amount, 0)), after: say.spent(c && categoryWords(lang, c), say.periods[route.period]), fraction: 0, tone: 'plain',
-      text: say.spentText(all.length, all.length > 1 ? `${top.merchant}, ${rupees(top.amount)}` : undefined),
+      headline: rupees(all.reduce((n, x) => n + x.amount, 0)), after: route.place ? whereCopy[lang].at(route.place, say.periods[route.period]) : say.spent(c && categoryWords(lang, c), say.periods[route.period]), fraction: 0, tone: 'plain',
+      text: say.spentText(all.length, all.length > 1 ? `${route.place ? top.item ?? longDate(new Date(top.at), lang) : top.merchant}, ${rupees(top.amount)}` : undefined),
+      ...(all.length > 0 && route.period === 'this_month' && { open: '/where' as const }),
     };
   }
   if (route.kind === 'did') {
@@ -227,6 +232,8 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       fraction: share,
       tone: 'plain',
       text: t.top.text(words, Math.round(share * 100), categoryWords(lang, second.c), second.n),
+      lines: topPlaces(spentWhere(l.spends, now)).slice(0, 3).map((x) => whereCopy[lang].line(x.name, x.total, whereCopy[lang].times(x.kind, x.count))),
+      open: '/where',
     };
   }
   return {

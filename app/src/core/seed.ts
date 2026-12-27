@@ -3,46 +3,47 @@ import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 /** Made-up December for the demo. Totals: food 5,160, shopping 2,350, groceries 4,100, travel 1,700. */
 export const DEMO_NOW = '2026-12-26T23:04:00';
 
-type Row = [day: number, merchant: string, categoryId: string, amount: number, time: string];
+type Row = [day: number, merchant: string, categoryId: string, amount: number, time: string, item?: string];
 const ROWS: Row[] = [
-  [1, 'Lunch thali', 'food', 180, '13:12'], [1, 'Milk and bread', 'groceries', 180, '19:40'], [1, 'Metro', 'travel', 60, '09:05'],
-  [2, 'Tea and snacks', 'food', 120, '17:20'], [2, 'Metro', 'travel', 60, '09:02'],
-  [4, 'Vegetables', 'groceries', 410, '19:55'], [4, 'Dinner order', 'food', 240, '21:10'],
-  [5, 'Shirt', 'shopping', 899, '16:30'], [5, 'Lunch', 'food', 220, '13:45'], [5, 'Auto', 'travel', 121, '18:15'],
-  [6, 'Weekly groceries', 'groceries', 640, '11:20'], [6, 'Dosa breakfast', 'food', 250, '09:30'],
-  [7, 'Lunch', 'food', 150, '13:08'], [7, 'Metro', 'travel', 60, '09:04'],
-  [8, 'Dinner order', 'food', 280, '20:50'], [8, 'Metro', 'travel', 60, '09:01'],
-  [10, 'Groceries', 'groceries', 380, '19:30'], [10, 'Lunch', 'food', 180, '13:15'],
-  [11, 'Dinner out', 'food', 620, '21:20'], [11, 'Cab', 'travel', 160, '23:05'],
-  [12, 'Kurta', 'shopping', 951, '17:10'], [12, 'Lunch out', 'food', 359, '14:00'],
-  [13, 'Weekly groceries', 'groceries', 720, '11:45'],
-  [14, 'Lunch', 'food', 90, '13:10'], [14, 'Metro', 'travel', 60, '09:03'],
-  [15, 'Dinner order', 'food', 200, '20:45'], [15, 'Metro', 'travel', 60, '09:06'],
-  [17, 'Groceries', 'groceries', 230, '19:50'], [17, 'Lunch', 'food', 140, '13:20'], [17, 'Metro', 'travel', 60, '09:00'],
-  [18, 'Pizza', 'food', 510, '20:30'], [18, 'Cab', 'travel', 180, '22:40'],
-  [19, 'Groceries', 'groceries', 580, '12:10'], [19, 'Cab', 'travel', 380, '16:25'], [19, 'Breakfast', 'food', 160, '09:50'],
-  [20, 'Phone cover', 'shopping', 500, '15:15'], [20, 'Dinner', 'food', 340, '20:40'],
-  [21, 'Metro', 'travel', 60, '09:02'], [21, 'Tea', 'food', 30, '17:05'],
-  [22, 'Groceries', 'groceries', 250, '19:35'], [22, 'Metro', 'travel', 60, '09:05'],
-  [23, 'Dinner order', 'food', 281, '21:00'], [23, 'Cab', 'travel', 259, '19:10'],
-  [24, 'Groceries', 'groceries', 400, '18:20'], [24, 'Dinner', 'food', 330, '21:15'],
-  [25, 'Sweet shop', 'food', 480, '16:05'], [25, 'Groceries', 'groceries', 310, '11:30'], [25, 'Metro', 'travel', 60, '10:10'],
+  [1, 'Udupi Café', 'food', 180, '13:12', 'Lunch thali'], [1, 'Shree Kirana', 'groceries', 180, '19:40', 'Milk and bread'], [1, 'Metro', 'travel', 60, '09:05'],
+  [2, 'Tea stall', 'food', 120, '17:20', 'Tea and snacks'], [2, 'Metro', 'travel', 60, '09:02'],
+  [4, 'Vegetable market', 'groceries', 410, '19:55'], [4, 'Swiggy', 'food', 240, '21:10', 'Dinner'],
+  [5, 'Myntra', 'shopping', 899, '16:30', 'Shirt'], [5, 'Zomato', 'food', 220, '13:45', 'Lunch'], [5, 'Rapido', 'travel', 121, '18:15', 'Auto'],
+  [6, 'DMart', 'groceries', 640, '11:20', 'Weekly groceries'], [6, 'Dosa Corner', 'food', 250, '09:30', 'Breakfast'],
+  [7, 'Zomato', 'food', 150, '13:08', 'Lunch'], [7, 'Metro', 'travel', 60, '09:04'],
+  [8, 'Swiggy', 'food', 280, '20:50', 'Dinner'], [8, 'Metro', 'travel', 60, '09:01'],
+  [10, 'Blinkit', 'groceries', 380, '19:30'], [10, 'Swiggy', 'food', 180, '13:15', 'Lunch'],
+  [11, 'Punjabi Dhaba', 'food', 620, '21:20', 'Dinner out'], [11, 'Uber', 'travel', 160, '23:05'],
+  [12, 'AJIO', 'shopping', 951, '17:10', 'Kurta'], [12, 'Burger King', 'food', 359, '14:00', 'Lunch out'],
+  [13, 'DMart', 'groceries', 720, '11:45', 'Weekly groceries'],
+  [14, 'Udupi Café', 'food', 90, '13:10', 'Lunch'], [14, 'Metro', 'travel', 60, '09:03'],
+  [15, 'Zomato', 'food', 200, '20:45', 'Dinner'], [15, 'Metro', 'travel', 60, '09:06'],
+  [17, 'Blinkit', 'groceries', 230, '19:50'], [17, 'Udupi Café', 'food', 140, '13:20', 'Lunch'], [17, 'Metro', 'travel', 60, '09:00'],
+  [18, 'Swiggy', 'food', 510, '20:30', 'Pizza'], [18, 'Uber', 'travel', 180, '22:40'],
+  [19, 'BigBasket', 'groceries', 580, '12:10'], [19, 'Ola', 'travel', 380, '16:25'], [19, 'Dosa Corner', 'food', 160, '09:50', 'Breakfast'],
+  [20, 'Amazon', 'shopping', 500, '15:15', 'Phone cover'], [20, 'Swiggy', 'food', 340, '20:40', 'Dinner'],
+  [21, 'Metro', 'travel', 60, '09:02'], [21, 'Tea stall', 'food', 30, '17:05'],
+  [22, 'Blinkit', 'groceries', 250, '19:35'], [22, 'Metro', 'travel', 60, '09:05'],
+  [23, 'Swiggy', 'food', 281, '21:00', 'Dinner'], [23, 'Uber', 'travel', 259, '19:10'],
+  [24, 'Zepto', 'groceries', 400, '18:20'], [24, 'Zomato', 'food', 330, '21:15', 'Dinner'],
+  [25, 'Sweet shop', 'food', 480, '16:05'], [25, 'Blinkit', 'groceries', 310, '11:30'], [25, 'Metro', 'travel', 60, '10:10'],
 ];
 
 const day = (n: number, time: string) => `2026-12-${String(n).padStart(2, '0')}T${time}:00`;
 const SOURCES = ['sms', 'statement', 'sms', 'upi_lite', 'receipt'] as const;
 
 export const seedSpends: Spend[] = [
-  ...ROWS.map(([d, merchant, categoryId, amount, time], i): Spend => ({
+  ...ROWS.map(([d, merchant, categoryId, amount, time, item], i): Spend => ({
     id: `demo-${i}`,
     at: day(d, time),
     merchant,
     categoryId,
     amount,
     source: SOURCES[i % SOURCES.length],
+    ...(item && { item }),
     needsReview: merchant === 'Sweet shop',
     // Three flatmates bought this one together, so 580 is one part of it.
-    ...(d === 19 && merchant === 'Groceries' && { shared: { paid: 1740, people: 3 } }),
+    ...(d === 19 && merchant === 'BigBasket' && { shared: { paid: 1740, people: 3 } }),
   })),
   { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', repeats: true },
   { id: 'demo-r2', at: day(9, '08:00'), merchant: 'Music plan', categoryId: 'other', amount: 119, source: 'sms', repeats: true },

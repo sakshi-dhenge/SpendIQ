@@ -57,7 +57,11 @@ const en = {
       why: 'It happens',
       title: (w: W, by: number) => `${w.name} is ${rupees(by)} over`,
       cover: (from: W, free: number) => `${from.name} has ${rupees(free)} free. Use some of it and your month stays on plan.`,
+      /** The month as a whole is already over, so nothing is said about it. */
+      covers: (from: W, free: number) => `${from.name} has ${rupees(free)} free, enough to cover this one.`,
+      part: (from: W, free: number) => `${from.name} has ${rupees(free)} free. That covers part of it.`,
       coverFrom: (from: W) => `Cover it from ${from.name}`,
+      coverPart: (from: W, amount: number) => `Cover ${rupees(amount)} of it from ${from.name}`,
     },
     /** Just ahead of a habit, when that budget is low. */
     risk: {
@@ -200,7 +204,10 @@ const hi: CoachCopy = {
       why: 'हो जाता है',
       title: (w, by) => `${w.budget} ${rupees(by)} ज़्यादा हो गया`,
       cover: (w, n) => `${w.budgetOf} में ${rupees(n)} बचे हैं। उसमें से थोड़ा ले लें तो महीना प्लान पर रहेगा।`,
+      covers: (w, n) => `${w.budgetOf} में ${rupees(n)} बचे हैं। इतने में यह पूरा हो जाएगा।`,
+      part: (w, n) => `${w.budgetOf} में ${rupees(n)} बचे हैं। इससे कुछ हिस्सा पूरा हो जाएगा।`,
       coverFrom: (w) => `${w.budgetOf} से लें`,
+      coverPart: (w, n) => `${w.budgetOf} से ${rupees(n)} लें`,
     },
     risk: {
       why: { late_orders: 'आपके ऑर्डर का यही वक़्त होता है', weekend_shopper: 'शॉपिंग अक्सर वीकेंड पर होती है' },
@@ -334,7 +341,10 @@ const mrCopy: CoachCopy = {
       why: 'होतं असं',
       title: (w, by) => `${w.budget} ${rupees(by)} जास्त झालं`,
       cover: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} शिल्लक आहेत. त्यातले थोडे घेतले तर महिना प्लॅनवर राहील.`,
+      covers: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} शिल्लक आहेत. तेवढ्यात हे भरून निघेल.`,
+      part: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} शिल्लक आहेत. त्यातून थोडं भरून निघेल.`,
       coverFrom: (w) => `${w.budgetOf}मधून घ्या`,
+      coverPart: (w, n) => `${w.budgetOf}मधून ${rupees(n)} घ्या`,
     },
     risk: {
       why: { late_orders: 'ही तुमची नेहमीची ऑर्डरची वेळ', weekend_shopper: 'शॉपिंग बहुतेक वीकेंडला होते' },

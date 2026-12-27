@@ -4,6 +4,7 @@ import { clock, rupees, shortDate } from '../core/format.ts';
 import type { Category, Skip, Spend } from '../core/types.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { whereCopy } from '../i18n/where.ts';
 import { useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { CategoryBadge, SavedBadge, T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -25,7 +26,8 @@ export function SpendRow({ s, category, withDate }: { s: Spend; category?: Categ
       <CategoryBadge icon={category?.icon ?? 'other'} />
       <View style={{ flex: 1 }}>
         <T w="m" numberOfLines={1}>{s.merchant}</T>
-        <T size="small" color={c.sub}>{`${withDate ? `${shortDate(d, lang)}, ` : ''}${s.source === 'plan' ? '' : `${clock(d, lang)}, `}${copy.spend.from[s.source]}`}</T>
+        <T size="small" color={c.sub}>{`${s.item ? `${s.item}, ` : ''}${withDate ? `${shortDate(d, lang)}, ` : ''}${s.source === 'plan' ? '' : `${clock(d, lang)}, `}${copy.spend.from[s.source]}`}</T>
+        {s.refunded ? <T size="small" color={c.saved}>{whereCopy[lang].back(s.refunded.amount)}</T> : null}
         {s.shared ? <T size="small" color={c.sub}>{know.part(s.shared.paid, s.shared.people)}</T> : null}
       </View>
       <T w="m">{rupees(s.amount)}</T>

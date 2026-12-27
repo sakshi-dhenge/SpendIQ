@@ -68,7 +68,8 @@ and the two full screens where you talk to it (Ask and the first run). Cards ins
 - **One idea leads each screen:** the answer at large size, then the reason, then one action.
 - **Motion explains a change.** It is smooth and springy, moves one thing into the next, never delays a tap, and respects
   reduced motion. Prefer something the person can touch over a static chart.
-- **Colour carries meaning:** green is saved, amber is under 20% left. The rest is ink on light grey.
+- **Colour carries meaning:** green is saved, amber is under 20% left, and violet is how much was spent (the calendar's days and "Where it
+  went"). The rest is ink on light grey.
 - **The phone draws what sits at the top:** a Live Update on Android 16 and later, the Dynamic Island on iPhone. Never
   draw around the camera ourselves. The amount there stays about six characters. Our own pill is for older phones and web.
 - Charts, icons and voice bars are hand-built. Tokens are in `src/ui/tokens.ts`, the icon in `assets/icon.svg`.

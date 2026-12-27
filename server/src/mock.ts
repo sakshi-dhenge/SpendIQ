@@ -12,7 +12,7 @@ const SAMPLE_ANSWERS: Record<Topic, string> = {
 };
 
 /**
- * Made-up. The hint picks the category and is never returned. The 23 December cab is also in the app's demo month,
+ * Made-up. The hint picks the category and is never returned. The 23 December Uber is also in the app's demo month,
  * so importing the statement there shows one payment being counted once.
  */
 const SAMPLES: Record<DocumentKind, Row[]> = {
@@ -21,7 +21,7 @@ const SAMPLES: Record<DocumentKind, Row[]> = {
     { at: '2026-12-20', merchant: 'Zomato', amount: 367, ref: '635402917730', hint: 'food' },
     { at: '2026-12-21', merchant: 'Myntra', amount: 1299, ref: '635511846205', hint: 'shopping' },
     { at: '2026-12-22', merchant: 'Rahul Patil', amount: 750, ref: '635620493318', hint: '' },
-    { at: '2026-12-23', merchant: 'Cab', amount: 259, ref: '635718250946', hint: 'cab' },
+    { at: '2026-12-23', merchant: 'Uber', amount: 259, ref: '635718250946', hint: 'cab' },
     { at: '2026-12-24', merchant: 'Indian Oil', amount: 600, ref: '635809374162', hint: 'petrol' },
   ],
   upi_lite: [

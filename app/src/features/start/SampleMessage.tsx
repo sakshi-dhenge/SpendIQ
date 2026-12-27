@@ -7,7 +7,7 @@ import { c, font } from '../../ui/tokens.ts';
 
 /** An invented message. The words we keep turn black, and the rest fades. */
 const WORDS: [string, true?][] = [
-  ['Rs.'], ['281', true], ['sent'], ['to'], ['Dinner order', true], ['on'], ['23 Dec', true], ['UPI'], ['Ref'], ['635712840096', true],
+  ['Rs.'], ['281', true], ['sent'], ['to'], ['SWIGGY', true], ['on'], ['23 Dec', true], ['UPI'], ['Ref'], ['635712840096', true],
   ['Avl'], ['Bal'], ['Rs.18,240.'], ['Not'], ['you?'], ['Call'], ['1800'], ['000'], ['000'],
 ];
 

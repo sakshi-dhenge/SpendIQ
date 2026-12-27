@@ -58,7 +58,8 @@ type Actions = {
   /** Undoes one choice by its id. Another card may have added something since. */
   takeBack(how: 'skip' | 'wait' | 'buy', id: string): void;
   dropWish(id: string): void;
-  importSpends(s: Spend[], readAt?: number): { added: number; duplicates: number };
+  /** `settle` then puts refunds and the things bought on the payments they belong to. */
+  importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
   /** Counts only their part of a payment. Without `people`, the whole of it counts again. */
   share(id: string, people?: number): void;
@@ -240,12 +241,11 @@ export const useStore = create<Data & Actions>()(
       takeBack: (how, gone) =>
         set((s) => (how === 'skip' ? undoSkip(s, gone) : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
-      importSpends: (incoming, readAt) => {
+      importSpends: (incoming, readAt, settle = (rows) => rows) => {
         const { spends, messagesReadAt } = get();
         const r = mergeSpends(spends, incoming);
-        if (r.ledger !== spends || readAt !== undefined) {
-          set({ spends: r.ledger === spends ? spends : fillPlans(r.ledger, spends.length), messagesReadAt: readAt ?? messagesReadAt });
-        }
+        const rows = settle(r.ledger === spends ? spends : fillPlans(r.ledger, spends.length));
+        if (rows !== spends || readAt !== undefined) set({ spends: rows, messagesReadAt: readAt ?? messagesReadAt });
         return { added: r.added.length, duplicates: r.duplicates.length };
       },
       resolvePayment: (first, second, same) => {
