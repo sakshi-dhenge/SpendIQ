@@ -8,15 +8,15 @@ import { looseOf, type Loose, type Split, type SplitPlace } from '../core/where.
 import { categoryWords } from '../i18n/words.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { type IconName } from '../ui/Icon.tsx';
-import { Chip, COLUMN, Row, T, Tap } from '../ui/kit.tsx';
+import { Badge, Chip, COLUMN, Row, T, Tap } from '../ui/kit.tsx';
+import type { SolidName } from '../ui/Solid.tsx';
 import { c, partColour } from '../ui/tokens.ts';
 import { OpenRow, Unfold } from './Open.tsx';
 
-const LOOK: Record<Loose, IconName> = { health: 'heart', fun: 'ticket', bills: 'bills', people: 'user', cash: 'cash', local: 'store', unsorted: 'search' };
 /** The picture for a payment no budget covers. */
-export const looseIcon = (s: Spend): IconName => LOOK[looseOf(s) ?? 'unsorted'];
-const colourOf = (id: string) => partColour[id] ?? partColour.local;
+export const looseBadge = (s: Spend) => <Badge icon={looseOf(s) ?? 'unsorted'} />;
+/** A budget the person made themselves takes the colour of its icon, as its tile does. */
+const colourOf = (id: string, categories: Category[]) => partColour[id] ?? partColour[categories.find((k) => k.id === id)?.icon ?? 'local'] ?? partColour.local;
 
 function useNames(categories: Category[]) {
   const { lang } = useCopy();
@@ -25,21 +25,20 @@ function useNames(categories: Category[]) {
 }
 
 /** The whole month as one thin line. Parts too small to see still get a sliver, so nothing disappears. */
-export function SplitBar({ rows, height = 8 }: { rows: Split; height?: number }) {
+export function SplitBar({ rows, categories, height = 8 }: { rows: Split; categories: Category[]; height?: number }) {
   const all = rows.reduce((n, r) => n + r.total, 0);
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', height, gap: 3 }}>
-      {rows.map((r) => <View key={r.id} style={{ flexGrow: Math.max(r.total / all, 0.012), flexBasis: 0, borderRadius: height / 2, backgroundColor: colourOf(r.id) }} />)}
+      {rows.map((r) => <View key={r.id} style={{ flexGrow: Math.max(r.total / all, 0.012), flexBasis: 0, borderRadius: height / 2, backgroundColor: colourOf(r.id, categories) }} />)}
     </View>
   );
 }
 
 export type Move = (p: SplitPlace, categoryId: string, name: string, kind?: Finance) => void;
 
-const signs: Record<Apart, IconName> = { invest: 'target', loan: 'bank', insurance: 'shield', subscription: 'repeat' };
 const finance: Finance[] = ['invest', 'loan', 'insurance'];
 
-/** What it went on. Opens to the places. A part of the bar is named by its colour, and what is kept apart by a picture. */
+/** What it went on. Opens to the places. */
 export function SplitRow({ row, all, categories, first, onMove }: { row: Split[number]; all?: number; categories: Category[]; first?: boolean; onMove: Move }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
@@ -47,13 +46,14 @@ export function SplitRow({ row, all, categories, first, onMove }: { row: Split[n
   const nameOf = useNames(categories);
   const apart = all === undefined ? row.id as Apart : undefined;
   const name = apart ? say.apart[apart] : nameOf(row.id);
+  const icon = apart === 'subscription' ? 'repeat' : apart ?? categories.find((k) => k.id === row.id)?.icon ?? (row.id as SolidName);
   const rest = row.places.length - 2;
   const share = all ? Math.round((row.total / all) * 100) : undefined;
   const percent = share === undefined ? '' : share ? share + '%' : '<1%';
   return (
     <OpenRow
       first={first} open={open} onPress={() => setOpen(!open)} label={[name, rupees(row.total), percent].filter(Boolean).join(', ')}
-      icon={apart ? signs[apart] : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colourOf(row.id) }} />}
+      icon={<Badge icon={icon} saved={apart === 'invest'} />}
       title={name}
       note={apart ? undefined : <T size="small" color={c.sub} numberOfLines={1}>{row.id === 'unsorted' ? say.included : row.places.slice(0, 2).map((p) => p.name).join(', ') + (rest > 0 ? ' +' + rest : '')}</T>}
       right={(
@@ -109,10 +109,10 @@ export function SplitTop({ rows, categories }: { rows: Split; categories: Catego
   const { lang } = useCopy();
   const alone = rows.length > 4 ? rows.slice(0, 3) : rows;
   const rest = rows.slice(alone.length);
-  const parts = [...alone.map((r) => ({ id: r.id, name: nameOf(r.id), total: r.total, colours: [colourOf(r.id)] })), ...(rest.length ? [{ id: 'rest', name: whereCopy[lang].rest, total: rest.reduce((n, r) => n + r.total, 0), colours: rest.slice(0, 3).map((r) => colourOf(r.id)) }] : [])];
+  const parts = [...alone.map((r) => ({ id: r.id, name: nameOf(r.id), total: r.total, colours: [colourOf(r.id, categories)] })), ...(rest.length ? [{ id: 'rest', name: whereCopy[lang].rest, total: rest.reduce((n, r) => n + r.total, 0), colours: rest.slice(0, 3).map((r) => colourOf(r.id, categories)) }] : [])];
   return (
     <View style={{ gap: 14 }}>
-      <SplitBar rows={rows} />
+      <SplitBar rows={rows} categories={categories} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
         {parts.map((p) => (
           <View key={p.id} style={{ width: '50%', flexDirection: 'row', gap: 8, paddingRight: 8 }}>

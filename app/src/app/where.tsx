@@ -37,7 +37,7 @@ export default function WherePage() {
       <Total value={all} label={say.spentIn(monthName(t, lang))} />
       {rows.length ? (
         <View style={{ gap: 12, paddingTop: 16 }}>
-          <SplitBar rows={rows} />
+          <SplitBar rows={rows} categories={categories} />
           {budgeted < all ? <T size="small" color={c.sub}>{say.budgets(budgeted)}</T> : null}
         </View>
       ) : <T color={c.sub}>{say.none}</T>}

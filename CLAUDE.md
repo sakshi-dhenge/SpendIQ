@@ -62,25 +62,29 @@ When you find a bolder idea that only an app that knows this person could have, 
 ## Taste
 
 White, airy and precise, under a sky. The top of Home is the sky of this part of the day: morning, afternoon, evening or
-night. When it talks with someone (Ask, the first run, asking for a goal) the sky fills the page, and it opens out of the
-microphone. Black is only for speaking over something else: the capsule, its card, the live alert and notifications.
+night, and they can talk to the coach right there: a short answer stays under the amount. When it needs the page (Ask, the
+first run, asking for a goal) the sky fills it, and it opens out of the microphone. Black is only for speaking over
+something else: the capsule, its card, the live alert and notifications.
 
 - **Money is always the month's.** Say what is left this month, or what a purchase leaves. Never an amount for a day or a
   week, and never "days of money". `lang.test.ts` and `words.test.ts` fail if one comes back.
 - **Never a template.** If a screen could sit in any finance app, it isn't done. No grids of equal cards, pie charts,
-  emoji icons, grey tiles behind icons, confetti, streaks or badges.
+  emoji icons, confetti, streaks or badges.
 - **One idea leads each screen:** the answer at large size, then the reason, then one action.
-- **Clean before clever.** Show the fewest numbers that answer the question, and let a tap bring the rest. When a screen feels
-  full, take something away before making it smaller. Lists are open rows with hairlines, 24 px from the edge. One surface per
-  page may be tinted, by the sky, for the one thing that needs an answer.
+- **Clean before clever.** Show the fewest numbers that answer the question, and let a tap bring the rest. When a screen
+  feels full, take something away before making it smaller. Lists are open rows with hairlines, 24 px from the edge. On
+  Home the goal's picture and the smaller suggestions sit in plain white cards. One surface per page may be tinted, by the
+  sky, for the one thing that needs an answer.
 - **Motion explains a change.** It is smooth and springy, moves one thing into the next, never delays a tap, and respects
   reduced motion. Prefer something the person can touch over a static chart. Animate transforms and
   opacity on the UI thread, let every movement come to rest, and let changes be seen: a spend said out loud leaves the number
   on Home as the page comes back (`useWhenSeen`).
-- **One drawing runs through it: fine ticks.** They are the month on Home, the voice while someone speaks, and then the answer.
-- **Colour carries meaning:** green is saved, amber is under 20% left. On the calendar a costlier day is a bigger, deeper mint
-  bubble, and its amount waits for a tap. "Where it went" gives food, groceries, shopping and travel a colour each (`partColour`)
-  and greys to the rest. Everything else is ink on white. No dark or heavy colour blocks.
+- **One drawing runs through it: fine ticks.** They are the month on a budget's own page, the voice while someone speaks,
+  and then the answer. Home has no chart and no bars.
+- **Colour carries meaning:** green is saved, amber is under 20% left. On the calendar a costlier day is a bigger, deeper
+  mint bubble, and its amount waits for a tap. "Where it went" gives food, groceries, shopping and travel a colour each
+  (`partColour`) and greys to the rest. A payment or a budget has a solid icon on a light tile of the same colour
+  (`Badge`). Everything else is ink on white. No dark or heavy colour blocks.
 - **The phone draws what sits at the top:** a Live Update on Android 16 and later, the Dynamic Island on iPhone. Never
   draw around the camera ourselves. The amount there stays about six characters. Our own pill is for older phones and web.
 - Type is Figtree, with Anek Devanagari for Hindi and Marathi. Charts, icons and ticks are hand-built. Tokens are in

@@ -98,11 +98,11 @@ export function OpenRow({ icon, title, note, right, open, onPress, first, label,
   const say = (x: ReactNode, big: boolean) => (typeof x === 'string' ? big ? <T w="m" style={{ letterSpacing: -0.15 }}>{x}</T> : <T size="small" color={c.sub}>{x}</T> : x);
   return (
     <View style={{ flexDirection: 'row', gap: 16 }}>
-      {icon ? <View style={{ width: 24, height: 60, alignItems: 'center', justifyContent: 'center' }}>{typeof icon === 'string' ? <Icon name={icon as IconName} size={23} /> : icon}</View> : null}
+      {icon ? <View style={{ minWidth: 24, height: 60, alignItems: 'center', justifyContent: 'center' }}>{typeof icon === 'string' ? <Icon name={icon as IconName} size={23} /> : icon}</View> : null}
       <View style={{ flex: 1, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: c.edge }}>
         <Tap
           disabled={!onPress} onPress={onPress} accessibilityLabel={label} accessibilityHint={hint} accessibilityState={onPress ? { expanded: open } : undefined} aria-expanded={onPress ? open : undefined}
-          hitSlop={icon ? { left: 40 } : undefined}
+          hitSlop={icon ? { left: 52 } : undefined}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 13 }}>
           <View style={{ flex: 1, gap: 1 }}>{say(title, true)}{note ? say(note, false) : null}</View>
           {right}
