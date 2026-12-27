@@ -1,0 +1,54 @@
+# What we learned
+
+Feedback from using the app, and mistakes that cost us time. Read it before changing a screen, and add to it when something
+new comes up: what happened in one line, then the rule. [CLAUDE.md](../CLAUDE.md) holds the goals and the taste. This file
+holds the reasons.
+
+## Feedback on the app
+
+| What was said | The rule now |
+|---|---|
+| "Why is there a − in amounts? It is obvious they are spends." | No minus signs. An amount says what it is in words: "₹840 left", "₹3,400 over". A bare number gets read as money spent. |
+| "The move to options take too much space. Be smart about what matters." | Never a wall of chips. Show the four or five likely choices as one line of icons, with the current one marked. The rest wait under "Other". |
+| "Home doesn't feel cohesive or elegant." | One look for every page: the same sky behind it, the same soft white cards, the same coloured icon for a budget everywhere it appears. A page with its own style looks like another app. |
+| "The clicks in the calendar aren't polished." | A tap needs an answer the eye can follow. The ring travels to the day, the list comes from the side you moved to, and nothing below it jumps. Sliding a finger works wherever tapping does. |
+| "This for today, cost numbers… cringe to read." | Money is always the month's. No amount per day or per week. |
+| "Why ask the user and burden them?" | Sort and guess first, and let them correct it. One correction covers every later payment to that place. |
+| "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
+| "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
+| "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
+| "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The month is fine ticks, and the time of day sets the sky. |
+| "Too much clutter on the screen." | Before adding something, take something away. |
+| "Not over engineered. The main things should be smooth and work." | Finish the main paths before any rare case. |
+
+## How we work
+
+- **The person using it outranks a review.** Our reviewers scored Home 9 out of 10 on the same day it was called "not elegant".
+  A score says a screen has no obvious fault. It doesn't say it feels right.
+- **Show something that can be touched, early.** A still picture hid that the calendar felt rough. For a change of look, make a
+  small prototype with real motion before rebuilding pages.
+- **Test the bad month.** Our sample month behaves well, so every picture looked fine. A real first month has guessed budgets,
+  several of them overspent, and payments with odd names. Look at each screen in that state too (`home` overspent, an empty
+  month, long Hindi words, a small phone).
+- **When every budget is over, the budgets are wrong.** Say that our first guess was off and offer what they usually spend.
+- **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
+- **Say what is not done.** "Tested on the web" and "tested on a phone" are different claims.
+
+## Traps in the code
+
+- **A height handed back to `auto` after an animation sticks on Android.** The row that grew stays under the next one. Keep the
+  measured height and let it follow its content (`features/Open.tsx`).
+- **Reanimated's `*_SYNCHRONOUSLY_UPDATE_UI_PROPS` flags stay off.** They can make a `Pressable` inside a moving view drop taps.
+- **Reanimated's `entering` on the web takes a view out of the layout**, so its parent shrinks. Use `Rise` in `ui/night.tsx`.
+- **Animate transforms and opacity, not width or height.** A hundred ticks are one path under a sliding window for this reason.
+- **A page that stays mounted under another one keeps its Back handler.** Register it only while the page is focused.
+- **Loops that never end keep the screen drawing.** Every movement comes to rest, the clouds too.
+- **Devanagari sits higher than Latin and is cut at the top.** `T` in `ui/kit.tsx` corrects both, so never use a bare `Text`.
+- **A disabled button needs to look disabled.** The press animation once overwrote its opacity.
+
+## Machines and phones
+
+- Keep scripts, seeds and pictures out of `/tmp`. A restart deleted all of ours.
+- Never run tests beside an Android build on a 16 GB Mac. Both slow to a crawl, and the build can die.
+- On someone's own phone, open and read only SpendIQ. Don't dump the system's own screens: it can restart the display.
+- Wireless debugging takes a new port after a restart, so look the phone up again before saying it is unreachable.

@@ -6,6 +6,9 @@ spend, and helps them put money into what is worth it to them and save the rest.
 It is our entry for "Save More Money" in the Sarvam Year-End Hackathon, which closes at 12 AM IST on 30 December 2026.
 Judges look at whether it works, how deeply it uses Sarvam, usefulness, originality and polish.
 
+Read [docs/LEARNINGS.md](docs/LEARNINGS.md) before changing a screen. It holds the feedback we got and the mistakes we made.
+Add to it when either happens again.
+
 ## What we are aiming for
 
 - **For the person:** they are 22 to 30, salaried, and hear about small spends after the money is gone. Success is that
