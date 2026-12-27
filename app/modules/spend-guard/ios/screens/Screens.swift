@@ -134,6 +134,8 @@ final class Screens: XCTestCase {
 
     openSampleMonth()
     app.terminate()
+    // The simulator took over a minute to start watching for the app.
+    pause(100)
     XCUIDevice.shared.press(.home)
     pause(2)
     XCUIDevice.shared.press(.home)

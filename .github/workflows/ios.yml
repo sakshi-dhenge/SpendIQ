@@ -99,12 +99,20 @@ jobs:
           # Shortcuts takes minutes to list the actions of a new app, and starts only once it is opened.
           xcrun simctl launch "$phone" com.apple.shortcuts
 
-      - name: Photograph the budget
+      # First, because Shortcuts lists the action most reliably on a phone where little else has run.
+      - name: Make the Shortcuts automation
         run: |
           node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
           ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
           TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
-            -skip-testing:Screens/Screens/testTwoAtOnce -destination "id=$PHONE" 2>&1 \
+            -only-testing:Screens/Screens/testShortcuts -retry-tests-on-failure -test-iterations 2 -destination "id=$PHONE" 2>&1 \
+            | tee "$OUT/test-shortcuts.log" | grep -E "error:|Test Case|\*\* TEST"
+
+      - name: Photograph the budget
+        if: success() || failure()
+        run: |
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+            -skip-testing:Screens/Screens/testTwoAtOnce -skip-testing:Screens/Screens/testShortcuts -destination "id=$PHONE" 2>&1 \
             | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
 
       # iOS shows its minimal layout only when two apps have an activity, so install a renamed copy as the second one.
@@ -129,7 +137,7 @@ jobs:
         if: always()
         run: |
           xcrun simctl spawn "$PHONE" log show --last 40m --style compact --predicate \
-            '(process == "SpendIQ" AND eventMessage CONTAINS "SpendIQ fixture") OR (process == "liveactivitiesd" AND eventMessage CONTAINS "spendiq") OR (process IN {"siriactionsd", "BackgroundShortcutRunner"} AND eventMessage CONTAINS[c] "trigger")' > "$OUT/phone.log" || true
+            '(process == "SpendIQ" AND eventMessage CONTAINS "SpendIQ fixture") OR (process == "liveactivitiesd" AND eventMessage CONTAINS "spendiq") OR (process IN {"siriactionsd", "BackgroundShortcutRunner"} AND (eventMessage CONTAINS[c] "trigger" OR eventMessage CONTAINS[c] "spendiq"))' > "$OUT/phone.log" || true
 
       # A tenth of the size, with no loss you can see.
       - name: Shrink the pictures
