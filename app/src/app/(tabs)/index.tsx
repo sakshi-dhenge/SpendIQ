@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,16 +24,19 @@ import { useJobs } from '../../state/jobs.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { goalIcon } from '../../ui/goalIcon.ts';
 import { Disc, Icon } from '../../ui/Icon.tsx';
-import { Bar, Button, T, Tap } from '../../ui/kit.tsx';
+import { Button, feedback, T, Tap } from '../../ui/kit.tsx';
+import { Level } from '../../ui/Level.tsx';
 import { Rolling } from '../../ui/Rolling.tsx';
 import { c } from '../../ui/tokens.ts';
+import { useWhenSeen } from '../../ui/useWhenSeen.ts';
 
 const SIDE = 24;
 /** The height the page was drawn for. A taller phone gets more sky, a shorter one less. */
 const DRAWN = 754;
 
 export default function Home() {
-  const s = useStore();
+  // A spend added by voice is seen leaving the month once the page is back in view.
+  const s = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = homeCopy[lang];
   const t = useNow();
@@ -56,6 +59,8 @@ export default function Home() {
   const [read, setRead] = useState<{ day: number; spent: number }>();
   const question = useHomeQuestion(found.lead ? [found.lead] : [], t);
   const pace = useMemo(() => paceOf(s.categories, s.spends, t), [s.categories, s.spends, t.getTime()]);
+  const before = useRef(pace.left);
+  useEffect(() => { if (before.current !== pace.left) feedback('tick'); before.current = pace.left; }, [pace.left]);
   if (!s.ready) return <Redirect href="/setup" />;
 
   const all = [...(found.lead ? [found.lead] : []), ...found.also];
@@ -99,7 +104,7 @@ export default function Home() {
           {question ? <Question now={t} /> : null}
         </View>
         <View style={{ paddingHorizontal: SIDE, paddingTop: 12 }}>
-          <Goal now={t} />
+          <Goal now={t} width={page.width - SIDE * 2 - 44 - 14} />
           <Also cards={asks ? all.slice(0, 2) : all.filter((k) => k !== lead)} onPick={(k: NowCard) => { setPicked(k.id); }} />
         </View>
       </Animated.ScrollView>
@@ -108,8 +113,8 @@ export default function Home() {
   );
 }
 
-function Goal({ now }: { now: Date }) {
-  const { goal, skips } = useStore();
+function Goal({ now, width }: { now: Date; width: number }) {
+  const { goal, skips } = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = homeCopy[lang];
   const has = hasGoal(goal);
@@ -123,7 +128,7 @@ function Goal({ now }: { now: Date }) {
             <T w="s" numberOfLines={1} style={{ flexShrink: 1, letterSpacing: -0.15 }}>{goal.name}</T>
             <T w="s" color={c.saved} style={{ letterSpacing: -0.15 }}>{g.left > 0 ? say.arrives(g.arrivesOn) : say.goalDone}</T>
           </View>
-          <Bar fraction={g.fraction} color={c.saved} />
+          <Level fraction={g.fraction} width={width} color={c.saved} delay={420} />
         </View>
       ) : (
         <>

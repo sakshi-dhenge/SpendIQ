@@ -5,6 +5,7 @@ import { ReadError } from '../moment/ReadError.tsx';
 import { useSaved } from '../moment/saved.ts';
 import { startGuardSync } from '../guard/sync.ts';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useAppFonts } from '../ui/fonts.ts';
 import { NudgeBanner } from '../features/NudgeBanner.tsx';
@@ -17,6 +18,10 @@ import { c } from '../ui/tokens.ts';
 /** Puts Home beneath whatever a link opens, so the budget card never sits over an empty page and closing it leads somewhere. */
 export const unstable_settings = { anchor: '(tabs)' };
 
+// The first thing they see after the icon is a finished page, never an empty one.
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 220, fade: true });
+
 const stores = [useStore.persist, useAbout.persist];
 
 export default function Layout() {
@@ -25,6 +30,12 @@ export default function Layout() {
   const ready = fonts && status === 'ready';
   useEffect(startGuardSync, []);
   useNudgeTaps(ready);
+  const shown = ready || status === 'failed';
+  useEffect(() => {
+    if (!shown) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hideAsync()));
+    return () => cancelAnimationFrame(id);
+  }, [shown]);
   if (status === 'failed') return <ReadError retry={retry} />;
   if (!ready) return null;
   return (

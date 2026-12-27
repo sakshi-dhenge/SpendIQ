@@ -45,11 +45,11 @@ export function Sky({ part, scroll }: { part: DayPart; scroll?: SharedValue<numb
   return (
     <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, page]}>
-        {last && last !== part ? <Image source={SKIES[last].sky} resizeMode="stretch" style={fill} /> : null}
+        {last && last !== part ? <Image source={SKIES[last].sky} resizeMode="stretch" fadeDuration={0} style={fill} /> : null}
         <Animated.View style={[StyleSheet.absoluteFill, arrive]}>
           <View style={{ position: 'absolute', top: -ABOVE, left: 0, right: 0, height: ABOVE + 1, backgroundColor: top }} />
-          <Image source={sky} resizeMode="stretch" style={fill} />
-          {width ? <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: -spare, width: width + spare * 2 }, drift]}><Image source={clouds} resizeMode="stretch" style={fill} /></Animated.View> : null}
+          <Image source={sky} resizeMode="stretch" fadeDuration={0} style={fill} />
+          {width ? <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: -spare, width: width + spare * 2 }, drift]}><Image source={clouds} resizeMode="stretch" fadeDuration={0} style={fill} /></Animated.View> : null}
         </Animated.View>
       </Animated.View>
     </View>

@@ -11,6 +11,7 @@
       "bundleIdentifier": "com.spendiq.app",
       "infoPlist": {
         "NSSupportsLiveActivities": true,
+        "CADisableMinimumFrameDurationOnPhone": true,
         "UIBackgroundModes": ["fetch"],
         "BGTaskSchedulerPermittedIdentifiers": ["com.spendiq.app.end-budget"]
       }
@@ -65,7 +66,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#f3f4f3"
+          "backgroundColor": "#ffffff"
         }
       ],
       [

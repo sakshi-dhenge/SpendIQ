@@ -25,7 +25,7 @@ import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, CategoryBadge, feedback, noOutline, T, Tap, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, feedback, noOutline, T, Tap, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
 import { deva, font, night, radius } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
@@ -435,8 +435,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
               label={copy.where} at={also ? 'goal' : 'budget'}
               onPick={(id) => { if (id === 'goal') andAlso('goal', [{ do: 'save', skipId: step.id, from: cat.id, amount: keeps, goal: goal.name }]); else { notAlso(); feedback('tick'); } }}
               places={[
-                { id: 'budget', picture: <CategoryBadge icon={cat.icon} />, name: named.name, colour: night.ink, says: copy.stays(left, named) },
-                { id: 'goal', picture: <GoalPicture picture={goal.picture} size={40} />, name: goal.name, colour: night.saved, says: `${copy.sooner(before.daysLeft - sooner.daysLeft, keeps)} ${copy.stays(left - keeps, named)}` },
+                { id: 'budget', picture: <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: night.ring, alignItems: 'center', justifyContent: 'center' }}><Icon name={cat.icon} size={21} color={night.ink} /></View>, name: named.name, colour: night.ink, says: copy.stays(left, named) },
+                { id: 'goal', picture: <GoalPicture picture={goal.picture} size={44} />, name: goal.name, colour: night.saved, says: `${copy.sooner(before.daysLeft - sooner.daysLeft, keeps)} ${copy.stays(left - keeps, named)}` },
               ]} />
             {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
           </>
@@ -489,7 +489,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       style={{ flexGrow: 0, maxHeight: room }}
       contentContainerStyle={{ alignItems: 'center' }}>
       <GestureDetector gesture={swipe}>
-        <Animated.View accessibilityViewIsModal style={[{ backgroundColor: night.bg, overflow: 'hidden' }, shell]}>
+        <Animated.View accessibilityViewIsModal style={[{ backgroundColor: night.bg, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }, shell]}>
           {full ? (
             <Animated.View
               onLayout={(e) => {
