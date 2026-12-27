@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Tell } from '../../core/about.ts';
+import { readReply } from '../../core/aboutAnswer.ts';
 import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { startCopy, type StartCopy } from '../../i18n/start.ts';
 import { NightButton } from '../../ui/night.tsx';
 import { AmountEdit, Chips, DayEdit, Rows, useStart, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
-import { Pair, readTyped, useAnswer } from './useAnswer.tsx';
+import { Pair, useAnswer } from './useAnswer.tsx';
 import { monthView, type StepView } from './view.ts';
 
 const BILLS = ['rent', 'family', 'emi'] as const;
@@ -51,7 +52,7 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
   });
   const skip = { label: t.skip, onPress: () => { ans.rest(); next([]); } };
 
-  const shown = ans.draft ? fromTold(readTyped('money', ans.draft).told).draft : money;
+  const shown = ans.draft ? fromTold(readReply('money', ans.draft, new Date()).told).draft : money;
   const change = (d: Draft) => setMoney((m) => ({ ...m, ...d }));
   const said = !!(money.payday || money.pay || BILLS.some((id) => money[id]));
   const all: Row[] = [

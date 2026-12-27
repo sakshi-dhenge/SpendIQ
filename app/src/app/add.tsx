@@ -8,6 +8,7 @@ import { clock, longDate, rupees } from '../core/format.ts';
 import { NO_BUDGET } from '../core/merchants.ts';
 import { BankMessages } from '../features/BankMessages.tsx';
 import { placesCopy } from '../i18n/places.ts';
+import { startCopy } from '../i18n/start.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { coach } from '../services/coach.ts';
@@ -42,7 +43,7 @@ export default function Add() {
   const s = useStore();
   const { lang, copy } = useCopy();
   const t = copy.add;
-  const p = placesCopy[lang].add;
+  const spent = startCopy[lang].spent;
   const [busy, setBusy] = useState<DocumentKind>();
   const [said, setSaid] = useState<{ title: string; note: string }>();
   // Samples are for the sample month. They must never land in a real ledger.
@@ -86,8 +87,11 @@ export default function Add() {
       {off ? (
         // Three rows that all say "Soon" are three dead ends. One card says it once and offers what does work.
         <Card style={{ padding: 18, gap: 14 }}>
-          <View style={{ gap: 4 }}><T w="s" size="big">{p.off}</T><T color={c.sub}>{p.offNote}</T></View>
-          <Button label={p.tell} onPress={() => router.push('/moment')} />
+          <View style={{ gap: 4 }}><T w="s" size="big">{spent.title}</T><T color={c.sub}>{spent.note}</T></View>
+          <View style={{ gap: 8 }}>
+            <Button label={spent.add} onPress={() => router.push('/ask')} />
+            <Button kind="soft" label={placesCopy[lang].add.tell} onPress={() => router.push('/moment')} />
+          </View>
         </Card>
       ) : (
         <>

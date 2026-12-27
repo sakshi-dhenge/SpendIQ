@@ -43,8 +43,6 @@ const en = {
     promise: 'I only look up prices. Ordering and paying stay with you.',
   },
   add: {
-    off: 'I can’t read statements or photos yet',
-    offNote: 'Until that is switched on, tell me what you buy as you buy it and I’ll count it.',
     tell: 'I’m about to buy something',
   },
   calendar: {
@@ -99,8 +97,6 @@ const hi: PlacesCopy = {
     promise: 'हम सिर्फ़ दाम देखते हैं। ऑर्डर और पेमेंट आप ही करते हैं।',
   },
   add: {
-    off: 'स्टेटमेंट और फ़ोटो पढ़ना अभी चालू नहीं है',
-    offNote: 'जब तक यह चालू नहीं होता, जो भी लें, लेते वक़्त बता दीजिए। हम उसे गिन लेंगे।',
     tell: 'कुछ ख़रीदना है',
   },
   calendar: {
@@ -153,8 +149,6 @@ const mr: PlacesCopy = {
     promise: 'आम्ही फक्त भाव बघतो. ऑर्डर आणि पेमेंट तुम्हीच करता.',
   },
   add: {
-    off: 'स्टेटमेंट आणि फोटो वाचणं अजून सुरू नाही',
-    offNote: 'ते सुरू होईपर्यंत, काही घेताना सांगा. आम्ही ते मोजू.',
     tell: 'काहीतरी घ्यायचंय',
   },
   calendar: {
