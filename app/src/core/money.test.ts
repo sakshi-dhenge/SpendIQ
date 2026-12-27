@@ -151,3 +151,11 @@ test('identical document rows without server ids keep their multiplicity on repl
   assert.equal(new Set(first.added.map((s) => s.id)).size, 2);
   assert.equal(mergeSpends(first.ledger, [row, row]).added.length, 0);
 });
+
+test('a short name matches as a whole word, so an imported cab ride is counted once', () => {
+  const at = '2026-12-23T19:10:00';
+  const row = (id: string, merchant: string, source: Spend['source'], when = at): Spend => ({ id, merchant, source, at: when, amount: 259, categoryId: 'travel' });
+  const statement = (merchant: string) => mergeSpends([row('a', 'Cab', 'sms')], [row('b', merchant, 'statement', '2026-12-23')]).duplicates.length;
+  assert.equal(statement('Uber Cab'), 1);
+  assert.equal(statement('Cabbage house'), 0);
+});

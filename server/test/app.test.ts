@@ -26,7 +26,7 @@ test('mock purchase and ask answer a recording with a fixed sample', async () =>
   const bought = await (await post(app, '/v1/purchase', { audio: clip() })).json();
   assert.deepEqual([bought.heard, bought.amount, bought.categoryId], ['Chicken biryani, five hundred rupees', 500, 'food']);
   const asked = await (await post(app, '/v1/ask', { audio: clip('audio/x-m4a') })).json();
-  assert.deepEqual(asked.route, { kind: 'category_left', categoryId: 'food' });
+  assert.deepEqual([asked.route, asked.more], [{ kind: 'category_left', categoryId: 'food' }, []]);
 });
 
 test('mock speech tells the app to use the phone’s voice', async () => {
@@ -43,7 +43,7 @@ test('mock documents give spends the app can import, counting a known payment on
   }
   const { spends } = await (await post(app, '/v1/documents', { kind: 'statement', file: await pdf(1) })).json();
   const merged = mergeSpends(seedSpends, spends.map((s: object, i: number) => ({ ...s, id: `new-${i}` })));
-  assert.deepEqual(merged.duplicates.map((s) => s.merchant), ['Uber Cab']);
+  assert.deepEqual(merged.duplicates.map((s) => s.merchant), ['Cab']);
 });
 
 test('bad input gets a clear error that never repeats what was sent', async () => {

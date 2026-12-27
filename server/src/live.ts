@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { dayIn } from '../../app/src/core/afford.ts';
 import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
-import { routeOffline } from '../../app/src/services/route.ts';
+import { routesOffline } from '../../app/src/services/route.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
 import * as prompts from './prompts.ts';
-import type { Answered, Asked, AskRoute, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
+import type { Answered, Asked, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
+import { byName, readRoutes } from './routes.ts';
 import { instructions, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 
@@ -27,6 +27,13 @@ const POLL_MS = 3_000;
 const MAX_POLLS = 25;
 const POLL_LIMIT_MS = 80_000;
 const QUESTIONS_PER_CALL = 100;
+
+export type Asking = { model: 'sarvam-105b' | 'sarvam-105b-conversations'; reasoning_effort?: 'none' | 'low' };
+/**
+ * Sarvam's docs name 105B for calling tools, and the conversations model for dialogue. They also warn that without
+ * thinking it can skip tool calls in Hindi and Hinglish. Only 105B can be given "low" if `npm run eval -- --live` shows that.
+ */
+export const ASKING: Asking = { model: 'sarvam-105b', reasoning_effort: 'none' };
 
 const found = z.object({ item: z.string().nullish(), amount: z.unknown(), amount_words: z.string().nullish(), category: z.string().nullish() });
 type Found = z.infer<typeof found>;
@@ -57,8 +64,6 @@ function readAnswered(text: string | null | undefined): ModelAnswer | null {
 }
 
 const names = (categories: CategoryHint[]) => [...new Set(categories.map((c) => c.name))];
-const byName = (categories: CategoryHint[], name: unknown) =>
-  typeof name === 'string' ? categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.id : undefined;
 
 /** The model decides which number is the price. It counts only if that number was really said. */
 export function saidAmount({ amount, amount_words }: Found, heard: string[]): number {
@@ -84,9 +89,11 @@ async function orElse<T>(call: () => Promise<T>, fallback: () => T): Promise<T> 
 
 export class LiveProvider implements Provider {
   readonly #sarvam: Sarvam;
+  readonly #asking: Asking;
 
-  constructor(sarvam: Sarvam) {
+  constructor(sarvam: Sarvam, asking = ASKING) {
     this.#sarvam = sarvam;
+    this.#asking = asking;
   }
 
   async understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Understood> {
@@ -117,8 +124,8 @@ export class LiveProvider implements Provider {
         model: 'sarvam-105b',
         messages: [{ role: 'system', content: prompts.purchase(list) }, { role: 'user', content: JSON.stringify(text) }],
         response_format: { type: 'json_schema', json_schema: { name: 'purchase', strict: true, schema: prompts.purchaseSchema(list) } },
-        // null turns reasoning off, which is on by default and slow.
-        reasoning_effort: null,
+        // Thinking is on by default and takes seconds before the first word. /v2 turns it off with this word, not with null.
+        reasoning_effort: 'none',
         temperature: 0,
         max_tokens: 1024,
       });
@@ -158,19 +165,20 @@ export class LiveProvider implements Provider {
   async route(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Asked> {
     const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang)).transcript).trim();
     if (!heard) throw nothingHeard();
-    const route = await orElse(async () => {
+    const asks = await orElse(async () => {
       const { tool_calls } = await this.#sarvam.chat({
-        model: 'sarvam-105b-conversations',
+        ...this.#asking,
         messages: [{ role: 'system', content: prompts.ROUTE }, { role: 'user', content: JSON.stringify(heard) }],
         tools: prompts.routeTools(names(categories)),
         tool_choice: 'required',
-        parallel_tool_calls: false,
+        parallel_tool_calls: true,
         temperature: 0,
-        max_tokens: 200,
+        max_tokens: 400,
       });
-      return readRoute(tool_calls?.[0]?.function, categories, heard);
-    }, () => undefined);
-    return { heard, route: route ?? routeOffline(heard, categories) };
+      return readRoutes(tool_calls ?? [], heard, categories);
+    }, () => []);
+    const [route, ...more] = asks.length ? asks : routesOffline(heard, categories);
+    return { heard, route, more };
   }
 
   async answer(said: Said, lang: Lang, asked: Topic): Promise<Answered> {
@@ -181,7 +189,7 @@ export class LiveProvider implements Provider {
         model: 'sarvam-105b',
         messages: [{ role: 'system', content: prompts.answer(asked) }, { role: 'user', content: JSON.stringify(heard) }],
         response_format: { type: 'json_schema', json_schema: { name: 'setup_answer', strict: true, schema: ANSWER_SCHEMA } },
-        reasoning_effort: null,
+        reasoning_effort: 'none',
         temperature: 0,
         max_tokens: 1024,
       });
@@ -197,7 +205,7 @@ export class LiveProvider implements Provider {
     const job = await orElse(async () => {
       const { tool_calls } = await this.#sarvam.chat({
         model: 'sarvam-105b', messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(heard) }],
-        tools, tool_choice: 'required', parallel_tool_calls: false, reasoning_effort: null, temperature: 0, max_tokens: 512,
+        tools, tool_choice: 'required', parallel_tool_calls: false, reasoning_effort: 'none', temperature: 0, max_tokens: 512,
       });
       return readJob(heard, tool_calls?.[0]?.function);
     }, () => undefined);
@@ -255,27 +263,5 @@ export class LiveProvider implements Provider {
       return this.#pick(state, subjects, categories, 15_000);
     }));
     return new Map(batches.flatMap((batch, b) => batch.map((hint, i) => [hint, picks[b][`p${i}`]] as const)));
-  }
-}
-
-function readRoute(call: { name: string; arguments: string } | undefined, categories: CategoryHint[], heard: string): AskRoute | undefined {
-  if (call?.name === 'show_goal') return { kind: 'goal' };
-  if (call?.name === 'show_top_category') return { kind: 'top_category' };
-  if (call?.name === 'show_today') return { kind: 'today' };
-  if (call?.name === 'show_next_payment') return { kind: 'next_debit' };
-  if (call?.name === 'ask_the_shops') return { kind: 'shop' };
-  if (call?.name === 'cannot_answer') return { kind: 'unknown' };
-  if (call?.name !== 'show_category_left' && call?.name !== 'can_they_afford') return undefined;
-  try {
-    const said = JSON.parse(call.arguments) as { category?: unknown; amount?: unknown };
-    const categoryId = byName(categories, said.category);
-    if (call.name === 'can_they_afford') {
-      // A price counts only if it was really said, and "on the 28th" is not a price.
-      const amount = wholeRupees(said.amount);
-      if (amount && saidPrices(dayIn(heard, new Date()).rest).includes(amount)) return { kind: 'afford', amount, ...(categoryId && { categoryId }) };
-    }
-    return categoryId ? { kind: 'category_left', categoryId } : undefined;
-  } catch {
-    return undefined;
   }
 }

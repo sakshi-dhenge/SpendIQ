@@ -1,5 +1,5 @@
 import { offlineJob } from '../../app/src/core/shopJob.ts';
-import { routeOffline } from '../../app/src/services/route.ts';
+import { routesOffline } from '../../app/src/services/route.ts';
 import { guessCategory, parsePurchase } from '../../app/src/services/parse.ts';
 import { type Row, toSpend } from './documents.ts';
 import type { CategoryHint, DocumentKind, Provider, Topic, Understood } from './provider.ts';
@@ -21,7 +21,7 @@ const SAMPLES: Record<DocumentKind, Row[]> = {
     { at: '2026-12-20', merchant: 'Zomato', amount: 367, ref: '635402917730', hint: 'food' },
     { at: '2026-12-21', merchant: 'Myntra', amount: 1299, ref: '635511846205', hint: 'shopping' },
     { at: '2026-12-22', merchant: 'Rahul Patil', amount: 750, ref: '635620493318', hint: '' },
-    { at: '2026-12-23', merchant: 'Uber Cab', amount: 259, ref: '635718250946', hint: 'cab' },
+    { at: '2026-12-23', merchant: 'Cab', amount: 259, ref: '635718250946', hint: 'cab' },
     { at: '2026-12-24', merchant: 'Indian Oil', amount: 600, ref: '635809374162', hint: 'petrol' },
   ],
   upi_lite: [
@@ -45,7 +45,8 @@ export const mockProvider: Provider = {
 
   route: async (said, _lang, categories) => {
     const heard = typeof said === 'string' ? said : SAMPLE_QUESTION;
-    return { heard, route: routeOffline(heard, categories) };
+    const [route, ...more] = routesOffline(heard, categories);
+    return { heard, route, more };
   },
 
   // The app reads the words with its own offline reader.

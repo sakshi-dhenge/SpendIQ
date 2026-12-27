@@ -231,6 +231,12 @@ export type Payment = Spend & { matchedIds?: string[]; possibleDuplicateOf?: str
 
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+/** One name inside the other, as whole words: "Cab" is in "Uber Cab", but "tea" is not in "Steak house". */
+function within(a: Spend, b: Spend) {
+  const x = words(a), y = words(b);
+  return x.trim() !== '' && y.trim() !== '' && (x.includes(y) || y.includes(x));
+}
+const words = (s: Spend) => ` ${s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
 const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.source === 'manual';
 
 export function combinePayments(keep: Payment, other: Payment): Payment {
@@ -249,7 +255,7 @@ function match(a: Payment, b: Payment) {
   const nearby = minutes <= 120 && (told(a) || told(b));
   if (!sameDay && !nearby) return;
   const x = name(a), y = name(b);
-  const alike = x && y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
+  const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
   const seenSource = a.matchedIds?.some((id) => id.startsWith(b.source + ':'));
   if (a.source === 'sms' && b.source === 'sms' && alike && !seenSource) {
     // The previous app saved the arrival time and amount, without the inbox row id.

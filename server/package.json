@@ -12,7 +12,8 @@
     "worker": "wrangler dev",
     "test": "node --experimental-strip-types --test 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
-    "smoke": "node --experimental-strip-types --env-file-if-exists=.env scripts/smoke-live.ts"
+    "smoke": "node --experimental-strip-types --env-file-if-exists=.env scripts/smoke-live.ts",
+    "eval": "node --experimental-strip-types --env-file-if-exists=.env evals/run.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.2.0",

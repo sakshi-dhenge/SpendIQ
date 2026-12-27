@@ -29,7 +29,7 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 | Endpoint | Send | Returns | Sarvam products in live mode |
 |---|---|---|---|
 | `POST /v1/purchase` | form: `audio` or `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | Dictate with `output_rules` for audio, `sarvam-105b` with a JSON schema for text, `sarvam-prism` when the category is unclear |
-| `POST /v1/ask` | form: the same | `{heard, route}` | `saaras:v4`, then `sarvam-105b-conversations` with one tool per route |
+| `POST /v1/ask` | form: the same | `{heard, route, more}` | `saaras:v4` for audio, then `sarvam-105b` with one tool per kind of answer, up to three calls at once |
 | `POST /v1/answer` | form: `audio` or `text`, `lang`, `asked` | `{heard, answer}` | `saaras:v4` for audio, then `sarvam-105b` with a JSON schema |
 | `POST /v1/shop` | form with `lang`, `text` or `audio`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `saaras:v4` for audio, then `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
@@ -40,14 +40,41 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
+- `/v1/ask` hears up to three things in one sentence. `route` is the one to act on first: a plan, then a request to move money
+  or stay quiet, then the rest as they were said. `more` holds the others and is often empty. The server checks every call
+  before the app sees it (`src/routes.ts`): an amount must have been said and not be part of the date, a budget must be in
+  `categories`, and an item must be the person's own word. A plan already covers the goal and its own budget. The day of a
+  plan and follow-ups such as "and on Sunday?" are settled on the phone, so no earlier question is ever sent.
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
 - A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
   A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
+- The app asks `/v1/speak` for the first sentence and the rest at the same time, so a spoken answer usually counts as two
+  requests against the limits below.
 - If a language model fails, the app's offline parser answers instead, as long as there is text to read.
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
+
+## Does it understand people?
+
+`evals/cases.ts` has 53 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
+two or three requests, some have dates that look like prices, and ten can't be answered.
+
+```sh
+npm run eval                 # the offline reader, which is also the fallback. No key, no network
+npm run eval -- --live       # Sarvam, three times each: accuracy, times and reasoning_tokens
+npm run eval -- --live --thinking=low
+npm run eval -- --live --model=sarvam-105b-conversations
+```
+
+A live run sends 159 short requests at a pace the rate limit allows, so it takes about four minutes. A sentence the
+offline reader had to rescue counts as wrong.
+
+We use `sarvam-105b` because Sarvam's docs name it for calling tools and the conversations model for dialogue. Neither
+page promises several calls from one sentence. Sarvam also warns that without thinking 105B can skip tool calls in Hindi
+and Hinglish. Thinking is off because it adds seconds. If the live run shows skipped calls, compare the last two commands
+and change `ASKING` in `src/live.ts`.
 
 ## Shopping
 

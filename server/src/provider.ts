@@ -11,7 +11,8 @@ export type Said = string | Clip;
 
 /** confident is false when the app should ask the user to check the category. */
 export type Understood = Intent & { confident: boolean };
-export type Asked = { heard: string; route: AskRoute };
+/** `more` is what else they asked in the same breath, at most two things. */
+export type Asked = { heard: string; route: AskRoute; more: AskRoute[] };
 /** What a setup answer is about. The app reads shoe sizes and head counts itself. */
 export type Topic = 'goal' | 'money';
 /** answer is null when no model read the words. The app then reads `heard` itself. */
