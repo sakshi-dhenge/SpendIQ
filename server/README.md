@@ -1,6 +1,6 @@
 # SpendIQ server
 
-Turns what a user says or uploads into structured data for the app. It is the only place that holds the Sarvam key.
+Understands speech, uploads and the names of shops the phone could not place. It is the only place that holds the Sarvam key.
 It keeps usage counters and a short-lived cache of public product results, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
 read aloud can include an amount, such as what's left per day.
 
@@ -31,6 +31,7 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 | `POST /v1/purchase` | form: `audio` or `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | Dictate with `output_rules` for audio, `sarvam-105b` with a JSON schema for text, `sarvam-prism` when the category is unclear |
 | `POST /v1/ask` | form: the same | `{heard, route, more}` | `saaras:v4` for audio, then `sarvam-105b` with one tool per kind of answer, up to three calls at once |
 | `POST /v1/answer` | form: `audio` or `text`, `lang`, `asked` | `{heard, answer}` | `saaras:v4` for audio, then `sarvam-105b` with a JSON schema |
+| `POST /v1/places` | JSON `{names: string[]}` | `{places: [{said, name, kind}]}` | One `sarvam-105b` call with a [strict JSON schema](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2.md) |
 | `POST /v1/shop` | form with `lang`, `text` or `audio`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `saaras:v4` for audio, then `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
 | `POST /v1/documents` | form: `file`, `kind`, `categories` | `{spends}`, plus `partial: true` if some pages were unreadable | Document AI Extract, then `sarvam-prism` for categories |
@@ -48,12 +49,18 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
+- `/v1/places` accepts 1 to 40 names of up to 60 characters each. It sends distinct names as data, with no amounts,
+  dates, budgets, references or bank messages. Both the app and server screen for payment details and likely personal names.
+  This is a heuristic. An unfamiliar personal name may still look like a business. The server does not log or store the names.
+  `said` is the exact input. `name` is a readable version of up to 40 characters. The server drops unrecognised kinds,
+  people, cash, unrelated names, duplicate replies and uncertain results. A failed call or unreadable reply returns an error.
+  One live batch costs one unit, has a 16-second deadline and does not retry. Mock mode only recognises sample shops.
 - `/v1/ask` and `/v1/answer` have 10 seconds to hear and 16 in all, including retries. The app waits 21.
 - A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
   A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
 - The app asks `/v1/speak` for the first sentence and the rest at the same time, so a spoken answer usually counts as two
   requests against the limits below.
-- If a language model fails, the app's offline parser answers instead, as long as there is text to read.
+- For purchases and questions, the offline parser can still answer when the model fails and there is text to read.
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
 
@@ -77,6 +84,12 @@ page promises several calls from one sentence. Sarvam also warns that without th
 and Hinglish. Thinking is off because it adds seconds. If the live run shows skipped calls, compare the last two commands
 and change `ASKING` in `src/live.ts`.
 
+## Merchant evaluation
+
+`npm run eval -- --places` checks the phone rules on 20 invented joined names. Sixteen describe businesses and four
+give too little information. `npm run eval -- --places --live` sends only eligible leftovers to Sarvam in one call.
+The scores separate correct kinds, exact display names with the right kind, and correct omissions. Only totals are printed.
+
 ## Shopping
 
 Send only the relevant fields from this example as the JSON string in `facts`. Round the location to two decimal
@@ -92,18 +105,30 @@ The default response is the result alone. Send `job`, a `ShopJob` as JSON, in pl
 already understood. That uses no model. `assumedPack` marks a suggested basket pack when neither speech nor the
 phone provided one. `watch_price` is a typed request and a current lookup. The server never schedules alerts or orders.
 
-Mock mode or a missing shopping key gives invented prices marked `sample`. Mock audio uses the demo basket.
-With both keys in live mode, only the person's words go to Sarvam for planning. Up to five catalogue products are
-looked up via [QuickCommerceAPI search](https://quickcommerceapi.com/llms-full.txt) for Blinkit, Zepto, Instamart
-and BigBasket. Each search sends the shop, catalogue term and location rounded to two decimals. Missing location,
+Mock mode, or live mode with no shopping key, gives invented prices marked `sample`. Mock audio uses the demo basket.
+In live mode only the person's words go to Sarvam for planning. Each key then turns on its own shops:
+
+| Key | Shops | What each search sends |
+|---|---|---|
+| `QUICKCOMMERCE_API_KEY` | Groceries at Blinkit, Zepto, Instamart and BigBasket, by [QuickCommerceAPI](https://quickcommerceapi.com/llms-full.txt) | Shop, catalogue term, location rounded to two decimals |
+| `SERPAPI_API_KEY` | Everything else at [Amazon.in](https://serpapi.com/amazon-search-api) and [Flipkart](https://serpapi.com/flipkart-search-api), by SerpApi | Shop, catalogue term, colour, size. No location |
+
+One key is enough to end samples everywhere, so set both. With only one, the other kind of product finds no shops. Live
+searches of either kind need a location, and the app sends none today, so set `SHOP_LOCATION` too. A missing location,
 exhausted credits or failed live searches leave gaps. Never fill those gaps with samples. Live prices exclude
 fees and coupons. A null fee means the final bill is unknown. Check `reason.feesCouldChangeWinner` before claiming savings.
 
-A search takes at most four seconds per attempt with at most one retry. One attempt per shop and product counts
-against both daily limits, including retries. Three products at four shops use 12 shopping units before retries.
+SerpApi results leave out used items and accessories such as "case for headphones". Flipkart gives the size and colour on
+sale. Amazon only has them when the seller put them in the title, so it often finds nothing for one shoe size. SerpApi can answer from its
+own cache of up to an hour, and `seenAt` is when the price was really read.
+
+A search has nine seconds, including at most one retry after a server or connection error. QuickCommerceAPI's
+[status page](https://api.quickcommerceapi.com/v1/status) shows typical grocery searches taking 3.5 to 4.7 seconds. One attempt per shop and product counts
+against that key's daily limit and `DAILY_LIMIT`. Three products at four shops use 12 units before retries, and one product at
+Amazon and Flipkart uses two.
 Repeated lookups share the same in-flight request and cached result for two minutes in one server instance.
-The shopping counter is per process or Worker isolate and resets on restart. The shared `DAILY_LIMIT` below
-also bounds shopping across Worker locations. Both counters roll over at 5:30 AM IST.
+The shopping counters are per process or Worker isolate and reset on restart. The shared `DAILY_LIMIT` below
+also bounds shopping across Worker locations. All counters roll over at 5:30 AM IST.
 
 ## Settings
 
@@ -111,9 +136,11 @@ also bounds shopping across Worker locations. Both counters roll over at 5:30 AM
 |---|---|---|
 | `SARVAM_MODE` | `mock` | `mock` is offline and always gives the same answer. `live` calls Sarvam |
 | `SARVAM_API_KEY` | | Needed in live mode |
-| `QUICKCOMMERCE_API_KEY` | | Server only. Enables read-only live shopping searches in live mode |
-| `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Shopping attempts per instance per day. Zero blocks live searches |
-| `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59` |
+| `QUICKCOMMERCE_API_KEY` | | Server only. Turns on live grocery prices in live mode |
+| `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Grocery searches per instance per day. Zero blocks them |
+| `SERPAPI_API_KEY` | | Server only. Turns on live Amazon.in and Flipkart prices in live mode |
+| `SERPAPI_DAILY_LIMIT` | `40` | Amazon.in and Flipkart searches per instance per day. The free plan has 250 a month |
+| `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59`. Needed for any live price today |
 | `DAILY_LIMIT` | `100` | Live request units across all clients per UTC day. Zero blocks live requests |
 | `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |
 | `CORS_ORIGINS` | `http://localhost:8081` | Browser origins allowed to call the server, separated by commas |

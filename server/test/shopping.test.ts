@@ -172,6 +172,76 @@ test('a failing live source never hides another live shop or promotes the sample
   assert.deepEqual(result.others[0].issues, ['unavailable']);
 });
 
+// Response fields from https://serpapi.com/flipkart-search-api and https://serpapi.com/amazon-search-api. Products are invented.
+const shoe = {
+  position: 1, product_id: 'SHOGHKSAVG8XQHKZ', title: 'Smashic Running Shoes For Men', brand: 'PUMA', subtitle: 'Black , 9', size: '9',
+  link: 'https://www.flipkart.com/puma-smashic/p/itm9773001e4cc02?pid=SHOGHKSAVG8XQHKZ&lid=LST', link_clean: 'https://www.flipkart.com/puma-smashic/p/itm9773001e4cc02?pid=SHOGHKSAVG8XQHKZ',
+  price: '₹1,710', extracted_price: 1710, old_price: '₹4,499', extracted_old_price: 4499, highlights: ['Colour: Black'],
+};
+const flipkart = { search_metadata: { status: 'Success', created_at: '2026-12-27 12:00:00 UTC' }, organic_results: [shoe, { ...shoe, subtitle: 'White , 7', size: '7', extracted_price: 900 }] };
+const headphones = {
+  position: 1, asin: 'B073CVZ9GZ', title: 'boAt Rockerz 450 Bluetooth On Ear Headphones with Mic, 15 Hours Playback', link: 'https://www.amazon.in/sspa/click?x=1',
+  link_clean: 'https://www.amazon.in/dp/B073CVZ9GZ/', price: '₹1,499', extracted_price: 1499, old_price: '₹3,990', extracted_old_price: 3990,
+};
+const amazon = (...products: object[]) => ({ search_metadata: { status: 'Success', created_at: '2026-12-27 12:00:00 UTC' }, organic_results: products });
+
+const fromStores = (t: test.TestContext, answer: (url: URL) => Response, limits: Record<string, string> = {}) => {
+  const sent: URL[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    assert.equal(request.method, 'GET');
+    sent.push(new URL(request.url));
+    return answer(sent.at(-1)!);
+  });
+  const registry = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'store-key', ...limits }), () => true);
+  return { sent, find: (heard: string, facts = {}) => shop({ heard, job: offlineJob(heard) }, { location, ...facts }, registry) };
+};
+
+test('shoes are looked up at Amazon and Flipkart in the right size and colour, with no location sent', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-27T12:10:00Z') });
+  const { sent, find } = fromStores(t, (url) => reply(url.searchParams.get('engine') === 'flipkart' ? flipkart
+    : amazon({ ...headphones, title: 'Campus Mens North Running Shoes Black - 9 UK/India', price: '₹1,899', extracted_price: 1899 })));
+  const result = await find('Black running shoes under ₹4,000', { size: '9' });
+  assert.deepEqual(sent.map((url) => url.origin + url.pathname), Array(2).fill('https://serpapi.com/search.json'));
+  assert.deepEqual(sent.map((url) => Object.fromEntries(url.searchParams)), [
+    { engine: 'amazon', amazon_domain: 'amazon.in', language: 'en_IN', k: 'black running shoes size 9', api_key: 'store-key' },
+    { engine: 'flipkart', q: 'black running shoes size 9', api_key: 'store-key' },
+  ]);
+  const best = result.recommendation!;
+  assert.deepEqual([result.origin, best.shop, best.goods, best.total], ['live', 'Flipkart', 171000, null]);
+  const [line] = best.lines;
+  assert.deepEqual([line.name, line.mrp, line.link, line.ageSeconds], ['Smashic Running Shoes For Men, Black, size 9', 449900, shoe.link_clean, 600]);
+  // A different shoe is never set beside this one as if it were the same.
+  assert.deepEqual(result.others.map((o) => [o.shop, o.goods, o.issues]), [['Amazon', null, []]]);
+  const amazonOnly = await sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'store-key' }), () => true)[0].search('Amazon', 'running shoes');
+  assert.equal(amazonOnly[0].name, 'Campus Mens North Running Shoes Black - UK 9/India');
+});
+
+test('accessories, used items, other currencies and things that cannot be bought never win on price', async (t) => {
+  const junk = [
+    { title: 'Hard Shell Case for Headphones' }, { title: 'Sony Headphones (Renewed)' }, { title: 'Imported Headphones', price: '$9.00' },
+    { title: 'Coming Headphones', availability: 'Coming Soon' }, { title: 'No Price Headphones', price: undefined, extracted_price: undefined },
+  ].map((p) => ({ ...headphones, extracted_price: 99, ...p }));
+  const { find } = fromStores(t, (url) => reply(url.searchParams.get('engine') === 'amazon'
+    ? amazon(...junk, { ...headphones, link_clean: 'https://amazon.in.example.org/x' }) : { search_metadata: {}, error: 'No results for this query.' }));
+  const result = await find('Headphones under ₹2,000');
+  assert.deepEqual([result.recommendation?.shop, result.recommendation?.goods, result.recommendation?.lines[0].link], ['Amazon', 149900, null]);
+  assert.deepEqual(result.others.map((o) => [o.shop, o.goods, o.issues]), [['Flipkart', null, []]]);
+});
+
+test('each key turns on only its own shops, has its own daily limit, and never brings back samples', async (t) => {
+  const { sent, find } = fromStores(t, () => reply({ error: 'Your account has run out of searches.' }, 429), { SERPAPI_DAILY_LIMIT: '3' });
+  const failed = await find('headphones');
+  assert.deepEqual(failed.others.map((o) => [o.shop, o.issues]), [['Amazon', ['unavailable']], ['Flipkart', ['unavailable']]]);
+  assert.deepEqual((await find('earbuds')).others.map((o) => o.issues), [['unavailable'], ['credit_limit']]);
+  assert.equal(sent.length, 3);
+  const milk = await find('milk price');
+  assert.deepEqual([milk.origin, milk.recommendation, milk.others], ['live', null, []]);
+  const both = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'a', QUICKCOMMERCE_API_KEY: 'b' }), () => true);
+  assert.deepEqual(both.map((s) => [s.origin, s.sells('milk'), s.sells('shoes')]), [['live', true, false], ['live', false, true]]);
+  assert.ok(sources(readSettings({ SERPAPI_API_KEY: 'a', QUICKCOMMERCE_API_KEY: 'b' }), () => true).every((s) => s.origin === 'sample'));
+});
+
 test('a ready job is looked up without a model, and only with catalogue words', async () => {
   const { app, sent } = liveApp({});
   const ask = (job: object) => {

@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { readPack } from '../../../app/src/core/shopJob.ts';
 import type { Quote } from '../../../app/src/core/shopping.ts';
-import { CreditLimit, type Source } from '../../../app/src/core/shopRun.ts';
+import type { Source } from '../../../app/src/core/shopRun.ts';
+import { lookups, shopLink, type Charge } from './lookup.ts';
 
 const platforms = new Map([
   ['Blinkit', { platform: 'BlinkIt', domain: 'blinkit.com' }],
@@ -22,13 +22,6 @@ const search = z.object({
   data: z.object({ platform: z.string(), products: z.array(z.unknown()).max(200) }),
 });
 
-function shopLink(raw: string | null | undefined, domain: string) {
-  if (!raw || !URL.canParse(raw)) return null;
-  const url = new URL(raw);
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
-  return url.hostname === domain || url.hostname.endsWith('.' + domain) ? url.href : null;
-}
-
 function quotes(body: unknown, shop: string): Quote[] {
   const { platform, domain } = platforms.get(shop)!;
   const { data } = search.parse(body);
@@ -46,33 +39,8 @@ function quotes(body: unknown, shop: string): Quote[] {
   });
 }
 
-type Charge = (cost: number) => boolean | Promise<boolean>;
-type CacheEntry = { expires: number; value: Promise<Quote[]> };
-
-export function quickCommerce(key: string, charge: Charge, request: typeof fetch = fetch): Omit<Source, 'sells'> {
-  const cache = new Map<string, CacheEntry>();
-
-  async function lookup(url: URL, shop: string) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (!await charge(1)) throw new CreditLimit();
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4000);
-      try {
-        const response = await request(url, {
-          method: 'GET', headers: { 'X-API-Key': key }, redirect: 'manual', signal: controller.signal,
-        });
-        if (response.ok) return quotes(await response.json(), shop);
-        await response.body?.cancel();
-        if (response.status < 500) break;
-      } catch (error) {
-        if (attempt || controller.signal.aborted || !(error instanceof TypeError)) throw error;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    throw new Error('Search unavailable');
-  }
-
+export function quickCommerce(key: string, charge: Charge, request?: typeof fetch): Omit<Source, 'sells'> {
+  const lookup = lookups(charge, request);
   return {
     origin: 'live', shops: [...platforms.keys()],
     async search(shop, query, location) {
@@ -81,20 +49,7 @@ export function quickCommerce(key: string, charge: Charge, request: typeof fetch
       url.search = new URLSearchParams({
         platform: platforms.get(shop)!.platform, q: query, lat: location.lat.toFixed(2), lon: location.lon.toFixed(2),
       }).toString();
-      const now = Date.now();
-      const id = createHash('sha256').update(url.href).digest('hex');
-      const hit = cache.get(id);
-      if (hit && hit.expires > now) return hit.value;
-      for (const [id, entry] of cache) if (entry.expires <= now) cache.delete(id);
-      if (cache.size >= 128) cache.delete(cache.keys().next().value!);
-      const value = lookup(url, shop);
-      cache.set(id, { value, expires: now + 120_000 });
-      try {
-        return await value;
-      } catch (error) {
-        if (cache.get(id)?.value === value) cache.delete(id);
-        throw error;
-      }
+      return lookup(url, { 'X-API-Key': key }, (body) => quotes(body, shop));
     },
   };
 }
