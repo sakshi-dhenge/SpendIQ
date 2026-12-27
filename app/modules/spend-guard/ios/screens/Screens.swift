@@ -131,7 +131,8 @@ final class Screens: XCTestCase {
     save("shortcuts-made")
     choose("Back")
 
-    choose("Play, Show my budget")
+    // The card itself opens the shortcut. The small button on it runs it, and the newest card comes first.
+    choose("Play")
     save("shortcuts-after-play")
     describe(springboard, "shortcuts-after-play")
     see("Food budget, ₹840 left")
