@@ -9,29 +9,29 @@ import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Badge, Bar, Card, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { c, night, radius } from '../ui/tokens.ts';
+import { c, radius } from '../ui/tokens.ts';
 import { act } from './act.ts';
 import { JobLead } from './JobLead.tsx';
 import { ChoicePair, useRenewal } from './Renewal.tsx';
 
-/** The one thing that matters now. Black, because the coach is speaking. */
+/** The one thing that matters now. It leads by its size and its one black button. Black surfaces are kept for when we speak over another app. */
 export function Lead({ card, onDone }: { card: NowCard; /** Called with the undo, when there is something to undo. */ onDone: (undo?: () => void) => void }) {
   const reduced = useReducedMotion();
-  const accent = card.tone === 'low' ? night.low : card.tone === 'saved' ? night.saved : night.ink;
+  const accent = card.tone === 'low' ? c.low : card.tone === 'saved' ? c.saved : c.ink;
   return (
-    <Animated.View key={card.id} entering={reduced ? undefined : FadeInDown.duration(320)} exiting={reduced ? undefined : FadeOut.duration(120)} style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 12 }}>
+    <Animated.View key={card.id} entering={reduced ? undefined : FadeInDown.duration(320)} exiting={reduced ? undefined : FadeOut.duration(120)} style={{ backgroundColor: c.card, borderRadius: radius.card, padding: 18, gap: 12 }}>
       {'job' in card ? <JobLead card={card as JobCard} /> : card.charge ? <Renewing card={card} charge={card.charge} /> : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
-            <T size="small" color={night.sub}>{card.why}</T>
+            <T size="small" color={c.sub}>{card.why}</T>
           </View>
           <Words title={card.title} body={card.body} />
-          {card.fraction !== undefined ? <Bar fraction={card.fraction} height={6} color={accent} track={night.line} /> : null}
+          {card.fraction !== undefined ? <Bar fraction={card.fraction} height={6} color={accent} /> : null}
           {card.choices ? <Answers choices={card.choices} onDone={onDone} /> : card.action && card.action.do.kind !== 'how_much' ? (
-            <Tap onPress={() => { const { do: it } = card.action!; if (it.kind !== 'how_much') onDone(act(it)); }} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: night.ink, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
-              {card.action.do.kind === 'talk' ? <Icon name="mic" size={18} /> : null}
-              <T w="s">{card.action.label}</T>
+            <Tap onPress={() => { const { do: it } = card.action!; if (it.kind !== 'how_much') onDone(act(it)); }} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: c.ink, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+              {card.action.do.kind === 'talk' ? <Icon name="mic" size={18} color="#fff" /> : null}
+              <T w="s" color="#fff">{card.action.label}</T>
             </Tap>
           ) : null}
         </>
@@ -42,8 +42,8 @@ export function Lead({ card, onDone }: { card: NowCard; /** Called with the undo
 
 const Words = ({ title, body }: { title: string; body: string }) => (
   <View style={{ gap: 6 }}>
-    <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.6 }}>{title}</T>
-    <T color={night.sub}>{body}</T>
+    <T w="s" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.5 }}>{title}</T>
+    <T color={c.sub}>{body}</T>
   </View>
 );
 
@@ -51,9 +51,9 @@ function Renewing({ card, charge }: { card: NowCard; charge: NonNullable<NowCard
   const { steps, choices } = useRenewal(charge.due, charge.asking);
   return (
     <>
-      <T size="small" color={night.sub}>{card.why}</T>
+      <T size="small" color={c.sub}>{card.why}</T>
       <Words title={steps?.title ?? card.title} body={steps?.body ?? card.body} />
-      <ChoicePair dark choices={choices} />
+      <ChoicePair lead choices={choices} />
     </>
   );
 }
@@ -67,8 +67,8 @@ function Answers({ choices, onDone }: { choices: Choice[]; onDone: (undo?: () =>
   const send = () => { if (asking && amount > 0) onDone(act({ kind: 'came_to', spendId: asking, amount })); };
   return (
     <>
-      {asking ? <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={say.after.less} style={[{ minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17 }, noOutline]} /> : null}
-      <ChoicePair dark choices={asking ? [{ label: say.after.back, onPress: () => setAsking(undefined) }, { label: say.after.save, onPress: send }] : choices.map(({ label, do: it }) => ({ label, onPress: () => (it.kind === 'how_much' ? setAsking(it.spendId) : onDone(act(it))) }))} />
+      {asking ? <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={c.sub} accessibilityLabel={say.after.less} style={[{ minHeight: 50, borderRadius: radius.button, backgroundColor: c.page, color: c.ink, paddingHorizontal: 16, fontSize: 17 }, noOutline]} /> : null}
+      <ChoicePair lead choices={asking ? [{ label: say.after.back, onPress: () => setAsking(undefined) }, { label: say.after.save, onPress: send }] : choices.map(({ label, do: it }) => ({ label, onPress: () => (it.kind === 'how_much' ? setAsking(it.spendId) : onDone(act(it))) }))} />
     </>
   );
 }

@@ -17,7 +17,7 @@ import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount, Badge, Button, Card, noOutline, T, Tap } from '../ui/kit.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { c, deva, font, night, radius } from '../ui/tokens.ts';
+import { c, deva, font, radius } from '../ui/tokens.ts';
 
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
 const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
@@ -137,11 +137,11 @@ function Pay() {
       <Field label={t.hours} value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit={t.hoursUnit} rupee={false} />
       <Field label={t.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.rentHint} />
       {hour ? (
-        <View style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 10, marginTop: 4 }}>
-          <T color={night.sub} style={{ fontSize: 14 }}>{t.hourIs(hour)}</T>
-          <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6 }}>{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
-          <T color={night.sub}>{t.promise}</T>
-        </View>
+        <Card style={{ padding: 18, gap: 8, marginTop: 4 }}>
+          <T color={c.sub} style={{ fontSize: 14 }}>{t.hourIs(hour)}</T>
+          <T w="s" style={{ fontSize: 23, lineHeight: 30, letterSpacing: -0.5 }}>{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
+          <T color={c.sub}>{t.promise}</T>
+        </Card>
       ) : null}
     </Page>
   );

@@ -16,9 +16,9 @@ import { useAbout } from '../state/about.ts';
 import { useQuestion } from '../state/question.ts';
 import { useStore } from '../state/store.ts';
 import { T, useReducedMotion } from '../ui/kit.tsx';
-import { NightButton, Rise } from '../ui/night.tsx';
-import { night } from '../ui/tokens.ts';
-import { DarkCard, DarkRow, DarkTitle } from './Dark.tsx';
+import { Rise } from '../ui/night.tsx';
+import { c, night } from '../ui/tokens.ts';
+import { AskButton, AskCard, AskRow, AskTitle } from './AskCard.tsx';
 
 /** Where today's question goes on Home, if there is one. Choosing it counts as asking, so it waits until Home is in view. */
 export function useHomeQuestion(cards: NowCard[], now: Date): 'lead' | 'under' | undefined {
@@ -52,37 +52,37 @@ export function Question({ now }: { now: Date }) {
     : is && 'worth' in is ? (is.worth ? [t.wasWorth, t.wasWorthBody] : [t.wasNot, t.wasNotBody])
     : q.kind === 'worth' ? [t.worth(q.subject, paidOf(spend)), t.worthWhy] : [];
   return (
-    <DarkCard>
+    <AskCard>
       {q.kind === 'splits' ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-          <T size="small" color={night.sub} style={{ flexShrink: 1 }} numberOfLines={2}>{`${spend.merchant}, ${when}`}</T>
-          <T size="small" color={night.sub}>{rupees(paidOf(spend))}</T>
+          <T size="small" color={c.sub} style={{ flexShrink: 1 }} numberOfLines={2}>{`${spend.merchant}, ${when}`}</T>
+          <T size="small" color={c.sub}>{rupees(paidOf(spend))}</T>
         </View>
-      ) : <T size="small" color={night.sub}>{when.charAt(0).toUpperCase() + when.slice(1)}</T>}
+      ) : <T size="small" color={c.sub}>{when.charAt(0).toUpperCase() + when.slice(1)}</T>}
       {q.kind === 'splits' && is !== 'later' ? <Splits spend={spend} usual={q.usual} now={now} /> : (
-        <Rise key={title} still={still}><View style={{ gap: 6 }}><DarkTitle>{title!}</DarkTitle><T color={night.sub}>{body}</T></View></Rise>
+        <Rise key={title} still={still}><View style={{ gap: 6 }}><AskTitle>{title!}</AskTitle><T color={c.sub}>{body}</T></View></Rise>
       )}
       {is ? (
-        <DarkRow><NightButton flex={1} label={t.undo} onPress={undo} /><NightButton flex={1} label={t.good} kind="light" onPress={done} /></DarkRow>
+        <AskRow><AskButton flex={1} label={t.undo} onPress={undo} /><AskButton flex={1} label={t.good} main onPress={done} /></AskRow>
       ) : q.kind === 'worth' ? (
         <View style={{ gap: 8 }}>
-          <DarkRow><NightButton flex={1} label={t.no} onPress={() => reply({ worth: false })} /><NightButton flex={1} label={t.yes} onPress={() => reply({ worth: true })} /></DarkRow>
+          <AskRow><AskButton flex={1} label={t.no} onPress={() => reply({ worth: false })} /><AskButton flex={1} label={t.yes} onPress={() => reply({ worth: true })} /></AskRow>
           <Later label={t.later} onPress={() => reply('later')} />
         </View>
       ) : (
         <View style={{ gap: 8 }}>
-          {q.again ? <DarkRow><NightButton flex={1} label={t.again(q.again)} kind="light" onPress={() => reply({ people: q.again! })} /></DarkRow> : null}
-          <DarkRow>
-            {[1, 2, 3].filter((n) => n !== q.again).map((n) => <NightButton flex={1} key={n} label={n === 1 ? t.mine : t.ofUs(n)} onPress={() => reply({ people: n })} />)}
-          </DarkRow>
+          {q.again ? <AskRow><AskButton flex={1} label={t.again(q.again)} main onPress={() => reply({ people: q.again! })} /></AskRow> : null}
+          <AskRow>
+            {[1, 2, 3].filter((n) => n !== q.again).map((n) => <AskButton flex={1} key={n} label={n === 1 ? t.mine : t.ofUs(n)} onPress={() => reply({ people: n })} />)}
+          </AskRow>
           <Later label={t.later} onPress={() => reply('later')} />
         </View>
       )}
-    </DarkCard>
+    </AskCard>
   );
 }
 
-const Later = ({ label, onPress }: { label: string; onPress: () => void }) => <DarkRow><NightButton flex={1} label={label} onPress={onPress} /></DarkRow>;
+const Later = ({ label, onPress }: { label: string; onPress: () => void }) => <AskRow><AskButton flex={1} label={label} onPress={onPress} /></AskRow>;
 
 /** The question and its answer around one drawing, which stays in place and moves when only their part counts. */
 function Splits({ spend, usual, now }: { spend: Spend; usual: number; now: Date }) {
@@ -90,12 +90,12 @@ function Splits({ spend, usual, now }: { spend: Spend; usual: number; now: Date 
   const still = useReducedMotion();
   const [width, setWidth] = useState(0);
   const copy = knowCopy[lang].ask;
-  const c = categories.find((k) => k.id === spend.categoryId);
-  if (!c) return null;
-  const w = categoryWords(lang, c);
-  const b = categoryState(c, spends, now);
+  const own = categories.find((k) => k.id === spend.categoryId);
+  if (!own) return null;
+  const w = categoryWords(lang, own);
+  const b = categoryState(own, spends, now);
   const people = spend.shared?.people;
-  const title = !people ? questionLine({ id: '', key: 'splits', subject: c.id }, lang, categories).title : people === 1 ? copy.allYours : copy.yourPart(spend.amount);
+  const title = !people ? questionLine({ id: '', key: 'splits', subject: own.id }, lang, categories).title : people === 1 ? copy.allYours : copy.yourPart(spend.amount);
   const body = !people ? copy.usual(usual) : people === 1 ? copy.allYoursBody(w) : b.left < 0 ? copy.over(w, -b.left) : copy.leaves(w, b.left);
   const parts = [
     { v: b.spent - spend.amount, colour: QUIET, text: copy.before },
@@ -106,11 +106,11 @@ function Splits({ spend, usual, now }: { spend: Spend; usual: number; now: Date 
   const marks = parts.map((p, i) => ({ text: p.text, bar: bars.slice(0, i).reduce((n, x) => n + x, 0), end: p.text === copy.left }));
   return (
     <>
-      <Rise key={title} still={still}><DarkTitle>{title}</DarkTitle></Rise>
+      <Rise key={title} still={still}><AskTitle>{title}</AskTitle></Rise>
       <View accessible accessibilityLabel={parts.map((p) => `${p.text} ${rupees(p.v)}`).join(', ')} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {width ? <Strip mode={{ m: 'split', parts }} width={width} marks={marks} still={still} /> : null}
+        {width ? <Strip mode={{ m: 'split', parts }} width={width} marks={marks} still={still} light /> : null}
       </View>
-      <Rise key={body} still={still}><T color={night.sub}>{body}</T></Rise>
+      <Rise key={body} still={still}><T color={c.sub}>{body}</T></Rise>
     </>
   );
 }

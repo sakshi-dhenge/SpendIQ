@@ -7,7 +7,7 @@ import { jobsCopy } from '../i18n/jobs.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useStore } from '../state/store.ts';
 import { T } from '../ui/kit.tsx';
-import { night } from '../ui/tokens.ts';
+import { c } from '../ui/tokens.ts';
 import { ChoicePair, type Choice } from './Renewal.tsx';
 import { shopPage } from './shopFacts.ts';
 
@@ -31,7 +31,7 @@ function choicesFor({ job }: JobCard, t: (typeof jobsCopy)['en-IN']['cards']): [
   return [{ label: t.notYet, onPress: waitWithBasket }, second];
 }
 
-/** What the coach says when the shopping helper has something ready. It goes inside the black card of `Lead`. */
+/** What the coach says when the shopping helper has something ready. It goes inside the card of `Lead`. */
 export function JobLead({ card }: { card: JobCard }) {
   const t = jobsCopy[useStore((s) => s.profile.lang)].cards;
   const { job } = card;
@@ -41,12 +41,12 @@ export function JobLead({ card }: { card: JobCard }) {
   }, [id]);
   return (
     <>
-      <T size="small" color={night.sub}>{card.why}</T>
+      <T size="small" color={c.sub}>{card.why}</T>
       <View style={{ gap: 6 }}>
-        <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.6 }}>{card.title}</T>
-        <T color={night.sub}>{card.body}</T>
+        <T w="s" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.5 }}>{card.title}</T>
+        <T color={c.sub}>{card.body}</T>
       </View>
-      <ChoicePair dark choices={choicesFor(card, t)} />
+      <ChoicePair lead choices={choicesFor(card, t)} />
     </>
   );
 }

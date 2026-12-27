@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { current, idOf, type Fact, type Key, type Tell } from '../core/about.ts';
+import { AskButton } from '../features/AskCard.tsx';
 import { FactRow } from '../features/FactRow.tsx';
 import { fromLine, whenLine } from '../i18n/notes.ts';
 import { planCopy } from '../i18n/plan.ts';
@@ -16,8 +17,7 @@ import { useNotes } from '../state/notes.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Button, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { NightButton } from '../ui/night.tsx';
-import { c, night, radius } from '../ui/tokens.ts';
+import { c, radius } from '../ui/tokens.ts';
 
 const ORDER: Key[] = ['goal', 'goalWhy', 'splits', 'payday', 'pay', 'bill'];
 const rank = (f: Fact) => (ORDER.includes(f.key) ? ORDER.indexOf(f.key) : ORDER.length);
@@ -94,9 +94,9 @@ export default function About() {
   const pinned = telling && !gone ? undefined : (
     <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), gap: 8 }}>
       {gone ? (
-        <View accessibilityLiveRegion="polite" style={{ minHeight: 54, borderRadius: 18, backgroundColor: night.bg, paddingLeft: 18, paddingRight: 6, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T color={night.ink} style={{ flex: 1 }}>{gone.said ?? t.removed}</T>
-          <NightButton label={t.undo} onPress={undo} />
+        <View accessibilityLiveRegion="polite" style={{ minHeight: 54, borderRadius: 18, backgroundColor: c.card, boxShadow: '0 3px 14px rgba(17,20,19,.10)', paddingLeft: 18, paddingRight: 6, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T style={{ flex: 1 }}>{gone.said ?? t.removed}</T>
+          <AskButton label={t.undo} onPress={undo} />
         </View>
       ) : (
         <Button icon="mic" label={t.tell.button} onPress={() => { setOpen(undefined); setFresh([]); setTelling(true); scroll.current?.scrollTo({ y: 0, animated: !still }); }} />

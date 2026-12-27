@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { PixelRatio, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { T } from '../ui/kit.tsx';
-import { night } from '../ui/tokens.ts';
-import { BARS, barShape, dayHeight, LABEL_H, stripHeight, type BarShape, type StripMode } from './strip.ts';
+import { c, night } from '../ui/tokens.ts';
+import { BARS, barShape, dayHeight, LABEL_H, QUIET, stripHeight, type BarShape, type StripMode } from './strip.ts';
 
 const SPRING = { damping: 19, stiffness: 190, mass: 0.8 };
 const MAX = 42;
@@ -46,8 +46,12 @@ function placed(marks: Mark[], shapes: BarShape[], width: number) {
   return at.filter(({ m, x }, i) => !at[i + 1] || x + wide(m) <= at[i + 1].x).map(({ m, x }) => ({ ...m, x }));
 }
 
+/** The same drawing on a white card inside the app. */
+const ON_WHITE: Record<string, string> = { [night.ink]: c.ink, [night.sub]: c.sub, [night.ring]: c.track, [QUIET]: '#b2bab6' };
+
 /** The card's one drawing. It stays mounted from the first word to the last answer, so its bars move between meanings. */
-export function Strip({ mode, width, levels, labels, marks, still }: { mode: StripMode; width: number; levels?: SharedValue<number[]>; labels?: string[]; marks?: Mark[]; still: boolean }) {
+export function Strip({ mode, width, levels, labels, marks, still, light }: { mode: StripMode; width: number; levels?: SharedValue<number[]>; labels?: string[]; marks?: Mark[]; still: boolean; light?: boolean }) {
+  const words = light ? c.sub : night.sub;
   const clock = useSharedValue(0);
   const busy = mode.m === 'voice' || mode.m === 'think';
   useEffect(() => {
@@ -59,18 +63,21 @@ export function Strip({ mode, width, levels, labels, marks, still }: { mode: Str
   const key = JSON.stringify(mode);
   // `key` stands for `mode`, which is a new object on every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const shapes = useMemo(() => Array.from({ length: BARS }, (_, i) => barShape(mode, i, width)), [key, width]);
+  const shapes = useMemo(() => Array.from({ length: BARS }, (_, i) => {
+    const s = barShape(mode, i, width);
+    return light ? { ...s, colour: ON_WHITE[s.colour] ?? s.colour } : s;
+  }), [key, width, light]);
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: stripHeight(mode) }}>
       {shapes.map((to, i) => <Bar key={i} i={i} to={to} mode={mode.m} clock={clock} levels={levels} still={still} />)}
       {mode.m === 'days' && labels ? (
         <Animated.View key={labels.length} entering={still ? undefined : FadeIn.delay(260).duration(260)} style={{ position: 'absolute', top: dayHeight(mode.slim) + 4, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between' }}>
-          {labels.map((x) => <T key={x} size="tiny" color={night.sub} style={labels.length > 2 ? { flex: 1, textAlign: 'center' } : undefined}>{x}</T>)}
+          {labels.map((x) => <T key={x} size="tiny" color={words} style={labels.length > 2 ? { flex: 1, textAlign: 'center' } : undefined}>{x}</T>)}
         </Animated.View>
       ) : null}
       {marks && (mode.m === 'split' || mode.m === 'hours') ? (
         <Animated.View key={key} entering={still ? undefined : FadeIn.delay(260).duration(260)} style={{ position: 'absolute', top: stripHeight(mode) - LABEL_H + 4, left: 0, right: 0 }}>
-          {placed(marks, shapes, width).map((m) => <T key={m.text} size="tiny" color={night.sub} numberOfLines={1} style={[{ position: 'absolute' }, m.end ? { right: 0 } : { left: m.x }]}>{m.text}</T>)}
+          {placed(marks, shapes, width).map((m) => <T key={m.text} size="tiny" color={words} numberOfLines={1} style={[{ position: 'absolute' }, m.end ? { right: 0 } : { left: m.x }]}>{m.text}</T>)}
         </Animated.View>
       ) : null}
     </View>

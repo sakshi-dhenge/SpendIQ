@@ -11,10 +11,10 @@ import type { Said } from '../services/types.ts';
 import { useAbout } from '../state/about.ts';
 import { now, useStore } from '../state/store.ts';
 import { noOutline, T, useReducedMotion } from '../ui/kit.tsx';
-import { NightButton, Rise } from '../ui/night.tsx';
-import { deva, font, night } from '../ui/tokens.ts';
+import { Rise } from '../ui/night.tsx';
+import { c, deva, font } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
-import { DarkCard, DarkRow, DarkTitle } from './Dark.tsx';
+import { AskButton, AskCard, AskRow, AskTitle } from './AskCard.tsx';
 
 type Step = { s: 'listen' } | { s: 'think'; heard?: string } | { s: 'type'; note?: string } | { s: 'missed'; heard: string } | { s: 'noted'; ids: string[]; before: { book: Book; goal: Goal; profile: Profile } };
 const live = coach.mode === 'live';
@@ -34,7 +34,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
   const turn = useRef(0);
 
   const take = (heard: string) => {
-    const told: Tell[] = readAnything(heard, now(), categories.find((c) => c.icon === 'groceries')?.id);
+    const told: Tell[] = readAnything(heard, now(), categories.find((k) => k.icon === 'groceries')?.id);
     if (!told.length) return setStep({ s: 'missed', heard });
     const about = useAbout.getState();
     const { goal, profile } = useStore.getState();
@@ -68,22 +68,22 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
   const send = () => { if (draft.trim()) take(draft.trim()); };
   // A new goal or salary also went to the main store. That goes back first, because the book listens to it.
   const undo = ({ book, ...main }: { book: Book; goal: Goal; profile: Profile }) => { useStore.setState(main); useAbout.setState({ book }); close(); };
-  const two = (a: [string, () => void], b: [string, () => void]) => <DarkRow><NightButton flex={1} label={a[0]} onPress={a[1]} /><NightButton flex={1} label={b[0]} kind="light" onPress={b[1]} /></DarkRow>;
-  const quiet = (s: string) => <T size="small" color={night.sub}>{s}</T>;
+  const two = (a: [string, () => void], b: [string, () => void]) => <AskRow><AskButton flex={1} label={a[0]} onPress={a[1]} /><AskButton flex={1} label={b[0]} main onPress={b[1]} /></AskRow>;
+  const quiet = (s: string) => <T size="small" color={c.sub}>{s}</T>;
 
   const noted = step.s === 'noted' ? book.facts.filter((f) => step.ids.includes(idOf(f))) : [];
   const listening = step.s === 'listen' || step.s === 'think';
   return (
-    <DarkCard>
+    <AskCard>
       {listening ? (
         <>
           {quiet(step.s === 'think' ? t.thinking : live ? (ear.on ? t.listening : t.thinking) : t.sampleVoice)}
           {/* The sentence they will read is already there, so the card doesn't grow with each word. */}
-          <View style={{ minHeight: 30 }}>{live ? null : <DarkTitle>{sample.slice(0, words).join(' ') || ' '}</DarkTitle>}</View>
+          <View style={{ minHeight: 30 }}>{live ? null : <AskTitle>{sample.slice(0, words).join(' ') || ' '}</AskTitle>}</View>
           <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 44 }}>
-            {width ? <Strip mode={{ m: step.s === 'think' ? 'think' : 'voice' }} width={width} levels={live ? ear.levels : undefined} still={still} /> : null}
+            {width ? <Strip mode={{ m: step.s === 'think' ? 'think' : 'voice' }} width={width} levels={live ? ear.levels : undefined} still={still} light /> : null}
           </View>
-          {step.s === 'think' ? <DarkRow><NightButton flex={1} label={t.cancel} onPress={close} /></DarkRow> : two([t.type, type], [t.done, live ? ear.finish : () => take(t.sample)])}
+          {step.s === 'think' ? <AskRow><AskButton flex={1} label={t.cancel} onPress={close} /></AskRow> : two([t.type, type], [t.done, live ? ear.finish : () => take(t.sample)])}
         </>
       ) : step.s === 'noted' ? (
         <Rise still={still}>
@@ -91,8 +91,8 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
             {quiet(t.noted)}
             {noted.map((f) => (
               <View key={idOf(f)} style={{ gap: 6 }}>
-                <DarkTitle>{factLine(f, lang, categories)}</DarkTitle>
-                <T color={night.sub}>{knowCopy[lang].use[f.key]}</T>
+                <AskTitle>{factLine(f, lang, categories)}</AskTitle>
+                <T color={c.sub}>{knowCopy[lang].use[f.key]}</T>
               </View>
             ))}
             {two([knowCopy[lang].undo, () => undo(step.before)], [t.good, close])}
@@ -101,22 +101,22 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
       ) : step.s === 'missed' ? (
         <Rise still={still}>
           <View style={{ gap: 14 }}>
-            <DarkTitle>{`“${step.heard}”`}</DarkTitle>
-            <T color={night.sub}>{t.missed}</T>
+            <AskTitle>{`“${step.heard}”`}</AskTitle>
+            <T color={c.sub}>{t.missed}</T>
             {two([t.cancel, close], [t.type, type])}
           </View>
         </Rise>
       ) : (
         <>
-          <DarkTitle>{t.ask}</DarkTitle>
-          {step.note ? <T color={night.sub}>{step.note}</T> : null}
+          <AskTitle>{t.ask}</AskTitle>
+          {step.note ? <T color={c.sub}>{step.note}</T> : null}
           <TextInput
-            accessibilityLabel={t.ask} autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} returnKeyType="done" placeholder={t.hint} placeholderTextColor="#7d8581" maxLength={160}
-            style={[{ minHeight: 48, borderBottomWidth: 1.5, borderColor: night.idle, color: night.ink, fontSize: 18, fontFamily: lang === 'en-IN' ? font.m : deva.m }, noOutline]}
+            accessibilityLabel={t.ask} autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} returnKeyType="done" placeholder={t.hint} placeholderTextColor={c.sub} maxLength={160}
+            style={[{ minHeight: 48, borderBottomWidth: 1.5, borderColor: c.step, color: c.ink, fontSize: 18, fontFamily: lang === 'en-IN' ? font.m : deva.m }, noOutline]}
           />
           {two(canTalk ? [t.speak, listen] : [t.cancel, close], [t.done, send])}
         </>
       )}
-    </DarkCard>
+    </AskCard>
   );
 }

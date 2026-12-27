@@ -15,13 +15,13 @@ export function AskHint() {
   if (seen) return null;
   return (
     <View style={{ paddingRight: 14, paddingLeft: 40, paddingTop: 8, paddingBottom: 6, alignItems: 'flex-end' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.ink, borderRadius: 18, paddingLeft: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 18, paddingLeft: 16, boxShadow: '0 3px 14px rgba(17,20,19,.10)' }}>
         <Tap onPress={() => router.push({ pathname: '/ask', params: { q: say.hintSay } })} style={{ minHeight: 48, justifyContent: 'center', flexShrink: 1 }}>
-          <T size="small" color="#fff">{`${say.hint} “${say.hintSay}”`}</T>
+          <T size="small">{`${say.hint} “${say.hintSay}”`}</T>
         </Tap>
-        <Tap accessibilityLabel={say.dismiss} onPress={() => useDid.getState().say('ask')} style={{ width: 40, height: 48, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={16} color="#a6aeaa" /></Tap>
+        <Tap accessibilityLabel={say.dismiss} onPress={() => useDid.getState().say('ask')} style={{ width: 40, height: 48, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={16} color={c.sub} /></Tap>
       </View>
-      <View style={{ width: 12, height: 12, backgroundColor: c.ink, transform: [{ rotate: '45deg' }], marginTop: -7, marginRight: 22 }} />
+      <View style={{ width: 12, height: 12, backgroundColor: c.card, transform: [{ rotate: '45deg' }], marginTop: -7, marginRight: 22 }} />
     </View>
   );
 }

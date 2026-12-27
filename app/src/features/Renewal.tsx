@@ -7,7 +7,7 @@ import { coachCopy } from '../i18n/coach.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { T, Tap } from '../ui/kit.tsx';
-import { c, night, radius } from '../ui/tokens.ts';
+import { c, radius } from '../ui/tokens.ts';
 
 type UpiApp = (typeof UPI_APPS)[number];
 export type Choice = { label: string; onPress: () => void };
@@ -51,15 +51,15 @@ export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: s
   };
 }
 
-/** `dark` is the coach's card, where the second choice stands out. In a list both stay quiet. */
-export function ChoicePair({ choices, dark }: { choices: Choice[]; dark?: boolean }) {
+/** In `lead`, Home's first card, the last choice stands out. In a list they all stay quiet. */
+export function ChoicePair({ choices, lead }: { choices: Choice[]; lead?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {choices.map(({ label, onPress }, i) => {
-        const lead = dark && i === choices.length - 1;
+        const main = lead && i === choices.length - 1;
         return (
-          <Tap key={label} onPress={onPress} style={{ flex: i ? 1.35 : 1, minHeight: dark ? 48 : 44, borderRadius: radius.button, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: lead ? night.ink : dark ? night.button : c.page }}>
-            <T w={dark ? 's' : 'm'} color={dark && !lead ? night.ink : c.ink} style={{ textAlign: 'center' }}>{label}</T>
+          <Tap key={label} onPress={onPress} style={{ flex: i ? 1.35 : 1, minHeight: lead ? 48 : 44, borderRadius: radius.button, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? c.ink : c.page }}>
+            <T w={lead ? 's' : 'm'} color={main ? '#fff' : c.ink} style={{ textAlign: 'center' }}>{label}</T>
           </Tap>
         );
       })}

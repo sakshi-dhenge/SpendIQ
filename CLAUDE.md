@@ -60,7 +60,8 @@ When you find a bolder idea that only an app that knows this person could have, 
 
 ## Taste
 
-Light, calm and precise, with one black presence: the coach. Black means the coach is speaking, and nothing else.
+Light, calm and precise. Black is for speaking over something else: the capsule, its card, the live alert, the widget's note,
+and the two full screens where you talk to it (Ask and the first run). Cards inside the app are white, with one black button.
 
 - **Never a template.** If a screen could sit in any finance app, it isn't done. No grids of equal cards, pie charts,
   gradients, emoji icons, confetti, streaks or badges.
