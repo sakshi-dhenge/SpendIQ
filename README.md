@@ -2,15 +2,17 @@
 
 Spend smartly and stay on top of your budgets.
 
-SpendIQ is an app for Android and iPhone that shows what you have left at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
+SpendIQ is an app for Android and iPhone that keeps the promises you make to yourself about money. Say it once, in English, Hindi or Marathi, and it is there at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
 
 **Status:** a working prototype with sample data. Voice and document reading use built-in samples until the Sarvam key is connected.
 
 ## How it works
 
-1. **See:** open a food or shopping app, and your phone shows what you can spend today beside its camera. On an iPhone, a one-time setup in Apple's Shortcuts app does this.
-2. **Talk:** say what you want to buy. It shows how many days of money that is.
-3. **Decide:** it asks if you planned it or just felt like it. Then buy it, wait 24 hours, or put the money towards a goal.
+1. **See:** open a food or shopping app, and your phone shows what today has beside its camera. On an iPhone, a one-time setup in Apple's Shortcuts app does this.
+2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your voice.
+3. **Talk:** say what you want to buy. It shows how many days of money that is.
+4. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes. A rupee is only ever counted in one place.
+5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one tap undoes them.
 
 ## What else it does
 
@@ -55,7 +57,7 @@ Bank messages work with your own spends, not the sample month: pick a language o
 | What the person does | Sarvam products | Without a connection |
 |---|---|---|
 | Says "Biryani, paanch sau" before paying | Dictate, then `sarvam-105b`, and `sarvam-prism` when the category is unclear | Our own reader for typed prices in English, Hindi, Marathi and mixes |
-| Asks about their money, or where milk is cheapest | Saaras v4, then `sarvam-105b`, which picks one tool | The same reader picks from typed words |
+| Asks, plans, moves money or leaves a note, up to three things in one sentence | Saaras v4, then `sarvam-105b`, which picks the tools | The same reader picks from typed words |
 | Tells it about a goal or a salary in one sentence | Saaras v4, then `sarvam-105b` with a JSON schema | The same reader |
 | Hears the answer | Bulbul v4 Flash, streamed | The phone's own voice |
 | Adds a statement, a receipt or a UPI Lite screenshot | Document AI Extract, then `sarvam-prism` for categories | Added by hand or from bank messages |

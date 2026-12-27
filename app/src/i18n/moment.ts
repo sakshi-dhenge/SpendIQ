@@ -50,6 +50,8 @@ type Copy = {
   gets: (perDay: number, w: CategoryWords) => string;
   /** On a day with money set aside for something. */
   setAside: string;
+  /** The same in the bubble, where there is little room. */
+  aside: string;
   enjoyPlan: string;
   itsPlanned: (n: number) => string;
   overPlan: (n: number) => string;
@@ -137,6 +139,7 @@ export const momentCopy: Record<Lang, Copy> = {
     sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
     gets: (n, w) => `${w.name} gets ${rupees(n)} a day.`,
     setAside: 'set aside for today',
+    aside: 'set aside',
     enjoyPlan: 'You planned this, so enjoy it.',
     itsPlanned: (n) => `It’s planned. ${rupees(n)} is set aside.`,
     overPlan: (n) => `${rupees(n)} more than you set aside.`,
@@ -210,6 +213,7 @@ export const momentCopy: Record<Lang, Copy> = {
     sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
     gets: (n, w) => `${w.for} रोज़ ${rupees(n)} रहेंगे।`,
     setAside: 'आज के लिए अलग रखे हैं',
+    aside: 'अलग रखे हैं',
     enjoyPlan: 'यह पहले से तय था, तो मज़ा लीजिए।',
     itsPlanned: (n) => `यह पहले से तय है। ${rupees(n)} अलग रखे हैं।`,
     overPlan: (n) => `जितना अलग रखा था, उससे ${rupees(n)} ज़्यादा।`,
@@ -283,6 +287,7 @@ export const momentCopy: Record<Lang, Copy> = {
     sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
     gets: (n, w) => `${w.for} रोज ${rupees(n)} राहतील.`,
     setAside: 'आजसाठी वेगळे ठेवले आहेत',
+    aside: 'वेगळे ठेवले',
     enjoyPlan: 'हे आधीच ठरलं होतं, तेव्हा मजा करा.',
     itsPlanned: (n) => `हे आधीच ठरलं आहे. ${rupees(n)} वेगळे ठेवले आहेत.`,
     overPlan: (n) => `वेगळे ठेवले त्यापेक्षा ${rupees(n)} जास्त.`,

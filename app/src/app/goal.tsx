@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { longDate, rupees, shortDate } from '../core/format.ts';
 import { read } from '../core/about.ts';
-import { dailyPlan, dayKey, goalState, hasGoal, type GoalState } from '../core/money.ts';
+import { dailyPlan, dayKey, goalState, hasGoal, type GoalState, toGoal } from '../core/money.ts';
 import type { Goal, Skip, Spend } from '../core/types.ts';
 import { SkipRow } from '../features/SpendRow.tsx';
 import { StartCard } from '../features/start/StartCard.tsx';
@@ -64,7 +64,8 @@ function Progress() {
   const g = goalState(goal, skips, t);
   const start = useMemo(() => new Date(`${goal.startedOn}T00:00:00`), [goal.startedOn]);
   const gone = Math.max(0, Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime() - start.getTime()) / 86_400_000));
-  const mine = useMemo(() => skips.filter((s) => new Date(s.at) >= start), [skips, start]);
+  // Only what really went to the goal. The rest of a skip stayed in its budget.
+  const mine = useMemo(() => skips.filter((s) => new Date(s.at) >= start && toGoal(s) > 0).map((s) => ({ ...s, amount: toGoal(s) })), [skips, start]);
   const share = (n: number) => `${Math.min(100, (n / goal.target) * 100)}%` as const;
 
   return (

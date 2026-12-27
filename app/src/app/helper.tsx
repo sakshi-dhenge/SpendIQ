@@ -1,41 +1,43 @@
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { budgetFor, leftFor, pricesOf, regulars, waitingFor, type Watch } from '../core/jobs.ts';
+import { basketQuestion, budgetFor, leftFor, pricesOf, regulars, waitingFor, type Watch } from '../core/jobs.ts';
 import { clock, dueDay, rupees } from '../core/format.ts';
 import type { Wish } from '../core/types.ts';
 import { goToShop } from '../features/JobLead.tsx';
 import { ChoicePair } from '../features/Renewal.tsx';
+import { Fold } from '../features/start/Fold.tsx';
 import { jobsCopy } from '../i18n/jobs.ts';
+import { placesCopy } from '../i18n/places.ts';
 import { itemText, productName } from '../i18n/shopping.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNow, useStore } from '../state/store.ts';
+import { Icon } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Card, T, Tap } from '../ui/kit.tsx';
+import { Button, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c, radius } from '../ui/tokens.ts';
 
 const first = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** One line of a list: what it is, where it stands, and the one thing to do about it. */
-function Row({ top, title, children, right, below }: { top: boolean; title: string; children?: ReactNode; right?: ReactNode; below?: ReactNode }) {
+/** One line of a list: what it is and where it stands. Tapping it opens what can be done about it. */
+function Row({ top, title, children, right, below, open, onPress }: { top: boolean; title: string; children?: ReactNode; right?: ReactNode; below?: ReactNode; open?: boolean; onPress?: () => void }) {
   return (
-    <View style={{ paddingVertical: 14, gap: 12, borderTopWidth: top ? 0 : 1, borderColor: c.line }}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+    <View style={{ borderTopWidth: top ? 0 : 1, borderColor: c.line, paddingBottom: below ? 14 : 0 }}>
+      <Tap disabled={!onPress} onPress={onPress} accessibilityState={onPress ? { expanded: !!open } : undefined} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 56, paddingVertical: 12 }}>
         <View style={{ flex: 1, gap: 2 }}><T w="m">{title}</T>{children}</View>
         {right}
-      </View>
+        {onPress ? <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View> : null}
+      </Tap>
       {below}
     </View>
   );
 }
 const Note = ({ children, color = c.sub }: { children: string; color?: string }) => <T size="small" color={color}>{children}</T>;
-const Quiet = ({ label, says, onPress }: { label: string; says?: string; onPress: () => void }) => (
-  <Tap accessibilityLabel={says} onPress={onPress} style={{ minHeight: 44, minWidth: 44, maxWidth: 130, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}>
-    <T size="small" w="m" style={{ textAlign: 'center' }}>{label}</T>
+const Quiet = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <Tap onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}>
+    <T w="m" style={{ textAlign: 'center' }}>{label}</T>
   </Tap>
-);
-const Heading = ({ children, note }: { children: string; note?: string }) => (
-  <View style={{ paddingHorizontal: 4, paddingTop: 14, gap: 2 }}><T w="s" size="big" accessibilityRole="header">{children}</T>{note ? <Note>{note}</Note> : null}</View>
 );
 
 export default function Helper() {
@@ -44,7 +46,11 @@ export default function Helper() {
   const { lang, copy } = useCopy();
   const t = jobsCopy[lang];
   const now = useNow();
+  const still = useReducedMotion();
+  const h = placesCopy[lang].helper;
   const [gone, setGone] = useState<Watch[]>([]);
+  const [open, setOpen] = useState<string>();
+  const toggle = (id: string) => () => setOpen(open === id ? undefined : id);
 
   const wishes = [...s.wishes].sort((a, b) => a.readyAt.localeCompare(b.readyAt));
   const isGone = (w: Watch) => !jobs.watches.some((x) => x.id === w.id);
@@ -59,10 +65,12 @@ export default function Helper() {
   const wishRow = (w: Wish, i: number) => {
     const at = new Date(w.readyAt);
     const hours = Math.max(1, Math.ceil((at.getTime() - now.getTime()) / 3_600_000));
+    // Once the day is over the question is asked outright. Before that, the answer waits behind the row.
+    const ready = at <= now;
     return (
-      <Row key={w.id} top={!i} title={w.item} right={<T w="s">{rupees(w.amount)}</T>}
-        below={<ChoicePair choices={[{ label: copy.wishlist.buy, onPress: () => settle(w, 'buy') }, { label: copy.wishlist.skip, onPress: () => settle(w, 'skip') }]} />}>
-        <Note>{at <= now ? copy.wishlist.ready : copy.wishlist.waiting(hours, at, clock(at, lang))}</Note>
+      <Row key={w.id} top={!i} title={w.item} right={<T w="s">{rupees(w.amount)}</T>} open={open === w.id} onPress={ready ? undefined : toggle(w.id)}
+        below={ready || open === w.id ? <ChoicePair choices={[{ label: copy.wishlist.buy, onPress: () => settle(w, 'buy') }, { label: copy.wishlist.skip, onPress: () => settle(w, 'skip') }]} /> : null}>
+        <Note>{ready ? copy.wishlist.ready : copy.wishlist.waiting(hours, at, clock(at, lang))}</Note>
       </Row>
     );
   };
@@ -88,10 +96,17 @@ export default function Helper() {
     const stop = () => {
       setGone([...gone.filter((x) => x.id !== w.id), w]);
       jobs.stop(w.id);
+      setOpen(undefined);
     };
+    const shown = open === w.id;
     return (
-      <Row key={w.id} top={!i} title={title} right={<Quiet label={t.page.stop} says={t.page.stopLabel(title)} onPress={stop} />}
-        below={ready ? <Tap onPress={() => goToShop(w.id, w.item, price)} style={{ minHeight: 46, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="m">{t.cards.open(price.shop)}</T></Tap> : null}>
+      <Row key={w.id} top={!i} title={title} open={shown} onPress={toggle(w.id)}
+        below={ready || shown ? (
+          <View style={{ gap: 8 }}>
+            {ready ? <Tap onPress={() => goToShop(w.id, w.item, price)} style={{ minHeight: 46, borderRadius: radius.button, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><T w="s" color="#fff">{t.cards.open(price.shop)}</T></Tap> : null}
+            {shown ? <Quiet label={t.page.stopLabel(title)} onPress={stop} /> : null}
+          </View>
+        ) : null}>
         {/* A low price they have no money for, or chose to leave till next month, would only tempt them. */}
         <Note>{!price ? t.page.unchecked : ready || why === 'limit' ? t.page.at(rupees(price.price / 100), price.shop, !!price.plusFees, checked!) : t.page.seen(checked!)}</Note>
         {status ? <Note color={ready ? c.saved : c.sub}>{status}</Note> : null}
@@ -108,27 +123,31 @@ export default function Helper() {
         </Card>
       ) : <Card style={{ padding: 20, gap: 4 }}><T w="s" size="big">{t.page.none}</T><T color={c.sub}>{t.page.noneNote}</T></Card>}
 
+      {/* What they buy again and again is one basket, so it is one card with one thing to do. */}
       {often.length ? (
-        <>
-          <Heading note={t.page.oftenNote}>{t.page.often}</Heading>
-          <Card style={{ paddingHorizontal: 16 }}>
-            {often.map((r, i) => {
-              const title = first(productName(r.item.query, lang));
-              const off = jobs.stopped.includes(r.key);
-              const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + r.inDays);
-              return (
-                <Row key={r.key} top={!i} title={title} right={<Quiet label={off ? t.page.again : t.page.stop} says={off ? undefined : t.page.stopLabel(title)} onPress={() => jobs.follow(r.key, off)} />}>
-                  <Note>{off ? t.page.paused : `${t.page.every(r.everyDays)}, ${r.inDays > 0 ? t.page.next(dueDay(r.inDays, next, lang)) : t.page.now}`}</Note>
-                </Row>
-              );
-            })}
-          </Card>
-        </>
+        <Card style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 }}>
+          <View style={{ gap: 2, paddingBottom: 6 }}><T w="s" size="big" accessibilityRole="header">{t.page.often}</T><Note>{h.groceriesNote}</Note></View>
+          {often.map((r) => {
+            const title = first(productName(r.item.query, lang));
+            const off = jobs.stopped.includes(r.key);
+            const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + r.inDays);
+            const shown = open === r.key;
+            return (
+              <Row key={r.key} top={false} title={title} open={shown} onPress={toggle(r.key)}
+                below={shown ? <Quiet label={off ? t.page.again : t.page.stopLabel(title)} onPress={() => { jobs.follow(r.key, off); setOpen(undefined); }} /> : null}>
+                <Note color={!off && r.inDays <= 0 ? c.ink : c.sub}>{off ? t.page.paused : `${t.page.every(r.everyDays)}, ${r.inDays > 0 ? t.page.next(dueDay(r.inDays, next, lang)) : t.page.now}`}</Note>
+              </Row>
+            );
+          })}
+          <View style={{ paddingTop: 6 }}><Button label={t.cards.compare} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(jobs, lang, now) } })} /></View>
+        </Card>
       ) : null}
 
-      <Heading>{t.page.alone}</Heading>
       <Card style={{ paddingHorizontal: 16 }}>
-        {t.page.rules.map((r, i) => <Row key={r.title} top={!i} title={r.title} right={<T w="s" color={i ? c.sub : c.saved}>{r.may}</T>}><Note>{r.note}</Note></Row>)}
+        <Row top title={t.page.alone} open={open === 'alone'} onPress={toggle('alone')}><Note>{h.promise}</Note></Row>
+        <Fold open={open === 'alone'} still={still}>
+          {t.page.rules.map((r) => <Row key={r.title} top={false} title={r.title} right={<T w="s" color={r === t.page.rules[0] ? c.saved : c.sub}>{r.may}</T>}><Note>{r.note}</Note></Row>)}
+        </Fold>
       </Card>
       {jobs.sample ? <View style={{ paddingHorizontal: 4 }}><Note>{t.page.sample}</Note></View> : null}
     </Screen>

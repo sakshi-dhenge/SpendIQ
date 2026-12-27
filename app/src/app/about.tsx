@@ -84,8 +84,10 @@ export default function About() {
         {demo ? <T color={c.sub}>{t.sample}</T> : null}
       </View>
       {telling ? <TellMe onNoted={setFresh} onClose={() => setTelling(false)} /> : null}
+      {/* What it worked out on its own is the part they can't see anywhere else, so it leads once there is any. */}
+      {noticed.length && !telling && !fresh.length ? group(t.noticed, noticed) : null}
       {group(t.told, told)}
-      {group(t.noticed, noticed, t.nothingNoticed)}
+      {noticed.length && !telling && !fresh.length ? null : group(t.noticed, noticed, t.nothingNoticed)}
     </Screen>
   );
 }
