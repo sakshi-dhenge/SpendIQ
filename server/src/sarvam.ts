@@ -60,8 +60,8 @@ export class Sarvam {
     return this.#json('/speech-to-text', { body, timeoutMs: 12_000, deadline }, transcribed);
   }
 
-  async chat(request: { model: 'sarvam-105b' | 'sarvam-105b-conversations'; messages: { role: 'system' | 'user'; content: string }[]; [key: string]: unknown }) {
-    const { choices } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000 }, chatted);
+  async chat(request: { model: 'sarvam-105b' | 'sarvam-105b-conversations'; messages: { role: 'system' | 'user'; content: string }[]; [key: string]: unknown }, deadline?: number) {
+    const { choices } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000, deadline }, chatted);
     return choices[0].message;
   }
 

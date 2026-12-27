@@ -1,6 +1,6 @@
 import type { AskRoute } from '../src/provider.ts';
 
-/** `want` is every route in any order. `or` lists other right answers. An `item` is compared only when it is given here. */
+/** `want` is every route in any order. `or` lists other right answers. An `item` or a `name` is compared only when it is given here. */
 export type Case = { said: string; want: AskRoute[]; or?: AskRoute[][] };
 
 export const CATEGORIES = [
@@ -22,7 +22,7 @@ export const GROUPS: Record<string, Case[]> = {
     { said: 'What about Sunday?', want: [unknown] },
     { said: 'And if I skip it?', want: [unknown] },
     { said: 'How much is left for food and when does Netflix leave?', want: [left('food'), next] },
-    { said: 'Cancel my streaming plan and add 500 to Goa', want: [unknown] },
+    { said: 'Cancel my streaming plan and add 500 to Goa', want: [next], or: [[next, goal]] },
     { said: 'Kal party hai, 1500 kharch kar sakta hoon kya?', want: [plan(1500)], or: [[plan(1500, 'food')]] },
     { said: 'Aaj kitna kharch kar sakta hoon?', want: [today] },
     { said: 'Will I make it to the end of the month?', want: [unknown], or: [[today]] },
@@ -70,9 +70,20 @@ export const GROUPS: Record<string, Case[]> = {
     { said: '31 ko dinner 1200', want: [plan(1200, 'food', 'dinner')] },
     { said: '1500 ke shoes le lu?', want: [plan(1500, 'shopping', 'shoes')] },
     { said: 'How much did I spend on food?', want: [spent('this_month', 'food')] },
+    { said: 'Plan dinner for 1200', want: [plan(1200, 'food', 'dinner')] },
+    { said: 'डिनर के लिए 1200 अलग रख दो', want: [plan(1200, 'food', 'डिनर')] },
     { said: 'Rent ke 8000 diye', want: [unknown] },
     { said: 'Rahul ne 500 diye', want: [unknown] },
     { said: 'Auto ke paise nahi diye, 60 the', want: [unknown], or: [[left('travel')]] },
+  ],
+  'Repeat payments, and what not to do': [
+    { said: 'Netflix band karna hai', want: [{ kind: 'next_debit', name: 'netflix' }] },
+    { said: 'cancel my gym', want: [{ kind: 'next_debit', name: 'gym' }] },
+    { said: 'which subscription renews next', want: [next] },
+    { said: 'नेटफ्लिक्स बंद करना है', want: [{ kind: 'next_debit', name: 'नेटफ्लिक्स' }] },
+    { said: 'Don’t move 500 from shopping to food', want: [unknown] },
+    { said: 'Shopping se 500 khane mein mat dalo', want: [unknown] },
+    { said: 'शॉपिंगमधून ५०० जेवणात हलवू नको', want: [unknown] },
   ],
   'Silence': [
     { said: 'Khane ke baare mein mat bolo', want: [quiet('food')] },

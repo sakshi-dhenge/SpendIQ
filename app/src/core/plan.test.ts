@@ -5,6 +5,8 @@ import type { Lang } from './types.ts';
 import { answer, paidRow, type AskAnswer, type AskRoute } from './ask.ts';
 import { sampleWatches } from './jobsSample.ts';
 import { dayKey, todayState } from './money.ts';
+import { rupees } from './format.ts';
+import { monthOf } from './month.ts';
 import { makeRoom, treatDay, type Step } from './plan.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import { dayIn } from './when.ts';
@@ -131,6 +133,34 @@ test('money already gone is added, and a question, a plan, a wish or money recei
   for (const said of ['31 ko dinner 1200', '1500 ke shoes le lu?', '1500 ke shoes le lu', '1200 ka dinner chalega', 'dinner 1200 ho jayega kya', '600 ची कॅब चालेल का']) assert.equal(log(said), 'plan', said);
   for (const said of ['aur 700?', 'only 900', 'Papa ne 500 diye', 'Rahul gave me 500', 'mujhe 500 mile', 'Rent ke 8000 diye', 'auto ke 60 nahi diye', 'I spent 5000 last month', 'Rahul ko 500 bhej do', 'Goa trip 5000', 'iPhone 15', 'atta 10 kg', 'find shoes 2500', 'shoes under 3000']) assert.ok(!Array.isArray(log(said)), said);
   assert.deepEqual(hear('chai 20 aur auto 60 diye').map((r) => r.kind), ['log', 'log']);
+});
+
+test('planning and keeping aside are never recorded as paid, and a "no" changes nothing', () => {
+  for (const said of ['Plan dinner for 1200', 'Reserve 1200 for dinner', 'Dinner ke liye 1200 alag rakh diye', 'डिनर के लिए 1200 अलग रख दो', 'डिनरसाठी 1200 वेगळे ठेवा', 'Book dinner for 1200']) assert.deepEqual([hear(said)[0].kind, (hear(said)[0] as { amount: number }).amount], ['plan', 1200], said);
+  for (const said of ["Don't move 500 from shopping to food", 'Shopping se 500 khane mein mat dalo', 'शॉपिंग से 500 खाने में मत डालो', 'शॉपिंगमधून 500 जेवणात हलवू नको', "Don't add 60 for auto", "Don't stop telling me about food"]) {
+    const a = say(said);
+    assert.ok(hear(said).every((r) => r.kind !== 'log') && !a.does && !a.hush, said);
+  }
+});
+
+test('today is the number Home shows, also after another budget covered one', () => {
+  const spends = [...l.spends, { id: 'big', at: now.toISOString(), merchant: 'Party', amount: 500, categoryId: 'food', source: 'moment' as const }];
+  const categories = l.categories.map((c) => ({ ...c, limit: c.limit + (c.id === 'food' ? 500 : c.id === 'shopping' ? -500 : 0) }));
+  const home = monthOf({ categories, spends, skips: l.skips }, now).today.left;
+  assert.equal(answer({ kind: 'today' }, { ...l, categories, spends }, now).headline, rupees(home));
+});
+
+test('a repeat charge they name is shown with its date and its page, and an unknown one lists the others', () => {
+  const gym = say('cancel my gym');
+  assert.deepEqual([gym.headline, gym.open], ['₹1,200', '/repeats']);
+  assert.match(gym.after, /gym membership/);
+  assert.equal(say('जिम बंद करना है', 'hi-IN').headline, '₹1,200');
+  assert.deepEqual([say('which subscription renews next').headline, say('which subscription renews next').open], ['₹299', '/repeats']);
+  const none = say('Netflix band karna hai');
+  assert.match(none.headline, /netflix/);
+  assert.deepEqual([none.lines!.length, none.open], [4, '/repeats']);
+  const spends = [{ id: 'n', at: '2026-12-03T08:00:00', merchant: 'NETFLIXUPI', amount: 649, categoryId: 'other', source: 'sms' as const, repeats: true }];
+  assert.equal(answer({ kind: 'next_debit', name: 'नेटफ्लिक्स' }, { ...l, spends }, now, 'hi-IN').headline, '₹649');
 });
 
 test('the answer to a payment counts it and names its budget, in all three languages', () => {

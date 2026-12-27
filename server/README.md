@@ -48,6 +48,7 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
+- `/v1/ask` and `/v1/answer` have 10 seconds to hear and 16 in all, including retries. The app waits 21.
 - A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
   A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
 - The app asks `/v1/speak` for the first sentence and the rest at the same time, so a spoken answer usually counts as two
@@ -58,7 +59,7 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 ## Does it understand people?
 
-`evals/cases.ts` has 69 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
+`evals/cases.ts` has 78 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
 two or three requests, some have dates that look like prices, some tell the app about a payment, and ten can't be answered.
 
 ```sh

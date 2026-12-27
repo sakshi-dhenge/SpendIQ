@@ -9,7 +9,9 @@ import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
 import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState, todayState } from './money.ts';
-import { running, type Choices } from './repeats.ts';
+import { monthOf } from './month.ts';
+import { running, type Choices, type Upcoming } from './repeats.ts';
+import { plain, serviceFor } from './subscriptions.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
 export type AskRoute =
@@ -27,7 +29,8 @@ export type AskRoute =
   | { kind: 'did' }
   | { kind: 'top_category' }
   | { kind: 'today' }
-  | { kind: 'next_debit' }
+  /** Which charge comes next, or the one they named: "Netflix band karna hai". */
+  | { kind: 'next_debit'; name?: string }
   /** A job for the shops, which `answer` below knows nothing about. */
   | { kind: 'shop' }
   | { kind: 'unknown' };
@@ -38,6 +41,8 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   /** They asked for this outright, so it is done at once and can be undone. */
   does?: { about: string; steps: Step[] };
   hush?: string;
+  /** The page where they can do something about it. */
+  open?: '/repeats';
   /** One line for each thing, when the answer is a list. */
   lines?: string[];
 };
@@ -65,6 +70,15 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   if (s.do === 'save' || s.do === 'sweep') return { title: say.saved(s.amount, s.goal), note: '' };
   if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
   return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
+}
+
+const IN_ENGLISH: [RegExp, string][] = [[/नेटफ्लिक्स/, 'netflix'], [/हॉटस्टार/, 'hotstar'], [/स्पॉटिफ|स्पॉटीफ/, 'spotify'], [/यूट्यूब|युट्युब|यूट्युब/, 'youtube'], [/प्राइम|प्राईम/, 'amazon prime'], [/जिम/, 'gym']];
+/** Their name for a charge, "gym", against the bank's: "Gym membership". */
+function isCalled(u: Upcoming, said: string): boolean {
+  const name = IN_ENGLISH.find(([r]) => r.test(said))?.[1] ?? said;
+  const service = serviceFor(name);
+  if (service && u.service) return service === u.service;
+  return plain(name).split(' ').some((w) => w.length > 2 && ` ${plain(u.merchant)}`.includes(` ${w}`));
 }
 
 /** The budget something goes in when they didn't name one we know. */
@@ -172,7 +186,8 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const m = monthState(l.categories, l.spends, now);
     if (missingStart(l, now)) return { headline: rupees(m.left), after: t.unsure.after, fraction: m.fraction, tone: 'plain', text: t.unsure.text };
     return {
-      headline: rupees(m.perDay),
+      // The number Home shows.
+      headline: rupees(m.left < 0 ? 0 : monthOf(l, now).today.left),
       after: t.today.after,
       fraction: m.fraction,
       tone: m.tone === 'ok' ? 'plain' : 'low',
@@ -180,14 +195,21 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     };
   }
   if (route.kind === 'next_debit') {
-    const [n, then] = running(l.spends, now, l.choices);
+    const all = running(l.spends, now, l.choices);
+    const named = route.name ? all.find((u) => isCalled(u, route.name!)) : undefined;
+    if (all.length && route.name && !named) {
+      const say = planCopy[lang].noRepeat;
+      return { headline: say.title(route.name), after: '', fraction: 0, tone: 'plain', text: '', open: '/repeats', lines: all.slice(0, 6).map((u) => say.line(u.merchant, u.amount, dueDay(u.inDays, u.on, lang))) };
+    }
+    const [n, then] = named ? [named] : all;
     if (!n) return { headline: t.next.none, after: '', fraction: 0, tone: 'plain', text: t.next.noneText };
     return {
       headline: rupees(n.amount),
       after: t.next.after(n.merchant, dueDay(n.inDays, n.on, lang)),
       fraction: 0,
       tone: 'plain',
-      text: then ? t.next.then(then.merchant, then.amount, longDate(then.on, lang)) : t.next.only,
+      text: named ? (n.owed ? coachCopy[lang].cards.debit.ready : coachCopy[lang].cards.debit.how) : then ? t.next.then(then.merchant, then.amount, longDate(then.on, lang)) : t.next.only,
+      open: '/repeats',
     };
   }
   if (route.kind === 'top_category') {

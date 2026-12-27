@@ -22,9 +22,9 @@ const matches = (got: AskRoute[], want: AskRoute[]) => {
   const rest = [...got];
   return got.length === want.length && want.every((w) => {
     const at = rest.findIndex((g) => {
-      const item = 'item' in w && w.item ? { item: w.item.toLowerCase() } : {};
-      const same = (r: AskRoute) => JSON.stringify(Object.entries({ ...r, item: undefined, ...('item' in item && 'item' in r && { item: r.item?.toLowerCase() }) }).sort());
-      return same(g) === same({ ...w, ...item } as AskRoute);
+      const own = (r: AskRoute, key: 'item' | 'name') => (r as { item?: string; name?: string })[key]?.toLowerCase();
+      const same = (r: AskRoute) => JSON.stringify(Object.entries({ ...r, item: own(w, 'item') && own(r, 'item'), name: own(w, 'name') && own(r, 'name') }).sort());
+      return same(g) === same(w);
     });
     return at >= 0 && rest.splice(at, 1);
   });

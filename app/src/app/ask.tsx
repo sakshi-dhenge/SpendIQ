@@ -11,6 +11,7 @@ import { replyLang } from '../core/replyLang.ts';
 import { NoteAnswer } from '../features/Note.tsx';
 import { PlanAnswer } from '../features/PlanAnswer.tsx';
 import { ShopAnswer } from '../features/ShopAnswer.tsx';
+import { coachCopy } from '../i18n/coach.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
@@ -259,6 +260,7 @@ export default function Ask() {
     <>
       {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
       {done ? <NightButton label={planCopy[reply].undo} onPress={takeBack} /> : null}
+      {[a, ...also].some((x) => x?.open) ? <NightButton label={coachCopy[reply].cards.debit.action} onPress={() => { coach.hush(); router.push('/repeats'); }} /> : null}
       {shopsToo ? <NightButton label={homeCopy[reply].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
     </>
   );

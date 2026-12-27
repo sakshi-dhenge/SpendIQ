@@ -7,7 +7,8 @@ import type { Playing } from '../voice/player.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import type { Asked, CategoryHint, Coach, Said } from './types.ts';
 
-const HEAR_MS = 15_000;
+/** Longer than the server's own limit of 16 seconds, with time to send the recording. */
+const HEAR_MS = 21_000;
 /** Understanding the words, then the slowest shop with its one retry. */
 const SHOP_MS = 20_000;
 /** Reading a long statement really takes this long. */

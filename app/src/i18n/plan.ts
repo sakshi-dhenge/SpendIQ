@@ -54,6 +54,8 @@ const en = {
     none: (w: W) => `Your ${w.budgetOf} has nothing left for today.`,
     inBudget: (w: W) => `It’s in your ${w.budgetOf}.`,
   },
+  /** They named a payment that we haven't seen repeat, so this lists the ones we have. */
+  noRepeat: { title: (name: string) => `I don’t see ${name} repeating. These do:`, line: (merchant: string, n: number, when: string) => `${merchant}, ${rupees(n)}, ${when}` },
   /** On the page about them: what they asked us to say later, and what they asked us to stop saying. */
   asked: { title: 'You asked me', quiet: (w: string) => `${w}: not bringing it up`, again: 'Bring it up', back: (w: string) => `Okay, ${low(w)} can come up again.` },
   spent: (w: W | undefined, when: string) => `spent ${w ? `${w.on} ` : ''}${when}`,
@@ -107,6 +109,7 @@ const hi: PlanCopy = {
     none: (w) => `${w.budgetOf} में आज के लिए अब कुछ नहीं बचा।`,
     inBudget: (w) => `यह ${w.budgetOf} में गिना है।`,
   },
+  noRepeat: { title: (name) => `${name} बार-बार कटता नहीं दिखा। ये कटते हैं:`, line: (m, n, when) => `${m}, ${rupees(n)}, ${when}` },
   asked: { title: 'आपने कहा था', quiet: (w) => `${w}: इस पर चुप हैं`, again: 'फिर बताएँ', back: (w) => `ठीक है, ${w} की बात फिर से होगी।` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}खर्च`,
   spentText: (count, top) => (count ? `${count} पेमेंट${top ? `। सबसे बड़ा ${top}` : ''}।` : 'वहाँ कोई पेमेंट नहीं दिखा।'),
@@ -157,6 +160,7 @@ const mrCopy: PlanCopy = {
     none: (w) => `${w.budgetOf}मध्ये आजसाठी आता काही उरलं नाही.`,
     inBudget: (w) => `हे ${w.budgetOf}मध्ये मोजलं आहे.`,
   },
+  noRepeat: { title: (name) => `${name} पुन्हा पुन्हा कापलं जाताना दिसलं नाही. हे कापले जातात:`, line: (m, n, when) => `${m}, ${rupees(n)}, ${when}` },
   asked: { title: 'तुम्ही सांगितलं होतं', quiet: (w) => `${w}: यावर सध्या शांत`, again: 'परत सांगा', back: (w) => `ठीक आहे, ${w} हा विषय परत निघेल.` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}खर्च`,
   spentText: (count, top) => (count ? `${count} ${count === 1 ? 'पेमेंट' : 'पेमेंट्स'}${top ? `. सगळ्यात मोठं ${top}` : ''}.` : 'तिथे एकही पेमेंट दिसलं नाही.'),

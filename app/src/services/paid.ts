@@ -11,16 +11,19 @@ const wordsOf = (s: string) => plain(s).split(/[^\p{L}\p{M}\d]+/u).filter(Boolea
 /** They say the money has gone. */
 const PAID = /^(paid|spent|bought|ordered|gave|took|cost|di[ya]+|diye|lag[aei]|kharid[aei]|liya|khay[aei]|kiy[ae]|hu[ae]|gaye|dil[aei]|lagl[aei]|ghetl[aei]|kel[aei]|zhale|jhale|zale|bharle|दिए|दिये|दिया|लगे|लगा|लगी|खरीद[ाेी]|लिया|खाया|खाई|किया|किए|किये|हुआ|हुए|गए|गये|दिल[ाेी]|दिलं|लागल[ाेी]|घेतल[ाेी]|घेतलं|केल[ाेी]|झाल[ाेी]|भरले)$/;
 /** A question, a "no", money that came in, or a whole week of spending. None of these is one payment. */
-const NOT_ONE = /^(can|could|should|shall|will|would|if|how|what|when|where|why|which|is|are|does|did|afford|okay|left|not|never|nahi|nahin|kya|kitn[aei]|kab|kahan|kaise|kyu|kyun|kyon|chahiye|sakt[aei]|chal(eg|ti|ta)\w*|hoga|kiti|नहीं|नाही|क्या|कितन[ाेी]|किती|कब|कहां|कैसे|क्यों|चाहिए|सकत[ाेी]|चलेग[ाी]|चालेल|होगा|received|refund|salary|income|mujhe|mujhko|mila|mile|मुझे|मला|मिला|मिले|मिळाले|week|month|hafte|hafta|mahine|हफ्ते|हफ्ता|महीने|महिन्यात|आठवड्यात)$/;
+const NOT_ONE = /^(can|could|should|shall|will|would|if|how|what|when|where|why|which|is|are|does|did|afford|okay|left|kya|kitn[aei]|kab|kahan|kaise|kyu|kyun|kyon|chahiye|sakt[aei]|chal(eg|ti|ta)\w*|hoga|kiti|क्या|कितन[ाेी]|किती|कब|कहां|कैसे|क्यों|चाहिए|सकत[ाेी]|चलेग[ाी]|चालेल|होगा|received|refund|salary|income|mujhe|mujhko|mila|mile|मुझे|मला|मिला|मिले|मिळाले|week|month|hafte|hafta|mahine|हफ्ते|हफ्ता|महीने|महिन्यात|आठवड्यात)$/;
 const FROM_SOMEONE = /\b(gave|paid|sent) me\b/;
 /** Without a verb it is a payment only when nothing says they still want it, are looking for it, or are changing or measuring something. */
-const NOT_YET = /^(want|need|find|show|search|compare|cheap(er|est)?|prices?|up|dhund\w*|dikha\w*|sast[aei]|track|iphone|pixel|galaxy|ढूंढ.*|दिखा.*|सस्त[ाेी]|दाम|किंमत|भाव|buy|get|order|pay|send|transfer|add|move|set|save|make|cancel|remind|it|only|instead|maybe|about|more|less|under|below|within|upto|andar|sirf|then|len[aei]|lun?|loon|lo|le|kar(u|un|oon|o|na|ni)?|den[aei]|hain?|hoon|bhej|mang(wa|va)\w*|goal|goa|trip|लेन[ाेी]|लूं|लो|ले|कर(ूं|ना|नी|ो|ू)?|देन[ाेी]|है|हैं|हूं|आहे|भेज|मंगवा.*|घे|घेऊ|घ्यायच.*|हव[ाेी]|पाहिजे|जोड|डाल|अंदर|सिर्फ|फक्त|गोवा|ट्रिप|लक्ष्य|ध्येय|kg|gm?s?|grams?|ml|l|lit(re|er)s?|packs?|pcs|pieces?|size|साइज|[gt]b|inch|km|min(ute)?s?|hours?|am|pm|baje|बजे|वाजता)$|(eg[ai]|enge|[uo]ng[ai]|ेग[ाी]|एग[ाी]|ेंगे|ूंग[ाी])$/;
+const NOT_YET = /^(want|need|find|show|search|compare|cheap(er|est)?|prices?|up|dhund\w*|dikha\w*|sast[aei]|track|iphone|pixel|galaxy|ढूंढ.*|दिखा.*|सस्त[ाेी]|दाम|किंमत|भाव|buy|get|order|pay|send|transfer|add|move|set|save|make|cancel|remind|book|it|only|instead|maybe|about|more|less|under|below|within|upto|andar|sirf|then|len[aei]|lun?|loon|lo|le|kar(u|un|oon|o|na|ni)?|den[aei]|hain?|hoon|bhej|mang(wa|va)\w*|goal|goa|trip|लेन[ाेी]|लूं|लो|ले|कर(ूं|ना|नी|ो|ू)?|देन[ाेी]|है|हैं|हूं|आहे|भेज|मंगवा.*|घे|घेऊ|घ्यायच.*|हव[ाेी]|पाहिजे|जोड|डाल|अंदर|सिर्फ|फक्त|गोवा|ट्रिप|लक्ष्य|ध्येय|kg|gm?s?|grams?|ml|l|lit(re|er)s?|packs?|pcs|pieces?|size|साइज|[gt]b|inch|km|min(ute)?s?|hours?|am|pm|baje|बजे|वाजता)$|(eg[ai]|enge|[uo]ng[ai]|ेग[ाी]|एग[ाी]|ेंगे|ूंग[ाी])$/;
 /** Around the thing they paid for, and never part of its name. */
 const AROUND = /^(i|we|my|the|an?|on|at|to|in|for|of|just|today|tonight|now|had|last|morning|afternoon|evening|night|yesterday|maine|mene|main|hu?mne|abhi|aaj|kal|kaal|subah|dopahar|shaa?m|raat|ne|ko|par|pe|mein|me|se|ke|ka|ki|la|liye|mi|kharch|आज|कल|काल|अभी|आत्ता|सुबह|दोपहर|शाम|रात|सकाळी|दुपारी|संध्याकाळी|रात्री|मैंने|मैने|हमने|मी|आम्ही|ने|को|पर|पे|में|से|के|का|की|लिए|ला|वर|साठी|खर्च)$/;
 const AND = /^(and|aur|or|n|और|आणि)$/;
 /** Rent and loans are kept apart from the budgets, so they never go into one by a guess. */
 const APART = /^(rent|emi|kiraya|loan|किराया|भाडं|ईएमआई|लोन)$/;
 
+/** Money kept for later, which is a plan even when the keeping is done: "1200 dinner ke liye alag rakh diye". */
+const ASIDE = /^(plan|planning|reserve|aside|keep|rakh\w*|alag|रख.*|अलग|ठेव.*|वेगळ.*|प्लान|बुक)$/;
+const NO = /^(don|dont|not|never|mat|nahi|nahin|nako|naka|मत|नहीं|नही|नाही|नको|नकोस|नका)$/;
 const YESTERDAY = /^(yesterday|kaal|काल|कालच.*)$/;
 const hasPaid = (ws: string[]) => ws.some((w) => PAID.test(w));
 
@@ -28,7 +31,7 @@ const hasPaid = (ws: string[]) => ws.some((w) => PAID.test(w));
 export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Extract<AskRoute, { kind: 'log' }> | undefined {
   const ws = wordsOf(text);
   const paid = hasPaid(ws);
-  if (text.includes('?') || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
+  if (text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
   // "Rahul ne 500 diye" is money that came in. "Main ne" is them.
   if (ws.some((w, i) => /^(ne|ने)$/.test(w) && !/^(main?|hu?m|मैं|हम)$/.test(ws[i - 1] ?? ''))) return undefined;
 
@@ -54,5 +57,7 @@ export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Ex
 
 /** Whether a sentence says that something was paid, so a day still to come can't be recorded as money gone. */
 export const saysPaid = (text: string) => hasPaid(wordsOf(text));
+export const setsAside = (text: string) => wordsOf(text).some((w) => ASIDE.test(w));
+export const saysNo = (text: string) => wordsOf(text).some((w) => NO.test(w));
 /** "Yesterday" counts only if they said it. */
 export const saysYesterday = (text: string) => { const ws = wordsOf(text); return ws.some((w) => YESTERDAY.test(w) || /^(kal|कल)$/.test(w)) || ws.join(' ').includes('last night'); };

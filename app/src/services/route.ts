@@ -3,7 +3,7 @@ import { dayKey } from '../core/money.ts';
 import { isShopping } from '../core/shopJob.ts';
 import { dayIn } from '../core/when.ts';
 import type { Period } from '../i18n/plan.ts';
-import { paidIn, saysPaid } from './paid.ts';
+import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
 import { guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
@@ -11,8 +11,12 @@ const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha
 const SPENT = /\bspent\b|\bdid (i|we)\b|\bhave i\b|\blast (week|month|night|\d)|\bpast\b|kharch (kiya|hua|ho gaya)|pichh?l|खर्च (किया|हुआ|हो गया|केला|झाला)|पिछल|मागच्या|गेल्या/;
 const MOVE = /\b(move|shift|transfer)\b|\b(daal|dal|daalo|dalo)\b|डाल|हलव|\bhalav/;
 const QUIET = /\bstop (telling|reminding|asking|nagging|bothering)\b|\b(don['’]?t|do not) (tell|remind|ask|bother|nag)\b|\bno more (about|nudges|reminders)\b|\bmat (batao|bolo|bata|bol|yaad)\b|मत (बता|बोल|याद)|नको (सांगू|बोलू)|(सांगू|बोलू) नको/;
+/** "Don't stop telling me about food" asks for nothing to change. */
+const DONT_STOP = /\b(don['’]?t|do not|never) stop\b/;
 const SPENDING = /\bspen[dt]|\bpaid\b|\bhow much\b|\bleft\b|kharch|\bkitn|\bbach|\bkiti\b|खर्च|कितन|किती|बच|उर/;
-const CANCEL = /\bcancel\b|रद्द/;
+const CANCEL = /\bcancel\b|\bunsubscribe\b|\bband kar|रद्द|बंद कर/;
+/** What is left of "cancel my gym membership" without these is the name of the charge. */
+const AROUND_NAME = /^(cancel|unsubscribe|from|i|want|to|please|my|the|a|subscription|plan|membership|autopay|band|kar\w*|do|de|dena|hai|ko|ka|ki|mer[aie]|रद्द|बंद|कर.*|दो|दें|दीजिए|है|आहे|को|का|की|मेर[ाीे]|माझ.*|प्लान|सब्सक्रिप्शन|द्या)$/;
 const WHY = /\bwhy\b|\bkyu|\bkyo|क्यों|क्यूँ/;
 const AT_MOST = /\b(under|below|within|upto|up to|less than|andar|kam)\b|अंदर|से कम|पेक्षा कमी|पर्यंत|च्या आत/;
 const DID = /what (did|have) you (do|done)|\b(tumne|aapne) kya kiya|क्या[- ]?क्या किया|(तुमने|आपने) क्या किया|काय(काय)? केलं/;
@@ -43,8 +47,15 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   const t = text.toLowerCase();
   const categoryId = guessCategory(t, cats);
   if (DID.test(t)) return { kind: 'did' };
+  if (DONT_STOP.test(t)) return { kind: 'unknown' };
   if (QUIET.test(t)) return categoryId ? { kind: 'quiet', about: categoryId } : GOAL.test(t) ? { kind: 'quiet', about: 'goal' } : { kind: 'unknown' };
-  if (CANCEL.test(t)) return { kind: 'unknown' };
+  // Only a repeat charge can be cancelled, and its page is where that starts. "Cancel dinner" is something else.
+  if (CANCEL.test(t)) {
+    if (categoryId || saysNo(text)) return { kind: 'unknown' };
+    const name = t.split(/[^\p{L}\p{M}\d]+/u).filter((w) => w && !AROUND_NAME.test(w)).join(' ');
+    return { kind: 'next_debit', ...(name && { name }) };
+  }
+  if (MOVE.test(t) && moveIn(text, cats) && saysNo(text)) return { kind: 'unknown' };
   if (MOVE.test(t)) { const move = moveIn(text, cats); if (move) return move; }
   if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t)) return { kind: 'top_category' };
   // An amount they spent that isn't one payment, such as a whole month's.
@@ -54,13 +65,13 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   // A price for something they haven't bought yet, however they put it: "1200 ka dinner chalega?"
   const amount = priceIn(text);
   // "Auto ke 60 nahi diye" has a price and nothing to plan.
-  if (amount && !text.includes('?') && !CAN_I.test(t) && saysPaid(text)) return { kind: 'unknown' };
-  if (amount && (categoryId || CAN_I.test(t))) {
+  if (amount && !text.includes('?') && !CAN_I.test(t) && saysPaid(text) && !setsAside(text)) return { kind: 'unknown' };
+  if (amount && (categoryId || CAN_I.test(t) || setsAside(text))) {
     const item = itemIn(text, cats);
     return { kind: 'plan', amount, ...(categoryId && { categoryId }), ...(item && { item }) };
   }
   if (GOAL.test(t)) return { kind: 'goal' };
-  if (/leave|debit|autopay|mandate|subscription|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
+  if (/leave|debit|autopay|mandate|subscription|renew|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
   if (categoryId) return { kind: 'category_left', categoryId };
   return /today|aaj|आज/.test(t) && SPENDING.test(t) ? { kind: 'today' } : { kind: 'unknown' };
 }
@@ -75,6 +86,9 @@ function one(text: string, cats: CategoryHint[]): AskRoute {
   const paid = paidIn(text, cats);
   return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : asked(text, cats);
 }
+
+/** What would change something although they said no to it. The server asks this about a model's answer too. */
+export const refused = (r: AskRoute, heard: string) => ((r.kind === 'log' || r.kind === 'move') && saysNo(heard)) || (r.kind === 'quiet' && DONT_STOP.test(heard.toLowerCase()));
 
 export const MAX_ASKS = 3;
 /** Everything asked in one go, worked out without a model. Used by the mock and when there is no connection. */

@@ -1,9 +1,9 @@
 import type { AskRoute } from '../../app/src/core/ask.ts';
 import { dayIn } from '../../app/src/core/when.ts';
 import type { Period } from '../../app/src/i18n/plan.ts';
-import { saysPaid, saysYesterday } from '../../app/src/services/paid.ts';
+import { saysPaid, saysYesterday, setsAside } from '../../app/src/services/paid.ts';
 import { guessCategory, itemIn, saidPrices, tokens } from '../../app/src/services/parse.ts';
-import { MAX_ASKS, routeOffline } from '../../app/src/services/route.ts';
+import { MAX_ASKS, refused, routeOffline } from '../../app/src/services/route.ts';
 import { wholeRupees } from './documents.ts';
 import type { CategoryHint } from './provider.ts';
 
@@ -15,10 +15,10 @@ export const GOAL = 'goal';
 export const DAYS = ['today', 'yesterday', 'another_day'] as const;
 
 export type ToolCall = { function: { name: string; arguments: string } };
-type Args = Partial<Record<'amount' | 'category' | 'item' | 'from' | 'to' | 'period' | 'about' | 'day', unknown>>;
+type Args = Partial<Record<'amount' | 'category' | 'item' | 'from' | 'to' | 'period' | 'about' | 'day' | 'name', unknown>>;
 
 const PLAIN: Record<string, AskRoute> = {
-  show_goal: { kind: 'goal' }, show_today: { kind: 'today' }, show_next_payment: { kind: 'next_debit' }, show_top_category: { kind: 'top_category' },
+  show_goal: { kind: 'goal' }, show_today: { kind: 'today' }, show_top_category: { kind: 'top_category' },
   show_what_you_did: { kind: 'did' }, ask_the_shops: { kind: 'shop' }, cannot_answer: { kind: 'unknown' },
 };
 
@@ -50,6 +50,10 @@ function readCall({ function: { name, arguments: json } }: ToolCall, heard: stri
     return undefined;
   }
   if (!args || typeof args !== 'object') return undefined;
+  if (name === 'show_next_payment') {
+    const called = typeof args.name === 'string' ? args.name.trim() : '';
+    return { kind: 'next_debit', ...(called.length <= 40 && words(called).trim() && words(heard).includes(words(called)) && { name: called }) };
+  }
   const categoryId = byName(categories, args.category);
   if (name === 'show_category_left') return categoryId ? { kind: 'category_left', categoryId } : undefined;
   if (name === 'plan_purchase') {
@@ -66,8 +70,8 @@ function readCall({ function: { name, arguments: json } }: ToolCall, heard: stri
     if (!amount) return undefined;
     const item = saidItem(args.item, heard, amount, categories);
     const what = { amount, ...(categoryId && { categoryId }), ...(item && { item }) };
-    // "31 ko dinner 1200" is still to come, whatever the model made of it. A plan asks before it does anything.
-    if (dayIn(heard, new Date()).on && !saysPaid(heard) && !saysYesterday(heard) && args.day !== 'today') return { kind: 'plan', ...what };
+    // "Plan dinner for 1200" and "31 ko dinner 1200" are still to come, whatever the model made of them. A plan asks before it does anything.
+    if (setsAside(heard) || (dayIn(heard, new Date()).on && !saysPaid(heard) && !saysYesterday(heard) && args.day !== 'today')) return { kind: 'plan', ...what };
     if (args.day === 'today') return { kind: 'log', ...what };
     return args.day === 'yesterday' && saysYesterday(heard) ? { kind: 'log', ...what, yesterday: true } : { kind: 'unknown' };
   }
@@ -94,7 +98,7 @@ const rank = (r: AskRoute) => (r.kind === 'plan' ? 0 : r.kind === 'log' || r.kin
 
 /** Everything the model heard, checked, with the one to act on first. Empty when none of it can be used. */
 export function readRoutes(calls: ToolCall[], heard: string, categories: CategoryHint[]): AskRoute[] {
-  const all = calls.flatMap((c) => readCall(c, heard, categories) ?? []);
+  const all = calls.flatMap((c) => readCall(c, heard, categories) ?? []).map((r): AskRoute => (refused(r, heard) ? { kind: 'unknown' } : r));
   const asks = all.filter((r, i) => r.kind !== 'unknown' && all.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === i);
   if (!asks.length) return all.slice(0, 1);
   // A plan says what happens to the goal and to its own budget, so those are not separate questions.

@@ -258,8 +258,15 @@ function within(a: Named, b: Named) {
   return x.trim() !== '' && y.trim() !== '' && (x.includes(y) || y.includes(x));
 }
 const words = (s: Named) => ` ${s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
-/** Whether a payment is the thing they planned. A tea on the day of a dinner is not the dinner. */
-export const meant = (plan: Spend, paid: Named & { amount: number }) => paid.amount >= plan.amount * 0.4 || within(plan, paid);
+/** Things that are never each other. A dish is left out, because a pizza can be the dinner. */
+const MEALS = [/breakfast|nashta|नाश्त|नाष्ट/, /lunch|लंच/, /dinner|डिनर/, /\b(snacks?|tea|chai|coffee)\b|चाय|चहा|कॉफ/];
+const GOODS = [/shoe|जूत|शूज/, /shirt|शर्ट/, /dress|ड्रेस/, /jeans|जींस/, /headphone|earphone|हेडफ/, /(?<!head|ear)phone|(?<!हेड|इयर)फ़?ोन/, /\bwatch|घड़ी|घड्याळ/, /\bbag|बैग|बॅग/];
+const differ = (a: Named, b: Named) => [MEALS, GOODS].some((kinds) => {
+  const [x, y] = [a, b].map((s) => kinds.findIndex((r) => r.test(s.merchant.toLowerCase())));
+  return x >= 0 && y >= 0 && x !== y;
+});
+/** Whether a payment is the thing they planned. A lunch or a tea on the day of a dinner is not the dinner. */
+export const meant = (plan: Spend, paid: Named & { amount: number }) => !differ(plan, paid) && (paid.amount >= plan.amount * 0.4 || within(plan, paid));
 const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.source === 'manual';
 
 export function combinePayments(keep: Payment, other: Payment): Payment {

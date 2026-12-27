@@ -28,6 +28,10 @@ const MAX_POLLS = 25;
 const POLL_LIMIT_MS = 80_000;
 const QUESTIONS_PER_CALL = 100;
 
+/** Someone is holding a phone: this long to hear them, retry included, and this long in all. The app waits a little longer. */
+const HEAR_MS = 10_000;
+const ANSWER_MS = 16_000;
+
 export type Asking = { model: 'sarvam-105b' | 'sarvam-105b-conversations'; reasoning_effort?: 'none' | 'low' };
 /**
  * Sarvam's docs name 105B for calling tools, and the conversations model for dialogue. They also warn that without
@@ -118,6 +122,7 @@ export class LiveProvider implements Provider {
   }
 
   async #understandText(text: string, categories: CategoryHint[]): Promise<Understood> {
+    const deadline = Date.now() + ANSWER_MS;
     const read = await orElse(async () => {
       const list = names(categories);
       const { content } = await this.#sarvam.chat({
@@ -128,10 +133,10 @@ export class LiveProvider implements Provider {
         reasoning_effort: 'none',
         temperature: 0,
         max_tokens: 1024,
-      });
+      }, deadline);
       return readFound(content);
     }, () => undefined);
-    return read ? this.#settle(read, text, [text], categories) : parsed(text, categories);
+    return read ? this.#settle(read, text, [text], categories, deadline) : parsed(text, categories);
   }
 
   /** Checks everything the model said before the app sees it. */
@@ -163,7 +168,8 @@ export class LiveProvider implements Provider {
   }
 
   async route(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Asked> {
-    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang)).transcript).trim();
+    const start = Date.now();
+    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang, start + HEAR_MS)).transcript).trim();
     if (!heard) throw nothingHeard();
     const asks = await orElse(async () => {
       const { tool_calls } = await this.#sarvam.chat({
@@ -174,7 +180,7 @@ export class LiveProvider implements Provider {
         parallel_tool_calls: true,
         temperature: 0,
         max_tokens: 400,
-      });
+      }, start + ANSWER_MS);
       return readRoutes(tool_calls ?? [], heard, categories);
     }, () => []);
     const [route, ...more] = asks.length ? asks : routesOffline(heard, categories);
@@ -182,7 +188,8 @@ export class LiveProvider implements Provider {
   }
 
   async answer(said: Said, lang: Lang, asked: Topic): Promise<Answered> {
-    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang)).transcript).trim();
+    const start = Date.now();
+    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang, start + HEAR_MS)).transcript).trim();
     if (!heard) throw nothingHeard();
     const answer = await orElse(async () => {
       const { content } = await this.#sarvam.chat({
@@ -192,7 +199,7 @@ export class LiveProvider implements Provider {
         reasoning_effort: 'none',
         temperature: 0,
         max_tokens: 1024,
-      });
+      }, start + ANSWER_MS);
       return readAnswered(content);
     }, () => null);
     return { heard, answer };

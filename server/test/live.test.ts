@@ -183,6 +183,29 @@ test('Dictate retries and the transcription fallback share one checkout deadline
   }
 });
 
+test('a question that Sarvam never answers still ends inside 16 seconds, before the app gives up', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const stall = (request: Request) => new Promise<Response>((_, reject) => { request.signal.addEventListener('abort', () => reject(request.signal.reason)); });
+  const turn = () => new Promise<void>((done) => setImmediate(done));
+  const until = async (ready: () => boolean) => { for (let i = 0; i < 50 && !ready(); i++) await turn(); };
+  // Hearing uses nearly all of its time, and then the model says nothing.
+  let hear!: (r: Response) => void;
+  const live = liveApp({ [LISTEN]: () => new Promise<Response>((done) => { hear = done; }), [CHAT]: stall });
+  const pending = post(live.app, '/v1/ask', { audio: clip() });
+  await until(() => !!hear);
+  t.mock.timers.tick(9_900);
+  hear(reply({ transcript: 'How far is my Goa trip?' }));
+  await until(() => live.to(CHAT).length === 1);
+  t.mock.timers.tick(6_100);
+  assert.deepEqual((await (await pending).json()).route, { kind: 'goal' });
+
+  const deaf = liveApp({ [LISTEN]: stall });
+  const silent = post(deaf.app, '/v1/ask', { audio: clip() });
+  await until(() => deaf.sent.length === 1);
+  t.mock.timers.tick(10_000);
+  assert.equal((await silent).status, 504);
+});
+
 test('silence and lost connections are errors the app can act on', async () => {
   const silence = await post(liveApp({ [DICTATE]: dictated('', null) }).app, '/v1/purchase', { audio: clip() });
   assert.deepEqual([silence.status, (await silence.json()).retryable], [422, true]);
@@ -222,6 +245,9 @@ test('nothing the person didn’t say gets through', async () => {
 
   const move = async (args: object) => (await ask('Move 500 from shopping to food', calls('move_money', { amount: 500, from: 'Shopping', to: 'Food', ...args }))).route;
   assert.deepEqual(await move({}), { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
+  assert.deepEqual((await ask('Don’t move 500 from shopping to food', calls('move_money', { amount: 500, from: 'Shopping', to: 'Food' }))).route, { kind: 'unknown' });
+  assert.deepEqual((await ask('cancel my gym', calls('show_next_payment', { name: 'gym' }))).route, { kind: 'next_debit', name: 'gym' });
+  assert.deepEqual((await ask('cancel my gym', calls('show_next_payment', { name: 'Netflix' }))).route, { kind: 'next_debit' });
   // Each of these is thrown away, and the offline reader answers instead.
   for (const bad of [{ amount: 5000 }, { from: 'Food' }, { to: 'Rent' }]) assert.deepEqual(await move(bad), { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
 
@@ -242,6 +268,7 @@ test('a payment is added only for an amount and a day they said', async () => {
   assert.deepEqual(await paid('Monday ko auto ke 60 diye', { day: 'another_day' }), { kind: 'unknown' });
   // Still to come, so it is planned and nothing is added.
   assert.deepEqual(await paid('31 ko dinner 1200', { amount: 1200, item: 'dinner', day: 'another_day' }), { kind: 'plan', amount: 1200, categoryId: 'food', item: 'dinner' });
+  assert.equal((await paid('Plan dinner for 1200', { amount: 1200, item: 'dinner' })).kind, 'plan');
   // An amount they never said is thrown away, and the offline reader answers instead.
   assert.equal((await paid('auto ke 60 diye', { amount: 600 }) as { amount: number }).amount, 60);
 });

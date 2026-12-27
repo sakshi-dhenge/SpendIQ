@@ -5,7 +5,7 @@ import type { Intent } from '../core/types.ts';
 
 // The stores are the real ones. Only the phone under them is replaced.
 const PHONE: Record<string, string> = {
-  'react-native': 'export const AppState = { addEventListener: () => ({ remove() {} }) };',
+  'react-native': 'export const AppState = { addEventListener: (_, fn) => { (globalThis.woken ??= []).push(fn); return { remove() {} }; } };',
   '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
 };
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
@@ -14,6 +14,7 @@ const { useAbout } = await import('./about.ts');
 const { useQuestion } = await import('./question.ts');
 const { useJobs } = await import('./jobs.ts');
 const { useDid } = await import('./did.ts');
+const { makeRoom } = await import('../core/plan.ts');
 const { categoryState, goalState, todayState } = await import('../core/money.ts');
 const stores = [useStore, useAbout, useQuestion, useJobs, useDid];
 while (!stores.every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
@@ -206,4 +207,41 @@ test('money set aside waits for what it was meant for, and comes back when that 
   assert.equal(categoryState(food(), s().spends, new Date(s().demoClock)).left, before + 1200);
   s().takeBack('skip', skipped);
   assert.equal(today().plan?.amount, 1200);
+});
+
+test('a lunch on the day of a planned dinner leaves the dinner alone', () => {
+  s().plan({ item: 'dinner', amount: 1200, categoryId: 'food', on: '2026-12-28' });
+  s().setDemoClock('2026-12-28T14:00:00');
+  const plan = () => s().spends.find((x) => x.source === 'plan')?.amount;
+  s().buy({ ...intent('Lunch', 500), categoryId: 'food' });
+  assert.equal(plan(), 1200);
+  // A dish, or a shop's name from the bank, can still be the dinner.
+  s().buy({ ...intent('Pizza', 1100), categoryId: 'food' });
+  assert.equal(plan(), undefined);
+});
+
+test('skipping a planned dinner undoes all of its plan, and undoing the skip puts all of it back', () => {
+  const world = () => ({ limits: s().categories.map((c) => c.limit), spends: s().spends.map((x) => x.id).sort(), held: useJobs.getState().watches.map((w) => `${w.item.query} ${w.from}`).sort(), live: useDid.getState().log.filter((d) => !d.undone).length });
+  const { steps } = makeRoom({ item: 'Dinner', amount: 1200, categoryId: 'food', on: new Date(2026, 11, 31) }, { categories: s().categories, spends: s().spends, watches: useJobs.getState().watches }, new Date(s().demoClock));
+  assert.deepEqual(steps.map((x) => x.do), ['move', 'hold', 'set_aside']);
+  const before = world();
+  useDid.getState().doIt('food', steps);
+  const planned = world();
+  s().setDemoClock('2026-12-31T19:00:00');
+  const skipped = s().skip({ ...intent('Dinner', 1200), categoryId: 'food' });
+  assert.deepEqual(world(), before);
+  s().takeBack('skip', skipped);
+  assert.deepEqual(world(), planned);
+});
+
+test('an app left open over the end of the month settles when it comes back to the front', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 31, 22) });
+  realPerson();
+  const limits = () => s().categories.map((c) => c.limit);
+  const usual = limits();
+  useDid.getState().doIt('food', [{ do: 'move', from: 'shopping', to: 'food', amount: 300, leaves: 0 }]);
+  assert.notDeepEqual(limits(), usual);
+  t.mock.timers.setTime(+new Date(2027, 0, 1, 9));
+  (globalThis as unknown as { woken: ((state: string) => void)[] }).woken.forEach((f) => f('active'));
+  assert.deepEqual(limits(), usual);
 });

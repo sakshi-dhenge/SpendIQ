@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Ledger } from '../brain/now.ts';
@@ -99,6 +100,25 @@ useStore.subscribe((a, b) => {
   if (a.demo !== b.demo) settle();
   else if (sampleRestarted(a, b)) settle(true);
   else if (a.demoClock !== b.demoClock || a.ready !== b.ready) settle();
+});
+
+// An app left open over the end of a month has to notice too.
+AppState.addEventListener('change', (state) => { if (state === 'active') settle(); });
+
+/** What puts a plan back, by the skip that ended it. */
+const redo = new Map<string, () => void>();
+/** Skipping what was planned ends the whole plan: money borrowed for it goes home, and what was paused starts again. */
+useStore.subscribe((a, b) => {
+  if (a.skips === b.skips || a.demo !== b.demo) return;
+  for (const k of a.skips) {
+    const did = k.reservation && !b.skips.includes(k) && useDid.getState().log.find((d) => d.spendId === k.reservation!.id && !d.undone);
+    if (did && !b.skips.some((x) => x.id === k.id)) redo.set(k.id, useDid.getState().undo(did.id));
+  }
+  for (const k of b.skips) if (redo.has(k.id) && !a.skips.some((x) => x.id === k.id)) {
+    const again = redo.get(k.id)!;
+    redo.delete(k.id);
+    again();
+  }
 });
 
 /** Everything Home and the notifications decide from, as it is now. */
