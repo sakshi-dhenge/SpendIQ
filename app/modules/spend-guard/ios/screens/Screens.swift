@@ -219,8 +219,12 @@ final class Screens: XCTestCase {
   private func openSampleMonth() {
     app.launchEnvironment = ["SPENDIQ_CATEGORY": "none", "SPENDIQ_LIFETIME": "600"]
     app.launch()
-    if let sample = first(app, ["Look around with a sample month", "for today"]), sample.label != "for today" { sample.tap() }
-    see("for today", in: app)
+    // The welcome comes only once. After it, the app opens on Home, where the microphone always is.
+    if let sample = first(app, ["Look around with a sample month", "Ask by voice"]), sample.label != "Ask by voice" {
+      sample.tap()
+      first(app, ["Go to the sample month"])?.tap()
+    }
+    see("Ask by voice", in: app)
   }
 
   private func first(_ app: XCUIApplication, _ labels: [String]) -> XCUIElement? {

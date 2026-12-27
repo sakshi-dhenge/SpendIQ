@@ -42,18 +42,28 @@ jobs:
 
       - run: npm ci
 
-      - name: Open the app in Expo Go
+      - name: Start a phone
+        timeout-minutes: 8
         run: |
           mkdir -p "$OUT"
           phone=$(xcrun simctl create Go 'iPhone 18 Pro' com.apple.CoreSimulator.SimRuntime.iOS-27-2)
-          xcrun simctl bootstatus "$phone" -b > /dev/null
-          npm run go -- --ios --localhost > "$OUT/metro.log" 2>&1 &
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$phone" -b
+
+      # Each wait has an end, because a job that runs out of time leaves no log to read.
+      - name: Open the app in Expo Go
+        timeout-minutes: 14
+        run: |
+          npm run go -- --ios --localhost < /dev/null > "$OUT/metro.log" 2>&1 &
           for _ in $(seq 120); do grep -q 'Bundled' "$OUT/metro.log" && break; sleep 5; done
-          sleep 25; xcrun simctl io "$phone" screenshot "$OUT/1.png"
-          sleep 15; xcrun simctl io "$phone" screenshot "$OUT/2.png"
-          cat "$OUT/metro.log"
+          sleep 25; xcrun simctl io "$PHONE" screenshot "$OUT/1.png"
+          sleep 15; xcrun simctl io "$PHONE" screenshot "$OUT/2.png"
           grep -q 'Bundled' "$OUT/metro.log"
           ! grep -E 'ERROR|Cannot find native module' "$OUT/metro.log"
+
+      - name: Show what Expo said
+        if: always()
+        run: cat "$OUT/metro.log" || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
