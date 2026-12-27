@@ -56,11 +56,13 @@ type Actions = {
   setMessagesReadAt(at: number): void;
   finishSetup(demo: boolean): void;
   resetDemo(): void;
+  /** Back to the first run, to use the app with their own money. */
+  leaveDemo(): void;
   setDemoClock(iso: string): void;
 };
 
-const demoData = (): Data => ({
-  demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
+const demoData = (lang = seedProfile.lang): Data => ({
+  demo: true, ready: false, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
@@ -109,7 +111,8 @@ export const useStore = create<Data & Actions>()(
           demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
-      resetDemo: () => set((s) => ({ ...demoData(), ready: true, nudges: s.nudges })),
+      resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges })),
+      leaveDemo: () => set((s) => demoData(s.profile.lang)),
     }),
     {
       name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage),

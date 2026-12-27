@@ -30,7 +30,7 @@ export default function Repeats() {
     <Screen title={say.title} back>
       <View style={{ paddingHorizontal: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Amount value={total} size="hero" w="s" /><T color={c.sub}>{say.aMonth}</T></View>
-        <T color={c.sub}>{say.aYear(total * 12, oneDecimal(hoursOfWork(total * 12, profile) / 8))}</T>
+        <T color={c.sub}>{say.aYear(total * 12, profile.monthlyPay > 0 ? oneDecimal(hoursOfWork(total * 12, profile) / 8) : undefined)}</T>
       </View>
       <Card style={{ paddingHorizontal: 16 }}>
         {list.map(({ u, now }, i) => (

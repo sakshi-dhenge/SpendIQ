@@ -148,7 +148,7 @@ const en = {
   repeats: {
     title: 'Repeat charges',
     aMonth: 'a month',
-    aYear: (n: number, days: string) => `${rupees(n)} a year, or ${days} working days`,
+    aYear: (n: number, days?: string) => `${rupees(n)} a year${days ? `, or ${days} working days` : ''}`,
     today: 'Likely today',
     tomorrow: 'Likely tomorrow',
     around: (d: Date) => `Next around ${longDate(d, 'en-IN')}`,
@@ -181,6 +181,7 @@ const en = {
     permissions: line('Bubble and permissions', 'Apps to watch and what I can see'),
     numbers: line('Pay, limits and goal', 'Change the numbers I work from'),
     language: 'The coach speaks',
+    ownMoney: 'Use it with my own money',
     reset: 'Reset the sample month',
   },
   setup: {
@@ -410,7 +411,7 @@ const hi: ScreenCopy = {
   repeats: {
     title: 'हर महीने के पेमेंट',
     aMonth: 'हर महीने',
-    aYear: (n, days) => `साल के ${rupees(n)}, यानी ${days} दिन की मेहनत`,
+    aYear: (n, days) => `साल के ${rupees(n)}${days ? `, यानी ${days} दिन की मेहनत` : ''}`,
     today: 'शायद आज',
     tomorrow: 'शायद कल',
     around: (d) => `अगला ${longDate(d, 'hi-IN')} के आसपास`,
@@ -443,6 +444,7 @@ const hi: ScreenCopy = {
     permissions: line('बबल और परमिशन', 'किन ऐप पर बोलें और क्या दिखे'),
     numbers: line('सैलरी, लिमिट और लक्ष्य', 'जिन नंबरों से हिसाब होता है'),
     language: 'ऐप की भाषा',
+    ownMoney: 'अपने पैसों के साथ शुरू करें',
     reset: 'सैंपल महीना फिर से शुरू करें',
   },
   setup: {
@@ -669,7 +671,7 @@ const mrCopy: ScreenCopy = {
   repeats: {
     title: 'दर महिन्याची पेमेंट्स',
     aMonth: 'दर महिन्याला',
-    aYear: (n, days) => `वर्षाला ${rupees(n)}, म्हणजे ${days} दिवसांची मेहनत`,
+    aYear: (n, days) => `वर्षाला ${rupees(n)}${days ? `, म्हणजे ${days} दिवसांची मेहनत` : ''}`,
     today: 'बहुतेक आज',
     tomorrow: 'बहुतेक उद्या',
     around: (d) => `पुढचं ${longDate(d, 'mr-IN')}च्या आसपास`,
@@ -702,6 +704,7 @@ const mrCopy: ScreenCopy = {
     permissions: line('बबल आणि परमिशन', 'कुठल्या ॲपवर बोलायचं, काय दिसेल'),
     numbers: line('पगार, लिमिट आणि ध्येय', 'ज्या आकड्यांवर हिशोब चालतो'),
     language: 'ॲपची भाषा',
+    ownMoney: 'माझ्या पैशांसोबत सुरू करा',
     reset: 'सॅम्पल महिना पुन्हा सुरू करा',
   },
   setup: {

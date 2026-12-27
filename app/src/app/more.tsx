@@ -67,6 +67,7 @@ export default function More() {
           })}
         </View>
       </Card>
+      {s.demo ? <Tap onPress={() => { s.leaveDemo(); router.replace('/setup'); }} style={{ minHeight: 52, borderRadius: radius.button, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><T w="s" color="#fff">{say.ownMoney}</T></Tap> : null}
       {s.demo ? <Tap onPress={() => s.resetDemo()} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub}>{say.reset}</T></Tap> : null}
     </Screen>
   );
