@@ -23,7 +23,7 @@ export const automationCopy: Record<Lang, Copy> = {
       earlier: 'In Shortcuts, open “Automation”, tap + and choose “App”.',
     },
     pick: {
-      ios27: 'In “When App is Opened”, tap “App” and pick your apps.',
+      ios27: 'In “When App is Opened”, tap “App” and pick one. Tap the + beside it to add more.',
       earlier: 'Pick your apps, then “Is Opened” and “Run Immediately”. Tap “Next” and “Create New Shortcut”.',
     },
     show: 'Add “Show my budget” and pick the budget for those apps. Make one for each line:',
@@ -42,7 +42,7 @@ export const automationCopy: Record<Lang, Copy> = {
       earlier: 'Shortcuts में “Automation” खोलिए, + पर टैप कीजिए और “App” चुनिए।',
     },
     pick: {
-      ios27: '“When App is Opened” में “App” पर टैप कीजिए और अपने ऐप चुनिए।',
+      ios27: '“When App is Opened” में “App” पर टैप करके एक ऐप चुनिए। और जोड़ने के लिए उसके पास वाले + पर टैप कीजिए।',
       earlier: 'अपने ऐप चुनिए, फिर “Is Opened” और “Run Immediately”। इसके बाद “Next” और “Create New Shortcut” पर टैप कीजिए।',
     },
     show: '“Show my budget” जोड़िए और उन ऐप का बजट चुनिए। हर लाइन के लिए एक बनाइए:',
@@ -61,7 +61,7 @@ export const automationCopy: Record<Lang, Copy> = {
       earlier: 'Shortcuts मध्ये “Automation” उघडा, + वर टॅप करा आणि “App” निवडा.',
     },
     pick: {
-      ios27: '“When App is Opened” मध्ये “App” वर टॅप करा आणि तुमची अॅप्स निवडा.',
+      ios27: '“When App is Opened” मध्ये “App” वर टॅप करून एक अॅप निवडा. आणखी जोडायला त्याच्या बाजूच्या + वर टॅप करा.',
       earlier: 'तुमची अॅप्स निवडा, मग “Is Opened” आणि “Run Immediately”. नंतर “Next” आणि “Create New Shortcut” वर टॅप करा.',
     },
     show: '“Show my budget” जोडा आणि त्या अॅप्सचं बजेट निवडा. प्रत्येक ओळीसाठी एक बनवा:',
