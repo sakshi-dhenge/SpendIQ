@@ -28,7 +28,7 @@ struct BudgetLiveActivity: Widget {
           VStack(spacing: 12) {
             HStack(spacing: 8) {
               BudgetName(pill: pill).frame(maxWidth: .infinity, alignment: .leading)
-              Detail(pill: pill).layoutPriority(1)
+              Detail(pill: pill).fixedSize()
             }
             ShareLeft(pill: pill)
             BuyingButton(state: state)
@@ -119,7 +119,7 @@ private struct BudgetName: View {
   let pill: Pill
   var body: some View {
     // The amount beside it is read out with the budget's name.
-    Text(pill.budget).font(.system(size: 15, weight: .medium)).foregroundStyle(.white).lineLimit(1).accessibilityHidden(true)
+    Text(pill.budget).font(.system(size: 15, weight: .medium)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
   }
 }
 
