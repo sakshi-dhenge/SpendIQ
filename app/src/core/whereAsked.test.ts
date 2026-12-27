@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { routeQuestion, settle } from '../services/route.ts';
+import { routeQuestion, routesOffline, settle } from '../services/route.ts';
 import { answer, type AskRoute } from './ask.ts';
 import { monthState } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
+import { matching } from './things.ts';
+import { pastIn } from './when.ts';
 import { spentWhere, splitOf, topPlaces } from './where.ts';
 
 const NOW = new Date(DEMO_NOW);
@@ -32,7 +34,7 @@ test('a question about one brand is answered for that brand, in three languages'
 test('a brand in a sentence about something else changes nothing', () => {
   assert.equal(hear('How much is left for Swiggy?').kind, 'category_left');
   assert.equal(hear('How much did I spend on food this month?').kind, 'spent');
-  assert.equal((hear('How much did I spend on food this month?') as { place?: string }).place, undefined);
+  assert.equal((hear('How much did I spend on food this month?') as { names?: string[] }).names, undefined);
 });
 
 test('“where did my money go” names the places that got the most', () => {
@@ -41,6 +43,70 @@ test('“where did my money go” names the places that got the most', () => {
     assert.equal(a.open, '/where', said);
     assert.match(a.lines![0], /^Swiggy ₹1,831, 6 orders$/);
   }
+});
+
+test('any day or stretch is read in three languages, and never lies ahead', () => {
+  const days = (said: string) => { const { period, span } = pastIn(said, NOW); return span ? [span.from.slice(5), span.to.slice(5)].join('..') : period; };
+  const said: [string, string[]][] = [
+    ['12-19..12-19', ['last Saturday', 'on Saturday', 'पिछले शनिवार को', 'मागच्या शनिवारी', '19 december', 'on the 19th', '१९ तारखेला']],
+    ['12-24..12-24', ['parso', 'परसों', 'परवा', 'day before yesterday']], ['12-20..12-26', ['last 7 days', 'pichle saat din', 'गेल्या ७ दिवसांत']],
+    ['12-19..12-20', ['last weekend']], ['12-26..12-26', ['this weekend']], ['12-01..12-07', ['the first week of December', 'december ke pehle hafte mein']], ['12-05..12-10', ['5 to 10 December', '5 से 10 दिसंबर']],
+    ['11-01..11-30', ['in November', 'नोव्हेंबरमध्ये', 'last November']], ['11-30..11-30', ['30 tarikh ko']],
+    ['last_week', ['pichhle hafte', 'पिछले हफ़्ते', 'मागच्या आठवड्यात']], ['this_month', ['is mahine', 'या महिन्यात', 'in December']], ['yesterday', ['kal', 'काल', 'last night']],
+  ];
+  for (const [want, all] of said) for (const x of all) assert.equal(days(x), want, x);
+  assert.equal(days('may I ask'), undefined);
+});
+
+test('a day, a shop or a thing they name is never answered with the whole month', () => {
+  const said: [string, string][] = [
+    ['what did I spend last Saturday', '₹1,120'], ['12 december ko kitna gaya', '₹1,310'], ['auto pe kitna gaya', '₹121'], ['how much did I spend on clothes', '₹1,850'], ['पिज़्ज़ा पर कितना ख़र्च हुआ', '₹510'], ['how much for the gym this month did I pay', '₹1,200'],
+    ['how much did I spend on uber and ola', '₹979'], ['how much did I spend this month', '₹14,260'],
+  ];
+  for (const [q, want] of said) assert.equal(reply(q).headline, want, q);
+  assert.deepEqual(reply('compare swiggy and zomato').lines, ['Swiggy ₹1,831, 6 payments', 'Zomato ₹900, 4 payments']);
+  for (const q of ['how much rent did I pay', 'petrol pe kitna gaya', 'how much did I give to Ramesh', 'movies pe kitna udaya', 'how much did I spend on coffee']) assert.match(reply(q).headline, /^I don’t see any payment for/, q);
+});
+
+test('the phone reads the day, the shop and the thing itself, whichever route the server picked', () => {
+  const picked: AskRoute[] = [{ kind: 'unknown' }, { kind: 'today' }, { kind: 'spent', period: 'this_month' }, { kind: 'category_left', categoryId: 'travel' }];
+  for (const [said, want] of [['how much did I spend on 12 december', '₹1,310'], ['uber aur ola pe kitna gaya', '₹979'], ['auto pe kitna gaya', '₹121']]) for (const r of picked) {
+    assert.equal(answer(settle(r, said, undefined, NOW, seedCategories) as Exclude<AskRoute, { kind: 'shop' }>, ledger, NOW).headline, want, `${said} as ${r.kind}`);
+  }
+  const both = 'How much did I spend on food and how far is Goa?';
+  assert.deepEqual([{ kind: 'spent', period: 'this_month', categoryId: 'food' } as const, { kind: 'goal' } as const].map((r) => settle(r, both, undefined, NOW, seedCategories).kind), ['spent', 'goal']);
+});
+
+test('a budget leaves out its regular charges, and naming the charge finds it', () => {
+  const club: Spend = { id: 'club', at: '2026-12-10T08:00:00', merchant: 'Book club', amount: 149, categoryId: 'shopping', source: 'sms', repeats: true };
+  const ask = (said: string) => answer(hear(said) as Exclude<AskRoute, { kind: 'shop' }>, { ...ledger, spends: [...seedSpends, club] }, NOW).headline;
+  assert.deepEqual([ask('how much did I spend on shopping'), ask('how much did I pay for the book club')], ['₹2,350', '₹149']);
+});
+
+test('two places in one question get one answer', () => {
+  for (const said of ['how much did I spend on uber and ola', 'uber aur ola pe kitna gaya', 'amazon and myntra pe kitna kharch kiya', 'स्विगी और झोमॅटो पर कितना खर्च हुआ']) assert.equal(routesOffline(said, seedCategories).length, 1, said);
+  assert.equal(routesOffline('How much did I spend on food and how far is Goa?', seedCategories).length, 2);
+});
+
+test('a doctor is found by the kind of place, and the gym is not one', () => {
+  const dental: Spend = { id: 'd', at: '2026-12-05T11:30:00', merchant: 'Smilecraftblr', amount: 600, categoryId: 'other', source: 'sms', place: { name: 'Smilecraft Dental', kind: 'health', by: 'ai' } };
+  for (const name of ['dentist', 'doctor', 'डॉक्टर']) assert.deepEqual(matching(name, [...seedSpends, dental]).map((s) => s.id), ['d'], name);
+});
+
+test('what is left, what was saved and the largest payment are answered in every language', () => {
+  for (const said of ['how much is left this month', 'is mahine kitna bacha hai', 'इस महीने कितना बचा है?', 'या महिन्यात किती उरले?']) assert.equal(reply(said).headline, '₹4,190', said);
+  for (const said of ['how much have I saved', 'maine kitna bachaya', 'मैंने कितने पैसे बचाए', 'मी किती वाचवले']) assert.equal(reply(said).headline, '₹2,250', said);
+  for (const said of ['how much have I saved for Goa', 'गोव्यासाठी अजून किती पैसे लागतील?', 'गोव्याला कधी जाता येईल']) assert.equal(reply(said).headline, '₹13,250', said);
+  assert.match(reply('what was my biggest expense').text, /^AJIO, Kurta, 12 December\./);
+});
+
+test('small talk uses their own month, and something to buy without a price asks for it', () => {
+  for (const said of ['hi', 'thanks', 'who are you', 'नमस्ते']) assert.match(reply(said).text, /₹698.*₹4,190/, said);
+  assert.match(reply('how can I save more money').text, /Swiggy took ₹1,831/);
+  const asked = hear('should I buy airpods');
+  assert.deepEqual(asked, { kind: 'price', item: 'airpods' });
+  assert.deepEqual(hear('1500', asked), { kind: 'plan', amount: 1500, item: 'airpods', on: '2026-12-26' });
+  for (const said of ['Should I buy Reliance shares?', 'Who won the match last night?', 'Set an alarm for 7 tomorrow', 'How much is left for rent?']) assert.equal(hear(said).kind, 'unknown', said);
 });
 
 test('the split covers every rupee once: a chosen budget wins, the name comes next, and the rest waits at the end', () => {

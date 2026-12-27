@@ -1,22 +1,22 @@
 import type { AskRoute } from '../core/ask.ts';
 import { dayKey } from '../core/money.ts';
-import { dayIn } from '../core/when.ts';
+import { dayIn, digits } from '../core/when.ts';
 import { guessCategory, itemIn, parsePurchase, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
 /** One spelling for each word, so a list below holds it once: no nukta, and ँ written as ं. */
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').replace(/ँ/g, 'ं').toLowerCase();
-const wordsOf = (s: string) => plain(s).split(/[^\p{L}\p{M}\d]+/u).filter(Boolean);
+const wordsOf = (s: string) => plain(digits(s)).split(/[^\p{L}\p{M}\d]+/u).filter(Boolean);
 
 /** They say the money has gone. */
-const PAID = /^(paid|spent|bought|ordered|gave|took|cost|di[ya]+|diye|lag[aei]|kharid[aei]|liya|khay[aei]|kiy[ae]|hu[ae]|gaye|dil[aei]|lagl[aei]|ghetl[aei]|kel[aei]|zhale|jhale|zale|bharle|दिए|दिये|दिया|लगे|लगा|लगी|खरीद[ाेी]|लिया|खाया|खाई|किया|किए|किये|हुआ|हुए|गए|गये|दिल[ाेी]|दिलं|लागल[ाेी]|घेतल[ाेी]|घेतलं|केल[ाेी]|झाल[ाेी]|भरले)$/;
+const PAID = /^(paid|spent|sent|transferred|bhej[aei]|bheji|bhejdiye|bhar[aei]|bharl[aei]|भेजे|भेजा|भेजी|भरा|भरल[ाेी]|पाठवल[ाेी]|bought|ordered|gave|took|cost|di[ya]+|diye|lag[aei]|kharid[aei]|liya|khay[aei]|kiy[ae]|hu[ae]|gaye|dil[aei]|lagl[aei]|ghetl[aei]|kel[aei]|zhale|jhale|zale|bharle|दिए|दिये|दिया|लगे|लगा|लगी|खरीद[ाेी]|लिया|खाया|खाई|किया|किए|किये|हुआ|हुए|गए|गये|दिल[ाेी]|दिलं|लागल[ाेी]|घेतल[ाेी]|घेतलं|केल[ाेी]|झाल[ाेी]|भरले)$/;
 /** A question, a "no", money that came in, or a whole week of spending. None of these is one payment. */
 const NOT_ONE = /^(can|could|should|shall|will|would|if|how|what|when|where|why|which|is|are|does|did|afford|okay|left|kya|kitn[aei]|kab|kahan|kaise|kyu|kyun|kyon|chahiye|sakt[aei]|chal(eg|ti|ta)\w*|hoga|kiti|क्या|कितन[ाेी]|किती|कब|कहां|कैसे|क्यों|चाहिए|सकत[ाेी]|चलेग[ाी]|चालेल|होगा|received|refund|salary|income|mujhe|mujhko|mila|mile|मुझे|मला|मिला|मिले|मिळाले|week|month|hafte|hafta|mahine|हफ्ते|हफ्ता|महीने|महिन्यात|आठवड्यात)$/;
 const FROM_SOMEONE = /\b(gave|paid|sent) me\b/;
 /** Without a verb it is a payment only when nothing says they still want it, are looking for it, or are changing or measuring something. */
 const NOT_YET = /^(want|need|find|show|search|compare|cheap(er|est)?|prices?|up|dhund\w*|dikha\w*|sast[aei]|track|iphone|pixel|galaxy|ढूंढ.*|दिखा.*|सस्त[ाेी]|दाम|किंमत|भाव|buy|get|order|pay|send|transfer|add|move|set|save|make|cancel|remind|book|it|only|instead|maybe|about|more|less|under|below|within|upto|andar|sirf|then|len[aei]|lun?|loon|lo|le|kar(u|un|oon|o|na|ni)?|den[aei]|hain?|hoon|bhej|mang(wa|va)\w*|goal|goa|trip|लेन[ाेी]|लूं|लो|ले|कर(ूं|ना|नी|ो|ू)?|देन[ाेी]|है|हैं|हूं|आहे|भेज|मंगवा.*|घे|घेऊ|घ्यायच.*|हव[ाेी]|पाहिजे|जोड|डाल|अंदर|सिर्फ|फक्त|गोवा|ट्रिप|लक्ष्य|ध्येय|kg|gm?s?|grams?|ml|l|lit(re|er)s?|packs?|pcs|pieces?|size|साइज|[gt]b|inch|km|min(ute)?s?|hours?|am|pm|baje|बजे|वाजता)$|(eg[ai]|enge|[uo]ng[ai]|ेग[ाी]|एग[ाी]|ेंगे|ूंग[ाी])$/;
 /** Around the thing they paid for, and never part of its name. */
-const AROUND = /^(i|we|my|the|an?|on|at|to|in|for|of|just|today|tonight|now|had|last|morning|afternoon|evening|night|yesterday|maine|mene|main|hu?mne|abhi|aaj|kal|kaal|subah|dopahar|shaa?m|raat|ne|ko|par|pe|mein|me|se|ke|ka|ki|la|liye|mi|kharch|आज|कल|काल|अभी|आत्ता|सुबह|दोपहर|शाम|रात|सकाळी|दुपारी|संध्याकाळी|रात्री|मैंने|मैने|हमने|मी|आम्ही|ने|को|पर|पे|में|से|के|का|की|लिए|ला|वर|साठी|खर्च)$/;
+const AROUND = /^(transfer|i|we|my|the|an?|on|at|to|in|for|of|just|today|tonight|now|had|last|morning|afternoon|evening|night|yesterday|maine|mene|main|hu?mne|abhi|aaj|kal|kaal|subah|dopahar|shaa?m|raat|ne|ko|par|pe|mein|me|se|ke|ka|ki|la|liye|mi|kharch|आज|कल|काल|अभी|आत्ता|सुबह|दोपहर|शाम|रात|सकाळी|दुपारी|संध्याकाळी|रात्री|मैंने|मैने|हमने|मी|आम्ही|ने|को|पर|पे|में|से|के|का|की|लिए|ला|वर|साठी|खर्च)$/;
 const AND = /^(and|aur|or|n|और|आणि)$/;
 /** Rent and loans are kept apart from the budgets, so they never go into one by a guess. */
 const APART = /^(rent|emi|kiraya|loan|किराया|भाडं|ईएमआई|लोन)$/;

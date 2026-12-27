@@ -162,7 +162,9 @@ export default function Ask() {
     if (found) setLeft(useNotes.getState().leave(found.note, said.kind === 'audio' ? { uri: said.file.uri, levels: ear.levels.value } : undefined));
     // What is left of the sentence is read on the phone: the server answered for all of it.
     const heard = found ? found.rest : r.heard;
-    const [route, ...more] = (found ? routesOffline(heard, s.categories) : [r.route, ...(r.more ?? [])]).map((x) => settle(x, heard, found ? undefined : last.current, now(), s.categories));
+    const [route, ...more] = (found ? routesOffline(heard, s.categories) : [r.route, ...(r.more ?? [])]).map((x) => settle(x, heard, found ? undefined : last.current, now(), s.categories))
+      // Two parts can turn out to ask one thing: "Uber and DMart".
+      .filter((x, i, all) => x.kind === 'log' || all.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i);
     if (found && route.kind === 'unknown') return;
     last.current = route;
     if (route.kind === 'shop') return setShop(mine);

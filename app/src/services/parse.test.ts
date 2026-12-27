@@ -41,7 +41,7 @@ test('a price is found inside an ordinary sentence', () => {
     ['I want to buy biryani for 500 on Zomato', 500], ['biryani paanch sau mein mil rahi hai', 500], ['बिरयानी पाँच सौ में मिल रही है', 500],
     ['जॅकेट दोन हजारला आहे', 2000], ['चार हजारांच्या आत शूज', 4000], ['चार हजारांपर्यंत शूज', 4000], ['बिर्याणी पाचशेला मिळते', 500], ['mujhe 500 wali biryani leni hai', 500], ['500 biryani', 500], ['biryani 500rs', 500],
     ['iPhone 15 for 70000', 70000], ['size 42 shoes 2500 rupees', 2500], ['kal 7 baje dinner 800', 800], ['half biryani 250', 250], ['biryani coke ke saath 300', 300],
-    ['shirt 1200 with 200 off', 0], ['biryani for 500 and coke for 60', 0], ['order 2 biryani', 0],
+    ['shirt 1200 with 200 off', 0], ['biryani for 500 and coke for 60', 0], ['order 2 biryani', 0], ['no food after 10pm', 0], ['रात 11 बजे के बाद', 0], ['last 15 days', 0], ['kal 10 baje dinner 800', 800],
   ];
   for (const [text, want] of cases) assert.equal(readAmount(text), want, text);
 });

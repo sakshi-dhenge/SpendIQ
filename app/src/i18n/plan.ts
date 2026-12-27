@@ -1,5 +1,6 @@
-import { rupees } from '../core/format.ts';
+import { dayName, longDate, monthName, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
+import type { Span } from '../core/when.ts';
 import { mr, type CategoryWords as W } from './words.ts';
 
 /** A thing somebody named, inside an English sentence: "Dinner" becomes "dinner", and "PVR movie" stays. */
@@ -24,7 +25,8 @@ const en = {
   holdNote: 'I’ll tell you when it fits',
   /** `what` is a whole phrase, "for dinner", so that no language has to bend a word it doesn't know. */
   aside: (n: number, what: string) => `${rupees(n)} set aside ${what}`,
-  forItem: (item: string) => `for ${low(item)}`,
+  /** `name` for a person, who keeps the capital they were given. */
+  forItem: (item: string, name = false) => `for ${name ? item : low(item)}`,
   doIt: 'Do it',
   keepIt: 'Set it aside',
   done: 'Done. I’ll keep it for you.',
@@ -58,8 +60,19 @@ const en = {
   noRepeat: { title: (name: string) => `I don’t see ${name} repeating. These do:`, line: (merchant: string, n: number, when: string) => `${merchant}, ${rupees(n)}, ${when}` },
   /** On the page about them: what they asked us to say later, and what they asked us to stop saying. */
   asked: { title: 'You asked me', quiet: (w: string) => `${w}: not bringing it up`, again: 'Bring it up', back: (w: string) => `Okay, ${low(w)} can come up again.` },
+  /** Said about a payment that no budget covers. */
+  loose: 'It counts in the month but in no budget, so what you have for today stays the same.',
+  and: ' and ',
+  /** The days a question was about, when they have no everyday name. */
+  oneDay: (day: string, date: string) => `on ${day}, ${date}`, wholeMonth: (month: string) => `in ${month}`, lastDays: (n: number) => `in the last ${n} days`, between: (from: string, to: string) => `from ${from} to ${to}`,
+  each: (name: string, n: number, count: number) => `${name} ${rupees(n)}, ${count === 1 ? 'one payment' : `${count} payments`}`,
+  notSeen: { title: (what: string, when: string) => `I don’t see any payment for ${what} ${when}.`, all: (n: number, w: W) => `Everything ${w.on} comes to ${rupees(n)}.`, add: 'If you paid it another way, tell me the amount and I’ll add it.' },
+  left: { after: 'left this month', text: (today: number, days: number) => `That’s about ${rupees(today)} for today, with ${days === 1 ? 'one day' : `${days} days`} to go.`, over: 'over this month' },
+  savedNow: { after: 'saved by skipping this month', none: 'Nothing skipped yet this month.', text: (count: number, top: string, n: number) => (count === 1 ? `It was ${low(top)}, ${rupees(n)}.` : `${count} things. The largest was ${low(top)}, ${rupees(n)}.`), goal: (name: string, saved: number, target: number) => `${name} is at ${rupees(saved)} of ${rupees(target)}, simulated.` },
+  biggest: { after: (w: W | undefined, when: string) => `was your biggest payment ${w ? `${w.on} ` : ''}${when}`, regular: 'Regular payments are left out.' },
+  price: { title: (item: string) => `How much for the ${low(item)}?`, text: (n: number, w: W) => `You have ${rupees(Math.max(0, n))} ${w.for} this month. Say the price, and I’ll show what it does to your days.` },
   spent: (w: W | undefined, when: string) => `spent ${w ? `${w.on} ` : ''}${when}`,
-  spentText: (count: number, top?: string) => (count ? `${count === 1 ? 'One payment' : `${count} payments`}${top ? `. The largest was ${top}` : ''}.` : 'I haven’t seen any payments there.'),
+  spentText: (count: number, top?: string) => (count ? (count === 1 ? `One payment${top ? `: ${top}` : ''}.` : `${count} payments${top ? `. The largest was ${top}` : ''}.`) : 'I haven’t seen any payments there.'),
   periods: { today: 'today', yesterday: 'yesterday', this_week: 'this week', last_week: 'last week', this_month: 'this month', last_month: 'last month' },
   did: { some: (n: number) => (n === 1 ? 'One thing this week.' : `${n} things this week.`), none: 'Nothing yet this week.', noneText: 'Ask me to make room for something, compare prices, or watch one, and it shows up here.' },
 };
@@ -111,6 +124,15 @@ const hi: PlanCopy = {
   },
   noRepeat: { title: (name) => `${name} बार-बार कटता नहीं दिखा। ये कटते हैं:`, line: (m, n, when) => `${m}, ${rupees(n)}, ${when}` },
   asked: { title: 'आपने कहा था', quiet: (w) => `${w}: इस पर चुप हैं`, again: 'फिर बताएँ', back: (w) => `ठीक है, ${w} की बात फिर से होगी।` },
+  loose: 'यह महीने के ख़र्च में गिना है, पर किसी बजट में नहीं। आज के पैसे उतने ही रहेंगे।',
+  and: ' और ',
+  oneDay: (day, date) => `${day}, ${date} को`, wholeMonth: (month) => `${month} में`, lastDays: (n) => `पिछले ${n} दिनों में`, between: (from, to) => `${from} से ${to} तक`,
+  each: (name, n, count) => `${name} ${rupees(n)}, ${count} पेमेंट`,
+  notSeen: { title: (what, when) => `${when} ${what} का कोई पेमेंट नहीं दिखा।`, all: (n, w) => `${w.on} कुल ${rupees(n)} ख़र्च हुए हैं।`, add: 'किसी और तरीके से दिए हों तो रकम बता दीजिए, जोड़ देंगे।' },
+  left: { after: 'इस महीने बाकी हैं', text: (today, days) => `यानी आज के लिए करीब ${rupees(today)}, और महीने के ${days} दिन बाकी हैं।`, over: 'इस महीने ज़्यादा ख़र्च हुए' },
+  savedNow: { after: 'इस महीने चीज़ें छोड़कर बचाए', none: 'इस महीने अभी कुछ नहीं छोड़ा।', text: (count, top, n) => (count === 1 ? `${top}, ${rupees(n)}।` : `${count} चीज़ें। सबसे बड़ी ${top}, ${rupees(n)}।`), goal: (name, saved, target) => `${name} के लिए ${rupees(target)} में से ${rupees(saved)} हुए, सिर्फ़ हिसाब में।` },
+  biggest: { after: (w, when) => `${when} ${w ? `${w.on} ` : ''}सबसे बड़ा पेमेंट`, regular: 'हर महीने कटने वाले पेमेंट इसमें नहीं हैं।' },
+  price: { title: (item) => `${item} कितने का है?`, text: (n, w) => `इस महीने ${w.for} ${rupees(Math.max(0, n))} बाकी हैं। दाम बताइए, फिर दिखाते हैं कि बाकी दिनों पर क्या असर होगा।` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}खर्च`,
   spentText: (count, top) => (count ? `${count} पेमेंट${top ? `। सबसे बड़ा ${top}` : ''}।` : 'वहाँ कोई पेमेंट नहीं दिखा।'),
   periods: { today: 'आज', yesterday: 'कल', this_week: 'इस हफ़्ते', last_week: 'पिछले हफ़्ते', this_month: 'इस महीने', last_month: 'पिछले महीने' },
@@ -162,6 +184,15 @@ const mrCopy: PlanCopy = {
   },
   noRepeat: { title: (name) => `${name} पुन्हा पुन्हा कापलं जाताना दिसलं नाही. हे कापले जातात:`, line: (m, n, when) => `${m}, ${rupees(n)}, ${when}` },
   asked: { title: 'तुम्ही सांगितलं होतं', quiet: (w) => `${w}: यावर सध्या शांत`, again: 'परत सांगा', back: (w) => `ठीक आहे, ${w} हा विषय परत निघेल.` },
+  loose: 'हे महिन्याच्या खर्चात मोजलं आहे, पण कोणत्याही बजेटमध्ये नाही. आजचे पैसे तेवढेच राहतील.',
+  and: ' आणि ',
+  oneDay: (day, date) => `${day}, ${mr(date, 'ला')}`, wholeMonth: (month) => mr(month, 'मध्ये'), lastDays: (n) => `गेल्या ${n} दिवसांत`, between: (from, to) => `${from} ते ${to}`,
+  each: (name, n, count) => `${name} ${rupees(n)}, ${count} ${count === 1 ? 'पेमेंट' : 'पेमेंट्स'}`,
+  notSeen: { title: (what, when) => `${when} ${mr(what, 'साठी')} एकही पेमेंट दिसलं नाही.`, all: (n, w) => `${w.on} एकूण ${rupees(n)} खर्च झाले आहेत.`, add: 'दुसऱ्या मार्गाने दिले असतील तर रक्कम सांगा, जोडून टाकू.' },
+  left: { after: 'या महिन्यात उरले आहेत', text: (today, days) => `म्हणजे आजसाठी साधारण ${rupees(today)}, आणि महिन्याचे ${days} दिवस बाकी आहेत.`, over: 'या महिन्यात जास्त खर्च झाले' },
+  savedNow: { after: 'या महिन्यात गोष्टी सोडून वाचवले', none: 'या महिन्यात अजून काही सोडलं नाही.', text: (count, top, n) => (count === 1 ? `${top}, ${rupees(n)}.` : `${count} गोष्टी. सगळ्यात मोठी ${top}, ${rupees(n)}.`), goal: (name, saved, target) => `${mr(name, 'साठी')} ${rupees(target)} पैकी ${rupees(saved)} झाले, फक्त हिशोबात.` },
+  biggest: { after: (w, when) => `${when} ${w ? `${w.on} ` : ''}सगळ्यात मोठं पेमेंट`, regular: 'दर महिन्याची ठरलेली पेमेंट्स यात नाहीत.' },
+  price: { title: (item) => `${item} केवढ्याला आहे?`, text: (n, w) => `या महिन्यात ${w.for} ${rupees(Math.max(0, n))} बाकी आहेत. किंमत सांगा, मग बाकी दिवसांवर काय परिणाम होईल ते दाखवू.` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}खर्च`,
   spentText: (count, top) => (count ? `${count} ${count === 1 ? 'पेमेंट' : 'पेमेंट्स'}${top ? `. सगळ्यात मोठं ${top}` : ''}.` : 'तिथे एकही पेमेंट दिसलं नाही.'),
   periods: { today: 'आज', yesterday: 'काल', this_week: 'या आठवड्यात', last_week: 'मागच्या आठवड्यात', this_month: 'या महिन्यात', last_month: 'मागच्या महिन्यात' },
@@ -169,3 +200,16 @@ const mrCopy: PlanCopy = {
 };
 
 export const planCopy: Record<Lang, PlanCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+
+/** The days a question was about, as part of a sentence: "yesterday", "on Saturday, 19 December". */
+export function whenWords(period: Period, span: Span | undefined, lang: Lang): string {
+  const say = planCopy[lang];
+  if (!span) return say.periods[period];
+  if (span.days) return say.lastDays(span.days);
+  const [from, to] = [span.from, span.to].map((key) => new Date(`${key}T00:00:00`));
+  if (span.from === span.to) return say.oneDay(dayName(from, lang), longDate(from, lang));
+  const last = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
+  const oneMonth = from.getMonth() === to.getMonth();
+  if (oneMonth && from.getDate() === 1 && to.getDate() === last) return say.wholeMonth(monthName(from, lang));
+  return say.between(oneMonth ? String(from.getDate()) : longDate(from, lang), longDate(to, lang));
+}

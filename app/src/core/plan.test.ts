@@ -59,6 +59,14 @@ test('it never raids savings or a budget that is nearly empty, and says so when 
   assert.ok(!from('travel').includes('groceries') && !from('travel').includes('food'));
 });
 
+test('it says other budgets can’t help only when they really can’t', () => {
+  // Shopping has ₹1,650, and Travel can lend ₹550.
+  const near = say('Can I buy shoes for 1700?').plan!;
+  assert.deepEqual([near.verdict, ...near.steps.map(brief)], ['tight', 'travel>shopping 50, keeps 750', '1700 on 2026-12-26']);
+  assert.equal(say('Can I buy shoes for 2200?').plan!.verdict, 'tight');
+  assert.equal(say('Can I buy shoes for 2201?').plan!.verdict, 'waits');
+});
+
 test('two plans in one month are both kept', () => {
   const plan = { id: 'p', at: '2026-12-31T18:00:00', merchant: 'Dinner', amount: 1200, categoryId: 'food', source: 'plan' as const };
   const cats = seedCategories.map((c) => (c.id === 'food' ? { ...c, limit: c.limit + 1060 } : c.id === 'shopping' ? { ...c, limit: c.limit - 1060 } : c));
@@ -85,7 +93,7 @@ test('several things in one sentence are all heard', () => {
 test('money moves, past spending, silence and what was done can all be asked for', () => {
   assert.deepEqual(hear('Move 500 from shopping to food')[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
   assert.deepEqual(hear('add 500 to food, move it from shopping')[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
-  assert.deepEqual(hear('शॉपिंग से 500 खाने में डालो')[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
+  for (const said of ['शॉपिंग से 500 खाने में डालो', 'खाने में 500 शॉपिंग से डालो', 'शॉपिंगमधून ५०० खाण्यात टाक', 'खरेदीतून ५०० जेवणात हलव']) assert.deepEqual(hear(said)[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' }, said);
   assert.deepEqual(say('Move 500 from shopping to food').does!.steps.map(brief), ['shopping>food 500, keeps 1150']);
   assert.equal(say('Move 5000 from shopping to food').does, undefined);
   assert.deepEqual(hear('Stop telling me about food at night')[0], { kind: 'quiet', about: 'food' });
@@ -175,7 +183,15 @@ test('the answer to a payment counts it and names its budget, in all three langu
   assert.equal(a.headline, 'Added ₹60 for auto.');
   assert.equal(a.text, `Your travel budget has ₹${before - 60} left today.`);
   assert.equal(dayKey(new Date(told('kal auto ke 60 diye', 'hi-IN').row.at)), '2026-12-25');
-  assert.equal(told('haircut ke 300 diye', 'en-IN').row.categoryId, 'shopping');
+  // Something we don't know goes in a budget they can see and undo. What no budget covers is kept out of all of them.
+  assert.equal(told('gift 500', 'en-IN').row.categoryId, 'shopping');
+  for (const [said, name, kind] of [['mummy ko 2000 bheje', 'Mummy', 'person'], ['Kavya ko 500 diye', 'Kavya', 'person'], ['gave 300 to my sister', 'Sister', 'person'], ['आईला 1000 दिले', 'आई', 'person'], ['paid electricity bill 900', 'Electricity bill', 'bills'], ['phone bill 500 bhara', 'Phone bill', 'bills'], ['haircut ke 300 diye', 'Haircut', 'local']] as const) {
+    const { row, a } = told(said, 'en-IN');
+    assert.deepEqual([row.categoryId, row.place?.kind], ['other', kind], said);
+    assert.equal(row.merchant, name);
+    assert.match(a.text, /in no budget/, said);
+  }
+  assert.deepEqual([told('paid 500 to Decathlon', 'en-IN').row.categoryId], ['shopping']);
   assert.match(told('आज दोपहर खाने पर 180 दिए', 'hi-IN').a.headline, /खाने के लिए ₹180/);
   assert.match(told('auto ला 60 दिले', 'mr-IN').a.text, /प्रवासाच्या बजेटमध्ये/);
 });

@@ -3,7 +3,7 @@ import type { CategoryHint } from './types.ts';
 
 const WORDS: Record<string, string[]> = {
   food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'खाण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'khane', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'चहा', 'समोस', 'वडापाव', 'कॉफ़ी', 'कॉफी', 'बिर्याणी', 'samosa', 'vada', 'breakfast', 'nashta', 'juice', 'chaha', 'jevan', 'swiggy', 'zomato'],
-  shopping: ['शॉपिंग', 'shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
+  shopping: ['शॉपिंग', 'खरेदी', 'shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
   groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा', 'भाजी', 'sabzi', 'sabji', 'fruit', 'kirana', 'doodh'],
   travel: ['सफ़र', 'सफर', 'cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास', 'कैब', 'कॅब', 'रिक्श', 'रिक्षा', 'मेट्रो', 'पेट्रोल', 'rickshaw', 'riksha', 'rapido', 'parking', 'fuel'],
 };
@@ -92,6 +92,9 @@ function value(w: string) {
   return units.get(w);
 }
 
+/** After these a number is an hour or a count of days: "after 10pm", "last 7 days". */
+const NOT_MONEY = /^(am|pm|baje|bje|बजे|वाजता|वाजल.*|oclock|days?|din|dino|दिन|दिनों|दिवस.*|weeks?|months?|hours?|minutes?)$/;
+
 /** A single number as people say it: "दो", "twelve", "dedh". */
 export const numberWord = (w: string) => value(key(w));
 
@@ -174,6 +177,7 @@ function amounts(text: string): Amount[] | undefined {
     const value = phrase([...part]);
     if (!value) return undefined;
     const sure = currency.has(before) || currency.has(after) ? 2 : beforePrice.has(before) || afterPrice.has(after) ? 1 : 0;
+    if (sure < 2 && (NOT_MONEY.test(after ?? '') || (value < 60 && NOT_MONEY.test(words[i + 1] ?? '') && numeric(after ?? '')))) continue;
     // A small number with no currency beside it is a count, a size or a time: "do pizza", "7 baje".
     if (sure === 2 || value >= 10) found.push({ value, sure, doubt: part.length === 1 && doubtful.has(part[0]) });
   }
@@ -200,13 +204,14 @@ export function guessCategory(text: string, cats: CategoryHint[]): string | unde
   const named = cats.find((c) => t.includes(c.name.toLowerCase()));
   if (named) return named.id;
   const said = t.split(/[^\p{L}\p{M}]+/u);
-  // Match from the start of a word, so "ola" doesn't match "chocolate". Very short words must match whole.
-  const hit = (w: string) => said.some((x) => (w.length <= 3 ? x === w || x === `${w}s` : x.startsWith(w)));
+  // Match from the start of a word, so "ola" doesn't match "chocolate". Very short words must match whole, but in Hindi and
+  // Marathi three letters already say a word, and its ending follows: "खाण्यात".
+  const hit = (w: string) => said.some((x) => (w.length <= 3 && /^[a-z]/.test(w) ? x === w || x === `${w}s` : x.startsWith(w)));
   return cats.find((c) => WORDS[c.id]?.some(hit))?.id;
 }
 
 /** Words for a whole budget rather than a thing in it. */
-const GENERAL = /^(food|khan[ae]|खान[ेा]|खाण\S*|जेवण\S*|shopping|शॉपिंग\S*|grocer\S*|किराण\S*|किरान\S*|राशन|travel|सफ़र|प्रवास\S*)$/;
+export const GENERAL = /^(food|khan[ae]|खान[ेा]|खाण\S*|जेवण\S*|shopping|शॉपिंग\S*|खरेदी\S*|grocer\S*|किराण\S*|किरान\S*|राशन|travel|सफ़र|सफर|प्रवास\S*)$/;
 /** The word that says what they mean to buy: "dinner". Nothing when they only named the budget. */
 export function itemIn(text: string, cats: CategoryHint[]): string | undefined {
   const said = text.split(/[^\p{L}\p{M}]+/u).filter(Boolean);

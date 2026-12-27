@@ -1,16 +1,16 @@
 import type { AskRoute } from '../core/ask.ts';
 import { dayKey } from '../core/money.ts';
-import { brandIn } from '../core/where.ts';
 import { isShopping } from '../core/shopJob.ts';
-import { dayIn } from '../core/when.ts';
-import type { Period } from '../i18n/plan.ts';
+import { looseKind } from '../core/things.ts';
+import { dayIn, digits, pastIn } from '../core/when.ts';
+import { askedFor, GOAL } from './asked.ts';
 import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
 import { guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
 const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
 const SPENT = /\bspent\b|\bdid (i|we)\b|\bhave i\b|\blast (week|month|night|\d)|\bpast\b|kharch (kiya|hua|ho gaya)|pichh?l|खर्च (किया|हुआ|हो गया|केला|झाला)|पिछल|मागच्या|गेल्या/;
-const MOVE = /\b(move|shift|transfer)\b|\b(daal|dal|daalo|dalo)\b|डाल|हलव|\bhalav/;
+const MOVE = /\b(move|shift|transfer)\b|\b(daal|dal|daalo|dalo)\b|डाल|हलव|टाक|वळव|\bhalav|\btaak/;
 const QUIET = /\bstop (telling|reminding|asking|nagging|bothering)\b|\b(don['’]?t|do not) (tell|remind|ask|bother|nag)\b|\bno more (about|nudges|reminders)\b|\bmat (batao|bolo|bata|bol|yaad)\b|मत (बता|बोल|याद)|नको (सांगू|बोलू)|(सांगू|बोलू) नको/;
 /** "Don't stop telling me about food" asks for nothing to change. */
 const DONT_STOP = /\b(don['’]?t|do not|never) stop\b/;
@@ -20,16 +20,9 @@ const CANCEL = /\bcancel\b|\bunsubscribe\b|\bband kar|रद्द|बंद क
 const AROUND_NAME = /^(cancel|unsubscribe|from|i|want|to|please|my|the|a|subscription|plan|membership|autopay|band|kar\w*|do|de|dena|hai|ko|ka|ki|mer[aie]|रद्द|बंद|कर.*|दो|दें|दीजिए|है|आहे|को|का|की|मेर[ाीे]|माझ.*|प्लान|सब्सक्रिप्शन|द्या)$/;
 /** "Where did my money go?", "paisa kahan gaya". */
 const WHERE = /\bwhere\b.*\b(money|salary|it all|spend|spent)\b|\b(pais[ae]|salary|kharch)\b.*\bkaha?n?\b|(पैस|सैलरी|पगार|खर्च).*(कहाँ|कहां|कुठे)/;
-const LEFT = /\bleft\b|\bbach|बच|उर|शिल्लक|बाकी/;
 const WHY = /\bwhy\b|\bkyu|\bkyo|क्यों|क्यूँ/;
 const AT_MOST = /\b(under|below|within|upto|up to|less than|andar|kam)\b|अंदर|से कम|पेक्षा कमी|पर्यंत|च्या आत/;
 const DID = /what (did|have) you (do|done)|\b(tumne|aapne) kya kiya|क्या[- ]?क्या किया|(तुमने|आपने) क्या किया|काय(काय)? केलं/;
-const GOAL = /goal|goa|trip|ट्रिप|far|kitna door|गोवा|लक्ष्य|कितनी दूर|किती दूर|ध्येय/;
-
-const PERIODS: [RegExp, Period][] = [
-  [/last week|pichh?le ha(f|ph)te|पिछले ह|मागच्या आठवड|गेल्या आठवड/, 'last_week'], [/last month|pichh?le mahine|पिछले मह|मागच्या मह|गेल्या मह/, 'last_month'],
-  [/this week|is ha(f|ph)te|इस ह|या आठवड/, 'this_week'], [/yesterday|last night|\bkal\b|कल|काल/, 'yesterday'], [/today|\baaj\b|आज/, 'today'],
-];
 
 /** What it would cost, with the day left out so that "on the 28th" isn't read as a price. */
 const priceIn = (text: string) => readAmount(dayIn(text, new Date()).rest);
@@ -41,8 +34,9 @@ function moveIn(text: string, cats: CategoryHint[]): AskRoute | undefined {
   const [one, two] = named.filter((x, i) => named.findIndex((y) => y.id === x.id) === i);
   const amount = readAmount(text);
   if (!amount || !one || !two) return undefined;
-  // English says "to food from shopping" as easily as the other way round.
-  const swap = words.lastIndexOf('from', two.i) > one.i;
+  // "To food from shopping" and "खाने में शॉपिंग से" say the lender second.
+  const lends = (i: number) => /^(se|से|madhun)$/.test(words[i + 1] ?? '') || /(मधून|तून)$/.test(words[i]);
+  const swap = words.lastIndexOf('from', two.i) > one.i || (lends(two.i) && !lends(one.i));
   return { kind: 'move', amount, from: swap ? two.id : one.id, to: swap ? one.id : two.id };
 }
 
@@ -65,7 +59,7 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   // An amount they spent that isn't one payment, such as a whole month's.
   if (SPENT.test(t) && /\bspent\b|kharch|खर्च/.test(t) && priceIn(text)) return { kind: 'unknown' };
   if (categoryId && WHY.test(t)) return { kind: 'spent', period: 'this_month', categoryId };
-  if (SPENT.test(t) && (categoryId || SPENDING.test(t))) return { kind: 'spent', period: PERIODS.find(([r]) => r.test(t))?.[1] ?? 'this_month', ...(categoryId && { categoryId }) };
+  if (SPENT.test(t) && (categoryId || SPENDING.test(t))) return { kind: 'spent', period: pastIn(text, new Date()).period ?? 'this_month', ...(categoryId && { categoryId }) };
   // A price for something they haven't bought yet, however they put it: "1200 ka dinner chalega?"
   const amount = priceIn(text);
   // "Auto ke 60 nahi diye" has a price and nothing to plan.
@@ -94,13 +88,17 @@ function one(text: string, cats: CategoryHint[]): AskRoute {
 /** What would change something although they said no to it. The server asks this about a model's answer too. */
 export const refused = (r: AskRoute, heard: string) => ((r.kind === 'log' || r.kind === 'move') && saysNo(heard)) || (r.kind === 'quiet' && DONT_STOP.test(heard.toLowerCase()));
 
+const ASKS = /\b(how|when|where|which|what)\b|\b(kitn|kab|kiti|kaha)|कितन|कब|किती|कधी|कहा|कुठे/;
 export const MAX_ASKS = 3;
 /** Everything asked in one go, worked out without a model. Used by the mock and when there is no connection. */
-export function routesOffline(text: string, cats: CategoryHint[]): AskRoute[] {
+export function routesOffline(heard: string, cats: CategoryHint[]): AskRoute[] {
+  const text = digits(heard);
   const whole = one(text, cats);
   if (whole.kind === 'log' || whole.kind === 'shop' || whole.kind === 'move' || whole.kind === 'quiet' || whole.kind === 'did') return [whole];
   const said = text.split(/[?।;.](?=\s|$)|,\s|\s(?:and|aur|और|आणि)\s/i).map((x) => x.trim()).filter(Boolean);
   const parts = said.map((x) => one(x, cats));
+  // "How much on Uber and Ola?" is one question about two places.
+  if (whole.kind === 'spent' && said.filter((x) => ASKS.test(x.toLowerCase())).length < 2 && parts.every((r) => ['spent', 'category_left', 'unknown'].includes(r.kind))) return [whole];
   const asks = parts.filter((r, i) => r.kind !== 'unknown' && parts.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === i);
   // A plan says what happens to the goal and to its own budget, so those are not separate questions.
   // "Auto ke 60 diye, aur khane mein kitna bacha hai?" is a payment and a question, though all of it together reads like a plan.
@@ -112,29 +110,34 @@ export function routesOffline(text: string, cats: CategoryHint[]): AskRoute[] {
 }
 export const routeOffline = (text: string, cats: CategoryHint[]): AskRoute => routesOffline(text, cats)[0];
 
+/** Questions the server or the offline reader can only answer roughly. The phone knows the day, the shop and the month. */
+const ROUGH: AskRoute['kind'][] = ['unknown', 'today', 'category_left', 'top_category', 'goal', 'spent'];
+/** Whoever the money was given to: "mummy ko", "to my sister", "आईला". */
+const GIVEN_TO = /(?:^|\s)(\S+)\s+(?:ko|को)(?=\s)|\bto (?:my )?([a-z]+)\b|(?:^|\s)([\u0900-\u097f]{2,}?)ला(?=\s)/i;
+
 /**
- * Settles what a question means here and now: which day a plan is for, and what "and tomorrow?" leaves unsaid.
- * The day is always read from the person's own words, on their own clock.
+ * Settles what a question means here and now: which day it is about, what they named, and what "and tomorrow?" leaves
+ * unsaid. All of it is read from the person's own words, on their own clock.
  */
-export function settle(route: AskRoute, heard: string, last: AskRoute | undefined, now: Date, cats: CategoryHint[]): AskRoute {
+export function settle(route: AskRoute, spoken: string, last: AskRoute | undefined, now: Date, cats: CategoryHint[]): AskRoute {
+  const heard = digits(spoken);
   const { on, rest } = dayIn(heard, now);
-  const said = heard.toLowerCase();
-  // "Swiggy pe kitna gaya?" is about Swiggy, not about all food. What is left is a budget's question, whatever they name.
-  if (['spent', 'category_left', 'today', 'top_category', 'unknown'].includes(route.kind) && !LEFT.test(said) && !readAmount(rest)) {
-    const place = brandIn(heard);
-    if (place && (SPENDING.test(said) || last?.kind === 'spent')) return { kind: 'spent', period: PERIODS.find(([r]) => r.test(said))?.[1] ?? (last?.kind === 'spent' ? last.period : 'this_month'), place };
-  }
   if (route.kind === 'plan') return { ...route, on: dayKey(on ?? now) };
+  if (route.kind === 'log') {
+    const to = heard.match(GIVEN_TO)?.slice(1).find(Boolean);
+    const loose = looseKind(heard, route.item, route.categoryId ? undefined : to);
+    if (!loose || (route.categoryId && loose !== 'bills')) return route;
+    const { categoryId: _, ...what } = route;
+    return { ...what, loose, ...(loose === 'person' && to && { item: to }) };
+  }
+  if (!ROUGH.includes(route.kind)) return route;
   const vague = route.kind === 'unknown' || route.kind === 'today' || route.kind === 'category_left';
-  if (!last || !vague) return route;
   const amount = readAmount(rest);
   const categoryId = guessCategory(heard, cats);
-  if (last.kind === 'plan' && (on || amount)) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
-  if (last.kind === 'spent') {
-    const period = PERIODS.find(([r]) => r.test(heard.toLowerCase()))?.[1];
-    const { place, ...before } = last;
-    if (period || categoryId) return { ...before, ...(period && { period }), ...(categoryId ? { categoryId } : place && { place }) };
-  }
-  if (last.kind === 'plan' && categoryId && route.kind === 'category_left' && heard.split(/\s+/).length <= 4) return { ...last, categoryId };
+  if (vague && last?.kind === 'price' && amount) return { kind: 'plan', amount, item: last.item, ...(last.categoryId && { categoryId: last.categoryId }), on: dayKey(on ?? now) };
+  if (vague && last?.kind === 'plan' && (on || amount)) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
+  const asked = askedFor(route, heard, last, now, cats);
+  if (asked) return asked.kind === 'plan' ? { ...asked, on: dayKey(on ?? now) } : asked;
+  if (last?.kind === 'plan' && categoryId && route.kind === 'category_left' && heard.split(/\s+/).length <= 4) return { ...last, categoryId };
   return route;
 }

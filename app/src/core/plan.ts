@@ -93,27 +93,32 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
     .map((x) => ({ ...x, spare: Math.floor(x.left - x.c.limit * LEND.keep) }))
     .sort((a, b) => b.spare - a.spare)
     .slice(0, 2);
-  const lent: { c: Category; amount: number; leaves: number }[] = [];
-  let need = short;
-  for (const x of lenders) {
-    if (need <= 0) break;
-    const take = Math.min(need, x.spare);
-    if (take > 0) lent.push({ c: x.c, amount: take, leaves: x.left - take });
-    need -= take;
-  }
-  if (need <= 0) {
-    const until = dayKey(nextMonth(now));
+  /** Undefined when they can't give that much between them. */
+  const borrow = (sum: number) => {
+    const lent: { c: Category; amount: number; leaves: number }[] = [];
+    let need = sum;
+    for (const x of lenders) {
+      const take = Math.min(need, x.spare);
+      if (take > 0) lent.push({ c: x.c, amount: take, leaves: x.left - take });
+      need -= take;
+    }
+    return need <= 0 ? lent : undefined;
+  };
+  const until = dayKey(nextMonth(now));
+  const changes = (lent: NonNullable<ReturnType<typeof borrow>>): Step[] => {
     // Something they are waiting to buy may no longer fit once its budget has lent money.
     const held = w.watches.filter((x) => {
       const price = x.seen.at(-1)?.price;
       const giver = lent.find((l) => l.c.id === 'shopping');
       return giver && price !== undefined && (!x.from || x.from < until) && price > giver.leaves * 100 && price <= (giver.leaves + giver.amount) * 100;
     });
-    return {
-      want, verdict: 'room', perDay: each(left + short), left: left + short, short: 0, later,
-      steps: [...lent.map((l): Step => ({ do: 'move', from: l.c.id, to: own.id, amount: l.amount, leaves: l.leaves })), ...held.map((x): Step => ({ do: 'hold', watch: x, until })), aside],
-    };
-  }
+    return [...lent.map((l): Step => ({ do: 'move', from: l.c.id, to: own.id, amount: l.amount, leaves: l.leaves })), ...held.map((x): Step => ({ do: 'hold', watch: x, until })), aside];
+  };
+  const lent = borrow(short);
+  if (lent) return { want, verdict: 'room', perDay: each(left + short), left: left + short, short: 0, later, steps: changes(lent) };
   if (left >= 0) return { want, verdict: 'tight', steps: [aside], perDay: each(left), left, short: 0, later };
+  // The thing itself can still be paid for, and then its budget has nothing left for the other days.
+  const bare = borrow(-left);
+  if (bare) return { want, verdict: 'tight', steps: changes(bare), perDay: 0, left: 0, short: 0, later };
   return { want, verdict: amount <= own.limit ? 'waits' : 'never', steps: [], perDay: 0, left: 0, short: -left, later };
 }

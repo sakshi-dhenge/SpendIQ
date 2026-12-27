@@ -1,7 +1,7 @@
 import { WATCHABLE } from './apps.ts';
 import { dayKey } from './money.ts';
 import type { Category } from './types.ts';
-import { dayIn } from './when.ts';
+import { dayIn, digits } from './when.ts';
 
 /**
  * A word somebody leaves for their later self: "After nine, if I open a food app, tell me there's dal at home."
@@ -65,8 +65,8 @@ export function shapeOf(levels: readonly number[], bars = 22): number[] | undefi
 type Word = { w: string; start: number; end: number };
 /** Each word in one spelling, with its place in what was said, so their own words can be cut out untouched. */
 const wordsIn = (s: string): Word[] =>
-  [...s.matchAll(/[\p{L}\p{M}\d]+(?:[:.'’][\p{L}\p{M}\d]+)*/gu)].map((m) => ({
-    w: m[0].normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase().replace(/ँ/g, 'ं').replace(/’/g, "'").replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)),
+  [...digits(s).matchAll(/[\p{L}\p{M}\d]+(?:[:.'’][\p{L}\p{M}\d]+)*/gu)].map((m) => ({
+    w: m[0].normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase().replace(/ँ/g, 'ं').replace(/’/g, "'"),
     start: m.index, end: m.index + m[0].length,
   }));
 const all = (ws: Word[]) => ws.map((x) => x.w).join(' ');
@@ -220,7 +220,28 @@ export function noteIn(text: string, now: Date, hints: Hint[]): { note: Heard; r
   return undefined;
 }
 
+/** "Remind me not to order", "don't let me order", "order mat karne dena": they want to be held back. */
+const HOLD_BACK = [
+  /^(remind|tell) me (not to|to not) (order|open|buy|shop)/, /^(don't|dont|do not|never) let me (order|open|buy|shop)/,
+  /^(order|ऑर्डर) (mat|na|मत|न) (karne|करने) (dena|देना)/, /^(order|ऑर्डर) (karne|करने) (mat|मत) (dena|देना)/, /^(order|ऑर्डर) (karu|करू) (deu|देऊ) (nako|नको)/,
+];
+const BECAUSE = /^(because|since|as|kyunki|kyonki|kyuki|क्योंकि|कारण|karan)$/;
+function heldBackIn(said: string, now: Date, hints: Hint[]): Heard | undefined {
+  const ws = wordsIn(said);
+  const at = ws.findIndex((_, i) => HOLD_BACK.some((r) => r.test(all(ws.slice(i, i + 6)))));
+  if (at < 0) return undefined;
+  // The reason is what they want to hear, so it is looked for after a pause or a "because".
+  const pause = ws.findIndex((x, i) => i > at && (BECAUSE.test(x.w) || /[,;.]/.test(said.slice(ws[i - 1].end, x.start))));
+  const [a, b] = pause < 0 ? [at, ws.length] : strip(ws, BECAUSE.test(ws[pause].w) ? pause + 1 : pause, ws.length);
+  if (a >= b) return undefined;
+  const asked = ws.slice(0, pause < 0 ? ws.length : pause);
+  const categoryId = appIn(asked, hints)?.categoryId ?? hints.find((h) => h.id === (asked.some((x) => /^(buy|shop)/.test(x.w)) ? 'shopping' : 'food'))?.id;
+  return categoryId ? { words: said.slice(ws[a].start, ws[b - 1].end), categoryId, ...timeIn(asked, now) } : undefined;
+}
+
 function oneIn(said: string, now: Date, hints: Hint[]): { note: Heard; rest: string[] } | undefined {
+  const heldBack = heldBackIn(said, now, hints);
+  if (heldBack) return { note: heldBack, rest: [] };
   let ws = wordsIn(said);
   const rest: string[] = [];
   const cut = (a: number, b: number) => (a < b ? said.slice(ws[a].start, ws[b - 1].end) : '');

@@ -23,6 +23,9 @@ test('a note is read in every language, with their words untouched', () => {
     ['अगर रात साढ़े नौ बजे के बाद ज़ोमैटो खोलूँ तो याद दिला देना कि घर में राजमा है।', { words: 'घर में राजमा है', categoryId: 'food', from: 21.5 }],
     ['नऊ नंतर स्विगी उघडलं तर सांग घरी डाळ आहे', { words: 'घरी डाळ आहे', ...DAL }],
     ['If I open Zepto between 10 and 1 at night, tell me to go to sleep', { words: 'go to sleep', categoryId: 'groceries', from: 22, until: 25 }],
+    ['रात्री ९ नंतर फूड ॲप उघडलं तर सांग घरी भाजी आहे', { words: 'घरी भाजी आहे', ...DAL }],
+    ['Remind me not to order after 10pm, there is food in the fridge', { words: 'there is food in the fridge', categoryId: 'food', from: 22 }],
+    ["Don't let me buy on Amazon tonight because rent is due", { words: 'rent is due', categoryId: 'shopping', from: 18, on: '2026-12-26' }],
     // "Saat" is seven here, and not Saturday.
     ['sat baje ke baad swiggy kholun to bolna khana ban raha hai', { words: 'khana ban raha hai', categoryId: 'food', from: 19 }],
   ];

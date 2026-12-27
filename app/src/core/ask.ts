@@ -4,15 +4,17 @@ import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { guessed } from './budgets.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend } from './types.ts';
-import { planCopy, type Period } from '../i18n/plan.ts';
+import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
-import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState, todayState } from './money.ts';
+import { categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthState, todayState } from './money.ts';
 import { monthOf } from './month.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
-import { placeFor } from './merchants.ts';
-import { spentWhere, topPlaces } from './where.ts';
+import { NO_BUDGET, placeFor, type Kind } from './merchants.ts';
+import { matching } from './things.ts';
+import type { Span } from './when.ts';
+import { spentWhere, splitOf, topPlaces, type Loose } from './where.ts';
 import { plain, serviceFor } from './subscriptions.ts';
 import { whereCopy } from '../i18n/where.ts';
 
@@ -23,15 +25,23 @@ export type AskRoute =
   /** "Dinner on the 31st, 1,200." The day is read on the phone, from what they said. */
   | { kind: 'plan'; amount: number; categoryId?: string; item?: string; on?: string }
   /** "Auto ke 60 diye." It has happened, so it is added at once. */
-  | { kind: 'log'; amount: number; categoryId?: string; item?: string; yesterday?: true }
+  | { kind: 'log'; amount: number; categoryId?: string; item?: string; yesterday?: true; /** Money to a person, a bill or a doctor, which no budget covers. */ loose?: Kind }
   | { kind: 'move'; amount: number; from: string; to: string }
-  /** `place` is a brand they named, which is read on the phone. */
-  | { kind: 'spent'; period: Period; categoryId?: string; place?: string }
+  /** The phone adds `span`, a day or stretch that `period` has no name for, and `names`, the shops and things they named. */
+  | { kind: 'spent'; period: Period; span?: Span; categoryId?: string; names?: string[] }
+  /** These are read on the phone alone: the largest payment, what is left of the month, what was saved, and small talk. */
+  | { kind: 'biggest'; period: Period; span?: Span; categoryId?: string }
+  | { kind: 'left' }
+  | { kind: 'saved' }
+  | { kind: 'talk'; about: 'hi' | 'thanks' | 'who' | 'joke' | 'okay' | 'save' }
+  /** Something to buy without a price, so that is asked. */
+  | { kind: 'price'; item: string; categoryId?: string }
   /** "Stop telling me about food." A budget's id, or "goal". */
   | { kind: 'quiet'; about: string }
   /** "What did you do for me this week?" */
   | { kind: 'did' }
-  | { kind: 'top_category' }
+  /** `all` when they asked where everything went, and not what took the most. */
+  | { kind: 'top_category'; all?: true }
   | { kind: 'today' }
   /** Which charge comes next, or the one they named: "Netflix band karna hai". */
   | { kind: 'next_debit'; name?: string }
@@ -54,7 +64,8 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean };
 
 /** From the first moment of a period to the first moment after it. Weeks start on Monday. */
-function span(p: Period, now: Date): [Date, Date] {
+function range(p: Period, span: Span | undefined, now: Date): [Date, Date] {
+  if (span) { const to = new Date(`${span.to}T00:00:00`); return [new Date(`${span.from}T00:00:00`), new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1)]; }
   const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
   const monday = d - ((now.getDay() + 6) % 7);
   if (p === 'today') return [new Date(y, m, d), new Date(y, m, d + 1)];
@@ -88,17 +99,93 @@ function isCalled(u: Upcoming, said: string): boolean {
 /** The budget something goes in when they didn't name one we know. */
 export const budgetFor = (id: string | undefined, categories: Category[]) => categories.find((x) => x.id === id) ?? categories.find((x) => x.id === 'shopping') ?? categories[0];
 
+const LOOSE_NAME: Partial<Record<Kind, Loose>> = { person: 'people', health: 'health', fun: 'fun', cash: 'cash', local: 'local' };
+/** What to call a payment no budget covers: their word for it, or its group in "Where it went". */
+const looseName = (r: Of<'log'>, lang: Lang) => (r.item ? capital(r.item) : whereCopy[lang].loose[(r.loose && LOOSE_NAME[r.loose]) ?? 'bills']);
+
 /** What they told us they paid, as a row for the ledger. The bank's message for it can still find it there. */
 export function paidRow(r: Extract<AskRoute, { kind: 'log' }>, id: string, source: 'voice' | 'manual', categories: Category[], now: Date, lang: Lang): Spend {
   const c = budgetFor(r.categoryId, categories);
+  const name = r.loose ? looseName(r, lang) : r.item ? capital(r.item) : categoryWords(lang, c).name;
   const at = r.yesterday ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, now.getHours(), now.getMinutes()) : now;
-  return { id, at: at.toISOString(), merchant: r.item ? capital(r.item) : categoryWords(lang, c).name, amount: r.amount, categoryId: c.id, source };
+  return { id, at: at.toISOString(), merchant: name, amount: r.amount, categoryId: r.loose ? NO_BUDGET : c.id, source, ...(r.loose && { place: { name, kind: r.loose, by: 'you' } }) };
+}
+
+const PLAIN = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
+type Of<K extends AskRoute['kind']> = Extract<AskRoute, { kind: K }>;
+const sum = (xs: Spend[]) => xs.reduce((n, x) => n + x.amount, 0);
+const largest = (xs: Spend[]) => [...xs].sort((a, b) => b.amount - a.amount)[0];
+/** Everything really paid in those days. */
+const paidIn = (route: Of<'spent'> | Of<'biggest'>, l: Ledger, now: Date) => {
+  const [from, to] = range(route.period, route.span, now);
+  return l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to);
+};
+
+function spentAnswer(route: Of<'spent'>, l: Ledger, now: Date, lang: Lang): AskAnswer {
+  const say = planCopy[lang];
+  const when = whenWords(route.period, route.span, lang);
+  const c = l.categories.find((x) => x.id === route.categoryId);
+  const words = c && categoryWords(lang, c);
+  const paid = paidIn(route, l, now);
+  // Regular charges are kept apart, as in the budgets, on the Calendar and in "Where it went".
+  const chosen = paid.filter((x) => !x.repeats);
+  const inBudget = chosen.filter((x) => x.categoryId === c?.id);
+  const open = route.period === 'this_month' && !route.span ? { open: '/where' as const } : undefined;
+  if (route.names) {
+    // Something they named is looked for everywhere, regular charges too: "how much on gym?"
+    const found = route.names.map((name) => ({ name, all: matching(name, paid) })).sort((a, b) => sum(b.all) - sum(a.all));
+    const all = [...new Set(found.flatMap((x) => x.all))];
+    if (!all.length) return { ...PLAIN, headline: say.notSeen.title(route.names.join(say.and), when), text: words && inBudget.length ? `${say.notSeen.all(sum(inBudget), words)} ${say.notSeen.add}` : say.notSeen.add, ...open };
+    const top = largest(all);
+    return {
+      ...PLAIN, headline: rupees(sum(all)), after: whereCopy[lang].at(found.map((x) => x.name).join(say.and), when), ...open,
+      ...(found.length > 1 ? { lines: found.map((x) => say.each(x.name, sum(x.all), x.all.length)) } : { text: say.spentText(all.length, `${top.item ?? placeFor(top)?.name ?? top.merchant}, ${rupees(top.amount)}`) }),
+    };
+  }
+  const all = c ? inBudget : chosen;
+  const top = largest(all);
+  return { ...PLAIN, headline: rupees(sum(all)), after: say.spent(words, when), text: say.spentText(all.length, top && `${top.merchant}, ${rupees(top.amount)}`), ...(all.length > 0 && open) };
+}
+
+function biggestAnswer(route: Of<'biggest'>, l: Ledger, now: Date, lang: Lang): AskAnswer {
+  const say = planCopy[lang];
+  const c = l.categories.find((x) => x.id === route.categoryId);
+  const top = largest(paidIn(route, l, now).filter((x) => !x.repeats && (!c || x.categoryId === c.id)));
+  const when = whenWords(route.period, route.span, lang);
+  if (!top) return { ...PLAIN, headline: rupees(0), after: say.spent(c && categoryWords(lang, c), when), text: say.spentText(0) };
+  return { ...PLAIN, headline: rupees(top.amount), after: say.biggest.after(c && categoryWords(lang, c), when), text: `${[placeFor(top)?.name ?? top.merchant, top.item, longDate(new Date(top.at), lang)].filter(Boolean).join(', ')}${lang === 'hi-IN' ? '।' : '.'} ${say.biggest.regular}` };
+}
+
+/** What skipping kept this month, as on the Calendar. The goal has its own figure. */
+function savedAnswer(l: Ledger, now: Date, lang: Lang): AskAnswer {
+  const say = planCopy[lang].savedNow;
+  const mine = l.skips.filter((x) => x.amount > 0 && inMonth(x.at, now)).sort((a, b) => b.amount - a.amount);
+  const g = hasGoal(l.goal) ? say.goal(l.goal.name, goalState(l.goal, l.skips, now).saved, l.goal.target) : '';
+  if (!mine.length) return { ...PLAIN, headline: say.none, text: g };
+  return { ...PLAIN, tone: 'saved', headline: rupees(mine.reduce((n, x) => n + x.amount, 0)), after: say.after, text: `${say.text(mine.length, mine[0].item, mine[0].amount)} ${g}`.trim() };
+}
+
+function talkAnswer(about: Of<'talk'>['about'], l: Ledger, now: Date, lang: Lang): AskAnswer {
+  const say = coachCopy[lang].answers.talk;
+  const known = !guessed(l) && !missingStart(l, now);
+  const m = monthState(l.categories, l.spends, now);
+  const money = !known ? '' : m.left < 0 ? say.over(-m.left) : say.money(monthOf(l, now).today.left, m.left, m.daysToGo);
+  if (about === 'save') {
+    // Food apps and shopping are chosen each time. The weekly groceries are not where to start.
+    const top = topPlaces(spentWhere(l.spends, now)).find((x) => x.count > 1 && !['quick', 'grocery', 'travel', 'fuel', 'health', 'subscription'].includes(x.kind));
+    if (!top) return { ...PLAIN, headline: say.saveNone, text: say.saveNoneText };
+    const each = Math.round(top.total / top.count);
+    const days = hasGoal(l.goal) ? Math.round(daysCloser(each, l.goal)) : 0;
+    return { ...PLAIN, headline: say.save(top.name), text: [say.saveText(top.name, top.total, top.count, each), days > 0 && say.sooner(l.goal.name, days)].filter(Boolean).join(' '), open: '/where' };
+  }
+  if (about === 'okay') return known && m.left < 0 ? { ...PLAIN, tone: 'low', headline: say.over(-m.left), text: say.next } : { ...PLAIN, headline: known ? say.okay : coachCopy[lang].answers.unsure.headline, text: [money, say.next].filter(Boolean).join(' ') };
+  return { ...PLAIN, headline: say[about], text: [about === 'who' && say.whoText, money, about !== 'who' && say.next].filter(Boolean).join(' ') };
 }
 
 /** Answers from the ledger as it is. A `log` is answered after its row was added. */
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
-  if (guessed(l) && (route.kind === 'today' || route.kind === 'category_left' || route.kind === 'plan' || route.kind === 'move')) return { headline: homeCopy[lang].start.title, after: '', fraction: 0, tone: 'plain', text: homeCopy[lang].start.text };
+  if (guessed(l) && (route.kind === 'today' || route.kind === 'category_left' || route.kind === 'plan' || route.kind === 'move' || route.kind === 'left' || route.kind === 'price')) return { headline: homeCopy[lang].start.title, after: '', fraction: 0, tone: 'plain', text: homeCopy[lang].start.text };
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
     const g = goalState(l.goal, l.skips, now);
@@ -127,6 +214,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const w = categoryWords(lang, c);
     const say = planCopy[lang].log;
     const { left } = todayState(c, l.spends, now);
+    if (route.loose) return { ...PLAIN, headline: say.added(route.amount, planCopy[lang].forItem(route.item ?? looseName(route, lang), route.loose === 'person'), !!route.yesterday), text: planCopy[lang].loose };
     return {
       headline: say.added(route.amount, route.item ? planCopy[lang].forItem(route.item) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
       // Until the start of the month is known, what today has would be a guess.
@@ -162,17 +250,20 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       does: { about: to.id, steps: [{ do: 'move', from: from.id, to: to.id, amount: route.amount, leaves: has - route.amount }] },
     };
   }
-  if (route.kind === 'spent') {
-    const say = planCopy[lang];
-    const [from, to] = span(route.period, now);
-    const c = l.categories.find((x) => x.id === route.categoryId);
-    const all = l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to && (route.place ? placeFor(x)?.name === route.place : c ? x.categoryId === c.id : l.categories.some((k) => k.id === x.categoryId) && !x.repeats));
-    const top = [...all].sort((x, y) => y.amount - x.amount)[0];
-    return {
-      headline: rupees(all.reduce((n, x) => n + x.amount, 0)), after: route.place ? whereCopy[lang].at(route.place, say.periods[route.period]) : say.spent(c && categoryWords(lang, c), say.periods[route.period]), fraction: 0, tone: 'plain',
-      text: say.spentText(all.length, all.length > 1 ? `${route.place ? top.item ?? longDate(new Date(top.at), lang) : top.merchant}, ${rupees(top.amount)}` : undefined),
-      ...(all.length > 0 && route.period === 'this_month' && { open: '/where' as const }),
-    };
+  if (route.kind === 'spent') return spentAnswer(route, l, now, lang);
+  if (route.kind === 'biggest') return biggestAnswer(route, l, now, lang);
+  if (route.kind === 'saved') return savedAnswer(l, now, lang);
+  if (route.kind === 'talk') return talkAnswer(route.about, l, now, lang);
+  if (route.kind === 'left') {
+    const m = monthState(l.categories, l.spends, now);
+    const say = planCopy[lang].left;
+    if (missingStart(l, now)) return { headline: rupees(m.left), after: t.unsure.after, fraction: m.fraction, tone: 'plain', text: t.unsure.text };
+    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? t.category.overText : say.text(monthOf(l, now).today.left, m.daysToGo) };
+  }
+  if (route.kind === 'price') {
+    const c = budgetFor(route.categoryId, l.categories);
+    const say = planCopy[lang].price;
+    return { ...PLAIN, headline: say.title(route.item), text: say.text(categoryState(c, l.spends, now).left, categoryWords(lang, c)) };
   }
   if (route.kind === 'did') {
     const say = planCopy[lang];
@@ -224,15 +315,17 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       .map((c) => ({ c, n: all.filter((s) => s.categoryId === c.id).reduce((n, s) => n + s.amount, 0) }))
       .sort((a, b) => b.n - a.n);
     const [first, second] = ranked;
+    const splits = splitOf(l.spends, l.categories, now);
+    const places = route.all ? topPlaces(spentWhere(l.spends, now)) : splits.find((r) => r.id === first.c.id)?.places ?? [];
     const share = total ? first.n / total : 0;
     const words = categoryWords(lang, first.c);
     return {
-      headline: rupees(first.n),
-      after: t.top.after(words),
-      fraction: share,
+      headline: rupees(route.all ? total : first.n),
+      after: route.all ? planCopy[lang].spent(undefined, planCopy[lang].periods.this_month) : t.top.after(words),
+      fraction: route.all ? 0 : share,
       tone: 'plain',
       text: t.top.text(words, Math.round(share * 100), categoryWords(lang, second.c), second.n),
-      lines: topPlaces(spentWhere(l.spends, now)).slice(0, 3).map((x) => whereCopy[lang].line(x.name, x.total, whereCopy[lang].times(x.kind, x.count))),
+      lines: places.slice(0, 3).map((x) => whereCopy[lang].line(x.name, x.total, whereCopy[lang].times(x.kind ?? 'local', x.count))),
       open: '/where',
     };
   }
