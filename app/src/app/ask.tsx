@@ -135,9 +135,13 @@ export default function Ask() {
     setA(next);
     setAlso(rest);
     const { doIt, undo, hush } = useDid.getState();
-    const { does, hush: about } = next;
-    if (does) { const id = doIt(does.about, does.steps); setDone({ undo: () => undo(id) }); }
-    if (about) { hush(about); setDone({ undo: () => hush(about, false) }); }
+    // Every part that says it was done has to be done, not only the first.
+    const undos = [next, ...rest].flatMap(({ does, hush: about }): (() => void)[] => {
+      if (does) { const id = doIt(does.about, does.steps); return [() => undo(id)]; }
+      if (about) { hush(about); return [() => hush(about, false)]; }
+      return [];
+    });
+    if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
     void coach.speak([next, ...rest].map(aloud).join(' '), lang);
   };

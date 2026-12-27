@@ -9,9 +9,13 @@ import type { CategoryHint } from './types.ts';
 const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
 const SPENT = /\bspent\b|\bdid (i|we)\b|\bhave i\b|\blast (week|month|night|\d)|\bpast\b|kharch (kiya|hua|ho gaya)|pichh?l|खर्च (किया|हुआ|हो गया|केला|झाला)|पिछल|मागच्या|गेल्या/;
 const MOVE = /\b(move|shift|transfer)\b|\b(daal|dal|daalo|dalo)\b|डाल|हलव|\bhalav/;
-const QUIET = /\bstop (telling|reminding|asking|nagging|bothering)\b|\b(don'?t|do not) (tell|remind|ask|bother|nag)\b|\bno more (about|nudges|reminders)\b|\bmat (batao|bolo|bata|bol|yaad)\b|मत (बता|बोल|याद)|नको (सांगू|बोलू)|(सांगू|बोलू) नको/;
+const QUIET = /\bstop (telling|reminding|asking|nagging|bothering)\b|\b(don['’]?t|do not) (tell|remind|ask|bother|nag)\b|\bno more (about|nudges|reminders)\b|\bmat (batao|bolo|bata|bol|yaad)\b|मत (बता|बोल|याद)|नको (सांगू|बोलू)|(सांगू|बोलू) नको/;
+const SPENDING = /\bspen[dt]|\bpaid\b|\bhow much\b|\bleft\b|kharch|\bkitn|\bbach|\bkiti\b|खर्च|कितन|किती|बच|उर/;
+const CANCEL = /\bcancel\b|रद्द/;
+const WHY = /\bwhy\b|\bkyu|\bkyo|क्यों|क्यूँ/;
+const AT_MOST = /\b(under|below|within|upto|up to|less than|andar|kam)\b|अंदर|से कम|पेक्षा कमी|पर्यंत|च्या आत/;
 const DID = /what (did|have) you (do|done)|\b(tumne|aapne) kya kiya|क्या[- ]?क्या किया|(तुमने|आपने) क्या किया|काय(काय)? केलं/;
-const GOAL = /goal|goa|trip|far|kitna door|गोवा|लक्ष्य|कितनी दूर|किती दूर|ध्येय/;
+const GOAL = /goal|goa|trip|ट्रिप|far|kitna door|गोवा|लक्ष्य|कितनी दूर|किती दूर|ध्येय/;
 
 const PERIODS: [RegExp, Period][] = [
   [/last week|pichh?le ha(f|ph)te|पिछले ह|मागच्या आठवड|गेल्या आठवड/, 'last_week'], [/last month|pichh?le mahine|पिछले मह|मागच्या मह|गेल्या मह/, 'last_month'],
@@ -39,9 +43,13 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   const categoryId = guessCategory(t, cats);
   if (DID.test(t)) return { kind: 'did' };
   if (QUIET.test(t)) return categoryId ? { kind: 'quiet', about: categoryId } : GOAL.test(t) ? { kind: 'quiet', about: 'goal' } : { kind: 'unknown' };
+  if (CANCEL.test(t)) return { kind: 'unknown' };
   if (MOVE.test(t)) { const move = moveIn(text, cats); if (move) return move; }
   if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t)) return { kind: 'top_category' };
-  if (SPENT.test(t)) return { kind: 'spent', period: PERIODS.find(([r]) => r.test(t))?.[1] ?? 'this_month', ...(categoryId && { categoryId }) };
+  // "I spent 300 on auto" tells us something, and Ask can't note it down yet.
+  if (SPENT.test(t) && /\bspent\b|kharch|खर्च/.test(t) && priceIn(text)) return { kind: 'unknown' };
+  if (categoryId && WHY.test(t)) return { kind: 'spent', period: 'this_month', categoryId };
+  if (SPENT.test(t) && (categoryId || SPENDING.test(t))) return { kind: 'spent', period: PERIODS.find(([r]) => r.test(t))?.[1] ?? 'this_month', ...(categoryId && { categoryId }) };
   // A price for something they haven't bought yet, however they put it: "1200 ka dinner chalega?"
   const amount = priceIn(text);
   if (amount && (categoryId || CAN_I.test(t))) {
@@ -51,12 +59,12 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   if (GOAL.test(t)) return { kind: 'goal' };
   if (/leave|debit|autopay|mandate|subscription|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
   if (categoryId) return { kind: 'category_left', categoryId };
-  return /today|aaj|आज/.test(t) ? { kind: 'today' } : { kind: 'unknown' };
+  return /today|aaj|आज/.test(t) && SPENDING.test(t) ? { kind: 'today' } : { kind: 'unknown' };
 }
 
 /** "Can I afford shoes for 3,000?" is about their own money, though it names something to buy. */
 const one = (text: string, cats: CategoryHint[]): AskRoute =>
-  !(CAN_I.test(text.toLowerCase()) && priceIn(text)) && isShopping(text) ? { kind: 'shop' } : routeQuestion(text, cats);
+  !(priceIn(text) && (CAN_I.test(text.toLowerCase()) || (dayIn(text, new Date()).on && !AT_MOST.test(text.toLowerCase())))) && isShopping(text) ? { kind: 'shop' } : routeQuestion(text, cats);
 
 export const MAX_ASKS = 3;
 /** Everything asked in one go, worked out without a model. Used by the mock and when there is no connection. */
