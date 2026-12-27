@@ -58,7 +58,15 @@ npm run android
 
 ### On an iPhone
 
-Apple runs an app only after someone signs it, so there is nothing to download and open. You need a Mac with Xcode 27, a cable and an Apple account. A free account works, and the app then runs for 7 days before you install it again.
+**The quick way, with no Mac and no Xcode.** Expo Go is a free app that runs SpendIQ straight from this code, and every change you save shows up on the phone.
+
+1. Install Expo Go from the App Store, and sign in with a free Expo account.
+2. In `app/`, run `npm install`, then `npx expo login` with the same account, then `npm run go`.
+3. Point the iPhone's camera at the QR code. The phone and the computer need the same Wi-Fi. If they can't share one, run `npm run go -- --tunnel`.
+
+The budget beside the camera and on the Lock Screen needs the full app, below.
+
+**The full app.** Apple runs an app only after someone signs it, so there is nothing to download and open. You need a Mac with Xcode 27, a cable and an Apple account. A free account works, and the app then runs for 7 days before you install it again.
 
 A person has to do these, even if an AI agent does the rest:
 
