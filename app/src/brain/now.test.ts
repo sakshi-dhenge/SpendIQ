@@ -13,6 +13,13 @@ test('the lead card follows the time of day', () => {
   assert.equal(nowCards(l, new Date(DEMO_NOW))[0].kind, 'risk_hour');
 });
 
+test('a trait the person removed does not come back as a card', () => {
+  const now = new Date(DEMO_NOW);
+  const forgotten = learn(l.spends, l.skips, l.categories, l.profile.lang).map((x) => x.id);
+  assert.ok(forgotten.length > 0);
+  assert.ok(nowCards({ ...l, forgotten }, now).every((c) => c.kind !== 'risk_hour'));
+});
+
 test('tomorrow’s repeat charge is found from last month', () => {
   const [u] = upcoming(seedSpends, new Date(DEMO_NOW));
   assert.deepEqual([u.merchant, u.amount, u.inDays], ['Video streaming', 299, 1]);

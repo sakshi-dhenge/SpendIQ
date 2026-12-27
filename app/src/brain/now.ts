@@ -52,7 +52,8 @@ function sinceYesterday(l: Ledger, now: Date, perDay: number): string {
   return perDay > before ? t.up(before) : t.down(before);
 }
 
-export function nowCards(l: Ledger, now: Date): NowCard[] {
+/** `forgotten` holds the traits the person removed. A card must never bring one back. */
+export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCard[] {
   const lang = l.profile.lang;
   const t = coachCopy[lang].cards;
   const words = (c: Category) => categoryWords(lang, c);
@@ -60,7 +61,7 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
   const part = dayPart(now);
   const month = monthState(l.categories, l.spends, now);
   const goal = goalState(l.goal, l.skips, now);
-  const traits = learn(l.spends, l.skips, l.categories, lang);
+  const traits = learn(l.spends, l.skips, l.categories, lang).filter((x) => !l.forgotten?.includes(x.id));
   const today = dayKey(now);
   const unsure = missingStart(l, now);
 
