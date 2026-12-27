@@ -16,7 +16,7 @@ import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { feedback, Row, Section, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Badge, feedback, Row, Section, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 
@@ -51,6 +51,7 @@ export default function Calendar() {
   // Money set aside for a day hasn't been spent, so it is never part of what the day cost.
   const paid = (d: number) => sumOf(on(d).filter((s) => s.source !== 'plan'));
   const aside = (d: number) => sumOf(on(d).filter((s) => s.source === 'plan'));
+  const spent = sumOf(inThis.filter((s) => s.source !== 'plan'));
   const plans = sumOf(inThis.filter((s) => s.source === 'plan'));
   const charge = (d: number) => sumOf(debits.filter((u) => u.on.getDate() === d));
   const rows = on(sel).sort((a, b) => b.at.localeCompare(a.at));
@@ -66,9 +67,9 @@ export default function Calendar() {
   const place = (d: number) => ({ x: ((lead + d - 1) % 7) * cell + (cell - RING) / 2, y: Math.floor((lead + d - 1) / 7) * TALL + (TALL - RING) / 2 });
   const figure = (label: string, n: number, colour: string = c.ink) => <View><T w="s" color={colour} style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.7 }}>{rupees(n)}</T><T size="small" color={c.sub}>{label}</T></View>;
   return (
-    <Screen tab title={monthName(t, lang)}>
+    <Screen tab title={copy.tabs.calendar}>
       <View style={{ flexDirection: 'row', gap: 36, paddingBottom: 6 }}>
-        {figure(say.spent, sumOf(inThis.filter((s) => s.source !== 'plan')))}
+        {figure(say.spentIn(monthName(t, lang)), spent)}
         {figure(say.skipped, sumOf(mine), c.saved)}
       </View>
       {/* The days reach a little past the words, so the first bubble lines up with them. */}
@@ -106,8 +107,9 @@ export default function Calendar() {
         </View>
       </View>
       {/* Only the marks this month uses are explained. */}
-      {mine.length || plans || debits.length ? (
+      {spent || mine.length || plans || debits.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4 }}>
+          {spent ? <View style={mark}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.heat[1] }} /><View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c.heat[4] }} /></View><T size="small" color={c.sub}>{p.costlier}</T></View> : null}
           {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.saved }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
           {plans ? <View style={mark}><View style={{ width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.faint }} /><T size="small" color={c.sub}>{p.aside}</T></View> : null}
           {debits.length ? <View style={mark}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink }} /><T size="small" color={c.sub}>{p.charge}</T></View> : null}
@@ -120,7 +122,7 @@ export default function Calendar() {
         </View>
         {rows.map((s) => <SpendRow key={s.id} s={s} category={categories.find((k) => k.id === s.categoryId)} />)}
         {kept.map((s) => <SkipRow key={s.id} s={s} meta={say.savedFor(goalName(goal))} />)}
-        {due.map((u) => <Row key={u.merchant} icon="repeat" title={u.merchant} note={say.likely} right={<T w="m">{rupees(u.amount)}</T>} />)}
+        {due.map((u) => <Row key={u.merchant} icon={<Badge icon="repeat" />} title={u.merchant} note={say.likely} right={<T w="m">{rupees(u.amount)}</T>} />)}
         {!rows.length && !kept.length && !due.length ? <T color={c.sub} style={{ paddingVertical: 8, lineHeight: 23 }}>{future ? say.futureNote : blank ? say.unknownNote : sel === t.getDate() ? say.nothingYet : say.nothingNote}</T> : null}
       </Rise>
       {where.length ? (

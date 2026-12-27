@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
-import Animated, { Easing, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { slackAt, stateAt, type MonthPace } from '../core/pace.ts';
@@ -37,22 +37,17 @@ function Window({ from, to, width, children, tall }: { from?: SharedValue<number
  * the month has gone than of the money, amber when the money is ahead. It opens by playing the month up to today, and a
  * finger can take it back to any day.
  */
-export function MonthLine({ pace, words, today, day, held: page, passed, onRead }: {
+export function MonthLine({ pace, words, today, day, onRead }: {
   pace: MonthPace;
   /** What to call each state. */
   words: Record<MonthPace['state'], string>;
   today: string;
   /** The short name of a day being read. */
   day: (n: number) => string;
-  /** 1 while a finger is on the line, for the page to step back. */
-  held?: SharedValue<number>;
-  /** How much of the time up to today is on show, from 0 to 1. */
-  passed?: SharedValue<number>;
   onRead: (read?: { day: number; spent: number }) => void;
 }) {
   const still = useReducedMotion();
-  const own = useSharedValue(0);
-  const held = page ?? own;
+  const held = useSharedValue(0);
   const [width, setWidth] = useState(0);
   const [read, setRead] = useState<number>();
   const { at, spent0, gone, days } = pace;
@@ -87,7 +82,6 @@ export function MonthLine({ pace, words, today, day, held: page, passed, onRead 
     extra.value = withTiming(0, { duration: 800, easing: Easing.out(Easing.cubic) });
   }, [pace.spent]);
 
-  useAnimatedReaction(() => Math.min(1, x.value / gone), (v) => { if (passed) passed.value = v; }, [gone]);
   const step = width ? (width - 2) / (TICKS - 1) : 0;
   /** Windows open and close between two ticks, so none is ever cut. */
   const edge = (share: number) => {

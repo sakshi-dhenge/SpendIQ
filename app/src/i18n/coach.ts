@@ -20,7 +20,7 @@ const en = {
       whySome: 'Something is missing',
       whyNone: 'Let’s get to know your month',
       title: 'What’s already gone?',
-      body: 'Add a statement or a few screenshots. Then I can tell you what’s really left, what repeats and where your money goes.',
+      body: 'Add what you’ve spent so far this month. Then I can tell you what’s really left, what repeats and where your money goes.',
       action: 'Add my spending',
     },
     wish: {
@@ -173,7 +173,7 @@ const hi: CoachCopy = {
       whySome: 'कुछ छूट रहा है',
       whyNone: 'पहले आपका महीना समझ लें',
       title: 'अब तक कितना खर्च हुआ?',
-      body: 'स्टेटमेंट या कुछ स्क्रीनशॉट जोड़िए। फिर पता चलेगा कि सच में कितना बाकी है, हर महीने क्या कटता है और पैसा कहाँ जाता है।',
+      body: 'इस महीने अब तक का खर्च जोड़िए। फिर पता चलेगा कि सच में कितना बाकी है, हर महीने क्या कटता है और पैसा कहाँ जाता है।',
       action: 'मेरे खर्च जोड़ें',
     },
     wish: {
@@ -313,7 +313,7 @@ const mrCopy: CoachCopy = {
       whySome: 'काहीतरी राहिलंय',
       whyNone: 'आधी तुमचा महिना समजून घेऊ',
       title: 'आतापर्यंत किती खर्च झाला?',
-      body: 'स्टेटमेंट किंवा काही स्क्रीनशॉट जोडा. मग कळेल की खरंच किती बाकी आहे, दर महिन्याला काय कापलं जातं आणि पैसे कुठे जातात.',
+      body: 'या महिन्यात आतापर्यंत झालेला खर्च जोडा. मग कळेल की खरंच किती बाकी आहे, दर महिन्याला काय कापलं जातं आणि पैसे कुठे जातात.',
       action: 'माझे खर्च जोडा',
     },
     wish: {

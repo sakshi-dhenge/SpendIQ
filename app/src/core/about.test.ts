@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aboutCopy, factLine, questionLine, sourceLine } from '../i18n/about.ts';
+import { startCopy } from '../i18n/start.ts';
 import { asked, emptyBook, idOf, MAY_LEAVE, need, nextQuestion, notice, read, remove, skipped, tell, toSend, type Book, type Key, type Noticed, type Tell } from './about.ts';
-import { fromModel, readAnswer, settle } from './aboutAnswer.ts';
+import { fromModel, readAnswer, readReply, settle } from './aboutAnswer.ts';
 import { firstTrueThing, goalForStore, noticedFrom, paymentsBehind, toldByScreens, type Verdict } from './aboutNotice.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Lang, Spend } from './types.ts';
@@ -167,6 +168,21 @@ test('rent is never read as salary, and an amount nobody can place is left for t
   assert.deepEqual(read('salary not sure rent 10000'), { told: [bill('rent', 10000)], complete: false });
   for (const heard of ['my take home salary is 55,000', 'हर महीने मेरी सैलरी ₹55,000 आती है', 'माझा पगार ५५ हजार आहे'])
     assert.deepEqual(read(heard), { told: [{ key: 'pay', value: 55000 }], complete: true }, heard);
+});
+
+test('an amount with no word for it is the salary, because that is what was asked', () => {
+  const pay = (value: number) => ({ key: 'pay', value }) as const;
+  const bill = (subject: 'rent' | 'emi' | 'family', amount: number) => ({ key: 'bill', subject, value: { amount } }) as const;
+  const examples = (['en-IN', 'hi-IN', 'mr-IN'] as const).flatMap((l) => [startCopy[l].moneyHint, startCopy[l].missedMoneyNote.match(/(?<=“)[^”]*/g)!.at(-1)!]);
+  for (const heard of [...examples, '55000 rent 12000', '55000 किराया 12000', '55000 भाडं 12000', '55 हजार, घर का किराया 12 हजार'])
+    assert.deepEqual(readReply('money', heard, now), { told: [pay(55000), bill('rent', 12000)], complete: true }, heard);
+  assert.deepEqual(readReply('money', '55,000', now), { told: [pay(55000)], complete: true });
+  assert.deepEqual(readReply('money', '55000 rent 12000 emi 3000', now).told, [pay(55000), bill('rent', 12000), bill('emi', 3000)]);
+  for (const [heard, ...bills] of [['8000 rent 5000 emi', bill('rent', 8000), bill('emi', 5000)], ['8000 rent, 5000 home', bill('rent', 8000), bill('family', 5000)], ['rent 12000', bill('rent', 12000)]] as const)
+    assert.deepEqual(readReply('money', heard, now), { told: bills, complete: true }, heard);
+  assert.deepEqual(readReply('money', 'flat 10000, rent 8000', now), { told: [bill('rent', 8000)], complete: false });
+  assert.deepEqual(readReply('money', '5th rent 12000', now), readAnswer('money', '5th rent 12000', now));
+  assert.deepEqual(settle('money', { heard: '55,000, rent 12,000', answer: null }, now).told, [pay(55000), bill('rent', 12000)]);
 });
 
 test('an amount from the model counts only if the person said it, and our code works out the date', () => {

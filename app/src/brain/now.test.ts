@@ -205,6 +205,12 @@ test('a goal that needs less than the month left takes only that much', () => {
   assert.deepEqual([card.body, card.choices?.at(-1)?.label], ['Goa trip needs only ₹500 more. This would finish it.', 'Put ₹500 in']);
 });
 
+test('whether two rows are one payment is asked before anything that counts both', () => {
+  const [a, b] = [spent('2026-12-26T23:00', 500), spent('2026-12-26T23:04', 500, { merchant: 'Khaana', source: 'sms' })];
+  const kinds = nowCards({ ...l, spends: [...seedSpends, a, b], same: [a, b] }, new Date(DEMO_NOW)).map((k) => k.kind);
+  assert.deepEqual(kinds.slice(0, 2), ['same', 'over']);
+});
+
 test('two rows that may be one payment are asked about in one tap', () => {
   const [a, b] = [spent('2026-12-26T20:00', 500), spent('2026-12-26T20:04', 500, { merchant: 'Pharmacy', source: 'sms' })];
   const card = nowCards({ ...l, same: [a, b] }, at('21:00')).find((k) => k.kind === 'same')!;
