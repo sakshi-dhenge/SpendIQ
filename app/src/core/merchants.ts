@@ -293,7 +293,7 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
 const institutions: [kind: Finance, name: string, ...aliases: string[]][] = [
   ['invest', 'BSE StAR MF', 'bse star mutual fund', 'bse mf', 'bse limited star', 'bse star'],
   ['invest', 'NSE Clearing', 'national securities clearing corporation', 'nse mutual funds', 'nse mf', 'nsemf invest', 'nse mf invest', 'nse mfss', 'nse nmf', 'nsccl'],
-  ['invest', 'Indian Clearing Corporation', 'indian clearing', 'iccl mf', 'iccl mutual funds', 'ind clearing corp', 'indian clearing corp', 'indian clearing cor', 'iccl'],
+  ['invest', 'Indian Clearing Corporation', 'indian clearing', 'iccl mf', 'iccl mutual funds', 'ind clearing corp', 'indian clearing corp', 'indian clearing cor', 'iccl', 'bse clearing'],
   ['invest', 'KFintech', 'kfin', 'kfintech mf', 'kfin tech pvt', 'karvy mf', 'kfin technologies', 'kfin tech', 'karvy fintech', 'karvy computershare'],
   ['invest', 'CAMS', 'cams services', 'cams mf services', 'camspay mf', 'computer age management services', 'cams online', 'cams mf', 'camsfinserv mf', 'mycams'],
   ['invest', 'Franklin Templeton', 'franklin templeton mf'],

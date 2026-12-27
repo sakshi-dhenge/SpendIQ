@@ -4,7 +4,8 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideInUp, SlideOutDown, SlideOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rupees } from '../core/format.ts';
-import { categoryState, todayState } from '../core/money.ts';
+import { categoryState, todayState, toldFor } from '../core/money.ts';
+import type { Spend } from '../core/types.ts';
 import { khaana, MENU, Plate, type Dish } from '../features/Khaana.tsx';
 import { useStageState } from '../features/stageState.ts';
 import { placesCopy } from '../i18n/places.ts';
@@ -25,7 +26,7 @@ const red = { minHeight: 40, borderRadius: 12, backgroundColor: khaana.red, just
  * every button works, up to a pretend payment and the bank message that follows it.
  */
 export default function Shop() {
-  const { categories, spends, profile, demo, importSpends } = useStore();
+  const { categories, spends, profile, demo, importSpends, resolvePayment } = useStore();
   const { lang, copy } = useCopy();
   const say = copy.shop;
   const p = placesCopy[lang].shop;
@@ -39,6 +40,8 @@ export default function Shop() {
   const [seen, setSeen] = useState(false);
   /** From the first step towards paying until the amount is tapped, it stays wide. */
   const [nudged, setNudged] = useState(false);
+  /** What was already in the month when they came in. */
+  const [before] = useState(() => new Set(spends.map((s) => s.id)));
   const [cart, setCart] = useState<Dish['id'][]>([]);
   const [sheet, setSheet] = useState<'cart' | 'paid'>();
   const [bank, setBank] = useState<number>();
@@ -74,7 +77,12 @@ export default function Shop() {
     const paid = total;
     setSheet('paid');
     // Only the sample month takes a pretend payment. A real month must never hold one.
-    if (demo) importSpends([{ id: `khaana-${Date.now().toString(36)}`, at: now().toISOString(), merchant: 'Khaana', amount: paid, categoryId: food.id, source: 'sms' }]);
+    if (demo) {
+      const row: Spend = { id: `khaana-${Date.now().toString(36)}`, at: now().toISOString(), merchant: 'Khaana', amount: paid, categoryId: food.id, source: 'sms' };
+      const told = toldFor(row, spends.filter((s) => !before.has(s.id)));
+      importSpends([row]);
+      if (told) resolvePayment(told.id, row.id, true);
+    }
     // The new amount shows wide for a moment, as it would on the phone, and says nothing more.
     setNudged(false);
     setSeen(false);

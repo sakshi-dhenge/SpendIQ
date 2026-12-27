@@ -104,6 +104,24 @@ test('one question survives a reload, and either answer survives another import'
   }
 });
 
+test('a purchase told and then paid for is counted once, and a second order of the same price is counted too', async () => {
+  const { samePayment } = await import('./store.ts');
+  const { toldFor } = await import('../core/money.ts');
+  const food = { ...intent('Chicken biryani', 500), categoryId: 'food' };
+  const before = s().spends.length;
+  const told = s().buy(food);
+  const pay = (id: string) => {
+    const row = { id, at: s().demoClock, merchant: 'Khaana', amount: 500, categoryId: 'food', source: 'sms' as const };
+    const match = toldFor(row, s().spends.slice(before));
+    s().importSpends([row]);
+    if (match) s().resolvePayment(match.id, id, true);
+  };
+  pay('first');
+  assert.deepEqual([s().spends.slice(before).map((x) => x.id), samePayment(s())], [[told], undefined]);
+  pay('second');
+  assert.deepEqual(s().spends.slice(before).map((x) => x.id), [told, 'second']);
+});
+
 test('buy replaces the oldest matching plan and undo restores its place', () => {
   s().setDemoClock('2026-12-31T20:00:00');
   const plan = () => s().plan({ ...intent('Dinner', 1200), on: '2026-12-31' });

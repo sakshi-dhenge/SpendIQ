@@ -276,6 +276,10 @@ const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.so
 const inboxRow = (s: Spend) => s.ref && s.id.endsWith('-' + s.ref) ? s.id.slice(0, -s.ref.length - 1) : s.id;
 const sameMessage = (a: Spend, b: Spend) => a.source === 'sms' && b.source === 'sms' && a.id.includes('-row-') && inboxRow(a) === inboxRow(b);
 
+/** What they told us on the card before paying exactly that. `told` holds only this visit to the shop: an equal amount from any other time may be another purchase. */
+export const toldFor = (paid: Spend, told: Payment[]) =>
+  told.findLast((s) => s.source === 'moment' && !s.matchedIds && s.categoryId === paid.categoryId && paidOf(s) === paidOf(paid));
+
 export function combinePayments(keep: Payment, other: Payment): Payment {
   const ids = new Set(keep.matchedIds);
   ids.add(sourceId(other));

@@ -9,8 +9,10 @@ import { clock, dueDay, monthName, onDate } from '../core/format.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Lang, Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
+import { paidIn } from '../services/paid.ts';
 import { routesOffline, settle } from '../services/route.ts';
 import { screenCopy } from './screens.ts';
+import { startCopy } from './start.ts';
 import { categoryWords } from './words.ts';
 
 const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
@@ -158,4 +160,8 @@ test('the sample clock used here is the one the app ships with', () => {
 test('Marathi app names use the single letter ॲ, because the two-part spelling shows a dotted circle', () => {
   for (const file of readdirSync(import.meta.dirname).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')))
     assert.doesNotMatch(readFileSync(join(import.meta.dirname, file), 'utf8'), /\u0905\u0945/, file);
+});
+
+test('the examples for telling it a spend are read as spends, one today and one yesterday', () => {
+  for (const l of LANGS) assert.deepEqual(startCopy[l].spent.note.match(/(?<=“)[^”]*/g)!.map((x) => { const p = paidIn(x, seedCategories); return [p?.categoryId, !!p?.yesterday]; }), [['food', false], ['food', true]], l);
 });

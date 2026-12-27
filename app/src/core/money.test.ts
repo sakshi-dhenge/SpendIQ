@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { oneDecimal, rupees, shortRupees } from './format.ts';
-import { categoryState, cumulative, goalState, mergeSpends, monthState, paceGap, todayState, weigh } from './money.ts';
+import { categoryState, cumulative, goalState, mergeSpends, monthState, paceGap, todayState, toldFor, weigh } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -150,4 +150,11 @@ test('a short name matches as a whole word, so an imported cab ride is counted o
   const statement = (merchant: string) => mergeSpends([row('a', 'Cab', 'sms')], [row('b', merchant, 'statement', '2026-12-23')]).duplicates.length;
   assert.equal(statement('Uber Cab'), 1);
   assert.equal(statement('Cabbage house'), 0);
+});
+
+test('a payment is what they told us about in the same visit only when the amount and the budget agree', () => {
+  const told = spend({ id: 'told', source: 'moment', merchant: 'Chicken biryani', amount: 500, categoryId: 'food' });
+  const paid = spend({ id: 'paid', merchant: 'Khaana', amount: 500, categoryId: 'food' });
+  assert.equal(toldFor(paid, [told])?.id, 'told');
+  for (const other of [{ amount: 480 }, { categoryId: 'shopping' }, { source: 'sms' as const }, { matchedIds: ['sms:earlier'] }]) assert.equal(toldFor(paid, [{ ...told, ...other }]), undefined);
 });
