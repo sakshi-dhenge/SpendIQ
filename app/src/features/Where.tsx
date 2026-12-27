@@ -78,11 +78,11 @@ function PlaceRow({ p, group, categories, onMove }: { p: SplitPlace; group: stri
   const [open, setOpen] = useState(false);
   const note = [say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ');
   const budgets = categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name }));
-  // Something no budget covers has no budget to leave.
-  const moveToBudget = budgets.some((k) => k.id === group) ? [...budgets.filter((k) => k.id !== group), { id: NO_BUDGET, name: say.move.none }] : budgets;
   const choices: { id: string; name: string; kind?: Finance }[] = [
+    ...budgets.filter((k) => k.id !== group),
     ...finance.filter((kind) => kind !== group).map((kind) => ({ id: NO_BUDGET, name: say.apart[kind], kind })),
-    ...moveToBudget,
+    // Something no budget covers has no budget to leave.
+    ...(budgets.some((k) => k.id === group) ? [{ id: NO_BUDGET, name: say.move.none }] : []),
   ];
   return (
     <View>
@@ -92,10 +92,10 @@ function PlaceRow({ p, group, categories, onMove }: { p: SplitPlace; group: stri
         <T style={COLUMN}>{rupees(p.total)}</T>
       </Tap>
       <Unfold open={open}>
-        <View style={{ gap: 10, paddingTop: 4, paddingBottom: 16 }}>
-          <T size="small" color={c.sub}>{say.move.to(p.name)}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {choices.map(({ id, name, kind }) => <Chip key={kind ?? id} label={name} onPress={() => onMove(p, id, name, kind)} />)}
+        <View style={{ gap: 4, paddingTop: 2, paddingBottom: 10 }}>
+          {group === 'unsorted' ? null : <T size="small" color={c.sub}>{say.move.to(p.name)}</T>}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 }}>
+            {choices.map(({ id, name, kind }) => <Chip key={kind ?? id} small label={name} onPress={() => onMove(p, id, name, kind)} />)}
           </View>
         </View>
       </Unfold>

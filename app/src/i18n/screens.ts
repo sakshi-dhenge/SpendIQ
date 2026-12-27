@@ -25,7 +25,7 @@ const en = {
     from: { sms: 'from message', statement: 'from statement', upi_lite: 'from UPI Lite', receipt: 'from receipt', voice: 'you said it', manual: 'typed in', moment: 'you told me', plan: 'set aside' } as Record<Spend['source'], string>,
   },
   calendar: {
-    spent: 'Spent',
+    spentIn: (month: string) => `Spent in ${month}`,
     skipped: 'Saved by skipping',
     day: (x: DaySaid) => said([longDate(x.date, 'en-IN'), x.spent !== undefined && (x.unknown ? 'not added yet' : `${rupees(x.spent)} spent`), x.skipped && 'skipped a purchase', x.debit && 'a repeat charge is due']),
     legend: 'You skipped something',
@@ -36,7 +36,6 @@ const en = {
     unknown: 'I don’t know this day yet',
     nothing: 'Nothing spent',
     unknownNote: 'Add a statement and it fills in.',
-    nothingNote: 'A no-spend day',
     futureNote: 'Tell me a plan and I’ll set the money aside.',
   },
   category: {
@@ -98,10 +97,10 @@ const en = {
     },
     reading: 'Reading',
     sample: 'Try sample',
-    added: (n: number) => `${n} spends added`,
+    added: (n: number) => `${count(n, 'spend')} added`,
     nothingNew: 'Nothing new here',
     partial: 'Some pages were hard to read, so a few spends may be missing.',
-    duplicates: (n: number) => `${n} were already counted, so I left them out.`,
+    duplicates: (n: number) => (n === 1 ? '1 was already counted, so I left it out.' : `${n} were already counted, so I left them out.`),
     once: 'Each one is counted once.',
     failed: 'I couldn’t read that one',
     failedNote: 'Nothing was changed. Try a clearer file, or type it to the coach.',
@@ -253,7 +252,7 @@ const hi: ScreenCopy = {
 
   spend: { from: { sms: 'मैसेज से', statement: 'स्टेटमेंट से', upi_lite: 'UPI Lite से', receipt: 'बिल से', voice: 'बोलकर बताया', manual: 'टाइप किया', moment: 'आपने बताया', plan: 'अलग रखा है' } },
   calendar: {
-    spent: 'खर्च',
+    spentIn: (month) => `${month} में खर्च`,
     skipped: 'छोड़कर बचाए',
     day: (x) => said([longDate(x.date, 'hi-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अभी जुड़ा नहीं' : `${rupees(x.spent)} खर्च`), x.skipped && 'कुछ छोड़ा', x.debit && 'पेमेंट कटने वाला है']),
     legend: 'इस दिन कुछ छोड़ा',
@@ -264,7 +263,6 @@ const hi: ScreenCopy = {
     unknown: 'इस दिन का अभी पता नहीं',
     nothing: 'कुछ खर्च नहीं हुआ',
     unknownNote: 'स्टेटमेंट जोड़िए, यह अपने आप भर जाएगा।',
-    nothingNote: 'बिना खर्च का दिन',
     futureNote: 'कुछ सोचा हो तो बता दीजिए, उतने पैसे अलग रख देंगे।',
   },
   category: {
@@ -476,7 +474,7 @@ const mrCopy: ScreenCopy = {
 
   spend: { from: { sms: 'मेसेजवरून', statement: 'स्टेटमेंटवरून', upi_lite: 'UPI Lite वरून', receipt: 'बिलावरून', voice: 'बोलून सांगितलं', manual: 'टाइप केलं', moment: 'तुम्ही सांगितलं', plan: 'वेगळे ठेवले' } },
   calendar: {
-    spent: 'खर्च',
+    spentIn: (month) => `${month}मध्ये खर्च`,
     skipped: 'सोडून वाचवले',
     day: (x) => said([longDate(x.date, 'mr-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अजून जोडला नाही' : `${rupees(x.spent)} खर्च`), x.skipped && 'काहीतरी सोडलं', x.debit && 'पेमेंट कापलं जाणार आहे']),
     legend: 'या दिवशी काहीतरी सोडलं',
@@ -487,7 +485,6 @@ const mrCopy: ScreenCopy = {
     unknown: 'या दिवसाचं अजून माहीत नाही',
     nothing: 'काहीच खर्च नाही',
     unknownNote: 'स्टेटमेंट जोडा, हे आपोआप भरेल.',
-    nothingNote: 'बिनखर्चाचा दिवस',
     futureNote: 'काही ठरलं तर सांगा, तेवढे पैसे वेगळे ठेवू.',
   },
   category: {
@@ -548,7 +545,7 @@ const mrCopy: ScreenCopy = {
     },
     reading: 'वाचत आहे',
     sample: 'सॅम्पल बघा',
-    added: (n) => `${n} खर्च जोडले`,
+    added: (n) => `${n} खर्च ${n === 1 ? 'जोडला' : 'जोडले'}`,
     nothingNew: 'यात नवीन काही नाही',
     partial: 'काही पानं नीट वाचता आली नाहीत, त्यामुळे काही खर्च राहिले असतील.',
     duplicates: (n) => (n === 1 ? '1 आधीच मोजला होता, म्हणून पुन्हा धरला नाही.' : `${n} आधीच मोजले होते, म्हणून पुन्हा धरले नाहीत.`),

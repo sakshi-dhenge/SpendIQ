@@ -197,12 +197,13 @@ export function Row({ icon, title, note, right, below, onPress, first, chevron =
 }
 
 /** One of a few answers. */
-export const Chip = ({ label, on, onPress, icon, role, said }: { label: string; on?: boolean; onPress: () => void; icon?: IconName; /** When it is one of a set, or can be ticked. */ role?: 'radio' | 'checkbox'; /** For a screen reader, when the label alone doesn't say what it acts on. */ said?: string }) => (
-  <Tap {...(role ? { accessibilityRole: role } : null)} accessibilityLabel={said} accessibilityState={role === 'checkbox' ? { checked: !!on } : { selected: !!on }} onPress={onPress} style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 16, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : c.page }}>
-    {icon ? <Icon name={icon} size={17} color={on ? '#fff' : c.ink} /> : null}
-    <T w="m" color={on ? '#fff' : c.ink} style={{ fontSize: 15, lineHeight: 20 }}>{label}</T>
-  </Tap>
-);
+export function Chip({ label, on, onPress, icon, role, said, small }: { label: string; on?: boolean; onPress: () => void; icon?: IconName; /** When it is one of a set, or can be ticked. */ role?: 'radio' | 'checkbox'; /** For a screen reader, when the label alone doesn't say what it acts on. */ said?: string; /** Drawn smaller for a long set of answers. A thumb still gets the full height. */ small?: boolean }) {
+  const pill = { minHeight: small ? 36 : 44, borderRadius: 22, paddingHorizontal: small ? 12 : 16, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : c.page } as const;
+  const inside = <>{icon ? <Icon name={icon} size={17} color={on ? '#fff' : c.ink} /> : null}<T w="m" color={on ? '#fff' : c.ink} style={{ fontSize: small ? 14 : 15, lineHeight: 20 }}>{label}</T></>;
+  return (
+    <Tap {...(role ? { accessibilityRole: role } : null)} accessibilityLabel={said} accessibilityState={role === 'checkbox' ? { checked: !!on } : { selected: !!on }} onPress={onPress} style={small ? { minHeight: 44, justifyContent: 'center' } : pill}>{small ? <View style={pill}>{inside}</View> : inside}</Tap>
+  );
+}
 
 export const Card = ({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) => (
   <View style={[{ backgroundColor: c.card, borderRadius: radius.card, overflow: 'hidden' }, style]}>{children}</View>
