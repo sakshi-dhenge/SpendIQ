@@ -29,6 +29,8 @@ const en = {
   noteSay: 'Raat 9 ke baad food app kholun to bolna ghar pe dal hai',
   thenShops: 'Now compare the prices',
   dismiss: 'Hide this',
+  /** Before a salary or a payment is known, there is no amount to show. */
+  start: { title: 'How much comes in each month?', text: 'Then I can say what each day has.', action: 'Add my salary' },
 };
 export type HomeCopy = typeof en;
 
@@ -56,6 +58,7 @@ const hi: HomeCopy = {
   noteSay: 'रात 9 के बाद फूड ऐप खोलूँ तो बोलना घर पे दाल है',
   thenShops: 'अब दाम मिलाएँ',
   dismiss: 'हटाएँ',
+  start: { title: 'हर महीने कितने पैसे आते हैं?', text: 'फिर बता पाएँगे कि हर दिन के लिए कितना है।', action: 'सैलरी जोड़ें' },
 };
 
 const mrCopy: HomeCopy = {
@@ -82,6 +85,7 @@ const mrCopy: HomeCopy = {
   noteSay: 'रात्री 9 नंतर फूड ॲप उघडलं तर सांग घरी डाळ आहे',
   thenShops: 'आता किमती तपासा',
   dismiss: 'काढून टाका',
+  start: { title: 'दर महिन्याला किती पैसे येतात?', text: 'मग रोजसाठी किती आहेत ते सांगता येईल.', action: 'पगार जोडा' },
 };
 
 export const homeCopy: Record<Lang, HomeCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

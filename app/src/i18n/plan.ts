@@ -2,6 +2,9 @@ import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
 
+/** A thing somebody named, inside an English sentence: "Dinner" becomes "dinner", and "PVR movie" stays. */
+const low = (s: string) => (/^[A-Z][^A-Z]*$/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
 /** What the app says when it makes a plan with someone, and when it keeps it. */
 const en = {
   fits: 'Yes, it fits.',
@@ -21,19 +24,22 @@ const en = {
   holdNote: 'I’ll tell you when it fits',
   /** `what` is a whole phrase, "for dinner", so that no language has to bend a word it doesn't know. */
   aside: (n: number, what: string) => `${rupees(n)} set aside ${what}`,
-  forItem: (item: string) => `for ${item}`,
+  forItem: (item: string) => `for ${low(item)}`,
   doIt: 'Do it',
   keepIt: 'Set it aside',
   done: 'Done. I’ll keep it for you.',
   undone: 'Everything is back as it was.',
   undo: 'Undo',
   /** On the day, and the morning after. */
-  day: { why: 'You planned this', title: (n: number, what: string) => `${rupees(n)} is ready ${what} today.`, body: 'It’s already counted, so enjoy it.' },
-  after: { why: 'You planned this', title: (item?: string) => `What did ${item ?? 'it'} come to?`, body: (n: number) => `I had set aside ${rupees(n)}.`, same: (n: number) => rupees(n), less: 'Something else', no: 'Didn’t happen' },
+  day: { why: 'You planned this', title: (n: number, what: string) => `${rupees(n)} is ready ${what} today.`, body: 'It’s already counted, so enjoy it.', off: 'It’s off' },
+  after: { why: 'You planned this', title: (item?: string) => `What did ${item ? low(item) : 'it'} come to?`, body: (n: number) => `I had set aside ${rupees(n)}.`, same: (n: number) => rupees(n), less: 'Something else', no: 'Didn’t happen', save: 'That’s it', back: 'Back' },
+  /** After a skip, that evening and the next morning: where the money is now. It asks for nothing. */
   kept: {
-    why: 'Last night', title: (n: number) => `You kept ${rupees(n)}.`,
+    today: 'Today', lastNight: 'Last night', yesterday: 'Yesterday', title: (n: number) => `You kept ${rupees(n)}.`,
     goal: (name: string, date: string, days: number) => `${name} is ${date} now, ${days === 1 ? 'a day' : `${days} days`} sooner.`,
-    budget: 'It’s still in your budget for the days ahead.',
+    budget: (w: W | undefined, lastDay: boolean) => `It’s still in your ${w?.budgetOf ?? 'budget'}${lastDay ? '' : ' for the days ahead'}.`,
+    /** When it went both ways. */
+    sent: (n: number, name: string) => `${rupees(n)} went to ${name}.`, rest: (n: number) => `${rupees(n)} is still in your budget.`,
   },
   saved: (n: number, goal: string) => `${rupees(n)} went to ${goal}`,
   moved: (n: number, from: W, to: W) => `${rupees(n)} moved from ${from.inline} to ${to.inline}.`,
@@ -72,12 +78,13 @@ const hi: PlanCopy = {
   done: 'हो गया। यह रकम अलग रखी है।',
   undone: 'सब पहले जैसा कर दिया।',
   undo: 'वापस लें',
-  day: { why: 'यह पहले से तय था', title: (n, what) => `आज ${what} ${rupees(n)} तैयार हैं।`, body: 'यह पहले ही गिन लिया है, तो आराम से मज़ा लीजिए।' },
-  after: { why: 'यह पहले से तय था', title: (item) => `${item ? `${item} में` : 'इसमें'} कितना लगा?`, body: (n) => `${rupees(n)} अलग रखे थे।`, same: (n) => rupees(n), less: 'कुछ और', no: 'नहीं हुआ' },
+  day: { why: 'यह पहले से तय था', title: (n, what) => `आज ${what} ${rupees(n)} तैयार हैं।`, body: 'यह पहले ही गिन लिया है, तो आराम से मज़ा लीजिए।', off: 'अब नहीं हो रहा' },
+  after: { why: 'यह पहले से तय था', title: (item) => `${item ? `${item} में` : 'इसमें'} कितना लगा?`, body: (n) => `${rupees(n)} अलग रखे थे।`, same: (n) => rupees(n), less: 'कुछ और', no: 'नहीं हुआ', save: 'इतना ही', back: 'वापस' },
   kept: {
-    why: 'कल रात', title: (n) => `${rupees(n)} बच गए।`,
+    today: 'आज', lastNight: 'कल रात', yesterday: 'कल', title: (n) => `${rupees(n)} बच गए।`,
     goal: (name, date, days) => `${name} अब ${date} को, ${days} दिन पहले।`,
-    budget: 'यह रकम आने वाले दिनों के लिए बजट में ही है।',
+    budget: (w, lastDay) => `यह रकम ${lastDay ? '' : 'आने वाले दिनों के लिए '}${w?.budgetOf ?? 'बजट'} में ही है।`,
+    sent: (n, name) => `${rupees(n)} ${name} में गए।`, rest: (n) => `${rupees(n)} अब भी बजट में हैं।`,
   },
   saved: (n, goal) => `${rupees(n)} ${goal} में गए`,
   moved: (n, from, to) => `${rupees(n)} ${from.budgetOf} से ${to.budgetOf} में आ गए।`,
@@ -114,12 +121,13 @@ const mrCopy: PlanCopy = {
   done: 'झालं. ही रक्कम वेगळी ठेवली आहे.',
   undone: 'सगळं आधीसारखं केलं.',
   undo: 'मागे घ्या',
-  day: { why: 'हे आधीच ठरलं होतं', title: (n, what) => `आज ${what} ${rupees(n)} तयार आहेत.`, body: 'हे आधीच मोजलं आहे, तेव्हा मजा करा.' },
-  after: { why: 'हे आधीच ठरलं होतं', title: (item) => `${item ? mr(item, 'ला') : 'याला'} किती लागले?`, body: (n) => `${rupees(n)} वेगळे ठेवले होते.`, same: (n) => rupees(n), less: 'वेगळी रक्कम', no: 'झालं नाही' },
+  day: { why: 'हे आधीच ठरलं होतं', title: (n, what) => `आज ${what} ${rupees(n)} तयार आहेत.`, body: 'हे आधीच मोजलं आहे, तेव्हा मजा करा.', off: 'आता होणार नाही' },
+  after: { why: 'हे आधीच ठरलं होतं', title: (item) => `${item ? mr(item, 'ला') : 'याला'} किती लागले?`, body: (n) => `${rupees(n)} वेगळे ठेवले होते.`, same: (n) => rupees(n), less: 'वेगळी रक्कम', no: 'झालं नाही', save: 'एवढेच', back: 'मागे' },
   kept: {
-    why: 'काल रात्री', title: (n) => `${rupees(n)} वाचले.`,
-    goal: (name, date, days) => `${name} आता ${date}, ${days} ${days === 1 ? 'दिवस' : 'दिवस'} आधी.`,
-    budget: 'ही रक्कम पुढच्या दिवसांसाठी बजेटमध्येच आहे.',
+    today: 'आज', lastNight: 'काल रात्री', yesterday: 'काल', title: (n) => `${rupees(n)} वाचले.`,
+    goal: (name, date, days) => `${name} आता ${date}, ${days} दिवस आधी.`,
+    budget: (w, lastDay) => `ही रक्कम ${lastDay ? '' : 'पुढच्या दिवसांसाठी '}${w?.budgetOf ?? 'बजेट'}मध्येच आहे.`,
+    sent: (n, name) => `${rupees(n)} ${mr(name, 'मध्ये')} गेले.`, rest: (n) => `${rupees(n)} अजून बजेटमध्येच आहेत.`,
   },
   saved: (n, goal) => `${rupees(n)} ${mr(goal, 'मध्ये')} गेले`,
   moved: (n, from, to) => `${rupees(n)} ${from.budgetOf}मधून ${to.budgetOf}मध्ये आले.`,

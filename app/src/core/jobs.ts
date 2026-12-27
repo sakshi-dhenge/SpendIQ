@@ -1,5 +1,6 @@
-import type { NowCard } from '../brain/now.ts';
+import type { Draft, NowCard } from '../brain/now.ts';
 import { jobsCopy, listed } from '../i18n/jobs.ts';
+import { nudgeCopy } from '../i18n/nudges.ts';
 import { itemText, productName, shoppingCopy } from '../i18n/shopping.ts';
 import { rupees } from './format.ts';
 import { categoryState, dayKey, missingStart } from './money.ts';
@@ -106,25 +107,26 @@ export type JobCard = NowCard & { job: JobAct };
 
 const open = (label: string): NowCard['action'] => ({ label, do: { kind: 'open', route: '/helper' } });
 
-/** Whatever is ready to decide now. Groceries lead in the evening, and a wish in the daytime. */
-export function jobCards(jobs: JobState, l: JobLedger, now: Date): JobCard[] {
+/** Later than this, they have most likely bought it somewhere we can't see. */
+const LATE_DAYS = 1;
+
+/** Whatever is ready to decide now. `RULES` in `brain/now.ts` says when each may lead. */
+export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { job: JobAct })[] {
   const lang = l.profile.lang;
   const t = jobsCopy[lang].cards;
-  const evening = now.getHours() >= 17 && now.getHours() < 21;
-  const daytime = now.getHours() >= 11 && now.getHours() < 17;
-  const cards: JobCard[] = [];
+  const cards: (Draft & { job: JobAct })[] = [];
   const wentFor = (what: string) => jobs.opened?.what === what && daysBetween(jobs.opened.day, dayKey(now)) <= 1;
 
   const due = dueItems(jobs.bought, now, jobs.stopped);
-  if (due.length && jobs.notYet !== dayKey(now)) {
+  const asking = wentFor('basket');
+  if (jobs.notYet !== dayKey(now) && (asking ? due.length : due.some((d) => d.inDays >= -LATE_DAYS))) {
     const names = listed(lang, due.map((d) => d.item));
-    const asking = wentFor('basket');
     const keys = due.map((d) => d.key).sort().join();
     const [price] = usable(jobs.basket ? [jobs.basket] : [], now, l.demo).filter((b) => dayOf(b.at) === dayKey(now) && [...b.items].sort().join() === keys);
     const cost = price && rupees(price.price / 100);
     const many = due.length > 1 || /s$/.test(due[0].key);
     cards.push({
-      id: 'runs-out', kind: 'wish', tone: 'ink', score: asking ? 96 : evening ? 91 : 72,
+      id: 'runs-out', kind: asking ? 'went' : 'groceries', about: 'groceries', tone: 'ink',
       why: price?.sample && !asking ? t.groceriesSample : t.groceries,
       title: asking ? t.gotThem(names, many) : t.due(names, many),
       body: asking ? t.gotThemNote : [t.every(median(due.map((d) => d.everyDays)), many), price && (price.cheapest && !price.plusFees ? t.cheapest(price.shop, cost!) : t.comesTo(price.shop, cost!, !!price.plusFees))].filter(Boolean).join(' '),
@@ -138,20 +140,24 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): JobCard[] {
     const price = seen.at(-1);
     const asking = wentFor(w.id);
     const left = leftFor(w.item, l, now);
-    if (!price || (!asking && (now.getTime() - new Date(price.at).getTime() > FRESH_MS || !fits(w, price.price, left, now)))) continue;
+    const fresh = !!price && now.getTime() - new Date(price.at).getTime() <= FRESH_MS;
+    // On the day they put it off to, we keep our word with the last price we have, and say that is what it is.
+    if (!price || (!asking && !((fresh || w.from === dayKey(now)) && fits(w, price.price, left, now)))) continue;
     const name = productName(w.item.query, lang);
     const many = /s$/.test(w.item.query);
     const [cost, first] = [rupees(price.price / 100), seen[0].price];
+    const kept = !asking && !fresh ? nudgeCopy(lang).watch([name], [cost], !!price.sample) : undefined;
     cards.push({
-      id: `fits-${w.id}`, kind: 'wish', tone: 'ink', score: asking ? 96 : daytime ? 89 : 80, amount: Math.round(price.price / 100),
+      id: `fits-${w.id}`, kind: asking ? 'went' : 'watch', about: budgetFor(w.item), tone: 'ink',
       why: price.sample && !asking ? t.listedSample(daysBetween(dayOf(w.addedAt), dayKey(now))) : t.listed(daysBetween(dayOf(w.addedAt), dayKey(now))),
       title: asking ? t.bought(name) : t.fits(name, many, !price.plusFees),
       body: asking ? t.boughtNote : [t.price(cost, first > price.price ? rupees(first / 100) : undefined, !!price.plusFees), t.left(rupees(left ?? 0), budgetFor(w.item))].join(' '),
+      ...kept,
       action: open(t.see),
       job: { kind: 'watch', id: w.id, asking, shop: { shop: price.shop, link: price.link } },
     });
   }
-  return cards.sort((a, b) => b.score - a.score);
+  return cards;
 }
 
 const CHECK_EVERY_MS = 6 * 3_600_000;

@@ -47,7 +47,7 @@ test('it is said on one day, then not again', () => {
 });
 
 test('the sample month has both cards, and its shoes wait for January', () => {
-  assert.deepEqual(jobCards(jobs, ledger, day(26, '13:15')).map((k) => k.id), ['fits-sample-headphones', 'runs-out']);
+  assert.deepEqual(jobCards(jobs, ledger, day(26, '13:15')).map((k) => k.id), ['runs-out', 'fits-sample-headphones']);
   const [groceries] = jobCards(jobs, ledger, day(26, '19:30'));
   assert.equal(groceries.title, 'Milk, eggs and bread are due');
   assert.equal(groceries.body, 'You buy them about every 4 days. Today it comes to ₹175 at Zepto, delivered.');
@@ -142,4 +142,15 @@ test('Home says "may fit" until delivery is known', () => {
   const card = (plusFees?: true) => jobCards({ ...jobs, bought: [], watches: [{ ...watch, seen: [{ at, price: 149_900, shop: 'Amazon', ...(plusFees && { plusFees }) }] }] }, ledger, day(26, '14:00'))[0].title;
   assert.equal(card(), 'The headphones fit now');
   assert.equal(card(true), 'The headphones may fit now');
+});
+
+test('groceries come up the day they are due and the next, then they have most likely been bought elsewhere', () => {
+  const on = (d: number) => jobCards({ ...jobs, watches: [] }, ledger, day(d)).length;
+  assert.deepEqual([25, 26, 27, 28, 30].map(on), [0, 1, 1, 0, 0]);
+});
+
+test('on the day something was put off to, the last price is named as the last one seen', () => {
+  const [shoes] = jobCards({ ...jobs, bought: [], watches: [sampleWatches[1]] }, ledger, new Date('2027-01-01T11:30:00'));
+  assert.deepEqual([shoes.title, shoes.body], ['You put running shoes off till today', 'Sample prices. The last price I saw: ₹1,599.']);
+  assert.deepEqual(jobCards({ ...jobs, bought: [], watches: [sampleWatches[1]] }, ledger, new Date('2027-01-02T11:30:00')), []);
 });

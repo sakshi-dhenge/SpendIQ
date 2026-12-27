@@ -1,7 +1,9 @@
 import { coachCopy } from '../i18n/coach.ts';
+import { homeCopy } from '../i18n/home.ts';
 import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
-import type { Category, Goal, Lang, Skip, Spend } from './types.ts';
+import { guessed } from './budgets.ts';
+import type { Category, Goal, Lang, Profile, Skip, Spend } from './types.ts';
 import { planCopy, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
 import type { Watch } from './jobs.ts';
@@ -38,7 +40,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   lines?: string[];
 };
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[] };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean };
 
 /** From the first moment of a period to the first moment after it. Weeks start on Monday. */
 function span(p: Period, now: Date): [Date, Date] {
@@ -58,13 +60,14 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   const words = (id: string) => categoryWords(lang, categories.find((c) => c.id === id) ?? categories[0]);
   const day = (key: string) => { const d = new Date(`${key}T00:00:00`); return `${dayName(d, lang)}, ${longDate(d, lang)}`; };
   if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves) };
-  if (s.do === 'save') return { title: say.saved(s.amount, s.goal), note: '' };
+  if (s.do === 'save' || s.do === 'sweep') return { title: say.saved(s.amount, s.goal), note: '' };
   if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
   return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
 }
 
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
+  if (guessed(l) && (route.kind === 'today' || route.kind === 'category_left' || route.kind === 'plan' || route.kind === 'move')) return { headline: homeCopy[lang].start.title, after: '', fraction: 0, tone: 'plain', text: homeCopy[lang].start.text };
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
     const g = goalState(l.goal, l.skips, now);

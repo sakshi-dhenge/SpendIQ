@@ -1,54 +1,42 @@
 import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
+import { shoppingCopy } from './shopping.ts';
 import { mr, type CategoryWords } from './words.ts';
 
 type Line = { title: string; body: string };
 
 /**
- * Every word a nudge or its settings can say. `today` lines quote amounts. `later` lines are planned days
- * ahead, so they stay true whether the person spends nothing or something before then.
+ * Every word a notification or its settings can say. A notification is written days ahead and may arrive after they have
+ * spent, bought or changed their mind, so an amount is always one from the past: "when you last looked", "I last saw".
  */
 export type NudgeCopy = {
+  /** What they asked for. */
+  plan: (amount: number, what: string) => Line;
+  watch: (items: string[], prices: string[], sample: boolean) => Line;
+  wish: (item: string, amount: number) => Line;
+  /** What we think of. */
+  month: (month: string, goal: string) => Line;
   debit: (merchant: string, amount: number) => Line;
-  wish: (item: string, amount: number, goal?: string) => Line;
-  today: {
-    left: (cat: CategoryWords, left: number) => string;
-    used: (cat: CategoryWords) => string;
-    over: (cat: CategoryWords, by: number) => string;
-    skipTonight: (perDay: number) => string;
-    lastNight: string;
-    weekend: (perDay: number) => string;
-    room: string;
-    cover: (from: CategoryWords, amount: number) => string;
-  };
-  later: { tight: (cat: CategoryWords) => string; used: (cat: CategoryWords) => string; over: (cat: CategoryWords) => string; body: string };
+  over: (cat: CategoryWords, by: number, from: CategoryWords) => Line;
+  tight: (cat: CategoryWords, left: number) => Line;
+  used: (cat: CategoryWords) => Line;
   channel: string;
   settings: { title: string; on: string; off: string; blocked: string; show: string; showNote: string; coming: string; nothing: string; close: string };
 };
 
 const en: NudgeCopy = {
+  plan: (amount, what) => ({ title: `You set aside ${rupees(amount)} ${what} today`, body: 'It’s already counted, so enjoy it.' }),
+  watch: (items, prices, sample) => ({ title: `You put ${shoppingCopy['en-IN'].list(items)} off till today`, body: prices.length ? `${sample ? 'Sample prices. ' : ''}The last ${prices.length > 1 ? 'prices' : 'price'} I saw: ${shoppingCopy['en-IN'].list(prices)}.` : 'Shall we look now?' }),
+  wish: (item, amount) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If the urge has passed, you keep ${rupees(amount)}.` }),
+  month: (month, goal) => ({ title: `${month} is done`, body: `If anything is left, one tap puts it into ${goal}.` }),
   debit: (merchant, amount) => ({ title: `${merchant} takes ${rupees(amount)} tomorrow`, body: 'Still using it? There is time to stop it in your UPI or card app.' }),
-  wish: (item, amount, goal) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If the urge has passed, that’s ${rupees(amount)} ${goal ? `for ${goal}` : 'you keep'}.` }),
-  today: {
-    left: (cat, left) => `${rupees(left)} for ${cat.inline} till the month ends`,
-    used: (cat) => `${cat.name} is used up for this month`,
-    over: (cat, by) => `${cat.name} is ${rupees(by)} over`,
-    skipTonight: (perDay) => `You often order after 8. Skipping tonight leaves ${rupees(perDay)} a day from tomorrow.`,
-    lastNight: 'You often order after 8. Skip tonight and you finish the month inside it.',
-    weekend: (perDay) => `You shop mostly at weekends. That’s about ${rupees(perDay)} a day.`,
-    room: 'Ask me before the next one and we’ll look for room.',
-    cover: (from, amount) => `${from.name} has room. Moving ${rupees(amount)} keeps your month on plan.`,
-  },
-  later: {
-    tight: (cat) => `${cat.name} is tight till the month ends`,
-    used: (cat) => `${cat.name} is used up for this month`,
-    over: (cat) => `${cat.name} is over for this month`,
-    body: 'See where it stands before you buy.',
-  },
+  over: (cat, by, from) => ({ title: `${cat.name} went ${rupees(by)} over`, body: `${from.name} had room when you last looked. One tap covers it.` }),
+  tight: (cat, left) => ({ title: `${cat.name} is tight till the month ends`, body: `${rupees(left)} was left when you last looked. Ask me before the next one.` }),
+  used: (cat) => ({ title: `${cat.name} is used up for this month`, body: 'Ask me before the next one and we’ll look for room.' }),
   channel: 'Nudges',
   settings: {
     title: 'Nudges',
-    on: 'One a day at most, when it helps',
+    on: 'What you asked for, and little else',
     off: 'Off. I’ll stay quiet.',
     blocked: 'Your phone is blocking these. Tap to allow.',
     show: 'Show me a nudge',
@@ -60,28 +48,18 @@ const en: NudgeCopy = {
 };
 
 const hi: NudgeCopy = {
+  plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} अलग रखे थे`, body: 'यह पहले ही गिन लिया है, तो आराम से मज़ा लीजिए।' }),
+  watch: (items, prices, sample) => ({ title: `आज के लिए रखा था: ${shoppingCopy['hi-IN'].list(items)}`, body: prices.length ? `${sample ? 'सैंपल दाम। ' : ''}आख़िरी बार देखा दाम: ${shoppingCopy['hi-IN'].list(prices)}।` : 'अब देख लें?' }),
+  wish: (item, amount) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। मन बदल गया हो तो ${rupees(amount)} बच गए।` }),
+  month: (month, goal) => ({ title: `${month} पूरा हुआ`, body: `कुछ बचा हो तो एक टैप में ${goal} में डाल सकते हैं।` }),
   debit: (merchant, amount) => ({ title: `${merchant} के ${rupees(amount)} कल कटेंगे`, body: 'अब भी काम आ रहा है? नहीं तो UPI या कार्ड ऐप में इसे रोकने का अभी वक़्त है।' }),
-  wish: (item, amount, goal) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। मन बदल गया हो तो ${goal ? `${goal} के लिए ` : ''}${rupees(amount)} बच गए।` }),
-  today: {
-    left: (cat, left) => `महीने के आख़िर तक ${cat.for} ${rupees(left)}`,
-    used: (cat) => `इस महीने ${cat.budget} ख़त्म हो गया`,
-    over: (cat, by) => `${cat.budget} ${rupees(by)} ज़्यादा हो गया`,
-    skipTonight: (perDay) => `अक्सर 8 के बाद ऑर्डर होता है। आज छोड़ दें तो कल से रोज़ ${rupees(perDay)} मिलेंगे।`,
-    lastNight: 'अक्सर 8 के बाद ऑर्डर होता है। आज छोड़ दें तो महीना बजट में ही पूरा होगा।',
-    weekend: (perDay) => `शॉपिंग अक्सर वीकेंड पर होती है। रोज़ के करीब ${rupees(perDay)} बनते हैं।`,
-    room: 'अगली चीज़ लेने से पहले पूछ लीजिए, जगह ढूँढ लेंगे।',
-    cover: (from, amount) => `${from.budgetOf} में जगह है। वहाँ से ${rupees(amount)} ले लें तो महीना प्लान पर रहेगा।`,
-  },
-  later: {
-    tight: (cat) => `महीने के आख़िर तक ${cat.budget} कम है`,
-    used: (cat) => `इस महीने ${cat.budget} ख़त्म हो गया`,
-    over: (cat) => `इस महीने ${cat.budget} पार हो गया`,
-    body: 'कुछ लेने से पहले एक बार देख लीजिए।',
-  },
+  over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} ज़्यादा हो गया`, body: `पिछली बार देखा तब ${from.budgetOf} में जगह थी। एक टैप में बराबर हो जाएगा।` }),
+  tight: (cat, left) => ({ title: `महीने के आख़िर तक ${cat.budget} कम है`, body: `पिछली बार देखा तब ${rupees(left)} बचे थे। अगली चीज़ लेने से पहले पूछ लीजिए।` }),
+  used: (cat) => ({ title: `इस महीने ${cat.budget} ख़त्म हो गया`, body: 'अगली चीज़ लेने से पहले पूछ लीजिए, जगह ढूँढ लेंगे।' }),
   channel: 'काम के इशारे',
   settings: {
     title: 'काम के इशारे',
-    on: 'दिन में ज़्यादा से ज़्यादा एक, जब काम का हो',
+    on: 'जो आपने कहा, और कभी-कभार कुछ काम का',
     off: 'बंद हैं। चुप रहेंगे।',
     blocked: 'फ़ोन ने रोक रखा है। चालू करने के लिए टैप करें।',
     show: 'एक इशारा दिखाएँ',
@@ -93,28 +71,18 @@ const hi: NudgeCopy = {
 };
 
 const mrCopy: NudgeCopy = {
+  plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} वेगळे ठेवले होते`, body: 'हे आधीच मोजलं आहे, तेव्हा मजा करा.' }),
+  watch: (items, prices, sample) => ({ title: `आजसाठी ठेवलं होतं: ${shoppingCopy['mr-IN'].list(items)}`, body: prices.length ? `${sample ? 'नमुना किंमत. ' : ''}शेवटची पाहिलेली किंमत: ${shoppingCopy['mr-IN'].list(prices)}.` : 'आता बघूया का?' }),
+  wish: (item, amount) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${rupees(amount)} वाचले.` }),
+  month: (month, goal) => ({ title: `${month} संपला`, body: `काही उरलं असेल तर एका टॅपमध्ये ${mr(goal, 'मध्ये')} टाकता येईल.` }),
   debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड ॲपमध्ये थांबवायला अजून वेळ आहे.' }),
-  wish: (item, amount, goal) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${goal ? `${mr(goal, 'साठी')} ` : ''}${rupees(amount)} वाचले.` }),
-  today: {
-    left: (cat, left) => `महिनाअखेरपर्यंत ${cat.for} ${rupees(left)}`,
-    used: (cat) => `${cat.budget} या महिन्यापुरतं संपलं`,
-    over: (cat, by) => `${cat.budget} ${rupees(by)} जास्त झालं`,
-    skipTonight: (perDay) => `बऱ्याचदा 8 नंतर ऑर्डर होते. आज सोडली तर उद्यापासून रोज ${rupees(perDay)} मिळतील.`,
-    lastNight: 'बऱ्याचदा 8 नंतर ऑर्डर होते. आज सोडली तर महिना बजेटमध्येच पूर्ण होईल.',
-    weekend: (perDay) => `शॉपिंग बहुतेक वीकेंडला होते. रोजचे साधारण ${rupees(perDay)} पडतात.`,
-    room: 'पुढचं काही घेण्याआधी विचारा, जागा शोधू.',
-    cover: (from, amount) => `${from.budgetOf}मध्ये जागा आहे. तिथून ${rupees(amount)} घेतले तर महिना प्लॅनवर राहील.`,
-  },
-  later: {
-    tight: (cat) => `महिनाअखेरपर्यंत ${cat.budget} कमी आहे`,
-    used: (cat) => `${cat.budget} या महिन्यापुरतं संपलं`,
-    over: (cat) => `${cat.budget} या महिन्यात ओलांडलं`,
-    body: 'काही घेण्याआधी एकदा बघून घ्या.',
-  },
+  over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} जास्त झालं`, body: `मागच्या वेळी बघितलं तेव्हा ${from.budgetOf}मध्ये जागा होती. एका टॅपमध्ये भरून निघेल.` }),
+  tight: (cat, left) => ({ title: `महिनाअखेरपर्यंत ${cat.budget} कमी आहे`, body: `मागच्या वेळी बघितलं तेव्हा ${rupees(left)} शिल्लक होते. पुढचं काही घेण्याआधी विचारा.` }),
+  used: (cat) => ({ title: `${cat.budget} या महिन्यापुरतं संपलं`, body: 'पुढचं काही घेण्याआधी विचारा, जागा शोधू.' }),
   channel: 'कामाच्या सूचना',
   settings: {
     title: 'कामाच्या सूचना',
-    on: 'दिवसाला जास्तीत जास्त एक, कामाची असेल तेव्हाच',
+    on: 'तुम्ही सांगितलेलं, आणि क्वचित काही कामाचं',
     off: 'बंद आहेत. शांत राहू.',
     blocked: 'फोनने अडवलंय. सुरू करायला टॅप करा.',
     show: 'एक सूचना दाखवा',

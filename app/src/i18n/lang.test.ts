@@ -26,7 +26,7 @@ function native(text: string) {
   const rest = NAMES.reduce((t, name) => t.replaceAll(name, ''), text);
   assert.doesNotMatch(rest, /[A-Za-z]/, `English left in: ${text}`);
 }
-const said = (c: NowCard) => [c.why, c.title, c.body, c.action?.label ?? ''];
+const said = (c: NowCard) => [c.why, c.title, c.body, c.action?.label ?? '', ...(c.choices ?? []).map((x) => x.label)];
 
 /** Ledgers that between them bring up every kind of card. */
 const situations = (lang: Lang): [Ledger, Date][] => {
@@ -47,7 +47,8 @@ const situations = (lang: Lang): [Ledger, Date][] => {
 };
 
 test('every language can say every kind of card, and picks the same ones', () => {
-  const kinds = ['today', 'tight', 'risk_hour', 'debit', 'wish', 'milestone', 'review', 'learn', 'quiet_win'];
+  // The rest need the stores behind them, and `features/act.test.ts` reads those.
+  const kinds = ['risk_hour', 'debit', 'wish', 'over', 'reached', 'review', 'learn', 'kept'];
   const ids = (lang: Lang) => situations(lang).map(([l, t]) => nowCards(l, t).map((c) => c.id));
   assert.deepEqual([...new Set(situations('en-IN').flatMap(([l, t]) => nowCards(l, t).map((c) => c.kind)))].sort(), kinds.sort());
   for (const lang of NATIVE) {

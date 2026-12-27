@@ -1,5 +1,6 @@
 import { dayKey } from './money.ts';
-import type { Category, Spend } from './types.ts';
+import { seedCategories } from './seed.ts';
+import type { Category, Profile, Spend } from './types.ts';
 
 const DAY = 86_400_000;
 const STEP = 500;
@@ -8,6 +9,13 @@ const ENOUGH_DAYS = 28;
 const LOOK_BACK_DAYS = 90;
 
 const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
+
+/**
+ * They skipped the salary, no payment is known, and no budget was changed: every limit is still our own guess. Showing
+ * what is "left" of it would put an invented amount in their name.
+ */
+export const guessed = (l: { demo?: boolean; profile?: Pick<Profile, 'monthlyPay'>; spends: Spend[]; categories: Category[] }) =>
+  !l.demo && !!l.profile && !l.profile.monthlyPay && !l.spends.length && l.categories.every((c) => c.limit === seedCategories.find((x) => x.id === c.id)?.limit);
 
 /** What a goal needs this month, or 0 while its amount or date is unknown. */
 export function goalThisMonth(goal: { amount?: number; by?: string } | undefined, now: Date): number {

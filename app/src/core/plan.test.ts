@@ -17,7 +17,7 @@ const say = (said: string, lang: Lang = 'en-IN', last?: AskRoute): AskAnswer => 
   const [route] = hear(said, last);
   return answer(route as Exclude<AskRoute, { kind: 'shop' }>, l, now, lang);
 };
-const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : s.do === 'save' ? `${s.amount} to ${s.goal}` : `${s.amount} on ${s.on}`);
+const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : s.do === 'save' || s.do === 'sweep' ? `${s.amount} to ${s.goal}` : `${s.amount} on ${s.on}`);
 
 test('the day somebody means is read in all three languages, and never lies behind them', () => {
   const on = (said: string) => { const d = dayIn(said, now).on; return d && dayKey(d); };

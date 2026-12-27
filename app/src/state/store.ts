@@ -51,6 +51,10 @@ type Actions = {
   buy(i: Intent): string;
   plan(p: { item: string; amount: number; categoryId: string; on: string }): string;
   resolvePayment(first: string, second: string, same: boolean): void;
+  /** What something planned really cost, said afterwards. Returns the payment's id, so `takeBack('buy', id)` brings the plan back. */
+  cameTo(planId: string, amount: number): string | undefined;
+  /** Adds money to the goal that no skip gave it. `takeBack('skip', id)` takes it out again. */
+  giveGoal(id: string, item: string, amount: number): void;
   /** Undoes one choice by its id. Another card may have added something since. */
   takeBack(how: 'skip' | 'wait' | 'buy', id: string): void;
   dropWish(id: string): void;
@@ -118,6 +122,17 @@ function undoBuy(rows: Payment[], gone: string) {
   const rest = rows.filter(x => x.id !== gone);
   if (reservation) rest.unshift(reservation);
   return rest;
+}
+
+/** Makes a change to the payments, and returns what puts back the rows it touched. Rows added since then stay. */
+export function undoable(change: () => void): () => void {
+  const before = useStore.getState().spends;
+  change();
+  const after = useStore.getState().spends;
+  const [had, has] = [new Set(before), new Set(after)];
+  const lost = before.filter((x) => !has.has(x));
+  const out = new Set(after.filter((x) => !had.has(x)).map((x) => x.id));
+  return () => useStore.setState((s) => ({ spends: [...s.spends.filter((x) => !out.has(x.id)), ...lost] }));
 }
 
 const version = 1;
@@ -211,6 +226,17 @@ export const useStore = create<Data & Actions>()(
         set((s) => ({ spends: [...s.spends, added] }));
         return added.id;
       },
+      cameTo: (planId, amount) => {
+        const { spends } = get();
+        const plan = spends.find((x) => x.id === planId && x.source === 'plan');
+        if (!plan) return undefined;
+        // The bank may have told us already, under a name that didn't look like the plan. Then they are asked if it is the same.
+        const bank = spends.find((x) => (x.source === 'sms' || x.source === 'statement') && paidOf(x) === amount && dayKey(new Date(x.at)) === dayKey(new Date(plan.at)));
+        const paid: Payment = { id: id(), at: plan.at, merchant: plan.merchant, amount, categoryId: plan.categoryId, source: 'manual', planned: true, reservation: plan, ...(bank && { possibleDuplicateOf: bank.id }) };
+        set({ spends: [...spends.filter((x) => x !== plan), paid] });
+        return paid.id;
+      },
+      giveGoal: (gift, item, amount) => set((s) => ({ skips: [...s.skips.filter((x) => x.id !== gift), { id: gift, at: now().toISOString(), item, amount: 0, categoryId: '', goal: amount }] })),
       takeBack: (how, gone) =>
         set((s) => (how === 'skip' ? undoSkip(s, gone) : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),

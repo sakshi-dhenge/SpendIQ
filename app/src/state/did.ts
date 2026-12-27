@@ -1,16 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { Ledger } from '../brain/now.ts';
+import { monthName } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { useJobs } from './jobs.ts';
-import { now, sampleRestarted, useStore } from './store.ts';
+import { useRepeatChoices } from './repeats.ts';
+import { now, samePayment, sampleRestarted, undoable, useStore } from './store.ts';
 
-type Data = { log: Did[]; /** What they asked us to stop bringing up: a budget's id, or "goal". */ quiet: string[]; /** The last day the app pointed out a habit, by which one. */ said: Record<string, string>; sample: boolean };
+type Data = { log: Did[]; /** What they asked us to stop bringing up: a budget's id, or "goal". */ quiet: string[]; /** The last day the app pointed out a habit, or was told "leave it", by what it was. */ said: Record<string, string>; sample: boolean };
 type Actions = {
   /** Makes every change of a plan at once. */
   doIt(about: string, steps: Step[]): string;
-  undo(id: string): void;
+  /** Returns what does it all again. */
+  undo(id: string): () => void;
   hush(about: string, on?: boolean): void;
   say(what: string): void;
 };
@@ -19,34 +23,47 @@ const KEEP = 200;
 const empty: Data = { log: [], quiet: [], said: {}, sample: false };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
+const sweepId = (month: string) => `sweep-${month}`;
+/** One change, or the same change taken back. Money set aside is a row in the ledger, and `doIt` looks after it. */
+function run(s: Step, back: boolean, settled?: true) {
+  const main = useStore.getState();
+  // A month that has ended gave every budget its usual size again already.
+  if (s.do === 'move') { if (!settled) main.moveLimit(back ? s.to : s.from, back ? s.from : s.to, s.amount); }
+  else if (s.do === 'hold') useJobs.getState().watch({ item: s.watch.item, limit: s.watch.limit, from: back ? s.watch.from : s.until });
+  else if (s.do === 'save') { main.markGoal(s.skipId, back ? 0 : s.amount); if (!settled) main.resize(s.from, back ? s.amount : -s.amount); }
+  else if (s.do === 'sweep') { if (back) main.takeBack('skip', sweepId(s.month)); else main.giveGoal(sweepId(s.month), monthName(new Date(`${s.month}-01T00:00:00`), main.profile.lang), s.amount); }
+}
+
 export const useDid = create<Data & Actions>()(
   persist(
     (set, get) => ({
       ...empty,
       doIt: (about, steps) => {
-        const main = useStore.getState();
         let spendId: string | undefined;
         for (const s of steps) {
-          if (s.do === 'move') main.moveLimit(s.from, s.to, s.amount);
-          else if (s.do === 'hold') useJobs.getState().watch({ item: s.watch.item, limit: s.watch.limit, from: s.until });
-          else if (s.do === 'save') { main.markGoal(s.skipId, s.amount); main.resize(s.from, -s.amount); }
-          else spendId = main.plan({ item: s.item, amount: s.amount, categoryId: s.categoryId, on: s.on });
+          run(s, false);
+          if (s.do === 'set_aside') spendId = useStore.getState().plan({ item: s.item, amount: s.amount, categoryId: s.categoryId, on: s.on });
         }
         const did: Did = { id: newId(), at: now().toISOString(), about, steps, ...(spendId && { spendId }) };
         set((x) => ({ log: [...x.log, did].slice(-KEEP) }));
         return did.id;
       },
       undo: (id) => {
-        const did = get().log.find((d) => d.id === id);
-        if (!did || did.undone) return;
-        const main = useStore.getState();
-        for (const s of did.steps) {
-          if (s.do === 'move' && !did.settled) main.moveLimit(s.to, s.from, s.amount);
-          else if (s.do === 'save') { main.markGoal(s.skipId, 0); if (!did.settled) main.resize(s.from, s.amount); }
-          else if (s.do === 'hold') useJobs.getState().watch({ item: s.watch.item, limit: s.watch.limit, from: s.watch.from });
-        }
-        if (did.spendId) main.takeBack('buy', did.spendId);
-        set((x) => ({ log: x.log.map((d) => (d.id === id ? { ...d, undone: true } : d)) }));
+        const find = () => get().log.find((d) => d.id === id);
+        const mark = (undone?: true) => set((x) => ({ log: x.log.map((d) => (d.id === id ? { ...d, undone } : d)) }));
+        const did = find();
+        if (!did || did.undone) return () => {};
+        did.steps.forEach((s) => run(s, true, did.settled));
+        const { spendId } = did;
+        const putBack = spendId ? undoable(() => useStore.getState().takeBack('buy', spendId)) : undefined;
+        mark(true);
+        return () => {
+          const then = find();
+          if (!then?.undone) return;
+          then.steps.forEach((s) => run(s, false, then.settled));
+          putBack?.();
+          mark();
+        };
       },
       hush: (about, on = true) => set((x) => ({ quiet: on ? [...new Set([...x.quiet, about])] : x.quiet.filter((q) => q !== about) })),
       say: (what) => set((x) => ({ said: { ...x.said, [what]: dayKey(now()) } })),
@@ -83,3 +100,10 @@ useStore.subscribe((a, b) => {
   else if (sampleRestarted(a, b)) settle(true);
   else if (a.demoClock !== b.demoClock || a.ready !== b.ready) settle();
 });
+
+/** Everything Home and the notifications decide from, as it is now. */
+export function world(): Ledger {
+  const s = useStore.getState();
+  const { quiet, log, said } = useDid.getState();
+  return { ...s, quiet, log, said, jobs: useJobs.getState(), choices: useRepeatChoices.getState().choices, same: samePayment(s) };
+}

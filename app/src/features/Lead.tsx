@@ -1,26 +1,21 @@
-import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
-import type { CardAction, NowCard } from '../brain/now.ts';
+import type { Choice, NowCard } from '../brain/now.ts';
 import type { JobCard } from '../core/jobs.ts';
+import { planCopy } from '../i18n/plan.ts';
+import { readAmount } from '../services/parse.ts';
 import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Badge, Bar, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Badge, Bar, Card, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c, night, radius } from '../ui/tokens.ts';
+import { act } from './act.ts';
 import { JobLead } from './JobLead.tsx';
 import { ChoicePair, useRenewal } from './Renewal.tsx';
 
-export function act(a: CardAction) {
-  if (a.kind === 'open') router.push(a.route);
-  else if (a.kind === 'open_category') router.push({ pathname: '/category/[id]', params: { id: a.categoryId } });
-  else if (a.kind === 'move') useStore.getState().moveLimit(a.from, a.to, a.amount);
-  else if (a.kind === 'talk') router.push({ pathname: '/moment', params: { categoryId: a.categoryId } });
-  else router.push({ pathname: '/ask', params: { q: a.question } });
-}
-
 /** The one thing that matters now. Black, because the coach is speaking. */
-export function Lead({ card }: { card: NowCard }) {
+export function Lead({ card, onDone }: { card: NowCard; /** Called with the undo, when there is something to undo. */ onDone: (undo?: () => void) => void }) {
   const reduced = useReducedMotion();
   const accent = card.tone === 'low' ? night.low : card.tone === 'saved' ? night.saved : night.ink;
   return (
@@ -33,8 +28,8 @@ export function Lead({ card }: { card: NowCard }) {
           </View>
           <Words title={card.title} body={card.body} />
           {card.fraction !== undefined ? <Bar fraction={card.fraction} height={6} color={accent} track={night.line} /> : null}
-          {card.action ? (
-            <Tap onPress={() => act(card.action!.do)} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: night.ink, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+          {card.choices ? <Answers choices={card.choices} onDone={onDone} /> : card.action && card.action.do.kind !== 'how_much' ? (
+            <Tap onPress={() => { const { do: it } = card.action!; if (it.kind !== 'how_much') onDone(act(it)); }} style={{ minHeight: 48, borderRadius: radius.button, backgroundColor: night.ink, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
               {card.action.do.kind === 'talk' ? <Icon name="mic" size={18} /> : null}
               <T w="s">{card.action.label}</T>
             </Tap>
@@ -63,21 +58,40 @@ function Renewing({ card, charge }: { card: NowCard; charge: NonNullable<NowCard
   );
 }
 
-const ICON: Record<NowCard['kind'], IconName> = { today: 'calendar', tight: 'target', risk_hour: 'clock', debit: 'repeat', wish: 'clock', milestone: 'plane', review: 'search', learn: 'layers', quiet_win: 'check' };
+/** One to three answers. "Something else" opens a line to type the amount in. */
+function Answers({ choices, onDone }: { choices: Choice[]; onDone: (undo?: () => void) => void }) {
+  const say = planCopy[useStore((s) => s.profile.lang)];
+  const [asking, setAsking] = useState<string>();
+  const [draft, setDraft] = useState('');
+  const amount = readAmount(draft);
+  const send = () => { if (asking && amount > 0) onDone(act({ kind: 'came_to', spendId: asking, amount })); };
+  return (
+    <>
+      {asking ? <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={say.after.less} style={[{ minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17 }, noOutline]} /> : null}
+      <ChoicePair dark choices={asking ? [{ label: say.after.back, onPress: () => setAsking(undefined) }, { label: say.after.save, onPress: send }] : choices.map(({ label, do: it }) => ({ label, onPress: () => (it.kind === 'how_much' ? setAsking(it.spendId) : onDone(act(it))) }))} />
+    </>
+  );
+}
 
-export function Also({ cards }: { cards: NowCard[] }) {
+const ICON: Record<NowCard['kind'], IconName> = { after_plan: 'calendar', plan_day: 'calendar', went: 'clock', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', groceries: 'groceries', debit: 'repeat', same: 'search', sweep: 'check', kept: 'check', learn: 'layers', reached: 'plane', review: 'search' };
+
+/** A row leads somewhere, or it becomes the big card. Only the big card changes money, because only it can offer the undo. */
+const goes = (k: NowCard) => !!k.action && k.action.do.kind !== 'do' && !k.choices && !k.charge && !('job' in k);
+const opens = (k: NowCard) => !!(k.action || k.choices);
+
+export function Also({ cards, onPick }: { cards: NowCard[]; /** A card with answers of its own can't be settled by one tap on a row. */ onPick: (card: NowCard) => void }) {
   if (!cards.length) return null;
   return (
     <Card style={{ paddingHorizontal: 16 }}>
       {cards.map((k, i) => (
-        <Tap key={k.id} disabled={!k.action} onPress={() => k.action && act(k.action.do)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
+        <Tap key={k.id} disabled={!opens(k)} onPress={() => { const it = k.action?.do; if (!it || !goes(k)) onPick(k); else if (it.kind !== 'how_much') act(it); }} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
           <Badge icon={ICON[k.kind]} bg={k.tone === 'saved' ? c.savedSoft : c.page} fg={k.tone === 'saved' ? c.saved : c.ink} />
           <View style={{ flex: 1 }}>
             <T w="m">{k.title}</T>
             {k.kind === 'debit' ? <T size="small" color={c.sub}>{k.why}</T> : null}
             <T size="small" color={c.sub} numberOfLines={2}>{k.body}</T>
           </View>
-          {k.action ? <Icon name="next" size={18} color={c.sub} /> : null}
+          {opens(k) ? <Icon name="next" size={18} color={c.sub} /> : null}
         </Tap>
       ))}
     </Card>

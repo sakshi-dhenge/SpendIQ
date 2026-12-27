@@ -11,7 +11,9 @@ export type Trait = { id: 'late_orders' | 'weekend_shopper' | 'good_at_skipping'
 const hour = (s: { at: string }) => new Date(s.at).getHours();
 const isWeekend = (s: { at: string }) => [0, 6].includes(new Date(s.at).getDay());
 
-export function learn(spends: Spend[], skips: Skip[], categories: Category[], lang: Lang = 'en-IN'): Trait[] {
+export function learn(spends: Spend[], all: Skip[], categories: Category[], lang: Lang = 'en-IN'): Trait[] {
+  // What a month had left over goes to the goal as a row of its own, and nobody skipped anything for it.
+  const skips = all.filter((s) => s.amount > 0);
   const t = coachCopy[lang].traits;
   const out: Trait[] = [];
 

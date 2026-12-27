@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState } from 'react-native';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { allowNudges, nudgesAllowed, previewNudge } from '../nudges';
 import { PREVIEW_SECONDS } from '../nudges/banner.ts';
 import { nudgeForNow } from '../nudges/plan.ts';
+import { world } from '../state/did.ts';
 import { useNow, useStore } from '../state/store.ts';
-import { Icon } from '../ui/Icon.tsx';
-import { Badge, Card, T, Tap, Toggle } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
 
-const row = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 } as const;
-
-/** The on/off switch and, with the sample month, a way to see one without waiting a day. */
-export function NudgeSettings() {
+/** The on/off switch and, with the sample month, a way to see one without waiting a day. More shows them in two places. */
+export function useNudgeSettings() {
   const s = useStore();
   const now = useNow();
   const t = nudgeCopy(s.profile.lang).settings;
@@ -35,27 +31,19 @@ export function NudgeSettings() {
     s.setNudges(!on);
     if (!on) setAllowed(await allowNudges());
   };
-  const nudge = s.demo ? nudgeForNow(s, now) : undefined;
+  const nudge = s.demo ? nudgeForNow(world(), now) : undefined;
   const show = async () => {
     if (!nudge) return;
     setComing(true);
     await previewNudge(nudge);
     setAllowed(await nudgesAllowed());
   };
-  return (
-    <Card style={{ paddingHorizontal: 16 }}>
-      <Tap accessibilityRole="switch" accessibilityLabel={t.title} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => void toggle()} style={row}>
-        <Badge icon="message" />
-        <View style={{ flex: 1 }}><T w="m">{t.title}</T><T size="small" color={c.sub}>{on ? t.on : s.nudges ? t.blocked : t.off}</T></View>
-        <Toggle on={on} />
-      </Tap>
-      {s.demo ? (
-        <Tap disabled={!nudge || coming} onPress={() => void show()} style={{ ...row, borderTopWidth: 1, borderColor: c.line }}>
-          <Badge icon="clock" />
-          <View style={{ flex: 1 }}><T w="m">{t.show}</T><T size="small" color={c.sub}>{!nudge ? t.nothing : coming ? t.coming : t.showNote}</T></View>
-          {nudge ? <Icon name="next" size={18} color={c.sub} /> : null}
-        </Tap>
-      ) : null}
-    </Card>
-  );
+  return {
+    on,
+    title: t.title,
+    note: on ? t.on : s.nudges ? t.blocked : t.off,
+    toggle: () => void toggle(),
+    /** Only the sample month has one ready to show. */
+    preview: s.demo ? { title: t.show, note: !nudge ? t.nothing : coming ? t.coming : t.showNote, ready: !!nudge && !coming, show: () => void show() } : undefined,
+  };
 }

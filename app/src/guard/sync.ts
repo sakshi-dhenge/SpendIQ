@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import { categoryForApp } from '../core/apps.ts';
+import { guessed } from '../core/budgets.ts';
 import { dayKey, dayTotals } from '../core/money.ts';
 import { pillFor } from '../moment/pillData.ts';
 import { now, useStore } from '../state/store.ts';
@@ -32,7 +33,8 @@ function sync() {
   };
   const first = pillsOn(0);
   const write = guard.configure({
-    watched: profile.watchedApps.map((pkg) => ({ pkg, categoryId: categoryForApp(pkg) })),
+    // With no salary and no payments the limits are our guess, and no amount is better than an invented one.
+    watched: (guessed({ demo, profile, spends, categories }) ? [] : profile.watchedApps).map((pkg) => ({ pkg, categoryId: categoryForApp(pkg) })),
     from,
     // The sample month stands still, but the phone's own date moves on: with one day only, the amount would vanish at midnight.
     days: Array.from({ length: DAYS_AHEAD }, (_, i) => (demo || !i ? first : pillsOn(i))),

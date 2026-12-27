@@ -3,6 +3,8 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
 import { nudgeCopy } from '../i18n/nudges.ts';
+import { useDid, world } from '../state/did.ts';
+import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { PREVIEW_SECONDS, showBannerSoon } from './banner.ts';
@@ -23,17 +25,18 @@ export const nudgesAllowed = async () => (await Notifications.getPermissionsAsyn
 
 /** Clears what was planned and plans again from the ledger as it is now. */
 async function replan() {
-  const pending = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id !== PREVIEW);
-  await Promise.all(pending.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
   const s = useStore.getState();
   const now = new Date();
-  // Android may run a little late, so a nudge counts as said only when it has left the queue.
+  const on = s.ready && !s.demo && s.nudges && (await nudgesAllowed());
+  // Android may run a little late. One whose time has come is left to arrive, or something they asked for could get lost.
+  const due = new Set(on ? s.nudgeLog.filter((n) => new Date(n.at) <= now).map((n) => n.id) : []);
+  const pending = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id !== PREVIEW && !due.has(id));
+  await Promise.all(pending.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
   const sent = s.nudgeLog.filter((n) => {
     const age = now.getTime() - new Date(n.at).getTime();
     return age >= 0 && age < REMEMBER_MS && !pending.includes(n.id);
   });
-  const on = s.ready && !s.demo && s.nudges && (await nudgesAllowed());
-  const plan = on ? planNudges({ ...s, choices: useRepeatChoices.getState().choices }, now, sent) : [];
+  const plan = on ? planNudges(world(), now, sent) : [];
   if (sent.length || plan.length || s.nudgeLog.length) useStore.setState({ nudgeLog: [...sent, ...plan.map((n) => ({ id: n.id, about: n.about, at: n.when.toISOString() }))] });
   if (!plan.length) return;
   await openChannel();
@@ -68,7 +71,7 @@ export function startNudges() {
     const keys = ['spends', 'skips', 'wishes', 'categories', 'goal', 'profile', 'forgotten', 'nudges', 'ready', 'demo'] as const;
     if (keys.some((k) => a[k] !== b[k])) replanSoon();
   });
-  useRepeatChoices.subscribe(replanSoon);
+  [useRepeatChoices, useJobs, useDid].forEach((store) => store.subscribe(replanSoon));
   // Coming back may mean a new day or a changed permission. Leaving pauses timers, so finish first.
   AppState.addEventListener('change', (state) => {
     if (state === 'active') replanSoon();

@@ -1,26 +1,23 @@
-import { leavingTomorrow, nowCards, type CardAction, type Ledger, type NowCard } from '../brain/now.ts';
-import { learn } from '../brain/traits.ts';
-import { categoryState, dayKey, goalName } from '../core/money.ts';
-import { mustPay } from '../core/repeats.ts';
-import type { Category } from '../core/types.ts';
+import { habitsOn, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
+import { monthName, rupees } from '../core/format.ts';
+import { fits, leftFor, pricesOf } from '../core/jobs.ts';
+import { categoryState, coverFor, dayKey } from '../core/money.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
+import { planCopy } from '../i18n/plan.ts';
+import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 
-/** The most the phone may say in one day. */
-export const NUDGES_A_DAY = 1;
-const DAYS_AHEAD = 7;
-/** Silent from 10 pm to 8 am. Anything due in those hours waits for the morning. */
+/**
+ * Two kinds of notification. What they asked for always arrives, at its own time. What we think of has to earn its place:
+ * Home must be showing it at that hour, and there are at most two in any seven days, never two days running.
+ */
+export const OURS = { inAWeek: 2, daysApart: 2, daysAhead: 7 };
+/** Silent from 10 pm to 8 am. */
 const QUIET = { from: 22, to: 8 };
-const MORNING = 9;
-/** Late enough to be on the phone, early enough to stop tomorrow's charge. */
-const AFTERNOON = 16;
-/** Before the shops fill up, on the days a weekend shopper buys. */
-const BEFORE_SHOPS = 11;
-const MINUTES_BEFORE_ORDERING = 30;
 
 export type Nudge = {
   id: string;
-  /** What it is about. The same subject never comes up on two days in a row. */
+  /** What it is about, and by its first word which of the two kinds it is. */
   about: string;
   when: Date;
   title: string;
@@ -30,98 +27,102 @@ export type Nudge = {
 
 /** A nudge that was handed to the phone, kept so that a new plan remembers what was already said. */
 export type NudgeLog = { id: string; about: string; at: string };
-export type NudgeLedger = Ledger & { forgotten: string[] };
 
-const isQuiet = (d: Date) => d.getHours() >= QUIET.from || d.getHours() < QUIET.to;
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const at = (day: Date, hour: number, minute = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
+const dayNumber = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+const nudge = (about: string, when: Date, route: string, line: { title: string; body: string }): Nudge => ({ id: `${dayKey(when)}:${about}`, about, when, route, ...line });
 
-function routeFor(a: CardAction | undefined): string {
-  if (a?.kind === 'open') return a.route;
-  if (a?.kind === 'talk') return `/moment?categoryId=${encodeURIComponent(a.categoryId)}`;
-  if (a?.kind === 'open_category') return `/category/${encodeURIComponent(a.categoryId)}`;
-  return '/';
-}
-
-/**
- * Everything worth saying on one day, most perishable first: a charge can only be stopped before it
- * leaves, while a tight budget is still tight tomorrow. Each one needs a card from `nowCards()`. It is
- * asked about one subject at a time, because it shows only the tightest budget and the nearest charge.
- */
-function candidates(l: NudgeLedger, day: Date, isToday: boolean): Nudge[] {
-  const t = nudgeCopy(l.profile.lang);
-  const words = (c: Category) => categoryWords(l.profile.lang, c);
+/** Everything they set up, each at the one time it is due. */
+function askedFor(l: Ledger): Nudge[] {
+  const { lang } = l.profile;
+  const t = nudgeCopy(lang);
   const out: Nudge[] = [];
-  const add = (about: string, when: Date, card: NowCard, line: { title: string; body: string }) =>
-    out.push({ id: `${dayKey(when)}:${about}`, about, when, ...line, route: routeFor(card.action?.do) });
+  const words = (id: string) => categoryWords(lang, l.categories.find((c) => c.id === id) ?? { id: 'other', name: 'Other' });
 
-  const afternoon = at(day, AFTERNOON);
-  // A loan or a bill has nothing to stop, and that is all this line offers.
-  const due = leavingTomorrow(l, afternoon).filter((u) => !mustPay(u, l.profile.rent));
-  for (const u of due) {
-    const card = nowCards(l, afternoon).find((k) => k.kind === 'debit');
-    if (card) add(`debit-${u.merchant}-${dayKey(u.on)}`, afternoon, card, t.debit(u.merchant, u.amount));
+  // Plans without a time are kept at 6 pm, so an hour ahead is 5 pm for those.
+  for (const s of l.spends.filter((x) => x.source === 'plan')) {
+    const on = new Date(s.at);
+    const early = new Date(on.getTime() - 3_600_000);
+    const when = on.getHours() <= QUIET.to ? at(on, QUIET.to) : early.getHours() >= QUIET.from ? at(on, QUIET.from - 1) : early;
+    out.push(nudge(`plan-${s.id}`, when, '/', t.plan(s.amount, s.merchant ? planCopy[lang].forItem(s.merchant) : words(s.categoryId).for)));
   }
 
-  for (const w of [...l.wishes].sort((a, b) => a.readyAt.localeCompare(b.readyAt))) {
+  // Everything put off to one day comes in one message.
+  const held = new Map<string, NonNullable<Ledger['jobs']>['watches']>();
+  for (const w of l.jobs?.watches ?? []) if (w.from && !w.told) held.set(w.from, [...(held.get(w.from) ?? []), w]);
+  for (const [day, all] of held) {
+    const when = at(new Date(`${day}T00:00:00`), 11);
+    const found = all.map((w) => ({ w, price: pricesOf(w, when, !!l.demo).at(-1) })).filter(({ w, price }) => !price || fits(w, price.price, leftFor(w.item, l, when), when));
+    if (!found.length) continue;
+    const prices = found.flatMap(({ price }) => (price ? [price] : []));
+    // A price with no name beside it would be a riddle, so they are only given when every thing has one.
+    const shown = prices.length === found.length ? prices : [];
+    out.push(nudge(`watch-${found.map(({ w }) => w.id).join('+')}`, when, '/helper', t.watch(found.map(({ w }) => productName(w.item.query, lang)), shown.map((p) => rupees(p.price / 100)), shown.some((p) => p.sample))));
+  }
+
+  for (const w of l.wishes) {
     const ready = new Date(new Date(w.readyAt).getTime() + 60_000);
-    const when = isQuiet(ready) ? at(day, MORNING) : at(day, ready.getHours(), ready.getMinutes());
-    const card = nowCards(l, when).find((k) => k.id === `wish-${w.id}`);
-    if (card) add(card.id, when, card, t.wish(w.item, w.amount, goalName(l.goal)));
-  }
-
-  // Budgets come up only at a time the person's own habits point to, and never from a trait they removed.
-  const traits = learn(l.spends, l.skips, l.categories, l.profile.lang).filter((x) => !l.forgotten.includes(x.id));
-  for (const trait of traits) {
-    const late = trait.id === 'late_orders' && trait.hour !== undefined;
-    if (!late && !(trait.id === 'weekend_shopper' && [0, 6].includes(day.getDay()))) continue;
-    const c = l.categories.find((k) => k.id === trait.categoryId);
-    if (!c) continue;
-    const when = late ? at(day, trait.hour!, -MINUTES_BEFORE_ORDERING) : at(day, BEFORE_SHOPS);
-    const others = l.categories.filter((k) => k.id === c.id || categoryState(k, l.spends, when).tone === 'ok');
-    const card = nowCards({ ...l, categories: others }, when).find((k) => k.kind === 'tight' || k.kind === 'risk_hour');
-    if (!card) continue;
-    const s = categoryState(c, l.spends, when);
-    const state = s.left < 0 ? 'over' : s.perDay === 0 ? 'used' : 'tight';
-    const line = () => {
-      if (!isToday) return { title: t.later[state](words(c)), body: t.later.body };
-      if (state === 'over') {
-        const move = card.action?.do.kind === 'move' ? card.action.do : undefined;
-        const from = l.categories.find((k) => k.id === move?.from);
-        return { title: t.today.over(words(c), -s.left), body: move && from ? t.today.cover(words(from), move.amount) : t.today.room };
-      }
-      if (state === 'used') return { title: t.today.used(words(c)), body: t.today.room };
-      const tomorrow = categoryState(c, l.spends, addDays(when, 1)).perDay;
-      const body = !late ? t.today.weekend(s.perDay) : s.daysToGo === 1 ? t.today.lastNight : t.today.skipTonight(tomorrow);
-      return { title: t.today.left(words(c), s.left), body };
-    };
-    add(`budget-${c.id}`, when, card, line());
+    const when = ready.getHours() < QUIET.to ? at(ready, 9) : ready.getHours() >= QUIET.from || (ready.getHours() === QUIET.from - 1 && ready.getMinutes() === 59) ? at(addDays(ready, 1), 9) : ready;
+    out.push(nudge(`wish-${w.id}`, when, '/helper', t.wish(w.item, w.amount)));
   }
   return out;
 }
 
-/** The nudges for the next 7 days. `sent` is what the phone has already said. Most days have none. */
-export function planNudges(l: NudgeLedger, now: Date, sent: NudgeLog[] = []): Nudge[] {
-  const said = sent.map((n) => ({ about: n.about, day: dayKey(new Date(n.at)) }));
-  const out: Nudge[] = [];
-  for (let i = 0; i < DAYS_AHEAD; i++) {
-    const day = addDays(now, i);
-    const yesterday = dayKey(addDays(day, -1));
-    for (const n of candidates(l, day, i === 0)) {
-      if (said.filter((x) => x.day === dayKey(day)).length >= NUDGES_A_DAY) break;
-      // A budget can come up again after a day's rest. A charge or a wish is raised once.
-      const again = said.some((x) => x.about === n.about && (!n.about.startsWith('budget-') || x.day === yesterday || x.day === dayKey(day)));
-      if (n.when <= now || isQuiet(n.when) || again) continue;
-      said.push({ about: n.about, day: dayKey(day) });
-      out.push(n);
-    }
+/** What we could say on one day, the most valuable kind first: a finished month, then a charge, then a budget. */
+function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
+  const { lang } = l.profile;
+  const t = nudgeCopy(lang);
+  const words = (id: string) => categoryWords(lang, l.categories.find((c) => c.id === id)!);
+  const card = (when: Date, is: (k: NowCard) => boolean) => nowCards(l, when).find(is);
+  const out: (Nudge & { rank: number })[] = [];
+
+  const ten = at(day, 10);
+  const sweep = card(ten, (k) => k.kind === 'sweep');
+  if (sweep) out.push({ rank: 0, ...nudge(`month-${sweep.id}`, ten, '/', t.month(monthName(addDays(ten, -ten.getDate()), lang), l.goal.name)) });
+
+  // Late enough to be on the phone, early enough to stop tomorrow's charge.
+  const four = at(day, 16);
+  const debit = card(four, (k) => k.kind === 'debit' && !!k.charge)?.charge?.due;
+  if (debit) out.push({ rank: 1, ...nudge(`debit-${debit.merchant}-${dayKey(debit.on)}`, four, '/repeats', t.debit(debit.merchant, debit.amount)) });
+
+  // A budget comes up only just ahead of a habit of theirs.
+  for (const { about, ahead } of habitsOn(l, at(day, 12))) {
+    const k = ahead && card(ahead, (x) => x.about === about && (x.kind === 'over' || x.kind === 'risk_hour'));
+    if (!k) continue;
+    const c = l.categories.find((x) => x.id === about)!;
+    const s = categoryState(c, l.spends, ahead);
+    const cover = coverFor(about, l.categories, l.spends, ahead);
+    const line = cover ? t.over(words(about), cover.amount, words(cover.from.id)) : s.perDay ? t.tight(words(about), s.left) : t.used(words(about));
+    out.push({ rank: 2, ...nudge(`budget-${about}`, ahead, cover ? '/' : `/moment?categoryId=${encodeURIComponent(about)}`, line) });
   }
   return out;
+}
+const isOurs = (about: string) => /^(month|debit|budget)-/.test(about);
+
+/** The coming notifications. `sent` is what the phone has already said. Most weeks have hardly any, and none is fine. */
+export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[] {
+  const out = askedFor(l).filter((n) => n.when > now);
+  const said = sent.map((n) => ({ about: n.about, day: dayNumber(new Date(n.at)) }));
+  /** A day that already brings something they asked for doesn't need our ideas too. */
+  const taken = new Set([...out.map((n) => dayNumber(n.when)), ...said.filter((x) => !isOurs(x.about)).map((x) => x.day)]);
+  const ours = said.filter((x) => isOurs(x.about));
+  const ideas = Array.from({ length: OURS.daysAhead }, (_, i) => ourIdeas(l, addDays(now, i))).flat().filter((n) => n.when > now);
+  for (const { rank: _, ...n } of ideas.sort((a, b) => a.rank - b.rank || a.when.getTime() - b.when.getTime())) {
+    const day = dayNumber(n.when);
+    if (taken.has(day) || ours.some((x) => Math.abs(x.day - day) < (x.about === n.about ? 7 : OURS.daysApart))) continue;
+    const days = [...ours.map((x) => x.day), day].sort((a, b) => a - b);
+    if (days.some((d, i) => days[i + OURS.inAWeek] - d < 7)) continue;
+    ours.push({ about: n.about, day });
+    out.push(n);
+  }
+  return out.sort((a, b) => a.when.getTime() - b.when.getTime());
 }
 
 /** The nudge that fits this moment best, for "Show me a nudge". It ignores the clock but not the facts. */
-export function nudgeForNow(l: NudgeLedger, now: Date): Nudge | undefined {
-  const wishes = l.wishes.filter((w) => new Date(w.readyAt) <= now);
+export function nudgeForNow(l: Ledger, now: Date): Nudge | undefined {
   const away = (n: Nudge) => Math.abs(n.when.getTime() - now.getTime());
-  return candidates({ ...l, wishes }, now, true).sort((a, b) => away(a) - away(b))[0];
+  // A wish that is ready stays worth a word until they decide. Nothing else is raised on another day than its own.
+  const asked = askedFor({ ...l, wishes: l.wishes.filter((w) => new Date(w.readyAt) <= now) }).filter((n) => n.about.startsWith('wish-') || dayKey(n.when) === dayKey(now));
+  return [...asked, ...ourIdeas(l, now)].sort((a, b) => away(a) - away(b))[0];
 }

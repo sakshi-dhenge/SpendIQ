@@ -5,6 +5,7 @@ import { countable, goalName, missingStart, monthState } from '../core/money.ts'
 import { running } from '../core/repeats.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { SkipRow, SpendRow } from '../features/SpendRow.tsx';
+import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
@@ -13,23 +14,31 @@ import { c } from '../ui/tokens.ts';
 
 /** The week starts on Monday here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const mark = { flexDirection: 'row', alignItems: 'center', gap: 6 } as const;
 const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-IN'));
 
 export default function Calendar() {
   const { spends, skips, categories, goal, joinedOn } = useStore();
   const { lang, copy } = useCopy();
   const say = copy.calendar;
+  const p = placesCopy[lang].calendar;
   const t = useNow();
   const [sel, setSel] = useState(t.getDate());
   const total = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
   const lead = (new Date(t.getFullYear(), t.getMonth(), 1).getDay() + 6) % 7;
   const m = monthState(categories, spends, t);
   const inThis = countable(spends, t);
-  const mine = skips.filter((s) => new Date(s.at).getMonth() === t.getMonth() && new Date(s.at).getFullYear() === t.getFullYear());
+  const mine = skips.filter((s) => s.amount > 0 && new Date(s.at).getMonth() === t.getMonth() && new Date(s.at).getFullYear() === t.getFullYear());
   const choices = useRepeatChoices((x) => x.choices);
   const debits = running(spends, t, choices).filter((u) => u.on.getMonth() === t.getMonth());
   const on = (d: number) => inThis.filter((s) => new Date(s.at).getDate() === d);
-  const sum = (d: number) => on(d).reduce((n, s) => n + s.amount, 0);
+  const sumOf = (list: { amount: number }[]) => list.reduce((n, s) => n + s.amount, 0);
+  // Money set aside for a day hasn't been spent, so it is never part of what the day cost.
+  const paid = (d: number) => sumOf(on(d).filter((s) => s.source !== 'plan'));
+  const aside = (d: number) => sumOf(on(d).filter((s) => s.source === 'plan'));
+  // The month's total counts money set aside as gone. Under the word "Spent" it would be a claim that isn't true yet.
+  const plans = sumOf(inThis.filter((s) => s.source === 'plan'));
+  const charge = (d: number) => sumOf(debits.filter((u) => u.on.getDate() === d));
   const rows = on(sel).sort((a, b) => b.at.localeCompare(a.at));
   const kept = mine.filter((s) => new Date(s.at).getDate() === sel);
   const due = debits.filter((u) => u.on.getDate() === sel);
@@ -41,7 +50,7 @@ export default function Calendar() {
   return (
     <Screen title={monthName(t, lang)}>
       <View style={{ flexDirection: 'row', gap: 32, paddingHorizontal: 4 }}>
-        <View><T size="small" color={c.sub}>{say.spent}</T><T w="s" style={{ fontSize: 20, lineHeight: 26 }}>{rupees(m.spent)}</T></View>
+        <View><T size="small" color={c.sub}>{say.spent}</T><T w="s" style={{ fontSize: 20, lineHeight: 26 }}>{rupees(m.spent - plans)}</T></View>
         <View><T size="small" color={c.sub}>{say.skipped}</T><T w="s" color={c.saved} style={{ fontSize: 20, lineHeight: 26 }}>{rupees(mine.reduce((n, s) => n + s.amount, 0))}</T></View>
       </View>
       <Card style={{ padding: 10 }}>
@@ -50,33 +59,41 @@ export default function Calendar() {
           {Array.from({ length: lead }, (_, i) => <View key={`b${i}`} style={{ width: `${100 / 7}%` }} />)}
           {Array.from({ length: total }, (_, i) => {
             const d = i + 1;
-            const n = sum(d);
+            const n = paid(d);
             const later = d > t.getDate();
             const unknown = d < from;
             const picked = d === sel;
             const level = n === 0 ? 0 : n < 400 ? 1 : n < 800 ? 2 : 3;
             const skipped = mine.some((s) => new Date(s.at).getDate() === d);
-            const debit = debits.some((u) => u.on.getDate() === d);
+            const held = aside(d);
+            const coming = d >= t.getDate() ? charge(d) : 0;
+            // A day still to come shows what is already spoken for. A day that has been shows what it cost.
+            const says = unknown ? ' ' : later ? (held + coming ? short(held + coming) : ' ') : short(n);
             return (
               <View key={d} style={{ width: `${100 / 7}%`, padding: 2 }}>
-                <Tap onPress={() => setSel(d)} accessibilityState={{ selected: picked }} accessibilityLabel={say.day({ date: new Date(t.getFullYear(), t.getMonth(), d), spent: later ? undefined : n, unknown, skipped, debit })} style={{ height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.ink : later || unknown ? 'transparent' : c.heat[level] }}>
+                <Tap onPress={() => setSel(d)} accessibilityState={{ selected: picked }} accessibilityLabel={[say.day({ date: new Date(t.getFullYear(), t.getMonth(), d), spent: later ? undefined : n, unknown, skipped, debit: false }), held ? p.asideDay(held) : '', coming ? p.chargeDay(coming) : ''].filter(Boolean).join(', ')} style={{ height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.ink : later || unknown ? 'transparent' : c.heat[level], borderWidth: held && !picked ? 1.5 : 0, borderColor: c.ink }}>
                   <T w="s" color={picked ? '#fff' : later || unknown ? c.sub : c.ink} style={{ fontSize: 14, lineHeight: 17 }}>{d}</T>
-                  <T color={picked ? '#fff' : c.sub} style={{ fontSize: 11, lineHeight: 14 }}>{later ? (debit ? say.due : ' ') : unknown ? ' ' : short(n)}</T>
+                  <T w={later ? 'm' : 'r'} color={picked ? '#fff' : c.ink} style={{ fontSize: 11, lineHeight: 14 }}>{says}</T>
                   {skipped ? <View style={{ position: 'absolute', top: 5, right: 5, width: 6, height: 6, borderRadius: 3, backgroundColor: picked ? '#fff' : c.saved }} /> : null}
+                  {coming ? <View style={{ position: 'absolute', top: 5, left: 5, width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: picked ? '#fff' : c.ink }} /> : null}
                 </Tap>
               </View>
             );
           })}
         </View>
       </Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 }}>
-        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.saved }} />
-        <T size="small" color={c.sub}>{say.legend}</T>
-      </View>
+      {/* Only the marks this month uses are explained. */}
+      {mine.length || plans || debits.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, paddingHorizontal: 4 }}>
+          {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.saved }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
+          {plans ? <View style={mark}><View style={{ width: 11, height: 11, borderRadius: 3, borderWidth: 1.5, borderColor: c.ink }} /><T size="small" color={c.sub}>{p.aside}</T></View> : null}
+          {debits.length ? <View style={mark}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink }} /><T size="small" color={c.sub}>{p.charge}</T></View> : null}
+        </View>
+      ) : null}
       <Card style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 8 }}>
           <T w="s">{say.heading(date)}</T>
-          <T w="s">{future || blank ? '' : rupees(sum(sel))}</T>
+          <T w="s">{future || blank ? '' : rupees(paid(sel))}</T>
         </View>
         {rows.map((s) => <SpendRow key={s.id} s={s} category={categories.find((k) => k.id === s.categoryId)} />)}
         {kept.map((s) => <SkipRow key={s.id} s={s} meta={say.savedFor(goalName(goal))} />)}

@@ -18,14 +18,13 @@ const write = (saved: Saved) => Promise.all(saved.map(([key, bytes]) => (bytes =
 
 /**
  * Opens the sample month from a real profile. Everything saved is copied aside first, byte for byte, and the sample
- * starts only once that copy is on the phone. A copy that is already waiting is never written over.
+ * starts only once that copy is on the phone.
  */
 export async function visitSample() {
+  // In the sample there is nothing of theirs to copy, and an older copy must not be written over with sample data.
   if (useStore.getState().demo) return;
-  if (!(await AsyncStorage.getItem(MINE))) {
-    const saved: Saved = await Promise.all(STORES.map(async (s) => [s.persist.getOptions().name!, await AsyncStorage.getItem(s.persist.getOptions().name!)] as [string, string | null]));
-    await AsyncStorage.setItem(MINE, JSON.stringify(saved));
-  }
+  const saved: Saved = await Promise.all(STORES.map(async (s) => [s.persist.getOptions().name!, await AsyncStorage.getItem(s.persist.getOptions().name!)] as [string, string | null]));
+  await AsyncStorage.setItem(MINE, JSON.stringify(saved));
   useStore.getState().resetDemo();
 }
 

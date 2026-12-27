@@ -11,7 +11,9 @@ export type Step =
   | { do: 'hold'; watch: Watch; until: string }
   | { do: 'set_aside'; item: string; amount: number; categoryId: string; on: string }
   /** Something they skipped, sent to the goal. Its budget is that much smaller till the month ends. */
-  | { do: 'save'; skipId: string; from: string; amount: number; goal: string };
+  | { do: 'save'; skipId: string; from: string; amount: number; goal: string }
+  /** What a finished month had left, sent to the goal. `month` is "2026-12", and each month is offered once. */
+  | { do: 'sweep'; month: string; amount: number; goal: string };
 
 export type Plan = {
   want: Want;

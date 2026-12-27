@@ -41,12 +41,11 @@ const en = {
   },
   helper: {
     promise: 'I only look up prices. Ordering and paying stay with you.',
-    groceriesNote: 'I’ll tell you when one is running low.',
   },
   add: {
     off: 'I can’t read statements or photos yet',
     offNote: 'Until that is switched on, tell me what you buy as you buy it and I’ll count it.',
-    tell: 'Tell me a spend',
+    tell: 'I’m about to buy something',
   },
   calendar: {
     aside: 'Money set aside',
@@ -97,12 +96,11 @@ const hi: PlacesCopy = {
   },
   helper: {
     promise: 'हम सिर्फ़ दाम देखते हैं। ऑर्डर और पेमेंट आप ही करते हैं।',
-    groceriesNote: 'कोई चीज़ ख़त्म होने वाली होगी तो बता देंगे।',
   },
   add: {
     off: 'स्टेटमेंट और फ़ोटो पढ़ना अभी चालू नहीं है',
     offNote: 'जब तक यह चालू नहीं होता, जो भी लें, लेते वक़्त बता दीजिए। हम उसे गिन लेंगे।',
-    tell: 'खर्च बताएँ',
+    tell: 'कुछ ख़रीदना है',
   },
   calendar: {
     aside: 'अलग रखे पैसे',
@@ -151,12 +149,11 @@ const mr: PlacesCopy = {
   },
   helper: {
     promise: 'आम्ही फक्त भाव बघतो. ऑर्डर आणि पेमेंट तुम्हीच करता.',
-    groceriesNote: 'एखादी गोष्ट संपत आली की सांगू.',
   },
   add: {
     off: 'स्टेटमेंट आणि फोटो वाचणं अजून सुरू नाही',
     offNote: 'ते सुरू होईपर्यंत, काही घेताना सांगा. आम्ही ते मोजू.',
-    tell: 'खर्च सांगा',
+    tell: 'काहीतरी घ्यायचंय',
   },
   calendar: {
     aside: 'बाजूला ठेवलेले पैसे',

@@ -126,7 +126,7 @@ export default function Helper() {
       {/* What they buy again and again is one basket, so it is one card with one thing to do. */}
       {often.length ? (
         <Card style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 }}>
-          <View style={{ gap: 2, paddingBottom: 6 }}><T w="s" size="big" accessibilityRole="header">{t.page.often}</T><Note>{h.groceriesNote}</Note></View>
+          <View style={{ gap: 2, paddingBottom: 6 }}><T w="s" size="big" accessibilityRole="header">{t.page.often}</T><Note>{t.page.oftenNote}</Note></View>
           {often.map((r) => {
             const title = first(productName(r.item.query, lang));
             const off = jobs.stopped.includes(r.key);

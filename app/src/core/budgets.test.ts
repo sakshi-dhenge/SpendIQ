@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { firstBudgets, goalThisMonth } from './budgets.ts';
+import { firstBudgets, goalThisMonth, guessed } from './budgets.ts';
 import { seedCategories } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -10,6 +10,15 @@ const paid = (daysAgo: number, categoryId: string, amount: number, repeats = fal
 const limits = (spends: Spend[], month: Partial<Parameters<typeof firstBudgets>[2]> = {}) =>
   firstBudgets(seedCategories, spends, { bills: 0, goal: 0, ...month }, now).map((c) => c.limit);
 const total = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
+
+test('budgets nobody chose are ours, until a salary, a payment or a changed limit makes them theirs', () => {
+  const l = { demo: false, profile: { monthlyPay: 0 }, spends: [] as Spend[], categories: firstBudgets(seedCategories, [], { bills: 0, goal: 0 }, now) };
+  assert.equal(guessed(l), true);
+  assert.equal(guessed({ ...l, demo: true }), false);
+  assert.equal(guessed({ ...l, profile: { monthlyPay: 40000 } }), false);
+  assert.equal(guessed({ ...l, spends: [paid(1, 'food', 200)] }), false);
+  assert.equal(guessed({ ...l, categories: l.categories.map((c, i) => (i ? c : { ...c, limit: 5500 })) }), false);
+});
 
 test('four weeks of their own payments replace the defaults, and only where they show something', () => {
   const twoMonths = [paid(60, 'food', 7000), paid(20, 'food', 6900), paid(10, 'shopping', 1100), paid(5, 'food', 9000, true), paid(3, 'other', 20000)];

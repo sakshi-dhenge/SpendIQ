@@ -50,8 +50,7 @@ test('with no goal, every card, question, answer and nudge stands without one, i
       const at = new Date(tomorrow(0).getTime() + (h - 24) * 3_600_000);
       for (const ledger of [l, { ...l, skips: [], wishes: [] }]) {
         const cards = nowCards(ledger, at);
-        assert.ok(cards.length, `Home has no card at ${h}`);
-        assert.ok(cards.every((k) => k.kind !== 'milestone' && !(k.action?.do.kind === 'open' && k.action.do.route === '/goal')));
+        assert.ok(cards.every((k) => k.about !== 'goal'));
         lines.push(...cards.flatMap((k) => [k.why, k.title, k.body]), ...ideasFor(ledger, at));
       }
     }

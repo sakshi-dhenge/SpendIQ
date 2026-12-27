@@ -1,9 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { dayPart, nowCards } from '../brain/now.ts';
+import { dayPart, homeCards, type NowCard } from '../brain/now.ts';
+import { guessed } from '../core/budgets.ts';
 import { dayName, longDate, rupees } from '../core/format.ts';
-import { jobCards } from '../core/jobs.ts';
 import { goalState, hasGoal, missingStart, monthState } from '../core/money.ts';
 import { keptForGoal, monthOf, type MonthDay } from '../core/month.ts';
 import type { Spend } from '../core/types.ts';
@@ -18,11 +18,12 @@ import { planCopy } from '../i18n/plan.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { GoalPicture } from '../moment/GoalPicture.tsx';
+import { useDid, world } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Amount, Bar, Card, CategoryBadge, T, Tap } from '../ui/kit.tsx';
+import { Amount, Bar, Button, Card, CategoryBadge, T, Tap } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const BIG = { fontSize: 60, lineHeight: 66, letterSpacing: -2.6 } as const;
@@ -36,8 +37,15 @@ export default function Home() {
   const t = useNow();
   const repeats = useRepeatFacts(t);
   const jobs = useJobs();
-  const cards = useMemo(() => [...nowCards({ ...s, ...repeats }, t), ...jobCards(jobs, s, t)].sort((a, b) => b.score - a.score), [s, repeats, jobs, t.getTime()]);
-  const question = useHomeQuestion(cards, t);
+  const did = useDid();
+  const found = useMemo(() => homeCards({ ...world(), ...repeats }, t), [s, repeats, jobs, did, t.getTime()]);
+  /** A smaller card they tapped takes the lead, so its answers are there. */
+  const [picked, setPicked] = useState<string>();
+  const all = [...(found.lead ? [found.lead] : []), ...found.also];
+  const lead = all.find((k) => k.id === picked) ?? found.lead;
+  const others = all.filter((k) => k !== lead);
+  const [back, setBack] = useState<{ undo: () => void }>();
+  const question = useHomeQuestion(found.lead ? [found.lead] : [], t);
   const total = monthState(s.categories, s.spends, t);
   const unsure = missingStart(s, t);
   const month = useMemo(() => monthOf({ categories: s.categories, spends: s.spends, skips: s.skips, knownFrom: unsure ? s.joinedOn : undefined }, t), [s.categories, s.spends, s.skips, s.joinedOn, unsure, t.getTime()]);
@@ -46,6 +54,7 @@ export default function Home() {
 
   const on = read && new Date(t.getFullYear(), t.getMonth(), read.day);
   const over = total.left < 0;
+  const noPlan = guessed(s);
   // The start of the month is missing, so no amount for today can be called comfortable yet.
   const [amount, after] = on && read.when !== 'today'
     ? read.when === 'past' ? [read.spent, read.unknown ? '' : say.spentOn(on)] : [read.has, say.aheadOn(on)]
@@ -58,16 +67,27 @@ export default function Home() {
     <Screen bg={AIR[dayPart(t)]} pinned={<AskHint />}>
       <View style={{ paddingHorizontal: 6, paddingTop: 10 }}>
         <T color={c.sub} style={{ fontSize: 14 }}>{`${dayName(t, lang)}, ${longDate(t, lang)}`}</T>
+        {noPlan ? (
+          <View style={{ gap: 14, paddingTop: 6, paddingBottom: 10 }}>
+            <View style={{ gap: 4 }}>
+              <T w="s" accessibilityRole="header" style={{ fontSize: 30, lineHeight: 38, letterSpacing: -0.9 }}>{say.start.title}</T>
+              <T color={c.sub} style={{ fontSize: 16, lineHeight: 23 }}>{say.start.text}</T>
+            </View>
+            <Button label={say.start.action} onPress={() => router.push('/setup?step=2')} />
+          </View>
+        ) : <>
         <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2, flexWrap: 'wrap' }}>
           {on ? <T w="s" style={BIG}>{rupees(amount)}</T> : <Amount value={amount} w="s" style={BIG} color={over ? c.low : c.ink} />}
           <T color={c.sub} style={{ fontSize: 17, lineHeight: 24 }}>{after}</T>
         </View>
         <T color={c.sub} style={{ fontSize: 14 }}>{under}</T>
         <MonthDays days={month.days} label={say.drawing(month.today.left, total.spent)} onRead={setRead} />
+        </>}
       </View>
-      {question === 'lead' || !cards[0] ? null : <Lead card={cards[0]} />}
+      {(question === 'lead' && !picked) || !lead ? null : <Lead key={lead.id} card={lead} onDone={(undo) => { setPicked(undefined); setBack(undo && { undo }); }} />}
+      {back ? <Tap onPress={() => { back.undo(); setBack(undefined); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T w="m">{planCopy[lang].undo}</T></Tap> : null}
       {question ? <Question now={t} /> : null}
-      <Card style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+      {noPlan ? null : <Card style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         <View accessibilityLabel={say.budgets}>
           {month.today.parts.map(({ id, today, monthLeft, fraction }, i) => {
             const k = s.categories.find((x) => x.id === id)!;
@@ -89,9 +109,9 @@ export default function Home() {
             );
           })}
         </View>
-      </Card>
+      </Card>}
       <Goal now={t} />
-      <Also cards={question === 'lead' ? cards.slice(0, 2) : cards.slice(1, 3)} />
+      <Also cards={question === 'lead' && !picked ? all.slice(0, 2) : others} onPick={(k: NowCard) => setPicked(k.id)} />
     </Screen>
   );
 }
