@@ -112,7 +112,7 @@ const en = {
     lateWhy: (late: number, all: number, n: number, of: number) => `${rupees(late)} of ${rupees(all)}, across ${n} of ${of} food spends.`,
     weekend: 'You shop mostly at weekends',
     weekendWhy: (n: number, of: number) => `${n} of ${of} shopping spends were on a Saturday or Sunday.`,
-    skipper: (w?: W) => `You’re good at skipping ${w?.inline ?? 'this'}`,
+    skipper: (w?: W) => `You hold back well on ${w?.inline ?? 'this'}`,
     skipperWhy: (n: number, of: number) => `${n} of your ${of} skips so far.`,
   },
   /** `after` completes the big number above it. */

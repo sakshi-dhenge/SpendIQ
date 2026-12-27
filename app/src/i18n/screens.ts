@@ -44,7 +44,7 @@ const en = {
     spent: (n: number) => `${rupees(n)} spent`,
   },
   spend: {
-    from: { sms: 'from message', statement: 'from statement', upi_lite: 'from UPI Lite', receipt: 'from receipt', voice: 'from voice', manual: 'from typed', moment: 'from you told me', plan: 'set aside' } as Record<Spend['source'], string>,
+    from: { sms: 'from message', statement: 'from statement', upi_lite: 'from UPI Lite', receipt: 'from receipt', voice: 'you said it', manual: 'typed in', moment: 'you told me', plan: 'set aside' } as Record<Spend['source'], string>,
   },
   calendar: {
     spent: 'Spent',
