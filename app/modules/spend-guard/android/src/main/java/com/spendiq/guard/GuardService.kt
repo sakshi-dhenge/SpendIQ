@@ -28,7 +28,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONException
 
 class GuardService : Service() {
   companion object {
@@ -50,17 +49,12 @@ class GuardService : Service() {
   private val lock by lazy { requireNotNull(getSystemService(KeyguardManager::class.java)) }
   private var config: GuardConfig? = null
 
-  /** A config saved by an older version may not parse. The app writes a new one when it next opens. */
-  private fun readConfig() = try {
-    prefs.getString(CONFIG, null)?.let(::GuardConfig)
-  } catch (error: JSONException) {
-    Log.w("SpendGuard", "Saved config is unreadable", error)
-    null
-  }
+  private var lastWidget: WidgetState? = null
 
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
     if (key == CONFIG) {
       config = readConfig()
+      lastWidget = config?.widget()
       overlay.refresh(config)
       live.refresh(config)
     }
@@ -70,9 +64,16 @@ class GuardService : Service() {
     override fun onReceive(context: Context, intent: Intent) {
       when (intent.action) {
         Intent.ACTION_SCREEN_OFF -> suspendPolling()
-        Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+        Intent.ACTION_TIME_TICK, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED,
+        Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_USER_PRESENT -> {
+          if (intent.action == Intent.ACTION_TIME_TICK && !power.isInteractive) return
+          val current = config?.widget()
+          if (intent.action == Intent.ACTION_TIME_TICK && current == lastWidget) return
+          lastWidget = current
+          BudgetWidget.refresh(context, config)
+          if (intent.action == Intent.ACTION_USER_PRESENT) startPolling()
           live.refresh(config)
-          overlay.refresh(config)
+          if (intent.action != Intent.ACTION_TIME_TICK) overlay.refresh(config)
         }
         else -> startPolling()
       }
@@ -86,6 +87,7 @@ class GuardService : Service() {
     config = readConfig()
     prefs.registerOnSharedPreferenceChangeListener(changes)
     ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
+      addAction(Intent.ACTION_TIME_TICK)
       addAction(Intent.ACTION_DATE_CHANGED)
       addAction(Intent.ACTION_TIME_CHANGED)
       addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -169,7 +171,7 @@ class GuardService : Service() {
             val moment = pkg == packageName && event.className == MOMENT_ACTIVITY
             val active = config ?: continue
             val category = active.watched[pkg]?.takeIf(active.pills::containsKey)
-            when (tracker.resumed(pkg, category != null, moment)) {
+            when (tracker.resumed(pkg, category != null, moment, pkg in active.payments, event.timeStamp)) {
               ForegroundTracker.Change.ENTER -> show(pkg, requireNotNull(category), active)
               ForegroundTracker.Change.LEAVE -> hide()
               // The card is open, so the amount above it has done its job.
@@ -201,7 +203,7 @@ class GuardService : Service() {
   }
 
   private fun show(pkg: String, category: String, config: GuardConfig) {
-    val pill = config.pills[category] ?: return hide()
+    val pill = config.livePill(category) ?: return hide()
     if (LiveBudget.available(this)) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
   }

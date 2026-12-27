@@ -7,11 +7,13 @@ import type { Lang } from '../core/types.ts';
 import { useNudgeSettings } from '../features/NudgeSettings.tsx';
 import { Fold } from '../features/start/Fold.tsx';
 import { comeBack, useVisiting, visitSample } from '../features/start/visit.ts';
+import { usePinWidget } from '../guard/usePinWidget.ts';
 import { factLine } from '../i18n/about.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { widgetCopy } from '../i18n/widget.ts';
 import { useAbout } from '../state/about.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
@@ -45,6 +47,7 @@ const Group = ({ title, rows }: { title: string; rows: Line[] }) => (
 export default function More() {
   const s = useStore();
   const { lang, copy } = useCopy();
+  const pin = usePinWidget('check');
   const say = copy.more;
   const p = placesCopy[lang].more;
   const know = knowCopy[lang];
@@ -99,6 +102,7 @@ export default function More() {
 
       <Group title={p.how} rows={[
         { icon: 'target', ...p.pay, onPress: go('/setup?step=2') },
+        ...(pin ? [{ icon: 'home' as const, ...widgetCopy[lang].pin, onPress: pin }] : []),
         { icon: 'phone', ...say.permissions, onPress: go('/setup?step=5') },
       ]} />
       <Card style={{ paddingHorizontal: 16 }}>

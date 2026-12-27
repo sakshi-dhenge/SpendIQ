@@ -40,4 +40,15 @@ class ForegroundTrackerTest {
     assertEquals(ENTER, tracker.resumed("otherFood", true))
     assertEquals(NONE, tracker.resumed("otherFood", true))
   }
+
+  @Test fun payingHidesTheAlertButReturningWithinThreeMinutesDoesNotRepeatIt() {
+    tracker.resumed("food", true)
+    assertEquals(LEAVE, tracker.resumed("pay", false, payment = true, at = 1000))
+    assertEquals(NONE, tracker.resumed("pay", false, payment = true, at = 90000))
+    assertEquals(NONE, tracker.resumed("food", true, at = 180999))
+    tracker.resumed("pay", false, payment = true, at = 200000)
+    assertEquals(ENTER, tracker.resumed("food", true, at = 380001))
+    tracker.resumed("pay", false, payment = true, at = 400000)
+    assertEquals(ENTER, tracker.resumed("shop", true, at = 400500))
+  }
 }

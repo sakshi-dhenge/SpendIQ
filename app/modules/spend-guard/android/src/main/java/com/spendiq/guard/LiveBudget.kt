@@ -1,5 +1,6 @@
 package com.spendiq.guard
 
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -10,6 +11,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
+import android.os.Bundle
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -51,11 +53,11 @@ internal class LiveBudget(private val context: Context) {
         setShowBadge(false)
       }
     )
-    fun card(buying: Boolean = false, typing: Boolean = false) = PendingIntent.getActivity(
-      context, if (typing) 2 else if (buying) 1 else 0,
+    fun card(buying: Boolean = false) = PendingIntent.getActivity(
+      context, if (buying) 1 else 0,
       Intent().setClassName(context, MOMENT_ACTIVITY)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying).putExtra("typing", typing),
+        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val color = if (pill.warning) 0xffb35c00.toInt() else 0xff111413.toInt()
@@ -83,7 +85,9 @@ internal class LiveBudget(private val context: Context) {
       .setCategory(NotificationCompat.CATEGORY_STATUS)
       .setContentIntent(card())
       .addAction(0, pill.action, card(buying = true))
-      .addAction(0, pill.typeAction, card(typing = true))
+      .addAction(0, pill.notNow, PendingIntent.getActivity(
+        context, 2, Intent(context, NotNowActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+      ))
       .setTimeoutAfter(if (forMillis > 0) minOf(forMillis, remaining) else remaining)
     if (allowed(context)) {
       try {
@@ -103,7 +107,7 @@ internal class LiveBudget(private val context: Context) {
     if (!supported()) return
     val pkg = showing ?: return
     val category = config?.watched?.get(pkg) ?: return hide()
-    val pill = config.pills[category] ?: return hide()
+    val pill = config.livePill(category) ?: return hide()
     if (manager.activeNotifications.any { it.id == ID }) show(pkg, category, pill) else showing = null
   }
 
@@ -128,5 +132,15 @@ internal class LiveBudget(private val context: Context) {
         })
       }
     }
+  }
+}
+
+/** A notification action must open an activity directly. The preview has no guard watching for a return home. */
+class NotNowActivity : Activity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    LiveBudget(this).hide()
+    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    finish()
   }
 }

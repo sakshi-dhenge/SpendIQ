@@ -88,9 +88,12 @@ class SpendGuardModule : Module() {
     }
 
     AsyncFunction("configure") { json: String ->
-      GuardConfig(json) // Validate before replacing the last usable configuration.
+      val config = GuardConfig(json) // Validate before replacing the last usable configuration.
       check(context.guardPrefs().edit().putString(CONFIG, json).commit()) { "Cannot save guard config" }
+      BudgetWidget.refresh(context, config)
     }
+
+    AsyncFunction("pinWidget") { mode: String -> BudgetWidget.pin(context, mode) }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("start") { enable: Boolean ->
       if (!enable && !context.guardPrefs().getBoolean(ENABLED, true)) return@AsyncFunction
@@ -114,7 +117,7 @@ class SpendGuardModule : Module() {
       val config = GuardConfig(requireNotNull(context.guardPrefs().getString(CONFIG, null)))
       val pkg = config.watched.entries.firstOrNull { it.value == categoryId }?.key ?: context.packageName
       dismissPreview()
-      val pill = config.pills[categoryId] ?: return@AsyncFunction
+      val pill = config.livePill(categoryId) ?: return@AsyncFunction
       if (LiveBudget.available(context)) {
         // Phones hide an app's own live updates while it is open, so step aside to let the person see it.
         LiveBudget(context).show(pkg, categoryId, pill, forMillis = 20_000)

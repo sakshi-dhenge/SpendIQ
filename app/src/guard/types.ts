@@ -30,7 +30,21 @@ export type Pill = {
   icon: CategoryIcon;
 };
 
+export type WidgetNote = {
+  /** Local minutes, inclusive start and exclusive end. Newest eligible note first. */
+  from: number; until: number; categoryId: string;
+  quote: string; by: string; detail: string;
+};
+
+export type WidgetDay = {
+  kind: 'today' | 'over' | 'plan' | 'kept';
+  amount: string; caption: string; detail: string; headline?: string;
+  today: number; bars: number[]; kept: number[];
+  notes: WidgetNote[];
+};
+
 export type GuardConfig = {
+  widget?: WidgetDay[];
   watched: { pkg: string; categoryId: string }[];
   /** Local midnight, in epoch milliseconds, of the day `days[0]` belongs to. */
   from: number;
@@ -44,6 +58,8 @@ export type GuardConfig = {
 };
 
 export interface Guard {
+  /** Check availability, or ask the launcher to add it after a tap. */
+  pinWidget?(mode: 'check' | 'offer' | 'pin'): Promise<boolean>;
   readonly platform: 'android' | 'ios' | 'web';
   permissions(): Promise<Record<GuardPermission, PermissionState>>;
   /** Opens the system prompt or settings page. Resolves when the user returns to the app. */

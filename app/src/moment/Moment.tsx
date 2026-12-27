@@ -13,8 +13,10 @@ import { isWorthIt } from '../core/worth.ts';
 import type { Intent } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { NoteLines, useNoteHere } from '../features/Note.tsx';
+import { usePinWidget } from '../guard/usePinWidget.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
+import { widgetCopy } from '../i18n/widget.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
@@ -55,7 +57,7 @@ type Step =
 const Title = ({ children }: { children: string }) => <T w="s" size="h1" color={night.ink}>{children}</T>;
 const Note = ({ children }: { children: string }) => <T color={night.sub} style={{ fontSize: 14, lineHeight: 20 }}>{children}</T>;
 
-/** Skips the first question, for someone who already said on the notification that they are buying, or that they'd rather type. */
+/** Skips the first question when they have already chosen how to enter a purchase. */
 export type MomentStart = 'buy' | 'type';
 
 /** `onLeaveApp` takes them out of the shopping app underneath. Without one, the card was opened from inside SpendIQ. */
@@ -65,6 +67,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const live = coach.mode === 'live';
   const canTalk = live || demo;
   const [step, setStep] = useState<Step>({ s: 'open' });
+  const pin = usePinWidget(step.s === 'done' && step.how === 'skip' && 'offer');
   const [draft, setDraft] = useState('');
   const [words, setWords] = useState(0);
   /** What was changed after the choice: money sent to the goal, or lent by another budget. */
@@ -281,7 +284,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     );
     below = (
       <>
-        {today.plan ? <Note>{copy.enjoyPlan}</Note> : own.note ? <NoteLines note={own.note} /> : late ? (
+        {own.note ? <NoteLines note={own.note} /> : today.plan ? <Note>{copy.enjoyPlan}</Note> : late ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: night.low }} />
             <T color={night.ink} style={{ flex: 1, fontSize: 14 }}>{late}</T>
@@ -522,6 +525,9 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
                 <Strip mode={strip} width={inner} levels={live ? ear.levels : undefined} labels={strip.m === 'days' ? labels(strip.days) : undefined} still={reduced} />
               </Animated.View>
               {below ? <Rise key={`${at}-below`} still={reduced} gap={GAP}>{below}</Rise> : null}
+              {pin ? <Tap onPress={pin} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                <T size="small" color={night.sub}>{widgetCopy[profile.lang].pin.title}</T>
+              </Tap> : null}
             </Animated.View>
           ) : null}
         </Animated.View>
