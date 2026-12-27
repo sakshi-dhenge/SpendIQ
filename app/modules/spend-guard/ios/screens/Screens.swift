@@ -7,7 +7,7 @@ final class Screens: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "com.spendiq.app")
   private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
-  private let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+  private let shop = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
   private var step = 0
   private let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS_DIR"]!)
 
@@ -106,12 +106,9 @@ final class Screens: XCTestCase {
     save("two-1-minimal")
   }
 
-  /// Makes the real automation the way the setup page explains it, with Maps standing in for a shop, then runs it
+  /// Makes the real automation the way the setup page explains it, with Files standing in for a shop, then runs it
   /// while SpendIQ is closed. The names are the ones iOS 27 shows.
   func testShortcuts() throws {
-    maps.launch()
-    first(springboard, ["Allow While Using App"])?.tap()
-    maps.terminate()
     openSampleMonth()
     pause(3)
     app.terminate()
@@ -124,7 +121,7 @@ final class Screens: XCTestCase {
       choose("New Shortcut")
       // A phone with Apple Intelligence first offers to write the shortcut for you.
       first(shortcuts, ["Editor"])?.tap()
-      for name in ["Automation", "App", "App", "Maps"] { choose(name) }
+      for name in ["Automation", "App", "App", "Files"] { choose(name) }
       if findsAction() { break }
     }
     for name in ["Show my budget", "Budget", "Food budget"] { choose(name) }
@@ -144,13 +141,11 @@ final class Screens: XCTestCase {
     pause(100)
     XCUIDevice.shared.press(.home)
     pause(2)
-    XCUIDevice.shared.press(.home)
-    pause(2)
-    let icon = springboard.icons.matching(identifier: "Maps").allElementsBoundByIndex.first { $0.isHittable && $0.frame.width < 100 }
-    if let icon { icon.tap() } else { maps.activate() }
+    let icon = springboard.icons["Files"].firstMatch
+    if icon.isHittable { icon.tap() } else { shop.activate() }
     // Not checked, because the simulator may never report that an app was opened. Look at the picture.
     let shown = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "₹840")).firstMatch.waitForExistence(timeout: 30)
-    save("shortcuts-maps-opened-\(shown ? "shown" : "not-shown")")
+    save("shortcuts-shop-opened-\(shown ? "shown" : "not-shown")")
   }
 
   private func findsAction() -> Bool {
