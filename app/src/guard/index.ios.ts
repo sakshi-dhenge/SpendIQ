@@ -1,10 +1,11 @@
-import { requireNativeModule } from 'expo';
+import { requireOptionalNativeModule } from 'expo';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 import type { Guard, PermissionState } from './types.ts';
 
-const native = requireNativeModule<{
+/** Missing in Expo Go, which has none of our Swift. There the app runs without the Dynamic Island. */
+const native = requireOptionalNativeModule<{
   configure(json: string): Promise<void>;
   liveAllowed(): Promise<boolean>;
   preview(categoryId: string): Promise<void>;
@@ -20,8 +21,8 @@ const notificationsAllowed = () =>
   ]);
 
 const permissions: Guard['permissions'] = async () => {
-  const [live, microphone, notifications] = await Promise.all([native.liveAllowed(), getRecordingPermissionsAsync(), notificationsAllowed()]);
-  return { usage: 'unavailable', live: state(live), overlay: 'unavailable', microphone: state(microphone.granted), notifications: state(notifications), messages: 'unavailable' };
+  const [live, microphone, notifications] = await Promise.all([native?.liveAllowed(), getRecordingPermissionsAsync(), notificationsAllowed()]);
+  return { usage: 'unavailable', live: live === undefined ? 'unavailable' : state(live), overlay: 'unavailable', microphone: state(microphone.granted), notifications: state(notifications), messages: 'unavailable' };
 };
 
 /** iOS never tells an app which app is open. The owner's Shortcuts automation runs "Show my budget" instead. */
@@ -35,11 +36,11 @@ export const guard: Guard = {
     if (!r?.granted && r?.canAskAgain !== true) await Linking.openSettings();
     return r ? state(r.granted) : (await permissions())[p];
   },
-  configure: (config) => native.configure(JSON.stringify(config)),
+  configure: async (config) => native?.configure(JSON.stringify(config)),
   start: async () => {},
   stop: async () => {},
   isRunning: async () => false,
-  preview: (categoryId) => native.preview(categoryId),
+  preview: async (categoryId) => native?.preview(categoryId),
   closeMoment: async () => {},
   messagesSince: async () => [],
   onInboxChanged: () => () => {},

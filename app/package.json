@@ -43,6 +43,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "web": "expo start --web",
+    "go": "expo start --go",
     "android": "expo run:android",
     "iphone": "expo run:ios --configuration Release --device",
     "test": "node --test 'src/**/*.test.ts'",
