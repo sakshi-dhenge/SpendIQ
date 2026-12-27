@@ -1,4 +1,4 @@
-import { countable, dayKey, dayTotals, toGoal, type Today } from './money.ts';
+import { countable, dayKey, dayTotals, type Today } from './money.ts';
 import type { Category, Skip, Spend } from './types.ts';
 
 export type Planned = { item: string; amount: number; categoryId: string };
