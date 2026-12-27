@@ -89,7 +89,7 @@ export default function Calendar() {
                   </View>
                   {skipped || coming ? (
                     <View style={{ position: 'absolute', bottom: 0, flexDirection: 'row', gap: 3 }}>
-                      {skipped ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.ink }} /> : null}
+                      {skipped ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.saved }} /> : null}
                       {coming ? <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: c.ink }} /> : null}
                     </View>
                   ) : null}
@@ -103,7 +103,7 @@ export default function Calendar() {
       {/* Only the marks this month uses are explained. */}
       {mine.length || plans || debits.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16, rowGap: 4, paddingHorizontal: 4 }}>
-          {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
+          {mine.length ? <View style={mark}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.saved }} /><T size="small" color={c.sub}>{say.legend}</T></View> : null}
           {plans ? <View style={mark}><View style={{ width: 11, height: 11, borderRadius: 3, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.ink }} /><T size="small" color={c.sub}>{p.aside}</T></View> : null}
           {debits.length ? <View style={mark}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink }} /><T size="small" color={c.sub}>{p.charge}</T></View> : null}
         </View>

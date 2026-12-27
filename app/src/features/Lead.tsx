@@ -79,6 +79,9 @@ const ICON: Record<NowCard['kind'], IconName> = { after_plan: 'calendar', plan_d
 const goes = (k: NowCard) => !!k.action && k.action.do.kind !== 'do' && !k.choices && !k.charge && !('job' in k);
 const opens = (k: NowCard) => !!(k.action || k.choices);
 
+/** A row says one thing. The rest waits until it is the big card. */
+const brief = (body: string) => body.split(/(?<=[.।]) /)[0];
+
 export function Also({ cards, onPick }: { cards: NowCard[]; /** A card with answers of its own can't be settled by one tap on a row. */ onPick: (card: NowCard) => void }) {
   if (!cards.length) return null;
   return (
@@ -88,8 +91,7 @@ export function Also({ cards, onPick }: { cards: NowCard[]; /** A card with answ
           <Badge icon={ICON[k.kind]} bg={k.tone === 'saved' ? c.savedSoft : c.page} fg={k.tone === 'saved' ? c.saved : c.ink} />
           <View style={{ flex: 1 }}>
             <T w="m">{k.title}</T>
-            {k.kind === 'debit' ? <T size="small" color={c.sub}>{k.why}</T> : null}
-            <T size="small" color={c.sub} numberOfLines={2}>{k.body}</T>
+            <T size="small" color={c.sub} numberOfLines={2}>{k.kind === 'debit' ? k.why : brief(k.body)}</T>
           </View>
           {opens(k) ? <Icon name="next" size={18} color={c.sub} /> : null}
         </Tap>

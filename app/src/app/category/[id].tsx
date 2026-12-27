@@ -48,7 +48,7 @@ export default function CategoryScreen() {
       ) : null}
       <Card style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
         <T w="s" style={{ paddingBottom: 8 }}>{rows.length ? say.spends(rows.length) : say.none}</T>
-        {rows.map((s) => <SpendRow key={s.id} s={s} category={k} withDate />)}
+        {rows.map((s) => <SpendRow key={s.id} s={s} withDate plain />)}
       </Card>
     </Screen>
   );

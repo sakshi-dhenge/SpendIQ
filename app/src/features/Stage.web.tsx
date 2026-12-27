@@ -58,7 +58,7 @@ export function Stage({ children }: { children: ReactNode }) {
           <View style={{ flex: 1, borderRadius: 46, overflow: 'hidden', backgroundColor: c.page }}>
             <SafeAreaInsetsContext.Provider value={INSETS}>{children}</SafeAreaInsetsContext.Provider>
             <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44, opacity: covered ? 0 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 26 }}>
-              <T w="s" style={{ fontSize: 14 }}>{clockDigits(t)}</T>
+              <T w="s" style={{ fontSize: 14, opacity: shopping ? 0 : 1 }}>{clockDigits(t)}</T>
               <View style={{ width: 24, height: 12, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink, padding: 1.5 }}><View style={{ width: '72%', height: '100%', borderRadius: 1.5, backgroundColor: c.ink }} /></View>
             </View>
             <View pointerEvents="none" style={{ position: 'absolute', top: 17, left: 188, width: 14, height: 14, borderRadius: 7, backgroundColor: '#0b0d0f', borderWidth: 3, borderColor: '#1b2025' }} />

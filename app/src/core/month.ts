@@ -57,7 +57,3 @@ export function monthOf(l: { categories: Category[]; spends: Spend[]; skips: Ski
     }),
   };
 }
-
-/** What skipping sent to the goal this month. */
-export const keptForGoal = (skips: Skip[], now: Date) =>
-  skips.filter((s) => { const d = new Date(s.at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).reduce((n, s) => n + toGoal(s), 0);

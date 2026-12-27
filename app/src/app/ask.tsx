@@ -237,7 +237,7 @@ export default function Ask() {
   );
   const typing = (
     <View style={{ gap: 8, paddingTop: 12 }}>
-      {ideas.filter((x) => x !== asked).slice(0, 3).map((x) => (
+      {ideas.filter((x) => x !== asked).slice(0, a || left ? 1 : 3).map((x) => (
         <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, paddingVertical: 10, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
       ))}
       <View style={{ marginTop: 14 }}>{composer}</View>
@@ -288,7 +288,7 @@ export default function Ask() {
           </View>
         ) : (
           <>
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 24 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 24, justifyContent: asked || listening || left ? 'flex-start' : 'flex-end' }}>
               {heading}
               {listening ? <VoiceBars active={hearing && !reduced} levels={live ? ear.levels : undefined} /> : null}
               {note && !listening && !a ? <T color={night.sub} accessibilityLiveRegion="polite">{note}</T> : null}

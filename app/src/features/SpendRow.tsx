@@ -16,7 +16,8 @@ import { Chips } from './start/Rows.tsx';
 
 const box = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderColor: c.line } as const;
 
-export function SpendRow({ s, category, withDate }: { s: Spend; category?: Category; withDate?: boolean }) {
+/** `plain` leaves the picture out, for a list where every row would have the same one. */
+export function SpendRow({ s, category, withDate, plain }: { s: Spend; category?: Category; withDate?: boolean; plain?: boolean }) {
   const { lang, copy } = useCopy();
   const share = useStore((x) => x.share);
   const still = useReducedMotion();
@@ -25,7 +26,7 @@ export function SpendRow({ s, category, withDate }: { s: Spend; category?: Categ
   const d = new Date(s.at);
   const inside = (
     <>
-      {category ? <CategoryBadge icon={category.icon} /> : looseBadge(s)}
+      {plain ? null : category ? <CategoryBadge icon={category.icon} /> : looseBadge(s)}
       <View style={{ flex: 1 }}>
         <T w="m" numberOfLines={1}>{s.source === 'plan' ? s.merchant : placeFor(s)?.name ?? s.merchant}</T>
         <T size="small" color={c.sub}>{[s.item, withDate && shortDate(d, lang), s.source !== 'plan' && clock(d, lang), !s.item && copy.spend.from[s.source]].filter(Boolean).join(', ')}</T>
@@ -43,7 +44,7 @@ export function SpendRow({ s, category, withDate }: { s: Spend; category?: Categ
         <View style={{ marginLeft: -4, transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View>
       </Tap>
       <Fold open={open} still={still}>
-        <View style={{ paddingLeft: 48, paddingBottom: 14, gap: 8 }}>
+        <View style={{ paddingLeft: plain ? 0 : 48, paddingBottom: 14, gap: 8 }}>
           <T size="small" color={c.sub}>{know.whoShared}</T>
           <Chips quiet value={s.shared.people} options={[1, 2, 3, 4].map((n) => [n, know.people(n)])} onPick={(n) => share(s.id, n)} />
         </View>
@@ -52,9 +53,9 @@ export function SpendRow({ s, category, withDate }: { s: Spend; category?: Categ
   );
 }
 
-export const SkipRow = ({ s, meta }: { s: Skip; meta: string }) => (
+export const SkipRow = ({ s, meta, plain }: { s: Skip; meta: string; plain?: boolean }) => (
   <View style={box}>
-    <SavedBadge />
+    {plain ? null : <SavedBadge />}
     <View style={{ flex: 1 }}>
       <T w="m" numberOfLines={1}>{s.item}</T>
       <T size="small" color={c.sub}>{meta}</T>

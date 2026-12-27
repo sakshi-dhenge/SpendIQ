@@ -74,7 +74,6 @@ internal class LiveBudget(private val context: Context) {
       .setContentTitle(pill.title)
       .setContentText(pill.detail)
       .setShortCriticalText(pill.short)
-      .setVisibility(NotificationCompat.VISIBILITY_SECRET)
       .setOngoing(true)
       .setStyle(NotificationCompat.ProgressStyle()
         .addProgressSegment(NotificationCompat.ProgressStyle.Segment(100).setColor(color))

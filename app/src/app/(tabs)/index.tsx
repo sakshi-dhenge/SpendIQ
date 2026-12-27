@@ -5,7 +5,7 @@ import { dayPart, homeCards, type NowCard } from '../../brain/now.ts';
 import { guessed } from '../../core/budgets.ts';
 import { dayName, longDate, rupees } from '../../core/format.ts';
 import { goalState, hasGoal, missingStart, monthState } from '../../core/money.ts';
-import { keptForGoal, monthOf, type MonthDay } from '../../core/month.ts';
+import { monthOf, type MonthDay } from '../../core/month.ts';
 import type { Spend } from '../../core/types.ts';
 import { AskHint } from '../../features/AskHint.tsx';
 import { Also, Lead } from '../../features/Lead.tsx';
@@ -96,7 +96,7 @@ export default function Home() {
             const next = nextPlan(s.spends, id, t);
             const low = monthLeft < 0 || (k.limit > 0 && monthLeft / k.limit < 0.2);
             return (
-              <Tap key={id} onPress={() => router.push({ pathname: '/category/[id]', params: { id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
+              <Tap key={id} accessibilityLabel={[w.name, rupees(unsure ? Math.max(0, monthLeft) : today.left), unsure ? '' : say.column, monthLeft < 0 ? say.budgetOver(-monthLeft) : say.budgetLeft(monthLeft)].filter(Boolean).join(', ')} onPress={() => router.push({ pathname: '/category/[id]', params: { id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
                 <CategoryBadge icon={k.icon} />
                 <View style={{ flex: 1, gap: 7 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
@@ -104,7 +104,8 @@ export default function Home() {
                     {unsure ? <T w="s" style={{ fontSize: 16 }}>{rupees(Math.max(0, monthLeft))}</T> : <Amount value={today.left} w="s" style={{ fontSize: 16 }} color={low && !today.left ? c.low : c.ink} />}
                   </View>
                   <Bar fraction={fraction} color={low ? c.low : c.ink} />
-                  <T size="small" color={monthLeft < 0 ? c.low : c.sub}>{monthLeft < 0 ? say.budgetOver(-monthLeft) : next ? say.setAside(next.amount, planCopy[lang].forItem(next.merchant || w.inline), new Date(next.at)) : say.budgetLeft(monthLeft)}</T>
+                  {/* The bar already says how the month is going, so words come only when there is more to know. */}
+                  {monthLeft < 0 || next ? <T size="small" color={monthLeft < 0 ? c.low : c.sub}>{monthLeft < 0 ? say.budgetOver(-monthLeft) : say.setAside(next!.amount, planCopy[lang].forItem(next!.merchant || w.inline), new Date(next!.at))}</T> : null}
                 </View>
               </Tap>
             );
@@ -136,7 +137,6 @@ function Goal({ now }: { now: Date }) {
     );
   }
   const g = goalState(goal, skips, now);
-  const kept = keptForGoal(skips, now);
   return (
     <Tap onPress={() => router.navigate('/goal')}>
       <Card style={{ paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -148,7 +148,6 @@ function Goal({ now }: { now: Date }) {
           </View>
           <Bar fraction={g.fraction} color={c.saved} />
           <T size="small" color={c.sub}>{say.goalPlan(g.saved, goal.target)}</T>
-          {kept ? <T size="small" color={c.saved}>{say.goalKept(kept)}</T> : null}
         </View>
       </Card>
     </Tap>

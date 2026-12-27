@@ -77,14 +77,17 @@ export function FactRow({ f, first, open, fresh, still, lang, categories, onOpen
       <View style={{ borderTopWidth: first ? 0 : 1, borderColor: c.line }}>
         <Tap aria-expanded={open} onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 13 }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <T w="s" style={{ fontSize: 16, lineHeight: 22 }}>{factLine(f, lang, categories)}</T>
-            <T size="small" color={c.sub}>{sourceLine(f, lang)}</T>
+            <T w="m" style={{ fontSize: 16, lineHeight: 22 }}>{factLine(f, lang, categories)}</T>
+            {f.from === 'noticed' ? <T size="small" color={c.sub}>{sourceLine(f, lang)}</T> : null}
           </View>
           <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={18} color={c.sub} /></View>
         </Tap>
         <Fold open={open} still={still}>
           <View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 12 }}>
-            <T color={c.sub}>{t.use[useOf(f)]}</T>
+            <View style={{ gap: 4 }}>
+              <T color={c.sub}>{t.use[useOf(f)]}</T>
+              {f.from === 'noticed' ? null : <T size="small" color={c.sub}>{sourceLine(f, lang)}</T>}
+            </View>
             {draft ? <View style={{ gap: 8 }}><Editor f={draft} lang={lang} onChange={setDraft} /></View> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {act(t.remove, () => onRemove(idOf(f)))}

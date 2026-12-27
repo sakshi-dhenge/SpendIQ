@@ -14,8 +14,10 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
@@ -47,6 +49,7 @@ class GuardService : Service() {
   private val usage by lazy { requireNotNull(getSystemService(UsageStatsManager::class.java)) }
   private val power by lazy { requireNotNull(getSystemService(PowerManager::class.java)) }
   private val lock by lazy { requireNotNull(getSystemService(KeyguardManager::class.java)) }
+  private val audio by lazy { requireNotNull(getSystemService(AudioManager::class.java)) }
   private var config: GuardConfig? = null
 
   private var lastWidget: WidgetState? = null
@@ -207,9 +210,12 @@ class GuardService : Service() {
 
   private fun show(pkg: String, category: String, config: GuardConfig) {
     val pill = config.livePill(category) ?: return hide()
-    if (LiveBudget.available(this)) live.show(pkg, category, pill)
+    if (LiveBudget.available(this) && !(inCall() && Settings.canDrawOverlays(this))) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
   }
+
+  /** The phone gives the place beside the camera to a call, and ours would go unseen. Our own pill sits below it. */
+  private fun inCall() = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
 
   private fun hide() {
     overlay.hide()

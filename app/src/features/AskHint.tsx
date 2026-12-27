@@ -15,7 +15,7 @@ export function AskHint() {
   if (seen) return null;
   return (
     <View style={{ paddingRight: 14, paddingLeft: 40, paddingTop: 8, paddingBottom: 6, alignItems: 'flex-end' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 18, paddingLeft: 16, boxShadow: '0 3px 14px rgba(17,20,19,.10)' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 18, paddingLeft: 16, boxShadow: '0 6px 24px rgba(17,20,19,.16)' }}>
         <Tap onPress={() => router.push({ pathname: '/ask', params: { q: say.hintSay } })} style={{ minHeight: 48, justifyContent: 'center', flexShrink: 1 }}>
           <T size="small">{`${say.hint} “${say.hintSay}”`}</T>
         </Tap>
