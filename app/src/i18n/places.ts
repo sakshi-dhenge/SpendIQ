@@ -43,12 +43,11 @@ const en = {
     promise: 'I only look up prices. Ordering and paying stay with you.',
   },
   add: {
-    off: 'I can’t read statements or photos yet',
-    offNote: 'Until that is switched on, tell me what you buy as you buy it and I’ll count it.',
     tell: 'I’m about to buy something',
   },
   calendar: {
     costly: (day: number) => `${weekdayName(day, 'en-IN')}s cost you the most.`,
+    costlier: 'Costlier day',
     aside: 'Money set aside',
     charge: 'A charge is coming',
     asideDay: (n: number) => `${rupees(n)} set aside`,
@@ -99,12 +98,11 @@ const hi: PlacesCopy = {
     promise: 'हम सिर्फ़ दाम देखते हैं। ऑर्डर और पेमेंट आप ही करते हैं।',
   },
   add: {
-    off: 'स्टेटमेंट और फ़ोटो पढ़ना अभी चालू नहीं है',
-    offNote: 'जब तक यह चालू नहीं होता, जो भी लें, लेते वक़्त बता दीजिए। हम उसे गिन लेंगे।',
     tell: 'कुछ ख़रीदना है',
   },
   calendar: {
     costly: (day) => `${weekdayName(day, 'hi-IN')} को सबसे ज़्यादा ख़र्च होता है।`,
+    costlier: 'ज़्यादा ख़र्च वाला दिन',
     aside: 'अलग रखे पैसे',
     charge: 'पेमेंट कटने वाला है',
     asideDay: (n) => `${rupees(n)} अलग रखे हैं`,
@@ -153,12 +151,11 @@ const mr: PlacesCopy = {
     promise: 'आम्ही फक्त भाव बघतो. ऑर्डर आणि पेमेंट तुम्हीच करता.',
   },
   add: {
-    off: 'स्टेटमेंट आणि फोटो वाचणं अजून सुरू नाही',
-    offNote: 'ते सुरू होईपर्यंत, काही घेताना सांगा. आम्ही ते मोजू.',
     tell: 'काहीतरी घ्यायचंय',
   },
   calendar: {
     costly: (day) => `${weekdayName(day, 'mr-IN')}ी सर्वात जास्त खर्च होतो.`,
+    costlier: 'जास्त खर्चाचा दिवस',
     aside: 'बाजूला ठेवलेले पैसे',
     charge: 'पेमेंट जाणार आहे',
     asideDay: (n) => `${rupees(n)} बाजूला ठेवलेत`,

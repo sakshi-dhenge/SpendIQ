@@ -38,6 +38,12 @@ test('shop words keep the actual name and leave room for correction', () => {
   }
 });
 
+test('the clearing house that collects SIPs is an investment under its old and its new name', () => {
+  for (const payee of ['INDIAN CLEARING CORP LTD', 'BSE CLEARING LIMITED', 'BSE Clearing Ltd', 'BSE CLEARING LIMI', 'ACH-DR-BSE CLEARING LIMITED'])
+    assert.deepEqual([placeOf(payee)?.kind, placeOf(payee)?.name], ['invest', 'Indian Clearing Corporation'], payee);
+  assert.equal(placeOf('NSE CLEARING LTD')?.name, 'NSE Clearing');
+});
+
 test('merchant accounts and people can have the same name', () => {
   for (const name of ['Ravi', 'Ravi More', 'रवि पाटील', 'Zara Khan', 'Tanishq Shah', 'UPI/P2P/123456/Ravi More', 'UPI/P2A/123456/Ravi More']) {
     assert.equal(placeOf(name)?.kind, 'person', name);

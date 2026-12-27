@@ -244,6 +244,14 @@ export function readAnswer(asked: Asked, heard: string, now: Date, subject = 'gr
   return n ? { told: [{ key: 'splits', subject, value: n }], complete: true } : { told: [], complete: false };
 }
 
+/** Their reply to our own question. An amount in front with no word for it is the salary, because that is what we asked for. */
+export function readReply(asked: 'goal' | 'money', heard: string, now: Date): Heard {
+  const plainly = readAnswer(asked, heard, now);
+  if (asked === 'goal' || plainly.told.some((t) => t.key === 'pay')) return plainly;
+  const salary = readAnswer(asked, `salary ${heard}`, now);
+  return !plainly.told.length || (salary.complete && salary.told.some((t) => t.key === 'pay')) ? salary : plainly;
+}
+
 /**
  * What sarvam-105b returns for a setup answer. It reads the words. Dates and sums stay with our code.
  * Zero or an empty string means it wasn't said: Sarvam's docs don't say that strict mode accepts null or a choice of types.
@@ -300,5 +308,5 @@ export function fromModel(a: ModelAnswer, heard: string, now: Date): Heard {
 /** The model's reading when it found something, or else our own. */
 export function settle(asked: 'goal' | 'money', { heard, answer }: Answered, now: Date): Heard {
   const model = answer && fromModel(answer, heard, now);
-  return model?.told.length ? model : readAnswer(asked, heard, now);
+  return model?.told.length ? model : readReply(asked, heard, now);
 }
