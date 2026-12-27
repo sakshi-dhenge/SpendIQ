@@ -111,7 +111,6 @@ function Page({ title, note, children, save }: { title: string; note: string; ch
     <Screen
       title={title}
       back
-      nav={false}
       pinned={save ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 20) }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
       <T color={c.sub} style={{ fontSize: 16, lineHeight: 23, paddingHorizontal: 4, marginTop: -6, marginBottom: 4 }}>{note}</T>
       {children}

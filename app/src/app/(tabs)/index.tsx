@@ -1,30 +1,30 @@
 import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { dayPart, homeCards, type NowCard } from '../brain/now.ts';
-import { guessed } from '../core/budgets.ts';
-import { dayName, longDate, rupees } from '../core/format.ts';
-import { goalState, hasGoal, missingStart, monthState } from '../core/money.ts';
-import { keptForGoal, monthOf, type MonthDay } from '../core/month.ts';
-import type { Spend } from '../core/types.ts';
-import { AskHint } from '../features/AskHint.tsx';
-import { Also, Lead } from '../features/Lead.tsx';
-import { MonthDays } from '../features/MonthDays.tsx';
-import { Question, useHomeQuestion } from '../features/Question.tsx';
-import { useRepeatFacts } from '../features/useRepeatFacts.ts';
-import { aboutCopy } from '../i18n/about.ts';
-import { homeCopy } from '../i18n/home.ts';
-import { planCopy } from '../i18n/plan.ts';
-import { useCopy } from '../i18n/useCopy.ts';
-import { categoryWords } from '../i18n/words.ts';
-import { GoalPicture } from '../moment/GoalPicture.tsx';
-import { useDid, world } from '../state/did.ts';
-import { useJobs } from '../state/jobs.ts';
-import { useNow, useStore } from '../state/store.ts';
-import { Icon } from '../ui/Icon.tsx';
-import { Screen } from '../ui/Screen.tsx';
-import { Amount, Bar, Button, Card, CategoryBadge, T, Tap } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { dayPart, homeCards, type NowCard } from '../../brain/now.ts';
+import { guessed } from '../../core/budgets.ts';
+import { dayName, longDate, rupees } from '../../core/format.ts';
+import { goalState, hasGoal, missingStart, monthState } from '../../core/money.ts';
+import { keptForGoal, monthOf, type MonthDay } from '../../core/month.ts';
+import type { Spend } from '../../core/types.ts';
+import { AskHint } from '../../features/AskHint.tsx';
+import { Also, Lead } from '../../features/Lead.tsx';
+import { MonthDays } from '../../features/MonthDays.tsx';
+import { Question, useHomeQuestion } from '../../features/Question.tsx';
+import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
+import { aboutCopy } from '../../i18n/about.ts';
+import { homeCopy } from '../../i18n/home.ts';
+import { planCopy } from '../../i18n/plan.ts';
+import { useCopy } from '../../i18n/useCopy.ts';
+import { categoryWords } from '../../i18n/words.ts';
+import { GoalPicture } from '../../moment/GoalPicture.tsx';
+import { useDid, world } from '../../state/did.ts';
+import { useJobs } from '../../state/jobs.ts';
+import { useNow, useStore } from '../../state/store.ts';
+import { Icon } from '../../ui/Icon.tsx';
+import { Screen } from '../../ui/Screen.tsx';
+import { Amount, Bar, Button, Card, CategoryBadge, T, Tap } from '../../ui/kit.tsx';
+import { c } from '../../ui/tokens.ts';
 
 const BIG = { fontSize: 60, lineHeight: 66, letterSpacing: -2.6 } as const;
 /** The page warms a little as the day goes on. Meant to be felt more than noticed. */
@@ -64,7 +64,7 @@ export default function Home() {
     : unsure ? say.starting : over ? ' ' : say.monthLeft(total.left, total.daysToGo);
 
   return (
-    <Screen bg={AIR[dayPart(t)]} pinned={<AskHint />}>
+    <Screen tab bg={AIR[dayPart(t)]} pinned={<AskHint />}>
       <View style={{ paddingHorizontal: 6, paddingTop: 10 }}>
         <T color={c.sub} style={{ fontSize: 14 }}>{`${dayName(t, lang)}, ${longDate(t, lang)}`}</T>
         {noPlan ? (

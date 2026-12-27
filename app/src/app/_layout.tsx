@@ -1,5 +1,6 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { ReadError } from '../moment/ReadError.tsx';
 import { useSaved } from '../moment/saved.ts';
 import { startGuardSync } from '../guard/sync.ts';
@@ -14,7 +15,7 @@ import { useStore } from '../state/store.ts';
 import { c } from '../ui/tokens.ts';
 
 /** Puts Home beneath whatever a link opens, so the budget card never sits over an empty page and closing it leads somewhere. */
-export const unstable_settings = { anchor: 'index' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 const stores = [useStore.persist, useAbout.persist];
 
@@ -30,7 +31,7 @@ export default function Layout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Stage>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
+        <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'android' ? 'ios_from_right' : 'default', contentStyle: { backgroundColor: c.page } }}>
           <Stack.Screen name="ask" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="moment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack>

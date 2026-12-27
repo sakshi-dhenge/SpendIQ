@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { DAYS_SHORT, monthName, rupees } from '../core/format.ts';
-import { countable, goalName, missingStart, monthState } from '../core/money.ts';
-import { running } from '../core/repeats.ts';
-import { useRepeatChoices } from '../state/repeats.ts';
-import { SkipRow, SpendRow } from '../features/SpendRow.tsx';
-import { placesCopy } from '../i18n/places.ts';
-import { useCopy } from '../i18n/useCopy.ts';
-import { useNow, useStore } from '../state/store.ts';
-import { Screen } from '../ui/Screen.tsx';
-import { Badge, Card, T, Tap } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { DAYS_SHORT, monthName, rupees } from '../../core/format.ts';
+import { countable, goalName, missingStart, monthState } from '../../core/money.ts';
+import { running } from '../../core/repeats.ts';
+import { useRepeatChoices } from '../../state/repeats.ts';
+import { SkipRow, SpendRow } from '../../features/SpendRow.tsx';
+import { placesCopy } from '../../i18n/places.ts';
+import { useCopy } from '../../i18n/useCopy.ts';
+import { useNow, useStore } from '../../state/store.ts';
+import { Screen } from '../../ui/Screen.tsx';
+import { Badge, Card, T, Tap } from '../../ui/kit.tsx';
+import { c } from '../../ui/tokens.ts';
 
 /** The week starts on Monday here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -48,7 +48,7 @@ export default function Calendar() {
   const from = missingStart({ goal, spends, joinedOn }, t) ? Number((joinedOn ?? goal.startedOn).slice(8, 10)) : 1;
   const blank = sel < from;
   return (
-    <Screen title={monthName(t, lang)}>
+    <Screen tab title={monthName(t, lang)}>
       <View style={{ flexDirection: 'row', gap: 32, paddingHorizontal: 4 }}>
         <View><T size="small" color={c.sub}>{say.spent}</T><T w="s" style={{ fontSize: 20, lineHeight: 26 }}>{rupees(m.spent - plans)}</T></View>
         <View><T size="small" color={c.sub}>{say.skipped}</T><T w="s" color={c.saved} style={{ fontSize: 20, lineHeight: 26 }}>{rupees(mine.reduce((n, s) => n + s.amount, 0))}</T></View>

@@ -1,27 +1,27 @@
 import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { current } from '../core/about.ts';
-import { monthlyTotal, running } from '../core/repeats.ts';
-import type { Lang } from '../core/types.ts';
-import { useNudgeSettings } from '../features/NudgeSettings.tsx';
-import { Fold } from '../features/start/Fold.tsx';
-import { comeBack, useVisiting, visitSample } from '../features/start/visit.ts';
-import { usePinWidget } from '../guard/usePinWidget.ts';
-import { factLine } from '../i18n/about.ts';
-import { jobsCopy } from '../i18n/jobs.ts';
-import { knowCopy } from '../i18n/know.ts';
-import { placesCopy } from '../i18n/places.ts';
-import { useCopy } from '../i18n/useCopy.ts';
-import { widgetCopy } from '../i18n/widget.ts';
-import { useAbout } from '../state/about.ts';
-import { useJobs } from '../state/jobs.ts';
-import { useRepeatChoices } from '../state/repeats.ts';
-import { useNow, useStore } from '../state/store.ts';
-import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Screen } from '../ui/Screen.tsx';
-import { Badge, Button, Card, T, Tap, Toggle, useReducedMotion } from '../ui/kit.tsx';
-import { c, radius } from '../ui/tokens.ts';
+import { current } from '../../core/about.ts';
+import { monthlyTotal, running } from '../../core/repeats.ts';
+import type { Lang } from '../../core/types.ts';
+import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
+import { Fold } from '../../features/start/Fold.tsx';
+import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
+import { usePinWidget } from '../../guard/usePinWidget.ts';
+import { factLine } from '../../i18n/about.ts';
+import { jobsCopy } from '../../i18n/jobs.ts';
+import { knowCopy } from '../../i18n/know.ts';
+import { placesCopy } from '../../i18n/places.ts';
+import { useCopy } from '../../i18n/useCopy.ts';
+import { widgetCopy } from '../../i18n/widget.ts';
+import { useAbout } from '../../state/about.ts';
+import { useJobs } from '../../state/jobs.ts';
+import { useRepeatChoices } from '../../state/repeats.ts';
+import { useNow, useStore } from '../../state/store.ts';
+import { Icon, type IconName } from '../../ui/Icon.tsx';
+import { Screen } from '../../ui/Screen.tsx';
+import { Badge, Button, Card, T, Tap, Toggle, useReducedMotion } from '../../ui/kit.tsx';
+import { c, radius } from '../../ui/tokens.ts';
 
 const LANGS: [Lang, string][] = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN', 'मराठी']];
 
@@ -70,7 +70,7 @@ export default function More() {
   const back = () => void comeBack().then((ok) => ok && router.replace('/'));
 
   return (
-    <Screen title={say.title}>
+    <Screen tab title={say.title}>
       {visiting ? (
         <Card style={{ padding: 16, gap: 12 }}>
           <T>{p.visiting}</T>

@@ -104,7 +104,7 @@ export default function About() {
     </View>
   );
   return (
-    <Screen title={t.title} back nav={false} pinned={pinned} scroll={scroll}>
+    <Screen title={t.title} back pinned={pinned} scroll={scroll}>
       <View style={{ paddingHorizontal: 6, gap: 4 }}>
         <T color={c.sub}>{t.sub}</T>
         {demo ? <T color={c.sub}>{t.sample}</T> : null}

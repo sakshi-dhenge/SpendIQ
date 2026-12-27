@@ -3,20 +3,20 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { longDate, rupees, shortDate } from '../core/format.ts';
-import { read } from '../core/about.ts';
-import { dailyPlan, dayKey, goalState, hasGoal, type GoalState, toGoal } from '../core/money.ts';
-import type { Goal, Skip, Spend } from '../core/types.ts';
-import { SkipRow } from '../features/SpendRow.tsx';
-import { StartCard } from '../features/start/StartCard.tsx';
-import { useGoalStep } from '../features/start/useGoalStep.tsx';
-import type { ScreenCopy } from '../i18n/screens.ts';
-import { useCopy } from '../i18n/useCopy.ts';
-import { useAbout } from '../state/about.ts';
-import { useNow, useStore } from '../state/store.ts';
-import { Screen } from '../ui/Screen.tsx';
-import { Amount, Button, Card, feedback, T, Tap, useDayDrag, useReducedMotion } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { longDate, rupees, shortDate } from '../../core/format.ts';
+import { read } from '../../core/about.ts';
+import { dailyPlan, dayKey, goalState, hasGoal, type GoalState, toGoal } from '../../core/money.ts';
+import type { Goal, Skip, Spend } from '../../core/types.ts';
+import { SkipRow } from '../../features/SpendRow.tsx';
+import { StartCard } from '../../features/start/StartCard.tsx';
+import { useGoalStep } from '../../features/start/useGoalStep.tsx';
+import type { ScreenCopy } from '../../i18n/screens.ts';
+import { useCopy } from '../../i18n/useCopy.ts';
+import { useAbout } from '../../state/about.ts';
+import { useNow, useStore } from '../../state/store.ts';
+import { Screen } from '../../ui/Screen.tsx';
+import { Amount, Button, Card, feedback, T, Tap, useDayDrag, useReducedMotion } from '../../ui/kit.tsx';
+import { c } from '../../ui/tokens.ts';
 
 const H = 148;
 const TOP = 34;
@@ -48,7 +48,7 @@ function Choose() {
   const [known] = useState(() => read(book, ['goal', 'goalWhy'], new Date()).have);
   const { card: { at, ...card }, page } = useGoalStep({ lang, still, known: { ...known.goal, why: known.goalWhy }, next: (told) => useAbout.getState().tell(told, 'said') });
   return (
-    <Screen title={copy.tabs.goals}>
+    <Screen tab title={copy.tabs.goals}>
       <StartCard {...card} at={at} still={still} />
       {page}
     </Screen>
@@ -69,7 +69,7 @@ function Progress() {
   const share = (n: number) => `${Math.min(100, (n / goal.target) * 100)}%` as const;
 
   return (
-    <Screen title={goal.name}>
+    <Screen tab title={goal.name}>
       <Projection goal={goal} g={g} t={t} start={start} gone={gone} mine={mine} />
       <Card style={{ padding: 18, gap: 14 }}>
         <T w="s">{say.from}</T>
