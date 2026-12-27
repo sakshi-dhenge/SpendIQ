@@ -5,8 +5,13 @@ import type { Spend } from './types.ts';
 /** Money that left but fits none of the starting budgets: bills, cash, people. It never counts against one. */
 export const NO_BUDGET = 'other';
 
+export type Finance = 'invest' | 'loan' | 'insurance';
+export type Purpose = Finance | 'bills';
+export type Apart = Finance | 'subscription';
+export const isFinance = (kind?: Kind): kind is Finance => kind === 'invest' || kind === 'loan' || kind === 'insurance';
+
 export type Kind = 'food_app' | 'eating_out' | 'quick' | 'grocery' | 'online' | 'store' | 'cab' | 'travel' | 'fuel' | 'health'
-  | 'fun' | 'subscription' | 'bills' | 'finance' | 'person' | 'cash' | 'local';
+  | 'fun' | 'subscription' | Purpose | 'person' | 'cash' | 'local';
 export type Place = { name: string; kind: Kind; categoryId: string; sure: boolean };
 
 const budgets: Partial<Record<Kind, string>> = {
@@ -222,13 +227,13 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['subscription', 'Canva Pro'],
   ['bills', 'Airtel', 'bharti airtel', 'airtelprepaid', 'airtelpostpaid'],
   ['bills', 'Jio', 'reliance jio', 'jio infocomm', 'jiofiber', 'jiopay'],
-  ['bills', 'Vodafone Idea', 'vodafone', 'vi prepaid', 'vi postpaid'],
+  ['bills', 'Vodafone Idea', 'vodafone', 'vi prepaid', 'vi postpaid', 'vil prepaid', 'vil postpaid'],
   ['bills', 'BSNL'],
   ['bills', 'ACT Fibernet'],
   ['bills', 'Tata Play', 'tata sky'],
   ['bills', 'Dish TV'],
   ['bills', 'BESCOM'],
-  ['bills', 'Mahavitaran', 'msedcl'],
+  ['bills', 'Mahavitaran', 'msedcl', 'mahadiscom'],
   ['bills', 'Tata Power'],
   ['bills', 'Adani Electricity'],
   ['bills', 'Adani Gas'],
@@ -240,21 +245,285 @@ const brands: [kind: Kind, name: string, ...aliases: string[]][] = [
   ['bills', 'Excitel'],
   ['bills', 'HP Gas'],
   ['bills', 'Bharatgas'],
-  ['bills', 'Indraprastha Gas'],
+  ['bills', 'Indraprastha Gas', 'igl online'],
   ['bills', 'BWSSB'],
-  ['bills', 'Delhi Jal Board'],
+  ['bills', 'Delhi Jal Board', 'djb bill'],
   ['bills', 'KSEB'],
   ['bills', 'TANGEDCO', 'tneb'],
   ['bills', 'UPPCL'],
-  ['bills', 'NoBroker'],
+  ['bills', 'NoBroker', 'nobrokerhood'],
   ['bills', 'MyGate'],
-  ['finance', 'LIC', 'life insurance corporation'],
-  ['finance', 'HDFC Life'],
-  ['finance', 'Star Health'],
-  ['finance', 'Policybazaar'],
-  ['finance', 'Bajaj Finserv', 'bajaj finance'],
-  ['finance', 'CRED', 'dreamplug technologies'],
+  ['bills', 'MSEB'],
+  ['bills', 'BSES Rajdhani', 'brpl'],
+  ['bills', 'BSES Yamuna', 'bypl'],
+  ['bills', 'Madhya Kshetra Vidyut Vitaran', 'mpmkvvcl'],
+  ['bills', 'CESC'],
+  ['bills', 'WBSEDCL'],
+  ['bills', 'DGVCL'],
+  ['bills', 'PGVCL'],
+  ['bills', 'UGVCL'],
+  ['bills', 'DHBVN'],
+  ['bills', 'UHBVN'],
+  ['bills', 'PSPCL'],
+  ['bills', 'JVVNL'],
+  ['bills', 'TSSPDCL', 'tgspdcl'],
+  ['bills', 'APSPDCL'],
+  ['bills', 'MESCOM'],
+  ['bills', 'HESCOM'],
+  ['bills', 'Hyderabad Water Board', 'hmwssb'],
+  ['bills', 'Gujarat Gas'],
+  ['bills', 'Airtel Digital TV'],
+  ['bills', 'ACT Broadband', 'atria convergence'],
+  ['bills', 'JioFiber', 'jio airfiber'],
+  ['bills', 'D2H', 'videocon d2h'],
+  ['bills', 'Asianet Broadband'],
+  ['bills', 'Mahanagar Telephone Nigam', 'mtnl'],
+  ['bills', 'ApartmentADDA'],
+  ['bills', 'MGL Gas'],
+  ['bills', 'IGL Gas'],
+  ['bills', 'Airtel Xstream'],
+  ['bills', 'Sun Direct'],
+  ['bills', 'Tata Power Delhi Distribution', 'tpddl'],
+  ['bills', 'Bangalore Water Supply'],
+  ['bills', 'Bangalore Electricity Supply'],
 ];
+
+// Statement names, including the companies that collect on behalf of funds and brokers.
+// Short names need whole words. A bank's name alone never identifies the product.
+const institutions: [kind: Finance, name: string, ...aliases: string[]][] = [
+  ['invest', 'BSE StAR MF', 'bse star mutual fund', 'bse mf', 'bse limited star', 'bse star'],
+  ['invest', 'NSE Clearing', 'national securities clearing corporation', 'nse mutual funds', 'nse mf', 'nsemf invest', 'nse mf invest', 'nse mfss', 'nse nmf', 'nsccl'],
+  ['invest', 'Indian Clearing Corporation', 'indian clearing', 'iccl mf', 'iccl mutual funds', 'ind clearing corp', 'indian clearing corp', 'indian clearing cor', 'iccl'],
+  ['invest', 'KFintech', 'kfin', 'kfintech mf', 'kfin tech pvt', 'karvy mf', 'kfin technologies', 'kfin tech', 'karvy fintech', 'karvy computershare'],
+  ['invest', 'CAMS', 'cams services', 'cams mf services', 'camspay mf', 'computer age management services', 'cams online', 'cams mf', 'camsfinserv mf', 'mycams'],
+  ['invest', 'Franklin Templeton', 'franklin templeton mf'],
+  ['invest', 'Bandhan Mutual Fund', 'bandhan amc', 'bandhan mf', 'idfc mf'],
+  ['invest', 'Canara Robeco Mutual Fund', 'canara robeco', 'canara robeco mf'],
+  ['invest', 'Edelweiss Mutual Fund', 'edelweiss mf', 'edelweiss amc'],
+  ['invest', 'Motilal Oswal Mutual Fund', 'motilal oswal mf', 'motilal oswal amc', 'moamc'],
+  ['invest', 'Invesco Mutual Fund', 'invesco mf'],
+  ['invest', 'HSBC Mutual Fund', 'hsbc mf', 'hsbc amc'],
+  ['invest', 'Navi Mutual Fund', 'navi mf', 'navi amc'],
+  ['invest', 'Scripbox'],
+  ['invest', 'Fyers', 'fyers securities'],
+  ['invest', 'Choice Equity Broking'],
+  ['invest', 'Geojit Financial Services'],
+  ['invest', 'IIFL Securities'],
+  ['invest', 'Axis Securities', 'axis direct'],
+  ['invest', 'SBI Securities', 'sbicap securities'],
+  ['invest', 'Angel One', 'angelone broking', 'angel one client', 'angel broking'],
+  ['invest', 'NPS Trust', 'nps contribution', 'nps tier', 'nps cra', 'protean cra', 'nsdl cra', 'nps lite', 'national pension system', 'national pension scheme', 'enps'],
+  ['invest', 'Digital gold', 'phonepe gold', 'paytm gold', 'google pay gold', 'jar gold'],
+  ['invest', 'MF Central'],
+  ['invest', 'MF Utilities', 'mfu india'],
+  ['invest', 'HDFC Mutual Fund', 'hdfc mf', 'hdfc amc', 'hdfc asset management'],
+  ['invest', 'SBI Mutual Fund', 'sbi mf', 'sbi funds management'],
+  ['invest', 'ICICI Prudential Mutual Fund', 'icici prudential mf', 'icici pru mf', 'ipru mf', 'icici prudential asset management'],
+  ['invest', 'Axis Mutual Fund', 'axis mf', 'axis amc', 'axis asset management'],
+  ['invest', 'Kotak Mutual Fund', 'kotak mf', 'kotak mahindra mf', 'kotak mahindra mutual fund'],
+  ['invest', 'Nippon India Mutual Fund', 'nippon india mf', 'nippon mf', 'nippon life india asset management'],
+  ['invest', 'Aditya Birla Sun Life Mutual Fund', 'absl mf', 'birla sun life mf', 'aditya birla sun life amc'],
+  ['invest', 'Parag Parikh Mutual Fund', 'ppfas', 'ppfas mf', 'parag parikh flexi cap'],
+  ['invest', 'Mirae Asset Mutual Fund', 'mirae asset mf', 'mirae asset investment managers'],
+  ['invest', 'UTI Mutual Fund', 'uti mf', 'uti amc', 'uti asset management'],
+  ['invest', 'DSP Mutual Fund', 'dsp mf', 'dsp amc'],
+  ['invest', 'Quant Mutual Fund', 'quant mf', 'quant money managers'],
+  ['invest', 'Tata Mutual Fund', 'tata mf', 'tata amc'],
+  ['invest', 'Sundaram Mutual Fund', 'sundaram mf'],
+  ['invest', 'Zerodha', 'zerodha broking', 'zerodha coin'],
+  ['invest', 'Groww', 'groww invest tech', 'nextbillion technology'],
+  ['invest', 'Upstox', 'rksv securities', 'upstox securities'],
+  ['invest', 'Kotak Securities'],
+  ['invest', 'HDFC Securities'],
+  ['invest', 'ICICI Securities', 'icici direct'],
+  ['invest', 'Motilal Oswal', 'motilal oswal financial services'],
+  ['invest', 'Sharekhan'],
+  ['invest', '5paisa', '5paisa capital'],
+  ['invest', 'Dhan', 'raise securities', 'moneylicious securities'],
+  ['invest', 'INDmoney', 'finzoom investment advisors'],
+  ['invest', 'Kuvera', 'arevuk advisory services'],
+  ['invest', 'ET Money'],
+  ['invest', 'SafeGold', 'digital gold india'],
+  ['invest', 'MMTC-PAMP'],
+  ['invest', 'Augmont Gold', 'augmont'],
+  ['insurance', 'LIC', 'lic premium', 'lic india premium', 'lic of india premium', 'lic online', 'lic prem', 'lic payment', 'lic of india', 'life insurance corporation', 'licindia'],
+  ['insurance', 'PMJJBY', 'pm jjby', 'pm jeevan jyoti bima yojana', 'pradhan mantri jeevan jyoti bima yojana'],
+  ['insurance', 'PMSBY', 'pm sby', 'pm suraksha bima yojana', 'pradhan mantri suraksha bima yojana'],
+  ['insurance', 'IndiaFirst Life'],
+  ['insurance', 'Canara HSBC Life'],
+  ['insurance', 'PNB MetLife', 'metlife india'],
+  ['insurance', 'Aditya Birla Health Insurance', 'aditya birla health', 'abhi insurance'],
+  ['insurance', 'Reliance Nippon Life'],
+  ['insurance', 'Bajaj Allianz', 'bajaj allianz life', 'bajaj allianz general', 'bajaj alliance', 'bajaj life insurance', 'bajaj general insurance'],
+  ['insurance', 'Royal Sundaram'],
+  ['insurance', 'IFFCO Tokio'],
+  ['insurance', 'Future Generali'],
+  ['insurance', 'Generali Central'],
+  ['insurance', 'Go Digit', 'go digit general', 'digit general'],
+  ['insurance', 'Oriental Insurance', 'oriental ins'],
+  ['insurance', 'United India Insurance', 'uiic', 'united india ins'],
+  ['insurance', 'National Insurance', 'national ins co'],
+  ['insurance', 'New India Assurance', 'new india assur', 'new india assu', 'newindiaassurance'],
+  ['insurance', 'SBI General', 'sbi general ins'],
+  ['insurance', 'ManipalCigna', 'cigna ttk'],
+  ['insurance', 'Star Union Dai-ichi Life', 'sud life'],
+  ['insurance', 'Aditya Birla Sun Life Insurance', 'absli', 'birla sun life insurance'],
+  ['insurance', 'HDFC Life', 'hdfc standard life'],
+  ['insurance', 'HDFC ERGO'],
+  ['insurance', 'SBI Life'],
+  ['insurance', 'SBI General Insurance'],
+  ['insurance', 'ICICI Prudential Life', 'icici pru life', 'ipru life'],
+  ['insurance', 'ICICI Lombard'],
+  ['insurance', 'Star Health', 'star health and allied'],
+  ['insurance', 'Care Health Insurance', 'religare health insurance'],
+  ['insurance', 'Niva Bupa', 'max bupa'],
+  ['insurance', 'Tata AIA'],
+  ['insurance', 'Tata AIG'],
+  ['insurance', 'Axis Max Life', 'max life'],
+  ['insurance', 'Kotak Life'],
+  ['insurance', 'Go Digit General Insurance', 'digit insurance'],
+  ['insurance', 'ACKO', 'acko general'],
+  ['insurance', 'Policybazaar', 'policybazaar insurance brokers'],
+  ['loan', 'Bajaj Finance', 'bajaj finserv', 'bajajfin', 'bajaj housing finance', 'bajfinance', 'bajfinserv', 'bajaj finsv', 'bajaj fin', 'bfl emi'],
+  ['loan', 'Tata Capital', 'tata capital financial services', 'tata capital housing finance'],
+  ['loan', 'LIC Housing Finance', 'lichfl'],
+  ['loan', 'L&T Finance', 'l and t finance', 'lt finance', 'ltfs', 'l t financial services'],
+  ['loan', 'Mahindra Finance', 'mahindra mahindra financial services'],
+  ['loan', 'Shriram Finance', 'shriram transport finance'],
+  ['loan', 'Muthoot Finance'],
+  ['loan', 'Manappuram Finance'],
+  ['loan', 'Cholamandalam Finance', 'chola finance', 'cholamandalam investment and finance'],
+  ['loan', 'Aditya Birla Finance'],
+  ['loan', 'Piramal Finance', 'piramal capital housing finance'],
+  ['loan', 'HDB Financial Services', 'hdbfs'],
+  ['loan', 'Axis Finance'],
+  ['loan', 'ICICI Home Finance', 'icici hfc'],
+  ['loan', 'Kotak Mahindra Prime', 'kotak prime'],
+  ['loan', 'Kotak Mahindra Investments'],
+  ['loan', 'SBI Global Factors'],
+  ['loan', 'Hero FinCorp'],
+  ['loan', 'TVS Credit', 'tvs credit services'],
+  ['loan', 'Home Credit'],
+  ['loan', 'Lendingkart'],
+  ['loan', 'KreditBee', 'krazybee services'],
+  ['loan', 'Moneyview', 'whizdm finance'],
+  ['loan', 'Fibe', 'earlysalary'],
+  ['loan', 'Axio', 'capfloat', 'capfloat financial services'],
+  ['loan', 'Amazon Pay Later'],
+  ['loan', 'Flipkart Pay Later'],
+  ['loan', 'LazyPay'],
+  ['loan', 'Simpl Pay Later', 'get simpl'],
+  ['loan', 'Paytm Postpaid'],
+  ['loan', 'HDFC Credila', 'credila financial services'],
+  ['loan', 'IDFC First Loans', 'idfc loan', 'capital first'],
+  ['loan', 'Sundaram Finance'],
+  ['loan', 'PNB Housing Finance', 'pnb hfl'],
+  ['loan', 'Can Fin Homes'],
+  ['loan', 'Indiabulls Housing Finance', 'sammaan capital'],
+  ['loan', 'Tata Motors Finance'],
+  ['loan', 'Aditya Birla Capital'],
+  ['loan', 'SMFG India Credit', 'fullerton india credit'],
+  ['loan', 'Muthoot FinCorp'],
+  ['loan', 'Navi Finserv', 'navi loans'],
+  ['loan', 'IIFL Finance'],
+  ['loan', 'Clix Capital'],
+  ['loan', 'DMI Finance'],
+  ['loan', 'IDFC First Pay Later'],
+  ['loan', 'ZestMoney'],
+  ['loan', 'Simpl', 'one sigma technologies'],
+  ['loan', 'CASHe', 'bhanix finance'],
+  ['loan', 'Kissht', 'onemi technology solutions'],
+  ['loan', 'SmartCoin'],
+  ['loan', 'FlexiLoans'],
+  ['loan', 'Faircent'],
+];
+
+const institutionNames = new Map(institutions.flatMap(([kind, name, ...aliases]) =>
+  [name, ...aliases].map((alias) => [plain(alias).replaceAll(' ', ''), { kind, name }] as const)));
+
+// Card terminals join words and clip names. A distinctive prefix plus a legal or product suffix is
+// useful, but a partial match on “Angel”, “Max”, “Capital” or a bank's name is not.
+const STATEMENT_END = /(?:clients?(?:bank)?(?:account|ac)?|collections?|sip|mandate|pay(?:ments?)?|prem(?:ium)?|emi|upi|autopay|india|online|funds|rzp|cybs|\d+|(?:life|general|gen|health)?ins(?:u(?:r(?:a(?:n(?:ce?)?)?)?)?)?(?:co)?|broking|securities|mutualfund|amc|ltd|limited)$/;
+const SHOP = /\b(?:clinic|hospital|pharmacy|medicals?|camera|cafe|bakery|restaurant|dine|dining|foods?|fashion|electronics|school|stationery|jewellers?|colony|road|store|shop|supermarket|general stores?|motors garage|hardware|furniture|traders|books?|appliances|mart|garments|textiles|departmental|kitchen|garages?|sports|tailors?|salon|repair|tea|shoes|grocery|mobile shop|mobiles|studio|gym|fitness|hotel|lodge|sweets?|snacks|juice|bakers|caterers|dhaba|bar|lounge|spa|boutique|sarees?|laundry|opticals?|petrol|motors)\b/;
+const clipped = new Map<string, { name: string; kind: Finance } | null>();
+for (const [key, firm] of institutionNames) {
+  for (let i = 10; i < key.length; i++) {
+    if (key.slice(0, i).endsWith('bank') || key.slice(0, i).endsWith('bankl')) continue;
+    const prefix = key.slice(0, i);
+    const previous = clipped.get(prefix);
+    clipped.set(prefix, previous === null || previous && previous.name !== firm.name ? null : firm);
+  }
+}
+
+function institution(said: string, masked = false) {
+  if (SHOP.test(said)) return;
+  const words = said.split(' ');
+  const descriptor = words.join('');
+  let best: { kind: Finance; name: string } | undefined;
+  let length = 0;
+  for (let i = 0; i < words.length; i++) {
+    let joined = '';
+    for (const word of words.slice(i, i + 7)) {
+      joined += word;
+      if (joined.length <= length) continue;
+      const bare = withoutEndings(joined);
+      const key = bare.replace(STATEMENT_END, '');
+      const found = institutionNames.get(joined) ?? institutionNames.get(bare) ?? institutionNames.get(key) ??
+        (masked || (i === 0 && joined === descriptor || word.length >= 12) && bare.length >= 12 ? clipped.get(bare) : undefined);
+      if (!found) continue;
+      if (found.name === 'Dhan' && !/\b(?:client|broker|trading|securities|demat)\b/.test(said)) continue;
+      if (found.name === 'Simpl' && !/\b(?:simpl|getsimpl)(?:pay|credit|bill|repay|$)|\b(?:repayment|bill|dues|autopay|mandate|nach)\b/.test(said)) continue;
+      best = found;
+      length = joined.length;
+    }
+  }
+  return best;
+}
+
+/** A collection rail alone says nothing about what was paid. */
+export const mandate = /\b(?:auto[- ]?pay|auto[- ]?debit|(?:e[- ]?)?mandate|umrn|standing instructions?|recurring payment|si[- /](?:dr|debit|payment|transfer)|(?:e[- ]?)?nach|ach|ecs|ech)\b/i;
+const LENDER = /\b(?:finance|finserv|fincorp|nbfc|financial services)\b/;
+export const possibleLender = (name: string) => LENDER.test(plain(name)) && !/\b(?:bank|small finance|capital market|securities|broking|insurance)\b/.test(plain(name));
+
+// Product words must refer to this payment. “Premium” can be a subscription and “SIP” a café.
+const OFFER = /\b(?:no cost emi|emi (?:available|option|facility|offers?|eligible|conversion|music|records)|convert (?:to|into) emi|(?:bounce|return|brokerage) charges?|processing fee)\b/;
+const PURPOSES: [Purpose, RegExp][] = [
+  ['loan', /\b(?:equated monthly instal+ment|(?:home|housing|vehicle|auto|car|personal|education|student|gold|consumer|business|two wheeler|mobile|phone) loans?|(?:housing|home) finance)\b/],
+  ['loan', /\b(?:loans? (?:a c|ac|account|no|number|id|emi|repay\w*|instal+ment|payment|recovery|closure|prepayment)|(?:repayment|instal+ment|payment) (?:of |for )?(?:your )?loan|(?:bnpl|pay ?later) (?:dues?|repay\w*|payment|bill)|(?:repayment|payment) (?:for |to )?(?:bnpl|pay ?later))\b/],
+  ['loan', /\b(?:emi(?:s|\d+)?|loanemi|loanrepayment|loanac|loanaccount|paylater|bnpl)\b|कर्जाचा हप्ता|ईएमआई|ईएमआय|किस्त/],
+  ['insurance', /\b(?:insurance|(?:life|general|gen|health|motor|car|term|medical) (?:ins(?:u?r(?:ance)?)?|assurance)|policy (?:no|number|premium|renewal|id)|(?:term|mediclaim|policy|life|health|motor) premium|premium (?:for|against|of) (?:your )?policy|mediclaim)\b/],
+  ['insurance', /(?:life|general|gen|health|motor)ins(?:ur\w*|co\w*)?\b|insurance(?:brok\w*|co\w*|premium|renewal|ltd|limited)\b|(?:^| )(?:बीमा|विमा)(?: |$)/],
+  ['invest', /\b(?:mutual ?funds?|asset management (?:co|company|ltd|limited)|systematic investment plan|(?:sip|folio) (?:of|no|number|instal+ment|debit|payment|purchase|amount|id|units?|investment)|folio [a-z]*\d+)\b/],
+  ['invest', /\b(?:(?:monthly|mf|fund|towards|for|to) sip(?:$| (?=of|in |on |for |to |via |from |umrn|ref|rs|inr|\d))|(?:flexi|multi|large|small|mid) cap fund|(?:index|equity|elss|liquid|debt|hybrid|arbitrage) fund)\b/],
+  ['invest', /\b(?:(?:stock|share) ?brok(?:ing|ers?)|(?:trading|demat) (?:account|a c|ac)|(?:shares?|stocks?|units?) purchase|purchase of (?:shares?|stocks?|units?)|securities (?:ltd|limited|client)|(?:broker|broking) client)\b/],
+  ['invest', /(?:securities|stockbroking|mutualfund|assetmanagement|clearingcorp(?:oration)?)(?:ltd|limited|pvt|priv\w*|sip|clients?\w*|upi|india|payments?)?\b/],
+  ['invest', /\b(?:(?:fixed|recurring|term) deposits?|(?:e ?fd|fd|rd|ppf|ssy|nps) (?:trust|a c|account|ac|instal+ment|opening|booking|payment|contribution|deposit|investment|scheme|tier)|(?:to|towards|for|opening|open|your) (?:e ?fd|fd|rd|ppf|ssy|nps)(?:$| (?=on|ref|via|from|umrn|rs|inr|\d)))\b/],
+  ['invest', /\b(?:public provident fund|sukanya samriddhi|digital gold|sovereign gold bonds?|gold (?:etf|savings? scheme|investment)|national pension (?:system|scheme)|nps ?trust|nps ?contribution)\b|^(?:sip|ppf|nps|fd|rd|ssy)$|म्यूचुअल फंड|म्युच्युअल फंड|एसआयपी|एसआईपी/],
+  ['bills', /\b(?:(?:electricity|water|gas|phone|mobile|internet|wifi|broadband|dth|postpaid|utility|landline|telecom) bills?|electricity|power distribution|water supply|jal board|gas distribution|piped gas|lpg (?:refill|cylinder)|broadband|recharge|dth|postpaid|prepaid mobile|vidyut (?:vitran|vitaran)|discom)\b/],
+  ['bills', /\b(?:(?:income|property|municipal|professional|advance|road|house|water) tax|gst payment|tax payment|municipal corporation|(?:school|college|tuition|university|education|exam|admission|semester|institution|academic|course) fees?|(?:tuition|fees?) (?:payment|for (?:school|college|university))|(?:school|college|university) (?:of|fee collection)|(?:society|apartment|housing|monthly) maintenance|(?:housing|residents? welfare) (?:society|association)|(?:co op|co operative) hsg soc|hsg (?:soc|society)|chs(?:l| ltd| limited)|rwa (?:dues|fees?)|society dues|maintenance charges?)\b/],
+  ['bills', /\b(?:(?:public|high|international|primary|secondary|senior|central|english|grammar|convent) school|(?:engineering|degree|medical|junior) college|(?:school|college) (?:tuition|admission)|(?:school|college|society) (?:payment|dues))\b(?! (?:road|rd|canteen|uniforms?|books?|stores?|stationery|supplies|shop)\b)/],
+  ['bills', /(?:schoolfees?|collegefees?|electricitybill|broadband|propertytax|societymaintenance|gasbill|waterbill|mobilerecharge)\b/],
+];
+
+function purposeIn(s: string): Purpose | undefined {
+  // A toll tag is travel, though it is paid like a phone recharge.
+  if (OFFER.test(s) || /\bfastag\b/.test(s)) return;
+  if (/\b(?:school|college|university|housing society|chs|hsg soc)(?:$| (?=ref|on \d|via|upi|bill|nach|ltd|school fees|fees?|tuition))/.test(s) && !/\b(?:shop|canteen|stores?|road|uniforms?|books?|stationery)\b/.test(s)) return 'bills';
+  if (/\b(?:emi|bnpl|home finance|paylater)\b/.test(s) && (SHOP.test(s) || /\bemi (?:enterprises|motors)\b/.test(s)) && !/\b(?:emi (?:paid|instal+ment|billed|payment)|loan (?:repayment|a c|account))\b/.test(s)) return;
+  return PURPOSES.find(([, pattern]) => pattern.test(s))?.[0];
+}
+
+/** Payee descriptors in both statements and bank messages. */
+export function paymentPlace(text: string): Place | undefined {
+  const said = plain(text);
+  // Narrations such as NEFT/<ref>/<name>/PPF can name the account holder before the scheme.
+  const product = /\/\s*(?:ppf|ssy|nps|rd|fd|sip|mf|mutual funds?|elss|pension fund|nps tier [12])\s*(?:\/|$|[;.]|\b(?:ref|on|ac|a\/c)\b)/i.test(text);
+  const purpose = product ? 'invest' : purposeIn(said);
+  const firm = institution(said, /\*[x*\d]{3,}/i.test(text));
+  if (purpose && purpose !== firm?.kind) return place(text, purpose, false);
+  if (firm) return place(firm.name, firm.kind, true);
+  if (mandate.test(text) && possibleLender(text) && !SHOP.test(said)) return place(text, 'loan', false);
+}
 
 const payees = brands.map(([kind, name, ...aliases]) => ({
   kind, name, keys: [name, ...aliases].map((s) => plain(s).replaceAll(' ', '')),
@@ -294,6 +563,12 @@ function brandOf(said: string) {
     payees.flatMap((b) => b.keys.filter((key) => startsBrand(joined, key)).map((key) => ({ b, key }))).sort((x, y) => y.key.length - x.key.length)[0]?.b;
 }
 
+/** A biller may follow several slash-separated references. Keep full bank messages out of the payee cache. */
+export function billerIn(text: string) {
+  const brand = brandOf(plain(text));
+  return brand?.kind === 'bills' && !/\bpayments? bank\b/i.test(text) ? brand.name : undefined;
+}
+
 // Surround Devanagari words with spaces too. JavaScript's \b only works for ASCII here.
 const shops: [Kind, RegExp][] = [
   ['health', / (?:मेडिकल्स|मेडिकल|औषधालय|दवाखाना|अस्पताल|रुग्णालय|फार्मसी|हॉस्पिटल) /],
@@ -307,7 +582,7 @@ const shops: [Kind, RegExp][] = [
   ['eating_out', / (?:tea|ice cream|fast food|pure veg|café|चाय|चहा|अमृततुल्य|ढाबा|मिठाई|स्वीट्स|खानावळ|नाश्ता|भोजनालय|बेकरी|वडापाव|उपहारगृह|हॉटेल) /],
   ['cab', / (?:cabs?|taxi|(?:auto ?)?rickshaw|रिक्षा|रिक्शा|टॅक्सी) /],
   ['travel', / (?:guest house|service apartments?|bus ticket|toll plaza|मेट्रो|रेल्वे|पार्किंग) /],
-  ['bills', / (?:water bill|gas agency|वीज बिल|बिजली बिल|रिचार्ज) /],
+  ['bills', / (?:gas agency|वीज बिल|बिजली बिल|रिचार्ज) /],
   ['subscription', / (?:subscription|video streaming|music plan|cloud storage) /],
   ...SHOP_WORDS.map(([kind, words]): [Kind, RegExp] => [kind, new RegExp(` (?:${words.replaceAll(' ', '|')}) `)]),
   // In India "Hotel" on a sign is a place to eat about three times in four.
@@ -316,7 +591,7 @@ const shops: [Kind, RegExp][] = [
   ['eating_out', / (?:veg|hut) /],
   ['store', / (?:कपड़े|कापड|मोबाइल शॉप|इलेक्ट्रॉनिक्स) /],
   ['fun', / (?:सिनेमा|चित्रपटगृह) /],
-  ['finance', / (?:emi|विमा|बीमा) /],
+
   ['local', / (?:beauty parlou?r|pvt|ltd|limited|सैलून|सलून|दुकान|स्टोअर्स|स्टोर|लॉन्ड्री) /],
 ];
 
@@ -342,6 +617,8 @@ function placeByRule(merchant: string): Place | undefined {
   const source = narration?.[2] ?? raw;
   const said = plain(source.replace(/(\S)@[\w.-]+/g, '$1'));
   if (!said) return;
+  const payment = paymentPlace(said);
+  if (payment) return payment.sure ? payment : place(source, payment.kind, false);
   const service = serviceFor(said);
   if (service) return place(service.id === 'apple' ? 'Apple Services' : service.name, 'subscription', true);
 
@@ -375,10 +652,29 @@ function placeByRule(merchant: string): Place | undefined {
   if (isShop || source.includes('@')) return place(label ? apart.name : 'Unknown payee', 'local', false);
 }
 
-/** Where a payment went, for every screen: what the person or AI said about it first, then the rules. */
-export function placeFor(s: Pick<Spend, 'merchant' | 'place'>): Place | undefined {
-  return s.place ? place(s.place.name, s.place.kind, s.place.by === 'you') : placeOf(s.merchant);
+type Described = Pick<Spend, 'merchant' | 'place' | 'purpose'>;
+
+/** A correction wins over the bank. AI only fills in places the rules could not identify. */
+export function placeFor(s: Described): Place | undefined {
+  const told = s.place;
+  const known = placeOf(s.merchant);
+  // Earlier versions stored a single “finance” label. Re-read the name without guessing a product.
+  if (told?.by === 'you') return place(told.name, String(told.kind) === 'finance' ? known?.kind ?? 'local' : told.kind, true);
+  if (s.purpose) return place(known?.kind === s.purpose ? known.name : s.merchant, s.purpose, true);
+  if (!told || known?.sure || isFinance(known?.kind) || known?.kind === 'bills' || String(told.kind) === 'finance') return known;
+  return place(told.name, told.kind, false);
 }
+
+/** A single premium belongs here too. A monthly electricity bill still belongs under Bills. */
+export function keptApart(s: Spend): Apart | undefined {
+  const kind = placeFor(s)?.kind;
+  if (s.needsReview === false && s.categoryId !== NO_BUDGET) return;
+  if (isFinance(kind)) return kind;
+  if (s.repeats && kind !== 'bills') return 'subscription';
+}
+
+/** The month's actual outgoings, including uncategorised payments. */
+export const countsAsSpent = (s: Spend) => s.source !== 'plan' && s.amount > 0 && !keptApart(s);
 
 /** Only recognised brands are evidence for automatic payment matching. */
 export function knownPayee(payee: string): { name: string; categoryId: string } | undefined {

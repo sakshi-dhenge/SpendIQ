@@ -1,4 +1,4 @@
-import { countable, dayKey, inMonth } from './money.ts';
+import { countsAsSpent, countable, dayKey, inMonth } from './money.ts';
 import type { Spend } from './types.ts';
 
 const DAYS = 35;
@@ -16,7 +16,7 @@ export function usualDay(spends: Spend[], now: Date): number {
   const days = new Map<string, number>();
   for (const s of spends) {
     const at = new Date(s.at);
-    if (s.source === 'plan' || s.repeats || at > now || (at.getTime() < from && !inMonth(s.at, now))) continue;
+    if (!countsAsSpent(s) || at > now || (at.getTime() < from && !inMonth(s.at, now))) continue;
     days.set(dayKey(at), (days.get(dayKey(at)) ?? 0) + s.amount);
   }
   return middle([...days.values()].filter((n) => n > 0));

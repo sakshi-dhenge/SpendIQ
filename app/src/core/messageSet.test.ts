@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { orderFromMessage, refundFromMessage, spendFromMessage } from './bankMessages.ts';
-import { placeOf } from './merchants.ts';
+import { keptApart, placeOf } from './merchants.ts';
 
 /**
  * A labelled set in the wording Indian banks, wallets and shops use. Every message is invented: no real account, person,
  * reference or order. The label says what a person would: money spent, money back, something bought, or nothing.
  */
-type Kind = 'spent' | 'not spending' | 'money back' | 'bought';
+type Kind = 'kept apart' | 'spent' | 'not spending' | 'money back' | 'bought';
 type Labelled = [kind: Kind, who: string, from: string, text: string, says: string];
 
 const SET: Labelled[] = [
@@ -46,7 +46,7 @@ const SET: Labelled[] = [
   ['spent', 'PhonePe wallet', 'VM-PHONPE-S', 'Paid Rs.90 to Rapido from wallet on 12-12-2026. Txn ID T2612121234.', '90, Rapido, travel'],
   ['spent', 'Amazon Pay balance', 'VM-AMZPAY-S', 'Rs.250.00 paid to Dominos using your Amazon Pay balance wallet on 12-12-2026.', '250, Domino’s, food'],
   ['spent', 'rent by IMPS', 'VM-IDFCFB-S', 'Your A/c XX1234 has been debited by Rs. 12,345.00 on 12-12-2026. Info: NEFT/ IDFB0000123456/ASHA DEMO. New bal: Rs. 980.89. Team IDFC FIRST Bank', '12345, Asha Demo, other'],
-  ['spent', 'loan EMI', 'VM-SBIINB-S', 'Your A/c XX1234 is debited for Rs 8,200.00 on 12-12-26 towards DEMO HOME FINANCE for EMI. Avl Bal Rs 9,000.00-SBI', '8200, Demo Home Finance, other'],
+  ['kept apart', 'loan EMI', 'VM-SBIINB-S', 'Your A/c XX1234 is debited for Rs 8,200.00 on 12-12-26 towards DEMO HOME FINANCE for EMI. Avl Bal Rs 9,000.00-SBI', '8200, Demo Home Finance, other'],
 
   // Money that only moved.
   ['not spending', 'card bill, account side', 'VM-HDFCBK-S', 'Rs.18,400.00 debited from HDFC Bank A/c XX1234 on 12-12-26 towards Credit Card bill payment. Ref 634512345678. Avl bal Rs.9,000.00', ''],
@@ -61,15 +61,15 @@ const SET: Labelled[] = [
   ['not spending', 'card bill, slice', 'VM-SLICEI-S', 'Your slice UPI credit card bill of Rs 2,100 has been paid successfully via autopay.', ''],
   ['not spending', 'to own account', 'VM-ICICIT-S', 'ICICI Bank Acct XX123 debited for Rs 10,000.00 on 12-Dec-26; SELF credited. IMPS:634512345678. Call 18000000000 for dispute.', ''],
   ['not spending', 'to own account, in words', 'VM-KOTAKB-S', 'Rs 25,000.00 transferred from your Kotak Bank A/c XX1234 to your own account XX5678 on 12-12-26.', ''],
-  ['not spending', 'PPF', 'VM-HDFCBK-S', 'Alert! Rs. 50,000.00 transferred to your PPF/SSY A/c No. XX1234 via HDFC Bank Online Banking. Not you?Call 18000000000', ''],
+  ['kept apart', 'PPF', 'VM-HDFCBK-S', 'Alert! Rs. 50,000.00 transferred to your PPF/SSY A/c No. XX1234 via HDFC Bank Online Banking. Not you?Call 18000000000', '50000, PPF, other'],
   ['not spending', 'Paytm wallet load', 'VM-HDFCBK-S', 'Rs.1000.00 debited from HDFC Bank A/c XX1234 on 12-12-26 to Paytm Wallet load. UPI Ref 634512345678', ''],
   ['not spending', 'wallet, its own side', 'VM-PAYTMB-S', 'Rs.1000 added to your Paytm Wallet from your bank account XX1234 on 12-12-2026. Updated balance Rs.1200.', ''],
   ['not spending', 'Amazon Pay load', 'VM-ICICIT-S', 'ICICI Bank Acct XX123 debited for Rs 2,000.00 on 12-Dec-26 towards Amazon Pay balance top-up. UPI:634512345678.', ''],
   ['not spending', 'UPI Lite load', 'VM-SBIUPI-S', 'Rs.500.00 loaded to UPI LITE from your SBI A/c X1234 on 12-12-26. Ref No 634512345678', ''],
-  ['not spending', 'fixed deposit', 'VM-AXISBK-S', 'Rs 50,000.00 debited from A/c no. XX1234 on 12-12-26 for opening of Fixed Deposit 9200XXXX. Axis Bank', ''],
-  ['not spending', 'recurring deposit', 'VM-SBIINB-S', 'Your A/C XXXXX1234 has been debited by Rs 2,000.00 on 12/12/26 towards Recurring Deposit installment. -SBI', ''],
-  ['not spending', 'broker', 'VM-HDFCBK-S', 'Sent Rs.5000.00\nFrom HDFC Bank A/C *1234\nTo ZERODHA BROKING LTD\nOn 12/12/26\nRef 634512345678\nNot You?\nCall 18000000000', ''],
-  ['not spending', 'mutual fund', 'VM-KOTAKB-S', 'Sent Rs.3000.00 from Kotak Bank AC X1234 to groww@hdfcbank on 12-12-26.UPI Ref 634512345678. Not you, example.com', ''],
+  ['kept apart', 'fixed deposit', 'VM-AXISBK-S', 'Rs 50,000.00 debited from A/c no. XX1234 on 12-12-26 for opening of Fixed Deposit 9200XXXX. Axis Bank', '50000, Fixed deposit, other'],
+  ['kept apart', 'recurring deposit', 'VM-SBIINB-S', 'Your A/C XXXXX1234 has been debited by Rs 2,000.00 on 12/12/26 towards Recurring Deposit installment. -SBI', '2000, Recurring Deposit installment, other'],
+  ['kept apart', 'broker', 'VM-HDFCBK-S', 'Sent Rs.5000.00\nFrom HDFC Bank A/C *1234\nTo ZERODHA BROKING LTD\nOn 12/12/26\nRef 634512345678\nNot You?\nCall 18000000000', '5000, Zerodha, other'],
+  ['kept apart', 'mutual fund', 'VM-KOTAKB-S', 'Sent Rs.3000.00 from Kotak Bank AC X1234 to groww@hdfcbank on 12-12-26.UPI Ref 634512345678. Not you, example.com', '3000, Groww, other'],
   ['not spending', 'failed, not debited', 'VM-ICICIT-S', 'Dear Customer, your UPI transaction of Rs 420.00 to Swiggy was not completed. Your account is not debited. ICICI Bank', ''],
   ['not spending', 'balance', 'VM-CANBNK-S', 'Your a/c XX1234 has an available balance of Rs 9,000.00 as on 12-12-26. Canara Bank', ''],
   ['not spending', 'mandate made', 'VM-FEDBNK-S', 'Your UPI mandate for Rs 199.00 towards Netflix is successfully created from a/c XX1234. -Federal Bank', ''],
@@ -124,6 +124,7 @@ test('the labelled set is read as a person would', () => {
   const score = new Map<Kind, [right: number, all: number]>();
   for (const [kind, who, from, text, says] of SET) {
     const got = outcome(from, text);
+    if (kind === 'kept apart') assert.ok(keptApart(spendFromMessage({ from, text, at: AT })!), who);
     const s = score.get(kind) ?? [0, 0];
     score.set(kind, [s[0] + Number(got === says), s[1] + 1]);
     if (got !== says) wrong.push(`${kind}, ${who}: ${got || 'nothing'} (should be ${says || 'nothing'})`);

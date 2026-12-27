@@ -51,3 +51,9 @@ test('old rows get today’s rules, except where the person chose', () => {
   const same = sortedAgain(rows);
   assert.equal(sortedAgain(same), same);
 });
+
+test('an unplaced name stays private without evidence of a card, even in a statement or screenshot', () => {
+  const rows = (['statement', 'upi_lite', 'receipt', 'sms'] as const).map((source) => pay('Aarambhvista', 200, { source, card: undefined }));
+  assert.deepEqual(leftOver(rows, now), []);
+  assert.deepEqual(leftOver([pay('Aarambhvista', 200, { source: 'statement', card: true })], now), [{ merchant: 'Aarambhvista', total: 200, count: 1 }]);
+});

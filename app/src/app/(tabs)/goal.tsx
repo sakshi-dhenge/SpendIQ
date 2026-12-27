@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { longDate, rupees, shortDate } from '../../core/format.ts';
 import { read } from '../../core/about.ts';
-import { dailyPlan, dayKey, goalState, hasGoal, type GoalState, toGoal } from '../../core/money.ts';
+import { countsAsSpent, dailyPlan, dayKey, goalState, hasGoal, type GoalState, toGoal } from '../../core/money.ts';
 import type { Goal, Skip, Spend } from '../../core/types.ts';
 import { SkipRow } from '../../features/SpendRow.tsx';
 import { StartCard } from '../../features/start/StartCard.tsx';
@@ -23,7 +23,7 @@ const TOP = 34;
 
 /** Says an extra daily amount in something the person actually does: their own usual late order. */
 function usualOrder(spends: Spend[]) {
-  const late = spends.filter((s) => s.categoryId === 'food' && !s.repeats && new Date(s.at).getHours() >= 20);
+  const late = spends.filter((s) => s.categoryId === 'food' && countsAsSpent(s) && new Date(s.at).getHours() >= 20);
   return late.length < 4 ? 0 : late.reduce((n, s) => n + s.amount, 0) / late.length;
 }
 
@@ -84,7 +84,7 @@ function Progress() {
       </Card>
       <Card style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4 }}>
         <T w="s" style={{ paddingBottom: 8 }}>{say.list}</T>
-        {mine.length ? [...mine].reverse().map((s) => <SkipRow key={s.id} s={s} meta={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} />) : <T color={c.sub} style={{ paddingBottom: 14 }}>{say.listEmpty}</T>}
+        {mine.length ? [...mine].reverse().map((s) => <SkipRow key={s.id} s={s} plain meta={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} />) : <T color={c.sub} style={{ paddingBottom: 14 }}>{say.listEmpty}</T>}
       </Card>
     </Screen>
   );

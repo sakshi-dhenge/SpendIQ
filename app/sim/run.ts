@@ -1,8 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import { rupees } from '../src/core/format.ts';
+import { blind } from './blind.ts';
 import { RULES, type Broken } from './months.ts';
-import type { Result } from './one.ts';
+import type { Job, Result } from './one.ts';
 import { everyone } from './people.ts';
 import { LESS, TITLE, type Miss, type Part, type Scores } from './score.ts';
 
@@ -11,9 +12,12 @@ if (new Date(2026, 9, 1).getTimezoneOffset() !== -330) throw Error('Run this wit
 
 const percent = ([n, of]: Part) => (of ? (n / of) * 100 : 0);
 const shown = (p: Part) => `${percent(p).toFixed(1)}%`;
-/** `npm run sim -- student` runs only the people with that word in their name. */
+type Floors = Record<keyof Scores, number> & { finance: { inEveryRun: boolean; caught: number; wrong: number } };
+const floors = JSON.parse(readFileSync(new URL('floors.json', import.meta.url), 'utf8')) as Floors;
+/** `npm run sim -- student` runs only the people with that word in their name, and `-- finance` the blind test and the two people it is about. */
 const only = process.argv[2]?.toLowerCase() ?? '';
-const waiting = everyone().map((p, i) => ({ i, who: p.who })).filter((x) => x.who.toLowerCase().includes(only)).map((x) => x.i);
+const finance = only === 'finance' || (!only && floors.finance.inEveryRun);
+const waiting = everyone(finance).map((p, i) => ({ i, who: p.who })).filter((x) => (only === 'finance' ? /salaried|freelancer/i.test(x.who) : x.who.toLowerCase().includes(only))).map((x) => x.i);
 if (!waiting.length) throw Error(`Nobody here is called "${only}"`);
 const results: Result[] = [];
 const AT_ONCE = 4;
@@ -21,7 +25,7 @@ const AT_ONCE = 4;
 const next = async (): Promise<void> => {
   const i = waiting.shift();
   if (i === undefined) return;
-  results[i] = await new Promise<Result>((done, fail) => { new Worker(new URL('one.ts', import.meta.url), { workerData: i }).once('message', done).once('error', fail); });
+  results[i] = await new Promise<Result>((done, fail) => { new Worker(new URL('one.ts', import.meta.url), { workerData: { i, finance } satisfies Job }).once('message', done).once('error', fail); });
   return next();
 };
 await Promise.all(Array.from({ length: AT_ONCE }, next));
@@ -30,7 +34,6 @@ const broken: Broken[] = people.flatMap((p) => p.broken);
 
 const keys = Object.keys(TITLE) as (keyof Scores)[];
 const total = Object.fromEntries(keys.map((k) => [k, people.reduce<Part>((n, p) => [n[0] + p.scores[k][0], n[1] + p.scores[k][1]], [0, 0])])) as Scores;
-const floors = JSON.parse(readFileSync(new URL('floors.json', import.meta.url), 'utf8')) as Record<keyof Scores, number>;
 // The floors are for everyone together.
 const low = only ? [] : keys.filter((k) => (LESS.has(k) ? percent(total[k]) > floors[k] : percent(total[k]) < floors[k]));
 
@@ -42,7 +45,7 @@ for (const m of people.flatMap((p) => p.misses)) {
   if (g) { g.times++; g.rupees += m.rupees; } else grouped.set(key, { ...m });
 }
 const worst = [...grouped.values()].sort((a, b) => b.rupees - a.rupees);
-const rules = (Object.keys(RULES) as (keyof typeof RULES)[]).map((k) => ({ k, all: broken.filter((b) => b.rule === k) }));
+const rules = (Object.keys(RULES) as (keyof typeof RULES)[]).filter((k) => finance || k !== 'apart').map((k) => ({ k, all: broken.filter((b) => b.rule === k) }));
 const missLine = (m: Miss) => `${m.about}: ${m.what}. ${m.times === 1 ? 'Once' : `${m.times} times`}, ${rupees(Math.round(m.rupees))}`;
 
 const width = Math.max(...people.map((p) => p.who.length)) + 2;
@@ -56,6 +59,14 @@ for (const { k, all } of rules) console.log(`  ${all.length ? '✗' : '✓'} ${R
 console.log('\nWorst ten misses');
 for (const p of people) if (p.cash) console.log(`  (${p.who}: ${p.cash})`);
 worst.slice(0, 10).forEach((m, i) => console.log(`  ${i + 1}. ${missLine(m)}\n     ${m.message.replaceAll('\n', ' ⏎ ') || '(no message)'}`));
+
+const test = finance ? blind() : undefined;
+const past = test ? [...(test.caught < floors.finance.caught ? ['Finance caught'] : []), ...(test.wrong > floors.finance.wrong ? ['Finance wrongly caught'] : [])] : [];
+if (test) {
+  console.log(`\nBlind test, ${test.all} messages: ${((test.right / test.all) * 100).toFixed(1)}% right. Caught ${test.caught.toFixed(1)}% (floor ${floors.finance.caught}%), wrongly caught ${test.wrong.toFixed(1)}% (at most ${floors.finance.wrong}%)`);
+  for (const k of test.kinds) console.log(`  ${k.kind.padEnd(34)}caught ${String(k.caught).padStart(2)} of ${k.of}, wrongly caught ${k.wrongly}`);
+  for (const k of test.rest) console.log(`  ${k.what.padEnd(34)}right  ${String(k.right).padStart(2)} of ${k.of}, wrongly caught ${k.wrong}`);
+}
 
 const out = new URL('out/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -72,7 +83,8 @@ writeFileSync(new URL('report.md', out), [
   '## Still unsorted', '', ...people.map((p) => `- **${p.who}:** ${p.left.slice(0, 8).join(', ') || 'nothing'}`), '',
   '## Misses, by the money in them', '', '| What | Message |', '|---|---|', ...worst.slice(0, 60).map((m) => `| ${cell(missLine(m))} | ${cell(m.message)} |`), '',
 ].join('\n'));
+if (test) writeFileSync(new URL('blind.md', out), ['# Blind test: what was missed', '', 'Not for whoever writes the rules, or the test stops being blind.', '', '| It is | Name | The app says | Message |', '|---|---|---|---|', ...test.misses, ''].join('\n'));
 console.log(`\n${people.reduce((n, p) => n + p.messages, 0)} messages, ${people.reduce((n, p) => n + p.payments, 0)} payments, ${((performance.now() - started) / 1000).toFixed(1)} s. The whole report is in sim/out/report.md`);
-const bad = broken.length > 0 || low.length > 0;
-if (bad) console.log(`FAILED: ${[...rules.filter((r) => r.all.length).map((r) => RULES[r.k][0]), ...low.map((k) => `${TITLE[k]} is past its floor`)].join('. ')}`);
+const bad = broken.length > 0 || low.length > 0 || past.length > 0;
+if (bad) console.log(`FAILED: ${[...rules.filter((r) => r.all.length).map((r) => RULES[r.k][0]), ...[...low.map((k) => TITLE[k]), ...past].map((k) => `${k} is past its floor`)].join('. ')}`);
 process.exit(bad ? 1 : 0);

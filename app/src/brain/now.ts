@@ -1,6 +1,6 @@
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { longDate, monthName, onDate } from '../core/format.ts';
-import { categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
+import { countsAsSpent, categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
@@ -119,7 +119,7 @@ const daysSince = (then: Date, now: Date) => Math.round((addDays(now, 0).getTime
 
 /** Payments to check, newest first: yesterday's is easier to remember than one from October. */
 export const toReview = (spends: Spend[]) =>
-  spends.filter((s) => s.needsReview).sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  spends.filter((s) => s.needsReview && countsAsSpent(s)).sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 /** After this many days nobody remembers it, and it waits in the list where payments are added. */
 const REMEMBERED_DAYS = 3;
 /** Shops sort themselves, so Home asks only about real money that neither the rules nor AI could tell. */
@@ -245,7 +245,7 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     const s = c && categoryState(c, l.spends, now);
     if (!h.on || !c || !s || s.tone === 'ok' || s.left < 0) continue;
     // Once something is bought or planned in those hours, the question is settled for the day.
-    if (l.spends.some((x) => x.categoryId === c.id && !x.repeats && dayKey(new Date(x.at)) === dayKey(now) && new Date(x.at).getHours() >= HABITS[h.id].from)) continue;
+    if (l.spends.some((x) => x.categoryId === c.id && (x.source === 'plan' || countsAsSpent(x)) && dayKey(new Date(x.at)) === dayKey(now) && new Date(x.at).getHours() >= HABITS[h.id].from)) continue;
     const used = s.perDay === 0;
     const month = monthState(l.categories, l.spends, now).left;
     if (used && month <= 0) continue;

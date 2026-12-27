@@ -1,5 +1,5 @@
-import { NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
-import { inMonth } from './money.ts';
+import { keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
+import { countsAsSpent, inMonth } from './money.ts';
 import { plain } from './subscriptions.ts';
 import type { Category, Spend } from './types.ts';
 
@@ -34,10 +34,10 @@ export function whereItWent(spends: Spend[], now: Date): Where {
 }
 
 /** Regular payments are kept out, as they are from the month's total everywhere else. */
-export const spentWhere = (spends: Spend[], now: Date): Where => whereItWent(spends.filter((s) => !s.repeats), now);
+export const spentWhere = (spends: Spend[], now: Date): Where => whereItWent(spends.filter(countsAsSpent), now);
 
 /** Rent to a person or an electricity bill would hide everything they chose to buy, so these stand apart. */
-const APART: Kind[] = ['person', 'cash', 'bills', 'finance'];
+const APART: Kind[] = ['person', 'cash', 'bills', 'invest', 'insurance', 'loan'];
 const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind));
 
 /** The shops and apps that got the most. A payee we can't place isn't named as one. */
@@ -52,18 +52,23 @@ export type SplitPlace = WherePlace & { kind?: Kind; from: string[]; by?: 'ai' |
 export type Split = { id: string; total: number; count: number; places: SplitPlace[] }[];
 
 const BUDGET: Partial<Record<Kind, string>> = { food_app: 'food', eating_out: 'food', quick: 'groceries', grocery: 'groceries', online: 'shopping', store: 'shopping', cab: 'travel', travel: 'travel', fuel: 'travel' };
-const LOOSE: Partial<Record<Kind, Loose>> = { health: 'health', fun: 'fun', subscription: 'bills', bills: 'bills', finance: 'bills', person: 'people', cash: 'cash' };
+const LOOSE: Partial<Record<Kind, Loose>> = { health: 'health', fun: 'fun', subscription: 'bills', bills: 'bills', person: 'people', cash: 'cash' };
 
 export const looseOf = (s: Spend): Loose | undefined => { const at = placeFor(s); return (at && LOOSE[at.kind]) ?? (s.place ? 'local' : undefined); };
 
 /** The month by what it went on, and in each part where. A budget the person chose always wins over what the name says. */
-export function splitOf(spends: Spend[], categories: Category[], now: Date): Split {
+export const splitOf = (spends: Spend[], categories: Category[], now: Date) => split(spends, categories, now, false);
+export const apartOf = (spends: Spend[], now: Date) => split(spends, [], now, true);
+
+function split(spends: Spend[], categories: Category[], now: Date, apart: boolean): Split {
   const groups = new Map<string, Map<string, SplitPlace>>();
   for (const s of spends) {
-    if (s.source === 'plan' || s.repeats || s.amount <= 0 || !inMonth(s.at, now)) continue;
+    if (!inMonth(s.at, now) || s.source === 'plan' || s.amount <= 0) continue;
+    const group = keptApart(s);
+    if (apart ? !group : !countsAsSpent(s)) continue;
     const at = placeFor(s);
     const none = s.categoryId === NO_BUDGET && s.needsReview === false;
-    const id = categories.some((c) => c.id === s.categoryId) ? s.categoryId : (!none && at && BUDGET[at.kind]) || (looseOf(s) ?? (none ? 'local' : 'unsorted'));
+    const id = group ?? (categories.some((c) => c.id === s.categoryId) ? s.categoryId : (!none && at && BUDGET[at.kind]) || (looseOf(s) ?? (none ? 'local' : 'unsorted')));
     const name = at?.name ?? (s.merchant.trim() || 'Unknown payee');
     const places = groups.get(id) ?? new Map<string, SplitPlace>();
     groups.set(id, places);
@@ -74,6 +79,8 @@ export function splitOf(spends: Spend[], categories: Category[], now: Date): Spl
     const places = [...by.values()].sort(largest);
     return { id, total: places.reduce((n, x) => n + x.total, 0), count: places.reduce((n, x) => n + x.count, 0), places };
   });
+  const order = ['invest', 'loan', 'insurance', 'subscription'];
+  if (apart) return rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   // What isn't sorted yet closes the list, however much it is.
   return rows.sort((a, b) => Number(a.id === 'unsorted') - Number(b.id === 'unsorted') || largest(a, b));
 }

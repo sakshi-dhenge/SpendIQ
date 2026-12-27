@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spendFromMessage } from './bankMessages.ts';
 import { importMessages, READER, type MessageLedger } from './messageImport.ts';
-import { knownPayee } from './merchants.ts';
+import { knownPayee, placeFor } from './merchants.ts';
 import { mergeSpends } from './money.ts';
 import { paidOf } from './share.ts';
 import type { Spend } from './types.ts';
@@ -84,7 +84,6 @@ test('messages where no money left, or that might be, add nothing', () => {
     ['mandate set up', 'UPI mandate for Rs.500.00 towards Demo Fund from HDFC Bank a/c 1234 is successfully created.'],
     ['offer', 'Get 10% off up to Rs.500 on Rs.2,000 spent on HDFC Bank Cards at MYNTRA. T&C apply.'],
     ['milestone', 'You have spent Rs 25,000 on your SBI Card. Spend Rs 5,000 more for a gift.'],
-    ['EMI offer', 'Rs 12,000 spent on your HDFC Bank Card at CROMA can be converted into EMI.'],
     ['foreign currency', 'USD 12.50 spent using ICICI Bank Card XX1234 on 12-Dec-26 on EXAMPLE. Avl Limit: INR 1,20,000.00.'],
     ['toll from a topped-up tag', 'Rs 85.00 debited from your Demo Bank FASTag wallet at Khed Toll Plaza on 12-12-26.'],
     ['a shop, for a payment the bank reports too', 'Paid Rs.420 for your Swiggy order using UPI. Enjoy your meal!'],
@@ -302,4 +301,180 @@ test('the thing bought is named on its payment, and never adds one', async () =>
 test('an investment that repeats stays, so the day before it leaves can be told', () => {
   const sip = read('PAYMENT ALERT! INR 5000.00 deducted from HDFC Bank A/C No 1234 towards DEMO MUTUAL FUND SIP UMRN: HDFC0000001234567890');
   assert.deepEqual([sip?.amount, sip?.categoryId, sip?.repeats], [5000, 'other', true]);
+});
+
+test('a mandate tells how it was paid. The purpose or beneficiary tells what it was for', () => {
+  const cases = {
+    invest: ['ACH-DR-INDIAN CLEARING CORP LTD', 'ECS/BSESTARMF', 'NACH DR NSE CLEARING LTD', 'to KFINTECH for SIP', 'to CAMS folio no. A123', 'to ZERODHABROKINGLTD CLIENT ACCOUNT', 'to HDFCMF', 'for PPF contribution', 'towards digital gold', 'towards RD instalment', 'to NPS Trust', 'for SIP instalment'],
+    loan: ['towards loan A/c XX123', 'for EMI of home loan', 'to CapFloat Financial Services', 'to Amazon Pay Later repayment', 'to BAJAJ FINANCE LTD', 'by standing instruction towards vehicle loan'],
+    insurance: ['towards policy no. XX123', 'towards Star Health Insurance', 'to ABC Insurance Broking', 'for term insurance premium', 'NACH-DR-LIC OF INDIA'],
+    bills: ['for society maintenance', 'towards property tax', 'to Example College fees', 'for water bill'],
+  };
+  const wrong: string[] = [];
+  for (const [kind, tails] of Object.entries(cases)) for (const tail of tails) {
+    const s = read('INR 5000 debited from Demo Bank a/c XX123 ' + tail);
+    if (!s || placeFor(s)?.kind !== kind) wrong.push(tail);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('similar names, offers, mandates and receipts are not finance debits', () => {
+  for (const name of ['Angel Medicals', 'Bajaj Electronics', 'Max Fashion', 'Sip N Dine', 'Star Health Clinic', 'Fibe Gym', 'Kuvera Sweets', 'Cams Studio', 'Royal Sundaram Hotel', 'NETC FASTag recharge', 'Premium Bakery', 'Gold Palace Jewellers', 'Mutual Friends Cafe', 'Capital Kitchen', 'RD Motors', 'NPS School Fees', 'Growwell Foods', 'CAMS Camera Shop', 'Amazon Pay India', 'YouTube Premium']) {
+    const s = read('INR 450 debited from Demo Bank a/c XX123 to ' + name);
+    assert.ok(s && !['invest', 'loan', 'insurance'].includes(placeFor(s)?.kind ?? ''), name);
+  }
+  for (const line of ['A/c XX123 will be debited INR 500 for EMI', 'ECS debit of INR 500 from bank account returned unpaid', 'Mandate for INR 500 successfully registered on your bank account', 'INR 500 blocked for IPO in account', 'Your loan account has been credited with INR 500', 'SIP of INR 500 received in folio, units allotted']) assert.equal(read(line), undefined, line);
+});
+
+test('a reader upgrade keeps choices, identifies each row separately and restores missing investments once', async () => {
+  const at = NOW - 70 * 86_400_000;
+  const row = (rowId: string, text: string) => ({ at, rowId, text, from: 'VM-TESTBK-S' });
+  const messages = [row('1', 'INR 500 debited from bank account to Zerodha'), row('2', 'INR 500 debited from bank account towards credit card bill'), row('3', 'INR 500 debited from bank account for EMI'), row('4', 'INR 500 debited from bank account towards insurance premium')];
+  const old = (id: string): Spend => ({ id: 'sms-' + at + '-500-row-' + id, merchant: 'Unknown payee', source: 'sms', at: new Date(at).toISOString(), amount: 500, categoryId: 'other' });
+  const mine = { ...old('4'), categoryId: 'food', needsReview: false, place: { name: 'My choice', kind: 'eating_out' as const, by: 'you' as const } };
+  const l = ledgerWith({ messagesReadAt: NOW - MIN, readBy: 2, spends: [old('2'), old('3'), mine, old('5')] });
+  const read = async (since: number) => messages.filter((m) => m.at >= since);
+  assert.equal(await importMessages(() => l, read, NOW), 1);
+  assert.equal(await importMessages(() => l, read, NOW + MIN), 0);
+  assert.deepEqual(l.spends.map((s) => [s.id.slice(-1), placeFor(s)?.kind]), [['3', 'loan'], ['4', 'eating_out'], ['5', undefined], ['1', 'invest']]);
+  assert.deepEqual(l.spends[1], mine);
+});
+
+test('an empty upgrade read leaves the full 90 day retry available', async () => {
+  const l = ledgerWith({ readBy: READER - 1, messagesReadAt: NOW - MIN });
+  const before = l.messagesReadAt;
+  assert.equal(await importMessages(() => l, async () => [], NOW), 0);
+  assert.deepEqual([l.readBy, l.messagesReadAt], [READER - 1, before]);
+  const phone = inbox(['INR 700 debited from bank a/c to Groww', NOW - 80 * DAYS]);
+  assert.equal(await importMessages(() => l, phone.read, NOW + MIN), 1);
+  assert.equal(l.readBy, READER);
+});
+
+test('a posted standing instruction can be a debit entry, a card confirmation or an institution receipt', () => {
+  for (const [kind, line] of [
+    ['loan', 'A debit transaction of Rs.500 in A/c XX5432 vide SI/123456/XYZ LOAN A/C XX12'],
+    ['loan', 'We have received EMI of Rs.500 against your loan A/c XX123. Thank you'],
+    ['loan', 'Rs 500 collected towards loan repayment via eNACH.'],
+    ['insurance', 'A/c XX5432 INR 500 Dr. ECS/11111/EXAMPLE INSURANCE/UMRN ABCDE'],
+    ['insurance', 'Your recurring payment of INR 500 on Demo Bank credit card for LIC was processed.'],
+    ['insurance', 'Rs.500 debited from account as annual premium of PMJJBY'],
+    ['insurance', 'NACH debit of Rs 500 for PM Suraksha Bima Yojana from A/C XX5432.'],
+    ['invest', 'Rs.500 debited vide ACH-DR/23456789/AXISMF/549584'],
+    ['invest', 'We have received your SIP payment of INR 500 in folio 123.'],
+    ['bills', 'Demo Bank A/c 1234 debited by Rs 500 for Little Flower Public School'],
+    ['bills', 'ECS/DR/123321/Mango Co-op Housing Society Ltd/Rs.500 debited'],
+  ]) {
+    const s = read(line);
+    assert.deepEqual([s?.amount, s && placeFor(s)?.kind], [500, kind], line);
+  }
+});
+
+test('a payment still due, a mandate being processed and a loan disbursal are not debits', () => {
+  for (const line of [
+    'Upcoming: EMI of Rs 500 will be collected from your account.',
+    'Debit transaction of Rs.500 due tomorrow on your bank account for EMI.',
+    'NACH Mandate: INR 500 for BSE Star MF received today for processing.',
+    'A/C XX5432: Your mandate of INR 500 has been registered, next debit on 14/01/27.',
+    'Payment of Rs.500 against e-mandate on credit card for LIC could not be processed.',
+    'Your PMJJBY premium of Rs 500 is due. Ensure balance for debit in bank account.',
+    'Your loan amount of Rs.500 has been credited to your bank account.',
+    'You received INR 500 from AXIS MF on redemption of your SIP.',
+    'Your SIP request of Rs.500 has been received in folio 123.',
+    'Payment of Rs.500 received towards your credit card bill via BBPS.',
+  ]) assert.equal(read(line), undefined, line);
+});
+
+test('a lender confirmation and a bank debit describe one payment in either order, two debits stay two', async () => {
+  const sms = (rowId: string, text: string, minutes: number) => ({ rowId, from: 'VM-TESTBK-S', at: NOW - minutes * MIN, text });
+  const debit = sms('1', 'Demo Bank: A/c XX1234 debited by Rs.1500 for Bajaj Finance EMI', 60);
+  const receipt = sms('2', 'We have received your EMI of Rs.1500 against your loan account. Bajaj Finance', 5);
+  const another = { ...debit, rowId: '3' };
+  for (const first of [[debit, receipt], [receipt, debit]]) {
+    const l = ledgerWith();
+    assert.equal(await importMessages(() => l, async () => first, NOW), 1);
+    assert.equal(await importMessages(() => l, async () => [...first, another], NOW + MIN), 1);
+    assert.equal(await importMessages(() => l, async () => [...first, another], NOW + MIN), 0);
+    assert.deepEqual(l.spends.map((s) => s.amount), [1500, 1500]);
+  }
+});
+
+test('one UPI mandate number can appear on several debits and is never a transaction reference', async () => {
+  const line = 'A/C XX12 debited by Rs.400 to BSE Star MF UPI Mandate ID 700000100001';
+  const l = ledgerWith();
+  const phone = inbox([line, NOW - 31 * DAYS], [line, NOW - MIN]);
+  assert.equal(await importMessages(() => l, phone.read, NOW), 2);
+  assert.deepEqual(l.spends.map((s) => s.ref), [undefined, undefined]);
+  assert.equal(read(line + ' UPI Ref 600000123456')?.ref, '600000123456');
+});
+
+test('redemptions and unrelated credits cannot erase a broker payment', async () => {
+  const l = ledgerWith();
+  const phone = inbox(
+    ['Demo Bank A/c XX123 debited by INR 5000 to Zerodha', NOW - DAYS],
+    ['INR 5000 received from Zerodha in your bank account for redemption.', NOW - MIN],
+  );
+  assert.equal(await importMessages(() => l, phone.read, NOW), 1);
+  assert.equal(l.spends[0].amount, 5000);
+});
+
+test('a sales pitch after a posted purchase never removes the purchase or turns it into a loan', () => {
+  for (const offer of [
+    'can be converted into EMI.', 'Convert to EMI with one tap.', 'You are eligible for a personal loan up to Rs.50,000.',
+    'Avail easy EMIs. T&C apply.', 'To convert this transaction to EMI, send SMS today.',
+  ]) {
+    const row = read('Rs 12,000 spent on your Demo Bank Card at CROMA ' + offer);
+    assert.deepEqual([row?.amount, row?.merchant, row?.categoryId, row?.purpose], [12000, 'Croma', 'shopping', undefined], offer);
+  }
+  assert.equal(read('Pre-approved loan up to Rs.10000 with your bank card. Apply now!'), undefined);
+});
+
+test('a product word inside a shop name does not make a UPI purchase a loan', () => {
+  for (const shop of ['EMI Stationery', 'EMI Hardware', 'EMI Home Appliances', 'EMI Traders', 'EMI Furniture Mart', 'Home Finance Cafe', 'Loan Bazaar Books']) {
+    const row = read('Demo Bank A/c XX12 debited Rs 90. UPI/P2M/634512345678/' + shop);
+    assert.ok(row && placeFor(row)?.kind !== 'loan', shop);
+  }
+});
+
+test('the account can follow a processed card payment, or a fund may acknowledge an outward transfer', () => {
+  for (const [kind, line] of [
+    ['insurance', 'Payment for LIC of INR 850 by registered e-mandate ID XY123 on your Demo Bank card is processed successfully.'],
+    ['bills', 'Payment INR 850 for Airtel by SI ID 1234 on your credit card is processed successfully.'],
+    ['invest', 'We have received Rs.850 by NEFT from your bank account for Example Mutual Fund.'],
+    ['loan', 'INR 850 debited from account for loan repayment due on 12/12/26.'],
+  ]) {
+    const row = read(line);
+    assert.deepEqual([row?.amount, row && placeFor(row)?.kind], [850, kind], line);
+  }
+  for (const line of [
+    'Your E-Mandate for LIC of Rs 850 is registered successfully on credit card.',
+    'Your EMI of Rs 850 is due on 12/12/26. Your bank account will be debited.',
+    'You received INR 850 by NEFT from Example Mutual Fund in your account.',
+    'We have received a request for your LIC payment of INR 850 on your card.',
+  ]) assert.equal(read(line), undefined, line);
+});
+
+test('slash fields can contain a product or a biller after the reference and a person’s name', () => {
+  for (const [kind, text] of [
+    ['invest', 'Info: TFR/123451234512/ASHOK SHAH/PPF/XX567'],
+    ['invest', 'NACH/ABC12345678909/INDIAN CLEAR*XXXX1234'],
+    ['loan', 'NEFT/DEMO345600789321/AXIS FINANCE LIMITED'],
+    ['bills', 'BBPS/DEMO00034567890000123/ELECTRICITY/BESCOM/Z4'],
+    ['bills', 'BIL/DEMO00034567890000123/MAHAVITARAN/1234'],
+    ['bills', 'UPI/P2M/700000123456/ABC COLLEGE OF ARTS/TUITION FEE'],
+  ]) {
+    const s = read('INR 500 debited from Demo Bank a/c XX123 ' + text);
+    assert.equal(s && placeFor(s)?.kind, kind, text);
+  }
+  for (const name of ['Axis Bank', 'ICICI Bank', 'Indian Cleaners', 'National Security Services', 'ABC College Road Cafe', 'BSE Trading Books']) {
+    const s = read('INR 500 debited from Demo Bank a/c XX123 to ' + name);
+    assert.ok(s && !['loan', 'invest', 'bills'].includes(placeFor(s)?.kind ?? ''), name);
+  }
+});
+
+test('changing a mandate ID to its true transaction reference does not duplicate an existing inbox row', async () => {
+  const message = { from: 'VM-TESTBK-S', rowId: '91', at: NOW - MIN, text: 'A/C XX12 debited by Rs.400 to BSE Star MF UPI Mandate ID 700000100001. UPI Ref 600000123456' };
+  const old = { ...spendFromMessage(message)!, id: 'sms-' + message.at + '-400-row-91-700000100001', ref: '700000100001', purpose: undefined };
+  const l = ledgerWith({ messagesReadAt: NOW - MIN, readBy: READER - 1, spends: [old] });
+  for (const at of [NOW, NOW + MIN]) assert.equal(await importMessages(() => l, async () => [message], at), 0);
+  assert.deepEqual(l.spends.map((s) => [s.id, s.ref, s.purpose]), [[old.id, '600000123456', 'invest']]);
 });

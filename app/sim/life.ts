@@ -34,7 +34,8 @@ export type Paid = {
   messages: Message[];
 };
 /** Money that only moved, or never left. */
-export type Moved = { at: number; amount: number; why: string; messages: Message[] };
+export type Moved = { at: number; amount: number; why: string; messages: Message[]; /** Kept as a row that no total counts. */ apart?: Apart };
+export type Apart = 'invest' | 'loan' | 'insurance';
 
 /** What the person does in the app. */
 export type Act = { at: number } & (
@@ -68,6 +69,8 @@ export class Life {
   readonly who: string;
   readonly main: Account;
   readonly credit?: Account;
+  /** Investments, loans and insurance are told from spending. Off until the app's rules for them are ready. */
+  finance = false;
   constructor(who: string, main: Account, credit?: Account) {
     this.r = randomFrom(who);
     this.who = who;
@@ -180,9 +183,24 @@ export class Life {
     return this.add({ at: +at, paid: amount, place: 'ATM cash', part: 'cash', named: false, seen: 'message', by: 'atm' }, [this.bank(at, this.main, say.atm(this.main, this.slip(at, amount, where, '', this.ref())))]);
   }
   /** A loan or insurance that takes itself each month. */
-  owed(day: number, amount: number, to: string, place: string): Paid {
+  owed(day: number, amount: number, to: string, place: string, apart: Apart) {
     const at = this.at(day, this.r.whole(6, 10));
-    return this.add({ at: +at, paid: amount, place, part: 'bills', named: true, seen: 'message', by: 'standing' }, [this.bank(at, this.main, say.standing(this.main, this.slip(at, amount, to, '', this.ref())))]);
+    if (this.finance) this.keptApart(at, amount, apart, say.standing(this.main, this.slip(at, amount, to, '', this.ref())));
+    else this.add({ at: +at, paid: amount, place, part: 'bills', named: true, seen: 'message', by: 'standing' }, [this.bank(at, this.main, say.standing(this.main, this.slip(at, amount, to, '', this.ref())))]);
+  }
+
+  /** Money for an investment, a loan or insurance, and what the other side says about it afterwards. */
+  keptApart(at: Date, amount: number, apart: Apart, text: string, after?: Text) {
+    this.moved.push({ at: +at, amount, why: apart, apart, messages: [this.bank(at, this.main, text), ...(after ? [this.send(+at + 5 * 3_600_000, after)] : [])] });
+  }
+  /** The same by UPI, to an address or a name. */
+  apartByUpi(day: number, amount: number, apart: Apart, to: string, vpa: string, after: Text) {
+    const at = this.at(day, 12);
+    this.keptApart(at, amount, apart, say.upi(this.main, this.slip(at, amount, to, vpa, this.ref()), false), after);
+  }
+  apartByMandate(day: number, amount: number, apart: Apart, to: string, after: Text) {
+    const at = this.at(day, 8);
+    this.keptApart(at, amount, apart, say.standing(this.main, this.slip(at, amount, to, '', this.ref())), after);
   }
 
   private move(day: number, hour: number, amount: number, why: string, write: (p: say.Paid) => Text[]) {
@@ -190,7 +208,10 @@ export class Life {
     this.moved.push({ at: +at, amount, why, messages: write(this.slip(at, amount, '', '', this.ref())).map((t, i) => this.send(+at + i * 90_000, t)) });
   }
   private mine(text: string): Text { return { from: say.sender(this.main.bank, this.r), text }; }
-  invest(day: number, amount: number, to: string) { this.move(day, 9, amount, 'invested', (p) => [this.mine(say.standing(this.main, { ...p, to })), { from: 'VM-MFSIPS-S', text: `Your SIP of Rs.${say.comma(amount)} in Demo Flexi Cap Fund has been processed. Units will be allotted at the applicable NAV.` }]); }
+  invest(day: number, amount: number, to: string) {
+    this.move(day, 9, amount, 'invested', (p) => [this.mine(say.standing(this.main, { ...p, to })), { from: 'VM-MFSIPS-S', text: `Your SIP of Rs.${say.comma(amount)} in Demo Flexi Cap Fund has been processed. Units will be allotted at the applicable NAV.` }]);
+    if (this.finance) this.moved.at(-1)!.apart = 'invest';
+  }
   toSelf(day: number, amount: number, name: string) { this.move(day, 11, amount, 'to own account', (p) => [this.mine(`Rs ${say.comma(amount)} transferred from your ${this.main.bank} Bank A/c XX${this.main.no} to your own account XX7788 (${name}) via IMPS. Ref ${p.ref}.`)]); }
   wallet(day: number, amount: number) { this.move(day, 12, amount, 'wallet load', (p) => [this.mine(`Rs.${amount.toFixed(2)} debited from ${this.main.bank} Bank A/c XX${this.main.no} for Paytm Wallet load. UPI Ref ${p.ref}`), { from: 'VM-PAYTMB-S', text: `Rs.${amount} added to your Paytm Wallet. Updated balance Rs.${amount + 40}.` }]); }
   loadLite(day: number, amount: number) { this.move(day, 9, amount, 'UPI Lite load', (p) => [this.mine(`Rs.${amount.toFixed(2)} added to your UPI LITE from A/c XX${this.main.no} on your phone. Ref No ${p.ref} -${this.main.bank}`)]); }

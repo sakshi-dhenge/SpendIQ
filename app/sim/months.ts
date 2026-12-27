@@ -1,4 +1,5 @@
 import { rupees } from '../src/core/format.ts';
+import { placeFor } from '../src/core/merchants.ts';
 import { categoryState, countable, dayKey, type Payment } from '../src/core/money.ts';
 import { paidOf } from '../src/core/share.ts';
 import type { Lang, Spend } from '../src/core/types.ts';
@@ -20,6 +21,7 @@ export const RULES = {
   choice: ['What the person chose stays', 'state/places.ts, core/learned.ts'],
   limits: ['No budget changes by itself', 'state/store.ts'],
   names: ['Only shop names go to the places step', 'core/learned.ts, services/types.ts'],
+  apart: ['Investments, loans and insurance are kept apart, and never in "Spent", a day or Ask', 'core/where.ts, core/money.ts, core/bankMessages.ts'],
   works: ['Nothing throws, and no read fails', 'guard/messages.ts'],
 } as const;
 export type Broken = { rule: keyof typeof RULES; who: string; day: string; what: string };
@@ -31,6 +33,10 @@ export const END = at(DAYS - 1, 22, 45);
 const sum = (xs: { amount: number }[]) => xs.reduce((n, x) => n + x.amount, 0);
 const ABOUT: Record<Lang, (shop: string) => string> = { 'en-IN': (x) => `How much did I spend on ${x} this month?`, 'hi-IN': (x) => `${x} पर इस महीने कितना खर्च हुआ?`, 'mr-IN': (x) => `${x} वर या महिन्यात किती खर्च झाला?` };
 const QUESTION: Record<Lang, string> = { 'en-IN': 'How much did I spend this month?', 'hi-IN': 'इस महीने कितना खर्च हुआ?', 'mr-IN': 'या महिन्यात किती खर्च झाला?' };
+
+const near = (x: Payment, m: Moved) => paidOf(x) === Math.round(m.amount) && Math.abs(m.at - Date.parse(x.at)) < 36 * 3_600_000;
+/** Whether "Spent", the days and the budgets count a row. */
+export const counted = (x: Payment) => countable([x], new Date(x.at)).length > 0;
 
 export async function live(person: Person, way: 'once' | 'daily' | 'lived', broken: Broken[]): Promise<Lived> {
   const phone = new Phone(person.inbox);
@@ -46,6 +52,8 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
   const holds: (() => string | undefined)[] = [];
   const limits = new Map<string, number>();
   const cards: Cards = { looks: 0, shown: {}, renewalsWrong: [], renewals: 0, called: 0, same: 0, sameRight: 0 };
+  /** Each once, however many days it is seen. */
+  const mixed = new Set<string>();
   const calledFor = new Set<Paid | Moved>();
   const known = (t: number) => person.paid.filter((p) => p.at <= t && (p.seen === 'message' || (p.seen === 'told' && way === 'lived') || (p.seen === 'lite' && way === 'lived' && person.acts.some((a) => a.do === 'lite' && a.at <= t && a.from <= p.at && p.at <= a.to))));
   const rowOf = (p: Paid) => match(known(Date.now()), s().spends).pairs.find((x) => x.of === p)?.row;
@@ -62,9 +70,9 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
   const answerSame = () => {
     for (let pair = phone.app.samePayment(s()); pair; pair = phone.app.samePayment(s())) {
       const [a, b] = pair;
-      const near = (t: number) => Math.abs(t - Date.parse(b.at)) < 3 * 3_600_000;
-      const rows = s().spends.filter((x) => paidOf(x) === paidOf(b) && near(Date.parse(x.at))).length;
-      const real = known(Date.now() + 3_600_000).filter((p) => Math.round(p.paid) === paidOf(b) && near(p.at)).length;
+      const close = (t: number) => Math.abs(t - Date.parse(b.at)) < 3 * 3_600_000;
+      const rows = s().spends.filter((x) => paidOf(x) === paidOf(b) && close(Date.parse(x.at))).length;
+      const real = known(Date.now() + 3_600_000).filter((p) => Math.round(p.paid) === paidOf(b) && close(p.at)).length;
       cards.same++;
       if (rows > real) cards.sameRight++;
       s().resolvePayment(a.id, b.id, rows > real);
@@ -79,6 +87,11 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     const calendar = sum(paid);
     const days = Array.from({ length: 31 }, (_, i) => sum(paid.filter((x) => new Date(x.at).getDate() === i + 1))).reduce((a, b) => a + b, 0);
     const split = splitOf(spends, categories, t);
+    const standing = person.moved.filter((m) => m.apart);
+    if (standing.some((m) => paid.some((x) => near(x, m)))) {
+      const real = new Set(match(known(Date.now()), spends).pairs.map((x) => x.row));
+      for (const m of standing) { const x = paid.find((y) => near(y, m) && !real.has(y)); if (x) mixed.add(`${m.apart} ${rupees(m.amount)} to ${x.merchant} is in "Spent" (Calendar ${rupees(calendar)}, Ask ${phone.app.answer({ kind: 'spent', period: 'this_month' }, s(), t, profile.lang).headline})`); }
+    }
     const where = split.reduce((n, r) => n + r.total, 0);
     const understood = (said: string) => phone.app.settle(phone.app.routesOffline(said, categories)[0], said, undefined, t, categories);
     const route = understood(QUESTION[profile.lang]);
@@ -195,6 +208,18 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     await visit();
   }
 
+  if (person.moved.some((m) => m.apart)) {
+    const { pairs, extra } = match(known(Date.now()), s().spends);
+    for (const m of person.moved.filter((x) => x.apart && x.at < END)) {
+      const x = extra.find((y) => near(y, m));
+      const kind: string | undefined = x && placeFor(x)?.kind;
+      if (!x) mixed.add(`${m.apart} ${rupees(m.amount)} is nowhere`);
+      else if (kind !== m.apart) mixed.add(`${m.apart} ${rupees(m.amount)} to ${x.merchant} is shown as ${kind ?? 'unsorted'}`);
+    }
+    // A plan or a bill may stand apart too. Something they chose to buy may not, unless all of it came back.
+    for (const { of, row } of pairs) if (of.part !== 'bills' && row.amount > 0 && !counted(row)) mixed.add(`${row.merchant} ${rupees(paidOf(row))} was spent, and "Spent" leaves it out`);
+    mixed.forEach((x) => says('apart', x));
+  }
   for (const name of new Set(phone.sent)) if (!shopSpelled(name)) says('names', `"${name}" was sent${person.people.some((p) => squash(p).includes(squash(name)) || squash(name).includes(squash(p))) ? ', and it is a person' : ''}`);
   if (way === 'lived') {
     const renewals = person.paid.filter((p) => p.at > at(JOINED + 5, 0) && ['Netflix', 'Spotify', 'YouTube', 'JioHotstar', 'Griha Demo Home Finance'].includes(p.place));

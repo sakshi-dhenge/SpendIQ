@@ -15,7 +15,7 @@ Preserve the original language and spelling. Expand a clipped last word only if 
 Classify the business, never infer a specific purchase. Use food_app for food ordering, eating_out for restaurants and cafés,
 quick for delivered groceries, grocery for grocers, online for shopping sites, store for physical shops, cab for rides,
 travel for transport and stays, fuel for fuel, health for medical or fitness, fun for entertainment, subscription for plans,
-bills for utilities, finance for lenders or insurance, local for other identifiable local businesses.
+bills for utilities, local for other identifiable local businesses. Omit financial institutions and intermediaries.
 Use unsure with an empty name for people, cash, payment intermediaries, instructions or insufficient evidence. Never guess.`;
 
 export const PLACES_SCHEMA = {

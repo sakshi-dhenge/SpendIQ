@@ -14,6 +14,19 @@ It prints the scores, the rules that must hold, and the ten misses with the most
 `sim/out/report.md`. It fails when a rule breaks or a score passes its floor in `floors.json`. When the app gets better,
 raise the floor. The people never change between runs, so a changed number means changed app code.
 
+    npm run sim -- finance   # the blind test, and the two people with investments, loans and insurance
+
+## The blind test
+
+`finance.ts` holds 256 labelled messages in the wording of 15 banks: investments, loans, insurance and bills, and 121 that
+must not be taken for them (shops and people with misleading names, adverts, reminders, card bills). `blind.ts` scores the
+app on them. In the lived months, `finance` also checks that none of that money is in "Spent", a day or Ask, and that all
+of it is kept apart.
+
+- **It must stay blind.** Whoever writes the app's rules sees the scores by kind, and never `finance.ts` or `out/blind.md`,
+  which lists the misses.
+- It is not in the normal run yet. When it passes, set `inEveryRun` to true in `floors.json`.
+
 ## Read the scores
 
 | Score | Means |

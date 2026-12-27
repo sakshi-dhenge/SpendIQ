@@ -1,4 +1,4 @@
-import type { Kind } from './merchants.ts';
+import type { Kind, Purpose } from './merchants.ts';
 
 /** Whole rupees everywhere. Dates are local ISO days (YYYY-MM-DD) or ISO timestamps. */
 export type Lang = 'en-IN' | 'hi-IN' | 'mr-IN';
@@ -30,6 +30,10 @@ export type Spend = {
   card?: true;
   needsReview?: boolean;
   repeats?: boolean;
+  /** The debit's purpose when the payee alone doesn't say it. Never store the message. */
+  purpose?: Purpose;
+  /** A fund or lender confirming collection. The bank may separately report the same debit. */
+  collection?: true;
   /** Bought together: what was paid, and how many shared it. `amount` is then only their part. */
   shared?: { paid: number; people: number };
   /** They said on the spending card that they had planned it. */

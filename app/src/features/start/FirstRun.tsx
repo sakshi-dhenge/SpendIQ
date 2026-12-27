@@ -8,7 +8,7 @@ import { firstTrueThing, noticedFrom, paymentsBehind } from '../../core/aboutNot
 import { sampleLook, sampleSaving } from '../../core/aboutSample.ts';
 import { goalThisMonth } from '../../core/budgets.ts';
 import { clock, rupees, shortDate } from '../../core/format.ts';
-import { categoryState, todayState } from '../../core/money.ts';
+import { countsAsSpent, categoryState, todayState } from '../../core/money.ts';
 import { firstLook, type FirstLook } from '../../core/messageImport.ts';
 import type { Lang } from '../../core/types.ts';
 import { guard } from '../../guard';
@@ -212,7 +212,7 @@ export function FirstRun() {
     if (wrong) return { card: { at: 'gone', title: <Big>{t.gone}</Big>, below: <><Small>{t.goneNote}</Small><NightButton kind="light" label={t.ok} onPress={afterTruth} /></> }, back: () => setWrong(undefined) };
     const now = today();
     const behind = paymentsBehind(fact, look.spends, now);
-    const recent = look.spends.filter((s) => !s.repeats && now.getTime() - new Date(s.at).getTime() <= 60 * DAY);
+    const recent = look.spends.filter((s) => countsAsSpent(s) && now.getTime() - new Date(s.at).getTime() <= 60 * DAY);
     const late = fact.key === 'habit' && fact.subject === 'late_orders' ? fact.value : undefined;
     const h = new Array<number>(36).fill(0);
     if (late) for (const s of recent) {

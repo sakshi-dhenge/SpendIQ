@@ -1,7 +1,8 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { rupees } from '../core/format.ts';
-import { NO_BUDGET } from '../core/merchants.ts';
+import { NO_BUDGET, type Apart, type Finance } from '../core/merchants.ts';
 import type { Category, CategoryIcon, Spend } from '../core/types.ts';
 import { looseOf, type Loose, type Split, type SplitPlace } from '../core/where.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -35,37 +36,52 @@ export function SplitBar({ rows, height = 14 }: { rows: Split; height?: number }
   );
 }
 
-export type Move = (p: SplitPlace, categoryId: string, name: string) => void;
+export type Move = (p: SplitPlace, categoryId: string, name: string, kind?: Finance) => void;
+
+const signs: Record<Apart, IconName> = { invest: 'target', loan: 'bank', insurance: 'shield', subscription: 'repeat' };
+const finance: Finance[] = ['invest', 'loan', 'insurance'];
 
 /** What it went on. Opens to the places. */
-export function SplitRow({ row, all, categories, first, onMove }: { row: Split[number]; all: number; categories: Category[]; first?: boolean; onMove: Move }) {
+export function SplitRow({ row, all, categories, first, onMove }: { row: Split[number]; all?: number; categories: Category[]; first?: boolean; onMove: Move }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
   const still = useReducedMotion();
   const [open, setOpen] = useState(false);
-  const name = useNames(categories)(row.id);
+  const nameOf = useNames(categories);
+  const apart = all === undefined ? row.id as Apart : undefined;
+  const name = apart ? say.apart[apart] : nameOf(row.id);
   const icon = categories.find((k) => k.id === row.id)?.icon ?? (row.id in categoryColour ? (row.id as CategoryIcon) : undefined);
-  const [sign, look] = icon ? [icon, icon] as const : LOOK[row.id as Loose];
-  const rest = row.places.length - 3;
-  const share = Math.round((row.total / all) * 100);
+  const [sign, look] = apart ? [signs[apart], 'other'] as const : icon ? [icon, icon] as const : LOOK[row.id as Loose];
+  const rest = row.places.length - 2;
+  const share = all ? Math.round((row.total / all) * 100) : undefined;
+  const percent = share === undefined ? '' : share ? share + '%' : '<1%';
+  const colour = apart === 'invest' ? { bg: c.savedSoft, fg: c.saved } : categoryColour[look];
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderColor: c.line }}>
-      <Tap aria-expanded={open} accessibilityLabel={`${name}, ${rupees(row.total)}, ${share}%`} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 12 }}>
+      <Tap aria-expanded={open} accessibilityLabel={[name, rupees(row.total), percent].filter(Boolean).join(', ')} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: apart ? 50 : 60, paddingVertical: 7 }}>
         <View>
-          <Badge icon={sign} bg={categoryColour[look].bg} fg={categoryColour[look].fg} />
-          <View style={{ position: 'absolute', right: -3, bottom: -3, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: c.card, backgroundColor: colourOf(row.id) }} />
+          <Badge icon={sign} bg={colour.bg} fg={colour.fg} />
+          {!apart ? <View style={{ position: 'absolute', right: -3, bottom: -3, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: c.card, backgroundColor: colourOf(row.id) }} /> : null}
         </View>
         <View style={{ flex: 1 }}>
           <T w="s">{name}</T>
-          <T size="small" color={c.sub} numberOfLines={1}>{`${row.places.slice(0, 3).map((p) => p.name).join(', ')}${rest > 0 ? ` +${rest}` : ''}`}</T>
+          {!apart ? <T size="small" color={c.sub} numberOfLines={1}>{row.id === 'unsorted' ? say.included : row.places.slice(0, 2).map((p) => p.name).join(', ') + (rest > 0 ? ' +' + rest : '')}</T> : null}
         </View>
-        <View style={{ alignItems: 'flex-end' }}><T w="s">{rupees(row.total)}</T><T size="small" color={c.sub}>{share ? `${share}%` : '<1%'}</T></View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <T w="s" color={apart === 'invest' ? c.saved : c.ink}>{rupees(row.total)}</T>
+          {percent ? <T size="small" color={c.sub}>{percent}</T> : null}
+        </View>
         <View style={{ marginLeft: -4, transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View>
       </Tap>
       <Fold open={open} still={still}>
         <View style={{ paddingLeft: 48, paddingBottom: 12 }}>
           {row.id === 'unsorted' ? <T size="small" color={c.sub} style={{ paddingBottom: 4 }}>{say.move.hint}</T> : null}
           {row.places.map((p) => <PlaceRow key={p.name} p={p} group={row.id} categories={categories} onMove={onMove} />)}
+          {apart === 'subscription' ? (
+            <Tap onPress={() => router.push('/repeats')} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8 }}>
+              <T w="s" style={{ flex: 1 }}>{say.manage}</T><Icon name="next" size={16} />
+            </Tap>
+          ) : null}
         </View>
       </Fold>
     </View>
@@ -81,18 +97,26 @@ function PlaceRow({ p, group, categories, onMove }: { p: SplitPlace; group: stri
   const note = [say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ');
   const budgets = categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name }));
   // Something no budget covers has no budget to leave.
-  const choices = budgets.some((k) => k.id === group) ? [...budgets.filter((k) => k.id !== group), { id: NO_BUDGET, name: say.move.none }] : budgets;
+  const moveToBudget = budgets.some((k) => k.id === group) ? [...budgets.filter((k) => k.id !== group), { id: NO_BUDGET, name: say.move.none }] : budgets;
+  const choices: { id: string; name: string; kind?: Finance }[] = [
+    ...finance.filter((kind) => kind !== group).map((kind) => ({ id: NO_BUDGET, name: say.apart[kind], kind })),
+    ...moveToBudget,
+  ];
   return (
     <View>
       <Tap aria-expanded={open} accessibilityHint={say.move.to(p.name)} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', gap: 12, minHeight: 48, paddingVertical: 6, paddingRight: 28 }}>
-        <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{p.name}</T><T size="small" color={c.sub}>{note}</T></View>
+        <View style={{ flex: 1 }}><T w="m">{p.name}</T><T size="small" color={c.sub}>{note}</T></View>
         <T w="m">{rupees(p.total)}</T>
       </Tap>
       <Fold open={open} still={still}>
         <View style={{ gap: 8, paddingBottom: 14 }}>
           <T size="small" color={c.sub}>{say.move.to(p.name)}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {choices.map((k) => <Tap key={k.id} onPress={() => onMove(p, k.id, k.name)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="s" style={{ fontSize: 14 }}>{k.name}</T></Tap>)}
+            {choices.map(({ id, name, kind }) => (
+              <Tap key={kind ?? id} onPress={() => onMove(p, id, name, kind)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.page, justifyContent: 'center' }}>
+                <T w="s" style={{ fontSize: 14 }}>{name}</T>
+              </Tap>
+            ))}
           </View>
         </View>
       </Fold>

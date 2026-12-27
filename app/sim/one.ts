@@ -4,9 +4,10 @@ import { asRead, END, live, type Broken, type Lived } from './months.ts';
 import { everyone } from './people.ts';
 import { score } from './score.ts';
 
+export type Job = { i: number; finance: boolean };
 /** Lives one person's quarter three ways: read all at once at the end, read daily, and read daily while they use the app. */
-async function one(i: number) {
-  const person = everyone()[i];
+async function one({ i, finance }: Job) {
+  const person = everyone(finance)[i];
   const broken: Broken[] = [];
   const once = asRead((await live(person, 'once', broken)).rows);
   const daily = asRead((await live(person, 'daily', broken)).rows);
@@ -20,4 +21,4 @@ async function one(i: number) {
 export type Result = Awaited<ReturnType<typeof one>>;
 
 // The types are used from outside a worker too, where there is nobody to run for.
-if (parentPort) parentPort.postMessage(await one(workerData as number));
+if (parentPort) parentPort.postMessage(await one(workerData as Job));

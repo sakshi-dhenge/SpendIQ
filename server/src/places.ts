@@ -5,8 +5,8 @@ import { ApiError } from './errors.ts';
 
 export const kinds = [
   'food_app', 'eating_out', 'quick', 'grocery', 'online', 'store', 'cab', 'travel',
-  'fuel', 'health', 'fun', 'subscription', 'bills', 'finance', 'local',
-] as const satisfies Exclude<Kind, 'person' | 'cash'>[];
+  'fuel', 'health', 'fun', 'subscription', 'bills', 'local',
+] as const satisfies Exclude<Kind, 'person' | 'cash' | 'invest' | 'loan' | 'insurance'>[];
 
 const row = z.strictObject({ said: z.string(), name: z.string().trim().max(40), kind: z.enum(kinds) });
 const envelope = z.strictObject({ places: z.array(z.unknown()).max(40) });

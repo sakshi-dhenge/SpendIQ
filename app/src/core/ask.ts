@@ -8,11 +8,11 @@ import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
-import { categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthState, todayState } from './money.ts';
+import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthState, todayState } from './money.ts';
 import { monthOf } from './month.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
-import { NO_BUDGET, placeFor, type Kind } from './merchants.ts';
-import { matching } from './things.ts';
+import { isFinance, keptApart, NO_BUDGET, placeFor, type Kind } from './merchants.ts';
+import { financeWord, matching } from './things.ts';
 import type { Span } from './when.ts';
 import { spentWhere, splitOf, topPlaces, type Loose } from './where.ts';
 import { plain, serviceFor } from './subscriptions.ts';
@@ -101,7 +101,7 @@ export const budgetFor = (id: string | undefined, categories: Category[]) => cat
 
 const LOOSE_NAME: Partial<Record<Kind, Loose>> = { person: 'people', health: 'health', fun: 'fun', cash: 'cash', local: 'local' };
 /** What to call a payment no budget covers: their word for it, or its group in "Where it went". */
-const looseName = (r: Of<'log'>, lang: Lang) => (r.item ? capital(r.item) : whereCopy[lang].loose[(r.loose && LOOSE_NAME[r.loose]) ?? 'bills']);
+const looseName = (r: Of<'log'>, lang: Lang) => (r.item ? capital(r.item) : isFinance(r.loose) ? whereCopy[lang].apart[r.loose] : whereCopy[lang].loose[(r.loose && LOOSE_NAME[r.loose]) ?? 'bills']);
 
 /** What they told us they paid, as a row for the ledger. The bank's message for it can still find it there. */
 export function paidRow(r: Extract<AskRoute, { kind: 'log' }>, id: string, source: 'voice' | 'manual', categories: Category[], now: Date, lang: Lang): Spend {
@@ -128,9 +128,17 @@ function spentAnswer(route: Of<'spent'>, l: Ledger, now: Date, lang: Lang): AskA
   const words = c && categoryWords(lang, c);
   const paid = paidIn(route, l, now);
   // Regular charges are kept apart, as in the budgets, on the Calendar and in "Where it went".
-  const chosen = paid.filter((x) => !x.repeats);
+  const chosen = paid.filter(countsAsSpent);
   const inBudget = chosen.filter((x) => x.categoryId === c?.id);
   const open = route.period === 'this_month' && !route.span ? { open: '/where' as const } : undefined;
+  const focus = route.names?.length === 1 ? financeWord(route.names[0]) : undefined;
+  if (focus) {
+    const rows = paid.filter((s) => keptApart(s) === focus);
+    const total = sum(rows);
+    const copy = whereCopy[lang];
+    return { ...PLAIN, headline: rupees(total), after: copy.paidFor[focus](when), tone: focus === 'invest' && total > 0 ? 'saved' : 'plain',
+      text: copy.apartNote, ...open };
+  }
   if (route.names) {
     // Something they named is looked for everywhere, regular charges too: "how much on gym?"
     const found = route.names.map((name) => ({ name, all: matching(name, paid) })).sort((a, b) => sum(b.all) - sum(a.all));
@@ -150,7 +158,7 @@ function spentAnswer(route: Of<'spent'>, l: Ledger, now: Date, lang: Lang): AskA
 function biggestAnswer(route: Of<'biggest'>, l: Ledger, now: Date, lang: Lang): AskAnswer {
   const say = planCopy[lang];
   const c = l.categories.find((x) => x.id === route.categoryId);
-  const top = largest(paidIn(route, l, now).filter((x) => !x.repeats && (!c || x.categoryId === c.id)));
+  const top = largest(paidIn(route, l, now).filter((x) => countsAsSpent(x) && (!c || x.categoryId === c.id)));
   const when = whenWords(route.period, route.span, lang);
   if (!top) return { ...PLAIN, headline: rupees(0), after: say.spent(c && categoryWords(lang, c), when), text: say.spentText(0) };
   return { ...PLAIN, headline: rupees(top.amount), after: say.biggest.after(c && categoryWords(lang, c), when), text: `${[placeFor(top)?.name ?? top.merchant, top.item, longDate(new Date(top.at), lang)].filter(Boolean).join(', ')}${lang === 'hi-IN' ? '।' : '.'} ${say.biggest.regular}` };
@@ -309,7 +317,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     };
   }
   if (route.kind === 'top_category') {
-    const all = countable(l.spends, now);
+    const all = countable(l.spends, now).filter(countsAsSpent);
     const total = all.reduce((n, s) => n + s.amount, 0);
     const ranked = l.categories
       .map((c) => ({ c, n: all.filter((s) => s.categoryId === c.id).reduce((n, s) => n + s.amount, 0) }))

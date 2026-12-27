@@ -1,15 +1,16 @@
-import { arrivalFromMessage, orderFromMessage, refundFromMessage, spendFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
+import { arrivalFromMessage, orderFromMessage, refundFromMessage, paymentFromMessage, spendFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
 import { NOBODY, payeeKey, sortedAgain } from './learned.ts';
 import { knownPayee } from './merchants.ts';
 import { mergeSpends, type Payment } from './money.ts';
 import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
+import { monthlyLoans } from './repeats.ts';
 import { paidOf } from './share.ts';
 import type { Spend } from './types.ts';
 
 const DAY = 86_400_000;
 export const FIRST_READ_DAYS = 90;
 /** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
-export const READER = 2;
+export const READER = 3;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -33,7 +34,7 @@ const sameShop = (a: string, b: string) => {
 };
 
 /** Whether the person changed anything about a payment, or gave its receipt. Then it stays, whatever the message says. */
-const touched = (s: Payment) => s.needsReview === false || !!s.shared || !!s.planned || !!s.matchedIds?.length;
+const touched = (s: Payment) => s.needsReview === false || s.place?.by === 'you' || !!s.shared || !!s.planned || !!s.matchedIds?.length;
 
 const REFUND_DAYS = 60;
 /** The shop and the bank can both tell of one refund, some days apart. */
@@ -69,7 +70,7 @@ function settling(messages: Message[]) {
   const orders = messages.flatMap((m) => orderFromMessage(m) ?? []);
   // The whole sum arrived under the same reference: it failed, or went to another account of theirs.
   const wentNowhere = (s: Spend) => s.source === 'sms' && !touched(s) && !!s.ref && arrived.get(s.ref) === paidOf(s);
-  return (rows: Spend[]) => orders.reduce(nameThing, refunds.reduce(giveBack, rows.some(wentNowhere) ? rows.filter((s) => !wentNowhere(s)) : rows));
+  return (rows: Spend[]) => monthlyLoans(orders.reduce(nameThing, refunds.reduce(giveBack, rows.some(wentNowhere) ? rows.filter((s) => !wentNowhere(s)) : rows)));
 }
 
 /** Puts right what an older reader made of these messages: names it misread, and payments that weren't spending. */
@@ -77,17 +78,22 @@ function readBetter(messages: Message[]) {
   const now = new Map<string, Spend>();
   const gone = new Set<string>();
   for (const m of messages) {
-    const s = spendFromMessage(m);
-    if (s) now.set(s.id, s);
-    else gone.add(String(m.at));
+    const paid = paymentFromMessage(m);
+    // An unreadable message, or a different SMS in the same millisecond, cannot erase a payment.
+    if (!paid) continue;
+    if (paid.moved) gone.add(paid.spend.id);
+    else now.set(paid.spend.id, paid.spend);
   }
-  return (rows: Spend[]) => rows
-    .filter((s) => s.source !== 'sms' || now.has(s.id) || touched(s) || !gone.has(s.id.split('-')[1]))
+  return (rows: Payment[]) => rows
+    .filter((s) => s.source !== 'sms' || touched(s) || now.has(s.id) || !gone.has(s.id))
     .map((s) => {
-      const better = s.source === 'sms' ? now.get(s.id) : undefined;
-      if (!better) return s;
-      // What they decided about a repeating charge is kept under its name.
-      return { ...s, ...(better.card && { card: true as const }), ...(!s.repeats && { merchant: better.merchant }) };
+      const better = s.source === 'sms' ? now.get(s.id) ?? s.matchedIds?.filter((id) => id.startsWith('sms:')).map((id) => now.get(id.slice(4))).find(Boolean) : undefined;
+      if (!better || s.place?.by === 'you') return s;
+      // Keep the name behind a repeat decision or receipt. New evidence still applies to that row.
+      const merchant = s.repeats || s.matchedIds?.length ? s.merchant : better.merchant;
+      if (s.needsReview === false || s.planned || s.shared) return payeeKey(s.merchant) === NOBODY ? { ...s, merchant } : s;
+      return { ...s, merchant, purpose: better.purpose, repeats: better.repeats, card: better.card,
+        ...(better.purpose && { categoryId: better.categoryId, needsReview: undefined, place: undefined }) };
     });
 }
 
@@ -103,6 +109,8 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   const messages = await read(Math.max(Math.min(last - OVERLAP, again ? 0 : now), now - FIRST_READ_DAYS * DAY));
   if (!allowed()) return undefined;
 
+  // A transient empty inbox must not consume the one chance to repair the previous reader's rows.
+  if (again && !messages.length) return 0;
   const settled = settling(messages);
   const better = again ? readBetter(messages) : undefined;
   const settle = (rows: Spend[]) => settled(better ? sortedAgain(better(rows)) : rows);

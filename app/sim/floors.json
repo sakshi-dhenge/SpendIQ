@@ -1,1 +1,4 @@
-{ "found": 99, "false": 0.5, "amount": 99.5, "budget": 86, "place": 93, "left": 15 }
+{
+  "found": 99, "false": 0.5, "amount": 99.5, "budget": 86, "place": 93, "left": 15,
+  "finance": { "inEveryRun": true, "caught": 95, "wrong": 1 }
+}

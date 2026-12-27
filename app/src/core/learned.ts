@@ -1,5 +1,5 @@
-import { budgetOfKind, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
-import { inMonth } from './money.ts';
+import { budgetOfKind, isFinance, possibleLender, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
+import { countsAsSpent, inMonth } from './money.ts';
 import { plain } from './subscriptions.ts';
 import type { CategoryIcon, Spend } from './types.ts';
 
@@ -21,7 +21,7 @@ export function isOnePayee(s: Pick<Spend, 'merchant' | 'place' | 'source'>): boo
 }
 
 /** People are paid by UPI or bank transfer and never by card, so without a card a name with nothing of a shop in it stays on the phone. */
-const maybePerson = (s: Spend) => !placeFor(s) && (s.source === 'sms' ? !s.card || /^\d{12}$/.test(s.ref ?? '') : /^\d{12}$/.test(s.ref ?? ''));
+const maybePerson = (s: Spend) => !s.card || /^\d{12}$/.test(s.ref ?? '');
 
 /** The person chose a budget for this one payment. An answer about its shop doesn't change it. */
 export const chosenAlone = (s: Spend) => s.needsReview === false && s.place?.by !== 'you';
@@ -30,7 +30,7 @@ export const chosenAlone = (s: Spend) => s.needsReview === false && s.place?.by 
 export function leftOver(spends: Spend[], now: Date): { merchant: string; total: number; count: number }[] {
   const rows = new Map<string, { merchant: string; total: number; count: number }>();
   for (const s of spends) {
-    if (s.place || s.repeats || s.amount <= 0 || !inMonth(s.at, now) || !isOnePayee(s) || (placeFor(s)?.kind ?? 'local') !== 'local' || maybePerson(s)) continue;
+    if (s.place || possibleLender(s.merchant) || !countsAsSpent(s) || !inMonth(s.at, now) || !isOnePayee(s) || (placeFor(s)?.kind ?? 'local') !== 'local' || maybePerson(s)) continue;
     const key = payeeKey(s.merchant);
     const row = rows.get(key) ?? { merchant: s.merchant, total: 0, count: 0 };
     rows.set(key, { ...row, total: row.total + s.amount, count: row.count + 1 });
@@ -46,7 +46,7 @@ export function lesson(merchant: string, categoryId: string, icon: CategoryIcon 
   const known = place?.sure ? place.kind : had?.kind ?? place?.kind;
   // With no budget, a place that is still "food" would be put back under Food.
   const none = categoryId === NO_BUDGET;
-  const fits = known && ((place?.sure && !none) || budgetOfKind(known) === categoryId);
+  const fits = known && ((place?.sure && !none && !isFinance(known)) || budgetOfKind(known) === categoryId);
   return { name: (!place?.sure && had?.name) || place?.name || merchant, kind: kind ?? (fits ? known : (icon && KIND_OF[icon]) ?? (none ? undefined : known) ?? 'local'), categoryId, by: 'you' };
 }
 
@@ -55,7 +55,7 @@ export function withLearned(rows: Spend[], book: LearnedBook): Spend[] {
   let changed = false;
   const out = rows.map((s) => {
     const known = isOnePayee(s) ? book[payeeKey(s.merchant)] : undefined;
-    if (!known?.kind || (known.by === 'you' && chosenAlone(s)) || (known.by === 'ai' && (s.place?.by === 'you' || placeOf(s.merchant)?.sure))) return s;
+    if (!known?.kind || (known.by === 'you' && chosenAlone(s)) || (known.by === 'ai' && (isFinance(known.kind) || String(known.kind) === 'finance' || s.purpose || s.place?.by === 'you' || placeOf(s.merchant)?.sure || isFinance(placeOf(s.merchant)?.kind)))) return s;
     // AI may choose a budget only while nobody has.
     const open = known.by === 'ai' && s.needsReview && s.categoryId === NO_BUDGET;
     const categoryId = known.by === 'you' ? known.categoryId ?? s.categoryId : open ? budgetOfKind(known.kind) : s.categoryId;
@@ -72,13 +72,14 @@ export function sortedAgain(rows: Spend[]): Spend[] {
   let changed = false;
   const out = rows.map((s) => {
     const byRule = s.needsReview === true || (s.source === 'sms' && s.needsReview === undefined);
-    if (!READ.has(s.source) || !byRule || s.place || s.planned) return s;
-    const place = placeOf(s.merchant);
-    if (!place || (s.source !== 'sms' && s.categoryId !== NO_BUDGET)) return s;
-    const needsReview = place.sure ? undefined : true;
-    if (s.categoryId === place.categoryId && s.needsReview === needsReview) return s;
+    if (!READ.has(s.source) || !byRule || s.place?.by === 'you' || s.planned) return s;
+    const place = s.purpose ? placeFor(s) : placeOf(s.merchant);
+    if (s.place && !isFinance(place?.kind) && place?.kind !== 'bills') return s;
+    if (!place || (!isFinance(place.kind) && s.source !== 'sms' && s.categoryId !== NO_BUDGET)) return s;
+    const needsReview = place.sure || isFinance(place.kind) ? undefined : true;
+    if (!s.place && s.categoryId === place.categoryId && s.needsReview === needsReview) return s;
     changed = true;
-    return { ...s, categoryId: place.categoryId, needsReview };
+    return { ...s, categoryId: place.categoryId, needsReview, ...(s.place && { place: undefined }) };
   });
   return changed ? out : rows;
 }

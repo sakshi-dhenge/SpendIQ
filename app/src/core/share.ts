@@ -1,3 +1,4 @@
+import { countsAsSpent } from './merchants.ts';
 import type { Category, Spend } from './types.ts';
 
 /** What left the bank, whoever it was for. Match payments on this and never on `amount`, which is only their part. */
@@ -26,7 +27,7 @@ const middle = (xs: number[]) => {
 export function bigOrder(spends: Spend[], categories: Category[], now: Date): { spend: Spend; usual: number } | undefined {
   const mine = new Set(categories.filter((c) => c.icon === 'groceries').map((c) => c.id));
   const age = (s: Spend, from: number) => from - new Date(s.at).getTime();
-  const orders = spends.filter((s) => mine.has(s.categoryId) && !s.repeats).sort((a, b) => age(a, 0) - age(b, 0));
+  const orders = spends.filter((s) => mine.has(s.categoryId) && countsAsSpent(s)).sort((a, b) => age(a, 0) - age(b, 0));
   for (const spend of orders) {
     const old = age(spend, now.getTime());
     if (spend.shared || old < 0 || old > 24 * HOUR) continue;

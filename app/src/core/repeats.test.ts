@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dayKey } from './money.ts';
-import { monthlyTotal, running, standing, upcoming } from './repeats.ts';
+import { monthlyLoans, monthlyTotal, running, standing, upcoming } from './repeats.ts';
 import { serviceFor } from './subscriptions.ts';
 import type { Spend } from './types.ts';
 
@@ -93,4 +93,14 @@ test('a reservation cannot teach a repeat, and moving the clock changes which pa
   assert.equal(next(rows, '2026-12-06').length, 1);
   assert.equal(next(rows, '2026-12-04').length, 0);
   assert.deepEqual(next([{ ...rows[0], source: 'plan', repeats: true }], '2026-10-06'), []);
+});
+
+test('matching monthly debits help identify lenders without turning a shop or friend into a loan', () => {
+  const lender = each('Example Finance', 4200, MONTHLY);
+  const almost = each('Example Finance', 4200, ['2026-10-05', '2026-11-27', '2026-12-05']);
+  const others = [...each('Example Finance Cafe', 4200, MONTHLY), ...each('Rahul Shah', 4200, MONTHLY), ...almost];
+  assert.equal(monthlyLoans(others), others);
+  assert.deepEqual(monthlyLoans(lender).map((s) => s.purpose), ['loan', 'loan', 'loan']);
+  lender[1].needsReview = false;
+  assert.equal(monthlyLoans(lender), lender);
 });

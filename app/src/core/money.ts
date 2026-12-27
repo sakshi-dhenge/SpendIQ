@@ -1,4 +1,5 @@
-import { knownPayee } from './merchants.ts';
+export { countsAsSpent } from './merchants.ts';
+import { countsAsSpent, keptApart, knownPayee } from './merchants.ts';
 import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 
@@ -44,9 +45,12 @@ export function budgetState(limit: number, spent: number, now: Date, reservedDay
   };
 }
 
-/** Repeat charges are tracked apart from category budgets. */
+/** A reservation takes room in a budget until it becomes a payment. */
+const takesRoom = (s: Spend) => s.source === 'plan' || countsAsSpent(s);
+// A fully refunded purchase stays visible in the day's history with a net amount of zero.
+const inHistory = (s: Spend) => takesRoom(s) || (s.amount === 0 && !!s.refunded && !keptApart(s));
 export const countable = (spends: Spend[], now: Date) =>
-  spends.filter((s) => inMonth(s.at, now) && !s.repeats);
+  spends.filter((s) => inMonth(s.at, now) && inHistory(s));
 
 type Totals = { spent: number; days: number[]; plans: Spend[] };
 const totals = new WeakMap<Spend[], Map<string, Totals>>();
@@ -57,7 +61,7 @@ function monthTotals(spends: Spend[], categoryId: string, now: Date) {
   if (!index) {
     index = new Map<string, Totals>();
     for (const s of spends) {
-      if (s.repeats) continue;
+      if (!takesRoom(s)) continue;
       const at = new Date(s.at);
       const key = s.categoryId + ':' + (at.getFullYear() * 12 + at.getMonth());
       let values = index.get(key);
@@ -271,28 +275,39 @@ const differ = (a: Named, b: Named) => [MEALS, GOODS].some((kinds) => {
 export const meant = (plan: Spend, paid: Named & { amount: number }) => !differ(plan, paid) && (paid.amount >= plan.amount * 0.4 || within(plan, paid));
 const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.source === 'manual';
 
+// A reader update can distinguish a mandate ID from a reference. The inbox row itself is unchanged.
+const inboxRow = (s: Spend) => s.ref && s.id.endsWith('-' + s.ref) ? s.id.slice(0, -s.ref.length - 1) : s.id;
+const sameMessage = (a: Spend, b: Spend) => a.source === 'sms' && b.source === 'sms' && a.id.includes('-row-') && inboxRow(a) === inboxRow(b);
+
 export function combinePayments(keep: Payment, other: Payment): Payment {
   const ids = new Set(keep.matchedIds);
   ids.add(sourceId(other));
   other.matchedIds?.forEach((id) => ids.add(id));
-  return { ...keep, ref: keep.ref ?? other.ref, matchedIds: [...ids] };
+  const bank = other.source === 'sms' && other.purpose && keep.needsReview !== false && !keep.planned && keep.place?.by !== 'you';
+  return { ...keep, ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids],
+    ...(bank && { purpose: other.purpose, categoryId: other.categoryId, place: undefined, needsReview: undefined, repeats: keep.repeats || other.repeats }) };
 }
 
 /** Never attach a second bank payment just because an earlier match kept the name the person used. */
 function match(a: Payment, b: Payment) {
+  if (sameMessage(a, b)) return 'same';
   if (a.ref && b.ref) return;
   if (a.source === 'plan' || b.source === 'plan') return;
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
   const nearby = minutes <= 120 && (told(a) || told(b));
-  if (!sameDay && !nearby) return;
+  const receipt = a.source === 'sms' && b.source === 'sms' && !!a.collection !== !!b.collection && a.purpose === b.purpose && a.purpose;
+  if (!sameDay && !nearby && !(receipt && minutes <= 24 * 60)) return;
   const x = brand(a), y = brand(b);
   const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
   const seenSource = a.matchedIds?.some((id) => id.startsWith(b.source + ':'));
-  if (a.source === 'sms' && b.source === 'sms' && alike && !seenSource) {
+  if (a.source === 'sms' && b.source === 'sms' && !seenSource) {
+    // Only a confirmation and a debit can be twins. Never combine two equal instalments by amount alone.
+    if (receipt && (alike || !knownPayee(a.merchant) || !knownPayee(b.merchant))) return 'same';
+    if (a.ref && a.id === b.id + '-' + a.ref) return 'same';
     // The previous app saved the arrival time and amount, without the inbox row id.
     if (b.id.startsWith(a.id + '-row-')) return 'same';
-    if (minutes <= 5 && !a.id.includes('-row-') && !b.id.includes('-row-') && x !== 'unknownpayee') return 'same';
+    if (alike && minutes <= 5 && !a.id.includes('-row-') && !b.id.includes('-row-') && x !== 'unknownpayee') return 'same';
   }
   if (a.source === b.source || seenSource) return alike && minutes <= 5 ? 'possible' : undefined;
   if (alike && x !== 'unknownpayee' && y !== 'unknownpayee') return 'same';

@@ -47,6 +47,9 @@ export const seedSpends: Spend[] = [
     // Three flatmates bought this one together, so 580 is one part of it.
     ...(d === 19 && merchant === 'BigBasket' && { shared: { paid: 1740, people: 3 } }),
   })),
+  { id: 'demo-sip', at: day(5, '08:00'), merchant: 'HDFC Mutual Fund', item: 'SIP', categoryId: 'other', amount: 3000, source: 'sms' },
+  { id: 'demo-emi', at: day(7, '08:00'), merchant: 'Bajaj Finance', item: 'Phone EMI', categoryId: 'other', amount: 2400, source: 'sms' },
+  { id: 'demo-cover', at: day(15, '08:00'), merchant: 'HDFC Life', item: 'Term insurance', categoryId: 'other', amount: 850, source: 'sms' },
   { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', repeats: true },
   { id: 'demo-r2', at: day(9, '08:00'), merchant: 'Music plan', categoryId: 'other', amount: 119, source: 'sms', repeats: true },
   { id: 'demo-r3', at: day(12, '08:00'), merchant: 'Gym membership', categoryId: 'other', amount: 1200, source: 'statement', repeats: true },

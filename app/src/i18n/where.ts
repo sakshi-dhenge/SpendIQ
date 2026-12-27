@@ -1,5 +1,5 @@
 import { count, rupees } from '../core/format.ts';
-import type { Kind } from '../core/merchants.ts';
+import type { Apart, Kind } from '../core/merchants.ts';
 import type { Lang } from '../core/types.ts';
 import type { Loose } from '../core/where.ts';
 
@@ -15,16 +15,20 @@ const en = {
   times: (kind: Kind, n: number) => count(n, ORDERS.includes(kind) ? 'order' : kind === 'cab' ? 'ride' : 'payment'),
   most: (name: string, total: number, times: string) => `Of shops and apps, ${name} got the most: ${rupees(total)} in ${times}.`,
   line: (name: string, total: number, times: string) => `${name} ${rupees(total)}, ${times}`,
-  loose: { health: 'Health', fun: 'Movies and fun', bills: 'Bills and loans', people: 'People', cash: 'Cash', local: 'Other shops', unsorted: 'Not sorted yet' } as Record<Loose, string>,
+  loose: { health: 'Health', fun: 'Movies and fun', bills: 'Bills', people: 'People', cash: 'Cash', local: 'Other shops', unsorted: 'Not sorted yet' } as Record<Loose, string>,
   /** The kind of place, in front of how often: "App, 6 orders". */
   tag: {
     food_app: 'App', eating_out: 'Eating out', quick: 'Delivered', grocery: 'Shop', online: 'Online', store: 'Shop', cab: 'Ride', travel: 'Travel', fuel: 'Fuel', health: '', fun: '', subscription: 'Subscription',
-    bills: 'Bill', finance: 'Loan or insurance', person: '', cash: '', local: '',
+    bills: 'Bill', loan: 'Repayment', insurance: 'Premium', invest: 'Investment', person: '', cash: '', local: '',
   } as Record<Kind, string>,
   budgets: (n: number) => `Your budgets cover ${rupees(n)} of this.`,
   move: { to: (name: string) => `Move ${name} to`, none: 'No budget', done: (name: string, to?: string) => (to ? `${name} is in ${to} now, and will be next time.` : `${name} doesn’t count in any budget now.`), hint: 'Tap one to say what it is, and I’ll remember it.', ai: 'sorted by AI' },
-  regular: 'Regular payments',
-  regularNote: 'Kept apart from your budgets',
+  apartTitle: 'Kept apart',
+  apartNote: 'These payments aren’t included in spending.',
+  apart: { invest: 'Invested', loan: 'EMIs and loans', insurance: 'Insurance', subscription: 'Regular payments' } as Record<Apart, string>,
+  paidFor: { invest: (when: string) => `invested ${when}`, loan: (when: string) => `paid towards EMIs and loans ${when}`, insurance: (when: string) => `paid for insurance ${when}` },
+  included: 'Included in spending',
+  manage: 'See upcoming payments',
   /** A refund, already taken off the payment. */
   back: (n: number) => `${rupees(n)} came back`,
   at: (place: string, when: string) => `spent on ${place} ${when}`,
@@ -39,15 +43,19 @@ const hi: WhereCopy = {
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
   most: (name, total, times) => `दुकानों और ऐप में सबसे ज़्यादा ${name} पर गए: ${times} में ${rupees(total)}।`,
   line: (name, total, times) => `${name} ${rupees(total)}, ${times}`,
-  loose: { health: 'सेहत', fun: 'फ़िल्में और मस्ती', bills: 'बिल और लोन', people: 'लोग', cash: 'नकद', local: 'बाकी दुकानें', unsorted: 'अभी तय नहीं' },
+  loose: { health: 'सेहत', fun: 'फ़िल्में और मस्ती', bills: 'बिल', people: 'लोग', cash: 'नकद', local: 'बाकी दुकानें', unsorted: 'अभी तय नहीं' },
   tag: {
     food_app: 'ऐप', eating_out: 'बाहर खाना', quick: 'घर पर', grocery: 'दुकान', online: 'ऑनलाइन', store: 'दुकान', cab: 'सवारी', travel: 'सफ़र', fuel: 'पेट्रोल', health: '', fun: '', subscription: 'सब्सक्रिप्शन',
-    bills: 'बिल', finance: 'लोन या बीमा', person: '', cash: '', local: '',
+    bills: 'बिल', loan: 'किस्त', insurance: 'प्रीमियम', invest: 'निवेश', person: '', cash: '', local: '',
   },
   budgets: (n) => `इसमें से ${rupees(n)} आपके बजट में हैं।`,
   move: { to: (name) => `${name} को यहाँ रखें`, none: 'कोई बजट नहीं', done: (name, to) => (to ? `${name} अब ${to} में है, और आगे भी वहीं रहेगा।` : `${name} अब किसी बजट में नहीं गिना जाएगा।`), hint: 'किसी पर टैप करके बताएँ कि वह क्या है। मैं याद रखूँगा।', ai: 'AI ने छाँटा' },
-  regular: 'हर महीने के पेमेंट',
-  regularNote: 'आपके बजट से अलग गिने जाते हैं',
+  apartTitle: 'ख़र्च से अलग',
+  apartNote: 'ये पेमेंट ख़र्च में नहीं गिने जाते।',
+  apart: { invest: 'निवेश', loan: 'ईएमआई और लोन', insurance: 'बीमा', subscription: 'नियमित पेमेंट' },
+  paidFor: { invest: (when) => `${when} निवेश किए`, loan: (when) => `${when} ईएमआई और लोन में गए`, insurance: (when) => `${when} बीमे के लिए दिए` },
+  included: 'ख़र्च में शामिल',
+  manage: 'आने वाले पेमेंट देखें',
   back: (n) => `${rupees(n)} वापस आए`,
   at: (place, when) => `${when} ${place} पर ख़र्च`,
 };
@@ -60,15 +68,19 @@ const mr: WhereCopy = {
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
   most: (name, total, times) => `दुकानं आणि ॲपमध्ये सर्वात जास्त ${name} वर गेले: ${times}, ${rupees(total)}.`,
   line: (name, total, times) => `${name} ${rupees(total)}, ${times}`,
-  loose: { health: 'आरोग्य', fun: 'सिनेमा आणि मजा', bills: 'बिलं आणि कर्ज', people: 'माणसं', cash: 'रोख', local: 'बाकी दुकानं', unsorted: 'अजून ठरलं नाही' },
+  loose: { health: 'आरोग्य', fun: 'सिनेमा आणि मजा', bills: 'बिलं', people: 'माणसं', cash: 'रोख', local: 'बाकी दुकानं', unsorted: 'अजून ठरलं नाही' },
   tag: {
     food_app: 'ॲप', eating_out: 'बाहेर खाणं', quick: 'घरपोच', grocery: 'दुकान', online: 'ऑनलाइन', store: 'दुकान', cab: 'राइड', travel: 'प्रवास', fuel: 'पेट्रोल', health: '', fun: '', subscription: 'सबस्क्रिप्शन',
-    bills: 'बिल', finance: 'कर्ज किंवा विमा', person: '', cash: '', local: '',
+    bills: 'बिल', loan: 'हप्ता', insurance: 'प्रीमियम', invest: 'गुंतवणूक', person: '', cash: '', local: '',
   },
   budgets: (n) => `यातले ${rupees(n)} तुमच्या बजेटमध्ये आहेत.`,
   move: { to: (name) => `${name} इथे ठेवा`, none: 'बजेट नाही', done: (name, to) => (to ? `${name} आता ${to} मध्ये आहे, आणि पुढेही तिथेच राहील.` : `${name} आता कोणत्याही बजेटमध्ये मोजलं जाणार नाही.`), hint: 'एखाद्यावर टॅप करून ते काय आहे ते सांगा. मी लक्षात ठेवेन.', ai: 'AI ने लावलं' },
-  regular: 'दर महिन्याचे पेमेंट',
-  regularNote: 'तुमच्या बजेटपासून वेगळे मोजतो',
+  apartTitle: 'खर्चापासून वेगळे',
+  apartNote: 'हे पैसे खर्चात मोजलेले नाहीत.',
+  apart: { invest: 'गुंतवणूक', loan: 'ईएमआय आणि कर्ज', insurance: 'विमा', subscription: 'नियमित पेमेंट' },
+  paidFor: { invest: (when) => `${when} गुंतवले`, loan: (when) => `${when} ईएमआय आणि कर्जासाठी भरले`, insurance: (when) => `${when} विम्यासाठी भरले` },
+  included: 'खर्चात समाविष्ट',
+  manage: 'पुढचे पेमेंट पाहा',
   back: (n) => `${rupees(n)} परत आले`,
   at: (place, when) => `${when} ${place} वर खर्च`,
 };

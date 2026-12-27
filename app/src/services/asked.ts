@@ -1,5 +1,6 @@
 import type { AskRoute } from '../core/ask.ts';
 import { pastIn, spelled, type Past } from '../core/when.ts';
+import { financeWord } from '../core/things.ts';
 import { brandIn } from '../core/where.ts';
 import { GENERAL, guessCategory, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
@@ -115,6 +116,12 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   // A price makes it something to plan, which the route already says.
   if (amount && route.kind !== 'spent') return route.kind === 'unknown' && GOING.test(t) ? { kind: 'plan', amount, ...thing(past.rest, cats) } : undefined;
   if (SAVED.test(t) && !AHEAD.test(t)) return GOAL.test(t) ? { kind: 'goal' } : { kind: 'saved' };
+  // “How much goes to EMIs?” has no past-tense spending verb.
+  if (HOW_MUCH.test(t) && !AHEAD.test(t) && !LEFT.test(t) && !/\b(?:due|next|to invest|return|returns|rate)\b|अगली|पुढच|करूं|करू\?|करावा/.test(t)) {
+    const words = past.rest.split(/\s+/);
+    const kind = words.map(financeWord).find(Boolean);
+    if (kind && !named.some(brandIn) && !budgetIn(past.rest, cats)) return { kind: 'spent', ...when(past), names: [kind] };
+  }
   if (WHERE.test(t)) return { kind: 'top_category', ...(!MOST.test(t) && { all: true as const }) };
   if (route.kind === 'top_category' && named.length < 2) return undefined;
   // "How much on food, and how far is Goa?" is two questions, and this one is already right.

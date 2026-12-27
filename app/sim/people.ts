@@ -41,8 +41,9 @@ function student(): Person {
 }
 
 /** A steady month: pay on the last day, rent, a SIP, a credit card and its bill. */
-function salaried(): Person {
+function salaried(finance: boolean): Person {
   const l = new Life('Salaried in Bengaluru, HDFC and ICICI card', { bank: 'HDFC', no: '4321', card: '8801' }, { bank: 'ICICI', no: '9005', card: '9005' });
+  l.finance = finance;
   const { r } = l;
   let onCard = 0;
   const card = (p: Paid) => { onCard += p.paid - (p.refunded ?? 0); return p; };
@@ -77,12 +78,18 @@ function salaried(): Person {
   l.act({ do: 'move', place: 'Third Wave Coffee', to: 'groceries', at: +l.at(41, 21, 30) });
   l.act({ do: 'resize', budget: 'food', by: 1500, at: +l.at(47, 22, 0) });
   l.act({ do: 'statement', from: +l.at(35, 0), to: +l.at(64, 23), at: +l.at(66, 21, 0) });
+  // Added last, so everything before stays the same with and without it.
+  if (finance) for (const d of days(l)) {
+    if (d.date === 2) l.apartByMandate(d.i, 2083, 'loan', 'BAJAJ FINANCE LTD', { from: 'VM-BAJAJF-S', text: 'We have received your EMI payment of Rs.2083 for loan account XXXX8812. Bajaj Finance' });
+    if (d.date === 12) l.apartByMandate(d.i, 1187, 'insurance', 'TATA AIA LIFE INSURANCE', { from: 'VM-TATAIA-S', text: 'We have received premium of Rs. 1187/- for policy no. UXXXXXX12. Thank you. Tata AIA Life' });
+  }
   return l.done({ lang: 'en-IN', pay: 82000, payday: 30, rent: 21000 });
 }
 
 /** Clients pay when they like. Kotak names only UPI addresses. They talk to the app in Marathi. */
-function freelancer(): Person {
+function freelancer(finance: boolean): Person {
   const l = new Life('Freelancer in Pune, Kotak and IDFC card', { bank: 'KOTAK', no: '6120', card: '3344' }, { bank: 'IDFC', no: '7702', card: '7702' });
+  l.finance = finance;
   const { r } = l;
   let onCard = 0;
   const card = (p: Paid) => { onCard += p.paid; return p; };
@@ -108,6 +115,10 @@ function freelancer(): Person {
     plan(l, d, 24, 'JioHotstar', 149, 'card');
   }
   l.act({ do: 'move', place: 'Kolhapuri Katta', to: 'groceries', at: +l.at(52, 22, 0) });
+  if (finance) {
+    l.apartByUpi(48, 15300, 'invest', 'PPFAS MUTUAL FUND', 'ppfas.mf@validicici', { from: 'VM-PPFASM-S', text: 'Your Purchase in Folio 1882XXXX for Rs. 15,300.00 has been processed. Units will be allotted at the applicable NAV. PPFAS Mutual Fund' });
+    l.apartByUpi(57, 7412, 'insurance', 'STAR HEALTH INSURANCE', 'starhealth.insurance@hdfcbank', { from: 'VM-STARHL-S', text: 'We have received Rs.7,412 towards premium of your Star Health policy P/XXXX/01. Thank you.' });
+  }
   return l.done({ lang: 'mr-IN', rent: 14000 });
 }
 
@@ -153,14 +164,15 @@ function flatmates(): Person[] {
 }
 
 /** Takes cash out each week, pays with it everywhere, and tells the app about some of it. A home loan takes the rest. */
-function cash(): Person {
+function cash(finance: boolean): Person {
   const l = new Life('Mostly cash with a home loan, PNB', { bank: 'PNB', no: '9274', card: '4056' });
+  l.finance = finance;
   const { r } = l;
   for (const d of days(l)) {
     if (r.chance(0.6)) l.noise(d.i);
     if (d.date === 1) l.salary(d.i, 54000, 'DEMO TEXTILE MILLS');
-    if (d.date === 5) l.owed(d.i, 18450, 'GRIHA DEMO HOME FINANCE HOME LOAN EMI', 'Griha Demo Home Finance');
-    if (d.date === 8 && d.month !== 9) l.owed(d.i, 2140, 'LIC PREMIUM', 'LIC');
+    if (d.date === 5) l.owed(d.i, 18450, 'GRIHA DEMO HOME FINANCE HOME LOAN EMI', 'Griha Demo Home Finance', 'loan');
+    if (d.date === 8 && d.month !== 9) l.owed(d.i, 2140, 'LIC PREMIUM', 'LIC', 'insurance');
     if (d.i % 6 === 1) l.cash(d.i, 18, r.pick([2000, 3000, 5000]), 'MG ROAD NASHIK');
     if (r.chance(0.7)) { const veg = l.pay(d.i, 9, r.pick(['Green Basket Vegetables', 'Gokul Dairy']), 110, 'cash'); if (r.chance(0.3)) l.tell(veg, `sabzi ke ${veg.paid} diye`); }
     if (r.chance(0.5)) { const eat = l.pay(d.i, 14, 'Anna Tiffin Centre', 90, 'cash'); if (r.chance(0.3)) l.tell(eat, `lunch ${eat.paid}`); }
@@ -173,4 +185,4 @@ function cash(): Person {
   return l.done({ lang: 'hi-IN', pay: 54000, payday: 1 });
 }
 
-export const everyone = (): Person[] => [student(), salaried(), freelancer(), ...flatmates(), cash()];
+export const everyone = (finance: boolean): Person[] => [student(), salaried(finance), freelancer(finance), ...flatmates(), cash(finance)];

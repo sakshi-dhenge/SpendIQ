@@ -5,7 +5,7 @@ import { paidOf } from '../src/core/share.ts';
 import { splitOf } from '../src/core/where.ts';
 import { FIRST, JOINED, type Paid } from './life.ts';
 import { match } from './match.ts';
-import { END, type Lived } from './months.ts';
+import { counted, END, type Lived } from './months.ts';
 import { squash } from './shops.ts';
 
 /** Each is a part of a whole, so people can be added up. */
@@ -31,8 +31,8 @@ export function score({ person, rows, categories, seen, moves }: Lived): { score
   };
   for (const p of missed) miss('missed', `${p.place} by ${p.by}`, p.paid, text(p));
   const movedAs = (x: Payment) => person.moved.find((m) => Math.round(m.amount) === paidOf(x) && Math.abs(m.at - Date.parse(x.at)) < 36 * 3_600_000);
-  // A SIP is shown as a monthly charge, which every total leaves out. Only one that is counted as spending is wrong.
-  const apart = new Set(extra.filter((x) => x.repeats && movedAs(x)?.why === 'invested'));
+  // An investment, a loan and insurance have a row that no total counts. Only one that is counted as spending is wrong.
+  const apart = new Set(extra.filter((x) => { const m = movedAs(x); return !counted(x) && (m?.why === 'invested' || m?.apart); }));
   const wrong = extra.filter((x) => x.amount > 0 && !apart.has(x));
   for (const x of wrong) {
     const moved = movedAs(x);

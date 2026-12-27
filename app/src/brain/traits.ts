@@ -1,3 +1,4 @@
+import { countsAsSpent } from '../core/money.ts';
 import type { Category, Lang, Skip, Spend } from '../core/types.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -17,7 +18,7 @@ export function learn(spends: Spend[], all: Skip[], categories: Category[], lang
   const t = coachCopy[lang].traits;
   const out: Trait[] = [];
 
-  const food = spends.filter((s) => s.categoryId === 'food' && !s.repeats);
+  const food = spends.filter((s) => s.categoryId === 'food' && countsAsSpent(s));
   const late = food.filter((s) => hour(s) >= 20);
   const sum = (l: Spend[]) => l.reduce((n, s) => n + s.amount, 0);
   const share = sum(late) / Math.max(1, sum(food));
@@ -29,7 +30,7 @@ export function learn(spends: Spend[], all: Skip[], categories: Category[], lang
     });
   }
 
-  const shop = spends.filter((s) => s.categoryId === 'shopping');
+  const shop = spends.filter((s) => s.categoryId === 'shopping' && countsAsSpent(s));
   const wk = shop.filter(isWeekend);
   if (shop.length >= 3 && wk.length / shop.length >= 0.6) {
     out.push({ id: 'weekend_shopper', categoryId: 'shopping', title: t.weekend, evidence: t.weekendWhy(wk.length, shop.length) });

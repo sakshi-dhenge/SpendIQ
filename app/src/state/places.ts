@@ -3,8 +3,9 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { chosenAlone, isOnePayee, leftOver, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
-import type { Kind } from '../core/merchants.ts';
-import { inMonth } from '../core/money.ts';
+import { isFinance, keptApart, type Kind } from '../core/merchants.ts';
+import { countsAsSpent, inMonth } from '../core/money.ts';
+import { monthlyLoans } from '../core/repeats.ts';
 import { coach } from '../services/coach.ts';
 import { merchantName } from '../services/types.ts';
 import { now, onRecategorise, sampleRestarted, useStore } from './store.ts';
@@ -38,7 +39,7 @@ let failed = false;
 
 function settle() {
   const { spends } = useStore.getState();
-  const rows = withLearned(spends, usePlaces.getState().learned);
+  const rows = monthlyLoans(withLearned(spends, usePlaces.getState().learned));
   if (rows !== spends) useStore.setState({ spends: rows });
 }
 
@@ -69,7 +70,7 @@ export const usePlaces = create<State>()(
             failed = true;
             break;
           }
-          const found = answer.filter((p) => sent.includes(p.said) && p.kind !== 'person' && p.kind !== 'cash');
+          const found = answer.filter((p) => sent.includes(p.said) && p.kind !== 'person' && p.kind !== 'cash' && !isFinance(p.kind) && String(p.kind) !== 'finance');
           set((s) => ({
             asked: [...s.asked, ...sent.map(payeeKey)],
             // Something they moved while AI was thinking stays.
@@ -94,8 +95,11 @@ export const usePlaces = create<State>()(
           if (alone.size && known.kind) useStore.setState((s) => ({ spends: s.spends.map((x) => (alone.has(x.id) ? { ...x, categoryId, needsReview: false, place: { name: known.name, kind: known.kind!, by: 'you' as const } } : x)) }));
           settle();
         }
-        const only = new Set(same.filter((s) => !isOnePayee(s) && !s.repeats && inMonth(s.at, now())).map((s) => s.id));
-        if (only.size) useStore.setState((s) => ({ spends: s.spends.map((x) => (only.has(x.id) ? { ...x, categoryId, needsReview: false } : x)) }));
+        const only = new Set(same.filter((s) => !isOnePayee(s) && (countsAsSpent(s) || keptApart(s)) && inMonth(s.at, now())).map((s) => s.id));
+        if (only.size) {
+          const chosen = lesson(merchant, categoryId, categories.find((c) => c.id === categoryId)?.icon, kind);
+          useStore.setState((s) => ({ spends: s.spends.map((x) => (only.has(x.id) ? { ...x, categoryId, needsReview: false, place: { name: merchant, kind: chosen.kind!, by: 'you' as const } } : x)) }));
+        }
         return () => {
           set(({ learned: { [key]: _, ...rest } }) => ({ learned: had ? { ...rest, [key]: had } : rest }));
           useStore.setState((s) => ({ spends: s.spends.map((x) => { const was = before.get(x.id); return was ? { ...x, categoryId: was.categoryId, needsReview: was.needsReview, place: was.place } : x; }) }));

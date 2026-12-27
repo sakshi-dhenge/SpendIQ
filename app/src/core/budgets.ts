@@ -1,4 +1,4 @@
-import { dayKey } from './money.ts';
+import { countsAsSpent, dayKey } from './money.ts';
 import { seedCategories } from './seed.ts';
 import type { Category, Profile, Spend } from './types.ts';
 
@@ -31,7 +31,7 @@ function usual(spends: Spend[], now: Date): Map<string, number> {
   const days = past.length ? (now.getTime() - Math.min(...past.map((s) => new Date(s.at).getTime()))) / DAY : 0;
   const out = new Map<string, number>();
   if (days < ENOUGH_DAYS) return out;
-  for (const s of past) if (!s.repeats) out.set(s.categoryId, (out.get(s.categoryId) ?? 0) + (s.amount * 30) / days);
+  for (const s of past) if (countsAsSpent(s)) out.set(s.categoryId, (out.get(s.categoryId) ?? 0) + (s.amount * 30) / days);
   return out;
 }
 

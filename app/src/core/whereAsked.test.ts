@@ -7,7 +7,7 @@ import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './see
 import type { Spend } from './types.ts';
 import { matching } from './things.ts';
 import { pastIn } from './when.ts';
-import { spentWhere, splitOf, topPlaces } from './where.ts';
+import { apartOf, spentWhere, splitOf, topPlaces } from './where.ts';
 
 const NOW = new Date(DEMO_NOW);
 const ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, goal: seedGoal };
@@ -119,4 +119,22 @@ test('the split covers every rupee once: a chosen budget wins, the name comes ne
   assert.deepEqual([rows.at(-1)!.id, rows.at(-1)!.total], ['unsorted', 9950]);
   // Taken out of every budget by the person, it doesn't come back under Food.
   assert.deepEqual(splitOf([buy('Zomatocybs', 500, { needsReview: false })], seedCategories, NOW).map((r) => r.id), ['local']);
+});
+
+test('Ask uses the same month as the four kept-apart rows, even with no connection', () => {
+  assert.deepEqual(apartOf(seedSpends, NOW).map((r) => [r.id, r.total]), [['invest', 3000], ['loan', 2400], ['insurance', 850], ['subscription', 1449]]);
+  for (const [lang, invested, emi] of [
+    ['en-IN', 'How much did I invest this month?', 'How much goes to EMIs?'],
+    ['hi-IN', 'इस महीने मैंने कितना निवेश किया?', 'ईएमआई में कितने पैसे जाते हैं?'],
+    ['mr-IN', 'या महिन्यात मी किती गुंतवणूक केली?', 'ईएमआयमध्ये किती पैसे जातात?'],
+  ] as const) {
+    for (const [q, amount] of [[invested, '₹3,000'], [emi, '₹2,400']]) {
+      const r = settle(routesOffline(q, seedCategories)[0], q, undefined, NOW, seedCategories);
+      assert.ok(r.kind === 'spent', q);
+      assert.equal(answer(r, ledger, NOW, lang).headline, amount, q);
+    }
+  }
+  assert.equal(reply('How much did I invest last month?').headline, '₹0');
+  assert.equal(reply('How much did I spend this month?').headline, '₹14,260');
+  assert.notEqual(hear('How much should I invest?').kind, 'spent');
 });

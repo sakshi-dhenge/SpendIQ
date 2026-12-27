@@ -5,7 +5,7 @@ import { knownPayee, placeOf, type Kind } from './merchants.ts';
 // The shops and people are made up, in the shapes card messages have: joined, cut at about 20 letters, with a code behind.
 test('a brand is found in a joined or cut name', () => {
   const brands: [string, string, Kind][] = [
-    ['Zomatocybs', 'Zomato', 'food_app'], ['Districtdiningcybs', 'District Dining', 'eating_out'], ['Districtmovies', 'District by Zomato', 'fun'],
+    ['Kotak Securities Lim', 'Kotak Securities', 'invest'], ['Zomatocybs', 'Zomato', 'food_app'], ['Districtdiningcybs', 'District Dining', 'eating_out'], ['Districtmovies', 'District by Zomato', 'fun'],
     ['Districtevents', 'District by Zomato', 'fun'], ['Ixigohotelsfss', 'ixigo', 'travel'], ['Blinkmercepvtltd', 'Blinkit', 'quick'],
     ['Uberindiasystemspriv', 'Uber', 'cab'], ['Bundltechnologiespri', 'Swiggy', 'food_app'], ['Zeptomarketplacepriv', 'Zepto', 'quick'],
     ['Olacabs', 'Ola', 'cab'], ['Kfcrestaurant', 'KFC', 'eating_out'], ['Amazonpayindiapriva', 'Amazon', 'online'],
@@ -21,7 +21,7 @@ test('a local shop is read from its words, and shown with them apart only when t
     ['Annapurnadalbatirestr', 'Annapurna Dalbati Restaurant', 'eating_out'], ['Hotelshivpalace', 'Hotel Shiv Palace', 'eating_out'],
     ['Greenfuelstation', 'Green Fuel Station', 'fuel'], ['Modernbakeryandsweet', 'Modern Bakery', 'eating_out'], ['Royalbakeryandswee', 'Royal Bakery', 'eating_out'], ['Demofactoryoutlet', 'Demo Factory Outlet', 'store'],
     ['Hotel Sai Residency', 'Hotel Sai Residency', 'travel'], ['Shreemedicalstores', 'Shree Medical Stores', 'health'], ['Wafflehouse7', 'Waffle House', 'eating_out'],
-    ['Kotak Securities Lim', 'Kotak Securities Lim', 'finance'], ['Quillonvartheshwarmedi', 'Quillonvartheshwarmedi', 'health'], ['Krishna Super Marke', 'Krishna Super Marke', 'grocery'],
+    ['Quillonvartheshwarmedi', 'Quillonvartheshwarmedi', 'health'], ['Krishna Super Marke', 'Krishna Super Marke', 'grocery'],
   ];
   for (const [said, name, kind] of shops) assert.deepEqual([placeOf(said)?.name, placeOf(said)?.kind, placeOf(said)?.sure], [name, kind, false], said);
   // Short words inside longer ones say nothing.

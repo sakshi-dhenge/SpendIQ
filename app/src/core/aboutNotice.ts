@@ -1,6 +1,6 @@
 import { learn } from '../brain/traits.ts';
 import { current, idOf, type Book, type Fact, type Noticed, type Tell, type Values } from './about.ts';
-import { dayKey, hasGoal } from './money.ts';
+import { countsAsSpent, dayKey, hasGoal } from './money.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 
 /** "Biryani, ₹500. Worth it?" and what they answered. */
@@ -38,7 +38,7 @@ function afterPayday(spends: Spend[], payday: number | 'last' | undefined, now: 
 export function noticedFrom({ spends, skips, categories, verdicts, payday }: Seen, now: Date): Noticed[] {
   const within = <T extends { at: string }>(xs: T[], days: number) =>
     xs.filter((x) => new Date(x.at) <= now && now.getTime() - new Date(x.at).getTime() <= days * DAY);
-  const recent = within(spends, HABIT_DAYS).filter((s) => !s.repeats);
+  const recent = within(spends, HABIT_DAYS).filter(countsAsSpent);
   const recentSkips = within(skips, HABIT_DAYS);
   const out: Noticed[] = [];
 
@@ -86,7 +86,7 @@ export function paymentsBehind(f: Fact, spends: Spend[], now: Date): Spend[] {
     if (f.subject === 'weekend_shopper') return s.categoryId === f.value.categoryId && [0, 6].includes(d.getDay());
     return f.subject === 'small_spends' && s.amount < SMALL;
   };
-  return spends.filter((s) => !s.repeats && new Date(s.at) <= now && now.getTime() - new Date(s.at).getTime() <= days * DAY && fits(s)).sort((a, b) => b.at.localeCompare(a.at));
+  return spends.filter((s) => countsAsSpent(s) && new Date(s.at) <= now && now.getTime() - new Date(s.at).getTime() <= days * DAY && fits(s)).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /** The first thing worth saying once their payments are in: the habit with the most money in it, or nothing yet. */

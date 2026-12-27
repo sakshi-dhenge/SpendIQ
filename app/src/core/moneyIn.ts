@@ -1,6 +1,6 @@
 import type { BillKind, Noticed, Tell } from './about.ts';
 import { MONEY, moneyText, paidAt, paymentFromMessage, type Message } from './bankMessages.ts';
-import { knownPayee } from './merchants.ts';
+import { knownPayee, placeFor } from './merchants.ts';
 import { dayKey } from './money.ts';
 import { mustPay, upcoming } from './repeats.ts';
 import { plain } from './subscriptions.ts';
@@ -165,7 +165,8 @@ function billsIn(paid: Paid[], now: Date): MoneyNoticed {
     if (u.every !== 'month') continue;
     const mine = paid.filter((p) => plain(p.spend.merchant) === plain(u.merchant) && near(p.spend.amount, u.amount, 0.03));
     const said = mine.find((p) => p.said)?.said;
-    const kind = said ?? kindBy(PAYEE, plain(u.merchant));
+    const purpose = mine[0] && placeFor(mine[0].spend)?.kind;
+    const kind = said ?? (purpose === 'loan' ? 'emi' : purpose === 'insurance' ? 'insurance' : kindBy(PAYEE, plain(u.merchant)));
     // One mandate charge may be a yearly premium.
     if (!said && mine.length < 2) continue;
     if (kind) {
@@ -210,11 +211,13 @@ export function noticeMoney(messages: Message[], now: Date): MoneyNoticed {
   for (const m of past) {
     const { spend, moved } = paymentFromMessage(m) ?? {};
     // An investment is a monthly bill to plan for. Money moved in any other way isn't.
-    if (!spend || (moved && moved !== 'invested') || seen.has(spend.ref ?? spend.id)) continue;
+    if (!spend || moved || seen.has(spend.ref ?? spend.id)) continue;
     seen.add(spend.ref ?? spend.id);
     const text = plain(moneyText(m) ?? '');
     const byCard = /\bcard\b/.test(text);
-    const said = kindBy(SAID, text);
+    const word = kindBy(SAID, text);
+    const kind = placeFor(spend)?.kind;
+    const said = word === 'sip' && kind !== 'invest' || word === 'emi' && kind !== 'loan' ? undefined : word;
     // On a card purchase "EMI" is an offer to split it.
     paid.push({ spend, said: byCard && said === 'emi' ? undefined : said, byCard });
   }
