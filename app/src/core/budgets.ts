@@ -1,4 +1,4 @@
-import { countsAsSpent, dayKey, monthlyPlan } from './money.ts';
+import { categoryState, countsAsSpent, dayKey, monthlyPlan } from './money.ts';
 import { seedCategories } from './seed.ts';
 import type { Category, Profile, Spend } from './types.ts';
 
@@ -32,6 +32,21 @@ function usual(spends: Spend[], now: Date): Map<string, number> {
   if (days < ENOUGH_DAYS) return out;
   for (const s of past) if (countsAsSpent(s)) out.set(s.categoryId, (out.get(s.categoryId) ?? 0) + (s.amount * 30) / days);
   return out;
+}
+
+/**
+ * When two budgets or more are over, the limits were wrong and not the person. These are limits that hold what they usually
+ * spend, once four weeks can be seen and they would make a real difference. Budgets that work stay as they are.
+ */
+export function truerBudgets(categories: Category[], spends: Spend[], now: Date): Category[] | undefined {
+  const over = new Set(categories.filter((c) => categoryState(c, spends, now).left < 0).map((c) => c.id));
+  if (over.size < 2) return undefined;
+  const seen = usual(spends, now);
+  const next = categories.map((c) => {
+    const limit = Math.ceil((seen.get(c.id) ?? 0) / STEP) * STEP;
+    return over.has(c.id) && limit > c.limit ? { ...c, limit, goal: { kind: 'limit' as const } } : c;
+  });
+  return sum(next.map((c) => c.limit)) >= sum(categories.map((c) => c.limit)) * 1.15 ? next : undefined;
 }
 
 /**

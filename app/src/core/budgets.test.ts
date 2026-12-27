@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { firstBudgets, goalEachMonth, guessed } from './budgets.ts';
+import { firstBudgets, goalEachMonth, guessed, truerBudgets } from './budgets.ts';
 import { seedCategories } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -42,4 +42,16 @@ test('a goal is said by the month, in whole tens, and never needs more than itse
   assert.equal(goalEachMonth({ amount: 22000, by: '2027-02-28' }, now), 10480);
   assert.equal(goalEachMonth({ amount: 3000, by: '2027-01-02' }, now), 3000);
   assert.equal(goalEachMonth({ amount: 3000 }, now), 0);
+});
+
+test('bigger budgets are offered only when two or more are over, and only those two change', () => {
+  const twoOver = [paid(60, 'food', 9000), paid(20, 'food', 9000), paid(40, 'shopping', 8000), paid(10, 'shopping', 8000)];
+  const next = truerBudgets(seedCategories, twoOver, now);
+  assert.ok(next);
+  for (const [i, k] of next.entries()) {
+    if (k.id === 'food' || k.id === 'shopping') assert.ok(k.limit > seedCategories[i].limit && k.limit % 500 === 0);
+    else assert.deepEqual(k, seedCategories[i]);
+  }
+  assert.equal(truerBudgets(seedCategories, twoOver.filter((s) => s.categoryId === 'food'), now), undefined);
+  assert.equal(truerBudgets(seedCategories, [], now), undefined);
 });
