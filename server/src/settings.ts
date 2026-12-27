@@ -1,6 +1,8 @@
 export type Settings = {
   mode: 'mock' | 'live';
   apiKey: string;
+  quickCommerceKey: string;
+  quickCommerceDailyLimit: number;
   appToken: string;
   dailyLimit: number;
   corsOrigins: string[];
@@ -22,6 +24,8 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
   return {
     mode,
     apiKey,
+    quickCommerceKey: env.QUICKCOMMERCE_API_KEY?.trim() ?? '',
+    quickCommerceDailyLimit: count(env.QUICKCOMMERCE_DAILY_LIMIT, 48),
     appToken: env.APP_TOKEN?.trim() ?? '',
     dailyLimit: count(env.DAILY_LIMIT, 100),
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:8081').split(',').map((o) => o.trim()).filter(Boolean),

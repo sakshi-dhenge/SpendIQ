@@ -5,6 +5,7 @@ import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
 import * as prompts from './prompts.ts';
 import type { Asked, AskRoute, CategoryHint, Clip, DocumentKind, Lang, Provider, ReadSpends, Said, Understood } from './provider.ts';
+import { instructions, offlineJob, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 
 /** Prism's probabilities are calibrated, so at 0.8 about one accepted answer in five or fewer is wrong. */
@@ -150,6 +151,20 @@ export class LiveProvider implements Provider {
       return readRoute(tool_calls?.[0]?.function, categories);
     }, () => undefined);
     return { heard, route: route ?? routeQuestion(heard, categories) };
+  }
+
+  async shop(said: Said, lang: Lang) {
+    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang)).transcript).trim();
+    if (!heard) throw nothingHeard();
+    if (heard.length > 500) throw new ApiError(422, 'Try a shorter shopping request.', { retryable: false });
+    const job = await orElse(async () => {
+      const { tool_calls } = await this.#sarvam.chat({
+        model: 'sarvam-105b', messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(heard) }],
+        tools, tool_choice: 'required', parallel_tool_calls: false, reasoning_effort: null, temperature: 0, max_tokens: 512,
+      });
+      return readJob(heard, tool_calls?.[0]?.function);
+    }, () => undefined);
+    return { heard, job: job ?? offlineJob(heard) };
   }
 
   speak(text: string, lang: Lang) {

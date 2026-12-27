@@ -1,3 +1,4 @@
+import { offlineJob } from './shopping/parse.ts';
 import { guessCategory, parsePurchase, routeQuestion } from '../../app/src/services/parse.ts';
 import { type Row, toSpend } from './documents.ts';
 import type { CategoryHint, DocumentKind, Provider, Understood } from './provider.ts';
@@ -40,6 +41,11 @@ export const mockProvider: Provider = {
   route: async (said, _lang, categories) => {
     const heard = typeof said === 'string' ? said : SAMPLE_QUESTION;
     return { heard, route: routeQuestion(heard, categories) };
+  },
+
+  shop: async (said) => {
+    const heard = typeof said === 'string' ? said : 'Doodh, ande aur bread, aaj raat kahan sasta padega?';
+    return { heard, job: offlineJob(heard) };
   },
 
   speak: async () => null,

@@ -11,6 +11,8 @@ import { mockProvider } from './mock.ts';
 import { checkDocument } from './pdf.ts';
 import type { Provider, Said } from './provider.ts';
 import { Sarvam } from './sarvam.ts';
+import { shop, sources } from './shopping/index.ts';
+import { facts } from './shopping/parse.ts';
 import type { Settings } from './settings.ts';
 
 /** Dictate's own limit for a clip, used for documents too. */
@@ -89,6 +91,7 @@ export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new 
 
 export function createApp({ settings, allow, clientIp, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
   const app = new Hono();
+  const registry = sources(settings, charge);
   const token = settings.mode === 'live' && settings.appToken && digest(`Bearer ${settings.appToken}`);
 
   async function reserve(cost = 1) {
@@ -137,6 +140,34 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
     const said = await readSaid(form);
     await reserve();
     return c.json(await provider.route(said, language, cats));
+  });
+
+  app.post('/v1/shop', async (c) => {
+    const form = await readForm(c);
+    if ([...form.keys()].some((k) => !['lang', 'text', 'audio', 'facts'].includes(k) || form.getAll(k).length !== 1)) {
+      throw invalid('Send only lang, text or audio, and optional facts.');
+    }
+    if (form.has('audio') === form.has('text') || (form.has('audio') && !(form.get('audio') instanceof File))
+      || (form.has('text') && typeof form.get('text') !== 'string')) throw invalid('Send one audio file or one text request.');
+    const language = readLang(form);
+    const said = await readSaid(form);
+    const raw = form.get('facts') ?? '{}';
+    if (typeof raw !== 'string' || raw.length > 2048) throw invalid('Send shopping facts as a small JSON object.');
+    let value: unknown;
+    try { value = JSON.parse(raw); } catch { throw invalid('Send shopping facts as JSON.'); }
+    const context = check(facts, value, 'Check the packs, location and size.');
+    await reserve();
+    const request = await provider.shop(said, language);
+    c.header('Cache-Control', 'no-store');
+    if (c.req.header('Accept') !== 'application/x-ndjson') return c.json(await shop(request, context, registry));
+    const encoder = new TextEncoder();
+    c.header('Content-Type', 'application/x-ndjson');
+    return c.body(new ReadableStream({
+      async start(controller) {
+        await shop(request, context, registry, (event) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n')));
+        controller.close();
+      },
+    }));
   });
 
   app.post('/v1/speak', async (c) => {

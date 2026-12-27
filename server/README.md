@@ -1,7 +1,7 @@
 # SpendIQ server
 
 Turns what a user says or uploads into structured data for the app. It is the only place that holds the Sarvam key.
-It keeps only usage counters, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
+It keeps usage counters and a short-lived cache of public product results, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
 read aloud can include an amount, such as what's left per day.
 
 It imports the parser and types straight from `../app/src`, so the app and the server always agree. It runs on Node and on
@@ -30,6 +30,7 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 |---|---|---|---|
 | `POST /v1/purchase` | form: `audio` or `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | Dictate with `output_rules` for audio, `sarvam-105b` with a JSON schema for text, `sarvam-prism` when the category is unclear |
 | `POST /v1/ask` | form: the same | `{heard, route}` | `saaras:v4`, then `sarvam-105b-conversations` with one tool per route |
+| `POST /v1/shop` | form with `lang`, `text` or `audio`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `saaras:v4` for audio, then `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
 | `POST /v1/documents` | form: `file`, `kind`, `categories` | `{spends}`, plus `partial: true` if some pages were unreadable | Document AI Extract, then `sarvam-prism` for categories |
 | `GET /health` | | `{ok, mode}` | |
@@ -44,12 +45,41 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
 
+## Shopping
+
+Send only the relevant fields from this example as the JSON string in `facts`. Round the location to two decimal
+places on the phone. Leave out categories, budgets, account details, addresses and unrelated preferences.
+
+```json
+{"usualPacks":{"milk":{"amount":1000,"unit":"ml"},"eggs":{"amount":6,"unit":"pc"},"bread":{"amount":400,"unit":"g"}},"location":{"lat":12.90,"lon":77.66},"size":"9"}
+```
+
+The exact [shared types](../app/src/core/shopping.ts) use integer paise and Unix milliseconds. With
+`Accept: application/x-ndjson` the response has one `job`, a `shop` event per finished shop and one final `result`.
+The default response is the result alone. `assumedPack` marks a suggested basket pack when neither speech nor the
+phone provided one. `watch_price` is a typed request and a current lookup. The server never schedules alerts or orders.
+
+Mock mode or a missing shopping key gives invented prices marked `sample`. Mock audio uses the demo basket.
+With both keys in live mode, only the person's words go to Sarvam for planning. Up to five catalogue products are
+looked up via [QuickCommerceAPI search](https://quickcommerceapi.com/llms-full.txt) for Blinkit, Zepto, Instamart
+and BigBasket. Each search sends the shop, catalogue term and location rounded to two decimals. Missing location,
+exhausted credits or failed live searches leave gaps. Never fill those gaps with samples. Live prices exclude
+fees and coupons. A null fee means the final bill is unknown. Check `reason.feesCouldChangeWinner` before claiming savings.
+
+A search takes at most four seconds per attempt with at most one retry. One attempt per shop and product counts
+against both daily limits, including retries. Three products at four shops use 12 shopping units before retries.
+Repeated lookups share the same in-flight request and cached result for two minutes in one server instance.
+The shopping counter is per process or Worker isolate and resets on restart. The shared `DAILY_LIMIT` below
+also bounds shopping across Worker locations. Both counters roll over at 5:30 AM IST.
+
 ## Settings
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `SARVAM_MODE` | `mock` | `mock` is offline and always gives the same answer. `live` calls Sarvam |
 | `SARVAM_API_KEY` | | Needed in live mode |
+| `QUICKCOMMERCE_API_KEY` | | Server only. Enables read-only live shopping searches in live mode |
+| `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Shopping attempts per instance per day. Zero blocks live searches |
 | `DAILY_LIMIT` | `100` | Live request units across all clients per UTC day. Zero blocks live requests |
 | `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |
 | `CORS_ORIGINS` | `http://localhost:8081` | Browser origins allowed to call the server, separated by commas |
