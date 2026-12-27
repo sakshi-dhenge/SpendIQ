@@ -112,6 +112,11 @@ export function Badge({ icon, bg = c.page, fg = c.ink, weight }: { icon: IconNam
   );
 }
 
+/** Drawn only. The row around it is the switch, so the whole row can be tapped and is read out once. */
+export const Toggle = ({ on }: { on: boolean }) => (
+  <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? c.ink : c.step, alignItems: on ? 'flex-end' : 'flex-start' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.card }} /></View>
+);
+
 export const CategoryBadge = ({ icon }: { icon: CategoryIcon }) => <Badge icon={icon} bg={categoryColour[icon].bg} fg={categoryColour[icon].fg} />;
 export const SavedBadge = () => <Badge icon="check" bg={c.savedSoft} fg={c.saved} weight={2} />;
 

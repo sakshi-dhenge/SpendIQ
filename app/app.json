@@ -58,6 +58,7 @@
     },
     "plugins": [
       "./plugins/withSpendGuard",
+      "./plugins/withBankMessages",
       "./plugins/withBudgetWidget",
       "expo-router",
       "expo-font",

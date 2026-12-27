@@ -1,0 +1,63 @@
+import { AppState } from 'react-native';
+import { create } from 'zustand';
+import { importMessages } from '../core/messageImport.ts';
+import { dayKey } from '../core/money.ts';
+import { useStore } from '../state/store.ts';
+import { guard } from './index';
+
+/** What the Add screen says about the last read. Never saved: only the time of the last read is. */
+export const useMessageStatus = create<{ reading: boolean; failed: boolean; day: string; added: number }>()(() => ({ reading: false, failed: false, day: '', added: 0 }));
+
+let running: Promise<void> | undefined;
+let again = false;
+
+async function read() {
+  const { setState } = useMessageStatus;
+  setState({ reading: true });
+  try {
+    const added = await importMessages(useStore.getState, guard.messagesSince);
+    const day = dayKey(new Date());
+    setState((s) => ({ failed: false, day, added: (s.day === day ? s.added : 0) + (added ?? 0) }));
+  } catch {
+    // The error is left out on purpose, so nothing from a message can reach the log.
+    console.warn('Bank messages could not be read');
+    setState({ failed: true });
+  } finally {
+    setState({ reading: false });
+  }
+}
+
+/** One read at a time. A change during a read asks for one more. */
+function readNew() {
+  again = !!running;
+  running ??= read().finally(() => {
+    running = undefined;
+    if (again) readNew();
+  });
+}
+
+let stopWatching: (() => void) | undefined;
+const unwatch = () => {
+  stopWatching?.();
+  stopWatching = undefined;
+};
+
+/** Reads and keeps watching while the person allows it, and stops as soon as they don't. */
+export async function checkMessages() {
+  const wanted = () => { const s = useStore.getState(); return s.ready && !s.demo && s.readMessages; };
+  if (!useStore.persist.hasHydrated()) return;
+  if (!wanted() || (await guard.permissions()).messages !== 'granted' || !wanted()) return unwatch();
+  stopWatching ??= guard.onInboxChanged(readNew);
+  readNew();
+}
+
+export function startMessages() {
+  if (guard.platform !== 'android') return;
+  const check = () => void checkMessages().catch(() => console.warn('Bank messages could not be checked'));
+  useStore.persist.onFinishHydration(check);
+  check();
+  useStore.subscribe((a, b) => {
+    if (a.readMessages !== b.readMessages || a.ready !== b.ready || a.demo !== b.demo) check();
+  });
+  AppState.addEventListener('change', (s) => s === 'active' && check());
+}

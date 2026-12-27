@@ -102,6 +102,17 @@ const en = {
   },
   add: {
     title: 'Add spending',
+    messages: {
+      title: 'Bank messages',
+      what: 'Your payments are added from them on their own.',
+      privacy: 'Messages are read on this phone, OTPs and personal messages are ignored, and only the shop, amount, date and payment reference are kept.',
+      reading: 'Reading your messages',
+      added: (n: number) => `${n} added today`,
+      nothingNew: (time: string) => `Nothing new. Last read at ${time}.`,
+      blocked: 'Your phone is blocking this. Tap to allow.',
+      failed: 'I couldn’t read them. I’ll try again when you come back.',
+      demo: 'Off for the sample month. It works with your own spends.',
+    },
     ways: {
       statement: { title: 'Bank statement', note: 'Bank or card, as a PDF', verb: 'Upload' },
       upi_lite: { title: 'UPI Lite screenshots', note: 'Not in your bank statement', verb: 'Add' },
@@ -142,6 +153,10 @@ const en = {
     tomorrow: 'Likely tomorrow',
     around: (d: Date) => `Next around ${longDate(d, 'en-IN')}`,
     none: 'Add a statement and I’ll look for charges that repeat.',
+    every: { week: 'Every week', quarter: 'Every 3 months', year: 'Every year' },
+    kept: 'You’re keeping it this time',
+    cancelled: 'You said you cancelled it',
+    remind: 'Remind me again',
     foot: 'To stop one, open your UPI or card app and look for AutoPay or mandates. SpendIQ can’t cancel it for you.',
   },
   wishlist: {
@@ -357,6 +372,17 @@ const hi: ScreenCopy = {
   },
   add: {
     title: 'खर्च जोड़ें',
+    messages: {
+      title: 'बैंक के मैसेज',
+      what: 'इनसे आपके पेमेंट अपने आप जुड़ते जाते हैं।',
+      privacy: 'मैसेज इसी फ़ोन पर पढ़े जाते हैं, OTP और निजी मैसेज छोड़ दिए जाते हैं, और सिर्फ़ दुकान, रकम, तारीख़ और पेमेंट का रेफ़रेंस नंबर रखा जाता है।',
+      reading: 'मैसेज पढ़ रहे हैं',
+      added: (n) => `आज ${n} खर्च जुड़ ${n === 1 ? 'गया' : 'गए'}`,
+      nothingNew: (time) => `कुछ नया नहीं मिला। ${time} बजे देखा था।`,
+      blocked: 'फ़ोन ने रोक रखा है। चालू करने के लिए टैप करें।',
+      failed: 'मैसेज पढ़े नहीं जा सके। ऐप पर लौटते ही फिर कोशिश होगी।',
+      demo: 'सैंपल महीने में यह बंद रहता है। यह आपके अपने खर्च के साथ चलता है।',
+    },
     ways: {
       statement: { title: 'बैंक स्टेटमेंट', note: 'बैंक या कार्ड का PDF', verb: 'अपलोड' },
       upi_lite: { title: 'UPI Lite स्क्रीनशॉट', note: 'ये बैंक स्टेटमेंट में नहीं आते', verb: 'जोड़ें' },
@@ -397,6 +423,10 @@ const hi: ScreenCopy = {
     tomorrow: 'शायद कल',
     around: (d) => `अगला ${longDate(d, 'hi-IN')} के आसपास`,
     none: 'स्टेटमेंट जोड़िए, फिर हर महीने कटने वाले पेमेंट ढूँढ लेंगे।',
+    every: { week: 'हर हफ़्ते', quarter: 'हर 3 महीने में', year: 'हर साल' },
+    kept: 'इस बार चालू रखा है',
+    cancelled: 'आपने बताया कि यह बंद हो गया',
+    remind: 'फिर याद दिलाएँ',
     foot: 'किसी को रोकना हो तो अपने UPI या कार्ड ऐप में AutoPay या मैंडेट देखिए। SpendIQ इसे आपके लिए बंद नहीं कर सकता।',
   },
   wishlist: {
@@ -609,6 +639,17 @@ const mrCopy: ScreenCopy = {
   },
   add: {
     title: 'खर्च जोडा',
+    messages: {
+      title: 'बँकेचे मेसेज',
+      what: 'यातून तुमची पेमेंट्स आपोआप जोडली जातात.',
+      privacy: 'मेसेज याच फोनवर वाचले जातात, OTP आणि खासगी मेसेज सोडून दिले जातात, आणि फक्त दुकान, रक्कम, तारीख आणि पेमेंटचा रेफरन्स नंबर ठेवला जातो.',
+      reading: 'मेसेज वाचत आहे',
+      added: (n) => `आज ${n} खर्च ${n === 1 ? 'जोडला' : 'जोडले'}`,
+      nothingNew: (time) => `नवीन काही सापडलं नाही. ${time} वाजता पाहिलं.`,
+      blocked: 'फोनने अडवलंय. सुरू करायला टॅप करा.',
+      failed: 'मेसेज वाचता आले नाहीत. ॲपवर परत आलात की पुन्हा प्रयत्न होईल.',
+      demo: 'सॅम्पल महिन्यात हे बंद असतं. तुमच्या स्वतःच्या खर्चांसोबत हे चालतं.',
+    },
     ways: {
       statement: { title: 'बँक स्टेटमेंट', note: 'बँक किंवा कार्डचं PDF', verb: 'अपलोड' },
       upi_lite: { title: 'UPI Lite स्क्रीनशॉट', note: 'हे बँक स्टेटमेंटमध्ये नसतात', verb: 'जोडा' },
@@ -649,6 +690,10 @@ const mrCopy: ScreenCopy = {
     tomorrow: 'बहुतेक उद्या',
     around: (d) => `पुढचं ${longDate(d, 'mr-IN')}च्या आसपास`,
     none: 'स्टेटमेंट जोडा, मग दर महिन्याला कापली जाणारी पेमेंट्स शोधू.',
+    every: { week: 'दर आठवड्याला', quarter: 'दर 3 महिन्यांनी', year: 'दर वर्षी' },
+    kept: 'या वेळी चालू ठेवलंय',
+    cancelled: 'हे बंद झालं असं तुम्ही सांगितलं',
+    remind: 'पुन्हा आठवण करा',
     foot: 'एखादं थांबवायचं असेल तर तुमच्या UPI किंवा कार्ड ॲपमध्ये AutoPay किंवा मँडेट बघा. SpendIQ ते तुमच्यासाठी बंद करू शकत नाही.',
   },
   wishlist: {

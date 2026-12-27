@@ -1,3 +1,4 @@
+import type { Message } from '../core/bankMessages.ts';
 import type { BudgetTone } from '../core/money.ts';
 import type { CategoryIcon } from '../core/types.ts';
 
@@ -7,19 +8,19 @@ import type { CategoryIcon } from '../core/types.ts';
  * started by the person's own Shortcuts automation. Web: the simulated phone in the demo. Everything after the tap is shared React.
  */
 /** `live` is the phone's own space beside the camera or in the status bar. Where it exists, `overlay` isn't needed. */
-export type GuardPermission = 'usage' | 'live' | 'overlay' | 'microphone' | 'notifications';
+export type GuardPermission = 'usage' | 'live' | 'overlay' | 'microphone' | 'notifications' | 'messages';
 export type PermissionState = 'granted' | 'denied' | 'unavailable';
 
 export type Pill = {
-  /** Shown while the pill is wide, for example "₹840 left". */
+  /** Shown while the pill is wide, for example "₹140 for today". */
   text: string;
-  /** Read out by TalkBack, for example "Food budget, 840 rupees left. Open". */
+  /** Read out by TalkBack, for example "Food budget, 140 rupees for today. Open". */
   label: string;
   /** The budget's name alone, for the iPhone's wider layouts and the list in Shortcuts: "Food budget". */
   budget: string;
-  /** Beside the camera or in the status bar, where only about six characters fit: "₹840". */
+  /** Beside the camera or in the status bar, where only about six characters fit: "₹140". */
   short: string;
-  /** The Live Update once opened: "Food budget: ₹840 left", then "₹140 a day, 6 days to go", then a button. */
+  /** The Live Update once opened: "Food budget: ₹140 for today", then "₹840 for 6 days", then a button. */
   title: string;
   detail: string;
   action: string;
@@ -56,4 +57,10 @@ export interface Guard {
   preview(categoryId: string): Promise<void>;
   /** Closes the card that the pill opened and returns to the watched app. */
   closeMoment(): Promise<void>;
+  /** Inbox messages from businesses after `since`, in epoch milliseconds. Messages from people never leave the native side. */
+  messagesSince(since: number): Promise<Message[]>;
+  /** Calls back when the inbox changes while the app is running. Needs the `messages` permission first. Returns a stop function. */
+  onInboxChanged(changed: () => void): () => void;
+  /** Closes the card and goes to the phone's home screen instead. */
+  leaveApp(): Promise<void>;
 }

@@ -43,6 +43,8 @@ export type Goal = {
   target: number;
   startedOn: string;
   planDays: number;
+  /** The person's own photo of it, or the drawing that comes with the sample month. */
+  picture?: string;
 };
 
 export type Profile = {

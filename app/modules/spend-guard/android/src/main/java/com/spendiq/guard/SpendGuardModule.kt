@@ -3,6 +3,7 @@ package com.spendiq.guard
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.NotificationManager
+import android.app.usage.UsageStatsManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -25,16 +26,30 @@ internal fun Context.hasUsageAccess() =
 /** Either the phone draws the budget for us, or we may draw over other apps. */
 internal fun Context.canShowBudget() = LiveBudget.allowed(this) || Settings.canDrawOverlays(this)
 
+private const val USAGE_KEPT_MS = 2 * 365 * 86_400_000L
+
+/** When the person last opened this app, in epoch milliseconds, or null when the phone can't say. */
+internal fun Context.lastUsed(pkg: String): Long? {
+  if (!hasUsageAccess()) return null
+  val now = System.currentTimeMillis()
+  return requireNotNull(getSystemService(UsageStatsManager::class.java))
+    .queryUsageStats(UsageStatsManager.INTERVAL_YEARLY, now - USAGE_KEPT_MS, now)
+    .orEmpty().filter { it.packageName == pkg }.maxOfOrNull { it.lastTimeUsed }
+    ?.takeIf { it > now - USAGE_KEPT_MS }
+}
+
 class SpendGuardModule : Module() {
   private val context get() = requireNotNull(appContext.reactContext).applicationContext
   private var settingsRequest: Pair<String, Promise>? = null
   private var preview: PillWindow? = null
+  private var inboxWatch: InboxWatch? = null
 
   override fun definition() = ModuleDefinition {
     Name("SpendGuard")
+    Events(INBOX_CHANGED)
 
     AsyncFunction("permissions") {
-      listOf("usage", "live", "overlay", "microphone", "notifications").associateWith(::permission)
+      listOf("usage", "live", "overlay", "microphone", "notifications", "messages").associateWith(::permission)
     }
 
     AsyncFunction("request") { name: String, promise: Promise ->
@@ -48,10 +63,14 @@ class SpendGuardModule : Module() {
         name == "overlay" -> openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, name, promise)
         name == "notifications" && Build.VERSION.SDK_INT < 33 ->
           openSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS, name, promise)
+        // After two refusals Android shows no prompt, so only the app's own settings page can change it.
+        name == "messages" && isBlocked(Manifest.permission.READ_SMS) ->
+          openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, name, promise)
         else -> {
           val runtime = when (name) {
             "microphone" -> Manifest.permission.RECORD_AUDIO
             "notifications", "live" -> Manifest.permission.POST_NOTIFICATIONS
+            "messages" -> Manifest.permission.READ_SMS
             else -> error("Unknown permission")
           }
           requireNotNull(appContext.permissions).askForPermissions({
@@ -104,10 +123,41 @@ class SpendGuardModule : Module() {
       Unit
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("messagesSince") { since: Long ->
+      check(permission("messages") == "granted") { "Allow messages first" }
+      context.messagesSince(since)
+    }
+
+    OnStartObserving(INBOX_CHANGED) {
+      if (inboxWatch == null && permission("messages") == "granted") {
+        inboxWatch = InboxWatch(context) { sendEvent(INBOX_CHANGED) }.also { it.start() }
+      }
+    }
+
+    OnStopObserving(INBOX_CHANGED) { stopInboxWatch() }
+
+    OnDestroy { stopInboxWatch() }
+
+    AsyncFunction("lastUsed") { pkg: String -> context.lastUsed(pkg) }
+
+    AsyncFunction("openApp") { pkg: String ->
+      val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+      intent?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+      intent != null
+    }.runOnQueue(Queues.MAIN)
+
     OnActivityEntersBackground { dismissPreview() }
 
     AsyncFunction("closeMoment") {
       appContext.currentActivity?.takeIf { it.javaClass.name == MOMENT_ACTIVITY }?.finish()
+      Unit
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("leaveApp") {
+      appContext.currentActivity?.takeIf { it.javaClass.name == MOMENT_ACTIVITY }?.run {
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+      }
       Unit
     }.runOnQueue(Queues.MAIN)
   }
@@ -117,6 +167,17 @@ class SpendGuardModule : Module() {
     preview = null
   }
 
+  private fun stopInboxWatch() {
+    inboxWatch?.stop()
+    inboxWatch = null
+  }
+
+  private fun isBlocked(runtime: String): Boolean {
+    var blocked = false
+    requireNotNull(appContext.permissions).getPermissions({ blocked = it[runtime]?.canAskAgain == false }, runtime)
+    return blocked
+  }
+
   private fun permission(name: String): String {
     val granted = when (name) {
       "usage" -> context.hasUsageAccess()
@@ -124,6 +185,8 @@ class SpendGuardModule : Module() {
       "overlay" -> if (Build.VERSION.SDK_INT < 26) return "unavailable" else Settings.canDrawOverlays(context)
       "microphone" -> context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
       "notifications" -> requireNotNull(context.getSystemService(NotificationManager::class.java)).areNotificationsEnabled()
+      "messages" -> if (!context.canAskForMessages()) return "unavailable" else
+        context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
       else -> return "unavailable"
     }
     return if (granted) "granted" else "denied"

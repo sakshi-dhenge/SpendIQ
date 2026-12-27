@@ -26,6 +26,10 @@ type Data = {
   nudges: boolean;
   /** What it has said and is about to say, so a new plan never repeats itself. */
   nudgeLog: NudgeLog[];
+  /** Whether payments are read from bank messages. Android only, and only in the build that can ask for it. */
+  readMessages: boolean;
+  /** When messages were last read, in epoch milliseconds. The one thing kept about them. 0 means never. */
+  messagesReadAt: number;
 };
 
 type Actions = {
@@ -37,18 +41,23 @@ type Actions = {
   skip(i: Intent): void;
   wait(i: Intent): void;
   buy(i: Intent): void;
+  /** Undoes the last choice made on the card. */
+  takeBack(how: 'skip' | 'wait' | 'buy'): void;
   dropWish(id: string): void;
   importSpends(s: Spend[]): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
   forget(traitId: string): void;
   setNudges(on: boolean): void;
+  setRef(id: string, ref: string): void;
+  setReadMessages(on: boolean): void;
+  setMessagesReadAt(at: number): void;
   finishSetup(demo: boolean): void;
   resetDemo(): void;
   setDemoClock(iso: string): void;
 };
 
 const demoData = (): Data => ({
-  demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [],
+  demo: true, ready: false, demoClock: DEMO_NOW, profile: seedProfile, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0,
 });
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -72,6 +81,8 @@ export const useStore = create<Data & Actions>()(
         }),
       buy: ({ item, amount, categoryId }) =>
         set((s) => ({ spends: [...s.spends, { id: id(), at: now().toISOString(), merchant: item, amount, categoryId, source: 'moment' }] })),
+      takeBack: (how) =>
+        set((s) => (how === 'skip' ? { skips: s.skips.slice(0, -1) } : how === 'wait' ? { wishes: s.wishes.slice(0, -1) } : { spends: s.spends.filter((x, i) => i !== s.spends.findLastIndex((y) => y.source === 'moment')) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
       importSpends: (incoming) => {
         const r = mergeSpends(get().spends, incoming);
@@ -82,9 +93,12 @@ export const useStore = create<Data & Actions>()(
         set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),
+      setRef: (sid, ref) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, ref } : x)) })),
+      setReadMessages: (readMessages) => set({ readMessages }),
+      setMessagesReadAt: (messagesReadAt) => set({ messagesReadAt }),
       finishSetup: (demo) =>
         set((s) =>
-          demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, startedOn: dayKey(new Date()) } },
+          demo ? { ready: true, demo } : { ready: true, demo, spends: [], skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set((s) => ({ ...demoData(), ready: true, nudges: s.nudges })),

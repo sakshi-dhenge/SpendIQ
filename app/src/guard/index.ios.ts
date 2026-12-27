@@ -21,7 +21,7 @@ const notificationsAllowed = () =>
 
 const permissions: Guard['permissions'] = async () => {
   const [live, microphone, notifications] = await Promise.all([native.liveAllowed(), getRecordingPermissionsAsync(), notificationsAllowed()]);
-  return { usage: 'unavailable', live: state(live), overlay: 'unavailable', microphone: state(microphone.granted), notifications: state(notifications) };
+  return { usage: 'unavailable', live: state(live), overlay: 'unavailable', microphone: state(microphone.granted), notifications: state(notifications), messages: 'unavailable' };
 };
 
 /** iOS never tells an app which app is open. The owner's Shortcuts automation runs "Show my budget" instead. */
@@ -29,7 +29,7 @@ export const guard: Guard = {
   platform: 'ios',
   permissions,
   request: async (p) => {
-    if (p === 'usage' || p === 'overlay') return 'unavailable';
+    if (p === 'usage' || p === 'overlay' || p === 'messages') return 'unavailable';
     const r = p === 'microphone' ? await requestRecordingPermissionsAsync() : p === 'notifications' ? await Notifications.requestPermissionsAsync() : undefined;
     // iOS asks once. After that, and always for Live Activities, the switch is on SpendIQ's page in Settings.
     if (!r?.granted && r?.canAskAgain !== true) await Linking.openSettings();
@@ -41,4 +41,7 @@ export const guard: Guard = {
   isRunning: async () => false,
   preview: (categoryId) => native.preview(categoryId),
   closeMoment: async () => {},
+  messagesSince: async () => [],
+  onInboxChanged: () => () => {},
+  leaveApp: async () => {},
 };

@@ -1,6 +1,6 @@
-import { dueDay, onDate } from '../core/format.ts';
+import { onDate } from '../core/format.ts';
 import { categoryState, coverFor, dailyPlan, dayKey, goalState, missingStart, monthState } from '../core/money.ts';
-import { upcoming } from '../core/repeats.ts';
+import { standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -30,11 +30,26 @@ export type NowCard = {
   fraction?: number;
   tone: 'ink' | 'low' | 'saved';
   action?: { label: string; do: CardAction };
+  /** A plan that can be kept or cancelled from the card. `asking` once they are back from cancelling it. */
+  charge?: { due: Upcoming; asking: boolean };
 };
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; wishes: Wish[]; goal: Goal; profile: Profile };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; wishes: Wish[]; goal: Goal; profile: Profile; choices?: Choices; opened?: Record<string, Date> };
 
 export { upcoming, type Upcoming } from '../core/repeats.ts';
+
+const byAmount = (a: Upcoming, b: Upcoming) => b.amount - a.amount;
+
+/** Tomorrow's charges that are still worth a word, largest first. */
+export const leavingTomorrow = (l: Pick<Ledger, 'spends' | 'choices'>, now: Date) =>
+  upcoming(l.spends, now).filter((u) => u.inDays === 1 && standing(u, l.choices) === 'open').sort(byAmount);
+
+const daysSince = (then: Date, now: Date) =>
+  Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(then.getFullYear(), then.getMonth(), then.getDate()).getTime()) / 86_400_000);
+
+/** Payments to check, newest first: yesterday's is easier to remember than one from October. */
+export const toReview = (spends: Spend[]) =>
+  spends.filter((s) => s.needsReview).sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
 export const dayPart = (d: Date): DayPart => {
@@ -84,13 +99,19 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
     });
   }
 
-  const next = upcoming(l.spends, now)[0];
-  if (next && next.inDays <= 2) {
+  const asked = upcoming(l.spends, now).find((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
+  const next = asked ?? leavingTomorrow(l, now)[0];
+  if (next) {
+    // Someone who pays rent by hand each month pays a fixed sum too.
+    const owed = next.owed || next.amount === l.profile.rent;
+    const opened = l.opened?.[next.key];
+    const words = asked
+      ? { why: t.debit.name(next.merchant, next.amount), title: t.debit.asked, body: t.debit.askedBody }
+      : { why: owed ? t.debit.leaves : t.debit.why, title: t.debit.title(next.merchant, next.amount), body: owed ? t.debit.ready : opened ? t.debit.opened(daysSince(opened, now)) : t.debit.body };
     cards.push({
-      id: `debit-${next.merchant}`, kind: 'debit', score: 82 - next.inDays * 4, tone: 'ink', amount: next.amount,
-      why: t.debit.why, title: t.debit.title(next.merchant, next.amount, dueDay(next.inDays, next.on, lang)),
-      body: t.debit.body,
+      id: `${asked ? 'asked' : 'debit'}-${next.key}`, kind: 'debit', score: asked ? 96 : 88, tone: 'ink', amount: next.amount, ...words,
       action: { label: t.debit.action, do: { kind: 'open', route: '/repeats' } },
+      ...(!owed && { charge: { due: next, asking: !!asked } }),
     });
   }
 
@@ -163,7 +184,7 @@ export function nowCards(l: Ledger & { forgotten?: string[] }, now: Date): NowCa
     });
   }
 
-  const review = l.spends.filter((s) => s.needsReview);
+  const review = toReview(l.spends);
   if (review.length) {
     const r = review[0];
     cards.push({

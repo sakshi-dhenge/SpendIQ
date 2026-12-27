@@ -6,7 +6,7 @@ import { PREVIEW_SECONDS } from '../nudges/banner.ts';
 import { nudgeForNow } from '../nudges/plan.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Badge, Card, T, Tap } from '../ui/kit.tsx';
+import { Badge, Card, T, Tap, Toggle } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 } as const;
@@ -47,7 +47,7 @@ export function NudgeSettings() {
       <Tap accessibilityRole="switch" accessibilityLabel={t.title} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => void toggle()} style={row}>
         <Badge icon="message" />
         <View style={{ flex: 1 }}><T w="m">{t.title}</T><T size="small" color={c.sub}>{on ? t.on : s.nudges ? t.blocked : t.off}</T></View>
-        <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? c.ink : c.step, alignItems: on ? 'flex-end' : 'flex-start' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.card }} /></View>
+        <Toggle on={on} />
       </Tap>
       {s.demo ? (
         <Tap disabled={!nudge || coming} onPress={() => void show()} style={{ ...row, borderTopWidth: 1, borderColor: c.line }}>

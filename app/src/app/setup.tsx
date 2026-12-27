@@ -62,7 +62,9 @@ function Stepper({ value, by, min, onChange, label }: { value: number; by: numbe
   );
 }
 
-const NEEDS: { id: GuardPermission; icon: IconName }[] = [
+/** Reading messages is offered on the Add screen, not here. */
+type Need = Exclude<GuardPermission, 'messages'>;
+const NEEDS: { id: Need; icon: IconName }[] = [
   { id: 'usage', icon: 'phone' },
   { id: 'live', icon: 'layers' },
   { id: 'overlay', icon: 'layers' },

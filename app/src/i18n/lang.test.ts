@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { greeting, ideasFor, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { answer, type AskRoute } from '../core/ask.ts';
-import { dueDay, monthName, onDate } from '../core/format.ts';
+import { clock, dueDay, monthName, onDate } from '../core/format.ts';
 import { ITEMS } from '../core/groceries.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Lang, Spend } from '../core/types.ts';
@@ -105,6 +105,15 @@ test('built-in categories are translated and a name the person typed is not', ()
   assert.equal(categoryWords('mr-IN', { id: 'food', name: 'Office LUNCH' }).name, 'Office LUNCH');
   assert.equal(categoryWords('hi-IN', { id: 'c1', name: 'Gym' }).budget, 'Gym का बजट');
   assert.equal(categoryWords('mr-IN', { id: 'c1', name: 'Gym' }).for, 'Gym साठी');
+});
+
+test('the bank messages row is written in every language, with the time and count in it', () => {
+  for (const lang of NATIVE) {
+    const { added, nothingNew, ...lines } = screenCopy[lang].add.messages;
+    const all = [...Object.values(lines), added(1), added(12), nothingNew(clock(at('16:45'), lang))];
+    all.forEach((line) => { assert.match(line, DEVANAGARI); native(line.replace('OTP', '')); });
+    assert.match(added(12), /12/);
+  }
 });
 
 test('dates and counts take the right form', () => {

@@ -1,8 +1,9 @@
-import { requireNativeModule } from 'expo';
+import { requireNativeModule, type EventSubscription } from 'expo';
 import type { Guard } from './types.ts';
 
-const native = requireNativeModule<Omit<Guard, 'platform' | 'configure'> & {
+const native = requireNativeModule<Omit<Guard, 'platform' | 'configure' | 'onInboxChanged'> & {
   configure(json: string): Promise<void>;
+  addListener(event: 'onInboxChanged', listener: () => void): EventSubscription;
 }>('SpendGuard');
 
 export const guard: Guard = {
@@ -15,4 +16,10 @@ export const guard: Guard = {
   isRunning: () => native.isRunning(),
   preview: (categoryId) => native.preview(categoryId),
   closeMoment: () => native.closeMoment(),
+  messagesSince: (since) => native.messagesSince(since),
+  onInboxChanged: (changed) => {
+    const sub = native.addListener('onInboxChanged', changed);
+    return () => sub.remove();
+  },
+  leaveApp: () => native.leaveApp(),
 };

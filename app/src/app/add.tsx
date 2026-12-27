@@ -2,9 +2,12 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { toReview } from '../brain/now.ts';
 import { clock, longDate, rupees } from '../core/format.ts';
+import { NO_BUDGET } from '../core/merchants.ts';
+import { BankMessages } from '../features/BankMessages.tsx';
 import { useCopy } from '../i18n/useCopy.ts';
-import { categoryWords } from '../i18n/words.ts';
+import { categoryWords, otherWords } from '../i18n/words.ts';
 import { coach } from '../services/coach.ts';
 import type { DocumentKind, PickedFile } from '../services/types.ts';
 import { useStore } from '../state/store.ts';
@@ -18,6 +21,9 @@ const WAYS: { kind: DocumentKind; icon: IconName }[] = [
   { kind: 'upi_lite', icon: 'image' },
   { kind: 'receipt', icon: 'camera' },
 ];
+
+/** The first read of bank messages can raise many questions. A few at a time, and the next one takes the place of an answer. */
+const REVIEW_AT_ONCE = 5;
 
 async function pick(kind: DocumentKind): Promise<PickedFile | undefined> {
   if (kind === 'statement') {
@@ -52,9 +58,12 @@ export default function Add() {
       setBusy(undefined);
     }
   };
-  const review = s.spends.filter((x) => x.needsReview);
+  const review = toReview(s.spends).slice(0, REVIEW_AT_ONCE);
+  // "Other" is where a payment waits until they say, so it is never shown as our guess.
+  const choices = [...s.categories.map((k) => ({ id: k.id, name: categoryWords(lang, k).name })), { id: NO_BUDGET, name: otherWords(lang).name }];
   return (
     <Screen title={t.title} back>
+      <BankMessages />
       <Card style={{ paddingHorizontal: 16 }}>
         {WAYS.map((w, i) => (
           <View key={w.kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
@@ -70,7 +79,7 @@ export default function Add() {
         <Card key={r.id} style={{ padding: 16, gap: 12 }}>
           <View style={{ flexDirection: 'row' }}><View style={{ flex: 1 }}><T w="m">{r.merchant}</T><T size="small" color={c.sub}>{`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}</T></View><T w="s">{rupees(r.amount)}</T></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {s.categories.map((k) => { const on = k.id === r.categoryId; return <Tap key={k.id} accessibilityState={{ selected: on }} onPress={() => s.recategorise(r.id, k.id)} style={{ flexGrow: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: radius.button - 2, backgroundColor: on ? c.ink : c.page, alignItems: 'center', justifyContent: 'center' }}><T size="small" w="s" color={on ? '#fff' : c.ink}>{categoryWords(lang, k).name}</T></Tap>; })}
+            {choices.map((k) => { const on = k.id === r.categoryId && k.id !== NO_BUDGET; return <Tap key={k.id} accessibilityState={{ selected: on }} onPress={() => s.recategorise(r.id, k.id)} style={{ flexGrow: 1, flexBasis: '30%', minHeight: 44, paddingHorizontal: 10, borderRadius: radius.button - 2, backgroundColor: on ? c.ink : c.page, alignItems: 'center', justifyContent: 'center' }}><T size="small" w="s" color={on ? '#fff' : c.ink}>{k.name}</T></Tap>; })}
           </View>
         </Card>
       ))}
