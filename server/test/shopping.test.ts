@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import type { ShopEvent, ShopResult } from '../../app/src/core/shopping.ts';
+import type { ShopEvent, ShopJob, ShopResult } from '../../app/src/core/shopping.ts';
 import { clip, liveApp, makeApp, reply } from './helpers.ts';
 import { dailyLimit } from '../src/limit.ts';
 import { readSettings } from '../src/settings.ts';
 import { shop, sources } from '../src/shopping/index.ts';
+import { openShops } from '../src/shopping/open.ts';
+import { fairPrices } from '../src/shopping/official.ts';
+import { readShelf } from '../src/shopping/shelf.ts';
 import { isShopping, offlineJob, readPack } from '../../app/src/core/shopJob.ts';
 import { CreditLimit } from '../../app/src/core/shopRun.ts';
 import { sampleSources } from '../../app/src/core/shopSample.ts';
@@ -62,7 +66,7 @@ test('no key gives only labelled samples and streams one event per shop before t
   assert.equal(result.reason.feesCouldChangeWinner, true);
   assert.ok(result.job.items.every((i) => i.assumedPack));
   assert.ok(result.recommendation?.lines.every((q) => q.origin === 'sample' && q.link === null));
-  assert.equal(sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake' }), () => true)[0].origin, 'sample');
+  assert.equal(sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', FAIR_PRICES: 'off', OPEN_SHOPS_DAILY_LIMIT: '0' }), () => true)[0].origin, 'sample');
   assert.equal((await app.request(request({ text: demo, budget: '100' }))).status, 422);
   assert.equal((await app.request(request({ text: demo, facts: '{"ledger":[]}' }))).status, 422);
 });
@@ -193,7 +197,7 @@ const fromStores = (t: test.TestContext, answer: (url: URL) => Response, limits:
     sent.push(new URL(request.url));
     return answer(sent.at(-1)!);
   });
-  const registry = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'store-key', ...limits }), () => true);
+  const registry = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', FAIR_PRICES: 'off', OPEN_SHOPS_DAILY_LIMIT: '0', SERPAPI_API_KEY: 'store-key', ...limits }), () => true);
   return { sent, find: (heard: string, facts = {}) => shop({ heard, job: offlineJob(heard) }, { location, ...facts }, registry) };
 };
 
@@ -213,7 +217,7 @@ test('shoes are looked up at Amazon and Flipkart in the right size and colour, w
   assert.deepEqual([line.name, line.mrp, line.link, line.ageSeconds], ['Smashic Running Shoes For Men, Black, size 9', 449900, shoe.link_clean, 600]);
   // A different shoe is never set beside this one as if it were the same.
   assert.deepEqual(result.others.map((o) => [o.shop, o.goods, o.issues]), [['Amazon', null, []]]);
-  const amazonOnly = await sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'store-key' }), () => true)[0].search('Amazon', 'running shoes');
+  const amazonOnly = await sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', FAIR_PRICES: 'off', OPEN_SHOPS_DAILY_LIMIT: '0', SERPAPI_API_KEY: 'store-key' }), () => true)[0].search('Amazon', 'running shoes');
   assert.equal(amazonOnly[0].name, 'Campus Mens North Running Shoes Black - UK 9/India');
 });
 
@@ -237,9 +241,127 @@ test('each key turns on only its own shops, has its own daily limit, and never b
   assert.equal(sent.length, 3);
   const milk = await find('milk price');
   assert.deepEqual([milk.origin, milk.recommendation, milk.others], ['live', null, []]);
-  const both = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'a', QUICKCOMMERCE_API_KEY: 'b' }), () => true);
+  const both = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', FAIR_PRICES: 'off', OPEN_SHOPS_DAILY_LIMIT: '0', SERPAPI_API_KEY: 'a', QUICKCOMMERCE_API_KEY: 'b' }), () => true);
   assert.deepEqual(both.map((s) => [s.origin, s.sells('milk'), s.sells('shoes')]), [['live', true, false], ['live', false, true]]);
   assert.ok(sources(readSettings({ SERPAPI_API_KEY: 'a', QUICKCOMMERCE_API_KEY: 'b' }), () => true).every((s) => s.origin === 'sample'));
+});
+
+// Cut from the page as it answered on 27 December 2026.
+const officialPage = readFileSync(new URL('./fixtures/official-prices.html', import.meta.url), 'utf8');
+
+type Found = { title: string; rating: unknown; variants: Record<string, any>[] };
+const shoeSearch: { result: { structuredContent: { products: Found[] } } } = JSON.parse(readFileSync(new URL('./fixtures/shop-search-shoes.json', import.meta.url), 'utf8'));
+const openOnly = { SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', FAIR_PRICES: 'off' };
+const nineUnder4000: ShopJob = { kind: 'find_product', items: [{ query: 'running shoes', size: '9' }], limit: { paise: 400000, inclusive: true } };
+
+test('with no key, brands own shops answer live, each once, in the right size, and none is called the cheapest', async (t) => {
+  const asked = t.mock.method(globalThis, 'fetch', async () => Response.json(shoeSearch));
+  const events: ShopEvent[] = [];
+  const registry = sources(readSettings(openOnly), () => true);
+  const result = await shop({ heard: 'my name is Asha, running shoes', job: nineUnder4000 }, {}, registry, (e) => events.push(e));
+  const offers = [result.recommendation!, ...result.others];
+  assert.equal(result.origin, 'live');
+  assert.deepEqual(offers.map((o) => o.shop).sort(), ['Bersache', 'Campus Shoes', 'Liberty Shoes']);
+  assert.equal(offers.find((o) => o.shop === 'Campus Shoes')!.goods, 79900);
+  assert.ok(offers.every((o) => o.lines.every((l) => l.origin === 'live' && l.link?.startsWith('https://') && !/cart|checkout/.test(l.link) && / size 9$/.test(l.name))));
+  assert.equal(result.reason.comparableShops, 1);
+  assert.deepEqual(events.at(-1), { type: 'result', result });
+  assert.equal(events.filter((e) => e.type === 'result').length, 1);
+  assert.equal(asked.mock.callCount(), 1);
+  const [url, init] = asked.mock.calls[0].arguments as unknown as [URL, RequestInit];
+  const sent = JSON.parse(String(init.body));
+  assert.equal(String(url), 'https://mcp.shop.com/');
+  assert.equal(sent.params.name, 'search_catalog');
+  assert.deepEqual(sent.params.arguments.catalog.context, { address_country: 'IN', currency: 'INR' });
+  assert.equal(sent.params.arguments.catalog.filters.price.max, 400000);
+  assert.doesNotMatch(String(init.body), /Asha/);
+});
+
+test('a wrong size, price, currency, seller link or a used, missing or bundled product is never offered', async () => {
+  const one = shoeSearch.result.structuredContent.products.find((p) => p.variants[0].seller.name === 'Liberty Shoes')!;
+  const search = async (change: (p: Found, v: Record<string, any>) => void) => {
+    const p = structuredClone(one);
+    change(p, p.variants[0]);
+    return openShops(() => true, async () => Response.json({ result: { structuredContent: { products: [p] } } })).search(nineUnder4000.items[0], nineUnder4000.limit);
+  };
+  const size = (label: string) => search((_, v) => { v.options = [{ name: 'Size', label }]; });
+  assert.equal((await search(() => {})).length, 1);
+  for (const label of ['9', 'UK 9', 'UK9', '9 UK', '9/43']) assert.equal((await size(label)).length, 1, label);
+  for (const label of ['US 9', 'EU 43', '8', '9.5', '43']) assert.equal((await size(label)).length, 0, label);
+  assert.equal((await search((_, v) => { v.price.currency = 'USD'; })).length, 0);
+  assert.equal((await search((_, v) => { v.availability.available = false; })).length, 0);
+  assert.equal((await search((_, v) => { v.url = 'https://elsewhere.example/shoes'; })).length, 0);
+  assert.equal((await search((p) => { p.rating = null; })).length, 0);
+  for (const title of ['Refurbished running shoes', 'Running shoes laces', 'Running shoes, pack of 2', 'Kids running shoes']) assert.equal((await search((p) => { p.title = title; })).length, 0, title);
+  assert.equal((await search((_, v) => { delete v.fulfillment; }))[0].fees, null);
+});
+
+test('when the open search fails nothing invented takes its place, and the limit is checked again here', async (t) => {
+  const answers = [() => Response.json({ result: { isError: true, content: [] } }), () => Response.json({ result: { structuredContent: { products: [] } } }), () => Response.json(shoeSearch)];
+  const asked = t.mock.method(globalThis, 'fetch', async () => answers.shift()!());
+  const find = (paise = 400000, env = {}) => shop({ heard: '', job: { ...nineUnder4000, limit: { paise, inclusive: true } } }, {}, sources(readSettings({ ...openOnly, ...env }), () => true));
+  const failed = await find();
+  assert.deepEqual([failed.origin, failed.recommendation, failed.others[0].issues], ['live', null, ['unavailable']]);
+  const none = await find();
+  assert.deepEqual([none.origin, none.recommendation, none.missing], ['live', null, ['running shoes']]);
+  const dear = await find(50000);
+  assert.equal(dear.recommendation, null);
+  assert.ok(dear.others.length === 3 && dear.others.every((o) => o.overLimit));
+  assert.equal((await find(400000, { OPEN_SHOPS_DAILY_LIMIT: '0' })).origin, 'sample');
+  assert.equal(asked.mock.callCount(), 3);
+});
+
+test('the official price of the day sits beside the offers, and nobody waits for it', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-27T12:30:00Z') });
+  let answer = (_: Response) => {};
+  const asked = t.mock.method(globalThis, 'fetch', () => new Promise<Response>((resolve) => { answer = resolve; }));
+  const registry = sources(readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', OPEN_SHOPS_DAILY_LIMIT: '0' }), () => true);
+  const events: ShopEvent[] = [];
+  const find = (heard: string) => shop({ heard, job: offlineJob(heard) }, {}, registry, (e) => events.push(e));
+  assert.equal((await find('milk price')).fair, undefined);
+  answer(new Response(officialPage));
+  await new Promise((resolve) => setImmediate(resolve));
+  const result = await find('milk, eggs, toor dal and bread');
+  assert.deepEqual(result.fair?.map((f) => [f.query, f.price, f.amount, f.unit]), [['milk', 6233, 1000, 'ml'], ['eggs', 8712, 12, 'pc'], ['toor dal', 13639, 1000, 'g']]);
+  assert.deepEqual([result.fair![0].place, result.fair![0].date, result.fair![0].provisional], ['All India', '2026-12-27', true]);
+  assert.ok([result.recommendation, ...result.others].every((o) => o?.lines.every((l) => l.origin === 'sample')));
+  assert.deepEqual(events.at(-1), { type: 'result', result });
+  for (const other of ['running shoes', 'basmati rice price', 'brown sugar price', 'dal price']) assert.equal((await find(other)).fair, undefined, other);
+  assert.equal(asked.mock.callCount(), 1);
+  assert.equal(asked.mock.calls[0].arguments[0], 'https://fcainfoweb.nic.in/Reports/DB/DBprices.aspx');
+});
+
+test('official prices are read again on a new day, retried hourly at most, and dropped after three days', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-27T12:30:00Z') });
+  t.mock.method(console, 'warn', () => {});
+  const answers = [new Response(officialPage), new Response('<html>Maintenance</html>'), new Response('', { status: 503 })];
+  let calls = 0;
+  const prices = fairPrices(async () => answers[Math.min(calls++, 2)].clone());
+  const milk = [{ query: 'milk' }];
+  const after = async (hours: number) => {
+    t.mock.timers.tick(hours * 3_600_000);
+    await prices.warm();
+    return [calls, prices.find(milk).length];
+  };
+  assert.deepEqual(await after(0), [1, 1]);
+  assert.deepEqual(await after(5), [1, 1]);
+  assert.deepEqual(await after(2), [2, 1]);
+  assert.deepEqual(await after(0.5), [2, 1]);
+  assert.deepEqual(await after(24), [3, 1]);
+  assert.deepEqual(await after(72), [4, 0]);
+});
+
+test('the shelf reader joins the pieces of a page and keeps only what can be bought in a clear pack', () => {
+  const sku = (name: string, sale: string, mrp: string, buyable = 'true') => ({ name, priceSALE: sale, priceMRP: mrp, buyable });
+  const data = '7:{"plpData":{"products":' + JSON.stringify([
+    { manufacturer: 'Amul', sKUs: [sku('Amul Taaza Toned Milk : 1 L', '77.00', '80.00'), sku('Amul Taaza Toned Milk : 1 L x 12 U', '921.00', '960.00')] },
+    { manufacturer: 'Amul', sKUs: [sku('Amul "Gold" [new] : 500 ml', '40.00', '43.00', 'false'), sku('Amul Butter : 100 g', '65.00', '66.00')] },
+  ]) + ',"oosProducts":[]}}';
+  const page = [data.slice(0, 90), data.slice(90)].map((piece) => `<script>self.__next_f.push([1,${JSON.stringify(piece)}])</script>`).join('');
+  assert.deepEqual(readShelf(page), [
+    { brand: 'Amul', name: 'Amul Taaza Toned Milk', amount: 1000, unit: 'ml', price: 7700, mrp: 8000 },
+    { brand: 'Amul', name: 'Amul Butter', amount: 100, unit: 'g', price: 6500, mrp: 6600 },
+  ]);
 });
 
 test('a ready job is looked up without a model, and only with catalogue words', async () => {

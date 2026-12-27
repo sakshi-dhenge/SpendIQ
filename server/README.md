@@ -130,6 +130,54 @@ Repeated lookups share the same in-flight request and cached result for two minu
 The shopping counters are per process or Worker isolate and reset on restart. The shared `DAILY_LIMIT` below
 also bounds shopping across Worker locations. All counters roll over at 5:30 AM IST.
 
+### Free prices
+
+Live mode has two free sources that need no key.
+
+**Brands' own shops** (`src/shopping/open.ts`), through Shopify's public [product search](https://shop.dev/docs/search). It answers
+one item at a time: shoes, shirt, backpack, headphones, earbuds, and coffee, tea and biscuits when there is no grocery key. On
+27 December 2026 ten searches took 0.5 to 1.4 seconds, and 14 of 14 prices matched the seller's own page.
+
+- The server can call only `search_catalog`. The same address has cart and checkout tools, and their names aren't in the code.
+- It sends the item, size, colour, price limit and country. It never sends the person's words, name or location.
+- A product is kept only when it is in stock, in rupees, in the exact size, rated 3.5 or more by at least 10 people, and linked to
+  the seller's own site. At most two are kept for each of five sellers. An unknown delivery fee stays unknown.
+- Every seller has different products, so `comparableShops` is 1 and the app never calls one the cheapest. If the search fails, the
+  answer says so and no sample takes its place.
+- Phones and daily groceries are left out: phones bring back toys and covers, and milk comes from dairies in other cities.
+- Shopify's docs say this search needs no account. Its [API terms](https://www.shopify.com/legal/api-terms) ask developers to
+  register as a partner, and forbid collecting or storing its catalogue. Showing a few results is fine for a demo. Before a public
+  launch, register (it is free) and ask Shopify. Don't put these prices into a price history.
+
+**A usual price for staples** (`src/shopping/official.ts`): the Department of Consumer Affairs'
+[daily average retail prices](https://fcainfoweb.nic.in/Reports/DB/DBprices.aspx). For milk, atta, rice, toor and moong dal, sugar,
+salt, sunflower oil, butter, eggs, onions, potatoes, tomatoes and bananas, the result gains `fair`:
+
+```json
+{"query":"milk","price":6233,"amount":1000,"unit":"ml","place":"All India","date":"2026-12-27","provisional":true,"readAt":1798374600000,"source":"https://fcainfoweb.nic.in/Reports/DB/DBprices.aspx"}
+```
+
+- It is an average across India, not a shop, a city or a brand. Show it as "today's government average" only when `date` is
+  today, else with its date. Weekend figures are provisional. Never set it against a `sample` price or call a shop cheap because of it alone.
+- The page takes about 24 seconds, so the server reads it when it starts and once a new day begins, and tries at most hourly.
+  Nobody waits: until it has been read, `fair` is missing. After three days without a new page it is dropped.
+- On Cloudflare Workers a read that outlasts its request is cut off, so expect this line only when the server runs on Node.
+- The department's website policy asks for its permission to reproduce content. Write to it before a public launch.
+
+No other shop is switched on. Checked on 27 December 2026 with plain requests, following each robots.txt:
+
+| Shop | Answer |
+|---|---|
+| DMart Ready | Good data in under a second, but for one Mumbai store, and its terms could not be read. Testing only |
+| StarQuik, boAt | Good data, but their terms forbid collecting prices or using robots. Not used |
+| Decathlon, Campus, Neeman's, Noise | Prices are live, but each sells its own brands, so there is no second seller to compare |
+| Vijay Sales | Price on the product page, about 3 seconds, too few models shared with another open shop |
+| JioMart, Licious, Country Delight, Milkbasket, Tata CLiQ, Spencer's, Nature's Basket, Amul | No price in the page |
+| Croma, Reliance Digital, Nykaa, AJIO, Meesho, Zepto | Refused or challenged. Left alone |
+
+`src/shopping/shelf.ts` prints today's DMart shelf to keep sample prices realistic. The server never imports it:
+`SHELF_TEST=1 node --experimental-strip-types src/shopping/shelf.ts milk atta`.
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -140,6 +188,8 @@ also bounds shopping across Worker locations. All counters roll over at 5:30 AM 
 | `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Grocery searches per instance per day. Zero blocks them |
 | `SERPAPI_API_KEY` | | Server only. Turns on live Amazon.in and Flipkart prices in live mode |
 | `SERPAPI_DAILY_LIMIT` | `40` | Amazon.in and Flipkart searches per instance per day. The free plan has 250 a month |
+| `OPEN_SHOPS_DAILY_LIMIT` | 200 | Free searches of brands' own shops a day, in live mode. `0` turns them off |
+| `FAIR_PRICES` | on | `off` stops the daily read of official average prices |
 | `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59`. Needed for any live price today |
 | `DAILY_LIMIT` | `100` | Live request units across all clients per UTC day. Zero blocks live requests |
 | `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |

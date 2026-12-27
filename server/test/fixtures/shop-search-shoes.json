@@ -1,0 +1,270 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "structuredContent": {
+   "products": [
+    {
+     "title": "DRIVO Grey Men's Running Shoes",
+     "rating": {
+      "value": 4.5,
+      "scale_min": 1,
+      "scale_max": 5,
+      "count": 59
+     },
+     "variants": [
+      {
+       "id": "gid://shopify/ProductVariant/51453809066215",
+       "title": "DRIVO Grey Men's Running Shoes",
+       "url": "https://www.campusshoes.com/products/drivo-l-gry-navy-mens-running-shoes?variant=51453809066215",
+       "price": {
+        "amount": 124900,
+        "currency": "INR"
+       },
+       "list_price": {
+        "amount": 249900,
+        "currency": "INR"
+       },
+       "availability": {
+        "available": true
+       },
+       "options": [
+        {
+         "name": "Color",
+         "label": "Grey"
+        },
+        {
+         "name": "Numeric shoe size",
+         "label": "9"
+        }
+       ],
+       "checkout_url": "https://www.campusshoes.com/buy/51453809066215:1",
+       "fulfillment": {
+        "methods": [
+         {
+          "type": "shipping",
+          "availability": {
+           "available": true
+          },
+          "options": [
+           {
+            "id": "463cbf87ea1712299e4505b123414e78",
+            "title": "Standard",
+            "total": {
+             "amount": 0,
+             "currency": "INR"
+            },
+            "free_threshold": {
+             "amount": 0,
+             "currency": "INR"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "seller": {
+        "name": "Campus Shoes",
+        "url": "https://www.campusshoes.com"
+       }
+      }
+     ]
+    },
+    {
+     "title": "Leap7x Sports Olive Green Running Shoes For Mens MOUNT-E By Liberty",
+     "rating": {
+      "value": 4.8,
+      "scale_min": 1,
+      "scale_max": 5,
+      "count": 30
+     },
+     "variants": [
+      {
+       "id": "gid://shopify/ProductVariant/46167551213735",
+       "title": "Leap7x Sports Olive Green Running Shoes For Mens MOUNT-E By Liberty",
+       "url": "https://www.libertyshoesonline.com/products/leap7x-sports-oilve-green-running-shoes-for-mens-mount-e-by-liberty-6355001116?variant=46167551213735",
+       "price": {
+        "amount": 110900,
+        "currency": "INR"
+       },
+       "list_price": {
+        "amount": 269900,
+        "currency": "INR"
+       },
+       "availability": {
+        "available": true
+       },
+       "options": [
+        {
+         "name": "Color",
+         "label": "Olive Green"
+        },
+        {
+         "name": "Size",
+         "label": "9/43"
+        }
+       ],
+       "checkout_url": "https://www.libertyshoesonline.com/buy/46167551213735:1",
+       "fulfillment": {
+        "methods": [
+         {
+          "type": "shipping",
+          "availability": {
+           "available": true
+          },
+          "options": [
+           {
+            "id": "93c9246eb79c4cda9c1f9ce83dba431d",
+            "title": "Pay Online + Free Shipping",
+            "total": {
+             "amount": 0,
+             "currency": "INR"
+            },
+            "free_threshold": {
+             "amount": 49900,
+             "currency": "INR"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "seller": {
+        "name": "Liberty Shoes",
+        "url": "https://www.libertyshoesonline.com"
+       }
+      }
+     ]
+    },
+    {
+     "title": "CRYSTA PRO Black Men's Running Shoes",
+     "rating": {
+      "value": 4.7,
+      "scale_min": 1,
+      "scale_max": 5,
+      "count": 15
+     },
+     "variants": [
+      {
+       "id": "gid://shopify/ProductVariant/48795995504871",
+       "title": "CRYSTA PRO Black Men's Running Shoes",
+       "url": "https://www.campusshoes.com/products/crysta-pro-mens-blk-red-running-shoes?variant=48795995504871",
+       "price": {
+        "amount": 79900,
+        "currency": "INR"
+       },
+       "list_price": {
+        "amount": 149900,
+        "currency": "INR"
+       },
+       "availability": {
+        "available": true
+       },
+       "options": [
+        {
+         "name": "Color",
+         "label": "Black"
+        },
+        {
+         "name": "Numeric shoe size",
+         "label": "9"
+        }
+       ],
+       "checkout_url": "https://www.campusshoes.com/buy/48795995504871:1",
+       "fulfillment": {
+        "methods": [
+         {
+          "type": "shipping",
+          "availability": {
+           "available": true
+          },
+          "options": [
+           {
+            "id": "463cbf87ea1712299e4505b123414e78",
+            "title": "Standard",
+            "total": {
+             "amount": 0,
+             "currency": "INR"
+            },
+            "free_threshold": {
+             "amount": 0,
+             "currency": "INR"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "seller": {
+        "name": "Campus Shoes",
+        "url": "https://www.campusshoes.com"
+       }
+      }
+     ]
+    },
+    {
+     "title": "Bersache Lightweight Sports Running Shoes For Men White-9018",
+     "rating": {
+      "value": 4.8,
+      "scale_min": 1,
+      "scale_max": 5,
+      "count": 93
+     },
+     "variants": [
+      {
+       "id": "gid://shopify/ProductVariant/43797863137501",
+       "title": "Bersache Lightweight Sports Running Shoes For Men White-9018",
+       "url": "https://bersache.com/products/bersache-lightweight-sports-running-shoes-for-men-white-9018?variant=43797863137501",
+       "price": {
+        "amount": 79900,
+        "currency": "INR"
+       },
+       "list_price": {
+        "amount": 499900,
+        "currency": "INR"
+       },
+       "availability": {
+        "available": true
+       },
+       "options": [
+        {
+         "name": "Numeric shoe size",
+         "label": "9"
+        }
+       ],
+       "checkout_url": "https://bersache.com/buy/43797863137501:1",
+       "fulfillment": {
+        "methods": [
+         {
+          "type": "shipping",
+          "availability": {
+           "available": true
+          },
+          "options": [
+           {
+            "id": "0187bf8d6ba06394e17689cf34cb512f",
+            "title": "Free Shipping",
+            "total": {
+             "amount": 0,
+             "currency": "INR"
+            },
+            "free_threshold": {
+             "amount": 0,
+             "currency": "INR"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "seller": {
+        "name": "Bersache",
+        "url": "https://bersache.com"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

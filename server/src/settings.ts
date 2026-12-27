@@ -5,6 +5,10 @@ export type Settings = {
   quickCommerceDailyLimit: number;
   serpApiKey: string;
   serpApiDailyLimit: number;
+  /** Free searches of brands' own shops, in live mode. Needs no key. */
+  openShopsDailyLimit: number;
+  /** The government's daily average prices, in live mode. Needs no key. */
+  fairPrices: boolean;
   /** Used when the app sends no location, so a demo needs no location permission. */
   shopLocation?: { lat: number; lon: number };
   appToken: string;
@@ -37,6 +41,8 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     quickCommerceDailyLimit: count(env.QUICKCOMMERCE_DAILY_LIMIT, 48),
     serpApiKey: env.SERPAPI_API_KEY?.trim() ?? '',
     serpApiDailyLimit: count(env.SERPAPI_DAILY_LIMIT, 40),
+    openShopsDailyLimit: count(env.OPEN_SHOPS_DAILY_LIMIT, 200),
+    fairPrices: env.FAIR_PRICES?.trim().toLowerCase() !== 'off',
     shopLocation: place(env.SHOP_LOCATION),
     appToken: env.APP_TOKEN?.trim() ?? '',
     dailyLimit: count(env.DAILY_LIMIT, 100),
