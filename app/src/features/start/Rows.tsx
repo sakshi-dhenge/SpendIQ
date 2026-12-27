@@ -8,7 +8,7 @@ import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { noOutline, T, Tap } from '../../ui/kit.tsx';
 import { c, deva, font } from '../../ui/tokens.ts';
-import { Fold } from './Fold.tsx';
+import { Unfold } from '../Open.tsx';
 
 export type Row = {
   id: string;
@@ -41,7 +41,7 @@ export function Rows({ rows, open, onOpen, lang, still }: { rows: Row[]; open?: 
         const on = open === r.id;
         const strong = r.source !== undefined;
         return (
-          <Fold key={r.id} open={!r.gone} appear={r.fresh} still={still}>
+          <Unfold key={r.id} open={!r.gone} appear={r.fresh}>
             <Fresh on={r.fresh && !still}>
               <View style={{ borderTopWidth: r.id === first ? 0 : 1, borderColor: c.line }}>
                 <Tap accessibilityState={{ expanded: on }} onPress={() => onOpen(on ? undefined : r.id)} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingVertical: strong ? 11 : 14 }}>
@@ -51,10 +51,10 @@ export function Rows({ rows, open, onOpen, lang, still }: { rows: Row[]; open?: 
                   </View>
                   <T w={r.value ? 's' : 'm'} color={r.value ? c.ink : c.sub} style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', flexShrink: 1 }}>{r.value ?? startCopy[lang].add}</T>
                 </Tap>
-                <Fold open={on} still={still}><View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 8 }}>{r.edit}</View></Fold>
+                <Unfold open={on}><View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 8 }}>{r.edit}</View></Unfold>
               </View>
             </Fresh>
-          </Fold>
+          </Unfold>
         );
       })}
     </View>

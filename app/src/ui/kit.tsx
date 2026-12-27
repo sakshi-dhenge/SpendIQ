@@ -151,6 +151,7 @@ const Press = Animated.createAnimatedComponent(Pressable);
 /** Gives a little under the finger, and comes back slower than it went. */
 export function Tap({ style, children, onPressIn, onPressOut, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const [down, setDown] = useState(false);
+  const rests = StyleSheet.flatten(style)?.opacity ?? 1;
   return (
     <Press
       accessibilityRole="button"
@@ -159,7 +160,7 @@ export function Tap({ style, children, onPressIn, onPressOut, ...rest }: Pressab
       onPressOut={(e) => { setDown(false); onPressOut?.(e); }}
       style={[
         style,
-        { opacity: down ? 0.7 : 1, transform: [{ scale: down ? 0.975 : 1 }], transitionProperty: ['opacity', 'transform'], transitionDuration: down ? 90 : 260, transitionTimingFunction: 'ease-out' },
+        { opacity: down ? 0.7 : rests, transform: [{ scale: down ? 0.975 : 1 }], transitionProperty: ['opacity', 'transform'], transitionDuration: down ? 90 : 260, transitionTimingFunction: 'ease-out' },
         Platform.OS === 'web' ? ({ cursor: rest.disabled ? 'default' : 'pointer' } as ViewStyle) : null,
       ]}>
       {children}

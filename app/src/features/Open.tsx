@@ -13,12 +13,15 @@ const SHUTS = 230;
 
 /**
  * Makes room for what is inside, and takes the room back. The words themselves only fade and slide. A tap while it moves
- * turns it round from where it is. Once open it has no fixed height, so what is inside may still grow.
+ * turns it round from where it is. Once it has moved, its height keeps following what is inside: a phone holds on to the
+ * last animated height, so handing it back to 'auto' would leave a row that grows stuck under the next one.
  */
 export function Unfold({ open, appear, onShut, children }: { open: boolean; /** Opens as it arrives. */ appear?: boolean; onShut?: () => void; children: ReactNode }) {
   const still = useReducedMotion();
   const rises = !!appear && open && !still;
-  const [phase, setPhase] = useState<'shut' | 'moving' | 'open'>(!open ? 'shut' : rises ? 'moving' : 'open');
+  const [here, setHere] = useState(open);
+  /** Open from the start and never touched, so nothing has to be measured. */
+  const [plain, setPlain] = useState(open && !rises);
   const p = useSharedValue(open && !rises ? 1 : 0);
   const full = useSharedValue(0);
   /** Where it is going. Nothing yet for one that still has to rise. */
@@ -29,25 +32,24 @@ export function Unfold({ open, appear, onShut, children }: { open: boolean; /** 
   shut.current = onShut;
   const settle = useCallback((to: boolean) => {
     if (heading.current !== to) return;
-    setPhase(to ? 'open' : 'shut');
-    if (!to) { held.current = 0; shut.current?.(); }
+    if (!to) { setHere(false); held.current = 0; shut.current?.(); }
   }, []);
   useEffect(() => {
     if (heading.current === open) return;
     heading.current = open;
+    setPlain(false);
+    if (open) setHere(true);
     if (still) { p.value = open ? 1 : 0; settle(open); return; }
-    setPhase('moving');
     p.value = withTiming(open ? 1 : 0, { duration: open ? OPENS : SHUTS, easing: EASE }, (done) => { if (done) scheduleOnRN(settle, open); });
   }, [open, still, p, settle]);
   const room = useAnimatedStyle(() => ({ height: full.value * p.value }));
   const words = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: -8 * (1 - p.value) }] }));
-  if (phase === 'shut') return null;
-  const moving = phase === 'moving';
+  if (!here) return null;
   return (
-    <Animated.View style={moving ? [{ overflow: 'hidden', height: held.current }, room] : { height: 'auto' }}>
+    <Animated.View style={plain ? null : [{ overflow: 'hidden', height: held.current }, room]}>
       <Animated.View
         onLayout={(e) => { held.current = e.nativeEvent.layout.height; full.value = held.current; }}
-        style={moving ? [{ position: 'absolute', top: 0, left: 0, right: 0 }, words] : { opacity: 1, transform: [{ translateY: 0 }] }}>
+        style={plain ? null : [{ position: 'absolute', top: 0, left: 0, right: 0 }, words]}>
         {children}
       </Animated.View>
     </Animated.View>

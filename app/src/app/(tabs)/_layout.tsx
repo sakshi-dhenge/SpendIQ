@@ -24,7 +24,7 @@ export default function TabsLayout() {
   useEffect(() => {
     if (!ready) return;
     // Built once Home has settled, so the first visit is as quick as the next.
-    const id = setTimeout(() => (['/calendar', '/goal', '/more'] as const).forEach((x) => router.prefetch(x)), 900);
+    const id = setTimeout(() => (['/calendar', '/goal', '/more'] as const).forEach((x) => router.prefetch(x)), 2400);
     return () => clearTimeout(id);
   }, [ready]);
   return (

@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -141,18 +141,22 @@ export default function Ask() {
     if (page) open.value = withTiming(1, { duration: reduced ? 0 : 560, easing: Easing.bezier(0.3, 0, 0.1, 1) });
   }, [!page, open, reduced]);
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const closing = useRef(false);
   const close = () => {
+    if (closing.current) return;
+    closing.current = true;
     turn.current++;
     coach.hush();
     if (reduced) return leave();
-    open.value = withTiming(0, { duration: 340, easing: Easing.bezier(0.4, 0, 0.6, 1) }, () => scheduleOnRN(leave));
+    open.value = withTiming(0, { duration: 340, easing: Easing.bezier(0.4, 0, 0.6, 1) }, (done) => { if (done) scheduleOnRN(leave); });
   };
   const shut = useRef(close);
   shut.current = close;
-  useEffect(() => {
+  // Only while it is on show: a page opened from an answer has its own way back.
+  useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { shut.current(); return true; });
     return () => sub.remove();
-  }, []);
+  }, []));
 
   /** `fromShare` when another app handed us a product, which only ever goes to the shops. */
   const ask = async (said: Said, fromShare = false) => {

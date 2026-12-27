@@ -5,6 +5,7 @@ import { basketQuestion } from '../../core/jobs.ts';
 import { DAYS_SHORT, dayName, longDate, shortDate } from '../../core/format.ts';
 import { categoryState, countable, dayKey } from '../../core/money.ts';
 import { paceOf } from '../../core/pace.ts';
+import type { Category, Spend } from '../../core/types.ts';
 import { MonthLine } from '../../features/MonthLine.tsx';
 import { Total } from '../../features/Open.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
@@ -28,23 +29,38 @@ function Step({ plus, label, onPress }: { plus?: boolean; label: string; onPress
   );
 }
 
+/** What is left and the month's line. Apart from the page, so a finger on the line doesn't draw every payment again for each day it crosses. */
+function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
+  const { lang, copy } = useCopy();
+  const say = copy.category;
+  const home = homeCopy[lang];
+  /** An earlier day, while a finger is on the line. */
+  const [read, setRead] = useState<{ day: number; spent: number }>();
+  const pace = useMemo(() => paceOf([k], spends, now), [k, spends, now.getTime()]);
+  const b = categoryState(k, spends, now);
+  const on = (day: number) => new Date(now.getFullYear(), now.getMonth(), day);
+  const left = read ? Math.round(pace.limit * (1 - read.spent)) : b.left;
+  return (
+    <>
+      <Total
+        value={Math.abs(left)} quick={!!read} color={left < 0 || (!read && b.tone !== 'ok') ? c.low : c.ink}
+        label={read && read.day !== now.getDate() ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
+      <View style={{ paddingTop: 22, paddingBottom: 14 }}>
+        <MonthLine pace={pace} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
+      </View>
+    </>
+  );
+}
+
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { categories, spends, saveCategory } = useStore();
   const { lang, copy } = useCopy();
   const say = copy.category;
-  const home = homeCopy[lang];
   const t = useNow();
   const k = categories.find((x) => x.id === id);
-  /** An earlier day, while a finger is on the month line. */
-  const [read, setRead] = useState<{ day: number; spent: number }>();
-  const pace = useMemo(() => (k ? paceOf([k], spends, t) : undefined), [k, spends, t.getTime()]);
-  if (!k || !pace) return <Screen title={say.title} back><T color={c.sub}>{say.gone}</T></Screen>;
+  if (!k) return <Screen title={say.title} back><T color={c.sub}>{say.gone}</T></Screen>;
 
-  const b = categoryState(k, spends, t);
-  const on = (day: number) => new Date(t.getFullYear(), t.getMonth(), day);
-  const past = read && read.day !== t.getDate();
-  const left = read ? Math.round(pace.limit * (1 - read.spent)) : b.left;
   const rows = countable(spends, t).filter((s) => s.categoryId === k.id).sort((a, z) => z.at.localeCompare(a.at));
   const nudge = (by: number) => {
     const limit = Math.max(500, k.limit + by);
@@ -53,12 +69,7 @@ export default function CategoryScreen() {
   };
   return (
     <Screen title={categoryWords(lang, k).name} back>
-      <Total
-        value={Math.abs(left)} quick={!!read} color={left < 0 || (!read && b.tone !== 'ok') ? c.low : c.ink}
-        label={past ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
-      <View style={{ paddingTop: 22, paddingBottom: 14 }}>
-        <MonthLine pace={pace} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
-      </View>
+      <Pace k={k} spends={spends} now={t} />
       <View>
         <Row
           title={say.limit} note={k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}

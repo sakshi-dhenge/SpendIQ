@@ -23,19 +23,24 @@ function thinkLevel(i: number, t: number) {
 }
 
 function Bar({ i, to, colour, mode, clock, levels, still }: { i: number; to: BarShape; colour: string; mode: StripMode['m']; clock: SharedValue<number>; levels?: SharedValue<number[]>; still: boolean }) {
-  const style = useAnimatedStyle(() => {
+  const speaks = mode === 'voice' || mode === 'think';
+  // While someone speaks the bars keep one height and only stretch, because a changing height lays the page out again on every frame.
+  const shape = useAnimatedStyle(() => {
     const go = (v: number) => (still ? v : withDelay(to.delay, withSpring(v, SPRING)));
-    const round = { borderTopLeftRadius: go(to.left), borderBottomLeftRadius: go(to.left), borderTopRightRadius: go(to.right), borderBottomRightRadius: go(to.right) };
-    if (mode !== 'voice' && mode !== 'think') return { left: go(to.x), top: go(to.y), width: go(to.w), height: go(to.h), ...round };
+    const tall = (v: number) => (still ? v : speaks ? withTiming(v, { duration: 110 }) : go(v));
+    return {
+      left: go(to.x), width: go(to.w), top: tall(speaks ? 22 - MAX / 2 : to.y), height: tall(speaks ? MAX : to.h),
+      borderTopLeftRadius: go(to.left), borderBottomLeftRadius: go(to.left), borderTopRightRadius: go(to.right), borderBottomRightRadius: go(to.right),
+    };
+  }, [to, speaks, still]);
+  const stretch = useAnimatedStyle(() => {
+    if (!speaks) return { transform: [{ scaleY: still ? 1 : withDelay(to.delay, withSpring(1, SPRING)) }] };
     const level = still ? 0.2 : mode === 'think' ? thinkLevel(i, clock.value) : levels ? 0.08 + 0.92 * (levels.value[i] ?? 0) : sampleLevel(i, clock.value);
-    const h = Math.max(3, level * MAX);
     // The microphone reports in steps, so those are smoothed. The other two already change every frame, and a new animation each frame never gets anywhere.
-    const ease = (v: number) => (!still && mode === 'voice' && levels ? withTiming(v, { duration: 110 }) : v);
-    return { left: go(to.x), width: go(to.w), ...round, height: ease(h), top: ease(22 - h / 2) };
-  }, [to, mode, levels, still]);
-  // Apart from the shape, which changes every frame while someone speaks and would start this over each time.
+    return { transform: [{ scaleY: !still && mode === 'voice' && levels ? withTiming(level, { duration: 110 }) : level }] };
+  }, [to, mode, speaks, levels, still]);
   const paint = useAnimatedStyle(() => ({ backgroundColor: still ? colour : withDelay(to.colourDelay, withTiming(colour, { duration: 240 })) }), [to, colour, still]);
-  return <Animated.View style={[{ position: 'absolute' }, style, paint]} />;
+  return <Animated.View style={[{ position: 'absolute' }, shape, stretch, paint]} />;
 }
 
 /** A word under the bar where its part begins. The last one of a split sits at the right edge. */

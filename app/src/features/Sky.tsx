@@ -26,6 +26,7 @@ export function Sky({ part, scroll, day }: { part: DayPart; scroll?: SharedValue
   const before = useRef(part);
   const fade = useSharedValue(1);
   const glide = useSharedValue(still ? 1 : 0);
+  const glided = useRef<DayPart>(undefined);
 
   useEffect(() => {
     if (before.current === part) return;
@@ -35,9 +36,11 @@ export function Sky({ part, scroll, day }: { part: DayPart; scroll?: SharedValue
     fade.value = withTiming(1, { duration: still ? 200 : 1100, easing: Easing.inOut(Easing.quad) });
   }, [part, still, fade]);
   useEffect(() => {
-    if (still || !focused) return;
+    // Once for each sky. Starting over on every return would snap the clouds back in full view.
+    if (still || !focused || glided.current === part) return;
+    glided.current = part;
     glide.value = 0;
-    glide.value = withTiming(1, { duration: 9000, easing: Easing.out(Easing.cubic) });
+    glide.value = withTiming(1, { duration: 5000, easing: Easing.out(Easing.cubic) });
   }, [focused, part, still, glide]);
 
   const way = day && !still ? WAY[part] : last && last !== part ? [last, part] : [part];
