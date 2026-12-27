@@ -7,6 +7,8 @@ import org.json.JSONObject
 
 internal const val MOMENT_ACTIVITY = "com.spendiq.guard.MomentActivity"
 internal const val CONFIG = "config"
+/** Whether the person left the guard on, so a restart never undoes a Stop. */
+internal const val ENABLED = "enabled"
 
 internal fun Context.guardPrefs() = getSharedPreferences("spend_guard", Context.MODE_PRIVATE)
 

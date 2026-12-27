@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useReducedMotion as useReducedAtLaunch } from 'react-native-reanimated';
 import type { CategoryIcon } from '../core/types.ts';
 import { rupees } from '../core/format.ts';
 import { Icon, type IconName } from './Icon.tsx';
@@ -42,8 +43,9 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...r
 /** The field draws its own focus border, so the browser's blue box is switched off. */
 export const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
+/** Known from the first render: dropping an entering animation after it has mounted can leave the view invisible on Android. */
 export function useReducedMotion() {
-  const [reduced, set] = useState(false);
+  const [reduced, set] = useState(useReducedAtLaunch());
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(set);
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', set);

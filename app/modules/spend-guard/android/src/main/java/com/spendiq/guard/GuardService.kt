@@ -28,11 +28,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 
 class GuardService : Service() {
   companion object {
     private const val CHANNEL = "budget_guard"
     private const val STOP = "com.spendiq.guard.STOP"
+    private const val LOOK_BACK_MS = 10_000L
     @Volatile var running = false
       private set
   }
@@ -48,9 +50,17 @@ class GuardService : Service() {
   private val lock by lazy { requireNotNull(getSystemService(KeyguardManager::class.java)) }
   private var config: GuardConfig? = null
 
+  /** A config saved by an older version may not parse. The app writes a new one when it next opens. */
+  private fun readConfig() = try {
+    prefs.getString(CONFIG, null)?.let(::GuardConfig)
+  } catch (error: JSONException) {
+    Log.w("SpendGuard", "Saved config is unreadable", error)
+    null
+  }
+
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
     if (key == CONFIG) {
-      config = prefs.getString(CONFIG, null)?.let(::GuardConfig)
+      config = readConfig()
       overlay.refresh(config)
       live.refresh(config)
     }
@@ -66,7 +76,7 @@ class GuardService : Service() {
 
   override fun onCreate() {
     super.onCreate()
-    config = prefs.getString(CONFIG, null)?.let(::GuardConfig)
+    config = readConfig()
     prefs.registerOnSharedPreferenceChangeListener(changes)
     ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
       addAction(Intent.ACTION_SCREEN_OFF)
@@ -76,7 +86,8 @@ class GuardService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    if (intent?.action == STOP || config == null) {
+    if (intent?.action == STOP) {
+      prefs.edit().putBoolean(ENABLED, false).apply()
       stopSelf()
       return START_NOT_STICKY
     }
@@ -98,10 +109,22 @@ class GuardService : Service() {
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .addAction(0, "Stop", stop)
       .build()
-    if (Build.VERSION.SDK_INT >= 34) {
-      startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-    } else {
-      startForeground(1, notification)
+    try {
+      if (Build.VERSION.SDK_INT >= 34) {
+        startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+      } else {
+        startForeground(1, notification)
+      }
+    } catch (error: IllegalStateException) {
+      // Android 12+ can refuse when it restarts us in the background. The app starts the guard when it next opens.
+      Log.w("SpendGuard", "Android refused the foreground service", error)
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    // Checked only now: Android crashes an app whose foreground service stops before it is shown.
+    if (config == null) {
+      stopSelf()
+      return START_NOT_STICKY
     }
     running = true
     startPolling()
@@ -114,12 +137,13 @@ class GuardService : Service() {
     if (!running || polling?.isActive == true || !unlocked()) return
     polling = scope.launch {
       // Usage events can arrive after their timestamp. Overlap reads, but consume each resume once.
-      var lastResume = System.currentTimeMillis() - 2000L
+      // The first read reaches further back: after Android kills us, the watched app may open while we restart.
+      var lastResume = System.currentTimeMillis() - LOOK_BACK_MS
       try {
         while (isActive && unlocked()) {
           val now = System.currentTimeMillis()
           if (lastResume > now) lastResume = now - 2000L
-          val start = maxOf(lastResume + 1, now - 10000L)
+          val start = maxOf(lastResume + 1, now - LOOK_BACK_MS)
           val events = withContext(Dispatchers.IO) {
             if (!hasUsageAccess() || !canShowBudget()) {
               throw SecurityException("Guard access revoked")

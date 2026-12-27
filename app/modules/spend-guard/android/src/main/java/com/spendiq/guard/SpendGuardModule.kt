@@ -77,11 +77,12 @@ class SpendGuardModule : Module() {
       check(context.hasUsageAccess() && context.canShowBudget()) { "Grant usage access and a way to show the budget first" }
       check(context.guardPrefs().contains(CONFIG)) { "Configure the guard before starting" }
       ContextCompat.startForegroundService(context, Intent(context, GuardService::class.java))
-      Unit
+      context.guardPrefs().edit().putBoolean(ENABLED, true).apply()
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("stop") {
       dismissPreview()
+      context.guardPrefs().edit().putBoolean(ENABLED, false).apply()
       context.stopService(Intent(context, GuardService::class.java))
       Unit
     }.runOnQueue(Queues.MAIN)

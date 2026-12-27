@@ -23,7 +23,7 @@ SpendIQ is an app for Android and iPhone that shows what you have left at the mo
 ## Privacy
 
 - One-time passwords and personal messages are ignored on the phone.
-- Budgets, balances and spending history stay on the phone. What you say, type or upload is sent to Sarvam to be read.
+- Budgets, balances and spending history stay on the phone, and Android does not copy them to a Google backup. What you say, type or upload is sent to Sarvam to be read.
 - The demo uses made-up data, and transfers to goals are simulated.
 
 ## Run it
