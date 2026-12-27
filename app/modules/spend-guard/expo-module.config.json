@@ -1,4 +1,5 @@
 {
-  "platforms": ["android"],
-  "android": { "modules": ["com.spendiq.guard.SpendGuardModule"] }
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["com.spendiq.guard.SpendGuardModule"] },
+  "apple": { "modules": ["SpendGuardModule"], "appDelegateSubscribers": ["SpendGuardAppDelegate"] }
 }

@@ -11,6 +11,7 @@ export function pillFor(c: Category, s: BudgetState, lang: Lang): Pill {
   return {
     text,
     label: `${budget}, ${text}`,
+    budget,
     short: `${s.left < 0 ? '−' : ''}${shortRupees(Math.abs(s.left))}`,
     title: `${budget}: ${text}`,
     detail: s.perDay > 0 ? `${t.aDay(s.perDay)}, ${t.daysToGo(s.daysToGo)}` : t.daysToGo(s.daysToGo),

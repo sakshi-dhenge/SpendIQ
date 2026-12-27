@@ -2,13 +2,13 @@
 
 Spend smartly and stay on top of your budgets.
 
-SpendIQ is an Android app that shows what you have left at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
+SpendIQ is an app for Android and iPhone that shows what you have left at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
 
 **Status:** a working prototype with sample data. Voice and document reading use built-in samples until the Sarvam key is connected.
 
 ## How it works
 
-1. **See:** open a food or shopping app, and your phone shows the budget you have left beside its camera.
+1. **See:** open a food or shopping app, and your phone shows the budget you have left beside its camera. On an iPhone, a one-time setup in Apple's Shortcuts app does this.
 2. **Talk:** say what you want to buy. The voice coach tells you what it costs in hours of work and what it leaves for the month.
 3. **Decide:** buy it, wait 24 hours, or put the money towards a goal.
 

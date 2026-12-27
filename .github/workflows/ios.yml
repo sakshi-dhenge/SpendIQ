@@ -1,0 +1,152 @@
+name: iOS screens
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/modules/spend-guard/ios/**', 'app/plugins/withBudgetWidget.js', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+    shell: bash
+
+env:
+  CI: '1'
+  OUT: ${{ github.workspace }}/screens
+
+jobs:
+  screens:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SCREENS: modules/spend-guard/ios/screens
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # A change to the screenshot test alone reuses the app that is already built.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: built
+        with:
+          path: app/build/SpendIQ.app
+          key: ios-app-xcode-27-${{ hashFiles('app/**', '!app/modules/spend-guard/ios/screens/**', '!app/modules/spend-guard/android/**') }}
+
+      - name: Generate the iOS project
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+
+      # Compiled React Native, so a small change to the app doesn't wait for all of it again.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.built.outputs.cache-hit != 'true'
+        id: compiled
+        with:
+          path: app/build/compiled
+          key: ios-compiled-xcode-27-${{ hashFiles('app/package-lock.json') }}
+
+      # "-" signs for the simulator only. It needs no Apple account and keeps the App Group.
+      - name: Build the app for the simulator
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p build "$OUT"
+          xcodebuild build -workspace ios/SpendIQ.xcworkspace -scheme SpendIQ -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/derived \
+            ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- \
+            COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$PWD/build/compiled" > "$OUT/build.log" 2>&1 \
+            || { grep -E 'error:|BUILD FAILED' "$OUT/build.log" | sort -u | head -40; exit 1; }
+          ditto build/derived/Build/Products/Release-iphonesimulator/SpendIQ.app build/SpendIQ.app
+          du -sh build/compiled build/SpendIQ.app
+
+      # Saved here and not at the end, so a failed picture doesn't cost the next run a whole build.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: app/build/SpendIQ.app
+          key: ${{ steps.built.outputs.cache-primary-key }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.built.outputs.cache-hit != 'true' && steps.compiled.outputs.cache-hit != 'true'
+        with:
+          path: app/build/compiled
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
+
+      - name: Start a phone with the app
+        run: |
+          mkdir -p "$OUT"
+          phone=$(xcrun simctl create Screens 'iPhone 18 Pro' com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$phone" build/SpendIQ.app
+          # Shortcuts takes minutes to list the actions of a new app, and starts only once it is opened.
+          xcrun simctl launch "$phone" com.apple.shortcuts
+
+      # First, because Shortcuts lists the action most reliably on a phone where little else has run.
+      - name: Make the Shortcuts automation
+        run: |
+          node "$SCREENS/fixtures.ts" > "$OUT/fixtures.json"
+          ruby "$SCREENS/make-project.rb" "$RUNNER_TEMP/Screens.xcodeproj"
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+            -only-testing:Screens/Screens/testShortcuts -retry-tests-on-failure -test-iterations 2 -destination "id=$PHONE" 2>&1 \
+            | tee "$OUT/test-shortcuts.log" | grep -E "error:|Test Case|\*\* TEST"
+
+      - name: Photograph the budget
+        run: |
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+            -skip-testing:Screens/Screens/testTwoAtOnce -skip-testing:Screens/Screens/testShortcuts -destination "id=$PHONE" 2>&1 \
+            | tee "$OUT/test.log" | grep -E "error:|Test Case|\*\* TEST"
+
+      # iOS shows its minimal layout only when two apps have an activity, so install a renamed copy as the second one.
+      # It comes last, because Shortcuts would mix up the two copies.
+      - name: Photograph two activities at once
+        run: |
+          copy="$RUNNER_TEMP/Second.app"
+          ditto build/SpendIQ.app "$copy"
+          widget="$copy/PlugIns/BudgetWidget.appex"
+          plutil -replace CFBundleIdentifier -string com.spendiq.second "$copy/Info.plist"
+          plutil -remove CFBundleURLTypes "$copy/Info.plist"
+          plutil -replace CFBundleIdentifier -string com.spendiq.second.widget "$widget/Info.plist"
+          codesign --force --sign - --preserve-metadata=entitlements "$widget"
+          codesign --force --sign - --preserve-metadata=entitlements "$copy"
+          xcrun simctl install "$PHONE" "$copy"
+          TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test -project "$RUNNER_TEMP/Screens.xcodeproj" -scheme Screens \
+            -only-testing:Screens/Screens/testTwoAtOnce -destination "id=$PHONE" 2>&1 \
+            | tee "$OUT/test-two.log" | grep -E "error:|Test Case|\*\* TEST"
+
+      - name: Keep the phone's log
+        if: always()
+        run: |
+          xcrun simctl spawn "$PHONE" log show --last 40m --style compact --predicate \
+            '(process == "SpendIQ" AND eventMessage CONTAINS "SpendIQ fixture") OR (process == "liveactivitiesd" AND eventMessage CONTAINS "spendiq") OR (process IN {"siriactionsd", "BackgroundShortcutRunner", "Shortcuts", "linkd"} AND (eventMessage CONTAINS "AppInFocus" OR eventMessage CONTAINS[c] "spendiq"))' > "$OUT/phone.log" || true
+
+      # A tenth of the size, with no loss you can see.
+      - name: Shrink the pictures
+        if: always()
+        run: |
+          for f in "$OUT"/*.png; do sips -s format jpeg -s formatOptions 92 "$f" --out "${f%.png}.jpg" > /dev/null; done
+          rm -f "$OUT"/*.png
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-screens
+          path: screens
+          retention-days: 14

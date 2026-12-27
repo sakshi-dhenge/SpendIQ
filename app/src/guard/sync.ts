@@ -37,7 +37,7 @@ let started = false;
 
 /** Starts once, from whichever React root runs first: a purchase made in the card must reach the next pill too. */
 export function startGuardSync() {
-  if (started || guard.platform !== 'android') return;
+  if (started || guard.platform === 'web') return;
   started = true;
   useStore.persist.onFinishHydration(sync);
   if (useStore.persist.hasHydrated()) sync();

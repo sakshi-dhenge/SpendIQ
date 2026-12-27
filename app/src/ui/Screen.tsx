@@ -44,7 +44,7 @@ function Nav() {
   const path = usePathname();
   const { copy } = useCopy();
   const inset = useSafeAreaInsets();
-  const at = TABS.some((t) => t.href === path) ? path : path.startsWith('/category') ? '/' : '/more';
+  const at = TABS.some((t) => t.href === path) ? path : path.startsWith('/category') || path === '/moment' ? '/' : '/more';
   return (
     <View accessibilityRole="tablist" style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), paddingLeft: 8, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }}>
       {TABS.map((t) => {

@@ -1,6 +1,6 @@
 import type { Guard } from './types.ts';
 
-/** Fallback for platforms without a native guard: the web demo and, for now, iOS. */
+/** Fallback for platforms without a native guard: the web demo. */
 export const guard: Guard = {
   platform: 'web',
   permissions: async () => ({ usage: 'unavailable', live: 'unavailable', overlay: 'unavailable', microphone: 'denied', notifications: 'unavailable' }),
