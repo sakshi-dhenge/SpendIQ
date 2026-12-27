@@ -45,7 +45,10 @@
     "web": "expo start --web",
     "android": "expo run:android",
     "test": "node --test 'src/**/*.test.ts'",
-    "typecheck": "tsc --noEmit"
+    "sim": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/run.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "scripts/check.sh",
+    "phone": "scripts/phone.sh"
   },
   "private": true
 }

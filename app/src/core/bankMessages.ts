@@ -149,6 +149,7 @@ const NOT_A_PAYEE = /^(?:your|our|neft|imps|rtgs|the|a|an|a\/?c|ac|acct|account|
 /** Without phone, account and terminal numbers. "SHARMA TEA STALL" reads better as "Sharma Tea Stall". */
 function tidy(raw: string): string {
   const name = raw
+    .replace(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/g, ' ')
     .replace(/[\p{L}\p{N}]*\p{Nd}(?:[\s-]?\p{Nd}){3,}[\p{L}\p{N}]*/gu, ' ')
     .replace(/\b(?:x{2,}|\*{2,})\S*/giu, ' ')
     .replace(/[\s/|*_]+/g, ' ')
@@ -175,7 +176,8 @@ function payeeIn(text: string, patterns = PAYEES): string {
       }
       const known = knownPayee(handle);
       if (known) return known.name;
-      const name = tidy(handle.replace(/[._-]+/g, ' '));
+      // "asha.patil75" is Asha Patil. The digits only made the address free to take.
+      const name = tidy(handle.replace(/[._-]+/g, ' ').replace(/(\p{L}{2})\d{1,3}(?=\s|$)/gu, '$1'));
       return !name || HANDLE_NOISE.test(name.replace(/\s/g, '')) ? '' : name[0].toUpperCase() + name.slice(1);
     }
   }

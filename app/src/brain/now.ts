@@ -2,6 +2,7 @@ import { jobCards, type JobState } from '../core/jobs.ts';
 import { longDate, monthName, onDate } from '../core/format.ts';
 import { categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
+import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Wish } from '../core/types.ts';
@@ -121,6 +122,8 @@ export const toReview = (spends: Spend[]) =>
   spends.filter((s) => s.needsReview).sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 /** After this many days nobody remembers it, and it waits in the list where payments are added. */
 const REMEMBERED_DAYS = 3;
+/** Shops sort themselves, so Home asks only about real money that neither the rules nor AI could tell. */
+const WORTH_ASKING = 500;
 
 export const dayPart = (d: Date): DayPart => {
   const h = d.getHours();
@@ -295,7 +298,7 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
   if (hasGoal(l.goal) && !goal.left) {
     cards.push({ id: 'reached', kind: 'reached', about: 'goal', tone: 'saved', fraction: 1, why: t.reached.why, title: t.reached.title(l.goal.name), body: t.reached.body, action: { label: t.reached.action, do: { kind: 'open', route: '/setup?step=4' } } });
   }
-  const r = toReview(l.spends).find((s) => new Date(s.at) <= now);
+  const r = toReview(l.spends).find((s) => new Date(s.at) <= now && s.amount >= WORTH_ASKING && s.categoryId === NO_BUDGET && !placeFor(s));
   if (r && daysSince(new Date(r.at), now) <= REMEMBERED_DAYS) {
     cards.push({ id: 'review', kind: 'review', about: r.categoryId, tone: 'ink', why: t.review.why, title: t.review.title(r.merchant), body: t.review.body(r.amount, onDate(new Date(r.at), lang)), action: { label: t.review.action, do: { kind: 'open', route: '/add' } } });
   }

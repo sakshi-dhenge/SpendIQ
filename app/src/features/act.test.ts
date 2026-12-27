@@ -139,7 +139,7 @@ test('if the bank already told us about the dinner under another name, it is ask
 });
 
 test('all of it can be said in Hindi and Marathi, with nothing left in English', () => {
-  const names = /Goa trip|Dinner|Biryani|Party|Sweet shop|Video streaming|Pharmacy|Jacket|Amazon|Decathlon|Zepto|UPI|AutoPay/g;
+  const names = /Goa trip|Dinner|Biryani|Party|Sweet shop|Zoravia|Video streaming|Pharmacy|Jacket|Amazon|Decathlon|Zepto|UPI|AutoPay/g;
   const seen = new Set<string>();
   for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as Lang[]) {
     s().resetDemo();
@@ -163,7 +163,7 @@ test('all of it can be said in Hindi and Marathi, with nothing left in English',
     useDid.getState().undo(saved);
     planDinner();
     s().buy({ item: 'Party', amount: 900, categoryId: 'food', heard: '' });
-    s().importSpends([{ id: 'bank', source: 'sms', at: s().spends.at(-1)!.at, amount: 900, merchant: 'Pharmacy', categoryId: 'other' }]);
+    s().importSpends([{ id: 'bank', source: 'sms', at: s().spends.at(-1)!.at, amount: 900, merchant: 'Pharmacy', categoryId: 'other' }, { id: 'odd', source: 'sms', at: s().spends.at(-1)!.at, amount: 700, merchant: 'Zoravia', categoryId: 'other', needsReview: true }]);
     for (const at of ['2026-12-27T12:00', '2026-12-28T00:30', '2026-12-30T19:00', '2026-12-31T19:00', '2027-01-01T08:00']) { goTo(at); look(); }
     press('after_plan', 2);
     look();
