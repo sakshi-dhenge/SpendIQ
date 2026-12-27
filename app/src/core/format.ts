@@ -38,6 +38,8 @@ export const monthName = (d: Date, lang: Lang) => MONTHS[lang][d.getMonth()];
 export const shortDate = (d: Date, lang: Lang) => `${d.getDate()} ${MONTHS_SHORT[lang][d.getMonth()]}`;
 export const longDate = (d: Date, lang: Lang) => `${d.getDate()} ${MONTHS[lang][d.getMonth()]}`;
 export const dayName = (d: Date, lang: Lang) => DAYS[lang][d.getDay()];
+/** 0 is Sunday. */
+export const weekdayName = (day: number, lang: Lang) => DAYS[lang][day];
 
 const ON: Record<Lang, (date: string) => string> = {
   'en-IN': (x) => `on ${x}`,

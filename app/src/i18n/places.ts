@@ -1,4 +1,4 @@
-import { count, rupees } from '../core/format.ts';
+import { count, rupees, weekdayName } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 
 /** Words for the pretend food app's checkout, the sample month's door, and the plainer screens under More. */
@@ -48,6 +48,9 @@ const en = {
     tell: 'I’m about to buy something',
   },
   calendar: {
+    costly: (day: number, each: number) => `${weekdayName(day, 'en-IN')}s cost the most, about ${rupees(each)}`,
+    less: 'Less',
+    more: 'More',
     aside: 'Money set aside',
     charge: 'A charge is coming',
     asideDay: (n: number) => `${rupees(n)} set aside`,
@@ -103,6 +106,9 @@ const hi: PlacesCopy = {
     tell: 'कुछ ख़रीदना है',
   },
   calendar: {
+    costly: (day, each) => `${weekdayName(day, 'hi-IN')} को सबसे ज़्यादा ख़र्च, हर बार क़रीब ${rupees(each)}`,
+    less: 'कम',
+    more: 'ज़्यादा',
     aside: 'अलग रखे पैसे',
     charge: 'पेमेंट कटने वाला है',
     asideDay: (n) => `${rupees(n)} अलग रखे हैं`,
@@ -156,6 +162,9 @@ const mr: PlacesCopy = {
     tell: 'काहीतरी घ्यायचंय',
   },
   calendar: {
+    costly: (day, each) => `${weekdayName(day, 'mr-IN')}ी सर्वात जास्त खर्च, दर वेळी साधारण ${rupees(each)}`,
+    less: 'कमी',
+    more: 'जास्त',
     aside: 'बाजूला ठेवलेले पैसे',
     charge: 'पेमेंट जाणार आहे',
     asideDay: (n) => `${rupees(n)} बाजूला ठेवलेत`,
