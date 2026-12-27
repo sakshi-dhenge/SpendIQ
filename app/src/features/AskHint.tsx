@@ -7,14 +7,14 @@ import { Icon } from '../ui/Icon.tsx';
 import { T, Tap } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
-/** One example beside the microphone, because nobody guesses what it can do. It leaves once they have asked anything. */
+/** One example beside the microphone, because nobody guesses what it can do. It floats over the page, and leaves once they have asked anything. */
 export function AskHint() {
   const { lang } = useCopy();
   const seen = useDid((s) => !!s.said.ask);
   const say = homeCopy[lang];
   if (seen) return null;
   return (
-    <View style={{ paddingRight: 14, paddingLeft: 40, paddingTop: 8, paddingBottom: 6, alignItems: 'flex-end' }}>
+    <View style={{ position: 'absolute', left: 40, right: 14, bottom: 6, alignItems: 'flex-end', pointerEvents: 'box-none' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 18, paddingLeft: 16, boxShadow: '0 6px 24px rgba(17,20,19,.16)' }}>
         <Tap onPress={() => router.push({ pathname: '/ask', params: { q: say.hintSay } })} style={{ minHeight: 48, justifyContent: 'center', flexShrink: 1 }}>
           <T size="small">{`${say.hint} “${say.hintSay}”`}</T>

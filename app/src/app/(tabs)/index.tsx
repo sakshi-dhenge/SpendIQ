@@ -114,6 +114,8 @@ export default function Home() {
       </Card>}
       <Goal now={t} />
       <Also cards={question === 'lead' && !picked ? all.slice(0, 2) : others} onPick={(k: NowCard) => setPicked(k.id)} />
+      {/* Room to scroll the last card out from under the hint. */}
+      {did.said.ask ? null : <View style={{ height: 40 }} />}
     </Screen>
   );
 }
