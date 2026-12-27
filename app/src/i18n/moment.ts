@@ -77,7 +77,7 @@ type Copy = {
   /** The learned habit, said when it matters: as they are about to order. */
   lateHabit: string;
   nowOver: (n: number, w: CategoryWords) => string;
-  coverFrom: (cat: string) => string;
+  coverFrom: (n: number, cat: string) => string;
   /** What the budget would have once this is bought. In a title, an amount never wraps away from its word. */
   leaves: (n: number, w: CategoryWords) => string;
   /** The same against what it has now. */
@@ -156,7 +156,7 @@ export const momentCopy: Record<Lang, Copy> = {
     onList: 'It’s on your list till then.',
     lateHabit: 'Most of your food money goes after 8 pm.',
     nowOver: (n, w) => `${w.name} is ${rupees(n)} over now.`,
-    coverFrom: (x) => `Cover it from ${x}`,
+    coverFrom: (n, x) => `Move ${rupees(n)} from ${x}`,
     leaves: (n, w) => (n > 0 ? `This leaves ${rupees(n)} ${w.for}.` : `This uses up your ${w.budgetOf}.`),
     notWas: (n, was, w) => (n > 0 ? `${w.name} goes from ${rupees(was)} to\u00a0${rupees(n)}.` : `This uses up your ${w.budgetOf}.`),
     fits: 'That fits your month.',
@@ -228,7 +228,7 @@ export const momentCopy: Record<Lang, Copy> = {
     onList: 'तब तक यह आपकी लिस्ट में है।',
     lateHabit: 'खाने का ज़्यादातर खर्च रात 8 के बाद होता है।',
     nowOver: (n, w) => `${w.budget} ${rupees(n)} ज़्यादा हो गया।`,
-    coverFrom: (x) => `${x} के बजट से लें`,
+    coverFrom: (n, x) => `${x} के बजट से ${rupees(n)} लें`,
     leaves: (n, w) => (n > 0 ? `इसके बाद ${w.for} ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
     notWas: (n, was, w) => (n > 0 ? `${w.for} ${rupees(was)} की जगह ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
     fits: 'यह इस महीने के बजट में है।',
@@ -300,7 +300,7 @@ export const momentCopy: Record<Lang, Copy> = {
     onList: 'तोपर्यंत हे तुमच्या यादीत आहे.',
     lateHabit: 'खाण्याचा बराचसा खर्च रात्री 8 नंतर होतो.',
     nowOver: (n, w) => `${w.budget} ${rupees(n)} जास्त झालं.`,
-    coverFrom: (x) => `${x} बजेट वापरा`,
+    coverFrom: (n, x) => `${x} बजेटमधून ${rupees(n)} घ्या`,
     leaves: (n, w) => (n > 0 ? `यानंतर ${w.for} ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
     notWas: (n, was, w) => (n > 0 ? `${w.for} ${rupees(was)} ऐवजी ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),
     fits: 'हे या महिन्याच्या बजेटमध्ये बसतं.',

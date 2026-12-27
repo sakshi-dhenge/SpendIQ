@@ -93,10 +93,9 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
   }
   const by = new Date(`${goal.by}T00:00:00`);
   const days = Math.max(1, Math.round((by.getTime() - new Date(`${dayKey(new Date())}T00:00:00`).getTime()) / DAY));
-  const weeks = Math.max(1, Math.round(days / 7));
   return {
     card: {
-      at: 'got', line: [name, weeks > 36 ? t.months(Math.round(days / 30.4)) : t.weeks(weeks)], title: <Big>{t.aMonth(rupees(monthlyPlan({ target: goal.amount!, planDays: days })))}</Big>,
+      at: 'got', line: [name, rupees(goal.amount!)], title: <Big>{t.aMonth(rupees(monthlyPlan({ target: goal.amount!, planDays: days })))}</Big>,
       strip: { m: 'time' },
       labels: [shortDate(new Date(), lang), `${shortDate(by, lang)}${days > 300 ? ` ${by.getFullYear()}` : ''}`],
     },

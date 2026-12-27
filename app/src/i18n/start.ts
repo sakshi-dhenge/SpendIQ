@@ -15,7 +15,7 @@ export type StartCopy = {
   /** What the button says, and the name the goal gets. */
   ideas: [label: string, name: string][];
   notSure: string; goalHint: string; unsure: string; unsureNote: string; fix: string; missedGoal: string; missedGoalNote: string;
-  aMonth: (n: string) => string; weeks: (n: number) => string; months: (n: number) => string; howMuch: string; howMuchNote: string; byWhen: string; byWhenNote: string;
+  aMonth: (n: string) => string; howMuch: string; howMuchNote: string; byWhen: string; byWhenNote: string;
   money: string; moneyNote: string; moneyHint: string; missedMoney: string; missedMoneyNote: string; payIs: (n: string) => string; billsLater: string;
   each: string; rest: string; left: (n: string) => string; out: (n: string) => string; only: string; short: (n: string) => string;
   part: { rent: string; family: string; emi: string; sip: string; insurance: string };
@@ -41,7 +41,7 @@ const en: StartCopy = {
   ideas: [['A trip', 'Trip'], ['A phone', 'Phone'], ['Money for emergencies', 'Money for emergencies'], ['Something for home', 'Something for home']],
   notSure: 'Not sure yet', goalHint: 'A trip to Goa by February, 22,000', unsure: 'That’s fine. We’ll start without a goal.', unsureNote: 'You can add one any day.', fix: 'Tap anything to change it',
   missedGoal: 'I didn’t catch what it’s for.', missedGoalNote: 'Try a few words, like “a phone, twenty thousand, by June”.',
-  aMonth: (n) => `${n} a month gets you there.`, weeks: (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`, months: (n) => `${n} months`, howMuch: 'Roughly how much?', howMuchNote: 'A guess is fine. You can change it any day.', byWhen: 'By when?', byWhenNote: 'A month is enough.',
+  aMonth: (n) => `${n} a month gets you there.`, howMuch: 'Roughly how much?', howMuchNote: 'A guess is fine. You can change it any day.', byWhen: 'By when?', byWhenNote: 'A month is enough.',
   money: 'What do you take home each month?', moneyNote: 'A rough number will do. I use it to show what’s left in your month.', moneyHint: '55,000, rent 12,000', missedMoney: 'I didn’t catch an amount.', missedMoneyNote: 'Try “55,000”, or “salary 55,000, rent 12,000”.', payIs: (n) => `${n} a month. That’s all I need for now.`, billsLater: 'Rent or a loan can wait. Add it below, or tell me any day.',
   each: 'Each month', rest: 'The rest', left: (n) => `${n} is left once these are paid.`, out: (n) => `${n} goes out before you spend anything.`, only: 'Got it. Your month runs from payday.', short: (n) => `That’s ${n} more than you earn.`,
   part: { rent: 'Rent', family: 'Home', emi: 'EMI', sip: 'SIP', insurance: 'Insurance' },
@@ -70,7 +70,7 @@ const hi: StartCopy = {
   ideas: [['कोई ट्रिप', 'ट्रिप'], ['फ़ोन', 'फ़ोन'], ['मुश्किल वक़्त के लिए', 'मुश्किल वक़्त'], ['घर का कुछ सामान', 'घर का सामान']],
   notSure: 'अभी पता नहीं', goalHint: 'फ़रवरी तक गोवा, 22,000', unsure: 'कोई बात नहीं। बिना लक्ष्य के शुरू करते हैं।', unsureNote: 'लक्ष्य कभी भी जोड़ सकते हैं।', fix: 'बदलने के लिए किसी पर भी टैप करें',
   missedGoal: 'किस चीज़ के लिए, यह समझ नहीं आया।', missedGoalNote: 'ऐसे बताकर देखिए: “फ़ोन, बीस हज़ार, जून तक”।',
-  aMonth: (n) => `महीने के ${n} बचाएँ तो हो जाएगा।`, weeks: (n) => `${n} हफ़्ते`, months: (n) => `${n} महीने`, howMuch: 'करीब कितने पैसे?', howMuchNote: 'अंदाज़ा भी चलेगा। कभी भी बदल सकते हैं।', byWhen: 'कब तक?', byWhenNote: 'बस महीना बता दीजिए।',
+  aMonth: (n) => `महीने के ${n} बचाएँ तो हो जाएगा।`, howMuch: 'करीब कितने पैसे?', howMuchNote: 'अंदाज़ा भी चलेगा। कभी भी बदल सकते हैं।', byWhen: 'कब तक?', byWhenNote: 'बस महीना बता दीजिए।',
   money: 'हर महीने हाथ में कितने पैसे आते हैं?', moneyNote: 'मोटा अंदाज़ा भी चलेगा। इसी से पता चलेगा कि महीने में कितना बाकी है।', moneyHint: '55,000, किराया 12,000', missedMoney: 'रकम समझ नहीं आई।', missedMoneyNote: 'ऐसे लिखकर देखिए: “55,000”, या “सैलरी 55,000, किराया 12,000”।', payIs: (n) => `महीने के ${n}। अभी के लिए इतना काफ़ी है।`, billsLater: 'किराया या किस्त बाद में भी चलेगा। नीचे जोड़ें, या कभी भी बता दें।',
   each: 'हर महीने', rest: 'बाकी', left: (n) => `यह सब देने के बाद ${n} बचते हैं।`, out: (n) => `खर्च से पहले ही ${n} निकल जाते हैं।`, only: 'ठीक है। महीना सैलरी के दिन से गिनेंगे।', short: (n) => `यह सैलरी से ${n} ज़्यादा है।`,
   part: { rent: 'किराया', family: 'घर', emi: 'किस्त', sip: 'निवेश', insurance: 'बीमा' },
@@ -99,7 +99,7 @@ const mr: StartCopy = {
   ideas: [['एखादी ट्रिप', 'ट्रिप'], ['फोन', 'फोन'], ['अडचणीच्या वेळेसाठी', 'अडचणीची वेळ'], ['घरासाठी काहीतरी', 'घरासाठी']],
   notSure: 'अजून ठरलं नाही', goalHint: 'फेब्रुवारीपर्यंत गोवा, 22,000', unsure: 'हरकत नाही. ध्येयाशिवाय सुरुवात करू.', unsureNote: 'ध्येय कधीही जोडता येईल.', fix: 'बदलायचं असेल त्यावर टॅप करा',
   missedGoal: 'कशासाठी ते कळलं नाही.', missedGoalNote: 'असं सांगून बघा: “फोन, वीस हजार, जूनपर्यंत”.',
-  aMonth: (n) => `महिन्याला ${n} वाचवले की जमेल.`, weeks: (n) => `${n} ${n === 1 ? 'आठवडा' : 'आठवडे'}`, months: (n) => `${n} महिने`, howMuch: 'साधारण किती पैसे?', howMuchNote: 'अंदाज चालेल. कधीही बदलता येईल.', byWhen: 'कधीपर्यंत?', byWhenNote: 'फक्त महिना सांगा.',
+  aMonth: (n) => `महिन्याला ${n} वाचवले की जमेल.`, howMuch: 'साधारण किती पैसे?', howMuchNote: 'अंदाज चालेल. कधीही बदलता येईल.', byWhen: 'कधीपर्यंत?', byWhenNote: 'फक्त महिना सांगा.',
   money: 'दर महिन्याला हातात किती पैसे येतात?', moneyNote: 'साधारण आकडा चालेल. त्यावरून महिन्यात किती बाकी आहे ते कळेल.', moneyHint: '55,000, भाडं 12,000', missedMoney: 'रक्कम कळली नाही.', missedMoneyNote: 'असं लिहून बघा: “55,000”, किंवा “पगार 55,000, भाडं 12,000”.', payIs: (n) => `महिन्याला ${n}. सध्या एवढं पुरे.`, billsLater: 'भाडं किंवा हप्ता नंतर चालेल. खाली जोडा, किंवा कधीही सांगा.',
   each: 'दर महिन्याला', rest: 'बाकी', left: (n) => `हे सगळं दिल्यावर ${n} उरतात.`, out: (n) => `खर्चाआधीच ${n} जातात.`, only: 'ठीक आहे. महिना पगाराच्या दिवसापासून मोजू.', short: (n) => `हे पगारापेक्षा ${n} जास्त आहे.`,
   part: { rent: 'भाडं', family: 'घर', emi: 'हप्ता', sip: 'गुंतवणूक', insurance: 'विमा' },

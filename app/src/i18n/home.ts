@@ -8,7 +8,7 @@ const en = {
   over: (d: Date) => `over for ${monthName(d, 'en-IN')}`,
   plan: (d: Date) => `for ${monthName(d, 'en-IN')}`,
   /** Under the month's total while the start of the month is missing. */
-  starting: 'To start with, across these budgets. Tap one to change it.',
+  starting: 'My first guess, split across these budgets. Tap one to change it.',
   /** How the money is going against the month. */
   pace: { on: 'Month on track', fast: 'Spending fast', over: 'Over budget' },
   /** The same for one budget. */
@@ -40,7 +40,7 @@ const hi: HomeCopy = {
   left: 'इस महीने बाकी',
   over: (d) => `${monthName(d, 'hi-IN')} में ज़्यादा`,
   plan: (d) => `${monthName(d, 'hi-IN')} के लिए`,
-  starting: 'शुरुआत के लिए, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
+  starting: 'यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
   pace: { on: 'महीना सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
   budgetPace: { on: 'सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
   leftOn: (d) => `${longDate(d, 'hi-IN')} को बाकी थे`,
@@ -64,7 +64,7 @@ const mrCopy: HomeCopy = {
   left: 'या महिन्यात बाकी',
   over: (d) => `${mr(monthName(d, 'mr-IN'), 'मध्ये')} जास्त`,
   plan: (d) => mr(monthName(d, 'mr-IN'), 'साठी'),
-  starting: 'सुरुवातीला, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
+  starting: 'हा पहिला अंदाज आहे, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
   pace: { on: 'महिना नीट चाललाय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
   budgetPace: { on: 'नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
   leftOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} बाकी होते`,

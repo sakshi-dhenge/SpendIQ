@@ -61,7 +61,7 @@ const en = {
   row: {
     waiting: 'checking',
     ready: 'price found',
-    fees: (n: number) => `${rupees(n)} of it is fees`,
+    fees: (n: number) => `includes ${rupees(n)} in fees`,
     free: 'free delivery',
     noFees: 'fees not shown',
     missing: (items: string) => `no ${items}`,

@@ -135,8 +135,8 @@ export default function Helper() {
             return (
               <OpenRow
                 key={r.key} first={!i} title={title} note={off ? t.page.paused : t.page.every(r.everyDays)} open={open === r.key} onPress={toggle(r.key)}
-                // The surface above already says these are due, so here it is said in ink.
-                right={off ? undefined : <T size="small" w={due ? 'm' : 'r'} color={due ? c.ink : c.sub}>{first(due ? t.page.now : t.page.next(dueDay(r.inDays, next, lang)))}</T>}>
+                // The card above already says these are due.
+                right={off || (due && basket) ? undefined : <T size="small" w={due ? 'm' : 'r'} color={due ? c.ink : c.sub}>{first(due ? t.page.now : t.page.next(dueDay(r.inDays, next, lang)))}</T>}>
                 <View style={{ flexDirection: 'row', paddingBottom: 16 }}><Chip label={off ? t.page.again : t.page.stopLabel(title)} onPress={() => { jobs.follow(r.key, off); setOpen(undefined); }} /></View>
               </OpenRow>
             );

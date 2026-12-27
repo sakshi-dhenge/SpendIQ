@@ -30,7 +30,7 @@ const en = {
       action: 'Decide',
     },
     debit: {
-      why: 'Renews tomorrow',
+      why: 'Likely to renew tomorrow',
       title: (merchant: string, n: number) => `${merchant}, ${rupees(n)}.`,
       /** Said only when the phone knows. `days` counts whole days, 0 for today. */
       opened: (days: number) =>
@@ -183,7 +183,7 @@ const hi: CoachCopy = {
       action: 'तय करें',
     },
     debit: {
-      why: 'कल रिन्यू होगा',
+      why: 'शायद कल रिन्यू होगा',
       title: (m, n) => `${m}, ${rupees(n)}`,
       opened: (d) =>
         d < 1 ? 'इसे आज ही खोला था।' : d === 1 ? 'आख़िरी बार कल खोला था।' : `इस फ़ोन पर आख़िरी बार ${d < 14 ? `${d} दिन` : d < 60 ? `${Math.floor(d / 7)} हफ़्ते` : `${Math.floor(d / 30)} महीने`} पहले खोला था।`,
@@ -323,7 +323,7 @@ const mrCopy: CoachCopy = {
       action: 'ठरवा',
     },
     debit: {
-      why: 'उद्या रिन्यू होईल',
+      why: 'बहुतेक उद्या रिन्यू होईल',
       title: (m, n) => `${m}, ${rupees(n)}`,
       opened: (d) =>
         d < 1 ? 'हे आजच उघडलं होतं.' : d === 1 ? 'शेवटचं काल उघडलं होतं.' : `या फोनवर शेवटचं ${d < 14 ? `${d} दिवसांपूर्वी` : d < 60 ? `${Math.floor(d / 7)} आठवड्यांपूर्वी` : `${Math.floor(d / 30)} महिन्यांपूर्वी`} उघडलं होतं.`,

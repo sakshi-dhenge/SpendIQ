@@ -71,11 +71,11 @@ export default function More() {
       </Section>
 
       <Section label={p.how}>
-        <Row first icon="clock" {...p.pay} onPress={go('/setup?step=2')} />
+        <Row first icon="globe" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
+        <Row icon="clock" {...p.pay} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" {...say.permissions} onPress={go('/setup?step=5')} />
         <Row icon="message" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
-        <Row icon="globe" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
       </Section>
 
       {/* The sample tools are for looking around, so they wait behind one row. */}

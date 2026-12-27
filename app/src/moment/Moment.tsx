@@ -72,6 +72,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const [words, setWords] = useState(0);
   /** What was changed after the choice: money sent to the goal, or lent by another budget. */
   const [also, setAlso] = useState<string>();
+  /** What came from another budget after buying, in words. */
+  const [moved, setMoved] = useState<string>();
   const [choosing, setChoosing] = useState(false);
   const alive = useRef(true);
   const own = useNoteHere(start ? undefined : categoryId);
@@ -463,12 +465,12 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         : makeRoom({ item: it.item, amount: it.amount, categoryId: cat.id, on: t }, { categories, spends: spends.filter((x) => x.id !== step.id), watches: [] }, t);
       const moves = room?.verdict === 'room' ? room.steps.filter((x) => x.do === 'move') : [];
       const lender = moves.length === 1 ? categories.find((x) => x.id === moves[0].from) : undefined;
-      title = <Title>{copy.enjoy}</Title>;
+      title = <Title>{also && moved ? moved : copy.enjoy}</Title>;
       strip = ticks(state.left, 0, true);
       below = (
         <>
           <Note>{has}</Note>
-          {lender ? <NightButton kind="light" label={copy.coverFrom(nameIn(profile.lang, lender))} onPress={() => andAlso(cat.id, moves)} /> : null}
+          {lender ? <NightButton kind="light" label={copy.coverFrom(moves[0].amount, nameIn(profile.lang, lender))} onPress={() => { setMoved(stepLine(moves[0], categories, profile.lang).title); andAlso(cat.id, moves); }} /> : null}
           {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, <NightButton flex={1.4} label={copy.done} kind={lender ? 'dark' : 'light'} onPress={leave} />)}
         </>
       );

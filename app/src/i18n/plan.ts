@@ -23,7 +23,7 @@ const en = {
   movedOne: (n: number, from: W) => `${rupees(n)} moved from ${from.name}`,
   moveNote: (leaves: number) => `${rupees(leaves)} stays there`,
   hold: (item: string, date: string) => `${item} can wait till ${date}`,
-  holdNote: 'I’ll tell you when it fits',
+  holdNote: 'I’ll tell you when there’s room',
   /** `what` is a whole phrase, "for dinner", so that no language has to bend a word it doesn't know. */
   aside: (n: number, what: string) => `${rupees(n)} set aside ${what}`,
   /** `name` for a person, who keeps the capital they were given. */
@@ -98,7 +98,7 @@ const hi: PlanCopy = {
   movedOne: (n, from) => `${rupees(n)} ${from.budgetOf} से लिए`,
   moveNote: (leaves) => `वहाँ ${rupees(leaves)} रहेंगे`,
   hold: (item, date) => `${item} ${date} तक रुक सकते हैं`,
-  holdNote: 'जब सही लगेगा, बता देंगे',
+  holdNote: 'बजट में जगह होते ही बता देंगे',
   aside: (n, what) => `${what} ${rupees(n)} अलग`,
   forItem: (item) => `${item} के लिए`,
   doIt: 'कर दीजिए',
@@ -161,7 +161,7 @@ const mrCopy: PlanCopy = {
   movedOne: (n, from) => `${rupees(n)} ${from.budgetOf}मधून घेतले`,
   moveNote: (leaves) => `तिथे ${rupees(leaves)} राहतील`,
   hold: (item, date) => `${item} ${mr(date, 'पर्यंत')} थांबू शकतात`,
-  holdNote: 'योग्य वेळ आली की सांगू',
+  holdNote: 'बजेटमध्ये जागा झाली की सांगू',
   aside: (n, what) => `${what} ${rupees(n)} वेगळे`,
   forItem: (item) => mr(item, 'साठी'),
   doIt: 'करून टाका',

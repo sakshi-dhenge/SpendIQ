@@ -113,7 +113,7 @@ test('someone who joins partway through a month is asked for the start of it, an
 test('the day before a charge, the card names it, says when it was last opened if known, and offers both choices', () => {
   const lead = (x: Partial<Ledger>) => nowCards({ ...l, ...x }, at('08:30'))[0];
   const card = lead({ opened: { videostreaming: new Date('2026-11-21T21:00:00') } });
-  assert.deepEqual([card.why, card.title, card.body, card.charge?.asking], ['Renews tomorrow', 'Video streaming, ₹299.', 'You last opened it on this phone 5 weeks ago.', false]);
+  assert.deepEqual([card.why, card.title, card.body, card.charge?.asking], ['Likely to renew tomorrow', 'Video streaming, ₹299.', 'You last opened it on this phone 5 weeks ago.', false]);
   assert.doesNotMatch(lead({}).body, /opened/);
   assert.ok(nowCards(l, new Date('2026-12-25T08:30:00')).every((k) => k.kind !== 'debit'));
 });

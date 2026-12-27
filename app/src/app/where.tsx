@@ -38,7 +38,7 @@ export default function WherePage() {
       {rows.length ? (
         <View style={{ gap: 12, paddingTop: 16 }}>
           <SplitBar rows={rows} />
-          {budgeted < all ? <T size="small" color={c.sub}>{say.budgets(budgeted)}</T> : null}
+          {budgeted < all ? <T size="small" color={c.sub}>{say.outside(all - budgeted)}</T> : null}
         </View>
       ) : <T color={c.sub}>{say.none}</T>}
       {/* What was just moved, and the way back. It closes its own gap once it is undone. */}
