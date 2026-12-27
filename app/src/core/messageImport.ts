@@ -1,17 +1,15 @@
 import { arrivalFromMessage, orderFromMessage, refundFromMessage, spendFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
-import { sortedAgain } from './learned.ts';
+import { NOBODY, payeeKey, sortedAgain } from './learned.ts';
 import { knownPayee } from './merchants.ts';
-import { mergeSpends } from './money.ts';
+import { mergeSpends, type Payment } from './money.ts';
 import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
 import { paidOf } from './share.ts';
-import { plain } from './subscriptions.ts';
 import type { Spend } from './types.ts';
 
 const DAY = 86_400_000;
 export const FIRST_READ_DAYS = 90;
 /** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
 export const READER = 2;
-const READ_AGAIN_DAYS = 35;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -30,12 +28,12 @@ export type MessageLedger = {
 const time = (s: Spend) => Date.parse(s.at);
 const newest = (rows: Spend[]) => rows.reduce<Spend | undefined>((a, b) => (a && time(a) >= time(b) ? a : b), undefined);
 const sameShop = (a: string, b: string) => {
-  const [x, y] = [a, b].map((m) => plain(knownPayee(m)?.name ?? m));
-  return x !== '' && x !== 'unknown payee' && x === y;
+  const [x, y] = [a, b].map((m) => payeeKey(knownPayee(m)?.name ?? m));
+  return x !== '' && x !== NOBODY && x === y;
 };
 
-/** Whether the person changed anything about a payment. Then it stays, whatever the message says. */
-const touched = (s: Spend) => s.needsReview === false || !!s.shared || !!s.planned;
+/** Whether the person changed anything about a payment, or gave its receipt. Then it stays, whatever the message says. */
+const touched = (s: Payment) => s.needsReview === false || !!s.shared || !!s.planned || !!s.matchedIds?.length;
 
 const REFUND_DAYS = 60;
 /** The shop and the bank can both tell of one refund, some days apart. */
@@ -77,19 +75,19 @@ function settling(messages: Message[]) {
 /** Puts right what an older reader made of these messages: names it misread, and payments that weren't spending. */
 function readBetter(messages: Message[]) {
   const now = new Map<string, Spend>();
-  const gone: string[] = [];
+  const gone = new Set<string>();
   for (const m of messages) {
     const s = spendFromMessage(m);
     if (s) now.set(s.id, s);
-    else gone.push(`sms-${m.at}-`);
+    else gone.add(String(m.at));
   }
-  const from = (id: string) => gone.some((start) => id.startsWith(start));
   return (rows: Spend[]) => rows
-    .filter((s) => s.source !== 'sms' || now.has(s.id) || touched(s) || !from(s.id))
+    .filter((s) => s.source !== 'sms' || now.has(s.id) || touched(s) || !gone.has(s.id.split('-')[1]))
     .map((s) => {
       const better = s.source === 'sms' ? now.get(s.id) : undefined;
+      if (!better) return s;
       // What they decided about a repeating charge is kept under its name.
-      return better && better.merchant !== s.merchant && !s.repeats ? { ...s, merchant: better.merchant } : s;
+      return { ...s, ...(better.card && { card: true as const }), ...(!s.repeats && { merchant: better.merchant }) };
     });
 }
 
@@ -102,7 +100,7 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   if (!allowed()) return undefined;
   const last = Math.min(ledger().messagesReadAt, now);
   const again = last > 0 && ledger().readBy !== READER;
-  const messages = await read(Math.max(Math.min(last - OVERLAP, again ? now - READ_AGAIN_DAYS * DAY : now), now - FIRST_READ_DAYS * DAY));
+  const messages = await read(Math.max(Math.min(last - OVERLAP, again ? 0 : now), now - FIRST_READ_DAYS * DAY));
   if (!allowed()) return undefined;
 
   const settled = settling(messages);

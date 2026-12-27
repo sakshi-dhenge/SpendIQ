@@ -184,6 +184,7 @@ function payeeIn(text: string, patterns = PAYEES): string {
 
 const LITE_TOP_UP = /\b(?:to|into|in|for|towards|load(?:ed)?)\s+(?:your |the )?upi[- ]?lite\b|\bupi[- ]?lite\b.{0,24}\b(?:top[- ]?up|load(?:ed)?|recharged?)\b/i;
 const CASH = /\bwithdrawn\b|\bcash wdl\b|\batm\b.*\b(?:wdl|withdrawal)\b/i;
+const BY_CARD = /\bspent\b|\b(?:card|pos|ecom)\b/i;
 const REPEATS = /\bauto[- ]?pay\b|\be?-?mandate\b|\bumrn\b|\bstanding instruction\b|\bnach\b/i;
 
 /**
@@ -195,11 +196,11 @@ const MOVED: [Moved, RegExp][] = [
   ['card bill', /\b(?:credit ?card|cc) (?:bill|dues|outstanding|payment|autopay)\b|\bdues on\b.*\bcredit ?card\b|\b(?:towards|for) (?:(?!on\b|at\b|using\b|from\b|via\b)[\w.]+ ){0,4}credit ?card\b/],
   ['own account', /\bown (?:bank )?(?:a\/?c|acct|account)\b|\bto self\b|\bself credited\b|\b(?:ppf|ssy|nps)\b/],
   ['wallet', /^(?!.*fastag).*(?:\b(?:to|into|towards|for) (?:(?!from\b|using\b|via\b|with\b)\w+ ){0,3}wallet\b|\b(?:wallet|pay balance) (?:load|top[- ]?up|recharge))/],
-  ['invested', /\b(?:fixed|recurring|term) deposit|\be?-?fd\b|\brd (?:a\/?c|account|instal)|\bmutual funds?\b|\bsip\b|\bclearing corp|\b(?:zerodha|groww|upstox|angel ?one|kuvera|indmoney)\b|\bbroking\b/],
+  ['invested', /\b(?:fixed|recurring|term) deposit|\be?-?fd\b|\brd (?:a\/?c|account|instal)|\bmutual funds?\b|\bsip\b|\bclearing corp|\b(?:zerodha|groww|upstox|angel ?one|kuvera|indmoney)\b|(?<!\binsurance )\bbroking\b/],
 ];
 const CARD_BILL_PAYEE = /^(?:cred(?: ?club)?|sbi ?cards?(?: ?(?:and|&) ?pay\w*)?|onecard|amex|american ?express)$|\bcredit ?card\b/i;
 /** Paid by card or UPI, whether or not the bank joined the name: "Kotak Securities Lim", "Zerodhabrokingltd". */
-const INVESTED_PAYEE = /^(?:zerodha|groww(?!e)|upstox|angelone|kuvera|indmoney)|securities|broking|clearingcorp|mutualfund/;
+const INVESTED_PAYEE = /^(?:zerodha|groww(?!e)|upstox|angelone|kuvera|indmoney)|^(?!.*insurance).*(?:securities|broking)|clearingcorp|mutualfund/;
 
 function movedTo(text: string, merchant: string): Moved | undefined {
   if (LITE_TOP_UP.test(text)) return 'wallet';
@@ -259,6 +260,7 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
       amount,
       source: 'sms',
       ...(ref && { ref }),
+      ...(BY_CARD.test(payment) && { card: true as const }),
       ...(REPEATS.test(payment) && { repeats: true }),
     },
     ...(moved && { moved }),
@@ -294,7 +296,8 @@ export function refundFromMessage({ from, text, at }: Message): Refund | undefin
   const merchant = payeeIn(said, BACK_FROM);
   if (!BACK.test(line) && !(/\b(?:credited|received)\b/.test(line) && !/\bdebited\b|\bcredit card\b|\bcash ?back\b/.test(line) && !shopFrom(from) && knownPayee(merchant))) return undefined;
   const ref = refIn(said);
-  return { at, amount, merchant: placeOf(merchant)?.name ?? merchant, ...(ref && { ref }) };
+  const place = placeOf(merchant);
+  return { at, amount, merchant: place?.sure ? place.name : merchant, ...(ref && { ref }) };
 }
 
 /** Money that arrived in an account of theirs. With the reference of a payment, it is that same money. */

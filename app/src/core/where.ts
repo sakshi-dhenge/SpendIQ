@@ -1,4 +1,4 @@
-import { placeFor, placeOf, type Kind } from './merchants.ts';
+import { NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
 import { inMonth } from './money.ts';
 import { plain } from './subscriptions.ts';
 import type { Category, Spend } from './types.ts';
@@ -62,7 +62,8 @@ export function splitOf(spends: Spend[], categories: Category[], now: Date): Spl
   for (const s of spends) {
     if (s.source === 'plan' || s.repeats || s.amount <= 0 || !inMonth(s.at, now)) continue;
     const at = placeFor(s);
-    const id = categories.some((c) => c.id === s.categoryId) ? s.categoryId : (at && BUDGET[at.kind]) ?? looseOf(s) ?? 'unsorted';
+    const none = s.categoryId === NO_BUDGET && s.needsReview === false;
+    const id = categories.some((c) => c.id === s.categoryId) ? s.categoryId : (!none && at && BUDGET[at.kind]) || (looseOf(s) ?? (none ? 'local' : 'unsorted'));
     const name = at?.name ?? (s.merchant.trim() || 'Unknown payee');
     const places = groups.get(id) ?? new Map<string, SplitPlace>();
     groups.set(id, places);

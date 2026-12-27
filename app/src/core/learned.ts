@@ -12,7 +12,7 @@ export const payeeKey = (merchant: string) => plain(merchant).replaceAll(' ', ''
 
 /** Payments read from somewhere, so `merchant` is a payee. In what the person told us it is the thing they bought. */
 const READ = new Set<Spend['source']>(['sms', 'statement', 'upi_lite', 'receipt']);
-const NOBODY = 'unknownpayee';
+export const NOBODY = 'unknownpayee';
 
 /** Two payments to "Unknown payee" can be two shops, and one person can be paid for many things. */
 export function isOnePayee(s: Pick<Spend, 'merchant' | 'place' | 'source'>): boolean {
@@ -20,8 +20,11 @@ export function isOnePayee(s: Pick<Spend, 'merchant' | 'place' | 'source'>): boo
   return READ.has(s.source) && !['', NOBODY].includes(payeeKey(s.merchant)) && kind !== 'person' && kind !== 'cash';
 }
 
-/** People are paid by UPI and never by card, so a UPI name with nothing of a shop in it stays on the phone. */
-const maybePerson = (s: Spend) => !placeFor(s) && /^\d{12}$/.test(s.ref ?? '');
+/** People are paid by UPI or bank transfer and never by card, so without a card a name with nothing of a shop in it stays on the phone. */
+const maybePerson = (s: Spend) => !placeFor(s) && (s.source === 'sms' ? !s.card || /^\d{12}$/.test(s.ref ?? '') : /^\d{12}$/.test(s.ref ?? ''));
+
+/** The person chose a budget for this one payment. An answer about its shop doesn't change it. */
+export const chosenAlone = (s: Spend) => s.needsReview === false && s.place?.by !== 'you';
 
 /** This month's payees that nothing has placed yet, largest first. People, cash and payees without a name aren't asked about. */
 export function leftOver(spends: Spend[], now: Date): { merchant: string; total: number; count: number }[] {
@@ -52,7 +55,7 @@ export function withLearned(rows: Spend[], book: LearnedBook): Spend[] {
   let changed = false;
   const out = rows.map((s) => {
     const known = isOnePayee(s) ? book[payeeKey(s.merchant)] : undefined;
-    if (!known?.kind || (known.by === 'ai' && (s.place?.by === 'you' || placeOf(s.merchant)?.sure))) return s;
+    if (!known?.kind || (known.by === 'you' && chosenAlone(s)) || (known.by === 'ai' && (s.place?.by === 'you' || placeOf(s.merchant)?.sure))) return s;
     // AI may choose a budget only while nobody has.
     const open = known.by === 'ai' && s.needsReview && s.categoryId === NO_BUDGET;
     const categoryId = known.by === 'you' ? known.categoryId ?? s.categoryId : open ? budgetOfKind(known.kind) : s.categoryId;

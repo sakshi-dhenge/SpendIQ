@@ -4,6 +4,7 @@ import { useAbout } from '../../state/about.ts';
 import { useDid } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useNotes } from '../../state/notes.ts';
+import { usePlaces } from '../../state/places.ts';
 import { useQuestion } from '../../state/question.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useStore } from '../../state/store.ts';
@@ -11,7 +12,7 @@ import { useStore } from '../../state/store.ts';
 /** Where a person's own month waits while they look at the sample one. */
 const MINE = 'spendiq-mine';
 /** The main store first: the others clear themselves when it changes, so they are put back after it. */
-const STORES = [useStore, useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useNotes];
+const STORES = [useStore, useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useNotes, usePlaces];
 type Saved = [key: string, bytes: string | null][];
 
 const write = (saved: Saved) => Promise.all(saved.map(([key, bytes]) => (bytes === null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, bytes))));
@@ -33,6 +34,8 @@ export async function comeBack(): Promise<boolean> {
   const raw = await AsyncStorage.getItem(MINE);
   if (!raw) return false;
   const saved: Saved = JSON.parse(raw);
+  // What they taught the sample must be gone before their own payments load, or it would be used on them.
+  usePlaces.setState({ learned: {}, asked: [] });
   await write(saved);
   await useStore.persist.rehydrate();
   // Leaving the sample made the other stores empty themselves and save that, so their bytes go back a second time.

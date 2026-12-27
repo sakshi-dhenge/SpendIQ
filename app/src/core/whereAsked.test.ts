@@ -51,4 +51,6 @@ test('the split covers every rupee once: a chosen budget wins, the name comes ne
   assert.equal(rows.reduce((n, r) => n + r.total, 0), 14260 + 400 + 250 + 9000 + 300 + 70);
   assert.deepEqual([of('health').total, of('food').total, of('shopping').total, of('local').places[0].name], [400, 5160 + 250, 2350 + 300, 'Asha Salon']);
   assert.deepEqual([rows.at(-1)!.id, rows.at(-1)!.total], ['unsorted', 9950]);
+  // Taken out of every budget by the person, it doesn't come back under Food.
+  assert.deepEqual(splitOf([buy('Zomatocybs', 500, { needsReview: false })], seedCategories, NOW).map((r) => r.id), ['local']);
 });

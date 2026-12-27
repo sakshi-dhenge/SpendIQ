@@ -24,7 +24,7 @@ const p = () => usePlaces.getState();
 const open = () => server.wake.forEach((f) => f('active'));
 const settled = () => new Promise((r) => setTimeout(r, 5));
 let n = 0;
-const pay = (merchant: string, extra: Partial<Spend> = {}): Spend => ({ id: `p${++n}`, at: new Date().toISOString(), merchant, amount: 100 + n, categoryId: 'other', source: 'sms', needsReview: true, ...extra });
+const pay = (merchant: string, extra: Partial<Spend> = {}): Spend => ({ id: `p${++n}`, at: new Date().toISOString(), merchant, amount: 100 + n, categoryId: 'other', source: 'sms', card: true, needsReview: true, ...extra });
 const row = (id: string) => s().spends.find((x) => x.id === id)!;
 
 beforeEach(() => {
@@ -32,6 +32,7 @@ beforeEach(() => {
   s().finishSetup(true);
   s().leaveDemo();
   s().finishSetup(false);
+  s().setReadMessages(true);
   server.sent = [];
   server.answer = async (names) => names.includes('Zoravia') ? [{ said: 'Zoravia', name: 'Zoravia Kitchen', kind: 'eating_out' }, { said: 'Never sent', name: 'X', kind: 'store' }] : [];
 });
@@ -92,6 +93,23 @@ test('one correction covers the payee’s other payments, but a person’s only 
   assert.deepEqual(p().learned, {});
 });
 
+test('an answer about one payment leaves others they had sorted alone, and no name is sent once reading is off', async () => {
+  const [mine, open, moved] = [pay('Zoravia', { categoryId: 'groceries', needsReview: false }), pay('Zoravia'), pay('Zoravia')];
+  s().importSpends([mine, open, moved]);
+  const undo = s().recategorise(moved.id, 'shopping');
+  assert.deepEqual([mine, open, moved].map((r) => row(r.id).categoryId), ['groceries', 'shopping', 'shopping']);
+  undo();
+  // Moving the shop itself moves all of it.
+  p().teach('Zoravia', { categoryId: 'food' });
+  assert.deepEqual([mine, open, moved].map((r) => row(r.id).categoryId), ['food', 'food', 'food']);
+  await settled();
+  server.sent = [];
+  s().setReadMessages(false);
+  s().importSpends([pay('Brevantia')]);
+  await settled();
+  assert.deepEqual(server.sent, []);
+});
+
 test('a place can be moved to any budget or to none, and it sticks', () => {
   const [a, b, x, old] = [pay('Swiggy', { categoryId: 'food', needsReview: undefined }), pay('Marutitextilesdev', { categoryId: 'shopping' }), pay('Rakesh Gupta'), pay('Rakesh Gupta', { at: '2026-01-05T12:00:00' })];
   s().importSpends([a, b, x, old]);
@@ -140,4 +158,21 @@ test('a better reader reads the last weeks again: card bills go, names are put r
   await importMessages(useStore.getState, read);
   assert.equal(s().spends, after);
   assert.ok(asked[0] < at && asked[1] > at);
+});
+
+test('an update puts all 90 days right and never drops a real payment: an insurance broker, a receipt, a refund under a joined name', async () => {
+  const from = 'VM-HDFCBK-S';
+  const days = (n: number) => Date.now() - n * 86_400_000;
+  const card = (name: string, amount: number, at: number) => ({ from, at, text: `Spent Rs.${amount} On HDFC Bank Card 1234 At ${name}` });
+  const bill = { from, at: days(70), text: 'Sent Rs.18400.00 from HDFC Bank A/C *1234 to CREDCLUB.' };
+  const insured = card('ABC INSURANCE BROKING', 2400, days(3));
+  const invested = card('KOTAK SECURITIES LIM', 5000, days(4));
+  const trip = card('RAJTRAVELS', 420, days(2));
+  const back = { from, at: days(1), text: 'Alert! Rs. 420.00 refunded by RAJTRAVELS on 26/DEC/2026 & adjusted against HDFC Bank Credit Card 1234' };
+  const old = (m: typeof bill, merchant: string, amount: number, extra = {}) => ({ id: `sms-${m.at}-${amount}`, at: new Date(m.at).toISOString(), merchant, amount, categoryId: 'other', source: 'sms' as const, needsReview: true, ...extra });
+  useStore.setState({ readMessages: true, messagesReadAt: Date.now() - 60_000, readBy: undefined, spends: [
+    old(bill, 'Credclub', 18400), old(insured, 'Abc Insurance Broking', 2400), old(invested, 'Kotak Securities Lim', 5000, { matchedIds: ['receipt:r1'] }), old(trip, 'Rajtravels', 420),
+  ] });
+  await importMessages(useStore.getState, async (since) => [bill, insured, invested, trip, back].filter((m) => m.at > since));
+  assert.deepEqual(s().spends.map((x) => [x.merchant, x.amount]), [['Abc Insurance Broking', 2400], ['Kotak Securities Lim', 5000], ['Rajtravels', 0]]);
 });

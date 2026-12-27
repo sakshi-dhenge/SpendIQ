@@ -26,6 +26,8 @@ export type Spend = {
   source: SpendSource;
   /** Bank or UPI reference. The same reference from two sources is one spend. */
   ref?: string;
+  /** The bank says a card was used, so the payee is a shop and not a person. */
+  card?: true;
   needsReview?: boolean;
   repeats?: boolean;
   /** Bought together: what was paid, and how many shared it. `amount` is then only their part. */

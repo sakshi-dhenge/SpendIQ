@@ -41,8 +41,9 @@ export const seedSpends: Spend[] = [
     categoryId,
     amount,
     source: SOURCES[i % SOURCES.length],
+    ...(SOURCES[i % SOURCES.length] === 'sms' && { card: true as const }),
     ...(item && { item }),
-    needsReview: merchant === 'Sweet shop',
+    ...(merchant === 'Sweet shop' && { needsReview: true }),
     // Three flatmates bought this one together, so 580 is one part of it.
     ...(d === 19 && merchant === 'BigBasket' && { shared: { paid: 1740, people: 3 } }),
   })),

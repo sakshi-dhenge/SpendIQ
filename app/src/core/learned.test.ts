@@ -6,7 +6,7 @@ import type { Spend } from './types.ts';
 
 const now = new Date('2026-12-24T15:00:00');
 const pay = (merchant: string, amount: number, extra: Partial<Spend> = {}): Spend =>
-  ({ id: `${merchant}-${amount}`, at: '2026-12-10T12:00:00', merchant, amount, categoryId: 'other', source: 'sms', needsReview: true, ...extra });
+  ({ id: `${merchant}-${amount}`, at: '2026-12-10T12:00:00', merchant, amount, categoryId: 'other', source: 'sms', card: true, needsReview: true, ...extra });
 
 test('only names nothing could place are left over, and never a person', () => {
   const rows = [
@@ -14,6 +14,8 @@ test('only names nothing could place are left over, and never a person', () => {
     pay('Swiggy', 900), pay('Green Medicals', 900), pay('Rakesh Gupta', 900), pay('ATM cash', 900), pay('Unknown payee', 900),
     // By UPI this could be a friend.
     pay('Krunesh Vartolia', 900, { ref: '634512345678' }),
+    // So could someone paid by bank transfer.
+    pay('Krunesh Vartolia', 900, { card: undefined }),
     pay('Birthday thing', 900, { source: 'moment' }), pay('Zoravia', 900, { source: 'plan' }), pay('Zoravia', 900, { repeats: true }),
     pay('Zoravia', 900, { at: '2026-11-10T12:00:00' }), pay('Placed Already', 900, { place: { name: 'Placed', kind: 'store', by: 'ai' } }),
   ];
@@ -29,6 +31,9 @@ test('AI fills what is open. It never moves a sure brand or a budget the person 
   assert.deepEqual([brand.categoryId, brand.place], ['food', undefined]);
   const rows = [open, chosen, brand];
   assert.equal(withLearned(rows, book), rows);
+  // One payment they sorted alone keeps its budget when the shop is given another.
+  const shop = { zoravia: { ...ai, categoryId: 'groceries', by: 'you' as const } };
+  assert.deepEqual(withLearned([pay('Zoravia', 1), chosen], shop).map((s) => s.categoryId), ['groceries', 'shopping']);
 });
 
 test('the person’s word beats AI and the rules, and keeps the better name', () => {

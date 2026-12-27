@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { isOnePayee, leftOver, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
+import { chosenAlone, isOnePayee, leftOver, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
 import type { Kind } from '../core/merchants.ts';
 import { inMonth } from '../core/money.ts';
 import { coach } from '../services/coach.ts';
@@ -21,9 +21,10 @@ type State = Data & {
   sort(): Promise<number>;
   /**
    * One answer covers every payment to this payee, past and future. For a person, or a payee without a name, it covers this
-   * month's only. `categoryId: 'other'` means no budget. Returns what takes it back.
+   * month's only. `categoryId: 'other'` means no budget. When the answer was about one payment, `just` is its id, and others
+   * they had already sorted one by one stay where they put them. Returns what takes it back.
    */
-  teach(merchant: string, to: { categoryId: string; kind?: Kind }): () => void;
+  teach(merchant: string, to: { categoryId: string; kind?: Kind }, just?: string): () => void;
 };
 
 const empty: Data = { learned: {}, asked: [] };
@@ -43,7 +44,9 @@ function settle() {
 
 function unasked(): string[] {
   const seen = new Set(usePlaces.getState().asked);
-  return leftOver(useStore.getState().spends, now()).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m)));
+  const { spends, readMessages, demo } = useStore.getState();
+  // Names from messages are looked up only while they let us read messages.
+  return leftOver(readMessages || demo ? spends : spends.filter((s) => s.source !== 'sms'), now()).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m)));
 }
 
 /** What is known about payees beyond the rules. It stays on this phone. */
@@ -78,14 +81,17 @@ export const usePlaces = create<State>()(
         set({ busy: false });
         return placed;
       },
-      teach: (merchant, { categoryId, kind }) => {
+      teach: (merchant, { categoryId, kind }, just) => {
         const key = payeeKey(merchant);
         const { spends, categories } = useStore.getState();
         const same = spends.filter((s) => payeeKey(s.merchant) === key && s.source !== 'plan');
         const before = new Map(same.map((s) => [s.id, s]));
         const had = get().learned[key];
         if (same.length ? same.some(isOnePayee) : isOnePayee({ merchant, source: 'sms' })) {
-          set((s) => ({ learned: { ...s.learned, [key]: lesson(merchant, categoryId, categories.find((c) => c.id === categoryId)?.icon, kind, had) } }));
+          const known = lesson(merchant, categoryId, categories.find((c) => c.id === categoryId)?.icon, kind, had);
+          set((s) => ({ learned: { ...s.learned, [key]: known } }));
+          const alone = new Set(same.filter((s) => isOnePayee(s) && (just ? s.id === just : chosenAlone(s))).map((s) => s.id));
+          if (alone.size && known.kind) useStore.setState((s) => ({ spends: s.spends.map((x) => (alone.has(x.id) ? { ...x, categoryId, needsReview: false, place: { name: known.name, kind: known.kind!, by: 'you' as const } } : x)) }));
           settle();
         }
         const only = new Set(same.filter((s) => !isOnePayee(s) && !s.repeats && inMonth(s.at, now())).map((s) => s.id));
@@ -101,7 +107,7 @@ export const usePlaces = create<State>()(
   ),
 );
 
-onRecategorise((s, categoryId) => (isOnePayee(s) ? usePlaces.getState().teach(s.merchant, { categoryId }) : undefined));
+onRecategorise((s, categoryId) => (isOnePayee(s) ? usePlaces.getState().teach(s.merchant, { categoryId }, s.id) : undefined));
 
 /** New payments get what is already known, and AI is asked about the rest. */
 function arrived() {

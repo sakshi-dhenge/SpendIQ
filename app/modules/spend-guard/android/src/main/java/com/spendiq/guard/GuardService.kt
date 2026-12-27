@@ -67,11 +67,11 @@ class GuardService : Service() {
         Intent.ACTION_TIME_TICK, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED,
         Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_USER_PRESENT -> {
           if (intent.action == Intent.ACTION_TIME_TICK && !power.isInteractive) return
+          startPolling()
           val current = config?.widget()
           if (intent.action == Intent.ACTION_TIME_TICK && current == lastWidget) return
           lastWidget = current
           BudgetWidget.refresh(context, config)
-          if (intent.action == Intent.ACTION_USER_PRESENT) startPolling()
           live.refresh(config)
           if (intent.action != Intent.ACTION_TIME_TICK) overlay.refresh(config)
         }
@@ -143,16 +143,19 @@ class GuardService : Service() {
     return START_STICKY
   }
 
-  private fun unlocked() = power.isInteractive && !lock.isKeyguardLocked
-
   private fun startPolling() {
-    if (!running || polling?.isActive == true || !unlocked()) return
+    if (!running || polling?.isActive == true || !power.isInteractive) return
     polling = scope.launch {
       // Usage events can arrive after their timestamp. Overlap reads, but consume each resume once.
       // The first read reaches further back: after Android kills us, the watched app may open while we restart.
       var lastResume = System.currentTimeMillis() - LOOK_BACK_MS
       try {
-        while (isActive && unlocked()) {
+        while (isActive && power.isInteractive) {
+          // The phone can still call itself locked when it says the person is back, so wait here instead of giving up.
+          if (lock.isKeyguardLocked) {
+            delay(250)
+            continue
+          }
           val now = System.currentTimeMillis()
           if (lastResume > now) lastResume = now - 2000L
           val start = maxOf(lastResume + 1, now - LOOK_BACK_MS)
@@ -162,7 +165,7 @@ class GuardService : Service() {
             }
             if (start < now) usage.queryEvents(start, now) else null
           }
-          if (!unlocked()) break
+          if (lock.isKeyguardLocked) continue
           val event = UsageEvents.Event()
           while (events?.hasNextEvent() == true && events.getNextEvent(event)) {
             if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
