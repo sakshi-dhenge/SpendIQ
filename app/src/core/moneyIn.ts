@@ -1,5 +1,5 @@
 import type { BillKind, Noticed, Tell } from './about.ts';
-import { MONEY, moneyText, paidAt, sameMessage, spendFromMessage, type Message } from './bankMessages.ts';
+import { MONEY, moneyText, paidAt, spendFromMessage, type Message } from './bankMessages.ts';
 import { knownPayee } from './merchants.ts';
 import { dayKey } from './money.ts';
 import { mustPay, upcoming } from './repeats.ts';
@@ -206,9 +206,11 @@ export function noticeMoney(messages: Message[], now: Date): MoneyNoticed {
   const past = messages.filter((m) => m.at <= now.getTime());
   const credits = past.flatMap((m) => creditFromMessage(m) ?? []);
   const paid: Paid[] = [];
+  const seen = new Set<string>();
   for (const m of past) {
     const spend = spendFromMessage(m);
-    if (!spend || paid.some((p) => sameMessage(p.spend, spend) || (p.spend.ref && p.spend.ref === spend.ref))) continue;
+    if (!spend || seen.has(spend.ref ?? spend.id)) continue;
+    seen.add(spend.ref ?? spend.id);
     const text = plain(moneyText(m) ?? '');
     const byCard = /\bcard\b/.test(text);
     const said = kindBy(SAID, text);

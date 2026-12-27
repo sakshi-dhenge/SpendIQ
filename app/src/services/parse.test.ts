@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePurchase, readAmount, routeQuestion } from './parse.ts';
+import { parsePurchase, readAmount } from './parse.ts';
+import { routeQuestion } from './route.ts';
 
 const cats = [{ id: 'food', name: 'Food' }, { id: 'shopping', name: 'Shopping' }, { id: 'groceries', name: 'Groceries' }, { id: 'travel', name: 'Travel' }];
 

@@ -4,6 +4,7 @@ import type { Spend } from './types.ts';
 
 /** One message as it arrived. An SMS today; an email receipt has the same three parts. */
 export type Message = {
+  rowId?: string;
   /** An SMS header such as "VM-HDFCBK-S", or an email address. */
   from: string;
   text: string;
@@ -201,7 +202,7 @@ export function moneyText({ from, text }: Message): string | undefined {
 }
 
 /** The payment a bank message reports, or nothing when no money left or we can't be sure. */
-export function spendFromMessage({ from, text, at }: Message): Spend | undefined {
+export function spendFromMessage({ rowId, from, text, at }: Message): Spend | undefined {
   if (!fromBusiness(from)) return undefined;
   const said = before(text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' '), HELP);
   const amount = amountOut(said.replace(/\s+/g, ' ').toLowerCase());
@@ -210,7 +211,7 @@ export function spendFromMessage({ from, text, at }: Message): Spend | undefined
   const payment = before(said, BALANCE);
   return {
     // The same message read twice gets the same id.
-    id: `sms-${at}-${amount}`,
+    id: `sms-${at}-${amount}${rowId ? `-row-${rowId}` : ''}${ref ? `-${ref}` : ''}`,
     at: paidAt(payment, at),
     ...whoFor(payment),
     amount,
@@ -219,16 +220,3 @@ export function spendFromMessage({ from, text, at }: Message): Spend | undefined
     ...(REPEATS.test(payment) && !LITE_TOP_UP.test(payment) && { repeats: true }),
   };
 }
-
-export const MINUTE = 60_000;
-export const gap = (a: Spend, b: Spend) => new Date(a.at).getTime() - new Date(b.at).getTime();
-const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-
-/** A bank sometimes sends two messages for one payment. Two payments have two references. */
-export const sameMessage = (a: Spend, b: Spend) => {
-  if (a.source !== 'sms' || b.source !== 'sms') return false;
-  if (a.id === b.id) return true;
-  if ((a.ref && b.ref) || a.amount !== b.amount || Math.abs(gap(a, b)) > 5 * MINUTE) return false;
-  const [x, y] = [plain(a.merchant), plain(b.merchant)];
-  return x.includes(y) || y.includes(x);
-};

@@ -6,7 +6,7 @@ import { now } from '../state/store.ts';
 import { liveCoach } from './live.ts';
 import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
-import { routeOffline } from './route.ts';
+import { routesOffline } from './route.ts';
 import type { Coach, Said } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -18,13 +18,12 @@ const textOf = (s: Said, fallback: string) => (s.kind === 'text' ? s.text : fall
 const mock: Coach = {
   mode: 'mock',
   async understand(said, lang, cats) {
-    await pause(450);
     return parsePurchase(textOf(said, SAMPLE[lang]), cats);
   },
   async route(said, _lang, cats) {
-    await pause(450);
     const heard = textOf(said, 'How far is my goal?');
-    return { heard, route: routeOffline(heard, cats) };
+    const [route, ...more] = routesOffline(heard, cats);
+    return { heard, route, more };
   },
   async answer(said) {
     return { heard: textOf(said, ''), answer: null };

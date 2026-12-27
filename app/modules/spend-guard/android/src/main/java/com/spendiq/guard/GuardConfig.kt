@@ -19,6 +19,7 @@ internal data class Pill(
   val title: String,
   val detail: String,
   val action: String,
+  val typeAction: String,
   val fraction: Float,
   val icon: String,
   val warning: Boolean
@@ -45,14 +46,15 @@ internal class GuardConfig(json: String) {
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
       }.timeInMillis
       val index = ((midnight - from) / 86_400_000.0).roundToInt()
-      return days.getOrNull(index.coerceIn(0, maxOf(0, days.lastIndex))).orEmpty()
+      return days.getOrNull(index).orEmpty()
     }
 
   private fun pillsOf(budgets: JSONObject) = budgets.keys().asSequence().associateWith { id ->
     val p = budgets.getJSONObject(id)
     Pill(
       p.getString("text"), p.getString("label"),
-      p.getString("short"), p.getString("title"), p.getString("detail"), p.getString("action"),
+      if (p.getString("tone") == "over") config.optString("over", "Over") else p.getString("short"),
+      p.getString("title"), p.getString("detail"), p.getString("action"), config.optString("typeAction", "Type it"),
       p.getDouble("fraction").coerceIn(0.0, 1.0).toFloat(),
       p.getString("icon"), p.getString("tone") != "ok"
     )

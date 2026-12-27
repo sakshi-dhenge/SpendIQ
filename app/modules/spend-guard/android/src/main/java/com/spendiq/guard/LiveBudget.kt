@@ -15,6 +15,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import java.util.Calendar
 import kotlin.math.roundToInt
 
 /**
@@ -29,8 +30,11 @@ internal class LiveBudget(private val context: Context) {
     @ChecksSdkIntAtLeast(api = 36)
     fun supported() = Build.VERSION.SDK_INT >= 36
     @ChecksSdkIntAtLeast(api = 36)
-    fun allowed(context: Context) = supported() &&
-      NotificationManagerCompat.from(context).run { areNotificationsEnabled() && canPostPromotedNotifications() }
+    fun available(context: Context) = supported() && NotificationManagerCompat.from(context).run {
+      areNotificationsEnabled() && getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    fun allowed(context: Context) = available(context) && NotificationManagerCompat.from(context).canPostPromotedNotifications()
   }
 
   private val manager = requireNotNull(context.getSystemService(NotificationManager::class.java))
@@ -47,20 +51,28 @@ internal class LiveBudget(private val context: Context) {
         setShowBadge(false)
       }
     )
-    fun card(buying: Boolean) = PendingIntent.getActivity(
-      context, if (buying) 1 else 0,
+    fun card(buying: Boolean = false, typing: Boolean = false) = PendingIntent.getActivity(
+      context, if (typing) 2 else if (buying) 1 else 0,
       Intent().setClassName(context, MOMENT_ACTIVITY)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying),
+        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying).putExtra("typing", typing),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val color = if (pill.warning) 0xffb35c00.toInt() else 0xff111413.toInt()
-    manager.notify(ID, NotificationCompat.Builder(context, CHANNEL)
+    val midnight = Calendar.getInstance().apply {
+      add(Calendar.DATE, 1)
+      set(Calendar.HOUR_OF_DAY, 0)
+      set(Calendar.MINUTE, 0)
+      set(Calendar.SECOND, 0)
+      set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val remaining = (midnight - System.currentTimeMillis()).coerceAtLeast(1L)
+    val builder = NotificationCompat.Builder(context, CHANNEL)
       .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon)))
       .setContentTitle(pill.title)
       .setContentText(pill.detail)
       .setShortCriticalText(pill.short)
-      .setRequestPromotedOngoing(true)
+      .setVisibility(NotificationCompat.VISIBILITY_SECRET)
       .setOngoing(true)
       .setStyle(NotificationCompat.ProgressStyle()
         .addProgressSegment(NotificationCompat.ProgressStyle.Segment(100).setColor(color))
@@ -69,10 +81,20 @@ internal class LiveBudget(private val context: Context) {
       .setShowWhen(false)
       .setOnlyAlertOnce(true)
       .setCategory(NotificationCompat.CATEGORY_STATUS)
-      .setContentIntent(card(buying = false))
+      .setContentIntent(card())
       .addAction(0, pill.action, card(buying = true))
-      .setTimeoutAfter(forMillis)
-      .build())
+      .addAction(0, pill.typeAction, card(typing = true))
+      .setTimeoutAfter(if (forMillis > 0) minOf(forMillis, remaining) else remaining)
+    if (allowed(context)) {
+      try {
+        manager.notify(ID, builder.setRequestPromotedOngoing(true).build())
+        showing = pkg
+        return
+      } catch (_: SecurityException) {
+        // Permission may have changed since the check. The ordinary alert needs no promotion.
+      }
+    }
+    manager.notify(ID, builder.setRequestPromotedOngoing(false).setSilent(true).build())
     showing = pkg
   }
 

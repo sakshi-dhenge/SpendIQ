@@ -24,7 +24,7 @@ internal fun Context.hasUsageAccess() =
   ) == AppOpsManager.MODE_ALLOWED
 
 /** Either the phone draws the budget for us, or we may draw over other apps. */
-internal fun Context.canShowBudget() = LiveBudget.allowed(this) || Settings.canDrawOverlays(this)
+internal fun Context.canShowBudget() = LiveBudget.available(this) || Settings.canDrawOverlays(this)
 
 private const val USAGE_KEPT_MS = 2 * 365 * 86_400_000L
 
@@ -92,7 +92,8 @@ class SpendGuardModule : Module() {
       check(context.guardPrefs().edit().putString(CONFIG, json).commit()) { "Cannot save guard config" }
     }
 
-    AsyncFunction("start") {
+    AsyncFunction("start") { enable: Boolean ->
+      if (!enable && !context.guardPrefs().getBoolean(ENABLED, true)) return@AsyncFunction
       check(context.hasUsageAccess() && context.canShowBudget()) { "Grant usage access and a way to show the budget first" }
       check(context.guardPrefs().contains(CONFIG)) { "Configure the guard before starting" }
       ContextCompat.startForegroundService(context, Intent(context, GuardService::class.java))
@@ -113,9 +114,10 @@ class SpendGuardModule : Module() {
       val config = GuardConfig(requireNotNull(context.guardPrefs().getString(CONFIG, null)))
       val pkg = config.watched.entries.firstOrNull { it.value == categoryId }?.key ?: context.packageName
       dismissPreview()
-      if (LiveBudget.allowed(context)) {
+      val pill = config.pills[categoryId] ?: return@AsyncFunction
+      if (LiveBudget.available(context)) {
         // Phones hide an app's own live updates while it is open, so step aside to let the person see it.
-        LiveBudget(context).show(pkg, categoryId, config.pills.getValue(categoryId), forMillis = 20_000)
+        LiveBudget(context).show(pkg, categoryId, pill, forMillis = 20_000)
         appContext.currentActivity?.moveTaskToBack(true)
       } else {
         preview = PillWindow(context).also { it.show(pkg, categoryId, config) }

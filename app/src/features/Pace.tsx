@@ -1,10 +1,10 @@
-import * as Haptics from 'expo-haptics';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { useMemo, useState } from 'react';
-import { Platform, View, type GestureResponderEvent } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { shortDate } from '../core/format.ts';
+import { rupees, shortDate } from '../core/format.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { T } from '../ui/kit.tsx';
+import { feedback, T, useDayDrag } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 
 const H = 92;
@@ -26,51 +26,47 @@ export function Pace({ daily, limit, days, now, onRead }: { daily: number[]; lim
   const day = at ?? last;
   const value = day <= last ? daily[day] : Math.round(spent + ((limit - spent) * (day - last)) / Math.max(1, days - last));
   const gap = Math.round((limit * day) / days) - value;
-  const read = (d: number) => {
-    if (d === at) return;
-    if (Platform.OS !== 'web') void Haptics.selectionAsync();
+  const read = (d: number, previous: number) => {
+    if (previous >= 0 && (previous > last) !== (d > last)) feedback('tick');
     setAt(d);
+  };
+  const adjust = (d: number) => {
+    read(d, day);
     const v = d <= last ? daily[d] : Math.round(spent + ((limit - spent) * (d - last)) / Math.max(1, days - last));
     onRead?.({ day: d, left: limit - v, ahead: d > last });
   };
-  const rest = () => {
+  const pan = useDayDrag(w, days, 1, read, () => {
     setAt(null);
     onRead?.();
-  };
-  const move = (e: GestureResponderEvent) => read(Math.max(1, Math.min(days, Math.round((e.nativeEvent.locationX / w) * days))));
+  });
   return (
     <View>
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={t.label(value, on(day), gap)}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => read(Math.max(1, Math.min(days, day + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
-        onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={move}
-        onResponderMove={move}
-        onResponderRelease={rest}
-        onResponderTerminate={rest}
-        style={{ height: H + 8, justifyContent: 'center' }}>
-        <View pointerEvents="none">
-          <Svg width={w} height={H} style={{ overflow: 'visible' }}>
-            <Path d={`M0 ${y(0)} L${w} ${y(limit)}`} stroke={c.sub} strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" fill="none" />
-            {pts.length > 1 ? <Path d={`M0 ${H - 4} L${pts.join(' L')} L${x(last)} ${H - 4} Z`} fill={c.ink} opacity={0.06} /> : null}
-            {pts.length > 1 ? <Path d={`M${pts.join(' L')}`} fill="none" stroke={c.ink} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" /> : null}
-            {at !== null ? <Line x1={x(day)} x2={x(day)} y1={0} y2={H - 4} stroke={c.step} strokeWidth={1.5} /> : null}
-            <Circle cx={x(day)} cy={y(value)} r={at !== null ? 6.5 : 5} fill={day > last ? c.card : c.ink} stroke={day > last ? c.ink : c.card} strokeWidth={2.5} />
-          </Svg>
+      <GestureDetector gesture={pan} touchAction="pan-y">
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={t.label(value, on(day), gap)}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => adjust(Math.max(1, Math.min(days, day + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+          onLayout={(e) => setW(e.nativeEvent.layout.width)}
+          style={{ height: H + 8, justifyContent: 'center' }}>
+          <View pointerEvents="none">
+            <Svg width={w} height={H} style={{ overflow: 'visible' }}>
+              <Path d={`M0 ${y(0)} L${w} ${y(limit)}`} stroke={c.sub} strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" fill="none" />
+              {pts.length > 1 ? <Path d={`M0 ${H - 4} L${pts.join(' L')} L${x(last)} ${H - 4} Z`} fill={c.ink} opacity={0.06} /> : null}
+              {pts.length > 1 ? <Path d={`M${pts.join(' L')}`} fill="none" stroke={c.ink} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" /> : null}
+              {at !== null ? <Line x1={x(day)} x2={x(day)} y1={0} y2={H - 4} stroke={c.step} strokeWidth={1.5} /> : null}
+              <Circle cx={x(day)} cy={y(value)} r={at !== null ? 6.5 : 5} fill={day > last ? c.card : c.ink} stroke={day > last ? c.ink : c.card} strokeWidth={2.5} />
+            </Svg>
+          </View>
         </View>
-      </View>
+      </GestureDetector>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
         <T size="tiny" color={c.sub}>{shortDate(on(at === null ? 1 : day), lang)}</T>
         <T size="tiny" color={at === null ? c.sub : c.ink} w={at === null ? 'r' : 's'}>
           {at === null ? t.gap(gap) : day > last ? t.ahead(value) : t.spent(value)}
         </T>
-        <T size="tiny" color={c.sub}>{shortDate(on(days), lang)}</T>
+        <T size="tiny" color={c.sub}>{at === null ? shortDate(on(days), lang) : `${rupees(limit - value)} ${copy.left}`}</T>
       </View>
     </View>
   );

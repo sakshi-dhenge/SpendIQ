@@ -9,7 +9,7 @@ import { clock, dueDay, monthName, onDate } from '../core/format.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import type { Lang, Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
-import { routeQuestion } from '../services/parse.ts';
+import { routeQuestion } from '../services/route.ts';
 import { screenCopy } from './screens.ts';
 import { categoryWords } from './words.ts';
 

@@ -27,6 +27,6 @@ struct GuardConfig: Decodable {
   var today: [String: Pill] {
     let midnight = Calendar.current.startOfDay(for: .now).timeIntervalSince1970 * 1000
     let index = Int(((midnight - from) / 86_400_000).rounded())
-    return days.isEmpty ? [:] : days[min(max(index, 0), days.count - 1)]
+    return days.indices.contains(index) ? days[index] : [:]
   }
 }

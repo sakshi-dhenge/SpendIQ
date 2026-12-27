@@ -34,7 +34,7 @@ export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false }
   const ring = useAnimatedStyle(() => ({ opacity: 1 - wide.value }));
   const round = 2 * Math.PI * R;
   return (
-    <Tap accessibilityLabel={data.label} onPress={onPress}>
+    <Tap style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={data.label} onPress={onPress}>
       <Animated.View style={[{ height: SMALL, borderRadius: SMALL / 2, backgroundColor: night.bg, overflow: 'hidden', alignItems: 'center' }, shell]}>
         <Animated.View style={[{ position: 'absolute', width: WIDE, height: SMALL, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, full]}>
           <Icon name={data.icon === 'other' ? 'target' : data.icon} size={20} color={tone} weight={2} />

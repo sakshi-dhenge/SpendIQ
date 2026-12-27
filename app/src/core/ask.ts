@@ -1,17 +1,26 @@
 import { coachCopy } from '../i18n/coach.ts';
+import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 import type { Category, Goal, Lang, Skip, Spend } from './types.ts';
-import { afford, dayIn } from './afford.ts';
+import { planCopy, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees } from './format.ts';
-import { categoryState, countable, goalState, hasGoal, missingStart, monthState } from './money.ts';
+import type { Watch } from './jobs.ts';
+import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
+import { categoryState, countable, dayKey, goalName, goalState, hasGoal, missingStart, monthState } from './money.ts';
 import { running, type Choices } from './repeats.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
 export type AskRoute =
   | { kind: 'goal' }
   | { kind: 'category_left'; categoryId: string }
-  /** "Can I afford a ₹1,200 dinner on Saturday?" The day is read from what they said. */
-  | { kind: 'afford'; amount: number; categoryId?: string }
+  /** "Dinner on the 31st, 1,200." The day is read on the phone, from what they said. */
+  | { kind: 'plan'; amount: number; categoryId?: string; item?: string; on?: string }
+  | { kind: 'move'; amount: number; from: string; to: string }
+  | { kind: 'spent'; period: Period; categoryId?: string }
+  /** "Stop telling me about food." A budget's id, or "goal". */
+  | { kind: 'quiet'; about: string }
+  /** "What did you do for me this week?" */
+  | { kind: 'did' }
   | { kind: 'top_category' }
   | { kind: 'today' }
   | { kind: 'next_debit' }
@@ -19,11 +28,41 @@ export type AskRoute =
   | { kind: 'shop' }
   | { kind: 'unknown' };
 
-export type AskAnswer = { headline: string; after: string; fraction: number; tone: 'saved' | 'low' | 'plain'; text: string };
+export type AskAnswer = { headline: string; after: string; fraction: number; tone: 'saved' | 'low' | 'plain'; text: string;
+  /** A plan to say yes to. */
+  plan?: Plan;
+  /** They asked for this outright, so it is done at once and can be undone. */
+  does?: { about: string; steps: Step[] };
+  hush?: string;
+  /** One line for each thing, when the answer is a list. */
+  lines?: string[];
+};
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[] };
 
-export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN', heard = ''): AskAnswer {
+/** From the first moment of a period to the first moment after it. Weeks start on Monday. */
+function span(p: Period, now: Date): [Date, Date] {
+  const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  const monday = d - ((now.getDay() + 6) % 7);
+  if (p === 'today') return [new Date(y, m, d), new Date(y, m, d + 1)];
+  if (p === 'yesterday') return [new Date(y, m, d - 1), new Date(y, m, d)];
+  if (p === 'this_week') return [new Date(y, m, monday), new Date(y, m, monday + 7)];
+  if (p === 'last_week') return [new Date(y, m, monday - 7), new Date(y, m, monday)];
+  return p === 'this_month' ? [new Date(y, m, 1), new Date(y, m + 1, 1)] : [new Date(y, m - 1, 1), new Date(y, m, 1)];
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** One change, in the person's language: what happens, and what it means for the other side. */
+export function stepLine(s: Step, categories: Category[], lang: Lang, done = false): { title: string; note: string } {
+  const say = planCopy[lang];
+  const words = (id: string) => categoryWords(lang, categories.find((c) => c.id === id) ?? categories[0]);
+  const day = (key: string) => { const d = new Date(`${key}T00:00:00`); return `${dayName(d, lang)}, ${longDate(d, lang)}`; };
+  if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves) };
+  if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
+  return { title: say.aside(s.amount, s.item ? say.forItem(s.item) : words(s.categoryId).for), note: day(s.on) };
+}
+
+export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
@@ -48,22 +87,58 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       text: s.left < 0 ? t.category.overText : s.perDay > 0 ? t.category.perDay(s.perDay) : t.category.none,
     };
   }
-  if (route.kind === 'afford') {
-    const c = l.categories.find((x) => x.id === route.categoryId);
-    const on = dayIn(heard, now).on ?? now;
-    const a = afford(route.amount, c, on, l, now);
-    const w = c && categoryWords(lang, c);
-    if (!a.later && missingStart(l, now)) return { headline: t.unsure.headline, after: '', fraction: 0, tone: 'plain', text: t.unsure.text };
-    const inDays = Math.round((new Date(on).setHours(12) - new Date(now).setHours(12)) / 86_400_000);
-    const when = inDays < 2 ? dueDay(inDays, on, lang) : t.afford.when(dayName(on, lang), longDate(on, lang));
-    if (a.left >= 0) return { headline: t.afford.yes, after: '', fraction: a.fraction, tone: 'plain', text: t.afford.leaves(when, a.left, a.perDay, w, a.later ? monthName(on, lang) : undefined) };
+  if (route.kind === 'plan') {
+    const c = l.categories.find((x) => x.id === route.categoryId) ?? l.categories.find((x) => x.id === 'shopping') ?? l.categories[0];
+    const on = route.on ? new Date(`${route.on}T00:00:00`) : now;
+    if (dayKey(on).slice(0, 7) === dayKey(now).slice(0, 7) && missingStart(l, now)) return { headline: t.unsure.headline, after: '', fraction: 0, tone: 'plain', text: t.unsure.text };
+    const p = makeRoom({ item: route.item ?? '', amount: route.amount, categoryId: c.id, on }, { categories: l.categories, spends: l.spends, watches: l.watches ?? [] }, now);
+    const w = categoryWords(lang, c);
+    const say = planCopy[lang];
+    const goal = hasGoal(l.goal) && p.verdict === 'room' ? ` ${say.goalStays(l.goal.name, longDate(goalState(l.goal, l.skips, now).arrivesOn, lang))}` : '';
+    const nextStart = longDate(new Date(now.getFullYear(), now.getMonth() + 1, 1), lang);
     return {
-      headline: t.afford.short(-a.left, w),
-      after: '',
-      fraction: 0,
-      tone: 'low',
-      text: a.from ? t.afford.cover(categoryWords(lang, a.from.category), a.from.leaves) : a.fitsFrom ? t.afford.waits(longDate(a.fitsFrom, lang)) : t.afford.never(a.limit, w),
+      headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict],
+      after: '', fraction: 0, tone: p.verdict === 'fits' || p.verdict === 'room' ? 'plain' : 'low', plan: p,
+      text: p.verdict === 'room' ? say.keeps(p.perDay, w) + goal
+        : p.verdict === 'waits' ? say.waitsText(p.short, nextStart)
+        : p.verdict === 'never' ? say.neverText(c.limit, w)
+        : say.leaves(p.left, p.perDay, w, p.later ? monthName(on, lang) : undefined),
     };
+  }
+  if (route.kind === 'move') {
+    const [from, to] = [route.from, route.to].map((id) => l.categories.find((x) => x.id === id)!);
+    const [v, w] = [from, to].map((x) => categoryWords(lang, x));
+    const [has, had] = [from, to].map((x) => categoryState(x, l.spends, now).left);
+    const say = planCopy[lang];
+    if (has < route.amount) return { headline: say.cantMove(Math.max(0, has), v), after: '', fraction: 0, tone: 'low', text: '' };
+    return {
+      headline: say.moved(route.amount, v, w), after: '', fraction: 0, tone: 'plain', text: say.movedText(had + route.amount, w, has - route.amount, v),
+      does: { about: to.id, steps: [{ do: 'move', from: from.id, to: to.id, amount: route.amount, leaves: has - route.amount }] },
+    };
+  }
+  if (route.kind === 'spent') {
+    const say = planCopy[lang];
+    const [from, to] = span(route.period, now);
+    const c = l.categories.find((x) => x.id === route.categoryId);
+    const all = l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to && (c ? x.categoryId === c.id : l.categories.some((k) => k.id === x.categoryId) && !x.repeats));
+    const top = [...all].sort((x, y) => y.amount - x.amount)[0];
+    return {
+      headline: rupees(all.reduce((n, x) => n + x.amount, 0)), after: say.spent(c && categoryWords(lang, c), say.periods[route.period]), fraction: 0, tone: 'plain',
+      text: say.spentText(all.length, all.length > 1 ? `${top.merchant}, ${rupees(top.amount)}` : undefined),
+    };
+  }
+  if (route.kind === 'did') {
+    const say = planCopy[lang];
+    const week = now.getTime() - 7 * 86_400_000;
+    const lines = (l.log ?? []).filter((d) => !d.undone && Date.parse(d.at) > week).flatMap((d) => d.steps.map((x) => stepLine(x, l.categories, lang, true).title)).reverse();
+    return lines.length
+      ? { headline: say.did.some(lines.length), after: '', fraction: 0, tone: 'plain', text: '', lines: lines.slice(0, 6) }
+      : { headline: say.did.none, after: '', fraction: 0, tone: 'plain', text: say.did.noneText };
+  }
+  if (route.kind === 'quiet') {
+    const c = l.categories.find((x) => x.id === route.about);
+    const say = planCopy[lang];
+    return { headline: say.hushed(c ? categoryWords(lang, c).inline : goalName(l.goal) ?? route.about), after: '', fraction: 0, tone: 'plain', text: say.hushedText, hush: route.about };
   }
   if (route.kind === 'today') {
     const m = monthState(l.categories, l.spends, now);

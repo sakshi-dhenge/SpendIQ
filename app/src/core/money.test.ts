@@ -111,3 +111,43 @@ test('a purchase is counted in days of its own budget', () => {
   const spent: Spend = { id: 'all', at: '2026-12-20T13:00:00', merchant: 'x', amount: 900, categoryId: 'food', source: 'voice' };
   assert.equal(weigh(100, food, [...seedSpends, spent], seedProfile, seedGoal, seedSkips, now).days, 0);
 });
+
+test('a receipt replay counts once, even after the receipt was matched to a bank row', () => {
+  const receipt = spend({ id: 'receipt', source: 'receipt' });
+  assert.equal(mergeSpends([receipt], [receipt]).ledger.length, 1);
+  const first = mergeSpends([spend({ ref: 'a' })], [receipt]);
+  assert.equal(mergeSpends(first.ledger, [{ ...receipt, merchant: 'Different OCR' }]).ledger.length, 1);
+});
+
+test('a reference found on a statement survives a later message with a different name', () => {
+  const receipt = spend({ source: 'receipt' });
+  const statement = spend({ source: 'statement', ref: 'a' });
+  const first = mergeSpends([receipt], [statement]);
+  assert.equal(first.ledger[0].ref, 'a');
+  assert.equal(receipt.ref, undefined);
+  assert.equal(mergeSpends(first.ledger, [spend({ ref: 'a', merchant: 'Other' })]).ledger.length, 1);
+});
+
+test('a later planned day uses its reservation instead of another daily share', () => {
+  const dinner = spend({ source: 'plan', categoryId: food.id, at: '2026-12-31T18:00:00', amount: 1200 });
+  const more = { ...food, limit: food.limit + 1060 };
+  const rows = [...seedSpends, dinner];
+  const m = categoryState(more, rows, now);
+  assert.deepEqual([m.left, m.daysToGo, m.perDay, todayState(more, rows, now).share], [700, 6, 140, 140]);
+  const second = { ...dinner, id: 'other', amount: 100 };
+  assert.equal(categoryState(more, [...rows, second], now).perDay, 120);
+  assert.equal(categoryState(more, [...rows, { ...second, at: '2027-01-01T18:00:00' }], now).perDay, 140);
+});
+
+test('an unfilled reservation never appears as historical spending', () => {
+  const plan = spend({ source: 'plan', categoryId: food.id, at: '2026-12-03T18:00:00', amount: 900 });
+  assert.deepEqual(cumulative([food], [plan], now), cumulative([food], [], now));
+});
+
+test('identical document rows without server ids keep their multiplicity on replay', () => {
+  const row = spend({ source: 'receipt', id: undefined });
+  const first = mergeSpends([], [row, row]);
+  assert.equal(first.added.length, 2);
+  assert.equal(new Set(first.added.map((s) => s.id)).size, 2);
+  assert.equal(mergeSpends(first.ledger, [row, row]).added.length, 0);
+});

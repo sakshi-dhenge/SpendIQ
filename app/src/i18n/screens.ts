@@ -44,7 +44,7 @@ const en = {
     spent: (n: number) => `${rupees(n)} spent`,
   },
   spend: {
-    from: { sms: 'from message', statement: 'from statement', upi_lite: 'from UPI Lite', receipt: 'from receipt', voice: 'from voice', manual: 'from typed', moment: 'from you told me' } as Record<Spend['source'], string>,
+    from: { sms: 'from message', statement: 'from statement', upi_lite: 'from UPI Lite', receipt: 'from receipt', voice: 'from voice', manual: 'from typed', moment: 'from you told me', plan: 'set aside' } as Record<Spend['source'], string>,
   },
   calendar: {
     spent: 'Spent',
@@ -308,7 +308,7 @@ const hi: ScreenCopy = {
     ahead: (n) => `पूरा खर्च करें तो ${rupees(n)}`,
     spent: (n) => `${rupees(n)} खर्च`,
   },
-  spend: { from: { sms: 'मैसेज से', statement: 'स्टेटमेंट से', upi_lite: 'UPI Lite से', receipt: 'बिल से', voice: 'बोलकर बताया', manual: 'टाइप किया', moment: 'आपने बताया' } },
+  spend: { from: { sms: 'मैसेज से', statement: 'स्टेटमेंट से', upi_lite: 'UPI Lite से', receipt: 'बिल से', voice: 'बोलकर बताया', manual: 'टाइप किया', moment: 'आपने बताया', plan: 'अलग रखा है' } },
   calendar: {
     spent: 'खर्च',
     skipped: 'छोड़कर बचाए',
@@ -568,7 +568,7 @@ const mrCopy: ScreenCopy = {
     ahead: (n) => `सगळे खर्च केले तर ${rupees(n)}`,
     spent: (n) => `${rupees(n)} खर्च`,
   },
-  spend: { from: { sms: 'मेसेजवरून', statement: 'स्टेटमेंटवरून', upi_lite: 'UPI Lite वरून', receipt: 'बिलावरून', voice: 'बोलून सांगितलं', manual: 'टाइप केलं', moment: 'तुम्ही सांगितलं' } },
+  spend: { from: { sms: 'मेसेजवरून', statement: 'स्टेटमेंटवरून', upi_lite: 'UPI Lite वरून', receipt: 'बिलावरून', voice: 'बोलून सांगितलं', manual: 'टाइप केलं', moment: 'तुम्ही सांगितलं', plan: 'वेगळे ठेवले' } },
   calendar: {
     spent: 'खर्च',
     skipped: 'सोडून वाचवले',

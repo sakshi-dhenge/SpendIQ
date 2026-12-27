@@ -8,7 +8,7 @@ const on26th = new Date('2026-12-26T21:00:00');
 function fixture(name: string, lang: Lang, category: string, limit: number, spent: number) {
   const pills = Object.fromEntries(seedCategories.map((c) => [c.id, pillFor(c, budgetState(limit, spent, on26th), { share: 140, spent: 0, left: 140 }, lang)]));
   const { label, detail } = pills[category];
-  return { name, category, label, detail, config: JSON.stringify({ from: 0, days: [pills] }) };
+  return { name, category, label, detail, config: JSON.stringify({ from: new Date().setHours(0, 0, 0, 0), days: [pills] }) };
 }
 
 console.log(JSON.stringify([

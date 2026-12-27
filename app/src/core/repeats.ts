@@ -32,7 +32,7 @@ const rhythmOf = (every: Every) => RHYTHMS.find((r) => r.every === every)!;
 
 const DAY = 86_400_000;
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const daysBetween = (a: Date, b: Date) => Math.round((midnight(b).getTime() - midnight(a).getTime()) / DAY);
+const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / DAY);
 const monthEnd = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 
 /** One step along a rhythm. `anchor` is the usual day of the month, so a charge on the 31st returns to it after February. */
@@ -128,12 +128,30 @@ function groups(spends: Spend[]) {
   return out;
 }
 
+type Detected = { key: string; service?: Service; plans: Plan[] };
+const detected = new WeakMap<Spend[], { from: number; until: number; charges: Detected[] }>();
+
+function recurring(spends: Spend[], today: Date) {
+  const saved = detected.get(spends);
+  if (saved && saved.from <= +today && +today < saved.until) return saved.charges;
+  let from = -Infinity, until = Infinity;
+  const past = spends.filter(s => {
+    if (s.source === 'plan') return false;
+    const day = +midnight(new Date(s.at));
+    if (day > +today) { until = Math.min(until, day); return false; }
+    from = Math.max(from, day);
+    return true;
+  });
+  const charges = groups(past.map(asPaid)).map(({ key, service, charges }) => ({ key, service, plans: plansIn(charges, service) }));
+  detected.set(spends, { from, until, charges });
+  return charges;
+}
+
 /** The next charge of every plan still running, soonest first. */
 export function upcoming(spends: Spend[], now: Date): Upcoming[] {
   const today = midnight(now);
-  return groups(spends.filter((s) => midnight(new Date(s.at)) <= today).map(asPaid))
-    .flatMap(({ key, service, charges }) => {
-      const plans = plansIn(charges, service);
+  return recurring(spends, today)
+    .flatMap(({ key, service, plans }) => {
       return plans.flatMap(({ chain, every }): Upcoming[] => {
         const r = rhythmOf(every);
         const last = chain.at(-1)!;

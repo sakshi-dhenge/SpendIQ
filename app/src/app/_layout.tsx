@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useEffect } from 'react';
+import { ReadError } from '../moment/ReadError.tsx';
+import { useSaved } from '../moment/saved.ts';
 import { startGuardSync } from '../guard/sync.ts';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,32 +16,26 @@ import { c } from '../ui/tokens.ts';
 /** Puts Home beneath whatever a link opens, so the budget card never sits over an empty page and closing it leads somewhere. */
 export const unstable_settings = { anchor: 'index' };
 
-/** Nothing is drawn until what the phone has saved is read back, or someone who has set up would see the first run flash by. */
-function useSaved() {
-  const [read, setRead] = useState(useStore.persist.hasHydrated() && useAbout.persist.hasHydrated());
-  useEffect(() => {
-    const check = () => setRead(useStore.persist.hasHydrated() && useAbout.persist.hasHydrated());
-    const stop = [useStore, useAbout].map((s) => s.persist.onFinishHydration(check));
-    check();
-    return () => stop.forEach((f) => f());
-  }, []);
-  return read;
-}
+const stores = [useStore.persist, useAbout.persist];
 
 export default function Layout() {
-  const [fonts, saved] = [useAppFonts(), useSaved()];
-  const ready = fonts && saved;
+  const fonts = useAppFonts();
+  const { status, retry } = useSaved(stores);
+  const ready = fonts && status === 'ready';
   useEffect(startGuardSync, []);
   useNudgeTaps(ready);
+  if (status === 'failed') return <ReadError retry={retry} />;
   if (!ready) return null;
   return (
-    <Stage>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
-        <Stack.Screen name="ask" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
-        <Stack.Screen name="moment" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
-      </Stack>
-      <NudgeBanner />
-    </Stage>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Stage>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
+          <Stack.Screen name="ask" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="moment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
+        </Stack>
+        <NudgeBanner />
+      </Stage>
+    </GestureHandlerRootView>
   );
 }

@@ -1,6 +1,5 @@
 import { monthName } from './format.ts';
-import { categoryState, dayKey, daysToGo, monthState } from './money.ts';
-import type { Category, Lang, Spend } from './types.ts';
+import type { Lang } from './types.ts';
 
 const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
@@ -34,46 +33,8 @@ export function dayIn(said: string, now: Date): { on?: Date; rest: string } {
       const on = new Date(y, month, date);
       return cut(i, 2, on < new Date(y, m, d) ? new Date(y + 1, month, date) : on);
     }
-    const tarikh = /^(tarikh|tareekh|तारीख|तारखे.*)$/.test(next);
+    const tarikh = /^(tarikh|tareekh|ko|la|तारीख|तारखे.*|को|ला)$/.test(next);
     if (date && date <= 31 && (tarikh || /\D$/.test(w))) return cut(i, tarikh ? 2 : 1, new Date(y, date < d ? m + 1 : m, date));
   }
   return { rest: said };
-}
-
-export type Afford = {
-  /** What the budget holds once it is bought. Below zero when it doesn't fit. */
-  left: number;
-  fraction: number;
-  /** For each day after the one it is bought on. 0 when none is left. */
-  perDay: number;
-  /** It is bought in a month that hasn't started, so it comes out of that month's budget. */
-  later: boolean;
-  /** Only when it doesn't fit: another budget with room for the rest. */
-  from?: { category: Category; leaves: number };
-  /** Only when it doesn't fit: the first day it would. */
-  fitsFrom?: Date;
-  limit: number;
-};
-
-/** What buying something would leave, in its own budget or in the whole month when it has none. */
-export function afford(amount: number, category: Category | undefined, on: Date, l: { categories: Category[]; spends: Spend[] }, now: Date): Afford {
-  const later = dayKey(on).slice(0, 7) !== dayKey(now).slice(0, 7);
-  const state = (c?: Category) => (c ? categoryState(c, later ? [] : l.spends, later ? on : now) : monthState(l.categories, later ? [] : l.spends, later ? on : now));
-  const s = state(category);
-  const left = s.left - amount;
-  // The day it is bought on is spent by the purchase itself.
-  const days = later ? daysToGo(new Date(on.getFullYear(), on.getMonth(), 1)) - 1 : s.daysToGo - 1;
-  const out: Afford = { left, later, limit: s.limit, fraction: s.limit > 0 ? Math.max(0, Math.min(1, left / s.limit)) : 0, perDay: days > 0 ? Math.max(0, Math.floor(left / days)) : 0 };
-  if (left >= 0) return out;
-  const room = category && l.categories
-    .filter((c) => c.id !== category.id && c.goal.kind === 'limit')
-    .map((c) => ({ category: c, leaves: state(c).left + left }))
-    // A budget that would run low itself has nothing to lend.
-    .filter((x) => x.leaves >= x.category.limit * 0.2)
-    .sort((a, b) => b.leaves - a.leaves)[0];
-  return {
-    ...out,
-    ...(room && { from: room }),
-    ...(!later && amount <= s.limit && { fitsFrom: new Date(now.getFullYear(), now.getMonth() + 1, 1) }),
-  };
 }

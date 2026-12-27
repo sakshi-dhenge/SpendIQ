@@ -20,7 +20,7 @@ export default function MomentScreen() {
     <View style={{ flex: 1 }}>
       <Pressable accessibilityLabel={copy.close} onPress={leave} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(243,244,243,.9)' }} />
       <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}>
-        {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} buying={buying === '1'} onClose={leave} /> : null}
+        {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} start={buying === '1' ? 'buy' : undefined} onClose={leave} /> : null}
       </View>
     </View>
   );

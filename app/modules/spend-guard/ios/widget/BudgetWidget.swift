@@ -10,7 +10,10 @@ struct SpendIQWidgets: WidgetBundle {
 struct BudgetLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: BudgetAttributes.self) { context in
-      LockScreenBudget(state: context.state)
+      Group {
+        if context.isStale { Expired().padding(16) }
+        else { LockScreenBudget(state: context.state) }
+      }
         .widgetURL(context.state.card())
         .activityBackgroundTint(.black)
         .activitySystemActionForegroundColor(.white)
@@ -19,35 +22,46 @@ struct BudgetLiveActivity: Widget {
       let pill = state.pill
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          CategoryIcon(pill: pill).font(.system(size: 22, weight: .semibold)).frame(maxHeight: .infinity)
+          if context.isStale { Expired() }
+          else { CategoryIcon(pill: pill).font(.system(size: 22, weight: .semibold)).frame(maxHeight: .infinity) }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          AmountLeft(pill: pill).frame(maxHeight: .infinity)
+          if !context.isStale { AmountLeft(pill: pill).frame(maxHeight: .infinity) }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(spacing: 12) {
-            // Both step down together, so a long pair never ends up in two sizes.
-            ViewThatFits(in: .horizontal) {
-              NameAndDetail(pill: pill, size: 15)
-              NameAndDetail(pill: pill, size: 14)
-              NameAndDetail(pill: pill, size: 13)
+          if !context.isStale {
+            VStack(spacing: 12) {
+              // Both step down together, so a long pair never ends up in two sizes.
+              ViewThatFits(in: .horizontal) {
+                NameAndDetail(pill: pill, size: 15)
+                NameAndDetail(pill: pill, size: 14)
+                NameAndDetail(pill: pill, size: 13)
+              }
+              ShareLeft(pill: pill)
+              BuyingButton(state: state)
             }
-            ShareLeft(pill: pill)
-            BuyingButton(state: state)
           }
         }
       } compactLeading: {
         // Symbols stand taller than digits of the same size, so this is what makes the two look equal.
-        CategoryIcon(pill: pill).font(.system(size: 13, weight: .semibold))
+        if context.isStale { Expired() }
+        else { CategoryIcon(pill: pill).font(.system(size: 13, weight: .semibold)) }
       } compactTrailing: {
         // Past its time, the island shrinks to the icon until the app can end it.
         if !context.isStale { ShortAmount(pill: pill) }
       } minimal: {
-        RingLeft(pill: pill, size: 23, symbol: true)
+        if context.isStale { Expired() }
+        else { RingLeft(pill: pill, size: 23, symbol: true) }
       }
       .widgetURL(state.card())
-      .keylineTint(pill.tint)
+      .keylineTint(context.isStale ? .white : pill.tint)
     }
+  }
+}
+
+private struct Expired: View {
+  var body: some View {
+    Image(systemName: "clock").foregroundStyle(.white).accessibilityLabel("SpendIQ")
   }
 }
 

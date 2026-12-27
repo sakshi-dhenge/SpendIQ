@@ -1,13 +1,11 @@
-import { dayIn } from '../core/afford.ts';
-import type { AskRoute } from '../core/ask.ts';
 import type { Intent } from '../core/types.ts';
 import type { CategoryHint } from './types.ts';
 
 const WORDS: Record<string, string[]> = {
-  food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'जेवण', 'बिर्याणी'],
-  shopping: ['shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
+  food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'खाण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'जेवण', 'बिर्याणी'],
+  shopping: ['शॉपिंग', 'shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
   groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा'],
-  travel: ['cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास'],
+  travel: ['सफ़र', 'सफर', 'cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास'],
 };
 
 // One row per decade, starting at zero. Slashes separate common spellings.
@@ -207,6 +205,14 @@ export function guessCategory(text: string, cats: CategoryHint[]): string | unde
   return cats.find((c) => WORDS[c.id]?.some(hit))?.id;
 }
 
+/** Words for a whole budget rather than a thing in it. */
+const GENERAL = /^(food|khan[ae]|खान[ेा]|खाण\S*|जेवण\S*|shopping|शॉपिंग\S*|grocer\S*|किराण\S*|किरान\S*|राशन|travel|सफ़र|प्रवास\S*)$/;
+/** The word that says what they mean to buy: "dinner". Nothing when they only named the budget. */
+export function itemIn(text: string, cats: CategoryHint[]): string | undefined {
+  const said = text.split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+  return said.find((w) => w.length > 2 && !GENERAL.test(w.toLowerCase()) && guessCategory(w, cats));
+}
+
 /** Offline reading of a typed or transcribed purchase. Used by the mock and as the live fallback. */
 export function parsePurchase(text: string, cats: CategoryHint[], fallbackCategory = cats[0].id): Intent {
   const item = tokens(text)
@@ -222,28 +228,4 @@ export function parsePurchase(text: string, cats: CategoryHint[], fallbackCatego
     amount: readAmount(text),
     categoryId: guessCategory(text, cats) ?? fallbackCategory,
   };
-}
-
-const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
-const SPENT = /\bspent\b|\bdid i\b|\bhave i\b|\blast\b|\bpast\b|kharch (kiya|hua|ho gaya)|pichh?l|खर्च (किया|हुआ|हो गया|केला|झाला)|पिछल|मागच्या|गेल्या/;
-/** What it would cost, with the day left out so that "on the 28th" isn't read as a price. */
-const priceIn = (text: string) => readAmount(dayIn(text, new Date()).rest);
-/** "Can I afford shoes for 3,000?" is about their own money, though it names something to buy. */
-export const asksToAfford = (text: string) => CAN_I.test(text.toLowerCase()) && priceIn(text) > 0;
-
-export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
-  const t = text.toLowerCase();
-  if (asksToAfford(text)) {
-    const categoryId = guessCategory(t, cats);
-    return { kind: 'afford', amount: priceIn(text), ...(categoryId && { categoryId }) };
-  }
-  if (/most|highest|sabse|zyada|सबसे|ज़्यादा|जास्त/.test(t)) return { kind: 'top_category' };
-  if (/goal|goa|trip|far|kitna door|गोवा|लक्ष्य|कितनी दूर|किती दूर|ध्येय/.test(t)) return { kind: 'goal' };
-  if (/leaves|debit|autopay|mandate|subscription|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
-  const categoryId = guessCategory(t, cats);
-  // A price for something they haven't bought yet, however they put it: "1200 ka dinner chalega?"
-  const amount = SPENT.test(t) ? 0 : priceIn(text);
-  if (amount) return { kind: 'afford', amount, ...(categoryId && { categoryId }) };
-  if (categoryId) return { kind: 'category_left', categoryId };
-  return /today|aaj|आज/.test(t) ? { kind: 'today' } : { kind: 'unknown' };
 }

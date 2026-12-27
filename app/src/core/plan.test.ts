@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { routesOffline, settle } from '../services/route.ts';
+import type { Lang } from './types.ts';
+import { answer, type AskAnswer, type AskRoute } from './ask.ts';
+import { sampleWatches } from './jobsSample.ts';
+import { dayKey } from './money.ts';
+import { makeRoom, type Step } from './plan.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
+import { dayIn } from './when.ts';
+
+const now = new Date(DEMO_NOW); // Saturday 26 December 2026, evening
+const l = { categories: seedCategories, spends: seedSpends, skips: seedSkips, goal: seedGoal, watches: sampleWatches };
+const hints = seedCategories.map(({ id, name }) => ({ id, name }));
+const hear = (said: string, last?: AskRoute) => routesOffline(said, hints).map((r) => settle(r, said, last, now, hints));
+const say = (said: string, lang: Lang = 'en-IN', last?: AskRoute): AskAnswer => {
+  const [route] = hear(said, last);
+  return answer(route as Exclude<AskRoute, { kind: 'shop' }>, l, now, lang);
+};
+const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : `${s.amount} on ${s.on}`);
+
+test('the day somebody means is read in all three languages, and never lies behind them', () => {
+  const on = (said: string) => { const d = dayIn(said, now).on; return d && dayKey(d); };
+  for (const said of ['dinner on Saturday', 'शनिवार को डिनर', 'शनिवारी जेवण', 'shanivar ko dinner', 'dinner on 2 January', '2 जनवरी को']) assert.equal(on(said), '2027-01-02', said);
+  for (const said of ['tomorrow', 'kal', 'कल', 'उद्या', 'on Sunday', 'on the 27th', '27 tarikh ko']) assert.equal(on(said), '2026-12-27', said);
+  for (const said of ['31 ko dinner', '31 को डिनर', '३१ ला जेवण', 'on the 31st']) assert.equal(on(said), '2026-12-31', said);
+  assert.equal(on('day after tomorrow'), '2026-12-28');
+  assert.equal(on('आज रात'), '2026-12-26');
+  assert.equal(on('next month'), '2027-01-01');
+  assert.equal(on('a 1200 dinner'), undefined);
+});
+
+test('making room moves the least that keeps the other days as they are, and names what gives way', () => {
+  const a = say('31 ko dosto ke saath dinner, 1200. Goa late nahi hona chahiye.');
+  assert.deepEqual(a.plan!.steps.map(brief), ['shopping>food 1060, keeps 590', 'headphones till 2027-01-01', '1200 on 2026-12-31']);
+  assert.equal(a.headline, 'Yes, with 2 changes.');
+  assert.match(a.text, /₹140 a day stays for food\. Goa trip stays on 17 February/);
+  // The other five days really do keep ₹140.
+  assert.equal(a.plan!.perDay, 140);
+  assert.equal(a.plan!.left, 700);
+});
+
+test('something that fits needs no change, and what falls in January is paid by January', () => {
+  const january = say('Can I afford a 1200 dinner on Saturday?');
+  assert.deepEqual([january.headline, january.plan!.verdict, january.plan!.steps.length], ['Yes, it fits.', 'fits', 1]);
+  assert.match(january.text, /₹4,800 for food in January, about ₹160 a day/);
+  assert.equal(say('Can I afford a 100 snack tomorrow?').plan!.verdict, 'fits');
+});
+
+test('it never raids savings or a budget that is nearly empty, and says so when nothing can give', () => {
+  // Food has ₹840 for six days, so it doesn't pay for a watch.
+  const watch = say('Should I buy a 3000 watch?');
+  assert.deepEqual([watch.plan!.verdict, watch.plan!.steps.length], ['waits', 0]);
+  assert.match(watch.text, /It fits from 1 January/);
+  assert.equal(say('Can I afford a dinner for 9000 tonight?').plan!.verdict, 'never');
+  const from = (c: string) => makeRoom({ item: '', amount: 900, categoryId: c, on: now }, l, now).steps.flatMap((s) => (s.do === 'move' ? [s.from] : []));
+  assert.ok(!from('travel').includes('groceries') && !from('travel').includes('food'));
+});
+
+test('two plans in one month are both kept', () => {
+  const plan = { id: 'p', at: '2026-12-31T18:00:00', merchant: 'Dinner', amount: 1200, categoryId: 'food', source: 'plan' as const };
+  const cats = seedCategories.map((c) => (c.id === 'food' ? { ...c, limit: c.limit + 1060 } : c.id === 'shopping' ? { ...c, limit: c.limit - 1060 } : c));
+  const p = makeRoom({ item: 'lunch', amount: 140, categoryId: 'food', on: new Date(2026, 11, 29) }, { categories: cats, spends: [...seedSpends, plan], watches: [] }, now);
+  assert.deepEqual([p.verdict, p.perDay], ['fits', 140]);
+});
+
+test('a follow-up keeps what was said before', () => {
+  const [first] = hear('Can I afford a 1200 dinner on the 31st?');
+  const [day] = hear('Aur 1 January ko?', first);
+  assert.deepEqual(day, { kind: 'plan', amount: 1200, categoryId: 'food', item: 'dinner', on: '2027-01-01' });
+  const [price] = hear('What about 800?', first);
+  assert.deepEqual(price, { ...first, amount: 800 });
+  const [spent] = hear('How much did I spend on food last week?');
+  assert.deepEqual(spent, { kind: 'spent', period: 'last_week', categoryId: 'food' });
+  assert.deepEqual(hear('and shopping?', spent)[0], { kind: 'spent', period: 'last_week', categoryId: 'shopping' });
+});
+
+test('several things in one sentence are all heard', () => {
+  assert.deepEqual(hear('How much is left for food and when does Netflix leave?').map((r) => r.kind), ['category_left', 'next_debit']);
+  assert.deepEqual(hear('Which shop is cheapest for milk, eggs and bread?').map((r) => r.kind), ['shop']);
+});
+
+test('money moves, past spending, silence and what was done can all be asked for', () => {
+  assert.deepEqual(hear('Move 500 from shopping to food')[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
+  assert.deepEqual(hear('add 500 to food, move it from shopping')[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
+  assert.deepEqual(hear('शॉपिंग से 500 खाने में डालो')[0], { kind: 'move', amount: 500, from: 'shopping', to: 'food' });
+  assert.deepEqual(say('Move 500 from shopping to food').does!.steps.map(brief), ['shopping>food 500, keeps 1150']);
+  assert.equal(say('Move 5000 from shopping to food').does, undefined);
+  assert.deepEqual(hear('Stop telling me about food at night')[0], { kind: 'quiet', about: 'food' });
+  assert.equal(hear('What did you do for me this week?')[0].kind, 'did');
+  const week = say('How much did I spend on food last week?');
+  assert.match(week.after, /on food last week/);
+  const sum = seedSpends.filter((s) => s.categoryId === 'food' && s.at >= '2026-12-14' && s.at < '2026-12-21').reduce((n, s) => n + s.amount, 0);
+  assert.equal(week.headline, `₹${sum.toLocaleString('en-IN')}`);
+});
+
+test('Hindi and Marathi get the same plan', () => {
+  for (const [said, lang] of [['31 को दोस्तों के साथ डिनर, 1200', 'hi-IN'], ['३१ ला मित्रांसोबत डिनर, १२००', 'mr-IN']] as const) {
+    const a = say(said, lang);
+    assert.equal(a.plan!.steps.length, 3, said);
+    assert.match(a.text, /₹140/);
+  }
+});
+
+test('shops still get the questions that are for them', () => {
+  assert.equal(hear('Running shoes under 4000')[0].kind, 'shop');
+  assert.equal(hear('Can I afford shoes for 3000?')[0].kind, 'plan');
+  assert.equal(hear('Can I order dinner?')[0].kind, 'category_left');
+});

@@ -12,7 +12,8 @@ export type Category = {
   goal: { kind: 'limit' } | { kind: 'save'; amount: number; usual: number };
 };
 
-export type SpendSource = 'sms' | 'statement' | 'upi_lite' | 'receipt' | 'voice' | 'manual' | 'moment';
+/** 'plan' is money set aside for a later day. The real payment takes its place. */
+export type SpendSource = 'sms' | 'statement' | 'upi_lite' | 'receipt' | 'voice' | 'manual' | 'moment' | 'plan';
 
 export type Spend = {
   id: string;

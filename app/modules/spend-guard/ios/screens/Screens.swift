@@ -50,7 +50,7 @@ final class Screens: XCTestCase {
     save("app-3-setup-end")
     tap(app, "Show me how it looks")
     XCUIDevice.shared.press(.home)
-    see("Food budget, ₹840 left")
+    see("Food budget, ₹140 for today")
     save("app-4-compact")
     expand()
     save("app-5-expanded")
@@ -98,6 +98,7 @@ final class Screens: XCTestCase {
     see(f.label)
     for seconds in stride(from: 60, through: 240, by: 60) {
       pause(58)
+      XCTAssertNil(first(springboard, [f.label, f.detail]))
       save("late-\(seconds)")
     }
   }
@@ -137,7 +138,7 @@ final class Screens: XCTestCase {
     choose("Play")
     save("shortcuts-after-play")
     describe(springboard, "shortcuts-after-play")
-    see("Food budget, ₹840 left")
+    see("Food budget, ₹140 for today")
     save("shortcuts-played")
 
     openSampleMonth()
@@ -149,7 +150,7 @@ final class Screens: XCTestCase {
     let icon = springboard.icons["Files"].firstMatch
     if icon.isHittable { icon.tap() } else { shop.activate() }
     // Not checked, because the simulator may never report that an app was opened. Look at the picture.
-    let shown = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "₹840")).firstMatch.waitForExistence(timeout: 30)
+    let shown = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "₹140")).firstMatch.waitForExistence(timeout: 30)
     save("shortcuts-shop-opened-\(shown ? "shown" : "not-shown")")
   }
 

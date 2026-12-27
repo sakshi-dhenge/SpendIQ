@@ -1,12 +1,11 @@
 import { fetch as streamed } from 'expo/fetch';
 import type { Answered } from '../core/aboutAnswer.ts';
-import type { AskRoute } from '../core/ask.ts';
 import type { ShopEvent, ShopResult } from '../core/shopping.ts';
 import type { Intent, Lang, Spend } from '../core/types.ts';
 import { playMp3, uploadPart } from '../voice/audio';
 import type { Playing } from '../voice/player.ts';
 import { phoneVoice } from './phoneVoice.ts';
-import type { CategoryHint, Coach, Said } from './types.ts';
+import type { Asked, CategoryHint, Coach, Said } from './types.ts';
 
 const HEAR_MS = 15_000;
 /** Understanding the words, then the slowest shop with its one retry. */
@@ -15,6 +14,14 @@ const SHOP_MS = 20_000;
 const READ_MS = 95_000;
 /** Past this, a slightly plainer voice now beats a better one late. */
 const VOICE_MS = 3500;
+/** The rest of the line is needed only once the first sentence has been heard. */
+const REST_MS = 6000;
+
+/** The first sentence and what follows it, so the first can be heard while the rest is still being made. */
+function inTwo(text: string): string[] {
+  const m = /^([^]*?(?<!\bRs)[.!?।])\s+(\S[^]*)$/.exec(text.trim());
+  return m ? [m[1], m[2]] : [text];
+}
 
 /** Our server, which holds the Sarvam key. It gets what was said or uploaded, and never the ledger. */
 export function liveCoach(url: string, token?: string): Coach {
@@ -48,19 +55,26 @@ export function liveCoach(url: string, token?: string): Coach {
   // Each new line, and each hush, ends whatever was being said or fetched before it.
   let turn = 0;
   let playing: Playing | undefined;
-  let fetching: AbortController | undefined;
+  let fetching: AbortController[] = [];
   const hush = () => {
     turn++;
-    fetching?.abort();
+    fetching.forEach((f) => f.abort());
+    fetching = [];
     playing?.stop();
-    fetching = playing = undefined;
+    playing = undefined;
     phoneVoice.hush();
+  };
+  /** Part of a line as an MP3. Nothing means the phone's own voice should say it. */
+  const voice = (text: string, lang: Lang, ms: number) => {
+    const abort = new AbortController();
+    fetching.push(abort);
+    return post('/v1/speak', JSON.stringify({ text, lang }), ms, async (r) => (r.status === 204 ? undefined : new Uint8Array(await r.arrayBuffer())), abort).catch(() => undefined);
   };
 
   return {
     mode: 'live',
     understand: async (said, lang, cats) => post('/v1/purchase', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Intent>),
-    route: async (said, lang, cats) => post('/v1/ask', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<{ heard: string; route: AskRoute }>),
+    route: async (said, lang, cats) => post('/v1/ask', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Asked>),
     answer: async (said, lang, asked) => post('/v1/answer', await saidForm(said, lang, { asked }), HEAR_MS, (r) => r.json() as Promise<Answered>),
     async shop(ask, lang, facts, onEvent) {
       const form = new FormData();
@@ -98,17 +112,20 @@ export function liveCoach(url: string, token?: string): Coach {
     async speak(text, lang) {
       hush();
       const mine = turn;
-      try {
-        fetching = new AbortController();
-        const mp3 = await post('/v1/speak', JSON.stringify({ text, lang }), VOICE_MS, async (r) => (r.status === 204 ? undefined : new Uint8Array(await r.arrayBuffer())), fetching);
+      const parts = inTwo(text).map((part, i) => ({ part, mp3: voice(part, lang, i ? REST_MS : VOICE_MS) }));
+      for (const { part, mp3 } of parts) {
+        const bytes = await mp3;
         if (mine !== turn) return;
-        if (!mp3?.length) return phoneVoice.speak(text, lang);
-        const started = await playMp3(mp3);
-        if (mine !== turn) return started.stop();
-        playing = started;
-        await started.done;
-      } catch {
-        if (mine === turn) await phoneVoice.speak(text, lang);
+        try {
+          if (!bytes?.length) throw new Error('No voice for this part');
+          const started = await playMp3(bytes);
+          if (mine !== turn) return started.stop();
+          playing = started;
+          await started.done;
+        } catch {
+          if (mine === turn) await phoneVoice.speak(part, lang);
+        }
+        if (mine !== turn) return;
       }
     },
     async readDocument(file, kind, cats) {

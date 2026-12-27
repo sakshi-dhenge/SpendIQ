@@ -1,6 +1,10 @@
+import * as Haptics from 'expo-haptics';
+import { usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { isLoaded } from 'expo-font';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import { useReducedMotion as useReducedAtLaunch } from 'react-native-reanimated';
+import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useReducedMotion as useReducedAtLaunch, useSharedValue } from 'react-native-reanimated';
 import type { CategoryIcon } from '../core/types.ts';
 import { rupees } from '../core/format.ts';
 import { Icon, type IconName } from './Icon.tsx';
@@ -23,6 +27,7 @@ const flat = (n: ReactNode): string => (typeof n === 'string' || typeof n === 'n
 export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; style?: StyleProp<TextStyle> };
 export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...rest }: TProps) {
   const isDeva = DEVANAGARI.test(flat(children));
+  const family = isDeva ? deva[w] : font[w];
   const s = SIZES[size];
   const own = StyleSheet.flatten(style);
   return (
@@ -30,7 +35,8 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...r
       {...rest}
       style={[
         s,
-        { fontFamily: isDeva ? deva[w] : font[w], color, fontVariant: ['tabular-nums'] },
+        { color, fontVariant: ['tabular-nums'] },
+        isLoaded(family) ? { fontFamily: family } : { fontWeight: w === 's' ? '600' : w === 'm' ? '500' : '400' },
         style,
         // Devanagari needs room above the headline and loses clarity with tight tracking, whatever size a screen picks.
         isDeva && { letterSpacing: 0, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round((own?.fontSize ?? s.fontSize ?? 15) * 1.42)) },
@@ -52,6 +58,54 @@ export function useReducedMotion() {
     return () => sub.remove();
   }, []);
   return reduced;
+}
+
+export function feedback(kind: 'tick' | 'confirm') {
+  if (Platform.OS === 'android') {
+    void Haptics.performAndroidHapticsAsync(kind === 'tick' ? Haptics.AndroidHaptics.Segment_Tick : Haptics.AndroidHaptics.Confirm);
+  } else if (Platform.OS === 'ios') {
+    if (kind === 'tick') void Haptics.selectionAsync();
+    else void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }
+}
+
+/** A vertical move belongs to the page. Only new days cross from the UI thread into React. */
+export function useDayDrag(width: number, span: number, first: number, read: (day: number, previous: number) => void, end?: () => void) {
+  const last = useSharedValue(-1);
+  const move = (event: { x: number }) => {
+    'worklet';
+    const day = Math.min(span, Math.max(first, Math.round(event.x * span / width)));
+    if (last.value !== day) {
+      scheduleOnRN(read, day, last.value);
+      last.value = day;
+    }
+  };
+  const config: PanGestureConfig & { touchAction?: 'pan-y' } = {
+    // Gesture Handler 3.3 resets the detector's web touchAction when the pan config changes.
+    touchAction: Platform.OS === 'web' ? 'pan-y' : undefined,
+    enabled: width > 0 && span >= first,
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-8, 8],
+    onActivate: move,
+    onUpdate: move,
+    onDeactivate: () => {
+      'worklet';
+      last.value = -1;
+      if (end) scheduleOnRN(end);
+    },
+  };
+  return usePanGesture(config);
+}
+
+export function useKeyboardTop() {
+  const { height } = useWindowDimensions();
+  const [top, setTop] = useState<number | undefined>(() => Keyboard.metrics?.()?.screenY);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setTop(e.endCoordinates.screenY));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTop(undefined));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return { open: top !== undefined, bottom: Math.min(height, top ?? height) };
 }
 
 /** Rolls to a new amount, so a change is seen and not just stated. */

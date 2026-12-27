@@ -24,7 +24,8 @@ public enum LiveBudget {
   /// iOS allows this only while the app is open or inside a LiveActivityIntent.
   public static func show(_ categoryId: String) async throws {
     guard let pill = GuardConfig.saved?.today[categoryId] else { throw BudgetNotReady() }
-    let until = Date.now + lifetime
+    let midnight = Calendar.current.dateInterval(of: .day, for: .now)?.end ?? .distantFuture
+    let until = min(Date.now + lifetime, midnight)
     shown = (categoryId, until)
     let content = ActivityContent(state: BudgetAttributes.ContentState(categoryId: categoryId, pill: pill), staleDate: until)
     let live: Live

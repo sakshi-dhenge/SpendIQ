@@ -86,3 +86,11 @@ test('a choice lasts for one charge, and "cancelled" lasts until the plan charge
   assert.equal(standing(at(later, '2027-01-20'), cancelled), 'open');
   assert.deepEqual([running(s, new Date('2027-01-04T09:00:00'), cancelled).length, running(later, new Date('2027-01-20T09:00:00'), cancelled).length], [0, 1]);
 });
+
+test('a reservation cannot teach a repeat, and moving the clock changes which payments count', () => {
+  const rows = each('Cult Fit', 999, MONTHLY);
+  assert.equal(next(rows, '2026-12-04').length, 0);
+  assert.equal(next(rows, '2026-12-06').length, 1);
+  assert.equal(next(rows, '2026-12-04').length, 0);
+  assert.deepEqual(next([{ ...rows[0], source: 'plan', repeats: true }], '2026-10-06'), []);
+});

@@ -52,13 +52,17 @@ export function useListen(onEnd: (o: Outcome) => void): Listen {
     setOn(false);
     if (!open.current) return undefined;
     open.current = false;
-    await recorder.stop();
-    // Without this an iPhone would play the coach through the earpiece.
-    void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    try {
+      await recorder.stop();
+    } finally {
+      // Without this an iPhone would play the coach through the earpiece.
+      void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    }
     return recorder.uri ?? undefined;
   }, [recorder]);
 
   const end = useCallback(async (heard: boolean) => {
+    if (!open.current) return;
     const mine = ++turn.current;
     const uri = await close().catch(() => undefined);
     if (mine !== turn.current) return;
@@ -77,16 +81,20 @@ export function useListen(onEnd: (o: Outcome) => void): Listen {
       open.current = true;
       if (mine !== turn.current) return void close().catch(() => {});
       recorder.record();
+      if (!recorder.isRecording) throw Error('Microphone did not start');
     } catch {
+      if (mine === turn.current) await close().catch(() => {});
       if (mine === turn.current) tell.current('blocked');
       return;
     }
     setOn(true);
     const ear = createEar();
     const began = Date.now();
+    let history = FLAT;
     tick.current = setInterval(() => {
       const db = recorder.getStatus().metering ?? -160;
-      levels.value = [...levels.value.slice(1), barOf(db)];
+      history = [...history.slice(1), barOf(db)];
+      levels.value = history;
       const h = ear.hear(db, Date.now() - began);
       if (h !== 'more') void end(h === 'done');
     }, TICK_MS);

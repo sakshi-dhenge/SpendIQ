@@ -68,7 +68,14 @@ class GuardService : Service() {
 
   private val screen = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-      if (intent.action == Intent.ACTION_SCREEN_OFF) suspendPolling() else startPolling()
+      when (intent.action) {
+        Intent.ACTION_SCREEN_OFF -> suspendPolling()
+        Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+          live.refresh(config)
+          overlay.refresh(config)
+        }
+        else -> startPolling()
+      }
     }
   }
 
@@ -79,6 +86,9 @@ class GuardService : Service() {
     config = readConfig()
     prefs.registerOnSharedPreferenceChangeListener(changes)
     ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
+      addAction(Intent.ACTION_DATE_CHANGED)
+      addAction(Intent.ACTION_TIME_CHANGED)
+      addAction(Intent.ACTION_TIMEZONE_CHANGED)
       addAction(Intent.ACTION_SCREEN_OFF)
       addAction(Intent.ACTION_SCREEN_ON)
       addAction(Intent.ACTION_USER_PRESENT)
@@ -122,7 +132,7 @@ class GuardService : Service() {
       return START_NOT_STICKY
     }
     // Checked only now: Android crashes an app whose foreground service stops before it is shown.
-    if (config == null) {
+    if (config == null || !prefs.getBoolean(ENABLED, true)) {
       stopSelf()
       return START_NOT_STICKY
     }
@@ -191,7 +201,8 @@ class GuardService : Service() {
   }
 
   private fun show(pkg: String, category: String, config: GuardConfig) {
-    if (LiveBudget.allowed(this)) live.show(pkg, category, config.pills.getValue(category))
+    val pill = config.pills[category] ?: return hide()
+    if (LiveBudget.available(this)) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
   }
 

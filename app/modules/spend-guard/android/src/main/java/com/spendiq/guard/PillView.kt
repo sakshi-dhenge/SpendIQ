@@ -84,7 +84,7 @@ internal class PillView(context: Context, private var data: Pill) : View(context
 
   companion object {
     /** Height, in dp. */
-    const val BODY = 38
+    const val BODY = 48
     private const val TEXT_AT = 42
   }
 }

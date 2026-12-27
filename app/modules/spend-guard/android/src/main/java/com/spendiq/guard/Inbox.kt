@@ -24,13 +24,13 @@ internal fun isBusinessSender(sender: String?) = sender?.any { it in 'a'..'z' ||
  */
 internal fun Context.messagesSince(since: Long): List<Map<String, Any>> {
   val found = mutableListOf<Map<String, Any>>()
-  contentResolver.query(
-    Sms.Inbox.CONTENT_URI, arrayOf(Sms.ADDRESS, Sms.DATE, Sms.BODY), "${Sms.DATE} > ?", arrayOf(since.toString()), "${Sms.DATE} ASC"
-  )?.use { row ->
+  checkNotNull(contentResolver.query(
+    Sms.Inbox.CONTENT_URI, arrayOf(Sms.ADDRESS, Sms.DATE, Sms.BODY, Sms._ID), "${Sms.DATE} > ?", arrayOf(since.toString()), "${Sms.DATE} ASC"
+  )) { "Inbox unavailable" }.use { row ->
     while (row.moveToNext()) {
       val from = row.getString(0)
       if (!isBusinessSender(from)) continue
-      found += mapOf("from" to from, "at" to row.getLong(1), "text" to row.getString(2).orEmpty())
+      found += mapOf("rowId" to row.getString(3), "from" to from, "at" to row.getLong(1), "text" to row.getString(2).orEmpty())
     }
   }
   return found

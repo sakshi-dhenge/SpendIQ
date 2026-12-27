@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { BackHandler, Keyboard, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { BackHandler, ScrollView, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { emptyBook, idOf, notice, type Fact, type Tell } from '../../core/about.ts';
@@ -14,7 +14,7 @@ import { guard } from '../../guard';
 import { factLine, sourceLine } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { now as storeNow, useStore } from '../../state/store.ts';
-import { Card, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Card, T, Tap, useKeyboardTop, useReducedMotion } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
 import { c, night } from '../../ui/tokens.ts';
 import { SampleMessage } from './SampleMessage.tsx';
@@ -65,24 +65,6 @@ function Toast({ said, undo, onGone, bottom, still }: { said: Said; undo: string
   );
 }
 
-/** The keyboard's height, and a scroll that keeps the field being typed in above it. */
-function useKeyboard(scroll: RefObject<ComponentRef<typeof ScrollView> | null>, at: RefObject<number>) {
-  const [height, setHeight] = useState(0);
-  const screen = useWindowDimensions().height;
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', (e) => {
-      setHeight(e.endCoordinates.height);
-      setTimeout(() => TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _w, h) => {
-        const under = y + h + 24 - (screen - e.endCoordinates.height);
-        if (under > 0) scroll.current?.scrollTo({ y: at.current + under });
-      }), 60);
-    });
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
-    return () => { shown.remove(); hidden.remove(); };
-  }, [scroll, at, screen]);
-  return height;
-}
-
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
 export function FirstRun() {
   const { profile, categories, setProfile, finishSetup } = useStore();
@@ -103,7 +85,15 @@ export function FirstRun() {
   const alive = useRef(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(0);
-  const keyboard = useKeyboard(scroll, scrolled);
+  const keyboard = useKeyboardTop();
+  const revealField = () => {
+    if (!keyboard.open) return;
+    TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _w, h) => {
+      // Reserve the action row below the field, even when the question wraps.
+      const under = y + h + 80 - keyboard.bottom;
+      if (under > 0) scroll.current?.scrollTo({ y: scrolled.current + under, animated: !still });
+    });
+  };
 
   useEffect(() => {
     alive.current = true;
@@ -248,18 +238,20 @@ export function FirstRun() {
 
   const { at, ...card } = view.card;
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12) }}>
+    <View style={{ height: keyboard.bottom, flexShrink: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12) }}>
       <ScrollView
         ref={scroll}
+        onLayout={revealField}
+        onContentSizeChange={revealField}
         onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
         scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 16 + keyboard }}>
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: keyboard.open ? 80 : 16 }}>
         <StartCard {...card} at={`${scene}-${at}`} still={still} />
         {view.page ? <Rise key={scene} still={still}><View style={{ paddingTop: 20 }}>{view.page}</View></Rise> : null}
       </ScrollView>
-      {keyboard ? null : (
+      {keyboard.open ? null : (
         <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: 12, paddingBottom: Math.max(inset.bottom, 14) }}>
           {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}
         </View>

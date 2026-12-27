@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useReducer } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
-import { dayKey, mergeSpends } from '../core/money.ts';
+import { persist, type PersistStorage } from 'zustand/middleware';
+import { combinePayments, dayKey, mergeSpends, withIds, type Payment } from '../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
-import { asPaid, shareSpend } from '../core/share.ts';
+import { paidOf, shareSpend } from '../core/share.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
 import type { NudgeLog } from '../nudges/plan.ts';
 
@@ -20,7 +20,7 @@ type Data = {
   profile: Profile;
   categories: Category[];
   goal: Goal;
-  spends: Spend[];
+  spends: Payment[];
   skips: Skip[];
   wishes: Wish[];
   /** Traits the user said are wrong. They stay hidden. */
@@ -41,22 +41,22 @@ type Actions = {
   saveCategory(c: Category): void;
   /** Moves part of one monthly limit to another. The month's total stays the same. */
   moveLimit(from: string, to: string, amount: number): void;
-  /** These three return the id of what they added. */
+  /** These four return the id of what they added. */
   skip(i: Intent): string;
   wait(i: Intent): string;
   buy(i: Intent): string;
+  plan(p: { item: string; amount: number; categoryId: string; on: string }): string;
+  resolvePayment(first: string, second: string, same: boolean): void;
   /** Undoes one choice by its id. Another card may have added something since. */
   takeBack(how: 'skip' | 'wait' | 'buy', id: string): void;
   dropWish(id: string): void;
-  importSpends(s: Spend[]): { added: number; duplicates: number };
+  importSpends(s: Spend[], readAt?: number): { added: number; duplicates: number };
   recategorise(id: string, categoryId: string): void;
   /** Counts only their part of a payment. Without `people`, the whole of it counts again. */
   share(id: string, people?: number): void;
   forget(traitId: string): void;
   setNudges(on: boolean): void;
-  setRef(id: string, ref: string): void;
   setReadMessages(on: boolean): void;
-  setMessagesReadAt(at: number): void;
   finishSetup(demo: boolean): void;
   resetDemo(): void;
   /** Back to the first run, to use the app with their own money. */
@@ -76,8 +76,91 @@ export const sampleLeft = (a: Data, b: Data) => b.demo && b.ready && !(a.demo &&
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
+export function samePayment({ spends }: Pick<Data, 'spends'>): [Payment, Payment] | undefined {
+  for (const row of spends) {
+    if (!row.possibleDuplicateOf) continue;
+    const other = spends.find((s) => s.id === row.possibleDuplicateOf);
+    if (other && !(other.ref && row.ref && other.ref !== row.ref)) return [other, row];
+  }
+}
+
+function fillPlans(rows: Payment[], start: number) {
+  const plans = rows.slice(0, start).filter(s => s.source === 'plan');
+  if (!plans.length) return rows;
+  const used = new Set<Spend>();
+  const result = rows.slice();
+  for (let i = start; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.source === 'plan') continue;
+    const time = new Date(row.at);
+    const today = dayKey(time);
+    const yesterday = time.getHours() < 4 && dayKey(new Date(time.getFullYear(), time.getMonth(), time.getDate() - 1));
+    const reservation = plans.find(p => !used.has(p) && p.categoryId === row.categoryId && (dayKey(new Date(p.at)) === today || dayKey(new Date(p.at)) === yesterday));
+    if (reservation) {
+      used.add(reservation);
+      result[i] = { ...row, planned: true, reservation };
+    }
+  }
+  return result.filter(s => !used.has(s));
+}
+
+function undoBuy(rows: Payment[], gone: string) {
+  const reservation = rows.find(x => x.id === gone)?.reservation;
+  const rest = rows.filter(x => x.id !== gone);
+  if (reservation) rest.unshift(reservation);
+  return rest;
+}
+
+const version = 1;
+const date = (x: string) => typeof x === 'string' && Number.isFinite(Date.parse(x));
+const strings = (xs: string[]) => Array.isArray(xs) && xs.every(x => typeof x === 'string');
+const purchase = (x: Spend | Skip | Wish) => x && Number.isFinite(x.amount) && typeof x.categoryId === 'string';
+const validSpend = (x: Payment) => purchase(x) && date(x.at) && typeof x.merchant === 'string' && typeof x.source === 'string' &&
+  (x.id === undefined || typeof x.id === 'string') && (x.matchedIds === undefined || strings(x.matchedIds)) &&
+  (!x.shared || (Number.isFinite(x.shared.paid) && Number.isFinite(x.shared.people)));
+
+function restore(s: Data): Data {
+  const { profile, goal, spends, categories, skips = [], wishes = [], forgotten = [], nudgeLog = [] } = s;
+  if (typeof s.demo !== 'boolean' || typeof s.ready !== 'boolean' || (s.demo && !date(s.demoClock)) ||
+      !['en-IN', 'hi-IN', 'mr-IN'].includes(profile?.lang) || !strings(profile.watchedApps) ||
+      !Number.isFinite(profile.monthlyPay) || !Number.isFinite(profile.monthlyHours) ||
+      typeof goal?.name !== 'string' || !date(goal.startedOn) || !Number.isFinite(goal.target) || !Number.isFinite(goal.planDays) ||
+      !Array.isArray(categories) || !categories.length || !categories.every(c => typeof c?.id === 'string' && typeof c.name === 'string' && Number.isFinite(c.limit) && c.goal?.kind) ||
+      !Array.isArray(spends) || !spends.every(x => validSpend(x) && (!x.reservation || validSpend(x.reservation))) ||
+      !Array.isArray(skips) || !skips.every(x => purchase(x) && date(x.at) && typeof x.item === 'string') ||
+      !Array.isArray(wishes) || !wishes.every(x => purchase(x) && date(x.addedAt) && date(x.readyAt) && typeof x.item === 'string') ||
+      !strings(forgotten) || !Array.isArray(nudgeLog) || !nudgeLog.every(x => typeof x?.id === 'string' && typeof x.about === 'string' && date(x.at))) {
+    throw Error('Unreadable saved data');
+  }
+  return {
+    ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
+    profile, goal, categories, spends: withIds(spends), skips, wishes, forgotten, nudgeLog,
+    nudges: s.nudges !== false, readMessages: s.readMessages === true,
+    messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0,
+  };
+}
+
+// A failed read must leave the original bytes untouched, even when another store writes during startup.
+let writable = false;
+const saved: PersistStorage<Data> = {
+  async getItem(key) {
+    writable = false;
+    const raw = await AsyncStorage.getItem(key);
+    if (raw === null) { writable = true; return null; }
+    const copy = JSON.parse(raw);
+    if (![undefined, 0, version].includes(copy.version)) throw Error('Unsupported saved version');
+    const state = restore(copy.state);
+    writable = true;
+    return { state, version };
+  },
+  async setItem(key, value) {
+    if (writable) await AsyncStorage.setItem(key, JSON.stringify(value));
+  },
+  removeItem: key => AsyncStorage.removeItem(key),
+};
+
 export const useStore = create<Data & Actions>()(
-  persist(
+  persist<Data & Actions, [], [], Data>(
     (set, get) => ({
       ...demoData(),
       setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
@@ -98,27 +181,55 @@ export const useStore = create<Data & Actions>()(
         return added.id;
       },
       buy: ({ item, amount, categoryId, planned }) => {
-        const added: Spend = { id: id(), at: now().toISOString(), merchant: item, amount, categoryId, source: 'moment', ...(planned && { planned }) };
+        const { spends } = get();
+        const at = now();
+        const bank = spends.findLast(x => x.source === 'sms' && paidOf(x) === amount && Math.abs(+at - Date.parse(x.at)) <= 10 * 60_000);
+        const added: Payment = {
+          id: id(), at: at.toISOString(), merchant: item, amount, categoryId, source: 'moment',
+          ...(planned && { planned }), ...(bank && { possibleDuplicateOf: bank.id }),
+        };
+        set({ spends: fillPlans([...spends, added], spends.length) });
+        return added.id;
+      },
+      plan: ({ item, amount, categoryId, on }) => {
+        const added: Spend = { id: id(), at: on + 'T18:00:00', merchant: item, amount, categoryId, source: 'plan' };
         set((s) => ({ spends: [...s.spends, added] }));
         return added.id;
       },
       takeBack: (how, gone) =>
-        set((s) => (how === 'skip' ? { skips: s.skips.filter((x) => x.id !== gone) } : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: s.spends.filter((x) => x.id !== gone) })),
+        set((s) => (how === 'skip' ? { skips: s.skips.filter((x) => x.id !== gone) } : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
-      importSpends: (incoming) => {
-        const { spends } = get();
-        const r = mergeSpends(spends.map(asPaid), incoming);
-        set({ spends: [...spends, ...r.added] });
+      importSpends: (incoming, readAt) => {
+        const { spends, messagesReadAt } = get();
+        const r = mergeSpends(spends, incoming);
+        if (r.ledger !== spends || readAt !== undefined) {
+          set({ spends: r.ledger === spends ? spends : fillPlans(r.ledger, spends.length), messagesReadAt: readAt ?? messagesReadAt });
+        }
         return { added: r.added.length, duplicates: r.duplicates.length };
+      },
+      resolvePayment: (first, second, same) => {
+        const { spends } = get();
+        const pair = samePayment({ spends });
+        if (!pair || pair[0].id !== first || pair[1].id !== second) return;
+        const [a, b] = pair;
+        if (same) {
+          const merged = combinePayments(a, b);
+          if (b.reservation && !a.reservation) {
+            merged.reservation = b.reservation;
+            merged.planned = true;
+          }
+          const rest = a.reservation ? undoBuy(spends, second) : spends.filter(s => s !== b);
+          set({ spends: rest.map(s => s === a ? merged : s) });
+        } else {
+          set({ spends: spends.map(s => s === b ? { ...s, possibleDuplicateOf: undefined } : s) });
+        }
       },
       recategorise: (sid, categoryId) =>
         set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, categoryId, needsReview: false } : x)) })),
       share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),
-      setRef: (sid, ref) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? { ...x, ref } : x)) })),
       setReadMessages: (readMessages) => set({ readMessages }),
-      setMessagesReadAt: (messagesReadAt) => set({ messagesReadAt }),
       finishSetup: (demo) =>
         set((s) =>
           demo ? { ready: true, demo } : { ready: true, demo, joinedOn: dayKey(new Date()), spends: [], skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
@@ -128,7 +239,7 @@ export const useStore = create<Data & Actions>()(
       leaveDemo: () => set((s) => demoData(s.profile.lang)),
     }),
     {
-      name: 'spendiq', version: 1, storage: createJSONStorage(() => AsyncStorage),
+      name: 'spendiq', version, storage: saved,
     },
   ),
 );

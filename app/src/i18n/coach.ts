@@ -134,16 +134,6 @@ const en = {
       perDay: (n: number) => `Anything up to ${rupees(n)} today keeps you on plan.`,
       none: 'The rest of the month is already spoken for here.',
     },
-    /** "Can I afford ₹1,200 on Saturday?" No budget is named when the question isn't about one. */
-    afford: {
-      yes: 'Yes, that fits.',
-      when: (day: string, date: string) => `on ${day}, ${date}`,
-      leaves: (when: string, left: number, perDay: number, w?: W, month?: string) => `Buying it ${when} leaves ${rupees(left)} ${w?.for ?? 'for everything else'}${month ? ` in ${month}` : ' this month'}${perDay ? `, about ${rupees(perDay)} a day` : ''}.`,
-      short: (n: number, w?: W) => `${w?.name ?? 'This month'} is ${rupees(n)} short for that.`,
-      cover: (from: W, leaves: number) => `${from.name} can cover the rest and still have ${rupees(leaves)}.`,
-      waits: (date: string) => `It fits from ${date}, when the new month starts.`,
-      never: (limit: number, w?: W) => `It’s more than a whole month ${w?.for ?? 'of spending'}, ${rupees(limit)}.`,
-    },
     unsure: {
       headline: 'I can’t say for sure yet',
       after: 'left, from what I’ve seen',
@@ -294,15 +284,6 @@ const hi: CoachCopy = {
       perDay: (n) => `आज ${rupees(n)} तक खर्च रखें तो प्लान सही चलेगा।`,
       none: 'इस महीने इसमें अब और जगह नहीं है।',
     },
-    afford: {
-      yes: 'हाँ, हो जाएगा।',
-      when: (day, date) => `${day}, ${date} को`,
-      leaves: (when, left, perDay, w, month) => `${when} लेने के बाद ${month ? `${month} में` : 'इस महीने'} ${w?.for ?? 'बाकी सब के लिए'} ${rupees(left)} बचेंगे${perDay ? `, यानी रोज़ करीब ${rupees(perDay)}` : ''}।`,
-      short: (n, w) => `${w?.for ?? 'इस महीने'} ${rupees(n)} कम पड़ेंगे।`,
-      cover: (w, leaves) => `बाकी रकम ${w.budgetOf} से आ सकती है, तब भी वहाँ ${rupees(leaves)} बचेंगे।`,
-      waits: (date) => `${date} से नया महीना शुरू होगा, तब यह आराम से हो जाएगा।`,
-      never: (limit, w) => `यह ${w?.for ?? 'खर्च की'} पूरे महीने की रकम, ${rupees(limit)}, से भी ज़्यादा है।`,
-    },
     unsure: {
       headline: 'अभी पक्का नहीं कह सकते',
       after: 'बाकी, जितना अब तक दिखा उसके हिसाब से',
@@ -447,15 +428,6 @@ const mrCopy: CoachCopy = {
       overText: 'आता जे सोडाल, त्याने पुढचा महिना सावरेल.',
       perDay: (n) => `आज ${rupees(n)} पर्यंत खर्च केला तर प्लॅनवर राहाल.`,
       none: 'या महिन्यात यात आता जागा उरलेली नाही.',
-    },
-    afford: {
-      yes: 'हो, बजेटमध्ये बसेल.',
-      when: (day, date) => `${day}, ${mr(date, 'ला')}`,
-      leaves: (when, left, perDay, w, month) => `${when} घेतल्यावर ${month ? mr(month, 'मध्ये') : 'या महिन्यात'} ${w?.for ?? 'बाकी सगळ्यासाठी'} ${rupees(left)} उरतील${perDay ? `, म्हणजे रोज साधारण ${rupees(perDay)}` : ''}.`,
-      short: (n, w) => `${w?.for ?? 'या महिन्यात'} ${rupees(n)} कमी पडतील.`,
-      cover: (w, leaves) => `उरलेली रक्कम ${w.budgetOf}मधून घेता येईल, तरी तिथे ${rupees(leaves)} उरतील.`,
-      waits: (date) => `${mr(date, 'पासून')} नवा महिना सुरू होईल, तेव्हा हे सहज जमेल.`,
-      never: (limit, w) => `हे ${w?.for ?? 'खर्चाच्या'} पूर्ण महिन्याच्या ${rupees(limit)} पेक्षाही जास्त आहे.`,
     },
     unsure: {
       headline: 'अजून खात्रीने सांगता येत नाही',

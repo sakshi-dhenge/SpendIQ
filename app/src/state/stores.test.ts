@@ -83,3 +83,92 @@ test('a removed goal, salary, rent or payday is used nowhere, and undo puts back
     assert.deepEqual([about().book, s().profile, s().goal], [book, profile, goal], id);
   }
 });
+
+test('one question survives a reload, and either answer survives another import', async () => {
+  const { samePayment } = await import('./store.ts');
+  for (const same of [false, true]) {
+    realPerson();
+    const first = s().buy(intent('Dinner', 500));
+    const bank = { id: 'bank', source: 'sms' as const, at: s().spends[0].at, amount: 500, merchant: 'Pharmacy', categoryId: 'other', ref: '123456789012' };
+    s().importSpends([bank]);
+    await useStore.persist.rehydrate();
+    assert.deepEqual(samePayment(s())?.map((p) => p.id), [first, 'bank']);
+    s().resolvePayment(first, 'bank', same);
+    s().importSpends([bank]);
+    assert.equal(s().spends.length, same ? 1 : 2);
+    assert.equal(samePayment(s()), undefined);
+  }
+});
+
+test('buy replaces the oldest matching plan and undo restores its place', () => {
+  s().setDemoClock('2026-12-31T20:00:00');
+  const plan = () => s().plan({ ...intent('Dinner', 1200), on: '2026-12-31' });
+  const first = plan(), second = plan();
+  assert.equal(new Date(s().spends.find(x => x.id === first)!.at).getHours(), 18);
+  for (let i = 0; i < 2; i++) {
+    const bought = s().buy(intent('Dinner', 1030));
+    assert.equal(s().spends.find(x => x.id === bought)?.planned, true);
+    assert.equal(s().spends.some(x => x.id === first), false);
+    assert.equal(s().spends.some(x => x.id === second), true);
+    s().takeBack('buy', bought);
+    assert.ok(s().spends.some(x => x.id === first));
+  }
+  s().takeBack('buy', first);
+  assert.equal(s().spends.some(x => x.id === first), false);
+});
+
+test('only a payment before 4 AM can use yesterday’s plan, even across a year boundary', () => {
+  for (const hour of ['03', '04']) {
+    const plan = s().plan({ ...intent('Dinner', 1200), on: '2026-12-31' });
+    const payment = { id: hour, at: '2027-01-01T' + hour + ':59:00', source: 'sms' as const, amount: 1200, merchant: 'Dinner', categoryId: 'groceries' };
+    s().importSpends([payment]);
+    assert.equal(s().importSpends([payment]).added, 0);
+    assert.equal(s().spends.some(x => x.id === plan), hour === '04');
+    assert.equal(!!s().spends.find(x => x.id === hour)?.planned, hour === '03');
+    s().takeBack('buy', hour);
+    assert.ok(s().spends.some(x => x.id === plan));
+    s().takeBack('buy', plan);
+  }
+});
+
+test('unreadable data stays intact across writes and retry, older compatible data opens without samples', async () => {
+  const storage = (await import('@react-native-async-storage/async-storage')).default;
+  realPerson();
+  const id = s().buy(intent('Tea', 40));
+  const saved = JSON.parse((await storage.getItem('spendiq'))!);
+  for (const bad of ['{', 'null', '{}', JSON.stringify({ ...saved, version: 9 }), JSON.stringify({ ...saved, state: { ...saved.state, spends: [null] } })]) {
+    await storage.setItem('spendiq', bad);
+    await useStore.persist.rehydrate();
+    assert.equal(useStore.persist.hasHydrated(), false, bad.slice(0, 8));
+    s().setNudges(false);
+    assert.equal(await storage.getItem('spendiq'), bad);
+  }
+  delete saved.state.skips;
+  await storage.setItem('spendiq', JSON.stringify({ state: saved.state, version: 0 }));
+  await useStore.persist.rehydrate();
+  assert.equal(useStore.persist.hasHydrated(), true);
+  assert.deepEqual([s().demo, s().spends.map(x => x.id), s().skips], [false, [id], []]);
+});
+
+test('the inbox checkpoint changes in the same update as the payment', async () => {
+  realPerson();
+  s().setReadMessages(true);
+  const { importMessages } = await import('../core/messageImport.ts');
+  const updates: number[][] = [];
+  const off = useStore.subscribe(x => updates.push([x.spends.length, x.messagesReadAt]));
+  const at = Date.now();
+  await importMessages(s, async () => [{ from: 'VM-TESTBK-S', text: 'Spent Rs.420 On HDFC Bank Card 1234 At SWIGGY', at }], at);
+  off();
+  assert.deepEqual(updates, [[1, at]]);
+});
+
+test('if the message arrived first, undoing the possible match keeps the bank row', async () => {
+  const { samePayment } = await import('./store.ts');
+  realPerson();
+  s().importSpends([{ id: 'bank', at: new Date().toISOString(), source: 'sms', amount: 500, merchant: 'Market', categoryId: 'groceries' }]);
+  const bought = s().buy(intent('Fruit', 500));
+  assert.deepEqual(samePayment(s())?.map(x => x.id), ['bank', bought]);
+  s().takeBack('buy', bought);
+  assert.deepEqual(s().spends.map(x => x.id), ['bank']);
+  assert.equal(samePayment(s()), undefined);
+});

@@ -1,3 +1,5 @@
+import { knownPayee } from './merchants.ts';
+import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 
 export const dayKey = (d: Date) =>
@@ -29,7 +31,7 @@ export type BudgetState = {
 const toneOf = (left: number, limit: number): BudgetTone =>
   left < 0 ? 'over' : limit > 0 && left / limit < 0.2 ? 'low' : 'ok';
 
-export function budgetState(limit: number, spent: number, now: Date): BudgetState {
+export function budgetState(limit: number, spent: number, now: Date, reservedDays = 0): BudgetState {
   const left = limit - spent;
   const days = daysToGo(now);
   return {
@@ -37,7 +39,7 @@ export function budgetState(limit: number, spent: number, now: Date): BudgetStat
     spent,
     left,
     fraction: limit > 0 ? Math.max(0, Math.min(1, left / limit)) : 0,
-    perDay: Math.max(0, Math.floor(left / days)),
+    perDay: Math.max(0, Math.floor(left / Math.max(1, days - reservedDays))),
     daysToGo: days,
     tone: toneOf(left, limit),
   };
@@ -47,18 +49,47 @@ export function budgetState(limit: number, spent: number, now: Date): BudgetStat
 export const countable = (spends: Spend[], now: Date) =>
   spends.filter((s) => inMonth(s.at, now) && !s.repeats);
 
-export const categoryState = (c: Category, spends: Spend[], now: Date) =>
-  budgetState(c.limit, sum(countable(spends, now).filter((s) => s.categoryId === c.id)), now);
+type Totals = { spent: number; days: number[]; reserved: Set<number> };
+const totals = new WeakMap<Spend[], Map<string, Totals>>();
+
+/** Store edits replace the array, so each version needs just one pass for all dates and categories. */
+function monthTotals(spends: Spend[], categoryId: string, now: Date) {
+  let index = totals.get(spends);
+  if (!index) {
+    index = new Map<string, Totals>();
+    for (const s of spends) {
+      if (s.repeats) continue;
+      const at = new Date(s.at);
+      const key = s.categoryId + ':' + (at.getFullYear() * 12 + at.getMonth());
+      let values = index.get(key);
+      if (!values) {
+        values = { spent: 0, days: Array(32).fill(0), reserved: new Set() };
+        index.set(key, values);
+      }
+      values.spent += s.amount;
+      values.days[at.getDate()] += s.amount;
+      if (s.source === 'plan') values.reserved.add(at.getDate());
+    }
+    totals.set(spends, index);
+  }
+  return index.get(categoryId + ':' + (now.getFullYear() * 12 + now.getMonth()));
+}
 
 export type Today = { share: number; spent: number; left: number };
 
-/** Today's share of a budget: what was left this morning, split over the days to go, less what today has already taken. */
-export function todayState(c: Category, spends: Spend[], now: Date): Today {
-  const month = categoryState(c, spends, now);
-  const spent = sum(countable(spends, now).filter((s) => s.categoryId === c.id && dayKey(new Date(s.at)) === dayKey(now)));
-  const share = Math.max(0, Math.floor((month.left + spent) / month.daysToGo));
-  return { share, spent, left: Math.max(0, share - spent) };
+export function dayTotals(c: Category, spends: Spend[], now: Date) {
+  const values = monthTotals(spends, c.id, now);
+  let reservedDays = 0;
+  values?.reserved.forEach(day => { if (day > now.getDate()) reservedDays++; });
+  const month = budgetState(c.limit, values?.spent ?? 0, now, reservedDays);
+  const spent = values?.days[now.getDate()] ?? 0;
+  const shares = Math.max(1, month.daysToGo - reservedDays);
+  const share = Math.max(0, Math.floor((month.left + spent) / shares));
+  return { month, today: { share, spent, left: Math.max(0, share - spent) }, shares };
 }
+
+export const categoryState = (c: Category, spends: Spend[], now: Date) => dayTotals(c, spends, now).month;
+export const todayState = (c: Category, spends: Spend[], now: Date): Today => dayTotals(c, spends, now).today;
 
 /** What the budgets cover. Rent and anything else without a budget is left out of every total. */
 const budgeted = (cats: Category[], spends: Spend[], now: Date) => countable(spends, now).filter((s) => cats.some((c) => c.id === s.categoryId));
@@ -66,7 +97,7 @@ const budgeted = (cats: Category[], spends: Spend[], now: Date) => countable(spe
 export const monthState = (cats: Category[], spends: Spend[], now: Date) =>
   budgetState(
     cats.reduce((n, c) => n + c.limit, 0),
-    sum(budgeted(cats, spends, now)),
+    cats.reduce((n, c) => n + (monthTotals(spends, c.id, now)?.spent ?? 0), 0),
     now,
   );
 
@@ -95,6 +126,7 @@ export function paceGap(state: BudgetState, now: Date) {
 export function cumulative(cats: Category[], spends: Spend[], now: Date): number[] {
   const byDay = new Array(now.getDate() + 1).fill(0);
   for (const s of budgeted(cats, spends, now)) {
+    if (s.source === 'plan') continue;
     const d = new Date(s.at).getDate();
     if (d < byDay.length) byDay[d] += s.amount;
   }
@@ -121,7 +153,7 @@ export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dail
 export const missingStart = (l: { goal: Goal; spends: Spend[]; joinedOn?: string }, now: Date) => {
   // A goal can be chosen or changed long after they joined. Installs from before `joinedOn` have only the goal's date.
   const start = l.joinedOn ?? l.goal.startedOn;
-  return inMonth(start, now) && Number(start.slice(8, 10)) > 1 && !l.spends.some((s) => inMonth(s.at, now) && s.at.slice(0, 10) < start);
+  return inMonth(start, now) && Number(start.slice(8, 10)) > 1 && !l.spends.some((s) => s.source !== 'plan' && inMonth(s.at, now) && s.at.slice(0, 10) < start);
 };
 
 export type GoalState = {
@@ -177,11 +209,10 @@ export function weigh(
   skips: Skip[],
   now: Date,
 ): Verdict {
-  const before = categoryState(category, spends, now);
+  const { month: before, today, shares } = dayTotals(category, spends, now);
   const left = before.left - amount;
-  const remaining = Math.max(1, before.daysToGo - 1);
+  const remaining = Math.max(1, shares - 1);
   const saving = goalState(goal, skips, now);
-  const today = todayState(category, spends, now);
   return {
     before,
     today,
@@ -196,32 +227,98 @@ export function weigh(
   };
 }
 
-/**
- * Merges imported spends into the ledger. One payment often arrives twice, by SMS and in a
- * statement: match on reference first, then on amount, merchant and day from a different source.
- */
-export function mergeSpends(ledger: Spend[], incoming: Spend[]) {
-  const added: Spend[] = [];
-  const duplicates: Spend[] = [];
-  const claimed = new Set<string>();
-  /** Which spend a reference belongs to. A bank may send it any number of times. */
-  const byRef = new Map(ledger.flatMap((x) => (x.ref ? [[x.ref, x.id] as const] : [])));
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  for (const s of incoming) {
-    const alike = (x: Spend) => {
-      if (claimed.has(x.id) || (s.ref && x.ref)) return false;
-      if (x.source === s.source || x.amount !== s.amount) return false;
-      if (dayKey(new Date(x.at)) !== dayKey(new Date(s.at))) return false;
-      const a = norm(x.merchant);
-      const b = norm(s.merchant);
-      return a.length > 0 && b.length > 0 && (a.includes(b) || b.includes(a));
-    };
-    const twin = (s.ref && byRef.get(s.ref)) || [...ledger, ...added].find(alike)?.id;
-    if (s.ref) byRef.set(s.ref, twin ?? s.id);
-    if (twin) {
-      claimed.add(twin);
-      duplicates.push(s);
-    } else added.push(s);
+export type Payment = Spend & { matchedIds?: string[]; possibleDuplicateOf?: string; reservation?: Spend };
+
+const sourceId = (s: Spend) => `${s.source}:${s.id}`;
+const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.source === 'manual';
+
+export function combinePayments(keep: Payment, other: Payment): Payment {
+  const ids = new Set(keep.matchedIds);
+  ids.add(sourceId(other));
+  other.matchedIds?.forEach((id) => ids.add(id));
+  return { ...keep, ref: keep.ref ?? other.ref, matchedIds: [...ids] };
+}
+
+/** Never attach a second bank payment just because an earlier match kept the name the person used. */
+function match(a: Payment, b: Payment) {
+  if (a.ref && b.ref) return;
+  if (a.source === 'plan' || b.source === 'plan') return;
+  const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
+  const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
+  const nearby = minutes <= 120 && (told(a) || told(b));
+  if (!sameDay && !nearby) return;
+  const x = name(a), y = name(b);
+  const alike = x && y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
+  const seenSource = a.matchedIds?.some((id) => id.startsWith(b.source + ':'));
+  if (a.source === 'sms' && b.source === 'sms' && alike && !seenSource) {
+    // The previous app saved the arrival time and amount, without the inbox row id.
+    if (b.id.startsWith(a.id + '-row-')) return 'same';
+    if (minutes <= 5 && !a.id.includes('-row-') && !b.id.includes('-row-') && x !== 'unknownpayee') return 'same';
   }
-  return { ledger: [...ledger, ...added], added, duplicates };
+  if (a.source === b.source || seenSource) return alike && minutes <= 5 ? 'possible' : undefined;
+  if (alike && x !== 'unknownpayee' && y !== 'unknownpayee') return 'same';
+  if (told(a) && b.source === 'sms' && minutes <= 10 && a.categoryId === b.categoryId &&
+      !b.needsReview && knownPayee(b.merchant) && !knownPayee(a.merchant)) return 'same';
+  return nearby ? 'possible' : undefined;
+}
+
+// Document extraction can return several identical rows and no document row ids.
+export function withIds(rows: Payment[]) {
+  const seen = new Map<string, number>();
+  return rows.map((s) => {
+    if (s.id) return s;
+    const key = [s.source, s.at, paidOf(s), s.ref || name(s)].join('-');
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    return { ...s, id: key + '-' + n };
+  });
+}
+
+export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
+  const duplicates: Spend[] = [];
+  if (!incoming.length) return { ledger, added: [], duplicates };
+  const rows = ledger.slice();
+  const refs = new Map<string, number>();
+  const ids = new Map<string, number>();
+  const amounts = new Map<number, number[]>();
+  const index = (s: Payment, i: number) => {
+    if (s.ref) refs.set(s.ref, i);
+    ids.set(sourceId(s), i);
+    s.matchedIds?.forEach((id) => ids.set(id, i));
+    const amount = paidOf(s);
+    const group = amounts.get(amount);
+    if (group) group.push(i);
+    else amounts.set(amount, [i]);
+  };
+  rows.forEach(index);
+  for (const s of withIds(incoming)) {
+    let twin = s.ref ? refs.get(s.ref) : undefined;
+    const id = ids.get(sourceId(s));
+    if (twin === undefined && id !== undefined && !(s.ref && rows[id].ref && s.ref !== rows[id].ref)) twin = id;
+    let possible: number | undefined;
+    if (twin === undefined) {
+      const matches = [];
+      for (const i of amounts.get(paidOf(s)) ?? []) {
+        const how = match(rows[i], s);
+        if (how === 'same') matches.push(i);
+        if (how === 'possible') possible = i;
+      }
+      if (matches.length === 1) twin = matches[0];
+      else if (matches.length > 1) possible = matches[0];
+    }
+    if (twin !== undefined) {
+      const old = rows[twin];
+      if (id !== twin || (s.ref && !old.ref)) rows[twin] = combinePayments(old, s);
+      ids.set(sourceId(s), twin);
+      if (s.ref) refs.set(s.ref, twin);
+      duplicates.push(s);
+    } else {
+      const row = possible === undefined ? s : { ...s, possibleDuplicateOf: rows[possible].id };
+      index(row, rows.length);
+      rows.push(row);
+    }
+  }
+  const changed = rows.length !== ledger.length || rows.some((s, i) => s !== ledger[i]);
+  return { ledger: changed ? rows : ledger, added: rows.slice(ledger.length), duplicates };
 }

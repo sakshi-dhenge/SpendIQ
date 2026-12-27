@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guard } from '../guard';
@@ -6,27 +7,36 @@ import { startGuardSync } from '../guard/sync.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
 import { useAppFonts } from '../ui/fonts.ts';
-import { Moment } from './Moment.tsx';
+import { ReadError } from './ReadError.tsx';
+import { useSaved } from './saved.ts';
+import { Moment, type MomentStart } from './Moment.tsx';
 
+const stores = [useStore.persist];
 const close = () => void guard.closeMoment();
 const leaveApp = () => void guard.leaveApp();
 
-function Card({ categoryId, buying }: { categoryId: string; buying: boolean }) {
+function Card({ categoryId, start }: { categoryId: string; start?: MomentStart }) {
   const inset = useSafeAreaInsets();
   const { copy } = useCopy();
   return (
     <View style={{ flex: 1 }}>
       <Pressable accessibilityLabel={copy.close} onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
-      <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} buying={buying} onClose={close} onLeaveApp={leaveApp} /></View>
+      <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} start={start} onClose={close} onLeaveApp={leaveApp} /></View>
     </View>
   );
 }
 
 /** Second React root, mounted by Android over the watched app when the budget at the top is tapped. */
-export function MomentRoot({ categoryId = 'food', buying = false }: { pkg?: string; categoryId?: string; buying?: boolean }) {
+export function MomentRoot({ categoryId = 'food', buying, typing }: { pkg?: string; categoryId?: string; buying?: boolean; typing?: boolean }) {
   const fonts = useAppFonts();
-  const [loaded, setLoaded] = useState(useStore.persist.hasHydrated());
+  const { status, retry } = useSaved(stores);
+  const ready = useStore((s) => s.ready);
   useEffect(startGuardSync, []);
-  useEffect(() => useStore.persist.onFinishHydration(() => setLoaded(true)), []);
-  return fonts && loaded ? <SafeAreaProvider><Card categoryId={categoryId} buying={buying} /></SafeAreaProvider> : null;
+  if (!fonts || status === 'loading') return null;
+  if (status === 'failed' || !ready) return <ReadError retry={retry} close={close} />;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider><Card categoryId={categoryId} start={typing ? 'type' : buying ? 'buy' : undefined} /></SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
 }

@@ -25,7 +25,7 @@ export function SpendRow({ s, category, withDate }: { s: Spend; category?: Categ
       <CategoryBadge icon={category?.icon ?? 'other'} />
       <View style={{ flex: 1 }}>
         <T w="m" numberOfLines={1}>{s.merchant}</T>
-        <T size="small" color={c.sub}>{`${withDate ? `${shortDate(d, lang)}, ` : ''}${clock(d, lang)}, ${copy.spend.from[s.source]}`}</T>
+        <T size="small" color={c.sub}>{`${withDate ? `${shortDate(d, lang)}, ` : ''}${s.source === 'plan' ? '' : `${clock(d, lang)}, `}${copy.spend.from[s.source]}`}</T>
         {s.shared ? <T size="small" color={c.sub}>{know.part(s.shared.paid, s.shared.people)}</T> : null}
       </View>
       <T w="m">{rupees(s.amount)}</T>

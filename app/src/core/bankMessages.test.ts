@@ -117,12 +117,15 @@ test('short names of shops do not match people', () => {
 });
 
 const NOW = new Date('2026-12-26T18:00:00').getTime();
-function ledgerWith(start: Partial<MessageLedger> = {}) {
-  const l: MessageLedger = {
+function ledgerWith(start: Partial<MessageLedger & { spends: Spend[] }> = {}) {
+  const l: MessageLedger & { spends: Spend[] } = {
     ready: true, demo: false, spends: [], readMessages: true, messagesReadAt: 0,
-    importSpends: (s) => { const r = mergeSpends(l.spends, s); l.spends = r.ledger; return { added: r.added.length, duplicates: r.duplicates.length }; },
-    setRef: (id, ref) => { l.spends = l.spends.map((s) => (s.id === id ? { ...s, ref } : s)); },
-    setMessagesReadAt: (at) => { l.messagesReadAt = at; },
+    importSpends: (s, readAt) => {
+      const r = mergeSpends(l.spends, s);
+      l.spends = r.ledger;
+      if (readAt !== undefined) l.messagesReadAt = readAt;
+      return { added: r.added.length, duplicates: r.duplicates.length };
+    },
     ...start,
   };
   return l;
@@ -197,7 +200,7 @@ test('a purchase they told us about is not added again when the bank reports it'
 });
 
 test('a payment they told us about is counted once, however often its bank message is read', async () => {
-  const told = (id: string, minutesAgo: number): Spend => ({ id, at: new Date(NOW - minutesAgo * MIN).toISOString(), merchant: 'Groceries', amount: 2400, categoryId: 'groceries', source: 'moment' });
+  const told = (id: string, minutesAgo: number): Spend => ({ id, at: new Date(NOW - minutesAgo * MIN).toISOString(), merchant: 'Dinner', amount: 2400, categoryId: 'food', source: 'moment' });
   const l = ledgerWith({ spends: [told('first', 30)] });
   assert.equal(await importMessages(() => l, inbox([swiggy('634500000001', 2400), NOW - 28 * MIN]).read, NOW - 20 * MIN), 0);
   // They then buy something else at the same price, and the first message comes twice more.
@@ -205,4 +208,38 @@ test('a payment they told us about is counted once, however often its bank messa
   const twice = inbox([swiggy('634500000001', 2400), NOW - 11 * MIN], [swiggy('634500000001', 2400), NOW - 10 * MIN], [swiggy('634500000002', 2400), NOW - 9 * MIN]);
   assert.equal(await importMessages(() => l, twice.read, NOW), 0);
   assert.deepEqual(l.spends.map((s) => [s.id, s.ref]), [['first', '634500000001'], ['second', '634500000002']]);
+});
+
+test('nearby equal amounts alone never turn a pharmacy payment into dinner', async () => {
+  const dinner: Spend = { id: 'dinner', at: new Date(NOW - MIN).toISOString(), merchant: 'Dinner', amount: 500, categoryId: 'food', source: 'moment' };
+  const l = ledgerWith({ spends: [dinner] });
+  const phone = inbox(['Bank a/c debited Rs 500 to Pharmacy UPI Ref 700000100001', NOW]);
+  await importMessages(() => l, phone.read, NOW);
+  assert.equal(l.spends.length, 2);
+  assert.equal(l.spends[0].ref, undefined);
+  assert.equal(await importMessages(() => l, phone.read, NOW + MIN), 0);
+});
+
+test('different references at the same instant survive import and replay with distinct ids', async () => {
+  const l = ledgerWith();
+  const phone = inbox([swiggy('700000100001'), NOW], [swiggy('700000100002'), NOW]);
+  assert.equal(await importMessages(() => l, phone.read, NOW), 2);
+  assert.equal(new Set(l.spends.map((s) => s.id)).size, 2);
+  assert.equal(await importMessages(() => l, phone.read, NOW + MIN), 0);
+});
+
+test('different inbox rows without references remain separate, and the original id survives an update', async () => {
+  const m = { at: NOW, from: 'VM-TESTBK-S', text: 'Spent Rs.420 On HDFC Bank Card 1234 At SWIGGY' };
+  const old = spendFromMessage(m)!;
+  const l = ledgerWith({ spends: [old] });
+  const read = async () => [{ ...m, rowId: 'a' }, { ...m, rowId: 'b' }];
+  assert.equal(await importMessages(() => l, read, NOW), 1);
+  assert.equal(await importMessages(() => l, read, NOW), 0);
+  assert.equal(l.spends[0].id, old.id);
+});
+
+test('two named food shops do not match on the category alone', async () => {
+  const told: Spend = { id: 'z', at: new Date(NOW - MIN).toISOString(), merchant: 'Zomato', amount: 420, categoryId: 'food', source: 'moment' };
+  const l = ledgerWith({ spends: [told] });
+  assert.equal(await importMessages(() => l, inbox([swiggy('700000100007'), NOW]).read, NOW), 1);
 });
