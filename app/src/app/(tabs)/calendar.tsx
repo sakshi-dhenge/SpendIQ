@@ -5,7 +5,7 @@ import { DAYS_SHORT, monthName, rupees } from '../../core/format.ts';
 import { costlyDay, heatOf, usualDay } from '../../core/heat.ts';
 import { countable, goalName, missingStart, monthState } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
-import { spentWhere } from '../../core/where.ts';
+import { chosen, spentWhere } from '../../core/where.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { SkipRow, SpendRow } from '../../features/SpendRow.tsx';
 import { WhereTop } from '../../features/Where.tsx';
@@ -40,7 +40,7 @@ export default function Calendar() {
   const choices = useRepeatChoices((x) => x.choices);
   const usual = usualDay(spends, t);
   const costly = costlyDay(spends, t);
-  const where = spentWhere(spends, t);
+  const where = chosen(spentWhere(spends, t));
   const debits = running(spends, t, choices).filter((u) => u.on.getMonth() === t.getMonth());
   const on = (d: number) => inThis.filter((s) => new Date(s.at).getDate() === d);
   const sumOf = (list: { amount: number }[]) => list.reduce((n, s) => n + s.amount, 0);

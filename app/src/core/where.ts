@@ -36,10 +36,14 @@ export function whereItWent(spends: Spend[], now: Date): Where {
 /** Regular payments are kept out, as they are from the month's total everywhere else. */
 export const spentWhere = (spends: Spend[], now: Date): Where => whereItWent(spends.filter((s) => !s.repeats), now);
 
-const ANYONE: Kind[] = ['person', 'cash', 'local', 'bills', 'finance'];
-/** The places that got the most, leaving out people, cash and bills, where the name says little. */
+/** Rent to a person or an electricity bill would hide everything they chose to buy, so these stand apart. */
+const APART: Kind[] = ['person', 'cash', 'bills', 'finance'];
+export const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind));
+export const apart = (rows: Where): Where => rows.filter((r) => APART.includes(r.kind));
+
+/** The shops and apps that got the most. A payee we can't place isn't named as one. */
 export const topPlaces = (rows: Where): (WherePlace & { kind: Kind })[] =>
-  rows.filter((r) => !ANYONE.includes(r.kind)).flatMap((r) => r.places.map((p) => ({ ...p, kind: r.kind }))).sort((a, b) => b.total - a.total);
+  chosen(rows).filter((r) => r.kind !== 'local').flatMap((r) => r.places.map((p) => ({ ...p, kind: r.kind }))).sort((a, b) => b.total - a.total);
 
 /** Written without the dot below, which people and speech readers leave out as often as not. */
 const SPOKEN: [RegExp, string][] = [

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { monthName, rupees } from '../core/format.ts';
 import { inMonth } from '../core/money.ts';
-import { spentWhere, topPlaces } from '../core/where.ts';
+import { apart, chosen, spentWhere, topPlaces } from '../core/where.ts';
 import { KindRow } from '../features/Where.tsx';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -31,11 +31,14 @@ export default function WherePage() {
         {top ? <T color={c.sub}>{say.most(top.name, top.total, say.times(top.kind, top.count))}</T> : rows.length ? null : <T color={c.sub}>{say.none}</T>}
         {outside ? <T color={c.sub}>{say.outside(outside)}</T> : null}
       </View>
-      {rows.length ? (
-        <Card style={{ paddingHorizontal: 16 }}>
-          {rows.map((r, i) => <KindRow key={r.kind} row={r} most={rows[0].total} first={!i} opened={!i} />)}
-        </Card>
-      ) : null}
+      {[chosen(rows), apart(rows)].map((group, g) => group.length ? (
+        <View key={g} style={{ gap: 8 }}>
+          {g ? <T size="small" w="m" color={c.sub} style={{ paddingHorizontal: 6, paddingTop: 6 }}>{say.apart}</T> : null}
+          <Card style={{ paddingHorizontal: 16 }}>
+            {group.map((r, i) => <KindRow key={r.kind} row={r} most={group[0].total} first={!i} opened={!g && !i} />)}
+          </Card>
+        </View>
+      ) : null)}
       {regular ? (
         <Tap onPress={() => router.push('/repeats')}>
           <Card style={{ paddingHorizontal: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
