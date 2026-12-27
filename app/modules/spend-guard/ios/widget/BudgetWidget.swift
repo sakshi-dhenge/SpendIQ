@@ -26,9 +26,11 @@ struct BudgetLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(spacing: 12) {
-            HStack(spacing: 8) {
-              BudgetName(pill: pill).frame(maxWidth: .infinity, alignment: .leading)
-              Detail(pill: pill).fixedSize()
+            // Both step down together, so a long pair never ends up in two sizes.
+            ViewThatFits(in: .horizontal) {
+              NameAndDetail(pill: pill, size: 15)
+              NameAndDetail(pill: pill, size: 14)
+              NameAndDetail(pill: pill, size: 13)
             }
             ShareLeft(pill: pill)
             BuyingButton(state: state)
@@ -115,19 +117,33 @@ private struct AmountLeft: View {
   }
 }
 
+private struct NameAndDetail: View {
+  let pill: Pill
+  let size: CGFloat
+  var body: some View {
+    HStack(spacing: 0) {
+      BudgetName(pill: pill, size: size)
+      Spacer(minLength: 8)
+      Detail(pill: pill, size: size).fixedSize()
+    }
+  }
+}
+
 private struct BudgetName: View {
   let pill: Pill
+  var size: CGFloat = 15
   var body: some View {
     // The amount beside it is read out with the budget's name.
-    Text(pill.budget).font(.system(size: 15, weight: .medium)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
+    Text(pill.budget).font(.system(size: size, weight: .medium)).foregroundStyle(.white).lineLimit(1).accessibilityHidden(true)
   }
 }
 
 private struct Detail: View {
   let pill: Pill
+  var size: CGFloat = 15
   var body: some View {
     Text(pill.detail)
-      .font(.system(size: 15, weight: .medium))
+      .font(.system(size: size, weight: .medium))
       .monospacedDigit()
       .foregroundStyle(.white.opacity(0.65))
       .lineLimit(1)
