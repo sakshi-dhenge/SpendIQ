@@ -19,6 +19,8 @@ test('where the money went adds up to the month’s total on the calendar', () =
 
 test('a question about one brand is answered for that brand, in three languages', () => {
   for (const said of ['How much did I spend on Swiggy this month?', 'Swiggy pe kitna gaya', 'स्विगी पर कितना ख़र्च हुआ?', 'स्विगीवर किती खर्च झाला?']) assert.equal(reply(said).headline, '₹1,831', said);
+  for (const said of ['ज़ोमैटो पर कितना खर्च हुआ?', 'जोमैटो पे कितना गया', 'झोमॅटोवर किती खर्च झाला?']) assert.equal(reply(said).headline, '₹900', said);
+  assert.equal(reply('अमेज़न पर कितना खर्च किया?').headline, '₹500');
   assert.equal(reply('and Zomato?', hear('How much did I spend on Swiggy?')).headline, '₹900');
   assert.deepEqual(hear('and food?', hear('How much did I spend on Swiggy?')), { kind: 'spent', period: 'this_month', categoryId: 'food' });
 });

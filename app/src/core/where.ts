@@ -41,13 +41,15 @@ const ANYONE: Kind[] = ['person', 'cash', 'local', 'bills', 'finance'];
 export const topPlaces = (rows: Where): (WherePlace & { kind: Kind })[] =>
   rows.filter((r) => !ANYONE.includes(r.kind)).flatMap((r) => r.places.map((p) => ({ ...p, kind: r.kind }))).sort((a, b) => b.total - a.total);
 
+/** Written without the dot below, which people and speech readers leave out as often as not. */
 const SPOKEN: [RegExp, string][] = [
-  [/अमे[ज]़?न|अमेजॉन|\u0972मे[झज]ॉन/, 'amazon'], [/फ्लिपकार्ट/, 'flipkart'], [/मि(ं|न्)त्रा/, 'myntra'], [/[उऊ]बर/, 'uber'], [/ओला(?=\s|$)/, 'ola'],
-  [/र[ैॅ]पिडो/, 'rapido'], [/नायका/, 'nykaa'], [/ड[ॉो]मिनोज/, 'dominos'], [/डी ?मार्ट/, 'dmart'],
+  [/अमे(ज|जॉ)न|\u0972मे[झज]ॉन/, 'amazon'], [/फ्लिपकार्ट/, 'flipkart'], [/मि(ं|न्)त्रा/, 'myntra'], [/[उऊ]बर/, 'uber'], [/ओला(?=\s|$)/, 'ola'],
+  [/[जझ]ोम[ैॅेा]टो/, 'zomato'], [/स्वि(ग्)?ग[ीि](?!.*इ[ंन])/, 'swiggy'], [/[जझ]ेप्टो/, 'zepto'], [/र[ैॅ]पिडो/, 'rapido'], [/नायका/, 'nykaa'], [/ड[ॉो]मिनो[जझ]/, 'dominos'], [/डी ?मार्ट/, 'dmart'],
 ];
 /** The brand named in a question. Marathi joins its endings to the name: "झोमॅटोवर". */
 export function brandIn(said: string): string | undefined {
-  const spoken = SPOKEN.find(([r]) => r.test(said))?.[1];
+  const bare = said.normalize('NFD').replace(/\u093c/g, '').normalize('NFC');
+  const spoken = SPOKEN.find(([r]) => r.test(bare))?.[1];
   const place = placeOf(spoken ?? said.replace(/(?:वरून|वर|मध्ये|साठी|कडे|ला)(?=[\s?।.,]|$)/g, ''));
   return place?.sure ? place.name : undefined;
 }
