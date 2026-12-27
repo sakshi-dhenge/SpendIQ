@@ -8,7 +8,7 @@ import { night } from '../../ui/tokens.ts';
 import type { CardView } from './StartCard.tsx';
 
 /** One step of the first run: what the coach says, what is under it, and the quiet way past it. */
-export type StepView = { card: CardView & { at: string }; page?: ReactNode; foot?: { label: string; onPress: () => void }; /** One thought back, inside the step. */ back?: () => void };
+export type StepView = { card: CardView & { at: string }; page?: ReactNode; /** Full buttons kept at the bottom, for a step whose choices are the point of it. */ actions?: ReactNode; foot?: { label: string; onPress: () => void }; /** One thought back, inside the step. */ back?: () => void };
 
 /** What they agreed to as it was, and what they changed. */
 export type Told = { chose: Tell[]; said: Tell[] };

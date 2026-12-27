@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Tell } from '../../core/about.ts';
-import { readAnswer } from '../../core/aboutAnswer.ts';
 import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { startCopy, type StartCopy } from '../../i18n/start.ts';
 import { NightButton } from '../../ui/night.tsx';
 import { AmountEdit, Chips, DayEdit, Rows, useStart, type Row } from './Rows.tsx';
 import { Big, Small } from './StartCard.tsx';
-import { Pair, useAnswer } from './useAnswer.tsx';
+import { Pair, readTyped, useAnswer } from './useAnswer.tsx';
 import { monthView, type StepView } from './view.ts';
 
 const BILLS = ['rent', 'family', 'emi'] as const;
@@ -38,7 +37,7 @@ function Payday({ value, onChange, t }: { value?: number | 'last'; onChange: (d:
   return <><Chips quiet options={([1, 5, 7, 10, 'last'] as const).map((d): [number | 'last', string] => [d, t.day(d)])} value={day} onPick={onChange} /><DayEdit value={day} last onChange={onChange} t={t} /></>;
 }
 
-/** Payday and bills for when messages can't be read: one sentence, or a tap on each row. */
+/** For when messages can't be read. It asks one thing, their pay. A bill they mention is kept, and the rest can come later. */
 export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: boolean; goal?: { name: string; amount: number }; next: (told: Tell[]) => void }): StepView {
   const [money, setMoney] = useState<Draft>({});
   const [others, setOthers] = useState<Tell[]>([]);
@@ -52,25 +51,30 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
   });
   const skip = { label: t.skip, onPress: () => { ans.rest(); next([]); } };
 
-  const shown = ans.draft ? fromTold(readAnswer('money', ans.draft, new Date()).told).draft : money;
+  const shown = ans.draft ? fromTold(readTyped('money', ans.draft).told).draft : money;
   const change = (d: Draft) => setMoney((m) => ({ ...m, ...d }));
-  const rows: Row[] = [
+  const said = !!(money.payday || money.pay || BILLS.some((id) => money[id]));
+  const all: Row[] = [
     { id: 'payday', label: t.row.payday, value: shown.payday ? t.day(shown.payday) : undefined, edit: <Payday value={money.payday} t={t} onChange={(payday) => change({ payday })} /> },
     ...(['pay', ...BILLS] as const).map((id) => ({
       id, label: t.row[id], value: shown[id] ? rupees(shown[id]) : undefined,
       edit: <Amount value={money[id]} start={START[id]} label={t.row[id]} lang={lang} onChange={(n) => change({ [id]: n })} />,
     })),
   ];
-  const page = <Rows rows={rows} open={ans.busy ? undefined : open} onOpen={setOpen} lang={lang} still={still} />;
+  // Only what they said, so it never reads as a form. Rent is offered once there is a salary to take it from.
+  const rows = all.filter((r) => r.value || r.id === open || (said && !ans.busy && r.id === 'rent'));
+  const page = rows.length ? <Rows rows={rows} open={ans.busy ? undefined : open} onOpen={setOpen} lang={lang} still={still} /> : null;
 
   const answering = ans.card(t.next, t.money, t.moneyHint);
   if (answering) return { card: answering, page, foot: skip, back: ans.rest };
   const extra = others.filter((o): o is Extract<Tell, { key: 'bill' }> => o.key === 'bill' && !(BILLS as readonly string[]).includes(o.subject));
   const bills = [...BILLS.flatMap((id) => (money[id] ? [{ id, amount: money[id] }] : [])), ...extra.map((o) => ({ id: o.subject, amount: o.value.amount }))];
-  if (!money.payday && !money.pay && !bills.length)
+  if (!said && !bills.length)
     return { card: { at: missed ? 'missed' : 'ask', line: [t.next], title: <Big>{missed ? t.missedMoney : t.money}</Big>, below: <><Small>{missed ? t.missedMoneyNote : t.moneyNote}</Small>{ans.ways}</> }, page, foot: skip };
 
-  const v = monthView(t, money.pay ?? 0, bills, goal);
+  const month = monthView(t, money.pay ?? 0, bills, goal);
+  // A salary alone is enough to begin with.
+  const v = money.pay && !bills.length && !money.payday ? { ...month, title: t.payIs(rupees(money.pay)), note: t.billsLater } : month;
   const save = () => next([
     ...(money.payday ? [{ key: 'payday', value: money.payday } as const] : []),
     ...(money.pay ? [{ key: 'pay', value: money.pay } as const] : []),

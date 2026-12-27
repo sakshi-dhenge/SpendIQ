@@ -3,7 +3,7 @@ import { useEffect, useReducer } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
-import { combinePayments, dayKey, mergeSpends, withIds, type Payment } from '../core/money.ts';
+import { combinePayments, dayKey, mergeSpends, todayState, meant, withIds, type Payment } from '../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
@@ -41,6 +41,10 @@ type Actions = {
   saveCategory(c: Category): void;
   /** Moves part of one monthly limit to another. The month's total stays the same. */
   moveLimit(from: string, to: string, amount: number): void;
+  /** Makes one monthly limit larger, or smaller with a minus. */
+  resize(id: string, by: number): void;
+  /** Notes how much of a skip went to the goal. 0 leaves all of it in its budget. */
+  markGoal(skipId: string, amount: number): void;
   /** These four return the id of what they added. */
   skip(i: Intent): string;
   wait(i: Intent): string;
@@ -95,13 +99,18 @@ function fillPlans(rows: Payment[], start: number) {
     const time = new Date(row.at);
     const today = dayKey(time);
     const yesterday = time.getHours() < 4 && dayKey(new Date(time.getFullYear(), time.getMonth(), time.getDate() - 1));
-    const reservation = plans.find(p => !used.has(p) && p.categoryId === row.categoryId && (dayKey(new Date(p.at)) === today || dayKey(new Date(p.at)) === yesterday));
+    const reservation = plans.find(p => !used.has(p) && p.categoryId === row.categoryId && meant(p, { merchant: row.merchant, amount: paidOf(row) }) && (dayKey(new Date(p.at)) === today || dayKey(new Date(p.at)) === yesterday));
     if (reservation) {
       used.add(reservation);
       result[i] = { ...row, planned: true, reservation };
     }
   }
   return result.filter(s => !used.has(s));
+}
+
+function undoSkip({ skips, spends }: Pick<Data, 'skips' | 'spends'>, gone: string) {
+  const reservation = skips.find((x) => x.id === gone)?.reservation;
+  return { skips: skips.filter((x) => x.id !== gone), ...(reservation && { spends: [...spends, reservation] }) };
 }
 
 function undoBuy(rows: Payment[], gone: string) {
@@ -169,9 +178,15 @@ export const useStore = create<Data & Actions>()(
         set((s) => ({ categories: s.categories.some((x) => x.id === c.id) ? s.categories.map((x) => (x.id === c.id ? c : x)) : [...s.categories, c] })),
       moveLimit: (from, to, amount) =>
         set((s) => ({ categories: s.categories.map((x) => (x.id === from ? { ...x, limit: x.limit - amount } : x.id === to ? { ...x, limit: x.limit + amount } : x)) })),
+      resize: (which, by) => set((s) => ({ categories: s.categories.map((x) => (x.id === which ? { ...x, limit: x.limit + by } : x)) })),
+      markGoal: (which, amount) => set((s) => ({ skips: s.skips.map((x) => (x.id === which ? { ...x, goal: amount } : x)) })),
       skip: ({ item, amount, categoryId }) => {
-        const added: Skip = { id: id(), at: now().toISOString(), item, amount, categoryId };
-        set((s) => ({ skips: [...s.skips, added] }));
+        const { categories, spends } = get();
+        const c = categories.find((x) => x.id === categoryId);
+        const plan = c && todayState(c, spends, now()).plan;
+        const reservation = plan && meant(plan, { merchant: item, amount }) ? plan : undefined;
+        const added: Skip = { id: id(), at: now().toISOString(), item, amount, categoryId, goal: 0, ...(reservation && { reservation }) };
+        set((s) => ({ skips: [...s.skips, added], ...(reservation && { spends: s.spends.filter((x) => x !== reservation) }) }));
         return added.id;
       },
       wait: ({ item, amount, categoryId }) => {
@@ -197,7 +212,7 @@ export const useStore = create<Data & Actions>()(
         return added.id;
       },
       takeBack: (how, gone) =>
-        set((s) => (how === 'skip' ? { skips: s.skips.filter((x) => x.id !== gone) } : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
+        set((s) => (how === 'skip' ? undoSkip(s, gone) : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
       importSpends: (incoming, readAt) => {
         const { spends, messagesReadAt } = get();

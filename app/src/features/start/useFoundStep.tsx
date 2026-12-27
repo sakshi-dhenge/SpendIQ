@@ -6,11 +6,12 @@ import type { FirstLook } from '../../core/messageImport.ts';
 import type { Lang } from '../../core/types.ts';
 import { aboutCopy } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
-import { Card, T, Tap } from '../../ui/kit.tsx';
-import { NightButton, Rise } from '../../ui/night.tsx';
+import { T, Tap } from '../../ui/kit.tsx';
+import { NightButton } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
-import { AmountEdit, Chips, DayEdit, Rows, type Row } from './Rows.tsx';
+import { AmountEdit, DayEdit, Rows, type Row } from './Rows.tsx';
 import { Big, Small } from './StartCard.tsx';
+import { Pair } from './useAnswer.tsx';
 import { monthView, type Say, type StepView, type Told } from './view.ts';
 
 type Item = { id: 'pay' | BillKind; amount: number; day?: number | 'last'; events: number; mine?: true; gone?: true; fresh?: true };
@@ -25,7 +26,10 @@ const itemsFrom = (look: FirstLook): Item[] => {
 };
 const order = (d?: number | 'last') => (d === 'last' ? 31 : d ?? 32);
 
-/** What the messages say about the month. One tap agrees to all of it. A payee we can't place is asked about, never assumed. */
+/**
+ * What the messages say about the month. A payee we can't place is asked about first, never assumed, and nothing
+ * offers to agree while that question is open. Then one tap agrees to all of it.
+ */
 export function useFoundStep({ look, lang, still, goal, from, skip, next, say }: { look?: FirstLook; /** Whose messages these are. */ from: string; skip: string; lang: Lang; still: boolean; goal?: { name: string; amount: number }; next: (told: Told) => void; say: Say }): StepView {
   const start = useMemo(() => (look ? itemsFrom(look) : []), [look]);
   const [edited, setItems] = useState<Item[]>();
@@ -81,30 +85,37 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
     };
     next({ chose: live.filter((x) => !x.mine).flatMap(told), said: live.filter((x) => x.mine).flatMap(told) });
   };
-  const notYet = who && t.notYet(rupees(who.ifYes.value.amount), who.payee);
-  const note = live.length ? notYet ?? v.note : undefined;
-  const empty = !live.length && !who;
+  const rowsBelow = (
+    <View style={{ gap: 8 }}>
+      {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{from}</T> : null}
+      <Rows rows={rows} open={open} onOpen={setOpen} lang={lang} still={still} />
+    </View>
+  );
+  const foot = { label: skip, onPress: () => next({ chose: [], said: [] }) };
+  if (who) {
+    return {
+      card: {
+        at: `who-${who.payee}`, line: v.line, title: <Big>{t.who(rupees(who.ifYes.value.amount), who.payee)}</Big>,
+        below: (
+          <View style={{ gap: 14 }}>
+            <Small>{t.source(who.events, who.ifYes.value.day)}</Small>
+            <View style={{ gap: 8 }}>
+              <Pair><NightButton flex={1} label={t.whoFamily} onPress={() => place('family')} /><NightButton flex={1} kind="light" label={t.whoRent} onPress={() => place('rent')} /></Pair>
+              <NightButton label={t.whoNeither} onPress={neither} />
+            </View>
+          </View>
+        ),
+      },
+      page: rowsBelow, foot,
+    };
+  }
   return {
     card: {
-      at: empty ? 'empty' : live.length ? 'month' : 'who', line: v.line, strip: v.strip, marks: v.marks,
-      title: <Big>{live.length ? v.title : notYet ?? t.gone}</Big>,
-      below: <View style={{ gap: 14 }}>{note ? <Small>{note}</Small> : null}<NightButton kind="light" label={live.length ? t.looksRight : t.ok} onPress={agree} /></View>,
+      at: live.length ? 'month' : 'empty', line: v.line, strip: v.strip, marks: v.marks,
+      title: <Big>{live.length ? v.title : t.gone}</Big>,
+      below: <View style={{ gap: 14 }}>{live.length && v.note ? <Small>{v.note}</Small> : null}<NightButton kind="light" label={live.length ? t.looksRight : t.ok} onPress={agree} /></View>,
     },
-    page: (
-      <View style={{ gap: 8 }}>
-        {live.length ? <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{from}</T> : null}
-        <Rows rows={rows} open={open} onOpen={setOpen} lang={lang} still={still} />
-        {who ? (
-          <Rise key={who.payee} still={still}>
-            <Card style={{ borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16 }}>
-              <T w="s" style={{ fontSize: 16, lineHeight: 22 }}>{t.who(rupees(who.ifYes.value.amount), who.payee)}</T>
-              <T color={c.sub} style={{ fontSize: 14, lineHeight: 20, marginTop: 2, marginBottom: 12 }}>{t.source(who.events, who.ifYes.value.day)}</T>
-              <Chips quiet options={[['rent', t.whoRent], ['family', t.whoFamily], ['no', t.whoNeither]]} onPick={(x) => (x === 'no' ? neither() : place(x as 'rent' | 'family'))} />
-            </Card>
-          </Rise>
-        ) : null}
-      </View>
-    ),
-    foot: { label: skip, onPress: () => next({ chose: [], said: [] }) },
+    page: rowsBelow,
+    foot,
   };
 }

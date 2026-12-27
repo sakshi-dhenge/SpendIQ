@@ -44,6 +44,20 @@ type Copy = {
   yourCall: string;
   worthIt: string;
   closer: (goal: string, by: { days: number; done: boolean; amount: number }) => [string, string, string];
+  /** After a skip. The money is in one place, and they choose which. */
+  where: string;
+  sooner: (days: number, amount: number) => string;
+  gets: (perDay: number, w: CategoryWords) => string;
+  /** On a day with money set aside for something. */
+  setAside: string;
+  enjoyPlan: string;
+  itsPlanned: (n: number) => string;
+  overPlan: (n: number) => string;
+  goesBack: (n: number, w: CategoryWords) => string;
+  /** Instead of buying a treat now. */
+  saveFor: (day: string) => string;
+  dayIs: (day: string) => string;
+  fromMonth: (month: string) => string;
   skip: (n: number) => string;
   skipIt: string;
   wait: string;
@@ -118,8 +132,19 @@ export const momentCopy: Record<Lang, Copy> = {
     leftAfter: (n) => `Leaves ${rupees(n)} for the month.`,
     yourCall: 'You planned this one, so it’s your call.',
     worthIt: 'You usually find this worth it, so it’s your call.',
-    closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} is `, 'fully saved', '.'] : days ? [`Skip it, and ${g} comes `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} is `, `${rupees(amount)} closer`, '.'],
-    skip: (n) => `Skip and save ${rupees(n)}`,
+    closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} can be `, 'fully saved', '.'] : days ? [`Skip it, and ${g} can come `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} can be `, `${rupees(amount)} closer`, '.'],
+    where: 'Where should it go?',
+    sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
+    gets: (n, w) => `${w.name} gets ${rupees(n)} a day.`,
+    setAside: 'set aside for today',
+    enjoyPlan: 'You planned this, so enjoy it.',
+    itsPlanned: (n) => `It’s planned. ${rupees(n)} is set aside.`,
+    overPlan: (n) => `${rupees(n)} more than you set aside.`,
+    goesBack: (n, w) => `${rupees(n)} goes back to ${w.inline}.`,
+    saveFor: (d) => `Save it for ${d}`,
+    dayIs: (d) => `${d} it is.`,
+    fromMonth: (m) => `It comes out of ${m}’s money.`,
+    skip: (n) => `Skip it, keep ${rupees(n)}`,
     skipIt: 'Skip it',
     wait: 'Ask me tomorrow',
     buyIt: 'Buy it',
@@ -181,6 +206,17 @@ export const momentCopy: Record<Lang, Copy> = {
     yourCall: 'यह पहले से तय था, तो जैसा आप चाहें।',
     worthIt: 'यह आपको अक्सर पैसा वसूल लगता है, तो जैसा आप चाहें।',
     closer: (g, { days, done, amount }) => done ? [`छोड़ दें तो ${g} के `, 'पूरे पैसे जुड़ जाएँगे', '।'] : [`छोड़ दें तो ${g} `, days ? `${days} दिन और पास` : `${rupees(amount)} और पास`, '।'],
+    where: 'इसे कहाँ रखें?',
+    sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
+    gets: (n, w) => `${w.for} रोज़ ${rupees(n)} रहेंगे।`,
+    setAside: 'आज के लिए अलग रखे हैं',
+    enjoyPlan: 'यह पहले से तय था, तो मज़ा लीजिए।',
+    itsPlanned: (n) => `यह पहले से तय है। ${rupees(n)} अलग रखे हैं।`,
+    overPlan: (n) => `जितना अलग रखा था, उससे ${rupees(n)} ज़्यादा।`,
+    goesBack: (n, w) => `${rupees(n)} ${w.budgetOf} में लौट जाएँगे।`,
+    saveFor: (d) => `${d} के लिए रखें`,
+    dayIs: (d) => `${d} पक्का।`,
+    fromMonth: (m) => `यह ${m} के पैसों से जाएगा।`,
     skip: (n) => `छोड़ें, ${rupees(n)} बचाएँ`,
     skipIt: 'छोड़ दें',
     wait: 'कल पूछना',
@@ -243,6 +279,17 @@ export const momentCopy: Record<Lang, Copy> = {
     yourCall: 'हे आधीच ठरलं होतं, त्यामुळे तुमची इच्छा.',
     worthIt: 'हे तुम्हाला सहसा पैसा वसूल वाटतं, त्यामुळे तुमची इच्छा.',
     closer: (g, { days, done, amount }) => done ? [`सोडून दिलं तर ${mr(g, 'साठी')} `, 'पूर्ण रक्कम जमा होईल', '.'] : [`सोडून दिलं तर ${g} `, days ? `${days} दिवस जवळ` : `${rupees(amount)} जवळ`, '.'],
+    where: 'हे कुठे ठेवायचे?',
+    sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
+    gets: (n, w) => `${w.for} रोज ${rupees(n)} राहतील.`,
+    setAside: 'आजसाठी वेगळे ठेवले आहेत',
+    enjoyPlan: 'हे आधीच ठरलं होतं, तेव्हा मजा करा.',
+    itsPlanned: (n) => `हे आधीच ठरलं आहे. ${rupees(n)} वेगळे ठेवले आहेत.`,
+    overPlan: (n) => `वेगळे ठेवले त्यापेक्षा ${rupees(n)} जास्त.`,
+    goesBack: (n, w) => `${rupees(n)} ${w.budgetOf}मध्ये परत जातील.`,
+    saveFor: (d) => `${mr(d, 'साठी')} ठेवा`,
+    dayIs: (d) => `${d} पक्का.`,
+    fromMonth: (m) => `हे ${mr(m, 'च्या')} पैशांतून जाईल.`,
     skip: (n) => `सोडा, ${rupees(n)} वाचवा`,
     skipIt: 'सोडून द्या',
     wait: 'उद्या विचारा',

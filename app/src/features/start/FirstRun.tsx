@@ -8,15 +8,20 @@ import { firstTrueThing, noticedFrom, paymentsBehind } from '../../core/aboutNot
 import { sampleLook, sampleSaving } from '../../core/aboutSample.ts';
 import { goalThisMonth } from '../../core/budgets.ts';
 import { clock, rupees, shortDate } from '../../core/format.ts';
+import { categoryState, todayState } from '../../core/money.ts';
 import { firstLook, type FirstLook } from '../../core/messageImport.ts';
 import type { Lang } from '../../core/types.ts';
 import { guard } from '../../guard';
 import { factLine, sourceLine } from '../../i18n/about.ts';
+import { screenCopy } from '../../i18n/screens.ts';
 import { startCopy } from '../../i18n/start.ts';
+import { pillFor } from '../../moment/pillData.ts';
 import { now as storeNow, useStore } from '../../state/store.ts';
-import { Card, T, Tap, useKeyboardTop, useReducedMotion } from '../../ui/kit.tsx';
+import { Button, Card, T, Tap, useKeyboardTop, useReducedMotion } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
-import { c, night } from '../../ui/tokens.ts';
+import { c, night, radius } from '../../ui/tokens.ts';
+import { MENU } from '../Khaana.tsx';
+import { Peek } from './Peek.tsx';
 import { SampleMessage } from './SampleMessage.tsx';
 import { saveFirstRun, type FirstRunAnswers } from './save.ts';
 import { Big, Small, StartCard } from './StartCard.tsx';
@@ -32,14 +37,15 @@ const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'नम
 const DAY = 86_400_000;
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** The greeting goes through the three languages, one rising after another. */
+/** The greeting goes through the three languages, one rising after another, until one is chosen. */
 function Hello({ lang, still }: { lang: Lang; still: boolean }) {
   const [i, setI] = useState(LANGS.findIndex(([id]) => id === lang));
   useEffect(() => {
+    setI(LANGS.findIndex(([id]) => id === lang));
     if (still) return;
     const id = setInterval(() => setI((n) => (n + 1) % LANGS.length), 1900);
     return () => clearInterval(id);
-  }, [still]);
+  }, [still, lang]);
   return <View style={{ minHeight: 63, overflow: 'hidden' }}><Up key={i} still={still}><T w="s" color={night.ink} style={{ fontSize: 44, lineHeight: 60, letterSpacing: -1.4 }}>{LANGS[i][2]}</T></Up></View>;
 }
 function Up({ still, children }: { still: boolean; children: ReactNode }) {
@@ -67,7 +73,7 @@ function Toast({ said, undo, onGone, bottom, still }: { said: Said; undo: string
 
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
 export function FirstRun() {
-  const { profile, categories, setProfile, finishSetup } = useStore();
+  const { profile, categories, spends, setProfile, finishSetup } = useStore();
   const lang = profile.lang;
   const t = startCopy[lang];
   const still = useReducedMotion();
@@ -81,6 +87,8 @@ export function FirstRun() {
   /** Looking around with the sample person, so nothing here is kept. */
   const [tour, setTour] = useState(false);
   const [said, setSaid] = useState<Said>();
+  /** They picked a language, so the greeting stays in it. */
+  const [chose, setChose] = useState(false);
   const trail = useRef<Scene[]>([]);
   const alive = useRef(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -157,20 +165,38 @@ export function FirstRun() {
   const needsStep = useNeedsStep({ done: home });
   const afterTruth = () => (look && (look.noticed.length || look.isThisRent.length) ? go('found') : go('money'));
 
-  const hello = (): StepView => ({
-    card: { at: 'hello', title: <Hello lang={lang} still={still} />, below: <Small>{t.about}</Small> },
-    page: (
-      <View style={{ gap: 8 }}>
-        <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8, paddingBottom: 2 }}>{t.mix}</T>
-        {LANGS.map(([id, name]) => (
-          <Tap key={id} onPress={() => { setTour(false); setLook(undefined); setProfile({ lang: id }); go('goal'); }} style={{ minHeight: 68, borderRadius: 20, backgroundColor: c.card, justifyContent: 'center', paddingHorizontal: 20 }}>
-            <T w="s" style={{ fontSize: 21, lineHeight: 32 }}>{name}</T>
-          </Tap>
-        ))}
-      </View>
-    ),
-    foot: { label: t.sample, onPress: () => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); } },
-  });
+  const hello = (): StepView => {
+    // Before anything is set up the store holds the sample month, so this is the sample person's amount.
+    const food = categories.find((k) => k.id === 'food') ?? categories[0];
+    const at = storeNow();
+    const shop = screenCopy[lang].shop;
+    return {
+      card: { at: 'hello', title: <Hello lang={lang} still={still || chose} />, below: <Small>{t.about}</Small> },
+      page: (
+        <View style={{ gap: 12 }}>
+          <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at), lang)} line={shop.hungry(MENU[0].mins)} order={shop.order} says={t.peek} />
+          <T color={c.sub} style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 8 }}>{t.peek}</T>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingTop: 4 }}>
+            {LANGS.map(([id, name]) => {
+              const on = id === lang;
+              return (
+                <Tap key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setChose(true); setProfile({ lang: id }); }} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.card : 'transparent', borderWidth: 1, borderColor: on ? c.ink : c.step, alignItems: 'center', justifyContent: 'center' }}>
+                  <T w={on ? 's' : 'm'} style={{ fontSize: 16 }}>{name}</T>
+                </Tap>
+              );
+            })}
+          </View>
+          <T color={c.sub} style={{ fontSize: 13, lineHeight: 18, paddingHorizontal: 8, marginTop: -4 }}>{t.mix}</T>
+        </View>
+      ),
+      actions: (
+        <View style={{ gap: 8 }}>
+          <Button label={t.sample} onPress={() => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); }} />
+          <Button kind="soft" label={t.own} onPress={() => { setTour(false); setLook(undefined); go('goal'); }} />
+        </View>
+      ),
+    };
+  };
   const ask = (): StepView => ({
     card: { at: 'ask', line: [t.next], title: <Big>{t.ask}</Big>, below: <><Small>{t.askNote}</Small><Pair><NightButton flex={1} label={t.notNow} onPress={() => { setLook(undefined); go('money'); }} /><NightButton flex={1} kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair></> },
     page: (
@@ -253,6 +279,7 @@ export function FirstRun() {
       </ScrollView>
       {keyboard.open ? null : (
         <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: 12, paddingBottom: Math.max(inset.bottom, 14) }}>
+          {view.actions}
           {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={c.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}
         </View>
       )}

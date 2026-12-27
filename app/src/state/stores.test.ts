@@ -13,7 +13,9 @@ const { useStore } = await import('./store.ts');
 const { useAbout } = await import('./about.ts');
 const { useQuestion } = await import('./question.ts');
 const { useJobs } = await import('./jobs.ts');
-const stores = [useStore, useAbout, useQuestion, useJobs];
+const { useDid } = await import('./did.ts');
+const { categoryState, goalState, todayState } = await import('../core/money.ts');
+const stores = [useStore, useAbout, useQuestion, useJobs, useDid];
 while (!stores.every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 
 const s = () => useStore.getState();
@@ -171,4 +173,37 @@ test('if the message arrived first, undoing the possible match keeps the bank ro
   s().takeBack('buy', bought);
   assert.deepEqual(s().spends.map(x => x.id), ['bank']);
   assert.equal(samePayment(s()), undefined);
+});
+
+test('a skipped rupee is in one place: its budget, or the goal once they say so', () => {
+  const at = () => { const t = new Date(s().demoClock); return { food: categoryState(s().categories.find((c) => c.id === 'food')!, s().spends, t).left, goal: goalState(s().goal, s().skips, t).saved }; };
+  const start = at();
+  const skipId = s().skip({ ...intent('Biryani', 500), categoryId: 'food' });
+  assert.deepEqual(at(), start, 'skipping alone moves nothing');
+  const save = () => useDid.getState().doIt('goal', [{ do: 'save', skipId, from: 'food', amount: 500, goal: 'Goa trip' }]);
+  const first = save();
+  assert.deepEqual(at(), { food: start.food - 500, goal: start.goal + 500 });
+  useDid.getState().undo(first);
+  assert.deepEqual(at(), start);
+  const limit = s().categories.find((c) => c.id === 'food')!.limit;
+  save();
+  s().setDemoClock('2027-01-02T10:00:00');
+  assert.equal(s().categories.find((c) => c.id === 'food')!.limit, limit, 'January has its whole budget');
+  assert.equal(s().skips.at(-1)!.goal, 500, 'and the goal keeps what it was given');
+});
+
+test('money set aside waits for what it was meant for, and comes back when that is skipped', () => {
+  s().plan({ item: 'dinner', amount: 1200, categoryId: 'food', on: '2026-12-28' });
+  s().setDemoClock('2026-12-28T18:00:00');
+  const food = () => s().categories.find((c) => c.id === 'food')!;
+  const today = () => todayState(food(), s().spends, new Date(s().demoClock));
+  assert.deepEqual([today().left, today().plan?.merchant], [1200, 'dinner']);
+  s().buy({ ...intent('Tea', 20), categoryId: 'food' });
+  assert.equal(today().plan?.amount, 1200, 'a tea is not the dinner');
+  const before = categoryState(food(), s().spends, new Date(s().demoClock)).left;
+  const skipped = s().skip({ ...intent('Dinner', 1100), categoryId: 'food' });
+  assert.equal(today().plan, undefined);
+  assert.equal(categoryState(food(), s().spends, new Date(s().demoClock)).left, before + 1200);
+  s().takeBack('skip', skipped);
+  assert.equal(today().plan?.amount, 1200);
 });

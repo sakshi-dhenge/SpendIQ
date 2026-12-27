@@ -5,8 +5,8 @@ const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
 /** Sunday first. A Hindi or Marathi day keeps its start whatever ending it takes: "शनिवारी", "शनिवारच्या". */
 const WEEKDAYS = [
-  /^(sun(day)?|ravivar|raviwar|itvaar|itwar|रविवार.*|इतवार)$/, /^(mon(day)?|somvar|somwar|सोमवार.*)$/, /^(tue(s|sday)?|mangalvar|mangalwar|मंगलवार|मंगळवार.*)$/,
-  /^(wed(nesday)?|budhvar|budhwar|बुधवार.*)$/, /^(thu(r|rs|rsday)?|guruvar|guruwar|गुरुवार.*|गुरूवार.*)$/, /^(fri(day)?|shukravar|shukrawar|शुक्रवार.*)$/, /^(sat(urday)?|shanivar|shaniwar|शनिवार.*)$/,
+  /^(sun(day)?|ravivar|raviwar|itvaar|itwar|रविवार.*|इतवार|संडे)$/, /^(mon(day)?|somvar|somwar|सोमवार.*|मंडे)$/, /^(tue(s|sday)?|mangalvar|mangalwar|मंगलवार|मंगळवार.*|ट्यूसडे|ट्युजडे)$/,
+  /^(wed(nesday)?|budhvar|budhwar|बुधवार.*|वेडनसडे|वेन्सडे)$/, /^(thu(r|rs|rsday)?|guruvar|guruwar|गुरुवार.*|गुरूवार.*|थर्सडे)$/, /^(fri(day)?|shukravar|shukrawar|शुक्रवार.*|फ्राइडे|फ्रायडे)$/, /^(sat(urday)?|shanivar|shaniwar|शनिवार.*|सैटरडे|सॅटरडे)$/,
 ];
 const MONTHS = Array.from({ length: 12 }, (_, m) => LANGS.map((l) => plain(monthName(new Date(2026, m, 1), l))));
 const monthOf = (w = '') => MONTHS.findIndex((names) => names.some((n) => w === n || (n.length > 2 && /[\u0900-\u097f]/.test(n) && w.startsWith(n))) || w === names[0].slice(0, 3));
@@ -20,8 +20,8 @@ export function dayIn(said: string, now: Date): { on?: Date; rest: string } {
     const [w, next = ''] = [words[i], words[i + 1]];
     if (w === 'day' && next === 'after' && words[i + 2] === 'tomorrow') return cut(i, 3, new Date(y, m, d + 2));
     if (/^(parso|parson|परसों|परवा)$/.test(w)) return cut(i, 1, new Date(y, m, d + 2));
-    if (/^(tomorrow|kal|udya|कल|उद्या)$/.test(w)) return cut(i, 1, new Date(y, m, d + 1));
-    if (/^(today|tonight|aaj|आज)$/.test(w)) return cut(i, 1, new Date(y, m, d));
+    if (/^(tomorrow|kal|udya|कल|उद्या|टुमारो)$/.test(w)) return cut(i, 1, new Date(y, m, d + 1));
+    if (/^(today|tonight|aaj|आज|टुडे)$/.test(w)) return cut(i, 1, new Date(y, m, d));
     if (/^(next|agle|अगले|पुढच्या|pudhchya)$/.test(w) && /^(month|mahine|महीने|महिन्या.*|mahinya.*)$/.test(next)) return cut(i, 2, new Date(y, m + 1, 1));
     if (/^(weekend|वीकेंड.*)$/.test(w)) return cut(i, 1, new Date(y, m, d + (now.getDay() === 0 ? 0 : 6 - now.getDay())));
     const day = WEEKDAYS.findIndex((r) => r.test(w));

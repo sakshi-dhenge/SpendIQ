@@ -5,7 +5,7 @@ import type { Lang } from './types.ts';
 import { answer, type AskAnswer, type AskRoute } from './ask.ts';
 import { sampleWatches } from './jobsSample.ts';
 import { dayKey } from './money.ts';
-import { makeRoom, type Step } from './plan.ts';
+import { makeRoom, treatDay, type Step } from './plan.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import { dayIn } from './when.ts';
 
@@ -17,11 +17,11 @@ const say = (said: string, lang: Lang = 'en-IN', last?: AskRoute): AskAnswer => 
   const [route] = hear(said, last);
   return answer(route as Exclude<AskRoute, { kind: 'shop' }>, l, now, lang);
 };
-const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : `${s.amount} on ${s.on}`);
+const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : s.do === 'save' ? `${s.amount} to ${s.goal}` : `${s.amount} on ${s.on}`);
 
 test('the day somebody means is read in all three languages, and never lies behind them', () => {
   const on = (said: string) => { const d = dayIn(said, now).on; return d && dayKey(d); };
-  for (const said of ['dinner on Saturday', 'शनिवार को डिनर', 'शनिवारी जेवण', 'shanivar ko dinner', 'dinner on 2 January', '2 जनवरी को']) assert.equal(on(said), '2027-01-02', said);
+  for (const said of ['dinner on Saturday', 'शनिवार को डिनर', 'शनिवारी जेवण', 'shanivar ko dinner', 'dinner on 2 January', '2 जनवरी को', 'सैटरडे को डिनर']) assert.equal(on(said), '2027-01-02', said);
   for (const said of ['tomorrow', 'kal', 'कल', 'उद्या', 'on Sunday', 'on the 27th', '27 tarikh ko']) assert.equal(on(said), '2026-12-27', said);
   for (const said of ['31 ko dinner', '31 को डिनर', '३१ ला जेवण', 'on the 31st']) assert.equal(on(said), '2026-12-31', said);
   assert.equal(on('day after tomorrow'), '2026-12-28');
@@ -106,4 +106,12 @@ test('shops still get the questions that are for them', () => {
   assert.equal(hear('Running shoes under 4000')[0].kind, 'shop');
   assert.equal(hear('Can I afford shoes for 3000?')[0].kind, 'plan');
   assert.equal(hear('Can I order dinner?')[0].kind, 'category_left');
+});
+
+test('a treat is saved for the coming weekend, at least two days off, and never on a day that has one', () => {
+  const day = (from: string, spends = seedSpends) => dayKey(treatDay('food', spends, new Date(from)));
+  assert.equal(day('2026-12-26T23:04:00'), '2027-01-01');
+  assert.equal(day('2026-12-21T20:00:00'), '2026-12-25');
+  assert.equal(day('2026-12-25T20:00:00'), '2026-12-27');
+  assert.equal(day('2026-12-21T20:00:00', [...seedSpends, { id: 'p', at: '2026-12-25T18:00:00', merchant: 'cake', amount: 300, categoryId: 'food', source: 'plan' }]), '2026-12-26');
 });

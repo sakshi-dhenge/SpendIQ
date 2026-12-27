@@ -16,6 +16,12 @@ type State = { s: 'rest' } | { s: 'talk' } | { s: 'type'; note?: string } | { s:
 /** The sample voice is only for the sample month. Here it would put made-up facts into a real person's record. */
 export const canTalk = coach.mode === 'live';
 
+/** Read on the phone. A bare "55,000" answers the question about pay, which otherwise needs the word for it. */
+export function readTyped(asked: 'goal' | 'money', words: string): Heard {
+  const heard = readAnswer(asked, words, new Date());
+  return asked === 'money' && !heard.told.length ? readAnswer(asked, `salary ${words}`, new Date()) : heard;
+}
+
 /** One answer, spoken or typed, read into facts. `onHeard` gets them, and may find that nothing was understood. */
 export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Heard) => void) {
   const [state, setState] = useState<State>({ s: 'rest' });
@@ -30,7 +36,7 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const say = async (said: Said) => {
     const mine = ++turn.current;
     const words = said.kind === 'text' ? said.text.trim() : undefined;
-    const offline = words ? readAnswer(asked, words, new Date()) : undefined;
+    const offline = words ? readTyped(asked, words) : undefined;
     // Words our own reader understood in full need no model.
     if (!offline?.complete) {
       setState({ s: 'think', words });

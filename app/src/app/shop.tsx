@@ -1,44 +1,34 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, SlideInUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, SlideInDown, SlideInUp, SlideOutDown, SlideOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { rupees } from '../core/format.ts';
 import { categoryState, todayState } from '../core/money.ts';
+import { khaana, MENU, Plate, type Dish } from '../features/Khaana.tsx';
 import { useStageState } from '../features/stageState.ts';
+import { placesCopy } from '../i18n/places.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { Moment } from '../moment/Moment.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
-import { useCopy } from '../i18n/useCopy.ts';
-import { useNow, useStore } from '../state/store.ts';
+import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
 
-/** A pretend food app, so the bubble can be tried anywhere. Every name and price here is invented. */
-const MENU = [
-  { id: 'biryani', from: 'Biryani House', price: 500, mins: 32, food: '#e2a03f', dots: '#7b2f14', leaf: '#4d8a4a' },
-  { id: 'bowl', from: 'Bowl Story', price: 320, mins: 27, food: '#e8773c', dots: '#fff3e2', leaf: '#5d9a52' },
-  { id: 'dosa', from: 'Udupi Corner', price: 180, mins: 22, food: '#d9a150', dots: '#f3e6cf', leaf: '#6aa35a' },
-  { id: 'brownie', from: 'Night Bakery', price: 240, mins: 18, food: '#5a3325', dots: '#c98b5c', leaf: '#e9d3bd' },
-] as const;
+const BANK_AFTER = 900;
+const BANK_FOR = 8000;
+const red = { minHeight: 40, borderRadius: 12, backgroundColor: khaana.red, justifyContent: 'center', paddingHorizontal: 18 } as const;
 
-const Plate = ({ m, size }: { m: (typeof MENU)[number]; size: number }) => (
-  <Svg width={size} height={size} viewBox="0 0 100 100">
-    <Ellipse cx={50} cy={56} rx={44} ry={40} fill="rgba(80,40,10,.10)" />
-    <Circle cx={50} cy={50} r={42} fill="#fff" />
-    <Circle cx={50} cy={50} r={34} fill="#f4efe9" />
-    <Circle cx={50} cy={50} r={29} fill={m.food} />
-    {[[40, 42, 5], [58, 38, 4], [62, 54, 5.5], [46, 60, 4.5], [36, 54, 3], [52, 48, 3.4]].map(([x, y, r]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={r} fill={m.dots} opacity={0.85} />)}
-    <Path d="M52 30c7 0 11 4 12 10-7 0-11-4-12-10Z" fill={m.leaf} />
-    <Path d="M38 66c5-3 10-2 13 2-5 3-10 2-13-2Z" fill={m.leaf} />
-  </Svg>
-);
-
+/**
+ * A pretend food app, so the amount beside the camera can be tried anywhere. It behaves like one that wants an order:
+ * every button works, up to a pretend payment and the bank message that follows it.
+ */
 export default function Shop() {
-  const { categories, spends, profile } = useStore();
-  const { copy } = useCopy();
+  const { categories, spends, profile, demo, importSpends } = useStore();
+  const { lang, copy } = useCopy();
   const say = copy.shop;
+  const p = placesCopy[lang].shop;
   const t = useNow();
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -47,8 +37,15 @@ export default function Shop() {
   const [arrived, setArrived] = useState(false);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false);
+  /** From the first step towards paying until the amount is tapped, it stays wide. */
+  const [nudged, setNudged] = useState(false);
+  const [cart, setCart] = useState<Dish['id'][]>([]);
+  const [sheet, setSheet] = useState<'cart' | 'paid'>();
+  const [bank, setBank] = useState<number>();
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
   const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t), profile.lang), [food, spends, t.getTime(), profile.lang]);
+  const items = MENU.filter((m) => cart.includes(m.id));
+  const total = items.reduce((n, m) => n + m.price, 0);
   useEffect(() => {
     const id = setTimeout(() => setArrived(true), 700);
     return () => clearTimeout(id);
@@ -57,50 +54,149 @@ export default function Shop() {
     useStageState.setState({ covered: open });
     return () => useStageState.setState({ covered: false });
   }, [open]);
+  useEffect(() => {
+    if (bank === undefined) return;
+    const id = setTimeout(() => setBank(undefined), BANK_FOR);
+    return () => clearTimeout(id);
+  }, [bank]);
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const add = (id: Dish['id']) => {
+    setNudged(true);
+    setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  };
+  const order = () => {
+    setNudged(true);
+    setCart((c) => (c.includes(MENU[0].id) ? c : [MENU[0].id, ...c]));
+    setSheet('cart');
+  };
+  const pay = () => {
+    const paid = total;
+    setSheet('paid');
+    // Only the sample month takes a pretend payment. A real month must never hold one.
+    if (demo) importSpends([{ id: `khaana-${Date.now().toString(36)}`, at: now().toISOString(), merchant: 'Khaana', amount: paid, categoryId: food.id, source: 'sms' }]);
+    // The new amount shows wide for a moment, as it would on the phone, and says nothing more.
+    setNudged(false);
+    setSeen(false);
+    setTimeout(() => setBank(paid), BANK_AFTER);
+  };
+  const done = () => { setSheet(undefined); setCart([]); };
+  const slowest = Math.max(0, ...items.map((m) => m.mins));
+
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: hole ? inset.top + 14 : Math.max(inset.top, 12) + 46, paddingHorizontal: 18, paddingBottom: 32, gap: 18 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: hole ? inset.top + 14 : Math.max(inset.top, 12) + 46, paddingHorizontal: 18, paddingBottom: cart.length ? 104 : 32, gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <T w="s" size="h1" color="#b3261e">Khaana</T>
-            <T size="small" color="#6d625c">{say.note}</T>
+            <T w="s" size="h1" color={khaana.red}>Khaana</T>
+            <T size="small" color={khaana.sub}>{say.note}</T>
           </View>
-          <Tap accessibilityLabel={say.leave} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#f6f1ed', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
+          <Tap accessibilityLabel={say.leave} onPress={leave} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: khaana.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
         </View>
-        <View style={{ height: 48, borderRadius: 14, backgroundColor: '#f6f1ed', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
-          <Icon name="search" size={18} color="#6d625c" />
-          <T color="#6d625c">{say.search}</T>
+        <View accessible={false} style={{ height: 48, borderRadius: 14, backgroundColor: khaana.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+          <Icon name="search" size={18} color={khaana.sub} />
+          <T color={khaana.sub}>{say.search}</T>
         </View>
-        <View style={{ borderRadius: 22, backgroundColor: '#fff1e3', padding: 18, overflow: 'hidden', minHeight: 178, justifyContent: 'space-between' }}>
-          <View style={{ position: 'absolute', right: -34, top: -8 }}><Plate m={MENU[0]} size={200} /></View>
+        <Tap accessibilityLabel={`${say.menu[MENU[0].id]}, ${rupees(MENU[0].price)}. ${say.order}`} onPress={order} style={{ borderRadius: 22, backgroundColor: khaana.warm, padding: 18, overflow: 'hidden', minHeight: 190, justifyContent: 'space-between' }}>
+          <View style={{ position: 'absolute', right: -34, top: -2 }}><Plate m={MENU[0]} size={200} /></View>
           <View style={{ width: '58%', gap: 4 }}>
-            <T w="s" size="h1">{say.hungry(MENU[0].mins)}</T>
-            <T size="small" color="#6d625c">{`${say.menu[MENU[0].id]}, ${rupees(MENU[0].price)}`}</T>
+            <View style={{ alignSelf: 'flex-start', borderRadius: 8, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 3, marginBottom: 4 }}><T w="s" color={khaana.green} style={{ fontSize: 12 }}>{p.offer}</T></View>
+            <T w="s" size="h1" color={khaana.ink}>{say.hungry(MENU[0].mins)}</T>
+            <T size="small" color={khaana.sub}>{`${say.menu[MENU[0].id]}, ${rupees(MENU[0].price)}`}</T>
           </View>
-          <View style={{ alignSelf: 'flex-start', minHeight: 40, borderRadius: 12, backgroundColor: '#b3261e', justifyContent: 'center', paddingHorizontal: 18 }}><T w="s" color="#fff" style={{ fontSize: 14 }}>{say.order}</T></View>
-        </View>
-        <T w="s" size="big">{say.near}</T>
-        {MENU.slice(1).map((m) => (
-          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ width: 84, height: 84, borderRadius: 20, backgroundColor: '#fbf4ee', alignItems: 'center', justifyContent: 'center' }}><Plate m={m} size={72} /></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T w="s">{say.menu[m.id]}</T>
-              <T size="small" color="#6d625c">{say.mins(m.from, m.mins)}</T>
-              <T w="m">{rupees(m.price)}</T>
+          <View style={[red, { alignSelf: 'flex-start', marginTop: 10 }]}><T w="s" color="#fff" style={{ fontSize: 14 }}>{say.order}</T></View>
+        </Tap>
+        <T w="s" size="big" color={khaana.ink}>{say.near}</T>
+        {MENU.slice(1).map((m) => {
+          const on = cart.includes(m.id);
+          return (
+            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={{ width: 84, height: 84, borderRadius: 20, backgroundColor: '#fbf4ee', alignItems: 'center', justifyContent: 'center' }}><Plate m={m} size={72} /></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T w="s" color={khaana.ink}>{say.menu[m.id]}</T>
+                <T size="small" color={khaana.sub}>{say.mins(m.from, m.mins)}</T>
+                <T w="m" color={khaana.ink}>{rupees(m.price)}<T size="small" color={khaana.sub}>{`   ★ ${m.stars}`}</T></T>
+              </View>
+              <Tap accessibilityLabel={on ? p.remove(say.menu[m.id]) : `${say.add}, ${say.menu[m.id]}`} accessibilityState={{ selected: on }} onPress={() => add(m.id)} style={{ minHeight: 44, minWidth: 76, borderRadius: 12, borderWidth: 1, borderColor: on ? khaana.red : '#e6cfc6', backgroundColor: on ? '#fdf0ee' : '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}>
+                <T w="s" color={khaana.red} style={{ fontSize: 14 }}>{on ? p.added : say.add}</T>
+              </Tap>
             </View>
-            <View style={{ minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: '#e6cfc6', justifyContent: 'center', paddingHorizontal: 18 }}><T w="s" color="#b3261e" style={{ fontSize: 14 }}>{say.add}</T></View>
-          </View>
-        ))}
+          );
+        })}
       </ScrollView>
+
+      {cart.length && !sheet ? (
+        <Animated.View entering={reduced ? undefined : SlideInDown.duration(260)} exiting={reduced ? undefined : SlideOutDown.duration(160)} style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(inset.bottom, 14) }}>
+          <Tap onPress={() => { setNudged(true); setSheet('cart'); }} style={{ minHeight: 58, borderRadius: 16, backgroundColor: khaana.red, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
+            <T w="s" color="#fff">{p.cart(items.length, total)}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T w="s" color="#fff">{p.viewCart}</T><Icon name="next" size={16} color="#fff" /></View>
+          </Tap>
+        </Animated.View>
+      ) : null}
+
+      {sheet ? (
+        <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(120)} style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end' }}>
+          <Pressable accessibilityLabel={copy.close} onPress={sheet === 'paid' ? done : () => setSheet(undefined)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(29,21,19,.42)' }} />
+          <Animated.View entering={reduced ? undefined : SlideInDown.duration(280)} style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 20, paddingBottom: Math.max(inset.bottom, 14) + 6, gap: 14 }}>
+            {sheet === 'cart' ? (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <T w="s" size="h1" color={khaana.ink} accessibilityRole="header" style={{ flex: 1 }}>{p.order}</T>
+                  <Tap accessibilityLabel={copy.close} onPress={() => setSheet(undefined)} style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={khaana.sub} /></Tap>
+                </View>
+                <View>
+                  {items.map((m) => (
+                    <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+                      <Plate m={m} size={36} />
+                      <T w="m" color={khaana.ink} style={{ flex: 1 }}>{say.menu[m.id]}</T>
+                      <T w="m" color={khaana.ink}>{rupees(m.price)}</T>
+                    </View>
+                  ))}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 40, alignItems: 'center', borderTopWidth: 1, borderColor: khaana.line }}>
+                    <T color={khaana.sub}>{p.delivery}</T><T w="m" color={khaana.green}>{p.free}</T>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center', borderTopWidth: 1, borderColor: khaana.line }}>
+                    <T w="s" color={khaana.ink}>{p.toPay}</T><T w="s" size="big" color={khaana.ink}>{rupees(total)}</T>
+                  </View>
+                </View>
+                <Tap disabled={!total} onPress={pay} style={[red, { minHeight: 56, borderRadius: 16, alignItems: 'center' }]}><T w="s" color="#fff" style={{ fontSize: 17 }}>{p.pay(total)}</T></Tap>
+                <T size="small" color={khaana.sub} style={{ textAlign: 'center' }}>{p.pretend}</T>
+              </>
+            ) : (
+              <>
+                <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 4 }}>
+                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#e4f3ea', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={26} color={khaana.green} weight={2.25} /></View>
+                  <T w="s" size="h1" color={khaana.ink}>{p.placed}</T>
+                  <T color={khaana.sub}>{p.arriving(slowest)}</T>
+                </View>
+                <Tap onPress={done} style={{ minHeight: 54, borderRadius: 16, backgroundColor: khaana.soft, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={khaana.ink} style={{ fontSize: 16 }}>{p.done}</T></Tap>
+                <T size="small" color={khaana.sub} style={{ textAlign: 'center' }}>{p.pretend}</T>
+              </>
+            )}
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+
+      {bank !== undefined ? (
+        <Animated.View accessibilityLiveRegion="polite" pointerEvents="none" entering={reduced ? undefined : SlideInUp.duration(320)} exiting={reduced ? undefined : SlideOutUp.duration(200)} style={{ position: 'absolute', top: (hole ? 5 : Math.max(inset.top, 12) + 2) + 50, left: 10, right: 10, borderRadius: 20, backgroundColor: '#fff', padding: 14, flexDirection: 'row', gap: 12, boxShadow: '0 10px 30px rgba(17,20,19,.22)' }}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#e8ecf4', alignItems: 'center', justifyContent: 'center' }}><Icon name="message" size={18} color="#3b4f7a" /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T size="small" color="#5b635f">{p.bank.from}</T>
+            <T w="s">{p.bank.body(bank)}</T>
+            <T size="small" color="#5b635f">{demo ? p.bank.added : p.bank.notAdded}</T>
+          </View>
+        </Animated.View>
+      ) : null}
+
       {arrived && !open ? (
         <Animated.View entering={reduced || seen ? undefined : SlideInUp.duration(420)} style={{ position: 'absolute', top: hole ? 5 : Math.max(inset.top, 12) + 2, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
-          <Pill data={pill} startSmall={seen} onPress={() => { setSeen(true); setOpen(true); }} />
+          <Pill data={pill} startSmall={seen} hold={nudged} onPress={() => { setSeen(true); setNudged(false); setOpen(true); }} />
         </Animated.View>
       ) : null}
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
-          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} onLeaveApp={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>
+          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} onLeaveApp={leave} /></View>
         </Animated.View>
       ) : null}
     </View>

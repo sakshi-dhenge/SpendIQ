@@ -14,18 +14,18 @@ const SMALL = 38;
 const R = 14.5;
 
 /** The same pill the Android overlay draws, for the web demo and inside the app. */
-export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false }: { data: PillData; onPress: () => void; collapseAfter?: number; startSmall?: boolean }) {
-  const [small, setSmall] = useState(startSmall);
+export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false, hold = false }: { data: PillData; onPress: () => void; collapseAfter?: number; startSmall?: boolean; /** Stays wide for as long as this is set. */ hold?: boolean }) {
+  const [small, setSmall] = useState(startSmall && !hold);
   const reduced = useReducedMotion();
   const WIDE = wideFor(data.text);
-  const wide = useSharedValue(startSmall ? 0 : 1);
+  const wide = useSharedValue(startSmall && !hold ? 0 : 1);
   const tone = data.tone === 'ok' ? night.ink : night.low;
   useEffect(() => {
-    if (startSmall) return;
+    if (hold || startSmall) return setSmall(!hold);
     setSmall(false);
     const t = setTimeout(() => setSmall(true), collapseAfter);
     return () => clearTimeout(t);
-  }, [data.text, collapseAfter]);
+  }, [data.text, collapseAfter, hold, startSmall]);
   useEffect(() => {
     wide.value = withTiming(small ? 0 : 1, { duration: reduced ? 0 : 350 });
   }, [small, reduced, wide]);

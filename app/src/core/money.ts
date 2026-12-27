@@ -15,7 +15,6 @@ export const inMonth = (iso: string, now: Date) => {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
 };
 
-const sum = (xs: { amount: number }[]) => xs.reduce((n, x) => n + x.amount, 0);
 
 export type BudgetTone = 'ok' | 'low' | 'over';
 export type BudgetState = {
@@ -49,7 +48,7 @@ export function budgetState(limit: number, spent: number, now: Date, reservedDay
 export const countable = (spends: Spend[], now: Date) =>
   spends.filter((s) => inMonth(s.at, now) && !s.repeats);
 
-type Totals = { spent: number; days: number[]; reserved: Set<number> };
+type Totals = { spent: number; days: number[]; plans: Spend[] };
 const totals = new WeakMap<Spend[], Map<string, Totals>>();
 
 /** Store edits replace the array, so each version needs just one pass for all dates and categories. */
@@ -63,29 +62,33 @@ function monthTotals(spends: Spend[], categoryId: string, now: Date) {
       const key = s.categoryId + ':' + (at.getFullYear() * 12 + at.getMonth());
       let values = index.get(key);
       if (!values) {
-        values = { spent: 0, days: Array(32).fill(0), reserved: new Set() };
+        values = { spent: 0, days: Array(32).fill(0), plans: [] };
         index.set(key, values);
       }
       values.spent += s.amount;
       values.days[at.getDate()] += s.amount;
-      if (s.source === 'plan') values.reserved.add(at.getDate());
+      if (s.source === 'plan') values.plans.push(s);
     }
     totals.set(spends, index);
   }
   return index.get(categoryId + ':' + (now.getFullYear() * 12 + now.getMonth()));
 }
 
-export type Today = { share: number; spent: number; left: number };
+/** On a day with something planned, `plan` is the money set aside for it, and that is what today has. */
+export type Today = { share: number; spent: number; left: number; plan?: Spend };
 
 export function dayTotals(c: Category, spends: Spend[], now: Date) {
   const values = monthTotals(spends, c.id, now);
-  let reservedDays = 0;
-  values?.reserved.forEach(day => { if (day > now.getDate()) reservedDays++; });
-  const month = budgetState(c.limit, values?.spent ?? 0, now, reservedDays);
-  const spent = values?.days[now.getDate()] ?? 0;
+  const date = now.getDate();
+  const planned = values?.plans.map((s) => ({ s, day: new Date(s.at).getDate() })) ?? [];
+  const reservedDays = new Set(planned.filter((p) => p.day > date).map((p) => p.day)).size;
+  const plan = planned.find((p) => p.day === date)?.s;
+  const month = budgetState(c.limit, values?.spent ?? 0, now, reservedDays + (plan ? 1 : 0));
+  const spent = values?.days[date] ?? 0;
   const shares = Math.max(1, month.daysToGo - reservedDays);
-  const share = Math.max(0, Math.floor((month.left + spent) / shares));
-  return { month, today: { share, spent, left: Math.max(0, share - spent) }, shares };
+  const share = plan ? plan.amount : Math.max(0, Math.floor((month.left + spent) / shares));
+  const today: Today = plan ? { share, spent: spent - plan.amount, left: plan.amount, plan } : { share, spent, left: Math.max(0, share - spent) };
+  return { month, today, shares };
 }
 
 export const categoryState = (c: Category, spends: Spend[], now: Date) => dayTotals(c, spends, now).month;
@@ -166,13 +169,16 @@ export type GoalState = {
   arrivesOn: Date;
 };
 
+/** A skipped rupee is in one place: the goal, or the budget it came from. */
+export const toGoal = (s: Skip) => s.goal ?? s.amount;
+
 export function goalState(g: Goal, skips: Skip[], now: Date): GoalState {
   if (!hasGoal(g)) return { saved: 0, fromPlan: 0, fromSkips: 0, left: 0, fraction: 0, daysLeft: 0, arrivesOn: new Date(now.getFullYear(), now.getMonth(), now.getDate()) };
   const start = new Date(`${g.startedOn}T00:00:00`);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const elapsed = Math.max(0, Math.round((today.getTime() - start.getTime()) / 86_400_000));
   const fromPlan = Math.min(g.target, elapsed * dailyPlan(g));
-  const fromSkips = sum(skips.filter((s) => new Date(s.at) >= start));
+  const fromSkips = skips.filter((s) => new Date(s.at) >= start).reduce((n, s) => n + toGoal(s), 0);
   const saved = Math.min(g.target, Math.round(fromPlan + fromSkips));
   const left = g.target - saved;
   const daysLeft = Math.ceil(left / dailyPlan(g));
@@ -184,6 +190,10 @@ export function goalState(g: Goal, skips: Skip[], now: Date): GoalState {
 export type Verdict = {
   before: BudgetState;
   today: Today;
+  /** They set money aside for this. */
+  plan?: Spend;
+  /** What not buying it really leaves over. Less than the price when the budget doesn't have that much. */
+  keeps: number;
   /** The purchase in days of this budget, to the nearest half. 0 when there is no daily share left to count in. */
   days: number;
   /** Days of the budget gone once it is bought, counting from this morning. */
@@ -208,21 +218,31 @@ export function weigh(
   goal: Goal,
   skips: Skip[],
   now: Date,
+  item = '',
 ): Verdict {
-  const { month: before, today, shares } = dayTotals(category, spends, now);
-  const left = before.left - amount;
+  const { month: before, today: day, shares } = dayTotals(category, spends, now);
+  const plan = day.plan && meant(day.plan, { merchant: item, amount }) ? day.plan : undefined;
+  // Anything else bought on a planned day gets what an ordinary day would.
+  const share = Math.max(0, Math.floor((before.left + day.spent) / shares));
+  const today: Today = day.plan && !plan ? { share, spent: day.spent, left: Math.max(0, share - day.spent) } : day;
+  const free = plan?.amount ?? 0;
+  const left = before.left + free - amount;
   const remaining = Math.max(1, shares - 1);
   const saving = goalState(goal, skips, now);
+  // Only money the budget still has can go anywhere else.
+  const keeps = Math.min(amount, Math.max(0, before.left + free));
   return {
     before,
     today,
+    ...(plan && { plan }),
+    keeps,
     days: today.share ? Math.round((amount / today.share) * 2) / 2 : 0,
     gone: today.share ? Math.min(before.daysToGo, (today.spent + amount) / today.share) : before.daysToGo,
     after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
     fits: amount <= today.left,
     hours: hoursOfWork(amount, profile),
-    daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - Math.ceil(Math.max(0, saving.left - amount) / dailyPlan(goal)),
-    completesGoal: saving.left > 0 && amount >= saving.left,
+    daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - Math.ceil(Math.max(0, saving.left - keeps) / dailyPlan(goal)),
+    completesGoal: saving.left > 0 && keeps >= saving.left,
     rentDays: profile.rent ? amount / (profile.rent / 30) : undefined,
   };
 }
@@ -232,11 +252,14 @@ export type Payment = Spend & { matchedIds?: string[]; possibleDuplicateOf?: str
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 /** One name inside the other, as whole words: "Cab" is in "Uber Cab", but "tea" is not in "Steak house". */
-function within(a: Spend, b: Spend) {
+type Named = Pick<Spend, 'merchant'>;
+function within(a: Named, b: Named) {
   const x = words(a), y = words(b);
   return x.trim() !== '' && y.trim() !== '' && (x.includes(y) || y.includes(x));
 }
-const words = (s: Spend) => ` ${s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+const words = (s: Named) => ` ${s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+/** Whether a payment is the thing they planned. A tea on the day of a dinner is not the dinner. */
+export const meant = (plan: Spend, paid: Named & { amount: number }) => paid.amount >= plan.amount * 0.4 || within(plan, paid);
 const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.source === 'manual';
 
 export function combinePayments(keep: Payment, other: Payment): Payment {

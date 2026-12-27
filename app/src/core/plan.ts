@@ -9,7 +9,9 @@ export type Want = { item: string; amount: number; categoryId: string; on: Date 
 export type Step =
   | { do: 'move'; from: string; to: string; amount: number; /** What the lender keeps. */ leaves: number }
   | { do: 'hold'; watch: Watch; until: string }
-  | { do: 'set_aside'; item: string; amount: number; categoryId: string; on: string };
+  | { do: 'set_aside'; item: string; amount: number; categoryId: string; on: string }
+  /** Something they skipped, sent to the goal. Its budget is that much smaller till the month ends. */
+  | { do: 'save'; skipId: string; from: string; amount: number; goal: string };
 
 export type Plan = {
   want: Want;
@@ -41,6 +43,16 @@ export type Did = {
 };
 
 type World = { categories: Category[]; spends: Spend[]; watches: Watch[] };
+
+/** A treat keeps better as something to look forward to: the next Friday, Saturday or Sunday at least two days off, with nothing planned on it. */
+export function treatDay(categoryId: string, spends: Spend[], now: Date): Date {
+  const planned = new Set(spends.filter((s) => s.source === 'plan' && s.categoryId === categoryId).map((s) => s.at.slice(0, 10)));
+  for (let i = 2; i < 21; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    if ([5, 6, 0].includes(d.getDay()) && !planned.has(dayKey(d))) return d;
+  }
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+}
 
 const nextMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 1);
 /** A budget that is nearly used up has nothing to lend, and one that lends keeps at least a tenth. */

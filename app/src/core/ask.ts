@@ -58,8 +58,9 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   const words = (id: string) => categoryWords(lang, categories.find((c) => c.id === id) ?? categories[0]);
   const day = (key: string) => { const d = new Date(`${key}T00:00:00`); return `${dayName(d, lang)}, ${longDate(d, lang)}`; };
   if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves) };
+  if (s.do === 'save') return { title: say.saved(s.amount, s.goal), note: '' };
   if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
-  return { title: say.aside(s.amount, s.item ? say.forItem(s.item) : words(s.categoryId).for), note: day(s.on) };
+  return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
 }
 
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {

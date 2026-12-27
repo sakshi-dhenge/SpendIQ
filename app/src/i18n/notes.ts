@@ -1,4 +1,4 @@
-import { clock, longDate, dayName } from '../core/format.ts';
+import { clock, dayName, longDate } from '../core/format.ts';
 import type { Heard } from '../core/notes.ts';
 import type { Category, Lang } from '../core/types.ts';
 import { categoryWords, type CategoryWords as W } from './words.ts';
@@ -26,8 +26,8 @@ const en: Copy = {
   today: 'today', tonight: 'tonight', tomorrow: 'tomorrow', tomorrowNight: 'tomorrow night', on: (d) => `on ${d}`,
   open: { food: 'when you open a food app', groceries: 'when you open a grocery app', shopping: 'when you open a shopping app', travel: 'when you open a cab app', other: (w) => `when you open an app ${w.for}` },
   join: (parts, open) => (parts.length ? `${parts.join(' ')}, ${open}` : open),
-  forDay: 'I’ll show you this then, just that once.',
-  forWhile: 'I’ll show you this then, for the next two weeks at most.',
+  forDay: 'I’ll show you this then, just for that day.',
+  forWhile: 'I’ll show you this then, for up to two weeks.',
 };
 
 const hi: Copy = {

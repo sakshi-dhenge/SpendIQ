@@ -32,7 +32,17 @@ export type Spend = {
   planned?: true;
 };
 
-export type Skip = { id: string; at: string; item: string; amount: number; categoryId: string };
+export type Skip = {
+  id: string;
+  at: string;
+  item: string;
+  amount: number;
+  categoryId: string;
+  /** Rupees of it that went to the goal. 0 while it stays in its budget. Not set on a skip from before there was a choice: all of that went to the goal. */
+  goal?: number;
+  /** The plan it took back, when what they skipped was something they had set money aside for. */
+  reservation?: Spend;
+};
 
 export type Wish = {
   id: string;

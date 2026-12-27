@@ -45,7 +45,7 @@ function Days({ plan, now, still }: { plan: Plan; now: Date; still: boolean }) {
           const it = dayKey(d) === dayKey(want.on);
           return (
             <View key={dayKey(d)} style={{ flex: it && !wide ? 2.4 : 1, gap: 2 }}>
-              {it ? <T size="small" w="m" color={night.ink} numberOfLines={1} style={{ width: 64, alignSelf: wide || d.getDate() > 4 ? 'center' : 'flex-start', textAlign: wide || d.getDate() > 4 ? 'center' : 'left', marginBottom: 3 }}>{rupees(want.amount)}</T> : null}
+              {it ? <T size="small" w="m" color={night.ink} numberOfLines={1} style={{ width: 64, maxWidth: 64, alignSelf: wide || d.getDate() > 4 ? 'center' : 'flex-start', textAlign: wide || d.getDate() > 4 ? 'center' : 'left', marginBottom: 3 }}>{rupees(want.amount)}</T> : null}
               {it && lent ? <Part height={tall(lent)} color={night.sub} delay={260} still={still} /> : null}
               <Part height={it ? tall(want.amount - lent) : tall(perDay)} color={it ? night.ink : night.idle} delay={0} still={still} />
             </View>
@@ -55,7 +55,7 @@ function Days({ plan, now, still }: { plan: Plan; now: Date; still: boolean }) {
       <View style={{ flexDirection: 'row', gap: wide ? 6 : 3, marginTop: 7 }}>
         {days.map((d) => {
           const it = dayKey(d) === dayKey(want.on);
-          return <View key={dayKey(d)} style={{ flex: it && !wide ? 2.4 : 1, alignItems: 'center', overflow: 'visible' }}>{wide || it ? <T size="small" w={it ? 'm' : undefined} color={it ? night.ink : night.sub} numberOfLines={1} style={{ width: 44, textAlign: 'center' }}>{wide ? DAYS_SHORT[lang][d.getDay()] : d.getDate()}</T> : null}</View>;
+          return <View key={dayKey(d)} style={{ flex: it && !wide ? 2.4 : 1, alignItems: 'center', overflow: 'visible' }}>{wide || it ? <T size="small" w={it ? 'm' : undefined} color={it ? night.ink : night.sub} numberOfLines={1} style={{ width: 44, maxWidth: 44, textAlign: 'center' }}>{wide ? DAYS_SHORT[lang][d.getDay()] : d.getDate()}</T> : null}</View>;
         })}
       </View>
     </View>

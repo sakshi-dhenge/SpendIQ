@@ -85,11 +85,11 @@ test('a purchase fits only when the coming days keep at least as much', () => {
   assert.ok(at(141).after.left / 5 < at(141).before.left / 6);
 });
 
-test('skipping never brings a goal closer than it has left to go', () => {
+test('skipping never brings a goal closer than it has left to go, or than the budget can really give', () => {
   const goal = goalState(seedGoal, seedSkips, now);
   for (const n of [60, 450, 500, 1200, goal.left - 1, goal.left, 100_000]) {
     const v = weigh(n, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
-    const after = goalState(seedGoal, [...seedSkips, { id: 'x', at: now.toISOString(), item: 'x', amount: n, categoryId: 'food' }], now);
+    const after = goalState(seedGoal, [...seedSkips, { id: 'x', at: now.toISOString(), item: 'x', amount: Math.min(n, 840), categoryId: 'food' }], now);
     assert.equal(v.daysCloser, goal.daysLeft - after.daysLeft, `${n}`);
     assert.equal(v.completesGoal, after.left === 0, `${n}`);
   }

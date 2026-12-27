@@ -86,9 +86,9 @@ const EACH_TIME = /^((next|every|any|each) time|(agli|har) ba+r|(अगली|�
 const THEN = /^(toh?|tar|then|तो|तर)$/;
 const OPEN_EN = /^(open|opening|use|order|ordering)$/;
 /** Said of themselves and not as a request, so "Swiggy kholo" isn't one of these. */
-const OPEN = /^(khol(u|un|oon|oo|unga|ungi|oonga|oongi|ta|ti|te|na|ne|i|a|e)|खोल(ू|ूं|ूंगा|ूंगी|ता|ती|ते|ने|ना|ा|ी|े)|ughad(la|le|li|lya|to|te|tana|en|un)|उघड(लं|लें|ले|ली|ला|ल्यावर|तो|ते|ताना|ेन|ू|ून)|ऑर्डर|ओपन|mang(va|wa|a)(u|un|oon|ya)|मंगव(ाऊं|ाऊ|ाया)|मागव(लं|ले|ली|ला|ेन|ताना))$/;
+const OPEN = /^(khol(u|un|oon|oo|unga|ungi|oonga|oongi|ta|ti|te|na|ne|i|a|e)|खोल(ू|ूं|ूंगा|ूंगी|ता|ती|ते|ने|ना|ा|ी|े)|ughad(la|le|li|lya|lyavar|to|te|tana|en|un)|उघड(लं|लें|ले|ली|ला|ल्यावर|तो|ते|ताना|ेन|ू|ून)|ऑर्डर|ओपन|mang(va|wa|a)(u|un|oon|ya)|मंगव(ाऊं|ाऊ|ाया)|मागव(लं|ले|ली|ला|ेन|ताना))$/;
 /** Enough by itself, without an "if": "kholun", "उघडलं". */
-const MAYBE = /^(khol(u|un|oon|oo)|karun?|karoon|खोल(ू|ूं)|कर(ू|ूं)|ughadl[aei]|उघडल(ं|ा|ी|े)|mang(va|wa)u?n|मंगव(ाऊं|ाऊ)|मागवल(ं|ा|ी|े)|केल(ं|ी|ा))$/;
+const MAYBE = /^(khol(u|un|oon|oo)|karun?|karoon|खोल(ू|ूं)|कर(ू|ूं)|ughadl[aei]|उघडल(ं|ा|ी|े)|mang(va|wa)u?n|मंगव(ाऊं|ाऊ)|मागवल(ं|ा|ी|े)|केल(ं|ी|ा)|ughadlyavar|उघडल्यावर)$/;
 
 const NAMES: [RegExp, string][] = [
   [/^(blinkit|blink it|zepto|instamart|insta mart|big ?basket)$|^(ब्लिंकिट|जेप्टो|झेप्टो|इंस्टामार्ट|इन्स्टामार्ट|बिगबास्केट|बिग बास्केट)/, 'groceries'],

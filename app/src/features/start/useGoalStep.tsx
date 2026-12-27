@@ -12,7 +12,7 @@ import { NightButton } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 import { AmountEdit, Chips, DateEdit, monthEnd, Rows, TextEdit, useStart, type Row } from './Rows.tsx';
 import { Big, Small } from './StartCard.tsx';
-import { Pair, useAnswer } from './useAnswer.tsx';
+import { canTalk, Pair, useAnswer } from './useAnswer.tsx';
 import type { StepView } from './view.ts';
 
 type Draft = Partial<Values['goal']> & { why?: string };
@@ -76,7 +76,7 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
   if (mood === 'none') return { card: { at: 'none', line, title: <Big>{t.unsure}</Big>, below: <><Small>{t.unsureNote}</Small><NightButton kind="light" label={t.ok} onPress={() => next([])} /></> }, back: () => setMood('ask') };
   if (mood !== 'got') {
     return {
-      card: { at: mood, line, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <><Small>{mood === 'missed' ? t.missedGoalNote : t.friend}</Small>{ans.ways}</> },
+      card: { at: mood, line, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <><Small>{mood === 'missed' ? t.missedGoalNote : canTalk ? t.friend : t.friendType}</Small>{ans.ways}</> },
       page: (
         <View style={{ gap: 10 }}>
           <T color={c.sub} style={{ fontSize: 14, paddingHorizontal: 8 }}>{t.pick}</T>

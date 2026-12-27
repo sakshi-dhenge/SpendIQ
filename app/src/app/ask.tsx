@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ideasFor } from '../brain/now.ts';
 import { answer, type AskAnswer, type AskRoute } from '../core/ask.ts';
 import { basketQuestion } from '../core/jobs.ts';
+import { noteIn, type Note } from '../core/notes.ts';
+import { NoteAnswer } from '../features/Note.tsx';
 import { PlanAnswer } from '../features/PlanAnswer.tsx';
 import { ShopAnswer } from '../features/ShopAnswer.tsx';
 import { momentCopy } from '../i18n/moment.ts';
@@ -18,6 +20,7 @@ import { coach } from '../services/coach.ts';
 import { routesOffline, settle } from '../services/route.ts';
 import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
+import { useNotes } from '../state/notes.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -77,6 +80,8 @@ export default function Ask() {
   const [done, setDone] = useState<{ undo: () => void }>();
   /** A question for the shops, numbered so that asking the same thing again starts afresh. */
   const [shop, setShop] = useState<number>();
+  /** What they just asked us to tell them later. */
+  const [left, setLeft] = useState<Note>();
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -113,6 +118,7 @@ export default function Ask() {
     setAsked(said.kind === 'text' ? said.text : '');
     setA(undefined);
     setAlso([]);
+    setLeft(undefined);
     setDone(undefined);
     setShop(undefined);
     setDraft('');
@@ -126,7 +132,12 @@ export default function Ask() {
     setThinking(false);
     if (!r) return setNote(copy.ask.missed);
     setAsked(r.heard);
-    const [route, ...more] = [r.route, ...(r.more ?? [])].map((x) => settle(x, r.heard, last.current, now(), s.categories));
+    const found = noteIn(r.heard, now(), s.categories);
+    if (found) setLeft(useNotes.getState().leave(found.note, said.kind === 'audio' ? { uri: said.file.uri, levels: ear.levels.value } : undefined));
+    // What is left of the sentence is read on the phone: the server answered for all of it.
+    const heard = found ? found.rest : r.heard;
+    const [route, ...more] = (found ? routesOffline(heard, s.categories) : [r.route, ...(r.more ?? [])]).map((x) => settle(x, heard, found ? undefined : last.current, now(), s.categories));
+    if (found && route.kind === 'unknown') return;
     last.current = route;
     if (route.kind === 'shop') return setShop(mine);
     const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, s, now(), lang)]);
@@ -153,6 +164,7 @@ export default function Ask() {
       turn.current++;
       coach.hush();
       setA(undefined);
+      setLeft(undefined);
       setShop(undefined);
       setAsked('');
       setListening(true);
@@ -194,6 +206,12 @@ export default function Ask() {
       <T size="small" color={night.sub}>{!live ? copy.ask.footSample : copy.ask.footLive}</T>
     </View>
   );
+  const kept = left ? (
+    <View style={{ gap: a ? 10 : 20 }}>
+      <NoteAnswer key={left.id} note={left} still={reduced} small={!!a} />
+      <View style={{ flexDirection: 'row' }}><NightButton label={planCopy[lang].undo} onPress={() => { useNotes.getState().remove(left.id); setLeft(undefined); if (!a) setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /></View>
+    </View>
+  ) : null;
   const heading = (
     <Animated.View key={`q-${asked}`} entering={reduced ? undefined : FadeIn.duration(180)}>
       <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 18 : 30, lineHeight: asked ? 25 : 37, letterSpacing: asked ? -0.2 : -0.9 }}>{asked || (listening ? copy.ask.listening : copy.ask.title)}</T>
@@ -209,6 +227,7 @@ export default function Ask() {
         {shop ? <ShopAnswer key={shop} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{typing}</ShopAnswer> : a?.plan ? (
           <View style={{ flex: 1, paddingTop: 12, gap: 14 }}>
             {heading}
+            {kept}
             <PlanAnswer key={turn.current} a={a} plan={a.plan} now={now()} still={reduced} />
             {composer}
           </View>
@@ -219,6 +238,7 @@ export default function Ask() {
               {listening ? <VoiceBars active={!reduced} levels={live ? ear.levels : undefined} /> : null}
               {note && !listening && !a ? <T color={night.sub} accessibilityLiveRegion="polite">{note}</T> : null}
               {thinking ? <T color={night.sub}>{copy.ask.checking}</T> : null}
+              {kept}
               {a ? (
                 <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
                   <Answered a={a} still={reduced} />
