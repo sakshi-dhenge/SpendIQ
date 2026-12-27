@@ -1,12 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
-import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
+import { TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
+import { firstBudgets } from '../core/budgets.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { dailyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
-import type { Lang } from '../core/types.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
 import { usePermissions } from '../features/start/usePermissions.ts';
@@ -16,11 +15,10 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Amount, Badge, Button, Card, CategoryBadge, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, Badge, Button, Card, noOutline, T, Tap } from '../ui/kit.tsx';
+import { Screen } from '../ui/Screen.tsx';
 import { c, deva, font, night, radius } from '../ui/tokens.ts';
 
-const STEPS = 6;
-const LANGS: [Lang, string][] = [['hi-IN', 'हिन्दी'], ['en-IN', 'English'], ['mr-IN', 'मराठी']];
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
 const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
 
@@ -44,22 +42,6 @@ function Field({ label, value, onChange, unit, hint, rupee = true }: { label: st
         />
         {unit ? <T w="m" color={c.sub} style={{ fontSize: 14 }}>{unit}</T> : null}
       </View>
-    </View>
-  );
-}
-
-function Stepper({ value, by, min, onChange, label }: { value: number; by: number; min: number; onChange: (n: number) => void; label: string }) {
-  const t = useCopy().copy.setup;
-  const side = (sign: 1 | -1) => (
-    <Tap accessibilityLabel={sign > 0 ? t.more(label) : t.less(label)} disabled={sign < 0 && value <= min} onPress={() => onChange(Math.max(min, value + sign * by))} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center', opacity: sign < 0 && value <= min ? 0.35 : 1 }}>
-      <T w="s" size="big">{sign > 0 ? '+' : '−'}</T>
-    </Tap>
-  );
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      {side(-1)}
-      <T w="s" style={{ width: 68, textAlign: 'center' }}>{rupees(value)}</T>
-      {side(1)}
     </View>
   );
 }
@@ -111,176 +93,131 @@ function Permissions() {
   );
 }
 
-/** The first run, and after it the same facts as plain screens, opened from More one at a time. */
+/** The first run. After it, the few settings nothing else offers, each on its own small page that saves and goes back. */
 export default function Setup() {
   const [first] = useState(() => !useStore.getState().ready);
-  return first ? <FirstRun /> : <Edit />;
+  const { step } = useLocalSearchParams<{ step?: string }>();
+  if (first) return <FirstRun />;
+  const Page = step ? PAGES[step] : undefined;
+  return Page ? <Page /> : <Redirect href="/more" />;
 }
 
-function Edit() {
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+function Page({ title, note, children, save }: { title: string; note: string; children: ReactNode; save?: { blocked: boolean; keep(): void } }) {
+  const t = useCopy().copy.setup;
+  const inset = useSafeAreaInsets();
+  return (
+    <Screen
+      title={title}
+      back
+      nav={false}
+      pinned={save ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 20) }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
+      <T color={c.sub} style={{ fontSize: 16, lineHeight: 23, paddingHorizontal: 4, marginTop: -6, marginBottom: 4 }}>{note}</T>
+      {children}
+    </Screen>
+  );
+}
+
+function Pay() {
+  const s = useStore();
+  const t = useCopy().copy.setup.pay;
+  // Half-typed numbers stay here until Save, so leaving midway can't save a zero.
+  const [d, setD] = useState({ pay: s.profile.monthlyPay, hours: s.profile.monthlyHours, rent: s.profile.rent ?? 0 });
+  const hour = d.hours ? Math.round(d.pay / d.hours) : 0;
+  const keep = () => {
+    // Someone who skipped this at the start has only the default budgets. Their first salary is what makes a plan.
+    const first = !s.profile.monthlyPay && !s.spends.length;
+    s.setProfile({ monthlyPay: d.pay, monthlyHours: d.hours, rent: d.rent || undefined });
+    if (first) for (const k of firstBudgets(s.categories, [], { pay: d.pay, bills: d.rent, goal: Math.min(s.goal.target, Math.round(dailyPlan(s.goal) * 30)) }, now())) s.saveCategory(k);
+  };
+  return (
+    <Page title={t.title} note={t.note} save={{ blocked: !d.pay || !d.hours, keep }}>
+      <Field label={t.pay} value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint={t.payHint} />
+      <Field label={t.hours} value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit={t.hoursUnit} rupee={false} />
+      <Field label={t.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.rentHint} />
+      {hour ? (
+        <View style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 10, marginTop: 4 }}>
+          <T color={night.sub} style={{ fontSize: 14 }}>{t.hourIs(hour)}</T>
+          <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6 }}>{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
+          <T color={night.sub}>{t.promise}</T>
+        </View>
+      ) : null}
+    </Page>
+  );
+}
+
+function GoalPage() {
+  const s = useStore();
+  const { lang, copy } = useCopy();
+  const t = copy.setup.goal;
+  const [was] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
+  const [d, setD] = useState(s.goal);
+  const set = (g: Partial<typeof d>) => setD((x) => ({ ...x, ...g }));
+  const plan = dailyPlan(d);
+  const keep = () => {
+    // A new goal after a finished one starts from zero.
+    const fresh = was.reached && (was.goal.name !== d.name || was.goal.target !== d.target);
+    s.setGoal({ ...d, name: d.name.trim(), ...(fresh ? { startedOn: dayKey(now()) } : null) });
+  };
+  return (
+    <Page title={t.title} note={t.note} save={{ blocked: !d.name.trim() || !hasGoal(d), keep }}>
+      <View style={{ gap: 6 }}>
+        <T color={c.sub} style={{ fontSize: 14 }}>{t.name}</T>
+        <TextInput accessibilityLabel={t.nameLabel} value={d.name} onChangeText={(name) => set({ name: name.slice(0, 28) })} placeholder={t.nameHint} placeholderTextColor={c.sub} style={[{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: lang === 'en-IN' ? font.s : deva.s, fontSize: 18, color: c.ink }, noOutline]} />
+      </View>
+      <Field label={t.amount} value={d.target} onChange={(target) => set({ target })} />
+      <View style={{ gap: 6 }}>
+        <T color={c.sub} style={{ fontSize: 14 }}>{t.when}</T>
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
+          {[60, 90, 180, 365].map((n) => {
+            const on = d.planDays === n;
+            return <Tap key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => set({ planDays: n })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{n === 365 ? t.year : t.months(Math.round(n / 30))}</T></Tap>;
+          })}
+        </View>
+      </View>
+      {plan ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
+        <T color={c.sub} style={{ fontSize: 14 }}>{t.worksOut}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={Math.round(plan)} size="title" w="s" /><T color={c.sub}>{t.aDay}</T></View>
+      </Card> : null}
+    </Page>
+  );
+}
+
+/** Each tap is saved at once, so there is nothing to confirm. */
+function Apps() {
   const s = useStore();
   const { lang, copy } = useCopy();
   const t = copy.setup;
-  const from = Number(useLocalSearchParams<{ step?: string }>().step ?? 1);
-  const [step, setStep] = useState(Math.min(STEPS, Math.max(1, from || 1)));
-  const [back, setBack] = useState(false);
-  const reduced = useReducedMotion();
-  const inset = useSafeAreaInsets();
-  // Coming back from More edits one part, then returns.
-  const last = step <= 4 ? 4 : STEPS;
-  const [before] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
-  // Half-typed numbers stay here until Continue, so leaving midway can't save a zero.
-  const [d, setD] = useState({ pay: s.profile.monthlyPay, hours: s.profile.monthlyHours, rent: s.profile.rent ?? 0, goal: s.goal });
-  const setGoal = (g: Partial<typeof d.goal>) => setD((x) => ({ ...x, goal: { ...x.goal, ...g } }));
-  const keep = () => {
-    if (d.pay > 0 && d.hours > 0) s.setProfile({ monthlyPay: d.pay, monthlyHours: d.hours, rent: d.rent || undefined });
-    if (d.goal.name.trim() && hasGoal(d.goal)) {
-      // A new goal after a finished one starts from zero.
-      const fresh = before.reached && (before.goal.name !== d.goal.name || before.goal.target !== d.goal.target);
-      s.setGoal({ ...d.goal, name: d.goal.name.trim(), ...(fresh ? { startedOn: dayKey(now()) } : null) });
-    }
-  };
-  const go = (n: number) => { if (n > step) keep(); setBack(n < step); setStep(n); };
-  const finish = () => {
-    keep();
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  };
-  const typed = { monthlyPay: d.pay, monthlyHours: d.hours };
-  const hour = d.hours ? Math.round(d.pay / d.hours) : 0;
-  const total = s.categories.reduce((n, k) => n + k.limit, 0);
-  const free = s.profile.monthlyPay - (s.profile.rent ?? 0) - total;
-  const plan = dailyPlan(d.goal);
-  // Pay and limits come first on the way here, so having no goal must not stop them from being saved.
-  const noGoal = !hasGoal(before.goal) && !d.goal.name.trim() && !d.goal.target;
-
-  const pages: { title: string; note: string; body: ReactNode; blocked?: boolean }[] = [
-    {
-      title: t.welcome.title,
-      note: t.welcome.note,
-      body: (
-        <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-          {LANGS.map(([id, name]) => {
-            const on = s.profile.lang === id;
-            return (
-              <Tap key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => s.setProfile({ lang: id })} style={{ minHeight: 72, borderRadius: radius.card, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.step, paddingHorizontal: on ? 17 : 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View><T w="s" size="big">{name}</T><T color={c.sub} style={{ fontSize: 14 }}>{t.welcome.langs[id]}</T></View>
-                {on ? <Icon name="check" weight={2.25} /> : null}
-              </Tap>
-            );
-          })}
-        </View>
-      ),
-    },
-    {
-      title: t.pay.title,
-      note: t.pay.note,
-      blocked: !d.pay || !d.hours,
-      body: (
-        <>
-          <Field label={t.pay.pay} value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint={t.pay.payHint} />
-          <Field label={t.pay.hours} value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit={t.pay.hoursUnit} rupee={false} />
-          <Field label={t.pay.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.pay.rentHint} />
-          {hour ? (
-            <View style={{ backgroundColor: night.bg, borderRadius: 28, padding: 20, gap: 10, marginTop: 4 }}>
-              <T color={night.sub} style={{ fontSize: 14 }}>{t.pay.hourIs(hour)}</T>
-              <T w="s" color={night.ink} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6 }}>{t.pay.costs(oneDecimal(hoursOfWork(500, typed)))}</T>
-              <T color={night.sub}>{t.pay.promise}</T>
-            </View>
-          ) : null}
-        </>
-      ),
-    },
-    {
-      title: t.limits.title,
-      note: t.limits.note,
-      body: (
-        <>
-          <Card style={{ paddingHorizontal: 16 }}>
-            {s.categories.map((k, i) => (
-              <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
-                <CategoryBadge icon={k.icon} />
-                <T w="m" style={{ flex: 1 }}>{categoryWords(lang, k).name}</T>
-                <Stepper label={categoryWords(lang, k).name} value={k.limit} by={500} min={500} onChange={(limit) => s.saveCategory({ ...k, limit })} />
-              </View>
-            ))}
-          </Card>
-          {s.profile.monthlyPay > 0 ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>{free >= 0 ? t.limits.free : t.limits.tooMuch}</T>
-            <Amount value={Math.abs(free)} size="title" w="s" color={free < 0 ? c.low : c.ink} />
-          </Card> : null}
-        </>
-      ),
-    },
-    {
-      title: t.goal.title,
-      note: t.goal.note,
-      blocked: !noGoal && (!d.goal.name.trim() || !hasGoal(d.goal)),
-      body: (
-        <>
-          <View style={{ gap: 6 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.name}</T>
-            <TextInput accessibilityLabel={t.goal.nameLabel} value={d.goal.name} onChangeText={(name) => setGoal({ name: name.slice(0, 28) })} placeholder={t.goal.nameHint} placeholderTextColor={c.sub} style={[{ height: 54, borderRadius: radius.button, borderWidth: 1, borderColor: c.step, backgroundColor: c.card, paddingHorizontal: 16, fontFamily: lang === 'en-IN' ? font.s : deva.s, fontSize: 18, color: c.ink }, noOutline]} />
-          </View>
-          <Field label={t.goal.amount} value={d.goal.target} onChange={(target) => setGoal({ target })} />
-          <View style={{ gap: 6 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.when}</T>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {[60, 90, 180, 365].map((n) => {
-                const on = d.goal.planDays === n;
-                return <Tap key={n} accessibilityState={{ selected: on }} onPress={() => setGoal({ planDays: n })} style={{ flex: 1, minHeight: 48, borderRadius: radius.button, backgroundColor: on ? c.ink : c.card, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 14 }}>{n === 365 ? t.goal.year : t.goal.months(Math.round(n / 30))}</T></Tap>;
-              })}
-            </View>
-          </View>
-          {plan ? <Card style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 2 }}>
-            <T color={c.sub} style={{ fontSize: 14 }}>{t.goal.worksOut}</T>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Amount value={Math.round(plan)} size="title" w="s" /><T color={c.sub}>{t.goal.aDay}</T></View>
-          </Card> : null}
-        </>
-      ),
-    },
-    {
-      title: t.apps.title,
-      note: t.apps.note,
-      body: (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' }}>
-          {WATCHABLE.map((a) => {
-            const on = s.profile.watchedApps.includes(a.pkg);
-            const k = s.categories.find((x) => x.id === a.categoryId);
-            return (
-              <Tap key={a.pkg} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} style={{ width: '48.8%', minHeight: 64, borderRadius: radius.card, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.step, paddingHorizontal: on ? 13 : 14, flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}><T w="s">{a.name}</T><T size="small" color={c.sub}>{(k ? categoryWords(lang, k) : otherWords(lang)).name}</T></View>
-                {on ? <Icon name="check" size={18} weight={2.25} /> : null}
-              </Tap>
-            );
-          })}
-        </View>
-      ),
-    },
-    { title: t.needs.title, note: t.needs.note, body: <Permissions /> },
-  ];
-  const page = pages[step - 1];
-
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: Math.max(inset.top, 12), paddingBottom: Math.max(inset.bottom, 20) }}>
-      <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
-        <Tap accessibilityLabel={copy.back} onPress={() => (step > from ? go(step - 1) : router.canGoBack() ? router.back() : router.replace('/more'))} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" /></Tap>
-        <View accessible accessibilityLabel={t.step(step, STEPS)} style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-          {pages.map((p, i) => <View key={p.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? c.ink : c.step }} />)}
-        </View>
+    <Page title={t.apps.title} note={t.apps.note}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' }}>
+        {WATCHABLE.map((a) => {
+          const on = s.profile.watchedApps.includes(a.pkg);
+          const k = s.categories.find((x) => x.id === a.categoryId);
+          return (
+            <Tap key={a.pkg} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} style={{ width: '48.8%', minHeight: 64, borderRadius: radius.card, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.step, paddingHorizontal: on ? 13 : 14, flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1 }}><T w="s">{a.name}</T><T size="small" color={c.sub}>{(k ? categoryWords(lang, k) : otherWords(lang)).name}</T></View>
+              {on ? <Icon name="check" size={18} weight={2.25} /> : null}
+            </Tap>
+          );
+        })}
       </View>
-      <ScrollView key={step} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 20 }}>
-        <Animated.View entering={reduced ? undefined : (back ? FadeInLeft : FadeInRight).duration(260)} style={{ gap: 14 }}>
-          <View style={{ gap: 8, paddingBottom: 6 }}>
-            <T size="title" w="s" accessibilityRole="header">{page.title}</T>
-            <T color={c.sub} style={{ fontSize: 16, lineHeight: 23 }}>{page.note}</T>
-          </View>
-          {page.body}
-        </Animated.View>
-      </ScrollView>
-      <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 4 }}>
-        <Button label={step < last ? t.next : t.save} disabled={page.blocked} onPress={() => (step === last ? finish() : go(step + 1))} />
-      </View>
-    </View>
+      <Tap onPress={() => router.push('/setup?step=6')}>
+        <Card style={{ paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Badge icon="phone" />
+          <View style={{ flex: 1 }}><T w="m">{t.needs.title}</T><T size="small" color={c.sub}>{t.needs.note}</T></View>
+          <Icon name="next" size={18} color={c.sub} />
+        </Card>
+      </Tap>
+    </Page>
   );
 }
+
+function Needs() {
+  const t = useCopy().copy.setup.needs;
+  return <Page title={t.title} note={t.note}><Permissions /></Page>;
+}
+
+/** The numbers are the links other screens already use. */
+const PAGES: Record<string, () => ReactNode> = { 2: Pay, 4: GoalPage, 5: Apps, 6: Needs };

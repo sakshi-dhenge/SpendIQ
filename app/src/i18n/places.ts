@@ -25,6 +25,35 @@ const en = {
       notAdded: 'It’s a pretend payment, so your own month is unchanged.',
     },
   },
+  more: {
+    month: 'Your month',
+    how: 'How I work',
+    pay: { title: 'Pay and hours', note: 'What an hour of your work is worth' },
+    tryOut: { title: 'Try it out', note: 'A pretend food app and a sample nudge' },
+    sample: { title: 'See the sample month', note: 'A made-up person’s month, to look around in' },
+    putAside: 'Your own month is put aside, not deleted',
+    putAsideNote: 'It stays on this phone exactly as it is. Nothing you do in the sample month can change it, and this screen brings it back.',
+    go: 'See the sample month',
+    stay: 'Not now',
+    failed: 'I couldn’t put your month aside, so nothing has changed.',
+    visiting: 'This is the sample month. Your own month is on this phone, just as you left it.',
+    back: 'Back to my own month',
+  },
+  helper: {
+    promise: 'I only look up prices. Ordering and paying stay with you.',
+    groceriesNote: 'I’ll tell you when one is running low.',
+  },
+  add: {
+    off: 'I can’t read statements or photos yet',
+    offNote: 'Until that is switched on, tell me what you buy as you buy it and I’ll count it.',
+    tell: 'Tell me a spend',
+  },
+  calendar: {
+    aside: 'Money set aside',
+    charge: 'A charge is coming',
+    asideDay: (n: number) => `${rupees(n)} set aside`,
+    chargeDay: (n: number) => `a charge of about ${rupees(n)} is coming`,
+  },
 };
 
 export type PlacesCopy = typeof en;
@@ -52,6 +81,35 @@ const hi: PlacesCopy = {
       notAdded: 'यह नकली पेमेंट है, इसलिए आपके अपने महीने में कुछ नहीं बदला।',
     },
   },
+  more: {
+    month: 'आपका महीना',
+    how: 'ऐप कैसे काम करे',
+    pay: { title: 'सैलरी और काम के घंटे', note: 'आपके एक घंटे की कमाई कितनी है' },
+    tryOut: { title: 'आज़माकर देखें', note: 'एक नकली फ़ूड ऐप और एक सैंपल नोटिफ़िकेशन' },
+    sample: { title: 'सैंपल महीना देखें', note: 'एक काल्पनिक व्यक्ति का महीना, घूमकर देखने के लिए' },
+    putAside: 'आपका अपना महीना अलग रखा जाएगा, मिटेगा नहीं',
+    putAsideNote: 'वह इसी फ़ोन पर जैसा है वैसा रहेगा। सैंपल महीने में आप जो भी करें, उस पर असर नहीं पड़ेगा, और इसी स्क्रीन से वह वापस आ जाएगा।',
+    go: 'सैंपल महीना देखें',
+    stay: 'अभी नहीं',
+    failed: 'आपका महीना अलग नहीं रख पाए, इसलिए कुछ नहीं बदला।',
+    visiting: 'यह सैंपल महीना है। आपका अपना महीना इसी फ़ोन पर है, जैसा आपने छोड़ा था।',
+    back: 'अपने महीने पर लौटें',
+  },
+  helper: {
+    promise: 'हम सिर्फ़ दाम देखते हैं। ऑर्डर और पेमेंट आप ही करते हैं।',
+    groceriesNote: 'कोई चीज़ ख़त्म होने वाली होगी तो बता देंगे।',
+  },
+  add: {
+    off: 'स्टेटमेंट और फ़ोटो पढ़ना अभी चालू नहीं है',
+    offNote: 'जब तक यह चालू नहीं होता, जो भी लें, लेते वक़्त बता दीजिए। हम उसे गिन लेंगे।',
+    tell: 'खर्च बताएँ',
+  },
+  calendar: {
+    aside: 'अलग रखे पैसे',
+    charge: 'पेमेंट कटने वाला है',
+    asideDay: (n) => `${rupees(n)} अलग रखे हैं`,
+    chargeDay: (n) => `क़रीब ${rupees(n)} कटने वाले हैं`,
+  },
 };
 
 const mr: PlacesCopy = {
@@ -76,6 +134,35 @@ const mr: PlacesCopy = {
       added: 'SpendIQ ने ते तुमच्या महिन्यात जोडलं.',
       notAdded: 'हे खोटं पेमेंट आहे, त्यामुळे तुमच्या स्वतःच्या महिन्यात काही बदललं नाही.',
     },
+  },
+  more: {
+    month: 'तुमचा महिना',
+    how: 'ॲप कसं चालावं',
+    pay: { title: 'पगार आणि कामाचे तास', note: 'तुमच्या एका तासाची कमाई किती' },
+    tryOut: { title: 'करून बघा', note: 'एक खोटं फूड ॲप आणि एक सॅम्पल नोटिफिकेशन' },
+    sample: { title: 'सॅम्पल महिना बघा', note: 'एका काल्पनिक व्यक्तीचा महिना, फिरून बघायला' },
+    putAside: 'तुमचा स्वतःचा महिना बाजूला ठेवला जाईल, पुसला जाणार नाही',
+    putAsideNote: 'तो याच फोनवर जसा आहे तसाच राहील. सॅम्पल महिन्यात काहीही केलंत तरी त्याला धक्का लागणार नाही, आणि याच स्क्रीनवरून तो परत येईल.',
+    go: 'सॅम्पल महिना बघा',
+    stay: 'आत्ता नको',
+    failed: 'तुमचा महिना बाजूला ठेवता आला नाही, म्हणून काहीच बदललं नाही.',
+    visiting: 'हा सॅम्पल महिना आहे. तुमचा स्वतःचा महिना याच फोनवर आहे, तुम्ही सोडला होता तसाच.',
+    back: 'माझ्या महिन्यावर परत जा',
+  },
+  helper: {
+    promise: 'आम्ही फक्त भाव बघतो. ऑर्डर आणि पेमेंट तुम्हीच करता.',
+    groceriesNote: 'एखादी गोष्ट संपत आली की सांगू.',
+  },
+  add: {
+    off: 'स्टेटमेंट आणि फोटो वाचणं अजून सुरू नाही',
+    offNote: 'ते सुरू होईपर्यंत, काही घेताना सांगा. आम्ही ते मोजू.',
+    tell: 'खर्च सांगा',
+  },
+  calendar: {
+    aside: 'बाजूला ठेवलेले पैसे',
+    charge: 'पेमेंट जाणार आहे',
+    asideDay: (n) => `${rupees(n)} बाजूला ठेवलेत`,
+    chargeDay: (n) => `साधारण ${rupees(n)} जाणार आहेत`,
   },
 };
 

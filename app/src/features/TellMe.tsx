@@ -77,7 +77,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
     <DarkCard>
       {listening ? (
         <>
-          {quiet(step.s === 'think' ? t.thinking : live ? t.listening : t.sampleVoice)}
+          {quiet(step.s === 'think' ? t.thinking : live ? (ear.on ? t.listening : t.thinking) : t.sampleVoice)}
           {/* The sentence they will read is already there, so the card doesn't grow with each word. */}
           <View style={{ minHeight: 30 }}>{live ? null : <DarkTitle>{sample.slice(0, words).join(' ') || ' '}</DarkTitle>}</View>
           <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 44 }}>

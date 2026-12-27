@@ -10,6 +10,7 @@ import { noteIn, type Note } from '../core/notes.ts';
 import { NoteAnswer } from '../features/Note.tsx';
 import { PlanAnswer } from '../features/PlanAnswer.tsx';
 import { ShopAnswer } from '../features/ShopAnswer.tsx';
+import { homeCopy } from '../i18n/home.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -26,7 +27,7 @@ import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { NightButton } from '../ui/night.tsx';
-import { font, night, radius } from '../ui/tokens.ts';
+import { deva, font, night, radius } from '../ui/tokens.ts';
 
 const MIC = 52;
 
@@ -69,7 +70,13 @@ export default function Ask() {
   const inset = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
-  const ideas = useMemo(() => [basketQuestion(useJobs.getState(), lang, t), ...ideasFor(s, t)].slice(0, 3), [s, t.getTime(), lang]);
+  const notes = useNotes((x) => x.notes);
+  // What nobody would guess comes first, until they have done it once.
+  const ideas = useMemo(() => [
+    ...(s.spends.some((x) => x.source === 'plan') ? [] : [homeCopy[lang].hintSay]),
+    ...(notes.length ? [] : [homeCopy[lang].noteSay]),
+    basketQuestion(useJobs.getState(), lang, t), ...ideasFor(s, t),
+  ], [s, notes, t.getTime(), lang]);
   const [asked, setAsked] = useState('');
   const [a, setA] = useState<AskAnswer>();
   /** What else they asked in the same breath. */
@@ -80,6 +87,8 @@ export default function Ask() {
   const [done, setDone] = useState<{ undo: () => void }>();
   /** A question for the shops, numbered so that asking the same thing again starts afresh. */
   const [shop, setShop] = useState<number>();
+  /** They asked for prices along with something else, so that waits for one tap. */
+  const [shopsToo, setShopsToo] = useState(false);
   /** What they just asked us to tell them later. */
   const [left, setLeft] = useState<Note>();
   const [draft, setDraft] = useState('');
@@ -110,6 +119,7 @@ export default function Ask() {
   const ask = async (said: Said) => {
     if (said.kind === 'text' && !said.text.trim()) return;
     const mine = ++turn.current;
+    useDid.getState().say('ask');
     ear.cancel();
     coach.hush();
     setListening(false);
@@ -119,6 +129,7 @@ export default function Ask() {
     setA(undefined);
     setAlso([]);
     setLeft(undefined);
+    setShopsToo(false);
     setDone(undefined);
     setShop(undefined);
     setDraft('');
@@ -143,6 +154,7 @@ export default function Ask() {
     const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, s, now(), lang)]);
     const [next] = say(route);
     const rest = more.flatMap(say);
+    setShopsToo(more.some((x) => x.kind === 'shop'));
     setA(next);
     setAlso(rest);
     const { doIt, undo, hush } = useDid.getState();
@@ -191,15 +203,17 @@ export default function Ask() {
 
   const ink = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (reach - 1) * open.value }] }), [reach]);
   const content = useAnimatedStyle(() => ({ opacity: Math.max(0, open.value * 2.5 - 1.5) }));
+  // A phone can take a moment to open the microphone, and words said before that would be lost.
+  const hearing = listening && (!live || ear.on);
   const composer = (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask({ kind: 'text', text: draft })} placeholder={copy.ask.type} placeholderTextColor={night.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: font.m, fontSize: 16, color: night.ink }, noOutline]} />
-      <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={listen} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: night.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && listening ? 'check' : 'mic'} size={24} /></Tap>
+      <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => void ask({ kind: 'text', text: draft })} placeholder={copy.ask.type} placeholderTextColor={night.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: radius.button + 4, borderWidth: 1, borderColor: night.line, paddingHorizontal: 18, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: night.ink }, noOutline]} />
+      <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={listen} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: night.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && hearing ? 'check' : 'mic'} size={24} /></Tap>
     </View>
   );
   const typing = (
     <View style={{ gap: 8, paddingTop: 12 }}>
-      {ideas.filter((x) => x !== asked).map((x) => (
+      {ideas.filter((x) => x !== asked).slice(0, 3).map((x) => (
         <Tap key={x} onPress={() => void ask({ kind: 'text', text: x })} style={{ alignSelf: 'flex-start', minHeight: 46, borderRadius: 23, backgroundColor: night.button, paddingHorizontal: 18, paddingVertical: 10, justifyContent: 'center' }}><T w="m" color={night.ink}>{x}</T></Tap>
       ))}
       <View style={{ marginTop: 14 }}>{composer}</View>
@@ -212,9 +226,15 @@ export default function Ask() {
       <View style={{ flexDirection: 'row' }}><NightButton label={planCopy[lang].undo} onPress={() => { useNotes.getState().remove(left.id); setLeft(undefined); if (!a) setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /></View>
     </View>
   ) : null;
+  const others = (
+    <>
+      {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
+      {shopsToo ? <NightButton label={homeCopy[lang].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
+    </>
+  );
   const heading = (
     <Animated.View key={`q-${asked}`} entering={reduced ? undefined : FadeIn.duration(180)}>
-      <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 18 : 30, lineHeight: asked ? 25 : 37, letterSpacing: asked ? -0.2 : -0.9 }}>{asked || (listening ? copy.ask.listening : copy.ask.title)}</T>
+      <T w="s" accessibilityRole="header" color={asked ? night.sub : night.ink} style={{ fontSize: asked ? 18 : 30, lineHeight: asked ? 25 : 37, letterSpacing: asked ? -0.2 : -0.9 }}>{asked || (hearing ? copy.ask.listening : listening ? momentCopy[lang].thinking : copy.ask.title)}</T>
     </Animated.View>
   );
   return (
@@ -228,21 +248,21 @@ export default function Ask() {
           <View style={{ flex: 1, paddingTop: 12, gap: 14 }}>
             {heading}
             {kept}
-            <PlanAnswer key={turn.current} a={a} plan={a.plan} now={now()} still={reduced} />
+            <PlanAnswer key={turn.current} a={a} plan={a.plan} now={now()} still={reduced}>{others}</PlanAnswer>
             {composer}
           </View>
         ) : (
           <>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 24 }}>
               {heading}
-              {listening ? <VoiceBars active={!reduced} levels={live ? ear.levels : undefined} /> : null}
+              {listening ? <VoiceBars active={hearing && !reduced} levels={live ? ear.levels : undefined} /> : null}
               {note && !listening && !a ? <T color={night.sub} accessibilityLiveRegion="polite">{note}</T> : null}
               {thinking ? <T color={night.sub}>{copy.ask.checking}</T> : null}
               {kept}
               {a ? (
                 <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
                   <Answered a={a} still={reduced} />
-                  {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
+                  {others}
                   {done ? <NightButton label={planCopy[lang].undo} onPress={() => { done.undo(); setDone(undefined); setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /> : null}
                 </Animated.View>
               ) : null}

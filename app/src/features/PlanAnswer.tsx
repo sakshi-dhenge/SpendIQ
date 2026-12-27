@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { stepLine, type AskAnswer } from '../core/ask.ts';
@@ -74,7 +74,7 @@ function Tick({ on, still }: { on: boolean; still: boolean }) {
 }
 
 /** Something they want to do, what has to change for it, and one tap that changes it all. */
-export function PlanAnswer({ a, plan, now, still }: { a: AskAnswer; plan: Plan; now: Date; still: boolean }) {
+export function PlanAnswer({ a, plan, now, still, children }: { a: AskAnswer; plan: Plan; now: Date; still: boolean; children?: ReactNode }) {
   const { lang } = useStore((s) => s.profile);
   // The plan is read against the budgets as they were when it was made, so doing it doesn't rewrite its own words.
   const [cats] = useState(() => useStore.getState().categories);
@@ -114,6 +114,7 @@ export function PlanAnswer({ a, plan, now, still }: { a: AskAnswer; plan: Plan; 
           </View>
         ) : null}
         <T color={plan.steps.length ? night.sub : night.ink} accessibilityLiveRegion="polite" style={{ fontSize: 16, lineHeight: 24 }}>{back ? say.undone : did ? say.done : a.text}</T>
+        {children}
       </ScrollView>
       {plan.steps.length ? (
         <View style={{ paddingTop: 10 }}>
