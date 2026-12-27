@@ -3,6 +3,8 @@ const { AndroidConfig, withAndroidManifest, withAppBuildGradle } = require('expo
 // Expo depends on the autolinked library. Compile the activity in the app so it
 // can use Expo's ReactActivityDelegateWrapper without a Gradle dependency cycle.
 module.exports = (config) => {
+  // Launchers keep an app's old icon until its version code changes, so every build passes its own number.
+  config.android = { ...config.android, versionCode: Number(process.env.SPENDIQ_BUILD) || 1 };
   config = withAndroidManifest(config, (config) => {
     const activity = AndroidConfig.Manifest.getMainActivityOrThrow(config.modResults);
     // Expo SDK 58 generates an empty SEND_MULTIPLE filter even for single-share apps.
