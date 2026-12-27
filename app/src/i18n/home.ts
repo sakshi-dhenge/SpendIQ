@@ -9,9 +9,11 @@ const en = {
   plan: (d: Date) => `for ${monthName(d, 'en-IN')}`,
   /** Under the month's total while the start of the month is missing. */
   starting: 'To start with, across these budgets. Tap one to change it.',
-  /** How the money is going against the month. */
-  pace: { on: 'Month on track', fast: 'Spending fast', over: 'Over budget' },
-  /** The same for one budget. */
+  /** Where they can talk to the coach, under the amount. */
+  talk: 'Ask, or say what you spent',
+  /** `aside` is set aside for something planned, and 0 when nothing is. */
+  spentOf: (spent: number, aside: number, limit: number, days: number) => `${rupees(spent)} spent${aside ? ` and ${rupees(aside)} set aside` : ''} of ${rupees(limit)}, ${days === 1 ? 'last day' : `${days} days to go`}`,
+  /** How one budget is going against the month. */
   budgetPace: { on: 'On track', fast: 'Spending fast', over: 'Over budget' },
   /** While an earlier day is being read in the month line. */
   leftOn: (d: Date) => `left on ${longDate(d, 'en-IN')}`,
@@ -23,8 +25,7 @@ const en = {
   budgets: 'What each budget has left this month',
   budgetLeft: (n: number) => `${rupees(n)} left this month`,
   budgetOver: (n: number) => `${rupees(n)} over this month`,
-  /** When nothing needs them, the one card offers the quickest thing they can do. */
-  add: { title: 'Spent something?', action: 'Say it, and it’s added' },
+  goalSaved: (percent: number) => `${percent}% saved`,
   goalPlan: (saved: number, target: number) => `${rupees(saved)} of ${rupees(target)}, simulated`,
   goalDone: 'Fully saved',
   hintSay: '31 ko dosto ke saath dinner, 1200',
@@ -41,7 +42,8 @@ const hi: HomeCopy = {
   over: (d) => `${monthName(d, 'hi-IN')} में ज़्यादा`,
   plan: (d) => `${monthName(d, 'hi-IN')} के लिए`,
   starting: 'शुरुआत के लिए, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
-  pace: { on: 'महीना सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
+  talk: 'पूछिए, या खर्च बताइए',
+  spentOf: (spent, aside, limit, days) => `${rupees(limit)} में से ${rupees(spent)} खर्च${aside ? `, ${rupees(aside)} अलग रखे` : ''}, ${days === 1 ? 'आख़िरी दिन' : `${days} दिन बाकी`}`,
   budgetPace: { on: 'सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
   leftOn: (d) => `${longDate(d, 'hi-IN')} को बाकी थे`,
   overOn: (d) => `${longDate(d, 'hi-IN')} को ज़्यादा थे`,
@@ -51,7 +53,7 @@ const hi: HomeCopy = {
   budgets: 'इस महीने हर बजट में कितना बाकी है',
   budgetLeft: (n) => `इस महीने ${rupees(n)} बाकी`,
   budgetOver: (n) => `इस महीने ${rupees(n)} ज़्यादा`,
-  add: { title: 'कुछ खर्च किया?', action: 'बस बोलिए, जुड़ जाएगा' },
+  goalSaved: (percent) => `${percent}% जुड़ गए`,
   goalPlan: (saved, target) => `${rupees(target)} में से ${rupees(saved)}, सिर्फ़ हिसाब में`,
   goalDone: 'पूरे पैसे जुड़ गए',
   hintSay: '31 को दोस्तों के साथ डिनर, 1200',
@@ -65,7 +67,8 @@ const mrCopy: HomeCopy = {
   over: (d) => `${mr(monthName(d, 'mr-IN'), 'मध्ये')} जास्त`,
   plan: (d) => mr(monthName(d, 'mr-IN'), 'साठी'),
   starting: 'सुरुवातीला, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
-  pace: { on: 'महिना नीट चाललाय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
+  talk: 'विचारा, किंवा खर्च सांगा',
+  spentOf: (spent, aside, limit, days) => `${rupees(limit)} पैकी ${rupees(spent)} खर्च${aside ? `, ${rupees(aside)} वेगळे ठेवले` : ''}, ${days === 1 ? 'शेवटचा दिवस' : `${days} दिवस बाकी`}`,
   budgetPace: { on: 'नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
   leftOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} बाकी होते`,
   overOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} जास्त होते`,
@@ -75,7 +78,7 @@ const mrCopy: HomeCopy = {
   budgets: 'या महिन्यात प्रत्येक बजेटमध्ये किती बाकी आहे',
   budgetLeft: (n) => `या महिन्यात ${rupees(n)} बाकी`,
   budgetOver: (n) => `या महिन्यात ${rupees(n)} जास्त`,
-  add: { title: 'काही खर्च केला?', action: 'फक्त बोला, नोंद होईल' },
+  goalSaved: (percent) => `${percent}% जमले`,
   goalPlan: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)}, फक्त हिशोबात`,
   goalDone: 'पूर्ण पैसे जमले',
   hintSay: '31 ला मित्रांसोबत जेवण, 1200',

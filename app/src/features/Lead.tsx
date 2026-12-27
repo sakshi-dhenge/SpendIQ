@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { StyleSheet, TextInput, View } from 'react-native';
 import type { Choice, NowCard } from '../brain/now.ts';
 import type { JobCard } from '../core/jobs.ts';
-import { homeCopy } from '../i18n/home.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { readAmount } from '../services/parse.ts';
 import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
-import { Disc, Icon } from '../ui/Icon.tsx';
-import { noOutline, T, Tap } from '../ui/kit.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import { Badge, Card, noOutline, T, Tap } from '../ui/kit.tsx';
 import { c, font, radius } from '../ui/tokens.ts';
 import { act } from './act.ts';
 import { JobLead } from './JobLead.tsx';
@@ -31,12 +29,6 @@ export function Lead({ card, onDone }: { card: NowCard; /** Called with the undo
       )}
     </Suggestion>
   );
-}
-
-/** For the hours when nothing needs them. */
-export function AddByVoice() {
-  const say = homeCopy[useStore((s) => s.profile.lang)].add;
-  return <Suggestion><Words title={say.title} /><SkyButton label={say.action} icon="mic" onPress={() => router.push('/ask')} /></Suggestion>;
 }
 
 const Words = ({ why, title, body }: { why?: string; title: string; body?: string }) => (
@@ -84,10 +76,10 @@ const brief = (body: string) => body.split(/(?<=[.।]) /)[0];
 export function Also({ cards, onPick }: { cards: NowCard[]; /** A card with answers of its own can't be settled by one tap on a row. */ onPick: (card: NowCard) => void }) {
   if (!cards.length) return null;
   return (
-    <View>
-      {cards.map((k) => (
-        <Tap key={k.id} disabled={!opens(k)} onPress={() => { const it = k.action?.do; if (!it || !goes(k)) onPick(k); else if (it.kind !== 'how_much') act(it); }} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 68, paddingVertical: 12 }}>
-          <Disc icon={ICON[k.kind]} saved={k.tone === 'saved'} />
+    <Card plain style={{ paddingHorizontal: 18 }}>
+      {cards.map((k, i) => (
+        <Tap key={k.id} disabled={!opens(k)} onPress={() => { const it = k.action?.do; if (!it || !goes(k)) onPick(k); else if (it.kind !== 'how_much') act(it); }} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 68, paddingVertical: 12, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: c.edge }}>
+          <Badge icon={ICON[k.kind]} saved={k.tone === 'saved'} />
           <View style={{ flex: 1, gap: 1 }}>
             <T w="s" style={{ letterSpacing: -0.15 }}>{k.title.replace(/[.।]$/, '')}</T>
             <T size="small" color={c.sub} numberOfLines={2}>{k.kind === 'debit' ? k.why : brief(k.body)}</T>
@@ -95,6 +87,6 @@ export function Also({ cards, onPick }: { cards: NowCard[]; /** A card with answ
           {opens(k) ? <Icon name="next" size={16} color={c.sub} /> : null}
         </Tap>
       ))}
-    </View>
+    </Card>
   );
 }
