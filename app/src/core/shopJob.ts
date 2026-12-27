@@ -12,7 +12,7 @@ export const products: Record<string, string> = {
   tomatoes: 'tomato tomatoes tamatar टमाटर टोमॅटो', bananas: 'banana bananas kela केले केळी',
   apples: 'apple apples seb सेब सफरचंद', poha: 'poha पोहे पोहा', soap: 'soap साबुन साबण',
   detergent: 'detergent डिटर्जेंट', biscuits: 'biscuit biscuits बिस्कुट बिस्किट', pizza: 'pizza पिज्जा पिझ्झा',
-  shoes: 'shoes shoe joote jute जूते शूज बूट', headphones: 'headphones headphone हेडफोन', earbuds: 'earbuds',
+  shoes: 'shoes shoe joote jute जूते शूज बूट', headphones: 'headphones headphone हेडफोन हेडफ़ोन', earbuds: 'earbuds',
   phone: 'phone mobile फोन मोबाइल', shirt: 'shirt शर्ट', backpack: 'backpack bag बॅग बैग',
 };
 export const qualifiers = 'amul taaza gold toned cow buffalo full cream organic brown white whole wheat salted unsalted mother dairy britannia modern harvest aashirvaad tata basmati sunflower toor moong running nike adidas puma'.split(' ');
@@ -98,7 +98,7 @@ export function offlineJob(heard: string): ShopJob {
   if (!items.length || items.length > MAX_ITEMS) return unknown;
   // "Batana" alone only means "tell me", so asking to be told needs a when.
   const watch = /\b(watch|track|alert|notify|let me know)\b|\b(tell|remind|ping) me (when|if|once)\b|नज़र|नजर|कळव|सूचित/.test(text)
-    || (/\b(bata|batao|batana)\b|बता|सांग/.test(text) && /\b(jab|jaise|hote hi|ho jaye|ho to)\b|जब|जैसे ही|होते ही|हो तो|हो जाए|जेव्हा|झाल|झाली|आला|आली/.test(text));
+    || (/\b(bata|batao|batana)\b|बता|सांग/.test(text) && /\b(jab|jaise|hote hi|ho jaye|ho to)\b|जब|जैसे ही|होते ही|हों? तो|हो जाए|जेव्हा|झाल|झाली|आला|आली/.test(text));
   const kind = watch ? 'watch_price' : items.length > 1 ? 'compare_basket' : 'find_product';
   return { kind, items, limit: limit(text) };
 }

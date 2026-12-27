@@ -31,7 +31,11 @@ export type JobsCopy = {
   };
   page: {
     title: string;
-    none: string; noneNote: string;
+    /** What it is for, in one line. More can say it too. */
+    does: string;
+    none: string;
+    /** Two things to say first, each one tap. The basket's sentence is `basketQuestion`. */
+    start: { basket: string; watch: string; watchNote: string };
     at: (cost: string, shop: string, plusFees: boolean, checked: string) => string;
     checked: (hours: number) => string;
     unchecked: string;
@@ -65,8 +69,10 @@ const en: JobsCopy = {
     notYet: 'Not yet', notAnyMore: 'Not any more', yes: 'Yes, I did', open: (shop) => `Open ${shop}`, compare: 'Compare prices', see: 'See my list',
   },
   page: {
-    title: 'Working on',
-    none: 'Nothing on your list', noneNote: 'Say “Tell me when headphones drop under 1,500”, or choose “Wait 24 hours” on something. It lands here.',
+    title: 'Shopping helper',
+    does: 'I compare shops and watch prices for you',
+    none: 'Nothing on your list yet',
+    start: { basket: 'Every shop I can check, with delivery counted', watch: 'Tell me when running shoes are under 2,000', watchNote: 'I keep checking, and tell you once' },
     at: (n, shop, plus, checked) => `${n} at ${shop}${plus ? ' before delivery' : ''}, ${checked}`,
     checked: (h) => (h < 1 ? 'just now' : h < 24 ? `${count(h, 'hour')} ago` : `${count(Math.floor(h / 24), 'day')} ago`),
     unchecked: 'No price found yet',
@@ -109,8 +115,10 @@ const hi: JobsCopy = {
     notYet: 'अभी नहीं', notAnyMore: 'अब नहीं चाहिए', yes: 'हाँ, हो गया', open: (shop) => `${shop} खोलें`, compare: 'दाम मिलाएँ', see: 'लिस्ट देखें',
   },
   page: {
-    title: 'इन पर नज़र है',
-    none: 'लिस्ट में अभी कुछ नहीं', noneNote: 'कहिए “हेडफ़ोन 1,500 से कम हों तो बताना”, या किसी चीज़ पर “24 घंटे रुकें” चुनिए। वह यहाँ आ जाएगी।',
+    title: 'ख़रीदारी में मदद',
+    does: 'दुकानों के दाम मिलाते हैं और दाम पर नज़र रखते हैं',
+    none: 'लिस्ट में अभी कुछ नहीं',
+    start: { basket: 'हर दुकान, डिलीवरी जोड़कर', watch: 'जब रनिंग जूते 2,000 से कम हों तब बताना', watchNote: 'दाम देखते रहेंगे, और एक बार बताएँगे' },
     at: (n, shop, plus, checked) => `${shop} पर ${n}${plus ? ', डिलीवरी अलग' : ''}, ${checked} देखा`,
     checked: (h) => (h < 1 ? 'अभी' : h < 24 ? `${h} ${h === 1 ? 'घंटा' : 'घंटे'} पहले` : `${Math.floor(h / 24)} दिन पहले`),
     unchecked: 'अभी कोई दाम नहीं मिला',
@@ -153,8 +161,10 @@ const mrCopy: JobsCopy = {
     notYet: 'अजून नाही', notAnyMore: 'आता नको', yes: 'हो, झालं', open: (shop) => `${shop} उघडा`, compare: 'किमती बघा', see: 'यादी बघा',
   },
   page: {
-    title: 'यावर लक्ष आहे',
-    none: 'यादीत सध्या काही नाही', noneNote: 'म्हणा “हेडफोन 1,500 पेक्षा कमी झाले की सांग”, किंवा एखाद्या गोष्टीवर “24 तास थांबा” निवडा. ती इथे येईल.',
+    title: 'खरेदीत मदत',
+    does: 'दुकानांच्या किमती बघतो आणि किमतीवर लक्ष ठेवतो',
+    none: 'यादीत सध्या काही नाही',
+    start: { basket: 'प्रत्येक दुकान, डिलिव्हरी धरून', watch: 'रनिंग शूज 2,000 पेक्षा कमी झाले की मला सांग', watchNote: 'किंमत बघत राहू, आणि एकदाच सांगू' },
     at: (n, shop, plus, checked) => `${mr(shop, 'वर')} ${n}${plus ? ', डिलिव्हरी वेगळी' : ''}, ${checked} पाहिलं`,
     checked: (h) => (h < 1 ? 'आत्ताच' : h < 24 ? `${h} ${h === 1 ? 'तासापूर्वी' : 'तासांपूर्वी'}` : `${Math.floor(h / 24)} ${h < 48 ? 'दिवसापूर्वी' : 'दिवसांपूर्वी'}`),
     unchecked: 'अजून किंमत सापडली नाही',

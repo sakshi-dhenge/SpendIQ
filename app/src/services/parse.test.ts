@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePurchase, readAmount } from './parse.ts';
-import { routeQuestion } from './route.ts';
+import { routeQuestion, routesOffline } from './route.ts';
 
 const cats = [{ id: 'food', name: 'Food' }, { id: 'shopping', name: 'Shopping' }, { id: 'groceries', name: 'Groceries' }, { id: 'travel', name: 'Travel' }];
+
+test('being told about a price is never taken for something paid', () => {
+  for (const x of ['रनिंग शूज 2,000 पेक्षा कमी झाले की सांग', 'रनिंग जूते 2000 से कम हों तो बताना', 'tell me when running shoes are under 2000']) assert.equal(routesOffline(x, cats)[0].kind, 'shop', x);
+});
 
 test('amounts in digits, English, Hinglish, Hindi and Marathi', () => {
   const said: [string, number][] = [

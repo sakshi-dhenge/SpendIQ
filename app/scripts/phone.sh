@@ -29,7 +29,10 @@ cp android/app/build/outputs/apk/release/app-release.apk "$apk"
 echo "built $apk in ${SECONDS}s"
 [ "$2" = share ] && exit
 
-phone=$("$adb" devices | awk '$2 == "device" { print $1; exit }')
+connected() { "$adb" devices | awk '$2 == "device" { print $1; exit }'; }
+phone=$(connected)
+# A phone paired over Wi-Fi drops off when it sleeps, and answers again at the address it announces.
+[ -n "$phone" ] || { "$adb" mdns services | awk '/_adb-tls-connect/ { print $NF }' | while read -r at; do "$adb" connect "$at"; done; phone=$(connected); } > /dev/null
 [ -n "$phone" ] || { echo "No phone is connected. Run this again when it is."; exit 1; }
 "$adb" -s "$phone" install --no-streaming -r "$apk" | tail -1
 there=$("$adb" -s "$phone" shell 'md5sum $(pm path com.spendiq.app | sed s/package://)' | cut -c1-32)

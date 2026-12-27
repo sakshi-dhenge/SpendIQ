@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { longDate, monthName, rupees } from '../core/format.ts';
-import { budgetFor, itemKey, leftFor, priceFrom } from '../core/jobs.ts';
+import { asWatched, budgetFor, itemKey, leftFor, priceFrom } from '../core/jobs.ts';
 import { dayKey } from '../core/money.ts';
 import { replyLang } from '../core/replyLang.ts';
 import { compareShared } from '../core/shared.ts';
@@ -96,6 +96,33 @@ function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; an
   );
 }
 
+/** Brands' own shops each sell their own product, so this is a choice between things and not one thing at many prices. */
+const choicesIn = (r?: ShopResult) => r?.origin === 'live' && !!r.recommendation && r.recommendation.lines.length === 1 && r.reason.comparableShops < 2;
+
+function Choices({ result, t, onOpen }: { result: ShopResult; t: ShoppingCopy; onOpen: (o: ShopOffer) => void }) {
+  const offers = [result.recommendation!, ...result.others.filter((o) => o.goods !== null && !o.overLimit)];
+  return (
+    <View style={{ gap: 8 }}>
+      {offers.map((o) => {
+        const price = `${rupees(inRupees(bill(o)!))}${o.total === null ? '+' : ''}`;
+        // A size nobody asked for is only the one the shop happened to list first.
+        const name = result.job.items[0]?.size ? o.lines[0].name : o.lines[0].name.replace(/, size \S+$/i, '');
+        const note = `${o.shop}, ${o.fees === null ? t.row.noFees : o.fees ? t.row.fees(inRupees(o.fees)) : t.row.free}`;
+        return (
+          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.button, backgroundColor: night.button, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T w="m" color={night.ink} numberOfLines={2}>{name}</T>
+              <T size="small" color={night.sub} numberOfLines={1}>{note}</T>
+            </View>
+            <T w="s" color={night.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
+            <Icon name="next" size={18} color={night.sub} />
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}
+
 /**
  * Finds what they asked for and says where it costs least, fees and all. A price never comes before the question of
  * whether they need it now, so a bargain can't talk anyone into buying. It only looks: they choose and pay in the shop.
@@ -121,8 +148,9 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
     const price = priceFrom(r, now());
     if (price && (!price.sample || useStore.getState().demo)) useJobs.getState().priceSeen(id, price);
   };
-  const watch = ({ items, limit }: ShopJob, from?: string, found?: ShopResult) => {
-    const looked = items.length === 1;
+  const watch = ({ items: asked, limit }: ShopJob, from?: string, found?: ShopResult) => {
+    const looked = asked.length === 1;
+    const items = asked.map((item) => asWatched(useJobs.getState().watches, item));
     items.forEach((item) => useJobs.getState().watch({ item, limit, from, looked }));
     if (looked) {
       watched.current = useJobs.getState().watches.find((w) => itemKey(w.item) === itemKey(items[0]))?.id;
@@ -170,12 +198,14 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
   const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
-  const open = (query: string) => {
-    if (!best) return;
-    const link = best.lines.find((l) => l.query === query)?.link ?? null;
+  const choices = choicesIn(result);
+  const open = (query: string, offer = best) => {
+    if (!offer) return;
+    const link = offer.lines.find((l) => l.query === query)?.link ?? null;
     setSeen((x) => [...x, query]);
     setStep('opened');
-    void Linking.openURL(shopPage(best.shop, query, link)).catch((e: unknown) => console.warn('Could not open the shop', e));
+    if (offer !== best) setResult((r) => r && { ...r, recommendation: offer, others: [r.recommendation!, ...r.others].filter((o) => o !== offer) });
+    void Linking.openURL(shopPage(offer.shop, query, link)).catch((e: unknown) => console.warn('Could not open the shop', e));
   };
 
   const said = ((): { title: string; body?: string } => {
@@ -187,6 +217,12 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
     if (job && !items.length) return { title: t.unclear, body: t.unclearNote };
     if (job && !job.shops.length) return { title: t.cannot(t.list(items.map((i) => productName(i.query, lang)))), body: t.cannotNote };
     if (!result) return { title: t.checking(job?.shops.length ?? 0) };
+    if (best && choices) {
+      const prices = [best, ...result.others.filter((o) => !o.overLimit)].flatMap((o) => bill(o) ?? []);
+      const from = inRupees(Math.min(...prices));
+      const fit = quoted || left === undefined || !w ? '' : from > left ? t.over(from - Math.max(0, left), w) : t.leftAt(from, left - from, w);
+      return { title: t.choices(prices.length, from), body: fit };
+    }
     if (best) {
       const { feesCouldChangeWinner } = result.reason;
       const hidden = feesCouldChangeWinner ? result.others.find((o) => o.fees === null && o.goods !== null && !o.overLimit) : undefined;
@@ -247,7 +283,7 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
         {rows ? (
           <View style={{ gap: 14 }}>
             <T size="small" color={night.sub}>{job.origin === 'sample' ? t.sample : t.live}</T>
-            <Rows shops={job.shops} answered={answered} result={result} t={t} lang={lang} still={still} />
+            {choices ? <Choices result={result!} t={t} onOpen={(o) => open(lead!.query, o)} /> : <Rows shops={job.shops} answered={answered} result={result} t={t} lang={lang} still={still} />}
           </View>
         ) : null}
         {said.body ? <Rise key={said.body} still={still}><T color={night.ink} style={{ fontSize: 17, lineHeight: 25 }}>{said.body}</T></Rise> : null}

@@ -15,7 +15,10 @@ async function look(job: ShopJob) {
   return demo === useStore.getState().demo && (demo || !found?.sample) ? found : undefined;
 }
 
-/** One lookup that fails must not hold up the others. It isn't marked as tried, so the next opening tries again. */
+/**
+ * One lookup that fails must not hold up the others. A watch isn't marked as tried, so the next opening tries again.
+ * The basket is, because its card waits for this, and must still remind them when the shops can't be reached.
+ */
 async function each(what: string, job: ShopJob, keep: (found: NonNullable<Awaited<ReturnType<typeof look>>>) => void) {
   try {
     const found = await look(job);
@@ -23,16 +26,20 @@ async function each(what: string, job: ShopJob, keep: (found: NonNullable<Awaite
     if (found) keep(found);
   } catch (e) {
     console.warn('A price could not be checked', e);
+    if (what === 'basket') useJobs.getState().tried(what);
   }
 }
 
 async function checkAll() {
   const { demo, ready } = useStore.getState();
-  if (!ready || (!demo && coach.mode === 'mock')) return;
+  if (!ready) return;
   const jobs = useJobs.getState();
   const due = dueItems(jobs.bought, now(), jobs.stopped).map((d) => d.item);
+  const basketDue = !demo && due.length && jobs.notYet !== dayKey(now()) && mayCheck(jobs.checked.basket, Date.now());
+  // With no server there are only invented prices, which a real person never gets. The card still reminds them.
+  if (!demo && coach.mode === 'mock') return void (basketDue && jobs.tried('basket'));
   // The sample month comes with its own prices.
-  if (!demo && due.length && jobs.notYet !== dayKey(now()) && mayCheck(jobs.checked.basket, Date.now())) {
+  if (basketDue) {
     await each('basket', { kind: 'compare_basket', items: due }, (found) => jobs.basketSeen({ ...found, items: due.map((i) => i.query.trim().toLowerCase()) }));
   }
   for (const { id, item, limit } of jobs.watches) {

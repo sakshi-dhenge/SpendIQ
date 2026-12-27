@@ -26,6 +26,13 @@ export const itemKey = (i: ShopItem) => [i.query, i.size, i.colour, i.pack && `$
 const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime()) / 86_400_000);
 const dayOf = (at: string) => dayKey(new Date(at));
 
+/** Asked for again without its size or pack, it is still the thing already on the list, so it stays one line there. */
+export function asWatched(watches: Pick<Watch, 'item'>[], item: ShopItem): ShopItem {
+  const fits = (mine?: string, theirs?: string) => !mine || words(mine) === words(theirs ?? '');
+  const old = watches.find(({ item: w }) => words(w.query) === words(item.query) && fits(item.size, w.size) && fits(item.colour, w.colour) && (!item.pack || (item.pack.amount === w.pack?.amount && item.pack.unit === w.pack.unit)));
+  return old ? { ...item, ...old.item } : item;
+}
+
 export type Regular = { item: ShopItem; key: string; everyDays: number; /** 0 is today, and a minus is late. */ inDays: number };
 
 const median = (xs: number[]) => {
@@ -96,7 +103,8 @@ const FRESH_MS = 24 * 3_600_000;
 /** They left the app to buy this on `day`: a watch's id, or "basket". We ask how it went that day or the next. */
 export type Opened = { what: string; day: string };
 
-export type JobState = { watches: Watch[]; bought: Bought[]; basket?: Basket; stopped: string[]; notYet?: string; opened?: Opened };
+/** `checked` is when each price was last looked up, on the real clock in milliseconds. */
+export type JobState = { watches: Watch[]; bought: Bought[]; basket?: Basket; stopped: string[]; notYet?: string; opened?: Opened; checked?: Record<string, number> };
 export type JobLedger = Money & { demo: boolean; profile: { lang: Lang } };
 /** What the card's two buttons work on. Without a `shop` there is no price yet, so the second button compares. */
 export type JobAct =
@@ -119,10 +127,12 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
 
   const due = dueItems(jobs.bought, now, jobs.stopped);
   const asking = wentFor('basket');
-  if (jobs.notYet !== dayKey(now) && (asking ? due.length : due.some((d) => d.inDays >= -LATE_DAYS))) {
+  const keys = due.map((d) => d.key).sort().join();
+  const [price] = usable(jobs.basket ? [jobs.basket] : [], now, l.demo).filter((b) => dayOf(b.at) === dayKey(now) && [...b.items].sort().join() === keys);
+  // Their own basket is priced first, so the card comes with its answer. If the shops gave nothing, it still reminds them.
+  const preparing = !l.demo && !asking && !price && !!jobs.checked && mayCheck(jobs.checked.basket, now.getTime());
+  if (jobs.notYet !== dayKey(now) && !preparing && (asking ? due.length : due.some((d) => d.inDays >= -LATE_DAYS))) {
     const names = listed(lang, due.map((d) => d.item));
-    const keys = due.map((d) => d.key).sort().join();
-    const [price] = usable(jobs.basket ? [jobs.basket] : [], now, l.demo).filter((b) => dayOf(b.at) === dayKey(now) && [...b.items].sort().join() === keys);
     const cost = price && rupees(price.price / 100);
     const many = due.length > 1 || /s$/.test(due[0].key);
     cards.push({
@@ -162,7 +172,9 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
 
 const CHECK_EVERY_MS = 6 * 3_600_000;
 /** `checked` holds when each was last tried, found or not, so a shop that is down isn't asked again and again. */
-export const mayCheck = (checked: number | undefined, nowMs: number) => checked === undefined || checked > nowMs || nowMs - checked >= CHECK_EVERY_MS;
+export function mayCheck(checked: number | undefined, nowMs: number) {
+  return checked === undefined || checked > nowMs || nowMs - checked >= CHECK_EVERY_MS;
+}
 
 /** The best offer in an answer, even one over the limit, so the list can show where the price stands. */
 export function priceFrom(r: ShopResult, at: Date): (Price & { cheapest: boolean }) | undefined {

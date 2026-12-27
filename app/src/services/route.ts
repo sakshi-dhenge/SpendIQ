@@ -1,6 +1,6 @@
 import type { AskRoute } from '../core/ask.ts';
 import { dayKey } from '../core/money.ts';
-import { isShopping } from '../core/shopJob.ts';
+import { isShopping, offlineJob } from '../core/shopJob.ts';
 import { looseKind } from '../core/things.ts';
 import { dayIn, digits, pastIn } from '../core/when.ts';
 import { askedFor, GOAL } from './asked.ts';
@@ -81,6 +81,8 @@ const asked = (text: string, cats: CategoryHint[]): AskRoute =>
 /** What they already paid for comes first, so "bread and milk 90" isn't taken for a shopping list. A thing no budget knows may be one: "iPhone 15". */
 function one(text: string, cats: CategoryHint[]): AskRoute {
   if (MOVE.test(text.toLowerCase()) && moveIn(text, cats)) return asked(text, cats);
+  // "Tell me when it is under 2,000" has a price, and in Marathi even a word for "paid".
+  if (offlineJob(text).kind === 'watch_price') return { kind: 'shop' };
   const paid = paidIn(text, cats);
   return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : asked(text, cats);
 }

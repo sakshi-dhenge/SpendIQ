@@ -17,7 +17,7 @@ export function goToShop(what: string, item: ShopItem, { shop, link }: Pick<Pric
   Linking.openURL(shopPage(shop, item.query, link ?? null)).catch(() => useJobs.getState().leftToBuy());
 }
 
-function choicesFor({ job }: JobCard, t: (typeof jobsCopy)['en-IN']['cards']): [Choice, Choice] {
+function choicesFor({ job }: Pick<JobCard, 'job'>, t: (typeof jobsCopy)['en-IN']['cards']): [Choice, Choice] {
   const { stop, noteBasket, waitWithBasket, leftToBuy, watches } = useJobs.getState();
   if (job.kind === 'watch') {
     if (job.asking) return [{ label: t.notYet, onPress: () => leftToBuy() }, { label: t.yes, onPress: () => stop(job.id) }];
@@ -31,8 +31,8 @@ function choicesFor({ job }: JobCard, t: (typeof jobsCopy)['en-IN']['cards']): [
   return [{ label: t.notYet, onPress: waitWithBasket }, second];
 }
 
-/** What the coach says when the shopping helper has something ready. It goes inside the card of `Lead`. */
-export function JobLead({ card }: { card: JobCard }) {
+/** What the coach says when the shopping helper has something ready. It goes inside the card of `Lead`, and leads the helper's own page. */
+export function JobLead({ card }: { card: Pick<JobCard, 'why' | 'title' | 'body' | 'job'> }) {
   const t = jobsCopy[useStore((s) => s.profile.lang)].cards;
   const { job } = card;
   const id = job.kind === 'watch' && !job.asking ? job.id : undefined;

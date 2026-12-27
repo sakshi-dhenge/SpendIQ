@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { basketQuestion, budgetFor, leftFor, pricesOf, regulars, waitingFor, type Watch } from '../core/jobs.ts';
+import { basketQuestion, budgetFor, jobCards, leftFor, pricesOf, regulars, waitingFor, type Watch } from '../core/jobs.ts';
 import { clock, dueDay, rupees } from '../core/format.ts';
 import type { Wish } from '../core/types.ts';
-import { goToShop } from '../features/JobLead.tsx';
+import { goToShop, JobLead } from '../features/JobLead.tsx';
 import { ChoicePair } from '../features/Renewal.tsx';
 import { Fold } from '../features/start/Fold.tsx';
 import { jobsCopy } from '../i18n/jobs.ts';
@@ -15,28 +15,29 @@ import { useJobs } from '../state/jobs.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Button, Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Card, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { c, radius } from '../ui/tokens.ts';
 
 const first = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** One line of a list: what it is and where it stands. Tapping it opens what can be done about it. */
-function Row({ top, title, children, right, below, open, onPress }: { top: boolean; title: string; children?: ReactNode; right?: ReactNode; below?: ReactNode; open?: boolean; onPress?: () => void }) {
+/** One line of a list: what it is and where it stands. Tapping it opens what can be done about it, or `leads` somewhere else. */
+function Row({ top, title, children, right, below, open, leads, onPress }: { top: boolean; title: string; children?: ReactNode; right?: ReactNode; below?: ReactNode; open?: boolean; leads?: boolean; onPress?: () => void }) {
   return (
     <View style={{ borderTopWidth: top ? 0 : 1, borderColor: c.line, paddingBottom: below ? 14 : 0 }}>
-      <Tap disabled={!onPress} onPress={onPress} accessibilityState={onPress ? { expanded: !!open } : undefined} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 56, paddingVertical: 12 }}>
+      <Tap disabled={!onPress} onPress={onPress} accessibilityState={onPress && !leads ? { expanded: !!open } : undefined} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 56, paddingVertical: 12 }}>
         <View style={{ flex: 1, gap: 2 }}><T w="m">{title}</T>{children}</View>
         {right}
-        {onPress ? <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View> : null}
+        {onPress ? <View style={{ transform: [{ rotate: leads ? '0deg' : open ? '-90deg' : '90deg' }] }}><Icon name="next" size={16} color={c.sub} /></View> : null}
       </Tap>
       {below}
     </View>
   );
 }
 const Note = ({ children, color = c.sub }: { children: string; color?: string }) => <T size="small" color={color}>{children}</T>;
-const Quiet = ({ label, onPress }: { label: string; onPress: () => void }) => (
-  <Tap onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.button, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}>
-    <T w="m" style={{ textAlign: 'center' }}>{label}</T>
+/** `main` is the page's one black button: the first thing that is ready to decide. */
+const Quiet = ({ label, onPress, main }: { label: string; onPress: () => void; main?: boolean }) => (
+  <Tap onPress={onPress} style={{ minHeight: main ? 48 : 44, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.button, backgroundColor: main ? c.ink : c.page, alignItems: 'center', justifyContent: 'center' }}>
+    <T w={main ? 's' : 'm'} color={main ? '#fff' : c.ink} style={{ textAlign: 'center' }}>{label}</T>
   </Tap>
 );
 
@@ -56,6 +57,14 @@ export default function Helper() {
   const isGone = (w: Watch) => !jobs.watches.some((x) => x.id === w.id);
   const watches = [...jobs.watches, ...gone.filter(isGone)].sort((a, b) => a.addedAt.localeCompare(b.addedAt));
   const often = regulars(jobs.bought, now);
+  // What is running out comes first, with its bill already worked out, in the words Home uses.
+  const basket = jobCards(jobs, s, now).find((k) => k.job.kind === 'basket');
+  const fitting = (w: Watch) => {
+    const price = pricesOf(w, now, s.demo).at(-1);
+    return !!price && !waitingFor(w, price.price, leftFor(w.item, s, now), now);
+  };
+  const main = basket ? undefined : watches.find((w) => !isGone(w) && fitting(w))?.id;
+  const ask = (q: string) => () => router.push({ pathname: '/ask', params: { q } });
 
   const settle = (w: Wish, how: 'skip' | 'buy') => {
     s[how]({ item: w.item, amount: w.amount, categoryId: w.categoryId, heard: '' });
@@ -101,9 +110,9 @@ export default function Helper() {
     const shown = open === w.id;
     return (
       <Row key={w.id} top={!i} title={title} open={shown} onPress={toggle(w.id)}
-        below={ready || shown ? (
+        below={shown || w.id === main ? (
           <View style={{ gap: 8 }}>
-            {ready ? <Tap onPress={() => goToShop(w.id, w.item, price)} style={{ minHeight: 46, borderRadius: radius.button, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><T w="s" color="#fff">{t.cards.open(price.shop)}</T></Tap> : null}
+            {ready ? <Quiet main={w.id === main} label={t.cards.open(price.shop)} onPress={() => goToShop(w.id, w.item, price)} /> : null}
             {shown ? <Quiet label={t.page.stopLabel(title)} onPress={stop} /> : null}
           </View>
         ) : null}>
@@ -116,12 +125,20 @@ export default function Helper() {
 
   return (
     <Screen title={t.page.title} back>
+      {jobs.sample ? <View style={{ paddingHorizontal: 4 }}><Note>{t.page.sample}</Note></View> : null}
+      {basket ? <Card style={{ padding: 18, gap: 12 }}><JobLead card={basket} /></Card> : null}
       {wishes.length + watches.length ? (
         <Card style={{ paddingHorizontal: 16 }}>
           {wishes.map(wishRow)}
           {watches.map((w, i) => watchRow(w, i + wishes.length))}
         </Card>
-      ) : <Card style={{ padding: 20, gap: 4 }}><T w="s" size="big">{t.page.none}</T><T color={c.sub}>{t.page.noneNote}</T></Card>}
+      ) : (
+        <Card style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <View style={{ gap: 2, paddingBottom: 6 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>
+          {often.length ? null : <Row top={false} leads title={basketQuestion(jobs, lang, now)} onPress={ask(basketQuestion(jobs, lang, now))}><Note>{t.page.start.basket}</Note></Row>}
+          <Row top={false} leads title={t.page.start.watch} onPress={ask(t.page.start.watch)}><Note>{t.page.start.watchNote}</Note></Row>
+        </Card>
+      )}
 
       {/* What they buy again and again is one basket, so it is one card with one thing to do. */}
       {often.length ? (
@@ -139,7 +156,7 @@ export default function Helper() {
               </Row>
             );
           })}
-          <View style={{ paddingTop: 6 }}><Button label={t.cards.compare} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(jobs, lang, now) } })} /></View>
+          {basket ? null : <View style={{ paddingTop: 6 }}><Quiet label={t.cards.compare} onPress={ask(basketQuestion(jobs, lang, now))} /></View>}
         </Card>
       ) : null}
 
@@ -149,7 +166,6 @@ export default function Helper() {
           {t.page.rules.map((r) => <Row key={r.title} top={false} title={r.title} right={<T w="s" color={r === t.page.rules[0] ? c.saved : c.sub}>{r.may}</T>}><Note>{r.note}</Note></Row>)}
         </Fold>
       </Card>
-      {jobs.sample ? <View style={{ paddingHorizontal: 4 }}><Note>{t.page.sample}</Note></View> : null}
     </Screen>
   );
 }

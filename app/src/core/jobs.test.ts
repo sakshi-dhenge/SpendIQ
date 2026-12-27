@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { basketQuestion, dueItems, fits, itemKey, jobCards, mayCheck, priceFrom, regulars, type Bought, type JobState, type Watch } from './jobs.ts';
+import { asWatched, basketQuestion, dueItems, fits, itemKey, jobCards, mayCheck, priceFrom, regulars, type Bought, type JobState, type Watch } from './jobs.ts';
+import { jobsCopy } from '../i18n/jobs.ts';
 import { sampleBasket, sampleBought, sampleWatches } from './jobsSample.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSpends } from './seed.ts';
 import { isShopping, offlineJob } from './shopJob.ts';
+import { routesOffline } from '../services/route.ts';
 import { runShop, USUAL } from './shopRun.ts';
 import { sampleSources } from './shopSample.ts';
 import type { ShopItem } from './shopping.ts';
@@ -153,4 +155,32 @@ test('on the day something was put off to, the last price is named as the last o
   const [shoes] = jobCards({ ...jobs, bought: [], watches: [sampleWatches[1]] }, ledger, new Date('2027-01-01T11:30:00'));
   assert.deepEqual([shoes.title, shoes.body], ['You put running shoes off till today', 'Sample prices. The last price I saw: ₹1,599.']);
   assert.deepEqual(jobCards({ ...jobs, bought: [], watches: [sampleWatches[1]] }, ledger, new Date('2027-01-02T11:30:00')), []);
+});
+
+test('asking again without the size keeps one line on the list', () => {
+  const shoes = sampleWatches[1].item;
+  assert.equal(itemKey(asWatched(sampleWatches, { query: 'running shoes' })), itemKey(shoes));
+  assert.equal(itemKey(asWatched(sampleWatches, { query: 'Running Shoes', size: '9' })), itemKey(shoes));
+  assert.notEqual(itemKey(asWatched(sampleWatches, { query: 'running shoes', size: '10' })), itemKey(shoes));
+  assert.deepEqual(asWatched(sampleWatches, { query: 'backpack' }), { query: 'backpack' });
+});
+
+test('what the empty list offers to say is understood in every language', () => {
+  for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
+    const job = offlineJob(jobsCopy[lang].page.start.watch);
+    assert.equal(job.kind, 'watch_price', lang);
+    assert.deepEqual([job.items.map((i) => i.query), job.limit?.paise], [['running shoes'], 200_000], lang);
+    // Ask must take it for a question to the shops, never for ₹2,000 already spent.
+    assert.deepEqual(routesOffline(jobsCopy[lang].page.start.watch, seedCategories).map((r) => r.kind), ['shop'], lang);
+  }
+});
+
+test('their own basket is priced before the card speaks, and it still reminds them when no shop answered', () => {
+  const real = { ...ledger, demo: false };
+  const at = day(26, '19:30');
+  const cards = (more: Partial<JobState>) => jobCards({ ...jobs, watches: [], basket: undefined, ...more }, real, at);
+  assert.deepEqual(cards({ checked: {} }), []);
+  assert.doesNotMatch(cards({ checked: { basket: at.getTime() - 60_000 } })[0].body, /₹/);
+  assert.match(cards({ checked: {}, basket: { ...sampleBasket, at: day(26, '19:29').toISOString(), sample: undefined } })[0].body, /₹175 at Zepto/);
+  assert.equal(jobCards({ ...jobs, watches: [], checked: {} }, ledger, at).length, 1);
 });

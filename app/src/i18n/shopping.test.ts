@@ -11,7 +11,7 @@ const NATIVE: Lang[] = ['hi-IN', 'mr-IN'];
 function lines(lang: Lang) {
   const w = categoryWords(lang, { id: 'groceries', name: 'Groceries' });
   const args: Record<string, unknown[]> = {
-    list: [[productName('milk', lang), productName('eggs', lang)]], size: ['9'], checking: [4], delivered: ['Zepto', 175], beforeFees: ['Zepto', 175], dearerByFees: ['Zepto'], unknownFees: ['Zepto'],
+    list: [[productName('milk', lang), productName('eggs', lang)]], size: ['9'], choices: [5, 1249], leftAt: [1249, 401, w], checking: [4], delivered: ['Zepto', 175], beforeFees: ['Zepto', 175], dearerByFees: ['Zepto'], unknownFees: ['Zepto'],
     leaves: [725, w], over: [725, w], open: ['Zepto'], opened: ['Zepto'], noneUnder: [1000], lowest: ['Zepto', 1499], notFound: [productName('milk', lang)], cannot: [productName('milk', lang)],
     'row.fees': [20], 'row.missing': [productName('milk', lang)], 'row.other': ['500'], 'now.body': [725, w, '31'], 'later.title': ['1'], 'watching.title': [productName('milk', lang)], 'watching.under': [4000],
   };

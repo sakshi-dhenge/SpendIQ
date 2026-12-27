@@ -97,7 +97,7 @@ export default function More() {
       <Group title={p.month} rows={[
         { icon: 'upload', ...say.add, onPress: go('/add') },
         { icon: 'repeat', title: say.repeats, note: due.length ? say.repeatsFound(due.length, monthlyTotal(due)) : say.repeatsNone, onPress: go('/repeats') },
-        { icon: 'clock', title: jobsCopy[lang].page.title, note: waiting ? say.wishes(waiting) : say.wishesNone, onPress: go('/helper') },
+        { icon: 'groceries', title: jobsCopy[lang].page.title, note: waiting ? say.wishes(waiting) : jobsCopy[lang].page.does, onPress: go('/helper') },
       ]} />
 
       <Group title={p.how} rows={[
