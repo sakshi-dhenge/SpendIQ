@@ -70,6 +70,8 @@ await run('Sarvam 105B (typed purchase)', async () => {
   // Hinglish the offline parser can't add up, so a right answer can only come from the model.
   return provider.understand('do plate momos dhai sau mein', 'hi-IN', categories);
 }, (r) => r.amount === 250 && r.categoryId === 'food');
+await run('Sarvam 105B (setup answer)', () => provider.answer('फेब्रुवारीपर्यंत गोव्याला जायचंय, बावीस हजार', 'mr-IN', 'goal'),
+  (r) => r.answer?.goal.name === 'गोवा' && r.answer.goal.amount === 22000 && r.answer.goal.month === 2);
 await run('Sarvam 105B Conversations (question)', () => provider.route('Khane pe aur kitna kharch kar sakta hoon?', 'hi-IN', categories), (r) => r.route.kind === 'category_left');
 await run('Sarvam Prism (category)', () => sarvam.decide('Auto to the station', { q: { type: 'choice', criteria: { food: 'Food', travel: 'Travel' } } }), (r) => r.q?.choice === 'travel');
 await run('Document AI Extract (receipt)', () => provider.readDocument(samplePdf(), 'receipt', categories), (r) => r.spends[0]?.amount === 684 && r.spends[0].at.startsWith('2026-12-24'));

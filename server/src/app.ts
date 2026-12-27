@@ -21,6 +21,7 @@ const MAX_TEXT = 500;
 const DOCUMENT_COST = 5;
 
 const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
+const topic = z.enum(['goal', 'money']);
 const kind = z.enum(['statement', 'upi_lite', 'receipt']);
 // These sizes keep Dictate's output_rules under its 4,000 character limit.
 const categories = z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(80) })).min(1).max(30);
@@ -140,6 +141,15 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
     const said = await readSaid(form);
     await reserve();
     return c.json(await provider.route(said, language, cats));
+  });
+
+  app.post('/v1/answer', async (c) => {
+    const form = await readForm(c);
+    const language = readLang(form);
+    const asked = check(topic, form.get('asked'), 'asked must be goal or money.');
+    const said = await readSaid(form);
+    await reserve();
+    return c.json(await provider.answer(said, language, asked));
   });
 
   app.post('/v1/shop', async (c) => {

@@ -1,10 +1,14 @@
 import { offlineJob } from './shopping/parse.ts';
 import { guessCategory, parsePurchase, routeQuestion } from '../../app/src/services/parse.ts';
 import { type Row, toSpend } from './documents.ts';
-import type { CategoryHint, DocumentKind, Provider, Understood } from './provider.ts';
+import type { CategoryHint, DocumentKind, Provider, Topic, Understood } from './provider.ts';
 
 const SAMPLE_PURCHASE = 'Chicken biryani, five hundred rupees';
 const SAMPLE_QUESTION = 'What is left for food?';
+const SAMPLE_ANSWERS: Record<Topic, string> = {
+  goal: 'Goa with my college friends by February, around twenty-two thousand',
+  money: 'Salary on the 1st, rent eight thousand, and I send five thousand home',
+};
 
 /**
  * Made-up. The hint picks the category and is never returned. The 23 December cab is also in the app's demo month,
@@ -42,6 +46,9 @@ export const mockProvider: Provider = {
     const heard = typeof said === 'string' ? said : SAMPLE_QUESTION;
     return { heard, route: routeQuestion(heard, categories) };
   },
+
+  // The app reads the words with its own offline reader.
+  answer: async (said, _lang, asked) => ({ heard: typeof said === 'string' ? said : SAMPLE_ANSWERS[asked], answer: null }),
 
   shop: async (said) => {
     const heard = typeof said === 'string' ? said : 'Doodh, ande aur bread, aaj raat kahan sasta padega?';

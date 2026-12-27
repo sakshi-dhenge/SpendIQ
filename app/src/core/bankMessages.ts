@@ -22,7 +22,7 @@ const HELP = /\b(?:if not (?:you|u|done)|not (?:you|u)\b|(?:txn|trxn|transaction
 const BALANCE = /\b(?:avl|avbl|aval|avail(?:able)?|total avail|updated|clear|closing)\.?\s*(?:bal|balance|lmt|limit|credit)|\bavlbal|\b(?:bal|balance)\b/i;
 const before = (text: string, tail: RegExp) => text.slice(0, text.search(tail) === -1 ? undefined : text.search(tail));
 
-/** Any of these means no money has left, or that we can't be sure. */
+/** Any of these means no money has moved, or that we can't be sure. */
 const NOT_A_PAYMENT = [
   /\botp\b|one[- ]?time (?:password|passcode|pin)|verification code/,
   /\b(?:will|shall|would|to|may|can) (?:be|get) (?:auto[- ]?)?(?:debited|deducted|charged|paid|sent|presented|processed|collected|transferred)/,
@@ -40,7 +40,7 @@ const NOT_A_PAYMENT = [
 ];
 
 const NUMBER = '([\\d,]*\\d(?:\\.\\d{1,2})?)(?![\\d,]*\\d)';
-const MONEY = `(?:rs|inr|₹|rupees)[.:\\s]*${NUMBER}(?:\\s*/-)?`;
+export const MONEY = `(?:rs|inr|₹|rupees)[.:\\s]*${NUMBER}(?:\\s*/-)?`;
 const HARD = 'debited|deducted|withdrawn|spent|charged|dr\\.?(?= from)';
 const SOFT = 'sent|paid|transferred';
 /** Text between an amount and its verb: short, inside one sentence, and with no second amount. */
@@ -103,7 +103,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 const stamp = (d: Date) => `${dayKey(d)}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 
 /** The message's own time, unless it names an earlier day. */
-function paidAt(text: string, at: number): string {
+export function paidAt(text: string, at: number): string {
   const arrived = new Date(at);
   const p = DATES.map((d) => text.match(d)?.groups).find(Boolean);
   if (!p) return stamp(arrived);
@@ -189,6 +189,17 @@ function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsRev
   return known ? { merchant, categoryId: known.categoryId } : { merchant: merchant || 'Unknown payee', categoryId: NO_BUDGET, needsReview: true };
 }
 
+/**
+ * What a bank or shop says about money, without the helpline, balance and warnings after it. Nothing for a person's
+ * message, an advert, or money that hasn't moved.
+ */
+export function moneyText({ from, text }: Message): string | undefined {
+  if (!fromBusiness(from)) return undefined;
+  const said = before(before(text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' '), HELP), BALANCE);
+  const line = said.toLowerCase();
+  return ACCOUNT.test(line) && !NOT_A_PAYMENT.some((p) => p.test(line)) ? said : undefined;
+}
+
 /** The payment a bank message reports, or nothing when no money left or we can't be sure. */
 export function spendFromMessage({ from, text, at }: Message): Spend | undefined {
   if (!fromBusiness(from)) return undefined;
@@ -208,3 +219,16 @@ export function spendFromMessage({ from, text, at }: Message): Spend | undefined
     ...(REPEATS.test(payment) && !LITE_TOP_UP.test(payment) && { repeats: true }),
   };
 }
+
+export const MINUTE = 60_000;
+export const gap = (a: Spend, b: Spend) => new Date(a.at).getTime() - new Date(b.at).getTime();
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** A bank sometimes sends two messages for one payment. Two payments have two references. */
+export const sameMessage = (a: Spend, b: Spend) => {
+  if (a.source !== 'sms' || b.source !== 'sms') return false;
+  if (a.id === b.id) return true;
+  if ((a.ref && b.ref) || a.amount !== b.amount || Math.abs(gap(a, b)) > 5 * MINUTE) return false;
+  const [x, y] = [plain(a.merchant), plain(b.merchant)];
+  return x.includes(y) || y.includes(x);
+};

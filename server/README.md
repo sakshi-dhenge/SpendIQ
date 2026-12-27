@@ -30,15 +30,19 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 |---|---|---|---|
 | `POST /v1/purchase` | form: `audio` or `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | Dictate with `output_rules` for audio, `sarvam-105b` with a JSON schema for text, `sarvam-prism` when the category is unclear |
 | `POST /v1/ask` | form: the same | `{heard, route}` | `saaras:v4`, then `sarvam-105b-conversations` with one tool per route |
+| `POST /v1/answer` | form: `audio` or `text`, `lang`, `asked` | `{heard, answer}` | `saaras:v4` for audio, then `sarvam-105b` with a JSON schema |
 | `POST /v1/shop` | form with `lang`, `text` or `audio`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `saaras:v4` for audio, then `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
 | `POST /v1/documents` | form: `file`, `kind`, `categories` | `{spends}`, plus `partial: true` if some pages were unreadable | Document AI Extract, then `sarvam-prism` for categories |
 | `GET /health` | | `{ok, mode}` | |
 
-`kind` is `statement`, `upi_lite` or `receipt`. Errors are `{error, retryable}`, and `error` is safe to show to the user.
+`kind` is `statement`, `upi_lite` or `receipt`. `asked` is `goal` or `money`. Errors are `{error, retryable}`, and `error` is safe to show to the user.
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
+- `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
+  It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
+  also drops amounts that weren't said and works out the dates.
 - A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
   A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
 - If a language model fails, the app's offline parser answers instead, as long as there is text to read.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readAnswer } from '../../app/src/core/aboutAnswer.ts';
 import { mergeSpends } from '../../app/src/core/money.ts';
 import { seedSpends } from '../../app/src/core/seed.ts';
 import { forwardedIp, memoryLimit } from '../src/limit.ts';
@@ -56,6 +57,9 @@ test('bad input gets a clear error that never repeats what was sent', async () =
     ['/v1/purchase', { text: 'tea', categories: '[]' }, 422],
     ['/v1/ask', { audio: new File([secret], 'a.txt', { type: 'text/plain' }) }, 415],
     ['/v1/ask', { audio: new File([], 'a.m4a', { type: 'audio/mp4' }) }, 422],
+    ['/v1/answer', { text: 'tea' }, 422],
+    ['/v1/answer', { text: 'tea', asked: secret }, 422],
+    ['/v1/answer', { asked: 'goal' }, 422],
     ['/v1/documents', { kind: secret, file: PNG }, 422],
     ['/v1/documents', { kind: 'receipt', file: new File([secret], 'r.pdf', { type: 'application/pdf' }) }, 415],
   ];
@@ -146,4 +150,14 @@ test('only valid live requests count, documents cost five and the token is optio
   assert.equal((await post(server, '/v1/documents', { kind: 'receipt', file: PNG })).status, 200);
   assert.equal((await post(server, '/v1/purchase', { text: 'tea' })).status, 429);
   assert.throws(() => readSettings({ DAILY_LIMIT: '-1' }));
+});
+
+test('a mock setup answer gives back the words, and the app can read the samples itself', async () => {
+  const typed = await (await post(app, '/v1/answer', { asked: 'goal', text: 'a bike by June' })).json();
+  assert.deepEqual(typed, { heard: 'a bike by June', answer: null });
+  for (const asked of ['goal', 'money'] as const) {
+    const { heard, answer } = await (await post(app, '/v1/answer', { asked, audio: clip() })).json();
+    assert.equal(answer, null);
+    assert.equal(readAnswer(asked, heard, new Date('2026-12-27T14:00:00')).complete, true);
+  }
 });

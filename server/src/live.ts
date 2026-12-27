@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { guessCategory, parsePurchase, routeQuestion, saidPrices, tokens } from '../../app/src/services/parse.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
 import * as prompts from './prompts.ts';
-import type { Asked, AskRoute, CategoryHint, Clip, DocumentKind, Lang, Provider, ReadSpends, Said, Understood } from './provider.ts';
+import type { Answered, Asked, AskRoute, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
 import { instructions, offlineJob, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 
@@ -33,6 +34,22 @@ function readFound(text: string | null | undefined): Found | undefined {
     return found.safeParse(JSON.parse(text!.slice(text!.indexOf('{'), text!.lastIndexOf('}') + 1))).data;
   } catch {
     return undefined;
+  }
+}
+
+const answered: z.ZodType<ModelAnswer> = z.object({
+  goal: z.object({ name: z.string(), amount: z.int(), day: z.int(), month: z.int(), year: z.int(), months_from_now: z.int(), why: z.string() }),
+  payday: z.int(),
+  last_working_day: z.boolean(),
+  pay: z.int(),
+  bills: z.array(z.object({ kind: z.enum(BILL_KINDS), amount: z.int(), day: z.int() })).max(20),
+});
+
+function readAnswered(text: string | null | undefined): ModelAnswer | null {
+  try {
+    return answered.safeParse(JSON.parse(text!)).data ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -151,6 +168,23 @@ export class LiveProvider implements Provider {
       return readRoute(tool_calls?.[0]?.function, categories);
     }, () => undefined);
     return { heard, route: route ?? routeQuestion(heard, categories) };
+  }
+
+  async answer(said: Said, lang: Lang, asked: Topic): Promise<Answered> {
+    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang)).transcript).trim();
+    if (!heard) throw nothingHeard();
+    const answer = await orElse(async () => {
+      const { content } = await this.#sarvam.chat({
+        model: 'sarvam-105b',
+        messages: [{ role: 'system', content: prompts.answer(asked) }, { role: 'user', content: JSON.stringify(heard) }],
+        response_format: { type: 'json_schema', json_schema: { name: 'setup_answer', strict: true, schema: ANSWER_SCHEMA } },
+        reasoning_effort: null,
+        temperature: 0,
+        max_tokens: 1024,
+      });
+      return readAnswered(content);
+    }, () => null);
+    return { heard, answer };
   }
 
   async shop(said: Said, lang: Lang) {

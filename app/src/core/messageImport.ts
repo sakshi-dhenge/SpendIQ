@@ -1,8 +1,8 @@
-import { spendFromMessage, type Message } from './bankMessages.ts';
+import { gap, MINUTE, sameMessage, spendFromMessage, type Message } from './bankMessages.ts';
+import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
 import type { Spend } from './types.ts';
 
 const DAY = 86_400_000;
-const MINUTE = 60_000;
 export const FIRST_READ_DAYS = 90;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * MINUTE;
@@ -19,18 +19,6 @@ export type MessageLedger = {
   /** Gives a payment the person told us about the reference their bank sent for it. */
   setRef(id: string, ref: string): void;
   setMessagesReadAt(at: number): void;
-};
-
-const gap = (a: Spend, b: Spend) => new Date(a.at).getTime() - new Date(b.at).getTime();
-const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-
-/** A bank sometimes sends two messages for one payment. Two payments have two references. */
-const sameMessage = (a: Spend, b: Spend) => {
-  if (a.source !== 'sms' || b.source !== 'sms') return false;
-  if (a.id === b.id) return true;
-  if ((a.ref && b.ref) || a.amount !== b.amount || Math.abs(gap(a, b)) > 5 * MINUTE) return false;
-  const [x, y] = [plain(a.merchant), plain(b.merchant)];
-  return x.includes(y) || y.includes(x);
 };
 
 /** They said "biryani, 500" in the app, chose Buy and paid. The bank then names the shop, so only the amount and time can match. */
@@ -66,3 +54,10 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   setMessagesReadAt(now);
   return added;
 }
+
+/**
+ * What onboarding asks "is this right?" about. It only looks: it adds no spends and doesn't count as a read, so it works
+ * before setup is finished and the normal import still starts from 90 days back. Call it only once the person has said yes.
+ */
+export const firstLook = async (read: (since: number) => Promise<Message[]>, now = Date.now()): Promise<MoneyNoticed> =>
+  noticeMoney(await read(now - FIRST_READ_DAYS * DAY), new Date(now));

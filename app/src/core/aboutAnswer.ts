@@ -1,0 +1,278 @@
+import { readAmount, saidPrices } from '../services/parse.ts';
+import type { BillKind, Tell } from './about.ts';
+import { monthName } from './format.ts';
+import { dayKey } from './money.ts';
+import type { Lang } from './types.ts';
+
+/** `complete` is false when a part is missing or may be wrong. The screen then asks for it, or Sarvam reads the words. */
+export type Heard = { told: Tell[]; complete: boolean };
+export type Asked = 'goal' | 'money' | 'shoeSize' | 'splits';
+
+const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
+const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
+const wordsOf = (s: string) => plain(s)
+  .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966))
+  .replace(/(\d),(?=\d)/g, '$1').replace(/(\p{L})-(?=\p{L})/gu, '$1 ').replace(/₹/g, ' ₹ ').replace(/(\d)(?=\p{L})/gu, '$1 ')
+  .replace(/[’‘]/g, "'").replace(/\.(?!\d)|[,;|।!?]/g, ' , ')
+  .split(/\s+/).filter(Boolean);
+
+/** Zero for a word that isn't part of a number. */
+const asNumber = (w: string) => (/^\d+$/.test(w) ? Number(w) : readAmount(`${w} rupees`));
+const HALVES = new Set(['साढे', 'साडे', 'saadhe', 'sadhe', 'sade']);
+const isNumber = (w: string) => !w.startsWith('@') && (HALVES.has(w) || asNumber(w) > 0);
+const MONEY = new Set(['₹', 'rs', 'rupees', 'rupee', 'rupaye', 'inr', 'रुपये', 'रुपए', 'रुपयांची', 'रुपयांचा', 'रु']);
+
+const SHORT_MONTHS = ['jan', 'feb', '', 'apr', '', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS = Array.from({ length: 12 }, (_, m) => LANGS.map((l) => plain(monthName(new Date(2026, m, 1), l))));
+const BEFORE_MONTH = new Set(['by', 'in', 'before', 'till', 'until', 'next', 'this', 'of']);
+/** "march" and "may" are also ordinary words, so in English they need a word like "by" in front. */
+const AMBIGUOUS = new Set(['march', 'may', 'मे']);
+function monthOf(words: string[], i: number): number {
+  const w = words[i];
+  const m = MONTHS.findIndex((names, k) => w === SHORT_MONTHS[k] || names.some((n) => w === n || (n.length > 2 && /[\u0900-\u097f]/.test(n) && w.startsWith(n)) || (n === 'मे' && /^मे(पर्यंत|मध्ये|त)$/.test(w))));
+  if (m < 0 || !AMBIGUOUS.has(w)) return m;
+  return BEFORE_MONTH.has(words[i - 1]) || isNumber(words[i - 1] ?? '') || /^(तक|tak|पर्यंत|end)$/.test(words[i + 1] ?? '') ? m : -1;
+}
+
+const UNIT: [RegExp, 'day' | 'month'][] = [[/^(months?|mahine|mahina|mahino|महीने|महीनों|महिन्यां\S*|महिने)$/, 'month'], [/^(years?|saal|साल|वर्षा\S*|वर्ष)$/, 'month'], [/^(weeks?|hafte|हफ्ते|हफ्तों|आठवड्यां\S*)$/, 'day']];
+const DATE_FILL = new Set(['by', 'in', 'before', 'till', 'until', 'within', 'next', 'this', 'of', 'the', 'end', 'tak', 'mein', 'me', 'तक', 'में', 'पर्यंत', 'के', 'ke', 'के', 'अंत']);
+
+/** Finds "by February", "15 March", "in six months". "By February" runs to the end of it. Returns the words without the date. */
+function takeDate(words: string[], now: Date): { by?: string; rest: string[] } {
+  const cut = (from: number, to: number) => {
+    let [a, b] = [from, to];
+    while (a > 0 && DATE_FILL.has(words[a - 1])) a--;
+    while (b < words.length - 1 && DATE_FILL.has(words[b + 1])) b++;
+    return [...words.slice(0, a), ',', ...words.slice(b + 1)];
+  };
+  for (let i = 0; i < words.length; i++) {
+    const m = monthOf(words, i);
+    if (m >= 0) {
+      const saidYear = /^20\d\d$/.test(words[i + 1] ?? '') ? Number(words[i + 1]) : 0;
+      let at = i - 1;
+      while (['of', 'st', 'nd', 'rd', 'th'].includes(words[at])) at--;
+      const day = /^\d{1,2}$/.test(words[at] ?? '') && Number(words[at]) <= 31 ? Number(words[at]) : 0;
+      const on = (y: number) => (day ? new Date(y, m, day) : new Date(y, m + 1, 0));
+      const skipsThis = words[i - 1] === 'next' && m === now.getMonth();
+      const year = saidYear || (on(now.getFullYear()) < now || skipsThis ? now.getFullYear() + 1 : now.getFullYear());
+      return { by: dayKey(on(year)), rest: cut(day ? at : i, saidYear ? i + 1 : i) };
+    }
+    const unit = UNIT.find(([r]) => r.test(words[i]));
+    const n = unit && (words[i - 1] === 'next' || (words[i - 1] === 'a' && /^(in|within)$/.test(words[i - 2] ?? '')) ? 1 : asNumber(words[i - 1] ?? ''));
+    if (unit && n) {
+      const years = /^(year|saal|साल|वर्ष)/.test(words[i]);
+      const by = unit[1] === 'day' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + n * 7) : new Date(now.getFullYear(), now.getMonth() + n * (years ? 12 : 1), now.getDate());
+      return { by: dayKey(by), rest: cut(i - 1, i) };
+    }
+  }
+  return { rest: words };
+}
+
+const FILL = new Set(('just month worth i im i\'m am we want to go going saving save for a an the my buy buying get getting need take around about roughly maybe like would and it will should cost costs be in with is so some something please of on think ' +
+  'mujhe mujhko hum humein ko ke liye ka ki jana jaana hai hain lena leni karna kharidna chahiye paise bachana karib kareeb lagbhag aur main ' +
+  'मुझे मुझको हमें को के लिए का की जाना है हैं लेना लेनी करना खरीदना खरीदनी चाहिए पैसे बचाना बचाने करीब लगभग और मैं ' +
+  'मला आम्हाला साठी जायचंय जायचं आहे घ्यायचा घ्यायची घ्यायचं हवा हवी हवं पाहिजे साधारण सुमारे आणि मी करायची करायचं').split(' ').map(plain));
+
+/** "with my college friends", "दोस्तों के साथ", "मित्रांसोबत". */
+function takeWhy(words: string[]): { why?: string; rest: string[] } {
+  const end = (from: number) => { let e = from; while (e < words.length && words[e] !== ',' && !DATE_FILL.has(words[e]) && !isNumber(words[e]) && !['for', 'around', 'about'].includes(words[e])) e++; return e; };
+  const cut = (a: number, b: number) => ({ why: words.slice(a, b).join(' '), rest: [...words.slice(0, a), ',', ...words.slice(b)] });
+  const w = words.indexOf('with');
+  if (w >= 0 && end(w + 1) > w + 1) return cut(w, end(w + 1));
+  const s = words.findIndex((x) => /^(saath|sath|साथ)$/.test(x));
+  if (s > 1 && /^(ke|के)$/.test(words[s - 1])) {
+    let a = s - 1;
+    const own = (w = ',') => w !== ',' && !FILL.has(w) && !DATE_FILL.has(w) && !isNumber(w);
+    // "कॉलेज के दोस्तों के साथ" has a joining word in the middle.
+    while (a > 0 && s - a < 5) { if (own(words[a - 1])) a--; else if (/^(के|की|का|ke|ki|ka)$/.test(words[a - 1]) && own(words[a - 2])) a -= 2; else break; }
+    if (a < s - 1) return cut(a, s + 1);
+  }
+  const m = words.findIndex((x) => /.(सोबत|बरोबर)$/.test(x));
+  return m >= 0 ? cut(/च्या$/.test(words[m - 1] ?? '') ? m - 1 : m, m + 1) : { rest: words };
+}
+
+const capital = (s: string) => (s === s.toLowerCase() ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** The goal screens hold 28 letters. Stops at a whole word. */
+const short = (s: string) => (s.length <= 28 ? s : s.slice(0, 29).replace(/\s+\S*$/, '').replace(/\s+(in|for|of|a|the|to|के|की|का)$/i, '')).slice(0, 28);
+/** Gives the words back as they were written, so "iPhone" keeps its shape. */
+const asWritten = (phrase: string, heard: string) => {
+  const letters = [...phrase].map((ch) => (ch === ' ' ? '\\s+' : ch === "'" ? "['’‘]" : ch.replace(/[.*+?^${}()|[\]\\]/, '\\$&'))).join('\u093c?');
+  return heard.normalize('NFC').match(new RegExp(`${letters}\u093c?`, 'iu'))?.[0] ?? phrase;
+};
+
+function readGoal(heard: string, now: Date): Heard {
+  const dated = takeDate(wordsOf(heard), now);
+  const { why, rest } = takeWhy(dated.rest);
+  const amount = readAmount(rest.join(' ').replace(/ , /g, ' ; ')) || undefined;
+
+  // Drop the run of words that gave the amount, then keep the first phrase that still says something.
+  const out: string[] = [];
+  for (let i = 0; i < rest.length;) {
+    let e = i;
+    while (e < rest.length && (isNumber(rest[e]) || (rest[e] === 'and' && isNumber(rest[e + 1] ?? '')))) e++;
+    if (e > i && amount && readAmount(`${rest.slice(i, e).join(' ')} rupees`) === amount) { out.push(','); i = e; } else out.push(rest[i++]);
+  }
+  const phrases = out.map((w) => (MONEY.has(w) ? ',' : w)).join(' ').split(',').map((p) => {
+    const ws = p.split(' ').filter(Boolean);
+    while (ws.length && FILL.has(ws[0])) ws.shift();
+    while (ws.length && FILL.has(ws[ws.length - 1])) ws.pop();
+    return ws.join(' ');
+  });
+  const found = phrases.find((p) => /[\p{L}\p{M}]{2}/u.test(p) && !/^(don't know|dont know|not sure|nothing|no idea|pata nahi|पता नहीं|माहीत नाही|माहित नाही)/.test(p));
+  if (!found) return { told: [], complete: false };
+  const name = short(capital(asWritten(found, heard)));
+  const told: Tell[] = [{ key: 'goal', value: { name, ...(amount && { amount }), ...(dated.by && { by: dated.by }) } }];
+  if (why) told.push({ key: 'goalWhy', value: asWritten(why, heard) });
+  // Marathi bends a place name ("गोव्याला"), which only the model can straighten out.
+  return { told, complete: !!amount && !!dated.by && !/(ला|च्या|ात)$/.test(name) && found.split(' ').length <= 4 };
+}
+
+type Kind = 'pay' | BillKind;
+/** The first match wins, so "home loan" is a loan and "ghar ka kiraya" is rent. */
+const KINDS: [Kind, RegExp][] = [
+  ['pay', /^(salary|payday|paycheck|stipend|earn|tankhwah|pagar|सैलरी|तनख्वाह|वेतन|पगार\S*)$/],
+  ['rent', /^(rent|kiraya|bhada|pg|किराया|भाडं|भाडे|भाड्\S*)$/],
+  ['emi', /^(emis?|loans?|installments?|instalments?|kist|qist|ईएमआई|ईएमआय|लोन|किस्त|हप्ता|हफ्ता|कर्ज)$/],
+  ['sip', /^(sips?|एसआईपी|एसआयपी)$/],
+  ['insurance', /^(insurance|premium|lic|बीमा|विमा)$/],
+  ['family', /^(home|parents|family|mom|mum|mother|dad|father|ghar|gharwale|mummy|papa|maa|aai|baba|घर|घरी|मम्मी|पापा|मां|माँ|आई|बाबा|आईबाबांना)$/],
+];
+const kindOf = (w: string) => KINDS.find(([, r]) => r.test(w))?.[0];
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const DATE_WORD = /^(tareekh|tarikh|tarik|taarikh|तारीख|तारखेला)$/;
+
+/** Marks days of the month as "@5", so they can't be read as rupees. */
+function markDays(text: string): string[] {
+  const words = wordsOf(text.replace(/\blast (working )?day\b|month[- ]?end|end of (the )?month|mahine ke (ant|end)|महीने के (आख़िर|आखिर|अंत)( में)?|महिन्याच्या शेवटी/giu, ' lastday '));
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const n = ORDINALS.indexOf(words[i]) + 1 || (words[i] === 'pehli' || words[i] === 'पहली' ? 1 : asNumberWord(words[i]));
+    const suffix = /^(st|nd|rd|th)$/.test(words[i + 1] ?? '') || DATE_WORD.test(words[i + 1] ?? '');
+    if (words[i] === 'lastday') out.push('@last');
+    else if (n >= 1 && n <= 31 && (suffix || ORDINALS.includes(words[i]))) { out.push(`@${n}`); if (suffix) i++; }
+    else out.push(words[i]);
+  }
+  return out;
+}
+const ONE = /^(one|ek|एक)$/;
+/** A count said as a word. The price reader ignores words that aren't numbers, so "one" is matched by itself. */
+const asNumberWord = (w: string) => (ONE.test(w) ? 1 : asNumber(w));
+
+/** "Salary on the 1st, rent eight thousand, five thousand goes home." Each part needs a word for what it is. */
+function readMoney(heard: string): Heard {
+  type Part = { kind?: Kind; day?: number | 'last'; words: string[]; paid?: true };
+  const parts: Part[] = [{ words: [] }];
+  const amountOf = (p: Part) => readAmount(p.words.join(' '));
+  const words = markDays(heard);
+  words.forEach((w, i) => {
+    let p = parts[parts.length - 1];
+    const kind = kindOf(w);
+    const day = w.startsWith('@') ? (w === '@last' ? 'last' : Number(w.slice(1))) : undefined;
+    const startsNumber = isNumber(w) && !isNumber(words[i - 1] ?? '');
+    const full = p.kind && (amountOf(p) > 0 || (p.kind === 'pay' && p.day));
+    const joins = /^(and|aur|और|आणि)$/.test(w) && !isNumber(words[i - 1] ?? '');
+    if (w === ',' || joins || (full && ((kind && kind !== p.kind) || startsNumber))) parts.push(p = { words: [] });
+    if (w === ',' || joins) return;
+    // The more exact word wins: "home loan" is a loan.
+    if (kind && (!p.kind || p.kind === 'family')) p.kind = kind;
+    if (/^(paid|pay)$/.test(w)) p.paid = true;
+    if (day) p.day = day;
+    else p.words.push(w);
+  });
+
+  const told: Tell[] = [];
+  let complete = true;
+  parts.forEach((p, i) => {
+    const amount = amountOf(p);
+    // "Rent is 8,000, on the 5th": a day on its own belongs to the part before it.
+    const last = parts.slice(0, i).findLast((x) => x.kind || x.words.length);
+    if (!p.kind && !amount && p.day && !p.paid && last && !last.day) last.day = p.day;
+    // "Salary comes on the 1st, forty thousand": so does an amount on its own, after the salary.
+    if (!p.kind && amount && last?.kind === 'pay' && !amountOf(last)) { last.words = p.words; p.words = []; }
+  });
+  for (const p of parts) {
+    const amount = amountOf(p);
+    // "I'm paid on the 1st" is payday. "I pay my flatmate 8,000" is not a salary.
+    if (!p.kind && p.paid && p.day && !amount) p.kind = 'pay';
+    if (p.kind === 'pay') {
+      if (p.day) told.push({ key: 'payday', value: p.day });
+      if (amount) told.push({ key: 'pay', value: amount });
+      if (!p.day && !amount) complete = false;
+    } else if (p.kind && amount) {
+      told.push({ key: 'bill', subject: p.kind, value: { amount, ...(typeof p.day === 'number' && { day: p.day }) } });
+    } else if (p.kind || amount) complete = false;
+  }
+  if (!told.length) {
+    // A bare "1st" answers "When are you paid?".
+    const days = parts.flatMap((p) => p.day ?? []);
+    return days.length === 1 ? { told: [{ key: 'payday', value: days[0] }], complete } : { told: [], complete: false };
+  }
+  return { told, complete };
+}
+
+/** `subject` is what the question was about, such as the category that may be shared. */
+export function readAnswer(asked: Asked, heard: string, now: Date, subject = 'groceries'): Heard {
+  if (asked === 'goal') return readGoal(heard, now);
+  if (asked === 'money') return readMoney(heard);
+  const words = wordsOf(heard);
+  if (asked === 'shoeSize') {
+    const size = plain(heard).match(/(?<![\d.])(\d{1,2}(?:\.5)?)(?![\d.])/)?.[1] ?? String(words.map(asNumberWord).find(Boolean) ?? '');
+    return size && Number(size) >= 3 && Number(size) <= 47 ? { told: [{ key: 'shoeSize', value: size }], complete: true } : { told: [], complete: false };
+  }
+  const alone = words.some((w) => /^(me|mine|alone|akela|akeli|sirf|अकेला|अकेली|सिर्फ|फक्त)$/.test(w));
+  const n = words.map(asNumberWord).find((x) => x > 0 && x <= 12) ?? (alone ? 1 : 0);
+  return n ? { told: [{ key: 'splits', subject, value: n }], complete: true } : { told: [], complete: false };
+}
+
+/**
+ * What sarvam-105b returns for a setup answer. It reads the words. Dates and sums stay with our code.
+ * Zero or an empty string means it wasn't said: Sarvam's docs don't say that strict mode accepts null or a choice of types.
+ */
+export type ModelAnswer = {
+  goal: { name: string; amount: number; day: number; month: number; year: number; months_from_now: number; why: string };
+  payday: number;
+  last_working_day: boolean;
+  pay: number;
+  bills: { kind: BillKind; amount: number; day: number }[];
+};
+export const BILL_KINDS = ['rent', 'emi', 'family', 'sip', 'insurance'] as const satisfies readonly BillKind[];
+const [text, whole] = [{ type: 'string' }, { type: 'integer' }];
+const strict = (properties: Record<string, object>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+export const ANSWER_SCHEMA = strict({
+  goal: strict({ name: text, amount: whole, day: whole, month: whole, year: whole, months_from_now: whole, why: text }),
+  payday: whole,
+  last_working_day: { type: 'boolean' },
+  pay: whole,
+  bills: { type: 'array', items: strict({ kind: { type: 'string', enum: BILL_KINDS }, amount: whole, day: whole }) },
+});
+
+/** Turns the model's reading into facts. An amount counts only if the person really said it. */
+export function fromModel(a: ModelAnswer, heard: string, now: Date): Heard {
+  const prices = new Set([...saidPrices(heard), ...wordsOf(heard).join(' ').split(',').flatMap((p) => saidPrices(p))]);
+  const said = (n: number) => (prices.has(n) ? n : undefined);
+  const dayOk = (d: number) => (d >= 1 && d <= 31 ? d : undefined);
+  const told: Tell[] = [];
+  let complete = true;
+  if (a.goal.name.trim()) {
+    const { day, month, year, months_from_now: ahead } = a.goal;
+    const amount = said(a.goal.amount);
+    const on = (y: number) => (dayOk(day) ? new Date(y, month - 1, day) : new Date(y, month, 0));
+    const [thisYear, today] = [now.getFullYear(), new Date(now.getFullYear(), now.getMonth(), now.getDate())];
+    const by = month >= 1 && month <= 12 ? on(year >= thisYear ? year : on(thisYear) < today ? thisYear + 1 : thisYear)
+      : ahead > 0 && ahead <= 600 ? new Date(thisYear, now.getMonth() + ahead, now.getDate()) : undefined;
+    told.push({ key: 'goal', value: { name: short(capital(a.goal.name.trim())), ...(amount && { amount }), ...(by && { by: dayKey(by) }) } });
+    if (a.goal.why.trim()) told.push({ key: 'goalWhy', value: a.goal.why.trim().slice(0, 80) });
+    complete = !!amount && !!by;
+  }
+  const payday = a.last_working_day ? 'last' : dayOk(a.payday);
+  if (payday) told.push({ key: 'payday', value: payday });
+  const pay = said(a.pay);
+  if (pay) told.push({ key: 'pay', value: pay });
+  for (const b of a.bills) {
+    const amount = said(b.amount);
+    const day = dayOk(b.day);
+    if (amount) told.push({ key: 'bill', subject: b.kind, value: { amount, ...(day && { day }) } });
+    else complete = false;
+  }
+  return { told, complete: complete && told.length > 0 };
+}
