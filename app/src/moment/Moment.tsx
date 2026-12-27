@@ -92,6 +92,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const stripShown = useRef(false);
   const t = useNow();
   const book = useAbout((x) => x.book);
+  /** Why they are saving, in their own words. Theirs say more here than any of ours. */
+  const reason = book.facts.find((f) => f.key === 'goalWhy')?.value;
   const copy = momentCopy[profile.lang];
   const hints = useMemo(() => categories.map(({ id, name }) => ({ id, name })), [categories]);
 
@@ -373,7 +375,10 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
           {g.left > 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <GoalPicture picture={goal.picture} />
-              <T color={night.ink} style={{ flex: 1 }}>{a}<T w="s" color={night.saved}>{b}</T>{z}</T>
+              <View style={{ flex: 1 }}>
+                <T color={night.ink}>{a}<T w="s" color={night.saved}>{b}</T>{z}</T>
+                {reason ? <T color={night.sub} numberOfLines={1} style={{ fontSize: 14 }}>{`“${reason}”`}</T> : null}
+              </View>
             </View>
           ) : null}
           <View style={{ gap: 8 }}>

@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { stepLine, type AskAnswer } from '../core/ask.ts';
 import { DAYS_SHORT, rupees } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
 import type { Plan } from '../core/plan.ts';
+import type { Lang } from '../core/types.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useDid } from '../state/did.ts';
@@ -14,7 +15,6 @@ import { T } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
 import { night } from '../ui/tokens.ts';
 
-const HIGH = 104;
 const LOW = 7;
 const ease = Easing.out(Easing.cubic);
 
@@ -29,18 +29,17 @@ function Part({ height, color, delay, still }: { height: number; color: string; 
  * The days ahead, each as tall as the money it has. The planned day stands out, and the part of it that comes from
  * another budget drops in on top, so it is plain where the money came from and that the other days didn't shrink.
  */
-function Days({ plan, now, still }: { plan: Plan; now: Date; still: boolean }) {
-  const { lang } = useStore((s) => s.profile);
+function Days({ plan, now, still, high, lang }: { lang: Lang; plan: Plan; now: Date; still: boolean; high: number }) {
   const { want, perDay, later, steps } = plan;
   const first = later ? new Date(want.on.getFullYear(), want.on.getMonth(), 1) : now;
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const days = Array.from({ length: last - first.getDate() + 1 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i));
   const lent = steps.reduce((n, s) => n + (s.do === 'move' ? s.amount : 0), 0);
-  const tall = (n: number) => Math.max(LOW, Math.round((n / Math.max(want.amount, perDay)) * HIGH));
+  const tall = (n: number) => Math.max(LOW, Math.round((n / Math.max(want.amount, perDay)) * high));
   const wide = days.length <= 10;
   return (
     <View accessible accessibilityLabel={`${rupees(want.amount)}, ${days.length}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ height: HIGH + 26, flexDirection: 'row', alignItems: 'flex-end', gap: wide ? 6 : 3 }}>
+      <View style={{ height: high + 26, flexDirection: 'row', alignItems: 'flex-end', gap: wide ? 6 : 3 }}>
         {days.map((d) => {
           const it = dayKey(d) === dayKey(want.on);
           return (
@@ -74,23 +73,24 @@ function Tick({ on, still }: { on: boolean; still: boolean }) {
 }
 
 /** Something they want to do, what has to change for it, and one tap that changes it all. */
-export function PlanAnswer({ a, plan, now, still, children }: { a: AskAnswer; plan: Plan; now: Date; still: boolean; children?: ReactNode }) {
-  const { lang } = useStore((s) => s.profile);
+export function PlanAnswer({ a, plan, now, still, lang, children }: { lang: Lang; a: AskAnswer; plan: Plan; now: Date; still: boolean; children?: ReactNode }) {
   // The plan is read against the budgets as they were when it was made, so doing it doesn't rewrite its own words.
   const [cats] = useState(() => useStore.getState().categories);
   const { doIt, undo } = useDid.getState();
   const say = planCopy[lang];
+  // On a short phone the last line would hide behind the button.
+  const short = useWindowDimensions().height < 780;
   const [did, setDid] = useState<string>();
   const [back, setBack] = useState(false);
   const own = cats.find((c) => c.id === plan.want.categoryId)!;
   const lent = plan.steps.find((s) => s.do === 'move');
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 22, paddingBottom: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: short ? 16 : 22, paddingBottom: 16 }}>
         <Rise still={still}>
           <T w="s" accessibilityRole="header" accessibilityLiveRegion="polite" color={night.ink} style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1 }}>{a.headline}</T>
         </Rise>
-        {plan.steps.length ? <Days plan={plan} now={now} still={still} /> : null}
+        {plan.steps.length ? <Days lang={lang} plan={plan} now={now} still={still} high={short ? 64 : 104} /> : null}
         {lent?.do === 'move' ? (
           <View style={{ flexDirection: 'row', gap: 16, marginTop: -8 }}>
             <Key color={night.sub} text={categoryWords(lang, cats.find((c) => c.id === lent.from)!).name} />

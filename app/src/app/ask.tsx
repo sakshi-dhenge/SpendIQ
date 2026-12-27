@@ -7,6 +7,7 @@ import { ideasFor } from '../brain/now.ts';
 import { answer, type AskAnswer, type AskRoute } from '../core/ask.ts';
 import { basketQuestion } from '../core/jobs.ts';
 import { noteIn, type Note } from '../core/notes.ts';
+import { replyLang } from '../core/replyLang.ts';
 import { NoteAnswer } from '../features/Note.tsx';
 import { PlanAnswer } from '../features/PlanAnswer.tsx';
 import { ShopAnswer } from '../features/ShopAnswer.tsx';
@@ -91,6 +92,8 @@ export default function Ask() {
   const [shopsToo, setShopsToo] = useState(false);
   /** What they just asked us to tell them later. */
   const [left, setLeft] = useState<Note>();
+  /** The language of the last question, which its answer keeps. */
+  const [reply, setReply] = useState(lang);
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -143,6 +146,8 @@ export default function Ask() {
     setThinking(false);
     if (!r) return setNote(copy.ask.missed);
     setAsked(r.heard);
+    const speaks = replyLang(r.heard, lang);
+    setReply(speaks);
     const found = noteIn(r.heard, now(), s.categories);
     if (found) setLeft(useNotes.getState().leave(found.note, said.kind === 'audio' ? { uri: said.file.uri, levels: ear.levels.value } : undefined));
     // What is left of the sentence is read on the phone: the server answered for all of it.
@@ -151,7 +156,7 @@ export default function Ask() {
     if (found && route.kind === 'unknown') return;
     last.current = route;
     if (route.kind === 'shop') return setShop(mine);
-    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, s, now(), lang)]);
+    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, s, now(), speaks)]);
     const [next] = say(route);
     const rest = more.flatMap(say);
     setShopsToo(more.some((x) => x.kind === 'shop'));
@@ -166,7 +171,7 @@ export default function Ask() {
     });
     if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
-    void coach.speak([next, ...rest].map(aloud).join(' '), lang);
+    void coach.speak([next, ...rest].map(aloud).join(' '), speaks);
   };
   const listen = () => {
     setNote('');
@@ -229,7 +234,7 @@ export default function Ask() {
   const others = (
     <>
       {also.map((x, i) => <View key={i} style={{ borderTopWidth: 1, borderColor: night.line, paddingTop: 20, gap: 20 }}><Answered a={x} still={reduced} small /></View>)}
-      {shopsToo ? <NightButton label={homeCopy[lang].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
+      {shopsToo ? <NightButton label={homeCopy[reply].thenShops} onPress={() => { setShopsToo(false); setShop(++turn.current); }} /> : null}
     </>
   );
   const heading = (
@@ -248,7 +253,7 @@ export default function Ask() {
           <View style={{ flex: 1, paddingTop: 12, gap: 14 }}>
             {heading}
             {kept}
-            <PlanAnswer key={turn.current} a={a} plan={a.plan} now={now()} still={reduced}>{others}</PlanAnswer>
+            <PlanAnswer key={turn.current} lang={reply} a={a} plan={a.plan} now={now()} still={reduced}>{others}</PlanAnswer>
             {composer}
           </View>
         ) : (
@@ -263,7 +268,7 @@ export default function Ask() {
                 <Animated.View key={`a-${asked}`} entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite" style={{ gap: 20 }}>
                   <Answered a={a} still={reduced} />
                   {others}
-                  {done ? <NightButton label={planCopy[lang].undo} onPress={() => { done.undo(); setDone(undefined); setA({ headline: planCopy[lang].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /> : null}
+                  {done ? <NightButton label={planCopy[reply].undo} onPress={() => { done.undo(); setDone(undefined); setA({ headline: planCopy[reply].undone, after: '', fraction: 0, tone: 'plain', text: '' }); }} /> : null}
                 </Animated.View>
               ) : null}
             </ScrollView>
