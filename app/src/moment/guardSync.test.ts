@@ -22,6 +22,8 @@ test('resuming checks permission without rebuilding, and buying updates the pill
   await setImmediate();
   assert.equal(phone.checks, 2);
   assert.equal(phone.pills.length, 1);
+  assert.ok(phone.pills[0].days.length > 31, 'the sample month still has an amount after midnight');
+  assert.deepEqual(phone.pills[0].days.at(-1), phone.pills[0].days[0]);
   useStore.getState().buy({ categoryId: 'food', item: 'Tea', amount: 10, heard: '' });
   await setImmediate();
   assert.equal(phone.pills.length, 2);

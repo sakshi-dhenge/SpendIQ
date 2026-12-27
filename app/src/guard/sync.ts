@@ -24,17 +24,18 @@ function sync() {
     return checkPermissions(cached.write);
   }
   const pillsOn = (i: number) => {
-    // The sample month stands still, so every day shows the same amounts.
-    const day = demo || i === 0 ? t : new Date(t.getFullYear(), t.getMonth(), t.getDate() + i);
+    const day = i === 0 ? t : new Date(t.getFullYear(), t.getMonth(), t.getDate() + i);
     return Object.fromEntries(categories.map((k) => {
       const { month, today } = dayTotals(k, spends, day);
       return [k.id, pillFor(k, month, today, profile.lang)];
     }));
   };
+  const first = pillsOn(0);
   const write = guard.configure({
     watched: profile.watchedApps.map((pkg) => ({ pkg, categoryId: categoryForApp(pkg) })),
     from,
-    days: Array.from({ length: demo ? 1 : DAYS_AHEAD }, (_, i) => pillsOn(i)),
+    // The sample month stands still, but the phone's own date moves on: with one day only, the amount would vanish at midnight.
+    days: Array.from({ length: DAYS_AHEAD }, (_, i) => (demo || !i ? first : pillsOn(i))),
     collapseAfter: 4000,
   });
   cached = { categories, spends, profile, demo, from, day, write };
