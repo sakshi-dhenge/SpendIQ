@@ -1,0 +1,87 @@
+name: Download page
+
+# Puts the newest APK behind one fixed link, and the download page and web demo on GitHub Pages.
+on:
+  workflow_run:
+    workflows: [Android APK]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  apk:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: site-apk
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Replace the APK in the newest release
+        run: |
+          gh run download "$RUN" --name spendiq-arm64-v8a
+          mv app-release.apk SpendIQ.apk
+          gh release view android > /dev/null 2>&1 || gh release create android --title 'Newest Android build' --notes ''
+          gh release upload android SpendIQ.apk --clobber
+          gh release edit android --latest --notes "Built from $SHA. For 64-bit phones on Android 7 or newer. It asks for no SMS permission."
+
+  pages:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency: site-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+        working-directory: app
+
+      # The base path is set only here, so the phone builds and `npm run web` stay as they are.
+      - name: Export the web demo
+        working-directory: app
+        env:
+          CI: '1'
+        run: |
+          node -e "const fs=require('fs'),c=JSON.parse(fs.readFileSync('app.json'));c.expo.experiments={...c.expo.experiments,baseUrl:'/SpendIQ/demo'};fs.writeFileSync('app.json',JSON.stringify(c))"
+          npx expo export --platform web --output-dir ../out/demo
+
+      # GitHub Pages answers unknown addresses with 404.html, so a refresh on /demo/calendar opens the app again.
+      - name: Add the download page
+        run: |
+          cp -R site/. out/
+          mkdir -p out/fonts
+          cp app/node_modules/@expo-google-fonts/figtree/{400Regular/Figtree_400Regular,600SemiBold/Figtree_600SemiBold}.ttf out/fonts/
+          cp out/demo/index.html out/404.html
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: out
+
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deploy
