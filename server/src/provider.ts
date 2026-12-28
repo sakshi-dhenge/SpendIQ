@@ -30,7 +30,7 @@ export type ReadSpends = { spends: NewSpend[]; partial?: true };
 export interface Provider {
   understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Understood>;
   places(names: string[]): Promise<PlaceMatch[]>;
-  /** Which ways to save matter now, said with tags where the names and amounts go. */
+  /** Which ways to save to start with, and a tip for each with tags where the names and amounts go. */
   advise(sheet: Sheet): Promise<Answer>;
   shop(said: Said, lang: Lang): Promise<UnderstoodShop>;
   route(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Asked>;

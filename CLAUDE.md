@@ -107,8 +107,9 @@ something else: the capsule, its card, the live alert and notifications.
 - **The model understands; our code calculates.** Every rupee, hour and date shown comes from `src/core/`, or was read
   from the person's own words or document.
 - **The ledger stays on the phone.** The server gets only what the person said, typed or uploaded, and the one sentence
-  to read aloud, which can hold an amount. It keeps none of it, and never gets the ledger or budgets. Of what we know
-  about them, only a usual pack or a shoe size goes along with a price search (`MAY_LEAVE` in `core/about.ts`).
+  to read aloud, which can hold an amount. It keeps none of it, and never gets the ledger or budgets. A tip from AI is asked
+  for only once they turn it on, with a note made of the fixed words in `brain/forAI.ts`: no names, rupees or dates. Of what
+  we know about them, only a usual pack or a shoe size goes along with a price search (`MAY_LEAVE` in `core/about.ts`).
 - **Shops are read-only.** We look up prices and open a page. We never fill a cart, order or pay.
 - Every Sarvam call has a fallback, and a slow one never blocks buying. The Sarvam key lives only on the server.
 - Never claim that money moved, a subscription was cancelled, or a sample price is live.

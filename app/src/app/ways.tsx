@@ -9,7 +9,9 @@ import { INSIGHT_ICON } from '../features/insightIcon.ts';
 import { ChoicePair, useRenewal, type Choice } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
 import { useRepeatFacts } from '../features/useRepeatFacts.ts';
+import { useCanAsk, useTips } from '../features/useTips.ts';
 import { insightWords } from '../i18n/insights.ts';
+import { tipsCopy } from '../i18n/tips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { waysCopy, wayWords } from '../i18n/ways.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -21,7 +23,7 @@ import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Total } from '../ui/Total.tsx';
 import { c } from '../ui/tokens.ts';
-import { Listed } from '../ui/Unfold.tsx';
+import { Listed, Unfold } from '../ui/Unfold.tsx';
 
 const ICON = { orders: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat' } as const;
 /** Money to put right or put away once. It isn't in the monthly sum above it. */
@@ -36,7 +38,9 @@ export default function Ways() {
   const now = useNow();
   const repeats = useRepeatFacts(now);
   const ledger = useMemo(() => ({ ...world(), ...repeats }), [s, did, repeats]);
-  const ways = useMemo(() => waysOf(ledger, now), [ledger, now.getTime()]);
+  const found = useMemo(() => waysOf(ledger, now), [ledger, now.getTime()]);
+  const { on, sample, ways, tips } = useTips(ledger, found, now);
+  const can = useCanAsk();
   const once = useMemo(() => insightsOf(ledger, now).filter((x) => ONCE.includes(x.kind)), [ledger, now.getTime()]);
   const [open, setOpen] = useState<string>();
   const [first, ...rest] = ways;
@@ -45,9 +49,10 @@ export default function Ways() {
   return (
     <Screen title={say.title} back>
       {first ? <OnPage><Total value={total} label={say.keep} color={c.saved} note={days ? say.sooner(s.goal.name, days) : undefined} /></OnPage> : <Panel><Row first icon="tab_goal" title={say.none.title} note={say.none.note} /></Panel>}
-      {first ? <First key={first.id} w={first} now={now} /> : null}
-      {rest.length ? <Section label={say.then}><Listed items={rest.map((w, i) => ({ key: w.id, node: <Then w={w} now={now} first={!i} open={open === w.id} onOpen={() => setOpen(open === w.id ? undefined : w.id)} /> }))} /></Section> : null}
+      {first ? <First key={first.id} w={first} now={now} tip={tips[first.id]} /> : null}
+      {rest.length ? <Section label={say.then}><Listed items={rest.map((w, i) => ({ key: w.id, node: <Then w={w} now={now} tip={tips[w.id]} first={!i} open={open === w.id} onOpen={() => setOpen(open === w.id ? undefined : w.id)} /> }))} /></Section> : null}
       {once.length ? <Section label={say.also}>{once.map((x, i) => { const { title, note } = insightWords(x, lang); return <Row key={x.id} first={!i} icon={INSIGHT_ICON[x.kind]} title={title} note={note} onPress={() => router.push(x.go as Href)} />; })}</Section> : null}
+      {can && first ? <Panel><Row first icon="shield" {...tipsCopy[lang].row[!on ? 'off' : sample ? 'sample' : 'on']} onPress={() => router.push('/sees')} /></Panel> : null}
     </Screen>
   );
 }
@@ -71,27 +76,32 @@ function useAnswers(w: Way, now: Date): Choice[] {
   return [later, { label: w.kind === 'twice' ? say.plans : say.see, onPress: () => router.push(w.go as Href) }];
 }
 
-function First({ w, now }: { w: Way; now: Date }) {
-  return w.charge ? <FirstPlan w={w} /> : <FirstHabit w={w} now={now} />;
+/** One small step from AI. It opens its own room, because it can arrive after the page. */
+const Tip = ({ say }: { say?: string }) => <Unfold open={!!say}><T color={c.sub}>{say}</T></Unfold>;
+
+type One = { w: Way; now: Date; tip?: string };
+function First({ w, now, tip }: One) {
+  return w.charge ? <FirstPlan w={w} tip={tip} /> : <FirstHabit w={w} now={now} tip={tip} />;
 }
-function FirstHabit({ w, now }: { w: Way; now: Date }) {
+function FirstHabit({ w, now, tip }: One) {
   const { lang } = useCopy();
   const { title, why } = wayWords(w, lang);
-  return <Suggestion why={why} title={title} amount={w.saves}><ChoicePair lead choices={useAnswers(w, now)} /></Suggestion>;
+  return <Suggestion why={why} title={title} amount={w.saves} body={<Tip say={tip} />}><ChoicePair lead choices={useAnswers(w, now)} /></Suggestion>;
 }
 /** A plan has the same two answers here as on Home and among the repeat charges. */
-function FirstPlan({ w }: { w: Way }) {
+function FirstPlan({ w, tip }: Omit<One, 'now'>) {
   const { lang } = useCopy();
   const { title, why } = wayWords(w, lang);
   const { steps, choices } = useRenewal(w.charge!, false);
-  return <Suggestion why={why} title={steps?.title ?? title} amount={steps ? undefined : w.saves} body={steps?.body}><ChoicePair lead={!steps} choices={choices} /></Suggestion>;
+  return <Suggestion why={why} title={steps?.title ?? title} amount={steps ? undefined : w.saves} body={steps?.body ?? <Tip say={tip} />}><ChoicePair lead={!steps} choices={choices} /></Suggestion>;
 }
 
-function Then({ w, now, first, open, onOpen }: { w: Way; now: Date; first: boolean; open: boolean; onOpen: () => void }) {
+function Then({ w, now, tip, first, open, onOpen }: One & { first: boolean; open: boolean; onOpen: () => void }) {
   const { lang } = useCopy();
   const { title, why } = wayWords(w, lang);
   return (
     <Row first={first} icon={ICON[w.kind]} title={title} note={why} open={open} onPress={onOpen} right={<T w="s" style={COLUMN}>{rupees(w.saves)}</T>}>
+      {tip ? <T color={c.sub}>{tip}</T> : null}
       {w.charge ? <PlanAnswers w={w} /> : <HabitAnswers w={w} now={now} />}
     </Row>
   );

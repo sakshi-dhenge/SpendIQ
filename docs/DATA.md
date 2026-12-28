@@ -62,9 +62,21 @@ test one ledger where it speaks and one where it must not. Home, the coach and "
 
 ## 5. AI, without giving the person away
 
-The phone finds and counts. AI is for what code can't do well: joining several facts into one plan, and saying it the way
-this person talks.
+The phone finds and counts. AI is for what code can't do well: choosing which change suits this person first, and saying one
+small step the way a friend would. Today it writes the tips on "Ways to save".
 
-- It gets a sheet: kinds of places instead of names, parts of the month instead of dates, rounded shares instead of amounts.
-- It answers with placeholders. The phone puts the real names and amounts back, and drops an answer that has any other number.
-- It runs only when they ask, they can read the exact sheet first, and everything works without it.
+- **What goes:** a note made only of the fixed words in `brain/forAI.ts`. Swiggy is `food_app_1`, ₹1,831 is `amount_5` with
+  "about 10% of the month", and 23 December at 9 pm is "often, in the evening". The server refuses a note with anything else in it.
+- **What comes back:** tips with the same tags. The server and then the phone drop a tip that holds a number, a shop's name or
+  another way's tag. The phone writes the real names in last.
+- **When:** never until they turn it on. Then once each time "Ways to save" is opened, and not if the note hasn't changed. Off
+  forgets the last one. A yes in the sample month doesn't count for their own.
+- **They can check:** "What AI sees" in More shows the swaps with their own payments, and the whole note as it went.
+- **Without it** the page has the same ways and the same sum, with the phone's own words. AI never adds a way or a rupee.
+
+What it doesn't hide: a note is a sketch of one person's month (orders in the evening, a budget that is low), so we don't call it
+anonymous data. Our server also sees the phone's internet address. It holds that in memory for about
+a minute to limit calls, and saves neither.
+
+To give AI another job: build its note from the words in `forAI.ts`, add the words it needs there and nowhere else, and let
+`fillIn` read the answer.

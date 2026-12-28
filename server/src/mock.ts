@@ -2,7 +2,7 @@ import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { samplePlaces } from '../../app/src/services/types.ts';
 import { routesOffline } from '../../app/src/services/route.ts';
 import { guessCategory, parsePurchase } from '../../app/src/services/parse.ts';
-import { sampleAdvice } from './advise.ts';
+import { sampleTips } from '../../app/src/services/sampleTips.ts';
 import { type Row, toSpend } from './documents.ts';
 import type { CategoryHint, DocumentKind, Provider, Topic, Understood } from './provider.ts';
 
@@ -56,7 +56,7 @@ export const mockProvider: Provider = {
 
   places: async (names) => samplePlaces(names),
 
-  advise: async (sheet) => sampleAdvice(sheet),
+  advise: async (sheet) => sampleTips(sheet),
 
   shop: async (said) => {
     const heard = typeof said === 'string' ? said : 'Doodh, ande aur bread, aaj raat kahan sasta padega?';

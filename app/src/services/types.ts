@@ -1,4 +1,5 @@
 import type { Answered } from '../core/aboutAnswer.ts';
+import type { Answer, Sheet } from '../brain/forAI.ts';
 import type { AskRoute } from '../core/ask.ts';
 import { placeOf, type Kind } from '../core/merchants.ts';
 import type { ShopEvent, ShopFacts, ShopJob, ShopResult } from '../core/shopping.ts';
@@ -39,8 +40,8 @@ export type ShopAsk = { kind: 'text'; text: string } | { kind: 'job'; job: ShopJ
 export type Asked = { heard: string; route: AskRoute; more?: AskRoute[] };
 
 /**
- * Everything that needs a model. Budgets, balances and goals never go through here: the server
- * receives what the user said or uploaded and, with permission, unplaced merchant names.
+ * Everything that needs a model. Budgets, balances and goals never go through here: the server receives what the user said
+ * or uploaded, with permission unplaced merchant names, and for tips a sheet without names, rupees or dates.
  */
 export interface Coach {
   readonly mode: 'mock' | 'live';
@@ -52,6 +53,8 @@ export interface Coach {
   answer(said: Said, lang: Lang, asked: 'goal' | 'money'): Promise<Answered>;
   /** Names only, never an amount, a date or a person. A name it can't tell is left out. */
   places(names: string[]): Promise<PlaceMatch[]>;
+  /** Which ways to save to start with, and a tip for each. The sheet is all it is told. */
+  advise(sheet: Sheet): Promise<Answer>;
   /** Looks up prices and reports each shop as it answers. It only reads: nothing is ordered or put in a cart. */
   shop(ask: ShopAsk, lang: Lang, facts: ShopFacts, onEvent?: (e: ShopEvent) => void): Promise<ShopResult>;
   /** Speaks the line and resolves when playback ends. */

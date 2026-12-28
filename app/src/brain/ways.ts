@@ -1,5 +1,6 @@
 import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
+import { placeFor, type Kind } from '../core/merchants.ts';
 import { dayKey } from '../core/money.ts';
 import { monthlyTotal, mustPay, standing, upcoming, type Upcoming } from '../core/repeats.ts';
 import type { AskAnswer } from '../core/ask.ts';
@@ -22,6 +23,8 @@ export type Way = {
   facts: Insight['facts'];
   /** The budget it comes out of. */
   budget?: string;
+  /** The name of the plan that would go, or of the shop they pay most. A tip from AI is about this. */
+  about?: string;
   /** The plan that could stop. */
   charge?: Upcoming;
   /** Where its payments are. */
@@ -36,25 +39,37 @@ const SOON = 2;
 /** What they put aside for now stays away until the month ends. */
 export const wayKey = (id: string, now: Date) => `way-${id}-${dayKey(now).slice(0, 7)}`;
 
+/** Its money leaves before there is time to think about it later. */
+export const isSoon = (w: Way) => !!w.charge && w.charge.inDays <= SOON;
+
+/** The shop of one kind that took the most of these payments' money. */
+function mostPaid(l: Ledger, proof: string[], kind: Kind): string | undefined {
+  const paid = new Map<string, number>();
+  for (const s of l.spends) {
+    const place = proof.includes(s.id) ? placeFor(s) : undefined;
+    if (place?.kind === kind) paid.set(place.name, (paid.get(place.name) ?? 0) + s.amount);
+  }
+  return [...paid].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /** Every change that would keep money, the one that can't wait first and then the largest. */
 export function waysOf(l: Ledger, now: Date): Way[] {
   const last = asOf(1, now);
-  const habit = (rule: typeof orders, saves: (x: Insight) => number, budget: string): Way[] => {
+  const habit = (rule: typeof orders, saves: (x: Insight) => number, budget: string, kind: Kind): Way[] => {
     const at = rule.look(l, now).length || now.getDate() > YOUNG ? now : last;
-    return rule.look(l, at).map((x) => ({ id: x.id, kind: rule.kind as Way['kind'], saves: saves(x), at, facts: x.facts, budget, go: x.go! }));
+    return rule.look(l, at).map((x) => ({ id: x.id, kind: rule.kind as Way['kind'], saves: saves(x), at, facts: x.facts, budget, about: mostPaid(l, x.proof, kind), go: x.go! }));
   };
-  const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, go: x.go! }));
+  const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), go: x.go! }));
   const doubled = twice.look(l, now).map((x) => x.about);
   const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && !mustPay(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
   const all: Way[] = [
-    ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, charge: next, go: '/repeats' }] : []),
+    ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, about: next.merchant, charge: next, go: '/repeats' }] : []),
     ...plans,
-    ...habit(orders, (x) => x.saves!, 'food'),
-    ...habit(cabs, (x) => Number(x.facts.keeps), 'travel'),
+    ...habit(orders, (x) => x.saves!, 'food', 'food_app'),
+    ...habit(cabs, (x) => Number(x.facts.keeps), 'travel', 'cab'),
   ];
-  const soon = (w: Way) => Number(!!w.charge && w.charge.inDays <= SOON);
   return all.filter((w) => w.saves > 0 && !l.said?.[wayKey(w.id, now)] && ![w.id, w.kind, w.budget].some((x) => x && l.quiet?.includes(x)))
-    .sort((a, b) => soon(b) - soon(a) || b.saves - a.saves);
+    .sort((a, b) => Number(isSoon(b)) - Number(isSoon(a)) || b.saves - a.saves);
 }
 export const waysTotal = (ways: Way[]) => ways.reduce((n, w) => n + w.saves, 0);
 

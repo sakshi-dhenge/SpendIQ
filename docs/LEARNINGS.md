@@ -91,6 +91,10 @@ holds the reasons.
   was lost for good (`core/readMail.ts`).
 - **A promise about privacy covers the voice too.** Emails never went to AI, but an answer that named a shop from one was sent to
   be read aloud (`features/useTalk.ts`).
+- **A page about privacy names every way out, not only the new one.** The first draft of "What AI sees" said "no names" and left out
+  that spoken words, uploads and unplaced shop names do go to Sarvam (`app/sees.tsx`).
+- **Send words from a list, not text with things taken out.** Taking names out of a sentence misses some. The note for AI can hold
+  only the words in `brain/forAI.ts`, so there is nothing to miss.
 - **Hold a month only against another whole one.** A month still running, or first seen on the 18th, always looks cheap.
   `monthsOf` says which months were seen from start to end, and only those are compared (`core/months.ts`).
 - **A sample with one month hides half the app.** Nothing about earlier months could be seen, tried or shown to anyone until the

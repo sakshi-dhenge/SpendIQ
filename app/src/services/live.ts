@@ -1,4 +1,5 @@
 import { fetch as streamed } from 'expo/fetch';
+import type { Answer } from '../brain/forAI.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import type { ShopEvent, ShopResult } from '../core/shopping.ts';
 import type { Intent, Lang, Spend } from '../core/types.ts';
@@ -24,7 +25,7 @@ function inTwo(text: string): string[] {
   return m ? [m[1], m[2]] : [text];
 }
 
-/** Our server, which holds the Sarvam key. It gets what was said or uploaded, and never the ledger. */
+/** Our server, which holds the Sarvam key. It gets what was said or uploaded, and a sheet with no names, rupees or dates. It never gets the ledger. */
 export function liveCoach(url: string, token?: string): Coach {
   /** The time limit covers reading the whole reply, not only its first byte. */
   async function post<T>(path: string, body: FormData | string, ms: number, read: (r: Response) => Promise<T>, abort = new AbortController()): Promise<T> {
@@ -86,6 +87,7 @@ export function liveCoach(url: string, token?: string): Coach {
         return body.places;
       });
     },
+    advise: (sheet) => post('/v1/advise', JSON.stringify(sheet), HEAR_MS, (r) => r.json() as Promise<Answer>),
     async shop(ask, lang, facts, onEvent) {
       const form = new FormData();
       form.append(ask.kind, ask.kind === 'text' ? ask.text : JSON.stringify(ask.job, (k, v) => (k === 'assumedPack' ? undefined : v)));

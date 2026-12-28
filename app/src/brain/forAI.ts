@@ -15,8 +15,6 @@ import type { Trait } from './traits.ts';
  */
 
 export const LANGS = ['en-IN', 'hi-IN', 'mr-IN'] as const satisfies readonly Lang[];
-/** `today` picks the one way worth saying now. `save` answers "where can I save?" with up to three and a plan. */
-export const ASKS = ['today', 'save'] as const;
 export const MONTH_PARTS = ['early', 'middle', 'late'] as const;
 export const BUDGETS = ['food', 'shopping', 'groceries', 'travel', 'bills', 'other'] as const satisfies readonly CategoryIcon[];
 export const BUDGET_STATES = ['fine', 'low', 'over'] as const;
@@ -26,8 +24,8 @@ export const OFTEN = ['once', 'a_few_times', 'often', 'very_often'] as const;
 export const DAYS = ['weekdays', 'weekends', 'any_day'] as const;
 export const HOURS = ['morning', 'afternoon', 'evening', 'late_night', 'any_time'] as const;
 export const HABITS = ['late_orders', 'weekend_shopper', 'good_at_skipping', 'favourite_time'] as const satisfies readonly Trait['id'][];
-/** The rules in `brain/insights`, by their `kind`. An insight of a kind that is not listed here goes as `other`. */
-export const WAY_KINDS = ['double', 'short', 'part_paid', 'fees', 'twice', 'price_up', 'orders', 'big_one', 'free', 'month', 'baskets', 'cabs', 'refund', 'ahead', 'other'] as const;
+/** The rules in `brain/insights` by their `kind`, and `plan`, a repeat charge that comes next. A kind that is not listed here goes as `other`. */
+export const WAY_KINDS = ['double', 'short', 'part_paid', 'fees', 'plan', 'twice', 'price_up', 'orders', 'big_one', 'free', 'month', 'baskets', 'cabs', 'refund', 'ahead', 'other'] as const;
 /** What a way is about when it is the goal. Its name stays in the key. */
 export const GOAL = 'goal';
 /** These rules are about a bank account or a card. "Amazon Pay ICICI" must not turn into a shop's tag, so they get none. */
@@ -49,28 +47,27 @@ export type Amount = { tag: AmountTag; share: Share };
 export type Sheet = {
   v: 1;
   lang: One<typeof LANGS>;
-  ask: One<typeof ASKS>;
   month: { part: One<typeof MONTH_PARTS>; spent: Share; saving_for_a_goal: boolean };
   /** `gap` is what is left, or what it is over by when `state` says over. */
   budgets: { tag: BudgetTag; of_month: Share; state: One<typeof BUDGET_STATES>; gap: Amount }[];
   places: { tag: PlaceTag; paid: One<typeof OFTEN>; days: One<typeof DAYS>; hours: One<typeof HOURS>; spent: Amount }[];
   habits: One<typeof HABITS>[];
-  ways: { tag: WayTag; kind: One<typeof WAY_KINDS>; about?: PlaceTag | BudgetTag | typeof GOAL; saves?: Amount }[];
+  /** `soon` is money that leaves within two days. */
+  ways: { tag: WayTag; kind: One<typeof WAY_KINDS>; about?: PlaceTag | BudgetTag | typeof GOAL; saves?: Amount; soon?: true }[];
 };
+/** What the phone found. Only these are read, and none is sent as it is. */
+export type Found = Pick<Insight, 'id' | 'kind' | 'about' | 'saves'> & { soon?: boolean };
 
 /** Never leaves the phone. `may` is what each way's sentence is allowed to mention. */
 export type Key = {
   names: Record<string, string>;
   amounts: Record<string, number>;
-  ways: Record<string, { id: string; saves: number; may: string[] }>;
+  ways: Record<string, { id: string; may: string[] }>;
 };
-/** What the model sends back: which ways, each said in a sentence made of words and tags such as {food_app_1}. */
-export type Answer = { ways: { way: string; say: string }[]; plan: string };
-/** The same, with the real names and rupees in it. `id` is the insight's own. */
-export type Advice = { ways: { id: string; say: string }[]; plan?: string };
-
-/** In a plan: what the chosen ways keep together. The phone adds it up. */
-export const TOTAL = 'total';
+/** What the model sends back: the ways to start with, each with a tip made of words and tags such as {food_app_1}. `sample` means no model wrote it. */
+export type Answer = { ways: { way: string; say: string }[]; sample?: true };
+/** The same, with the real names and rupees in it. `id` is the way's own. */
+export type Tip = { id: string; say: string };
 
 type Month = { categories: Category[]; spends: Spend[]; goal: Goal; profile: { lang: Lang } };
 
@@ -89,7 +86,8 @@ const most = <T extends string>(counts: Map<T, number>, of: number, otherwise: T
 
 function hoursOf(at: Date): Exclude<One<typeof HOURS>, 'any_time'> {
   const h = at.getHours();
-  return h >= 5 && h < 11 ? 'morning' : h < 17 && h >= 11 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'late_night';
+  // Dinner is ordered until ten, so it isn't cut in two.
+  return h >= 5 && h < 11 ? 'morning' : h < 17 && h >= 11 ? 'afternoon' : h >= 17 && h < 22 ? 'evening' : 'late_night';
 }
 
 /** What each way's sentence may mention: what it is about, what it saves, and that place's or budget's own amount. */
@@ -98,12 +96,13 @@ export function mayUse(sheet: Sheet): Record<string, string[]> {
   return Object.fromEntries(sheet.ways.map((w) => [w.tag, [w.about, w.saves?.tag, w.about && amountOf.get(w.about)].filter((t) => t !== undefined)]));
 }
 
+export type Made = { sheet: Sheet; key: Key };
 /**
- * The sheet and its key, or nothing when there is no way to save to talk about. `insights` come first to last as plain
- * code ranked them. The sheet is the exact object that is sent, so showing it is showing everything.
+ * The sheet and its key, or nothing when there is no way to save to talk about. `found` comes first to last as plain
+ * code ranked it. The sheet is the exact object that is sent, so showing it is showing everything.
  */
-export function sheetFor(l: Month, insights: Insight[], traits: Pick<Trait, 'id'>[], now: Date, ask: Sheet['ask'] = 'today'): { sheet: Sheet; key: Key } | undefined {
-  if (!insights.length) return undefined;
+export function sheetFor(l: Month, found: Found[], traits: Pick<Trait, 'id'>[], now: Date): Made | undefined {
+  if (!found.length) return undefined;
   const lang = l.profile.lang;
   const spent = l.spends.filter((s) => inMonth(s.at, now) && countsAsSpent(s));
   const limits = l.categories.reduce((n, c) => n + c.limit, 0);
@@ -145,6 +144,13 @@ export function sheetFor(l: Month, insights: Insight[], traits: Pick<Trait, 'id'
     return tag;
   };
 
+  /** `about` is a budget's id, the goal, a shop, a plan's key such as "netflix:649", or an account. */
+  const aboutOf = (x: Found) => (ABOUT_AN_ACCOUNT.includes(x.kind) ? '' : x.about?.replace(/:\d+$/, '') ?? '');
+  const placeSaid = (x: Found) => {
+    const said = aboutOf(x);
+    return said && said !== GOAL && !l.categories.some((c) => c.id === said) ? placeFor({ merchant: said }) : undefined;
+  };
+
   const byPlace = new Map<string, { name: string; kind: Kind; rows: Spend[] }>();
   for (const s of spent) {
     const place = placeFor(s);
@@ -154,7 +160,10 @@ export function sheetFor(l: Month, insights: Insight[], traits: Pick<Trait, 'id'
   }
   const sum = (rows: Spend[]) => rows.reduce((n, s) => n + s.amount, 0);
   const places: Sheet['places'] = [];
-  for (const p of [...byPlace.values()].sort((a, b) => sum(b.rows) - sum(a.rows)).slice(0, MOST.places)) {
+  // Where a way is about a shop, its days and hours are what a tip is made of, so it is always among them.
+  const asked = new Set(found.map((x) => placeSaid(x)?.name.toLowerCase()));
+  const wanted = (p: { name: string }) => Number(asked.has(p.name.toLowerCase()));
+  for (const p of [...byPlace.values()].sort((a, b) => wanted(b) - wanted(a) || sum(b.rows) - sum(a.rows)).slice(0, MOST.places)) {
     const tag = tagPlace(p.name, p.kind);
     const total = tag && amount(sum(p.rows));
     if (!tag || !total) continue;
@@ -174,22 +183,21 @@ export function sheetFor(l: Month, insights: Insight[], traits: Pick<Trait, 'id'
   }
 
   const ways: Sheet['ways'] = [];
-  for (const insight of insights.slice(0, MOST.ways)) {
+  for (const x of found.slice(0, MOST.ways)) {
     const tag = `way_${ways.length + 1}` as WayTag;
-    // `about` is a budget's id, the goal, a plan's key such as "netflix:649", or an account.
-    const said = ABOUT_AN_ACCOUNT.includes(insight.kind) ? '' : insight.about?.replace(/:\d+$/, '') ?? '';
-    const place = said && !l.categories.some((c) => c.id === said) && said !== GOAL ? placeFor({ merchant: said }) : undefined;
+    const said = aboutOf(x);
+    const place = placeSaid(x);
     const goal = said === GOAL && hasGoal(l.goal) ? GOAL : undefined;
     if (goal) key.names[GOAL] = l.goal.name;
     const about = budgetOf.get(said) ?? goal ?? (place && tagPlace(place.name, place.kind));
-    const saves = insight.saves && insight.saves > 0 ? amount(insight.saves) : undefined;
-    ways.push({ tag, kind: within(WAY_KINDS, insight.kind) ? insight.kind : 'other', ...(about && { about }), ...(saves && { saves }) });
-    key.ways[tag] = { id: insight.id, saves: saves ? key.amounts[saves.tag] : 0, may: [] };
+    const saves = x.saves && x.saves > 0 ? amount(x.saves) : undefined;
+    ways.push({ tag, kind: within(WAY_KINDS, x.kind) ? x.kind : 'other', ...(about && { about }), ...(saves && { saves }), ...(x.soon && { soon: true as const }) });
+    key.ways[tag] = { id: x.id, may: [] };
   }
 
   const date = now.getDate();
   const sheet: Sheet = {
-    v: 1, lang, ask,
+    v: 1, lang,
     month: { part: date <= 10 ? 'early' : date <= 20 ? 'middle' : 'late', spent: nearest((100 * sum(spent.filter((s) => l.categories.some((c) => c.id === s.categoryId)))) / base), saving_for_a_goal: hasGoal(l.goal) },
     budgets, places,
     habits: HABITS.filter((h) => traits.some((t) => t.id === h)),
@@ -215,29 +223,22 @@ export function plainSentence(text: string, may: readonly string[]): boolean {
   return !said.some((w, i) => placeOf(w)?.sure || (i > 0 && placeOf(`${said[i - 1]} ${w}`)?.sure));
 }
 
-/** A model's reply read strictly. Sentences that break the rules are dropped, and nothing is left when the shape is wrong. */
+/** A model's reply read strictly. Tips that break the rules are dropped, and nothing is left when the shape is wrong. */
 export function readAnswer(value: unknown, may: Record<string, string[]>): Answer | undefined {
-  const reply = value as { ways?: unknown; plan?: unknown } | null;
-  if (!reply || typeof reply !== 'object' || !Array.isArray(reply.ways) || Object.keys(reply).some((k) => k !== 'ways' && k !== 'plan')) return undefined;
+  const reply = value as { ways?: unknown; sample?: unknown } | null;
+  if (!reply || typeof reply !== 'object' || !Array.isArray(reply.ways) || Object.keys(reply).some((k) => k !== 'ways' && k !== 'sample')) return undefined;
   const ways: Answer['ways'] = [];
   for (const row of reply.ways.slice(0, MOST.picks) as { way?: unknown; say?: unknown }[]) {
     if (!row || typeof row.way !== 'string' || typeof row.say !== 'string' || !Object.hasOwn(may, row.way)) continue;
     if (ways.some((w) => w.way === row.way) || !plainSentence(row.say, may[row.way])) continue;
     ways.push({ way: row.way, say: row.say.trim() });
   }
-  if (!ways.length) return undefined;
-  const plan = typeof reply.plan === 'string' ? reply.plan.trim() : '';
-  return { ways, plan: plainSentence(plan, [TOTAL, ...ways.flatMap((w) => may[w.way])]) ? plan : '' };
+  return ways.length ? { ways, ...(reply.sample === true && { sample: true as const }) } : undefined;
 }
 
 /** Checks the answer again, with the key this time, and writes the real names and rupees into it. */
-export function fillIn(answer: unknown, key: Key): Advice | undefined {
+export function fillIn(answer: unknown, key: Key): Tip[] {
   const read = readAnswer(answer, Object.fromEntries(Object.entries(key.ways).map(([tag, w]) => [tag, w.may])));
-  if (!read) return undefined;
-  const total = read.ways.reduce((n, w) => n + key.ways[w.way].saves, 0);
-  const real = (tag: string) => (tag === TOTAL ? rupees(total) : tag in key.amounts ? rupees(key.amounts[tag]) : key.names[tag]);
-  const fill = (text: string) => text.replace(TAG, (_, tag: string) => real(tag));
-  // A total over ways that save nothing we can count would be a made-up number.
-  const plan = read.plan && (!tagsIn(read.plan).includes(TOTAL) || total > 0) ? fill(read.plan) : '';
-  return { ways: read.ways.map((w) => ({ id: key.ways[w.way].id, say: fill(w.say) })), ...(plan && { plan }) };
+  const real = (tag: string) => (tag in key.amounts ? rupees(key.amounts[tag]) : key.names[tag]);
+  return (read?.ways ?? []).map((w) => ({ id: key.ways[w.way].id, say: w.say.replace(TAG, (_, tag: string) => real(tag)) }));
 }
