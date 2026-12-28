@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import { usualBank } from '../core/accounts.ts';
-import { dayKey, hasGoal, monthlyPlan } from '../core/money.ts';
+import { dayKey, hasGoal } from '../core/money.ts';
+import { forGoal } from '../core/moneyNow.ts';
 import { useAccounts } from '../features/useAccounts.ts';
 import { accountCopy } from '../i18n/accounts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -15,8 +16,6 @@ import { Sheet } from '../ui/Sheet.tsx';
 import { c, PAD, radius, tall } from '../ui/tokens.ts';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
-/** Money is put away in round sums. */
-const ROUND = 500;
 
 /** The sum that ends in what can be saved, or a balance to type. */
 export default function MoneySheet() {
@@ -70,7 +69,7 @@ function Free() {
   const { accounts: a, free: f, saved } = useAccounts(s, t);
   if (!f) return <Type />;
   const goal = hasGoal(s.goal);
-  const much = goal ? Math.floor(Math.min(f.free, monthlyPlan(s.goal), s.goal.target - saved) / ROUND) * ROUND : 0;
+  const much = goal ? forGoal(s.goal, f.free, s.goal.target - saved) : 0;
   const give = () => {
     feedback('confirm');
     justDid(say.gave(much, s.goal.name), andBack(useStore, () => s.giveGoal(`free-${Date.now().toString(36)}`, say.gift, much)));

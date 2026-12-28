@@ -1,4 +1,5 @@
 import { goalState, hasGoal, inMonth, missingStart } from '../../core/money.ts';
+import { forGoal } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { paidOf } from '../../core/share.ts';
 import type { Ledger } from '../now.ts';
@@ -22,7 +23,7 @@ export const free: Rule = {
     const { accounts, free: left } = moneyOf(l, now);
     if (!left || accounts.banks.some((b) => +now - Date.parse(b.at) > FRESH) || short.look(l, now).length) return [];
     const goal = goalState(l.goal, l.skips, now);
-    const amount = Math.min(goal.left, Math.floor(left.free / 100) * 100);
+    const amount = forGoal(l.goal, left.free, goal.left);
     // The sum ends with the month. Rent on the 2nd may leave before the next salary, so giving this away must still cover it.
     const next = running(l.spends, now, l.choices).filter((u) => u.inDays <= SOON && !inMonth(u.on.toISOString(), now));
     if (amount < Math.min(LEAST, goal.left) || amount <= 0 || left.free - amount < total(next)) return [];

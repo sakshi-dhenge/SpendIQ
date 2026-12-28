@@ -4,7 +4,7 @@ Spend smartly and stay on top of your budgets.
 
 SpendIQ is an app for Android and iPhone that keeps the promises you make to yourself about money. Say it once, in English, Hindi or Marathi, and it is there at the moment you are about to spend. It is our entry for Track 3 of the Sarvam Year-End Hackathon.
 
-![Eight screens of SpendIQ: Home in the morning, by day, in the evening and at night, the budget card over a food app, a dinner plan with two changes, a payment opened from the calendar, and a goal](docs/look.webp)
+![Eight screens of SpendIQ: Home in the morning, what is free to save and why, Ways to save, the budget card over a food app, a dinner plan with two changes, a payment opened from the calendar, payments found in bank emails, and what the AI sees](docs/look.webp)
 
 **Status:** a working prototype with sample data. Voice and document reading use built-in samples until the Sarvam key is connected.
 

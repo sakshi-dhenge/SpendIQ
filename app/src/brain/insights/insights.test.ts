@@ -139,6 +139,8 @@ test('free: what has no job this month, and how much sooner it brings the goal',
   // The budgets keep 17,500, and the goal has 1,000 of its own already.
   const l = (bank: number, more: Partial<Ledger> = {}) => ledger([], { goal, told: [balance(bank)], ...more });
   speaks(l(20500), 'free', { amount: 2000, goal: 'Goa trip', days: 20, all: 0 });
+  // A month of the plan is 3,000, and the button on the sheet offers the same.
+  speaks(l(30000), 'free', { amount: 3000, goal: 'Goa trip', days: 30, all: 0 });
   silent(l(18900), 'free', 'too little to bring up');
   silent(l(20500, { profile: { ...seedProfile, rent: 12000 } }), 'free', 'the rent has not left yet');
   const rent = [9, 10, 11].map((m) => pay(day(1, m), 'Kamala Devi', 5000));

@@ -1,5 +1,5 @@
 import { accountsNow, freeToSave } from './accounts.ts';
-import { goalState, hasGoal } from './money.ts';
+import { goalState, hasGoal, monthlyPlan } from './money.ts';
 import { paceOf } from './pace.ts';
 import { running, type Choices } from './repeats.ts';
 import type { Category, Goal, Skip, Spend, Told } from './types.ts';
@@ -28,4 +28,10 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
     list.push(entry);
   }
   return result;
+}
+
+/** How much of what is free to offer the goal: one month of its plan at most, because the rest of the month can still bring something. */
+export function forGoal(goal: Goal, free: number, left: number): number {
+  const most = Math.min(free, monthlyPlan(goal), left);
+  return most === left ? left : Math.max(0, Math.floor(most / 100) * 100);
 }
