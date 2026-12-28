@@ -47,8 +47,9 @@ seven tools and badly among thirty.
 
 ## When nobody answers
 
-A card that stays whatever the model says (a what-if, a plan, something done) is on the screen while the model is still
-thinking (`early` in `run.ts`). Her words come in above it, under the same id, so nothing the person already tapped is lost.
+A card that stays whatever the model says (a what-if, a plan, a bill to share) is on the screen while the model is still thinking, and
+so is the phone's own picture when it is sure what was asked (`early` in `run.ts`). Her words come in above it, under the same id, so
+nothing the person already tapped is lost.
 
 The phone reads every question first, so it has an answer of its own for most of what people ask: `plainly` in `hints.ts` for what a
 question clearly wants, and `nearest` for the closest thing it has. With the AI on, what it found goes along as a first step, so most questions

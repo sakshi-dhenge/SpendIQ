@@ -522,6 +522,10 @@ test('a card the phone is sure of is there while her words are on their way, and
   server.replies = [says('It leaves a little.', [])];
   await agentFor(ctxOf())('Plan January for me', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
   assert.ok(early[0]?.cards.some((c) => c.is === 'answer' && c.a.month));
+  early.length = 0;
+  server.replies = [says('Food took ₹5,160.', ['c1'])];
+  const food = (await agentFor(ctxOf())('Where did my money go this month?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
+  assert.deepEqual([early[0]?.cards.map((c) => c.id), food.cards.map((c) => c.id)], [['c1'], ['c1']]);
   // A look that only might be about it waits, because she may leave it out.
   early.length = 0;
   server.replies = [says('Hmm.', [])];

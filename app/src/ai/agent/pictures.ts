@@ -24,7 +24,7 @@ function isSaid(card: Card, text: string, said: ReadonlySet<number>): boolean {
   return [...numbersOf(text.match(/₹\s?[\d,]+/g) ?? [])].some((n) => said.has(n));
 }
 const same = (a: Card, b: Card) => a.id === b.id || (isLook(a) && isLook(b) && a.drawn.as !== 'repeats' && a.drawn.as !== 'odd' && b.drawn.as !== 'repeats' && b.drawn.as !== 'odd' && sameMoney(a.drawn.of, b.drawn.of));
-const isEmpty = (c: Card) => isLook(c) && 'count' in c.drawn && c.drawn.count === 0 && c.drawn.as !== 'sum';
+export const isEmpty = (c: Card) => isLook(c) && 'count' in c.drawn && c.drawn.count === 0 && c.drawn.as !== 'sum';
 /** Its lines are the advice itself, which the words already give. */
 const repeatsWords = (c: Card) => c.is === 'answer' && c.a.open === '/ways';
 

@@ -180,6 +180,8 @@ holds the reasons.
 
 - **A picture the phone is sure of never waits for words.** "What if I skipped Swiggy?" showed "Thinking" for ten seconds while
   the phone already had the answer. Its card is there at once now, and her words take the thinking line's place above it.
+  We measured first. When the phone was sure of its own reading, she ended with that same picture 11 times out of 11, and otherwise
+  8 out of 15. So only the sure ones come early.
 - **Say what an amount is measured against.** "₹1,565 kept a month" stood over two payments of ₹788. It was right, because it is
   the average of the last months, but nobody could know. The card says so now, and names the month its payments are from.
 - **Test Hindi against Marathi with our own copy.** "जानेवारीचं प्लॅन कर" was answered in Hindi, because the phone knew only a few

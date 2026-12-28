@@ -29,7 +29,7 @@ import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { limitIn, paymentIn, paymentsIn, saysUndo } from './payments.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { asksPlan, hintsFor, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
-import { picturesFor } from './pictures.ts';
+import { isEmpty, picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
 import { leaveNote, logTogether, rememberTold } from './tools/do.ts';
@@ -519,9 +519,11 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
-    // These stay whatever she says, so nobody waits for them.
-    const sure = r.ran.flatMap((x) => (x.made.card && stays(x.made.card, heard) ? [x.made.card] : []));
-    if (sure.length) r.early = turnOf(r, { say: '', cards: sure, by: 'phone' });
+    // These stay whatever she says, so nobody waits for them. A question read for sure is nearly always answered with its own picture.
+    const staying = r.ran.flatMap((x) => (x.made.card && stays(x.made.card, heard) ? [x.made.card] : []));
+    const own = sure ? r.ran.find((x) => x.made.card?.is === 'look' && !r.guessed.has(x.call.id) && !isEmpty(x.made.card))?.made.card : undefined;
+    const cards = staying.length ? unique(staying) : own ? [own] : [];
+    if (cards.length) r.early = turnOf(r, { say: '', cards, by: 'phone' });
   }
   r.works('look', agentCopy[lang].working.think);
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });
