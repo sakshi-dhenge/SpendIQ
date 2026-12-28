@@ -40,6 +40,8 @@
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -54,12 +56,16 @@
     "sim": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/run.ts",
     "typecheck": "tsc --noEmit",
     "check": "scripts/check.sh",
-    "phone": "scripts/phone.sh"
+    "phone": "scripts/phone.sh",
+    "lint": "expo lint"
   },
   "expo": {
     "autolinking": {
       "ios": {
-        "exclude": ["expo-background-task", "expo-task-manager"]
+        "exclude": [
+          "expo-background-task",
+          "expo-task-manager"
+        ]
       }
     }
   },

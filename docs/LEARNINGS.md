@@ -204,3 +204,7 @@ holds the reasons.
 - A route file that imports something not written yet breaks the whole web page, not only its own. Keep unfinished screens out of `src/app`.
 - A helper process that stays open all evening needs a limit. The laptop stand-in kept every question it was asked and reached 4 GB. It is replaced every few questions now, and stops when nobody asks (`server/dev/codex.ts`).
 - A page that reloads while you test looks like a bug: the microphone starts again and the question is cut off. Test with hot reload switched off.
+- **The keyboard hides scrolling faults.** On a phone the page grew after it had scrolled, because the keyboard was still closing, so the
+  third question stayed half way down. No browser test could show it. Ask three questions in a row on Android before calling chat done.
+- **A grey page on the emulator can be the test's own doing.** Enter sent from a computer counts as a keyboard, and Android then shades
+  what has the focus. Tap the button on the screen instead.

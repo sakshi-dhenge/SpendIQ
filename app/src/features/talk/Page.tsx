@@ -40,6 +40,8 @@ import { useChat, useLedger } from './useChat.ts';
 
 /** The line with the name and the buttons, under the clock. */
 const BAR = 48;
+/** How long after an answer its page may still change height. */
+const SETTLES = 900;
 /** From the bottom of the bar on Home to the middle of its microphone, which the page opens out of. */
 const MIDDLE = 27;
 /** From one question to the next. */
@@ -158,9 +160,19 @@ export default function Ask() {
   const toNewest = (animated: boolean) => list.current?.scrollTo({ y: Math.max(0, start.current - top - 8), animated });
   const count = turns.length + (waiting ? 1 : 0);
   const placed = useRef(0);
+  /** The keyboard closes and cards arrive while the page moves, and each changes its height. So it is brought back to its place until the answer has settled or a finger is on it. */
+  const held = useRef(false);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const release = () => { clearTimeout(settle.current); held.current = false; };
+  useEffect(() => {
+    clearTimeout(settle.current);
+    if (!waiting) settle.current = setTimeout(release, SETTLES);
+    return () => clearTimeout(settle.current);
+  }, [waiting, turns.length, talk.chat]);
   const onNewest = (at: number) => {
     start.current = at;
     if (placed.current === count) return;
+    held.current = true;
     // The first time there is nothing to move away from.
     const animated = placed.current > 0 && !reduced;
     placed.current = count;
@@ -205,7 +217,7 @@ export default function Ask() {
               <ShopAnswer key={shop} shared heard={q ?? ''} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{examples}</ShopAnswer>
             </View>
           ) : (
-            <Animated.ScrollView ref={hold as never} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: top + 8, paddingBottom: low + 16, paddingHorizontal: TEXT }}>
+            <Animated.ScrollView ref={hold as never} onScroll={onScroll} scrollEventThrottle={16} onContentSizeChange={() => { if (held.current) toNewest(!reduced); }} onTouchStart={release} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: top + 8, paddingBottom: low + 16, paddingHorizontal: TEXT }}>
               <RevealContext.Provider value={reveal}>
                 {empty ? (
                   <View style={{ flex: 1, justifyContent: 'space-between', gap: 24, paddingTop: 32 }}>
