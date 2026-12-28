@@ -104,6 +104,10 @@ Bank messages work with your own spends, not the sample month: pick a language o
 
 The model understands the words, and our own code does every sum. [`server/README.md`](server/README.md) has each endpoint.
 
+## With thanks to
+
+The line icons are from [Lucide](https://lucide.dev), and the typefaces are Figtree and Anek Devanagari. Their licences are in [`docs/licenses`](docs/licenses).
+
 ## Team
 
 - Sakshi Dhenge: product and design

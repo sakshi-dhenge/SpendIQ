@@ -17,8 +17,10 @@ holds the reasons.
 | "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
 | "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
 | "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
-| "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The month is fine ticks, and the time of day sets the sky. |
+| "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The time of day sets the sky. |
 | "Too much clutter on the screen." | Before adding something, take something away. |
+| "Audit all the design elements. Look at margins, padding and borders." | One system, written down in [DESIGN.md](DESIGN.md) and checked by a test. Pages take their sizes from it and never add their own. |
+| "The graph bar on Home seems useless. I don't know what to interpret from it." | A picture on Home has to answer the question they came with: what would this purchase leave me? A record of the days gone by belongs on the Calendar. If it needs a sentence to explain it, keep the sentence and drop the picture. |
 | "Not over engineered. The main things should be smooth and work." | Finish the main paths before any rare case. |
 
 ## How we work
@@ -37,13 +39,16 @@ holds the reasons.
 - **Numbers shown together must add up.** "12 months" and ₹7,340 a month came to ₹1,920 less than the ₹90,000 goal beside them.
   Multiply out every pair of numbers on a screen, because a judge will.
 - **One fact, one wording.** The same renewal was certain on Home and only likely on its own page.
+- **Count before you clean.** "It feels inconsistent" became a list once we counted: 41 corner sizes and four left edges. The
+  same count is now a test, so it can't creep back.
+- **Look for the same thing done twice.** Home had two microphones and three ways to undo. Each was fine alone.
 - **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
 - **Say what is not done.** "Tested on the web" and "tested on a phone" are different claims.
 
 ## Traps in the code
 
 - **A height handed back to `auto` after an animation sticks on Android.** The row that grew stays under the next one. Keep the
-  measured height and let it follow its content (`features/Open.tsx`).
+  measured height and let it follow its content (`ui/Unfold.tsx`).
 - **Reanimated's `*_SYNCHRONOUSLY_UPDATE_UI_PROPS` flags stay off.** They can make a `Pressable` inside a moving view drop taps.
 - **Reanimated's `entering` on the web takes a view out of the layout**, so its parent shrinks. Use `Rise` in `ui/night.tsx`.
 - **Animate transforms and opacity, not width or height.** A hundred ticks are one path under a sliding window for this reason.
@@ -51,7 +56,6 @@ holds the reasons.
 - **Loops that never end keep the screen drawing.** Every movement comes to rest, the clouds too.
 - **Devanagari sits higher than Latin and is cut at the top.** `T` in `ui/kit.tsx` corrects both, so never use a bare `Text`.
 - **A disabled button needs to look disabled.** The press animation once overwrote its opacity.
-
 - **A mouse click follows a drag on the web.** A finger that slid across the calendar chose the first day again when it was let
   go (`features/MonthGrid.tsx`).
 

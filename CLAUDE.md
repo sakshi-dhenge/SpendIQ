@@ -64,6 +64,8 @@ When you find a bolder idea that only an app that knows this person could have, 
 
 ## Taste
 
+Sizes, corners, rows and buttons are in [docs/DESIGN.md](docs/DESIGN.md), and `design.test.ts` checks them. This is the feel.
+
 Airy and precise, under one sky. The sky of this part of the day (morning, afternoon, evening or night) lies behind every
 page, and stays still while the four main pages change over it. On Home they can talk to the coach right there: a short
 answer stays under the amount. Ask and the first run open out of the microphone. Black is only for speaking over
