@@ -10,7 +10,7 @@ question ─▶ the phone reads it. Sure? Draw at once, and that look becomes th
         ┌─ model: choose tools ◀──────────────┐      our server, /v1/agent, keeps nothing
         │    │                                │
         │    ▼                                │
-        │  phone: run them, side by side ─────┘      four rounds at most
+        │  phone: run them, side by side ─────┘      three rounds at most
         ▼
      answer { say, show, points, next } ─▶ the phone checks every number ─▶ the screen, the voice, the chat
 ```

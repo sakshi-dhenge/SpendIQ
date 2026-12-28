@@ -1,0 +1,62 @@
+# Everything SpendIQ does
+
+The [README](../README.md) tells the one moment that matters: the moment before you pay. This is the rest, around it.
+
+## At the moment of spending
+
+1. **See:** open a food or shopping app, and your phone shows what is left in that budget beside its camera: "₹840 left for
+   food". On an iPhone, a one-time setup in Apple's Shortcuts app does this ([IPHONE.md](IPHONE.md)).
+2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your
+   voice.
+3. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
+4. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
+   the money goes. A rupee is only ever counted in one place.
+5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
+   tap undoes them.
+
+## Outside the app
+
+- An Android home-screen widget with what is left this month and the whole month as a drawing. It turns black and shows
+  your own words at the hour you asked for, and shows what you kept right after you skip something.
+- Repeat charges, with a word the day before one leaves and the way to cancel it.
+
+## Getting your payments in
+
+- Spending added by saying it: "auto ke 60 diye", with one tap to undo.
+- A first run that finds your pay, rent and bills in your bank messages, so there is little to type.
+- Spending added from bank and UPI messages, the bank's emails, bank statements, UPI Lite screenshots and receipts.
+  [GMAIL.md](GMAIL.md) has the setup for emails.
+
+## Understanding your money
+
+- **Ways to save:** one figure for what you could keep each month, and the few changes that make it, each with its
+  number, its reason and a button. The phone works all of it out with plain code: two music plans at once, orders and cab
+  rides that add up, a renewal you may not use, a bank fee to ask back, money that has no job. "How can I save more?" gets
+  the same answer by voice. If you turn it on, Sarvam's AI picks what to start with and writes a tip for each, from a note
+  with no shop names, rupees or dates in it.
+- Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day. Home says what is in the bank
+  and on the card, two things to do, and what is good to know. Two arrows turn Home, the Calendar, a budget and "Where it
+  went" to any earlier month, with what it cost, how it compares and what stood out. Tapping a payment opens it, to move
+  it to another budget or split it with friends.
+- Where the money went: food apps, online shops, local shops, cabs and the places in each. It reads names the way banks
+  squash them, so "Zomatocybs" is Zomato and "BUNDL TECHNOLOGIES" is Swiggy. What the rules can't tell, Sarvam sorts by
+  name if you turned it on, and one tap from you corrects it for good. Ask "Swiggy pe kitna gaya?" and it answers for
+  Swiggy alone.
+- Every bank account and card on one page, drawn like the card in your wallet. Swipe between them to see what leaves the
+  bank next and what is left after it, what the card bill needs and by when, about how much paying only the minimum would
+  add, and how much of the limit is used.
+- "What I know about you": everything it has learned, with where it came from, to change or remove.
+
+## Talking to it
+
+- A voice coach in Hindi, English and Marathi. Ask what is in your bank, what the card is owed or how much you can save,
+  and it answers with the same numbers as Home. [AGENT.md](AGENT.md) says how she thinks.
+
+## The shopping helper
+
+- It compares a basket with delivery fees counted, watches a price until it fits your month, and knows when milk is due.
+  Prices are samples until a price service is connected, and it never orders or fills a cart.
+
+## What is pretend
+
+The demo uses made-up data. Transfers to goals are simulated, and the app says so.

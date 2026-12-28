@@ -1,0 +1,63 @@
+# What SpendIQ reads, keeps and sends
+
+The short version is in the [README](../README.md#what-leaves-the-phone-and-what-never-does). This page has all of it.
+[DATA.md](DATA.md) says where each rule lives in the code.
+
+## What is read, and where it stays
+
+- Bank messages are read only in our own Android build, only after you allow it, and only on the phone. Messages from
+  phone numbers and one-time passwords are ignored. The shop, amount, date, payment reference, what was bought, and the
+  last balance and card bill are kept, never the text. If you turned on AI, the name of a shop nobody could place goes to
+  Sarvam to be sorted, without an amount or a date. The APK we share can't read messages at all.
+- Bank emails are read only after you choose a Gmail account (up to three), and only on the phone, straight from Google.
+  The app asks Gmail for mail from known banks, and uses an email only when Google's own check says the bank sent it. It
+  keeps the amount, place, date, reference, balance and card bill, never the email. No email goes to a server or to AI,
+  and a shop's name learnt only from an email isn't sent either, not even to be read aloud. The page counts every email it
+  opened, and one tap stops it, ends the permission at Google, and removes what it added.
+- On Android both are read when you open the app, and about once an hour while it is closed, so the widget and the
+  notifications stay up to date. Turn either one off, and the phone stops looking for it.
+- Your payments are saved on the phone only, and Android doesn't copy them to a Google backup.
+
+## What goes to AI
+
+**AI is off until you turn it on**, with one switch. A yes in the sample month doesn't count for your own money.
+
+- **What goes with a question:** your words, your budgets, the places where most money went, the totals of earlier
+  months, your goal, and a few things you told it, such as rent or a gym you want to keep. Shops, dates and amounts are in
+  it. If a question needs single payments, up to 150 of them go: day, time, place and amount.
+- **What Savvy's tools find:** a few short lines for each tool, with the same people hidden. A bank balance or your pay is
+  drawn on the phone, and the model is only told that it is on your screen.
+- **What never goes with it:** phone numbers, emails, UPI IDs, account and card numbers, bank balances and your pay.
+  People, clinics and payees we don't recognise go as tags such as `person_1`, and the names stay on the phone. A rule can
+  miss an unusual name that you say or type yourself.
+- **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a statement
+  or receipt you choose to upload. While AI is on, the names of your budgets and usual shops go with a recording so they
+  are spelt right. The first-run questions and the price card also send what you say into the microphone, with the switch
+  off too.
+- **What is read aloud:** Sarvam's voice gets the sentence with rounded amounts in words. A sentence that names a person,
+  or holds a bank balance, is read by the phone's own voice.
+- **A search of the web:** only the words of the search and its language go, at most 120 characters. The phone refuses a
+  search that names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say. The
+  search itself is run by Google, through SerpApi, and not by Sarvam.
+- **Tips** get less than a question: Swiggy is `food_app_1` and an amount is a rough share of the month.
+- **A price search** can carry your usual pack or shoe size, and nothing else about you.
+
+## How you can check
+
+"What AI sees" in More shows exactly what a question would send right now, made by the same code. Under an answer from
+Savvy, one tap shows what she did to get there.
+
+## What we don't claim
+
+- This is still a picture of one person's month, so we don't call it anonymous.
+- Our server sees the phone's internet address, holds it in memory for about a minute to limit calls, and saves neither
+  the address nor what was asked.
+- Sarvam keeps what it is sent for a period it sets. [The server's notes](../server/README.md#privacy) say what we read
+  about that, and what to set before a public launch.
+
+## Where it is enforced
+
+Everything that leaves is made in one file, [`outbound.ts`](../app/src/ai/outbound.ts). Any text with an `@` or six
+digits in a row is held back there, and the server refuses the same. A test,
+[`canary.test.ts`](../app/src/ai/canary.test.ts), sends an invented person, clinic, phone number and UPI ID through the
+calls for questions, recordings, uploads, tips, shop names, prices and speech, and fails if one gets out.

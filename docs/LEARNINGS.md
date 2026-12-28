@@ -35,6 +35,8 @@ holds the reasons.
 | "Keep the mic open, and I press it again to shut it." | It stopped by itself after a short silence, so a pause to think cut people off. Now it stays open until the second tap, and "Tap when you’re done" stands over it. Only the card over another app still ends by itself, because it also opens by itself. |
 | "Is this using AI or what?" | Every typed question had been answered by the phone alone. AI was offered only on the microphone, so someone who typed was never asked and never got it. The first question of either kind now asks. |
 | "And if I want to split rapid with 3 of my friends": "this did not answer my query." | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). A shop they misspelt is found by its name in the month. |
+| "It didn't answer my question, right?" (they asked to split a ride among four) | An answer that shows something near the question is a wrong answer. Savvy has tools for sums, lookups, the web, shops and actions, and she goes round until the question itself is answered. |
+| "I can't scroll up to what I asked before, and my chats are gone when I come back." | A talk is one page: the newest answer has the screen and the last one peeks above it. Chats are kept on the phone, by day, and a chat goes on if you return within half an hour. |
 
 ## How we work
 
@@ -131,6 +133,10 @@ holds the reasons.
 - **A budget is a plan, and the bank is the money.** "Can I buy it?" said yes with ₹5,990 in the bank and a card bill of ₹28,845 due. Every offer and every yes now asks `comesFirst` in `core/moneyNow.ts`, which stays silent when no balance is known or the last one is two weeks old.
 - **An amount worked out from a plan isn't in the bank.** The goal's simulated money made somebody ₹15,667 more "short" than they were. The goal keeps only what the bank still has after everything else.
 - **A white flash on the web.** Expo Router loads each page's code on its first visit, so every new page opened blank for a moment. All pages together are small, so `asyncRoutes` is off for the web in `app.json`. It only showed when we filmed the app frame by frame.
+- **When someone asks for advice, the number isn't the answer.** "SIP or FD for my trip?" was answered with "₹24,333 to go" in large type and the advice in small. Savvy now says which of the two leads, her words or the picture.
+- **"I can't choose for you" is not help.** She may say which kind fits and why (money needed in three months doesn't belong in a fund). She never names a fund, share or policy.
+- **A mask can hide too much.** `40000-15667` looked like somebody's number, was replaced by a tag, and the server refused the whole question. What the phone itself checked to be digits and signs isn't masked.
+- **Two written amounts never overlap.** Where they would, the larger one stays (`readable` in `core/marks.ts`).
 
 ## Machines and phones
 
@@ -139,3 +145,6 @@ holds the reasons.
 - Never run tests beside an Android build on a 16 GB Mac. Both slow to a crawl, and the build can die.
 - On someone's own phone, open and read only SpendIQ. Don't dump the system's own screens: it can restart the display.
 - Wireless debugging takes a new port after a restart, so look the phone up again before saying it is unreachable.
+- Add files to a commit one by one while a helper is working in the same folder. A folder swept in its half-finished file, and the push was refused.
+- A route file that imports something not written yet breaks the whole web page, not only its own. Keep unfinished screens out of `src/app`.
+- A page that reloads while you test looks like a bug: the microphone starts again and the question is cut off. Test with hot reload switched off.
