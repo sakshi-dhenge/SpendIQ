@@ -4,6 +4,8 @@ import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
 import type { Closer, Question, Reply } from '../../app/src/ai/wire.ts';
 import type { Sheet } from '../../app/src/brain/forAI.ts';
+import type { Request as AgentRequest } from '../../app/src/ai/agent/types.ts';
+import { nextRound } from './agent.ts';
 import { readAdvice } from './advise.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
@@ -96,10 +98,12 @@ async function orElse<T>(call: () => Promise<T>, fallback: () => T): Promise<T> 
 export class LiveProvider implements Provider {
   readonly #sarvam: Sarvam;
   readonly #asking: Asking;
+  readonly #agentModel: Asking['model'];
 
-  constructor(sarvam: Sarvam, asking = ASKING) {
+  constructor(sarvam: Sarvam, asking = ASKING, agentModel = asking.model) {
     this.#sarvam = sarvam;
     this.#asking = asking;
+    this.#agentModel = agentModel;
   }
 
   async hear(clip: Clip, lang: Lang, terms?: string[]) {
@@ -159,6 +163,10 @@ export class LiveProvider implements Provider {
       response_format: { type: 'json_object' }, temperature: 0, max_tokens,
     }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
     try { return JSON.parse(content ?? '') as unknown; } catch { return undefined; }
+  }
+
+  agent(request: AgentRequest) {
+    return nextRound(this.#sarvam, request, this.#agentModel);
   }
 
   async converse(question: Question): Promise<Reply> {

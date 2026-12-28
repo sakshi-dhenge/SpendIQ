@@ -49,6 +49,8 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 | Endpoint | Send | Returns | Sarvam products in live mode |
 |---|---|---|---|
 | `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
+| `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}` | One V2 chat round, plus at most one repair |
+| `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |
 | `POST /v1/converse` | JSON `Question` | `Reply` | One `sarvam-105b` request |
 | `POST /v1/closer` | JSON `Closer` | `Picked` | One `sarvam-105b` request |
 | `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |
@@ -68,6 +70,18 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 - [The shared contract](../app/src/ai/wire.ts) gives the exact JSON shapes. Both conversation endpoints check every
   field before reserving a unit. Unknown fields, `@` or six consecutive digits in any string return 422. The log
   names only a known field. The phone must still remove personal details before sending anything.
+- [The agent contract](../app/src/ai/agent/types.ts) and [tool definitions](../app/src/ai/agent/tools.ts) are shared with the phone.
+  Send `steps: []` to begin, or include a look already run on the phone. For a proactive opening send `heard: ""` and
+  `noticed`. Replay each batch of up to four calls with one masked result per id. The server keeps no history.
+  Set `last: true` to force `answer`. A phone correction can end that request with one step containing no calls and
+  one result with id `answer`. Mock returns `{"answer":{"say":"","show":[]}}` so the phone uses its own reading.
+- Search sends only a short public query (120 characters at most), never the person's financial context.
+  Search results have an HTTPS address, a site taken from its hostname and up to 400 characters of plain text.
+  The local stand-in uses a separate live-search thread. Use invented data only. Its development-only `/calls`
+  keeps the latest 40 calls in memory. Production has no such endpoint.
+- Run the 40 synthetic agent cases against a local stand-in with
+  `SARVAM_URL=http://127.0.0.1:8790 node --experimental-strip-types evals/agent.ts`. Append case numbers to run a subset.
+  These checks use canned results, including invented rates. Timings and token estimates are for the stand-in only.
 - `/v1/converse` can return a [Screen](../app/src/core/screen.ts) with up to three looks, a sentence and facts the
   person volunteered. A look can count payments with `show: "times"`, split them by place or compare any two
   slices. Send the previous screen as `last`, omitting local-only payment ids. For a follow-up, the model supplies
@@ -254,10 +268,12 @@ No other shop is switched on. Checked on 27 December 2026 with plain requests, f
 |---|---|---|
 | `SARVAM_MODE` | `mock` | `mock` is offline and always gives the same answer. `live` calls Sarvam |
 | `SARVAM_API_KEY` | | Needed in live mode |
+| `SARVAM_AGENT_MODEL` | `sarvam-105b` | Model for `/v1/agent`. Also accepts `sarvam-105b-conversations` |
 | `QUICKCOMMERCE_API_KEY` | | Server only. Turns on live grocery prices in live mode |
 | `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Grocery searches per instance per day. Zero blocks them |
-| `SERPAPI_API_KEY` | | Server only. Turns on live Amazon.in and Flipkart prices in live mode |
+| `SERPAPI_API_KEY` | | Server only. Turns on Google search and live Amazon.in and Flipkart prices in live mode |
 | `SERPAPI_DAILY_LIMIT` | `40` | Amazon.in and Flipkart searches per instance per day. The free plan has 250 a month |
+| `SEARCH_DAILY_LIMIT` | `20` | Web searches per instance per UTC day, also counted against `DAILY_LIMIT`. Zero disables search |
 | `OPEN_SHOPS_DAILY_LIMIT` | 200 | Free searches of brands' own shops a day, in live mode. `0` turns them off |
 | `FAIR_PRICES` | on | `off` stops the daily read of official average prices |
 | `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59`. Needed for any live price today |

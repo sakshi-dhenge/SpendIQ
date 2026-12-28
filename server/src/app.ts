@@ -13,7 +13,8 @@ import { mockProvider } from './mock.ts';
 import { checkDocument } from './pdf.ts';
 import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
-import { readCloser, readQuestion } from './wire.ts';
+import { searcher } from './search.ts';
+import { readAgent, readCloser, readQuestion, readSearch } from './wire.ts';
 import { Sarvam } from './sarvam.ts';
 import { shop, sources } from './shopping/index.ts';
 import { facts, readyJob } from './shopping/parse.ts';
@@ -113,11 +114,12 @@ function readJson(raw: unknown): unknown {
   try { return JSON.parse(raw); } catch { throw invalid('Send facts and job as JSON.'); }
 }
 
-export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl })) : mockProvider);
+export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl }), undefined, s.agentModel) : mockProvider);
 
 export function createApp({ settings, allow, clientIp, listen, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
   const app = new Hono();
   const registry = sources(settings, charge);
+  const search = searcher(settings, charge);
   const token = settings.mode === 'live' && settings.appToken && digest(`Bearer ${settings.appToken}`);
 
   async function reserve(cost = 1) {
@@ -139,6 +141,7 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
 
   app.use(cors({ origin: settings.corsOrigins, allowMethods: ['GET', 'POST'], allowHeaders: ['content-type', 'authorization'], maxAge: 86_400 }));
   app.use('/v1/*', async (c, next) => {
+    if (c.req.path === '/v1/agent' || c.req.path === '/v1/search') c.header('Cache-Control', 'no-store');
     if (token && !timingSafeEqual(token, digest(c.req.header('authorization') ?? ''))) {
       throw invalid('A valid app token is required.', 401);
     }
@@ -168,6 +171,17 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     await reserve();
     c.header('Cache-Control', 'no-store');
     return c.json(await provider.hear(clip, language, settings.sarvamUrl ? undefined : terms));
+  });
+
+  app.post('/v1/agent', async (c) => {
+    const request = readAgent(await c.req.json().catch(() => undefined));
+    await reserve();
+    return c.json(await provider.agent(request));
+  });
+
+  app.post('/v1/search', async (c) => {
+    const request = readSearch(await c.req.json().catch(() => undefined));
+    return c.json({ found: await search(request) });
   });
 
   app.post('/v1/converse', async (c) => {

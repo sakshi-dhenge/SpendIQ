@@ -1,0 +1,53 @@
+import { digits } from '../../core/when.ts';
+import { saidPrices } from '../../services/parse.ts';
+
+/** Every number in a piece of text, so that what she says can be held against what is known. */
+
+export type Said = { value: number; /** As it stands in the text. */ text: string; /** "About", "over", "nearly": it may be rounded. */ about: boolean; /** Half of its last digit: "1.2 lakh" may be anything near it. */ slack: number };
+
+const SCALES: [RegExp, number][] = [
+  [/^(?:k|thousand|hazaa?r|hajaa?r|हज़ार|हज़ार|हजार)$/i, 1000], [/^(?:l|lakhs?|lacs?|लाख)$/i, 100_000], [/^(?:cr|crores?|karod|करोड़|करोड़|कोटी)$/i, 10_000_000],
+];
+const ABOUT_BEFORE = /(?:\b(?:about|around|nearly|almost|over|under|roughly|approximately|approx|just|than|some|karee?b|lagbhag|takree?ban|sadharan)|~|क़रीब|क़रीब|करीब|लगभग|तक़रीबन|तकरीबन|साधारण|जवळपास|सुमारे|अंदाजे)\s*(?:₹|rs\.?)?\s*$/i;
+const ABOUT_AFTER = /^\s*(?:or so\b|\+|के करीब|के क़रीब|के आसपास|से ज़्यादा|से ज्यादा|से ऊपर|से कम|च्या आसपास|पेक्षा|हून)/i;
+/** A section of the tax law, a phone's model or a person's tag, which count nothing. */
+const NAMES = /\b\d+[A-Z]{1,4}\b(?!\w)|\b[A-Z]{2,}-?\d+\b|\b(?:person|health|payee)_\d+\b|\b[a-z]\d+\b/g;
+const NUMBER = /(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|hazaa?r|hajaa?r|l|lakhs?|lacs?|crores?|cr|karod)(?![\p{L}\p{M}])|\s?(हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी))?/giu;
+
+export function saidIn(raw: string): Said[] {
+  const text = digits(raw).replace(NAMES, (x) => (/^\d+(?:K|L|CR)$/.test(x) ? x : ' '.repeat(x.length)));
+  const out: Said[] = [];
+  const rest = text.replace(NUMBER, (all: string, n: string, a: string | undefined, b: string | undefined, at: number) => {
+    const plain = n.replace(/,/g, '');
+    const scale = SCALES.find(([is]) => is.test(a ?? b ?? ''))?.[1] ?? 1;
+    const places = plain.split('.')[1]?.length ?? 0;
+    out.push({ value: Number(plain) * scale, text: all.trim(), about: ABOUT_BEFORE.test(text.slice(Math.max(0, at - 24), at)) || ABOUT_AFTER.test(text.slice(at + all.length)), slack: scale > 1 || places ? (scale / 10 ** places) / 2 : 0.5 });
+    return ' . ';
+  });
+  // Amounts in words are read only beside a word for money or a scale: "saath" is sixty and also "together".
+  if (IN_WORDS.test(rest)) for (const value of saidPrices(rest)) if (value > 12) out.push({ value, text: String(value), about: true, slack: 0.5 });
+  return out;
+}
+const IN_WORDS = /(?<![\p{L}\p{M}])(?:hundred|thousand|lakhs?|crores?|rupees?|hazaa?r|rupaye|rupay|सौ|शंभर|हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी|रुपये|रुपए)(?![\p{L}\p{M}])|[\p{L}\p{M}]शे(?![\p{L}\p{M}])/iu;
+
+/** Everything a text may be quoted for. */
+export function numbersOf(texts: Iterable<string>): Set<number> {
+  const out = new Set<number>();
+  for (const t of texts) for (const x of saidIn(t)) out.add(x.value);
+  return out;
+}
+
+const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by + 1e-9;
+/** Two digits and then zeros, or a five: how people round. */
+const isRound = (n: number) => n % (10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1) / 2 || 1) === 0;
+/** Counts up to a dozen say nothing about money. Everything else has to be there, to the rupee or honestly rounded. */
+export function isKnown(x: Said, known: ReadonlySet<number>): boolean {
+  if (x.value <= 12 && Number.isInteger(x.value)) return true;
+  for (const k of known) if (near(x.value, k, x.slack) || (x.about && isRound(x.value) && near(x.value, k, k * 0.1))) return true;
+  return false;
+}
+
+export function firstRupees(text: string): number | undefined {
+  const m = /₹\s?([\d,]+(?:\.\d+)?)/.exec(digits(text));
+  return m ? Number(m[1].replace(/,/g, '')) : undefined;
+}

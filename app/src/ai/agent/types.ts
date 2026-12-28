@@ -39,6 +39,8 @@ export type Request = {
 export type Final = {
   /** What she says, with amounts written out. Every number in it has to be in a result, the brief or their words. */
   say: string;
+  /** They asked for advice, a choice or a meaning, so her words are the answer and the results only stand under them. */
+  lead?: 'words';
   /** The results to show, by id, the one that leads first. */
   show: string[];
   /** Out of the rows of one result: the ones that answer it, by number, and what they are. */
@@ -69,6 +71,15 @@ export type Card = { id: string } & (
 /** The last step is always theirs: a message to send, a page to open, or a date for the calendar. */
 export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; label: string } | { do: 'remind'; title: string; on: string };
 
+/** How she got there, for anyone who taps her sentence to see. `did` is one line for each tool, with what it found, in their language. */
+export type How = {
+  /** What wrote down a spoken question, and how long that took. */
+  heard?: { ms: number };
+  did: { tool: ToolName; line: string }[];
+  /** The model that chose the steps, and how long all of it took. Left out when the phone did it alone. */
+  model?: string; ms?: number;
+};
+
 export type Turn = {
   id: string;
   /** The app's own time when it was asked, which in the sample month isn't today. */
@@ -77,6 +88,8 @@ export type Turn = {
   heard: string;
   lang: Lang;
   say: string;
+  /** Her words are the answer, and the cards stand under them. */
+  lead?: 'words';
   /** Said by the phone's own voice, because it holds a balance. */
   here?: true;
   points?: string[];
@@ -85,8 +98,10 @@ export type Turn = {
   cards: Card[];
   by: 'phone' | 'ai';
   from?: 'savvy';
+  how?: How;
 };
-export type Chat = { id: string; at: string; demo: boolean; turns: Turn[] };
+/** Kept on this phone only. `at` is when it began. */
+export type Chat = { id: string; at: string; turns: Turn[] };
 
 /** What a tool gives back: `text` for the model, `card` for the person. */
 export type Ran = { text: string; card?: Card };

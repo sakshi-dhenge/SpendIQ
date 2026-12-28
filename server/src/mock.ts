@@ -38,6 +38,7 @@ export const parsed = (text: string, categories: CategoryHint[]): Understood => 
 export const mockProvider: Provider = {
   hear: async () => ({ heard: 'What is left for food?' }),
   understand: async (text, _lang, categories) => parsed(text, categories),
+  agent: async () => ({ answer: { say: '', show: [] } }),
   converse: async (question) => offlineReply(question),
   closer: async () => ({ rows: [], title: '' }),
   answer: async (heard) => ({ heard, answer: null }),

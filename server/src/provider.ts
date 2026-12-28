@@ -1,5 +1,6 @@
 import type { UnderstoodShop } from './shopping/index.ts';
 import type { ModelAnswer } from '../../app/src/core/aboutAnswer.ts';
+import type { Request as AgentRequest, Reply as AgentReply } from '../../app/src/ai/agent/types.ts';
 import type { Closer, Picked, Question, Reply } from '../../app/src/ai/wire.ts';
 import type { AskRoute } from '../../app/src/core/ask.ts';
 import type { Answer, Sheet } from '../../app/src/brain/forAI.ts';
@@ -28,6 +29,7 @@ export interface Provider {
   advise(sheet: Sheet): Promise<Answer>;
   shop(text: string, lang: Lang): Promise<UnderstoodShop>;
   hear(clip: Clip, lang: Lang, terms?: string[]): Promise<{ heard: string }>;
+  agent(request: AgentRequest): Promise<AgentReply>;
   converse(question: Question): Promise<Reply>;
   closer(request: Closer): Promise<Picked>;
   answer(text: string, lang: Lang, asked: Topic): Promise<Answered>;

@@ -1,0 +1,165 @@
+import type { ToolName } from './types.ts';
+
+type Schema = (
+  | { type: 'object'; properties: Record<string, Schema>; required: string[]; additionalProperties: false }
+  | { type: 'array'; items: Schema; minItems: number; maxItems: number }
+  | { type: 'string'; enum?: string[]; maxLength?: number; format?: 'date' }
+  | { type: 'number' | 'integer'; minimum: number; maximum: number }
+  | { anyOf: Schema[] }
+) & { description?: string };
+
+const object = (properties: Record<string, Schema>, required = Object.keys(properties)): Schema =>
+  ({ type: 'object', properties, required, additionalProperties: false });
+const list = (items: Schema, maxItems: number, minItems = 1): Schema => ({ type: 'array', items, minItems, maxItems });
+const words = (maxLength: number, description?: string): Schema => ({ type: 'string', maxLength, description });
+const one = (...values: string[]): Schema => ({ type: 'string', enum: values });
+const whole = (maximum: number, minimum = 1): Schema => ({ type: 'integer', minimum, maximum });
+const date: Schema = { type: 'string', format: 'date' };
+const period = one('today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'custom');
+const budget = words(100, 'Budget id from the b line');
+const names = list(words(100), 12);
+const money = whole(1_000_000_000);
+const day = whole(31);
+const title = words(60, 'One to five words in their language, no digits');
+const fact: Schema = { anyOf: [
+  object({ key: one('worth'), subject: words(60), value: one('yes', 'no') }),
+  object({ key: one('splits'), subject: budget, value: whole(100) }),
+  object({ key: one('goal'), value: object({ name: words(60), amount: money, by: date }, ['name']) }),
+  object({ key: one('payday'), value: { anyOf: [day, one('last')] } }),
+  object({ key: one('bill'), subject: one('rent', 'emi', 'family', 'sip', 'insurance'), value: object({ amount: money, day }, ['amount']) }),
+] };
+
+const tool = (name: ToolName | 'answer', description: string, parameters: Schema) =>
+  ({ type: 'function', function: { name, description, parameters } });
+
+export const tools = [
+  tool('look', 'Read past payments, including what changed. Use status for what is left, shops for new prices.\nWhere did it go? {"as":"split","period":"this_month","by":"budget"}. Typical ride? {"as":"total","names":["Rapido"],"period":"this_month","show":"average"}', object({
+    as: one('total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'),
+    period, from: date, to: date, budget, names, without: names, above: money, days: one('weekdays', 'weekends'),
+    time: one('morning', 'afternoon', 'evening', 'night'), by: one('budget', 'place', 'day', 'weekday', 'hour', 'month'),
+    than_period: { ...period, description: 'For versus. Omit comparison fields for the previous month up to the same day.' },
+    than_from: date, than_to: date, than_names: names, than_budget: budget, order: one('largest', 'latest'),
+    show: { ...one('count', 'average'), description: 'Omit to show total rupees' }, top: whole(10),
+  }, ['as', 'period'])),
+  tool('work_out', 'Calculate every derived number. Skip for a number already shown. Use only known inputs.\nSplit with three friends: {"what":"sum","sum":"{c1}/4","title":"Each share","unit":"rupees"}. ₹500 a month at 8% for a year? {"what":"sip","amount":500,"rate":8,"months":12,"title":"Projected value","unit":"rupees"}', object({
+    what: one('sum', 'emi', 'loan_left', 'deposit', 'monthly_saving', 'months_to_goal', 'sip', 'inflation'),
+    sum: words(120, 'Numbers, + - * / ( ) and {c1} for the first amount of result c1. Commas in long numbers: 5,00,000'),
+    amount: { ...money, description: 'Principal for emi, deposit or inflation, EMI for loan_left, monthly contribution for sip, savings or goal' },
+    rate: { type: 'number', minimum: 0, maximum: 100, description: 'Yearly percent. Optional for savings or goal. For sip only use a rate they give' },
+    months: { ...whole(1200), description: 'Term, or remaining EMIs for loan_left' },
+    extra: { ...whole(1_000_000_000, 0), description: 'Prepayment for loan_left, already saved for monthly_saving, still needed for months_to_goal' },
+    title, unit: one('rupees', 'number', 'percent'),
+  }, ['what', 'title', 'unit'])),
+  tool('status', 'Read the month, a budget, upcoming bills or what you know. Use look for past payments.\nFood left? {"of":"budget","budget":"food"}', object({
+    of: one('left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'saved', 'ways', 'knows', 'did'), budget,
+  }, ['of'])),
+  tool('shops', 'Compare prices for a purchase they want. Never order or use for their past payments.\n{"kind":"groceries","items":[{"query":"milk","amount":500,"unit":"ml"},{"query":"eggs"}]}', object({
+    kind: one('groceries', 'product', 'food'),
+    items: list(object({ query: words(80, 'Product in lowercase English, no personal details'), size: words(12), colour: words(30),
+      amount: whole(100_000), unit: one('g', 'ml', 'pc') }, ['query']), 5),
+    limit: { ...money, description: 'Maximum rupees they specified' },
+  }, ['kind', 'items'])),
+  tool('web', 'Check a public money fact that can change. Never send personal details, amounts, payees or their history.\n{"query":"RBI current repo rate India"}', object({ query: words(120) })),
+  tool('do', 'Act in the app only on explicit intent. Never pay, order or send. Share, open and remind just prepare a tap.\n{"what":"plan","amount":800,"item":"shoes","budget":"shopping"}', object({
+    what: one('log', 'plan', 'move', 'limit', 'goal', 'remember', 'quiet', 'remind', 'share', 'open', 'tell_me'),
+    amount: money, item: words(100), budget, to_budget: budget, on: date, text: words(500), url: words(2048), fact,
+  }, ['what'])),
+  tool('answer', 'Finish alone once you can answer or need clarification. Never combine with another call.\n{"say":"Travel is the tightest budget this month.","show":["c1"]}', object({
+    say: words(800, 'One thought, at most 30 words with a picture, 60 alone'),
+    lead: { ...one('words'), description: 'Only when they asked for advice, a choice or a meaning. Omit it when an amount or a list answers them' }, show: list(words(6), 16, 0),
+    pick: object({ id: words(6), rows: list(whole(149, 0), 150), title }),
+    points: list(words(240), 4, 0), next: list(words(160), 2, 0), told: list(fact, 8, 0),
+  }, ['say', 'show'])),
+];
+
+// Walk only the shapes used above. The phone and server must agree even on a field buried in a basket or a remembered fact.
+function problem(s: Schema, value: unknown, path: string): string | undefined {
+  if ('anyOf' in s) return s.anyOf.some(x => !problem(x, value, path)) ? undefined : path + ' does not match an allowed value';
+  if (s.type === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return path + ' must be an object';
+    for (const k of s.required) if (!Object.hasOwn(value, k)) return path + '.' + k + ' is required';
+    for (const [k, v] of Object.entries(value)) {
+      if (!Object.hasOwn(s.properties, k)) return path + ' has an unexpected field. Allowed: ' + Object.keys(s.properties).join(', ');
+      const error = problem(s.properties[k], v, path + '.' + k);
+      if (error) return error;
+    }
+  } else if (s.type === 'array') {
+    if (!Array.isArray(value) || value.length < s.minItems || value.length > s.maxItems) return path + ' needs ' + s.minItems + ' to ' + s.maxItems + ' items';
+    for (let i = 0; i < value.length; i++) {
+      const error = problem(s.items, value[i], path + '[' + i + ']');
+      if (error) return error;
+    }
+  } else if (s.type === 'string') {
+    if (typeof value !== 'string' || !value.trim() || value.length > (s.maxLength ?? 100)) return path + ' must be short, non-empty text';
+    if (/@|\p{Nd}{6}/u.test(value)) return path + ' contains private details';
+    if (s.enum && !s.enum.includes(value)) return path + ' must be ' + s.enum.join(' or ');
+    if (s.format === 'date' && (!/^\d{4}-\d\d-\d\d$/.test(value) || !Number.isFinite(Date.parse(value))
+      || new Date(value).toISOString().slice(0, 10) !== value)) return path + ' must be a real YYYY-MM-DD date';
+  } else if (typeof value !== 'number' || !Number.isFinite(value) || (s.type === 'integer' && !Number.isInteger(value))
+    || value < s.minimum || value > s.maximum) return path + ' must be a ' + s.type + ' from ' + s.minimum + ' to ' + s.maximum;
+}
+
+function validSum(expression: string) {
+  const parts = expression.replace(/(?<=\d),(?=\d)/g, '').match(/\{c[1-9]\d*\}|\d+(?:\.\d+)?|[-+*/()]/g) ?? [];
+  if (parts.length < 3 || parts.join('') !== expression.replace(/\s|(?<=\d),(?=\d)/g, '')) return false;
+  let depth = 0;
+  let operand = true;
+  for (const part of parts) {
+    if (operand && part === '(') depth++;
+    else if (!operand && part === ')') { if (--depth < 0) return false; }
+    else if (operand && /^[{\d]/.test(part)) operand = false;
+    else if (!operand && /^[-+*/]$/.test(part)) operand = true;
+    else return false;
+  }
+  return !operand && depth === 0;
+}
+
+export function argsProblem(name: string, args: unknown): string | undefined {
+  const spec = tools.find(t => t.function.name === name);
+  if (!spec) return 'Unknown tool. Choose ' + tools.map(t => t.function.name).join(', ');
+  const error = problem(spec.function.parameters, args, name);
+  if (error) return error;
+  const a = args as Record<string, unknown>;
+  if (name === 'look') {
+    for (const prefix of ['', 'than_']) {
+      const [from, to] = [a[prefix + 'from'], a[prefix + 'to']];
+      if (a[prefix + 'period'] === 'custom') {
+        if (!from || !to || from > to) return prefix + 'period custom needs both dates, from through to';
+      } else if (from || to) return 'Only a custom period takes dates';
+    }
+    if (a.as !== 'versus' && Object.keys(a).some(k => k.startsWith('than_'))) return 'Only versus takes comparison fields';
+    if (a.as !== 'split' && a.by) return 'Only split takes by';
+    if (a.as !== 'list' && a.as !== 'rows' && a.order) return 'Only list and rows take order';
+  }
+  if (name === 'work_out') {
+    if (a.what === 'sum') {
+      if (!a.sum || !validSum(a.sum as string)) return 'Use a sum like {c1}/4';
+    } else {
+      if (!a.amount || (a.what !== 'months_to_goal' && !a.months)) return 'Supply amount and term in months, except months_to_goal needs only amount';
+      if (a.rate === undefined && ['emi', 'loan_left', 'deposit', 'sip', 'inflation'].includes(String(a.what))) return 'Supply the yearly rate';
+    }
+  }
+  if (name === 'web' && /(?:person|payee|health)_\d+/i.test(String(a.query))) return 'Remove private tags from the search';
+  if (name === 'status' && a.of === 'budget' && !a.budget) return 'Supply the budget id';
+  if (name === 'shops' && (a.items as object[]).some(i => ('amount' in i) !== ('unit' in i))) return 'Supply amount and unit together';
+  if (name === 'do') {
+    if (['log', 'plan', 'move', 'limit', 'tell_me'].includes(String(a.what)) && !a.amount) return 'Supply the amount';
+    if ((a.what === 'tell_me' || a.what === 'limit') && !a.budget) return 'Supply the budget id';
+    if (a.what === 'move' && (!a.budget || !a.to_budget || a.budget === a.to_budget)) return 'Supply different budget and to_budget ids';
+    if (a.what === 'remember' && !a.fact && !a.text) return 'Supply a fact or text';
+    if (a.what === 'open' && !a.url) return 'Supply a page URL';
+    if (a.url && !/^https:\/\/[^/\s]+/i.test(a.url as string)) return 'Use an HTTPS page';
+  }
+  const pick = a.pick as { id: string; title: string; rows: number[] } | undefined;
+  const label = (a.title ?? pick?.title) as string | undefined;
+  if (label && (/\p{N}|[₹{}]/u.test(label) || label.trim().split(/\s+/).length > 5)) return 'Use a title of one to five words without digits';
+  if (pick && new Set(pick.rows).size !== pick.rows.length) return 'Pick each row once';
+  if (name === 'answer') {
+    const ids = a.show as string[];
+    const max = ids.length || pick ? 30 : 60;
+    if ((a.say as string).trim().split(/\s+/).length > max) return 'Shorten say to at most ' + max + ' words';
+    if (new Set(ids).size !== ids.length || [...ids, ...(pick ? [pick.id] : [])].some(id => !/^c[1-9]\d*$/.test(id))) return 'Use distinct result ids like c1';
+  }
+}
+
+export const checkArgs = (name: string, args: unknown) => !argsProblem(name, args);

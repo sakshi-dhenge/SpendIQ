@@ -9,10 +9,12 @@ const BASE = 'https://api.sarvam.ai';
 
 const transcribed = z.object({ transcript: z.string() });
 const chatted = z.object({
+  usage: z.object({ prompt_tokens_details: z.object({ cached_tokens: z.int().nonnegative().nullish() }).nullish() }).nullish().catch(undefined),
   choices: z.array(z.object({
     message: z.object({
       content: z.string().nullish(),
-      tool_calls: z.array(z.object({ function: z.object({ name: z.string(), arguments: z.string() }) })).nullish(),
+      tool_calls: z.array(z.object({ function: z.object({ name: z.string(), arguments: z.string().catch('') }) })
+        .catch({ function: { name: '', arguments: '' } })).nullish(),
     }),
   })).min(1),
 });
@@ -23,9 +25,14 @@ const jobResult = z.object({ status: z.string(), result: z.unknown(), annotation
 
 type Call = { method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; deadline?: number; retry?: boolean };
 
+export type Message =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: null; tool_calls: { id: string; type: 'function'; function: { name: string; arguments: string } }[] }
+  | { role: 'tool'; tool_call_id: string; content: string };
+
 type Chat = {
   model: 'sarvam-105b' | 'sarvam-105b-conversations';
-  messages: { role: 'system' | 'user'; content: string }[];
+  messages: Message[];
   [key: string]: unknown;
 };
 
@@ -60,7 +67,9 @@ export class Sarvam {
   }
 
   async chat(request: Chat, deadline?: number, options: Partial<Pick<Call, 'retry' | 'timeoutMs'>> = {}) {
-    const { choices } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000, deadline, ...options }, chatted);
+    const { choices, usage } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000, deadline, ...options }, chatted);
+    const cached = usage?.prompt_tokens_details?.cached_tokens;
+    if (cached != null) console.info('sarvam cached input tokens', cached);
     return choices[0].message;
   }
 

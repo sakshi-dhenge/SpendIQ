@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
+import { readSearch } from '../src/wire.ts';
 import { Codex } from './codex.ts';
 
 const PORT = Number(process.env.PORT || 8790);
@@ -36,13 +37,24 @@ const text = { type: 'string' };
 const tokens = (s: string) => Math.round([...s].reduce((n, c) => n + (c > '\u007f' ? 0.6 : 0.27), 0));
 
 async function chat(body: Body) {
-  const said = (body.messages as { role: string; content: string }[]).map((m) => `<${m.role}>\n${m.content}\n</${m.role}>`).join('\n\n');
+  const messages = body.messages as { role: string; content: string; tool_calls?: unknown; tool_call_id?: string }[];
+  const said = messages.map(m => {
+    const data = m.tool_calls || m.role === 'tool' ? JSON.stringify(m) : m.content;
+    return `<${m.role}>\n${data}\n</${m.role}>`;
+  }).join('\n\n');
   const tools = body.tools as Tool[] | undefined;
   const format = body.response_format as { type?: string; json_schema?: { schema: object } } | undefined;
   const one = body.parallel_tool_calls === false;
   if (tools?.length) {
-    const calls = { type: 'array', minItems: body.tool_choice === 'required' ? 1 : 0, maxItems: one ? 1 : 8, items: object({ name: { type: 'string', enum: tools.map((t) => t.function.name) }, arguments: text }) };
-    const prompt = `${said}\n\n<tools>\n${JSON.stringify(tools.map((t) => t.function))}\n</tools>\n\nAnswer by calling tools. "arguments" is a JSON object, written as a string, that fits the tool's own schema.`;
+    const forced = (body.tool_choice as Tool | undefined)?.function?.name;
+    const names = tools.map(t => t.function.name).filter(name => !forced || name === forced);
+    if (!names.length) throw new Error('Unknown tool choice');
+    const calls = {
+      type: 'array', minItems: forced || body.tool_choice === 'required' ? 1 : 0, maxItems: one || forced ? 1 : 4,
+      items: object({ name: { type: 'string', enum: names }, arguments: text }),
+    };
+    const choose = forced ? 'Call only ' + forced + ' now.' : one ? 'Choose one call.' : 'Group independent calls, up to four. Call answer alone.';
+    const prompt = `<tools>\n${JSON.stringify(tools.map(t => t.function))}\n</tools>\n${said}\n${choose} Return just the next round. "arguments" is a JSON object written as a string matching the tool schema.`;
     const out = JSON.parse(await codex.ask([{ type: 'text', text: prompt }], object({ calls }))) as { calls: { name: string; arguments: string }[] };
     return { prompt, message: { role: 'assistant', content: null, tool_calls: out.calls.map((f, i) => ({ id: `call_${i}`, type: 'function', function: f })) } };
   }
@@ -94,10 +106,23 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   const start = Date.now();
   const path = req.url!.split('?')[0];
   if (path === '/calls') return res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }).end(JSON.stringify(calls));
+  if (path === '/search' && req.method === 'POST') {
+    let search;
+    try { search = readSearch(body()); } catch { return json({ error: 'Invalid query' }, 422); }
+    const prompt = `Search the live web once for this public Indian finance query: ${JSON.stringify(search.query)}.
+Return up to four real results from that search with exact HTTPS addresses and plain factual snippets under 400 characters.
+Prefer official Indian regulators and banks, latest applicable dates first. No guessed links, dates or rates. Return an empty list if unavailable.`;
+    const shape = object({ organic_results: { type: 'array', maxItems: 4, items: object({ title: text, link: text, snippet: text, date: text }) } });
+    const results = JSON.parse(await codex.search(prompt, shape));
+    note('Searched the web', MODEL, start, search.query, JSON.stringify(results));
+    return json(results);
+  }
   if (path.endsWith('/chat/completions')) {
     const { messages } = body() as { messages: { content: string }[] };
     const { prompt, message } = await chat(body());
-    note('Understand and answer', MODEL, start, messages.at(-1)!.content, message.content ?? JSON.stringify(message.tool_calls));
+    const names = message.tool_calls?.map(t => t.function.name);
+    const label = !names?.length ? 'Understand and answer' : names[0] === 'answer' ? 'answered' : 'chose ' + names.join(', ');
+    note(label, MODEL, start, messages.at(-1)!.content, message.content ?? JSON.stringify(message.tool_calls));
     const [input, output] = [tokens(prompt), tokens(JSON.stringify(message))];
     json({ id: 'pretend', model: body().model, choices: [{ index: 0, message, finish_reason: message.tool_calls ? 'tool_calls' : 'stop' }], usage: { prompt_tokens: input, completion_tokens: output, total_tokens: input + output, completion_tokens_details: { reasoning_tokens: 0 } } });
     console.log(`${path}  ${Date.now() - start} ms  about ${input} tokens in, ${output} out, ₹${((input * 10 + output * 25) / 1e6).toFixed(3)} on Sarvam`);

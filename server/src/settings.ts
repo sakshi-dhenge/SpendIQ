@@ -2,10 +2,12 @@ export type Settings = {
   mode: 'mock' | 'live';
   apiKey: string;
   sarvamUrl?: string;
+  agentModel: 'sarvam-105b' | 'sarvam-105b-conversations';
   quickCommerceKey: string;
   quickCommerceDailyLimit: number;
   serpApiKey: string;
   serpApiDailyLimit: number;
+  searchDailyLimit: number;
   /** Free searches of brands' own shops, in live mode. Needs no key. */
   openShopsDailyLimit: number;
   /** The government's daily average prices, in live mode. Needs no key. */
@@ -44,6 +46,8 @@ export function localAddress(value?: string) {
 export const modeName = (s: Settings) => s.mode === 'live' && s.sarvamUrl ? 'stand-in' : s.mode;
 
 export function readSettings(env: Record<string, string | undefined>): Settings {
+  const agentModel = env.SARVAM_AGENT_MODEL?.trim() || 'sarvam-105b';
+  if (agentModel !== 'sarvam-105b' && agentModel !== 'sarvam-105b-conversations') throw new Error('Unsupported SARVAM_AGENT_MODEL');
   const mode = env.SARVAM_MODE?.trim().toLowerCase() || 'mock';
   const sarvamUrl = localAddress(env.SARVAM_URL);
   const apiKey = sarvamUrl ? '' : env.SARVAM_API_KEY?.trim() ?? '';
@@ -53,10 +57,12 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     mode,
     apiKey,
     sarvamUrl,
+    agentModel,
     quickCommerceKey: env.QUICKCOMMERCE_API_KEY?.trim() ?? '',
     quickCommerceDailyLimit: count(env.QUICKCOMMERCE_DAILY_LIMIT, 48),
     serpApiKey: env.SERPAPI_API_KEY?.trim() ?? '',
     serpApiDailyLimit: count(env.SERPAPI_DAILY_LIMIT, 40),
+    searchDailyLimit: count(env.SEARCH_DAILY_LIMIT, 20),
     openShopsDailyLimit: count(env.OPEN_SHOPS_DAILY_LIMIT, 200),
     fairPrices: env.FAIR_PRICES?.trim().toLowerCase() !== 'off',
     shopLocation: place(env.SHOP_LOCATION),
