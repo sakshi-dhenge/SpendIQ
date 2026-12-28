@@ -101,6 +101,8 @@ class Process {
     const turn = this.#turns.get(m.params?.threadId ?? '');
     if (!turn) return;
     if (m.method === 'item/completed' && m.params?.item?.type === 'webSearch') turn.searched = true;
+    // Some models write a note before the answer. Only the last message counts.
+    if (m.method === 'item/started' && m.params?.item?.type === 'agentMessage') turn.text = '';
     if (m.method === 'item/agentMessage/delta') turn.text += m.params!.delta;
     if (m.method === 'turn/completed') m.params!.turn!.status === 'completed' ? turn.done(turn.text) : turn.failed(new Error(m.params!.turn!.error?.message ?? 'The model stopped.'));
   }
@@ -123,8 +125,6 @@ export class Codex {
 
   constructor(model: string, effort = 'low') {
     this.#make = () => new Process(model, effort);
-    this.#now = this.#make();
-    this.#wait();
   }
   ask(input: Input[], shape: object, timeoutMs = 60_000) { return this.#with((x) => x.ask(input, shape, timeoutMs)); }
   search(question: string, shape: object) { return this.#with((x) => x.search(question, shape)); }

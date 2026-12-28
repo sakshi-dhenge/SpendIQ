@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { DEMO_NOW, seedCategories as categories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import { earlierSpends } from './seedEarlier.ts';
-import { draw, drawAll, edited, leading, REST, type By, type Drawn, type Money } from './screen.ts';
+import { draw, edited, leading, REST, type By, type Drawn, type Money } from './screen.ts';
 import type { Spend } from './types.ts';
 
 const NOW = new Date(DEMO_NOW);
@@ -129,11 +129,6 @@ test('times counts payments instead of rupees', () => {
 test('payments picked out are a list with their name, each counted once', () => {
   const [a, b] = list(food).ids;
   assert.deepEqual(draw({ as: 'picked', title: 'Big dinners', ids: [a, b, a, 'gone'] }, ledger, NOW), { as: 'list', of: all, order: 'latest', amount: paid([a, b]), ids: [a, b].sort((x, y) => (ledger.spends.find((s) => s.id === y)!.at < ledger.spends.find((s) => s.id === x)!.at ? -1 : 1)), title: 'Big dinners' });
-});
-
-test('a total and then a split of the same money are one answer', () => {
-  const looks = (second: Money) => drawAll({ looks: [{ as: 'total', of: food }, { as: 'split', of: second, by: 'place' }] }, ledger, NOW).map((d) => d.as);
-  assert.deepEqual([looks({ budget: 'food', period: 'this_month' }), looks(all)], [['split'], ['total', 'split']]);
 });
 
 test('a follow-up changes only what it says', () => {

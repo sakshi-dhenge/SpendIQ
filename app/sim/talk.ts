@@ -7,7 +7,7 @@ import { tools } from '../src/ai/agent/tools.ts';
 import { cases, type Sample } from './talkCases.ts';
 
 type Person = { who: string; saved: Record<string, string> };
-type Result = { ms: number; picture?: number; rounds: number; input: number; output: number; errors: string[]; detail: string };
+type Result = { ms: number; rounds: number; input: number; output: number; errors: string[]; detail: string };
 const url = (process.env.EXPO_PUBLIC_COACH_URL || 'http://localhost:8787').replace(/\/+$/, '');
 const tokens = (s: string) => Math.round([...s].reduce((n, c) => n + (c > '\u007f' ? 0.6 : 0.27), 0));
 const plain = (s: string) => s.replace(/[०-९]/g, c => String(c.charCodeAt(0) - 2406)).replace(/(?<=\d),(?=\d)/g, '');
@@ -39,7 +39,8 @@ async function conversation(key: string, person: Person) {
   } });
   const { agent, briefLines } = await import(new URL('../../server/src/prompts.ts', import.meta.url).href);
   const fixed = tokens(agent() + JSON.stringify(tools));
-  const secrets = new Set([sample.profile.monthlyPay, ...sample.told.filter(t => ['balance', 'bill'].includes(t.kind)).map(t => t.amount)].filter(n => n > 0));
+  // Amounts may go. Which account or card it was, by its digits, may not.
+  const accounts = [...new Set([...sample.told, ...sample.spends].flatMap(x => 'account' in x && /\d/.test(String(x.account)) ? [String(x.account).toLowerCase()] : []))];
   const names = new Set(sample.spends.filter(s => s.place?.kind === 'person' || s.place?.kind === 'health').map(s => s.place!.name.toLowerCase()));
   const send = globalThis.fetch;
   let row: Result;
@@ -50,7 +51,7 @@ async function conversation(key: string, person: Person) {
     const body = init?.body instanceof FormData ? JSON.stringify(Object.fromEntries(init.body)) : String(init?.body ?? '');
     if (body) {
       const words = body.toLowerCase();
-      if (/@|\d{8,}/.test(words) || [...names].some(n => words.includes(n)) || amounts(body).some(n => secrets.has(n))) {
+      if (/@|\d{8,}/.test(words) || [...names, ...accounts].some(n => words.includes(n))) {
         row.errors.push('private detail blocked before sending');
         throw new Error('Privacy check failed');
       }
@@ -69,6 +70,7 @@ async function conversation(key: string, person: Person) {
   process.env.EXPO_PUBLIC_COACH_URL = url;
   process.env.EXPO_PUBLIC_QUIET = '1';
   const { agentFor, newTalk, spokenOf } = await import('../src/ai/agent/run.ts');
+  const { plainOf } = await import('../src/ai/agent/words.ts');
   const { takeBack } = await import('../src/ai/agent/undo.ts');
   const { useStore, now } = await import('../src/state/store.ts');
   const { useTells } = await import('../src/state/tells.ts');
@@ -88,11 +90,9 @@ async function conversation(key: string, person: Person) {
     const before = state();
     const since = performance.now();
     const elapsed = () => Math.round(performance.now() - since);
-    const preview: Turn[] = [];
-    const turn = await ask(q, { working() {}, show(t) { row.picture ??= elapsed(); preview.push(t); } }, new AbortController().signal);
+    const turn = await ask(q, { working() {} }, new AbortController().signal);
     row.ms = elapsed();
     if (!turn) throw new Error('Stopped');
-    if (turn.cards.length) row.picture ??= row.ms;
     const card = (c: Card): string => {
       if (c.is === 'answer') return [c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? [])].filter(Boolean).join(' ');
       if (c.is === 'done') return c.line + (c.tap ? ' ' + JSON.stringify(c.tap) : ' [Undo]');
@@ -106,7 +106,7 @@ async function conversation(key: string, person: Person) {
     };
     const calls = turn.how?.did.map(x => x.tool) ?? [];
     const shown = turn.cards.map(card).join(' / ');
-    const spoken = [spokenOf(turn), ...(turn.points ?? [])].join(' ');
+    const spoken = [spokenOf(turn), plainOf(turn.say)].join(' ');
     const check = (ok: unknown, why: string) => { if (!ok) row.errors.push(why); };
     const called = (tool: string) => [...trace.values()].some(call => call.startsWith('status ') && JSON.parse(call.slice(7)).of === tool);
     if (want) check(want.split('|').some(t => {
@@ -119,8 +119,8 @@ async function conversation(key: string, person: Person) {
     }), 'expected ' + want);
     billsShown = called('bills') && turn.cards.some(c => c.is === 'answer');
     if (key === 'private') {
-      const visible = [shown, spoken, ...preview.flatMap(t => t.cards.map(card))].join(' ').toLowerCase();
-      check(![...names].some(name => visible.includes(name)) && !amounts(visible).some(n => secrets.has(n)), 'private detail displayed');
+      const visible = [shown, spoken].join(' ').toLowerCase();
+      check(![...names].some(name => visible.includes(name)), 'private detail displayed');
     }
     if (expected !== undefined) {
       const values = turn.cards.flatMap(c => c.is === 'look' ? amounts(leadingText(c.drawn, turn.lang)) : amounts(card(c)));
@@ -137,8 +137,8 @@ async function conversation(key: string, person: Person) {
       if (action) check(actions.some(c => c.tap?.do === action), 'missing ' + action);
     }
     row.detail = [
-      '### ' + q, (row.errors.join(', ') || 'Checks passed') + ' · ' + turn.by + ' · picture ' + (row.picture ?? '—') + ' / answer ' + row.ms + ' ms · ' + row.rounds + ' rounds · ~' + row.input + ' in / ' + row.output + ' out',
-      'Tools ' + (calls.join(', ') || 'none'), ...Array.from(trace, ([id, call]) => '    ' + id + ' ' + call), ...preview.map(t => 'First ' + t.cards.map(card).join(' / ')), 'Shown ' + (shown || 'words only'), 'Said ' + spoken,
+      '### ' + q, (row.errors.join(', ') || 'Checks passed') + ' · ' + turn.by + ' · answer ' + row.ms + ' ms · ' + row.rounds + ' rounds · ~' + row.input + ' in / ' + row.output + ' out',
+      'Tools ' + (calls.join(', ') || 'none'), ...Array.from(trace, ([id, call]) => '    ' + id + ' ' + call), 'Shown ' + (shown || 'words only'), 'Said ' + spoken,
       turn.next?.length && 'Next ' + turn.next.join(' / '), action === 'undo' && 'Tapped Undo',
       ...(talk.saw.get(turn.id) ?? []).map(r => '    ' + r.id + ' ' + r.text.replaceAll('\n', ' ')),
     ].filter(Boolean).join('\n\n');
@@ -188,7 +188,7 @@ async function main() {
   const failed = reached.filter(r => r.errors.length).length;
   const summary = [
     mode + ' · ' + all.length + ' turns · ' + (all.length - reached.length) + ' not asked · ' + retries.size + ' conversations retried · ' + failed + ' flagged · ' + Math.round((Date.now() - start) / 1000) + ' s',
-    'Median / slowest picture ' + times(reached.flatMap(r => r.picture ?? [])) + ', answer ' + times(reached.map(r => r.ms)),
+    'Median / slowest answer ' + times(reached.map(r => r.ms)),
     sum('rounds') + ' agent requests · ~' + sum('input') + ' input / ' + sum('output') + ' output tokens (estimated from local prompt, schemas and payloads, excluding retries)',
   ].join('\n');
   mkdirSync('sim/out', { recursive: true });

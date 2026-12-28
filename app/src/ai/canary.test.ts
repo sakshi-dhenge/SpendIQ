@@ -88,7 +88,7 @@ test('nobody in an invented ledger can be found in anything that is sent', async
   }
 });
 
-test('a whole conversation with her, with every tool, says nobody’s name and no balance or pay', async () => {
+test('a whole conversation with her, with every tool, says nobody’s name and no digits of an account', async () => {
   const { agentFor, newTalk, noticedNow, openWith } = await import('./agent/run.ts');
   const { useAbout } = await import('../state/about.ts');
   useAbout.setState((s) => ({ book: { ...s.book, facts } }));
@@ -98,7 +98,7 @@ test('a whole conversation with her, with every tool, says nobody’s name and n
   const coach = liveCoach('https://example.test', 'token', () => ledger);
   Object.assign((globalThis as unknown as { canary: object }).canary, { coach });
   const looks = ['total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'].map((as) => ({ name: 'look', args: { as, period: 'this_month', ...(as === 'split' && { by: 'place' }) } }));
-  const states = ['left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'saved', 'ways', 'knows', 'did'].map((of) => ({ name: 'status', args: { of, ...(of === 'budget' && { budget: 'food' }) } }));
+  const states = ['left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'saved', 'ways', 'next_month', 'knows', 'did'].map((of) => ({ name: 'status', args: { of, ...(of === 'budget' && { budget: 'food' }) } }));
   const named = ['Fatima Demowala', 'Zoravia', 'person_1', 'Smilecraft'].map((n) => ({ name: 'look', args: { as: 'total', period: 'this_month', names: [n] } }));
   const others = [{ name: 'web', args: { query: 'Fatima Demowala FD rate' } }, { name: 'web', args: { query: 'where to put 23456 rupees' } }, { name: 'web', args: { query: 'SBI one year FD rate' } }, { name: 'shops', args: { kind: 'product', items: [{ query: 'gift for Fatima' }] } },
     { name: 'shops', args: { kind: 'food', items: [{ query: 'biryani' }] } }, { name: 'do', args: { what: 'share', item: 'dinner with Fatima', text: 'x' } }, { name: 'do', args: { what: 'remind', text: 'Pay Fatima', on: '2027-01-03' } }, { name: 'work_out', args: { what: 'sum', sum: '{c1}/2', title: 'Half', unit: 'rupees' } }];
@@ -117,16 +117,16 @@ test('a whole conversation with her, with every tool, says nobody’s name and n
   }
   const noticed = noticedNow(ctx);
   if (noticed) await openWith(noticed, ctx);
-  await openWith({ id: 'x', title: 'Fatima Demowala takes ₹1,009 tomorrow', note: 'Still using it?', text: 'Fatima Demowala takes ₹1,009 tomorrow', proof: [spends[0].id] }, ctx);
+  await openWith({ id: 'x', title: 'Fatima Demowala takes ₹1,009 tomorrow', note: 'Still using it?', proof: [spends[0].id] }, ctx);
   assert.ok(sent.filter((x) => x.path === '/v1/agent').length > words.length);
   assert.deepEqual(sent.filter((x) => x.path === '/v1/search').map((x) => JSON.parse(x.body)), [{ query: 'SBI one year FD rate', lang: 'en-IN' }]);
   for (const { path, body } of sent) {
-    for (const secret of [...NAMES, ...NUMBERS, '41237', '41,237', '18643', '18,643', '412345', '4,12,345']) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
+    for (const secret of [...NAMES, ...NUMBERS, '1234']) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
     assert.ok(!/"[^"{}:,]*\d{6}[^"{}:,]*"/.test(body), `a long number went to ${path}: ${body}`);
   }
   // What a person may expect to be there is there, or this test would pass on an empty question.
   const everything = sent.map((x) => x.body).join('\n');
-  for (const there of ['Swiggy', 'Quillonix', 'person_1', 'health_1', 'payee_1', '₹1,12,000']) assert.ok(everything.includes(there), there);
+  for (const there of ['Swiggy', 'Quillonix', 'person_1', 'health_1', 'payee_1', '₹1,12,000', '₹41,237']) assert.ok(everything.includes(there), there);
   delete (globalThis as { canary?: { coach?: object } }).canary!.coach;
 });
 

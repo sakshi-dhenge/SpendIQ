@@ -50,6 +50,7 @@
     "iphone": "expo run:ios --configuration Release --device",
     "test": "node --test 'src/**/*.test.ts'",
     "talk": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/talk.ts",
+    "judge": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/judge.ts",
     "sim": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/run.ts",
     "typecheck": "tsc --noEmit",
     "check": "scripts/check.sh",

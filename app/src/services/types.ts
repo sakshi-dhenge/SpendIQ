@@ -1,5 +1,6 @@
+import type { Notice } from '../brain/found/types.ts';
 import type { Found, Reply as AgentReply, Request, SearchRequest } from '../ai/agent/types.ts';
-import type { Out } from '../ai/wire.ts';
+import type { Out, StoryAsk } from '../ai/wire.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import { placeOf, type Kind } from '../core/merchants.ts';
 import type { ShopEvent, ShopFacts, ShopJob, ShopResult } from '../core/shopping.ts';
@@ -55,6 +56,9 @@ export interface Coach {
   hear(clip: PickedFile, lang: Lang): Promise<string>;
   /** "Biryani, paanch sau" → item, amount, category. amount is 0 when none was said. */
   understand(words: string, lang: Lang, categories: CategoryHint[]): Promise<Intent>;
+  notice?(request: Out<Notice>, signal: AbortSignal): Promise<unknown>;
+  /** A month's own sentences, said more warmly. The phone checks each one before it uses it. */
+  story?(request: Out<StoryAsk>, signal: AbortSignal): Promise<unknown>;
   /** One round of a question: the tools it wants the phone to run next, or the answer. */
   agent(request: Out<Request>, signal: AbortSignal): Promise<AgentReply>;
   /** Looks something public up. The question is all that goes, never who asks. */
@@ -68,8 +72,8 @@ export interface Coach {
   /** Looks up prices and reports each shop as it answers. It only reads: nothing is ordered or put in a cart. */
   shop(ask: ShopAsk, lang: Lang, facts: ShopFacts, onEvent?: (e: ShopEvent) => void): Promise<ShopResult>;
   /**
-   * Speaks the line and resolves when playback ends. `here` keeps the words on the phone and uses its own voice, for a balance
-   * or a bill. So does a line that names a person.
+   * Speaks the line and resolves when playback ends. `here` keeps the words on the phone and uses its own voice. So does
+   * a line that names a person.
    */
   speak(text: string, lang: Lang, here?: boolean): Promise<void>;
   hush(): void;

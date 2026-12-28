@@ -361,7 +361,3 @@ export function draw(look: Look, l: Ledger, now: Date): Drawn | undefined {
   const by = look.by === 'budget' && of.budget ? 'place' : look.by;
   return { as: 'split', of, ...(look.show && { show: look.show }), by, amount: sum(rows), count: rows.length, parts: partsOf(rows, by, l, look.show), ...untimed };
 }
-
-/** Everything a screen draws, in order. A total and then a split of the same money are one answer, because a split has its total. */
-export const drawAll = (screen: Screen, l: Ledger, now: Date): Drawn[] =>
-  screen.looks.filter((x, i, all) => { const next = all[i + 1]; return !(x.as === 'total' && next?.as === 'split' && x.show === next.show && sameMoney(x.of, next.of)); }).flatMap((x) => draw(x, l, now) ?? []);

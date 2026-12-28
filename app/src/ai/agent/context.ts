@@ -1,6 +1,7 @@
 import type { Ledger } from '../../brain/now.ts';
 import type { Watch } from '../../core/jobs.ts';
 import { leading, type Look, type Screen } from '../../core/screen.ts';
+import { romanIn } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { bookOf } from '../../core/book.ts';
 import { everyone, newNames, tagOf, type Names } from '../names.ts';
@@ -31,6 +32,8 @@ export type Talk = {
   /** The month at a glance stays the same through a conversation, so the model reads it once. */
   month?: { of: unknown[]; made: Month };
   count: number;
+  /** The language they asked to be answered in. */
+  lang?: Lang;
 };
 
 export function newTalk(turns: Turn[] = []): Talk {
@@ -48,8 +51,7 @@ export const nextId = (talk: Talk) => `c${++talk.count}`;
 /** The one number a card stands for, when it has one that may be used in a sum. */
 export function valueOf(card: Card): number | undefined {
   if (card.is === 'look') return card.drawn.as === 'odd' ? undefined : leading(card.drawn);
-  // A balance is on the screen and never in a sum the model asks for, because the result would say it.
-  if (card.is === 'answer') return card.a.here ? undefined : firstRupees(card.a.headline);
+  if (card.is === 'answer') return firstRupees(card.a.headline);
   if (card.is === 'shops') { const o = card.result.recommendation; const cost = o && (o.total ?? o.goods); return cost ? cost / 100 : undefined; }
   return undefined;
 }
@@ -100,6 +102,9 @@ export type Tool = {
   /** What she is doing, in the person's language. */
   working(args: never, lang: Lang): string;
 };
+
+/** Budgets are called what the screen calls them. Hindi typed in English letters gets the English names, because she writes in those letters. */
+export const namesIn = ({ lang, heard }: Pick<ToolCtx, 'lang' | 'heard'>): Lang => (lang !== 'en-IN' && !romanIn(heard) ? lang : 'en-IN');
 
 /** What a payee is called in a text for the model. */
 export function who(ctx: Pick<ToolCtx, 'l' | 'talk'>, id: string, name: string): string {

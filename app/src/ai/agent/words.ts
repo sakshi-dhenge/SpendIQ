@@ -1,0 +1,110 @@
+/**
+ * An answer as it is written: paragraphs, short lists and a few words in bold. Everything that shows, says or keeps an answer
+ * reads it here, so it looks the same everywhere, and anything else a model puts around its words is gone.
+ */
+export type Span = { text: string; bold?: true };
+export type Block = { is: 'text' | 'item'; spans: Span[] };
+
+const ITEM = /^(?:[-•*]|\d{1,2}[.)])\s+/;
+
+/** Puts a model's own habits of writing into ours: no headings, tables or code, "- " for every kind of list, no minus before an amount. */
+export function tidy(raw: string): string {
+  const lines = raw.replace(/\r/g, '').replace(/`+/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n').map((line) => {
+    const heading = /^\s*#{1,6}\s+(.*)$/.exec(line);
+    let x = (heading ? `**${heading[1].replace(/\*/g, '').replace(/:$/, '')}**` : line).trim();
+    const item = ITEM.test(x) && !/^\*\*/.test(x);
+    if (item) x = x.replace(ITEM, '');
+    x = x.replace(/__(.+?)__/g, '**$1**').replace(/(?<!\*)\*(?!\*)([^*\n]+)\*(?!\*)/g, '$1')
+      .replace(/\s*[—–]\s*(?=\D)/g, ', ').replace(/[-−]\s?(?=₹)|(₹)\s?[-−]/g, '$1').replace(/\s+/g, ' ').trim();
+    // A star that opens nothing would be read as a star.
+    if ((x.match(/\*\*/g)?.length ?? 0) % 2) x = x.replace(/\*\*/g, '');
+    return item && x ? `- ${x}` : x;
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/(^|\n)(- [^\n]*)\n\n(?=- )/g, '$1$2\n').trim();
+}
+
+const LONG = 34;
+const HOLDS = 2;
+/** A paragraph longer than a glance becomes several, two sentences in each. Lists and short ones stay as they are. */
+export function inParts(say: string): string {
+  return say.split('\n').map((line) => {
+    if (line.startsWith('- ') || line.split(/\s+/).length <= LONG) return line;
+    const sentences = line.split(/(?<=[.!?।]\**)\s+(?=[\p{L}\p{N}₹*"“])/u).reduce<string[]>((all, x) => {
+      const last = all.at(-1);
+      // Bold that runs over two sentences stays in one piece, and "Rs." ends nothing.
+      if (last !== undefined && ((last.match(/\*\*/g)?.length ?? 0) % 2 || /\b(?:Rs|vs|No|approx)\.$/i.test(last))) all[all.length - 1] = `${last} ${x}`;
+      else all.push(x);
+      return all;
+    }, []);
+    if (sentences.length <= HOLDS) return line;
+    const parts: string[] = [];
+    for (let i = 0; i < sentences.length; i += HOLDS) parts.push(sentences.slice(i, i + HOLDS).join(' '));
+    return parts.join('\n\n');
+  }).join('\n');
+}
+
+export function blocksOf(say: string): Block[] {
+  return say.split('\n').filter((x) => x.trim()).map((line): Block => {
+    const item = line.startsWith('- ');
+    const spans = (item ? line.slice(2) : line).split(/(\*\*[^*]+\*\*)/).filter(Boolean)
+      .map((x): Span => (x.startsWith('**') ? { text: x.slice(2, -2), bold: true } : { text: x }));
+    return { is: item ? 'item' : 'text', spans };
+  });
+}
+/** The first sentence by itself, when others follow it: it is the answer, and they explain it. */
+export function ledBy(blocks: Block[], most: number): Block[] {
+  const [first, ...rest] = blocks;
+  if (first?.is !== 'text') return blocks;
+  const all = flat(first);
+  const end = /^.{12,}?[.?!।](?=\s+\S)/s.exec(all)?.[0].length ?? 0;
+  if (!end || end > most) return blocks;
+  const cut: [Span[], Span[]] = [[], []];
+  let at = 0;
+  for (const x of first.spans) {
+    const here = Math.max(0, Math.min(x.text.length, end - at));
+    if (here) cut[0].push({ ...x, text: x.text.slice(0, here) });
+    if (here < x.text.length) cut[1].push({ ...x, text: cut[1].length ? x.text.slice(here) : x.text.slice(here).trimStart() });
+    at += x.text.length;
+  }
+  return [{ is: 'text', spans: cut[0] }, { is: 'text', spans: cut[1].filter((x) => x.text) }, ...rest];
+}
+const AMOUNT = /^((?:(?:about|around|करीब|लगभग|सुमारे|साधारण)\s)?₹[\d,.]*\d(?:\s(?:lakh|crore|लाख|करोड़|कोटी))?)(?:\s((?:a|per|each)\s(?:month|year)|हर महीने|महीने में|महीना|महिन्याला|दर महिन्याला))?(?=$|[\s,.;:(])/i;
+export type Line = { name: string; amount?: string; /** "a month", under the amount. */ per?: string; note?: string };
+/** "**One online order**: about ₹1,210 a month, the largest of them" as a row: its name, its amount, and the reason under it. */
+export function rowOf(b: Block): Line | undefined {
+  if (b.is !== 'item') return undefined;
+  const all = flat(b);
+  const named = b.spans[0]?.bold && !/₹/.test(b.spans[0].text) ? b.spans[0].text : /^([^:₹]{2,48}):\s/.exec(all)?.[1];
+  if (!named) return undefined;
+  const rest = all.slice(named.length).replace(/^[\s:,.]+/, '');
+  const [whole = '', amount, per] = AMOUNT.exec(rest) ?? [];
+  const note = rest.slice(whole.length).replace(/^[\s:,.;]+/, '').replace(/^\((.*)\)\.?$/, '$1').replace(/^([^.।]*)[.।]$/, '$1').trim();
+  return { name: named.replace(/[:,.\s]+$/, ''), ...(amount && { amount }), ...(per && { per }), ...(note && { note: note.charAt(0).toUpperCase() + note.slice(1) }) };
+}
+const flat = (b: Block) => b.spans.map((s) => s.text).join('');
+/** Without marks, for a sentence that is kept, sent back or compared. */
+export const plainOf = (say: string) => blocksOf(say).map(flat).join('\n');
+/** The part worth hearing: everything up to the first list, which is for the eyes. */
+export function aloudOf(say: string): string {
+  const all = blocksOf(say);
+  const list = all.findIndex((b) => b.is === 'item');
+  const heard = list > 0 ? all.slice(0, list) : all;
+  return heard.map(flat).join(' ').replace(/:$/, '.');
+}
+export const wordsIn = (say: string) => plainOf(say).split(/\s+/).filter(Boolean).length;
+/** Cut after a whole sentence or a whole line, never in the middle of one. */
+export function cutTo(say: string, most: number): string {
+  if (wordsIn(say) <= most) return say;
+  const out: string[] = [];
+  let n = 0;
+  for (const line of say.split('\n')) {
+    const words = wordsIn(line);
+    if (n + words <= most) { out.push(line); n += words; continue; }
+    if (line.startsWith('- ') || n) break;
+    let kept = '';
+    for (const s of line.match(/[^.!?।]+(?:[.!?।]+(?=\s|$|\*)|[.](?=\S)|$)+\**\s*/g) ?? []) { if (wordsIn(kept + s) > most) break; kept += s; }
+    out.push((kept.match(/\*\*/g)?.length ?? 0) % 2 ? kept.replace(/\*\*/g, '') : kept);
+    break;
+  }
+  return out.join('\n').trim();
+}

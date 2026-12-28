@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { oneDecimal, rupees, shortRupees } from './format.ts';
-import { categoryState, cumulative, goalState, mergeSpends, monthlyPlan, namesFromMail, onlyMail, monthState, paceGap, todayState, toldFor, weigh } from './money.ts';
+import { categoryState, cumulative, goalState, mergeSpends, monthlyPlan, onlyMail, monthState, todayState, toldFor, weigh } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -12,7 +12,6 @@ const [food, , groceries] = seedCategories;
 test('demo month matches every figure in the locked design', () => {
   const m = monthState(seedCategories, seedSpends, now);
   assert.deepEqual([m.spent, m.left, m.perDay, m.daysToGo], [13310, 4190, 698, 6]);
-  assert.equal(paceGap(m, now), 803);
   assert.equal(categoryState(food, seedSpends, now).left, 840);
   assert.equal(categoryState(food, seedSpends, now).tone, 'low');
   assert.equal(categoryState(groceries, seedSpends, now).left, 900);
@@ -215,7 +214,6 @@ test('two equally close candidates leave a question, and a name learned only fro
   const richer = { ...email, ref: text.ref };
   const merged = mergeSpends([unnamed], [richer]).ledger;
   assert.equal(merged[0].merchant, richer.merchant);
-  assert.equal(namesFromMail('Paid Ratna Stores', merged), true);
   assert.equal(onlyMail(merged[0]), false);
 });
 
@@ -225,7 +223,6 @@ test('an email can supply a missing payee on the same bank debit, within an hour
   for (const pair of [[text, mail], [mail, text]]) {
     const rows = mergeSpends([], pair).ledger;
     assert.deepEqual(rows.map((s) => [s.merchant, s.ref]), [['Uber', '123']]);
-    assert.ok(namesFromMail('Paid Uber', rows));
   }
   for (const other of [{ account: 'Axis' }, { ref: '456' }, { at: '2026-12-25T16:00:00' }]) {
     assert.equal(mergeSpends([text], [{ ...mail, ...other }]).ledger.length, 2);

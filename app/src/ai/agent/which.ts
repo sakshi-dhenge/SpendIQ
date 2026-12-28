@@ -9,7 +9,8 @@ import { spelled } from '../../core/when.ts';
 import { brandIn } from '../../core/where.ts';
 import type { Period } from '../../i18n/plan.ts';
 import { maskName } from '../names.ts';
-import type { ToolCtx, World } from './context.ts';
+import { namesIn, type ToolCtx, type World } from './context.ts';
+import { categoryWords } from '../../i18n/words.ts';
 
 /** Turns what a call says into the payments it is about, and puts right what a model or a microphone often gets wrong. */
 
@@ -110,10 +111,11 @@ export function datesOf(of: Money, now: Date): string {
 /** How many days it covers so far. */
 export const daysOf = (of: Money, now: Date) => { const [a, b] = days(range(of.period, of.span, now), now); return Math.max(1, Math.round((+midnight(dayKey(b)) - +midnight(dayKey(a))) / 86_400_000) + 1); };
 /** What a slice of payments is, in the words of the call. */
-export function labelOf(of: Money, ctx: Pick<ToolCtx, 'l' | 'talk'>): string {
+export function labelOf(of: Money, ctx: Pick<ToolCtx, 'l' | 'talk' | 'lang' | 'heard'>): string {
+  const c = ctx.l.categories.find((x) => x.id === of.budget);
   const hide = (s: string) => maskName(s, ctx.l.spends, ctx.talk.names);
   return [
-    of.names?.map(hide).join(' and ') ?? (of.budget ? `${ctx.l.categories.find((c) => c.id === of.budget)?.name ?? of.budget} budget` : 'All spending'),
+    of.names?.map(hide).join(' and ') ?? (of.budget ? `${c ? categoryWords(namesIn(ctx), c).name : of.budget} budget` : 'All spending'),
     of.without && `without ${of.without.map(hide).join(' and ')}`, of.above && `above ${rupees(of.above)}`, of.days, of.time && (of.time === 'night' ? 'at night' : `in the ${of.time}`),
   ].filter(Boolean).join(', ');
 }

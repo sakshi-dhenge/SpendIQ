@@ -31,11 +31,12 @@ export function knownOf(l: Ledger, now: Date): Known[] {
   const coming: Known[] = next ? [{ id: `renews-${next.key}`, on: next.on, title: say.renews(next.merchant), note: say.every[next.every], amount: next.amount, go: '/repeats' }] : [];
   const found = insightsOf(l, now).filter((x) => !cantWait(x) && !SAID_ALREADY.includes(x.kind)).map((x): Known & { old: boolean } => {
     const { title, note } = insightWords(x, l.profile.lang);
+    if (x.kind === 'found') return { id: x.id, title, note, insight: x.kind, old: false };
     const since = l.said?.[seenKey(x.id, now)];
     // Its last sentence says what it means for them. The numbers behind it are a tap away.
     return { id: x.id, title, note: note.split(/(?<=[.।]) /).at(-1)!.replace(/[.।]$/, ''), go: x.go, ...(x.kind === 'refund' && x.on ? { on: new Date(`${x.on}T00:00:00`) } : { insight: x.kind }), old: !!since && now.getTime() - Date.parse(`${since}T00:00:00`) > FRESH_DAYS * DAY };
   });
-  return [...told, ...found.filter((x) => x.insight === undefined), ...found.filter((x) => x.insight && !x.old), ...coming, ...found.filter((x) => x.insight && x.old)];
+  return [...found.filter(x => x.insight === 'found'), ...told, ...found.filter((x) => x.insight === undefined), ...found.filter((x) => x.insight && x.insight !== 'found' && !x.old), ...coming, ...found.filter((x) => x.insight && x.old)];
 }
 
 /** The goal as one line: how much sooner their skips have made it, or how it stands against its plan. While the month is short it only waits. */

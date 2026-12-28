@@ -9,30 +9,35 @@ import type { Look } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { accountCopy } from '../../i18n/accounts.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { foundOpening } from '../../i18n/found.ts';
 import { insightWords } from '../../i18n/insights.ts';
 import { nudgeCopy } from '../../i18n/nudges.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import type { World } from './context.ts';
 
 export type Noticed = {
-  id: string; title: string; note: string; text?: string; here?: true; proof: string[];
+  id: string; title: string; note: string; proof: string[];
   picture?: Look; next?: string[]; first?: Look;
 };
 
 const money = (of: 'bank' | 'card' | 'free'): Look => ({ as: 'route', route: { kind: 'money', of } });
 const compare = (budget: string): Look => ({ as: 'versus', of: { period: 'this_month', budget }, than: 'last_month' });
 
+const LESS: Insight['kind'][] = ['found', 'month', 'orders', 'cabs', 'baskets'];
 function observation(x: Insight, lang: Lang): Noticed {
+  const say = agentCopy[lang].opening;
+  // What they spend on by choice can be changed, so that is the next thing to ask.
+  const next = LESS.includes(x.kind) && x.facts.shape !== 'win' && x.facts.shape !== 'more_for_less' ? { next: [say.less] } : {};
+  if (x.kind === 'found') return { ...foundOpening(x, lang), ...next };
   const { title, note } = insightWords(x, lang);
   const { id, kind, proof } = x;
   const opening = { id, title, note, proof };
-  if (kind === 'month' && x.about) return { ...opening, picture: compare(x.about) };
+  if (kind === 'month' && x.about) return { ...opening, ...next, picture: compare(x.about) };
   if (kind === 'ahead') return { ...opening, picture: { as: 'route', route: { kind: 'goal' } } };
-  if (kind === 'short' || kind === 'free') return { ...opening, here: true, picture: money(kind === 'short' ? 'bank' : 'free') };
-  const say = agentCopy[lang].opening;
-  if (kind === 'part_paid') return { ...opening, here: true, picture: money('card'), next: [say.enough], first: money('free') };
+  if (kind === 'short' || kind === 'free') return { ...opening, picture: money(kind === 'short' ? 'bank' : 'free') };
+  if (kind === 'part_paid') return { ...opening, picture: money('card'), next: [say.enough], first: money('free') };
   const label = kind === 'twice' || kind === 'price_up' ? say.charges : say.payments;
-  return { ...opening, picture: { as: 'picked', title: label, ids: proof } };
+  return { ...opening, ...next, picture: { as: 'picked', title: label, ids: proof } };
 }
 
 export function noticedIn(l: World, now: Date, lang: Lang): Noticed | undefined {
@@ -49,7 +54,7 @@ export function openerIn(l: World, now: Date, about: string, title: string, body
   if (kind === 'costs') {
     const x = insightsOf(l, now).find(i => rest.startsWith(`${i.id}-`));
     if (x) return observation(x, lang);
-    return /^(short|part_paid|free)/.test(rest) ? { ...changed, here: true } : changed;
+    return changed;
   }
   if (kind === 'budget' || kind === 'tell') {
     const id = rest.replace(/^\d{4}-\d\d-\d+-/, '');
@@ -72,7 +77,7 @@ export function openerIn(l: World, now: Date, about: string, title: string, body
   if (kind === 'bill') {
     const bill = moneyOf(l, now).accounts.cards.find(c => c.bill && rest === `${c.account}-${c.bill.due}`)?.bill;
     const copy = accountCopy[lang].nudge;
-    const base = { ...changed, here: true as const, picture: money('card') };
+    const base = { ...changed, picture: money('card') };
     return bill ? { ...base, title: copy.title(bill.left, longDate(new Date(bill.due + 'T00:00:00'), lang)), note: copy.body, next: [say.enough], first: money('free') } : base;
   }
   if (kind === 'debit') {

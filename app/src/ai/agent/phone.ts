@@ -17,7 +17,9 @@ import type { ToolName } from './types.ts';
 
 /** What the phone read from a question by itself, run through the same tools, so the model sees it as a first step of its own. */
 
-export type Read = { name: ToolName; args: object; run: (ctx: ToolCtx) => Promise<Made> };
+export type Read = { name: ToolName; args: object; run: (ctx: ToolCtx) => Promise<Made>; /** Looked up because of a word in the question, so it may have nothing to do with it. */ guess?: true };
+/** It only reads. */
+export const onlyReads = (r: Read) => r.name === 'look' || r.name === 'status';
 
 const periodOf = (of: Money, before = ''): object => (of.span ? { [`${before}period`]: 'custom', [`${before}from`]: of.span.from, [`${before}to`]: of.span.to } : { [`${before}period`]: of.period });
 const filtersOf = ({ budget, names, without, above, days, time }: Money) => Object.fromEntries(Object.entries({ budget, names, without, above, days, time }).filter(([, v]) => v !== undefined));
@@ -33,14 +35,14 @@ function argsOf(l: Exclude<Look, { as: 'route' | 'sum' | 'picked' }>): Partial<L
 }
 
 const STATUS: Partial<Record<AskRoute['kind'], StatusArgs['of']>> = { goal: 'goal', left: 'left', today: 'left', saved: 'saved', did: 'did', about: 'knows' };
+export const acts = (args: object): Read => ({ name: 'do', args, run: (ctx) => doTool.run(args as never, ctx) });
 /** Undefined for what it couldn't place. */
 function routeRead(r: AskRoute, heard: string): Read | undefined {
-  const acts = (args: Parameters<typeof doTool.run>[0]): Read => ({ name: 'do', args, run: (ctx) => doTool.run(args, ctx) });
   if (r.kind === 'unknown') return undefined;
-  if (r.kind === 'log') return acts({ what: 'log', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }) } as never);
-  if (r.kind === 'plan') return acts({ what: 'plan', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }), ...(r.on && { on: r.on }) } as never);
-  if (r.kind === 'move') return acts({ what: 'move', amount: r.amount, budget: r.from, to_budget: r.to } as never);
-  if (r.kind === 'quiet') return acts({ what: 'quiet', budget: r.about } as never);
+  if (r.kind === 'log') return acts({ what: 'log', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }) });
+  if (r.kind === 'plan') return acts({ what: 'plan', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }), ...(r.on && { on: r.on }) });
+  if (r.kind === 'move') return acts({ what: 'move', amount: r.amount, budget: r.from, to_budget: r.to });
+  if (r.kind === 'quiet') return acts({ what: 'quiet', budget: r.about });
   if (r.kind === 'shop') {
     const { items, limit } = offlineJob(heard);
     if (!items.length) return undefined;

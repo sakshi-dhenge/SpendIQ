@@ -1,35 +1,56 @@
 import type { Names } from '../names.ts';
+import { isIn, romanIn } from '../../core/replyLang.ts';
+import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
 import type { Final, Source } from './types.ts';
+import { cutTo, inParts, plainOf, tidy } from './words.ts';
 
 /** Holds what she wants to say against what is known, before anybody sees or hears it. */
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
 const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:per|a|each|every|\/)\s*day|daily|roz|रोज़?|प्रतिदिन|दररोज)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज)\s*₹/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
-/** The prompt asks for 30 words beside a picture and 60 without. What is over this is cut at the end of a sentence. */
-const WORDS = { beside: 45, alone: 80, point: 30, next: 14 } as const;
+/** Says that she did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
+const CLAIMS = new RegExp([
+  String.raw`\bI(?:['’]ll| will) (?:also |then |now )?(?:remind|notify|let you know|tell you (?:when|once|if)|add|set|log|note|move|watch|keep (?:an eye|track))\b`,
+  String.raw`\bI(?:['’]ve| have)?(?: just| now| also)? (?:added|logged|noted|recorded|moved|scheduled|set (?:a|an|the|your|it|up))\b`,
+  String.raw`\b(?:reminder|limit|budget|goal|payment|alert) (?:is|has been) (?:now )?(?:set|added|created|updated|scheduled|moved)\b`,
+  String.raw`\b(?:message|text|reminder|draft|split) (?:for \w+ )?is (?:now )?ready\b|\bready to (?:share|send|copy)\b`,
+  String.raw`^\W*(?:done|added|noted|logged|reminder set)\b`,
+  String.raw`\byaad dil(?:aa?) d(?:oo|u)n?gi\b|\byaad dilaungi\b|\b(?:jod|add kar|set kar|note kar|darj kar|likh) (?:diy[ae]|di|liya|d(?:oo|u)n?gi)\b|\baathvan (?:karun )?dein\b`,
+  'याद दिला(?:ऊँगी|ऊंगी| दूँगी| दूंगी)|(?:जोड़|जोड़|दर्ज कर|नोट कर|सेट कर) (?:दिया|दी|दिए|लिया|दूँगी|दूंगी)|बता दूँगी जब',
+  '(?:मैसेज|रिमाइंडर) तैयार|(?:मेसेज|मॅसेज|रिमाइंडर|आठवण) तयार',
+  'आठवण (?:करून )?देईन|(?:जोडल|नोंदवल)(?:ा|े|ी|ं)|(?:सेट|नोंद) केल(?:ा|े|ी|ं)|कळवेन',
+].join('|'), 'iu');
+export const claims = (say: string) => CLAIMS.test(plainOf(say));
+export const UNDONE = 'Nothing was done or set for this question, so an answer must not say that it was, or that it will be.';
+/** Leaves the person with a sum or a look that a tool does at once. */
+const LEAVES = new RegExp([
+  String.raw`\byou(?:['’]d| would|['’]ll| will)? (?:need|have) to (?:add|subtract|calculate|work out|check|count|compare)\b|\b(?:needs?|has|have) to be (?:added|calculated|worked out|checked|counted)\b|\bI(?:['’]d)? need (?:the|your|a) (?:\w+ ){0,3}(?:rate|spending|expenses?)\b`,
+  String.raw`\b(?:jod|calculate|check|confirm|dekh)\w* (?:kar(?:na|ne|ni) |ne |na |ni )?(?:ke liye|padeg[ai]|hog[ai]|hong[ei])\b`,
+  '(?:जोड़|जोड़|गिन|हिसाब कर|मोज|बेरीज कर)(?:ना|नी|ने|कर देखना|ावी|ावा|ावे|ायला|ा) ?(?:होगा|होगी|पड़ेगा|पड़ेगी|लागेल|लागतील|आणि)|(?:जानना|माहीत असणे|माहिती असणे) (?:ज़रूरी|जरूरी|गरजेचे|आवश्यक)',
+].join('|'), 'iu');
+export const leaves = (say: string) => LEAVES.test(plainOf(say));
+export const UNFINISHED = 'Your answer left them a sum or a check to do. work_out, look and status do it now: call what is missing. For a SIP without a rate, work out what they put in. For what a month needs, look as months.';
+/** Verbs that say whether the person is a woman or a man. Of herself she says हूँ. */
+const GUESSES = /चाहत[ीे] (?:हैं|हो)|(?:^|[\s,])आप [^।.?!]*ती हैं/u;
+/** What is over this is cut at the end of a sentence. */
+const WORDS = { say: 130, next: 14 } as const;
 
-/** What a model puts around words and nobody says: stars, headings, dashes, a minus before an amount. */
-function tidy(text: string): string {
-  return text.replace(/\*+|`+|^#+\s*/gm, '').replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, '').replace(/\s*[—–]\s*(?=\D)/g, ', ').replace(/[-−]\s?(?=₹)|(₹)\s?[-−]/g, '$1').replace(/\s+/g, ' ').trim();
-}
-function cut(text: string, most: number): string {
-  if (text.split(' ').length <= most) return text;
-  let out = '';
-  for (const s of text.match(/[^.!?।]+(?:[.!?।]+(?=\s|$)|[.](?=\S)|$)+\s*/g) ?? []) { if (`${out}${s}`.trim().split(' ').length > most) break; out += s; }
-  return out.trim();
-}
+/** What a person can do, said to a woman only. The plural every form letter uses fits anybody, and Marathi ends a sentence with a full stop. */
+const fair = (say: string, lang?: Lang) => {
+  const any = say.replace(/(?<=(?:^|[\s*])(?:ले|कर|ख़रीद|ख़रीद|खरीद|रख|देख|बचा|दे|जोड़|जोड़|चुका|बना|पूछ|जा) सक)ती(?= हैं)/gu, 'ते');
+  return lang === 'mr-IN' ? any.replace(/\s?।/g, '.') : any;
+};
 
-export type Checked = { say: string; points: string[]; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[] };
-export function check(final: Final, { known, sources, names, beside }: { known: ReadonlySet<number>; sources: Source[]; names: Names; beside: boolean }): Checked {
-  const say = cut(tidy(final.say), beside ? WORDS.beside : WORDS.alone);
-  const points = (final.points ?? []).map(tidy).filter(Boolean).slice(0, 4);
+export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[] };
+export function check(final: Final, { known, sources, names, lang, heard = '', acted = false }: { /** Something was done for this question. */ acted?: boolean; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string }): Checked {
+  const say = inParts(cutTo(tidy(fair(final.say, lang)), WORDS.say));
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
-  const next = (final.next ?? []).map(tidy).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 2);
-  const all = [say, ...points].join('\n');
+  const next = (final.next ?? []).map((x) => plainOf(tidy(x))).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
+  const all = plainOf(say);
   const bad: string[] = [];
   if (!say) bad.push('There is no sentence in it.');
   const wrong = [...new Set(saidIn(all).filter((x) => !isKnown(x, known)).map((x) => x.text))];
@@ -37,7 +58,10 @@ export function check(final: Final, { known, sources, names, beside }: { known: 
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
+  if (lang && !isIn(all, lang, heard)) bad.push(`Say all of it, and next, again in ${lang === 'hi-IN' ? 'Hindi, in Devanagari' : lang === 'mr-IN' ? 'Marathi, in Devanagari' : romanIn(heard) ? 'the same Hindi or Marathi in English letters that they typed' : 'plain English, with no Hindi word in it'}.`);
+  if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
+  if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
-  return { say: digits(unmask(say, names)), points: unmask(points, names).map(digits), next: unmask(next, names).map(digits), bad };
+  return { say: digits(unmask(say, names)), next: unmask(next, names).map(digits), bad };
 }

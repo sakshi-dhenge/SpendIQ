@@ -35,17 +35,16 @@ export type Request = {
   last?: true;
 };
 export type Final = {
-  /** What she says, with amounts written out. Every number in it has to be in a result, the brief or their words. */
+  /**
+   * The whole answer, as `words.ts` reads it: the answer first, then what it rests on or what to do, in short paragraphs or a
+   * short list. Every number in it has to be in a result, the brief or their words.
+   */
   say: string;
-  /** They asked for advice, a choice or a meaning, so her words are the answer and the results only stand under them. */
-  lead?: 'words';
-  /** The results to show, by id, the one that leads first. */
+  /** The results to draw under it, by id. Usually one, and none when the words are enough. */
   show: string[];
   /** Out of the rows of one result: the ones that answer it, by number, and what they are. */
   pick?: { id: string; rows: number[]; title: string };
-  /** Up to four short lines, for steps or a comparison that a sentence can't hold. */
-  points?: string[];
-  /** What they may want to ask next, in their words. Two at most. */
+  /** What they may want to ask next, in their words. Three at most. */
   next?: string[];
   told?: Tell[];
 };
@@ -85,15 +84,15 @@ export type Turn = {
   /** Empty when she began. */
   heard: string;
   lang: Lang;
+  /** The answer in words, as `words.ts` reads it. Empty when what was done says it all. */
   say: string;
-  /** Her words are the answer, and the cards stand under them. */
-  lead?: 'words';
-  /** Said by the phone's own voice, because it holds a balance. */
-  here?: true;
-  points?: string[];
   next?: string[];
-  /** The one that leads first. */
+  /** Drawn under the words. */
   cards: Card[];
+  /** What else the words rest on. It isn't drawn, and opens from the line of sources. */
+  basis?: Card[];
+  /** The card each amount in the words came from: "₹8,791" to "c1". */
+  links?: Record<string, string>;
   by: 'phone' | 'ai';
   from?: 'savvy';
   how?: How;
@@ -103,8 +102,7 @@ export type Chat = { id: string; at: string; turns: Turn[] };
 
 /** What a tool gives back: `text` for the model, `card` for the person. */
 export type Ran = { text: string; card?: Card };
-/** While it works, in the person's language: "Looking at Rapido". */
-export type Working = { tool: ToolName; line: string };
-/** Calls `show` for the first picture, and again as the answer grows. The last one is the whole turn. */
-export type Ask = (heard: string, on: { working(w: Working): void; show(t: Turn): void }, signal: AbortSignal) => Promise<Turn | undefined>;
+/** While it works, in the person's language: "Looking at Rapido", and under it what she found so far. */
+export type Working = { tool: ToolName; line: string; done: string[] };
+export type Ask = (heard: string, on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>;
 export type Sealed = Out<Request>;

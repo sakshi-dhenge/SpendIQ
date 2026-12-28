@@ -4,7 +4,7 @@
  * listen and write, and the Mac's own voices speak. Use the sample month with it: what is said goes to that model.
  *
  *   npm run pretend             # then, in another window: npm run dev:pretend
- *   MODEL=gpt-6.1-terra npm run pretend
+ *   MODEL=gpt-6.2-sol npm run pretend
  */
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -17,11 +17,15 @@ import { readSearch } from '../src/wire.ts';
 import { Codex } from './codex.ts';
 
 const PORT = Number(process.env.PORT || 8790);
-const MODEL = process.env.MODEL || 'gpt-6.2-sol';
+/** Sarvam's own tables hold sarvam-105b against GPT-6 Luna: ahead at using tools and following instructions, behind in what it knows. */
+const MODEL = process.env.MODEL || 'gpt-6-luna';
 const codex = new Codex(MODEL, process.env.EFFORT || 'low');
-/** Sol takes a recording and can't hear it. Astra can. */
+/** Luna takes a recording and can't hear it. Astra can. */
 const EARS = process.env.EARS || 'gpt-6.3-astra';
 const ears = new Codex(EARS, 'low');
+/** Stands in for the search service, which isn't Sarvam's. */
+const SEARCH = process.env.SEARCH || 'gpt-6.2-sol';
+const web = new Codex(SEARCH, 'low');
 const run = promisify(execFile);
 type Body = Record<string, unknown>;
 /** What each call was asked and what came back, for dev.html. It is only in memory. */
@@ -113,8 +117,8 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
 Return up to four real results from that search with exact HTTPS addresses and plain factual snippets under 400 characters.
 Prefer official Indian regulators and banks, latest applicable dates first. No guessed links, dates or rates. Return an empty list if unavailable.`;
     const shape = object({ organic_results: { type: 'array', maxItems: 4, items: object({ title: text, link: text, snippet: text, date: text }) } });
-    const results = JSON.parse(await codex.search(prompt, shape));
-    note('Searched the web', MODEL, start, search.query, JSON.stringify(results));
+    const results = JSON.parse(await web.search(prompt, shape));
+    note('Searched the web', SEARCH, start, search.query, JSON.stringify(results));
     return json(results);
   }
   if (path.endsWith('/chat/completions')) {
@@ -161,4 +165,4 @@ new WebSocketServer({ server, path: '/speech-to-text-realtime/ws' }).on('connect
 });
 // This computer only: it spends the developer's own allowance.
 server.listen(PORT, '127.0.0.1', () => console.log(`Pretend Sarvam on http://127.0.0.1:${PORT}, with ${MODEL}`));
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { codex.close(); ears.close(); process.exit(0); });
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { for (const x of [codex, ears, web]) x.close(); process.exit(0); });

@@ -1,3 +1,7 @@
+import { groupsOf, tablesOf } from '../brain/found/tables.ts';
+import { RULES, SHAPES, type Feedback, type Notice } from '../brain/found/types.ts';
+import type { Insight } from '../brain/insights/types.ts';
+import type { Ledger as HomeLedger } from '../brain/now.ts';
 import type { Request, SearchRequest } from './agent/types.ts';
 import type { Fact } from '../core/about.ts';
 import type { Ledger } from '../core/ask.ts';
@@ -14,12 +18,13 @@ import { merchantName, type CategoryHint, type DocumentKind, type ShopAsk } from
 import { knowsFor } from './knows.ts';
 import { everyone, maskWords, newNames, whoIs, type Names } from './names.ts';
 import { spokenText } from './spoken.ts';
-import { MOST, type Brief, type Out } from './wire.ts';
+import { MOST, type Brief, type Out, type StoryAsk } from './wire.ts';
 
 /**
  * The only door to our server. Everything that leaves the phone is made here, and `services/live.ts` takes nothing else.
  * Shops, dates, amounts, budgets and the goal may go. People, health places and payees we don't recognise go as tags.
- * Email addresses, phone numbers, UPI IDs and account digits never go, and neither do balances and pay.
+ * A balance, a card bill and pay go when a question needs them, with the bank's name.
+ * Email addresses, phone numbers, UPI IDs and account digits never go.
  */
 
 const PRIVATE = /@|\p{Nd}{6}/u;
@@ -140,4 +145,20 @@ export function voiceOut(text: string, lang: Lang, spends: Spend[]): Out<{ text:
   const words = spokenText(text, lang);
   if (!words || maskWords(words, spends, newNames(), false) !== words.normalize('NFC')) return undefined;
   return sealed({ text: words, lang });
+}
+
+/** A daily search has no free text, payment ids, personal budget labels or individual rows. */
+export function noticeFor(l: HomeLedger, now: Date, rules: Insight[], feedback: Feedback, muted: string[]): Out<Notice> | undefined {
+  const data = groupsOf(l, now, rules, muted);
+  if (!data) return;
+  const tables = tablesOf(data.groups);
+  if (!tables.length) return;
+  const said = RULES.filter(kind => rules.some(x => x.kind === kind));
+  const known = (items: Feedback['useful']) => SHAPES.filter(shape => items.includes(shape));
+  return sealed({ through: data.through, tables, said, useful: known(feedback.useful), ignored: known(feedback.ignored), resting: known(feedback.resting) });
+}
+
+/** The sentences of a month's story, with everybody in them as a tag. Nothing leaves when one of them still says who somebody is. */
+export function storyOut(lines: string[], lang: Lang, spends: Spend[], names: Names): Out<StoryAsk> | undefined {
+  try { return sealed({ lang, lines: lines.map((x) => resultOut(x, spends, names)) }); } catch { return undefined; }
 }

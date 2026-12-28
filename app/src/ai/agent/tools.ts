@@ -50,8 +50,8 @@ export const tools = [
     extra: { ...whole(1_000_000_000, 0), description: 'Prepayment for loan_left, already saved for monthly_saving, still needed for months_to_goal' },
     title, unit: one('rupees', 'number', 'percent'),
   }, ['what', 'title', 'unit'])),
-  tool('status', 'Read the month, a budget, upcoming bills or what you know. Use look for past payments.\nFood left? {"of":"budget","budget":"food"}', object({
-    of: one('left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'saved', 'ways', 'knows', 'did'), budget,
+  tool('status', 'Read their money now. left: every budget. free: bank, what is extra, will it last till payday. next_month: pay against spending, part by part, for a plan. ways: what they could spend less on. small: what all their small payments add up to. goal: pace and what more would change. bills: regular payments to come. card: the bill. which_card: which of their cards gives most back at a place. Use look for past payments.\nFood left? {"of":"budget","budget":"food"}', object({
+    of: one('left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'next_month', 'which_card', 'saved', 'ways', 'small', 'knows', 'did'), budget, place: words(60, 'For which_card: a shop, or groceries, food, shopping'),
   }, ['of'])),
   tool('shops', 'Compare prices for a purchase they want. Never order or use for their past payments.\n{"kind":"groceries","items":[{"query":"milk","amount":500,"unit":"ml"},{"query":"eggs"}]}', object({
     kind: one('groceries', 'product', 'food'),
@@ -64,11 +64,11 @@ export const tools = [
     what: one('log', 'plan', 'move', 'limit', 'goal', 'remember', 'quiet', 'remind', 'share', 'open', 'tell_me'),
     amount: money, item: words(100), budget, to_budget: budget, on: date, text: words(500), url: words(2048), fact,
   }, ['what'])),
-  tool('answer', 'Finish alone once you can answer or need clarification. Never combine with another call.\n{"say":"Travel is the tightest budget this month.","show":["c1"]}', object({
-    say: words(800, 'One thought, at most 30 words with a picture, 60 alone'),
-    lead: { ...one('words'), description: 'Only when they asked for advice, a choice or a meaning. Omit it when an amount or a list answers them' }, show: list(words(6), 16, 0),
+  tool('answer', 'Finish alone once you can answer or need clarification. Never combine with another call.\n{"say":"Food has taken **₹2,400** so far, ₹800 more than by this day last month.\n\nMost of the rise is Swiggy.","show":["c1"],"next":["Show my Swiggy orders"]}', object({
+    say: words(1200, 'The whole answer, in short paragraphs. The first sentence is the answer. 20 to 60 words for a fact, at most 100'),
+    show: { ...list(words(6), 3, 0), description: 'Result to draw as a chart under the words. One at most two, or [] when words are enough' },
     pick: object({ id: words(6), rows: list(whole(149, 0), 150), title }),
-    points: list(words(240), 4, 0), next: list(words(160), 2, 0), told: list(fact, 8, 0),
+    next: { ...list(words(120), 3, 0), description: 'What they may tap to ask next, in their own words and language, short' }, told: list(fact, 8, 0),
   }, ['say', 'show'])),
 ];
 
@@ -114,6 +114,8 @@ function validSum(expression: string) {
   return !operand && depth === 0;
 }
 
+/** The model is asked for 110. A little over is no reason to ask again. */
+const MOST_WORDS = 130;
 export function argsProblem(name: string, args: unknown): string | undefined {
   const spec = tools.find(t => t.function.name === name);
   if (!spec) return 'Unknown tool. Choose ' + tools.map(t => t.function.name).join(', ');
@@ -156,8 +158,7 @@ export function argsProblem(name: string, args: unknown): string | undefined {
   if (pick && new Set(pick.rows).size !== pick.rows.length) return 'Pick each row once';
   if (name === 'answer') {
     const ids = a.show as string[];
-    const max = ids.length || pick ? 30 : 60;
-    if ((a.say as string).trim().split(/\s+/).length > max) return 'Shorten say to at most ' + max + ' words';
+    if ((a.say as string).trim().split(/\s+/).length > MOST_WORDS) return 'Shorten say to at most 110 words';
     if (new Set(ids).size !== ids.length || [...ids, ...(pick ? [pick.id] : [])].some(id => !/^c[1-9]\d*$/.test(id))) return 'Use distinct result ids like c1';
   }
 }

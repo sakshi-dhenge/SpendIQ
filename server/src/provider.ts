@@ -1,3 +1,6 @@
+import type { Claim } from '../../app/src/brain/found/types.ts';
+import type { NoticeRequest } from './notice.ts';
+import type { StoryRequest } from './story.ts';
 import type { UnderstoodShop } from './shopping/index.ts';
 import type { ModelAnswer } from '../../app/src/core/aboutAnswer.ts';
 import type { Request as AgentRequest, Reply as AgentReply } from '../../app/src/ai/agent/types.ts';
@@ -20,6 +23,9 @@ export type NewSpend = Omit<Spend, 'id'>;
 export type ReadSpends = { spends: NewSpend[]; partial?: true };
 
 export interface Provider {
+  notice?(request: NoticeRequest): Promise<Claim[]>;
+  /** A month's plain sentences in Savvy's voice, one for each. */
+  story?(request: StoryRequest): Promise<string[]>;
   understand(text: string, lang: Lang, categories: CategoryHint[]): Promise<Understood>;
   places(names: string[]): Promise<PlaceMatch[]>;
   shop(text: string, lang: Lang): Promise<UnderstoodShop>;

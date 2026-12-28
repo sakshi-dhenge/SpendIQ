@@ -56,7 +56,7 @@ test('the month comes in one order, with a dash for a month nobody saw and a zer
   const before = [{ heard: 'What changed?', say: 'Uber rose.' }];
   const whole = await lines({ before, brief: { ...brief, goal: { ...brief.goal!, name: 'Goa' } } });
   assert.deepEqual(whole.map((x) => x.split(' ')[0]), ['today', 'knows', 'knows', 'goal', 'month', 'month', 'month', 'b1', 'b2', 'b3', 'b4',
-    'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'before', 'en-IN']);
+    'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'before', 'now', 'Answer']);
   for (const line of ['goal Goa 22000 14000 2027-02-28', 'b1 food Food 6000 5160 840 4330', 'p4 Cafe eating_out food 1700 8 0 0']) assert.ok(whole.includes(line), line);
   const unseen = await lines({ brief: { ...brief, months: brief.months.slice(1) } });
   for (const line of ['b1 food Food 6000 5160 840 -', 'p4 Cafe eating_out food 1700 8 - -']) assert.ok(unseen.includes(line), line);

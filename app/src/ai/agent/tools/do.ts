@@ -8,7 +8,7 @@ import { dayIn, digits } from '../../../core/when.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { saysNo, saysYesterday, setsAside } from '../../../services/paid.ts';
-import { saidPrices } from '../../../services/parse.ts';
+import { guessCategory, saidPrices } from '../../../services/parse.ts';
 import { refused, settle } from '../../../services/route.ts';
 import { useAbout } from '../../../state/about.ts';
 import { useDid } from '../../../state/did.ts';
@@ -40,8 +40,8 @@ const READY = ['remind', 'share', 'open'];
 
 const done = (ctx: Pick<ToolCtx, 'id' | 'lang'>, line: string, undo: () => void, text: string, note?: string): Made =>
   ({ text: `Done, and they can undo it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, ...(note && { note }), undo: undoWith(undo) } });
-const ready = (ctx: ToolCtx, line: string, tap: Tap, text: string): Made =>
-  ({ text: `Ready, and nothing was sent or opened. Their tap does that: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, tap } });
+const ready = (ctx: ToolCtx, line: string, tap: Tap, text: string, note?: string): Made =>
+  ({ text: `Ready, and nothing was sent, set or opened yet. Say it is ready and that one tap on the card does it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, ...(note && { note }), tap } });
 
 const nameOf = (id: string, l: ToolCtx['l'], lang: Lang) => { const c = l.categories.find((x) => x.id === id); return c ? categoryWords(lang, c).name : id; };
 const said = (heard: string, now: Date) => saidPrices(dayIn(digits(heard), now).rest);
@@ -66,7 +66,9 @@ export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: T
   // One line for each budget it came out of, two at most.
   const after = { ...l, spends: useStore.getState().spends };
   const left = [...new Map(routes.map((r) => [r.categoryId, r])).values()].slice(0, 2).map((r) => answer(r, after, now, lang).text);
-  return { made: done(ctx, agentCopy[lang].done.several(rows.length), back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' ')), ids: rows.map((r) => r.id) };
+  const [only] = rows;
+  const line = rows.length > 1 ? agentCopy[lang].done.several(rows.length) : agentCopy[lang].done.added(only.amount, routes[0].item || only.merchant);
+  return { made: done(ctx, line, back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' ')), ids: rows.map((r) => r.id) };
 }
 
 function log(a: DoArgs, ctx: ToolCtx): Made {
@@ -87,7 +89,9 @@ function log(a: DoArgs, ctx: ToolCtx): Made {
 
 function plan(a: DoArgs, ctx: ToolCtx): Made {
   const { l, now, lang, heard } = ctx;
-  const route = settle({ kind: 'plan', amount: a.amount!, ...(a.budget && { categoryId: a.budget }), ...(a.item && { item: a.item }) }, heard, undefined, now, l.categories) as Extract<AskRoute, { kind: 'plan' }>;
+  // "What if I spent 800 on shoes?" after a question about food is still about shoes.
+  const budget = guessCategory(heard, l.categories) ?? a.budget;
+  const route = settle({ kind: 'plan', amount: a.amount!, ...(budget && { categoryId: budget }), ...(a.item && { item: a.item }) }, heard, undefined, now, l.categories) as Extract<AskRoute, { kind: 'plan' }>;
   const full = { ...route, ...(a.on && a.on >= dayKey(now) && { on: a.on }) };
   const shown = answer(full, l, now, lang);
   const text = aloud(answer(full, l, now, 'en-IN'));
@@ -96,14 +100,14 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
     const id = useDid.getState().doIt(budgetFor(full.categoryId, l.categories).id, shown.plan.steps);
     return done(ctx, agentCopy[lang].done.aside(full.amount, full.item ?? nameOf(budgetFor(full.categoryId, l.categories).id, l, lang)), () => void useDid.getState().undo(id), text);
   }
-  return answerCard(shown, `${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx);
+  return answerCard(shown, `The card under your words says this, so say the same: ${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx);
 }
 
 function limit(a: DoArgs, k: Category, ctx: ToolCtx): Made {
   const { saveCategory } = useStore.getState();
   const next = a.amount!;
   const back = andBack(useStore, () => saveCategory({ ...k, limit: next, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - next) } : k.goal }));
-  return done(ctx, agentCopy[ctx.lang].done.limit(nameOf(k.id, ctx.l, ctx.lang), next), back, `the ${k.name} budget is ${rupees(next)} a month now. It was ${rupees(k.limit)}.`);
+  return done(ctx, agentCopy[ctx.lang].done.limit(categoryWords(ctx.lang, k), next), back, `the ${k.name} budget is ${rupees(next)} a month now. It was ${rupees(k.limit)}.`);
 }
 
 function share(a: DoArgs, ctx: ToolCtx): Made {
@@ -141,13 +145,16 @@ export const doTool: Tool = {
     if (a.what === 'remind') {
       if (!a.on || a.on < dayKey(now)) return failed('A reminder needs a day that is still to come, in on.');
       const title = a.text ?? a.item ?? '';
-      return title ? ready(ctx, agentCopy[lang].done.remind(title, a.on), { do: 'remind', title, on: a.on }, `a date for their calendar on ${a.on}`) : failed('Say what to be reminded of, in text.');
+      return title ? ready(ctx, title.replace(/^\p{L}/u, (x) => x.toUpperCase()), { do: 'remind', title, on: a.on }, `a date for their calendar on ${a.on}`, agentCopy[lang].done.remind(a.on)) : failed('Say what to be reminded of, in text.');
     }
 
     if (!heard) return failed('Nobody asked for this. Offer it in a sentence, and wait for them to say yes.');
     if (MAYBE.test(heard) && a.what !== 'plan') return failed('They are only thinking about it. Change nothing. Ask whether they want it.');
     // "Yes, do that" carries no amount of its own.
     const amounts = said(heard, now).length ? said(heard, now) : said(ctx.earlier, now);
+    // "Raise it by 500" says the change, and the new limit follows from it.
+    const was = a.what === 'limit' && l.categories.find((c) => c.id === a.budget)?.limit;
+    if (was) amounts.push(...amounts.flatMap((n) => [was + n, was - n]));
     if (a.amount && !amounts.includes(a.amount)) return failed(`They never said ${rupees(a.amount)}. Change nothing. Ask them how much.`);
     const once = JSON.stringify([a.what, a.amount, a.budget, a.to_budget, a.on, a.text, a.fact]);
     if (ctx.done.has(once)) return failed('That is already done. Do not do it twice.');
@@ -162,8 +169,9 @@ export const doTool: Tool = {
       useDid.getState().hush(about);
       // What they once asked to be told about it is over too.
       const again = useTells.getState().stop(about);
-      const name = about === 'goal' ? goalName(l.goal) ?? about : nameOf(about, l, lang);
-      return act(done(ctx, agentCopy[lang].done.quiet(name), () => { useDid.getState().hush(about, false); again(); }, `${about} will not be brought up. It is still answered when they ask.`));
+      const cat = about === 'goal' ? undefined : l.categories.find((x) => x.id === about);
+      const target = cat ? categoryWords(lang, cat) : about === 'goal' ? goalName(l.goal) ?? about : about;
+      return act(done(ctx, agentCopy[lang].done.quiet(target), () => { useDid.getState().hush(about, false); again(); }, `${about} will not be brought up. It is still answered when they ask.`));
     }
     if (saysNo(heard) && a.what !== 'remember') return failed('They said no to it. Change nothing.');
     if (a.what === 'move') {
@@ -172,7 +180,7 @@ export const doTool: Tool = {
       const text = aloud(answer(route, l, now, 'en-IN'));
       if (!shown.does) return answerCard(shown, `Not done. ${text}`, ctx);
       const id = useDid.getState().doIt(shown.does.about, shown.does.steps);
-      return act(done(ctx, agentCopy[lang].done.moved(route.amount, nameOf(route.from, l, lang), nameOf(route.to, l, lang)), () => void useDid.getState().undo(id), text));
+      return act(done(ctx, agentCopy[lang].done.moved(route.amount, categoryWords(lang, l.categories.find((x) => x.id === route.from)!), categoryWords(lang, l.categories.find((x) => x.id === route.to)!)), () => void useDid.getState().undo(id), text));
     }
     if (a.what === 'limit') return act(limit(a, l.categories.find((c) => c.id === a.budget)!, ctx));
     if (a.what === 'tell_me') {

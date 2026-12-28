@@ -32,7 +32,7 @@ function card(a: WorkArgs, value: number, working: string, text: string[], ctx: 
   const drawn: Drawn = { as: 'sum', of, sum: look.sum, title: a.title, ...unit, value, working, amount: one?.amount ?? 0, count: ids.length, ids };
   const inside = insideOf(drawn, ctx);
   const shown = a.unit === 'rupees' ? rupees(value) : `${Math.round(value * 10) / 10}${a.unit === 'percent' ? '%' : ''}`;
-  return { text: [`${shown}: ${a.title}. ${text[0] ?? working}.`, ...text.slice(1)].join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: '' };
+  return { text: [`${shown}: ${a.title}. ${text[0] ?? working}.`, ...text.slice(1)].join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: `**${shown}** ${a.title}${ctx.lang === 'hi-IN' ? '।' : '.'} ${working}` };
 }
 
 function sum(a: WorkArgs, ctx: ToolCtx): Made {

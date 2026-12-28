@@ -25,3 +25,6 @@ export type Brief = {
   /** What they told us that changes advice, as short lines: "keeps the gym", "shares groceries with 3". */
   knows: string[];
 };
+
+/** A month's story as the phone's own sentences, to be said more warmly. People in them are tags. */
+export type StoryAsk = { lang: 'en-IN' | 'hi-IN' | 'mr-IN'; lines: string[] };

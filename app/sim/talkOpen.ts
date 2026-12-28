@@ -6,6 +6,7 @@ import { server } from '../src/ai/agent/pretend.ts';
 import type { World } from '../src/ai/agent/context.ts';
 
 const { agentFor, newTalk, openerFor, openWith, spokenOf } = await import('../src/ai/agent/run.ts');
+const { plainOf } = await import('../src/ai/agent/words.ts');
 const { takeBack } = await import('../src/ai/agent/undo.ts');
 const { useStore } = await import('../src/state/store.ts');
 const { insightsOf } = await import('../src/brain/insights/index.ts');
@@ -26,14 +27,14 @@ for (const person of people) test(person.who, async () => {
   const day = costlyDay(l.spends, now)!.day;
   for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
     const ask = agentFor({ ledger, now: () => now, lang, ai: true, talk: newTalk() });
-    const turn = await ask(placesCopy[lang].calendar.whyCostly(day), { working() {}, show() {} }, new AbortController().signal);
+    const turn = await ask(placesCopy[lang].calendar.whyCostly(day), { working() {} }, new AbortController().signal);
     const first = turn?.cards[0];
     assert.ok(first?.is === 'look' && first.drawn.as === 'list' && first.drawn.ids.length);
     for (const id of first.drawn.ids) {
       const date = new Date(l.spends.find(x => x.id === id)!.at);
       assert.ok(date.getDay() === day && date < now);
     }
-    assert.equal(turn!.say, spokenOf(turn!));
+    assert.equal(plainOf(turn!.say), spokenOf(turn!));
   }
   const topics = new Map<string, string>();
   for (const c of l.categories) {
@@ -47,18 +48,16 @@ for (const person of people) test(person.who, async () => {
     const ctx = { ledger, now: () => now, lang, ai: true, talk: newTalk() };
     const notice = openerFor(about, 'STALE', 'STALE', ctx);
     const initial = (await openWith(notice, ctx))!;
-    assert.equal(initial.lead, 'words');
-    assert.equal(initial.say, spokenOf(initial));
+    assert.equal(plainOf(initial.say), spokenOf(initial));
     assert.doesNotMatch(initial.say, /STALE|undefined/);
     assert.equal(initial.by, 'phone');
     const card = initial.cards[0];
     if (['bill', 'short', 'free', 'part_paid', 'ahead'].includes(kind)) assert.equal(card?.is, 'answer', about);
     else if (notice.proof.length) assert.ok(card?.is === 'look' && card.drawn.as === (kind === 'month' ? 'versus' : 'list'), about);
-    if (['bill', 'short', 'free', 'part_paid'].includes(kind)) assert.ok(initial.here);
     if (['bill', 'debit', 'move'].includes(kind)) assert.ok(initial.next?.[0], about);
     if (!initial.next?.length) continue;
     assert.ok(initial.next.length <= 2);
-    const result = await agentFor({ ...ctx, ai: false })(initial.next[0], { working() {}, show() {} }, new AbortController().signal);
+    const result = await agentFor({ ...ctx, ai: false })(initial.next[0], { working() {} }, new AbortController().signal);
     const first = result?.cards[0];
     assert.ok(first, about);
     if (first.is === 'done') {

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { voiceOut } from '../ai/outbound.ts';
 import { accountsNow, remember } from './accounts.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
 import { sampleBox } from './mailSample.ts';
 import { importMail, withoutMailRefunds } from './messageImport.ts';
-import { fromMail, mergeSpends, namesFromMail, onlyMail } from './money.ts';
+import { fromMail, mergeSpends, onlyMail } from './money.ts';
 import { FIRST_MAIL_DAYS, MailError, mailSince, readMail, troubleOf, type Mailbox, type Opened } from './readMail.ts';
 import { DEMO_NOW, seedSpends, seedTold } from './seed.ts';
 import { paidOf } from './share.ts';
@@ -151,7 +152,7 @@ test('a refund finds its payment in an older handful, and goes when what email a
 });
 
 test('a name only an email told is kept from the voice that is not on the phone', () => {
-  const rows = [text('10:00:00', 422, 'SWIGGY'), email('m1', '10:00:09', 700, 'DR MEHTA CLINIC')];
-  assert.equal(namesFromMail(`₹700 was your biggest payment, to ${rows[1].merchant}.`, rows), true);
-  assert.equal(namesFromMail('₹422 went to Swiggy.', rows), false);
+  const rows = [text('10:00:00', 422, 'SWIGGY'), email('m1', '10:00:09', 700, 'RATNA STORES')];
+  assert.equal(voiceOut(`₹700 was your biggest payment, to ${rows[1].merchant}.`, 'en-IN', rows), undefined);
+  assert.ok(voiceOut('₹422 went to Swiggy.', 'en-IN', rows));
 });

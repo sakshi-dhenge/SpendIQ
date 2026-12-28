@@ -146,6 +146,8 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       const read = await remember(understandCache, key, TEXT_TTL_MS, 24, () => post('/v1/purchase', purchaseOut(text, lang, cats), HEAR_MS, (r) => r.json() as Promise<Intent>));
       return { ...back(read), heard: words };
     },
+    notice: (request, signal) => post('/v1/notice', jsonOut(request), AGENT_MS, (r) => r.json(), { signal }),
+    story: (request, signal) => post('/v1/story', jsonOut(request), AGENT_MS, (r) => r.json(), { signal }),
     agent: (request, signal) => post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, { signal }),
     search: (request, signal) => post('/v1/search', jsonOut(request), HEAR_MS, (r) => r.json() as Promise<{ found: Found[] }>, { signal }),
     answer: async (words, lang, asked) => {

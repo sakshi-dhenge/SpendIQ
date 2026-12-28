@@ -9,10 +9,12 @@ import { ApiError } from './errors.ts';
 import { type Allow, dailyLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
+import { readNotice } from './notice.ts';
 import { checkDocument } from './pdf.ts';
 import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
 import { searcher } from './search.ts';
+import { readStory } from './story.ts';
 import { readAgent, readSearch } from './wire.ts';
 import { Sarvam } from './sarvam.ts';
 import { shop, sources } from './shopping/index.ts';
@@ -176,6 +178,20 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     const request = readAgent(await c.req.json().catch(() => undefined));
     await reserve();
     return c.json(await provider.agent(request));
+  });
+
+  app.post('/v1/notice', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const request = readNotice(await c.req.json().catch(() => undefined));
+    await reserve();
+    return c.json({ claims: await provider.notice?.(request) ?? [] });
+  });
+
+  app.post('/v1/story', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const request = readStory(await c.req.json().catch(() => undefined));
+    await reserve();
+    return c.json({ lines: await provider.story?.(request) ?? [] });
   });
 
   app.post('/v1/search', async (c) => {

@@ -51,6 +51,14 @@ test('every look begins with its amount, and says which payments and which days 
     assert.equal(drawn(made).as, as);
   }
 });
+test('two months are told in the order they came, whichever was named first', async () => {
+  const paid = (id: string, day: string, merchant: string, amount: number) => ({ id, at: `2026-${day}T10:00:00`, merchant, amount, categoryId: 'groceries', source: 'sms' }) as Spend;
+  // A month counts as seen only with payments on enough of its days.
+  const daily = ['10', '11'].flatMap((m) => Array.from({ length: 28 }, (_, i) => paid(`t${m}${i}`, `${m}-${String(i + 1).padStart(2, '0')}`, 'Tea stall', 10)));
+  const { text } = await look({ as: 'versus', period: 'custom', from: '2026-10-01', to: '2026-10-31', than_period: 'custom', than_from: '2026-11-01', than_to: '2026-11-30' }, world([...daily, paid('a', '10-05', 'DMart', 900), paid('b', '11-05', 'DMart', 300)]));
+  assert.match(text, /DMart went down by ₹600, from ₹900 to ₹300/);
+});
+
 test('three largest are three, and rows make no card until some are picked', async () => {
   const top = drawn(await look({ as: 'list', order: 'largest', top: 3 }));
   assert.ok(top.as === 'list' && top.ids.length === 3 && top.amount === 2570);
@@ -117,6 +125,9 @@ test('shops are asked for the product only, a sample is called one, and food is 
   const milk = await run('shops', { kind: 'groceries', items: [{ query: 'milk', amount: 1000, unit: 'ml' }] });
   assert.match(milk.text, /^₹66: 1 litre milk at Zepto/);
   assert.match(milk.text, /sample prices/);
+  // Our server takes these words only, so anything else is for a page and never leaves for a shop.
+  server.shop = () => assert.fail('asked a shop');
+  assert.match((await run('shops', { kind: 'product', items: [{ query: 'boat airdopes 141' }] })).text, /use web/);
   const food = await run('shops', { kind: 'food', items: [{ query: 'biryani' }] });
   assert.match(food.text, /own past orders/);
   assert.equal(drawn(food).as, 'split');
@@ -195,11 +206,10 @@ test('“tell me when” is kept until they say stop, and isn’t when the budge
 });
 test('a notification they tap uses the current budget and the payments behind it', () => {
   const open = (about: string) => openerIn(world(), NOW, about, 'A title', 'A body');
-  const { proof, title, note, here } = open('budget-food');
-  assert.deepEqual([proof.length, title, here], [20, '₹840 left for food till 31 December', undefined]);
+  const { proof, title, note } = open('budget-food');
+  assert.deepEqual([proof.length, title], [20, '₹840 left for food till 31 December']);
   assert.doesNotMatch(note, /A body/);
   assert.deepEqual(open('tell-2026-12-3000-food').proof, proof);
   assert.ok(open('debit-Video streaming-2026-12-27').proof.length >= 1);
-  assert.deepEqual([open('bill-SBI Card 82-2027-01-05').here, open('costs-short:x-2026-12').here], [true, true], 'a balance or a bill is only said by the phone');
   assert.deepEqual(open('month-sweep-2026-11').proof, []);
 });

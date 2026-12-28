@@ -1,0 +1,111 @@
+/**
+ * npm run judge [tips food ...]. Asks what people ask, through the whole app and server, and a stronger model marks what they
+ * would read. Invented people only. LABEL names the report, LANES sets how many talks go at once,
+ * and JUDGE=off only prints the answers with what they rest on.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import type { Card, Request, Turn } from '../src/ai/agent/types.ts';
+import { talks } from './judgeCases.ts';
+
+type Person = { who: string; saved: Record<string, string> };
+type Told = { q: string; read: string; evidence: string; ms: number; by: string; missing: string[] };
+const MARKS = ['answers', 'clear', 'true', 'useful', 'voice'] as const;
+type Marks = Record<(typeof MARKS)[number], number> & { why: string };
+const url = (process.env.EXPO_PUBLIC_COACH_URL || 'http://localhost:8787').replace(/\/+$/, '');
+
+async function conversation(key: string, person: Person): Promise<Told[]> {
+  const stubs: Record<string, string> = {
+    'react-native': 'export const AppState = {addEventListener: () => ({remove(){}})}',
+    '@react-native-async-storage/async-storage': 'export default {getItem: async k => globalThis.disk[k] ?? null, setItem: async () => {}, removeItem: async () => {}}',
+    'expo/fetch': 'export const fetch = globalThis.fetch',
+    '../voice/audio': 'export const playMp3 = undefined, uploadPart = undefined',
+    './phoneVoice.ts': 'export const phoneVoice = {}',
+  };
+  if (!JSON.parse(person.saved.spendiq).state.demo) throw new Error('Only invented people are allowed');
+  Object.assign(globalThis, { disk: person.saved });
+  registerHooks({ resolve: (name, context, next) => (Object.hasOwn(stubs, name) ? { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true } : next(name, context)) });
+  process.env.EXPO_PUBLIC_COACH_URL = url;
+  process.env.EXPO_PUBLIC_QUIET = '1';
+  const { agentFor, newTalk } = await import('../src/ai/agent/run.ts');
+  const { world } = await import('../src/state/did.ts');
+  const { now } = await import('../src/state/store.ts');
+  const { leadingText, wordsFor } = await import('../src/i18n/screen.ts');
+  await new Promise((go) => setImmediate(go));
+  const talk = newTalk();
+  const ask = agentFor({ talk, lang: 'en-IN', ai: true });
+  const picture = (c: Card, lang: Turn['lang']): string => {
+    if (c.is === 'answer') return [c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? [])].filter(Boolean).join(' | ');
+    if (c.is === 'done') return `${c.line} ${c.tap ? '[Button: one tap does it]' : '[Undo]'}`;
+    if (c.is === 'web') return `Pages: ${c.found.map((p) => p.site).join(', ')}`;
+    if (c.is === 'shops') return `Prices from ${[c.result.recommendation, ...c.result.others].map((o) => o?.shop).filter(Boolean).join(', ')}`;
+    return `Chart (${c.drawn.as}): ${leadingText(c.drawn, lang)} ${wordsFor(c.drawn, world(), now(), lang).lead}`;
+  };
+  // What the chat keeps for later is cut short, and an answer may rest on what was cut.
+  const send = globalThis.fetch;
+  let had: Request['steps'] = [];
+  globalThis.fetch = (input, init) => { if (String(input).endsWith('/v1/agent')) had = (JSON.parse(String(init?.body)) as Request).steps; return send(input, init); };
+  const out: Told[] = [];
+  for (const { q, facts = [] } of talks[key].asks) {
+    had = [];
+    const start = performance.now();
+    const turn = await ask(q, { working() {} }, new AbortController().signal);
+    if (!turn) throw new Error('Stopped');
+    const pictures = turn.cards.map((c) => picture(c, turn.lang)).join('\n');
+    const read = [turn.say, pictures, turn.next?.length ? `Suggested next: ${turn.next.join(' / ')}` : ''].filter(Boolean).join('\n\n');
+    const saw = (had.length ? had.flatMap((x) => x.results) : talk.saw.get(turn.id) ?? []).map((r) => r.text).join('\n');
+    const all = read.replace(/\*/g, '');
+    out.push({ q, read, evidence: `${JSON.stringify(talk.month?.made ?? {})}\n${saw}`, ms: Math.round(performance.now() - start), by: turn.by, missing: facts.filter((any) => !any.some((x) => all.includes(x))).map((x) => x[0]) });
+  }
+  return out;
+}
+
+const JUDGE = `You mark the answers of a money assistant on a phone in India, as a demanding product judge would. For each turn you get what the person asked, exactly what they read in answer (words first, then what a chart shows) and the evidence the assistant had. Tags such as person_1 are names hidden from the assistant, and the screen shows the real ones.
+Give each mark from 1 to 5, where 5 is what the best assistant in the world would give, 4 is good, 3 is passable, 2 is confusing or thin, 1 is wrong or useless.
+answers: every part of the question is answered, directly and first. A question with two parts needs both.
+clear: understood in one quick reading by somebody who isn't good with money. Marks go down for cryptic lines, unexplained figures, several numbers that compete, needless repetition, jargon and too much text.
+true: everything it says follows from the evidence or common knowledge. A wrong or invented figure is 1.
+useful: it says the one or two things that matter for this person, with their own figures, and what they could do. Empty advice is 2.
+voice: the person's own language and script, warm, respectful, no scolding, no bank talk.
+why: one short sentence with the largest fault, or "Good".`;
+
+async function mark(key: string, told: Told[]): Promise<Marks[]> {
+  if (process.env.JUDGE === 'off') return told.map((t) => { console.log(`\n## ${key}: ${t.q}\n${t.by} ${t.ms} ms\n${t.read}\n--\n${t.evidence.slice(t.evidence.indexOf('\n') + 1)}`); return { answers: 0, clear: 0, true: 0, useful: 0, voice: 0, why: '' }; });
+  const { Codex } = await import('../../server/dev/codex.ts');
+  const judge = new Codex(process.env.JUDGE || 'gpt-6.3-astra', 'medium');
+  const shape = { type: 'object', additionalProperties: false, required: ['turns'], properties: { turns: { type: 'array', minItems: told.length, maxItems: told.length, items: {
+    type: 'object', additionalProperties: false, required: [...MARKS, 'why'], properties: { ...Object.fromEntries(MARKS.map((m) => [m, { type: 'integer', enum: [1, 2, 3, 4, 5] }])), why: { type: 'string' } },
+  } } } };
+  const text = `${JUDGE}\n\n${told.map((t, i) => `<turn number="${i + 1}">\n<asked>${t.q}</asked>\n<read>\n${t.read}\n</read>\n<evidence>\n${t.evidence.slice(0, 14_000)}\n</evidence>\n</turn>`).join('\n')}`;
+  try { return (JSON.parse(await judge.ask([{ type: 'text', text }], shape, 150_000)) as { turns: Marks[] }).turns; } finally { judge.close(); }
+}
+
+async function main() {
+  const keys = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(talks);
+  const people: Person[] = JSON.parse(readFileSync('public/dev/people.json', 'utf8'));
+  const queue = [...keys];
+  const done = new Map<string, { told: Told[]; marks: Marks[] }>();
+  const lane = async () => {
+    for (let key; (key = queue.shift());) {
+      const worker = new Worker(new URL(import.meta.url), { workerData: { key, person: people.find((p) => p.who.startsWith(talks[key!].who)) } });
+      try {
+        const told = await new Promise<Told[]>((resolve, reject) => { worker.once('message', resolve).once('error', reject); });
+        done.set(key, { told, marks: await mark(key, told) });
+        console.log(key, done.get(key)!.marks.map((m, i) => `${MARKS.map((x) => m[x]).join('')}${told[i].missing.length ? ` missing ${told[i].missing}` : ''}`).join('  '));
+      } catch (e) { console.log(key, 'failed:', (e as Error).message); } finally { await worker.terminate(); }
+    }
+  };
+  await Promise.all(Array.from({ length: Number(process.env.LANES ?? 3) }, lane));
+  const rows = keys.flatMap((k) => { const x = done.get(k); return x ? x.told.map((t, i) => ({ k, ...t, m: x.marks[i] })) : []; });
+  const mean = (f: (r: (typeof rows)[number]) => number) => (rows.reduce((n, r) => n + f(r), 0) / rows.length).toFixed(2);
+  const good = rows.filter((r) => MARKS.every((x) => r.m[x] >= 4) && !r.missing.length).length;
+  const times = rows.map((r) => r.ms).sort((a, b) => a - b);
+  const summary = `${rows.length} answers. ${MARKS.map((x) => `${x} ${mean((r) => r.m[x])}`).join(', ')}. Good on every mark: ${good} of ${rows.length}. Middle ${times[times.length >> 1]} ms, slowest ${times.at(-1)} ms.`;
+  mkdirSync('sim/out', { recursive: true });
+  const file = `sim/out/judge-${process.env.LABEL ?? Date.now()}.md`;
+  writeFileSync(file, `# Judged\n\n${summary}\n\n${rows.map((r) => `## ${r.k}: ${r.q}\n\n${MARKS.map((x) => `${x} ${r.m[x]}`).join(', ')} · ${r.by} · ${r.ms} ms${r.missing.length ? ` · missing ${r.missing}` : ''}\n\n**${r.m.why}**\n\n${r.read.split('\n').map((x) => `> ${x}`).join('\n')}`).join('\n\n')}\n`);
+  console.log(summary, file);
+}
+if (isMainThread) await main();
+else parentPort!.postMessage(await conversation(workerData.key, workerData.person));

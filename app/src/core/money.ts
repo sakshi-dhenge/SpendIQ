@@ -142,12 +142,6 @@ export function coverFor(id: string, cats: Category[], spends: Spend[], now: Dat
   return from && from.left >= amount ? { from: from.c, to, amount } : undefined;
 }
 
-/** Positive means under an even daily pace, measured to the end of yesterday. */
-export function paceGap(state: BudgetState, now: Date) {
-  const total = daysInMonth(now);
-  return Math.round((state.limit * (total - state.daysToGo)) / total) - state.spent;
-}
-
 /** Cumulative spend at the end of each day so far, starting from zero. */
 export function cumulative(cats: Category[], spends: Spend[], now: Date): number[] {
   const last = now.getDate();
@@ -317,12 +311,6 @@ export const onlyMail = (s: Payment) => mailId(s) && !s.matchedIds?.some((id) =>
 
 /** The Gmail ids of the emails that told of it. */
 export const mailIds = (s: Payment) => [s.id, ...(s.matchedIds ?? []).map((id) => id.replace(/^sms:/, ''))].filter((id) => id.startsWith('mail-')).map((id) => id.slice(5));
-
-/** Whether these words name a shop or a person that only an email told of. Then they stay on this phone. */
-export function namesFromMail(said: string, spends: Spend[]): boolean {
-  const others = new Set(spends.filter((s) => !fromMail(s)).map(brand));
-  return spends.some((s) => fromMail(s) && !others.has(brand(s)) && brand(s) !== 'unknownpayee' && [s.merchant, s.place?.name].some((n) => n && said.includes(n)));
-}
 
 /** What they told us on the card before paying exactly that. `told` holds only this visit to the shop: an equal amount from any other time may be another purchase. */
 export const toldFor = (paid: Spend, told: Payment[]) =>

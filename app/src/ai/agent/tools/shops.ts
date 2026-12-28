@@ -8,6 +8,7 @@ import { itemText, productName } from '../../../i18n/shopping.ts';
 import { shopFacts, shopPage } from '../../../features/shopFacts.ts';
 import { coach } from '../../../services/coach.ts';
 import { maskWords, newNames } from '../../names.ts';
+import { colours, products, qualifiers } from '../../../core/shopJob.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { lookCard } from './look.ts';
 
@@ -27,6 +28,9 @@ function food(ctx: ToolCtx): Made {
   return { ...made, say: agentCopy[lang].food.say };
 }
 
+/** Our server asks the shops for these words only, so that a name or an address can never reach one. */
+const canAsk = (query: string) => { const words = query.toLowerCase().trim().split(/\s+/); return words.at(-1)! in products && words.slice(0, -1).every((w) => qualifiers.includes(w)); };
+
 const inRupees = (paise: number) => rupees(Math.round(paise / 100));
 const offerText = (o: ShopOffer) => {
   const cost = o.total ?? o.goods;
@@ -41,9 +45,11 @@ export const shops: Tool = {
     const { l, lang } = ctx;
     const hidden = a.items.find((x) => maskWords(x.query, l.spends, newNames()) !== x.query.normalize('NFC'));
     if (hidden) return failed('Name the product only, in English, with nobody in it.');
+    const other = a.items.filter((x) => !canAsk(x.query));
+    if (other.length) return failed(`No price was read. The shops here can only be asked for ${Object.keys(products).join(', ')}. For "${other[0].query}" use web, with the product and "price India". Name the page and its date, and say prices change.`);
     const job: ShopJob = {
       kind: a.items.length > 1 ? 'compare_basket' : 'find_product',
-      items: a.items.map((x) => ({ query: x.query.toLowerCase().trim(), ...(x.size && { size: x.size }), ...(x.colour && { colour: x.colour.toLowerCase() }), ...(x.amount && x.unit && { pack: { amount: x.amount, unit: x.unit } }) })),
+      items: a.items.map((x) => ({ query: x.query.toLowerCase().trim(), ...(x.size && { size: x.size }), ...(x.colour && x.colour.toLowerCase() in colours && { colour: x.colour.toLowerCase() }), ...(x.amount && x.unit && { pack: { amount: x.amount, unit: x.unit } }) })),
       ...(a.limit && { limit: { paise: a.limit * 100, inclusive: true } }),
     };
     const result = await coach.shop({ kind: 'job', job }, lang, shopFacts(job.kind));
