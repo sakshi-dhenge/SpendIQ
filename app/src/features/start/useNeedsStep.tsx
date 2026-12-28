@@ -15,7 +15,7 @@ import { usePermissions } from './usePermissions.ts';
 import type { StepView } from './view.ts';
 
 type Need = Exclude<GuardPermission, 'messages' | 'microphone'>;
-const ICONS: Record<Need, IconName> = { usage: 'phone', live: 'layers', overlay: 'layers', notifications: 'message' };
+const ICONS: Record<Need, IconName> = { usage: 'phone', live: 'over', overlay: 'over', notifications: 'bell' };
 
 /** The last step: what the phone has to allow before today's money can show over a shopping app. */
 export function useNeedsStep({ done }: { done: () => void }): StepView {
@@ -50,7 +50,7 @@ export function useNeedsStep({ done }: { done: () => void }): StepView {
             return (
               <Row
                 key={id} first={!i} icon={ICONS[id]} title={title} note={note} label={`${on ? say.allowedLabel(title) : say.allowLabel(title)}. ${note}`}
-                onPress={on ? undefined : () => void allow(id)} right={on ? <Icon name="check" size={20} color={c.saved} weight={2} /> : undefined} />
+                onPress={on ? undefined : () => void allow(id)} right={on ? <Icon name="check" size={20} color={c.saved} /> : undefined} />
             );
           })}
         </Panel>

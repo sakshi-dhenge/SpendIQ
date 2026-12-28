@@ -35,7 +35,7 @@ export function Choices({ options, value, label, onPick }: { options: Option[]; 
             const on = o.id === value;
             return (
               <Tap key={o.id} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} onPress={() => onPick(o.id)} style={{ width: each, height: HIGH, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                {o.icon === 'other' ? <Badge icon="more" /> : <CategoryBadge icon={o.icon} />}
+                <CategoryBadge icon={o.icon} />
                 <T size="tiny" numberOfLines={1} w={on ? 's' : 'm'} color={on ? c.ink : c.sub} style={{ maxWidth: each - 4 }}>{o.name}</T>
               </Tap>
             );

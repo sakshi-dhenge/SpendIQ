@@ -157,7 +157,7 @@ function Mover({ name, note, amount, aside, was, loose, once, move }: {
       </Unfold>
       <Unfold open={moved}>
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 12 }}>
-          <Icon name="check" size={18} color={c.saved} weight={2} />
+          <Icon name="check" size={18} color={c.saved} />
           <T size="small" color={c.saved} style={{ flex: 1 }}>{once && target ? say.sheet.once(target) : say.move.done(name, target)}</T>
           <Chip label={didCopy[lang].undo} onPress={() => go(was)} />
         </View>

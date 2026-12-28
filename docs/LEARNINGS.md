@@ -21,6 +21,7 @@ holds the reasons.
 | "Too much clutter on the screen." | Before adding something, take something away. |
 | "Audit all the design elements. Look at margins, padding and borders." | One system, written down in [DESIGN.md](DESIGN.md) and checked by a test. Pages take their sizes from it and never add their own. |
 | "The graph bar on Home seems useless. I don't know what to interpret from it." | A picture on Home has to answer the question they came with: what would this purchase leave me? A record of the days gone by belongs on the Calendar. If it needs a sentence to explain it, keep the sentence and drop the picture. |
+| "None of the four options feels useful. What else would I like to see to understand my money?" | We had drawn the same number four ways. Before redrawing, list what the person wants to know and what the screen is missing. Here it was the bank balance and the card bill. |
 | "Not over engineered. The main things should be smooth and work." | Finish the main paths before any rare case. |
 
 ## How we work
@@ -41,6 +42,8 @@ holds the reasons.
 - **One fact, one wording.** The same renewal was certain on Home and only likely on its own page.
 - **Count before you clean.** "It feels inconsistent" became a list once we counted: 41 corner sizes and four left edges. The
   same count is now a test, so it can't creep back.
+- **Undo takes back one change, never the whole month.** Ours put back a saved copy, which also threw away a payment that came in
+  meanwhile. Reverse only what that tap did.
 - **Look for the same thing done twice.** Home had two microphones and three ways to undo. Each was fine alone.
 - **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
 - **Say what is not done.** "Tested on the web" and "tested on a phone" are different claims.

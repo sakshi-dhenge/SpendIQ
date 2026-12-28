@@ -52,7 +52,7 @@ export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false, 
       <Animated.View style={[{ height: SMALL, borderRadius: SMALL / 2, backgroundColor: night.bg, overflow: 'hidden', alignItems: 'center' }, shell]}>
         <Animated.View style={[{ position: 'absolute', width: WIDE, height: SMALL, paddingHorizontal: EDGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, full]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Icon name={data.icon === 'other' ? 'target' : data.icon} size={ICON} color={tone} weight={2} />
+            <Icon name={data.icon} size={ICON} color={tone} />
             {a ? <T size="small" w="s" color="#fff" numberOfLines={1}>{a}</T> : null}
           </View>
           <T size="small" w="s" color="#fff" numberOfLines={1}>{b}</T>

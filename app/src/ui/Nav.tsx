@@ -8,6 +8,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { Fade } from './Fade.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { feedback, T, Tap, useReducedMotion } from './kit.tsx';
+import { Solid, type SolidName } from './Solid.tsx';
 import { c } from './tokens.ts';
 
 /** How long one page takes to become the next. */
@@ -16,11 +17,11 @@ export const MOVE = 210;
 const HALF = 2;
 const MIC = 54;
 
-const TABS: { name: string; href: Href; label: keyof ScreenCopy['tabs']; icon: IconName }[] = [
-  { name: 'index', href: '/', label: 'home', icon: 'home' },
-  { name: 'calendar', href: '/calendar', label: 'calendar', icon: 'calendar' },
-  { name: 'goal', href: '/goal', label: 'goals', icon: 'target' },
-  { name: 'more', href: '/more', label: 'more', icon: 'more' },
+const TABS: { name: string; href: Href; label: keyof ScreenCopy['tabs']; icon: IconName; on: SolidName }[] = [
+  { name: 'index', href: '/', label: 'home', icon: 'home', on: 'tab_home' },
+  { name: 'calendar', href: '/calendar', label: 'calendar', icon: 'calendar', on: 'tab_calendar' },
+  { name: 'goal', href: '/goal', label: 'goals', icon: 'target', on: 'tab_goal' },
+  { name: 'more', href: '/more', label: 'more', icon: 'more', on: 'tab_more' },
 ];
 
 /** The page's own picture settles into place when it is chosen. */
@@ -44,7 +45,7 @@ export function Nav({ at }: { at: string }) {
     const on = t.name === at;
     return (
       <Tap key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); router.navigate(t.href); }} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-        <Settle on={on}><Icon name={t.icon} size={24} color={on ? c.ink : c.sub} weight={on ? 1.9 : 1.65} /></Settle>
+        <Settle on={on}>{on ? <Solid name={t.on} size={24} color={c.ink} on={c.page} /> : <Icon name={t.icon} size={24} color={c.sub} />}</Settle>
         <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={1} maxFontSizeMultiplier={1.1} >{copy.tabs[t.label]}</T>
       </Tap>
     );

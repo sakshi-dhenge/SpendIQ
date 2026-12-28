@@ -27,7 +27,7 @@ import { c } from '../ui/tokens.ts';
 import { Unfold } from '../ui/Unfold.tsx';
 
 const WAYS: { kind: DocumentKind; icon: IconName }[] = [
-  { kind: 'statement', icon: 'upload' },
+  { kind: 'statement', icon: 'file' },
   { kind: 'upi_lite', icon: 'image' },
   { kind: 'receipt', icon: 'camera' },
 ];

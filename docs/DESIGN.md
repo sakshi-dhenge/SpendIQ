@@ -16,7 +16,7 @@ label that needs a thought is the wrong label.) The rest of this page follows fr
 | Round ends | It can be pressed | A round shape that does nothing |
 | A soft corner | It holds things | A card that looks like a button |
 | A white capsule or circle on a line or a grey ground | It can be taken hold of and moved | |
-| Arrow to the right | Opens another page | An arrow on a row that only tells |
+| Arrow to the right | Opens its own page or sheet | An arrow on a row that only tells |
 | Arrow down | Opens right here | |
 | Words on a button | Does exactly that, now | "OK", "Submit", or a label that promises more than we do |
 | No mark at all | It only tells | |
@@ -67,7 +67,16 @@ Seven sizes, all from `T`. A page never sets its own.
 | `hero` | 48 / 56 | The one number of a page (72 on Home) |
 
 Three weights: regular for reading, medium for names, semibold for amounts and titles. Devanagari gets more height inside
-`T`, so never use a bare `Text`. In a column, amounts use digits of one width (`COLUMN`).
+`T`, so never use a bare `Text`. In a column, amounts use digits of one width (`COLUMN`). Big sizes are set a little tighter
+(1.2 at `hero`, 0.6 at `title`), reading sizes not at all, because tight small text is hard to read.
+
+## Icons
+
+- **Outline is something to press.** Every outline is 1.6 thick on the screen at any size, so a small icon never looks fainter
+  than a large one beside it. `Icon` works this out, and a page can't set its own.
+- **Filled is a picture or where you are.** A budget, a kind of spending, and the tab that is open now.
+- **One drawing, one meaning.** The paper plane sends, the folded page adds a file, three lines are More, three dots are Other.
+  A card about one budget wears that budget's picture.
 
 ## The pieces
 

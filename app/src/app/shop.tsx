@@ -173,7 +173,7 @@ export default function Shop() {
             ) : (
               <>
                 <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 4 }}>
-                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#e4f3ea', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={26} color={khaana.green} weight={2.25} /></View>
+                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#e4f3ea', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={26} color={khaana.green} /></View>
                   <T w="s" size="h1" color={khaana.ink}>{p.placed}</T>
                   <T color={khaana.sub}>{p.arriving(slowest)}</T>
                 </View>

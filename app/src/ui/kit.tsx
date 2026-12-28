@@ -17,13 +17,13 @@ export type Size = 'hero' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
  * a card, what leads a card, reading and rows, what explains a row, and the marks of a chart. Lines stand on a grid of 4.
  */
 const SIZES: Record<Size, { fontSize: number; lineHeight: number; letterSpacing: number }> = {
-  hero: { fontSize: 48, lineHeight: 56, letterSpacing: -1.8 },
-  title: { fontSize: 32, lineHeight: 40, letterSpacing: -1 },
-  h1: { fontSize: 24, lineHeight: 32, letterSpacing: -0.6 },
-  big: { fontSize: 18, lineHeight: 24, letterSpacing: -0.35 },
-  body: { fontSize: 16, lineHeight: 24, letterSpacing: -0.1 },
+  hero: { fontSize: 48, lineHeight: 56, letterSpacing: -1.2 },
+  title: { fontSize: 32, lineHeight: 40, letterSpacing: -0.6 },
+  h1: { fontSize: 24, lineHeight: 32, letterSpacing: -0.35 },
+  big: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
+  body: { fontSize: 16, lineHeight: 24, letterSpacing: 0 },
   small: { fontSize: 14, lineHeight: 20, letterSpacing: 0 },
-  tiny: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
+  tiny: { fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
 };
 
 /** The type of a field, which can't hold a `T`. */
@@ -205,12 +205,12 @@ export const Whisper = ({ children }: { children: string }) => <OnPage><T size="
 
 const tileOf = (icon: string) => (icon in categoryColour ? categoryColour[icon as CategoryIcon] : categoryColour.other);
 
-/** The tile in front of a row, in its category's colour or grey. An icon with no solid version is drawn as a heavier line. */
-export function Badge({ icon, saved, weight = 2, size = tall.picture }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; weight?: number; size?: number }) {
+/** The tile in front of a row, in its category's colour or grey. An icon with no solid version is drawn as a line. */
+export function Badge({ icon, saved, size = tall.picture }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; size?: number }) {
   const { bg, fg } = saved ? { bg: c.savedSoft, fg: c.saved } : tileOf(icon);
   return (
     <View style={{ width: size, height: size, borderRadius: size / 3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      {isSolid(icon) ? <Solid name={icon} size={Math.round(size * 0.55)} color={fg} on={bg} /> : <Icon name={icon} size={Math.round(size * 0.5)} color={fg} weight={weight} />}
+      {isSolid(icon) ? <Solid name={icon} size={Math.round(size * 0.55)} color={fg} on={bg} /> : <Icon name={icon} size={Math.round(size * 0.5)} color={fg} />}
     </View>
   );
 }
@@ -260,7 +260,7 @@ export function Chip({ label, on, onPress, icon, said, pick, sky }: Press & { on
   const fg = on ? c.page : c.ink;
   return (
     <Tap accessibilityLabel={said} accessibilityRole={pick ? 'radio' : 'button'} accessibilityState={pick ? { selected: !!on, checked: !!on } : undefined} onPress={onPress} hitSlop={4} style={{ minHeight: tall.small, borderRadius: radius.full, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : sky ? c.panel : c.soft }}>
-      {icon ? <Icon name={icon} size={16} color={fg} weight={2} /> : null}
+      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
       <T size="small" w="s" color={fg}>{label}</T>
     </Tap>
   );

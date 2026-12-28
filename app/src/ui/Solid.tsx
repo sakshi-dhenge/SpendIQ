@@ -68,6 +68,14 @@ const S = {
     { d: 'M9.1 9.6a2.95 2.95 0 1 1 4.3 2.6c-.9.5-1.4 1-1.4 2', width: 2, cut: true },
     { d: dot(12, 17.2, 1.25), cut: true },
   ],
+  /** The bar at the bottom, for the page they are on. */
+  tab_home: [
+    { d: 'M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 19z' },
+    { d: 'M12 22.6v-6', width: 4, cut: true },
+  ],
+  tab_calendar: [{ d: 'M8 2.6v3M16 2.6v3', width: 2.2 }, { d: box(2.6, 4, 18.8, 17.6, 2.8) }, { d: 'M6.4 10h11.2', width: 1.7, cut: true }],
+  tab_goal: [{ d: dot(12, 12, 10.4) }, { d: dot(12, 12, 6), width: 1.8, cut: true }, { d: dot(12, 12, 2.1), cut: true }],
+  tab_more: [{ d: 'M4 7h16M4 12h16M4 17h16', width: 2.7 }],
 } satisfies Record<string, Piece[]>;
 
 export type SolidName = keyof typeof S;

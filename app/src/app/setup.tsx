@@ -65,10 +65,10 @@ function Field({ label, value, onChange, unit, hint, rupee = true }: { label: st
 type Need = Exclude<GuardPermission, 'messages'>;
 const NEEDS: { id: Need; icon: IconName }[] = [
   { id: 'usage', icon: 'phone' },
-  { id: 'live', icon: 'layers' },
-  { id: 'overlay', icon: 'layers' },
+  { id: 'live', icon: 'over' },
+  { id: 'overlay', icon: 'over' },
   { id: 'microphone', icon: 'mic' },
-  { id: 'notifications', icon: 'message' },
+  { id: 'notifications', icon: 'bell' },
 ];
 
 function Permissions() {
@@ -89,7 +89,7 @@ function Permissions() {
               key={n.id} first={!i} icon={n.icon} title={title} note={note}
               act={on ? (
                 <Tap accessibilityLabel={t.allowedLabel(title)} disabled={!simulated} onPress={() => void ask(n.id)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Icon name="check" size={16} weight={2} /><T size="small" w="m">{t.allowed}</T>
+                  <Icon name="check" size={16} /><T size="small" w="m">{t.allowed}</T>
                 </Tap>
               ) : <Chip label={t.allow} said={t.allowLabel(title)} onPress={() => void ask(n.id)} />} />
           );

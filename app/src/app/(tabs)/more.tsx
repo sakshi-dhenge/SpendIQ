@@ -69,17 +69,17 @@ export default function More() {
       </Panel>
 
       <Section label={p.month}>
-        <Row first icon="upload" {...say.add} onPress={go('/add')} />
+        <Row first icon="file" {...say.add} onPress={go('/add')} />
         <Row icon="repeat" title={say.repeats} note={due.length ? say.repeatsFound(due.length, monthlyTotal(due)) : say.repeatsNone} onPress={go('/repeats')} />
         <Row icon="groceries" title={jobsCopy[lang].page.title} note={waiting ? say.wishes(waiting) : jobsCopy[lang].page.does} onPress={go('/helper')} />
       </Section>
 
       <Section label={p.how}>
-        <Row first icon="globe" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
-        <Row icon="clock" {...p.pay} onPress={go('/setup?step=2')} />
+        <Row first icon="language" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
+        <Row icon="cash" {...p.pay} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" {...say.permissions} onPress={go('/setup?step=5')} />
-        <Row icon="message" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
+        <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
       </Section>
 
       {/* The sample tools are for looking around, so they wait behind one row. */}

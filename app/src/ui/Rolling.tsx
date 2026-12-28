@@ -7,7 +7,7 @@ import { c, font } from './tokens.ts';
 
 /** How far each glyph of Figtree SemiBold moves the next one, in thousandths of the size. With these, digits can travel without being measured. */
 const ADVANCE: Record<string, number> = { 0: 645, 1: 419, 2: 571, 3: 551, 4: 628, 5: 578, 6: 574, 7: 548, 8: 613, 9: 574, ',': 245, '₹': 609, '-': 411 };
-const TRACK = -0.045;
+const TRACK = -0.03;
 const SPRING = { damping: 22, stiffness: 210, mass: 0.9 };
 
 type Turn = { n: number; down: boolean; glyphs: [string, string] };

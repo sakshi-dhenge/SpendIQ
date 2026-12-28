@@ -8,7 +8,7 @@ import { c, radius, RING, tall } from './tokens.ts';
 /** Chosen or not, for a row that can be ticked. */
 export const Tick = ({ on }: { on: boolean }) => (
   <Animated.View style={{ width: 24, height: 24, borderRadius: radius.full, borderWidth: RING, borderColor: on ? c.ink : c.step, backgroundColor: on ? c.ink : c.page, alignItems: 'center', justifyContent: 'center', transitionProperty: ['backgroundColor', 'borderColor'], transitionDuration: 160 }}>
-    <Animated.View style={{ opacity: on ? 1 : 0, transform: [{ scale: on ? 1 : 0.6 }], transitionProperty: ['opacity', 'transform'], transitionDuration: 180, transitionTimingFunction: 'ease-out' }}><Icon name="check" size={14} color={c.page} weight={2.4} /></Animated.View>
+    <Animated.View style={{ opacity: on ? 1 : 0, transform: [{ scale: on ? 1 : 0.6 }], transitionProperty: ['opacity', 'transform'], transitionDuration: 180, transitionTimingFunction: 'ease-out' }}><Icon name="check" size={14} color={c.page} /></Animated.View>
   </Animated.View>
 );
 
