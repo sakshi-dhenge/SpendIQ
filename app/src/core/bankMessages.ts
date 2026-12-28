@@ -1,5 +1,5 @@
-import { accountIn, byMail } from './banks.ts';
-import { dayKey } from './money.ts';
+import { accountIn, bankFrom, byMail } from './banks.ts';
+import { dayKey, type Payment } from './money.ts';
 import { billerIn, isFinance, knownPayee, mandate, NO_BUDGET, paymentPlace, placeOf, type Purpose } from './merchants.ts';
 import type { Spend } from './types.ts';
 
@@ -57,6 +57,16 @@ const NOT_A_PAYMENT = [
 
 const NUMBER = '([\\d,]*\\d(?:\\.\\d{1,2})?)(?![\\d,]*\\d)';
 export const MONEY = `(?:rs|inr|₹|rupees)(?! \\.\\d)[.:\\s]*${NUMBER}(?:\\s*/-)?`;
+export const FOREIGN = new RegExp(String.raw`\b(usd|eur|gbp|thb|aed|sgd|cad|aud|jpy|hkd|myr|idr|npr|lkr|vnd|sar|qar|chf|cny|krw)\s*${NUMBER}\s+(?:was )?spent\b`, 'i');
+
+/** Keep the original units. A rupee limit on the same alert is not an exchange rate. */
+export function foreignPurchase(line: string) {
+  const m = FOREIGN.exec(line);
+  if (!m || NOT_A_PAYMENT.some((p) => p.test(line))) return;
+  const amount = Number(m[2].replace(/,/g, ''));
+  if (amount > 0) return { amount, currency: m[1].toUpperCase() };
+}
+
 const HARD = 'debited|deducted|withdrawn|spent|charged|dr\\.?(?= from| a\\/c)';
 const SOFT = 'sent|paid|transferred';
 /** Text between an amount and its verb: short, inside one sentence, and with no second amount. */
@@ -110,6 +120,7 @@ function collection(line: string) {
   const instruction = mandate.test(text) || /\b(?:bbps|si|sihub|recurring|bill payment|card payment)\b/.test(text) || /\bpayment\b.*\b(?:mandate\w*|card)\b/.test(text);
   if (instruction && (POSTED.test(text) || ENTRY.test(text)) && !/\breceived\b/.test(text)) return amount;
   const transfer = /\b(?:neft|imps|rtgs)\b/.test(text) && /\bfrom (?:your |a |the )?(?:\w+ ){0,3}(?:account|a\/?c|acct)\b/.test(text);
+  if (/\b(?:lazypay|simpl)\b/.test(text) && /\b(?:bill|repayment|dues)\b/.test(text) && /\b(?:received|collected)\b/.test(text) && paymentPlace(text)?.kind === 'loan') return amount;
   if ((RECEIPT.test(text) || transfer) && /\b(?:received|collected)\b/.test(text) && isFinance(paymentPlace(text)?.kind)) return amount;
 }
 
@@ -160,7 +171,7 @@ export function paidAt(text: string, at: number): string {
   return printedTime(text, at, LATE_DAYS) ?? stamp(new Date(at));
 }
 
-function printedTime(text: string, at: number, days: number) {
+export function printedTime(text: string, at: number, days = LATE_DAYS) {
   const arrived = new Date(at);
   const date = DATES.map((d) => text.match(d)).find(Boolean);
   const p = date?.groups;
@@ -339,7 +350,7 @@ export function moneyText({ from, text }: Message): string | undefined {
 }
 
 /** Money that left the bank, and where to when it was only moved. */
-export function paymentFromMessage({ rowId, from, text, at }: Message): { spend: Spend; moved?: Moved } | undefined {
+export function paymentFromMessage({ rowId, from, text, at }: Message): { spend: Payment; moved?: Moved } | undefined {
   // A shop writes about a payment the bank reports too, unless it came from a balance kept with the shop.
   if (!fromBusiness(from) || (shopFrom(from) && !/\bwallet\b|\bpay balance\b/i.test(text))) return undefined;
   const said = before(before(clean(text), HELP), PITCH);
@@ -358,11 +369,15 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
   if (byMail(from) && who.merchant === 'Unknown payee' && !ref && !DATES.some((d) => d.test(payment))) return undefined;
   const moved = movedTo(alert, who.merchant);
   const account = accountIn(from, said);
+  const when = paidAt(payment, at);
+  // Noon is only a placeholder for a previous day. Keep delivery time for pairing the bank's alerts.
+  const dateOnly = when.endsWith('T12:00:00') && !/\d:\d\d/.test(payment) && when.slice(0, 10) !== dayKey(new Date(at));
   return {
     spend: {
       // The same message read twice gets the same id.
       id: byMail(from) ? `mail-${rowId}` : `sms-${at}-${amount}${rowId ? `-row-${rowId}` : ''}${ref ? `-${ref}` : ''}`,
-      at: paidAt(payment, at),
+      at: when,
+      ...(dateOnly && { deliveredAt: at }),
       ...who,
       amount,
       source: 'sms',
@@ -382,7 +397,10 @@ export function spendFromMessage(message: Message): Spend | undefined {
   return paid?.moved ? undefined : paid?.spend;
 }
 
-export type Refund = { at: number; amount: number; merchant: string; ref?: string; original?: string; /** Told by an email. */ mail?: true };
+const orderIdIn = (text: string) => text.match(/\border\s*(?:id|no\.?|number|#)\s*[:#-]?\s*((?=[a-z\d-]*\d)[a-z\d][a-z\d-]{3,35})\b/i)?.[1].toUpperCase();
+const QUOTED = /["“]([^"”]{3,60})["”]/;
+
+export type Refund = { shop?: true; orderId?: string; item?: string; at: number; amount: number; merchant: string; ref?: string; original?: string; /** Told by an email. */ mail?: true };
 const BACK = /\brefund(?:ed)?\b|\brevers(?:ed|al)\b/;
 const NOT_BACK_YET = /\b(?:initiated|pending|not (?:yet |been )?credited|will|shall|to be|request(?:ed)?|raised|within|failed|otp|excess)\b/;
 const BACK_FROM = [
@@ -402,13 +420,17 @@ export function refundFromMessage({ from, text, at }: Message): Refund | undefin
   const merchant = payeeIn(said, BACK_FROM);
   if (!BACK.test(line)) {
     if (/\b(?:dividends?|salary|payroll|redemption|maturity|interest|cash ?back|debited|credit card)\b/.test(line)) return undefined;
-    if (!/\b(?:credited|received)\b/.test(line) || shopFrom(from) || isFinance(placeOf(merchant)?.kind) || !knownPayee(merchant)) return undefined;
+    // "Received" on a biller's receipt means the biller got paid, not the customer.
+    if (!bankFrom(from) || !/\b(?:credited|received)\b/.test(line) || !/\bfrom\b/.test(line) || isFinance(placeOf(merchant)?.kind) || !knownPayee(merchant)) return undefined;
   }
   const ref = refIn(said);
   const place = placeOf(merchant);
   const original = line.match(/\boriginal (?:transaction|purchase|txn) (?:date|on)\s*:?\s*(.+)/)?.[1];
   const day = original && printedTime(original, at, 60)?.slice(0, 10);
-  return { at, amount, merchant: place?.sure ? place.name : merchant, ...(day && { original: day }), ...(ref && { ref }), ...(byMail(from) && { mail: true as const }) };
+  const orderId = orderIdIn(said);
+  const item = said.match(QUOTED)?.[1];
+  const shop = shopFrom(from);
+  return { at, amount, merchant: shop ?? (place?.sure ? place.name : merchant), ...(shop && { shop: true as const }), ...(orderId && { orderId }), ...(item && { item }), ...(day && { original: day }), ...(ref && { ref }), ...(byMail(from) && { mail: true as const }) };
 }
 
 /** Money that arrived in an account of theirs. With the reference of a payment, it is that same money. */
@@ -422,12 +444,12 @@ export function arrivalFromMessage(message: Message): { ref: string; amount: num
   return ref && amount && /\b(?:credited|received|reversed|reversal)\b/.test(line) && !/\bbeneficiary\b/.test(line) && !NOT_BACK_YET.test(line) ? { ref, amount } : undefined;
 }
 
-export type Order = { shop: string; item: string; amount?: number; at: number };
+export type Order = { shop: string; item?: string; orderId?: string; amount?: number; at: number };
 const ORDERED = /\b(?:placed|received|confirmed|packed|shipped|dispatched|delivered|delivery|arriving|on its way)\b/i;
 const NOT_AN_ORDER = /\b(?:cancel\w*|refund\w*|return\w*|failed|otp|offers?|sale|off)\b/i;
 const THING_ENDS = String.raw`(?=\s+(?:worth|amounting|from|with order|has been|have been|is|was|will|and is|(?:for|of) (?:rs|inr|₹))\b|[(;,]|\.(?:\s|$)|$)`;
 const THINGS = [
-  /["“]([^"”]{3,80})["”]/i,
+  QUOTED,
   /\btickets? for (.+?)(?= (?:at|on)\b|[,.]|$)/i,
   new RegExp(String.raw`\border (?:of|for) (.+?)${THING_ENDS}`, 'i'),
   new RegExp(String.raw`^(?:delivered|shipped|dispatched|out for delivery)\s*:\s*(?:your )?(.+?)${THING_ENDS}`, 'i'),
@@ -442,5 +464,6 @@ export function orderFromMessage({ from, text, at }: Message): Order | undefined
   if (!shop || !fromBusiness(from) || !ORDERED.test(said) || NOT_AN_ORDER.test(said)) return undefined;
   const item = THINGS.map((p) => said.match(p)?.[1].replace(/^\d+ ?x /i, '').trim()).find((x) => x && x.length > 2 && !NOT_A_THING.test(x))?.slice(0, 60).trim();
   const amount = said.toLowerCase().match(new RegExp(MONEY))?.[1];
-  return item ? { shop: shop === 'Swiggy' && /instamart/i.test(said) ? 'Swiggy Instamart' : shop, item, at, ...(amount && { amount: Math.round(Number(amount.replace(/,/g, ''))) }) } : undefined;
+  const orderId = orderIdIn(said);
+  return item || (orderId && amount) ? { shop: shop === 'Swiggy' && /instamart/i.test(said) ? 'Swiggy Instamart' : shop, item, at, ...(orderId && { orderId }), ...(amount && { amount: Math.round(Number(amount.replace(/,/g, ''))) }) } : undefined;
 }

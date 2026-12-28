@@ -1,3 +1,4 @@
+import { hasForeignSpend } from '../../core/accounts.ts';
 import { categoryState, dayKey, type Payment } from '../../core/money.ts';
 import { stateAt } from '../../core/pace.ts';
 import { isUnsorted } from '../../core/where.ts';
@@ -24,6 +25,8 @@ export const month: Rule = {
     const [one, two] = [byThisDay(l, now, 1), byThisDay(l, now, 2)];
     const rows = thisMonth(l, now);
     if (!one || !two || !rows.length) return [];
+    // A price in dollars isn't in any of these sums, so they can't be held against each other.
+    if ([0, 1, 2].some((back) => hasForeignSpend(l.told ?? [], new Date(now.getFullYear(), now.getMonth() - back, 1)))) return [];
     const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const gone = Math.min(1, (now.getDate() - 1 + now.getHours() / 24 + now.getMinutes() / 1440) / days);
     const [mayAdd, mayHaveBeen] = [unsorted(rows), Math.round((unsorted(one) + unsorted(two)) / 2)];

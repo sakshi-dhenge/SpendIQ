@@ -245,6 +245,10 @@ function placeByRule(merchant: string): Place | undefined {
   if (!said) return;
   if (said.startsWith('bank charges ')) return place(source, 'local', false);
   const payment = paymentPlace(said);
+  if (payment?.kind === 'bills' && !payment.sure) {
+    const biller = brandOf(said);
+    if (biller?.kind === 'bills') return place(biller.name, 'bills', true);
+  }
   if (payment) return payment.sure ? payment : place(source, payment.kind, false);
   if (peers.some((p) => p.pattern.test(said))) return place(source, 'local', false);
   const service = serviceFor(said);
@@ -309,4 +313,14 @@ export const countsAsSpent = (s: Spend) => s.source !== 'plan' && s.amount > 0 &
 export function knownPayee(payee: string): { name: string; categoryId: string } | undefined {
   const match = placeOf(payee);
   if (match?.sure) return { name: match.name, categoryId: match.categoryId };
+}
+
+// A company can operate several brands. Only the other alert can identify the shop.
+const TRADES = new Map([
+  ['trent', 'zudio'], ['reliance retail', 'reliance smart'],
+  ['devyani international', 'kfc'], ['devyani', 'kfc'], ['jubilant foodworks', 'dominos'], ['jubilant', 'dominos'],
+]);
+export function operates(company: string, shop: string) {
+  const brand = TRADES.get(plain(company).replace(/ (?:limited|ltd)$/, ''));
+  return !!brand && brand === plain(shop).replace('domino s', 'dominos');
 }

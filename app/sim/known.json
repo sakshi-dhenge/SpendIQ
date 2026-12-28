@@ -1,11 +1,4 @@
 [
-  {"rule": "monthly", "who": "Salaried in Bengaluru", "what": "^2026-11 is", "why": "A Zomato payment is counted twice, and where they use the app a refund of ₹600 goes to a later purchase in December."},
-  {"rule": "once", "who": "Couple with a child", "what": "(Zudio|Trent|Reliance|KFC|Devyani)", "why": "The text names the company and the email the shop, so one payment becomes two rows."},
-  {"rule": "once", "who": "Deep in EMIs", "what": "(Unknown payee|Trent|Zudio|Uber|Rapido|Anna Tiffin)", "why": "Union Bank's text names nobody, and Zudio's names its company, so the email becomes a second row."},
-  {"rule": "separate", "who": "Deep in EMIs", "what": "^Unknown payee", "why": "A card bill paid by UPI from Union Bank names nobody, so it is counted as spending."},
-  {"rule": "detail", "who": "Deep in EMIs", "what": "no item$", "why": "The row of the email has no reference, because the text that has it is a row of its own."},
-  {"rule": "mailOrder", "who": "Deep in EMIs", "what": "Union Bank", "why": "With no name in the text, what is joined depends on which came first."},
   {"rule": "apart", "who": "Deep in EMIs", "what": "to Unknown payee", "why": "LazyPay and Simpl are paid by UPI, and Union Bank's text names nobody, though the lender's own text comes the same day."},
-  {"rule": "monthly", "who": "Deep in EMIs", "what": "^2026-1[01] is", "why": "The same pay-later and card bills are counted as spending."},
-  {"rule": "paths", "who": "Deep in EMIs", "what": "Unknown payee", "why": "₹163 left, came back under the same number, and the text that it left came after the one that it came back. Read day by day, it stays as spent."}
+  {"rule": "monthly", "who": "Deep in EMIs", "what": "^2026-1[01] is", "why": "The same pay-later and card bills are counted as spending."}
 ]

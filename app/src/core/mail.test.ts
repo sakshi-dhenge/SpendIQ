@@ -163,3 +163,9 @@ test('a fee heading or a mandate status in the row before the amount changes wha
   assert.equal(read('NACH debit failed', 'Transaction amount: INR 310', 'Merchant Name: LIC', 'Account number: XX1234'), undefined);
   assert.equal(read('NACH debit successful', 'Transaction amount: INR 310', 'Merchant Name: LIC', 'Account number: XX1234')?.purpose, 'insurance');
 });
+
+test('mail can report a card purchase without any rupee amount', () => {
+  const message = bankMail(mail('icicibank.com', page('USD 9.99 spent using ICICI Bank Card XX8018 on 28-Dec-26 on DEMO APP.')))!;
+  assert.equal(spendFromMessage(message), undefined);
+  assert.deepEqual(toldBy(message).map((r) => [r.kind, r.account, r.currency, r.amount]), [['foreign', 'ICICI 18', 'USD', 9.99]]);
+});

@@ -1,4 +1,4 @@
-import { BANK_FEE, clean, MONEY, type Message } from './bankMessages.ts';
+import { BANK_FEE, clean, FOREIGN, MONEY, type Message } from './bankMessages.ts';
 
 /**
  * A bank's alert email, read into the same three parts as its SMS. Anyone can write a bank's name on an email, so the
@@ -105,7 +105,7 @@ const PLAINLY: [RegExp, string][] = [
 ];
 const plainly = (text: string) => PLAINLY.reduce((t, [said, short]) => t.replace(said, short), text);
 
-const AMOUNT = new RegExp(MONEY, 'i');
+const AMOUNT = new RegExp(MONEY + '|' + FOREIGN.source, 'i');
 /** Where the bank stops telling and starts signing off, warning or selling. */
 const SIGN_OFF = /\b(?:(?:warm |best |kind )?regards|sincerely|(?:if|in case) (?:you|this|the (?:above|transaction))\b.{0,40}\b(?:not|un)|not (?:done|authori[sz]ed|initiated|made) by you|(?:do|please) not (?:reply|share)|please note|never share|this is (?:a|an) (?:system|auto|computer)|for (?:any|more|further) (?:quer|assist|detail|info|clarif)|(?:toll[- ]free|customer care|phone ?banking)|click here|know more|disclaimer|terms (?:and|&) conditions|assuring you|thank(?:s| you) for (?:banking|being|choosing)|(?:download|update) (?:the|our|your)|safe banking|beware)/i;
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountsNow, freeToSave, keptOf, leaving, limitUsed, minimumAdds, paidFrom, remember, toldBy, usualBank } from './accounts.ts';
+import { accountsNow, freeToSave, hasForeignSpend, keptOf, leaving, limitUsed, minimumAdds, paidFrom, remember, toldBy, usualBank } from './accounts.ts';
 import { accountIn } from './banks.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
 import type { Spend, Told } from './types.ts';
@@ -172,4 +172,53 @@ test('two equal credits with different UPI references survive a delayed email an
 test('spent from a card with a bank balance is debit, spent on a card with a limit is credit', () => {
   assert.equal(accountIn('VM-HDFCBK-S', 'Spent Rs.220 From HDFC Bank Card x2234 At SHOP Bal Rs.2900'), 'HDFC');
   assert.equal(accountIn('VM-HDFCBK-S', 'Spent Rs.220 On HDFC Bank Card x2234 At SHOP Avl Limit Rs.2900'), 'HDFC 34');
+});
+
+test('a total offered alongside the minimum is a card bill, a bare total is not', () => {
+  const bill = 'ICICI Bank Credit Card XX8018 Statement is sent to your email. Total of Rs 18,277.00 or minimum of Rs 914.00 is due by 11-DEC-26.';
+  assert.equal(brief(sms('VM-ICICIB-S', bill)), 'bill ICICI 18 18277 2026-12-11 914');
+  assert.equal(brief(sms('VM-ICICIB-S', bill.replace(' or minimum of Rs 914.00', ''))), '');
+});
+
+test('yesterday closes at midnight and today’s balance only includes payments through delivery', () => {
+  const when = '2026-12-06T08:00:00';
+  const old = toldBy(sms('VM-HDFCBK-S', 'Available Bal in HDFC Bank A/c XX4321 as on yesterday:05-DEC-26 is INR 12,345.00', when));
+  const today = toldBy(sms('VM-INDBNK-S', 'Avl Bal in A/c XX3382 as on 06-12-2026 is Rs 1,783.00.', when));
+  const purchases = (bank: string) => [pay(100, '2026-12-05T21:00:00', bank), pay(200, '2026-12-06T00:00:00', bank), pay(300, '2026-12-06T10:00:00', bank)];
+  assert.equal(accountsNow(old, purchases('HDFC'), now).inBank, 11845);
+  assert.equal(accountsNow(today, purchases('Indian Bank'), now).inBank, 1483);
+  for (const date of ['31-11-2026', '07-12-2026']) assert.deepEqual(toldBy(sms('VM-HDFCBK-S', `Avl Bal in A/c XX4321 as on ${date} is Rs 900`, when)), []);
+});
+
+test('a foreign card purchase marks the month even after a bill, without adding foreign units to rupees', () => {
+  const when = '2026-12-13T20:00:00';
+  const bank = (line: string) => sms('VM-ICICIT-S', line, when);
+  const text = 'THB 8,450.00 spent using ICICI Bank Card XX8018 on 13-Dec-26 on AGODA.COM HOTEL RESERVAT.';
+  const facts = toldBy(bank(text));
+  assert.equal(spendFromMessage(bank(text)), undefined);
+  assert.deepEqual(facts.map((r) => [r.kind, r.account, r.amount]), [['foreign', 'ICICI 18', 8450]]);
+  const bill = toldBy(sms('VM-ICICIT-S', 'ICICI Bank Credit Card XX8018 Total due: Rs 19000 Pay by 01-Jan-27', '2026-12-20T10:00:00'));
+  const all = remember(facts, bill);
+  assert.ok(hasForeignSpend(all, now));
+  assert.equal(hasForeignSpend(all, new Date('2026-11-30')), false);
+  assert.equal(accountsNow(all, [], now).onCards, 19000);
+  for (const other of [text.replace('THB', 'INR'), 'OTP: ' + text, text + ' Transaction declined.', text.replace('spent', 'will be spent')]) {
+    assert.equal(hasForeignSpend(toldBy(bank(other)), now), false);
+  }
+});
+
+test('an ATM withdrawal covers later cash told by voice, up to the amount withdrawn', () => {
+  const cash = pay(500, '2026-12-21T08:00:00', 'IDFC First', { merchant: 'ATM cash' });
+  const voice = (amount: number, day: number) => pay(amount, `2026-12-${day}T14:00:00`, undefined, { source: 'voice' });
+  const rows = [voice(300, 24), voice(300, 22), cash, voice(100, 20)];
+  const a = accountsNow(T, rows, now);
+  assert.equal(a.inBank, 19100);
+  assert.deepEqual(paidFrom('IDFC First', a, rows, now).map((s) => s.at), [rows[0].at, cash.at, rows[3].at]);
+  assert.equal(accountsNow(T, [cash, { ...voice(300, 22), account: 'IDFC First' }], now).inBank, 19200);
+});
+
+test('a reversal request counts only when the bank puts the money back', () => {
+  const note = (state: string) => sms('VM-HDFCBK-S', 'Reversal of Rs 420 ' + state + '. UPI Ref 623412345678');
+  assert.equal(brief(note('requested')), '');
+  assert.equal(brief(note('credited to your account')), 'in HDFC 420');
 });

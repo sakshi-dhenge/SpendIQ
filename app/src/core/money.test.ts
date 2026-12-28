@@ -218,3 +218,41 @@ test('two equally close candidates leave a question, and a name learned only fro
   assert.equal(namesFromMail('Paid Ratna Stores', merged), true);
   assert.equal(onlyMail(merged[0]), false);
 });
+
+test('an email can supply a missing payee on the same bank debit, within an hour only', () => {
+  const text = spend({ id: 'sms-1-row-a', account: 'Union Bank', merchant: 'Unknown payee', ref: '123' });
+  const mail = spend({ id: 'mail-b', account: 'Union Bank', merchant: 'Uber', at: '2026-12-25T12:15:00' });
+  for (const pair of [[text, mail], [mail, text]]) {
+    const rows = mergeSpends([], pair).ledger;
+    assert.deepEqual(rows.map((s) => [s.merchant, s.ref]), [['Uber', '123']]);
+    assert.ok(namesFromMail('Paid Uber', rows));
+  }
+  for (const other of [{ account: 'Axis' }, { ref: '456' }, { at: '2026-12-25T16:00:00' }]) {
+    assert.equal(mergeSpends([text], [{ ...mail, ...other }]).ledger.length, 2);
+  }
+});
+
+test('the trading name wins over the company, only with a matching bank, sum and time', () => {
+  for (const [owner, shop] of [['Trent Limited', 'Zudio'], ['Reliance Retail Limited', 'Reliance Smart'], ['Devyani International', 'KFC'], ['Jubilant Foodworks Ltd', 'Domino’s']]) {
+    const text = spend({ id: 'sms-1-row-t', merchant: owner, account: 'SBI Card 12' });
+    const email = spend({ id: 'mail-x', merchant: shop, account: text.account, at: '2026-12-25T11:32:00' });
+    for (const pair of [[text, email], [email, text]]) {
+      assert.deepEqual(mergeSpends([], pair).ledger.map((s) => s.merchant), [shop]);
+    }
+    for (const different of [{ account: 'SBI Card 23' }, { amount: 311 }, { at: '2026-12-25T15:00:00' }]) {
+      assert.equal(mergeSpends([text], [{ ...email, ...different }]).ledger.length, 2);
+    }
+  }
+  const person = spend({ id: 'sms-2-row-t', account: 'SBI', merchant: 'Devyani Joshi' });
+  assert.equal(mergeSpends([person], [{ ...person, id: 'mail-y', merchant: 'KFC' }]).ledger.length, 2);
+});
+
+test('rent told by an email at once and a text hours later is paid once, and two teas a day stay two', () => {
+  const rent = spend({ id: 'mail-r', merchant: 'Kamala Devi', account: 'Kotak', amount: 14000, at: '2026-12-05T10:15:00' });
+  const text = { ...rent, id: 'sms-9-row-r', merchant: 'KAMALA DEVI', ref: '661', at: '2026-12-05T15:21:00' };
+  for (const pair of [[rent, text], [text, rent]]) assert.equal(mergeSpends([], pair).ledger.length, 1);
+  for (const other of [{ amount: 20 }, { merchant: 'Suresh Patil' }, { account: 'Axis' }, { at: '2026-12-06T09:00:00' }]) {
+    const [a, b] = other.amount ? [{ ...rent, ...other }, { ...text, ...other }] : [rent, { ...text, ...other }];
+    assert.equal(mergeSpends([a], [b]).ledger.length, 2, JSON.stringify(other));
+  }
+});

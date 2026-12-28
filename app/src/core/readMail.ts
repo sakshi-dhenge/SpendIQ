@@ -21,7 +21,7 @@ export function troubleOf(e: unknown): Trouble {
 
 const DAY = 86_400_000;
 /** Raise this when emails are read better. What untouched emails had added is then read once more. */
-export const MAIL_READER = 3;
+export const MAIL_READER = 4;
 /** This month and the bill before it. Texts already cover three months. */
 export const FIRST_MAIL_DAYS = 35;
 /**

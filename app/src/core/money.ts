@@ -1,6 +1,6 @@
 export { countsAsSpent } from './merchants.ts';
-import { maybeSame } from './banks.ts';
-import { countsAsSpent, keptApart, knownPayee } from './merchants.ts';
+import { isCard, maybeSame } from './banks.ts';
+import { countsAsSpent, keptApart, knownPayee, operates } from './merchants.ts';
 import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 
@@ -279,7 +279,7 @@ export function weigh(
   };
 }
 
-export type Payment = Spend & { matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
+export type Payment = Spend & { deliveredAt?: number; limitAfter?: number; orderId?: string; matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
 
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
@@ -335,14 +335,21 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
   // A statement often says only the day. Prefer the bank's time, then the earlier of its two alerts.
   const incomingBank = other.source === 'sms' && !other.collection && (keep.source === 'statement' || keep.source === 'sms');
   const hasBank = mailed(keep) || texted(keep);
-  const at = incomingBank && (!hasBank || Date.parse(other.at) < Date.parse(keep.at)) ? other.at : keep.at;
+  const useTime = incomingBank && (keep.collection || !hasBank ||
+    (!other.deliveredAt && (keep.deliveredAt || Date.parse(other.at) < Date.parse(keep.at))));
+  const at = useTime ? other.at : keep.at;
   // Keep what they said or chose. For bank rows prefer a known shop, then a name, then the text over mail.
   const quality = (s: Spend) => name(s) === 'unknownpayee' ? 0 : knownPayee(s.merchant) ? 2 : 1;
-  const better = incomingBank && open && (!hasBank || quality(other) > quality(keep) ||
+  const better = incomingBank && open && !operates(other.merchant, keep.merchant) &&
+    (operates(keep.merchant, other.merchant) || !hasBank || quality(other) > quality(keep) ||
     (quality(other) === quality(keep) && !mailId(other) && !texted(keep)));
   const refunded = keep.refunded ?? other.refunded;
-  return { ...keep, at, ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
+  return { ...keep, at, ...(useTime && (keep.deliveredAt || other.deliveredAt) && { deliveredAt: other.deliveredAt }),
+    ...(bank && other.collection && name(keep) === 'unknownpayee' && { merchant: other.merchant }),
+    ...(incomingBank && keep.collection && { collection: undefined }), ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
     ...(better && { merchant: other.merchant, categoryId: other.categoryId, needsReview: other.needsReview, place: other.place, mailName: mailId(other) && other.merchant !== keep.merchant ? true : undefined }),
+    ...(other.limitAfter !== undefined && { limitAfter: other.limitAfter }),
+    ...(!keep.orderId && other.orderId && { orderId: other.orderId }),
     ...(other.card && { card: true }), ...(other.repeats && { repeats: true }), ...(!keep.item && other.item && { item: other.item }),
     ...(refunded && { refunded, amount: Math.round((paidOf(keep) - refunded.amount) / (keep.shared?.people ?? 1)) }),
     ...(bank && { purpose: other.purpose, categoryId: other.categoryId, place: undefined, needsReview: undefined }) };
@@ -350,6 +357,8 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
 
 /** Minutes an email may come behind the text. */
 const LATE_MAIL = 180;
+/** From here, one text and one email about the same payee, account and day are one payment however late either came: rent isn't paid twice a day. */
+const ONCE_A_DAY = 2000;
 
 // A corporate name may be given in full or by its initials, with or without the final Ltd.
 function initialsOf(merchant: string) {
@@ -366,23 +375,38 @@ function match(a: Payment, b: Payment) {
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
   // Every rule below requires the two rows to be on the same day or within 24 hours.
   if (minutes > 24 * 60) return;
+  // Repeated SMS deliveries have different inbox IDs. A second swipe would change the available credit.
+  if (minutes <= 120 && a.limitAfter !== undefined && a.limitAfter === b.limitAfter && a.account && a.account === b.account &&
+      isCard(a.account) && !a.account.endsWith(' card') && texted(a) && texted(b) && (told(a) || brand(a) === brand(b))) return 'same';
   // A UPI screenshot can show a bank payment too. The same fare hours later is a separate trip.
   if (minutes > 5 && ((a.source === 'upi_lite' && b.account) || (b.source === 'upi_lite' && a.account))) return;
   if (a.account && b.account && !maybeSame(a.account, b.account)) return;
   // The bank's text and its email about one payment mostly come seconds apart. A payment takes one of each, so two equal ones stay two.
   const other = mailId(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
-  if (other && minutes > LATE_MAIL) return;
+  if (other && minutes > LATE_MAIL) {
+    const deliveryGap = Math.abs((a.deliveredAt ?? Date.parse(a.at)) - (b.deliveredAt ?? Date.parse(b.at)));
+    if ((deliveryGap <= LATE_MAIL * 60_000 || paidOf(a) >= ONCE_A_DAY) && a.at.slice(0, 10) === b.at.slice(0, 10) &&
+        a.account && a.account === b.account && brand(a) === brand(b) && name(a) !== 'unknownpayee') return 'echo';
+    return;
+  }
   const x = brand(a), y = brand(b);
   const [p, q] = [a, b].map((s) => knownPayee(s.merchant)?.name);
   const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))) ||
     (p && initialsOf(b.merchant) === p) || (q && initialsOf(a.merchant) === q));
   if (other) {
+    if (a.account && a.account === b.account && minutes <= 60 && (x === 'unknownpayee') !== (y === 'unknownpayee')) return 'echo';
+    if (a.account && b.account && x !== y && x.replace(/ltd$/, 'limited') === y.replace(/ltd$/, 'limited')) return 'echo';
+    if (a.account && b.account && (operates(a.merchant, b.merchant) || operates(b.merchant, a.merchant))) return 'echo';
     if (p && q && p !== q) return;
     if (alike && x !== 'unknownpayee' && (minutes <= 10 || (minutes <= LATE_MAIL && a.account && b.account))) return 'echo';
     // The same amount and hour can belong to two different people.
     return minutes <= 10 || (alike && minutes <= LATE_MAIL) ? 'possible' : undefined;
   }
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
+  const lender = a.collection ? a : b;
+  const debit = a.collection ? b : a;
+  if (sameDay && lender.collection && lender.purpose === 'loan' && debit.source === 'sms' && !debit.collection &&
+      debit.account && name(debit) === 'unknownpayee' && !debit.matchedIds && !lender.matchedIds) return 'same';
   const nearby = minutes <= 120 && (told(a) || told(b));
   const receipt = a.source === 'sms' && b.source === 'sms' && !!a.collection !== !!b.collection && a.purpose === b.purpose && a.purpose;
   if (!sameDay && !nearby && !(receipt && minutes <= 24 * 60)) return;

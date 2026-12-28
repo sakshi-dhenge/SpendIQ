@@ -126,6 +126,7 @@ test('month: each budget against the last two by this day, never a part against 
   silent(ledger([...seen(10), ...seen(11), food(10, 4000, 28), food(11, 4400, 28), food(12, 3000)]), 'month', 'what they spent on the 28th has not come round yet');
   silent(ledger([...past.filter((s) => !s.at.startsWith('2026-10')), food(12, 3000)]), 'month', 'one month is no habit');
   silent(ledger([...past, food(12, 3700)]), 'month', '₹500 less, and only an eighth');
+  silent(ledger([...past, food(12, 3000)], { told: [{ kind: 'foreign', account: 'Axis card 4471', at: `${day(6)}T13:00:00`, amount: 40 }] }), 'month', 'a card was used in another currency, and nobody has priced that yet');
   const unknown = pay(day(11), 'q48120331', 400, { needsReview: true });
   silent(ledger([...past, food(12, 3000), unknown]), 'month', '₹1,200 less, and ₹400 that nobody has sorted could be a third of it');
   assert.equal(found(ledger([...past, food(12, 3000), { ...unknown, amount: 300 }]), 'month').length, 1);
