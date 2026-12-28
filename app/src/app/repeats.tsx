@@ -1,9 +1,9 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { hoursOfWork } from '../core/money.ts';
 import { monthlyTotal, mustPay, standing, upcoming, type Standing, type Upcoming } from '../core/repeats.ts';
-import { Listed, OpenRow, Quiet, Total, Whisper } from '../features/Open.tsx';
 import { ChoicePair, useRenewal, type Choice } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
 import { useRepeatFacts } from '../features/useRepeatFacts.ts';
@@ -12,8 +12,11 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { COLUMN, OnPage, Row, Section, T } from '../ui/kit.tsx';
+import { Chip, COLUMN, OnPage, Panel, Section, T, Whisper } from '../ui/kit.tsx';
+import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
+import { Total } from '../ui/Total.tsx';
+import { Listed } from '../ui/Unfold.tsx';
 
 /** Days until a charge leaves, from when it is worth a decision today. */
 const SOON = 2;
@@ -38,15 +41,16 @@ export default function Repeats() {
   const all = upcoming(spends, t).map((u) => ({ u, now: standing(u, choices) }));
   const live = all.filter((x) => x.now !== 'cancelled');
   const cancelled = all.filter((x) => x.now === 'cancelled');
-  // The one to decide now gets the page's one surface: a charge that can be stopped and leaves within two days, or one they went to cancel.
+  // The one to decide now leads: a charge that can be stopped and leaves within two days, or one they went to cancel.
   const lead = live.find((x) => !mustPay(x.u, profile.rent) && (x.now === 'asking' || (x.now === 'open' && x.u.inDays <= SOON)));
   const list = live.filter((x) => x !== lead);
   const [open, setOpen] = useState<string>();
   const total = monthlyTotal(live.map((x) => x.u));
   return (
     <Screen title={say.title} back>
-      <OnPage>{live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12, profile.monthlyPay > 0 ? oneDecimal(hoursOfWork(total * 12, profile) / 8) : undefined)} /> : <T color={c.onSky}>{say.none}</T>}</OnPage>
-      {lead ? <View style={{ paddingTop: 8 }}><Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /></View> : null}
+      <OnPage>{live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12, profile.monthlyPay > 0 ? oneDecimal(hoursOfWork(total * 12, profile) / 8) : undefined)} /> : null}</OnPage>
+      {live.length ? null : <Panel><Row first title={<T color={c.sub}>{say.none}</T>} onPress={() => router.push('/add')} /></Panel>}
+      {lead ? <Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /> : null}
       {list.length ? (
         <Section>
           <Listed items={list.map(({ u, now }, i) => ({ key: u.key, node: <Line u={u} now={now} first={!i} fixed={!!mustPay(u, profile.rent)} opened={opened[u.key]} open={open === u.key} onOpen={() => setOpen(open === u.key ? undefined : u.key)} /> }))} />
@@ -54,7 +58,7 @@ export default function Repeats() {
       ) : null}
       {cancelled.length ? (
         <Section>
-          <Listed items={cancelled.map(({ u }, i) => ({ key: u.key, node: <Row first={!i} title={u.merchant} note={say.cancelled} right={<Quiet label={say.remind} said={`${say.remind}, ${u.merchant}`} onPress={() => remind(u)} />} /> }))} />
+          <Listed items={cancelled.map(({ u }, i) => ({ key: u.key, node: <Row first={!i} title={u.merchant} note={say.cancelled} act={<Chip label={say.remind} said={`${say.remind}, ${u.merchant}`} onPress={() => remind(u)} />} /> }))} />
         </Section>
       ) : null}
       {live.length ? <Whisper>{say.foot}</Whisper> : null}
@@ -62,7 +66,7 @@ export default function Repeats() {
   );
 }
 
-/** The charge to decide about now, in the colour of the hour, with the same two choices as on Home. */
+/** The charge to decide about now, with the same two choices as on Home. */
 function Leading({ u, now, opened }: { u: Upcoming; now: Standing; opened?: Date }) {
   const { lang, copy } = useCopy();
   const t = coachCopy[lang].cards.debit;
@@ -72,17 +76,10 @@ function Leading({ u, now, opened }: { u: Upcoming; now: Standing; opened?: Date
   const { steps, choices } = useRenewal(u, asking);
   const words = asking ? { title: t.asked, body: t.askedBody } : steps;
   return (
-    <Suggestion>
-      <View style={{ gap: 5, paddingHorizontal: 10 }}>
-        {/* Money leaves within two days: the one place on this page for amber. */}
-        <T size="small" w={u.inDays <= SOON ? 'm' : 'r'} color={u.inDays <= SOON ? c.low : c.sub}>{[when(u), u.every !== 'month' && copy.repeats.every[u.every]].filter(Boolean).join(', ')}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-          <T w="s" style={{ flex: 1, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{u.merchant}</T>
-          <T w="s" style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{rupees(u.amount)}</T>
-        </View>
-        {words ? <View style={{ gap: 2, paddingTop: 2 }}><T w="m">{words.title}</T><T color={c.sub}>{words.body}</T></View> : since(opened) ? <T color={c.sub}>{since(opened)}</T> : null}
-      </View>
-      <ChoicePair lead choices={choices} />
+    <Suggestion
+      why={[when(u), u.every !== 'month' && copy.repeats.every[u.every]].filter(Boolean).join(', ')} soon={u.inDays <= SOON} title={u.merchant} amount={u.amount}
+      body={words ? <View><T w="m">{words.title}</T><T color={c.sub}>{words.body}</T></View> : since(opened)}>
+      <ChoicePair lead={!steps} choices={choices} />
     </Suggestion>
   );
 }
@@ -101,14 +98,14 @@ function Line({ u, now, first, fixed, opened, open, onOpen }: { u: Upcoming; now
   const shown: Choice[] = now === 'kept' && !steps ? choices.slice(1) : choices;
   const soon = u.inDays <= SOON && now !== 'kept';
   const acts = (
-    <View style={{ gap: 10, paddingBottom: 16 }}>
-      {words ? <View style={{ gap: 2 }}><T w="m">{words.title}</T><T size="small" color={c.sub}>{words.body}</T></View> : since(opened) ? <T size="small" color={c.sub}>{since(opened)}</T> : null}
+    <View style={{ gap: 12 }}>
+      {words ? <View><T w="m">{words.title}</T><T size="small" color={c.sub}>{words.body}</T></View> : since(opened) ? <T size="small" color={c.sub}>{since(opened)}</T> : null}
       <ChoicePair choices={shown} />
     </View>
   );
   return (
-    <OpenRow
-      first={first} open={open && !asking} onPress={fixed || asking ? undefined : onOpen}
+    <Row
+      first={first} open={open && !asking} onPress={fixed || asking ? undefined : onOpen} arrow={fixed || asking ? 'room' : 'open'}
       title={u.merchant}
       note={(
         <>
@@ -117,10 +114,8 @@ function Line({ u, now, first, fixed, opened, open, onOpen }: { u: Upcoming; now
           {now === 'kept' ? <T size="small" color={c.sub}>{say.kept}</T> : null}
         </>
       )}
-      // Every amount ends at the same place, whether or not its row can open.
-      right={<T w="m" style={[COLUMN, fixed || asking ? { marginRight: 28 } : null]}>{rupees(u.amount)}</T>}
-      always={asking ? acts : undefined}>
-      {acts}
-    </OpenRow>
+      right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} below={asking ? acts : undefined}>
+      {fixed || asking ? undefined : acts}
+    </Row>
   );
 }

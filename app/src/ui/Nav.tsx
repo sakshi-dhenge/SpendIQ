@@ -14,6 +14,7 @@ import { c } from './tokens.ts';
 export const MOVE = 210;
 /** The microphone sits in the middle, with two pages on each side. */
 const HALF = 2;
+const MIC = 54;
 
 const TABS: { name: string; href: Href; label: keyof ScreenCopy['tabs']; icon: IconName }[] = [
   { name: 'index', href: '/', label: 'home', icon: 'home' },
@@ -44,17 +45,17 @@ export function Nav({ at }: { at: string }) {
     return (
       <Tap key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); router.navigate(t.href); }} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
         <Settle on={on}><Icon name={t.icon} size={24} color={on ? c.ink : c.sub} weight={on ? 1.9 : 1.65} /></Settle>
-        <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 11.5, lineHeight: 15 }}>{copy.tabs[t.label]}</T>
+        <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={1} maxFontSizeMultiplier={1.1} >{copy.tabs[t.label]}</T>
       </Tap>
     );
   };
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.page, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 14), paddingHorizontal: 8 }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.page, paddingTop: 8, paddingBottom: Math.max(inset.bottom, 12), paddingHorizontal: 8 }}>
       <Fade />
       {TABS.slice(0, HALF).map(tab)}
       <View style={{ flex: 1, alignItems: 'center' }}>
-        <Tap accessibilityLabel={copy.askByVoice} onPress={() => router.push('/ask')} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="mic" size={23} color="#fff" />
+        <Tap accessibilityLabel={copy.askByVoice} onPress={() => router.push('/ask')} style={{ width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="mic" size={24} color={c.page} />
         </Tap>
       </View>
       {TABS.slice(HALF).map(tab)}

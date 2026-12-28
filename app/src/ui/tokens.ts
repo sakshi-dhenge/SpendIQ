@@ -2,26 +2,33 @@ import type { CategoryIcon } from '../core/types.ts';
 
 export const c = {
   page: '#ffffff',
-  /** A quiet surface on the white page, for the few things that need one. */
-  card: '#f5f6f8',
   /** Every group of things sits on one of these, over the sky. */
   panel: 'rgba(255,255,255,0.8)',
   /** A quiet button or field, on the sky and on a card. */
   soft: 'rgba(20,22,28,0.06)',
+  /** Around the microphone while someone speaks. */
+  halo: 'rgba(20,22,28,0.12)',
   ink: '#14161c',
   sub: '#5a5e68',
   /** Quiet words straight on the sky, which is darker than a card. */
   onSky: '#20242d',
-  line: '#e6e8ec',
-  /** Hairlines and outlines, which are too thin for `line`. */
+  /** The one hairline. */
   edge: '#d6d9e0',
-  /** Chevrons, and days that haven't come. */
+  /** Arrows and dotted lines, never words: they would be too light to read. */
   faint: '#8a8f99',
   track: '#e2e4e9',
   step: '#d3d6dd',
   saved: '#0a7548',
   savedSoft: '#e2f2ea',
   low: '#8f4d00',
+  /** Amber for ticks, which stand on the sky. */
+  fast: '#a85d00',
+  /** The part of the savings the plan brings by itself, beside the green of what they skipped. */
+  plan: '#9bcfb6',
+  /** The page behind a sheet. */
+  dim: 'rgba(18,24,44,0.3)',
+  /** Under the few things that float: what was just done, and the thumb of a choice. */
+  shade: 'rgba(18,24,44,0.16)',
   /** From a light day to a heavy one. All of them carry black words. */
   heat: ['#daf5e5', '#c8efd8', '#aee5c3', '#8fd9ac', '#68c78f'],
 } as const;
@@ -36,6 +43,8 @@ export const night = {
   /** Something in a list that can be picked. */
   row: '#242927',
   ring: '#333936',
+  /** The edge of the card, over an app that may be black too. */
+  rim: 'rgba(255,255,255,0.1)',
   saved: '#5fd99c',
   savedInk: '#06170e',
   low: '#f0b45c',
@@ -52,6 +61,8 @@ export const night = {
   savedBefore: '#2f7d58',
   lowGone: '#3d2f1a',
 } as const;
+/** What is around the black card and never inside it: the app behind it, dimmed, and the camera hole. */
+export const outside = { veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
 
 export type Tone = Record<keyof typeof night, string>;
 /** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */
@@ -64,6 +75,7 @@ export const air: Tone = {
   button: 'rgba(20,22,28,0.06)',
   row: 'rgba(255,255,255,0.78)',
   ring: '#cfd3db',
+  rim: 'transparent',
   saved: c.saved,
   savedInk: '#ffffff',
   low: '#7a4000',
@@ -94,6 +106,23 @@ export const partColour: Record<string, string> = {
   bills: '#8494aa', people: '#a99f92', health: '#8a938f', fun: '#b3aa8a', cash: '#bcc4bf', local: '#c9cfcc', unsorted: '#dfe3e1',
 };
 
-export const radius = { card: 26, button: 16, icon: 12, night: 34 } as const;
+/**
+ * Every gap, margin and padding is one of 2, 4, 8, 12, 16, 24, 32 and 48 (`design.test.ts` fails otherwise). 4 holds two
+ * parts of one thing together, 8 a label to its card, 12 keeps two things apart, 24 two groups.
+ */
+/** From the side of the screen to a card. */
+export const EDGE = 12;
+/** From the side of a card to what it holds. */
+export const PAD = 16;
+/** Where words start on every page, on a card or straight on the sky. */
+export const TEXT = EDGE + PAD;
+
+/** Round ends are for things to press. A soft corner holds things. */
+export const radius = { full: 999, card: 24, sheet: 32, inner: 16, mark: 8, night: 34 } as const;
+/** An outline: chosen, typed in, or still to come. */
+export const RING = 1.5;
+/** A finger needs 44, so a small button reaches 4 further than it is drawn. */
+export const tall = { button: 52, small: 40, row: 56, picture: 40 } as const;
+
 export const font = { r: 'Figtree_400Regular', m: 'Figtree_500Medium', s: 'Figtree_600SemiBold' } as const;
 export const deva = { r: 'AnekDevanagari_400Regular', m: 'AnekDevanagari_500Medium', s: 'AnekDevanagari_600SemiBold' } as const;

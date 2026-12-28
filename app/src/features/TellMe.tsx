@@ -10,11 +10,11 @@ import { coach } from '../services/coach.ts';
 import type { Said } from '../services/types.ts';
 import { useAbout } from '../state/about.ts';
 import { now, useStore } from '../state/store.ts';
-import { noOutline, T, useReducedMotion } from '../ui/kit.tsx';
+import { Button, Pair, T, typed, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
-import { c, deva, font } from '../ui/tokens.ts';
+import { c, radius, tall } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
-import { AskButton, AskCard, AskRow, AskTitle } from './AskCard.tsx';
+import { AskCard, AskTitle } from './AskCard.tsx';
 
 type Step = { s: 'listen' } | { s: 'think'; heard?: string } | { s: 'type'; note?: string } | { s: 'missed'; heard: string } | { s: 'noted'; ids: string[]; before: { book: Book; goal: Goal; profile: Profile } };
 const live = coach.mode === 'live';
@@ -68,7 +68,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
   const send = () => { if (draft.trim()) take(draft.trim()); };
   // A new goal or salary also went to the main store. That goes back first, because the book listens to it.
   const undo = ({ book, ...main }: { book: Book; goal: Goal; profile: Profile }) => { useStore.setState(main); useAbout.setState({ book }); close(); };
-  const two = (a: [string, () => void], b: [string, () => void]) => <AskRow><AskButton flex={1} label={a[0]} onPress={a[1]} /><AskButton flex={1} label={b[0]} main onPress={b[1]} /></AskRow>;
+  const two = (a: [string, () => void], b: [string, () => void]) => <Pair><Button kind="soft" label={a[0]} onPress={a[1]} /><Button label={b[0]} onPress={b[1]} /></Pair>;
   const quiet = (s: string) => <T size="small" color={c.sub}>{s}</T>;
 
   const noted = step.s === 'noted' ? book.facts.filter((f) => step.ids.includes(idOf(f))) : [];
@@ -79,18 +79,18 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
         <>
           {quiet(step.s === 'think' ? t.thinking : live ? (ear.on ? t.listening : t.thinking) : t.sampleVoice)}
           {/* The sentence they will read is already there, so the card doesn't grow with each word. */}
-          <View style={{ minHeight: 30 }}>{live ? null : <AskTitle>{sample.slice(0, words).join(' ') || ' '}</AskTitle>}</View>
+          <View style={{ minHeight: 24 }}>{live ? null : <AskTitle>{sample.slice(0, words).join(' ') || ' '}</AskTitle>}</View>
           <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 44 }}>
             {width ? <Strip mode={{ m: step.s === 'think' ? 'think' : 'voice' }} width={width} levels={live ? ear.levels : undefined} still={still} light /> : null}
           </View>
-          {step.s === 'think' ? <AskRow><AskButton flex={1} label={t.cancel} onPress={close} /></AskRow> : two([t.type, type], [t.done, live ? ear.finish : () => take(t.sample)])}
+          {step.s === 'think' ? <Button kind="soft" label={t.cancel} onPress={close} /> : two([t.type, type], [t.done, live ? ear.finish : () => take(t.sample)])}
         </>
       ) : step.s === 'noted' ? (
         <Rise still={still}>
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 12 }}>
             {quiet(t.noted)}
             {noted.map((f) => (
-              <View key={idOf(f)} style={{ gap: 6 }}>
+              <View key={idOf(f)} style={{ gap: 4 }}>
                 <AskTitle>{factLine(f, lang, categories)}</AskTitle>
                 <T color={c.sub}>{knowCopy[lang].use[f.key]}</T>
               </View>
@@ -100,7 +100,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
         </Rise>
       ) : step.s === 'missed' ? (
         <Rise still={still}>
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 12 }}>
             <AskTitle>{`“${step.heard}”`}</AskTitle>
             <T color={c.sub}>{t.missed}</T>
             {two([t.cancel, close], [t.type, type])}
@@ -112,7 +112,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
           {step.note ? <T color={c.sub}>{step.note}</T> : null}
           <TextInput
             accessibilityLabel={t.ask} autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} returnKeyType="done" placeholder={t.hint} placeholderTextColor={c.sub} maxLength={160}
-            style={[{ minHeight: 48, borderBottomWidth: 1.5, borderColor: c.step, color: c.ink, fontSize: 18, fontFamily: lang === 'en-IN' ? font.m : deva.m }, noOutline]}
+            style={[typed(lang), { minHeight: tall.button, borderRadius: radius.inner, backgroundColor: c.soft, paddingHorizontal: 16 }]}
           />
           {two(canTalk ? [t.speak, listen] : [t.cancel, close], [t.done, send])}
         </>

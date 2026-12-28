@@ -11,8 +11,9 @@ import { stripHeight } from '../moment/strip.ts';
 import { useDid } from '../state/did.ts';
 import { useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { T } from '../ui/kit.tsx';
+import { Dot, T } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
+import { PAD, radius } from '../ui/tokens.ts';
 import { useTone } from '../ui/tone.ts';
 
 const TICKS = { m: 'left', left: 0, take: 0, slim: false } as const;
@@ -38,7 +39,7 @@ function Budget({ plan, own, still, lang }: { plan: Plan; own: Category; still: 
       <View style={{ height: stripHeight(TICKS) }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width ? <Strip mode={{ ...TICKS, left: (want.amount + left) / total, take: want.amount / total }} width={width} still={still} /> : null}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
         {parts.map((x) => <Key key={x.text} {...x} />)}
       </View>
     </View>
@@ -53,8 +54,8 @@ function Tick({ on, still }: { on: boolean; still: boolean }) {
   return (
     <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
       {/* A dot, not a ring: these are what will change, not boxes to tick. */}
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: tone.sub }} />
-      <Animated.View style={[{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: tone.saved, alignItems: 'center', justifyContent: 'center' }, full]}><Icon name="check" size={15} color={tone.savedInk} /></Animated.View>
+      <Dot color={tone.sub} />
+      <Animated.View style={[{ position: 'absolute', width: 24, height: 24, borderRadius: radius.full, backgroundColor: tone.saved, alignItems: 'center', justifyContent: 'center' }, full]}><Icon name="check" size={15} color={tone.savedInk} /></Animated.View>
     </View>
   );
 }
@@ -76,32 +77,32 @@ export function PlanAnswer({ a, plan, still, lang, children }: { lang: Lang; a: 
   const own = cats.find((c) => c.id === plan.want.categoryId)!;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ marginTop: -8 }} contentContainerStyle={{ gap: short ? 16 : 22, paddingTop: 8, paddingBottom: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ marginTop: -8 }} contentContainerStyle={{ gap: short ? 16 : 24, paddingTop: 8, paddingBottom: 16 }}>
         <Rise still={still}>
-          <T w="s" accessibilityRole="header" accessibilityLiveRegion="polite" color={tone.ink} style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1 }}>{a.headline}</T>
+          <T size="title" w="s" accessibilityRole="header" accessibilityLiveRegion="polite" color={tone.ink}>{a.headline}</T>
         </Rise>
         {plan.steps.length ? <Budget lang={lang} plan={plan} own={own} still={still} /> : null}
         {plan.steps.length ? (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 12 }}>
             {changes.map((s, i) => {
               const line = stepLine(s, cats, lang);
               return (
                 <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
                   <Tick on={!!did && !back} still={still} />
                   <View style={{ flex: 1 }}>
-                    <T w="m" color={tone.ink} style={{ fontSize: 17, lineHeight: 24 }}>{line.title}</T>
-                    <T color={tone.sub} style={{ fontSize: 14, lineHeight: 20 }}>{line.note}</T>
+                    <T w="m" color={tone.ink}>{line.title}</T>
+                    <T size="small" color={tone.sub}>{line.note}</T>
                   </View>
                 </View>
               );
             })}
           </View>
         ) : null}
-        <T color={plan.steps.length ? tone.sub : tone.ink} accessibilityLiveRegion="polite" style={{ fontSize: 16, lineHeight: 24 }}>{back ? say.undone : did ? say.done : a.text}</T>
+        <T color={plan.steps.length ? tone.sub : tone.ink} accessibilityLiveRegion="polite">{back ? say.undone : did ? say.done : a.text}</T>
         {children}
       </ScrollView>
       {plan.steps.length ? (
-        <View style={{ paddingTop: 10 }}>
+        <View style={{ paddingTop: 12, marginHorizontal: -PAD }}>
           {did && !back
             ? <NightButton label={say.undo} onPress={() => { undo(did); setBack(true); }} />
             : <NightButton kind="light" label={plan.steps.length > 1 ? say.doIt : say.keepIt} onPress={() => { setDid(doIt(own.id, plan.steps)); setBack(false); }} />}
@@ -112,5 +113,5 @@ export function PlanAnswer({ a, plan, still, lang, children }: { lang: Lang; a: 
 }
 
 const Key = ({ color, text }: { color: string; text: string }) => (
-  <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}><View style={{ width: 3, height: 12, borderRadius: 1.5, backgroundColor: color }} /><T size="small" color={useTone().sub}>{text}</T></View>
+  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><View style={{ width: 3, height: 12, borderRadius: radius.full, backgroundColor: color }} /><T size="small" color={useTone().sub}>{text}</T></View>
 );

@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { slackAt, stateAt, type MonthPace } from '../core/pace.ts';
 import { feedback, T, useReducedMotion } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { c, radius } from '../ui/tokens.ts';
 
 /** Two for each day. */
 const TICKS = 62;
@@ -14,7 +14,6 @@ const HIGH = 28;
 const FOOT = 26;
 const LABEL = 84;
 const WIDE = 2.2;
-const AXIS = { fontSize: 12.5, lineHeight: 18 } as const;
 
 /** Every tick in one path, so all of them cost the same to draw as one. */
 const ticks = (width: number, top: number) => Array.from({ length: TICKS }, (_, k) => `M${(WIDE / 2 + (k * (width - WIDE)) / (TICKS - 1)).toFixed(2)} ${top}V${FOOT}`).join('');
@@ -146,23 +145,23 @@ export function MonthLine({ pace, words, says, today, day, onRead }: {
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => { const n = Math.max(1, Math.min(Math.ceil(gone * days), (read ?? Math.ceil(gone * days)) + (e.nativeEvent.actionName === 'increment' ? 1 : -1))); x.value = Math.min(gone, n / days); say(n, -1); }}
         style={{ paddingTop: 8, paddingBottom: 8, marginVertical: -8 }}>
-        <T w="s" numberOfLines={2} style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.35 }}>{status}</T>
+        <T size="big" w="s" numberOfLines={2}>{status}</T>
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: HIGH, marginTop: 8 }}>
           {lines ? (
             <>
               <View style={{ position: 'absolute' }}>{drawn(lines.low, c.ink, 0.2)}</View>
               <Window to={dark} width={width}>{drawn(lines.low, c.ink, 0.8)}</Window>
               <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, green]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.saved, 1)}</Window></Animated.View>
-              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, amber]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, '#a85d00', 1)}</Window></Animated.View>
-              <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: -4, width: 2, height: HIGH + 4, borderRadius: 1, backgroundColor: c.ink }, head]} />
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, amber]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.fast, 1)}</Window></Animated.View>
+              <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: -4, width: 2, height: HIGH + 4, borderRadius: radius.full, backgroundColor: c.ink }, head]} />
             </>
           ) : null}
         </View>
         {/* The two ends of the month, and the day the line has come to. */}
-        <View style={{ height: 18, marginTop: 3, flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Animated.View style={first}><T color={c.onSky} style={AXIS}>{day(1)}</T></Animated.View>
-          <Animated.View style={end}><T color={c.onSky} style={AXIS}>{String(days)}</T></Animated.View>
-          {width ? <Animated.View style={[{ position: 'absolute', left: 0, width: LABEL, alignItems: 'center' }, flag]}><T w="s" style={AXIS}>{read ? day(read) : today}</T></Animated.View> : null}
+        <View style={{ height: 24, marginTop: 4, alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Animated.View style={first}><T size="tiny" color={c.onSky}>{day(1)}</T></Animated.View>
+          <Animated.View style={end}><T size="tiny" color={c.onSky}>{String(days)}</T></Animated.View>
+          {width ? <Animated.View style={[{ position: 'absolute', left: 0, width: LABEL, alignItems: 'center' }, flag]}>{/* White with round ends, like everything else that can be taken hold of. */}<View style={{ borderRadius: radius.full, backgroundColor: c.panel, paddingHorizontal: 8, paddingVertical: 4 }}><T size="tiny" w="s">{read ? day(read) : today}</T></View></Animated.View> : null}
         </View>
       </View>
     </GestureDetector>

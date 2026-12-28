@@ -25,9 +25,9 @@ import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, feedback, noOutline, T, Tap, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, Dot, feedback, T, Tap, typed, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
-import { deva, font, night, radius } from '../ui/tokens.ts';
+import { night, PAD, radius, tall as SIZE } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
 import { GoalPicture } from './GoalPicture.tsx';
 import { Places } from './Places.tsx';
@@ -39,7 +39,7 @@ const PILL = { w: Platform.OS === 'web' ? 184 : 126, h: 38 };
 /** A habit is worth hearing now and then. Said every evening, it is only noise. */
 const HABIT_REST = 4 * 86_400_000;
 /** Between the card's parts. */
-const GAP = 14;
+const GAP = 16;
 const SPRING = { damping: 41, stiffness: 420, mass: 1 };
 
 type Step =
@@ -55,7 +55,7 @@ type Step =
   | { s: 'done'; how: 'skip' | 'wait' | 'buy' | 'later'; id: string; intent: Intent; why?: 'planned' | 'felt'; steps?: Change[]; on?: Date };
 
 const Title = ({ children }: { children: string }) => <T w="s" size="h1" color={night.ink}>{children}</T>;
-const Note = ({ children }: { children: string }) => <T color={night.sub} style={{ fontSize: 14, lineHeight: 20 }}>{children}</T>;
+const Note = ({ children }: { children: string }) => <T size="small" color={night.sub}>{children}</T>;
 
 /** Skips the first question when they have already chosen how to enter a purchase. */
 export type MomentStart = 'buy' | 'type';
@@ -263,7 +263,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   useEffect(() => { if (saidLate) useDid.getState().say('late'); }, [saidLate]);
   /** This budget for the month: what it has, and what a purchase would take of that. */
   const ticks = (left: number, take: number, slim: boolean): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
-  const field = { minHeight: 50, borderRadius: radius.button, backgroundColor: night.button, color: night.ink, paddingHorizontal: 16, fontSize: 17, fontFamily: profile.lang === 'en-IN' ? font.m : deva.m } as const;
+  const field = [typed(profile.lang), { minHeight: SIZE.button, borderRadius: radius.inner, backgroundColor: night.button, color: night.ink, paddingHorizontal: PAD }];
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
   const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard(true)} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
 
@@ -286,8 +286,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       <>
         {own.note ? <NoteLines note={own.note} /> : today.plan ? <Note>{copy.enjoyPlan}</Note> : late ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: night.low }} />
-            <T color={night.ink} style={{ flex: 1, fontSize: 14 }}>{late}</T>
+            <Dot size={6} color={night.low} />
+            <T size="small" color={night.ink} style={{ flex: 1 }}>{late}</T>
           </View>
         ) : null}
         {pair(
@@ -311,7 +311,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     below = (
       <>
         {step.note ? <Note>{step.note}</Note> : null}
-        <TextInput autoFocus={!step.note} value={draft} onChangeText={setDraft} onSubmitEditing={() => void say({ kind: 'text', text: draft })} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={[field, noOutline]} returnKeyType="done" />
+        <TextInput autoFocus={!step.note} value={draft} onChangeText={setDraft} onSubmitEditing={() => void say({ kind: 'text', text: draft })} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={field} returnKeyType="done" />
         {pair(
           live && !draft ? <NightButton flex={1} label={copy.speakAgain} icon="mic" onPress={talk} /> : <NightButton flex={1} label={copy.cancel} onPress={leave} />,
           <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => void say({ kind: 'text', text: draft })} />,
@@ -329,7 +329,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     title = <Title>{copy.howMuch}</Title>;
     below = (
       <>
-        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={copy.howMuch} style={[field, noOutline]} onSubmitEditing={go} />
+        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={copy.howMuch} style={field} onSubmitEditing={go} />
         {pair(<NightButton flex={1} label={copy.cancel} onPress={leave} />, <NightButton flex={1.4} label={copy.done} kind="light" onPress={go} />)}
       </>
     );
@@ -342,7 +342,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     line = [
       `${it.item}, ${rupees(it.amount)}`,
       <Tap key="budget" accessibilityLabel={`${named.budget}. ${copy.whichBudget}`} onPress={() => setChoosing((x) => !x)} hitSlop={{ top: 8, bottom: 8, left: 12, right: 8 }} style={{ minHeight: 32, flexDirection: 'row', gap: 2, alignItems: 'center' }}>
-        <T color={night.sub} style={{ fontSize: 14 }}>{named.name}</T>
+        <T size="small" color={night.sub}>{named.name}</T>
         <View style={{ transform: [{ rotate: choosing ? '-90deg' : '90deg' }] }}><Icon name="next" size={14} color={night.sub} /></View>
       </Tap>,
     ];
@@ -353,8 +353,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
           {categories.map((k) => {
             const on = k.id === cat.id;
             return (
-              <Tap key={k.id} accessibilityRole="radio" aria-checked={on} onPress={() => { if (!on) feedback('tick'); coach.hush(); setChoosing(false); setStep({ s: 'weigh', intent: { ...it, categoryId: k.id, confident: true } }); }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? night.ink : night.button, justifyContent: 'center' }}>
-                <T w="m" color={on ? '#111413' : night.ink}>{categoryWords(profile.lang, k).name}</T>
+              <Tap key={k.id} accessibilityRole="radio" aria-checked={on} onPress={() => { if (!on) feedback('tick'); coach.hush(); setChoosing(false); setStep({ s: 'weigh', intent: { ...it, categoryId: k.id, confident: true } }); }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: radius.full, backgroundColor: on ? night.ink : night.button, justifyContent: 'center' }}>
+                <T w="m" color={on ? night.onInk : night.ink}>{categoryWords(profile.lang, k).name}</T>
               </Tap>
             );
           })}
@@ -380,7 +380,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
               <GoalPicture picture={goal.picture} />
               <View style={{ flex: 1 }}>
                 <T color={night.ink}>{a}<T w="s" color={night.saved}>{b}</T>{z}</T>
-                {reason ? <T color={night.sub} numberOfLines={1} style={{ fontSize: 14 }}>{`“${reason}”`}</T> : null}
+                {reason ? <T size="small" color={night.sub} numberOfLines={1}>{`“${reason}”`}</T> : null}
               </View>
             </View>
           ) : null}
@@ -423,7 +423,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       } else {
         if (also) line = [copy.goalHolds(g.saved, goal.target)];
         title = !also ? <Title>{plans.kept.title(keeps)}</Title> : g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : before.daysLeft !== g.daysLeft ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Title>{`${goal.name},`}</Title>
             <Title>{dueDate(g.arrivesOn, t, profile.lang)}</Title>
           </View>
@@ -436,7 +436,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
               label={copy.where} at={also ? 'goal' : 'budget'}
               onPick={(id) => { if (id === 'goal') andAlso('goal', [{ do: 'save', skipId: step.id, from: cat.id, amount: keeps, goal: goal.name }]); else { notAlso(); feedback('tick'); } }}
               places={[
-                { id: 'budget', picture: <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: night.ring, alignItems: 'center', justifyContent: 'center' }}><Icon name={cat.icon} size={21} color={night.ink} /></View>, name: named.name, colour: night.ink, says: copy.stays(left, named) },
+                { id: 'budget', picture: <View style={{ width: 44, height: 44, borderRadius: radius.full, backgroundColor: night.ring, alignItems: 'center', justifyContent: 'center' }}><Icon name={cat.icon} size={21} color={night.ink} /></View>, name: named.name, colour: night.ink, says: copy.stays(left, named) },
                 { id: 'goal', picture: <GoalPicture picture={goal.picture} size={44} />, name: goal.name, colour: night.saved, says: `${copy.sooner(before.daysLeft - sooner.daysLeft, keeps)} ${copy.stays(left - keeps, named)}` },
               ]} />
             {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
@@ -477,7 +477,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     }
   }
   const at = `${step.s}${'why' in step ? step.why : ''}${choosing}`;
-  const inner = full - 40;
+  const inner = full - PAD * 2;
 
   return (
     <ScrollView
@@ -490,15 +490,15 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       style={{ flexGrow: 0, maxHeight: room }}
       contentContainerStyle={{ alignItems: 'center' }}>
       <GestureDetector gesture={swipe}>
-        <Animated.View accessibilityViewIsModal style={[{ backgroundColor: night.bg, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }, shell]}>
+        <Animated.View accessibilityViewIsModal style={[{ backgroundColor: night.bg, overflow: 'hidden', borderWidth: 1, borderColor: night.rim }, shell]}>
           {full ? (
             <Animated.View
               onLayout={(e) => {
-                const h = e.nativeEvent.layout.height + 26;
+                const h = e.nativeEvent.layout.height + 4 + PAD;
                 setMeasured(h);
                 tall.value = reduced || typing ? h : withSpring(h, SPRING);
               }}
-              style={[{ position: 'absolute', top: 6, left: 20, width: full - 40 }, ink]}>
+              style={[{ position: 'absolute', top: 4, left: PAD, width: inner }, ink]}>
               {/* The drawing floats over the room kept for it, so it slides to its next place instead of jumping there. */}
               <View
                 onLayout={(e) => {
@@ -508,8 +508,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
                 }}>
                 <Rise key={`${at}${also ?? ''}`} still={reduced || (step.s === 'done' && !also)}>
                   <View style={{ minHeight: 32, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                    <T color={night.sub} numberOfLines={1} style={{ fontSize: 14, flexShrink: 1 }}>{line[0]}</T>
-                    {typeof line[1] === 'string' ? <T color={night.sub} style={{ fontSize: 14 }}>{line[1]}</T> : line[1]}
+                    <T size="small" color={night.sub} numberOfLines={1} style={{ flexShrink: 1 }}>{line[0]}</T>
+                    {typeof line[1] === 'string' ? <T size="small" color={night.sub}>{line[1]}</T> : line[1]}
                   </View>
                   {title ? <View style={{ marginTop: 8 }}>{title}</View> : null}
                 </Rise>

@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useAppFonts } from '../ui/fonts.ts';
+import { JustDid } from '../features/JustDid.tsx';
 import { NudgeBanner } from '../features/NudgeBanner.tsx';
 import { Stage } from '../features/Stage';
 import { useNudgeTaps } from '../nudges';
@@ -47,6 +48,7 @@ export default function Layout() {
           <Stack.Screen name="payment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="moment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack>
+        <JustDid />
         <NudgeBanner />
       </Stage>
     </GestureHandlerRootView>

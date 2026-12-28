@@ -1,6 +1,6 @@
 import { GestureDetector } from 'react-native-gesture-handler';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,9 +20,10 @@ import { useAbout } from '../../state/about.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
 import { goalIcon } from '../../ui/goalIcon.ts';
-import { Amount, Badge, Button, feedback, OnPage, Row, Section, T, Tap, useDayDrag, useReducedMotion } from '../../ui/kit.tsx';
+import { Amount, Badge, Button, Chip, Dot, feedback, OnPage, Section, T, Tap, useDayDrag, useReducedMotion, Wide } from '../../ui/kit.tsx';
+import { Row } from '../../ui/Row.tsx';
 import { Reveal } from '../../ui/Reveal.tsx';
-import { c } from '../../ui/tokens.ts';
+import { c, EDGE, radius, RING, tall, TEXT } from '../../ui/tokens.ts';
 
 const H = 176;
 /** Room above the line for the date and half its handle. */
@@ -30,8 +31,6 @@ const TOP = 44;
 const KNOB = 32;
 /** The handle stays inside the page's margin, even at the last day. */
 const INSET = KNOB / 2;
-/** The plan's own part of the savings, a quieter green than what they skipped. */
-const PLAN = '#9bcfb6';
 
 /** The extra saving moves in steps of round money, about a twentieth of what the plan already takes. */
 const STEPS = [50, 100, 250, 500, 1000, 2500, 5000, 10_000];
@@ -65,11 +64,11 @@ function Choose() {
   const inset = useSafeAreaInsets();
   return (
     <OnSky tab>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12) + 24, paddingHorizontal: 24, paddingBottom: 28 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12) + 24, paddingHorizontal: TEXT, paddingBottom: 24 }}>
         <Coach {...card} at={at} still={still} />
-        {page ? <View style={{ paddingTop: 28 }}>{page}</View> : null}
+        {page ? <Wide style={{ paddingTop: 24 }}>{page}</Wide> : null}
       </ScrollView>
-      {actions ? <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 30 }}>{actions}</View> : null}
+      {actions ? <View style={{ paddingHorizontal: EDGE, paddingTop: 8, paddingBottom: 32 }}>{actions}</View> : null}
     </OnSky>
   );
 }
@@ -91,22 +90,22 @@ function Progress() {
 
   const source = (colour: string, name: string, note: string, n: number) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colour }} />
+      <Dot color={colour} />
       <T w="m" style={{ flexShrink: 1 }}>{name}</T>
       <T size="small" color={c.sub} style={{ flex: 1 }}>{note}</T>
       <Amount value={n} w="s" />
     </View>
   );
   return (
-    <Screen tab title={goal.name} right={goal.picture ? <GoalPicture picture={goal.picture} size={44} /> : <Badge icon={goalIcon(goal.name)} saved size={44} />}>
+    <Screen tab title={goal.name} right={goal.picture ? <GoalPicture picture={goal.picture} size={48} /> : <Badge icon={goalIcon(goal.name)} saved size={48} />}>
       <OnPage><Projection goal={goal} g={g} t={t} start={start} gone={gone} mine={mine} without={without} /></OnPage>
       <Section label={say.from}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.track, flexDirection: 'row', gap: 2, overflow: 'hidden', marginTop: 12, marginBottom: 6 }}>
-          <View style={{ width: share(g.fromPlan), backgroundColor: PLAN }} />
+        <View style={{ height: 8, borderRadius: radius.full, backgroundColor: c.track, flexDirection: 'row', gap: 2, overflow: 'hidden', marginTop: 12, marginBottom: 4 }}>
+          <View style={{ width: share(g.fromPlan), backgroundColor: c.plan }} />
           <View style={{ width: share(Math.min(g.fromSkips, goal.target - g.fromPlan)), backgroundColor: c.saved, opacity: without ? 0 : 1 }} />
         </View>
-        {source(PLAN, say.plan, say.days(gone), Math.round(g.fromPlan))}
-        <Tap disabled={!mine.length} accessibilityLabel={`${say.skips}, ${rupees(g.fromSkips)}`} onPressIn={() => { feedback('tick'); setWithout(true); }} onPressOut={() => setWithout(false)}>{source(c.saved, say.skips, '', g.fromSkips)}</Tap>
+        {source(c.plan, say.plan, say.days(gone), Math.round(g.fromPlan))}
+        <Tap disabled={!mine.length} accessibilityLabel={`${say.skips}, ${rupees(g.fromSkips)}`} delayLongPress={200} onLongPress={() => { feedback('tick'); setWithout(true); }} onPressOut={() => setWithout(false)}>{source(c.saved, say.skips, '', g.fromSkips)}</Tap>
       </Section>
       <Section label={say.list}>
         {mine.length ? [...mine].reverse().map((s, i) => <Row key={s.id} first={!i} title={itemWords(lang, s.item)} note={dayKey(new Date(s.at)) === dayKey(t) ? copy.today : longDate(new Date(s.at), lang)} right={<T w="s" color={c.saved}>{rupees(s.amount)}</T>} />) : <T color={c.sub} style={{ paddingVertical: 12 }}>{say.listEmpty}</T>}
@@ -124,6 +123,8 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
   const [w, setW] = useState(326);
   /** How many steps more than planned they are trying out. */
   const [more, setMore] = useState(0);
+  // Only tried, never saved, so another page must not find it still there.
+  useFocusEffect(useCallback(() => () => setMore(0), []));
   const plain = goalState(goal, [], t);
   const g = without ? plain : real;
   const plan = dailyPlan(goal);
@@ -188,8 +189,8 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
   return (
     <>
       <View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginLeft: -2 }}>
-          <Amount value={g.saved} w="s" style={{ fontSize: 60, lineHeight: 68, letterSpacing: -2.8 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginLeft: -2 }}>
+          <Amount value={g.saved} size="hero" w="s" />
           <T w="m" color={c.onSky}>{copy.of(goal.target)}</T>
         </View>
         <GestureDetector gesture={pan} touchAction="pan-y">
@@ -202,7 +203,7 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
             onLayout={(e) => setW(e.nativeEvent.layout.width)}
             style={{ height: H, marginTop: 4 }}>
             <View pointerEvents="none">
-              <Svg width={w} height={H} style={{ position: 'absolute' }}><Path d={`M0 ${H - 2}H${w}`} stroke={c.line} strokeWidth={1.5} /></Svg>
+              <Svg width={w} height={H} style={{ position: 'absolute' }}><Path d={`M0 ${H - 2}H${w}`} stroke={c.edge} strokeWidth={1.5} /></Svg>
               {done ? null : (
                 <Animated.View style={[{ position: 'absolute' }, future]}>
                   <Animated.View style={[{ position: 'absolute' }, planShown]}>
@@ -223,7 +224,7 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
               </Reveal>
               {done ? null : (
                 <>
-                  <Animated.View style={[{ position: 'absolute', left: -KNOB / 2, top: ey - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: c.page, borderWidth: 1.5, borderColor: tint, alignItems: 'center', justifyContent: 'center' }, knob]}>
+                  <Animated.View style={[{ position: 'absolute', left: -KNOB / 2, top: ey - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: c.page, borderWidth: RING, borderColor: tint, alignItems: 'center', justifyContent: 'center' }, knob]}>
                     <Svg width={18} height={12}><Path d="M6 2 2 6l4 4M12 2l4 4-4 4" stroke={tint} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
                   </Animated.View>
                   <Animated.View style={[{ position: 'absolute', top: 0, left: 0, width: 90, alignItems: 'center' }, flag]}><T w="s" color={tint}>{dueDate(eta, t, lang)}</T></Animated.View>
@@ -232,21 +233,21 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
             </View>
           </View>
         </GestureDetector>
-        <T size="small" color={c.onSky} style={{ marginTop: 6 }}>{say.started(start)}</T>
+        <T size="small" color={c.onSky} style={{ marginTop: 8 }}>{say.started(start)}</T>
       </View>
       {done ? (
         <View style={{ gap: 16, paddingTop: 8 }}>
-          <View style={{ gap: 2 }}><T w="s" size="h1">{say.done}</T><T color={c.onSky}>{say.doneNote}</T></View>
+          <View><T w="s" size="h1">{say.done}</T><T color={c.onSky}>{say.doneNote}</T></View>
           <Button label={say.next} onPress={() => router.push('/setup?step=4')} />
         </View>
       ) : (
-        <View accessibilityLiveRegion="polite" style={{ paddingTop: 10, minHeight: 104 }}>
-          <T w="s" style={{ fontSize: 22, lineHeight: 29, letterSpacing: -0.5 }}>
-            {extra ? say.sooner(extra, g.daysLeft - days) : say.pace(aMonth, eta)}
+        <View accessibilityLiveRegion="polite" style={{ paddingTop: 12, minHeight: 100, gap: 8 }}>
+          <T size="big" w="s">
+            {extra ? say.sooner(extra, g.daysLeft - days) : say.pace(aMonth, eta, plain.daysLeft - days)}
           </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: tall.small }}>
             <T color={c.onSky} style={{ flex: 1 }}>{extra ? inOrders(extra, usual, say) ?? say.tryAnother : say.drag}</T>
-            {extra ? <Tap onPress={() => setMore(0)} style={{ minHeight: 44, paddingLeft: 12, justifyContent: 'center' }}><T w="s">{say.reset}</T></Tap> : null}
+            {extra ? <Chip label={say.reset} onPress={() => setMore(0)} /> : null}
           </View>
         </View>
       )}

@@ -37,7 +37,7 @@ export function Stage({ children }: { children: ReactNode }) {
           <T w="s" style={{ fontSize: 40, lineHeight: 44, letterSpacing: -1.6 }}>SpendIQ</T>
           <T color={c.sub} style={{ fontSize: 17, lineHeight: 25 }}>{say.tagline}</T>
         </View>
-        <Tap onPress={() => (shopping ? router.replace('/') : router.push('/shop'))} style={{ minHeight: 54, borderRadius: radius.button, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap onPress={() => (shopping ? router.replace('/') : router.push('/shop'))} style={{ minHeight: 54, borderRadius: radius.full, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
           <T w="s" color="#fff" style={{ fontSize: 16 }}>{shopping ? say.back : say.open}</T>
         </Tap>
         <View accessibilityRole="radiogroup" accessibilityLabel={say.label} style={{ gap: 2 }}>

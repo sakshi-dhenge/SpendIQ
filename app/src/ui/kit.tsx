@@ -2,25 +2,32 @@ import * as Haptics from 'expo-haptics';
 import { usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { isLoaded } from 'expo-font';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Children, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion as useReducedAtLaunch, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import type { CategoryIcon } from '../core/types.ts';
+import type { CategoryIcon, Lang } from '../core/types.ts';
 import { rupees } from '../core/format.ts';
 import { Icon, type IconName } from './Icon.tsx';
 import { isSolid, Solid, type SolidName } from './Solid.tsx';
-import { c, categoryColour, deva, font, radius } from './tokens.ts';
+import { c, categoryColour, deva, font, PAD, radius, RING, tall } from './tokens.ts';
 
-type Size = 'hero' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
-const SIZES: Record<Size, TextStyle> = {
-  hero: { fontSize: 48, lineHeight: 54, letterSpacing: -1.8 },
-  title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.8 },
-  h1: { fontSize: 24, lineHeight: 30, letterSpacing: -0.6 },
+export type Size = 'hero' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
+/**
+ * The seven sizes. Each has one job: the page's amount, its name or main sentence, the name of a page behind another or of
+ * a card, what leads a card, reading and rows, what explains a row, and the marks of a chart. Lines stand on a grid of 4.
+ */
+const SIZES: Record<Size, { fontSize: number; lineHeight: number; letterSpacing: number }> = {
+  hero: { fontSize: 48, lineHeight: 56, letterSpacing: -1.8 },
+  title: { fontSize: 32, lineHeight: 40, letterSpacing: -1 },
+  h1: { fontSize: 24, lineHeight: 32, letterSpacing: -0.6 },
   big: { fontSize: 18, lineHeight: 24, letterSpacing: -0.35 },
-  body: { fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
-  small: { fontSize: 14, lineHeight: 19 },
-  tiny: { fontSize: 12, lineHeight: 16 },
+  body: { fontSize: 16, lineHeight: 24, letterSpacing: -0.1 },
+  small: { fontSize: 14, lineHeight: 20, letterSpacing: 0 },
+  tiny: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
 };
+
+/** The type of a field, which can't hold a `T`. */
+export const typed = (lang: Lang, size: Size = 'body', w: 'r' | 'm' | 's' = 'm') => ({ fontFamily: (lang === 'en-IN' ? font : deva)[w], fontSize: SIZES[size].fontSize, color: c.ink, padding: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) });
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 /** An amount or a number with its signs. Inside a Hindi or Marathi sentence it keeps the look it has everywhere else. */
@@ -60,9 +67,6 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...r
     </Text>
   );
 }
-
-/** The field draws its own focus border, so the browser's blue box is switched off. */
-export const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
 /** Known from the first render: dropping an entering animation after it has mounted can leave the view invisible on Android. */
 export function useReducedMotion() {
@@ -169,62 +173,36 @@ export function Tap({ style, children, onPressIn, onPressOut, ...rest }: Pressab
   );
 }
 
-/** The soft white card that every page is made of. What it holds keeps 16 px from its sides. */
+/** The one hairline, above everything in a list but the first. It starts where the words do: `from` is the room its picture takes. */
+export const Hair = ({ from = 0 }: { from?: number }) => <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: from, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: c.edge }} />;
+
+/** The soft white card that every page is made of, for rows. With the room every row has, its first words are as far from the top as from the side. */
 export const Panel = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
-  <View style={[{ backgroundColor: c.panel, borderRadius: radius.card, paddingHorizontal: 16 }, style]}>{children}</View>
+  <View style={[{ backgroundColor: c.panel, borderRadius: radius.card, paddingHorizontal: PAD, paddingVertical: 4 }, style]}>{children}</View>
 );
+/** The same card for anything that isn't a row: words, a drawing, a pair of buttons. */
+export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <Panel style={[{ paddingVertical: PAD, gap: 12 }, style]}>{children}</Panel>;
 
-/** Words or a drawing straight on the sky, in line with the words of a card's title. */
-export const OnPage = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ paddingHorizontal: 8 }, style]}>{children}</View>;
+/** Words or a drawing straight on the sky, in line with what the cards hold. */
+export const OnPage = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ paddingHorizontal: PAD }, style]}>{children}</View>;
+/** A page of the coach has no cards of its own, so its words keep the whole distance. This lets a card reach its usual place there. */
+export const Wide = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ marginHorizontal: -PAD }, style]}>{children}</View>;
 
-/** One group: a quiet name on the sky and its card. */
-export const Section = ({ label, right, children, style, card }: { label?: string; right?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle>; /** For the card itself. */ card?: StyleProp<ViewStyle> }) => (
-  <View style={[{ marginTop: label ? 14 : 4 }, style]}>
-    {label ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 8, paddingHorizontal: 8 }}><T size="small" w="m" color={c.onSky} accessibilityRole="header">{label}</T>{right}</View> : null}
-    <Panel style={card}>{children}</Panel>
+/** One group: a quiet name on the sky and its card. The page keeps 12 between any two things, and a name asks for 12 more. */
+export const Section = ({ label, right, children }: { label?: string; right?: ReactNode; children: ReactNode }) => (
+  <View style={{ marginTop: label ? 12 : 0, gap: 8 }}>
+    {label ? <OnPage style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}><T size="small" w="m" color={c.onSky} accessibilityRole="header">{label}</T>{right}</OnPage> : null}
+    <Panel>{children}</Panel>
   </View>
 );
 
-/** One line of a list on a card. The hairline above it starts where its words do. */
-export function Row({ icon, title, note, right, below, onPress, first, chevron = !!onPress && right === undefined, label, on, role = 'switch' }: {
-  icon?: IconName | ReactNode; title: ReactNode; note?: ReactNode; right?: ReactNode; /** Goes under the words, at full width. */ below?: ReactNode;
-  onPress?: () => void; first?: boolean; chevron?: boolean; label?: string;
-  /** Makes the row a switch, drawn at its right unless `right` draws it another way. Without `onPress` it can't be turned. */
-  on?: boolean; role?: 'switch' | 'checkbox';
-}) {
-  const words = (x: ReactNode, big: boolean) => (typeof x === 'string' ? big ? <T w="m" style={{ letterSpacing: -0.15 }}>{x}</T> : <T size="small" color={c.sub}>{x}</T> : x);
-  const turns = on !== undefined;
-  const inside = (
-    <>
-      {icon ? <View style={[{ minWidth: 24, alignItems: 'center' }, below ? { height: 60, justifyContent: 'center' } : null]}>{typeof icon === 'string' ? <Icon name={icon as IconName} size={23} /> : icon}</View> : null}
-      <View style={{ flex: 1, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: c.edge, paddingVertical: 13, minHeight: 60, justifyContent: 'center', gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 1 }}>{words(title, true)}{note ? words(note, false) : null}</View>
-          {turns ? right ?? <Toggle on={on} /> : right}
-          {chevron && !turns ? <Icon name="next" size={16} color={c.faint} /> : null}
-        </View>
-        {below}
-      </View>
-    </>
-  );
-  const style = { flexDirection: 'row', alignItems: below ? 'flex-start' : 'center', gap: 13 } as const;
-  const turn = turns ? ({ accessibilityRole: role, accessibilityState: { checked: on, disabled: !onPress }, 'aria-checked': on } as const) : null;
-  return onPress ? <Tap accessibilityLabel={label} {...turn} onPress={onPress} style={style}>{inside}</Tap> : <View accessible={turns || undefined} accessibilityLabel={turns ? label : undefined} {...turn} style={style}>{inside}</View>;
-}
-
-/** One of a few answers. */
-export function Chip({ label, on, onPress, said }: { label: string; on?: boolean; onPress: () => void; /** For a screen reader, when the label alone doesn't say what it acts on. */ said?: string }) {
-  return (
-    <Tap accessibilityLabel={said} accessibilityState={on === undefined ? undefined : { selected: on }} onPress={onPress} style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 17, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : c.soft }}>
-      <T w="s" color={on ? '#fff' : c.ink} style={{ fontSize: 15, lineHeight: 20 }}>{label}</T>
-    </Tap>
-  );
-}
+/** Said once, at the foot of a page that shows made-up or simulated things. */
+export const Whisper = ({ children }: { children: string }) => <OnPage><T size="small" color={c.onSky}>{children}</T></OnPage>;
 
 const tileOf = (icon: string) => (icon in categoryColour ? categoryColour[icon as CategoryIcon] : categoryColour.other);
 
 /** The tile in front of a row, in its category's colour or grey. An icon with no solid version is drawn as a heavier line. */
-export function Badge({ icon, saved, weight = 2, size = 36 }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; weight?: number; size?: number }) {
+export function Badge({ icon, saved, weight = 2, size = tall.picture }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; weight?: number; size?: number }) {
   const { bg, fg } = saved ? { bg: c.savedSoft, fg: c.saved } : tileOf(icon);
   return (
     <View style={{ width: size, height: size, borderRadius: size / 3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -239,11 +217,11 @@ export function Toggle({ on }: { on: boolean }) {
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => { p.value = still ? Number(on) : withSpring(Number(on), { damping: 22, stiffness: 340, mass: 0.7 }); }, [on, still, p]);
   const fill = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, p.value)) }));
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 18 * p.value }] }));
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 20 * p.value }] }));
   return (
-    <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: c.step }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 14, backgroundColor: c.ink }, fill]} />
-      <Animated.View style={[{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.page }, knob]} />
+    <View style={{ width: 48, height: 28, borderRadius: radius.full, padding: 2, backgroundColor: c.step }}>
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius.full, backgroundColor: c.ink }, fill]} />
+      <Animated.View style={[{ width: 24, height: 24, borderRadius: radius.full, backgroundColor: c.page }, knob]} />
     </View>
   );
 }
@@ -251,21 +229,44 @@ export function Toggle({ on }: { on: boolean }) {
 export const CategoryBadge = ({ icon, size }: { icon: CategoryIcon; size?: number }) => <Badge icon={icon} size={size} />;
 export const SavedBadge = ({ size }: { size?: number }) => <Badge icon="check" saved size={size} />;
 
-export const Bar = ({ fraction, color = c.ink, track = c.track, height = 4 }: { fraction: number; color?: string; track?: string; height?: number }) => (
-  <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
-    <View style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%`, height, borderRadius: height / 2, backgroundColor: color }} />
-  </View>
+/** A mark in a drawing or its key. `ring` is an outline only. */
+export const Dot = ({ size = 8, color = c.ink, ring, style }: { size?: number; color?: string; ring?: 'solid' | 'dashed'; style?: StyleProp<ViewStyle> }) => (
+  <View style={[{ width: size, height: size, borderRadius: size / 2 }, ring ? { borderWidth: RING, borderColor: color, borderStyle: ring } : { backgroundColor: color }, style]} />
 );
 
-export function Button({ label, onPress, kind = 'ink', icon, disabled }: { label: string; onPress: () => void; kind?: 'ink' | 'soft'; icon?: IconName; disabled?: boolean }) {
-  const fg = kind === 'ink' ? '#fff' : c.ink;
+type Press = { label: string; onPress: () => void; icon?: IconName; disabled?: boolean; /** For a screen reader, when the label alone doesn't say what it acts on. */ said?: string };
+/** Everything to press has round ends, and there are two sizes: this one, and `Chip` beside words. Black is the likely answer, and a page or card has at most one. */
+export function Button({ label, onPress, kind = 'ink', icon, disabled, said, style }: Press & { kind?: 'ink' | 'soft'; style?: StyleProp<ViewStyle> }) {
+  const fg = kind === 'ink' ? c.page : c.ink;
   return (
     <Tap
-      onPress={onPress}
-      disabled={disabled}
-      style={{ minHeight: 56, borderRadius: 19, backgroundColor: kind === 'ink' ? c.ink : c.soft, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
-      {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <T w="s" color={fg} style={{ fontSize: 17 }}>{label}</T>
+      onPress={onPress} disabled={disabled} accessibilityLabel={said}
+      style={[{ minHeight: tall.button, borderRadius: radius.full, backgroundColor: kind === 'ink' ? c.ink : c.soft, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 }, style]}>
+      {icon ? <Icon name={icon} size={20} color={fg} /> : null}
+      <T w="s" color={fg} style={{ textAlign: 'center', flexShrink: 1 }}>{label}</T>
+    </Tap>
+  );
+}
+
+/** Two or three buttons in one line, sharing it equally. */
+export const Pair = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', gap: 8 }}>{Children.map(children, (x) => (x ? <View style={{ flex: 1 }}>{x}</View> : null))}</View>;
+
+/** The small button, beside words or among a few answers. `on` marks the one that is chosen or likely. */
+export function Chip({ label, on, onPress, icon, said, pick, sky }: Press & { on?: boolean; /** One of a few that exclude each other. */ pick?: boolean; /** Straight on the sky, where it is as white as a card. */ sky?: boolean }) {
+  const fg = on ? c.page : c.ink;
+  return (
+    <Tap accessibilityLabel={said} accessibilityRole={pick ? 'radio' : 'button'} accessibilityState={pick ? { selected: !!on, checked: !!on } : undefined} onPress={onPress} hitSlop={4} style={{ minHeight: tall.small, borderRadius: radius.full, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : sky ? c.panel : c.soft }}>
+      {icon ? <Icon name={icon} size={16} color={fg} weight={2} /> : null}
+      <T size="small" w="s" color={fg}>{label}</T>
+    </Tap>
+  );
+}
+
+/** A picture to press instead of a word. On the sky it stands on the white of a card. */
+export function Round({ icon, label, onPress, disabled, size = tall.small, fill = c.soft, color = c.ink, state }: { icon: IconName | ReactNode; label: string; onPress: () => void; disabled?: boolean; size?: number; fill?: string; color?: string; state?: PressableProps['accessibilityState'] }) {
+  return (
+    <Tap accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} hitSlop={size < 44 ? 4 : undefined} style={{ width: size, height: size, borderRadius: radius.full, backgroundColor: fill, opacity: disabled ? 0.4 : 1, alignItems: 'center', justifyContent: 'center' }}>
+      {typeof icon === 'string' ? <Icon name={icon as IconName} size={20} color={color} /> : icon}
     </Tap>
   );
 }

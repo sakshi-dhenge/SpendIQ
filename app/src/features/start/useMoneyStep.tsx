@@ -4,10 +4,11 @@ import { readReply } from '../../core/aboutAnswer.ts';
 import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { startCopy, type StartCopy } from '../../i18n/start.ts';
+import { Pair } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
 import { AmountEdit, Chips, DayEdit, Rows, useStart, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
-import { Pair, useAnswer } from './useAnswer.tsx';
+import { useAnswer } from './useAnswer.tsx';
 import { monthView, type StepView } from './view.ts';
 
 const BILLS = ['rent', 'family', 'emi'] as const;
@@ -86,7 +87,7 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
   ]);
   return {
     card: { at: v.title === t.only ? 'only' : 'month', line: v.line, title: <Big>{v.title}</Big>, strip: v.strip, marks: v.marks, below: v.note ? <Small>{v.note}</Small> : undefined },
-    actions: <Pair>{ans.again}<NightButton flex={1} kind="light" label={t.right} onPress={save} /></Pair>,
+    actions: <Pair>{ans.again}<NightButton kind="light" label={t.right} onPress={save} /></Pair>,
     page, foot: skip,
   };
 }

@@ -4,22 +4,27 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { toReview } from '../brain/now.ts';
-import { clock, longDate, rupees } from '../core/format.ts';
+import { clock, longDate } from '../core/format.ts';
+import { isOnePayee } from '../core/learned.ts';
 import { NO_BUDGET } from '../core/merchants.ts';
+import type { Spend } from '../core/types.ts';
 import { BankMessages } from '../features/BankMessages.tsx';
-import { budgetOptions, Choices } from '../features/Choices.tsx';
-import { Unfold, Whisper } from '../features/Open.tsx';
-import { SkyButton, Suggestion } from '../features/Suggestion.tsx';
+import { budgetOptions, Choices, type Option } from '../features/Choices.tsx';
+import { Suggestion } from '../features/Suggestion.tsx';
 import { placesCopy } from '../i18n/places.ts';
 import { startCopy } from '../i18n/start.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { whereCopy } from '../i18n/where.ts';
 import { coach } from '../services/coach.ts';
 import type { DocumentKind, PickedFile } from '../services/types.ts';
+import { justDid } from '../state/justDid.ts';
 import { useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Button, feedback, Panel, Row, Section, T } from '../ui/kit.tsx';
+import { Button, Card, Chip, feedback, Panel, Section, T, Whisper } from '../ui/kit.tsx';
+import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
+import { Unfold } from '../ui/Unfold.tsx';
 
 const WAYS: { kind: DocumentKind; icon: IconName }[] = [
   { kind: 'statement', icon: 'upload' },
@@ -62,29 +67,25 @@ export default function Add() {
     }
   };
   // The first read of bank messages can raise many questions. One at a time, and the next takes the place of an answer.
+  const [mark, setMark] = useState<{ of: string; to: string }>();
   const [r] = toReview(s.spends);
   // "Other" is where a payment waits until they say, so it is never shown as our guess.
   const choices = budgetOptions(s.categories, lang);
-  const guess = r && r.categoryId !== NO_BUDGET ? choices.find((k) => k.id === r.categoryId) : undefined;
-  const file = (id: string) => { feedback('tick'); s.recategorise(r.id, id); };
+  const marked = mark?.of === r?.id ? mark?.to : r && r.categoryId !== NO_BUDGET ? r.categoryId : undefined;
+  const guess = choices.find((k) => k.id === marked);
+  const file = (x: Spend, to: Option) => {
+    feedback('confirm');
+    const { move, sheet } = whereCopy[lang];
+    justDid(isOnePayee(x) ? move.done(x.merchant, to.name) : sheet.once(to.name), s.recategorise(x.id, to.id));
+  };
   return (
     <Screen title={t.title} back>
-      {/* A payment waiting for an answer is the only thing here that needs them, so it has the page's one surface. */}
+      {/* A payment waiting for an answer is the only thing here that needs them, so it leads. A tap marks a budget, and the button files it. */}
       {r ? (
-        <View>
-          <Suggestion key={r.id}>
-            <View style={{ gap: 5, paddingHorizontal: 10 }}>
-              <T size="small" color={c.sub}>{t.review}</T>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-                <T w="s" style={{ flex: 1, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{r.merchant}</T>
-                <T w="s" style={{ fontSize: 19, lineHeight: 25, letterSpacing: -0.3 }}>{rupees(r.amount)}</T>
-              </View>
-              <T color={c.sub}>{`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}</T>
-            </View>
-            <View style={{ paddingHorizontal: 8 }}><Choices label={t.review} options={choices} value={guess?.id} onPick={file} /></View>
-            {guess ? <SkyButton label={t.confirm(guess.name)} onPress={() => file(guess.id)} /> : <View style={{ height: 2 }} />}
-          </Suggestion>
-        </View>
+        <Suggestion key={r.id} why={t.review} title={r.merchant} amount={r.amount} body={`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}>
+          <Choices label={t.review} options={choices} value={guess?.id} onPick={(id) => { feedback('tick'); setMark({ of: r.id, to: id }); }} />
+          {guess ? <Button label={t.confirm(guess.name)} onPress={() => file(r, guess)} /> : null}
+        </Suggestion>
       ) : null}
       <Unfold open={!!said} appear>
         {said ? <View accessibilityLiveRegion="polite"><Panel><Row first icon="check" title={said.title} note={said.note} /></Panel></View> : null}
@@ -92,17 +93,18 @@ export default function Add() {
       <BankMessages />
       {off ? (
         // Three rows that all say "Soon" are three dead ends. One line says it once and offers what does work.
-        <Panel style={{ gap: 16, paddingVertical: 18 }}>
+        <Card style={{ gap: 16 }}>
           <View style={{ gap: 4 }}><T w="s" size="big">{spent.title}</T><T color={c.sub}>{spent.note}</T></View>
           <View style={{ gap: 8 }}>
             <Button label={spent.add} onPress={() => router.push('/ask')} />
             <Button kind="soft" label={placesCopy[lang].add.tell} onPress={() => router.push('/moment')} />
           </View>
-        </Panel>
+        </Card>
       ) : (
         <>
-          <Section style={{ marginTop: 4 }}>
-            {WAYS.map((w, i) => <Row key={w.kind} first={!i} icon={w.icon} title={t.ways[w.kind].title} note={busy === w.kind ? t.reading : t.ways[w.kind].note} onPress={busy ? undefined : () => void run(w.kind)} chevron />)}
+          <Section>
+            {/* These do something at once instead of opening a page, so each ends in its verb. */}
+            {WAYS.map((w, i) => { const go = busy ? undefined : () => void run(w.kind); return <Row key={w.kind} first={!i} icon={w.icon} title={t.ways[w.kind].title} note={busy === w.kind ? t.reading : t.ways[w.kind].note} onPress={go} act={go ? <Chip label={t.ways[w.kind].verb} said={`${t.ways[w.kind].verb}, ${t.ways[w.kind].title}`} onPress={go} /> : undefined} />; })}
           </Section>
           <Whisper>{coach.mode === 'mock' ? t.footSample : t.footLive}</Whisper>
         </>

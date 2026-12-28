@@ -16,17 +16,19 @@ import { factLine, sourceLine } from '../../i18n/about.ts';
 import { screenCopy } from '../../i18n/screens.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { pillFor } from '../../moment/pillData.ts';
+import { forgetDid, justDid } from '../../state/justDid.ts';
 import { now as storeNow, useStore } from '../../state/store.ts';
-import { Button, T, Tap, useKeyboardTop, useReducedMotion } from '../../ui/kit.tsx';
+import { Button, OnPage, Pair, Panel, T, Tap, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
-import { air, c } from '../../ui/tokens.ts';
+import { Row } from '../../ui/Row.tsx';
+import { Segments } from '../../ui/Segments.tsx';
+import { air, c, EDGE, TEXT } from '../../ui/tokens.ts';
 import { Big, Coach, Small } from '../Coach.tsx';
 import { MENU } from '../Khaana.tsx';
 import { OnSky } from '../OnSky.tsx';
 import { Peek } from './Peek.tsx';
 import { SampleMessage } from './SampleMessage.tsx';
 import { saveFirstRun, type FirstRunAnswers } from './save.ts';
-import { Pair } from './useAnswer.tsx';
 import { useFoundStep } from './useFoundStep.tsx';
 import { useGoalStep } from './useGoalStep.tsx';
 import { useMoneyStep } from './useMoneyStep.tsx';
@@ -36,6 +38,10 @@ import type { StepView, Told } from './view.ts';
 type Scene = 'hello' | 'goal' | 'ask' | 'read' | 'truth' | 'found' | 'money' | 'needs';
 const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'नमस्ते।'], ['en-IN', 'English', 'Hello.'], ['mr-IN', 'मराठी', 'नमस्कार.']];
 const DAY = 86_400_000;
+/** Room for the row of buttons under a field. */
+const UNDER_FIELD = 80;
+/** The buttons at the bottom and the way past them, which the undo line stays clear of. */
+const ACTIONS = 120;
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The greeting goes once through the three languages, one rising after another, and comes to rest in theirs. */
@@ -48,7 +54,7 @@ function Hello({ lang, still }: { lang: Lang; still: boolean }) {
     const id = setInterval(() => { setI((n) => (n + 1) % LANGS.length); if (!--left) clearInterval(id); }, 1500);
     return () => clearInterval(id);
   }, [still, lang]);
-  return <View style={{ minHeight: 74, overflow: 'hidden' }}><Up key={i} still={still}><T w="s" style={{ fontSize: 52, lineHeight: 70, letterSpacing: -1.9 }}>{LANGS[i][2]}</T></Up></View>;
+  return <View style={{ minHeight: 72, overflow: 'hidden' }}><Up key={i} still={still}><T size="hero" w="s">{LANGS[i][2]}</T></Up></View>;
 }
 function Up({ still, children }: { still: boolean; children: ReactNode }) {
   const y = useSharedValue(still ? 0 : 74);
@@ -66,23 +72,6 @@ function hoursOf(spends: Spend[]) {
   return h;
 }
 
-type Said = { text: string; undo: () => void; n: number };
-function Toast({ said, undo, onGone, bottom, still }: { said: Said; undo: string; onGone: () => void; bottom: number; still: boolean }) {
-  const y = useSharedValue(still ? 0 : 140);
-  useEffect(() => {
-    if (!still) y.value = withSpring(0, { damping: 22, stiffness: 220 });
-    const id = setTimeout(onGone, 5000);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <Animated.View accessibilityLiveRegion="polite" style={[{ position: 'absolute', left: 12, right: 12, bottom, backgroundColor: c.ink, borderRadius: 22, paddingVertical: 8, paddingLeft: 20, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }, useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))]}>
-      <T w="m" color="#fff" style={{ flex: 1 }}>{said.text}</T>
-      <Tap onPress={() => { said.undo(); onGone(); }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}><T w="s" color="#fff">{undo}</T></Tap>
-    </Animated.View>
-  );
-}
-
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
 export function FirstRun() {
   const { profile, categories, spends, setProfile, finishSetup } = useStore();
@@ -98,7 +87,6 @@ export function FirstRun() {
   const [canRead, setCanRead] = useState(false);
   /** Looking around with the sample person, so nothing here is kept. */
   const [tour, setTour] = useState(false);
-  const [said, setSaid] = useState<Said>();
   /** They picked a language, so the greeting stays in it. */
   const [chose, setChose] = useState(false);
   const trail = useRef<Scene[]>([]);
@@ -110,7 +98,7 @@ export function FirstRun() {
     if (!keyboard.open) return;
     TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _w, h) => {
       // Reserve the action row below the field, even when the question wraps.
-      const under = y + h + 80 - keyboard.bottom;
+      const under = y + h + UNDER_FIELD - keyboard.bottom;
       if (under > 0) scroll.current?.scrollTo({ y: scrolled.current + under, animated: !still });
     });
   };
@@ -124,7 +112,7 @@ export function FirstRun() {
     // Reading is not a place to come back to, and nothing after saving can be undone here.
     if (scene !== 'read') trail.current.push(scene);
     if (to === 'needs') trail.current = [];
-    setSaid(undefined);
+    forgetDid();
     setScene(to);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
@@ -173,7 +161,7 @@ export function FirstRun() {
   const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalEachMonth(wanted.value, new Date()) } : undefined;
   const goalStep = useGoalStep({ lang, still, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
   const moneyStep = useMoneyStep({ lang, still, goal: saving, next: (told) => finish({ chose: [], said: told }) });
-  const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => setSaid((s) => ({ text, undo, n: (s?.n ?? 0) + 1 })) });
+  const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => justDid(text, undo, ACTIONS) });
   const needsStep = useNeedsStep({ done: home });
   const afterTruth = () => (look && (look.noticed.length || look.isThisRent.length) ? go('found') : go('money'));
 
@@ -187,18 +175,9 @@ export function FirstRun() {
       page: (
         <View style={{ gap: 12 }}>
           <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at), lang)} line={shop.hungry(MENU[0].mins)} order={shop.order} says={t.peek} />
-          <T color={air.sub} style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 2 }}>{t.peek}</T>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingTop: 4 }}>
-            {LANGS.map(([id, name]) => {
-              const on = id === lang;
-              return (
-                <Tap key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setChose(true); setProfile({ lang: id }); }} style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: on ? c.ink : 'rgba(255,255,255,0.72)', alignItems: 'center', justifyContent: 'center' }}>
-                  <T w={on ? 's' : 'm'} color={on ? '#fff' : c.ink} style={{ fontSize: 16 }}>{name}</T>
-                </Tap>
-              );
-            })}
-          </View>
-          <T color={air.sub} style={{ fontSize: 13, lineHeight: 18, paddingHorizontal: 2, marginTop: -4 }}>{t.mix}</T>
+          <Whisper>{t.peek}</Whisper>
+          <Segments options={LANGS.map(([id, name]): [Lang, string] => [id, name])} value={lang} onPick={(id) => { setChose(true); setProfile({ lang: id }); }} />
+          <Whisper>{t.mix}</Whisper>
         </View>
       ),
       actions: (
@@ -211,11 +190,11 @@ export function FirstRun() {
   };
   const ask = (): StepView => ({
     card: { at: 'ask', title: <Big>{t.ask}</Big>, below: <Small>{t.askNote}</Small> },
-    actions: <Pair><NightButton flex={1} label={t.notNow} onPress={() => { setLook(undefined); go('money'); }} /><NightButton flex={1} kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair>,
+    actions: <Pair><NightButton label={t.notNow} onPress={() => { setLook(undefined); go('money'); }} /><NightButton kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair>,
     page: (
       <View style={{ gap: 16 }}>
         <SampleMessage t={t} still={still} />
-        <View style={{ paddingHorizontal: 2 }}><T w="s" style={{ lineHeight: 22 }}>{t.keep}</T><T color={air.sub} style={{ lineHeight: 22 }}>{t.ignore}</T></View>
+        <OnPage><T w="s">{t.keep}</T><T color={air.sub}>{t.ignore}</T></OnPage>
       </View>
     ),
   });
@@ -237,16 +216,11 @@ export function FirstRun() {
       },
       actions: <NightButton kind="light" label={t.ok} onPress={afterTruth} />,
       page: behind.length ? (
-        <View style={{ gap: 10 }}>
-          <T color={air.sub} style={{ fontSize: 14, paddingHorizontal: 2 }}>{t.those(behind.length)}</T>
-          <View style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.78)' }}>
-            {behind.map((s, i) => (
-              <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
-                <View style={{ flexShrink: 1 }}><T w="s">{s.merchant}</T><T color={air.sub} style={{ fontSize: 14 }}>{`${shortDate(new Date(s.at), lang)}, ${clock(new Date(s.at), lang)}`}</T></View>
-                <T w="s">{rupees(s.amount)}</T>
-              </View>
-            ))}
-          </View>
+        <View style={{ gap: 8 }}>
+          <Whisper>{t.those(behind.length)}</Whisper>
+          <Panel>
+            {behind.map((s, i) => <Row key={s.id} first={!i} title={s.merchant} note={`${shortDate(new Date(s.at), lang)}, ${clock(new Date(s.at), lang)}`} right={<T w="s">{rupees(s.amount)}</T>} />)}
+          </Panel>
         </View>
       ) : null,
       foot: tour ? { label: t.tour.skip, onPress: endTour } : { label: t.notMe, onPress: () => setWrong(idOf(fact)) },
@@ -263,7 +237,7 @@ export function FirstRun() {
     if (scene === 'read') return true;
     if (view.back) { view.back(); return true; }
     const to = trail.current.pop();
-    if (to) { setSaid(undefined); setScene(to); return true; }
+    if (to) { forgetDid(); setScene(to); return true; }
     if (scene === 'needs') { home(); return true; }
     return false;
   };
@@ -284,17 +258,16 @@ export function FirstRun() {
         scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: keyboard.open ? 80 : 16 }}>
+        contentContainerStyle={{ paddingHorizontal: TEXT, paddingTop: 24, paddingBottom: keyboard.open ? UNDER_FIELD : 16 }}>
         <Coach {...card} at={`${scene}-${at}`} still={still} />
-        {view.page ? <Rise key={scene} still={still}><View style={{ paddingTop: 28 }}>{view.page}</View></Rise> : null}
+        {view.page ? <Rise key={scene} still={still}><Wide style={{ paddingTop: 24 }}>{view.page}</Wide></Rise> : null}
       </ScrollView>
       {keyboard.open ? null : (
-        <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: 24, paddingTop: view.actions ? 10 : 0, paddingBottom: Math.max(inset.bottom, 14) }}>
+        <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: EDGE, paddingTop: view.actions ? 12 : 0, paddingBottom: Math.max(inset.bottom, 12) }}>
           {view.actions}
           {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={air.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}
         </View>
       )}
-      {said ? <Toast key={said.n} said={said} undo={t.undo} onGone={() => setSaid(undefined)} bottom={Math.max(inset.bottom, 14) + 4} still={still} /> : null}
     </View>
     </OnSky>
   );

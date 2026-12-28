@@ -5,10 +5,11 @@ import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
-import { OpenRow, Quiet, Segments } from '../../features/Open.tsx';
+import { ChoicePair } from '../../features/Renewal.tsx';
 import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
 import { usePinWidget } from '../../guard/usePinWidget.ts';
 import { factLine } from '../../i18n/about.ts';
+import { didCopy } from '../../i18n/did.ts';
 import { jobsCopy } from '../../i18n/jobs.ts';
 import { knowCopy } from '../../i18n/know.ts';
 import { placesCopy } from '../../i18n/places.ts';
@@ -16,10 +17,13 @@ import { useCopy } from '../../i18n/useCopy.ts';
 import { widgetCopy } from '../../i18n/widget.ts';
 import { useAbout } from '../../state/about.ts';
 import { useJobs } from '../../state/jobs.ts';
+import { justDid } from '../../state/justDid.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Button, Panel, Row, Section, T } from '../../ui/kit.tsx';
+import { Button, Card, Panel, Section, T } from '../../ui/kit.tsx';
+import { Row } from '../../ui/Row.tsx';
+import { Segments } from '../../ui/Segments.tsx';
 import { c } from '../../ui/tokens.ts';
 
 const LANGS: [Lang, string][] = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN', 'मराठी']];
@@ -50,14 +54,14 @@ export default function More() {
   return (
     <Screen tab title={say.title}>
       {visiting ? (
-        <Panel style={{ gap: 14, paddingVertical: 16 }}>
+        <Card>
           <T color={c.sub}>{p.visiting}</T>
           <Button label={p.back} onPress={back} />
-        </Panel>
+        </Card>
       ) : null}
 
       {/* What it has learned is the part no other app has, so it leads, with the latest thing it noticed. */}
-      <Panel style={{ marginTop: 4 }}>
+      <Panel>
         <Row
           first icon="user" onPress={go('/about')}
           title={<T size="big" w="s">{know.title}</T>}
@@ -80,25 +84,29 @@ export default function More() {
 
       {/* The sample tools are for looking around, so they wait behind one row. */}
       <Section>
-        <OpenRow first icon="store" {...p.tryOut} open={tools} onPress={() => { setTools(!tools); setAsking(false); }}>
-          <View style={{ paddingBottom: 6 }}>
+        <Row first icon="store" {...p.tryOut} open={tools} onPress={() => { setTools(!tools); setAsking(false); }}>
+          <View>
             <Row {...say.bubble} onPress={go('/shop')} />
             {nudges.preview ? <Row title={nudges.preview.title} note={nudges.preview.note} onPress={nudges.preview.ready ? nudges.preview.show : undefined} /> : null}
             {s.demo ? (
-              <Row title={say.reset} chevron={false} onPress={() => s.resetDemo()} />
+              <Row
+                title={say.reset} open={asking} onPress={() => setAsking(!asking)}>
+                <T size="small" color={c.sub}>{didCopy[lang].wipes}</T>
+                <ChoicePair lead choices={[{ label: p.stay, onPress: () => setAsking(false) }, { label: didCopy[lang].restart, onPress: () => { s.resetDemo(); setAsking(false); justDid(didCopy[lang].again); router.replace('/'); } }]} />
+              </Row>
             ) : asking ? (
               <Row
                 title={p.putAside} note={p.putAsideNote}
-                below={<View accessibilityLiveRegion="polite" style={{ gap: 4, paddingBottom: 4 }}><Button label={p.go} onPress={() => void visit()} /><View style={{ alignItems: 'center' }}><Quiet label={p.stay} onPress={() => setAsking(false)} /></View></View>} />
+                below={<View accessibilityLiveRegion="polite"><ChoicePair lead choices={[{ label: p.stay, onPress: () => setAsking(false) }, { label: p.go, onPress: () => void visit() }]} /></View>} />
             ) : (
               <Row {...p.sample} onPress={() => { setFailed(false); setAsking(true); }} />
             )}
-            {failed ? <T size="small" color={c.low} style={{ paddingBottom: 14 }}>{p.failed}</T> : null}
+            {failed ? <T size="small" color={c.low} style={{ paddingBottom: 12 }}>{p.failed}</T> : null}
           </View>
-        </OpenRow>
+        </Row>
       </Section>
 
-      {s.demo && !visiting ? <View style={{ paddingTop: 20 }}><Button label={say.ownMoney} onPress={() => { s.leaveDemo(); router.replace('/setup'); }} /></View> : null}
+      {s.demo && !visiting ? <View style={{ paddingTop: 12 }}><Button label={say.ownMoney} onPress={() => { s.leaveDemo(); router.replace('/setup'); }} /></View> : null}
     </Screen>
   );
 }

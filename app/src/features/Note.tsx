@@ -8,6 +8,7 @@ import { clipUri, useNotes } from '../state/notes.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { T, Tap } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
+import { radius, tall } from '../ui/tokens.ts';
 import { useTone } from '../ui/tone.ts';
 import { playUntilDone, type Playing } from '../voice/player.ts';
 
@@ -63,9 +64,9 @@ function Voice({ clip, shape }: { clip: string; shape?: number[] }) {
   if (gone) return null;
   const on = part !== undefined;
   return (
-    <Tap accessibilityLabel={on ? t.stop : t.hear} onPress={() => (on ? stop() : void play())} hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }} style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, backgroundColor: tone.button, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+    <Tap accessibilityLabel={on ? t.stop : t.hear} onPress={() => (on ? stop() : void play())} hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }} style={{ height: tall.small, borderRadius: radius.full, paddingHorizontal: 16, backgroundColor: tone.button, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
       {Array.from({ length: BARS }, (_, i) => (
-        <View key={i} style={{ width: 2, borderRadius: 1, height: Math.max(3, TALL * (shape?.[i] ?? 0.3)), backgroundColor: on && i / BARS >= part ? tone.idle : on ? tone.ink : tone.sub }} />
+        <View key={i} style={{ width: 2, borderRadius: radius.full, height: Math.max(3, TALL * (shape?.[i] ?? 0.3)), backgroundColor: on && i / BARS >= part ? tone.idle : on ? tone.ink : tone.sub }} />
       ))}
     </Tap>
   );
@@ -78,9 +79,9 @@ export function NoteLines({ note }: { note: Note }) {
   const now = useNow();
   return (
     <View style={{ gap: 4 }}>
-      <T w="m" color={tone.ink} numberOfLines={5} style={{ fontSize: 19, lineHeight: 26, letterSpacing: -0.25 }}>{`“${note.words}”`}</T>
+      <T size="big" w="m" color={tone.ink} numberOfLines={5}>{`“${note.words}”`}</T>
       <View style={{ minHeight: note.clip ? 44 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <T color={tone.sub} style={{ fontSize: 14, lineHeight: 20, flexShrink: 1 }}>{fromLine(new Date(note.at), lang, now)}</T>
+        <T size="small" color={tone.sub} style={{ flexShrink: 1 }}>{fromLine(new Date(note.at), lang, now)}</T>
         {note.clip ? <Voice clip={note.clip} shape={note.shape} /> : null}
       </View>
     </View>
@@ -93,13 +94,12 @@ export function NoteAnswer({ note, still, small = false }: { note: Note; still: 
   const { profile: { lang }, categories } = useStore();
   const now = useNow();
   const t = noteCopy[lang];
-  const size = small ? 22 : 30;
   return (
     <Rise still={still}>
-      <View accessibilityLiveRegion="polite" style={{ gap: small ? 6 : 12 }}>
-        <T color={tone.sub} style={{ fontSize: small ? 15 : 17, lineHeight: small ? 21 : 24 }}>{whenLine(note, categories.find((c) => c.id === note.categoryId) ?? categories[0], lang, now)}</T>
-        <T w="s" color={tone.ink} style={{ fontSize: size, lineHeight: Math.round(size * 1.25), letterSpacing: -size * 0.03 }}>{`“${note.words}”`}</T>
-        {small ? null : <T color={tone.sub} style={{ fontSize: 15, lineHeight: 22 }}>{note.on ? t.forDay : t.forWhile}</T>}
+      <View accessibilityLiveRegion="polite" style={{ gap: small ? 4 : 12 }}>
+        <T size={small ? 'small' : 'body'} color={tone.sub}>{whenLine(note, categories.find((c) => c.id === note.categoryId) ?? categories[0], lang, now)}</T>
+        <T size={small ? 'h1' : 'title'} w="s" color={tone.ink}>{`“${note.words}”`}</T>
+        {small ? null : <T size="small" color={tone.sub}>{note.on ? t.forDay : t.forWhile}</T>}
       </View>
     </Rise>
   );

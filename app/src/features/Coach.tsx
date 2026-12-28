@@ -8,13 +8,13 @@ import { Rise } from '../ui/night.tsx';
 import { c } from '../ui/tokens.ts';
 import { useTone } from '../ui/tone.ts';
 
-const GAP = 20;
+const GAP = 16;
 const SPRING = { damping: 24, stiffness: 260, mass: 0.9 };
 
 export type CoachView = { line?: [string, string?]; title?: ReactNode; strip?: StripMode; marks?: Mark[]; labels?: string[]; levels?: SharedValue<number[]>; below?: ReactNode };
 
-export const Big = ({ children, size = 32, color = c.ink }: { children: string; size?: number; color?: string }) => <T w="s" accessibilityRole="header" color={color} style={{ fontSize: size, lineHeight: Math.round(size * 1.2), letterSpacing: -size * 0.032 }}>{children}</T>;
-export const Small = ({ children }: { children: string }) => <T color={useTone().sub} style={{ fontSize: 17, lineHeight: 25 }}>{children}</T>;
+export const Big = ({ children, small, color = c.ink }: { children: string; small?: boolean; color?: string }) => <T size={small ? 'h1' : 'title'} w="s" accessibilityRole="header" color={color}>{children}</T>;
+export const Small = ({ children }: { children: string }) => <T color={useTone().sub}>{children}</T>;
 
 /** What the coach says, straight on the sky. `at` names the thought, so its words rise again only when it changes, while the same bars carry on from the voice into the answer. */
 export function Coach({ at, line, title, strip = { m: 'none' }, marks, labels, levels, below, still }: CoachView & { at: string; still: boolean }) {
@@ -33,9 +33,9 @@ export function Coach({ at, line, title, strip = { m: 'none' }, marks, labels, l
         }}>
         <Rise key={at} still={still}>
           {line ? (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-              <T w="m" color={tone.ink} numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, flexShrink: 1 }}>{line[0]}</T>
-              {line[1] ? <T w="m" color={tone.ink} style={{ fontSize: 15, lineHeight: 20 }}>{line[1]}</T> : null}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+              <T size="small" w="m" color={tone.ink} numberOfLines={1} style={{ flexShrink: 1 }}>{line[0]}</T>
+              {line[1] ? <T size="small" w="m" color={tone.ink}>{line[1]}</T> : null}
             </View>
           ) : null}
           {title}
@@ -48,7 +48,7 @@ export function Coach({ at, line, title, strip = { m: 'none' }, marks, labels, l
           <Strip mode={strip} width={width} levels={levels} labels={labels} marks={marks} still={still} />
         </Animated.View>
       ) : null}
-      {below ? <Rise key={`${at}-below`} still={still} gap={18}>{below}</Rise> : null}
+      {below ? <Rise key={`${at}-below`} still={still} gap={GAP}>{below}</Rise> : null}
     </View>
   );
 }

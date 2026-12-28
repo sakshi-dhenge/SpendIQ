@@ -7,7 +7,8 @@ import { checkMessages, useMessageStatus } from '../guard/messages.ts';
 import type { PermissionState } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
-import { Row, T } from '../ui/kit.tsx';
+import { Panel, T } from '../ui/kit.tsx';
+import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
 
 /** The switch for reading payments from bank messages. Only the Android build made with SPENDIQ_SMS=1 shows it. */
@@ -42,8 +43,8 @@ export function BankMessages() {
     : added ? t.added(added)
     : messagesReadAt ? t.nothingNew(clock(new Date(messagesReadAt), lang)) : t.what;
   return (
-    <Row
+    <Panel><Row
       first icon="message" title={t.title} note={note} label={`${t.title}. ${note}`} on={on} onPress={demo ? undefined : () => void toggle()}
-      below={on || demo ? undefined : <T size="small" color={c.sub}>{t.privacy}</T>} />
+      below={on || demo ? undefined : <T size="small" color={c.sub}>{t.privacy}</T>} /></Panel>
   );
 }

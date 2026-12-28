@@ -6,9 +6,11 @@ import { startCopy, type StartCopy } from '../../i18n/start.ts';
 import { rupees } from '../../core/format.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
-import { noOutline, T, Tap } from '../../ui/kit.tsx';
-import { c, deva, font } from '../../ui/tokens.ts';
-import { Unfold } from '../Open.tsx';
+import { Chip, Panel, T, typed } from '../../ui/kit.tsx';
+import { Row as Line } from '../../ui/Row.tsx';
+import { Step } from '../../ui/Stepper.tsx';
+import { c, PAD, radius, tall } from '../../ui/tokens.ts';
+import { Unfold } from '../../ui/Unfold.tsx';
 
 export type Row = {
   id: string;
@@ -28,7 +30,7 @@ function Fresh({ on, children }: { on?: boolean; children: ReactNode }) {
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => { if (on) p.value = withTiming(0, { duration: 1600 }); }, [on, p]);
   const tint = useAnimatedStyle(() => ({ opacity: p.value }));
-  return <View>{on ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0, backgroundColor: c.savedSoft }, tint]} /> : null}{children}</View>;
+  return <View>{on ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: -PAD, right: -PAD, backgroundColor: c.savedSoft }, tint]} /> : null}{children}</View>;
 }
 
 /** White rows. Tapping one opens it to be changed by hand. */
@@ -36,43 +38,40 @@ export function Rows({ rows, open, onOpen, lang, still }: { rows: Row[]; open?: 
   const first = rows.find((r) => !r.gone)?.id;
   if (!rows.length) return null;
   return (
-    <View style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.78)' }}>
+    <Panel style={{ overflow: 'hidden' }}>
       {rows.map((r) => {
         const on = open === r.id;
         const strong = r.source !== undefined;
         return (
           <Unfold key={r.id} open={!r.gone} appear={r.fresh}>
             <Fresh on={r.fresh && !still}>
-              <View style={{ borderTopWidth: r.id === first ? 0 : 1, borderColor: c.line }}>
-                <Tap accessibilityState={{ expanded: on }} onPress={() => onOpen(on ? undefined : r.id)} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingVertical: strong ? 11 : 14 }}>
-                  <View style={{ flexShrink: strong ? 1 : 0, maxWidth: strong ? undefined : '50%' }}>
-                    <T w={strong ? 's' : 'r'} color={strong ? c.ink : c.sub} style={strong ? { fontSize: 16, lineHeight: 22 } : { fontSize: 14, lineHeight: 20 }}>{r.label}</T>
-                    {strong ? <T color={c.sub} style={{ fontSize: 14, lineHeight: 20 }}>{r.source}</T> : null}
-                  </View>
-                  <T w={r.value ? 's' : 'm'} color={r.value ? c.ink : c.sub} style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', flexShrink: 1 }}>{r.value ?? startCopy[lang].add}</T>
-                </Tap>
-                <Unfold open={on}><View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 8 }}>{r.edit}</View></Unfold>
-              </View>
+              <Line
+                first={r.id === first} open={on} onPress={() => onOpen(on ? undefined : r.id)}
+                title={strong ? r.label : <T color={c.sub}>{r.label}</T>} note={r.source}
+                right={<T w={r.value ? 's' : 'm'} color={r.value ? c.ink : c.sub} style={{ textAlign: 'right', maxWidth: '60%' }}>{r.value ?? startCopy[lang].add}</T>}>
+                {r.edit}
+              </Line>
             </Fresh>
           </Unfold>
         );
       })}
-    </View>
+    </Panel>
   );
 }
 
-const box = { minHeight: 48, borderRadius: 15, backgroundColor: '#eceef2' } as const;
-const typed = (lang: Lang) => ({ fontFamily: lang === 'en-IN' ? font.s : deva.s, fontSize: 17, color: c.ink });
+/** A field on a card. */
+const box = { minHeight: tall.button, backgroundColor: c.soft } as const;
 
 export const TextEdit = ({ value, onChange, label, max, lang }: { value?: string; onChange: (v?: string) => void; label: string; max: number; lang: Lang }) => (
-  <TextInput accessibilityLabel={label} defaultValue={value} maxLength={max} onChangeText={(s) => onChange(s.trim() || undefined)} style={[box, { paddingHorizontal: 16 }, typed(lang), noOutline]} />
+  <TextInput accessibilityLabel={label} defaultValue={value} maxLength={max} onChangeText={(s) => onChange(s.trim() || undefined)} style={[typed(lang, 'body', 's'), box, { borderRadius: radius.inner, paddingHorizontal: PAD }]} />
 );
 
 function Sides({ less, more, children }: { less: [string, () => void]; more: [string, () => void]; children: ReactNode }) {
-  const side = (sign: string, [label, press]: [string, () => void]) => (
-    <Tap accessibilityLabel={label} onPress={press} style={{ width: 52, height: 46, borderRadius: 12, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}><T w="m" style={{ fontSize: 22, lineHeight: 28 }}>{sign}</T></Tap>
+  return (
+    <View style={[box, { borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 }]}>
+      <Step label={less[0]} onPress={less[1]} fill={c.page} />{children}<Step plus label={more[0]} onPress={more[1]} fill={c.page} />
+    </View>
   );
-  return <View style={[box, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4 }]}>{side('−', less)}{children}{side('+', more)}</View>;
 }
 
 const stepOf = (n: number) => (n >= 100_000 ? 5000 : n >= 10_000 ? 1000 : 500);
@@ -92,7 +91,7 @@ export function AmountEdit({ value, onChange, label, lang }: { value: number; on
         selectTextOnFocus
         onChangeText={(s) => { const n = Number(s.replace(/\D/g, '').slice(0, 7)); setText(n ? rupees(n) : ''); if (n) onChange(n); }}
         onBlur={() => setText(rupees(value))}
-        style={[{ flex: 1, minWidth: 0, height: 46, padding: 0, textAlign: 'center' }, typed('en-IN'), { fontSize: 18 }, noOutline]}
+        style={[typed('en-IN', 'body', 's'), { flex: 1, minWidth: 0, height: tall.button, textAlign: 'center' }]}
       />
     </Sides>
   );
@@ -103,7 +102,7 @@ const DAYS = [...Array.from({ length: 31 }, (_, i) => i + 1), 'last' as const];
 export function DayEdit<D extends number | 'last'>({ value, onChange, last, t }: { value: D; onChange: (d: D) => void; /** Payday can also be the last working day. */ last: boolean; t: StartCopy }) {
   const days = (last ? DAYS : DAYS.slice(0, 31)) as D[];
   const by = (n: number) => () => onChange(days[(days.indexOf(value) + n + days.length) % days.length]);
-  return <Sides less={[t.less, by(-1)]} more={[t.more, by(1)]}><T w="s" style={{ fontSize: 16, textAlign: 'center', flex: 1 }}>{t.day(value)}</T></Sides>;
+  return <Sides less={[t.less, by(-1)]} more={[t.more, by(1)]}><T w="s" style={{ textAlign: 'center', flex: 1 }}>{t.day(value)}</T></Sides>;
 }
 
 const at = (day: string) => new Date(`${day}T00:00:00`);
@@ -115,23 +114,14 @@ export function monthEnd(day: string, by: number): string {
 }
 export const DateEdit = ({ value, onChange, lang }: { value: string; onChange: (d: string) => void; lang: Lang }) => {
   const t = startCopy[lang];
-  return <Sides less={[t.less, () => onChange(monthEnd(value, -1))]} more={[t.more, () => onChange(monthEnd(value, 1))]}><T w="s" style={{ fontSize: 16, textAlign: 'center', flex: 1 }}>{goalDate(value, new Date(), lang)}</T></Sides>;
+  return <Sides less={[t.less, () => onChange(monthEnd(value, -1))]} more={[t.more, () => onChange(monthEnd(value, 1))]}><T w="s" style={{ textAlign: 'center', flex: 1 }}>{goalDate(value, new Date(), lang)}</T></Sides>;
 };
 
-export function Chips<V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** Inside a white surface. */ quiet?: boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {options.map(([v, label]) => {
-        const on = v === value;
-        return (
-          <Tap key={v} accessibilityState={value === undefined ? undefined : { selected: on }} onPress={() => onPick(v)} style={{ minHeight: quiet ? 44 : 46, borderRadius: 23, paddingHorizontal: quiet ? 14 : 18, paddingVertical: 8, justifyContent: 'center', backgroundColor: on ? c.ink : quiet ? '#eceef2' : 'rgba(255,255,255,0.78)' }}>
-            <T w="m" color={on ? '#fff' : c.ink} style={{ fontSize: 15.5, lineHeight: 22 }}>{label}</T>
-          </Tap>
-        );
-      })}
-    </View>
-  );
-}
+export const Chips = <V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** On a card, not on the sky. */ quiet?: boolean }) => (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    {options.map(([v, label]) => <Chip key={v} label={label} on={v === value} pick={value !== undefined} sky={!quiet} onPress={() => onPick(v)} />)}
+  </View>
+);
 
 /** Set once when a row opens with nothing in it, so the person nudges a number instead of starting from none. */
 export function useStart<V>(value: V | undefined, start: V, set: (v: V) => void) {

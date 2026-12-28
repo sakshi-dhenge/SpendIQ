@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useReducedMotion } from './kit.tsx';
-import { c } from './tokens.ts';
+import { c, EDGE, PAD, radius } from './tokens.ts';
 
 /** Pulled this far, or thrown, it goes. */
 const FAR = 84;
@@ -54,10 +54,10 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   const card = useAnimatedStyle(() => ({ opacity: height ? 1 : 0, transform: [{ translateY: away.value * down + pulled.value }] }), [down, height]);
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end', overflow: 'hidden' }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18,24,44,0.3)' }, dim]}><Pressable accessibilityLabel={copy.close} onPress={close} style={{ flex: 1 }} /></Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.dim }, dim]}><Pressable accessibilityLabel={copy.close} onPress={close} style={{ flex: 1 }} /></Animated.View>
       <GestureDetector gesture={pull} touchAction="none">
-        <Animated.View accessibilityViewIsModal onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={[{ marginHorizontal: 8, marginBottom: Math.max(8, inset.bottom), borderRadius: 34, backgroundColor: c.page, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20 }, card]}>
-          <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.step, alignSelf: 'center', marginBottom: 16 }} />
+        <Animated.View accessibilityViewIsModal onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={[{ marginHorizontal: EDGE, marginBottom: Math.max(EDGE, inset.bottom), borderRadius: radius.sheet, backgroundColor: c.page, paddingHorizontal: PAD, paddingTop: 8, paddingBottom: PAD }, card]}>
+          <View style={{ width: 40, height: 4, borderRadius: radius.full, backgroundColor: c.step, alignSelf: 'center', marginBottom: 16 }} />
           {children}
         </Animated.View>
       </GestureDetector>

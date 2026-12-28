@@ -8,8 +8,8 @@ import { factLine, sourceLine } from '../i18n/about.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { startCopy } from '../i18n/start.ts';
 import { Chip, T } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
-import { OpenRow } from './Open.tsx';
+import { Row } from '../ui/Row.tsx';
+import { c, radius } from '../ui/tokens.ts';
 import { AmountEdit, Chips, DateEdit, DayEdit, monthEnd, TextEdit } from './start/Rows.tsx';
 import { dayKey } from '../core/money.ts';
 
@@ -54,7 +54,7 @@ function Fresh({ on, children }: { on: boolean; children: ReactNode }) {
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => { if (on) p.value = withTiming(0, { duration: 1600 }); }, [on, p]);
   const tint = useAnimatedStyle(() => ({ opacity: p.value }));
-  return <View>{on ? <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: -12, right: -12, borderRadius: 16, pointerEvents: 'none', backgroundColor: c.savedSoft }, tint]} /> : null}{children}</View>;
+  return <View>{on ? <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: -8, right: -8, borderRadius: radius.inner, pointerEvents: 'none', backgroundColor: c.savedSoft }, tint]} /> : null}{children}</View>;
 }
 
 type Props = { f: Fact; first: boolean; open: boolean; fresh: boolean; still: boolean; lang: Lang; categories: Category[]; onOpen: () => void; onSave: (t: Tell) => void; onRemove: (id: string) => void };
@@ -71,20 +71,19 @@ export function FactRow({ f, first, open, fresh, still, lang, categories, onOpen
   const now = { key, value, ...(subject !== undefined && { subject }) } as Tell;
   return (
     <Fresh on={fresh && !still}>
-      <OpenRow first={first} open={open} onPress={onOpen} title={factLine(f, lang, categories)}>
-        <View style={{ paddingBottom: 18, gap: 14 }}>
+      <Row first={first} open={open} onPress={onOpen} title={factLine(f, lang, categories)}>
+        <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
             <T size="small" color={c.sub}>{sourceLine(f, lang)}</T>
             <T size="small" color={c.sub}>{t.use[useOf(f)]}</T>
           </View>
-          {/* The fields are white, so they get a quiet ground to stand on. */}
-          {draft ? <View style={{ gap: 6, padding: 6, borderRadius: 20, backgroundColor: c.card }}><Editor f={draft} lang={lang} onChange={setDraft} /></View> : null}
+          {draft ? <View style={{ gap: 8 }}><Editor f={draft} lang={lang} onChange={setDraft} /></View> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {editable(f) ? (draft ? <Chip on label={t.save} onPress={save} /> : <Chip label={t.change} onPress={() => setDraft(now)} />) : null}
             <Chip label={t.remove} onPress={() => onRemove(idOf(f))} />
           </View>
         </View>
-      </OpenRow>
+      </Row>
     </Fresh>
   );
 }

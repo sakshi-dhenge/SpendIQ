@@ -5,9 +5,9 @@ import type { Lang } from '../../core/types.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { coach } from '../../services/coach.ts';
 import type { Said } from '../../services/types.ts';
-import { noOutline } from '../../ui/kit.tsx';
+import { Pair, typed, Wide } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
-import { c, deva, font } from '../../ui/tokens.ts';
+import { c, PAD, radius, RING, tall } from '../../ui/tokens.ts';
 import { useListen } from '../../voice/useListen.ts';
 import { Big, Small, type CoachView } from '../Coach.tsx';
 
@@ -52,7 +52,7 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const card = (line: string | undefined, question: string, hint: string): { card: CoachView & { at: string }; actions?: React.ReactNode } | undefined => {
     if (state.s === 'talk') return {
       card: { at: 'talk', line: [t.listening], title: <Big>{question}</Big>, strip: { m: 'voice' }, levels: ear.levels },
-      actions: <Pair><NightButton flex={1} label={t.type} onPress={() => { ear.cancel(); type(); }} /><NightButton flex={1} kind="light" label={t.done} onPress={ear.finish} /></Pair>,
+      actions: <Pair><NightButton label={t.type} onPress={() => { ear.cancel(); type(); }} /><NightButton kind="light" label={t.done} onPress={ear.finish} /></Pair>,
     };
     if (state.s === 'think') return { card: { at: 'think', line: [t.thinking], title: state.words ? <Big>{state.words}</Big> : undefined, strip: { m: 'think' } } };
     // The keyboard covers the bottom, so here the buttons stay beside the field.
@@ -61,8 +61,8 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
       below: (
         <>
           {state.note ? <Small>{state.note}</Small> : null}
-          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} maxLength={300} multiline submitBehavior="blurAndSubmit" blurOnSubmit returnKeyType="done" placeholder={hint} placeholderTextColor={c.faint} accessibilityLabel={question} style={[{ minHeight: 56, paddingTop: 16, paddingBottom: 16, borderRadius: 28, backgroundColor: c.page, borderWidth: 1, borderColor: c.edge, color: c.ink, paddingHorizontal: 20, fontSize: 16, fontFamily: lang === 'en-IN' ? font.m : deva.m }, noOutline]} />
-          <Pair><NightButton flex={1} label={t.back} onPress={rest} /><NightButton flex={1} kind="light" label={t.done} onPress={send} /></Pair>
+          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={send} maxLength={300} multiline submitBehavior="blurAndSubmit" blurOnSubmit returnKeyType="done" placeholder={hint} placeholderTextColor={c.sub} accessibilityLabel={question} style={[typed(lang), { minHeight: tall.button, paddingVertical: 12, borderRadius: radius.inner, backgroundColor: c.page, borderWidth: RING, borderColor: c.ink, paddingHorizontal: PAD, marginHorizontal: -PAD }]} />
+          <Wide><Pair><NightButton label={t.back} onPress={rest} /><NightButton kind="light" label={t.done} onPress={send} /></Pair></Wide>
         </>
       ),
     } };
@@ -70,10 +70,9 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   };
   /** Type and Speak, or Type alone where there is no voice to hear them. */
   const ways = canTalk
-    ? <Pair><NightButton flex={1} label={t.type} onPress={() => type()} /><NightButton flex={1} kind="light" icon="mic" label={t.speak} onPress={talk} /></Pair>
+    ? <Pair><NightButton label={t.type} onPress={() => type()} /><NightButton kind="light" icon="mic" label={t.speak} onPress={talk} /></Pair>
     : <NightButton kind="light" label={t.type} onPress={() => type()} />;
-  const again = <NightButton flex={1} label={canTalk ? t.again : t.retype} onPress={() => (canTalk ? talk() : type())} />;
+  const again = <NightButton label={canTalk ? t.again : t.retype} onPress={() => (canTalk ? talk() : type())} />;
   return { card, ways, again, rest, busy: state.s !== 'rest', draft: state.s === 'type' ? draft : '' };
 }
 
-export const Pair = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', gap: 8 }}>{children}</View>;

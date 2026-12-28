@@ -14,9 +14,7 @@ const en = {
     over: (most: W, n: number) => `Mostly ${most.inline}, ${rupees(n)} over.`,
   },
   /** On the small button of the one thing that matters. Anything else uses its own words when they are short. */
-  pill: { debit: 'Cancel it', risk_hour: 'Ask me', learn: 'Add it', reached: 'Choose', move: (n: number) => `Move ${rupees(n)}`, put: (n: number) => `Add ${rupees(n)}`, yes: 'Same' },
-  /** After something was done from Home. */
-  did: 'Done',
+  pill: { debit: 'Go to cancel', how: 'How to stop', risk_hour: 'Check first', learn: 'Add it', reached: 'Choose', move: (n: number) => `Move ${rupees(n)}`, put: (n: number) => `Add ${rupees(n)}`, yes: 'Same' },
   /** The first budgets were ours, and most of them turned out too small. */
   guess: { title: 'My budgets were a guess', note: 'Use what you usually spend', action: 'Use it' },
   left: 'left this month',
@@ -25,7 +23,9 @@ const en = {
   /** Under the month's total while the start of the month is missing. */
   starting: 'My first guess, split across these budgets. Tap one to change it.',
   /** Where they can talk to the coach, under the amount. */
-  talk: 'Ask, or say what you spent',
+  talk: 'Ask, or type what you spent',
+  /** At the hour they usually order. A question, because we only know the habit. */
+  ordering: 'About to order?',
   /** `aside` is set aside for something planned, and 0 when nothing is. */
   spentOf: (spent: number, aside: number, limit: number, days: number) => `${rupees(spent)} spent${aside ? ` and ${rupees(aside)} set aside` : ''} of ${rupees(limit)}, ${days === 1 ? 'last day' : `${days} days to go`}`,
   /** How one budget is going against the month. */
@@ -59,14 +59,14 @@ const hi: HomeCopy = {
     fast: (most) => `खर्च थोड़ा तेज़ है, ज़्यादातर ${most.on}।`,
     over: (most, n) => `ज़्यादातर ${most.on}, ${rupees(n)} ऊपर।`,
   },
-  pill: { debit: 'बंद करें', risk_hour: 'पूछिए', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
-  did: 'हो गया',
+  pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', risk_hour: 'पहले देखें', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
   guess: { title: 'पहले बजट बस अंदाज़ा थे', note: 'जितना अक्सर खर्च होता है, वही रखें', action: 'रखें' },
   left: 'इस महीने बाकी',
   over: 'इस महीने बजट से ज़्यादा',
   plan: (d) => `${monthName(d, 'hi-IN')} के लिए`,
   starting: 'यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
-  talk: 'पूछिए, या खर्च बताइए',
+  talk: 'पूछिए, या खर्च लिखिए',
+  ordering: 'ऑर्डर करने वाले हैं?',
   spentOf: (spent, aside, limit, days) => `${rupees(limit)} में से ${rupees(spent)} खर्च${aside ? `, ${rupees(aside)} अलग रखे` : ''}, ${days === 1 ? 'आख़िरी दिन' : `${days} दिन बाकी`}`,
   budgetPace: { on: 'सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
   leftOn: (d) => `${longDate(d, 'hi-IN')} को बाकी थे`,
@@ -93,14 +93,14 @@ const mrCopy: HomeCopy = {
     fast: (most) => `खर्च जरा वेगात आहे, जास्त करून ${most.on}.`,
     over: (most, n) => `जास्त करून ${most.on}, ${rupees(n)} वर.`,
   },
-  pill: { debit: 'बंद करा', risk_hour: 'विचारा', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
-  did: 'झालं',
+  pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', risk_hour: 'आधी बघा', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
   guess: { title: 'पहिले बजेट फक्त अंदाज होते', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },
   left: 'या महिन्यात बाकी',
   over: 'या महिन्यात बजेटपेक्षा जास्त',
   plan: (d) => mr(monthName(d, 'mr-IN'), 'साठी'),
   starting: 'हा पहिला अंदाज आहे, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
-  talk: 'विचारा, किंवा खर्च सांगा',
+  talk: 'विचारा, किंवा खर्च लिहा',
+  ordering: 'ऑर्डर करणार आहात?',
   spentOf: (spent, aside, limit, days) => `${rupees(limit)} पैकी ${rupees(spent)} खर्च${aside ? `, ${rupees(aside)} वेगळे ठेवले` : ''}, ${days === 1 ? 'शेवटचा दिवस' : `${days} दिवस बाकी`}`,
   budgetPace: { on: 'नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
   leftOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} बाकी होते`,

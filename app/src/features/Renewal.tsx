@@ -4,10 +4,11 @@ import type { Upcoming } from '../core/repeats.ts';
 import { UPI_APPS } from '../core/subscriptions.ts';
 import { lastUsed, openApp } from '../guard/usage';
 import { coachCopy } from '../i18n/coach.ts';
+import { didCopy } from '../i18n/did.ts';
+import { andBack, justDid } from '../state/justDid.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
-import { Chip, T, Tap } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { Button, Chip } from '../ui/kit.tsx';
 
 type UpiApp = (typeof UPI_APPS)[number];
 export type Choice = { label: string; onPress: () => void };
@@ -23,9 +24,12 @@ async function usualUpiApp(): Promise<UpiApp | undefined> {
  * and their UPI app if we know it. Only the person can say how it went, so they are asked once when they return.
  */
 export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: string; body: string }; choices: [Choice, Choice] } {
-  const t = coachCopy[useStore((s) => s.profile.lang)].cards.debit;
+  const lang = useStore((s) => s.profile.lang);
+  const t = coachCopy[lang].cards.debit;
+  const say = didCopy[lang];
   const { keep, leave, answer } = useRepeatChoices.getState();
   const [how, setHow] = useState<{ app?: UpiApp }>();
+  const gone = () => justDid(say.cancelled(due.merchant), andBack(useRepeatChoices, () => answer(due, true)));
 
   const goTo = async (open: () => Promise<boolean>) => {
     leave(due);
@@ -39,31 +43,23 @@ export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: s
     else setHow({ app: await usualUpiApp() });
   };
 
-  if (asking) return { choices: [{ label: t.notYet, onPress: () => answer(due, false) }, { label: t.done, onPress: () => answer(due, true) }] };
-  if (!how) return { choices: [{ label: t.keep, onPress: () => keep(due) }, { label: t.cancel, onPress: () => void cancel() }] };
+  if (asking) return { choices: [{ label: t.notYet, onPress: () => answer(due, false) }, { label: t.done, onPress: () => gone() }] };
+  if (!how) return { choices: [{ label: t.keep, onPress: () => justDid(say.keeping(due.merchant), andBack(useRepeatChoices, () => keep(due))) }, { label: due.service?.cancel ? t.cancel : t.stop, onPress: () => void cancel() }] };
   const { app } = how;
   return {
     steps: { title: t.how, body: t.howBody(due.merchant) },
     choices: [
       { label: t.back, onPress: () => setHow(undefined) },
-      app ? { label: t.openApp(app.name), onPress: () => void goTo(() => openApp(app.pkg)) } : { label: t.cancelled, onPress: () => answer(due, true) },
+      app ? { label: t.openApp(app.name), onPress: () => void goTo(() => openApp(app.pkg)) } : { label: t.cancelled, onPress: () => gone() },
     ],
   };
 }
 
-/** In `lead` the last choice is the likely one and stands out. In a list they are quiet chips, each as wide as its words. */
+/** In `lead` the last choice is the likely one and stands out. In a list they are small buttons, each as wide as its words. */
 export function ChoicePair({ choices, lead }: { choices: Choice[]; lead?: boolean }) {
-  if (!lead) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map(({ label, onPress }) => <Chip key={label} label={label} onPress={onPress} />)}</View>;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {choices.map(({ label, onPress }, i) => {
-        const main = i === choices.length - 1;
-        return (
-          <Tap key={label} onPress={onPress} style={{ flexGrow: 1, flexBasis: 'auto', minHeight: 48, borderRadius: 17, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? c.ink : c.soft }}>
-            <T w="s" color={main ? '#fff' : c.ink} style={{ fontSize: 15.5, textAlign: 'center' }}>{label}</T>
-          </Tap>
-        );
-      })}
+      {choices.map((x, i) => (lead ? <Button key={x.label} {...x} kind={i === choices.length - 1 ? 'ink' : 'soft'} style={{ flexGrow: 1 }} /> : <Chip key={x.label} {...x} />))}
     </View>
   );
 }

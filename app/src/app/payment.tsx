@@ -8,7 +8,6 @@ import { isFinance, keptApart, NO_BUDGET, placeFor, type Finance, type Kind } fr
 import type { Spend } from '../core/types.ts';
 import { apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
 import { budgetOptions, Choices } from '../features/Choices.tsx';
-import { Segments, Unfold } from '../features/Open.tsx';
 import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -17,11 +16,13 @@ import { categoryWords } from '../i18n/words.ts';
 import { usePlaces } from '../state/places.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, Badge, CategoryBadge, feedback, T } from '../ui/kit.tsx';
+import { Amount, Badge, CategoryBadge, feedback, Hair, T } from '../ui/kit.tsx';
+import { Segments } from '../ui/Segments.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
 import { Stepper } from '../ui/Stepper.tsx';
 import { c } from '../ui/tokens.ts';
+import { Unfold } from '../ui/Unfold.tsx';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/calendar'));
 /** The most people one payment is split between. */
@@ -68,10 +69,11 @@ function One({ s }: { s: Spend }) {
         amount={s.amount} aside={s.shared && people > 1 ? copy.of(s.shared.paid) : s.refunded ? say.back(s.refunded.amount) : undefined} once={!known}
         move={(to) => (to.kind ? usePlaces.getState().teach(s.merchant, to, s.id) : useStore.getState().recategorise(s.id, to.categoryId))} />
       {plan ? null : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderColor: c.line }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, paddingTop: 16 }}>
+          <Hair />
           <T w="m" style={{ flexShrink: 1 }}>{say.sheet.split}</T>
           <Stepper less={{ label: say.sheet.less, off: people <= 1, onPress: () => split(people - 1) }} more={{ label: say.sheet.more, off: people >= MOST, onPress: () => split(people + 1) }}>
-            <T w="s" style={{ fontSize: 15 }}>{know.people(people)}</T>
+            <T w="s">{know.people(people)}</T>
           </Stepper>
         </View>
       )}
@@ -117,26 +119,26 @@ function Mover({ name, note, amount, aside, was, loose, once, move }: {
   const picture = budget ? <CategoryBadge icon={budget.icon} size={48} /> : <Badge icon={to.kind ?? (loose === 'subscription' ? 'repeat' : financeOf(loose) || categories.some((k) => k.id === loose) ? 'local' : loose) as SolidName} saved={to.kind === 'invest'} size={48} />;
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {picture}
-        <View style={{ flex: 1, gap: 1 }}>
-          <T w="s" numberOfLines={2} accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26, letterSpacing: -0.4 }}>{name}</T>
+        <View style={{ flex: 1 }}>
+          <T size="big" w="s" numberOfLines={2} accessibilityRole="header">{name}</T>
           <T size="small" color={c.sub}>{note}</T>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Amount value={amount} w="s" style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.7 }} />
+          <Amount value={amount} size="h1" w="s" />
           {aside ? <T size="small" color={c.sub}>{aside}</T> : null}
         </View>
       </View>
-      <View style={{ height: 18 }} />
+      <View style={{ height: 16 }} />
       <Choices label={say.move.to(name)} options={budgetOptions(categories, lang)} value={budget ? budget.id : NO_BUDGET} onPick={(id) => go({ categoryId: id })} />
       <Unfold open={!budget}>
-        <View style={{ paddingTop: 10 }}>
+        <View style={{ paddingTop: 8 }}>
           <Segments options={[['none', say.sheet.none], ['invest', say.sheet.invest], ['loan', say.sheet.loan], ['insurance', say.sheet.insurance]] as [Finance | 'none', string][]} value={to.kind ?? 'none'} onPick={(k) => go({ categoryId: NO_BUDGET, ...(k !== 'none' && { kind: k }) })} />
         </View>
       </Unfold>
       <Unfold open={moved}>
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, paddingTop: 13, paddingHorizontal: 2 }}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, paddingTop: 12 }}>
           <Icon name="check" size={18} color={c.saved} weight={2} />
           <T size="small" color={c.saved} style={{ flex: 1 }}>{once && target ? say.sheet.once(target) : say.move.done(name, target)}</T>
         </View>

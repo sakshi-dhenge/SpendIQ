@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Moment } from '../moment/Moment.tsx';
 import { useStore } from '../state/store.ts';
+import { outside } from '../ui/tokens.ts';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -18,7 +19,7 @@ export default function MomentScreen() {
   useEffect(() => useStore.persist.onFinishHydration(() => setLoaded(true)), []);
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View entering={FadeIn.duration(160)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,0.5)' }}><Pressable accessibilityLabel={copy.close} onPress={leave} style={{ flex: 1 }} /></Animated.View>
+      <Animated.View entering={FadeIn.duration(160)} style={{ position: 'absolute', inset: 0, backgroundColor: outside.veil }}><Pressable accessibilityLabel={copy.close} onPress={leave} style={{ flex: 1 }} /></Animated.View>
       <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}>
         {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} start={buying === '1' ? 'buy' : undefined} onClose={leave} /> : null}
       </View>

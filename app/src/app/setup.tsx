@@ -8,7 +8,6 @@ import { firstBudgets } from '../core/budgets.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
-import { Segments, Tick, Whisper } from '../features/Open.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
 import { usePermissions } from '../features/start/usePermissions.ts';
 import { guard } from '../guard';
@@ -17,9 +16,11 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Amount, Button, Chip, noOutline, OnPage, Panel, Row, Section, T, Tap } from '../ui/kit.tsx';
+import { Amount, Button, Card, Chip, OnPage, Panel, Section, T, Tap, typed, Whisper } from '../ui/kit.tsx';
+import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { c, deva, font } from '../ui/tokens.ts';
+import { Segments, Tick } from '../ui/Segments.tsx';
+import { c, EDGE, PAD, radius, RING, tall } from '../ui/tokens.ts';
 
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
 const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
@@ -29,20 +30,20 @@ function Box({ label, focus, children }: { label: string; focus: boolean; childr
   return (
     <View style={{ gap: 8 }}>
       <OnPage><T size="small" w="m" color={c.onSky}>{label}</T></OnPage>
-      <View style={{ height: 56, borderRadius: 18, backgroundColor: c.panel, flexDirection: 'row', alignItems: 'center', gap: 1, paddingHorizontal: 16 }}>
+      <View style={{ height: tall.button, borderRadius: radius.inner, backgroundColor: c.panel, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: PAD }}>
         {children}
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 18, borderWidth: 1.5, borderColor: c.ink, opacity: focus ? 1 : 0, transitionProperty: 'opacity', transitionDuration: 120 }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.inner, borderWidth: RING, borderColor: c.ink, opacity: focus ? 1 : 0, transitionProperty: 'opacity', transitionDuration: 120 }]} />
       </View>
     </View>
   );
 }
-const typed = { flex: 1, minWidth: 0, height: 56, padding: 0, fontSize: 18, color: c.ink } as const;
+const field = { flex: 1, minWidth: 0, height: tall.button } as const;
 
 function Field({ label, value, onChange, unit, hint, rupee = true }: { label: string; value: number; onChange: (n: number) => void; unit?: string; hint?: string; rupee?: boolean }) {
   const [focus, setFocus] = useState(false);
   return (
     <Box label={label} focus={focus}>
-      {rupee ? <T w="s" size="big" color={value ? c.ink : c.faint}>₹</T> : null}
+      {rupee ? <T w="s" size="big" color={value ? c.ink : c.sub}>₹</T> : null}
       <TextInput
         accessibilityLabel={label}
         value={grouped(value)}
@@ -51,8 +52,8 @@ function Field({ label, value, onChange, unit, hint, rupee = true }: { label: st
         onBlur={() => setFocus(false)}
         keyboardType="number-pad"
         placeholder={hint}
-        placeholderTextColor={c.faint}
-        style={[typed, { fontFamily: font.s }, noOutline]}
+        placeholderTextColor={c.sub}
+        style={[typed('en-IN', 'big', 's'), field]}
       />
       {unit ? <T size="small" color={c.sub}>{unit}</T> : null}
     </Box>
@@ -75,7 +76,9 @@ function Permissions() {
   const ios = guard.platform === 'ios';
   return (
     <>
-      {ios ? <Panel><AutomationSteps /></Panel> : null}
+      {/* Said before the first button, not after the last. */}
+      {simulated && !ios ? <Whisper>{t.preview}</Whisper> : null}
+      {ios ? <Card><AutomationSteps /></Card> : null}
       <Panel>
         {NEEDS.filter((n) => n.id !== (native ? 'overlay' : 'live') && !(ios && n.id === 'usage')).map((n, i) => {
           const on = state[n.id] === 'granted';
@@ -83,9 +86,9 @@ function Permissions() {
           return (
             <Row
               key={n.id} first={!i} icon={n.icon} title={title} note={note}
-              right={on ? (
-                <Tap accessibilityLabel={t.allowedLabel(title)} disabled={!simulated} onPress={() => void ask(n.id)} style={{ minHeight: 44, paddingLeft: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Icon name="check" size={16} weight={2.1} /><T w="m" style={{ fontSize: 15, lineHeight: 20 }}>{t.allowed}</T>
+              act={on ? (
+                <Tap accessibilityLabel={t.allowedLabel(title)} disabled={!simulated} onPress={() => void ask(n.id)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Icon name="check" size={16} weight={2} /><T size="small" w="m">{t.allowed}</T>
                 </Tap>
               ) : <Chip label={t.allow} said={t.allowLabel(title)} onPress={() => void ask(n.id)} />} />
           );
@@ -93,7 +96,7 @@ function Permissions() {
         {!simulated && shown ? <Row title={t.show} onPress={() => void guard.preview('food')} /> : null}
       </Panel>
       {native && onePlus ? <OnPage><T size="small" color={c.onSky}>{t.onePlus}</T></OnPage> : null}
-      <OnPage>{ios ? <TryIt /> : simulated ? <Whisper>{t.preview}</Whisper> : <T size="small" color={c.onSky}>{t.restricted}</T>}</OnPage>
+      {ios ? <OnPage><TryIt /></OnPage> : simulated ? null : <Whisper>{t.restricted}</Whisper>}
     </>
   );
 }
@@ -116,8 +119,8 @@ function Page({ title, note, children, save }: { title: string; note: string; ch
     <Screen
       title={title}
       back
-      pinned={save ? <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 16), }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
-      <OnPage><T color={c.onSky} style={{ marginBottom: 4, lineHeight: 23 }}>{note}</T></OnPage>
+      pinned={save ? <View style={{ paddingHorizontal: EDGE, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 12) }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
+      <OnPage><T color={c.onSky}>{note}</T></OnPage>
       {children}
     </Screen>
   );
@@ -142,11 +145,11 @@ function Pay() {
       <Field label={t.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.rentHint} />
       {/* What the numbers are for, said with their own numbers. */}
       {hour ? (
-        <Panel style={{ gap: 6, paddingVertical: 16, marginTop: 6 }}>
+        <Card style={{ gap: 4 }}>
           <T size="small" color={c.sub}>{t.hourIs(hour)}</T>
           <T size="h1" w="s">{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
           <T size="small" color={c.sub}>{t.promise}</T>
-        </Panel>
+        </Card>
       ) : null}
     </Page>
   );
@@ -169,7 +172,7 @@ function GoalPage() {
   return (
     <Page title={t.title} note={t.note} save={{ blocked: !d.name.trim() || !hasGoal(d), keep }}>
       <Box label={t.name} focus={naming}>
-        <TextInput accessibilityLabel={t.nameLabel} value={d.name} onChangeText={(name) => set({ name: name.slice(0, 28) })} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)} placeholder={t.nameHint} placeholderTextColor={c.faint} style={[typed, { fontFamily: lang === 'en-IN' ? font.s : deva.s }, noOutline]} />
+        <TextInput accessibilityLabel={t.nameLabel} value={d.name} onChangeText={(name) => set({ name: name.slice(0, 28) })} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)} placeholder={t.nameHint} placeholderTextColor={c.sub} style={[typed(lang, 'big', 's'), field]} />
       </Box>
       <Field label={t.amount} value={d.target} onChange={(target) => set({ target })} />
       <View style={{ gap: 8 }}>
@@ -178,10 +181,10 @@ function GoalPage() {
         <Segments options={[60, 90, 180, 365].map((n): [number, string] => [n, n === 365 ? t.year : t.months(Math.round(n / 30))])} value={d.planDays} onPick={(planDays) => set({ planDays })} />
       </View>
       {plan ? (
-        <Panel style={{ paddingVertical: 14, marginTop: 6 }}>
+        <Card style={{ gap: 0 }}>
           <T size="small" color={c.sub}>{t.worksOut}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}><Amount value={plan} size="title" w="s" /><T w="m" style={{ fontSize: 17, lineHeight: 23 }}>{t.aMonth}</T></View>
-        </Panel>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Amount value={plan} size="title" w="s" /><T w="m">{t.aMonth}</T></View>
+        </Card>
       ) : null}
     </Page>
   );

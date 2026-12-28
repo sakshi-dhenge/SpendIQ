@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { StartCopy } from '../../i18n/start.ts';
-import { T } from '../../ui/kit.tsx';
-import { c, font } from '../../ui/tokens.ts';
+import { Card, COLUMN, T, typed } from '../../ui/kit.tsx';
+import { c, radius } from '../../ui/tokens.ts';
 
 /** An invented message. The words we keep turn black, and the rest fades. */
 const WORDS: [string, true?][] = [
@@ -17,17 +17,17 @@ function Word({ text, keep, i, still }: { text: string; keep?: true; i: number; 
   const back = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], ['rgba(17,20,19,0)', keep ? 'rgba(17,20,19,1)' : 'rgba(17,20,19,0)']) }));
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], [c.ink, keep ? '#ffffff' : '#a3aaa6']) }));
   return (
-    <Animated.View style={[{ borderRadius: 7, paddingHorizontal: keep ? 6 : 0, paddingVertical: 2 }, back]}>
-      <Animated.Text style={[{ fontFamily: keep ? font.s : font.r, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] }, ink]}>{text}</Animated.Text>
+    <Animated.View style={[{ borderRadius: radius.mark, paddingHorizontal: keep ? 4 : 0, paddingVertical: 2 }, back]}>
+      <Animated.Text style={[typed('en-IN', 'body', keep ? 's' : 'r'), COLUMN, ink]}>{text}</Animated.Text>
     </Animated.View>
   );
 }
 
 export const SampleMessage = ({ t, still }: { t: StartCopy; still: boolean }) => (
-  <View style={{ borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.78)', paddingHorizontal: 18, paddingVertical: 16, gap: 8 }}>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T color={c.sub} style={{ fontSize: 14 }}>{t.example}</T><T color={c.sub} style={{ fontSize: 14 }}>{t.exampleAt}</T></View>
-    <View accessible accessibilityLabel={WORDS.map(([w]) => w).join(' ')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 5, rowGap: 2 }}>
+  <Card style={{ gap: 8 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T size="small" color={c.sub}>{t.example}</T><T size="small" color={c.sub}>{t.exampleAt}</T></View>
+    <View accessible accessibilityLabel={WORDS.map(([w]) => w).join(' ')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 4, rowGap: 2 }}>
       {WORDS.map(([text, keep], i) => <Word key={i} text={text} keep={keep} i={i} still={still} />)}
     </View>
-  </View>
+  </Card>
 );

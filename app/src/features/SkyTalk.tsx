@@ -1,75 +1,62 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ideasFor } from '../brain/now.ts';
 import { homeCopy } from '../i18n/home.ts';
-import { momentCopy } from '../i18n/moment.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow } from '../state/store.ts';
-import { Icon, type IconName } from '../ui/Icon.tsx';
-import { feedback, noOutline, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { air, c, deva, font } from '../ui/tokens.ts';
+import { Round, T, Tap, typed, useReducedMotion } from '../ui/kit.tsx';
+import { air, c, PAD } from '../ui/tokens.ts';
 import { ToneContext } from '../ui/tone.ts';
 import { Details, Headline, Others } from './Answer.tsx';
 import { Big, Coach, type CoachView } from './Coach.tsx';
-import { useSky } from './sky.ts';
 import { carry, useLedger, useTalk } from './useTalk.ts';
 
-const TONE = { ...air, button: c.line };
+const TONE = { ...air, button: c.soft };
+const BAR = 56;
 
-/** The coach on Home, under the amount it talks about. What needs more room than a few lines opens on its own page. */
+/**
+ * Typing to the coach on Home, under the amount it talks about. Speaking is the black button at the bottom, so there is one
+ * way in for each. What needs more room than a few lines opens on its own page.
+ */
 export function SkyTalk() {
   const { lang, copy } = useCopy();
   const still = useReducedMotion();
-  const { tint } = useSky();
   const t = useNow();
   const ledger = useLedger();
   const ideas = useMemo(() => ideasFor(ledger, t), [ledger, t.getTime()]);
   const talk = useTalk(ideas, (h) => { carry(h); router.push({ pathname: '/ask', params: { q: h.read.heard } }); });
-  const { asked, a, note, live, listening, thinking, hearing, typing, draft } = talk;
-  /** The microphone played a sample question instead of listening. */
-  const [sample, setSample] = useState(false);
+  const { asked, a, note, thinking, typing, draft } = talk;
   const leave = useRef(talk.reset);
   leave.current = talk.reset;
   useFocusEffect(useCallback(() => () => leave.current(), []));
 
-  const send = () => { setSample(false); if (draft.trim()) talk.ask(draft); else talk.stopTyping(); };
-  const footnote = sample ? <T size="small" color={air.sub}>{copy.ask.footSample}</T> : null;
-  const words: (CoachView & { at: string }) | undefined = listening
-    ? { at: `hear-${asked}-${hearing}`, title: <Big size={22}>{asked || (hearing ? copy.ask.listening : momentCopy[lang].thinking)}</Big>, strip: { m: 'voice' }, levels: talk.levels, below: footnote }
-    : thinking
-      ? { at: 'think', title: <Big size={22}>{asked || copy.ask.checking}</Big>, strip: { m: 'think' }, below: footnote }
-      : a
-        ? { at: `answer-${talk.turn}`, line: asked ? [asked] : undefined, title: <Headline a={a} small />, below: <><Details a={a} /><Others talk={talk} />{footnote}</> }
-        : note ? { at: note, title: <Big size={19}>{note}</Big> } : undefined;
-  const label = listening && live ? copy.ask.done : homeCopy[lang].talk;
+  const send = () => (draft.trim() ? talk.ask(draft) : talk.stopTyping());
+  const words: (CoachView & { at: string }) | undefined = thinking
+    ? { at: 'think', title: <Big small>{asked || copy.ask.checking}</Big>, strip: { m: 'think' } }
+    : a
+      ? { at: `answer-${talk.turn}`, line: asked ? [asked] : undefined, title: <Headline a={a} small />, below: <><Details a={a} /><Others talk={talk} /></> }
+      : note ? { at: note, title: <Big small>{note}</Big> } : undefined;
   return (
     <ToneContext value={TONE}>
-      <View style={{ borderRadius: 30, backgroundColor: c.panel, overflow: 'hidden' }}>
-        <Grow still={still}>{words ? <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 8 }}><Coach {...words} still={still} /></View> : null}</Grow>
+      <View style={{ borderRadius: BAR / 2, backgroundColor: c.panel, overflow: 'hidden' }}>
+        <Grow still={still}>{words ? <View style={{ paddingHorizontal: PAD, paddingTop: PAD, paddingBottom: 8 }}><Coach {...words} still={still} /></View> : null}</Grow>
         {typing ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 20, paddingRight: 8 }}>
-            <TextInput autoFocus value={draft} onChangeText={talk.setDraft} onSubmitEditing={send} placeholder={copy.ask.typeLabel} placeholderTextColor={c.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 52, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: c.ink }, noOutline]} />
-            <Tap accessibilityLabel={draft.trim() ? copy.ask.typeLabel : copy.close} onPress={send} style={[ROUND, draft.trim() ? { backgroundColor: c.ink } : null]}><Icon name={draft.trim() ? 'send' : 'close'} size={21} color={draft.trim() ? '#fff' : c.sub} /></Tap>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: BAR, paddingLeft: PAD, paddingRight: 8 }}>
+            <TextInput autoFocus value={draft} onChangeText={talk.setDraft} onSubmitEditing={send} placeholder={copy.ask.typeLabel} placeholderTextColor={c.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[typed(lang), { flex: 1, minWidth: 0, height: BAR }]} />
+            <Round icon={draft.trim() ? 'send' : 'close'} label={draft.trim() ? copy.ask.typeLabel : copy.close} onPress={send} fill={draft.trim() ? c.ink : c.soft} color={draft.trim() ? c.page : c.ink} />
           </View>
         ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingHorizontal: 8 }}>
-            <Tap accessibilityLabel={live ? label : `${label}. ${copy.ask.footSample}`} onPress={() => { feedback('tick'); setSample(!live); talk.listen(); }} style={{ flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={[ROUND, { backgroundColor: tint }]}><Icon name={live && hearing ? 'check' : 'mic'} size={21} weight={1.8} /></View>
-              <T w="m" style={{ flex: 1, letterSpacing: -0.15 }}>{label}</T>
-            </Tap>
-            <Small icon="keyboard" label={copy.ask.type} onPress={() => { setSample(false); talk.type(); }} />
-            {words ? <Small icon="close" label={copy.close} onPress={talk.reset} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: BAR, paddingLeft: PAD, paddingRight: 8 }}>
+            <Tap accessibilityLabel={copy.ask.type} onPress={talk.type} style={{ flex: 1, minHeight: BAR, justifyContent: 'center' }}><T w="m" color={c.sub}>{homeCopy[lang].talk}</T></Tap>
+            {words ? <Round icon="close" label={copy.close} onPress={talk.reset} /> : null}
           </View>
         )}
       </View>
     </ToneContext>
   );
 }
-
-const ROUND = { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
-const Small = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => <Tap accessibilityLabel={label} onPress={onPress} style={ROUND}><Icon name={icon} size={21} color={c.sub} /></Tap>;
 
 /** Takes the height of what is inside, and moves there when that changes. */
 function Grow({ still, children }: { still: boolean; children: ReactNode }) {

@@ -7,6 +7,7 @@ import { startGuardSync } from '../guard/sync.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
 import { useAppFonts } from '../ui/fonts.ts';
+import { outside } from '../ui/tokens.ts';
 import { ReadError } from './ReadError.tsx';
 import { useSaved } from './saved.ts';
 import { Moment, type MomentStart } from './Moment.tsx';
@@ -20,7 +21,7 @@ function Card({ categoryId, start }: { categoryId: string; start?: MomentStart }
   const { copy } = useCopy();
   return (
     <View style={{ flex: 1 }}>
-      <Pressable accessibilityLabel={copy.close} onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
+      <Pressable accessibilityLabel={copy.close} onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: outside.veil }} />
       <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} start={start} onClose={close} onLeaveApp={leaveApp} /></View>
     </View>
   );

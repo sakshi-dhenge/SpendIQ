@@ -7,7 +7,6 @@ import { categoryState, countable, dayKey } from '../../core/money.ts';
 import { paceOf } from '../../core/pace.ts';
 import type { Category, Spend } from '../../core/types.ts';
 import { MonthLine } from '../../features/MonthLine.tsx';
-import { Total } from '../../features/Open.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
 import { homeCopy } from '../../i18n/home.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
@@ -15,9 +14,11 @@ import { categoryWords } from '../../i18n/words.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Amount, COLUMN, Row, Section, T } from '../../ui/kit.tsx';
+import { Amount, COLUMN, OnPage, Section, T } from '../../ui/kit.tsx';
+import { Row } from '../../ui/Row.tsx';
 import { Stepper } from '../../ui/Stepper.tsx';
-import { c } from '../../ui/tokens.ts';
+import { c, tall } from '../../ui/tokens.ts';
+import { Total } from '../../ui/Total.tsx';
 
 /** What is left and the month's line. Apart from the page, so a finger on the line doesn't draw every payment again for each day it crosses. */
 function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
@@ -31,14 +32,14 @@ function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
   const on = (day: number) => new Date(now.getFullYear(), now.getMonth(), day);
   const left = read ? Math.round(pace.limit * (1 - read.spent)) : b.left;
   return (
-    <View style={{ paddingHorizontal: 8 }}>
+    <OnPage>
       <Total
         value={Math.abs(left)} quick={!!read}
         label={read && read.day !== now.getDate() ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
-      <View style={{ paddingTop: 22, paddingBottom: 8 }}>
+      <View style={{ paddingTop: 24, paddingBottom: 8 }}>
         <MonthLine pace={pace} says={pace.state === 'on' && b.tone === 'low' ? home.line.on(categoryWords(lang, k)) : undefined} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
       </View>
-    </View>
+    </OnPage>
   );
 }
 
@@ -64,10 +65,10 @@ export default function CategoryScreen() {
           first title={say.limit} note={k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}
           right={(
             <Stepper less={{ label: say.lower, off: k.limit <= 500, onPress: () => nudge(-500) }} more={{ label: say.raise, onPress: () => nudge(500) }}>
-              <Amount value={k.limit} w="s" style={[COLUMN, { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]} />
+              <Amount value={k.limit} w="s" style={COLUMN} />
             </Stepper>
           )} />
-        {k.id === 'groceries' ? <Row icon={undefined} title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })} /> : null}
+        {k.id === 'groceries' ? <Row title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })} /> : null}
       </Section>
       {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}
       {rows.length ? <Section label={say.spends(rows.length)}>
@@ -78,14 +79,14 @@ export default function CategoryScreen() {
             <SpendRow
               key={s.id} s={s} plain first={!i}
               lead={head ? (
-                <View accessible accessibilityRole="header" accessibilityLabel={`${dayName(d, lang)}, ${longDate(d, lang)}`} style={{ width: 40, alignSelf: 'flex-start' }}>
-                  <T w="m" style={{ letterSpacing: -0.15 }}>{d.getDate()}</T>
-                  <T size="tiny" color={c.faint}>{dayKey(d) === dayKey(t) ? copy.today : DAYS_SHORT[lang][d.getDay()]}</T>
+                <View accessible accessibilityRole="header" accessibilityLabel={`${dayName(d, lang)}, ${longDate(d, lang)}`} style={{ width: tall.picture }}>
+                  <T w="m">{d.getDate()}</T>
+                  <T size="small" color={c.sub} numberOfLines={1}>{dayKey(d) === dayKey(t) ? copy.today : DAYS_SHORT[lang][d.getDay()]}</T>
                 </View>
-              ) : <View style={{ width: 40 }} />} />
+              ) : <View style={{ width: tall.picture }} />} />
           );
         })}
-      </Section> : <T color={c.onSky} style={{ paddingHorizontal: 8, paddingTop: 8 }}>{say.none}</T>}
+      </Section> : <OnPage><T color={c.onSky}>{say.none}</T></OnPage>}
     </Screen>
   );
 }

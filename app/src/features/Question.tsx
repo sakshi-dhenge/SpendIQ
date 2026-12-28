@@ -15,10 +15,10 @@ import { barsPerPart } from '../moment/strip.ts';
 import { useAbout } from '../state/about.ts';
 import { useQuestion } from '../state/question.ts';
 import { useStore } from '../state/store.ts';
-import { T, useReducedMotion } from '../ui/kit.tsx';
+import { Button, Pair, T, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
 import { c } from '../ui/tokens.ts';
-import { AskButton, AskCard, AskRow, AskTitle } from './AskCard.tsx';
+import { AskCard, AskTitle } from './AskCard.tsx';
 
 /** Where today's question goes on Home, if there is one. Choosing it counts as asking, so it waits until Home is in view. */
 export function useHomeQuestion(cards: NowCard[], now: Date): 'lead' | 'under' | undefined {
@@ -60,21 +60,21 @@ export function Question({ now }: { now: Date }) {
         </View>
       ) : <T size="small" color={c.sub}>{when.charAt(0).toUpperCase() + when.slice(1)}</T>}
       {q.kind === 'splits' && is !== 'later' ? <Splits spend={spend} usual={q.usual} now={now} /> : (
-        <Rise key={title} still={still}><View style={{ gap: 6 }}><AskTitle>{title!}</AskTitle><T color={c.sub}>{body}</T></View></Rise>
+        <Rise key={title} still={still}><View style={{ gap: 4 }}><AskTitle>{title!}</AskTitle><T color={c.sub}>{body}</T></View></Rise>
       )}
       {is ? (
-        <AskRow><AskButton flex={1} label={t.undo} onPress={undo} /><AskButton flex={1} label={t.good} main onPress={done} /></AskRow>
+        <Pair><Button kind="soft" label={t.undo} onPress={undo} /><Button label={t.good} onPress={done} /></Pair>
       ) : q.kind === 'worth' ? (
         <View style={{ gap: 8 }}>
-          <AskRow><AskButton flex={1} label={t.no} onPress={() => reply({ worth: false })} /><AskButton flex={1} label={t.yes} onPress={() => reply({ worth: true })} /></AskRow>
+          <Pair><Button kind="soft" label={t.no} onPress={() => reply({ worth: false })} /><Button kind="soft" label={t.yes} onPress={() => reply({ worth: true })} /></Pair>
           <Later label={t.later} onPress={() => reply('later')} />
         </View>
       ) : (
         <View style={{ gap: 8 }}>
-          {q.again ? <AskRow><AskButton flex={1} label={t.again(q.again)} main onPress={() => reply({ people: q.again! })} /></AskRow> : null}
-          <AskRow>
-            {[1, 2, 3].filter((n) => n !== q.again).map((n) => <AskButton flex={1} key={n} label={n === 1 ? t.mine : t.ofUs(n)} onPress={() => reply({ people: n })} />)}
-          </AskRow>
+          {q.again ? <Pair><Button label={t.again(q.again)} onPress={() => reply({ people: q.again! })} /></Pair> : null}
+          <Pair>
+            {[1, 2, 3].filter((n) => n !== q.again).map((n) => <Button kind="soft" key={n} label={n === 1 ? t.mine : t.ofUs(n)} onPress={() => reply({ people: n })} />)}
+          </Pair>
           <Later label={t.later} onPress={() => reply('later')} />
         </View>
       )}
@@ -82,7 +82,7 @@ export function Question({ now }: { now: Date }) {
   );
 }
 
-const Later = ({ label, onPress }: { label: string; onPress: () => void }) => <AskRow><AskButton flex={1} label={label} onPress={onPress} /></AskRow>;
+const Later = (p: { label: string; onPress: () => void }) => <Button kind="soft" {...p} />;
 
 /** The question and its answer around one drawing, which stays in place and moves when only their part counts. */
 function Splits({ spend, usual, now }: { spend: Spend; usual: number; now: Date }) {

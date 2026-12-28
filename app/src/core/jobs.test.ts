@@ -142,8 +142,8 @@ test('two pack sizes are watched apart', () => {
 test('Home says "may fit" until delivery is known', () => {
   const at = day(26, '13:00').toISOString();
   const card = (plusFees?: true) => jobCards({ ...jobs, bought: [], watches: [{ ...watch, seen: [{ at, price: 149_900, shop: 'Amazon', ...(plusFees && { plusFees }) }] }] }, ledger, day(26, '14:00'))[0].title;
-  assert.equal(card(), 'The headphones fit now');
-  assert.equal(card(true), 'The headphones may fit now');
+  assert.equal(card(), 'Headphones fit now');
+  assert.equal(card(true), 'Headphones may fit now');
 });
 
 test('groceries come up the day they are due and the next, then they have most likely been bought elsewhere', () => {

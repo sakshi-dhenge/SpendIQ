@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, ScrollView, TextInput, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -24,10 +24,11 @@ import type { StripMode } from '../moment/strip.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNotes } from '../state/notes.ts';
 import { useNow } from '../state/store.ts';
-import { Icon, type IconName } from '../ui/Icon.tsx';
-import { feedback, noOutline, T, Tap, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import { feedback, Panel, Round, T, Tap, typed, useKeyboardTop, useReducedMotion, Wide } from '../ui/kit.tsx';
 import { NightButton } from '../ui/night.tsx';
-import { air, c, deva, font } from '../ui/tokens.ts';
+import { Row } from '../ui/Row.tsx';
+import { air, c, PAD, radius, RING, tall, TEXT } from '../ui/tokens.ts';
 import { ToneContext } from '../ui/tone.ts';
 
 /** The microphone here, over the one in the bar it was opened from. */
@@ -108,17 +109,15 @@ export default function Ask() {
   const button = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(open.value, [0, 1], [54 / MIC, 1]) }] }));
   const { ink } = air;
   const examples = (
-    <View>
-      {ideas.filter((x) => x !== asked).slice(0, shop ? 1 : 3).map((x, i) => (
-        <Tap key={x} onPress={() => talk.ask(x)} style={{ minHeight: 54, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: c.edge, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <T w="m" color={ink} style={{ flex: 1, letterSpacing: -0.15 }}>{x}</T>
-          <Icon name="next" size={16} color={c.faint} />
-        </Tap>
-      ))}
-    </View>
+    <Wide>
+      <Panel>
+        {/* A tap says the sentence for them, so it ends in the arrow that sends and not in the one that opens a page. */}
+        {ideas.filter((x) => x !== asked).slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} title={x} onPress={() => talk.ask(x)} arrow="none" right={<Icon name="send" size={16} color={c.faint} />} />)}
+      </Panel>
+    </Wide>
   );
   const kept = left ? (
-    <View style={{ gap: a ? 10 : 20 }}>
+    <View style={{ gap: a ? 8 : 16 }}>
       <NoteAnswer key={left.id} note={left} still={reduced} small={!!a} />
       <View style={{ flexDirection: 'row' }}><NightButton label={planCopy[lang].undo} onPress={talk.forget} /></View>
     </View>
@@ -133,28 +132,28 @@ export default function Ask() {
         : left
           ? { at: 'kept', line: asked ? [asked] : undefined, title: kept }
           : { at: `rest-${note}`, title: <Big>{note || copy.ask.title}</Big>, below: note || live ? undefined : <Small>{copy.ask.footSample}</Small> };
-  const pad = Math.max(inset.bottom, 14);
+  const pad = Math.max(inset.bottom, 12);
   const composer = typing ? (
-    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: MIC }}>
-      <TextInput autoFocus value={draft} onChangeText={talk.setDraft} onSubmitEditing={() => (draft.trim() ? talk.ask(draft) : talk.stopTyping())} placeholder={copy.ask.typeLabel} placeholderTextColor={c.faint} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[{ flex: 1, minWidth: 0, height: 56, borderRadius: 28, borderWidth: 1, borderColor: c.edge, backgroundColor: c.page, paddingHorizontal: 20, fontFamily: lang === 'en-IN' ? font.m : deva.m, fontSize: 16, color: ink }, noOutline]} />
-      <Tap accessibilityLabel={draft.trim() ? copy.ask.typeLabel : copy.close} onPress={() => (draft.trim() ? talk.ask(draft) : talk.stopTyping())} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: draft.trim() ? ink : c.card, alignItems: 'center', justifyContent: 'center' }}><Icon name={draft.trim() ? 'send' : 'mic'} size={23} color={draft.trim() ? '#fff' : ink} /></Tap>
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: MIC, marginHorizontal: -PAD }}>
+      <TextInput autoFocus value={draft} onChangeText={talk.setDraft} onSubmitEditing={() => (draft.trim() ? talk.ask(draft) : talk.stopTyping())} placeholder={copy.ask.typeLabel} placeholderTextColor={c.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[typed(lang), { flex: 1, minWidth: 0, height: tall.button, borderRadius: radius.inner, borderWidth: RING, borderColor: c.ink, backgroundColor: c.page, paddingHorizontal: PAD }]} />
+      <Round icon={draft.trim() ? 'send' : 'mic'} size={tall.button} label={draft.trim() ? copy.ask.typeLabel : copy.close} onPress={() => (draft.trim() ? talk.ask(draft) : talk.stopTyping())} fill={draft.trim() ? ink : c.soft} color={draft.trim() ? c.page : ink} />
     </View>
   ) : (
     <View style={{ height: MIC, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Animated.View style={[{ flex: 1, alignItems: 'flex-start' }, content]}><Side icon="keyboard" label={copy.ask.type} onPress={talk.type} /></Animated.View>
+      <Animated.View style={[{ flex: 1, alignItems: 'flex-start' }, content]}><Round icon="keyboard" size={48} label={copy.ask.type} onPress={talk.type} /></Animated.View>
       <Animated.View style={button}>
-        <Halo on={hearing && !reduced} levels={talk.levels} colour="rgba(20,22,28,0.12)" />
-        <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={() => { feedback('tick'); talk.listen(); }} style={{ width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && hearing ? 'check' : 'mic'} size={26} color="#fff" /></Tap>
+        <Halo on={hearing && !reduced} levels={talk.levels} colour={c.halo} />
+        <Tap accessibilityLabel={!live ? copy.ask.sampleLabel : listening ? copy.ask.done : copy.askByVoice} onPress={() => { feedback('tick'); talk.listen(); }} style={{ width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={live && hearing ? 'check' : 'mic'} size={26} color={c.page} /></Tap>
       </Animated.View>
-      <Animated.View style={[{ flex: 1, alignItems: 'flex-end' }, content]}><Side icon="close" label={copy.close} onPress={close} /></Animated.View>
+      <Animated.View style={[{ flex: 1, alignItems: 'flex-end' }, content]}><Round icon="close" size={48} label={copy.close} onPress={close} /></Animated.View>
     </View>
   );
-  const askedAbove = a?.plan && asked ? <T w="m" color={ink} numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, paddingBottom: 12 }}>{asked}</T> : null;
+  const askedAbove = a?.plan && asked ? <T size="small" w="m" color={ink} numberOfLines={2} style={{ paddingBottom: 12 }}>{asked}</T> : null;
   return (
     <ToneContext value={air}>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
         {page ? <Bloom open={open} x={page.width / 2} y={page.height - pad - MIDDLE} width={page.width} height={page.height}><Sky part={sky.part} /></Bloom> : null}
-        <View style={{ flex: 1, maxHeight: keyboard.open ? keyboard.bottom : undefined, paddingTop: Math.max(inset.top, 12) + 24, paddingBottom: keyboard.open ? 10 : pad + MIDDLE - MIC / 2, paddingHorizontal: 24 }}>
+        <View style={{ flex: 1, maxHeight: keyboard.open ? keyboard.bottom : undefined, paddingTop: Math.max(inset.top, 12) + 24, paddingBottom: keyboard.open ? 12 : pad + MIDDLE - MIC / 2, paddingHorizontal: TEXT }}>
           <Animated.View style={[{ flex: 1 }, content]}>
             {shop ? <ShopAnswer key={shop} shared={!!share && q === asked} heard={asked} still={reduced} onClose={close} onList={() => router.replace('/helper')}>{examples}</ShopAnswer> : a?.plan ? (
               <>
@@ -169,14 +168,10 @@ export default function Ask() {
             )}
             {shop || a || left || listening || thinking || keyboard.open ? null : examples}
           </Animated.View>
-          <View style={{ height: 14 }} />
+          <View style={{ height: 16 }} />
           {composer}
         </View>
       </View>
     </ToneContext>
   );
 }
-
-const Side = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => (
-  <Tap accessibilityLabel={label} onPress={onPress} style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={24} color={air.sub} /></Tap>
-);

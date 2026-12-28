@@ -6,12 +6,11 @@ import type { FirstLook } from '../../core/messageImport.ts';
 import type { Lang } from '../../core/types.ts';
 import { aboutCopy } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
-import { T, Tap } from '../../ui/kit.tsx';
+import { Button, Pair, Whisper } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
 import { air } from '../../ui/tokens.ts';
 import { AmountEdit, DayEdit, Rows, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
-import { Pair } from './useAnswer.tsx';
 import { monthView, type Say, type StepView, type Told } from './view.ts';
 
 type Item = { id: 'pay' | BillKind; amount: number; day?: number | 'last'; events: number; mine?: true; gone?: true; fresh?: true };
@@ -72,7 +71,7 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
         <>
           <AmountEdit value={x.amount} label={label} lang={lang} onChange={(amount) => set(x.id, { amount, mine: true })} />
           {x.day === undefined ? null : <DayEdit value={x.day} last={x.id === 'pay'} t={t} onChange={(day) => set(x.id, { day, mine: true })} />}
-          <Tap onPress={() => remove(x.id)} style={{ minHeight: 46, borderRadius: 15, backgroundColor: '#eceef2', alignItems: 'center', justifyContent: 'center' }}><T w="s">{t.remove}</T></Tap>
+          <Button kind="soft" label={t.remove} onPress={() => remove(x.id)} />
         </>
       ),
     };
@@ -87,7 +86,7 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
   };
   const rowsBelow = (
     <View style={{ gap: 8 }}>
-      {live.length ? <T color={air.sub} style={{ fontSize: 14, paddingHorizontal: 2, paddingBottom: 2 }}>{from}</T> : null}
+      {live.length ? <Whisper>{from}</Whisper> : null}
       <Rows rows={rows} open={open} onOpen={setOpen} lang={lang} still={still} />
     </View>
   );
@@ -100,7 +99,7 @@ export function useFoundStep({ look, lang, still, goal, from, skip, next, say }:
       },
       actions: (
             <View style={{ gap: 8 }}>
-              <Pair><NightButton flex={1} label={t.whoFamily} onPress={() => place('family')} /><NightButton flex={1} kind="light" label={t.whoRent} onPress={() => place('rent')} /></Pair>
+              <Pair><NightButton label={t.whoFamily} onPress={() => place('family')} /><NightButton kind="light" label={t.whoRent} onPress={() => place('rent')} /></Pair>
               <NightButton label={t.whoNeither} onPress={neither} />
             </View>
       ),

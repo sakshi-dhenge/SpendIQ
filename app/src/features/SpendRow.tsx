@@ -7,13 +7,13 @@ import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
-import { CategoryBadge, COLUMN, Row, SavedBadge, T } from '../ui/kit.tsx';
+import { CategoryBadge, COLUMN, SavedBadge, T } from '../ui/kit.tsx';
+import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
 import { looseBadge } from './Where.tsx';
 
-const TILE = 40;
 const amount = (n: number, colour: string = c.ink) => <T w="s" color={colour} style={COLUMN}>{rupees(n)}</T>;
-const name = (x: string) => <T w="s" numberOfLines={1} style={{ letterSpacing: -0.15 }}>{x}</T>;
+const name = (x: string) => <T w="m" numberOfLines={1}>{x}</T>;
 
 /** One payment. A tap opens it, to move it to another budget or split it. `plain` is for a list about one budget, under a date: the picture and the day would say the same thing on every row. */
 export function SpendRow({ s, category, withDate, plain, first, lead }: { s: Spend; category?: Category; withDate?: boolean; plain?: boolean; first?: boolean; /** Stands where the picture would, such as the day. */ lead?: ReactNode }) {
@@ -27,11 +27,12 @@ export function SpendRow({ s, category, withDate, plain, first, lead }: { s: Spe
       {s.shared && s.shared.people > 1 ? <T size="small" color={c.sub}>{knowCopy[lang].part(s.shared.paid, s.shared.people)}</T> : null}
     </>
   );
-  const icon = lead ?? (plain ? undefined : category ? <CategoryBadge icon={category.icon} size={TILE} /> : looseBadge(s, TILE));
+  const icon = lead ?? (plain ? undefined : category ? <CategoryBadge icon={category.icon} /> : looseBadge(s));
   return <Row first={first} icon={icon} title={name(plan ? s.merchant : placeFor(s)?.name ?? s.merchant)} note={note} right={amount(s.amount)} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} />;
 }
 
-export function SkipRow({ s, meta, first }: { s: Skip; meta: string; first?: boolean }) {
+/** A purchase that didn't happen. There is nothing to open, so it only keeps the room of an arrow. */
+export function SkipRow({ s, meta, first, alone }: { s: Skip; meta: string; first?: boolean; /** No row beside it has an arrow. */ alone?: boolean }) {
   const { lang } = useCopy();
-  return <Row first={first} icon={<SavedBadge size={TILE} />} title={name(itemWords(lang, s.item))} note={meta} right={amount(s.amount, c.saved)} />;
+  return <Row first={first} icon={<SavedBadge />} title={name(itemWords(lang, s.item))} note={meta} right={amount(s.amount, c.saved)} arrow={alone ? 'none' : 'room'} />;
 }

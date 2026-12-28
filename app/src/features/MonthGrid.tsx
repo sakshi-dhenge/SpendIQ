@@ -7,8 +7,8 @@ import { DAYS_SHORT } from '../core/format.ts';
 import type { Day } from '../core/days.ts';
 import { bubbleOf, heatOf } from '../core/heat.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { T, Tap } from '../ui/kit.tsx';
-import { c } from '../ui/tokens.ts';
+import { Dot, T, Tap } from '../ui/kit.tsx';
+import { c, radius, RING } from '../ui/tokens.ts';
 
 /** The week starts on Monday here. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -72,7 +72,7 @@ export function MonthGrid({ days, first, usual, today, from, on, onPick, name, s
   const slide = usePanGesture(config);
   return (
     <View>
-      <View style={{ flexDirection: 'row' }}>{WEEK.map((d) => <T key={d} color={c.sub} style={{ flex: 1, textAlign: 'center', fontSize: 12, lineHeight: 16 }}>{DAYS_SHORT[lang][d]}</T>)}</View>
+      <View style={{ flexDirection: 'row' }}>{WEEK.map((d) => <T key={d} size="tiny" color={c.sub} style={{ flex: 1, textAlign: 'center' }}>{DAYS_SHORT[lang][d]}</T>)}</View>
       <GestureDetector gesture={slide} touchAction="pan-y">
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: rows * TALL, marginTop: 4 }}>
           {width ? days.slice(1).map((_, i) => {
@@ -91,12 +91,14 @@ const Cell = memo(function Cell({ d, x, y, width, size, heat, state, skipped, as
   const known = state === 'past' || state === 'today';
   return (
     <Tap onPress={() => { if (!on) onPick(d); }} accessibilityState={{ selected: on }} accessibilityLabel={name} style={{ position: 'absolute', left: x, top: y, width, height: TALL, alignItems: 'center', justifyContent: 'center' }}>
-      {size ? <Animated.View entering={still ? undefined : ZoomIn.duration(300).delay(40 + d * 8)} style={[middle, { width: size, height: size, borderRadius: size, backgroundColor: c.heat[heat - 1] }]} /> : null}
-      {aside ? <View style={[middle, { width: LEAST, height: LEAST, borderRadius: LEAST, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.faint }]} /> : null}
-      <T w={known ? 's' : 'm'} color={known ? c.ink : c.sub} style={{ fontSize: 15, lineHeight: 19 }}>{d}</T>
-      <Animated.View style={{ position: 'absolute', top: TALL / 2 + Math.max(size, 22) / 2 + 1.5, flexDirection: 'row', gap: 3, opacity: on ? 0 : 1, transitionProperty: 'opacity', transitionDuration: 140 }}>
-        {skipped ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.saved }} /> : null}
-        {coming ? <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: c.ink }} /> : null}
+      {size ? <Animated.View entering={still ? undefined : ZoomIn.duration(300).delay(40 + d * 8)} style={[middle, { width: size, height: size, borderRadius: radius.full, backgroundColor: c.heat[heat - 1] }]} /> : null}
+      {aside ? <Dot size={LEAST} ring="dashed" color={c.faint} style={{ position: 'absolute' }} /> : null}
+      <T size="small" w={known ? 's' : 'm'} color={known ? c.ink : c.sub}>{d}</T>
+      {/* The ring is the day on show, wherever that is. Today keeps its own line under the number. */}
+      {state === 'today' ? <View style={{ position: 'absolute', top: TALL / 2 + 9, width: 12, height: 2, borderRadius: radius.full, backgroundColor: c.ink }} /> : null}
+      <Animated.View style={{ position: 'absolute', top: TALL / 2 + Math.max(size, 22) / 2 + 1.5, flexDirection: 'row', gap: 2, opacity: on ? 0 : 1, transitionProperty: 'opacity', transitionDuration: 140 }}>
+        {skipped ? <Dot size={6} color={c.saved} /> : null}
+        {coming ? <Dot size={6} ring="solid" /> : null}
       </Animated.View>
     </Tap>
   );
@@ -110,5 +112,5 @@ function Ring({ x, y, size, still }: { x: number; y: number; size: number; still
     const s = at.value.size;
     return { width: s, height: s, borderRadius: s / 2, transform: [{ translateX: at.value.x - s / 2 }, { translateY: at.value.y - s / 2 }] };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, borderWidth: 2, borderColor: c.ink }, style]} />;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, borderWidth: RING, borderColor: c.ink }, style]} />;
 }

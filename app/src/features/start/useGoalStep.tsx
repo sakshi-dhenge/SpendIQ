@@ -7,12 +7,12 @@ import { dayKey, monthlyPlan } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { aboutCopy, goalDate } from '../../i18n/about.ts';
 import { startCopy } from '../../i18n/start.ts';
-import { T } from '../../ui/kit.tsx';
+import { Pair, T, Whisper } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
-import { air } from '../../ui/tokens.ts';
+import { PAD } from '../../ui/tokens.ts';
 import { AmountEdit, Chips, DateEdit, monthEnd, Rows, TextEdit, useStart, type Row } from './Rows.tsx';
 import { Big, Small } from '../Coach.tsx';
-import { canTalk, Pair, useAnswer } from './useAnswer.tsx';
+import { canTalk, useAnswer } from './useAnswer.tsx';
 import type { StepView } from './view.ts';
 
 type Draft = Partial<Values['goal']> & { why?: string };
@@ -66,7 +66,7 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
   const page = rows.length ? (
     <View style={{ gap: 12 }}>
       <Rows rows={rows} open={ans.busy ? undefined : open} onOpen={setOpen} lang={lang} still={still} />
-      {ans.busy ? null : <T color={air.sub} style={{ fontSize: 14, paddingHorizontal: 2 }}>{t.fix}</T>}
+      {ans.busy ? null : <Whisper>{t.fix}</Whisper>}
     </View>
   ) : null;
 
@@ -78,9 +78,9 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
       card: { at: mood, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <Small>{mood === 'missed' ? t.missedGoalNote : canTalk ? t.friend : t.friendType}</Small> },
       actions: ans.ways,
       page: (
-        <View style={{ gap: 10 }}>
-          <T color={air.sub} style={{ fontSize: 14, paddingHorizontal: 2 }}>{t.pick}</T>
-          <View><Chips options={[...t.ideas.map(([label, name]): [string, string] => [name, label]), ...(known ? [] : [[NONE, t.notSure] as [string, string]])]} onPick={(name) => (name === NONE ? setMood('none') : settle({ name }))} /></View>
+        <View style={{ gap: 8 }}>
+          <Whisper>{t.pick}</Whisper>
+          <View style={{ paddingHorizontal: PAD }}><Chips options={[...t.ideas.map(([label, name]): [string, string] => [name, label]), ...(known ? [] : [[NONE, t.notSure] as [string, string]])]} onPick={(name) => (name === NONE ? setMood('none') : settle({ name }))} /></View>
         </View>
       ),
       foot: skip,
@@ -99,7 +99,7 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
       strip: { m: 'time' },
       labels: [shortDate(new Date(), lang), `${shortDate(by, lang)}${days > 300 ? ` ${by.getFullYear()}` : ''}`],
     },
-    actions: <Pair>{ans.again}<NightButton flex={1} kind="light" label={t.right} onPress={() => next([{ key: 'goal', value: { name, amount: goal.amount, by: goal.by } }, ...(goal.why ? [{ key: 'goalWhy', value: goal.why } as const] : [])])} /></Pair>,
+    actions: <Pair>{ans.again}<NightButton kind="light" label={t.right} onPress={() => next([{ key: 'goal', value: { name, amount: goal.amount, by: goal.by } }, ...(goal.why ? [{ key: 'goalWhy', value: goal.why } as const] : [])])} /></Pair>,
     page, foot: skip,
   };
 }

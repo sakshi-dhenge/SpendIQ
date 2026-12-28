@@ -19,7 +19,7 @@ import { now, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
-import { radius } from '../ui/tokens.ts';
+import { PAD, radius, RING, tall } from '../ui/tokens.ts';
 import { useTone } from '../ui/tone.ts';
 import { shopFacts, shopPage } from './shopFacts.ts';
 
@@ -55,7 +55,7 @@ function Bar({ offer, most, best, waiting, still }: { offer?: ShopOffer; most: n
             {offer.fees ? <View style={{ flex: offer.fees, backgroundColor: best ? tone.sub : tone.idle }} /> : null}
           </Animated.View>
           {/* A dashed end: this bill isn't finished, because the shop didn't say what delivery adds. */}
-          {offer.fees === null ? <Animated.View style={[{ position: 'absolute', left: 3, top: 0, width: 34, height: BAR, borderRadius: BAR / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: tone.quiet }, after]} /> : null}
+          {offer.fees === null ? <Animated.View style={[{ position: 'absolute', left: 3, top: 0, width: 34, height: BAR, borderRadius: BAR / 2, borderWidth: RING, borderStyle: 'dashed', borderColor: tone.quiet }, after]} /> : null}
         </>
       ) : null}
     </View>
@@ -83,7 +83,7 @@ function Rows({ shops, answered, result, t, lang, still }: { shops: string[]; an
   };
   const order = result ? [...shops].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b))) : shops;
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 16 }}>
       {order.map((shop) => {
         const offer = offers.find((o) => o.shop === shop);
         const best = !!offer && offer === result?.recommendation;
@@ -120,13 +120,13 @@ function Choices({ result, t, onOpen }: { result: ShopResult; t: ShoppingCopy; o
         const name = result.job.items[0]?.size ? o.lines[0].name : o.lines[0].name.replace(/, size \S+$/i, '');
         const note = `${o.shop}, ${o.fees === null ? t.row.noFees : o.fees ? t.row.fees(inRupees(o.fees)) : t.row.free}`;
         return (
-          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.button, backgroundColor: tone.row, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1, gap: 2 }}>
+          <Tap key={o.shop} accessibilityRole="link" accessibilityLabel={`${name}, ${price}, ${note}`} onPress={() => onOpen(o)} style={{ borderRadius: radius.inner, backgroundColor: tone.row, paddingHorizontal: PAD, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1 }}>
               <T w="m" color={tone.ink} numberOfLines={2}>{name}</T>
               <T size="small" color={tone.sub} numberOfLines={1}>{note}</T>
             </View>
             <T w="s" color={tone.ink} style={{ fontVariant: ['tabular-nums'] }}>{price}</T>
-            <Icon name="next" size={18} color={tone.sub} />
+            <Icon name="next" size={16} color={tone.sub} />
           </Tap>
         );
       })}
@@ -284,35 +284,35 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: 16, gap: 22 }} accessibilityLiveRegion="polite">
-        <T w="m" color={tone.ink} numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, marginBottom: -10 }}>{heading}</T>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: 16, gap: 24 }} accessibilityLiveRegion="polite">
+        <T size="small" w="m" color={tone.ink} numberOfLines={2} style={{ marginBottom: -12 }}>{heading}</T>
         <Rise key={said.title} still={still}>
           <View style={{ gap: 8 }}>
-            <T w="s" color={tone.ink} style={{ fontSize: 30, lineHeight: 37, letterSpacing: -0.9 }}>{said.title}</T>
+            <T size="title" w="s" color={tone.ink}>{said.title}</T>
             {asked && at !== 'opened' ? <T color={tone.sub}>{capital([asked, max].filter(Boolean).join(', '))}</T> : null}
           </View>
         </Rise>
         {rows ? (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 12 }}>
             <T size="small" color={tone.sub}>{job.origin === 'sample' ? t.sample : t.live}</T>
             {choices ? <Choices result={result!} t={t} onOpen={(o) => open(lead!.query, o)} /> : <Rows shops={job.shops} answered={answered} result={result} t={t} lang={lang} still={still} />}
           </View>
         ) : null}
-        {said.body ? <Rise key={said.body} still={still}><T color={tone.ink} style={{ fontSize: 17, lineHeight: 25 }}>{said.body}</T></Rise> : null}
+        {said.body ? <Rise key={said.body} still={still}><T color={tone.ink}>{said.body}</T></Rise> : null}
         {at === 'opened' && best ? (
           <View style={{ gap: 8 }}>
             {items.map((i) => (
-              <Tap key={i.query} accessibilityRole="link" onPress={() => open(i.query)} style={{ minHeight: 52, borderRadius: radius.button, backgroundColor: tone.row, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Tap key={i.query} accessibilityRole="link" onPress={() => open(i.query)} style={{ minHeight: tall.row, borderRadius: radius.inner, backgroundColor: tone.row, paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <T w="m" color={tone.ink} style={{ flex: 1 }}>{itemText(i, lang)}</T>
-                <Icon name={seen.includes(i.query) ? 'check' : 'next'} size={18} color={tone.sub} />
+                <Icon name={seen.includes(i.query) ? 'check' : 'next'} size={16} color={tone.sub} />
               </Tap>
             ))}
           </View>
         ) : null}
       </ScrollView>
       {buttons.length ? (
-        <View style={{ gap: 12, paddingTop: 12 }}>
-          {gotThem ? <T w="s" color={tone.ink} style={{ fontSize: 17, lineHeight: 24 }}>{gotThem}</T> : null}
+        <View style={{ gap: 12, paddingTop: 12, marginHorizontal: -PAD }}>
+          {gotThem ? <T w="s" color={tone.ink} style={{ paddingHorizontal: PAD }}>{gotThem}</T> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>{buttons}</View>
         </View>
       ) : nothing ? children : null}
