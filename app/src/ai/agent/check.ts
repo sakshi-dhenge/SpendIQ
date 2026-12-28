@@ -1,4 +1,5 @@
 import type { Names } from '../names.ts';
+import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
 import type { Final, Source } from './types.ts';
@@ -37,5 +38,6 @@ export function check(final: Final, { known, sources, names, beside }: { known: 
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
   if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');
-  return { say: unmask(say, names), points: unmask(points, names), next: unmask(next, names), bad };
+  // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
+  return { say: digits(unmask(say, names)), points: unmask(points, names).map(digits), next: unmask(next, names).map(digits), bad };
 }

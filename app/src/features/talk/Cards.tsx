@@ -35,14 +35,14 @@ export function LookRows({ card, ledger, turn, open, onOpen }: { card: Look; led
   return card.drawn.as === 'list' ? <Listed d={card.drawn} ledger={ledger} /> : <Lines lines={lines} ledger={ledger} lang={turn.lang} open={open} onOpen={onOpen} />;
 }
 
-/** What else belongs to the answer: smaller, with its payments in a low strip. `same` is the same money looked at another way, so its amount was already said. */
+/** What else belongs to the answer: smaller, with its payments in a low strip. `same` is the same money looked at another way. An amount that was already said isn't written again. */
 function MoreLook({ card, ledger, turn, same }: { card: Look; ledger: Ledger; turn: Turn; same: boolean }) {
   const [open, setOpen] = useState<string>();
   const now = timeOf(turn);
   const lead = leadOf(card.drawn, ledger, now, turn.lang);
   return (
     <View style={{ gap: 12 }}>
-      {same && lead.amount !== undefined ? null : <View><Big small>{lead.text ?? rupees(lead.amount ?? 0)}</Big><T color={c.onSky}>{lead.after}</T></View>}
+      {lead.amount !== undefined && (same || turn.say.includes(rupees(lead.amount))) ? null : <View><Big small>{lead.text ?? rupees(lead.amount ?? 0)}</Big><T color={c.onSky}>{lead.after}</T></View>}
       {card.drawn.as === 'repeats' ? null : <Thin d={card.drawn} ledger={ledger} now={now} lang={turn.lang} />}
       <LookRows card={card} ledger={ledger} turn={turn} open={open} onOpen={setOpen} />
     </View>
