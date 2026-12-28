@@ -1,6 +1,11 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
+import { foundCopy } from '../i18n/found.ts';
+import { reactToFound, useFound } from '../state/found.ts';
+import { andBack, justDid } from '../state/justDid.ts';
+import { VisibleFinding } from './DailyFinding.tsx';
 import { goalKnown, seenKey, type Known } from '../brain/know.ts';
 import { waysTotal, type Way } from '../brain/ways.ts';
 import { wayWords, waysCopy } from '../i18n/ways.ts';
@@ -12,7 +17,7 @@ import { useDid } from '../state/did.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
-import { Amount, Cap, Panel, T, Tap } from '../ui/kit.tsx';
+import { Amount, Cap, Hair, Panel, T, Tap } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c, tall } from '../ui/tokens.ts';
 import { Turn, Unfold } from '../ui/Unfold.tsx';
@@ -26,7 +31,7 @@ const IN_WAYS = ['orders', 'cabs', 'twice'];
 const explain = (k: Known) => { const about = `costs-${k.id}-home`; openNudge({ about, title: k.title, body: k.note, route: `/ask?begin=${encodeURIComponent(about)}` }); };
 
 /** What Home tells and never asks: what could be kept each month, the latest thing, then the goal. Anything between them opens in place. */
-export function GoodToKnow({ known: all, ways, now, top }: { known: Known[]; ways: Way[]; now: Date; /** A row before all others, on the few days it is news. */ top?: ReactNode }) {
+export function GoodToKnow({ known: all, ways, now, top, scroll }: { scroll: SharedValue<number>; known: Known[]; ways: Way[]; now: Date; /** A row before all others, on the few days it is news. */ top?: ReactNode }) {
   const s = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = homeCopy[lang];
@@ -36,23 +41,34 @@ export function GoodToKnow({ known: all, ways, now, top }: { known: Known[]; way
   const known = ways.length ? all.filter((x) => !x.insight || !IN_WAYS.includes(x.insight)) : all;
   const goal = goalKnown({ ...s, choices }, now);
   const [first, ...rest] = known;
+  const daily = first?.insight === 'found';
+  const copy = foundCopy[lang];
+  const dismiss = () => {
+    setOpen(false);
+    justDid(copy.quiet, andBack(useFound, () => reactToFound(first.id, 'mute')));
+  };
   // The day it was first here, so it can make room for newer ones.
-  useEffect(() => { if (first?.insight && !useDid.getState().said[seenKey(first.id, now)]) useDid.getState().say(seenKey(first.id, now)); }, [first?.id]);
+  useEffect(() => { if (!daily && first?.insight && !useDid.getState().said[seenKey(first.id, now)]) useDid.getState().say(seenKey(first.id, now)); }, [first?.id]);
   const line = (k: Known, top?: boolean) => (
-    <Row key={k.id} first={top} icon={k.on ? <DayTile on={k.on} soon={k.soon} /> : INSIGHT_ICON[k.insight!]} title={k.title} note={k.note} onPress={k.insight ? () => explain(k) : k.go ? () => router.navigate(k.go as Href) : undefined}
+    <Row key={k.id} first={top} icon={k.on ? <DayTile on={k.on} soon={k.soon} /> : INSIGHT_ICON[k.insight!]} title={k.insight === 'found' ? <><T size="tiny" color={c.sub}>{copy.noticed}</T><T w="m">{k.title}</T></> : k.title} note={k.note} onPress={k.insight ? () => explain(k) : k.go ? () => router.navigate(k.go as Href) : undefined}
       right={k.amount === undefined ? undefined : <Amount value={k.amount} w="s" />} arrow={k.go || k.insight ? 'go' : 'room'} />
   );
   return (
     <Panel>
-      <Cap right={rest.length ? (
+      <Cap right={rest.length || daily ? (
         <Tap onPress={() => setOpen(!open)} hitSlop={12} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <T size="small" w="m" color={c.sub}>{open ? say.less : say.more(rest.length)}</T><Turn open={open} />
+          <T size="small" w="m" color={c.sub}>{open ? say.less : rest.length ? say.more(rest.length) : copy.options}</T><Turn open={open} />
         </Tap>
       ) : undefined}>{say.know}</Cap>
+      {daily ? <>
+        <VisibleFinding id={first.id} scroll={scroll}>{line(first, true)}</VisibleFinding>
+        <Unfold open={open}><Tap onPress={dismiss} hitSlop={4} style={{ minHeight: tall.small, justifyContent: 'center', alignSelf: 'flex-end' }}><T size="small" color={c.sub}>{copy.dismiss}</T></Tap></Unfold>
+        {top ? <Hair from={tall.picture + 12} /> : null}
+      </> : null}
       {top}
       {/* A renewal that can't wait is among the things to do already, so a habit is named here. */}
-      {ways.length ? <Row first={!top} icon="cash" title={save.home(waysTotal(ways))} note={save.homeNote(wayWords(ways.find((w) => !w.charge) ?? ways[0], lang).title, ways.length - 1)} onPress={() => router.push('/ways')} /> : null}
-      {first ? line(first, !top && !ways.length) : null}
+      {ways.length ? <Row first={!daily && !top} icon="cash" title={save.home(waysTotal(ways))} note={save.homeNote(wayWords(ways.find((w) => !w.charge) ?? ways[0], lang).title, ways.length - 1)} onPress={() => router.push('/ways')} /> : null}
+      {first && !daily ? line(first, !top && !ways.length) : null}
       {rest.length ? <Unfold open={open}><View>{rest.map((k) => line(k))}</View></Unfold> : null}
       {goal ? line(goal, !first && !top && !ways.length) : <Row first={!first && !top && !ways.length} icon="target" title={aboutCopy[lang].ask.goal.title} onPress={() => router.navigate('/goal')} />}
     </Panel>

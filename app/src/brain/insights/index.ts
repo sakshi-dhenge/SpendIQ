@@ -1,3 +1,5 @@
+import { dayKey } from '../../core/money.ts';
+import { verified } from '../found/prove.ts';
 import type { Ledger } from '../now.ts';
 import { ahead } from './ahead.ts';
 import { baskets } from './baskets.ts';
@@ -29,6 +31,7 @@ const sameThing = (a: Insight, b: Insight) => a.kind !== 'refund' && b.kind !== 
 
 type CachedInsights = {
   at: number;
+  found: Ledger['found'];
   categories: Ledger['categories'];
   skips: Ledger['skips'];
   goal: Ledger['goal'];
@@ -49,7 +52,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const goalElsewhere = !!(l as { goalElsewhere?: boolean }).goalElsewhere;
   const list = insightsCache.get(l.spends);
   const hit = list?.find((c) =>
-    c.at === at && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
+    c.at === at && c.found === l.found && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
     c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told && c.payday === l.payday &&
     c.choices === l.choices && c.quiet === l.quiet && c.goalElsewhere === goalElsewhere);
   if (hit) return hit.result;
@@ -61,7 +64,12 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const heard = all.filter((x) => ![x.about, x.id, x.kind].some((k) => k && l.quiet?.includes(k)));
   const result = heard.filter((x, i) => !heard.slice(0, i).some((y) => sameThing(x, y)));
 
+  if (l.found && l.found.day === dayKey(now)) {
+    const [today] = verified(l, now, result, [l.found.claim]);
+    if (today) result.push(today.insight);
+  }
   const entry: CachedInsights = {
+    found: l.found,
     at, categories: l.categories, skips: l.skips, goal: l.goal, joinedOn: l.joinedOn,
     profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, goalElsewhere, result,
   };

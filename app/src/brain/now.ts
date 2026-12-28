@@ -14,6 +14,7 @@ import { coachCopy } from '../i18n/coach.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { insightWords } from '../i18n/insights.ts';
+import type { Choice as DailyChoice } from './found/types.ts';
 import { cantWait, insightsOf } from './insights/index.ts';
 import { learn } from './traits.ts';
 
@@ -100,6 +101,7 @@ export const RULES: Record<Kind, Rule> = {
 export const URGENT = 88;
 
 export type Ledger = {
+  found?: DailyChoice;
   categories: Category[]; spends: Payment[]; skips: Skip[]; wishes: Wish[]; goal: Goal; joinedOn?: string; profile: Profile;
   choices?: Choices;
   opened?: Record<string, Date>;
@@ -114,6 +116,8 @@ export type Ledger = {
   same?: [Payment, Payment];
   /** What the banks last said about balances and card bills. */
   told?: Told[];
+  /** Which card each account is, where they picked it. */
+  cards?: Record<string, string>;
   /** The day their pay comes, when they or their messages told it. */
   payday?: number | 'last';
   jobs?: JobState;
@@ -440,6 +444,13 @@ export function ideasFor(l: Ledger, now: Date): string[] {
     ...(hasGoal(l.goal) ? [t.goal(l.goal.name)] : []),
     t.most,
   ].slice(0, 3);
+}
+
+/** What she can answer once the AI is on: what is on their mind at this point of the month, where to save, and that she can also do things. */
+export function asksFor(l: Ledger, now: Date): string[] {
+  const t = coachCopy[l.profile.lang].ideas;
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return [now.getDate() > 20 ? t.carry(monthName(next, l.profile.lang)) : t.left, t.save, t.paid];
 }
 
 /** One line that sets the scene. It changes with the hour and with how the month is going. */

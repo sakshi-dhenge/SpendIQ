@@ -8,6 +8,8 @@ import * as about from '../core/about.ts';
 import { dayKey } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { useAbout } from './about.ts';
+import { useCards } from './cards.ts';
+import { reactToFound, todayFound } from './found.ts';
 import { useJobs } from './jobs.ts';
 import { useRepeatChoices } from './repeats.ts';
 import { useTells } from './tells.ts';
@@ -124,13 +126,25 @@ useStore.subscribe((a, b) => {
   }
 });
 
+useDid.subscribe((a, b) => {
+  const choice = todayFound();
+  if (!useDid.persist.hasHydrated() || !choice || choice.opened) return;
+  const id = `found:${choice.day}`;
+  const key = `talk:${id}`;
+  const action = a.log.at(-1);
+  const acted = choice.seen && action && !action.undone && action.about === choice.about && action.id !== b.log.at(-1)?.id;
+  if (acted || (a.said[key] && !b.said[key])) reactToFound(id, 'useful');
+});
+
 let cachedWorld: {
+  found: Ledger['found'];
   book: ReturnType<typeof useAbout.getState>['book'];
   s: ReturnType<typeof useStore.getState>;
   did: ReturnType<typeof useDid.getState>;
   jobs: ReturnType<typeof useJobs.getState>;
   choices: ReturnType<typeof useRepeatChoices.getState>['choices'];
   tells: ReturnType<typeof useTells.getState>['tells'];
+  cards: ReturnType<typeof useCards.getState>['picked'];
   value: Ledger;
 } | undefined;
 
@@ -142,10 +156,12 @@ export function world(): Ledger {
   const choices = useRepeatChoices.getState().choices;
   const { book } = useAbout.getState();
   const { tells } = useTells.getState();
-  if (cachedWorld && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
+  const cards = useCards.getState().picked;
+  const found = todayFound();
+  if (cachedWorld && cachedWorld.found === found && cachedWorld.cards === cards && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
     return cachedWorld.value;
   }
-  const value: Ledger = { ...s, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
-  cachedWorld = { book, s, did, jobs, choices, tells, value };
+  const value: Ledger = { ...s, found, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, cards, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
+  cachedWorld = { found, book, s, did, jobs, choices, tells, cards, value };
   return value;
 }
