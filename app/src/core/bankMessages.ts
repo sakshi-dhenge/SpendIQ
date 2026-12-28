@@ -1,4 +1,4 @@
-import { accountIn } from './banks.ts';
+import { accountIn, byMail } from './banks.ts';
 import { dayKey } from './money.ts';
 import { billerIn, isFinance, knownPayee, mandate, NO_BUDGET, paymentPlace, placeOf, type Purpose } from './merchants.ts';
 import type { Spend } from './types.ts';
@@ -69,6 +69,7 @@ const CLAUSES: Clause[] = [
   { pattern: new RegExp(`\\bprocessed the payment of ${MONEY}`), soft: true },
   { pattern: new RegExp(`\\b(?:${SOFT})\\s+${MONEY}`), soft: true },
   { pattern: new RegExp(`${MONEY}\\s*(?:has been |have been |was |is )?(?:successfully )?(?:${SOFT})\\b(?! by)`), soft: true },
+  { pattern: new RegExp(`\\bmade an? (?:[\\w-]+ ){0,5}payment of ${MONEY}`), soft: true },
   { pattern: new RegExp(`\\bmoney transfer\\s*:?\\s*${MONEY}`), soft: true },
   { pattern: new RegExp(`\\b(?:payment|autopay|mandate) (?:of|for) ${MONEY}.{0,80}\\bsuccess`), soft: true },
 ];
@@ -117,7 +118,7 @@ function amountOut(line: string): number {
 function refIn(text: string): string | undefined {
   // A UMRN or UPI mandate ID is reused every month, unlike a UPI transaction reference.
   text = text.replace(/\b(?:upi )?(?:mandate|umrn|umn|folio|policy|loan account)\s*(?:id|ref|no|number)?[\s:#.-]*[a-z0-9]*\d{6,}\b/gi, '');
-  const digits = text.match(/(?:\bupi\b|\brrn\b|\bref(?:no|erence)?\b|\bimps\b|\bneft\b|\butr\b)[^\d\n]{0,14}(?<!\d)(\d{12})(?!\d)/i) ?? text.match(/\bupi\/[a-z0-9]{2,3}\/(\d{12})(?!\d)/i);
+  const digits = text.match(/(?:\bupi\b|\brrn\b|\bref(?:no|erence)?\b|\bimps\b|\bneft\b|\butr\b|\btransaction id\b)[^\d\n]{0,14}(?<!\d)(\d{12})(?!\d)/i) ?? text.match(/\bupi\/[a-z0-9]{2,3}\/(\d{12})(?!\d)/i);
   if (digits) return digits[1];
   return text.match(/\b(?:utr|ref(?:no|erence)?|neft|rtgs)\b[\s.:#-]*(?:no|number|id)?[\s.:#-]*([a-z]{4}(?=[a-z0-9]*\d{6})[a-z0-9]{8,18})\b/i)?.[1].toUpperCase();
 }
@@ -129,6 +130,7 @@ const DATES = [
   /(?<!\d)(?<d>\d{1,2})[-/.](?<m>\d{1,2})[-/.](?<y>\d{4}|\d{2})(?!\d)/,
   new RegExp(`(?<!\\d)(?<d>\\d{1,2})[-/ ]?(?<m>${NAMED})[a-z]*[-/, ]*(?<y>\\d{4}|\\d{2})(?![\\d:])`, 'i'),
   /\bon (?<d>\d{1,2})[-/](?<m>\d{1,2})(?![-/\d])/i,
+  new RegExp(`\\b(?<m>${NAMED})[a-z]* (?<d>\\d{1,2}),? (?<y>\\d{4})(?!\\d)`, 'i'),
 ];
 /** A bank can be days late, but an older or later date than this is something else, or misread. */
 const LATE_DAYS = 10;
@@ -157,6 +159,9 @@ const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no
 const NAME = String.raw`([\p{L}\p{N}+*][^;\n(]{1,60}?)`;
 const payee = (lead: string) => new RegExp(`${lead}\\s*:?\\s*${NAME}${END}`, 'giu');
 const PAYEES = [
+  // HDFC's email: "towards VPA paytmqr28@ptys (SHARMA TEA STALL)" and "to VPA juice@ybl JUICE CORNER on 28-12-26".
+  /\bvpa \S+@\S+ \(([^()\n]*\p{L}{2}[^()\n]*)\)/giu,
+  /\bvpa \S+@[a-z]+ (?!on\b|via\b|ref\b|upi\b)([\p{L}][^;\n(]{1,60}?)(?= on \d)/giu,
   // Bank narrations: "UPI/P2M/634512345678/ZOMATO", "IMPS-634512345678-RAVI".
   /\bupi\/[a-z0-9]{2,3}\/\d+\/([^/\n]+)/giu,
   /\b(?:upi|imps|neft)[-/]\d{12}[-/]([^/\n.-]+)/giu,
@@ -167,9 +172,12 @@ const PAYEES = [
   /(?:spent|card \S+) ?@ ?([^@;\n]+?)\s+(?:on\s+)?\d{1,2}[-/ ]?\w{2,3}[-/ ]?\d{2}/giu,
   // ICICI: "debited for Rs 240 on 12-Dec-26; SWIGGY credited."
   /;\s*([^;\n]{2,60}?)\s+credited\b/giu,
+  // ICICI's email: "Info: LINGAM VEGETABLES." A narration with slashes or stars is read by the others.
+  /\binfo:\s*(?![^\s.]*[*/:\d-])([\p{L}][^;\n*/]{1,60}?)(?=\.(?:\s|$)|\n|$)/giu,
   /\binfo:?\s*(?:bil|vin|vps|inb|onl|mmt|iin)[*/](?:[^*/\n]*[*/])*([^*/.\n]*\p{L}[^*/.\n]*)/giu,
+  payee(String.raw`\b(?:against merchant|merchant name)`),
   payee(String.raw`\b(?:trf to|to vpa|credited to a\/?c of|cr\.? to|towards|fvg|in favou?r of|favouring|biller(?: name)?|beneficiary(?: name)?|registered against)`),
-  payee(String.raw`\bto(?!\s+(?:your|a\/?c|block|report|call|be)\b)`),
+  payee(String.raw`\bto\b(?!\s+(?:your|a\/?c|block|report|call|be)\b)`),
   payee(String.raw`\bon\s+\d{1,2}[-/ ]?(?:\w{3}|\d{2})[-/ ]?\d{2,4}\s+(?:on|at)(?!\s+\d{1,2}:)`),
   payee(String.raw`\bat(?!\s+\d{1,2}[:.])`),
   payee(String.raw`\bfor(?!\s+(?:rs|inr|₹|your|txn|a\s|upi|autopay|using|\d))`),
@@ -309,7 +317,7 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
   return {
     spend: {
       // The same message read twice gets the same id.
-      id: `sms-${at}-${amount}${rowId ? `-row-${rowId}` : ''}${ref ? `-${ref}` : ''}`,
+      id: byMail(from) ? `mail-${rowId}` : `sms-${at}-${amount}${rowId ? `-row-${rowId}` : ''}${ref ? `-${ref}` : ''}`,
       at: paidAt(payment, at),
       ...who,
       amount,

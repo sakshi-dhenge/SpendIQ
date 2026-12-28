@@ -82,6 +82,15 @@ export interface Guard {
   messagesSince(since: number): Promise<Message[]>;
   /** Calls back when the inbox changes while the app is running. Needs the `messages` permission first. Returns a stop function. */
   onInboxChanged(changed: () => void): () => void;
+  /**
+   * Google's own key for reading Gmail, good for an hour. With `ask`, Google's screens may open. Without it, nothing opens,
+   * and null means the person has to say yes again. Not set where the app can't read Gmail.
+   */
+  mailToken?(account: string | null, ask: boolean): Promise<string | null>;
+  /** Forgets a key that Gmail no longer accepts, so the next one is new. */
+  clearMailToken?(token: string): Promise<void>;
+  /** Ends the permission at Google too. */
+  revokeMail?(account: string): Promise<void>;
   /** Closes the card and goes to the phone's home screen instead. */
   leaveApp(): Promise<void>;
 }

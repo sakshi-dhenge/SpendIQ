@@ -43,6 +43,7 @@ class SpendGuardModule : Module() {
   private var settingsRequest: Pair<String, Promise>? = null
   private var preview: PillWindow? = null
   private var inboxWatch: InboxWatch? = null
+  private val mail = MailAccess()
 
   override fun definition() = ModuleDefinition {
     Name("SpendGuard")
@@ -152,6 +153,16 @@ class SpendGuardModule : Module() {
     }.runOnQueue(Queues.MAIN)
 
     OnActivityEntersBackground { dismissPreview() }
+
+    AsyncFunction("mailToken") { account: String?, ask: Boolean, promise: Promise ->
+      mail.token(requireNotNull(appContext.currentActivity) { "Open the app first" }, account, ask, promise)
+    }.runOnQueue(Queues.MAIN)
+
+    OnActivityResult { activity, result -> mail.answered(activity, result.requestCode, result.data) }
+
+    AsyncFunction("clearMailToken") { token: String, promise: Promise -> mail.forget(context, token, promise) }
+
+    AsyncFunction("revokeMail") { account: String, promise: Promise -> mail.revoke(context, account, promise) }
 
     AsyncFunction("closeMoment") {
       appContext.currentActivity?.takeIf { it.javaClass.name == MOMENT_ACTIVITY }?.finish()

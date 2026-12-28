@@ -1,4 +1,4 @@
-import { accountIn, bankFrom, isCard } from './banks.ts';
+import { accountIn, bankFrom, byMail, isCard } from './banks.ts';
 import { clean, MONEY, paidAt, paymentFromMessage, type Message } from './bankMessages.ts';
 import { dayKey } from './money.ts';
 import { paidOf } from './share.ts';
@@ -11,7 +11,7 @@ import type { Spend, Told } from './types.ts';
 
 const N = String.raw`(-?\d[\d,]*(?:\.\d{1,2})?)(?![\dx*,])`;
 const RS = String.raw`(?:(?:rs|inr|₹)\s*[.:]?\s*)`;
-const LIMIT = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.?\s*(?:credit\s*)?(?:limit|lmt)\b\s*(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}`);
+const LIMIT = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.?\s*(?:credit\s*)?(?:limit|lmt)\b\*?\s*(?:on your card\s*)?(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}`);
 const BALANCES = [
   new RegExp(String.raw`(?:\b(?:avl|avb|aval|avbl|avail(?:able)?|new|updated|total|current|clear)\.?\s*)*\bbal(?:ance)?\b\.?\s*(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}(?:\s?(dr)\b)?`),
   new RegExp(String.raw`\b(?:avl|avail\.?|avlbl)bal\s*(?:is\b)?\s*[:=-]?\s*${RS}?${N}`),
@@ -45,6 +45,11 @@ function dueIn(line: string): string | undefined {
 
 /** The numbers one message tells about an account or a card. The message itself is never kept. */
 export function toldBy(message: Message): Told[] {
+  const told = numbersIn(message);
+  return byMail(message.from) ? told.map((t) => ({ ...t, via: 'mail' })) : told;
+}
+
+function numbersIn(message: Message): Told[] {
   const { from, text, at } = message;
   if (!bankFrom(from)) return [];
   const account = accountIn(from, text)!;
@@ -81,13 +86,22 @@ export function toldBy(message: Message): Told[] {
 const sameFact = (a: Told) => [a.kind, a.account, a.at, a.amount].join('|');
 const latest = (rows: Told[], kind: Told['kind']) => rows.filter((r) => r.kind === kind).reduce<Told | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined);
 
+/** The bank's text and its email can tell the same thing seconds apart. The text is kept. */
+const toldTwice = (mail: Told, all: Told[]) => mail.via === 'mail' && all.some((r) => !r.via && r.kind === mail.kind && r.account === mail.account && r.amount === mail.amount && Math.abs(Date.parse(r.at) - Date.parse(mail.at)) <= 600_000);
+/** The newest bill, from the first time it was told. A reminder of it must not hide what was paid since. */
+function newestBill(rows: Told[]) {
+  const last = latest(rows, 'bill');
+  return last && rows.filter((r) => r.kind === 'bill' && r.amount === last.amount && r.due === last.due).reduce((a, b) => (b.at < a.at ? b : a));
+}
+
 /** Adds what new messages told, and lets go of what a newer one replaced. Reading a message twice changes nothing. */
 export function remember(old: Told[], told: Told[]): Told[] {
-  const all = [...new Map([...old, ...told].map((r) => [sameFact(r), r])).values()];
+  const every = [...new Map([...told, ...old].map((r) => [sameFact(r), r])).values()];
+  const all = every.filter((r) => !toldTwice(r, every));
   const accounts = [...new Set(all.map((r) => r.account))];
   const kept = accounts.flatMap((account) => {
     const rows = all.filter((r) => r.account === account);
-    const [balance, bill, limit] = [latest(rows, 'balance'), latest(rows, 'bill'), latest(rows, 'limit')];
+    const [balance, bill, limit] = [latest(rows, 'balance'), newestBill(rows), latest(rows, 'limit')];
     const since = isCard(account) ? bill?.at : balance?.at;
     const moves = since === undefined ? [] : rows.filter((r) => !['balance', 'bill', 'limit'].includes(r.kind) && r.at > since);
     // The bank's side of paying a card belongs to a bill, which can be older than the balance.
@@ -130,7 +144,7 @@ export function accountsNow(told: Told[], spends: Spend[], now: Date): AccountsN
   const used = new Set<Told>();
   const cards = cardNames.map((account): CardNow => {
     const rows = told.filter((r) => r.account === account);
-    const bill = latest(rows, 'bill');
+    const bill = newestBill(rows);
     // Without a bill to start from, what was bought this month is all we can stand behind.
     const start = bill?.at ?? `${today.slice(0, 7)}-01T00:00:00`;
     const since = sum(left.filter((s) => s.account === account && after(s.at, start)).map((s) => ({ amount: paidOf(s) - (s.refunded?.amount ?? 0) })));

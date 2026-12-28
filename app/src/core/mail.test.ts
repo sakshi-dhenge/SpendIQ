@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { toldBy } from './accounts.ts';
+import { paymentFromMessage, refundFromMessage, spendFromMessage } from './bankMessages.ts';
+import { bankMail, mailQuery, sentBy, type GmailMessage } from './mail.ts';
+
+// Every email here is invented, in the wording banks use. No real accounts, people or references.
+const AT = new Date('2026-12-28T10:15:00').getTime();
+const coded = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
+const proof = (domain: string, dmarc = 'pass') => `mx.google.com; dkim=${dmarc} header.i=@${domain} header.s=s1; spf=pass (google.com: domain of alerts@${domain} designates 203.0.113.5 as permitted sender) smtp.mailfrom=alerts@${domain}; dmarc=${dmarc} (p=REJECT sp=REJECT dis=NONE) header.from=${domain}`;
+type Extra = { from?: string; checks?: string[]; more?: { name: string; value: string }[]; type?: string };
+const mail = (domain: string, body: string, { from = `Alerts <alerts@${domain}>`, checks = [proof(domain)], more = [], type = 'text/html' }: Extra = {}): GmailMessage => ({
+  id: '19b1', internalDate: String(AT),
+  payload: { mimeType: 'multipart/alternative', headers: [...checks.map((value) => ({ name: 'Authentication-Results', value })), { name: 'From', value: from }, ...more], parts: [{ mimeType: type, body: { data: coded(body) } }] },
+});
+const page = (...rows: string[]) => `<html><head><style>.a{color:#fff}</style><title>Alert</title></head><body><p>Dear Customer,</p>${rows.map((r) => `<p>${r}</p>`).join('')}<p>If you did not authorize this transaction, please call 1800 1600 or SMS BLOCK. Rs.100 off on your next order.</p><p>Warm Regards,<br>Your Bank</p></body></html>`;
+const table = (...rows: [string, string][]) => `<p>Dear Asha,</p><p>Here are the details of your transaction:</p><table>${rows.map(([a, b]) => `<tr><td>${a}</td>\n<td>${b}</td></tr>`).join('\n')}</table><p>If this transaction is not done by you, call us.</p>`;
+
+type Case = [what: string, domain: string, html: string, merchant: string, amount: number, account: string, ref?: string];
+const PAID: Case[] = [
+  ['HDFC UPI', 'hdfcbank.bank.in', page('Rs.125.00 has been debited from account 1234 to VPA juicecorner@ybl JUICE CORNER on 28-12-26.', 'Your UPI transaction reference number is 634512345678.'), 'Juice Corner', 125, 'HDFC', '634512345678'],
+  ['HDFC UPI, newer', 'hdfcbank.bank.in', page('Rs.60.00 is debited from your account ending 1234 towards VPA paytmqr2810@paytm (SHARMA TEA STALL) on 28-12-26.', 'UPI transaction reference no.: 634512345679'), 'Sharma Tea Stall', 60, 'HDFC', '634512345679'],
+  ['HDFC credit card', 'hdfcbank.net', page('Thank you for using your HDFC Bank Credit Card ending in 1234 .You made a transaction of Rs. 422.00 at SWIGGY on 28-12-2026 09:18:47 . Authorization code: 012345'), 'Swiggy', 422, 'HDFC 34'],
+  ['HDFC credit card, older', 'hdfcbank.net', page('Rs.1500.00 is debited from your HDFC Bank Credit Card ending 1234 towards MYNTRA DESIGNS on 28 Dec, 2026 at 10:10:00.'), 'Myntra', 1500, 'HDFC 34'],
+  ['HDFC RuPay card on UPI', 'hdfcbank.bank.in', page('Rs.90.00 is debited from your HDFC Bank RuPay Credit Card ending 1234 and credited to VPA zepto.rzp@hdfcbank (ZEPTO MARKETPLACE PRIVATE LIMITED) on 28 Dec, 2026.', 'UPI transaction reference no.: 634512345670'), 'Zepto', 90, 'HDFC 34', '634512345670'],
+  ['ICICI credit card', 'icicibank.com', page('Your ICICI Bank Credit Card XX3210 has been used for a transaction of INR 127.00 on Dec 28, 2026 at 10:12:41. Info: LINGAM VEGETABLES. The Available Credit Limit on your card is INR 1,50,321.18 and Total Credit Limit is INR 2,00,000.00.'), 'Lingam Vegetables', 127, 'ICICI 10'],
+  ['ICICI UPI', 'icici.bank.in', page('You have successfully made a UPI payment of ₹1,000 using the iMobile app to RAVI KUMAR. The amount was debited from your account XX123 through transaction ID 634512345671 on Dec 28, 2026 at 09:44 PM.'), 'Ravi Kumar', 1000, 'ICICI', '634512345671'],
+  ['ICICI net banking', 'icicibank.com', page('You have made an online payment of INR 799.00 towards Airtel from your Account XX214 on Dec 28, 2026 at 10:01 hours. The Transaction ID is 100234567.'), 'Airtel', 799, 'ICICI'],
+  ['Axis UPI', 'axisbank.com', table(['Amount Debited:', 'INR 20.00'], ['Account Number:', 'XX3113'], ['Date &amp; Time:', '28-12-26, 09:12:55 IST'], ['Transaction Info:', 'UPI/P2M/634512345672/GUDDO STORES']), 'Guddo Stores', 20, 'Axis', '634512345672'],
+  ['Axis credit card', 'axis.bank.in', table(['Transaction Amount:', 'INR 350.00'], ['Merchant Name:', 'BLINKIT'], ['Axis Bank Credit Card No.', 'XX4321'], ['Date &amp; Time:', '28-12-2026, 09:12:55 IST'], ['Available Limit*:', 'INR 80,000.00'], ['Total Credit Limit*:', 'INR 1,00,000.00']), 'Blinkit', 350, 'Axis 21'],
+  ['IDFC First credit card', 'idfcfirstbank.com', page('INR 240.00 spent on your IDFC FIRST BANK Credit Card ending XX1234 at ZOMATO on 28 DEC 2026. Available Limit: INR 45,000.00'), 'Zomato', 240, 'IDFC First 34'],
+  ['Kotak', 'kotak.com', page('Rs. 550.00 has been debited from your Account No. XX8293 on 28-DEC-26 towards online purchase vide Ref No. 634512345673 against merchant MYNTRA.'), 'Myntra', 550, 'Kotak', '634512345673'],
+  ['AU credit card', 'aubank.in', page('INR 1,001.00 were spent on your AU Bank Credit Card xx5461 at IXIGOTRAIN on 28-12-2026 at 08:11:33 am. Available credit limit is INR 40,000.'), 'ixigo', 1001, 'AU 61'],
+];
+
+test('payments in bank emails are read like the ones in texts', () => {
+  for (const [what, domain, html, merchant, amount, account, ref] of PAID) {
+    const m = bankMail(mail(domain, html));
+    const s = m && spendFromMessage(m);
+    assert.deepEqual([s?.merchant, s?.amount, s?.account, s?.ref], [merchant, amount, account, ref], `${what}: ${m?.text}`);
+    assert.equal(s?.at.slice(0, 10), '2026-12-28', what);
+    assert.equal(s?.id, 'mail-19b1', what);
+  }
+});
+
+test('a card bill, a limit, a balance, a refund and money coming in are read too', () => {
+  const told = (domain: string, html: string) => toldBy(bankMail(mail(domain, html))!);
+  const bill = told('sbicard.com', page('Your SBI Card Monthly Statement for card ending XX82 is ready.') + table(['Total Amount Due', '₹ 6,320.00'], ['Minimum Amount Due', '₹ 320.00'], ['Payment Due Date', '05 Jan 2027']));
+  assert.deepEqual(bill.map((t) => [t.kind, t.account, t.amount, t.least, t.due, t.via]), [['bill', 'SBI Card 82', 6320, 320, '2027-01-05', 'mail']]);
+  assert.deepEqual(told('icicibank.com', PAID[5][2]).map((t) => [t.kind, t.account, t.amount]), [['limit', 'ICICI 10', 150321]]);
+  assert.deepEqual(told('axis.bank.in', PAID[9][2]).map((t) => [t.kind, t.account, t.amount]), [['limit', 'Axis 21', 80000]]);
+  assert.deepEqual(told('hdfcbank.bank.in', page('Amount received: INR 25,000.00', 'Account: XX1234', 'Date: 28-DEC-2026', 'Reference Details: NEFT Cr-YESB0000001-DEMO PAYROLL-ASHA-YESBN62026122800', 'Available Balance: INR 41,200.50')).map((t) => [t.kind, t.account, t.amount]), [['balance', 'HDFC', 41201]]);
+  assert.deepEqual(told('hdfcbank.bank.in', page('Rs.500.00 has been credited to account 1234 from VPA ravi@ybl RAVI KUMAR on 28-12-26.')).map((t) => [t.kind, t.amount]), [['in', 500]]);
+  assert.deepEqual(told('idfcfirstbank.com', page('Payment of Rs. 1,234.56 was received on your FIRST Wealth Credit Card ending with XX1234 on 28 Dec 2026.')).map((t) => [t.kind, t.account, t.amount]), [['paid', 'IDFC First 34', 1235]]);
+  assert.equal(refundFromMessage(bankMail(mail('icicibank.com', page('We have received merchant credit refund on your ICICI Bank Credit Card XX3210 for INR 300.00 on December 28, 2026 from MYNTRA.')))!)?.amount, 300);
+});
+
+test('an email that only sells, warns or announces is not a payment', () => {
+  for (const body of ['Get flat Rs.500 off at MYNTRA with your HDFC Bank Credit Card. Offer valid till 31 Dec.', 'Rs.4,999 will be debited from your account on 02-01-2027 towards Netflix mandate.',
+    'Your OTP for a transaction of Rs.900 at AMAZON is 123456.', 'You are pre-approved for a loan of Rs.5,00,000. Apply now.', 'Your transaction of Rs.250.00 at SWIGGY was declined.', 'Watch out for fraud this festive season.']) {
+    const m = bankMail(mail('hdfcbank.bank.in', page(body)))!;
+    assert.equal(paymentFromMessage(m), undefined, body);
+    assert.deepEqual(toldBy(m).filter((t) => t.kind !== 'limit'), [], body);
+  }
+});
+
+test('only a bank that Gmail vouches for is believed', () => {
+  const body = PAID[0][2];
+  const good = 'hdfcbank.bank.in';
+  assert.equal(sentBy(mail(good, body)), 'HDFC');
+  assert.equal(sentBy(mail('alerts.sbi.co.in', body)), 'SBI');
+  const forged: [string, GmailMessage][] = [
+    ['another domain, checked and fine', mail('evil.example', body)],
+    ['a bank’s name before another address', mail('evil.example', body, { from: `"alerts@${good}" <offers@evil.example>` })],
+    ['a domain that only starts like the bank’s', mail(`${good}.evil.example`, body)],
+    ['a domain that only ends like the bank’s', mail('nothdfcbank.net', body)],
+    ['the check failed', mail(good, body, { checks: [proof(good, 'fail')] })],
+    ['no check', mail(good, body, { checks: [] })],
+    ['a check the sender wrote', mail(good, body, { checks: [proof(good).replace('mx.google.com', 'mx.evil.example'), proof(good)] })],
+    ['the sender’s check under the real one', mail(good, body, { checks: [proof(good, 'fail'), proof(good)] })],
+    ['a pass hidden in a comment', mail(good, body, { checks: [`mx.google.com; spf=pass (dmarc=pass header.from=${good}); dmarc=fail header.from=${good}`] })],
+    ['a second result slipped into the envelope', mail(good, body, { checks: [`mx.google.com; spf=pass smtp.mailfrom="a; dmarc=pass header.from=${good};"@evil.example; dmarc=fail header.from=${good}`] })],
+    ['a pass for someone else', mail(good, body, { checks: [proof('evil.example')] })],
+    ['two senders', mail(good, body, { more: [{ name: 'From', value: 'x@evil.example' }] })],
+    ['two addresses in one line', mail(good, body, { from: `a@${good}, b@evil.example` })],
+  ];
+  for (const [why, m] of forged) {
+    assert.equal(sentBy(m), undefined, why);
+    assert.equal(bankMail(m), undefined, why);
+  }
+});
+
+test('Gmail is asked for bank mail only, from a moment on', () => {
+  const q = mailQuery(AT);
+  assert.match(q, /^from:\(hdfcbank\.bank\.in OR /);
+  assert.match(q, new RegExp(`after:${AT / 1000}$`));
+  assert.ok(q.length < 1500);
+});

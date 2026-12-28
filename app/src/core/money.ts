@@ -285,6 +285,13 @@ const told = (s: Spend) => s.source === 'moment' || s.source === 'voice' || s.so
 const inboxRow = (s: Spend) => s.ref && s.id.endsWith('-' + s.ref) ? s.id.slice(0, -s.ref.length - 1) : s.id;
 const sameMessage = (a: Spend, b: Spend) => a.source === 'sms' && b.source === 'sms' && a.id.includes('-row-') && inboxRow(a) === inboxRow(b);
 
+/** A payment first told by an email from the bank. Its words stay on this phone. */
+export const fromMail = (s: Pick<Spend, 'id'>) => s.id.startsWith('mail-');
+const mailed = (s: Payment) => fromMail(s) || !!s.matchedIds?.some((id) => id.startsWith('sms:mail-'));
+const texted = (s: Payment) => (s.source === 'sms' && !fromMail(s)) || !!s.matchedIds?.some((id) => id.startsWith('sms:') && !id.startsWith('sms:mail-'));
+/** Nothing but an email told of it, so it goes when they stop reading email. */
+export const onlyMail = (s: Payment) => fromMail(s) && !s.matchedIds?.some((id) => !id.startsWith('sms:mail-'));
+
 /** What they told us on the card before paying exactly that. `told` holds only this visit to the shop: an equal amount from any other time may be another purchase. */
 export const toldFor = (paid: Spend, told: Payment[]) =>
   told.findLast((s) => s.source === 'moment' && !s.matchedIds && s.categoryId === paid.categoryId && paidOf(s) === paidOf(paid));
@@ -305,6 +312,9 @@ function match(a: Payment, b: Payment) {
   if (a.ref && b.ref) return;
   if (a.source === 'plan' || b.source === 'plan') return;
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
+  // The bank's text and its email about one payment come seconds apart. A payment takes one of each, so two equal ones stay two.
+  const other = fromMail(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
+  if (other && minutes <= 10 && (!a.account || !b.account || a.account === b.account)) return 'same';
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
   const nearby = minutes <= 120 && (told(a) || told(b));
   const receipt = a.source === 'sms' && b.source === 'sms' && !!a.collection !== !!b.collection && a.purpose === b.purpose && a.purpose;
@@ -358,6 +368,8 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
   rows.forEach(index);
   for (const s of withIds(incoming)) {
     let twin = s.ref ? refs.get(s.ref) : undefined;
+    // An email with a known reference but another amount is about something else.
+    if (twin !== undefined && (fromMail(s) || fromMail(rows[twin])) && paidOf(rows[twin]) !== paidOf(s)) twin = undefined;
     const id = ids.get(sourceId(s));
     if (twin === undefined && id !== undefined && !(s.ref && rows[id].ref && s.ref !== rows[id].ref)) twin = id;
     let possible: number | undefined;

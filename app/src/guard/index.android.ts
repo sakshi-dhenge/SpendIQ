@@ -5,7 +5,8 @@ import { momentCopy } from '../i18n/moment.ts';
 import { useStore } from '../state/store.ts';
 import type { Guard } from './types.ts';
 
-const native = requireNativeModule<Omit<Guard, 'pinWidget' | 'platform' | 'start' | 'configure' | 'onInboxChanged'> & {
+type Mail = 'mailToken' | 'clearMailToken' | 'revokeMail';
+const native = requireNativeModule<Omit<Guard, 'pinWidget' | Mail | 'platform' | 'start' | 'configure' | 'onInboxChanged'> & Required<Pick<Guard, Mail>> & {
   pinWidget: NonNullable<Guard['pinWidget']>;
   start(enable: boolean): Promise<void>;
   configure(json: string): Promise<void>;
@@ -35,4 +36,7 @@ export const guard: Guard = {
     return () => sub.remove();
   },
   leaveApp: () => native.leaveApp(),
+  mailToken: (account, ask) => native.mailToken(account, ask),
+  clearMailToken: (token) => native.clearMailToken(token),
+  revokeMail: (account) => native.revokeMail(account),
 };

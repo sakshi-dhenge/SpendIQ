@@ -58,6 +58,8 @@ export type Told = {
   /** For a bill: the day it is due, and the least that may be paid. */
   due?: string;
   least?: number;
+  /** Told in an email. The same thing told in a text is kept instead. */
+  via?: 'mail';
 };
 
 export type Skip = {

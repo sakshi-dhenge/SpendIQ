@@ -10,8 +10,13 @@ const BANKS: [RegExp, string][] = [
 ];
 const CARDS_ONLY = ['SBI Card', 'BOBCARD', 'OneCard', 'Amex'];
 
+/** Whether a message came as an email. */
+export const byMail = (from: string) => from.startsWith('mail:');
+
 /** Two letters for the network, the name, and one for the kind of message: "VM-HDFCBK-S". "-P" is an advert. */
 export function bankFrom(from: string): string | undefined {
+  // An email whose sender was already checked, in core/mail.ts.
+  if (byMail(from)) return from.slice(5);
   const sender = from.trim().toLowerCase();
   if (/-p$/.test(sender)) return undefined;
   const name = sender.replace(/^[a-z]{2}-/, '').replace(/-[a-z]$/, '');

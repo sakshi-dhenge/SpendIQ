@@ -116,11 +116,17 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   if (again && !messages.length) return 0;
   const settled = settling(messages);
   const better = again ? readBetter(messages) : undefined;
-  const settle = (rows: Spend[]) => settled(better ? sortedAgain(better(rows)) : rows);
-  ledger().tell(messages.flatMap(toldBy));
-  // Settled before too, so money that went nowhere isn't reported as added.
-  return ledger().importSpends(settle(messages.flatMap((m) => spendFromMessage(m) ?? [])), now, settle).added;
+  return keep(ledger(), messages, (rows) => settled(better ? sortedAgain(better(rows)) : rows), now);
 }
+
+function keep(ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[], settle: (rows: Spend[]) => Spend[], readAt?: number): number {
+  ledger.tell(messages.flatMap(toldBy));
+  // Settled before too, so money that went nowhere isn't reported as added.
+  return ledger.importSpends(settle(messages.flatMap((m) => spendFromMessage(m) ?? [])), readAt, settle).added;
+}
+
+/** Adds what emails from banks say. They come a handful at a time, newest first, and each is safe to add twice. */
+export const importMail = (ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[]) => keep(ledger, messages, settling(messages));
 
 export type FirstLook = MoneyNoticed & { spends: Spend[] };
 

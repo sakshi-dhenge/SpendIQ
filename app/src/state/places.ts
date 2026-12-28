@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { chosenAlone, isOnePayee, leftOver, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
 import { isFinance, keptApart, type Kind } from '../core/merchants.ts';
-import { countsAsSpent, inMonth } from '../core/money.ts';
+import { countsAsSpent, fromMail, inMonth } from '../core/money.ts';
 import { monthlyLoans } from '../core/repeats.ts';
 import { coach } from '../services/coach.ts';
 import { merchantName } from '../services/types.ts';
@@ -46,8 +46,8 @@ function settle() {
 function unasked(): string[] {
   const seen = new Set(usePlaces.getState().asked);
   const { spends, readMessages, demo } = useStore.getState();
-  // Names from messages are looked up only while they let us read messages.
-  return leftOver(readMessages || demo ? spends : spends.filter((s) => s.source !== 'sms'), now()).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m)));
+  // Names from messages are looked up only while they let us read messages, and names from email never.
+  return leftOver(spends.filter((s) => !fromMail(s) && (readMessages || demo || s.source !== 'sms')), now()).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m)));
 }
 
 /** What is known about payees beyond the rules. It stays on this phone. */

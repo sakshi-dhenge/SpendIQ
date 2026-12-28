@@ -1,0 +1,55 @@
+import { bankMail, mailQuery, sentBy, type GmailMessage } from './mail.ts';
+import { type Message } from './bankMessages.ts';
+
+/** The two things asked of Gmail. A failure carries the HTTP status. */
+export type Mailbox = {
+  list(query: string, page?: string): Promise<{ ids: string[]; next?: string }>;
+  get(id: string): Promise<GmailMessage>;
+};
+export class MailError extends Error {
+  readonly status: number;
+  constructor(status: number) { super(`Gmail said ${status}`); this.status = status; }
+}
+
+const DAY = 86_400_000;
+/** This month and the bill before it. Texts already cover three months. */
+export const FIRST_MAIL_DAYS = 35;
+/** An email can arrive after the one behind it, so a little is asked for again. What was opened isn't opened twice. */
+export const mailSince = (readAt: number, now: number) => (readAt ? Math.min(readAt, now) - 2 * DAY : now - FIRST_MAIL_DAYS * DAY);
+
+/** Gmail allows about a hundred emails a minute for one person. */
+const AT_ONCE = 10;
+const REST_MS = 12_000;
+const TRIES = 8;
+
+export type Opened = { messages: Message[]; ids: string[]; /** Emails that used a bank's address without coming from it. */ forged: number };
+
+/**
+ * Opens the banks' new emails, newest first, and hands over each handful as it comes, so the first payments show at once.
+ * False when it was told to stop. What was handed over is already kept, so the next read goes on from there.
+ */
+export async function readMail(box: Mailbox, since: number, seen: ReadonlySet<string>, got: (o: Opened) => void, allowed: () => boolean, rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<boolean> {
+  const patiently = async <T>(ask: () => Promise<T>): Promise<T> => {
+    for (let n = 1; ; n++) {
+      try { return await ask(); } catch (e) {
+        const busy = e instanceof MailError && (e.status === 429 || e.status === 403 || e.status >= 500);
+        if (!busy || n === TRIES || !allowed()) throw e;
+        await rest(REST_MS);
+      }
+    }
+  };
+  let page: string | undefined;
+  do {
+    const found = await patiently(() => box.list(mailQuery(since), page));
+    const fresh = found.ids.filter((id) => !seen.has(id));
+    for (let i = 0; i < fresh.length; i += AT_ONCE) {
+      if (!allowed()) return false;
+      const ids = fresh.slice(i, i + AT_ONCE);
+      const mails = await Promise.all(ids.map((id) => patiently(() => box.get(id))));
+      if (!allowed()) return false;
+      got({ ids, messages: mails.flatMap((m) => bankMail(m) ?? []), forged: mails.filter((m) => !sentBy(m)).length });
+    }
+    page = found.next;
+  } while (page);
+  return true;
+}
