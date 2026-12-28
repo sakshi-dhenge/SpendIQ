@@ -258,7 +258,7 @@ export function weigh(
   };
 }
 
-export type Payment = Spend & { matchedIds?: string[]; possibleDuplicateOf?: string; reservation?: Spend };
+export type Payment = Spend & { matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
 
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
@@ -287,11 +287,12 @@ const inboxRow = (s: Spend) => s.ref && s.id.endsWith('-' + s.ref) ? s.id.slice(
 const sameMessage = (a: Spend, b: Spend) => a.source === 'sms' && b.source === 'sms' && a.id.includes('-row-') && inboxRow(a) === inboxRow(b);
 
 /** A payment first told by an email from the bank. Its words stay on this phone. */
-export const fromMail = (s: Pick<Spend, 'id'>) => s.id.startsWith('mail-');
-const mailed = (s: Payment) => fromMail(s) || !!s.matchedIds?.some((id) => id.startsWith('sms:mail-'));
-const texted = (s: Payment) => (s.source === 'sms' && !fromMail(s)) || !!s.matchedIds?.some((id) => id.startsWith('sms:') && !id.startsWith('sms:mail-'));
+const mailId = (s: Pick<Spend, 'id'>) => s.id.startsWith('mail-');
+export const fromMail = (s: Pick<Payment, 'id' | 'mailName'>) => mailId(s) || !!s.mailName;
+const mailed = (s: Payment) => mailId(s) || !!s.matchedIds?.some((id) => id.startsWith('sms:mail-'));
+const texted = (s: Payment) => (s.source === 'sms' && !mailId(s)) || !!s.matchedIds?.some((id) => id.startsWith('sms:') && !id.startsWith('sms:mail-'));
 /** Nothing but an email told of it, so it goes when they stop reading email. */
-export const onlyMail = (s: Payment) => fromMail(s) && !s.matchedIds?.some((id) => !id.startsWith('sms:mail-'));
+export const onlyMail = (s: Payment) => mailId(s) && !s.matchedIds?.some((id) => !id.startsWith('sms:mail-'));
 
 /** Whether these words name a shop or a person that only an email told of. Then they stay on this phone. */
 export function namesFromMail(said: string, spends: Spend[]): boolean {
@@ -307,14 +308,34 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
   const ids = new Set(keep.matchedIds);
   ids.add(sourceId(other));
   other.matchedIds?.forEach((id) => ids.add(id));
-  const bank = other.source === 'sms' && other.purpose && keep.needsReview !== false && !keep.planned && keep.place?.by !== 'you';
-  const account = keep.account ?? other.account;
-  return { ...keep, ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
-    ...(bank && { purpose: other.purpose, categoryId: other.categoryId, place: undefined, needsReview: undefined, repeats: keep.repeats || other.repeats }) };
+  const open = keep.needsReview !== false && !keep.planned && keep.place?.by !== 'you';
+  const bank = other.source === 'sms' && other.purpose && open;
+  const account = keep.account?.endsWith(' card') && other.account && maybeSame(keep.account, other.account) ? other.account : keep.account ?? other.account;
+  // A statement often says only the day. Prefer the bank's time, then the earlier of its two alerts.
+  const incomingBank = other.source === 'sms' && !other.collection && (keep.source === 'statement' || keep.source === 'sms');
+  const hasBank = mailed(keep) || texted(keep);
+  const at = incomingBank && (!hasBank || Date.parse(other.at) < Date.parse(keep.at)) ? other.at : keep.at;
+  // Keep what they said or chose. For bank rows prefer a known shop, then a name, then the text over mail.
+  const quality = (s: Spend) => name(s) === 'unknownpayee' ? 0 : knownPayee(s.merchant) ? 2 : 1;
+  const better = incomingBank && open && (!hasBank || quality(other) > quality(keep) ||
+    (quality(other) === quality(keep) && !mailId(other) && !texted(keep)));
+  const refunded = keep.refunded ?? other.refunded;
+  return { ...keep, at, ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
+    ...(better && { merchant: other.merchant, categoryId: other.categoryId, needsReview: other.needsReview, place: other.place, mailName: mailId(other) && other.merchant !== keep.merchant ? true : undefined }),
+    ...(other.card && { card: true }), ...(other.repeats && { repeats: true }), ...(!keep.item && other.item && { item: other.item }),
+    ...(refunded && { refunded, amount: Math.round((paidOf(keep) - refunded.amount) / (keep.shared?.people ?? 1)) }),
+    ...(bank && { purpose: other.purpose, categoryId: other.categoryId, place: undefined, needsReview: undefined }) };
 }
 
 /** Minutes an email may come behind the text. */
 const LATE_MAIL = 180;
+
+// A corporate name may be given in full or by its initials, with or without the final Ltd.
+function initialsOf(merchant: string) {
+  if (!/\b(?:corporation|company|limited|ltd)$/i.test(merchant)) return;
+  const letters = merchant.split(/\s+/).map((w) => w[0]).join('');
+  if (letters.length >= 4) return knownPayee(letters)?.name ?? knownPayee(letters + 'L')?.name;
+}
 
 /** Never attach a second bank payment just because an earlier match kept the name the person used. */
 function match(a: Payment, b: Payment) {
@@ -322,14 +343,20 @@ function match(a: Payment, b: Payment) {
   if (a.ref && b.ref) return;
   if (a.source === 'plan' || b.source === 'plan') return;
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
+  // A UPI screenshot can show a bank payment too. The same fare hours later is a separate trip.
+  if (minutes > 5 && ((a.source === 'upi_lite' && b.account) || (b.source === 'upi_lite' && a.account))) return;
   // The bank's text and its email about one payment mostly come seconds apart. A payment takes one of each, so two equal ones stay two.
-  const other = fromMail(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
+  const other = mailId(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
   const x = brand(a), y = brand(b);
-  const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
-  if (other && (!a.account || !b.account || maybeSame(a.account, b.account))) {
-    const [p, q] = [a, b].map((s) => knownPayee(s.merchant)?.name);
-    // An email can be late. Then the shop has to agree too, and two shops we know are never one payment.
-    if (!(p && q && p !== q) && (minutes <= 10 || (minutes <= LATE_MAIL && a.account && b.account && alike && x !== 'unknownpayee'))) return 'echo';
+  const [p, q] = [a, b].map((s) => knownPayee(s.merchant)?.name);
+  const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))) ||
+    (p && initialsOf(b.merchant) === p) || (q && initialsOf(a.merchant) === q));
+  if (a.account && b.account && !maybeSame(a.account, b.account)) return;
+  if (other) {
+    if (p && q && p !== q) return;
+    if (alike && x !== 'unknownpayee' && (minutes <= 10 || (minutes <= LATE_MAIL && a.account && b.account))) return 'echo';
+    // The same amount and hour can belong to two different people.
+    return minutes <= 10 || (alike && minutes <= LATE_MAIL) ? 'possible' : undefined;
   }
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
   const nearby = minutes <= 120 && (told(a) || told(b));
@@ -342,7 +369,7 @@ function match(a: Payment, b: Payment) {
     if (a.ref && a.id === b.id + '-' + a.ref) return 'same';
     // The previous app saved the arrival time and amount, without the inbox row id.
     if (b.id.startsWith(a.id + '-row-')) return 'same';
-    if (alike && minutes <= 5 && !a.id.includes('-row-') && !b.id.includes('-row-') && x !== 'unknownpayee') return 'same';
+    if (alike && minutes <= 5 && !mailId(a) && !mailId(b) && !a.id.includes('-row-') && !b.id.includes('-row-') && x !== 'unknownpayee') return 'same';
   }
   if (a.source === b.source || seenSource) return alike && minutes <= 5 ? 'possible' : undefined;
   if (alike && x !== 'unknownpayee' && y !== 'unknownpayee') return 'same';
@@ -368,10 +395,11 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
   if (!incoming.length) return { ledger, added: [], duplicates };
   const rows = ledger.slice();
   const refs = new Map<string, number>();
+  const reference = (s: Spend) => s.ref + ':' + paidOf(s);
   const ids = new Map<string, number>();
   const amounts = new Map<number, number[]>();
   const index = (s: Payment, i: number) => {
-    if (s.ref) refs.set(s.ref, i);
+    if (s.ref) refs.set(reference(s), i);
     ids.set(sourceId(s), i);
     s.matchedIds?.forEach((id) => ids.set(id, i));
     const amount = paidOf(s);
@@ -381,23 +409,26 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
   };
   rows.forEach(index);
   for (const s of withIds(incoming)) {
-    let twin = s.ref ? refs.get(s.ref) : undefined;
-    // An email with a known reference but another amount is about something else.
-    if (twin !== undefined && (fromMail(s) || fromMail(rows[twin])) && paidOf(rows[twin]) !== paidOf(s)) twin = undefined;
+    let twin = s.ref ? refs.get(reference(s)) : undefined;
     const id = ids.get(sourceId(s));
     if (twin === undefined && id !== undefined && !(s.ref && rows[id].ref && s.ref !== rows[id].ref)) twin = id;
     let possible: number | undefined;
     if (twin === undefined) {
       const matches = [];
       let echo: number | undefined;
+      let tied = false;
       const gap = (i: number) => Math.abs(Date.parse(rows[i].at) - Date.parse(s.at));
       for (const i of amounts.get(paidOf(s)) ?? []) {
         const how = match(rows[i], s);
         if (how === 'same') matches.push(i);
-        if (how === 'echo' && (echo === undefined || gap(i) < gap(echo))) echo = i;
+        if (how === 'echo') {
+          if (echo === undefined || gap(i) < gap(echo)) { echo = i; tied = false; }
+          else if (gap(i) === gap(echo)) tied = true;
+        }
         if (how === 'possible') possible = i;
       }
-      if (echo !== undefined) twin = echo;
+      if (tied) possible = echo;
+      else if (echo !== undefined) twin = echo;
       else if (matches.length === 1) twin = matches[0];
       else if (matches.length > 1) possible = matches[0];
     }
@@ -405,7 +436,7 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
       const old = rows[twin];
       if (id !== twin || (s.ref && !old.ref)) rows[twin] = combinePayments(old, s);
       ids.set(sourceId(s), twin);
-      if (s.ref) refs.set(s.ref, twin);
+      if (s.ref) refs.set(reference(s), twin);
       duplicates.push(s);
     } else {
       const row = possible === undefined ? s : { ...s, possibleDuplicateOf: rows[possible].id };

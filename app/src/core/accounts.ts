@@ -1,5 +1,5 @@
 import { accountIn, bankFrom, bankOf, byMail, isCard } from './banks.ts';
-import { clean, MONEY, paidAt, paymentFromMessage, type Message } from './bankMessages.ts';
+import { clean, MONEY, paidAt, paymentFromMessage, refIn, type Message } from './bankMessages.ts';
 import { dayKey } from './money.ts';
 import { paidOf } from './share.ts';
 import type { Spend, Told } from './types.ts';
@@ -44,9 +44,11 @@ function dueIn(line: string): string | undefined {
 }
 
 /** The numbers one message tells about an account or a card. The message itself is never kept. */
-export function toldBy(message: Message): Told[] {
-  const told = numbersIn(message);
-  return byMail(message.from) ? told.map((t) => ({ ...t, via: 'mail' })) : told;
+export function toldBy(message: Message): Fact[] {
+  return numbersIn(message).map((t) => {
+    const ref = movement(t) && refIn(message.text);
+    return { ...t, ...(ref && { ref }), ...(byMail(message.from) && { via: 'mail' as const }) };
+  });
 }
 
 function numbersIn(message: Message): Told[] {
@@ -55,13 +57,13 @@ function numbersIn(message: Message): Told[] {
   const account = accountIn(from, text)!;
   const line = clean(text).replace(/\s+/g, ' ').toLowerCase();
   if (/\botp\b|one[- ]?time pass|\bverification code\b/.test(line)) return [];
-  const time = paidAt('', at);
+  const time = paidAt(text, at);
   const total = TOTAL.map((p) => p.exec(line)).find(Boolean);
   const due = dueIn(line);
   if (total && due && !/\bemi\b|\bloan\b/.test(line)) {
     const least = LEAST.exec(line);
     const card = isCard(account) ? account : `${account} card`;
-    return [{ kind: 'bill', account: card, at: time, amount: whole(total[1]), due, ...(least && { least: whole(least[1]) }) }];
+    return [{ kind: 'bill', account: card, at: paidAt('', at), amount: whole(total[1]), due, ...(least && { least: whole(least[1]) }) }];
   }
   const found: Told[] = [];
   const limit = LIMIT.exec(line);
@@ -83,11 +85,27 @@ function numbersIn(message: Message): Told[] {
   return came ? [{ kind: 'in', account, at: time, amount: whole(came[1] ?? came[2]) }] : [];
 }
 
-const sameFact = (a: Told) => [a.kind, a.account, a.at, a.amount].join('|');
+type Fact = Told & { ref?: string };
+const movement = (r: Told) => r.kind === 'paid' || r.kind === 'bill paid' || r.kind === 'in' || r.kind === 'out';
+const sameFact = (a: Fact) => [a.kind, a.account, a.ref ?? a.at, a.amount, a.due, a.via].join('|');
 const latest = (rows: Told[], kind: Told['kind']) => rows.filter((r) => r.kind === kind).reduce<Told | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined);
 
-/** The bank's text and its email can tell the same thing seconds apart. The text is kept. */
-const toldTwice = (mail: Told, all: Told[]) => mail.via === 'mail' && all.some((r) => !r.via && r.kind === mail.kind && r.account === mail.account && r.amount === mail.amount && Math.abs(Date.parse(r.at) - Date.parse(mail.at)) <= 600_000);
+// Pair a text with at most one email. Two transfers with different references remain two.
+function once(every: Fact[]) {
+  const texts = every.filter((r) => !r.via);
+  const used = new Set<Fact>();
+  return every.filter((m) => {
+    if (!m.via) return true;
+    const gap = (r: Fact) => Math.abs(Date.parse(r.at) - Date.parse(m.at));
+    const candidates = texts.filter((r) => !used.has(r) && r.kind === m.kind && r.account === m.account && r.amount === m.amount && r.due === m.due);
+    const twin = candidates.find((r) => m.ref && m.ref === r.ref) ?? candidates
+      .filter((r) => !(r.ref && m.ref) && gap(r) <= (movement(m) ? 180 : 10) * 60_000)
+      .sort((a, b) => gap(a) - gap(b))[0];
+    if (!twin) return true;
+    used.add(twin);
+    return false;
+  });
+}
 /** The newest bill, from the first time it was told. A reminder of it must not hide what was paid since. */
 function newestBill(rows: Told[]) {
   const last = latest(rows, 'bill');
@@ -97,13 +115,15 @@ function newestBill(rows: Told[]) {
 /** Adds what new messages told, and lets go of what a newer one replaced. Reading a message twice changes nothing. */
 export function remember(old: Told[], told: Told[]): Told[] {
   const every = [...new Map([...told, ...old].map((r) => [sameFact(r), r])).values()];
-  const all = every.filter((r) => !toldTwice(r, every));
+  const all = once(every).sort((a, b) => a.at.localeCompare(b.at) || a.account.localeCompare(b.account));
   const accounts = [...new Set(all.map((r) => r.account))];
   const kept = accounts.flatMap((account) => {
     const rows = all.filter((r) => r.account === account);
     const [balance, bill, limit] = [latest(rows, 'balance'), newestBill(rows), latest(rows, 'limit')];
     const since = isCard(account) ? bill?.at : balance?.at;
-    const moves = since === undefined ? [] : rows.filter((r) => !['balance', 'bill', 'limit'].includes(r.kind) && r.at > since);
+    // A balance or bill may still be in a later batch of older mail.
+    const cutoff = since ? Date.parse(since) : Date.parse(rows.at(-1)!.at) - 90 * DAY;
+    const moves = rows.filter((r) => movement(r) && Date.parse(r.at) > cutoff);
     // The bank's side of paying a card belongs to a bill, which can be older than the balance.
     const paidBills = isCard(account) ? [] : rows.filter((r) => r.kind === 'bill paid' && !moves.includes(r)).slice(-6);
     return [balance, bill, limit, ...paidBills, ...moves].filter((r) => r !== undefined);

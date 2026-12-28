@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spendFromMessage } from './bankMessages.ts';
-import { importMessages, READER, type MessageLedger } from './messageImport.ts';
+import { importMail, importMessages, withoutMailRefunds, READER, type MessageLedger } from './messageImport.ts';
 import { knownPayee, placeFor } from './merchants.ts';
 import { mergeSpends } from './money.ts';
 import { paidOf } from './share.ts';
@@ -478,4 +478,77 @@ test('changing a mandate ID to its true transaction reference does not duplicate
   const l = ledgerWith({ messagesReadAt: NOW - MIN, readBy: READER - 1, spends: [old] });
   for (const at of [NOW, NOW + MIN]) assert.equal(await importMessages(() => l, async () => [message], at), 0);
   assert.deepEqual(l.spends.map((s) => [s.id, s.ref, s.purpose]), [[old.id, '600000123456', 'invest']]);
+});
+
+test('a late alert with a printed time uses it even on the same day', () => {
+  const when = read('Spent INR 240 on Credit Card XX1234 at SHOP on 12-12-2026 16:48:23');
+  assert.equal(when?.at, '2026-12-12T16:48:23');
+  assert.equal(read('Spent Rs.250 On Bank Card 1234 At SHOP On 2026-12-12:16:48:23')?.at, when?.at);
+});
+
+test('two differently priced orders for the same item both keep their name', async () => {
+  const l = ledgerWith();
+  await importMessages(() => l, mail(...[320, 460].flatMap((n, i): [string, string, number][] => [
+    ['VM-HDFCBK-S', `Spent Rs.${n} On HDFC Bank Card 1234 At AMAZON`, NOW - (i + 1) * DAYS],
+    ['VM-AMAZON-S', `Your order for Steel Bottle worth Rs.${n} has been placed.`, NOW - (i + 1) * DAYS + MIN],
+  ])), NOW);
+  assert.deepEqual(l.spends.map((s) => s.item), ['Steel Bottle', 'Steel Bottle']);
+});
+
+test('the original purchase date on a refund corrects a guess, even after the text', async () => {
+  const purchases = [900, 700].map((n, i) => ({ from: 'VM-ICICIT-S', text: `Spent INR ${n} on Credit Card XX1022 at MYNTRA`, at: NOW - (8 - i * 5) * DAYS }));
+  const back = { from: 'VM-ICICIT-S', text: 'Refund of INR 250 from MYNTRA has been credited to your Credit Card XX1022.', at: NOW - MIN };
+  const letter = { ...back, from: 'mail:ICICI', at: NOW, text: back.text + ' Original transaction date: 18-12-2026.' };
+  for (const order of [[back, letter], [letter, back]]) {
+    const l = ledgerWith();
+    await importMessages(() => l, async () => purchases, NOW - DAYS);
+    for (const m of [...order, ...order]) await importMessages(() => l, async () => [m], NOW);
+    assert.deepEqual(l.spends.map((s) => s.amount), [650, 700]);
+    assert.equal(l.spends[0].refunded?.ids.length, 1);
+  }
+});
+
+test('text, email, statement and order give one named payment in all 24 orders', async () => {
+  const buy = { rowId: 'a', from: 'VM-HDFCBK-S', text: 'Spent Rs.800 On HDFC Bank Card 9012 At AMAZON', at: NOW - 5 * MIN };
+  const email = { rowId: 'b', from: 'mail:HDFC', text: 'INR 800 spent on Credit Card XX9012 at AMAZON INDIA', at: NOW };
+  const order = { from: 'VM-AMAZON-S', text: 'Your order for Canvas Bag worth Rs.800 has been placed.', at: NOW };
+  const line: Spend = { source: 'statement', id: 'line', amount: 800, merchant: 'Amazon', categoryId: 'shopping', at: '2026-12-26' };
+  const permutations = (xs: string[]): string[][] => xs.length ? xs.flatMap((x) => permutations(xs.filter((y) => x !== y)).map((rest) => [x, ...rest])) : [[]];
+  for (const sequence of permutations(['text', 'email', 'statement', 'order'])) {
+    const l = ledgerWith();
+    for (const source of sequence) {
+      if (source === 'statement') l.importSpends([line]);
+      else if (source === 'email') importMail(l, [email]);
+      else await importMessages(() => l, async () => [source === 'order' ? order : buy], NOW);
+    }
+    assert.deepEqual(l.spends.map((s) => [s.account, s.item, s.amount]), [['HDFC 12', 'Canvas Bag', 800]], sequence.join(', '));
+  }
+});
+
+test('a text confirms a mailed refund and two separate credits can have the same amount', async () => {
+  const l = ledgerWith();
+  const message = (ref: string) => ({ at: NOW, from: 'VM-HDFCBK-S', text: `Refund of Rs.40 from AMAZON credited to A/c XX1234 UPI Ref ${ref}` });
+  const back = message('700000100001');
+  await importMessages(() => l, inbox(['Spent Rs.200 On HDFC Bank Card 1234 At AMAZON', NOW - DAYS]).read, NOW - DAYS);
+  importMail(l, [{ ...back, from: 'mail:HDFC' }]);
+  await importMessages(() => l, async () => [back, message('700000100002')], NOW);
+  assert.equal(withoutMailRefunds(l.spends)[0].amount, 120);
+});
+
+test('a reversal can follow both bank alerts without leaving a debit', async () => {
+  const l = ledgerWith();
+  const ref = '700000200002';
+  const text = { from: 'VM-HDFCBK-S', text: swiggy(ref), at: NOW - MIN };
+  await importMessages(() => l, async () => [text], NOW);
+  importMail(l, [{ ...text, from: 'mail:HDFC', rowId: '2' }]);
+  await importMessages(() => l, async () => [{ ...text, text: `Rs.420 debited from A/c XX1234 has been reversed. UPI Ref ${ref}` }], NOW);
+  assert.equal(l.spends.length, 0);
+});
+
+test('a refund may identify a purchase several weeks back', async () => {
+  const l = ledgerWith();
+  const buy = 'Spent Rs.700 On HDFC Bank Card 1234 At AMAZON';
+  await importMessages(() => l, inbox([buy, NOW - 24 * DAYS], [buy, NOW - DAYS]).read, NOW);
+  importMail(l, [{ from: 'mail:HDFC', at: NOW, text: 'Refund of Rs.100 from Amazon credited to your card. Original transaction date: 02-12-2026.' }]);
+  assert.deepEqual(l.spends.map((s) => s.amount), [600, 700]);
 });

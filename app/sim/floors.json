@@ -1,4 +1,5 @@
 {
   "found": 99, "false": 0.5, "amount": 99.5, "budget": 86, "place": 93, "left": 15,
+  "mail": { "found": 100, "twice": 0, "joined": 0, "refunds": 100, "orders": 100, "balances": 83.3, "dues": 100 },
   "finance": { "inEveryRun": true, "caught": 95, "wrong": 1 }
 }

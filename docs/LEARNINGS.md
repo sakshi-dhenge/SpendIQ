@@ -78,6 +78,9 @@ holds the reasons.
   `Authentication-Results` line, because a sender can write one too (`core/mail.ts`).
 - **A text and an email about one payment arrive seconds apart, so two equal payments minutes apart have two of each.** Pair each
   email with the nearest text, and let a payment take only one (`core/money.ts`).
+- **The order in which things arrive must not change the ledger.** Our tests always read texts before emails, so 88 of 1,055
+  payments were counted twice when the emails or a statement came first. `npm run sim` now tells one quarter in six orders and
+  asks for the same ledger, balances and card dues each time (`sim/once.ts`).
 - **Gmail says "too fast" and "not allowed" with the same 403.** Only the first is worth waiting for (`services/gmail.ts`).
 - **"They closed the screen" and "it failed" must never look the same.** We treated every answer from Google's account picker that
   had no key as a change of mind, so a missing setup step looked like a dead button. Every way out now says something, with

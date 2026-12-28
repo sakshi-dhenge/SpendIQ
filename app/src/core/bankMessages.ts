@@ -115,7 +115,7 @@ function amountOut(line: string): number {
 }
 
 /** Only a 12-digit UPI or IMPS reference, or a bank's UTR, as statements print it. Account and mandate numbers look alike. */
-function refIn(text: string): string | undefined {
+export function refIn(text: string): string | undefined {
   // A UMRN or UPI mandate ID is reused every month, unlike a UPI transaction reference.
   text = text.replace(/\b(?:upi )?(?:mandate|umrn|umn|folio|policy|loan account)\s*(?:id|ref|no|number)?[\s:#.-]*[a-z0-9]*\d{6,}\b/gi, '');
   const digits = text.match(/(?:\bupi\b|\brrn\b|\bref(?:no|erence)?\b|\bimps\b|\bneft\b|\butr\b|\btransaction id\b)[^\d\n]{0,14}(?<!\d)(\d{12})(?!\d)/i) ?? text.match(/\bupi\/[a-z0-9]{2,3}\/(\d{12})(?!\d)/i);
@@ -138,19 +138,27 @@ const two = (n: number) => String(n).padStart(2, '0');
 /** Local time without a zone, so the day is right wherever only the first ten characters are read. */
 const stamp = (d: Date) => `${dayKey(d)}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 
-/** The message's own time, unless it names an earlier day. */
+/** A printed transaction time beats delivery time. A date alone only changes the day. */
 export function paidAt(text: string, at: number): string {
+  return printedTime(text, at, LATE_DAYS) ?? stamp(new Date(at));
+}
+
+function printedTime(text: string, at: number, days: number) {
   const arrived = new Date(at);
-  const p = DATES.map((d) => text.match(d)?.groups).find(Boolean);
-  if (!p) return stamp(arrived);
+  const date = DATES.map((d) => text.match(d)).find(Boolean);
+  const p = date?.groups;
+  if (!p) return;
   const month = Number(p.m) || MONTHS.indexOf(p.m.toLowerCase()) + 1;
   const year = p.y ? Number(p.y) + (p.y.length === 2 ? 2000 : 0) : arrived.getFullYear() - (month > arrived.getMonth() + 1 ? 1 : 0);
-  const time = text.match(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?:\s*([ap])m\b)?/i);
-  const hour = time ? (time[3] ? (Number(time[1]) % 12) + (time[3].toLowerCase() === 'p' ? 12 : 0) : Number(time[1])) : 12;
-  const paid = new Date(year, month - 1, Number(p.d), hour, time ? Number(time[2]) : 0);
+  const time = text.replace(date[0], ' ').match(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?:\s*([ap])m\b)?/i);
+  const hour = time ? (time[4] ? (Number(time[1]) % 12) + (time[4].toLowerCase() === 'p' ? 12 : 0) : Number(time[1])) : 12;
+  const paid = new Date(year, month - 1, Number(p.d), hour, time ? Number(time[2]) : 0, Number(time?.[3] ?? 0));
   const real = paid.getMonth() === month - 1 && paid.getDate() === Number(p.d);
   const age = Math.round((new Date(arrived).setHours(0, 0, 0, 0) - new Date(paid).setHours(0, 0, 0, 0)) / 86_400_000);
-  return real && age > 0 && age <= LATE_DAYS ? stamp(paid) : stamp(arrived);
+  if (!real || age < 0 || age > days) return;
+  if (age === 0) return stamp(time && paid <= arrived ? paid : arrived);
+  paid.setSeconds(0);
+  return stamp(paid);
 }
 
 /** Where a payee's name stops. */
@@ -339,7 +347,7 @@ export function spendFromMessage(message: Message): Spend | undefined {
   return paid?.moved ? undefined : paid?.spend;
 }
 
-export type Refund = { at: number; amount: number; merchant: string; ref?: string; /** Told by an email. */ mail?: true };
+export type Refund = { at: number; amount: number; merchant: string; ref?: string; original?: string; /** Told by an email. */ mail?: true };
 const BACK = /\brefund(?:ed)?\b|\brevers(?:ed|al)\b/;
 const NOT_BACK_YET = /\b(?:initiated|will|shall|to be|request(?:ed)?|raised|within|failed|otp|excess)\b/;
 const BACK_FROM = [
@@ -361,12 +369,14 @@ export function refundFromMessage({ from, text, at }: Message): Refund | undefin
   if (!BACK.test(line) && !(/\b(?:credited|received)\b/.test(line) && !/\bdebited\b|\bcredit card\b|\bcash ?back\b/.test(line) && !shopFrom(from) && knownPayee(merchant))) return undefined;
   const ref = refIn(said);
   const place = placeOf(merchant);
-  return { at, amount, merchant: place?.sure ? place.name : merchant, ...(ref && { ref }), ...(byMail(from) && { mail: true as const }) };
+  const original = line.match(/\boriginal (?:transaction|purchase|txn) (?:date|on)\s*:?\s*(.+)/)?.[1];
+  const day = original && printedTime(original, at, 60)?.slice(0, 10);
+  return { at, amount, merchant: place?.sure ? place.name : merchant, ...(day && { original: day }), ...(ref && { ref }), ...(byMail(from) && { mail: true as const }) };
 }
 
 /** Money that arrived in an account of theirs. With the reference of a payment, it is that same money. */
 export function arrivalFromMessage(message: Message): { ref: string; amount: number } | undefined {
-  if (!fromBusiness(message.from) || paymentFromMessage(message)) return undefined;
+  if (!fromBusiness(message.from) || /\brefund/i.test(message.text) || paymentFromMessage(message)) return undefined;
   const said = before(before(clean(message.text), HELP), BALANCE);
   const line = said.replace(/\s+/g, ' ').toLowerCase();
   const ref = refIn(said);

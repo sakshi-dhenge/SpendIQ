@@ -1,6 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { dayKey } from '../src/core/money.ts';
 import { asRead, END, live, type Broken, type Lived } from './months.ts';
+import { checkMail } from './once.ts';
 import { everyone } from './people.ts';
 import { score } from './score.ts';
 
@@ -9,6 +10,7 @@ export type Job = { i: number; finance: boolean };
 async function one({ i, finance }: Job) {
   const person = everyone(finance)[i];
   const broken: Broken[] = [];
+  const mail = await checkMail(person, broken);
   const once = asRead((await live(person, 'once', broken)).rows);
   const daily = asRead((await live(person, 'daily', broken)).rows);
   const only = (x: string[], y: string[]) => { const rest = [...y]; return x.filter((k) => { const at = rest.indexOf(k); if (at >= 0) rest.splice(at, 1); return at < 0; }); };
@@ -16,7 +18,7 @@ async function one({ i, finance }: Job) {
   if (justOnce.length || justDaily.length) broken.push({ rule: 'paths', who: person.who, day: dayKey(new Date(END)), what: `only all at once: ${justOnce.slice(0, 3).join('; ') || 'none'} (${justOnce.length}). Only daily: ${justDaily.slice(0, 3).join('; ') || 'none'} (${justDaily.length})` });
   const lived = await live(person, 'lived', broken);
   const { cards, notUnderstood }: Lived = lived;
-  return { who: person.who, messages: person.inbox.length, payments: person.paid.length, broken, lived: { cards, notUnderstood }, ...score(lived) };
+  return { who: person.who, mail, messages: person.inbox.length, payments: person.paid.length, broken, lived: { cards, notUnderstood }, ...score(lived) };
 }
 export type Result = Awaited<ReturnType<typeof one>>;
 

@@ -3,6 +3,7 @@ import { Worker } from 'node:worker_threads';
 import { rupees } from '../src/core/format.ts';
 import { blind } from './blind.ts';
 import { RULES, type Broken } from './months.ts';
+import { mailTitle, type MailScores } from './once.ts';
 import type { Job, Result } from './one.ts';
 import { everyone } from './people.ts';
 import { LESS, TITLE, type Miss, type Part, type Scores } from './score.ts';
@@ -12,7 +13,7 @@ if (new Date(2026, 9, 1).getTimezoneOffset() !== -330) throw Error('Run this wit
 
 const percent = ([n, of]: Part) => (of ? (n / of) * 100 : 0);
 const shown = (p: Part) => `${percent(p).toFixed(1)}%`;
-type Floors = Record<keyof Scores, number> & { finance: { inEveryRun: boolean; caught: number; wrong: number } };
+type Floors = Record<keyof Scores, number> & { mail: Record<keyof MailScores, number>; finance: { inEveryRun: boolean; caught: number; wrong: number } };
 const floors = JSON.parse(readFileSync(new URL('floors.json', import.meta.url), 'utf8')) as Floors;
 /** `npm run sim -- student` runs only the people with that word in their name, and `-- finance` the blind test and the two people it is about. */
 const only = process.argv[2]?.toLowerCase() ?? '';
@@ -37,6 +38,16 @@ const total = Object.fromEntries(keys.map((k) => [k, people.reduce<Part>((n, p) 
 // The floors are for everyone together.
 const low = only ? [] : keys.filter((k) => (LESS.has(k) ? percent(total[k]) > floors[k] : percent(total[k]) < floors[k]));
 
+const mailSum = (key: 'letters' | 'both' | 'only' | 'payments') => people.reduce((n, p) => n + p.mail[key], 0);
+const coverage = `${mailSum('letters')} emails, ${mailSum('payments')} payments (${mailSum('both')} told by both, ${mailSum('only')} email only), ${people[0].mail.ways} orders each`;
+const mail = (Object.keys(mailTitle) as (keyof MailScores)[]).map((k) => {
+  const total = people.map((p) => p.mail.scores[k]).reduce<Part>((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+  const less = k === 'twice' || k === 'joined';
+  const floor = floors.mail[k];
+  const failed = !only && (!total[1] || (less ? percent(total) > floor : percent(total) < floor));
+  return { failed, line: `${mailTitle[k]}  ${total[1] ? shown(total) : '—'} (${total.join('/')}, ${less ? '≤' : '≥'} ${floor}%)${failed ? ' ✗' : ''}` };
+});
+const notes = people.flatMap((p) => p.mail.notes);
 const grouped = new Map<string, Miss>();
 for (const m of people.flatMap((p) => p.misses)) {
   // The amounts differ each time, though the cause is one.
@@ -54,6 +65,9 @@ console.log(''.padEnd(width) + keys.map((k) => TITLE[k].padStart(10)).join(''));
 for (const p of people) console.log(line(p.who, p.scores));
 console.log(line('Everyone', total));
 console.log('Floor'.padEnd(width) + keys.map((k) => `${LESS.has(k) ? '≤' : '≥'} ${floors[k]}%${low.includes(k) ? ' ✗' : ''}`.padStart(10)).join(''));
+console.log('\n' + coverage);
+for (const m of mail) console.log('  ' + m.line);
+for (const note of notes) console.log('  ' + note);
 console.log('\nMust always hold');
 for (const { k, all } of rules) console.log(`  ${all.length ? '✗' : '✓'} ${RULES[k][0]}${all.length ? `: broken ${all.length} times. ${all[0].who}, ${all[0].day}: ${all[0].what}  [${RULES[k][1]}]` : ''}`);
 console.log('\nWorst ten misses');
@@ -76,6 +90,7 @@ writeFileSync(new URL('report.md', out), [
   `| | ${keys.map((k) => TITLE[k]).join(' | ')} | The app's total for the real one, November and December |`, `|---|${keys.map(() => '---:|').join('')}---|`,
   ...people.map((p) => `| ${p.who} | ${keys.map((k) => `${shown(p.scores[k])}${k === 'left' ? '' : ` (${p.scores[k].join('/')})`}`).join(' | ')} | ${p.months} |`),
   `| **Everyone** | ${keys.map((k) => shown(total[k])).join(' | ')} | |`, `| Floor | ${keys.map((k) => `${floors[k]}%`).join(' | ')} | |`, '',
+  '## Mailbox', '', coverage, '', ...mail.map((m) => '- ' + m.line), '', ...notes, '',
   '## Must always hold', '',
   ...rules.flatMap(({ k, all }) => [`- ${all.length ? '**Broken**' : 'Holds'}: ${RULES[k][0]}${all.length ? ` (${all.length} times, look in \`${RULES[k][1]}\`)` : ''}`, ...[...new Map(all.map((b) => [b.who, b])).values()].map((b) => `  - ${b.who}, ${b.day}: ${b.what}`)]), '',
   '## Home cards and what they told it', '',
@@ -85,6 +100,6 @@ writeFileSync(new URL('report.md', out), [
 ].join('\n'));
 if (test) writeFileSync(new URL('blind.md', out), ['# Blind test: what was missed', '', 'Not for whoever writes the rules, or the test stops being blind.', '', '| It is | Name | The app says | Message |', '|---|---|---|---|', ...test.misses, ''].join('\n'));
 console.log(`\n${people.reduce((n, p) => n + p.messages, 0)} messages, ${people.reduce((n, p) => n + p.payments, 0)} payments, ${((performance.now() - started) / 1000).toFixed(1)} s. The whole report is in sim/out/report.md`);
-const bad = broken.length > 0 || low.length > 0 || past.length > 0;
-if (bad) console.log(`FAILED: ${[...rules.filter((r) => r.all.length).map((r) => RULES[r.k][0]), ...[...low.map((k) => TITLE[k]), ...past].map((k) => `${k} is past its floor`)].join('. ')}`);
+const bad = mail.some((m) => m.failed) || broken.length > 0 || low.length > 0 || past.length > 0;
+if (bad) console.log(`FAILED: ${[...mail.filter((m) => m.failed).map((m) => m.line), ...rules.filter((r) => r.all.length).map((r) => RULES[r.k][0]), ...[...low.map((k) => TITLE[k]), ...past].map((k) => `${k} is past its floor`)].join('. ')}`);
 process.exit(bad ? 1 : 0);

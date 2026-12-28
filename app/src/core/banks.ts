@@ -40,7 +40,9 @@ export function accountIn(from: string, text: string): string | undefined {
   const bank = bankFrom(from);
   if (!bank) return undefined;
   // Some banks leave the word "credit" out: "Spent Rs 240 On HDFC Bank Card 4082".
-  const card = CARDS_ONLY.includes(bank) || (CREDIT_CARD.test(text) && !LEFT_ACCOUNT.test(text)) || (/\bspent\b[^;\n]*\bcard\b/i.test(text) && !FROM_ACCOUNT.test(text));
+  // "Spent ... From Bank Card ... Bal" is a debit card. A credit card gives a limit.
+  const debit = /\bfrom\b[^;\n]{0,30}\bcard\b/i.test(text) && /\bbal(?:ance)?\b/i.test(text);
+  const card = CARDS_ONLY.includes(bank) || (CREDIT_CARD.test(text) && !LEFT_ACCOUNT.test(text)) || (/\bspent\b[^;\n]*\bcard\b/i.test(text) && !debit && !FROM_ACCOUNT.test(text));
   if (!card) return bank;
   const no = text.match(CARD_NO)?.[1].slice(-2);
   return no ? `${bank} ${no}` : `${bank} card`;

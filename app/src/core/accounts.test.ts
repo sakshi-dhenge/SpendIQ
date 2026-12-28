@@ -145,3 +145,31 @@ test('a card says what the minimum would add, how much of its limit is used, and
   assert.deepEqual([part.bill, minimumAdds(part.bill!)], [{ left: 4000, due: '2027-01-05' }, undefined]);
   assert.deepEqual(paidFrom('IDFC First', a, [pay(60, '2026-12-23T09:00:00'), shared], now).map((s) => s.amount), [60]);
 });
+
+test('a delayed email and a text pay the card once, even when the bill loads last', () => {
+  const bank: Told = { account: 'IDFC First', kind: 'bill paid', at: '2026-12-22T08:00:00', amount: 1200 };
+  const card: Told = { ...bank, account: 'SBI Card 82', kind: 'paid' };
+  const letter = (r: Told): Told => ({ ...r, via: 'mail', at: '2026-12-22T11:00:00' });
+  for (const order of [[...T, bank, card, letter(bank), letter(card)], [letter(card), letter(bank), bank, card, ...T]]) {
+    const kept = order.reduce<Told[]>((all, t) => remember(all, [t]), []);
+    const result = accountsNow(kept, [], now);
+    assert.deepEqual([result.inBank, result.onCards], [18800, 4800]);
+  }
+});
+
+test('two equal credits with different UPI references survive a delayed email and replay', () => {
+  const credit = (ref: string, from: string, hour: string) => toldBy(sms(from, `INR 500 credited to A/c XX1234 UPI Ref ${ref}`, '2026-12-22T' + hour + ':00:00'));
+  const a = credit('666666666661', 'VM-IDFCFB-S', '08');
+  const b = credit('666666666662', 'mail:IDFC First', '08');
+  const echo = credit('666666666661', 'mail:IDFC First', '11');
+  for (const order of [[...a, ...b, ...echo], [...echo, ...b, ...a]]) {
+    const kept = order.reduce<Told[]>((all, t) => remember(all, [t]), T);
+    assert.deepEqual(kept.filter((t) => t.kind === 'in').map((t) => t.at.slice(11, 13)), ['08', '08']);
+    assert.equal(accountsNow(remember(kept, order), [], now).inBank, 21000);
+  }
+});
+
+test('spent from a card with a bank balance is debit, spent on a card with a limit is credit', () => {
+  assert.equal(accountIn('VM-HDFCBK-S', 'Spent Rs.220 From HDFC Bank Card x2234 At SHOP Bal Rs.2900'), 'HDFC');
+  assert.equal(accountIn('VM-HDFCBK-S', 'Spent Rs.220 On HDFC Bank Card x2234 At SHOP Avl Limit Rs.2900'), 'HDFC 34');
+});

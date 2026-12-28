@@ -30,6 +30,8 @@ export type Paid = {
   by: 'upi' | 'card' | 'debit' | 'auto' | 'standing' | 'atm' | 'lite' | 'cash';
   ref?: string;
   refunded?: number;
+  returned?: Message;
+  order?: { item: string; message: Message };
   people?: number;
   messages: Message[];
 };
@@ -49,6 +51,7 @@ export type Act = { at: number } & (
 );
 
 export type Person = {
+  main: Account; credit?: Account;
   who: string; lang: Lang; pay?: number; payday?: number; rent?: number;
   inbox: Message[]; paid: Paid[]; moved: Moved[]; acts: Act[]; people: string[];
 };
@@ -143,9 +146,10 @@ export class Life {
     const rs = `Rs.${Math.round(e.paid).toLocaleString('en-IN')}`;
     const from = `VM-${({ Amazon: 'AMAZON', Flipkart: 'FLPKRT', Myntra: 'MYNTRA', Zomato: 'ZOMATO', Swiggy: 'SWIGGY', BookMyShow: 'BMSHOW', Jio: 'JIOPAY', Airtel: 'AIRTEL', BESCOM: 'BESCOM', Mahavitaran: 'MSEDCL' } as Record<string, string>)[e.place] ?? 'ORDERS'}-S`;
     const bill = e.part === 'bills';
-    this.send(e.at + 60_000, { from, text: bill
+    const message = this.send(e.at + 60_000, { from, text: bill
       ? this.r.pick([`Payment of ${rs} received for your ${e.place} ${item}. Txn ID ${this.r.digits(10)}. Thank you.`, `Recharge successful! ${rs} received for ${item}. Validity 28 days. Thank you for choosing ${e.place}.`])
       : `Your ${e.place} order for ${item} worth ${rs} has been placed. Track at https://example.com/o` });
+    if (!bill) e.order = { message, item };
     if (!bill && this.r.chance(0.6)) this.send(e.at + this.r.whole(20, 70) * 3_600_000, { from, text: `Delivered: Your ${e.place} package with "${item}" was delivered. Rate it at https://example.com/r` });
   }
 
@@ -155,7 +159,7 @@ export class Life {
     e.mine = Math.round(e.paid) - Math.round(amount);
     const from = `VM-${e.place.toUpperCase().slice(0, 6)}-S`;
     this.send(+at - 86_400_000, { from, text: `Refund of Rs.${say.comma(amount)} for your ${e.place} order has been initiated and will be credited in 2-3 working days.` });
-    this.bank(at, a, say.refund(a, { at, amount, to, vpa, ref: this.ref(), balance: 0 }, e.by === 'card'));
+    e.returned = this.bank(at, a, say.refund(a, { at, amount, to, vpa, ref: this.ref(), balance: 0 }, e.by === 'card'));
   }
 
   person(day: number, hour: number, name: string, amount: number): Paid {
@@ -236,6 +240,6 @@ export class Life {
     const last = +this.at(DAYS - 1, 22, 30);
     // Only what is told while they have the app can be known.
     for (const a of this.acts) if (a.do === 'tell' && a.of.seen === 'never') a.of.seen = 'told';
-    return { who: this.who, ...more, inbox: this.inbox, paid: this.paid.filter((p) => p.at <= last).sort((a, b) => a.at - b.at), moved: this.moved, acts: this.acts.sort((a, b) => a.at - b.at), people: [...this.people] };
+    return { who: this.who, main: this.main, credit: this.credit, ...more, inbox: this.inbox, paid: this.paid.filter((p) => p.at <= last).sort((a, b) => a.at - b.at), moved: this.moved, acts: this.acts.sort((a, b) => a.at - b.at), people: [...this.people] };
   }
 }

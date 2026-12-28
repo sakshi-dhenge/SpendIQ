@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { oneDecimal, rupees, shortRupees } from './format.ts';
-import { categoryState, cumulative, goalState, mergeSpends, monthlyPlan, monthState, paceGap, todayState, toldFor, weigh } from './money.ts';
+import { categoryState, cumulative, goalState, mergeSpends, monthlyPlan, namesFromMail, onlyMail, monthState, paceGap, todayState, toldFor, weigh } from './money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Spend } from './types.ts';
 
@@ -167,4 +167,54 @@ test('what we say to save each month adds up to the goal by its date', () => {
   assert.equal(monthlyPlan({ target: 90000, planDays: 368 }), 7500);
   assert.equal(monthlyPlan({ target: 5000, planDays: 10 }), 5000);
   assert.equal(monthlyPlan({ target: 0, planDays: 90 }), 0);
+});
+
+test('the bank time, card, reference and item survive a statement in any position', () => {
+  const text = spend({ id: 'sms-1-row-a', account: 'Axis card', card: true, ref: '123', item: 'Backpack' });
+  const mail = spend({ id: 'mail-a', merchant: 'Ratna Stores Ltd', at: '2026-12-25T14:30:00', account: 'Axis 12', card: true });
+  const line = spend({ source: 'statement', at: '2026-12-25', ref: '123' });
+  for (const order of [[text, mail, line], [line, text, mail], [line, mail, text], [mail, text, line], [mail, line, text], [text, line, mail]]) {
+    const rows = mergeSpends([], [...order, ...order]).ledger;
+    assert.equal(rows.length, 1);
+    const [s] = rows;
+    assert.deepEqual([s.at, s.merchant, s.ref, s.card, s.account, s.item], [text.at, text.merchant, '123', true, 'Axis 12', 'Backpack']);
+  }
+});
+
+test('two people or two messages from the same mailbox do not become one by price alone', () => {
+  const a = spend({ id: 'mail-a', account: 'Axis', merchant: 'Meera Demo' });
+  const b = spend({ id: 'sms-1-row-b', account: 'Axis', merchant: 'Kavya Demo' });
+  const rows = mergeSpends([a], [b]).ledger;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].possibleDuplicateOf, a.id);
+  assert.equal(mergeSpends([a], [{ ...a, id: 'mail-b' }]).ledger.length, 2);
+  assert.equal(mergeSpends([a], [{ ...a, source: 'statement', account: 'SBI' }]).ledger.length, 2);
+});
+
+test('a reused reference for another amount cannot steal either replay', () => {
+  const a = spend({ ref: '456' });
+  const b = spend({ source: 'statement', ref: '456', amount: 400 });
+  assert.equal(mergeSpends([], [a, b, a, b]).ledger.length, 2);
+});
+
+test('the same fare from UPI Lite and a bank account pays for two trips', () => {
+  const ride = spend({ merchant: 'City Metro', account: 'Axis', amount: 43 });
+  const lite = spend({ source: 'upi_lite', merchant: ride.merchant, amount: 43, at: '2026-12-25T17:00:00' });
+  assert.equal(mergeSpends([ride], [lite]).ledger.length, 2);
+  assert.equal(mergeSpends([lite], [ride]).ledger.length, 2);
+});
+
+test('two equally close candidates leave a question, and a name learned only from mail stays private', () => {
+  const text = spend({ id: 'a-row-1', account: 'SBI', ref: '1' });
+  const other = { ...text, id: 'a-row-2', ref: '2' };
+  const email = spend({ id: 'mail-b', account: 'SBI' });
+  const rows = mergeSpends([text, other], [email]).ledger;
+  assert.equal(rows.length, 3);
+  assert.ok(rows[2].possibleDuplicateOf);
+  const unnamed = { ...text, merchant: 'Unknown payee' };
+  const richer = { ...email, ref: text.ref };
+  const merged = mergeSpends([unnamed], [richer]).ledger;
+  assert.equal(merged[0].merchant, richer.merchant);
+  assert.equal(namesFromMail('Paid Ratna Stores', merged), true);
+  assert.equal(onlyMail(merged[0]), false);
 });

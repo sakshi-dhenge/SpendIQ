@@ -11,7 +11,7 @@ import type { Spend, Told } from './types.ts';
 const DAY = 86_400_000;
 export const FIRST_READ_DAYS = 90;
 /** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
-export const READER = 4;
+export const READER = 5;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -37,7 +37,7 @@ const sameShop = (a: string, b: string) => {
 };
 
 /** Whether the person changed anything about a payment, or gave its receipt. Then it stays, whatever the message says. */
-export const touched = (s: Payment) => s.needsReview === false || s.place?.by === 'you' || !!s.shared || !!s.planned || !!s.matchedIds?.length;
+export const touched = (s: Payment) => s.needsReview === false || s.place?.by === 'you' || !!s.shared || !!s.planned || !!s.matchedIds?.some((id) => !id.startsWith('sms:'));
 
 const REFUND_DAYS = 60;
 /** Ends the id of a refund an email told of. */
@@ -45,46 +45,70 @@ const MAILED = '-mail';
 /** The shop and the bank can both tell of one refund, some days apart. */
 const TOLD_TWICE_DAYS = 10;
 
-/** Takes a refund off the payment it was for, so the money is back in the budget it left. */
+function withRefunds(s: Spend, ids: string[]): Spend {
+  const amount = ids.reduce((n, id) => n + Number(id.split('-')[1]), 0);
+  return { ...s, amount: Math.round((paidOf(s) - amount) / (s.shared?.people ?? 1)), refunded: amount ? { amount, ids } : undefined };
+}
+
+/** Takes a refund off the payment it was for. A bank can give the purchase date after a less precise alert. */
 function giveBack(rows: Spend[], r: Refund): Spend[] {
   const from = rows.filter((s) => s.source !== 'plan' && time(s) <= r.at + DAY && time(s) >= r.at - REFUND_DAYS * DAY && ((!!r.ref && s.ref === r.ref) || sameShop(s.merchant, r.merchant)));
-  const told = (id: string) => { const [at, amount] = id.split('-').map(Number); return amount === r.amount && Math.abs(at - r.at) <= TOLD_TWICE_DAYS * DAY; };
-  if (from.some((s) => s.refunded?.ids.some(told))) return rows;
+  const told = (id: string) => {
+    const [at, amount, ref] = id.replace(/-mail$/, '').split('-');
+    return Number(amount) === r.amount && (ref && r.ref ? ref === r.ref : Math.abs(Number(at) - r.at) <= TOLD_TWICE_DAYS * DAY);
+  };
+  const prior = from.find((s) => s.refunded?.ids.some(told));
+  const previous = prior?.refunded?.ids.find(told);
   const left = (s: Spend) => paidOf(s) - (s.refunded?.amount ?? 0);
-  const paid = newest(from.filter((s) => r.ref && s.ref === r.ref)) ?? newest(from.filter((s) => left(s) === r.amount)) ?? newest(from.filter((s) => left(s) > r.amount));
-  if (!paid || left(paid) < r.amount) return rows;
-  const refunded = { amount: (paid.refunded?.amount ?? 0) + r.amount, ids: [...(paid.refunded?.ids ?? []), `${r.at}-${r.amount}${r.mail ? MAILED : ''}`] };
-  const amount = Math.round((paidOf(paid) - refunded.amount) / (paid.shared?.people ?? 1));
-  return rows.map((s) => (s === paid ? { ...s, amount, refunded } : s));
+  const dated = r.original && from.filter((s) => s.at.slice(0, 10) === r.original);
+  const exact = from.find((s) => r.ref && s.ref === r.ref) ?? (dated && dated.length === 1 ? dated[0] : undefined);
+  const paid = exact ?? prior ?? newest(from.filter((s) => left(s) === r.amount)) ?? newest(from.filter((s) => left(s) > r.amount));
+  if (!paid || (paid !== prior && left(paid) < r.amount)) return rows;
+  // Disconnecting mail must not undo a refund that a text confirmed too.
+  const id = previous && (!previous.endsWith(MAILED) || r.mail) ? previous : `${r.at}-${r.amount}${r.ref ? '-' + r.ref : ''}${r.mail ? MAILED : ''}`;
+  if (paid === prior && id === previous) return rows;
+  return rows.map((s) => {
+    if (s !== paid && s !== prior) return s;
+    const ids = (s.refunded?.ids ?? []).filter((x) => x !== previous);
+    return withRefunds(s, s === paid ? [...ids, id] : ids);
+  });
 }
 
 /** Puts back the refunds only an email told of. */
-export const withoutMailRefunds = (rows: Spend[]) => rows.map((s) => {
-  const mailed = s.refunded?.ids.filter((id) => id.endsWith(MAILED)) ?? [];
-  if (!s.refunded || !mailed.length) return s;
-  const amount = s.refunded.amount - mailed.reduce((n, id) => n + Number(id.split('-')[1]), 0);
-  const { refunded, ...row } = s;
-  return { ...row, amount: Math.round((paidOf(s) - amount) / (s.shared?.people ?? 1)), ...(amount && { refunded: { amount, ids: refunded.ids.filter((id) => !id.endsWith(MAILED)) } }) };
-});
+export const withoutMailRefunds = (rows: Spend[]) => rows.map((s) =>
+  s.refunded?.ids.some((id) => id.endsWith(MAILED)) ? withRefunds(s, s.refunded.ids.filter((id) => !id.endsWith(MAILED))) : s);
 
 const ORDER_DAYS = 10;
+// The shop can be first in a separate batch. Keep only unmatched item details for the current ledger session.
+const waiting = new WeakMap<MessageLedger['importSpends'], Order[]>();
 
 /** Puts the thing bought on its payment. Two payments that could be the one leave both without it. */
-function nameThing(rows: Spend[], o: Order): Spend[] {
+function nameThing(rows: Spend[], o: Order, later: Order[]): Spend[] {
   const near = rows.filter((s) => s.source !== 'plan' && time(s) <= o.at + DAY && time(s) >= o.at - ORDER_DAYS * DAY && sameShop(s.merchant, o.shop));
-  if (near.some((s) => s.item && (s.item.startsWith(o.item) || o.item.startsWith(s.item)))) return rows;
+  if (near.some((s) => (o.amount === undefined || paidOf(s) === o.amount) && s.item && (s.item.startsWith(o.item) || o.item.startsWith(s.item)))) return rows;
   const fits = o.amount === undefined ? near : near.filter((s) => paidOf(s) === o.amount && !s.item);
+  if (!fits.length && o.amount && !near.some((s) => paidOf(s) === o.amount)) later.push(o);
   return fits.length === 1 && !fits[0].item ? rows.map((s) => (s === fits[0] ? { ...s, item: o.item } : s)) : rows;
 }
 
 /** What the rest of the messages say about payments, old and new. Each is safe to apply twice. */
-function settling(messages: Message[]) {
+function settling(messages: Message[], write?: MessageLedger['importSpends']) {
   const arrived = new Map(messages.flatMap((m) => { const a = arrivalFromMessage(m); return a ? [[a.ref, a.amount] as const] : []; }));
   const refunds = messages.flatMap((m) => refundFromMessage(m) ?? []);
   const orders = messages.flatMap((m) => orderFromMessage(m) ?? []);
   // The whole sum arrived under the same reference: it failed, or went to another account of theirs.
   const wentNowhere = (s: Spend) => s.source === 'sms' && !touched(s) && !!s.ref && arrived.get(s.ref) === paidOf(s);
-  return (rows: Spend[]) => monthlyLoans(orders.reduce(nameThing, refunds.reduce(giveBack, rows.some(wentNowhere) ? rows.filter((s) => !wentNowhere(s)) : rows)));
+  const payments = (rows: Spend[]) => rows.some(wentNowhere) ? rows.filter((s) => !wentNowhere(s)) : rows;
+  const settle = (rows: Spend[]) => {
+    const later: Order[] = [];
+    const pending = write && waiting.get(write);
+    const items = pending ? [...pending, ...orders] : orders;
+    const paid = refunds.reduce(giveBack, payments(rows));
+    const result = monthlyLoans(items.reduce((all, o) => nameThing(all, o, later), paid));
+    if (write && items.length) waiting.set(write, later.slice(-50));
+    return result;
+  };
+  return { payments, settle };
 }
 
 /** Puts right what an older reader made of these messages: names it misread, and payments that weren't spending. */
@@ -125,19 +149,21 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
 
   // A transient empty inbox must not consume the one chance to repair the previous reader's rows.
   if (again && !messages.length) return 0;
-  const settled = settling(messages);
+  const current = ledger();
+  if (!last) waiting.delete(current.importSpends);
+  const { payments, settle } = settling(messages, current.importSpends);
   const better = again ? readBetter(messages) : undefined;
-  return keep(ledger(), messages, (rows) => settled(better ? sortedAgain(better(rows)) : rows), now);
+  return keep(current, messages, { payments, settle: (rows) => settle(better ? sortedAgain(better(rows)) : rows) }, now);
 }
 
-function keep(ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[], settle: (rows: Spend[]) => Spend[], readAt?: number): number {
+function keep(ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[], { payments, settle }: ReturnType<typeof settling>, readAt?: number): number {
   ledger.tell(messages.flatMap(toldBy));
-  // Settled before too, so money that went nowhere isn't reported as added.
-  return ledger.importSpends(settle(messages.flatMap((m) => spendFromMessage(m) ?? [])), readAt, settle).added;
+  // Filter reversals before counting additions. Attach orders and refunds only to the complete ledger.
+  return ledger.importSpends(payments(messages.flatMap((m) => spendFromMessage(m) ?? [])), readAt, settle).added;
 }
 
-/** Adds what emails from banks say. They come a handful at a time, newest first, and each is safe to add twice. */
-export const importMail = (ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[]) => keep(ledger, messages, settling(messages));
+/** Adds what emails from banks say. They come a handful at a time, and each is safe to add twice. */
+export const importMail = (ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[]) => keep(ledger, messages, settling(messages, ledger.importSpends));
 
 export type FirstLook = MoneyNoticed & { spends: Spend[] };
 
@@ -149,5 +175,5 @@ export type FirstLook = MoneyNoticed & { spends: Spend[] };
 export async function firstLook(read: (since: number) => Promise<Message[]>, now = Date.now()): Promise<FirstLook> {
   const messages = await read(now - FIRST_READ_DAYS * DAY);
   const spends = messages.flatMap((m) => spendFromMessage(m) ?? []);
-  return { ...noticeMoney(messages, new Date(now)), spends: settling(messages)(mergeSpends([], spends).ledger) };
+  return { ...noticeMoney(messages, new Date(now)), spends: settling(messages).settle(mergeSpends([], spends).ledger) };
 }
