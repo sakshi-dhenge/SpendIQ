@@ -32,6 +32,8 @@ holds the reasons.
 | "Say aap, with respect." | The voice was going to say "tum", like a friend. Respect comes first: aap in Hindi, tumhi in Marathi, always, even to someone who is casual with us. |
 | "Give it a name. Warm, young, helps, teaches, builds good habits." | One character, written once and used by every prompt and every sentence of the phone. She offers one small habit at a time, as a try, and a slip costs nothing. |
 | "Not a person's name. Something about money. Only English." | We offered women's names, then Hindi words. The voice is Savvy: an English word that says what she is good at. Ask what kind of name before offering a list. |
+| "Keep the mic open, and I press it again to shut it." | It stopped by itself after a short silence, so a pause to think cut people off. Now it stays open until the second tap, and "Tap when you’re done" stands over it. Only the card over another app still ends by itself, because it also opens by itself. |
+| "Is this using AI or what?" | Every typed question had been answered by the phone alone. AI was offered only on the microphone, so someone who typed was never asked and never got it. The first question of either kind now asks. |
 
 ## How we work
 
@@ -39,6 +41,8 @@ holds the reasons.
   A score says a screen has no obvious fault. It doesn't say it feels right.
 - **Show something that can be touched, early.** A still picture hid that the calendar felt rough. For a change of look, make a
   small prototype with real motion before rebuilding pages.
+- **Show the AI's calls, don't describe them.** The phone draws the picture before the AI answers, so nobody could tell whether
+  it was used at all. The page for trying the app lists each call with what was sent and what came back (`server/dev/dev.html`).
 - **Tests are silent.** The page tests read every answer aloud on the laptop somebody was working at. Scripts switch the voice
   off before they open a page.
 - **Test the bad month.** Our sample month behaves well, so every picture looked fine. A real first month has guessed budgets,

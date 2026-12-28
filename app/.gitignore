@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# made by server/dev/talk.sh
+/public/dev/

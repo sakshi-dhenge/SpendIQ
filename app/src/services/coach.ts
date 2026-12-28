@@ -68,4 +68,6 @@ function connected(url: string): Coach {
     },
   };
 }
-export const coach: Coach = server ? connected(server) : mock;
+const talks = server ? connected(server) : mock;
+/** `sh server/dev/talk.sh` sets EXPO_PUBLIC_QUIET, so nothing is read aloud at a desk. */
+export const coach: Coach = process.env.EXPO_PUBLIC_QUIET ? { ...talks, speak: async () => {} } : talks;

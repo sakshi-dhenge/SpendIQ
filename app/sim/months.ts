@@ -32,7 +32,7 @@ export const RULES = {
 } as const;
 export type Broken = { rule: keyof typeof RULES; who: string; day: string; what: string };
 export type Cards = { looks: number; shown: Record<string, number>; renewalsWrong: string[]; renewals: number; called: number; same: number; sameRight: number };
-export type Lived = { person: Person; rows: Payment[]; categories: ReturnType<Phone['app']['useStore']['getState']>['categories']; seen: Paid[]; moves: Map<string, string>; notUnderstood: string[]; cards: Cards; sent: string[]; said: Said[]; unsaid: string[]; months: Month[]; held: Held[] };
+export type Lived = { person: Person; /** What the app had saved on the last evening, by its own keys. */ disk: Map<string, string>; rows: Payment[]; categories: ReturnType<Phone['app']['useStore']['getState']>['categories']; seen: Paid[]; moves: Map<string, string>; notUnderstood: string[]; cards: Cards; sent: string[]; said: Said[]; unsaid: string[]; months: Month[]; held: Held[] };
 /** A whole month of the 90 days: what the app adds up, and what it was. */
 export type Month = { month: string; app: number; real: number };
 
@@ -247,7 +247,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     cards.called = renewals.filter((p) => calledFor.has(p)).length;
   }
   console.warn = warn;
-  return { person, rows: s().spends, categories: s().categories, seen: known(Date.now()), moves, notUnderstood, cards, sent: [...new Set(phone.sent)], said: [...listener.said.values()], unsaid: unsaid(person.plants, [...listener.said.values()]), months, held: heldBy(person, Date.now(), phone.app.accountsNow(s().told, s().spends, new Date())) };
+  return { person, disk: phone.disk, rows: s().spends, categories: s().categories, seen: known(Date.now()), moves, notUnderstood, cards, sent: [...new Set(phone.sent)], said: [...listener.said.values()], unsaid: unsaid(person.plants, [...listener.said.values()]), months, held: heldBy(person, Date.now(), phone.app.accountsNow(s().told, s().spends, new Date())) };
 }
 
 /** The bank's payments as text, to compare two ways of reading the same inbox. */

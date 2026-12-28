@@ -30,13 +30,19 @@ export type Listen = {
   /** True from the moment the microphone is really open. */
   on: boolean;
   start(): Promise<void>;
-  /** Ends the sentence now instead of waiting for silence. */
+  /** They are done talking. */
   finish(): void;
   cancel(): void;
 };
 
-/** Records one sentence. It ends by itself when the person stops talking. */
-export function useListen(onEnd: (o: Outcome) => void): Listen {
+/** Our server takes recordings of up to 30 seconds. */
+const LONGEST_MS = 28_000;
+
+/**
+ * Records what somebody says. `until` is who ends it: "tap" keeps the microphone open until they tap again, and "quiet" ends by
+ * itself when they stop talking, for the card over another app, where there is no time to tap twice.
+ */
+export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 'tap'): Listen {
   const recorder = useAudioRecorder(SPEECH);
   const levels = useSharedValue<number[]>(FLAT);
   const [on, setOn] = useState(false);
@@ -95,10 +101,11 @@ export function useListen(onEnd: (o: Outcome) => void): Listen {
       const db = recorder.getStatus().metering ?? -160;
       history = [...history.slice(1), barOf(db)];
       levels.value = history;
-      const h = ear.hear(db, Date.now() - began);
+      const ms = Date.now() - began;
+      const h = until === 'quiet' ? ear.hear(db, ms) : ms < LONGEST_MS ? 'more' : 'done';
       if (h !== 'more') void end(h === 'done');
     }, TICK_MS);
-  }, [close, end, levels, recorder]);
+  }, [close, end, levels, recorder, until]);
 
   const cancel = useCallback(() => {
     turn.current++;

@@ -168,7 +168,7 @@ export default function Ask() {
             {asksFirst ? <AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} /> : null}
           </Animated.View>
           {look?.say && !speaking && !shop && !keyboard.open ? <Rise key={look.say} still={reduced}><T color={c.onSky} style={{ paddingTop: 12 }}>{`“${look.say}”`}</T></Rise> : null}
-          <View style={{ height: 16 }} />
+          {live && hearing ? <T w="m" color={c.onSky} style={{ textAlign: 'center', paddingTop: 16, paddingBottom: 28 }}>{talkCopy[lang].tapWhenDone}</T> : <View style={{ height: 16 }} />}
           {composer}
         </View>
       </View>

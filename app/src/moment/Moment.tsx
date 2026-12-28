@@ -201,7 +201,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     if (typeof o === 'object') return void say({ kind: 'audio', file: o.clip });
     setDraft('');
     setStep({ s: 'type', note: o === 'blocked' ? copy.micOff : copy.missed });
-  });
+  }, 'quiet');
   const talk = () => {
     setStep({ s: 'talk' });
     if (live) void ear.start();

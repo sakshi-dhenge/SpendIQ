@@ -27,11 +27,15 @@ It also checks that the model really turned off reasoning and reports time to th
 
 ### Talk to it on a laptop, without a Sarvam key
 
-`sh server/dev/talk.sh` starts a pretend Sarvam, this server and the web app, and prints nothing you need to copy: open
-http://localhost:8091 in Chrome, take the sample month and tap the microphone. It needs a Mac, Node 22, ffmpeg and a signed-in
-Codex app, whose models play Sarvam's part. The voice is the Mac's own. Its log shows how long each call took and roughly what
-it would cost on Sarvam. Use it with the sample month only: what you say goes to OpenAI. What it answers says nothing about how
-well Sarvam does.
+`sh server/dev/talk.sh` starts a pretend Sarvam, this server and the web app. Then open http://localhost:8091/dev/dev.html in
+Chrome. There you choose whose money to look at: the sample month, or one of five invented people from the simulation with
+three months of payments each. The same page lists every call to the AI, with what it was sent and what it said.
+
+Answers are written and not spoken. `VOICE=1 sh server/dev/talk.sh` also says them, in the Mac's own voice.
+
+It needs a Mac, Node 22, ffmpeg and a signed-in Codex app, whose models play Sarvam's part: one hears, another understands and
+writes the sentence. Its log shows how long each call took and roughly what it would cost on Sarvam. Use it with invented money
+only, because what you say goes to OpenAI. What it answers says nothing about how well Sarvam does.
 
 For local development, set `SARVAM_MODE=live` and `SARVAM_URL=http://127.0.0.1:9000` with the port of a running
 stand-in. Only HTTP and HTTPS origins on `127.0.0.1` and `localhost` are accepted. The server uses that origin for

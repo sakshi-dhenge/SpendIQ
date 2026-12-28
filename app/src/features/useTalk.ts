@@ -23,8 +23,12 @@ import { useRepeatChoices } from '../state/repeats.ts';
 import { now, undoable, useStore } from '../state/store.ts';
 import { useListen } from '../voice/useListen.ts';
 
-/** The first picture takes about this long to build. A better sentence that arrives by then is the one that is said. */
-const BEFORE_SPEAKING = 1200;
+/**
+ * The picture comes at once when the phone is sure, and builds for about this long. The model's sentence is the one that is
+ * shown and said if it arrives by then. Otherwise the phone's own is.
+ */
+const BEFORE_SPEAKING = 1800;
+const STAND_IN_SPEAKS = 9000;
 
 /** What the answers are worked out from. */
 export function useLedger() {
@@ -73,8 +77,10 @@ export function useTalk(ideas: string[]) {
   const [typing, setTyping] = useState(false);
   const [listening, setListening] = useState(false);
   const [thinking, setThinking] = useState(false);
-  /** They tapped the microphone and haven't said yet whether Sarvam may hear them. */
+  /** They asked something, or tapped the microphone, and haven't said yet whether Sarvam may help. */
   const [asksFirst, setAsksFirst] = useState(false);
+  /** What they typed before they were asked. */
+  const held = useRef<string>(undefined);
   const [note, setNote] = useState('');
   const live = coach.mode === 'live';
   const turn = useRef(0);
@@ -127,7 +133,7 @@ export function useTalk(ideas: string[]) {
     setNoted({ told, undo: () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); setNoted(undefined); } });
   };
   /** Puts an answer on the page and does what they asked for. Returns what to say. */
-  const respond = ({ heard, screen, say, told }: Shown, clip?: Clip): { words: string; speaks: Turn['lang']; here?: boolean } | undefined => {
+  const respond = ({ heard, screen, say, told }: Shown, clip?: Clip): { words: string; /** Written under the picture as it is said. */ text?: string; speaks: Turn['lang']; here?: boolean } | undefined => {
     const mine = turn.current;
     setAsked(heard);
     const speaks = replyLang(heard, lang);
@@ -150,11 +156,11 @@ export function useTalk(ideas: string[]) {
     }
     last.current = seen;
     if (looks.length) {
-      setTurns((all) => [...all, { n: mine, heard, lang: speaks, looks, say: say.text }].slice(-12));
+      setTurns((all) => [...all, { n: mine, heard, lang: speaks, looks, say: '' }].slice(-12));
       setLooking(true);
     }
     const [route, ...more] = routes;
-    if (!route) return { words: say.aloud, speaks };
+    if (!route) return { words: say.aloud, text: say.text, speaks };
     if (route.kind === 'shop' && !looks.length) { setShop(mine); return undefined; }
     // What they paid goes in first, so that every answer already counts it.
     const undos = routes.flatMap((x, i): (() => void)[] => {
@@ -176,11 +182,16 @@ export function useTalk(ideas: string[]) {
     }
     if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
-    return { words: [looks.length ? say.aloud : '', ...all.map(aloud)].filter(Boolean).join(' '), speaks, here: all.some((x) => x.here) };
+    return { words: [looks.length ? say.aloud : '', ...all.map(aloud)].filter(Boolean).join(' '), text: say.text, speaks, here: all.some((x) => x.here) };
   };
 
   const ask = async (heard: string, clip?: Clip) => {
     if (!heard.trim()) return;
+    if (live && !useAI.getState().asked) {
+      start(heard);
+      held.current = heard;
+      return setAsksFirst(true);
+    }
     const mine = start(heard);
     useDid.getState().say('ask');
     setThinking(true);
@@ -190,21 +201,27 @@ export function useTalk(ideas: string[]) {
     let shown = false;
     let spoken = false;
     let waits: ReturnType<typeof setTimeout> | undefined;
-    const say = () => { clearTimeout(waits); if (spoken || mine !== turn.current || !next) return; spoken = true; speak(next.words, next.speaks, next.here); };
-    await converse(heard, { ledger: s, lang, now: now(), last: last.current, ai: ai.on }, (x) => {
+    const say = () => {
+      clearTimeout(waits);
+      if (spoken || mine !== turn.current || !next) return;
+      spoken = true;
+      const { text } = next;
+      if (text) setTurns((all) => all.map((t) => (t.n === mine ? { ...t, say: text } : t)));
+      speak(next.words, next.speaks, next.here);
+    };
+    await converse(heard, { ledger: s, lang, now: now(), last: last.current, ai: useAI.getState().on }, (x) => {
       if (mine !== turn.current) return;
       if (!shown) {
         shown = true;
         setThinking(false);
         next = respond(x, clip);
-        waits = setTimeout(say, BEFORE_SPEAKING);
+        waits = setTimeout(say, coach.standIn?.() ? STAND_IN_SPEAKS : BEFORE_SPEAKING);
         return;
       }
       keep(x.told);
       // The picture is already in front of them, so a second answer only brings its sentence, and only while nothing was said.
       if (spoken || !next || next.here || !x.say.aloud || x.screen.looks.some((l) => l.as === 'route')) return;
-      next = { ...next, words: x.say.aloud };
-      setTurns((all) => all.map((t) => (t.n === mine ? { ...t, say: x.say.text } : t)));
+      next = { ...next, words: x.say.aloud, text: x.say.text };
       say();
     }, over.signal).catch(() => {});
     if (mine !== turn.current) return;
@@ -245,8 +262,10 @@ export function useTalk(ideas: string[]) {
     setTimeout(() => mine === turn.current && void ask(idea), 1500);
   };
   const type = () => { stop(); setAsksFirst(false); setTyping(true); };
-  const turnOn = () => { ai.turnOn(); listen(); };
-  const notNow = () => { ai.notNow(); setAsksFirst(false); };
+  /** Goes on with what they were doing when they were asked. */
+  const goOn = (instead: () => void) => { const heard = held.current; held.current = undefined; setAsksFirst(false); if (heard) void ask(heard); else instead(); };
+  const turnOn = () => { ai.turnOn(); goOn(listen); };
+  const notNow = () => { ai.notNow(); goOn(() => {}); };
   /** Goes back to the answer before this one. */
   const back = () => {
     const before = looking ? turns.slice(0, -1) : turns;

@@ -1,4 +1,4 @@
-/** Knows when someone has finished talking, from loudness alone, so nobody has to press a button to be heard. */
+/** Knows from loudness alone when someone has finished talking. Only the card over another app needs it: elsewhere they tap when they are done. */
 /**
  * How long a silence ends a turn. Between two clauses people mostly stop for less than half a second, so 700 ms is past that
  * and still feels like an answer at once. Two things make it wait longer. After only a word or two, they are probably

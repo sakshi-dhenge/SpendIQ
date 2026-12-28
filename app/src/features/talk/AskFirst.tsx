@@ -4,7 +4,7 @@ import { Button, Card, Pair, T, Wide } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { c } from '../../ui/tokens.ts';
 
-/** Asked once, the first time someone taps the microphone. Typing works either way. */
+/** Asked once, with the first question, spoken or typed. After a no, the phone answers typed questions by itself. */
 export function AskFirst({ onYes, onNo, still }: { onYes: () => void; onNo: () => void; still: boolean }) {
   const say = talkCopy[useCopy().lang].ai;
   return (

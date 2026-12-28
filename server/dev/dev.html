@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SpendIQ: try it with</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:16px/24px system-ui,sans-serif;color:#14161c;background:#f4f5f8;padding:40px 24px;display:grid;gap:40px;max-width:760px;margin:auto}
+h1{font-size:28px;line-height:36px;letter-spacing:-.4px}p{color:#5a5e68}h2{font-size:18px;padding-bottom:12px}
+.list{background:#fff;border-radius:20px;padding:4px 20px}.list>*+*{border-top:1px solid #e3e5ea}button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:16px;width:100%;padding:14px 0}button:focus-visible{outline:2px solid #14161c;outline-offset:4px;border-radius:8px}b{font-weight:600;display:block}small{font-size:14px;line-height:20px;color:#5a5e68;display:block}.n{white-space:nowrap;text-align:right}
+details{padding:14px 0}summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/20px ui-monospace,monospace;background:#f4f5f8;border-radius:12px;padding:12px;margin-top:10px;max-height:340px;overflow:auto}
+</style>
+<header><h1>Try SpendIQ with</h1><p>Everyone here is made up. Choosing one replaces what this browser has saved.</p></header>
+<section><div class="list" id="who"></div></section>
+<section><h2>What the AI was asked, and said</h2><div class="list" id="calls"></div></section>
+<script>
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+const who=document.getElementById('who');
+const open=saved=>{for(const k of Object.keys(localStorage))if(k.startsWith('spendiq'))localStorage.removeItem(k);for(const [k,v] of Object.entries(saved))localStorage.setItem(k,v);location.href='/'};
+const add=(name,note,right,saved)=>{const b=el('button'),l=el('span'),r=el('span');r.className='n';l.append(el('b',name),el('small',note));r.append(el('b',right[0]),el('small',right[1]));b.append(l,r);b.onclick=()=>open(saved);who.append(b)};
+add('The sample month','What a new person can look around in',['119 payments','since October'],{});
+fetch('/dev/people.json').then(r=>r.json()).then(all=>{for(const {who:w,saved} of all){const s=JSON.parse(saved.spendiq).state,[name,...rest]=w.split(', ');
+ const month=s.spends.filter(x=>x.at.startsWith(s.demoClock.slice(0,7))).reduce((n,x)=>n+x.amount,0);
+ add(name,rest.join(', ')+(s.goal.name?'. Saving for '+s.goal.name:''),[s.spends.length+' payments','₹'+Math.round(month).toLocaleString('en-IN')+' in December'],saved)}});
+const calls=document.getElementById('calls');let last='';
+const draw=async()=>{let all;try{all=await (await fetch('http://127.0.0.1:8790/calls')).json()}catch{all=null}
+ const now=JSON.stringify(all);if(now===last)return;last=now;calls.replaceChildren();
+ if(!all||!all.length){const p=el('p',all?'Nothing yet. Ask something in the app, and it shows here.':'The pretend Sarvam isn’t running: sh server/dev/talk.sh');p.style.padding='14px 0';calls.append(p);return}
+ for(const c of all){const d=el('details'),s=el('summary'),l=el('span'),r=el('span');r.className='n';const line=c.asked.trim().split('\n').pop();l.append(el('b',c.does+(c.does==='Hear'?': '+c.said:': '+line.slice(0,140))),el('small',c.does==='Hear'||c.does==='Speak'?'':c.said.slice(0,220)));r.append(el('b',(c.ms/1000).toFixed(1)+' s'),el('small',c.by));s.append(l,r);d.append(s,el('pre',c.asked),el('pre',c.said));calls.append(d)}};
+draw();setInterval(draw,1500);
+</script></html>

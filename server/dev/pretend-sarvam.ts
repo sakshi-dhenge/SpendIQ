@@ -19,9 +19,14 @@ const PORT = Number(process.env.PORT || 8790);
 const MODEL = process.env.MODEL || 'gpt-6.2-sol';
 const codex = new Codex(MODEL, process.env.EFFORT || 'low');
 /** Sol takes a recording and can't hear it. Astra can. */
-const ears = new Codex(process.env.EARS || 'gpt-6.3-astra', 'low');
+const EARS = process.env.EARS || 'gpt-6.3-astra';
+const ears = new Codex(EARS, 'low');
 const run = promisify(execFile);
 type Body = Record<string, unknown>;
+/** What each call was asked and what came back, for dev.html. It is only in memory. */
+type Call = { at: number; does: string; by: string; ms: number; asked: string; said: string };
+const calls: Call[] = [];
+const note = (does: string, by: string, start: number, asked: string, said: string) => { calls.unshift({ at: start, does, by, ms: Date.now() - start, asked, said }); calls.length = Math.min(calls.length, 40); };
 type Tool = { function: { name: string } };
 
 const object = (properties: Record<string, object>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
@@ -88,8 +93,11 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   const body = () => JSON.parse(sent.toString()) as Body;
   const start = Date.now();
   const path = req.url!.split('?')[0];
+  if (path === '/calls') return res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }).end(JSON.stringify(calls));
   if (path.endsWith('/chat/completions')) {
+    const { messages } = body() as { messages: { content: string }[] };
     const { prompt, message } = await chat(body());
+    note('Understand and answer', MODEL, start, messages.at(-1)!.content, message.content ?? JSON.stringify(message.tool_calls));
     const [input, output] = [tokens(prompt), tokens(JSON.stringify(message))];
     json({ id: 'pretend', model: body().model, choices: [{ index: 0, message, finish_reason: message.tool_calls ? 'tool_calls' : 'stop' }], usage: { prompt_tokens: input, completion_tokens: output, total_tokens: input + output, completion_tokens_details: { reasoning_tokens: 0 } } });
     console.log(`${path}  ${Date.now() - start} ms  about ${input} tokens in, ${output} out, ₹${((input * 10 + output * 25) / 1e6).toFixed(3)} on Sarvam`);
@@ -98,8 +106,14 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   if (path === '/v2/systemone') json(await decide(body()));
   else if (path === '/speech-to-text') {
     const form = await new Response(new Uint8Array(sent), { headers: { 'content-type': req.headers['content-type']! } }).formData();
-    json({ transcript: await hear(new Uint8Array(await (form.get('file') as File).arrayBuffer()), String(form.get('language_code'))) });
-  } else if (path === '/text-to-speech/stream') res.writeHead(200, { 'content-type': 'audio/mpeg' }).end(await speak(body()));
+    const transcript = await hear(new Uint8Array(await (form.get('file') as File).arrayBuffer()), String(form.get('language_code')));
+    note('Hear', EARS, start, 'A recording', transcript);
+    json({ transcript });
+  } else if (path === '/text-to-speech/stream') {
+    const sound = await speak(body());
+    note('Speak', 'the Mac’s voice', start, String(body().text), 'Sound');
+    res.writeHead(200, { 'content-type': 'audio/mpeg' }).end(sound);
+  }
   else return json({ error: { message: `The pretend Sarvam has no ${path}`, code: 'not_found_error' } }, 404);
   console.log(`${path}  ${Date.now() - start} ms`);
 }
