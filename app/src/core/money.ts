@@ -48,8 +48,6 @@ export function budgetState(limit: number, spent: number, now: Date, reservedDay
 
 /** A reservation takes room in a budget until it becomes a payment. */
 const takesRoom = (s: Spend) => s.source === 'plan' || countsAsSpent(s);
-// A fully refunded purchase stays visible in the day's history with a net amount of zero.
-const inHistory = (s: Spend) => takesRoom(s) || (s.amount === 0 && !!s.refunded && !keptApart(s));
 
 type Totals = { spent: number; days: number[]; paidDays: number[]; plans: Spend[] };
 type LedgerIndex = { totals: Map<string, Totals>; history: Map<number, Spend[]>; earliestNonPlan: Map<number, string> };
@@ -71,6 +69,7 @@ function indexOf(spends: Spend[]): LedgerIndex {
       if (prev === undefined || dayStr < prev) earliestNonPlan.set(monthKey, dayStr);
     }
     const room = takesRoom(s);
+    // A fully refunded purchase stays visible in the day's history with a net amount of zero.
     if (room || (s.amount === 0 && !!s.refunded && !keptApart(s))) {
       let list = history.get(monthKey);
       if (!list) history.set(monthKey, (list = []));
@@ -120,9 +119,6 @@ export function dayTotals(c: Category, spends: Spend[], now: Date) {
 
 export const categoryState = (c: Category, spends: Spend[], now: Date) => dayTotals(c, spends, now).month;
 export const todayState = (c: Category, spends: Spend[], now: Date): Today => dayTotals(c, spends, now).today;
-
-/** What the budgets cover. Rent and anything else without a budget is left out of every total. */
-const budgeted = (cats: Category[], spends: Spend[], now: Date) => countable(spends, now).filter((s) => cats.some((c) => c.id === s.categoryId));
 
 export const monthState = (cats: Category[], spends: Spend[], now: Date) =>
   budgetState(

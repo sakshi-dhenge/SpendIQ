@@ -134,6 +134,17 @@ const payees = [...shopNames, ...billerNames].map(([kind, name, ...aliases]) => 
   kind, name, keys: [name, ...aliases].map((s) => plain(s).replaceAll(' ', '')),
 }));
 
+/** Every key with the first company that has it, and the starts of long keys, for names that were cut. */
+const byKey = new Map<string, number>();
+const byStart = new Map<string, { key: string; at: number }>();
+payees.forEach((b, at) => b.keys.forEach((key) => {
+  if (!byKey.has(key)) byKey.set(key, at);
+  for (let n = 12; n < key.length; n++) {
+    const start = key.slice(0, n);
+    if (key.length > (byStart.get(start)?.key.length ?? 0)) byStart.set(start, { key, at });
+  }
+}));
+
 export const budgetOfKind = (kind: Kind): string => budgets[kind] ?? NO_BUDGET;
 
 function place(name: string, kind: Kind, sure: boolean): Place {
@@ -146,7 +157,6 @@ const FOLLOWS = /^(?:india|systems?|technolog|digital|online|orders?|upi|pay|pay
 const ORDINARY = new Set(['subway', 'porter', 'indigo', 'handm', 'playo', 'audible', 'tanishq', 'ratnadeep']);
 
 function startsBrand(joined: string, key: string) {
-  if (!joined.startsWith(key)) return joined.length >= 12 && key.startsWith(joined);
   const rest = joined.slice(key.length);
   return !rest || FOLLOWS.test(rest) || (key.length >= 5 && !ORDINARY.has(key));
 }
@@ -164,8 +174,15 @@ function brandOf(said: string) {
     }
   }
   const joined = withoutEndings(words.join(''));
-  return payees.find((b) => b.keys.some((key) => keys.has(key))) ??
-    payees.flatMap((b) => b.keys.filter((key) => startsBrand(joined, key)).map((key) => ({ b, key }))).sort((x, y) => y.key.length - x.key.length)[0]?.b;
+  let first = payees.length;
+  for (const key of keys) first = Math.min(first, byKey.get(key) ?? first);
+  if (first < payees.length) return payees[first];
+  const cut = byStart.get(joined);
+  if (cut) return payees[cut.at];
+  for (let n = joined.length; n > 0; n--) {
+    const at = byKey.get(joined.slice(0, n));
+    if (at !== undefined && startsBrand(joined, joined.slice(0, n))) return payees[at];
+  }
 }
 
 /** A biller may follow several slash-separated references. Keep full bank messages out of the payee cache. */
@@ -205,6 +222,10 @@ const PERSON = /^(?:mr|mrs|ms|smt|श्रीमती) | (?:singh|shah|patel|p
 const QR = /\b(?:paytm[-.]|paytmqr|bharatpe[.-]|gpay-|phonepeqr|q\d{4,}|bqr\d)\S*|@(?:okbizaxis|paytmmerchant|pnbmerchant)\b/i;
 const GATEWAY = /^(?:(?:raz|razorpay|payu|pyu|ccavenue|paytm|cashfree)[*\/\s-]+)+/i;
 
+/** Brands that are also ordinary words or first names, and trades none of them is in: "Zara Beauty Parlour". */
+const BORROWED = /^(?:Zara|Subway|Puma|Porter|IndiGo|Amazon|Bata|Snitch|Pantaloons|Zepto)$/;
+const OTHER_TRADE = / (?:beauty|parlou?r|salon|saloon|tailors?|constructions?|builders?|printers?|paints?|hardware|traders|mangal|clinic|interiors?) /;
+
 const read = new Map<string, Place | undefined>();
 /** What the name alone says. Remembered, because every screen asks about the same few hundred names. */
 export function placeOf(merchant: string): Place | undefined {
@@ -242,7 +263,8 @@ function placeByRule(merchant: string): Place | undefined {
   // Initials and first names can look exactly like shop names.
   const initials = brand?.name === 'H&M' && !/h\s*(?:&|and)\s*m/i.test(source) && said !== 'h m';
   const namesake = person && /^(Zara|Tanishq|Ratnadeep|Bata|Ola)$/.test(brand?.name ?? '');
-  if (brand && !initials && !namesake) {
+  const borrowed = BORROWED.test(brand?.name ?? '') && OTHER_TRADE.test(` ${words} `);
+  if (brand && !initials && !namesake && !borrowed) {
     return place(brand.name, brand.kind, true);
   }
   if (words === 'eternal') return place('Zomato', 'food_app', true);

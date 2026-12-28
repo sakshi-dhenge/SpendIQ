@@ -142,7 +142,6 @@ const DAY = 86_400_000;
 /** What a payment took and kept, for everyone it was for. */
 export const keptOf = (s: Spend) => paidOf(s) - (s.refunded?.amount ?? 0);
 /** A payment made here is stored in UTC, and a message in local time. */
-const after = (a: string, b: string) => Date.parse(a) > Date.parse(b);
 /** A bill this long past its day was paid somewhere we didn't see, or replaced by one we didn't get. */
 const FORGET_BILL = 10;
 /** An account that hasn't paid for anything in this long isn't asked about. */
