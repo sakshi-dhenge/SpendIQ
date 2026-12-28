@@ -14,6 +14,8 @@ export type NudgeCopy = {
   plan: (amount: number, what: string) => Line;
   watch: (items: string[], prices: string[], sample: boolean) => Line;
   wish: (item: string, amount: number) => Line;
+  /** They asked to be told when a budget got this far. */
+  reached: (cat: CategoryWords, amount: number) => Line;
   /** What we think of. */
   month: (month: string, goal: string) => Line;
   debit: (merchant: string, amount: number) => Line;
@@ -28,9 +30,10 @@ const en: NudgeCopy = {
   plan: (amount, what) => ({ title: `You set aside ${rupees(amount)} ${what} today`, body: 'It’s already counted, so enjoy it.' }),
   watch: (items, prices, sample) => ({ title: `You put ${shoppingCopy['en-IN'].list(items)} off till today`, body: prices.length ? `${sample ? 'Sample prices. ' : ''}The last ${prices.length > 1 ? 'prices' : 'price'} I saw: ${shoppingCopy['en-IN'].list(prices)}.` : 'Shall we look now?' }),
   wish: (item, amount) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If the urge has passed, you keep ${rupees(amount)}.` }),
+  reached: (cat, amount) => ({ title: `${cat.name} has reached ${rupees(amount)}`, body: 'You asked me to tell you. Want to see where it went?' }),
   month: (month, goal) => ({ title: `${month} is done`, body: `If anything is left, one tap puts it into ${goal}.` }),
   debit: (merchant, amount) => ({ title: `${merchant} takes ${rupees(amount)} tomorrow`, body: 'Still using it? There is time to stop it in your UPI or card app.' }),
-  over: (cat, by, from) => ({ title: `${cat.name} went ${rupees(by)} over`, body: `${from.name} had room when you last looked. One tap covers it.` }),
+  over: (cat, by, from) => ({ title: `${cat.name} went ${rupees(by)} over`, body: `${from.name} had room when you last looked. Say yes and I’ll move it.` }),
   tight: (cat, left) => ({ title: `${cat.name} is tight till the month ends`, body: `${rupees(left)} was left when you last looked. Ask me before the next one.` }),
   used: (cat) => ({ title: `${cat.name} is used up for this month`, body: 'Ask me before the next one and we’ll look for room.' }),
   channel: 'Nudges',
@@ -51,9 +54,10 @@ const hi: NudgeCopy = {
   plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} अलग रखे थे`, body: 'यह पहले ही गिन लिया है, तो आराम से मज़ा लीजिए।' }),
   watch: (items, prices, sample) => ({ title: `आज के लिए रखा था: ${shoppingCopy['hi-IN'].list(items)}`, body: prices.length ? `${sample ? 'सैंपल दाम। ' : ''}आख़िरी बार देखा दाम: ${shoppingCopy['hi-IN'].list(prices)}।` : 'अब देख लें?' }),
   wish: (item, amount) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। मन बदल गया हो तो ${rupees(amount)} बच गए।` }),
+  reached: (cat, amount) => ({ title: `${cat.name}: ${rupees(amount)} तक पहुँच गए`, body: 'आपने बताने को कहा था। देखें, कहाँ गए?' }),
   month: (month, goal) => ({ title: `${month} पूरा हुआ`, body: `कुछ बचा हो तो एक टैप में ${goal} में डाल सकते हैं।` }),
   debit: (merchant, amount) => ({ title: `${merchant} के ${rupees(amount)} कल कटेंगे`, body: 'अब भी काम आ रहा है? नहीं तो UPI या कार्ड ऐप में इसे रोकने का अभी वक़्त है।' }),
-  over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} ज़्यादा हो गया`, body: `पिछली बार देखा तब ${from.budgetOf} में जगह थी। एक टैप में बराबर हो जाएगा।` }),
+  over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} ज़्यादा हो गया`, body: `पिछली बार देखा तब ${from.budgetOf} में जगह थी। कहिए तो वहाँ से डाल दूँ।` }),
   tight: (cat, left) => ({ title: `महीने के आख़िर तक ${cat.budget} कम है`, body: `पिछली बार देखा तब ${rupees(left)} बचे थे। अगली चीज़ लेने से पहले पूछ लीजिए।` }),
   used: (cat) => ({ title: `इस महीने ${cat.budget} ख़त्म हो गया`, body: 'अगली चीज़ लेने से पहले पूछ लीजिए, जगह ढूँढ लेंगे।' }),
   channel: 'काम के इशारे',
@@ -74,9 +78,10 @@ const mrCopy: NudgeCopy = {
   plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} वेगळे ठेवले होते`, body: 'हे आधीच मोजलं आहे, तेव्हा मजा करा.' }),
   watch: (items, prices, sample) => ({ title: `आजसाठी ठेवलं होतं: ${shoppingCopy['mr-IN'].list(items)}`, body: prices.length ? `${sample ? 'नमुना किंमत. ' : ''}शेवटची पाहिलेली किंमत: ${shoppingCopy['mr-IN'].list(prices)}.` : 'आता बघूया का?' }),
   wish: (item, amount) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${rupees(amount)} वाचले.` }),
+  reached: (cat, amount) => ({ title: `${cat.name}: ${rupees(amount)} पर्यंत पोहोचलं`, body: 'तुम्ही सांगायला सांगितलं होतं. कुठे गेले ते बघायचं?' }),
   month: (month, goal) => ({ title: `${month} संपला`, body: `काही उरलं असेल तर एका टॅपमध्ये ${mr(goal, 'मध्ये')} टाकता येईल.` }),
   debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड ॲपमध्ये थांबवायला अजून वेळ आहे.' }),
-  over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} जास्त झालं`, body: `मागच्या वेळी बघितलं तेव्हा ${from.budgetOf}मध्ये जागा होती. एका टॅपमध्ये भरून निघेल.` }),
+  over: (cat, by, from) => ({ title: `${cat.budget} ${rupees(by)} जास्त झालं`, body: `मागच्या वेळी बघितलं तेव्हा ${from.budgetOf}मध्ये जागा होती. सांगा, तिथून हलवते.` }),
   tight: (cat, left) => ({ title: `महिनाअखेरपर्यंत ${cat.budget} कमी आहे`, body: `मागच्या वेळी बघितलं तेव्हा ${rupees(left)} बाकी होते. पुढचं काही घेण्याआधी विचारा.` }),
   used: (cat) => ({ title: `${cat.budget} या महिन्यापुरतं संपलं`, body: 'पुढचं काही घेण्याआधी विचारा, जागा शोधू.' }),
   channel: 'कामाच्या सूचना',

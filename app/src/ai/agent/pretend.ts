@@ -1,0 +1,36 @@
+import { registerHooks } from 'node:module';
+import type { Final, Found, Reply, Request, Turn, Working } from './types.ts';
+import type { ShopJob, ShopResult } from '../../core/shopping.ts';
+
+/** For the tests: a phone with nothing native in it, and a server that answers what a test tells it to. */
+export const server = {
+  mode: 'live', standIn: false, asked: [] as Request[], searched: [] as { query: string }[],
+  replies: [] as (Reply | Error | (() => Promise<Reply>))[], found: [] as Found[], shop: undefined as ((job: ShopJob) => ShopResult) | undefined,
+};
+Object.assign(globalThis, { server });
+const STUB: Record<string, string> = {
+  'react-native': 'export const AppState = { addEventListener: () => ({ remove() {} }) };',
+  '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
+  '/services/coach.ts': `const s = globalThis.server;
+    export const coach = { get mode() { return s.mode; }, standIn: () => s.standIn,
+      agent: async (q) => { s.asked.push(structuredClone(q)); const r = s.replies.shift(); if (!r || r instanceof Error) throw r ?? new Error('offline'); return typeof r === 'function' ? r() : r; },
+      search: async (q) => { s.searched.push(q); return { found: s.found }; }, shop: async (ask) => { if (!s.shop) throw new Error('No shop'); return s.shop(ask.job); } };`,
+};
+registerHooks({ resolve: (name, context, next) => {
+  const found = STUB[name] ?? (name.endsWith('/services/coach.ts') ? STUB['/services/coach.ts'] : undefined);
+  return found ? { url: `data:text/javascript,${encodeURIComponent(found)}`, shortCircuit: true } : next(name, context);
+} });
+
+// Some stores tidy up long after a change. A test that is over doesn't wait for them.
+const wait = globalThis.setTimeout;
+globalThis.setTimeout = ((f: () => void, ms?: number) => { const t = wait(f, ms); if ((ms ?? 0) >= 15_000) t.unref(); return t; }) as typeof setTimeout;
+
+export const call = (name: string, args: object, id = 'c1') => ({ id, name, args }) as never;
+export const calls = (...all: [name: string, args: object][]): Reply => ({ calls: all.map(([name, args], i) => call(name, args, `c${i + 1}`)) });
+export const says = (say: string, show: string[] = [], more: Partial<Final> = {}): Reply => ({ answer: { say, show, ...more } });
+/** Runs one question and keeps everything that was shown on the way. */
+export async function watch(ask: (on: { working(w: Working): void; show(t: Turn): void }, signal: AbortSignal) => Promise<Turn | undefined>, signal = new AbortController().signal) {
+  const [shown, working]: [Turn[], string[]] = [[], []];
+  const turn = await ask({ working: (w) => working.push(w.line), show: (t) => shown.push(t) }, signal);
+  return { turn: turn!, shown, working };
+}

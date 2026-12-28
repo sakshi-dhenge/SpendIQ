@@ -39,6 +39,10 @@ export function linesOf(d: Drawn, split: Drawn | undefined, l: Ledger, now: Date
   }
   // Everything a sum was made from, even when that is one shop.
   if (d.as === 'sum') return split ? linesOf(split, undefined, l, now, lang) : [];
+  if (d.as === 'months') return [...d.months].reverse().flatMap((m) => (m.count ? [{ key: m.key, title: partName({ ...m, name: '' }, 'month', l, lang), note: m.whole ? say.payments(m.count) : say.soFar(say.payments(m.count)), right: rupees(m.amount), ids: m.ids, icon: 'calendar' as const }] : []));
+  if (d.as === 'repeats') return d.list.map((r) => ({ key: r.key, title: r.name, note: r.was ? say.wasBefore(rupees(r.was)) : say.next(shortDate(new Date(r.on), lang)), right: rupees(r.amount), ids: r.ids }));
+  if (d.as === 'odd') return d.found.map((o, i) => ({ key: String(i), title: o.name, note: say.odd[o.kind](o.was === undefined ? '' : rupees(o.was)), right: rupees(o.amount), ids: o.ids }));
+  if (d.as === 'forecast') return [];
   if (d.as === 'total') return split?.as === 'split' && split.parts.length > 1 ? linesOf(split, undefined, l, now, lang) : [];
   return partsOf(d).map((p) => {
     const one = p.count === 1 ? l.spends.find((s) => s.id === p.ids[0]) : undefined;

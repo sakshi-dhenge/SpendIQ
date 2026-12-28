@@ -1,5 +1,4 @@
 import * as Notifications from 'expo-notifications';
-import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
 import { nudgeCopy } from '../i18n/nudges.ts';
@@ -7,7 +6,9 @@ import { useDid, world } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
+import { useTells } from '../state/tells.ts';
 import { PREVIEW_SECONDS, showBannerSoon } from './banner.ts';
+import { openNudge, type Opened } from './opened.ts';
 import { planNudges, type Nudge } from './plan.ts';
 
 const CHANNEL = 'nudges';
@@ -19,7 +20,7 @@ const REMEMBER_MS = 60 * 86_400_000;
 const openChannel = () =>
   Notifications.setNotificationChannelAsync(CHANNEL, { name: nudgeCopy(useStore.getState().profile.lang).channel, importance: Notifications.AndroidImportance.DEFAULT });
 
-const contentOf = (n: Nudge) => ({ title: n.title, body: n.body, data: { route: n.route } });
+const contentOf = ({ title, body, about, route }: Nudge) => ({ title, body, data: { title, body, about, route } });
 
 export const nudgesAllowed = async () => (await Notifications.getPermissionsAsync()).granted;
 
@@ -85,6 +86,7 @@ export function startNudges() {
   });
   useRepeatChoices.subscribe((a, b) => { if (a.choices !== b.choices) replanSoon(); });
   useJobs.subscribe((a, b) => { if (a.watches !== b.watches) replanSoon(); });
+  useTells.subscribe((a, b) => { if (a.tells !== b.tells) replanSoon(); });
   useDid.subscribe((a, b) => {
     if (a.quiet !== b.quiet || a.log !== b.log) return replanSoon();
     if (a.said !== b.said) {
@@ -126,10 +128,10 @@ export function useNudgeTaps(mounted: boolean) {
   useEffect(() => {
     if (!mounted) return;
     const open = () => {
-      const route = Notifications.getLastNotificationResponse()?.notification.request.content.data?.route;
-      if (typeof route !== 'string' || !useStore.persist.hasHydrated()) return;
+      const said = Notifications.getLastNotificationResponse()?.notification.request.content.data as Partial<Opened> | undefined;
+      if (typeof said?.route !== 'string' || !useStore.persist.hasHydrated()) return;
       Notifications.clearLastNotificationResponse();
-      if (useStore.getState().ready) router.navigate(route as Href);
+      if (useStore.getState().ready) openNudge({ about: '', title: '', body: '', ...said, route: said.route });
     };
     // Home sends people to setup until the saved ledger has loaded, so wait for it.
     const stop = useStore.persist.onFinishHydration(open);

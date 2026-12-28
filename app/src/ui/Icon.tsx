@@ -21,6 +21,8 @@ const P = {
   close: ['M18 6 6 18', 'm6 6 12 12'],
   back: ['m15 18-6-6 6-6'],
   next: ['m9 18 6-6-6-6'],
+  /** Leads out of the app, to a shop or a page. */
+  open: ['M7 17 17 7', 'M8 7h9v9'],
   search: ['M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z', 'm21 21-4.3-4.3'],
   /** A page to add. An arrow out of a tray means sharing, or money sent. */
   file: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M12 12v6', 'M9 15h6'],

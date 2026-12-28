@@ -57,6 +57,8 @@ const en = {
   leftAt: (price: number, left: number, w: W) => `At ${rupees(price)}, ${rupees(left)} is left ${w.for}.`,
   checking: (n: number) => (n ? `Checking ${n} shops` : 'Checking the shops'),
   delivered: (shop: string, n: number) => `${shop}, ${rupees(n)} delivered.`,
+  /** After an amount. */
+  at: (shop: string, noFees: boolean) => `at ${shop}, ${noFees ? 'before fees' : 'delivered'}`,
   beforeFees: (shop: string, n: number) => `${shop}, ${rupees(n)} before fees.`,
   row: {
     waiting: 'checking',
@@ -105,6 +107,7 @@ const hi: ShoppingCopy = {
   leftAt: (price, left, w) => `${rupees(price)} वाला लेंगे तो ${w.for} ${rupees(left)} बचेंगे।`,
   checking: (n) => (n ? `${n} दुकानों के दाम देख रहे हैं` : 'दुकानों के दाम देख रहे हैं'),
   delivered: (shop, n) => `${shop} पर ${rupees(n)}, डिलीवरी मिलाकर।`,
+  at: (shop, noFees) => `${shop} पर, ${noFees ? 'फ़ीस अलग' : 'डिलीवरी मिलाकर'}`,
   beforeFees: (shop, n) => `${shop} पर ${rupees(n)}, फ़ीस अलग।`,
   row: {
     waiting: 'देख रहे हैं',
@@ -152,6 +155,7 @@ const mrCopy: ShoppingCopy = {
   leftAt: (price, left, w) => `${rupees(price)} चं घेतलं तर ${w.for} ${rupees(left)} उरतील.`,
   checking: (n) => (n ? `${n} दुकानांच्या किमती बघत आहे` : 'दुकानांच्या किमती बघत आहे'),
   delivered: (shop, n) => `${shop} वर ${rupees(n)}, डिलिव्हरी धरून.`,
+  at: (shop, noFees) => `${shop} वर, ${noFees ? 'फी वेगळी' : 'डिलिव्हरीसह'}`,
   beforeFees: (shop, n) => `${shop} वर ${rupees(n)}, फी वेगळी.`,
   row: {
     waiting: 'बघत आहे',

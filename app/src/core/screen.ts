@@ -7,7 +7,8 @@ import type { Kind } from './merchants.ts';
 import { rupees } from './format.ts';
 import { categoryState, dayKey, goalState, hasGoal, monthState } from './money.ts';
 import { monthsOf } from './months.ts';
-import { slotsIn, workOut, written, type SumSlot } from './sum.ts';
+import { running, type Every } from './repeats.ts';
+import { isSlot, slotsIn, workOut, written } from './sum.ts';
 import { matching } from './things.ts';
 import { spelled, type Span } from './when.ts';
 
@@ -46,9 +47,9 @@ export function edited(last: Money, but: Edit): Money {
   for (const [k, v] of Object.entries(but)) if (v === null) delete next[k]; else if (v !== undefined) next[k] = v;
   return { ...next, period: (next.period as Period | undefined) ?? last.period } as Money;
 }
-export type By = 'budget' | 'place' | 'day' | 'weekday' | 'hour';
-/** "Kitni baar?" counts the payments. Left out, a look adds up rupees. */
-export type Show = 'times';
+export type By = 'budget' | 'place' | 'day' | 'weekday' | 'hour' | 'month';
+/** "Kitni baar?" counts the payments, and "usually how much?" is what one of them comes to. Left out, a look adds up rupees. */
+export type Show = 'times' | 'average';
 export type Look =
   /** One amount. */
   | { as: 'total'; of: Money; show?: Show }
@@ -57,12 +58,19 @@ export type Look =
   /** Two slices side by side. `last_month` is the month before the one in `of`, up to the same day. */
   | { as: 'versus'; of: Money; than: 'last_month' | Money; show?: Show }
   /** The payments themselves. */
-  | { as: 'list'; of: Money; order: 'largest' | 'latest' }
+  | { as: 'list'; of: Money; order: 'largest' | 'latest'; /** Only this many of them. */ top?: number }
   /**
    * An amount worked out from the ones above it: "Rapido between four of us", "food for a whole year". `title` says what the
    * result is, and `unit` is `number` when it isn't rupees. Without `of` it starts from the goal or from what they said.
    */
-  | { as: 'sum'; of?: Money; sum: string; title: string; unit?: 'number' }
+  | { as: 'sum'; of?: Money; sum: string; title: string; unit?: 'number' | 'percent' }
+  /** The last months beside each other, whatever period `of` names. */
+  | { as: 'months'; of: Money }
+  /** Where this month is heading. */
+  | { as: 'forecast'; of: Money }
+  /** What comes back every month, and what looks odd. `brain/looks.ts` works these two out. */
+  | { as: 'repeats' }
+  | { as: 'odd' }
   /** Payments the model picked out, by their ids. Only the phone makes one, and it is never sent. */
   | { as: 'picked'; title: string; ids: string[] }
   /** Everything that isn't a look at spending: what is left, the goal, the bank, a plan, a payment to add, a quiet subject. */
@@ -76,7 +84,7 @@ export const REST = '*';
 /**
  * A part of a split. Its payments are `ids`, so opening it always adds up. `name` is set only for a shop or a person: every other
  * part is named in the person's language by `partName` in `i18n/screen.ts`. `key` is a budget's id or a group of "Where it went",
- * a day (2026-12-05), a weekday (0 is Sunday) or one of `DAY_PARTS`.
+ * a day (2026-12-05), a month (2026-12), a weekday (0 is Sunday) or one of `DAY_PARTS`.
  */
 export type Part = { key: string; name: string; amount: number; count: number; ids: string[]; kind?: Kind; budget?: string };
 /**
@@ -90,6 +98,13 @@ export type Gap = 'abroad' | 'no_time' | { back: number; from?: number };
 /** One side of a comparison. */
 export type Slice = { of: Money; amount: number; count: number; ids: string[]; parts: Part[] };
 
+/** One month of several. `whole` when it is over and was seen from its start, so it can be held against another. */
+export type MonthPart = { key: string; amount: number; count: number; ids: string[]; back: number; whole: boolean };
+/** Something that comes back by itself. `was` is its price before it went up, and `ids` its last payment. */
+export type Repeat = { key: string; name: string; amount: number; every: Every; on: string; owed: boolean; was?: number; ids: string[] };
+/** `was` is the price before it rose, or what they usually pay there. */
+export type Odd = { kind: 'double' | 'price_up' | 'fees' | 'unusual' | 'first_large'; name: string; amount: number; was?: number; on: string; ids: string[] };
+
 /** A look with its numbers. Parts and movers always add up to the amount above them. */
 export type Drawn = (
   /** `top` is its largest payment. `by` is how much more it is than by this day last month, when the two can be compared. */
@@ -102,20 +117,33 @@ export type Drawn = (
    */
   | { as: 'versus'; of: Money; than: 'last_month' | Money; show?: Show; by: By; slices: [Slice, Slice]; till: number; whole: boolean; gap?: Gap; movers: Mover[] }
   /** `working` is the sum with its amounts in it. `ids` is empty when no payments are in it, and then so are `amount` and `count`. */
-  | { as: 'sum'; of: Money; sum: string; title: string; unit?: 'number'; value: number; working: string; amount: number; count: number; ids: string[] }
+  | { as: 'sum'; of: Money; sum: string; title: string; unit?: 'number' | 'percent'; value: number; working: string; amount: number; count: number; ids: string[] }
+  /** The oldest month first. `amount` is a usual month, the average of the whole ones, or this month so far when none is whole. */
+  | { as: 'months'; of: Money; months: MonthPart[]; amount: number; count: number }
+  /**
+   * `amount` is spent so far. `low`, `middle` and `high` are what the month may come to, from what was spent after this same day in
+   * each of `months` earlier ones. With none of those it is too early to say, and all three are what is spent. `due` is the
+   * regular charges still to come, which spending leaves out everywhere.
+   */
+  | { as: 'forecast'; of: Money; amount: number; count: number; ids: string[]; low: number; middle: number; high: number; months: number; due: number }
+  /** `amount` is what all of them take in an average month. */
+  | { as: 'repeats'; of: Money; list: Repeat[]; amount: number; count: number }
+  | { as: 'odd'; of: Money; found: Odd[]; amount: number; count: number }
   /** `title` is the name of the payments the model picked out. */
-  | { as: 'list'; of: Money; order: 'largest' | 'latest'; amount: number; ids: string[]; title?: string }) & {
+  | { as: 'list'; of: Money; order: 'largest' | 'latest'; top?: number; amount: number; ids: string[]; title?: string }) & {
   /** Payments left out because nobody knows what time they were, when a part of the day was asked for. */
   untimed?: number;
 };
 
-/** What a look measures: rupees, or how many payments when it counts them. */
-export const sizeOf = (x: { amount: number; count: number }, show?: Show) => (show === 'times' ? x.count : x.amount);
+/** What a look measures: rupees, how many payments when it counts them, or what one of them comes to. */
+export const sizeOf = (x: { amount: number; count: number }, show?: Show) => (show === 'times' ? x.count : show === 'average' ? Math.round(x.amount / Math.max(1, x.count)) : x.amount);
 /** The one number that leads, which `wordsFor` finishes: how far apart two slices are, or else what was spent. It is a count when `show` is `times`. */
 export function leading(d: Drawn): number {
   if (d.as === 'list') return d.amount;
-  // Seven and a bit months of saving are eight months.
-  if (d.as === 'sum') return d.unit ? Math.ceil(d.value) : Math.round(d.value);
+  if (d.as === 'sum') return d.unit ? Math.round(d.value * 10) / 10 : Math.round(d.value);
+  if (d.as === 'odd') return d.found.length;
+  if (d.as === 'months' || d.as === 'repeats') return d.amount;
+  if (d.as === 'forecast') return d.middle;
   if (d.as !== 'versus') return sizeOf(d, d.show);
   const [a, b] = d.slices.map((x) => sizeOf(x, d.show));
   return d.whole && a !== b ? Math.abs(a - b) : a;
@@ -153,7 +181,7 @@ const grouped = <T>(all: T[], key: (x: T) => string) => { const by = new Map<str
 function partsOf(rows: Entry[], by: By, l: Ledger, show?: Show): Part[] {
   const keys: Record<By, (e: Entry) => string> = {
     // A regular charge they named is in no group of "Where it went".
-    budget: (e) => (e.apart ? 'bills' : groupOf(e, l.categories)), place: (e) => e.key, day: (e) => e.day, weekday: (e) => String(e.weekday), hour: (e) => e.part,
+    budget: (e) => (e.apart ? 'bills' : groupOf(e, l.categories)), place: (e) => e.key, day: (e) => e.day, weekday: (e) => String(e.weekday), hour: (e) => e.part, month: (e) => e.day.slice(0, 7),
   };
   const parts = grouped(rows, keys[by]).map(([key, all]): Part => ({
     key, name: '', amount: sum(all), count: all.length, ids: idsOf(all), ...(by === 'place' && { name: all[0].name, kind: all[0].kind }), ...(by === 'budget' && l.categories.some((c) => c.id === key) && { budget: key }),
@@ -237,7 +265,7 @@ function versus({ of, than, show }: Extract<Look, { as: 'versus' }>, l: Ledger, 
   const by: By = ofs.some((x) => x.budget || x.names) ? 'place' : 'budget';
   const slice = (x: Money, rows: Entry[]): Slice => ({ of: x, amount: sum(rows), count: rows.length, ids: idsOf(rows), parts: partsOf(rows, by, l, show) });
   const twoTimes = flat(ofs[0], ['period', 'span']) === flat(ofs[1], ['period', 'span']);
-  return { as: 'versus', of, than, ...(show && { show }), by, slices: [slice(ofs[0], mine), slice(ofs[1], theirs)], till: month?.till ?? 31, whole: !gap, ...(gap && { gap }), movers: !gap && twoTimes ? moversOf(mine, theirs, show) : [], ...(untimed && { untimed }) };
+  return { as: 'versus', of, than, ...(show && { show }), by, slices: [slice(ofs[0], mine), slice(ofs[1], theirs)], till: month?.till ?? 31, whole: !gap, ...(gap && { gap }), movers: !gap && twoTimes && show !== 'average' ? moversOf(mine, theirs, show) : [], ...(untimed && { untimed }) };
 }
 
 function total({ of, show }: Extract<Look, { as: 'total' }>, rows: Entry[], l: Ledger, now: Date): Drawn {
@@ -248,13 +276,17 @@ function total({ of, show }: Extract<Look, { as: 'total' }>, rows: Entry[], l: L
   return { as: 'total', of, ...(show && { show }), ...size, ...(top && { top: top.s.id }), ...(before && { by: sizeOf(size, show) - sizeOf({ amount: sum(before), count: before.length }, show) }) };
 }
 
+/** A number of theirs inside a sum. From a few hundred up it is money. */
+export const plainNumber = (n: number) => (n >= 400 ? rupees(n) : String(n));
+
 function sumUp({ of = { period: 'this_month' }, sum: asked, title, unit }: Extract<Look, { as: 'sum' }>, l: Ledger, now: Date): Drawn | undefined {
   const rows = slotsIn(asked).some((s) => s === 'total' || s === 'count') ? paymentsFor(of, l, range(of.period, of.span, now)) : [];
   const [amount, count] = [sum(rows), rows.length];
   const budget = l.categories.find((c) => c.id === of.budget);
   const goal = hasGoal(l.goal) ? goalState(l.goal, l.skips, now) : undefined;
   const month = () => (budget ? categoryState(budget, l.spends, now) : monthState(l.categories, l.spends, now));
-  const valueOf = (slot: SumSlot): number | undefined => {
+  const valueOf = (slot: string): number | undefined => {
+    if (!isSlot(slot)) return undefined;
     if (slot === 'total') return amount;
     if (slot === 'count') return count;
     if (slot === 'left') return Math.max(0, month().left);
@@ -262,17 +294,52 @@ function sumUp({ of = { period: 'this_month' }, sum: asked, title, unit }: Extra
     if (slot === 'days.left') return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
     return !goal ? undefined : slot === 'goal' ? l.goal.target : slot === 'goal.left' ? goal.left : slot === 'goal.saved' ? goal.saved : Math.max(1, Math.round(goal.daysLeft / 30.4));
   };
-  const value = workOut(asked, valueOf);
-  if (value === undefined) return undefined;
-  const plain = (n: number) => (n >= 400 ? rupees(n) : String(n));
-  const working = written(asked, (s) => (s === 'count' || s === 'days.left' || s === 'goal.months' ? String(valueOf(s)) : rupees(valueOf(s) ?? 0)), plain);
+  const exact = workOut(asked, valueOf);
+  if (exact === undefined) return undefined;
+  // Seven and a bit months of saving are eight months.
+  const value = unit === 'number' ? Math.ceil(exact) : exact;
+  const working = written(asked, (s) => (s === 'count' || s === 'days.left' || s === 'goal.months' ? String(valueOf(s)) : rupees(valueOf(s) ?? 0)), plainNumber);
   return { as: 'sum', of, sum: asked, title, ...(unit && { unit }), value, working, amount, count, ids: idsOf(rows) };
 }
 
+const MOST_MONTHS = 6;
+function monthsBeside(of: Money, l: Ledger, now: Date): Drawn {
+  const seen = monthsOf(l.spends, now).slice(0, MOST_MONTHS);
+  const months = seen.map(({ back, whole }): MonthPart => {
+    const start = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    const rows = paymentsFor(of, l, [start, new Date(start.getFullYear(), start.getMonth() + 1, 1)]);
+    return { key: dayKey(start).slice(0, 7), amount: sum(rows), count: rows.length, ids: idsOf(rows), back, whole };
+  }).reverse();
+  const whole = months.filter((m) => m.whole);
+  const amount = whole.length ? whole.reduce((n, m) => n + m.amount, 0) / whole.length : months.at(-1)?.amount ?? 0;
+  return { as: 'months', of, months, amount: Math.round(amount), count: months.reduce((n, m) => n + m.count, 0) };
+}
+
+const middleOf = (sorted: number[]) => (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2);
+function forecast(asked: Money, l: Ledger, now: Date): Drawn {
+  const { span: _, ...rest } = asked;
+  const of: Money = { ...rest, period: 'this_month' };
+  const rows = paymentsFor(of, l, range('this_month', undefined, now));
+  const amount = sum(rows);
+  const later = monthsOf(l.spends, now).filter((m) => m.whole).slice(0, MOST_MONTHS).map(({ back }) => {
+    const [y, m] = [now.getFullYear(), now.getMonth() - back];
+    // The 31st of a shorter month is the first of the next, so nothing is left of it.
+    return sum(paymentsFor(of, l, [new Date(Math.min(+new Date(y, m, now.getDate() + 1), +new Date(y, m + 1, 1))), new Date(y, m + 1, 1)]));
+  }).sort((a, b) => a - b);
+  const end = +new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const narrow = of.budget || of.names || of.without || of.above || of.days || of.time;
+  const apart = new Set(bookOf(l.spends).rows.flatMap((e) => (e.apart ? [e.s.merchant, e.name] : [])));
+  const due = narrow ? 0 : running(l.spends, now, l.choices).filter((u) => +u.on < end && apart.has(u.merchant)).reduce((n, u) => n + u.amount, 0);
+  const at = (more: number) => Math.round(amount + more);
+  return { as: 'forecast', of, amount, count: rows.length, ids: idsOf(rows), low: at(later[0] ?? 0), middle: at(later.length ? middleOf(later) : 0), high: at(later.at(-1) ?? 0), months: later.length, due };
+}
+
 const latest = (a: Entry, b: Entry) => b.ts - a.ts;
-/** Works a look out from the payments. Undefined for a route, and for a stretch that has no month before it to stand beside. */
+/** Works a look out from the payments. Undefined for a route, for the two that `brain/looks.ts` works out, and for a stretch that has no month before it to stand beside. */
 export function draw(look: Look, l: Ledger, now: Date): Drawn | undefined {
-  if (look.as === 'route') return undefined;
+  if (look.as === 'route' || look.as === 'repeats' || look.as === 'odd') return undefined;
+  if (look.as === 'forecast') return forecast(look.of, l, now);
+  if (look.as === 'months') return monthsBeside(look.of, l, now);
   if (look.as === 'picked') {
     const { byId } = bookOf(l.spends);
     const rows = [...new Set(look.ids)].flatMap((id) => byId.get(id) ?? []).sort(latest);
@@ -286,7 +353,10 @@ export function draw(look: Look, l: Ledger, now: Date): Drawn | undefined {
   const missed = untimedIn(of, l, when);
   const untimed = missed ? { untimed: missed } : {};
   if (look.as === 'total') return { ...total(look, rows, l, now), ...untimed };
-  if (look.as === 'list') return { ...untimed, as: 'list', of, order: look.order, amount: sum(rows), ids: idsOf(rows.sort(look.order === 'latest' ? latest : (a, b) => b.s.amount - a.s.amount || latest(a, b))) };
+  if (look.as === 'list') {
+    const listed = rows.sort(look.order === 'latest' ? latest : (a, b) => b.s.amount - a.s.amount || latest(a, b)).slice(0, look.top);
+    return { ...untimed, as: 'list', of, order: look.order, ...(look.top && { top: listed.length }), amount: sum(listed), ids: idsOf(listed) };
+  }
   // One budget split by budget is one part.
   const by = look.by === 'budget' && of.budget ? 'place' : look.by;
   return { as: 'split', of, ...(look.show && { show: look.show }), by, amount: sum(rows), count: rows.length, parts: partsOf(rows, by, l, look.show), ...untimed };

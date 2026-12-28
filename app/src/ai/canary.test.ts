@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { Fact } from '../core/about.ts';
-import type { Screen } from '../core/screen.ts';
+import type { Reply } from './agent/types.ts';
 import type { ShopJob } from '../core/shopping.ts';
 import type { Spend } from '../core/types.ts';
 
@@ -11,11 +11,15 @@ import type { Spend } from '../core/types.ts';
 const NAMES = ['fatima', 'demowala', 'चिंटू', 'chintu', 'thenmozhi', 'smilecraft', 'zoravia', 'asha'];
 const NUMBERS = ['9876543210', '98765 43210', '4111111111111111', '123456789012', 'okbank', 'example.com'];
 
+/** What the server says next in a question. */
+const replies: Reply[] = [];
 const sent: { path: string; body: string }[] = [];
 const spoken: string[] = [];
 const read = async (body: unknown): Promise<string> => (body instanceof FormData ? [...body].map(([k, v]) => `${k}=${String(v)}`).join('\n') : String(body));
 const answer = async (url: string, init: { body: unknown }) => {
   sent.push({ path: new URL(url).pathname, body: await read(init.body) });
+  if (url.endsWith('/v1/agent')) return new Response(JSON.stringify(replies.shift() ?? { answer: { say: 'Fine.', show: [] } }));
+  if (url.endsWith('/v1/search')) return new Response(JSON.stringify({ found: [] }));
   if (url.endsWith('/v1/speak')) return new Response(new Uint8Array([1]));
   if (url.endsWith('/v1/shop')) return new Response(`${JSON.stringify({ type: 'result', result: {} })}\n`);
   return new Response(JSON.stringify({ heard: 'x', places: [], spends: [], rows: [] }));
@@ -23,7 +27,11 @@ const answer = async (url: string, init: { body: unknown }) => {
 Object.assign(globalThis, { canary: { answer, spoken } });
 globalThis.fetch = answer as unknown as typeof fetch;
 globalThis.WebSocket = class { constructor(url: string) { sent.push({ path: '/v1/listen', body: decodeURIComponent(url) }); } close() {} } as unknown as typeof WebSocket;
+const COACH = 'export const coach = new Proxy({}, { get: (_, k) => globalThis.canary.coach[k] });';
 const STUB: Record<string, string> = {
+  'react-native': 'export const AppState = { addEventListener: () => ({ remove() {} }) };',
+  '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
+  '../../services/coach.ts': COACH, '../../../services/coach.ts': COACH,
   'expo/fetch': 'export const fetch = (url, init) => globalThis.canary.answer(url, init);',
   '../voice/audio': 'export const playMp3 = async () => ({ stop() {}, done: Promise.resolve() }); export const uploadPart = async () => "the file";',
   './phoneVoice.ts': 'export const phoneVoice = { speak: async (t) => void globalThis.canary.spoken.push(t), hush() {} };',
@@ -51,11 +59,9 @@ const SAID = [
   'Fatima ko kitna diya?', 'चिंटू को 500 दिए', 'Paid 500 to Thenmozhi', 'Chintu ko 300 diye', 'Smilecraft pe kitna gaya?', 'Zoravia pe kitna gaya?', 'My name is Asha', 'send 200 to fatima.demo@okbank',
   'mail asha@example.com', 'call 9876543210', 'call 98765 43210', 'card 4111 1111 1111 1111 ka bill', 'account 123456789012 se 500 gaye', 'dinner with Fatima, 1200',
 ];
-const last: Screen = { looks: [{ as: 'split', of: { period: 'this_month', names: ['Fatima Demowala', 'Zoravia', 'Thenmozhi'], without: ['Smilecraft Dental Clinic'] }, by: 'place' }, { as: 'route', route: { kind: 'log', amount: 500, item: 'Chintu' } }, { as: 'picked', title: 'Fatima', ids: ['c1'] }] };
 
 test('nobody in an invented ledger can be found in anything that is sent', async () => {
   const c = liveCoach('https://example.test', 'token', () => ledger);
-  const { signal } = new AbortController();
   const file = { uri: 'x', name: 'x', mime: 'x' };
   await c.hear(file, 'en-IN');
   await c.readDocument(file, 'receipt', seedCategories);
@@ -70,23 +76,59 @@ test('nobody in an invented ledger can be found in anything that is sent', async
     await c.shop({ kind: 'text', text: words }, 'en-IN', packs);
     await c.shop({ kind: 'job', job: { kind: 'find_product', items: [{ query: words }], limit: { paise: 200000, inclusive: true } } as ShopJob }, 'en-IN', packs);
     await c.speak(words, 'en-IN');
-    const heard = out.mask(words, spends, names);
-    await c.converse(out.questionFor(heard, 'en-IN', out.briefFor(ledger, facts, NOW, names, words), out.screenFor(last, spends, names), [{ heard: out.mask('Thenmozhi ko 500 diye', spends, names), say: '{p1} got {p1.now}.' }]), signal);
-    await c.closer(out.closerFor(heard, 'en-IN', out.rowsFor({ period: 'this_month' }, ledger, NOW, names).rows), signal);
+    out.questionFor(out.mask(words, spends, names), 'en-IN', out.briefFor(ledger, facts, NOW, names, words));
   }
   await c.speak('Swiggy got ₹1,009.', 'en-IN');
   await c.places(out.namesToSort(spends, NOW, new Set(), true));
   await c.advise(out.sheetOut({ v: 1, lang: 'en-IN', month: { part: 'late', spent: 75, saving_for_a_goal: true }, budgets: [], places: [], habits: [], ways: [] }));
-  assert.deepEqual([...new Set(sent.map((x) => x.path))].sort(), ['/v1/advise', '/v1/answer', '/v1/closer', '/v1/converse', '/v1/documents', '/v1/hear', '/v1/listen', '/v1/places', '/v1/purchase', '/v1/shop', '/v1/speak'].sort());
+  assert.deepEqual([...new Set(sent.map((x) => x.path))].sort(), ['/v1/advise', '/v1/answer', '/v1/documents', '/v1/hear', '/v1/listen', '/v1/places', '/v1/purchase', '/v1/shop', '/v1/speak'].sort());
   for (const { path, body } of sent) {
     for (const secret of [...NAMES, ...NUMBERS]) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
     // Money in paise and other plain numbers aren't text, so only text is looked at.
     assert.ok(!/"[^"{}:,]*\d{6}[^"{}:,]*"/.test(body), `a long number went to ${path}: ${body}`);
   }
+});
+
+test('a whole conversation with her, with every tool, says nobody’s name and no balance or pay', async () => {
+  const { agentFor, newTalk, noticedNow, openWith } = await import('./agent/run.ts');
+  const { useAbout } = await import('../state/about.ts');
+  useAbout.setState((s) => ({ book: { ...s.book, facts } }));
+  const [balance, bill] = [41237, 18643];
+  const told = [{ kind: 'balance', account: 'HDFC Bank ··1234', amount: balance, at: '2026-12-26T08:00:00' }, { kind: 'bill', account: 'SBI Card 82', amount: bill, due: '2027-01-05', at: '2026-12-20T08:00:00' }];
+  const l = { ...ledger, told, wishes: [], watches: [], profile: { lang: 'en-IN', monthlyPay: 412345 } } as never;
+  const coach = liveCoach('https://example.test', 'token', () => ledger);
+  Object.assign((globalThis as unknown as { canary: object }).canary, { coach });
+  const looks = ['total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'].map((as) => ({ name: 'look', args: { as, period: 'this_month', ...(as === 'split' && { by: 'place' }) } }));
+  const states = ['left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'saved', 'ways', 'knows', 'did'].map((of) => ({ name: 'status', args: { of, ...(of === 'budget' && { budget: 'food' }) } }));
+  const named = ['Fatima Demowala', 'Zoravia', 'person_1', 'Smilecraft'].map((n) => ({ name: 'look', args: { as: 'total', period: 'this_month', names: [n] } }));
+  const others = [{ name: 'web', args: { query: 'Fatima Demowala FD rate' } }, { name: 'web', args: { query: 'where to put 23456 rupees' } }, { name: 'web', args: { query: 'SBI one year FD rate' } }, { name: 'shops', args: { kind: 'product', items: [{ query: 'gift for Fatima' }] } },
+    { name: 'shops', args: { kind: 'food', items: [{ query: 'biryani' }] } }, { name: 'do', args: { what: 'share', item: 'dinner with Fatima', text: 'x' } }, { name: 'do', args: { what: 'remind', text: 'Pay Fatima', on: '2027-01-03' } }, { name: 'work_out', args: { what: 'sum', sum: '{c1}/2', title: 'Half', unit: 'rupees' } }];
+  const all = [...looks, ...states, ...named, ...others].map((x, i) => ({ ...x, id: `c${i + 1}` })) as never[];
+  sent.length = 0;
+  const talk = newTalk();
+  const ctx = { talk, lang: 'en-IN' as const, ai: true, ledger: () => l, now: () => NOW };
+  const quiet = { working() {}, show() {} };
+  const words = [...SAID, ...Array(Math.max(0, Math.ceil(all.length / 4) - SAID.length)).fill('hmm zigzag then?')];
+  for (const [i, heard] of words.entries()) {
+    const four = all.slice((i * 4) % all.length, ((i * 4) % all.length) + 4);
+    // She quotes a name back, as a tag or, by mistake, as it is.
+    replies.push({ calls: four }, { answer: { say: 'person_1 and Fatima Demowala, Fatima.', show: [] } });
+    await agentFor(ctx)(heard, quiet, new AbortController().signal);
+    replies.length = 0;
+  }
+  const noticed = noticedNow(ctx);
+  if (noticed) await openWith(noticed, ctx);
+  await openWith({ id: 'x', title: 'Fatima Demowala takes ₹1,009 tomorrow', note: 'Still using it?', text: 'Fatima Demowala takes ₹1,009 tomorrow', proof: [spends[0].id] }, ctx);
+  assert.ok(sent.filter((x) => x.path === '/v1/agent').length > words.length);
+  assert.deepEqual(sent.filter((x) => x.path === '/v1/search').map((x) => JSON.parse(x.body)), [{ query: 'SBI one year FD rate', lang: 'en-IN' }]);
+  for (const { path, body } of sent) {
+    for (const secret of [...NAMES, ...NUMBERS, '41237', '41,237', '18643', '18,643', '412345', '4,12,345']) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
+    assert.ok(!/"[^"{}:,]*\d{6}[^"{}:,]*"/.test(body), `a long number went to ${path}: ${body}`);
+  }
   // What a person may expect to be there is there, or this test would pass on an empty question.
-  const question = sent.find((x) => x.path === '/v1/converse')!.body;
-  for (const there of ['Swiggy', 'Quillonix', 'person_1', 'health_1', 'payee_1', '₹1,12,000']) assert.ok(question.includes(there), there);
-  assert.ok(!question.includes('412345') && !question.includes('4,12,345'), 'pay stays here');
+  const everything = sent.map((x) => x.body).join('\n');
+  for (const there of ['Swiggy', 'Quillonix', 'person_1', 'health_1', 'payee_1', '₹1,12,000']) assert.ok(everything.includes(there), there);
+  delete (globalThis as { canary?: { coach?: object } }).canary!.coach;
 });
 
 test('a line that names somebody is read by the phone', async () => {

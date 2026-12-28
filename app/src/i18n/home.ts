@@ -50,6 +50,8 @@ const en = {
   thenShops: 'Now compare the prices',
   /** Before a salary or a payment is known, there is no amount to show. */
   start: { title: 'How much comes in each month?', text: 'Then I can show what is left as the month goes on.', action: 'Add my salary' },
+  /** The first thing on an empty Home. One sentence fills it. */
+  first: { title: 'What did you spend today?', text: 'Say it all in one go, like “chai 20, auto 80 and lunch 150”.', action: 'Tell me', pay: 'Add' },
 };
 export type HomeCopy = typeof en;
 
@@ -83,6 +85,7 @@ const hi: HomeCopy = {
   noteSay: 'रात 9 के बाद फूड ऐप खोलूँ तो बोलना घर पे दाल है',
   thenShops: 'अब दाम मिलाएँ',
   start: { title: 'हर महीने कितने पैसे आते हैं?', text: 'फिर महीने भर दिखता रहेगा कि कितना बाकी है।', action: 'सैलरी जोड़ें' },
+  first: { title: 'आज कितना खर्च हुआ?', text: 'एक साथ बोल दें, जैसे “चाय 20, ऑटो 80 और लंच 150”।', action: 'बताएँ', pay: 'जोड़ें' },
 };
 
 const mrCopy: HomeCopy = {
@@ -115,6 +118,7 @@ const mrCopy: HomeCopy = {
   noteSay: 'रात्री 9 नंतर फूड ॲप उघडलं तर सांग घरी डाळ आहे',
   thenShops: 'आता किमती तपासा',
   start: { title: 'दर महिन्याला किती पैसे येतात?', text: 'मग महिनाभर किती बाकी आहे ते दिसत राहील.', action: 'पगार जोडा' },
+  first: { title: 'आज किती खर्च झाला?', text: 'एकदम सांगा, जसं “चहा 20, रिक्षा 80 आणि जेवण 150”.', action: 'सांगा', pay: 'जोडा' },
 };
 
 export const homeCopy: Record<Lang, HomeCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

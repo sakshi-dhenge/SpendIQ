@@ -37,6 +37,8 @@ export type NudgeLog = { id: string; about: string; at: string };
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const at = (day: Date, hour: number, minute = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
 const dayNumber = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+/** Opens the conversation with this as her first words. `openerFor` in `ai/agent/run.ts` finds the payments behind it. */
+const talkOf = (about: string) => `/ask?begin=${encodeURIComponent(about)}`;
 const nudge = (about: string, when: Date, route: string, line: { title: string; body: string }): Nudge => ({ id: `${dayKey(when)}:${about}`, about, when, route, ...line });
 
 /** Everything they set up, each at the one time it is due. */
@@ -50,7 +52,8 @@ function askedFor(l: Ledger, now: Date): Nudge[] {
   for (const { account, bill } of accountsNow(l.told ?? [], l.spends, now).cards) {
     if (!bill) continue;
     const due = new Date(`${bill.due}T00:00:00`);
-    out.push(nudge(`bill-${account}-${bill.due}`, at(addDays(due, -2), 10), '/accounts?of=card', { title: accountCopy[lang].nudge.title(bill.left, longDate(due, lang)), body: accountCopy[lang].nudge.body }));
+    const about = `bill-${account}-${bill.due}`;
+    out.push(nudge(about, at(addDays(due, -2), 10), talkOf(about), { title: accountCopy[lang].nudge.title(bill.left, longDate(due, lang)), body: accountCopy[lang].nudge.body }));
   }
 
   // Plans without a time are kept at 6 pm, so an hour ahead is 5 pm for those.
@@ -82,14 +85,32 @@ function askedFor(l: Ledger, now: Date): Nudge[] {
   return out;
 }
 
+/** As soon as the phone may speak. */
+function soon(now: Date): Date {
+  const hour = now.getHours();
+  return hour < QUIET.to ? at(now, QUIET.to) : hour >= QUIET.from ? at(addDays(now, 1), QUIET.to) : new Date(now.getTime() + 5 * 60_000);
+}
+
+/** "Tell me when food passes 3,000": once in a month, when it has. */
+function reached(l: Ledger, now: Date, sent: NudgeLog[]): Nudge[] {
+  const { lang } = l.profile;
+  return (l.tells ?? []).flatMap(({ categoryId, amount }) => {
+    const c = l.categories.find((x) => x.id === categoryId);
+    const about = `tell-${dayKey(now).slice(0, 7)}-${amount}-${categoryId}`;
+    const when = soon(now);
+    // On the last night of a month it would arrive in the next one, about money that starts again.
+    if (!c || when.getMonth() !== now.getMonth() || categoryState(c, l.spends, now).spent < amount || sent.some((n) => n.about === about)) return [];
+    return [nudge(about, when, talkOf(about), nudgeCopy(lang).reached(categoryWords(lang, c), amount))];
+  });
+}
+
 /** Money that is lost by waiting is told once, as soon as the phone may speak: paid twice, or too little in the bank for what leaves. */
 function losing(l: Ledger, now: Date, sent: NudgeLog[]): Nudge[] {
-  const hour = now.getHours();
-  const when = hour < QUIET.to ? at(now, QUIET.to) : hour >= QUIET.from ? at(addDays(now, 1), QUIET.to) : new Date(now.getTime() + 5 * 60_000);
+  const when = soon(now);
   return insightsOf(l, now).filter(cantWait).flatMap((x) => {
     const about = `costs-${x.id}-${x.on?.slice(0, 7)}`;
     const { title, note } = insightWords(x, l.profile.lang);
-    return sent.some((n) => n.about === about) ? [] : [nudge(about, when, x.go ?? '/', { title, body: note })];
+    return sent.some((n) => n.about === about) ? [] : [nudge(about, when, talkOf(about), { title, body: note })];
   });
 }
 
@@ -110,7 +131,8 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const asked = upcoming(l.spends, four).some((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
   const next = asked ? undefined : leavingTomorrow(l, four)[0];
   const debit = next && mayStop(next, l.profile.rent) ? next : undefined;
-  if (debit) out.push({ rank: 1, ...nudge(`debit-${debit.merchant}-${dayKey(debit.on)}`, four, '/repeats', t.debit(debit.merchant, debit.amount)) });
+  const charge = debit && `debit-${debit.merchant}-${dayKey(debit.on)}`;
+  if (debit && charge) out.push({ rank: 1, ...nudge(charge, four, talkOf(charge), t.debit(debit.merchant, debit.amount)) });
 
   // A budget comes up only just ahead of a habit of theirs.
   for (const { about, ahead } of habitsOn(l, at(day, 12))) {
@@ -123,7 +145,7 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
     if (!k) continue;
     const cover = coverFor(about, l.categories, l.spends, ahead);
     const line = cover ? t.over(words(about), cover.amount, words(cover.from.id)) : s.left > 0 ? t.tight(words(about), s.left) : t.used(words(about));
-    out.push({ rank: 2, ...nudge(`budget-${about}`, ahead, cover ? '/' : `/moment?categoryId=${encodeURIComponent(about)}`, line) });
+    out.push({ rank: 2, ...nudge(`budget-${about}`, ahead, talkOf(`budget-${about}`), line) });
   }
   return out;
 }
@@ -131,7 +153,7 @@ const isOurs = (about: string) => /^(month|debit|budget)-/.test(about);
 
 /** The coming notifications. `sent` is what the phone has already said. Most weeks have hardly any, and none is fine. */
 export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[] {
-  const out = [...askedFor(l, now), ...losing(l, now, sent)].filter((n) => n.when > now);
+  const out = [...askedFor(l, now), ...losing(l, now, sent), ...reached(l, now, sent)].filter((n) => n.when > now);
   const said = sent.map((n) => ({ about: n.about, day: dayNumber(new Date(n.at)) }));
   /** A day that already brings something they asked for doesn't need our ideas too. */
   const taken = new Set([...out.map((n) => dayNumber(n.when)), ...said.filter((x) => !isOurs(x.about)).map((x) => x.day)]);

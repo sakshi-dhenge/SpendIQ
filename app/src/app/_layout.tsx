@@ -13,6 +13,7 @@ import { NudgeBanner } from '../features/NudgeBanner.tsx';
 import { Stage } from '../features/Stage';
 import { useNudgeTaps } from '../nudges';
 import { useAbout } from '../state/about.ts';
+import { useChats } from '../state/chats.ts';
 import { useMail } from '../state/mail.ts';
 import { useStore } from '../state/store.ts';
 import { c } from '../ui/tokens.ts';
@@ -24,7 +25,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 220, fade: true });
 
-const stores = [useStore.persist, useAbout.persist, useMail.persist];
+const stores = [useStore.persist, useAbout.persist, useMail.persist, useChats.persist];
 
 export default function Layout() {
   const fonts = useAppFonts();
@@ -49,6 +50,7 @@ export default function Layout() {
           <Stack.Screen name="payment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="money" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="mail" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="how" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="moment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack>
         <JustDid />

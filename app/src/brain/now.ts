@@ -117,6 +117,8 @@ export type Ledger = {
   /** The day their pay comes, when they or their messages told it. */
   payday?: number | 'last';
   jobs?: JobState;
+  /** "Tell me when food passes 3,000." */
+  tells?: { categoryId: string; amount: number }[];
   demo?: boolean;
 };
 

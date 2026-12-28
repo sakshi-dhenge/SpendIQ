@@ -1,18 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { useAbout } from '../../state/about.ts';
+import { useChats } from '../../state/chats.ts';
 import { useDid } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useNotes } from '../../state/notes.ts';
 import { usePlaces } from '../../state/places.ts';
 import { useQuestion } from '../../state/question.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
+import { useTells } from '../../state/tells.ts';
 import { useStore } from '../../state/store.ts';
 
 /** Where a person's own month waits while they look at the sample one. */
 const MINE = 'spendiq-mine';
 /** The main store first: the others clear themselves when it changes, so they are put back after it. */
-const STORES = [useStore, useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useNotes, usePlaces];
+const STORES = [useStore, useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useNotes, useTells, useChats, usePlaces];
 type Saved = [key: string, bytes: string | null][];
 
 const write = (saved: Saved) => Promise.all(saved.map(([key, bytes]) => (bytes === null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, bytes))));

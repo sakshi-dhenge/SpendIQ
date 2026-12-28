@@ -86,7 +86,7 @@ export default function Home() {
   if (!s.ready) return <Redirect href="/setup" />;
 
   const done = () => setOpen(undefined);
-  const all = [...(found.lead ? [found.lead] : []), ...found.also].filter((k) => !(truer && k.kind === 'over'));
+  const all = [...(found.lead ? [found.lead] : []), ...found.also].filter((k) => !(truer && k.kind === 'over') && !(noPlan && k.kind === 'learn'));
   // The question of the day takes the first place, so nothing else asks for a tap beside it.
   const room = question === 'lead' ? 1 : 2;
   // An offer waits for a quiet day. What broke doesn't.
@@ -112,23 +112,24 @@ export default function Home() {
           {noPlan ? (
             <OnPage style={{ gap: 16, paddingTop: 12, paddingBottom: 12 }}>
               <View style={{ gap: 8 }}>
-                <T size="title" w="s" accessibilityRole="header">{say.start.title}</T>
-                <T>{say.start.text}</T>
+                <T size="title" w="s" accessibilityRole="header">{say.first.title}</T>
+                <T>{say.first.text}</T>
               </View>
-              <Button label={say.start.action} onPress={() => router.push('/setup?step=2')} />
+              <Button label={say.first.action} icon="mic" onPress={() => router.push('/ask')} />
             </OnPage>
           ) : null}
         {noPlan ? null : <Accounts now={t} width={page.width} air={sky} />}
         {noPlan ? null : <Budgets top={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
-        {truer || cards.length || mail ? (
+        {noPlan || truer || cards.length || mail ? (
           <Panel>
             <Cap>{say.todo}</Cap>
+            {noPlan ? <Matter first icon="cash" title={say.start.title} note={say.start.text} pills={[{ label: say.first.pay, onPress: () => router.push('/setup?step=2') }]} /> : null}
             {truer ? <Matter first main icon="target" title={say.guess.title} note={say.guess.note} pills={[{ label: say.guess.action, onPress: adopt }]} /> : null}
-            <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
-            {mail ? <MailMatter what={mail} first={!truer && !cards.length} /> : null}
+            <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer && !noPlan} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
+            {mail ? <MailMatter what={mail} first={!truer && !noPlan && !cards.length} /> : null}
           </Panel>
-        ) : question || noPlan ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
+        ) : question ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
         <GoodToKnow known={known} ways={ways} now={t} top={lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
           </View>}
         </Beside>

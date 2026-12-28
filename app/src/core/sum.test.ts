@@ -5,7 +5,7 @@ import { checkScreen } from '../services/screenRead.ts';
 import { pictureOf } from './marks.ts';
 import { draw, type Look } from './screen.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedSpends } from './seed.ts';
-import { blocksIn, maySum, workOut } from './sum.ts';
+import { blocksIn, folded, maySum, workOut } from './sum.ts';
 
 const now = new Date(DEMO_NOW);
 const ledger = { categories: seedCategories, spends: seedSpends, skips: [], goal: seedGoal };
@@ -43,4 +43,9 @@ test('a place they misspelt may go by its name in the brief, and a title brings 
   assert.equal(sum({ title: 'each of 4' }), undefined);
   assert.equal(sum({ sum: '{total}/40' }), undefined);
   assert.equal(sum({ of: { period: 'this_month', names: ['Ola'] } }), undefined);
+});
+
+test('brackets with only numbers in them are worked out first, so equal parts read and draw as equal parts', () => {
+  assert.deepEqual(['{c1}/(5+1)', '({c1})/6', '{c1}*((2+1)*4)', '({c1}+{c2})/(3+1)', '{c1}/(7/3)', '{c1}-(2-5)'].map(folded), ['{c1}/6', '{c1}/6', '{c1}*12', '({c1}+{c2})/4', '{c1}/(7/3)', '{c1}-(2-5)']);
+  assert.deepEqual(blocksIn(folded('{c1}/(5+1)')), { lit: 1, all: 6 });
 });

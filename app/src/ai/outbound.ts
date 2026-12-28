@@ -1,3 +1,4 @@
+import type { Request, SearchRequest } from './agent/types.ts';
 import type { Sheet } from '../brain/forAI.ts';
 import type { Fact } from '../core/about.ts';
 import type { Ledger } from '../core/ask.ts';
@@ -7,11 +8,13 @@ import type { Kind } from '../core/merchants.ts';
 import { categoryState, dayKey, fromMail, goalState, hasGoal } from '../core/money.ts';
 import { monthsOf } from '../core/months.ts';
 import { draw, type Money, type Screen } from '../core/screen.ts';
+import { plain } from '../core/subscriptions.ts';
+import { digits, spelled } from '../core/when.ts';
 import type { ShopFacts } from '../core/shopping.ts';
 import type { Lang, Spend } from '../core/types.ts';
 import { merchantName, type CategoryHint, type DocumentKind, type ShopAsk } from '../services/types.ts';
 import { knowsFor } from './knows.ts';
-import { everyone, maskName, maskWords, newNames, whoIs, type Names } from './names.ts';
+import { everyone, maskWords, newNames, whoIs, type Names } from './names.ts';
 import { spokenText } from './spoken.ts';
 import { MOST, type Brief, type Closer, type Out, type Question, type Row } from './wire.ts';
 
@@ -70,23 +73,24 @@ export function monthFor(l: Ledger, now: Date, names: Names): Month {
 export const briefFor = (l: Ledger, facts: Fact[], now: Date, names: Names, heard = '', month = monthFor(l, now, names)): Out<Brief> => sealed({ ...month, knows: knowsFor(facts, l, heard, now, names) });
 const budgetOf = (e: Parameters<typeof groupOf>[0], l: Ledger) => { const id = groupOf(e, l.categories); return l.categories.some((c) => c.id === id) ? { budget: id } : {}; };
 
-/** What is on the screen, for "and last month?". Payments that were picked out stay here. */
-export function screenFor(last: Screen | undefined, spends: Spend[], names: Names): Out<Screen> | undefined {
-  // Each name gets the tag it has in the brief, whatever they called it.
-  const all = (x?: string[]) => x?.map((n) => maskName(n, spends, names));
-  const money = (of: Money): Money => ({ ...of, ...(of.names && { names: all(of.names) }), ...(of.without && { without: all(of.without) }) });
-  const looks = (last?.looks ?? []).flatMap((look): Screen['looks'] => {
-    if (look.as === 'picked') return [];
-    if (look.as === 'sum') return [{ ...look, ...(look.of && { of: money(look.of) }), title: maskWords(look.title, spends, names) }];
-    if (look.as === 'versus') return [{ ...look, of: money(look.of), than: look.than === 'last_month' ? look.than : money(look.than) }];
-    if (look.as !== 'route') return [{ ...look, of: money(look.of) }];
-    const r = look.route;
-    if (r.kind === 'unknown' || r.kind === 'talk') return [];
-    if (r.kind === 'spent' && r.names) return [{ ...look, route: { ...r, names: all(r.names) } }];
-    if ('item' in r && r.item) return [{ ...look, route: { ...r, item: maskName(r.item, spends, names) } }];
-    return [r.kind === 'next_debit' && r.name ? { ...look, route: { ...r, name: maskName(r.name, spends, names) } } : look];
-  });
-  return looks.length ? sealed({ looks }) : undefined;
+/** What a tool found, for the model: names as tags, and nothing in it that says who somebody is. */
+export const resultOut = (text: string, spends: Spend[], names: Names): Out<string> =>
+  sealed(maskWords(text.replace(/\S*@\S*/g, ''), spends, names, false).replace(/\p{Nd}{6,}/gu, '').trim());
+/** Everything in it was masked where it was made. This is the last look at all of it together. */
+export const requestFor = (r: Request): Out<Request> => sealed({ ...r, heard: r.heard.slice(0, MOST.heard) });
+/**
+ * A question for the web holds the question and never the person. Undefined when it names somebody, or a shop they paid
+ * or an amount that they didn't bring up themselves. A year is no amount.
+ */
+export function searchOut(query: string, lang: Lang, heard: string, spends: Spend[]): Out<SearchRequest> | undefined {
+  const text = query.normalize('NFC').trim();
+  const said = ` ${plain(spelled(heard))} `;
+  if (!text || PRIVATE.test(text) || maskWords(text, spends, newNames()) !== digits(text)) return undefined;
+  const amounts = [...digits(text).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, '')));
+  if (amounts.some((n) => n >= 100 && !(n >= 1990 && n < 2100) && !new RegExp(`(?<!\\d)${n}(?!\\d)`).test(digits(heard).replace(/,/g, '')))) return undefined;
+  const words = ` ${plain(spelled(text))} `;
+  if (bookOf(spends).rows.some((e) => e.key.length > 3 && words.includes(` ${e.key} `) && !said.includes(` ${e.key} `))) return undefined;
+  return sealed({ query: text.slice(0, 120), lang });
 }
 
 /** One thing they said earlier, already masked, and her sentence with its slots as they came. */

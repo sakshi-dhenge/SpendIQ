@@ -1,4 +1,5 @@
 import { range, type Ledger } from './ask.ts';
+import { rupees } from './format.ts';
 import { dayKey } from './money.ts';
 import { DAY_PARTS, draw, REST, sizeOf, type By, type Drawn, type Money, type Mover, type Part } from './screen.ts';
 import { blocksIn } from './sum.ts';
@@ -57,6 +58,8 @@ const WIDEST = 16;
 const SOLID = 10;
 const COLUMN = 40;
 const LOW = 44;
+/** How large the amount over a cut mark is written. */
+const WRITTEN = 12;
 /** From a mark to the words beside it. */
 export const TO_LABEL = 8;
 
@@ -105,8 +108,19 @@ function shared(wants: number[], line: number): number[] {
   return wants.map((n) => Math.min(n, most));
 }
 
+/** Two amounts written side by side would run into each other, so the larger of them is the one that stays. */
+function readable(marks: PlacedMark[]): PlacedMark[] {
+  const kept: PlacedMark[] = [];
+  const room = (m: PlacedMark) => wide(rupees(m.size), WRITTEN) + TO_LABEL;
+  for (const m of marks.filter((x) => x.written).sort((a, b) => b.size - a.size)) if (!kept.some((k) => Math.abs(k.y - m.y) < WRITTEN * 2 && Math.abs(k.x - m.x) < Math.max(room(k), room(m)))) kept.push(m);
+  return marks.map((m) => { if (!m.written || kept.includes(m)) return m; const { written: _, ...rest } = m; return rest; });
+}
 /** Finds room for any picture. It knows sizes, names and spacing, and nothing about what was asked. */
-export function place(picture: Picture, { height: most, ...room }: Box): Placed {
+export function place(picture: Picture, box: Box): Placed {
+  const placed = placeAll(picture, box);
+  return { ...placed, marks: readable(placed.marks) };
+}
+function placeAll(picture: Picture, { height: most, ...room }: Box): Placed {
   const box = { ...room, height: picture.low ? Math.min(LOW, most) : most };
   const lanes = merged(picture.lanes);
   const all = lanes.flatMap((l) => l.groups.flatMap((g) => g.marks));
@@ -146,10 +160,11 @@ export function place(picture: Picture, { height: most, ...room }: Box): Placed 
     // Names stand under the first lane that has their group. One that would run into the next is left out.
     let free = -Infinity;
     const labels = [...starts.values()].sort((a, b) => a.x - b.x || Number(b.g.tone === 'answer') - Number(a.g.tone === 'answer')).flatMap(({ g, x }, i, order): Label[] => {
-      const at = Math.max(from + (x - from) * squeeze, free);
       const next = order[i + 1];
-      const room = box.width - at;
       const need = wide(g.label, box.text);
+      // The last name starts further left when it would run off the edge.
+      const at = Math.max(Math.min(from + (x - from) * squeeze, next ? Infinity : box.width - need - 2), free);
+      const room = box.width - at;
       if (!g.label || room < Math.min(need, box.text * 4)) return [];
       free = at + Math.min(need, room) + APART;
       return [{ key: g.key, text: g.label, x: at, room: next ? Math.min(room, need + 4) : room, strong: g.tone === 'answer' }];
@@ -322,7 +337,10 @@ export function pictureOf(d: Drawn, l: Ledger, now: Date, names: Names): Picture
     if (blocks) return { how: 'end_to_end', low: true, lanes: [{ key: 'all', groups: [{ key: 'share', label: '', tone: 'answer', marks: equal(blocks.lit) }, { key: REST, label: '', tone: 'rest', marks: equal(blocks.all - blocks.lit) }] }] };
     return line([group('all', '', 'answer', d.ids, 'earliest')]);
   }
+  if (d.as === 'repeats') return line(d.list.map((r, i) => group(r.key, r.name, i === 0 ? 'answer' : i === 1 && d.list.length > 2 ? 'near' : 'rest', r.ids)), names.part(REST_PART, 'place'));
+  if (d.as === 'odd') return line([group('odd', '', 'answer', d.found.flatMap((x) => x.ids), 'given')]);
   if (d.as === 'total') return line([group('all', '', 'answer', paymentsOf(d.of, l, now), 'earliest')]);
+  if (d.as === 'forecast') return line([group('all', '', 'answer', d.ids, 'earliest')]);
   if (d.as === 'versus') {
     // Two months that can't be held against each other are no comparison, so only what they asked about is drawn.
     if (!d.whole) return line([group('all', '', 'answer', d.slices[0].ids, 'earliest')]);
@@ -337,16 +355,19 @@ export function pictureOf(d: Drawn, l: Ledger, now: Date, names: Names): Picture
       return { ...lane, ...(i && { soft: true }), groups: [group(main.key, names.part(main, 'reason'), 'answer', of([main])), group(next.key, names.part(next, 'reason'), 'rest', of(others))] };
     }) });
   }
-  if (d.by === 'place' || d.by === 'budget') {
+  if (d.as === 'split' && (d.by === 'place' || d.by === 'budget')) {
     const parts = partsOf(d);
     return line(parts.map((p, i) => group(p.key, names.part(p, d.by), i === 0 ? 'answer' : i === 1 && parts.length > 2 ? 'near' : 'rest', p.ids)), names.part(REST_PART, d.by));
   }
   // A cycle or a calendar: every step has its place, with or without payments.
-  const ids = d.parts.flatMap((p) => p.ids);
+  const by = d.as === 'months' ? 'month' : d.by;
+  const ids = d.as === 'months' ? [] : d.parts.flatMap((p) => p.ids);
   const steps: { key: string; ids: string[] }[] = [];
-  if (d.by === 'hour') for (const key of DAY_PARTS) { const own = d.parts.find((p) => p.key === key)?.ids ?? []; if (own.length || key !== 'no_time') steps.push({ key, ids: own }); }
-  if (d.by === 'weekday') for (const n of [1, 2, 3, 4, 5, 6, 0]) steps.push({ key: String(n), ids: ids.filter((id) => new Date(time(id)).getDay() === n) });
-  if (d.by === 'day') {
+  if (d.as === 'months') steps.push(...d.months);
+  else if (d.by === 'month') steps.push(...d.parts.filter((p) => p.key !== REST).sort((a, b) => (a.key < b.key ? -1 : 1)));
+  else if (d.by === 'hour') for (const key of DAY_PARTS) { const own = d.parts.find((p) => p.key === key)?.ids ?? []; if (own.length || key !== 'no_time') steps.push({ key, ids: own }); }
+  else if (d.by === 'weekday') for (const n of [1, 2, 3, 4, 5, 6, 0]) steps.push({ key: String(n), ids: ids.filter((id) => new Date(time(id)).getDay() === n) });
+  else if (d.by === 'day') {
     const [from, to] = range(d.of.period, d.of.span, now);
     const days = Math.round((to.getTime() - from.getTime()) / 86_400_000);
     // Longer than a month, one column stands for several days.
@@ -358,7 +379,7 @@ export function pictureOf(d: Drawn, l: Ledger, now: Date, names: Names): Picture
   }
   const total = steps.map((s) => (s.key === 'no_time' ? 0 : sum(s.ids.map((id) => (counts ? 1 : amount(id))))));
   const most = total.indexOf(Math.max(...total));
-  return some({ how: 'stacked', lanes: [{ key: 'all', groups: steps.map((s, i) => group(s.key, names.part({ ...REST_PART, key: s.key }, d.by), i === most ? 'answer' : 'rest', s.ids)) }] });
+  return some({ how: 'stacked', lanes: [{ key: 'all', groups: steps.map((s, i) => group(s.key, names.part({ ...REST_PART, key: s.key }, by), i === most ? 'answer' : 'rest', s.ids)) }] });
 }
 
 /** The budget that everything in colour belongs to, if it is one. */

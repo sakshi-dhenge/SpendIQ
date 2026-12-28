@@ -1,7 +1,8 @@
 import { fetch as streamed } from 'expo/fetch';
+import type { Found, Reply as AgentReply } from '../ai/agent/types.ts';
 import { newNames, unmask } from '../ai/names.ts';
 import { answerOut, clipOut, fileOut, jsonOut, mask, placesOut, purchaseOut, shopOut, termsOut, voiceOut } from '../ai/outbound.ts';
-import type { Out, Picked, Reply } from '../ai/wire.ts';
+import type { Out } from '../ai/wire.ts';
 import type { Answer } from '../brain/forAI.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import type { Ledger } from '../core/ask.ts';
@@ -14,6 +15,8 @@ import type { Coach, PlaceMatch } from './types.ts';
 
 /** Longer than the server's own limit of 16 seconds, with time to send the recording, and enough for the stand-in used in development. */
 const HEAR_MS = 25_000;
+/** `ai/agent/run.ts` gives up long before this on a live server. A stand-in takes this long. */
+const AGENT_MS = 75_000;
 /** Understanding the words, then the slowest shop with its one retry. */
 const SHOP_MS = 20_000;
 /** Reading a long statement really takes this long. */
@@ -144,8 +147,8 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       const read = await remember(understandCache, key, TEXT_TTL_MS, 24, () => post('/v1/purchase', purchaseOut(text, lang, cats), HEAR_MS, (r) => r.json() as Promise<Intent>));
       return { ...back(read), heard: words };
     },
-    converse: (question, signal) => post('/v1/converse', jsonOut(question), HEAR_MS, (r) => r.json() as Promise<Reply>, { signal }),
-    closer: (rows, signal) => post('/v1/closer', jsonOut(rows), HEAR_MS, (r) => r.json() as Promise<Picked>, { signal }),
+    agent: (request, signal) => post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, { signal }),
+    search: (request, signal) => post('/v1/search', jsonOut(request), HEAR_MS, (r) => r.json() as Promise<{ found: Found[] }>, { signal }),
     answer: async (words, lang, asked) => {
       const { text, back } = hiding(words);
       return { ...back(await post('/v1/answer', answerOut(text, lang, asked), HEAR_MS, (r) => r.json() as Promise<Answered>)), heard: words };

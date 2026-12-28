@@ -117,7 +117,7 @@ const en = {
   },
   /** `after` completes the big number above it. */
   answers: {
-    goal: { after: 'to go', text: (saved: number, aMonth: number, date: string) => `You have saved ${rupees(saved)} so far. ${rupees(aMonth)} a month gets you there by ${date}.` },
+    goal: { after: (name: string) => `still to save for ${name}`, text: (saved: number, aMonth: number, date: string) => `You have saved ${rupees(saved)} so far. ${rupees(aMonth)} a month gets you there by ${date}.` },
     category: {
       over: (w: W) => `over ${w.for}`,
       left: (w: W, till: string) => `left ${w.for} ${till}`,
@@ -133,8 +133,8 @@ const en = {
     next: {
       none: 'Nothing I know of',
       noneText: 'Add a statement and I’ll look for payments that repeat.',
-      after: (merchant: string, when: string) => `for ${merchant.toLowerCase()}, likely ${when}`,
-      then: (merchant: string, n: number, date: string) => `After that, ${merchant.toLowerCase()} takes ${rupees(n)} around ${date}.`,
+      after: (merchant: string, when: string) => `to ${merchant}, likely ${when}`,
+      then: (merchant: string, n: number, date: string) => `After that, ${merchant} takes ${rupees(n)} around ${date}.`,
       only: 'It’s the only repeat payment I can see.',
     },
     top: {
@@ -265,7 +265,7 @@ const hi: CoachCopy = {
     skipperWhy: (n, of) => `अब तक छोड़ी ${of} चीज़ों में से ${n} यहीं की ${n === 1 ? 'थी' : 'थीं'}।`,
   },
   answers: {
-    goal: { after: 'और जोड़ने हैं', text: (saved, n, date) => `अब तक ${rupees(saved)} बचे हैं। महीने के ${rupees(n)} जोड़ें तो ${date} तक पूरा।` },
+    goal: { after: (name) => `${name} के लिए और जोड़ने हैं`, text: (saved, n, date) => `अब तक ${rupees(saved)} बचे हैं। महीने के ${rupees(n)} जोड़ें तो ${date} तक पूरा।` },
     category: {
       over: (w) => `${w.budgetOf} से ज़्यादा`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
@@ -407,7 +407,7 @@ const mrCopy: CoachCopy = {
     skipperWhy: (n, of) => `आतापर्यंत सोडलेल्या ${of} गोष्टींपैकी ${n} ${n === 1 ? 'यातली' : 'यातल्या'}.`,
   },
   answers: {
-    goal: { after: 'अजून जमवायचेत', text: (saved, n, date) => `आतापर्यंत ${rupees(saved)} वाचलेत. महिन्याला ${rupees(n)} जमवले तर ${date}पर्यंत पोहोचाल.` },
+    goal: { after: (name) => `${name} साठी अजून जमवायचेत`, text: (saved, n, date) => `आतापर्यंत ${rupees(saved)} वाचलेत. महिन्याला ${rupees(n)} जमवले तर ${date}पर्यंत पोहोचाल.` },
     category: {
       over: (w) => `${w.budgetOf}पेक्षा जास्त`,
       left: (w, till) => `${w.for} बाकी, ${till}`,

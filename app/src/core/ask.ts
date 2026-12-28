@@ -231,7 +231,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const g = goalState(l.goal, l.skips, now);
     return {
       headline: rupees(g.left),
-      after: t.goal.after,
+      after: t.goal.after(l.goal.name),
       fraction: g.fraction,
       tone: 'saved',
       text: t.goal.text(g.saved, monthlyPlan(l.goal), longDate(g.arrivesOn, lang)),

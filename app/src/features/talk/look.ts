@@ -1,3 +1,4 @@
+import type { Card, Turn } from '../../ai/agent/types.ts';
 import type { Ledger } from '../../core/ask.ts';
 import { monthShort, rupees } from '../../core/format.ts';
 import type { Names } from '../../core/marks.ts';
@@ -6,6 +7,7 @@ import { DAYS_SHORT } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { planCopy, whenWords } from '../../i18n/plan.ts';
 import { leadingText, partName, wordsFor } from '../../i18n/screen.ts';
+import { shoppingCopy } from '../../i18n/shopping.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { categoryWords } from '../../i18n/words.ts';
 
@@ -43,11 +45,42 @@ export function leadOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Lead {
   const counts = 'show' in d && d.show === 'times';
   const whole = leadingText(d, lang);
   if (d.as === 'sum') return { ...(d.unit ? { text: whole } : { amount: leading(d) }), after: lead, fold: [capital(d.title), whole] };
-  const top = d.as === 'split' && (d.by === 'weekday' || d.by === 'hour' || d.by === 'day') ? d.parts[0] : undefined;
+  // "What do I buy most often?" is answered by a name too.
+  const top = d.as === 'split' && (d.by === 'weekday' || d.by === 'hour' || d.by === 'day' || (counts && d.by === 'place')) ? d.parts[0] : undefined;
   if (d.as === 'split' && top && top.key !== 'no_time') {
     const name = partName(top, d.by, l, lang);
     const text = d.by === 'weekday' ? say.weekday(name) : name;
     return { text, after: say.most(counts ? String(sizeOf(top, d.show)) : rupees(top.amount), whole, lead), fold: [capital(lead), text] };
   }
   return { ...(counts ? { text: whole } : { amount: leading(d) }), after: lead, fold: [capital(lead), whole] };
+}
+
+/** The app's own time when a turn was asked, which is when its words are true. */
+export const timeOf = (t: Pick<Turn, 'at'>) => new Date(t.at);
+export const offersIn = (c: Extract<Card, { is: 'shops' }>) => [...(c.result.recommendation ? [c.result.recommendation] : []), ...c.result.others.filter((o) => !o.overLimit)];
+const inRupees = (paise: number) => rupees(Math.round(paise / 100));
+
+/** An answer in one line, for when it has moved up and for the list of chats: the number, and what finishes it. */
+export type Gist = { big?: string; after?: string };
+/** The first sentence is the answer by itself, and the others explain it. */
+export const answerIn = (say: string): [first: string, more: string] => {
+  const [, first = '', more = ''] = /^(.+?[.?!।](?=\s|$))\s*([\s\S]*)$/.exec(say) ?? [];
+  return first ? [first, more] : [say, ''];
+};
+export function gistOf(turn: Turn, l: Ledger): Gist {
+  if (turn.lead) return { after: answerIn(turn.say)[0] };
+  for (const c of turn.cards) {
+    if (c.is === 'look') {
+      const lead = leadOf(c.drawn, l, timeOf(turn), turn.lang);
+      return { big: lead.text ?? rupees(lead.amount ?? 0), after: lead.after };
+    }
+    if (c.is === 'answer') return c.a.after ? { big: c.a.headline, after: c.a.after } : { after: c.a.headline };
+    if (c.is === 'shops') {
+      const best = c.result.recommendation;
+      const cost = best && (best.total ?? best.goods);
+      if (best && cost !== null) return { big: inRupees(cost!), after: shoppingCopy[turn.lang].at(best.shop, best.total === null) };
+    }
+    if (c.is === 'done') return { after: c.line };
+  }
+  return {};
 }

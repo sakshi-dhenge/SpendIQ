@@ -1,0 +1,185 @@
+import { answer, budgetFor, paidRow, type AskRoute } from '../../../core/ask.ts';
+import type { Tell } from '../../../core/about.ts';
+import { rupees } from '../../../core/format.ts';
+import { categoryState, dayKey, goalName } from '../../../core/money.ts';
+import { noteIn, type Heard } from '../../../core/notes.ts';
+import type { Category, Lang } from '../../../core/types.ts';
+import { dayIn, digits } from '../../../core/when.ts';
+import { agentCopy } from '../../../i18n/agent.ts';
+import { categoryWords } from '../../../i18n/words.ts';
+import { saysNo, saysYesterday, setsAside } from '../../../services/paid.ts';
+import { saidPrices } from '../../../services/parse.ts';
+import { refused, settle } from '../../../services/route.ts';
+import { useAbout } from '../../../state/about.ts';
+import { useDid } from '../../../state/did.ts';
+import { andBack } from '../../../state/justDid.ts';
+import { useNotes } from '../../../state/notes.ts';
+import { undoable, useStore } from '../../../state/store.ts';
+import { useTells } from '../../../state/tells.ts';
+import { checkTold } from '../../told.ts';
+import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
+import type { Tap } from '../types.ts';
+import { undoWith } from '../undo.ts';
+import { placeSaid } from '../which.ts';
+import { aloud, answerCard } from './status.ts';
+
+/**
+ * Changes something in the app, at once and with a way back, or gets something ready for one tap of theirs. Paying, ordering
+ * and sending are never done here. An amount they didn't say, a "maybe" and a "no" change nothing.
+ */
+
+export type DoArgs = {
+  what: 'log' | 'plan' | 'move' | 'limit' | 'goal' | 'remember' | 'quiet' | 'remind' | 'share' | 'open' | 'tell_me';
+  amount?: number; item?: string; budget?: string; to_budget?: string; on?: string; text?: string; url?: string; fact?: Tell;
+};
+
+/** Thinking aloud. "Could you add 500" is a request, so "could" isn't here. */
+const MAYBE = /\b(?:maybe|perhaps|might|should i|shall i|what if|thinking of|not sure|shayad|sochta|sochti|soch raha|soch rahi|agar)\b|शायद|अगर|सोच रह|कदाचित|जर |विचार करत/i;
+const READY = ['remind', 'share', 'open'];
+
+const done = (ctx: Pick<ToolCtx, 'id' | 'lang'>, line: string, undo: () => void, text: string): Made =>
+  ({ text: `Done, and they can undo it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, undo: undoWith(undo) } });
+const ready = (ctx: ToolCtx, line: string, tap: Tap, text: string): Made =>
+  ({ text: `Ready, and nothing was sent or opened. Their tap does that: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, tap } });
+
+const nameOf = (id: string, l: ToolCtx['l'], lang: Lang) => { const c = l.categories.find((x) => x.id === id); return c ? categoryWords(lang, c).name : id; };
+const said = (heard: string, now: Date) => saidPrices(dayIn(digits(heard), now).rest);
+
+/** Keeps what they told us about themselves. Shared with what the answer itself says they told. */
+export function rememberTold(told: Tell[], ctx: Pick<ToolCtx, 'id' | 'lang'>): Made {
+  const [{ book }, { goal, profile }] = [useAbout.getState(), useStore.getState()];
+  useAbout.getState().tell(told, 'said');
+  // A goal or a salary also went to the main store. That goes back first, because the book listens to it.
+  return done(ctx, agentCopy[ctx.lang].done.knows, () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); }, 'remembered');
+}
+/** Words for their later self, kept as they were said. */
+export function leaveNote(note: Heard, ctx: Pick<ToolCtx, 'id' | 'lang' | 'clip'>): Made {
+  const { id } = useNotes.getState().leave(note, ctx.clip);
+  return done(ctx, agentCopy[ctx.lang].done.note(note.words), () => useNotes.getState().remove(id), 'a note to themselves is kept');
+}
+
+function log(a: DoArgs, ctx: ToolCtx): Made {
+  const { l, now, lang, heard } = ctx;
+  const spoken = heard || ctx.earlier;
+  const today = dayKey(now);
+  if (a.on && a.on > today) return failed('That day is still to come. Use plan to keep money aside.');
+  const yesterday = a.on ? a.on === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)) : saysYesterday(spoken);
+  const route = settle({ kind: 'log', amount: a.amount!, ...(a.budget && { categoryId: a.budget }), ...(a.item && { item: a.item }), ...(yesterday && { yesterday: true as const }) }, spoken, undefined, now, l.categories);
+  if (route.kind !== 'log') return failed('That is not one payment.');
+  const row = paidRow(route, `said-${Date.now().toString(36)}-${ctx.id}`, ctx.clip ? 'voice' : 'manual', l.categories, now, lang);
+  const older = a.on && a.on !== today && !yesterday;
+  const back = undoable(() => useStore.getState().importSpends([older ? { ...row, at: new Date(`${a.on}T12:00:00`).toISOString() } : row]));
+  const shown = answer(route, { ...l, spends: useStore.getState().spends }, now, 'en-IN');
+  return done(ctx, agentCopy[lang].done.added(route.amount, row.merchant, older ? a.on : yesterday ? dayKey(new Date(row.at)) : undefined), back, aloud(shown));
+}
+
+function plan(a: DoArgs, ctx: ToolCtx): Made {
+  const { l, now, lang, heard } = ctx;
+  const route = settle({ kind: 'plan', amount: a.amount!, ...(a.budget && { categoryId: a.budget }), ...(a.item && { item: a.item }) }, heard, undefined, now, l.categories) as Extract<AskRoute, { kind: 'plan' }>;
+  const full = { ...route, ...(a.on && a.on >= dayKey(now) && { on: a.on }) };
+  const shown = answer(full, l, now, lang);
+  const text = aloud(answer(full, l, now, 'en-IN'));
+  // Asked outright and needing no change: it is kept. Anything else is theirs to say yes to.
+  if (shown.plan?.verdict === 'fits' && setsAside(heard) && !MAYBE.test(heard) && !heard.includes('?')) {
+    const id = useDid.getState().doIt(budgetFor(full.categoryId, l.categories).id, shown.plan.steps);
+    return done(ctx, agentCopy[lang].done.aside(full.amount, full.item ?? nameOf(budgetFor(full.categoryId, l.categories).id, l, lang)), () => void useDid.getState().undo(id), text);
+  }
+  return answerCard(shown, `${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx);
+}
+
+function limit(a: DoArgs, k: Category, ctx: ToolCtx): Made {
+  const { saveCategory } = useStore.getState();
+  const next = a.amount!;
+  const back = andBack(useStore, () => saveCategory({ ...k, limit: next, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - next) } : k.goal }));
+  return done(ctx, agentCopy[ctx.lang].done.limit(nameOf(k.id, ctx.l, ctx.lang), next), back, `the ${k.name} budget is ${rupees(next)} a month now. It was ${rupees(k.limit)}.`);
+}
+
+function share(a: DoArgs, ctx: ToolCtx): Made {
+  const copy = agentCopy[ctx.lang].share;
+  const what = a.item ?? a.text ?? '';
+  let text = a.amount ? copy.each(a.amount, what) : a.text ?? '';
+  if (!text) return failed('Say what the message is for, in item, and what each one pays, in amount.');
+  // The link only fills in a payment to them, in the other person's own app.
+  if (a.amount && ctx.upi) text += ` ${copy.pay(`upi://pay?pa=${encodeURIComponent(ctx.upi)}&am=${a.amount}&cu=INR&tn=${encodeURIComponent(what.slice(0, 40))}`)}`;
+  return ready(ctx, agentCopy[ctx.lang].done.share, { do: 'share', text }, a.amount ? `a message asking for ${rupees(a.amount)} each` : 'a message');
+}
+
+const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+function open(a: DoArgs, ctx: ToolCtx): Made {
+  const host = hostOf(a.url!);
+  const known = ctx.talk.sources.find((s) => hostOf(s.url) === host);
+  // An address a model wrote could lead anywhere.
+  if (!known) return failed('Only a page that web or shops gave can be opened. Search first, and use its address.');
+  return ready(ctx, agentCopy[ctx.lang].done.open(known.site), { do: 'open', url: a.url!, label: known.site }, known.site);
+}
+
+export const doTool: Tool = {
+  working: (a: DoArgs, lang) => (READY.includes(a.what) ? agentCopy[lang].working.ready : agentCopy[lang].working.do),
+  async run(args: DoArgs, ctx) {
+    const { l, now, heard, lang } = ctx;
+    const a = { ...args };
+    for (const k of ['budget', 'to_budget'] as const) if (a[k] && !(a.what === 'quiet' && a[k] === 'goal')) {
+      const found = placeSaid(a[k]!, l);
+      if (!('budget' in found)) return failed(`There is no budget "${a[k]}". The ids are ${l.categories.map((c) => c.id).join(', ')}.`);
+      a[k] = found.budget;
+    }
+    if (a.what === 'share') return a.amount && !ctx.known.has(a.amount) && ![...ctx.known].some((n) => Math.abs(n - a.amount!) <= 1) ? failed('Work out what each one pays first, with work_out.') : share(a, ctx);
+    if (a.what === 'open') return open(a, ctx);
+    if (a.what === 'remind') {
+      if (!a.on || a.on < dayKey(now)) return failed('A reminder needs a day that is still to come, in on.');
+      const title = a.text ?? a.item ?? '';
+      return title ? ready(ctx, agentCopy[lang].done.remind(title, a.on), { do: 'remind', title, on: a.on }, `a date for their calendar on ${a.on}`) : failed('Say what to be reminded of, in text.');
+    }
+
+    if (!heard) return failed('Nobody asked for this. Offer it in a sentence, and wait for them to say yes.');
+    if (MAYBE.test(heard) && a.what !== 'plan') return failed('They are only thinking about it. Change nothing. Ask whether they want it.');
+    // "Yes, do that" carries no amount of its own.
+    const amounts = said(heard, now).length ? said(heard, now) : said(ctx.earlier, now);
+    if (a.amount && !amounts.includes(a.amount)) return failed(`They never said ${rupees(a.amount)}. Change nothing. Ask them how much.`);
+    const once = JSON.stringify([a.what, a.amount, a.budget, a.to_budget, a.on, a.text, a.fact]);
+    if (ctx.done.has(once)) return failed('That is already done. Do not do it twice.');
+    const act = (made: Made) => { if (!made.failed) ctx.done.add(once); return made; };
+
+    if (a.what === 'log') return refused({ kind: 'log', amount: a.amount! }, heard) ? failed('They said it was not paid. Add nothing.') : act(log(a, ctx));
+    if (a.what === 'plan') return saysNo(heard) ? failed('They said no to it. Change nothing.') : act(plan(a, ctx));
+    if (a.what === 'quiet') {
+      const about = a.budget ?? '';
+      if (!about) return failed('Name the budget to be quiet about, or "goal".');
+      if (refused({ kind: 'quiet', about }, heard)) return failed('They want to keep hearing about it. Change nothing.');
+      useDid.getState().hush(about);
+      // What they once asked to be told about it is over too.
+      const again = useTells.getState().stop(about);
+      const name = about === 'goal' ? goalName(l.goal) ?? about : nameOf(about, l, lang);
+      return act(done(ctx, agentCopy[lang].done.quiet(name), () => { useDid.getState().hush(about, false); again(); }, `${about} will not be brought up. It is still answered when they ask.`));
+    }
+    if (saysNo(heard) && a.what !== 'remember') return failed('They said no to it. Change nothing.');
+    if (a.what === 'move') {
+      const route = { kind: 'move', amount: a.amount!, from: a.budget!, to: a.to_budget! } as const;
+      const shown = answer(route, l, now, lang);
+      const text = aloud(answer(route, l, now, 'en-IN'));
+      if (!shown.does) return answerCard(shown, `Not done. ${text}`, ctx);
+      const id = useDid.getState().doIt(shown.does.about, shown.does.steps);
+      return act(done(ctx, agentCopy[lang].done.moved(route.amount, nameOf(route.from, l, lang), nameOf(route.to, l, lang)), () => void useDid.getState().undo(id), text));
+    }
+    if (a.what === 'limit') return act(limit(a, l.categories.find((c) => c.id === a.budget)!, ctx));
+    if (a.what === 'tell_me') {
+      const c = l.categories.find((x) => x.id === a.budget)!;
+      const { spent } = categoryState(c, l.spends, now);
+      if (spent >= a.amount!) return failed(`${c.name} is at ${rupees(spent)} this month already, so there is nothing to wait for. Say so.`);
+      const back = useTells.getState().tellMe(c.id, a.amount!);
+      return act(done(ctx, agentCopy[lang].done.watch(nameOf(c.id, l, lang), a.amount!), back, `a notification will come when ${c.name} reaches ${rupees(a.amount!)} in a month. It is at ${rupees(spent)} now.`));
+    }
+    // A goal is a fact about them with a name and an amount.
+    const fact: Tell | undefined = a.fact ?? (a.what === 'goal' && (a.item ?? a.text) ? { key: 'goal', value: { name: (a.item ?? a.text)!, ...(a.amount && { amount: a.amount }), ...(a.on && { by: a.on }) } } : undefined);
+    if (fact) {
+      const told = checkTold([fact], heard, now, l.categories);
+      if (!told.length) return failed('They did not say it that way. Use their own words and numbers, or ask.');
+      const made = rememberTold(told, ctx);
+      const g = told[0].key === 'goal' ? told[0].value : undefined;
+      if (g?.amount && made.card?.is === 'done') made.card.line = agentCopy[lang].done.goal(g.name, g.amount);
+      return act(made);
+    }
+    const note = noteIn(heard, now, l.categories);
+    return note ? act(leaveNote(note.note, ctx)) : failed('Only a fact about them, or a word for when they open a shopping or food app, can be kept. Say what you can keep.');
+  },
+};

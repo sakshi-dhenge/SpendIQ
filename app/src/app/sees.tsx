@@ -67,7 +67,7 @@ export default function Sees() {
           {list('months', say.months, say.monthsNote(months.length), months.map((m) => say.month(monthName(new Date(`${m.month}-01T00:00:00`), lang), m.spent)))}
           {goal ? <Row title={say.goal} note={say.goalNote(goal.name ?? '', goal.saved, goal.target)} /> : null}
           {list('knows', say.knows, say.knowsNote(knows.length), knows)}
-          <Row title={say.rows.title} note={say.rows.note} />
+          <Row title={say.found.title} note={say.found.note} />
           <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
             <Raw json={JSON.stringify({ heard: sent.heard, lang: sent.lang, brief: sent.brief })} />
           </Row>
@@ -88,7 +88,7 @@ export default function Sees() {
         </Section>
       ) : null}
       <Card style={{ gap: 16 }}>
-        {[say.never, say.voice(ai)].map((p) => <View key={p.title}><T w="m">{p.title}</T><T size="small" color={c.sub}>{p.note}</T></View>)}
+        {[say.never, say.web, say.voice(ai)].map((p) => <View key={p.title}><T w="m">{p.title}</T><T size="small" color={c.sub}>{p.note}</T></View>)}
       </Card>
     </Screen>
   );

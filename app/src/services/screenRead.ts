@@ -196,8 +196,8 @@ const slicesOf = (x: Look): Money[] => (x.as === 'versus' && x.than !== 'last_mo
 /** What the last screen showed of their spending. A total beside a split of the same money is part of that split. */
 const looksOf = (last: Screen | undefined) => (last?.looks ?? []).filter((x, i, all) => {
   const next = all[i + 1];
-  return x.as !== 'route' && x.as !== 'picked' && !(x.as === 'total' && next?.as === 'split' && sameMoney(x.of, next.of));
-}) as Exclude<Look, { as: 'route' | 'picked' }>[];
+  return 'of' in x && !(x.as === 'total' && next?.as === 'split' && sameMoney(x.of, next.of));
+}) as Exclude<Look, { as: 'route' | 'picked' | 'repeats' | 'odd' }>[];
 
 /** The same looks at other payments. */
 function again(last: Screen, of: Money, but: Edit, now: Date): Look[] {

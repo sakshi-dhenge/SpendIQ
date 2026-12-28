@@ -1,10 +1,10 @@
-import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeOut, SlideInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { useBanner } from '../nudges/banner.ts';
+import { openNudge } from '../nudges/opened.ts';
 import { useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -25,7 +25,7 @@ export function NudgeBanner() {
     return () => clearTimeout(id);
   }, [nudge]);
   if (!nudge) return null;
-  const open = () => { hide(); router.navigate(nudge.route as Href); };
+  const open = () => { hide(); openNudge(nudge); };
   return (
     <Animated.View accessibilityLiveRegion="polite" entering={reduced ? undefined : SlideInUp.duration(320)} exiting={reduced ? undefined : FadeOut.duration(140)} style={{ position: 'absolute', top: Math.max(inset.top, 8) + 4, left: EDGE, right: EDGE, backgroundColor: night.bg, borderRadius: radius.card, flexDirection: 'row', alignItems: 'flex-start' }}>
       <Tap onPress={open} style={{ flex: 1, paddingLeft: PAD, paddingVertical: PAD, gap: 4 }}>

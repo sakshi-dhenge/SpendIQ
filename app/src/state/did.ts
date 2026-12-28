@@ -10,6 +10,7 @@ import type { Did, Step } from '../core/plan.ts';
 import { useAbout } from './about.ts';
 import { useJobs } from './jobs.ts';
 import { useRepeatChoices } from './repeats.ts';
+import { useTells } from './tells.ts';
 import { now, samePayment, sampleRestarted, undoable, useStore } from './store.ts';
 
 type Data = { log: Did[]; /** What they asked us to stop bringing up: a budget's id, or "goal". */ quiet: string[]; /** The last day the app pointed out a habit, or was told "leave it", by what it was. */ said: Record<string, string>; sample: boolean };
@@ -129,6 +130,7 @@ let cachedWorld: {
   did: ReturnType<typeof useDid.getState>;
   jobs: ReturnType<typeof useJobs.getState>;
   choices: ReturnType<typeof useRepeatChoices.getState>['choices'];
+  tells: ReturnType<typeof useTells.getState>['tells'];
   value: Ledger;
 } | undefined;
 
@@ -139,10 +141,11 @@ export function world(): Ledger {
   const jobs = useJobs.getState();
   const choices = useRepeatChoices.getState().choices;
   const { book } = useAbout.getState();
-  if (cachedWorld && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
+  const { tells } = useTells.getState();
+  if (cachedWorld && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
     return cachedWorld.value;
   }
-  const value: Ledger = { ...s, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
-  cachedWorld = { book, s, did, jobs, choices, value };
+  const value: Ledger = { ...s, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
+  cachedWorld = { book, s, did, jobs, choices, tells, value };
   return value;
 }

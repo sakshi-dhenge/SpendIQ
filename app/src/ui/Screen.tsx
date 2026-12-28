@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, type ReactNode, type RefObject } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,16 +13,18 @@ import { RevealContext, usePageReveal } from './reveal.ts';
 import { c, EDGE, PAD, TEXT } from './tokens.ts';
 
 /** The colour of the sky comes in behind the clock once the page moves under it, so nothing is read through the time. */
-export function Clock({ scroll }: { scroll: SharedValue<number> }) {
-  const { top } = useSafeAreaInsets();
+export function Clock({ scroll, room = 0 }: { scroll: SharedValue<number>; /** What else stands up there, under the clock. */ room?: number }) {
+  const top = useSafeAreaInsets().top + room;
   const sky = useSky();
   const style = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (scroll.value - 4) / 28)) }));
   const height = top + 18;
+  // On the web a name is looked up in the whole document, and the one on a hidden page draws nothing.
+  const id = `clock${useId().replace(/\W/g, '')}`;
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height }, style]}>
       <Svg width="100%" height={height}>
-        <Defs><LinearGradient id={`clock-${sky.part}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky.top} stopOpacity="1" /><Stop offset={String(top / height)} stopColor={sky.top} stopOpacity="0.96" /><Stop offset="1" stopColor={sky.top} stopOpacity="0" /></LinearGradient></Defs>
-        <Rect width="100%" height={height} fill={`url(#clock-${sky.part})`} />
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky.top} stopOpacity="1" /><Stop offset={String(top / height)} stopColor={sky.top} stopOpacity="0.96" /><Stop offset="1" stopColor={sky.top} stopOpacity="0" /></LinearGradient></Defs>
+        <Rect width="100%" height={height} fill={`url(#${id})`} />
       </Svg>
     </Animated.View>
   );

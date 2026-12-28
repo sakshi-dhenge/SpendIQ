@@ -17,14 +17,14 @@ const quietBills = { ...l, spends: seedSpends.filter((s) => !s.repeats) };
 const times = (ns: Nudge[]) => ns.map((n) => `${dayKey(n.when)} ${n.when.getHours()}:${String(n.when.getMinutes()).padStart(2, '0')} ${n.title}`);
 const jobs = { watches: sampleWatches, bought: [], stopped: [] };
 
-test('a charge is mentioned the afternoon before, and opens repeat charges', () => {
+test('a charge is mentioned the afternoon before, and opens the conversation', () => {
   const [n] = planNudges(l, d('2026-12-26T09:00'));
-  assert.deepEqual([times([n])[0], n.route], ['2026-12-26 16:00 Video streaming takes ₹299 tomorrow', '/repeats']);
+  assert.deepEqual([times([n])[0], n.route], ['2026-12-26 16:00 Video streaming takes ₹299 tomorrow', '/ask?begin=debit-Video%20streaming-2026-12-27']);
 });
 
 test('a low budget comes up just before their usual ordering time', () => {
   const [n] = planNudges(quietBills, d('2026-12-26T09:00'));
-  assert.deepEqual([times([n])[0], n.route], ['2026-12-26 19:30 Food is tight till the month ends', '/moment?categoryId=food']);
+  assert.deepEqual([times([n])[0], n.route], ['2026-12-26 19:30 Food is tight till the month ends', '/ask?begin=budget-food']);
 });
 
 test('what they asked for always arrives, however many there are and however far away', () => {
@@ -91,7 +91,7 @@ test('an amount of what is left is always from the past, so it stays true whatev
   const [tight] = planNudges(quietBills, d('2026-12-26T09:00'));
   assert.equal(tight.body, '₹840 was left when you last looked. Ask me before the next one.');
   const [over] = planNudges({ ...quietBills, spends: [...quietBills.spends, spend('2026-12-26T08:30', 1000)] }, d('2026-12-26T09:00'));
-  assert.deepEqual([over.title, over.body, over.route], ['Food went ₹160 over', 'Shopping had room when you last looked. One tap covers it.', '/']);
+  assert.deepEqual([over.title, over.body, over.route], ['Food went ₹160 over', 'Shopping had room when you last looked. Say yes and I’ll move it.', '/ask?begin=budget-food']);
   assert.ok(!/₹/.test(planNudges(l, d('2026-12-30T12:00')).at(-1)!.body));
 });
 
@@ -126,12 +126,26 @@ test('the preview follows the demo clock and never raises a wish early', () => {
 
 test('a plan they kept or cancelled is not mentioned', () => {
   for (const choice of [{ kept: '2026-12-27' }, { cancelled: '2026-12-26' }])
-    assert.ok(planNudges({ ...l, choices: { videostreaming: choice } }, d('2026-12-26T09:00')).every((n) => n.route !== '/repeats'));
+    assert.ok(planNudges({ ...l, choices: { videostreaming: choice } }, d('2026-12-26T09:00')).every((n) => !n.about.startsWith('debit-')));
 });
 
 test('a card bill is spoken of once, two days before its day, and not after it is paid', () => {
   const bill = (told: Told[]) => planNudges({ ...l, told, spends: [] }, new Date('2027-01-02T09:00:00')).filter((n) => n.about.startsWith('bill-'));
   const due: Told = { kind: 'bill', account: 'SBI Card 82', at: '2026-12-18T09:00:00', amount: 6320, due: '2027-01-05' };
-  assert.deepEqual(bill([due]).map((n) => [n.when.getDate(), n.when.getHours(), n.route]), [[3, 10, '/accounts?of=card']]);
+  assert.deepEqual(bill([due]).map((n) => [n.when.getDate(), n.when.getHours(), n.route]), [[3, 10, '/ask?begin=bill-SBI%20Card%2082-2027-01-05']]);
   assert.deepEqual(bill([due, { kind: 'paid', account: 'SBI Card 82', at: '2026-12-30T09:00:00', amount: 6320 }]), []);
+});
+
+test('“tell me when food passes” is said once a month, when it has, in their language, and never at night', () => {
+  const tells = [{ categoryId: 'food', amount: 5000 }];
+  const told = (at: string, more: Partial<Ledger> = {}, sent: NudgeLog[] = []) => planNudges({ ...l, tells, ...more }, d(at), sent).filter((n) => n.about.startsWith('tell-'));
+  const [n] = told('2026-12-26T14:00');
+  assert.deepEqual([times([n])[0], n.about, n.route], ['2026-12-26 14:05 Food has reached ₹5,000', 'tell-2026-12-5000-food', '/ask?begin=tell-2026-12-5000-food']);
+  assert.equal(told('2026-12-26T23:30')[0].when.getHours(), 8);
+  assert.deepEqual(told('2026-12-27T14:00', {}, [log(n)]), [], 'once is enough');
+  assert.deepEqual(told('2026-12-26T14:00', { tells: [{ categoryId: 'food', amount: 5161 }] }), [], 'not before it is there');
+  assert.deepEqual(told('2026-12-31T23:00'), [], 'tomorrow is another month');
+  // They asked, so it doesn't use up what we may say of our own accord, and a silenced budget is still told.
+  assert.equal(told('2026-12-26T14:00', { quiet: ['food'] }).length, 1);
+  for (const lang of ['hi-IN', 'mr-IN'] as const) assert.match(told('2026-12-26T14:00', { profile: { ...seedProfile, lang } })[0].title, /[\u0900-\u097f].*₹5,000/);
 });

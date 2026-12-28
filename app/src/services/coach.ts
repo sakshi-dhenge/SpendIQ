@@ -24,9 +24,9 @@ const mock: Coach = {
   },
   hear: async (_clip, lang) => SAMPLE[lang],
   understand: async (words, _lang, cats) => parsePurchase(words, cats),
-  // The phone's own reader answers.
-  converse: async () => ({ by: 'phone' }),
-  closer: async () => ({ rows: [], title: '' }),
+  // The phone answers alone.
+  agent: async () => { throw new Error('There is no server'); },
+  search: async () => ({ found: [] }),
   answer: async (words) => ({ heard: words, answer: null }),
   advise: async (sheet) => sampleTips(sheet),
   shop: (ask, _lang, facts, onEvent) => runShop(ask.kind === 'job' ? { heard: '', job: ask.job } : { heard: ask.text, job: offlineJob(ask.text) }, facts, sampleSources(true), onEvent),

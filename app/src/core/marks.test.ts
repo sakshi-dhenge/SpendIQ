@@ -135,3 +135,10 @@ test('a payment keeps its block from one picture to the next', () => {
   assert.equal(new Set(then).size, then.length);
   next.forEach((m, i) => { if (!m.soft) assert.ok(was[then[i]].some((id) => m.ids.includes(id))); });
 });
+
+test('two amounts that would be written over each other leave the larger one', () => {
+  const marks = [9000, 8000, ...Array<number>(18).fill(100)].map((size, i) => ({ ids: [String(i)], size }));
+  const placed = place({ how: 'beside', lanes: [{ key: 'all', groups: [{ key: 'all', label: '', tone: 'answer', marks }] }] }, BOX);
+  assert.deepEqual(placed.marks.filter((m) => m.written).map((m) => m.size), [9000]);
+  assert.equal(placed.marks.filter((m) => m.cut).length, 2);
+});
