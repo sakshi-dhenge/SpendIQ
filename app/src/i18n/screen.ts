@@ -311,7 +311,7 @@ export function partName(p: Part | Mover, by: 'budget' | 'place' | 'day' | 'week
 }
 
 /** The big number itself: an amount, or how many payments when the look counts them. */
-export const leadingText = (d: Drawn, lang: Lang) => ('show' in d && d.show ? whereCopy[lang].times('local', leading(d)) : rupees(leading(d)));
+export const leadingText = (d: Drawn, lang: Lang) => (d.as === 'sum' && d.unit ? String(leading(d)) : 'show' in d && d.show ? whereCopy[lang].times('local', leading(d)) : rupees(leading(d)));
 
 /** What a slice of money is called, one field at a time, so that a comparison can say only what differs. */
 function sliceWords(of: Money, l: Pick<Ledger, 'categories'>, lang: Lang) {
@@ -357,6 +357,8 @@ export function wordsFor(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
 
 function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   const say = copy[lang];
+  // The words are the model's, and what it is made of stands beside them, so nobody has to believe it.
+  if (d.as === 'sum') return { lead: `${d.title}: ${d.working}`, note: '', spoken: `${capital(d.unit ? times(leading(d), lang) : spokenRupees(leading(d), lang))} ${d.title}${say.end}` };
   const { of } = d;
   const show = 'show' in d ? d.show : undefined;
   const { on, when, at, without, above } = sliceWords(of, l, lang);

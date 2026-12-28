@@ -25,7 +25,7 @@ const FIRST = 6;
 /** What is worth opening in an answer: its parts, its reasons, its two sides or the payments themselves. Four at most. */
 export function linesOf(d: Drawn, split: Drawn | undefined, l: Ledger, now: Date, lang: Lang): Line[] {
   const say = talkCopy[lang];
-  const counts = d.as !== 'list' && d.show === 'times';
+  const counts = 'show' in d && d.show === 'times';
   if (d.as === 'list') return [];
   if (d.as === 'versus') {
     const movers = moversOf(d).filter((m) => m.now !== m.before || m.nowCount !== m.beforeCount);
@@ -37,6 +37,8 @@ export function linesOf(d: Drawn, split: Drawn | undefined, l: Ledger, now: Date
     if (!d.whole) return linesOf({ as: 'split', of: d.of, show: d.show, by: d.by, amount: d.slices[0].amount, count: d.slices[0].count, parts: d.slices[0].parts }, undefined, l, now, lang);
     return d.slices.filter((x) => x.count).map((x, i) => ({ key: String(i), title: sideName(d, i as 0 | 1, l, now, lang), note: say.payments(x.count), right: rupees(x.amount), ids: x.ids }));
   }
+  // Everything a sum was made from, even when that is one shop.
+  if (d.as === 'sum') return split ? linesOf(split, undefined, l, now, lang) : [];
   if (d.as === 'total') return split?.as === 'split' && split.parts.length > 1 ? linesOf(split, undefined, l, now, lang) : [];
   return partsOf(d).map((p) => {
     const one = p.count === 1 ? l.spends.find((s) => s.id === p.ids[0]) : undefined;

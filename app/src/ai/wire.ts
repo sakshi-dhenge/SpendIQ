@@ -41,7 +41,7 @@ export type Question = {
 /**
  * `say` adds a sentence beside a picture, or answers in up to two sentences alone. It can point with
  * {b1.left}, {b1.spent}, {p2}, {p2.now}, {p2.last}, {p2.times}, {goal}, {goal.left},
- * and at the answer with {total}, {count}, {before}, {diff}, {top}, {top.amount}. The phone fills them in, or uses its own sentence.
+ * and at the answer with {total}, {count}, {before}, {diff}, {top}, {top.amount}, or {answer} for a sum. The phone fills them in, or uses its own sentence.
  */
 export type Reply = {
   screen?: Screen;

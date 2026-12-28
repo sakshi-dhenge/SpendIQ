@@ -51,7 +51,7 @@ function Shrinks({ still, children }: { still: boolean; children: ReactNode }) {
 function useDrawn(turn: Turn | undefined, l: Ledger, now: Date) {
   return useMemo(() => {
     const [first, ...rest] = turn ? drawAll({ looks: turn.looks }, l, now) : [];
-    const inside = (d: Drawn) => (d.as === 'total' ? draw({ as: 'split', of: d.of, by: d.of.budget || d.of.names ? 'place' : 'budget' }, l, now) : undefined);
+    const inside = (d: Drawn) => (d.as === 'total' || (d.as === 'sum' && d.count) ? draw({ as: 'split', of: d.of, by: d.of.budget || d.of.names ? 'place' : 'budget' }, l, now) : undefined);
     return { first, inside: first && inside(first), rest: rest.map((d) => ({ d, inside: inside(d) })) };
   }, [turn?.n, turn?.looks, l, now.getTime()]);
 }
@@ -86,7 +86,7 @@ export function Canvas({ talk, ledger, now, title, below, strip, still }: {
     const icon = ledger.categories.find((x) => x.id === budgetOf(first, whole, ledger))?.icon;
     return { whole: place(whole, box), start: place(together(whole, paymentsOf(first.of, ledger, now)), box), colour: icon ? colourOf(icon) : c.ink };
   }, [first, ledger, now.getTime(), look?.lang, width, text]);
-  const simple = first?.as === 'total' || first?.as === 'list';
+  const simple = first?.as === 'total' || first?.as === 'list' || first?.as === 'sum';
   /** A follow-up regroups at once: its payments are already there. */
   const wait = !!picture && !simple && !still && !before && gathered !== look?.n;
   const placed = wait ? picture.start : picture?.whole;
@@ -107,7 +107,7 @@ export function Canvas({ talk, ledger, now, title, below, strip, still }: {
     if (one) return router.push({ pathname: '/payment', params: { id: one.id } });
     setOpen(lines.find((x) => mark && x.ids.includes(mark.ids[0]))?.key);
   };
-  const pick = (i: number | undefined) => { if (i !== undefined && i === picked) enter(); else setPicked(i); };
+  const pick = (i: number | undefined) => { if (i !== undefined && !shows?.marks[i]?.ids.length) return; if (i !== undefined && i === picked) enter(); else setPicked(i); };
   const caption = mark && (one ? [nameOf(one), shortDate(new Date(one.at), lang), rupees(one.amount)] : [say.payments(mark.ids.length), rupees(ledger.spends.filter((s) => mark.ids.includes(s.id)).reduce((n, s) => n + s.amount, 0))]).join(', ');
   const facts = useAbout((x) => x.book.facts);
   const kept = noted ? facts.filter((f) => noted.told.some((x) => idOf(x) === idOf(f))) : [];
@@ -136,7 +136,7 @@ export function Canvas({ talk, ledger, now, title, below, strip, still }: {
         </View>
       </View>
       {/* The blocks float over the room kept for them, so they slide to their next place. */}
-      <View accessible={!!shows} accessibilityRole={shows ? 'image' : undefined} accessibilityLabel={shows ? say.picture(shows.marks.reduce((n, m) => n + m.ids.length, 0), Math.max(...shows.marks.map((m) => m.ids.length))) : undefined} style={{ height: room }} />
+      <View accessible={!!shows} accessibilityRole={shows ? 'image' : undefined} accessibilityLabel={shows ? first?.as === 'sum' ? `${lead?.text ?? rupees(lead?.amount ?? 0)} ${lead?.after}` : say.picture(shows.marks.reduce((n, m) => n + m.ids.length, 0), Math.max(...shows.marks.map((m) => m.ids.length))) : undefined} style={{ height: room }} />
       {width ? (
         <Animated.View pointerEvents={shows ? 'box-none' : 'none'} style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, slide]}>
           <Marks at={`${look?.n}-${wait ? 'start' : 'whole'}`} doing={doing} placed={doing === 'show' ? placed : undefined} width={width} colour={doing === 'show' ? picture!.colour : colour} levels={levels as SharedValue<number[]> | undefined} picked={picked} still={still} onPick={pick} onRest={() => setGathered(look?.n)} />

@@ -172,8 +172,10 @@ export async function converse(heard: string, ctx: Ctx, show: (x: Shown) => void
   const by = coach.standIn?.() ? 'phone' : 'sarvam';
   const told = checkTold(unmask(reply.told, names), heard, now, categories);
   const kept = told.length ? { told } : {};
-  const checked = reply.screen && checkScreen(reply.screen, question.heard, categories, question.last, now);
-  const theirs = checked && settled(unmask(checked, names), heard, ctx);
+  const checked = reply.screen && checkScreen(reply.screen, question.heard, categories, question.last, now, question.brief.places.map((p) => p.who));
+  const read = checked && settled(unmask(checked, names), heard, ctx);
+  // A sum of nothing has no answer to show.
+  const theirs = read && (!drawable(read) || drawnOf(read, ctx)) ? read : undefined;
   const { brief } = question;
   const sentence = (on: Drawn | undefined) => fill(reply.say, { brief, drawn: on, names, ledger, lang });
 

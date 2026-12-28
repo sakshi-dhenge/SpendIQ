@@ -1,7 +1,7 @@
 import type { Ledger } from '../core/ask.ts';
 import { rupees } from '../core/format.ts';
 import { placeFor } from '../core/merchants.ts';
-import { REST, sizeOf, type Drawn } from '../core/screen.ts';
+import { leading, REST, sizeOf, type Drawn } from '../core/screen.ts';
 import type { Lang } from '../core/types.ts';
 import { partName } from '../i18n/screen.ts';
 import { categoryWords, mr } from '../i18n/words.ts';
@@ -50,6 +50,7 @@ function valueOf(slot: string, { brief, drawn: d, names, ledger, lang }: About):
   }
   if (!d) return undefined;
   if (slot === 'top' || slot === 'top.amount') { const top = topOf(d, ledger, lang); return top && (slot === 'top' ? top.value : { amount: top.amount }); }
+  if (d.as === 'sum') return slot === 'answer' ? (d.unit ? { count: leading(d) } : { amount: leading(d) }) : !d.count ? undefined : slot === 'total' ? { amount: d.amount } : slot === 'count' ? { count: d.count } : undefined;
   if (d.as === 'versus') {
     const [a, b] = d.slices.map((x) => sizeOf(x, d.show));
     const size = (n: number): Value => (d.show === 'times' ? { count: n } : { amount: n });

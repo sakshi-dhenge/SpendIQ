@@ -3,6 +3,7 @@ import { MOST, type Closer, type Picked, type Question, type Reply } from '../..
 import type { Tell } from '../../app/src/core/about.ts';
 import { BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { mayBeSaid, SLOT } from '../../app/src/ai/words.ts';
+import { slotsIn } from '../../app/src/core/sum.ts';
 import { saidPrices } from '../../app/src/services/parse.ts';
 import { readScreen } from '../../app/src/services/screenRead.ts';
 import { hasLastMonth } from './prompts.ts';
@@ -64,7 +65,10 @@ export function readReply(raw: unknown, q: Question): Reply | undefined {
   }
   const first = reply.screen?.looks[0];
   const slots = new Set<string>();
-  if (first && 'of' in first) {
+  if (first?.as === 'sum') {
+    slots.add('answer');
+    if (first.of) for (const s of slotsIn(first.sum)) if (s === 'total' || s === 'count') slots.add(s);
+  } else if (first && 'of' in first) {
     slots.add('total');
     if (first.as === 'versus') { slots.add('before'); slots.add('diff'); }
     else slots.add('count');

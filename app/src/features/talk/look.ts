@@ -42,6 +42,7 @@ export function leadOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Lead {
   const { lead } = wordsFor(d, l, now, lang);
   const counts = 'show' in d && d.show === 'times';
   const whole = leadingText(d, lang);
+  if (d.as === 'sum') return { ...(d.unit ? { text: whole } : { amount: leading(d) }), after: lead, fold: [capital(d.title), whole] };
   const top = d.as === 'split' && (d.by === 'weekday' || d.by === 'hour' || d.by === 'day') ? d.parts[0] : undefined;
   if (d.as === 'split' && top && top.key !== 'no_time') {
     const name = partName(top, d.by, l, lang);

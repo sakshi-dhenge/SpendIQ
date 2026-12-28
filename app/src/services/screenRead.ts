@@ -7,6 +7,7 @@ import { brandIn } from '../core/where.ts';
 import { budgetIn, namesIn, theirs } from './asked.ts';
 import { aboveIn, guessCategory, saidPrices } from './parse.ts';
 import { refused, routesOffline, settle } from './route.ts';
+import { maySum } from '../core/sum.ts';
 import type { CategoryHint } from './types.ts';
 
 /** The phone's own reading of a question into looks. Only the budgets are needed, so the server's mock uses it too. */
@@ -191,7 +192,7 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   return above && !HOW_MUCH.test(t) ? [{ as: 'list', of, order: 'largest' }] : [];
 }
 
-const slicesOf = (x: Look): Money[] => (x.as === 'versus' && x.than !== 'last_month' ? [x.of, x.than] : 'of' in x ? [x.of] : []);
+const slicesOf = (x: Look): Money[] => (x.as === 'versus' && x.than !== 'last_month' ? [x.of, x.than] : 'of' in x && x.of ? [x.of] : []);
 /** What the last screen showed of their spending. A total beside a split of the same money is part of that split. */
 const looksOf = (last: Screen | undefined) => (last?.looks ?? []).filter((x, i, all) => {
   const next = all[i + 1];
@@ -346,6 +347,8 @@ function usedAll(heard: string, said: Said, looks: Look[], cats: CategoryHint[],
 }
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+/** A few words from the model, with no number of its own in them. */
+const isTitle = (x: unknown): x is string => typeof x === 'string' && !!x.trim() && x.length <= 40 && /\p{L}/u.test(x) && !/[\p{N}₹@{}\r\n]/u.test(x.replace(/(?:person|health|payee)_\d+/g, ''));
 /** Whether an object has these keys and no others. */
 const only = (x: Record<string, unknown>, needed: string[], also: string[] = []) => needed.every((k) => x[k] !== undefined) && Object.keys(x).every((k) => needed.includes(k) || also.includes(k));
 const same = (a: Span, b: Span) => a.from === b.from && a.to === b.to;
@@ -357,16 +360,16 @@ const ROUTES: Record<AskRoute['kind'], [needed: string[], also?: string[]]> = {
 
 /**
  * A plan from outside, used only when every part of it is known and was really said, in this question or in the one it goes on
- * from. The days are read again here, because only the phone knows its own clock. Routes still go through `settle`.
+ * from. A name may also be one of `known`, which are places they paid: people misspell them, and so do microphones. The days are read again here, because only the phone knows its own clock. Routes still go through `settle`.
  */
-export function checkScreen(value: unknown, heard: string, categories: CategoryHint[], last?: Screen, now = new Date()): Screen | undefined {
+export function checkScreen(value: unknown, heard: string, categories: CategoryHint[], last?: Screen, now = new Date(), known: string[] = []): Screen | undefined {
   if (!isObject(value) || !only(value, ['looks']) || !Array.isArray(value.looks) || !value.looks.length || value.looks.length > MOST_LOOKS) return undefined;
   const earlier = last?.looks.flatMap(slicesOf) ?? [];
   const words = wordsOf(heard);
   const past = pastIn(hoursIn(join(wordsOf(digits(heard)))).text, now);
   const isBudget = (id: unknown) => categories.some((c) => c.id === id);
   const isPeriod = (p: unknown): p is Period => typeof p === 'string' && p in planCopy['en-IN'].periods;
-  const wasSaid = (n: string) => wordsOf(n).every((w) => words.some((h) => h === w || (/[\u0900-\u097f]{3}/.test(w) && h.startsWith(w)))) || words.some((w) => brandIn(w) === n) || earlier.some((x) => [...(x.names ?? []), ...(x.without ?? [])].includes(n));
+  const wasSaid = (n: string) => known.includes(n) || wordsOf(n).every((w) => words.some((h) => h === w || (/[\u0900-\u097f]{3}/.test(w) && h.startsWith(w)))) || words.some((w) => brandIn(w) === n) || earlier.some((x) => [...(x.names ?? []), ...(x.without ?? [])].includes(n));
   const areNames = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.length <= 4 && x.every((n) => typeof n === 'string' && wordsOf(n).length > 0 && wasSaid(n));
 
   const money = (x: unknown, versus: boolean): Money | undefined => {
@@ -377,8 +380,8 @@ export function checkScreen(value: unknown, heard: string, categories: CategoryH
     if (names !== undefined && (!areNames(names) || names.some((n) => budgetIn(spelled(n), categories)))) return undefined;
     if (above !== undefined && !saidPrices(past.rest).includes(above as number) && !earlier.some((e) => e.above === above)) return undefined;
     const span = x.span as Span | undefined;
-    const known = [past.span, pastIn(past.rest, now).span, ...earlier.map((e) => e.span)].find((s) => s && span && same(s, span));
-    const time = past.span && !versus ? { period, span: past.span } : versus && known ? { period, span: known } : span && past.period ? { period: past.period } : known ? { period, span: known } : !span && { period };
+    const stretch = [past.span, pastIn(past.rest, now).span, ...earlier.map((e) => e.span)].find((s) => s && span && same(s, span));
+    const time = past.span && !versus ? { period, span: past.span } : versus && stretch ? { period, span: stretch } : span && past.period ? { period: past.period } : stretch ? { period, span: stretch } : !span && { period };
     if (!time) return undefined;
     return { ...time, ...(budget !== undefined && { budget: budget as string }), ...(names !== undefined && { names: names as string[] }), ...(without !== undefined && { without: without as string[] }), ...(above !== undefined && { above: above as number }), ...(days !== undefined && { days: days as Days }), ...(hour !== undefined && { time: hour as Hour }) };
   };
@@ -393,6 +396,12 @@ export function checkScreen(value: unknown, heard: string, categories: CategoryH
   const look = (x: unknown): Look | undefined => {
     if (!isObject(x)) return undefined;
     if (x.as === 'route') { const r = only(x, ['as', 'route']) && route(x.route); return r ? { as: 'route', route: r } : undefined; }
+    if (x.as === 'sum') {
+      const of = x.of === undefined ? undefined : money(x.of, false);
+      const sums = last?.looks.flatMap((l) => (l.as === 'sum' ? [l.sum] : [])) ?? [];
+      if (!only(x, ['as', 'sum', 'title'], ['of', 'unit']) || (x.of !== undefined && !of) || typeof x.sum !== 'string' || !maySum(x.sum, digits(heard), sums) || !isTitle(x.title) || (x.unit !== undefined && x.unit !== 'number')) return undefined;
+      return { as: 'sum', ...(of && { of }), sum: x.sum, title: x.title.trim(), ...(x.unit && { unit: 'number' as const }) };
+    }
     const of = money(x.of, x.as === 'versus');
     if (!of) return undefined;
     if (x.show !== undefined && x.show !== 'times') return undefined;

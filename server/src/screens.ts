@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Question } from '../../app/src/ai/wire.ts';
 import { dayKey } from '../../app/src/core/money.ts';
 import { edited, monthsBack, MOST_LOOKS, sameMoney, type Money, type Screen } from '../../app/src/core/screen.ts';
+import { maySum } from '../../app/src/core/sum.ts';
 import { dayIn, pastIn, spelled, wordsOf } from '../../app/src/core/when.ts';
 import { budgetIn } from '../../app/src/services/asked.ts';
 import { paidIn } from '../../app/src/services/paid.ts';
@@ -16,6 +17,8 @@ const ORDER = ['largest', 'latest'] as const;
 const amount = z.int().positive().max(1_000_000_000);
 const name = z.string().trim().min(1).max(40).regex(/^[\p{L}\p{M}\p{N} .&'’*()_/-]+$/u).regex(/\p{L}/u);
 const names = z.array(name).max(4);
+/** What a sum comes to, in a few words. The phone writes every number. */
+const title = z.string().trim().min(1).max(40).regex(/\p{L}/u).regex(/^[^₹@{}\r\n]+$/u).refine(s => !/\p{N}/u.test(s.replace(/(?:person|health|payee)_\d+/g, '')));
 const selectedNames = names.min(1).optional();
 const period = z.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month']);
 const span = z.strictObject({ from: z.iso.date(), to: z.iso.date(), days: z.int().min(1).max(366).optional() }).refine(s => s.from <= s.to);
@@ -53,6 +56,7 @@ export function shapes(categories: CategoryHint[]) {
     z.strictObject({ as: z.literal('split'), of, show, by: z.enum(BY) }),
     z.strictObject({ as: z.literal('list'), of, order: z.enum(ORDER) }),
     z.strictObject({ as: z.literal('versus'), of, show, than: z.union([z.literal('last_month'), of]) }),
+    z.strictObject({ as: z.literal('sum'), of: of.optional(), sum: z.string().min(1).max(60), title, unit: z.literal('number').optional() }),
     z.strictObject({ as: z.literal('route'), route }),
   ])).min(1).max(MOST_LOOKS) });
   return { edit, screen };
@@ -85,7 +89,10 @@ export function readPlan(looks: unknown, q: Question): Screen | undefined {
   if (!Array.isArray(looks) || !looks.length || looks.length > MOST_LOOKS) return;
   const { heard, last, brief } = q;
   const now = new Date(brief.today + 'T12:00:00');
-  const previous = last?.looks.flatMap(l => l.as === 'versus' && l.than !== 'last_month' ? [l.of, l.than] : 'of' in l ? [l.of] : []) ?? [];
+  const previous = last?.looks.flatMap((l): Money[] => l.as === 'versus' && l.than !== 'last_month' ? [l.of, l.than] : 'of' in l && l.of ? [l.of] : []) ?? [];
+  const sums = last?.looks.flatMap(l => l.as === 'sum' ? [l.sum] : []);
+  // They misspell a shop, and so does a microphone, so a place they paid may be named as it is in the brief.
+  const places = new Set(brief.places.map(p => p.who));
   const { edit, screen } = shapes(brief.budgets);
   const expanded = looks.map(look => {
     if (!look || typeof look !== 'object' || !('edit' in look)) return look;
@@ -110,7 +117,7 @@ export function readPlan(looks: unknown, q: Question): Screen | undefined {
     for (const field of ['names', 'without'] as const) {
       for (const n of of[field] ?? []) {
         if (field === 'names' && budgetIn(spelled(n), brief.budgets)) return false;
-        if (!includesWords(heard, n) && !previous.some(p => p[field]?.some(old => spelled(old) === spelled(n)))) return false;
+        if (!places.has(n) && !includesWords(heard, n) && !previous.some(p => p[field]?.some(old => spelled(old) === spelled(n)))) return false;
       }
     }
     if (of.above && !saidPrices(rest).includes(of.above) && !previous.some(p => p.above === of.above)) return false;
@@ -120,6 +127,8 @@ export function readPlan(looks: unknown, q: Question): Screen | undefined {
   for (const look of plan.looks) {
     if (look.as === 'route') {
       if (!safeRoute(look.route, q, now)) return;
+    } else if (look.as === 'sum') {
+      if (!maySum(look.sum, heard, sums) || (look.of && !allowed(look.of))) return;
     } else {
       if (!allowed(look.of)) return;
       if (look.as === 'versus') {

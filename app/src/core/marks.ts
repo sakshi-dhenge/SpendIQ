@@ -1,6 +1,7 @@
 import { range, type Ledger } from './ask.ts';
 import { dayKey } from './money.ts';
 import { DAY_PARTS, draw, REST, sizeOf, type By, type Drawn, type Money, type Mover, type Part } from './screen.ts';
+import { blocksIn } from './sum.ts';
 
 /**
  * An answer as blocks, each one a payment and as big as it cost. `pictureOf` is the only place that knows about questions:
@@ -8,7 +9,7 @@ import { DAY_PARTS, draw, REST, sizeOf, type By, type Drawn, type Money, type Mo
  * question needs a grouping, and never a new drawing.
  */
 
-/** One payment, or several when there are too many to show. `size` is rupees, or 1 when counting. */
+/** One payment, or several when there are too many to show. `size` is rupees, or 1 when counting. A share of an amount has no payments of its own. */
 export type Mark = { ids: string[]; size: number };
 /** `answer` is in colour, `near` is a lighter shade of it for the next one, and `rest` is white. */
 export type Tone = 'answer' | 'near' | 'rest';
@@ -19,6 +20,8 @@ export type Picture = {
   lanes: Lane[];
   /** Groups beside each other on one line, a column for each, or one after another in a strip for each lane. */
   how: 'beside' | 'stacked' | 'end_to_end';
+  /** Equal blocks, whose height says nothing. */
+  low?: true;
   /** The name for groups there is no room for, which become one. A cycle such as weekdays has none, and keeps them all. */
   rest?: string;
 };
@@ -103,7 +106,8 @@ function shared(wants: number[], line: number): number[] {
 }
 
 /** Finds room for any picture. It knows sizes, names and spacing, and nothing about what was asked. */
-export function place(picture: Picture, box: Box): Placed {
+export function place(picture: Picture, { height: most, ...room }: Box): Placed {
+  const box = { ...room, height: picture.low ? Math.min(LOW, most) : most };
   const lanes = merged(picture.lanes);
   const all = lanes.flatMap((l) => l.groups.flatMap((g) => g.marks));
   if (!all.length) return { height: 0, marks: [], labels: [], sides: [] };
@@ -301,7 +305,7 @@ export function pictureOf(d: Drawn, l: Ledger, now: Date, names: Names): Picture
   const paid = new Map(l.spends.map((s) => [s.id, s]));
   const amount = (id: string) => paid.get(id)?.amount ?? 0;
   const time = (id: string) => Date.parse(paid.get(id)?.at ?? '');
-  const counts = d.as !== 'list' && d.show === 'times';
+  const counts = 'show' in d && d.show === 'times';
   const group = (key: string, label: string, tone: Tone, ids: string[], order: 'largest' | 'earliest' | 'given' = 'largest'): Group => {
     const here = ids.filter((id) => amount(id) > 0);
     if (order !== 'given') here.sort((a, b) => (order === 'largest' ? amount(b) - amount(a) : time(a) - time(b)));
@@ -312,6 +316,12 @@ export function pictureOf(d: Drawn, l: Ledger, now: Date, names: Names): Picture
   const REST_PART: Part = { key: REST, name: '', amount: 0, count: 0, ids: [] };
 
   if (d.as === 'list') return line([group('listed', '', 'answer', d.ids.slice(0, LISTED), 'given'), group(REST, '', 'rest', d.ids.slice(LISTED), 'given')]);
+  if (d.as === 'sum') {
+    const blocks = blocksIn(d.sum);
+    const equal = (n: number): Mark[] => Array.from({ length: n }, () => ({ ids: [], size: 1 }));
+    if (blocks) return { how: 'end_to_end', low: true, lanes: [{ key: 'all', groups: [{ key: 'share', label: '', tone: 'answer', marks: equal(blocks.lit) }, { key: REST, label: '', tone: 'rest', marks: equal(blocks.all - blocks.lit) }] }] };
+    return line([group('all', '', 'answer', d.ids, 'earliest')]);
+  }
   if (d.as === 'total') return line([group('all', '', 'answer', paymentsOf(d.of, l, now), 'earliest')]);
   if (d.as === 'versus') {
     // Two months that can't be held against each other are no comparison, so only what they asked about is drawn.
@@ -357,7 +367,7 @@ export function budgetOf(d: Drawn, picture: Picture, l: Ledger): string | undefi
   if (d.of.budget) return known(d.of.budget);
   const lit = picture.lanes.flatMap((x) => x.groups.filter((g) => g.tone === 'answer'));
   if (d.as === 'split' && d.by === 'budget') return known(lit[0]?.key);
-  const ids = new Set(lit.flatMap((g) => g.marks.flatMap((m) => m.ids)));
+  const ids = new Set(d.as === 'sum' ? d.ids : lit.flatMap((g) => g.marks.flatMap((m) => m.ids)));
   const budgets = new Set(l.spends.filter((s) => ids.has(s.id)).map((s) => s.categoryId));
   return budgets.size === 1 ? known([...budgets][0]) : undefined;
 }

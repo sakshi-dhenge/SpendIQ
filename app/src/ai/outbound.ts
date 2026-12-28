@@ -77,6 +77,7 @@ export function screenFor(last: Screen | undefined, spends: Spend[], names: Name
   const money = (of: Money): Money => ({ ...of, ...(of.names && { names: all(of.names) }), ...(of.without && { without: all(of.without) }) });
   const looks = (last?.looks ?? []).flatMap((look): Screen['looks'] => {
     if (look.as === 'picked') return [];
+    if (look.as === 'sum') return [{ ...look, ...(look.of && { of: money(look.of) }), title: maskWords(look.title, spends, names) }];
     if (look.as === 'versus') return [{ ...look, of: money(look.of), than: look.than === 'last_month' ? look.than : money(look.than) }];
     if (look.as !== 'route') return [{ ...look, of: money(look.of) }];
     const r = look.route;

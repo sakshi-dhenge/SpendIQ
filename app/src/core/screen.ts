@@ -4,8 +4,10 @@ import { hasForeignSpend } from './accounts.ts';
 import { range, type AskRoute, type Ledger } from './ask.ts';
 import { bookOf, groupOf, isSpent, monthOf, type DayPart, type Entry } from './book.ts';
 import type { Kind } from './merchants.ts';
-import { dayKey } from './money.ts';
+import { rupees } from './format.ts';
+import { categoryState, dayKey, goalState, hasGoal, monthState } from './money.ts';
 import { monthsOf } from './months.ts';
+import { slotsIn, workOut, written, type SumSlot } from './sum.ts';
 import { matching } from './things.ts';
 import { spelled, type Span } from './when.ts';
 
@@ -56,6 +58,11 @@ export type Look =
   | { as: 'versus'; of: Money; than: 'last_month' | Money; show?: Show }
   /** The payments themselves. */
   | { as: 'list'; of: Money; order: 'largest' | 'latest' }
+  /**
+   * An amount worked out from the ones above it: "Rapido between four of us", "food for a whole year". `title` says what the
+   * result is, and `unit` is `number` when it isn't rupees. Without `of` it starts from the goal or from what they said.
+   */
+  | { as: 'sum'; of?: Money; sum: string; title: string; unit?: 'number' }
   /** Payments the model picked out, by their ids. Only the phone makes one, and it is never sent. */
   | { as: 'picked'; title: string; ids: string[] }
   /** Everything that isn't a look at spending: what is left, the goal, the bank, a plan, a payment to add, a quiet subject. */
@@ -94,6 +101,8 @@ export type Drawn = (
    * for anything else. `till` is the last day counted in both, and matters only against last month.
    */
   | { as: 'versus'; of: Money; than: 'last_month' | Money; show?: Show; by: By; slices: [Slice, Slice]; till: number; whole: boolean; gap?: Gap; movers: Mover[] }
+  /** `working` is the sum with its amounts in it. `ids` is empty when no payments are in it, and then so are `amount` and `count`. */
+  | { as: 'sum'; of: Money; sum: string; title: string; unit?: 'number'; value: number; working: string; amount: number; count: number; ids: string[] }
   /** `title` is the name of the payments the model picked out. */
   | { as: 'list'; of: Money; order: 'largest' | 'latest'; amount: number; ids: string[]; title?: string }) & {
   /** Payments left out because nobody knows what time they were, when a part of the day was asked for. */
@@ -105,6 +114,8 @@ export const sizeOf = (x: { amount: number; count: number }, show?: Show) => (sh
 /** The one number that leads, which `wordsFor` finishes: how far apart two slices are, or else what was spent. It is a count when `show` is `times`. */
 export function leading(d: Drawn): number {
   if (d.as === 'list') return d.amount;
+  // Seven and a bit months of saving are eight months.
+  if (d.as === 'sum') return d.unit ? Math.ceil(d.value) : Math.round(d.value);
   if (d.as !== 'versus') return sizeOf(d, d.show);
   const [a, b] = d.slices.map((x) => sizeOf(x, d.show));
   return d.whole && a !== b ? Math.abs(a - b) : a;
@@ -237,6 +248,27 @@ function total({ of, show }: Extract<Look, { as: 'total' }>, rows: Entry[], l: L
   return { as: 'total', of, ...(show && { show }), ...size, ...(top && { top: top.s.id }), ...(before && { by: sizeOf(size, show) - sizeOf({ amount: sum(before), count: before.length }, show) }) };
 }
 
+function sumUp({ of = { period: 'this_month' }, sum: asked, title, unit }: Extract<Look, { as: 'sum' }>, l: Ledger, now: Date): Drawn | undefined {
+  const rows = slotsIn(asked).some((s) => s === 'total' || s === 'count') ? paymentsFor(of, l, range(of.period, of.span, now)) : [];
+  const [amount, count] = [sum(rows), rows.length];
+  const budget = l.categories.find((c) => c.id === of.budget);
+  const goal = hasGoal(l.goal) ? goalState(l.goal, l.skips, now) : undefined;
+  const month = () => (budget ? categoryState(budget, l.spends, now) : monthState(l.categories, l.spends, now));
+  const valueOf = (slot: SumSlot): number | undefined => {
+    if (slot === 'total') return amount;
+    if (slot === 'count') return count;
+    if (slot === 'left') return Math.max(0, month().left);
+    if (slot === 'limit') return budget ? budget.limit : l.categories.reduce((n, c) => n + c.limit, 0);
+    if (slot === 'days.left') return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+    return !goal ? undefined : slot === 'goal' ? l.goal.target : slot === 'goal.left' ? goal.left : slot === 'goal.saved' ? goal.saved : Math.max(1, Math.round(goal.daysLeft / 30.4));
+  };
+  const value = workOut(asked, valueOf);
+  if (value === undefined) return undefined;
+  const plain = (n: number) => (n >= 400 ? rupees(n) : String(n));
+  const working = written(asked, (s) => (s === 'count' || s === 'days.left' || s === 'goal.months' ? String(valueOf(s)) : rupees(valueOf(s) ?? 0)), plain);
+  return { as: 'sum', of, sum: asked, title, ...(unit && { unit }), value, working, amount, count, ids: idsOf(rows) };
+}
+
 const latest = (a: Entry, b: Entry) => b.ts - a.ts;
 /** Works a look out from the payments. Undefined for a route, and for a stretch that has no month before it to stand beside. */
 export function draw(look: Look, l: Ledger, now: Date): Drawn | undefined {
@@ -246,6 +278,7 @@ export function draw(look: Look, l: Ledger, now: Date): Drawn | undefined {
     const rows = [...new Set(look.ids)].flatMap((id) => byId.get(id) ?? []).sort(latest);
     return { as: 'list', of: { period: 'this_month' }, order: 'latest', amount: sum(rows), ids: idsOf(rows), title: look.title };
   }
+  if (look.as === 'sum') return sumUp(look, l, now);
   const { of } = look;
   if (look.as === 'versus') return versus(look, l, now);
   const when = range(of.period, of.span, now);

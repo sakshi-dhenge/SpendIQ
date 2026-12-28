@@ -94,7 +94,7 @@ test('every kind of answer has a picture with all of its payments, and an empty 
     const placed = place(p, BOX);
     tidy(placed, BOX, name);
     const first = p.lanes[0].groups.flatMap((g) => g.marks.flatMap((m) => m.ids));
-    assert.deepEqual([...first].sort(), [...paymentsOf('of' in look ? look.of : all, month, NOW)].sort(), name);
+    assert.deepEqual([...first].sort(), [...paymentsOf('of' in look && look.of ? look.of : all, month, NOW)].sort(), name);
     assert.equal(idsIn(placed).length, sum(p.lanes.map((l) => sum(l.groups.map((g) => g.marks.length)))), name);
     assert.ok(lit(p).length, name);
     assert.equal(see(look, { ...month, spends: [] }), undefined, name);

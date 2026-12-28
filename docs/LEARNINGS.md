@@ -34,6 +34,7 @@ holds the reasons.
 | "Not a person's name. Something about money. Only English." | We offered women's names, then Hindi words. The voice is Savvy: an English word that says what she is good at. Ask what kind of name before offering a list. |
 | "Keep the mic open, and I press it again to shut it." | It stopped by itself after a short silence, so a pause to think cut people off. Now it stays open until the second tap, and "Tap when you’re done" stands over it. Only the card over another app still ends by itself, because it also opens by itself. |
 | "Is this using AI or what?" | Every typed question had been answered by the phone alone. AI was offered only on the microphone, so someone who typed was never asked and never got it. The first question of either kind now asks. |
+| "And if I want to split rapid with 3 of my friends": "this did not answer my query." | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). A shop they misspelt is found by its name in the month. |
 
 ## How we work
 
