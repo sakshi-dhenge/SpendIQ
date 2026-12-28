@@ -646,7 +646,9 @@ test('"how do I stop Netflix" leads to its own way out, and whether to stop it s
     assert.ok(card?.is === 'answer' && card.a.open?.startsWith('/repeats?of='), words);
     assert.match(turn.say, /649/);
   }
-  for (const words of ['Should I stop Netflix?', 'What if I stop Netflix?']) {
+  const { turn: unseen } = await ask('How do I cancel Spotify?', ctxOf({ ai: false, ledger: () => ({ ...l, spends: l.spends.filter((s) => !/spotify/i.test(s.merchant)) }) as World }));
+  assert.ok(unseen.cards[0]?.is === 'done' && unseen.cards[0].tap?.do === 'open' && unseen.cards[0].tap.url.startsWith('https://www.spotify.com/'));
+  for (const words of ['Should I stop Netflix?', 'What if I stop Netflix?', 'remind me to cancel Netflix on 8 January']) {
     const { turn } = await ask(words, ctxOf({ ai: false, ledger }));
     assert.ok(!turn.cards.some((c) => c.is === 'answer' && c.a.open?.startsWith('/repeats?of=')), words);
   }

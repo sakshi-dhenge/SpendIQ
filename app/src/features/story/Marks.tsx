@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { rupees } from '../../core/format.ts';
+import type { Notes } from '../../brain/story.ts';
 import { MOST, seat, TO_LABEL, type Placed, type PlacedMark } from '../../core/marks.ts';
 import { T } from '../../ui/kit.tsx';
 import { c } from '../../ui/tokens.ts';
@@ -93,16 +94,23 @@ function Layer({ i, side, layout: { w, h, cut, colour }, clock: { t, from, to, t
   );
 }
 
+/** The room the tallest payment's amount and name take beside it. */
+const NAMED = { least: 88, most: 160, high: 40 };
+
 /**
  * The payments of a month as blocks, from the first sentence of its story to the last. One clock moves them all on the UI
  * thread, by transforms, opacity and colour, and a new picture starts from wherever they are, so any movement can be cut short.
  */
-export function Marks({ at, placed, width, height, paint, said, still }: {
+export function Marks({ at, placed, width, height, paint, said, still, notes }: {
   /** Names the picture, so the blocks only move when it changes. */
   at: string; placed: Placed; width: number; height: number; paint: (m: PlacedMark) => Paint;
   /** The sentence over it. An amount it already says isn't written again. */
-  said: string; still: boolean;
+  said: string; still: boolean; notes?: Notes;
 }) {
+  const tallest = notes && placed.marks.find((m) => m.ids.includes(notes.top.id));
+  // Its name stands beside it, where the days next to it cost less. With no room there it is left out.
+  const room = tallest ? width - tallest.x - tallest.w - 8 : 0;
+  const beside = tallest && room >= NAMED.least && !placed.marks.some((m) => m !== tallest && m.x + m.w > tallest.x && m.x < tallest.x + tallest.w + 8 + NAMED.most && m.y < tallest.y + NAMED.high) ? tallest : undefined;
   const [scene, setScene] = useState(EMPTY);
   const key = `${at} ${width} ${height}`;
   if (scene.key !== key) setScene(nextOf(scene, key, placed, paint));
@@ -130,6 +138,13 @@ export function Marks({ at, placed, width, height, paint, said, still }: {
       <Animated.View key={n} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, words]}>
         {/* Only one payment's own amount is written. A block of several would read as a total. */}
         {placed.marks.map((m) => (m.written && m.ids.length === 1 && !said.includes(rupees(m.size)) ? <T key={m.ids[0]} size="tiny" w="s" numberOfLines={1} style={{ position: 'absolute', top: m.y - 18, ...(m.x > width - 64 ? { right: width - m.x - m.w } : { left: m.x }) }}>{rupees(m.size)}</T> : null))}
+        {notes && beside ? (
+          <View style={{ position: 'absolute', left: beside.x + beside.w + 8, top: beside.y - 2, maxWidth: Math.min(room, NAMED.most) }}>
+            <T size="small" w="s" numberOfLines={1}>{notes.top.amount}</T>
+            <T size="tiny" color={c.onSky} numberOfLines={1}>{notes.top.name}</T>
+          </View>
+        ) : null}
+        {notes?.ends.map((day, i) => <T key={day} size="small" w="m" color={c.onSky} style={{ position: 'absolute', top: placed.height + TO_LABEL, ...(i ? { right: 0 } : { left: 0 }) }}>{day}</T>)}
         {placed.sides.map((s) => { const [name, amount] = s.text.split('\n'); return (
           <View key={s.text} style={{ position: 'absolute', left: 0, top: s.y - 20 }}>
             <T size="tiny" w="m" color={c.onSky} numberOfLines={1}>{name}</T>

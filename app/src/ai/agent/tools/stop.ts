@@ -10,8 +10,8 @@ import type { Read } from '../phone.ts';
 /** "How do I stop Netflix?" The way out of a regular charge is a page of the app already, so the answer goes there. */
 
 const STOP = /\b(?:cancel|stop|end|unsubscribe|get rid of)\b|\bband\b|\bradd\b|बंद|रद्द/i;
-/** A wish to know what it would do, or whether to, is another question. */
-const THINKS = /\bif\b|\bshould\b|\bwhat happens\b|\bagar\b|\bjar\b|\bsave\b|अगर|जर |चाहिए|बचेग|वाचेल|पाहिजे/i;
+/** What it would do, whether to, and a reminder to do it later are other questions. */
+const THINKS = /\bremind\w*|\byaad\b|याद|आठवण|\bif\b|\bshould\b|\bwhat happens\b|\bagar\b|\bjar\b|\bsave\b|अगर|जर |चाहिए|बचेग|वाचेल|पाहिजे/i;
 
 const named = (heard: string, u: Upcoming) => {
   const said = ` ${plain(heard)} `;
@@ -23,7 +23,18 @@ const named = (heard: string, u: Upcoming) => {
 export function stopIn(heard: string, l: World, now: Date): Read | undefined {
   if (!STOP.test(heard) || THINKS.test(heard)) return undefined;
   const u = running(l.spends, now, l.choices).find((x) => canStop(x, l.profile.rent) && named(heard, x));
-  if (!u) return undefined;
+  if (!u) {
+    // Paid some other way, or by somebody else, it can still be cancelled in the same place.
+    const service = serviceFor(brandIn(heard) ?? plain(heard));
+    return service && !service.store ? { name: 'look', args: { as: 'repeats', period: 'this_month' }, run: async ({ id, lang }) => {
+      const say = agentCopy[lang];
+      return {
+        text: `No regular payment to ${service.name} was seen, so say that. Its own cancel page is ready under your words, and one tap opens it. Nothing is cancelled yet.`,
+        card: { id, is: 'done', line: say.stop.page(service.name), tap: { do: 'open', url: service.cancel, label: say.stop.go(service.name) } },
+        say: say.stop.unseen(service.name),
+      };
+    } } : undefined;
+  }
   return {
     name: 'look', args: { as: 'repeats', period: 'this_month' }, run: async ({ id, lang }) => {
       const service = serviceFor(u.merchant);

@@ -192,7 +192,7 @@ export default function StoryPage() {
               <Rise key={i} still={still}><T size={fitsLarge ? 'title' : 'h1'} w="m" accessibilityRole="header" words={wordsOf(line)} /></Rise>
             </View>
             <View pointerEvents="none" style={{ position: 'absolute', left: TEXT, top: marksTop }}>
-              {paint && placed[i] ? <Marks at={`${i}`} placed={placed[i]} width={width} height={high} paint={paint} said={line} still={still} /> : null}
+              {paint && placed[i] ? <Marks at={`${i}`} placed={placed[i]} width={width} height={high} paint={paint} said={line} still={still} notes={parts[i].notes} /> : null}
             </View>
             {act ? (
               <View pointerEvents="box-none" style={{ position: 'absolute', left: TEXT - 4, right: TEXT - 4, bottom: Math.max(inset.bottom, 12) }}>

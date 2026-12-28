@@ -1,6 +1,6 @@
 import { bookOf, isSpent, monthOf } from '../core/book.ts';
 import { asOf } from '../core/days.ts';
-import { monthName, monthShort, rupees } from '../core/format.ts';
+import { monthName, monthShort, rupees, shortDate } from '../core/format.ts';
 import { moversOf, paymentsOf, pictureOf, wide, type Group, type Names, type Picture, type Tone } from '../core/marks.ts';
 import { daysCloser, hasGoal } from '../core/money.ts';
 import { stoodOut } from '../core/months.ts';
@@ -8,6 +8,7 @@ import { running } from '../core/repeats.ts';
 import { draw, REST, type Drawn } from '../core/screen.ts';
 import type { Lang } from '../core/types.ts';
 import { insightWords } from '../i18n/insights.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { partName } from '../i18n/screen.ts';
 import { storyCopy } from '../i18n/story.ts';
 import { wayWords } from '../i18n/ways.ts';
@@ -34,7 +35,10 @@ export type Part = {
   picture: Picture;
   /** The change it proposes, on the last part. */
   way?: Way;
+  notes?: Notes;
 };
+/** What makes a month of bare marks readable: its first and last day, and what the tallest one was. */
+export type Notes = { ends: [string, string]; top: { id: string; amount: string; name: string } };
 export type Story = { back: number; /** A moment in the month it tells. */ at: Date; parts: Part[] };
 
 /** With fewer payments there is no month to tell. */
@@ -106,7 +110,11 @@ export function storyOf(l: Ledger, now: Date, back: number, lang: Lang): Story |
   const all = paymentsOf(money, l, at);
   const first = look(total);
   if (!first) return undefined;
-  parts.push({ is: 'all', line: say.all(month, total.count, total.amount, !back), picture: first });
+  const inTime = [...all].sort((a, b) => of.time(a) - of.time(b));
+  const top = byId.get([...all].sort((a, b) => of.amount(b) - of.amount(a))[0])!;
+  const day = (id: string) => shortDate(new Date(of.time(id)), lang);
+  const notes: Notes = { ends: [day(inTime[0]), day(inTime.at(-1)!)], top: { id: top.s.id, amount: rupees(top.s.amount), name: payeeName(top.name, lang) } };
+  parts.push({ is: 'all', line: say.all(month, total.count, total.amount, !back), picture: first, notes });
 
   // The sentence names exactly the parts the picture shows: three when their names are short, and fewer when
   // their payments couldn't be told apart. What nobody could place has no name worth saying, however large it is, so it stands
