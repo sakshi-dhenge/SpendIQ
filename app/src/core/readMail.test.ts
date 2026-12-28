@@ -5,7 +5,7 @@ import { spendFromMessage, type Message } from './bankMessages.ts';
 import { sampleBox } from './mailSample.ts';
 import { importMail } from './messageImport.ts';
 import { fromMail, mergeSpends, onlyMail } from './money.ts';
-import { FIRST_MAIL_DAYS, MailError, mailSince, readMail, type Mailbox, type Opened } from './readMail.ts';
+import { FIRST_MAIL_DAYS, MailError, mailSince, readMail, troubleOf, type Mailbox, type Opened } from './readMail.ts';
 import { DEMO_NOW, seedSpends, seedTold } from './seed.ts';
 import { paidOf } from './share.ts';
 import type { Spend, Told } from './types.ts';
@@ -104,4 +104,10 @@ test('the sample inbox adds the three small payments, counts nothing twice and r
   assert.equal(spends.length, seedSpends.length + 3);
   const after = accountsNow(told, spends, now);
   assert.deepEqual([after.inBank, after.onCards, after.next], [before.inBank, before.onCards, before.next]);
+});
+
+test('whatever Google answers, there is a reason to show', () => {
+  const said = (code: string) => troubleOf(Object.assign(new Error('Google could not open Gmail'), { code }));
+  assert.deepEqual([said('MAIL_10'), said('MAIL_8_28444'), said('MAIL_16_28433')].map((x) => [x.why, x.code]), [['setup', '10'], ['setup', '8 28444'], ['closed', '16 28433']]);
+  assert.deepEqual([said('MAIL_7'), troubleOf(new MailError(403)), troubleOf(new TypeError('Network request failed'))].map((x) => [x.why, x.code]), [['other', '7'], ['other', '403'], ['other', '']]);
 });

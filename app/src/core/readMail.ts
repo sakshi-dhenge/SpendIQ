@@ -10,6 +10,14 @@ export class MailError extends Error {
   readonly status: number;
   constructor(status: number) { super(`Gmail said ${status}`); this.status = status; }
 }
+/** Why Gmail didn't open: they closed Google's screen, Google doesn't know this build, or anything else. The number is Google's own. */
+export type Trouble = { why: 'closed' | 'setup' | 'other'; code: string };
+export function troubleOf(e: unknown): Trouble {
+  if (e instanceof MailError) return { why: 'other', code: String(e.status) };
+  const [, status = '', detail = ''] = /^MAIL_(\d+)(?:_(\d+))?$/.exec(String((e as { code?: unknown } | null)?.code)) ?? [];
+  const code = [status, detail].filter(Boolean).join(' ');
+  return { why: status === '10' || detail === '28444' ? 'setup' : status === '16' ? 'closed' : 'other', code };
+}
 
 const DAY = 86_400_000;
 /** This month and the bill before it. Texts already cover three months. */

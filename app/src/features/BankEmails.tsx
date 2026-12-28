@@ -16,7 +16,7 @@ export function BankEmails({ first }: { first?: boolean }) {
   const { lang } = useCopy();
   const say = mailCopy[lang];
   if (!canReadMail(demo)) return null;
-  const note = !m.account ? say.row.off : m.lapsed ? say.row.lapsed : m.busy ? say.row.reading : m.failed ? say.row.failed : say.row.on(clock(new Date(m.readAt), lang));
+  const note = !m.account ? say.row.off : m.lapsed ? say.row.lapsed : m.busy ? say.row.reading : m.trouble ? say.row.failed : say.row.on(clock(new Date(m.readAt), lang));
   return <Row first={first} icon="mail" title={say.title} note={note} label={`${say.title}. ${note}`} onPress={open} />;
 }
 

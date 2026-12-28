@@ -8,6 +8,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
@@ -20,7 +22,7 @@ private val READ_MAIL = listOf(Scope("https://www.googleapis.com/auth/gmail.read
 internal class MailAccess {
   private var waiting: Promise? = null
 
-  /** Resolves to null when the person has to say yes and `ask` is false, or when they close Google's screens. */
+  /** Resolves to null when the person has to say yes and `ask` is false. */
   fun token(activity: Activity, account: String?, ask: Boolean, promise: Promise) {
     val request = AuthorizationRequest.builder().setRequestedScopes(READ_MAIL)
       .apply { account?.let { setAccount(Account(it, GOOGLE)) } }.build()
@@ -45,8 +47,10 @@ internal class MailAccess {
     if (code != ASK_MAIL) return
     val promise = waiting ?: return
     waiting = null
-    // Closing Google's screens throws too. That is an answer and not a fault.
-    promise.resolve(runCatching { Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data).accessToken }.getOrNull())
+    // Going back brings nothing with it, which Google's reader would call a fault of its own.
+    if (data == null) return promise.reject(CodedException("MAIL_${CommonStatusCodes.CANCELED}", "Google's screen was closed", null))
+    runCatching { Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data).accessToken }
+      .onSuccess { promise.resolve(it) }.onFailure { promise.reject(failed(it)) }
   }
 
   fun forget(context: Context, token: String, promise: Promise) {
@@ -60,5 +64,10 @@ internal class MailAccess {
       .addOnSuccessListener { promise.resolve(null) }.addOnFailureListener { promise.reject(failed(it)) }
   }
 
-  private fun failed(e: Throwable) = CodedException("MAIL", "Google could not open Gmail: ${e.javaClass.simpleName}", null)
+  /** Only Google's numbers go on, such as MAIL_10_28444. Its words can name the account. */
+  private fun failed(e: Throwable): CodedException {
+    val status = (e as? ApiException)?.statusCode ?: 0
+    val detail = Regex("\\[(\\d+)]").find(e.message.orEmpty())?.let { "_${it.groupValues[1]}" }.orEmpty()
+    return CodedException("MAIL_$status$detail", "Google could not open Gmail", null)
+  }
 }

@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { sampleBox } from '../core/mailSample.ts';
 import { importMail } from '../core/messageImport.ts';
 import { onlyMail } from '../core/money.ts';
-import { MailError, mailSince, readMail, type Mailbox } from '../core/readMail.ts';
+import { MailError, mailSince, readMail, troubleOf, type Mailbox, type Trouble } from '../core/readMail.ts';
 import { bankFrom } from '../core/banks.ts';
 import { guard } from '../guard';
 import { gmail } from '../services/gmail.ts';
@@ -32,8 +32,8 @@ type State = Data & {
   busy: boolean;
   /** Payments the last visit added that nothing else had told. */
   added: number;
-  failed: boolean;
-  /** Opens Google's own screens, and reads. False when they closed them. */
+  trouble?: Trouble;
+  /** Opens Google's own screens, and reads. False when that didn't work, and `trouble` says why. */
   connect(): Promise<boolean>;
   read(): Promise<void>;
   decline(): void;
@@ -63,7 +63,7 @@ export const useMail = create<State>()(
       async function open(ask: boolean): Promise<boolean> {
         const mine = ++visit;
         const allowed = () => mine === visit;
-        set({ busy: true, failed: false, added: 0 });
+        set({ busy: true, trouble: undefined, added: 0 });
         const had = new Set(useStore.getState().spends.map((s) => s.id));
         try {
           for (let again = false; ; again = true) {
@@ -92,17 +92,18 @@ export const useMail = create<State>()(
               key = undefined;
             }
           }
-        } catch {
-          // The error is left out on purpose, so nothing from an email can reach the log.
-          console.warn('Bank emails could not be read');
-          if (allowed()) set({ failed: true });
+        } catch (e) {
+          // Only the number is kept, so nothing from an email can reach the log.
+          const trouble = troubleOf(e);
+          console.warn(`Bank emails could not be read: ${trouble.why} ${trouble.code}`);
+          if (allowed()) set({ trouble });
           return false;
         } finally {
           if (allowed()) set({ busy: false });
         }
       }
       return {
-        ...empty, busy: false, added: 0, failed: false,
+        ...empty, busy: false, added: 0,
         connect: () => open(true),
         read: async () => { if (get().account && !get().busy) await open(false); },
         decline: () => set({ declined: true }),
@@ -112,7 +113,7 @@ export const useMail = create<State>()(
           const held = key;
           key = undefined;
           // They have seen what it does, so it isn't offered on Home again.
-          set({ ...empty, declined: true, busy: false, added: 0, failed: false });
+          set({ ...empty, declined: true, busy: false, added: 0, trouble: undefined });
           const { demo } = useStore.getState();
           if (account && !demo) void (async () => { if (held) await guard.clearMailToken?.(held); await guard.revokeMail?.(account); })().catch(() => console.warn('Google was not told'));
           if (!remove) return 0;
@@ -133,7 +134,7 @@ export function startMail() {
   // The sample's inbox and their own never meet.
   useStore.subscribe((a, b) => {
     if (!useStore.persist.hasHydrated() || !useMail.persist.hasHydrated()) return;
-    if (sampleRestarted(a, b) || a.demo !== b.demo) { visit++; key = undefined; useMail.setState({ ...empty, busy: false, added: 0, failed: false }); }
+    if (sampleRestarted(a, b) || a.demo !== b.demo) { visit++; key = undefined; useMail.setState({ ...empty, busy: false, added: 0, trouble: undefined }); }
   });
   useStore.persist.onFinishHydration(check);
   useMail.persist.onFinishHydration(check);
