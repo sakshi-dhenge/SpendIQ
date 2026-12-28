@@ -10,8 +10,8 @@ export const digits = (s: string) => s.replace(/[०-९]/g, (d) => String(d.cha
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
 /** One spelling for a whole sentence: "ख़र्च" is "खर्च", and "१२" is 12. */
 export const spelled = (said: string) => plain(digits(said));
-/** The words of a sentence in one spelling, with "1,200" kept as one number. */
-export const wordsOf = (said: string) => spelled(said).replace(/(\d),(?=\d)/g, '$1').split(/[^\p{L}\p{M}\d₹.]+/u).map((w) => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
+/** The words of a sentence in one spelling, with "1,200" kept as one number, and a hidden name such as "person_1" as one word. */
+export const wordsOf = (said: string) => spelled(said).replace(/(\d),(?=\d)/g, '$1').split(/[^\p{L}\p{M}\d₹._]+/u).map((w) => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
 /** Sunday first. A Hindi or Marathi day keeps its start whatever ending it takes: "शनिवारी", "शनिवारच्या". */
 const WEEKDAYS = [
   /^(sun(day)?|ravivar|raviwar|itvaar|itwar|रविवार.*|इतवार|संडे)$/, /^(mon(day)?|somvar|somwar|सोमवार.*|मंडे)$/, /^(tue(s|sday)?|mangalvar|mangalwar|मंगलवार|मंगळवार.*|ट्यूसडे|ट्युजडे)$/,

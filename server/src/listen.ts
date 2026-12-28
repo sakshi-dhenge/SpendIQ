@@ -2,7 +2,7 @@ import { upgradeWebSocket } from '@hono/node-server';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { AppOptions } from './app.ts';
 
-const REALTIME = 'wss://api.sarvam.ai/speech-to-text-realtime/ws';
+export const realtime = (base = 'https://api.sarvam.ai') => base.replace(/^http/, 'ws') + '/speech-to-text-realtime/ws';
 const MAX_FRAME = 16_000; // 500 ms at 16 kHz, signed 16-bit mono.
 const MAX_AUDIO = 30 * 16_000 * 2;
 const END = '{"event":"end"}';
@@ -10,10 +10,10 @@ const END = '{"event":"end"}';
 export const sockets = () => ({ server: new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME, perMessageDeflate: false }) });
 
 /** Node only. The phone sends binary PCM followed by end. Keep reading through the last final until session.end. */
-export function listen(key: string, endpoint = REALTIME): NonNullable<AppOptions['listen']> {
-  return (c, language) => {
+export function listen(key: string, endpoint = realtime()): NonNullable<AppOptions['listen']> {
+  return (c, language, terms) => {
     const url = new URL(endpoint);
-    url.search = new URLSearchParams({ language_code: language, model: 'saaras:v4', mode: 'transcribe',
+    url.search = new URLSearchParams({ language_code: language, model: 'saaras:v4', mode: 'codemix', ...(terms && { keyterms: JSON.stringify(terms) }),
       stream_type: 'fast', encoding: 'linear16', sample_rate: '16000' }).toString();
     let upstream: WebSocket | undefined;
     let timer: ReturnType<typeof setTimeout>;
@@ -35,7 +35,7 @@ export function listen(key: string, endpoint = REALTIME): NonNullable<AppOptions
           phone.close(code);
         };
         timer = setTimeout(() => close(1008), 30_000);
-        const ws = upstream = new WebSocket(url, { headers: { 'api-subscription-key': key },
+        const ws = upstream = new WebSocket(url, { headers: key ? { 'api-subscription-key': key } : {},
           handshakeTimeout: 5_000, maxPayload: 64_000, perMessageDeflate: false });
         ws.on('error', () => close(1011));
         ws.on('close', () => close(1011));

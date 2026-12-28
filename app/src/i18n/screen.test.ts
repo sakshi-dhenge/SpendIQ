@@ -4,7 +4,7 @@ import { draw, type By, type Look, type Money } from '../core/screen.ts';
 import { DEMO_NOW, seedCategories as categories, seedGoal, seedSkips, seedSpends } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import type { Lang } from '../core/types.ts';
-import { partName, spokenRupees, wordsFor } from './screen.ts';
+import { leadingText, partName, spokenRupees, wordsFor } from './screen.ts';
 
 const NOW = new Date(DEMO_NOW);
 const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
@@ -49,8 +49,11 @@ test('a month that was only partly seen is not compared, and it says why', () =>
 
 test('every look has words in every language, with no minus sign, and the voice names no shop and no exact amount', () => {
   const all: Money = { period: 'this_month' };
-  const of: Money[] = [all, food, { ...all, budget: 'shopping' }, { ...all, period: 'last_month' }, { ...all, period: 'today' }, { ...all, names: ['Swiggy'] }, { ...food, without: ['Zomato'] }, { ...all, above: 500 }, { ...all, names: ['petrol'] }, { ...all, span: { from: '2026-11-01', to: '2026-11-30' } }];
-  const looks = of.flatMap((x): Look[] => [{ as: 'total', of: x }, ...(['budget', 'place', 'day', 'weekday', 'hour'] as By[]).map((by) => ({ as: 'split' as const, of: x, by })), { as: 'versus', of: x, than }, { as: 'list', of: x, order: 'largest' }, { as: 'list', of: x, order: 'latest' }]);
+  const of: Money[] = [{ ...all, time: 'night' }, { ...food, days: 'weekends' }, { ...all, days: 'weekdays', time: 'morning' }, all, food, { ...all, budget: 'shopping' }, { ...all, period: 'last_month' }, { ...all, period: 'today' }, { ...all, names: ['Swiggy'] }, { ...food, without: ['Zomato'] }, { ...all, above: 500 }, { ...all, names: ['petrol'] }, { ...all, span: { from: '2026-11-01', to: '2026-11-30' } }];
+  const pairs: [Money, Money][] = [[{ ...all, names: ['Swiggy'] }, { ...all, names: ['Zomato'] }], [food, { ...all, budget: 'shopping' }], [{ ...food, days: 'weekdays' }, { ...food, days: 'weekends' }], [all, { ...all, span: { from: '2026-10-01', to: '2026-10-31' } }], [{ ...all, time: 'morning' }, all]];
+  const shows = [{}, { show: 'times' as const }];
+  const looks = of.flatMap((x): Look[] => [...shows.slice(1).flatMap((show): Look[] => [{ as: 'total', of: x, ...show }, { as: 'versus', of: x, than, ...show }, ...(['budget', 'place', 'day', 'weekday', 'hour'] as By[]).map((by) => ({ as: 'split' as const, of: x, by, ...show }))]), { as: 'total', of: x }, ...(['budget', 'place', 'day', 'weekday', 'hour'] as By[]).map((by) => ({ as: 'split' as const, of: x, by })), { as: 'versus', of: x, than }, { as: 'list', of: x, order: 'largest' }, { as: 'list', of: x, order: 'latest' }]);
+  for (const [a, b] of pairs) for (const show of shows) looks.push({ as: 'versus', of: a, than: b, ...show });
   const shops = [...new Set(ledger.spends.map((s) => s.merchant))].filter((m) => m !== 'Metro');
   for (const look of looks) {
     const d = draw(look, ledger, NOW);
@@ -63,4 +66,23 @@ test('every look has words in every language, with no minus sign, and the voice 
       if (lang !== 'en-IN') { assert.doesNotMatch(w.spoken, /[A-Za-z]/); assert.doesNotMatch([w.lead, w.note].join(' ').replace(new RegExp([...shops, 'Metro', 'petrol', 'Phone cover', 'Kurta'].join('|'), 'gi'), ''), /[A-Za-z]/); }
     }
   }
+});
+
+test('a comparison says only what differs, and names both sides with their amounts', () => {
+  const all: Money = { period: 'this_month' };
+  const look: Look = { as: 'versus', of: { ...food, days: 'weekdays' }, than: { ...food, days: 'weekends' } };
+  assert.deepEqual(LANGS.map((lang) => words(look, lang).lead), ['more on weekdays than on weekends, on food this month', 'वीकेंड से ज़्यादा कामकाजी दिनों में, इस महीने खाने पर', 'वीकेंडपेक्षा जास्त कामाच्या दिवसांत, या महिन्यात खाण्यावर']);
+  assert.deepEqual(words({ as: 'versus', of: { ...all, names: ['Swiggy'] }, than: { ...all, names: ['Zomato'] } }), {
+    lead: 'more on Swiggy than on Zomato, this month', note: 'On Swiggy: ₹1,831, 6 payments. On Zomato: ₹900, 4 payments.', spoken: 'The first one is more, by about nine hundred rupees.',
+  });
+});
+
+test('a count leads with payments, picked payments with their name, and a missing time is said', () => {
+  const swiggy = draw({ as: 'total', of: { period: 'this_month', names: ['Swiggy'] }, show: 'times' }, ledger, NOW)!;
+  assert.deepEqual(LANGS.map((lang) => leadingText(swiggy, lang)), ['6 payments', '6 पेमेंट', '6 पेमेंट']);
+  assert.equal(leadingText(draw({ as: 'total', of: food }, ledger, NOW)!, 'en-IN'), '₹5,160');
+  const ids = ledger.spends.filter((s) => s.merchant === 'Swiggy').slice(0, 2).map((s) => s.id);
+  assert.equal(words({ as: 'picked', title: 'Late dinners', ids }).lead, 'Late dinners, 2 payments');
+  const l = { ...ledger, spends: [...ledger.spends, { ...ledger.spends[0], id: 'x', at: '2026-12-10T12:00:00', amount: 70 }] };
+  assert.match(words({ as: 'total', of: { period: 'this_month', time: 'night' } }, 'en-IN', l).note, /One payment came without a time, so it isn’t in this\.$/);
 });

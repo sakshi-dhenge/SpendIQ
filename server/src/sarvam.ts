@@ -1,16 +1,12 @@
 /** Sarvam's HTTP API, one method per product. Written from https://docs.sarvam.ai/llms.txt on 26 December 2026. */
 
 import { z } from 'zod';
+import { localAddress } from './settings.ts';
 import { ApiError } from './errors.ts';
 import type { Clip, Lang } from './provider.ts';
 
 const BASE = 'https://api.sarvam.ai';
 
-const dictated = z.object({
-  text: z.string().nullish(),
-  transcript: z.string().nullish(),
-  output: z.object({ text: z.string().nullable(), degraded: z.string().nullish() }).nullish(),
-});
 const transcribed = z.object({ transcript: z.string() });
 const chatted = z.object({
   choices: z.array(z.object({
@@ -33,7 +29,7 @@ type Chat = {
   [key: string]: unknown;
 };
 
-export type SarvamOptions = { fetch?: typeof fetch; wait?: (ms: number) => Promise<void> };
+export type SarvamOptions = { base?: string; fetch?: typeof fetch; wait?: (ms: number) => Promise<void> };
 
 const json = (body: unknown) => ({ body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
 
@@ -46,23 +42,20 @@ function form(fields: Record<string, string>, clip: Clip, filename: string): For
 
 export class Sarvam {
   readonly #key: string;
+  readonly #base: string;
   readonly #fetch: typeof fetch;
   readonly wait: (ms: number) => Promise<void>;
 
   constructor(key: string, options: SarvamOptions = {}) {
-    this.#key = key;
+    this.#base = localAddress(options.base) ?? BASE;
+    this.#key = this.#base === BASE ? key : '';
     // Workers reject the global fetch when it is called as a method of another object.
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init));
     this.wait = options.wait ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   }
 
-  dictate(clip: Clip, lang: Lang, outputRules: string, deadline: number) {
-    const body = form({ language_code: lang, output_rules: outputRules }, clip, 'clip');
-    return this.#json('/v2/dictate', { body, timeoutMs: 3_500, deadline }, dictated);
-  }
-
-  transcribe(clip: Clip, lang: Lang, deadline?: number) {
-    const body = form({ model: 'saaras:v4', mode: 'transcribe', language_code: lang }, clip, 'clip');
+  transcribe(clip: Clip, lang: Lang, deadline?: number, terms?: string[]) {
+    const body = form({ model: 'saaras:v4', mode: 'codemix', language_code: lang, ...(terms && { keyterms: JSON.stringify(terms) }) }, clip, 'clip');
     return this.#json('/speech-to-text', { body, timeoutMs: 12_000, deadline }, transcribed);
   }
 
@@ -80,8 +73,7 @@ export class Sarvam {
   async speak(text: string, lang: Lang, speaker: string): Promise<ReadableStream<Uint8Array>> {
     const request = {
       text, speaker, language_code: lang, model: 'bulbul:v4-flash', output_audio_codec: 'mp3', output_audio_bitrate: '64k',
-      // Reads ₹1,250 and dates aloud correctly.
-      enable_preprocessing: true,
+      enable_preprocessing: false,
     };
     return this.#call('/text-to-speech/stream', { ...json(request), timeoutMs: 8_000 }, async (r) => {
       if (!r.body) throw badReply();
@@ -124,9 +116,9 @@ export class Sarvam {
       const timer = setTimeout(() => abort.abort(), Math.min(call.timeoutMs, remaining));
       let failure: Failure;
       try {
-        const response = await this.#fetch(BASE + path, {
+        const response = await this.#fetch(this.#base + path, {
           method: call.method ?? 'POST',
-          headers: { ...call.headers, 'api-subscription-key': this.#key },
+          headers: { ...call.headers, ...(this.#key && { 'api-subscription-key': this.#key }) },
           body: call.body,
           signal: abort.signal,
           // Some Sarvam routes redirect to plain http, which would send the key unencrypted.

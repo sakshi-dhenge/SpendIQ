@@ -13,8 +13,9 @@ const STUB: Record<string, string> = {
 };
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
 const { useStore } = await import('./store.ts');
+const { useAI } = await import('./ai.ts');
 const { useTipStore } = await import('./tips.ts');
-while (![useStore, useTipStore].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
+while (![useStore, useAI, useTipStore].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 
 const s = () => useStore.getState();
 const tips = () => useTipStore.getState();
@@ -24,7 +25,7 @@ const real: Answer = { ways: [{ way: 'way_1', say: 'Take the metro.' }] };
 beforeEach(() => {
   s().leaveDemo();
   s().finishSetup(false);
-  tips().turn(false);
+  useAI.getState().notNow();
   server.sent = [];
   server.answer = async () => real;
 });
@@ -32,7 +33,7 @@ beforeEach(() => {
 test('nothing is sent until they turn it on, and the same note is sent once', async () => {
   await tips().ask(note());
   assert.equal(server.sent.length, 0);
-  tips().turn(true);
+  useAI.getState().turnOn();
   await Promise.all([tips().ask(note()), tips().ask(note())]);
   await tips().ask(note());
   assert.equal(server.sent.length, 1);
@@ -42,29 +43,29 @@ test('nothing is sent until they turn it on, and the same note is sent once', as
 });
 
 test('turning it off forgets the note, also one that is on its way', async () => {
-  tips().turn(true);
+  useAI.getState().turnOn();
   const going = tips().ask(note());
-  tips().turn(false);
+  useAI.getState().notNow();
   await going;
-  assert.deepEqual([tips().on, tips().last], [false, undefined]);
+  assert.deepEqual([useAI.getState().on, tips().last], [false, undefined]);
 });
 
 test('samples never show in their own month, and a yes in the sample month isn’t one here', async () => {
-  tips().turn(true);
+  useAI.getState().turnOn();
   server.answer = async () => ({ ...real, sample: true });
   await tips().ask(note());
   assert.equal(tips().last, undefined);
 
   s().resetDemo();
-  tips().turn(true);
+  useAI.getState().turnOn();
   await tips().ask(note());
   assert.equal(tips().last?.answer.sample, true);
   s().leaveDemo();
-  assert.deepEqual([tips().on, tips().last], [false, undefined]);
+  assert.deepEqual([useAI.getState().on, tips().last], [false, undefined]);
 });
 
 test('a failed call leaves the page as it is, and the next visit tries again', async () => {
-  tips().turn(true);
+  useAI.getState().turnOn();
   server.answer = async () => { throw new Error('offline'); };
   await tips().ask(note());
   assert.equal(tips().last, undefined);

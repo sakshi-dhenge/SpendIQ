@@ -1,3 +1,4 @@
+import type { Closer, Out, Picked, Question, Reply } from '../ai/wire.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import type { Answer, Sheet } from '../brain/forAI.ts';
 import type { Screen } from '../core/screen.ts';
@@ -47,27 +48,35 @@ export type Listening = {
 export type Asked = { heard: string; screen?: Screen; route: AskRoute; more?: AskRoute[] };
 
 /**
- * The server receives their words or upload, budget hints and the previous question's screen, never the ledger.
- * With permission it receives unplaced merchant names, and for tips a sheet without names, rupees or dates.
+ * Everything the app asks our server. Only `hear` takes a recording. What leaves the phone is made in `ai/outbound.ts`, which
+ * hides people in it, and an `Out` is something it already made.
  */
 export interface Coach {
   readonly mode: 'mock' | 'live';
+  /** True while another model plays Sarvam on a developer's computer. Then it is slow, and nothing may say Sarvam wrote it. */
+  standIn?(): boolean;
+  /** Writes a recording down. The words come back to the phone before anything else reads them. */
+  hear(clip: PickedFile, lang: Lang): Promise<string>;
   /** "Biryani, paanch sau" → item, amount, category. amount is 0 when none was said. */
-  understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Intent>;
-  /** Decides what was asked, up to three things in one go. The app answers from its own ledger. */
-  route(said: Said, lang: Lang, categories: CategoryHint[], last?: Screen): Promise<Asked>;
+  understand(words: string, lang: Lang, categories: CategoryHint[]): Promise<Intent>;
+  /** What to show for a question, and one sentence about it. The app works out the numbers from its own ledger. */
+  converse(question: Out<Question>, signal: AbortSignal): Promise<Reply>;
+  /** Picks the payments that answer it, when no look could. */
+  closer(rows: Out<Closer>, signal: AbortSignal): Promise<Picked>;
   /** After ready, send 16 kHz mono PCM16. End drains the last words. Cancel discards them. */
   listen?(lang: Lang, events: Listening): { send(pcm: ArrayBuffer): void; end(): void; cancel(): void };
   /** Reads what they said to a setup question. The app checks it and works out the dates. */
-  answer(said: Said, lang: Lang, asked: 'goal' | 'money'): Promise<Answered>;
+  answer(words: string, lang: Lang, asked: 'goal' | 'money'): Promise<Answered>;
   /** Names only, never an amount, a date or a person. A name it can't tell is left out. */
-  places(names: string[]): Promise<PlaceMatch[]>;
+  places(names: Out<string>[]): Promise<PlaceMatch[]>;
   /** Which ways to save to start with, and a tip for each. The sheet is all it is told. */
-  advise(sheet: Sheet): Promise<Answer>;
+  advise(sheet: Out<Sheet>): Promise<Answer>;
   /** Looks up prices and reports each shop as it answers. It only reads: nothing is ordered or put in a cart. */
   shop(ask: ShopAsk, lang: Lang, facts: ShopFacts, onEvent?: (e: ShopEvent) => void): Promise<ShopResult>;
-  /** Speaks the line and resolves when playback ends. */
-  /** `here` keeps the words on the phone and uses its own voice, for a balance or a bill. */
+  /**
+   * Speaks the line and resolves when playback ends. `here` keeps the words on the phone and uses its own voice, for a balance
+   * or a bill. So does a line that names a person.
+   */
   speak(text: string, lang: Lang, here?: boolean): Promise<void>;
   hush(): void;
   /** `partial` means some pages couldn't be read, so the person should know spends may be missing. */

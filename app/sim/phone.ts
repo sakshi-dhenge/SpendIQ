@@ -50,13 +50,13 @@ registerHooks({
 const load = async (n: number) => {
   const get = <T>(path: string) => import(`../src/${path}?boot=${n}`) as Promise<T>;
   // The trailing import types keep each module's own types, though the address is made up at run time.
-  const [store, places, did, messages, first, look, route, ask, now, about, insights, accounts] = await Promise.all([
-    get<typeof import('../src/state/store.ts')>('state/store.ts'), get<typeof import('../src/state/places.ts')>('state/places.ts'), get<typeof import('../src/state/did.ts')>('state/did.ts'),
+  const [store, ai, places, did, messages, first, look, route, ask, now, about, insights, accounts] = await Promise.all([
+    get<typeof import('../src/state/store.ts')>('state/store.ts'), get<typeof import('../src/state/ai.ts')>('state/ai.ts'), get<typeof import('../src/state/places.ts')>('state/places.ts'), get<typeof import('../src/state/did.ts')>('state/did.ts'),
     get<typeof import('../src/guard/messages.ts')>('guard/messages.ts'), get<typeof import('../src/features/start/save.ts')>('features/start/save.ts'), get<typeof import('../src/core/messageImport.ts')>('core/messageImport.ts'),
     get<typeof import('../src/services/route.ts')>('services/route.ts'), get<typeof import('../src/core/ask.ts')>('core/ask.ts'), get<typeof import('../src/brain/now.ts')>('brain/now.ts'), get<typeof import('../src/state/about.ts')>('state/about.ts'),
     get<typeof import('../src/brain/insights/index.ts')>('brain/insights/index.ts'), get<typeof import('../src/core/accounts.ts')>('core/accounts.ts'),
   ]);
-  return { ...store, ...places, ...did, ...messages, ...first, ...look, ...route, ...ask, ...now, ...about, insightsOf: insights.insightsOf, accountsNow: accounts.accountsNow };
+  return { ...store, ...ai, ...places, ...did, ...messages, ...first, ...look, ...route, ...ask, ...now, ...about, insightsOf: insights.insightsOf, accountsNow: accounts.accountsNow };
 };
 export type App = Awaited<ReturnType<typeof load>>;
 
@@ -108,8 +108,10 @@ export class Phone {
       places: async (names) => { this.sent.push(...names); return this.hang === 'places' ? new Promise(() => {}) : sortPlaces(names); },
     };
     this.app = await load(n);
-    const { useStore, usePlaces, useAbout, useDid } = this.app;
-    while (![useStore, usePlaces, useAbout, useDid].every((s) => s.persist.hasHydrated())) await tick();
+    const { useStore, usePlaces, useAbout, useDid, useAI } = this.app;
+    while (![useStore, usePlaces, useAbout, useDid, useAI].every((s) => s.persist.hasHydrated())) await tick();
+    // Shops are sorted only for someone who agreed to AI.
+    useAI.getState().turnOn();
     this.app.startMessages();
     await this.idle();
   }

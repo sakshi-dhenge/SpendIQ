@@ -1,15 +1,19 @@
 import { fetch as streamed } from 'expo/fetch';
+import { newNames, unmask } from '../ai/names.ts';
+import { answerOut, clipOut, fileOut, jsonOut, mask, placesOut, purchaseOut, shopOut, termsOut, voiceOut } from '../ai/outbound.ts';
+import type { Out, Picked, Reply } from '../ai/wire.ts';
 import type { Answer } from '../brain/forAI.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
+import type { Ledger } from '../core/ask.ts';
 import type { ShopEvent, ShopResult } from '../core/shopping.ts';
 import type { Intent, Lang, Spend } from '../core/types.ts';
 import { playMp3, uploadPart } from '../voice/audio';
 import type { Playing } from '../voice/player.ts';
 import { phoneVoice } from './phoneVoice.ts';
-import { merchantName, type Asked, type CategoryHint, type Coach, type PlaceMatch, type Said } from './types.ts';
+import type { Coach, PlaceMatch } from './types.ts';
 
-/** Longer than the server's own limit of 16 seconds, with time to send the recording. */
-const HEAR_MS = 21_000;
+/** Longer than the server's own limit of 16 seconds, with time to send the recording, and enough for the stand-in used in development. */
+const HEAR_MS = 25_000;
 /** Understanding the words, then the slowest shop with its one retry. */
 const SHOP_MS = 20_000;
 /** Reading a long statement really takes this long. */
@@ -25,11 +29,19 @@ function inTwo(text: string): string[] {
   return m ? [m[1], m[2]] : [text];
 }
 
-/** Our server, which holds the Sarvam key. It gets what was said or uploaded, and a sheet with no names, rupees or dates. It never gets the ledger. */
-export function liveCoach(url: string, token?: string): Coach {
+/**
+ * Our server, which holds the Sarvam key. `post` takes only what `ai/outbound.ts` made. `ledger` is there to know who to hide
+ * in their words. Of it only the names of shops and budgets go with a recording, and only once they `agreed`.
+ */
+export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger, 'spends' | 'categories'> = () => ({ spends: [], categories: [] }), agreed = () => true): Coach {
+  const spends = () => ledger().spends;
+  const terms = () => termsOut(agreed() ? ledger() : { spends: [], categories: [] });
   /** The time limit covers reading the whole reply, not only its first byte. */
-  async function post<T>(path: string, body: FormData | string, ms: number, read: (r: Response) => Promise<T>, abort = new AbortController()): Promise<T> {
-    const timer = setTimeout(() => abort.abort(), ms);
+  async function post<T>(path: string, body: Out<FormData> | Out<string>, ms: number, read: (r: Response) => Promise<T>, { abort = new AbortController(), signal }: { abort?: AbortController; signal?: AbortSignal } = {}): Promise<T> {
+    const stop = () => abort.abort();
+    if (signal?.aborted) stop();
+    signal?.addEventListener('abort', stop);
+    const timer = setTimeout(stop, ms);
     try {
       const r = await fetch(url + path, {
         method: 'POST',
@@ -41,18 +53,14 @@ export function liveCoach(url: string, token?: string): Coach {
       return await read(r);
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
     }
   }
-
-  async function saidForm(said: Said, lang: Lang, rest: Record<string, string>) {
-    const form = new FormData();
-    if (said.kind === 'text') form.append('text', said.text);
-    else form.append('audio', await uploadPart(said.file));
-    form.append('lang', lang);
-    for (const [key, value] of Object.entries(rest)) form.append(key, value);
-    return form;
-  }
-  const hints = (cats: CategoryHint[]) => ({ categories: JSON.stringify(cats.map(({ id, name }) => ({ id, name }))) });
+  /** Their words with people hidden, and the names back in the reply. */
+  const hiding = (words: string) => {
+    const names = newNames();
+    return { text: mask(words, spends(), names), back: <T>(reply: T) => unmask(reply, names) };
+  };
 
   // Each new line, and each hush, ends whatever was being said or fetched before it.
   let turn = 0;
@@ -78,19 +86,18 @@ export function liveCoach(url: string, token?: string): Coach {
     cache.set(key, { at: now, value });
     return value;
   };
-  const routeCache = new Map<string, { at: number; value: Promise<Asked> }>();
   const understandCache = new Map<string, { at: number; value: Promise<Intent> }>();
   const shopCache = new Map<string, { at: number; value: Promise<{ events: ShopEvent[]; result: ShopResult }> }>();
   const voiceCache = new Map<string, Uint8Array>();
 
   /** Part of a line as an MP3. Nothing means the phone's own voice should say it. */
-  const voice = (text: string, lang: Lang, ms: number) => {
-    const key = `${lang}:${text}`;
+  const voice = (line: Out<{ text: string; lang: Lang }>, ms: number) => {
+    const key = `${line.lang}:${line.text}`;
     const hit = voiceCache.get(key);
     if (hit) return Promise.resolve(hit);
     const abort = new AbortController();
     fetching.push(abort);
-    return post('/v1/speak', JSON.stringify({ text, lang }), ms, async (r) => {
+    return post('/v1/speak', jsonOut(line), ms, async (r) => {
       if (r.status === 204) return undefined;
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes.length) {
@@ -98,12 +105,13 @@ export function liveCoach(url: string, token?: string): Coach {
         voiceCache.set(key, bytes);
       }
       return bytes;
-    }, abort).catch(() => undefined);
+    }, { abort }).catch(() => undefined);
   };
 
   return {
     mode: 'live',
     listen(lang, events) {
+      // Nothing of theirs goes in an address, because servers log those.
       const endpoint = url.replace(/^http/, 'ws') + '/v1/listen?lang=' + lang;
       // React Native accepts headers in the third argument. Never put the token in a URL.
       const NativeSocket = WebSocket as new (url: string, protocols?: string[], options?: { headers: Record<string, string> }) => WebSocket;
@@ -129,49 +137,45 @@ export function liveCoach(url: string, token?: string): Coach {
       socket.onclose = ({ code }) => finish(code === 1000);
       return { send: pcm => socket.send(pcm), end: () => socket.send('{"event":"end"}'), cancel: () => finish(false) };
     },
-    understand: async (said, lang, cats) => {
-      const run = async () => post('/v1/purchase', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Intent>);
-      if (said.kind !== 'text') return run();
-      const key = `${lang}:${said.text.trim()}:${hints(cats).categories}`;
-      return remember(understandCache, key, TEXT_TTL_MS, 24, run);
+    hear: async (clip, lang) => post('/v1/hear', clipOut(await uploadPart(clip), lang, terms()), HEAR_MS, async (r) => ((await r.json()) as { heard: string }).heard.trim()),
+    understand: async (words, lang, cats) => {
+      const { text, back } = hiding(words);
+      const key = JSON.stringify([lang, text, cats.map((c) => [c.id, c.name])]);
+      const read = await remember(understandCache, key, TEXT_TTL_MS, 24, () => post('/v1/purchase', purchaseOut(text, lang, cats), HEAR_MS, (r) => r.json() as Promise<Intent>));
+      return { ...back(read), heard: words };
     },
-    route: async (said, lang, cats, last) => {
-      const fields = { ...hints(cats), ...(last && { last: JSON.stringify(last) }) };
-      const run = async () => post('/v1/ask', await saidForm(said, lang, fields), HEAR_MS, (r) => r.json() as Promise<Asked>);
-      if (said.kind !== 'text') return run();
-      const key = JSON.stringify([lang, said.text.trim(), fields]);
-      return remember(routeCache, key, TEXT_TTL_MS, 24, run);
+    converse: (question, signal) => post('/v1/converse', jsonOut(question), HEAR_MS, (r) => r.json() as Promise<Reply>, { signal }),
+    closer: (rows, signal) => post('/v1/closer', jsonOut(rows), HEAR_MS, (r) => r.json() as Promise<Picked>, { signal }),
+    answer: async (words, lang, asked) => {
+      const { text, back } = hiding(words);
+      return { ...back(await post('/v1/answer', answerOut(text, lang, asked), HEAR_MS, (r) => r.json() as Promise<Answered>)), heard: words };
     },
-    answer: async (said, lang, asked) => post('/v1/answer', await saidForm(said, lang, { asked }), HEAR_MS, (r) => r.json() as Promise<Answered>),
     async places(names) {
-      const batch = [...new Set(names.filter(merchantName))];
-      if (!batch.length) return [];
-      return post('/v1/places', JSON.stringify({ names: batch }), HEAR_MS, async (r) => {
+      if (!names.length) return [];
+      return post('/v1/places', placesOut(names), HEAR_MS, async (r) => {
         const body = await r.json() as { places: PlaceMatch[] };
         if (!Array.isArray(body?.places)) throw new Error('Invalid places reply');
         return body.places;
       });
     },
-    advise: (sheet) => post('/v1/advise', JSON.stringify(sheet), HEAR_MS, (r) => r.json() as Promise<Answer>),
+    advise: (sheet) => post('/v1/advise', jsonOut(sheet), HEAR_MS, (r) => r.json() as Promise<Answer>),
     async shop(ask, lang, facts, onEvent) {
-      const payload = ask.kind === 'text' ? ask.text.trim() : JSON.stringify(ask.job, (k, v) => (k === 'assumedPack' ? undefined : v));
-      const key = `${ask.kind}:${lang}:${payload}:${JSON.stringify(facts)}`;
+      const names = newNames();
+      const body = shopOut(ask, lang, facts, spends(), names);
+      const tell = (e: ShopEvent) => onEvent?.(unmask(e, names));
+      const key = JSON.stringify([lang, ask.kind === 'text' ? mask(ask.text, spends(), names) : ask.job, facts]);
       const cached = shopCache.get(key);
       if (cached && Date.now() - cached.at < SHOP_TTL_MS) {
         const { events, result } = await cached.value;
-        events.forEach((e) => onEvent?.(e));
-        return result;
+        events.forEach(tell);
+        return unmask(result, names);
       }
       const events: ShopEvent[] = [];
       const run = async () => {
-        const form = new FormData();
-        form.append(ask.kind, payload);
-        form.append('lang', lang);
-        form.append('facts', JSON.stringify(facts));
         const abort = new AbortController();
         const timer = setTimeout(() => abort.abort(), SHOP_MS);
         try {
-          const r = await streamed(`${url}/v1/shop`, { method: 'POST', body: form, signal: abort.signal, headers: { Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : null) } });
+          const r = await streamed(`${url}/v1/shop`, { method: 'POST', body, signal: abort.signal, headers: { Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : null) } });
           if (!r.ok || !r.body) throw new Error(`/v1/shop ${r.status}`);
           const reader = r.body.getReader();
           const text = new TextDecoder();
@@ -186,7 +190,7 @@ export function liveCoach(url: string, token?: string): Coach {
               const event = JSON.parse(line) as ShopEvent;
               events.push(event);
               if (event.type === 'result') result = event.result;
-              onEvent?.(event);
+              tell(event);
             }
             if (done) break;
           }
@@ -196,14 +200,15 @@ export function liveCoach(url: string, token?: string): Coach {
           clearTimeout(timer);
         }
       };
-      return (await remember(shopCache, key, SHOP_TTL_MS, 12, run)).result;
+      return unmask((await remember(shopCache, key, SHOP_TTL_MS, 12, run)).result, names);
     },
     hush,
     async speak(text, lang, here) {
       hush();
-      if (here) return phoneVoice.speak(text, lang);
+      const lines = here ? [] : inTwo(text).map((part) => ({ part, line: voiceOut(part, lang, spends()) }));
+      if (!lines.length || lines.some((x) => !x.line)) return phoneVoice.speak(text, lang);
       const mine = turn;
-      const parts = inTwo(text).map((part, i) => ({ part, mp3: voice(part, lang, i ? REST_MS : VOICE_MS) }));
+      const parts = lines.map(({ part, line }, i) => ({ part, mp3: voice(line!, i ? REST_MS : VOICE_MS) }));
       for (const { part, mp3 } of parts) {
         const bytes = await mp3;
         if (mine !== turn) return;
@@ -220,11 +225,7 @@ export function liveCoach(url: string, token?: string): Coach {
       }
     },
     async readDocument(file, kind, cats) {
-      const form = await saidForm({ kind: 'text', text: '' }, 'en-IN', hints(cats));
-      form.delete('text');
-      form.append('file', await uploadPart(file));
-      form.append('kind', kind);
-      const r = await post('/v1/documents', form, READ_MS, (x) => x.json() as Promise<{ spends: Spend[]; partial?: boolean }>);
+      const r = await post('/v1/documents', fileOut(await uploadPart(file), kind, cats), READ_MS, (x) => x.json() as Promise<{ spends: Spend[]; partial?: boolean }>);
       return { spends: r.spends, partial: !!r.partial };
     },
   };

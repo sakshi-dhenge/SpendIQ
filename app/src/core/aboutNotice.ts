@@ -15,7 +15,7 @@ const SMALL = 200;
 
 const sum = (xs: { amount: number }[]) => xs.reduce((n, x) => n + x.amount, 0);
 /** Grows with each event that agrees and never reaches 1, which is kept for what the person said. */
-const sureFrom = (agree: number, disagree = 0) => (agree + 1) / (agree + disagree + 2);
+const sureFrom = (agree: number, disagree: number) => (agree + 1) / (agree + disagree + 2);
 
 /** The first seven days from each payday, once a whole pay cycle can be seen. */
 function afterPayday(spends: Spend[], payday: number | 'last' | undefined, now: Date): Noticed | undefined {
@@ -31,7 +31,7 @@ function afterPayday(spends: Spend[], payday: number | 'last' | undefined, now: 
   const week = cycle.filter((s) => new Date(s.at).getTime() < from.getTime() + 7 * DAY);
   const share = sum(week) / Math.max(1, sum(cycle));
   if (cycle.length < 12 || share < 0.4) return undefined;
-  return { key: 'habit', subject: 'after_payday', value: { amount: sum(week), share }, events: week.length, outOf: cycle.length, sure: sureFrom(week.length) };
+  return { key: 'habit', subject: 'after_payday', value: { amount: sum(week), share }, events: week.length, outOf: cycle.length, sure: sureFrom(week.length, cycle.length - week.length) };
 }
 
 /** Everything the phone can work out from the person's own payments and answers. */
@@ -51,7 +51,7 @@ export function noticedFrom({ spends, skips, categories, verdicts, payday }: See
       return (s as Skip).categoryId === t.categoryId;
     });
     out.push({
-      key: 'habit', subject: t.id, events: agree.length, outOf: all.length, sure: sureFrom(agree.length),
+      key: 'habit', subject: t.id, events: agree.length, outOf: all.length, sure: sureFrom(agree.length, all.length - agree.length),
       value: { amount: sum(agree), ...(t.share !== undefined && { share: t.share }), ...(t.hour !== undefined && { hour: t.hour }), ...(t.categoryId && { categoryId: t.categoryId }) },
     });
   }
@@ -62,7 +62,7 @@ export function noticedFrom({ spends, skips, categories, verdicts, payday }: See
   const month = within(recent, 30);
   const small = month.filter((s) => s.amount < SMALL);
   if (small.length >= 15 && sum(small) >= sum(month) * 0.1) {
-    out.push({ key: 'habit', subject: 'small_spends', value: { amount: sum(small) }, events: small.length, outOf: month.length, sure: sureFrom(small.length) });
+    out.push({ key: 'habit', subject: 'small_spends', value: { amount: sum(small) }, events: small.length, outOf: month.length, sure: sureFrom(small.length, month.length - small.length) });
   }
 
   const bySubject = new Map<string, Verdict[]>();

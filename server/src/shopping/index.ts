@@ -94,7 +94,7 @@ export async function shop(...[understood, facts, registry, emit = () => {}]: Pa
  * look real. Brands' own shops and official prices need no key.
  */
 export function sources(settings: Settings, charge: Charge): Source[] {
-  if (settings.mode !== 'live') return sampleSources();
+  if (settings.mode !== 'live' || settings.sarvamUrl) return sampleSources();
   const live: Source[] = [];
   const within = (most: number): Charge => {
     const allow = dailyLimit(most);

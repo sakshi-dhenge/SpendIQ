@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { ShopEvent, ShopJob, ShopResult } from '../../app/src/core/shopping.ts';
-import { clip, liveApp, makeApp, reply } from './helpers.ts';
+import { liveApp, makeApp, reply } from './helpers.ts';
 import { dailyLimit } from '../src/limit.ts';
 import { readSettings } from '../src/settings.ts';
 import { shop, sources } from '../src/shopping/index.ts';
@@ -71,24 +71,23 @@ test('no key gives only labelled samples and streams one event per shop before t
   assert.equal((await app.request(request({ text: demo, facts: '{"ledger":[]}' }))).status, 422);
 });
 
-test('audio goes to transcription, only words reach the model, facts are applied afterwards', async () => {
+test('only words reach the model, facts are applied afterwards', async () => {
   const heard = 'Find black running shoes under ₹4,000';
   const call = { name: 'find_product', arguments: JSON.stringify({ items: [{ product: 'shoes', modifiers: ['running'], colour: 'black' }] }) };
   const { app, sent } = liveApp({
-    '/speech-to-text': reply({ transcript: heard }),
     '/v2/chat/completions': reply({ choices: [{ message: { tool_calls: [{ function: call }] } }] }),
   });
-  const response = await app.request(request({ audio: clip(), facts: JSON.stringify({ size: '9', location }) }));
+  const response = await app.request(request({ text: heard, facts: JSON.stringify({ size: '9', location }) }));
   const result = await response.json() as ShopResult;
   assert.equal(result.job.items[0].size, '9');
   assert.equal(result.job.limit?.paise, 400000);
   assert.deepEqual([result.recommendation?.shop, result.recommendation?.total, result.recommendation?.lines[0].name], ['Decathlon', 159900, 'Black Running Shoes size 9']);
-  const body = await sent[1].json();
+  const body = await sent[0].json();
   assert.equal(body.model, 'sarvam-105b');
   assert.equal(body.tool_choice, 'required');
   assert.equal(body.messages[1].content, JSON.stringify(heard));
   assert.doesNotMatch(JSON.stringify(body), /12\.9021|77\.6639|"ledger"|"budget"/);
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
 });
 
 // GET /v1/search response fields from https://quickcommerceapi.com/llms-full.txt

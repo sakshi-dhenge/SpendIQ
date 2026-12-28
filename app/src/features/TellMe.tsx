@@ -7,7 +7,7 @@ import { factLine } from '../i18n/about.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { Strip } from '../moment/Strip.tsx';
 import { coach } from '../services/coach.ts';
-import type { Said } from '../services/types.ts';
+import type { PickedFile } from '../services/types.ts';
 import { useAbout } from '../state/about.ts';
 import { now, useStore } from '../state/store.ts';
 import { Button, Pair, T, typed, useReducedMotion } from '../ui/kit.tsx';
@@ -42,15 +42,15 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
     setStep({ s: 'noted', ids: told.map(idOf), before: { book: about.book, goal, profile } });
     onNoted(told.map(idOf));
   };
-  const hear = async (said: Said) => {
+  const hear = async (clip: PickedFile) => {
     const mine = ++turn.current;
     setStep({ s: 'think' });
-    const heard = await coach.route(said, lang, categories).then((r) => r.heard.trim(), () => '');
+    const heard = await coach.hear(clip, lang).catch(() => '');
     if (mine !== turn.current) return;
     if (heard) take(heard);
     else setStep({ s: 'type', note: t.silent });
   };
-  const ear = useListen((o) => (typeof o === 'object' ? void hear({ kind: 'audio', file: o.clip }) : setStep({ s: 'type', note: o === 'blocked' ? t.micOff : t.silent })));
+  const ear = useListen((o) => (typeof o === 'object' ? void hear(o.clip) : setStep({ s: 'type', note: o === 'blocked' ? t.micOff : t.silent })));
   const sample = t.sample.split(' ');
 
   useEffect(() => {

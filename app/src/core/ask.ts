@@ -44,6 +44,8 @@ export type AskRoute =
   | { kind: 'quiet'; about: string }
   /** "What did you do for me this week?" */
   | { kind: 'did' }
+  /** "What do you know about me?" */
+  | { kind: 'about' }
   /** `all` when they asked where everything went, and not what took the most. */
   | { kind: 'top_category'; all?: true }
   | { kind: 'today' }
@@ -60,7 +62,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   does?: { about: string; steps: Step[] };
   hush?: string;
   /** The page where they can do something about it. */
-  open?: '/repeats' | '/where' | '/ways' | '/money?of=bank';
+  open?: '/repeats' | '/where' | '/ways' | '/money?of=bank' | '/about';
   /** Said by the phone's own voice, so it is never sent to be read aloud. */
   here?: true;
   /** One line for each thing, when the answer is a list. */
@@ -314,6 +316,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       ? { headline: say.did.some(lines.length), after: '', fraction: 0, tone: 'plain', text: '', lines: lines.slice(0, 6) }
       : { headline: say.did.none, after: '', fraction: 0, tone: 'plain', text: say.did.noneText };
   }
+  if (route.kind === 'about') return { ...PLAIN, headline: t.about, open: '/about' };
   if (route.kind === 'quiet') {
     const c = l.categories.find((x) => x.id === route.about);
     const say = planCopy[lang];

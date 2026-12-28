@@ -1,15 +1,18 @@
-/** Calls each Sarvam product once with made-up input. Costs less than ₹1.50. Run: npm run smoke */
+/** Calls each Sarvam product once with made-up input. Run: npm run smoke */
+import { brief, sample } from '../evals/conversation.ts';
 import { LiveProvider, NO_THINKING } from '../src/live.ts';
 import type { Clip, Provider } from '../src/provider.ts';
 import { Sarvam } from '../src/sarvam.ts';
+import { localAddress } from '../src/settings.ts';
 
-const key = process.env.SARVAM_API_KEY?.trim();
-if (!key) {
+const base = localAddress(process.env.SARVAM_URL);
+const key = base ? '' : process.env.SARVAM_API_KEY?.trim() ?? '';
+if (!key && !base) {
   console.error('Set SARVAM_API_KEY in server/.env or the environment, then run this again.');
   process.exit(2);
 }
 
-const sarvam = new Sarvam(key);
+const sarvam = new Sarvam(key, { base });
 const provider: Provider = new LiveProvider(sarvam);
 const categories = [{ id: 'food', name: 'Food' }, { id: 'groceries', name: 'Groceries' }, { id: 'travel', name: 'Travel' }];
 let failures = 0;
@@ -62,17 +65,14 @@ function samplePdf(): Clip {
 }
 
 const said = await run('Bulbul v4 Flash (speech)', () => record('Chicken biryani, five hundred rupees.'), (r) => r.clip.data.length > 1000, (r) => `first sound after ${r.firstByteMs} ms, ${r.clip.data.length} bytes`);
-if (said) {
-  await run('Dictate (spoken purchase)', () => provider.understand(said.clip, 'en-IN', categories), (r) => r.amount === 500 && r.categoryId === 'food');
-  await run('Saaras v4 (speech to text)', () => sarvam.transcribe(said.clip, 'en-IN'), (r) => /biryani/i.test(r.transcript));
-}
+if (said) await run('Saaras v4 (hear)', () => provider.hear(said.clip, 'en-IN'), r => /biryani/i.test(r.heard));
 await run('Sarvam 105B (typed purchase)', async () => {
   // Hinglish the offline parser can't add up, so a right answer can only come from the model.
   return provider.understand('do plate momos dhai sau mein', 'hi-IN', categories);
 }, (r) => r.amount === 250 && r.categoryId === 'food');
 await run('Sarvam 105B (thinking is off)', async () => {
-  const reply = await fetch('https://api.sarvam.ai/v2/chat/completions', {
-    method: 'POST', headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
+  const reply = await fetch((base ?? 'https://api.sarvam.ai') + '/v2/chat/completions', {
+    method: 'POST', redirect: 'manual', headers: { ...(key && { 'api-subscription-key': key }), 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'sarvam-105b', reasoning_effort: NO_THINKING, max_tokens: 300, messages: [{ role: 'user', content: 'Is 750 more than 90 + 640? Yes or no.' }] }),
   });
   const { choices, usage } = await reply.json() as { choices?: { message: { reasoning_content?: string | null } }[]; usage?: object };
@@ -80,7 +80,9 @@ await run('Sarvam 105B (thinking is off)', async () => {
 }, (r) => r.status === 200 && !r.thought);
 await run('Sarvam 105B (setup answer)', () => provider.answer('फेब्रुवारीपर्यंत गोव्याला जायचंय, बावीस हजार', 'mr-IN', 'goal'),
   (r) => r.answer?.goal.name === 'गोवा' && r.answer.goal.amount === 22000 && r.answer.goal.month === 2);
-await run('Sarvam 105B (two questions)', () => provider.route('Khane pe aur kitna kharch kar sakta hoon, aur agla autopay kab hai?', 'hi-IN', categories), (r) => [r.route, ...r.more].map((x) => x.kind).sort().join() === 'category_left,next_debit');
+await run('Sarvam 105B (converse)', () => provider.converse({ heard: 'Break down food by place', lang: 'en-IN', brief }),
+  r => r.by === 'sarvam' && r.screen?.looks.some(l => l.as === 'split' && l.by === 'place' && l.of.budget === 'food') === true);
+await run('Sarvam 105B (closer)', () => provider.closer(sample), r => r.rows.length === 1 && r.rows[0] === 1);
 await run('Sarvam Prism (category)', () => sarvam.decide('Auto to the station', { q: { type: 'choice', criteria: { food: 'Food', travel: 'Travel' } } }), (r) => r.q?.choice === 'travel');
 await run('Document AI Extract (receipt)', () => provider.readDocument(samplePdf(), 'receipt', categories), (r) => r.spends[0]?.amount === 684 && r.spends[0].at.startsWith('2026-12-24'));
 

@@ -2,10 +2,10 @@ import type { AskRoute } from '../core/ask.ts';
 import { dayKey } from '../core/money.ts';
 import { isShopping, offlineJob } from '../core/shopJob.ts';
 import { looseKind } from '../core/things.ts';
-import { dayIn, digits, pastIn } from '../core/when.ts';
+import { dayIn, digits, pastIn, wordsOf } from '../core/when.ts';
 import { askedFor, GOAL } from './asked.ts';
 import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
-import { guessCategory, itemIn, readAmount } from './parse.ts';
+import { aboveIn, guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
 const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
@@ -23,6 +23,9 @@ const WHERE = /\bwhere\b.*\b(money|salary|it all|spend|spent)\b|\b(pais[ae]|sala
 const WHY = /\bwhy\b|\bkyu|\bkyo|क्यों|क्यूँ/;
 const AT_MOST = /\b(under|below|within|upto|up to|less than|andar|kam)\b|अंदर|से कम|पेक्षा कमी|पर्यंत|च्या आत/;
 const DID = /what (did|have) you (do|done)|\b(tumne|aapne) kya kiya|क्या[- ]?क्या किया|(तुमने|आपने) क्या किया|काय(काय)? केलं/;
+
+/** "What do you know about me?", "mere baare mein kya yaad hai?" */
+const ABOUT_ME = /\bwhat (do|did|have|all do) you (know|remember|learn\w*|notice\w*)( so far)? (about|of) me\b|\bmer[ei] ba+re? (mein|me|main)\b.*\b(yaad|pata|jaan\w*|maa?loom|sikha)\b|\b(yaad|pata|jaan\w*|maa?loom)\b.*\bmer[ei] ba+re? (mein|me|main)\b|मेरे बारे (में|मे).*(याद|पता|जान|मालूम|सीखा)|(याद|पता|जान|मालूम).*मेरे बारे (में|मे)|\bmajh?ya ?ba+dd?al\b.*\b(ma+hit\w*|ma+hiti|lakshat|kalal\w*)\b|माझ्या ?(बद्दल|विषयी).*(माहि|माही|लक्षात|कळल|कळलं)/;
 
 /** What it would cost, with the day left out so that "on the 28th" isn't read as a price. */
 const priceIn = (text: string) => readAmount(dayIn(text, new Date()).rest);
@@ -45,6 +48,7 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   const t = text.toLowerCase();
   const categoryId = guessCategory(t, cats);
   if (DID.test(t)) return { kind: 'did' };
+  if (ABOUT_ME.test(t)) return { kind: 'about' };
   if (DONT_STOP.test(t)) return { kind: 'unknown' };
   if (QUIET.test(t)) return categoryId ? { kind: 'quiet', about: categoryId } : GOAL.test(t) ? { kind: 'quiet', about: 'goal' } : { kind: 'unknown' };
   // Only a repeat charge can be cancelled, and its page is where that starts. "Cancel dinner" is something else.
@@ -78,13 +82,21 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
 const asked = (text: string, cats: CategoryHint[]): AskRoute =>
   !(priceIn(text) && (CAN_I.test(text.toLowerCase()) || (dayIn(text, new Date()).on && !AT_MOST.test(text.toLowerCase())))) && isShopping(text) ? { kind: 'shop' } : routeQuestion(text, cats);
 
+const PAYMENTS = /\b(payments?|transactions?|orders|spends|kharch\w*)\b|पेमेंट|व्यवहार|खर्च/;
+/** "Payments above 500" has an amount that nobody paid and nobody plans to. */
+function isLimit(text: string): boolean {
+  const { above, text: rest } = aboveIn(wordsOf(text).join(' '));
+  return !!above && !readAmount(rest) && PAYMENTS.test(rest) && !saysPaid(text) && !CAN_I.test(text.toLowerCase());
+}
+
 /** What they already paid for comes first, so "bread and milk 90" isn't taken for a shopping list. A thing no budget knows may be one: "iPhone 15". */
 function one(text: string, cats: CategoryHint[]): AskRoute {
   if (MOVE.test(text.toLowerCase()) && moveIn(text, cats)) return asked(text, cats);
   // "Tell me when it is under 2,000" has a price, and in Marathi even a word for "paid".
   if (offlineJob(text).kind === 'watch_price') return { kind: 'shop' };
-  const paid = paidIn(text, cats);
-  return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : asked(text, cats);
+  const limit = isLimit(text);
+  const paid = limit ? undefined : paidIn(text, cats);
+  return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : limit ? { kind: 'unknown' } : asked(text, cats);
 }
 
 /** What would change something although they said no to it. The server asks this about a model's answer too. */
@@ -96,7 +108,7 @@ export const MAX_ASKS = 3;
 export function routesOffline(heard: string, cats: CategoryHint[]): AskRoute[] {
   const text = digits(heard);
   const whole = one(text, cats);
-  if (whole.kind === 'log' || whole.kind === 'shop' || whole.kind === 'move' || whole.kind === 'quiet' || whole.kind === 'did') return [whole];
+  if (whole.kind === 'log' || whole.kind === 'shop' || whole.kind === 'move' || whole.kind === 'quiet' || whole.kind === 'did' || whole.kind === 'about') return [whole];
   const said = text.split(/[?।;.](?=\s|$)|,\s|\s(?:and|aur|और|आणि)\s/i).map((x) => x.trim()).filter(Boolean);
   const parts = said.map((x) => one(x, cats));
   // "How much on Uber and Ola?" is one question about two places.

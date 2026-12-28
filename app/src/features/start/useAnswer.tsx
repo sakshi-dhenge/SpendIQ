@@ -4,7 +4,7 @@ import { readReply, settle, type Heard } from '../../core/aboutAnswer.ts';
 import type { Lang } from '../../core/types.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { coach } from '../../services/coach.ts';
-import type { Said } from '../../services/types.ts';
+import type { PickedFile } from '../../services/types.ts';
 import { Pair, typed, Wide } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
 import { c, PAD, radius, RING, tall } from '../../ui/tokens.ts';
@@ -27,26 +27,28 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   useEffect(() => () => { turn.current++; }, []);
 
   const type = (note?: string) => { setDraft(''); setState({ s: 'type', note }); };
-  const say = async (said: Said) => {
+  const say = async (said: string | PickedFile) => {
     const mine = ++turn.current;
-    const words = said.kind === 'text' ? said.text.trim() : undefined;
-    const offline = words ? readReply(asked, words, new Date()) : undefined;
+    if (typeof said !== 'string') setState({ s: 'think' });
+    const words = typeof said === 'string' ? said.trim() : await coach.hear(said, lang).catch(() => '');
+    if (mine !== turn.current) return;
+    if (!words) return type(t.missed);
+    const offline = readReply(asked, words, new Date());
     // Words our own reader understood in full need no model.
-    if (!offline?.complete) {
+    if (!offline.complete) {
       setState({ s: 'think', words });
-      const answer = await coach.answer(said, lang, asked).catch(() => undefined);
+      const answer = await coach.answer(words, lang, asked).catch(() => undefined);
       if (mine !== turn.current) return;
-      if (!answer && !offline) return type(t.missed);
       setState({ s: 'rest' });
-      return heard.current(answer ? settle(asked, answer, new Date()) : offline!);
+      return heard.current(answer ? settle(asked, answer, new Date()) : offline);
     }
     setState({ s: 'rest' });
     heard.current(offline);
   };
-  const ear = useListen((o) => (typeof o === 'object' ? void say({ kind: 'audio', file: o.clip }) : type(o === 'blocked' ? t.micOff : t.missed)));
+  const ear = useListen((o) => (typeof o === 'object' ? void say(o.clip) : type(o === 'blocked' ? t.micOff : t.missed)));
   const rest = () => { turn.current++; ear.cancel(); setState({ s: 'rest' }); };
   const talk = () => { turn.current++; setState({ s: 'talk' }); void ear.start(); };
-  const send = () => (draft.trim() ? void say({ kind: 'text', text: draft }) : rest());
+  const send = () => (draft.trim() ? void say(draft) : rest());
 
   /** What the coach shows while they are answering, or nothing when it is the step's turn. */
   const card = (line: string | undefined, question: string, hint: string): { card: CoachView & { at: string }; actions?: React.ReactNode } | undefined => {

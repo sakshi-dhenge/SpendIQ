@@ -1,17 +1,10 @@
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { samplePlaces } from '../../app/src/services/types.ts';
-import { offlineAsk } from './screens.ts';
+import { offlineReply } from './conversation.ts';
 import { guessCategory, parsePurchase } from '../../app/src/services/parse.ts';
 import { sampleTips } from '../../app/src/services/sampleTips.ts';
 import { type Row, toSpend } from './documents.ts';
-import type { CategoryHint, DocumentKind, Provider, Topic, Understood } from './provider.ts';
-
-const SAMPLE_PURCHASE = 'Chicken biryani, five hundred rupees';
-const SAMPLE_QUESTION = 'What is left for food?';
-const SAMPLE_ANSWERS: Record<Topic, string> = {
-  goal: 'Goa with my college friends by February, around twenty-two thousand',
-  money: 'Salary on the 1st, rent eight thousand, and I send five thousand home',
-};
+import type { CategoryHint, DocumentKind, Provider, Understood } from './provider.ts';
 
 /**
  * Made-up. The hint picks the category and is never returned. The 23 December Uber is also in the app's demo month,
@@ -43,24 +36,17 @@ export const parsed = (text: string, categories: CategoryHint[]): Understood => 
 
 /** Offline and deterministic: the same input always gives the same answer. */
 export const mockProvider: Provider = {
-  understand: async (said, _lang, categories) => parsed(typeof said === 'string' ? said : SAMPLE_PURCHASE, categories),
-
-  route: async (said, _lang, categories, last) => {
-    const heard = typeof said === 'string' ? said : SAMPLE_QUESTION;
-    return offlineAsk(heard, categories, last);
-  },
-
-  // The app reads the words with its own offline reader.
-  answer: async (said, _lang, asked) => ({ heard: typeof said === 'string' ? said : SAMPLE_ANSWERS[asked], answer: null }),
+  hear: async () => ({ heard: 'What is left for food?' }),
+  understand: async (text, _lang, categories) => parsed(text, categories),
+  converse: async (question) => offlineReply(question),
+  closer: async () => ({ rows: [], title: '' }),
+  answer: async (heard) => ({ heard, answer: null }),
 
   places: async (names) => samplePlaces(names),
 
   advise: async (sheet) => sampleTips(sheet),
 
-  shop: async (said) => {
-    const heard = typeof said === 'string' ? said : 'Doodh, ande aur bread, aaj raat kahan sasta padega?';
-    return { heard, job: offlineJob(heard) };
-  },
+  shop: async (heard) => ({ heard, job: offlineJob(heard) }),
 
   speak: async () => null,
 

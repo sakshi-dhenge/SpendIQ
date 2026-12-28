@@ -1,5 +1,6 @@
 import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
+import { VOICE_NAME } from './talk.ts';
 import { mr, type CategoryWords } from './words.ts';
 
 type W = CategoryWords;
@@ -143,7 +144,7 @@ const en = {
     /** Small talk. `money` says how the month stands, when that is known. */
     talk: {
       money: (left: number, till: string) => `You have ${rupees(left)} left ${till}.`,
-      hi: 'Hi, good to see you.', thanks: 'Any time.', who: 'I’m SpendIQ, your friend for money.', joke: 'I’m better with money than with jokes.', okay: 'Yes, so far.',
+      hi: 'Hi, good to see you.', thanks: 'Any time.', who: `I’m ${VOICE_NAME}. I look after your month with you.`, joke: 'I’m better with money than with jokes.', okay: 'Yes, so far.',
       over: (n: number) => `You’re ${rupees(n)} over, and it’s fixable.`,
       next: 'Tell me what you’re about to buy, and I’ll show what it does to your month.',
       whoText: 'I read your payments on this phone and show what a purchase does to your month, before you pay.',
@@ -152,6 +153,7 @@ const en = {
       sooner: (goal: string, days: number) => `It would bring ${goal} ${days === 1 ? 'a day' : `${days} days`} closer.`,
       saveNone: 'Skip one thing you don’t really want.', saveNoneText: 'Tell me before you buy, and I’ll show what it does to your month.',
     },
+    about: 'Here is all I remember about you. You can change or remove any of it.',
     unknown: 'I can’t answer that yet',
     unknownText: 'Try asking what is left for a category, how far your goal is, or where you spent the most.',
     noGoal: { headline: 'You haven’t picked a goal yet', text: 'Open Goals and say what you’re saving for. Then I can tell you how far it is.', unknownText: 'Try asking what is left for a category, or where you spent the most.' },
@@ -160,7 +162,7 @@ const en = {
 
 export type CoachCopy = typeof en;
 
-/** Hindi verbs show gender, so lines about the person avoid them: no "आप करते हैं". The coach drops "हम": "फिर पूछेंगे". */
+/** Hindi verbs show gender, so lines about the person avoid them: no "आप करते हैं". The coach is a woman: "मैं दिखा दूँगी". */
 const hi: CoachCopy = {
   greeting: { over: 'ज़्यादा हुआ, सँभल जाएगा', morning: 'गुड मॉर्निंग', day: 'नमस्ते', evening: 'गुड ईवनिंग', night: 'दिन पूरा होने को है' },
   ideas: {
@@ -198,7 +200,7 @@ const hi: CoachCopy = {
       stop: 'कैसे रोकें',
       name: (m, n) => `${m}, ${rupees(n)}`,
       asked: 'क्या यह बंद हो गया?',
-      askedBody: 'यहाँ से यह दिखता नहीं। बंद हो गया हो तो आगे याद नहीं दिलाएँगे।',
+      askedBody: 'यहाँ से यह दिखता नहीं। बंद हो गया हो तो आगे याद नहीं दिलाऊँगी।',
       notYet: 'अभी नहीं',
       done: 'हाँ, हो गया',
       how: 'जहाँ चालू किया था, वहीं बंद होगा।',
@@ -221,7 +223,7 @@ const hi: CoachCopy = {
       left: (w, n, till) => `${till} ${w.for} ${rupees(n)} बाकी हैं।`,
       lastNight: (w, n) => `${w.for} ${rupees(n)} बाकी हैं, और महीना आज रात ख़त्म हो रहा है।`,
       usedUp: (w) => `इस महीने ${w.budget} ख़त्म हो गया`,
-      room: (n) => `महीने में अब भी ${rupees(n)} बाकी हैं। अगली चीज़ लेने से पहले पूछ लीजिए, जगह निकाल लेंगे।`,
+      room: (n) => `महीने में अब भी ${rupees(n)} बाकी हैं। अगली चीज़ लेने से पहले पूछ लीजिए, मैं जगह निकाल लूँगी।`,
       order: 'कुछ ऑर्डर करना है',
       buy: 'कुछ लेना है',
     },
@@ -268,17 +270,17 @@ const hi: CoachCopy = {
       over: (w) => `${w.budgetOf} से ज़्यादा`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
       overText: 'अब हर छोड़ी हुई चीज़ अगले महीने को सँभालेगी।',
-      ask: 'दाम बता दीजिए, फिर दिखा देंगे कि कितना बचेगा।',
+      ask: 'दाम बता दीजिए, फिर मैं दिखा दूँगी कि कितना बचेगा।',
       none: 'इस महीने इसमें अब और जगह नहीं है।',
     },
     unsure: {
       headline: 'अभी पक्का नहीं कह सकते',
       after: 'बाकी, जितना अब तक दिखा उसके हिसाब से',
-      text: 'ऐप शुरू करने से पहले का खर्च अभी नहीं पता। इस महीने का स्टेटमेंट जोड़िए, फिर बाकी रकम भरोसे से बता पाएँगे।',
+      text: 'ऐप शुरू करने से पहले का खर्च अभी नहीं पता। इस महीने का स्टेटमेंट जोड़िए, फिर मैं बाकी रकम भरोसे से बता पाऊँगी।',
     },
     next: {
       none: 'अभी कुछ नहीं दिख रहा',
-      noneText: 'स्टेटमेंट जोड़िए, फिर हर महीने कटने वाले पेमेंट ढूँढ लेंगे।',
+      noneText: 'स्टेटमेंट जोड़िए, फिर मैं हर महीने कटने वाले पेमेंट ढूँढ लूँगी।',
       after: (m, when) => `${m} के, शायद ${when}`,
       then: (m, n, date) => `उसके बाद ${date} के आसपास ${m} के ${rupees(n)} कटेंगे।`,
       only: 'हर महीने का यही एक पेमेंट दिख रहा है।',
@@ -286,22 +288,23 @@ const hi: CoachCopy = {
     top: { after: (w) => w.on, text: (a, p, b, n) => `इस महीने का ${p}% खर्च ${a.on} हुआ। उसके बाद ${b.on} ${rupees(n)}।` },
     talk: {
       money: (left, till) => `${till} के लिए ${rupees(left)} बाकी हैं।`,
-      hi: 'नमस्ते, अच्छा लगा आप आए।', thanks: 'कभी भी।', who: 'हम SpendIQ हैं, पैसों के मामले में आपके दोस्त।', joke: 'चुटकुलों से बेहतर हम पैसों में हैं।', okay: 'हाँ, अब तक सब ठीक है।',
+      hi: 'नमस्ते, आपसे मिलकर अच्छा लगा।', thanks: 'कभी भी।', who: `मैं ${VOICE_NAME} हूँ। आपके साथ मिलकर महीने का ध्यान रखती हूँ।`, joke: 'चुटकुलों से ज़्यादा मैं पैसों में अच्छी हूँ।', okay: 'हाँ, अब तक सब ठीक है।',
       over: (n) => `${rupees(n)} ज़्यादा ख़र्च हुए हैं, पर संभल जाएगा।`,
-      next: 'जो ख़रीदने जा रहे हैं वह बताइए, दिखा देंगे कि महीने पर क्या असर होगा।',
-      whoText: 'आपके पेमेंट इसी फ़ोन पर पढ़कर, पैसे देने से पहले दिखाते हैं कि महीने पर क्या असर होगा।',
+      next: 'जो ख़रीदना है वह बताइए, मैं दिखा दूँगी कि महीने पर क्या असर होगा।',
+      whoText: 'मैं आपके पेमेंट इसी फ़ोन पर पढ़ती हूँ, और पैसे देने से पहले दिखाती हूँ कि महीने पर क्या असर होगा।',
       save: (place) => `${place} से शुरू कीजिए।`,
       saveText: (place, total, count, each) => `इस महीने ${place} पर ${rupees(total)} गए, हर बार करीब ${rupees(each)}। ${count} में से एक छोड़ दें तो वह पैसा आपका।`,
       sooner: (goal, days) => `${goal} ${days} दिन पास आ जाएगी।`,
-      saveNone: 'एक ऐसी चीज़ छोड़िए जो सच में नहीं चाहिए।', saveNoneText: 'ख़रीदने से पहले बताइए, दिखा देंगे कि महीने पर क्या असर होगा।',
+      saveNone: 'एक ऐसी चीज़ छोड़िए जो सच में नहीं चाहिए।', saveNoneText: 'ख़रीदने से पहले बताइए, मैं दिखा दूँगी कि महीने पर क्या असर होगा।',
     },
-    unknown: 'इसका जवाब अभी नहीं आता',
+    about: 'आपके बारे में जो कुछ मुझे याद है, सब यहाँ है। इसमें से कुछ भी बदला या हटाया जा सकता है।',
+    unknown: 'इसका जवाब मैं अभी नहीं दे सकती',
     unknownText: 'पूछकर देखिए: किसी बजट में कितना बचा है, लक्ष्य कितनी दूर है, या सबसे ज़्यादा खर्च कहाँ हुआ।',
-    noGoal: { headline: 'अभी कोई लक्ष्य नहीं चुना है', text: 'लक्ष्य वाला पेज खोलकर बताइए कि किस चीज़ के लिए बचाना है। फिर दूरी भी बता पाएँगे।', unknownText: 'पूछकर देखिए: किसी बजट में कितना बचा है, या सबसे ज़्यादा खर्च कहाँ हुआ।' },
+    noGoal: { headline: 'अभी कोई लक्ष्य नहीं चुना है', text: 'लक्ष्य वाला पेज खोलकर बताइए कि किस चीज़ के लिए बचाना है। फिर मैं दूरी भी बता पाऊँगी।', unknownText: 'पूछकर देखिए: किसी बजट में कितना बचा है, या सबसे ज़्यादा खर्च कहाँ हुआ।' },
   },
 };
 
-/** As in Hindi, verbs avoid the speaker's gender: no "सांगतो", no "तुम्ही थांबलात". */
+/** As in Hindi, the coach is a woman, "दाखवते", and lines about the person avoid their gender: no "तुम्ही थांबलात". */
 const mrCopy: CoachCopy = {
   greeting: { over: 'जास्त झालं, पण सावरेल', morning: 'शुभ सकाळ', day: 'नमस्कार', evening: 'शुभ संध्याकाळ', night: 'दिवस संपत आला' },
   ideas: {
@@ -409,7 +412,7 @@ const mrCopy: CoachCopy = {
       over: (w) => `${w.budgetOf}पेक्षा जास्त`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
       overText: 'आता जे सोडाल, त्याने पुढचा महिना सावरेल.',
-      ask: 'किंमत सांगा, मग किती उरेल ते दाखवू.',
+      ask: 'किंमत सांगा, मग किती उरेल ते मी दाखवते.',
       none: 'या महिन्यात यात आता जागा उरलेली नाही.',
     },
     unsure: {
@@ -427,18 +430,19 @@ const mrCopy: CoachCopy = {
     top: { after: (w) => w.on, text: (a, p, b, n) => `या महिन्याचा ${p}% खर्च ${a.on} झाला. त्यानंतर ${b.on} ${rupees(n)}.` },
     talk: {
       money: (left, till) => `${till} ${rupees(left)} बाकी आहेत.`,
-      hi: 'नमस्कार, छान वाटलं.', thanks: 'कधीही.', who: 'आम्ही SpendIQ, पैशांच्या बाबतीत तुमचे मित्र.', joke: 'विनोदांपेक्षा आम्हाला पैशांचं जास्त जमतं.', okay: 'हो, आतापर्यंत सगळं ठीक आहे.',
+      hi: 'नमस्कार, छान वाटलं.', thanks: 'कधीही.', who: `मी ${VOICE_NAME}. तुमच्या महिन्याकडे मी तुमच्यासोबत लक्ष ठेवते.`, joke: 'विनोदांपेक्षा मला पैशांचं जास्त जमतं.', okay: 'हो, आतापर्यंत सगळं ठीक आहे.',
       over: (n) => `${rupees(n)} जास्त खर्च झाले आहेत, पण सावरता येईल.`,
-      next: 'काय घेणार आहात ते सांगा, महिन्यावर काय परिणाम होईल ते दाखवू.',
-      whoText: 'तुमची पेमेंट्स याच फोनवर वाचून, पैसे देण्याआधी महिन्यावर काय परिणाम होईल ते दाखवतो.',
+      next: 'काय घ्यायचं आहे ते सांगा, महिन्यावर काय परिणाम होईल ते मी दाखवते.',
+      whoText: 'मी तुमची पेमेंट्स याच फोनवर वाचते, आणि पैसे देण्याआधी महिन्यावर काय परिणाम होईल ते दाखवते.',
       save: (place) => `${mr(place, 'पासून')} सुरुवात करा.`,
       saveText: (place, total, count, each) => `या महिन्यात ${mr(place, 'वर')} ${rupees(total)} गेले, दर वेळी साधारण ${rupees(each)}. ${count} पैकी एक सोडलं तर ते पैसे तुमचे.`,
       sooner: (goal, days) => `${goal} ${days} दिवस जवळ येईल.`,
-      saveNone: 'खरंच नको असलेली एक गोष्ट सोडा.', saveNoneText: 'घेण्याआधी सांगा, महिन्यावर काय परिणाम होईल ते दाखवू.',
+      saveNone: 'खरंच नको असलेली एक गोष्ट सोडा.', saveNoneText: 'घेण्याआधी सांगा, महिन्यावर काय परिणाम होईल ते मी दाखवते.',
     },
-    unknown: 'याचं उत्तर अजून येत नाही',
+    about: 'तुमच्याबद्दल मला जे काही लक्षात आहे, ते सगळं इथे आहे. त्यातलं काहीही बदलता किंवा काढता येतं.',
+    unknown: 'याचं उत्तर मला अजून देता येत नाही',
     unknownText: 'असं विचारून बघा: एखाद्या बजेटमध्ये किती उरलंय, ध्येय किती दूर आहे, किंवा सगळ्यात जास्त खर्च कुठे झाला.',
-    noGoal: { headline: 'अजून ध्येय ठरलेलं नाही', text: 'ध्येय पान उघडून सांगा, कशासाठी पैसे साठवायचे आहेत. मग ते किती दूर आहे तेही सांगता येईल.', unknownText: 'असं विचारून बघा: एखाद्या बजेटमध्ये किती उरलंय, किंवा सगळ्यात जास्त खर्च कुठे झाला.' },
+    noGoal: { headline: 'अजून ध्येय ठरलेलं नाही', text: 'ध्येय पान उघडून सांगा, कशासाठी पैसे साठवायचे आहेत. मग ते किती दूर आहे तेही मी सांगेन.', unknownText: 'असं विचारून बघा: एखाद्या बजेटमध्ये किती उरलंय, किंवा सगळ्यात जास्त खर्च कुठे झाला.' },
   },
 };
 

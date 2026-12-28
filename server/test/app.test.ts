@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readAnswer } from '../../app/src/core/aboutAnswer.ts';
 import { mergeSpends } from '../../app/src/core/money.ts';
 import { seedSpends } from '../../app/src/core/seed.ts';
 import { forwardedIp, memoryLimit } from '../src/limit.ts';
@@ -22,15 +21,18 @@ test('mock purchase reads typed text with the app’s own parser', async () => {
   assert.deepEqual([unclear.amount, unclear.categoryId, unclear.confident], [0, 'food', false]);
 });
 
-test('mock purchase and ask answer a recording with a fixed sample', async () => {
-  const bought = await (await post(app, '/v1/purchase', { audio: clip() })).json();
-  assert.deepEqual([bought.heard, bought.amount, bought.categoryId], ['Chicken biryani, five hundred rupees', 500, 'food']);
-  const asked = await (await post(app, '/v1/ask', { audio: clip('audio/x-m4a') })).json();
-  assert.deepEqual([asked.route, asked.more], [{ kind: 'category_left', categoryId: 'food' }, []]);
+test('only hear accepts a recording', async () => {
+  assert.deepEqual(await (await post(app, '/v1/hear', { audio: clip('audio/x-m4a') })).json(), { heard: 'What is left for food?' });
+  for (const path of ['/v1/purchase', '/v1/answer', '/v1/shop']) {
+    assert.equal((await post(app, path, { asked: 'goal', audio: clip() })).status, 422);
+  }
+  for (const field of ['text', 'categories']) {
+    assert.equal((await post(app, '/v1/hear', { audio: clip(), [field]: 'extra' })).status, 422);
+  }
 });
 
 test('mock speech tells the app to use the phone’s voice', async () => {
-  const res = await speak(app, { text: '₹500 left', lang: 'mr-IN' });
+  const res = await speak(app, { text: 'About five hundred left', lang: 'mr-IN' });
   assert.equal(res.status, 204);
 });
 
@@ -55,8 +57,8 @@ test('bad input gets a clear error that never repeats what was sent', async () =
     ['/v1/purchase', { text: 'tea', lang: secret }, 422],
     ['/v1/purchase', { text: 'tea', categories: `[${secret}` }, 422],
     ['/v1/purchase', { text: 'tea', categories: '[]' }, 422],
-    ['/v1/ask', { audio: new File([secret], 'a.txt', { type: 'text/plain' }) }, 415],
-    ['/v1/ask', { audio: new File([], 'a.m4a', { type: 'audio/mp4' }) }, 422],
+    ['/v1/hear', { audio: new File([secret], 'a.txt', { type: 'text/plain' }) }, 415],
+    ['/v1/hear', { audio: new File([], 'a.m4a', { type: 'audio/mp4' }) }, 422],
     ['/v1/answer', { text: 'tea' }, 422],
     ['/v1/answer', { text: 'tea', asked: secret }, 422],
     ['/v1/answer', { asked: 'goal' }, 422],
@@ -97,10 +99,10 @@ test('each address has its own limit, and documents use more of it', async () =>
   let time = 0;
   let ip = 'a';
   const limited = makeApp({ allow: memoryLimit(6, () => time), clientIp: () => ip });
-  const ask = async () => (await post(limited, '/v1/ask', { text: 'goal' })).status;
+  const ask = async () => (await post(limited, '/v1/purchase', { text: 'goal' })).status;
   assert.equal((await post(limited, '/v1/documents', { kind: 'receipt', file: PNG })).status, 200);
   assert.equal(await ask(), 200);
-  const refused = await post(limited, '/v1/ask', { text: 'goal' });
+  const refused = await post(limited, '/v1/purchase', { text: 'goal' });
   assert.deepEqual([refused.status, refused.headers.get('retry-after'), (await refused.json()).retryable], [429, '60', true]);
   ip = 'b';
   assert.equal(await ask(), 200);
@@ -146,18 +148,32 @@ test('live authorization precedes charging, and all clients share the daily ceil
 test('only valid live requests count, documents cost five and the token is optional', async () => {
   const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', DAILY_LIMIT: '5' });
   const server = makeApp({ settings, provider: mockProvider });
-  assert.equal((await post(server, '/v1/ask', {})).status, 422);
+  assert.equal((await post(server, '/v1/purchase', {})).status, 422);
   assert.equal((await post(server, '/v1/documents', { kind: 'receipt', file: PNG })).status, 200);
   assert.equal((await post(server, '/v1/purchase', { text: 'tea' })).status, 429);
   assert.throws(() => readSettings({ DAILY_LIMIT: '-1' }));
 });
 
-test('a mock setup answer gives back the words, and the app can read the samples itself', async () => {
+test('a mock setup answer gives back the words for the app to read', async () => {
   const typed = await (await post(app, '/v1/answer', { asked: 'goal', text: 'a bike by June' })).json();
   assert.deepEqual(typed, { heard: 'a bike by June', answer: null });
-  for (const asked of ['goal', 'money'] as const) {
-    const { heard, answer } = await (await post(app, '/v1/answer', { asked, audio: clip() })).json();
-    assert.equal(answer, null);
-    assert.equal(readAnswer(asked, heard, new Date('2026-12-27T14:00:00')).complete, true);
+});
+
+test('a stand-in stays local and receives no subscription key', async t => {
+  for (const value of ['http://example.invalid', 'http://localhost.example.invalid', 'http://127.0.0.2',
+    'ws://localhost', 'http://localhost@remote', 'http://localhost/path', 'http://localhost:65536']) {
+    assert.throws(() => readSettings({ SARVAM_URL: value, SARVAM_MODE: 'live' }));
   }
+  const settings = readSettings({ SARVAM_URL: 'http://localhost:9876/', SARVAM_MODE: 'live' });
+  const server = makeApp({ settings });
+  assert.deepEqual(await (await server.request('/health')).json(), { ok: true, mode: 'stand-in' });
+  const requests: Request[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(new Request(input, init));
+    return Response.json({ transcript: 'test' });
+  });
+  const res = await post(server, '/v1/hear', { audio: clip() });
+  assert.deepEqual(await res.json(), { heard: 'test' });
+  assert.equal(requests[0].url, 'http://localhost:9876/speech-to-text');
+  assert.equal(requests[0].headers.has('api-subscription-key'), false);
 });

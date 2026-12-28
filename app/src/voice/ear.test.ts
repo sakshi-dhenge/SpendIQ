@@ -16,10 +16,24 @@ function play(...parts: [db: number, ms: number][]) {
   return { h: 'more', ms };
 }
 
-test('a sentence ends about a second and a half after the last word', () => {
-  const r = play([-50, 600], [-18, 1600], [-50, 3000]);
-  assert.equal(r.h, 'done');
-  assert.ok(r.ms > 3600 && r.ms < 4000, `${r.ms}`);
+/** How long after the last word it ended the turn. */
+const waited = (...parts: [number, number][]) => { const r = play(...parts, [-50, 3000]); assert.equal(r.h, 'done'); return r.ms - parts.reduce((n, [, ms]) => n + ms, 0); };
+
+test('a whole sentence ends 700 ms after its last word', () => {
+  const ms = waited([-50, 600], [-18, 1600]);
+  assert.ok(ms >= 700 && ms <= 860, `${ms}`);
+});
+
+test('two clauses with half a second between them are one turn', () => {
+  assert.equal(play([-50, 400], [-20, 1600], [-50, 560], [-20, 1200]).h, 'more');
+  assert.equal(play([-50, 400], [-20, 1600], [-50, 400], [-20, 1200], [-50, 560], [-20, 900]).h, 'more');
+});
+
+test('it waits longer after a word or two, and for somebody who pauses a lot', () => {
+  const few = waited([-50, 400], [-20, 700]);
+  assert.ok(few >= 1300 && few <= 1460, `${few}`);
+  const slow = waited([-50, 400], [-20, 900], [-50, 800], [-20, 900]);
+  assert.ok(slow >= 1200 && slow <= 1500, `${slow}`);
 });
 
 test('a pause to remember the price does not cut anyone off', () => {

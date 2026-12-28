@@ -4,6 +4,7 @@ import { inOrder, noteFor } from '../brain/tips.ts';
 import type { Way } from '../brain/ways.ts';
 import type { Ledger } from '../brain/now.ts';
 import { coach } from '../services/coach.ts';
+import { useAI } from '../state/ai.ts';
 import { useStore } from '../state/store.ts';
 import { useTipStore } from '../state/tips.ts';
 
@@ -15,7 +16,8 @@ export const useCanAsk = () => useStore((s) => s.demo) || coach.mode === 'live';
  * given on the page doesn't change what is being read. Until AI answers, or without it, the page is the phone's own.
  */
 export function useTips(l: Ledger, ways: Way[], now: Date) {
-  const { on, last, ask } = useTipStore();
+  const on = useAI((x) => x.on);
+  const { last, ask } = useTipStore();
   const lang = l.profile.lang;
   const made = useMemo(() => (on ? noteFor(l, ways, now) : undefined), [on, lang]);
   useEffect(() => { if (made) void ask(made.sheet); }, [made, ask]);

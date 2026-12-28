@@ -91,7 +91,7 @@ const tidy = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0
   .replace(/(\d),(?=\d)/g, '$1').replace(/\.(?!\d)|(?<!\d)\./g, ' ')
   .replace(/["“”]/g, ' " ').replace(/₹/g, ' ₹ ').replace(/(\d)(?=\p{L})/gu, '$1 ');
 
-export const tokens = (s: string) => tidy(s).split(/[^\p{L}\p{M}\p{N}₹."]+/u).filter(Boolean);
+export const tokens = (s: string) => tidy(s).split(/[^\p{L}\p{M}\p{N}₹."_]+/u).filter(Boolean);
 
 function value(w: string) {
   if (/^\d+(\.\d+)?$/.test(w)) return Number(w);
@@ -160,6 +160,9 @@ function phrase(words: string[]) {
 /** Romanised numbers that are also everyday words: "tera" is 13 and "your", "bara" is 12 and "big". */
 const doubtful = new Set(['tera', 'bara', 'sath']);
 
+/** What stands before "saath" when it means "with": "ke saath", "aapke saath", "mere saath". */
+const WITH = /ke$|^(mere|hamare|tum?hare|apne)$/;
+
 /** `sure` is 2 beside a currency word, 1 beside a price word and 0 on its own. */
 type Amount = { value: number; sure: 0 | 1 | 2; doubt: boolean };
 
@@ -169,7 +172,7 @@ function amounts(text: string): Amount[] | undefined {
   const found: Amount[] = [];
   for (let i = 0; i < words.length;) {
     // "Coke ke saath" means "with a coke", not sixty.
-    if (!numeric(words[i]) || (words[i] === 'sath' && words[i - 1] === 'ke')) {
+    if (!numeric(words[i]) || (words[i] === 'sath' && WITH.test(words[i - 1] ?? ''))) {
       i++;
       continue;
     }
@@ -241,4 +244,30 @@ export function parsePurchase(text: string, cats: CategoryHint[], fallbackCatego
     amount: readAmount(text),
     categoryId: guessCategory(text, cats) ?? fallbackCategory,
   };
+}
+
+/** Where a threshold ends, for the words before it: "500 se upar", "पाचशेच्या वर". */
+const OVER_IT = /(?: ?(?:se|च्या|से) (?:upar|uper|zyaa?da|jyaa?da|bad[ae]|ऊपर|ज्यादा|बड[ेी])| ?(?:chya|च्या) (?:var|वर[\u0900-\u097f]*)| ?(?:peksha|पेक्षा) (?:jaa?st|moth[ey]|जास्त|मोठ[\u0900-\u097f]*)|(?:च्या|पेक्षा) (?:वर|जास्त|मोठ)[\u0900-\u097f]*| or more)(?= |$)/;
+const OVER = /\b(?:above|over|more than|greater than|bigger than|larger than)(?= )/;
+
+/** "Payments above 500": the amount, and the words without it. */
+export function aboveIn(text: string): { text: string; above?: number } {
+  const join = (words: string[]) => words.join(' ').trim();
+  const [after, before] = [OVER.exec(text), OVER_IT.exec(text)];
+  if (after) {
+    const words = text.slice(after.index + after[0].length).trim().split(' ');
+    for (const n of [4, 3, 2, 1]) if (n <= words.length && readAmount(join(words.slice(0, n))) && /[\d\p{L}]/u.test(words[n - 1])) {
+      const least = [1, 2, 3, 4].find((k) => readAmount(join(words.slice(0, k))) === readAmount(join(words.slice(0, n))))!;
+      return { above: readAmount(join(words.slice(0, n))), text: join([text.slice(0, after.index).trim(), ...words.slice(least)]) };
+    }
+  }
+  if (before) {
+    const words = text.slice(0, before.index).trim().split(' ');
+    for (const n of [4, 3, 2, 1]) if (n <= words.length && readAmount(join(words.slice(-n)))) {
+      const amount = readAmount(join(words.slice(-n)));
+      const least = [1, 2, 3, 4].find((k) => readAmount(join(words.slice(-k))) === amount)!;
+      return { above: amount, text: join([...words.slice(0, -least), text.slice(before.index + before[0].length).trim()]) };
+    }
+  }
+  return { text };
 }

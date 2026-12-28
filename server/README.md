@@ -1,8 +1,10 @@
 # SpendIQ server
 
-Understands speech, uploads and the names of shops the phone could not place. It is the only place that holds the Sarvam key.
-It keeps usage counters and a short-lived cache of public product results, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
-read aloud can include an amount, such as what's left this month. For advice it gets a sheet that has no names, dates or rupees in it.
+The server transcribes recordings, plans answers and reads uploads. For a conversation the phone sends masked words,
+a summary of spending and sometimes up to 150 selected payments. These can include shops, dates and exact rupee
+amounts. The phone replaces personal names, health providers and unknown payees with tags. The recording itself
+goes to the transcription service before the phone can do this. The server keeps usage counters and a short-lived
+cache of public product results. It does not store conversations or log what people said.
 
 It imports the parser and types straight from `../app/src`, so the app and the server always agree. It runs on Node and on
 Cloudflare Workers with Node compatibility for constant-time token comparison.
@@ -20,7 +22,21 @@ npm run worker      # the same server in Cloudflare's local runtime
 ```
 
 For real calls, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_API_KEY`, then run `npm run smoke`.
-It calls each Sarvam product once with made-up input, and prints pass or fail with timings. It costs less than ₹1.50.
+The smoke test uses invented data and prints separate timings for transcription, planning and picking payments.
+It also checks that the model really turned off reasoning and reports time to the first audio bytes.
+
+### Talk to it on a laptop, without a Sarvam key
+
+`sh server/dev/talk.sh` starts a pretend Sarvam, this server and the web app, and prints nothing you need to copy: open
+http://localhost:8091 in Chrome, take the sample month and tap the microphone. It needs a Mac, Node 22, ffmpeg and a signed-in
+Codex app, whose models play Sarvam's part. The voice is the Mac's own. Its log shows how long each call took and roughly what
+it would cost on Sarvam. Use it with the sample month only: what you say goes to OpenAI. What it answers says nothing about how
+well Sarvam does.
+
+For local development, set `SARVAM_MODE=live` and `SARVAM_URL=http://127.0.0.1:9000` with the port of a running
+stand-in. Only HTTP and HTTPS origins on `127.0.0.1` and `localhost` are accepted. The server uses that origin for
+HTTP and the corresponding WebSocket, sends no subscription key, uses sample shop results and reports
+`{"ok":true,"mode":"stand-in"}` at `/health`. The default mode remains `mock`.
 
 ## Endpoints
 
@@ -28,13 +44,15 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 | Endpoint | Send | Returns | Sarvam products in live mode |
 |---|---|---|---|
-| `POST /v1/purchase` | form: `audio` or `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | Dictate with `output_rules` for audio, `sarvam-105b` with a JSON schema for text, `sarvam-prism` when the category is unclear |
-| `POST /v1/ask` | same form plus optional `last` as JSON | `{heard, screen, route, more}` | `saaras:v4` for audio, then one `sarvam-105b` request |
+| `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
+| `POST /v1/converse` | JSON `Question` | `Reply` | One `sarvam-105b` request |
+| `POST /v1/closer` | JSON `Closer` | `Picked` | One `sarvam-105b` request |
+| `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |
 | `GET /v1/listen` (WebSocket, Node only) | optional `?lang=hi-IN`, binary PCM frames | partial and final transcripts | realtime `saaras:v4` |
-| `POST /v1/answer` | form: `audio` or `text`, `lang`, `asked` | `{heard, answer}` | `saaras:v4` for audio, then `sarvam-105b` with a JSON schema |
+| `POST /v1/answer` | form with `text`, `lang`, `asked` | `{heard, answer}` | `sarvam-105b` with a JSON schema |
 | `POST /v1/places` | JSON `{names: string[]}` | `{places: [{said, name, kind}]}` | One `sarvam-105b` call with a [strict JSON schema](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2.md) |
 | `POST /v1/advise` | JSON: a `Sheet` from [`forAI.ts`](../app/src/brain/forAI.ts) | `{ways: [{way, say}]}` | One `sarvam-105b` call with a strict JSON schema |
-| `POST /v1/shop` | form with `lang`, `text` or `audio`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `saaras:v4` for audio, then `sarvam-105b` with tools |
+| `POST /v1/shop` | form with `lang`, `text` or `job`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
 | `POST /v1/documents` | form: `file`, `kind`, `categories` | `{spends}`, plus `partial: true` if some pages were unreadable | Document AI Extract, then `sarvam-prism` for categories |
 | `GET /health` | | `{ok, mode}` | |
@@ -43,14 +61,24 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
-- `/v1/ask` returns a [Screen](../app/src/core/screen.ts) with one to three looks in spoken order. The phone computes
-  totals, splits, comparisons with last month and payment lists. Other questions use the existing routes. Older apps
-  still get `route` and `more`, with plans and actions first. These fields cannot express all spending filters.
-- For follow-ups, send the previous `screen` as `last`, never a drawn answer. The server checks its exact shape,
-  budget ids, dates, limits and allowed fields before reserving a unit. The model gets the words, available budget
-  names and that screen with budget names in place of ids. A screen can include a shop or amount the person said.
-  The server has no previous transcript to verify its origin. New filters must match their words or be carried over
-  from that screen. New payments and moves must have an amount in this turn. No conversation is stored.
+- [The shared contract](../app/src/ai/wire.ts) gives the exact JSON shapes. Both conversation endpoints check every
+  field before reserving a unit. Unknown fields, `@` or six consecutive digits in any string return 422. The log
+  names only a known field. The phone must still remove personal details before sending anything.
+- `/v1/converse` can return a [Screen](../app/src/core/screen.ts) with up to three looks, a sentence and facts the
+  person volunteered. A look can count payments with `show: "times"`, split them by place or compare any two
+  slices. Send the previous screen as `last`, omitting local-only payment ids. For a follow-up, the model supplies
+  changes such as `{"as":"split","by":"place","edit":{"time":"night"}}`. The server applies them to the previous
+  slice. A bad filter invalidates the whole screen. The phone calculates every result.
+- If the model needs individual payments it returns a `closer` filter. The phone can then send up to 150 masked rows
+  to `/v1/closer`. Mark a first visit with `new: true`. Only distinct row numbers from this request can come back.
+  Both sides use [the same word checks](../app/src/ai/words.ts). A picture needs one sentence with a slot.
+  A standalone reply can have two sentences without slots. The server drops unsafe words or unavailable slots
+  and keeps the usable result. The phone fills in slots such as `{p1.now}` before display or speech.
+- Fixed instructions come first. Extra sections apply when there is a previous screen or a spoken amount.
+  The context follows in order from today's date, known facts, goal (optionally named), complete months, budgets
+  and places to the last two masked turns (`before`, with slots unfilled), previous screen and new question.
+  An unseen previous month appears as a dash. Zero means that month was seen and there was no spending.
+  The output limits are 500 tokens for conversation and 1,400 for a closer look.
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
@@ -68,18 +96,21 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
   to another way, and the phone checks again before it writes the real names in. One call costs one unit, has 16 seconds and
   does not retry. The server does not log or store the sheet or the reply. Mock mode answers in set sentences and says
   `sample: true`, which the app shows only in the sample month.
-- `/v1/ask` and `/v1/answer` have 10 seconds to hear and 16 in all, including retries. The app waits 21.
-- A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
-  A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
-- The app asks `/v1/speak` for the first sentence and the rest at the same time, so a spoken answer usually counts as two
-  requests against the limits below.
+- `/v1/hear` has ten seconds including a possible retry. Each conversation call has sixteen seconds and never
+  retries. If planning fails, the same offline reader used by the app answers with `by: "phone"`.
+- Speech streams as soon as Bulbul returns bytes. Every speech request counts against the limits below.
 - For purchases and questions, the offline parser can still answer when the model fails and there is text to read.
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
 
 ## Live transcription on Node
 
-Open `wss://your-host/v1/listen?lang=mr-IN` with the same bearer header as Ask. The language defaults to `auto`.
+Open `wss://your-host/v1/listen?lang=mr-IN` with the same bearer header as `/v1/hear`. The language defaults to `auto`.
+Both ears use Saaras v4 in `codemix` mode to keep English words in Latin script alongside native words.
+With a recording, `terms` in the form is a JSON list of at most 40 shop or budget names, each up to 64 characters without
+numbers or @, and never a person's name. The server adds common money words, up to 50 in all. The live route uses only those
+words, because names of shops don't belong in an address that a host may log. The local stand-in receives none.
+
 WebSocket upgrades use GET. Plain POST returns 426. Mock mode and Workers return 503 on upgrade, so use recorded
 audio there. React Native can send the bearer header. Browser WebSockets cannot set it.
 
@@ -87,7 +118,7 @@ audio there. React Native can send the bearer header. Browser WebSockets cannot 
    in binary messages. About 3,200 bytes per message is 100 ms. The maximum is 16,000 bytes.
 2. Replace interim words on `{"event":"transcript.partial","text":"…"}`. Keep each `transcript.final` once.
 3. Send `{"event":"end"}` through `end()` and wait for a normal close. The server drains finals until
-   `session.end`. Use `cancel()` to abandon the stream. An incomplete close should fall back to recorded Ask.
+   `session.end`. Use `cancel()` to abandon the stream. An incomplete close should send the recording to `/v1/hear`.
 
 The relay uses [realtime Saaras](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe/realtime/ws),
 fast partials and automatic speech detection. It forwards no provider metadata or errors. One connection costs
@@ -95,6 +126,11 @@ one unit, shares the minute and daily limits, and ends at 30 seconds or 960,000 
 key stays in the upstream handshake. No audio or transcript is logged.
 
 ## Does it understand people?
+
+For the ten synthetic conversations in [character.ts](evals/character.ts), run `npm run pretend` and then
+`SARVAM_MODE=live SARVAM_URL=http://127.0.0.1:8790 node --experimental-strip-types evals/character.ts`
+in a second server terminal. It prints the replies, estimated token use and checks for each turn. This tests
+the local stand-in only.
 
 `evals/cases.ts` has 78 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
 two or three requests. `evals/screens.ts` adds 44 exact screens, including follow-ups with a fixed previous screen
@@ -107,15 +143,12 @@ npm run eval -- --live --thinking=low
 npm run eval -- --live --model=sarvam-105b-conversations
 ```
 
-A live run sends 366 short requests over about eight minutes. It reports exact screen accuracy separately,
-counts offline rescues as misses and reports median and 95th percentile latency plus reasoning tokens.
-
-Ask extends the existing 13 tools with splits, comparisons and lists. [Chat Completions](https://docs.sarvam.ai/api/token-factory/chat-completions)
-allows multiple tool calls in one response. Separate tools let us reuse the checks for plans, payments and moves
-and keep irrelevant fields out of each look. A strict JSON schema would still need the same checks against what
-was said. The model may miss a look, which the evaluation counts. We explicitly disable 105B reasoning with
-`reasoning_effort: null` to keep the response budget for tool arguments. Ask never retries the model call.
-A timeout, missing calls or unusable answer goes through the phone's offline reader.
+A live run adds 15 open questions and 10 sentence checks from [conversation.ts](evals/conversation.ts).
+Each sentence must survive the server's slot and number checks, include the slot for the requested fact and contain
+a marker of the requested language. This checks specific wording properties. Assess tone and meaning separately.
+All 147 questions go through the same conversation provider three times, for 441 requests over about ten minutes.
+The report separates exact screens, open questions and sentences, counts offline rescues as misses and reports
+median and 95th percentile latency plus reasoning tokens. The default sends `reasoning_effort: null`.
 
 ## Merchant evaluation
 
@@ -138,7 +171,7 @@ The default response is the result alone. Send `job`, a `ShopJob` as JSON, in pl
 already understood. That uses no model. `assumedPack` marks a suggested basket pack when neither speech nor the
 phone provided one. `watch_price` is a typed request and a current lookup. The server never schedules alerts or orders.
 
-Mock mode, or live mode with no shopping key, gives invented prices marked `sample`. Mock audio uses the demo basket.
+Mock mode, or live mode with no shopping key, gives invented prices marked `sample`.
 In live mode only the person's words go to Sarvam for planning. Each key then turns on its own shops:
 
 | Key | Shops | What each search sends |

@@ -1,6 +1,7 @@
 export type Settings = {
   mode: 'mock' | 'live';
   apiKey: string;
+  sarvamUrl?: string;
   quickCommerceKey: string;
   quickCommerceDailyLimit: number;
   serpApiKey: string;
@@ -29,14 +30,29 @@ function place(raw?: string): Settings['shopLocation'] {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : undefined;
 }
 
+export function localAddress(value?: string) {
+  const address = value?.trim();
+  if (!address) return;
+  if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/?$/i.test(address)) {
+    throw new Error('SARVAM_URL must be a local HTTP or HTTPS origin on localhost or 127.0.0.1');
+  }
+  const url = new URL(address);
+  if (url.port === '0') throw new Error('SARVAM_URL needs a listening port');
+  return url.origin;
+}
+
+export const modeName = (s: Settings) => s.mode === 'live' && s.sarvamUrl ? 'stand-in' : s.mode;
+
 export function readSettings(env: Record<string, string | undefined>): Settings {
   const mode = env.SARVAM_MODE?.trim().toLowerCase() || 'mock';
-  const apiKey = env.SARVAM_API_KEY?.trim() ?? '';
+  const sarvamUrl = localAddress(env.SARVAM_URL);
+  const apiKey = sarvamUrl ? '' : env.SARVAM_API_KEY?.trim() ?? '';
   if (mode !== 'mock' && mode !== 'live') throw new Error('SARVAM_MODE must be "mock" or "live"');
-  if (mode === 'live' && !apiKey) throw new Error('SARVAM_MODE=live needs SARVAM_API_KEY in the environment');
+  if (mode === 'live' && !apiKey && !sarvamUrl) throw new Error('SARVAM_MODE=live needs SARVAM_API_KEY in the environment');
   return {
     mode,
     apiKey,
+    sarvamUrl,
     quickCommerceKey: env.QUICKCOMMERCE_API_KEY?.trim() ?? '',
     quickCommerceDailyLimit: count(env.QUICKCOMMERCE_DAILY_LIMIT, 48),
     serpApiKey: env.SERPAPI_API_KEY?.trim() ?? '',

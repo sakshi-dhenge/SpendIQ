@@ -2,12 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { chosenAlone, isOnePayee, leftOver, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
+import { namesToSort } from '../ai/outbound.ts';
+import { chosenAlone, isOnePayee, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
 import { isFinance, keptApart, type Kind } from '../core/merchants.ts';
-import { countsAsSpent, fromMail, inMonth } from '../core/money.ts';
+import { countsAsSpent, inMonth } from '../core/money.ts';
 import { monthlyLoans } from '../core/repeats.ts';
 import { coach } from '../services/coach.ts';
-import { merchantName } from '../services/types.ts';
+import { useAI } from './ai.ts';
 import { now, onImportSettle, onRecategorise, sampleRestarted, useStore } from './store.ts';
 
 type Data = {
@@ -47,11 +48,10 @@ function settle() {
   if (rows !== spends) useStore.setState({ spends: rows });
 }
 
-function unasked(): string[] {
-  const seen = new Set(usePlaces.getState().asked);
+function unasked() {
   const { spends, readMessages, demo } = useStore.getState();
-  // Names from messages are looked up only while they let us read messages, and names from email never.
-  return leftOver(spends.filter((s) => !fromMail(s) && (readMessages || demo || s.source !== 'sms')), now()).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m)));
+  // The sample month's shops are made up, so they are sorted without asking.
+  return demo || useAI.getState().on ? namesToSort(spends, now(), new Set(usePlaces.getState().asked), readMessages || demo) : [];
 }
 
 /** What is known about payees beyond the rules. It stays on this phone. */
@@ -74,7 +74,7 @@ export const usePlaces = create<State>()(
             failed = true;
             break;
           }
-          const found = answer.filter((p) => sent.includes(p.said) && p.kind !== 'person' && p.kind !== 'cash' && !isFinance(p.kind) && String(p.kind) !== 'finance');
+          const found = answer.filter((p) => sent.some((name) => name === p.said) && p.kind !== 'person' && p.kind !== 'cash' && !isFinance(p.kind) && String(p.kind) !== 'finance');
           set((s) => ({
             asked: [...s.asked, ...sent.map(payeeKey)],
             // Something they moved while AI was thinking stays.
@@ -152,6 +152,7 @@ useStore.subscribe((a, b) => {
     opened();
   } else if (a.spends.length > b.spends.length || a.readBy !== b.readBy || a.ready !== b.ready) arrived();
 });
+useAI.subscribe((a, b) => { if (a.on && !b.on) opened(); });
 useStore.persist.onFinishHydration(opened);
 usePlaces.persist.onFinishHydration(opened);
 AppState.addEventListener('change', (state) => { if (state === 'active') opened(); });

@@ -1,4 +1,5 @@
-import { countsAsSpent, placeFor, placeOf } from '../../core/merchants.ts';
+import { bookOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
+import { placeFor, placeOf } from '../../core/merchants.ts';
 import { missingStart, type Payment } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { mustPay, type Upcoming } from '../../core/repeats.ts';
@@ -24,69 +25,18 @@ export function moneyOf(l: Ledger, now: Date) {
   return moneyNow({ ...l, told: l.told ?? EMPTY_TOLD }, now, l.choices);
 }
 
-type Timed = { s: Payment; ts: number };
-type SpendMonths = { byMonth: Map<number, Timed[]>; allByMonth: Map<number, Timed[]>; refunded: Payment[]; byDay: Map<number, Payment[]> };
-const spendMonths = new WeakMap<Payment[], SpendMonths>();
-
-function monthsOf(spends: Payment[]): SpendMonths {
-  let entry = spendMonths.get(spends);
-  if (entry) return entry;
-  const byMonth = new Map<number, Timed[]>();
-  const allByMonth = new Map<number, Timed[]>();
-  const refunded: Payment[] = [];
-  for (const s of spends) {
-    if (s.refunded) refunded.push(s);
-    const d = new Date(s.at);
-    const key = d.getFullYear() * 12 + d.getMonth();
-    const item: Timed = { s, ts: d.getTime() };
-    let all = allByMonth.get(key);
-    if (!all) allByMonth.set(key, (all = []));
-    all.push(item);
-    if (!countsAsSpent(s)) continue;
-    let list = byMonth.get(key);
-    if (!list) byMonth.set(key, (list = []));
-    list.push(item);
-  }
-  entry = { byMonth, allByMonth, refunded, byDay: new Map() };
-  spendMonths.set(spends, entry);
-  return entry;
-}
-
 /** All payments in the last `days` up to `now` (including non-budgeted rows), without scanning older months. */
-export function recentAll(spends: Payment[], now: Date, days: number): Timed[] {
-  const { allByMonth } = monthsOf(spends);
-  const to = +now;
-  const from = to - days * DAY;
-  const start = new Date(from);
-  const firstKey = start.getFullYear() * 12 + start.getMonth();
-  const lastKey = now.getFullYear() * 12 + now.getMonth();
-  const out: Timed[] = [];
-  for (let k = firstKey; k <= lastKey; k++) {
-    const bucket = allByMonth.get(k);
-    if (!bucket) continue;
-    for (const item of bucket) {
-      if (item.ts >= from && item.ts <= to) out.push(item);
-    }
-  }
+export function recentAll(spends: Payment[], now: Date, days: number): Entry[] {
+  const { months } = bookOf(spends);
+  const from = +now - days * DAY;
+  const out: Entry[] = [];
+  for (let k = monthOf(new Date(from)); k <= monthOf(now); k++) out.push(...(months.get(k) ?? []).filter((e) => e.ts >= from && e.ts <= +now));
   return out;
 }
 
-/** Payments that have a refund attached, pre-indexed once per spends array. */
-export const refundedOf = (spends: Payment[]): Payment[] => monthsOf(spends).refunded;
-
-/** What counted as spent in the month of `day`, up to that moment. Remembered, because half the rules start from it. */
-function spentBy({ spends }: Ledger, day: Date): Payment[] {
-  const entry = monthsOf(spends);
-  const key = +day;
-  let rows = entry.byDay.get(key);
-  if (!rows) {
-    const bucket = entry.byMonth.get(day.getFullYear() * 12 + day.getMonth());
-    rows = bucket ? bucket.filter((x) => x.ts <= key).map((x) => x.s) : [];
-    if (entry.byDay.size >= 32) entry.byDay.clear();
-    entry.byDay.set(key, rows);
-  }
-  return rows;
-}
+/** What counted as spent in the month of `day`, up to that moment. */
+const entriesBy = ({ spends }: Ledger, day: Date): Entry[] => (bookOf(spends).months.get(monthOf(day)) ?? []).filter((e) => isSpent(e) && e.ts <= +day);
+const spentBy = (l: Ledger, day: Date): Payment[] => entriesBy(l, day).map((e) => e.s);
 
 /** This month so far, or nothing while its start is missing: a count or a share of half a month would be wrong. */
 export const thisMonth = (l: Ledger, now: Date) => (missingStart(l, now) ? [] : spentBy(l, now));
@@ -100,12 +50,12 @@ const STARTS_BY = 4;
 export function byThisDay(l: Ledger, now: Date, monthsAgo: number): Payment[] | undefined {
   const [y, m] = [now.getFullYear(), now.getMonth() - monthsAgo];
   const end = new Date(y, m + 1, 0, 23, 59, 59);
-  const all = spentBy(l, end);
+  const all = entriesBy(l, end);
   if (all.length < ENOUGH_DAYS) return undefined;
-  const days = new Set(all.map((s) => new Date(s.at).getDate()));
+  const days = new Set(all.map((e) => Number(e.day.slice(8))));
   if (days.size < ENOUGH_DAYS || Math.min(...days) > STARTS_BY) return undefined;
   const until = +new Date(y, m, Math.min(now.getDate(), end.getDate()), 23, 59, 59);
-  return all.filter((s) => Date.parse(s.at) <= until);
+  return all.filter((e) => e.ts <= until).map((e) => e.s);
 }
 
 /** They already do less of it than last month by this day, so there is nothing to suggest. */

@@ -46,7 +46,7 @@ type App = ReturnType<typeof makeApp>;
 
 export function post(app: App, path: string, fields: Record<string, string | File>) {
   const body = new FormData();
-  for (const [key, value] of Object.entries({ lang: 'en-IN', categories: JSON.stringify(CATEGORIES), ...fields })) body.set(key, value);
+  for (const [key, value] of Object.entries({ lang: 'en-IN', ...(path !== '/v1/hear' && { categories: JSON.stringify(CATEGORIES) }), ...fields })) body.set(key, value);
   return app.request(path, { method: 'POST', body });
 }
 

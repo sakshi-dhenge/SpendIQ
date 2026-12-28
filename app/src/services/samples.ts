@@ -1,23 +1,40 @@
-import type { Coach, Said } from './types.ts';
+import type { Coach } from './types.ts';
+
+/** What `/health` says: "live", "mock" without a key, or "stand-in" when another company's model plays Sarvam on a developer's computer. */
+export type Mode = { (): Promise<string>; /** The answer, once there is one. */ now?: string };
 
 /**
- * A server without a key answers a recording or a photo with a made-up one. That is right in the sample month, and must
- * never reach a real one. Typed words are really read, so they always go through.
+ * A server without a key answers a recording or a photo with a made-up one, which must never reach a real month. Words are
+ * really read, so they go through. A stand-in gets the sample month only: nothing real is sent to it, not even a line to say.
  */
-export function onlyTheirs(coach: Coach, inSampleMonth: () => boolean, serverHasOnlySamples: () => Promise<boolean>): Coach {
-  const check = async () => { if (!inSampleMonth() && (await serverHasOnlySamples())) throw new Error('The server has only samples'); };
-  const checkSaid = async (said: Said) => { if (said.kind === 'audio') await check(); };
+export function onlyTheirs(coach: Coach, inSampleMonth: () => boolean, mode: Mode): Coach {
+  const allowed = async (upload = false) => {
+    if (inSampleMonth()) return;
+    const is = await mode();
+    if (is === 'stand-in' || (upload && is === 'mock')) throw new Error(`Nothing real goes to a server that is "${is}"`);
+  };
+  const { listen } = coach;
   return {
     ...coach,
-    understand: async (said, ...rest) => { await checkSaid(said); return coach.understand(said, ...rest); },
-    route: async (said, ...rest) => { await checkSaid(said); return coach.route(said, ...rest); },
-    answer: async (said, ...rest) => { await checkSaid(said); return coach.answer(said, ...rest); },
-    readDocument: async (...all) => { await check(); return coach.readDocument(...all); },
+    standIn: () => mode.now === 'stand-in',
+    ...(listen && { listen: (...all: Parameters<typeof listen>) => { if (!inSampleMonth() && mode.now !== 'live') throw new Error('Not live'); return listen(...all); } }),
+    hear: async (...all) => { await allowed(true); return coach.hear(...all); },
+    readDocument: async (...all) => { await allowed(true); return coach.readDocument(...all); },
+    understand: async (...all) => { await allowed(); return coach.understand(...all); },
+    converse: async (...all) => { await allowed(); return coach.converse(...all); },
+    closer: async (...all) => { await allowed(); return coach.closer(...all); },
+    answer: async (...all) => { await allowed(); return coach.answer(...all); },
+    places: async (...all) => { await allowed(); return coach.places(...all); },
+    advise: async (...all) => { await allowed(); return coach.advise(...all); },
+    shop: async (...all) => { await allowed(); return coach.shop(...all); },
+    // Never waits, so that a hush can't come before the line it is meant for.
+    speak: (text, lang, here) => coach.speak(text, lang, here || (!inSampleMonth() && (!mode.now || mode.now === 'stand-in'))),
   };
 }
 
 /** Asks once and remembers the answer. A failed try is forgotten, so the next one asks again. */
-export function askOnce(health: () => Promise<{ mode?: string }>): () => Promise<boolean> {
-  let known: Promise<boolean> | undefined;
-  return () => (known ??= health().then((h) => h.mode === 'mock').catch((e: unknown) => { known = undefined; throw e; }));
+export function askOnce(health: () => Promise<{ mode?: string }>): Mode {
+  let known: Promise<string> | undefined;
+  const ask: Mode = () => (known ??= health().then((h) => (ask.now = h.mode ?? 'live')).catch((e: unknown) => { known = undefined; throw e; }));
+  return ask;
 }

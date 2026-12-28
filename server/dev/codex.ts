@@ -1,0 +1,78 @@
+/** Asks a model through the Codex app on this computer, with the developer's own sign-in. For development only. */
+import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+type Message = { id?: number; method?: string; params?: { threadId?: string; delta?: string; turn?: { status?: string; error?: { message?: string } | null } }; result?: { thread?: { id: string } }; error?: { message: string } };
+export type Input = { type: 'text'; text: string } | { type: 'localAudio'; path: string };
+
+const RULES = 'You stand in for a language model behind an API. Never use a tool, run a command or read a file. Answer only with what the output shape asks for, at once.';
+
+export class Codex {
+  readonly #model: string;
+  readonly #effort: string;
+  readonly #app = spawn('codex', ['app-server'], { cwd: mkdtempSync(join(tmpdir(), 'pretend-sarvam-')), stdio: ['pipe', 'pipe', 'ignore'] });
+  readonly #calls = new Map<number, { done: (m: Message) => void; failed: (e: Error) => void }>();
+  readonly #turns = new Map<string, { text: string; done: (s: string) => void; failed: (e: Error) => void }>();
+  readonly #ready: Promise<unknown>;
+  #next = 1;
+  /** A thread opened ahead of time, so nobody waits for one after speaking. Each question gets its own and remembers nothing. */
+  #spare?: Promise<string>;
+
+  constructor(model: string, effort = 'low') {
+    this.#model = model;
+    this.#effort = effort;
+    createInterface({ input: this.#app.stdout }).on('line', (line) => this.#read(JSON.parse(line) as Message));
+    this.#app.on('error', (e) => this.#fail(e));
+    this.#app.on('exit', () => this.#fail(new Error('Codex stopped. Is it installed and signed in?')));
+    this.#ready = this.#call('initialize', { clientInfo: { name: 'spendiq-dev', title: null, version: '1' }, capabilities: null }).then(() => this.#send({ method: 'initialized' }));
+    this.#spare = this.#open();
+    this.#spare.catch(() => {});
+  }
+
+  async ask(input: Input[], shape: object, timeoutMs = 60_000): Promise<string> {
+    const thread = await (this.#spare ?? this.#open());
+    this.#spare = this.#open();
+    this.#spare.catch(() => {});
+    return new Promise<string>((done, failed) => {
+      const timer = setTimeout(() => end(() => failed(new Error('The model took too long.'))), timeoutMs);
+      const end = (then: () => void) => { clearTimeout(timer); this.#turns.delete(thread); then(); };
+      this.#turns.set(thread, { text: '', done: (s) => end(() => done(s)), failed: (e) => end(() => failed(e)) });
+      this.#call('turn/start', { threadId: thread, input: input.map((x) => (x.type === 'text' ? { ...x, text_elements: [] } : x)), effort: this.#effort, outputSchema: shape })
+        .catch((e: Error) => this.#turns.get(thread)?.failed(e));
+    });
+  }
+
+  close() { this.#app.kill(); }
+
+  async #open(): Promise<string> {
+    await this.#ready;
+    const { result } = await this.#call('thread/start', { model: this.#model, serviceTier: 'fast', sandbox: 'read-only', approvalPolicy: 'never', ephemeral: true, baseInstructions: RULES, config: { web_search: 'disabled' } });
+    return result!.thread!.id;
+  }
+
+  #send(message: object) { this.#app.stdin.write(JSON.stringify(message) + '\n'); }
+  #call(method: string, params: object): Promise<Message> {
+    const id = this.#next++;
+    return new Promise((done, failed) => { this.#calls.set(id, { done, failed }); this.#send({ id, method, params }); });
+  }
+  #read(m: Message) {
+    if (m.id !== undefined && !m.method) {
+      const call = this.#calls.get(m.id);
+      this.#calls.delete(m.id);
+      return m.error ? call?.failed(new Error(m.error.message)) : call?.done(m);
+    }
+    // It has nothing to approve or run, so anything it asks for is refused.
+    if (m.id !== undefined) return this.#send({ id: m.id, error: { code: -32601, message: 'Not available' } });
+    const turn = this.#turns.get(m.params?.threadId ?? '');
+    if (!turn) return;
+    if (m.method === 'item/agentMessage/delta') turn.text += m.params!.delta;
+    if (m.method === 'turn/completed') m.params!.turn!.status === 'completed' ? turn.done(turn.text) : turn.failed(new Error(m.params!.turn!.error?.message ?? 'The model stopped.'));
+  }
+  #fail(e: Error) {
+    for (const x of [...this.#calls.values(), ...this.#turns.values()]) x.failed(e);
+    this.#calls.clear();
+  }
+}

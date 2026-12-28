@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
-import type { Screen } from '../../app/src/core/screen.ts';
+import type { Closer, Question, Reply } from '../../app/src/ai/wire.ts';
 import type { Sheet } from '../../app/src/brain/forAI.ts';
 import { readAdvice } from './advise.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
@@ -10,9 +10,8 @@ import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
 import { readPlaces } from './places.ts';
 import * as prompts from './prompts.ts';
-import type { Answered, Asked, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
-import { contextForModel, modelAsk, offlineAsk } from './screens.ts';
-import { byName } from './routes.ts';
+import type { Answered, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Topic, Understood } from './provider.ts';
+import { offlineReply, readPicked, readReply } from './conversation.ts';
 import { instructions, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 
@@ -41,13 +40,15 @@ export const NO_THINKING = null;
 export type Asking = { model: 'sarvam-105b' | 'sarvam-105b-conversations'; reasoning_effort?: typeof NO_THINKING | 'low' };
 export const ASKING: Asking = { model: 'sarvam-105b', reasoning_effort: NO_THINKING };
 
+const byName = (categories: CategoryHint[], name: unknown) =>
+  typeof name === 'string' ? categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.id : undefined;
+
 const found = z.object({ item: z.string().nullish(), amount: z.unknown(), amount_words: z.string().nullish(), category: z.string().nullish() });
 type Found = z.infer<typeof found>;
 
 function readFound(text: string | null | undefined): Found | undefined {
   try {
-    // Dictate has no JSON mode, so allow for a code fence around the object.
-    return found.safeParse(JSON.parse(text!.slice(text!.indexOf('{'), text!.lastIndexOf('}') + 1))).data;
+    return found.safeParse(JSON.parse(text ?? '')).data;
   } catch {
     return undefined;
   }
@@ -72,15 +73,14 @@ function readAnswered(text: string | null | undefined): ModelAnswer | null {
 const names = (categories: CategoryHint[]) => [...new Set(categories.map((c) => c.name))];
 
 /** The model decides which number is the price. It counts only if that number was really said. */
-export function saidAmount({ amount, amount_words }: Found, heard: string[]): number {
+function saidAmount({ amount, amount_words }: Found, heard: string): number {
   const price = wholeRupees(amount);
-  const sources = heard.filter((s) => s.trim());
-  if (!price || !sources.length || sources.some((s) => !saidPrices(s).includes(price))) return 0;
+  if (!price || !saidPrices(heard).includes(price)) return 0;
   const quote = amount_words?.trim();
   if (!quote) return price;
   if (!saidPrices(quote).includes(price)) return 0;
   const words = (s: string) => ` ${tokens(s.toLowerCase()).join(' ')} `;
-  return sources.some((s) => words(s).includes(words(quote))) ? price : 0;
+  return words(heard).includes(words(quote)) ? price : 0;
 }
 
 /** Runs a model call and uses the fallback if it fails. Bugs in our own code still surface. */
@@ -102,28 +102,13 @@ export class LiveProvider implements Provider {
     this.#asking = asking;
   }
 
-  async understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Understood> {
-    if (typeof said === 'string') return this.#understandText(said, categories);
-    // Reserve three seconds for transcription even if Dictate times out.
-    const deadline = Date.now() + 6_500;
-    let result;
-    try {
-      result = await this.#sarvam.dictate(said, lang, prompts.dictatePurchase(names(categories)), deadline - 3_000);
-    } catch (error) {
-      if (!(error instanceof ApiError && error.retryable)) throw error;
-      if (error.retryAfter && Date.now() + error.retryAfter * 1000 >= deadline) throw error;
-      const heard = (await this.#sarvam.transcribe(said, lang, deadline)).transcript.trim();
-      if (!heard) throw nothingHeard();
-      return parsed(heard, categories);
-    }
-    const { text, transcript, output } = result;
-    const heard = text?.trim() || transcript?.trim();
+  async hear(clip: Clip, lang: Lang, terms?: string[]) {
+    const heard = (await this.#sarvam.transcribe(clip, lang, Date.now() + HEAR_MS, terms)).transcript.trim();
     if (!heard) throw nothingHeard();
-    const read = output?.degraded ? undefined : readFound(output?.text);
-    return read ? this.#settle(read, heard, [heard, transcript ?? ''], categories, deadline) : parsed(transcript?.trim() || heard, categories);
+    return { heard };
   }
 
-  async #understandText(text: string, categories: CategoryHint[]): Promise<Understood> {
+  async understand(text: string, _lang: Lang, categories: CategoryHint[]): Promise<Understood> {
     const deadline = Date.now() + ANSWER_MS;
     const read = await orElse(async () => {
       const list = names(categories);
@@ -131,20 +116,19 @@ export class LiveProvider implements Provider {
         model: 'sarvam-105b',
         messages: [{ role: 'system', content: prompts.purchase(list) }, { role: 'user', content: JSON.stringify(text) }],
         response_format: { type: 'json_schema', json_schema: { name: 'purchase', strict: true, schema: prompts.purchaseSchema(list) } },
-        // Thinking is on by default and takes seconds before the first word. /v2 turns it off with this word, not with null.
         reasoning_effort: NO_THINKING,
         temperature: 0,
         max_tokens: 1024,
       }, deadline);
       return readFound(content);
     }, () => undefined);
-    return read ? this.#settle(read, text, [text], categories, deadline) : parsed(text, categories);
+    return read ? this.#settle(read, text, categories, deadline) : parsed(text, categories);
   }
 
   /** Checks everything the model said before the app sees it. */
-  async #settle(read: Found, heard: string, sources: string[], categories: CategoryHint[], deadline?: number): Promise<Understood> {
+  async #settle(read: Found, heard: string, categories: CategoryHint[], deadline?: number): Promise<Understood> {
     const item = read.item?.trim().slice(0, 80) || parsePurchase(heard, categories).item;
-    const intent = { item: item[0].toUpperCase() + item.slice(1), amount: saidAmount(read, sources), heard };
+    const intent = { item: item[0].toUpperCase() + item.slice(1), amount: saidAmount(read, heard), heard };
     const named = byName(categories, read.category);
     const guess = guessCategory(heard, categories);
     if (named && (!guess || guess === named)) return { ...intent, categoryId: named, confident: true };
@@ -169,29 +153,28 @@ export class LiveProvider implements Provider {
     return picks;
   }
 
-  async route(said: Said, lang: Lang, categories: CategoryHint[], last?: Screen): Promise<Asked> {
-    const start = Date.now();
-    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang, start + HEAR_MS)).transcript).trim();
-    if (!heard) throw nothingHeard();
-    const ask = await orElse(async () => {
-      const { tool_calls } = await this.#sarvam.chat({
-        ...this.#asking,
-        messages: [{ role: 'system', content: prompts.ROUTE }, { role: 'user', content: JSON.stringify({ heard, last: contextForModel(last, categories) }) }],
-        tools: prompts.routeTools(names(categories)),
-        tool_choice: 'required',
-        parallel_tool_calls: true,
-        temperature: 0,
-        max_tokens: 1024,
-      }, start + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
-      return modelAsk(tool_calls ?? [], heard, categories, last);
-    }, () => undefined);
-    return ask ?? offlineAsk(heard, categories, last);
+  async #turn(system: string, data: string, max_tokens: number) {
+    const { content } = await this.#sarvam.chat({
+      ...this.#asking, messages: [{ role: 'system', content: system }, { role: 'user', content: data }],
+      response_format: { type: 'json_object' }, temperature: 0, max_tokens,
+    }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
+    try { return JSON.parse(content ?? '') as unknown; } catch { return undefined; }
   }
 
-  async answer(said: Said, lang: Lang, asked: Topic): Promise<Answered> {
+  async converse(question: Question): Promise<Reply> {
+    const value = await orElse(() => this.#turn(prompts.converse(question), prompts.question(question), 500), () => undefined);
+    return readReply(value, question) ?? offlineReply(question);
+  }
+
+  async closer(request: Closer) {
+    const value = await this.#turn(prompts.CLOSER, prompts.rows(request), 1400);
+    const result = readPicked(value, request);
+    if (!result) throw new ApiError(502, 'Couldn’t check those payments. Try again.', { retryable: true });
+    return result;
+  }
+
+  async answer(heard: string, _lang: Lang, asked: Topic): Promise<Answered> {
     const start = Date.now();
-    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang, start + HEAR_MS)).transcript).trim();
-    if (!heard) throw nothingHeard();
     const answer = await orElse(async () => {
       const { content } = await this.#sarvam.chat({
         model: 'sarvam-105b',
@@ -227,10 +210,7 @@ export class LiveProvider implements Provider {
     return readAdvice(sheet, content);
   }
 
-  async shop(said: Said, lang: Lang) {
-    const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang)).transcript).trim();
-    if (!heard) throw nothingHeard();
-    if (heard.length > 500) throw new ApiError(422, 'Try a shorter shopping request.', { retryable: false });
+  async shop(heard: string, _lang: Lang) {
     const job = await orElse(async () => {
       const { tool_calls } = await this.#sarvam.chat({
         model: 'sarvam-105b', messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(heard) }],

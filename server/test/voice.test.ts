@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 const settle = () => new Promise((r) => setTimeout(r, 5));
-const [first, rest] = ['Yes, with 2 changes.', 'Rs. 1,060 moves from Shopping. Goa stays.'];
+const [first, rest] = ['Yes, with two changes.', 'About a thousand rupees move from Shopping. Goa stays.'];
 const give = (text: string, r = new Response(text)) => phone.asked.get(text)!.give(r);
 
 test('both parts are asked for at once, and the first is heard before the rest has come', async () => {
@@ -72,7 +72,10 @@ test('hush stops what is playing and what is still being fetched', async () => {
 test('Hindi is split too, and one sentence is one request', async () => {
   const coach = liveCoach('http://x');
   void coach.speak('हाँ, हो जाएगा। ₹4,800 बचेंगे।', 'hi-IN');
-  assert.deepEqual([...phone.asked.keys()], ['हाँ, हो जाएगा।', '₹4,800 बचेंगे।']);
+  const [yes, rounded] = [...phone.asked.keys()];
+  assert.equal(yes, 'हाँ, हो जाएगा।');
+  assert.match(rounded, /पाँच हज़ार रुपये बचेंगे।/);
+  assert.doesNotMatch(rounded, /[₹\p{N}]/u);
   phone.asked.clear();
   void coach.speak('Yes, it fits.', 'en-IN');
   assert.deepEqual([...phone.asked.keys()], ['Yes, it fits.']);

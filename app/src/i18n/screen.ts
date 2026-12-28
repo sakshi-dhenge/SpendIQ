@@ -1,8 +1,8 @@
 import type { Ledger } from '../core/ask.ts';
+import { bookOf } from '../core/book.ts';
 import { longDate, monthName, rupees, weekdayName } from '../core/format.ts';
-import { placeFor, type Kind } from '../core/merchants.ts';
-import { monthsOf } from '../core/months.ts';
-import { DAY_PARTS, draw, monthsBack, REST, type Drawn, type Money, type Mover, type Part } from '../core/screen.ts';
+import type { Kind } from '../core/merchants.ts';
+import { changeOf, DAY_PARTS, leading, monthsBack, REST, sizeOf, type DayPart, type Drawn, type Money, type Mover, type Part, type Slice } from '../core/screen.ts';
 import type { Lang } from '../core/types.ts';
 import type { Loose } from '../core/where.ts';
 import { numerals } from '../services/parse.ts';
@@ -10,7 +10,6 @@ import { planCopy, whenWords } from './plan.ts';
 import { whereCopy } from './where.ts';
 import { categoryWords, mr as joined } from './words.ts';
 
-type DayPart = (typeof DAY_PARTS)[number];
 type Reason = { more: boolean; count: number; before: number };
 
 /** Under this, two months were the same to anybody living them. */
@@ -75,15 +74,30 @@ const en = {
   onDate: (date: string) => `on ${date}`,
   onWeekday: (day: string) => `on ${day}s`,
   names: (all: string[]) => `on ${all.join(' and ')}`,
+  /** Which days, in the form that goes before a part of the day. */
+  onDays: { weekdays: 'on weekdays', weekends: 'on weekends' } as Record<'weekdays' | 'weekends', string>,
+  onlyAt: (when: string) => `only ${when}`,
+  untimed: (n: number) => (n === 1 ? 'One payment came without a time, so it isn’t in this.' : `${n} payments came without a time, so they aren’t in this.`),
   without: (what: string) => `without ${what}`,
   above: (n: number) => `only payments above ${rupees(n)}`,
   spent: (on: string | undefined, when: string) => `${on ?? 'spent'} ${when}`,
   payments: (n: number, on: string | undefined, when: string, above?: number) => `in ${n === 1 ? 'one payment' : `${n} payments`} ${above ? `above ${rupees(above)} ` : ''}${on ? `${on} ` : ''}${when}`,
+  /** After a number of payments: "10 payments made this month". */
+  made: (on: string | undefined, when: string) => `${on ?? 'made'} ${when}`,
+  cameTo: (n: number) => `${rupees(n)} in all.`,
+  moreTimes: (n: number, more: boolean, than: string) => `${n} ${more ? 'more' : 'fewer'} than there were by ${than}.`,
+  /** The part of a split with the most payments. `on` is where or when. */
+  mostTimes: (on: string, count: string) => `The most were ${on}: ${count}.`,
+  end: '.',
+  everything: 'on everything',
+  /** Two slices side by side: "more on Swiggy than on Zomato". */
+  apart: (a: string, b: string, more: boolean, times: boolean) => `${more ? 'more' : times ? 'fewer' : 'less'} ${a} than ${b}`,
+  alike: (a: string, b: string) => `the same ${a} and ${b}`,
   /** `than` is a date in this month's question, and a month's name for one that is over. `when` is only given for a month that is over. */
-  versus: (more: boolean, on: string | undefined, than: string, when?: string) => [more ? 'more' : 'less', on ?? 'spent', when, when ? 'than in' : 'than by', than].filter(Boolean).join(' '),
+  versus: (more: boolean, on: string | undefined, than: string, when?: string, times = false) => [more ? 'more' : times ? 'fewer' : 'less', on ?? (times ? 'made' : 'spent'), when, when ? 'than in' : 'than by', than].filter(Boolean).join(' '),
   same: (than: string, over: boolean) => `the same as ${over ? 'in' : 'by'} ${than}`,
   aboutSame: 'That is about the same.',
-  more: (n: number, more: boolean, than: string) => `${rupees(n)} ${more ? 'more' : 'less'} than by ${than}.`,
+  more: (n: number, more: boolean, than: string) => `${rupees(n)} ${more ? 'more' : 'less'} than you’d spent by ${than}.`,
   /** Why the two months differ: the name of a place or a kind of place, and how often. */
   moved: (name: string, form: string | undefined, n: number, r: Reason) => `${name} ${form ?? 'is'} ${rupees(n)} ${r.more ? 'more' : 'less'}: ${en.often(r)}.`,
   alsoMoved: (name: string, form: string | undefined, n: number, more: boolean) => `${name} ${form ?? 'is'} ${rupees(n)} ${more ? 'more' : 'less'}.`,
@@ -96,6 +110,7 @@ const en = {
   spread: 'No one place explains it. It is many small changes.',
   notSeen: (month: string) => `I haven’t seen any of ${month}, so I can’t compare the two.`,
   partSeen: (month: string, from?: string) => (from ? `I’ve only seen ${month} from ${from}, so I can’t compare the two.` : `I haven’t seen all of ${month}, so I can’t compare the two.`),
+  noTime: 'Some payments came without a time, so I can’t compare the two fairly.',
   abroad: 'Some card payments were in another currency, so I can’t compare the two fairly.',
   most: (name: string, percent: number) => `${name} got the most, ${percent}% of it.`,
   mostAt: (when: string, percent: number) => `Most of it went ${when}: ${percent}% of it.`,
@@ -113,6 +128,11 @@ const en = {
     because: (more: boolean, kind: string, often: string) => `It’s ${more ? 'more' : 'less'}, mostly because of ${kind.toLowerCase()}: ${often}.`,
     spread: (more: boolean) => `It’s ${more ? 'more' : 'less'}, through many small changes and no single reason.`,
     difference: (n: string, more: boolean) => `In all, ${n} ${more ? 'more' : 'less'}.`,
+    /** Two slices whose names aren't said aloud. */
+    first: (n: string, more: boolean) => `The first one is ${more ? 'more' : 'less'}, by ${n}.`,
+    by: (n: string) => `The difference is ${n}.`,
+    alike: 'The two are about the same.',
+    count: (n: string, one: boolean) => `${n} ${one ? 'payment' : 'payments'}`,
     /** `share` is left out when it is small. */
     most: (name: string, share?: string) => `${name} got the most${share ? `, ${share}` : ''}.`,
     onePlace: (share?: string) => (share ? `One place got the most, ${share}.` : 'It went to many places, a little at each.'),
@@ -137,10 +157,21 @@ const hi: Copy = {
   onDate: (date) => `${date} को`,
   onWeekday: (day) => `${day} को`,
   names: (all) => `${all.join(' और ')} पर`,
+  onDays: { weekdays: 'कामकाजी दिनों में', weekends: 'वीकेंड पर' },
+  onlyAt: (when) => `सिर्फ़ ${when}`,
+  untimed: (n) => `${n} पेमेंट का समय नहीं पता, इसलिए ${n === 1 ? 'वह' : 'वे'} इसमें ${n === 1 ? 'नहीं है' : 'नहीं हैं'}।`,
   without: (what) => `${what} को छोड़कर`,
   above: (n) => `सिर्फ़ ${rupees(n)} से ऊपर के पेमेंट`,
   spent: (on, when) => `${when} ${on ?? 'ख़र्च'}`,
   payments: (n, on, when, above) => `${when} ${on ? `${on} ` : ''}${above ? `${rupees(above)} से ऊपर के ` : ''}${n} पेमेंट में`,
+  made: (on, when) => `${when} ${on ?? 'हुए'}`,
+  cameTo: (n) => `कुल ${rupees(n)}।`,
+  moreTimes: (n, more, than) => `${than} तक के मुक़ाबले ${n} ${more ? 'ज़्यादा' : 'कम'}।`,
+  mostTimes: (on, count) => `सबसे ज़्यादा ${on}: ${count}।`,
+  end: '।',
+  everything: 'सब पर',
+  apart: (a, b, more) => `${b.replace(/ (पर|में|को)$/, '')} से ${more ? 'ज़्यादा' : 'कम'} ${a}`,
+  alike: (a, b) => `${a} और ${b} बराबर`,
   versus: (more, on, than, when) => [than, when ? 'के मुक़ाबले' : 'तक के मुक़ाबले', when, on, more ? 'ज़्यादा' : 'कम'].filter(Boolean).join(' '),
   same: (than, over) => `${than} ${over ? '' : 'तक '}जितना ही`,
   aboutSame: 'यह लगभग उतना ही है।',
@@ -156,6 +187,7 @@ const hi: Copy = {
   spread: 'इसकी कोई एक वजह नहीं है, कई छोटे-छोटे बदलाव हैं।',
   notSeen: (month) => `${month} का कुछ नहीं दिखा, इसलिए दोनों की तुलना नहीं हो सकती।`,
   partSeen: (month, from) => `${month} ${from ? `सिर्फ़ ${from} से` : 'पूरा नहीं'} दिखता${from ? ' है' : ''}, इसलिए दोनों की तुलना नहीं हो सकती।`,
+  noTime: 'कुछ पेमेंट का समय नहीं पता, इसलिए दोनों की सही तुलना नहीं हो सकती।',
   abroad: 'कार्ड के कुछ पेमेंट दूसरी करेंसी में थे, इसलिए दोनों महीनों की सही तुलना नहीं हो सकती।',
   most: (to, percent) => `सबसे ज़्यादा ${to} गए, कुल का ${percent}%।`,
   mostAt: (when, percent) => `ज़्यादातर ख़र्च ${when} हुआ, कुल का ${percent}%।`,
@@ -173,6 +205,10 @@ const hi: Copy = {
     because: (more, kind, often) => `${more ? 'ज़्यादा' : 'कम'} हुआ है। सबसे बड़ी वजह, ${kind}: ${often}।`,
     spread: (more) => `${more ? 'ज़्यादा' : 'कम'} हुआ है, पर कोई एक वजह नहीं, कई छोटे बदलाव हैं।`,
     difference: (n, more) => `कुल मिलाकर ${n} ${more ? 'ज़्यादा' : 'कम'}।`,
+    first: (n, more) => `पहला वाला ${n} ${more ? 'ज़्यादा' : 'कम'} है।`,
+    by: (n) => `फ़र्क़ ${n} का है।`,
+    alike: 'दोनों लगभग बराबर हैं।',
+    count: (n) => `${n} पेमेंट`,
     most: (to, share) => `सबसे ज़्यादा ${to} गया${share ? `, ${share}` : ''}।`,
     onePlace: (share) => (share ? `सबसे ज़्यादा एक ही जगह गया, ${share}।` : 'कई जगहों पर थोड़ा-थोड़ा गया।'),
     overHalf: (to) => `आधे से ज़्यादा ${to} गया।`,
@@ -195,10 +231,21 @@ const mr: Copy = {
   onDate: (date) => joined(date, 'ला'),
   onWeekday: (day) => `${day}ी`,
   names: (all) => joined(all.join(' आणि '), 'वर'),
+  onDays: { weekdays: 'कामाच्या दिवसांत', weekends: 'वीकेंडला' },
+  onlyAt: (when) => `फक्त ${when}`,
+  untimed: (n) => (n === 1 ? '1 पेमेंटची वेळ माहीत नाही, त्यामुळे ते यात नाही.' : `${n} पेमेंट्सची वेळ माहीत नाही, त्यामुळे ती यात नाहीत.`),
   without: (what) => `${what} सोडून`,
   above: (n) => `फक्त ${rupees(n)} च्या वरची पेमेंट्स`,
   spent: (on, when) => `${when} ${on ?? 'खर्च'}`,
   payments: (n, on, when, above) => `${when} ${on ? `${on} ` : ''}${above ? `${rupees(above)} च्या वरच्या ` : ''}${n} ${n === 1 ? 'पेमेंटमध्ये' : 'पेमेंट्समध्ये'}`,
+  made: (on, when) => `${when} ${on ?? 'झाली'}`,
+  cameTo: (n) => `एकूण ${rupees(n)}.`,
+  moreTimes: (n, more, than) => `${joined(than, 'पर्यंतच्या')} तुलनेत ${n} ${more ? 'जास्त' : 'कमी'}.`,
+  mostTimes: (on, count) => `सगळ्यात जास्त ${on}: ${count}.`,
+  end: '.',
+  everything: 'सगळ्यावर',
+  apart: (a, b, more) => `${joined(b.replace(/( ?वर|मध्ये|ला|(?<=महिन्या|आठवड्या|दिवसां)त)$/, ''), 'पेक्षा')} ${more ? 'जास्त' : 'कमी'} ${a}`,
+  alike: (a, b) => `${a} आणि ${b} सारखंच`,
   versus: (more, on, than, when) => [when ? joined(than, 'च्या') : joined(than, 'पर्यंतच्या'), 'तुलनेत', when, on, more ? 'जास्त' : 'कमी'].filter(Boolean).join(' '),
   same: (than, over) => (over ? `${joined(than, 'इतकाच')}` : `${joined(than, 'पर्यंत')} होता तितकाच`),
   aboutSame: 'हे साधारण तेवढंच आहे.',
@@ -214,6 +261,7 @@ const mr: Copy = {
   spread: 'याचं एकच कारण नाही, बरेच छोटे बदल आहेत.',
   notSeen: (month) => `${joined(month, 'मधलं')} काही दिसलं नाही, त्यामुळे दोन्हींची तुलना करता येत नाही.`,
   partSeen: (month, from) => `${month} ${from ? `फक्त ${joined(from, 'पासून')} दिसतो` : 'पूर्ण दिसत नाही'}, त्यामुळे दोन्हींची तुलना करता येत नाही.`,
+  noTime: 'काही पेमेंट्सची वेळ माहीत नाही, त्यामुळे दोन्हींची नीट तुलना करता येत नाही.',
   abroad: 'कार्डची काही पेमेंट्स दुसऱ्या चलनात होती, त्यामुळे दोन्ही महिन्यांची नीट तुलना करता येत नाही.',
   most: (to, percent) => `सगळ्यात जास्त ${to} गेले, एकूण खर्चाच्या ${percent}%.`,
   mostAt: (when, percent) => `बहुतेक खर्च ${when} झाला, एकूण खर्चाच्या ${percent}%.`,
@@ -231,6 +279,10 @@ const mr: Copy = {
     because: (more, kind, often) => `खर्च ${more ? 'जास्त' : 'कमी'} झाला आहे. मुख्य कारण म्हणजे ${kind}: ${often}.`,
     spread: (more) => `खर्च ${more ? 'जास्त' : 'कमी'} झाला आहे, पण एकच कारण नाही, बरेच छोटे बदल आहेत.`,
     difference: (n, more) => `एकूण ${n} ${more ? 'जास्त' : 'कमी'}.`,
+    first: (n, more) => `पहिलं ${n} ${more ? 'जास्त' : 'कमी'} आहे.`,
+    by: (n) => `फरक ${n} आहे.`,
+    alike: 'दोन्ही साधारण सारखेच आहेत.',
+    count: (n, one) => `${n} ${one ? 'पेमेंट' : 'पेमेंट्स'}`,
     most: (to, share) => `सगळ्यात जास्त खर्च ${to} झाला${share ? `, ${share}` : ''}.`,
     onePlace: (share) => (share ? `सगळ्यात जास्त खर्च एकाच ठिकाणी झाला, ${share}.` : 'बऱ्याच ठिकाणी थोडा थोडा खर्च झाला.'),
     overHalf: (to) => `अर्ध्याहून जास्त खर्च ${to} झाला.`,
@@ -258,78 +310,124 @@ export function partName(p: Part | Mover, by: 'budget' | 'place' | 'day' | 'week
   return c ? categoryWords(lang, c).name : outside(p.key as Loose, lang)[0];
 }
 
-/** What stands around the big amount (`leading` in `core/screen.ts`), what it means, and what the voice says, which names no shop or person. */
+/** The big number itself: an amount, or how many payments when the look counts them. */
+export const leadingText = (d: Drawn, lang: Lang) => ('show' in d && d.show ? whereCopy[lang].times('local', leading(d)) : rupees(leading(d)));
+
+/** What a slice of money is called, one field at a time, so that a comparison can say only what differs. */
+function sliceWords(of: Money, l: Pick<Ledger, 'categories'>, lang: Lang) {
+  const say = copy[lang];
+  const c = l.categories.find((x) => x.id === of.budget);
+  return {
+    on: of.names?.length ? say.names(of.names) : c && categoryWords(lang, c).on,
+    when: whenWords(of.period, of.span, lang),
+    at: [of.days && say.onDays[of.days], of.time && say.atHours[of.time]].filter(Boolean).join(' '),
+    without: of.without?.length ? say.without(of.without.join(planCopy[lang].and)) : '',
+    above: of.above ? say.above(of.above) : '',
+  };
+}
+
+type Versus = Extract<Drawn, { as: 'versus' }>;
+/** Two slices the person named, such as Swiggy and Zomato, or December and October. */
+function sideBySide(d: Versus, l: Ledger, lang: Lang): Words {
+  const say = copy[lang];
+  const [a, b] = d.slices.map((x) => sliceWords(x.of, l, lang));
+  const fields = ['on', 'at', 'when', 'without', 'above'] as const;
+  const differ = fields.filter((k) => a[k] !== b[k]);
+  // "All of it" has no words of its own, so the days it covers stand in for it.
+  const named = (x: typeof a) => differ.map((k) => x[k] || (k === 'on' ? say.everything : '')).filter(Boolean).join(' ') || x.when;
+  const [one, two] = [named(a), named(b)];
+  const [on, when] = [differ.includes('on') ? undefined : a.on, differ.includes('when') ? '' : a.when];
+  const both = [on ? say.spent(on, when).trim() : when, !differ.includes('at') && a.at && say.onlyAt(a.at), ...(['without', 'above'] as const).map((k) => !differ.includes(k) && a[k])].filter(Boolean);
+  const [x, y] = d.slices.map((s) => sizeOf(s, d.show));
+  const text = [x === y ? say.alike(one, two) : say.apart(one, two, x > y, !!d.show), ...both].join(', ');
+  const each = (name: string, s: Slice) => `${capital(name)}: ${rupees(s.amount)}, ${whereCopy[lang].times('local', s.count)}${say.end}`;
+  const by = d.show ? say.say.count(times(Math.abs(x - y), lang), Math.abs(x - y) === 1) : spokenRupees(Math.abs(x - y), lang);
+  // A shop's name and an exact number are never said aloud.
+  const quiet = d.slices.some((s) => s.of.names || s.of.without) || /\d/.test(text);
+  return { lead: text, note: `${each(one, d.slices[0])} ${each(two, d.slices[1])}`, spoken: x === y ? say.say.alike : quiet ? say.say.first(by, x > y) : `${capital(text)}${say.end} ${say.say.by(by)}` };
+}
+
+/** What stands around the big number (`leadingText`), what it means, and what the voice says, which names no shop or person. */
 export type Words = { lead: string; note: string; spoken: string };
 
 export function wordsFor(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
+  const w = wordsOf(d, l, now, lang);
+  return d.untimed && !(d.as === 'versus' && d.gap) ? { ...w, note: `${w.note} ${copy[lang].untimed(d.untimed)}` } : w;
+}
+
+function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   const say = copy[lang];
   const { of } = d;
-  const c = l.categories.find((x) => x.id === of.budget);
-  const on = of.names?.length ? say.names(of.names) : c && categoryWords(lang, c).on;
-  const when = whenWords(of.period, of.span, lang);
-  const only = [of.without?.length && say.without(of.without.join(planCopy[lang].and)), of.above && d.as !== 'list' && say.above(of.above)].filter(Boolean);
+  const show = 'show' in d ? d.show : undefined;
+  const { on, when, at, without, above } = sliceWords(of, l, lang);
+  const only = [at && say.onlyAt(at), without, d.as !== 'list' && above].filter(Boolean);
   const lead = (text: string) => [text, ...only].join(', ');
+  const plain = lead((show ? say.made : say.spent)(on, when));
   const none = planCopy[lang].spentText(0);
-  const nothing = { lead: lead(say.spent(on, when)), note: of.names ? `${none} ${planCopy[lang].notSeen.add}` : none, spoken: none };
+  const nothing = { lead: d.as === 'list' && d.title ? d.title : plain, note: of.names ? `${none} ${planCopy[lang].notSeen.add}` : none, spoken: none };
   const spokenTimes = (n: number) => times(n, lang);
 
   if (d.as === 'versus') {
+    if (d.gap) {
+      const m = typeof d.gap === 'object' ? new Date(now.getFullYear(), now.getMonth() - d.gap.back, 1) : now;
+      const from = typeof d.gap === 'object' ? d.gap.from : undefined;
+      const note = d.gap === 'abroad' ? say.abroad : d.gap === 'no_time' ? say.noTime
+        : from === undefined ? say.notSeen(monthName(m, lang)) : say.partSeen(monthName(m, lang), from > 4 ? longDate(new Date(m.getFullYear(), m.getMonth(), from), lang) : undefined);
+      return { lead: plain, note, spoken: note };
+    }
+    const [mine, theirs] = d.slices;
+    if (!mine.count && !theirs.count) return nothing;
+    if (d.than !== 'last_month') return sideBySide(d, l, lang);
     const back = monthsBack(of, now) ?? 0;
     const month = new Date(now.getFullYear(), now.getMonth() - back - 1, 1);
     const lastDay = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const than = back ? monthName(month, lang) : longDate(new Date(month.getFullYear(), month.getMonth(), Math.min(d.till, lastDay)), lang);
-    if (!d.whole) {
-      const seen = monthsOf(l.spends, now);
-      const missing = [back + 1, back].find((n) => !seen[n]?.whole && (n || !back)) ?? back + 1;
-      const m = new Date(now.getFullYear(), now.getMonth() - missing, 1);
-      const from = seen[missing]?.from;
-      const note = seen[missing]?.whole ? say.abroad : from === undefined ? say.notSeen(monthName(m, lang)) : say.partSeen(monthName(m, lang), from > 4 ? longDate(new Date(m.getFullYear(), m.getMonth(), from), lang) : undefined);
-      return { lead: lead(say.spent(on, when)), note, spoken: note };
-    }
-    if (!d.now && !d.before) return nothing;
-    const by = d.now - d.before;
+    const by = sizeOf(mine, show) - sizeOf(theirs, show);
     const more = by > 0;
-    const change = (m: Mover) => m.now - m.before;
+    const same = show ? 1 : SAME;
+    const change = (m: Mover) => changeOf(m, show);
     const known = d.movers.filter((m) => m.key !== REST && change(m));
     // The reason goes the way the total went. What pulled the other way comes after it.
     const main = known.find((m) => (more ? change(m) > 0 : change(m) < 0));
     const next = known.find((m) => m !== main);
-    const text = by === 0 ? `${say.spent(on, when)}, ${say.same(than, back > 0)}` : say.versus(more, on, than, back ? when : undefined);
+    const text = lead(by === 0 ? `${(show ? say.made : say.spent)(on, when)}, ${say.same(than, back > 0)}` : say.versus(more, on, than, back ? when : undefined, !!show));
     const form = (m: Mover) => (m.name ? undefined : say.kinds[m.kind ?? 'local'][1]);
-    if (Math.abs(by) < SAME && !known.some((m) => Math.abs(change(m)) >= SAME)) return { lead: lead(text), note: say.aboutSame, spoken: say.aboutSame };
-    if (!main || !by) return { lead: lead(text), note: by ? say.spread : say.aboutSame, spoken: by ? `${say.say.spread(more)} ${say.say.difference(spokenRupees(Math.abs(by), lang), more)}` : say.aboutSame };
-    const reason = { more, count: main.nowCount, before: main.beforeCount };
+    const difference = show ? '' : ` ${say.say.difference(spokenRupees(Math.abs(by), lang), more)}`;
+    if (Math.abs(by) < same && !known.some((m) => Math.abs(change(m)) >= same)) return { lead: text, note: say.aboutSame, spoken: say.aboutSame };
+    if (!main || !by) return { lead: text, note: by ? say.spread : say.aboutSame, spoken: by ? `${say.say.spread(more)}${difference}` : say.aboutSame };
+    const reasonFor = (m: Mover) => ({ more: change(m) > 0, count: m.nowCount, before: m.beforeCount });
+    const name = (m: Mover) => partName(m, 'reason', l, lang);
     return {
-      lead: lead(text),
-      note: [say.moved(partName(main, 'reason', l, lang), form(main), Math.abs(change(main)), reason), next && say.alsoMoved(partName(next, 'reason', l, lang), form(next), Math.abs(change(next)), change(next) > 0)].filter(Boolean).join(' '),
-      spoken: `${say.say.because(more, say.kinds[main.kind ?? 'local'][0], say.often(reason, spokenTimes))} ${say.say.difference(spokenRupees(Math.abs(by), lang), more)}`,
+      lead: text,
+      note: [main, next].flatMap((m) => (!m ? [] : show ? `${name(m)}: ${say.often(reasonFor(m))}${say.end}` : m === main ? say.moved(name(m), form(m), Math.abs(change(m)), reasonFor(m)) : say.alsoMoved(name(m), form(m), Math.abs(change(m)), change(m) > 0))).join(' '),
+      spoken: `${say.say.because(more, say.kinds[main.kind ?? 'local'][0], say.often(reasonFor(main), spokenTimes))}${difference}`,
     };
   }
 
   const count = d.as === 'list' ? d.ids.length : d.count;
   if (!count) return nothing;
-  const nameOf = (id?: string) => { const s = l.spends.find((x) => x.id === id); return s && { s, name: placeFor(s)?.name ?? s.merchant, date: longDate(new Date(s.at), lang) }; };
+  const { byId } = bookOf(l.spends);
+  const nameOf = (id?: string) => { const e = byId.get(id ?? ''); return e && { amount: e.s.amount, name: e.name, date: longDate(new Date(e.ts), lang) }; };
   const amount = spokenRupees(d.amount, lang);
   const inPayments = capital(say.say.total(amount, times(count, lang), count === 1));
 
   if (d.as === 'list') {
     const first = nameOf(d.ids[0])!;
-    const largest = Math.max(...d.ids.map((id) => nameOf(id)?.s.amount ?? 0));
+    const largest = Math.max(...d.ids.map((id) => byId.get(id)?.s.amount ?? 0));
     return {
-      lead: lead(say.payments(count, on, when, of.above)),
-      note: (d.order === 'latest' ? say.latest : say.largest)(first.name, first.s.amount, first.date),
+      lead: d.title ? `${d.title}, ${whereCopy[lang].times('local', count)}` : lead(say.payments(count, on, when, of.above)),
+      note: (d.order === 'latest' ? say.latest : say.largest)(first.name, first.amount, first.date),
       spoken: count === 1 ? inPayments : `${inPayments} ${say.say.largest(spokenRupees(largest, lang))}`,
     };
   }
   if (d.as === 'total') {
-    const v = monthsBack(of, now) === 0 ? draw({ as: 'versus', of, than: 'last_month' }, l, now) : undefined;
-    const by = v?.as === 'versus' && v.whole ? v.now - v.before : undefined;
-    const list = draw({ as: 'list', of, order: 'largest' }, l, now);
-    const top = nameOf(list?.as === 'list' ? list.ids[0] : undefined);
+    const { by } = d;
     const until = longDate(new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate())), lang);
+    if (show) return { lead: plain, note: [by && say.moreTimes(Math.abs(by), by > 0, until), say.cameTo(d.amount)].filter(Boolean).join(' '), spoken: inPayments };
+    const top = nameOf(d.top);
     return {
-      lead: lead(say.spent(on, when)),
-      note: by !== undefined && Math.abs(by) >= SAME ? say.more(Math.abs(by), by > 0, until) : planCopy[lang].spentText(count, top && `${top.name}, ${rupees(top.s.amount)}`),
+      lead: plain,
+      note: by !== undefined && Math.abs(by) >= SAME ? say.more(Math.abs(by), by > 0, until) : planCopy[lang].spentText(count, top && `${top.name}, ${rupees(top.amount)}`),
       spoken: by === undefined ? inPayments : `${capital(say.say.inAll(amount))} ${Math.abs(by) >= SAME ? say.say.than(spokenRupees(Math.abs(by), lang), by > 0) : say.say.aboutSame}`,
     };
   }
@@ -339,18 +437,21 @@ export function wordsFor(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   const percent = Math.round(share * 100);
   const portion = (x: number) => say.shares[[0.9, 0.55, 0.45, 0.3, 0.2].findIndex((least) => x >= least)] as string | undefined;
   const total = say.say.inAll(amount);
-  const text = lead(say.spent(on, when));
+  const text = plain;
   const payments = (kind: Kind | undefined, n: number) => whereCopy[lang].times(kind ?? 'local', n);
   if (d.by === 'day' || d.by === 'weekday' || d.by === 'hour') {
     const at = d.by === 'day' ? say.onDate(longDate(dated(top.key), lang)) : d.by === 'weekday' ? say.onWeekday(weekdayName(Number(top.key), lang)) : say.atHours[top.key as DayPart];
+    if (show) return { lead: text, note: say.mostTimes(at, whereCopy[lang].times('local', top.count)), spoken: inPayments };
     return { lead: text, note: (share > 0.5 ? say.mostAt : say.biggestAt)(at, percent), spoken: `${say.say.at(at, portion(share))} ${total}` };
   }
   if (d.by === 'budget') {
     const budget = l.categories.find((x) => x.id === top.key);
     const to = say.to(partName(top, 'budget', l, lang), budget ? categoryWords(lang, budget).on : outside(top.key as Loose, lang)[1]);
+    if (show) return { lead: text, note: say.mostTimes(budget ? categoryWords(lang, budget).on : lang === 'en-IN' ? say.names([to]) : to, whereCopy[lang].times('local', top.count)), spoken: inPayments };
     return { lead: text, note: say.most(to, percent), spoken: `${say.say.most(to, portion(share))} ${total}` };
   }
   if (d.parts.length === 1) return { lead: text, note: say.allOf(top.name, payments(top.kind, top.count)), spoken: inPayments };
+  if (show) return { lead: text, note: say.mostTimes(say.names([top.name]), payments(top.kind, top.count)), spoken: inPayments };
   // Two apps with half of it between them say more than the first of them alone.
   const kinds = new Map<Kind, { amount: number; count: number; places: number }>();
   for (const p of d.parts) if (p.kind) { const k = kinds.get(p.kind) ?? { amount: 0, count: 0, places: 0 }; kinds.set(p.kind, { amount: k.amount + p.amount, count: k.count + p.count, places: k.places + 1 }); }

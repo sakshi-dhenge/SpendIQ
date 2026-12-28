@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { answer } from './ask.ts';
 import { DEMO_NOW, seedCategories as categories, seedGoal, seedSkips, seedSpends } from './seed.ts';
 import { earlierSpends } from './seedEarlier.ts';
-import { draw, leading, REST, type By, type Drawn, type Money } from './screen.ts';
+import { draw, drawAll, edited, leading, REST, type By, type Drawn, type Money } from './screen.ts';
 import type { Spend } from './types.ts';
 
 const NOW = new Date(DEMO_NOW);
@@ -12,7 +12,8 @@ const food: Money = { period: 'this_month', budget: 'food' };
 const all: Money = { period: 'this_month' };
 type Of<K extends Drawn['as']> = Extract<Drawn, { as: K }>;
 const split = (of: Money, by: By, l = ledger) => draw({ as: 'split', of, by }, l, NOW) as Of<'split'>;
-const versus = (of: Money, l = ledger, now = NOW) => draw({ as: 'versus', of, than: 'last_month' }, l, now) as Of<'versus'>;
+const beside = (of: Money, than: 'last_month' | Money, l = ledger, now = NOW) => draw({ as: 'versus', of, than }, l, now) as Of<'versus'>;
+const versus = (of: Money, l = ledger, now = NOW) => { const d = beside(of, 'last_month', l, now); return d && { ...d, now: d.slices[0].amount, before: d.slices[1].amount }; };
 const list = (of: Money) => draw({ as: 'list', of, order: 'largest' }, ledger, NOW) as Of<'list'>;
 const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
 const paid = (ids: string[], l = ledger) => sum(ids.map((id) => l.spends.find((s) => s.id === id)!.amount));
@@ -83,4 +84,60 @@ test('money set aside, investments and a time nobody told are never made up', ()
   assert.equal(split(food, 'hour', l).amount, 5230);
   assert.equal(leading(draw({ as: 'total', of: all }, ledger, NOW)!), Number(answer({ kind: 'spent', period: 'this_month' }, ledger, NOW).headline.replace(/\D/g, '')));
   assert.equal(draw({ as: 'route', route: { kind: 'goal' } }, ledger, NOW), undefined);
+});
+
+test('days and a part of the day narrow every look, and both months of a comparison', () => {
+  const at = (id: string) => new Date(ledger.spends.find((s) => s.id === id)!.at);
+  const night: Money = { ...all, time: 'night' };
+  const weekend: Money = { ...all, days: 'weekends' };
+  assert.ok(list(night).ids.length && list(night).ids.every((id) => at(id).getHours() >= 21 || at(id).getHours() < 5));
+  assert.equal(leading(draw({ as: 'total', of: weekend }, ledger, NOW)!) + leading(draw({ as: 'total', of: { ...all, days: 'weekdays' } }, ledger, NOW)!), 14_260);
+  for (const x of beside(weekend, 'last_month').slices) assert.ok(x.ids.length && x.ids.every((id) => [0, 6].includes(at(id).getDay())));
+  // Friday night goes on into Saturday, and a payment with no time is counted as left out.
+  const more = ['2026-12-25T22:00:00', '2026-12-26T01:30:00', '2026-12-25T01:30:00', '2026-12-25T12:00:00'].map((x, i): Spend => ({ id: `n${i}`, at: x, merchant: 'Taxi', amount: 100, categoryId: 'travel', source: 'manual' }));
+  const friday = draw({ as: 'list', of: { ...night, span: { from: '2026-12-25', to: '2026-12-25' } }, order: 'latest' }, { ...ledger, spends: more }, NOW) as Of<'list'>;
+  assert.deepEqual([friday.ids, friday.untimed], [['n1', 'n0'], 1]);
+  assert.deepEqual([beside(night, 'last_month', { ...ledger, spends: [...ledger.spends, more[3]] }).gap, beside(night, 'last_month').gap], ['no_time', undefined]);
+});
+
+test('any two slices stand side by side, each with its own amount, count, payments and parts', () => {
+  const pairs: [Money, Money][] = [[{ ...all, names: ['Swiggy'] }, { ...all, names: ['Zomato'] }], [food, { ...all, budget: 'shopping' }], [{ ...all, days: 'weekdays' }, { ...all, days: 'weekends' }], [all, { ...all, span: { from: '2026-10-01', to: '2026-10-31' } }]];
+  for (const [a, b] of pairs) {
+    const d = beside(a, b);
+    assert.ok(d.whole);
+    for (const [i, of] of [a, b].entries()) {
+      const { amount, count, ids, parts } = d.slices[i];
+      assert.deepEqual([amount, count], [list(of).amount, list(of).ids.length]);
+      assert.deepEqual([paid(ids), sum(parts.map((p) => p.amount)), sum(parts.map((p) => p.count))], [amount, amount, count]);
+    }
+  }
+  assert.deepEqual(beside(...pairs[0]).slices.map((x) => x.amount), [1831, 900]);
+  // Only the same money at two times has something to explain.
+  assert.deepEqual(pairs.map(([a, b]) => beside(a, b).movers.length > 0), [false, false, false, true]);
+  assert.equal(beside(food, food), undefined);
+  assert.deepEqual(beside(all, { ...all, span: { from: '2026-05-01', to: '2026-05-31' } }).gap, { back: 7 });
+});
+
+test('times counts payments instead of rupees', () => {
+  const swiggy: Money = { ...all, names: ['Swiggy'] };
+  assert.equal(leading(draw({ as: 'total', of: swiggy, show: 'times' }, ledger, NOW)!), list(swiggy).ids.length);
+  const d = draw({ as: 'split', of: food, by: 'place', show: 'times' }, ledger, NOW) as Of<'split'>;
+  assert.deepEqual(d.parts.slice(0, -1).map((p) => p.count), d.parts.slice(0, -1).map((p) => p.count).sort((a, b) => b - a));
+  assert.equal(leading(draw({ as: 'versus', of: food, than: 'last_month', show: 'times' }, ledger, NOW)!), 9);
+});
+
+test('payments picked out are a list with their name, each counted once', () => {
+  const [a, b] = list(food).ids;
+  assert.deepEqual(draw({ as: 'picked', title: 'Big dinners', ids: [a, b, a, 'gone'] }, ledger, NOW), { as: 'list', of: all, order: 'latest', amount: paid([a, b]), ids: [a, b].sort((x, y) => (ledger.spends.find((s) => s.id === y)!.at < ledger.spends.find((s) => s.id === x)!.at ? -1 : 1)), title: 'Big dinners' });
+});
+
+test('a total and then a split of the same money are one answer', () => {
+  const looks = (second: Money) => drawAll({ looks: [{ as: 'total', of: food }, { as: 'split', of: second, by: 'place' }] }, ledger, NOW).map((d) => d.as);
+  assert.deepEqual([looks({ budget: 'food', period: 'this_month' }), looks(all)], [['split'], ['total', 'split']]);
+});
+
+test('a follow-up changes only what it says', () => {
+  const last: Money = { ...food, names: ['Swiggy'], without: ['Zomato'], span: { from: '2026-11-01', to: '2026-11-30' }, time: 'night' };
+  assert.deepEqual(edited(last, { period: 'last_week' }), { ...food, names: ['Swiggy'], without: ['Zomato'], period: 'last_week', time: 'night' });
+  assert.deepEqual(edited(last, { budget: 'shopping', time: null }), { period: 'this_month', budget: 'shopping', span: last.span });
 });

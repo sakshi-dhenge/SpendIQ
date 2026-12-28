@@ -188,8 +188,9 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     if (said.kind === 'text' && !said.text.trim()) return;
     setStep({ s: 'think', words: said.kind === 'text' ? said.text.trim() : undefined });
     const ordered = [...hints].sort((a, b) => Number(b.id === categoryId) - Number(a.id === categoryId));
-    // Typed words can still be read on the phone when there is no connection. A recording can't.
-    const i = await coach.understand(said, profile.lang, ordered).catch(() => (said.kind === 'text' ? parsePurchase(said.text, ordered, categoryId) : undefined));
+    // Words can still be read on the phone when there is no connection. A recording can't.
+    const words = said.kind === 'text' ? said.text : await coach.hear(said.file, profile.lang).catch(() => '');
+    const i = words.trim() ? await coach.understand(words, profile.lang, ordered).catch(() => parsePurchase(words, ordered, categoryId)) : undefined;
     if (!alive.current) return;
     if (i) return understood(i);
     setDraft('');

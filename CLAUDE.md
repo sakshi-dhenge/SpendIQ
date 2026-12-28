@@ -106,10 +106,12 @@ something else: the capsule, its card, the live alert and notifications.
 
 - **The model understands; our code calculates.** Every rupee, hour and date shown comes from `src/core/`, or was read
   from the person's own words or document.
-- **The ledger stays on the phone.** The server gets only what the person said, typed or uploaded, and the one sentence
-  to read aloud, which can hold an amount. It keeps none of it, and never gets the ledger or budgets. A tip from AI is asked
-  for only once they turn it on, with a note made of the fixed words in `brain/forAI.ts`: no names, rupees or dates. Of what
-  we know about them, only a usual pack or a shoe size goes along with a price search (`MAY_LEAVE` in `core/about.ts`).
+- **Everything that leaves goes through `src/ai/outbound.ts`.** Shops, dates, amounts, budgets and the goal may go, once they
+  turn AI on (`useAI`). A person's name, email, phone number, UPI ID, account or card digits, balances and pay never do.
+  People, health places and payees we don't recognise go as tags, and the names come back on the phone. A recording and an
+  uploaded file go whole, and the app says so. The server refuses `@` and long digits, and keeps nothing.
+  `src/ai/canary.test.ts` fails when a name gets out or another file calls the server. A price search may carry only a usual
+  pack or a shoe size (`MAY_LEAVE` in `core/about.ts`).
 - **Shops are read-only.** We look up prices and open a page. We never fill a cart, order or pay.
 - Every Sarvam call has a fallback, and a slow one never blocks buying. The Sarvam key lives only on the server.
 - Never claim that money moved, a subscription was cancelled, or a sample price is live.

@@ -1,22 +1,25 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { NAME } from '../src/prompts.ts';
 import { test, type TestContext } from 'node:test';
 import { serve } from '@hono/node-server';
 import { WebSocket, WebSocketServer } from 'ws';
-import { listen, sockets } from '../src/listen.ts';
+import { listen, realtime, sockets } from '../src/listen.ts';
 import { readSettings } from '../src/settings.ts';
 import { KEY, makeApp } from './helpers.ts';
 
 const headers = { Authorization: 'Bearer demo' };
 
-async function relay(t: TestContext) {
+async function relay(t: TestContext, local = false) {
   const fake = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await once(fake, 'listening');
   const remote = fake.address();
   assert.ok(remote && typeof remote !== 'string');
+  const base = `http://127.0.0.1:${remote.port}`;
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: KEY, APP_TOKEN: 'demo', DAILY_LIMIT: '1', SARVAM_URL: local ? base : undefined });
   const app = makeApp({
-    settings: readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: KEY, APP_TOKEN: 'demo', DAILY_LIMIT: '1' }),
-    listen: listen(KEY, `ws://127.0.0.1:${remote.port}/speech-to-text-realtime/ws`),
+    settings,
+    listen: listen(settings.apiKey, realtime(settings.sarvamUrl ?? base)),
   });
   const websocket = sockets();
   const server = serve({ fetch: app.fetch, websocket, hostname: '127.0.0.1', port: 0 });
@@ -40,8 +43,11 @@ test('binary PCM reaches the authenticated upstream and only partial and final t
     assert.equal(req.headers['api-subscription-key'], KEY);
     assert.equal(req.headers.authorization, undefined);
     const query = new URL(req.url!, 'http://localhost').searchParams;
+    const terms = JSON.parse(query.get('keyterms')!);
+    assert.ok(terms.includes(NAME));
+    query.delete('keyterms');
     assert.deepEqual(Object.fromEntries(query), { model: 'saaras:v4', language_code: 'mr-IN', sample_rate: '16000',
-      encoding: 'linear16', mode: 'transcribe', stream_type: 'fast' });
+      encoding: 'linear16', mode: 'codemix', stream_type: 'fast' });
     ws.send(JSON.stringify({ event: 'session.begin' }));
     ws.on('message', (data, binary) => {
       frames.push(binary ? Buffer.from(data as Buffer) : data.toString());
@@ -62,6 +68,20 @@ test('binary PCM reaches the authenticated upstream and only partial and final t
   assert.deepEqual(frames, [audio, '{"event":"end"}']);
   assert.deepEqual(messages, [{ event: 'transcript.partial', text: 'किती' }, { event: 'transcript.final', text: 'किती खर्च झाला?' }]);
   await assert.rejects(once(new WebSocket(url, { headers }), 'open'), /429/);
+});
+
+test('a failed upgrade keeps the query and shop names out of the error log', async t => {
+  const lines: string[] = [];
+  for (const level of ['log', 'warn', 'error', 'info'] as const) {
+    t.mock.method(console, level, (...args: unknown[]) => lines.push(args.join(' ')));
+  }
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: KEY, APP_TOKEN: 'demo' });
+  const app = makeApp({ settings, listen: async c => { throw new Error(c.req.url); } });
+  const url = '/v1/listen?lang=hi-IN&terms=' + encodeURIComponent('["PrivateShop"]');
+  const response = await app.request(url, { headers: { ...headers, Upgrade: 'websocket' } });
+  assert.equal(response.status, 500);
+  assert.match(lines.join(' '), /unexpected/);
+  assert.doesNotMatch(lines.join(' '), /terms=|PrivateShop|lang=hi-IN/);
 });
 
 test('one unmatched PCM byte ends both sides', { timeout: 5000 }, async t => {
@@ -94,4 +114,16 @@ test('even a silent connection is cut off at 30 seconds', { timeout: 5000 }, asy
 test('plain POST explains the required upgrade, and minute limits apply before opening a socket', async () => {
   assert.equal((await makeApp().request('/v1/listen', { method: 'POST' })).status, 426);
   assert.equal((await makeApp({ allow: () => false }).request('/v1/listen', { headers: { Upgrade: 'websocket' } })).status, 429);
+});
+
+test('a stand-in uses the same local origin for realtime speech with no key', { timeout: 5000 }, async t => {
+  const { fake, url } = await relay(t, true);
+  const connected = once(fake, 'connection');
+  const phone = new WebSocket(url, { headers });
+  const closed = once(phone, 'close');
+  const [ws, request] = await connected;
+  assert.equal(request.headers['api-subscription-key'], undefined);
+  assert.equal(new URL(request.url, 'http://localhost').pathname, '/speech-to-text-realtime/ws');
+  ws.send(JSON.stringify({ event: 'session.end' }));
+  await closed;
 });

@@ -1,28 +1,30 @@
-import { keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
-import { countsAsSpent, inMonth } from './money.ts';
-import { plain } from './subscriptions.ts';
+import { bookOf, groupOf, isSpent, monthOf, outside, type Entry } from './book.ts';
+import { keptApart, NO_BUDGET, placeOf, type Kind } from './merchants.ts';
 import type { Category, Spend } from './types.ts';
+
+export { looseOf, type Loose } from './book.ts';
 
 export type WherePlace = { name: string; total: number; count: number; last: string };
 export type Where = { kind: Kind; total: number; count: number; places: WherePlace[] }[];
 
 const largest = (a: { total: number }, b: { total: number }) => b.total - a.total;
 
+const inMonth = (spends: Spend[], now: Date) => bookOf(spends).months.get(monthOf(now)) ?? [];
+
 /** All money already paid this month, including repeat charges and only our share of split bills. */
-export function whereItWent(spends: Spend[], now: Date): Where {
+export const whereItWent = (spends: Spend[], now: Date): Where => byKind(inMonth(spends, now).filter((e) => e.paid));
+/** Regular payments are kept out, as they are from the month's total everywhere else. */
+export const spentWhere = (spends: Spend[], now: Date): Where => byKind(inMonth(spends, now).filter(isSpent));
+
+function byKind(entries: Entry[]): Where {
   const groups = new Map<Kind, Map<string, WherePlace>>();
-  for (const s of spends) {
-    if (s.source === 'plan' || s.amount <= 0 || !inMonth(s.at, now)) continue;
-    const match = placeFor(s);
-    const kind = match?.kind ?? 'local';
-    const name = match?.name ?? (s.merchant.trim() || 'Unknown payee');
+  for (const { s, ts, key, name, kind = 'local' } of entries) {
     const places = groups.get(kind) ?? new Map<string, WherePlace>();
     groups.set(kind, places);
-    const key = plain(name) || name;
     const row = places.get(key) ?? { name, total: 0, count: 0, last: s.at };
     row.total += s.amount;
     row.count++;
-    if (Date.parse(s.at) > Date.parse(row.last)) row.last = s.at;
+    if (ts > Date.parse(row.last)) row.last = s.at;
     places.set(key, row);
   }
   return Array.from(groups, ([kind, rows]) => {
@@ -33,9 +35,6 @@ export function whereItWent(spends: Spend[], now: Date): Where {
   }).sort(largest);
 }
 
-/** Regular payments are kept out, as they are from the month's total everywhere else. */
-export const spentWhere = (spends: Spend[], now: Date): Where => whereItWent(spends.filter(countsAsSpent), now);
-
 /** Rent to a person or an electricity bill would hide everything they chose to buy, so these stand apart. */
 const APART: Kind[] = ['person', 'cash', 'bills', 'invest', 'insurance', 'loan'];
 const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind));
@@ -44,23 +43,11 @@ const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind
 export const topPlaces = (rows: Where): (WherePlace & { kind: Kind })[] =>
   chosen(rows).filter((r) => r.kind !== 'local').flatMap((r) => r.places.map((p) => ({ ...p, kind: r.kind }))).sort((a, b) => b.total - a.total);
 
-/** What money went on when no budget covers it. `unsorted` is a payee nothing could place yet. */
-export type Loose = 'health' | 'fun' | 'bills' | 'people' | 'cash' | 'local' | 'unsorted';
 /** `from` is every spelling the bank used, so all of them move together. */
 export type SplitPlace = WherePlace & { kind?: Kind; from: string[]; by?: 'ai' | 'you'; /** Its payments, so a list of them always adds up to `total`. */ ids: string[] };
-/** `id` is a budget's id, or one of the above. */
+/** `id` is a budget's id, or a `Loose`. */
 export type Split = { id: string; total: number; count: number; places: SplitPlace[] }[];
 
-const BUDGET: Partial<Record<Kind, string>> = { food_app: 'food', eating_out: 'food', quick: 'groceries', grocery: 'groceries', online: 'shopping', store: 'shopping', cab: 'travel', travel: 'travel', fuel: 'travel' };
-const LOOSE: Partial<Record<Kind, Loose>> = { health: 'health', fun: 'fun', subscription: 'bills', bills: 'bills', person: 'people', cash: 'cash' };
-
-export const looseOf = (s: Spend): Loose | undefined => { const at = placeFor(s); return (at && LOOSE[at.kind]) ?? (s.place ? 'local' : undefined); };
-/** Where a payment goes that has no budget of its own. */
-function outside(s: Spend): string {
-  const none = s.categoryId === NO_BUDGET && s.needsReview === false;
-  const at = placeFor(s);
-  return (!none && at && BUDGET[at.kind]) || (looseOf(s) ?? (none ? 'local' : 'unsorted'));
-}
 /** Nobody knows yet what this was, so it may belong to any budget. */
 export const isUnsorted = (s: Spend): boolean => s.categoryId === NO_BUDGET && !s.repeats && !keptApart(s) && outside(s) === 'unsorted';
 
@@ -70,17 +57,13 @@ export const apartOf = (spends: Spend[], now: Date) => split(spends, [], now, tr
 
 function split(spends: Spend[], categories: Category[], now: Date, apart: boolean): Split {
   const groups = new Map<string, Map<string, SplitPlace>>();
-  for (const s of spends) {
-    if (!inMonth(s.at, now) || s.source === 'plan' || s.amount <= 0) continue;
-    const group = keptApart(s);
-    if (apart ? !group : !countsAsSpent(s)) continue;
-    const at = placeFor(s);
-    const id = group ?? (categories.some((c) => c.id === s.categoryId) ? s.categoryId : outside(s));
-    const name = at?.name ?? (s.merchant.trim() || 'Unknown payee');
+  for (const e of inMonth(spends, now)) {
+    if (apart ? !(e.paid && e.apart) : !isSpent(e)) continue;
+    const { s, key, name, kind } = e;
+    const id = e.apart ?? groupOf(e, categories);
     const places = groups.get(id) ?? new Map<string, SplitPlace>();
     groups.set(id, places);
-    const key = plain(name) || name;
-    const row = places.get(key) ?? { name, kind: at?.kind, total: 0, count: 0, last: s.at, from: [], ids: [], ...(s.place && { by: s.place.by }) };
+    const row = places.get(key) ?? { name, kind, total: 0, count: 0, last: s.at, from: [], ids: [], ...(s.place && { by: s.place.by }) };
     places.set(key, row);
     row.total += s.amount;
     row.count++;

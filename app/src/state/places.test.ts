@@ -16,8 +16,9 @@ const STUB: Record<string, string> = {
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
 const { useStore } = await import('./store.ts');
 const { usePlaces } = await import('./places.ts');
+const { useAI } = await import('./ai.ts');
 const { importMessages, READER } = await import('../core/messageImport.ts');
-while (![useStore, usePlaces].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
+while (![useStore, usePlaces, useAI].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 
 const s = () => useStore.getState();
 const p = () => usePlaces.getState();
@@ -33,6 +34,7 @@ beforeEach(() => {
   s().leaveDemo();
   s().finishSetup(false);
   s().setReadMessages(true);
+  useAI.getState().turnOn();
   server.sent = [];
   server.answer = async (names) => names.includes('Zoravia') ? [{ said: 'Zoravia', name: 'Zoravia Kitchen', kind: 'eating_out' }, { said: 'Never sent', name: 'X', kind: 'store' }] : [];
 });
@@ -51,6 +53,17 @@ test('names left over are sorted by themselves as they arrive, and each is sent 
   await settled();
   assert.equal(row(later.id).categoryId, 'food');
   assert.deepEqual(server.sent.slice(1), [['Brevantia']]);
+});
+
+test('nothing is sorted before they agree, and what was left over goes the moment they do', async () => {
+  useAI.getState().notNow();
+  s().importSpends([pay('Zoravia')]);
+  open();
+  await settled();
+  assert.deepEqual(server.sent, []);
+  useAI.getState().turnOn();
+  await settled();
+  assert.deepEqual(server.sent, [['Zoravia']]);
 });
 
 test('at most 40 names go at once, one call at a time', async () => {

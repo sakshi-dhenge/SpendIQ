@@ -11,14 +11,14 @@ import { type Allow, dailyLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
 import { checkDocument } from './pdf.ts';
-import type { Lang, Provider, Said } from './provider.ts';
-import { lastScreen } from './screens.ts';
+import { NAME } from './prompts.ts';
+import type { Clip, Lang, Provider } from './provider.ts';
+import { readCloser, readQuestion } from './wire.ts';
 import { Sarvam } from './sarvam.ts';
 import { shop, sources } from './shopping/index.ts';
 import { facts, readyJob } from './shopping/parse.ts';
-import type { Settings } from './settings.ts';
+import { modeName, type Settings } from './settings.ts';
 
-/** Dictate's own limit for a clip, used for documents too. */
 const MAX_FILE = 10_000_000;
 const MAX_TEXT = 500;
 const DOCUMENT_COST = 5;
@@ -26,10 +26,9 @@ const DOCUMENT_COST = 5;
 const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
 const topic = z.enum(['goal', 'money']);
 const kind = z.enum(['statement', 'upi_lite', 'receipt']);
-// These sizes keep Dictate's output_rules under its 4,000 character limit.
 const categories = z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(80) })).min(1).max(30);
 const payees = z.strictObject({ names: z.array(z.string()).min(1).max(40).pipe(z.array(z.string().refine(merchantName))) });
-const speech = z.object({ text: z.string().trim().min(1).max(600), lang });
+const speech = z.strictObject({ text: z.string().trim().min(1).max(600).regex(/^[^\p{N}@{}₹]+$/u), lang });
 
 // Browsers and phones label some voice recordings as video.
 const AUDIO = /^(audio\/[\w.+-]+|video\/(mp4|webm|3gpp))$/;
@@ -66,18 +65,34 @@ async function readFile(entry: File, what: string): Promise<Uint8Array<ArrayBuff
   return new Uint8Array(await entry.arrayBuffer());
 }
 
-async function readSaid(form: FormData): Promise<Said> {
+const commonTerms = [NAME, 'SpendIQ', 'UPI', 'EMI', 'SIP', 'autopay', 'budget', 'salary', 'rent', 'cashback'];
+const terms = z.array(z.string().trim().min(1).max(64).regex(/^[^@\p{N}\p{C}]+$/u)).max(40);
+
+function keyterms(values: unknown[]): string[] {
+  const message = 'Send up to 40 shop or budget names, without digits or @.';
+  if (!values.length) return commonTerms;
+  if (values.length !== 1 || typeof values[0] !== 'string') throw invalid(message);
+  let raw: unknown;
+  try { raw = JSON.parse(values[0]); } catch { throw invalid(message); }
+  const names = check(terms, raw, message);
+  return [...new Set([...commonTerms, ...names])].slice(0, 50);
+}
+
+async function readClip(form: FormData): Promise<Clip> {
   const audio = form.get('audio');
-  const text = String(form.get('text') ?? '').trim();
-  if (audio instanceof File) {
-    if (text) throw invalid('Send audio or text, not both.');
-    const mime = audio.type.split(';')[0].trim().toLowerCase();
-    if (!AUDIO.test(mime)) throw invalid('Send an audio recording, such as M4A, WebM or WAV.', 415);
-    return { data: await readFile(audio, 'recording'), mime: mime.replace('video/', 'audio/') };
-  }
-  if (!text) throw invalid('Send an audio file or some text.');
-  if (text.length > MAX_TEXT) throw invalid(`Keep it under ${MAX_TEXT} characters.`);
-  return text;
+  if (!(audio instanceof File) || form.getAll('audio').length !== 1 || form.getAll('lang').length !== 1
+    || [...form.keys()].some(k => k !== 'lang' && k !== 'audio' && k !== 'terms')) throw invalid('Send one recording and lang.');
+  const mime = audio.type.split(';')[0].trim().toLowerCase();
+  if (!AUDIO.test(mime)) throw invalid('Send an audio recording, such as M4A, WebM or WAV.', 415);
+  return { data: await readFile(audio, 'recording'), mime: mime.replace('video/', 'audio/') };
+}
+
+function readText(form: FormData): string {
+  const text = form.get('text');
+  if (form.has('audio') || [...form.values()].some(v => v instanceof File) || form.getAll('text').length !== 1
+    || typeof text !== 'string' || !text.trim()) throw invalid('Send text only.');
+  if (text.trim().length > MAX_TEXT) throw invalid(`Keep it under ${MAX_TEXT} characters.`);
+  return text.trim();
 }
 
 const tooLarge = () => invalid('That file is too large. The limit is 10 MB.', 413);
@@ -87,7 +102,7 @@ export type AppOptions = {
   allow: Allow;
   clientIp: (c: Context) => string;
   provider?: Provider;
-  listen?: (c: Context, language: Lang | 'auto') => Promise<Response>;
+  listen?: (c: Context, language: Lang | 'auto', terms?: string[]) => Promise<Response>;
   charge?: (cost: number) => boolean | Promise<boolean>;
 };
 
@@ -98,7 +113,7 @@ function readJson(raw: unknown): unknown {
   try { return JSON.parse(raw); } catch { throw invalid('Send facts and job as JSON.'); }
 }
 
-export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey)) : mockProvider);
+export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl })) : mockProvider);
 
 export function createApp({ settings, allow, clientIp, listen, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
   const app = new Hono();
@@ -135,25 +150,38 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
   });
   app.use('/v1/*', bodyLimit({ maxSize: MAX_FILE + 100_000, onError: () => { throw tooLarge(); } }));
 
-  app.get('/health', (c) => c.json({ ok: true, mode: settings.mode }));
+  app.get('/health', (c) => c.json({ ok: true, mode: modeName(settings) }));
 
   app.post('/v1/purchase', async (c) => {
     const form = await readForm(c);
     const [language, cats] = [readLang(form), readCategories(form)];
-    const said = await readSaid(form);
+    const said = readText(form);
     await reserve();
     return c.json(await provider.understand(said, language, cats));
   });
 
-  app.post('/v1/ask', async (c) => {
+  app.post('/v1/hear', async (c) => {
     const form = await readForm(c);
-    const [language, cats] = [readLang(form), readCategories(form)];
-    const said = await readSaid(form);
-    const last = form.has('last') ? lastScreen(form.get('last'), cats) : undefined;
-    if (form.has('last') && (!last || form.getAll('last').length !== 1)) throw invalid('Send one valid previous screen.');
+    const language = readLang(form);
+    const terms = keyterms(form.getAll('terms'));
+    const clip = await readClip(form);
     await reserve();
     c.header('Cache-Control', 'no-store');
-    return c.json(await provider.route(said, language, cats, last));
+    return c.json(await provider.hear(clip, language, settings.sarvamUrl ? undefined : terms));
+  });
+
+  app.post('/v1/converse', async (c) => {
+    const question = readQuestion(await c.req.json().catch(() => undefined));
+    await reserve();
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.converse(question));
+  });
+
+  app.post('/v1/closer', async (c) => {
+    const request = readCloser(await c.req.json().catch(() => undefined));
+    await reserve();
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.closer(request));
   });
 
   // WebSocket handshakes use GET. A plain POST cannot switch protocols.
@@ -165,14 +193,15 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     if (!listen || settings.mode !== 'live') throw invalid('Use recorded audio instead.', 503);
     const language = check(z.union([lang, z.literal('auto')]), c.req.query('lang') ?? 'auto', 'Unsupported language.');
     await reserve();
-    return listen(c, language);
+    // Only our own fixed words: names of shops don't belong in an address.
+    return listen(c, language, settings.sarvamUrl ? undefined : commonTerms);
   });
 
   app.post('/v1/answer', async (c) => {
     const form = await readForm(c);
     const language = readLang(form);
     const asked = check(topic, form.get('asked'), 'asked must be goal or money.');
-    const said = await readSaid(form);
+    const said = readText(form);
     await reserve();
     return c.json(await provider.answer(said, language, asked));
   });
@@ -193,16 +222,15 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
 
   app.post('/v1/shop', async (c) => {
     const form = await readForm(c);
-    if ([...form.keys()].some((k) => !['lang', 'text', 'audio', 'job', 'facts'].includes(k) || form.getAll(k).length !== 1)) {
-      throw invalid('Send only lang, one of text, audio or job, and optional facts.');
+    if ([...form.keys()].some((k) => !['lang', 'text', 'job', 'facts'].includes(k) || form.getAll(k).length !== 1)) {
+      throw invalid('Send only lang, text or job, and optional facts.');
     }
-    if (['audio', 'text', 'job'].filter((k) => form.has(k)).length !== 1 || (form.has('audio') && !(form.get('audio') instanceof File))
-      || (form.has('text') && typeof form.get('text') !== 'string')) throw invalid('Send one audio file, one text request or one job.');
+    if (form.has('text') === form.has('job')) throw invalid('Send text or one job.');
     const language = readLang(form);
     const context = { location: settings.shopLocation, ...check(facts, readJson(form.get('facts') ?? '{}'), 'Check the packs, location and size.') };
     // A price being watched is already understood, so it costs no model call.
     const ready = form.has('job') ? check(readyJob, readJson(form.get('job')), 'Check the shopping job.') : undefined;
-    const said = ready ? '' : await readSaid(form);
+    const said = ready ? '' : readText(form);
     if (!ready) await reserve();
     const request = ready ? { heard: '', job: ready } : await provider.shop(said, language);
     c.header('Cache-Control', 'no-store');
@@ -218,7 +246,7 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
   });
 
   app.post('/v1/speak', async (c) => {
-    const body = check(speech, await c.req.json().catch(() => undefined), 'Send {text, lang} with up to 600 characters.');
+    const body = check(speech, await c.req.json().catch(() => undefined), 'Send lang and up to 600 characters of spoken words, without digits.');
     await reserve();
     const audio = await provider.speak(body.text, body.lang);
     return audio ? c.body(audio, 200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }) : c.body(null, 204);

@@ -1,0 +1,27 @@
+import type { Lang } from '../core/types.ts';
+import { spokenRupees } from '../i18n/screen.ts';
+import { numerals } from '../services/parse.ts';
+
+const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const PERCENT: Record<Lang, string> = { 'en-IN': 'percent', 'hi-IN': 'प्रतिशत', 'mr-IN': 'टक्के' };
+/** A count below a hundred, in words. */
+function inWords(n: number, lang: Lang): string {
+  if (lang !== 'en-IN') return numerals[lang === 'hi-IN' ? 'hi' : 'mr'][n];
+  return ONES[n] ?? TENS[Math.floor(n / 10) - 2] + (n % 10 ? `-${ONES[n % 10]}` : '');
+}
+
+/** "About" is said once, whether the sentence or the rounding says it. */
+const TWICE = /(\babout|\baround|\balmost|\bnearly|लगभग|क़रीब|करीब|साधारण|सुमारे|जवळपास) (?:about|क़रीब|साधारण) /gi;
+/** Marathi bends "रुपये" before an ending: "पाचशे रुपयांची". */
+const BENT = /रुपये ?(ची|चा|चे|चं|च्या|ला|ने|नी|पेक्षा|मध्ये|साठी|पर्यंत|वर|त)(?=[\s,.।!?]|$)/g;
+
+/** A line as it is said aloud, with amounts rounded and every number in words. Undefined when a number is left that has no words here. */
+export function spokenText(text: string, lang: Lang): string | undefined {
+  let said = text.replace(/₹\s?(\d(?:[\d,]*\d)?)(?!\d|\.\d|[kL]\b)/g, (_, n: string) => spokenRupees(Number(n.replaceAll(',', '')), lang))
+    .replace(/(?<![\p{L}\d.:,])(\d{1,2})\s?%/gu, (_, n: string) => `${inWords(Number(n), lang)} ${PERCENT[lang]}`)
+    .replace(/(?<![\p{L}\p{M}\d.:,])\d{1,2}(?![\p{L}\d:]|[.,]\d)/gu, (n) => inWords(Number(n), lang))
+    .replace(TWICE, '$1 ');
+  if (lang === 'mr-IN') said = said.replace(BENT, (_, end: string) => `रुपयां${end === 'ने' ? 'नी' : end}`);
+  return /[\p{N}₹@{}]/u.test(said) ? undefined : said;
+}

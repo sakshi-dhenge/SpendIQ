@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { namesToSort } from '../../app/src/ai/outbound.ts';
 import { liveApp, makeApp, reply } from './helpers.ts';
 import { readSettings } from '../src/settings.ts';
 import { mockProvider } from '../src/mock.ts';
@@ -102,10 +103,15 @@ test('the phone sends just distinct shop names and propagates an offline error',
     if (requests.length > 1) throw new Error('offline');
     return Promise.resolve(reply({ places }));
   });
-  assert.deepEqual(await live.places(['Ravi Kumar', 'ATM cash', 'Test@bank', 'Unknown payee', 'Demo Rs 80', 'Demo Rs80', 'Demo 30', 'Demo 3/6']), []);
+  const names = (raw: string[]) => namesToSort(raw.map((merchant, i) => ({
+    id: String(i), merchant, amount: 80, at: '2026-12-24', categoryId: 'shopping', source: 'statement', card: true,
+  })), new Date('2026-12-26T12:00:00'), new Set(), false);
+  assert.deepEqual(await live.places(names(['Ravi Kumar', 'ATM cash', 'Test@bank', 'Unknown payee', 'Demo Rs 80', 'Demo Rs80', 'Demo 30', 'Demo 3/6'])), []);
   assert.equal(requests.length, 0);
-  assert.deepEqual(await live.places(['Greenorchard', 'Greenorchard', 'Test 123456789012', 'Ravi Kumar']), places);
+  const allowed = names(['Greenorchard', 'Test 123456789012', 'Ravi Kumar']);
+  assert.deepEqual(allowed, ['Greenorchard']);
+  assert.deepEqual(await live.places([...allowed, ...allowed]), places);
   assert.equal(requests[0].url, 'https://example.invalid/v1/places');
   assert.deepEqual(await requests[0].json(), { names: ['Greenorchard'] });
-  await assert.rejects(live.places(['Greenorchard']), /offline/);
+  await assert.rejects(live.places(allowed), /offline/);
 });

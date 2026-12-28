@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAbout } from '../state/about.ts';
+import { useAI } from '../state/ai.ts';
 import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useMail } from '../state/mail.ts';
@@ -25,8 +27,8 @@ export function hasSource(): boolean {
 }
 
 async function readBoth(planning: number) {
-  // The notifications and the widget are made from all of these.
-  await Promise.all([useStore, useMail, usePlaces, useNotes, useDid, useJobs, useRepeatChoices].map(loaded));
+  // The notifications and the widget are made from all of these. Payday is in `useAbout`, and shops are sorted only when `useAI` is on.
+  await Promise.all([useStore, useAbout, useAI, useMail, usePlaces, useNotes, useDid, useJobs, useRepeatChoices].map(loaded));
   if (!hasSource()) return;
   // The app's pages start this, and none is open now.
   startGuardSync();

@@ -2,38 +2,32 @@ import { offlineJob } from '../core/shopJob.ts';
 import { runShop } from '../core/shopRun.ts';
 import { sampleSources } from '../core/shopSample.ts';
 import type { Spend } from '../core/types.ts';
+import { useAI } from '../state/ai.ts';
 import { now, useStore } from '../state/store.ts';
 import { liveCoach } from './live.ts';
 import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
-import { routesOffline } from './route.ts';
 import { askOnce, onlyTheirs } from './samples.ts';
 import { sampleTips } from './sampleTips.ts';
-import { samplePlaces, type Coach, type Said } from './types.ts';
+import { samplePlaces, type Coach } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const SAMPLE = { 'en-IN': 'Chicken biryani, five hundred rupees', 'hi-IN': 'चिकन बिरयानी, पाँच सौ रुपये', 'mr-IN': 'चिकन बिर्याणी, पाच सौ रुपये' } as const;
 export const sampleSaid = (lang: keyof typeof SAMPLE) => SAMPLE[lang];
-const textOf = (s: Said, fallback: string) => (s.kind === 'text' ? s.text : fallback);
 
-/** Runs with no server or key. Typed input is really parsed; audio returns a sample sentence. */
+/** Runs with no server or key. Words are really read; a recording gives a sample sentence. */
 const mock: Coach = {
   mode: 'mock',
   async places(names) {
     if (!useStore.getState().demo) throw new Error('Sorting needs a live server');
     return samplePlaces(names);
   },
-  async understand(said, lang, cats) {
-    return parsePurchase(textOf(said, SAMPLE[lang]), cats);
-  },
-  async route(said, _lang, cats) {
-    const heard = textOf(said, 'How far is my goal?');
-    const [route, ...more] = routesOffline(heard, cats);
-    return { heard, route, more };
-  },
-  async answer(said) {
-    return { heard: textOf(said, ''), answer: null };
-  },
+  hear: async (_clip, lang) => SAMPLE[lang],
+  understand: async (words, _lang, cats) => parsePurchase(words, cats),
+  // The phone's own reader answers.
+  converse: async () => ({ by: 'phone' }),
+  closer: async () => ({ rows: [], title: '' }),
+  answer: async (words) => ({ heard: words, answer: null }),
   advise: async (sheet) => sampleTips(sheet),
   shop: (ask, _lang, facts, onEvent) => runShop(ask.kind === 'job' ? { heard: '', job: ask.job } : { heard: ask.text, job: offlineJob(ask.text) }, facts, sampleSources(true), onEvent),
   ...phoneVoice,
@@ -53,20 +47,23 @@ const mock: Coach = {
 /** Set EXPO_PUBLIC_COACH_URL to our server for real voice. Expo puts these two values inside the app, so neither is a secret. */
 const server = process.env.EXPO_PUBLIC_COACH_URL?.replace(/\/+$/, '');
 function connected(url: string): Coach {
-  const samples = askOnce(async () => {
+  const mode = askOnce(async () => {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 5000);
     try { return (await (await fetch(`${url}/health`, { signal: abort.signal })).json()) as { mode?: string }; } finally { clearTimeout(timer); }
   });
   // Asked ahead of time, so nobody waits for it after speaking.
-  void samples().catch(() => {});
-  const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN), () => useStore.getState().demo, samples);
+  void mode().catch(() => {});
+  const agreed = () => useStore.getState().demo || useAI.getState().on;
+  const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN, () => useStore.getState(), agreed), () => useStore.getState().demo, mode);
   return {
     ...live,
+    // An answer holds amounts and shops, so until they agree the phone reads it out itself.
+    speak: (text, lang, here) => live.speak(text, lang, here || !agreed()),
     async places(names) {
       // The sample month's shops are made up, so a live server may really sort them.
       const demo = useStore.getState().demo;
-      if (await samples()) { if (demo) return samplePlaces(names); throw new Error('Sorting needs a live server'); }
+      if ((await mode()) === 'mock') { if (demo) return samplePlaces(names); throw new Error('Sorting needs a live server'); }
       return demo ? live.places(names).catch(() => samplePlaces(names)) : live.places(names);
     },
   };

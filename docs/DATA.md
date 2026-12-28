@@ -14,7 +14,7 @@ the rest. Everything but the last runs on the phone.
               /      |       \
          screens  coach  notifications, widget
                      |
-        a sheet with no names, sent only when they ask              5. AI            brain/forAI.ts, server /v1/advise
+        shops and amounts, people as tags, once they agree          5. AI            ai/outbound.ts, server
 ```
 
 ## 1. Sources: read what is new, once
@@ -64,21 +64,27 @@ test one ledger where it speaks and one where it must not. Home, the coach and "
 
 ## 5. AI, without giving the person away
 
-The phone finds and counts. AI is for what code can't do well: choosing which change suits this person first, and saying one
-small step the way a friend would. Today it writes the tips on "Ways to save".
+The phone finds and counts. AI does what code can't: understand a loose question, choose what to show, and say one useful thing
+about it. It never writes an amount. It points at one, `{p2.now}`, and the phone fills it in.
 
-- **What goes:** a note made only of the fixed words in `brain/forAI.ts`. Swiggy is `food_app_1`, ₹1,831 is `amount_5` with
-  "about 10% of the month", and 23 December at 9 pm is "often, in the evening". The server refuses a note with anything else in it.
-- **What comes back:** tips with the same tags. The server and then the phone drop a tip that holds a number, a shop's name or
-  another way's tag. The phone writes the real names in last.
-- **When:** never until they turn it on. Then once each time "Ways to save" is opened, and not if the note hasn't changed. Off
-  forgets the last one. A yes in the sample month doesn't count for their own.
-- **They can check:** "What AI sees" in More shows the swaps with their own payments, and the whole note as it went.
-- **Without it** the page has the same ways and the same sum, with the phone's own words. AI never adds a way or a rupee.
+| | Goes | Never goes |
+|---|---|---|
+| A question (`/v1/converse`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, the last two turns | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits, balances, pay |
+| A closer look (`/v1/closer`) | Up to 150 payments: day, time, place, amount | The same |
+| A recording or a file | All of it, and with a recording the names of budgets and usual shops | |
+| A tip (`/v1/advise`) | Only the fixed words in `brain/forAI.ts`: Swiggy is `food_app_1`, ₹1,831 is a rough share | Shops, rupees, dates |
+| A shop to sort (`/v1/places`) | Its name, if it was paid by card | Amounts, dates, anything only an email told |
+| A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person or hold a balance |
 
-What it doesn't hide: a note is a sketch of one person's month (orders in the evening, a budget that is low), so we don't call it
-anonymous data. Our server also sees the phone's internet address. It holds that in memory for about
-a minute to limit calls, and saves neither.
+- **Where it is enforced:** `ai/outbound.ts` makes everything that is sent, and `services/live.ts` takes nothing else. `ai/names.ts`
+  decides who may be named: what we recognise as a shop, and nobody else. The server refuses `@`, six digits in a row and unknown
+  fields. `ai/canary.test.ts` sends invented people through every call.
+- **When:** questions, tips and sorting wait for one switch, `useAI`. A yes in the sample month doesn't count for their own.
+  Speaking to the first run or the price card sends that recording either way.
+- **They can check:** "What AI sees" in More shows what a question would send now, made by the same code.
+- **Without it** the phone's own reader answers, with the same sums.
 
-To give AI another job: build its note from the words in `forAI.ts`, add the words it needs there and nowhere else, and let
-`fillIn` read the answer.
+What it doesn't hide: this is one person's month, so we don't call it anonymous. An unusual name in their own words can slip past
+the rules. Our server sees the phone's internet address, holds it in memory for about a minute to limit calls, and saves neither.
+
+To give AI another job: make what it sends in `outbound.ts`, and add the call to the canary test.

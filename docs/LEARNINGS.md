@@ -29,6 +29,9 @@ holds the reasons.
 | "The bars and sticks we use to show the data are really awful", about the first talk screen, and "the sticks, the blocks and the transitions look good", about the second. | In the first they were decoration. In the second each one is a real payment, and the same ones regroup to answer the next question. A mark has to mean something. |
 | "These round things look pathetic." | We replaced a picture that was already liked, because we read a comment about the older version as if it were about both. Match each comment to the version it was made on, and improve what is liked instead of starting over. |
 | "Dates and shops can go to the AI. The person's name, email or phone number should not." | Hide who, not what. People get a stand-in name on the phone before anything is sent, in one place, and the page that shows what AI sees stays true. |
+| "Say aap, with respect." | The voice was going to say "tum", like a friend. Respect comes first: aap in Hindi, tumhi in Marathi, always, even to someone who is casual with us. |
+| "Give it a name. Warm, young, helps, teaches, builds good habits." | One character, written once and used by every prompt and every sentence of the phone. She offers one small habit at a time, as a try, and a slip costs nothing. |
+| "Not a person's name. Something about money. Only English." | We offered women's names, then Hindi words. The voice is Savvy: an English word that says what she is good at. Ask what kind of name before offering a list. |
 
 ## How we work
 
@@ -36,6 +39,8 @@ holds the reasons.
   A score says a screen has no obvious fault. It doesn't say it feels right.
 - **Show something that can be touched, early.** A still picture hid that the calendar felt rough. For a change of look, make a
   small prototype with real motion before rebuilding pages.
+- **Tests are silent.** The page tests read every answer aloud on the laptop somebody was working at. Scripts switch the voice
+  off before they open a page.
 - **Test the bad month.** Our sample month behaves well, so every picture looked fine. A real first month has guessed budgets,
   several of them overspent, and payments with odd names. Look at each screen in that state too (`home` overspent, an empty
   month, long Hindi words, a small phone).

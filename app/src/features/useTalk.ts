@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { converse, hear, type Shown } from '../ai/talk.ts';
 import { waysAnswer } from '../brain/ways.ts';
+import type { Tell } from '../core/about.ts';
 import { answer, paidRow, type AskAnswer, type AskRoute } from '../core/ask.ts';
 import { namesFromMail } from '../core/money.ts';
 import { noteIn, type Note } from '../core/notes.ts';
 import { replyLang } from '../core/replyLang.ts';
+import type { Look, Screen } from '../core/screen.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { shareCopy } from '../i18n/shared.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { coach } from '../services/coach.ts';
-import { routesOffline, settle } from '../services/route.ts';
-import type { Asked, Said } from '../services/types.ts';
+import { readScreen } from '../services/screenRead.ts';
+import type { PickedFile } from '../services/types.ts';
+import { useAbout } from '../state/about.ts';
+import { useAI } from '../state/ai.ts';
 import { useDid, world } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNotes } from '../state/notes.ts';
@@ -18,13 +23,8 @@ import { useRepeatChoices } from '../state/repeats.ts';
 import { now, undoable, useStore } from '../state/store.ts';
 import { useListen } from '../voice/useListen.ts';
 
-/** Something that is understood and not answered yet. */
-export type Heard = { said: Said; read: Asked; /** What the microphone heard, for drawing a note. */ levels?: number[]; /** What was asked before it. */ last?: AskRoute };
-
-let carried: Heard | undefined;
-/** Takes a question to the page that has room for its answer, so it is never sent twice. */
-export const carry = (h: Heard) => { carried = h; };
-export const carriedFor = (q?: string) => { const h = carried; carried = undefined; return h?.read.heard === q ? h : undefined; };
+/** The first picture takes about this long to build. A better sentence that arrives by then is the one that is said. */
+const BEFORE_SPEAKING = 1200;
 
 /** What the answers are worked out from. */
 export function useLedger() {
@@ -35,21 +35,31 @@ export function useLedger() {
   return useMemo(() => ({ ...ledger, choices, watches, log }), [ledger, choices, watches, log]);
 }
 
-/**
- * One conversation with the coach: listening, thinking, and the answer it said aloud. The whole page and the sky on Home
- * both use it. `roomier` takes the answers that need more than a few lines: a plan, a note, or prices.
- */
-export function useTalk(ideas: string[], roomier?: (h: Heard) => void) {
+/** One answered question about money that was spent. The numbers are drawn from the payments each time, so they stay true. */
+export type Turn = { n: number; heard: string; lang: ReturnType<typeof replyLang>; looks: Look[]; /** The sentence that was said. */ say: string };
+type Clip = { file: PickedFile; levels: number[] };
+
+/** One conversation with the coach: listening, thinking, and the answer it said aloud. */
+export function useTalk(ideas: string[]) {
   const s = useLedger();
   const { lang, copy } = useCopy();
+  const ai = useAI();
   const [asked, setAsked] = useState('');
+  /** The answers about spending so far, the one on show last. */
+  const [turns, setTurns] = useState<Turn[]>([]);
+  /** Whether the last of `turns` is what is on show. */
+  const [looking, setLooking] = useState(false);
   const [a, setA] = useState<AskAnswer>();
+  /** A reply with nothing to draw: a greeting, a question back, or what a word means. */
+  const [words, setWords] = useState('');
   /** What else they asked in the same breath. */
   const [also, setAlso] = useState<AskAnswer[]>([]);
-  /** The last thing asked, so that "and tomorrow?" makes sense. */
-  const last = useRef<AskRoute>(undefined);
+  /** The last thing on the screen, so that "and tomorrow?" makes sense. */
+  const last = useRef<Screen>(undefined);
   /** What was just done because they asked outright. */
   const [done, setDone] = useState<{ undo: () => void }>();
+  /** What they said about themselves, which is kept, and the way back. */
+  const [noted, setNoted] = useState<{ told: Tell[]; undo: () => void }>();
   /** A question for the shops, numbered so that asking the same thing again starts afresh. */
   const [shop, setShop] = useState<number>();
   /** They asked for prices along with something else, so that waits for one tap. */
@@ -63,108 +73,159 @@ export function useTalk(ideas: string[], roomier?: (h: Heard) => void) {
   const [typing, setTyping] = useState(false);
   const [listening, setListening] = useState(false);
   const [thinking, setThinking] = useState(false);
+  /** They tapped the microphone and haven't said yet whether Sarvam may hear them. */
+  const [asksFirst, setAsksFirst] = useState(false);
   const [note, setNote] = useState('');
   const live = coach.mode === 'live';
   const turn = useRef(0);
-  /** Whether anything has been said here since it was last at rest. */
-  const begun = useRef(false);
+  const abort = useRef<AbortController>(undefined);
   const ear = useListen((o) => {
-    if (typeof o === 'object') return void ask({ kind: 'audio', file: o.clip });
+    if (typeof o === 'object') return void listenTo({ file: o.clip, levels: [...ear.levels.value] });
     setListening(false);
     setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
   });
-  useEffect(() => () => { turn.current++; coach.hush(); }, []);
+  useEffect(() => () => { turn.current++; abort.current?.abort(); coach.hush(); }, []);
 
   const clear = () => {
     setNote('');
     setA(undefined);
+    setWords('');
     setAlso([]);
     setLeft(undefined);
     setShopsToo(false);
     setDone(undefined);
+    setNoted(undefined);
     setShop(undefined);
+    setLooking(false);
+    setAsksFirst(false);
   };
   /** Stops listening and speaking at once. What was said last stays. */
   const stop = () => {
-    begun.current = true;
     turn.current++;
+    abort.current?.abort();
     ear.cancel();
     coach.hush();
     setListening(false);
     setThinking(false);
   };
-  const start = (said: Said) => {
+  const start = (heard: string) => {
     stop();
     clear();
-    setAsked(said.kind === 'text' ? said.text : '');
+    setAsked(heard);
     setDraft('');
     setTyping(false);
     return turn.current;
   };
-  const respond = ({ said, read, levels, last: before }: Heard) => {
-    setAsked(read.heard);
-    const speaks = replyLang(read.heard, lang);
+  const speak = (words: string, speaks: Turn['lang'], here?: boolean) => { if (words) void coach.speak(words, speaks, here || namesFromMail(words, useStore.getState().spends)); };
+
+  /** Remembers what they said about themselves. */
+  const keep = (told: Tell[] | undefined) => {
+    if (!told?.length) return;
+    const [{ book }, { goal, profile }] = [useAbout.getState(), useStore.getState()];
+    useAbout.getState().tell(told, 'said');
+    // A goal or salary also went to the main store. That goes back first, because the book listens to it.
+    setNoted({ told, undo: () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); setNoted(undefined); } });
+  };
+  /** Puts an answer on the page and does what they asked for. Returns what to say. */
+  const respond = ({ heard, screen, say, told }: Shown, clip?: Clip): { words: string; speaks: Turn['lang']; here?: boolean } | undefined => {
+    const mine = turn.current;
+    setAsked(heard);
+    const speaks = replyLang(heard, lang);
     setReply(speaks);
-    const found = noteIn(read.heard, now(), s.categories);
-    // What is left of the sentence is read on the phone: the server answered for all of it.
-    const heard = found ? found.rest : read.heard;
-    const [route, ...more] = (found ? routesOffline(heard, s.categories) : [read.route, ...(read.more ?? [])]).map((x) => settle(x, heard, found ? undefined : before, now(), s.categories))
-      // Two parts can turn out to ask one thing: "Uber and DMart". And adding a spend already says what its budget has left.
+    const found = noteIn(heard, now(), s.categories);
+    if (found) setLeft(useNotes.getState().leave(found.note, clip && { uri: clip.file.uri, levels: clip.levels }));
+    // What is left of the sentence is read on the phone: the answer was for all of it.
+    const seen = found ? readScreen(found.rest, undefined, s, now()).screen : screen;
+    const looks = seen.looks.filter((x) => x.as !== 'route');
+    const routes = seen.looks.flatMap((x): AskRoute[] => (x.as === 'route' ? [x.route] : []))
+      // Adding a spend already says what its budget has left.
       .filter((x, i, all) => (x.kind === 'category_left' ? !all.some((y) => y.kind === 'log' && y.categoryId === x.categoryId) : true) && (x.kind === 'log' || all.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i));
-    // Decided before anything is kept or added, so the next page is the only one that does it.
-    if (roomier && (found || [route, ...more].some((x) => x.kind === 'shop' || (x.kind !== 'log' && answer(x, s, now(), speaks).plan)))) {
-      reset();
-      return roomier({ said, read, levels, last: before });
+    keep(told);
+    const plain = !looks.length && routes.every((x) => x.kind === 'unknown');
+    if (found && plain) return undefined;
+    // What was on the screen stays what they are talking about, so the answer to a question back still fits.
+    if (plain && (say.text || told?.length)) {
+      setWords(say.text);
+      return { words: say.aloud, speaks };
     }
-    if (found) setLeft(useNotes.getState().leave(found.note, said.kind === 'audio' ? { uri: said.file.uri, levels } : undefined));
-    if (found && route.kind === 'unknown') return;
-    last.current = route;
-    if (route.kind === 'shop') return setShop(turn.current);
+    last.current = seen;
+    if (looks.length) {
+      setTurns((all) => [...all, { n: mine, heard, lang: speaks, looks, say: say.text }].slice(-12));
+      setLooking(true);
+    }
+    const [route, ...more] = routes;
+    if (!route) return { words: say.aloud, speaks };
+    if (route.kind === 'shop' && !looks.length) { setShop(mine); return undefined; }
     // What they paid goes in first, so that every answer already counts it.
-    const undos = [route, ...more].flatMap((x, i): (() => void)[] => {
+    const undos = routes.flatMap((x, i): (() => void)[] => {
       if (x.kind !== 'log') return [];
-      const row = paidRow(x, `said-${Date.now().toString(36)}-${i}`, said.kind === 'audio' ? 'voice' : 'manual', s.categories, now(), speaks);
+      const row = paidRow(x, `said-${Date.now().toString(36)}-${i}`, clip ? 'voice' : 'manual', s.categories, now(), speaks);
       return [undoable(() => useStore.getState().importSpends([row]))];
     });
     const here = { ...s, spends: useStore.getState().spends };
-    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [(x.kind === 'talk' && x.about === 'save' && waysAnswer({ ...world(), spends: here.spends }, now(), speaks)) || answer(x, here, now(), speaks)]);
-    const [next] = say(route);
-    const rest = more.flatMap(say);
-    setShopsToo(more.some((x) => x.kind === 'shop'));
-    setA(next);
-    setAlso(rest);
+    const answers = (x: AskRoute) => (x.kind === 'shop' ? [] : [(x.kind === 'talk' && x.about === 'save' && waysAnswer({ ...world(), spends: here.spends }, now(), speaks)) || answer(x, here, now(), speaks)]);
+    const all = [route, ...more].flatMap(answers);
+    setShopsToo(routes.some((x) => x.kind === 'shop'));
+    if (looks.length) setAlso(all);
+    else { setA(all[0]); setAlso(all.slice(1)); }
     const { doIt, undo, hush } = useDid.getState();
     // Every part that says it was done has to be done, not only the first.
-    for (const { does, hush: about } of [next, ...rest]) {
+    for (const { does, hush: about } of all) {
       if (does) { const id = doIt(does.about, does.steps); undos.push(() => undo(id)); }
       if (about) { hush(about); undos.push(() => hush(about, false)); }
     }
     if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
-    const words = [next, ...rest].map(aloud).join(' ');
-    void coach.speak(words, speaks, [next, ...rest].some((x) => x.here) || namesFromMail(words, here.spends));
+    return { words: [looks.length ? say.aloud : '', ...all.map(aloud)].filter(Boolean).join(' '), speaks, here: all.some((x) => x.here) };
   };
-  const ask = async (said: Said) => {
-    if (said.kind === 'text' && !said.text.trim()) return;
-    const mine = start(said);
+
+  const ask = async (heard: string, clip?: Clip) => {
+    if (!heard.trim()) return;
+    const mine = start(heard);
     useDid.getState().say('ask');
     setThinking(true);
-    // Typed words can still be understood on the phone when there is no connection.
-    const read = await coach.route(said, s.profile.lang, s.categories).catch((): Asked | undefined => {
-      if (said.kind !== 'text') return undefined;
-      const [route, ...more] = routesOffline(said.text, s.categories);
-      return { heard: said.text, route, more };
-    });
+    const over = new AbortController();
+    abort.current = over;
+    let next: ReturnType<typeof respond>;
+    let shown = false;
+    let spoken = false;
+    let waits: ReturnType<typeof setTimeout> | undefined;
+    const say = () => { clearTimeout(waits); if (spoken || mine !== turn.current || !next) return; spoken = true; speak(next.words, next.speaks, next.here); };
+    await converse(heard, { ledger: s, lang, now: now(), last: last.current, ai: ai.on }, (x) => {
+      if (mine !== turn.current) return;
+      if (!shown) {
+        shown = true;
+        setThinking(false);
+        next = respond(x, clip);
+        waits = setTimeout(say, BEFORE_SPEAKING);
+        return;
+      }
+      keep(x.told);
+      // The picture is already in front of them, so a second answer only brings its sentence, and only while nothing was said.
+      if (spoken || !next || next.here || !x.say.aloud || x.screen.looks.some((l) => l.as === 'route')) return;
+      next = { ...next, words: x.say.aloud };
+      setTurns((all) => all.map((t) => (t.n === mine ? { ...t, say: x.say.text } : t)));
+      say();
+    }, over.signal).catch(() => {});
     if (mine !== turn.current) return;
     setThinking(false);
-    if (!read) return setNote(copy.ask.missed);
-    respond({ said, read, levels: ear.levels.value, last: last.current });
+    if (!shown) setNote(copy.ask.missed);
+    say();
   };
-  /** Answers what another page understood. */
-  const carryOn = (h: Heard) => { start(h.said); respond(h); };
+  /** Turns a recording into words, and those into an answer. */
+  const listenTo = async (clip: Clip) => {
+    const mine = turn.current;
+    setListening(false);
+    setThinking(true);
+    const heard = await hear(clip.file, lang).catch(() => '');
+    if (mine !== turn.current) return;
+    if (heard.trim()) return ask(heard.trim(), clip);
+    setThinking(false);
+    setNote(copy.ask.missed);
+  };
   /** Prices for something another app handed us, which only ever goes to the shops. */
   const compare = (what?: string) => {
-    const mine = start({ kind: 'text', text: what || shareCopy[lang].ask });
+    const mine = start(what || shareCopy[lang].ask);
     useDid.getState().say('ask');
     last.current = undefined;
     if (what) setShop(mine);
@@ -174,51 +235,57 @@ export function useTalk(ideas: string[], roomier?: (h: Heard) => void) {
     stop();
     clear();
     setTyping(false);
+    if (live && !useAI.getState().on) return setAsksFirst(true);
     setListening(true);
-    if (live) {
-      setAsked('');
-      return void ear.start();
-    }
+    setAsked('');
+    if (live) return void ear.start();
     const mine = turn.current;
     const idea = ideas.find((x) => x !== asked) ?? ideas[0];
     setAsked(idea);
-    setTimeout(() => mine === turn.current && void ask({ kind: 'text', text: idea }), 1500);
+    setTimeout(() => mine === turn.current && void ask(idea), 1500);
   };
-  const type = () => { stop(); setTyping(true); };
-  /** Back to rest, with nothing said. One already at rest leaves the voice alone, which may be answering on another page. */
-  const reset = () => {
-    if (!begun.current) return;
+  const type = () => { stop(); setAsksFirst(false); setTyping(true); };
+  const turnOn = () => { ai.turnOn(); listen(); };
+  const notNow = () => { ai.notNow(); setAsksFirst(false); };
+  /** Goes back to the answer before this one. */
+  const back = () => {
+    const before = looking ? turns.slice(0, -1) : turns;
+    const to = before.at(-1);
+    if (!to) return;
     stop();
-    begun.current = false;
     clear();
-    setAsked('');
-    setDraft('');
-    setTyping(false);
-    last.current = undefined;
+    setTurns(before);
+    setLooking(true);
+    setAsked(to.heard);
+    setReply(to.lang);
+    last.current = { looks: to.looks };
   };
 
   const undone: AskAnswer = { headline: planCopy[reply].undone, after: '', fraction: 0, tone: 'plain', text: '' };
   const takeBack = () => {
     done?.undo();
     setDone(undefined);
-    // A plan is still waiting for its answer.
-    if (a?.plan) return setAlso([undone]);
+    // A plan is still waiting for its answer, and a picture stays.
+    if (a?.plan || looking) return setAlso([undone]);
     setA(undone);
     setAlso([]);
   };
   const forget = () => {
     if (left) useNotes.getState().remove(left.id);
     setLeft(undefined);
-    if (!a) setA(undone);
+    if (!a && !looking) setA(undone);
   };
-  const thenShops = () => { setShopsToo(false); setShop(++turn.current); };
+  const thenShops = () => { setShopsToo(false); setLooking(false); setShop(++turn.current); };
 
+  const now_ = looking ? turns.at(-1) : undefined;
   return {
-    asked, a, also, done: !!done, shop, shopsToo, left, reply, note, live, listening, thinking, typing, draft, setDraft, turn: turn.current,
+    asked, a, words, also, done: !!done, shop, shopsToo, left, reply, note, live, listening, thinking, typing, draft, setDraft, turn: turn.current, asksFirst, noted,
+    /** The answer on show, and the one before it. */
+    look: now_, before: looking ? turns.at(-2) : turns.at(-1),
     // A phone can take a moment to open the microphone, and words said before that would be lost.
     hearing: listening && (!live || ear.on),
     levels: live ? ear.levels : undefined,
-    ask: (text: string) => void ask({ kind: 'text', text }), carryOn, compare, listen, type, stopTyping: () => setTyping(false), stop, reset, takeBack, forget, thenShops,
+    ask: (text: string) => void ask(text), compare, listen, type, stopTyping: () => setTyping(false), stop, back, takeBack, forget, thenShops, turnOn, notNow,
   };
 }
 export type Talk = ReturnType<typeof useTalk>;
