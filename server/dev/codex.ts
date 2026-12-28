@@ -10,14 +10,17 @@ export type Input = { type: 'text'; text: string } | { type: 'localAudio'; path:
 
 const RULES = 'You stand in for a language model behind an API. Never use a tool, run a command or read a file. Answer only with what the output shape asks for, at once.';
 
-export class Codex {
+/** One Codex process. It keeps some memory for every question it was ever asked, so `Codex` below never asks one for long. */
+class Process {
   readonly #model: string;
   readonly #effort: string;
-  readonly #app = spawn('codex', ['app-server'], { cwd: mkdtempSync(join(tmpdir(), 'pretend-sarvam-')), stdio: ['pipe', 'pipe', 'ignore'] });
+  readonly #app = spawn('codex', ['app-server', '-c', 'thread_unload_delay_secs=0'], { cwd: mkdtempSync(join(tmpdir(), 'pretend-sarvam-')), stdio: ['pipe', 'pipe', 'ignore'] });
   readonly #calls = new Map<number, { done: (m: Message) => void; failed: (e: Error) => void }>();
   readonly #turns = new Map<string, { text: string; searched: boolean; done: (s: string) => void; failed: (e: Error) => void }>();
   readonly #ready: Promise<unknown>;
   #next = 1;
+  #busy = 0;
+  #last = false;
   /** A thread opened ahead of time, so nobody waits for one after speaking. Each question gets its own and remembers nothing. */
   #spare?: Promise<string>;
 
@@ -32,21 +35,30 @@ export class Codex {
     this.#spare.catch(() => {});
   }
 
-  async ask(input: Input[], shape: object, timeoutMs = 60_000): Promise<string> {
+  ask(input: Input[], shape: object, timeoutMs: number) { return this.#counted(() => this.#ask(input, shape, timeoutMs)); }
+  search(question: string, shape: object) { return this.#counted(() => this.#search(question, shape)); }
+  /** Stops once every question it already has is answered. */
+  finish() { this.#last = true; if (!this.#busy) this.#app.kill(); }
+
+  async #counted(run: () => Promise<string>) {
+    this.#busy++;
+    try { return await run(); } finally { if (!--this.#busy && this.#last) this.#app.kill(); }
+  }
+  async #ask(input: Input[], shape: object, timeoutMs: number): Promise<string> {
     const pending = this.#spare ?? this.#open();
     this.#spare = this.#open();
     this.#spare.catch(() => {});
     return this.#run(await pending, input, shape, timeoutMs);
   }
 
-  async search(question: string, shape: object) {
+  async #search(question: string, shape: object) {
     return this.#run(await this.#open(true), [{ type: 'text', text: question }], shape, 16_000, true);
   }
 
   #run(thread: string, input: Input[], shape: object, timeoutMs: number, requireSearch = false) {
     return new Promise<string>((done, failed) => {
       const timer = setTimeout(() => end(() => failed(new Error('The model took too long.'))), timeoutMs);
-      const end = (then: () => void) => { clearTimeout(timer); this.#turns.delete(thread); then(); };
+      const end = (then: () => void) => { clearTimeout(timer); this.#turns.delete(thread); this.#leave(thread); then(); };
       this.#turns.set(thread, {
         text: '', searched: false,
         done: (s) => {
@@ -60,7 +72,8 @@ export class Codex {
     });
   }
 
-  close() { this.#app.kill(); }
+  /** A thread that stays open keeps its memory: an evening of questions once took 4 GB. */
+  #leave(thread: string) { this.#call('thread/unsubscribe', { threadId: thread }).catch(() => {}); }
 
   async #open(search = false): Promise<string> {
     await this.#ready;
@@ -94,5 +107,39 @@ export class Codex {
   #fail(e: Error) {
     for (const x of [...this.#calls.values(), ...this.#turns.values()]) x.failed(e);
     this.#calls.clear();
+  }
+}
+
+/** Questions before a fresh process takes over, and how long one waits for the next question. */
+const MOST = 8;
+const IDLE_MS = 10 * 60_000;
+
+/** Asks one model, and gives the memory back: a new process every few questions, and none while nobody asks. */
+export class Codex {
+  readonly #make: () => Process;
+  #now?: Process;
+  #asked = 0;
+  #idle?: NodeJS.Timeout;
+
+  constructor(model: string, effort = 'low') {
+    this.#make = () => new Process(model, effort);
+    this.#now = this.#make();
+    this.#wait();
+  }
+  ask(input: Input[], shape: object, timeoutMs = 60_000) { return this.#with((x) => x.ask(input, shape, timeoutMs)); }
+  search(question: string, shape: object) { return this.#with((x) => x.search(question, shape)); }
+  close() { clearTimeout(this.#idle); this.#now?.finish(); this.#now = undefined; }
+
+  #with(run: (x: Process) => Promise<string>) {
+    const x = (this.#now ??= this.#make());
+    this.#asked++;
+    this.#wait();
+    // It is replaced once the answer is in, so the next one starts while that is being read.
+    return run(x).finally(() => { if (this.#asked >= MOST && this.#now === x) { this.close(); this.#asked = 0; this.#now = this.#make(); this.#wait(); } });
+  }
+  #wait() {
+    clearTimeout(this.#idle);
+    this.#idle = setTimeout(() => { this.close(); this.#asked = 0; }, IDLE_MS);
+    this.#idle.unref();
   }
 }
