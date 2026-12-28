@@ -52,6 +52,9 @@ test('short: a card bill and a renewal need more than the bank has', () => {
   silent(ledger([music], { told: [balance(9000), bill(8881, day(24))] }), 'short', 'exactly enough');
   silent(ledger([music], { told: [balance(6600), bill(8881, day(29))] }), 'short', 'a salary may come first');
   silent(ledger([music], { told: [balance(6600, '2026-12-01T09:00:00'), bill(8881, day(24))] }), 'short', 'an old balance proves nothing');
+  const paid = (payday: number, told: Told[] = []) => ledger([music], { payday, told: [balance(6600), bill(8881, day(24)), ...told] });
+  silent(paid(22), 'short', 'their pay comes on the 22nd, two days before');
+  for (const l of [paid(24), paid(1), paid(22, [{ ...balance(100), account: 'Axis' }])]) assert.equal(found(l, 'short').length, 1, 'pay that same day, long after, or into either of two banks can’t be counted on');
 });
 
 test('part paid: only the minimum went to the card', () => {
@@ -123,6 +126,10 @@ test('month: each budget against the last two by this day, never a part against 
   silent(ledger([...seen(10), ...seen(11), food(10, 4000, 28), food(11, 4400, 28), food(12, 3000)]), 'month', 'what they spent on the 28th has not come round yet');
   silent(ledger([...past.filter((s) => !s.at.startsWith('2026-10')), food(12, 3000)]), 'month', 'one month is no habit');
   silent(ledger([...past, food(12, 3700)]), 'month', '₹500 less, and only an eighth');
+  const unknown = pay(day(11), 'q48120331', 400, { needsReview: true });
+  silent(ledger([...past, food(12, 3000), unknown]), 'month', '₹1,200 less, and ₹400 that nobody has sorted could be a third of it');
+  assert.equal(found(ledger([...past, food(12, 3000), { ...unknown, amount: 300 }]), 'month').length, 1);
+  assert.equal(found(ledger([...past, food(12, 3000), pay(day(9), 'Music plan', 400, { repeats: true })]), 'month').length, 1, 'a monthly charge is no food');
   const roomy = seedCategories.map((c) => ({ ...c, limit: 20000 }));
   silent(ledger([...past, food(12, 5700)], { categories: roomy }), 'month', 'more, and it fits the month');
 });
@@ -149,6 +156,10 @@ test('refund: for a week after it came', () => {
   const back = (at: string) => ledger([pay(day(10), 'Myntra', 1299, { categoryId: 'shopping', refunded: { amount: 600, ids: [`${+new Date(at)}-600`] } })]);
   speaks(back(`${day(18)}T10:00:00`), 'refund', { amount: 600, place: 'Myntra', budget: 'shopping' });
   silent(back(`${day(11)}T10:00:00`), 'refund', 'old news');
+  // The rest of a large booking can take its budget over, and that must not hide what came back.
+  const trip = { ...pay(day(16), 'MakeMyTrip', 9000, { categoryId: 'travel' }), refunded: { amount: 2000, ids: [`${Date.parse(`${day(18)}T10:00:00`)}-2000`] } };
+  const both = insightsOf(ledger([trip, ...many(3, (i) => pay(day(i + 2), 'Metro', 60, { categoryId: 'travel' }))]), NOW).map((x) => x.kind);
+  assert.deepEqual(both.filter((k) => k === 'big_one' || k === 'refund'), ['big_one', 'refund']);
 });
 
 const sample: Ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold, demo: true };

@@ -4,8 +4,10 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Ledger } from '../brain/now.ts';
 import { monthName } from '../core/format.ts';
+import * as about from '../core/about.ts';
 import { dayKey } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
+import { useAbout } from './about.ts';
 import { useJobs } from './jobs.ts';
 import { useRepeatChoices } from './repeats.ts';
 import { now, samePayment, sampleRestarted, undoable, useStore } from './store.ts';
@@ -122,6 +124,7 @@ useStore.subscribe((a, b) => {
 });
 
 let cachedWorld: {
+  book: ReturnType<typeof useAbout.getState>['book'];
   s: ReturnType<typeof useStore.getState>;
   did: ReturnType<typeof useDid.getState>;
   jobs: ReturnType<typeof useJobs.getState>;
@@ -135,10 +138,11 @@ export function world(): Ledger {
   const did = useDid.getState();
   const jobs = useJobs.getState();
   const choices = useRepeatChoices.getState().choices;
-  if (cachedWorld && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
+  const { book } = useAbout.getState();
+  if (cachedWorld && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
     return cachedWorld.value;
   }
-  const value: Ledger = { ...s, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, same: samePayment(s) };
-  cachedWorld = { s, did, jobs, choices, value };
+  const value: Ledger = { ...s, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
+  cachedWorld = { book, s, did, jobs, choices, value };
   return value;
 }

@@ -55,6 +55,14 @@ const BUDGET: Partial<Record<Kind, string>> = { food_app: 'food', eating_out: 'f
 const LOOSE: Partial<Record<Kind, Loose>> = { health: 'health', fun: 'fun', subscription: 'bills', bills: 'bills', person: 'people', cash: 'cash' };
 
 export const looseOf = (s: Spend): Loose | undefined => { const at = placeFor(s); return (at && LOOSE[at.kind]) ?? (s.place ? 'local' : undefined); };
+/** Where a payment goes that has no budget of its own. */
+function outside(s: Spend): string {
+  const none = s.categoryId === NO_BUDGET && s.needsReview === false;
+  const at = placeFor(s);
+  return (!none && at && BUDGET[at.kind]) || (looseOf(s) ?? (none ? 'local' : 'unsorted'));
+}
+/** Nobody knows yet what this was, so it may belong to any budget. */
+export const isUnsorted = (s: Spend): boolean => s.categoryId === NO_BUDGET && !s.repeats && !keptApart(s) && outside(s) === 'unsorted';
 
 /** The month by what it went on, and in each part where. A budget the person chose always wins over what the name says. */
 export const splitOf = (spends: Spend[], categories: Category[], now: Date) => split(spends, categories, now, false);
@@ -67,13 +75,18 @@ function split(spends: Spend[], categories: Category[], now: Date, apart: boolea
     const group = keptApart(s);
     if (apart ? !group : !countsAsSpent(s)) continue;
     const at = placeFor(s);
-    const none = s.categoryId === NO_BUDGET && s.needsReview === false;
-    const id = group ?? (categories.some((c) => c.id === s.categoryId) ? s.categoryId : (!none && at && BUDGET[at.kind]) || (looseOf(s) ?? (none ? 'local' : 'unsorted')));
+    const id = group ?? (categories.some((c) => c.id === s.categoryId) ? s.categoryId : outside(s));
     const name = at?.name ?? (s.merchant.trim() || 'Unknown payee');
     const places = groups.get(id) ?? new Map<string, SplitPlace>();
     groups.set(id, places);
-    const row = places.get(plain(name) || name) ?? { name, kind: at?.kind, total: 0, count: 0, last: s.at, from: [], ids: [], ...(s.place && { by: s.place.by }) };
-    places.set(plain(name) || name, { ...row, total: row.total + s.amount, count: row.count + 1, last: s.at > row.last ? s.at : row.last, ids: [...row.ids, s.id], from: row.from.includes(s.merchant) ? row.from : [...row.from, s.merchant] });
+    const key = plain(name) || name;
+    const row = places.get(key) ?? { name, kind: at?.kind, total: 0, count: 0, last: s.at, from: [], ids: [], ...(s.place && { by: s.place.by }) };
+    places.set(key, row);
+    row.total += s.amount;
+    row.count++;
+    if (s.at > row.last) row.last = s.at;
+    row.ids.push(s.id);
+    if (!row.from.includes(s.merchant)) row.from.push(s.merchant);
   }
   const rows = Array.from(groups, ([id, by]) => {
     const places = [...by.values()].sort(largest);

@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { asOf } from '../core/days.ts';
 import { monthName, rupees } from '../core/format.ts';
 import { apartOf, splitOf } from '../core/where.ts';
@@ -25,10 +25,10 @@ export default function WherePage() {
   const months = useMonths();
   const [back, setBack] = useState(Math.min(Number(ago ?? 0), months.length - 1));
   const at = asOf(back, useNow());
-  const rows = splitOf(spends, categories, at);
+  const rows = useMemo(() => splitOf(spends, categories, at), [spends, categories, at.getTime()]);
   const all = sum(rows);
   const budgeted = sum(rows.filter((r) => categories.some((k) => k.id === r.id)));
-  const apart = apartOf(spends, at);
+  const apart = useMemo(() => apartOf(spends, at), [spends, at.getTime()]);
   return (
     <Screen title={say.title} back right={<MonthArrows back={back} months={months} onTurn={setBack} />}>
       <OnPage style={{ gap: 16, paddingBottom: 8 }}>

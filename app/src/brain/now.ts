@@ -113,6 +113,8 @@ export type Ledger = {
   same?: [Payment, Payment];
   /** What the banks last said about balances and card bills. */
   told?: Told[];
+  /** The day their pay comes, when they or their messages told it. */
+  payday?: number | 'last';
   jobs?: JobState;
   demo?: boolean;
 };
@@ -210,6 +212,7 @@ type CachedNow = {
   said: Ledger['said'];
   same: Ledger['same'];
   told: Ledger['told'];
+  payday: Ledger['payday'];
   jobs: Ledger['jobs'];
   demo: Ledger['demo'];
   goalElsewhere: boolean;
@@ -227,7 +230,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
       c.at === at && c.categories === l.categories && c.skips === l.skips && c.wishes === l.wishes &&
       c.goal === l.goal && c.joinedOn === l.joinedOn && c.profile === l.profile && c.choices === l.choices &&
       c.opened === l.opened && c.forgotten === l.forgotten && c.quiet === l.quiet && c.log === l.log &&
-      c.said === l.said && c.same === l.same && c.told === l.told && c.jobs === l.jobs &&
+      c.said === l.said && c.same === l.same && c.told === l.told && c.payday === l.payday && c.jobs === l.jobs &&
       c.demo === l.demo && c.goalElsewhere === goalElsewhere);
     if (hit) return hit.result;
   }
@@ -388,7 +391,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     const entry: CachedNow = {
       at, categories: l.categories, skips: l.skips, wishes: l.wishes, goal: l.goal, joinedOn: l.joinedOn,
       profile: l.profile, choices: l.choices, opened: l.opened, forgotten: l.forgotten, quiet: l.quiet,
-      log: l.log, said: l.said, same: l.same, told: l.told, jobs: l.jobs, demo: l.demo, goalElsewhere, result,
+      log: l.log, said: l.said, same: l.same, told: l.told, payday: l.payday, jobs: l.jobs, demo: l.demo, goalElsewhere, result,
     };
     const list = nowCardsCache.get(l.spends);
     if (!list) nowCardsCache.set(l.spends, [entry]);

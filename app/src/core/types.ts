@@ -50,7 +50,7 @@ export type Spend = {
 
 /** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. */
 export type Told = {
-  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out';
+  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign';
   /** As in `Spend.account`. Empty when the person typed a balance before any bank was known. */
   account: string;
   at: string;

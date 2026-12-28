@@ -106,6 +106,9 @@ holds the reasons.
   on-open reads wait until the app is really open (`guard/whileClosed.ts`).
 - **"Remove what it added" includes what it changed.** Payments went, and refunds taken off other payments stayed
   (`core/messageImport.ts`).
+- **An insight was right on paper and wrong in life.** "Less on food than usual" was said while a third of that food was still waiting to be sorted, and "more needed by the 1st" was said the day before pay. A sentence about a budget now stays silent while unsorted money could explain more than a quarter of it, and one about running short looks at payday first. Thirteen invented people check every sentence against the truth: `npm run sim`.
+- **Two meanings of "unsorted".** The first version of that check counted a gym membership and a phone EMI as unknown, because it had its own idea of the word. `isUnsorted` in `core/where.ts` is the only one.
+- **The answer sheet can be wrong too.** Joining HP Pay with Hindustan Petroleum failed the simulation, which called the same pump by its app. Before fixing the app or the sheet, find out which one is true.
 
 ## Machines and phones
 

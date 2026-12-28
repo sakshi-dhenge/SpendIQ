@@ -463,7 +463,7 @@ export const shopNames: Named[] = [
   ['bills', 'Indian Oil-Adani Gas'],
   ['fuel', 'IndianOil', 'iocl'],
   ['fuel', 'Bharat Petroleum', 'bpcl'],
-  ['fuel', 'Hindustan Petroleum', 'hpcl'],
+  ['fuel', 'Hindustan Petroleum', 'hpcl', 'hp pay', 'hp pay fuel station'],
   ['fuel', 'Jio-bp', 'reliance bp mobility'],
   ['fuel', 'Nayara Energy'],
   ['fuel', 'Shell India', 'shell petrol'],

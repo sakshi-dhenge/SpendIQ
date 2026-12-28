@@ -91,7 +91,7 @@ ALL.push(
   shop('shopping', 'Meesho', 'FASHNEAR TECHNOLOGIES|MEESHO', 'MEESHO', 'meesho@axl'),
   shop('shopping', 'Vijay Sales', 'VIJAY SALES INDIA PVT', 'VIJAY SALES', 'vijaysales.pos@icici'),
   shop('shopping', 'Lenskart', 'LENSKART SOLUTIONS PVT', 'LENSKART SOLUTIONS', 'lenskart.rzp@icici'),
-  shop('travel', 'HP Pay', 'HINDUSTAN PETROLEUM CO', 'HP PAY FUEL STATION', 'hpcl.pump@icici'),
+  shop('travel', 'Hindustan Petroleum', 'HINDUSTAN PETROLEUM CO', 'HP PAY FUEL STATION', 'hpcl.pump@icici'),
   shop('travel', 'Delhi Metro', 'DMRC LTD|DELHI METRO RAIL CORP', 'DMRC LIMITED|DELHI METRO RAIL CORPORATION', 'dmrc@paytm'),
   shop('travel', 'Mumbai Metro', 'MUMBAI METRO ONE PVT', 'MUMBAI METRO ONE', 'mumbaimetro@paytm'),
   shop('travel', 'IndiGo', 'INTERGLOBE AVIATION LT|INDIGO', 'INTERGLOBE AVIATION LIMITED', 'indigo.payu@hdfcbank'),

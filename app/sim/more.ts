@@ -17,7 +17,7 @@ function rider(): Person {
     const works = r.chance(0.88);
     if (works) {
       l.from(d.i, 23, 'BUNDL RIDER PAYOUT', r.whole(720, 1180));
-      l.pay(d.i, 10, r.pick(['HP Pay', 'IndianOil']), 170, 'upi');
+      l.pay(d.i, 10, r.pick(['Hindustan Petroleum', 'IndianOil']), 170, 'upi');
       l.pay(d.i, 13, 'Saravana Mess', 80, 'upi');
     }
     l.pay(d.i, 8, 'Sri Murugan Tea Stall', 18, 'upi');
@@ -36,8 +36,8 @@ function rider(): Person {
   l.expect('short', 'the EMI the account can’t pay', 65, 70, { bank: 'Indian Bank', by: '2026-12-07' });
   l.expect('fees', 'what the bank took for the EMI that bounced', 71, 85, { all: 295, count: 1 });
   // Fills his own bike and a friend's, a minute apart. Both are real.
-  l.pay(47, 11, 'HP Pay', 0, 'upi', { exact: 200, minute: 10 });
-  l.pay(47, 11, 'HP Pay', 0, 'upi', { exact: 200, minute: 11 });
+  l.pay(47, 11, 'Hindustan Petroleum', 0, 'upi', { exact: 200, minute: 10 });
+  l.pay(47, 11, 'Hindustan Petroleum', 0, 'upi', { exact: 200, minute: 11 });
   return l.done({ lang: 'hi-IN', textsOnly: true });
 }
 
@@ -69,7 +69,7 @@ function family(): Person {
     if (d.weekend && r.chance(0.5)) l.pay(d.i, 18, r.pick(['DMart', 'Reliance Smart']), 1900, 'card');
     if (r.chance(0.12)) l.pay(d.i, 19, r.pick(['MedPlus', 'Tata 1mg', 'Apollo Pharmacy']), 420, 'upi');
     if (r.chance(d.weekend ? 0.45 : 0.08)) l.pay(d.i, 20, r.pick(['Haldiram’s', 'Domino’s', 'KFC', 'Zomato']), 560, 'card');
-    if (r.chance(0.2)) l.pay(d.i, 17, 'HP Pay', 300, 'upi');
+    if (r.chance(0.2)) l.pay(d.i, 17, 'Hindustan Petroleum', 300, 'upi');
     if (r.chance(d.diwali ? 0.35 : 0.06)) l.pay(d.i, 16, r.pick(['Zudio', 'FirstCry', 'Meesho', 'Amazon']), d.diwali ? 1500 : 700, 'card');
     plan(l, d, 12, 'Netflix', 199, 'card');
     plan(l, d, 18, 'JioHotstar', 149, 'card');

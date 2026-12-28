@@ -26,13 +26,26 @@ type Copy = { [K in keyof Facts]: (f: Facts[K]) => InsightWords };
 
 const date = (day: string, lang: Lang) => longDate(new Date(`${day}T00:00:00`), lang);
 const words = (lang: Lang, b: Budget) => categoryWords(lang, { id: b.budget, name: b.budgetName });
+/** A bank prints "nach return charges". This is what it was for, in words. */
+const FEES: [RegExp, Record<Lang, string>][] = [
+  [/bounce|return|dishono/i, { 'en-IN': 'for a payment that bounced', 'hi-IN': 'बाउंस हुए पेमेंट का', 'mr-IN': 'बाउन्स झालेल्या पेमेंटचा' }],
+  [/late/i, { 'en-IN': 'for paying late', 'hi-IN': 'देर से भरने का', 'mr-IN': 'उशिरा भरल्याचा' }],
+  [/min.*bal|\bamb\b|non.?maint/i, { 'en-IN': 'for a low balance', 'hi-IN': 'कम बैलेंस का', 'mr-IN': 'कमी बॅलन्सचा' }],
+  [/\bsms\b/i, { 'en-IN': 'for SMS alerts', 'hi-IN': 'SMS अलर्ट का', 'mr-IN': 'SMS अलर्टचा' }],
+  [/over.?limit/i, { 'en-IN': 'for going over the limit', 'hi-IN': 'लिमिट पार करने का', 'mr-IN': 'लिमिट ओलांडल्याचा' }],
+  [/forex|foreign|cross/i, { 'en-IN': 'for paying in foreign money', 'hi-IN': 'विदेशी पेमेंट का', 'mr-IN': 'परदेशी पेमेंटचा' }],
+  [/interest|finance/i, { 'en-IN': 'in interest', 'hi-IN': 'ब्याज का', 'mr-IN': 'व्याजाचा' }],
+  [/atm|cash advance/i, { 'en-IN': 'for taking out cash', 'hi-IN': 'कैश निकालने का', 'mr-IN': 'कॅश काढल्याचा' }],
+  [/annual|renewal|joining|member/i, { 'en-IN': 'for having the card', 'hi-IN': 'कार्ड रखने का', 'mr-IN': 'कार्ड ठेवल्याचा' }],
+];
+const feeFor = (name: string, lang: Lang) => FEES.find(([is]) => is.test(name))?.[1][lang] ?? name.replace(/^Bank charges, /, '');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const en: Copy = {
   double: (f) => ({ title: `Paid twice at ${f.place}?`, note: `${rupees(f.amount)} each, ${f.minutes === 1 ? 'a minute' : `${f.minutes} minutes`} apart on ${date(f.on, 'en-IN')}. If one was a mistake, ask for it back.`, action: 'See the payment' }),
   short: (f) => ({ title: `${rupees(f.need)} more needed by ${date(f.by, 'en-IN')}`, note: `${rupees(f.leaves)} leaves ${f.bank || 'your bank'} by then, and it has ${rupees(f.has)} now.`, action: 'See what leaves' }),
   part_paid: (f) => ({ title: `${rupees(f.left)} of your card bill is left`, note: `${f.card}, ${f.late ? 'was due' : 'due'} ${date(f.due, 'en-IN')}. Left till the next bill, it adds about ${rupees(f.interest)} in interest.`, action: 'See the card' }),
-  fees: (f) => ({ title: `${rupees(f.all)} went in bank fees`, note: `${f.count === 1 ? `${f.name}, ${date(f.on, 'en-IN')}.` : `${f.count} charges lately. The largest was ${rupees(f.most)}, ${f.name}.`} You can ask the bank to return it.`, action: 'See the payment' }),
+  fees: (f) => ({ title: `${rupees(f.all)} went in bank fees`, note: `${f.count === 1 ? `${cap(feeFor(f.name, 'en-IN'))}, ${date(f.on, 'en-IN')}.` : `${f.count} charges lately. The largest was ${rupees(f.most)}, ${feeFor(f.name, 'en-IN')}.`} You can ask the bank to return it.`, action: 'See the payment' }),
   twice: (f) => ({ title: `${f.count === 2 ? 'Two' : f.count} ${{ music: 'music', video: 'streaming', storage: 'storage', ai: 'AI' }[f.job]} plans at once`, note: `${f.names}: ${rupees(f.all)} a month. Without ${f.least} you’d keep ${rupees(f.saves)} of it.`, action: 'See repeat charges' }),
   price_up: (f) => ({ title: `${f.name} went up by ${rupees(f.more)}`, note: `It was ${rupees(f.was)} and is ${rupees(f.now)} now. Over a year that’s ${rupees(f.year)} more.`, action: 'See repeat charges' }),
   orders: (f) => ({ title: `${f.count} food orders this month`, note: `${rupees(f.all)} in all, about ${rupees(f.each)} each. Two fewer next month would keep about ${rupees(f.saves)}.`, action: 'See food' }),
@@ -49,7 +62,7 @@ const hi: Copy = {
   double: (f) => ({ title: `${f.place} पर दो बार पेमेंट?`, note: `${date(f.on, 'hi-IN')} को ${f.minutes} मिनट के अंदर दो बार ${rupees(f.amount)}। एक ग़लती से हुआ हो तो वापस माँग सकते हैं।`, action: 'पेमेंट देखें' }),
   short: (f) => ({ title: `${date(f.by, 'hi-IN')} तक ${rupees(f.need)} और चाहिए`, note: `तब तक ${f.bank || 'बैंक'} से ${rupees(f.leaves)} कटेंगे, और अभी वहाँ ${rupees(f.has)} हैं।`, action: 'क्या कटेगा, देखें' }),
   part_paid: (f) => ({ title: `कार्ड बिल के ${rupees(f.left)} बाकी हैं`, note: `${f.card}, आख़िरी तारीख़ ${date(f.due, 'hi-IN')}${f.late ? ' थी' : ''}। अगले बिल तक छोड़ें तो करीब ${rupees(f.interest)} ब्याज लगेगा।`, action: 'कार्ड देखें' }),
-  fees: (f) => ({ title: `बैंक के चार्ज में ${rupees(f.all)} गए`, note: `${f.count === 1 ? `${f.name}, ${date(f.on, 'hi-IN')}।` : `हाल में ${f.count} बार। सबसे बड़ा ${rupees(f.most)}, ${f.name}।`} बैंक से इसे लौटाने को कह सकते हैं।`, action: 'पेमेंट देखें' }),
+  fees: (f) => ({ title: `बैंक के चार्ज में ${rupees(f.all)} गए`, note: `${f.count === 1 ? `${feeFor(f.name, 'hi-IN')}, ${date(f.on, 'hi-IN')}।` : `हाल में ${f.count} बार। सबसे बड़ा ${rupees(f.most)}, ${feeFor(f.name, 'hi-IN')}।`} बैंक से इसे लौटाने को कह सकते हैं।`, action: 'पेमेंट देखें' }),
   twice: (f) => ({ title: `एक साथ ${f.count} ${{ music: 'म्यूज़िक', video: 'स्ट्रीमिंग', storage: 'स्टोरेज', ai: 'AI' }[f.job]} प्लान`, note: `${f.names}: महीने के ${rupees(f.all)}। ${f.least} न रखें तो इसमें से ${rupees(f.saves)} बचेंगे।`, action: 'हर महीने के पेमेंट देखें' }),
   price_up: (f) => ({ title: `${f.name} ${rupees(f.more)} महँगा हुआ`, note: `पहले ${rupees(f.was)} था, अब ${rupees(f.now)} है। साल भर में ${rupees(f.year)} ज़्यादा।`, action: 'हर महीने के पेमेंट देखें' }),
   orders: (f) => ({ title: `इस महीने खाने के ${f.count} ऑर्डर`, note: `कुल ${rupees(f.all)}, हर बार करीब ${rupees(f.each)}। अगले महीने दो कम हों तो करीब ${rupees(f.saves)} बचेंगे।`, action: 'खाने का खर्च देखें' }),
@@ -66,7 +79,7 @@ const mrCopy: Copy = {
   double: (f) => ({ title: `${mr(f.place, 'ला')} दोनदा पेमेंट?`, note: `${date(f.on, 'mr-IN')}, ${f.minutes} मिनिटांत दोनदा ${rupees(f.amount)}. एक चुकून झालं असेल तर परत मागता येईल.`, action: 'पेमेंट बघा' }),
   short: (f) => ({ title: `${mr(date(f.by, 'mr-IN'), 'पर्यंत')} आणखी ${rupees(f.need)} हवेत`, note: `तोपर्यंत ${f.bank ? mr(f.bank, 'मधून') : 'बँकेतून'} ${rupees(f.leaves)} जातील, आणि आता तिथे ${rupees(f.has)} आहेत.`, action: 'काय कापलं जाईल ते बघा' }),
   part_paid: (f) => ({ title: `कार्ड बिलाचे ${rupees(f.left)} बाकी आहेत`, note: `${f.card}, शेवटची तारीख ${date(f.due, 'mr-IN')}${f.late ? ' होती' : ''}. पुढच्या बिलापर्यंत ठेवलं तर सुमारे ${rupees(f.interest)} व्याज लागेल.`, action: 'कार्ड बघा' }),
-  fees: (f) => ({ title: `बँकेच्या चार्जमध्ये ${rupees(f.all)} गेले`, note: `${f.count === 1 ? `${f.name}, ${date(f.on, 'mr-IN')}.` : `अलीकडे ${f.count} वेळा. सगळ्यात मोठा ${rupees(f.most)}, ${f.name}.`} बँकेला ते परत करायला सांगता येतं.`, action: 'पेमेंट बघा' }),
+  fees: (f) => ({ title: `बँकेच्या चार्जमध्ये ${rupees(f.all)} गेले`, note: `${f.count === 1 ? `${feeFor(f.name, 'mr-IN')}, ${date(f.on, 'mr-IN')}.` : `अलीकडे ${f.count} वेळा. सगळ्यात मोठा ${rupees(f.most)}, ${feeFor(f.name, 'mr-IN')}.`} बँकेला ते परत करायला सांगता येतं.`, action: 'पेमेंट बघा' }),
   twice: (f) => ({ title: `एकाच वेळी ${f.count} ${{ music: 'म्युझिक', video: 'स्ट्रीमिंग', storage: 'स्टोरेज', ai: 'AI' }[f.job]} प्लॅन`, note: `${f.names}: महिन्याला ${rupees(f.all)}. ${f.least} नसेल तर त्यातले ${rupees(f.saves)} वाचतील.`, action: 'दर महिन्याची पेमेंट्स बघा' }),
   price_up: (f) => ({ title: `${f.name} ${rupees(f.more)} महाग झालं`, note: `आधी ${rupees(f.was)} होतं, आता ${rupees(f.now)} आहे. वर्षभरात ${rupees(f.year)} जास्त.`, action: 'दर महिन्याची पेमेंट्स बघा' }),
   orders: (f) => ({ title: `या महिन्यात जेवणाच्या ${f.count} ऑर्डर`, note: `एकूण ${rupees(f.all)}, प्रत्येक वेळी सुमारे ${rupees(f.each)}. पुढच्या महिन्यात दोन कमी केल्या तर सुमारे ${rupees(f.saves)} वाचतील.`, action: 'खाण्याचा खर्च बघा' }),

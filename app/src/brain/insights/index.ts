@@ -24,8 +24,8 @@ const CAN_WAIT: Rule[] = [fees, twice, priceUp, orders, bigOne, free, month, bas
 export const RULES: Rule[] = [...CANT_WAIT, ...CAN_WAIT];
 export const cantWait = (x: Insight) => CANT_WAIT.some((r) => r.kind === x.kind);
 
-/** Two rules can see one thing: many food orders, and more spent on food. */
-const sameThing = (a: Insight, b: Insight) => !!a.about && a.about === b.about && a.proof.some((id) => b.proof.includes(id));
+/** Two rules can see one thing: many food orders, and more spent on food. Money that came back is always news of its own. */
+const sameThing = (a: Insight, b: Insight) => a.kind !== 'refund' && b.kind !== 'refund' && !!a.about && a.about === b.about && a.proof.some((id) => b.proof.includes(id));
 
 type CachedInsights = {
   at: number;
@@ -35,6 +35,7 @@ type CachedInsights = {
   joinedOn: Ledger['joinedOn'];
   profile: Ledger['profile'];
   told: Ledger['told'];
+  payday: Ledger['payday'];
   choices: Ledger['choices'];
   quiet: Ledger['quiet'];
   goalElsewhere: boolean;
@@ -49,7 +50,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const list = insightsCache.get(l.spends);
   const hit = list?.find((c) =>
     c.at === at && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
-    c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told &&
+    c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told && c.payday === l.payday &&
     c.choices === l.choices && c.quiet === l.quiet && c.goalElsewhere === goalElsewhere);
   if (hit) return hit.result;
 
@@ -62,7 +63,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
 
   const entry: CachedInsights = {
     at, categories: l.categories, skips: l.skips, goal: l.goal, joinedOn: l.joinedOn,
-    profile: l.profile, told: l.told, choices: l.choices, quiet: l.quiet, goalElsewhere, result,
+    profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, goalElsewhere, result,
   };
   if (!list) insightsCache.set(l.spends, [entry]);
   else {
