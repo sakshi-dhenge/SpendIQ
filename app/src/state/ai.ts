@@ -9,18 +9,6 @@ type State = Data & { turnOn(): void; /** Also turns it off again. */ notNow(): 
 
 const NONE: Answer = { on: false, asked: false };
 
-/** Before this there was a switch for tips alone. Whoever had it on starts with this on. */
-const saved = {
-  getItem: async (name: string) => {
-    const own = await AsyncStorage.getItem(name);
-    if (own) return own;
-    const tips = await AsyncStorage.getItem('spendiq-tips');
-    return tips && JSON.parse(tips)?.state?.on === true ? JSON.stringify({ state: { on: true, asked: true }, version: 0 }) : null;
-  },
-  setItem: (name: string, value: string) => AsyncStorage.setItem(name, value),
-  removeItem: (name: string) => AsyncStorage.removeItem(name),
-};
-
 /** The one permission for AI. */
 export const useAI = create<State>()(
   persist(
@@ -29,7 +17,7 @@ export const useAI = create<State>()(
       turnOn: () => set({ on: true, asked: true }),
       notNow: () => set({ on: false, asked: true }),
     }),
-    { name: 'spendiq-ai', storage: createJSONStorage(() => saved), partialize: ({ on, asked, mine }) => ({ on, asked, mine }) },
+    { name: 'spendiq-ai', storage: createJSONStorage(() => AsyncStorage), partialize: ({ on, asked, mine }) => ({ on, asked, mine }) },
   ),
 );
 

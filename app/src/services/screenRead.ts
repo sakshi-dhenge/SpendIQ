@@ -1,16 +1,14 @@
 import type { AskRoute } from '../core/ask.ts';
-import { DAY_PARTS, edited, MOST_LOOKS, monthsBack, sameMoney, type By, type Edit, type Look, type Money, type Screen, type Show } from '../core/screen.ts';
+import { edited, MOST_LOOKS, monthsBack, sameMoney, type By, type Edit, type Look, type Money, type Screen } from '../core/screen.ts';
 import { financeWord, isThing } from '../core/things.ts';
-import { planCopy, type Period } from '../i18n/plan.ts';
-import { dayIn, digits, pastIn, spelled, wordsOf, type Past, type Span } from '../core/when.ts';
+import { dayIn, digits, pastIn, spelled, wordsOf, type Past } from '../core/when.ts';
 import { brandIn } from '../core/where.ts';
 import { budgetIn, namesIn, theirs } from './asked.ts';
-import { aboveIn, guessCategory, saidPrices } from './parse.ts';
-import { refused, routesOffline, settle } from './route.ts';
-import { maySum } from '../core/sum.ts';
+import { aboveIn, guessCategory } from './parse.ts';
+import { routesOffline, settle } from './route.ts';
 import type { CategoryHint } from './types.ts';
 
-/** The phone's own reading of a question into looks. Only the budgets are needed, so the server's mock uses it too. */
+/** The phone's own reading of a question into looks needs only the budgets. */
 export type Budgets = { categories: CategoryHint[] };
 
 /** Every test below reads `spelled` words, where "ज़्यादा" is "ज्यादा". */
@@ -344,80 +342,4 @@ function usedAll(heard: string, said: Said, looks: Look[], cats: CategoryHint[],
   // "What did I buy?" and "how much, and how much on travel?" ask for more than one amount.
   const clauses = heard.split(/[?।;]+(?=\s|$)|,\s|\s(?:and|aur|और|आणि|ani)\s/i).map((x) => join(wordsOf(x))).filter((x) => [HOW_MUCH, WHERE, WHY, SPLIT, LIST, LEFT, ASKS].some((r) => r.test(x)));
   return clauses.length <= Math.max(1, looks.length);
-}
-
-const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-/** A few words from the model, with no number of its own in them. */
-const isTitle = (x: unknown): x is string => typeof x === 'string' && !!x.trim() && x.length <= 40 && /\p{L}/u.test(x) && !/[\p{N}₹@{}\r\n]/u.test(x.replace(/(?:person|health|payee)_\d+/g, ''));
-/** Whether an object has these keys and no others. */
-const only = (x: Record<string, unknown>, needed: string[], also: string[] = []) => needed.every((k) => x[k] !== undefined) && Object.keys(x).every((k) => needed.includes(k) || also.includes(k));
-const same = (a: Span, b: Span) => a.from === b.from && a.to === b.to;
-/** What each route has to hold, and what it may. */
-const ROUTES: Record<AskRoute['kind'], [needed: string[], also?: string[]]> = {
-  goal: [[]], left: [[]], saved: [[]], did: [[]], about: [[]], today: [[]], shop: [[]], unknown: [[]], category_left: [['categoryId']], plan: [['amount'], ['categoryId', 'item', 'on']], log: [['amount'], ['categoryId', 'item', 'yesterday', 'loose']],
-  move: [['amount', 'from', 'to']], spent: [['period'], ['span', 'categoryId', 'names']], biggest: [['period'], ['span', 'categoryId']], money: [['of']], talk: [['about']], price: [['item'], ['categoryId']], quiet: [['about']], top_category: [[], ['all']], next_debit: [[], ['name']],
-};
-
-/**
- * A plan from outside, used only when every part of it is known and was really said, in this question or in the one it goes on
- * from. A name may also be one of `known`, which are places they paid: people misspell them, and so do microphones. The days are read again here, because only the phone knows its own clock. Routes still go through `settle`.
- */
-export function checkScreen(value: unknown, heard: string, categories: CategoryHint[], last?: Screen, now = new Date(), known: string[] = []): Screen | undefined {
-  if (!isObject(value) || !only(value, ['looks']) || !Array.isArray(value.looks) || !value.looks.length || value.looks.length > MOST_LOOKS) return undefined;
-  const earlier = last?.looks.flatMap(slicesOf) ?? [];
-  const words = wordsOf(heard);
-  const past = pastIn(hoursIn(join(wordsOf(digits(heard)))).text, now);
-  const isBudget = (id: unknown) => categories.some((c) => c.id === id);
-  const isPeriod = (p: unknown): p is Period => typeof p === 'string' && p in planCopy['en-IN'].periods;
-  const wasSaid = (n: string) => known.includes(n) || wordsOf(n).every((w) => words.some((h) => h === w || (/[\u0900-\u097f]{3}/.test(w) && h.startsWith(w)))) || words.some((w) => brandIn(w) === n) || earlier.some((x) => [...(x.names ?? []), ...(x.without ?? [])].includes(n));
-  const areNames = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.length <= 4 && x.every((n) => typeof n === 'string' && wordsOf(n).length > 0 && wasSaid(n));
-
-  const money = (x: unknown, versus: boolean): Money | undefined => {
-    if (!isObject(x) || !only(x, ['period'], ['span', 'budget', 'names', 'without', 'above', 'days', 'time']) || !isPeriod(x.period)) return undefined;
-    const { period, budget, names, without, above, days, time: hour } = x;
-    if ((days !== undefined && days !== 'weekdays' && days !== 'weekends') || (hour !== undefined && (hour === 'no_time' || !DAY_PARTS.includes(hour as Hour)))) return undefined;
-    if ((budget !== undefined && !isBudget(budget)) || (without !== undefined && !areNames(without))) return undefined;
-    if (names !== undefined && (!areNames(names) || names.some((n) => budgetIn(spelled(n), categories)))) return undefined;
-    if (above !== undefined && !saidPrices(past.rest).includes(above as number) && !earlier.some((e) => e.above === above)) return undefined;
-    const span = x.span as Span | undefined;
-    const stretch = [past.span, pastIn(past.rest, now).span, ...earlier.map((e) => e.span)].find((s) => s && span && same(s, span));
-    const time = past.span && !versus ? { period, span: past.span } : versus && stretch ? { period, span: stretch } : span && past.period ? { period: past.period } : stretch ? { period, span: stretch } : !span && { period };
-    if (!time) return undefined;
-    return { ...time, ...(budget !== undefined && { budget: budget as string }), ...(names !== undefined && { names: names as string[] }), ...(without !== undefined && { without: without as string[] }), ...(above !== undefined && { above: above as number }), ...(days !== undefined && { days: days as Days }), ...(hour !== undefined && { time: hour as Hour }) };
-  };
-  const route = (x: unknown): AskRoute | undefined => {
-    if (!isObject(x) || typeof x.kind !== 'string' || !Object.hasOwn(ROUTES, x.kind)) return undefined;
-    const [needed, also] = ROUTES[x.kind as AskRoute['kind']];
-    if (!only(x, ['kind', ...needed], also) || ['categoryId', 'from', 'to'].some((k) => x[k] !== undefined && !isBudget(x[k]))) return undefined;
-    if (x.amount !== undefined && !(Number.isInteger(x.amount) && (x.amount as number) > 0)) return undefined;
-    if (x.period !== undefined && !isPeriod(x.period)) return undefined;
-    return refused(x as AskRoute, heard) ? undefined : (x as AskRoute);
-  };
-  const look = (x: unknown): Look | undefined => {
-    if (!isObject(x)) return undefined;
-    if (x.as === 'route') { const r = only(x, ['as', 'route']) && route(x.route); return r ? { as: 'route', route: r } : undefined; }
-    if (x.as === 'sum') {
-      const of = x.of === undefined ? undefined : money(x.of, false);
-      const sums = last?.looks.flatMap((l) => (l.as === 'sum' ? [l.sum] : [])) ?? [];
-      if (!only(x, ['as', 'sum', 'title'], ['of', 'unit']) || (x.of !== undefined && !of) || typeof x.sum !== 'string' || !maySum(x.sum, digits(heard), sums) || !isTitle(x.title) || (x.unit !== undefined && x.unit !== 'number')) return undefined;
-      return { as: 'sum', ...(of && { of }), sum: x.sum, title: x.title.trim(), ...(x.unit && { unit: 'number' as const }) };
-    }
-    const of = money(x.of, x.as === 'versus');
-    if (!of) return undefined;
-    if (x.show !== undefined && x.show !== 'times') return undefined;
-    const show = x.show && { show: x.show as Show };
-    if (x.as === 'total' && only(x, ['as', 'of'], ['show'])) {
-      const kind = of.names?.length === 1 ? financeWord(of.names[0]) : undefined;
-      return kind ? { as: 'route', route: { kind: 'spent', period: of.period, ...(of.span && { span: of.span }), names: [kind] } } : { as: 'total', of, ...show };
-    }
-    if (x.as === 'split' && only(x, ['as', 'of', 'by'], ['show']) && ['budget', 'place', 'day', 'weekday', 'hour'].includes(x.by as By)) return { as: 'split', of, by: x.by as By, ...show };
-    if (x.as === 'list' && only(x, ['as', 'of', 'order']) && (x.order === 'largest' || x.order === 'latest')) return { as: 'list', of, order: x.order };
-    if (x.as === 'versus' && only(x, ['as', 'of', 'than'], ['show'])) {
-      const than = x.than === 'last_month' ? (monthsBack(of, now) === undefined ? undefined : x.than) : money(x.than, true);
-      return than && (than === 'last_month' || !sameMoney(of, than)) ? { as: 'versus', of, than, ...show } : undefined;
-    }
-    return undefined;
-  };
-  const looks = value.looks.map(look);
-  return looks.every((x) => x !== undefined) ? { looks } : undefined;
 }

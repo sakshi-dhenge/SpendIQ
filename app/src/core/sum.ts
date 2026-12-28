@@ -1,5 +1,3 @@
-import { numberWord, saidPrices, tokens } from '../services/parse.ts';
-
 /**
  * A sum the model asks for, such as "{total}/4" or "{goal.left}/5000". It says what to work out and never the result, so it
  * can't get one wrong. The phone fills in the amounts and does the arithmetic.
@@ -41,15 +39,6 @@ export function workOut(sum: string, valueOf: (slot: string) => number | undefin
   const all = (): number => { let n = product(); while (parts[i] === '+' || parts[i] === '-') n = parts[i++] === '+' ? n + product() : n - product(); return n; };
   const n = all();
   return parts.length > 2 && i === parts.length && Number.isFinite(n) && n > 0 ? n : undefined;
-}
-
-/** Days and weeks in a month and a year, and per cent. */
-const CALENDAR = [30, 31, 52, 100, 365];
-/** Whether every number in it is theirs. "With 14 friends" is 15 people, and up to a dozen is a count of people or months. */
-export function maySum(sum: string, heard: string, earlier: string[] = []): boolean {
-  const said = new Set([...saidPrices(heard), ...tokens(heard.toLowerCase()).flatMap((w) => numberWord(w) ?? []), ...earlier.flatMap(numbersIn)]);
-  return slotsIn(sum).every(isSlot) && workOut(sum, () => 1) !== undefined
-    && numbersIn(sum).every((n) => said.has(n) || said.has(n - 1) || (Number.isInteger(n) && n > 0 && n <= 12) || CALENDAR.includes(n));
 }
 
 /** What it is made of, to read: "₹1,608 ÷ 4". */

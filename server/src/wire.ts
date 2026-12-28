@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { MOST, type Closer, type Question } from '../../app/src/ai/wire.ts';
+import { MOST, type Brief } from '../../app/src/ai/wire.ts';
 import { TOOLS, type Request, type SearchRequest } from '../../app/src/ai/agent/types.ts';
 import { checkArgs } from '../../app/src/ai/agent/tools.ts';
 import { ApiError } from './errors.ts';
-import { kind, shapes } from './screens.ts';
+import { kinds } from './places.ts';
 
 const text = (max: number) => z.string().min(1).max(max).regex(/\S/);
 const id = text(100);
@@ -13,20 +13,18 @@ const placeRef = z.templateLiteral(['p', z.number()]).refine(s => /^p[1-9]\d*$/.
 const budget = z.strictObject({
   ref: budgetRef, id, name: text(80), limit: amount, spent: amount, left: z.int(), last: amount,
 });
-const place = { who: text(100), kind, budget: id.optional() };
 const brief = z.strictObject({
   today: z.iso.date(),
   budgets: z.array(budget).max(MOST.budgets),
-  places: z.array(z.strictObject({ ...place, ref: placeRef, now: amount, times: amount, last: amount, lastTimes: amount })).max(MOST.places),
+  places: z.array(z.strictObject({
+    ref: placeRef, who: text(100), kind: z.enum([...kinds, 'person', 'cash', 'loan', 'insurance', 'invest']), budget: id.optional(),
+    now: amount, times: amount, last: amount, lastTimes: amount,
+  })).max(MOST.places),
   months: z.array(z.strictObject({ month: z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/), spent: amount })).max(MOST.months),
   goal: z.strictObject({ name: text(100).optional(), target: amount, saved: amount, by: z.iso.date().optional() }).optional(),
   knows: z.array(text(160)).max(MOST.knows),
 });
-const turn = { heard: text(MOST.heard), lang: z.enum(['en-IN', 'hi-IN', 'mr-IN']) };
-const before = z.strictObject({ heard: turn.heard, say: text(MOST.say).optional() });
-const question = z.strictObject({ ...turn, brief, before: z.array(before).max(2).optional(), last: z.unknown().optional() });
-const row = z.strictObject({ ...place, n: z.int().nonnegative(), new: z.literal(true).optional(), day: z.iso.date(), time: z.iso.time({ precision: -1 }).optional(), amount });
-const closer = z.strictObject({ ...turn, rows: z.array(row).max(MOST.rows) });
+const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
 
 function reject(field: string): never {
   console.warn(field);
@@ -53,24 +51,9 @@ function parse<T>(shape: z.ZodType<T>, raw: unknown, field: string): T {
 
 const unique = (values: (number | string)[]) => new Set(values).size === values.length;
 
-function checkBrief({ budgets, places }: Question['brief']) {
+function checkBrief({ budgets, places }: Brief) {
   if (!unique(budgets.map(b => b.id))) reject('id');
   if (!unique([...budgets, ...places].map(b => b.ref))) reject('ref');
-}
-
-export function readQuestion(raw: unknown): Question {
-  const { last, ...data } = parse(question, raw, 'question');
-  checkBrief(data.brief);
-  const value = last === undefined ? data : { ...data, last: parse(shapes(data.brief.budgets).screen, last, 'last') };
-  checkStrings(value, 'question');
-  return value;
-}
-
-export function readCloser(raw: unknown): Closer {
-  const data = parse(closer, raw, 'closer');
-  checkStrings(data, 'closer');
-  if (!unique(data.rows.map(row => row.n))) reject('n');
-  return data;
 }
 
 const callId = z.string().regex(/^c[1-9]\d{0,4}$/);
@@ -79,14 +62,13 @@ const result = z.strictObject({ id: callId, text: text(12_000) });
 const step = z.strictObject({ calls: z.array(call).max(4), results: z.array(result.extend({ id: z.union([callId, z.literal('answer')]) })).min(1).max(4) });
 const past = z.strictObject({ heard: z.string().max(MOST.heard), say: z.string().max(800), saw: z.array(result.extend({ text: text(600) })).max(16).optional() });
 const agent = z.strictObject({
-  heard: z.string().max(MOST.heard), lang: turn.lang, brief, before: z.array(past).max(4).optional(),
-  steps: z.array(step).max(6), last: z.literal(true).optional(), noticed: text(400).optional(),
+  heard: text(MOST.heard), lang, brief, before: z.array(past).max(4).optional(),
+  steps: z.array(step).max(6), last: z.literal(true).optional(),
 });
 
 export function readAgent(raw: unknown): Request {
   const data = parse(agent, raw, 'agent');
   checkBrief(data.brief);
-  if (data.noticed ? data.heard !== '' : !data.heard.trim()) reject('heard');
   const ids = new Set<string>();
   for (const s of data.steps) {
     if (!s.calls.length) {
@@ -106,7 +88,7 @@ export function readAgent(raw: unknown): Request {
   return data;
 }
 
-const search = z.strictObject({ query: text(120), lang: turn.lang });
+const search = z.strictObject({ query: text(120), lang });
 
 export function readSearch(raw: unknown): SearchRequest {
   const data = parse(search, raw, 'search');

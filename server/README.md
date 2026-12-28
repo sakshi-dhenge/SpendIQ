@@ -1,8 +1,8 @@
 # SpendIQ server
 
-The server transcribes recordings, plans answers and reads uploads. For a conversation the phone sends masked words,
-a summary of spending and sometimes up to 150 selected payments. These can include shops, dates and exact rupee
-amounts. The phone replaces personal names, health providers and unknown payees with tags. The recording itself
+The server transcribes recordings, runs the model behind Savvy and reads uploads. For a question the phone sends masked words,
+a summary of the month and what its own tools found, which can hold single payments, up to 40 for each look. These can include
+shops, dates and exact rupee amounts. The phone replaces personal names, health providers and unknown payees with tags. The recording itself
 goes to the transcription service before the phone can do this. The server keeps usage counters and a short-lived
 cache of public product results. It does not store conversations or log what people said.
 
@@ -22,7 +22,7 @@ npm run worker      # the same server in Cloudflare's local runtime
 ```
 
 For real calls, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_API_KEY`, then run `npm run smoke`.
-The smoke test uses invented data and prints separate timings for transcription, planning and picking payments.
+The smoke test uses invented data and prints a time for each product.
 It also checks that the model really turned off reasoning and reports time to the first audio bytes.
 
 ### Talk to it on a laptop, without a Sarvam key
@@ -51,13 +51,10 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 | `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
 | `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}` | One V2 chat round, plus at most one repair |
 | `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |
-| `POST /v1/converse` | JSON `Question` | `Reply` | One `sarvam-105b` request |
-| `POST /v1/closer` | JSON `Closer` | `Picked` | One `sarvam-105b` request |
 | `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |
 | `GET /v1/listen` (WebSocket, Node only) | optional `?lang=hi-IN`, binary PCM frames | partial and final transcripts | realtime `saaras:v4` |
 | `POST /v1/answer` | form with `text`, `lang`, `asked` | `{heard, answer}` | `sarvam-105b` with a JSON schema |
 | `POST /v1/places` | JSON `{names: string[]}` | `{places: [{said, name, kind}]}` | One `sarvam-105b` call with a [strict JSON schema](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2.md) |
-| `POST /v1/advise` | JSON: a `Sheet` from [`forAI.ts`](../app/src/brain/forAI.ts) | `{ways: [{way, say}]}` | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/shop` | form with `lang`, `text` or `job`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
 | `POST /v1/documents` | form: `file`, `kind`, `categories` | `{spends}`, plus `partial: true` if some pages were unreadable | Document AI Extract, then `sarvam-prism` for categories |
@@ -67,36 +64,21 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
-- [The shared contract](../app/src/ai/wire.ts) gives the exact JSON shapes. Both conversation endpoints check every
-  field before reserving a unit. Unknown fields, `@` or six consecutive digits in any string return 422. The log
-  names only a known field. The phone must still remove personal details before sending anything.
+- [The summary of a month](../app/src/ai/wire.ts) has one exact shape. `/v1/agent` checks every field before reserving a unit.
+  Unknown fields, `@` or six consecutive digits in any string return 422. The log names only a known field. The phone must
+  still remove personal details before sending anything.
 - [The agent contract](../app/src/ai/agent/types.ts) and [tool definitions](../app/src/ai/agent/tools.ts) are shared with the phone.
-  Send `steps: []` to begin, or include a look already run on the phone. For a proactive opening send `heard: ""` and
-  `noticed`. Replay each batch of up to four calls with one masked result per id. The server keeps no history.
+  Send `steps: []` to begin, or include a look already run on the phone. Replay each batch of up to four calls
+  with one masked result per id. The server keeps no history.
   Set `last: true` to force `answer`. A phone correction can end that request with one step containing no calls and
   one result with id `answer`. Mock returns `{"answer":{"say":"","show":[]}}` so the phone uses its own reading.
 - Search sends only a short public query (120 characters at most), never the person's financial context.
   Search results have an HTTPS address, a site taken from its hostname and up to 400 characters of plain text.
   The local stand-in uses a separate live-search thread. Use invented data only. Its development-only `/calls`
   keeps the latest 40 calls in memory. Production has no such endpoint.
-- Run the 40 synthetic agent cases against a local stand-in with
-  `SARVAM_URL=http://127.0.0.1:8790 node --experimental-strip-types evals/agent.ts`. Append case numbers to run a subset.
-  These checks use canned results, including invented rates. Timings and token estimates are for the stand-in only.
-- `/v1/converse` can return a [Screen](../app/src/core/screen.ts) with up to three looks, a sentence and facts the
-  person volunteered. A look can count payments with `show: "times"`, split them by place or compare any two
-  slices. Send the previous screen as `last`, omitting local-only payment ids. For a follow-up, the model supplies
-  changes such as `{"as":"split","by":"place","edit":{"time":"night"}}`. The server applies them to the previous
-  slice. A bad filter invalidates the whole screen. The phone calculates every result.
-- If the model needs individual payments it returns a `closer` filter. The phone can then send up to 150 masked rows
-  to `/v1/closer`. Mark a first visit with `new: true`. Only distinct row numbers from this request can come back.
-  Both sides use [the same word checks](../app/src/ai/words.ts). A picture needs one sentence with a slot.
-  A standalone reply can have two sentences without slots. The server drops unsafe words or unavailable slots
-  and keeps the usable result. The phone fills in slots such as `{p1.now}` before display or speech.
-- Fixed instructions come first. Extra sections apply when there is a previous screen or a spoken amount.
-  The context follows in order from today's date, known facts, goal (optionally named), complete months, budgets
-  and places to the last two masked turns (`before`, with slots unfilled), previous screen and new question.
-  An unseen previous month appears as a dash. Zero means that month was seen and there was no spending.
-  The output limits are 500 tokens for conversation and 1,400 for a closer look.
+- Fixed instructions come first. Then come today's date, known facts, the goal, complete months, budgets, places, up to four earlier
+  turns and the question. An unseen previous month appears as a dash. Zero means that month was seen and there was no spending.
+  A round writes at most 1,024 tokens.
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
@@ -106,18 +88,11 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
   `said` is the exact input. `name` is a readable version of up to 40 characters. The server drops unrecognised kinds,
   people, cash, unrelated names, duplicate replies and uncertain results. A failed call or unreadable reply returns an error.
   One live batch costs one unit, has a 16-second deadline and does not retry. Mock mode only recognises sample shops.
-- `/v1/advise` picks which ways to save to start with, at most three, and writes a tip for each. The phone works the ways out
-  and sends a sheet made only of fixed words: a shop is `food_app_1`, an amount is `amount_3` with its rough percent of the
-  month's budget, and the time is early, middle or late in the month. `src/advise.ts` refuses a body with any other word,
-  field or number, so a name or a rupee amount can't be sent even by mistake. The model answers with those tags in curly
-  brackets. The server drops a tip that holds a digit, an amount in words, a link, a known shop's name or a tag that belongs
-  to another way, and the phone checks again before it writes the real names in. One call costs one unit, has 16 seconds and
-  does not retry. The server does not log or store the sheet or the reply. Mock mode answers in set sentences and says
-  `sample: true`, which the app shows only in the sample month.
-- `/v1/hear` has ten seconds including a possible retry. Each conversation call has sixteen seconds and never
-  retries. If planning fails, the same offline reader used by the app answers with `by: "phone"`.
+- `/v1/hear` has ten seconds including a possible retry. One round of `/v1/agent` has sixteen seconds, including one repair when
+  the model's call is malformed. A failed or late model call is not retried. The server returns an error, and the phone answers
+  with its own reader.
 - Speech streams as soon as Bulbul returns bytes. Every speech request counts against the limits below.
-- For purchases and questions, the offline parser can still answer when the model fails and there is text to read.
+- For purchases, the offline parser can still answer when the model fails and there is text to read.
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
 
@@ -145,33 +120,25 @@ key stays in the upstream handshake. No audio or transcript is logged.
 
 ## Does it understand people?
 
-For the ten synthetic conversations in [character.ts](evals/character.ts), run `npm run pretend` and then
-`SARVAM_MODE=live SARVAM_URL=http://127.0.0.1:8790 node --experimental-strip-types evals/character.ts`
-in a second server terminal. It prints the replies, estimated token use and checks for each turn. This tests
-the local stand-in only.
-
-`evals/cases.ts` has 78 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
-two or three requests. `evals/screens.ts` adds 44 exact screens, including follow-ups with a fixed previous screen
-so one missed question cannot spoil the next. The score checks the order, filters and breakdown of every look.
+[agent.ts](evals/agent.ts) asks invented questions in English, Hindi and Marathi: about payments, follow-ups, sums, learning about money,
+and things she must not do. The tools give canned results, including invented rates. It checks which tools were called, which result
+is shown, that every number in the answer was in a result, and that nothing private was sent. Run it against the local stand-in:
 
 ```sh
-npm run eval                 # the offline reader, which is also the fallback. No key, no network
-npm run eval -- --live       # Sarvam, three times each: accuracy, times and reasoning_tokens
-npm run eval -- --live --thinking=low
-npm run eval -- --live --model=sarvam-105b-conversations
+npm run pretend                                              # in one terminal
+SARVAM_URL=http://127.0.0.1:8790 npm run eval                # in another
+SARVAM_URL=http://127.0.0.1:8790 npm run eval -- 3 14        # only these cases, by number
 ```
 
-A live run adds 15 open questions and 10 sentence checks from [conversation.ts](evals/conversation.ts).
-Each sentence must survive the server's slot and number checks, include the slot for the requested fact and contain
-a marker of the requested language. This checks specific wording properties. Assess tone and meaning separately.
-All 147 questions go through the same conversation provider three times, for 441 requests over about ten minutes.
-The report separates exact screens, open questions and sentences, counts offline rescues as misses and reports
-median and 95th percentile latency plus reasoning tokens. The default sends `reasoning_effort: null`.
+It prints one line for each case, with the time and the tokens. Those are the stand-in's and say nothing about Sarvam.
+
+What the phone understands with no model has its own test, [reader.test.ts](../app/src/services/reader.test.ts): 78 requests and 44
+pictures in English, Hindi, Marathi and a mix, where the two it still misreads are listed.
 
 ## Merchant evaluation
 
-`npm run eval -- --places` checks the phone rules on 20 invented joined names. Sixteen describe businesses and four
-give too little information. `npm run eval -- --places --live` sends only eligible leftovers to Sarvam in one call.
+`npm run eval:places` checks the phone rules on 20 invented joined names. Sixteen describe businesses and four
+give too little information. `npm run eval:places -- --live` sends only eligible leftovers to Sarvam in one call.
 The scores separate correct kinds, exact display names with the right kind, and correct omissions. Only totals are printed.
 
 ## Shopping
@@ -318,4 +285,4 @@ For chat calls, Sarvam's [data retention page](https://docs.sarvam.ai/api/platfo
 kept with no end date until its Owner sets a period, and that Model APIs can be set to "No retention". Set that in the
 dashboard before a public launch. Read on 28 December 2026: Sarvam's trust page says one customer's data is not used to train
 models for another, and its privacy policy says content may be used to improve models unless you opt out. We could not
-confirm which applies to API calls, so `/v1/advise` is built to send nothing that points to a person either way.
+confirm which applies to API calls.

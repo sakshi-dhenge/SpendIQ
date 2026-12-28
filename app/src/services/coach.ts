@@ -8,7 +8,6 @@ import { liveCoach } from './live.ts';
 import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import { askOnce, onlyTheirs } from './samples.ts';
-import { sampleTips } from './sampleTips.ts';
 import { samplePlaces, type Coach } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -28,7 +27,6 @@ const mock: Coach = {
   agent: async () => { throw new Error('There is no server'); },
   search: async () => ({ found: [] }),
   answer: async (words) => ({ heard: words, answer: null }),
-  advise: async (sheet) => sampleTips(sheet),
   shop: (ask, _lang, facts, onEvent) => runShop(ask.kind === 'job' ? { heard: '', job: ask.job } : { heard: ask.text, job: offlineJob(ask.text) }, facts, sampleSources(true), onEvent),
   ...phoneVoice,
   async readDocument(_file, kind) {

@@ -25,7 +25,6 @@ export function onlyTheirs(coach: Coach, inSampleMonth: () => boolean, mode: Mod
     search: async (...all) => { await allowed(); return coach.search(...all); },
     answer: async (...all) => { await allowed(); return coach.answer(...all); },
     places: async (...all) => { await allowed(); return coach.places(...all); },
-    advise: async (...all) => { await allowed(); return coach.advise(...all); },
     shop: async (...all) => { await allowed(); return coach.shop(...all); },
     // Never waits, so that a hush can't come before the line it is meant for.
     speak: (text, lang, here) => coach.speak(text, lang, here || (!inSampleMonth() && (!mode.now || mode.now === 'stand-in'))),

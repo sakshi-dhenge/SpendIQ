@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkArgs, tools } from '../../app/src/ai/agent/tools.ts';
-import { brief } from '../evals/conversation.ts';
+import { brief } from '../evals/brief.ts';
 import { LiveProvider } from '../src/live.ts';
 import { Sarvam } from '../src/sarvam.ts';
 import { readSettings } from '../src/settings.ts';
@@ -20,20 +20,17 @@ const choose = (...calls: [string, unknown][]) => reply({ choices: [{ message: {
   tool_calls: calls.map(([name, args]) => ({ function: { name, arguments: JSON.stringify(args) } })),
 } }] });
 
-test('mock lets the phone answer, even when it opens from an observation', async () => {
-  const app = makeApp();
-  for (const body of [question, { ...question, heard: '', noticed: 'Food is nearly used up.' }]) {
-    const response = await ask(app, body);
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(await response.json(), { answer: { say: '', show: [] } });
-  }
+test('mock lets the phone answer', async () => {
+  const response = await ask(makeApp(), question);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { answer: { say: '', show: [] } });
 });
 
 test('unknown fields, private strings anywhere and unmatched results never reach the provider', async () => {
   const live = liveApp({});
   for (const fields of [
-    { other: true }, { heard: '' }, { last: false }, { noticed: 'also asked' }, { heard: 'x@y' },
+    { other: true }, { heard: '' }, { last: false }, { noticed: 'Food is nearly used up.' }, { heard: '', noticed: 'Food is nearly used up.' }, { heard: 'x@y' },
     { brief: { ...brief, pay: 5000 } }, { brief: { ...brief, knows: ['१२३४५६'] } },
     { before: [{ heard: '', say: 'a', saw: [{ id: 'c1', text: 'id 123456' }] }] },
     { steps: [step, step] }, { steps: [{ ...step, results: [] }] },
@@ -114,7 +111,7 @@ test('one charge covers a repair, with the exact problem sent as a tool result',
   assert.match(problem.content, /look\.period.*this_month/);
 });
 
-test('drop bad calls after one retry, cap a batch at four, never issue actions from noticed', async () => {
+test('drop bad calls after one retry, and cap a batch at four', async () => {
   const bad: [string, object] = ['web', { query: 'unsafe@query' }];
   const mixed = liveApp({ [chat]: [choose(['look', look], bad), choose(bad)] });
   assert.deepEqual(await (await ask(mixed.app, question)).json(), { calls: [call] });
@@ -124,7 +121,6 @@ test('drop bad calls after one retry, cap a batch at four, never issue actions f
   for (const [data, choice] of [
     [{ ...question, last: true }, choose(['look', look])],
     [question, choose(['answer', answer])],
-    [{ ...question, heard: '', noticed: 'Almost at the limit.' }, choose(['do', { what: 'log', amount: 50 }])],
   ] as const) {
     const live = liveApp({ [chat]: choice });
     assert.equal((await ask(live.app, data)).status, 502);

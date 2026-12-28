@@ -122,9 +122,8 @@ export function routesOffline(heard: string, cats: CategoryHint[]): AskRoute[] {
   if (plan) return [plan.kind === whole.kind ? whole : plan, ...asks.filter((r) => r.kind === 'next_debit' || r.kind === 'move' || (r.kind === 'log' && r.amount !== (plan as { amount: number }).amount))].slice(0, MAX_ASKS);
   return asks.length > 1 && (new Set(asks.map((r) => r.kind)).size > 1 || asks[0].kind === 'log') ? asks.slice(0, MAX_ASKS) : [whole];
 }
-export const routeOffline = (text: string, cats: CategoryHint[]): AskRoute => routesOffline(text, cats)[0];
 
-/** Questions the server or the offline reader can only answer roughly. The phone knows the day, the shop and the month. */
+/** Routes read only roughly at first. `settle` adds the day, the shop and the month. */
 const ROUGH: AskRoute['kind'][] = ['unknown', 'today', 'category_left', 'top_category', 'goal', 'spent'];
 /** Whoever the money was given to: "mummy ko", "to my sister", "आईला". */
 const GIVEN_TO = /(?:^|\s)(\S+)\s+(?:ko|को)(?=\s)|\bto (?:my )?([a-z]+)\b|(?:^|\s)([\u0900-\u097f]{2,}?)ला(?=\s)/i;

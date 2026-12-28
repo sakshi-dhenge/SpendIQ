@@ -11,11 +11,11 @@ const MAX_CALLS = 4;
 const prompt = agent();
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
 
-function history({ brief, before, lang, heard, noticed, steps }: Request): Message[] {
+function history({ brief, before, lang, heard, steps }: Request): Message[] {
   const content = [
     briefLines(brief),
     ...(before ?? []).map(turn => 'before ' + JSON.stringify(turn)),
-    lang + (noticed ? ' noticed ' + JSON.stringify(noticed) : ' ' + JSON.stringify(heard)),
+    lang + ' ' + JSON.stringify(heard),
   ].join('\n');
   const messages: Message[] = [{ role: 'system', content: prompt }, { role: 'user', content }];
   for (const { calls, results } of steps) {
@@ -58,10 +58,8 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
     const privateCard = request.steps.flatMap(s => s.calls).find(c =>
       c.name === 'status' && ['bank', 'card', 'free'].includes(String((c.args as { of: string }).of)));
     if (privateCard && !answer.show.includes(privateCard.id)) return { error: 'Show ' + privateCard.id + ' so the phone can display the private amount.' };
-    if (request.noticed && answer.told?.length) return { error: 'Nobody spoke. Omit told.' };
     return { answer };
   }
-  if (name === 'do' && request.noticed) return { error: 'Do not take action on an observation.' };
   if (name === 'work_out') {
     const calculation = args as { what: string; rate: number; sum?: string };
     if (calculation.what === 'sip' && ![request.heard, ...request.before?.map(t => t.heard) ?? []].some(s => namedRate(s, calculation.rate))) {

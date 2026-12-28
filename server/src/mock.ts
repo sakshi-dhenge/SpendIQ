@@ -1,8 +1,6 @@
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { samplePlaces } from '../../app/src/services/types.ts';
-import { offlineReply } from './conversation.ts';
 import { guessCategory, parsePurchase } from '../../app/src/services/parse.ts';
-import { sampleTips } from '../../app/src/services/sampleTips.ts';
 import { type Row, toSpend } from './documents.ts';
 import type { CategoryHint, DocumentKind, Provider, Understood } from './provider.ts';
 
@@ -39,13 +37,9 @@ export const mockProvider: Provider = {
   hear: async () => ({ heard: 'What is left for food?' }),
   understand: async (text, _lang, categories) => parsed(text, categories),
   agent: async () => ({ answer: { say: '', show: [] } }),
-  converse: async (question) => offlineReply(question),
-  closer: async () => ({ rows: [], title: '' }),
   answer: async (heard) => ({ heard, answer: null }),
 
   places: async (names) => samplePlaces(names),
-
-  advise: async (sheet) => sampleTips(sheet),
 
   shop: async (heard) => ({ heard, job: offlineJob(heard) }),
 

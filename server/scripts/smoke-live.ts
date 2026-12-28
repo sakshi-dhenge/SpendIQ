@@ -1,5 +1,5 @@
 /** Calls each Sarvam product once with made-up input. Run: npm run smoke */
-import { brief, sample } from '../evals/conversation.ts';
+import { brief } from '../evals/brief.ts';
 import { LiveProvider, NO_THINKING } from '../src/live.ts';
 import type { Clip, Provider } from '../src/provider.ts';
 import { Sarvam } from '../src/sarvam.ts';
@@ -80,9 +80,10 @@ await run('Sarvam 105B (thinking is off)', async () => {
 }, (r) => r.status === 200 && !r.thought);
 await run('Sarvam 105B (setup answer)', () => provider.answer('फेब्रुवारीपर्यंत गोव्याला जायचंय, बावीस हजार', 'mr-IN', 'goal'),
   (r) => r.answer?.goal.name === 'गोवा' && r.answer.goal.amount === 22000 && r.answer.goal.month === 2);
-await run('Sarvam 105B (converse)', () => provider.converse({ heard: 'Break down food by place', lang: 'en-IN', brief }),
-  r => r.by === 'sarvam' && r.screen?.looks.some(l => l.as === 'split' && l.by === 'place' && l.of.budget === 'food') === true);
-await run('Sarvam 105B (closer)', () => provider.closer(sample), r => r.rows.length === 1 && r.rows[0] === 1);
+await run('Sarvam 105B (agent)', () => provider.agent({ heard: 'Break down food by place', lang: 'en-IN', brief, steps: [] }), (r) => 'calls' in r && r.calls.some(({ name, args }) => {
+  const { as, by, budget } = args as { as?: string; by?: string; budget?: string };
+  return name === 'look' && as === 'split' && by === 'place' && budget === 'food';
+}));
 await run('Sarvam Prism (category)', () => sarvam.decide('Auto to the station', { q: { type: 'choice', criteria: { food: 'Food', travel: 'Travel' } } }), (r) => r.q?.choice === 'travel');
 await run('Document AI Extract (receipt)', () => provider.readDocument(samplePdf(), 'receipt', categories), (r) => r.spends[0]?.amount === 684 && r.spends[0].at.startsWith('2026-12-24'));
 

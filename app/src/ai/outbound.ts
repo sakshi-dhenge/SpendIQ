@@ -1,5 +1,4 @@
 import type { Request, SearchRequest } from './agent/types.ts';
-import type { Sheet } from '../brain/forAI.ts';
 import type { Fact } from '../core/about.ts';
 import type { Ledger } from '../core/ask.ts';
 import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
@@ -7,7 +6,6 @@ import { leftOver, payeeKey } from '../core/learned.ts';
 import type { Kind } from '../core/merchants.ts';
 import { categoryState, dayKey, fromMail, goalState, hasGoal } from '../core/money.ts';
 import { monthsOf } from '../core/months.ts';
-import { draw, type Money, type Screen } from '../core/screen.ts';
 import { plain } from '../core/subscriptions.ts';
 import { digits, spelled } from '../core/when.ts';
 import type { ShopFacts } from '../core/shopping.ts';
@@ -16,7 +14,7 @@ import { merchantName, type CategoryHint, type DocumentKind, type ShopAsk } from
 import { knowsFor } from './knows.ts';
 import { everyone, maskWords, newNames, whoIs, type Names } from './names.ts';
 import { spokenText } from './spoken.ts';
-import { MOST, type Brief, type Closer, type Out, type Question, type Row } from './wire.ts';
+import { MOST, type Brief, type Out } from './wire.ts';
 
 /**
  * The only door to our server. Everything that leaves the phone is made here, and `services/live.ts` takes nothing else.
@@ -38,7 +36,7 @@ function sealed<T>(value: T): Out<T> {
 /** What they said, without who it is about. */
 export const mask = (heard: string, spends: Spend[], names: Names): Out<string> => sealed(maskWords(heard, spends, names).trim().slice(0, MOST.heard));
 
-/** Everything in a brief that comes from their payments. It stays the same through a conversation, so {p1} is one shop. */
+/** Everything in a brief that comes from their payments. It stays the same through a conversation, so p1 is one shop. */
 export type Month = Omit<Brief, 'knows'>;
 /**
  * This month beside the last one, both up to today's date. When the last month wasn't seen whole it is missing from `months`,
@@ -93,31 +91,6 @@ export function searchOut(query: string, lang: Lang, heard: string, spends: Spen
   return sealed({ query: text.slice(0, 120), lang });
 }
 
-/** One thing they said earlier, already masked, and her sentence with its slots as they came. */
-export type Turn = NonNullable<Question['before']>[number];
-export const questionFor = (heard: Out<string>, lang: Lang, brief: Out<Brief>, last?: Out<Screen>, before: Turn[] = []): Out<Question> =>
-  sealed({ heard, lang, brief, ...(before.length && { before }), ...(last && { last }) });
-
-/** A place is new only when we had seen some weeks without it. On the first day of a ledger every place would be. */
-const NEW_AFTER = 30 * 86_400_000;
-
-/** The payments a question needs, the latest first, and which payment each row is. */
-export function rowsFor(money: Money, l: Ledger, now: Date, names: Names): { rows: Row[]; ids: string[] } {
-  const list = draw({ as: 'list', of: money, order: 'latest' }, l, now);
-  const ids = (list?.as === 'list' ? list.ids : []).slice(0, MOST.rows);
-  const { byId, rows } = bookOf(l.spends);
-  const first = new Map<string, number>();
-  let began = Infinity;
-  for (const e of rows) if (e.paid) { first.set(e.key, Math.min(first.get(e.key) ?? Infinity, e.ts)); began = Math.min(began, e.ts); }
-  return { ids, rows: ids.map((id, n) => {
-    const e = byId.get(id)!;
-    const at = new Date(e.ts);
-    const budget = l.categories.find((c) => c.id === budgetOf(e, l).budget)?.name;
-    return { n, ...(e.ts === first.get(e.key) && e.ts - began >= NEW_AFTER && { new: true as const }), day: e.day, ...(e.part !== 'no_time' && { time: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` }), who: whoIs(e, l.spends, names), kind: e.kind ?? 'local', ...(budget && { budget }), amount: Math.round(e.s.amount) };
-  }) };
-}
-export const closerFor = (heard: Out<string>, lang: Lang, rows: Row[]): Out<Closer> => sealed({ heard, lang, rows });
-
 /**
  * Names of shops nothing could place, to be sorted. They are paid by card, since people are paid by UPI, and a name from an
  * email or from messages they no longer let us read isn't sent.
@@ -125,8 +98,6 @@ export const closerFor = (heard: Out<string>, lang: Lang, rows: Row[]): Out<Clos
 export function namesToSort(spends: Spend[], now: Date, seen: ReadonlySet<string>, readsMessages: boolean): Out<string>[] {
   return leftOver(spends.filter((s) => !fromMail(s) && (readsMessages || s.source !== 'sms')), now).map((r) => r.merchant).filter((m) => merchantName(m) && !seen.has(payeeKey(m))).map(sealed);
 }
-/** The note for a tip already holds only the fixed words of `brain/forAI.ts`. */
-export const sheetOut = (sheet: Sheet): Out<Sheet> => sealed(sheet);
 
 export const jsonOut = (value: Out<object>): Out<string> => JSON.stringify(value) as Out<string>;
 export const placesOut = (names: Out<string>[]): Out<string> => jsonOut(sealed({ names: [...new Set(names)] }));

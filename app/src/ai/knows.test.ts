@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact, Tell } from '../core/about.ts';
-import { seedCategories, seedGoal } from '../core/seed.ts';
+import { seedCategories } from '../core/seed.ts';
 import type { Spend } from '../core/types.ts';
 import { knowsFor, paydayNear } from './knows.ts';
 import { newNames } from './names.ts';
-import { rowsFor } from './outbound.ts';
 
 const NOW = new Date('2026-12-28T10:00:00');
 const fact = (t: Tell, more: Partial<Fact> = {}) => ({ ...t, from: 'said', sure: 1, at: '', ...more }) as Fact;
@@ -27,12 +26,4 @@ test('payday is told only around the day itself', () => {
   assert.deepEqual([on('28', 1), on('31', 1), on('01', 1), on('02', 1), on('15', 1), on('31', 'last'), on('30', 'last')], ['gets paid in 4 days', 'gets paid tomorrow', 'gets paid today', 'was paid yesterday', undefined, 'gets paid today', 'gets paid tomorrow']);
   // 31 January 2027 is a Sunday, so the last working day is the 29th.
   assert.equal(paydayNear('last', new Date('2027-01-28T09:00:00')), 'gets paid tomorrow');
-});
-
-test('a place is new the first time money goes there, once we have seen a month without it', () => {
-  const pay = (id: string, at: string, merchant: string): Spend => ({ id, at: `2026-${at}T10:00:00`, merchant, amount: 100, categoryId: 'food', source: 'sms', card: true });
-  const ledger = { ...l, spends: [pay('a', '11-01', 'Quillonix'), pay('b', '12-05', 'Zoravia'), pay('c', '12-06', 'Zoravia'), pay('d', '12-07', 'Quillonix')], skips: [], goal: seedGoal };
-  const { rows, ids } = rowsFor({ period: 'this_month' }, ledger, NOW, newNames());
-  assert.deepEqual(rows.filter((r) => r.new).map((r) => ids[r.n]), ['b']);
-  assert.equal(rowsFor({ period: 'last_month' }, ledger, NOW, newNames()).rows[0].new, undefined);
 });

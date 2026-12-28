@@ -3,7 +3,6 @@ import type { Found, Reply as AgentReply } from '../ai/agent/types.ts';
 import { newNames, unmask } from '../ai/names.ts';
 import { answerOut, clipOut, fileOut, jsonOut, mask, placesOut, purchaseOut, shopOut, termsOut, voiceOut } from '../ai/outbound.ts';
 import type { Out } from '../ai/wire.ts';
-import type { Answer } from '../brain/forAI.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import type { Ledger } from '../core/ask.ts';
 import type { ShopEvent, ShopResult } from '../core/shopping.ts';
@@ -52,7 +51,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
         signal: abort.signal,
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : null), ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : null) },
       });
-      if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? `${path} ${r.status}`);
+      if (!r.ok) throw Object.assign(new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? `${path} ${r.status}`), { code: r.status });
       return await read(r);
     } finally {
       clearTimeout(timer);
@@ -161,7 +160,6 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
         return body.places;
       });
     },
-    advise: (sheet) => post('/v1/advise', jsonOut(sheet), HEAR_MS, (r) => r.json() as Promise<Answer>),
     async shop(ask, lang, facts, onEvent) {
       const names = newNames();
       const body = shopOut(ask, lang, facts, spends(), names);

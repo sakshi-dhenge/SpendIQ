@@ -69,7 +69,7 @@ test('a day, a shop or a thing they name is never answered with the whole month'
   for (const q of ['how much rent did I pay', 'petrol pe kitna gaya', 'how much did I give to Ramesh', 'movies pe kitna udaya', 'how much did I spend on coffee']) assert.match(reply(q).headline, /^I don’t see any payment for/, q);
 });
 
-test('the phone reads the day, the shop and the thing itself, whichever route the server picked', () => {
+test('the phone reads the day, the shop and the thing itself, whichever route was picked', () => {
   const picked: AskRoute[] = [{ kind: 'unknown' }, { kind: 'today' }, { kind: 'spent', period: 'this_month' }, { kind: 'category_left', categoryId: 'travel' }];
   for (const [said, want] of [['how much did I spend on 12 december', '₹1,310'], ['uber aur ola pe kitna gaya', '₹979'], ['auto pe kitna gaya', '₹121']]) for (const r of picked) {
     assert.equal(answer(settle(r, said, undefined, NOW, seedCategories) as Exclude<AskRoute, { kind: 'shop' }>, ledger, NOW).headline, want, `${said} as ${r.kind}`);

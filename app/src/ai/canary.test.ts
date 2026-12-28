@@ -76,12 +76,11 @@ test('nobody in an invented ledger can be found in anything that is sent', async
     await c.shop({ kind: 'text', text: words }, 'en-IN', packs);
     await c.shop({ kind: 'job', job: { kind: 'find_product', items: [{ query: words }], limit: { paise: 200000, inclusive: true } } as ShopJob }, 'en-IN', packs);
     await c.speak(words, 'en-IN');
-    out.questionFor(out.mask(words, spends, names), 'en-IN', out.briefFor(ledger, facts, NOW, names, words));
+    await c.agent(out.requestFor({ heard: out.mask(words, spends, names), lang: 'en-IN', brief: out.briefFor(ledger, facts, NOW, names, words), steps: [] }), new AbortController().signal);
   }
   await c.speak('Swiggy got ₹1,009.', 'en-IN');
   await c.places(out.namesToSort(spends, NOW, new Set(), true));
-  await c.advise(out.sheetOut({ v: 1, lang: 'en-IN', month: { part: 'late', spent: 75, saving_for_a_goal: true }, budgets: [], places: [], habits: [], ways: [] }));
-  assert.deepEqual([...new Set(sent.map((x) => x.path))].sort(), ['/v1/advise', '/v1/answer', '/v1/documents', '/v1/hear', '/v1/listen', '/v1/places', '/v1/purchase', '/v1/shop', '/v1/speak'].sort());
+  assert.deepEqual([...new Set(sent.map((x) => x.path))].sort(), ['/v1/agent', '/v1/answer', '/v1/documents', '/v1/hear', '/v1/listen', '/v1/places', '/v1/purchase', '/v1/shop', '/v1/speak'].sort());
   for (const { path, body } of sent) {
     for (const secret of [...NAMES, ...NUMBERS]) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
     // Money in paise and other plain numbers aren't text, so only text is looked at.

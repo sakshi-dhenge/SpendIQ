@@ -1,22 +1,16 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newNames } from '../ai/names.ts';
-import { briefFor, mask, questionFor } from '../ai/outbound.ts';
+import { briefFor, mask, requestFor } from '../ai/outbound.ts';
 import { current } from '../core/about.ts';
-import { noteFor } from '../brain/tips.ts';
-import { waysOf } from '../brain/ways.ts';
-import { clock, monthName, shortDate } from '../core/format.ts';
-import { useCanAsk } from '../features/useTips.ts';
+import { monthName } from '../core/format.ts';
 import { seesCopy } from '../i18n/sees.ts';
-import { tipsCopy } from '../i18n/tips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { coach } from '../services/coach.ts';
 import { useAbout } from '../state/about.ts';
 import { useAI } from '../state/ai.ts';
-import { world } from '../state/did.ts';
 import { useNow, useStore } from '../state/store.ts';
-import { useTipStore } from '../state/tips.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Card, feedback, Hair, OnPage, Panel, Section, T } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
@@ -31,20 +25,16 @@ export default function Sees() {
   const say = seesCopy[lang];
   const now = useNow();
   const { on, turnOn, notNow } = useAI();
-  const can = useCanAsk();
+  // The sample month always has something to answer with.
+  const can = s.demo || coach.mode === 'live';
   const [open, setOpen] = useState<string>();
   const sent = useMemo(() => {
     const names = newNames();
     // When something in it can't be sent, the question isn't sent either.
-    try { return { ...questionFor(mask(say.question, s.spends, names), lang, briefFor(s, current(book, now), now, names)), hidden: [...names.real] }; } catch { return undefined; }
+    try { return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: briefFor(s, current(book, now), now, names), steps: [] }), hidden: [...names.real] }; } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
-  const { last } = useTipStore();
-  const tip = tipsCopy[lang];
-  const went = last && !last.answer.sample ? last : undefined;
-  const made = useMemo(() => { const l = world(); return noteFor(l, waysOf(l, now), now); }, [s, now.getTime()]);
-  const note = went?.note ?? (made && JSON.stringify(made.sheet));
   const ai = coach.standIn?.() ? say.test : say.sarvam;
-  const { budgets = [], places = [], months = [], goal, knows = [] } = sent?.brief ?? {};
+  const { budgets = [], places = [], months = [], goal, knows = [] } = sent?.first.brief ?? {};
   const list = (id: string, title: string, note: string, lines: string[], first?: boolean) => (lines.length ? (
     <Row first={first} title={title} note={note} open={open === id} onPress={() => setOpen(open === id ? undefined : id)}>
       <View style={{ gap: 8 }}>{lines.map((x, i) => <T key={i} size="small">{x}</T>)}</View>
@@ -52,7 +42,7 @@ export default function Sees() {
   ) : null);
   const names = budgets.map((b) => categoryWords(lang, s.categories.find((x) => x.id === b.id)!).name);
   return (
-    <Screen title={tip.title} back>
+    <Screen title={say.title} back>
       <OnPage style={{ gap: 4, paddingBottom: 8 }}>
         <T size="title" w="s" accessibilityRole="header">{say.head}</T>
         <T color={c.onSky}>{say.sub(ai)}</T>
@@ -69,15 +59,7 @@ export default function Sees() {
           {list('knows', say.knows, say.knowsNote(knows.length), knows)}
           <Row title={say.found.title} note={say.found.note} />
           <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
-            <Raw json={JSON.stringify({ heard: sent.heard, lang: sent.lang, brief: sent.brief })} />
-          </Row>
-        </Section>
-      ) : null}
-      {note ? (
-        <Section label={tip.goes}>
-          <Row first title={tip.less.title} note={tip.less.note} />
-          <Row title={tip.read} note={went ? tip.sent(`${shortDate(new Date(went.at), lang)}, ${clock(new Date(went.at), lang)}`) : tip.every} open={open === 'tip'} onPress={() => setOpen(open === 'tip' ? undefined : 'tip')}>
-            <Raw json={note} />
+            <Raw json={JSON.stringify(sent.first)} />
           </Row>
         </Section>
       ) : null}
@@ -95,7 +77,7 @@ export default function Sees() {
 }
 
 /** The same characters, with each entry on a line of its own. */
-const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|budgets|places|months|goal|knows|month|habits|ways)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
+const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
 const Raw = ({ json }: { json: string }) => <View style={{ backgroundColor: c.soft, borderRadius: radius.inner, padding: 12 }}><T size="small" selectable>{inLines(json)}</T></View>;
 
 /** One name as it is on the phone, and what stands in its place. The first is the heading of both. */

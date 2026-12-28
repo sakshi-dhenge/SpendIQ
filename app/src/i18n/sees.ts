@@ -6,11 +6,12 @@ const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
 
 /** The page that shows what a question sends. `ai` is who answers: Sarvam's AI, or a test model on a developer's computer. */
 const en = {
+  title: 'What AI sees', more: 'And what stays on your phone',
   sarvam: 'Sarvam’s AI', test: 'the test model',
   head: 'People’s names stay here',
   sub: (ai: string) => `When you ask something, ${ai} gets your question and what you see below. It’s from your payments as they are now.`,
-  use: (ai: string): Line => ({ title: `Use ${ai}`, note: 'For answers, tips and sorting shops' }),
-  off: 'Off. No question or tip is sent.',
+  use: (ai: string): Line => ({ title: `Use ${ai}`, note: 'For answers and sorting shops' }),
+  off: 'Off. No question is sent.',
   none: 'This copy of the app isn’t connected to AI',
   goes: 'What goes with a question',
   budgets: 'Your budgets', budget: (name: string, spent: number, limit: number) => `${name}: ${rupees(spent)} of ${rupees(limit)}`,
@@ -19,21 +20,22 @@ const en = {
   months: 'Earlier months', monthsNote: (n: number) => `The total of ${count(n, 'month')}`, month: (name: string, spent: number) => `${name}: ${rupees(spent)}`,
   goal: 'Your goal', goalNote: (name: string, saved: number, target: number) => `${name ? `${name}: ` : ''}${rupees(saved)} of ${rupees(target)}`,
   knows: 'What I know about you', knowsNote: (n: number) => `${count(n, 'thing')}, without people’s names`,
-  found: { title: 'What I look up to answer', note: 'The result, such as “₹1,608 on Rapido, 14 rides”. If a question needs single payments, up to 150 of them: the day, time, place and amount' } as Line,
+  found: { title: 'What I look up to answer', note: 'The result, such as “₹1,608 on Rapido, 14 rides”. If a question needs single payments, up to 40 at a time: the day, time, place and amount' } as Line,
   read: { title: 'Read every word', note: 'Exactly as your first question would send it' } as Line, question: 'Your question',
   hidden: 'Who is hidden', here: 'On your phone', there: 'What AI gets',
   web: { title: 'When I search the web', note: 'Only the words of the search go, through our server to Google. None of your amounts, and nobody you paid.' } as Line,
-  never: { title: 'Never sent', note: 'Phone numbers, emails, UPI IDs, account and card numbers, your balances and your pay. People and health places go only as tags like “person_1”.' } as Line,
+  never: { title: 'Never sent', note: 'Phone numbers, emails, UPI IDs, account and card numbers, or the balances and pay I know. People and health places go only as tags like “person_1”. An amount you say in a question goes with it.' } as Line,
   voice: (ai: string): Line => ({ title: 'When you speak', note: `The recording itself goes to ${ai} to be written down, with any name you say in it. On the price card and in the first setup, this happens with the switch off too. When it’s on, the names of your budgets and usual shops go along, so they are spelt right.` }),
 };
 export type SeesCopy = typeof en;
 
 const hi: SeesCopy = {
+  title: 'AI क्या देखता है', more: 'और क्या आपके फ़ोन पर ही रहता है',
   sarvam: 'Sarvam का AI', test: 'टेस्ट मॉडल',
   head: 'लोगों के नाम यहीं रहते हैं',
   sub: (ai) => `जब आप कुछ पूछते हैं, तो आपका सवाल और नीचे लिखी बातें भेजी जाती हैं। जवाब ${ai} देता है। यह सब आपके अभी तक के पेमेंट से है।`,
-  use: (ai) => ({ title: `${ai} इस्तेमाल करें`, note: 'जवाब, टिप और दुकानें पहचानने के लिए' }),
-  off: 'बंद है। सवाल और टिप के लिए कुछ नहीं भेजा जाता।',
+  use: (ai) => ({ title: `${ai} इस्तेमाल करें`, note: 'जवाब और दुकानें पहचानने के लिए' }),
+  off: 'बंद है। सवाल के लिए कुछ नहीं भेजा जाता।',
   none: 'ऐप की यह कॉपी AI से जुड़ी नहीं है',
   goes: 'सवाल के साथ क्या जाता है',
   budgets: 'आपके बजट', budget: (name, spent, limit) => `${name}: ${rupees(limit)} में से ${rupees(spent)}`,
@@ -42,20 +44,21 @@ const hi: SeesCopy = {
   months: 'पिछले महीने', monthsNote: (n) => `${n} महीनों का कुल खर्च`, month: (name, spent) => `${name}: ${rupees(spent)}`,
   goal: 'आपका लक्ष्य', goalNote: (name, saved, target) => `${name ? `${name}: ` : ''}${rupees(target)} में से ${rupees(saved)}`,
   knows: 'जो मुझे आपके बारे में पता है', knowsNote: (n) => `${n} बातें, लोगों के नाम के बिना`,
-  found: { title: 'जवाब के लिए जो देखा जाता है', note: 'उसका नतीजा, जैसे “Rapido पर ₹1,608, 14 राइड”। ज़रूरत हो तो अलग-अलग पेमेंट भी, ज़्यादा से ज़्यादा 150: दिन, समय, जगह और रकम' },
+  found: { title: 'जवाब के लिए जो देखा जाता है', note: 'उसका नतीजा, जैसे “Rapido पर ₹1,608, 14 राइड”। ज़रूरत हो तो अलग-अलग पेमेंट भी, एक बार में ज़्यादा से ज़्यादा 40: दिन, समय, जगह और रकम' },
   read: { title: 'हर शब्द पढ़ें', note: 'ठीक वैसा ही, जैसा पहले सवाल के साथ जाएगा' }, question: 'आपका सवाल',
   hidden: 'किसका नाम छिपा है', here: 'आपके फ़ोन पर', there: 'AI को क्या मिलता है',
   web: { title: 'जब वेब पर खोजा जाता है', note: 'सिर्फ़ खोज के शब्द जाते हैं, हमारे सर्वर से Google तक। आपकी कोई रकम नहीं, और न ही यह कि किसे पैसे दिए।' },
-  never: { title: 'कभी नहीं भेजा जाता', note: 'फ़ोन नंबर, ईमेल, UPI ID, खाते और कार्ड के नंबर, आपका बैलेंस और आपकी सैलरी। लोगों और इलाज की जगहों के नाम की जगह “person_1” जैसा टैग जाता है।' },
+  never: { title: 'कभी नहीं भेजा जाता', note: 'फ़ोन नंबर, ईमेल, UPI ID, खाते और कार्ड के नंबर, ऐप में रखा बैलेंस और सैलरी। लोगों और इलाज की जगहों के नाम की जगह “person_1” जैसा टैग जाता है। जो रकम आप खुद सवाल में बोलें, वह सवाल के साथ जाती है।' },
   voice: (ai) => ({ title: 'जब आप बोलते हैं', note: `आपकी रिकॉर्डिंग लिखे जाने के लिए वैसी ही भेजी जाती है, उसमें लिए गए नामों के साथ। उसे ${ai} लिखता है। दाम वाले कार्ड पर और शुरुआती सेटअप में यह स्विच बंद होने पर भी होता है। स्विच चालू हो तो सही लिखने के लिए आपके बजट और दुकानों के नाम भी साथ जाते हैं।` }),
 };
 
 const mr: SeesCopy = {
+  title: 'AI काय बघतं', more: 'आणि काय तुमच्या फोनवरच राहतं',
   sarvam: 'Sarvam चं AI', test: 'टेस्ट मॉडेल',
   head: 'माणसांची नावं इथेच राहतात',
   sub: (ai) => `तुम्ही काही विचारता तेव्हा तुमचा प्रश्न आणि खाली दिलेली माहिती पाठवली जाते. उत्तर ${ai} देतं. हे सगळं तुमच्या आत्तापर्यंतच्या पेमेंट्समधून आहे.`,
-  use: (ai) => ({ title: `${ai} वापरा`, note: 'उत्तरं, टिप आणि दुकानं ओळखण्यासाठी' }),
-  off: 'बंद आहे. प्रश्नासाठी आणि टिपसाठी काहीही पाठवलं जात नाही.',
+  use: (ai) => ({ title: `${ai} वापरा`, note: 'उत्तरं आणि दुकानं ओळखण्यासाठी' }),
+  off: 'बंद आहे. प्रश्नासाठी काहीही पाठवलं जात नाही.',
   none: 'ॲपची ही कॉपी AI ला जोडलेली नाही',
   goes: 'प्रश्नासोबत काय जातं',
   budgets: 'तुमची बजेट', budget: (name, spent, limit) => `${name}: ${rupees(limit)} पैकी ${rupees(spent)}`,
@@ -64,11 +67,11 @@ const mr: SeesCopy = {
   months: 'आधीचे महिने', monthsNote: (n) => `${n} महिन्यांचा एकूण खर्च`, month: (name, spent) => `${name}: ${rupees(spent)}`,
   goal: 'तुमचं ध्येय', goalNote: (name, saved, target) => `${name ? `${name}: ` : ''}${rupees(target)} पैकी ${rupees(saved)}`,
   knows: 'मला तुमच्याबद्दल माहीत असलेलं', knowsNote: (n) => `${n} गोष्टी, माणसांच्या नावांशिवाय`,
-  found: { title: 'उत्तरासाठी जे पाहिलं जातं', note: 'त्याचा निकाल, जसं “Rapido वर ₹1,608, 14 राइड”. गरज असेल तर एकेक पेमेंटही, जास्तीत जास्त 150: दिवस, वेळ, ठिकाण आणि रक्कम' },
+  found: { title: 'उत्तरासाठी जे पाहिलं जातं', note: 'त्याचा निकाल, जसं “Rapido वर ₹1,608, 14 राइड”. गरज असेल तर एकेक पेमेंटही, एका वेळी जास्तीत जास्त 40: दिवस, वेळ, ठिकाण आणि रक्कम' },
   read: { title: 'प्रत्येक शब्द वाचा', note: 'पहिल्या प्रश्नासोबत जसं जाईल अगदी तसंच' }, question: 'तुमचा प्रश्न',
   hidden: 'कोणाचं नाव लपवलं आहे', here: 'तुमच्या फोनवर', there: 'AI ला काय मिळतं',
   web: { title: 'वेबवर शोधलं जातं तेव्हा', note: 'फक्त शोधाचे शब्द जातात, आमच्या सर्व्हरवरून Google कडे. तुमची कुठलीही रक्कम नाही, आणि कोणाला पैसे दिले तेही नाही.' },
-  never: { title: 'कधीच पाठवलं जात नाही', note: 'फोन नंबर, ईमेल, UPI ID, खात्याचे आणि कार्डचे नंबर, तुमचा बॅलन्स आणि तुमचा पगार. माणसं आणि उपचारांची ठिकाणं यांच्या नावाऐवजी “person_1” सारखा टॅग जातो.' },
+  never: { title: 'कधीच पाठवलं जात नाही', note: 'फोन नंबर, ईमेल, UPI ID, खात्याचे आणि कार्डचे नंबर, ॲपमधला बॅलन्स आणि पगार. माणसं आणि उपचारांची ठिकाणं यांच्या नावाऐवजी “person_1” सारखा टॅग जातो. तुम्ही स्वतः प्रश्नात सांगितलेली रक्कम प्रश्नासोबत जाते.' },
   voice: (ai) => ({ title: 'तुम्ही बोलता तेव्हा', note: `तुमचं रेकॉर्डिंग लिहून घेण्यासाठी जसंच्या तसं पाठवलं जातं, त्यात घेतलेल्या नावांसकट. ते ${ai} लिहून घेतं. किमतीच्या कार्डवर आणि सुरुवातीच्या सेटअपमध्ये हे स्विच बंद असतानाही होतं. स्विच चालू असेल तर नीट लिहिता यावं म्हणून तुमच्या बजेटची आणि दुकानांची नावंही सोबत जातात.` }),
 };
 

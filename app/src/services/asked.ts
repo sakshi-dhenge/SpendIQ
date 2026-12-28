@@ -5,7 +5,7 @@ import { brandIn } from '../core/where.ts';
 import { GENERAL, guessCategory, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
-/** What the phone reads in a question by itself, whichever route the server or the offline reader picked for it. */
+/** What the phone reads in a question by itself, whichever route was picked for it. */
 
 export const LEFT = /\bleft\b|\bremaining\b|\bbalance\b|\bbach(a|e|i|ta|te|ega|enge)?\b|\bbaa?ki\b|\bbaaki\b|\bur(la|le|li|lay)\b|बच(ा|े|ी|ता|ते|ेगा|ेंगे)?(?=[\s?।.,]|$)|उर(ल|त)|शिल्लक|बाकी|बैलेंस|बॅलन्स/;
 /** The three facts at the top of Home, asked aloud. */

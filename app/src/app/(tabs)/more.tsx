@@ -13,7 +13,7 @@ import { didCopy } from '../../i18n/did.ts';
 import { jobsCopy } from '../../i18n/jobs.ts';
 import { knowCopy } from '../../i18n/know.ts';
 import { placesCopy } from '../../i18n/places.ts';
-import { tipsCopy } from '../../i18n/tips.ts';
+import { seesCopy } from '../../i18n/sees.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { widgetCopy } from '../../i18n/widget.ts';
 import { useAbout } from '../../state/about.ts';
@@ -80,7 +80,7 @@ export default function More() {
         <Row icon="cash" {...p.pay} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" {...say.permissions} onPress={go('/setup?step=5')} />
-        <Row icon="shield" title={tipsCopy[lang].title} note={tipsCopy[lang].more} onPress={go('/sees')} />
+        <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
       </Section>
 

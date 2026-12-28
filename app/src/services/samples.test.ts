@@ -4,7 +4,7 @@ import { askOnce, onlyTheirs } from './samples.ts';
 import type { Coach } from './types.ts';
 
 const file = { uri: 'x', name: 'x', mime: 'image/png' };
-const CALLS = ['hear', 'readDocument', 'understand', 'agent', 'search', 'answer', 'places', 'advise', 'shop'] as const;
+const CALLS = ['hear', 'readDocument', 'understand', 'agent', 'search', 'answer', 'places', 'shop'] as const;
 function server() {
   const calls: string[] = [];
   const spoken: boolean[] = [];

@@ -2,20 +2,17 @@ import { z } from 'zod';
 import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
-import type { Closer, Question, Reply } from '../../app/src/ai/wire.ts';
-import type { Sheet } from '../../app/src/brain/forAI.ts';
 import type { Request as AgentRequest } from '../../app/src/ai/agent/types.ts';
 import { nextRound } from './agent.ts';
-import { readAdvice } from './advise.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
 import { readPlaces } from './places.ts';
 import * as prompts from './prompts.ts';
 import type { Answered, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Topic, Understood } from './provider.ts';
-import { offlineReply, readPicked, readReply } from './conversation.ts';
 import { instructions, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
+import type { Settings } from './settings.ts';
 
 /** Prism's probabilities are calibrated, so at 0.8 about one accepted answer in five or fewer is wrong. */
 const SURE = 0.8;
@@ -39,8 +36,6 @@ const ANSWER_MS = 16_000;
 
 /** Leaving it out means "low". Sarvam's chat page says null turns it off for 105B, its model table says "none": `npm run smoke` checks. */
 export const NO_THINKING = null;
-export type Asking = { model: 'sarvam-105b' | 'sarvam-105b-conversations'; reasoning_effort?: typeof NO_THINKING | 'low' };
-export const ASKING: Asking = { model: 'sarvam-105b', reasoning_effort: NO_THINKING };
 
 const byName = (categories: CategoryHint[], name: unknown) =>
   typeof name === 'string' ? categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.id : undefined;
@@ -97,12 +92,10 @@ async function orElse<T>(call: () => Promise<T>, fallback: () => T): Promise<T> 
 
 export class LiveProvider implements Provider {
   readonly #sarvam: Sarvam;
-  readonly #asking: Asking;
-  readonly #agentModel: Asking['model'];
+  readonly #agentModel: Settings['agentModel'];
 
-  constructor(sarvam: Sarvam, asking = ASKING, agentModel = asking.model) {
+  constructor(sarvam: Sarvam, _unused?: undefined, agentModel: Settings['agentModel'] = 'sarvam-105b') {
     this.#sarvam = sarvam;
-    this.#asking = asking;
     this.#agentModel = agentModel;
   }
 
@@ -157,28 +150,8 @@ export class LiveProvider implements Provider {
     return picks;
   }
 
-  async #turn(system: string, data: string, max_tokens: number) {
-    const { content } = await this.#sarvam.chat({
-      ...this.#asking, messages: [{ role: 'system', content: system }, { role: 'user', content: data }],
-      response_format: { type: 'json_object' }, temperature: 0, max_tokens,
-    }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
-    try { return JSON.parse(content ?? '') as unknown; } catch { return undefined; }
-  }
-
   agent(request: AgentRequest) {
     return nextRound(this.#sarvam, request, this.#agentModel);
-  }
-
-  async converse(question: Question): Promise<Reply> {
-    const value = await orElse(() => this.#turn(prompts.converse(question), prompts.question(question), 500), () => undefined);
-    return readReply(value, question) ?? offlineReply(question);
-  }
-
-  async closer(request: Closer) {
-    const value = await this.#turn(prompts.CLOSER, prompts.rows(request), 1400);
-    const result = readPicked(value, request);
-    if (!result) throw new ApiError(502, 'Couldn’t check those payments. Try again.', { retryable: true });
-    return result;
   }
 
   async answer(heard: string, _lang: Lang, asked: Topic): Promise<Answered> {
@@ -205,17 +178,6 @@ export class LiveProvider implements Provider {
       reasoning_effort: NO_THINKING, temperature: 0, max_tokens: 4096,
     }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
     return readPlaces(names, content);
-  }
-
-  /** The sheet is the whole user message. Nothing else about the person goes with it. */
-  async advise(sheet: Sheet) {
-    const { content } = await this.#sarvam.chat({
-      model: 'sarvam-105b',
-      messages: [{ role: 'system', content: prompts.advise }, { role: 'user', content: JSON.stringify(sheet) }],
-      response_format: { type: 'json_schema', json_schema: { name: 'advice', strict: true, schema: prompts.adviseSchema(sheet.ways.map((w) => w.tag)) } },
-      reasoning_effort: NO_THINKING, temperature: 0, max_tokens: 1024,
-    }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
-    return readAdvice(sheet, content);
   }
 
   async shop(heard: string, _lang: Lang) {

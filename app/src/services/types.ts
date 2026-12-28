@@ -1,7 +1,6 @@
 import type { Found, Reply as AgentReply, Request, SearchRequest } from '../ai/agent/types.ts';
 import type { Out } from '../ai/wire.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
-import type { Answer, Sheet } from '../brain/forAI.ts';
 import { placeOf, type Kind } from '../core/merchants.ts';
 import type { ShopEvent, ShopFacts, ShopJob, ShopResult } from '../core/shopping.ts';
 import type { Category, Intent, Lang, Spend } from '../core/types.ts';
@@ -66,8 +65,6 @@ export interface Coach {
   answer(words: string, lang: Lang, asked: 'goal' | 'money'): Promise<Answered>;
   /** Names only, never an amount, a date or a person. A name it can't tell is left out. */
   places(names: Out<string>[]): Promise<PlaceMatch[]>;
-  /** Which ways to save to start with, and a tip for each. The sheet is all it is told. */
-  advise(sheet: Out<Sheet>): Promise<Answer>;
   /** Looks up prices and reports each shop as it answers. It only reads: nothing is ordered or put in a cart. */
   shop(ask: ShopAsk, lang: Lang, facts: ShopFacts, onEvent?: (e: ShopEvent) => void): Promise<ShopResult>;
   /**
