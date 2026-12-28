@@ -101,7 +101,7 @@ test('a change keeps the previous stretch and a second change can clear it', () 
 test('a bad name, threshold or nested comparison rejects the whole screen', () => {
   const plan = (heard: string, args: object) => readReply({ looks: [total, { ...total, of: { ...total.of, ...args } }] }, { ...question, heard });
   assert.ok(plan('Uber and Ola without Zomato over ₹500', { names: ['Uber', 'Ola'], without: ['Zomato'], above: 500 }));
-  for (const args of [{ names: ['Ola'] }, { without: ['Uber'] }, { above: 25 }, { above: 900 }, { budget: 'rent' }, { order: 'latest' }]) {
+  for (const args of [{ names: ['Dunzo'] }, { without: ['Dunzo'] }, { above: 25 }, { above: 900 }, { budget: 'rent' }, { order: 'latest' }]) {
     assert.equal(plan('Cola on 25 December', args), undefined);
   }
   assert.equal(plan('in the last 7 days', { above: 7 }), undefined);
@@ -111,7 +111,7 @@ test('a bad name, threshold or nested comparison rejects the whole screen', () =
   const compare = { as: 'versus', of: { ...total.of, days: 'weekdays' }, than: { ...total.of, days: 'weekends' }, show: 'times' };
   const q = { ...question, heard: 'How often did I buy food on weekdays versus weekends?' };
   assert.deepEqual(readReply({ looks: [compare] }, q)?.screen, { looks: [compare] });
-  assert.equal(readReply({ looks: [{ ...compare, than: { ...compare.than, names: ['Ola'] } }] }, q), undefined);
+  assert.equal(readReply({ looks: [{ ...compare, than: { ...compare.than, names: ['Dunzo'] } }] }, q), undefined);
   assert.equal(readReply({ looks: [{ ...compare, than: compare.of }] }, q), undefined);
   const month = { ...total.of, span: { from: '2026-10-01', to: '2026-10-31' } };
   const pair = { as: 'versus', of: total.of, than: month };
