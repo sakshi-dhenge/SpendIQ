@@ -17,9 +17,11 @@ export type Upcoming = {
   service?: Service;
   /** A loan, insurance, investment or bill. Offering to cancel it could do harm. */
   owed: boolean;
+  /** The account or card it left last time. */
+  account?: string;
 };
 
-type Charge = { day: Date; amount: number; flagged: boolean; owed: boolean; merchant: string; source: Spend['source'] };
+type Charge = { day: Date; account?: string; amount: number; flagged: boolean; owed: boolean; merchant: string; source: Spend['source'] };
 type Rhythm = { every: Every; months: number; days: number; slip: number; late: number; perMonth: number };
 
 /** `slip` is how many days a charge may move from its usual day. After `late` days without one, the plan has stopped. */
@@ -126,8 +128,9 @@ function groups(spends: Spend[]) {
     if (twin) {
       twin.flagged ||= !!s.repeats;
       twin.owed ||= isOwed(s);
+      twin.account ??= s.account;
       if (day < twin.day) twin.day = day;
-    } else g.charges.push({ day, amount: s.amount, flagged: !!s.repeats, owed: isOwed(s), merchant: s.merchant, source: s.source });
+    } else g.charges.push({ day, account: s.account, amount: s.amount, flagged: !!s.repeats, owed: isOwed(s), merchant: s.merchant, source: s.source });
   }
   for (const g of out) g.charges.sort((a, b) => a.day.getTime() - b.day.getTime());
   return out;
@@ -192,7 +195,7 @@ export function upcoming(spends: Spend[], now: Date): Upcoming[] {
         if (daysBetween(on, today) > r.late) return [];
         if (on < today) on = step(on, r, 1, anchor);
         const merchant = service?.name ?? last.merchant;
-        return [{ key: service?.store || plans.length > 1 ? `${key}:${last.amount}` : key, merchant, amount: last.amount, on, inDays: daysBetween(today, on), every, last: last.day, service, owed: chain.some((c) => c.owed) }];
+        return [{ key: service?.store || plans.length > 1 ? `${key}:${last.amount}` : key, merchant, amount: last.amount, on, inDays: daysBetween(today, on), every, last: last.day, service, account: last.account, owed: chain.some((c) => c.owed) }];
       });
     })
     .sort((a, b) => a.inDays - b.inDays);

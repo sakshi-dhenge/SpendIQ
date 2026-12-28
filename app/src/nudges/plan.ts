@@ -46,7 +46,7 @@ function askedFor(l: Ledger, now: Date): Nudge[] {
   for (const { account, bill } of accountsNow(l.told ?? [], l.spends, now).cards) {
     if (!bill) continue;
     const due = new Date(`${bill.due}T00:00:00`);
-    out.push(nudge(`bill-${account}-${bill.due}`, at(addDays(due, -2), 10), '/money?of=card', { title: accountCopy[lang].nudge.title(bill.left, longDate(due, lang)), body: accountCopy[lang].nudge.body }));
+    out.push(nudge(`bill-${account}-${bill.due}`, at(addDays(due, -2), 10), '/accounts?of=card', { title: accountCopy[lang].nudge.title(bill.left, longDate(due, lang)), body: accountCopy[lang].nudge.body }));
   }
 
   // Plans without a time are kept at 6 pm, so an hour ahead is 5 pm for those.

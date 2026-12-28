@@ -22,6 +22,7 @@ holds the reasons.
 | "Audit all the design elements. Look at margins, padding and borders." | One system, written down in [DESIGN.md](DESIGN.md) and checked by a test. Pages take their sizes from it and never add their own. |
 | "The graph bar on Home seems useless. I don't know what to interpret from it." | A picture on Home has to answer the question they came with: what would this purchase leave me? A record of the days gone by belongs on the Calendar. If it needs a sentence to explain it, keep the sentence and drop the picture. |
 | "None of the four options feels useful. What else would I like to see to understand my money?" | We had drawn the same number four ways. Before redrawing, list what the person wants to know and what the screen is missing. Here it was the bank balance and the card bill. |
+| "The bank and card page is really poor. The visuals and the information can be much better." | The tap repeated the number that was tapped, over a plain table. A tap has to answer the next question, and an account should look like the card in their wallet. |
 | "How will email and SMS get my statement and card bill? Is it free?" | Say where every number comes from, and what it costs, before asking for a permission. The page that asks also says what Google is about to say. |
 | "Not over engineered. The main things should be smooth and work." | Finish the main paths before any rare case. |
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountsNow, freeToSave, remember, toldBy, usualBank } from './accounts.ts';
+import { accountsNow, freeToSave, keptOf, leaving, limitUsed, minimumAdds, paidFrom, remember, toldBy, usualBank } from './accounts.ts';
 import { accountIn } from './banks.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
 import type { Spend, Told } from './types.ts';
@@ -75,7 +75,7 @@ test('what was paid after the last balance comes off it, and says so', () => {
   assert.deepEqual([told.inBank, told.banks[0].worked], [20_000, false]);
   const later = accountsNow(T, [pay(500, '2026-12-22T10:00:00', 'IDFC First'), pay(200, new Date('2026-12-23T10:00:00').toISOString(), undefined, { source: 'voice' }), pay(900, '2026-12-24T10:00:00', 'SBI Card 82'), pay(700, '2026-12-31T18:00:00', undefined, { source: 'plan' })], now);
   assert.deepEqual([later.inBank, later.banks[0].worked, later.onCards], [19_300, true, 6900]);
-  assert.deepEqual(later.next, { left: 6000, due: '2027-01-05' });
+  assert.deepEqual(later.next, { left: 6000, due: '2027-01-05', least: 300 });
 });
 
 test('a card bill is settled by the card’s own message, or by the bank paying exactly that much, and never twice', () => {
@@ -119,4 +119,29 @@ test('free to save is the bank less everything that already has a job, and spend
   const after = freeToSave(accountsNow(T, [pay(500, '2026-12-26T12:00:00', 'IDFC First')], now), coming, 3690, 1000, now)!;
   assert.equal(after.free, before.free);
   assert.equal(freeToSave(accountsNow([], [], now), coming, 4190, 1000, now), undefined);
+});
+
+test('each account knows what leaves it next, and a card keeps what renews on it for its own bill', () => {
+  const hdfc: Told = { kind: 'balance', account: 'HDFC', at: '2026-12-19T10:00:00', amount: 9000 };
+  const soon = (merchant: string, amount: number, inDays: number, account?: string) => ({ key: merchant, merchant, amount, inDays, on: new Date(2026, 11, 26 + inDays), ...(account && { account }) });
+  const plans = [soon('Rent', 9000, 6), soon('Music', 119, 14, 'HDFC'), soon('Video', 299, 1, 'SBI Card 82'), soon('Yearly plan', 999, 200)];
+  const names = (account: string, told: Told[]) => leaving(account, accountsNow(told, [], now), plans, told, now).map((x) => [x.name, x.amount, x.inDays]);
+  // Nothing says which bank they come from, so the bill and the rent leave the one that spoke last.
+  assert.deepEqual([names('IDFC First', [...T, hdfc]), names('HDFC', [...T, hdfc])], [[['Rent', 9000, 6], ['SBI Card 82', 6000, 10]], [['Music', 119, 14]]]);
+  // The bank that paid the last bill pays the next one.
+  const before: Told = { kind: 'bill paid', account: 'HDFC', at: '2026-12-04T10:00:00', amount: 5200 };
+  assert.deepEqual(names('HDFC', [...T, hdfc, before]), [['SBI Card 82', 6000, 10], ['Music', 119, 14]]);
+});
+
+test('a card says what the minimum would add, how much of its limit is used, and what is on the next bill', () => {
+  const shared = pay(580, '2026-12-19T12:00:00', 'SBI Card 82', { shared: { paid: 1740, people: 3 } });
+  const told: Told[] = [...T, { kind: 'limit', account: 'SBI Card 82', at: '2026-12-24T10:00:00', amount: 12_260 }];
+  const a = accountsNow(told, [pay(60, '2026-12-23T09:00:00'), shared], now);
+  const [card] = a.cards;
+  assert.deepEqual([card.since, card.bought.map(keptOf), card.owed, limitUsed(card)], [1740, [1740], 7740, 0.387]);
+  assert.equal(minimumAdds(card.bill!), 240);
+  // Once part of it is paid, the least is no longer known.
+  const part = accountsNow([...told, { kind: 'paid', account: 'SBI Card 82', at: '2026-12-22T10:00:00', amount: 2000 }], [], now).cards[0];
+  assert.deepEqual([part.bill, minimumAdds(part.bill!)], [{ left: 4000, due: '2027-01-05' }, undefined]);
+  assert.deepEqual(paidFrom('IDFC First', a, [pay(60, '2026-12-23T09:00:00'), shared], now).map((s) => s.amount), [60]);
 });

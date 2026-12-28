@@ -100,6 +100,19 @@ export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = 
   other: { bg: '#e0e3e9', fg: '#454a55' },
 };
 
+/**
+ * A bank's own colour, deep enough for white words, from one corner of its card to the other. A bank that isn't here gets
+ * `other`. It says which account this is and nothing about money.
+ */
+export const bankColour: Record<string, readonly [string, string]> = {
+  HDFC: ['#1c3b6e', '#2f619f'], ICICI: ['#8a2f12', '#b9501f'], Axis: ['#6f1239', '#a02b5c'], SBI: ['#1b5a86', '#2a7ba6'], 'SBI Card': ['#29506f', '#3a7890'],
+  Kotak: ['#8c1b20', '#b8383b'], 'IDFC First': ['#8d1b3d', '#b23a55'], 'Bank of Baroda': ['#99380f', '#bf551c'], BOBCARD: ['#99380f', '#bf551c'], PNB: ['#7a1a37', '#a33e4f'],
+  Canara: ['#135f8c', '#2280a6'], 'Union Bank': ['#7b1f45', '#8a4a86'], IndusInd: ['#6b2a26', '#96483b'], 'Yes Bank': ['#174a8f', '#2f6fb4'], Federal: ['#15477c', '#2c6d9c'],
+  AU: ['#5b2c74', '#83509c'], RBL: ['#20396f', '#7a3e6b'], Amex: ['#1f5c74', '#35809a'], HSBC: ['#87201d', '#ab3f36'], OneCard: ['#3d4d5c', '#5d7181'], other: ['#1f5f57', '#37807a'],
+};
+/** The contact on a card, light to dark, and the soft shapes over its colour. */
+export const cardMark = { gold: '#f1dfb4', goldDeep: '#c9a968', goldLine: 'rgba(90,66,20,0.35)', sheen: 'rgba(255,255,255,0.09)', words: 'rgba(255,255,255,0.88)', off: 'rgba(20,22,28,0.24)' } as const;
+
 /** Parts of one whole: four colours that stay apart for colour-blind eyes too, and greys for what no budget covers. */
 export const partColour: Record<string, string> = {
   food: '#f0935a', groceries: '#1fa9a3', shopping: '#8274e6', travel: '#e77aa8',

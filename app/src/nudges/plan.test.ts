@@ -132,6 +132,6 @@ test('a plan they kept or cancelled is not mentioned', () => {
 test('a card bill is spoken of once, two days before its day, and not after it is paid', () => {
   const bill = (told: Told[]) => planNudges({ ...l, told, spends: [] }, new Date('2027-01-02T09:00:00')).filter((n) => n.about.startsWith('bill-'));
   const due: Told = { kind: 'bill', account: 'SBI Card 82', at: '2026-12-18T09:00:00', amount: 6320, due: '2027-01-05' };
-  assert.deepEqual(bill([due]).map((n) => [n.when.getDate(), n.when.getHours(), n.route]), [[3, 10, '/money?of=card']]);
+  assert.deepEqual(bill([due]).map((n) => [n.when.getDate(), n.when.getHours(), n.route]), [[3, 10, '/accounts?of=card']]);
   assert.deepEqual(bill([due, { kind: 'paid', account: 'SBI Card 82', at: '2026-12-30T09:00:00', amount: 6320 }]), []);
 });

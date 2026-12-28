@@ -170,7 +170,8 @@ test('the examples for telling it a spend are read as spends, one today and one 
 });
 
 test('the facts at the top of Home, and what is behind them, are said in Hindi and Marathi', () => {
-  for (const lang of NATIVE) for (const line of [homeCopy[lang].start.title, accountCopy[lang].bank, accountCopy[lang].card, accountCopy[lang].free, accountCopy[lang].short, accountCopy[lang].needs, accountCopy[lang].due(6320, '5'), accountCopy[lang].worked('25'), accountCopy[lang].sheet.since(32730, '25'), accountCopy[lang].sheet.pay('5'), accountCopy[lang].nudge.title(6320, '5')]) native(line);
+  for (const lang of NATIVE) for (const line of [homeCopy[lang].start.title, accountCopy[lang].bank, accountCopy[lang].card, accountCopy[lang].free, accountCopy[lang].short, accountCopy[lang].needs, accountCopy[lang].due(6320, '5'), accountCopy[lang].worked('25'), accountCopy[lang].nudge.title(6320, '5'),
+    ...Object.values(accountCopy[lang].page).flatMap((x) => (typeof x === 'function' ? [(x as (...n: number[]) => string)(5, 5)] : x))]) native(line);
 });
 
 test('what the sample month bought is said in Hindi and Marathi, and an unknown thing stays as it was written', () => {

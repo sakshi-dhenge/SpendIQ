@@ -89,6 +89,7 @@ const en = {
   },
   part: (paid: number, people: number) =>
     people === 1 ? 'All yours' : people > 4 ? `Your part of ${rupees(paid)}, ${people} people` : `Your ${['half', 'third', 'quarter'][people - 2]} of ${rupees(paid)}`,
+  partIs: (mine: number) => `Your part is ${rupees(mine)}`,
   whoShared: 'How many of you shared this?',
 };
 export type KnowCopy = typeof en;
@@ -173,6 +174,7 @@ const hi: KnowCopy = {
     good: 'ठीक है',
   },
   part: (paid, people) => (people === 1 ? 'सब आपका' : `${rupees(paid)} में से आपका हिस्सा, ${people} लोगों में`),
+  partIs: (mine) => `आपका हिस्सा ${rupees(mine)}`,
   whoShared: 'इसे कितनों ने बाँटा?',
 };
 
@@ -256,6 +258,7 @@ const mr: KnowCopy = {
     good: 'ठीक आहे',
   },
   part: (paid, people) => (people === 1 ? 'सगळं तुमचं' : `${end(rupees(paid), 'पैकी')} तुमचा वाटा, ${people} जणांत`),
+  partIs: (mine) => `तुमचा वाटा ${rupees(mine)}`,
   whoShared: 'हे किती जणांनी वाटून घेतलं?',
 };
 

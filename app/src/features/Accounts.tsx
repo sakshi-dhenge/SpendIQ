@@ -24,7 +24,9 @@ export function whenTold(at: string, now: Date, lang: Lang) {
   return dayKey(d) === dayKey(now) ? clock(d, lang) : dayKey(d) === dayKey(before) ? accountCopy[lang].yesterday : shortDate(d, lang);
 }
 
-const open = (of: 'bank' | 'card' | 'free') => () => router.push({ pathname: '/money', params: { of } });
+/** The bank and the cards share a page. What is free to save, and a balance to type, are a sheet. */
+const open = (of: 'bank' | 'card') => () => router.push({ pathname: '/accounts', params: { of } });
+const sheet = (of: 'bank' | 'free') => () => router.push({ pathname: '/money', params: { of } });
 
 /** What they have and what they owe, side by side on the sky, and under them what is free to put away. */
 export function Accounts({ now, width, air }: { now: Date; width: number; /** More sky around the facts on a taller phone. */ air: number }) {
@@ -46,13 +48,13 @@ export function Accounts({ now, width, air }: { now: Date; width: number; /** Mo
         ) : (
           <View style={{ width: each, alignItems: 'flex-start' }}>
             <T w="m">{say.bank}</T>
-            <View style={{ paddingVertical: 4, marginLeft: -4 }}><Chip sky label={say.add} onPress={open('bank')} /></View>
+            <View style={{ paddingVertical: 4, marginLeft: -4 }}><Chip sky label={say.add} onPress={sheet('bank')} /></View>
             <T size="small">{say.addNote}</T>
           </View>
         )}
         {a.cards.length ? <Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} width={each} onPress={open('card')} note={due} low={late} /> : null}
       </View>
-      <Tap onPress={open(free ? 'free' : 'bank')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: tall.row, borderRadius: tall.row / 2, backgroundColor: c.panel, paddingHorizontal: PAD }}>
+      <Tap onPress={sheet(free ? 'free' : 'bank')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: tall.row, borderRadius: tall.row / 2, backgroundColor: c.panel, paddingHorizontal: PAD }}>
         <T w="m" style={{ flexShrink: 1 }}>{free ? (free.free < 0 ? say.short : say.free) : say.needs}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {free ? <Amount value={Math.abs(free.free)} size="big" w="s" color={free.free < 0 ? c.low : c.saved} /> : null}

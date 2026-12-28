@@ -83,6 +83,9 @@ Three weights: regular for reading, medium for names, semibold for amounts and t
 - **A number says who told it and when.** "IDFC First, yesterday" is the bank's own. "Counted from 25 Dec" is worked out.
 - **Money that has a job isn't free.** The bank's number less the card, renewals, budgets and the goal is what can be saved.
 - Numbers shown together add up, and the sheet behind them shows the sum.
+- **A tap tells something new.** Behind a number is the next question it raises, and never the same number again. Behind the bank
+  is what leaves next and what is left after it. Behind the card is what to pay, by when, and what paying less would cost.
+- An amount we worked out from a usual rate says "about", and the rate is written under it.
 
 ## The pieces
 
@@ -98,6 +101,8 @@ Three weights: regular for reading, medium for names, semibold for amounts and t
 | An icon to press | `Round` |
 | A payment, or anything to change without leaving | `Sheet` |
 | Something that opens in place | `Unfold` |
+| One account of several | `Deck`, swiped, with the page below about the one in front |
+| A day in front of a row | `DayTile` |
 | It has been done | `justDid(text, undo)` |
 
 Everything to press takes a tap over at least 44, even when it is drawn smaller.
@@ -105,7 +110,8 @@ Everything to press takes a tap over at least 44, even when it is drawn smaller.
 ## Colour
 
 Ink on white, and the sky behind. Green means saved. Amber means low, over, or money that leaves within two days. A budget has its own colour, used for
-its tile and its part of a bar and nothing else. Words on the sky are always ink. Black areas belong to the capsule and card
+its tile and its part of a bar and nothing else. Words on the sky are always ink. A bank's own colour
+(`bankColour`) is for its card in `Deck` alone, and says whose account it is. Black areas belong to the capsule and card
 that speak over other apps.
 
 ## Before calling a screen done

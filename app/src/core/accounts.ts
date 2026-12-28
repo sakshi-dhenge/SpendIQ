@@ -114,11 +114,13 @@ export function remember(old: Told[], told: Told[]): Told[] {
 }
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
-export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. */ owed: number; bill?: { left: number; due: string }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; since: number; limit?: number };
+export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
 export type AccountsNow = { banks: BankNow[]; /** Banks they pay from that never said a balance. */ quiet: string[]; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
 const DAY = 86_400_000;
+/** What a payment took and kept, for everyone it was for. */
+export const keptOf = (s: Spend) => paidOf(s) - (s.refunded?.amount ?? 0);
 /** A payment made here is stored in UTC, and a message in local time. */
 const after = (a: string, b: string) => Date.parse(a) > Date.parse(b);
 /** A bill this long past its day was paid somewhere we didn't see, or replaced by one we didn't get. */
@@ -160,7 +162,8 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const bill = newestBill(rows);
     // Without a bill to start from, what was bought this month is all we can stand behind.
     const start = bill?.at ?? `${today.slice(0, 7)}-01T00:00:00`;
-    const since = sum(left.filter((s) => s.account === account && after(s.at, start)).map((s) => ({ amount: paidOf(s) - (s.refunded?.amount ?? 0) })));
+    const bought = left.filter((s) => s.account === account && after(s.at, start)).sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+    const since = sum(bought.map((s) => ({ amount: keptOf(s) })));
     const byCard = sum(rows.filter((r) => r.kind === 'paid' && r.at > start));
     // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
     const from = bill && told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1);
@@ -171,7 +174,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;
     const extra = Math.max(0, paid - (bill?.amount ?? 0));
     const limit = latest(rows, 'limit');
-    return { account, owed: billLeft + Math.max(0, since - extra), since, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due } }), ...(limit && { limit: limit.amount }) };
+    return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && { limit: limit.amount }) };
   }).filter((k) => k.owed > 0 || k.limit !== undefined);
   const recent = now.getTime() - QUIET_DAYS * DAY;
   const quiet = [...new Set(left.flatMap((s) => (s.account && !isCard(s.account) && Date.parse(s.at) >= recent ? [s.account] : [])))].filter((a) => !banks.some((b) => b.account === a));
@@ -195,3 +198,43 @@ export function usualBank(spends: Spend[]): string {
   for (const s of spends) if (s.account && !isCard(s.account)) times.set(s.account, (times.get(s.account) ?? 0) + 1);
   return [...times].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
 }
+
+export type Leaving = { key: string; /** The payee, or the card whose bill it is. */ name: string; bill?: true; amount: number; on: Date; inDays: number };
+const AHEAD_DAYS = 31;
+const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/**
+ * What will leave this bank account in the next month, soonest first. What renews on a card is left out, because it comes
+ * with that card's bill. A bill leaves the bank that paid the last one, and anything we can't place leaves the first bank.
+ */
+export function leaving(account: string, a: AccountsNow, soon: { key: string; merchant: string; amount: number; on: Date; inDays: number; account?: string }[], told: Told[], now: Date): Leaving[] {
+  const main = a.banks[0]?.account;
+  const ours = (from?: string) => (from && a.banks.some((b) => b.account === from) ? from : main);
+  const payer = ours(latest(told, 'bill paid')?.account);
+  const bills = payer !== account ? [] : a.cards.flatMap((k): Leaving[] => {
+    if (!k.bill) return [];
+    const on = new Date(`${k.bill.due}T00:00:00`);
+    return [{ key: `bill-${k.account}`, name: k.account, bill: true, amount: k.bill.left, on, inDays: Math.round((on.getTime() - midnight(now).getTime()) / DAY) }];
+  });
+  const renews = soon.filter((u) => !(u.account && isCard(u.account)) && ours(u.account) === account).map((u): Leaving => ({ key: u.key, name: u.merchant, amount: u.amount, on: u.on, inDays: u.inDays }));
+  return [...bills, ...renews].filter((x) => x.inDays <= AHEAD_DAYS).sort((x, y) => x.inDays - y.inDays);
+}
+
+/** What was paid from one account, newest first. A payment that names no account left the first bank. */
+export const paidFrom = (account: string, a: AccountsNow, spends: Spend[], now: Date): Spend[] =>
+  spends.filter((s) => s.source !== 'plan' && s.source !== 'upi_lite' && Date.parse(s.at) <= now.getTime() && (s.account ?? a.banks[0]?.account) === account).sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+
+/** Most Indian cards charge about 3.5% a month on what is left unpaid, and 18% tax on that. */
+const INTEREST = 0.035 * 1.18;
+/** About what paying only the minimum adds by the next bill, in two digits, because the card's own rate can differ. */
+export function minimumAdds(bill: { left: number; least?: number }): number | undefined {
+  if (!bill.least) return undefined;
+  const cost = (bill.left - bill.least) * INTEREST;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, cost))) - 1);
+  return Math.round(cost / step) * step;
+}
+
+/** How much of the card's limit is in use, from 0 to 1. The bank tells what is left of it, and not what it was. */
+export const limitUsed = (k: { owed: number; limit?: number }) => (k.limit === undefined ? undefined : k.owed / Math.max(1, k.owed + k.limit));
+/** Credit bureaus like it to stay under this. */
+export const LIMIT_GOOD = 0.3;
