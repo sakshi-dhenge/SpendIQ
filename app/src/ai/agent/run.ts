@@ -275,10 +275,17 @@ type Parts = Pick<Turn, 'say' | 'cards' | 'by' | 'next'>;
 function turnOf(r: Round, { say, cards, by, next }: Parts, asked = false): Turn {
   const basis = basisOf(r, cards);
   const links = linksOf(say, r);
+  const asks = by === 'ai' ? fresh(next, r) : next ?? [];
   return {
     id: r.id, at: r.at.toISOString(), heard: r.heard, lang: r.lang, say, cards, by, how: howOf(r, asked),
-    ...(basis.length && { basis }), ...(Object.keys(links).length && { links }), ...(next?.length && { next }), ...(r.noticed && { from: 'savvy' as const }),
+    ...(basis.length && { basis }), ...(Object.keys(links).length && { links }), ...(asks.length && { next: asks }), ...(r.noticed && { from: 'savvy' as const }),
   };
+}
+/** What to ask next, without what they have just asked. */
+function fresh(next: string[] | undefined, r: Round): string[] {
+  const plain = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]+/gu, ' ').trim();
+  const asked = new Set([r.heard, ...r.talk.turns.map((t) => t.heard)].map(plain));
+  return (next ?? []).filter((x) => !asked.has(plain(x)));
 }
 /** What was looked at and isn't drawn, so that an answer always says what it rests on. */
 function basisOf(r: Round, cards: Card[]): Card[] {

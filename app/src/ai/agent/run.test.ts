@@ -486,6 +486,13 @@ test('a gateway timeout with no local answer offers exactly one retry', async ()
   assert.equal((await ask(turn.next![0], ctx)).turn.say, 'Here I am.');
 });
 
+test('what to ask next is never what was just asked', async () => {
+  const ctx = ctxOf();
+  server.replies = [{ answer: { say: 'Hm.', show: [], next: ['Which day was the most?', 'how much on food'] } }, { answer: { say: 'Hm.', show: [], next: ['How much on food?', 'Which day was the most', 'And last month?'] } }];
+  assert.deepEqual((await ask('How much on food?', ctx)).turn.next, ['Which day was the most?']);
+  assert.deepEqual((await ask('Which day was the most?', ctx)).turn.next, ['And last month?']);
+});
+
 test('a card the phone is sure of is there while her words are on their way, and stays under them', async () => {
   const early: Turn[] = [];
   server.replies = [says('Without Rapido you keep more.', [])];
