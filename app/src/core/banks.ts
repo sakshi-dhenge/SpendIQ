@@ -23,7 +23,9 @@ export function bankFrom(from: string): string | undefined {
   return BANKS.find(([p]) => p.test(name))?.[1];
 }
 
-const DIGITS = String.raw`[^\d\n;]{0,24}?[x*.\s-]*(\d{2,6})(?!\d|[.,]\d)`;
+/** "Credit card statement for AUGUST 2026" names a month and not a card. */
+// The first digits before a mask, as in "4315XXXXXXXX1234", are the network's and not the card's.
+const DIGITS = String.raw`[^\d\n;]{0,24}?(?:\d{2,6}[\s-]?(?=[x*]))?[x*.\s-]*(?<!\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s',.-]*)(\d{2,6})(?!\d|[.,]\d|[\s-]?[x*]{2})`;
 const CARD_NO = new RegExp(String.raw`\b(?:one|bob)?card\b${DIGITS}`, 'i');
 const CREDIT_CARD = /\bcredit ?card\b|\bcc\b|\bonecard\b|\bbobcard\b|\b(?:avl|avbl|avail(?:able)?)\.? ?(?:credit )?(?:limit|lmt)\b/i;
 const FROM_ACCOUNT = /\bdebit ?card\b|\b(?:a\/?c|acct|account|ac)\b/i;
@@ -48,3 +50,5 @@ export function accountIn(from: string, text: string): string | undefined {
 export const isCard = (account: string) => /(?: \d\d| card)$/.test(account);
 /** "HDFC" for both the account and the card, to say where a number came from. */
 export const bankOf = (account: string) => account.replace(/(?: \d\d| card)$/, '');
+/** "HDFC card" is what a message without the digits is about, so it can be "HDFC 34". */
+export const maybeSame = (a: string, b: string) => a === b || (isCard(a) && isCard(b) && bankOf(a) === bankOf(b) && (a.endsWith(' card') || b.endsWith(' card')));

@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { accountsNow, remember } from './accounts.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
 import { sampleBox } from './mailSample.ts';
-import { importMail } from './messageImport.ts';
-import { fromMail, mergeSpends, onlyMail } from './money.ts';
+import { importMail, withoutMailRefunds } from './messageImport.ts';
+import { fromMail, mergeSpends, namesFromMail, onlyMail } from './money.ts';
 import { FIRST_MAIL_DAYS, MailError, mailSince, readMail, troubleOf, type Mailbox, type Opened } from './readMail.ts';
 import { DEMO_NOW, seedSpends, seedTold } from './seed.ts';
 import { paidOf } from './share.ts';
@@ -110,4 +110,48 @@ test('whatever Google answers, there is a reason to show', () => {
   const said = (code: string) => troubleOf(Object.assign(new Error('Google could not open Gmail'), { code }));
   assert.deepEqual([said('MAIL_10'), said('MAIL_8_28444'), said('MAIL_16_28433')].map((x) => [x.why, x.code]), [['setup', '10'], ['setup', '8 28444'], ['closed', '16 28433']]);
   assert.deepEqual([said('MAIL_7'), troubleOf(new MailError(403)), troubleOf(new TypeError('Network request failed'))].map((x) => [x.why, x.code]), [['other', '7'], ['other', '403'], ['other', '']]);
+});
+
+test('a late email is the same payment, and two shops we know never are', () => {
+  assert.equal(merged([text('10:00:00', 422, 'SWIGGY')], [email('m1', '11:40:00', 422, 'SWIGGY LIMITED')]).length, 1);
+  assert.equal(merged([text('10:00:00', 422, 'RAVI TEA')], [email('m1', '11:40:00', 422, 'SHARMA STORES')]).length, 2);
+  assert.equal(merged([text('10:00:00', 50, 'SWIGGY')], [email('m1', '10:06:00', 50, 'RAPIDO')]).length, 2);
+});
+
+test('a bill without the card number is the bill of their only card, and with two cards it stays apart', () => {
+  const bill = (account: string, time: string, via?: 'mail'): Told => ({ kind: 'bill', account, at: `2026-12-28T${time}`, amount: 6000, due: '2027-01-05', ...(via && { via }) });
+  const now = new Date('2026-12-28T20:00:00');
+  assert.equal(accountsNow(remember([], [bill('HDFC 34', '09:00:00'), bill('HDFC card', '11:00:00', 'mail')]), [], now).onCards, 6000);
+  const two = accountsNow(remember([], [bill('HDFC 34', '09:00:00'), { ...bill('HDFC 82', '09:00:00'), amount: 100 }, bill('HDFC card', '11:00:00', 'mail')]), [], now);
+  assert.deepEqual(two.cards.map((k) => k.account).sort(), ['HDFC 34', 'HDFC 82', 'HDFC card']);
+});
+
+test('a refund finds its payment in an older handful, and goes when what email added goes', async () => {
+  let spends: Spend[] = [];
+  const ledger = {
+    tell: () => {},
+    importSpends: (s: Spend[], _at?: number, settle: (r: Spend[]) => Spend[] = (r) => r) => { const r = mergeSpends(spends, s); spends = settle(r.ledger); return { added: r.added.length, duplicates: r.duplicates.length }; },
+  };
+  const words = (id: number) => (id === 0 ? 'A transaction reversal of Rs. 900.00 has been initiated to your HDFC Bank Credit Card ending 1234 From Merchant: MYNTRA'
+    : `Rs.${id === 24 ? 900 : 100 + id}.00 is debited from your HDFC Bank Credit Card ending 1234 towards ${id === 24 ? 'MYNTRA' : `SHOP ${id}`} on 27 Dec, 2026 at 10:10:00.`);
+  const headers = [{ name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=hdfcbank.bank.in' }, { name: 'From', value: 'HDFC <alerts@hdfcbank.bank.in>' }];
+  const opened: string[] = [];
+  const inbox: Mailbox = {
+    list: async () => ({ ids: Array.from({ length: 25 }, (_, i) => String(i)) }),
+    get: async (id) => { opened.push(id); return { id, internalDate: String(at('12:00:00') - Number(id) * 3_600_000), payload: { mimeType: 'text/plain', headers, body: { data: Buffer.from(words(Number(id))).toString('base64url') } } }; },
+  };
+  // The text about it came too, so the payment stays when email goes, and only the refund is undone.
+  spends = [spendFromMessage({ rowId: 'sms', from: 'VM-HDFCBK-S', at: at('12:00:00') - 24 * 3_600_000, text: 'Spent Rs.900 On HDFC Bank Card 1234 At MYNTRA On 2026-12-27:12:00:00' })!];
+  await readMail(inbox, 0, new Set(), (o) => importMail(ledger, o.messages), () => true, none);
+  assert.deepEqual([opened[0], opened.at(-1)?.length], ['24', 1]);
+  const bought = () => spends.find((s) => s.merchant === 'Myntra')!;
+  assert.deepEqual([bought().amount, paidOf(bought())], [0, 900]);
+  spends = withoutMailRefunds(spends);
+  assert.deepEqual([bought().amount, bought().refunded], [900, undefined]);
+});
+
+test('a name only an email told is kept from the voice that is not on the phone', () => {
+  const rows = [text('10:00:00', 422, 'SWIGGY'), email('m1', '10:00:09', 700, 'DR MEHTA CLINIC')];
+  assert.equal(namesFromMail(`₹700 was your biggest payment, to ${rows[1].merchant}.`, rows), true);
+  assert.equal(namesFromMail('₹422 went to Swiggy.', rows), false);
 });

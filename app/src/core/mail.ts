@@ -72,7 +72,7 @@ const PLAINLY: [RegExp, string][] = [
   // "The available balance in your account is", and "Available Balance on 15-JAN-26 is".
   [/\b(?:the )?(?:total )?(?:available )?(balance|limit) (?:available )?(?:(?:in|on|of) your (a\/?c|account|card)\b[^\n;]{0,30}?|on \S+) is (?=(?:rs|inr|₹))/gi, 'Available $1: '],
   // Rows of a table that lost their line breaks.
-  [/ (?=(?:merchant name|account number|date & time|transaction (?:info|date|status)|available limit|total credit limit|beneficiary|umrn number|[a-z ]{0,16}credit card no)\b\s*[:.*])/gi, '\n'],
+  [/ (?=(?:merchant name|account number|date (?:& )?time|transaction (?:info|date|status)|available limit|total credit limit|beneficiary|umrn number|[a-z ]{0,16}credit card no)\b\s*[:.*])/gi, '\n'],
   // Who was paid, inside a bank's own code.
   [/\bupi\/(\d{12})\/[cd]r\//gi, 'UPI/P2M/$1/'],
   [/\bon account of (?:rtgs|neft|imps)\s*:\s*\w+\/(?:mrs?|ms)?\.? ?/gi, 'to '],
@@ -93,6 +93,13 @@ const PLAINLY: [RegExp, string][] = [
   [/\bmerchant\s*:/gi, 'Merchant name:'],
   // "… Card ending 1234 for INR 500", "… for a purchase worth", "has been used for a transaction of".
   [/\b((?:us(?:ed|ing)|transaction on)\b[^;\n]{0,70}?|card\b[^;\n]{0,50}? used )(?:for (?:a |an )?(?:[a-z]+ ){0,2}(?:worth |of |for )?)(?=(?:rs|inr|₹)[.\s]*\d)/gi, '$1spent '],
+  // Money that came back, and money that came in, as a table under a sentence.
+  [/\ba transaction reversal of ([^\n;]{3,24}?) has been initiated\b([^\n;]{0,60}?)\s+from merchant(?: name)?\s*:/gi, 'Refund of $1$2 from '],
+  [/\bcredited for (?:neft|rtgs|imps) received\b([^;]{0,160}?)\bamount\s*:/gi, 'credited$1Credited with '],
+  [/\breceived an? (?:upi|neft|rtgs|imps) credit\b([^;]{0,160}?)\bamount\s*:/gi, 'credited$1Credited with '],
+  [/\bsent by\s*:/gi, 'From: '],
+  // SBI Card's receipt for a bill that was paid.
+  [/\bpayment amount \(rs\.? ?ps\.?\)\s*:?\s*([\d,.]+)/gi, 'Payment of INR $1 received'],
   [/\byour (?:neft|rtgs|imps) of (?=(?:rs|inr|₹))/gi, 'Your account is debited for '],
   [/\byou have (?:successfully )?made an? (?:[\w-]+ ){0,6}payment of\b/gi, 'Your account is debited for'],
 ];
@@ -118,6 +125,16 @@ export function moneyLines(body: string): string {
   return (end < 0 ? said : said.slice(0, end)).slice(0, 700).trim();
 }
 
+/**
+ * Which card an email is about, when only its subject says so. Axis prints the digits there and nowhere else, and HDFC
+ * writes "HDFC Bank Card" for a credit card. Money is never read from a subject.
+ */
+function cardIn(subject: string, text: string): string {
+  if (!text || !/\bcredit card\b/i.test(subject)) return text;
+  const no = subject.match(/\bcard\b[^\d\n]{0,30}?[x*]+(\d{2,4})(?!\d)/i)?.[1];
+  return `Credit Card${no ? ` ending XX${no}` : ''}\n${text}`;
+}
+
 /** The sender is a bank and Gmail vouches for it, or this is nothing. "mail:HDFC" can never be the name of an SMS sender. */
 export function bankMail(m: GmailMessage): Message | undefined {
   const bank = sentBy(m);
@@ -127,5 +144,5 @@ export function bankMail(m: GmailMessage): Message | undefined {
   const page = parts.find((p) => p.mimeType === 'text/html') ?? parts.find((p) => p.mimeType === 'text/plain');
   const raw = page ? decode(page.body!.data!) : '';
   const text = moneyLines(page?.mimeType === 'text/html' ? words(raw) : raw.replace(/([^\n]{50,})\r?\n(?=\S)/g, '$1 '));
-  return { rowId: m.id, from: `mail:${bank}`, text, at: Number(m.internalDate) };
+  return { rowId: m.id, from: `mail:${bank}`, text: cardIn(headers(m, 'subject')[0] ?? '', text), at: Number(m.internalDate) };
 }

@@ -1,4 +1,4 @@
-import { accountIn, bankFrom, byMail, isCard } from './banks.ts';
+import { accountIn, bankFrom, bankOf, byMail, isCard } from './banks.ts';
 import { clean, MONEY, paidAt, paymentFromMessage, type Message } from './bankMessages.ts';
 import { dayKey } from './money.ts';
 import { paidOf } from './share.ts';
@@ -27,7 +27,7 @@ const TOTAL = [
 ];
 const LEAST = new RegExp(String.raw`\bmin(?:imum)?\.?\s*(?:amt|amount|payment)?\s*(?:due)?\s*(?:payment)?\s*(?:of|is)?\s*[:-]?\s*${RS}${N}`);
 const DUE = /(?:payable\s+by|to\s+be\s+paid\s+by|pay\s+by|due\s+(?:by|on)|due\s+date\s*(?:is\b|:)?|(?<=\d)\s+by)\s*(\d{1,2})[-/ ]?(\d{1,2}|[a-z]{3})[a-z]*[-/ ]?(\d{4}|\d{2})\b/;
-const CARD_PAID = /\b(?:payment|amount) (?:of |for )?.{0,60}\b(?:received|credited)\b|\breceived (?:a |your )?payment\b|\bthank you for (?:making )?a payment\b/;
+const CARD_PAID = /\b(?:payment|amount) (?:of |for )?.{0,60}\b(?:received|credited)\b|\breceived (?:(?:a |your )?payment\b|credits? of\b)|\bthank you for (?:(?:making )?a|your) payment\b/;
 const CAME_IN = new RegExp(String.raw`(?:${MONEY}[^;\n]{0,40}?\b(?:credited|deposited|received)\b|\b(?:credited|deposited|received)\b[\s:-]*(?:with |for |by |of )?${MONEY})`);
 const NOT_IN = /\bdebited\b|\bspent\b|\bsent\b|\b(?:will|shall|to) be credited\b|\bfailed\b|\brequest/;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -126,7 +126,20 @@ const FORGET_BILL = 10;
 /** An account that hasn't paid for anything in this long isn't asked about. */
 const QUIET_DAYS = 45;
 
-export function accountsNow(told: Told[], spends: Spend[], now: Date): AccountsNow {
+/** A message without the card's digits is about the only card of that bank. With two of them it could be either, so it is left. */
+function withDigits(told: Told[], spends: Spend[]): [Told[], Spend[]] {
+  const all = [...new Set([...told, ...spends].flatMap((r) => r.account ?? []))];
+  const known = new Map(all.filter((a) => a.endsWith(' card')).flatMap((a) => {
+    const own = all.filter((x) => / \d\d$/.test(x) && bankOf(x) === bankOf(a));
+    return own.length === 1 ? [[a, own[0]] as const] : [];
+  }));
+  if (!known.size) return [told, spends];
+  const named = <R extends { account?: string }>(r: R): R => (r.account && known.has(r.account) ? { ...r, account: known.get(r.account)! } : r);
+  return [remember([], told.map(named)), spends.map(named)];
+}
+
+export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): AccountsNow {
+  const [told, spends] = withDigits(allTold, allSpends);
   const today = dayKey(now);
   const left = spends.filter((s) => s.source !== 'plan' && s.source !== 'upi_lite' && Date.parse(s.at) <= now.getTime());
   const balances = told.filter((r) => r.kind === 'balance');

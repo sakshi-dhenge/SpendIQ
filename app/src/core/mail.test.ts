@@ -68,6 +68,49 @@ test('a card bill, a limit, a balance, a refund and money coming in are read too
   assert.equal(refundFromMessage(bankMail(mail('icicibank.com', page('We have received merchant credit refund on your ICICI Bank Credit Card XX3210 for INR 300.00 on December 28, 2026 from MYNTRA.')))!)?.amount, 300);
 });
 
+test('the subject says which card an email is about, and never how much', () => {
+  const read = (domain: string, subject: string, body: string) => bankMail(mail(domain, body, { more: [{ name: 'Subject', value: subject }] }))!;
+  const [axis, hdfc] = [PAID[9][2], page('Thank you for using HDFC Bank Card XX1005 for Rs. 649.0 at NETFLIX on 28-12-2026 07:00:12')];
+  // Axis prints the digits in the subject alone, so the bill meets the purchases on the same card.
+  const bill = page('Please find enclosed your credit card statement for DECEMBER 2026.', 'Total Amount Due INR Minimum Amount Due (INR) Payment Due Date (DD-MM-YYYY) 2735.62 Dr 137 Dr 07/01/2027');
+  assert.equal(toldBy(read('axis.bank.in', 'Your Axis Bank Select Credit Card Statement ending XX21 - December 2026', bill))[0].account, spendFromMessage(read('axis.bank.in', 'Transaction alert on your Axis Bank Credit Card', axis))!.account);
+  // Without a subject the month is still not a card.
+  assert.equal(toldBy(bankMail(mail('axis.bank.in', bill))!)[0].account, 'Axis card');
+  assert.equal(spendFromMessage(read('hdfcbank.bank.in', 'Alert : Update on your HDFC Bank Credit Card', hdfc))?.account, 'HDFC 05');
+  assert.equal(spendFromMessage(read('hdfcbank.bank.in', 'Rs.649.00 debited via Debit Card **1005', hdfc))?.account, 'HDFC');
+  assert.equal(read('hdfcbank.bank.in', 'Rs.900.00 spent on your Credit Card', page('Watch out for fraud this festive season.')).text, '');
+});
+
+test('a card bill that was paid is taken off, however the bank thanks them', () => {
+  const PAYMENTS: [string, string, string, string, number][] = [
+    ['aubank.in', 'AU Bank Credit Card Payment Alert', page('Payment of Rs.163.00 was credited to your Card xx5461 on 28/12/2026.'), 'AU 61', 163],
+    ['kotak.com', '', page('Thank you for your payment of Rs.2537.75 for your Kotak Credit Card ending with xx7291 on 28-Dec-2026. Available credit limit is Rs.85000'), 'Kotak 91', 2538],
+    ['hsbc.co.in', '', page('We have received credits of ₹ 5,000.00 on your HSBC credit card ending with 1234 on 28/12/2026.'), 'HSBC 34', 5000],
+    ['sbicard.com', '', table(['Card No :', 'xxxx xxxx xxxx 1234'], ['Payment Amount (Rs Ps) :', '5,000.00'], ['Payment Date :', '28th Dec 2026']), 'SBI Card 34', 5000],
+  ];
+  for (const [domain, subject, body, account, amount] of PAYMENTS) {
+    const paid = toldBy(bankMail(mail(domain, body, { more: [{ name: 'Subject', value: subject }] }))!).filter((t) => t.kind !== 'limit');
+    assert.deepEqual(paid.map((t) => [t.kind, t.account, t.amount]), [['paid', account, amount]], domain);
+  }
+});
+
+test('money that comes in or comes back under a table is read', () => {
+  const read = (domain: string, body: string) => bankMail(mail(domain, body))!;
+  const neft = read('alerts.sbi.co.in', table(['Your account has been credited for NEFT received as per the details given below', ''], ['Credited to Your A/c:', 'XX7316'], ['Amount:', 'INR 18,500.00'], ['UTR No.:', 'N123456789012345'], ['Sent by:', 'DEMO TRADERS']));
+  const upi = read('kotak.com', table(['You’ve received a UPI Credit in your Kotak A/c (XX9999).', 'Here is the summary:'], ['Date:', '28-Dec-26'], ['Amount:', '₹2500.50'], ['Sender:', 'RAVI DEMO']));
+  assert.deepEqual([neft, upi].map((m) => toldBy(m).map((t) => [t.kind, t.account, t.amount])), [[['in', 'SBI', 18500]], [['in', 'Kotak', 2501]]]);
+  const back = refundFromMessage(read('hdfcbank.bank.in', page('A transaction reversal of Rs. 84.00 has been initiated to your HDFC Bank Credit Card ending 1005', 'From Merchant: MYNTRA', 'Date Time: 28 Dec, 2026 at 09:00:01', 'Please allow up to 48 hours')));
+  assert.deepEqual([back?.amount, back?.merchant], [84, 'Myntra']);
+});
+
+test('a masked card number is known by its last digits, and an advert or a summary is not a payment', () => {
+  const read = (body: string) => paymentFromMessage(bankMail(mail('hdfcbank.bank.in', page(body)))!)?.spend;
+  assert.equal(read('Rs.900.00 is debited from your HDFC Bank Credit Card 4315XXXXXXXX1234 towards MYNTRA on 28 Dec, 2026 at 10:10:00.')?.account, 'HDFC 34');
+  assert.equal(read('Rs.900.00 is debited from your HDFC Bank Credit Card 4315 XXXX XXXX 1234 towards MYNTRA on 28 Dec, 2026 at 10:10:00.')?.account, 'HDFC 34');
+  assert.equal(read('Rs.5,000 spent on your HDFC Bank Credit Card earns 10X points. Valid till 31-12-2026.'), undefined);
+  assert.equal(read('Total debited: Rs.45,000.00 from account 1234 in December.'), undefined);
+});
+
 test('an email that only sells, warns or announces is not a payment', () => {
   for (const body of ['Get flat Rs.500 off at MYNTRA with your HDFC Bank Credit Card. Offer valid till 31 Dec.', 'Rs.4,999 will be debited from your account on 02-01-2027 towards Netflix mandate.',
     'Your OTP for a transaction of Rs.900 at AMAZON is 123456.', 'You are pre-approved for a loan of Rs.5,00,000. Apply now.', 'Your transaction of Rs.250.00 at SWIGGY was declined.', 'Watch out for fraud this festive season.']) {

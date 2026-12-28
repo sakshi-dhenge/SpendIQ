@@ -80,6 +80,14 @@ holds the reasons.
 - **"They closed the screen" and "it failed" must never look the same.** We treated every answer from Google's account picker that
   had no key as a change of mind, so a missing setup step looked like a dead button. Every way out now says something, with
   Google's error number (`state/mail.ts`).
+- **Read an email's subject for which card it is, and never for how much.** Axis prints the card's digits only there. Without it a
+  bill for "AUGUST 2026" went to a card ending 26 (`core/mail.ts`).
+- **Open old emails before new ones.** Newest first showed payments sooner, but a refund was read before the thing it was for, and
+  was lost for good (`core/readMail.ts`).
+- **A promise about privacy covers the voice too.** Emails never went to AI, but an answer that named a shop from one was sent to
+  be read aloud (`features/useTalk.ts`).
+- **"Remove what it added" includes what it changed.** Payments went, and refunds taken off other payments stayed
+  (`core/messageImport.ts`).
 
 ## Machines and phones
 

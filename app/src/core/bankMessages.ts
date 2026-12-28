@@ -40,6 +40,7 @@ const NOT_A_PAYMENT = [
   /\brequested\b|\brequesting\b|\bis asking\b|\b(?:collect|payment|money) request|\brequest (?:of|from|for)\b|\bapprove\b|\bon approv|\bpay now\b/,
   /\d ?% ?(?:off|cash ?back)|\bflat (?:rs|inr|₹|\d)|\bup ?to (?:rs|inr|₹|\d)|\boffers?\b|t&c|\bpre-?approved|\bapply now\b|\bspend (?:rs|inr|₹|\d|more)|\bmilestone\b/,
   /\b(?:this|last) (?:week|month|quarter|year)\b|\bso far\b/,
+  /\bearns?\b[^.\n]{0,40}\b(?:points?|cash ?back|rewards?|miles)\b/,
   /\b(?:can|eligible|convert(?:ed)?)\b[^.]{0,40}\bemis?\b/,
   // Setting up a repeat payment, or holding money for one, isn't paying.
   /^(?!.*(?:has been debited|successfully executed|payment .*(?:processed successfully|successfully processed))).*\b(?:mandate|autopay|auto-pay)\b.*\b(?:created|registered|set ?up|activated|approved|revoked|paused|modified|cancelled)\b|\bblocked for\b/,
@@ -310,6 +311,8 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
   const ref = refIn(said);
   const payment = before(said, BALANCE);
   const who = whoFor(payment);
+  // An advert and a monthly summary can both say "spent". A real one names the place, the day or a reference.
+  if (byMail(from) && who.merchant === 'Unknown payee' && !ref && !DATES.some((d) => d.test(payment))) return undefined;
   const moved = movedTo(said, who.merchant);
   const account = accountIn(from, said);
   return {
@@ -336,7 +339,7 @@ export function spendFromMessage(message: Message): Spend | undefined {
   return paid?.moved ? undefined : paid?.spend;
 }
 
-export type Refund = { at: number; amount: number; merchant: string; ref?: string };
+export type Refund = { at: number; amount: number; merchant: string; ref?: string; /** Told by an email. */ mail?: true };
 const BACK = /\brefund(?:ed)?\b|\brevers(?:ed|al)\b/;
 const NOT_BACK_YET = /\b(?:initiated|will|shall|to be|request(?:ed)?|raised|within|failed|otp|excess)\b/;
 const BACK_FROM = [
@@ -358,7 +361,7 @@ export function refundFromMessage({ from, text, at }: Message): Refund | undefin
   if (!BACK.test(line) && !(/\b(?:credited|received)\b/.test(line) && !/\bdebited\b|\bcredit card\b|\bcash ?back\b/.test(line) && !shopFrom(from) && knownPayee(merchant))) return undefined;
   const ref = refIn(said);
   const place = placeOf(merchant);
-  return { at, amount, merchant: place?.sure ? place.name : merchant, ...(ref && { ref }) };
+  return { at, amount, merchant: place?.sure ? place.name : merchant, ...(ref && { ref }), ...(byMail(from) && { mail: true as const }) };
 }
 
 /** Money that arrived in an account of theirs. With the reference of a payment, it is that same money. */

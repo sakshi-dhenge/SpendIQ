@@ -37,9 +37,11 @@ const sameShop = (a: string, b: string) => {
 };
 
 /** Whether the person changed anything about a payment, or gave its receipt. Then it stays, whatever the message says. */
-const touched = (s: Payment) => s.needsReview === false || s.place?.by === 'you' || !!s.shared || !!s.planned || !!s.matchedIds?.length;
+export const touched = (s: Payment) => s.needsReview === false || s.place?.by === 'you' || !!s.shared || !!s.planned || !!s.matchedIds?.length;
 
 const REFUND_DAYS = 60;
+/** Ends the id of a refund an email told of. */
+const MAILED = '-mail';
 /** The shop and the bank can both tell of one refund, some days apart. */
 const TOLD_TWICE_DAYS = 10;
 
@@ -51,10 +53,19 @@ function giveBack(rows: Spend[], r: Refund): Spend[] {
   const left = (s: Spend) => paidOf(s) - (s.refunded?.amount ?? 0);
   const paid = newest(from.filter((s) => r.ref && s.ref === r.ref)) ?? newest(from.filter((s) => left(s) === r.amount)) ?? newest(from.filter((s) => left(s) > r.amount));
   if (!paid || left(paid) < r.amount) return rows;
-  const refunded = { amount: (paid.refunded?.amount ?? 0) + r.amount, ids: [...(paid.refunded?.ids ?? []), `${r.at}-${r.amount}`] };
+  const refunded = { amount: (paid.refunded?.amount ?? 0) + r.amount, ids: [...(paid.refunded?.ids ?? []), `${r.at}-${r.amount}${r.mail ? MAILED : ''}`] };
   const amount = Math.round((paidOf(paid) - refunded.amount) / (paid.shared?.people ?? 1));
   return rows.map((s) => (s === paid ? { ...s, amount, refunded } : s));
 }
+
+/** Puts back the refunds only an email told of. */
+export const withoutMailRefunds = (rows: Spend[]) => rows.map((s) => {
+  const mailed = s.refunded?.ids.filter((id) => id.endsWith(MAILED)) ?? [];
+  if (!s.refunded || !mailed.length) return s;
+  const amount = s.refunded.amount - mailed.reduce((n, id) => n + Number(id.split('-')[1]), 0);
+  const { refunded, ...row } = s;
+  return { ...row, amount: Math.round((paidOf(s) - amount) / (s.shared?.people ?? 1)), ...(amount && { refunded: { amount, ids: refunded.ids.filter((id) => !id.endsWith(MAILED)) } }) };
+});
 
 const ORDER_DAYS = 10;
 

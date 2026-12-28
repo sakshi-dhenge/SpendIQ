@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { answer, paidRow, type AskAnswer, type AskRoute } from '../core/ask.ts';
+import { namesFromMail } from '../core/money.ts';
 import { noteIn, type Note } from '../core/notes.ts';
 import { replyLang } from '../core/replyLang.ts';
 import { momentCopy } from '../i18n/moment.ts';
@@ -139,7 +140,8 @@ export function useTalk(ideas: string[], roomier?: (h: Heard) => void) {
     }
     if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
-    void coach.speak([next, ...rest].map(aloud).join(' '), speaks, [next, ...rest].some((x) => x.here));
+    const words = [next, ...rest].map(aloud).join(' ');
+    void coach.speak(words, speaks, [next, ...rest].some((x) => x.here) || namesFromMail(words, here.spends));
   };
   const ask = async (said: Said) => {
     if (said.kind === 'text' && !said.text.trim()) return;

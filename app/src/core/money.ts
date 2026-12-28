@@ -1,4 +1,5 @@
 export { countsAsSpent } from './merchants.ts';
+import { maybeSame } from './banks.ts';
 import { countsAsSpent, keptApart, knownPayee } from './merchants.ts';
 import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
@@ -292,6 +293,12 @@ const texted = (s: Payment) => (s.source === 'sms' && !fromMail(s)) || !!s.match
 /** Nothing but an email told of it, so it goes when they stop reading email. */
 export const onlyMail = (s: Payment) => fromMail(s) && !s.matchedIds?.some((id) => !id.startsWith('sms:mail-'));
 
+/** Whether these words name a shop or a person that only an email told of. Then they stay on this phone. */
+export function namesFromMail(said: string, spends: Spend[]): boolean {
+  const others = new Set(spends.filter((s) => !fromMail(s)).map(brand));
+  return spends.some((s) => fromMail(s) && !others.has(brand(s)) && brand(s) !== 'unknownpayee' && [s.merchant, s.place?.name].some((n) => n && said.includes(n)));
+}
+
 /** What they told us on the card before paying exactly that. `told` holds only this visit to the shop: an equal amount from any other time may be another purchase. */
 export const toldFor = (paid: Spend, told: Payment[]) =>
   told.findLast((s) => s.source === 'moment' && !s.matchedIds && s.categoryId === paid.categoryId && paidOf(s) === paidOf(paid));
@@ -306,21 +313,28 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
     ...(bank && { purpose: other.purpose, categoryId: other.categoryId, place: undefined, needsReview: undefined, repeats: keep.repeats || other.repeats }) };
 }
 
+/** Minutes an email may come behind the text. */
+const LATE_MAIL = 180;
+
 /** Never attach a second bank payment just because an earlier match kept the name the person used. */
 function match(a: Payment, b: Payment) {
   if (sameMessage(a, b)) return 'same';
   if (a.ref && b.ref) return;
   if (a.source === 'plan' || b.source === 'plan') return;
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
-  // The bank's text and its email about one payment come seconds apart. A payment takes one of each, so two equal ones stay two.
+  // The bank's text and its email about one payment mostly come seconds apart. A payment takes one of each, so two equal ones stay two.
   const other = fromMail(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
-  if (other && minutes <= 10 && (!a.account || !b.account || a.account === b.account)) return 'echo';
+  const x = brand(a), y = brand(b);
+  const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
+  if (other && (!a.account || !b.account || maybeSame(a.account, b.account))) {
+    const [p, q] = [a, b].map((s) => knownPayee(s.merchant)?.name);
+    // An email can be late. Then the shop has to agree too, and two shops we know are never one payment.
+    if (!(p && q && p !== q) && (minutes <= 10 || (minutes <= LATE_MAIL && a.account && b.account && alike && x !== 'unknownpayee'))) return 'echo';
+  }
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
   const nearby = minutes <= 120 && (told(a) || told(b));
   const receipt = a.source === 'sms' && b.source === 'sms' && !!a.collection !== !!b.collection && a.purpose === b.purpose && a.purpose;
   if (!sameDay && !nearby && !(receipt && minutes <= 24 * 60)) return;
-  const x = brand(a), y = brand(b);
-  const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))));
   const seenSource = a.matchedIds?.some((id) => id.startsWith(b.source + ':'));
   if (a.source === 'sms' && b.source === 'sms' && !seenSource) {
     // Only a confirmation and a debit can be twins. Never combine two equal instalments by amount alone.
