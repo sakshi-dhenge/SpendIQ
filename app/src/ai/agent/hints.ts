@@ -62,7 +62,7 @@ const planIn = ({ looks }: Screen, heard: string) => (looks.length === 1 && look
 export const plansOne = (screen: Screen, heard: string, now: Date): boolean =>
   !!planIn(screen, heard) && !ASKS.test(heard) && heard.trim().split(/\s+/).length <= LONGEST_PLAN && saidPrices(dayIn(digits(heard), now).rest).length === 1;
 
-const read = (of: StatusArgs['of'], place?: string): Read => { const args = { of, ...(place && { place }) }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
+export const readStatus = (of: StatusArgs['of'], place?: string): Read => { const args = { of, ...(place && { place }) }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
 const seen = (args: LookArgs): Read => ({ name: 'look', args, run: (ctx) => look.run(args as never, ctx) });
 
 /** Looks that name only what they have really paid or budgeted. "Over" is not a shop. */
@@ -114,18 +114,18 @@ export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World,
     !!shop && !(CARD.test(t) && WHICH.test(t)) && seen({ as: 'total', period: 'this_month', names: [shop] }),
     !looks.length && !shop && !time && !!budget && seen({ as: 'total', period: 'this_month', budget }),
     !looks.length && !shop && !time && !budget && !compares && SPENT.test(t) && seen({ as: 'split', period: 'this_month', by: 'budget' }),
-    SMALL.test(t) && read('small'),
+    SMALL.test(t) && readStatus('small'),
     ODD.test(t) && seen({ as: 'odd', period: 'this_month' }),
     CUSHION.test(t) && seen({ as: 'months', period: 'this_month' }),
-    month && read('next_month'),
-    BUDGET.test(t) && read('left'),
+    month && readStatus('next_month'),
+    BUDGET.test(t) && readStatus('left'),
     REPEATS.test(t) && (!shop || running(l.spends, now, l.choices).some((u) => matches(u.merchant, shop))) && seen({ as: 'repeats', period: 'this_month' }),
-    goal && read('goal'),
+    goal && readStatus('goal'),
     compares && seen({ as: 'versus', period: 'this_month', ...(budget && { budget }), ...(of?.names && { names: of.names }) }),
-    CARD.test(t) && (WHICH.test(t) ? read('which_card', brandIn(heard)) : read('card')),
-    (FREE.test(t) || CAN_SAVE.test(t)) && read('free'),
-    SAVE.test(t) && !month && read('ways'),
-    BILLS.test(t) && !CARD.test(t) && read('bills'),
+    CARD.test(t) && (WHICH.test(t) ? readStatus('which_card', brandIn(heard)) : readStatus('card')),
+    (FREE.test(t) || CAN_SAVE.test(t)) && readStatus('free'),
+    SAVE.test(t) && !month && readStatus('ways'),
+    BILLS.test(t) && !CARD.test(t) && readStatus('bills'),
   ];
   const own = new Set(mine);
   const out = all.filter((x) => !!x).map((x) => (own.has(x) || x.name === 'do' ? x : { ...x, guess: true as const }));

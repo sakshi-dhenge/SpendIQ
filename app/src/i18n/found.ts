@@ -35,6 +35,8 @@ export function foundWords(f: Facts, lang: Lang) {
     [f.total, f.last, f.earlier, f.average, f.lastAverage, f.otherTotal, f.otherLast, f.part].map(rupees);
   const { count, lastCount, partCount, through } = f;
   const all = count === partCount;
+  /** Small deliveries in place of trips to the shop, which is said the way people say it. */
+  const toDoor = f.subject === 'quick' && f.other === 'grocery';
   const time = f.when === 'all' ? '' : times[lang][f.when];
   const at = new Date(f.day + 'T00:00:00');
   const [m, prev, old] = [0, 1, 2].map(i => (lang === 'en-IN' ? monthShort : monthName)(new Date(at.getFullYear(), at.getMonth() - i, 1), lang));
@@ -42,7 +44,7 @@ export function foundWords(f: Facts, lang: Lang) {
   if (lang === 'hi-IN') {
     const by = through === at.getDate() ? 'इस महीने अब तक' : `${through} तारीख़ तक`;
     switch (f.shape) {
-      case 'shift': return f.perPayment ? { title: `${a} पर ज़्यादा बार, ${b} पर छोटी रकम`, note: `${by} ${count} बार पेमेंट हुआ, पिछले महीने इसी तारीख़ तक ${lastCount} बार। ${b} पर औसत पेमेंट ${was} से घटकर ${other} हुआ।` } : { title: `${a} पर ज़्यादा, ${b} पर कम`, note: `${through} तारीख़ तक का खर्च पिछले महीने के मुक़ाबले ${a} पर ${last} से बढ़कर ${total} हुआ और ${b} पर ${was} से घटकर ${other}।` };
+      case 'shift': return toDoor && f.perPayment ? { title: 'राशन अब ज़्यादा बार घर मँगाया जा रहा है', note: `${by} ${count} बार, पिछले महीने तब तक ${lastCount} बार। दुकान का औसत बिल ${was} से घटकर ${other} हुआ।` } : f.perPayment ? { title: `${a} पर ज़्यादा बार, ${b} पर छोटी रकम`, note: `${by} ${count} बार पेमेंट हुआ, पिछले महीने इसी तारीख़ तक ${lastCount} बार। ${b} पर औसत पेमेंट ${was} से घटकर ${other} हुआ।` } : { title: `${a} पर ज़्यादा, ${b} पर कम`, note: `${through} तारीख़ तक का खर्च पिछले महीने के मुक़ाबले ${a} पर ${last} से बढ़कर ${total} हुआ और ${b} पर ${was} से घटकर ${other}।` };
       case 'creep': return { title: `${a} पर हर बार औसतन ज़्यादा खर्च`, note: `${by} ${count} पेमेंट का औसत ${average} रहा। पिछले महीने इसी तारीख़ तक ${before} था।` };
       case 'more_for_less': return { title: `${a} पर ज़्यादा बार पेमेंट, फिर भी कम खर्च`, note: `${by} ${count} बार में ${total} गए। पिछले महीने इसी तारीख़ तक ${lastCount} बार में ${last} गए थे।` };
       case 'win': return { title: `${a} पर खर्च कम ही रहा`, note: `हर महीने की ${through} तारीख़ तक देखें तो ${old} में ${earlier}, ${prev} में ${last} और ${m} में ${total} खर्च हुए।` };
@@ -52,7 +54,7 @@ export function foundWords(f: Facts, lang: Lang) {
   if (lang === 'mr-IN') {
     const by = through === at.getDate() ? 'या महिन्यात आतापर्यंत' : `${through} तारखेपर्यंत`;
     switch (f.shape) {
-      case 'shift': return f.perPayment ? { title: `${a} जास्त वेळा, ${b} कमी रक्कम`, note: `${by} ${count} ${count === 1 ? 'पेमेंट झालं' : 'पेमेंट्स झाली'}. मागच्या महिन्यात याच तारखेपर्यंत ${lastCount} ${lastCount === 1 ? 'झालं होतं' : 'झाली होती'}. ${b} सरासरी रक्कम ${was} वरून ${other} झाली.` } : { title: `${a} जास्त, ${b} कमी`, note: `मागच्या महिन्याच्या तुलनेत ${through} तारखेपर्यंतचा खर्च ${a} ${last} वरून ${total} झाला, तर ${b} ${was} वरून ${other} झाला.` };
+      case 'shift': return toDoor && f.perPayment ? { title: 'किराणा आता जास्त वेळा घरपोच मागवला जातोय', note: `${by} ${count} वेळा, मागच्या महिन्यात तोपर्यंत ${lastCount} वेळा. दुकानातलं सरासरी बिल ${was} वरून ${other} झालं.` } : f.perPayment ? { title: `${a} जास्त वेळा, ${b} कमी रक्कम`, note: `${by} ${count} ${count === 1 ? 'पेमेंट झालं' : 'पेमेंट्स झाली'}. मागच्या महिन्यात याच तारखेपर्यंत ${lastCount} ${lastCount === 1 ? 'झालं होतं' : 'झाली होती'}. ${b} सरासरी रक्कम ${was} वरून ${other} झाली.` } : { title: `${a} जास्त, ${b} कमी`, note: `मागच्या महिन्याच्या तुलनेत ${through} तारखेपर्यंतचा खर्च ${a} ${last} वरून ${total} झाला, तर ${b} ${was} वरून ${other} झाला.` };
       case 'creep': return { title: `${a} प्रत्येक वेळी सरासरी जास्त खर्च`, note: `${by} ${count} पेमेंट्सची सरासरी ${average} आहे. मागच्या महिन्यात याच तारखेपर्यंत ती ${before} होती.` };
       case 'more_for_less': return { title: `${a} पेमेंट्स वाढली, खर्च कमी झाला`, note: `${by} ${count} ${count === 1 ? 'पेमेंटमध्ये' : 'पेमेंट्समध्ये'} ${total} गेले. मागच्या महिन्यात याच तारखेपर्यंत ${lastCount} ${lastCount === 1 ? 'पेमेंटमध्ये' : 'पेमेंट्समध्ये'} ${last} गेले होते.` };
       case 'win': return { title: `${a} खर्च याही महिन्यात कमीच आहे`, note: `दर महिन्याच्या ${through} तारखेपर्यंतचा खर्च पाहिला तर ${mr(old, 'मध्ये')} ${earlier}, ${mr(prev, 'मध्ये')} ${last} आणि ${mr(m, 'मध्ये')} ${total} गेले.` };
@@ -61,7 +63,7 @@ export function foundWords(f: Facts, lang: Lang) {
   }
   const by = through === at.getDate() ? 'so far this month' : `by ${through} ${m}`;
   switch (f.shape) {
-    case 'shift': return f.perPayment ? { title: `More ${f.subject === 'quick' ? a : 'payments for ' + a}, smaller ${f.other === 'grocery' ? 'shop bills' : b + ' payments'}`, note: `${count} ${by}, up from ${lastCount} by this date last month. ${f.other === 'grocery' ? 'In shops' : 'At ' + b}, the average payment fell from ${was} to ${other}.` } : { title: `More on ${a}, less on ${b}`, note: `By day ${through}, spending on ${a} went from ${last} last month to ${total} this month. On ${b} it fell from ${was} to ${other}.` };
+    case 'shift': return f.perPayment ? { title: `More ${f.subject === 'quick' ? a : 'payments for ' + a}, smaller ${f.other === 'grocery' ? 'shop bills' : b + ' payments'}`, note: `${count} ${by}, up from ${lastCount} by now last month. ${f.other === 'grocery' ? 'The average shop bill' : `The average payment at ${b}`} fell from ${was} to ${other}.` } : { title: `More on ${a}, less on ${b}`, note: `By day ${through}, spending on ${a} went from ${last} last month to ${total} this month. On ${b} it fell from ${was} to ${other}.` };
     case 'creep': return { title: `${cap(a)} · ${rupees(f.average - f.lastAverage)} more per payment`, note: `Your ${count} payments ${by} averaged ${average}, up from ${before} by the same date last month.` };
     case 'more_for_less': return { title: `More payments, less spent on ${a}`, note: `${count} payments came to ${total} ${by}. By the same date last month, ${lastCount} came to ${last}.` };
     case 'win': return { title: `You’ve kept ${a} spending down`, note: `In the first ${through} days of each month, you spent ${earlier} in ${old}, ${last} in ${prev} and ${total} in ${m}.` };

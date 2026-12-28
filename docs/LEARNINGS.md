@@ -156,6 +156,12 @@ holds the reasons.
 - **One word doesn't choose the language.** Speech comes back mixed, so "चाय twenty, auto eighty" was answered in Hindi. A question is in the language most of it is in (`core/replyLang.ts`).
 - **After adding a payment, say what is left.** "Added ₹60 for Auto" is a receipt. "₹64 left for travel this month" is why the app exists.
 - **Two written amounts never overlap.** Where they would, the larger one stays (`readable` in `core/marks.ts`).
+- **A shortcut needs its opposite tested.** To answer a plan at once, the phone took "Set my food budget to ₹10,500" for a
+  purchase of ₹10,500. No unit test knew that sentence. `npm run talk` found it in a minute, so run it after changing what
+  the phone answers alone.
+- **What the phone can work out, the phone draws.** Asked to plan a month, the model wrote every budget twice. The plan is a
+  card now. Its parts add up to the pay, one tap starts it on the 1st, and she only says what matters in it.
+- **Never hand a sum back.** "You would have to add the two" is not an answer. Words like that send her back to her tools once.
 
 ## Machines and phones
 

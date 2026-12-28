@@ -4,6 +4,7 @@ import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { storyOf, type Part, type Story } from '../../brain/story.ts';
+import { monthName } from '../../core/format.ts';
 import { wayKey, type Way } from '../../brain/ways.ts';
 import { wide, type Placed, type PlacedMark } from '../../core/marks.ts';
 import { categoryState } from '../../core/money.ts';
@@ -167,6 +168,7 @@ export default function StoryPage() {
   const marksTop = page ? page.height - Math.max(inset.bottom, 12) - NAMES - high : 0;
   const room = Math.max(0, marksTop - above - 24);
   // At its usual size unless that needs more lines than there is room for.
+  const plan = say.plan(monthName(new Date(story.at.getFullYear(), story.at.getMonth() + 1, 1), lang));
   const deva = /[\u0900-\u097F]/.test(line);
   const fitsLarge = !width || Math.ceil(wide(line, deva ? 35 : 32) / width) * (deva ? 49 : 40) <= room;
 
@@ -196,7 +198,7 @@ export default function StoryPage() {
               <View pointerEvents="box-none" style={{ position: 'absolute', left: TEXT - 4, right: TEXT - 4, bottom: Math.max(inset.bottom, 12) }}>
                 <Rise still={still} gap={8} wait={900}>
                   <Button label={act.label} onPress={act.run} />
-                  <Button kind="soft" icon="message" label={say.ask} onPress={() => router.replace({ pathname: '/ask', params: { q: say.question(title) } })} />
+                  <Button kind="soft" icon="message" label={story.back ? say.ask : plan.label} onPress={() => router.replace({ pathname: '/ask', params: { q: story.back ? say.question(title) : plan.ask } })} />
                 </Rise>
               </View>
             ) : null}

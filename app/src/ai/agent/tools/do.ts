@@ -156,7 +156,7 @@ export const doTool: Tool = {
     // "Raise it by 500" says the change, and the new limit follows from it.
     const was = a.what === 'limit' && l.categories.find((c) => c.id === a.budget)?.limit;
     if (was) amounts.push(...amounts.flatMap((n) => [was + n, was - n]));
-    if (a.amount && !amounts.includes(a.amount)) return failed(`They never said ${rupees(a.amount)}. Change nothing. Ask them how much.`);
+    if (a.amount && !amounts.includes(a.amount)) return failed(amounts.length ? `They never said ${rupees(a.amount)}. They said ${amounts.map(rupees).join(", ")}. Use that, with one call for each payment.` : `They never said ${rupees(a.amount)}. Change nothing. Ask them how much.`);
     const once = JSON.stringify([a.what, a.amount, a.budget, a.to_budget, a.on, a.text, a.fact]);
     if (ctx.done.has(once)) return failed('That is already done. Do not do it twice.');
     const act = (made: Made) => { if (!made.failed) ctx.done.add(once); return made; };

@@ -20,13 +20,15 @@ export function paymentsIn(heard: string, cats: CategoryHint[], now: Date): Paid
   const text = digits(heard).toLowerCase().replace(/(\d),(?=\d)/g, '$1')
     .replace(/[\p{L}\p{M}]+/gu, w => spoken.get(w) ?? w)
     .replace(/(hundred|thousand) and /g, '$1 ');
-  let parts = text.split(/[,;।]|\.(?!\d)|(?:^|\s)(?:and|aur|ani|aani|और|आणि)(?=\s)/).map(s => s.trim()).filter(Boolean);
-  if (parts.length === 1 && saidPrices(text).length > 1) {
-    // Speech recognition can omit all punctuation in "chai twenty auto eighty".
-    const words = text.split(/\s+/);
-    const starts = words.flatMap((w, i) => guessCategory(w, cats) ? [i] : []);
-    parts = starts.map((start, i) => words.slice(i ? start : 0, starts[i + 1]).join(' '));
-  }
+  // Speech comes back with few commas or none: "chai twenty auto eighty and lunch 150", or "20 chai 80 auto".
+  const apart = (part: string): string[] => {
+    if (saidPrices(part).length < 2) return [part];
+    const words = part.split(/\s+/);
+    const first = /^₹?\d/.test(words[0]);
+    const starts = words.flatMap((w, i) => (first ? /^₹?\d/.test(w) : guessCategory(w, cats)) ? [i] : []);
+    return starts.map((start, i) => words.slice(i ? start : 0, starts[i + 1]).join(' '));
+  };
+  let parts = text.split(/[,;।]|\.(?!\d)|(?:^|\s)(?:and|aur|ani|aani|और|आणि)(?=\s)/).map(s => s.trim()).filter(Boolean).flatMap(apart);
   if (parts.length < 2) return;
   // "Kal auto ke 60 aur chai ke 20 diye": the day and the verb are said once, for all of them.
   const yesterday = saysYesterday(text) && saysPaid(text) && !TODAY.test(text);

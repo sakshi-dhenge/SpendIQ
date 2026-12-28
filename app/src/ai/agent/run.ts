@@ -27,7 +27,7 @@ import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { limitIn, paymentIn, paymentsIn } from './payments.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, type Read } from './phone.ts';
-import { asksPlan, hintsFor, named, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { asksPlan, hintsFor, readStatus, named, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
@@ -455,7 +455,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   const [screen, complete] = [named(reading.screen, l), reading.sure];
   const read = phoneReads(screen, words);
-  const reads = !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
+  const reads = asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
   const sure = complete && !partial && trusted(screen, l);

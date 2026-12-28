@@ -390,12 +390,22 @@ test('a month is planned on a card whose parts add up to the pay, and what comes
   assert.equal(m.anyway + m.budgets.reduce((n, x) => n + x.limit, 0) + m.stays!, 60_000);
   assert.ok(m.budgets.every((x) => x.limit <= x.usual && x.limit % 100 === 0));
   assert.match(server.asked[0].steps[0].results[0].text, new RegExp(`^₹${Math.abs(m.stays!).toLocaleString('en-IN')} `));
+  // With no AI the same card is there, and the phone says its number.
+  const alone = (await ask('मेरे लिए जनवरी का प्लान बनाइए', ctxOf({ ledger: () => paid, ai: false, lang: 'hi-IN' }))).turn;
+  assert.ok(alone.by === 'phone' && alone.say.includes(Math.abs(m.stays!).toLocaleString('en-IN')) && alone.cards.some((c) => c.is === 'answer' && c.a.month));
 });
 
 test('a sum left to them goes back to be worked out', async () => {
   const { leaves } = await import('./check.ts');
   for (const say of ['दोन्हींची बेरीज सांगण्यासाठी रक्कम मोजावी लागेल.', 'I need the yearly return rate to estimate it.', 'नेमकी रक्कम ठरवायला मासिक खर्च माहीत असणे गरजेचे आहे.']) assert.ok(leaves(say), say);
   for (const say of ['You need to save ₹3,000 a month to reach it.', 'Rent has to be paid by the 5th.', 'लक्ष्य के लिए ₹3,000 जोड़ने होंगे।']) assert.ok(!leaves(say), say);
+});
+
+test('several payments in one breath are all added, with commas or without', async () => {
+  const { paymentsIn } = await import('./payments.ts');
+  for (const words of ['Chai 20 auto 80 and lunch 150', 'chai 20 auto 80 lunch 150', '20 chai 80 auto 150 lunch', 'चाय 20 ऑटो 80 और लंच 150', 'चहा 20 रिक्षा 80 आणि जेवण 150']) {
+    assert.deepEqual(paymentsIn(words, seedCategories, NOW)?.map((r) => [r.amount, r.categoryId]), [[20, 'food'], [80, 'travel'], [150, 'food']], words);
+  }
 });
 
 test('a request for private tags never reveals a name in a preview or on a card', async () => {
