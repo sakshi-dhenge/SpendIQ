@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Chat, Turn } from '../ai/agent/types.ts';
+import type { Card, Chat, Turn } from '../ai/agent/types.ts';
 import { now, sampleRestarted, useStore } from './store.ts';
 
 /** Android reads back at most 2 MB under one name, and a hundred answers are well under one. */
@@ -15,8 +15,14 @@ type Actions = {
   put(chat: string, turn: Turn): void;
   /** What was done in a turn was taken back, so it says so, and a picture of payments that are gone goes with it. */
   undone(undo: string): void;
+  /** They changed a card by hand, so it stays as they left it and the words say what it shows now. */
+  changed(turn: string, card: Card, say: string): void;
   clear(): /** Puts them back. */ () => void;
 };
+
+/** A card can be changed while the words for it are still on their way. */
+const early = new Map<string, { card: Card; say: string }>();
+const with_ = (t: Turn, { card, say }: { card: Card; say: string }): Turn => ({ ...t, say, cards: t.cards.map((c) => (c.id === card.id ? card : c)) });
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const lastAt = (c: Chat) => Date.parse(c.turns.at(-1)?.at ?? c.at);
@@ -42,7 +48,10 @@ export const useChats = create<Data & Actions>()(
     (set, get) => ({
       chats: [],
       sample: false,
-      put: (id, turn) => set((s) => {
+      put: (id, given) => set((s) => {
+        const hand = early.get(given.id);
+        early.clear();
+        const turn = hand && given.cards.some((c) => c.id === hand.card.id) ? with_(given, hand) : given;
         const was = s.chats.find((c) => c.id === id);
         const known = was?.turns.some((t) => t.id === turn.id);
         const turns = known ? was!.turns.map((t) => (t.id === turn.id ? turn : t)) : [...(was?.turns ?? []), turn];
@@ -55,6 +64,10 @@ export const useChats = create<Data & Actions>()(
         const did = (t: Turn) => t.cards.some((c) => c.is === 'done' && c.undo === undo);
         return { chats: s.chats.map((c) => (c.turns.some(did) ? { ...c, turns: c.turns.map((t) => (did(t) ? { ...t, cards: cards(t) } : t)) } : c)) };
       }),
+      changed: (id, card, say) => {
+        if (!get().chats.some((c) => c.turns.some((t) => t.id === id))) return void early.set(id, { card, say });
+        set((s) => ({ chats: s.chats.map((c) => (c.turns.some((t) => t.id === id) ? { ...c, turns: c.turns.map((t) => (t.id === id ? with_(t, { card, say }) : t)) } : c)) }));
+      },
       clear: () => {
         const { chats } = get();
         set({ chats: [] });

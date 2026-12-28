@@ -17,22 +17,35 @@ import { THICK } from './Figure.tsx';
 import { doTap } from './tap.ts';
 
 const MOST = 12;
+type Sum = Extract<Drawn, { as: 'sum' }>;
+export type SplitDrawn = Sum & { split: NonNullable<Sum['split']> };
 const MOVES = LinearTransition.springify().damping(20).stiffness(220);
 
 /** One bill between friends, as equal pieces: theirs first, then what comes back. The number of people can be put right here. */
-export function SplitCard({ split, id, still, lang }: { split: NonNullable<Extract<Drawn, { as: 'sum' }>['split']>; /** The one payment it is about, whose budget can get the rest back. */ id?: string; still: boolean; lang: Lang }) {
+export function SplitCard({ drawn, still, lang, onChange }: { drawn: SplitDrawn; still: boolean; lang: Lang; /** With another number of people, and her sentence for it. */ onChange: (drawn: SplitDrawn, say: string) => void }) {
+  const { split } = drawn;
+  /** The one payment it is about, whose budget can get the rest back. */
+  const id = drawn.ids.length === 1 ? drawn.ids[0] : undefined;
   const say = splitCopy[lang];
   const sheet = whereCopy[lang].sheet;
   const quiet = useReducedMotion() || still;
-  const [people, setPeople] = useState(split.people);
+  const [picked, setPicked] = useState<number>();
   const paid = useStore((s) => s.spends.find((x) => x.id === id));
   const budget = useStore((s) => s.categories.find((k) => k.id === paid?.categoryId));
   const { share } = useStore.getState();
   const { total, what } = split;
-  const each = Math.round((100 * total) / people) / 100;
   const on = split.on && longDate(new Date(split.on), lang);
-  const counted = (paid?.shared?.people ?? 1) > 1;
-  const set = (n: number) => { setPeople(n); if (counted && id) share(id, n); };
+  const people = picked ?? split.people;
+  /** Their budget counts just the share that this card shows. */
+  const counted = paid?.shared?.people === people;
+  const eachOf = (n: number) => Math.round((100 * total) / n) / 100;
+  const each = eachOf(people);
+  const set = (n: number) => {
+    setPicked(n);
+    if (counted && id) share(id, n);
+    const swap = (x: string) => x.replace(/\d+$/, String(n));
+    onChange({ ...drawn, value: eachOf(n), sum: swap(drawn.sum), working: swap(drawn.working), split: { ...split, people: n } }, say.says(eachOf(n), total, n, what, on || undefined));
+  };
   return (
     <Wide style={{ gap: 12 }}>
       <Panel style={{ paddingTop: 16 }}>

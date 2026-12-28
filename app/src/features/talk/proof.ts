@@ -19,7 +19,7 @@ export function idsIn(d: Drawn): string[] {
 const paymentsOf = (c: Card) => (c.is === 'look' ? (c.inside ? idsIn(c.inside) : idsIn(c.drawn)) : c.is === 'answer' ? c.a.whatIf?.is.payments.map((p) => p.id) ?? [] : []);
 
 /** `only` narrows it to the one card an amount in the words came from. */
-export function proofOf(turn: Pick<Turn, 'cards' | 'basis'>, only?: string): Proof {
+export function proofOf(turn: Pick<Turn, 'cards' | 'basis' | 'how'>, only?: string): Proof {
   const all = [...turn.cards, ...(turn.basis ?? [])];
   const cards = all.find((x) => x.id === only) ? all.filter((x) => x.id === only) : all;
   const answers = cards.flatMap((x) => (x.is === 'answer' ? [x.a] : []));
@@ -27,7 +27,8 @@ export function proofOf(turn: Pick<Turn, 'cards' | 'basis'>, only?: string): Pro
   return {
     payments: [...new Set(cards.flatMap(paymentsOf))],
     sums: answers.flatMap((a) => (a.sum ? [a.sum] : [])),
-    bank: answers.some((a) => a.here || a.sum),
+    // Which card to use is only a sentence, with nothing to draw.
+    bank: answers.some((a) => a.here || a.sum) || (cards === all && !!turn.how?.did.some((x) => x.from === 'bank')),
     pages: [...new Map(pages.map((x) => [x.url, x])).values()],
   };
 }

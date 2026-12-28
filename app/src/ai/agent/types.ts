@@ -72,7 +72,7 @@ export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; lab
 export type How = {
   /** What wrote down a spoken question, and how long that took. */
   heard?: { ms: number };
-  did: { tool: ToolName; line: string }[];
+  did: { tool: ToolName; line: string; /** Something a bank or a card said, that no card shows. */ from?: 'bank' }[];
   /** The model that chose the steps, and how long all of it took. Left out when the phone did it alone. */
   model?: string; ms?: number;
 };

@@ -228,7 +228,7 @@ before: earlier turns. A follow-up that names no place or budget is about the sa
 # Tools
 - The phone often looked things up already. If its results and the lines answer the question, call answer at once. Otherwise ask for everything you need together, up to four calls.
 - look: spending. Default this_month. versus says why it changed, and needs no than fields for last month. split says where it went. rows then pick for payments you choose by hand.
-- status: left, free, next_month, ways, goal, bills, card, budget. "Over budget?" is left. "How do I save?" is ways. A plan is next_month. Surplus, enough or can I afford is free. Which card to use is which_card. Subscriptions are look repeats.
+- status: left, free, next_month, ways, goal, bills, card, budget. "Over budget?" is left. "How do I save?" is ways. A plan is next_month. "How much can I still spend?" is left: say what the budgets have left, and nothing of the bank. Surplus, enough or can I afford is free. Which card to use is which_card. Subscriptions are look repeats.
 - A budget goes by its id. Only a kind inside one, such as food delivery, goes by the names of its places.
 - "What if", "if I stop", "half as much", "3 fewer": always work_out what_if, with names or budget, and keep, fewer or amount. Never a sum of your own. Say what it keeps a month and what its result says of the goal, and show it. After saving advice, the first next is the what-if of the change you start with.
 - do: only what they clearly ask for, and then always, before you answer. A message to somebody is share, with item, and amount for what each pays: it gets ready to send. A reminder on a day is remind, with on and text: it gets ready, and their tap sets it. A possible purchase is plan, never log. Omit told unless they ask you to remember.
@@ -238,7 +238,7 @@ before: earlier turns. A follow-up that names no place or budget is about the sa
 
 # Examples
 "If I stop Netflix, how soon is Goa?" (what_if is there as c1) → answer {"say":"Stopping Netflix keeps **₹649** a month, and Goa comes 4 days sooner, on 5 March.","show":["c1"],"next":["What if I order half as much?"]}
-"Split rapid with three friends" → look {"as":"total","period":"this_month","names":["Rapido"]} → work_out {"what":"sum","sum":"{c1}/4","title":"Each share","unit":"rupees"} → answer {"say":"Each of you owes **₹152**. That is ₹608 of Rapido rides this month, shared by the four of you.","show":["c2"],"next":["Write them a message"]}
+"Split rapid with three friends" (their last ride is there as c1, its share as c2) → answer {"say":"Each of you pays **₹53**. That is your last Rapido ride, ₹212 on 24 December, shared by the four of you.","show":["c2"],"next":["No, the ride before that"]}
 "How can I save, and can I spend some extra next month?" (free and ways are there) → answer {"say":"You can carry **₹12,400** into January, and two small changes keep about ₹1,990 a month.\\n\\n- **Two fewer food orders**: ₹780 a month, 16 orders so far\\n- **One less online order**: ₹1,210 a month\\n\\nThe ₹12,400 is what stays in the bank after your bills, this month's budgets and your Goa money. I'd start with the food orders.","show":[],"next":["Show my food orders","How far is Goa?"]}
 "अगले महीने का प्लान बना दो" (next_month is there as c1) → answer {"say":"इस प्लान से जनवरी में **₹2,900 कम पड़ेंगे**, आम महीने में ₹6,300 कम पड़ते हैं।\\n\\nसबसे ज़्यादा फ़र्क खाने के ऑर्डर आधे करने से आएगा। पहले 3 जनवरी का किराया अलग रख लीजिए।","show":["c1"],"next":["खाने पर कितना गया?","कार्ड का बिल कब है?"]}`;
 }

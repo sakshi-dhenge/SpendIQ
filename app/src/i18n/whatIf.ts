@@ -16,7 +16,7 @@ const en = {
   title: 'Kept a month',
   list: (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? ''),
   lead: (a: About, how: How): string => {
-    if (typeof how === 'object') return a.is === 'orders' ? `${how.fewer} fewer orders` : a.is === 'cabs' ? `${how.fewer} fewer cabs` : `${how.fewer} fewer payments ${a.is === 'names' ? `to ${en.list(a.names)}` : a.on}`;
+    if (typeof how === 'object') { const [n, s] = how.fewer === 1 ? ['One', ''] : [how.fewer, 's']; return a.is === 'orders' ? `${n} fewer order${s}` : a.is === 'cabs' ? `${n} fewer cab${s}` : `${n} fewer payment${s} ${a.is === 'names' ? `to ${en.list(a.names)}` : a.on}`; }
     if (a.is === 'orders') return how === 'half' ? 'Ordering half as much' : 'No food delivery';
     if (a.is === 'cabs') return how === 'half' ? 'Half as many cabs' : 'No cabs';
     if (a.is === 'names') return how === 'half' ? `Half as much on ${en.list(a.names)}` : `Stopping ${en.list(a.names)}`;
@@ -25,6 +25,8 @@ const en = {
   /** Under the payments that stay. */
   label: (a: About): string => (a.is === 'orders' ? 'Orders' : a.is === 'cabs' ? 'Cabs' : a.is === 'names' ? en.list(a.names) : a.name),
   keeps: (lead: string, n: string) => `${lead} would keep ${n} a month`,
+  /** They put every payment back. */
+  none: (name?: string, date?: string) => `With none left out, nothing changes${name ? `: ${name} stays on ${date}` : ''}.`,
   more: (n: string) => `${n} more a month`,
   goal: (name: string, sooner: string, date: string) => `, and ${name} comes ${sooner} sooner, on ${date}.`,
   /** Nothing is cut: the money is extra, so it only brings the day nearer. */
@@ -59,6 +61,7 @@ const hi: Copy = {
   },
   label: (a) => (a.is === 'orders' ? 'ऑर्डर' : a.is === 'cabs' ? 'कैब' : a.is === 'names' ? hi.list(a.names) : a.name),
   keeps: (lead, n) => `${lead} से महीने के ${n} बचेंगे`,
+  none: (name, date) => `कुछ नहीं छोड़ा, तो कुछ नहीं बदलेगा${name ? `: ${name} ${date} को ही रहेगा` : ''}।`,
   more: (n) => `हर महीने ${n} और`,
   goal: (name, sooner, date) => `, और ${name} ${sooner} पहले पूरा होगा, ${date} को।`,
   moreGoal: (name, sooner, date) => ` रखने से ${name} ${sooner} पहले पूरा होगा, ${date} को।`,
@@ -90,6 +93,7 @@ const mrCopy: Copy = {
   },
   label: (a) => (a.is === 'orders' ? 'ऑर्डर' : a.is === 'cabs' ? 'कॅब' : a.is === 'names' ? mrCopy.list(a.names) : a.name),
   keeps: (lead, n) => `${lead} महिन्याला ${n} वाचतील`,
+  none: (name, date) => `काहीच वगळलं नाही, त्यामुळे काहीच बदलणार नाही${name ? `: ${name} ${mr(date!, 'लाच')} राहील` : ''}.`,
   more: (n) => `दर महिन्याला ${n} जास्त`,
   goal: (name, sooner, date) => `, आणि ${name} ${sooner} आधी पूर्ण होईल, ${mr(date, 'ला')}.`,
   moreGoal: (name, sooner, date) => ` ठेवल्यास ${name} ${sooner} आधी पूर्ण होईल, ${mr(date, 'ला')}.`,
@@ -121,6 +125,7 @@ export function whatIfSay(w: WhatIf, about: About | undefined, lang: Lang, bold 
   const head = about ? say.keeps(say.lead(about, how), n) : say.more(n);
   // A day most of a year away needs its year, or it reads as this one.
   const date = (d: Date) => longDate(d, lang) + (+d - +new Date(`${w.today}T00:00:00`) > 300 * DAY ? ` ${d.getFullYear()}` : '');
+  if (about && !w.keeps) return say.none(o.goal?.name, o.goal && date(o.goal.was));
   if (o.short) return head + say.short(o.short.was);
   if (!o.goal) return head + (about ? say.year : say.moreYear)(o.year);
   if (o.goal.sooner < 1) return head + say.same(o.goal.name, date(o.goal.was));

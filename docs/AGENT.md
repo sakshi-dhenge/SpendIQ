@@ -56,6 +56,10 @@ question clearly wants, and `nearest` for the closest thing it has. With the AI 
 take one round. With no network, or when Sarvam is slow, it is the answer. A sentence with amounts of its own never gets a nearest answer,
 and a question about what something means gets an honest no.
 
+A short second question is read against the card before it (`followUps.ts`): the same bill for five people, the ride before that, another
+shop for the same card question, or an amount that was heard wrong. A card they change by hand keeps the change, its sentence is written
+again on the phone, and `refresh` hands both to the next question.
+
 ## When nobody asked
 
 What is worth noticing is decided on the phone, by `brain/`, without a model. A tapped notification or a row of "Good to know" opens the

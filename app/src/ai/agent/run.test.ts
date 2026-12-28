@@ -532,3 +532,122 @@ test('a card the phone is sure of is there while her words are on their way, and
   await agentFor(ctxOf())('hmm zigzag, any surplus thing?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
   assert.deepEqual(early, []);
 });
+
+test('"undo that" takes back the newest thing, said or tapped, and never on a "do not" or a "how"', async () => {
+  const { useDid } = await import('../../state/did.ts');
+  const { saysUndo } = await import('./payments.ts');
+  for (const words of ['Undo that', 'can you undo that', 'इसे हटा दो', 'wapas le lo']) assert.ok(saysUndo(words), words);
+  for (const words of ['Do not undo that', 'don’t undo that', 'How do I undo that', 'इसे मत हटाओ', 'हे काढू नको']) assert.ok(!saysUndo(words), words);
+  const ctx = ctxOf({ ledger: undefined, now: undefined });
+  const wait = () => new Promise((go) => setTimeout(go, 3));
+  const had = useStore.getState().spends.length;
+  await ask('auto ke 60 diye', ctx);
+  await wait();
+  const { turn } = await ask('I want to spend 900 on shoes', ctx);
+  const plan = turn.cards.flatMap((c) => (c.is === 'answer' && c.a.plan ? [c.a.plan] : []))[0];
+  assert.ok(plan.steps.length);
+  await wait();
+  const did = useDid.getState().doIt('shopping', plan.steps);
+  assert.equal((await ask('undo that', ctx)).turn.cards.length, 0);
+  assert.ok(useDid.getState().log.find((d) => d.id === did)!.undone, 'the plan was the last thing they did');
+  assert.equal(useStore.getState().spends.length, had + 1, 'the auto is still there');
+  await ask('undo that', ctx);
+  assert.equal(useStore.getState().spends.length, had);
+});
+
+test('"add auto 60" is added at once, and a goal, a wish or a later day is not', async () => {
+  const { paymentIn } = await import('./payments.ts');
+  for (const words of ['add auto 60', 'log lunch 60', 'please add auto 60', 'ऑटो 60 जोड़ दो', 'auto 60 add karo', 'रिक्षा ६० टाक']) assert.equal(paymentIn(words, seedCategories, NOW)?.amount, 60, words);
+  for (const words of ['add 5000 to my goal', 'add shoes 1200 to my wishlist', 'add dinner 1200 on 31', 'add 500 to my food budget']) assert.equal(paymentIn(words, seedCategories, NOW), undefined, words);
+});
+
+const splitOf = (t: Turn) => t.cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.drawn.split ? [{ ...c.drawn.split, each: c.drawn.value }] : []))[0];
+test('a bill on the screen is shared again with one thing changed', async () => {
+  const ctx = ctxOf({ ai: false });
+  const after = async (heard: string) => splitOf((await ask(heard, ctx)).turn);
+  assert.deepEqual(await after('Split my last Rapido with 3 friends').then((x) => [x.total, x.people, x.what]), [187, 4, 'Rapido']);
+  assert.deepEqual(await after('make it 5 people').then((x) => [x.total, x.people, x.what]), [187, 5, 'Rapido']);
+  assert.deepEqual(await after('no, the ride before that').then((x) => [x.total, x.people]), [300, 5]);
+  assert.deepEqual(await after('we also paid 90 for parking').then((x) => [x.total, x.people, x.each, x.what]), [390, 5, 78, 'Rapido']);
+  assert.deepEqual(await after('4 लोग थे').then((x) => [x.total, x.people]), [390, 4]);
+  assert.deepEqual(await after('Split 1200 between 3 of us').then((x) => [x.total, x.people, x.what]), [1200, 3, undefined], 'a new bill is a new bill');
+  assert.equal(await after('add auto 60'), undefined);
+});
+
+test('"and for Swiggy?" asks again what was asked before it', async () => {
+  const ctx = ctxOf();
+  server.replies = [says('UPI is as good for Amazon.'), says('UPI is as good for Swiggy.'), says('UPI is as good for Uber too.')];
+  await ask('Which card should I use on Amazon?', ctx);
+  const { turn } = await ask('And for Swiggy?', ctx);
+  assert.deepEqual(server.asked[1].steps[0].calls.map((c) => [c.name, (c.args as { of: string }).of, (c.args as { place: string }).place]), [['status', 'which_card', 'Swiggy']]);
+  assert.ok(proofOf(turn).bank, 'it rests on their own cards');
+  await ask('और Uber के लिए?', ctx);
+  assert.equal((server.asked[2].steps[0].calls[0].args as { of: string }).of, 'which_card');
+});
+
+test('what they can still spend is what the budgets have left, in every language', async () => {
+  for (const words of ['How much can I still spend this month after bills?', 'इस महीने मैं और कितना खर्च कर सकता हूँ?', 'या महिन्यात मी अजून किती खर्च करू शकतो?', 'is mahine kitna kharch kar sakta hu']) {
+    Object.assign(server, { asked: [], replies: [says('Your budgets have some left.')] });
+    await ask(words);
+    assert.deepEqual(server.asked[0].steps[0].calls.map((c) => (c.args as { of: string }).of), ['left'], words);
+  }
+});
+
+test('saving every month with no rate counts only what goes in, and looks at the goal they named', async () => {
+  server.replies = [says('You would put in ₹72,000.')];
+  await ask('If I invest ₹2000 every month for 3 years how much will I put in and is that enough for my Goa trip?');
+  const [sip, goal] = server.asked[0].steps[0].calls;
+  assert.deepEqual([(sip.args as { what: string }).what, (goal.args as { of: string }).of], ['monthly_saving', 'goal']);
+  server.replies = [says('A SIP puts a fixed amount in a fund every month.')];
+  const { turn } = await ask('What is SIP in simple words?');
+  assert.deepEqual([turn.basis, proofOf(turn).bank], [undefined, false], 'a meaning rests on nothing of theirs');
+});
+
+test('an amount heard wrong is put right on the payment itself', async () => {
+  const ctx = ctxOf({ ledger: undefined, now: undefined });
+  await ask('chai 20 aur auto 60', ctx);
+  const { turn } = await ask('nahi, auto 80 tha', ctx);
+  const [auto, tea] = [useStore.getState().spends.find((x) => x.amount === 80 && x.source === 'manual'), useStore.getState().spends.find((x) => x.amount === 20 && x.source === 'manual')];
+  assert.ok(auto && tea && turn.cards.some((c) => c.is === 'done' && c.undo));
+  await ask('undo that', ctx);
+  assert.equal(useStore.getState().spends.find((x) => x.id === auto.id)?.amount, 60);
+  await ask('undo that', ctx);
+  assert.ok(!useStore.getState().spends.some((x) => x.id === tea.id));
+});
+
+test('a card changed by hand keeps the change, says it, and is what the next question is about', async () => {
+  const { useChats } = await import('../../state/chats.ts');
+  const { refresh } = await import('./context.ts');
+  const { tried, keptWith } = await import('../../core/whatIf.ts');
+  const ctx = ctxOf({ ai: false });
+  const { turn } = await ask('What if I order half as much?', ctx);
+  useChats.getState().put('hand', turn);
+  const card = turn.cards.find((c) => c.is === 'answer' && c.a.whatIf)!;
+  assert.ok(card.is === 'answer' && card.a.whatIf?.about);
+  const w = card.a.whatIf.is;
+  const none = tried(w, []);
+  assert.deepEqual([none.keeps, tried(none, w.out)], [0, w], 'back to what was asked is what was said');
+  assert.equal(tried(none, w.payments.map((p) => p.id)).keeps, keptWith(w, w.payments.map((p) => p.id)));
+  useChats.getState().changed(turn.id, { ...card, a: { ...card.a, whatIf: { ...card.a.whatIf, is: none } } }, 'With none left out, nothing changes.');
+  refresh(ctx.talk, useChats.getState().chats.find((c) => c.id === 'hand')!.turns);
+  assert.equal(ctx.talk.turns.at(-1)!.say, 'With none left out, nothing changes.');
+  // Changed while her words were still on their way.
+  useChats.getState().changed('t-late', card, 'Mine.');
+  useChats.getState().put('late', { ...turn, id: 't-late' });
+  assert.equal(useChats.getState().chats.find((c) => c.id === 'late')!.turns[0].say, 'Mine.');
+});
+
+test('"how do I stop Netflix" leads to its own way out, and whether to stop it stays a question', async () => {
+  const netflix = ['09', '10', '11', '12'].map((m, i) => pay(`n${i}`, '09', 'Netflix', 649, { at: `2026-${m}-09T07:39:00`, categoryId: 'other' }));
+  const ledger = () => ({ ...l, spends: [...l.spends.filter((s) => !/netflix/i.test(s.merchant)), ...netflix] }) as World;
+  for (const words of ['How do I stop Netflix?', 'Netflix कैसे बंद करूँ?', 'नेटफ्लिक्स बंद कर दो', 'Netflix band kaise karu']) {
+    const { turn } = await ask(words, ctxOf({ ai: false, ledger }));
+    const [card] = turn.cards;
+    assert.ok(card?.is === 'answer' && card.a.open?.startsWith('/repeats?of='), words);
+    assert.match(turn.say, /649/);
+  }
+  for (const words of ['Should I stop Netflix?', 'What if I stop Netflix?']) {
+    const { turn } = await ask(words, ctxOf({ ai: false, ledger }));
+    assert.ok(!turn.cards.some((c) => c.is === 'answer' && c.a.open?.startsWith('/repeats?of=')), words);
+  }
+});

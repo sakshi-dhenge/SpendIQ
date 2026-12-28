@@ -192,8 +192,25 @@ holds the reasons.
   counts now too.
 - **An answer should finish the job.** "Split my last Uber ride" gave a number, and the rest was left to them. Its card now has the
   people to change, the message to send, and one switch that counts only their share, so the budget gets the rest back.
+- **"Do not undo that" was an undo.** So was "how do I undo that?". Anything that changes money at a word needs its refusals and
+  its questions as tests, beside its commands.
+- **Undo means the newest thing, however it was done.** They logged a ride, tapped "Set it aside" on a plan, and "undo that" took
+  the ride. What was said and what was tapped are now compared by when they happened.
+- **A card changed by hand has to change her sentence.** The card said ₹80 each and the words above it ₹60, and after reopening the
+  card had forgotten too. The change is kept with the answer, the words are written again, and the next question starts from it.
+- **A short second question leans on the card before it.** "Make it five", "we also paid 90 for parking", "no, the ride before
+  that", "and for Swiggy?" and "no, the auto was 80" name almost nothing. `ai/agent/followUps.ts` reads them against that card.
+- **"How much can I still spend?" had two answers.** English gave what the budgets had left and Hindi what was spare in the bank.
+  One question has to lead to one number in every language, so each is tested in all three.
+- **When the model may call a tool only one way, the phone has to follow the same rule.** The phone sent a SIP without a rate, which
+  the server refuses, and the question failed without a word. Every conversation test now puts what the phone sends through the
+  server's own rules.
+- **Say where an answer comes from, and only that.** "What is a SIP?" claimed to come from their bank, because the phone had looked
+  something up in case.
 
 ## Machines and phones
+
+- `expo lint` installs ESLint and changes `package.json` when it isn't set up. Don't run it here.
 
 - Two of us merge to `main`. Fetch it before starting something large, and merge it before pushing.
 - Keep scripts, seeds and pictures out of `/tmp`. A restart deleted all of ours.

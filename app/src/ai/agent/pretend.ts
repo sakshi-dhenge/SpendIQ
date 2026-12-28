@@ -1,6 +1,8 @@
+import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import type { Final, Found, Reply, Request, Turn, Working } from './types.ts';
 import type { ShopJob, ShopResult } from '../../core/shopping.ts';
+import { argsProblem } from './tools.ts';
 
 /** For the tests: a phone with nothing native in it, and a server that answers what a test tells it to. */
 export const server = {
@@ -32,5 +34,7 @@ export const says = (say: string, show: string[] = [], more: Partial<Final> = {}
 export async function watch(ask: (on: { working(w: Working): void; show(t: Turn): void }, signal: AbortSignal) => Promise<Turn | undefined>, signal = new AbortController().signal) {
   const [shown, working]: [Turn[], string[]] = [[], []];
   const turn = await ask({ working: (w) => working.push(w.line), show: (t) => shown.push(t) }, signal);
+  // What the phone looked up itself goes along with the question, and the server refuses all of it when one call isn't its own shape.
+  for (const c of server.asked[0]?.steps[0]?.calls ?? []) assert.equal(argsProblem(c.name, c.args), undefined, `${c.name} ${JSON.stringify(c.args)}`);
   return { turn: turn!, shown, working };
 }

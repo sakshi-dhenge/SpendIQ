@@ -8,6 +8,7 @@ import { everyone, newNames, tagOf, type Names } from '../names.ts';
 import type { Month } from '../outbound.ts';
 import { firstRupees } from './numbers.ts';
 import type { Card, Ran, Result, Source, Turn } from './types.ts';
+import { plainOf } from './words.ts';
 
 /** Everything the tools read: the payments, and what is planned, paused and known. */
 export type World = Ledger & { watches: Watch[] };
@@ -46,6 +47,18 @@ export function newTalk(turns: Turn[] = []): Talk {
   if (last.length) talk.last = { looks: last };
   return talk;
 }
+/** What they changed or took back on a card since is what the next question is about. */
+export function refresh(talk: Talk, turns: Turn[]) {
+  talk.turns = talk.turns.map((t) => {
+    const now = turns.find((x) => x.id === t.id);
+    if (!now || now === t) return t;
+    const changed = now.cards.filter((c) => !t.cards.includes(c));
+    const saw = talk.saw.get(t.id);
+    if (saw && now.say !== t.say) talk.saw.set(t.id, saw.map((r) => (changed.some((c) => c.id === r.id) ? { id: r.id, text: plainOf(now.say) } : r)));
+    changed.forEach((c) => keep(talk, c));
+    return now;
+  });
+}
 export const nextId = (talk: Talk) => `c${++talk.count}`;
 
 /** The one number a card stands for, when it has one that may be used in a sum. */
@@ -82,6 +95,8 @@ export type ToolCtx = {
   clip?: { uri: string; levels: readonly number[] };
   /** Changes made in this turn, so the same one isn't made twice. */
   done: Set<string>;
+  /** A bill that is on a card already, shared again: what it was for. */
+  shares?: { what?: string; on?: string };
 };
 
 /** What a tool gives the loop. `text` isn't masked yet. */

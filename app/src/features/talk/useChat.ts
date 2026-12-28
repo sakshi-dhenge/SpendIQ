@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { agentFor, newTalk, noticedNow, openerFor, openWith, spokenOf } from '../../ai/agent/run.ts';
+import { agentFor, newTalk, noticedNow, openerFor, openWith, refresh, spokenOf } from '../../ai/agent/run.ts';
 import type { Turn, Working } from '../../ai/agent/types.ts';
 import { hear } from '../../ai/talk.ts';
 import { replyLang } from '../../core/replyLang.ts';
@@ -60,6 +60,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const talk = useRef<{ chat: string; talk: ReturnType<typeof newTalk> }>(undefined);
   const talkOf = () => {
     if (talk.current?.chat !== chat) talk.current = { chat, talk: newTalk(turns) };
+    refresh(talk.current!.talk, useChats.getState().chats.find((c) => c.id === chat)?.turns ?? NONE);
     return talk.current!.talk;
   };
   const ear = useListen((o) => {

@@ -1,9 +1,10 @@
-import { exactly, rupees } from '../../../core/format.ts';
+import { exactly, longDate, rupees } from '../../../core/format.ts';
 import { goalState, hasGoal } from '../../../core/money.ts';
 import { bookOf } from '../../../core/book.ts';
 import { draw, plainNumber, type Drawn, type Look } from '../../../core/screen.ts';
 import { asksSplit, blocksIn, folded, numbersIn, sharesOut, workOut, written } from '../../../core/sum.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
+import { splitCopy } from '../../../i18n/split.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { isKnown } from '../numbers.ts';
 import { depositAfter, emiFor, monthsFor, owedOn, payEarly, priceAfter, savedAfter } from '../sums.ts';
@@ -29,10 +30,11 @@ const unsaid = (n: number, what: string) => failed(`${what} ${n} is in no result
 /** A bill shared with friends has a card of its own. Any other division is only a number. */
 function splitFor(a: WorkArgs, sum: string, value: number, ids: string[], names: string[] | undefined, ctx: ToolCtx): Pick<Extract<Drawn, { as: 'sum' }>, 'split'> {
   const blocks = a.unit === 'rupees' ? blocksIn(sum) : undefined;
-  if (blocks?.lit !== 1 || blocks.all > 12 || !asksSplit(`${ctx.heard} ${ctx.earlier}`)) return {};
+  if (blocks?.lit !== 1 || blocks.all > 12 || !(ctx.shares || asksSplit(`${ctx.heard} ${ctx.earlier}`))) return {};
   const e = ids.length === 1 ? bookOf(ctx.l.spends).byId.get(ids[0]) : undefined;
-  const what = e?.name ?? names?.join(', ');
-  return { split: { people: blocks.all, total: Math.round(value * blocks.all * 100) / 100, ...(what && { what }), ...(e && { on: e.s.at }) } };
+  const what = e?.name ?? names?.join(', ') ?? ctx.shares?.what;
+  const on = e?.s.at ?? ctx.shares?.on;
+  return { split: { people: blocks.all, total: Math.round(value * blocks.all * 100) / 100, ...(what && { what }), ...(on && { on }) } };
 }
 
 function card(a: WorkArgs, value: number, working: string, text: string[], ctx: ToolCtx, from?: { sum: string; drawn?: Drawn }): Made {
@@ -42,10 +44,11 @@ function card(a: WorkArgs, value: number, working: string, text: string[], ctx: 
   const ids = list?.as === 'list' ? list.ids : [];
   const of = one?.of ?? { period: 'this_month' as const };
   const look: Look = { as: 'sum', ...(one && { of }), sum: from?.sum ?? String(Math.round(value)), title: a.title, ...unit };
-  const drawn: Drawn = { as: 'sum', of, sum: look.sum, title: a.title, ...unit, value, working, amount: one?.amount ?? 0, count: ids.length, ids, ...splitFor(a, look.sum, value, ids, of.names, ctx) };
+  const { split } = splitFor(a, look.sum, value, ids, of.names, ctx);
+  const drawn: Drawn = { as: 'sum', of, sum: look.sum, title: a.title, ...unit, value, working, amount: one?.amount ?? 0, count: ids.length, ids, ...(split && { split }) };
   const inside = one?.as === 'list' ? one : insideOf(drawn, ctx);
   const shown = a.unit === 'rupees' ? (sharesOut(look.sum, value) ? exactly(value) : rupees(value)) : `${Math.round(value * 10) / 10}${a.unit === 'percent' ? '%' : ''}`;
-  return { text: [`${shown}: ${a.title}. ${text[0] ?? working}.`, ...text.slice(1)].join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: `${a.title} **${shown}**${ctx.lang === 'hi-IN' ? '।' : '.'} ${working}` };
+  return { text: [`${shown}: ${a.title}. ${text[0] ?? working}.`, ...text.slice(1)].join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: split ? splitCopy[ctx.lang].says(value, split.total, split.people, split.what, split.on && longDate(new Date(split.on), ctx.lang)) : `${a.title} **${shown}**${ctx.lang === 'hi-IN' ? '।' : '.'} ${working}` };
 }
 
 function sum(a: WorkArgs, ctx: ToolCtx): Made {
@@ -57,11 +60,18 @@ function sum(a: WorkArgs, ctx: ToolCtx): Made {
   const loose = numbersIn(asked).find((n) => !counts(n, known) && !isSaid(n, known));
   if (loose !== undefined) return unsaid(loose, 'The number');
   const plain = folded(asked);
-  const value = workOut(plain, (s) => talk.values.get(s));
+  /** A payment they count only their part of was still paid whole, and the whole is what friends share. */
+  const valueOf = (s: string) => {
+    const c = talk.cards.get(s);
+    const [id, more] = c?.is === 'look' && c.drawn.as === 'list' ? c.drawn.ids : [];
+    const shared = id && !more && blocksIn(plain)?.lit === 1 ? bookOf(ctx.l.spends).byId.get(id)?.s.shared : undefined;
+    return shared ? shared.paid : talk.values.get(s);
+  };
+  const value = workOut(plain, valueOf);
   if (value === undefined) return failed(`${a.sum} can't be worked out, or comes to nothing or less. Use + - * / ( ), numbers and {c1}. When one side is smaller, turn it around and say which is more.`);
   const amount = (s: string) => {
     const c = talk.cards.get(s);
-    return c?.is === 'look' && ((c.drawn.as === 'sum' && c.drawn.unit) || ('show' in c.drawn && c.drawn.show === 'times')) ? String(talk.values.get(s)) : rupees(talk.values.get(s)!);
+    return c?.is === 'look' && ((c.drawn.as === 'sum' && c.drawn.unit) || ('show' in c.drawn && c.drawn.show === 'times')) ? String(talk.values.get(s)) : rupees(valueOf(s)!);
   };
   const lead = refs.length === 1 ? talk.cards.get(refs[0]) : undefined;
   return card(a, value, written(plain, amount, plainNumber), [], ctx, { sum: plain, ...(lead?.is === 'look' && { drawn: lead.drawn }) });

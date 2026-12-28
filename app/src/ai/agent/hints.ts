@@ -7,6 +7,7 @@ import { dayIn, digits, spelled } from '../../core/when.ts';
 import { setsAside } from '../../services/paid.ts';
 import { ASKS, isLimit } from './payments.ts';
 import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
+import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
 import { agentCopy } from '../../i18n/agent.ts';
 import type { Lang } from '../../core/types.ts';
@@ -69,6 +70,7 @@ export const plansOne = (screen: Screen, heard: string, now: Date): boolean =>
   !!planIn(screen, heard) && !ASKS.test(heard) && heard.trim().split(/\s+/).length <= LONGEST_PLAN && saidPrices(dayIn(digits(heard), now).rest).length === 1;
 
 export const readStatus = (of: StatusArgs['of'], place?: string): Read => { const args = { of, ...(place && { place }) }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
+const readBudget = (budget: string): Read => { const args = { of: 'budget' as const, budget }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
 const seen = (args: LookArgs): Read => ({ name: 'look', args, run: (ctx) => look.run(args as never, ctx) });
 
 /** Looks that name only what they have really paid or budgeted. "Over" is not a shop. */
@@ -130,13 +132,13 @@ function monthlyIn(heard: string, lang: Lang): Read[] | undefined {
   const said = saidPrices(heard).filter((n) => n >= 100);
   const rate = t.match(/(\d+(?:\.\d+)?)\s*(?:%|percent|per ?cent|टक्के|प्रतिशत|फीसदी)/i)?.[1];
   if (said.length !== 1 || !months || months > 600) return undefined;
-  const args = { what: 'sip' as const, amount: said[0], months, ...(rate && { rate: Number(rate) }), title: rate ? agentCopy[lang].grows : agentCopy[lang].puts, unit: 'rupees' as const };
+  const args = { what: rate ? 'sip' as const : 'monthly_saving' as const, amount: said[0], months, ...(rate && { rate: Number(rate) }), title: rate ? agentCopy[lang].grows : agentCopy[lang].puts, unit: 'rupees' as const };
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
 }
 /** Where this month will end, and not a plan for it. */
 const LANDS = /\b(?:land|end up|forecast|predict\w*|on pace)\b|\bby (?:the )?(?:month ?end|end of (?:the |this )?month)\b|(?:महीने|महिन्या\S*) \S*(?:आखिर|अंत|शेवट|अखेर)\S* (?:तक|पर्यंत)/i;
 /** What a word or its meaning is, or which kind of investment is better: nothing of theirs answers it. */
-const MEANING = /\b(?:what (?:is|are|does)|explain|meaning|matlab|kya (?:hai|hota|hoti))\b.*\b(?:sip|fd|rd|ppf|epf|nps|emi|etf|gst|mutual funds?|index funds?|inflation|credit score|cibil|compound\w*|interest|insurance|repo)\b|\b(?:sip|fd|rd|ppf|nps|emi|cibil|mutual funds?)\b.*\b(?:matlab|kya (?:hai|hota|hoti)|mhanje|better|or|vs)\b|(?:मतलब|म्हणजे|क्या (?:है|होता|होती))/i;
+export const MEANING = /\b(?:what (?:is|are|does)|explain|meaning|matlab|kya (?:hai|hota|hoti))\b.*\b(?:sip|fd|rd|ppf|epf|nps|emi|etf|gst|mutual funds?|index funds?|inflation|credit score|cibil|compound\w*|interest|insurance|repo)\b|\b(?:sip|fd|rd|ppf|nps|emi|cibil|mutual funds?)\b.*\b(?:matlab|kya (?:hai|hota|hoti)|mhanje|better|or|vs)\b|(?:मतलब|म्हणजे|क्या (?:है|होता|होती))/i;
 /** "What if I order half as much?" is a sum of the phone's, whatever else the words could be read as. */
 function whatIfRead(heard: string, l: World, lang: Lang): Read[] | undefined {
   const change = whatIfIn(heard, l);
@@ -144,12 +146,16 @@ function whatIfRead(heard: string, l: World, lang: Lang): Read[] | undefined {
   const args = { what: 'what_if' as const, ...change, title: whatIfCopy[lang].title, unit: 'rupees' as const };
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
 }
+/** What the budgets still allow this month. What is spare in the bank after them is another question. */
+const STILL = /\bhow much (?:more |else |money )?(?:can|could|may|should) (?:i|we) (?:still |safely )?spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
 const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g[eo]t)\b|\bagar\b.*\b(?:kharch|kharid|khareed|lu|loon|le liya)\b|अगर.*(?:खर्च|खरीद|लूँ|लूं|ले लि)|जर.*(?:खर्च|घेत|विकत)/i;
 /** What a question plainly wants, whoever answers it. */
-export function plainly(heard: string, screen: Screen, l: World, lang: Lang): Read[] | undefined {
+export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
   const change = whatIfRead(heard, l, lang);
   if (change) return change;
+  const stop = stopIn(heard, l, now);
+  if (stop) return [stop];
   const sums = splitIn(heard, screen, l, lang) ?? monthlyIn(heard, lang);
   if (sums) return sums;
   // "What if I spent 800 on shoes?" asks what it would leave, and the plan says so without changing anything.
@@ -157,7 +163,9 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang): Re
   const budget = guessCategory(heard, l.categories);
   if (price && !more && budget && IF_BOUGHT.test(t) && !KEEPS.test(t)) return [acts({ what: 'plan', amount: price, budget })];
   if (LANDS.test(t) && !/\bplan\b|\blast\b|\bsave\b/i.test(t) && (!BUDGET.test(t) || /\bover\b|\bcross\b|\bexceed\b/i.test(t)) && !saidPrices(heard).length) return [seen({ as: 'forecast', period: 'this_month' })];
-  if (CARD.test(t) && WHICH.test(t)) return [readStatus('which_card', brandIn(heard))];
+  const card = (x: string) => CARD.test(x) && WHICH.test(x);
+  if (card(t) || card(before)) return [readStatus('which_card', brandIn(heard))];
+  if (STILL.test(t) && !NEXT.test(t) && !brandIn(heard) && !price) return [budget ? readBudget(budget) : readStatus('left')];
   if (/\bsubscri\w*|सब्सक्रि|सबस्क्रि/i.test(t) && !brandIn(heard) && !SAVE.test(t)) return [seen({ as: 'repeats', period: 'this_month' })];
   return undefined;
 }
@@ -165,8 +173,11 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang): Re
 export const nearest = (heard: string, screen: Screen, l: World, now: Date, lang: Lang): Read[] =>
   (MEANING.test(heard) || saidPrices(heard).length ? [] : hintsFor(heard, screen, false, l, now, lang).filter(onlyReads).slice(0, 1).map(({ guess: _, ...x }) => x));
 
+/** They speak of the goal, by the word or by its own name. */
+const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) && (GOAL.test(t) || l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w)));
+
 /** `screen` is the phone's own reading, `sure` or not. */
-export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World, now: Date, lang: Lang): Read[] {
+export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World, now: Date, lang: Lang, before = ''): Read[] {
   const t = `${heard} ${spelled(heard)}`;
   const change = whatIfRead(heard, l, lang);
   if (change) return change;
@@ -174,10 +185,13 @@ export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World,
   if (BUY.test(t) && !sure) return [];
   // Something to do that wasn't read for sure is the model's to do, and looking around first only slows it.
   if (!sure && screen.looks.some((x) => x.as === 'route' && CHANGES.includes(x.route.kind))) return [];
-  const plain = plainly(heard, screen, l, lang);
-  if (plain?.some((x) => x.name === 'work_out' || ('as' in x.args && x.args.as === 'forecast'))) return plain;
+  const plain = plainly(heard, screen, l, lang, now, before);
+  if (stopIn(heard, l, now)) return plain!;
+  if (before && plain?.some((x) => 'of' in x.args && x.args.of === 'which_card')) return plain;
+  if (plain && (STILL.test(t) || plain.some((x) => 'as' in x.args && x.args.as === 'forecast'))) return plain;
+  if (plain?.some((x) => x.name === 'work_out')) return aimsAt(t, heard, l) && plain.some((x) => 'months' in x.args) ? [...plain, { ...readStatus('goal'), guess: true }] : plain;
   const plan = !setsAside(heard) && planIn(screen, heard);
-  const goal = hasGoal(l.goal) && (GOAL.test(t) || PUT.test(t) || l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w)));
+  const goal = aimsAt(t, heard, l) || (hasGoal(l.goal) && PUT.test(t));
   const delivery = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.kind === 'food_app' && e.paid ? [e.name] : [])))].slice(0, 4);
   const time = TIME.test(t);
   const looks = trusted(screen, l) && !time ? screen.looks.filter(spending) : [];

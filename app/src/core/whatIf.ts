@@ -30,6 +30,8 @@ export type WhatIf = {
   each: number;
   /** Rupees kept a month. */
   keeps: number;
+  /** As it was asked, once they have chosen other payments by hand. Every other choice is counted from it. */
+  first?: { change: Change; out: string[]; keeps: number };
   /** The one budget all of it is in, what a usual month takes of that budget, and its limit now. */
   budget?: { id: string; usual: number; was: number };
   /** "2027-01": the month a new limit would start with. */
@@ -112,11 +114,18 @@ export function keptWith(w: WhatIf, out: readonly string[]): number {
   const chosen = new Set(out);
   const of = (ids: Set<string>) => sum(w.payments.filter((p) => ids.has(p.id)).map((p) => p.amount));
   const all = sum(w.payments.map((p) => p.amount));
-  const first = new Set(w.out);
-  if (chosen.size === first.size && w.out.every((id) => chosen.has(id))) return w.keeps;
+  const asked = w.first ?? w;
+  const first = new Set(asked.out);
+  if (chosen.size === first.size && asked.out.every((id) => chosen.has(id))) return asked.keeps;
   if (!chosen.size || !all) return 0;
   if (w.payments.every((p) => chosen.has(p.id))) return w.usual;
-  return Math.max(0, Math.min(w.usual, Math.round(w.keeps + (w.usual / all) * (of(chosen) - of(first)))));
+  return Math.max(0, Math.min(w.usual, Math.round(asked.keeps + (w.usual / all) * (of(chosen) - of(first)))));
+}
+/** The same question with the payments they chose by hand left out, so that the words can say what the card shows. */
+export function tried(w: WhatIf, out: string[]): WhatIf {
+  const first = w.first ?? { change: w.change, out: w.out, keeps: w.keeps };
+  if (out.length === first.out.length && first.out.every((id) => out.includes(id))) { const { first: _, ...rest } = w; return { ...rest, ...first }; }
+  return { ...w, out, keeps: keptWith(w, out), change: out.length === w.payments.length ? { keep: 'none' } : { fewer: out.length }, first };
 }
 
 export type Outcome = {

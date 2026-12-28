@@ -14,8 +14,14 @@ const spoken = new Map<string, string>([
   ['वन', 'one'], ['don टू', 'two'], ['थ्री', 'three'], ['deed', 'dedh'], ['rupe rupye', 'rupees'],
 ].flatMap(([words, value]) => words.split(' ').map(w => [w, value] as const)));
 
+/** "Add auto 60" and "चाय 20 जोड़ दो" ask for one thing, so nobody wonders whether they mean to buy it. */
+const ADDS = /^\s*(?:please )?(?:add|log|record|enter|put down|note(?: down)?)\b|\b(?:add|note|log|entry) ?(?:kar(?:o|na|do|a)?|kar ?(?:do|de|dijiye))\b|\b(?:jod|likh) ?(?:do|lo|de|dijiye)\b|(?:जोड़|जोड़|लिख|ऐड कर|नोट कर) ?(?:दो|लो|दे|दीजिए|लीजिए|ो)?(?=\s*[.।]?\s*$)|(?:टाक|नोंदव|लिहून ठेव|जोड)(?:ा|ून दे)?(?=\s*[.।]?\s*$)/iu;
+const ELSEWHERE = /\b(?:goals?|wish ?list|list|budget|limit|remind\w*|plan|later|tomorrow|next|every|cart|basket)\b|\bon \d|लक्ष्य|ध्येय|बजट|बजेट|लिस्ट|यादी/i;
+const asPaid = (heard: string) => (ADDS.test(heard) && !ELSEWHERE.test(heard) ? `paid ${heard.replace(ADDS, ' ').trim()}` : heard);
+
 /** Accept a list only as a whole. Neither half of a comparison or an unfinished list is a payment. */
-export function paymentsIn(heard: string, cats: CategoryHint[], now: Date): Paid[] | undefined {
+export function paymentsIn(said: string, cats: CategoryHint[], now: Date): Paid[] | undefined {
+  const heard = asPaid(said);
   if (saysNo(heard) || /[?？]|\b(?:maybe|perhaps|compare|versus|vs|or|split|budget|instead|plan|save|tomorrow|shayad|agar)\b|बजट|बजेट|शायद|अगर|कदाचित|उद्या/i.test(heard)) return;
   const text = digits(heard).toLowerCase().replace(/(\d),(?=\d)/g, '$1')
     .replace(/[\p{L}\p{M}]+/gu, w => spoken.get(w) ?? w)
@@ -45,7 +51,8 @@ const TODAY = /\b(?:today|aaj)\b|आज/i;
 const DAY = /(?<![\p{L}\p{M}])(?:yesterday|last night|kal|kaal|कल|काल)(?![\p{L}\p{M}])/giu;
 
 /** One payment, said as done and nothing else in the sentence, so it is added at once whatever else could be read into it. */
-export function paymentIn(heard: string, cats: CategoryHint[], now: Date): Paid | undefined {
+export function paymentIn(said: string, cats: CategoryHint[], now: Date): Paid | undefined {
+  const heard = asPaid(said);
   if (!saysPaid(heard) || heard.trim().split(/\s+/).length > SHORT || saidPrices(heard).length !== 1 || ASKS.test(heard)) return;
   const row = paidIn(heard, cats, now);
   return row?.categoryId ? row : undefined;
@@ -69,4 +76,4 @@ export const ASKS = /[?？]|\b(?:how|why|what|if|should|can|too much|kya|kyu+n?|
 
 /** "Undo", "take it back", "इसे वापस लो": about what was just done, and nothing else in the sentence. */
 export const saysUndo = (heard: string) => heard.trim().split(/\s+/).length <= 6 && !/[\d?]/.test(heard)
-  && /\bundo\b|\b(?:take|put) (?:it|that|this|them) back\b|\b(?:remove|delete|revert) (?:it|that|this)\b|\bwapas (?:lo|le lo|lijiye|kar do)\b|\bhata do\b|\bmaghe gh?[ae]\b|वापस (?:लो|ले|कर)|(?:इसे|यह|उसे|ये) हटा|मागे घ्?[येा]|(?:हे|ते) काढ/i.test(heard);
+  && !/\b(?:how|not|don['’]?t|never|kaise|mat|nahi\w*|nako)\b|कैसे|मत|नहीं|नको|कसं|कसे/i.test(heard) && /\bundo\b|\b(?:take|put) (?:it|that|this|them) back\b|\b(?:remove|delete|revert) (?:it|that|this)\b|\bwapas (?:lo|le lo|lijiye|kar do)\b|\bhata do\b|\bmaghe gh?[ae]\b|वापस (?:लो|ले|कर)|(?:इसे|यह|उसे|ये) हटा|मागे घ्?[येा]|(?:हे|ते) काढ/i.test(heard);

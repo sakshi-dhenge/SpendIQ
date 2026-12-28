@@ -12,6 +12,7 @@ import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './fo
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type MonthPlan, type Plan, type Step } from './plan.ts';
 import type { WhatIf } from './whatIf.ts';
+import type { About } from '../i18n/whatIf.ts';
 import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
 import { canStop, running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
@@ -62,12 +63,12 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   /** The month to come, with a limit for each budget. */
   month?: MonthPlan;
   /** A change to one habit, to try out on its card. `label` is what its payments are called. */
-  whatIf?: { is: WhatIf; label: string };
+  whatIf?: { is: WhatIf; label: string; /** What the change is about, for saying it again after they changed it by hand. */ about?: About };
   /** They asked for this outright, so it is done at once and can be undone. */
   does?: { about: string; steps: Step[] };
   hush?: string;
   /** The page where they can do something about it. */
-  open?: '/repeats' | '/where' | '/ways' | '/money?of=bank' | '/about';
+  open?: '/repeats' | `/repeats?of=${string}` | '/where' | '/ways' | '/money?of=bank' | '/about';
   /** Said by the phone's own voice, so it is never sent to be read aloud. */
   here?: true;
   /** One line for each thing, when the answer is a list. */

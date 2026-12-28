@@ -85,6 +85,7 @@ function split(spends: Spend[], categories: Category[], now: Date, apart: boolea
 const SPOKEN: [RegExp, string][] = [
   [/अमे(ज|जॉ)न|\u0972मे[झज]ॉन/, 'amazon'], [/फ्लिपकार्ट/, 'flipkart'], [/मि(ं|न्)त्रा/, 'myntra'], [/[उऊ]बर/, 'uber'], [/ओला(?=\s|$)/, 'ola'],
   [/[जझ]ोम[ैॅेा]टो/, 'zomato'], [/स्वि(ग्)?ग[ीि](?!.*इ[ंन])/, 'swiggy'], [/[जझ]ेप्टो/, 'zepto'], [/र[ैॅ]पिडो/, 'rapido'], [/नायका/, 'nykaa'], [/ड[ॉो]मिनो[जझ]/, 'dominos'], [/डी ?मार्ट/, 'dmart'],
+  [/नेट ?फ्लिक्स/, 'netflix'], [/स्प[ॉो]टिफ[ाॅ]?[यई]/, 'spotify'], [/य[ूु] ?ट[्]?य[ूु]ब/, 'youtube'], [/हॉट ?स्टार/, 'hotstar'],
 ];
 /** The brand named in a question. Marathi joins its endings to the name: "झोमॅटोवर". */
 export function brandIn(said: string): string | undefined {

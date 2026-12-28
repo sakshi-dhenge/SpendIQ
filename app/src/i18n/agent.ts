@@ -40,7 +40,7 @@ const en = {
     price: (p: number, r: number, n: number) => `${rupees(p)} today, with prices rising ${r}% a year for ${n} months`,
   },
   done: {
-    several: (n: number) => `Added ${n} payments`, just: 'added just now',
+    several: (n: number) => `Added ${n} payments`, just: 'added just now', amended: (what: string, n: number, was: number) => `${cap(what)} is ${rupees(n)} now, not ${rupees(was)}`,
     added: (n: number, what: string, on?: string) => `Added ${rupees(n)} for ${what}${on ? ` on ${day(on, 'en-IN')}` : ''}`, aside: (n: number, what: string) => `Kept ${rupees(n)} aside for ${what}`,
     moved: (n: number, from: CategoryWords, to: CategoryWords) => `Moved ${rupees(n)} from ${from.name} to ${to.name}`, limit: (what: CategoryWords, n: number) => `${cap(what.name)} is ${rupees(n)} a month now`,
     goal: (name: string, n: number) => `Your goal is ${name}, ${rupees(n)}`, quiet: (what: string | CategoryWords) => `I won’t bring up ${typeof what === 'string' ? what : what.inline}`, knows: 'I’ll remember that', note: (words: string) => `I’ll tell you: “${words}”`,
@@ -51,6 +51,8 @@ const en = {
   each: 'Each of you pays', puts: 'You’d put in', grows: 'It could become', whichCard: { best: (card: string, percent: number, most?: number) => `**${card}** gives the most back here: ${percent}%${most ? `, up to ${rupees(most)} a month` : ''}.`, none: 'None of your cards gives anything back here, so UPI is as good.', bill: 'Pay your card bill first. Until then, UPI is better than any card.' },
   share: { each: (n: number, what: string) => `Hi! Your share for ${what} is ${exactly(n)}.`, pay: (link: string) => `You can pay here: ${link}` },
   food: { title: 'Your own orders', none: 'You haven’t ordered from a food app yet, and I can’t see today’s menu prices.', say: 'These are your own orders. I can’t see today’s menu prices.' },
+  /** The way out of a regular charge. */
+  stop: { go: (what: string) => `Take me to cancel ${what}`, next: (n: string, date: string) => `${n} goes next on ${date}`, say: (what: string, n: string, date: string) => `You can cancel **${what}** from here. Do it before ${date}, when the next ${n} goes.` },
   noShop: 'No shop answered just now, so I have no price for it.',
   noWeb: 'I couldn’t find a page I trust for this.',
   /** Nothing could be worked out, and there is nothing to show. */
@@ -95,7 +97,7 @@ const hi: AgentCopy = {
     price: (p, r, n) => `आज ${rupees(p)}, ${n} महीने तक दाम साल के ${r}% बढ़ें तो`,
   },
   done: {
-    several: (n) => `${n} पेमेंट जोड़ दिए`, just: 'अभी जोड़े',
+    several: (n) => `${n} पेमेंट जोड़ दिए`, just: 'अभी जोड़े', amended: (what, n, was) => `${what}: ${rupees(was)} की जगह ${rupees(n)} कर दिया`,
     added: (n, what, on) => `${on ? `${day(on, 'hi-IN')} के खर्च में ` : ''}${what} के ${rupees(n)} जोड़ दिए`, aside: (n, what) => `${what} के लिए ${rupees(n)} अलग रख दिए`,
     moved: (n, from, to) => `${from.budgetOf} से ${rupees(n)} ${to.budgetOf} में डाल दिए`, limit: (what, n) => `${what.budget} अब महीने का ${rupees(n)} है`,
     goal: (name, n) => `आपका लक्ष्य: ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? what : what.owner} की बात अब मैं खुद नहीं छेड़ूँगी`, knows: 'मैं याद रखूँगी', note: (words) => `मैं याद दिलाऊँगी: “${words}”`,
@@ -106,6 +108,7 @@ const hi: AgentCopy = {
   each: 'हर एक का हिस्सा', puts: 'आप जमा करेंगे', grows: 'इतना हो सकता है', whichCard: { best: (card, percent, most) => `यहाँ सबसे ज़्यादा **${card}** से वापस मिलता है: ${percent}%${most ? `, महीने में ${rupees(most)} तक` : ''}।`, none: 'आपके किसी कार्ड से यहाँ कुछ वापस नहीं मिलता, इसलिए UPI भी उतना ही अच्छा है।', bill: 'पहले कार्ड का बिल भर दीजिए। तब तक किसी भी कार्ड से UPI बेहतर है।' },
   share: { each: (n, what) => `${what} में आपका हिस्सा ${exactly(n)} है।`, pay: (link) => `यहाँ से दे सकते हैं: ${link}` },
   food: { title: 'आपके अपने ऑर्डर', none: 'आपने अभी तक किसी फ़ूड ऐप से ऑर्डर नहीं किया है, और आज के मेन्यू के दाम मुझे नहीं दिखते।', say: 'ये आपके अपने ऑर्डर हैं। आज के मेन्यू के दाम मुझे नहीं दिखते।' },
+  stop: { go: (what) => `${what} बंद करने चलें`, next: (n, date) => `${date} को अगले ${n} जाएँगे`, say: (what, n, date) => `**${what}** यहीं से बंद हो सकता है। ${date} से पहले कर लीजिए, तब अगले ${n} नहीं जाएँगे।` },
   noShop: 'अभी किसी दुकान ने जवाब नहीं दिया, इसलिए इसका दाम मेरे पास नहीं है।',
   noWeb: 'इसके लिए भरोसे लायक पेज नहीं मिला।',
   noReply: 'जवाब नहीं आया। फिर से पूछने के लिए अपने सवाल पर टैप कीजिए।',
@@ -147,7 +150,7 @@ const mr: AgentCopy = {
     price: (p, r, n) => `आज ${rupees(p)}, ${n} महिने किमती वर्षाला ${r}% वाढल्या तर`,
   },
   done: {
-    several: (n) => `${n} पेमेंट्स जोडली`, just: 'आत्ता जोडली',
+    several: (n) => `${n} पेमेंट्स जोडली`, just: 'आत्ता जोडली', amended: (what, n, was) => `${what}: ${rupees(was)} ऐवजी ${rupees(n)} केले`,
     added: (n, what, on) => `${on ? `${day(on, 'mr-IN')} च्या खर्चात ` : ''}${joined(what, 'साठी')} ${rupees(n)} जोडले`, aside: (n, what) => `${joined(what, 'साठी')} ${rupees(n)} बाजूला ठेवले`,
     moved: (n, from, to) => `${from.budgetOf}मधले ${rupees(n)} ${to.budgetOf}मध्ये टाकले`, limit: (what, n) => `${what.budget} आता महिन्याला ${rupees(n)} आहे`,
     goal: (name, n) => `तुमचं ध्येय: ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? joined(what, 'चा') : `${what.budgetOf}चा`} विषय आता मी स्वतःहून काढणार नाही`, knows: 'मी लक्षात ठेवेन', note: (words) => `मी आठवण करून देईन: “${words}”`,
@@ -158,6 +161,7 @@ const mr: AgentCopy = {
   each: 'प्रत्येकाचा वाटा', puts: 'तुम्ही जमा कराल', grows: 'इतकं होऊ शकतं', whichCard: { best: (card, percent, most) => `इथे सगळ्यात जास्त **${card}** वर परत मिळतं: ${percent}%${most ? `, महिन्याला ${rupees(most)} पर्यंत` : ''}.`, none: 'तुमच्या कोणत्याही कार्डवर इथे काही परत मिळत नाही, त्यामुळे UPI तितकंच चांगलं.', bill: 'आधी कार्डचं बिल भरा. तोपर्यंत कोणत्याही कार्डपेक्षा UPI बरं.' },
   share: { each: (n, what) => `${what} मधला तुमचा वाटा ${exactly(n)} आहे.`, pay: (link) => `इथून देता येतील: ${link}` },
   food: { title: 'तुमच्याच ऑर्डर्स', none: 'तुम्ही अजून कुठल्याही फूड ॲपवरून ऑर्डर केलेलं नाही, आणि आजच्या मेन्यूच्या किमती मला दिसत नाहीत.', say: 'या तुमच्याच ऑर्डर्स आहेत. आजच्या मेन्यूच्या किमती मला दिसत नाहीत.' },
+  stop: { go: (what) => `${what} बंद करायला चला`, next: (n, date) => `${joined(date, 'ला')} पुढचे ${n} जातील`, say: (what, n, date) => `**${what}** इथूनच बंद करता येईल. ${joined(date, 'च्या')} आधी करा, म्हणजे पुढचे ${n} जाणार नाहीत.` },
   noShop: 'आत्ता कुठल्याही दुकानाने उत्तर दिलं नाही, त्यामुळे याची किंमत माझ्याकडे नाही.',
   noWeb: 'यासाठी विश्वास ठेवण्यासारखं पान मिळालं नाही.',
   noReply: 'उत्तर आलं नाही. पुन्हा विचारण्यासाठी तुमच्या प्रश्नावर टॅप करा.',

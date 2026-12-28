@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { blocksOf, ledBy, rowOf, type Block, type Line } from '../../ai/agent/words.ts';
+import { blocksOf, ledBy, plainOf, rowOf, type Block, type Line } from '../../ai/agent/words.ts';
 import { canTakeBack, takeBack } from '../../ai/agent/undo.ts';
 import type { Card, Turn } from '../../ai/agent/types.ts';
 import type { AskAnswer, Ledger } from '../../core/ask.ts';
@@ -20,7 +20,7 @@ import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, CategoryBadge, Chip, COLUMN, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
-import { SplitCard } from './SplitCard.tsx';
+import { SplitCard, type SplitDrawn } from './SplitCard.tsx';
 import { Voice } from './Voice.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { c, PAD, radius, tall } from '../../ui/tokens.ts';
@@ -105,8 +105,8 @@ function Point({ text, first }: { text: string; first: boolean }) {
   return /^[₹\d][^\s]*$/.test(rest) ? <Row first={first} title={name} right={<T w="s" style={COLUMN}>{rest}</T>} /> : <Row first={first} title={name} note={rest} />;
 }
 /** What an answer of the phone holds that her words don't: its rows, a plan to say yes to, and where to do something about it. */
-function More({ a, said, lang, still, ledger }: { a: AskAnswer; said: string; lang: Lang; still: boolean; ledger: Ledger }) {
-  if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} />;
+function More({ a, said, lang, still, ledger, onChange }: { a: AskAnswer; said: string; lang: Lang; still: boolean; ledger: Ledger; onChange: (a: AskAnswer, say: string) => void }) {
+  if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} onChange={(whatIf, say) => onChange({ ...a, whatIf, headline: plainOf(say) }, say)} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
   if (a.plan) return a.plan.steps.length ? <PlanCard a={a} plan={a.plan} lang={lang} still={still} /> : null;
   const lines = a.lines?.filter((x) => !said.includes(x)) ?? [];
@@ -115,7 +115,7 @@ function More({ a, said, lang, still, ledger }: { a: AskAnswer; said: string; la
     <Wide>
       <Panel>
         {lines.map((x, i) => <Point key={x} text={x} first={!i} />)}
-        {a.open ? <Row first={!lines.length} title={pageName(a.open, lang)} onPress={() => router.push(a.open!)} /> : null}
+        {a.open ? <Row first={!lines.length} {...(a.open.startsWith('/repeats?') ? { title: a.headline, note: a.after } : { title: pageName(a.open, lang) })} onPress={() => router.push(a.open!)} /> : null}
       </Panel>
     </Wide>
   );
@@ -247,10 +247,11 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   const node = (card: Card): ReactNode => {
     if (card.is === 'done') return <Done card={card} lang={lang} />;
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
-    if (card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split) return <SplitCard split={card.drawn.split} id={card.drawn.ids.length === 1 ? card.drawn.ids[0] : undefined} still={still} lang={lang} />;
+    const change = (now: Card, words: string) => useChats.getState().changed(turn.id, now, words);
+    if (card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split) return <SplitCard drawn={card.drawn as SplitDrawn} still={still} lang={lang} onChange={(drawn, words) => change({ ...card, drawn }, words)} />;
     const drawn = figureOf(card, ledger, now, lang);
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
-    const more = card.is === 'answer' ? <More a={card.a} said={turn.say} lang={lang} still={still} ledger={ledger} /> : null;
+    const more = card.is === 'answer' ? <More a={card.a} said={turn.say} lang={lang} still={still} ledger={ledger} onChange={(a, words) => change({ ...card, a }, words)} /> : null;
     return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} still={still} onAll={() => how(card.id)} /> : null}{more}</View> : null;
   };
   const ready = cards.flatMap((x) => (x.is === 'done' && x.tap && !x.undone ? [x.tap] : []))[0];

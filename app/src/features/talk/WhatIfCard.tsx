@@ -3,10 +3,10 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import type { AskAnswer, Ledger } from '../../core/ask.ts';
 import { longDate, monthName, rupees } from '../../core/format.ts';
-import { keptWith, outcomeOf } from '../../core/whatIf.ts';
+import { keptWith, outcomeOf, tried } from '../../core/whatIf.ts';
 import type { Lang } from '../../core/types.ts';
 import { planCopy } from '../../i18n/plan.ts';
-import { whatIfCopy } from '../../i18n/whatIf.ts';
+import { whatIfCopy, whatIfSay } from '../../i18n/whatIf.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { useDid } from '../../state/did.ts';
 import { Button, Chip, COLUMN, feedback, Hair, Panel, SavedBadge, T, Tap, useReducedMotion, Wide } from '../../ui/kit.tsx';
@@ -20,6 +20,8 @@ const TALL = 104;
 const LIFT = 16;
 /** A payment is never thinner than a finger can find, nor wider than a bar should be. */
 const PITCH = { least: 5, most: 18 };
+/** So few of them have room for what each one cost. */
+const FEW = { count: 4, pitch: 64, bar: 20, words: 20 };
 /** Between the ones kept and the rest, and the least the word under the first group needs. */
 const APART = 24;
 const WORD = 56;
@@ -28,10 +30,11 @@ const SPRING = { damping: 18, stiffness: 190, mass: 0.9 };
 const BEFORE = 650;
 const DOT = 12;
 
+type WhatIfShown = NonNullable<AskAnswer['whatIf']>;
 type Bar = { id: string; amount: number; x: number; high: number; out: boolean };
 
 /** One payment. It moves to its group on a spring, so a second tap can turn it round halfway. */
-function Mark({ bar, wide, colour, still, label, onPress }: { bar: Bar; wide: number; colour: string; still: boolean; label: string; onPress: () => void }) {
+function Mark({ bar, wide, colour, still, few, label, onPress }: { bar: Bar; wide: number; colour: string; still: boolean; few: boolean; label: string; onPress: () => void }) {
   const x = useSharedValue(bar.x);
   const k = useSharedValue(bar.out ? 1 : 0);
   useEffect(() => { x.value = still ? bar.x : withSpring(bar.x, SPRING); }, [bar.x, still, x]);
@@ -39,9 +42,10 @@ function Mark({ bar, wide, colour, still, label, onPress }: { bar: Bar; wide: nu
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: -LIFT * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))) }] }));
   const fill = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(Math.min(1, Math.max(0, k.value)), [0, 1], [colour, c.saved]) }));
   return (
-    <Animated.View style={[{ position: 'absolute', left: 0, bottom: 0, width: wide, height: TALL + LIFT }, place]}>
-      <Tap accessibilityRole="switch" accessibilityState={{ checked: bar.out }} accessibilityLabel={label} onPress={onPress} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-        <Animated.View style={[{ width: Math.max(2, wide - Math.min(4, wide * 0.3)), height: bar.high, borderRadius: radius.mark / 2 }, fill]} />
+    <Animated.View style={[{ position: 'absolute', left: 0, bottom: 0, width: wide, height: TALL + LIFT + (few ? FEW.words : 0) }, place]}>
+      <Tap accessibilityRole="switch" accessibilityState={{ checked: bar.out }} accessibilityLabel={label} onPress={onPress} style={{ flex: 1, justifyContent: 'flex-end', alignItems: few ? 'flex-start' : 'center' }}>
+        <Animated.View style={[{ width: few ? FEW.bar : Math.max(2, wide - Math.min(4, wide * 0.3)), height: bar.high, borderRadius: radius.mark / 2 }, fill]} />
+        {few ? <T size="tiny" color={c.sub} numberOfLines={1} style={{ height: FEW.words, paddingTop: 4 }}>{rupees(bar.amount)}</T> : null}
       </Tap>
     </Animated.View>
   );
@@ -75,7 +79,7 @@ function Line({ width, to, colour, still, end }: { width: number; to: number; co
  * A change to try out: their own payments of that kind, the ones left out standing apart in green, and under them what it
  * does to the goal's day. A tap on a payment leaves it out or puts it back, and the amount and the day follow at once.
  */
-export function WhatIfCard({ whatIf: { is: w, label }, ledger, still, lang }: { whatIf: NonNullable<AskAnswer['whatIf']>; ledger: Ledger; still: boolean; lang: Lang }) {
+export function WhatIfCard({ whatIf: { is: w, label, about }, ledger, still, lang, onChange }: { whatIf: WhatIfShown; ledger: Ledger; still: boolean; lang: Lang; /** With the payments they left out by hand, and her sentence for it. */ onChange: (whatIf: WhatIfShown, say: string) => void }) {
   const say = whatIfCopy[lang].card;
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -92,12 +96,20 @@ export function WhatIfCard({ whatIf: { is: w, label }, ledger, still, lang }: { 
   const left = new Set(changed ? out : []);
   const colour = useMemo(() => colourFor(w.payments.map((p) => p.id), ledger), [w, ledger]);
   const n = w.payments.length;
-  const pitch = Math.max(PITCH.least, Math.min(PITCH.most, (width - APART) / Math.max(1, n)));
+  const few = n <= FEW.count;
+  const pitch = Math.max(PITCH.least, Math.min(few ? FEW.pitch : PITCH.most, (width - APART) / Math.max(1, n)));
   const most = Math.max(1, ...w.payments.map((p) => p.amount));
   const rest = left.size ? Math.max(left.size * pitch + APART, n > left.size ? WORD : 0) : 0;
   let [a, b] = [0, 0];
   const bars: Bar[] = w.payments.map((p) => { const isOut = left.has(p.id); return { ...p, out: isOut, high: Math.max(6, (p.amount / most) * TALL), x: isOut ? a++ * pitch : rest + b++ * pitch }; });
-  const toggle = (id: string) => { feedback('tick'); setChanged(true); setOut((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id])); };
+  const toggle = (id: string) => {
+    feedback('tick');
+    setChanged(true);
+    const next = out.includes(id) ? out.filter((x) => x !== id) : [...out, id];
+    setOut(next);
+    const is = tried(w, next);
+    if (about) onChange({ is, label, about }, whatIfSay(is, about, lang, true));
+  };
   const today = new Date(`${w.today}T00:00:00`);
   const along = shown.goal ? width * Math.min(1, Math.max(0, (+shown.goal.on - +today) / Math.max(1, +shown.goal.was - +today))) : 0;
   const budget = ledger.categories.find((k) => k.id === w.budget?.id);
@@ -119,8 +131,8 @@ export function WhatIfCard({ whatIf: { is: w, label }, ledger, still, lang }: { 
           <View style={{ gap: 8, paddingTop: 16 }}>
             <Hair />
             <T size="small" color={c.sub}>{`${say.count(monthName(new Date(`${w.month}-01T00:00:00`), lang), out.length, n)} ${say.hint}`}</T>
-            <View style={{ height: TALL + LIFT }}>
-              {bars.map((bar) => <Mark key={bar.id} bar={bar} wide={pitch} colour={colour} still={quiet} label={say.payment(bar.amount, bar.out)} onPress={() => toggle(bar.id)} />)}
+            <View style={{ height: TALL + LIFT + (few ? FEW.words : 0) }}>
+              {bars.map((bar) => <Mark key={bar.id} bar={bar} wide={pitch} colour={colour} still={quiet} few={few} label={say.payment(bar.amount, bar.out)} onPress={() => toggle(bar.id)} />)}
             </View>
             <View style={{ height: 20 }}>
               {left.size ? <T size="small" w="s" color={c.saved} style={{ position: 'absolute', left: 0 }}>{say.kept}</T> : null}

@@ -73,6 +73,15 @@ export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: T
   return { made: done(ctx, line, back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' ')), ids: rows.map((r) => r.id) };
 }
 
+/** An amount that was heard wrong, put right on the payment they just added. */
+export function amend(id: string, amount: number, ctx: ToolCtx): Made {
+  const { lang, l, now } = ctx;
+  const was = useStore.getState().spends.find((x) => x.id === id)!;
+  const back = undoable(() => useStore.setState((s) => ({ spends: s.spends.map((x) => (x.id === id ? { ...x, amount } : x)) })));
+  const { text } = answer({ kind: 'log', amount, item: was.merchant, categoryId: was.categoryId }, { ...l, spends: useStore.getState().spends }, now, lang);
+  return done(ctx, agentCopy[lang].done.amended(was.merchant, amount, was.amount), back, `${was.merchant} is ${rupees(amount)} now, and not ${rupees(was.amount)}`, text);
+}
+
 function log(a: DoArgs, ctx: ToolCtx): Made {
   const { l, now, lang, heard } = ctx;
   const spoken = heard || ctx.earlier;
