@@ -1,7 +1,7 @@
 name: iPhone app
 
 # Builds SpendIQ for a real iPhone without signing it. Apple lets a phone run it only after someone signs it with their
-# own Apple account. README.md has the steps.
+# own Apple account. docs/IPHONE.md has the steps.
 on:
   workflow_dispatch:
   push:

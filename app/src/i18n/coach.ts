@@ -133,7 +133,7 @@ const en = {
     next: {
       none: 'Nothing I know of',
       noneText: 'Add a statement and I’ll look for payments that repeat.',
-      after: (merchant: string, when: string) => `to ${merchant}, likely ${when}`,
+      after: (merchant: string, when: string) => `for ${merchant}, likely ${when}`,
       then: (merchant: string, n: number, date: string) => `After that, ${merchant} takes ${rupees(n)} around ${date}.`,
       only: 'It’s the only repeat payment I can see.',
     },
