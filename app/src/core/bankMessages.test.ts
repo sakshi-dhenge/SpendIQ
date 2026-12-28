@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { spendFromMessage } from './bankMessages.ts';
+import { paymentFromMessage, refundFromMessage, spendFromMessage } from './bankMessages.ts';
 import { importMail, importMessages, withoutMailRefunds, READER, type MessageLedger } from './messageImport.ts';
-import { knownPayee, placeFor } from './merchants.ts';
+import { countsAsSpent, keptApart, knownPayee, placeFor } from './merchants.ts';
+import { creditFromMessage } from './moneyIn.ts';
 import { mergeSpends } from './money.ts';
 import { paidOf } from './share.ts';
 import type { Spend } from './types.ts';
@@ -558,4 +559,148 @@ test('a refund may identify a purchase several weeks back', async () => {
   await importMessages(() => l, inbox([buy, NOW - 24 * DAYS], [buy, NOW - DAYS]).read, NOW);
   importMail(l, [{ from: 'mail:HDFC', at: NOW, text: 'Refund of Rs.100 from Amazon credited to your card. Original transaction date: 02-12-2026.' }]);
   assert.deepEqual(l.spends.map((s) => s.amount), [600, 700]);
+});
+
+test('only an executed payment counts, and only its product decides where it goes', () => {
+  const pairs = [
+    ['invest', 'NACH DR Rs 500 towards Jio BlackRock MF', 'NACH debit of Rs 500 towards Jio BlackRock MF returned unpaid'],
+    ['invest', 'ECS payment of Rs 500 to LIC MF has been processed', 'ECS SIP debit of Rs 500 to LIC MF bounced'],
+    ['loan', 'ACH debit of Rs 500 to Truhome Finance', 'ACH debit of Rs 500 to Truhome Finance unsuccessful'],
+    ['loan', 'Rs 500 debited from account towards foreclosure of loan', 'Loan foreclosure quote for Rs 500 on your account'],
+    ['loan', 'Rs 500 debited from account for Pay Later bill', 'Pay Later bill of Rs 500 is due on your account'],
+    ['loan', 'EMI of Rs 500 billed to your credit card', 'Your transaction of Rs 500 on your card has been converted to EMI'],
+    ['insurance', 'SI payment of Rs 500 processed on your card for Aviva Life', 'SI payment of Rs 500 will be processed on your card for Aviva Life'],
+    ['insurance', 'Rs 500 debited from bank account for policy renewal premium including GST Rs 32', 'Policy renewal premium of Rs 500 due on your account'],
+    ['invest', 'Rs 500 debited from account towards IPO allotment', 'UPI mandate for IPO of Rs 500 successfully executed. Funds blocked in account'],
+    ['invest', 'FD of Rs 500 opened from your savings account', 'FD of Rs 500 automatically renewed in your account'],
+    ['invest', 'Your RD account has been opened with Rs 500', 'RD account opened with monthly instalment of Rs 500 due on 12-Jan'],
+    ['invest', 'Rs 500 debited from account towards APY', 'A/c balance Rs 500. APY enrolment successful'],
+    ['invest', 'Rs 500 debited from account for APY contribution', 'APY contribution of Rs 500 will be debited from your account'],
+    ['invest', 'Rs 500 debited from account for SSY deposit', 'SSY balance in your account is Rs 500'],
+    ['invest', 'Rs 500 debited from account to PPF', 'Rs 500 interest credited to PPF account'],
+    ['invest', 'Rs 500 debited from account for NPS Tier I', 'NPS units worth Rs 500 have been allotted to your account'],
+    ['bills', 'INR 500 debited via NEFT for advance tax challan', 'Challan generated. Pay INR 500 via NEFT'],
+    ['bills', 'Rs 500 debited from account for traffic e-challan', 'Traffic e-challan of Rs 500 generated. Pay now'],
+    ['bills', 'Rs 500 debited from account for GST challan', 'GST challan created. Payment of Rs 500 pending in your account'],
+    ['bills', 'Rs 500 debited from account towards Income Tax', 'Income tax refund of Rs 500 credited to bank account'],
+    ['bills', 'Rs 500 debited from account towards municipal tax', 'Municipal tax Rs 500 due on 01-Jan from your account'],
+    ['bills', 'Rs 500 spent on credit card for school fees', 'Rs 500 spent on credit card at School Road Cafe'],
+    ['bills', 'Rs 500 paid using credit card for rent via CRED', 'Rent payment of INR 500 due on credit card tomorrow'],
+    ['bills', 'Rs 500 paid using credit card for house rent via CRED', 'Rs 500 spent on credit card at Rent A Car'],
+    ['travel', 'Bank account debited Rs 500 to FASTag wallet', 'Rs 500 deducted from FASTag wallet for toll at Demo Plaza'],
+  ];
+  for (const [kind, paid, other] of pairs) {
+    const s = read(paid);
+    assert.deepEqual([s?.amount, s && placeFor(s)?.kind], [500, kind], paid);
+    const different = read(other);
+    if (other.includes('spent on credit card at')) assert.ok(different && !different.purpose, other);
+    else assert.equal(different, undefined, other);
+  }
+  for (const line of [
+    'UPI mandate of Rs 500 for IPO successfully executed, amount unblocked',
+    'ASBA mandate debit of Rs 500: lien released on your account',
+    'UPI mandate for Rs 500 has been successfully revoked on your account',
+    'Your NACH debit of Rs 500 for SIP did not go through',
+    'ECS debit of INR 500 for EMI not done',
+    'A/c will not be debited for Rs 500 towards IPO',
+    'Your NACH mandate for EMI of Rs 500 is under process. No debit made.',
+    'EMI of Rs 500 on your card has not been billed.',
+    'ECS debit of Rs 500 for EMI could not be processed',
+    'EMI of INR 500 has been received into your bank account.',
+    'Your bank received an EMI application for Rs 500 against loan account XX123',
+    'EMI of INR 500 received by you in bank account',
+    'EMI of INR 500 received from Green Finance into A/c XX123',
+    'Your UPI mandate registration is complete for Rs 500. No debit will occur.',
+    'NACH Debit of INR 500.00 to LIC successfully presented',
+    'NACH debit of INR 500 for an EMI is being processed by your bank',
+    'Rs 500 is the EMI amount on your card. No payment has been made.',
+    'UPI AutoPay debit of Rs 500 for Netflix was not successful',
+    'Payment of Rs 500 on your credit card was not processed',
+    'SIP payment of Rs 500 successfully registered on your account',
+  ]) assert.equal(read(line), undefined, line);
+});
+
+test('a bank fee is spending even if the instruction bounced, and a waiver or warning costs nothing', () => {
+  for (const fee of ['finance charges', 'forex mark-up fee', 'annual fee', 'fuel surcharge', 'late payment fee', 'cash advance fee',
+    'foreclosure charges', 'NACH return charges', 'ECS bounce charges', 'EMI processing fee']) {
+    const s = read(fee + ' of INR 250.00 billed to your credit card');
+    assert.deepEqual([s?.merchant, s?.amount, s && countsAsSpent(s)], ['Bank charges, ' + fee.toLowerCase(), 250, true], fee);
+    assert.equal(read(fee + ' of INR 250.00 will be billed to your card'), undefined);
+    assert.equal(read(fee + ' of INR 250.00 waived on your credit card'), undefined);
+  }
+  assert.equal(read('Late payment fee of INR 250 has been charged to your Demo Bank credit card. Pay on time to avoid charges.')?.merchant, 'Bank charges, late payment fee');
+  assert.equal(read('Late payment fee of Rs 250.00 + GST billed to credit card')?.amount, 250);
+  assert.equal(read('INR 250 billed to your credit card as finance charges')?.merchant, 'Bank charges, finance charges');
+  assert.equal(read('Rs 500 spent on card at Demo Petrol Pump. Fuel surcharge waived.')?.amount, 500);
+  assert.equal(read('NACH debit of Rs 500 failed due to insufficient balance. Bounce charges of Rs 20 debited from A/c XX123')?.amount, 20);
+  assert.equal(read('Rs 250 debited from bank account for EMI return charges towards BSE Star MF')?.merchant, 'Bank charges, emi return charges');
+  assert.equal(read('Verification code for card payment failed. Bounce charges of Rs 295 debited from A/c'), undefined);
+  assert.equal(read('SIP failed. Bounce charges of Rs 295 will be debited from A/c'), undefined);
+  assert.equal(read('Rs 500 paid from bank account to Green Club for annual fee')?.merchant, 'Green Club');
+  const fee = read('SIP of Rs 5000 Ref 612345671234 failed. NACH return charges of Rs 295 debited from your account.');
+  assert.equal(fee?.ref, undefined);
+  assert.deepEqual([fee?.merchant, fee?.amount, fee?.repeats], ['Bank charges, nach return charges', 295, undefined]);
+  assert.equal(read('SIP of Rs 5000 failed. NACH return charges of Rs 295 may apply to your account.'), undefined);
+  assert.equal(read('Rs 295 debited from bank account towards ECS bounce charges')?.merchant, 'Bank charges, ecs bounce charges');
+  assert.equal(read('Rs 500 spent on card at CROMA. Annual fee of Rs 250 may apply.')?.merchant, 'Croma');
+});
+
+test('the YouTube plan needs this UPI mandate, exact payee and price together', () => {
+  const plan = read('UPI Mandate: Sent Rs.149.00 from Demo Bank A/c 1234 To Google India Digital 12/12/26 Ref 612345671234');
+  assert.deepEqual([plan?.merchant, plan?.categoryId, plan && keptApart(plan)], ['YouTube', 'other', 'subscription']);
+  for (const line of ['Rs 149 debited from account to Google India Digital', 'UPI AutoPay: Rs 199 debited from account to Google India Digital',
+    'UPI Mandate: Rs 149 debited from account to Google India Digital Cafe', 'UPI Mandate: Rs 149.25 debited from account to Google India Digital']) {
+    assert.notEqual(read(line)?.merchant, 'YouTube', line);
+  }
+  assert.equal(read('UPI AutoPay of Rs 149 for Google India Digital successfully executed')?.merchant, 'YouTube');
+  assert.equal(read('ACH DR Rs 500 towards Example Finance')?.merchant, 'Example Finance');
+  assert.equal(read('ACH DR Rs 500 towards Example Finance')?.purpose, undefined);
+  assert.equal(read('NACH DR INR 500 to Pine Example')?.merchant, 'Pine Example');
+  assert.equal(read('Your UPI AutoPay mandate for Pine Example was executed. Rs 149 debited from A/c XX2345.')?.merchant, 'Pine Example');
+  assert.equal(read('Payment of INR 149 for Pine Example via e-mandate ID AB1357 on debit card XX1234 is processed successfully. To manage, visit example.com. T&C apply.')?.merchant, 'Pine Example');
+  assert.equal(read('Upcoming payment of INR 149 for Pine Example via e-mandate on debit card XX1234. To manage, visit example.com.'), undefined);
+  const unknown = read('UPI AutoPay: Rs 149 debited from account to Pine Example');
+  assert.deepEqual([unknown?.merchant, unknown?.purpose, unknown?.needsReview], ['Pine Example', undefined, true]);
+});
+
+test('card bills and top ups move money, a payment made with a card or UPI Lite still counts', () => {
+  const movement = (text: string) => paymentFromMessage({ from: 'VM-DEMOBK-S', at: AT, text })?.moved;
+  for (const target of ['OneCard bill', 'slice credit card dues', 'CRED Club', 'FPL Technologies credit card payment']) {
+    assert.equal(movement('Rs 500 debited from account towards ' + target), 'card bill', target);
+  }
+  for (const target of ['UPI Lite', 'UPI Lite auto top-up', 'Paytm Wallet', 'Amazon Pay balance']) {
+    assert.equal(movement('Rs 500 debited from account to ' + target), 'wallet', target);
+  }
+  const tag = read('Rs 500 debited from account for FASTag wallet via UPI AutoPay');
+  assert.deepEqual([tag?.categoryId, tag && countsAsSpent(tag)], ['travel', true]);
+  assert.equal(movement('Rs 500 loaded to UPI Lite from bank account'), 'wallet');
+  assert.equal(movement('Rs 500 added to your Paytm wallet from bank account'), 'wallet');
+  assert.equal(read('Rs 500 debited from UPI Lite to Swiggy')?.merchant, 'Swiggy');
+  assert.equal(read('Rs 500 debited for delivery charges on credit card')?.amount, 500);
+  assert.equal(read('Rs 500 spent on slice credit card at CROMA')?.merchant, 'Croma');
+});
+
+test('a premium can come back, and payouts are neither salary nor a return of a purchase', () => {
+  const message = (text: string) => ({ from: 'VM-DEMOBK-S', at: AT, text });
+  const refund = refundFromMessage(message('Premium refund of Rs 500 credited to your account from HDFC Life'));
+  assert.deepEqual([refund?.merchant, refund?.amount], ['HDFC Life', 500]);
+  assert.equal(refundFromMessage(message('Policy premium refund of Rs 500 credited to your account from HDFC Life'))?.merchant, 'HDFC Life');
+  assert.equal(refundFromMessage(message('Premium refund of Rs 500 from HDFC Life is pending')), undefined);
+  assert.equal(refundFromMessage(message('Premium refund of Rs 500 from HDFC Life not yet credited')), undefined);
+  assert.equal(refundFromMessage(message('Premium refund of Rs 500 initiated by HDFC Life')), undefined);
+  for (const word of ['Dividend', 'Redemption proceeds', 'Cashback', 'Salary']) {
+    const m = message(word + ' of Rs 500 credited to your bank account by NEFT from Amazon Ltd');
+    assert.equal(spendFromMessage(m), undefined, word);
+    assert.equal(refundFromMessage(m), undefined, word);
+    assert.equal(creditFromMessage(m)?.salary, word === 'Salary' ? true : undefined, word);
+  }
+});
+
+test('paid thru an account identifies a debit, while a bare mobile banking reference cannot identify a lender', () => {
+  const school = read('Rs.820.00 paid thru A/C XX3456 on 12-12-26 10:12:00 to PINE DEMO PUBLIC SCHOOL, UPI Ref 676543211234. If not done, SMS BLOCKUPI.', 'VM-CANBNK-S');
+  assert.deepEqual([school?.amount, school?.merchant, school?.purpose, school?.ref], [820, 'Pine Demo Public School', 'bills', '676543211234']);
+  assert.equal(read('Rs.820 paid thru A/C XX3456 to Pine Demo School failed.'), undefined);
+  assert.equal(read('Rs.820 paid thru our app for your order.'), undefined);
+  const unnamed = read('A/c *4456 Debited for Rs:820.00 by Mob Bk ref no 676543211234 Avl Bal Rs:1600.00.', 'VM-UNIONB-S');
+  assert.deepEqual([unnamed?.merchant, unnamed?.purpose, unnamed?.needsReview], ['Unknown payee', undefined, true]);
 });

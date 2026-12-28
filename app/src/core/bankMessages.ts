@@ -20,20 +20,27 @@ const fromBusiness = (from: string) => /[a-z]/i.test(from) && !/-P$/i.test(from.
  * What follows the payment itself: who to call, what is left, and warnings. It holds phone numbers and other amounts,
  * so nothing is read from it.
  */
-const HELP = /\b(?:if not (?:you|u|done)|not (?:you|u)\b|(?:txn|trxn|transaction)\.? not done|(?:to )?(?:report|dispute)|for dispute|call \+?\d|call us|sms block|(?:never|do not|don'?t) share|small txns)/i;
+const HELP = /\b(?:if not (?:you|u|done)|not (?:you|u)\b|(?:txn|trxn|transaction)\.? not done|(?:to )?(?:report|dispute)|for dispute|call \+?\d|call us|sms block|to manage,? visit|(?:never|do not|don'?t) share|small txns)/i;
 // Banks append financing offers even to a completed card purchase.
 const PITCH = /\b(?:can be converted|(?:to )?convert(?: this| your)?|avail|get|apply for|pre[- ]?approved|(?:you are )?eligible|enjoy|now pay|easy emi|no[- ]?cost emi|need a loan)\b(?=[^;\n]{0,72}\b(?:emis?|loans?)\b)/i;
 const BALANCE = /\b(?:avl|avbl|aval|avail(?:able)?|total avail|updated|clear|closing)\.?\s*(?:bal|balance|lmt|limit|credit)|\bavlbal|\b(?:bal|balance)\b(?! (?:ch|fee))/i;
 const before = (text: string, tail: RegExp) => text.slice(0, text.search(tail) === -1 ? undefined : text.search(tail));
 
 /** Any of these means no money has moved, or that we can't be sure. */
+const VERIFICATION = /\botp\b|one[- ]?time (?:password|passcode|pin)|verification code/;
 const NOT_A_PAYMENT = [
-  /\botp\b|one[- ]?time (?:password|passcode|pin)|verification code/,
+  VERIFICATION,
   /\b(?:will|shall|would|to|may|can) (?:be|get) (?:auto[- ]?)?(?:debited|deducted|charged|paid|sent|presented|processed|collected|transferred)/,
-  /\b(?:upcoming|scheduled|reminder)\b/,
+  /\b(?:upcoming|scheduled|reminder|did not go through|not (?:be |been )?(?:done|executed|paid|debited|deducted|charged|billed)|being processed|under process|no (?:debit|payment) (?:has been )?made)\b/,
+  /\b(?:will|may|shall|to) be (?:billed|posted|levied|opened|booked)\b|\b(?:auto[- ]?renewed|renewed automatically)\b/,
+  /^(?!.*\b(?:spent|debited|deducted)\b).*\b(?:presented|waived|waiver)\b/,
+  // A hold may be called a successfully executed mandate. Only an actual allotment debit leaves the account.
+  /\b(?:unblocked|lien released|hold released|block released|amount blocked|blocked amount)\b/,
+  /^(?=.*\b(?:ipo|asba)\b)(?!.*\b(?:debited|deducted)\b)/,
+  /\b(?:mandate|auto[- ]?pay|standing instruction|si|sip)\b.{0,50}\b(?:registration|setup|creation|revocation|cancellation) (?:is |was )?(?:successful|complete)/,
   // An executed debit may say which instalment was due.
   /^(?!.*\b(?:debited|deducted|paid successfully|payment successful)\b).*\b(?:is due|due (?:today|tomorrow|shortly|in|on|date|by|amount)|(?:total|min(?:imum)?) (?:amt |amount )?due)\b/,
-  /\bfail(?:ed|ure|s)?\b|\bdeclined\b|\bunsuccessful|\bnot (?:been )?(?:successful|processed|completed|debited)|could ?n[o']t|\bcancelled\b|\brevers(?:ed|al)\b|\binsufficient|\brejected\b|\bpending\b/,
+  /\bfail(?:ed|ure|s)?\b|\bdeclined\b|\bunsuccessful|\bnot (?:been )?(?:successful|processed|completed)|could ?n[o']t|\bcancelled\b|\brevers(?:ed|al)\b|\binsufficient|\brejected\b|\bpending\b/,
   /\brefund|\b(?:for processing|yet to be|to be presented|pending execution|keep sufficient|maintain sufficient|would be|will process|due for debit)\b/,
   /\b(?:will|shall|to|going to) (?:be )?(?:auto[- ]?)?(?:debit|deduct|charge|execute)\b|\b(?:to be executed|will be executed|execution due|presented for payment|awaiting|authori[zs]ation|dishonou?r|returned|unpaid)\b/,
   /\b(?:returned unpaid|bounced|not honoured|not honored|dishonou?red|pre[- ]?debit|debit intimation|on hold|funds? blocked|lien marked)\b/,
@@ -43,7 +50,7 @@ const NOT_A_PAYMENT = [
   /\bearns?\b[^.\n]{0,40}\b(?:points?|cash ?back|rewards?|miles)\b/,
   /\b(?:can|eligible|convert(?:ed)?)\b[^.]{0,40}\bemis?\b/,
   // Setting up a repeat payment, or holding money for one, isn't paying.
-  /^(?!.*(?:has been debited|successfully executed|payment .*(?:processed successfully|successfully processed))).*\b(?:mandate|autopay|auto-pay)\b.*\b(?:created|registered|set ?up|activated|approved|revoked|paused|modified|cancelled)\b|\bblocked for\b/,
+  /^(?!.*(?:has been debited|successfully executed|payment .*(?:processed successfully|successfully processed))).*\b(?:mandate|auto[- ]?pay|standing instruction|sip|si)\b.*\b(?:created|registered|set ?up|activated|approved|revoked|paused|modified|cancelled)\b|\bblocked for\b/,
   // The toll comes out of money already moved to the tag, and that top-up is counted.
   /fastag.*\b(?:toll|plaza)\b|\b(?:toll|plaza)\b.*fastag/,
 ];
@@ -55,8 +62,18 @@ const SOFT = 'sent|paid|transferred';
 /** Text between an amount and its verb: short, inside one sentence, and with no second amount. */
 const NEAR = '(?:(?!rs[.\\s\\d]|inr|₹|bal|limit|lmt|credited|received)[^;\\n]){0,40}?';
 
+/** A fee needs its own posting, not a rate in the small print of a purchase. */
+export const BANK_FEE = /\b(?:(?:forex|foreign currency|foreign exchange|cross[- ]border) mark[- ]?up(?: (?:fee|charges?))?|fuel surcharge|(?:late(?: payment)?|over[- ]?limit|finance|interest|cash advance|(?:card )?annual(?: membership)?|renewal|joining|foreclosure|pre[- ]?closure|emi processing|(?:nach |ecs |ach |emi |cheque |chq )?(?:bounce|return|dishonou?r)|sms|atm(?: txn)?|min(?:imum)? bal(?:ance)?) (?:charges?|chrgs?|chgs?|fees?))\b/i;
+const POSTED_FEE = new RegExp(String.raw`${BANK_FEE.source}[: -]*(?:of |for )?${MONEY}(?: (?:\+|plus|incl\.?) ?gst)? (?:has been |have been |was |were |is )?(?:billed|levied|charged|debited|deducted|posted)\b`);
+const DEPOSIT = '(?:(?:fixed|term|recurring) deposit|e-?fd|fd|rd)';
+
 type Clause = { pattern: RegExp; soft?: boolean };
 const CLAUSES: Clause[] = [
+  { pattern: POSTED_FEE },
+  { pattern: new RegExp(String.raw`${MONEY} (?:has been |was )?(?:billed|levied|posted)\b.{0,45}?\b(?:as|for|towards) ${BANK_FEE.source}`) },
+  { pattern: new RegExp(String.raw`\b${DEPOSIT}(?: account)? (?:of |for )?${MONEY} (?:has been |is |was )?(?:successfully )?(?:opened|booked)\b`) },
+  { pattern: new RegExp(String.raw`\b${DEPOSIT}(?: account)? (?:has been |is |was )?(?:successfully )?(?:opened|booked) (?:with|for) ${MONEY}`) },
+  { pattern: new RegExp(String.raw`${MONEY} (?:has been |was )?(?:loaded|added) (?:to|into) (?:your )?(?:upi[- ]?lite|(?:\w+ ){0,2}wallet)\b`), soft: true },
   { pattern: new RegExp(String.raw`\b(?:debit(?:ed| entry| transaction| alert| amount)?|deducted|dr\.?)\s*[:\-]?\s*(?:(?:from )?(?:your )?(?:a\/?c|acct|account) (?:no\.? )?[\dx*]+ )?(?:by |for |of |with |amount )?${MONEY}`) },
   { pattern: new RegExp(String.raw`\b(?:emi|instal+ment)\b.{0,35}?${MONEY}\s+(?:has been |is |was )?(?:posted|billed|charged|deducted|debited)\b`) },
   { pattern: new RegExp(`\\b(?:${HARD}|debit|dr\\.?)!?\\s+(?:for|by transfer of|by|with|of)?\\s*(?:(?:a )?sum of |an amount of )?${MONEY}`) },
@@ -74,9 +91,9 @@ const CLAUSES: Clause[] = [
   { pattern: new RegExp(`\\b(?:payment|autopay|mandate) (?:of|for) ${MONEY}.{0,80}\\bsuccess`), soft: true },
 ];
 
-const ACCOUNT = /\ba\/?c\b|\bacct\b|\baccount\b|\b(?:one|bob)?card\b|\bupi\b|\bvpa\b|\bwallet\b|\b(?:nach|ach|ecs|umrn|e-?nach|e-?mandate|standing instruction|bbps|auto-?pay|ech|si)\b|\bnet ?banking\b|\bbank\b|\batm\b|\b(?:spent|withdrawn) ?@/;
+const ACCOUNT = /\b(?:neft|rtgs|imps|fd|rd|e-?fd|(?:fixed|recurring|term) deposit)\b|\ba\/?c\b|\bacct\b|\baccount\b|\b(?:one|bob)?card\b|\bupi\b|\bvpa\b|\bwallet\b|\b(?:nach|ach|ecs|umrn|e-?nach|e-?mandate|standing instruction|bbps|auto-?pay|ech|si)\b|\bnet ?banking\b|\bbank\b|\batm\b|\b(?:spent|withdrawn) ?@/;
 /** "Paid Rs 420 for your order" may come from the shop, for a payment the bank reports too. These name the account it left. */
-const OWN_ACCOUNT = /\bsent via upi\b|\b(?:via|through|using|by) (?:bbps|ecs|nach|ach|e-?mandate|standing instruction)\b|\b(?:from|using|via|on)\b[^;]{0,40}?(?:\ba\/?c\b|\bac\b|\bacct\b|\baccount\b|\bbank\b|\bwallet\b|\bcard\b|\bupi lite\b)/;
+const OWN_ACCOUNT = /\bsent via upi\b|\bpaid (?:thru|through) (?:your )?(?:a\/?c|account|acct)\b|\b(?:via|through|using|by) (?:bbps|ecs|nach|ach|e-?mandate|standing instruction)\b|\b(?:from|using|via|on)\b[^;]{0,40}?(?:\ba\/?c\b|\bac\b|\bacct\b|\baccount\b|\bbank\b|\bwallet\b|\bcard\b|\bupi lite\b)/;
 
 const rupeeAmount = new RegExp(MONEY);
 const POSTED = /\b(?:executed|processed|collected|paid successfully|payment successful|payment done|debit successful)\b/;
@@ -88,7 +105,7 @@ const RECEIPT = /\b(?:emi|instal+ment|repayment|sip|insurance premium|policy pre
 function collection(line: string) {
   const text = before(line, BALANCE);
   const amount = rupeeAmount.exec(text);
-  if (!amount || /\b(?:credited|disburs\w*|allot\w*|redemption|units|nav|request|registered successfully|registration|received in your|you (?:have )?received)\b/.test(text)) return;
+  if (!amount || /\b(?:credited|dividend|cashback|salary|disburs\w*|allot\w*|redemption|units|nav|request|registered successfully|registration|received (?:into|in (?:your|(?:bank )?account|a\/?c)|by you|from)|(?:you|you've) (?:have )?received|application)\b/.test(text)) return;
   if (rupeeAmount.test(text.slice(amount.index + amount[0].length))) return;
   const instruction = mandate.test(text) || /\b(?:bbps|si|sihub|recurring|bill payment|card payment)\b/.test(text) || /\bpayment\b.*\b(?:mandate\w*|card)\b/.test(text);
   if (instruction && (POSTED.test(text) || ENTRY.test(text)) && !/\breceived\b/.test(text)) return amount;
@@ -96,11 +113,11 @@ function collection(line: string) {
   if ((RECEIPT.test(text) || transfer) && /\b(?:received|collected)\b/.test(text) && isFinance(paymentPlace(text)?.kind)) return amount;
 }
 
-/** The whole-rupee amount that left, or 0. */
+/** Keep paise until the payee is known. A plan price needs an exact match. */
 function amountOut(line: string): number {
   if (NOT_A_PAYMENT.some((p) => p.test(line))) return 0;
   const collected = collection(line);
-  if (collected) return Math.round(Number(collected[1].replace(/,/g, '')));
+  if (collected) return Number(collected[1].replace(/,/g, ''));
   if (!ACCOUNT.test(line)) return 0;
   for (const { pattern, soft } of CLAUSES) {
     const m = pattern.exec(line);
@@ -109,7 +126,7 @@ function amountOut(line: string): number {
     const incoming = /\bcredited\b|\breceived\b|\bdeposited\b/;
     if (incoming.test(soft ? line : line.slice(0, m.index))) return 0;
     if (soft && !OWN_ACCOUNT.test(line)) return 0;
-    return Math.round(Number(m[1].replace(/,/g, '')));
+    return Number(m[1].replace(/,/g, ''));
   }
   return 0;
 }
@@ -162,7 +179,7 @@ function printedTime(text: string, at: number, days: number) {
 }
 
 /** Where a payee's name stops. */
-const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no|erence)?|rrn|retrieval|umrn|umn|utr|dated|thru|from|via|by (?:upi|si|e-?mandate|mandate)|using|through|autopay|e?-?mandate|has been|is success|was success|is reversed|success|against|for)\b|\s+on (?:date |your |\d)|\s-\s|$))`;
+const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no|erence)?|rrn|retrieval|umrn|umn|utr|dated|thru|from|via|by (?:upi|si|e-?mandate|mandate)|using|through|autopay|e?-?mandate|has been|(?:is|was) (?:executed|processed|successful)|is reversed|success(?:ful(?:ly)?)?|against|for)\b|\s+on (?:date |your |(?:credit|debit) card\b|\d)|\s-\s|$))`;
 const NAME = String.raw`([\p{L}\p{N}+*][^;\n(]{1,60}?)`;
 const payee = (lead: string) => new RegExp(`${lead}\\s*:?\\s*${NAME}${END}`, 'giu');
 const PAYEES = [
@@ -174,7 +191,7 @@ const PAYEES = [
   /\b(?:upi|imps|neft)[-/]\d{12}[-/]([^/\n.-]+)/giu,
   /\b(?:imps|neft|rtgs)\/\s*[a-z0-9]{10,24}\/([^/\n.]+)/giu,
   // Automated collections often use a short narration in place of “to” or “towards”.
-  /\b(?:e-?nach|nach|ach|ecs|ech|si|bbps|bil|billdesk)(?:[ /:-]+(?:d|dr|debit))?[ /:*-]+(?:[a-z\d]*\d{4,}[a-z\d]*[ /:*-]+)?(?!debit\b|of\b|rs\b|inr\b|from\b|on\b|for\b)([\p{L}][^;\n/]{1,55}?)(?=\s*(?:[.;\n/*]|[- ]\d|\bumrn\b|\bref\b|\bon\b|$))/giu,
+  /\b(?:e-?nach|nach|ach|ecs|ech|si|bbps|bil|billdesk)(?:[ /:-]+(?:d|dr|debit))?[ /:*-]+(?:[a-z\d]*\d{4,}[a-z\d]*[ /:*-]+)?(?!d\b|dr\b|debit\b|of\b|rs\b|inr\b|from\b|on\b|for\b|to\b|towards\b|payment\b)([\p{L}][^;\n/]{1,55}?)(?=\s*(?:[.;\n/*]|[- ]\d|\bumrn\b|\bref\b|\bon\b|$))/giu,
   // Yes Bank: "spent on YES BANK Card X1234 @UPI_MYNTRA 12-12-2026".
   /(?:spent|card \S+) ?@ ?([^@;\n]+?)\s+(?:on\s+)?\d{1,2}[-/ ]?\w{2,3}[-/ ]?\d{2}/giu,
   // ICICI: "debited for Rs 240 on 12-Dec-26; SWIGGY credited."
@@ -184,10 +201,10 @@ const PAYEES = [
   /\binfo:?\s*(?:bil|vin|vps|inb|onl|mmt|iin)[*/](?:[^*/\n]*[*/])*([^*/.\n]*\p{L}[^*/.\n]*)/giu,
   payee(String.raw`\b(?:against merchant|merchant name)`),
   payee(String.raw`\b(?:trf to|to vpa|credited to a\/?c of|cr\.? to|towards|fvg|in favou?r of|favouring|biller(?: name)?|beneficiary(?: name)?|registered against)`),
-  payee(String.raw`\bto\b(?!\s+(?:your|a\/?c|block|report|call|be)\b)`),
+  payee(String.raw`\bto\b(?!\s+(?:your|a\/?c|avoid|block|report|call|be)\b)`),
   payee(String.raw`\bon\s+\d{1,2}[-/ ]?(?:\w{3}|\d{2})[-/ ]?\d{2,4}\s+(?:on|at)(?!\s+\d{1,2}:)`),
-  payee(String.raw`\bat(?!\s+\d{1,2}[:.])`),
-  payee(String.raw`\bfor(?!\s+(?:rs|inr|₹|your|txn|a\s|upi|autopay|using|\d))`),
+  payee(String.raw`\bat\b(?!\s+\d{1,2}[:.])`),
+  payee(String.raw`\bfor\b(?!\s+(?:rs|inr|₹|your|txn|a\s|upi|autopay|using|\d))`),
   // Axis puts the payee alone on the line under the date and time.
   /\d{1,2}:\d{2}(?::\d{2})?(?: ist)?\s*\n\s*([^\n]{2,60})/giu,
 ];
@@ -244,12 +261,14 @@ type Moved = 'card bill' | 'own account' | 'wallet';
 const MOVED: [Moved, RegExp][] = [
   ['card bill', /\b(?:credit ?card|cc) (?:bill|dues|outstanding|payment|autopay)\b|\bdues on\b.*\bcredit ?card\b|\b(?:towards|for) (?:(?!on\b|at\b|using\b|from\b|via\b)[\w.]+ ){0,4}credit ?card\b/],
   ['own account', /\bown (?:bank )?(?:a\/?c|acct|account)\b|\bto self\b|\bself credited\b/],
-  ['wallet', /^(?!.*fastag).*(?:\b(?:to|into|towards|for) (?:(?!from\b|using\b|via\b|with\b)\w+ ){0,3}wallet\b|\b(?:wallet|pay balance) (?:load|top[- ]?up|recharge))/],
+  ['wallet', /^(?!.*fastag).*(?:\b(?:to|into|towards|for) (?:(?!from\b|using\b|via\b|with\b)\w+ ){0,3}wallet\b|\b(?:to|into|towards) (?:your )?(?:amazon )?pay balance\b|\b(?:wallet|pay balance) (?:load|top[- ]?up|recharge))/],
 ];
 const CARD_BILL_PAYEE = /^(?:cred(?: ?club)?|sbi ?cards?(?: ?(?:and|&) ?pay\w*)?|onecard|amex|american ?express)$|\bcredit ?card\b/i;
 
 function movedTo(text: string, merchant: string): Moved | undefined {
   if (LITE_TOP_UP.test(text)) return 'wallet';
+  if (/\b(?:house rent|rent payment|school fees?)\b/i.test(text)) return;
+  if (/\b(?:onecard|slice card|one credit card) (?:bill|dues|repayment|payment)\b/i.test(text)) return 'card bill';
   if (/\b(?:credit ?card|cc) emi\b|\bemi\b.{0,32}\b(?:billed|posted) (?:to|on) (?:your )?(?:\w+ )?credit ?card\b/i.test(text) && !/\b(?:bill payment|card bill|dues)\b/i.test(text)) return;
   if (/\bpayment\b.*\b(?:on|using|via|with)\b.*\bcard\b.*\bprocessed\b/i.test(text) && !/\b(?:bill|dues|outstanding)\b/i.test(text)) return;
   if (CARD_BILL_PAYEE.test(merchant)) return 'card bill';
@@ -259,23 +278,27 @@ function movedTo(text: string, merchant: string): Moved | undefined {
 }
 
 const PRODUCT: [RegExp, string][] = [
-  [/\bppf\b/i, 'PPF'], [/\bssy\b/i, 'SSY'], [/\bnps\b/i, 'NPS'],
+  [/\b(?:ppf|public provident fund)\b/i, 'PPF'], [/\bapy\b/i, 'Atal Pension Yojana'], [/\bssy\b/i, 'SSY'], [/\bnps\b/i, 'NPS'],
   [/\b(?:fixed deposit|e?-?fd)\b/i, 'Fixed deposit'], [/\b(?:recurring deposit|rd)\b/i, 'Recurring deposit'],
   [/\bdigital gold\b/i, 'Digital gold'], [/\bsip\b/i, 'SIP'], [/\bemi\b/i, 'EMI'],
 ];
 const GENERIC: Record<Purpose, string> = { invest: 'Investment', loan: 'Loan repayment', insurance: 'Insurance premium', bills: 'Bill' };
 
-/** What a bank takes for itself. */
-const FEE = /\b(?:late (?:payment )?fee|(?:finance|interest) charges?|(?:sms|annual|atm txn|min(?:imum)? bal(?:ance)?) (?:charges?|chrgs?|chgs?|fee))\b/i;
-
 /** Who was paid, which budget it belongs to, and whether the person should check. */
-function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsReview' | 'purpose'> {
+function whoFor(text: string, amount: number): Pick<Spend, 'merchant' | 'categoryId' | 'needsReview' | 'purpose'> {
   // Cash hasn't been spent yet, and only the person knows what it goes on.
   if (CASH.test(text)) return { merchant: 'ATM cash', categoryId: NO_BUDGET, needsReview: true };
   const merchant = payeeIn(text);
   // Named, so the fee can be pointed out and asked back. With another payee in the message, "late fee" is only a warning.
-  const fee = text.match(FEE)?.[0];
-  if (fee && (!merchant || FEE.test(merchant) || fee.toLowerCase().startsWith(merchant.toLowerCase()))) return { merchant: `Bank charges, ${fee.toLowerCase()}`, categoryId: NO_BUDGET };
+  const fee = text.match(BANK_FEE)?.[0];
+  if (fee && (!merchant || BANK_FEE.test(merchant) || fee.toLowerCase().startsWith(merchant.toLowerCase()) ||
+    /(?:bounce|return|dishonou?r)/i.test(fee) && /\b(?:for|towards|as)\s*$/i.test(text.slice(0, text.indexOf(fee))))) {
+    return { merchant: `Bank charges, ${fee.toLowerCase()}`, categoryId: NO_BUDGET };
+  }
+  // Google collects for many products. Only this exact UPI plan has a known price here.
+  if (amount === 149 && /^google india digital(?: services)?$/i.test(merchant) && /\bupi\b/i.test(text) && mandate.test(text)) {
+    return { merchant: 'YouTube', categoryId: NO_BUDGET };
+  }
   const place = placeOf(merchant);
   const detail = paymentPlace(text);
   if (!detail && (mandate.test(text) || /\b(?:bbps|bil|billdesk|si|biller)\b|\/[^/]+\//i.test(text))) {
@@ -288,7 +311,7 @@ function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsRev
   if (detail && (isFinance(detail.kind) || detail.kind === 'bills')) {
     const purpose = detail.kind;
     const product = PRODUCT.find(([word]) => word.test(text))?.[1];
-    const named = merchant && !/^(?:opening|for|payment|your|policy|loan a c|nach|ecs|ach|emi of|sip of|premium for|ppf|ssy|nps|fd|rd)\b/i.test(merchant);
+    const named = merchant && !/^(?:opening|for|payment|your|policy|loan a c|nach|ecs|ach|emi of|sip of|premium for|ppf|ssy|nps|apy|fd|rd)\b/i.test(merchant);
     const name = detail.sure ? detail.name : place?.sure && place.kind === purpose ? place.name : (named && merchant) || product || GENERIC[purpose];
     return { merchant: name, categoryId: NO_BUDGET, purpose };
   }
@@ -320,14 +343,20 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
   // A shop writes about a payment the bank reports too, unless it came from a balance kept with the shop.
   if (!fromBusiness(from) || (shopFrom(from) && !/\bwallet\b|\bpay balance\b/i.test(text))) return undefined;
   const said = before(before(clean(text), HELP), PITCH);
-  const amount = amountOut(said.replace(/\s+/g, ' ').toLowerCase());
+  // A failed instruction and a separate posted return charge can arrive in the same alert.
+  const line = said.replace(/\s+/g, ' ').toLowerCase();
+  const fee = line.match(POSTED_FEE);
+  const afterFailure = fee && /\b(?:bounced|failed|returned unpaid)\b[^.;]{0,60}[.;] $/.test(line.slice(0, fee.index)) && !VERIFICATION.test(line);
+  const alert = afterFailure ? line.slice(fee.index) : said;
+  const exact = amountOut(afterFailure ? alert : line);
+  const amount = Math.round(exact);
   if (!amount) return undefined;
-  const ref = refIn(said);
-  const payment = before(said, BALANCE);
-  const who = whoFor(payment);
+  const ref = refIn(alert);
+  const payment = before(alert, BALANCE);
+  const who = whoFor(payment, exact);
   // An advert and a monthly summary can both say "spent". A real one names the place, the day or a reference.
   if (byMail(from) && who.merchant === 'Unknown payee' && !ref && !DATES.some((d) => d.test(payment))) return undefined;
-  const moved = movedTo(said, who.merchant);
+  const moved = movedTo(alert, who.merchant);
   const account = accountIn(from, said);
   return {
     spend: {
@@ -340,7 +369,7 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
       ...(ref && { ref }),
       ...(account && { account }),
       ...(BY_CARD.test(payment) && { card: true as const }),
-      ...(mandate.test(payment) && { repeats: true }),
+      ...(mandate.test(payment) && !/\bfastag\b/i.test(payment) && !who.merchant.startsWith('Bank charges,') && { repeats: true }),
       ...(isFinance(who.purpose) && /\b(?:received|collected)\b/i.test(payment) && !/\b(?:debited|spent|deducted)\b/i.test(payment) && { collection: true as const }),
     },
     ...(moved && { moved }),
@@ -355,9 +384,9 @@ export function spendFromMessage(message: Message): Spend | undefined {
 
 export type Refund = { at: number; amount: number; merchant: string; ref?: string; original?: string; /** Told by an email. */ mail?: true };
 const BACK = /\brefund(?:ed)?\b|\brevers(?:ed|al)\b/;
-const NOT_BACK_YET = /\b(?:initiated|will|shall|to be|request(?:ed)?|raised|within|failed|otp|excess)\b/;
+const NOT_BACK_YET = /\b(?:initiated|pending|not (?:yet |been )?credited|will|shall|to be|request(?:ed)?|raised|within|failed|otp|excess)\b/;
 const BACK_FROM = [
-  /^([^.\n]{2,60}?) refund of\b/giu,
+  /^(?!(?:policy |insurance )?premium refund\b)([^.\n]{2,60}?) refund of\b/giu,
   /\bfor your (\S+(?: \S+)?) order\b/giu,
   payee(String.raw`\b(?:from vpa|from|by)`),
   ...PAYEES,
@@ -371,8 +400,10 @@ export function refundFromMessage({ from, text, at }: Message): Refund | undefin
   const amount = Math.round(Number(line.match(new RegExp(MONEY))?.[1].replace(/,/g, '') ?? 0));
   if (!amount || NOT_BACK_YET.test(line)) return undefined;
   const merchant = payeeIn(said, BACK_FROM);
-  if (!BACK.test(line) && isFinance(placeOf(merchant)?.kind)) return undefined;
-  if (!BACK.test(line) && !(/\b(?:credited|received)\b/.test(line) && !/\bdebited\b|\bcredit card\b|\bcash ?back\b/.test(line) && !shopFrom(from) && knownPayee(merchant))) return undefined;
+  if (!BACK.test(line)) {
+    if (/\b(?:dividends?|salary|payroll|redemption|maturity|interest|cash ?back|debited|credit card)\b/.test(line)) return undefined;
+    if (!/\b(?:credited|received)\b/.test(line) || shopFrom(from) || isFinance(placeOf(merchant)?.kind) || !knownPayee(merchant)) return undefined;
+  }
   const ref = refIn(said);
   const place = placeOf(merchant);
   const original = line.match(/\boriginal (?:transaction|purchase|txn) (?:date|on)\s*:?\s*(.+)/)?.[1];

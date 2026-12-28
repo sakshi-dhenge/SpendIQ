@@ -152,3 +152,14 @@ test('Gmail is asked for bank mail only, from a moment on', () => {
   assert.match(q, new RegExp(`after:${AT / 1000}$`));
   assert.ok(q.length < 1500);
 });
+
+test('a fee heading or a mandate status in the row before the amount changes what the bank meant', () => {
+  const read = (...lines: string[]) => spendFromMessage(bankMail(mail('hdfcbank.bank.in', page(...lines)))!);
+  const fee = read('Finance charges', 'INR 310.00 billed to your credit card XX1234.');
+  assert.deepEqual([fee?.merchant, fee?.amount], ['Bank charges, finance charges', 310]);
+  assert.equal(read('Finance charges', 'INR 310.00 will be billed to your credit card XX1234.'), undefined);
+  assert.equal(read('UPI mandate registered successfully', 'Transaction amount: INR 310', 'Merchant Name: LIC', 'Account number: XX1234'), undefined);
+  assert.equal(read('Mandate registered successfully', 'Transaction amount: INR 310', 'Merchant Name: LIC', 'Account number: XX1234'), undefined);
+  assert.equal(read('NACH debit failed', 'Transaction amount: INR 310', 'Merchant Name: LIC', 'Account number: XX1234'), undefined);
+  assert.equal(read('NACH debit successful', 'Transaction amount: INR 310', 'Merchant Name: LIC', 'Account number: XX1234')?.purpose, 'insurance');
+});

@@ -69,3 +69,22 @@ test('cash machines, hardware shops and payees written as a UPI id are named for
   assert.deepEqual(kind('VPA rahul.verma92@okhdfcbank'), ['person', 'rahul verma']);
   assert.deepEqual(kind('VPA swiggy.stores@axisbank'), ['food_app', 'Swiggy']);
 });
+
+test('a product distinguishes companies that share a name, a surname or a shop', () => {
+  for (const [name, kind] of [
+    ['LIC Housing Finance', 'loan'], ['LIC premium', 'insurance'], ['LIC MF', 'invest'],
+    ['Bajaj Finserv AMC', 'invest'], ['Bajaj Finance', 'loan'], ['Bajaj Allianz', 'insurance'],
+    ['APY contribution', 'invest'], ['EPFO contribution', 'invest'], ['KSFE Chitty', 'invest'],
+    ['LenDenClub loan repayment', 'loan'], ['Lendbox investment', 'invest'],
+    ['Cred Cash repayment', 'loan'], ['slice borrow', 'loan'], ['Slice Pizza', 'eating_out'],
+    ['Galaxy Health Insurance', 'insurance'], ['Narayana Health Hospital', 'health'],
+  ]) assert.equal(placeOf(name)?.kind, kind, name);
+  for (const name of ['LiquiLoans', 'Lendbox', 'Faircent', 'LenDenClub']) {
+    assert.equal(placeOf(name)?.kind, 'local', name);
+    assert.equal(placeOf(name)?.sure, false, name);
+  }
+  for (const name of ['Sahi', 'Amit Sahi', 'Jar', 'Slice', 'Navi', 'Grip', 'Choice', 'Quantum', 'Galaxy Health', 'Narayana Health',
+    'Cholamandalam', 'Vested', 'Sundaram', 'SIP Tea Stall', 'Lakshya School', 'Zuno Bakery', 'Dhan Sharma', 'APY', 'PF', 'Chit Chat Cafe']) {
+    assert.equal(knownPayee(name), undefined, name);
+  }
+});

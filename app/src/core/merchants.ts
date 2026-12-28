@@ -1,5 +1,5 @@
 import { billerNames } from './names/billers.ts';
-import { moneyNames } from './names/money.ts';
+import { moneyNames, peerLenders } from './names/money.ts';
 import { shopNames } from './names/shops.ts';
 import { readName, SHOP_WORDS, withoutEndings } from './payeeName.ts';
 import { plain, serviceFor } from './subscriptions.ts';
@@ -24,15 +24,18 @@ const budgets: Partial<Record<Kind, string>> = {
   online: 'shopping', store: 'shopping', cab: 'travel', travel: 'travel', fuel: 'travel',
 };
 
-const institutionNames = new Map(moneyNames.flatMap(([kind, name, ...aliases]) =>
-  [name, ...aliases].map((alias) => [plain(alias).replaceAll(' ', ''), { kind, name }] as const)));
+const institutions = moneyNames.flatMap(([kind, name, ...aliases]) =>
+  [name, ...aliases].map((alias) => ({ alias: plain(alias), firm: { kind, name } })));
+const institutionNames = new Map(institutions.map(({ alias, firm }) => [alias.replaceAll(' ', ''), firm]));
+const peers = peerLenders.map(([name, ...aliases]) => ({ name, pattern: new RegExp('\\b(?:' + [name, ...aliases].join('|') + ')\\b', 'i') }));
 
 // Card terminals join words and clip names. A distinctive prefix plus a legal or product suffix is
 // useful, but a partial match on “Angel”, “Max”, “Capital” or a bank's name is not.
 const STATEMENT_END = /(?:clients?(?:bank)?(?:account|ac)?|collections?|sip|mandate|pay(?:ments?)?|prem(?:ium)?|emi|upi|autopay|india|online|funds|rzp|cybs|\d+|(?:life|general|gen|health)?ins(?:u(?:r(?:a(?:n(?:ce?)?)?)?)?)?(?:co)?|broking|securities|mutualfund|amc|ltd|limited)$/;
 const SHOP = /\b(?:clinic|hospital|pharmacy|medicals?|camera|cafe|bakery|restaurant|dine|dining|foods?|fashion|electronics|school|stationery|jewellers?|colony|road|store|shop|supermarket|general stores?|motors garage|hardware|furniture|traders|books?|appliances|mart|garments|textiles|departmental|kitchen|garages?|sports|tailors?|salon|repair|tea|shoes|grocery|mobile shop|mobiles|studio|gym|fitness|hotel|lodge|sweets?|snacks|juice|bakers|caterers|dhaba|bar|lounge|spa|boutique|sarees?|laundry|opticals?|petrol|motors)\b/;
 const clipped = new Map<string, { name: string; kind: Finance } | null>();
-for (const [key, firm] of institutionNames) {
+for (const { alias, firm } of institutions) {
+  const key = alias.replaceAll(' ', '');
   for (let i = 10; i < key.length; i++) {
     if (key.slice(0, i).endsWith('bank') || key.slice(0, i).endsWith('bankl')) continue;
     const prefix = key.slice(0, i);
@@ -41,8 +44,22 @@ for (const [key, firm] of institutionNames) {
   }
 }
 
+// A complete shorter name is not a clipped company. “Narayana Health” also runs hospitals.
+for (const { alias } of institutions) {
+  const words = alias.split(' ');
+  while (words.length > 1) {
+    words.pop();
+    clipped.delete(words.join(''));
+  }
+}
+
 function institution(said: string, masked = false) {
-  if (SHOP.test(said)) return;
+  if (SHOP.test(said.replace(/\btata motors finance\b/g, ''))) return;
+  const peer = peers.find((p) => p.pattern.test(said));
+  if (peer) {
+    if (/\b(?:repayment|emi|loan)\b/.test(said)) return { name: peer.name, kind: 'loan' as const };
+    if (/\b(?:invest(?:ment)?|lending)\b/.test(said)) return { name: peer.name, kind: 'invest' as const };
+  }
   const words = said.split(' ');
   const descriptor = words.join('');
   let best: { kind: Finance; name: string } | undefined;
@@ -58,7 +75,7 @@ function institution(said: string, masked = false) {
         (masked || (i === 0 && joined === descriptor || word.length >= 12) && bare.length >= 12 ? clipped.get(bare) : undefined);
       if (!found) continue;
       if (found.name === 'Dhan' && !/\b(?:client|broker|trading|securities|demat)\b/.test(said)) continue;
-      if (found.name === 'Simpl' && !/\b(?:simpl|getsimpl)(?:pay|credit|bill|repay|$)|\b(?:repayment|bill|dues|autopay|mandate|nach)\b/.test(said)) continue;
+      if (found.name === 'Simpl' && bare !== 'onesigmatechnologies' && !/\b(?:simpl|getsimpl)(?:pay|credit|bill|repay|$)|\b(?:repayment|bill|dues|autopay|mandate|nach)\b/.test(said)) continue;
       best = found;
       length = joined.length;
     }
@@ -67,13 +84,16 @@ function institution(said: string, masked = false) {
 }
 
 /** A collection rail alone says nothing about what was paid. */
-export const mandate = /\b(?:auto[- ]?pay|auto[- ]?debit|(?:e[- ]?)?mandate|umrn|standing instructions?|recurring payment|si[- /](?:dr|debit|payment|transfer)|(?:e[- ]?)?nach|ach|ecs|ech)\b/i;
+export const mandate = /\b(?:auto[- ]?pay|auto[- ]?debit|(?:e[- ]?)?mandate|umrn|standing instructions?|recurring payment|si[- /](?:dr|debit|payment|transfer|id|on)|sihub|(?:e[- ]?)?nach|ach|ecs|ech)\b/i;
 const LENDER = /\b(?:finance|finserv|fincorp|nbfc|financial services)\b/;
 export const possibleLender = (name: string) => LENDER.test(plain(name)) && !/\b(?:bank|small finance|capital market|securities|broking|insurance)\b/.test(plain(name));
 
 // Product words must refer to this payment. “Premium” can be a subscription and “SIP” a café.
 const OFFER = /\b(?:no cost emi|emi (?:available|option|facility|offers?|eligible|conversion|music|records)|convert (?:to|into) emi|(?:bounce|return|brokerage) charges?|processing fee)\b/;
 const PURPOSES: [Purpose, RegExp][] = [
+  ['loan', /\b(?:paytm postpaid|(?:pre ?closure|foreclosure) (?:of )?(?:your )?(?:loan|emi)|loan (?:pre ?closure|foreclosure))\b/],
+  ['invest', /\b(?:ipo allotment|ipo (?:shares?|debit)|(?:fd|rd|term deposit) (?:of|opened|booked)|(?:apy|epf|vpf) (?:contribution|deposit|payment|instal+ment)|employees? provident fund|chit fund instal+ment)\b/],
+  ['bills', /\b(?:e ?challan|traffic challan|gst (?:challan|tax payment)|income tax|e pay tax|self assessment tax|house rent|rent payment|payment of rent|rent paid|rent (?:via|by|using) (?:cred|credit card)|credit card for rent)\b/],
   ['loan', /\b(?:equated monthly instal+ment|(?:home|housing|vehicle|auto|car|personal|education|student|gold|consumer|business|two wheeler|mobile|phone) loans?|(?:housing|home) finance)\b/],
   ['loan', /\b(?:loans? (?:a c|ac|account|no|number|id|emi|repay\w*|instal+ment|payment|recovery|closure|prepayment)|(?:repayment|instal+ment|payment) (?:of |for )?(?:your )?loan|(?:bnpl|pay ?later) (?:dues?|repay\w*|payment|bill)|(?:repayment|payment) (?:for |to )?(?:bnpl|pay ?later))\b/],
   ['loan', /\b(?:emi(?:s|\d+)?|loanemi|loanrepayment|loanac|loanaccount|paylater|bnpl)\b|कर्जाचा हप्ता|ईएमआई|ईएमआय|किस्त/],
@@ -83,7 +103,7 @@ const PURPOSES: [Purpose, RegExp][] = [
   ['invest', /\b(?:(?:monthly|mf|fund|towards|for|to) sip(?:$| (?=of|in |on |for |to |via |from |umrn|ref|rs|inr|\d))|(?:flexi|multi|large|small|mid) cap fund|(?:index|equity|elss|liquid|debt|hybrid|arbitrage) fund)\b/],
   ['invest', /\b(?:(?:stock|share) ?brok(?:ing|ers?)|(?:trading|demat) (?:account|a c|ac)|(?:shares?|stocks?|units?) purchase|purchase of (?:shares?|stocks?|units?)|securities (?:ltd|limited|client)|(?:broker|broking) client)\b/],
   ['invest', /(?:securities|stockbroking|mutualfund|assetmanagement|clearingcorp(?:oration)?)(?:ltd|limited|pvt|priv\w*|sip|clients?\w*|upi|india|payments?)?\b/],
-  ['invest', /\b(?:(?:fixed|recurring|term) deposits?|(?:e ?fd|fd|rd|ppf|ssy|nps) (?:trust|a c|account|ac|instal+ment|opening|booking|payment|contribution|deposit|investment|scheme|tier)|(?:to|towards|for|opening|open|your) (?:e ?fd|fd|rd|ppf|ssy|nps)(?:$| (?=on|ref|via|from|umrn|rs|inr|\d)))\b/],
+  ['invest', /\b(?:(?:fixed|recurring|term) deposits?|(?:e ?fd|fd|rd|ppf|ssy|nps) (?:trust|a c|account|ac|instal+ment|opening|booking|payment|contribution|deposit|investment|scheme|tier)|(?:to|towards|for|opening|open|your) (?:e ?fd|fd|rd|ppf|ssy|nps|apy)(?:$| (?=on|ref|via|from|umrn|rs|inr|\d)))\b/],
   ['invest', /\b(?:public provident fund|sukanya samriddhi|digital gold|sovereign gold bonds?|gold (?:etf|savings? scheme|investment)|national pension (?:system|scheme)|nps ?trust|nps ?contribution)\b|^(?:sip|ppf|nps|fd|rd|ssy)$|म्यूचुअल फंड|म्युच्युअल फंड|एसआयपी|एसआईपी/],
   ['bills', /\b(?:(?:electricity|water|gas|phone|mobile|internet|wifi|broadband|dth|postpaid|utility|landline|telecom) bills?|electricity|power distribution|water supply|jal board|gas distribution|piped gas|lpg (?:refill|cylinder)|broadband|recharge|dth|postpaid|prepaid mobile|vidyut (?:vitran|vitaran)|discom)\b/],
   ['bills', /\b(?:(?:income|property|municipal|professional|advance|road|house|water) tax|gst payment|tax payment|municipal corporation|(?:school|college|tuition|university|education|exam|admission|semester|institution|academic|course) fees?|(?:tuition|fees?) (?:payment|for (?:school|college|university))|(?:school|college|university) (?:of|fee collection)|(?:society|apartment|housing|monthly) maintenance|(?:housing|residents? welfare) (?:society|association)|(?:co op|co operative) hsg soc|hsg (?:soc|society)|chs(?:l| ltd| limited)|rwa (?:dues|fees?)|society dues|maintenance charges?)\b/],
@@ -108,7 +128,6 @@ export function paymentPlace(text: string): Place | undefined {
   const firm = institution(said, /\*[x*\d]{3,}/i.test(text));
   if (purpose && purpose !== firm?.kind) return place(text, purpose, false);
   if (firm) return place(firm.name, firm.kind, true);
-  if (mandate.test(text) && possibleLender(text) && !SHOP.test(said)) return place(text, 'loan', false);
 }
 
 const payees = [...shopNames, ...billerNames].map(([kind, name, ...aliases]) => ({
@@ -203,8 +222,10 @@ function placeByRule(merchant: string): Place | undefined {
   const source = narration?.[2] ?? raw;
   const said = plain(source.replace(/(\S)@[\w.-]+/g, '$1'));
   if (!said) return;
+  if (said.startsWith('bank charges ')) return place(source, 'local', false);
   const payment = paymentPlace(said);
   if (payment) return payment.sure ? payment : place(source, payment.kind, false);
+  if (peers.some((p) => p.pattern.test(said))) return place(source, 'local', false);
   const service = serviceFor(said);
   if (service) return place(service.id === 'apple' ? 'Apple Services' : service.name, 'subscription', true);
 

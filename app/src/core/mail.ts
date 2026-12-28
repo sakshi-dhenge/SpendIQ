@@ -1,4 +1,4 @@
-import { clean, MONEY, type Message } from './bankMessages.ts';
+import { BANK_FEE, clean, MONEY, type Message } from './bankMessages.ts';
 
 /**
  * A bank's alert email, read into the same three parts as its SMS. Anyone can write a bank's name on an email, so the
@@ -111,7 +111,7 @@ const SIGN_OFF = /\b(?:(?:warm |best |kind )?regards|sincerely|(?:if|in case) (?
 
 /** A label that sits above its value, as in "Merchant Name:" and then "BLINKIT". */
 const LABEL = /(?::\*?|\bno\.?|\bnumber|\bdue|\bdue date)$/i;
-const NAMES = /\b(?:card|a\/?c|account)\b.*(?:\d{2}|x{2})|^(?:beneficiary|merchant name)\b|\bdue (?:by|on|date)\b/i;
+const NAMES = /^(?:(?:upi )?(?:mandate|auto[- ]?pay)|(?:nach|ecs|ach) debit|standing instruction|sip|asba|ipo)\b|\b(?:card|a\/?c|account)\b.*(?:\d{2}|x{2})|^(?:beneficiary|merchant name)\b|\bdue (?:by|on|date)\b/i;
 
 /** The few lines that hold the money, in the bank's words. */
 export function moneyLines(body: string): string {
@@ -120,7 +120,7 @@ export function moneyLines(body: string): string {
   const first = lines.findIndex((l) => AMOUNT.test(l) && !SIGN_OFF.test(l.slice(0, l.search(AMOUNT))));
   if (first < 0) return '';
   // A line above can name the card, the day a bill is due or who was paid. Greetings and menus above don't matter.
-  const said = [...lines.slice(Math.max(0, first - 12), first).filter((l) => NAMES.test(l)).slice(-3), ...lines.slice(first)].join('\n');
+  const said = [...lines.slice(Math.max(0, first - 12), first).filter((l) => NAMES.test(l) || BANK_FEE.test(l)).slice(-3), ...lines.slice(first)].join('\n');
   const end = said.search(SIGN_OFF);
   return (end < 0 ? said : said.slice(0, end)).slice(0, 700).trim();
 }
