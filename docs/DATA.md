@@ -64,22 +64,23 @@ test one ledger where it speaks and one where it must not. Home, the coach and "
 
 ## 5. AI, without giving the person away
 
-The phone finds and counts. AI does what code can't: understand a loose question, choose what to show, and say one useful thing
-about it. It never writes an amount. It points at one, `{p2.now}`, and the phone fills it in.
+The phone finds and counts. AI does what code can't: understand a loose question, choose what to look at, and say one useful thing
+about it. It never does a sum. It may repeat an amount, and the phone looks for every number she says in what was found.
+[AGENT.md](AGENT.md) has the whole loop.
 
 | | Goes | Never goes |
 |---|---|---|
-| A question (`/v1/converse`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, the last two turns | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits, balances, pay |
-| A closer look (`/v1/closer`) | Up to 150 payments: day, time, place, amount | The same |
+| A question (`/v1/agent`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, up to four earlier turns | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits, and the balances and pay the phone holds. An amount they say themselves goes with their words |
+| What a tool found (`/v1/agent`) | A few short lines with amounts. When single payments are needed, up to 40 at a time: day, time, place, amount | The same. A balance or pay is only said to be on the screen |
+| A search (`/v1/search`) | The words of the search, at most 120 characters | People's names, and a shop they paid or an amount of theirs that they didn't bring up |
 | A recording or a file | All of it, and with a recording the names of budgets and usual shops | |
-| A tip (`/v1/advise`) | Only the fixed words in `brain/forAI.ts`: Swiggy is `food_app_1`, ₹1,831 is a rough share | Shops, rupees, dates |
 | A shop to sort (`/v1/places`) | Its name, if it was paid by card | Amounts, dates, anything only an email told |
 | A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person or hold a balance |
 
 - **Where it is enforced:** `ai/outbound.ts` makes everything that is sent, and `services/live.ts` takes nothing else. `ai/names.ts`
   decides who may be named: what we recognise as a shop, and nobody else. The server refuses `@`, six digits in a row and unknown
   fields. `ai/canary.test.ts` sends invented people through every call.
-- **When:** questions, tips and sorting wait for one switch, `useAI`. A yes in the sample month doesn't count for their own.
+- **When:** questions and sorting wait for one switch, `useAI`. A yes in the sample month doesn't count for their own.
   Speaking to the first run or the price card sends that recording either way.
 - **They can check:** "What AI sees" in More shows what a question would send now, made by the same code.
 - **Without it** the phone's own reader answers, with the same sums.

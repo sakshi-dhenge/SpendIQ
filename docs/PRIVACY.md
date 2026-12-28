@@ -24,10 +24,11 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 
 - **What goes with a question:** your words, your budgets, the places where most money went, the totals of earlier
   months, your goal, and a few things you told it, such as rent or a gym you want to keep. Shops, dates and amounts are in
-  it. If a question needs single payments, up to 150 of them go: day, time, place and amount.
+  it. If a question needs single payments, up to 40 at a time go: day, time, place and amount.
 - **What Savvy's tools find:** a few short lines for each tool, with the same people hidden. A bank balance or your pay is
   drawn on the phone, and the model is only told that it is on your screen.
-- **What never goes with it:** phone numbers, emails, UPI IDs, account and card numbers, bank balances and your pay.
+- **What never goes with it:** phone numbers, emails, UPI IDs, account and card numbers, and the bank balances and pay
+  the phone knows. An amount you say in a question goes with it.
   People, clinics and payees we don't recognise go as tags such as `person_1`, and the names stay on the phone. A rule can
   miss an unusual name that you say or type yourself.
 - **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a statement
@@ -60,4 +61,4 @@ Savvy, one tap shows what she did to get there.
 Everything that leaves is made in one file, [`outbound.ts`](../app/src/ai/outbound.ts). Any text with an `@` or six
 digits in a row is held back there, and the server refuses the same. A test,
 [`canary.test.ts`](../app/src/ai/canary.test.ts), sends an invented person, clinic, phone number and UPI ID through the
-calls for questions, recordings, uploads, tips, shop names, prices and speech, and fails if one gets out.
+calls for questions, recordings, uploads, shop names, prices and speech, and fails if one gets out.

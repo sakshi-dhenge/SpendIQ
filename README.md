@@ -32,7 +32,7 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 |---|---|---|---|
 | Saaras v4, in `codemix` mode | Writes down what you say, in English, Hindi, Marathi or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
 | `sarvam-105b`, with tools | It is Savvy. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
-| `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Plans the picture for a question. Sorts a shop's name that our rules can't place. Chooses which ways to save to start with | `/v1/purchase`, `/v1/answer`, `/v1/converse`, `/v1/closer`, `/v1/places`, `/v1/advise` | The phone's own reader and rules, in all three languages |
+| `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules, in all three languages |
 | `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
 | `sarvam-prism` | Chooses the budget for each row of a statement, and for a purchase when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
 | Bulbul v4 Flash, streamed | Reads the answer aloud as it is made, with one voice for each language | `/v1/speak` | The phone's own voice |
@@ -87,7 +87,7 @@ AI is off until you turn it on, with one switch. Your payments are saved on the 
 
 | | Goes | Never goes |
 |---|---|---|
-| **A question** | Your question. Your budgets, with what is spent and the limit. The places where you spent the most, with amounts and how often. The totals of earlier months. Your goal. A few things it knows about you, without people's names. If a question needs single payments, up to 150 of them: the day, time, place and amount | Phone numbers, emails, UPI IDs, account and card numbers, your balances and your pay. People, health places and payees we don't recognise go only as tags like `person_1`, and the names are put back on the phone |
+| **A question** | Your question. Your budgets, with what is spent and the limit. The places where you spent the most, with amounts and how often. The totals of earlier months. Your goal. A few things it knows about you, without people's names. If a question needs single payments, up to 40 at a time: the day, time, place and amount | Phone numbers, emails, UPI IDs, account and card numbers, or the balances and pay the phone knows (an amount you say yourself goes with the question). People, health places and payees we don't recognise go only as tags like `person_1`, and the names are put back on the phone |
 | **When you speak** | The recording itself, to be written down, with any name you say in it. On the price card and in the first setup this happens with the switch off too. When it is on, the names of your budgets and usual shops go along, so they are spelt right | |
 | **A file you choose** | A statement, receipt or screenshot goes whole, because reading it is what you asked for | |
 | **Bank messages and bank emails** | From a message, only the name of a shop paid by card that our rules can't place, to be sorted, with no amount or date. From an email, nothing | The text of a message or an email. Both are read on the phone only |
@@ -96,10 +96,10 @@ AI is off until you turn it on, with one switch. Your payments are saved on the 
 
 - **One door.** Everything that leaves is made in [`outbound.ts`](app/src/ai/outbound.ts). Any text with an `@` or six digits in a row is held back there, and the server refuses the same.
 - **You can check.** "What AI sees" in More shows what a question would send right now, made by the same code. Its words are in [`sees.ts`](app/src/i18n/sees.ts).
-- **A test tries to break it.** [`canary.test.ts`](app/src/ai/canary.test.ts) sends an invented person, clinic, phone number and UPI ID through the calls for questions, recordings, uploads, tips, shop names, prices and speech, and fails if one gets out.
+- **A test tries to break it.** [`canary.test.ts`](app/src/ai/canary.test.ts) sends an invented person, clinic, phone number and UPI ID through the calls for questions, recordings, uploads, shop names, prices and speech, and fails if one gets out.
 - **What we don't claim.** This is still a picture of one person's month, so we don't call it anonymous. A rule can miss an unusual name that you say or type yourself.
 
-[`docs/PRIVACY.md`](docs/PRIVACY.md) has all of it, with bank messages, bank emails, tips and price searches.
+[`docs/PRIVACY.md`](docs/PRIVACY.md) has all of it, with bank messages, bank emails and price searches.
 
 ## Run it
 

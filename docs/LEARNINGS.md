@@ -110,8 +110,8 @@ holds the reasons.
   be read aloud (`features/useTalk.ts`).
 - **A page about privacy names every way out, not only the new one.** The first draft of "What AI sees" said "no names" and left out
   that spoken words, uploads and unplaced shop names do go to Sarvam (`app/sees.tsx`).
-- **Send words from a list, not text with things taken out.** Taking names out of a sentence misses some. The note for AI can hold
-  only the words in `brain/forAI.ts`, so there is nothing to miss.
+- **Send words from a list, not text with things taken out.** Taking names out of a sentence misses some. What the phone writes
+  for the model is built from the names it recognises as shops, so a person it doesn't know can't slip in (`ai/names.ts`).
 - **Remember a sum by the list it came from, never by a timer.** The stores replace a list on every edit, so a sum kept beside the
   list can't go stale. Home went from 159 to 27 ms and the hourly read from 2 s to 0.1 s with 1,500 payments, and
   `node scripts/bench.mjs` measures it. A list handed out this way is shared: copy it before sorting it.
@@ -136,6 +136,14 @@ holds the reasons.
 - **When someone asks for advice, the number isn't the answer.** "SIP or FD for my trip?" was answered with "₹24,333 to go" in large type and the advice in small. Savvy now says which of the two leads, her words or the picture.
 - **"I can't choose for you" is not help.** She may say which kind fits and why (money needed in three months doesn't belong in a fund). She never names a fund, share or policy.
 - **A mask can hide too much.** `40000-15667` looked like somebody's number, was replaced by a tag, and the server refused the whole question. What the phone itself checked to be digits and signs isn't masked.
+- **One AI, not two.** "Tips from AI" was a second, weaker one from before Savvy, with its own prompt, its own switch and its own page about privacy. It is gone, 700 lines with it. Ways to save now leads into the chat.
+- **What she starts with is already known, so it is said at once.** A tapped notification opened the chat, showed "Thinking" for four seconds and then left out the offer that was in the notification. The phone writes the opening now, with no model, and checks the amounts again in case the tap came late (`ai/agent/opener.ts`).
+- **Two parts of the app give one answer.** The Calendar said Sundays cost the most and Savvy said Thursdays, because one took the middle day and the other the average. Whatever a page claims, she must find with the same sum.
+- **Say what went wrong, not what is polite.** "I didn't catch that" was also said when the connection had dropped, so people spoke louder at a dead line.
+- **A cost in working days scolds.** "Or 11.5 working days" beside the repeat charges was true and unkind. It is gone.
+- **An answer outlives the payments in it.** Undo took three payments away while they were on the screen, and the page crashed. A saved chat has the same risk. A picture whose payments are gone goes too, and the card says "Taken back" for good (`state/chats.ts`).
+- **One word doesn't choose the language.** Speech comes back mixed, so "चाय twenty, auto eighty" was answered in Hindi. A question is in the language most of it is in (`core/replyLang.ts`).
+- **After adding a payment, say what is left.** "Added ₹60 for Auto" is a receipt. "₹64 left for travel this month" is why the app exists.
 - **Two written amounts never overlap.** Where they would, the larger one stays (`readable` in `core/marks.ts`).
 
 ## Machines and phones

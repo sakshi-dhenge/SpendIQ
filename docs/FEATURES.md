@@ -31,9 +31,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 - **Ways to save:** one figure for what you could keep each month, and the few changes that make it, each with its
   number, its reason and a button. The phone works all of it out with plain code: two music plans at once, orders and cab
-  rides that add up, a renewal you may not use, a bank fee to ask back, money that has no job. "How can I save more?" gets
-  the same answer by voice. If you turn it on, Sarvam's AI picks what to start with and writes a tip for each, from a note
-  with no shop names, rupees or dates in it.
+  rides that add up, a renewal you may not use, a bank fee to ask back, money that has no job. Ask
+  "How can I save more?" and Savvy starts from the same list, so you can talk it over.
 - Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day. Home says what is in the bank
   and on the card, two things to do, and what is good to know. Two arrows turn Home, the Calendar, a budget and "Where it
   went" to any earlier month, with what it cost, how it compares and what stood out. Tapping a payment opens it, to move
@@ -49,8 +48,14 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 ## Talking to it
 
-- A voice coach in Hindi, English and Marathi. Ask what is in your bank, what the card is owed or how much you can save,
-  and it answers with the same numbers as Home. [AGENT.md](AGENT.md) says how she thinks.
+- **Savvy** answers in Hindi, English, Marathi or a mix, by voice or typing. Ask what is in your bank, why food is high,
+  what the month will end at, or whether an FD or a SIP fits your goal. She looks in your payments, does the sum on the
+  phone, reads today's rates on the web and shows what the answer rests on. [AGENT.md](AGENT.md) says how she thinks.
+- **She does things too:** adds several payments from one sentence, splits a ride with friends and prepares the message,
+  makes room for a plan, or tells you when a budget passes an amount. Each has an undo.
+- **The talk stays.** Scroll up to what you asked before, and open earlier chats. They are saved on the phone only.
+- **She starts it when it matters.** A notification or a line on Home opens the chat with its reason and its offer, so
+  you can just ask "why?".
 
 ## The shopping helper
 

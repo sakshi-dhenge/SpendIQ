@@ -12,7 +12,7 @@ question ─▶ the phone reads it. Sure? Draw at once, and that look becomes th
         │    ▼                                │
         │  phone: run them, side by side ─────┘      three rounds at most
         ▼
-     answer { say, show, points, next } ─▶ the phone checks every number ─▶ the screen, the voice, the chat
+     answer { say, lead, show, points, next } ─▶ the phone checks every number ─▶ the screen, the voice, the chat
 ```
 
 ## Seven tools
@@ -47,5 +47,11 @@ seven tools and badly among thirty.
 
 ## When nobody asked
 
-The same loop starts from something the app noticed instead of a question (`noticed`). What is worth noticing is decided on the phone,
-by `brain/`, without a model. She only finds the words, and what to offer next.
+What is worth noticing is decided on the phone, by `brain/`, without a model. A tapped notification or a row of "Good to know" opens the
+chat with it, at once, in the phone's own words, with the payments that show it and what can be done about it as buttons. The model comes in
+with the person's reply, and has the facts by then, so "why?" is enough.
+
+## Words or a picture
+
+`answer` says which of the two leads. When an amount, a list or a comparison answers the question, the picture does, and her sentence stands
+under it. When they asked for advice, a choice or a meaning, her words do (`lead: "words"`), and the result that proves it stands under them.
