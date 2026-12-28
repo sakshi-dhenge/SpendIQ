@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedScrollHandler, useSharedValue, withDelay, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { knownOf } from '../../brain/know.ts';
 import { dayPart, homeCards } from '../../brain/now.ts';
+import { waysOf } from '../../brain/ways.ts';
 import { guessed, truerBudgets, unplanned } from '../../core/budgets.ts';
 import { dayName } from '../../core/format.ts';
 import { hasGoal, missingStart, monthlyPlan } from '../../core/money.ts';
@@ -59,6 +60,7 @@ export default function Home() {
   const did = useDid();
   const found = useMemo(() => homeCards({ ...world(), ...repeats }, t), [s, repeats, jobs, did, t.getTime()]);
   const known = useMemo(() => knownOf({ ...world(), ...repeats }, t), [s, repeats, did, t.getTime()]);
+  const ways = useMemo(() => waysOf({ ...world(), ...repeats }, t), [s, repeats, did, t.getTime()]);
   const [open, setOpen] = useState<string>();
   const question = useHomeQuestion(found.lead ? [found.lead] : [], t);
   const pace = useMemo(() => paceOf(s.categories, s.spends, t), [s.categories, s.spends, t.getTime()]);
@@ -127,7 +129,7 @@ export default function Home() {
             {mail ? <MailMatter what={mail} first={!truer && !cards.length} /> : null}
           </Panel>
         ) : question || noPlan ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
-        <GoodToKnow known={known} now={t} top={lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
+        <GoodToKnow known={known} ways={ways} now={t} top={lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
           </View>}
         </Beside>
       </Animated.ScrollView>

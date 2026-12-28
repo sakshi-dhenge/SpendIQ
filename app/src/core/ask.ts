@@ -60,7 +60,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   does?: { about: string; steps: Step[] };
   hush?: string;
   /** The page where they can do something about it. */
-  open?: '/repeats' | '/where' | '/money?of=bank';
+  open?: '/repeats' | '/where' | '/ways' | '/money?of=bank';
   /** Said by the phone's own voice, so it is never sent to be read aloud. */
   here?: true;
   /** One line for each thing, when the answer is a list. */

@@ -57,6 +57,9 @@ day. Older ones will need a table of their own before then.
 To add an insight: write `brain/insights/<name>.ts`, add it to the list in `index.ts`, write its words in three languages, and
 test one ledger where it speaks and one where it must not. Home, the coach and "Ways to save" pick it up by themselves.
 
+`brain/ways.ts` turns the ones that keep money every month into the page "Ways to save". Home's row, the page and the coach all read
+`waysOf`, so there is one sum. In the first ten days of a month it looks at the month before, because a habit needs time to show.
+
 ## 5. AI, without giving the person away
 
 The phone finds and counts. AI is for what code can't do well: joining several facts into one plan, and saying it the way

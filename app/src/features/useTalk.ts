@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { waysAnswer } from '../brain/ways.ts';
 import { answer, paidRow, type AskAnswer, type AskRoute } from '../core/ask.ts';
 import { namesFromMail } from '../core/money.ts';
 import { noteIn, type Note } from '../core/notes.ts';
@@ -10,7 +11,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { coach } from '../services/coach.ts';
 import { routesOffline, settle } from '../services/route.ts';
 import type { Asked, Said } from '../services/types.ts';
-import { useDid } from '../state/did.ts';
+import { useDid, world } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useNotes } from '../state/notes.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
@@ -126,7 +127,7 @@ export function useTalk(ideas: string[], roomier?: (h: Heard) => void) {
       return [undoable(() => useStore.getState().importSpends([row]))];
     });
     const here = { ...s, spends: useStore.getState().spends };
-    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [answer(x, here, now(), speaks)]);
+    const say = (x: AskRoute) => (x.kind === 'shop' ? [] : [(x.kind === 'talk' && x.about === 'save' && waysAnswer({ ...world(), spends: here.spends }, now(), speaks)) || answer(x, here, now(), speaks)]);
     const [next] = say(route);
     const rest = more.flatMap(say);
     setShopsToo(more.some((x) => x.kind === 'shop'));

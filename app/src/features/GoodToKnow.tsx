@@ -2,6 +2,8 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { goalKnown, seenKey, type Known } from '../brain/know.ts';
+import { waysTotal, type Way } from '../brain/ways.ts';
+import { wayWords, waysCopy } from '../i18n/ways.ts';
 import { aboutCopy } from '../i18n/about.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -15,12 +17,17 @@ import { Turn, Unfold } from '../ui/Unfold.tsx';
 import { useWhenSeen } from '../ui/useWhenSeen.ts';
 import { INSIGHT_ICON } from './insightIcon.ts';
 
-/** What Home tells and never asks: the latest thing, then the goal. Anything between them opens in place. */
-export function GoodToKnow({ known, now, top }: { known: Known[]; now: Date; /** A row before all others, on the few days it is news. */ top?: ReactNode }) {
+/** Said together by the row that leads to `ways`, so none of them is said again under it. */
+const IN_WAYS = ['orders', 'cabs', 'twice'];
+
+/** What Home tells and never asks: what could be kept each month, the latest thing, then the goal. Anything between them opens in place. */
+export function GoodToKnow({ known: all, ways, now, top }: { known: Known[]; ways: Way[]; now: Date; /** A row before all others, on the few days it is news. */ top?: ReactNode }) {
   const s = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = homeCopy[lang];
+  const save = waysCopy[lang];
   const [open, setOpen] = useState(false);
+  const known = ways.length ? all.filter((x) => !x.insight || !IN_WAYS.includes(x.insight)) : all;
   const goal = goalKnown(s, now);
   const [first, ...rest] = known;
   // The day it was first here, so it can make room for newer ones.
@@ -37,9 +44,11 @@ export function GoodToKnow({ known, now, top }: { known: Known[]; now: Date; /**
         </Tap>
       ) : undefined}>{say.know}</Cap>
       {top}
-      {first ? line(first, !top) : null}
+      {/* A renewal that can't wait is among the things to do already, so a habit is named here. */}
+      {ways.length ? <Row first={!top} icon="cash" title={save.home(waysTotal(ways))} note={save.homeNote(wayWords(ways.find((w) => !w.charge) ?? ways[0], lang).title, ways.length - 1)} onPress={() => router.push('/ways')} /> : null}
+      {first ? line(first, !top && !ways.length) : null}
       {rest.length ? <Unfold open={open}><View>{rest.map((k) => line(k))}</View></Unfold> : null}
-      {goal ? line(goal, !first && !top) : <Row first={!first && !top} icon="target" title={aboutCopy[lang].ask.goal.title} onPress={() => router.navigate('/goal')} />}
+      {goal ? line(goal, !first && !top && !ways.length) : <Row first={!first && !top && !ways.length} icon="target" title={aboutCopy[lang].ask.goal.title} onPress={() => router.navigate('/goal')} />}
     </Panel>
   );
 }
