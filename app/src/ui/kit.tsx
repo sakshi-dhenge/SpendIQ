@@ -40,14 +40,17 @@ const num = (x: unknown) => (typeof x === 'number' ? x : 0);
 /** For amounts that line up under each other. Everywhere else digits keep their own widths. */
 export const COLUMN = { fontVariant: ['tabular-nums' as const] };
 
-export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; style?: StyleProp<TextStyle> };
+/** A few words of a sentence, in bold or to press. */
+export type Words = { text: string; bold?: boolean; onPress?: () => void };
+export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; /** A sentence in pieces, in place of children. */ words?: Words[]; style?: StyleProp<TextStyle> };
 /** A number and its unit stay on one line: "8 pm", "17 February". */
 const tied = (x: ReactNode) => (typeof x === 'string' ? x.replace(/(\d) (?=[ap]m\b|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/g, '$1\u00a0') : x);
 
-export function T({ size = 'body', w = 'r', color = c.ink, style, children: said, ...rest }: TProps) {
+export function T({ size = 'body', w = 'r', color = c.ink, words, style, children: said, ...rest }: TProps) {
   const children = tied(said);
-  const isDeva = DEVANAGARI.test(flat(children));
+  const isDeva = DEVANAGARI.test(words ? words.map((x) => x.text).join('') : flat(children));
   const family = isDeva ? deva[w] : font[w];
+  const written = (n: ReactNode, w: 'r' | 'm' | 's') => (isDeva && isLoaded(font[w]) ? mixed(n, font[w]) : n);
   const s = SIZES[size];
   const own = StyleSheet.flatten(style);
   const size1 = own?.fontSize ?? s.fontSize ?? 16;
@@ -67,7 +70,10 @@ export function T({ size = 'body', w = 'r', color = c.ink, style, children: said
         // Devanagari looks smaller than Latin at the same size, needs room above the headline, and loses clarity with tight tracking.
         isDeva && { letterSpacing: 0, fontSize: Math.round(size1 * 1.05 * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * 1.45)), paddingTop: num(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + above + down, marginTop: num(own?.marginTop ?? own?.marginVertical ?? own?.margin) - above, marginBottom: num(own?.marginBottom ?? own?.marginVertical ?? own?.margin) - down },
       ]}>
-      {isDeva && isLoaded(font[w]) ? mixed(children, font[w]) : children}
+      {words ? words.map((x, i) => {
+        const own = x.bold ? 's' : w;
+        return <Text key={i} onPress={x.onPress} style={isLoaded((isDeva ? deva : font)[own]) ? { fontFamily: (isDeva ? deva : font)[own] } : { fontWeight: x.bold ? '600' : undefined }}>{written(tied(x.text), own)}</Text>;
+      }) : written(children, w)}
     </Text>
   );
 }

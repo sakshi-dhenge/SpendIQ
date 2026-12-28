@@ -32,6 +32,10 @@ export function kept(chats: Chat[]): Chat[] {
   }).reverse();
 }
 
+/** Before the words held their own lists, those stood beside them. */
+type Old = Turn & { points?: string[]; lead?: string; here?: boolean };
+const renewed = ({ points, lead: _, here: __, ...t }: Old): Turn => ({ ...t, say: [t.say, ...(points ?? []).map((x) => `- ${x}`)].filter(Boolean).join('\n') });
+
 /** What was asked and answered, only on this phone. */
 export const useChats = create<Data & Actions>()(
   persist(
@@ -57,7 +61,10 @@ export const useChats = create<Data & Actions>()(
         return () => set((s) => ({ chats: kept([...chats, ...s.chats]) }));
       },
     }),
-    { name: 'spendiq-chats', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: ({ chats, sample }) => ({ chats, sample }) },
+    {
+      name: 'spendiq-chats', version: 2, storage: createJSONStorage(() => AsyncStorage), partialize: ({ chats, sample }) => ({ chats, sample }),
+      migrate: (was) => { const s = was as Data; return { ...s, chats: s.chats.map((k) => ({ ...k, turns: k.turns.map(renewed) })) }; },
+    },
   ),
 );
 

@@ -93,6 +93,25 @@ Three weights: regular for reading, medium for names, semibold for amounts and t
   is what leaves next and what is left after it. Behind the card is what to pay, by when, and what paying less would cost.
 - An amount we worked out from a usual rate says "about", and the rate is written under it.
 
+## Talking to Savvy
+
+One question and its answer read from top to bottom, always in this order. The parts are in `features/talk/`.
+
+| Part | What it is |
+|---|---|
+| Their question | A grey bubble on their side, with a small microphone when it was spoken |
+| The answer | Her first sentence, at `big`. It has to stand alone |
+| The reason | At most two short paragraphs. An amount in bold opens the payments it was made of |
+| The picture | One of five, in `Figure.tsx`: rows with a bar for each part, columns for time, two amounts side by side, one bar of named parts, or the payments. `figure.ts` chooses, so a new kind of question needs no new drawing |
+| What was done | A row with a tick and Undo |
+| Where it came from | One quiet line: "From 30 payments, your bank and cards, sbi.co.in". The sheet behind it has the sum, the payments and the pages |
+| What to ask next | Two at most, under the newest answer only |
+
+- **A part of a bar is a payment.** A bar of eleven rides shows eleven pieces, so a big one can be seen among small ones.
+- **The newest question moves to the top** and its answer grows under it. Older answers scroll under the header.
+- **While she works,** a small voice of sticks moves above one line that says what she is doing.
+- **She speaks aloud only when they spoke.** A typed question gets a silent answer.
+
 ## The pieces
 
 | Need | Use |

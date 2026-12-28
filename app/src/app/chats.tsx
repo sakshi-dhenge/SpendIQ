@@ -2,14 +2,14 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { clock, longDate } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
-import { gistOf } from '../features/talk/look.ts';
+import { plainOf } from '../ai/agent/words.ts';
 import { talkCopy } from '../i18n/talk.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useChats } from '../state/chats.ts';
 import { justDid } from '../state/justDid.ts';
-import { useNow, useStore } from '../state/store.ts';
+import { useNow } from '../state/store.ts';
 import type { Chat } from '../ai/agent/types.ts';
-import { Button, COLUMN, Section, T, Whisper } from '../ui/kit.tsx';
+import { Button, Section, T, Whisper } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c } from '../ui/tokens.ts';
@@ -21,7 +21,6 @@ export default function Chats() {
   const { lang } = useCopy();
   const t = talkCopy[lang];
   const say = t.chats;
-  const s = useStore();
   const now = useNow();
   const chats = useChats((x) => x.chats);
   const last = (k: Chat) => new Date(k.turns.at(-1)?.at ?? k.at);
@@ -35,16 +34,15 @@ export default function Chats() {
       {byDay.size ? [...byDay].map(([day, all]) => (
         <Section key={day} label={nameOf(day)}>
           {all.map((k, i) => {
-            const asked = k.turns.find((x) => x.heard)?.heard;
             const opened = k.turns[0];
-            // The last number they came to, because that is what they would be looking for.
-            const big = [...k.turns].reverse().map((x) => gistOf(x, s).big).find((x) => x && x.length < 12);
-            const n = k.turns.filter((x) => x.heard).length;
+            // Named by what they asked, and under it how the answer began.
+            const name = opened.heard || plainOf(opened.say);
+            const answer = opened.heard ? plainOf(opened.say).split('\n')[0] : '';
             return (
               <Row
-                key={k.id} first={!i} title={<T w="m" numberOfLines={2}>{first(opened.heard || opened.say || asked || '')}</T>}
-                note={n ? say.questions(n, clock(last(k), lang)) : `${t.began}, ${clock(last(k), lang)}`}
-                right={big ? <T w="s" style={COLUMN}>{big}</T> : undefined}
+                key={k.id} first={!i} title={<T w="m" numberOfLines={1}>{first(name)}</T>}
+                note={answer ? <T size="small" color={c.sub} numberOfLines={1}>{answer}</T> : undefined}
+                right={<T size="small" color={c.sub}>{clock(last(k), lang)}</T>}
                 onPress={() => router.replace({ pathname: '/ask', params: { chat: k.id } })}
               />
             );

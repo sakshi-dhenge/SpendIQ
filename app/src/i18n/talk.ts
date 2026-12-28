@@ -6,15 +6,21 @@ export const VOICE_NAME = 'Savvy';
 
 /** What stands on the talk screen around an answer. The answers themselves are in `screen.ts`. */
 const en = {
-  /** For days and parts of the day, where the name leads and not the amount. `lead` is what the money was: "on food this month". */
-  most: (part: string, all: string, lead: string) => `the most: ${part} of the ${all} ${lead}`,
-  /** "Fridays", as something that comes back. */
-  weekday: (day: string) => `${day}s`,
-  often: (now: number, before: number) => `${now === 1 ? 'Once' : now ? `${now} times` : 'Not at all'}, ${before ? `it was\u00a0${before === 1 ? 'once' : before}` : 'and not before'}`,
+  /** How many payments there were, and how many before. */
+  often: (now: number, before: number) => `${now ? count(now, 'payment') : 'No payments'}, ${before || 'none'} before`,
   than: (n: number, more: boolean) => `${rupees(n)} ${more ? 'more' : 'less'}`,
   timesThan: (n: number, more: boolean) => `${n} ${more ? 'more' : 'fewer'}`,
   payments: (n: number) => count(n, 'payment'),
   more: (n: number) => `Show ${n} more`,
+  /** The last row of a few payments, which opens all of them. */
+  all: (n: number) => `All ${n} payments`,
+  /** Over what made two amounts differ. */
+  changed: 'What changed',
+  ask: `Ask ${VOICE_NAME}`, stop: 'Stop', aloud: 'Read it aloud', latest: 'Go to the latest answer',
+  /** The first line of an empty chat. Compared with the same days of the month before. */
+  hello: { title: 'Ask me anything', lighter: (n: number, month: string) => `You’ve spent **${rupees(n)} less** than by this day in ${month}.`, heavier: (n: number, month: string) => `You’ve spent **${rupees(n)} more** than by this day in ${month}.`, left: (n: number) => `You have **${rupees(n)}** left to spend this month.` },
+  /** The line under an answer: what it rests on. */
+  proof: { from: (what: string) => `From ${what}`, bank: 'your bank and cards', noticed: 'what I know about you', sum: 'The sum', pages: 'Pages read', done: 'How it was done', none: 'This came from general knowledge, not from your payments.' },
   noTime: 'No time',
   soFar: (what: string) => `${what} so far`,
   /** Of a charge that comes back. */
@@ -26,27 +32,22 @@ const en = {
     unusual: (was: string) => `Usually about ${was} there`, first_large: () => 'First time, and a large one',
   },
   days: { weekdays: 'Weekdays', weekends: 'Weekends' },
-  /** For someone who can't see the blocks. */
-  picture: (n: number, each: number) => `${count(n, 'payment')}, drawn as blocks as big as each cost.${each > 1 ? ` One block stands for up to ${each} payments.` : ''}`,
-  back: (what: string) => `Go back to ${what}`,
   listening: `${VOICE_NAME} is listening`,
   /** Over the microphone while it is open. It stays open until they tap. */
   tapWhenDone: 'Tap when you’re done',
   /** The recording never reached whoever writes it down. */
   noLine: 'The connection dropped. Try again, or type it.',
-  noted: 'I’ll remember this',
+  /** Of a month that isn't over: what is likely still to come. */
+  likely: (n: number) => `about ${rupees(n)} more`,
   /** What she calls the opening of a conversation she began herself. */
   began: `${VOICE_NAME} noticed`,
   chats: {
     title: 'Chats', old: 'Earlier chats', fresh: 'New chat', today: 'Today', yesterday: 'Yesterday',
-    questions: (n: number, at: string) => `${count(n, 'question')}, ${at}`,
     none: 'Nothing here yet', noneNote: 'What you ask stays here, so you can come back to it.',
-    where: 'Your chats stay on this phone.', clear: 'Clear all', cleared: 'Chats cleared',
-    again: (q: string) => `Show the payments again: ${q}`,
+    where: 'Your chats are saved only on this phone.', clear: 'Clear all', cleared: 'Chats cleared',
   },
   /** On the button of something that is ready. The last tap is theirs. */
   tap: { share: 'Send it', remind: 'Add to calendar' },
-  from: 'From',
   /** The sheet behind her sentence: who did what. */
   how: {
     title: 'How I got this', open: 'How I got this',
@@ -54,21 +55,23 @@ const en = {
     test: 'A test model on this computer, in Sarvam’s place',
     alone: 'Your phone read the question and answered it alone.',
     here: 'Worked out on your phone', took: (s: string) => `${s} seconds`,
-    own: ['Said by your phone’s own voice', 'So your balance never leaves it'],
-    stays: 'Names, numbers, balances and pay stayed here.', sees: 'See what AI gets',
+    stays: 'People’s names, phone numbers and account numbers stayed here.', sees: 'See what AI gets',
   },
   undo: 'Undo', undone: 'Taken back',
-  ai: { title: 'Sarvam’s AI hears you and sees your payments.', note: 'Your name, number and people you paid stay here. What you say aloud goes to Sarvam to be written down.', on: 'Turn on', off: 'Not now' },
+  ai: { title: 'Sarvam’s AI hears you and sees your payments.', note: 'It gets shops, dates and amounts, and your balance and pay when a question needs them. Names, phone numbers and account numbers stay here, unless you say them aloud. Once a day I also look for patterns in what you spent.', on: 'Turn on', off: 'Not now' },
 };
 type Copy = typeof en;
 const hi: Copy = {
-  most: (part, all, lead) => `सबसे ज़्यादा: ${lead} ${all} में से ${part}`,
-  weekday: (day) => day,
-  often: (now, before) => `${now ? `${now} बार` : 'एक बार भी नहीं'}, पहले ${before ? `${before} बार` : 'कभी नहीं'}`,
+  often: (now, before) => `${now ? `${now} पेमेंट` : 'कोई पेमेंट नहीं'}, पहले ${before || 'कोई नहीं'}`,
   than: (n, more) => `${rupees(n)} ${more ? 'ज़्यादा' : 'कम'}`,
   timesThan: (n, more) => `${n} ${more ? 'ज़्यादा' : 'कम'}`,
   payments: (n) => `${n} पेमेंट`,
   more: (n) => `${n} और दिखाएँ`,
+  all: (n) => `सभी ${n} पेमेंट`,
+  changed: 'क्या बदला',
+  ask: `${VOICE_NAME} से पूछें`, stop: 'रोकें', aloud: 'पढ़कर सुनाएँ', latest: 'सबसे नए जवाब पर जाएँ',
+  hello: { title: 'कुछ भी पूछिए', lighter: (n, month) => `${month} में इस दिन तक जितना खर्च था, उससे अब तक **${rupees(n)} कम** है।`, heavier: (n, month) => `${month} में इस दिन तक जितना खर्च था, उससे अब तक **${rupees(n)} ज़्यादा** है।`, left: (n) => `इस महीने खर्च के लिए **${rupees(n)}** बाकी हैं।` },
+  proof: { from: (what) => `${what} से`, bank: 'आपके बैंक और कार्ड', noticed: 'आपके बारे में जो मुझे पता है', sum: 'हिसाब', pages: 'जो पेज पढ़े', done: 'यह कैसे हुआ', none: 'यह आम जानकारी है, आपके पेमेंट से नहीं।' },
   noTime: 'पता नहीं',
   soFar: (what) => `अब तक ${what}`,
   next: (day) => `अगला ${day} को`,
@@ -78,42 +81,39 @@ const hi: Copy = {
     unusual: (was) => `यहाँ आमतौर पर ${was} के आसपास`, first_large: () => 'पहली बार, और बड़ी रकम',
   },
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
-  picture: (n, each) => `${n} पेमेंट, हर एक का खाना उतना बड़ा जितनी रकम।${each > 1 ? ` एक खाने में ${each} तक पेमेंट हैं।` : ''}`,
-  back: (what) => `${what} पर वापस जाएँ`,
   listening: `${VOICE_NAME} सुन रही है`,
   tapWhenDone: 'बोल लेने के बाद टैप करें',
   noLine: 'अभी कनेक्शन नहीं मिला। फिर से बोलें, या लिख दें।',
-  noted: 'यह मुझे याद रहेगा',
+  likely: (n) => `करीब ${rupees(n)} और`,
   began: `${VOICE_NAME} ने देखा`,
   chats: {
     title: 'बातचीत', old: 'पहले की बातचीत', fresh: 'नई बातचीत', today: 'आज', yesterday: 'कल',
-    questions: (n, at) => `${n} सवाल, ${at}`,
-    none: 'अभी यहाँ कुछ नहीं है', noneNote: 'आप जो पूछेंगे, वह यहाँ रहेगा। जब चाहें, वापस देखिए।',
-    where: 'आपकी बातचीत इसी फ़ोन में रहती है।', clear: 'सब हटाएँ', cleared: 'बातचीत हट गई',
-    again: (q) => `पेमेंट फिर दिखाएँ: ${q}`,
+    none: 'अभी यहाँ कुछ नहीं है', noneNote: 'आपके सवाल यहाँ रहेंगे। जब चाहें, वापस देखिए।',
+    where: 'आपकी बातचीत सिर्फ़ इसी फ़ोन में सेव है।', clear: 'सब हटाएँ', cleared: 'बातचीत हट गई',
   },
   tap: { share: 'भेजें', remind: 'कैलेंडर में जोड़ें' },
-  from: 'यहाँ से',
   how: {
     title: 'यह जवाब कैसे आया', open: 'यह जवाब कैसे आया',
     heard: ['आपकी बात लिखी', 'Sarvam Saaras'], chose: ['क्या देखना है, यह चुना', 'Sarvam 105B'], said: ['बोलकर सुनाया', 'Sarvam Bulbul'],
     test: 'इस कंप्यूटर का टेस्ट मॉडल, Sarvam की जगह',
     alone: 'आपके फ़ोन ने ही सवाल पढ़ा और जवाब दिया।',
     here: 'आपके फ़ोन पर हिसाब हुआ', took: (s) => `${s} सेकंड`,
-    own: ['फ़ोन की अपनी आवाज़ में सुनाया', 'ताकि आपका बैलेंस फ़ोन से बाहर न जाए'],
-    stays: 'नाम, नंबर, बैलेंस और सैलरी यहीं रहे।', sees: 'देखें AI को क्या मिलता है',
+    stays: 'लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहे।', sees: 'देखें AI को क्या मिलता है',
   },
   undo: 'वापस लें', undone: 'वापस ले लिया',
-  ai: { title: 'Sarvam का AI आपकी बात सुनेगा और आपके पेमेंट देखेगा।', note: 'आपका नाम, नंबर और जिन लोगों को पैसे दिए, उनके नाम यहीं रहते हैं। आप जो बोलते हैं, वह लिखे जाने के लिए Sarvam को जाता है।', on: 'चालू करें', off: 'अभी नहीं' },
+  ai: { title: 'Sarvam का AI आपकी बात सुनेगा और आपके पेमेंट देखेगा।', note: 'दुकानें, तारीख़ें और रकम जाती हैं, और सवाल के लिए ज़रूरी हो तो बैलेंस और सैलरी भी। लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहते हैं, जब तक आप उन्हें बोलकर न बताएँ। दिन में एक बार यह भी देखती हूँ कि पैसे कहाँ और कब जाते हैं।', on: 'चालू करें', off: 'अभी नहीं' },
 };
 const mr: Copy = {
-  most: (part, all, lead) => `सगळ्यात जास्त: ${lead} ${all} पैकी ${part}`,
-  weekday: (day) => day,
-  often: (now, before) => { const t = (n: number) => (n === 1 ? 'एकदा' : n ? `${n} वेळा` : 'एकदाही नाही'); return `${t(now)}, आधी ${t(before)}`; },
+  often: (now, before) => `${now ? `${now} ${now === 1 ? 'पेमेंट' : 'पेमेंट्स'}` : 'एकही पेमेंट नाही'}, आधी ${before || 'एकही नाही'}`,
   than: (n, more) => `${rupees(n)} ${more ? 'जास्त' : 'कमी'}`,
   timesThan: (n, more) => `${n} ${more ? 'जास्त' : 'कमी'}`,
   payments: (n) => `${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}`,
   more: (n) => `आणखी ${n} दाखवा`,
+  all: (n) => `सर्व ${n} पेमेंट्स`,
+  changed: 'काय बदललं',
+  ask: `${VOICE_NAME} ला विचारा`, stop: 'थांबवा', aloud: 'वाचून दाखवा', latest: 'सगळ्यात नव्या उत्तराकडे जा',
+  hello: { title: 'काहीही विचारा', lighter: (n, month) => `${month} मध्ये या दिवसापर्यंत झालेल्या खर्चापेक्षा आत्ता **${rupees(n)} कमी** खर्च झाला आहे.`, heavier: (n, month) => `${month} मध्ये या दिवसापर्यंत झालेल्या खर्चापेक्षा आत्ता **${rupees(n)} जास्त** खर्च झाला आहे.`, left: (n) => `या महिन्यात खर्चासाठी **${rupees(n)}** बाकी आहेत.` },
+  proof: { from: (what) => `${what} यावरून`, bank: 'तुमची बँक आणि कार्ड', noticed: 'तुमच्याबद्दल मला जे माहीत आहे', sum: 'हिशोब', pages: 'वाचलेली पानं', done: 'हे कसं झालं', none: 'ही सर्वसाधारण माहिती आहे, तुमच्या पेमेंट्सवरून नाही.' },
   noTime: 'माहीत नाही',
   soFar: (what) => `आतापर्यंत ${what}`,
   next: (day) => `पुढचं ${day} ला`,
@@ -123,32 +123,26 @@ const mr: Copy = {
     unusual: (was) => `इथे सहसा ${was} च्या आसपास`, first_large: () => 'पहिल्यांदाच, आणि मोठी रक्कम',
   },
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
-  picture: (n, each) => `${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}, प्रत्येकाचा चौकोन रकमेएवढा मोठा.${each > 1 ? ` एका चौकोनात ${each} पर्यंत पेमेंट्स आहेत.` : ''}`,
-  back: (what) => `${what} वर परत जा`,
   listening: `${VOICE_NAME} ऐकते आहे`,
   tapWhenDone: 'बोलून झालं की टॅप करा',
   noLine: 'आत्ता कनेक्शन मिळालं नाही. पुन्हा बोला, किंवा लिहा.',
-  noted: 'हे माझ्या लक्षात राहील',
+  likely: (n) => `साधारण ${rupees(n)} आणखी`,
   began: `${VOICE_NAME} ला दिसलं`,
   chats: {
-    title: 'गप्पा', old: 'आधीच्या गप्पा', fresh: 'नवीन गप्पा', today: 'आज', yesterday: 'काल',
-    questions: (n, at) => `${n} प्रश्न, ${at}`,
+    title: 'चॅट्स', old: 'आधीचे चॅट्स', fresh: 'नवीन चॅट', today: 'आज', yesterday: 'काल',
     none: 'इथे अजून काही नाही', noneNote: 'तुम्ही जे विचाराल ते इथे राहील. हवं तेव्हा पुन्हा बघा.',
-    where: 'तुमच्या गप्पा याच फोनमध्ये राहतात.', clear: 'सगळं काढा', cleared: 'गप्पा काढल्या',
-    again: (q) => `पेमेंट्स पुन्हा दाखवा: ${q}`,
+    where: 'तुमचे चॅट्स फक्त याच फोनमध्ये सेव्ह आहेत.', clear: 'सगळं काढा', cleared: 'चॅट्स काढले',
   },
   tap: { share: 'पाठवा', remind: 'कॅलेंडरमध्ये जोडा' },
-  from: 'इथून',
   how: {
     title: 'हे उत्तर कसं आलं', open: 'हे उत्तर कसं आलं',
     heard: ['तुमचं बोलणं लिहून घेतलं', 'Sarvam Saaras'], chose: ['काय बघायचं ते ठरवलं', 'Sarvam 105B'], said: ['बोलून सांगितलं', 'Sarvam Bulbul'],
     test: 'या कॉम्प्युटरवरचं टेस्ट मॉडेल, Sarvam च्या जागी',
     alone: 'तुमच्या फोननेच प्रश्न वाचला आणि उत्तर दिलं.',
     here: 'हिशोब तुमच्या फोनवर झाला', took: (s) => `${s} सेकंद`,
-    own: ['फोनच्या स्वतःच्या आवाजात सांगितलं', 'म्हणजे तुमचा बॅलन्स फोनबाहेर जात नाही'],
-    stays: 'नावं, नंबर, बॅलन्स आणि पगार इथेच राहिले.', sees: 'AI ला काय मिळतं ते बघा',
+    stays: 'लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहिले.', sees: 'AI ला काय मिळतं ते बघा',
   },
   undo: 'मागे घ्या', undone: 'मागे घेतलं',
-  ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'तुमचं नाव, नंबर आणि ज्यांना पैसे दिले त्यांची नावं इथेच राहतात. तुम्ही जे बोलता ते लिहून घ्यायला Sarvam कडे जातं.', on: 'सुरू करा', off: 'आत्ता नको' },
+  ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'दुकानं, तारखा आणि रकमा जातात, आणि प्रश्नासाठी गरज असेल तर बॅलन्स आणि पगारही. लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहतात, जोपर्यंत तुम्ही ते बोलून सांगत नाही. दिवसातून एकदा पैसे कुठे आणि कधी जातात तेही बघते.', on: 'सुरू करा', off: 'आत्ता नको' },
 };
 export const talkCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

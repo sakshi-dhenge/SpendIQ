@@ -67,7 +67,13 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   here?: true;
   /** One line for each thing, when the answer is a list. */
   lines?: string[];
+  /** The same answer drawn as one bar, whose parts add up to the whole of it. */
+  bar?: BarPart[];
+  /** How the amount was worked out. What is taken off comes after what it began with, and the last row is what stays. */
+  sum?: { name: string; amount: number }[];
 };
+/** `gone` is spent, `kept` already has a job, `left` is what stays, and `saved` is theirs to keep. */
+export type BarPart = { text: string; size: number; is: 'gone' | 'kept' | 'left' | 'low' | 'saved' };
 
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean; told?: Told[]; goalElsewhere?: boolean };
 
@@ -217,9 +223,24 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
   if (!f || a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: say.noBalanceText, open: '/money?of=bank' };
   const first = comesFirst(0, l, now);
-  if (of === 'free') return { ...PLAIN, here: true, headline: rupees(Math.abs(f.free)), after: f.free < 0 ? sheet.short : sheet.free, tone: f.free < 0 ? 'low' : 'saved', text: f.free < 0 ? (first ? firstWords(first, lang, now).text : sheet.cut) : say.kept(hasGoal(l.goal) && f.goal ? l.goal.name : undefined) };
+  if (of === 'free') {
+    const short = f.free < 0;
+    const kept = ([[sheet.kept.card, f.card], [sheet.kept.coming, f.coming], [sheet.kept.budgets, f.budgets], [sheet.kept.goal(l.goal.name), f.goal]] as const).filter(([, n]) => n > 0);
+    return {
+      ...PLAIN, here: true, headline: rupees(Math.abs(f.free)), after: short ? sheet.short : sheet.free, tone: short ? 'low' : 'saved', text: short ? (first ? firstWords(first, lang, now).text : sheet.cut) : say.kept(hasGoal(l.goal) && f.goal ? l.goal.name : undefined),
+      ...(!short && { bar: [{ text: say.aside(f.bank - f.free), size: f.bank - f.free, is: 'kept' as const }, { text: say.freeNow(f.free), size: f.free, is: 'saved' as const }] }),
+      sum: [{ name: accountCopy[lang].bank, amount: f.bank }, ...kept.map(([name, amount]) => ({ name, amount })), { name: capital(short ? sheet.short : sheet.free), amount: Math.abs(f.free) }],
+    };
+  }
   const b = a.banks[0];
   return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
+}
+
+/** A budget, or the month: what is spent and what stays, or how far over it is. */
+function spentBar(spent: number, left: number, low: boolean, lang: Lang): BarPart[] {
+  const say = planCopy[lang].bar;
+  return left < 0 ? [{ text: say.budget(spent + left), size: spent + left, is: 'gone' }, { text: say.over(-left), size: -left, is: 'low' }]
+    : [{ text: say.spent(spent), size: spent, is: 'gone' }, { text: say.stays(left), size: left, is: low ? 'low' : 'left' }];
 }
 
 /** Answers from the ledger as it is. A `log` is answered after its row was added. */
@@ -235,6 +256,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       fraction: g.fraction,
       tone: 'saved',
       text: t.goal.text(g.saved, monthlyPlan(l.goal), longDate(g.arrivesOn, lang)),
+      bar: [{ text: planCopy[lang].bar.saved(g.saved), size: g.saved, is: 'saved' }, { text: planCopy[lang].bar.toGo(g.left), size: g.left, is: 'left' }],
     };
   }
   if (route.kind === 'category_left') {
@@ -247,6 +269,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
       text: s.left < 0 ? t.category.overText : s.left > 0 ? t.category.ask : t.category.none,
+      ...(!missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
     };
   }
   if (route.kind === 'log') {
@@ -304,7 +327,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const m = monthState(l.categories, l.spends, now);
     const say = planCopy[lang].left;
     if (missingStart(l, now)) return { headline: rupees(m.left), after: t.unsure.after, fraction: m.fraction, tone: 'plain', text: t.unsure.text };
-    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? t.category.overText : tightest(l, now, lang) };
+    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? t.category.overText : tightest(l, now, lang), bar: spentBar(m.limit - m.left, m.left, m.tone !== 'ok', lang) };
   }
   if (route.kind === 'price') {
     const c = budgetFor(route.categoryId, l.categories);
@@ -323,7 +346,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   if (route.kind === 'quiet') {
     const c = l.categories.find((x) => x.id === route.about);
     const say = planCopy[lang];
-    return { headline: say.hushed(c ? categoryWords(lang, c).inline : goalName(l.goal) ?? route.about), after: '', fraction: 0, tone: 'plain', text: say.hushedText, hush: route.about };
+    return { headline: say.hushed(c ? categoryWords(lang, c) : goalName(l.goal) ?? route.about), after: '', fraction: 0, tone: 'plain', text: say.hushedText, hush: route.about };
   }
   if (route.kind === 'next_debit') {
     const all = running(l.spends, now, l.choices);
