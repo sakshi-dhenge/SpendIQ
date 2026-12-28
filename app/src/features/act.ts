@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { Wish } from '../core/types.ts';
 import type { CardAction } from '../brain/now.ts';
 import { useDid } from '../state/did.ts';
 import { undoable, useStore } from '../state/store.ts';
@@ -24,4 +25,15 @@ export function act(a: Exclude<CardAction, { kind: 'how_much' }>): (() => void) 
       return did ? undo(did.id) : undoable(() => main.takeBack('buy', a.spendId));
     }
   }
+}
+
+/** Something they were waiting with is bought or skipped. Undone by its own id, because a skip can end a whole plan with it. */
+export function decideWish(w: Wish, how: 'skip' | 'buy'): () => void {
+  const main = useStore.getState();
+  const id = main[how]({ item: w.item, amount: w.amount, categoryId: w.categoryId, heard: '' });
+  main.dropWish(w.id);
+  return () => {
+    main.takeBack(how, id);
+    useStore.setState((s) => ({ wishes: [...s.wishes.filter((x) => x.id !== w.id), w] }));
+  };
 }

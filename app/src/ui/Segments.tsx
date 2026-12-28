@@ -31,8 +31,8 @@ export function Segments<V extends string | number>({ options, value, onPick }: 
       {options.map(([v, name]) => {
         const on = v === value;
         return (
-          <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); onPick(v); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <T size="small" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={1}>{name}</T>
+          <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); onPick(v); }} hitSlop={{ top: INSET, bottom: INSET }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <T size="small" w={on ? 's' : 'm'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{name}</T>
           </Tap>
         );
       })}

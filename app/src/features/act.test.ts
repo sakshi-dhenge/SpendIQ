@@ -19,7 +19,8 @@ const { useDid, world } = await import('../state/did.ts');
 const { useJobs } = await import('../state/jobs.ts');
 const { useRepeatChoices } = await import('../state/repeats.ts');
 const { useStore, now } = await import('../state/store.ts');
-const { act } = await import('./act.ts');
+const { act, decideWish } = await import('./act.ts');
+const { andBack, justDid, useJustDid } = await import('../state/justDid.ts');
 while (![useStore, useDid, useJobs, useRepeatChoices].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 
 const s = () => useStore.getState();
@@ -171,4 +172,49 @@ test('all of it can be said in Hindi and Marathi, with nothing left in English',
     look();
   }
   for (const kind of ['after_plan', 'wish', 'plan_day', 'over', 'risk_hour', 'debit', 'same', 'sweep', 'kept', 'watch', 'groceries', 'reached', 'review', 'plan', 'month', 'budget']) assert.ok(seen.has(kind), `never saw ${kind}`);
+});
+
+test('undo takes out only what it did, and leaves what came after', () => {
+  const [food, shopping] = ['food', 'shopping'].map((id) => () => s().categories.find((k) => k.id === id)!);
+  const was = food().limit;
+  const undo = andBack(useStore, () => s().saveCategory({ ...food(), limit: was + 1000 }));
+  s().saveCategory({ ...shopping(), limit: 9000 });
+  undo();
+  assert.deepEqual([food().limit, shopping().limit], [was, 9000]);
+  // Edited by hand since, so it is theirs now.
+  const again = andBack(useStore, () => s().saveCategory({ ...food(), limit: was + 1000 }));
+  s().saveCategory({ ...food(), limit: 7777 });
+  again();
+  assert.equal(food().limit, 7777);
+  // The same for choices kept by name.
+  useRepeatChoices.setState({ choices: { gym: { cancelled: '2026-12-26' } } });
+  const back = andBack(useRepeatChoices, () => useRepeatChoices.setState((x) => ({ choices: { ...x.choices, music: { kept: '2027-01-09' } } })));
+  useRepeatChoices.setState((x) => ({ choices: { ...x.choices, gym: {} } }));
+  back();
+  assert.deepEqual(useRepeatChoices.getState().choices, { gym: {} });
+});
+
+test('taking back a wish that was bought or skipped keeps payments that arrived since, and moves money once', () => {
+  goTo('2026-12-26T18:00');
+  planDinner();
+  goTo('2026-12-31T19:00');
+  s().wait({ item: 'Dinner', amount: 1200, categoryId: 'food', heard: '' });
+  for (const how of ['skip', 'buy'] as const) {
+    const before = money();
+    const undo = decideWish(s().wishes.at(-1)!, how);
+    s().importSpends([{ id: `bank-${how}`, at: '2026-12-31T19:01:00', merchant: 'Metro', amount: 40, categoryId: 'travel', source: 'sms' }]);
+    undo();
+    const after = money();
+    assert.deepEqual({ ...after, spends: after.spends.filter((x) => x.id !== `bank-${how}`) }, before);
+    assert.ok(after.spends.some((x) => x.id === `bank-${how}`));
+    assert.equal(s().wishes.length, 1);
+    useStore.setState({ spends: s().spends.filter((x) => x.id !== `bank-${how}`) });
+  }
+});
+
+test('the way back is gone once the month it belongs to is', () => {
+  justDid('Done', () => assert.fail('undone in another month'));
+  s().leaveDemo();
+  s().finishSetup(false);
+  assert.equal(useJustDid.getState().said, undefined);
 });

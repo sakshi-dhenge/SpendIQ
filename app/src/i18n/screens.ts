@@ -113,7 +113,7 @@ const en = {
     footLive: 'Files are read by Sarvam to find your spends. We don’t keep them.',
   },
   ask: {
-    title: 'What’s on your mind?',
+    title: 'What’s on your mind?', mix: 'Say it the way you’d tell a friend. English, Hindi and Marathi can mix.', tryOne: 'Try one of these',
     checking: 'Checking your month',
     type: 'Type it instead',
     typeLabel: 'Type a question',
@@ -338,7 +338,7 @@ const hi: ScreenCopy = {
     footLive: 'खर्च ढूँढने के लिए फ़ाइलें Sarvam पढ़ता है। हम उन्हें अपने पास नहीं रखते।',
   },
   ask: {
-    title: 'मन में क्या है?',
+    title: 'मन में क्या है?', mix: 'वैसे ही कहिए जैसे दोस्त से कहते हैं। हिंदी, मराठी और English मिला सकते हैं।', tryOne: 'इनमें से कुछ पूछकर देखिए',
     checking: 'आपका महीना देख रहे हैं',
     type: 'या लिखकर पूछें',
     typeLabel: 'सवाल लिखें',
@@ -560,7 +560,7 @@ const mrCopy: ScreenCopy = {
     footLive: 'खर्च शोधण्यासाठी फाइल्स Sarvam वाचतं. आम्ही त्या आमच्याकडे ठेवत नाही.',
   },
   ask: {
-    title: 'मनात काय आहे?',
+    title: 'मनात काय आहे?', mix: 'मित्राला सांगता तसं सांगा. मराठी, हिंदी आणि English मिसळलं तरी चालेल.', tryOne: 'यातलं काही विचारून बघा',
     checking: 'तुमचा महिना बघत आहे',
     type: 'किंवा टाइप करा',
     typeLabel: 'प्रश्न टाइप करा',

@@ -25,7 +25,7 @@ import { useJobs } from '../state/jobs.ts';
 import { useNotes } from '../state/notes.ts';
 import { useNow } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { feedback, Panel, Round, T, Tap, typed, useKeyboardTop, useReducedMotion, Wide } from '../ui/kit.tsx';
+import { feedback, Panel, Round, T, Tap, typed, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../ui/kit.tsx';
 import { NightButton } from '../ui/night.tsx';
 import { Row } from '../ui/Row.tsx';
 import { air, c, PAD, radius, RING, tall, TEXT } from '../ui/tokens.ts';
@@ -109,11 +109,13 @@ export default function Ask() {
   const button = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(open.value, [0, 1], [54 / MIC, 1]) }] }));
   const { ink } = air;
   const examples = (
-    <Wide>
+    <Wide style={{ gap: 8 }}>
+      <Whisper>{copy.ask.tryOne}</Whisper>
       <Panel>
         {/* A tap says the sentence for them, so it ends in the arrow that sends and not in the one that opens a page. */}
-        {ideas.filter((x) => x !== asked).slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} title={x} onPress={() => talk.ask(x)} arrow="none" right={<Icon name="send" size={16} color={c.faint} />} />)}
+        {ideas.filter((x) => x !== asked).slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} title={x} onPress={() => talk.ask(x)} arrow="none" right={<Icon name="send" size={16} color={c.sub} />} />)}
       </Panel>
+      {live ? null : <Whisper>{copy.ask.footSample}</Whisper>}
     </Wide>
   );
   const kept = left ? (
@@ -131,7 +133,7 @@ export default function Ask() {
         ? { at: `answer-${talk.turn}`, line: asked ? [asked] : undefined, title: <Headline a={a} />, strip: drawn(a), below: <>{kept}<Details a={a} />{others}</> }
         : left
           ? { at: 'kept', line: asked ? [asked] : undefined, title: kept }
-          : { at: `rest-${note}`, title: <Big>{note || copy.ask.title}</Big>, below: note || live ? undefined : <Small>{copy.ask.footSample}</Small> };
+          : { at: `rest-${note}`, title: <Big>{note || copy.ask.title}</Big>, below: note ? undefined : <Small>{copy.ask.mix}</Small> };
   const pad = Math.max(inset.bottom, 12);
   const composer = typing ? (
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: MIC, marginHorizontal: -PAD }}>

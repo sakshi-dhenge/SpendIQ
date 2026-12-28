@@ -20,6 +20,7 @@ import { Amount, Button, Card, Chip, OnPage, Panel, Section, T, Tap, typed, Whis
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Segments, Tick } from '../ui/Segments.tsx';
+import { Fade } from '../ui/Fade.tsx';
 import { c, EDGE, PAD, radius, RING, tall } from '../ui/tokens.ts';
 
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
@@ -119,7 +120,7 @@ function Page({ title, note, children, save }: { title: string; note: string; ch
     <Screen
       title={title}
       back
-      pinned={save ? <View style={{ paddingHorizontal: EDGE, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 12) }}><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
+      pinned={save ? <View style={{ paddingHorizontal: EDGE, paddingTop: 12, paddingBottom: Math.max(inset.bottom, 12), backgroundColor: c.page }}><Fade /><Button label={t.save} disabled={save.blocked} onPress={() => { save.keep(); leave(); }} /></View> : undefined}>
       <OnPage><T color={c.onSky}>{note}</T></OnPage>
       {children}
     </Screen>

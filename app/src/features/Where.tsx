@@ -59,7 +59,8 @@ export function SplitRow({ row, all, categories, first, back }: { row: Split[num
         </View>
       )}>
       {row.id === 'unsorted' ? <T size="small" color={c.sub}>{say.move.hint}</T> : null}
-      <View>
+      {/* The last place already has its own room below. */}
+      <View style={{ marginBottom: -12 }}>
         {row.places.map((p) => <PlaceRow key={p.name} p={p} group={row.id} back={back} />)}
         {apart === 'subscription' ? <Row title={say.manage} onPress={() => router.push('/repeats')} /> : null}
       </View>

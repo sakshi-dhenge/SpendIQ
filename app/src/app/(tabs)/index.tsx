@@ -4,9 +4,9 @@ import { useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedScrollHandler, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayPart, homeCards } from '../../brain/now.ts';
-import { guessed, truerBudgets } from '../../core/budgets.ts';
+import { guessed, truerBudgets, unplanned } from '../../core/budgets.ts';
 import { dayName, dueDate, shortDate } from '../../core/format.ts';
-import { goalState, hasGoal, missingStart } from '../../core/money.ts';
+import { goalState, hasGoal, missingStart, monthlyPlan } from '../../core/money.ts';
 import { paceOf, toWatch, type MonthPace } from '../../core/pace.ts';
 import type { Category } from '../../core/types.ts';
 import { Budgets } from '../../features/Budgets.tsx';
@@ -22,9 +22,10 @@ import { homeCopy } from '../../i18n/home.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { GoalPicture } from '../../moment/GoalPicture.tsx';
+import { useAbout } from '../../state/about.ts';
 import { useDid, world } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
-import { justDid } from '../../state/justDid.ts';
+import { andBack, justDid } from '../../state/justDid.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { goalIcon } from '../../ui/goalIcon.ts';
 import { Badge, Button, feedback, OnPage, Panel, T, useReducedMotion } from '../../ui/kit.tsx';
@@ -74,11 +75,7 @@ export default function Home() {
   const all = [...(found.lead ? [found.lead] : []), ...found.also].filter((k) => !(truer && k.kind === 'over'));
   // The question of the day takes the first place, so nothing else asks for a tap beside it.
   const cards = question === 'lead' ? all.slice(0, 1) : all.slice(0, 2);
-  const adopt = () => {
-    const before = s.categories;
-    truer!.forEach(s.saveCategory);
-    justDid(didCopy[lang].budgets, () => before.forEach(useStore.getState().saveCategory));
-  };
+  const adopt = () => justDid(didCopy[lang].budgets, andBack(useStore, () => truer!.forEach(s.saveCategory)));
   const sky = Math.max(16, Math.min(52, 26 + (page.height - DRAWN) / 2 - Math.max(0, inset.top - 44) / 2));
 
   return (
@@ -121,6 +118,9 @@ function Month({ pace, only, now, unsure, width, sky }: { pace: MonthPace; /** T
   const left = read ? Math.round(pace.limit * (1 - read.spent)) : pace.left;
   const over = left < 0;
   const watch = useMemo(() => toWatch(categories, spends, now), [categories, spends, now.getTime()]);
+  const facts = useAbout((x) => x.book.facts);
+  const { profile, goal } = useStore();
+  const more = unplanned(categories, { pay: profile.monthlyPay, bills: facts.reduce((n, f) => n + (f.key === 'bill' ? f.value.amount : 0), 0), goal: hasGoal(goal) ? monthlyPlan(goal) : 0 });
   const words = (k?: Category) => k && categoryWords(lang, k);
   const [low, most] = [words(watch.low), words(watch.most)];
   const line = only || !most ? undefined : pace.state === 'on' ? say.line.on(low) : pace.state === 'fast' ? say.line.fast(most) : say.line.over(most, watch.over);
@@ -129,7 +129,7 @@ function Month({ pace, only, now, unsure, width, sky }: { pace: MonthPace; /** T
       <View style={{ marginLeft: -4 }}><Rolling value={Math.abs(left)} size={72} width={width + 8} quick={!!read} /></View>
       <T w="m">{read && read.day !== now.getDate() ? (over ? say.overOn : say.leftOn)(on(read.day)) : only ? (over ? say.overFor : say.leftFor)(categoryWords(lang, only).for) : over ? say.over : unsure ? say.plan(now) : say.left}</T>
       <View style={{ height: unsure ? 12 : sky }} />
-      {unsure ? <T style={{ paddingBottom: 8 }}>{say.starting}</T> : <MonthLine pace={pace} words={say.budgetPace} says={line} today={say.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />}
+      {unsure ? <T style={{ paddingBottom: 8 }}>{say.starting(more)}</T> : <MonthLine pace={pace} words={say.budgetPace} says={line} today={say.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />}
     </>
   );
 }

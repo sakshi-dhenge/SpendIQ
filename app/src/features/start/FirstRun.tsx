@@ -22,6 +22,7 @@ import { Button, OnPage, Pair, Panel, T, Tap, useKeyboardTop, useReducedMotion, 
 import { NightButton, Rise } from '../../ui/night.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { Segments } from '../../ui/Segments.tsx';
+import { Fade } from '../../ui/Fade.tsx';
 import { air, c, EDGE, TEXT } from '../../ui/tokens.ts';
 import { Big, Coach, Small } from '../Coach.tsx';
 import { MENU } from '../Khaana.tsx';
@@ -40,8 +41,6 @@ const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'नम
 const DAY = 86_400_000;
 /** Room for the row of buttons under a field. */
 const UNDER_FIELD = 80;
-/** The buttons at the bottom and the way past them, which the undo line stays clear of. */
-const ACTIONS = 120;
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The greeting goes once through the three languages, one rising after another, and comes to rest in theirs. */
@@ -93,6 +92,8 @@ export function FirstRun() {
   const alive = useRef(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(0);
+  /** How tall the buttons at the bottom are, which the undo line stays clear of. */
+  const foot = useRef(120);
   const keyboard = useKeyboardTop();
   const revealField = () => {
     if (!keyboard.open) return;
@@ -161,7 +162,7 @@ export function FirstRun() {
   const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalEachMonth(wanted.value, new Date()) } : undefined;
   const goalStep = useGoalStep({ lang, still, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
   const moneyStep = useMoneyStep({ lang, still, goal: saving, next: (told) => finish({ chose: [], said: told }) });
-  const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => justDid(text, undo, ACTIONS) });
+  const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => justDid(text, undo, foot.current - Math.max(inset.bottom, 12) + 8) });
   const needsStep = useNeedsStep({ done: home });
   const afterTruth = () => (look && (look.noticed.length || look.isThisRent.length) ? go('found') : go('money'));
 
@@ -263,7 +264,8 @@ export function FirstRun() {
         {view.page ? <Rise key={scene} still={still}><Wide style={{ paddingTop: 24 }}>{view.page}</Wide></Rise> : null}
       </ScrollView>
       {keyboard.open ? null : (
-        <View style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: EDGE, paddingTop: view.actions ? 12 : 0, paddingBottom: Math.max(inset.bottom, 12) }}>
+        <View onLayout={(e) => { foot.current = e.nativeEvent.layout.height; }} style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: EDGE, paddingTop: view.actions ? 12 : 0, paddingBottom: Math.max(inset.bottom, 12) }}>
+          {view.page ? <Fade /> : null}
           {view.actions}
           {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={air.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}
         </View>

@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -10,15 +11,18 @@ import { Chip, T, useReducedMotion } from '../ui/kit.tsx';
 import { c, EDGE, PAD, radius } from '../ui/tokens.ts';
 
 const STAYS_MS = 6000;
-/** Clears the bar under the main pages, and the button other pages keep in the same place. */
+/** Clears the bar under the main pages, and the button some others keep in the same place. */
 const OVER = 72;
+/** Pages with nothing at the bottom, where it would hang in the air. */
+const OPEN = /^\/(add|helper|repeats|where|category)/;
 
-/** Says what was just done, with Undo beside it, in the same place on every page. */
+/** Says what was just done, with Undo beside it, at the bottom of every page. */
 export function JustDid() {
   const { said } = useJustDid();
   const lang = useStore((s) => s.profile.lang);
   const still = useReducedMotion();
   const inset = useSafeAreaInsets();
+  const over = OPEN.test(usePathname()) ? 0 : OVER;
   /** The words stay while the card leaves. */
   const [shown, setShown] = useState(said);
   if (said && said !== shown) setShown(said);
@@ -34,11 +38,13 @@ export function JustDid() {
   }, [said, still, p]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 1.4), transform: [{ translateY: 24 * (1 - p.value) }] }));
   if (!shown) return null;
+  // The card is still there while it leaves, so a second tap must not undo twice.
+  const back = () => { if (useJustDid.getState().said !== shown) return; forgetDid(); shown.undo?.(); };
   return (
-    <Animated.View accessibilityLiveRegion="polite" pointerEvents="box-none" style={[{ position: 'absolute', left: EDGE, right: EDGE, bottom: Math.max(inset.bottom, 12) + (shown.over ?? OVER) }, style]}>
+    <Animated.View accessibilityLiveRegion="polite" pointerEvents="box-none" style={[{ position: 'absolute', left: EDGE, right: EDGE, bottom: Math.max(inset.bottom, 12) + (shown.over ?? over) }, style]}>
       <View style={{ minHeight: 56, borderRadius: radius.card, backgroundColor: c.page, boxShadow: `0 8px 24px ${c.shade}`, paddingLeft: PAD, paddingRight: 8, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <T w="m" style={{ flex: 1 }}>{shown.text}</T>
-        {shown.undo ? <Chip label={didCopy[lang].undo} onPress={() => { const { undo } = shown; forgetDid(); undo?.(); }} /> : null}
+        {shown.undo ? <Chip label={didCopy[lang].undo} onPress={back} /> : null}
       </View>
     </Animated.View>
   );

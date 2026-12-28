@@ -19,7 +19,7 @@ export type JobsCopy = {
     cheapest: (shop: string, cost: string) => string;
     comesTo: (shop: string, cost: string, plusFees: boolean) => string;
     /** On a row, beside its button. */
-    brief: (cost: string, shop: string) => string; was: (cost: string, was?: string) => string;
+    brief: (cost: string, shop: string, sample: boolean) => string; was: (cost: string, was: string | undefined, sample: boolean) => string;
     gotThem: (items: string, many: boolean) => string; gotThemNote: string;
     /** Said to the Ask screen, so it must read as the person's own words. */
     ask: (items: string) => string;
@@ -64,7 +64,7 @@ const en: JobsCopy = {
     gotThem: (x) => `Did you get ${x}?`, gotThemNote: 'Then I know when you’ll need more.',
     ask: (x) => `Which shop is cheapest for ${x}?`,
     listed: (d) => (d ? `On your list for ${count(d, 'day')}` : 'On your list since today'), listedSample: (d) => `On your list for ${count(d, 'day')}, sample price`,
-    brief: (n, shop) => `${n} at ${shop} today`, was: (n, was) => (was ? `${n}, was ${was}` : n),
+    brief: (n, shop, sample) => `${n} at ${shop}${sample ? ', sample price' : ' today'}`, was: (n, was, sample) => [n, was && `was ${was}`, sample && 'sample price'].filter(Boolean).join(', '),
     fits: (x, many, sure) => `${cap(x)} ${sure ? (many ? 'fit' : 'fits') : 'may fit'} now`,
     price: (n, was, plus) => `${n}${plus ? ' before delivery' : ''}${was ? `, down from ${was}` : ''}.`,
     left: (n, id) => `You have ${n} ${budget('en-IN', id).for} this month.`,
@@ -111,7 +111,7 @@ const hi: JobsCopy = {
     gotThem: (x) => `${x} आ गया?`, gotThemNote: 'इससे पता रहेगा कि अगली बार कब चाहिए।',
     ask: (x) => `${x} सबसे सस्ता कहाँ मिलेगा?`,
     listed: (d) => (d ? `${d} दिन से आपकी लिस्ट में` : 'आज से आपकी लिस्ट में'), listedSample: (d) => `${d} दिन से आपकी लिस्ट में, सैंपल दाम`,
-    brief: (n, shop) => `आज ${shop} पर ${n}`, was: (n, was) => (was ? `${n}, पहले ${was}` : n),
+    brief: (n, shop, sample) => (sample ? `${shop} पर ${n}, सैंपल दाम` : `आज ${shop} पर ${n}`), was: (n, was, sample) => [n, was && `पहले ${was}`, sample && 'सैंपल दाम'].filter(Boolean).join(', '),
     fits: (x, _, sure) => (sure ? `अब ${x} ले सकते हैं` : `अब ${x} शायद बजट में आ जाए`),
     price: (n, was, plus) => `दाम ${n}${plus ? ', डिलीवरी अलग' : ''}${was ? `, पहले ${was} था` : ''}।`,
     left: (n, id) => `इस महीने ${budget('hi-IN', id).for} ${n} बाकी हैं।`,
@@ -158,7 +158,7 @@ const mrCopy: JobsCopy = {
     gotThem: (x) => `${x} आणून झालं का?`, gotThemNote: 'म्हणजे पुढच्या वेळी कधी लागेल ते कळेल.',
     ask: (x) => `${x} सगळ्यात स्वस्त कुठे मिळेल?`,
     listed: (d) => (d ? `${d} दिवसांपासून तुमच्या यादीत` : 'आजपासून तुमच्या यादीत'), listedSample: (d) => `${d} दिवसांपासून तुमच्या यादीत, नमुना किंमत`,
-    brief: (n, shop) => `आज ${mr(shop, 'वर')} ${n}`, was: (n, was) => (was ? `${n}, आधी ${was}` : n),
+    brief: (n, shop, sample) => (sample ? `${mr(shop, 'वर')} ${n}, सॅम्पल किंमत` : `आज ${mr(shop, 'वर')} ${n}`), was: (n, was, sample) => [n, was && `आधी ${was}`, sample && 'सॅम्पल किंमत'].filter(Boolean).join(', '),
     fits: (x, _, sure) => (sure ? `आता ${x} घेता येईल` : `आता ${x} कदाचित बजेटमध्ये बसेल`),
     price: (n, was, plus) => `किंमत ${n}${plus ? ', डिलिव्हरी वेगळी' : ''}${was ? `, आधी ${was} होती` : ''}.`,
     left: (n, id) => `या महिन्यात ${budget('mr-IN', id).for} ${n} बाकी आहेत.`,

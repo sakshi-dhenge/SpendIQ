@@ -207,12 +207,12 @@ function Projection({ goal, g: real, t, start, gone, mine, without }: { goal: Go
               {done ? null : (
                 <Animated.View style={[{ position: 'absolute' }, future]}>
                   <Animated.View style={[{ position: 'absolute' }, planShown]}>
-                    <Svg width={w} height={H}><Path d={`M${x(gone)} ${y(plain.saved)}L${x(gone + plain.daysLeft)} ${ey}`} stroke={c.faint} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" /></Svg>
+                    <Svg width={w} height={H}><Path d={`M${x(gone)} ${y(plain.saved)}L${x(gone + plain.daysLeft)} ${ey}`} stroke={c.sub} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" /></Svg>
                   </Animated.View>
                   <Animated.View style={mineShown}>
                     <Svg width={w} height={H}>
                       {extra ? <Path d={`M${x(gone)} ${y(real.saved)}L${x(gone + real.daysLeft)} ${ey}`} stroke={c.step} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" /> : null}
-                      <Path d={`M${x(gone)} ${y(real.saved)}L${x(gone + daysAt(more))} ${ey}`} stroke={extra ? c.saved : c.faint} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" />
+                      <Path d={`M${x(gone)} ${y(real.saved)}L${x(gone + daysAt(more))} ${ey}`} stroke={extra ? c.saved : c.sub} strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" />
                     </Svg>
                   </Animated.View>
                   <Animated.View style={[{ position: 'absolute', left: -0.75, top: ey, width: 1.5, height: H - 2 - ey, backgroundColor: extra ? c.saved : c.edge }, post]} />

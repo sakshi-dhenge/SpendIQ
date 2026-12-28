@@ -2,12 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { asOf } from '../core/days.ts';
-import { clock, longDate } from '../core/format.ts';
+import { clock, longDate, rupees } from '../core/format.ts';
 import { isOnePayee } from '../core/learned.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, type Finance, type Kind } from '../core/merchants.ts';
 import type { Spend } from '../core/types.ts';
 import { apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
 import { budgetOptions, Choices } from '../features/Choices.tsx';
+import { didCopy } from '../i18n/did.ts';
 import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -16,7 +17,7 @@ import { categoryWords } from '../i18n/words.ts';
 import { usePlaces } from '../state/places.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, Badge, CategoryBadge, feedback, Hair, T } from '../ui/kit.tsx';
+import { Amount, Badge, CategoryBadge, Chip, COLUMN, feedback, Hair, T } from '../ui/kit.tsx';
 import { Segments } from '../ui/Segments.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
@@ -27,6 +28,8 @@ import { Unfold } from '../ui/Unfold.tsx';
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/calendar'));
 /** The most people one payment is split between. */
 const MOST = 12;
+/** Of the payments to one place, the latest few. */
+const SHOWN = 6;
 
 /** Where a payment belongs: a budget, or one of the things under Other. */
 type To = { categoryId: string; kind?: Finance };
@@ -85,12 +88,27 @@ function Place({ p, group }: { p: SplitPlace; group: string }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
   const { categories } = useStore();
+  const paid = useStore((x) => x.spends).filter((x) => p.ids.includes(x.id)).sort((a, b) => b.at.localeCompare(a.at));
   const [was] = useState<To>(() => (financeOf(group) ? { categoryId: NO_BUDGET, kind: financeOf(group) } : { categoryId: categories.some((k) => k.id === group) ? group : NO_BUDGET }));
   return (
-    <Mover
-      name={p.name} was={was} loose={group as SolidName} amount={p.total}
-      note={[say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ')}
-      move={(to) => { const undos = p.from.map((merchant) => usePlaces.getState().teach(merchant, to)); return () => undos.reverse().forEach((u) => u()); }} />
+    <>
+      <Mover
+        name={p.name} was={was} loose={group as SolidName} amount={p.total}
+        note={[say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ')}
+        move={(to) => { const undos = p.from.map((merchant) => usePlaces.getState().teach(merchant, to)); return () => undos.reverse().forEach((u) => u()); }} />
+      {paid.length > 1 ? (
+        <View style={{ gap: 8, marginTop: 16, paddingTop: 16 }}>
+          <Hair />
+          {paid.slice(0, SHOWN).map((x) => (
+            <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+              <T size="small" color={c.sub}>{`${longDate(new Date(x.at), lang)}, ${clock(new Date(x.at), lang)}`}</T>
+              <T size="small" w="m" style={COLUMN}>{rupees(x.amount)}</T>
+            </View>
+          ))}
+          {paid.length > SHOWN ? <T size="small" color={c.sub}>{say.sheet.earlier(paid.length - SHOWN)}</T> : null}
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -138,9 +156,10 @@ function Mover({ name, note, amount, aside, was, loose, once, move }: {
         </View>
       </Unfold>
       <Unfold open={moved}>
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, paddingTop: 12 }}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 12 }}>
           <Icon name="check" size={18} color={c.saved} weight={2} />
           <T size="small" color={c.saved} style={{ flex: 1 }}>{once && target ? say.sheet.once(target) : say.move.done(name, target)}</T>
+          <Chip label={didCopy[lang].undo} onPress={() => go(was)} />
         </View>
       </Unfold>
     </>

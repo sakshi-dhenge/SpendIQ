@@ -81,7 +81,7 @@ function Plain({ card: k, first, main, open, toggle, onDone }: Shown) {
   const said = cut(k.body);
   const note = budget && left > 0 ? `${rupees(left)} ${say.leftFor(categoryWords(lang, budget).for)}` : said.note;
   return (
-    <Matter icon={ICON[k.kind]} saved={k.tone === 'saved'} first={first} title={budget ? say.ordering : bare(k.title)} note={note} pill={pill} open={open} onPress={leads ? () => run(k.action!) : likely ? toggle : undefined}>
+    <Matter icon={ICON[k.kind]} saved={k.tone === 'saved'} first={first} title={budget?.id === 'food' && left > 0 ? say.ordering : bare(k.title)} note={note} pill={pill} open={open} onPress={leads ? () => run(k.action!) : likely ? toggle : undefined}>
       {leads || !likely ? undefined : (
         <>
           {said.more ? <T color={c.sub}>{said.more}</T> : null}
@@ -96,7 +96,7 @@ function Renewing({ card: k, charge, first, main, open, toggle }: Shown & { char
   const say = homeCopy[useStore((s) => s.profile.lang)];
   const { steps, choices } = useRenewal(charge.due, charge.asking);
   const stop = choices[1];
-  const pill = main ? { label: charge.asking ? stop.label : charge.due.service?.cancel ? say.pill.debit : say.pill.how, onPress: () => { stop.onPress(); if (!charge.asking && !charge.due.service?.cancel) toggle(); } } : undefined;
+  const pill = main ? { label: charge.asking ? stop.label : charge.due.service?.cancel ? say.pill.debit : say.pill.how, onPress: () => { if (steps) return toggle(); stop.onPress(); if (!charge.asking && !charge.due.service?.cancel) toggle(); } } : undefined;
   return (
     <Matter icon={ICON[k.kind]} first={first} title={steps && open ? steps.title : bare(k.title)} note={steps && open ? undefined : charge.asking ? k.body : k.why} pill={pill} open={open} onPress={toggle}>
       {steps ? <T color={c.sub}>{steps.body}</T> : charge.asking ? null : <T color={c.sub}>{k.body}</T>}

@@ -47,7 +47,7 @@ export const topPlaces = (rows: Where): (WherePlace & { kind: Kind })[] =>
 /** What money went on when no budget covers it. `unsorted` is a payee nothing could place yet. */
 export type Loose = 'health' | 'fun' | 'bills' | 'people' | 'cash' | 'local' | 'unsorted';
 /** `from` is every spelling the bank used, so all of them move together. */
-export type SplitPlace = WherePlace & { kind?: Kind; from: string[]; by?: 'ai' | 'you' };
+export type SplitPlace = WherePlace & { kind?: Kind; from: string[]; by?: 'ai' | 'you'; /** Its payments, so a list of them always adds up to `total`. */ ids: string[] };
 /** `id` is a budget's id, or one of the above. */
 export type Split = { id: string; total: number; count: number; places: SplitPlace[] }[];
 
@@ -72,8 +72,8 @@ function split(spends: Spend[], categories: Category[], now: Date, apart: boolea
     const name = at?.name ?? (s.merchant.trim() || 'Unknown payee');
     const places = groups.get(id) ?? new Map<string, SplitPlace>();
     groups.set(id, places);
-    const row = places.get(plain(name) || name) ?? { name, kind: at?.kind, total: 0, count: 0, last: s.at, from: [], ...(s.place && { by: s.place.by }) };
-    places.set(plain(name) || name, { ...row, total: row.total + s.amount, count: row.count + 1, last: s.at > row.last ? s.at : row.last, from: row.from.includes(s.merchant) ? row.from : [...row.from, s.merchant] });
+    const row = places.get(plain(name) || name) ?? { name, kind: at?.kind, total: 0, count: 0, last: s.at, from: [], ids: [], ...(s.place && { by: s.place.by }) };
+    places.set(plain(name) || name, { ...row, total: row.total + s.amount, count: row.count + 1, last: s.at > row.last ? s.at : row.last, ids: [...row.ids, s.id], from: row.from.includes(s.merchant) ? row.from : [...row.from, s.merchant] });
   }
   const rows = Array.from(groups, ([id, by]) => {
     const places = [...by.values()].sort(largest);

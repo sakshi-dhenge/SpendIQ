@@ -97,7 +97,7 @@ export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = 
   groceries: { bg: '#dcf3f1', fg: '#0d706b' },
   travel: { bg: '#fce7f0', fg: '#a8336a' },
   bills: { bg: '#e8ecf4', fg: '#3b4f7a' },
-  other: { bg: '#e9ebef', fg: '#454a55' },
+  other: { bg: '#e0e3e9', fg: '#454a55' },
 };
 
 /** Parts of one whole: four colours that stay apart for colour-blind eyes too, and greys for what no budget covers. */

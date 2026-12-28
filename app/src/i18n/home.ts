@@ -21,7 +21,7 @@ const en = {
   over: 'over your budgets this month',
   plan: (d: Date) => `for ${monthName(d, 'en-IN')}`,
   /** Under the month's total while the start of the month is missing. */
-  starting: 'My first guess, split across these budgets. Tap one to change it.',
+  starting: (more: number) => `My first guess, split across these budgets. ${more ? `Another ${rupees(more)} isn’t in any budget yet. ` : ''}Tap one to change it.`,
   /** Where they can talk to the coach, under the amount. */
   talk: 'Ask, or type what you spent',
   /** At the hour they usually order. A question, because we only know the habit. */
@@ -64,7 +64,7 @@ const hi: HomeCopy = {
   left: 'इस महीने बाकी',
   over: 'इस महीने बजट से ज़्यादा',
   plan: (d) => `${monthName(d, 'hi-IN')} के लिए`,
-  starting: 'यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। बदलने के लिए किसी पर टैप करें।',
+  starting: (more) => `यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। ${more ? `${rupees(more)} अभी किसी बजट में नहीं हैं। ` : ''}बदलने के लिए किसी पर टैप करें।`,
   talk: 'पूछिए, या खर्च लिखिए',
   ordering: 'ऑर्डर करने वाले हैं?',
   spentOf: (spent, aside, limit, days) => `${rupees(limit)} में से ${rupees(spent)} खर्च${aside ? `, ${rupees(aside)} अलग रखे` : ''}, ${days === 1 ? 'आख़िरी दिन' : `${days} दिन बाकी`}`,
@@ -98,7 +98,7 @@ const mrCopy: HomeCopy = {
   left: 'या महिन्यात बाकी',
   over: 'या महिन्यात बजेटपेक्षा जास्त',
   plan: (d) => mr(monthName(d, 'mr-IN'), 'साठी'),
-  starting: 'हा पहिला अंदाज आहे, या सगळ्या बजेटमध्ये मिळून. बदलायला एकावर टॅप करा.',
+  starting: (more) => `हा पहिला अंदाज आहे, या सगळ्या बजेटमध्ये मिळून. ${more ? `आणखी ${rupees(more)} अजून कुठल्याच बजेटमध्ये नाहीत. ` : ''}बदलायला एकावर टॅप करा.`,
   talk: 'विचारा, किंवा खर्च लिहा',
   ordering: 'ऑर्डर करणार आहात?',
   spentOf: (spent, aside, limit, days) => `${rupees(limit)} पैकी ${rupees(spent)} खर्च${aside ? `, ${rupees(aside)} वेगळे ठेवले` : ''}, ${days === 1 ? 'शेवटचा दिवस' : `${days} दिवस बाकी`}`,

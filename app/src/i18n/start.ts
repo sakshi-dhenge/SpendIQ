@@ -57,7 +57,7 @@ const en: StartCopy = {
   looksRight: 'Looks right', foundNote: 'From your bank messages. Tap one to change it.',
   source: (n, d) => { const by = `${n} bank ${n === 1 ? 'message' : 'messages'}`; return d === undefined ? `From ${by}` : `On the ${d === 'last' ? 'last working day' : nth(d)}, from ${by}`; },
   changed: (d) => (d === undefined ? 'Changed by you' : `On the ${d === 'last' ? 'last working day' : nth(d)}, changed by you`),
-  who: (n, name) => `${n} to ${name} every month. Is this rent?`, whoRent: 'Yes, rent', whoFamily: 'Money for home', whoNeither: 'Neither', notBill: 'I won’t count it as a bill.', removed: 'Removed.',
+  who: (n, name) => `${n} to ${name} every month. Is this rent?`, whoRent: 'Yes, rent', whoFamily: 'Sent to family', whoNeither: 'Neither', notBill: 'I won’t count it as a bill.', removed: 'Removed.',
   show: 'Can I show what’s left when you open a shopping app?', showNote: { android: 'It sits beside the camera, so you see it before you pay.', ios: 'It sits at the top of the screen, so you see it before you pay.' }, allow: 'Allow', later: 'Later', last: 'Last',
   enough: 'That’s enough for today.', enoughNote: 'I’ll ask the rest only when it helps you, and never more than once a day.', begin: 'Start',
 };
@@ -87,7 +87,7 @@ const hi: StartCopy = {
   looksRight: 'सब सही है', foundNote: 'बैंक के मैसेज से मिला। बदलने के लिए टैप करें।',
   source: (n, d) => `${d === undefined ? '' : d === 'last' ? 'आख़िरी कामकाजी दिन, ' : `${d} तारीख को, `}बैंक के ${n} मैसेज से`,
   changed: (d) => `${d === undefined ? '' : d === 'last' ? 'आख़िरी कामकाजी दिन, ' : `${d} तारीख को, `}आपने बदला`,
-  who: (n, name) => `हर महीने ${name} को ${n} जाते हैं। क्या यह किराया है?`, whoRent: 'हाँ, किराया', whoFamily: 'घर के लिए', whoNeither: 'कुछ और', notBill: 'इसे हर महीने का बिल नहीं गिनेंगे।', removed: 'हटा दिया।',
+  who: (n, name) => `हर महीने ${name} को ${n} जाते हैं। क्या यह किराया है?`, whoRent: 'हाँ, किराया', whoFamily: 'घरवालों के लिए', whoNeither: 'कुछ और', notBill: 'इसे हर महीने का बिल नहीं गिनेंगे।', removed: 'हटा दिया।',
   show: 'शॉपिंग ऐप खुलते ही दिखाएँ कि कितने पैसे बाकी हैं?', showNote: { android: 'रकम कैमरे के पास दिखेगी, ताकि पैसे देने से पहले नज़र पड़े।', ios: 'रकम स्क्रीन पर सबसे ऊपर दिखेगी, ताकि पैसे देने से पहले नज़र पड़े।' }, allow: 'चालू करें', later: 'बाद में', last: 'आख़िरी बात',
   enough: 'आज के लिए इतना काफ़ी है।', enoughNote: 'बाकी तभी पूछेंगे जब आपके काम आए, और दिन में एक बार से ज़्यादा नहीं।', begin: 'शुरू करें',
 };
@@ -117,7 +117,7 @@ const mr: StartCopy = {
   looksRight: 'सगळं बरोबर आहे', foundNote: 'बँकेच्या मेसेजमधून मिळालं. बदलायला टॅप करा.',
   source: (n, d) => `${d === undefined ? '' : d === 'last' ? 'शेवटच्या कामाच्या दिवशी, ' : `${d} तारखेला, `}बँकेच्या ${n} मेसेजवरून`,
   changed: (d) => `${d === undefined ? '' : d === 'last' ? 'शेवटच्या कामाच्या दिवशी, ' : `${d} तारखेला, `}तुम्ही बदललं`,
-  who: (n, name) => `दर महिन्याला ${name} यांना ${n} जातात. हे भाडं आहे का?`, whoRent: 'हो, भाडं', whoFamily: 'घरासाठी', whoNeither: 'दुसरं काही', notBill: 'हे दर महिन्याचं बिल धरणार नाही.', removed: 'काढून टाकलं.',
+  who: (n, name) => `दर महिन्याला ${name} यांना ${n} जातात. हे भाडं आहे का?`, whoRent: 'हो, भाडं', whoFamily: 'घरच्यांसाठी', whoNeither: 'दुसरं काही', notBill: 'हे दर महिन्याचं बिल धरणार नाही.', removed: 'काढून टाकलं.',
   show: 'शॉपिंग ॲप उघडताच किती पैसे बाकी आहेत ते दाखवू का?', showNote: { android: 'रक्कम कॅमेऱ्याजवळ दिसेल, म्हणजे पैसे देण्याआधी नजर जाईल.', ios: 'रक्कम स्क्रीनवर सगळ्यात वर दिसेल, म्हणजे पैसे देण्याआधी नजर जाईल.' }, allow: 'सुरू करा', later: 'नंतर', last: 'शेवटचं',
   enough: 'आजच्यासाठी एवढं पुरे.', enoughNote: 'बाकीचं तुमच्या उपयोगाचं असेल तेव्हाच विचारू, आणि दिवसातून एकदाच.', begin: 'सुरू करूया',
 };

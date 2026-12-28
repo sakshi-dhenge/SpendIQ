@@ -141,7 +141,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
       title: asking ? t.gotThem(names, many) : t.due(names, many),
       body: asking ? t.gotThemNote : [t.every(median(due.map((d) => d.everyDays)), many), price && (price.cheapest && !price.plusFees ? t.cheapest(price.shop, cost!) : t.comesTo(price.shop, cost!, !!price.plusFees))].filter(Boolean).join(' '),
       action: open(t.see),
-      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: askFor(lang, due.map((d) => d.item)), ...(price && { shop: { shop: price.shop, link: price.link }, ...(!price.plusFees && { brief: t.brief(cost!, price.shop) }) }) },
+      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: askFor(lang, due.map((d) => d.item)), ...(price && { shop: { shop: price.shop, link: price.link }, ...(!asking && !price.plusFees && { brief: t.brief(cost!, price.shop, !!price.sample) }) }) },
     });
   }
 
@@ -164,7 +164,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
       body: asking ? t.boughtNote : [t.price(cost, first > price.price ? rupees(first / 100) : undefined, !!price.plusFees), t.left(rupees(left ?? 0), budgetFor(w.item))].join(' '),
       ...kept,
       action: open(t.see),
-      job: { kind: 'watch', id: w.id, asking, shop: { shop: price.shop, link: price.link }, ...(!asking && !kept && !price.plusFees && { brief: t.was(cost, first > price.price ? rupees(first / 100) : undefined) }) },
+      job: { kind: 'watch', id: w.id, asking, shop: { shop: price.shop, link: price.link }, ...(!asking && !kept && !price.plusFees && { brief: t.was(cost, first > price.price ? rupees(first / 100) : undefined, !!price.sample) }) },
     });
   }
   return cards;

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { basketQuestion, budgetFor, jobCards, leftFor, pricesOf, regulars, waitingFor, type Watch } from '../core/jobs.ts';
 import { clock, dueDay, rupees } from '../core/format.ts';
 import type { Wish } from '../core/types.ts';
+import { decideWish } from '../features/act.ts';
 import { goToShop, JobLead } from '../features/JobLead.tsx';
 import { ChoicePair } from '../features/Renewal.tsx';
 import { didCopy } from '../i18n/did.ts';
@@ -14,7 +15,7 @@ import { itemText, productName } from '../i18n/shopping.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useJobs } from '../state/jobs.ts';
-import { andBack, justDid } from '../state/justDid.ts';
+import { justDid } from '../state/justDid.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Button, Chip, COLUMN, Section, T, Whisper } from '../ui/kit.tsx';
@@ -50,10 +51,7 @@ export default function Helper() {
 
   const settle = (w: Wish, how: 'skip' | 'buy') => {
     const name = categoryWords(lang, s.categories.find((k) => k.id === w.categoryId) ?? s.categories[0]).name;
-    justDid(didCopy[lang][how === 'buy' ? 'bought' : 'stays'](w.amount, name), andBack(useStore, () => {
-      s[how]({ item: w.item, amount: w.amount, categoryId: w.categoryId, heard: '' });
-      s.dropWish(w.id);
-    }));
+    justDid(didCopy[lang][how === 'buy' ? 'bought' : 'stays'](w.amount, name), decideWish(w, how));
   };
 
   const wishRow = (w: Wish, i: number) => {

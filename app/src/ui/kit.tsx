@@ -41,7 +41,11 @@ const num = (x: unknown) => (typeof x === 'number' ? x : 0);
 export const COLUMN = { fontVariant: ['tabular-nums' as const] };
 
 export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; style?: StyleProp<TextStyle> };
-export function T({ size = 'body', w = 'r', color = c.ink, style, children, ...rest }: TProps) {
+/** A number and its unit stay on one line: "8 pm", "17 February". */
+const tied = (x: ReactNode) => (typeof x === 'string' ? x.replace(/(\d) (?=[ap]m\b|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/g, '$1\u00a0') : x);
+
+export function T({ size = 'body', w = 'r', color = c.ink, style, children: said, ...rest }: TProps) {
+  const children = tied(said);
   const isDeva = DEVANAGARI.test(flat(children));
   const family = isDeva ? deva[w] : font[w];
   const s = SIZES[size];

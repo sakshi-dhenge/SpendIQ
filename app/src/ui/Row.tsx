@@ -15,12 +15,12 @@ const ARROW = 16;
  * One line of a list on a card. There is one kind of row in the app, so what it says about itself is always the same: an
  * arrow to the right goes somewhere, an arrow down opens here, a switch turns, and a row with none of them only tells.
  */
-export function Row({ icon, title, note, right, act, below, onPress, open, children, first, label, hint, on, role = 'switch', arrow = !onPress || on !== undefined || act ? 'none' : open === undefined ? 'go' : 'open' }: {
+export function Row({ icon, title, note, right, act, below, onPress, open, children, first, label, hint, on, role = 'switch', arrow = !onPress || on !== undefined || (act && open === undefined) ? 'none' : open === undefined ? 'go' : 'open' }: {
   /** A name gets the usual tile. */
   icon?: IconName | SolidName | ReactNode; title: ReactNode; note?: ReactNode;
   /** Said at the end of the line, such as an amount. */
   right?: ReactNode;
-  /** A button at the end of the line, which does something other than the row. */
+  /** A button that does it right away: at the end of the line, or under the words of a row that also opens. */
   act?: ReactNode;
   /** Always there under the words. */
   below?: ReactNode;
@@ -52,11 +52,12 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
     <View>
       {first ? null : <Hair from={icon ? WORDS : 0} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: GAP }}>
-        {onPress ? <Tap accessibilityLabel={label} accessibilityHint={hint} {...state} onPress={onPress} style={line}>{inside}</Tap> : <View accessible={turns || undefined} accessibilityLabel={turns ? label : undefined} {...state} style={line}>{inside}</View>}
-        {act}
+        {onPress ? <Tap accessibilityLabel={label} accessibilityHint={hint} {...state} onPress={onPress} style={line}>{inside}</Tap> : <View accessible={turns || !!label || undefined} accessibilityLabel={label} {...state} style={line}>{inside}</View>}
+        {open === undefined ? act : null}
       </View>
       {below || children ? (
         <View style={{ marginLeft: icon ? WORDS : 0 }}>
+          {act && open !== undefined ? <View style={{ flexDirection: 'row', paddingBottom: 12 }}>{act}</View> : null}
           {below ? <View style={{ paddingBottom: 12 }}>{below}</View> : null}
           {children ? <Unfold open={!!open}><View style={{ gap: 12, paddingBottom: 12 }}>{children}</View></Unfold> : null}
         </View>

@@ -70,3 +70,7 @@ export function firstBudgets(categories: Category[], spends: Spend[], month: { p
   }
   return categories.map((c, i) => ({ ...c, limit: limits[i], goal: { kind: 'limit' } }));
 }
+
+/** What the salary leaves after the bills, the goal and every budget, so the first page can say where the rest went. */
+export const unplanned = (categories: Category[], month: { pay: number; bills: number; goal: number }) =>
+  Math.max(0, month.pay - month.bills - month.goal - sum(categories.map((c) => c.limit)));
