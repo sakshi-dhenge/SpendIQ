@@ -8,7 +8,7 @@ import type { Category, Goal, Skip, Spend } from './types.ts';
 import { keptWith, outcomeOf, whatIfOf, type About, type Change, type WhatIf } from './whatIf.ts';
 
 type Saved = { spends: Spend[]; categories: Category[]; goal: Goal; skips: Skip[]; demoClock: string };
-const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../public/dev/people.json', import.meta.url), 'utf8'));
+const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../sim/samples.json', import.meta.url), 'utf8'));
 const worlds = people.map((p) => { const l = JSON.parse(p.saved.spendiq).state as Saved; return { who: p.who, l, now: new Date(l.demoClock) }; });
 const ABOUT: About[] = [{ names: ['Swiggy', 'Zomato'] }, { names: ['cabs'] }, { budget: 'food' }, { budget: 'shopping' }, { names: ['Netflix'] }];
 const CHANGES: Change[] = [{ keep: 'half' }, { keep: 'none' }, { fewer: 3 }];
