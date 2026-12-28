@@ -25,22 +25,25 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **What goes with a question:** your words, your budgets, the places where most money went, the totals of earlier
   months, your goal, and a few things you told it, such as rent or a gym you want to keep. Shops, dates and amounts are in
   it. If a question needs single payments, up to 40 at a time go: day, time, place and amount.
-- **What Savvy's tools find:** a few short lines for each tool, with the same people hidden. A bank balance or your pay is
-  drawn on the phone, and the model is only told that it is on your screen.
-- **What never goes with it:** phone numbers, emails, UPI IDs, account and card numbers, and the bank balances and pay
-  the phone knows. An amount you say in a question goes with it.
-  People, clinics and payees we don't recognise go as tags such as `person_1`, and the names stay on the phone. A rule can
-  miss an unusual name that you say or type yourself.
+- **What Savvy's tools find:** a few short lines for each tool, with the same people hidden.
+- **Your bank and pay, when a question needs them:** "What can I carry into January?" can't be answered without them. The
+  balance, the card bill and your pay then go as amounts, with the bank's name and never an account number.
+- **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
+  don't recognise go as tags such as `person_1`, and the names stay on the phone. A rule can miss an unusual name that you
+  say or type yourself.
 - **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a statement
   or receipt you choose to upload. While AI is on, the names of your budgets and usual shops go with a recording so they
   are spelt right. The first-run questions and the price card also send what you say into the microphone, with the switch
   off too.
-- **What is read aloud:** Sarvam's voice gets the sentence with rounded amounts in words. A sentence that names a person,
-  or holds a bank balance, is read by the phone's own voice.
+- **What is read aloud:** Sarvam's voice gets the sentence with rounded amounts in words. A sentence that names a person
+  is read by the phone's own voice.
 - **A search of the web:** only the words of the search and its language go, at most 120 characters. The phone refuses a
   search that names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say. The
   search itself is run by Google, through SerpApi, and not by Sarvam.
-- **Tips** get less than a question: Swiggy is `food_app_1` and an amount is a rough share of the month.
+- **Savvy noticed:** at most once a day, counts, totals and averages for three months, by kind, by known shop, and by time of
+  day. No single payment, no person and no shop we don't recognise.
+- **Your month in 30 seconds:** three to five finished sentences about the month, with shops and amounts and with tags in
+  place of people. At most once a day, and only when the story is on Home.
 - **A price search** can carry your usual pack or shoe size, and nothing else about you.
 
 ## How you can check

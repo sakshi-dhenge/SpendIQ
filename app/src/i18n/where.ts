@@ -2,6 +2,7 @@ import { count, rupees } from '../core/format.ts';
 import type { Apart, Kind } from '../core/merchants.ts';
 import type { Lang } from '../core/types.ts';
 import type { Loose } from '../core/where.ts';
+import { mr as joined } from './words.ts';
 
 const ORDERS: Kind[] = ['food_app', 'quick', 'online'];
 const pays = (one: { order: string; ride: string; pay: string }) => (kind: Kind, n: number) => `${n} ${ORDERS.includes(kind) ? one.order : kind === 'cab' ? one.ride : one.pay}`;
@@ -43,8 +44,8 @@ const hi: WhereCopy = {
   title: 'पैसा कहाँ गया',
   all: 'हर जगह देखें',
   rest: 'बाकी सब',
-  none: 'इस महीने अभी कुछ ख़र्च नहीं हुआ',
-  spentIn: (month) => `${month} में ख़र्च`,
+  none: 'इस महीने अभी कुछ खर्च नहीं हुआ',
+  spentIn: (month) => `${month} में खर्च`,
   times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
   most: (name, total, times) => `दुकानों और ऐप में सबसे ज़्यादा ${name} पर गए: ${times} में ${rupees(total)}।`,
   line: (name, total, times) => `${name} ${rupees(total)}, ${times}`,
@@ -54,16 +55,16 @@ const hi: WhereCopy = {
     bills: 'बिल', loan: 'किस्त', insurance: 'प्रीमियम', invest: 'निवेश', person: '', cash: '', local: '',
   },
   outside: (n) => `इसमें से ${rupees(n)} आपके बजट से बाहर हैं।`,
-  move: { to: (name) => `${name} को यहाँ रखें`, none: 'कोई बजट नहीं', done: (name, to) => (to ? `${name} अब ${to} में है, और आगे भी वहीं रहेगा।` : `${name} अब किसी बजट में नहीं गिना जाएगा।`), hint: 'किसी पर टैप करके बताएँ कि वह क्या है। मैं याद रखूँगा।', ai: 'AI ने छाँटा' },
+  move: { to: (name) => `${name} को यहाँ रखें`, none: 'कोई बजट नहीं', done: (name, to) => (to ? `${name} अब ${to} में है, और आगे भी वहीं रहेगा।` : `${name} अब किसी बजट में नहीं गिना जाएगा।`), hint: 'किसी पर टैप करके बताएँ कि वह क्या है। मैं याद रखूँगी।', ai: 'AI ने छाँटा' },
   sheet: { other: 'बाकी', none: 'बजट नहीं', invest: 'निवेश', loan: 'लोन', insurance: 'बीमा', once: (to) => `यह पेमेंट अब ${to} में है।`, earlier: (n) => `और ${n}, इनसे पहले के`, split: 'औरों के साथ बाँटा', less: 'एक व्यक्ति कम', more: 'एक व्यक्ति ज़्यादा' },
-  apartTitle: 'ख़र्च से अलग',
-  apartNote: 'ये पेमेंट ख़र्च में नहीं गिने जाते।',
+  apartTitle: 'खर्च से अलग',
+  apartNote: 'ये पेमेंट खर्च में नहीं गिने जाते।',
   apart: { invest: 'निवेश', loan: 'ईएमआई और लोन', insurance: 'बीमा', subscription: 'नियमित पेमेंट' },
   paidFor: { invest: (when) => `${when} निवेश किए`, loan: (when) => `${when} ईएमआई और लोन में गए`, insurance: (when) => `${when} बीमे के लिए दिए` },
-  included: 'ख़र्च में शामिल',
+  included: 'खर्च में शामिल',
   manage: 'आने वाले पेमेंट देखें',
   back: (n) => `${rupees(n)} वापस आए`,
-  at: (place, when) => `${when} ${place} पर ख़र्च`,
+  at: (place, when) => `${when} ${place} पर खर्च`,
 };
 
 const mr: WhereCopy = {
@@ -71,11 +72,11 @@ const mr: WhereCopy = {
   all: 'सगळ्या जागा पाहा',
   rest: 'बाकी सगळं',
   none: 'या महिन्यात अजून काही खर्च नाही',
-  spentIn: (month) => `${month}मध्ये खर्च`,
-  times: pays({ order: 'ऑर्डर', ride: 'राइड', pay: 'पेमेंट' }),
+  spentIn: (month) => `${joined(month, 'मध्ये')} खर्च`,
+  times: (kind, n) => `${n} ${ORDERS.includes(kind) ? (n === 1 ? 'ऑर्डर' : 'ऑर्डर्स') : kind === 'cab' ? (n === 1 ? 'राइड' : 'राइड्स') : (n === 1 ? 'पेमेंट' : 'पेमेंट्स')}`,
   most: (name, total, times) => `दुकानं आणि ॲपमध्ये सर्वात जास्त ${name} वर गेले: ${times}, ${rupees(total)}.`,
   line: (name, total, times) => `${name} ${rupees(total)}, ${times}`,
-  loose: { health: 'आरोग्य', fun: 'सिनेमा आणि मजा', bills: 'बिलं', people: 'माणसं', cash: 'रोख', local: 'बाकी दुकानं', unsorted: 'अजून ठरलं नाही' },
+  loose: { health: 'आरोग्य', fun: 'सिनेमा आणि मजा', bills: 'बिलं', people: 'लोक', cash: 'रोख', local: 'बाकी दुकानं', unsorted: 'अजून ठरलं नाही' },
   tag: {
     food_app: 'ॲप', eating_out: 'बाहेर खाणं', quick: 'घरपोच', grocery: 'दुकान', online: 'ऑनलाइन', store: 'दुकान', cab: 'राइड', travel: 'प्रवास', fuel: 'पेट्रोल', health: '', fun: '', subscription: 'सबस्क्रिप्शन',
     bills: 'बिल', loan: 'हप्ता', insurance: 'प्रीमियम', invest: 'गुंतवणूक', person: '', cash: '', local: '',
@@ -85,10 +86,10 @@ const mr: WhereCopy = {
   sheet: { other: 'बाकी', none: 'बजेट नाही', invest: 'गुंतवणूक', loan: 'कर्ज', insurance: 'विमा', once: (to) => `हे पेमेंट आता ${to} मध्ये आहे.`, earlier: (n) => `आणखी ${n}, याआधीचे`, split: 'इतरांसोबत वाटलं', less: 'एक जण कमी', more: 'एक जण जास्त' },
   apartTitle: 'खर्चापासून वेगळे',
   apartNote: 'हे पैसे खर्चात मोजलेले नाहीत.',
-  apart: { invest: 'गुंतवणूक', loan: 'ईएमआय आणि कर्ज', insurance: 'विमा', subscription: 'नियमित पेमेंट' },
+  apart: { invest: 'गुंतवणूक', loan: 'ईएमआय आणि कर्ज', insurance: 'विमा', subscription: 'नियमित पेमेंट्स' },
   paidFor: { invest: (when) => `${when} गुंतवले`, loan: (when) => `${when} ईएमआय आणि कर्जासाठी भरले`, insurance: (when) => `${when} विम्यासाठी भरले` },
   included: 'खर्चात समाविष्ट',
-  manage: 'पुढचे पेमेंट पाहा',
+  manage: 'पुढची पेमेंट्स पाहा',
   back: (n) => `${rupees(n)} परत आले`,
   at: (place, when) => `${when} ${place} वर खर्च`,
 };

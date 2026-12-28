@@ -264,7 +264,7 @@ export function FirstRun() {
         {view.page ? <Rise key={scene} still={still}><Wide style={{ paddingTop: 24 }}>{view.page}</Wide></Rise> : null}
       </ScrollView>
       {keyboard.open ? null : (
-        <View onLayout={(e) => { foot.current = e.nativeEvent.layout.height; }} style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: EDGE, paddingTop: view.actions ? 12 : 0, paddingBottom: Math.max(inset.bottom, 12) }}>
+        <View onLayout={(e) => { foot.current = e.nativeEvent.layout.height; }} style={{ minHeight: view.foot ? 52 : 0, paddingHorizontal: EDGE, paddingTop: view.actions ? 12 : 0, paddingBottom: Math.max(inset.bottom, 12), backgroundColor: view.page ? c.page : undefined }}>
           {view.page ? <Fade /> : null}
           {view.actions}
           {view.foot ? <Tap onPress={view.foot.onPress} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T w="s" color={air.sub} style={{ textAlign: 'center' }}>{view.foot.label}</T></Tap> : null}

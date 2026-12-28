@@ -19,8 +19,8 @@ export type CategoryWords = {
 };
 
 const DEVANAGARI_END = /[\u0900-\u097F]$/;
-/** Marathi endings join a Devanagari word and stand apart from a Latin one: "ट्रिपसाठी", "Goa trip साठी". */
-export const mr = (word: string, ending: string) => `${word}${DEVANAGARI_END.test(word) ? '' : ' '}${ending}`;
+/** Marathi endings join a Devanagari word and stand apart from a Latin one: "ट्रिपसाठी", "Goa trip साठी". Standalone "मे" keeps a space so "5 मे ला" doesn't read as "मेला". */
+export const mr = (word: string, ending: string) => `${word}${DEVANAGARI_END.test(word) && !/(^|\s)मे$/.test(word) ? '' : ' '}${ending}`;
 
 const enWords = (name: string, inline: string): CategoryWords => ({ name, inline, owner: name, budget: `${name} budget`, budgetOf: `${inline} budget`, for: `for ${inline}`, on: `on ${inline}` });
 const hiWords = (name: string, bent = name): CategoryWords => ({ name, inline: name, owner: bent, budget: `${bent} का बजट`, budgetOf: `${bent} के बजट`, for: `${bent} के लिए`, on: `${bent} पर` });

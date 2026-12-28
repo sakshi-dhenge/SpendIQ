@@ -13,6 +13,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
    the money goes. A rupee is only ever counted in one place.
 5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
    tap undoes them.
+6. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
+   about how much. It counts the month's cap, and stays silent when a card bill is late or the bank is short.
 
 ## Outside the app
 
@@ -44,6 +46,12 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - Every bank account and card on one page, drawn like the card in your wallet. Swipe between them to see what leaves the
   bank next and what is left after it, what the card bill needs and by when, about how much paying only the minimum would
   add, and how much of the limit is used.
+- **Savvy noticed:** once a day, if your payments changed, she looks for one pattern worth knowing, such as "Cabs cost you
+  most in the evening". The model only proposes. The phone checks it against three months of payments and writes the
+  sentence, and one tap shows the payments and asks how to spend less.
+- **Your month in 30 seconds:** near the end of a month, and again on the 1st, Home offers a short story. Three to five
+  sentences are spoken, and under each one your own payments regroup into a picture: all of them, then by where they went,
+  then beside last month. It ends with one thing to try next month. Tap to move on, hold to stay.
 - "What I know about you": everything it has learned, with where it came from, to change or remove.
 
 ## Talking to it

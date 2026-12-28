@@ -1,3 +1,5 @@
+import { foundWords } from './found.ts';
+import type { Facts as FoundFacts } from '../brain/found/prove.ts';
 import type { Insight } from '../brain/insights/types.ts';
 import { longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
@@ -87,7 +89,7 @@ const mrCopy: Copy = {
   cabs: (f) => ({ title: `${f.count} कॅब राइड, ${rupees(f.all)}`, note: `एक राइड सुमारे ${rupees(f.each)}, आणि मेट्रो सुमारे ${rupees(f.fare)}. दोन वेळा मेट्रोने गेलात तर ${rupees(f.keeps)} वाचतील.`, action: 'प्रवासाचा खर्च बघा' }),
   big_one: (f) => ({ title: `एका पेमेंटमुळे ${words('mr-IN', f).budget} ओलांडलं`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `ते नसतं तर ${rupees(f.without)} बाकी असते.` : 'ते नसतं तर बजेट अगदी बरोबर असतं.'}`, action: 'बजेट बघा' }),
   month: (f) => ({ title: `${words('mr-IN', f).on} ${rupees(f.by)} ${f.way === 'less' ? 'कमी' : 'जास्त'} खर्च`, note: `${f.spent ? `आतापर्यंत ${rupees(f.spent)}` : 'आतापर्यंत काही नाही'}. मागच्या दोन महिन्यांत या तारखेपर्यंत सुमारे ${rupees(f.usual)} झाले होते.`, action: 'बजेट बघा' }),
-  free: (f) => ({ title: `${mr(f.goal, 'साठी')} ${rupees(f.amount)} ठेवता येतील`, note: `${f.all ? 'फक्त एवढेच बाकी आहेत.' : `ते ${f.days} दिवस आधी पूर्ण होईल.`} कार्ड आणि या महिन्याची पेमेंट व बजेट यांचे पैसे आधीच वेगळे आहेत.`, action: 'कसं ते बघा' }),
+  free: (f) => ({ title: `${mr(f.goal, 'साठी')} ${rupees(f.amount)} ठेवता येतील`, note: `${f.all ? 'फक्त एवढेच बाकी आहेत.' : `ते ${f.days} दिवस आधी पूर्ण होईल.`} कार्ड आणि या महिन्याची पेमेंट्स व बजेट्स यांचे पैसे आधीच वेगळे आहेत.`, action: 'कसं ते बघा' }),
   ahead: (f) => ({ title: `${f.goal} ${f.days} दिवस पुढे आहे`, note: `तुम्ही प्लॅनपेक्षा ${rupees(f.extra)} जास्त वाचवले. आता हे ${mr(date(f.by, 'mr-IN'), 'पर्यंत')} होऊ शकतं.`, action: 'ध्येय बघा' }),
   refund: (f) => ({ title: `${mr(f.place, 'कडून')} ${rupees(f.amount)} परत आले`, note: f.budget ? `ही रक्कम ${words('mr-IN', f).budgetOf}मध्ये परत आली आहे.` : 'ही रक्कम आता खर्चात मोजली जात नाही.', action: 'पेमेंट बघा' }),
 };
@@ -96,6 +98,7 @@ const COPY: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
 
 /** An insight in the person's language. The rule decides what is true, and this only says it. */
 export function insightWords(insight: Pick<Insight, 'kind' | 'facts'>, lang: Lang): InsightWords {
+  if (insight.kind === 'found') return foundWords(insight.facts as FoundFacts, lang);
   const say = COPY[lang][insight.kind as keyof Facts] as (f: Insight['facts']) => InsightWords;
   const { title, note, action } = say(insight.facts);
   return { title: cap(title), note, action };

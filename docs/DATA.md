@@ -62,6 +62,22 @@ test one ledger where it speaks and one where it must not. Home, the coach and "
 `brain/ways.ts` turns the ones that keep money every month into the page "Ways to save". Home's row, the page and the coach all read
 `waysOf`, so there is one sum. In the first ten days of a month it looks at the month before, because a habit needs time to show.
 
+### What a card gives back
+
+`core/cards.ts` holds eight cards: percent, monthly cap, smallest order, the page it was read on and the day it was read. For six of
+them that is the bank's own page. The two HDFC cards come from a third-party page, because the bank's couldn't be read, and the app says so.
+What was unclear is left out, such as bill payments and "shopping" on HSBC Live+. Amazon Pay ICICI counts 3%, the rate without Prime.
+
+- **Which card is which** comes from the bank's own message when it names the card (`core/cardNames.ts`), or from one question on the
+  card's page (`state/cards.ts`). What they pick wins.
+- **The sums** are ours: `cardFor` for one purchase, `cardWay` for a month. They take off what the month's cap has used, count a payment
+  only when we know what it was paid with, and let the leaner of two months speak.
+- **When it stays silent:** before "Buy it", when any card bill is late or part paid, and when the bank can't cover the purchase.
+- **Rates hide 90 days after `checked`.** To renew one, read its page again, then change the numbers and the date together.
+
+`PLATFORM_FEE` in the same file is the fee Swiggy and Zomato add to an order: ₹17.58 with tax, as reported in March 2026 and still the
+newest figure we found on 29 December. It follows the same 90 days.
+
 ## 5. AI, without giving the person away
 
 The phone finds and counts. AI does what code can't: understand a loose question, choose what to look at, and say one useful thing
@@ -70,12 +86,14 @@ about it. It never does a sum. It may repeat an amount, and the phone looks for 
 
 | | Goes | Never goes |
 |---|---|---|
-| A question (`/v1/agent`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, up to four earlier turns | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits, and the balances and pay the phone holds. An amount they say themselves goes with their words |
-| What a tool found (`/v1/agent`) | A few short lines with amounts. When single payments are needed, up to 40 at a time: day, time, place, amount | The same. A balance or pay is only said to be on the screen |
+| A question (`/v1/agent`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, up to four earlier turns | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits |
+| What a tool found (`/v1/agent`) | A few short lines with amounts. When single payments are needed, up to 40 at a time: day, time, place, amount. When the question needs it, the balance, the card bill and pay, with the bank's name | The same |
+| Savvy noticed (`/v1/notice`) | With AI on and changed payments, at most once a day. Up to 48 rows of counts, totals and averages for the same dates in three months, by known brand, kind, time of day and weekday or weekend. Rule names and which patterns were useful, ignored or paused | People, health places, unknown or mail-only names, individual payment records and personal labels. The model proposes filters only. The phone checks them and writes the finding |
+| The month's story (`/v1/story`) | With AI on, at most once a day and only when Home shows it. Three to five finished sentences with their amounts, to be said more warmly. The phone keeps its own sentence when a number in the new one differs | Names of people, health places and unknown payees (tags instead), individual payments |
 | A search (`/v1/search`) | The words of the search, at most 120 characters | People's names, and a shop they paid or an amount of theirs that they didn't bring up |
 | A recording or a file | All of it, and with a recording the names of budgets and usual shops | |
 | A shop to sort (`/v1/places`) | Its name, if it was paid by card | Amounts, dates, anything only an email told |
-| A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person or hold a balance |
+| A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person |
 
 - **Where it is enforced:** `ai/outbound.ts` makes everything that is sent, and `services/live.ts` takes nothing else. `ai/names.ts`
   decides who may be named: what we recognise as a shop, and nobody else. The server refuses `@`, six digits in a row and unknown

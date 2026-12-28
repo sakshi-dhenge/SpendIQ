@@ -59,9 +59,9 @@ export type HomeCopy = typeof en;
 const hi: HomeCopy = {
   parts: { morning: 'सुबह', day: 'दोपहर', evening: 'शाम', night: 'रात' },
   goEasy: (low) => `सब ठीक है। ${low.on} ज़रा सँभलकर।`,
-  low: (w) => `${listed(w.map((x) => x.inline), 'और')} में कम बचा है`,
+  low: (w) => `${listed(w.map((x) => x.inline), 'और')} में कम बाकी है`,
   todo: 'करने को', know: 'काम की बात',
-  calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता देंगे।' },
+  calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता दूँगी।' },
   more: (n) => `${n} और`, less: 'कम दिखाएँ',
   known: {
     renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },
@@ -72,7 +72,7 @@ const hi: HomeCopy = {
   pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', risk_hour: 'पहले देखें', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
   guess: { title: 'पहले बजट बस अंदाज़ा थे', note: 'जितना अक्सर खर्च होता है, वही रखें', action: 'रखें' },
   starting: (more) => `यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। ${more ? `${rupees(more)} अभी किसी बजट में नहीं हैं। ` : ''}बदलने के लिए किसी पर टैप करें।`,
-  ordering: 'ऑर्डर करने वाले हैं?',
+  ordering: 'ऑर्डर करना है?',
   budgetPace: { on: 'सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
   leftOn: (d) => `${longDate(d, 'hi-IN')} को बाकी थे`,
   overOn: (d) => `${longDate(d, 'hi-IN')} को ज़्यादा थे`,
@@ -93,9 +93,9 @@ const hi: HomeCopy = {
 const mrCopy: HomeCopy = {
   parts: { morning: 'सकाळ', day: 'दुपार', evening: 'संध्याकाळ', night: 'रात्र' },
   goEasy: (low) => `सगळं ठीक आहे. ${low.on} जरा जपून.`,
-  low: (w) => `${listed(w.map((x) => x.inline), 'आणि')} यात कमी उरलंय`,
+  low: (w) => `${listed(w.map((x) => x.inline), 'आणि')} यात कमी बाकी आहे`,
   todo: 'करायचं आहे', know: 'माहीत असू द्या',
-  calm: { title: 'आज काही करायचं नाही', note: 'काही असेल तेव्हा सांगू.' },
+  calm: { title: 'आज काही करायचं नाही', note: 'काही असेल तेव्हा सांगेन.' },
   more: (n) => `आणखी ${n}`, less: 'कमी दाखवा',
   known: {
     renews: (name) => `${name} रिन्यू होईल`, every: { week: 'दर आठवड्याला', month: 'दर महिन्याला', quarter: 'दर तीन महिन्यांनी', year: 'वर्षातून एकदा' },
@@ -104,8 +104,8 @@ const mrCopy: HomeCopy = {
     skipped: (n, days) => `${n} ${n === 1 ? 'गोष्ट सोडल्यामुळे' : 'गोष्टी सोडल्यामुळे'} ${days} दिवस लवकर`,
   },
   pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', risk_hour: 'आधी बघा', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
-  guess: { title: 'पहिले बजेट फक्त अंदाज होते', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },
-  starting: (more) => `हा पहिला अंदाज आहे, या सगळ्या बजेटमध्ये मिळून. ${more ? `आणखी ${rupees(more)} अजून कुठल्याच बजेटमध्ये नाहीत. ` : ''}बदलायला एकावर टॅप करा.`,
+  guess: { title: 'पहिली बजेट्स फक्त अंदाज होती', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },
+  starting: (more) => `हा पहिला अंदाज आहे, या सगळ्या बजेट्समध्ये मिळून. ${more ? `आणखी ${rupees(more)} अजून कुठल्याच बजेटमध्ये नाहीत. ` : ''}बदलायला एकावर टॅप करा.`,
   ordering: 'ऑर्डर करणार आहात?',
   budgetPace: { on: 'नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
   leftOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} बाकी होते`,

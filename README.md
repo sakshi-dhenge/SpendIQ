@@ -74,7 +74,7 @@ flowchart TD
 
 - **The phone does every sum.** The model writes the sum, such as `{c1}/4` for a share among four, and `work_out` does it.
 - **A number is true or it isn't said.** The phone looks for every number of her sentence in the results, the month and your own words. One that is nowhere goes back to the model once. After that the phone's own sentence is used.
-- **Names and balances stay on the phone.** People reach the model as tags such as `person_1`. A bank balance or your pay is drawn on the phone, and the model only hears that it is on the screen.
+- **Names stay on the phone.** People reach the model as tags such as `person_1`. A balance, a card bill or your pay goes only when the question needs it, as an amount with the bank's name and no account number.
 - **A search holds the question and never the person.** No amounts of yours, no names, no shops you paid.
 - **The last tap is yours.** She may add, plan and move inside the app, always with Undo. She may prepare a message or open a page. She never pays, orders or sends.
 - **You can see how she got there.** One tap under her sentence lists what heard you, what chose the steps and what the phone worked out.
@@ -87,12 +87,12 @@ AI is off until you turn it on, with one switch. Your payments are saved on the 
 
 | | Goes | Never goes |
 |---|---|---|
-| **A question** | Your question. Your budgets, with what is spent and the limit. The places where you spent the most, with amounts and how often. The totals of earlier months. Your goal. A few things it knows about you, without people's names. If a question needs single payments, up to 40 at a time: the day, time, place and amount | Phone numbers, emails, UPI IDs, account and card numbers, or the balances and pay the phone knows (an amount you say yourself goes with the question). People, health places and payees we don't recognise go only as tags like `person_1`, and the names are put back on the phone |
+| **A question** | Your question. Your budgets, with what is spent and the limit. The places where you spent the most, with amounts and how often. The totals of earlier months. Your goal. A few things it knows about you, without people's names. If a question needs single payments, up to 40 at a time: the day, time, place and amount. If it needs your bank, the balance, the card bill and your pay, with the bank's name | Phone numbers, emails, UPI IDs, account and card numbers. People, health places and payees we don't recognise go only as tags like `person_1`, and the names are put back on the phone |
 | **When you speak** | The recording itself, to be written down, with any name you say in it. On the price card and in the first setup this happens with the switch off too. When it is on, the names of your budgets and usual shops go along, so they are spelt right | |
 | **A file you choose** | A statement, receipt or screenshot goes whole, because reading it is what you asked for | |
 | **Bank messages and bank emails** | From a message, only the name of a shop paid by card that our rules can't place, to be sorted, with no amount or date. From an email, nothing | The text of a message or an email. Both are read on the phone only |
 | **A search of the web** | Only the words of the search, at most 120 characters. It is refused on the phone if it names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say | Anything else about you |
-| **A line read aloud** | The sentence, with amounts rounded and in words | A line that names a person or holds a balance. The phone's own voice reads it |
+| **A line read aloud** | The sentence, with amounts rounded and in words | A line that names a person. The phone's own voice reads it |
 
 - **One door.** Everything that leaves is made in [`outbound.ts`](app/src/ai/outbound.ts). Any text with an `@` or six digits in a row is held back there, and the server refuses the same.
 - **You can check.** "What AI sees" in More shows what a question would send right now, made by the same code. Its words are in [`sees.ts`](app/src/i18n/sees.ts).

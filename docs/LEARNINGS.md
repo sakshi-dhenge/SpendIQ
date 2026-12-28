@@ -37,8 +37,18 @@ holds the reasons.
 | "And if I want to split rapid with 3 of my friends": "this did not answer my query." | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). A shop they misspelt is found by its name in the month. |
 | "It didn't answer my question, right?" (they asked to split a ride among four) | An answer that shows something near the question is a wrong answer. Savvy has tools for sums, lookups, the web, shops and actions, and she goes round until the question itself is answered. |
 | "I can't scroll up to what I asked before, and my chats are gone when I come back." | A talk is one page: the newest answer has the screen and the last one peeks above it. Chats are kept on the phone, by day, and a chat goes on if you return within half an hour. |
+| "The Savvy screen is not good. The question and its answer are not easy to understand. See how ChatGPT does it." | We had invented our own way to read an answer: an amount floating in one place, words in another, and the question somewhere below. People already know how to read a chat. Keep that order (question, one clear sentence, reason, picture, sources) and spend originality on what only we have: a picture made of their own payments. |
+| "I asked for tips and what I can carry into next month. The answer wasn't clear at all." | Two questions got one paragraph that answered neither first. The first sentence answers in the words of the question and has to stand alone. A second question gets its own answer. Each idea carries the amount it would keep. |
+| "I liked that it mentions its sources." | One quiet line under every answer: how many payments, which bank, which site. A tap shows all of it. |
+| "Balances and pay can go too, so it can find something useful." | A promise changed, so every place that made it had to change on the same day: the page of what AI sees, the sheet behind an answer, the README, PRIVACY, DATA and the test. |
 
 ## How we work
+
+- **Judge answers with the same questions every time.** 24 questions, asked as people ask them, are answered and then marked by
+  another model on whether they answer, are clear, true and useful. Reading a few by hand had told us it was fine: 2 of 24 were
+  good on every mark (`npm run judge`). The same version moves by two or so from run to run, so a small change proves nothing.
+- **True isn't the same as worth saying.** The first patterns Savvy noticed by herself were proven and dull: "groceries in the
+  morning". She now looks only at what people choose to spend on, and the next thing to ask is how to spend less on it.
 
 - **The person using it outranks a review.** Our reviewers scored Home 9 out of 10 on the same day it was called "not elegant".
   A score says a screen has no obvious fault. It doesn't say it feels right.
@@ -85,6 +95,7 @@ holds the reasons.
 - **A page that stays mounted under another one keeps its Back handler.** Register it only while the page is focused.
 - **Loops that never end keep the screen drawing.** Every movement comes to rest, the clouds too.
 - **Devanagari sits higher than Latin and is cut at the top.** `T` in `ui/kit.tsx` corrects both, so never use a bare `Text`.
+- **The Devanagari font draws no middle dot.** "··82" lost its dots in Hindi and Marathi. Use "••82", and look at every sign in all three languages.
 - **A disabled button needs to look disabled.** The press animation once overwrote its opacity.
 - **A mouse click follows a drag on the web.** A finger that slid across the calendar chose the first day again when it was let
   go (`features/MonthGrid.tsx`).

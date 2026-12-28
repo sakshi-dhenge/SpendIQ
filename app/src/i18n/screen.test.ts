@@ -79,7 +79,7 @@ test('a comparison says only what differs, and names both sides with their amoun
 
 test('a count leads with payments, picked payments with their name, and a missing time is said', () => {
   const swiggy = draw({ as: 'total', of: { period: 'this_month', names: ['Swiggy'] }, show: 'times' }, ledger, NOW)!;
-  assert.deepEqual(LANGS.map((lang) => leadingText(swiggy, lang)), ['6 payments', '6 पेमेंट', '6 पेमेंट']);
+  assert.deepEqual(LANGS.map((lang) => leadingText(swiggy, lang)), ['6 payments', '6 पेमेंट', '6 पेमेंट्स']);
   assert.equal(leadingText(draw({ as: 'total', of: food }, ledger, NOW)!, 'en-IN'), '₹5,160');
   const ids = ledger.spends.filter((s) => s.merchant === 'Swiggy').slice(0, 2).map((s) => s.id);
   assert.equal(words({ as: 'picked', title: 'Late dinners', ids }).lead, 'Late dinners, 2 payments');

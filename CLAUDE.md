@@ -68,7 +68,7 @@ Sizes, corners, rows and buttons are in [docs/DESIGN.md](docs/DESIGN.md), and `d
 
 Airy and precise, under one sky. The sky of this part of the day (morning, afternoon, evening or night) lies behind every
 page, and stays still while the four main pages change over it. On Home they can talk to the coach right there: a short
-answer stays under the amount. Ask and the first run open out of the microphone. Black is only for speaking over
+answer stays under the amount. The chat with Savvy and the first run open out of the microphone. Black is only for speaking over
 something else: the capsule, its card, the live alert and notifications.
 
 - **Money is always the month's.** Say what is left this month, or what a purchase leaves. Never an amount for a day or a
@@ -88,8 +88,8 @@ something else: the capsule, its card, the live alert and notifications.
   reduced motion. Prefer something the person can touch over a static chart. Animate transforms and
   opacity on the UI thread, let every movement come to rest, and let changes be seen: a spend said out loud leaves the number
   on Home as the page comes back (`useWhenSeen`).
-- **One drawing runs through it: fine ticks.** They are the month on Home and on a budget's own page, the voice while
-  someone speaks, and then the answer. One sentence above them says what they mean.
+- **A mark is a payment.** Each piece of a bar is a real payment, and the same pieces regroup when the question changes.
+  Fine sticks are the voice, and move only while someone speaks or she is working. One sentence above a picture says what it means.
 - **Colour carries meaning:** green is saved, amber is under 20% left. On the calendar a costlier day is a bigger, deeper
   mint bubble, and its amount waits for a tap. "Where it went" gives food, groceries, shopping and travel a colour each
   (`partColour`) and greys to the rest. A payment or a budget has a solid icon on a light tile of the same colour
@@ -107,7 +107,8 @@ something else: the capsule, its card, the live alert and notifications.
 - **The model understands; our code calculates.** Every rupee, hour and date shown comes from `src/core/`, or was read
   from the person's own words or document.
 - **Everything that leaves goes through `src/ai/outbound.ts`.** Shops, dates, amounts, budgets and the goal may go, once they
-  turn AI on (`useAI`). A person's name, email, phone number, UPI ID, account or card digits, balances and pay never do.
+  turn AI on (`useAI`), and a balance, card bill or pay when the question needs it. A person's name, email, phone number, UPI ID,
+  account or card digits never do.
   People, health places and payees we don't recognise go as tags, and the names come back on the phone. A recording and an
   uploaded file go whole, and the app says so. The server refuses `@` and long digits, and keeps nothing.
   `src/ai/canary.test.ts` fails when a name gets out or another file calls the server. A price search may carry only a usual
