@@ -33,6 +33,9 @@ export default function Layout() {
   const ready = fonts && status === 'ready';
   useEffect(startGuardSync, []);
   useNudgeTaps(ready);
+  // A screen reader on the web takes its voice from this.
+  const lang = useStore((s) => s.profile.lang);
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = lang; }, [lang]);
   const shown = ready || status === 'failed';
   useEffect(() => {
     if (!shown) return;

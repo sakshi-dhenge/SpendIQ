@@ -13,6 +13,7 @@ import { itemText, packText, productName, shoppingCopy } from '../../i18n/shoppi
 import { talkCopy } from '../../i18n/talk.ts';
 import { waysCopy } from '../../i18n/ways.ts';
 import { whereCopy } from '../../i18n/where.ts';
+import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Chip, COLUMN, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
@@ -122,12 +123,12 @@ function Sellers({ card, lang }: { card: Shops; lang: Lang }) {
 
 /** Something that is done, with its way back, or something ready that waits for their own tap at the foot of the page. */
 function Done({ card, lang }: { card: Extract<Card, { is: 'done' }>; lang: Lang }) {
-  const [back, setBack] = useState(false);
-  const can = !!card.undo && !back && canTakeBack(card.undo);
+  const back = !!card.undone;
+  const can = !!card.undo && canTakeBack(card.undo);
   return (
     <Wide>
       <Panel>
-        <Row first icon={card.tap || back ? undefined : <SavedBadge />} title={back ? talkCopy[lang].undone : card.line} act={can ? <Chip label={talkCopy[lang].undo} onPress={() => { if (takeBack(card.undo!)) setBack(true); }} /> : undefined} />
+        <Row first icon={card.tap || back ? undefined : <SavedBadge />} title={back ? talkCopy[lang].undone : card.line} note={back ? undefined : card.note} act={can ? <Chip label={talkCopy[lang].undo} onPress={() => { if (takeBack(card.undo!)) useChats.getState().undone(card.undo!); }} /> : undefined} />
       </Panel>
     </Wide>
   );

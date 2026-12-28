@@ -127,7 +127,7 @@ const en = {
   repeats: {
     title: 'Repeat charges',
     aMonth: 'a month',
-    aYear: (n: number, days?: string) => `${rupees(n)} a year${days ? `, or ${days} working days` : ''}`,
+    aYear: (n: number) => `${rupees(n)} a year`,
     today: 'Likely today',
     tomorrow: 'Likely tomorrow',
     around: (d: Date) => `Next around ${longDate(d, 'en-IN')}`,
@@ -352,7 +352,7 @@ const hi: ScreenCopy = {
   repeats: {
     title: 'हर महीने के पेमेंट',
     aMonth: 'हर महीने',
-    aYear: (n, days) => `साल के ${rupees(n)}${days ? `, यानी ${days} दिन की मेहनत` : ''}`,
+    aYear: (n) => `साल के ${rupees(n)}`,
     today: 'शायद आज',
     tomorrow: 'शायद कल',
     around: (d) => `अगला ${longDate(d, 'hi-IN')} के आसपास`,
@@ -574,7 +574,7 @@ const mrCopy: ScreenCopy = {
   repeats: {
     title: 'दर महिन्याची पेमेंट्स',
     aMonth: 'दर महिन्याला',
-    aYear: (n, days) => `वर्षाला ${rupees(n)}${days ? `, म्हणजे ${days} दिवसांची मेहनत` : ''}`,
+    aYear: (n) => `वर्षाला ${rupees(n)}`,
     today: 'बहुतेक आज',
     tomorrow: 'बहुतेक उद्या',
     around: (d) => `पुढचं ${longDate(d, 'mr-IN')}च्या आसपास`,

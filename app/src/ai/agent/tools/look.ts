@@ -1,5 +1,7 @@
 import { drawOdd, drawRepeats } from '../../../brain/looks.ts';
 import { longDate, monthName, monthShort, rupees, shortDate } from '../../../core/format.ts';
+import { chargesOf } from '../../../brain/insights/look.ts';
+import { running } from '../../../core/repeats.ts';
 import { bookOf } from '../../../core/book.ts';
 import { monthsOf } from '../../../core/months.ts';
 import { changeOf, draw, monthsBack, REST, sameMoney, sizeOf, type By, type Drawn, type Gap, type Look, type Money, type Mover, type Part, type Show } from '../../../core/screen.ts';
@@ -54,7 +56,20 @@ function datesIn(of: Money, now: Date): [Date, Date] {
   return [start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + n - 1)];
 }
 
-const drawnFor = (look: Look, ctx: ToolCtx): Drawn | undefined => (look.as === 'repeats' ? drawRepeats(ctx.l, ctx.now) : look.as === 'odd' ? drawOdd(ctx.l, ctx.now) : draw(look, ctx.l, ctx.now));
+export function drawnFor(look: Look, { l, now }: ToolCtx): Drawn | undefined {
+  if (look.as === 'repeats') return drawRepeats(l, now);
+  if (look.as === 'odd') return drawOdd(l, now);
+  // A rent day is not a spending habit. Keep named searches literal.
+  if (look.as === 'split' && (look.by === 'weekday' || look.by === 'hour') && !look.of.names) {
+    const skip = new Set<string>();
+    for (const u of running(l.spends, now, l.choices)) {
+      if (u.every !== 'month') continue;
+      for (const s of chargesOf(u, l.spends)) if (s.amount === u.amount) skip.add(s.id);
+    }
+    if (skip.size) return draw(look, { ...l, spends: l.spends.filter(s => !skip.has(s.id)) }, now);
+  }
+  return draw(look, l, now);
+}
 
 /** What a total or a sum is made of, to open under it. */
 export const insideOf = (d: Drawn, ctx: Pick<ToolCtx, 'l' | 'now'>): Drawn | undefined =>
@@ -98,7 +113,7 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
     lines.push(`${rupees(d.amount)}: ${whole.length ? `a usual month of ${labelOf(d.of, ctx)}, the average of ${whole.length} whole ${whole.length === 1 ? 'month' : 'months'}` : `${what}. No whole month was seen yet`}.`,
       d.months.map((m) => `${monthShort(new Date(`${m.key}-01T00:00:00`), EN)} ${rupees(m.amount)} in ${pays(m.count)}${m.whole ? '' : m.back ? ' (only partly seen)' : ' (so far)'}`).join('; ') + '.');
   } else if (d.as === 'list') {
-    lines.push(`${rupees(d.amount)}: ${d.top ? `the ${d.order} ${d.ids.length} of ` : ''}${what}, ${pays(d.ids.length)}.`, d.ids.length > 0 && `${d.ids.slice(0, LISTED).map(row).join('; ')}${d.ids.length > LISTED ? `; and ${d.ids.length - LISTED} more` : ''}.`);
+    lines.push(`${rupees(d.amount)}: ${d.top ? `the ${d.order} ${d.ids.length} of ` : ''}${d.title ?? what}, ${pays(d.ids.length)}.`, d.ids.length > 0 && `${d.ids.slice(0, LISTED).map(row).join('; ')}${d.ids.length > LISTED ? `; and ${d.ids.length - LISTED} more` : ''}.`);
   } else if (d.as === 'versus') {
     const [a, b] = d.slices;
     const words = [a, b].map((x) => `${labelOf(x.of, ctx)}, ${datesOf(x.of, now)}`);
@@ -109,15 +124,14 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
       d.whole && `${words[0]}: ${sizeText(a, d.show)}. ${capital(words[1])}: ${sizeText(b, d.show)}.`,
       d.movers.length > 0 && `What changed: ${d.movers.filter((m) => m.key !== REST && changeOf(m, d.show)).slice(0, 4).map((m) => `${partOf(m, 'reason')} ${moreBy(changeOf(m, d.show), d.show)} (${pays(m.nowCount)}, ${m.beforeCount} before)`).join('; ')}.`);
   } else if (d.as === 'split') {
-    lines.push(`${d.show ? sizeText(d, d.show) : rupees(d.amount)}: ${what}${d.show ? '' : `, ${pays(d.count)}`}, by ${d.by}.`,
+    lines.push(`${d.show ? sizeText(d, d.show) : rupees(d.amount)}: ${what}${d.show ? '' : `, ${pays(d.count)}`}, by ${d.by}${(d.by === 'weekday' || d.by === 'hour') && !d.of.names ? ', excluding known monthly charges' : ''}.`,
       d.count > 0 && `${d.parts.map((p) => `${partOf(p, d.by)} ${sizeText(p, d.show)}${d.show ? '' : `, ${percent(p.amount, d.amount)}`}`).join('; ')}.`);
   } else {
     const each = d.count ? Math.round(d.amount / d.count) : 0;
     lines.push(d.show === 'average' ? `${rupees(each)}: an average payment, ${what}. ${pays(d.count)}, ${rupees(d.amount)} in all.` : d.show ? `${pays(d.count)}: ${what}, ${rupees(d.amount)} in all.` : `${rupees(d.amount)}: ${what}, ${pays(d.count)}.`);
     if (d.count) {
-      const n = daysOf(d.of, now);
       const top = d.top && byId.get(d.top);
-      lines.push([d.show !== 'average' && `${rupees(each)} a payment`, n > 1 && `${rupees(d.amount / n)} a day`, top && `the largest was ${payeeOf(ctx, d.top!)}, ${rupees(top.s.amount)}, ${day(top.day)}`].filter(Boolean).join(', ') + '.');
+      lines.push([d.show !== 'average' && `${rupees(each)} a payment`, top && `the largest was ${payeeOf(ctx, d.top!)}, ${rupees(top.s.amount)}, ${day(top.day)}`].filter(Boolean).join(', ') + '.');
     }
     const beside = d.count && monthsBack(d.of, now) !== undefined ? draw({ as: 'versus', of: d.of, than: 'last_month' }, l, now) : undefined;
     if (beside?.as === 'versus') {

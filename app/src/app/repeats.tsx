@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { oneDecimal, rupees } from '../core/format.ts';
-import { hoursOfWork } from '../core/money.ts';
+import { rupees } from '../core/format.ts';
 import { canStop, mayStop, monthlyTotal, standing, upcoming, type Standing, type Upcoming } from '../core/repeats.ts';
 import { ChoicePair, useRenewal, type Choice } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
@@ -48,7 +47,7 @@ export default function Repeats() {
   const total = monthlyTotal(live.map((x) => x.u));
   return (
     <Screen title={say.title} back>
-      <OnPage>{live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12, profile.monthlyPay > 0 ? oneDecimal(hoursOfWork(total * 12, profile) / 8) : undefined)} /> : null}</OnPage>
+      <OnPage>{live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12)} /> : null}</OnPage>
       {live.length ? null : <Panel><Row first title={<T color={c.sub}>{say.none}</T>} onPress={() => router.push('/add')} /></Panel>}
       {lead ? <Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /> : null}
       {list.length ? (

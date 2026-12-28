@@ -54,3 +54,13 @@ test('the sample month keeps nothing of theirs, and theirs keeps nothing of the 
   useStore.setState({ demo: false });
   assert.equal(useChats.getState().chats.length, 0);
 });
+
+test('what was taken back says so for good, and its picture goes', () => {
+  const list = (ids: string[]) => ({ id: ids[0], is: 'look', look: {}, drawn: { as: 'list', ids } }) as unknown as Turn['cards'][number];
+  const there = useStore.getState().spends[0].id;
+  useChats.getState().put('u', { ...turn('added'), cards: [list(['gone']), list([there]), { id: 'c1', is: 'done', line: 'Added 2 payments', undo: 'u1' }] });
+  useChats.getState().undone('u1');
+  const cards = useChats.getState().chats.find((c) => c.id === 'u')!.turns[0].cards;
+  assert.deepEqual(cards.map((c) => c.id), [there, 'c1']);
+  assert.ok(cards[1].is === 'done' && cards[1].undone && !cards[1].undo);
+});

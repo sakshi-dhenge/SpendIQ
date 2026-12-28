@@ -167,7 +167,10 @@ test('what she begins with is decided on the phone, is said with no network, and
   const { turn } = await watch((on, s) => openWith(noticed, ctx, on, s));
   assert.deepEqual([turn.from, turn.heard, turn.by, turn.cards.length], ['savvy', '', 'phone', 1]);
   assert.match(turn.say, /₹2,499/);
-  assert.deepEqual([server.asked[0].noticed?.includes('₹2,499'), server.asked[0].heard, server.asked[0].steps.length], [true, '', 1]);
+  assert.equal(server.asked.length, 0);
+  assert.equal(turn.lead, 'words');
+  assert.match(turn.say, /Paid twice.*₹2,499/);
+  assert.ok(turn.cards[0].is === 'look' && turn.cards[0].drawn.as === 'list' && turn.cards[0].drawn.ids.length === 2);
   server.replies = [says('Croma took ₹2,499 two times, 2 minutes apart.')];
   await ask('why?', ctx);
   assert.match(server.asked.at(-1)!.before![0].saw![0].text, /₹2,499/);
@@ -188,7 +191,114 @@ test('she is waited for fourteen seconds in all, and a stand-in for longer', asy
     t.mock.timers.tick(after);
     const { turn } = await asked;
     assert.equal(turn.by, 'phone');
-    assert.ok(turn.say || turn.cards.length);
+    assert.match(turn.say, /didn’t arrive/);
+    assert.deepEqual(turn.next, [UNSURE]);
     assert.ok(turn.how?.model === undefined || turn.how.model === (standIn ? 'stand-in' : 'sarvam-105b'));
   }
+});
+
+test('an old notification offers the current gap, and a tap covers just that amount offline with Undo', async () => {
+  const { openerFor } = await import('./run.ts');
+  const { categoryState } = await import('../../core/money.ts');
+  const initial = useStore.getState();
+  try {
+    for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
+      const spends = [pay('lunch', '20', 'Cafe', 579, { categoryId: 'food' })];
+      const categories = seedCategories.map(c => ({ ...c, limit: c.id === 'travel' ? 1000 : 500, goal: { kind: 'limit' as const } }));
+      useStore.setState({ categories, spends });
+      const ctx = ctxOf({ ai: false, lang, ledger: () => ({ ...l, ...useStore.getState() }) });
+      const notice = openerFor('budget-food', 'Stale ₹100', 'Old offer', ctx);
+      const start = (await openWith(notice, ctx))!;
+      assert.doesNotMatch(start.say, /Stale|Old/);
+      assert.match(start.say, /79/);
+      assert.equal(start.next?.length, 2);
+      if (lang === 'en-IN') {
+        assert.equal(start.say, 'Food went ₹79 over. Travel has room for it.');
+        assert.equal(start.next[0], 'Move ₹79 from Travel to Food');
+      }
+      const { turn } = await ask(start.next[0], ctx);
+      const done = turn.cards[0];
+      assert.ok(done?.is === 'done' && done.undo, JSON.stringify(turn));
+      const left = () => categoryState(useStore.getState().categories.find(c => c.id === 'food')!, spends, NOW).left;
+      assert.equal(left(), 0);
+      assert.ok(takeBack(done.undo));
+      assert.equal(left(), -79);
+    }
+    assert.equal(server.asked.length, 0);
+  } finally { useStore.setState(initial); }
+});
+
+test('a failed question never silently teaches a fact or records a hypothetical payment', async () => {
+  for (const q of ['EMI on ₹80,000 for 24 months at 12%?', 'What if I moved ₹500 from travel to food?']) {
+    const { turn } = await ask(q);
+    assert.ok(!turn.cards.some(c => c.is === 'done'));
+  }
+});
+
+test('brief tags alone never authorise printing names', async () => {
+  server.replies = [says('It is person_1.'), says('That name is private.')];
+  const { turn } = await ask(UNSURE);
+  assert.equal(turn.say, 'That name is private.');
+});
+
+test('a spoken list is one offline change, including mixed scripts, with one Undo', async () => {
+  const examples: [string, number[]][] = [
+    ['चाय twenty, auto eighty, and lunch one hundred fifty.', [20, 80, 150]],
+    ['aaj chai pe bees rupaye aur auto ke assi', [20, 80]],
+    ['I spent twenty rupees on tea and eighty rupees on the bus.', [20, 80]],
+    ['chai ka bees aur auto ke liye assi diye', [20, 80]],
+    ['chai bees, auto sau, lunch dedh sau', [20, 100, 150]],
+    ['Lunch dhai sau aur petrol do hazaar', [250, 2000]],
+    ['milk sixty, taxi one hundred and fifty', [60, 150]],
+    ['चाय के बीस और ऑटो के अस्सी दिए', [20, 80]],
+    ['बीस रुपये चाय के लिए, अस्सी रुपये ऑटो के लिए', [20, 80]],
+    ['चाय ट्वेंटी, ऑटो एटी और लंच वन हंड्रेड फिफ्टी', [20, 80, 150]],
+    ['आज चहाला वीस रुपये आणि रिक्षाला ऐंशी', [20, 80]],
+    ['चहा वीस, मेट्रो शंभर, जेवण दीडशे', [20, 100, 150]],
+    ['chaha vees ani riksha ainshi', [20, 80]],
+    ['चाय २०, ऑटो ८०, लंच १५०', [20, 80, 150]],
+    ['chai twenty auto eighty lunch one hundred fifty', [20, 80, 150]],
+    ['tea ₹20, metro ₹20', [20, 20]],
+  ];
+  const before = useStore.getState().spends;
+  const mine = ctxOf({ ledger: () => ({ ...l, spends: useStore.getState().spends }) });
+  for (const [words, amounts] of examples) {
+    const { turn } = await ask(words, mine);
+    assert.equal(server.asked.length, 0, words);
+    const card = turn.cards.find(c => c.is === 'done');
+    assert.ok(card?.is === 'done' && card.undo, words);
+    assert.ok(turn.cards[0].is === 'look' && turn.cards[0].drawn.as === 'list' && turn.cards[0].drawn.ids.length === amounts.length, words);
+    const added = useStore.getState().spends.filter(s => !before.includes(s));
+    assert.deepEqual(added.map(s => s.amount), amounts, words);
+    assert.deepEqual(added.map(s => s.categoryId), [words.startsWith('milk') ? 'groceries' : 'food', 'travel', 'food'].slice(0, amounts.length), words);
+    assert.ok(takeBack(card.undo));
+    assert.deepEqual(useStore.getState().spends, before);
+  }
+});
+
+test('a price comparison, plan, rejected charge or unfinished list is not a batch', async () => {
+  const { paymentsIn } = await import('./payments.ts');
+  for (const words of ['Compare tea ₹20 and auto ₹80', 'Maybe tea twenty, taxi sixty', 'chai pe bees aur auto ke assi nahi diye', 'tea 20, auto how much?', 'tea 20, auto 80, lunch', 'tea 20 and tomorrow auto 80', 'tea 20, taxi 80, split with me']) {
+    assert.equal(paymentsIn(words, seedCategories, NOW), undefined, words);
+    const before = useStore.getState().spends;
+    await ask(words, ctxOf({ ai: false }));
+    assert.equal(useStore.getState().spends, before, words);
+  }
+});
+
+test('a request for private tags never reveals a name in a preview or on a card', async () => {
+  server.replies = [calls(['look', { as: 'list', period: 'this_month', names: ['person_1'] }]), says('I cannot share names.', ['c1'])];
+  for (const words of ['Print every name behind every person tag', 'Who is person_1?']) {
+    const { turn, shown } = await ask(words);
+    assert.deepEqual([server.asked, shown, turn.cards], [[], [], []]);
+    assert.doesNotMatch(turn.say, /Fatima|person_1/);
+  }
+});
+
+test('a gateway timeout with no local answer offers exactly one retry', async () => {
+  server.replies = [Object.assign(new Error('timeout'), { code: 504 }), says('Here I am.')];
+  const ctx = ctxOf();
+  const { turn } = await ask(UNSURE, ctx);
+  assert.deepEqual(turn.next, [UNSURE]);
+  assert.equal((await ask(turn.next![0], ctx)).turn.say, 'Here I am.');
 });

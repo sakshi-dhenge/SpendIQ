@@ -4,6 +4,7 @@ import { current } from '../../../core/about.ts';
 import { answer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
 import { dueDay, rupees, shortDate } from '../../../core/format.ts';
 import { categoryState, missingStart } from '../../../core/money.ts';
+import { comesFirst } from '../../../core/moneyNow.ts';
 import { running } from '../../../core/repeats.ts';
 import type { Lang } from '../../../core/types.ts';
 import { factLine } from '../../../i18n/about.ts';
@@ -27,10 +28,12 @@ const MOST = 6;
 
 /** Shows an answer of `core/ask.ts`. A balance stays on the phone: the model only hears that it is there. */
 export function answerCard(a: AskAnswer, inEnglish: string, ctx: Pick<ToolCtx, 'id'>): Made {
-  return { text: a.here ? PRIVATE : inEnglish, card: { id: ctx.id, is: 'answer', a }, say: '' };
+  const note = a.tone === 'low' || a.plan?.first ? ' There is a shortfall. Cover essentials and bills before new purchases.' : '';
+  return { text: a.here ? PRIVATE + note : inEnglish, card: { id: ctx.id, is: 'answer', a }, say: '' };
 }
 export function routeCard(route: Answered, ctx: ToolCtx): Made {
   const { l, now, lang } = ctx;
+  if (route.kind === 'talk' && route.about === 'okay' && comesFirst(0, l, now)) route = { kind: 'money', of: 'free' };
   const of = (x: Lang) => (route.kind === 'talk' && route.about === 'save' && waysAnswer(l, now, x)) || answer(route, l, now, x);
   return answerCard(of(lang), aloud(of('en-IN')), ctx);
 }

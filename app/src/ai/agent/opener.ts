@@ -1,44 +1,90 @@
-import { chargesOf } from '../../brain/insights/look.ts';
+import { chargesOf, moneyOf } from '../../brain/insights/look.ts';
 import { cantWait, insightsOf, type Insight } from '../../brain/insights/index.ts';
+import { answer } from '../../core/ask.ts';
 import { bookOf, groupOf, isSpent, monthOf } from '../../core/book.ts';
-import { dayKey } from '../../core/money.ts';
-import { running } from '../../core/repeats.ts';
+import { longDate } from '../../core/format.ts';
+import { categoryState, coverFor, dayKey } from '../../core/money.ts';
+import { mayStop, running } from '../../core/repeats.ts';
+import type { Look } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
+import { accountCopy } from '../../i18n/accounts.ts';
+import { agentCopy } from '../../i18n/agent.ts';
 import { insightWords } from '../../i18n/insights.ts';
+import { nudgeCopy } from '../../i18n/nudges.ts';
+import { categoryWords } from '../../i18n/words.ts';
 import type { World } from './context.ts';
 
-/** What she may begin a conversation with. The phone decides it and has the facts, so it can be said with no network. */
-export type Noticed = { id: string; title: string; note: string; /** For the model, in English when the phone wrote it now. */ text: string; /** A balance or a bill is in it, so the phone says it alone. */ here?: true; /** The payments behind it. */ proof: string[] };
+export type Noticed = {
+  id: string; title: string; note: string; text?: string; here?: true; proof: string[];
+  picture?: Look; next?: string[]; first?: Look;
+};
 
-/** What a bank balance or a card bill is in. */
-const PRIVATE = ['short', 'part_paid', 'free'];
-const held = (x: Insight) => (PRIVATE.includes(x.kind) ? { here: true as const } : {});
+const money = (of: 'bank' | 'card' | 'free'): Look => ({ as: 'route', route: { kind: 'money', of } });
+const compare = (budget: string): Look => ({ as: 'versus', of: { period: 'this_month', budget }, than: 'last_month' });
 
-/** The one thing worth beginning with now. Undefined when nothing is new. */
-export function noticedIn(l: World, now: Date, lang: Lang): Noticed | undefined {
-  const all = insightsOf(l, now).filter((x) => !l.said?.[`talk:${x.id}`]);
-  const x = all.find(cantWait) ?? all[0];
-  if (!x) return undefined;
-  const [mine, en] = [insightWords(x, lang), insightWords(x, 'en-IN')];
-  return { id: x.id, title: mine.title, note: mine.note, text: `${en.title}. ${en.note}`, ...held(x), proof: x.proof };
+function observation(x: Insight, lang: Lang): Noticed {
+  const { title, note } = insightWords(x, lang);
+  const { id, kind, proof } = x;
+  const opening = { id, title, note, proof };
+  if (kind === 'month' && x.about) return { ...opening, picture: compare(x.about) };
+  if (kind === 'ahead') return { ...opening, picture: { as: 'route', route: { kind: 'goal' } } };
+  if (kind === 'short' || kind === 'free') return { ...opening, here: true, picture: money(kind === 'short' ? 'bank' : 'free') };
+  const say = agentCopy[lang].opening;
+  if (kind === 'part_paid') return { ...opening, here: true, picture: money('card'), next: [say.enough], first: money('free') };
+  const label = kind === 'twice' || kind === 'price_up' ? say.charges : say.payments;
+  return { ...opening, picture: { as: 'picked', title: label, ids: proof } };
 }
 
-/** The notification they tapped, as her opening: its own words, and the payments behind them. `about` is the nudge's. */
-export function openerIn(l: World, now: Date, about: string, title: string, body: string): Noticed {
-  const said = { title, note: body, text: `${title}${/[.?!।]$/.test(title) ? '' : '.'} ${body}` };
+export function noticedIn(l: World, now: Date, lang: Lang): Noticed | undefined {
+  const all = insightsOf(l, now).filter(x => !l.said?.[`talk:${x.id}`]);
+  const x = all.find(cantWait) ?? all[0];
+  return x && observation(x, lang);
+}
+
+/** Only the subject survives a delay between delivery and the tap. Recheck amounts, dates and the budget offering cover. */
+export function openerIn(l: World, now: Date, about: string, title: string, body: string, lang = l.profile.lang): Noticed {
   const [, kind, rest = ''] = /^([a-z]+)-(.*)$/s.exec(about) ?? [];
-  const spentOn = (id: string) => (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now && groupOf(e, l.categories) === id).map((e) => e.s.id);
+  const say = agentCopy[lang].opening;
+  const changed: Noticed = { id: about, title: say.changed, note: '', proof: [] };
   if (kind === 'costs') {
-    const x = insightsOf(l, now).find((i) => rest.startsWith(`${i.id}-`));
-    // One that is over by now may still have been about a balance.
-    return { id: x?.id ?? about, ...said, ...(x ? held(x) : PRIVATE.some((p) => rest.startsWith(p)) && { here: true as const }), proof: x?.proof ?? [] };
+    const x = insightsOf(l, now).find(i => rest.startsWith(`${i.id}-`));
+    if (x) return observation(x, lang);
+    return /^(short|part_paid|free)/.test(rest) ? { ...changed, here: true } : changed;
   }
-  if (kind === 'bill') return { id: about, ...said, here: true, proof: [] };
-  if (kind === 'budget') return { id: about, ...said, proof: spentOn(rest) };
-  if (kind === 'tell') return { id: about, ...said, proof: spentOn(rest.replace(/^\d{4}-\d\d-\d+-/, '')) };
+  if (kind === 'budget' || kind === 'tell') {
+    const id = rest.replace(/^\d{4}-\d\d-\d+-/, '');
+    const c = l.categories.find(x => x.id === id);
+    if (!c) return changed;
+    const proof = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter(e => isSpent(e) && e.ts <= +now && groupOf(e, l.categories) === id).map(e => e.s.id);
+    const to = categoryWords(lang, c);
+    const base = { id: about, proof, picture: { as: 'picked' as const, title: say.month(to), ids: proof } };
+    const { left } = categoryState(c, l.spends, now);
+    const cover = coverFor(id, l.categories, l.spends, now);
+    if (cover) {
+      const from = categoryWords(lang, cover.from);
+      return { ...base, title: say.over(to, cover.amount), note: say.room(from), next: [say.move(cover.amount, from, to), say.why(to)],
+        first: { as: 'route', route: { kind: 'move', amount: cover.amount, from: cover.from.id, to: id } } };
+    }
+    if (left < 0) return { ...base, title: say.over(to, -left), note: '', next: [say.why(to)], first: compare(id) };
+    const a = answer({ kind: 'category_left', categoryId: id }, l, now, lang);
+    return { ...base, title: [a.headline, a.after].filter(Boolean).join(' '), note: a.text };
+  }
+  if (kind === 'bill') {
+    const bill = moneyOf(l, now).accounts.cards.find(c => c.bill && rest === `${c.account}-${c.bill.due}`)?.bill;
+    const copy = accountCopy[lang].nudge;
+    const base = { ...changed, here: true as const, picture: money('card') };
+    return bill ? { ...base, title: copy.title(bill.left, longDate(new Date(bill.due + 'T00:00:00'), lang)), note: copy.body, next: [say.enough], first: money('free') } : base;
+  }
   if (kind === 'debit') {
-    const due = running(l.spends, now, l.choices).find((u) => rest === `${u.merchant}-${dayKey(u.on)}`) ?? running(l.spends, now, l.choices).find((u) => rest.startsWith(`${u.merchant}-`));
-    return { id: about, ...said, proof: due ? chargesOf(due, l.spends).slice(-6).map((s) => s.id) : [] };
+    const due = running(l.spends, now, l.choices).find(u => rest === `${u.merchant}-${dayKey(u.on)}`);
+    if (!due) return changed;
+    const proof = chargesOf(due, l.spends).slice(-6).map(s => s.id);
+    const first = { as: 'route' as const, route: { kind: 'next_debit' as const, name: due.merchant } };
+    const a = answer(first.route, l, now, lang);
+    const stop = mayStop(due, l.profile.rent);
+    const line = due.inDays === 1 && stop ? nudgeCopy(lang).debit(due.merchant, due.amount) : { title: a.headline + ' ' + a.after, body: a.text };
+    return { id: about, title: line.title, note: line.body, proof, picture: { as: 'picked', title: say.charges, ids: proof },
+      ...(stop && { next: [say.stop(due.merchant), say.keep], first }) };
   }
-  return { id: about, ...said, proof: [] };
+  return { id: about, title, note: body, proof: [] };
 }

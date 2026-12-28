@@ -18,6 +18,7 @@ import { undoable, useStore } from '../../../state/store.ts';
 import { useTells } from '../../../state/tells.ts';
 import { checkTold } from '../../told.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
+import { isKnown, saidIn } from '../numbers.ts';
 import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
@@ -37,8 +38,8 @@ export type DoArgs = {
 const MAYBE = /\b(?:maybe|perhaps|might|should i|shall i|what if|thinking of|not sure|shayad|sochta|sochti|soch raha|soch rahi|agar)\b|शायद|अगर|सोच रह|कदाचित|जर |विचार करत/i;
 const READY = ['remind', 'share', 'open'];
 
-const done = (ctx: Pick<ToolCtx, 'id' | 'lang'>, line: string, undo: () => void, text: string): Made =>
-  ({ text: `Done, and they can undo it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, undo: undoWith(undo) } });
+const done = (ctx: Pick<ToolCtx, 'id' | 'lang'>, line: string, undo: () => void, text: string, note?: string): Made =>
+  ({ text: `Done, and they can undo it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, ...(note && { note }), undo: undoWith(undo) } });
 const ready = (ctx: ToolCtx, line: string, tap: Tap, text: string): Made =>
   ({ text: `Ready, and nothing was sent or opened. Their tap does that: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, tap } });
 
@@ -58,6 +59,16 @@ export function leaveNote(note: Heard, ctx: Pick<ToolCtx, 'id' | 'lang' | 'clip'
   return done(ctx, agentCopy[ctx.lang].done.note(note.words), () => useNotes.getState().remove(id), 'a note to themselves is kept');
 }
 
+export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: ToolCtx): { made: Made; ids: string[] } {
+  const { lang, l, now, id } = ctx;
+  const rows = routes.map((r, i) => paidRow(r, `said-${Date.now().toString(36)}-${id}-${i}`, ctx.clip ? 'voice' : 'manual', l.categories, now, lang));
+  const back = undoable(() => useStore.getState().importSpends(rows));
+  // One line for each budget it came out of, two at most.
+  const after = { ...l, spends: useStore.getState().spends };
+  const left = [...new Map(routes.map((r) => [r.categoryId, r])).values()].slice(0, 2).map((r) => answer(r, after, now, lang).text);
+  return { made: done(ctx, agentCopy[lang].done.several(rows.length), back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' ')), ids: rows.map((r) => r.id) };
+}
+
 function log(a: DoArgs, ctx: ToolCtx): Made {
   const { l, now, lang, heard } = ctx;
   const spoken = heard || ctx.earlier;
@@ -69,8 +80,9 @@ function log(a: DoArgs, ctx: ToolCtx): Made {
   const row = paidRow(route, `said-${Date.now().toString(36)}-${ctx.id}`, ctx.clip ? 'voice' : 'manual', l.categories, now, lang);
   const older = a.on && a.on !== today && !yesterday;
   const back = undoable(() => useStore.getState().importSpends([older ? { ...row, at: new Date(`${a.on}T12:00:00`).toISOString() } : row]));
-  const shown = answer(route, { ...l, spends: useStore.getState().spends }, now, 'en-IN');
-  return done(ctx, agentCopy[lang].done.added(route.amount, row.merchant, older ? a.on : yesterday ? dayKey(new Date(row.at)) : undefined), back, aloud(shown));
+  const after = { ...l, spends: useStore.getState().spends };
+  const shown = answer(route, after, now, 'en-IN');
+  return done(ctx, agentCopy[lang].done.added(route.amount, row.merchant, older ? a.on : yesterday ? dayKey(new Date(row.at)) : undefined), back, aloud(shown), answer(route, after, now, lang).text);
 }
 
 function plan(a: DoArgs, ctx: ToolCtx): Made {
@@ -123,7 +135,8 @@ export const doTool: Tool = {
       if (!('budget' in found)) return failed(`There is no budget "${a[k]}". The ids are ${l.categories.map((c) => c.id).join(', ')}.`);
       a[k] = found.budget;
     }
-    if (a.what === 'share') return a.amount && !ctx.known.has(a.amount) && ![...ctx.known].some((n) => Math.abs(n - a.amount!) <= 1) ? failed('Work out what each one pays first, with work_out.') : share(a, ctx);
+    if ((a.what === 'share' || a.what === 'remind') && saidIn([a.item, a.text].join(' ')).some(n => !isKnown(n, ctx.known))) return failed('Use only numbers they said or you checked.');
+    if (a.what === 'share') return a.amount && ![...ctx.known].some(n => Math.round(n) === a.amount) ? failed('Work out what each one pays first, with work_out.') : share(a, ctx);
     if (a.what === 'open') return open(a, ctx);
     if (a.what === 'remind') {
       if (!a.on || a.on < dayKey(now)) return failed('A reminder needs a day that is still to come, in on.');

@@ -32,6 +32,8 @@ const en = {
   listening: `${VOICE_NAME} is listening`,
   /** Over the microphone while it is open. It stays open until they tap. */
   tapWhenDone: 'Tap when you’re done',
+  /** The recording never reached whoever writes it down. */
+  noLine: 'The connection dropped. Try again, or type it.',
   noted: 'I’ll remember this',
   /** What she calls the opening of a conversation she began herself. */
   began: `${VOICE_NAME} noticed`,
@@ -80,6 +82,7 @@ const hi: Copy = {
   back: (what) => `${what} पर वापस जाएँ`,
   listening: `${VOICE_NAME} सुन रही है`,
   tapWhenDone: 'बोल लेने के बाद टैप करें',
+  noLine: 'अभी कनेक्शन नहीं मिला। फिर से बोलें, या लिख दें।',
   noted: 'यह मुझे याद रहेगा',
   began: `${VOICE_NAME} ने देखा`,
   chats: {
@@ -124,6 +127,7 @@ const mr: Copy = {
   back: (what) => `${what} वर परत जा`,
   listening: `${VOICE_NAME} ऐकते आहे`,
   tapWhenDone: 'बोलून झालं की टॅप करा',
+  noLine: 'आत्ता कनेक्शन मिळालं नाही. पुन्हा बोला, किंवा लिहा.',
   noted: 'हे माझ्या लक्षात राहील',
   began: `${VOICE_NAME} ला दिसलं`,
   chats: {

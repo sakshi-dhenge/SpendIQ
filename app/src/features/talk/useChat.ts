@@ -4,6 +4,7 @@ import type { Turn, Working } from '../../ai/agent/types.ts';
 import { hear } from '../../ai/talk.ts';
 import { replyLang } from '../../core/replyLang.ts';
 import { momentCopy } from '../../i18n/moment.ts';
+import { talkCopy } from '../../i18n/talk.ts';
 import { shareCopy } from '../../i18n/shared.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { coach } from '../../services/coach.ts';
@@ -134,8 +135,9 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     setListening(false);
     setThinking(true);
     const began = Date.now();
-    const heard = await hear(clip.file, lang).catch(() => '');
+    const heard = await hear(clip.file, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
     if (mine !== run.current) return;
+    if (heard === undefined) { setThinking(false); return setNote(talkCopy[lang].noLine); }
     if (heard.trim()) return ask(heard.trim(), { ...clip, ms: Date.now() - began });
     setThinking(false);
     setNote(copy.ask.missed);

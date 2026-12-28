@@ -13,6 +13,8 @@ type Data = { /** The newest last. */ chats: Chat[]; sample: boolean };
 type Actions = {
   /** Adds a turn, or grows the one with its id. The first turn of an unknown `chat` begins it. */
   put(chat: string, turn: Turn): void;
+  /** What was done in a turn was taken back, so it says so, and a picture of payments that are gone goes with it. */
+  undone(undo: string): void;
   clear(): /** Puts them back. */ () => void;
 };
 
@@ -41,6 +43,13 @@ export const useChats = create<Data & Actions>()(
         const known = was?.turns.some((t) => t.id === turn.id);
         const turns = known ? was!.turns.map((t) => (t.id === turn.id ? turn : t)) : [...(was?.turns ?? []), turn];
         return { chats: kept([...s.chats.filter((c) => c.id !== id), { id, at: was?.at ?? turn.at, turns }]) };
+      }),
+      undone: (undo) => set((s) => {
+        const here = new Set(useStore.getState().spends.map((x) => x.id));
+        const cards = (t: Turn) => t.cards.flatMap((c) => (c.is === 'done' && c.undo === undo ? [{ ...c, undo: undefined, undone: true as const }]
+          : c.is === 'look' && c.drawn.as === 'list' && !c.drawn.ids.some((id) => here.has(id)) ? [] : [c]));
+        const did = (t: Turn) => t.cards.some((c) => c.is === 'done' && c.undo === undo);
+        return { chats: s.chats.map((c) => (c.turns.some(did) ? { ...c, turns: c.turns.map((t) => (did(t) ? { ...t, cards: cards(t) } : t)) } : c)) };
       }),
       clear: () => {
         const { chats } = get();

@@ -33,8 +33,6 @@ export type Request = {
   steps: Step[];
   /** No more tools: it has to answer with what it has. */
   last?: true;
-  /** Nobody asked. The app noticed something, and this is what, in our own words. She opens the conversation with it. */
-  noticed?: string;
 };
 export type Final = {
   /** What she says, with amounts written out. Every number in it has to be in a result, the brief or their words. */
@@ -66,7 +64,7 @@ export type Card = { id: string } & (
   | { is: 'shops'; job: ShopJob; result: ShopResult }
   | { is: 'web'; found: Source[] }
   /** Something was done, or is ready for one tap. */
-  | { is: 'done'; line: string; undo?: string; tap?: Tap }
+  | { is: 'done'; line: string; /** What it means for their month. */ note?: string; undo?: string; /** They took it back. */ undone?: true; tap?: Tap }
 );
 /** The last step is always theirs: a message to send, a page to open, or a date for the calendar. */
 export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; label: string } | { do: 'remind'; title: string; on: string };

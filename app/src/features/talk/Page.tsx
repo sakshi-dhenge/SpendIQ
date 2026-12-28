@@ -152,6 +152,7 @@ export default function Ask() {
 
   const quote = turn && !thinking && turn.say && turn.say.length <= SHORT && !saidLarge(turn) ? `“${turn.say}”` : undefined;
   const long = turn && turn.say.length > SHORT && !saidLarge(turn);
+  const showHow = () => router.push({ pathname: '/how', params: { chat: talk.chat, turn: turn!.id } });
   const composer = typing ? (
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: MIC, marginHorizontal: -PAD }}>
       <TextInput autoFocus value={draft} onChangeText={talk.setDraft} onSubmitEditing={() => (draft.trim() ? talk.ask(draft) : talk.stopTyping())} placeholder={copy.ask.typeLabel} placeholderTextColor={c.sub} accessibilityLabel={copy.ask.typeLabel} returnKeyType="send" style={[typed(lang), { flex: 1, minWidth: 0, height: tall.button, borderRadius: radius.inner, borderWidth: RING, borderColor: c.ink, backgroundColor: c.page, paddingHorizontal: PAD }]} />
@@ -184,6 +185,11 @@ export default function Ask() {
                 <View style={{ minHeight: room }}>
                   <Live turn={turn} before={past.at(-1)} ledger={s} lang={lang} asked={asked} working={working?.line} listening={listening} hearing={hearing} thinking={thinking} levels={talk.levels} rest={rest} still={reduced} />
                   {long ? <Rise key={`long-${turn.id}`} still={reduced}><T color={c.onSky} style={{ paddingTop: 16 }}>{turn.say}</T></Rise> : null}
+                  {turn && !speaking && !quote && turn.how?.did.length ? (
+                    <Rise key={`how-${turn.id}`} still={reduced}>
+                      <Tap onPress={showHow} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingTop: 16 }}><T size="small" w="m" color={c.onSky}>{say.how.open}</T><Icon name="next" size={16} color={c.onSky} /></Tap>
+                    </Rise>
+                  ) : null}
                   {asksFirst ? <View style={{ paddingTop: 24 }}><AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} /></View> : null}
                   {resting && !keyboard.open ? <><View style={{ flex: 1, minHeight: 24 }} />{examples}</> : null}
                 </View>
@@ -198,7 +204,7 @@ export default function Ask() {
           <View onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: TEXT, paddingBottom: keyboard.open ? 12 : pad + MIDDLE - MIC / 2 }}>
             <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.page }, under]}><Fade height={48} /></Animated.View>
             {keyboard.open ? null : quote ? <Rise key={quote} still={reduced}>
-              <Tap accessibilityHint={say.how.open} onPress={() => router.push({ pathname: '/how', params: { chat: talk.chat, turn: turn!.id } })} hitSlop={8} style={{ paddingTop: 4, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+              <Tap accessibilityHint={say.how.open} onPress={showHow} hitSlop={8} style={{ paddingTop: 4, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                 <T color={c.onSky} style={{ flex: 1 }}>{quote}</T><View style={{ height: 24, justifyContent: 'center' }}><Icon name="next" size={16} color={c.faint} /></View>
               </Tap>
             </Rise>

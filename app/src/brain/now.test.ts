@@ -234,7 +234,8 @@ test('Home tells of a refund, the next renewal and the goal, and asks nothing ab
   assert.deepEqual(said(), ['₹349 came back from Nykaa', '10 food orders this month', '5 cab rides, ₹1,100', 'Music plan renews']);
   // What has been at the top for some days makes room.
   assert.deepEqual(said({ said: { 'seen-orders-2026-12': '2026-12-22' } }).slice(1), ['5 cab rides, ₹1,100', 'Music plan renews', '10 food orders this month']);
-  assert.equal(goalKnown(l, at('14:00'))?.note, '9 days early, ₹9,250 saved');
+  assert.equal(goalKnown(l, at('14:00'))?.note, '9 days sooner, because you skipped 6 things');
+  assert.equal(goalKnown({ ...l, skips: [] }, at('14:00'))?.note, 'On track, ₹7,000 saved');
   assert.equal(goalKnown({ ...l, goal: { ...seedGoal, target: 0 } }, at('14:00')), undefined);
 });
 

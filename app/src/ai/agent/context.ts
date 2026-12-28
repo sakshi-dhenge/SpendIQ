@@ -1,6 +1,6 @@
 import type { Ledger } from '../../brain/now.ts';
 import type { Watch } from '../../core/jobs.ts';
-import { leading, type Screen } from '../../core/screen.ts';
+import { leading, type Look, type Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { bookOf } from '../../core/book.ts';
 import { everyone, newNames, tagOf, type Names } from '../names.ts';
@@ -26,6 +26,8 @@ export type Talk = {
   /** Pages a search or a shop gave. Nothing else is opened. */
   sources: Source[];
   last?: Screen;
+  /** Only a button made on this phone can run an opening's first suggestion directly. */
+  suggestion?: { turn: string; look: Look };
   /** The month at a glance stays the same through a conversation, so the model reads it once. */
   month?: { of: unknown[]; made: Month };
   count: number;

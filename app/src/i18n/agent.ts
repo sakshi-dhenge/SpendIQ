@@ -1,6 +1,6 @@
 import { longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
-import { mr as joined } from './words.ts';
+import { mr as joined, type CategoryWords } from './words.ts';
 
 /** What Savvy says while she works, for what she did, and when only the phone can answer. */
 
@@ -9,6 +9,17 @@ const day = (key: string, lang: Lang) => longDate(new Date(`${key}T00:00:00`), l
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const en = {
+  opening: {
+    charges: 'Repeat charges', payments: 'Related payments', changed: 'This has changed since the alert',
+    month: (c: CategoryWords) => `${c.name} this month`,
+    over: (c: CategoryWords, n: number) => `${c.name} went ${rupees(n)} over`,
+    room: (c: CategoryWords) => `${c.name} has room for it.`,
+    move: (n: number, from: CategoryWords, to: CategoryWords) => `Move ${rupees(n)} from ${from.name} to ${to.name}`,
+    why: (c: CategoryWords) => `Why is ${c.inline} over?`,
+    stop: (name: string) => `How do I stop ${name}?`, keep: 'Is it worth keeping?', enough: 'Do I have enough for it?',
+    typical: (name: string, group: string, amount: number) => `${group}, mostly. ${rupees(amount)} of what you spent on ${name}s this month went there.`,
+    weekday: (name: string) => `${name}s this month`,
+  },
   working: {
     look: 'Looking at your payments', lookAt: (names: string[]) => `Looking at ${and(names, 'and')}`, compare: 'Putting the two side by side', repeats: 'Looking at what comes back every month', odd: 'Looking for anything odd',
     forecast: 'Working out where the month is heading', work: 'Doing the sums', status: 'Checking what is left', bank: 'Checking your accounts', knows: 'Remembering what you told me', bills: 'Checking what is due',
@@ -29,6 +40,7 @@ const en = {
     price: (p: number, r: number, n: number) => `${rupees(p)} today, with prices rising ${r}% a year for ${n} months`,
   },
   done: {
+    several: (n: number) => `Added ${n} payments`, just: 'added just now',
     added: (n: number, what: string, on?: string) => `Added ${rupees(n)} for ${what}${on ? ` on ${day(on, 'en-IN')}` : ''}`, aside: (n: number, what: string) => `Kept ${rupees(n)} aside for ${what}`,
     moved: (n: number, from: string, to: string) => `Moved ${rupees(n)} from ${from} to ${to}`, limit: (what: string, n: number) => `${cap(what)} is ${rupees(n)} a month now`,
     goal: (name: string, n: number) => `Your goal is ${name}, ${rupees(n)}`, quiet: (what: string) => `I won’t bring up ${what}`, knows: 'I’ll remember that', note: (words: string) => `I’ll tell you: “${words}”`,
@@ -40,12 +52,26 @@ const en = {
   noShop: 'No shop answered just now, so I have no price for it.',
   noWeb: 'I couldn’t find a page I trust for this.',
   /** Nothing could be worked out, and there is nothing to show. */
+  noReply: 'The answer didn’t arrive. Tap your question to try again.',
+  privateNames: 'I can’t reveal the names behind private tags. You can ask about a specific payment.',
+  repeatList: 'I haven’t added anything. Could you say each item with its price?',
   sorry: 'I couldn’t work that one out just now. Ask me about your payments, your budgets or your goal.',
   unread: 'I can’t see that in your payments.',
   private: 'It’s on your screen.',
 };
 export type AgentCopy = typeof en;
 const hi: AgentCopy = {
+  opening: {
+    charges: 'बार-बार होने वाले पेमेंट', payments: 'इससे जुड़े पेमेंट', changed: 'इस सूचना के बाद हिसाब बदल गया है',
+    month: c => `इस महीने ${c.on} खर्च`,
+    over: (c, n) => `${c.budgetOf} से ${rupees(n)} ज़्यादा खर्च हुए`,
+    room: c => `${c.budgetOf} में इतनी जगह है।`,
+    move: (n, from, to) => `${from.budgetOf} से ${rupees(n)} ${to.budgetOf} में डाल दीजिए`,
+    why: c => `${c.on} बजट से ज़्यादा खर्च क्यों हुआ?`,
+    stop: name => `${name} कैसे बंद करूँ?`, keep: 'इसे रखना ठीक रहेगा?', enough: 'क्या इसके लिए मेरे पास काफ़ी पैसे हैं?',
+    typical: (name, group, amount) => `सबसे ज़्यादा ${group}। इस महीने ${name} के खर्च में से ${rupees(amount)} इसी पर गए।`,
+    weekday: name => `इस महीने हर ${name} का खर्च`,
+  },
   working: {
     look: 'आपके पेमेंट देख रही हूँ', lookAt: (names) => `${and(names, 'और')} के पेमेंट देख रही हूँ`, compare: 'दोनों को साथ रखकर देख रही हूँ', repeats: 'हर महीने कटने वाले पेमेंट देख रही हूँ', odd: 'कुछ अजीब तो नहीं, देख रही हूँ',
     forecast: 'महीना कहाँ रुकेगा, हिसाब लगा रही हूँ', work: 'हिसाब लगा रही हूँ', status: 'कितना बाकी है, देख रही हूँ', bank: 'आपके खाते देख रही हूँ', knows: 'आपने जो बताया था, याद कर रही हूँ', bills: 'क्या कटने वाला है, देख रही हूँ',
@@ -65,6 +91,7 @@ const hi: AgentCopy = {
     price: (p, r, n) => `आज ${rupees(p)}, ${n} महीने तक दाम साल के ${r}% बढ़ें तो`,
   },
   done: {
+    several: (n) => `${n} पेमेंट जोड़ दिए`, just: 'अभी जोड़े',
     added: (n, what, on) => `${on ? `${day(on, 'hi-IN')} के खर्च में ` : ''}${what} के ${rupees(n)} जोड़ दिए`, aside: (n, what) => `${what} के लिए ${rupees(n)} अलग रख दिए`,
     moved: (n, from, to) => `${from} से ${rupees(n)} ${to} में डाल दिए`, limit: (what, n) => `${what} का बजट अब महीने का ${rupees(n)} है`,
     goal: (name, n) => `आपका लक्ष्य: ${name}, ${rupees(n)}`, quiet: (what) => `${what} की बात अब मैं खुद नहीं छेड़ूँगी`, knows: 'मैं याद रखूँगी', note: (words) => `मैं याद दिलाऊँगी: “${words}”`,
@@ -75,11 +102,25 @@ const hi: AgentCopy = {
   food: { title: 'आपके अपने ऑर्डर', none: 'आपने अभी तक किसी फ़ूड ऐप से ऑर्डर नहीं किया है, और आज के मेन्यू के दाम मुझे नहीं दिखते।', say: 'ये आपके अपने ऑर्डर हैं। आज के मेन्यू के दाम मुझे नहीं दिखते।' },
   noShop: 'अभी किसी दुकान ने जवाब नहीं दिया, इसलिए इसका दाम मेरे पास नहीं है।',
   noWeb: 'इसके लिए भरोसे लायक पेज नहीं मिला।',
+  noReply: 'जवाब नहीं आया। फिर से पूछने के लिए अपने सवाल पर टैप कीजिए।',
+  privateNames: 'मैं निजी टैग के पीछे के नाम नहीं बता सकती। किसी खास पेमेंट के बारे में पूछिए।',
+  repeatList: 'मैंने कुछ नहीं जोड़ा। हर चीज़ के साथ उसकी कीमत बताइए।',
   sorry: 'यह अभी नहीं बता पाई। अपने पेमेंट, बजट या लक्ष्य के बारे में पूछिए।',
   unread: 'आपके पेमेंट में यह नहीं दिखा।',
   private: 'यह आपकी स्क्रीन पर है।',
 };
 const mr: AgentCopy = {
+  opening: {
+    charges: 'नियमित पेमेंट', payments: 'यासंबंधीची पेमेंट', changed: 'सूचना आल्यापासून हिशोब बदलला आहे',
+    month: c => `या महिन्यात ${c.on} खर्च`,
+    over: (c, n) => `${c.budgetOf}पेक्षा ${rupees(n)} जास्त खर्च झाला`,
+    room: c => `${c.budgetOf}मध्ये तेवढे पैसे आहेत.`,
+    move: (n, from, to) => `${from.budgetOf}मधून ${rupees(n)} ${to.budgetOf}मध्ये टाका`,
+    why: c => `${c.on} बजेटपेक्षा जास्त खर्च का झाला?`,
+    stop: name => `${name} कसं बंद करू?`, keep: 'हे ठेवणं योग्य आहे का?', enough: 'यासाठी माझ्याकडे पुरेसे पैसे आहेत का?',
+    typical: (name, group, amount) => `सगळ्यात जास्त ${group}. या महिन्यात ${name}च्या खर्चापैकी ${rupees(amount)} यावर गेले.`,
+    weekday: name => `या महिन्यातला ${name}चा खर्च`,
+  },
   working: {
     look: 'तुमची पेमेंट्स बघतेय', lookAt: (names) => `${and(names, 'आणि')} ची पेमेंट्स बघतेय`, compare: 'दोन्ही शेजारी ठेवून बघतेय', repeats: 'दर महिन्याला कापली जाणारी पेमेंट्स बघतेय', odd: 'काही वेगळं आहे का ते बघतेय',
     forecast: 'महिना कुठे थांबेल याचा हिशोब करतेय', work: 'हिशोब करतेय', status: 'किती उरलंय ते बघतेय', bank: 'तुमची खाती बघतेय', knows: 'तुम्ही सांगितलेलं आठवतेय', bills: 'काय कापलं जाणार आहे ते बघतेय',
@@ -99,6 +140,7 @@ const mr: AgentCopy = {
     price: (p, r, n) => `आज ${rupees(p)}, ${n} महिने किमती वर्षाला ${r}% वाढल्या तर`,
   },
   done: {
+    several: (n) => `${n} पेमेंट जोडले`, just: 'आत्ता जोडले',
     added: (n, what, on) => `${on ? `${day(on, 'mr-IN')} च्या खर्चात ` : ''}${joined(what, 'साठी')} ${rupees(n)} जोडले`, aside: (n, what) => `${joined(what, 'साठी')} ${rupees(n)} बाजूला ठेवले`,
     moved: (n, from, to) => `${from} मधले ${rupees(n)} ${to} मध्ये टाकले`, limit: (what, n) => `${what} चं बजेट आता महिन्याला ${rupees(n)} आहे`,
     goal: (name, n) => `तुमचं ध्येय: ${name}, ${rupees(n)}`, quiet: (what) => `${what} चा विषय आता मी स्वतःहून काढणार नाही`, knows: 'मी लक्षात ठेवेन', note: (words) => `मी आठवण करून देईन: “${words}”`,
@@ -109,6 +151,9 @@ const mr: AgentCopy = {
   food: { title: 'तुमच्याच ऑर्डर्स', none: 'तुम्ही अजून कुठल्याही फूड ॲपवरून ऑर्डर केलेलं नाही, आणि आजच्या मेन्यूच्या किमती मला दिसत नाहीत.', say: 'या तुमच्याच ऑर्डर्स आहेत. आजच्या मेन्यूच्या किमती मला दिसत नाहीत.' },
   noShop: 'आत्ता कुठल्याही दुकानाने उत्तर दिलं नाही, त्यामुळे याची किंमत माझ्याकडे नाही.',
   noWeb: 'यासाठी विश्वास ठेवण्यासारखं पान मिळालं नाही.',
+  noReply: 'उत्तर आलं नाही. पुन्हा विचारण्यासाठी तुमच्या प्रश्नावर टॅप करा.',
+  privateNames: 'मी खासगी टॅगमागची नावं सांगू शकत नाही. एखाद्या पेमेंटबद्दल विचारा.',
+  repeatList: 'मी काहीही जोडलं नाही. प्रत्येक वस्तूसोबत तिची किंमत सांगाल का?',
   sorry: 'हे आत्ता सांगता आलं नाही. तुमच्या पेमेंट्सबद्दल, बजेटबद्दल किंवा ध्येयाबद्दल विचारा.',
   unread: 'तुमच्या पेमेंट्समध्ये हे दिसलं नाही.',
   private: 'हे तुमच्या स्क्रीनवर आहे.',

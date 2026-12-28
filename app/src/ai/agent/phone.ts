@@ -1,9 +1,16 @@
 import type { AskRoute } from '../../core/ask.ts';
+import { bookOf, isSpent, monthOf } from '../../core/book.ts';
+import { weekdayName } from '../../core/format.ts';
+import { costlyDay } from '../../core/heat.ts';
+import { dayKey } from '../../core/money.ts';
+import { agentCopy } from '../../i18n/agent.ts';
+import type { Lang } from '../../core/types.ts';
+import { partName } from '../../i18n/screen.ts';
 import { draw, type Look, type Money, type Screen } from '../../core/screen.ts';
 import { offlineJob } from '../../core/shopJob.ts';
-import type { Made, ToolCtx } from './context.ts';
+import type { Made, ToolCtx, World } from './context.ts';
 import { doTool } from './tools/do.ts';
-import { lookCard, type LookArgs } from './tools/look.ts';
+import { drawnFor, lookCard, type LookArgs } from './tools/look.ts';
 import { shops, type ShopArgs } from './tools/shops.ts';
 import { routeCard, status, type StatusArgs } from './tools/status.ts';
 import type { ToolName } from './types.ts';
@@ -53,10 +60,35 @@ export function phoneReads({ looks }: Screen, heard: string): Read[] {
     // A split has its total already.
     if (look.as === 'total' && next?.as === 'split' && JSON.stringify(look.of) === JSON.stringify(next.of)) return [];
     const run = async (ctx: ToolCtx): Promise<Made> => {
-      const drawn = draw(look, ctx.l, ctx.now);
+      const drawn = drawnFor(look, ctx);
       return drawn ? lookCard(look, drawn, ctx) : { text: 'Nothing could be drawn for it.', failed: true };
     };
     if (look.as === 'sum' || look.as === 'picked') return [{ name: 'look', args: { as: 'total', period: 'this_month' }, run }];
     return [{ name: 'look', args: argsOf(look), run }];
   });
+}
+
+/** Calendar compares typical completed days. A total by weekday answers a different question. */
+export function weekdayLook(heard: string, l: World, now: Date, lang: Lang) {
+  if (!/\bwhy\b|\bky[ou]+n?\b|क्यों|का होतो|का झाला/i.test(heard) || !/\bmost\b|\bsabse\b|सबसे|सर्वात|सगळ्यात/i.test(heard)) return;
+  const costly = costlyDay(l.spends, now);
+  if (!costly) return;
+  const name = weekdayName(costly.day, lang);
+  if (!heard.toLowerCase().includes(name.toLowerCase())) return;
+  const rows = bookOf(l.spends).months.get(monthOf(now)) ?? [];
+  const spends = rows.filter(e => isSpent(e) && e.weekday === costly.day && e.day < dayKey(now)).map(e => e.s);
+  const split = draw({ as: 'split', by: 'budget', of: { period: 'this_month' } }, { ...l, spends }, now);
+  if (split?.as !== 'split' || !split.parts.length) return;
+  const [top] = split.parts;
+  const copy = agentCopy[lang].opening;
+  const look: Look = { as: 'picked', title: copy.weekday(name), ids: spends.map(s => s.id) };
+  return { look, say: copy.typical(name, partName(top, 'budget', l, lang), top.amount) };
+}
+
+export function excludedPayee(heard: string, last?: Screen): Look | undefined {
+  if (!/^(who|to whom|kisko|किसको|किसे|कुणाला|कोणाला)/i.test(heard) || !/\b(that|it|them)\b|उस|वह|त्य|ते/i.test(heard)) return;
+  const prior = last?.looks[0];
+  if (!prior || !('of' in prior) || !prior.of || prior.of.without?.length !== 1) return;
+  const { without, ...of } = prior.of;
+  return { as: 'list', of: { ...of, names: without }, order: 'latest' };
 }

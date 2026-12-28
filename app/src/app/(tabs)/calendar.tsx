@@ -107,16 +107,20 @@ export default function Calendar() {
         </Glide>
       </Panel>
       {month.where.length ? (
-        <Tap onPress={() => router.push({ pathname: '/where', params: back ? { back } : {} })} accessibilityLabel={`${whereCopy[lang].title}. ${whereCopy[lang].all}`}>
-          <Card style={{ gap: 16 }}>
+        <Card style={{ gap: 12 }}>
+          <Tap onPress={() => router.push({ pathname: '/where', params: back ? { back } : {} })} accessibilityLabel={`${whereCopy[lang].title}. ${whereCopy[lang].all}`} style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T size="big" w="s">{whereCopy[lang].title}</T>
               <Icon name="next" size={16} color={c.faint} />
             </View>
             <SplitTop rows={month.where} categories={categories} />
-            {month.costly ? <T size="small" color={c.sub}>{p.costly(month.costly.day)}</T> : null}
-          </Card>
-        </Tap>
+          </Tap>
+          {month.costly ? (
+            <Tap onPress={() => router.push({ pathname: '/ask', params: { q: p.whyCostly(month.costly!.day) } })} accessibilityHint={p.whyCostly(month.costly.day)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 4 }}>
+              <T size="small" color={c.sub}>{p.costly(month.costly.day)}</T><Icon name="next" size={16} color={c.faint} />
+            </Tap>
+          ) : null}
+        </Card>
       ) : null}
     </Screen>
   );

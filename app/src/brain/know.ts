@@ -1,4 +1,4 @@
-import { dayKey, goalState, hasGoal } from '../core/money.ts';
+import { dayKey, goalState, hasGoal, toGoal } from '../core/money.ts';
 import { moneyNow } from '../core/moneyNow.ts';
 import { mayStop, standing, upcoming } from '../core/repeats.ts';
 import { homeCopy } from '../i18n/home.ts';
@@ -38,13 +38,15 @@ export function knownOf(l: Ledger, now: Date): Known[] {
   return [...told, ...found.filter((x) => x.insight === undefined), ...found.filter((x) => x.insight && !x.old), ...coming, ...found.filter((x) => x.insight && x.old)];
 }
 
-/** The goal as one line: how many days ahead of its plan it is, and what it has. While the month is short it only waits. */
+/** The goal as one line: how much sooner their skips have made it, or how it stands against its plan. While the month is short it only waits. */
 export function goalKnown(l: Pick<Ledger, 'goal' | 'skips' | 'profile' | 'spends' | 'categories' | 'told' | 'choices'> & { goalElsewhere?: boolean }, now: Date): Known | undefined {
   if (!hasGoal(l.goal)) return undefined;
   const g = goalState(l.goal, l.skips, now);
   const say = homeCopy[l.profile.lang];
+  const mine = l.skips.filter((s) => new Date(s.at) >= new Date(`${l.goal.startedOn}T00:00:00`) && toGoal(s) > 0);
+  const sooner = mine.length ? goalState(l.goal, l.skips.filter((s) => !mine.includes(s)), now).daysLeft - g.daysLeft : 0;
   const plan = new Date(`${l.goal.startedOn}T00:00:00`);
   plan.setDate(plan.getDate() + l.goal.planDays);
   const short = (moneyNow({ ...l, told: l.told ?? NOBODY_TOLD }, now, l.choices).free?.free ?? 0) < 0;
-  return { id: 'goal', on: g.arrivesOn, title: l.goal.name, note: g.left > 0 && short ? say.known.goalWaits : g.left > 0 ? say.known.goal(g.saved, Math.round((plan.getTime() - g.arrivesOn.getTime()) / DAY)) : say.goalDone, go: '/goal' };
+  return { id: 'goal', on: g.arrivesOn, title: l.goal.name, note: g.left > 0 && short ? say.known.goalWaits : g.left > 0 && sooner > 0 ? say.known.skipped(mine.length, sooner) : g.left > 0 ? say.known.goal(g.saved, Math.round((plan.getTime() - g.arrivesOn.getTime()) / DAY)) : say.goalDone, go: '/goal' };
 }

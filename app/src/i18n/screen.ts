@@ -506,11 +506,12 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   const inPayments = capital(say.say.total(amount, times(count, lang), count === 1));
 
   if (d.as === 'list') {
-    const first = nameOf(d.ids[0])!;
+    // One that was taken back since has no name any more.
+    const first = d.ids.map(nameOf).find(Boolean);
     const largest = Math.max(...d.ids.map((id) => byId.get(id)?.s.amount ?? 0));
     return {
       lead: d.title ? `${d.title}, ${whereCopy[lang].times('local', count)}` : lead(d.top ? say.topOf(count, d.order === 'latest', on, when) : say.payments(count, on, when, of.above)),
-      note: (d.order === 'latest' ? say.latest : say.largest)(first.name, first.amount, first.date),
+      note: first ? (d.order === 'latest' ? say.latest : say.largest)(first.name, first.amount, first.date) : '',
       spoken: count === 1 ? inPayments : `${inPayments} ${say.say.largest(spokenRupees(largest, lang))}`,
     };
   }

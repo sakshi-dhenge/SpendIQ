@@ -47,6 +47,7 @@ const en = {
   },
   calendar: {
     costly: (day: number) => `${weekdayName(day, 'en-IN')}s cost you the most.`,
+    whyCostly: (day: number) => `Why do ${weekdayName(day, 'en-IN')}s cost me the most?`,
     costlier: 'Costlier',
     aside: 'Set aside',
     charge: 'Charge due',
@@ -102,6 +103,7 @@ const hi: PlacesCopy = {
   },
   calendar: {
     costly: (day) => `${weekdayName(day, 'hi-IN')} को सबसे ज़्यादा ख़र्च होता है।`,
+    whyCostly: (day) => `${weekdayName(day, 'hi-IN')} को मेरा सबसे ज़्यादा ख़र्च क्यों होता है?`,
     costlier: 'ज़्यादा ख़र्च',
     aside: 'अलग रखे',
     charge: 'कटने वाला',
@@ -155,6 +157,7 @@ const mr: PlacesCopy = {
   },
   calendar: {
     costly: (day) => `${weekdayName(day, 'mr-IN')}ी सर्वात जास्त खर्च होतो.`,
+    whyCostly: (day) => `${weekdayName(day, 'mr-IN')}ी माझा सर्वात जास्त खर्च का होतो?`,
     costlier: 'जास्त खर्च',
     aside: 'बाजूला ठेवले',
     charge: 'जाणार आहे',

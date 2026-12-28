@@ -80,7 +80,7 @@ export function gistOf(turn: Turn, l: Ledger): Gist {
       const cost = best && (best.total ?? best.goods);
       if (best && cost !== null) return { big: inRupees(cost!), after: shoppingCopy[turn.lang].at(best.shop, best.total === null) };
     }
-    if (c.is === 'done') return { after: c.line };
+    if (c.is === 'done') return { after: c.undone ? `${talkCopy[turn.lang].undone}: ${c.line}` : c.line };
   }
   return {};
 }

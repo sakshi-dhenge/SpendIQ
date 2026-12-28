@@ -20,7 +20,7 @@ test('a number from nowhere is caught however it is written, and so is a roundin
   assert.match(read('It was ₹1,680 and ₹1,608.').bad[0], /^₹?1,680 is in no result/);
 });
 test('blame, an address nobody gave and an unfilled slot are caught, and stars, dashes and a minus are tidied away', () => {
-  wrong('That was careless.', 'यह फ़िज़ूलखर्ची है।', 'See https://example.com/x', 'It is {c1}.', '');
+  wrong('Allow ₹1,608 a day.', 'रोज़ ₹1,608', 'दररोज ₹1,608', 'That was careless.', 'यह फ़िज़ूलखर्ची है।', 'See https://example.com/x', 'It is {c1}.', '');
   good('See https://www.rbi.org.in/rates.');
   assert.equal(read('**Rapido** took -₹1,608 — more than most.').say, 'Rapido took ₹1,608, more than most.');
   const long = read(Array.from({ length: 20 }, () => 'This is one more short sentence.').join(' '));

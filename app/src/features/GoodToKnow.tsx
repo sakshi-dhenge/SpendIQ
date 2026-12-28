@@ -7,6 +7,7 @@ import { wayWords, waysCopy } from '../i18n/ways.ts';
 import { aboutCopy } from '../i18n/about.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { openNudge } from '../nudges/opened.ts';
 import { useDid } from '../state/did.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
@@ -20,6 +21,9 @@ import { INSIGHT_ICON } from './insightIcon.ts';
 
 /** Said together by the row that leads to `ways`, so none of them is said again under it. */
 const IN_WAYS = ['orders', 'cabs', 'twice'];
+
+/** Something she noticed opens the chat with it, so that the next word can be "why?". */
+const explain = (k: Known) => { const about = `costs-${k.id}-home`; openNudge({ about, title: k.title, body: k.note, route: `/ask?begin=${encodeURIComponent(about)}` }); };
 
 /** What Home tells and never asks: what could be kept each month, the latest thing, then the goal. Anything between them opens in place. */
 export function GoodToKnow({ known: all, ways, now, top }: { known: Known[]; ways: Way[]; now: Date; /** A row before all others, on the few days it is news. */ top?: ReactNode }) {
@@ -35,8 +39,8 @@ export function GoodToKnow({ known: all, ways, now, top }: { known: Known[]; way
   // The day it was first here, so it can make room for newer ones.
   useEffect(() => { if (first?.insight && !useDid.getState().said[seenKey(first.id, now)]) useDid.getState().say(seenKey(first.id, now)); }, [first?.id]);
   const line = (k: Known, top?: boolean) => (
-    <Row key={k.id} first={top} icon={k.on ? <DayTile on={k.on} soon={k.soon} /> : INSIGHT_ICON[k.insight!]} title={k.title} note={k.note} onPress={k.go ? () => router.navigate(k.go as Href) : undefined}
-      right={k.amount === undefined ? undefined : <Amount value={k.amount} w="s" />} arrow={k.go ? 'go' : 'room'} />
+    <Row key={k.id} first={top} icon={k.on ? <DayTile on={k.on} soon={k.soon} /> : INSIGHT_ICON[k.insight!]} title={k.title} note={k.note} onPress={k.insight ? () => explain(k) : k.go ? () => router.navigate(k.go as Href) : undefined}
+      right={k.amount === undefined ? undefined : <Amount value={k.amount} w="s" />} arrow={k.go || k.insight ? 'go' : 'room'} />
   );
   return (
     <Panel>

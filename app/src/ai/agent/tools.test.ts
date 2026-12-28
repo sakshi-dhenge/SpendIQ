@@ -160,6 +160,9 @@ test('sharing, opening and reminding only get ready, and an address has to come 
   assert.match(sent.card.tap.text, /₹1,290.*upi:\/\/pay\?pa=me%40okbank&am=1290&cu=INR/);
   assert.ok(!/okbank/.test(sent.text), 'their UPI ID stays on the phone');
   assert.ok((await run('do', { what: 'share', amount: 999, item: 'food' })).failed);
+  assert.ok((await run('do', { what: 'share', amount: 1291, item: 'food' })).failed);
+  assert.ok((await run('do', { what: 'share', text: 'Please send ₹75,432' })).failed);
+  assert.ok((await run('do', { what: 'remind', text: 'Pay ₹75,432', on: '2027-01-03' })).failed);
   assert.ok((await run('do', { what: 'open', url: 'https://evil.test/pay' })).failed);
   assert.ok((await run('do', { what: 'remind', text: 'Pay rent', on: '2026-12-01' })).failed);
   const rent = await run('do', { what: 'remind', text: 'Pay rent', on: '2027-01-03' });
@@ -190,10 +193,11 @@ test('“tell me when” is kept until they say stop, and isn’t when the budge
   assert.ok(quiet.card?.is === 'done' && takeBack(quiet.card.undo!));
   assert.deepEqual(tells(), [['food', 5500]]);
 });
-test('a notification they tap opens with its own words, and the payments behind it when there are any', () => {
+test('a notification they tap uses the current budget and the payments behind it', () => {
   const open = (about: string) => openerIn(world(), NOW, about, 'A title', 'A body');
-  const { proof, title, note, text, here } = open('budget-food');
-  assert.deepEqual([proof.length, title, note, text, here], [20, 'A title', 'A body', 'A title. A body', undefined]);
+  const { proof, title, note, here } = open('budget-food');
+  assert.deepEqual([proof.length, title, here], [20, '₹840 left for food till 31 December', undefined]);
+  assert.doesNotMatch(note, /A body/);
   assert.deepEqual(open('tell-2026-12-3000-food').proof, proof);
   assert.ok(open('debit-Video streaming-2026-12-27').proof.length >= 1);
   assert.deepEqual([open('bill-SBI Card 82-2027-01-05').here, open('costs-short:x-2026-12').here], [true, true], 'a balance or a bill is only said by the phone');
