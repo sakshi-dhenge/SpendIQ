@@ -58,7 +58,7 @@
       "./plugins/withSpendGuard",
       "./plugins/withBankMessages",
       "./plugins/withBudgetWidget",
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] } }],
       "expo-font",
       [

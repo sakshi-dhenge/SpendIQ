@@ -112,6 +112,7 @@ holds the reasons.
 - **Try a fix on days it never saw.** The ledger fixes passed the usual simulation, and `SEED=3 npm run sim` still counted a rent of ₹14,000 twice: the email came at once, the text three hours later. One text and one email for the same payee, account and day are now one payment from ₹2,000 up.
 - **Identical isn't always a repeat.** Two equal card texts are one payment only when the limit left after them is equal too. A real second swipe changes it.
 - **Dollars aren't rupees.** A card used abroad tells no rupee amount, so "less on travel than usual" was said in the middle of a trip. Months with such a payment aren't compared.
+- **A white flash on the web.** Expo Router loads each page's code on its first visit, so every new page opened blank for a moment. All pages together are small, so `asyncRoutes` is off for the web in `app.json`. It only showed when we filmed the app frame by frame.
 
 ## Machines and phones
 
