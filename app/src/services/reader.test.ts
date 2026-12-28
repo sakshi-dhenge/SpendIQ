@@ -10,6 +10,8 @@ import { readScreen } from './screenRead.ts';
  * and the whole answer when there is no network.
  */
 
+const NOW = new Date('2026-12-26T12:00:00');
+
 /** `or` lists other right answers. */
 type Case = { said: string; want: AskRoute[]; or?: AskRoute[][] };
 
@@ -202,15 +204,15 @@ function matches(got: AskRoute[], want: AskRoute[]) {
 }
 
 /** Read wrongly today. The model puts these right, and a reader that learns one takes it off this list. */
-const MISSED = ['२८ तारखेला शर्ट, नऊशे रुपये', 'Move 300 from travel to groceries and tell me what is left for shopping'];
+const MISSED = ['Move 300 from travel to groceries and tell me what is left for shopping'];
 
 for (const [name, group] of Object.entries(GROUPS)) test(`${name}: every request gives the routes it asks for`, () => {
   for (const { said, want, or = [] } of group) {
-    const got = routesOffline(said, CATEGORIES);
+    const got = routesOffline(said, CATEGORIES, NOW);
     assert.equal([want, ...or].some((x) => matches(got, x)), !MISSED.includes(said), `${said}: ${JSON.stringify(got)}`);
   }
 });
 
 test('a question gives exactly the picture it asks for, also when it goes on from the last one', () => {
-  for (const { said, screen: want, last } of SCREENS) assert.deepEqual(readScreen(said, last, { categories: CATEGORIES }, new Date('2026-12-26T12:00:00')).screen, want, said);
+  for (const { said, screen: want, last } of SCREENS) assert.deepEqual(readScreen(said, last, { categories: CATEGORIES }, NOW).screen, want, said);
 });

@@ -228,7 +228,7 @@ export function readScreen(said: string, last: Screen | undefined, { categories 
   if (before && SHOW_ALL.test(t)) return { screen: { looks: again(last!, edited(before, NO_FILTERS), NO_FILTERS, now) }, sure: true };
   const mine = moneyIn(heard, now, categories);
   const { but } = mine;
-  const read = routesOffline(heard, categories);
+  const read = routesOffline(heard, categories, now);
   // Of two questions, `settle` would read the second one into both.
   const isWhole = (r: AskRoute) => read.length > 1 && r.kind === 'category_left' && LEFT.test(t);
   const routes = read.map((r) => (isWhole(r) ? r : settle(r, heard, lastRoute, now, categories)));

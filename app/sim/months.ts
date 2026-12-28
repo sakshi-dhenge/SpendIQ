@@ -102,7 +102,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
       for (const m of standing) { const x = paid.find((y) => near(y, m) && !real.has(y)); if (x) mixed.add(`${m.apart} ${rupees(m.amount)} to ${x.merchant} is in "Spent" (Calendar ${rupees(calendar)}, Ask ${phone.app.answer({ kind: 'spent', period: 'this_month' }, s(), t, profile.lang).headline})`); }
     }
     const where = split.reduce((n, r) => n + r.total, 0);
-    const understood = (said: string) => phone.app.settle(phone.app.routesOffline(said, categories)[0], said, undefined, t, categories);
+    const understood = (said: string) => phone.app.settle(phone.app.routesOffline(said, categories, t)[0], said, undefined, t, categories);
     const route = understood(QUESTION[profile.lang]);
     if (route.kind !== 'spent' || route.categoryId || route.period !== 'this_month') says('asked', `${QUESTION[profile.lang]} was taken for ${JSON.stringify(route)}`);
     const asks = (r: Parameters<typeof phone.app.answer>[0]) => phone.app.answer(r, s(), t, profile.lang).headline;

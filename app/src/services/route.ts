@@ -90,12 +90,12 @@ function isLimit(text: string): boolean {
 }
 
 /** What they already paid for comes first, so "bread and milk 90" isn't taken for a shopping list. A thing no budget knows may be one: "iPhone 15". */
-function one(text: string, cats: CategoryHint[]): AskRoute {
+function one(text: string, cats: CategoryHint[], now: Date): AskRoute {
   if (MOVE.test(text.toLowerCase()) && moveIn(text, cats)) return asked(text, cats);
   // "Tell me when it is under 2,000" has a price, and in Marathi even a word for "paid".
   if (offlineJob(text).kind === 'watch_price') return { kind: 'shop' };
   const limit = isLimit(text);
-  const paid = limit ? undefined : paidIn(text, cats);
+  const paid = limit ? undefined : paidIn(text, cats, now);
   return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : limit ? { kind: 'unknown' } : asked(text, cats);
 }
 
@@ -105,12 +105,12 @@ export const refused = (r: AskRoute, heard: string) => ((r.kind === 'log' || r.k
 const ASKS = /\b(how|when|where|which|what)\b|\b(kitn|kab|kiti|kaha)|कितन|कब|किती|कधी|कहा|कुठे/;
 export const MAX_ASKS = 3;
 /** Everything asked in one go, worked out without a model. Used by the mock and when there is no connection. */
-export function routesOffline(heard: string, cats: CategoryHint[]): AskRoute[] {
+export function routesOffline(heard: string, cats: CategoryHint[], now = new Date()): AskRoute[] {
   const text = digits(heard);
-  const whole = one(text, cats);
+  const whole = one(text, cats, now);
   if (whole.kind === 'log' || whole.kind === 'shop' || whole.kind === 'move' || whole.kind === 'quiet' || whole.kind === 'did' || whole.kind === 'about') return [whole];
   const said = text.split(/[?।;.](?=\s|$)|,\s|\s(?:and|aur|और|आणि)\s/i).map((x) => x.trim()).filter(Boolean);
-  const parts = said.map((x) => one(x, cats));
+  const parts = said.map((x) => one(x, cats, now));
   // "How much on Uber and Ola?" is one question about two places.
   if (whole.kind === 'spent' && said.filter((x) => ASKS.test(x.toLowerCase())).length < 2 && parts.every((r) => ['spent', 'category_left', 'unknown'].includes(r.kind))) return [whole];
   const asks = parts.filter((r, i) => r.kind !== 'unknown' && parts.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === i);
