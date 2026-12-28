@@ -6,7 +6,7 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
-**Film and live link: coming before 30 December.**
+**[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. Tap the black capsule. The film comes before 30 December.
 
 ![Eight screens of SpendIQ: Home in the morning, what is free to save and why, Ways to save, the budget card over a food app, a dinner plan with two changes, a payment opened from the calendar, payments found in bank emails, and what the AI sees](docs/look.webp)
 
@@ -21,6 +21,13 @@ Most apps tell you about a small spend after the money is gone. SpendIQ speaks u
 3. **Talk:** say "Biryani, paanch sau". It shows what this leaves for the rest of the month.
 4. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.
 5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, and one tap undoes them.
+
+Around that moment:
+
+- **Ask anything:** "Split Rapido with 3 friends", "या महिन्यात किती उरतील?". The first line is the answer, and the picture is made of your own payments.
+- **What if:** "What if I skipped Swiggy?" shows your own month without those orders, and how many days sooner your goal comes. Tap a payment to put it back.
+- **Plan the next month:** a limit for each budget, from your own usual months. One tap starts them on the 1st.
+- **Your month in 30 seconds:** a short spoken story, in which your payments regroup for each sentence.
 
 Buying is always one tap, and so is walking away. It never pays, orders or moves money. Transfers to a goal are simulated, and the app says so.
 
@@ -74,7 +81,7 @@ flowchart TD
 
 - **The phone does every sum.** The model writes the sum, such as `{c1}/4` for a share among four, and `work_out` does it.
 - **A number is true or it isn't said.** The phone looks for every number of her sentence in the results, the month and your own words. One that is nowhere goes back to the model once. After that the phone's own sentence is used.
-- **Names stay on the phone.** People reach the model as tags such as `person_1`. A balance, a card bill or your pay goes only when the question needs it, as an amount with the bank's name and no account number.
+- **Names of people you pay stay on the phone,** unless you say one aloud: a recording goes to Sarvam whole. People reach the model as tags such as `person_1`. A balance, a card bill or your pay goes only when the question needs it, as an amount with the bank's name and no account number.
 - **A search holds the question and never the person.** No amounts of yours, no names, no shops you paid.
 - **The last tap is yours.** She may add, plan and move inside the app, always with Undo. She may prepare a message or open a page. She never pays, orders or sends.
 - **You can see how she got there.** One tap under her sentence lists what heard you, what chose the steps and what the phone worked out.
