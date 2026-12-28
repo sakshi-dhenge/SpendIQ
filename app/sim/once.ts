@@ -6,7 +6,7 @@ import { dayKey, mergeSpends, type Payment } from '../src/core/money.ts';
 import { paidOf } from '../src/core/share.ts';
 import type { Spend, Told } from '../src/core/types.ts';
 import { FIRST, type Person } from './life.ts';
-import { mailbox, type Purchase } from './mailbox.ts';
+import { mailbox, shopLetters, type Purchase } from './mailbox.ts';
 import { END, type Broken } from './months.ts';
 import type { Part } from './score.ts';
 
@@ -53,6 +53,7 @@ async function read(way: typeof ways[number], texts: Message[], letters: Message
 /** Follow each source row back to the event that generated it. A duplicate and a lost payment cannot cancel out. */
 export async function checkMail(person: Person, broken: Broken[]) {
   const { texts, letters, purchases, bank, due, deadline, owed } = mailbox(person);
+  for (const m of shopLetters(END)) if (bankMail(m)) broken.push({ who: person.who, rule: 'once', day: 'any', what: `an email from a shop was read: ${m.payload.headers![0].value}` });
   const byTime = (a: Message, b: Message) => a.at - b.at;
   const messages = letters.map((m) => bankMail(m)!).sort(byTime);
   texts.sort(byTime);
@@ -99,14 +100,18 @@ export async function checkMail(person: Person, broken: Broken[]) {
     if (accounts.inBank !== bank) {
       // Both alerts can arrive after the balance even though the debit was already included.
       const at = Date.parse(accounts.banks[0]?.at);
-      const late = purchases.filter((p) => p.paid.by !== 'card' && p.paid.at < at &&
+      const late = purchases.filter((p) => p.paid.from === person.main && p.paid.at < at &&
         (!p.text || p.text.at > at) && (!p.mail || Number(p.mail.internalDate) > at) &&
         Date.parse(seen.get(p)?.[0]?.at ?? '') > at);
       const gap = bank - (accounts.inBank ?? 0);
       if (!late.length || gap !== late.reduce((n, p) => n + Math.round(p.paid.paid), 0)) fail('detail', `Expected ₹${bank} in the bank, got ₹${accounts.inBank}`);
       else notes.add(`${person.who} on ${dayKey(new Date(at))} is ₹${gap} low. The balance already included a debit whose alerts came later without a payment time.`);
     }
-    if (person.credit) score('dues', accounts.onCards === owed && accounts.next?.left === due && accounts.next.due === dayKey(new Date(deadline)));
+    if (person.credit) {
+      const right = accounts.onCards === owed && accounts.next?.left === due && accounts.next.due === dayKey(new Date(deadline));
+      score('dues', right);
+      if (!right) notes.add(`${person.who} owes ₹${owed}, ₹${due} of it by ${dayKey(new Date(deadline))}. The app says ₹${accounts.onCards}, and ₹${accounts.next?.left} by ${accounts.next?.due}.`);
+    }
     snapshot.push(JSON.stringify([accounts.banks, accounts.cards.map((c) => [c.account, c.owed, c.since, c.bill, c.limit])]));
     if (first) {
       const diff = snapshot.findIndex((s, i) => s !== first![i]);

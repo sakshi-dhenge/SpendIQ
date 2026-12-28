@@ -13,7 +13,7 @@ const RealDate = Date;
 let clock = 0;
 export const setClock = (at: number) => { clock = at; };
 class SimDate extends RealDate {
-  constructor(...a: unknown[]) { if (a.length) super(...(a as [number])); else super(clock); }
+  constructor(...a: unknown[]) { if (a.length > 1) super(...(a as [number, number])); else super(a.length ? (a[0] as number) : clock); }
   static override now() { return clock; }
 }
 globalThis.Date = SimDate as DateConstructor;
@@ -50,16 +50,17 @@ registerHooks({
 const load = async (n: number) => {
   const get = <T>(path: string) => import(`../src/${path}?boot=${n}`) as Promise<T>;
   // The trailing import types keep each module's own types, though the address is made up at run time.
-  const [store, places, did, messages, first, look, route, ask, now, about] = await Promise.all([
+  const [store, places, did, messages, first, look, route, ask, now, about, insights, accounts] = await Promise.all([
     get<typeof import('../src/state/store.ts')>('state/store.ts'), get<typeof import('../src/state/places.ts')>('state/places.ts'), get<typeof import('../src/state/did.ts')>('state/did.ts'),
     get<typeof import('../src/guard/messages.ts')>('guard/messages.ts'), get<typeof import('../src/features/start/save.ts')>('features/start/save.ts'), get<typeof import('../src/core/messageImport.ts')>('core/messageImport.ts'),
     get<typeof import('../src/services/route.ts')>('services/route.ts'), get<typeof import('../src/core/ask.ts')>('core/ask.ts'), get<typeof import('../src/brain/now.ts')>('brain/now.ts'), get<typeof import('../src/state/about.ts')>('state/about.ts'),
+    get<typeof import('../src/brain/insights/index.ts')>('brain/insights/index.ts'), get<typeof import('../src/core/accounts.ts')>('core/accounts.ts'),
   ]);
-  return { ...store, ...places, ...did, ...messages, ...first, ...look, ...route, ...ask, ...now, ...about };
+  return { ...store, ...places, ...did, ...messages, ...first, ...look, ...route, ...ask, ...now, ...about, insightsOf: insights.insightsOf, accountsNow: accounts.accountsNow };
 };
 export type App = Awaited<ReturnType<typeof load>>;
 
-const KIND: Record<Part, Kind> = { food: 'eating_out', groceries: 'grocery', shopping: 'store', travel: 'travel', health: 'health', fun: 'fun', bills: 'bills', people: 'person', cash: 'cash', local: 'local' };
+const KIND: Record<Part, Kind> = { food: 'eating_out', groceries: 'grocery', shopping: 'store', travel: 'travel', health: 'health', fun: 'fun', bills: 'bills', people: 'person', cash: 'cash', local: 'local', fees: 'bills' };
 /** The shop a name on a message stands for. */
 export const shopSpelled = (said: string) => {
   const x = squash(said);

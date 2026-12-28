@@ -3,10 +3,10 @@ import { placeFor } from '../src/core/merchants.ts';
 import type { Payment } from '../src/core/money.ts';
 import { paidOf } from '../src/core/share.ts';
 import { splitOf } from '../src/core/where.ts';
-import { FIRST, JOINED, type Paid } from './life.ts';
+import { FIRST, type Paid } from './life.ts';
 import { match } from './match.ts';
 import { counted, END, type Lived } from './months.ts';
-import { squash } from './shops.ts';
+import { samePlace, squash } from './shops.ts';
 
 /** Each is a part of a whole, so people can be added up. */
 export type Part = [n: number, of: number];
@@ -14,11 +14,6 @@ export type Scores = Record<'found' | 'false' | 'amount' | 'budget' | 'place' | 
 export const TITLE: Record<keyof Scores, string> = { found: 'Found', false: 'False', amount: 'Amount', budget: 'Budget', place: 'Place', left: 'Left over' };
 export const LESS = new Set(['false', 'left']);
 export type Miss = { what: string; about: string; rupees: number; times: number; message: string; who: string };
-
-const samePlace = (shown: string, really: string) => {
-  const [a, b] = [shown, really].map(squash);
-  return a === b || (Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a)));
-};
 
 export function score({ person, rows, categories, seen, moves }: Lived): { scores: Scores; misses: Miss[]; months: string; left: string[]; cash: string } {
   const { pairs, missed, extra } = match(seen, rows);
@@ -42,7 +37,7 @@ export function score({ person, rows, categories, seen, moves }: Lived): { score
   let amount = 0;
   for (const { of, row } of pairs) if (Math.abs(row.amount - of.mine) <= 1) amount++; else miss(`amount ${rupees(row.amount)}, really ${rupees(of.mine)}`, `${of.place}${of.refunded ? ', refunded' : of.people ? ', shared' : ''}`, Math.abs(row.amount - of.mine), of.messages.at(-1)?.text);
   // Budgets and names count from the first month they had the app. Nothing shows them the months before.
-  const joined = new Date(+new Date(`${FIRST}T00:00:00`) + JOINED * 86_400_000);
+  const joined = new Date(+new Date(`${FIRST}T00:00:00`) + person.joined * 86_400_000);
   const since = +new Date(joined.getFullYear(), joined.getMonth(), 1);
   const readable = pairs.filter(({ of }) => of.named && of.at >= since);
   let budget = 0;

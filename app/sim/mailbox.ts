@@ -8,7 +8,8 @@ import { shops } from './shops.ts';
 
 const domain: Record<Bank, string> = {
   SBI: 'alerts.sbi.co.in', HDFC: 'hdfcbank.net', ICICI: 'icicibank.com', AXIS: 'axisbank.com',
-  KOTAK: 'kotak.com', IDFC: 'idfcfirstbank.com', PNB: 'pnb.co.in',
+  KOTAK: 'kotak.com', IDFC: 'idfcfirstbank.com', PNB: 'pnb.co.in', BOB: 'bankofbaroda.bank.in', CANARA: 'canarabank.com', UNION: 'unionbankofindia.bank.in',
+  FEDERAL: 'federalbank.co.in', INDUSIND: 'indusind.com', INDIAN: 'indianbank.bank.in', YES: 'yes.bank.in', SBICARD: 'sbicard.com',
 };
 const day = (at: number) => new Date(at).toLocaleDateString('en-GB').replaceAll('/', '-');
 const time = (at: number) => new Date(at).toTimeString().slice(0, 8);
@@ -50,6 +51,14 @@ function alert(a: Account, p: Paid, to: string, when: string, ref?: string) {
   }
 }
 
+/** A shop writes too, in the language its app is set to. Only a bank's word counts, so none of these may be read. */
+export const shopLetters = (at: number): GmailMessage[] => [
+  ['auto-confirm@amazon.in', 'आपका Amazon.in ऑर्डर', 'आपका ऑर्डर मिल गया। कुल रकम ₹1,299.00 का पेमेंट आपके HDFC Bank कार्ड से हो गया है।'],
+  ['noreply@swiggy.in', 'तुमची ऑर्डर पोहोचली', 'तुमच्या ऑर्डरचे ₹412.00 भरले गेले. UPI Ref 612345678901. धन्यवाद!'],
+].map(([from, subject, body], i) => ({ id: 'shop' + i, internalDate: String(at), payload: { mimeType: 'text/html', body: { data: Buffer.from(`<p>${body}</p>`).toString('base64url') }, headers: [
+  { name: 'From', value: from }, { name: 'Subject', value: subject }, { name: 'Authentication-Results', value: `mx.google.com; dmarc=pass header.from=${from.split('@')[1]}` },
+] } }));
+
 export type Purchase = { paid: Paid; text?: Message; mail?: GmailMessage; statement?: Spend };
 /** Track the bank and the card separately. The old text-only run uses illustrative balances and also lets people split bills. */
 export function mailbox(person: Person) {
@@ -75,10 +84,10 @@ export function mailbox(person: Person) {
     const ref = '6' + r.digits(11);
     const amount = i < 2 ? 325 : 275;
     const text = upi(main, { at: new Date(at), amount, to: i < 2 ? 'SWIGGY*ORDER' : place, vpa: i < 2 ? 'swiggy@ybl' : place.split(' ')[0] + '@ybl', ref, balance: 0 }, i >= 2);
-    paid.push({ id: 'pair' + i, at, paid: amount, mine: amount, place, ref, by: 'upi', seen: 'message', named: true, part: i < 2 ? 'food' : 'people', budget: i < 2 ? 'food' : 'other', messages: [{ from: sender(main.bank, r), text, at: at + 8000, rowId: 'pair' + i }] });
+    paid.push({ id: 'pair' + i, from: main, at, paid: amount, mine: amount, place, ref, by: 'upi', seen: 'message', named: true, part: i < 2 ? 'food' : 'people', budget: i < 2 ? 'food' : 'other', messages: [{ from: sender(main.bank, r), text, at: at + 8000, rowId: 'pair' + i }] });
   }
   for (const p of paid) {
-    const a = p.by === 'card' ? credit! : main;
+    const a = p.from;
     const pair = p.id.startsWith('pair');
     const both = pair || !!p.order || !!p.refunded;
     const purchase: Purchase = { paid: p };
@@ -127,7 +136,7 @@ export function mailbox(person: Person) {
   }
   // A fresh bill, paid in part, and purchases after it. All three amounts can be checked independently.
   const last = morning(82);
-  const onCard = (from: number, until: number) => paid.filter((p) => p.by === 'card' && p.at > from && p.at <= until).reduce((n, p) => n + Math.round(p.paid) - Math.round(p.refunded ?? 0), 0);
+  const onCard = (from: number, until: number) => paid.filter((p) => p.from === credit && p.at > from && p.at <= until).reduce((n, p) => n + Math.round(p.paid) - Math.round(p.refunded ?? 0), 0);
   let due = 0;
   const deadline = last + 16 * 24 * hour;
   if (credit) {
@@ -152,8 +161,8 @@ export function mailbox(person: Person) {
     sms(main, at, body);
     send(main, at + 60_000, body);
   }
-  for (const { paid: p, text } of purchases) if (text && p.by !== 'card') {
-    text.text = text.text.replace(/(\bbal(?:ance)?(?: is)? (?:Rs\.?|INR)\s*)[\d,.]+/i, '$1' + comma(balance(p.at)));
+  for (const { paid: p, text } of purchases) if (text && p.from === main) {
+    text.text = text.text.replace(/((?:\b|avl)bal(?:ance)?(?: is)?[ :]*(?:Rs[.:]?|INR)?\s*)\d[\d,]*(?:\.\d+)?/i, '$1' + comma(balance(p.at)));
   }
   return { texts, letters, purchases, bank: balance(Infinity), due, deadline, owed: due + onCard(last, Infinity) };
 }

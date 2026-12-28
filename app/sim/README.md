@@ -1,6 +1,6 @@
 # A made-up quarter against the app
 
-Unit tests check one rule at a time. This lives 90 invented days (28 September to 26 December 2026, with Diwali) for six
+Unit tests check one rule at a time. This lives 90 invented days (28 September to 26 December 2026, with Diwali) for thirteen
 people, feeds their messages to the app's real code, and compares the ledger with what really happened.
 
 ## Run it
@@ -11,10 +11,35 @@ Node 22.18 or newer, from `app/`:
     npm run sim -- student   # only the people with that word in their name
 
 It prints the scores, the rules that must hold, and the ten misses with the most money in them. The whole report goes to
-`sim/out/report.md`. It fails when a rule breaks or a score passes its floor in `floors.json`. When the app gets better,
-raise the floor. The people never change between runs, so a changed number means changed app code.
+`sim/out/report.md`. It fails when a rule breaks or a score passes its floor in `floors.json`. The first six people have
+their own floors, and the others are under `more`. When the app gets better, raise the floor. The people never change between runs, so a changed number means changed app code.
 
     npm run sim -- finance   # the blind test, and the two people with investments, loans and insurance
+
+    SEED=2 npm run sim       # the same people on other days, to see that a score isn't one lucky draw
+
+Other days bring other faults, so a run with `SEED` can fail where the usual one passes. That is what it is for: read what broke.
+
+## Who is in it
+
+| In `people.ts` | In `more.ts` |
+|---|---|
+| Student, salaried, freelancer, two flatmates, mostly cash with a home loan | Delivery rider paid every night, couple with a child, investor with six SIPs, someone deep in EMIs, retired parent, new user with eight days of messages, someone with three banks and a trip abroad |
+
+`more.ts` also holds what goes wrong for real people: a text sent twice or a day late, a payment that comes back, two equal ones a
+minute apart, a refund in two parts, a tip that changes the amount, an EMI that bounces, and a card paid from another bank.
+
+## What it says has to be so
+
+- **Insights.** `said.ts` works out each sentence again from what really happened. `l.expect(...)` in `more.ts` plants what must
+  be found, with its numbers. Every sentence anyone was shown is in `sim/out/insights.md`.
+- **Months.** October and November must add up to what was really spent, for everyone and in all three ways of reading.
+- **Banks and cards.** What the app says is in each account on the last day is held against the account's own books.
+
+## Known faults
+
+`known.json` lists faults of the app that aren't fixed yet. A rule may break only in a way one of them describes, and the run says
+when one is put right, so it can be taken out. Never add one to hide something new.
 
 ## The blind test
 
@@ -39,7 +64,7 @@ of it is kept apart.
 
 ## One payment, several sources
 
-The mailbox run uses the same six quarters, before anyone splits a bill or teaches the app a name. It takes the bank
+The mailbox run uses the first six, the couple, the investor, the one in debt and the new user, before anyone splits a bill or teaches the app a name. It takes the bank
 payments, shop orders and refunds, adds four close payments per person, and gives some purchases a statement row.
 It sends one bank text, one email or both. The text-only run above still tests carrier resends, cash, noise and app restarts.
 
@@ -57,7 +82,7 @@ It sends one bank text, one email or both. The text-only run above still tests c
 
 ## How it works
 
-- `people.ts` says how each one lives, `life.ts` turns that into messages and the truth, and `messages.ts` and `shops.ts`
+- `people.ts` and `more.ts` say how each one lives, `life.ts` turns that into messages and the truth, and `messages.ts` and `shops.ts`
   hold the wording. They follow what banks send, not the reader's rules. Keep it so, or the app marks its own work.
 - `phone.ts` is the phone: a clock, an inbox, a disk and a permission. Each start loads every module again, as a new process.
 - `months.ts` lives each quarter three ways: read once at the end, read daily, and read daily by someone who also shares
@@ -65,7 +90,7 @@ It sends one bank text, one email or both. The text-only run above still tests c
   permission, and called twice for one message.
 - `match.ts` pairs payments with rows by amount and time only.
 
-To add a case, add a line to a person in `people.ts`. A new bank or wording goes in `messages.ts`.
+To add a case, add a line to a person in `more.ts`. A new bank or wording goes in `messages.ts`.
 
 ## What it can't tell
 

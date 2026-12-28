@@ -1,5 +1,11 @@
 {
-  "found": 99, "false": 0.5, "amount": 99.5, "budget": 86, "place": 93, "left": 15,
+  "found": 99.9, "false": 0.3, "amount": 99.6, "budget": 99, "place": 98, "left": 5,
   "mail": { "found": 100, "twice": 0, "joined": 0, "refunds": 100, "orders": 100, "balances": 83.3, "dues": 100 },
-  "finance": { "inEveryRun": true, "caught": 95, "wrong": 1 }
+  "more": {
+    "found": 99.5, "false": 1, "amount": 99.5, "budget": 98.5, "place": 97, "left": 35,
+    "mail": { "found": 100, "twice": 4, "joined": 0, "refunds": 100, "orders": 100, "balances": 100, "dues": 33.3 }
+  },
+  "finance": { "inEveryRun": true, "caught": 95, "wrong": 1 },
+  "insights": { "found": 87, "true": 89 },
+  "held": 70
 }

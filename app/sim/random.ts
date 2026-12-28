@@ -1,8 +1,10 @@
 /** The same seed always gives the same people, so a changed score is a changed app. */
 export type Random = ReturnType<typeof randomFrom>;
 
+/** `SEED=2 npm run sim` lives the same people through other days, to see that a score isn't the luck of one draw. */
+const SEED = process.env.SEED ?? '';
 export function randomFrom(name: string) {
-  let a = [...name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+  let a = [...name, ...SEED].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
   const next = () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);

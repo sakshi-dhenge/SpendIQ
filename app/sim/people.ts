@@ -1,13 +1,14 @@
 import { DAYS, JOINED, Life, type Paid, type Person } from './life.ts';
+import { more } from './more.ts';
 
-type Day = { i: number; date: number; month: number; weekend: boolean; diwali: boolean };
-function days(l: Life): Day[] {
+export type Day = { i: number; date: number; month: number; weekend: boolean; diwali: boolean };
+export function days(l: Life): Day[] {
   return Array.from({ length: DAYS }, (_, i) => {
     const d = l.at(i, 12);
     return { i, date: d.getDate(), month: d.getMonth(), weekend: d.getDay() % 6 === 0, diwali: d.getMonth() === 10 && d.getDate() <= 8 || d.getMonth() === 9 && d.getDate() >= 28 };
   });
 }
-const plan = (l: Life, d: Day, on: number, name: string, amount: number, how: 'auto' | 'card') => {
+export const plan = (l: Life, d: Day, on: number, name: string, amount: number, how: 'auto' | 'card') => {
   if (d.date === on - 1) l.soon(d.i, name, amount);
   if (d.date === on) l.pay(d.i, 7, name, 0, how, { exact: amount });
 };
@@ -185,4 +186,4 @@ function cash(finance: boolean): Person {
   return l.done({ lang: 'hi-IN', pay: 54000, payday: 1 });
 }
 
-export const everyone = (finance: boolean): Person[] => [student(), salaried(finance), freelancer(finance), ...flatmates(), cash(finance)];
+export const everyone = (finance: boolean): Person[] => [student(), salaried(finance), freelancer(finance), ...flatmates(), cash(finance), ...more()];

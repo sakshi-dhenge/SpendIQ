@@ -37,7 +37,7 @@ Every source ends in `mergeSpends`. It trusts evidence in this order: the same b
 and time, then the shop. When it can't tell, it keeps both and Home asks once. A refund comes off the payment it was for. A card
 bill, a transfer between their own accounts and a wallet top up are never spending.
 
-`npm run sim` lives 90 days for six invented people, with texts and emails told in different orders, and compares the ledger with
+`npm run sim` lives 90 days for thirteen invented people, with texts and emails told in different orders, and compares the ledger with
 what really happened. Run it after any change here.
 
 The stores in `state/` are the only place where anything is saved. `world()` in `state/did.ts` hands all of it to layer 4 as

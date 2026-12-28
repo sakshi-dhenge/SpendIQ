@@ -1,12 +1,13 @@
 import { rupees } from '../src/core/format.ts';
-import { placeFor } from '../src/core/merchants.ts';
-import { categoryState, countable, dayKey, type Payment } from '../src/core/money.ts';
+import { keptApart, placeFor } from '../src/core/merchants.ts';
+import { categoryState, countable, dayKey, inMonth, type Payment } from '../src/core/money.ts';
 import { paidOf } from '../src/core/share.ts';
 import type { Lang, Spend } from '../src/core/types.ts';
 import { splitOf } from '../src/core/where.ts';
-import { DAYS, FIRST, JOINED, type Act, type Moved, type Paid, type Person } from './life.ts';
+import { DAYS, FIRST, type Act, type Moved, type Paid, type Person } from './life.ts';
 import { match } from './match.ts';
 import { Phone, setClock, shopSpelled } from './phone.ts';
+import { heldBy, Listener, unsaid, type Held, type Said } from './said.ts';
 import { shops, squash } from './shops.ts';
 
 /** What must always hold, and where in the app to look when it doesn't. */
@@ -26,11 +27,14 @@ export const RULES = {
   limits: ['No budget changes by itself', 'state/store.ts'],
   names: ['Only shop names go to the places step', 'core/learned.ts, services/types.ts'],
   apart: ['Investments, loans and insurance are kept apart, and never in "Spent", a day or Ask', 'core/where.ts, core/money.ts, core/bankMessages.ts'],
+  monthly: ['Each full month adds up to what was really spent in it', 'core/bankMessages.ts, core/messageImport.ts, core/money.ts'],
   works: ['Nothing throws, and no read fails', 'guard/messages.ts'],
 } as const;
 export type Broken = { rule: keyof typeof RULES; who: string; day: string; what: string };
 export type Cards = { looks: number; shown: Record<string, number>; renewalsWrong: string[]; renewals: number; called: number; same: number; sameRight: number };
-export type Lived = { person: Person; rows: Payment[]; categories: ReturnType<Phone['app']['useStore']['getState']>['categories']; seen: Paid[]; moves: Map<string, string>; notUnderstood: string[]; cards: Cards; sent: string[] };
+export type Lived = { person: Person; rows: Payment[]; categories: ReturnType<Phone['app']['useStore']['getState']>['categories']; seen: Paid[]; moves: Map<string, string>; notUnderstood: string[]; cards: Cards; sent: string[]; said: Said[]; unsaid: string[]; months: Month[]; held: Held[] };
+/** A whole month of the 90 days: what the app adds up, and what it was. */
+export type Month = { month: string; app: number; real: number };
 
 const at = (day: number, hour: number, minute = 0) => { const d = new Date(`${FIRST}T00:00:00`); return +new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, hour, minute); };
 export const END = at(DAYS - 1, 22, 45);
@@ -55,6 +59,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
   /** Checks for every choice made so far. Each says what is wrong, or nothing. */
   const holds: (() => string | undefined)[] = [];
   const limits = new Map<string, number>();
+  const listener = new Listener(person.lang);
   const cards: Cards = { looks: 0, shown: {}, renewalsWrong: [], renewals: 0, called: 0, same: 0, sameRight: 0 };
   /** Each once, however many days it is seen. */
   const mixed = new Set<string>();
@@ -117,6 +122,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     for (const c of categories) if (limits.get(c.id) !== c.limit) { says('limits', `${c.id} went from ${limits.get(c.id)} to ${c.limit}`); limits.set(c.id, c.limit); }
     for (const h of [...holds]) { const wrong = h(); if (wrong) { says('choice', wrong); holds.splice(holds.indexOf(h), 1); } }
 
+    if (way === 'lived') listener.hear(phone.app.insightsOf(phone.app.world(), t), { person, t: +t, known: known(+t), moves, categories });
     const { lead, also } = phone.app.homeCards(phone.app.world(), t);
     for (const card of [...(lead ? [lead] : []), ...also]) {
       cards.shown[card.kind] = (cards.shown[card.kind] ?? 0) + 1;
@@ -155,6 +161,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
       moves.set(a.place, a.to);
       holds.push(() => { const x = s().spends.find((y) => names.has(y.merchant) && y.categoryId !== a.to); return x && `${x.merchant}: they chose ${a.to}, now ${x.categoryId}`; });
     } else if (a.do === 'resize') { store.resize(a.budget, a.by); limits.set(a.budget, limits.get(a.budget)! + a.by); }
+    else if (a.do === 'goal') store.setGoal({ name: a.name, target: a.target, planDays: a.days, startedOn: dayKey(new Date()) });
     else {
       const rows = person.paid.filter((p) => p.at >= a.from && p.at <= a.to && (a.do === 'lite' ? p.seen === 'lite' : ['upi', 'debit', 'auto'].includes(p.by))).map((p): Spend => {
         const d = new Date(p.at);
@@ -178,7 +185,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
   };
 
   // The first run. They say yes to reading messages at once, or refuse and change their mind three days later.
-  const joined = way === 'once' ? at(DAYS - 1, 22, 0) : at(JOINED, 10);
+  const joined = way === 'once' ? at(DAYS - 1, 22, 0) : at(person.joined, 10);
   const refused = way === 'daily';
   now(joined);
   await phone.start();
@@ -192,12 +199,12 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
   const acts = way === 'lived' ? [...person.acts] : [];
   const until = async (t: number) => { while (acts.length && acts[0].at <= t) { const a = acts.shift()!; now(a.at); await phone.ring(); act(a); await phone.idle(); answerSame(); } now(t); };
   if (way === 'once') { now(END); await visit(); }
-  else for (let d = JOINED; d < DAYS; d++) {
-    const n = d - JOINED;
+  else for (let d = person.joined; d < DAYS; d++) {
+    const n = d - person.joined;
     if (refused && n === 3) { phone.allowed = true; s().setReadMessages(true); }
     if (!refused && n === 20) phone.allowed = false;
     if (!refused && n === 23) phone.allowed = true;
-    if (d > JOINED) {
+    if (d > person.joined) {
       await until(at(d, 9, 20));
       // Bad days for a phone.
       if (n === 9 || n === 31) await reading(() => phone.killed('inbox'));
@@ -225,14 +232,22 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     mixed.forEach((x) => says('apart', x));
   }
   for (const name of new Set(phone.sent)) if (!shopSpelled(name)) says('names', `"${name}" was sent${person.people.some((p) => squash(p).includes(squash(name)) || squash(name).includes(squash(p))) ? ', and it is a person' : ''}`);
+  // Plans and bills belong to the month too, though "Spent" leaves them out.
+  // Bills are shared only where they use the app, so elsewhere a shared one is still whole.
+  const months = [1, 2].map((n): Month => {
+    const of = new Date(new Date(`${FIRST}T00:00:00`).getFullYear(), new Date(`${FIRST}T00:00:00`).getMonth() + n, 1);
+    const real = known(Date.now()).filter((p) => new Date(p.at).getMonth() === of.getMonth()).reduce((n, p) => n + (way === 'lived' ? p.mine : Math.round(p.paid) - Math.round(p.refunded ?? 0)), 0);
+    return { month: dayKey(of).slice(0, 7), app: sum(s().spends.filter((x) => x.source !== 'plan' && inMonth(x.at, of) && !['invest', 'loan', 'insurance'].includes(keptApart(x) ?? ''))), real };
+  });
+  for (const m of months) if (Math.abs(m.app - m.real) > 1) says('monthly', `${m.month} is ${rupees(m.app)}, really ${rupees(m.real)}`);
   if (way === 'lived') {
-    const renewals = person.paid.filter((p) => p.at > at(JOINED + 5, 0) && ['Netflix', 'Spotify', 'YouTube', 'JioHotstar', 'Griha Demo Home Finance'].includes(p.place));
+    const renewals = person.paid.filter((p) => p.at > at(person.joined + 5, 0) && ['Netflix', 'Spotify', 'YouTube', 'JioHotstar', 'Griha Demo Home Finance'].includes(p.place));
     cards.renewals = renewals.length;
     cards.renewalsWrong = [...new Set(cards.renewalsWrong)];
     cards.called = renewals.filter((p) => calledFor.has(p)).length;
   }
   console.warn = warn;
-  return { person, rows: s().spends, categories: s().categories, seen: known(Date.now()), moves, notUnderstood, cards, sent: [...new Set(phone.sent)] };
+  return { person, rows: s().spends, categories: s().categories, seen: known(Date.now()), moves, notUnderstood, cards, sent: [...new Set(phone.sent)], said: [...listener.said.values()], unsaid: unsaid(person.plants, [...listener.said.values()]), months, held: heldBy(person, Date.now(), phone.app.accountsNow(s().told, s().spends, new Date())) };
 }
 
 /** The bank's payments as text, to compare two ways of reading the same inbox. */
