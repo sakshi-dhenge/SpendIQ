@@ -28,7 +28,8 @@ label that needs a thought is the wrong label.) The rest of this page follows fr
 - **One pair of arrows turns the month**, at the top right of every page that is about one (`MonthArrows`). Home and the Calendar
   share the month, and a page opened from them starts on it. A month that is over asks for nothing: Home becomes what went, how it
   compares, and what stood out (`PastMonth`). Bank balances and limits stay out of it, because we don't know what they were.
-- **A button beside short words, under long ones.** `Matter` decides by their length, so a row never squeezes into four lines.
+- **A button in a list goes under its words.** Going by their length put it beside one row and under the next.
+- **Two amounts side by side share one size.** The longer one decides it (`fitted` in `ui/Rolling.tsx`).
 - **Say what the tap does.** We can't cancel a subscription, so the button says "Go to cancel" or "How to stop it".
 - **Everything can be taken back.** After anything is done, one line at the bottom says what happened and offers Undo for six
   seconds (`justDid`). So we don't ask "Are you sure?" except before wiping the month.

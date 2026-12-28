@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { monthsOf, stoodOut, thanBefore } from './months.ts';
+import { budgetState } from './money.ts';
+import { isShort, monthsOf, stoodOut, thanBefore } from './months.ts';
 import { DEMO_NOW, seedCategories, seedSkips, seedSpends } from './seed.ts';
 import { earlierSpends } from './seedEarlier.ts';
 import type { Spend } from './types.ts';
@@ -20,6 +21,15 @@ test('each month has the total its own page shows, newest first', () => {
   assert.equal(thanBefore(months, 1), 4350);
   assert.equal(thanBefore(months, 0), undefined, 'a month that isn’t over is never held against a whole one');
   assert.equal(thanBefore(months, 2), undefined, 'nothing is known before October');
+});
+
+test('only this month’s bar turns amber, and only when its budget is low or over', () => {
+  const months = monthsOf([...earlierSpends, ...seedSpends], NOW);
+  const short = (limit: number, spent: number) => months.map((m) => isShort(m, budgetState(limit, spent, NOW).tone));
+  assert.deepEqual(short(9500, 8791), [true, false, false], '₹709 left of ₹9,500');
+  assert.deepEqual(short(9500, 9800), [true, false, false]);
+  assert.deepEqual(short(9500, 7600), [false, false, false], 'a fifth of it is left');
+  assert.ok(!isShort(months[0]), 'the month as a whole has no limit');
 });
 
 test('a month seen from the middle is shown but never compared', () => {

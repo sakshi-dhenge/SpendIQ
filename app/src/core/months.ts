@@ -1,6 +1,6 @@
 import { asOf } from './days.ts';
 import type { Kind } from './merchants.ts';
-import { countsAsSpent } from './money.ts';
+import { countsAsSpent, type BudgetTone } from './money.ts';
 import type { Skip, Spend } from './types.ts';
 import { apartOf, spentWhere, topPlaces, type WherePlace } from './where.ts';
 
@@ -41,6 +41,9 @@ export function monthsOf(spends: Spend[], now: Date, of: (s: Spend) => boolean =
     return { back, at: asOf(back, now), spent: m?.spent ?? 0, ...(from && { from }), whole: back > 0 && !!from && from <= STARTS_BY && m.days.size >= ENOUGH_DAYS };
   });
 }
+
+/** Only this month's limit is known, so only this month can be short of money. */
+export const isShort = (m: Pick<MonthSum, 'back'>, tone?: BudgetTone) => !m.back && !!tone && tone !== 'ok';
 
 /** How far a month is from the one before it. Nothing unless both were seen whole. */
 export const thanBefore = (months: MonthSum[], back: number) => {

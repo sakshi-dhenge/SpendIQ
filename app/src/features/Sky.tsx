@@ -6,7 +6,7 @@ import type { DayPart } from '../brain/now.ts';
 import { useReducedMotion } from '../ui/kit.tsx';
 import { SKIES } from './sky.ts';
 
-/** The clouds are painted this much wider than the sky on each side, as a share of its width. */
+/** The clouds are painted this much wider than the sky on each side, as a share of its width. The sky cuts them, or the page could be moved sideways by as much. */
 const SPARE = 36 / 390;
 /** Pulling the page down shows more sky, never a white gap. */
 const ABOVE = 600;
@@ -49,7 +49,7 @@ export function Sky({ part, scroll, day }: { part: DayPart; scroll?: SharedValue
   const drift = useAnimatedStyle(() => ({ transform: [{ translateX: spare * 0.85 * (glide.value - 1) }, { translateY: (scroll?.value ?? 0) * 0.12 }] }));
   const arrive = useAnimatedStyle(() => ({ opacity: fade.value }));
   return (
-    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, page]}>
         {way.map((p, i) => (
           <Layer key={p} i={i} of={way.length} day={day} fade={i && i === way.length - 1 ? fade : undefined}>

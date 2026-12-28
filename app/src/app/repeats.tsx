@@ -7,6 +7,7 @@ import { ChoicePair, useRenewal, type Choice } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
 import { useRepeatFacts } from '../features/useRepeatFacts.ts';
 import { coachCopy } from '../i18n/coach.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useNow, useStore } from '../state/store.ts';
@@ -36,7 +37,8 @@ export default function Repeats() {
   const { of } = useLocalSearchParams<{ of?: string }>();
   const { spends, profile } = useStore();
   const { choices, remind } = useRepeatChoices();
-  const say = useCopy().copy.repeats;
+  const { lang, copy } = useCopy();
+  const say = copy.repeats;
   const t = useNow();
   const { opened } = useRepeatFacts(t);
   const all = upcoming(spends, t).map((u) => ({ u, now: standing(u, choices) }));
@@ -59,7 +61,7 @@ export default function Repeats() {
       ) : null}
       {cancelled.length ? (
         <Section>
-          <Listed items={cancelled.map(({ u }, i) => ({ key: u.key, node: <Row first={!i} title={u.merchant} note={say.cancelled} act={<Chip label={say.remind} said={`${say.remind}, ${u.merchant}`} onPress={() => remind(u)} />} /> }))} />
+          <Listed items={cancelled.map(({ u }, i) => ({ key: u.key, node: <Row first={!i} title={payeeName(u.merchant, lang)} note={say.cancelled} act={<Chip label={say.remind} said={`${say.remind}, ${u.merchant}`} onPress={() => remind(u)} />} /> }))} />
         </Section>
       ) : null}
       {live.length ? <Whisper>{say.foot}</Whisper> : null}
@@ -78,7 +80,7 @@ function Leading({ u, now, opened }: { u: Upcoming; now: Standing; opened?: Date
   const words = asking ? { title: t.asked, body: t.askedBody } : steps;
   return (
     <Suggestion
-      why={[when(u), u.every !== 'month' && copy.repeats.every[u.every]].filter(Boolean).join(', ')} soon={u.inDays <= SOON} title={u.merchant} amount={u.amount}
+      why={[when(u), u.every !== 'month' && copy.repeats.every[u.every]].filter(Boolean).join(', ')} soon={u.inDays <= SOON} title={payeeName(u.merchant, lang)} amount={u.amount}
       body={words ? <View><T w="m">{words.title}</T><T color={c.sub}>{words.body}</T></View> : since(opened)}>
       <ChoicePair lead={!steps} choices={choices} />
     </Suggestion>
@@ -107,7 +109,7 @@ function Line({ u, now, first, fixed, opened, open, onOpen }: { u: Upcoming; now
   return (
     <Row
       first={first} open={open && !asking} onPress={fixed || asking ? undefined : onOpen} arrow={fixed || asking ? 'room' : 'open'}
-      title={u.merchant}
+      title={payeeName(u.merchant, lang)}
       note={(
         <>
           <T size="small" w={soon ? 'm' : 'r'} color={soon ? c.low : c.sub}>{when(u)}</T>

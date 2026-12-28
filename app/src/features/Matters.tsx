@@ -27,28 +27,28 @@ const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', cos
 /** Two answers that weigh the same, or one that is not the likely one: these are read before anything is tapped. */
 const READ_FIRST: NowCard['kind'][] = ['same', 'plan_day'];
 const ABOUT_ONE: NowCard['kind'][] = ['over', 'risk_hour', 'watch'];
-/** The longest label that still leaves the words beside it their room. */
+/** A longer label waits until the row is opened. */
 const SHORT = 13;
-/** Longer words than this need the whole line, so the button goes under them. */
-const BESIDE = 25;
+/** The last two words stay together, so that none is left alone on a line. */
+const kept = (title: string) => title.replace(/ (\S+)$/, '\u00a0$1');
 
 type Pill = { label: string; onPress: () => void };
 
 /**
- * One thing to do: what it is, one line of why, and its button. The one that matters most is `main`: its answers are under
- * its words and the likely one is black. Any other has one quiet button at the end of its line, and its words open the rest.
+ * One thing to do: what it is, one line of why, and its button. The one that matters most is `main`: its likely
+ * answer is black. Any other has one quiet button, and its words open the rest. Buttons are always under the words, so two
+ * rows never put them in two places.
  */
 export function Matter({ icon, title, note, pills = [], main, saved, first, open, onPress, children }: {
   icon: IconName | SolidName; title: string; note?: string; pills?: Pill[]; main?: boolean; saved?: boolean; first?: boolean;
   open?: boolean; onPress?: () => void; children?: ReactNode;
 }) {
   const chips = pills.map((x, i) => <Chip key={x.label} on={main && !i} {...x} />);
-  const wide = main || chips.length > 1 || title.length > BESIDE || (note?.length ?? 0) > BESIDE;
-  const under = wide && chips.length && !open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View> : undefined;
+  const under = chips.length && !open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View> : undefined;
   return (
     <Row
-      first={first} icon={<Badge icon={icon} saved={saved} />} title={title} note={note} onPress={onPress} open={children ? !!open : undefined}
-      arrow={chips.length && (!wide || !children) ? 'none' : undefined} act={wide || open ? undefined : chips[0]} below={under}>
+      first={first} icon={<Badge icon={icon} saved={saved} />} title={kept(title)} note={note} onPress={onPress} open={children ? !!open : undefined}
+      arrow={chips.length && !children ? 'none' : undefined} below={under}>
       {children}
     </Row>
   );

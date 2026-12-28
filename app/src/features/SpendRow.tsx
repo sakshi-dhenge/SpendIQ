@@ -6,6 +6,7 @@ import { placeFor } from '../core/merchants.ts';
 import type { Category, Skip, Spend } from '../core/types.ts';
 import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { CategoryBadge, COLUMN, SavedBadge, T } from '../ui/kit.tsx';
@@ -29,7 +30,7 @@ export function SpendRow({ s, category, withDate, plain, whole, first, lead }: {
     </>
   );
   const icon = lead ?? (plain ? undefined : category ? <CategoryBadge icon={category.icon} /> : looseBadge(s));
-  return <Row first={first} icon={icon} title={name(plan ? s.merchant : placeFor(s)?.name ?? s.merchant)} note={note} right={amount(whole ? keptOf(s) : s.amount)} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} />;
+  return <Row first={first} icon={icon} title={name(plan ? s.merchant : payeeName(placeFor(s)?.name ?? s.merchant, lang))} note={note} right={amount(whole ? keptOf(s) : s.amount)} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} />;
 }
 
 /** A purchase that didn't happen. There is nothing to open, so it only keeps the room of an arrow. */

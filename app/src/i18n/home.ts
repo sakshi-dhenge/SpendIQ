@@ -17,7 +17,7 @@ const en = {
   /** The two lists under the facts. */
   todo: 'To do', know: 'Good to know',
   calm: { title: 'Nothing needs you today', note: 'I’ll tell you when something does.' },
-  more: (n: number) => `${n} more`, less: 'Show less',
+  more: (n: number) => `Show ${n} more`, less: 'Show less',
   /** What only tells: a refund, a renewal some days away, the goal. */
   known: {
     renews: (name: string) => `${name} renews`, every: { week: 'Every week', month: 'Every month', quarter: 'Every three months', year: 'Once a year' } as Record<Every, string>,
@@ -62,7 +62,7 @@ const hi: HomeCopy = {
   low: (w) => `${listed(w.map((x) => x.inline), 'और')} में कम बाकी है`,
   todo: 'करने को', know: 'काम की बात',
   calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता दूँगी।' },
-  more: (n) => `${n} और`, less: 'कम दिखाएँ',
+  more: (n) => `${n} और दिखाएँ`, less: 'कम दिखाएँ',
   known: {
     renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },
     goal: (saved, early) => `${early > 0 ? `${early} दिन पहले` : 'सही चल रहा है'}, ${rupees(saved)} जुड़े`,
@@ -96,7 +96,7 @@ const mrCopy: HomeCopy = {
   low: (w) => `${listed(w.map((x) => x.inline), 'आणि')} यात कमी बाकी आहे`,
   todo: 'करायचं आहे', know: 'माहीत असू द्या',
   calm: { title: 'आज काही करायचं नाही', note: 'काही असेल तेव्हा सांगेन.' },
-  more: (n) => `आणखी ${n}`, less: 'कमी दाखवा',
+  more: (n) => `आणखी ${n} दाखवा`, less: 'कमी दाखवा',
   known: {
     renews: (name) => `${name} रिन्यू होईल`, every: { week: 'दर आठवड्याला', month: 'दर महिन्याला', quarter: 'दर तीन महिन्यांनी', year: 'वर्षातून एकदा' },
     goal: (saved, early) => `${early > 0 ? `${early} दिवस आधी` : 'नीट चाललंय'}, ${rupees(saved)} जमले`,

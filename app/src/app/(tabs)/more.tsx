@@ -37,6 +37,7 @@ export default function More() {
   const know = knowCopy[lang];
   const t = useNow();
   const facts = current(useAbout((x) => x.book), t);
+  const paid = facts.some((f) => f.key === 'payday');
   const noticed = facts.find((f) => f.from === 'noticed');
   const choices = useRepeatChoices((x) => x.choices);
   const jobs = useJobs();
@@ -77,7 +78,7 @@ export default function More() {
 
       <Section label={p.how}>
         <Row first icon="language" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
-        <Row icon="cash" {...p.pay} onPress={go('/setup?step=2')} />
+        <Row icon="cash" title={paid ? p.pay.title : p.income} note={p.pay.note} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" {...say.permissions} onPress={go('/setup?step=5')} />
         <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />

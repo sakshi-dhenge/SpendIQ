@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { longDate, monthName, monthShort, rupees, shortDate } from '../core/format.ts';
-import { thanBefore, type MonthSum } from '../core/months.ts';
+import type { BudgetTone } from '../core/money.ts';
+import { isShort, thanBefore, type MonthSum } from '../core/months.ts';
 import type { Lang } from '../core/types.ts';
 import { monthsCopy } from '../i18n/months.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -36,7 +37,7 @@ const COLUMNS = 6;
 const HIGH = 72;
 
 /** What each month took, side by side. A tap on one goes there. */
-export function MonthBars({ months, back, onPick }: { months: MonthSum[]; back: number; onPick: (back: number) => void }) {
+export function MonthBars({ months, back, tone, onPick }: { months: MonthSum[]; back: number; /** How this month's budget stands, where the bars are of one. */ tone?: BudgetTone; onPick: (back: number) => void }) {
   const { lang } = useCopy();
   const say = monthsCopy[lang];
   // The last six, or the six that end at the one on show.
@@ -48,6 +49,7 @@ export function MonthBars({ months, back, onPick }: { months: MonthSum[]; back: 
       {shown.map((m) => {
         const on = m.back === back;
         const from = seenFrom(m);
+        const fill = isShort(m, tone) ? c.lowBar[on ? 1 : 0] : on ? c.heat[4] : c.heat[1];
         const name = from ? say.since(shortDate(from, lang)) : monthShort(m.at, lang);
         return (
           <Tap
@@ -55,7 +57,7 @@ export function MonthBars({ months, back, onPick }: { months: MonthSum[]; back: 
             accessibilityLabel={[monthName(m.at, lang), rupees(m.spent), !m.back && say.soFar, from && name].filter(Boolean).join(', ')} style={{ flex: 1, maxWidth: 72, alignItems: 'center', gap: 4 }}>
             <View style={{ height: HIGH + 20, justifyContent: 'flex-end', alignItems: 'center', gap: 4, alignSelf: 'stretch' }}>
               <T size="tiny" w={on ? 's' : 'r'} color={on ? c.ink : c.sub} numberOfLines={1} style={COLUMN}>{say.short(m.spent)}</T>
-              <View style={{ width: '100%', maxWidth: 40, height: Math.max(4, Math.round((HIGH * m.spent) / most)), borderRadius: radius.mark, ...(from ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: on ? c.heat[4] : c.heat[3] } : { backgroundColor: on ? c.heat[4] : c.heat[1] }) }} />
+              <View style={{ width: '100%', maxWidth: 40, height: Math.max(4, Math.round((HIGH * m.spent) / most)), borderRadius: radius.mark, ...(from ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: on ? c.heat[4] : c.heat[3] } : { backgroundColor: fill }) }} />
             </View>
             <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={from ? 2 : 1} style={{ textAlign: 'center' }}>{name}</T>
           </Tap>

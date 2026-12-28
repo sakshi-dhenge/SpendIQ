@@ -13,6 +13,7 @@ import { firstLook, type FirstLook } from '../../core/messageImport.ts';
 import type { Lang, Spend } from '../../core/types.ts';
 import { guard } from '../../guard';
 import { factLine, sourceLine } from '../../i18n/about.ts';
+import { payeeName } from '../../i18n/payee.ts';
 import { screenCopy } from '../../i18n/screens.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { pillFor } from '../../moment/pillData.ts';
@@ -220,7 +221,7 @@ export function FirstRun() {
         <View style={{ gap: 8 }}>
           <Whisper>{t.those(behind.length)}</Whisper>
           <Panel>
-            {behind.map((s, i) => <Row key={s.id} first={!i} title={s.merchant} note={`${shortDate(new Date(s.at), lang)}, ${clock(new Date(s.at), lang)}`} right={<T w="s">{rupees(s.amount)}</T>} />)}
+            {behind.map((s, i) => <Row key={s.id} first={!i} title={payeeName(s.merchant, lang)} note={`${shortDate(new Date(s.at), lang)}, ${clock(new Date(s.at), lang)}`} right={<T w="s">{rupees(s.amount)}</T>} />)}
           </Panel>
         </View>
       ) : null,

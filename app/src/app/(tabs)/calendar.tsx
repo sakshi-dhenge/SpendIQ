@@ -15,6 +15,7 @@ import { SplitTop } from '../../features/Where.tsx';
 import { placesCopy } from '../../i18n/places.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
+import { payeeName } from '../../i18n/payee.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Icon } from '../../ui/Icon.tsx';
@@ -100,7 +101,7 @@ export default function Calendar() {
           <View>
             {day.rows.map((s, i) => <SpendRow key={s.id} s={s} first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
             {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={say.savedFor(goalName(goal))} alone={!day.rows.length} />)}
-            {sel >= today || back ? day.due.map((u, i) => <Row key={u.key} first={!i && !day.rows.length && !day.kept.length} icon="repeat" title={u.merchant} note={say.likely} right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} onPress={() => router.push('/repeats')} />) : null}
+            {sel >= today || back ? day.due.map((u, i) => <Row key={u.key} first={!i && !day.rows.length && !day.kept.length} icon="repeat" title={payeeName(u.merchant, lang)} note={say.likely} right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} onPress={() => router.push('/repeats')} />) : null}
             {/* What asks for something is a way there. */}
             {nothing ? asks ? <Row first title={<T color={c.sub}>{empty}</T>} onPress={() => router.push(asks)} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{empty}</T> : null}
           </View>

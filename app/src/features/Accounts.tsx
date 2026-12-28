@@ -9,7 +9,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
 import { useWhenSeen } from '../ui/useWhenSeen.ts';
 import { Amount, Chip, T, Tap } from '../ui/kit.tsx';
-import { Rolling } from '../ui/Rolling.tsx';
+import { fitted, Rolling } from '../ui/Rolling.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c, PAD, TEXT } from '../ui/tokens.ts';
 import { useAccounts } from './useAccounts.ts';
@@ -35,6 +35,8 @@ export function Accounts({ now, width, air }: { now: Date; width: number; /** Mo
   const say = accountCopy[lang];
   const { accounts: a } = useAccounts(s, now);
   const each = (width - TEXT * 2 - GAP) / 2;
+  // Two amounts side by side are one size, or the shorter one would look like more.
+  const size = Math.min(...[a.inBank, a.cards.length ? a.onCards : undefined].map((n) => (n === undefined ? SIZE : fitted(n, SIZE, each))));
   const [bank] = a.banks;
   const next = a.next;
   const late = !!next && next.due < dayKey(now);
@@ -42,7 +44,7 @@ export function Accounts({ now, width, air }: { now: Date; width: number; /** Mo
   return (
     <View style={{ flexDirection: 'row', gap: GAP, paddingHorizontal: PAD, paddingTop: air / 2, paddingBottom: 4 + air / 2 }}>
       {bank && a.inBank !== undefined ? (
-        <Fact label={say.bank} amount={a.inBank} width={each} onPress={open('bank')}
+        <Fact label={say.bank} amount={a.inBank} size={size} width={each} onPress={open('bank')}
           note={a.banks.length > 1 ? say.banks(a.banks.length) : bank.worked ? say.worked(whenTold(bank.at, now, lang)) : say.told(bankOf(bank.account), whenTold(bank.at, now, lang))} />
       ) : (
         <View style={{ width: each, alignItems: 'flex-start' }}>
@@ -51,7 +53,7 @@ export function Accounts({ now, width, air }: { now: Date; width: number; /** Mo
           <T size="small">{say.addNote}</T>
         </View>
       )}
-      {a.cards.length ? <Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} width={each} onPress={open('card')} note={due} low={late} /> : null}
+      {a.cards.length ? <Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} size={size} width={each} onPress={open('card')} note={due} low={late} /> : null}
     </View>
   );
 }
@@ -67,11 +69,11 @@ export function FreeRow({ now }: { now: Date }) {
   );
 }
 
-function Fact({ label, amount, note, width, onPress, low }: { label: string; amount: number; note: string; width: number; onPress: () => void; low?: boolean }) {
+function Fact({ label, amount, note, size, width, onPress, low }: { label: string; amount: number; note: string; size: number; width: number; onPress: () => void; low?: boolean }) {
   return (
     <Tap onPress={onPress} style={{ width }}>
       <T w="m">{label}</T>
-      <View style={{ height: SIZE * 1.2, justifyContent: 'center' }}><Rolling value={amount} size={SIZE} width={width} /></View>
+      <View style={{ height: SIZE * 1.2, justifyContent: 'center' }}><Rolling value={amount} size={size} width={width} /></View>
       <T size="small" w={low ? 'm' : 'r'}>{note}</T>
     </Tap>
   );

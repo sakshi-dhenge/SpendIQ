@@ -21,8 +21,11 @@ export const c = {
   saved: '#0a7548',
   savedSoft: '#e2f2ea',
   low: '#8f4d00',
-  /** Amber for ticks, which stand on the sky. */
+  /** Amber for bars, which are lighter than words. */
   fast: '#a85d00',
+  /** Green and amber for the ticks of a month, which stand on the sky and have to be read at night. */
+  skySaved: '#075c38',
+  skyFast: '#7a4000',
   /** The part of the savings the plan brings by itself, beside the green of what they skipped. */
   plan: '#9bcfb6',
   /** The page behind a sheet. */
@@ -31,6 +34,8 @@ export const c = {
   shade: 'rgba(18,24,44,0.16)',
   /** From a light day to a heavy one. All of them carry black words. */
   heat: ['#daf5e5', '#c8efd8', '#aee5c3', '#8fd9ac', '#68c78f'],
+  /** The bar of a month whose budget is low or over: beside others, and as the one on show. */
+  lowBar: ['#f8e2bd', '#e9b057'],
 } as const;
 
 /** The pill and its card. Pure black, so it merges with the camera cutout. */

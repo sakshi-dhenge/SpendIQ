@@ -149,10 +149,10 @@ export function MonthLine({ pace, words, says, today, day, onRead }: {
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: HIGH, marginTop: 8 }}>
           {lines ? (
             <>
-              <View style={{ position: 'absolute' }}>{drawn(lines.low, c.ink, 0.2)}</View>
+              <View style={{ position: 'absolute' }}>{drawn(lines.low, c.ink, 0.34)}</View>
               <Window to={dark} width={width}>{drawn(lines.low, c.ink, 0.8)}</Window>
-              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, green]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.saved, 1)}</Window></Animated.View>
-              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, amber]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.fast, 1)}</Window></Animated.View>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, green]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.skySaved, 1)}</Window></Animated.View>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, amber]}><Window from={dark} to={top} width={width} tall={tall}>{drawn(lines.high, c.skyFast, 1)}</Window></Animated.View>
               <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: -4, width: 2, height: HIGH + 4, borderRadius: radius.full, backgroundColor: c.ink }, head]} />
             </>
           ) : null}

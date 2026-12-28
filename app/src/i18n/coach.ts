@@ -214,7 +214,7 @@ const hi: CoachCopy = {
     },
     over: {
       why: 'हो जाता है',
-      title: (w, by) => `${w.budget} ${rupees(by)} ज़्यादा हो गया`,
+      title: (w, by) => `${w.on} ${rupees(by)} ज़्यादा खर्च`,
       cover: (w, n) => `${w.budgetOf} में ${rupees(n)} बाकी हैं। उसमें से थोड़ा ले लें तो महीना प्लान पर रहेगा।`,
       covers: (w, n) => `${w.budgetOf} में ${rupees(n)} बाकी हैं। इतने में यह पूरा हो जाएगा।`,
       part: (w, n) => `${w.budgetOf} में ${rupees(n)} बाकी हैं।`,
@@ -357,7 +357,7 @@ const mrCopy: CoachCopy = {
     },
     over: {
       why: 'होतं असं',
-      title: (w, by) => `${w.budget} ${rupees(by)} जास्त झालं`,
+      title: (w, by) => `${w.on} ${rupees(by)} जास्त खर्च`,
       cover: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. त्यातले थोडे घेतले तर महिना प्लॅनवर राहील.`,
       covers: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. तेवढ्यात हे भरून निघेल.`,
       part: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत.`,

@@ -10,6 +10,10 @@ const ADVANCE: Record<string, number> = { 0: 645, 1: 419, 2: 571, 3: 551, 4: 628
 const TRACK = -0.03;
 const SPRING = { damping: 22, stiffness: 210, mass: 0.9 };
 
+const wide = (s: string) => [...s].reduce((n, ch) => n + (ADVANCE[ch] ?? 600) / 1000 + TRACK, 0) - TRACK;
+/** The size at which an amount fits its room. */
+export const fitted = (value: number, size: number, width: number) => Math.min(size, Math.floor(width / wide(rupees(value))));
+
 type Turn = { n: number; down: boolean; glyphs: [string, string] };
 
 /** One place in the number. The new digit waits out of sight in the other slot, then both turn together. */
@@ -61,8 +65,7 @@ export function Rolling({ value, size, width, color = c.ink, quick }: { value: n
   useEffect(() => { setOpening(false); if (!still) rise.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }); }, []);
   const arrive = useAnimatedStyle(() => ({ opacity: 0.2 + 0.8 * rise.value, transform: [{ translateY: 8 * (1 - rise.value) }] }));
   const text = rupees(value);
-  const wide = (s: string) => [...s].reduce((n, ch) => n + (ADVANCE[ch] ?? 600) / 1000 + TRACK, 0) - TRACK;
-  const fits = Math.min(size, Math.floor(width / wide(text)));
+  const fits = fitted(value, size, width);
   let x = 0;
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={text} style={{ height: size * 1.12, width: Math.ceil(wide(text) * fits), justifyContent: 'flex-end' }}>

@@ -4,6 +4,7 @@ import { monthName, monthShort, rupees } from '../core/format.ts';
 import { moversOf, paymentsOf, pictureOf, wide, type Group, type Names, type Picture, type Tone } from '../core/marks.ts';
 import { daysCloser, hasGoal } from '../core/money.ts';
 import { stoodOut } from '../core/months.ts';
+import { running } from '../core/repeats.ts';
 import { draw, REST, type Drawn } from '../core/screen.ts';
 import type { Lang } from '../core/types.ts';
 import { insightWords } from '../i18n/insights.ts';
@@ -16,6 +17,7 @@ import { chargesOf } from './insights/look.ts';
 import { orders } from './insights/orders.ts';
 import { twice } from './insights/twice.ts';
 import { knownOf } from './know.ts';
+import { repeatIs } from './nextMonth.ts';
 import type { Ledger } from './now.ts';
 import { waysOf, type Way } from './ways.ts';
 
@@ -61,6 +63,9 @@ function among(lit: string[], label: string, month: string[], of: Ids): Picture 
   // What it rests on can be older than the month. All of it is drawn, so that the picture holds as many as the sentence counts.
   return beside(group('lit', label, 'answer', [...lit].sort((a, b) => of.time(a) - of.time(b)), of), group(REST, '', 'rest', month.filter((id) => !own.has(id)), of));
 }
+
+/** Rent, bills and the like that leave every month by themselves. A plan they could stop is still their choice. */
+const goesMonthly = (l: Ledger, now: Date) => new Set(running(l.spends, now, l.choices).filter((u) => u.every === 'month' && !['plan', 'other'].includes(repeatIs(u, l))).flatMap((u) => chargesOf(u, l.spends).map((s) => s.id)));
 
 const firstSentence = (text: string) => text.split(/(?<=[.।?]) /)[0];
 
@@ -108,19 +113,26 @@ export function storyOf(l: Ledger, now: Date, back: number, lang: Lang): Story |
   // with everything else.
   const split = draw({ as: 'split', of: money, by: 'budget' }, l, at);
   if (split?.as === 'split') {
-    const real = split.parts.filter((p) => p.key !== REST && p.key !== 'unsorted').sort((a, b) => b.amount - a.amount);
+    const named = split.parts.filter((p) => p.key !== REST && p.key !== 'unsorted').sort((a, b) => b.amount - a.amount);
+    // Rent is no answer to where the month went. When the largest part holds some, all that goes every month stands apart.
+    const monthly = goesMonthly(l, now);
+    const sum = (ids: string[]) => ids.reduce((n, id) => n + of.amount(id), 0);
+    const chosen = named[0]?.ids.some((id) => monthly.has(id)) ? named.map((p) => { const ids = p.ids.filter((id) => !monthly.has(id)); return { ...p, ids, count: ids.length, amount: sum(ids) }; }).filter((p) => p.count).sort((a, b) => b.amount - a.amount) : [];
+    const real = chosen.length ? chosen : named;
+    const fixed = chosen.length ? named.flatMap((p) => p.ids.filter((id) => monthly.has(id))) : [];
     const name = (p: (typeof real)[number]) => names.part(p, 'budget');
     const under = (p: (typeof real)[number]) => say.short[p.key] ?? name(p);
     const others = names.part({ key: REST, name: '', amount: 0, count: 0, ids: [] }, 'budget');
     const fits = (n: number) => real.slice(0, n).reduce((w, p) => w + wide(under(p), NAME) + APART, wide(others, NAME)) <= ROOM;
     const apart = (n: number) => real.slice(0, n).reduce((sum, p) => sum + p.count, 0) <= EACH[n];
-    const shown = real.slice(0, [3, 2].find((n) => real.length >= n && (n < 3 || fits(n)) && apart(n)) ?? 1);
-    const own = new Set(shown.flatMap((p) => p.ids));
+    // What goes every month takes the room of a second name.
+    const shown = real.slice(0, (fixed.length ? undefined : [3, 2].find((n) => real.length >= n && (n < 3 || fits(n)) && apart(n))) ?? 1);
+    const own = new Set([...shown.flatMap((p) => p.ids), ...fixed]);
     const largest = (ids: string[]) => [...ids].sort((a, b) => of.amount(b) - of.amount(a));
-    const picture = beside(...shown.map((p, i) => group(p.key, under(p), i ? 'near' : 'answer', largest(p.ids), of)), group(REST, others, 'rest', largest(all.filter((id) => !own.has(id))), of));
+    const picture = beside(...shown.map((p, i) => group(p.key, under(p), i ? 'near' : 'answer', largest(p.ids), of)), group('monthly', say.monthly, 'near', largest(fixed), of), group(REST, others, 'rest', largest(all.filter((id) => !own.has(id))), of));
     const [top, ...then] = shown;
     const unplaced = split.parts.find((p) => p.key === 'unsorted')?.amount ?? 0;
-    if (top && picture) parts.push({ is: 'where', line: say.where(name(top), top.amount, then.map(name), top.amount >= unplaced), picture });
+    if (top && picture) parts.push({ is: 'where', line: say.where(name(top), top.amount, then.map(name), top.amount >= unplaced, sum(fixed)), picture });
   }
 
   let reason = '';

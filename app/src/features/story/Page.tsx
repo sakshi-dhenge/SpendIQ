@@ -48,7 +48,7 @@ const AFTER = 700;
 function Line({ p, state }: { p: SharedValue<number>; state: 'done' | 'now' | 'next' }) {
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: state === 'done' ? 1 : state === 'now' ? p.value : 0 }] }), [state]);
   return (
-    <View style={{ flex: 1, height: LINE, borderRadius: LINE / 2, backgroundColor: c.halo, overflow: 'hidden' }}>
+    <View style={{ flex: 1, height: LINE, borderRadius: LINE / 2, backgroundColor: c.panel, overflow: 'hidden' }}>
       <Animated.View style={[{ flex: 1, borderRadius: LINE / 2, backgroundColor: c.ink, transformOrigin: [0, 0, 0] }, fill]} />
     </View>
   );

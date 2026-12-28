@@ -7,6 +7,7 @@ import { clock, shortDate } from '../core/format.ts';
 import { onlyMail } from '../core/money.ts';
 import { paidOf } from '../core/share.ts';
 import { mailCopy } from '../i18n/mail.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { justDid } from '../state/justDid.ts';
 import { MOST_INBOXES, useMail, type Inbox } from '../state/mail.ts';
@@ -103,7 +104,7 @@ function Connected() {
         <T size="title" w="s" accessibilityRole="header">{lapsed ? say.lapsed.title : busy ? say.reading : say.added(found.length)}</T>
         <T color={c.sub} style={{ paddingTop: 4 }}>{trouble ? (trouble.why === 'closed' && !lapsed ? say.row.failed : say.ask.trouble[trouble.why](trouble.code)) : lapsed ? say.lapsed.note : busy ? say.opened(all) : say.later}</T>
       </View>
-      {found.slice(0, SHOWN).map((s, i) => <Row key={s.id} first={!i} title={s.place?.name ?? s.merchant} note={shortDate(new Date(s.at), lang)} right={<Amount value={paidOf(s)} w="s" />} />)}
+      {found.slice(0, SHOWN).map((s, i) => <Row key={s.id} first={!i} title={payeeName(s.place?.name ?? s.merchant, lang)} note={shortDate(new Date(s.at), lang)} right={<Amount value={paidOf(s)} w="s" />} />)}
       {forged ? <Row icon={<Badge icon="shield" />} title={say.forged(forged)} note={say.forgedNote} /> : null}
       <View style={{ paddingTop: 16 }}>
         {inboxes.map((x, i) => <Account key={x.account} inbox={x} first={!i} open={open === x.account} onOpen={() => setOpen(open === x.account ? undefined : x.account)} />)}

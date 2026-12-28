@@ -38,6 +38,15 @@ for (const person of people) test(`the story of ${person.who} is true to their p
     // Where it went names parts of that month, and never more than the whole.
     const where = en.parts.find((p) => p.is === 'where')!;
     assert.ok(amounts(where.line)[0] <= months[back].spent);
+    // It leads with what they chose. What goes every month, such as rent, is named after it and drawn apart.
+    const groups = where.picture.lanes[0].groups;
+    const paid = (g?: (typeof groups)[number]) => Math.round((g?.marks ?? []).flatMap((m) => m.ids).reduce((n, id) => n + byId.get(id)!.s.amount, 0));
+    const fixed = groups.find((g) => g.key === 'monthly');
+    assert.equal(amounts(where.line)[0], paid(groups[0]));
+    assert.equal(amounts(where.line)[1] ?? 0, paid(fixed));
+    assert.equal(groups.reduce((n, g) => n + paid(g), 0), Math.round(months[back].spent));
+    assert.ok(groups[0].key !== 'monthly');
+    if (/Salaried|Freelancer/.test(person.who)) assert.ok(fixed && !/^Money to people/.test(where.line), where.line);
     // Every language tells the same story with the same amounts.
     for (const lang of LANGS) {
       const told = storyOf(l, now, back, lang)!;

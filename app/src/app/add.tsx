@@ -15,6 +15,7 @@ import { placesCopy } from '../i18n/places.ts';
 import { startCopy } from '../i18n/start.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { coach } from '../services/coach.ts';
 import type { DocumentKind, PickedFile } from '../services/types.ts';
 import { justDid } from '../state/justDid.ts';
@@ -82,7 +83,7 @@ export default function Add() {
     <Screen title={t.title} back>
       {/* A payment waiting for an answer is the only thing here that needs them, so it leads. A tap marks a budget, and the button files it. */}
       {r ? (
-        <Suggestion key={r.id} why={t.review} title={r.merchant} amount={r.amount} body={`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}>
+        <Suggestion key={r.id} why={t.review} title={payeeName(r.merchant, lang)} amount={r.amount} body={`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}>
           <Choices label={t.review} options={choices} value={guess?.id} onPick={(id) => { feedback('tick'); setMark({ of: r.id, to: id }); }} />
           {guess ? <Button label={t.confirm(guess.name)} onPress={() => file(r, guess)} /> : null}
         </Suggestion>

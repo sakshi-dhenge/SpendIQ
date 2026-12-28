@@ -14,6 +14,7 @@ import { Deck, type Account } from '../features/Deck.tsx';
 import { SpendRow } from '../features/SpendRow.tsx';
 import { useAccounts } from '../features/useAccounts.ts';
 import { accountCopy } from '../i18n/accounts.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useNow, useStore } from '../state/store.ts';
@@ -102,7 +103,7 @@ function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: 
       {bank ? (
         <Panel>
           <Cap>{say.next}</Cap>
-          {soon.map((x, i) => <Row key={x.key} first={!i} icon={<DayTile on={x.on} soon={x.inDays <= 1} />} title={x.bill ? say.bill(bankOf(x.name)) : x.name} note={when(x)} right={<Amount value={x.amount} w="s" />} onPress={() => (x.bill ? onBill(x.name) : router.push('/repeats'))} />)}
+          {soon.map((x, i) => <Row key={x.key} first={!i} icon={<DayTile on={x.on} soon={x.inDays <= 1} />} title={x.bill ? say.bill(bankOf(x.name)) : payeeName(x.name, lang)} note={when(x)} right={<Amount value={x.amount} w="s" />} onPress={() => (x.bill ? onBill(x.name) : router.push('/repeats'))} />)}
           {soon.length ? <Sum label={after < 0 ? say.short : say.then} value={Math.abs(after)} color={after < 0 ? c.low : undefined} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{say.quiet}</T>}
         </Panel>
       ) : null}

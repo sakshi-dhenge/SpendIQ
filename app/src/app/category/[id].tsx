@@ -81,7 +81,7 @@ export default function CategoryScreen() {
           )} />
         {k.id === 'groceries' ? <Row title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })} /> : null}
       </Section>}
-      {months.length > 1 ? <Card><Cap>{monthsCopy[lang].each}</Cap><MonthBars months={mine} back={back} onPick={setBack} /></Card> : null}
+      {months.length > 1 ? <Card><Cap>{monthsCopy[lang].each}</Cap><MonthBars months={mine} back={back} tone={categoryState(k, spends, now).tone} onPick={setBack} /></Card> : null}
       {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}
       {rows.length ? <Section label={say.payments(rows.length - aside, aside)}>
         {rows.map((s, i) => {

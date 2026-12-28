@@ -8,6 +8,7 @@ import { looseOf, type Loose, type Split, type SplitPlace } from '../core/where.
 import { categoryWords } from '../i18n/words.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { Badge, COLUMN, Dot, T } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
@@ -51,7 +52,7 @@ export function SplitRow({ row, all, categories, first, back }: { row: Split[num
       first={first} open={open} onPress={() => setOpen(!open)} label={[name, rupees(row.total), percent].filter(Boolean).join(', ')}
       icon={<Badge icon={icon} saved={apart === 'invest'} />}
       title={name}
-      note={apart ? undefined : <T size="small" color={c.sub} numberOfLines={1}>{row.id === 'unsorted' ? say.included : row.places.slice(0, 2).map((p) => p.name).join(', ') + (rest > 0 ? ' +' + rest : '')}</T>}
+      note={apart ? undefined : <T size="small" color={c.sub} numberOfLines={1}>{row.id === 'unsorted' ? say.included : row.places.slice(0, 2).map((p) => payeeName(p.name, lang)).join(', ') + (rest > 0 ? ' +' + rest : '')}</T>}
       right={(
         <View style={{ alignItems: 'flex-end' }}>
           <T w="s" color={apart === 'invest' ? c.saved : c.ink} style={COLUMN}>{rupees(row.total)}</T>
@@ -73,7 +74,8 @@ function PlaceRow({ p, group, back }: { p: SplitPlace; group: string; back?: num
   const { lang } = useCopy();
   const say = whereCopy[lang];
   const note = [say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ');
-  return <Row hint={say.move.to(p.name)} title={p.name} note={note} right={<T w="s" style={COLUMN}>{rupees(p.total)}</T>} onPress={() => router.push({ pathname: '/payment', params: { place: p.name, group, ...(back && { back }) } })} />;
+  const name = payeeName(p.name, lang);
+  return <Row hint={say.move.to(name)} title={name} note={note} right={<T w="s" style={COLUMN}>{rupees(p.total)}</T>} onPress={() => router.push({ pathname: '/payment', params: { place: p.name, group, ...(back && { back }) } })} />;
 }
 
 /** The split at a glance, for a page that is about something else. */

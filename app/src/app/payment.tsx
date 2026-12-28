@@ -11,6 +11,7 @@ import { budgetOptions, Choices } from '../features/Choices.tsx';
 import { didCopy } from '../i18n/did.ts';
 import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
+import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -67,7 +68,7 @@ function One({ s }: { s: Spend }) {
   return (
     <>
       <Mover
-        name={plan ? s.merchant : placeFor(s)?.name ?? s.merchant} was={was.to} loose={looseOf(s) ?? 'unsorted'}
+        name={plan ? s.merchant : payeeName(placeFor(s)?.name ?? s.merchant, lang)} was={was.to} loose={looseOf(s) ?? 'unsorted'}
         note={[s.item && itemWords(lang, s.item), longDate(d, lang), plan ? copy.spend.from.plan : clock(d, lang)].filter(Boolean).join(', ')}
         amount={s.amount} aside={s.shared && people > 1 ? copy.of(s.shared.paid) : s.refunded ? say.back(s.refunded.amount) : undefined} once={!known}
         move={(to) => (to.kind ? usePlaces.getState().teach(s.merchant, to, s.id) : useStore.getState().recategorise(s.id, to.categoryId))} />
@@ -93,7 +94,7 @@ function Place({ p, group }: { p: SplitPlace; group: string }) {
   return (
     <>
       <Mover
-        name={p.name} was={was} loose={group as SolidName} amount={p.total}
+        name={payeeName(p.name, lang)} was={was} loose={group as SolidName} amount={p.total}
         note={[say.tag[p.kind ?? 'local'], say.times(p.kind ?? 'local', p.count), p.by === 'ai' && say.move.ai].filter(Boolean).join(', ')}
         move={(to) => { const undos = p.from.map((merchant) => usePlaces.getState().teach(merchant, to)); return () => undos.reverse().forEach((u) => u()); }} />
       {paid.length > 1 ? (

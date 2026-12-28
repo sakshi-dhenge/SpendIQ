@@ -51,7 +51,7 @@ export function StoryRow({ story, scroll, first = true }: { story: Story; /** Ho
   useEffect(() => { check(); return () => clearTimeout(timer.current); }, [story, lang, height, focused]);
   return (
     <View ref={box} onLayout={check} collapsable={false}>
-      <Row first={first} icon="sound" title={say.row(monthName(story.at, lang), !story.back)} note={say.rowNote} onPress={() => router.push({ pathname: '/story', params: { back: story.back } })} />
+      <Row first={first} icon="sound" title={say.row(monthName(story.at, lang))} note={say.rowNote} onPress={() => router.push({ pathname: '/story', params: { back: story.back } })} />
     </View>
   );
 }

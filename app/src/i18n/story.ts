@@ -7,18 +7,20 @@ import { mr } from './words.ts';
  * may only say the same thing more warmly, and `lineHolds` in `brain/story.ts` decides whether it did.
  */
 const en = {
-  /** The row that opens it, and the notification on the first of the month. */
-  row: (month: string, soFar: boolean) => (soFar ? `Your ${month} so far, in 30 seconds` : `Your ${month}, in 30 seconds`),
+  /** The row that opens it. */
+  row: (month: string) => `Your ${month} in 30 seconds`,
   rowNote: 'Savvy tells it, with your own payments',
   nudge: (month: string) => ({ title: `Your ${month}, in 30 seconds`, body: 'Savvy tells it aloud, with your own payments.' }),
   all: (month: string, count: number, amount: number, soFar: boolean) => (soFar ? `So far in ${month}, ${count} payments have come to ${rupees(amount)}.` : `In ${month}, ${count} payments came to ${rupees(amount)}.`),
-  /** `most` is false when what couldn't be placed is larger than anything with a name. */
-  where: (first: string, amount: number, then: string[], most: boolean) => `${most ? `${first} took the most` : `Of what I can name, ${first} took the most`}, ${rupees(amount)}.${then.length ? ` Then ${then.join(' and ')}.` : ''}`,
+  /** `most` is false when what couldn't be placed is larger than anything with a name. `monthly` went out as it does every month, such as rent, and isn't in `amount`. */
+  where: (first: string, amount: number, then: string[], most: boolean, monthly: number) => `${most ? `${first} took the most` : `Of what I can name, ${first} took the most`}, ${rupees(amount)}.${then.length ? ` Then ${then.join(' and ')}.` : ''}${monthly ? ` That is besides the ${rupees(monthly)} that goes every month.` : ''}`,
   changed: (by: number, more: boolean, before: string, sameDay: boolean) => `That is ${rupees(by)} ${more ? 'more' : 'less'} than ${before}${sameDay ? ' by the same day' : ''}.`,
   reason: (name: string, by: number, more: boolean, sameDay: boolean) => `${name} alone ${sameDay ? 'is' : 'was'} ${rupees(by)} ${more ? 'more' : 'less'}.`,
   /** A shop that was paid in only one of the two months. `month` is the month without it when the story is of an earlier one. */
   reasonGone: (name: string, by: number, month?: string) => `${rupees(by)} of that is ${name}, which you didn’t visit ${month ? `in ${month}` : 'this time'}.`,
   reasonNew: (name: string, by: number, before: string) => `${rupees(by)} of that is ${name}, which wasn’t there in ${before}.`,
+  /** Under the marks that `monthly` is about. */
+  monthly: 'Every month',
   /** Short names under the marks, where "Money to people" has no room. */
   short: { people: 'People', bills: 'Bills', health: 'Health', fun: 'Fun', cash: 'Cash', local: 'Shops nearby' } as Record<string, string>,
   wentBack: (name: string, count: number, amount: number) => `You went back to ${name} ${count} times, ${rupees(amount)} in all.`,
@@ -41,15 +43,16 @@ const en = {
 export type StoryCopy = typeof en;
 
 const hi: StoryCopy = {
-  row: (month, soFar) => (soFar ? `आपका ${month} अब तक, 30 सेकंड में` : `आपका ${month}, 30 सेकंड में`),
+  row: (month) => `आपका ${month}, 30 सेकंड में`,
   rowNote: 'Savvy सुनाएगी, आपके अपने पेमेंट के साथ',
   nudge: (month) => ({ title: `आपका ${month}, 30 सेकंड में`, body: 'आपके अपने पेमेंट के साथ, बोलकर सुनिए।' }),
   all: (month, count, amount, soFar) => (soFar ? `${month} में अब तक ${count} पेमेंट हुए, कुल ${rupees(amount)}।` : `${month} में ${count} पेमेंट हुए, कुल ${rupees(amount)}।`),
-  where: (first, amount, then, most) => `${most ? '' : 'जो पहचान में आया, उसमें '}सबसे ज़्यादा ${first}: ${rupees(amount)}।${then.length ? ` उसके बाद ${then.join(' और ')}।` : ''}`,
+  where: (first, amount, then, most, monthly) => `${most ? '' : 'जो पहचान में आया, उसमें '}सबसे ज़्यादा ${first}: ${rupees(amount)}।${then.length ? ` उसके बाद ${then.join(' और ')}।` : ''}${monthly ? ` हर महीने जाने वाले ${rupees(monthly)} इससे अलग हैं।` : ''}`,
   changed: (by, more, before, sameDay) => (sameDay ? `यह ${before} की इसी तारीख़ तक के खर्च से ${rupees(by)} ${more ? 'ज़्यादा' : 'कम'} है।` : `यह ${before} से ${rupees(by)} ${more ? 'ज़्यादा' : 'कम'} है।`),
   reason: (name, by, more) => `अकेले ${name} में ${rupees(by)} ${more ? 'ज़्यादा' : 'कम'} गए।`,
   reasonGone: (name, by, month) => `इसमें से ${rupees(by)} ${name} के हैं, जहाँ ${month ? `${month} में` : 'इस बार'} जाना नहीं हुआ।`,
   reasonNew: (name, by, before) => `इसमें से ${rupees(by)} ${name} के हैं, जो ${before} में नहीं था।`,
+  monthly: 'हर महीने',
   short: { people: 'लोग', bills: 'बिल', health: 'सेहत', fun: 'मनोरंजन', cash: 'कैश', local: 'आस-पास की दुकानें' },
   wentBack: (name, count, amount) => `${name} पर ${count} बार पेमेंट हुआ, कुल ${rupees(amount)}।`,
   next: (month, what, keeps) => `${month} के लिए एक बात: ${what}। इससे महीने के ${rupees(keeps)} बचेंगे।`,
@@ -67,15 +70,16 @@ const hi: StoryCopy = {
 };
 
 const mrCopy: StoryCopy = {
-  row: (month, soFar) => (soFar ? `तुमचा ${month} आतापर्यंत, 30 सेकंदांत` : `तुमचा ${month}, 30 सेकंदांत`),
+  row: (month) => `तुमचा ${month}, 30 सेकंदांत`,
   rowNote: 'Savvy सांगेल, तुमच्याच पेमेंटसह',
   nudge: (month) => ({ title: `तुमचा ${month}, 30 सेकंदांत`, body: 'तुमच्याच पेमेंटसह, बोलून ऐका.' }),
   all: (month, count, amount, soFar) => (soFar ? `${mr(month, 'मध्ये')} आतापर्यंत ${count === 1 ? '1 पेमेंट झालं' : `${count} पेमेंट्स झाली`}, एकूण ${rupees(amount)}.` : `${mr(month, 'मध्ये')} ${count === 1 ? '1 पेमेंट झालं' : `${count} पेमेंट्स झाली`}, एकूण ${rupees(amount)}.`),
-  where: (first, amount, then, most) => `${most ? '' : 'जे ओळखता आलं, त्यात '}सगळ्यात जास्त ${first}: ${rupees(amount)}.${then.length ? ` त्यानंतर ${then.join(' आणि ')}.` : ''}`,
+  where: (first, amount, then, most, monthly) => `${most ? '' : 'जे ओळखता आलं, त्यात '}सगळ्यात जास्त ${first}: ${rupees(amount)}.${then.length ? ` त्यानंतर ${then.join(' आणि ')}.` : ''}${monthly ? ` दर महिन्याला जाणारे ${rupees(monthly)} यापेक्षा वेगळे आहेत.` : ''}`,
   changed: (by, more, before, sameDay) => (sameDay ? `हे ${mr(before, 'च्या')} याच तारखेपर्यंतच्या खर्चापेक्षा ${rupees(by)} ${more ? 'जास्त' : 'कमी'} आहे.` : `हे ${mr(before, 'पेक्षा')} ${rupees(by)} ${more ? 'जास्त' : 'कमी'} आहे.`),
   reason: (name, by, more) => `एकट्या ${mr(name, 'वर')} ${rupees(by)} ${more ? 'जास्त' : 'कमी'} गेले.`,
   reasonGone: (name, by, month) => `त्यातले ${rupees(by)} ${mr(name, 'चे')} आहेत, जिथे ${month ? mr(month, 'मध्ये') : 'या वेळी'} जाणं झालं नाही.`,
   reasonNew: (name, by, before) => `त्यातले ${rupees(by)} ${mr(name, 'चे')} आहेत, जे ${mr(before, 'मध्ये')} नव्हतं.`,
+  monthly: 'दर महिन्याला',
   short: { people: 'लोक', bills: 'बिलं', health: 'आरोग्य', fun: 'करमणूक', cash: 'कॅश', local: 'जवळची दुकानं' },
   wentBack: (name, count, amount) => `${mr(name, 'वर')} ${count} वेळा पेमेंट झालं, एकूण ${rupees(amount)}.`,
   next: (month, what, keeps) => `${mr(month, 'साठी')} एक गोष्ट: ${what}. यामुळे महिन्याला ${rupees(keeps)} वाचतील.`,
