@@ -1,4 +1,4 @@
-import { categoryState, cumulative, monthState } from './money.ts';
+import { cumulative, monthState } from './money.ts';
 import type { Category, Spend } from './types.ts';
 
 export type Pace = {
