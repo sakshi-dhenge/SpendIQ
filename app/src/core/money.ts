@@ -50,33 +50,55 @@ export function budgetState(limit: number, spent: number, now: Date, reservedDay
 const takesRoom = (s: Spend) => s.source === 'plan' || countsAsSpent(s);
 // A fully refunded purchase stays visible in the day's history with a net amount of zero.
 const inHistory = (s: Spend) => takesRoom(s) || (s.amount === 0 && !!s.refunded && !keptApart(s));
-export const countable = (spends: Spend[], now: Date) =>
-  spends.filter((s) => inMonth(s.at, now) && inHistory(s));
 
-type Totals = { spent: number; days: number[]; plans: Spend[] };
-const totals = new WeakMap<Spend[], Map<string, Totals>>();
+type Totals = { spent: number; days: number[]; paidDays: number[]; plans: Spend[] };
+type LedgerIndex = { totals: Map<string, Totals>; history: Map<number, Spend[]>; earliestNonPlan: Map<number, string> };
+const ledgerIndex = new WeakMap<Spend[], LedgerIndex>();
 
 /** Store edits replace the array, so each version needs just one pass for all dates and categories. */
-function monthTotals(spends: Spend[], categoryId: string, now: Date) {
-  let index = totals.get(spends);
-  if (!index) {
-    index = new Map<string, Totals>();
-    for (const s of spends) {
-      if (!takesRoom(s)) continue;
-      const at = new Date(s.at);
-      const key = s.categoryId + ':' + (at.getFullYear() * 12 + at.getMonth());
-      let values = index.get(key);
-      if (!values) {
-        values = { spent: 0, days: Array(32).fill(0), plans: [] };
-        index.set(key, values);
-      }
-      values.spent += s.amount;
-      values.days[at.getDate()] += s.amount;
-      if (s.source === 'plan') values.plans.push(s);
+function indexOf(spends: Spend[]): LedgerIndex {
+  let idx = ledgerIndex.get(spends);
+  if (idx) return idx;
+  const totals = new Map<string, Totals>();
+  const history = new Map<number, Spend[]>();
+  const earliestNonPlan = new Map<number, string>();
+  for (const s of spends) {
+    const at = new Date(s.at);
+    const monthKey = at.getFullYear() * 12 + at.getMonth();
+    if (s.source !== 'plan') {
+      const dayStr = s.at.slice(0, 10);
+      const prev = earliestNonPlan.get(monthKey);
+      if (prev === undefined || dayStr < prev) earliestNonPlan.set(monthKey, dayStr);
     }
-    totals.set(spends, index);
+    const room = takesRoom(s);
+    if (room || (s.amount === 0 && !!s.refunded && !keptApart(s))) {
+      let list = history.get(monthKey);
+      if (!list) history.set(monthKey, (list = []));
+      list.push(s);
+    }
+    if (!room) continue;
+    const key = s.categoryId + ':' + monthKey;
+    let values = totals.get(key);
+    if (!values) {
+      values = { spent: 0, days: Array(32).fill(0), paidDays: Array(32).fill(0), plans: [] };
+      totals.set(key, values);
+    }
+    values.spent += s.amount;
+    const day = at.getDate();
+    values.days[day] += s.amount;
+    if (s.source === 'plan') values.plans.push(s);
+    else values.paidDays[day] += s.amount;
   }
-  return index.get(categoryId + ':' + (now.getFullYear() * 12 + now.getMonth()));
+  idx = { totals, history, earliestNonPlan };
+  ledgerIndex.set(spends, idx);
+  return idx;
+}
+
+export const countable = (spends: Spend[], now: Date): Spend[] =>
+  indexOf(spends).history.get(now.getFullYear() * 12 + now.getMonth()) ?? [];
+
+function monthTotals(spends: Spend[], categoryId: string, now: Date) {
+  return indexOf(spends).totals.get(categoryId + ':' + (now.getFullYear() * 12 + now.getMonth()));
 }
 
 /** On a day with something planned, `plan` is the money set aside for it, and that is what today has. */
@@ -132,11 +154,12 @@ export function paceGap(state: BudgetState, now: Date) {
 
 /** Cumulative spend at the end of each day so far, starting from zero. */
 export function cumulative(cats: Category[], spends: Spend[], now: Date): number[] {
-  const byDay = new Array(now.getDate() + 1).fill(0);
-  for (const s of budgeted(cats, spends, now)) {
-    if (s.source === 'plan') continue;
-    const d = new Date(s.at).getDate();
-    if (d < byDay.length) byDay[d] += s.amount;
+  const last = now.getDate();
+  const byDay = new Array<number>(last + 1).fill(0);
+  for (const c of cats) {
+    const days = monthTotals(spends, c.id, now)?.paidDays;
+    if (!days) continue;
+    for (let d = 1; d <= last; d++) byDay[d] += days[d];
   }
   let run = 0;
   return byDay.map((n) => (run += n));
@@ -173,7 +196,9 @@ export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dail
 export const missingStart = (l: { goal: Goal; spends: Spend[]; joinedOn?: string }, now: Date) => {
   // A goal can be chosen or changed long after they joined. Installs from before `joinedOn` have only the goal's date.
   const start = l.joinedOn ?? l.goal.startedOn;
-  return inMonth(start, now) && Number(start.slice(8, 10)) > 1 && !l.spends.some((s) => s.source !== 'plan' && inMonth(s.at, now) && s.at.slice(0, 10) < start);
+  if (!inMonth(start, now) || Number(start.slice(8, 10)) <= 1) return false;
+  const first = indexOf(l.spends).earliestNonPlan.get(now.getFullYear() * 12 + now.getMonth());
+  return first === undefined || first >= start;
 };
 
 export type GoalState = {
@@ -343,15 +368,18 @@ function match(a: Payment, b: Payment) {
   if (a.ref && b.ref) return;
   if (a.source === 'plan' || b.source === 'plan') return;
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
+  // Every rule below requires the two rows to be on the same day or within 24 hours.
+  if (minutes > 24 * 60) return;
   // A UPI screenshot can show a bank payment too. The same fare hours later is a separate trip.
   if (minutes > 5 && ((a.source === 'upi_lite' && b.account) || (b.source === 'upi_lite' && a.account))) return;
+  if (a.account && b.account && !maybeSame(a.account, b.account)) return;
   // The bank's text and its email about one payment mostly come seconds apart. A payment takes one of each, so two equal ones stay two.
   const other = mailId(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
+  if (other && minutes > LATE_MAIL) return;
   const x = brand(a), y = brand(b);
   const [p, q] = [a, b].map((s) => knownPayee(s.merchant)?.name);
   const alike = x && y && (x === y || within(a, b) || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x))) ||
     (p && initialsOf(b.merchant) === p) || (q && initialsOf(a.merchant) === q));
-  if (a.account && b.account && !maybeSame(a.account, b.account)) return;
   if (other) {
     if (p && q && p !== q) return;
     if (alike && x !== 'unknownpayee' && (minutes <= 10 || (minutes <= LATE_MAIL && a.account && b.account))) return 'echo';

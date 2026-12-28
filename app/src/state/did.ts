@@ -121,9 +121,24 @@ useStore.subscribe((a, b) => {
   }
 });
 
+let cachedWorld: {
+  s: ReturnType<typeof useStore.getState>;
+  did: ReturnType<typeof useDid.getState>;
+  jobs: ReturnType<typeof useJobs.getState>;
+  choices: ReturnType<typeof useRepeatChoices.getState>['choices'];
+  value: Ledger;
+} | undefined;
+
 /** Everything Home and the notifications decide from, as it is now. */
 export function world(): Ledger {
   const s = useStore.getState();
-  const { quiet, log, said } = useDid.getState();
-  return { ...s, quiet, log, said, jobs: useJobs.getState(), choices: useRepeatChoices.getState().choices, same: samePayment(s) };
+  const did = useDid.getState();
+  const jobs = useJobs.getState();
+  const choices = useRepeatChoices.getState().choices;
+  if (cachedWorld && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
+    return cachedWorld.value;
+  }
+  const value: Ledger = { ...s, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, same: samePayment(s) };
+  cachedWorld = { s, did, jobs, choices, value };
+  return value;
 }

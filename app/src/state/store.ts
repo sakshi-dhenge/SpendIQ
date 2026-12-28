@@ -70,6 +70,8 @@ type Actions = {
   dropWish(id: string): void;
   /** `settle` then puts refunds and the things bought on the payments they belong to. */
   importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
+  /** Saves new payments, bank facts and read timestamp in one store update. */
+  importBatch(s: Spend[], told: Told[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
   tell(told: Told[]): void;
   setGoalElsewhere(on: boolean): void;
   /** `usePlaces` also remembers it for the payee's other payments, unless the payee is a person or has no name. Returns what takes it back. */
@@ -100,6 +102,17 @@ type Chosen = (s: Spend, categoryId: string) => (() => void) | undefined;
 let chosen: Chosen = () => undefined;
 /** `state/places.ts` needs this store, so it can't be imported here. */
 export const onRecategorise = (f: Chosen) => { chosen = f; };
+
+type ImportSettle = (rows: Payment[]) => Payment[];
+let importSettle: ImportSettle = (rows) => rows;
+/** Lets `state/places.ts` apply learned payees inside the same store write as the import. */
+export const onImportSettle = (f: ImportSettle) => { importSettle = f; };
+
+const sameTold = (a: Told[], b: Told[]) =>
+  a.length === b.length && a.every((x, i) => {
+    const y = b[i];
+    return x.kind === y.kind && x.account === y.account && x.at === y.at && x.amount === y.amount && x.due === y.due && x.least === y.least && x.via === y.via;
+  });
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -260,11 +273,21 @@ export const useStore = create<Data & Actions>()(
       takeBack: (how, gone) =>
         set((s) => (how === 'skip' ? undoSkip(s, gone) : how === 'wait' ? { wishes: s.wishes.filter((x) => x.id !== gone) } : { spends: undoBuy(s.spends, gone) })),
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
-      importSpends: (incoming, readAt, settle = (rows) => rows) => {
-        const { spends } = get();
+      importSpends: (incoming, readAt, settle = (rows) => rows) => get().importBatch(incoming, [], readAt, settle),
+      importBatch: (incoming, facts, readAt, settle = (rows) => rows) => {
+        const { spends, told } = get();
         const r = mergeSpends(spends, incoming);
-        const rows = settle(r.ledger === spends ? spends : fillPlans(r.ledger, spends.length));
-        if (rows !== spends || readAt !== undefined) set({ spends: rows, ...(readAt !== undefined && { messagesReadAt: readAt, readBy: READER }) });
+        const merged = r.ledger === spends ? spends : fillPlans(r.ledger, spends.length);
+        const rows = importSettle(settle(merged));
+        const nextTold = facts.length ? remember(told, facts) : told;
+        const toldChanged = nextTold !== told && !sameTold(told, nextTold);
+        if (rows !== spends || toldChanged || readAt !== undefined) {
+          set({
+            ...(rows !== spends && { spends: rows }),
+            ...(toldChanged && { told: nextTold }),
+            ...(readAt !== undefined && { messagesReadAt: readAt, readBy: READER }),
+          });
+        }
         return { added: r.added.length, duplicates: r.duplicates.length };
       },
       resolvePayment: (first, second, same) => {
@@ -293,7 +316,12 @@ export const useStore = create<Data & Actions>()(
           set((s) => ({ spends: s.spends.map((x) => (x.id === sid && row ? { ...x, categoryId: row.categoryId, needsReview: row.needsReview, place: row.place } : x)) }));
         };
       },
-      tell: (told) => { if (told.length) set((s) => ({ told: remember(s.told, told) })); },
+      tell: (facts) => {
+        if (!facts.length) return;
+        const { told } = get();
+        const next = remember(told, facts);
+        if (!sameTold(told, next)) set({ told: next });
+      },
       setGoalElsewhere: (goalElsewhere) => set({ goalElsewhere }),
       share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
@@ -317,21 +345,54 @@ const clockOf = (s: { demo: boolean; demoClock: string }): Date => (s.demo ? new
 
 export const now = (): Date => clockOf(useStore.getState());
 
+// One shared half-hour clock for all mounted screens, paused whenever the app is hidden.
+const clockListeners = new Set<() => void>();
+let clockTimer: ReturnType<typeof setTimeout> | undefined;
+let clockAppSub: { remove(): void } | undefined;
+let clockHidden = false;
+
+function armClock() {
+  clearTimeout(clockTimer);
+  clockTimer = undefined;
+  if (!clockListeners.size || clockHidden) return;
+  clockTimer = setTimeout(() => {
+    for (const f of clockListeners) f();
+    armClock();
+  }, 1_800_000 - (Date.now() % 1_800_000) + 500);
+}
+
+function subscribeClock(listener: () => void) {
+  clockListeners.add(listener);
+  if (!clockAppSub) {
+    clockHidden = AppState.currentState !== undefined && AppState.currentState !== 'active';
+    clockAppSub = AppState.addEventListener('change', (s) => {
+      clockHidden = s !== 'active';
+      if (clockHidden) {
+        clearTimeout(clockTimer);
+        clockTimer = undefined;
+      } else {
+        for (const f of clockListeners) f();
+        armClock();
+      }
+    });
+  }
+  if (!clockTimer && !clockHidden) armClock();
+  return () => {
+    clockListeners.delete(listener);
+    if (!clockListeners.size) {
+      clearTimeout(clockTimer);
+      clockTimer = undefined;
+      clockAppSub?.remove();
+      clockAppSub = undefined;
+    }
+  };
+}
+
 /** Re-renders when the demo clock moves, and in real use every half hour and on returning to the app. */
 export const useNow = (): Date => {
   useStore((s) => s.demoClock);
   const demo = useStore((s) => s.demo);
   const [, tick] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    if (demo) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const arm = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => { tick(); arm(); }, 1_800_000 - (Date.now() % 1_800_000) + 500);
-    };
-    arm();
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); arm(); } });
-    return () => { clearTimeout(timer); sub.remove(); };
-  }, [demo]);
+  useEffect(() => (demo ? undefined : subscribeClock(tick)), [demo]);
   return now();
 };

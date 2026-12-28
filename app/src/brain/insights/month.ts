@@ -1,5 +1,5 @@
-import { dayKey } from '../../core/money.ts';
-import { paceOf } from '../../core/pace.ts';
+import { categoryState, dayKey } from '../../core/money.ts';
+import { stateAt } from '../../core/pace.ts';
 import type { Rule } from './types.ts';
 import { byThisDay, ids, thisMonth, total } from './look.ts';
 
@@ -19,10 +19,13 @@ export const month: Rule = {
     const [one, two] = [byThisDay(l, now, 1), byThisDay(l, now, 2)];
     const rows = thisMonth(l, now);
     if (!one || !two || !rows.length) return [];
+    const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const gone = Math.min(1, (now.getDate() - 1 + now.getHours() / 24 + now.getMinutes() / 1440) / days);
     const found = l.categories.flatMap((c) => {
       const [mine, a, b] = [rows, one, two].map((x) => x.filter((s) => s.categoryId === c.id));
       const [spent, usual] = [total(mine), Math.round((total(a) + total(b)) / 2)];
-      const { state } = paceOf([c], l.spends, now);
+      const st = categoryState(c, l.spends, now);
+      const state = stateAt(st.limit > 0 ? st.spent / st.limit : 0, gone);
       const less = spent < Math.min(total(a), total(b)) && state !== 'over';
       const more = spent > Math.max(total(a), total(b)) && state !== 'on';
       const by = Math.abs(usual - spent);

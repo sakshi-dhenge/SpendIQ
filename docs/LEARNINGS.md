@@ -95,6 +95,9 @@ holds the reasons.
   that spoken words, uploads and unplaced shop names do go to Sarvam (`app/sees.tsx`).
 - **Send words from a list, not text with things taken out.** Taking names out of a sentence misses some. The note for AI can hold
   only the words in `brain/forAI.ts`, so there is nothing to miss.
+- **Remember a sum by the list it came from, never by a timer.** The stores replace a list on every edit, so a sum kept beside the
+  list can't go stale. Home went from 159 to 27 ms and the hourly read from 2 s to 0.1 s with 1,500 payments, and
+  `node scripts/bench.mjs` measures it. A list handed out this way is shared: copy it before sorting it.
 - **Hold a month only against another whole one.** A month still running, or first seen on the 18th, always looks cheap.
   `monthsOf` says which months were seen from start to end, and only those are compared (`core/months.ts`).
 - **A sample with one month hides half the app.** Nothing about earlier months could be seen, tried or shown to anyone until the

@@ -21,7 +21,7 @@ export type Upcoming = {
   account?: string;
 };
 
-type Charge = { day: Date; account?: string; amount: number; flagged: boolean; owed: boolean; merchant: string; source: Spend['source'] };
+type Charge = { day: Date; dayNum: number; account?: string; amount: number; flagged: boolean; owed: boolean; merchant: string; source: Spend['source'] };
 type Rhythm = { every: Every; months: number; days: number; slip: number; late: number; perMonth: number };
 
 /** `slip` is how many days a charge may move from its usual day. After `late` days without one, the plan has stopped. */
@@ -35,7 +35,8 @@ const rhythmOf = (every: Every) => RHYTHMS.find((r) => r.every === every)!;
 
 const DAY = 86_400_000;
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / DAY);
+const utcDay = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
+const daysBetween = (a: Date, b: Date) => utcDay(b) - utcDay(a);
 const monthEnd = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 
 /** One step along a rhythm. `anchor` is the usual day of the month, so a charge on the 31st returns to it after February. */
@@ -43,6 +44,26 @@ function step(d: Date, r: Rhythm, way: 1 | -1, anchor = d.getDate()): Date {
   if (r.days) return new Date(d.getFullYear(), d.getMonth(), d.getDate() + way * r.days);
   const first = new Date(d.getFullYear(), d.getMonth() + way * r.months, 1);
   return new Date(first.getFullYear(), first.getMonth(), Math.min(anchor, monthEnd(first)));
+}
+
+function stepDayNum(c: Charge, r: Rhythm): number {
+  if (r.days) return c.dayNum - r.days;
+  const d = c.day;
+  const y = d.getFullYear();
+  const m = d.getMonth() - r.months;
+  const end = new Date(y, m + 1, 0).getDate();
+  return Math.round(Date.UTC(y, m, Math.min(d.getDate(), end)) / DAY);
+}
+
+/** First index in sorted `list` with `dayNum >= target`. */
+function lowerBound(list: Charge[], target: number): number {
+  let lo = 0, hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (list[mid].dayNum < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /** A plan billed in dollars moves by a rupee or two. A shop's bills move by more. */
@@ -55,14 +76,27 @@ function chainFrom(last: Charge, earlier: Charge[], r: Rhythm, store: boolean): 
   let rose = false;
   for (;;) {
     const next = chain[0];
-    const due = step(next.day, r, -1);
-    const fits = (c: Charge) => close(c.amount, next.amount) || (c.flagged && next.flagged && !store) || (!rose && c.amount < next.amount && next.amount <= c.amount * RISE);
-    const before = earlier
-      .filter((c) => c.day < next.day && Math.abs(daysBetween(c.day, due)) <= r.slip && fits(c))
-      .sort((a, b) => Math.abs(a.amount - next.amount) - Math.abs(b.amount - next.amount) || Math.abs(daysBetween(a.day, due)) - Math.abs(daysBetween(b.day, due)))[0];
-    if (!before) return chain;
-    if (!close(before.amount, next.amount)) rose = true;
-    chain.unshift(before);
+    const dueNum = stepDayNum(next, r);
+    const minDay = dueNum - r.slip;
+    const maxDay = Math.min(dueNum + r.slip, next.dayNum - 1);
+    let best: Charge | undefined;
+    let bestAmt = Infinity;
+    let bestDay = Infinity;
+    for (let i = lowerBound(earlier, minDay); i < earlier.length; i++) {
+      const c = earlier[i];
+      if (c.dayNum > maxDay) break;
+      if (!(close(c.amount, next.amount) || (c.flagged && next.flagged && !store) || (!rose && c.amount < next.amount && next.amount <= c.amount * RISE))) continue;
+      const amtDiff = Math.abs(c.amount - next.amount);
+      const dayDiff = Math.abs(dueNum - c.dayNum);
+      if (amtDiff < bestAmt || (amtDiff === bestAmt && dayDiff < bestDay)) {
+        best = c;
+        bestAmt = amtDiff;
+        bestDay = dayDiff;
+      }
+    }
+    if (!best) return chain;
+    if (!close(best.amount, next.amount)) rose = true;
+    chain.unshift(best);
   }
 }
 
@@ -74,21 +108,43 @@ function enough(chain: Charge[], every: Every, service?: Service) {
 }
 
 type Plan = { chain: Charge[]; every: Every };
+/** Longest rhythm (year = 366d) plus its late grace (5d); anything older than `from - MAX_STALE` can never be upcoming for `today >= from`. */
+const MAX_STALE = 372;
 
-function plansIn(charges: Charge[], service?: Service): Plan[] {
+function plansIn(charges: Charge[], service: Service | undefined, minLastDay: number): Plan[] {
   const plans: Plan[] = [];
-  let free = charges;
+  let free = charges.slice();
   while (free.length) {
-    const last = free.at(-1)!;
-    const best = RHYTHMS.map((r) => ({ every: r.every, chain: chainFrom(last, free, r, !!service?.store) })).reduce((a, b) => (b.chain.length > a.chain.length ? b : a));
+    const last = free[free.length - 1];
+    if (last.dayNum < minLastDay) break;
+    let best: Plan = { every: RHYTHMS[0].every, chain: chainFrom(last, free, RHYTHMS[0], !!service?.store) };
+    for (let i = 1; i < RHYTHMS.length; i++) {
+      const r = RHYTHMS[i];
+      const chain = chainFrom(last, free, r, !!service?.store);
+      if (chain.length > best.chain.length) best = { every: r.every, chain };
+    }
     const steady = best.chain.length >= enough(best.chain, best.every, service);
-    // Anything else bought there since it began means a shop or a restaurant, not a plan.
-    const alone = !!service || last.flagged || charges.every((c) => c.day <= best.chain[0].day || best.chain.includes(c));
-    const again = plans.some((p) => close(p.chain.at(-1)!.amount, last.amount));
-    const found = steady && alone && !again;
-    if (found) plans.push(best);
-    if (found && service && !service.store) break;
-    free = free.filter((c) => (found ? !best.chain.includes(c) : c !== last));
+    let found = false;
+    if (steady) {
+      let alone = !!service || last.flagged;
+      if (!alone) {
+        const startDay = best.chain[0].dayNum;
+        const inChain = new Set(best.chain);
+        alone = true;
+        for (let i = lowerBound(charges, startDay + 1); i < charges.length; i++) {
+          if (!inChain.has(charges[i])) { alone = false; break; }
+        }
+      }
+      if (alone && !plans.some((p) => close(p.chain.at(-1)!.amount, last.amount))) found = true;
+    }
+    if (found) {
+      plans.push(best);
+      if (service && !service.store) break;
+      const used = new Set(best.chain);
+      free = free.filter((c) => !used.has(c));
+    } else {
+      free.pop();
+    }
   }
   return plans;
 }
@@ -97,62 +153,115 @@ const FILLER = new Set(['pvt', 'private', 'ltd', 'limited', 'llp', 'inc', 'india
 /** What a bank message is called when it names nobody. Two of these may be two different payees. */
 const NOBODY = new Set(['unknown payee', 'atm cash', 'upi lite top up']);
 
+const nameCache = new Map<string, string>();
 function nameOf(merchant: string): string {
+  const cached = nameCache.get(merchant);
+  if (cached !== undefined) return cached;
   const words = plain(merchant).split(' ');
-  return words.filter((w) => !FILLER.has(w)).join('') || words.join('');
+  const out = words.filter((w) => !FILLER.has(w)).join('') || words.join('');
+  if (nameCache.size > 2000) nameCache.clear();
+  nameCache.set(merchant, out);
+  return out;
 }
 
 /** As in `mergeSpends`, one name may hold the other: "Cult Fit" and "CULTFIT HEALTHCARE PVT LTD". */
 const samePayee = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 5 && (a.includes(b) || b.includes(a)));
 
 const OWED = /\b(?:emi|loans?|finance|finserv|fincorp|insurance|assurance|lic|mutual funds?|sip|rent|credit card|cred|electricity|mahavitaran|msedcl|bescom|bses|tata power)\b/i;
-function isOwed(s: Spend) {
+function isOwed(s: Spend, service = serviceFor(s.merchant)) {
   const kind = placeFor(s)?.kind;
-  return isFinance(kind) || kind === 'bills' || (!serviceFor(s.merchant) && OWED.test(plain(s.merchant)));
+  return isFinance(kind) || kind === 'bills' || (!service && OWED.test(plain(s.merchant)));
 }
 /** Money that has to be paid. Rent sent by hand each month is a fixed sum too. */
 export const mustPay = (u: Upcoming, rent?: number) => u.owed || u.amount === rent;
 
+type Group = { key: string; service?: Service; charges: Charge[]; byAmount: Map<number, Charge[]> };
+
 function groups(spends: Spend[]) {
-  const usable = spends.filter((s) => s.repeats || ((s.source === 'sms' || s.source === 'statement') && !NOBODY.has(plain(s.merchant))));
-  const out: { key: string; service?: Service; charges: Charge[] }[] = [];
-  const named = usable
-    .map((s) => { const service = serviceFor(s.merchant); return { s, service, name: service?.id ?? nameOf(s.merchant) }; })
-    .sort((a, b) => a.name.length - b.name.length || a.s.at.localeCompare(b.s.at));
+  const named: { s: Spend; service?: Service; name: string }[] = [];
+  for (const s of spends) {
+    if (!s.repeats && !((s.source === 'sms' || s.source === 'statement') && !NOBODY.has(plain(s.merchant)))) continue;
+    const service = serviceFor(s.merchant);
+    named.push({ s, service, name: service?.id ?? nameOf(s.merchant) });
+  }
+  named.sort((a, b) => a.name.length - b.name.length || a.s.at.localeCompare(b.s.at));
+
+  const out: Group[] = [];
+  const byService = new Map<string, Group>();
+  const byKey = new Map<string, Group>();
+  const longKeys: Group[] = [];
+
   for (const { s, service, name } of named) {
-    let g = out.find((x) => (service || x.service ? x.key === name && x.service === service : samePayee(x.key, name)));
-    if (!g) out.push((g = { key: name, service, charges: [] }));
+    let g: Group | undefined;
+    if (service) {
+      g = byService.get(name);
+      if (!g) { g = { key: name, service, charges: [], byAmount: new Map() }; byService.set(name, g); out.push(g); }
+    } else {
+      g = byKey.get(name);
+      if (!g && name.length >= 5) {
+        for (let i = 0; i < longKeys.length; i++) {
+          if (name.includes(longKeys[i].key)) { g = longKeys[i]; break; }
+        }
+      }
+      if (!g) {
+        g = { key: name, service: undefined, charges: [], byAmount: new Map() };
+        byKey.set(name, g);
+        if (name.length >= 5) longKeys.push(g);
+        out.push(g);
+      }
+    }
     const day = midnight(new Date(s.at));
+    const dayNum = utcDay(day);
     // A statement may post the payment a day after the message.
-    const twin = g.charges.find((c) => c.amount === s.amount && c.source !== s.source && Math.abs(daysBetween(c.day, day)) <= 2);
+    const sameAmt = g.byAmount.get(s.amount);
+    const twin = sameAmt?.find((c) => c.source !== s.source && Math.abs(dayNum - c.dayNum) <= 2);
     if (twin) {
       twin.flagged ||= !!s.repeats;
-      twin.owed ||= isOwed(s);
+      twin.owed ||= isOwed(s, service);
       twin.account ??= s.account;
-      if (day < twin.day) twin.day = day;
-    } else g.charges.push({ day, account: s.account, amount: s.amount, flagged: !!s.repeats, owed: isOwed(s), merchant: s.merchant, source: s.source });
+      if (dayNum < twin.dayNum) { twin.day = day; twin.dayNum = dayNum; }
+    } else {
+      const charge: Charge = { day, dayNum, account: s.account, amount: s.amount, flagged: !!s.repeats, owed: isOwed(s, service), merchant: s.merchant, source: s.source };
+      g.charges.push(charge);
+      if (sameAmt) sameAmt.push(charge);
+      else g.byAmount.set(s.amount, [charge]);
+    }
   }
-  for (const g of out) g.charges.sort((a, b) => a.day.getTime() - b.day.getTime());
+  for (const g of out) g.charges.sort((a, b) => a.dayNum - b.dayNum);
   return out;
 }
 
 type Detected = { key: string; service?: Service; plans: Plan[] };
-const detected = new WeakMap<Spend[], { from: number; until: number; charges: Detected[] }>();
+const detected = new WeakMap<Spend[], { from: number; until: number; charges: Detected[]; byDay: Map<number, Upcoming[]> }>();
 
 function recurring(spends: Spend[], today: Date) {
+  const todayMs = +today;
   const saved = detected.get(spends);
-  if (saved && saved.from <= +today && +today < saved.until) return saved.charges;
+  if (saved && saved.from <= todayMs && todayMs < saved.until) return saved;
   let from = -Infinity, until = Infinity;
-  const past = spends.filter(s => {
-    if (s.source === 'plan') return false;
+  const past: Spend[] = [];
+  for (const s of spends) {
+    if (s.source === 'plan') continue;
     const day = +midnight(new Date(s.at));
-    if (day > +today) { until = Math.min(until, day); return false; }
-    from = Math.max(from, day);
-    return true;
-  });
-  const charges = groups(past.map(asPaid)).map(({ key, service, charges }) => ({ key, service, plans: plansIn(charges, service) }));
-  detected.set(spends, { from, until, charges });
-  return charges;
+    if (day > todayMs) { if (day < until) until = day; continue; }
+    if (day > from) from = day;
+    past.push(asPaid(s));
+  }
+  const minLastDay = Number.isFinite(from) ? utcDay(new Date(from)) - MAX_STALE : -Infinity;
+  const charges = groups(past).map(({ key, service, charges }) => ({ key, service, plans: plansIn(charges, service, minLastDay) }));
+  const entry = { from, until, charges, byDay: new Map<number, Upcoming[]>() };
+  detected.set(spends, entry);
+  return entry;
+}
+
+const lenderCache = new Map<string, boolean>();
+function isPossibleLender(merchant: string): boolean {
+  const hit = lenderCache.get(merchant);
+  if (hit !== undefined) return hit;
+  const res = possibleLender(merchant);
+  if (lenderCache.size > 2000) lenderCache.clear();
+  lenderCache.set(merchant, res);
+  return res;
 }
 
 /** “Finance” alone is ambiguous. Require three consecutive matching instalments before using it. */
@@ -160,7 +269,7 @@ export function monthlyLoans(rows: Spend[]): Spend[] {
   const candidates = new Map<string, Spend[]>();
   for (const s of rows) {
     if ((s.source !== 'sms' && s.source !== 'statement') || s.amount <= 0 || s.planned || s.needsReview === false || s.place?.by === 'you' || s.purpose && s.purpose !== 'loan') continue;
-    if (!possibleLender(s.merchant) || !['local', 'loan'].includes(placeFor(s)?.kind ?? 'local')) continue;
+    if (!isPossibleLender(s.merchant) || !['local', 'loan'].includes(placeFor(s)?.kind ?? 'local')) continue;
     const key = nameOf(s.merchant);
     const group = candidates.get(key) ?? [];
     group.push(s);
@@ -179,13 +288,17 @@ export function monthlyLoans(rows: Spend[]): Spend[] {
       }
     }
   }
-  return loans.size ? rows.map((s) => loans.has(s) ? { ...s, purpose: 'loan', categoryId: 'other', needsReview: undefined, place: undefined } : s) : rows;
+  return loans.size ? rows.map((s) => (loans.has(s) ? { ...s, purpose: 'loan' as const, categoryId: 'other', needsReview: undefined, place: undefined } : s)) : rows;
 }
 
 /** The next charge of every plan still running, soonest first. */
 export function upcoming(spends: Spend[], now: Date): Upcoming[] {
   const today = midnight(now);
-  return recurring(spends, today)
+  const entry = recurring(spends, today);
+  const todayNum = utcDay(today);
+  const hit = entry.byDay.get(todayNum);
+  if (hit) return hit;
+  const out = entry.charges
     .flatMap(({ key, service, plans }) => {
       return plans.flatMap(({ chain, every }): Upcoming[] => {
         const r = rhythmOf(every);
@@ -199,6 +312,9 @@ export function upcoming(spends: Spend[], now: Date): Upcoming[] {
       });
     })
     .sort((a, b) => a.inDays - b.inDays);
+  if (entry.byDay.size >= 16) entry.byDay.clear();
+  entry.byDay.set(todayNum, out);
+  return out;
 }
 
 /** What all of them cost in an average month, in whole rupees. */

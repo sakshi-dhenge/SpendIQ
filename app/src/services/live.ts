@@ -66,17 +66,55 @@ export function liveCoach(url: string, token?: string): Coach {
     playing = undefined;
     phoneVoice.hush();
   };
+  // Short-TTL in-memory caches so repeating the exact same text question, price lookup or spoken line doesn't hit the server twice.
+  const TEXT_TTL_MS = 2 * 60_000;
+  const SHOP_TTL_MS = 3 * 60_000;
+  const remember = <T>(cache: Map<string, { at: number; value: Promise<T> }>, key: string, ttl: number, max: number, run: () => Promise<T>): Promise<T> => {
+    const now = Date.now();
+    const hit = cache.get(key);
+    if (hit && now - hit.at < ttl) return hit.value;
+    if (cache.size >= max) cache.delete(cache.keys().next().value!);
+    const value = run().catch((e) => { if (cache.get(key)?.value === value) cache.delete(key); throw e; });
+    cache.set(key, { at: now, value });
+    return value;
+  };
+  const routeCache = new Map<string, { at: number; value: Promise<Asked> }>();
+  const understandCache = new Map<string, { at: number; value: Promise<Intent> }>();
+  const shopCache = new Map<string, { at: number; value: Promise<{ events: ShopEvent[]; result: ShopResult }> }>();
+  const voiceCache = new Map<string, Uint8Array>();
+
   /** Part of a line as an MP3. Nothing means the phone's own voice should say it. */
   const voice = (text: string, lang: Lang, ms: number) => {
+    const key = `${lang}:${text}`;
+    const hit = voiceCache.get(key);
+    if (hit) return Promise.resolve(hit);
     const abort = new AbortController();
     fetching.push(abort);
-    return post('/v1/speak', JSON.stringify({ text, lang }), ms, async (r) => (r.status === 204 ? undefined : new Uint8Array(await r.arrayBuffer())), abort).catch(() => undefined);
+    return post('/v1/speak', JSON.stringify({ text, lang }), ms, async (r) => {
+      if (r.status === 204) return undefined;
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      if (bytes.length) {
+        if (voiceCache.size >= 20) voiceCache.delete(voiceCache.keys().next().value!);
+        voiceCache.set(key, bytes);
+      }
+      return bytes;
+    }, abort).catch(() => undefined);
   };
 
   return {
     mode: 'live',
-    understand: async (said, lang, cats) => post('/v1/purchase', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Intent>),
-    route: async (said, lang, cats) => post('/v1/ask', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Asked>),
+    understand: async (said, lang, cats) => {
+      const run = async () => post('/v1/purchase', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Intent>);
+      if (said.kind !== 'text') return run();
+      const key = `${lang}:${said.text.trim()}:${hints(cats).categories}`;
+      return remember(understandCache, key, TEXT_TTL_MS, 24, run);
+    },
+    route: async (said, lang, cats) => {
+      const run = async () => post('/v1/ask', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Asked>);
+      if (said.kind !== 'text') return run();
+      const key = `${lang}:${said.text.trim()}:${hints(cats).categories}`;
+      return remember(routeCache, key, TEXT_TTL_MS, 24, run);
+    },
     answer: async (said, lang, asked) => post('/v1/answer', await saidForm(said, lang, { asked }), HEAR_MS, (r) => r.json() as Promise<Answered>),
     async places(names) {
       const batch = [...new Set(names.filter(merchantName))];
@@ -89,36 +127,49 @@ export function liveCoach(url: string, token?: string): Coach {
     },
     advise: (sheet) => post('/v1/advise', JSON.stringify(sheet), HEAR_MS, (r) => r.json() as Promise<Answer>),
     async shop(ask, lang, facts, onEvent) {
-      const form = new FormData();
-      form.append(ask.kind, ask.kind === 'text' ? ask.text : JSON.stringify(ask.job, (k, v) => (k === 'assumedPack' ? undefined : v)));
-      form.append('lang', lang);
-      form.append('facts', JSON.stringify(facts));
-      const abort = new AbortController();
-      const timer = setTimeout(() => abort.abort(), SHOP_MS);
-      try {
-        const r = await streamed(`${url}/v1/shop`, { method: 'POST', body: form, signal: abort.signal, headers: { Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : null) } });
-        if (!r.ok || !r.body) throw new Error(`/v1/shop ${r.status}`);
-        const reader = r.body.getReader();
-        const text = new TextDecoder();
-        let rest = '';
-        let result: ShopResult | undefined;
-        for (;;) {
-          const { done, value } = await reader.read();
-          const lines = (rest + (value ? text.decode(value, { stream: true }) : '')).split('\n');
-          rest = done ? '' : lines.pop()!;
-          for (const line of lines) {
-            if (!line) continue;
-            const event = JSON.parse(line) as ShopEvent;
-            if (event.type === 'result') result = event.result;
-            onEvent?.(event);
-          }
-          if (done) break;
-        }
-        if (!result) throw new Error('/v1/shop ended early');
+      const payload = ask.kind === 'text' ? ask.text.trim() : JSON.stringify(ask.job, (k, v) => (k === 'assumedPack' ? undefined : v));
+      const key = `${ask.kind}:${lang}:${payload}:${JSON.stringify(facts)}`;
+      const cached = shopCache.get(key);
+      if (cached && Date.now() - cached.at < SHOP_TTL_MS) {
+        const { events, result } = await cached.value;
+        events.forEach((e) => onEvent?.(e));
         return result;
-      } finally {
-        clearTimeout(timer);
       }
+      const events: ShopEvent[] = [];
+      const run = async () => {
+        const form = new FormData();
+        form.append(ask.kind, payload);
+        form.append('lang', lang);
+        form.append('facts', JSON.stringify(facts));
+        const abort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), SHOP_MS);
+        try {
+          const r = await streamed(`${url}/v1/shop`, { method: 'POST', body: form, signal: abort.signal, headers: { Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : null) } });
+          if (!r.ok || !r.body) throw new Error(`/v1/shop ${r.status}`);
+          const reader = r.body.getReader();
+          const text = new TextDecoder();
+          let rest = '';
+          let result: ShopResult | undefined;
+          for (;;) {
+            const { done, value } = await reader.read();
+            const lines = (rest + (value ? text.decode(value, { stream: true }) : '')).split('\n');
+            rest = done ? '' : lines.pop()!;
+            for (const line of lines) {
+              if (!line) continue;
+              const event = JSON.parse(line) as ShopEvent;
+              events.push(event);
+              if (event.type === 'result') result = event.result;
+              onEvent?.(event);
+            }
+            if (done) break;
+          }
+          if (!result) throw new Error('/v1/shop ended early');
+          return { events, result };
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+      return (await remember(shopCache, key, SHOP_TTL_MS, 12, run)).result;
     },
     hush,
     async speak(text, lang, here) {

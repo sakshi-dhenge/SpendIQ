@@ -1,5 +1,5 @@
 import { dayKey, inMonth } from '../../core/money.ts';
-import { DAY, nameOf, named } from './look.ts';
+import { DAY, nameOf, named, refundedOf } from './look.ts';
 import type { Rule } from './types.ts';
 
 const DAYS = 7;
@@ -9,7 +9,7 @@ const LEAST = 100;
 export const refund: Rule = {
   kind: 'refund',
   look(l, now) {
-    return l.spends.flatMap((s) => {
+    return refundedOf(l.spends).flatMap((s) => {
       // The id of a refund is the moment it came and how much it was.
       const [at, amount] = s.refunded?.ids.at(-1)?.split('-').map(Number) ?? [];
       if (!(amount >= LEAST) || !named(s) || at > +now || +now - at > DAYS * DAY) return [];

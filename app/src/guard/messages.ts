@@ -28,9 +28,9 @@ async function read() {
   }
 }
 
-/** One read at a time. A change during a read asks for one more. Ends when all of it is read. */
-function readNew(): Promise<void> {
-  again = !!running;
+/** One read at a time. A change during a read asks for one more when `followUp` is set. Ends when all of it is read. */
+function readNew(followUp = true): Promise<void> {
+  if (followUp && running) again = true;
   running ??= (async () => {
     do { again = false; await read(); } while (again);
     running = undefined;
@@ -49,16 +49,21 @@ export async function checkMessages() {
   const wanted = () => { const s = useStore.getState(); return s.ready && !s.demo && s.readMessages; };
   if (!useStore.persist.hasHydrated()) return;
   if (!wanted() || (await guard.permissions()).messages !== 'granted' || !wanted()) return unwatch();
-  stopWatching ??= guard.onInboxChanged(() => void readNew());
-  await readNew();
+  stopWatching ??= guard.onInboxChanged(() => void readNew(true));
+  // If a read is already in flight on startup or resume, await it instead of scanning the inbox twice.
+  await readNew(false);
 }
 
+let started = false;
+
 export function startMessages() {
-  if (guard.platform !== 'android') return;
+  if (started || guard.platform !== 'android') return;
+  started = true;
   const check = () => void checkMessages().catch(() => console.warn('Bank messages could not be checked'));
-  useStore.persist.onFinishHydration(check);
-  check();
+  if (useStore.persist.hasHydrated()) check();
+  else useStore.persist.onFinishHydration(check);
   useStore.subscribe((a, b) => {
+    if (!useStore.persist.hasHydrated()) return;
     if (a.readMessages !== b.readMessages || a.ready !== b.ready || a.demo !== b.demo) check();
   });
   AppState.addEventListener('change', (s) => s === 'active' && check());

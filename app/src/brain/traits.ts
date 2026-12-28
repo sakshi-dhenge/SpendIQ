@@ -12,7 +12,14 @@ export type Trait = { id: 'late_orders' | 'weekend_shopper' | 'good_at_skipping'
 const hour = (s: { at: string }) => new Date(s.at).getHours();
 const isWeekend = (s: { at: string }) => [0, 6].includes(new Date(s.at).getDay());
 
+type TraitCache = { skips: Skip[]; categories: Category[]; lang: Lang; result: Trait[] };
+const traitCache = new WeakMap<Spend[], TraitCache[]>();
+
 export function learn(spends: Spend[], all: Skip[], categories: Category[], lang: Lang = 'en-IN'): Trait[] {
+  const cached = traitCache.get(spends);
+  const hit = cached?.find((c) => c.skips === all && c.categories === categories && c.lang === lang);
+  if (hit) return hit.result;
+
   // What a month had left over goes to the goal as a row of its own, and nobody skipped anything for it.
   const skips = all.filter((s) => s.amount > 0);
   const t = coachCopy[lang].traits;
@@ -21,12 +28,14 @@ export function learn(spends: Spend[], all: Skip[], categories: Category[], lang
   const food = spends.filter((s) => s.categoryId === 'food' && countsAsSpent(s));
   const late = food.filter((s) => hour(s) >= 20);
   const sum = (l: Spend[]) => l.reduce((n, s) => n + s.amount, 0);
-  const share = sum(late) / Math.max(1, sum(food));
+  const foodSum = sum(food);
+  const lateSum = sum(late);
+  const share = lateSum / Math.max(1, foodSum);
   if (food.length >= 8 && late.length >= 4 && share >= 0.35) {
     out.push({
       id: 'late_orders', categoryId: 'food', hour: 20, share,
       title: share > 0.5 ? t.mostlyLate : t.late,
-      evidence: t.lateWhy(sum(late), sum(food), late.length, food.length),
+      evidence: t.lateWhy(lateSum, foodSum, late.length, food.length),
     });
   }
 
@@ -42,6 +51,12 @@ export function learn(spends: Spend[], all: Skip[], categories: Category[], lang
     const [top, n] = [...by].sort((a, b) => b[1] - a[1])[0];
     const c = categories.find((k) => k.id === top);
     out.push({ id: 'good_at_skipping', categoryId: top, title: t.skipper(c && categoryWords(lang, c)), evidence: t.skipperWhy(n, skips.length) });
+  }
+  const entry: TraitCache = { skips: all, categories, lang, result: out };
+  if (!cached) traitCache.set(spends, [entry]);
+  else {
+    if (cached.length >= 4) cached.shift();
+    cached.push(entry);
   }
   return out;
 }

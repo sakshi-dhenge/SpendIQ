@@ -36,9 +36,15 @@ const JOINABLE = 6;
 
 export const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
+const serviceCache = new Map<string, Service | undefined>();
+
 export function serviceFor(payee: string): Service | undefined {
+  if (serviceCache.has(payee)) return serviceCache.get(payee);
   const said = ` ${plain(payee)} `;
-  return SERVICES.find((s) => s.words.some((w) => said.includes(` ${w} `) || (w.length >= JOINABLE && said.includes(` ${w}`))));
+  const found = SERVICES.find((s) => s.words.some((w) => said.includes(` ${w} `) || (w.length >= JOINABLE && said.includes(` ${w}`))));
+  if (serviceCache.size > 2000) serviceCache.clear();
+  serviceCache.set(payee, found);
+  return found;
 }
 
 /** UPI apps that can hold an AutoPay mandate. The one used last is most likely the person's own. */

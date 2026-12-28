@@ -65,17 +65,37 @@ function checkPermissions(write: Promise<void>) {
 }
 
 /** Ends when the widget and the pill have the numbers they were last given. */
-export const guardSaved = async () => { await cached?.write.catch(() => {}); };
+export const guardSaved = async () => {
+  if (scheduled) flush();
+  await cached?.write.catch(() => {});
+};
 
 let started = false;
+let scheduled = false;
+let pendingResumed = false;
+
+function flush() {
+  scheduled = false;
+  const resumed = pendingResumed;
+  pendingResumed = false;
+  sync(resumed);
+}
+
+/** Coalesces multiple synchronous store updates in the same turn into one pill + widget rebuild. */
+function syncSoon(resumed = false) {
+  if (resumed) pendingResumed = true;
+  if (scheduled) return;
+  scheduled = true;
+  queueMicrotask(() => { if (scheduled) flush(); });
+}
 
 /** Starts once, from whichever React root runs first: a purchase made in the card must reach the next pill too. */
 export function startGuardSync() {
   if (started || guard.platform === 'web') return;
   started = true;
-  useStore.persist.onFinishHydration(() => sync());
-  sync();
-  if (guard.platform === 'android') useNotes.subscribe((a, b) => { if (a.notes !== b.notes) sync(); });
-  useStore.subscribe(() => sync());
-  AppState.addEventListener('change', (s) => s === 'active' && sync(true));
+  useStore.persist.onFinishHydration(() => syncSoon());
+  syncSoon();
+  if (guard.platform === 'android') useNotes.subscribe((a, b) => { if (a.notes !== b.notes) syncSoon(); });
+  useStore.subscribe(() => syncSoon());
+  AppState.addEventListener('change', (s) => s === 'active' && syncSoon(true));
 }

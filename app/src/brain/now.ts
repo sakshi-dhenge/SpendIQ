@@ -194,32 +194,70 @@ function whereKept(l: Ledger, now: Date) {
   return { inBudget, inGoal, goal, sooner: without.daysLeft - goal.daysLeft, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
 }
 
-/** Everything true and worth raising at this hour, the most important first. */
-export function nowCards(l: Ledger, now: Date): NowCard[] {
+type CachedNow = {
+  at: number;
+  categories: Ledger['categories'];
+  skips: Ledger['skips'];
+  wishes: Ledger['wishes'];
+  goal: Ledger['goal'];
+  joinedOn: Ledger['joinedOn'];
+  profile: Ledger['profile'];
+  choices: Ledger['choices'];
+  opened: Ledger['opened'];
+  forgotten: Ledger['forgotten'];
+  quiet: Ledger['quiet'];
+  log: Ledger['log'];
+  said: Ledger['said'];
+  same: Ledger['same'];
+  told: Ledger['told'];
+  jobs: Ledger['jobs'];
+  demo: Ledger['demo'];
+  goalElsewhere: boolean;
+  result: NowCard[];
+};
+const nowCardsCache = new WeakMap<Payment[], CachedNow[]>();
+
+/** Everything true and worth raising at this hour, the most important first. `light` skips rules that notifications never use. */
+export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
+  const at = +now;
+  const goalElsewhere = !!(l as { goalElsewhere?: boolean }).goalElsewhere;
+  if (!light) {
+    const list = nowCardsCache.get(l.spends);
+    const hit = list?.find((c) =>
+      c.at === at && c.categories === l.categories && c.skips === l.skips && c.wishes === l.wishes &&
+      c.goal === l.goal && c.joinedOn === l.joinedOn && c.profile === l.profile && c.choices === l.choices &&
+      c.opened === l.opened && c.forgotten === l.forgotten && c.quiet === l.quiet && c.log === l.log &&
+      c.said === l.said && c.same === l.same && c.told === l.told && c.jobs === l.jobs &&
+      c.demo === l.demo && c.goalElsewhere === goalElsewhere);
+    if (hit) return hit.result;
+  }
+
   const lang = l.profile.lang;
   const t = coachCopy[lang].cards;
   const say = planCopy[lang];
   const words = (id: string) => categoryWords(lang, l.categories.find((c) => c.id === id) ?? { id: 'other', name: 'Other' });
-  const cards: Draft[] = l.jobs ? jobCards(l.jobs, { ...l, demo: !!l.demo }, now) : [];
+  const cards: Draft[] = !light && l.jobs ? jobCards(l.jobs, { ...l, demo: !!l.demo }, now) : [];
   const part = dayPart(now);
   const goal = goalState(l.goal, l.skips, now);
   const unsure = missingStart(l, now);
 
-  for (const { s, ago } of planned(l, now)) {
-    const off = (label: string): Choice => ({ label, do: { kind: 'off', spendId: s.id } });
-    if (!ago) {
-      cards.push({ id: `plan-${s.id}`, kind: 'plan_day', about: s.categoryId, tone: 'ink', why: say.day.why, title: say.day.title(s.amount, s.merchant ? say.forItem(s.merchant) : words(s.categoryId).for), body: say.day.body, choices: [off(say.day.off)] });
-    } else if (part !== 'night') {
-      cards.push({
-        id: `after-${s.id}`, kind: 'after_plan', about: s.categoryId, tone: 'ink', why: say.after.why, title: say.after.title(s.merchant || undefined), body: say.after.body(s.amount),
-        choices: [off(say.after.no), { label: say.after.less, do: { kind: 'how_much', spendId: s.id } }, { label: say.after.same(s.amount), do: { kind: 'came_to', spendId: s.id, amount: s.amount } }],
-      });
+  if (!light) {
+    for (const { s, ago } of planned(l, now)) {
+      const off = (label: string): Choice => ({ label, do: { kind: 'off', spendId: s.id } });
+      if (!ago) {
+        cards.push({ id: `plan-${s.id}`, kind: 'plan_day', about: s.categoryId, tone: 'ink', why: say.day.why, title: say.day.title(s.amount, s.merchant ? say.forItem(s.merchant) : words(s.categoryId).for), body: say.day.body, choices: [off(say.day.off)] });
+      } else if (part !== 'night') {
+        cards.push({
+          id: `after-${s.id}`, kind: 'after_plan', about: s.categoryId, tone: 'ink', why: say.after.why, title: say.after.title(s.merchant || undefined), body: say.after.body(s.amount),
+          choices: [off(say.after.no), { label: say.after.less, do: { kind: 'how_much', spendId: s.id } }, { label: say.after.same(s.amount), do: { kind: 'came_to', spendId: s.id, amount: s.amount } }],
+        });
+      }
     }
-  }
 
-  for (const w of l.wishes) {
-    if (new Date(w.readyAt) > now) continue;
-    cards.push({ id: `wish-${w.id}`, kind: 'wish', about: w.categoryId, tone: 'ink', why: t.wish.why, title: t.wish.title(w.item), body: t.wish.body(w.amount), action: { label: t.wish.action, do: { kind: 'open', route: '/helper' } } });
+    for (const w of l.wishes) {
+      if (new Date(w.readyAt) > now) continue;
+      cards.push({ id: `wish-${w.id}`, kind: 'wish', about: w.categoryId, tone: 'ink', why: t.wish.why, title: t.wish.title(w.item), body: t.wish.body(w.amount), action: { label: t.wish.action, do: { kind: 'open', route: '/helper' } } });
+    }
   }
 
   const asked = upcoming(l.spends, now).find((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
@@ -237,24 +275,26 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     });
   }
 
-  // Two days ahead, or a week when the bank doesn't have it yet.
-  const accounts = accountsNow(l.told ?? [], l.spends, now);
-  for (const { account, bill } of accounts.cards) {
-    if (!bill) continue;
-    const on = new Date(`${bill.due}T00:00:00`);
-    const inDays = -daysSince(on, now);
-    const lacks = accounts.inBank === undefined ? undefined : Math.max(0, bill.left - accounts.inBank);
-    if (inDays < 0 || inDays > (lacks ? 7 : 2)) continue;
-    const { page, task } = accountCopy[lang];
-    cards.push({ id: `bill-${account}-${bill.due}`, kind: 'bill', tone: lacks ? 'low' : 'ink', why: '', title: task.title(page.bill(bankOf(account)), dueDay(inDays, on, lang)), body: task.body(bill.left, lacks), action: { label: task.see, do: { kind: 'open', route: '/accounts?of=card' } } });
-  }
+  if (!light) {
+    // Two days ahead, or a week when the bank doesn't have it yet.
+    const accounts = accountsNow(l.told ?? [], l.spends, now);
+    for (const { account, bill } of accounts.cards) {
+      if (!bill) continue;
+      const on = new Date(`${bill.due}T00:00:00`);
+      const inDays = -daysSince(on, now);
+      const lacks = accounts.inBank === undefined ? undefined : Math.max(0, bill.left - accounts.inBank);
+      if (inDays < 0 || inDays > (lacks ? 7 : 2)) continue;
+      const { page, task } = accountCopy[lang];
+      cards.push({ id: `bill-${account}-${bill.due}`, kind: 'bill', tone: lacks ? 'low' : 'ink', why: '', title: task.title(page.bill(bankOf(account)), dueDay(inDays, on, lang)), body: task.body(bill.left, lacks), action: { label: task.see, do: { kind: 'open', route: '/accounts?of=card' } } });
+    }
 
-  // A bill that is short says so itself.
-  const said = cards.some((k) => k.kind === 'bill' && k.tone === 'low');
-  for (const x of insightsOf(l, now)) {
-    if (!cantWait(x) || (said && x.kind === 'short')) continue;
-    const { title, note, action = '' } = insightWords(x, lang);
-    cards.push({ id: x.id, kind: 'costs', insight: x.kind, tone: 'low', why: '', title, body: note, action: { label: action, do: { kind: 'open', route: x.go ?? '/' } } });
+    // A bill that is short says so itself.
+    const said = cards.some((k) => k.kind === 'bill' && k.tone === 'low');
+    for (const x of insightsOf(l, now)) {
+      if (!cantWait(x) || (said && x.kind === 'short')) continue;
+      const { title, note, action = '' } = insightWords(x, lang);
+      cards.push({ id: x.id, kind: 'costs', insight: x.kind, tone: 'low', why: '', title, body: note, action: { label: action, do: { kind: 'open', route: x.go ?? '/' } } });
+    }
   }
 
   // Being over is only worth a word when one tap can put it right, or part of it. The largest comes first.
@@ -290,7 +330,7 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     });
   }
 
-  if (l.same) {
+  if (!light && l.same) {
     const [a, b] = l.same;
     const same = (yes: boolean): CardAction => ({ kind: 'same', first: a.id, second: b.id, same: yes });
     cards.push({ id: `same-${b.id}`, kind: 'same', tone: 'ink', why: t.same.why, title: t.same.title, body: t.same.body(a.merchant, b.merchant, paidOf(b), onDate(new Date(b.at), lang)), choices: [{ label: t.same.no, do: same(false) }, { label: t.same.yes, do: same(true) }] });
@@ -312,36 +352,52 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     }
   }
 
-  const kept = whereKept(l, now);
-  const stays = kept?.inBudget.reduce((n, x) => n + x.n, 0) ?? 0;
-  if (kept && stays + kept.inGoal > 0) {
-    const k = say.kept;
-    const lastDay = categoryState(l.categories[0], l.spends, now).daysToGo === 1;
-    const goalLine = kept.sooner > 0 ? k.goal(l.goal.name, longDate(kept.goal.arrivesOn, lang), kept.sooner) : k.sent(kept.inGoal, l.goal.name);
-    const budgetLine = k.budget(kept.inBudget.length === 1 ? words(kept.inBudget[0].c.id) : undefined, lastDay);
-    cards.push({
-      id: 'kept', kind: 'kept', tone: 'saved', why: k[kept.when], title: k.title(stays + kept.inGoal),
-      body: !stays ? goalLine : !kept.inGoal ? budgetLine : `${k.sent(kept.inGoal, l.goal.name)} ${k.rest(stays)}`,
-    });
-  }
+  if (!light) {
+    const kept = whereKept(l, now);
+    const stays = kept?.inBudget.reduce((n, x) => n + x.n, 0) ?? 0;
+    if (kept && stays + kept.inGoal > 0) {
+      const k = say.kept;
+      const lastDay = categoryState(l.categories[0], l.spends, now).daysToGo === 1;
+      const goalLine = kept.sooner > 0 ? k.goal(l.goal.name, longDate(kept.goal.arrivesOn, lang), kept.sooner) : k.sent(kept.inGoal, l.goal.name);
+      const budgetLine = k.budget(kept.inBudget.length === 1 ? words(kept.inBudget[0].c.id) : undefined, lastDay);
+      cards.push({
+        id: 'kept', kind: 'kept', tone: 'saved', why: k[kept.when], title: k.title(stays + kept.inGoal),
+        body: !stays ? goalLine : !kept.inGoal ? budgetLine : `${k.sent(kept.inGoal, l.goal.name)} ${k.rest(stays)}`,
+      });
+    }
 
-  if (unsure) {
-    cards.push({ id: 'learn', kind: 'learn', tone: 'ink', why: l.spends.length ? t.learn.whySome : t.learn.whyNone, title: t.learn.title, body: t.learn.body, action: { label: t.learn.action, do: { kind: 'open', route: '/add' } } });
-  }
-  if (hasGoal(l.goal) && !goal.left) {
-    cards.push({ id: 'reached', kind: 'reached', about: 'goal', tone: 'saved', fraction: 1, why: t.reached.why, title: t.reached.title(l.goal.name), body: t.reached.body, action: { label: t.reached.action, do: { kind: 'open', route: '/setup?step=4' } } });
-  }
-  const r = toReview(l.spends).find((s) => new Date(s.at) <= now && s.amount >= WORTH_ASKING && s.categoryId === NO_BUDGET && !placeFor(s));
-  if (r && daysSince(new Date(r.at), now) <= REMEMBERED_DAYS) {
-    cards.push({ id: 'review', kind: 'review', about: r.categoryId, tone: 'ink', why: t.review.why, title: t.review.title(r.merchant), body: t.review.body(r.amount, onDate(new Date(r.at), lang)), action: { label: t.review.action, do: { kind: 'open', route: '/add' } } });
+    if (unsure) {
+      cards.push({ id: 'learn', kind: 'learn', tone: 'ink', why: l.spends.length ? t.learn.whySome : t.learn.whyNone, title: t.learn.title, body: t.learn.body, action: { label: t.learn.action, do: { kind: 'open', route: '/add' } } });
+    }
+    if (hasGoal(l.goal) && !goal.left) {
+      cards.push({ id: 'reached', kind: 'reached', about: 'goal', tone: 'saved', fraction: 1, why: t.reached.why, title: t.reached.title(l.goal.name), body: t.reached.body, action: { label: t.reached.action, do: { kind: 'open', route: '/setup?step=4' } } });
+    }
+    const r = toReview(l.spends).find((s) => new Date(s.at) <= now && s.amount >= WORTH_ASKING && s.categoryId === NO_BUDGET && !placeFor(s));
+    if (r && daysSince(new Date(r.at), now) <= REMEMBERED_DAYS) {
+      cards.push({ id: 'review', kind: 'review', about: r.categoryId, tone: 'ink', why: t.review.why, title: t.review.title(r.merchant), body: t.review.body(r.amount, onDate(new Date(r.at), lang)), action: { label: t.review.action, do: { kind: 'open', route: '/add' } } });
+    }
   }
 
   const today = dayKey(theirDay(now));
   const skipped = new Set(l.skips.filter((s) => s.amount > 0 && dayKey(theirDay(new Date(s.at))) === today).map((s) => s.categoryId));
-  return cards
+  const result = cards
     .filter(({ kind, about }) => !about || RULES[kind].asked || !(l.quiet?.includes(about) || (RULES[kind].rests && skipped.has(about))))
     .map((c) => ({ ...c, score: RULES[c.kind].at?.[part] ?? RULES[c.kind].score }))
     .sort((a, b) => b.score - a.score);
+  if (!light) {
+    const entry: CachedNow = {
+      at, categories: l.categories, skips: l.skips, wishes: l.wishes, goal: l.goal, joinedOn: l.joinedOn,
+      profile: l.profile, choices: l.choices, opened: l.opened, forgotten: l.forgotten, quiet: l.quiet,
+      log: l.log, said: l.said, same: l.same, told: l.told, jobs: l.jobs, demo: l.demo, goalElsewhere, result,
+    };
+    const list = nowCardsCache.get(l.spends);
+    if (!list) nowCardsCache.set(l.spends, [entry]);
+    else {
+      if (list.length >= 8) list.shift();
+      list.push(entry);
+    }
+  }
+  return result;
 }
 
 /** It asks for nothing: money they kept, or a payment that has to be made. */

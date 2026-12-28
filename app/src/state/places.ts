@@ -8,7 +8,7 @@ import { countsAsSpent, fromMail, inMonth } from '../core/money.ts';
 import { monthlyLoans } from '../core/repeats.ts';
 import { coach } from '../services/coach.ts';
 import { merchantName } from '../services/types.ts';
-import { now, onRecategorise, sampleRestarted, useStore } from './store.ts';
+import { now, onImportSettle, onRecategorise, sampleRestarted, useStore } from './store.ts';
 
 type Data = {
   /** By `payeeKey`. */
@@ -37,9 +37,13 @@ let month = 0;
 /** After a failure it waits until the app is opened again. */
 let failed = false;
 
+function applyLearned(rows: ReturnType<typeof useStore.getState>['spends'], learned: Data['learned']) {
+  return Object.keys(learned).length ? withLearned(rows, learned) : rows;
+}
+
 function settle() {
   const { spends } = useStore.getState();
-  const rows = monthlyLoans(withLearned(spends, usePlaces.getState().learned));
+  const rows = monthlyLoans(applyLearned(spends, usePlaces.getState().learned));
   if (rows !== spends) useStore.setState({ spends: rows });
 }
 
@@ -79,7 +83,7 @@ export const usePlaces = create<State>()(
           settle();
           placed += found.length;
         }
-        set({ busy: false });
+        if (get().busy) set({ busy: false });
         return placed;
       },
       teach: (merchant, { categoryId, kind }, just) => {
@@ -112,11 +116,26 @@ export const usePlaces = create<State>()(
 );
 
 onRecategorise((s, categoryId) => (isOnePayee(s) ? usePlaces.getState().teach(s.merchant, { categoryId }, s.id) : undefined));
+onImportSettle((rows) => {
+  if (!usePlaces.persist.hasHydrated()) return rows;
+  const learned = usePlaces.getState().learned;
+  const after = applyLearned(rows, learned);
+  return after === rows ? rows : monthlyLoans(after);
+});
 
 /** New payments get what is already known, and AI is asked about the rest. */
+let lastSettledSpends: ReturnType<typeof useStore.getState>['spends'] | undefined;
+let lastSettledLearned: Data['learned'] | undefined;
+
 function arrived() {
   if (!useStore.persist.hasHydrated() || !usePlaces.persist.hasHydrated()) return;
-  settle();
+  const { spends } = useStore.getState();
+  const { learned } = usePlaces.getState();
+  if (spends !== lastSettledSpends || learned !== lastSettledLearned) {
+    settle();
+    lastSettledSpends = useStore.getState().spends;
+    lastSettledLearned = usePlaces.getState().learned;
+  }
   void usePlaces.getState().sort();
 }
 function opened() {

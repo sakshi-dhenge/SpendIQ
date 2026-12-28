@@ -25,6 +25,8 @@ export type MessageLedger = {
   /** The `READER` that read them. */
   readBy?: number;
   importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
+  /** Saves new payments, bank facts and read timestamp in one store update when the store supports it. */
+  importBatch?(s: Spend[], told: Told[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
   /** Keeps what the banks said about balances, limits and card bills. */
   tell(told: Told[]): void;
 };
@@ -156,14 +158,24 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   return keep(current, messages, { payments, settle: (rows) => settle(better ? sortedAgain(better(rows)) : rows) }, now);
 }
 
-function keep(ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[], { payments, settle }: ReturnType<typeof settling>, readAt?: number): number {
-  ledger.tell(messages.flatMap(toldBy));
+function keep(ledger: Pick<MessageLedger, 'tell' | 'importSpends' | 'importBatch'>, messages: Message[], { payments, settle }: ReturnType<typeof settling>, readAt?: number): number {
+  const facts: Told[] = [];
+  const spends: Spend[] = [];
+  for (const m of messages) {
+    // Parse each message once and share the result between `toldBy` and spending extraction.
+    const parsed = paymentFromMessage(m) ?? null;
+    for (const f of toldBy(m, parsed)) facts.push(f);
+    if (parsed && !parsed.moved) spends.push(parsed.spend);
+  }
   // Filter reversals before counting additions. Attach orders and refunds only to the complete ledger.
-  return ledger.importSpends(payments(messages.flatMap((m) => spendFromMessage(m) ?? [])), readAt, settle).added;
+  const incoming = payments(spends);
+  if (ledger.importBatch) return ledger.importBatch(incoming, facts, readAt, settle).added;
+  ledger.tell(facts);
+  return ledger.importSpends(incoming, readAt, settle).added;
 }
 
 /** Adds what emails from banks say. They come a handful at a time, and each is safe to add twice. */
-export const importMail = (ledger: Pick<MessageLedger, 'tell' | 'importSpends'>, messages: Message[]) => keep(ledger, messages, settling(messages, ledger.importSpends));
+export const importMail = (ledger: Pick<MessageLedger, 'tell' | 'importSpends' | 'importBatch'>, messages: Message[]) => keep(ledger, messages, settling(messages, ledger.importSpends));
 
 export type FirstLook = MoneyNoticed & { spends: Spend[] };
 

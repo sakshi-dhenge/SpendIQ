@@ -5,7 +5,7 @@ import * as about from '../core/about.ts';
 import type { Book, Doing, Tell, Want } from '../core/about.ts';
 import { goalForStore, noticedFrom, toldByScreens, type Verdict } from '../core/aboutNotice.ts';
 import { withoutSample, withSample } from '../core/aboutSample.ts';
-import { NO_GOAL } from '../core/money.ts';
+import { dayKey, NO_GOAL } from '../core/money.ts';
 import { now, sampleLeft, sampleRestarted, useStore } from './store.ts';
 
 type About = {
@@ -21,6 +21,18 @@ type About = {
   judge(subject: string, worth: boolean): void;
   /** Works out again what their payments and answers show. */
   refresh(): void;
+};
+
+const sameBook = (a: Book, b: Book) => {
+  if (a.facts.length !== b.facts.length || a.removed.length !== b.removed.length || a.asked.length !== b.asked.length) return false;
+  if (JSON.stringify(a.removed) !== JSON.stringify(b.removed) || JSON.stringify(a.asked) !== JSON.stringify(b.asked)) return false;
+  return a.facts.every((x, i) => {
+    const y = b.facts[i];
+    const sameUntil = x.until === y.until || (!!x.until && !!y.until && dayKey(new Date(x.until)) === dayKey(new Date(y.until)));
+    return sameUntil && x.key === y.key && x.subject === y.subject && x.from === y.from && x.at === y.at &&
+      x.events === y.events && x.outOf === y.outOf && x.sure === y.sure && x.corrected === y.corrected &&
+      JSON.stringify(x.value) === JSON.stringify(y.value);
+  });
 };
 
 /** What the app knows about the person. It is stored on this phone and has no route to the server. */
@@ -70,40 +82,48 @@ export const useAbout = create<About>()(
         const { book, verdicts } = get();
         const removed = [...new Set([...book.removed, ...forgotten.map((t) => `habit:${t}`)])];
         const { payday } = about.read(book, ['payday'], now()).have;
-        set({ book: about.notice({ ...book, removed }, noticedFrom({ spends, skips, categories, verdicts, payday }, now()), now()) });
+        const next = about.notice({ ...book, removed }, noticedFrom({ spends, skips, categories, verdicts, payday }, now()), now());
+        if (!sameBook(book, next)) set({ book: next });
       },
     }),
     {
       name: 'spendiq-about', version: 1, storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ book, verdicts }) => ({ book, verdicts }),
-      onRehydrateStorage: () => (s) => s?.refresh(),
     },
   ),
 );
-
-useStore.subscribe((s, was) => {
-  if (s.spends !== was.spends || s.skips !== was.skips || s.categories !== was.categories || s.forgotten !== was.forgotten || s.demoClock !== was.demoClock) useAbout.getState().refresh();
-  // The number and goal screens write to the main store, so carry their edits over as things the person chose. What was
-  // there before setup finished is sample data, never something they told us.
-  if (s.ready && !s.demo && was.ready && !was.demo && (s.goal !== was.goal || s.profile !== was.profile))
-    useAbout.setState((a) => ({ book: about.tell(a.book, toldByScreens(s, was, a.book), 'chose', now()) }));
-});
 
 /** The sample month comes with made-up answers. Everything said or asked in it goes when it ends. */
 function settle(left = false) {
   if (!useStore.persist.hasHydrated() || !useAbout.persist.hasHydrated()) return;
   const { ready, demo, profile } = useStore.getState();
-  const { book, verdicts } = left ? { book: about.emptyBook, verdicts: [] } : useAbout.getState();
+  const prev = useAbout.getState();
+  const base = left ? { book: about.emptyBook, verdicts: [] } : { book: prev.book, verdicts: prev.verdicts };
   // The first run is kept only once it is finished, so until then there is nothing about this person.
-  useAbout.setState(!ready ? { book: about.emptyBook, verdicts: [] } : demo ? withSample({ book, verdicts }, profile.lang) : withoutSample({ book, verdicts }));
+  const next = !ready ? { book: about.emptyBook, verdicts: [] } : demo ? withSample(base, profile.lang) : withoutSample(base);
+  if (!sameBook(prev.book, next.book) || JSON.stringify(next.verdicts) !== JSON.stringify(prev.verdicts)) {
+    useAbout.setState(next);
+  }
   useAbout.getState().refresh();
 }
 useStore.persist.onFinishHydration(() => settle());
 useAbout.persist.onFinishHydration(() => settle());
 settle();
-useStore.subscribe((a, b) => {
-  const left = sampleLeft(a, b) || sampleRestarted(a, b);
-  if (left || a.demo !== b.demo || a.ready !== b.ready || (a.demo && a.profile.lang !== b.profile.lang)) settle(left);
+useStore.subscribe((s, was) => {
+  const left = sampleLeft(s, was) || sampleRestarted(s, was);
+  if (left || s.demo !== was.demo || s.ready !== was.ready || (s.demo && s.profile.lang !== was.profile.lang)) {
+    settle(left);
+    return;
+  }
+  if (s.spends !== was.spends || s.skips !== was.skips || s.categories !== was.categories || s.forgotten !== was.forgotten || s.demoClock !== was.demoClock) {
+    useAbout.getState().refresh();
+  }
+  // The number and goal screens write to the main store, so carry their edits over as things the person chose. What was
+  // there before setup finished is sample data, never something they told us.
+  if (s.ready && !s.demo && was.ready && !was.demo && (s.goal !== was.goal || s.profile !== was.profile)) {
+    const told = toldByScreens(s, was, useAbout.getState().book);
+    if (told.length) useAbout.setState((a) => ({ book: about.tell(a.book, told, 'chose', now()) }));
+  }
 });
 
 /** What a feature calls: the facts it needs, what is missing, and the one question worth asking now. */

@@ -44,14 +44,14 @@ function dueIn(line: string): string | undefined {
 }
 
 /** The numbers one message tells about an account or a card. The message itself is never kept. */
-export function toldBy(message: Message): Fact[] {
-  return numbersIn(message).map((t) => {
+export function toldBy(message: Message, parsed?: ReturnType<typeof paymentFromMessage> | null): Fact[] {
+  return numbersIn(message, parsed).map((t) => {
     const ref = movement(t) && refIn(message.text);
     return { ...t, ...(ref && { ref }), ...(byMail(message.from) && { via: 'mail' as const }) };
   });
 }
 
-function numbersIn(message: Message): Told[] {
+function numbersIn(message: Message, parsed?: ReturnType<typeof paymentFromMessage> | null): Told[] {
   const { from, text, at } = message;
   if (!bankFrom(from)) return [];
   const account = accountIn(from, text)!;
@@ -79,7 +79,7 @@ function numbersIn(message: Message): Told[] {
     if (balance) return [{ kind: 'balance', account, at: time, amount: whole(balance[1]) * (balance[2] ? -1 : 1) }];
   }
   // Without a balance, what moved still changes the last one told. A payment is already in the ledger.
-  const out = paymentFromMessage(message);
+  const out = parsed !== undefined ? (parsed ?? undefined) : paymentFromMessage(message);
   if (out) return out.moved ? [{ kind: out.moved === 'card bill' ? 'bill paid' : 'out', account, at: time, amount: out.spend.amount }] : [];
   const came = NOT_IN.test(line) ? null : CAME_IN.exec(line);
   return came ? [{ kind: 'in', account, at: time, amount: whole(came[1] ?? came[2]) }] : [];
@@ -150,41 +150,91 @@ const QUIET_DAYS = 45;
 
 /** A message without the card's digits is about the only card of that bank. With two of them it could be either, so it is left. */
 function withDigits(told: Told[], spends: Spend[]): [Told[], Spend[]] {
-  const all = [...new Set([...told, ...spends].flatMap((r) => r.account ?? []))];
-  const known = new Map(all.filter((a) => a.endsWith(' card')).flatMap((a) => {
-    const own = all.filter((x) => / \d\d$/.test(x) && bankOf(x) === bankOf(a));
-    return own.length === 1 ? [[a, own[0]] as const] : [];
-  }));
+  const all = new Set<string>();
+  for (const r of told) if (r.account) all.add(r.account);
+  for (const s of spends) if (s.account) all.add(s.account);
+  const known = new Map<string, string>();
+  for (const a of all) {
+    if (!a.endsWith(' card')) continue;
+    const bank = bankOf(a);
+    let match: string | undefined;
+    let count = 0;
+    for (const x of all) {
+      if (/ \d\d$/.test(x) && bankOf(x) === bank) {
+        match = x;
+        if (++count > 1) break;
+      }
+    }
+    if (count === 1 && match) known.set(a, match);
+  }
   if (!known.size) return [told, spends];
   const named = <R extends { account?: string }>(r: R): R => (r.account && known.has(r.account) ? { ...r, account: known.get(r.account)! } : r);
   return [remember([], told.map(named)), spends.map(named)];
 }
 
-export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): AccountsNow {
+type ParsedSpend = { s: Spend; ts: number; ym: string; paid: number; kept: number; card: boolean };
+type PreparedAccounts = { told: Told[]; rows: ParsedSpend[]; results: Map<number, AccountsNow> };
+const accountsCache = new WeakMap<Spend[], { allTold: Told[]; prep: PreparedAccounts }>();
+
+function prepareAccounts(allTold: Told[], allSpends: Spend[]): PreparedAccounts {
+  const cached = accountsCache.get(allSpends);
+  if (cached && cached.allTold === allTold) return cached.prep;
   const [told, spends] = withDigits(allTold, allSpends);
+  const rows: ParsedSpend[] = [];
+  for (const s of spends) {
+    if (s.source === 'plan' || s.source === 'upi_lite') continue;
+    const d = new Date(s.at);
+    const ym = `${d.getFullYear()}-${two(d.getMonth() + 1)}`;
+    rows.push({ s, ts: d.getTime(), ym, paid: paidOf(s), kept: keptOf(s), card: !!s.account && isCard(s.account) });
+  }
+  const prep: PreparedAccounts = { told, rows, results: new Map() };
+  accountsCache.set(allSpends, { allTold, prep });
+  return prep;
+}
+
+export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): AccountsNow {
+  const prep = prepareAccounts(allTold, allSpends);
+  const nowMs = now.getTime();
+  const hit = prep.results.get(nowMs);
+  if (hit) return hit;
+
+  const { told, rows } = prep;
   const today = dayKey(now);
-  const left = spends.filter((s) => s.source !== 'plan' && s.source !== 'upi_lite' && Date.parse(s.at) <= now.getTime());
+  const thisYm = today.slice(0, 7);
+  const left = rows.filter((r) => r.ts <= nowMs);
   const balances = told.filter((r) => r.kind === 'balance');
   // Something bought with no account named, such as by voice, comes out of the one that spoke last.
   const main = latest(balances, 'balance')?.account;
   const banks = balances.map((b): BankNow => {
-    const moves = told.filter((r) => r.account === b.account && r.at > b.at);
+    const bTs = Date.parse(b.at);
+    let moved = 0;
+    for (const r of told) {
+      if (r.account !== b.account || r.at <= b.at) continue;
+      if (r.kind === 'in') moved += r.amount;
+      else if (r.kind === 'out' || r.kind === 'bill paid') moved -= r.amount;
+    }
     // All that left. A refund comes back as its own message, so it is counted there.
-    const spent = left.filter((s) => after(s.at, b.at) && (s.account ?? main) === b.account).map((s) => ({ amount: paidOf(s) }));
-    const moved = sum(moves.filter((r) => r.kind === 'in')) - sum(moves.filter((r) => r.kind === 'out' || r.kind === 'bill paid')) - sum(spent);
+    for (const r of left) {
+      if (r.ts > bTs && (r.s.account ?? main) === b.account) moved -= r.paid;
+    }
     return { account: b.account, amount: b.amount + moved, at: b.at, worked: moved !== 0 };
   }).sort((a, b) => b.at.localeCompare(a.at));
-  const cardNames = [...new Set([...told.filter((r) => isCard(r.account)).map((r) => r.account), ...left.flatMap((s) => (s.account && isCard(s.account) && dayKey(new Date(s.at)).slice(0, 7) === today.slice(0, 7) ? [s.account] : []))])];
+  const cardSet = new Set<string>();
+  for (const r of told) if (isCard(r.account)) cardSet.add(r.account);
+  for (const r of left) if (r.card && r.ym === thisYm) cardSet.add(r.s.account!);
+  const cardNames = [...cardSet];
   /** One payment from the bank settles one bill, even when two cards ask for the same sum. */
   const used = new Set<Told>();
   const cards = cardNames.map((account): CardNow => {
-    const rows = told.filter((r) => r.account === account);
-    const bill = newestBill(rows);
+    const acctRows = told.filter((r) => r.account === account);
+    const bill = newestBill(acctRows);
     // Without a bill to start from, what was bought this month is all we can stand behind.
-    const start = bill?.at ?? `${today.slice(0, 7)}-01T00:00:00`;
-    const bought = left.filter((s) => s.account === account && after(s.at, start)).sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
-    const since = sum(bought.map((s) => ({ amount: keptOf(s) })));
-    const byCard = sum(rows.filter((r) => r.kind === 'paid' && r.at > start));
+    const start = bill?.at ?? `${thisYm}-01T00:00:00`;
+    const startTs = Date.parse(start);
+    const boughtRows = left.filter((r) => r.s.account === account && r.ts > startTs).sort((x, y) => y.ts - x.ts);
+    const bought = boughtRows.map((r) => r.s);
+    const since = boughtRows.reduce((n, r) => n + r.kept, 0);
+    const byCard = sum(acctRows.filter((r) => r.kind === 'paid' && r.at > start));
     // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
     const from = bill && told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1);
     if (from) used.add(from);
@@ -193,13 +243,21 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const old = !!bill?.due && Date.parse(today) - Date.parse(bill.due) > FORGET_BILL * DAY;
     const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;
     const extra = Math.max(0, paid - (bill?.amount ?? 0));
-    const limit = latest(rows, 'limit');
+    const limit = latest(acctRows, 'limit');
     return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && { limit: limit.amount }) };
   }).filter((k) => k.owed > 0 || k.limit !== undefined);
-  const recent = now.getTime() - QUIET_DAYS * DAY;
-  const quiet = [...new Set(left.flatMap((s) => (s.account && !isCard(s.account) && Date.parse(s.at) >= recent ? [s.account] : [])))].filter((a) => !banks.some((b) => b.account === a));
+  const recent = nowMs - QUIET_DAYS * DAY;
+  const bankNames = new Set(banks.map((b) => b.account));
+  const quietSet = new Set<string>();
+  for (const r of left) {
+    if (r.s.account && !r.card && r.ts >= recent && !bankNames.has(r.s.account)) quietSet.add(r.s.account);
+  }
+  const quiet = [...quietSet];
   const next = cards.flatMap((k) => k.bill ?? []).sort((a, b) => a.due.localeCompare(b.due))[0];
-  return { banks, quiet, cards, ...(banks.length && { inBank: sum(banks) }), onCards: cards.reduce((n, k) => n + k.owed, 0), ...(next && { next }) };
+  const result: AccountsNow = { banks, quiet, cards, ...(banks.length && { inBank: sum(banks) }), onCards: cards.reduce((n, k) => n + k.owed, 0), ...(next && { next }) };
+  if (prep.results.size >= 16) prep.results.clear();
+  prep.results.set(nowMs, result);
+  return result;
 }
 
 export type Free = { bank: number; card: number; /** Renewals and bills still to come this month. */ coming: number; budgets: number; /** Already saved for the goal, and still in this bank. */ goal: number; /** Below 0 when the month doesn't fit. */ free: number };

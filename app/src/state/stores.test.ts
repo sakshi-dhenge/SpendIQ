@@ -6,17 +6,21 @@ import type { Intent } from '../core/types.ts';
 // The stores are the real ones. Only the phone under them is replaced.
 const PHONE: Record<string, string> = {
   'react-native': 'export const AppState = { addEventListener: (_, fn) => { (globalThis.woken ??= []).push(fn); return { remove() {} }; } };',
-  '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
+  '@react-native-async-storage/async-storage': 'const m = new Map(); globalThis.writes = Object.create(null); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => { globalThis.writes[k] = (globalThis.writes[k] ?? 0) + 1; m.set(k, v); }, removeItem: async (k) => void m.delete(k) };',
 };
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
 const { undoable, useStore } = await import('./store.ts');
 const { useAbout } = await import('./about.ts');
 const { useQuestion } = await import('./question.ts');
 const { useJobs } = await import('./jobs.ts');
-const { useDid } = await import('./did.ts');
+const { useDid, world } = await import('./did.ts');
 const { importMessages } = await import('../core/messageImport.ts');
 const { makeRoom } = await import('../core/plan.ts');
-const { categoryState, goalState, todayState } = await import('../core/money.ts');
+const { categoryState, countable, cumulative, goalState, todayState } = await import('../core/money.ts');
+const { accountsNow } = await import('../core/accounts.ts');
+const { moneyNow } = await import('../core/moneyNow.ts');
+const { nowCards } = await import('../brain/now.ts');
+const { insightsOf } = await import('../brain/insights/index.ts');
 const stores = [useStore, useAbout, useQuestion, useJobs, useDid];
 while (!stores.every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 
@@ -280,4 +284,55 @@ test('a refund and the thing bought reach a payment already in the ledger, and o
   const undo = undoable(() => s().importSpends([], undefined, () => before));
   undo();
   assert.deepEqual(s().spends, after);
+});
+
+test('one import writes the store once, and unchanged facts write nothing', async () => {
+  const writes = (globalThis as unknown as { writes: Record<string, number> }).writes;
+  const reset = () => { for (const k of Object.keys(writes)) delete writes[k]; };
+  realPerson();
+  s().setReadMessages(true);
+  const at = Date.now() - 60_000;
+  reset();
+  await importMessages(useStore.getState, async () => [
+    { rowId: 'r1', from: 'VM-HDFCBK-S', at, text: 'Rs.420.00 debited from a/c **4321 to SWIGGY via UPI Ref 612345678901. Avl Bal Rs.52,400.00' },
+  ]);
+  assert.equal(writes.spendiq, 1, 'payments, bank balance and checkpoint are saved in one write');
+  reset();
+  s().tell([{ kind: 'balance', account: 'HDFC', at: new Date(at).toISOString().slice(0, 19), amount: 52400 }]);
+  about().refresh();
+  assert.equal(writes.spendiq ?? 0, 0, 'identical bank fact skips writing the ledger');
+  assert.equal(writes['spendiq-about'] ?? 0, 0, 'unchanged noticed habits skip writing about');
+});
+
+test('remembered sums reflect a new payment, a changed budget, and a new day at once', () => {
+  const t1 = new Date(s().demoClock);
+  const w1 = world();
+  assert.equal(world(), w1, 'world() keeps the same reference when nothing changed');
+  const cards1 = nowCards(w1, t1);
+  assert.equal(nowCards({ ...w1 }, t1), cards1, 'nowCards shares its result across fresh Ledger wrappers');
+  const ins1 = insightsOf(w1, t1);
+  assert.equal(insightsOf({ ...w1 }, t1), ins1, 'insightsOf shares its result across fresh Ledger wrappers');
+  const food = () => s().categories.find((c) => c.id === 'food')!;
+  const beforeCum = cumulative(s().categories, s().spends, t1).at(-1)!;
+  const beforeCount = countable(s().spends, t1).length;
+  const beforeBank = accountsNow(s().told, s().spends, t1).inBank!;
+
+  // Adding a payment immediately invalidates world(), cumulative, countable, accountsNow, moneyNow and nowCards.
+  s().buy({ item: 'Biryani', amount: 500, categoryId: 'food', heard: '' });
+  const w2 = world();
+  assert.notEqual(w2, w1);
+  assert.equal(cumulative(s().categories, s().spends, t1).at(-1), beforeCum + 500);
+  assert.equal(countable(s().spends, t1).length, beforeCount + 1);
+  assert.equal(accountsNow(s().told, s().spends, t1).inBank, beforeBank - 500);
+  assert.notEqual(nowCards(w2, t1), cards1);
+
+  // Changing a budget limit immediately shows in moneyNow and categoryState.
+  const freeBefore = moneyNow(s(), t1).free!.free;
+  s().resize(food().id, 1000);
+  assert.equal(moneyNow(s(), t1).free!.free, freeBefore - 1000);
+
+  // Moving to the next month immediately shows empty month totals.
+  const nextMonth = new Date(t1.getFullYear(), t1.getMonth() + 1, 2, 10, 0);
+  assert.equal(countable(s().spends, nextMonth).length, 0);
+  assert.equal(cumulative(s().categories, s().spends, nextMonth).at(-1), 0);
 });

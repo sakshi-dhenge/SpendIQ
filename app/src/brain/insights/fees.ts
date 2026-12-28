@@ -1,6 +1,6 @@
 import { dayKey } from '../../core/money.ts';
 import { paidOf } from '../../core/share.ts';
-import { DAY, ids } from './look.ts';
+import { ids, recentAll } from './look.ts';
 import type { Rule } from './types.ts';
 
 const DAYS = 30;
@@ -11,7 +11,7 @@ const FEE = /\b(?:bank (?:fees?|charges?)|late (?:payment )?(?:fees?|charges?)|o
 export const fees: Rule = {
   kind: 'fees',
   look(l, now) {
-    const rows = l.spends.filter((s) => { const age = +now - Date.parse(s.at); return s.source !== 'plan' && s.amount > 0 && age >= 0 && age <= DAYS * DAY && FEE.test(s.merchant); });
+    const rows = recentAll(l.spends, now, DAYS).flatMap(({ s }) => (s.source !== 'plan' && s.amount > 0 && FEE.test(s.merchant) ? [s] : []));
     if (!rows.length) return [];
     const top = rows.reduce((a, b) => (paidOf(b) > paidOf(a) ? b : a));
     const on = dayKey(new Date(top.at));

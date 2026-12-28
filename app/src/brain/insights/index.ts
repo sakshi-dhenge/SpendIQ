@@ -27,12 +27,47 @@ export const cantWait = (x: Insight) => CANT_WAIT.some((r) => r.kind === x.kind)
 /** Two rules can see one thing: many food orders, and more spent on food. */
 const sameThing = (a: Insight, b: Insight) => !!a.about && a.about === b.about && a.proof.some((id) => b.proof.includes(id));
 
+type CachedInsights = {
+  at: number;
+  categories: Ledger['categories'];
+  skips: Ledger['skips'];
+  goal: Ledger['goal'];
+  joinedOn: Ledger['joinedOn'];
+  profile: Ledger['profile'];
+  told: Ledger['told'];
+  choices: Ledger['choices'];
+  quiet: Ledger['quiet'];
+  goalElsewhere: boolean;
+  result: Insight[];
+};
+const insightsCache = new WeakMap<Ledger['spends'], CachedInsights[]>();
+
 /** Every true and useful thing in their own payments, the most urgent first and then what saves most. */
 export function insightsOf(l: Ledger, now: Date): Insight[] {
+  const at = +now;
+  const goalElsewhere = !!(l as { goalElsewhere?: boolean }).goalElsewhere;
+  const list = insightsCache.get(l.spends);
+  const hit = list?.find((c) =>
+    c.at === at && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
+    c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told &&
+    c.choices === l.choices && c.quiet === l.quiet && c.goalElsewhere === goalElsewhere);
+  if (hit) return hit.result;
+
   const look = (rules: Rule[]) => rules.flatMap((r) => r.look(l, now));
   // `sort` keeps the order of what is equal.
   const all = [...look(CANT_WAIT), ...look(CAN_WAIT).sort((a, b) => (b.saves ?? 0) - (a.saves ?? 0))];
   // Some are about nothing with a name of its own, so the id or the kind can be silenced too.
   const heard = all.filter((x) => ![x.about, x.id, x.kind].some((k) => k && l.quiet?.includes(k)));
-  return heard.filter((x, i) => !heard.slice(0, i).some((y) => sameThing(x, y)));
+  const result = heard.filter((x, i) => !heard.slice(0, i).some((y) => sameThing(x, y)));
+
+  const entry: CachedInsights = {
+    at, categories: l.categories, skips: l.skips, goal: l.goal, joinedOn: l.joinedOn,
+    profile: l.profile, told: l.told, choices: l.choices, quiet: l.quiet, goalElsewhere, result,
+  };
+  if (!list) insightsCache.set(l.spends, [entry]);
+  else {
+    if (list.length >= 8) list.shift();
+    list.push(entry);
+  }
+  return result;
 }

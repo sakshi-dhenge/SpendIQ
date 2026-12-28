@@ -1,9 +1,10 @@
 import { cantWait, insightsOf } from '../brain/insights/index.ts';
-import { habitsOn, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
+import { habitsOn, leavingTomorrow, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { fits, leftFor, pricesOf } from '../core/jobs.ts';
-import { categoryState, coverFor, dayKey } from '../core/money.ts';
+import { categoryState, coverFor, dayKey, hasGoal } from '../core/money.ts';
+import { mustPay, standing, upcoming } from '../core/repeats.ts';
 import { accountCopy } from '../i18n/accounts.ts';
 import { insightWords } from '../i18n/insights.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
@@ -96,24 +97,29 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const { lang } = l.profile;
   const t = nudgeCopy(lang);
   const words = (id: string) => categoryWords(lang, l.categories.find((c) => c.id === id)!);
-  const card = (when: Date, is: (k: NowCard) => boolean) => nowCards(l, when).find(is);
+  const card = (when: Date, is: (k: NowCard) => boolean) => nowCards(l, when, true).find(is);
   const out: (Nudge & { rank: number })[] = [];
 
   const ten = at(day, 10);
-  const sweep = card(ten, (k) => k.kind === 'sweep');
+  const sweep = ten.getDate() <= 5 && hasGoal(l.goal) && !l.quiet?.includes('goal') ? card(ten, (k) => k.kind === 'sweep') : undefined;
   if (sweep) out.push({ rank: 0, ...nudge(`month-${sweep.id}`, ten, '/', t.month(monthName(addDays(ten, -ten.getDate()), lang), l.goal.name)) });
 
   // Late enough to be on the phone, early enough to stop tomorrow's charge.
   const four = at(day, 16);
-  const debit = card(four, (k) => k.kind === 'debit' && !!k.charge)?.charge?.due;
+  const asked = upcoming(l.spends, four).some((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
+  const next = asked ? undefined : leavingTomorrow(l, four)[0];
+  const debit = next && !mustPay(next, l.profile.rent) ? next : undefined;
   if (debit) out.push({ rank: 1, ...nudge(`debit-${debit.merchant}-${dayKey(debit.on)}`, four, '/repeats', t.debit(debit.merchant, debit.amount)) });
 
   // A budget comes up only just ahead of a habit of theirs.
   for (const { about, ahead } of habitsOn(l, at(day, 12))) {
-    const k = ahead && card(ahead, (x) => x.about === about && (x.kind === 'over' || x.kind === 'risk_hour'));
-    if (!k) continue;
-    const c = l.categories.find((x) => x.id === about)!;
+    if (!ahead || l.quiet?.includes(about)) continue;
+    const c = l.categories.find((x) => x.id === about);
+    if (!c) continue;
     const s = categoryState(c, l.spends, ahead);
+    if (s.tone === 'ok') continue;
+    const k = card(ahead, (x) => x.about === about && (x.kind === 'over' || x.kind === 'risk_hour'));
+    if (!k) continue;
     const cover = coverFor(about, l.categories, l.spends, ahead);
     const line = cover ? t.over(words(about), cover.amount, words(cover.from.id)) : s.left > 0 ? t.tight(words(about), s.left) : t.used(words(about));
     out.push({ rank: 2, ...nudge(`budget-${about}`, ahead, cover ? '/' : `/moment?categoryId=${encodeURIComponent(about)}`, line) });

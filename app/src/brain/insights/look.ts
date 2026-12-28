@@ -17,28 +17,73 @@ export const nameOf = (s: Spend) => placeFor(s)?.name ?? s.merchant;
 /** A payee the bank left out can't be named in a sentence. */
 export const named = (s: Spend) => nameOf(s) !== 'Unknown payee';
 
-const money = new WeakMap<Ledger, { at: number; is: ReturnType<typeof moneyNow> }>();
+const EMPTY_TOLD: NonNullable<Ledger['told']> = [];
+
 /** The banks, the cards and what is free, worked out once for the rules that need them. */
 export function moneyOf(l: Ledger, now: Date) {
-  const known = money.get(l);
-  if (known?.at === +now) return known.is;
-  const is = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
-  money.set(l, { at: +now, is });
-  return is;
+  return moneyNow({ ...l, told: l.told ?? EMPTY_TOLD }, now, l.choices);
 }
 
-const read = new WeakMap<Payment[], Map<number, Payment[]>>();
+type Timed = { s: Payment; ts: number };
+type SpendMonths = { byMonth: Map<number, Timed[]>; allByMonth: Map<number, Timed[]>; refunded: Payment[]; byDay: Map<number, Payment[]> };
+const spendMonths = new WeakMap<Payment[], SpendMonths>();
+
+function monthsOf(spends: Payment[]): SpendMonths {
+  let entry = spendMonths.get(spends);
+  if (entry) return entry;
+  const byMonth = new Map<number, Timed[]>();
+  const allByMonth = new Map<number, Timed[]>();
+  const refunded: Payment[] = [];
+  for (const s of spends) {
+    if (s.refunded) refunded.push(s);
+    const d = new Date(s.at);
+    const key = d.getFullYear() * 12 + d.getMonth();
+    const item: Timed = { s, ts: d.getTime() };
+    let all = allByMonth.get(key);
+    if (!all) allByMonth.set(key, (all = []));
+    all.push(item);
+    if (!countsAsSpent(s)) continue;
+    let list = byMonth.get(key);
+    if (!list) byMonth.set(key, (list = []));
+    list.push(item);
+  }
+  entry = { byMonth, allByMonth, refunded, byDay: new Map() };
+  spendMonths.set(spends, entry);
+  return entry;
+}
+
+/** All payments in the last `days` up to `now` (including non-budgeted rows), without scanning older months. */
+export function recentAll(spends: Payment[], now: Date, days: number): Timed[] {
+  const { allByMonth } = monthsOf(spends);
+  const to = +now;
+  const from = to - days * DAY;
+  const start = new Date(from);
+  const firstKey = start.getFullYear() * 12 + start.getMonth();
+  const lastKey = now.getFullYear() * 12 + now.getMonth();
+  const out: Timed[] = [];
+  for (let k = firstKey; k <= lastKey; k++) {
+    const bucket = allByMonth.get(k);
+    if (!bucket) continue;
+    for (const item of bucket) {
+      if (item.ts >= from && item.ts <= to) out.push(item);
+    }
+  }
+  return out;
+}
+
+/** Payments that have a refund attached, pre-indexed once per spends array. */
+export const refundedOf = (spends: Payment[]): Payment[] => monthsOf(spends).refunded;
+
 /** What counted as spent in the month of `day`, up to that moment. Remembered, because half the rules start from it. */
 function spentBy({ spends }: Ledger, day: Date): Payment[] {
-  let days = read.get(spends);
-  if (!days) read.set(spends, (days = new Map()));
-  let rows = days.get(+day);
+  const entry = monthsOf(spends);
+  const key = +day;
+  let rows = entry.byDay.get(key);
   if (!rows) {
-    const [from, to] = [+new Date(day.getFullYear(), day.getMonth(), 1), +day];
-    rows = spends.filter((s) => { const at = Date.parse(s.at); return at >= from && at <= to && countsAsSpent(s); });
-    // The clock moves on, and only this look at the ledger needs them.
-    if (days.size > 6) days.clear();
-    days.set(+day, rows);
+    const bucket = entry.byMonth.get(day.getFullYear() * 12 + day.getMonth());
+    rows = bucket ? bucket.filter((x) => x.ts <= key).map((x) => x.s) : [];
+    if (entry.byDay.size >= 32) entry.byDay.clear();
+    entry.byDay.set(key, rows);
   }
   return rows;
 }
@@ -56,19 +101,56 @@ export function byThisDay(l: Ledger, now: Date, monthsAgo: number): Payment[] | 
   const [y, m] = [now.getFullYear(), now.getMonth() - monthsAgo];
   const end = new Date(y, m + 1, 0, 23, 59, 59);
   const all = spentBy(l, end);
+  if (all.length < ENOUGH_DAYS) return undefined;
   const days = new Set(all.map((s) => new Date(s.at).getDate()));
   if (days.size < ENOUGH_DAYS || Math.min(...days) > STARTS_BY) return undefined;
-  const until = new Date(y, m, Math.min(now.getDate(), end.getDate()), 23, 59, 59);
-  return all.filter((s) => Date.parse(s.at) <= +until);
+  const until = +new Date(y, m, Math.min(now.getDate(), end.getDate()), 23, 59, 59);
+  return all.filter((s) => Date.parse(s.at) <= until);
 }
 
 /** They already do less of it than last month by this day, so there is nothing to suggest. */
 export const easing = (l: Ledger, now: Date, is: (s: Spend) => boolean, count: number) => (byThisDay(l, now, 1)?.filter(is).length ?? 0) > count;
 
+type ChargeIndex = { byService: Map<NonNullable<Upcoming['service']>, Spend[]>; byPlain: Map<string, Spend[]> };
+const chargeIndex = new WeakMap<Spend[], ChargeIndex>();
+
+function chargesIndexOf(spends: Spend[]): ChargeIndex {
+  let idx = chargeIndex.get(spends);
+  if (idx) return idx;
+  const byService = new Map<NonNullable<Upcoming['service']>, { s: Spend; ts: number }[]>();
+  const byPlain = new Map<string, { s: Spend; ts: number }[]>();
+  for (const s of spends) {
+    if (s.source === 'plan' || s.amount <= 0) continue;
+    const item = { s: asPaid(s), ts: Date.parse(s.at) };
+    const svc = serviceFor(s.merchant);
+    if (svc) {
+      let list = byService.get(svc);
+      if (!list) byService.set(svc, (list = []));
+      list.push(item);
+    }
+    const key = plain(s.merchant);
+    let list = byPlain.get(key);
+    if (!list) byPlain.set(key, (list = []));
+    list.push(item);
+  }
+  const sortAll = <K>(m: Map<K, { s: Spend; ts: number }[]>) => {
+    const out = new Map<K, Spend[]>();
+    for (const [k, xs] of m) {
+      xs.sort((a, b) => a.ts - b.ts);
+      out.set(k, xs.map((x) => x.s));
+    }
+    return out;
+  };
+  idx = { byService: sortAll(byService), byPlain: sortAll(byPlain) };
+  chargeIndex.set(spends, idx);
+  return idx;
+}
+
 /** The payments a repeat charge has made, oldest first, each as the whole sum that left. */
-export const chargesOf = (u: Upcoming, spends: Spend[]): Spend[] =>
-  spends.filter((s) => s.source !== 'plan' && s.amount > 0 && (u.service ? serviceFor(s.merchant) === u.service : plain(s.merchant) === plain(u.merchant)))
-    .map(asPaid).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+export const chargesOf = (u: Upcoming, spends: Spend[]): Spend[] => {
+  const idx = chargesIndexOf(spends);
+  return (u.service ? idx.byService.get(u.service) : idx.byPlain.get(plain(u.merchant))) ?? [];
+};
 
 export const planName = (u: Upcoming) => { const at = placeOf(u.merchant); return at?.sure ? at.name : u.merchant; };
 /** Something they signed up for and can stop. A person paid the same sum each month, or a bill, is not. */

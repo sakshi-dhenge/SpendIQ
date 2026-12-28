@@ -14,10 +14,15 @@ const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.len
 export function usualDay(spends: Spend[], now: Date): number {
   const from = now.getTime() - DAYS * 864e5;
   const days = new Map<string, number>();
-  for (const s of spends) {
-    const at = new Date(s.at);
-    if (!countsAsSpent(s) || at > now || (at.getTime() < from && !inMonth(s.at, now))) continue;
-    days.set(dayKey(at), (days.get(dayKey(at)) ?? 0) + s.amount);
+  // 35 days back spans at most two earlier calendar months (e.g. March 1 -> January 25).
+  for (let back = 0; back <= 2; back++) {
+    const ref = back ? new Date(now.getFullYear(), now.getMonth() - back, 1) : now;
+    for (const s of countable(spends, ref)) {
+      if (!countsAsSpent(s)) continue;
+      const at = new Date(s.at);
+      if (at > now || (at.getTime() < from && back > 0)) continue;
+      days.set(dayKey(at), (days.get(dayKey(at)) ?? 0) + s.amount);
+    }
   }
   return middle([...days.values()].filter((n) => n > 0));
 }
