@@ -70,7 +70,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean; told?: Told[]; goalElsewhere?: boolean };
 
 /** From the first moment of a period to the first moment after it. Weeks start on Monday. */
-function range(p: Period, span: Span | undefined, now: Date): [Date, Date] {
+export function range(p: Period, span: Span | undefined, now: Date): [Date, Date] {
   if (span) { const to = new Date(`${span.to}T00:00:00`); return [new Date(`${span.from}T00:00:00`), new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1)]; }
   const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
   const monday = d - ((now.getDay() + 6) % 7);

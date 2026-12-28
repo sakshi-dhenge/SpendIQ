@@ -1,5 +1,6 @@
 import type { Answered } from '../core/aboutAnswer.ts';
 import type { Answer, Sheet } from '../brain/forAI.ts';
+import type { Screen } from '../core/screen.ts';
 import type { AskRoute } from '../core/ask.ts';
 import { placeOf, type Kind } from '../core/merchants.ts';
 import type { ShopEvent, ShopFacts, ShopJob, ShopResult } from '../core/shopping.ts';
@@ -37,18 +38,26 @@ export const samplePlaces = (names: string[]) => examples.filter((p) => names.in
 /** What to look up: their words, or a job the app already understood. */
 export type ShopAsk = { kind: 'text'; text: string } | { kind: 'job'; job: ShopJob };
 
-export type Asked = { heard: string; route: AskRoute; more?: AskRoute[] };
+export type Listening = {
+  ready(): void;
+  words(text: string, final: boolean): void;
+  closed(complete: boolean): void;
+};
+
+export type Asked = { heard: string; screen?: Screen; route: AskRoute; more?: AskRoute[] };
 
 /**
- * Everything that needs a model. Budgets, balances and goals never go through here: the server receives what the user said
- * or uploaded, with permission unplaced merchant names, and for tips a sheet without names, rupees or dates.
+ * The server receives their words or upload, budget hints and the previous question's screen, never the ledger.
+ * With permission it receives unplaced merchant names, and for tips a sheet without names, rupees or dates.
  */
 export interface Coach {
   readonly mode: 'mock' | 'live';
   /** "Biryani, paanch sau" → item, amount, category. amount is 0 when none was said. */
   understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Intent>;
   /** Decides what was asked, up to three things in one go. The app answers from its own ledger. */
-  route(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Asked>;
+  route(said: Said, lang: Lang, categories: CategoryHint[], last?: Screen): Promise<Asked>;
+  /** After ready, send 16 kHz mono PCM16. End drains the last words. Cancel discards them. */
+  listen?(lang: Lang, events: Listening): { send(pcm: ArrayBuffer): void; end(): void; cancel(): void };
   /** Reads what they said to a setup question. The app checks it and works out the dates. */
   answer(said: Said, lang: Lang, asked: 'goal' | 'money'): Promise<Answered>;
   /** Names only, never an amount, a date or a person. A name it can't tell is left out. */

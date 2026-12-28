@@ -90,3 +90,51 @@ test('liveCoach reuses recent text route, understand, shop and speak replies and
   assert.equal(calls.filter((x) => x.url.endsWith('/v1/speak')).length, 1);
   assert.deepEqual((globalThis as unknown as { __played: number[] }).__played, [4, 4]);
 });
+
+test('a follow-up sends just the previous screen and budget hints, and caches by context', async () => {
+  const c = liveCoach('https://example.test');
+  calls.length = 0;
+  const said = { kind: 'text' as const, text: 'And yesterday?' };
+  const budgets = [{ ...cats[0], limit: 5000 }];
+  const last = { looks: [{ as: 'total' as const, of: { period: 'this_week' as const, budget: 'food' } }] };
+  await c.route(said, 'en-IN', budgets, last);
+  await c.route(said, 'en-IN', budgets, last);
+  await c.route(said, 'en-IN', budgets, { looks: [{ as: 'total', of: { period: 'this_month' } }] });
+  await c.route(said, 'en-IN', budgets);
+  assert.equal(calls.length, 3);
+  const form = calls[0].body as FormData;
+  assert.equal(form.get('last'), JSON.stringify(last));
+  assert.equal(form.get('categories'), JSON.stringify(cats));
+  assert.equal((calls[2].body as FormData).has('last'), false);
+});
+
+test('live listening forwards PCM, drains the final words and keeps authorization out of the URL', t => {
+  const sent: unknown[] = [];
+  let socket!: Fake;
+  class Fake {
+    onopen!: () => void;
+    onclose!: (e: { code: number }) => void;
+    onmessage!: (e: { data: string }) => void;
+    constructor(url: string, _: unknown, options: unknown) {
+      assert.equal(url, 'wss://example.test/v1/listen?lang=hi-IN');
+      assert.deepEqual(options, { headers: { Authorization: 'Bearer demo' } });
+      socket = this;
+    }
+    send(data: unknown) { sent.push(data); }
+    close() {}
+  }
+  const original = globalThis.WebSocket;
+  t.after(() => { globalThis.WebSocket = original; });
+  Object.assign(globalThis, { WebSocket: Fake });
+  const stream = liveCoach('https://example.test', 'demo').listen!('hi-IN', {
+    ready: () => sent.push('ready'), words: (text, final) => sent.push([text, final]), closed: ok => sent.push(ok),
+  });
+  socket.onopen();
+  const frame = new ArrayBuffer(3200);
+  stream.send(frame);
+  socket.onmessage({ data: JSON.stringify({ event: 'transcript.partial', text: 'कितना' }) });
+  stream.end();
+  socket.onmessage({ data: JSON.stringify({ event: 'transcript.final', text: 'कितना खर्च?' }) });
+  socket.onclose({ code: 1000 });
+  assert.deepEqual(sent, ['ready', frame, ['कितना', false], '{"event":"end"}', ['कितना खर्च?', true], true]);
+});

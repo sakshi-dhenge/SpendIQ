@@ -3,11 +3,12 @@
  *   npm run eval
  *   npm run eval -- --live [--model=sarvam-105b-conversations] [--thinking=low]
  */
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { routesOffline } from '../../app/src/services/route.ts';
 import { ASKING, type Asking, LiveProvider } from '../src/live.ts';
-import type { AskRoute } from '../src/provider.ts';
-import { readRoutes } from '../src/routes.ts';
+import type { Asked, AskRoute } from '../src/provider.ts';
+import { modelAsk, offlineAsk } from '../src/screens.ts';
+import { screens, type ScreenCase } from './screens.ts';
 import { Sarvam } from '../src/sarvam.ts';
 import { evaluatePlaces } from './places.ts';
 import { type Case, CATEGORIES, GROUPS } from './cases.ts';
@@ -17,7 +18,9 @@ const RUNS = 3;
 const EVERY_MS = 1_250;
 
 const { values } = parseArgs({ options: { live: { type: 'boolean' }, places: { type: 'boolean' }, model: { type: 'string' }, thinking: { type: 'string' } } });
-const cases = Object.values(GROUPS).flat();
+type Question = Case | ScreenCase;
+const routes = Object.values(GROUPS).flat();
+const cases: Question[] = [...routes, ...screens];
 
 const matches = (got: AskRoute[], want: AskRoute[]) => {
   const rest = [...got];
@@ -32,7 +35,7 @@ const matches = (got: AskRoute[], want: AskRoute[]) => {
 };
 const right = (got: AskRoute[], c: Case) => [c.want, ...(c.or ?? [])].some((w) => matches(got, w));
 const show = (routes: AskRoute[]) => routes.map(({ kind, ...rest }) => [kind, ...Object.entries(rest).map(([k, v]) => `${k}=${v}`)].join(' ')).join(' + ');
-const miss = (c: Case, got: string) => console.log(`  MISS  ${c.said}\n        want ${show(c.want)}\n        got  ${got}`);
+const miss = (c: Question, got: string) => console.log(`  MISS  ${c.said}\n        want ${'screen' in c ? JSON.stringify(c.screen) : show(c.want)}\n        got  ${got}`);
 const percent = (n: number, of: number) => `${n} of ${of} (${Math.round((n / of) * 100)}%)`;
 
 function offline() {
@@ -44,32 +47,40 @@ function offline() {
     console.log(`${name}: ${good} of ${group.length}`);
     group.forEach((c, i) => right(got[i], c) || miss(c, show(got[i])));
   }
-  console.log(`\nOffline reader: ${percent(passed, cases.length)} right`);
+  console.log(`\nOffline routes: ${percent(passed, routes.length)} right`);
+  let exact = 0;
+  for (const c of screens) {
+    const { screen } = offlineAsk(c.said, CATEGORIES, c.last);
+    if (isDeepStrictEqual(screen, c.screen)) exact++;
+    else miss(c, JSON.stringify(screen));
+  }
+  console.log(`Offline screens: ${percent(exact, screens.length)} right`);
 }
 
 type Usage = { completion_tokens_details?: { reasoning_tokens?: number | null } | null };
-type Run = { got: AskRoute[]; ms: number; thought?: number; own: boolean };
+type Run = { got: Asked; ms: number; thought?: number; own: boolean };
 
 async function live(key: string) {
   const model = (values.model ?? ASKING.model) as Asking['model'];
-  const thinking = (values.thinking ?? ASKING.reasoning_effort) as Asking['reasoning_effort'];
+  const thinking = values.thinking === 'low' ? 'low' : ASKING.reasoning_effort;
   // The conversations model never thinks, and the docs don't say it takes "none".
   const asking: Asking = model === 'sarvam-105b' ? { model, reasoning_effort: thinking } : { model };
 
-  async function once(c: Case): Promise<Run> {
+  async function once(c: Question): Promise<Run> {
+    const last = 'screen' in c ? c.last : undefined;
     let thought: number | undefined;
     let own = true;
     // The provider hides a failed call behind the offline reader, so look at the reply itself.
     const watched: typeof fetch = async (input, init) => {
       const response = await fetch(input, init);
-      const body = (await response.clone().json().catch(() => undefined)) as { usage?: Usage; choices?: { message?: { tool_calls?: Parameters<typeof readRoutes>[0] } }[] } | undefined;
+      const body = (await response.clone().json().catch(() => undefined)) as { usage?: Usage; choices?: { message?: { tool_calls?: Parameters<typeof modelAsk>[0] } }[] } | undefined;
       thought = body?.usage?.completion_tokens_details?.reasoning_tokens ?? undefined;
-      own = !(response.ok && readRoutes(body?.choices?.[0]?.message?.tool_calls ?? [], c.said, CATEGORIES).length);
+      own = !(response.ok && modelAsk(body?.choices?.[0]?.message?.tool_calls ?? [], c.said, CATEGORIES, last));
       return response;
     };
     const started = performance.now();
-    const { route, more } = await new LiveProvider(new Sarvam(key, { fetch: watched }), asking).route(c.said, 'en-IN', CATEGORIES);
-    return { got: [route, ...more], ms: performance.now() - started, thought, own };
+    const got = await new LiveProvider(new Sarvam(key, { fetch: watched }), asking).route(c.said, 'en-IN', CATEGORIES, last);
+    return { got, ms: performance.now() - started, thought, own };
   }
 
   const jobs = Array.from({ length: RUNS }, () => cases).flat();
@@ -80,16 +91,18 @@ async function live(key: string) {
   }));
 
   // Only what Sarvam itself got right counts, not what the offline reader rescued.
-  const good = (r: Run, c: Case) => !r.own && right(r.got, c);
+  const good = (r: Run, c: Question) => !r.own && ('screen' in c ? isDeepStrictEqual(r.got.screen, c.screen) : right([r.got.route, ...r.got.more], c));
   const of = (i: number) => runs.filter((_, j) => j % cases.length === i);
   cases.forEach((c, i) => {
     const wrong = of(i).filter((r) => !good(r, c));
-    if (wrong.length) miss(c, `${wrong[0].own ? 'no usable reply' : show(wrong[0].got)}  (wrong ${wrong.length} of ${RUNS})`);
+    if (wrong.length) miss(c, `${wrong[0].own ? 'no usable reply' : 'screen' in c ? JSON.stringify(wrong[0].got.screen) : show([wrong[0].got.route, ...wrong[0].got.more])}  (wrong ${wrong.length} of ${RUNS})`);
   });
   const times = runs.map((r) => r.ms).sort((a, b) => a - b);
   const at = (p: number) => `${Math.round(times[Math.ceil(times.length * p) - 1])} ms`;
   const thoughts = runs.flatMap((r) => r.thought ?? []);
   console.log(`\nRight: ${percent(runs.filter((r, i) => good(r, jobs[i])).length, runs.length)}`);
+  const exact = runs.filter((r, i) => 'screen' in jobs[i] && good(r, jobs[i])).length;
+  console.log(`Exact screens: ${percent(exact, screens.length * RUNS)}`);
   console.log(`Right all ${RUNS} times: ${percent(cases.filter((c, i) => of(i).every((r) => good(r, c))).length, cases.length)}`);
   console.log(`No usable reply, so the offline reader answered: ${runs.filter((r) => r.own).length}`);
   console.log(`Time: 50th percentile ${at(0.5)}, 95th percentile ${at(0.95)}`);

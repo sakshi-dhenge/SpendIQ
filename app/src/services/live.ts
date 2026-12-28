@@ -103,16 +103,43 @@ export function liveCoach(url: string, token?: string): Coach {
 
   return {
     mode: 'live',
+    listen(lang, events) {
+      const endpoint = url.replace(/^http/, 'ws') + '/v1/listen?lang=' + lang;
+      // React Native accepts headers in the third argument. Never put the token in a URL.
+      const NativeSocket = WebSocket as new (url: string, protocols?: string[], options?: { headers: Record<string, string> }) => WebSocket;
+      const socket = new NativeSocket(endpoint, undefined, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+      let closed = false;
+      const finish = (complete: boolean) => {
+        if (closed) return;
+        closed = true;
+        clearTimeout(timer);
+        socket.close();
+        events.closed(complete);
+      };
+      const timer = setTimeout(() => finish(false), 35_000);
+      socket.onopen = () => { if (!closed) events.ready(); };
+      socket.onmessage = ({ data }) => {
+        if (closed) return;
+        let value;
+        try { value = JSON.parse(String(data)); } catch { return finish(false); }
+        if (typeof value?.text !== 'string' || !['transcript.partial', 'transcript.final'].includes(value.event)) return finish(false);
+        events.words(value.text, value.event === 'transcript.final');
+      };
+      socket.onerror = () => finish(false);
+      socket.onclose = ({ code }) => finish(code === 1000);
+      return { send: pcm => socket.send(pcm), end: () => socket.send('{"event":"end"}'), cancel: () => finish(false) };
+    },
     understand: async (said, lang, cats) => {
       const run = async () => post('/v1/purchase', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Intent>);
       if (said.kind !== 'text') return run();
       const key = `${lang}:${said.text.trim()}:${hints(cats).categories}`;
       return remember(understandCache, key, TEXT_TTL_MS, 24, run);
     },
-    route: async (said, lang, cats) => {
-      const run = async () => post('/v1/ask', await saidForm(said, lang, hints(cats)), HEAR_MS, (r) => r.json() as Promise<Asked>);
+    route: async (said, lang, cats, last) => {
+      const fields = { ...hints(cats), ...(last && { last: JSON.stringify(last) }) };
+      const run = async () => post('/v1/ask', await saidForm(said, lang, fields), HEAR_MS, (r) => r.json() as Promise<Asked>);
       if (said.kind !== 'text') return run();
-      const key = `${lang}:${said.text.trim()}:${hints(cats).categories}`;
+      const key = JSON.stringify([lang, said.text.trim(), fields]);
       return remember(routeCache, key, TEXT_TTL_MS, 24, run);
     },
     answer: async (said, lang, asked) => post('/v1/answer', await saidForm(said, lang, { asked }), HEAR_MS, (r) => r.json() as Promise<Answered>),

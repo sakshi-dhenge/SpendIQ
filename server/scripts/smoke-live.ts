@@ -1,5 +1,5 @@
 /** Calls each Sarvam product once with made-up input. Costs less than ₹1.50. Run: npm run smoke */
-import { LiveProvider } from '../src/live.ts';
+import { LiveProvider, NO_THINKING } from '../src/live.ts';
 import type { Clip, Provider } from '../src/provider.ts';
 import { Sarvam } from '../src/sarvam.ts';
 
@@ -70,6 +70,14 @@ await run('Sarvam 105B (typed purchase)', async () => {
   // Hinglish the offline parser can't add up, so a right answer can only come from the model.
   return provider.understand('do plate momos dhai sau mein', 'hi-IN', categories);
 }, (r) => r.amount === 250 && r.categoryId === 'food');
+await run('Sarvam 105B (thinking is off)', async () => {
+  const reply = await fetch('https://api.sarvam.ai/v2/chat/completions', {
+    method: 'POST', headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'sarvam-105b', reasoning_effort: NO_THINKING, max_tokens: 300, messages: [{ role: 'user', content: 'Is 750 more than 90 + 640? Yes or no.' }] }),
+  });
+  const { choices, usage } = await reply.json() as { choices?: { message: { reasoning_content?: string | null } }[]; usage?: object };
+  return { status: reply.status, thought: !!choices?.[0]?.message.reasoning_content, usage };
+}, (r) => r.status === 200 && !r.thought);
 await run('Sarvam 105B (setup answer)', () => provider.answer('फेब्रुवारीपर्यंत गोव्याला जायचंय, बावीस हजार', 'mr-IN', 'goal'),
   (r) => r.answer?.goal.name === 'गोवा' && r.answer.goal.amount === 22000 && r.answer.goal.month === 2);
 await run('Sarvam 105B (two questions)', () => provider.route('Khane pe aur kitna kharch kar sakta hoon, aur agla autopay kab hai?', 'hi-IN', categories), (r) => [r.route, ...r.more].map((x) => x.kind).sort().join() === 'category_left,next_debit');

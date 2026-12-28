@@ -11,7 +11,8 @@ import { type Allow, dailyLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
 import { checkDocument } from './pdf.ts';
-import type { Provider, Said } from './provider.ts';
+import type { Lang, Provider, Said } from './provider.ts';
+import { lastScreen } from './screens.ts';
 import { Sarvam } from './sarvam.ts';
 import { shop, sources } from './shopping/index.ts';
 import { facts, readyJob } from './shopping/parse.ts';
@@ -86,6 +87,7 @@ export type AppOptions = {
   allow: Allow;
   clientIp: (c: Context) => string;
   provider?: Provider;
+  listen?: (c: Context, language: Lang | 'auto') => Promise<Response>;
   charge?: (cost: number) => boolean | Promise<boolean>;
 };
 
@@ -98,7 +100,7 @@ function readJson(raw: unknown): unknown {
 
 export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey)) : mockProvider);
 
-export function createApp({ settings, allow, clientIp, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
+export function createApp({ settings, allow, clientIp, listen, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
   const app = new Hono();
   const registry = sources(settings, charge);
   const token = settings.mode === 'live' && settings.appToken && digest(`Bearer ${settings.appToken}`);
@@ -147,8 +149,23 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
     const form = await readForm(c);
     const [language, cats] = [readLang(form), readCategories(form)];
     const said = await readSaid(form);
+    const last = form.has('last') ? lastScreen(form.get('last'), cats) : undefined;
+    if (form.has('last') && (!last || form.getAll('last').length !== 1)) throw invalid('Send one valid previous screen.');
     await reserve();
-    return c.json(await provider.route(said, language, cats));
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.route(said, language, cats, last));
+  });
+
+  // WebSocket handshakes use GET. A plain POST cannot switch protocols.
+  app.on(['GET', 'POST'], '/v1/listen', async (c) => {
+    if (c.req.method !== 'GET' || c.req.header('upgrade')?.toLowerCase() !== 'websocket') {
+      c.header('Upgrade', 'websocket');
+      throw invalid('Open a WebSocket to listen.', 426);
+    }
+    if (!listen || settings.mode !== 'live') throw invalid('Use recorded audio instead.', 503);
+    const language = check(z.union([lang, z.literal('auto')]), c.req.query('lang') ?? 'auto', 'Unsupported language.');
+    await reserve();
+    return listen(c, language);
   });
 
   app.post('/v1/answer', async (c) => {

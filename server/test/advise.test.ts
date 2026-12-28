@@ -37,7 +37,7 @@ test('the sheet is the whole message, and a reply is kept only where it sticks t
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await result.json(), { ways: [good] });
   const req = await live.sent[0].json();
-  assert.deepEqual([live.sent.length, req.model, req.reasoning_effort, req.response_format.json_schema.strict], [1, 'sarvam-105b', 'none', true]);
+  assert.deepEqual([live.sent.length, req.model, req.reasoning_effort, req.response_format.json_schema.strict], [1, 'sarvam-105b', null, true]);
   assert.deepEqual(req.messages[1], { role: 'user', content: JSON.stringify(sheet) });
   assert.deepEqual(req.response_format.json_schema.schema.properties.ways.items.properties.way.enum, ['way_1', 'way_2', 'way_3']);
 

@@ -21,7 +21,7 @@ function heldIn(t: string): 'bank' | 'card' | 'free' | undefined {
   return BALANCE.test(t) || (BANK.test(t) && (HOW_MUCH.test(t) || LEFT.test(t))) ? 'bank' : undefined;
 }
 const SAVED = /\bsaved\b|\bdid i save\b|\bbach(ay|aa|ae)\w*|बचाय|बचाए|वाचव(ल|ू)|\bvachav/;
-const GONE = /\b(spent|spend|spending|paid|pay|bought|buy|gave|give|cost|went|gone)\b|\bkharch\w*|\b(gay[aei]|gaye|ud[ai]\w*|lag[ae]|laga|diy[ae]|diye|kiy[ae]|hu[ae]|aa?y[ai])\b|खर्च|(आय|आल|गय|गए|उड़|उड|लग|दिय|दिए|गेल|लागल|दिल|झाल)[\u0900-\u097f]*/;
+const GONE = /\b(spent|spend|spending|paid|pay|bought|buy|gave|give|cost|went|gone)\b|\bkharch\w*|\b(gay[aei]|gaye|ud[ai]\w*|lag[ae]|laga|diy[ae]|diye|kiy[ae]|hu[ae]|aa?y[ai]|gel[aei]|zal[aei]|jhal[aei])\b|खर्च|(आय|आल|गय|गए|उड़|उड|लग|दिय|दिए|गेल|लागल|दिल|झाल)[\u0900-\u097f]*/;
 const HOW_MUCH = /\bhow much\b|\bhow many\b|\bwhat (did|have) (i|we)\b|\bwhat('s| is| was) my\b|\bkitn\w*|\bkiti\b|कितन|किती|\bkharcha?\b|खर्च|\bspent\b|\bspend(ing)?\b/;
 /** Money still to go, which nothing in the past answers. */
 const AHEAD = /\b(can|could|should|will|would|shall|need|afford|sakt[aei]|sak[ue]|chahiye|chahie|lagega|lagenge|lagtil|lagel|hoga)\b|सकत|शक|चाहिए|पाहिजे|लागेल|लागतील|लगेगा|लगेंगे|होगा/;
@@ -82,10 +82,10 @@ export function namesIn(rest: string, cats: CategoryHint[]): string[] {
 }
 const isBudget = (w: string, cats: CategoryHint[]) => (GENERAL.test(w) && !!guessCategory(w, cats)) || cats.some((c) => c.name.toLowerCase() === w);
 /** The budget they named as a whole, "food", and not a thing in it, "pizza". */
-const budgetIn = (rest: string, cats: CategoryHint[]) => { const w = rest.split(/\s+/).find((x) => isBudget(x, cats) || isBudget(stem(x), cats)); return w ? guessCategory(w, cats) : undefined; };
+export const budgetIn = (rest: string, cats: CategoryHint[]) => { const w = rest.split(/\s+/).find((x) => isBudget(x, cats) || isBudget(stem(x), cats)); return w ? guessCategory(w, cats) : undefined; };
 
 /** The name as they wrote it: "Ramesh", not "ramesh". */
-const theirs = (name: string, heard: string) => name.split(' ').map((w) => heard.match(/[\p{L}\p{M}\d]+/gu)?.find((x) => spelled(x) === w) ?? w).join(' ');
+export const theirs = (name: string, heard: string) => name.split(' ').map((w) => heard.match(/[\p{L}\p{M}\d]+/gu)?.find((x) => spelled(x) === w) ?? w).join(' ');
 
 type Spent = Extract<AskRoute, { kind: 'spent' }>;
 const when = (p: Past, otherwise: Spent['period'] = 'this_month') => ({ period: p.period ?? otherwise, ...(p.span && { span: p.span }) });

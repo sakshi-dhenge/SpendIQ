@@ -37,7 +37,9 @@ export function liveApp(script: Record<string, Reply | Reply[]>) {
 }
 
 export function makeApp(options: Partial<Parameters<typeof createApp>[0]> = {}) {
-  return createApp({ settings: readSettings({}), allow: () => true, clientIp: () => '203.0.113.9', ...options });
+  // Even a fake live provider would otherwise warm the public grocery price cache over the network.
+  const settings = { ...(options.settings ?? readSettings({})), fairPrices: false };
+  return createApp({ allow: () => true, clientIp: () => '203.0.113.9', ...options, settings });
 }
 
 type App = ReturnType<typeof makeApp>;

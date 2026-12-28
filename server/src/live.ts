@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
-import { routesOffline } from '../../app/src/services/route.ts';
+import type { Screen } from '../../app/src/core/screen.ts';
 import type { Sheet } from '../../app/src/brain/forAI.ts';
 import { readAdvice } from './advise.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
@@ -11,7 +11,8 @@ import { parsed } from './mock.ts';
 import { readPlaces } from './places.ts';
 import * as prompts from './prompts.ts';
 import type { Answered, Asked, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Provider, ReadSpends, Said, Topic, Understood } from './provider.ts';
-import { byName, readRoutes } from './routes.ts';
+import { contextForModel, modelAsk, offlineAsk } from './screens.ts';
+import { byName } from './routes.ts';
 import { instructions, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 
@@ -35,12 +36,10 @@ const QUESTIONS_PER_CALL = 100;
 const HEAR_MS = 10_000;
 const ANSWER_MS = 16_000;
 
-export type Asking = { model: 'sarvam-105b' | 'sarvam-105b-conversations'; reasoning_effort?: 'none' | 'low' };
-/**
- * Sarvam's docs name 105B for calling tools, and the conversations model for dialogue. They also warn that without
- * thinking it can skip tool calls in Hindi and Hinglish. Only 105B can be given "low" if `npm run eval -- --live` shows that.
- */
-export const ASKING: Asking = { model: 'sarvam-105b', reasoning_effort: 'none' };
+/** Leaving it out means "low". Sarvam's chat page says null turns it off for 105B, its model table says "none": `npm run smoke` checks. */
+export const NO_THINKING = null;
+export type Asking = { model: 'sarvam-105b' | 'sarvam-105b-conversations'; reasoning_effort?: typeof NO_THINKING | 'low' };
+export const ASKING: Asking = { model: 'sarvam-105b', reasoning_effort: NO_THINKING };
 
 const found = z.object({ item: z.string().nullish(), amount: z.unknown(), amount_words: z.string().nullish(), category: z.string().nullish() });
 type Found = z.infer<typeof found>;
@@ -133,7 +132,7 @@ export class LiveProvider implements Provider {
         messages: [{ role: 'system', content: prompts.purchase(list) }, { role: 'user', content: JSON.stringify(text) }],
         response_format: { type: 'json_schema', json_schema: { name: 'purchase', strict: true, schema: prompts.purchaseSchema(list) } },
         // Thinking is on by default and takes seconds before the first word. /v2 turns it off with this word, not with null.
-        reasoning_effort: 'none',
+        reasoning_effort: NO_THINKING,
         temperature: 0,
         max_tokens: 1024,
       }, deadline);
@@ -170,24 +169,23 @@ export class LiveProvider implements Provider {
     return picks;
   }
 
-  async route(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Asked> {
+  async route(said: Said, lang: Lang, categories: CategoryHint[], last?: Screen): Promise<Asked> {
     const start = Date.now();
     const heard = (typeof said === 'string' ? said : (await this.#sarvam.transcribe(said, lang, start + HEAR_MS)).transcript).trim();
     if (!heard) throw nothingHeard();
-    const asks = await orElse(async () => {
+    const ask = await orElse(async () => {
       const { tool_calls } = await this.#sarvam.chat({
         ...this.#asking,
-        messages: [{ role: 'system', content: prompts.ROUTE }, { role: 'user', content: JSON.stringify(heard) }],
+        messages: [{ role: 'system', content: prompts.ROUTE }, { role: 'user', content: JSON.stringify({ heard, last: contextForModel(last, categories) }) }],
         tools: prompts.routeTools(names(categories)),
         tool_choice: 'required',
         parallel_tool_calls: true,
         temperature: 0,
-        max_tokens: 400,
-      }, start + ANSWER_MS);
-      return readRoutes(tool_calls ?? [], heard, categories);
-    }, () => []);
-    const [route, ...more] = asks.length ? asks : routesOffline(heard, categories);
-    return { heard, route, more };
+        max_tokens: 1024,
+      }, start + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
+      return modelAsk(tool_calls ?? [], heard, categories, last);
+    }, () => undefined);
+    return ask ?? offlineAsk(heard, categories, last);
   }
 
   async answer(said: Said, lang: Lang, asked: Topic): Promise<Answered> {
@@ -199,7 +197,7 @@ export class LiveProvider implements Provider {
         model: 'sarvam-105b',
         messages: [{ role: 'system', content: prompts.answer(asked) }, { role: 'user', content: JSON.stringify(heard) }],
         response_format: { type: 'json_schema', json_schema: { name: 'setup_answer', strict: true, schema: ANSWER_SCHEMA } },
-        reasoning_effort: 'none',
+        reasoning_effort: NO_THINKING,
         temperature: 0,
         max_tokens: 1024,
       }, start + ANSWER_MS);
@@ -213,7 +211,7 @@ export class LiveProvider implements Provider {
       model: 'sarvam-105b',
       messages: [{ role: 'system', content: prompts.PLACES }, { role: 'user', content: JSON.stringify(names) }],
       response_format: { type: 'json_schema', json_schema: { name: 'places', strict: true, schema: prompts.PLACES_SCHEMA } },
-      reasoning_effort: 'none', temperature: 0, max_tokens: 4096,
+      reasoning_effort: NO_THINKING, temperature: 0, max_tokens: 4096,
     }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
     return readPlaces(names, content);
   }
@@ -224,7 +222,7 @@ export class LiveProvider implements Provider {
       model: 'sarvam-105b',
       messages: [{ role: 'system', content: prompts.advise }, { role: 'user', content: JSON.stringify(sheet) }],
       response_format: { type: 'json_schema', json_schema: { name: 'advice', strict: true, schema: prompts.adviseSchema(sheet.ways.map((w) => w.tag)) } },
-      reasoning_effort: 'none', temperature: 0, max_tokens: 1024,
+      reasoning_effort: NO_THINKING, temperature: 0, max_tokens: 1024,
     }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
     return readAdvice(sheet, content);
   }
@@ -236,7 +234,7 @@ export class LiveProvider implements Provider {
     const job = await orElse(async () => {
       const { tool_calls } = await this.#sarvam.chat({
         model: 'sarvam-105b', messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(heard) }],
-        tools, tool_choice: 'required', parallel_tool_calls: false, reasoning_effort: 'none', temperature: 0, max_tokens: 512,
+        tools, tool_choice: 'required', parallel_tool_calls: false, reasoning_effort: NO_THINKING, temperature: 0, max_tokens: 512,
       });
       return readJob(heard, tool_calls?.[0]?.function);
     }, () => undefined);

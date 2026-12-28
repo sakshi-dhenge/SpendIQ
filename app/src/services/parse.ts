@@ -2,10 +2,10 @@ import type { Intent } from '../core/types.ts';
 import type { CategoryHint } from './types.ts';
 
 const WORDS: Record<string, string[]> = {
-  food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'खाण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'khane', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'चहा', 'समोस', 'वडापाव', 'कॉफ़ी', 'कॉफी', 'बिर्याणी', 'samosa', 'vada', 'breakfast', 'nashta', 'juice', 'chaha', 'jevan', 'swiggy', 'zomato'],
-  shopping: ['शॉपिंग', 'खरेदी', 'shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज'],
-  groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा', 'भाजी', 'sabzi', 'sabji', 'fruit', 'kirana', 'doodh'],
-  travel: ['सफ़र', 'सफर', 'cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास', 'कैब', 'कॅब', 'रिक्श', 'रिक्षा', 'मेट्रो', 'पेट्रोल', 'rickshaw', 'riksha', 'rapido', 'parking', 'fuel'],
+  food: ['डिनर', 'लंच', 'नाश्ता', 'जेवण', 'खाण', 'biryani', 'pizza', 'burger', 'dosa', 'thali', 'coffee', 'chai', 'tea', 'cake', 'dinner', 'lunch', 'snack', 'momos', 'chocolate', 'brownie', 'dessert', 'paneer', 'khana', 'khane', 'food', 'बिरयानी', 'खाना', 'खाने', 'पिज़्ज़ा', 'चाय', 'चहा', 'समोस', 'वडापाव', 'कॉफ़ी', 'कॉफी', 'बिर्याणी', 'samosa', 'vada', 'breakfast', 'nashta', 'juice', 'chaha', 'jevan', 'jewan', 'jevn', 'jewn', 'khany', 'swiggy', 'zomato'],
+  shopping: ['शॉपिंग', 'खरेदी', 'shoe', 'shirt', 'kurta', 'jacket', 'phone', 'earphone', 'headphone', 'watch', 'sunglass', 'bag', 'dress', 'jeans', 'shopping', 'जूते', 'शर्ट', 'कपड़े', 'शूज', 'kharedi', 'kharidi'],
+  groceries: ['milk', 'atta', 'rice', 'dal', 'vegetable', 'grocer', 'bread', 'egg', 'दूध', 'आटा', 'चावल', 'सब्ज़ी', 'राशन', 'किराणा', 'भाजी', 'sabzi', 'sabji', 'fruit', 'kiran', 'rashan', 'ration', 'doodh'],
+  travel: ['सफ़र', 'सफर', 'safar', 'pravas', 'cab', 'auto', 'metro', 'uber', 'ola', 'taxi', 'petrol', 'bus', 'train', 'travel', 'ऑटो', 'टैक्सी', 'प्रवास', 'कैब', 'कॅब', 'रिक्श', 'रिक्षा', 'मेट्रो', 'पेट्रोल', 'rickshaw', 'riksha', 'rapido', 'parking', 'fuel'],
 };
 
 // One row per decade, starting at zero. Slashes separate common spellings.
@@ -18,6 +18,8 @@ function numbers(rows: string[]) {
   }));
 }
 
+const spoken = (rows: string[]) => rows.flatMap((row) => row.split(' ').map((cell) => cell.split('/')[0]));
+
 numbers([
   'zero one two three four five six seven eight nine',
   'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen',
@@ -25,7 +27,7 @@ numbers([
 const tens = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 tens.forEach((w, i) => units.set(key(w), (i + 2) * 10));
 
-numbers([
+const HINDI = [
   'शून्य एक दो तीन चार पाँच छह/छः/छे सात आठ नौ',
   'दस ग्यारह बारह तेरह चौदह पंद्रह/पन्द्रह सोलह सत्रह अठारह उन्नीस',
   'बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस/अट्ठाइस उनतीस',
@@ -36,7 +38,8 @@ numbers([
   'सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्नासी',
   'अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी',
   'नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे/निनानवे',
-]);
+];
+numbers(HINDI);
 numbers([
   'shunya ek do teen char panch chhe/chhah/chhey/che/chha/chah/chheh saat ath nau/nav',
   'das gyarah/gyara barah/bara terah/tera chaudah/chauda pandrah/pandra solah/sola satrah/satra atharah/athara unnis/unis',
@@ -49,7 +52,7 @@ numbers([
   'assi/asi ikyasi/ikasi bayasi/byasi tirasi chaurasi pachasi chhiyasi/chiyasi sattasi atthasi/athasi navasi/nawasi',
   'nabbe/nabey ikyanve/ikyanwe/ikyanway banve/banwe tiranve/tiranwe chauranve/chauranwe pachanve/pachanwe chhiyanve/chiyanve/chhiyanwe sattanve/sattanwe atthanve/atthanwe/athanve ninyanve/ninyanwe/ninnanve/ninyanvey/ninnanwe',
 ]);
-numbers([
+const MARATHI = [
   'शून्य एक दोन तीन चार पाच सहा सात आठ नऊ',
   'दहा अकरा बारा तेरा चौदा पंधरा सोळा सतरा अठरा एकोणीस',
   'वीस एकवीस बावीस तेवीस चोवीस पंचवीस सव्वीस/सविस सत्तावीस अठ्ठावीस एकोणतीस',
@@ -60,7 +63,10 @@ numbers([
   'सत्तर एकाहत्तर बहात्तर त्र्याहत्तर चौऱ्याहत्तर पंच्याहत्तर शहात्तर सत्याहत्तर/सत्त्याहत्तर अठ्ठ्याहत्तर एकोणऐंशी',
   'ऐंशी एक्याऐंशी ब्याऐंशी त्र्याऐंशी चौऱ्याऐंशी पंच्याऐंशी शहाऐंशी सत्त्याऐंशी/सत्याऐंशी अठ्ठ्याऐंशी एकोणनव्वद',
   'नव्वद एक्याण्णव ब्याण्णव त्र्याण्णव चौऱ्याण्णव पंच्याण्णव शहाण्णव सत्त्याण्णव अठ्ठ्याण्णव नव्याण्णव',
-]);
+];
+numbers(MARATHI);
+/** 0 to 99 as each is written: `numerals.hi[12]` is "बारह". */
+export const numerals = { hi: spoken(HINDI), mr: spoken(MARATHI) };
 
 for (const w of ['डेढ', 'दीड', 'dedh', 'derh']) units.set(w, 1.5);
 for (const w of ['ढाई', 'अडीच', 'dhai', 'adich']) units.set(w, 2.5);
@@ -204,14 +210,16 @@ export function guessCategory(text: string, cats: CategoryHint[]): string | unde
   const named = cats.find((c) => t.includes(c.name.toLowerCase()));
   if (named) return named.id;
   const said = t.split(/[^\p{L}\p{M}]+/u);
+  // "Khaane" and "khane" are one word, so a long vowel is written once on both sides.
+  const spellings = said.map(key);
   // Match from the start of a word, so "ola" doesn't match "chocolate". Very short words must match whole, but in Hindi and
   // Marathi three letters already say a word, and its ending follows: "खाण्यात".
-  const hit = (w: string) => said.some((x) => (w.length <= 3 && /^[a-z]/.test(w) ? x === w || x === `${w}s` : x.startsWith(w)));
+  const hit = (w: string) => (w.length <= 3 && /^[a-z]/.test(w) ? said.some((x) => x === w || x === `${w}s`) : spellings.some((x) => x.startsWith(key(w))));
   return cats.find((c) => WORDS[c.id]?.some(hit))?.id;
 }
 
 /** Words for a whole budget rather than a thing in it. */
-export const GENERAL = /^(food|khan[ae]|खान[ेा]|खाण\S*|जेवण\S*|shopping|शॉपिंग\S*|खरेदी\S*|grocer\S*|किराण\S*|किरान\S*|राशन|travel|सफ़र|सफर|प्रवास\S*)$/;
+export const GENERAL = /^(food|khaa?n(aa?|ey?|ya\w*)|je[vw]a?n\w*|खान[ेा]|खाण\S*|जेवण\S*|shopping|kharee?di|शॉपिंग\S*|खरेदी\S*|grocer\S*|kiraa?n(aa?|ey?|ya\w*)|किराण\S*|किरान\S*|rasha?n|राशन|travel|safar|pravaa?s\w*|सफ़र|सफर|प्रवास\S*)$/;
 /** The word that says what they mean to buy: "dinner". Nothing when they only named the budget. */
 export function itemIn(text: string, cats: CategoryHint[]): string | undefined {
   const said = text.split(/[^\p{L}\p{M}]+/u).filter(Boolean);

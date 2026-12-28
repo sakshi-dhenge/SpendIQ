@@ -29,7 +29,8 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 | Endpoint | Send | Returns | Sarvam products in live mode |
 |---|---|---|---|
 | `POST /v1/purchase` | form: `audio` or `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | Dictate with `output_rules` for audio, `sarvam-105b` with a JSON schema for text, `sarvam-prism` when the category is unclear |
-| `POST /v1/ask` | form: the same | `{heard, route, more}` | `saaras:v4` for audio, then `sarvam-105b` with one tool per kind of answer, up to three calls at once |
+| `POST /v1/ask` | same form plus optional `last` as JSON | `{heard, screen, route, more}` | `saaras:v4` for audio, then one `sarvam-105b` request |
+| `GET /v1/listen` (WebSocket, Node only) | optional `?lang=hi-IN`, binary PCM frames | partial and final transcripts | realtime `saaras:v4` |
 | `POST /v1/answer` | form: `audio` or `text`, `lang`, `asked` | `{heard, answer}` | `saaras:v4` for audio, then `sarvam-105b` with a JSON schema |
 | `POST /v1/places` | JSON `{names: string[]}` | `{places: [{said, name, kind}]}` | One `sarvam-105b` call with a [strict JSON schema](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2.md) |
 | `POST /v1/advise` | JSON: a `Sheet` from [`forAI.ts`](../app/src/brain/forAI.ts) | `{ways: [{way, say}]}` | One `sarvam-105b` call with a strict JSON schema |
@@ -42,11 +43,14 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
-- `/v1/ask` hears up to three things in one sentence. `route` is the one to act on first: a plan, then a payment they already
-  made (`log`), a request to move money or stay quiet, then the rest as they were said. `more` holds the others and is often empty. The server checks every call
-  before the app sees it (`src/routes.ts`): an amount must have been said and not be part of the date, a budget must be in
-  `categories`, and an item must be the person's own word. A plan already covers the goal and its own budget. The day of a
-  plan and follow-ups such as "and on Sunday?" are settled on the phone, so no earlier question is ever sent.
+- `/v1/ask` returns a [Screen](../app/src/core/screen.ts) with one to three looks in spoken order. The phone computes
+  totals, splits, comparisons with last month and payment lists. Other questions use the existing routes. Older apps
+  still get `route` and `more`, with plans and actions first. These fields cannot express all spending filters.
+- For follow-ups, send the previous `screen` as `last`, never a drawn answer. The server checks its exact shape,
+  budget ids, dates, limits and allowed fields before reserving a unit. The model gets the words, available budget
+  names and that screen with budget names in place of ids. A screen can include a shop or amount the person said.
+  The server has no previous transcript to verify its origin. New filters must match their words or be carried over
+  from that screen. New payments and moves must have an amount in this turn. No conversation is stored.
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
@@ -73,10 +77,28 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
 
+## Live transcription on Node
+
+Open `wss://your-host/v1/listen?lang=mr-IN` with the same bearer header as Ask. The language defaults to `auto`.
+WebSocket upgrades use GET. Plain POST returns 426. Mock mode and Workers return 503 on upgrade, so use recorded
+audio there. React Native can send the bearer header. Browser WebSockets cannot set it.
+
+1. After `coach.listen(lang, events)` signals `ready`, send raw mono signed 16-bit little-endian PCM at 16 kHz
+   in binary messages. About 3,200 bytes per message is 100 ms. The maximum is 16,000 bytes.
+2. Replace interim words on `{"event":"transcript.partial","text":"…"}`. Keep each `transcript.final` once.
+3. Send `{"event":"end"}` through `end()` and wait for a normal close. The server drains finals until
+   `session.end`. Use `cancel()` to abandon the stream. An incomplete close should fall back to recorded Ask.
+
+The relay uses [realtime Saaras](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe/realtime/ws),
+fast partials and automatic speech detection. It forwards no provider metadata or errors. One connection costs
+one unit, shares the minute and daily limits, and ends at 30 seconds or 960,000 audio bytes. The subscription
+key stays in the upstream handshake. No audio or transcript is logged.
+
 ## Does it understand people?
 
 `evals/cases.ts` has 78 sentences in English, Hindi, Marathi and Hinglish, each with the routes it should give. Some hold
-two or three requests, some have dates that look like prices, some tell the app about a payment, and ten can't be answered.
+two or three requests. `evals/screens.ts` adds 44 exact screens, including follow-ups with a fixed previous screen
+so one missed question cannot spoil the next. The score checks the order, filters and breakdown of every look.
 
 ```sh
 npm run eval                 # the offline reader, which is also the fallback. No key, no network
@@ -85,13 +107,15 @@ npm run eval -- --live --thinking=low
 npm run eval -- --live --model=sarvam-105b-conversations
 ```
 
-A live run sends 159 short requests at a pace the rate limit allows, so it takes about four minutes. A sentence the
-offline reader had to rescue counts as wrong.
+A live run sends 366 short requests over about eight minutes. It reports exact screen accuracy separately,
+counts offline rescues as misses and reports median and 95th percentile latency plus reasoning tokens.
 
-We use `sarvam-105b` because Sarvam's docs name it for calling tools and the conversations model for dialogue. Neither
-page promises several calls from one sentence. Sarvam also warns that without thinking 105B can skip tool calls in Hindi
-and Hinglish. Thinking is off because it adds seconds. If the live run shows skipped calls, compare the last two commands
-and change `ASKING` in `src/live.ts`.
+Ask extends the existing 13 tools with splits, comparisons and lists. [Chat Completions](https://docs.sarvam.ai/api/token-factory/chat-completions)
+allows multiple tool calls in one response. Separate tools let us reuse the checks for plans, payments and moves
+and keep irrelevant fields out of each look. A strict JSON schema would still need the same checks against what
+was said. The model may miss a look, which the evaluation counts. We explicitly disable 105B reasoning with
+`reasoning_effort: null` to keep the response budget for tool arguments. Ask never retries the model call.
+A timeout, missing calls or unusable answer goes through the phone's offline reader.
 
 ## Merchant evaluation
 

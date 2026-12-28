@@ -31,7 +31,7 @@ test('one structured call treats names as data and returns only grounded matches
   assert.deepEqual(await result.json(), { places: [first, second] });
   assert.deepEqual(live.sent.map((r) => r.path), [CHAT]);
   const req = await live.sent[0].json();
-  assert.deepEqual([req.model, req.reasoning_effort, req.response_format.type], ['sarvam-105b', 'none', 'json_schema']);
+  assert.deepEqual([req.model, req.reasoning_effort, req.response_format.type], ['sarvam-105b', null, 'json_schema']);
   const { schema, strict } = req.response_format.json_schema;
   assert.equal(strict, true);
   const kinds = schema.properties.places.items.properties.kind.enum;

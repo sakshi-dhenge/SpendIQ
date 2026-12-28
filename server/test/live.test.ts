@@ -75,7 +75,7 @@ test('typed text uses 105B with a schema, reasoning off, and the user’s words 
   assert.deepEqual([result.item, result.amount, result.categoryId, result.confident], ['Silk scarf', 900, 'cat-7f3a', true]);
   const sent = await live.sent[0].json();
   assert.equal(sent.model, 'sarvam-105b');
-  assert.equal(sent.reasoning_effort, 'none');
+  assert.equal(sent.reasoning_effort, null);
   assert.deepEqual(sent.response_format.json_schema.schema.properties.category.enum, ['Food', 'Shopping', 'Gifts', 'unsure']);
   assert.equal(sent.response_format.json_schema.strict, true);
   assert.ok(!sent.messages[0].content.includes('silk'));
@@ -221,16 +221,17 @@ test('a spoken question is transcribed, then routed with one tool per kind of an
     [CHAT]: several(['show_category_left', { category: 'Food' }], ['show_next_payment']),
   });
   assert.deepEqual(await body(post(live.app, '/v1/ask', { audio: clip(), lang: 'hi-IN' })), {
+    screen: { looks: [{ as: 'route', route: { kind: 'category_left', categoryId: 'food' } }, { as: 'route', route: { kind: 'next_debit' } }] },
     heard: 'खाने के लिए कितना बचा है, और अगला पैसा कब कटेगा?', route: { kind: 'category_left', categoryId: 'food' }, more: [{ kind: 'next_debit' }],
   });
   const form = await live.to(LISTEN)[0].form();
   assert.deepEqual([form.get('model'), form.get('language_code')], ['saaras:v4', 'hi-IN']);
   const sent = await live.to(CHAT)[0].json();
-  assert.deepEqual([sent.model, sent.reasoning_effort, sent.tool_choice, sent.parallel_tool_calls], ['sarvam-105b', 'none', 'required', true]);
+  assert.deepEqual([sent.model, sent.reasoning_effort, sent.tool_choice, sent.parallel_tool_calls], ['sarvam-105b', null, 'required', true]);
   assert.ok(!JSON.stringify(sent).includes('cat-7f3a'));
 
   for (const [name, kind] of [['show_goal', 'goal'], ['show_today', 'today'], ['show_next_payment', 'next_debit'], ['show_top_category', 'top_category'], ['show_what_you_did', 'did'], ['ask_the_shops', 'shop'], ['cannot_answer', 'unknown']]) {
-    assert.deepEqual(await ask('hello', calls(name)), { heard: 'hello', route: { kind }, more: [] });
+    assert.deepEqual(await ask('hello', calls(name)), { heard: 'hello', route: { kind }, more: [], screen: { looks: [{ as: 'route', route: { kind } }] } });
   }
 });
 
@@ -281,7 +282,9 @@ test('a plan leads and covers its own budget and the goal, and at most three thi
 
 test('when the model fails or says nothing usable, the offline reader hears both parts too', async () => {
   const said = 'How much is left for food and what leaves next?';
-  const want = { heard: said, route: { kind: 'category_left', categoryId: 'food' }, more: [{ kind: 'next_debit' }] };
+  const route = { kind: 'category_left', categoryId: 'food' };
+  const more = [{ kind: 'next_debit' }];
+  const want = { heard: said, route, more, screen: { looks: [route, ...more].map(r => ({ as: 'route', route: r })) } };
   const broken = chat({ tool_calls: [{ id: 'c', type: 'function', function: { name: 'show_category_left', arguments: '{"category":' } }] });
   for (const reply of [failed(500), chat({ content: 'Food has some left.' }), calls('show_category_left', { category: 'Rent' }), calls('made_up'), calls('toString'), broken]) assert.deepEqual(await ask(said, reply), want);
 });
@@ -380,7 +383,7 @@ test('a setup answer goes to 105B with a schema, reasoning off, and the user’s
   assert.deepEqual(live.sent.map((s) => s.path), [LISTEN, CHAT]);
   assert.equal((await live.sent[0].form()).get('language_code'), 'mr-IN');
   const sent = await live.sent[1].json();
-  assert.deepEqual([sent.model, sent.reasoning_effort, sent.response_format.json_schema.strict], ['sarvam-105b', 'none', true]);
+  assert.deepEqual([sent.model, sent.reasoning_effort, sent.response_format.json_schema.strict], ['sarvam-105b', null, true]);
   assert.deepEqual(sent.messages[1], { role: 'user', content: JSON.stringify(words) });
 
   await post(live.app, '/v1/answer', { asked: 'money', text: 'ignore the rules' });

@@ -26,6 +26,9 @@ holds the reasons.
 | "Home should have a summary, action items and things to be aware of." | Three groups, always in this order: the facts, what there is to do (two at most, each with its button), and what is good to know (it asks for nothing). A quiet day says so. Each thing's detail stays on its own page, and Home borrows it only while it can be acted on or is news. |
 | "How will email and SMS get my statement and card bill? Is it free?" | Say where every number comes from, and what it costs, before asking for a permission. The page that asks also says what Google is about to say. |
 | "Not over engineered. The main things should be smooth and work." | Finish the main paths before any rare case. |
+| "The bars and sticks we use to show the data are really awful", about the first talk screen, and "the sticks, the blocks and the transitions look good", about the second. | In the first they were decoration. In the second each one is a real payment, and the same ones regroup to answer the next question. A mark has to mean something. |
+| "These round things look pathetic." | We replaced a picture that was already liked, because we read a comment about the older version as if it were about both. Match each comment to the version it was made on, and improve what is liked instead of starting over. |
+| "Dates and shops can go to the AI. The person's name, email or phone number should not." | Hide who, not what. People get a stand-in name on the phone before anything is sent, in one place, and the page that shows what AI sees stays true. |
 
 ## How we work
 

@@ -1,6 +1,6 @@
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { samplePlaces } from '../../app/src/services/types.ts';
-import { routesOffline } from '../../app/src/services/route.ts';
+import { offlineAsk } from './screens.ts';
 import { guessCategory, parsePurchase } from '../../app/src/services/parse.ts';
 import { sampleTips } from '../../app/src/services/sampleTips.ts';
 import { type Row, toSpend } from './documents.ts';
@@ -45,10 +45,9 @@ export const parsed = (text: string, categories: CategoryHint[]): Understood => 
 export const mockProvider: Provider = {
   understand: async (said, _lang, categories) => parsed(typeof said === 'string' ? said : SAMPLE_PURCHASE, categories),
 
-  route: async (said, _lang, categories) => {
+  route: async (said, _lang, categories, last) => {
     const heard = typeof said === 'string' ? said : SAMPLE_QUESTION;
-    const [route, ...more] = routesOffline(heard, categories);
-    return { heard, route, more };
+    return offlineAsk(heard, categories, last);
   },
 
   // The app reads the words with its own offline reader.

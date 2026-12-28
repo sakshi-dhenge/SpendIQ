@@ -28,6 +28,9 @@ const THINGS: Thing[] = [
 const PRODUCTS: Thing[] = Object.values(products).map((all) => ({ said: new RegExp(`^(${all.split(' ').join('|')})$`), words: all.split(' ') }));
 const thingFor = (word: string) => [...THINGS, ...PRODUCTS].find((t) => t.said.test(word));
 
+/** A word for a thing we know by more than its name: "petrol", "doctor", "दूध". */
+export const isThing = (word: string) => !!thingFor(spelled(word));
+
 /** The three totals in “Kept apart”. A specific fund or shop is still looked up by name. */
 export function financeWord(word: string) {
   const kind = thingFor(spelled(word))?.kinds?.[0];

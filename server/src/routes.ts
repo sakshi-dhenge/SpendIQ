@@ -3,7 +3,7 @@ import { dayIn } from '../../app/src/core/when.ts';
 import type { Period } from '../../app/src/i18n/plan.ts';
 import { saysPaid, saysYesterday, setsAside } from '../../app/src/services/paid.ts';
 import { guessCategory, itemIn, saidPrices, tokens } from '../../app/src/services/parse.ts';
-import { MAX_ASKS, refused, routeOffline } from '../../app/src/services/route.ts';
+import { MAX_ASKS, routeOffline } from '../../app/src/services/route.ts';
 import { wholeRupees } from './documents.ts';
 import type { CategoryHint } from './provider.ts';
 
@@ -41,15 +41,15 @@ function saidItem(value: unknown, heard: string, amount: number, categories: Cat
 }
 
 /** One call, checked against what was heard. Undefined when it can't be trusted. */
-function readCall({ function: { name, arguments: json } }: ToolCall, heard: string, categories: CategoryHint[]): AskRoute | undefined {
-  if (Object.hasOwn(PLAIN, name)) return PLAIN[name];
+export function readCall({ function: { name, arguments: json } }: ToolCall, heard: string, categories: CategoryHint[]): AskRoute | undefined {
   let args: Args | null;
   try {
     args = JSON.parse(json) as Args | null;
   } catch {
     return undefined;
   }
-  if (!args || typeof args !== 'object') return undefined;
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return undefined;
+  if (Object.hasOwn(PLAIN, name)) return Object.keys(args).length ? undefined : PLAIN[name];
   if (name === 'show_next_payment') {
     const called = typeof args.name === 'string' ? args.name.trim() : '';
     return { kind: 'next_debit', ...(called.length <= 40 && words(called).trim() && words(heard).includes(words(called)) && { name: called }) };
@@ -80,12 +80,6 @@ function readCall({ function: { name, arguments: json } }: ToolCall, heard: stri
     const [from, to] = [byName(categories, args.from), byName(categories, args.to)];
     return amount && from && to && from !== to ? { kind: 'move', amount, from, to } : undefined;
   }
-  if (name === 'show_spent') {
-    const period = PERIODS.find((p) => p === args.period);
-    // A budget they don't have must not turn into the total of all the others.
-    if (!period || (!categoryId && args.category !== NO_BUDGET)) return undefined;
-    return { kind: 'spent', period, ...(categoryId && { categoryId }) };
-  }
   if (name === 'stop_mentioning') {
     const about = byName(categories, args.about) ?? (args.about === GOAL ? GOAL : undefined);
     return about ? { kind: 'quiet', about } : undefined;
@@ -96,9 +90,7 @@ function readCall({ function: { name, arguments: json } }: ToolCall, heard: stri
 /** The app acts on the first, and shows the others under it. */
 const rank = (r: AskRoute) => (r.kind === 'plan' ? 0 : r.kind === 'log' || r.kind === 'move' || r.kind === 'quiet' ? 1 : 2);
 
-/** Everything the model heard, checked, with the one to act on first. Empty when none of it can be used. */
-export function readRoutes(calls: ToolCall[], heard: string, categories: CategoryHint[]): AskRoute[] {
-  const all = calls.flatMap((c) => readCall(c, heard, categories) ?? []).map((r): AskRoute => (refused(r, heard) ? { kind: 'unknown' } : r));
+export function ranked(all: AskRoute[]): AskRoute[] {
   const asks = all.filter((r, i) => r.kind !== 'unknown' && all.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === i);
   if (!asks.length) return all.slice(0, 1);
   // A plan says what happens to the goal and to its own budget, so those are not separate questions.
