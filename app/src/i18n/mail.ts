@@ -1,0 +1,111 @@
+import type { Lang } from '../core/types.ts';
+
+/** Reading the bank's emails: the question, what is opened, and the way out. */
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const en = {
+  title: 'Bank emails',
+  row: {
+    off: 'Banks can stop texting small payments in January. They still email them.',
+    on: (time: string) => `Last read at ${time}`,
+    reading: 'Reading your bank’s emails',
+    lapsed: 'Gmail stopped sharing', failed: 'I couldn’t read them. I’ll try again when you come back.',
+    connect: 'Connect', again: 'Reconnect',
+  },
+  ask: {
+    home: 'Banks may stop texting small payments in January',
+    title: 'Can I read your bank’s emails?',
+    why: 'From 1 January, banks can stop texting payments of ₹500 or less. They still have to email them.',
+    points: [
+      ['Only mail from banks', 'Nothing else in your inbox is opened.'],
+      ['Read on this phone', 'No email goes to a server, or to any AI.'],
+      ['The email isn’t kept', 'Only the amount, place, date, balance and card bill.'],
+    ] as [string, string][],
+    google: 'Google’s next screen will say I can see all your email, because it offers no smaller choice. It may also say the app isn’t checked yet. Every email I open is counted here.',
+    choose: 'Choose Gmail account', sample: 'Try a sample inbox', no: 'Not now',
+    failed: 'Google didn’t let me in. Try again, and tick the box for reading email if it shows one.',
+  },
+  reading: 'Reading your bank’s emails',
+  opened: (n: number) => `${count(n, 'email')} opened`,
+  each: (n: number) => count(n, 'email'),
+  added: (n: number) => (n ? `${count(n, 'payment')} added that your texts missed` : 'Your texts had missed nothing'),
+  later: 'From January, the small ones will come from here.',
+  forged: (n: number) => (n === 1 ? '1 email only pretended to be from a bank' : `${n} emails only pretended to be from a bank`),
+  forgedNote: 'Google’s check failed, so I didn’t use it.',
+  only: 'Nothing else in this inbox was opened.',
+  google: 'See this in your Google account',
+  lapsed: { title: 'Gmail stopped sharing', note: 'Google asks you to say yes again every few days while this app is new. Small payments since then may be missing.' },
+  stop: 'Stop reading', remove: 'Stop and remove what it added',
+  stopped: 'I no longer read your email', removed: (n: number) => (n ? `Stopped, and ${count(n, 'payment')} removed` : 'I no longer read your email'),
+};
+export type MailCopy = typeof en;
+
+const hi: MailCopy = {
+  title: 'बैंक के ईमेल',
+  row: {
+    off: 'जनवरी से बैंक छोटे पेमेंट का SMS बंद कर सकते हैं। ईमेल फिर भी आएगा।',
+    on: (time) => `${time} बजे देखा था`,
+    reading: 'बैंक के ईमेल पढ़ रहे हैं',
+    lapsed: 'Gmail से आना बंद हो गया', failed: 'ईमेल पढ़े नहीं जा सके। ऐप पर लौटते ही फिर कोशिश होगी।',
+    connect: 'जोड़ें', again: 'फिर जोड़ें',
+  },
+  ask: {
+    home: 'जनवरी से छोटे पेमेंट का SMS बंद हो सकता है',
+    title: 'क्या मैं आपके बैंक के ईमेल पढ़ूँ?',
+    why: '1 जनवरी से बैंक ₹500 या उससे कम के पेमेंट का SMS बंद कर सकते हैं। ईमेल उन्हें फिर भी भेजना होगा।',
+    points: [
+      ['सिर्फ़ बैंक के ईमेल', 'इनबॉक्स का और कुछ नहीं खुलता।'],
+      ['इसी फ़ोन पर पढ़े जाते हैं', 'कोई ईमेल सर्वर या AI को नहीं जाता।'],
+      ['ईमेल रखा नहीं जाता', 'सिर्फ़ रकम, जगह, तारीख़, बैलेंस और कार्ड का बिल।'],
+    ],
+    google: 'Google की अगली स्क्रीन कहेगी कि ऐप आपके सारे ईमेल देख सकता है, क्योंकि उसके पास इससे छोटा विकल्प नहीं है। वह यह भी कह सकती है कि ऐप की जाँच अभी नहीं हुई है। जो भी ईमेल खुलता है, उसकी गिनती यहाँ दिखती है।',
+    choose: 'Gmail अकाउंट चुनें', sample: 'सैंपल इनबॉक्स देखें', no: 'अभी नहीं',
+    failed: 'Google ने इजाज़त नहीं दी। फिर कोशिश करें, और ईमेल पढ़ने का बॉक्स दिखे तो उस पर टिक करें।',
+  },
+  reading: 'बैंक के ईमेल पढ़ रहे हैं',
+  opened: (n) => `${n} ईमेल खोले`, each: (n) => `${n} ईमेल`,
+  added: (n) => (n ? `${n} पेमेंट जुड़े, जिनका SMS नहीं आया था` : 'SMS से कुछ नहीं छूटा था'),
+  later: 'जनवरी से छोटे पेमेंट यहीं से आएँगे।',
+  forged: (n) => (n === 1 ? '1 ईमेल बैंक का होने का दिखावा कर रहा था' : `${n} ईमेल बैंक के होने का दिखावा कर रहे थे`),
+  forgedNote: 'Google की जाँच में फ़ेल हुआ, इसलिए उसे नहीं लिया।',
+  only: 'इस इनबॉक्स का और कुछ नहीं खोला।',
+  google: 'अपने Google अकाउंट में देखें',
+  lapsed: { title: 'Gmail से आना बंद हो गया', note: 'ऐप नया है, इसलिए Google हर कुछ दिन में फिर से हाँ माँगता है। इस बीच के छोटे पेमेंट छूट सकते हैं।' },
+  stop: 'पढ़ना बंद करें', remove: 'बंद करें और इससे जुड़ा सब हटाएँ',
+  stopped: 'अब आपके ईमेल नहीं पढ़े जाते', removed: (n) => (n ? `बंद किया, और ${n} पेमेंट हटाए` : 'अब आपके ईमेल नहीं पढ़े जाते'),
+};
+
+const mr: MailCopy = {
+  title: 'बँकेचे ईमेल',
+  row: {
+    off: 'जानेवारीपासून बँका छोट्या पेमेंटचा SMS बंद करू शकतात. ईमेल तरीही येईल.',
+    on: (time) => `${time} वाजता पाहिलं`,
+    reading: 'बँकेचे ईमेल वाचत आहे',
+    lapsed: 'Gmail कडून येणं थांबलं', failed: 'ईमेल वाचता आले नाहीत. ॲपवर परत आलात की पुन्हा प्रयत्न होईल.',
+    connect: 'जोडा', again: 'पुन्हा जोडा',
+  },
+  ask: {
+    home: 'जानेवारीपासून छोट्या पेमेंटचा SMS बंद होऊ शकतो',
+    title: 'मी तुमच्या बँकेचे ईमेल वाचू का?',
+    why: '1 जानेवारीपासून बँका ₹500 किंवा त्यापेक्षा कमी पेमेंटचा SMS बंद करू शकतात. ईमेल मात्र त्यांना पाठवावाच लागेल.',
+    points: [
+      ['फक्त बँकेचे ईमेल', 'इनबॉक्समधलं बाकी काही उघडत नाही.'],
+      ['याच फोनवर वाचले जातात', 'कोणताही ईमेल सर्व्हरकडे किंवा AI कडे जात नाही.'],
+      ['ईमेल ठेवला जात नाही', 'फक्त रक्कम, ठिकाण, तारीख, बॅलन्स आणि कार्डचं बिल.'],
+    ],
+    google: 'Google ची पुढची स्क्रीन म्हणेल की ॲप तुमचे सगळे ईमेल पाहू शकतं, कारण त्यापेक्षा छोटा पर्याय तिथे नाही. ॲपची तपासणी अजून झाली नाही असंही ती म्हणू शकते. उघडलेल्या प्रत्येक ईमेलची मोजणी इथे दिसते.',
+    choose: 'Gmail अकाउंट निवडा', sample: 'सॅम्पल इनबॉक्स बघा', no: 'आत्ता नको',
+    failed: 'Google ने परवानगी दिली नाही. पुन्हा प्रयत्न करा, आणि ईमेल वाचण्याचा बॉक्स दिसला तर त्यावर टिक करा.',
+  },
+  reading: 'बँकेचे ईमेल वाचत आहे',
+  opened: (n) => `${n} ईमेल उघडले`, each: (n) => `${n} ईमेल`,
+  added: (n) => (n ? `SMS न आलेली ${n} पेमेंट्स जोडली` : 'SMS मधून काही सुटलं नव्हतं'),
+  later: 'जानेवारीपासून छोटी पेमेंट्स इथूनच येतील.',
+  forged: (n) => (n === 1 ? '1 ईमेल बँकेचा असल्याचं भासवत होता' : `${n} ईमेल बँकेचे असल्याचं भासवत होते`),
+  forgedNote: 'Google च्या तपासणीत नापास झाला, म्हणून तो घेतला नाही.',
+  only: 'या इनबॉक्समधलं बाकी काही उघडलं नाही.',
+  google: 'तुमच्या Google अकाउंटमध्ये बघा',
+  lapsed: { title: 'Gmail कडून येणं थांबलं', note: 'ॲप नवीन आहे, म्हणून Google दर काही दिवसांनी पुन्हा होकार मागतं. मधली छोटी पेमेंट्स राहिली असतील.' },
+  stop: 'वाचणं थांबवा', remove: 'थांबवा आणि यातून आलेलं सगळं काढा',
+  stopped: 'आता तुमचे ईमेल वाचले जात नाहीत', removed: (n) => (n ? `थांबवलं, आणि ${n} पेमेंट्स काढली` : 'आता तुमचे ईमेल वाचले जात नाहीत'),
+};
+export const mailCopy: Record<Lang, MailCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

@@ -9,6 +9,7 @@ import { dayName, dueDate, shortDate } from '../../core/format.ts';
 import { goalState, hasGoal, missingStart, monthlyPlan } from '../../core/money.ts';
 import { paceOf } from '../../core/pace.ts';
 import { Accounts } from '../../features/Accounts.tsx';
+import { MailMatter, useMailMatter } from '../../features/BankEmails.tsx';
 import { Budgets } from '../../features/Budgets.tsx';
 import { Matter, NowMatter } from '../../features/Matters.tsx';
 import { Question, useHomeQuestion } from '../../features/Question.tsx';
@@ -61,6 +62,7 @@ export default function Home() {
   const total = useRef(pace.left);
   useEffect(() => { if (total.current !== pace.left) feedback('tick'); total.current = pace.left; }, [pace.left]);
   const noPlan = guessed(s);
+  const mail = useMailMatter();
   const unsure = missingStart(s, t);
   const facts = useAbout((x) => x.book.facts);
   const more = unplanned(s.categories, { pay: s.profile.monthlyPay, bills: facts.reduce((n, f) => n + (f.key === 'bill' ? f.value.amount : 0), 0), goal: hasGoal(s.goal) ? monthlyPlan(s.goal) : 0 });
@@ -69,7 +71,7 @@ export default function Home() {
   const done = () => setOpen(undefined);
   const all = [...(found.lead ? [found.lead] : []), ...found.also].filter((k) => !(truer && k.kind === 'over'));
   // The question of the day takes the first place, so nothing else asks for a tap beside it.
-  const cards = question === 'lead' ? all.slice(0, 1) : all.slice(0, 2);
+  const cards = all.slice(0, question === 'lead' || mail ? 1 : 2);
   const adopt = () => justDid(didCopy[lang].budgets, andBack(useStore, () => truer!.forEach(s.saveCategory)));
   const sky = Math.max(0, Math.min(32, (page.height - DRAWN) / 3));
 
@@ -94,7 +96,8 @@ export default function Home() {
         <Panel>
           {truer ? <Matter first icon="target" title={say.guess.title} note={say.guess.note} pill={{ label: say.guess.action, onPress: adopt }} /> : null}
           <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
-          <Goal now={t} first={!truer && !cards.length} />
+          {mail ? <MailMatter what={mail} first={!truer && !cards.length} /> : null}
+          <Goal now={t} first={!truer && !cards.length && !mail} />
         </Panel>
       </Animated.ScrollView>
       <Clock scroll={scroll} />

@@ -6,10 +6,12 @@ import { guard } from '../guard';
 import { checkMessages, useMessageStatus } from '../guard/messages.ts';
 import type { PermissionState } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { canReadMail } from '../state/mail.ts';
 import { useStore } from '../state/store.ts';
 import { Panel, T } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
+import { BankEmails } from './BankEmails.tsx';
 
 /** The switch for reading payments from bank messages. Only the Android build made with SPENDIQ_SMS=1 shows it. */
 export function BankMessages() {
@@ -25,7 +27,7 @@ export function BankMessages() {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
     return () => sub.remove();
   }, []);
-  if (permission === 'unavailable') return null;
+  if (permission === 'unavailable') return canReadMail(demo) ? <Panel><BankEmails first /></Panel> : null;
 
   const on = !demo && readMessages && permission === 'granted';
   const toggle = async () => {
@@ -45,6 +47,6 @@ export function BankMessages() {
   return (
     <Panel><Row
       first icon="message" title={t.title} note={note} label={`${t.title}. ${note}`} on={on} onPress={demo ? undefined : () => void toggle()}
-      below={on || demo ? undefined : <T size="small" color={c.sub}>{t.privacy}</T>} /></Panel>
+      below={on || demo ? undefined : <T size="small" color={c.sub}>{t.privacy}</T>} /><BankEmails /></Panel>
   );
 }

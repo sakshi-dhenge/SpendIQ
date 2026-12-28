@@ -314,7 +314,7 @@ function match(a: Payment, b: Payment) {
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
   // The bank's text and its email about one payment come seconds apart. A payment takes one of each, so two equal ones stay two.
   const other = fromMail(b) ? texted(a) && !mailed(a) : b.source === 'sms' && mailed(a) && !texted(a);
-  if (other && minutes <= 10 && (!a.account || !b.account || a.account === b.account)) return 'same';
+  if (other && minutes <= 10 && (!a.account || !b.account || a.account === b.account)) return 'echo';
   const sameDay = dayKey(new Date(a.at)) === dayKey(new Date(b.at));
   const nearby = minutes <= 120 && (told(a) || told(b));
   const receipt = a.source === 'sms' && b.source === 'sms' && !!a.collection !== !!b.collection && a.purpose === b.purpose && a.purpose;
@@ -375,12 +375,16 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
     let possible: number | undefined;
     if (twin === undefined) {
       const matches = [];
+      let echo: number | undefined;
+      const gap = (i: number) => Math.abs(Date.parse(rows[i].at) - Date.parse(s.at));
       for (const i of amounts.get(paidOf(s)) ?? []) {
         const how = match(rows[i], s);
         if (how === 'same') matches.push(i);
+        if (how === 'echo' && (echo === undefined || gap(i) < gap(echo))) echo = i;
         if (how === 'possible') possible = i;
       }
-      if (matches.length === 1) twin = matches[0];
+      if (echo !== undefined) twin = echo;
+      else if (matches.length === 1) twin = matches[0];
       else if (matches.length > 1) possible = matches[0];
     }
     if (twin !== undefined) {

@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { accountsNow, remember } from './accounts.ts';
+import { spendFromMessage, type Message } from './bankMessages.ts';
+import { sampleBox } from './mailSample.ts';
+import { importMail } from './messageImport.ts';
+import { fromMail, mergeSpends, onlyMail } from './money.ts';
+import { FIRST_MAIL_DAYS, MailError, mailSince, readMail, type Mailbox, type Opened } from './readMail.ts';
+import { DEMO_NOW, seedSpends, seedTold } from './seed.ts';
+import { paidOf } from './share.ts';
+import type { Spend, Told } from './types.ts';
+
+// Invented payments, in the banks' wording.
+const at = (time: string) => new Date(`2026-12-28T${time}`).getTime();
+const text = (time: string, amount: number, shop: string, ref?: string, rowId = time): Spend =>
+  spendFromMessage({ rowId, from: 'VM-HDFCBK-S', at: at(time), text: ref ? `Sent Rs.${amount}.00\nFrom HDFC Bank A/C *1234\nTo ${shop}\nOn 28/12/26\nRef ${ref}` : `Spent Rs.${amount} On HDFC Bank Card 1234 At ${shop} On 2026-12-28:${time}` })!;
+const email = (id: string, time: string, amount: number, shop: string, ref?: string): Spend =>
+  spendFromMessage({ rowId: id, from: 'mail:HDFC', at: at(time), text: ref ? `Rs.${amount}.00 has been debited from account 1234 to VPA shop@ybl ${shop} on 28-12-26.\nYour UPI transaction reference number is ${ref}.` : `Rs.${amount}.00 is debited from your HDFC Bank Credit Card ending 1234 towards ${shop} on 28 Dec, 2026 at ${time}.` })!;
+const merged = (...groups: Spend[][]) => groups.reduce<Spend[]>((rows, g) => mergeSpends(rows, g).ledger, []);
+
+test('a payment told by a text and an email is one, whichever comes first', () => {
+  for (const [a, b] of [[text('10:00:00', 240, 'SWIGGY', '634512345678'), email('m1', '10:00:09', 240, 'SWIGGY', '634512345678')], [text('10:00:00', 422, 'SWIGGY'), email('m2', '10:00:09', 422, 'SWIGGY LIMITED')]]) {
+    for (const rows of [merged([a], [b]), merged([b], [a])]) {
+      assert.equal(rows.length, 1);
+      assert.equal(onlyMail(rows[0]), false);
+      // Reading either of them again changes nothing.
+      assert.equal(merged(rows, [a], [b]).length, 1);
+    }
+  }
+});
+
+test('two equal payments stay two, and one only an email told stays its own', () => {
+  const texts = [text('10:00:00', 50, 'RAVI TEA'), text('10:04:00', 50, 'RAVI TEA', undefined, 'b')];
+  const mails = [email('m1', '10:00:08', 50, 'RAVI TEA'), email('m2', '10:04:07', 50, 'RAVI TEA')];
+  assert.equal(merged(texts, mails).length, 2);
+  assert.equal(merged(mails, texts).length, 2);
+  const small = email('m3', '12:00:00', 20, 'SHARMA TEA STALL', '634512345699');
+  const rows = merged(texts, mails, [small]);
+  assert.deepEqual(rows.filter(onlyMail).map((s) => s.id), ['mail-m3']);
+  // A known reference with another amount is not that payment.
+  assert.equal(merged([text('10:00:00', 240, 'SWIGGY', '634512345678')], [email('m4', '10:00:09', 999, 'SWIGGY', '634512345678')]).length, 2);
+});
+
+test('money that came in, a balance and a bill told twice are counted once', () => {
+  const told = (kind: Told['kind'], time: string, amount: number, more: Partial<Told> = {}): Told => ({ kind, account: 'HDFC', at: `2026-12-28T${time}`, amount, ...more });
+  const now = new Date('2026-12-28T20:00:00');
+  const base = [told('balance', '09:00:00', 1000), told('in', '10:00:00', 500), told('in', '10:00:12', 500, { via: 'mail' })];
+  assert.equal(accountsNow(remember([], base), [], now).inBank, 1500);
+  assert.equal(accountsNow(remember(remember([], [base[0], base[2]]), [base[1]]), [], now).inBank, 1500);
+  // The bill is texted, paid in part, and then emailed again as a reminder.
+  const bill = { account: 'HDFC 34', due: '2027-01-05' };
+  const all = remember([], [told('bill', '08:00:00', 6000, bill), told('paid', '11:00:00', 4000, { account: 'HDFC 34' }), told('bill', '15:00:00', 6000, { ...bill, via: 'mail' })]);
+  assert.equal(accountsNow(all, [], now).onCards, 2000);
+});
+
+const box = (count: number, fail?: (id: string, tries: number) => number | undefined): Mailbox & { asked: string[] } => {
+  const asked: string[] = [];
+  const all = Array.from({ length: count }, (_, i) => `e${i}`);
+  return {
+    asked,
+    list: async (_q, page) => { const from = Number(page ?? 0); return { ids: all.slice(from, from + 100), ...(from + 100 < count && { next: String(from + 100) }) }; },
+    get: async (id) => { asked.push(id); const status = fail?.(id, asked.filter((x) => x === id).length); if (status) throw new MailError(status); return { id, internalDate: '0', payload: {} }; },
+  };
+};
+const none = async () => {};
+
+test('new emails are opened once, a handful at a time, and nothing is lost when Gmail says to slow down', async () => {
+  const b = box(130, (id, tries) => (id === 'e40' && tries < 3 ? 429 : undefined));
+  const got: Opened[] = [];
+  assert.equal(await readMail(b, 0, new Set(['e0', 'e1']), (o) => got.push(o), () => true, none), true);
+  const ids = got.flatMap((o) => o.ids);
+  assert.equal(ids.length, 128);
+  assert.equal(new Set(ids).size, 128);
+  assert.ok(got.length > 5);
+  await assert.rejects(readMail(box(5, () => 401), 0, new Set(), () => assert.fail('nothing was read'), () => true, none), (e: MailError) => e.status === 401);
+});
+
+test('it stops at once when told to', async () => {
+  let handfuls = 0;
+  assert.equal(await readMail(box(60), 0, new Set(), () => { handfuls++; }, () => handfuls < 2, none), false);
+  assert.equal(handfuls, 2);
+});
+
+test('the first read goes back a month, and later ones a little behind the last', () => {
+  const now = at('12:00:00');
+  assert.equal(mailSince(0, now), now - FIRST_MAIL_DAYS * 86_400_000);
+  assert.equal(mailSince(now - 3_600_000, now), now - 3_600_000 - 2 * 86_400_000);
+});
+
+test('the sample inbox adds the three small payments, counts nothing twice and refuses the fake', async () => {
+  let spends: Spend[] = seedSpends;
+  let told = seedTold;
+  let forged = 0;
+  const messages: Message[] = [];
+  const ledger = {
+    tell: (t: Told[]) => { told = remember(told, t); },
+    importSpends: (s: Spend[], _at?: number, settle: (r: Spend[]) => Spend[] = (r) => r) => { const r = mergeSpends(spends, s); spends = settle(r.ledger); return { added: r.added.length, duplicates: r.duplicates.length }; },
+  };
+  const now = new Date(DEMO_NOW);
+  const before = accountsNow(told, spends, now);
+  await readMail(sampleBox('asha@example.com', now, 0), mailSince(0, now.getTime()), new Set(), (o) => { messages.push(...o.messages); forged += o.forged; importMail(ledger, o.messages); }, () => true);
+  assert.deepEqual([messages.length, forged], [9, 1]);
+  assert.deepEqual(spends.filter(fromMail).map((s) => [s.merchant, paidOf(s)]).sort(), [['Fresh Juice Corner', 35], ['Rapido', 45], ['Sharma Tea Stall', 20]]);
+  assert.equal(spends.length, seedSpends.length + 3);
+  const after = accountsNow(told, spends, now);
+  assert.deepEqual([after.inBank, after.onCards, after.next], [before.inBank, before.onCards, before.next]);
+});

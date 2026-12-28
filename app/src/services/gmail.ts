@@ -10,7 +10,8 @@ export function gmail(token: string): Mailbox & { address(): Promise<string> } {
     const timer = setTimeout(() => stop.abort(), 15_000);
     try {
       const r = await fetch(ROOT + path, { headers: { Authorization: `Bearer ${token}` }, signal: stop.signal });
-      if (!r.ok) throw new MailError(r.status);
+      // Gmail says "too fast" with a 403 too. Any other 403 means it wasn't allowed.
+      if (!r.ok) throw new MailError(r.status === 403 && /ratelimitexceeded/i.test(await r.text()) ? 429 : r.status);
       return await r.json() as T;
     } finally {
       clearTimeout(timer);

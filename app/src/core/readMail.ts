@@ -32,7 +32,7 @@ export async function readMail(box: Mailbox, since: number, seen: ReadonlySet<st
   const patiently = async <T>(ask: () => Promise<T>): Promise<T> => {
     for (let n = 1; ; n++) {
       try { return await ask(); } catch (e) {
-        const busy = e instanceof MailError && (e.status === 429 || e.status === 403 || e.status >= 500);
+        const busy = e instanceof MailError && (e.status === 429 || e.status >= 500);
         if (!busy || n === TRIES || !allowed()) throw e;
         await rest(REST_MS);
       }

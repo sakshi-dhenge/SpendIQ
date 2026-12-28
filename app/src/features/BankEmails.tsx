@@ -1,0 +1,37 @@
+import { router } from 'expo-router';
+import { clock } from '../core/format.ts';
+import { mailCopy } from '../i18n/mail.ts';
+import { useCopy } from '../i18n/useCopy.ts';
+import { canReadMail, useMail } from '../state/mail.ts';
+import { useStore } from '../state/store.ts';
+import { Matter } from './Matters.tsx';
+import { Row } from '../ui/Row.tsx';
+
+const open = () => router.push('/mail');
+
+/** The way in from the Add page, beside the bank's texts. */
+export function BankEmails({ first }: { first?: boolean }) {
+  const demo = useStore((s) => s.demo);
+  const m = useMail();
+  const { lang } = useCopy();
+  const say = mailCopy[lang];
+  if (!canReadMail(demo)) return null;
+  const note = !m.account ? say.row.off : m.lapsed ? say.row.lapsed : m.busy ? say.row.reading : m.failed ? say.row.failed : say.row.on(clock(new Date(m.readAt), lang));
+  return <Row first={first} icon="send" title={say.title} note={note} label={`${say.title}. ${note}`} onPress={open} />;
+}
+
+/** On Home it is offered once, and it comes back only when Google has stopped sharing. */
+export function useMailMatter(): 'ask' | 'again' | undefined {
+  const { demo, readMessages, spends } = useStore();
+  const { account, lapsed, declined, busy } = useMail();
+  if (!canReadMail(demo) || busy) return undefined;
+  if (account) return lapsed ? 'again' : undefined;
+  return !declined && (demo || (readMessages && spends.length > 0)) ? 'ask' : undefined;
+}
+export function MailMatter({ what, first }: { what: 'ask' | 'again'; first?: boolean }) {
+  const { lang } = useCopy();
+  const { row, ask, lapsed } = mailCopy[lang];
+  return what === 'again'
+    ? <Matter first={first} icon="over" title={row.lapsed} pill={{ label: row.again, onPress: () => void useMail.getState().connect() }} onPress={open} />
+    : <Matter first={first} icon="send" title={ask.home} pill={{ label: row.connect, onPress: open }} onPress={open} />;
+}
