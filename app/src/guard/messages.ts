@@ -28,13 +28,14 @@ async function read() {
   }
 }
 
-/** One read at a time. A change during a read asks for one more. */
-function readNew() {
+/** One read at a time. A change during a read asks for one more. Ends when all of it is read. */
+function readNew(): Promise<void> {
   again = !!running;
-  running ??= read().finally(() => {
+  running ??= (async () => {
+    do { again = false; await read(); } while (again);
     running = undefined;
-    if (again) readNew();
-  });
+  })();
+  return running;
 }
 
 let stopWatching: (() => void) | undefined;
@@ -43,13 +44,13 @@ const unwatch = () => {
   stopWatching = undefined;
 };
 
-/** Reads and keeps watching while the person allows it, and stops as soon as they don't. */
+/** Reads and keeps watching while the person allows it, and stops as soon as they don't. Ends when what is new has been read. */
 export async function checkMessages() {
   const wanted = () => { const s = useStore.getState(); return s.ready && !s.demo && s.readMessages; };
   if (!useStore.persist.hasHydrated()) return;
   if (!wanted() || (await guard.permissions()).messages !== 'granted' || !wanted()) return unwatch();
-  stopWatching ??= guard.onInboxChanged(readNew);
-  readNew();
+  stopWatching ??= guard.onInboxChanged(() => void readNew());
+  await readNew();
 }
 
 export function startMessages() {

@@ -155,7 +155,9 @@ class SpendGuardModule : Module() {
     OnActivityEntersBackground { dismissPreview() }
 
     AsyncFunction("mailToken") { account: String?, ask: Boolean, promise: Promise ->
-      mail.token(requireNotNull(appContext.currentActivity) { "Open the app first" }, account, ask, promise)
+      val activity = appContext.currentActivity
+      check(activity != null || !ask) { "Open the app first" }
+      mail.token(context, activity, account, ask, promise)
     }.runOnQueue(Queues.MAIN)
 
     OnActivityResult { activity, result -> mail.answered(activity, result.requestCode, result.data) }

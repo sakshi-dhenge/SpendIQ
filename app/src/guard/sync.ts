@@ -64,6 +64,9 @@ function checkPermissions(write: Promise<void>) {
   });
 }
 
+/** Ends when the widget and the pill have the numbers they were last given. */
+export const guardSaved = async () => { await cached?.write.catch(() => {}); };
+
 let started = false;
 
 /** Starts once, from whichever React root runs first: a purchase made in the card must reach the next pill too. */

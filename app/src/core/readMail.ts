@@ -24,7 +24,11 @@ const DAY = 86_400_000;
 export const MAIL_READER = 2;
 /** This month and the bill before it. Texts already cover three months. */
 export const FIRST_MAIL_DAYS = 35;
-/** An email can arrive after the one behind it, so a little is asked for again. What was opened isn't opened twice. */
+/**
+ * An email can arrive after the one behind it, so a little is asked for again. What was opened isn't opened twice.
+ * Gmail's history would give only what is new, but it can't look for a sender, so everybody's emails would have to be
+ * opened to find the bank's. Its bookmark can also run out. One search an hour costs next to nothing.
+ */
 export const mailSince = (readAt: number, now: number) => (readAt ? Math.min(readAt, now) - 2 * DAY : now - FIRST_MAIL_DAYS * DAY);
 
 /** Gmail allows about a hundred emails a minute for one person. */

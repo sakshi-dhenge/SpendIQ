@@ -39,6 +39,7 @@ type State = Data & {
   trouble?: Trouble;
   /** Opens Google's own screens, and reads. False when that didn't work, and `trouble` says why. */
   connect(): Promise<boolean>;
+  /** Reads what is new. When a read is already on its way, it waits for that one instead. */
   read(): Promise<void>;
   decline(): void;
   /** Stops, and ends the permission at Google. With `remove`, what only email told goes too. Returns how many payments went. */
@@ -55,6 +56,7 @@ export const canReadMail = (demo: boolean) => demo || !!guard.mailToken;
 let key: string | undefined;
 /** Changes when they stop, or change months, so a read on its way adds nothing. */
 let visit = 0;
+let reading: Promise<boolean> | undefined;
 
 /** Takes out what only email told. A number an email had replaced is read from the texts again. */
 function forget(also: (s: Spend) => boolean = () => true) {
@@ -69,7 +71,8 @@ export const useMail = create<State>()(
         key ??= (await guard.mailToken?.(get().account || null, ask)) ?? undefined;
         return key ? gmail(key) : undefined;
       }
-      async function open(ask: boolean): Promise<boolean> {
+      const open = (ask: boolean) => (reading = readBox(ask));
+      async function readBox(ask: boolean): Promise<boolean> {
         const mine = ++visit;
         const allowed = () => mine === visit;
         set({ busy: true, trouble: undefined, added: 0 });
@@ -120,7 +123,7 @@ export const useMail = create<State>()(
       return {
         ...empty, busy: false, added: 0,
         connect: () => open(true),
-        read: async () => { if (get().account && !get().busy) await open(false); },
+        read: async () => { if (get().account) await (get().busy ? reading : open(false)); },
         decline: () => { visit++; key = undefined; set({ declined: true, busy: false }); },
         stop: (remove = false) => {
           const { account } = get();

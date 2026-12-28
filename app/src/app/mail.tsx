@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import { shortDate } from '../core/format.ts';
+import { clock, shortDate } from '../core/format.ts';
 import { onlyMail } from '../core/money.ts';
 import { paidOf } from '../core/share.ts';
 import { mailCopy } from '../i18n/mail.ts';
@@ -46,7 +46,7 @@ function Ask() {
 }
 
 function Connected() {
-  const { account, opened, forged, busy, added, lapsed, trouble, connect, stop } = useMail();
+  const { account, opened, forged, busy, added, lapsed, trouble, readAt, connect, stop } = useMail();
   const { spends, demo } = useStore();
   const { lang } = useCopy();
   const say = mailCopy[lang];
@@ -66,6 +66,7 @@ function Connected() {
       {lapsed ? <Button label={say.row.again} disabled={busy} onPress={() => { feedback('confirm'); void connect(); }} style={{ marginBottom: 8 }} /> : null}
       {found.slice(0, SHOWN).map((s, i) => <Row key={s.id} first={!i} title={s.place?.name ?? s.merchant} note={shortDate(new Date(s.at), lang)} right={<Amount value={paidOf(s)} w="s" />} />)}
       {forged ? <Row icon={<Badge icon="shield" />} title={say.forged(forged)} note={say.forgedNote} /> : null}
+      {readAt && !busy && !lapsed ? <T size="small" color={c.sub} style={{ paddingTop: 12 }}>{[`${say.row.on(clock(new Date(readAt), lang))}${lang === 'hi-IN' ? '।' : '.'}`, ...(demo ? [] : [say.hourly])].join(' ')}</T> : null}
       {all && !busy ? <T size="small" color={c.sub} style={{ paddingTop: 12 }}>{say.all(all, [...Object.entries(opened).map(([bank, n]) => `${bank} ${n}`), ...(forged ? [`${say.unsure} ${forged}`] : [])].join(', '))}</T> : null}
       <View style={{ gap: 8, paddingTop: 16 }}>
         {demo ? null : <Button kind="soft" label={say.google} onPress={() => void Linking.openURL('https://myaccount.google.com/connections')} />}

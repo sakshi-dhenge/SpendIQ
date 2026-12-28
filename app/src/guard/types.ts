@@ -84,7 +84,7 @@ export interface Guard {
   onInboxChanged(changed: () => void): () => void;
   /**
    * Google's own key for reading Gmail, good for an hour. With `ask`, Google's screens may open. Without it, nothing opens,
-   * and null means the person has to say yes again. Not set where the app can't read Gmail.
+   * it also works while the app is closed, and null means the person has to say yes again. Not set where the app can't read Gmail.
    */
   mailToken?(account: string | null, ask: boolean): Promise<string | null>;
   /** Forgets a key that Gmail no longer accepts, so the next one is new. */

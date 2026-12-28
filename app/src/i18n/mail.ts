@@ -8,7 +8,7 @@ const en = {
     off: 'Banks can stop texting small payments in January. They still email them.',
     on: (time: string) => `Last read at ${time}`,
     reading: 'Reading your bank’s emails',
-    lapsed: 'Gmail stopped sharing', failed: 'I couldn’t read them. I’ll try again when you come back.',
+    lapsed: 'Gmail stopped sharing', failed: 'I couldn’t read them. I’ll try again soon.',
     connect: 'Connect', again: 'Reconnect',
   },
   ask: {
@@ -18,7 +18,7 @@ const en = {
     why: 'From 1 January, banks can stop texting payments of ₹500 or less. They still have to email them.',
     points: [
       ['Only mail from banks', 'Nothing else in your inbox is opened.'],
-      ['Read on this phone', 'No email goes to a server, or to any AI.'],
+      ['Read on this phone', 'About once an hour, even while the app is closed. No email goes to a server, or to any AI.'],
       ['The email isn’t kept', 'Only the amount, place, date, balance and card bill.'],
     ] as [string, string][],
     google: 'Google will say I can see all your email, because it offers no smaller choice, and that this app isn’t checked yet. Every email I open is counted here.',
@@ -35,6 +35,7 @@ const en = {
   all: (n: number, banks: string) => `I opened ${count(n, 'email')}: ${banks}. Nothing else.`,
   added: (n: number) => (n ? `${count(n, 'payment')} added that your texts missed` : 'Your texts had missed nothing'),
   later: 'From January, the small ones will come from here.',
+  hourly: 'I look about once an hour, even while the app is closed.',
   forged: (n: number) => (n === 1 ? '1 email only pretended to be from a bank' : `${n} emails only pretended to be from a bank`),
   unsure: 'fake', forgedNote: 'Google’s check failed, so I didn’t use it.',
   google: 'See this in your Google account',
@@ -50,7 +51,7 @@ const hi: MailCopy = {
     off: 'जनवरी से बैंक छोटे पेमेंट का SMS बंद कर सकते हैं। ईमेल फिर भी आएगा।',
     on: (time) => `${time} बजे देखा था`,
     reading: 'बैंक के ईमेल पढ़ रहे हैं',
-    lapsed: 'Gmail से आना बंद हो गया', failed: 'ईमेल पढ़े नहीं जा सके। ऐप पर लौटते ही फिर कोशिश होगी।',
+    lapsed: 'Gmail से आना बंद हो गया', failed: 'ईमेल पढ़े नहीं जा सके। थोड़ी देर में फिर कोशिश होगी।',
     connect: 'जोड़ें', again: 'फिर जोड़ें',
   },
   ask: {
@@ -60,7 +61,7 @@ const hi: MailCopy = {
     why: '1 जनवरी से बैंक ₹500 या उससे कम के पेमेंट का SMS बंद कर सकते हैं। ईमेल उन्हें फिर भी भेजना होगा।',
     points: [
       ['सिर्फ़ बैंक के ईमेल', 'इनबॉक्स का और कुछ नहीं खुलता।'],
-      ['इसी फ़ोन पर पढ़े जाते हैं', 'कोई ईमेल सर्वर या AI को नहीं जाता।'],
+      ['इसी फ़ोन पर पढ़े जाते हैं', 'लगभग हर घंटे, ऐप बंद हो तब भी। कोई ईमेल सर्वर या AI को नहीं जाता।'],
       ['ईमेल रखा नहीं जाता', 'सिर्फ़ रकम, जगह, तारीख़, बैलेंस और कार्ड का बिल।'],
     ],
     google: 'Google कहेगा कि ऐप सारे ईमेल देख सकता है, क्योंकि उसके पास छोटा विकल्प नहीं है, और यह भी कि ऐप की जाँच अभी बाकी है। खुले हर ईमेल की गिनती यहाँ दिखेगी।',
@@ -75,6 +76,7 @@ const hi: MailCopy = {
   opened: (n) => `${n} ईमेल खोले`, all: (n, banks) => `${n} ईमेल खोले: ${banks}। और कुछ नहीं।`,
   added: (n) => (n ? `${n} पेमेंट जुड़े, जिनका SMS नहीं आया था` : 'SMS से कुछ नहीं छूटा था'),
   later: 'जनवरी से छोटे पेमेंट यहीं से आएँगे।',
+  hourly: 'ऐप बंद हो तब भी लगभग हर घंटे ईमेल देखे जाते हैं।',
   forged: (n) => `${n} ईमेल ने बैंक का होने का दिखावा किया`,
   unsure: 'नकली', forgedNote: 'Google की जाँच में फ़ेल हुआ, इसलिए उसे नहीं लिया।',
   google: 'अपने Google अकाउंट में देखें',
@@ -89,7 +91,7 @@ const mr: MailCopy = {
     off: 'जानेवारीपासून बँका छोट्या पेमेंटचा SMS बंद करू शकतात. ईमेल तरीही येईल.',
     on: (time) => `${time} वाजता पाहिलं`,
     reading: 'बँकेचे ईमेल वाचत आहे',
-    lapsed: 'Gmail कडून येणं थांबलं', failed: 'ईमेल वाचता आले नाहीत. ॲपवर परत आलात की पुन्हा प्रयत्न होईल.',
+    lapsed: 'Gmail कडून येणं थांबलं', failed: 'ईमेल वाचता आले नाहीत. थोड्या वेळाने पुन्हा प्रयत्न होईल.',
     connect: 'जोडा', again: 'पुन्हा जोडा',
   },
   ask: {
@@ -99,7 +101,7 @@ const mr: MailCopy = {
     why: '1 जानेवारीपासून बँका ₹500 किंवा त्यापेक्षा कमी पेमेंटचा SMS बंद करू शकतात. ईमेल मात्र त्यांना पाठवावाच लागेल.',
     points: [
       ['फक्त बँकेचे ईमेल', 'इनबॉक्समधलं बाकी काही उघडत नाही.'],
-      ['याच फोनवर वाचले जातात', 'कोणताही ईमेल सर्व्हरकडे किंवा AI कडे जात नाही.'],
+      ['याच फोनवर वाचले जातात', 'साधारण दर तासाला, ॲप बंद असलं तरी. कोणताही ईमेल सर्व्हरकडे किंवा AI कडे जात नाही.'],
       ['ईमेल ठेवला जात नाही', 'फक्त रक्कम, ठिकाण, तारीख, बॅलन्स आणि कार्डचं बिल.'],
     ],
     google: 'Google म्हणेल की ॲप सगळे ईमेल पाहू शकतं, कारण त्यापेक्षा छोटा पर्याय नाही, आणि ॲपची तपासणी अजून बाकी आहे. उघडलेल्या प्रत्येक ईमेलची मोजणी इथे दिसेल.',
@@ -114,6 +116,7 @@ const mr: MailCopy = {
   opened: (n) => `${n} ईमेल उघडले`, all: (n, banks) => `${n} ईमेल उघडले: ${banks}. बाकी काही नाही.`,
   added: (n) => (n ? `SMS न आलेली ${n} पेमेंट्स जोडली` : 'SMS मधून काही सुटलं नव्हतं'),
   later: 'जानेवारीपासून छोटी पेमेंट्स इथूनच येतील.',
+  hourly: 'ॲप बंद असलं तरी साधारण दर तासाला ईमेल पाहिले जातात.',
   forged: (n) => (n === 1 ? '1 ईमेल बँकेचा असल्याचं भासवत होता' : `${n} ईमेल बँकेचे असल्याचं भासवत होते`),
   unsure: 'खोटा', forgedNote: 'Google च्या तपासणीत नापास झाला, म्हणून तो घेतला नाही.',
   google: 'तुमच्या Google अकाउंटमध्ये बघा',

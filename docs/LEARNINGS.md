@@ -88,6 +88,8 @@ holds the reasons.
   was lost for good (`core/readMail.ts`).
 - **A promise about privacy covers the voice too.** Emails never went to AI, but an answer that named a shop from one was sent to
   be read aloud (`features/useTalk.ts`).
+- **A run while the app is closed starts `index.ts` too.** Anything started there runs every hour, so price lookups and the
+  on-open reads wait until the app is really open (`guard/whileClosed.ts`).
 - **"Remove what it added" includes what it changed.** Payments went, and refunds taken off other payments stayed
   (`core/messageImport.ts`).
 

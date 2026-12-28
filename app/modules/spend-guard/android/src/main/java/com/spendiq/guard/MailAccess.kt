@@ -22,16 +22,17 @@ private val READ_MAIL = listOf(Scope("https://www.googleapis.com/auth/gmail.read
 internal class MailAccess {
   private var waiting: Promise? = null
 
-  /** Resolves to null when the person has to say yes and `ask` is false. */
-  fun token(activity: Activity, account: String?, ask: Boolean, promise: Promise) {
+  /** Resolves to null when the person has to say yes and `ask` is false. Only Google's screen needs an activity. */
+  fun token(context: Context, activity: Activity?, account: String?, ask: Boolean, promise: Promise) {
     val request = AuthorizationRequest.builder().setRequestedScopes(READ_MAIL)
       .apply { account?.let { setAccount(Account(it, GOOGLE)) } }.build()
-    Identity.getAuthorizationClient(activity).authorize(request)
+    val client = if (activity == null) Identity.getAuthorizationClient(context) else Identity.getAuthorizationClient(activity)
+    client.authorize(request)
       .addOnSuccessListener { result ->
         val screen = result.pendingIntent
         when {
           !result.hasResolution() -> promise.resolve(result.accessToken)
-          !ask || screen == null -> promise.resolve(null)
+          !ask || activity == null || screen == null -> promise.resolve(null)
           else -> {
             waiting?.resolve(null)
             waiting = promise

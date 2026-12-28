@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guard } from '../guard';
+import { checkMessages } from '../guard/messages.ts';
 import { startGuardSync } from '../guard/sync.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
@@ -33,6 +34,8 @@ export function MomentRoot({ categoryId = 'food', buying, typing }: { pkg?: stri
   const { status, retry } = useSaved(stores);
   const ready = useStore((s) => s.ready);
   useEffect(startGuardSync, []);
+  // After a restart nothing else has read the last bank messages yet, and this card is where a stale number hurts most.
+  useEffect(() => void checkMessages().catch(() => console.warn('Bank messages could not be checked')), []);
   if (!fonts || status === 'loading') return null;
   if (status === 'failed' || !ready) return <ReadError retry={retry} close={close} />;
   return (
