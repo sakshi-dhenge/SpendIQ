@@ -3,6 +3,8 @@ import { ANSWER_SCHEMA, BILL_KINDS } from '../../app/src/core/aboutAnswer.ts';
 import { offlineJob } from '../../app/src/core/shopJob.ts';
 import { guessCategory, parsePurchase, saidPrices, tokens } from '../../app/src/services/parse.ts';
 import { routesOffline } from '../../app/src/services/route.ts';
+import type { Sheet } from '../../app/src/brain/forAI.ts';
+import { picksFor, readAdvice } from './advise.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { parsed } from './mock.ts';
@@ -214,6 +216,17 @@ export class LiveProvider implements Provider {
       reasoning_effort: 'none', temperature: 0, max_tokens: 4096,
     }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
     return readPlaces(names, content);
+  }
+
+  /** The sheet is the whole user message. Nothing else about the person goes with it. */
+  async advise(sheet: Sheet) {
+    const { content } = await this.#sarvam.chat({
+      model: 'sarvam-105b',
+      messages: [{ role: 'system', content: prompts.advise(picksFor(sheet)) }, { role: 'user', content: JSON.stringify(sheet) }],
+      response_format: { type: 'json_schema', json_schema: { name: 'advice', strict: true, schema: prompts.adviseSchema(sheet.ways.map((w) => w.tag)) } },
+      reasoning_effort: 'none', temperature: 0, max_tokens: 1024,
+    }, Date.now() + ANSWER_MS, { retry: false, timeoutMs: ANSWER_MS });
+    return readAdvice(sheet, content);
   }
 
   async shop(said: Said, lang: Lang) {

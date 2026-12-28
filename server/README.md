@@ -2,7 +2,7 @@
 
 Understands speech, uploads and the names of shops the phone could not place. It is the only place that holds the Sarvam key.
 It keeps usage counters and a short-lived cache of public product results, with no logins or logs of what people said or sent. It never sees the ledger. A line to be
-read aloud can include an amount, such as what's left this month.
+read aloud can include an amount, such as what's left this month. For advice it gets a sheet that has no names, dates or rupees in it.
 
 It imports the parser and types straight from `../app/src`, so the app and the server always agree. It runs on Node and on
 Cloudflare Workers with Node compatibility for constant-time token comparison.
@@ -32,6 +32,7 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
 | `POST /v1/ask` | form: the same | `{heard, route, more}` | `saaras:v4` for audio, then `sarvam-105b` with one tool per kind of answer, up to three calls at once |
 | `POST /v1/answer` | form: `audio` or `text`, `lang`, `asked` | `{heard, answer}` | `saaras:v4` for audio, then `sarvam-105b` with a JSON schema |
 | `POST /v1/places` | JSON `{names: string[]}` | `{places: [{said, name, kind}]}` | One `sarvam-105b` call with a [strict JSON schema](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2.md) |
+| `POST /v1/advise` | JSON: a `Sheet` from [`forAI.ts`](../app/src/brain/forAI.ts) | `{ways: [{way, say}], plan}` | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/shop` | form with `lang`, `text` or `audio`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `saaras:v4` for audio, then `sarvam-105b` with tools |
 | `POST /v1/speak` | JSON: `{text, lang}` | MP3 as it is generated, or `204` to use the phone's voice | `bulbul:v4-flash`, HTTP streaming |
 | `POST /v1/documents` | form: `file`, `kind`, `categories` | `{spends}`, plus `partial: true` if some pages were unreadable | Document AI Extract, then `sarvam-prism` for categories |
@@ -55,6 +56,14 @@ It calls each Sarvam product once with made-up input, and prints pass or fail wi
   `said` is the exact input. `name` is a readable version of up to 40 characters. The server drops unrecognised kinds,
   people, cash, unrelated names, duplicate replies and uncertain results. A failed call or unreadable reply returns an error.
   One live batch costs one unit, has a 16-second deadline and does not retry. Mock mode only recognises sample shops.
+- `/v1/advise` picks which ways to save matter now and says them. The phone works the ways out and sends a sheet made only of
+  fixed words: a shop is `food_app_1`, an amount is `amount_3` with its rough percent of the month's budget, and the time is
+  early, middle or late in the month. `src/advise.ts` refuses a body with any other word, field or number, so a name or a
+  rupee amount can't be sent even by mistake. The model answers with those tags in curly brackets. The server drops a
+  sentence that holds a digit, an amount in words, a link, a known shop's name or a tag that belongs to another way, and the
+  phone checks again before it writes the real names and rupees in. `ask` is `today` for one way or `save` for up to three
+  and a `plan`, where `{total}` is added up by the phone. One call costs one unit, has 16 seconds and does not retry. The
+  server does not log or store the sheet or the reply. Mock mode answers in set sentences, the largest saving first.
 - `/v1/ask` and `/v1/answer` have 10 seconds to hear and 16 in all, including retries. The app waits 21.
 - A spoken purchase has 6.5 seconds for Sarvam calls, including retries. Dictate gets up to 3.5 seconds.
   A retryable failure leaves time for transcription and local parsing unless the service asks us to wait too long.
@@ -227,3 +236,9 @@ Its synchronous update persists only the UTC date and total. Deploy the binding 
 Sarvam keeps uploaded documents and results for a period it sets, and its API has no way to delete them. The server asks
 Extract only for the date, payee, amount and payment reference, and removes account, card and phone numbers from the
 result. The original file, with everything printed on it, still goes to Sarvam.
+
+For chat calls, Sarvam's [data retention page](https://docs.sarvam.ai/api/platform/data-retention.md) says a workspace's data is
+kept with no end date until its Owner sets a period, and that Model APIs can be set to "No retention". Set that in the
+dashboard before a public launch. Read on 28 December 2026: Sarvam's trust page says one customer's data is not used to train
+models for another, and its privacy policy says content may be used to improve models unless you opt out. We could not
+confirm which applies to API calls, so `/v1/advise` is built to send nothing that points to a person either way.

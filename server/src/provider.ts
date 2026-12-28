@@ -1,6 +1,7 @@
 import type { UnderstoodShop } from './shopping/index.ts';
 import type { ModelAnswer } from '../../app/src/core/aboutAnswer.ts';
 import type { AskRoute } from '../../app/src/core/ask.ts';
+import type { Answer, Sheet } from '../../app/src/brain/forAI.ts';
 import type { Intent, Lang, Spend } from '../../app/src/core/types.ts';
 import type { CategoryHint, DocumentKind, PlaceMatch } from '../../app/src/services/types.ts';
 
@@ -22,10 +23,15 @@ export type NewSpend = Omit<Spend, 'id'>;
 /** partial is true when some pages could not be read, so spends may be missing. */
 export type ReadSpends = { spends: NewSpend[]; partial?: true };
 
-/** Model inputs include speech, uploads and unplaced merchant names. Balances and budgets stay on the phone. */
+/**
+ * Model inputs include speech, uploads, unplaced merchant names and the sheet, which has no names or rupees in it.
+ * Balances and budgets stay on the phone.
+ */
 export interface Provider {
   understand(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Understood>;
   places(names: string[]): Promise<PlaceMatch[]>;
+  /** Which ways to save matter now, said with tags where the names and amounts go. */
+  advise(sheet: Sheet): Promise<Answer>;
   shop(said: Said, lang: Lang): Promise<UnderstoodShop>;
   route(said: Said, lang: Lang, categories: CategoryHint[]): Promise<Asked>;
   answer(said: Said, lang: Lang, asked: Topic): Promise<Answered>;

@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import { merchantName } from '../../app/src/services/types.ts';
+import { sheet } from './advise.ts';
 import { ApiError } from './errors.ts';
 import { type Allow, dailyLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
@@ -164,6 +165,13 @@ export function createApp({ settings, allow, clientIp, provider = makeProvider(s
     await reserve();
     c.header('Cache-Control', 'no-store');
     return c.json({ places: await provider.places([...new Set(body.names)]) });
+  });
+
+  app.post('/v1/advise', async (c) => {
+    const body = check(sheet, await c.req.json().catch(() => undefined), 'Send a sheet made only of its own words.');
+    await reserve();
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.advise(body));
   });
 
   app.post('/v1/shop', async (c) => {
