@@ -49,6 +49,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - **Savvy noticed:** once a day, if your payments changed, she looks for one pattern worth knowing, such as "Cabs cost you
   most in the evening". The model only proposes. The phone checks it against three months of payments and writes the
   sentence, and one tap shows the payments and asks how to spend less.
+- **A month planned for you:** say "Plan January for me". A card shows what goes out anyway, a limit for each budget taken from
+  your own usual months, and what stays. One tap starts those budgets on the 1st, and it can be undone.
 - **Your month in 30 seconds:** near the end of a month, and again on the 1st, Home offers a short story. Three to five
   sentences are spoken, and under each one your own payments regroup into a picture: all of them, then by where they went,
   then beside last month. It ends with one thing to try next month. Tap to move on, hold to stay.

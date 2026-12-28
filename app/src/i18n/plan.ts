@@ -15,6 +15,13 @@ const en = {
   never: 'That’s more than a whole month.',
   /** The drawing of the budget: what is spent, what this takes and what stays. */
   bar: { spent: (n: number) => `${rupees(n)} spent`, takes: (n: number, what: string) => `${rupees(n)} ${what}`, stays: (n: number) => `${rupees(n)} left`, budget: (n: number) => `${rupees(n)} budget`, over: (n: number) => `${rupees(n)} over`, saved: (n: number) => `${rupees(n)} saved`, toGo: (n: number) => `${rupees(n)} to go` },
+  /** The month to come, laid out: what goes whatever they do, a limit for each budget, and what stays. */
+  month: {
+    leaves: (month: string, n: number) => `${month} leaves ${rupees(n)}`, short: (month: string, n: number) => `${month} is ${rupees(n)} short`, takes: (month: string, n: number) => `${month} takes ${rupees(n)}`,
+    anyway: 'Goes out anyway', usual: (n: number) => `${rupees(n)} in a usual month`,
+    bar: { anyway: (n: number) => `${rupees(n)} goes anyway`, budgets: (n: number) => `${rupees(n)} in budgets`, stays: (n: number) => `${rupees(n)} stays`, pay: (n: number) => `${rupees(n)} pay`, missing: (n: number) => `${rupees(n)} missing` },
+    start: (date: string) => `Start these on ${date}`, set: (date: string) => `These budgets start on ${date}`,
+  },
   goalStays: (name: string, date: string) => `${name} stays on ${date}.`,
   leaves: (left: number, w: W, month?: string) => (left ? `That leaves ${rupees(left)} ${w.for} ${month ? `in ${month}` : 'this month'}.` : `That uses up your ${w.budgetOf} for ${month ?? 'this month'}.`),
   waitsText: (n: number, date: string) => `Your other budgets can’t spare the ${rupees(n)} it still needs. It fits from ${date}.`,
@@ -91,6 +98,12 @@ const hi: PlanCopy = {
   waits: 'इस महीने नहीं।',
   never: 'यह पूरे महीने की रकम से ज़्यादा है।',
   bar: { spent: (n) => `${rupees(n)} खर्च`, takes: (n, what) => `${what} ${rupees(n)}`, stays: (n) => `${rupees(n)} बाकी`, budget: (n) => `${rupees(n)} का बजट`, over: (n) => `${rupees(n)} ज़्यादा`, saved: (n) => `${rupees(n)} जुड़े`, toGo: (n) => `${rupees(n)} और` },
+  month: {
+    leaves: (month, n) => `${month} में ${rupees(n)} बचेंगे`, short: (month, n) => `${month} में ${rupees(n)} कम पड़ेंगे`, takes: (month, n) => `${month} में ${rupees(n)} लगेंगे`,
+    anyway: 'ये तो जाएँगे ही', usual: (n) => `आम महीने में ${rupees(n)}`,
+    bar: { anyway: (n) => `${rupees(n)} जाएँगे ही`, budgets: (n) => `${rupees(n)} बजट में`, stays: (n) => `${rupees(n)} बचेंगे`, pay: (n) => `${rupees(n)} सैलरी`, missing: (n) => `${rupees(n)} कम` },
+    start: (date) => `${date} से शुरू करें`, set: (date) => `ये बजट ${date} से शुरू होंगे`,
+  },
   goalStays: (name, date) => `${name} की तारीख ${date} ही रहेगी।`,
   leaves: (left, w, month) => `${month ? `${month} में` : 'इस महीने'} ${left ? `${w.for} ${rupees(left)} बचेंगे` : `${w.budget} पूरा हो जाएगा`}।`,
   waitsText: (n, date) => `${rupees(n)} और चाहिए, और बाकी बजट में इतनी जगह नहीं है। ${date} से यह हो जाएगा।`,
@@ -154,6 +167,12 @@ const mrCopy: PlanCopy = {
   waits: 'या महिन्यात नाही.',
   never: 'हे पूर्ण महिन्याच्या रकमेपेक्षा जास्त आहे.',
   bar: { spent: (n) => `${rupees(n)} खर्च`, takes: (n, what) => `${what} ${rupees(n)}`, stays: (n) => `${rupees(n)} बाकी`, budget: (n) => `${rupees(n)} चं बजेट`, over: (n) => `${rupees(n)} जास्त`, saved: (n) => `${rupees(n)} जमले`, toGo: (n) => `${rupees(n)} आणखी` },
+  month: {
+    leaves: (month, n) => `${mr(month, 'मध्ये')} ${rupees(n)} उरतील`, short: (month, n) => `${mr(month, 'मध्ये')} ${rupees(n)} कमी पडतील`, takes: (month, n) => `${mr(month, 'मध्ये')} ${rupees(n)} लागतील`,
+    anyway: 'हे तर जाणारच', usual: (n) => `नेहमीच्या महिन्यात ${rupees(n)}`,
+    bar: { anyway: (n) => `${rupees(n)} जाणारच`, budgets: (n) => `${rupees(n)} बजेटमध्ये`, stays: (n) => `${rupees(n)} उरतील`, pay: (n) => `${rupees(n)} पगार`, missing: (n) => `${rupees(n)} कमी` },
+    start: (date) => `${mr(date, 'पासून')} सुरू करा`, set: (date) => `ही बजेट्स ${mr(date, 'पासून')} सुरू होतील`,
+  },
   goalStays: (name, date) => `${mr(name, 'ची')} तारीख ${date} हीच राहील.`,
   leaves: (left, w, month) => `${month ? mr(month, 'मध्ये') : 'या महिन्यात'} ${left ? `${w.for} ${rupees(left)} उरतील` : `${w.budget} पूर्ण वापरलं जाईल`}.`,
   waitsText: (n, date) => `अजून ${rupees(n)} लागतील, आणि बाकी बजेटमध्ये तेवढी जागा नाही. ${mr(date, 'पासून')} हे जमेल.`,

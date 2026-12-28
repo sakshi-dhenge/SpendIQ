@@ -25,6 +25,7 @@ import { shopPage } from '../shopFacts.ts';
 import { FigureView } from './Figure.tsx';
 import { figureOf } from './figure.ts';
 import { offersIn, timeOf } from './look.ts';
+import { MonthCard } from './MonthCard.tsx';
 import { PlanCard } from './PlanCard.tsx';
 import { proofOf, sitesOf } from './proof.ts';
 import { doTap } from './tap.ts';
@@ -101,6 +102,7 @@ function Point({ text, first }: { text: string; first: boolean }) {
 }
 /** What an answer of the phone holds that her words don't: its rows, a plan to say yes to, and where to do something about it. */
 function More({ a, said, lang, still }: { a: AskAnswer; said: string; lang: Lang; still: boolean }) {
+  if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
   if (a.plan) return a.plan.steps.length ? <PlanCard a={a} plan={a.plan} lang={lang} still={still} /> : null;
   const lines = a.lines?.filter((x) => !said.includes(x)) ?? [];
   if (!lines.length && !a.open) return null;

@@ -23,6 +23,8 @@ const FREE = /\bsurplus\b|\bextra\b|\bcarry\b|\bleft ?over\b|\bspare\b|\blying\b
 const NEXT = /\bplan\b|\bmonth ?end\b|\bend of (?:the |every )?month\b|\bmahin\w* ke (?:aa?khir|end)\b|महीने के (?:आखिर|आख़िर|अंत|अन्त)|महिन्याच्या (?:शेवट|अखेर)|\balways\b|\bbroke\b|\bnext month\b|\bagl[ea] mahin\w*|\bpudh\w* mahin\w*|अगले महीन|पुढ(?:च्या|ील) महिन|प्लान|प्लॅन|नियोजन|\b(?:january|february|march|april|may|june|july|august|september|october|november|december) (?:plan|budget)\b/i;
 /** They want the month laid out, and not only something to save on. */
 const PLAN = /\bplan\b|\bmonth ?end\b|\bend of (?:the |every )?month\b|\bmahin\w* ke (?:aa?khir|end)\b|महीने के (?:आखिर|आख़िर|अंत|अन्त)|महिन्याच्या (?:शेवट|अखेर)|\balways\b|\bbroke\b|\bbudget\b|प्लान|प्लॅन|नियोजन|पुर[ेत]ल|पुरतील|चलेग/i;
+/** A month laid out with its limits, which the app draws. */
+export const asksPlan = (heard: string) => NEXT.test(heard) && /\bplan\b|\bbudgets?\b|प्लान|प्लॅन|नियोजन|बजट|बजेट/i.test(heard);
 const REPEATS = /\bsubscri\w*|\bcancel\b|\bauto ?pay\b|\bmandates?\b|\bevery month\b|सब्सक्रि|सबस्क्रि|\bband kar|बंद कर/i;
 const BILLS = /\bbills?\b|\bdue\b|\bemis?\b|\bloans?\b|\bkist\b|ईएमआई|ईएमआय|किस्त|हप्त|लोन|कर्ज|बिल/i;
 const CARD = /\bcard\b|\bminimum\b|\bcredit\b|कार्ड/i;
@@ -67,6 +69,19 @@ const seen = (args: LookArgs): Read => ({ name: 'look', args, run: (ctx) => look
 export function trusted({ looks }: Screen, l: World): boolean {
   const known = (of?: Money) => [...(of?.names ?? []), ...(of?.without ?? [])].every((n) => !('near' in placeSaid(n, l)));
   return looks.every((x) => (x.as === 'route' ? !('names' in x.route && x.route.names) || known({ period: 'this_month', names: x.route.names }) : known('of' in x ? x.of : undefined) && (x.as !== 'versus' || x.than === 'last_month' || known(x.than))));
+}
+/** "Rapid" is Rapido to everybody, on the picture too. */
+export function named({ looks }: Screen, l: World): Screen {
+  const right = <T extends Money>(of: T): T => (of.names ? { ...of, names: of.names.map((n) => { const f = placeSaid(n, l); return 'name' in f ? f.name : n; }) } : of);
+  return { looks: looks.map((x) => (x.as === 'versus' ? { ...x, of: right(x.of), ...(x.than !== 'last_month' && { than: right(x.than) }) } : 'of' in x && x.of ? { ...x, of: right(x.of) } : x) as Look) };
+}
+const BOTH = /\bboth\b|\ball together\b|\btogether\b|\bcombined\b|\bdono\b|\bdonhi\b|\bmila ?kar\b|दोनों|मिलाकर|दोन्ही|मिळून/i;
+/** "How much is that together?" is about the last two they asked for, and says neither. */
+export function together(heard: string, before: Look[]): Read | undefined {
+  if (!BOTH.test(heard) || saidPrices(heard).length) return;
+  const asked = before.flatMap((x) => (x.as === 'total' && x.of.names?.length === 1 ? [x.of] : [])).slice(-2);
+  const [a, b] = asked;
+  return b && a.names![0] !== b.names![0] && a.period === b.period && !a.span && !b.span ? seen({ as: 'total', period: b.period, names: [a.names![0], b.names![0]] }) : undefined;
 }
 const spending = (x: Look) => x.as === 'total' || x.as === 'split' || x.as === 'versus' || x.as === 'list' || x.as === 'months';
 

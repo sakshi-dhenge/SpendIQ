@@ -74,3 +74,6 @@ export function firstBudgets(categories: Category[], spends: Spend[], month: { p
 /** What the salary leaves after the bills, the goal and every budget, so the first page can say where the rest went. */
 export const unplanned = (categories: Category[], month: { pay: number; bills: number; goal: number }) =>
   Math.max(0, month.pay - month.bills - month.goal - sum(categories.map((c) => c.limit)));
+
+/** The same budget with another limit. A budget that is there to save says what the new one saves. */
+export const withLimit = (c: Category, limit: number): Category => ({ ...c, limit, goal: c.goal.kind === 'save' ? { ...c.goal, amount: Math.max(0, c.goal.usual - limit) } : c.goal });

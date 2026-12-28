@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Ledger } from '../brain/now.ts';
 import { monthName } from '../core/format.ts';
 import * as about from '../core/about.ts';
+import { withLimit } from '../core/budgets.ts';
 import { dayKey } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { useAbout } from './about.ts';
@@ -30,6 +31,10 @@ const empty: Data = { log: [], quiet: [], said: {}, sample: false };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 const sweepId = (month: string) => `sweep-${month}`;
+function setLimits(limits: Record<string, number>) {
+  const { categories, saveCategory } = useStore.getState();
+  for (const c of categories) if (limits[c.id] !== undefined) saveCategory(withLimit(c, limits[c.id]));
+}
 /** One change, or the same change taken back. Money set aside is a row in the ledger, and `doIt` looks after it. */
 function run(s: Step, back: boolean, settled?: true) {
   const main = useStore.getState();
@@ -37,6 +42,8 @@ function run(s: Step, back: boolean, settled?: true) {
   if (s.do === 'move') { if (!settled) main.moveLimit(back ? s.to : s.from, back ? s.from : s.to, s.amount); }
   else if (s.do === 'hold') useJobs.getState().watch({ item: s.watch.item, limit: s.watch.limit, from: back ? s.watch.from : s.until });
   else if (s.do === 'save') { main.markGoal(s.skipId, back ? 0 : s.amount); if (!settled) main.resize(s.from, back ? s.amount : -s.amount); }
+  // They wait for their month, and `endMonth` starts them.
+  else if (s.do === 'budgets') { if (settled || s.month <= dayKey(now()).slice(0, 7)) setLimits(back ? s.was : s.limits); }
   else if (s.do === 'sweep') { if (back) main.takeBack('skip', sweepId(s.month)); else main.giveGoal(sweepId(s.month), monthName(new Date(`${s.month}-01T00:00:00`), main.profile.lang), s.amount); }
 }
 
@@ -81,7 +88,7 @@ export const useDid = create<Data & Actions>()(
 /** Money that left a budget, for another one or for the goal, was that month's money. In the next, each has its usual size again. */
 function endMonth() {
   const month = dayKey(now()).slice(0, 7);
-  const over = useDid.getState().log.filter((d) => !d.undone && !d.settled && dayKey(new Date(d.at)).slice(0, 7) < month && d.steps.some((s) => s.do === 'move' || s.do === 'save'));
+  const over = useDid.getState().log.filter((d) => !d.undone && !d.settled && dayKey(new Date(d.at)).slice(0, 7) < month && d.steps.some((s) => s.do === 'move' || s.do === 'save' || (s.do === 'budgets' && s.month <= month)));
   if (!over.length) return;
   const ids = new Set(over.map((d) => d.id));
   useDid.setState((x) => ({ log: x.log.map((d) => (ids.has(d.id) ? { ...d, settled: true } : d)) }));
@@ -90,6 +97,8 @@ function endMonth() {
     if (s.do === 'move') moveLimit(s.to, s.from, s.amount);
     else if (s.do === 'save') resize(s.from, s.amount);
   }
+  // Only once every budget has its usual size again.
+  for (const s of over.flatMap((d) => d.steps)) if (s.do === 'budgets') setLimits(s.limits);
 }
 
 function settle(restarted = false) {

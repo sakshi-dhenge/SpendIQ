@@ -1,6 +1,6 @@
 import { waysAnswer } from '../../../brain/ways.ts';
 import { current } from '../../../core/about.ts';
-import { answer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
+import { answer, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
 import { dueDay, rupees } from '../../../core/format.ts';
 import { categoryState, missingStart } from '../../../core/money.ts';
 import { comesFirst } from '../../../core/moneyNow.ts';
@@ -13,7 +13,7 @@ import { useAbout } from '../../../state/about.ts';
 import { knowsFor } from '../../knows.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
-import { billsText, budgetsText, goalText, moneyText, nextMonthText, smallText, usualFor, waysText, whichCardText } from '../facts.ts';
+import { billsText, budgetsText, goalText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCardText } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 
 /** What is left, what is coming and what is known, in the words the rest of the app uses for it. */
@@ -63,14 +63,14 @@ function knows(ctx: ToolCtx): Made {
 export const status: Tool = {
   working: (a: StatusArgs, lang) => { const say = agentCopy[lang].working; return ['bank', 'card', 'free', 'next_month', 'which_card'].includes(a.of) ? say.bank : a.of === 'bills' ? say.bills : a.of === 'knows' || a.of === 'did' ? say.knows : say.status; },
   async run(a: StatusArgs, ctx) {
-    const { l, now } = ctx;
+    const { l, now, lang } = ctx;
     if (a.of === 'bank' || a.of === 'card' || a.of === 'free') return routeCard({ kind: 'money', of: a.of }, ctx);
     if (a.of === 'bills') return bills(ctx);
     if (a.of === 'knows') return knows(ctx);
     if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
     if (a.of === 'which_card') return { text: whichCardText(ctx, a.place) };
     if (a.of === 'small') return { text: smallText(ctx) };
-    if (a.of === 'next_month') return { text: nextMonthText(ctx) };
+    if (a.of === 'next_month') { const plan = monthPlan(ctx); return plan ? answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx) : { text: nextMonthText(ctx) }; }
     if (a.of === 'budget') {
       const found = placeSaid(a.budget ?? '', l);
       if (!('budget' in found)) return failed(`Name a budget by its id: ${l.categories.map((c) => c.id).join(', ')}. For a shop, use look.`);

@@ -15,7 +15,22 @@ export type Step =
   /** Something they skipped, sent to the goal. Its budget is that much smaller till the month ends. */
   | { do: 'save'; skipId: string; from: string; amount: number; goal: string }
   /** What a finished month had left, sent to the goal. `month` is "2026-12", and each month is offered once. */
-  | { do: 'sweep'; month: string; amount: number; goal: string };
+  | { do: 'sweep'; month: string; amount: number; goal: string }
+  /** The budgets of a month to come, by id. They start with that month, and `was` is what taking it back returns to. */
+  | { do: 'budgets'; month: string; limits: Record<string, number>; was: Record<string, number> };
+
+/** A month to come, laid out from the last whole ones. */
+export type MonthPlan = {
+  /** "2027-01". */
+  month: string;
+  pay?: number;
+  /** What goes whatever they choose: regular payments the budgets keep apart, and spending no budget covers, by its part. */
+  anyway: number; anywayOf: string[];
+  /** A limit for each budget, with what a usual month takes. */
+  budgets: { id: string; limit: number; usual: number }[];
+  /** What pay leaves after all of it. Below 0 is missing. */
+  stays?: number;
+};
 
 export type Plan = {
   want: Want;

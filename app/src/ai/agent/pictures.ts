@@ -30,7 +30,8 @@ export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Ca
   const textOf = (c: Card) => ran.find((x) => x.card.id === c.id)?.text;
   // An earlier turn's result that is asked for again has no text here, and was chosen on purpose.
   const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && (c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
-  const mine = ran.filter(({ card, text }) => isLook(card) && !isEmpty(card) && CLEAR.includes(card.drawn.as) && isSaid(card, text, said))
+  const drawn = (c: Card) => (isLook(c) ? !isEmpty(c) && CLEAR.includes(c.drawn.as) : c.is === 'answer' && !!c.a.bar && !c.a.plan);
+  const mine = ran.filter(({ card, text }) => drawn(card) && isSaid(card, text, said))
     .map((x) => x.card).sort((a, b) => rank(a) - rank(b));
   const all = picked ? [picked] : kept.length ? kept : mine.slice(0, 1);
   return all.filter((c, i) => !all.slice(0, i).some((x) => same(x, c))).slice(0, MOST);

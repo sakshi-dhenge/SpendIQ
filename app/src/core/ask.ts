@@ -10,7 +10,7 @@ import { comesFirst, moneyNow } from './moneyNow.ts';
 import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './format.ts';
 import type { Watch } from './jobs.ts';
-import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
+import { makeRoom, type Did, type MonthPlan, type Plan, type Step } from './plan.ts';
 import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
 import { canStop, running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
@@ -58,6 +58,8 @@ export type AskRoute =
 export type AskAnswer = { headline: string; after: string; fraction: number; tone: 'saved' | 'low' | 'plain'; text: string;
   /** A plan to say yes to. */
   plan?: Plan;
+  /** The month to come, with a limit for each budget. */
+  month?: MonthPlan;
   /** They asked for this outright, so it is done at once and can be undone. */
   does?: { about: string; steps: Step[] };
   hush?: string;
@@ -97,6 +99,7 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   const day = (key: string) => { const d = new Date(`${key}T00:00:00`); return `${dayName(d, lang)}, ${longDate(d, lang)}`; };
   if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves, s.rest && words(s.to)) };
   if (s.do === 'save' || s.do === 'sweep') return { title: say.saved(s.amount, s.goal), note: '' };
+  if (s.do === 'budgets') return { title: say.month.set(longDate(new Date(`${s.month}-01T00:00:00`), lang)), note: '' };
   if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
   return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
 }
@@ -108,6 +111,15 @@ function isCalled(u: Upcoming, said: string): boolean {
   const service = serviceFor(name);
   if (service && u.service) return service === u.service;
   return plain(name).split(' ').some((w) => w.length > 2 && ` ${plain(u.merchant)}`.includes(` ${w}`));
+}
+
+/** The month to come as an answer: what stays, or what it takes when their pay isn't known. */
+export function monthAnswer(m: MonthPlan, lang: Lang): AskAnswer {
+  const say = planCopy[lang].month;
+  const month = monthName(new Date(`${m.month}-01T00:00:00`), lang);
+  const takes = m.anyway + m.budgets.reduce((n, x) => n + x.limit, 0);
+  const headline = m.stays === undefined ? say.takes(month, takes) : m.stays < 0 ? say.short(month, -m.stays) : say.leaves(month, m.stays);
+  return { headline, after: '', fraction: 0, tone: 'plain', text: '', month: m };
 }
 
 /** The budget something goes in when they didn't name one we know. */

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { BarPart, Ledger } from '../../core/ask.ts';
 import { REST } from '../../core/screen.ts';
+import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { COLUMN, Hair, Panel, T, Tap, Wide } from '../../ui/kit.tsx';
@@ -129,8 +130,17 @@ export function Whole({ parts, still }: { parts: BarPart[]; still: boolean }) {
       <Grow i={0} still={still} style={{ flexDirection: 'row', height: THICK, gap: 2, borderRadius: radius.mark / 2, overflow: 'hidden' }}>
         {shown.map((x) => <View key={x.text} style={{ flexGrow: Math.max(0.015, x.size / all), flexBasis: 0, backgroundColor: FILL[x.is] }} />)}
       </Grow>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16, rowGap: 4 }}>
-        {parts.map((x) => <T key={x.text} size="small" w="m" color={WORD[x.is]}>{x.text}</T>)}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        {parts.map((x, i) => {
+          const amount = rupees(x.size);
+          const align = !i ? 'left' : i === parts.length - 1 ? 'right' : 'center';
+          return (
+            <View key={x.text} style={{ flexShrink: 1 }}>
+              <T w="s" color={WORD[x.is]} style={{ textAlign: align }}>{x.text.includes(amount) ? amount : x.text}</T>
+              {x.text.includes(amount) ? <T size="small" color={c.sub} style={{ textAlign: align }}>{x.text.replace(amount, '').trim()}</T> : null}
+            </View>
+          );
+        })}
       </View>
     </View>
   );

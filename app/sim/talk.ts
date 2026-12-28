@@ -94,7 +94,7 @@ async function conversation(key: string, person: Person) {
     row.ms = elapsed();
     if (!turn) throw new Error('Stopped');
     const card = (c: Card): string => {
-      if (c.is === 'answer') return [c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? [])].filter(Boolean).join(' ');
+      if (c.is === 'answer') return [c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? []), ...(c.a.month ? c.a.month.budgets.map(b => `${b.id} limit ₹${b.limit.toLocaleString('en-IN')}`) : [])].filter(Boolean).join(' ');
       if (c.is === 'done') return c.line + (c.tap ? ' ' + JSON.stringify(c.tap) : ' [Undo]');
       if (c.is === 'web') return c.found.map(p => p.title + ' ' + p.url).join(' / ');
       if (c.is === 'shops') return c.result.origin + ' ' + [c.result.recommendation, ...c.result.others].map(o => o && o.shop + ' ' + (o.total ?? o.goods) + ' paise').filter(Boolean).join(', ');

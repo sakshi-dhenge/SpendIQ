@@ -36,7 +36,7 @@ async function conversation(key: string, person: Person): Promise<Told[]> {
   const talk = newTalk();
   const ask = agentFor({ talk, lang: 'en-IN', ai: true });
   const picture = (c: Card, lang: Turn['lang']): string => {
-    if (c.is === 'answer') return [c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? [])].filter(Boolean).join(' | ');
+    if (c.is === 'answer') return [c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? []), ...(c.a.month ? c.a.month.budgets.map(b => `${b.id} limit ₹${b.limit.toLocaleString('en-IN')}`) : [])].filter(Boolean).join(' | ');
     if (c.is === 'done') return `${c.line} ${c.tap ? '[Button: one tap does it]' : '[Undo]'}`;
     if (c.is === 'web') return `Pages: ${c.found.map((p) => p.site).join(', ')}`;
     if (c.is === 'shops') return `Prices from ${[c.result.recommendation, ...c.result.others].map((o) => o?.shop).filter(Boolean).join(', ')}`;

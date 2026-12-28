@@ -27,7 +27,7 @@ import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { limitIn, paymentIn, paymentsIn } from './payments.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, type Read } from './phone.ts';
-import { hintsFor, plansOne, spendsLess, trusted } from './hints.ts';
+import { asksPlan, hintsFor, named, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
@@ -293,7 +293,7 @@ function linksOf(say: string, r: Round): Record<string, string> {
 }
 
 /** What must be on the screen whatever the model chose: a thing that was done, and a plan to say yes to. */
-const stays = (c: Card) => c.is === 'done' || (c.is === 'answer' && !!c.a.plan);
+const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'answer' && (!!c.a.plan || (!!c.a.month && asksPlan(heard))));
 /** Each card once. A sum already holds the money it was made from, in its working and under it, so that isn't shown again. */
 function unique(cards: Card[]): Card[] {
   const inside = cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.inside ? [c.inside] : []));
@@ -342,7 +342,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   const chosen = final.show.flatMap((id) => talk.cards.get(id) ?? []);
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
   const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked);
-  const cards = unique([...mine.filter(stays), ...drawn]);
+  const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...drawn]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
   if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
@@ -354,7 +354,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
 }
 /** Her sentence was no good twice. The pictures she chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {
-  const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter(stays)]);
+  const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]);
   if (!chosen.length) return ownTurn(r, true);
   const say = chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say).find(Boolean) ?? '';
   return turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true);
@@ -452,7 +452,8 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const tap = previous?.from === 'savvy' && previous.next?.[0] === words && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
   const calendar = weekdayLook(words, l, at, lang);
   const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last);
-  const { screen, sure: complete } = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
+  const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
+  const [screen, complete] = [named(reading.screen, l), reading.sure];
   const read = phoneReads(screen, words);
   const reads = !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
@@ -481,7 +482,8 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
-  const hints = partial ? [] : hintsFor(words, screen, sure, l, at);
+  const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
+  const hints = partial ? [] : both ? [both] : hintsFor(words, screen, sure, l, at);
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

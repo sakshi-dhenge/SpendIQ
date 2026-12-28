@@ -9,6 +9,14 @@ import { whereCopy } from '../../i18n/where.ts';
 import type { IconName } from '../../ui/Icon.tsx';
 import { sideName } from './look.ts';
 
+const LOOSE: Record<string, keyof (typeof whereCopy)['en-IN']['loose']> = { person: 'people', rent: 'bills' };
+/** What a month takes whatever they do: "People, invested and cash". The largest three. */
+export function anywayText(of: string[], lang: Lang): string {
+  const { loose, apart } = whereCopy[lang];
+  const names = of.map((id) => (id in apart ? apart[id as keyof typeof apart] : loose[LOOSE[id] ?? (id as keyof typeof loose)] ?? apart.subscription));
+  return [...new Set(names)].slice(0, 3).join(', ');
+}
+
 /** One line under the picture, and the payments it stands for. */
 export type Line = { key: string; title: string; note: string; right: string; ids: string[]; icon?: IconName };
 /** What is worth opening in an answer: its parts, its reasons, its two sides or the payments themselves. Four at most. */

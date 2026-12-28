@@ -1,5 +1,6 @@
 import { answer, budgetFor, paidRow, type AskRoute } from '../../../core/ask.ts';
 import type { Tell } from '../../../core/about.ts';
+import { withLimit } from '../../../core/budgets.ts';
 import { rupees } from '../../../core/format.ts';
 import { categoryState, dayKey, goalName } from '../../../core/money.ts';
 import { noteIn, type Heard } from '../../../core/notes.ts';
@@ -106,7 +107,7 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
 function limit(a: DoArgs, k: Category, ctx: ToolCtx): Made {
   const { saveCategory } = useStore.getState();
   const next = a.amount!;
-  const back = andBack(useStore, () => saveCategory({ ...k, limit: next, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - next) } : k.goal }));
+  const back = andBack(useStore, () => saveCategory(withLimit(k, next)));
   return done(ctx, agentCopy[ctx.lang].done.limit(categoryWords(ctx.lang, k), next), back, `the ${k.name} budget is ${rupees(next)} a month now. It was ${rupees(k.limit)}.`);
 }
 

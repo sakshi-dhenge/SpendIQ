@@ -248,7 +248,7 @@ export default function Ask() {
             </View>
           </View>
           <View pointerEvents="box-none" onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: keyboard.open ? 12 : pad, gap: 12 }}>
-            {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: tall.button / 2, bottom: 0, backgroundColor: sky.soft }}><Fade height={32} color={sky.soft} /></View>}
+            {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: sky.soft }}><Fade height={32} color={sky.soft} /></View>}
             {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
             {note || (live && talk.hearing) ? <Rise key={note} still={reduced}><T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{note || say.tapWhenDone}</T></Rise> : null}
             <Composer talk={talk} lang={lang} still={reduced} />

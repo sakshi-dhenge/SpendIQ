@@ -269,6 +269,25 @@ test('an app left open over the end of the month settles when it comes back to t
   assert.deepEqual(limits(), usual);
 });
 
+test('budgets planned for a month wait for it, start over money that was lent, and can be taken back', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 28, 22) });
+  realPerson();
+  const limits = () => Object.fromEntries(s().categories.map((c) => [c.id, c.limit]));
+  const was = limits();
+  const wake = () => (globalThis as unknown as { woken: ((state: string) => void)[] }).woken.forEach((f) => f('active'));
+  const id = useDid.getState().doIt('month', [{ do: 'budgets', month: '2027-01', limits: { food: 4100, shopping: 2300 }, was }]);
+  useDid.getState().doIt('food', [{ do: 'move', from: 'shopping', to: 'food', amount: 300, leaves: 0 }]);
+  wake();
+  assert.equal(limits().food, was.food + 300);
+  t.mock.timers.setTime(+new Date(2027, 0, 1, 9));
+  wake();
+  assert.deepEqual(limits(), { ...was, food: 4100, shopping: 2300 });
+  const again = useDid.getState().undo(id);
+  assert.deepEqual(limits(), was);
+  again();
+  assert.equal(limits().food, 4100);
+});
+
 test('a refund and the thing bought reach a payment already in the ledger, and one undo covers the whole import', async () => {
   s().leaveDemo();
   s().finishSetup(false);

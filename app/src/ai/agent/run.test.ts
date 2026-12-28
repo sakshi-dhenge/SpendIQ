@@ -381,6 +381,17 @@ test('a budget is set as it was said, at once and with a way back, and never tak
   assert.equal(food(), before);
 });
 
+test('a month is planned on a card whose parts add up to the pay, and what comes first is its number', async () => {
+  const paid = { ...l, profile: { lang: 'en-IN', monthlyPay: 60_000 } } as World;
+  server.replies = [says('January leaves something.', [])];
+  const { turn } = await ask('Plan January for me', ctxOf({ ledger: () => paid }));
+  const m = turn.cards.flatMap((c) => (c.is === 'answer' && c.a.month ? [c.a.month] : []))[0];
+  assert.equal(m.month, '2027-01');
+  assert.equal(m.anyway + m.budgets.reduce((n, x) => n + x.limit, 0) + m.stays!, 60_000);
+  assert.ok(m.budgets.every((x) => x.limit <= x.usual && x.limit % 100 === 0));
+  assert.match(server.asked[0].steps[0].results[0].text, new RegExp(`^₹${Math.abs(m.stays!).toLocaleString('en-IN')} `));
+});
+
 test('a sum left to them goes back to be worked out', async () => {
   const { leaves } = await import('./check.ts');
   for (const say of ['दोन्हींची बेरीज सांगण्यासाठी रक्कम मोजावी लागेल.', 'I need the yearly return rate to estimate it.', 'नेमकी रक्कम ठरवायला मासिक खर्च माहीत असणे गरजेचे आहे.']) assert.ok(leaves(say), say);
