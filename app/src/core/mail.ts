@@ -58,27 +58,62 @@ const words = (html: string) => letters(html
   .replace(/<(?:br|\/tr|\/p|\/div|\/li|\/h\d|\/table)\b[^>]*>/gi, '\n')
   .replace(/<[^>]+>/g, ' '));
 
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+/**
+ * Emails say the same things as texts in longer words. Each of these turns one general way of saying it into the way a
+ * text does, so there is one reader for both.
+ */
+const PLAINLY: [RegExp, string][] = [
+  [/\bdear [^,\n]{1,60},/gi, ' '],
+  [/\b(?:thank you for (?:banking with|choosing) [^.\n]{1,40}|greetings from [^.!\n]{1,40})[.!]/gi, ' '],
+  [/\b(?:as requested,?|(?:we (?:wish|would like)|this is) to inform you that)/gi, ' '],
+  [/\brs\.? ?inr\b/gi, 'INR'],
+  [/\bavailable balance on your card is\b/gi, 'Available limit:'],
+  // "The available balance in your account is", and "Available Balance on 15-JAN-26 is".
+  [/\b(?:the )?(?:total )?(?:available )?(balance|limit) (?:available )?(?:(?:in|on|of) your (a\/?c|account|card)\b[^\n;]{0,30}?|on \S+) is (?=(?:rs|inr|₹))/gi, 'Available $1: '],
+  // Rows of a table that lost their line breaks.
+  [/ (?=(?:merchant name|account number|date & time|transaction (?:info|date|status)|available limit|total credit limit|beneficiary|umrn number|[a-z ]{0,16}credit card no)\b\s*[:.*])/gi, '\n'],
+  // Who was paid, inside a bank's own code.
+  [/\bupi\/(\d{12})\/[cd]r\//gi, 'UPI/P2M/$1/'],
+  [/\bon account of (?:rtgs|neft|imps)\s*:\s*\w+\/(?:mrs?|ms)?\.? ?/gi, 'to '],
+  [/\btowards nach\/ecs transaction as per details below\.?/gi, 'through NACH.'],
+  [/\b(transaction of (?:rs|inr|₹)[.\s]*[\d,.]+) on (?=[a-z][^\n;]{1,40} using\b)/gi, '$1 at '],
+  // A code that looks like a warning, and "is Approved" after a purchase.
+  [/\bauthori[sz]ation code\s*(?:is|[:-]+)?\s*\w+\.?/gi, ' '],
+  [/ is approved\b/gi, ''],
+  // "December 5, 2026" and "5 Dec, 2026".
+  [new RegExp(`\\b(${MONTH}) (\\d{1,2}),? (\\d{4})\\b`, 'gi'), '$2 $1 $3'],
+  [new RegExp(`\\b(\\d{1,2} ${MONTH}), (\\d{4})\\b`, 'gi'), '$1 $2'],
+  // Axis prints the headings of its bill first and the numbers after them.
+  [/\btotal amount due[^\d]{0,100}\bdue date[^\d]{0,40}([\d,.]+)( cr)?(?: dr)?\s+([\d,.]+)(?: [cd]r)?\s+(\d\d\/\d\d\/\d{4})/gi, 'Total Amount Due: INR $1$2\nMinimum Amount Due: INR $3\nPayment Due Date: $4'],
+  // A purchase as a table, without a verb: Axis, State Bank and OneCard.
+  [/\btransaction amount\s*:?(?=[^;]*\bmerchant name\b)/gi, 'Spent'],
+  [/\bterminal owner name\s*:?\s*([^\n]+?)\s+terminal id\b[^;]*?\bamount \(inr\)\s*:?\s*([\d,.]+)/gi, 'Spent INR $2 on your Debit Card at $1 .'],
+  [/\bused to make a payment\b([^;]{0,70}?)\bamount\s*:/gi, 'used$1Spent'],
+  [/\bmerchant\s*:/gi, 'Merchant name:'],
+  // "… Card ending 1234 for INR 500", "… for a purchase worth", "has been used for a transaction of".
+  [/\b((?:us(?:ed|ing)|transaction on)\b[^;\n]{0,70}?|card\b[^;\n]{0,50}? used )(?:for (?:a |an )?(?:[a-z]+ ){0,2}(?:worth |of |for )?)(?=(?:rs|inr|₹)[.\s]*\d)/gi, '$1spent '],
+  [/\byour (?:neft|rtgs|imps) of (?=(?:rs|inr|₹))/gi, 'Your account is debited for '],
+  [/\byou have (?:successfully )?made an? (?:[\w-]+ ){0,6}payment of\b/gi, 'Your account is debited for'],
+];
+const plainly = (text: string) => PLAINLY.reduce((t, [said, short]) => t.replace(said, short), text);
+
 const AMOUNT = new RegExp(MONEY, 'i');
 /** Where the bank stops telling and starts signing off, warning or selling. */
-const SIGN_OFF = /\b(?:(?:warm |best |kind )?regards|sincerely|(?:if|in case) (?:you|this|the (?:above|transaction))\b.{0,40}\b(?:not|un)|not (?:done|authori[sz]ed|initiated|made) by you|(?:do|please) not (?:reply|share)|never share|this is (?:a|an) (?:system|auto|computer)|for (?:any|more|further) (?:quer|assist|detail|info|clarif)|(?:toll[- ]free|customer care|phone ?banking)|click here|know more|disclaimer|terms (?:and|&) conditions|assuring you|thank(?:s| you) for (?:banking|being|choosing)|(?:download|update) (?:the|our|your)|safe banking|beware)/i;
-/** Codes that look like a warning to a reader of short messages. */
-const CODES = /\bauthori[sz]ation code\s*(?:is|:|-)?\s*\w+\.?/gi;
+const SIGN_OFF = /\b(?:(?:warm |best |kind )?regards|sincerely|(?:if|in case) (?:you|this|the (?:above|transaction))\b.{0,40}\b(?:not|un)|not (?:done|authori[sz]ed|initiated|made) by you|(?:do|please) not (?:reply|share)|please note|never share|this is (?:a|an) (?:system|auto|computer)|for (?:any|more|further) (?:quer|assist|detail|info|clarif)|(?:toll[- ]free|customer care|phone ?banking)|click here|know more|disclaimer|terms (?:and|&) conditions|assuring you|thank(?:s| you) for (?:banking|being|choosing)|(?:download|update) (?:the|our|your)|safe banking|beware)/i;
 
 /** A label that sits above its value, as in "Merchant Name:" and then "BLINKIT". */
 const LABEL = /(?::\*?|\bno\.?|\bnumber|\bdue|\bdue date)$/i;
-const NAMES_ACCOUNT = /\b(?:card|a\/?c|account)\b.*(?:\d{2}|x{2})/i;
+const NAMES = /\b(?:card|a\/?c|account)\b.*(?:\d{2}|x{2})|^(?:beneficiary|merchant name)\b|\bdue (?:by|on|date)\b/i;
 
 /** The few lines that hold the money, in the bank's words. */
 export function moneyLines(body: string): string {
-  const lines = clean(body).split('\n').map((l) => l.trim()).filter(Boolean)
+  const lines = plainly(clean(body)).split('\n').map((l) => l.trim()).filter(Boolean)
     .reduce<string[]>((all, l) => (all.length && all[all.length - 1].length < 50 && LABEL.test(all[all.length - 1]) ? [...all.slice(0, -1), `${all[all.length - 1]} ${l}`] : [...all, l]), []);
   const first = lines.findIndex((l) => AMOUNT.test(l) && !SIGN_OFF.test(l.slice(0, l.search(AMOUNT))));
   if (first < 0) return '';
-  // A line above can name the card. Greetings and menus above don't matter.
-  const said = [...lines.slice(Math.max(0, first - 12), first).filter((l) => NAMES_ACCOUNT.test(l)).slice(-1), ...lines.slice(first)].join('\n')
-    .replace(/\bdear [^,\n]{1,60},/i, ' ').replace(CODES, ' ')
-    // Axis lists a purchase as a table: an amount, a shop and a card, without a verb.
-    .replace(/\btransaction amount\s*:?(?=[^;]*\bmerchant name\b)/i, 'Spent');
+  // A line above can name the card, the day a bill is due or who was paid. Greetings and menus above don't matter.
+  const said = [...lines.slice(Math.max(0, first - 12), first).filter((l) => NAMES.test(l)).slice(-3), ...lines.slice(first)].join('\n');
   const end = said.search(SIGN_OFF);
   return (end < 0 ? said : said.slice(0, end)).slice(0, 700).trim();
 }

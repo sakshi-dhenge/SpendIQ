@@ -62,7 +62,7 @@ export default function Home() {
   const total = useRef(pace.left);
   useEffect(() => { if (total.current !== pace.left) feedback('tick'); total.current = pace.left; }, [pace.left]);
   const noPlan = guessed(s);
-  const mail = useMailMatter();
+  const mailed = useMailMatter();
   const unsure = missingStart(s, t);
   const facts = useAbout((x) => x.book.facts);
   const more = unplanned(s.categories, { pay: s.profile.monthlyPay, bills: facts.reduce((n, f) => n + (f.key === 'bill' ? f.value.amount : 0), 0), goal: hasGoal(s.goal) ? monthlyPlan(s.goal) : 0 });
@@ -71,7 +71,10 @@ export default function Home() {
   const done = () => setOpen(undefined);
   const all = [...(found.lead ? [found.lead] : []), ...found.also].filter((k) => !(truer && k.kind === 'over'));
   // The question of the day takes the first place, so nothing else asks for a tap beside it.
-  const cards = all.slice(0, question === 'lead' || mail ? 1 : 2);
+  const room = question === 'lead' ? 1 : 2;
+  // An offer waits for a quiet day. What broke doesn't.
+  const mail = mailed === 'again' || all.length < room ? mailed : undefined;
+  const cards = all.slice(0, mail === 'again' ? 1 : room);
   const adopt = () => justDid(didCopy[lang].budgets, andBack(useStore, () => truer!.forEach(s.saveCategory)));
   const sky = Math.max(0, Math.min(32, (page.height - DRAWN) / 3));
 

@@ -69,12 +69,11 @@ const CLAUSES: Clause[] = [
   { pattern: new RegExp(`\\bprocessed the payment of ${MONEY}`), soft: true },
   { pattern: new RegExp(`\\b(?:${SOFT})\\s+${MONEY}`), soft: true },
   { pattern: new RegExp(`${MONEY}\\s*(?:has been |have been |was |is )?(?:successfully )?(?:${SOFT})\\b(?! by)`), soft: true },
-  { pattern: new RegExp(`\\bmade an? (?:[\\w-]+ ){0,5}payment of ${MONEY}`), soft: true },
   { pattern: new RegExp(`\\bmoney transfer\\s*:?\\s*${MONEY}`), soft: true },
   { pattern: new RegExp(`\\b(?:payment|autopay|mandate) (?:of|for) ${MONEY}.{0,80}\\bsuccess`), soft: true },
 ];
 
-const ACCOUNT = /\ba\/?c\b|\bacct\b|\baccount\b|\b(?:one)?card\b|\bupi\b|\bvpa\b|\bwallet\b|\b(?:nach|ach|ecs|umrn|e-?nach|e-?mandate|standing instruction|bbps|auto-?pay|ech|si)\b|\bnet ?banking\b|\bbank\b|\batm\b|\b(?:spent|withdrawn) ?@/;
+const ACCOUNT = /\ba\/?c\b|\bacct\b|\baccount\b|\b(?:one|bob)?card\b|\bupi\b|\bvpa\b|\bwallet\b|\b(?:nach|ach|ecs|umrn|e-?nach|e-?mandate|standing instruction|bbps|auto-?pay|ech|si)\b|\bnet ?banking\b|\bbank\b|\batm\b|\b(?:spent|withdrawn) ?@/;
 /** "Paid Rs 420 for your order" may come from the shop, for a payment the bank reports too. These name the account it left. */
 const OWN_ACCOUNT = /\bsent via upi\b|\b(?:via|through|using|by) (?:bbps|ecs|nach|ach|e-?mandate|standing instruction)\b|\b(?:from|using|via|on)\b[^;]{0,40}?(?:\ba\/?c\b|\bac\b|\bacct\b|\baccount\b|\bbank\b|\bwallet\b|\bcard\b|\bupi lite\b)/;
 
@@ -130,7 +129,6 @@ const DATES = [
   /(?<!\d)(?<d>\d{1,2})[-/.](?<m>\d{1,2})[-/.](?<y>\d{4}|\d{2})(?!\d)/,
   new RegExp(`(?<!\\d)(?<d>\\d{1,2})[-/ ]?(?<m>${NAMED})[a-z]*[-/, ]*(?<y>\\d{4}|\\d{2})(?![\\d:])`, 'i'),
   /\bon (?<d>\d{1,2})[-/](?<m>\d{1,2})(?![-/\d])/i,
-  new RegExp(`\\b(?<m>${NAMED})[a-z]* (?<d>\\d{1,2}),? (?<y>\\d{4})(?!\\d)`, 'i'),
 ];
 /** A bank can be days late, but an older or later date than this is something else, or misread. */
 const LATE_DAYS = 10;
@@ -155,7 +153,7 @@ export function paidAt(text: string, at: number): string {
 }
 
 /** Where a payee's name stops. */
-const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no|erence)?|rrn|retrieval|umrn|umn|utr|dated|thru|from|via|by (?:upi|si|e-?mandate|mandate)|using|autopay|e?-?mandate|has been|is success|was success|is reversed|success|against|for)\b|\s+on (?:date |your |\d)|\s-\s|$))`;
+const END = String.raw`(?=\s*(?:[;\n(]|[.,](?:\s|$)|\.?\s*\b(?:upi|imps|ref(?:no|erence)?|rrn|retrieval|umrn|umn|utr|dated|thru|from|via|by (?:upi|si|e-?mandate|mandate)|using|through|autopay|e?-?mandate|has been|is success|was success|is reversed|success|against|for)\b|\s+on (?:date |your |\d)|\s-\s|$))`;
 const NAME = String.raw`([\p{L}\p{N}+*][^;\n(]{1,60}?)`;
 const payee = (lead: string) => new RegExp(`${lead}\\s*:?\\s*${NAME}${END}`, 'giu');
 const PAYEES = [

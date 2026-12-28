@@ -31,6 +31,15 @@ const PAID: Case[] = [
   ['IDFC First credit card', 'idfcfirstbank.com', page('INR 240.00 spent on your IDFC FIRST BANK Credit Card ending XX1234 at ZOMATO on 28 DEC 2026. Available Limit: INR 45,000.00'), 'Zomato', 240, 'IDFC First 34'],
   ['Kotak', 'kotak.com', page('Rs. 550.00 has been debited from your Account No. XX8293 on 28-DEC-26 towards online purchase vide Ref No. 634512345673 against merchant MYNTRA.'), 'Myntra', 550, 'Kotak', '634512345673'],
   ['AU credit card', 'aubank.in', page('INR 1,001.00 were spent on your AU Bank Credit Card xx5461 at IXIGOTRAIN on 28-12-2026 at 08:11:33 am. Available credit limit is INR 40,000.'), 'ixigo', 1001, 'AU 61'],
+  ['HDFC card, no code asked', 'hdfcbank.net', page('Thank you for using HDFC Bank Card XX1005 for Rs. 649.0 at NETFLIX on 28-12-2026 07:00:12 Authorization code:- 123456 Please note that this transaction was conducted without OTP /PIN.'), 'Netflix', 649, 'HDFC'],
+  ['Kotak UPI', 'kotak.bank.in', page('You have successfully made a UPI payment of Rs.250.00 towards SHREE STORES through the Kotak811 App.', 'UPI ID: shreestores@kotak', 'Date: 28/12/2026', 'UPI Reference Number: 634512345674'), 'Shree Stores', 250, 'Kotak', '634512345674'],
+  ['Kotak auto-pay', 'kotak.com', page('Your account XXXXXXXX5678 has been debited towards NACH/ECS transaction as per details below.', 'Beneficiary: BAJAJ FINANCE LTD', 'UMRN Number: KKBK0000000000123456', 'Amount: Rs.2,400.00'), 'Bajaj Finance', 2400, 'Kotak'],
+  ['State Bank debit card', 'alerts.sbi.co.in', table(['Terminal Owner Name', 'DMART'], ['Terminal Id', 'ABC00000'], ['Date &amp; Time', 'Dec 28, 2026, 09:58'], ['Transaction Number', '000000000000'], ['Amount (INR)', '1234.00'], ['Last 4 Digit of Card', 'X4321']), 'DMart', 1234, 'SBI'],
+  ['IndusInd credit card', 'indusind.com', page('The transaction on your IndusInd Bank Credit Card ending 2468 for INR 120.00 on 28-12-2026 09:45:10 am at SWIGGY is Approved. Available Limit: INR 1,00,000.00.'), 'Swiggy', 120, 'IndusInd 68'],
+  ['IndusInd UPI', 'indusind.bank.in', page('Your IndusInd Bank Account 1234XXXX5678 has been Debited for INR 250.00 towards UPI/634512345675/DR/RAVI KUM/HDFC/ravi.k@okhdfc. The balance available in your Account is INR 10,000.00.'), 'Ravi Kum', 250, 'IndusInd', '634512345675'],
+  ['HSBC credit card', 'hsbc.co.in', page('your Credit card no ending with 1234,has been used for INR 1500.00 for payment to MYNTRA on 28 Dec 2026 at 10:10.'), 'Myntra', 1500, 'HSBC 34'],
+  ['OneCard', 'getonecard.app', '<p>Your BOBCARD One Credit Card ending in 1234 was used to make a payment.</p>' + table(['Amount:', 'INR 500.00'], ['Merchant:', 'ZOMATO'], ['Date:', '28/12/2026'], ['Time:', '09:30:00']), 'Zomato', 500, 'OneCard 34'],
+  ['Yes Bank RTGS', 'yes.bank.in', page('An amount of INR 12,345.00 has been debited to your A/C. No. XX0000 on 28-DEC-2026 10:10:30 on account of RTGS:YESBR9999010100000000/Mr RAVI DEMO Available Balance on 28-DEC-26 is INR 23,456.78 and Total available balance (including linked deposits and Limit) is INR 23,456.78.'), 'Ravi Demo', 12345, 'Yes Bank'],
 ];
 
 test('payments in bank emails are read like the ones in texts', () => {
@@ -47,6 +56,10 @@ test('a card bill, a limit, a balance, a refund and money coming in are read too
   const told = (domain: string, html: string) => toldBy(bankMail(mail(domain, html))!);
   const bill = told('sbicard.com', page('Your SBI Card Monthly Statement for card ending XX82 is ready.') + table(['Total Amount Due', '₹ 6,320.00'], ['Minimum Amount Due', '₹ 320.00'], ['Payment Due Date', '05 Jan 2027']));
   assert.deepEqual(bill.map((t) => [t.kind, t.account, t.amount, t.least, t.due, t.via]), [['bill', 'SBI Card 82', 6320, 320, '2027-01-05', 'mail']]);
+  // Axis prints its headings first, and ICICI the month before the day.
+  assert.deepEqual(told('axisbank.com', page('Please find enclosed your credit card statement for DECEMBER 2026.', 'Total Amount Due INR Minimum Amount Due (INR) Payment Due Date (DD-MM-YYYY) 2735.62 Dr 137 Dr 07/01/2027')).map((t) => [t.kind, t.amount, t.least, t.due]), [['bill', 2736, 137, '2027-01-07']]);
+  assert.deepEqual(told('icici.bank.in', page('Payment due by January 9, 2027', 'ICICI Bank Credit Card XX7319', 'Minimum Amount Due: ₹1,140.00', 'Total Amount Due: ₹22,764.35')).map((t) => [t.kind, t.account, t.amount, t.least, t.due]), [['bill', 'ICICI 19', 22764, 1140, '2027-01-09']]);
+  assert.deepEqual(told('indusind.com', page('Your IndusInd Bank Account 1234XXXX5678 has been Credited for INR 15,000.00 towards N/DEMON52026122812345/HDFC0001234/DEMO TRADERS. The balance available in your Account is INR 25,000.00.')).map((t) => [t.kind, t.amount]), [['balance', 25000]]);
   assert.deepEqual(told('icicibank.com', PAID[5][2]).map((t) => [t.kind, t.account, t.amount]), [['limit', 'ICICI 10', 150321]]);
   assert.deepEqual(told('axis.bank.in', PAID[9][2]).map((t) => [t.kind, t.account, t.amount]), [['limit', 'Axis 21', 80000]]);
   assert.deepEqual(told('hdfcbank.bank.in', page('Amount received: INR 25,000.00', 'Account: XX1234', 'Date: 28-DEC-2026', 'Reference Details: NEFT Cr-YESB0000001-DEMO PAYROLL-ASHA-YESBN62026122800', 'Available Balance: INR 41,200.50')).map((t) => [t.kind, t.account, t.amount]), [['balance', 'HDFC', 41201]]);

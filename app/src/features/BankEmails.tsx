@@ -17,7 +17,7 @@ export function BankEmails({ first }: { first?: boolean }) {
   const say = mailCopy[lang];
   if (!canReadMail(demo)) return null;
   const note = !m.account ? say.row.off : m.lapsed ? say.row.lapsed : m.busy ? say.row.reading : m.failed ? say.row.failed : say.row.on(clock(new Date(m.readAt), lang));
-  return <Row first={first} icon="send" title={say.title} note={note} label={`${say.title}. ${note}`} onPress={open} />;
+  return <Row first={first} icon="mail" title={say.title} note={note} label={`${say.title}. ${note}`} onPress={open} />;
 }
 
 /** On Home it is offered once, and it comes back only when Google has stopped sharing. */
@@ -33,5 +33,5 @@ export function MailMatter({ what, first }: { what: 'ask' | 'again'; first?: boo
   const { row, ask, lapsed } = mailCopy[lang];
   return what === 'again'
     ? <Matter first={first} icon="over" title={row.lapsed} pill={{ label: row.again, onPress: () => void useMail.getState().connect() }} onPress={open} />
-    : <Matter first={first} icon="send" title={ask.home} pill={{ label: row.connect, onPress: open }} onPress={open} />;
+    : <Matter first={first} icon="mail" title={ask.home} note={ask.homeNote} pill={{ label: row.connect, onPress: open }} onPress={open} />;
 }

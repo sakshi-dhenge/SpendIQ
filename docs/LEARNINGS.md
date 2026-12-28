@@ -22,6 +22,7 @@ holds the reasons.
 | "Audit all the design elements. Look at margins, padding and borders." | One system, written down in [DESIGN.md](DESIGN.md) and checked by a test. Pages take their sizes from it and never add their own. |
 | "The graph bar on Home seems useless. I don't know what to interpret from it." | A picture on Home has to answer the question they came with: what would this purchase leave me? A record of the days gone by belongs on the Calendar. If it needs a sentence to explain it, keep the sentence and drop the picture. |
 | "None of the four options feels useful. What else would I like to see to understand my money?" | We had drawn the same number four ways. Before redrawing, list what the person wants to know and what the screen is missing. Here it was the bank balance and the card bill. |
+| "How will email and SMS get my statement and card bill? Is it free?" | Say where every number comes from, and what it costs, before asking for a permission. The page that asks also says what Google is about to say. |
 | "Not over engineered. The main things should be smooth and work." | Finish the main paths before any rare case. |
 
 ## How we work
@@ -49,6 +50,12 @@ holds the reasons.
   meanwhile. Reverse only what that tap did.
 - **Look for the same thing done twice.** Home had two microphones and three ways to undo. Each was fine alone.
 - **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
+- **An offer never pushes out something due.** The card for bank emails took the place of a renewal leaving the next day. Offers
+  wait for a quiet day.
+- **Try a reader on wordings someone else collected.** Ours read all of its own test emails and 73 of 89 new ones. The misses
+  were a few general ways of speaking, so we turned those into the short words a text uses (`core/mail.ts`) and kept one reader.
+- **Name the model that did the work only after checking it.** A helper we labelled as one model had run on a weaker one. Set it
+  every time, and check again what the weaker one said.
 - **Say what is not done.** "Tested on the web" and "tested on a phone" are different claims.
 
 ## Traps in the code
@@ -64,6 +71,12 @@ holds the reasons.
 - **A disabled button needs to look disabled.** The press animation once overwrote its opacity.
 - **A mouse click follows a drag on the web.** A finger that slid across the calendar chose the first day again when it was let
   go (`features/MonthGrid.tsx`).
+
+- **A bank's name on an email proves nothing.** Read the address, not the name before it, and trust only the first
+  `Authentication-Results` line, because a sender can write one too (`core/mail.ts`).
+- **A text and an email about one payment arrive seconds apart, so two equal payments minutes apart have two of each.** Pair each
+  email with the nearest text, and let a payment take only one (`core/money.ts`).
+- **Gmail says "too fast" and "not allowed" with the same 403.** Only the first is worth waiting for (`services/gmail.ts`).
 
 ## Machines and phones
 
