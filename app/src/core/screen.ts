@@ -117,7 +117,7 @@ export type Drawn = (
    */
   | { as: 'versus'; of: Money; than: 'last_month' | Money; show?: Show; by: By; slices: [Slice, Slice]; till: number; whole: boolean; gap?: Gap; movers: Mover[] }
   /** `working` is the sum with its amounts in it. `ids` is empty when no payments are in it, and then so are `amount` and `count`. */
-  | { as: 'sum'; of: Money; sum: string; title: string; unit?: 'number' | 'percent'; value: number; working: string; amount: number; count: number; ids: string[] }
+  | { as: 'sum'; of: Money; sum: string; title: string; unit?: 'number' | 'percent'; value: number; working: string; amount: number; count: number; ids: string[]; /** A bill between friends: the whole of it, and what it was for. */ split?: { people: number; total: number; what?: string; on?: string } }
   /** The oldest month first. `amount` is a usual month, the average of the whole ones, or this month so far when none is whole. */
   | { as: 'months'; of: Money; months: MonthPart[]; amount: number; count: number }
   /**

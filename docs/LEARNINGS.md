@@ -188,6 +188,8 @@ holds the reasons.
   phone now tells her what comes every month by itself, so she names it in a few words and goes on to what they chose.
 - **"Most went on food" needs the picture of the whole.** The breakdown was drawn only when her words said its total. A part of it
   counts now too.
+- **An answer should finish the job.** "Split my last Uber ride" gave a number, and the rest was left to them. Its card now has the
+  people to change, the message to send, and one switch that counts only their share, so the budget gets the rest back.
 
 ## Machines and phones
 

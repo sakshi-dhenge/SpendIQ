@@ -54,6 +54,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - **What if:** ask "What if I skipped Swiggy?" or "What if I order half as much?". Your own payments of that kind stand on a card, the
   ones left out turn green, and the day you reach your goal moves with them. Tap a payment to leave it out or put it back. One tap
   makes it next month's budget.
+- **Split a bill:** "Split my last Uber ride with 3 friends". The card shows what each pays, lets you change how many you were, and
+  has the message ready to send. One switch counts only your share, and your budget gets the rest back.
 - **Your month in 30 seconds:** near the end of a month, and again on the 1st, Home offers a short story. Three to five
   sentences are spoken, and under each one your own payments regroup into a picture: all of them, then by where they went,
   then beside last month. It ends with one thing to try next month. Tap to move on, hold to stay.

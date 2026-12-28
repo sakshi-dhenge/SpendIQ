@@ -489,6 +489,22 @@ test('a gateway timeout with no local answer offers exactly one retry', async ()
   assert.equal((await ask(turn.next![0], ctx)).turn.say, 'Here I am.');
 });
 
+test('a bill to share is drawn at once with its own card, whatever she shows, and never beside the same payment', async () => {
+  const early: Turn[] = [];
+  server.replies = [says('Each pays a part.', ['c1'])];
+  const turn = (await agentFor(ctxOf())('Split my last Uber ride with 3 friends', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
+  const [card, ...more] = turn.cards;
+  assert.ok(card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split);
+  const { split, ids, value } = card.drawn;
+  assert.deepEqual([split.people, split.what, ids.length, more.length, early[0]?.cards.length], [4, 'Uber', 1, 0, 1]);
+  assert.equal(split.total, l.spends.find((s) => s.id === ids[0])!.amount);
+  assert.equal(value * 4, split.total);
+  // Any other division is only a number.
+  server.replies = [calls(['work_out', { what: 'sum', sum: '1200/12', title: 'A month', unit: 'rupees' }]), says('₹100 a month.', ['c1'])];
+  const { turn: month } = await ask('What is 1200 a year in a month?');
+  assert.ok(month.cards.every((c) => !(c.is === 'look' && c.drawn.as === 'sum' && c.drawn.split)));
+});
+
 test('what to ask next is never what was just asked', async () => {
   const ctx = ctxOf();
   server.replies = [{ answer: { say: 'Hm.', show: [], next: ['Which day was the most?', 'how much on food'] } }, { answer: { say: 'Hm.', show: [], next: ['How much on food?', 'Which day was the most', 'And last month?'] } }];

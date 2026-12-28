@@ -17,7 +17,7 @@ import { Lines, Payments } from './Rows.tsx';
 
 /** How thick a bar is, and a taller one for a picture that is nothing but its bar. */
 const THIN = 8;
-const THICK = 12;
+export const THICK = 12;
 /** The tallest column. */
 const TALL = 88;
 const GROWS = { duration: 460, easing: Easing.bezier(0.2, 0.7, 0.1, 1) } as const;

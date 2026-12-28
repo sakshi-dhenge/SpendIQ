@@ -301,13 +301,16 @@ function linksOf(say: string, r: Round): Record<string, string> {
   }));
 }
 
-/** What must be on the screen whatever the model chose: a thing that was done, and a plan to say yes to. */
-const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || (!!c.a.month && asksPlan(heard))));
+/** What must be on the screen whatever the model chose: a thing that was done, a plan to say yes to, and a bill to share. */
+const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'look' && c.drawn.as === 'sum' && !!c.drawn.split) || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || (!!c.a.month && asksPlan(heard))));
 /** Each card once. A sum already holds the money it was made from, in its working and under it, so that isn't shown again. */
 function unique(cards: Card[]): Card[] {
   const inside = cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.inside ? [c.inside] : []));
   const same = (d: Drawn) => (d.as === 'total' || d.as === 'split') && inside.some((x) => x.as === 'split' && sameMoney(x.of, d.of) && (d.as === 'total' || x.by === d.by));
-  return cards.filter((c, i) => cards.findIndex((x) => x.id === c.id) === i && !(c.is === 'look' && same(c.drawn)));
+  // A bill to share names its payment already.
+  const shared = new Set(cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.drawn.split ? c.drawn.ids : [])));
+  const told = (d: Drawn) => d.as === 'list' && d.ids.length > 0 && d.ids.every((id) => shared.has(id));
+  return cards.filter((c, i) => cards.findIndex((x) => x.id === c.id) === i && !(c.is === 'look' && (same(c.drawn) || told(c.drawn))));
 }
 
 /** What is there when no answer came: the last round leads, in the phone's own words. */

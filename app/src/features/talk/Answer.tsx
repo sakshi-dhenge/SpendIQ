@@ -20,6 +20,7 @@ import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, CategoryBadge, Chip, COLUMN, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
+import { SplitCard } from './SplitCard.tsx';
 import { Voice } from './Voice.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { c, PAD, radius, tall } from '../../ui/tokens.ts';
@@ -246,6 +247,7 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   const node = (card: Card): ReactNode => {
     if (card.is === 'done') return <Done card={card} lang={lang} />;
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
+    if (card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split) return <SplitCard split={card.drawn.split} id={card.drawn.ids.length === 1 ? card.drawn.ids[0] : undefined} still={still} lang={lang} />;
     const drawn = figureOf(card, ledger, now, lang);
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
     const more = card.is === 'answer' ? <More a={card.a} said={turn.say} lang={lang} still={still} ledger={ledger} /> : null;

@@ -2,6 +2,7 @@ import { bookOf } from '../../core/book.ts';
 import { hasGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import type { Look, Money, Screen } from '../../core/screen.ts';
+import { asksSplit } from '../../core/sum.ts';
 import { dayIn, digits, spelled } from '../../core/when.ts';
 import { setsAside } from '../../services/paid.ts';
 import { ASKS, isLimit } from './payments.ts';
@@ -90,7 +91,6 @@ export function together(heard: string, before: Look[]): Read | undefined {
 }
 const spending = (x: Look) => x.as === 'total' || x.as === 'split' || x.as === 'versus' || x.as === 'list' || x.as === 'months';
 
-const SPLIT = /\bsplit\b|\bdivide\b|\bshare\b.*\b(?:with|between|among)\b|\bbaa?nt\w*|बाँट|बांट|वाट(?:ून|ा|प)|विभाग/i;
 /** Three friends and me are four, and "between four" is four. */
 function peopleIn(heard: string): number | undefined {
   const t = tokens(spelled(heard));
@@ -102,7 +102,7 @@ const MANY = /\b(?:all|total|every|rides|orders|trips|month|week|spends?|spendin
 const THAT = /\b(?:that|this|it|these|those|them|ise|isko|use|usko)\b|इसे|इसको|उसे|उसको|यह|(?:^|\s)(?:हे|ते|याचे|त्याचे)(?=\s|$)/i;
 /** "Split Rapido with 3 friends" is about the last ride, because that is the one they shared. All of them go only by a word that says so. */
 function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang): Read[] | undefined {
-  const people = SPLIT.test(heard) ? peopleIn(heard) : undefined;
+  const people = asksSplit(heard) ? peopleIn(heard) : undefined;
   if (!people) return undefined;
   const args = { what: 'sum' as const, sum: '', title: agentCopy[lang].each, unit: 'rupees' as const };
   // "1,260 plus 90 delivery, between three of us" has all it needs.

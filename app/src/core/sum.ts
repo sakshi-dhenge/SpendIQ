@@ -47,6 +47,9 @@ export function workOut(sum: string, valueOf: (slot: string) => number | undefin
 export const written = (sum: string, show: (slot: string) => string, number: (n: number) => string) => partsOf(sum)
   .map((p) => (p[0] === '{' ? show(p.slice(1, -1)) : /^\d/.test(p) ? number(Number(p)) : p === '/' ? ' ÷ ' : p === '*' ? ' × ' : p === '+' ? ' + ' : p === '-' ? ' − ' : p)).join('');
 
+const SPLIT = /\bsplit\b|\bdivide\b|\bshare\b.*\b(?:with|between|among)\b|\bbaa?nt\w*|बाँट|बांट|वाट(?:ून|ा|प)|विभाग/i;
+/** Whether they ask to share a bill with others. */
+export const asksSplit = (heard: string) => SPLIT.test(heard);
 /** One amount shared out, or taken several times, as `lit` of `all` equal blocks. */
 export function blocksIn(sum: string): { lit: number; all: number } | undefined {
   const [first, how, by, ...more] = partsOf(sum);
