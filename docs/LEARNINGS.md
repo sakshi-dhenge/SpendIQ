@@ -184,6 +184,10 @@ holds the reasons.
   the average of the last months, but nobody could know. The card says so now, and names the month its payments are from.
 - **Test Hindi against Marathi with our own copy.** "जानेवारीचं प्लॅन कर" was answered in Hindi, because the phone knew only a few
   Marathi words. Each word now counts for one of the two. All 2,577 Hindi and Marathi lines in `src/i18n` are a ready test set.
+- **Rent is not the answer to "where did my money go?"** The largest part was ₹21,000 to one person, and Savvy said just that. The
+  phone now tells her what comes every month by itself, so she names it in a few words and goes on to what they chose.
+- **"Most went on food" needs the picture of the whole.** The breakdown was drawn only when her words said its total. A part of it
+  counts now too.
 
 ## Machines and phones
 

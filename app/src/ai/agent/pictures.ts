@@ -14,10 +14,13 @@ type Ran = { card: Card; text: string };
 
 const isLook = (c: Card): c is Extract<Card, { is: 'look' }> => c.is === 'look';
 /** Whether the words say its main number. */
+const leads = (card: Card, said: ReadonlySet<number>) => isLook(card) && card.drawn.as !== 'odd' && said.has(Math.round(leading(card.drawn)));
+/** Whether the words say a number that it shows. */
 function isSaid(card: Card, text: string, said: ReadonlySet<number>): boolean {
-  if (isLook(card) && card.drawn.as !== 'odd' && said.has(Math.round(leading(card.drawn)))) return true;
-  // A large number that the words never mention would only puzzle them. A comparison may be told by either side of it.
-  if (isLook(card)) return card.drawn.as === 'versus' && card.drawn.slices.some((s) => s.amount > 12 && said.has(Math.round(s.amount)));
+  if (leads(card, said)) return true;
+  // A large number that the words never mention would only puzzle them. "Most went on food" is told by one part of a split, and a
+  // comparison by either side.
+  if (isLook(card)) return (card.drawn.as === 'versus' ? card.drawn.slices : card.drawn.as === 'split' ? card.drawn.parts : []).some((x) => x.amount > 12 && said.has(Math.round(x.amount)));
   return [...numbersOf(text.match(/₹\s?[\d,]+/g) ?? [])].some((n) => said.has(n));
 }
 const same = (a: Card, b: Card) => a.id === b.id || (isLook(a) && isLook(b) && a.drawn.as !== 'repeats' && a.drawn.as !== 'odd' && b.drawn.as !== 'repeats' && b.drawn.as !== 'odd' && sameMoney(a.drawn.of, b.drawn.of));
@@ -32,7 +35,7 @@ export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Ca
   const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && (c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
   const drawn = (c: Card) => (isLook(c) ? !isEmpty(c) && CLEAR.includes(c.drawn.as) : c.is === 'answer' && !!c.a.bar && !c.a.plan);
   const mine = ran.filter(({ card, text }) => drawn(card) && isSaid(card, text, said))
-    .map((x) => x.card).sort((a, b) => rank(a) - rank(b));
+    .map((x) => x.card).sort((a, b) => Number(leads(b, said)) - Number(leads(a, said)) || rank(a) - rank(b));
   const all = picked ? [picked] : kept.length ? kept : mine.slice(0, 1);
   return all.filter((c, i) => !all.slice(0, i).some((x) => same(x, c))).slice(0, MOST);
 }

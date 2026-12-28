@@ -135,6 +135,9 @@ test('a picture is there when the words say its number, once for the same money,
   assert.deepEqual(await cardsFor('Food took ₹5,160.', ['c1', 'c2']), ['total']);
   assert.deepEqual(await cardsFor('Food took ₹5,160.', []), ['split'], 'the phone adds the one that says most');
   assert.deepEqual(await cardsFor('Try cooking at home twice.', ['c3']), []);
+  // "Where did most of it go?" is told by one part of the whole.
+  server.replies = [calls(['look', { as: 'split', period: 'this_month', by: 'budget' }]), says('Most of it went on food, ₹5,160.', ['c1'])];
+  assert.deepEqual((await ask(UNSURE)).turn.cards.map((c) => c.is === 'look' && c.drawn.as), ['split']);
 });
 
 test('what a question will need is there before the model is asked, and a word that is no shop isn’t taken for one', async () => {

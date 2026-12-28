@@ -1,6 +1,7 @@
 import { drawOdd, drawRepeats } from '../../../brain/looks.ts';
 import { longDate, monthName, monthShort, rupees, shortDate } from '../../../core/format.ts';
 import { chargesOf } from '../../../brain/insights/look.ts';
+import { repeatIs } from '../../../brain/nextMonth.ts';
 import { running } from '../../../core/repeats.ts';
 import { range } from '../../../core/ask.ts';
 import { bookOf } from '../../../core/book.ts';
@@ -130,6 +131,7 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
   } else if (d.as === 'split') {
     lines.push(`${d.show ? sizeText(d, d.show) : rupees(d.amount)}: ${what}${d.show ? '' : `, ${pays(d.count)}`}, by ${d.by}${(d.by === 'weekday' || d.by === 'hour') && !d.of.names ? ', without what comes every month, such as rent' : ''}.`,
       d.count > 0 && `${d.parts.map((p) => `${partOf(p, d.by)} ${sizeText(p, d.show)}${d.show ? '' : `, ${percent(p.amount, d.amount)}`}`).join('; ')}.`,
+      (d.by === 'budget' || d.by === 'place') && !d.of.names && !d.of.budget && byItself(d.parts, (p) => partOf(p, d.by), ctx),
       d.by === 'budget' && d.count > 0 && largestPlaces(d.of, ctx), (d.by === 'hour' || d.by === 'weekday') && whatIn(d.parts, (p) => partOf(p, d.by), ctx),
       // The month before still has its rent in it, so the two don't stand side by side.
       !((d.by === 'hour' || d.by === 'weekday') && !d.of.names) && beside(d, ctx));
@@ -169,6 +171,19 @@ function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, { l, now }: ToolCt
 }
 const insideIds = (d: Extract<Drawn, { as: 'total' }>, { l, now }: ToolCtx) => { const all = draw({ as: 'list', of: d.of, order: 'latest' }, l, now); return all?.as === 'list' ? all.ids.map((id) => bookOf(l.spends).byId.get(id)!) : []; };
 /** Where most of it went, by place, and how much is everything else. */
+/** The largest part of a month is often rent, which is no answer to "where did my money go?" So it is named as what it is, with what they chose beside it. */
+function byItself(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string | undefined {
+  const { l, now } = ctx;
+  const regular = running(l.spends, now, l.choices).flatMap((u) => {
+    const is = repeatIs(u, l);
+    return u.every !== 'month' || is === 'plan' || is === 'other' ? [] : chargesOf(u, l.spends).map((s) => ({ s, is }));
+  });
+  const inPart = (p: Part) => regular.filter((x) => p.ids.includes(x.s.id));
+  const chosen = parts.filter((p) => p.key !== REST).map((p) => { const own = inPart(p); return { p, amount: p.amount - own.reduce((n, x) => n + x.s.amount, 0), count: p.count - own.length }; }).sort((a, b) => b.amount - a.amount)[0];
+  const [top] = parts[0] ? inPart(parts[0]).sort((a, b) => b.s.amount - a.s.amount) : [];
+  if (!top || !chosen || top.s.amount <= chosen.amount) return undefined;
+  return `${rupees(top.s.amount)} to ${payeeOf(ctx, top.s.id)} goes every month, the same amount${top.is === 'person' || top.is === 'rent' ? ', so it looks like rent' : ''}. Say that in a few words, and then the largest they choose themselves: ${name(chosen.p)}, ${rupees(chosen.amount)} in ${pays(chosen.count)}.`;
+}
 function largestPlaces(of: Money, ctx: ToolCtx): string | undefined {
   const by = draw({ as: 'split', of, by: 'place' }, ctx.l, ctx.now);
   if (by?.as !== 'split' || by.parts.length < 2) return undefined;

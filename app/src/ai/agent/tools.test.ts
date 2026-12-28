@@ -216,3 +216,14 @@ test('a notification they tap uses the current budget and the payments behind it
   assert.ok(open('debit-Video streaming-2026-12-27').proof.length >= 1);
   assert.deepEqual(open('month-sweep-2026-11').proof, []);
 });
+
+test('rent paid to a person every month is named as that, with what they chose beside it', async () => {
+  const rent = (month: number): Spend => ({ id: `rent-${month}`, amount: 21_000, merchant: 'Venkatesh Rao', source: 'sms', categoryId: 'unsorted', at: new Date(2026, month - 1, 3, 10).toISOString() });
+  const l = world([...earlierSpends, ...seedSpends, rent(10), rent(11), rent(12)]);
+  for (const by of ['budget', 'place']) {
+    const { text } = await look({ as: 'split', by }, l);
+    assert.match(text, /₹21,000 to person_\d+|₹21,000 to Venkatesh Rao/);
+    assert.match(text, /looks like rent.*the largest they choose themselves: /);
+  }
+  assert.doesNotMatch((await look({ as: 'split', by: 'budget' })).text, /looks like rent/);
+});
