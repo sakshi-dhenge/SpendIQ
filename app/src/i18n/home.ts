@@ -1,5 +1,5 @@
 import type { DayPart } from '../brain/now.ts';
-import { longDate, monthName, rupees } from '../core/format.ts';
+import { longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
 
