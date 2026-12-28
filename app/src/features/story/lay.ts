@@ -1,27 +1,49 @@
-import { MOST, place, wide, type Box, type Mark, type Picture, type Placed } from '../../core/marks.ts';
+import { GAP, MOST, place, wide, type Box, type Mark, type Picture, type Placed, type PlacedMark } from '../../core/marks.ts';
 
 const total = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
 const joined = (marks: Mark[]): Mark => ({ ids: marks.flatMap((m) => m.ids), size: total(marks.map((m) => m.size)) });
 const inChunks = (marks: Mark[], each: number) => (each === 1 ? marks : Array.from({ length: Math.ceil(marks.length / each) }, (_, i) => joined(marks.slice(i * each, (i + 1) * each))));
-const sizesOf = (p: Picture) => p.lanes.flatMap((l) => l.groups.flatMap((g) => g.marks.map((m) => m.size)));
+const litOf = (p: Picture) => total(p.lanes.flatMap((l) => l.groups.map((g) => (g.tone === 'rest' ? 0 : g.marks.length))));
+const marksOf = (p: Picture) => p.lanes.flatMap((l) => l.groups.flatMap((g) => g.marks));
+
+/** The tallest mark is at least this many usual payments, and a very large one is at most this many marks wide: more in the soft colour of the rest, so that what is told about isn't pressed flat beside it. */
+const USUAL = 8;
+const WIDE = 4;
+const WIDE_REST = 8;
+/** With less room than this beside what is in colour, that has to share marks too. */
+const BEHIND = 8;
 
 /**
  * In a chat, a payment far larger than the usual one is drawn shorter than it is, with a gap that says so and its amount over
- * it. In the story nothing explains that gap, and the amount is already in the sentence. So such a payment stands as several
- * full marks side by side, each no taller than `place` draws whole: eight usual ones. Nothing is cut, and the eye can count.
+ * it. In the story nothing explains that gap, and the amount is already in the sentence. So such a payment stands as one
+ * wider mark, and its area is still what it cost. What the sentence is about is drawn payment by payment, so that six look
+ * like six. Only the rest shares marks when there are too many. With `shares`, all of them do.
  */
-function uncut(picture: Picture, most = MOST): Picture {
-  const each = (p: Picture, of: (marks: Mark[]) => Mark[]): Picture => ({ ...p, lanes: p.lanes.map((l) => ({ ...l, groups: l.groups.map((g) => ({ ...g, marks: of(g.marks) })) })) });
-  // As `place` does, several payments share a mark when there are too many, and then fewer of them are far above the usual.
-  for (let n = 1; n < 60; n++) {
-    const merged = each(picture, (marks) => inChunks(marks, n));
-    const sizes = sizesOf(merged).sort((a, b) => b - a);
-    const tall = (sizes[Math.floor(sizes.length / 2)] ?? 0) * 8;
-    if (!tall) return picture;
-    const split = each(merged, (marks) => marks.flatMap((m) => { const k = Math.ceil(m.size / tall); return k > 1 ? Array.from({ length: k }, () => ({ ids: m.ids, size: m.size / k })) : [m]; }));
-    if (sizesOf(split).length <= most) return split;
+function uncut(picture: Picture, most: number, shares: boolean): Picture | undefined {
+  const all = marksOf(picture);
+  const back = all.length - litOf(picture);
+  const sizes = all.map((m) => m.size).sort((a, b) => b - a);
+  const largest = (rest: boolean) => Math.max(0, ...picture.lanes.flatMap((l) => l.groups.filter((g) => (g.tone === 'rest') === rest).flatMap((g) => g.marks.map((m) => m.size))));
+  const along = picture.how === 'end_to_end';
+  const free = shares ? most : most - litOf(picture);
+  if (free < Math.min(back, 1)) return undefined;
+  // First more payments share a mark, and once they are few, the marks get narrower for the same money.
+  for (let tall = Math.max((sizes[sizes.length >> 1] ?? 0) * USUAL, largest(false) / WIDE, largest(true) / WIDE_REST); tall > 0 && tall < Infinity; tall *= 1.25) {
+    for (let n = 1; n === 1 || (shares ? all.length : back) / n >= free / 2; n++) {
+      const drawn: Picture = { ...picture, lanes: picture.lanes.map((l) => ({ ...l, groups: l.groups.map((g) => ({ ...g, marks: (shares || g.tone === 'rest' ? inChunks(g.marks, n) : g.marks).map((m) => { const across = along ? 1 : Math.ceil(m.size / tall); return across > 1 ? { ...m, across } : m; }) })) })) };
+      if (total(marksOf(drawn).map((m) => m.across ?? 1)) <= most) return drawn;
+    }
   }
-  return picture;
+  return undefined;
+}
+
+/** A very large payment of the rest is as many fine marks as it is wide, because one slab among them would lead the picture. */
+function fine(m: PlacedMark): PlacedMark[] {
+  const k = m.across ?? 1;
+  if (k === 1 || m.tone !== 'rest') return [m];
+  const pitch = Math.max((m.w + GAP) / k, m.w / (k - 0.32));
+  const w = pitch - Math.min(GAP, pitch * 0.32);
+  return Array.from({ length: k }, (_, i) => ({ ...m, size: m.size / k, across: 1, x: m.x + i * pitch, w }));
 }
 
 /** Between two names. */
@@ -36,14 +58,18 @@ const FEWEST = 12;
  * picture stands on the line at the bottom of its room.
  */
 export function lay(picture: Picture, box: Box, top = 0): Placed {
-  // With too many marks for the width, `place` folds the last groups into one without a name, and the sentence would name
-  // a part nobody can find. Fewer marks, each for more payments, keep every group where the sentence says it is.
+  // With too many marks for the width, `place` joins some of any group, or folds the last groups into one without a name, and
+  // the sentence would name a part nobody can find. Fewer marks behind it keep every group where the sentence says it is.
   const named = picture.lanes.at(-1)!.groups.filter((g) => g.label && g.marks.length).length;
-  let [drawn, at] = [picture, place(picture, box)];
-  for (let most = MOST; !picture.low && most >= FEWEST; most -= 4) {
-    drawn = uncut(picture, most);
-    at = place(drawn, box);
-    if (drawn.how !== 'beside' || at.labels.length >= named) break;
+  let [drawn, at] = [picture, place(picture, box, true)];
+  const back = marksOf(picture).length - litOf(picture);
+  search: for (const shares of [false, true]) for (let most = MOST; !picture.low && most >= FEWEST; most -= 4) {
+    if (!shares && litOf(picture) + Math.min(back, BEHIND) > MOST) break;
+    const fits = uncut(picture, most, shares);
+    if (!fits) break;
+    drawn = fits;
+    at = place(drawn, box, true);
+    if (drawn.how !== 'beside' || (at.labels.length >= named && at.marks.length === marksOf(drawn).length)) break search;
   }
   const need = at.labels.map((l) => Math.ceil(wide(l.text, box.text)) + 2);
   const x = at.labels.map((l) => l.x);
@@ -54,5 +80,5 @@ export function lay(picture: Picture, box: Box, top = 0): Placed {
   }
   const labels = free ? at.labels.map((l, i) => ({ ...l, x: x[i], room: Math.max(l.room, Math.min(need[i], box.width - x[i])) })) : at.labels;
   const down = top + box.height - at.height;
-  return { ...at, labels, height: top + box.height, marks: at.marks.map((m) => ({ ...m, y: m.y + down })), sides: at.sides.map((s) => ({ ...s, y: s.y + down })) };
+  return { ...at, labels, height: top + box.height, marks: at.marks.flatMap(fine).map((m) => ({ ...m, y: m.y + down })), sides: at.sides.map((s) => ({ ...s, y: s.y + down })) };
 }

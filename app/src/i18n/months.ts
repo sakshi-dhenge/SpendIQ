@@ -1,4 +1,4 @@
-import { count, oneDecimal, rupees } from '../core/format.ts';
+import { oneDecimal, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords } from './words.ts';
 
@@ -12,9 +12,10 @@ const en = {
   each: 'Each month', soFar: 'so far',
   than: (by: number, month: string) => (Math.abs(by) < SAME ? `About the same as ${month}` : `${rupees(Math.abs(by))} ${by < 0 ? 'less' : 'more'} than ${month}`),
   from: (date: string) => `Only seen from ${date}`,
+  /** Under the bar of such a month, in place of its name. */
+  since: (date: string) => `from ${date}`,
   none: (month: string) => `Nothing seen in ${month}`,
   budgets: 'In your budgets',
-  payments: (n: number) => count(n, 'payment'),
   /** On Home in the first days of the next month. */
   went: (month: string) => `How ${month} went`,
   stood: 'What stood out',
@@ -32,9 +33,9 @@ const hi: MonthsCopy = {
   each: 'हर महीना', soFar: 'अब तक',
   than: (by, month) => (Math.abs(by) < SAME ? `लगभग ${month} जितना` : `${month} से ${rupees(Math.abs(by))} ${by < 0 ? 'कम' : 'ज़्यादा'}`),
   from: (date) => `सिर्फ़ ${date} से दिखता है`,
+  since: (date) => `${date} से`,
   none: (month) => `${month} में कुछ नहीं दिखा`,
   budgets: 'आपके बजट में',
-  payments: (n) => `${n} पेमेंट`,
   went: (month) => `${month} कैसा रहा`,
   stood: 'क्या ख़ास रहा',
   budget: (w, by) => `${w.on} ${rupees(Math.abs(by))} ${by < 0 ? 'कम' : 'ज़्यादा'}`,
@@ -48,9 +49,9 @@ const mrCopy: MonthsCopy = {
   each: 'दर महिना', soFar: 'आतापर्यंत',
   than: (by, month) => (Math.abs(by) < SAME ? `साधारण ${month}इतकंच` : `${mr(month, 'पेक्षा')} ${rupees(Math.abs(by))} ${by < 0 ? 'कमी' : 'जास्त'}`),
   from: (date) => `फक्त ${mr(date, 'पासून')} दिसतं`,
+  since: (date) => mr(date, 'पासून'),
   none: (month) => `${mr(month, 'मध्ये')} काही दिसलं नाही`,
   budgets: 'तुमच्या बजेटमध्ये',
-  payments: (n) => `${n} पेमेंट`,
   went: (month) => `${month} कसा गेला`,
   stood: 'काय वेगळं होतं',
   budget: (w, by) => `${w.on} ${rupees(Math.abs(by))} ${by < 0 ? 'कमी' : 'जास्त'}`,

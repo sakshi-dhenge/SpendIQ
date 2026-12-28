@@ -11,7 +11,7 @@ import { blocksIn } from './sum.ts';
  */
 
 /** One payment, or several when there are too many to show. `size` is rupees, or 1 when counting. A share of an amount has no payments of its own. */
-export type Mark = { ids: string[]; size: number };
+export type Mark = { ids: string[]; size: number; /** Beside others, how many blocks wide it stands, so that a very large payment is still one mark and no taller than the rest. */ across?: number };
 /** `answer` is in colour, `near` is a lighter shade of it for the next one, and `rest` is white. */
 export type Tone = 'answer' | 'near' | 'rest';
 export type Group = { key: string; label: string; tone: Tone; marks: Mark[] };
@@ -41,12 +41,12 @@ export type Label = { key: string; text: string; x: number; room: number; strong
 export type Placed = { /** What it needs of the height, without the names. */ height: number; marks: PlacedMark[]; labels: Label[]; /** In front of the lanes, by the middle of each. */ sides: { text: string; y: number; strong: boolean }[] };
 
 /** The most blocks there ever are. Above this many payments, each stands for several. */
-export const MOST = 40;
+export const MOST = 56;
 /** The payments of a list that get a row of their own, and are in colour. */
 export const LISTED = 4;
 
 /** Between two marks at most, and between two groups at least. */
-const GAP = 4;
+export const GAP = 4;
 const APART = 24;
 const MOST_APART = 48;
 /** A thinner block can't be seen. */
@@ -94,6 +94,7 @@ function limitOf(marks: Mark[]): number {
   const usual = sorted[Math.floor(sorted.length / 2)] ?? 0;
   return Math.max(usual * 8, sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length / 10))] ?? 0);
 }
+const acrossOf = (marks: Mark[]) => sum(marks.map((m) => m.across ?? 1));
 /** Joins the last marks until each is thick enough to see. */
 function thick(marks: Mark[], perUnit: number): Mark[] {
   const out = [...marks];
@@ -116,17 +117,17 @@ function readable(marks: PlacedMark[]): PlacedMark[] {
   return marks.map((m) => { if (!m.written || kept.includes(m)) return m; const { written: _, ...rest } = m; return rest; });
 }
 /** Finds room for any picture. It knows sizes, names and spacing, and nothing about what was asked. */
-export function place(picture: Picture, box: Box): Placed {
-  const placed = placeAll(picture, box);
+export function place(picture: Picture, box: Box, /** Nothing is cut, because the sizes were made to fit. */ whole = false): Placed {
+  const placed = placeAll(picture, box, whole);
   return { ...placed, marks: readable(placed.marks) };
 }
-function placeAll(picture: Picture, { height: most, ...room }: Box): Placed {
+function placeAll(picture: Picture, { height: most, ...room }: Box, whole: boolean): Placed {
   const box = { ...room, height: picture.low ? Math.min(LOW, most) : most };
   const lanes = merged(picture.lanes);
   const all = lanes.flatMap((l) => l.groups.flatMap((g) => g.marks));
   if (!all.length) return { height: 0, marks: [], labels: [], sides: [] };
-  const limit = limitOf(all);
-  const shown = (m: Mark) => Math.min(m.size, limit);
+  const limit = whole ? Infinity : limitOf(all);
+  const shown = (m: Mark) => Math.min(m.size, limit) / (m.across ?? 1);
   const line = Math.ceil(box.text * 1.4);
   const written = all.some((m) => m.size > limit) ? line : 0;
   const named = lanes.some((l) => l.label);
@@ -146,7 +147,9 @@ function placeAll(picture: Picture, { height: most, ...room }: Box): Placed {
       let x = from;
       return l.groups.flatMap((g) => {
         if (g.marks.length && !starts.has(g.key)) starts.set(g.key, { g, x });
-        return thick(g.marks, perUnit).map((m): PlacedMark => {
+        // What it is about stands payment by payment, as long as that doesn't make its strip a good deal longer than it is.
+        const each = g.tone !== 'rest' && g.marks.length * (LEAST + SEAM) <= width / 4;
+        return (each ? g.marks : thick(g.marks, perUnit)).map((m): PlacedMark => {
           const long = Math.max(LEAST + SEAM, shown(m) * perUnit);
           const at = { ...about(l, g, m), x, y: top(i) + written, w: long - SEAM, h: tall - written, ...(m.size > limit && { cut: 'along' as const, written: true as const }) };
           x += long;
@@ -209,7 +212,7 @@ function placeAll(picture: Picture, { height: most, ...room }: Box): Placed {
   /** As wide as the blocks can be with room for the names, or nothing when they would be too thin. */
   const pitchFor = (groups: Group[], whole = false) => {
     const least = groups.map((g) => Math.min(wide(g.label, box.text), whole ? width : box.text * 4));
-    for (let pitch = WIDEST + GAP; pitch >= LEAST + 1.5; pitch -= 0.25) if (sum(groups.map((g, i) => Math.max(g.marks.length * pitch, least[i]))) + APART * (groups.length - 1) <= width) return pitch;
+    for (let pitch = WIDEST + GAP; pitch >= LEAST + 1.5; pitch -= 0.25) if (sum(groups.map((g, i) => Math.max(acrossOf(g.marks) * pitch, least[i]))) + APART * (groups.length - 1) <= width) return pitch;
     return undefined;
   };
   const rows = lanes.map((l) => {
@@ -233,7 +236,7 @@ function placeAll(picture: Picture, { height: most, ...room }: Box): Placed {
   const gap = Math.min(GAP, pitch * 0.32);
   const labels: Label[] = [];
   const marks = rows.flatMap(({ l, groups }, i) => {
-    const solid = groups.map((g) => g.marks.length * pitch - gap);
+    const solid = groups.map((g) => acrossOf(g.marks) * pitch - gap);
     const wants = groups.map((g, n) => Math.max(0, wide(g.label, box.text) - solid[n]));
     // What is free goes to the names that need it, and then between the groups.
     const free = Math.max(0, width - sum(solid) - APART * (groups.length - 1));
@@ -243,11 +246,14 @@ function placeAll(picture: Picture, { height: most, ...room }: Box): Placed {
     let x = from;
     return groups.flatMap((g, n) => {
       const at = x;
+      let blocks = 0;
       x += rooms[n] + apart;
       if (g.label && i === rows.length - 1) labels.push({ key: g.key, text: g.label, x: at, room: rooms[n] + (n === groups.length - 1 ? box.width - at - rooms[n] : apart - TO_LABEL), strong: g.tone === 'answer' });
-      return g.marks.map((m, k): PlacedMark => {
+      return g.marks.map((m): PlacedMark => {
+        const from = at + blocks * pitch;
+        blocks += m.across ?? 1;
         const h = Math.max(LEAST, (shown(m) / high) * (long - written));
-        return { ...about(l, g, m), x: at + k * pitch, y: top(i) + long - h, w: pitch - gap, h, ...(m.size > limit && { cut: 'up' as const, written: true as const }) };
+        return { ...about(l, g, m), x: from, y: top(i) + long - h, w: (m.across ?? 1) * pitch - gap, h, ...(m.size > limit && { cut: 'up' as const, written: true as const }) };
       });
     });
   });

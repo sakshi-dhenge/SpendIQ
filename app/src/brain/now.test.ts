@@ -36,8 +36,10 @@ test('a charge on the 31st lands on the last day of a shorter month', () => {
 
 test('a wish is raised only after its 24 hours', () => {
   const wish = { id: 'w', addedAt: '', item: 'Jacket', amount: 2000, categoryId: 'shopping', readyAt: '2026-12-26T20:00:00' };
-  assert.notEqual(nowCards({ ...l, wishes: [wish] }, at('19:00'))[0].kind, 'wish');
-  assert.equal(nowCards({ ...l, wishes: [wish] }, at('21:00'))[0].kind, 'wish');
+  const kinds = (time: string) => nowCards({ ...l, wishes: [wish] }, at(time)).map((k) => k.kind);
+  assert.ok(!kinds('19:00').includes('wish'));
+  // It is there, and something to buy never leads over what is about this hour.
+  assert.ok(kinds('21:00').indexOf('wish') > kinds('21:00').indexOf('risk_hour') && kinds('21:00').includes('risk_hour'));
 });
 
 test('an empty ledger gives calm cards and no invented traits', () => {
@@ -78,7 +80,7 @@ test('a budget that is over is covered as far as another can, the largest first,
 test('one thing leads and at most two others follow', () => {
   const wishes = ['a', 'b', 'c', 'd'].map((id) => ({ id, addedAt: '', item: id, amount: 200, categoryId: 'shopping', readyAt: '2026-12-26T10:00:00' }));
   const { lead, also } = homeCards({ ...l, wishes }, new Date(DEMO_NOW));
-  assert.deepEqual([lead?.id, also.map((k) => k.id)], ['wish-a', ['wish-b', 'wish-c']]);
+  assert.deepEqual([lead?.kind, also.map((k) => k.id)], ['debit', ['risk-hour', 'wish-a']]);
 });
 
 test('a used-up budget never offers zero rupees', () => {
@@ -181,7 +183,7 @@ test('what they silenced is not raised, and what they set up themselves still is
   const plan = spent('2026-12-26T18:00', 300, { source: 'plan' });
   const wish = { id: 'w', addedAt: '', item: 'Cake', amount: 200, categoryId: 'food', readyAt: '2026-12-26T20:00:00' };
   const kinds = nowCards({ ...l, spends: [...seedSpends, plan], wishes: [wish], skips: [...seedSkips, skip('2026-12-26T19:00')], quiet: ['food', 'goal'] }, at('21:00')).map((k) => k.kind);
-  assert.deepEqual(kinds, ['wish', 'plan_day', 'debit']);
+  assert.deepEqual(kinds, ['plan_day', 'debit', 'wish']);
 });
 
 const january = (x: Partial<Ledger> = {}, time = '2027-01-01T09:00') => nowCards({ ...l, ...x }, new Date(`${time}:00`)).find((k) => k.kind === 'sweep');

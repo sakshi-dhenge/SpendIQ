@@ -10,7 +10,7 @@ import { lay } from './lay.ts';
 const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../../sim/samples.json', import.meta.url), 'utf8'));
 const TEXT = 14;
 
-test('on a small phone and a usual one, no bar is cut, no name is short of room, and nothing leaves the page', () => {
+test('on a small phone and a usual one, every payment told about has its own mark, no bar is cut, no name is short of room, and nothing leaves the page', () => {
   for (const person of people) for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as Lang[]) for (const back of [0, 1]) {
     const l = JSON.parse(person.saved.spendiq).state as Ledger & { demoClock: string };
     for (const part of storyOf(l, new Date(l.demoClock), back, lang)!.parts) for (const [width, height] of [[334, 338], [304, 160]]) {
@@ -25,7 +25,12 @@ test('on a small phone and a usual one, no bar is cut, no name is short of room,
       });
       // The sentence names every group of such a picture, so each keeps its name under it.
       if (part.picture.how === 'beside') assert.deepEqual(at.labels.map((x) => x.text), part.picture.lanes[0].groups.filter((g) => g.label && g.marks.length).map((g) => g.label), where);
-      // Split or joined, the marks still hold every payment of the picture, and all of its money.
+      // What the sentence is about stands payment by payment, so six look like six. Only all of a month, where nothing is
+      // picked out, may share marks.
+      const lit = part.picture.lanes.flatMap((x) => x.groups.filter((g) => g.tone !== 'rest').flatMap((g) => g.marks.flatMap((m) => m.ids)));
+      const drawn = at.marks.filter((m) => m.tone !== 'rest');
+      if (part.is !== 'all') assert.deepEqual(drawn.map((m) => m.ids.join()).sort(), [...lit].sort(), where);
+      // Joined or not, the marks still hold every payment of the picture, and all of its money.
       const sum = (ms: { size: number }[]) => Math.round(ms.reduce((n, m) => n + m.size, 0));
       assert.equal(sum(at.marks), sum(part.picture.lanes.flatMap((x) => x.groups.flatMap((g) => g.marks))), where);
     }

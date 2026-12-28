@@ -18,7 +18,7 @@ export function anywayText(of: string[], lang: Lang): string {
 }
 
 /** One line under the picture, and the payments it stands for. */
-export type Line = { key: string; title: string; note: string; right: string; ids: string[]; icon?: IconName };
+export type Line = { key: string; title: string; note: string; right: string; ids: string[]; icon?: IconName; /** A charge that repeats, by its key. It opens where it can be kept or stopped, and not its last payment. */ charge?: string };
 /** What is worth opening in an answer: its parts, its reasons, its two sides or the payments themselves. Four at most. */
 export function linesOf(d: Drawn, split: Drawn | undefined, l: Ledger, now: Date, lang: Lang): Line[] {
   const say = talkCopy[lang];
@@ -37,7 +37,7 @@ export function linesOf(d: Drawn, split: Drawn | undefined, l: Ledger, now: Date
   // Everything a sum was made from, even when that is one shop.
   if (d.as === 'sum') return split ? linesOf(split, undefined, l, now, lang) : [];
   if (d.as === 'months') return [...d.months].reverse().flatMap((m) => (m.count ? [{ key: m.key, title: partName({ ...m, name: '' }, 'month', l, lang), note: m.whole ? say.payments(m.count) : say.soFar(say.payments(m.count)), right: rupees(m.amount), ids: m.ids, icon: 'calendar' as const }] : []));
-  if (d.as === 'repeats') return d.list.map((r) => ({ key: r.key, title: r.name, note: r.was ? say.wasBefore(rupees(r.was)) : say.next(shortDate(new Date(r.on), lang)), right: rupees(r.amount), ids: r.ids }));
+  if (d.as === 'repeats') return d.list.map((r) => ({ key: r.key, title: r.name, note: r.was ? say.wasBefore(rupees(r.was)) : say.next(shortDate(new Date(r.on), lang)), right: rupees(r.amount), ids: r.ids, charge: r.key }));
   if (d.as === 'odd') return d.found.map((o, i) => ({ key: String(i), title: o.name, note: say.odd[o.kind](o.was === undefined ? '' : rupees(o.was)), right: rupees(o.amount), ids: o.ids }));
   if (d.as === 'forecast') return [];
   if (d.as === 'total') return split?.as === 'split' && split.parts.length > 1 ? linesOf(split, undefined, l, now, lang) : [];

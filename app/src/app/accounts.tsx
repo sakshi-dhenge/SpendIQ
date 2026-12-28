@@ -48,7 +48,7 @@ export default function AccountsPage() {
   const all: Account[] = [
     ...a.banks.map((b) => ({ name: b.account, credit: false, amount: b.amount, note: told(b) })),
     ...a.quiet.map((name) => ({ name, credit: false, note: sheet.quiet })),
-    ...cards.map((k) => ({ name: k.account, credit: true, amount: k.owed, note: say.owed })),
+    ...cards.map((k) => ({ name: k.account, credit: true, amount: k.owed, note: k.billed ? say.owed : say.month })),
   ];
   const [at, setAt] = useState(of === 'card' && cards.length ? banks.length : of && isCard(of) ? Math.max(0, all.findIndex((x) => x.name === of)) : 0);
   const now = all[Math.min(at, all.length - 1)];

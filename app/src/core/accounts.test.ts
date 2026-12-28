@@ -86,6 +86,12 @@ test('a card bill is settled by the card’s own message, or by the bank paying 
   assert.equal(accountsNow([...T, { ...card, amount: 2000 }], [], now).next?.left, 4000);
 });
 
+test('without a bill, paying the card takes nothing off what was bought on it this month', () => {
+  const told: Told[] = [{ kind: 'limit', account: 'ICICI 05', at: '2026-12-24T10:00:00', amount: 90_000 }, { kind: 'paid', account: 'ICICI 05', at: '2026-12-16T10:00:00', amount: 24_000 }];
+  const [card] = accountsNow(told, [pay(400, '2026-12-10T10:00:00', 'ICICI 05'), pay(300, '2026-12-20T10:00:00', 'ICICI 05')], now).cards;
+  assert.deepEqual([card.owed, card.since, card.billed], [700, 700, false]);
+});
+
 test('one payment from the bank settles one of two equal bills, and a refund comes back once', () => {
   const second: Told = { kind: 'bill', account: 'HDFC 11', at: '2026-12-18T09:00:00', amount: 6000, due: '2027-01-07' };
   const bank: Told = { kind: 'bill paid', account: 'IDFC First', at: '2026-12-22T09:59:00', amount: 6000 };

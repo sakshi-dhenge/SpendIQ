@@ -164,7 +164,7 @@ export function remember(old: Told[], told: Told[]): Told[] {
 }
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
-export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
+export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. Without a bill, what was bought this month. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
 export type AccountsNow = { banks: BankNow[]; /** Banks they pay from that never said a balance. */ quiet: string[]; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
@@ -288,7 +288,8 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const paid = Math.max(byCard, byBank);
     const old = !!bill?.due && Date.parse(today) - Date.parse(bill.due) > FORGET_BILL * DAY;
     const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;
-    const extra = Math.max(0, paid - (bill?.amount ?? 0));
+    // Without a bill, what was paid this month was for an earlier one, so it takes nothing off what was bought since.
+    const extra = bill ? Math.max(0, paid - bill.amount) : 0;
     const limit = latest(acctRows, 'limit');
     return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && { limit: limit.amount }) };
   }).filter((k) => k.owed > 0 || k.limit !== undefined);

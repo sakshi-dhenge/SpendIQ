@@ -69,7 +69,7 @@ test('a shift in frequency compares the average bill even when one missing visit
   const [result] = verified(l, now, [], [{ ...claim('shift'), subject: 'quick', other: 'DMart' }]);
   const x = result.insight;
   assert.deepEqual([x.facts.count, x.facts.lastCount, x.facts.otherTotal, x.facts.otherLast], [6, 3, 670, 1060]);
-  assert.match(insightWords(x, 'en-IN').note, /average payment fell from ₹1,060 to ₹670/);
+  assert.match(insightWords(x, 'en-IN').note, /average payment at DMart fell from ₹1,060 to ₹670/);
 });
 
 test('no comparison with missing history, foreign gaps, overlap, a one-off or an unrelated peer', () => {

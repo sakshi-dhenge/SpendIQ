@@ -16,6 +16,8 @@ type Copy = {
   join: (parts: string[], open: string) => string;
   /** What happens to it, said once when it is left. */
   forDay: string; forWhile: string;
+  /** What the person of the sample month told themselves. */
+  sample: string;
 };
 
 const en: Copy = {
@@ -28,6 +30,7 @@ const en: Copy = {
   join: (parts, open) => (parts.length ? `${parts.join(' ')}, ${open}` : open),
   forDay: 'I’ll show you this then, just for that day.',
   forWhile: 'I’ll show you this then, for up to two weeks.',
+  sample: 'There’s dal at home. Heat it up first.',
 };
 
 const hi: Copy = {
@@ -40,6 +43,7 @@ const hi: Copy = {
   join: (parts, open) => (parts.length ? `${parts.join(' ')}, ${open}` : open),
   forDay: 'यह उसी वक़्त दिखेगा, बस उसी दिन।',
   forWhile: 'यह उसी वक़्त दिखेगा, ज़्यादा से ज़्यादा दो हफ़्ते तक।',
+  sample: 'घर पर दाल बनी है। पहले वही गरम कर लो।',
 };
 
 const mrCopy: Copy = {
@@ -52,6 +56,7 @@ const mrCopy: Copy = {
   join: (parts, open) => (parts.length ? `${parts.join(' ')}, ${open}` : open),
   forDay: 'हे त्याच वेळी दिसेल, फक्त त्या दिवशी.',
   forWhile: 'हे त्याच वेळी दिसेल, जास्तीत जास्त दोन आठवडे.',
+  sample: 'घरी वरण आहे. आधी तेच गरम कर.',
 };
 
 export const noteCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

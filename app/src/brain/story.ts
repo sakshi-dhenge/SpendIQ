@@ -45,6 +45,8 @@ const PART = 0.02;
 const SHORT = 18;
 /** The room every phone has under the marks for the names of the parts, at the size they are written, and the gap between two. */
 const [ROOM, NAME, APART] = [296, 14, 24];
+/** As many payments as every phone can draw one by one, by how many budgets they are in: names and gaps take room too. */
+const EACH = [0, 48, 40, 32];
 /** Home says these itself, or they aren't about payments. */
 const NOT_NEWS = ['free', 'ahead', 'found'];
 /** A habit loses this many of its payments. */
@@ -101,8 +103,9 @@ export function storyOf(l: Ledger, now: Date, back: number, lang: Lang): Story |
   if (!first) return undefined;
   parts.push({ is: 'all', line: say.all(month, total.count, total.amount, !back), picture: first });
 
-  // The sentence names exactly the parts the picture shows: three when their names are short, and otherwise two. What nobody
-  // could place has no name worth saying, however large it is, so it stands with everything else.
+  // The sentence names exactly the parts the picture shows: three when their names are short, and fewer when
+  // their payments couldn't be told apart. What nobody could place has no name worth saying, however large it is, so it stands
+  // with everything else.
   const split = draw({ as: 'split', of: money, by: 'budget' }, l, at);
   if (split?.as === 'split') {
     const real = split.parts.filter((p) => p.key !== REST && p.key !== 'unsorted').sort((a, b) => b.amount - a.amount);
@@ -110,7 +113,8 @@ export function storyOf(l: Ledger, now: Date, back: number, lang: Lang): Story |
     const under = (p: (typeof real)[number]) => say.short[p.key] ?? name(p);
     const others = names.part({ key: REST, name: '', amount: 0, count: 0, ids: [] }, 'budget');
     const fits = (n: number) => real.slice(0, n).reduce((w, p) => w + wide(under(p), NAME) + APART, wide(others, NAME)) <= ROOM;
-    const shown = real.slice(0, real.length > 2 && fits(3) ? 3 : 2);
+    const apart = (n: number) => real.slice(0, n).reduce((sum, p) => sum + p.count, 0) <= EACH[n];
+    const shown = real.slice(0, [3, 2].find((n) => real.length >= n && (n < 3 || fits(n)) && apart(n)) ?? 1);
     const own = new Set(shown.flatMap((p) => p.ids));
     const largest = (ids: string[]) => [...ids].sort((a, b) => of.amount(b) - of.amount(a));
     const picture = beside(...shown.map((p, i) => group(p.key, under(p), i ? 'near' : 'answer', largest(p.ids), of)), group(REST, others, 'rest', largest(all.filter((id) => !own.has(id))), of));

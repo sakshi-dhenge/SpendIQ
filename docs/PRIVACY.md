@@ -29,8 +29,8 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **Your bank and pay, when a question needs them:** "What can I carry into January?" can't be answered without them. The
   balance, the card bill and your pay then go as amounts, with the bank's name and never an account number.
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
-  don't recognise go as tags such as `person_1`, and the names stay on the phone. A rule can miss an unusual name that you
-  say or type yourself.
+  don't recognise go as tags such as `person_1`, and the names of people you pay stay on the phone. The one exception is a
+  name you say aloud: it goes to Sarvam in the recording. A rule can also miss an unusual name that you type yourself.
 - **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a statement
   or receipt you choose to upload. While AI is on, the names of your budgets and usual shops go with a recording so they
   are spelt right. The first-run questions and the price card also send what you say into the microphone, with the switch

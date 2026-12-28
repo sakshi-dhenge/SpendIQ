@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { longDate, monthName, monthShort, rupees } from '../core/format.ts';
+import { longDate, monthName, monthShort, rupees, shortDate } from '../core/format.ts';
 import { thanBefore, type MonthSum } from '../core/months.ts';
 import type { Lang } from '../core/types.ts';
 import { monthsCopy } from '../i18n/months.ts';
@@ -19,13 +19,17 @@ export function MonthArrows({ back, months, onTurn }: { back: number; months: Mo
   return <View style={{ flexDirection: 'row', gap: 8 }}>{arrow(1, back >= months.length - 1)}{arrow(-1, !back)}</View>;
 }
 
+/** The first day of a month that is over and was only seen from its middle, so its total says little. */
+const seenFrom = (m?: MonthSum) => (m?.back && m.from && m.from > 1 && !m.whole ? new Date(m.at.getFullYear(), m.at.getMonth(), m.from) : undefined);
+
 /** What to say of a month beside its total: how it was against the one before, or that only a part of it was seen. */
 export function monthNote(months: MonthSum[], back: number, lang: Lang) {
   const say = monthsCopy[lang];
   const m = months[back];
   const by = thanBefore(months, back);
   if (by !== undefined) return say.than(by, monthName(months[back + 1].at, lang));
-  return back && m?.from && m.from > 1 && !m.whole ? say.from(longDate(new Date(m.at.getFullYear(), m.at.getMonth(), m.from), lang)) : undefined;
+  const from = seenFrom(m);
+  return from && say.from(longDate(from, lang));
 }
 
 const COLUMNS = 6;
@@ -43,15 +47,17 @@ export function MonthBars({ months, back, onPick }: { months: MonthSum[]; back: 
     <View style={{ flexDirection: 'row', justifyContent: 'space-around', gap: 8 }}>
       {shown.map((m) => {
         const on = m.back === back;
+        const from = seenFrom(m);
+        const name = from ? say.since(shortDate(from, lang)) : monthShort(m.at, lang);
         return (
           <Tap
             key={m.back} onPress={() => { if (!on) { feedback('tick'); onPick(m.back); } }} accessibilityState={{ selected: on }}
-            accessibilityLabel={[monthName(m.at, lang), rupees(m.spent), !m.back && say.soFar].filter(Boolean).join(', ')} style={{ flex: 1, maxWidth: 72, alignItems: 'center', gap: 4 }}>
+            accessibilityLabel={[monthName(m.at, lang), rupees(m.spent), !m.back && say.soFar, from && name].filter(Boolean).join(', ')} style={{ flex: 1, maxWidth: 72, alignItems: 'center', gap: 4 }}>
             <View style={{ height: HIGH + 20, justifyContent: 'flex-end', alignItems: 'center', gap: 4, alignSelf: 'stretch' }}>
               <T size="tiny" w={on ? 's' : 'r'} color={on ? c.ink : c.sub} numberOfLines={1} style={COLUMN}>{say.short(m.spent)}</T>
-              <View style={{ width: '100%', maxWidth: 40, height: Math.max(4, Math.round((HIGH * m.spent) / most)), borderRadius: radius.mark, backgroundColor: on ? c.heat[4] : c.heat[1] }} />
+              <View style={{ width: '100%', maxWidth: 40, height: Math.max(4, Math.round((HIGH * m.spent) / most)), borderRadius: radius.mark, ...(from ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: on ? c.heat[4] : c.heat[3] } : { backgroundColor: on ? c.heat[4] : c.heat[1] }) }} />
             </View>
-            <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={1}>{monthShort(m.at, lang)}</T>
+            <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={from ? 2 : 1} style={{ textAlign: 'center' }}>{name}</T>
           </Tap>
         );
       })}

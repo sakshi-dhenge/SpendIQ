@@ -45,6 +45,7 @@ export default function Sees() {
     <Screen title={say.title} back>
       <OnPage style={{ gap: 4, paddingBottom: 8 }}>
         <T size="title" w="s" accessibilityRole="header">{say.head}</T>
+        <T w="m">{say.aloud(ai)}</T>
         <T color={c.onSky}>{say.sub(ai)}</T>
       </OnPage>
       <Panel>

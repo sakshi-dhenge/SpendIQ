@@ -8,7 +8,9 @@ const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
 const en = {
   title: 'What AI sees', more: 'And what stays on your phone',
   sarvam: 'Sarvam’s AI', test: 'the test model',
-  head: 'People’s names stay here',
+  head: 'Names of people you pay stay here',
+  /** Right under it, because it is the one way such a name leaves. */
+  aloud: (ai: string) => `If you say a name aloud, it goes to ${ai} in the recording.`,
   sub: (ai: string) => `When you ask something, ${ai} gets your question and what you see below. It’s from your payments as they are now.`,
   use: (ai: string): Line => ({ title: `Use ${ai}`, note: 'For answers and sorting shops. When payments change, I also send spending summaries up to once a day to look for patterns.' }),
   off: 'Off. No question is sent.',
@@ -33,7 +35,8 @@ export type SeesCopy = typeof en;
 const hi: SeesCopy = {
   title: 'AI क्या देखता है', more: 'और क्या आपके फ़ोन पर ही रहता है',
   sarvam: 'Sarvam का AI', test: 'टेस्ट मॉडल',
-  head: 'लोगों के नाम यहीं रहते हैं',
+  head: 'पेमेंट में लोगों के नाम यहीं रहते हैं',
+  aloud: (ai) => `आप बोलकर कोई नाम लें, तो वह रिकॉर्डिंग में चला जाता है, जिसे ${ai} सुनता है।`,
   sub: (ai) => `सवाल पूछने पर आपका सवाल और नीचे लिखी बातें भेजी जाती हैं। जवाब ${ai} देता है। यह सब आपके अभी तक के पेमेंट से है।`,
   use: (ai) => ({ title: `${ai} इस्तेमाल करें`, note: 'जवाब देने और दुकानें पहचानने के लिए। पेमेंट में बदलाव हो तो खर्च का पैटर्न देखने के लिए दिन में ज़्यादा से ज़्यादा एक बार छोटा हिसाब भी भेजती हूँ।' }),
   off: 'बंद है। सवाल के लिए कुछ नहीं भेजा जाता।',
@@ -57,7 +60,8 @@ const hi: SeesCopy = {
 const mr: SeesCopy = {
   title: 'AI काय बघतं', more: 'आणि काय तुमच्या फोनवरच राहतं',
   sarvam: 'Sarvam चं AI', test: 'टेस्ट मॉडेल',
-  head: 'लोकांची नावं इथेच राहतात',
+  head: 'पेमेंटमधली लोकांची नावं इथेच राहतात',
+  aloud: (ai) => `तुम्ही बोलताना एखादं नाव घेतलंत, तर ते रेकॉर्डिंगमध्ये जातं, आणि ते ${ai} ऐकतं.`,
   sub: (ai) => `तुम्ही काही विचारता तेव्हा तुमचा प्रश्न आणि खाली दिलेली माहिती पाठवली जाते. उत्तर ${ai} देतं. हे सगळं तुमच्या आत्तापर्यंतच्या पेमेंट्समधून आहे.`,
   use: (ai) => ({ title: `${ai} वापरा`, note: 'उत्तरं द्यायला आणि दुकानं ओळखायला. पेमेंट्समध्ये बदल झाला तर खर्चाचा पॅटर्न पाहण्यासाठी दिवसातून जास्तीत जास्त एकदा थोडक्यात हिशोबही पाठवते.' }),
   off: 'बंद आहे. प्रश्नासाठी काहीही पाठवलं जात नाही.',

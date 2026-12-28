@@ -16,7 +16,7 @@ const { useJobs } = await import('./jobs.ts');
 const { useDid, world } = await import('./did.ts');
 const { importMessages } = await import('../core/messageImport.ts');
 const { makeRoom } = await import('../core/plan.ts');
-const { categoryState, countable, cumulative, goalState, todayState } = await import('../core/money.ts');
+const { dayKey, categoryState, countable, cumulative, goalState, todayState } = await import('../core/money.ts');
 const { accountsNow } = await import('../core/accounts.ts');
 const { moneyNow } = await import('../core/moneyNow.ts');
 const { nowCards } = await import('../brain/now.ts');
@@ -350,8 +350,27 @@ test('remembered sums reflect a new payment, a changed budget, and a new day at 
   s().resize(food().id, 1000);
   assert.equal(moneyNow(s(), t1).free!.free, freeBefore - 1000);
 
+  // Keeping money for a day to come takes it out of its budget, and never makes more of it free.
+  const before = moneyNow(s(), t1).free!.free;
+  s().plan({ item: 'Dinner', amount: 700, categoryId: food().id, on: dayKey(t1) });
+  assert.ok(moneyNow(s(), t1).free!.free <= before);
+
   // Moving to the next month immediately shows empty month totals.
   const nextMonth = new Date(t1.getFullYear(), t1.getMonth() + 1, 2, 10, 0);
   assert.equal(countable(s().spends, nextMonth).length, 0);
   assert.equal(cumulative(s().categories, s().spends, nextMonth).at(-1), 0);
+});
+
+test('the sample month has a word somebody left for a late evening, and it goes with the sample', async () => {
+  const { useNotes } = await import('./notes.ts');
+  const { noteFor } = await import('../core/notes.ts');
+  while (!useNotes.persist.hasHydrated()) await new Promise((r) => setTimeout(r, 1));
+  s().leaveDemo();
+  s().finishSetup(true);
+  const { notes } = useNotes.getState();
+  assert.ok(noteFor(notes, 'food', new Date('2026-12-26T23:04:00')));
+  assert.equal(noteFor(notes, 'food', new Date('2026-12-26T13:00:00')), undefined);
+  s().leaveDemo();
+  s().finishSetup(false);
+  assert.deepEqual(useNotes.getState().notes, []);
 });

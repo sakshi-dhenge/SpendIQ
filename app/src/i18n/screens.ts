@@ -54,7 +54,8 @@ const en = {
     lower: 'Lower the limit by 500 rupees',
     compare: 'Compare before you order',
     compareNote: 'Delivery fees counted',
-    spends: (n: number) => `${n} spends this month`,
+    /** Money set aside for a later day isn't a payment yet, so it is counted apart. */
+    payments: (paid: number, aside: number) => said([paid > 0 && count(paid, 'payment'), aside > 0 && `${aside} set aside`]),
     none: 'Nothing spent yet',
   },
   goal: {
@@ -281,7 +282,7 @@ const hi: ScreenCopy = {
     lower: 'लिमिट 500 रुपये घटाएँ',
     compare: 'ऑर्डर से पहले दाम मिला लें',
     compareNote: 'डिलीवरी चार्ज समेत',
-    spends: (n) => `इस महीने ${n} खर्च`,
+    payments: (paid, aside) => said([paid > 0 && `${paid} पेमेंट`, aside > 0 && `${aside} के पैसे अलग रखे`]),
     none: 'अभी कुछ खर्च नहीं हुआ',
   },
   goal: {
@@ -503,7 +504,7 @@ const mrCopy: ScreenCopy = {
     lower: 'लिमिट 500 रुपयांनी कमी करा',
     compare: 'ऑर्डर करण्याआधी भाव बघा',
     compareNote: 'डिलिव्हरी चार्ज धरून',
-    spends: (n) => `या महिन्यात ${n} खर्च`,
+    payments: (paid, aside) => said([paid > 0 && `${paid} ${paid === 1 ? 'पेमेंट' : 'पेमेंट्स'}`, aside > 0 && `${aside} साठी पैसे बाजूला`]),
     none: 'अजून काही खर्च नाही',
   },
   goal: {

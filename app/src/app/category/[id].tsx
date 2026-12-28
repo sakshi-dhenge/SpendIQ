@@ -62,6 +62,7 @@ export default function CategoryScreen() {
   if (!k) return <Screen title={say.title} back><T color={c.sub}>{say.gone}</T></Screen>;
 
   const rows = countable(spends, t).filter((s) => s.categoryId === k.id).sort((a, z) => z.at.localeCompare(a.at));
+  const aside = rows.filter((s) => s.source === 'plan').length;
   const nudge = (by: number) => {
     const limit = Math.max(500, k.limit + by);
     saveCategory({ ...k, limit, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - limit) } : k.goal });
@@ -82,7 +83,7 @@ export default function CategoryScreen() {
       </Section>}
       {months.length > 1 ? <Card><Cap>{monthsCopy[lang].each}</Cap><MonthBars months={mine} back={back} onPick={setBack} /></Card> : null}
       {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}
-      {rows.length ? <Section label={back ? monthsCopy[lang].payments(rows.length) : say.spends(rows.length)}>
+      {rows.length ? <Section label={say.payments(rows.length - aside, aside)}>
         {rows.map((s, i) => {
           const d = new Date(s.at);
           const head = !i || dayKey(new Date(rows[i - 1].at)) !== dayKey(d);

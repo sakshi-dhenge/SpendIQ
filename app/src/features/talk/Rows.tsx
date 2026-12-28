@@ -49,6 +49,7 @@ export function Lines({ lines, ledger: l, lang, open, onOpen }: { lines: Line[];
         const amount = <T w="s" style={COLUMN}>{x.right}</T>;
         const icon = <Picture ids={x.ids} icon={x.icon} mixed={x.key === REST} l={l} />;
         const title = <T w="m" numberOfLines={2}>{x.title}</T>;
+        if (x.charge) return <Row key={x.key} first={!i} icon={icon} title={title} note={x.note} right={amount} onPress={() => router.push({ pathname: '/repeats', params: { of: x.charge } })} />;
         // One payment has nothing to unfold, so it opens itself.
         if (x.ids.length === 1 && x.key !== REST) return <Row key={x.key} first={!i} icon={icon} title={title} note={x.note} right={amount} onPress={() => router.push({ pathname: '/payment', params: { id: x.ids[0] } })} />;
         return <Row key={x.key} first={!i} icon={icon} title={title} note={x.note} right={amount} open={open === x.key} onPress={() => onOpen(open === x.key ? undefined : x.key)}><Payments ids={x.ids} l={l} lang={lang} /></Row>;

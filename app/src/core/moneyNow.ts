@@ -1,5 +1,5 @@
 import { accountsNow, comingIn, FRESH_BALANCE, freeToSave } from './accounts.ts';
-import { goalState, hasGoal, monthlyPlan } from './money.ts';
+import { dayKey, goalState, hasGoal, monthlyPlan } from './money.ts';
 import { paceOf } from './pace.ts';
 import { running, type Choices } from './repeats.ts';
 import type { Category, Goal, Skip, Spend, Told } from './types.ts';
@@ -10,6 +10,13 @@ type MoneyNow = { accounts: ReturnType<typeof accountsNow>; free: ReturnType<typ
 type Cached = { told: Told[]; categories: Category[]; goal: Goal; skips: Skip[]; goalElsewhere: boolean; choices?: Choices; at: number; result: MoneyNow };
 const cache = new WeakMap<Spend[], Cached[]>();
 
+/** What this month's budgets may still take, and what was set aside for a day to come. Money kept for a dinner isn't free, though its budget has let go of it. */
+export function stillToSpend(s: Pick<Held, 'categories' | 'spends'>, now: Date): number {
+  const from = dayKey(now).slice(0, 7);
+  const aside = s.spends.reduce((n, x) => (x.source === 'plan' && x.at.slice(0, 7) >= from ? n + x.amount : n), 0);
+  return Math.max(0, paceOf(s.categories, s.spends, now).left) + aside;
+}
+
 /** What is in the bank and on the card right now, and what is left after everything that already has a job. */
 export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const at = +now;
@@ -19,7 +26,7 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   if (hit) return hit.result;
   const accounts = accountsNow(s.told, s.spends, now);
   const saved = hasGoal(s.goal) ? goalState(s.goal, s.skips, now).saved : 0;
-  const free = freeToSave(accounts, running(s.spends, now, choices), paceOf(s.categories, s.spends, now).left, elsewhere ? 0 : saved, now);
+  const free = freeToSave(accounts, running(s.spends, now, choices), stillToSpend(s, now), elsewhere ? 0 : saved, now);
   const result = { accounts, free, saved };
   const entry: Cached = { told: s.told, categories: s.categories, goal: s.goal, skips: s.skips, goalElsewhere: elsewhere, choices, at, result };
   if (!list) cache.set(s.spends, [entry]);

@@ -78,7 +78,6 @@ type Rule = {
 /** Every reason to speak, and which goes first. */
 export const RULES: Record<Kind, Rule> = {
   went: { score: 97, asked: true },
-  wish: { score: 96, asked: true },
   plan_day: { score: 95, asked: true },
   after_plan: { score: 94, asked: true },
   // Until they answer, the cards below may count one payment twice.
@@ -89,6 +88,8 @@ export const RULES: Record<Kind, Rule> = {
   costs: { score: 92.5, asked: true },
   debit: { score: 91 },
   risk_hour: { score: 89, rests: true },
+  // They wanted it a day ago, so it can wait for what is about this hour.
+  wish: { score: 88.5, asked: true },
   sweep: { score: 84 },
   kept: { score: 78 },
   watch: { score: 74, at: { day: 88 }, asked: true },

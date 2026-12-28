@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { rupees } from '../core/format.ts';
@@ -31,7 +31,9 @@ const useOpened = () => {
   return (opened?: Date) => (opened ? coachCopy[lang].cards.debit.opened(Math.max(0, Math.floor((today.getTime() - opened.getTime()) / 86_400_000))) : undefined);
 };
 
+/** `of` is the charge they came for, which is open when the page is. */
 export default function Repeats() {
+  const { of } = useLocalSearchParams<{ of?: string }>();
   const { spends, profile } = useStore();
   const { choices, remind } = useRepeatChoices();
   const say = useCopy().copy.repeats;
@@ -43,7 +45,7 @@ export default function Repeats() {
   // The one to decide now leads: a charge that can be stopped and leaves within two days, or one they went to cancel.
   const lead = live.find((x) => (x.now === 'asking' ? canStop(x.u, profile.rent) : x.now === 'open' && x.u.inDays <= SOON && mayStop(x.u, profile.rent)));
   const list = live.filter((x) => x !== lead);
-  const [open, setOpen] = useState<string>();
+  const [open, setOpen] = useState(of);
   const total = monthlyTotal(live.map((x) => x.u));
   return (
     <Screen title={say.title} back>
