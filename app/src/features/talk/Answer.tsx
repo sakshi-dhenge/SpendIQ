@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { blocksOf, ledBy, rowOf, type Block, type Line } from '../../ai/agent/words.ts';
 import { canTakeBack, takeBack } from '../../ai/agent/undo.ts';
 import type { Card, Turn } from '../../ai/agent/types.ts';
@@ -19,6 +20,7 @@ import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, CategoryBadge, Chip, COLUMN, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
+import { Voice } from './Voice.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { c, PAD, radius, tall } from '../../ui/tokens.ts';
 import { shopPage } from '../shopFacts.ts';
@@ -220,8 +222,19 @@ const Asks = ({ next, onAsk }: { next: string[]; onAsk: (q: string) => void }) =
   </View>
 );
 
+/** A card makes room for her words instead of jumping. */
+const MOVES = LinearTransition.springify().damping(20).stiffness(180);
+export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
+  <Rise still={still} wait={160}>
+    <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
+      <View style={{ width: 88 }}><Voice doing="think" count={14} height={24} color={c.ink} still={still} /></View>
+      <Rise key={line} still={still}><T color={c.sub}>{line}</T></Rise>
+    </View>
+  </Rise>
+);
+
 /** One question and all of its answer: her words, what they rest on as a picture, what to do, and where it came from. */
-export const Answer = memo(function Answer({ turn, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
+export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; /** What she is doing while only the cards are there. Her words take this line's place. */ thinking?: string; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
   const { lang } = turn;
   const say = talkCopy[lang];
   const still = !fresh;
@@ -244,10 +257,10 @@ export const Answer = memo(function Answer({ turn, ledger, chat, newest, fresh, 
   return (
     <View style={{ gap: 16 }}>
       {turn.heard ? <Bubble spoken={!!turn.how?.heard}>{turn.heard}</Bubble> : <T size="small" w="m" color={c.sub}>{say.began}</T>}
-      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} onProof={how} /> : null}
-      {cards.map((card, i) => { const n = node(card); return n ? <Rise key={card.id} still={still} wait={(words + i) * 90}>{n}</Rise> : null; })}
+      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} onProof={how} /> : thinking !== undefined ? <Thinking line={thinking} still={still} /> : null}
+      {cards.map((card, i) => { const n = node(card); return n ? <Animated.View key={card.id} layout={still ? undefined : MOVES}><Rise still={still} wait={(words + i) * 90}>{n}</Rise></Animated.View> : null; })}
       {ready ? <Wide><Button icon={ready.do === 'open' ? 'open' : ready.do === 'share' ? 'send' : 'calendar'} label={ready.do === 'open' ? ready.label : say.tap[ready.do]} onPress={() => doTap(ready)} /></Wide> : null}
-      <Rise still={still} wait={(words + cards.length) * 90}><Source turn={turn} onPress={() => how()} onAloud={onAloud && (() => onAloud(turn))} /></Rise>
+      {thinking !== undefined ? null : <Rise still={still} wait={(words + cards.length) * 90}><Source turn={turn} onPress={() => how()} onAloud={onAloud && (() => onAloud(turn))} /></Rise>}
       {next.length ? <Rise still={still} wait={(words + cards.length + 1) * 90}><Asks next={next.slice(0, 2)} onAsk={onAsk} /></Rise> : null}
     </View>
   );

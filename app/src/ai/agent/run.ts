@@ -99,6 +99,7 @@ class Round {
   readonly lang: Lang;
   readonly noticed?: Noticed;
   brief?: Brief;
+  early?: Turn;
   constructor(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, clip?: Clip, noticed?: Noticed) {
     this.heard = heard; this.ctx = ctx; this.on = on; this.signal = signal; this.clip = clip; this.noticed = noticed;
     this.l = (ctx.ledger ?? ledgerNow)();
@@ -129,7 +130,7 @@ class Round {
       ...(this.ctx.upi && { upi: this.ctx.upi }), ...(this.clip && { clip: this.clip }), done: this.done };
   }
   /** What she is doing, with what she found so far under it. */
-  works(tool: ToolName, line: string) { this.on.working({ tool, line, done: howOf(this, false).did.map((x) => x.line) }); }
+  works(tool: ToolName, line: string) { this.on.working({ tool, line, done: howOf(this, false).did.map((x) => x.line), ...(this.early && { early: this.early }) }); }
   /** Keeps what a call gave. Its text is masked here, whichever tool wrote it. */
   take(call: Call, made: Made): Result {
     let text: string;
@@ -508,6 +509,9 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
+    // These stay whatever she says, so nobody waits for them.
+    const sure = r.ran.flatMap((x) => (x.made.card && stays(x.made.card, heard) ? [x.made.card] : []));
+    if (sure.length) r.early = turnOf(r, { say: '', cards: sure, by: 'phone' });
   }
   r.works('look', agentCopy[lang].working.think);
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });

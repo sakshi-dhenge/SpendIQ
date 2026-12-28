@@ -24,7 +24,8 @@ const SHOWN = 3;
 /** Asks to read the bank's emails, then shows what was opened and how to stop. */
 export default function MailSheet() {
   const any = useMail((s) => s.inboxes.length > 0);
-  const tall = useWindowDimensions().height;
+  // A wide window draws a phone of its own, which is shorter than the window can be.
+  const tall = Math.min(useWindowDimensions().height, 844);
   const y = useSharedValue(0);
   const { ref, reveal, letGo } = usePageReveal(y, useReducedMotion());
   const onScroll = useAnimatedScrollHandler({ onScroll: (e) => { y.value = e.contentOffset.y; }, onBeginDrag: letGo });

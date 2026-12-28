@@ -103,6 +103,6 @@ export type Chat = { id: string; at: string; turns: Turn[] };
 /** What a tool gives back: `text` for the model, `card` for the person. */
 export type Ran = { text: string; card?: Card };
 /** While it works, in the person's language: "Looking at Rapido", and under it what she found so far. */
-export type Working = { tool: ToolName; line: string; done: string[] };
+export type Working = { tool: ToolName; line: string; done: string[]; /** Cards the phone is sure of, on the screen while her words are on their way. The whole answer comes with the same id. */ early?: Turn };
 export type Ask = (heard: string, on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>;
 export type Sealed = Out<Request>;

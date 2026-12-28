@@ -33,11 +33,10 @@ import { Bloom } from '../Bloom.tsx';
 import { ShopAnswer } from '../ShopAnswer.tsx';
 import { Sky } from '../Sky.tsx';
 import { useSky } from '../sky.ts';
-import { Answer, Bubble } from './Answer.tsx';
+import { Answer, Bubble, Thinking } from './Answer.tsx';
 import { AskFirst } from './AskFirst.tsx';
 import { Composer } from './Composer.tsx';
 import { useChat, useLedger } from './useChat.ts';
-import { Voice } from './Voice.tsx';
 
 /** The line with the name and the buttons, under the clock. */
 const BAR = 48;
@@ -185,7 +184,10 @@ export default function Ask() {
   );
   const hello = empty ? helloFor(s, t, lang) : undefined;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;
-  const newest = waiting ? undefined : turns.at(-1);
+  // With its cards there already, the question is an answer without its words.
+  const early = waiting ? working?.early : undefined;
+  const shown = early ? [...turns, early] : turns;
+  const newest = waiting && !early ? undefined : shown.at(-1);
   return (
     <ToneContext value={air}>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
@@ -214,24 +216,19 @@ export default function Ask() {
                     <Rise still={reduced} wait={120}>{examples}</Rise>
                   </View>
                 ) : null}
-                {turns.map((x, i) => {
+                {shown.map((x, i) => {
                   const mine = x === newest;
                   return (
                     <View key={x.id} onLayout={mine ? (e) => onNewest(e.nativeEvent.layout.y) : undefined} style={{ paddingBottom: BETWEEN, minHeight: mine ? room : undefined }}>
-                      <Answer turn={x} ledger={s} chat={talk.chat} newest={mine && i === turns.length - 1} fresh={talk.came.has(x.id) && !reduced} onAsk={talk.ask} onAloud={process.env.EXPO_PUBLIC_QUIET ? undefined : talk.aloud} />
+                      <Answer turn={x} thinking={x === early ? working?.line ?? '' : undefined} ledger={s} chat={talk.chat} newest={mine && i === shown.length - 1} fresh={(x === early || talk.came.has(x.id)) && !reduced} onAsk={talk.ask} onAloud={process.env.EXPO_PUBLIC_QUIET ? undefined : talk.aloud} />
                     </View>
                   );
                 })}
-                {waiting ? (
+                {waiting && !early ? (
                   <View key="now" onLayout={(e) => onNewest(e.nativeEvent.layout.y)} style={{ minHeight: room, gap: 16 }}>
                     {asked ? <Rise still={reduced}><Bubble spoken={talk.spoken}>{asked}</Bubble></Rise> : null}
                     {asksFirst ? <AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} /> : (
-                      <Rise still={reduced} wait={160}>
-                        <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
-                          <View style={{ width: 88 }}><Voice doing="think" count={14} height={24} color={c.ink} still={reduced} /></View>
-                          <Rise key={working?.line ?? ''} still={reduced}><T color={c.sub}>{working?.line ?? ''}</T></Rise>
-                        </View>
-                      </Rise>
+                      <Thinking line={working?.line ?? ''} still={reduced} />
                     )}
                   </View>
                 ) : null}

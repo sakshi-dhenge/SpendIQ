@@ -18,6 +18,14 @@ test('an answer comes in the language of the question, and otherwise in the app�
   assert.equal(replyLang('Goa kitna door hai?', 'hi-IN'), 'hi-IN');
   assert.equal(replyLang('Food?', 'mr-IN'), 'mr-IN');
 });
+test('short questions in Hindi and Marathi are told apart by their own words and endings', () => {
+  const mr = ['जानेवारीचं प्लॅन कर', 'खर्च दाखव', 'स्विगीचा खर्च', 'गेल्या महिन्यात', 'रॅपिडो बंद केलं तर', 'ऑर्डर अर्धे केले तर', 'गोव्याची ट्रिप', 'पुढचा महिना', 'बँकेत', 'चहा २०, रिक्षा ८०', 'बचत किती झाली'];
+  const hi = ['जनवरी का प्लान बनाओ', 'खाने का खर्च दिखाओ', 'अगर मैं आधे ऑर्डर करूँ तो?', 'स्विगी बंद करूँ तो', 'केले ६०, चाय २०', 'बच्चे की फीस', 'इस महीने ज़्यादा गया', 'सोचा था कम होगा'];
+  // A word that could be either leaves it to the app.
+  assert.equal(replyLang('नीचे वाला बजट', 'hi-IN'), 'hi-IN');
+  assert.deepEqual(mr.map((q) => replyLang(q, 'en-IN')), mr.map(() => 'mr-IN'));
+  assert.deepEqual(hi.map((q) => replyLang(q, 'mr-IN')), hi.map(() => 'hi-IN'));
+});
 test('Hindi and Marathi in English letters are told from English, and an answer has to match', () => {
   assert.deepEqual(['zomato band kar du kya?', 'ya mahinyat kiti kharch jhala?', 'how much did the bus cost, on par with a cab?', 'howw much spent in food?'].map(romanIn), ['hi-IN', 'mr-IN', undefined, undefined]);
   assert.equal(isIn('हाँ, शॉपिंग पर खर्च बजट से ज़्यादा है।', 'mr-IN', 'शॉपिंगवर जास्त खर्च होतोय का?'), false);

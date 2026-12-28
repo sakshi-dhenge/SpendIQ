@@ -32,7 +32,8 @@ export default function How() {
   const { chat, turn: id, only } = useLocalSearchParams<{ chat: string; turn: string; /** Just the card an amount came from. */ only?: string }>();
   const { lang } = useCopy();
   const say = talkCopy[lang];
-  const tall = useWindowDimensions().height;
+  // A wide window draws a phone of its own, which is shorter than the window can be.
+  const tall = Math.min(useWindowDimensions().height, 844);
   const turn = useChats((s) => s.chats.find((x) => x.id === chat)?.turns.find((x) => x.id === id));
   const { spends, categories } = useStore();
   const [all, setAll] = useState(false);
@@ -49,7 +50,7 @@ export default function How() {
   const steps: { icon: IconName; title: string; notes: (string | undefined)[] }[] = [
     ...(how?.heard ? [{ icon: 'mic' as const, ...by(say.how.heard, how.heard.ms) }] : []),
     ...(turn.by === 'ai' ? [{ icon: 'message' as const, ...by(say.how.chose, how?.ms) }] : []),
-    { icon: 'phone', title: turn.by === 'ai' ? say.how.here : say.how.alone, notes: how?.did.map((x) => x.line) ?? [] },
+    { icon: 'phone', title: turn.by === 'ai' ? say.how.here : say.how.alone, notes: [...new Set(how?.did.map((x) => x.line))] },
   ];
   const nothing = !paid.length && !proof.sums.length && !proof.pages.length;
   return (

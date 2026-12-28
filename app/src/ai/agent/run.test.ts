@@ -4,6 +4,7 @@ import type { Spend } from '../../core/types.ts';
 import { calls, says, server, watch } from './pretend.ts';
 import type { World } from './context.ts';
 import type { AgentCtx } from './run.ts';
+import type { Turn } from './types.ts';
 
 const { agentFor, newTalk, noticedNow, openWith, spokenOf } = await import('./run.ts');
 const { canTakeBack, takeBack } = await import('./undo.ts');
@@ -483,4 +484,21 @@ test('a gateway timeout with no local answer offers exactly one retry', async ()
   const { turn } = await ask(UNSURE, ctx);
   assert.deepEqual(turn.next, [UNSURE]);
   assert.equal((await ask(turn.next![0], ctx)).turn.say, 'Here I am.');
+});
+
+test('a card the phone is sure of is there while her words are on their way, and stays under them', async () => {
+  const early: Turn[] = [];
+  server.replies = [says('Without Rapido you keep more.', [])];
+  const turn = (await agentFor(ctxOf())('What if I stop Rapido?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
+  assert.ok(early.length && early[0].cards.some((c) => c.is === 'answer' && c.a.whatIf));
+  assert.deepEqual([early[0].id, early[0].cards[0].id, early[0].say], [turn.id, turn.cards[0].id, '']);
+  early.length = 0;
+  server.replies = [says('It leaves a little.', [])];
+  await agentFor(ctxOf())('Plan January for me', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
+  assert.ok(early[0]?.cards.some((c) => c.is === 'answer' && c.a.month));
+  // A look that only might be about it waits, because she may leave it out.
+  early.length = 0;
+  server.replies = [says('Hmm.', [])];
+  await agentFor(ctxOf())('hmm zigzag, any surplus thing?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
+  assert.deepEqual(early, []);
 });

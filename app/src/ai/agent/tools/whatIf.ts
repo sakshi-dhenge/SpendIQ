@@ -52,6 +52,6 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
     // The dates above are in English, and hers should be written as theirs are.
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');
-  const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '' } };
+  const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: about ? whatIfCopy[lang].basis(w.of, w.keeps === w.usual ? undefined : w.usual) : '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '' } };
   return { text, card: { id: ctx.id, is: 'answer', a: answer }, say: whatIfSay(w, about?.(lang), lang, true), value: w.keeps };
 }

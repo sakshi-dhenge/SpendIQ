@@ -34,8 +34,10 @@ const en = {
   year: (n: number) => `, ${rupees(n)} in a year.`,
   moreYear: (n: number) => ` comes to ${rupees(n)} in a year.`,
   span: (days: number) => (days >= 14 ? `${Math.round(days / 7)} weeks` : days === 1 ? 'a day' : `${days} days`),
+  /** What the amount is measured against: their average, said with its amount unless all of it is kept. */
+  basis: (months: number, usual?: number): string => (!months ? 'Going by this month so far.' : months === 1 ? (usual ? `Last month took ${rupees(usual)}.` : 'As much as last month took.') : `Your average of the last ${months} months${usual ? ` is ${rupees(usual)}` : ''}.`),
   card: {
-    aMonth: 'kept a month', moreAMonth: 'more a month', count: (out: number, all: number) => `${out} of ${all} left out.`, hint: 'Tap one to change it.',
+    aMonth: 'kept a month', moreAMonth: 'more a month', count: (month: string, out: number, all: number) => `${month}: ${out} of ${all} left out.`, hint: 'Tap one to change it.',
     kept: 'Kept', today: 'Today', was: (date: string) => `was ${date}`, sooner: (span: string) => `${span} sooner`, sameDay: 'Same day',
     short: 'A usual month is short by', shortNote: 'What you keep goes here first.', year: 'In a year',
     payment: (n: number, out: boolean) => `${rupees(n)}, ${out ? 'left out' : 'paid'}`,
@@ -65,8 +67,9 @@ const hi: Copy = {
   year: (n) => `, साल भर में ${rupees(n)}।`,
   moreYear: (n) => ` रखने से साल भर में ${rupees(n)} होंगे।`,
   span: (days) => (days >= 14 ? `${Math.round(days / 7)} हफ़्ते` : `${days} दिन`),
+  basis: (months, usual) => (!months ? 'इस महीने के अब तक के हिसाब से।' : months === 1 ? (usual ? `पिछले महीने ${rupees(usual)} गए थे।` : 'पिछले महीने जितने गए थे, उतने।') : `पिछले ${months} महीनों का औसत${usual ? ` ${rupees(usual)} है` : ''}।`),
   card: {
-    aMonth: 'हर महीने बचेंगे', moreAMonth: 'हर महीने और', count: (out, all) => `${all} में से ${out} छोड़े।`, hint: 'किसी को छूकर बदलें।',
+    aMonth: 'हर महीने बचेंगे', moreAMonth: 'हर महीने और', count: (month, out, all) => `${month}: ${all} में से ${out} छोड़े।`, hint: 'किसी को छूकर बदलें।',
     kept: 'बचेंगे', today: 'आज', was: (date) => `${date} की जगह`, sooner: (span) => `${span} पहले`, sameDay: 'वही दिन',
     short: 'आम महीने में कम पड़ते हैं', shortNote: 'जो बचेगा, पहले यहाँ जाएगा।', year: 'साल भर में',
     payment: (n, out) => `${rupees(n)}, ${out ? 'छोड़ा' : 'दिया'}`,
@@ -95,8 +98,9 @@ const mrCopy: Copy = {
   year: (n) => `, वर्षभरात ${rupees(n)}.`,
   moreYear: (n) => ` ठेवल्यास वर्षभरात ${rupees(n)} होतील.`,
   span: (days) => (days >= 14 ? `${Math.round(days / 7)} आठवडे` : `${days} दिवस`),
+  basis: (months, usual) => (!months ? 'या महिन्याच्या आतापर्यंतच्या हिशोबाने.' : months === 1 ? (usual ? `मागच्या महिन्यात ${rupees(usual)} गेले.` : 'मागच्या महिन्यात गेले तेवढे.') : `मागच्या ${months} महिन्यांची सरासरी${usual ? ` ${rupees(usual)} आहे` : ''}.`),
   card: {
-    aMonth: 'महिन्याला वाचतील', moreAMonth: 'दर महिन्याला जास्त', count: (out, all) => `${all} पैकी ${out} वगळली.`, hint: 'एखादं टॅप करून बदला.',
+    aMonth: 'महिन्याला वाचतील', moreAMonth: 'दर महिन्याला जास्त', count: (month, out, all) => `${month}: ${all} पैकी ${out} वगळली.`, hint: 'एखादं टॅप करून बदला.',
     kept: 'वाचतील', today: 'आज', was: (date) => `${date} ऐवजी`, sooner: (span) => `${span} आधी`, sameDay: 'तोच दिवस',
     short: 'नेहमीच्या महिन्यात कमी पडतात', shortNote: 'जे वाचेल ते आधी इथे जाईल.', year: 'वर्षभरात',
     payment: (n, out) => `${rupees(n)}, ${out ? 'वगळलं' : 'दिलं'}`,

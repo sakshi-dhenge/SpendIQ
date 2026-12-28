@@ -1,7 +1,14 @@
 import type { Lang } from './types.ts';
 
-const MARATHI = /ळ|जास्त|होत(?:ोय|ेय|ंय|आहे)|(?:झाल|गेल|केल)(?:ंय|ाय|ेय)|(?<=\s)का\s*[?？]?\s*$|मध(ून|्ये)|साठी|ण्य|च्या|(^|[\s,])(मी|तू|आई|परवा|टाक\S*|हलव\S*|वाचव\S*|आहे\S*|किती|काय|करू|मला|माझ\S*|नको|पाहिजे|झाल\S*|उर\S*|कधी|कुठे|आणि|सांग\S*|शकतो|शकते|दिल[ेाी]|दिलं|लागल\S*|घेतल\S*|ला)(?=[\s,?.!।]|$)/;
-const HINDI = /(^|[\s,])(है|हैं|कितन\S*|क्या|मुझे|मेर\S*|नहीं|चाहिए|हुआ|बच\S*|कब|कहाँ|कहां|और|में|के|की|से|सकत\S*)(?=[\s,?.!।]|$)/;
+// Both share their letters, so each word that only one of them has counts for it: its spelling, its ending, or the word itself.
+const MARATHI = /[ळॅॲऍ]|ण्य|च्या|जास्त|बँक|होत(?:ोय|ेय|ंय|आहे)|(?:झाल|गेल|केल)(?:ंय|ाय|ेय)|मध(?:ून|्ये)|साठी|पर्यंत|पासून|[चलतक]ं$|ांत$|तेय$|्यात$|[\p{L}\p{M}]{3}[ाीूेो]च[ाीे]$|^(?:मी|तू|आई|परवा|टाक\S*|हलव\S*|वाचव\S*|दाखव\S*|बघ\S*|आहे\S*|किती|काय|करू|मला|माझ\S*|नको|नाही|पाहिजे|झाल\S*|गेल[ाीें]\S*|गेल्या|केलं|केली|केल्या|उर\S*|कधी|कुठे|कोण\S*|कस[ाे]|कशी|आणि|पण|तर|हा|करा|फक्त|एकूण|एकदा|आत्ता|तुम्ह\S*|तुमच\S*|आम्ह\S*|आमच\S*|सांग\S*|शकतो|शकते|दिल[ेाी]|दिलं|लागल\S*|घेतल\S*|ला|पुढ\S*|मागच\S*|यावर्षी|जानेवारी\S*|फेब्रुवारी\S*|महिन\S*|शिल्लक|जेवण\S*|चहा\S*)$/u;
+const HINDI = /(?:.ें|ेगा|ेगी|ेंगे|[ँं]गी|[ँं]गा)$|^(?:है|हैं|हर|सिर्फ़|आप|आपक[ाेीो]|आपने|आपसे|हूँ|हूं|कितन\S*|कैस[ाेी]|क्या|क्यों|मैं|मैंने|मुझे|मेर\S*|अपन[ाेी]|नहीं|चाहिए|हु[आईए]|बच(?!त)\S*|कब|कहाँ|कहां|और|में|के|की|से|पर|लिए|सकत\S*|अगर|कर(?:ूँ|ूं)|थ[ाीे]|रह[ाीे]|गय[ाे]|ग[ईए]|यह|ये|इस|उस|अभी|ज़्यादा|ज्यादा|जनवरी|फ़रवरी|फरवरी|चाय|दिखा\S*|बता\S*|[\p{L}\p{M}]+ाओ)$/u;
+/** How many words say Marathi, and how many Hindi. "ऑर्डर करू का?" ends in the word that makes it a question in Marathi. */
+function signs(text: string): [mr: number, hi: number] {
+  const words = text.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? [];
+  const count = (r: RegExp) => words.filter((w) => r.test(w)).length;
+  return [count(MARATHI) + Number(/\S\s+\S+\s+का\s*[?？]?\s*$/.test(text)), count(HINDI)];
+}
 
 /** The answer comes in the language of the question, whatever the app is set to. Hindi typed in English letters keeps the app's own. */
 export function replyLang(heard: string, app: Lang): Lang {
@@ -10,8 +17,8 @@ export function replyLang(heard: string, app: Lang): Lang {
   if (!ours && words.length >= 3 && !romanIn(heard)) return 'en-IN';
   // Speech comes back mixed: one चाय in an English sentence doesn't make it Hindi.
   if (!ours || (app === 'en-IN' && ours * 2 < words.length)) return app;
-  const [mr, hi] = [MARATHI.test(heard), HINDI.test(heard)];
-  if (mr !== hi) return mr ? 'mr-IN' : 'hi-IN';
+  const [mr, hi] = signs(heard);
+  if (mr !== hi) return mr > hi ? 'mr-IN' : 'hi-IN';
   return app === 'en-IN' ? 'hi-IN' : app;
 }
 
@@ -30,7 +37,7 @@ export function isIn(say: string, lang: Lang, heard: string): boolean {
   if (letters < 20) return true;
   const ours = (say.match(/[\u0900-\u097f]/g)?.length ?? 0) / letters;
   // Hindi and Marathi share their letters, so their small words tell which it is.
-  const [mr, hi] = [MARATHI.test(say), HINDI.test(say)];
+  const [mr, hi] = signs(say);
   if (lang !== 'en-IN') return ours > 0.3 && !(lang === 'mr-IN' ? hi && !mr : mr && !hi);
   return ours < 0.2 && !!romanIn(say) === !!romanIn(heard);
 }

@@ -113,10 +113,12 @@ export function WhatIfCard({ whatIf: { is: w, label }, ledger, still, lang }: { 
             {width ? <Rolling value={keeps} size={32} width={width * 0.5} color={c.saved} quick={reduced} /> : null}
             <T color={c.sub} style={{ paddingBottom: 4 }}>{n ? say.aMonth : say.moreAMonth}</T>
           </View>
-          {n ? <T size="small" color={c.sub}>{`${say.count(out.length, n)} ${say.hint}`}</T> : null}
+          {n ? <T size="small" color={c.sub}>{whatIfCopy[lang].basis(w.of, keeps === w.usual ? undefined : w.usual)}</T> : null}
         </View>
         {n && width ? (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 8, paddingTop: 16 }}>
+            <Hair />
+            <T size="small" color={c.sub}>{`${say.count(monthName(new Date(`${w.month}-01T00:00:00`), lang), out.length, n)} ${say.hint}`}</T>
             <View style={{ height: TALL + LIFT }}>
               {bars.map((bar) => <Mark key={bar.id} bar={bar} wide={pitch} colour={colour} still={quiet} label={say.payment(bar.amount, bar.out)} onPress={() => toggle(bar.id)} />)}
             </View>
