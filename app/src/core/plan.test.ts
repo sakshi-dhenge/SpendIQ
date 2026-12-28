@@ -162,7 +162,7 @@ test('asked about today or the month, it says what the month has left and which 
 test('a repeat charge they name is shown with its date and its page, and an unknown one lists the others', () => {
   const gym = say('cancel my gym');
   assert.deepEqual([gym.headline, gym.open], ['₹1,200', '/repeats']);
-  assert.match(gym.after, /gym membership/);
+  assert.match(gym.after, /Gym membership/);
   assert.equal(say('जिम बंद करना है', 'hi-IN').headline, '₹1,200');
   assert.deepEqual([say('which subscription renews next').headline, say('which subscription renews next').open], ['₹299', '/repeats']);
   const none = say('Netflix band karna hai');
