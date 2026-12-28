@@ -155,4 +155,5 @@ holds the reasons.
 - Wireless debugging takes a new port after a restart, so look the phone up again before saying it is unreachable.
 - Add files to a commit one by one while a helper is working in the same folder. A folder swept in its half-finished file, and the push was refused.
 - A route file that imports something not written yet breaks the whole web page, not only its own. Keep unfinished screens out of `src/app`.
+- A helper process that stays open all evening needs a limit. The laptop stand-in kept every question it was asked and reached 4 GB. It is replaced every few questions now, and stops when nobody asks (`server/dev/codex.ts`).
 - A page that reloads while you test looks like a bug: the microphone starts again and the question is cut off. Test with hot reload switched off.
