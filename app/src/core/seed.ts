@@ -1,4 +1,4 @@
-import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
+import type { Category, Goal, Profile, Skip, Spend, Told } from './types.ts';
 
 /** Made-up December for the demo. Totals: food 5,160, shopping 2,350, groceries 4,100, travel 1,700. */
 export const DEMO_NOW = '2026-12-26T23:04:00';
@@ -33,6 +33,14 @@ const ROWS: Row[] = [
 const day = (n: number, time: string) => `2026-12-${String(n).padStart(2, '0')}T${time}:00`;
 const SOURCES = ['sms', 'statement', 'sms', 'upi_lite', 'receipt'] as const;
 
+const SAMPLE_CARD = 'SBI Card 82';
+/** The last balance came with the last payment, so nothing has to be worked out. The bill and what was bought after it make 8,460. */
+export const seedTold: Told[] = [
+  { kind: 'balance', account: 'IDFC First', at: day(25, '16:05'), amount: 32_730 },
+  { kind: 'bill', account: SAMPLE_CARD, at: day(18, '09:10'), amount: 6320, least: 320, due: '2027-01-05' },
+  { kind: 'limit', account: SAMPLE_CARD, at: day(24, '18:20'), amount: 91_540 },
+];
+
 export const seedSpends: Spend[] = [
   ...ROWS.map(([d, merchant, categoryId, amount, time, item], i): Spend => ({
     id: `demo-${i}`,
@@ -44,6 +52,8 @@ export const seedSpends: Spend[] = [
     ...(SOURCES[i % SOURCES.length] === 'sms' && { card: true as const }),
     ...(item && { item }),
     ...(merchant === 'Sweet shop' && { needsReview: true }),
+    // Bought on the card after its bill came.
+    ...(((d === 19 && merchant === 'BigBasket') || (d === 24 && merchant === 'Zepto')) && { account: SAMPLE_CARD }),
     // Three flatmates bought this one together, so 580 is one part of it.
     ...(d === 19 && merchant === 'BigBasket' && { shared: { paid: 1740, people: 3 } }),
   })),

@@ -15,6 +15,7 @@ import type { GuardPermission } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords, otherWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
+import { digits, grouped } from '../ui/digits.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount, Button, Card, Chip, OnPage, Panel, Section, T, Tap, typed, Whisper } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
@@ -23,8 +24,6 @@ import { Segments, Tick } from '../ui/Segments.tsx';
 import { Fade } from '../ui/Fade.tsx';
 import { c, EDGE, PAD, radius, RING, tall } from '../ui/tokens.ts';
 
-const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8));
-const grouped = (n: number) => (n ? rupees(n).slice(1) : '');
 
 /** A quiet filled box to type in. Its ring fades in over it, so nothing inside moves when it is chosen. */
 function Box({ label, focus, children }: { label: string; focus: boolean; children: ReactNode }) {

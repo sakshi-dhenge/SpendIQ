@@ -294,7 +294,8 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
   ids.add(sourceId(other));
   other.matchedIds?.forEach((id) => ids.add(id));
   const bank = other.source === 'sms' && other.purpose && keep.needsReview !== false && !keep.planned && keep.place?.by !== 'you';
-  return { ...keep, ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids],
+  const account = keep.account ?? other.account;
+  return { ...keep, ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
     ...(bank && { purpose: other.purpose, categoryId: other.categoryId, place: undefined, needsReview: undefined, repeats: keep.repeats || other.repeats }) };
 }
 

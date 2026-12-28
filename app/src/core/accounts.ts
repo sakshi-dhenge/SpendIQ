@@ -1,0 +1,165 @@
+import { accountIn, bankFrom, isCard } from './banks.ts';
+import { clean, MONEY, paidAt, paymentFromMessage, type Message } from './bankMessages.ts';
+import { dayKey } from './money.ts';
+import { paidOf } from './share.ts';
+import type { Spend, Told } from './types.ts';
+
+/**
+ * What is in the bank and what is on the card. Banks say it at the end of their messages, so it costs the person nothing.
+ * A balance is only true for the moment it was told. Every payment after it is taken off here, and the screen says so.
+ */
+
+const N = String.raw`(-?\d[\d,]*(?:\.\d{1,2})?)(?![\dx*,])`;
+const RS = String.raw`(?:(?:rs|inr|₹)\s*[.:]?\s*)`;
+const LIMIT = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.?\s*(?:credit\s*)?(?:limit|lmt)\b\s*(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}`);
+const BALANCES = [
+  new RegExp(String.raw`(?:\b(?:avl|avb|aval|avbl|avail(?:able)?|new|updated|total|current|clear)\.?\s*)*\bbal(?:ance)?\b\.?\s*(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}(?:\s?(dr)\b)?`),
+  new RegExp(String.raw`\b(?:avl|avail\.?|avlbl)bal\s*(?:is\b)?\s*[:=-]?\s*${RS}?${N}`),
+  // Punjab National Bank leaves the word out after money arrives by UPI.
+  new RegExp(String.raw`\bavl\s+${RS}${N}`),
+];
+/** Money that isn't theirs to spend from the bank, and numbers that aren't money. */
+const NOT_BALANCE = /\bwallet\b|\bfastag\b|\bloan\b|\b(?:fixed|recurring|term) deposit|\b(?:fd|rd)\b|\breward|\bpoints\b|\bfolio\b|\bupi lite\b|\bmin(?:imum)?\.? (?:avg |average )?bal|\bmaintain\b|\botp\b|\bpre-?approved\b|\bapply\b/;
+
+const TOTAL = [
+  new RegExp(String.raw`\b(?:total\s*(?:amt|amount)?\s*due|total\s+payment(?:\s+of)?|pay\s+total)\s*(?:is\b|of\b)?\s*[:-]?\s*${RS}${N}`),
+  new RegExp(String.raw`\bpayment\s+of\s+${RS}${N}.{0,80}?\bis\s+due\b`),
+];
+const LEAST = new RegExp(String.raw`\bmin(?:imum)?\.?\s*(?:amt|amount|payment)?\s*(?:due)?\s*(?:payment)?\s*(?:of|is)?\s*[:-]?\s*${RS}${N}`);
+const DUE = /(?:payable\s+by|to\s+be\s+paid\s+by|pay\s+by|due\s+(?:by|on)|due\s+date\s*(?:is\b|:)?|(?<=\d)\s+by)\s*(\d{1,2})[-/ ]?(\d{1,2}|[a-z]{3})[a-z]*[-/ ]?(\d{4}|\d{2})\b/;
+const CARD_PAID = /\b(?:payment|amount) (?:of |for )?.{0,60}\b(?:received|credited)\b|\breceived (?:a |your )?payment\b|\bthank you for (?:making )?a payment\b/;
+const CAME_IN = new RegExp(String.raw`(?:${MONEY}[^;\n]{0,40}?\b(?:credited|deposited|received)\b|\b(?:credited|deposited|received)\b[\s:-]*(?:with |for |by |of )?${MONEY})`);
+const NOT_IN = /\bdebited\b|\bspent\b|\bsent\b|\b(?:will|shall|to) be credited\b|\bfailed\b|\brequest/;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+const whole = (n: string) => Math.round(Number(n.replace(/,/g, '')));
+const two = (n: number) => String(n).padStart(2, '0');
+
+function dueIn(line: string): string | undefined {
+  const p = line.match(DUE);
+  if (!p) return undefined;
+  const month = Number(p[2]) || MONTHS.indexOf(p[2]) + 1;
+  const [day, year] = [Number(p[1]), Number(p[3]) + (p[3].length === 2 ? 2000 : 0)];
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? `${year}-${two(month)}-${two(day)}` : undefined;
+}
+
+/** The numbers one message tells about an account or a card. The message itself is never kept. */
+export function toldBy(message: Message): Told[] {
+  const { from, text, at } = message;
+  if (!bankFrom(from)) return [];
+  const account = accountIn(from, text)!;
+  const line = clean(text).replace(/\s+/g, ' ').toLowerCase();
+  if (/\botp\b|one[- ]?time pass|\bverification code\b/.test(line)) return [];
+  const time = paidAt('', at);
+  const total = TOTAL.map((p) => p.exec(line)).find(Boolean);
+  const due = dueIn(line);
+  if (total && due && !/\bemi\b|\bloan\b/.test(line)) {
+    const least = LEAST.exec(line);
+    const card = isCard(account) ? account : `${account} card`;
+    return [{ kind: 'bill', account: card, at: time, amount: whole(total[1]), due, ...(least && { least: whole(least[1]) }) }];
+  }
+  const found: Told[] = [];
+  const limit = LIMIT.exec(line);
+  if (limit && isCard(account)) found.push({ kind: 'limit', account, at: time, amount: whole(limit[1]) });
+  if (isCard(account)) {
+    const paid = CARD_PAID.test(line) && !/\bspent\b|\bfailed\b|\bis due\b|\bnot (?:been )?received\b|\breminder\b/.test(line) ? line.match(new RegExp(MONEY)) : null;
+    if (paid) found.push({ kind: 'paid', account, at: time, amount: whole(paid[1]) });
+    return found;
+  }
+  if (!NOT_BALANCE.test(line)) {
+    const rest = limit ? line.replace(limit[0], ' ') : line;
+    const balance = BALANCES.map((p) => p.exec(rest)).find(Boolean);
+    if (balance) return [{ kind: 'balance', account, at: time, amount: whole(balance[1]) * (balance[2] ? -1 : 1) }];
+  }
+  // Without a balance, what moved still changes the last one told. A payment is already in the ledger.
+  const out = paymentFromMessage(message);
+  if (out) return out.moved ? [{ kind: out.moved === 'card bill' ? 'bill paid' : 'out', account, at: time, amount: out.spend.amount }] : [];
+  const came = NOT_IN.test(line) ? null : CAME_IN.exec(line);
+  return came ? [{ kind: 'in', account, at: time, amount: whole(came[1] ?? came[2]) }] : [];
+}
+
+const sameFact = (a: Told) => [a.kind, a.account, a.at, a.amount].join('|');
+const latest = (rows: Told[], kind: Told['kind']) => rows.filter((r) => r.kind === kind).reduce<Told | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined);
+
+/** Adds what new messages told, and lets go of what a newer one replaced. Reading a message twice changes nothing. */
+export function remember(old: Told[], told: Told[]): Told[] {
+  const all = [...new Map([...old, ...told].map((r) => [sameFact(r), r])).values()];
+  const accounts = [...new Set(all.map((r) => r.account))];
+  const kept = accounts.flatMap((account) => {
+    const rows = all.filter((r) => r.account === account);
+    const [balance, bill, limit] = [latest(rows, 'balance'), latest(rows, 'bill'), latest(rows, 'limit')];
+    const since = isCard(account) ? bill?.at : balance?.at;
+    const moves = since === undefined ? [] : rows.filter((r) => !['balance', 'bill', 'limit'].includes(r.kind) && r.at > since);
+    // The bank's side of paying a card belongs to a bill, which can be older than the balance.
+    const paidBills = isCard(account) ? [] : rows.filter((r) => r.kind === 'bill paid' && !moves.includes(r)).slice(-6);
+    return [balance, bill, limit, ...paidBills, ...moves].filter((r) => r !== undefined);
+  });
+  // What the person typed stands in for a bank that hadn't said anything yet.
+  const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance');
+  return spoke ? kept.filter((r) => r.account !== '') : kept;
+}
+
+export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
+export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. */ owed: number; bill?: { left: number; due: string }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; since: number; limit?: number };
+export type AccountsNow = { banks: BankNow[]; /** Banks they pay from that never said a balance. */ quiet: string[]; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
+
+const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
+const DAY = 86_400_000;
+/** A payment made here is stored in UTC, and a message in local time. */
+const after = (a: string, b: string) => Date.parse(a) > Date.parse(b);
+/** A bill this long past its day was paid somewhere we didn't see, or replaced by one we didn't get. */
+const FORGET_BILL = 10;
+/** An account that hasn't paid for anything in this long isn't asked about. */
+const QUIET_DAYS = 45;
+
+export function accountsNow(told: Told[], spends: Spend[], now: Date): AccountsNow {
+  const today = dayKey(now);
+  const left = spends.filter((s) => s.source !== 'plan' && s.source !== 'upi_lite' && Date.parse(s.at) <= now.getTime());
+  const balances = told.filter((r) => r.kind === 'balance');
+  // Something bought with no account named, such as by voice, comes out of the one that spoke last.
+  const main = latest(balances, 'balance')?.account;
+  const banks = balances.map((b): BankNow => {
+    const moves = told.filter((r) => r.account === b.account && r.at > b.at);
+    const spent = left.filter((s) => after(s.at, b.at) && (s.account ?? main) === b.account).map((s) => ({ amount: paidOf(s) - (s.refunded?.amount ?? 0) }));
+    const moved = sum(moves.filter((r) => r.kind === 'in')) - sum(moves.filter((r) => r.kind === 'out' || r.kind === 'bill paid')) - sum(spent);
+    return { account: b.account, amount: b.amount + moved, at: b.at, worked: moved !== 0 };
+  }).sort((a, b) => b.at.localeCompare(a.at));
+  const cardNames = [...new Set([...told.filter((r) => isCard(r.account)).map((r) => r.account), ...left.flatMap((s) => (s.account && isCard(s.account) && dayKey(new Date(s.at)).slice(0, 7) === today.slice(0, 7) ? [s.account] : []))])];
+  const cards = cardNames.map((account): CardNow => {
+    const rows = told.filter((r) => r.account === account);
+    const bill = latest(rows, 'bill');
+    // Without a bill to start from, what was bought this month is all we can stand behind.
+    const start = bill?.at ?? `${today.slice(0, 7)}-01T00:00:00`;
+    const since = sum(left.filter((s) => s.account === account && after(s.at, start)).map((s) => ({ amount: paidOf(s) - (s.refunded?.amount ?? 0) })));
+    const byCard = sum(rows.filter((r) => r.kind === 'paid' && r.at > start));
+    // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
+    const byBank = bill && told.some((r) => r.kind === 'bill paid' && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1) ? bill.amount : 0;
+    const paid = Math.max(byCard, byBank);
+    const old = !!bill?.due && Date.parse(today) - Date.parse(bill.due) > FORGET_BILL * DAY;
+    const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;
+    const extra = Math.max(0, paid - (bill?.amount ?? 0));
+    const limit = latest(rows, 'limit');
+    return { account, owed: billLeft + Math.max(0, since - extra), since, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due } }), ...(limit && { limit: limit.amount }) };
+  }).filter((k) => k.owed > 0 || k.limit !== undefined);
+  const recent = now.getTime() - QUIET_DAYS * DAY;
+  const quiet = [...new Set(left.flatMap((s) => (s.account && !isCard(s.account) && Date.parse(s.at) >= recent ? [s.account] : [])))].filter((a) => !banks.some((b) => b.account === a));
+  const next = cards.flatMap((k) => k.bill ?? []).sort((a, b) => a.due.localeCompare(b.due))[0];
+  return { banks, quiet, cards, ...(banks.length && { inBank: sum(banks) }), onCards: cards.reduce((n, k) => n + k.owed, 0), ...(next && { next }) };
+}
+
+export type Free = { bank: number; card: number; /** Renewals and bills still to come this month. */ coming: number; budgets: number; /** Already saved for the goal, and still in this bank. */ goal: number; /** Below 0 when the month doesn't fit. */ free: number };
+/** What can be put away today: the bank, less all that already has a job until the month ends. */
+export function freeToSave(a: AccountsNow, coming: { amount: number; on: Date }[], budgetsLeft: number, goal: number, now: Date): Free | undefined {
+  if (a.inBank === undefined) return undefined;
+  const month = dayKey(now).slice(0, 7);
+  const still = sum(coming.filter((u) => dayKey(u.on).slice(0, 7) === month && dayKey(u.on) >= dayKey(now)));
+  const budgets = Math.max(0, budgetsLeft);
+  return { bank: a.inBank, card: a.onCards, coming: still, budgets, goal, free: a.inBank - a.onCards - still - budgets - goal };
+}
+
+/** The account a typed balance belongs to: the one they pay from the most. */
+export function usualBank(spends: Spend[]): string {
+  const times = new Map<string, number>();
+  for (const s of spends) if (s.account && !isCard(s.account)) times.set(s.account, (times.get(s.account) ?? 0) + 1);
+  return [...times].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+}

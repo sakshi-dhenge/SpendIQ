@@ -134,6 +134,7 @@ const NOBODY_ANSWERS = `
  2 Jan 05:00  home   What did dinner come to?
  2 Jan 21:00  home   (quiet)
  3 Jan 05:00  home   What did dinner come to?
+ 3 Jan 10:00  phone  Card bill of ₹6,320, due 5 January. Pay all of it and no interest is added.
  3 Jan 21:00  home   (quiet)
  4 Jan 05:00  home   December finished with ₹2,990 left.
  4 Jan 10:00  phone  December is done. If anything is left, one tap puts it into Goa trip.

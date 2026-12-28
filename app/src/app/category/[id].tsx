@@ -37,7 +37,7 @@ function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
         value={Math.abs(left)} quick={!!read}
         label={read && read.day !== now.getDate() ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
       <View style={{ paddingTop: 24, paddingBottom: 8 }}>
-        <MonthLine pace={pace} says={pace.state === 'on' && b.tone === 'low' ? home.line.on(categoryWords(lang, k)) : undefined} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
+        <MonthLine pace={pace} says={pace.state === 'on' && b.tone === 'low' ? home.goEasy(categoryWords(lang, k)) : undefined} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
       </View>
     </OnPage>
   );

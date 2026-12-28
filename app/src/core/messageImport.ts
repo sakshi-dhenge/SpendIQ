@@ -1,3 +1,4 @@
+import { toldBy } from './accounts.ts';
 import { arrivalFromMessage, orderFromMessage, refundFromMessage, paymentFromMessage, spendFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
 import { NOBODY, payeeKey, sortedAgain } from './learned.ts';
 import { knownPayee } from './merchants.ts';
@@ -5,12 +6,12 @@ import { mergeSpends, type Payment } from './money.ts';
 import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
 import { monthlyLoans } from './repeats.ts';
 import { paidOf } from './share.ts';
-import type { Spend } from './types.ts';
+import type { Spend, Told } from './types.ts';
 
 const DAY = 86_400_000;
 export const FIRST_READ_DAYS = 90;
 /** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
-export const READER = 3;
+export const READER = 4;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -24,6 +25,8 @@ export type MessageLedger = {
   /** The `READER` that read them. */
   readBy?: number;
   importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
+  /** Keeps what the banks said about balances, limits and card bills. */
+  tell(told: Told[]): void;
 };
 
 const time = (s: Spend) => Date.parse(s.at);
@@ -88,11 +91,11 @@ function readBetter(messages: Message[]) {
     .filter((s) => s.source !== 'sms' || touched(s) || now.has(s.id) || !gone.has(s.id))
     .map((s) => {
       const better = s.source === 'sms' ? now.get(s.id) ?? s.matchedIds?.filter((id) => id.startsWith('sms:')).map((id) => now.get(id.slice(4))).find(Boolean) : undefined;
-      if (!better || s.place?.by === 'you') return s;
+      if (!better || s.place?.by === 'you') return better?.account ? { ...s, account: better.account } : s;
       // Keep the name behind a repeat decision or receipt. New evidence still applies to that row.
       const merchant = s.repeats || s.matchedIds?.length ? s.merchant : better.merchant;
-      if (s.needsReview === false || s.planned || s.shared) return payeeKey(s.merchant) === NOBODY ? { ...s, merchant } : s;
-      return { ...s, merchant, purpose: better.purpose, repeats: better.repeats, card: better.card,
+      if (s.needsReview === false || s.planned || s.shared) return { ...s, ...(payeeKey(s.merchant) === NOBODY && { merchant }), ...(better.account && { account: better.account }) };
+      return { ...s, merchant, purpose: better.purpose, repeats: better.repeats, card: better.card, account: better.account,
         ...(better.purpose && { categoryId: better.categoryId, needsReview: undefined, place: undefined }) };
     });
 }
@@ -114,6 +117,7 @@ export async function importMessages(ledger: () => MessageLedger, read: (since: 
   const settled = settling(messages);
   const better = again ? readBetter(messages) : undefined;
   const settle = (rows: Spend[]) => settled(better ? sortedAgain(better(rows)) : rows);
+  ledger().tell(messages.flatMap(toldBy));
   // Settled before too, so money that went nowhere isn't reported as added.
   return ledger().importSpends(settle(messages.flatMap((m) => spendFromMessage(m) ?? [])), now, settle).added;
 }

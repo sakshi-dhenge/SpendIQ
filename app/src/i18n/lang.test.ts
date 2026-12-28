@@ -11,6 +11,7 @@ import type { Lang, Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
 import { paidIn } from '../services/paid.ts';
 import { routesOffline, settle } from '../services/route.ts';
+import { accountCopy } from './accounts.ts';
 import { homeCopy } from './home.ts';
 import { itemWords } from './items.ts';
 import { screenCopy } from './screens.ts';
@@ -168,10 +169,8 @@ test('the examples for telling it a spend are read as spends, one today and one 
   for (const l of LANGS) assert.deepEqual(startCopy[l].spent.note.match(/(?<=“)[^”]*/g)!.map((x) => { const p = paidIn(x, seedCategories); return [p?.categoryId, !!p?.yesterday]; }), [['food', false], ['food', true]], l);
 });
 
-test('under the amount, Home says what is spent of the budgets and how long is left', () => {
-  assert.equal(homeCopy['en-IN'].spentOf(13310, 0, 17500, 6), '₹13,310 spent of ₹17,500, 6 days to go');
-  assert.equal(homeCopy['en-IN'].spentOf(100000, 1200, 117500, 1), '₹1,00,000 spent and ₹1,200 set aside of ₹1,17,500, last day');
-  for (const lang of NATIVE) for (const line of [homeCopy[lang].talk, homeCopy[lang].goalSaved(41), homeCopy[lang].spentOf(13310, 1200, 17500, 6), homeCopy[lang].spentOf(13310, 0, 17500, 1)]) native(line);
+test('the facts at the top of Home, and what is behind them, are said in Hindi and Marathi', () => {
+  for (const lang of NATIVE) for (const line of [homeCopy[lang].start.title, accountCopy[lang].bank, accountCopy[lang].card, accountCopy[lang].free, accountCopy[lang].short, accountCopy[lang].needs, accountCopy[lang].due(6320, '5'), accountCopy[lang].worked('25'), accountCopy[lang].sheet.since(32730, '25'), accountCopy[lang].sheet.pay('5'), accountCopy[lang].nudge.title(6320, '5')]) native(line);
 });
 
 test('what the sample month bought is said in Hindi and Marathi, and an unknown thing stays as it was written', () => {

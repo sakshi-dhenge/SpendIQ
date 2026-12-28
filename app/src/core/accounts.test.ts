@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { accountsNow, freeToSave, remember, toldBy, usualBank } from './accounts.ts';
+import { accountIn } from './banks.ts';
+import { spendFromMessage, type Message } from './bankMessages.ts';
+import type { Spend, Told } from './types.ts';
+
+const at = (iso: string) => new Date(iso).getTime();
+const sms = (from: string, text: string, when = '2027-01-06T19:40:00'): Message => ({ from, text, at: at(when) });
+const brief = (m: Message) => toldBy(m).map((t) => [t.kind, t.account, t.amount, ...(t.due ? [t.due, t.least] : [])].join(' ')).join('; ');
+
+// Invented people, numbers and shops, in the wording banks use.
+const SAID: [string, string, string][] = [
+  ['AD-HDFCBK-S', 'Sent Rs.640.00 From HDFC Bank A/C *7316 To DEMO TIFFIN CENTRE On 04/01/27 Ref 700412345601 Not You? Call 18000000000/SMS BLOCK UPI to 7300000000', ''],
+  ['VM-SBIUPI-S', 'Dear UPI user A/C X7316 debited by 640.0 on date 04Jan27 trf to DEMO TIFFIN Refno 700412345602. If not u? call 18000000000. -SBI', ''],
+  ['VM-ICICIT-S', 'ICICI Bank Acct XX316 debited for Rs 640.00 on 04-Jan-27; DEMO TIFFIN credited. UPI:700412345603. Call 18000000 for dispute. SMS BLOCK 316 to 9200000000.', ''],
+  ['JD-IDFCFB-S', 'Your A/c XX7316 debited by Rs. 640.00 on 04/01/27; DEMO TIFFIN credited. RRN 700412345605. Available balance Rs. 18,205.40. Team IDFC FIRST Bank', 'balance IDFC First 18205'],
+  ['VM-BOBTXN-S', 'Rs.640.00 Dr. from A/C XX7316 and Cr. to demotiffin@examplebank. Ref:700412345606. AvlBal:Rs18205.40(2027:01:04 13:05:11). Not you? Call 18000000000-BOB', 'balance Bank of Baroda 18205'],
+  ['VM-PNBSMS-S', 'A/c X7316 credited for INR 900.00 on 04-01-2027 by Demo Friend thru UPI.Avl INR 19105.40(UPI:700412345608).-PNB', 'balance PNB 19105'],
+  ['VM-CANBNK-S', 'Dear Customer, Acct XXX316 Dr. INR 640.00 on 04/01/27 to DEMO TIFFIN; UPI: 700412345609; Bal INR 18,205.40.Not you? SMS BLOCKUPI to 9000000000-CanaraBank', 'balance Canara 18205'],
+  ['VM-UNIONB-S', 'Union Bank of India A/c*7316 Dr Rs640.00 on 04-01-27 13:05 by MB 7004123456 DEMO TIFFIN, Bal Rs18205.40 Not U?Call 18000000', 'balance Union Bank 18205'],
+  ['VM-HDFCBK-S', 'Update! INR 72,500.00 deposited in HDFC Bank A/c XX7316 on 31-DEC-26 for NEFT Cr-DEMO0000001-SAMPLE WORKS PVT LTD.Avl bal INR 90,705.40. Cheque deposits in A/C are subject to clearing', 'balance HDFC 90705'],
+  ['VM-ICICIB-S', 'ICICI Bank Acc XX316 debited Rs. 5,250.00 on 05-Jan-27 InfoACH*DEMO FINANCE EMI.Avl Bal Rs. 1,12,955.40.To dispute call 18000000', 'balance ICICI 112955'],
+  ['VM-SBIINB-S', 'Dear Customer, transaction number 7004 for Rs.1,180.00 by SBI Debit Card 7316 done at DEMO STORE on 05Jan27 at 18:22:09. Your updated available balance is Rs.17,025.40. If not done by you, call 18000000000', 'balance SBI 17025'],
+  ['VM-INDUSB-S', 'Your A/C 2017***907316 has Avl BAL of INR 15,025.40 as on 06/01/27 04:10 AM. - IndusInd Bank', 'balance IndusInd 15025'],
+  ['VM-FEDBNK-S', 'Hi, txn of Rs. 9500.00 using card XX**7316 failed due to insufficient funds. Current Bal: Rs.1025.40. Call 18000000000 if txn not initiated by you -Federal Bank', 'balance Federal 1025'],
+  ['VM-AXISBK-S', 'Your A/c XX7316 debited for Rs.590.00 on 06-Jan-27 towards charges. Avl Bal INR -120.50', 'balance Axis -120'],
+  ['VM-HDFCBK-S', 'Spent Rs.1,349.00 On HDFC Bank Card 4082 At ..DEMO BOOKS On 2027-01-06:19:40:12.Not You? To Block+Reissue Call 18000000000/SMS BLOCK CC 4082 to 7300000000', ''],
+  ['VM-SBICRD-S', 'Rs.1,349.00 spent on your SBI Credit Card ending with 4082 at DEMO BOOKS on 06-01-27. Your available limit is Rs.83,651.00. If not done by you, call 39000000.', 'limit SBI Card 82 83651'],
+  ['VM-ICICIT-S', 'INR 1,349.00 spent using ICICI Bank Card XX4082 on 06-Jan-27 on DEMO BOOKS. Avl Limit: INR 1,83,651.00. If not you, call 18000000/SMS BLOCK 4082 to 9200000000.', 'limit ICICI 82 183651'],
+  ['VM-AXISBK-S', 'Spent INR 1349\nAxis Bank Card no. XX4082\n06-01-27 19:40:12 IST\nDEMO BOOKS\nAvl Limit: INR 83651.5\nNot you? SMS BLOCK 4082 to 9900000000', 'limit Axis 82 83652'],
+  ['VM-HDFCBK-S', 'HDFC Bank Credit Card XX4082 Statement: Total due: Rs.16,349.00 Min.due: Rs.820.00 Pay by 26-01-2027 View: https://example.invalid/s', 'bill HDFC 82 16349 2027-01-26 820'],
+  ['VM-SBICRD-S', 'E-statement of SBI Credit Card ending XX82 dated 06/01/2027 has been mailed. If not received, SMS ENRS to 5600000. Total Amt Due Rs 16349; Min Amt Due Rs 820; Payable by 26/01/2027.', 'bill SBI Card 82 16349 2027-01-26 820'],
+  ['VM-ICICIB-S', 'Total Due INR 16349.00 & Min Due INR 820 to be paid by 26-Jan-27 on ICICI Bank Credit Card XX4082. Non-payment attracts charges.', 'bill ICICI 82 16349 2027-01-26 820'],
+  ['VM-AXISBK-S', 'Payment of INR 16349.00 for Axis Bank Credit Card no. XX4082 is due on 26-01-27 with minimum amount due of INR 820. Ignore if paid.', 'bill Axis 82 16349 2027-01-26 820'],
+  ['VM-AMEXIN-S', 'Dear Customer, your statement for AMEX Card **********64082 has been generated. Min payment Rs.820.00/total payment Rs.16,349.00 is due by 26/01/27.', 'bill Amex 82 16349 2027-01-26 820'],
+  ['VM-BOBCRD-S', 'Statement for BOBCARD **4082 for JAN27 is generated. Pay Total: Rs 16349.5 or Min Due: Rs 820 by 26-01-27. Know more: example.invalid/pay', 'bill BOBCARD 82 16350 2027-01-26 820'],
+  ['VM-HDFCBK-S', 'DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 16349.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 4082 ON 20-1-2027.YOUR AVAILABLE LIMIT IS RS. 100000.00', 'limit HDFC 82 100000; paid HDFC 82 16349'],
+  ['VM-AMEXIN-S', 'Thank you for making a payment of INR 16,349.00 towards your Amex Card ending 4082. It will reflect in 24 hours.', 'paid Amex 82 16349'],
+];
+
+test('reads the balance, card limit, bill and card payment that banks already send', () => {
+  for (const [from, text, want] of SAID) assert.equal(brief(sms(from, text)), want, text.slice(0, 60));
+});
+
+test('takes nothing from an advert, a stranger, a wallet, a one-time password or a minimum balance rule', () => {
+  const none: [string, string][] = [
+    ['VM-HDFCBK-P', 'Your A/c XX7316 has Avl Bal INR 90,705.40. Invest now!'],
+    ['VK-DEMOXX-S', 'Your A/c XX7316 has Avl Bal INR 90,705.40'],
+    ['+919800000000', 'HDFC Bank: Avl Bal INR 90,705.40'],
+    ['VM-ICICIB-S', 'Your FASTag wallet balance is Rs. 250.00'],
+    ['VM-SBIINB-S', 'OTP for your txn is 123456. Avl Bal Rs 500'],
+    ['VM-AXISBK-S', 'Please maintain an average balance of Rs. 12,000 in your A/c XX7316'],
+  ];
+  for (const [from, text] of none) assert.equal(brief(sms(from, text)), '', text);
+});
+
+test('a payment knows what it left, and paying the card from the bank is the bank’s side of it', () => {
+  const left = (from: string, text: string) => spendFromMessage(sms(from, text))?.account;
+  assert.equal(left(...(SAID[0].slice(0, 2) as [string, string])), 'HDFC');
+  assert.equal(left(...(SAID[14].slice(0, 2) as [string, string])), 'HDFC 82');
+  assert.equal(left(...(SAID[15].slice(0, 2) as [string, string])), 'SBI Card 82');
+  assert.equal(accountIn('VM-ICICIB-S', 'ICICI Bank Acct XX316 debited for Rs 6,320.00 towards your ICICI Bank Credit Card XX4082'), 'ICICI');
+});
+
+const pay = (amount: number, when: string, account?: string, more: Partial<Spend> = {}): Spend => ({ id: when, at: when, merchant: 'Demo', amount, categoryId: 'food', source: 'sms', ...(account && { account }), ...more });
+const T: Told[] = [
+  { kind: 'balance', account: 'IDFC First', at: '2026-12-20T10:00:00', amount: 20_000 },
+  { kind: 'bill', account: 'SBI Card 82', at: '2026-12-18T09:00:00', amount: 6000, least: 300, due: '2027-01-05' },
+];
+const now = new Date('2026-12-26T18:00:00');
+
+test('what was paid after the last balance comes off it, and says so', () => {
+  const told = accountsNow(T, [pay(100, '2026-12-19T10:00:00', 'IDFC First')], now);
+  assert.deepEqual([told.inBank, told.banks[0].worked], [20_000, false]);
+  const later = accountsNow(T, [pay(500, '2026-12-22T10:00:00', 'IDFC First'), pay(200, new Date('2026-12-23T10:00:00').toISOString(), undefined, { source: 'voice' }), pay(900, '2026-12-24T10:00:00', 'SBI Card 82'), pay(700, '2026-12-31T18:00:00', undefined, { source: 'plan' })], now);
+  assert.deepEqual([later.inBank, later.banks[0].worked, later.onCards], [19_300, true, 6900]);
+  assert.deepEqual(later.next, { left: 6000, due: '2027-01-05' });
+});
+
+test('a card bill is settled by the card’s own message, or by the bank paying exactly that much, and never twice', () => {
+  const card: Told = { kind: 'paid', account: 'SBI Card 82', at: '2026-12-22T10:00:00', amount: 6000 };
+  const bank: Told = { kind: 'bill paid', account: 'IDFC First', at: '2026-12-22T09:59:00', amount: 6000 };
+  for (const paid of [[card], [bank], [card, bank]]) assert.equal(accountsNow([...T, ...paid], [], now).onCards, 0);
+  assert.equal(accountsNow([...T, bank], [], now).inBank, 14_000);
+  assert.equal(accountsNow([...T, { ...card, amount: 2000 }], [], now).next?.left, 4000);
+});
+
+test('reading a message again changes nothing, and a newer number replaces the older one', () => {
+  const once = remember([], T);
+  assert.deepEqual(remember(once, T), once);
+  const newer: Told = { kind: 'balance', account: 'IDFC First', at: '2026-12-25T10:00:00', amount: 9000 };
+  assert.equal(remember(once, [newer]).filter((r) => r.kind === 'balance').length, 1);
+  assert.equal(accountsNow(remember(once, [newer]), [], now).inBank, 9000);
+  // Late is not newer.
+  assert.deepEqual(remember(remember(once, [newer]), T).filter((r) => r.kind === 'balance'), [newer]);
+});
+
+test('a typed balance gives way when the bank speaks', () => {
+  const typed: Told = { kind: 'balance', account: '', at: '2026-12-24T10:00:00', amount: 5000 };
+  assert.equal(accountsNow(remember([], [typed]), [pay(100, '2026-12-25T10:00:00')], now).inBank, 4900);
+  assert.deepEqual(remember([typed], [T[0]]).map((r) => r.account), ['IDFC First']);
+  assert.equal(usualBank([pay(1, '2026-12-01T10:00:00', 'HDFC'), pay(1, '2026-12-02T10:00:00', 'HDFC'), pay(1, '2026-12-02T10:00:00', 'SBI Card 82')]), 'HDFC');
+});
+
+test('free to save is the bank less everything that already has a job, and spending from a budget doesn’t change it', () => {
+  const coming = [{ amount: 299, on: new Date('2026-12-27T08:00:00') }, { amount: 3000, on: new Date('2027-01-05T08:00:00') }];
+  const before = freeToSave(accountsNow(T, [], now), coming, 4190, 1000, now)!;
+  assert.deepEqual(before, { bank: 20_000, card: 6000, coming: 299, budgets: 4190, goal: 1000, free: 8511 });
+  const after = freeToSave(accountsNow(T, [pay(500, '2026-12-26T12:00:00', 'IDFC First')], now), coming, 3690, 1000, now)!;
+  assert.equal(after.free, before.free);
+  assert.equal(freeToSave(accountsNow([], [], now), coming, 4190, 1000, now), undefined);
+});

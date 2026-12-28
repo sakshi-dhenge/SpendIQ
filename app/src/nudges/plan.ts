@@ -1,7 +1,9 @@
 import { habitsOn, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
-import { monthName, rupees } from '../core/format.ts';
+import { accountsNow } from '../core/accounts.ts';
+import { longDate, monthName, rupees } from '../core/format.ts';
 import { fits, leftFor, pricesOf } from '../core/jobs.ts';
 import { categoryState, coverFor, dayKey } from '../core/money.ts';
+import { accountCopy } from '../i18n/accounts.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { productName } from '../i18n/shopping.ts';
@@ -34,11 +36,18 @@ const dayNumber = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth()
 const nudge = (about: string, when: Date, route: string, line: { title: string; body: string }): Nudge => ({ id: `${dayKey(when)}:${about}`, about, when, route, ...line });
 
 /** Everything they set up, each at the one time it is due. */
-function askedFor(l: Ledger): Nudge[] {
+function askedFor(l: Ledger, now: Date): Nudge[] {
   const { lang } = l.profile;
   const t = nudgeCopy(lang);
   const out: Nudge[] = [];
   const words = (id: string) => categoryWords(lang, l.categories.find((c) => c.id === id) ?? { id: 'other', name: 'Other' });
+
+  // Paying a card late costs the most of anything here, so nobody has to ask for this one.
+  for (const { account, bill } of accountsNow(l.told ?? [], l.spends, now).cards) {
+    if (!bill) continue;
+    const due = new Date(`${bill.due}T00:00:00`);
+    out.push(nudge(`bill-${account}-${bill.due}`, at(addDays(due, -2), 10), '/money?of=card', { title: accountCopy[lang].nudge.title(bill.left, longDate(due, lang)), body: accountCopy[lang].nudge.body }));
+  }
 
   // Plans without a time are kept at 6 pm, so an hour ahead is 5 pm for those.
   for (const s of l.spends.filter((x) => x.source === 'plan')) {
@@ -102,7 +111,7 @@ const isOurs = (about: string) => /^(month|debit|budget)-/.test(about);
 
 /** The coming notifications. `sent` is what the phone has already said. Most weeks have hardly any, and none is fine. */
 export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[] {
-  const out = askedFor(l).filter((n) => n.when > now);
+  const out = askedFor(l, now).filter((n) => n.when > now);
   const said = sent.map((n) => ({ about: n.about, day: dayNumber(new Date(n.at)) }));
   /** A day that already brings something they asked for doesn't need our ideas too. */
   const taken = new Set([...out.map((n) => dayNumber(n.when)), ...said.filter((x) => !isOurs(x.about)).map((x) => x.day)]);
@@ -123,6 +132,6 @@ export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[]
 export function nudgeForNow(l: Ledger, now: Date): Nudge | undefined {
   const away = (n: Nudge) => Math.abs(n.when.getTime() - now.getTime());
   // A wish that is ready stays worth a word until they decide. Nothing else is raised on another day than its own.
-  const asked = askedFor({ ...l, wishes: l.wishes.filter((w) => new Date(w.readyAt) <= now) }).filter((n) => n.about.startsWith('wish-') || dayKey(n.when) === dayKey(now));
+  const asked = askedFor({ ...l, wishes: l.wishes.filter((w) => new Date(w.readyAt) <= now) }, now).filter((n) => n.about.startsWith('wish-') || dayKey(n.when) === dayKey(now));
   return [...asked, ...ourIdeas(l, now)].sort((a, b) => away(a) - away(b))[0];
 }

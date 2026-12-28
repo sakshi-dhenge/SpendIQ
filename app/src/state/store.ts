@@ -6,9 +6,10 @@ import { persist, type PersistStorage } from 'zustand/middleware';
 import { combinePayments, dayKey, mergeSpends, todayState, meant, withIds, type Payment } from '../core/money.ts';
 import { sortedAgain } from '../core/learned.ts';
 import { READER } from '../core/messageImport.ts';
-import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { remember } from '../core/accounts.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
-import type { Category, Goal, Intent, Profile, Skip, Spend, Wish } from '../core/types.ts';
+import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
 import type { NudgeLog } from '../nudges/plan.ts';
 
 type Data = {
@@ -23,6 +24,10 @@ type Data = {
   categories: Category[];
   goal: Goal;
   spends: Payment[];
+  /** What the banks last said about balances, limits and card bills. Never the messages. */
+  told: Told[];
+  /** The goal's money is kept in another account, so it isn't in the bank's number. */
+  goalElsewhere: boolean;
   skips: Skip[];
   wishes: Wish[];
   /** Traits the user said are wrong. They stay hidden. */
@@ -64,6 +69,8 @@ type Actions = {
   dropWish(id: string): void;
   /** `settle` then puts refunds and the things bought on the payments they belong to. */
   importSpends(s: Spend[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
+  tell(told: Told[]): void;
+  setGoalElsewhere(on: boolean): void;
   /** `usePlaces` also remembers it for the payee's other payments, unless the payee is a person or has no name. Returns what takes it back. */
   recategorise(id: string, categoryId: string): () => void;
   /** Counts only their part of a payment. Without `people`, the whole of it counts again. */
@@ -79,7 +86,7 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
@@ -170,6 +177,7 @@ function restore(s: Data): Data {
   return {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
     profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips, wishes, forgotten, nudgeLog,
+    told: (Array.isArray(s.told) ? s.told : s.demo ? seedTold : []).filter((x) => typeof x?.account === 'string' && Number.isFinite(x.amount) && date(x.at)), goalElsewhere: s.goalElsewhere === true,
     nudges: s.nudges !== false, readMessages: s.readMessages === true,
     messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0, readBy: s.readBy,
   };
@@ -284,13 +292,15 @@ export const useStore = create<Data & Actions>()(
           set((s) => ({ spends: s.spends.map((x) => (x.id === sid && row ? { ...x, categoryId: row.categoryId, needsReview: row.needsReview, place: row.place } : x)) }));
         };
       },
+      tell: (told) => { if (told.length) set((s) => ({ told: remember(s.told, told) })); },
+      setGoalElsewhere: (goalElsewhere) => set({ goalElsewhere }),
       share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),
       setReadMessages: (readMessages) => set({ readMessages }),
       finishSetup: (demo) =>
         set((s) =>
-          demo ? { ready: true, demo } : { ready: true, demo, joinedOn: dayKey(new Date()), spends: [], skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
+          demo ? { ready: true, demo } : { ready: true, demo, joinedOn: dayKey(new Date()), spends: [], told: [], goalElsewhere: false, skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges })),

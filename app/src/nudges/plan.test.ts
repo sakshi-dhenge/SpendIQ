@@ -4,7 +4,7 @@ import type { Ledger } from '../brain/now.ts';
 import { sampleWatches } from '../core/jobsSample.ts';
 import { seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import { dayKey } from '../core/money.ts';
-import type { Spend, Wish } from '../core/types.ts';
+import type { Spend, Told, Wish } from '../core/types.ts';
 import { nudgeForNow, planNudges, type Nudge, type NudgeLog } from './plan.ts';
 
 const l: Ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile };
@@ -127,4 +127,11 @@ test('the preview follows the demo clock and never raises a wish early', () => {
 test('a plan they kept or cancelled is not mentioned', () => {
   for (const choice of [{ kept: '2026-12-27' }, { cancelled: '2026-12-26' }])
     assert.ok(planNudges({ ...l, choices: { videostreaming: choice } }, d('2026-12-26T09:00')).every((n) => n.route !== '/repeats'));
+});
+
+test('a card bill is spoken of once, two days before its day, and not after it is paid', () => {
+  const bill = (told: Told[]) => planNudges({ ...l, told, spends: [] }, new Date('2027-01-02T09:00:00')).filter((n) => n.about.startsWith('bill-'));
+  const due: Told = { kind: 'bill', account: 'SBI Card 82', at: '2026-12-18T09:00:00', amount: 6320, due: '2027-01-05' };
+  assert.deepEqual(bill([due]).map((n) => [n.when.getDate(), n.when.getHours(), n.route]), [[3, 10, '/money?of=card']]);
+  assert.deepEqual(bill([due, { kind: 'paid', account: 'SBI Card 82', at: '2026-12-30T09:00:00', amount: 6320 }]), []);
 });

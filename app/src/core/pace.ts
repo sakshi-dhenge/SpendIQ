@@ -32,13 +32,3 @@ export function paceOf(categories: Category[], spends: Spend[], now: Date): Mont
     spent0: [...past.map((i) => share(byDay[i] ?? 0)), share(spent)],
   };
 }
-
-/** The budgets worth naming when the month is put in one sentence: the one with the least left, and the one that is furthest ahead or over. */
-export function toWatch(categories: Category[], spends: Spend[], now: Date): { low?: Category; most?: Category; over: number } {
-  const { gone } = paceOf(categories, spends, now);
-  const states = categories.map((c) => ({ c, b: categoryState(c, spends, now) }));
-  const low = states.filter((x) => x.b.tone !== 'ok').sort((x, y) => x.b.left / x.b.limit - y.b.left / y.b.limit)[0];
-  const late = states.filter((x) => x.b.left < 0).sort((x, y) => x.b.left - y.b.left)[0];
-  const ahead = late ?? [...states].sort((x, y) => y.b.spent - gone * y.b.limit - (x.b.spent - gone * x.b.limit))[0];
-  return { low: low?.c, most: ahead?.c, over: late ? -late.b.left : 0 };
-}

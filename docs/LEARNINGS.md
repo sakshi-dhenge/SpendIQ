@@ -39,6 +39,9 @@ holds the reasons.
 - **Open the last row on the page.** Its buttons came up underneath the bar, where nobody would find them.
 - **Numbers shown together must add up.** "12 months" and ₹7,340 a month came to ₹1,920 less than the ₹90,000 goal beside them.
   Multiply out every pair of numbers on a screen, because a judge will.
+- **Follow a sum to its end before showing it.** "Free to save" first left out card purchases after the bill, and then the money
+  already put aside for the goal. Spending from a budget must not make it go up either. A test holds that now.
+- **When the app starts keeping something new, read every promise again.** The first run still said balances are ignored.
 - **One fact, one wording.** The same renewal was certain on Home and only likely on its own page.
 - **Count before you clean.** "It feels inconsistent" became a list once we counted: 41 corner sizes and four left edges. The
   same count is now a test, so it can't creep back.

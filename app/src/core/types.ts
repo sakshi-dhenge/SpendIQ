@@ -28,6 +28,8 @@ export type Spend = {
   ref?: string;
   /** The bank says a card was used, so the payee is a shop and not a person. */
   card?: true;
+  /** What it left, when the bank says so: "HDFC", or "HDFC 82" for a credit card. */
+  account?: string;
   needsReview?: boolean;
   repeats?: boolean;
   /** The debit's purpose when the payee alone doesn't say it. Never store the message. */
@@ -44,6 +46,18 @@ export type Spend = {
   refunded?: { amount: number; ids: string[] };
   /** Where it was paid, when the rules can't tell from the name: read by AI, or told by the person. `merchant` stays as the bank wrote it. */
   place?: { name: string; kind: Kind; by: 'ai' | 'you' };
+};
+
+/** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. */
+export type Told = {
+  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out';
+  /** As in `Spend.account`. Empty when the person typed a balance before any bank was known. */
+  account: string;
+  at: string;
+  amount: number;
+  /** For a bill: the day it is due, and the least that may be paid. */
+  due?: string;
+  least?: number;
 };
 
 export type Skip = {

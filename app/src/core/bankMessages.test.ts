@@ -125,6 +125,7 @@ function ledgerWith(start: Partial<MessageLedger & { spends: Spend[] }> = {}) {
       if (readAt !== undefined) Object.assign(l, { messagesReadAt: readAt, readBy: READER });
       return { added: r.added.length, duplicates: r.duplicates.length };
     },
+    tell: () => {},
     ...start,
   };
   return l;

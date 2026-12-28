@@ -1,3 +1,4 @@
+import { accountIn } from './banks.ts';
 import { dayKey } from './money.ts';
 import { billerIn, isFinance, knownPayee, mandate, NO_BUDGET, paymentPlace, placeOf, type Purpose } from './merchants.ts';
 import type { Spend } from './types.ts';
@@ -280,7 +281,7 @@ const SHOPS: [RegExp, string][] = [
   [/bli?nkit/, 'Blinkit'], [/zepto/, 'Zepto'], [/bms|bookmy/, 'BookMyShow'], [/ajio/, 'AJIO'], [/nykaa/, 'Nykaa'], [/meesho/, 'Meesho'],
 ];
 const shopFrom = (from: string) => SHOPS.find(([p]) => p.test(from.toLowerCase()))?.[1];
-const clean = (text: string) => text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
+export const clean = (text: string) => text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
 
 /**
  * What a bank or shop says about money, without the helpline, balance and warnings after it. Nothing for a person's
@@ -304,6 +305,7 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
   const payment = before(said, BALANCE);
   const who = whoFor(payment);
   const moved = movedTo(said, who.merchant);
+  const account = accountIn(from, said);
   return {
     spend: {
       // The same message read twice gets the same id.
@@ -313,6 +315,7 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
       amount,
       source: 'sms',
       ...(ref && { ref }),
+      ...(account && { account }),
       ...(BY_CARD.test(payment) && { card: true as const }),
       ...(mandate.test(payment) && { repeats: true }),
       ...(isFinance(who.purpose) && /\b(?:received|collected)\b/i.test(payment) && !/\b(?:debited|spent|deducted)\b/i.test(payment) && { collection: true as const }),

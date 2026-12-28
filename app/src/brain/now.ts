@@ -5,7 +5,7 @@ import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
-import type { Category, Goal, Lang, Profile, Skip, Spend, Wish } from '../core/types.ts';
+import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -101,6 +101,8 @@ export type Ledger = {
   said?: Record<string, string>;
   /** Two rows that may be one payment. */
   same?: [Payment, Payment];
+  /** What the banks last said about balances and card bills. */
+  told?: Told[];
   jobs?: JobState;
   demo?: boolean;
 };

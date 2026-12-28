@@ -21,8 +21,8 @@ label that needs a thought is the wrong label.) The rest of this page follows fr
 | Words on a button | Does exactly that, now | "OK", "Submit", or a label that promises more than we do |
 | No mark at all | It only tells | |
 
-- **One way in for each thing.** On Home, typing is the white bar and speaking is the black button. Two microphones on one
-  page made people wonder about the difference.
+- **One way in for each thing.** The black microphone is the one door to talking or typing, on every page. Home once had a
+  second one.
 - **Say what the tap does.** We can't cancel a subscription, so the button says "Go to cancel" or "How to stop it".
 - **Everything can be taken back.** After anything is done, one line at the bottom says what happened and offers Undo for six
   seconds (`justDid`). So we don't ask "Are you sure?" except before wiping the month.
@@ -64,7 +64,7 @@ Seven sizes, all from `T`. A page never sets its own.
 | `big` | 18 / 24 | The title of a card |
 | `h1` | 24 / 32 | The name of a page with a back arrow |
 | `title` | 32 / 40 | The name of a main page, and what the coach says |
-| `hero` | 48 / 56 | The one number of a page (72 on Home) |
+| `hero` | 48 / 56 | The one number of a page |
 
 Three weights: regular for reading, medium for names, semibold for amounts and titles. Devanagari gets more height inside
 `T`, so never use a bare `Text`. In a column, amounts use digits of one width (`COLUMN`). Big sizes are set a little tighter
@@ -77,6 +77,12 @@ Three weights: regular for reading, medium for names, semibold for amounts and t
 - **Filled is a picture or where you are.** A budget, a kind of spending, and the tab that is open now.
 - **One drawing, one meaning.** The paper plane sends, the folded page adds a file, three lines are More, three dots are Other.
   A card about one budget wears that budget's picture.
+
+## Numbers
+
+- **A number says who told it and when.** "IDFC First, yesterday" is the bank's own. "Counted from 25 Dec" is worked out.
+- **Money that has a job isn't free.** The bank's number less the card, renewals, budgets and the goal is what can be saved.
+- Numbers shown together add up, and the sheet behind them shows the sum.
 
 ## The pieces
 
