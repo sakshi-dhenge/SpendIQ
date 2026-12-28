@@ -1,5 +1,6 @@
 import { dayKey, goalState, hasGoal } from '../core/money.ts';
-import { mustPay, standing, upcoming } from '../core/repeats.ts';
+import { moneyNow } from '../core/moneyNow.ts';
+import { mayStop, standing, upcoming } from '../core/repeats.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { insightWords } from '../i18n/insights.ts';
 import { cantWait, insightsOf } from './insights/index.ts';
@@ -9,6 +10,7 @@ import { nowCards, tells, type Ledger } from './now.ts';
 export type Known = { id: string; /** The day it is about. An insight without one wears the picture of its rule. */ on?: Date; insight?: string; title: string; note: string; amount?: number; /** Still to come, and close. */ soon?: boolean; go?: string };
 
 const DAY = 86_400_000;
+const NOBODY_TOLD: NonNullable<Ledger['told']> = [];
 /** Tomorrow's renewal can be stopped, so that one is something to do. */
 const RENEWAL = { from: 2, until: 14 };
 
@@ -25,7 +27,7 @@ export function knownOf(l: Ledger, now: Date): Known[] {
   const told: Known[] = nowCards(l, now).filter(tells).map((k) => (k.kind === 'kept'
     ? { id: k.id, on: now, title: k.title.replace(/[.।]$/, ''), note: k.body }
     : { id: k.id, on: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), title: k.title, note: `${k.why}. ${k.body}`, soon: true, go: '/repeats' }));
-  const next = upcoming(l.spends, now).find((u) => u.inDays >= RENEWAL.from && u.inDays <= RENEWAL.until && !mustPay(u, l.profile.rent) && standing(u, l.choices) === 'open');
+  const next = upcoming(l.spends, now).find((u) => u.inDays >= RENEWAL.from && u.inDays <= RENEWAL.until && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open');
   const coming: Known[] = next ? [{ id: `renews-${next.key}`, on: next.on, title: say.renews(next.merchant), note: say.every[next.every], amount: next.amount, go: '/repeats' }] : [];
   const found = insightsOf(l, now).filter((x) => !cantWait(x) && !SAID_ALREADY.includes(x.kind)).map((x): Known & { old: boolean } => {
     const { title, note } = insightWords(x, l.profile.lang);
@@ -36,12 +38,13 @@ export function knownOf(l: Ledger, now: Date): Known[] {
   return [...told, ...found.filter((x) => x.insight === undefined), ...found.filter((x) => x.insight && !x.old), ...coming, ...found.filter((x) => x.insight && x.old)];
 }
 
-/** The goal as one line: how many days ahead of its plan it is, and what it has. */
-export function goalKnown(l: Pick<Ledger, 'goal' | 'skips' | 'profile'>, now: Date): Known | undefined {
+/** The goal as one line: how many days ahead of its plan it is, and what it has. While the month is short it only waits. */
+export function goalKnown(l: Pick<Ledger, 'goal' | 'skips' | 'profile' | 'spends' | 'categories' | 'told' | 'choices'> & { goalElsewhere?: boolean }, now: Date): Known | undefined {
   if (!hasGoal(l.goal)) return undefined;
   const g = goalState(l.goal, l.skips, now);
   const say = homeCopy[l.profile.lang];
   const plan = new Date(`${l.goal.startedOn}T00:00:00`);
   plan.setDate(plan.getDate() + l.goal.planDays);
-  return { id: 'goal', on: g.arrivesOn, title: l.goal.name, note: g.left > 0 ? say.known.goal(g.saved, Math.round((plan.getTime() - g.arrivesOn.getTime()) / DAY)) : say.goalDone, go: '/goal' };
+  const short = (moneyNow({ ...l, told: l.told ?? NOBODY_TOLD }, now, l.choices).free?.free ?? 0) < 0;
+  return { id: 'goal', on: g.arrivesOn, title: l.goal.name, note: g.left > 0 && short ? say.known.goalWaits : g.left > 0 ? say.known.goal(g.saved, Math.round((plan.getTime() - g.arrivesOn.getTime()) / DAY)) : say.goalDone, go: '/goal' };
 }

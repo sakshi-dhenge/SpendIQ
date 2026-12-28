@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { basketQuestion, budgetFor, jobCards, leftFor, pricesOf, regulars, waitingFor, type Watch } from '../core/jobs.ts';
+import { basketQuestion, budgetFor, jobCards, pricesOf, regulars, spareFor, waitingFor, type Watch } from '../core/jobs.ts';
 import { clock, dueDay, rupees } from '../core/format.ts';
+import { comesFirst } from '../core/moneyNow.ts';
 import type { Wish } from '../core/types.ts';
 import { decideWish } from '../features/act.ts';
 import { goToShop, JobLead } from '../features/JobLead.tsx';
 import { ChoicePair } from '../features/Renewal.tsx';
+import { firstWords } from '../i18n/accounts.ts';
 import { didCopy } from '../i18n/did.ts';
 import { itemWords } from '../i18n/items.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
@@ -43,7 +45,7 @@ export default function Helper() {
   const basket = jobCards(jobs, s, now).find((k) => k.job.kind === 'basket');
   const fitting = (w: Watch) => {
     const price = pricesOf(w, now, s.demo).at(-1);
-    return !!price && !waitingFor(w, price.price, leftFor(w.item, s, now), now);
+    return !!price && !waitingFor(w, price.price, spareFor(w.item, price.price, s, now), now);
   };
   // With no basket to decide, the first watch that is ready carries the page's one button.
   const main = basket ? undefined : watches.find(fitting)?.id;
@@ -75,6 +77,8 @@ export default function Helper() {
     if (why === 'limit') return t.page.waits.limit(rupees(w.limit!.paise / 100), w.limit!.inclusive);
     if (why === 'date') return t.page.waits.date(new Date(`${w.from}T00:00:00`));
     // With no idea of what is left this month, saying it doesn't fit would be a guess.
+    const needed = why === 'money' && comesFirst((price ?? 0) / 100, s, now);
+    if (needed) return firstWords(needed, lang, now).title.replace(/[.।]$/, '');
     if (why === 'money') return left === undefined ? undefined : t.page.waits.money(budgetFor(w.item));
     return price === undefined ? undefined : unsure ? t.page.waits.perhaps : t.page.waits.nothing;
   };
@@ -82,7 +86,7 @@ export default function Helper() {
   const watchRow = (w: Watch, i: number) => {
     const title = first(itemText(w.item, lang));
     const price = pricesOf(w, now, s.demo).at(-1);
-    const left = leftFor(w.item, s, now);
+    const left = spareFor(w.item, price?.price ?? 0, s, now);
     const why = price && waitingFor(w, price.price, left, now);
     const ready = price && !why;
     const status = waits(w, price?.price, left, price?.plusFees);

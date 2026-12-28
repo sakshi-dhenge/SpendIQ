@@ -22,6 +22,7 @@ const en = {
   known: {
     renews: (name: string) => `${name} renews`, every: { week: 'Every week', month: 'Every month', quarter: 'Every three months', year: 'Once a year' } as Record<Every, string>,
     goal: (saved: number, early: number) => `${early > 0 ? count(early, 'day') + ' early' : 'On track'}, ${rupees(saved)} saved`,
+    goalWaits: 'Can wait till this month has room',
   },
   /** On the small button of the one thing that matters. Anything else uses its own words when they are short. */
   pill: { debit: 'Go to cancel', how: 'How to stop', risk_hour: 'Check first', learn: 'Add it', reached: 'Choose', move: (n: number) => `Move ${rupees(n)}`, put: (n: number) => `Add ${rupees(n)}`, yes: 'Same' },
@@ -62,6 +63,7 @@ const hi: HomeCopy = {
   known: {
     renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },
     goal: (saved, early) => `${early > 0 ? `${early} दिन पहले` : 'सही चल रहा है'}, ${rupees(saved)} जुड़े`,
+    goalWaits: 'इस महीने जगह बनने तक रुक सकता है',
   },
   pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', risk_hour: 'पहले देखें', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
   guess: { title: 'पहले बजट बस अंदाज़ा थे', note: 'जितना अक्सर खर्च होता है, वही रखें', action: 'रखें' },
@@ -93,6 +95,7 @@ const mrCopy: HomeCopy = {
   known: {
     renews: (name) => `${name} रिन्यू होईल`, every: { week: 'दर आठवड्याला', month: 'दर महिन्याला', quarter: 'दर तीन महिन्यांनी', year: 'वर्षातून एकदा' },
     goal: (saved, early) => `${early > 0 ? `${early} दिवस आधी` : 'नीट चाललंय'}, ${rupees(saved)} जमले`,
+    goalWaits: 'या महिन्यात जागा होईपर्यंत थांबू शकतं',
   },
   pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', risk_hour: 'आधी बघा', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
   guess: { title: 'पहिले बजेट फक्त अंदाज होते', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },

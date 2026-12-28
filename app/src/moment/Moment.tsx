@@ -8,12 +8,14 @@ import { learn } from '../brain/traits.ts';
 import { clock, dayName, dueDate, monthName, rupees } from '../core/format.ts';
 import { stepLine } from '../core/ask.ts';
 import { dayKey, dayTotals, goalState, hasGoal, weigh } from '../core/money.ts';
+import { comesFirst } from '../core/moneyNow.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
 import { isWorthIt } from '../core/worth.ts';
 import type { Intent } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { NoteLines, useNoteHere } from '../features/Note.tsx';
 import { usePinWidget } from '../guard/usePinWidget.ts';
+import { firstWords } from '../i18n/accounts.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { widgetCopy } from '../i18n/widget.ts';
@@ -23,6 +25,7 @@ import { parsePurchase, readAmount } from '../services/parse.ts';
 import { useAbout } from '../state/about.ts';
 import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
+import { useRepeatChoices } from '../state/repeats.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Amount, Dot, feedback, T, Tap, typed, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
@@ -62,7 +65,7 @@ export type MomentStart = 'buy' | 'type';
 
 /** `onLeaveApp` takes them out of the shopping app underneath. Without one, the card was opened from inside SpendIQ. */
 export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }: { categoryId: string; onClose: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
-  const { categories, spends, skips, goal, profile, forgotten, demo, skip, wait, buy, takeBack } = useStore();
+  const { categories, spends, skips, goal, profile, forgotten, demo, told, skip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
   const canTalk = live || demo;
@@ -107,6 +110,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const named = categoryWords(profile.lang, cat);
   const { month: state, today } = dayTotals(cat, spends, t);
   const verdict = intent && step.s === 'weigh' ? weigh(intent.amount, cat, spends, profile, goal, skips, t, intent.item) : undefined;
+  /** The budget has room and the bank doesn't. What they set money aside for was settled when they planned it. */
+  const needed = (amount: number) => { const first = comesFirst(amount, { told, spends, choices: useRepeatChoices.getState().choices }, now()); return first && firstWords(first, profile.lang, now()); };
   const g = goalState(goal, skips, t);
 
   useEffect(() => {
@@ -181,6 +186,9 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     const c2 = categories.find((x) => x.id === i.categoryId) ?? cat;
     const v = weigh(i.amount, c2, spends, profile, goal, skips, now(), i.item);
     if (v.plan) return void coach.speak(v.fits ? copy.itsPlanned(v.plan.amount) : copy.overPlan(i.amount - v.plan.amount), profile.lang);
+    // Its text names a balance, and what is read aloud leaves the phone. The title is enough to hear.
+    const first = v.fits && needed(i.amount);
+    if (first) return void coach.speak(first.title, profile.lang);
     void coach.speak(copy.spoken({ item: i.item, fits: v.fits, overBy: v.after.overBy, left: v.after.left }, categoryWords(profile.lang, c2)), profile.lang);
   };
 
@@ -339,6 +347,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
     const { intent: it } = step;
     const why = plan ? 'planned' : step.why;
     const had = after.left + it.amount;
+    const first = !plan && (fits || why === 'planned') ? needed(it.amount) : undefined;
     const leaves = after.overBy ? copy.overBy(after.overBy, named) : why === 'felt' ? copy.notWas(after.left, had, named) : copy.leaves(after.left, named);
     line = [
       `${it.item}, ${rupees(it.amount)}`,
@@ -347,7 +356,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         <View style={{ transform: [{ rotate: choosing ? '-90deg' : '90deg' }] }}><Icon name="next" size={14} color={night.sub} /></View>
       </Tap>,
     ];
-    title = <Title>{choosing ? copy.whichBudget : plan ? (fits ? copy.itsPlanned(plan.amount) : copy.overPlan(it.amount - plan.amount)) : fits ? copy.fits : leaves}</Title>;
+    title = <Title>{choosing ? copy.whichBudget : plan ? (fits ? copy.itsPlanned(plan.amount) : copy.overPlan(it.amount - plan.amount)) : first ? first.title : fits ? copy.fits : leaves}</Title>;
     if (choosing) {
       below = (
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -367,11 +376,11 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
       const answer = (x: 'planned' | 'felt') => { feedback('tick'); coach.hush(); setStep({ ...step, why: x }); };
       const worth = !fits && !why && isWorthIt(book, it.item, t);
       const treat = cat.icon === 'food' && why === 'felt' ? treatDay(cat.id, spends, t) : undefined;
-      const room = treat && makeRoom({ item: it.item, amount: it.amount, categoryId: cat.id, on: treat }, { categories, spends, watches: useJobs.getState().watches }, t);
+      const room = treat && makeRoom({ item: it.item, amount: it.amount, categoryId: cat.id, on: treat }, { categories, spends, watches: useJobs.getState().watches, told, choices: useRepeatChoices.getState().choices }, t);
       const keep = room && (room.verdict === 'fits' || room.verdict === 'room') ? room : undefined;
       below = fits || why === 'planned' || worth ? (
         <>
-          <Note>{plan ? (fits && plan.amount > it.amount ? copy.goesBack(plan.amount - it.amount, named) : after.overBy ? leaves : copy.leftAfter(after.left, named)) : fits ? copy.leftAfter(after.left, named) : worth ? copy.worthIt : copy.yourCall}</Note>
+          <Note>{plan ? (fits && plan.amount > it.amount ? copy.goesBack(plan.amount - it.amount, named) : after.overBy ? leaves : copy.leftAfter(after.left, named)) : first ? first.text : fits ? copy.leftAfter(after.left, named) : worth ? copy.worthIt : copy.yourCall}</Note>
           {pair(<NightButton flex={1} label={copy.skipIt} onPress={() => decide('skip')} />, <NightButton flex={1.4} label={copy.buyIt} kind="light" onPress={() => decide('buy')} />)}
         </>
       ) : why === 'felt' ? (

@@ -23,7 +23,7 @@ import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c } from '../ui/tokens.ts';
 
-/** How many of each are shown before they ask for more. */
+/** How many of each are shown before they ask for more. A card bill is always shown: the sum under the list would be wrong without it. */
 const AHEAD = 3;
 const BEHIND = 4;
 const MORE = 10;
@@ -92,7 +92,7 @@ function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: 
   const choices = useRepeatChoices((x) => x.choices);
   const bank = a.banks.find((b) => b.account === name);
   const write = () => router.push({ pathname: '/money', params: { of: 'bank', account: name ?? '' } });
-  const soon = name === undefined ? [] : leaving(name, a, running(s.spends, t, choices), s.told, t).slice(0, AHEAD);
+  const soon = name === undefined ? [] : leaving(name, a, running(s.spends, t, choices), s.told, t).filter((x, i) => i < AHEAD || x.bill);
   const after = bank ? bank.amount - soon.reduce((n, x) => n + x.amount, 0) : 0;
   const paid = name === undefined ? [] : paidFrom(name, a, s.spends, t);
   const when = (x: Leaving) => (x.inDays < 0 ? say.late : say.soon[x.inDays] ?? say.inDays(x.inDays));

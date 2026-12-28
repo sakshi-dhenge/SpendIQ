@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { hoursOfWork } from '../core/money.ts';
-import { monthlyTotal, mustPay, standing, upcoming, type Standing, type Upcoming } from '../core/repeats.ts';
+import { canStop, mayStop, monthlyTotal, standing, upcoming, type Standing, type Upcoming } from '../core/repeats.ts';
 import { ChoicePair, useRenewal, type Choice } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
 import { useRepeatFacts } from '../features/useRepeatFacts.ts';
@@ -42,7 +42,7 @@ export default function Repeats() {
   const live = all.filter((x) => x.now !== 'cancelled');
   const cancelled = all.filter((x) => x.now === 'cancelled');
   // The one to decide now leads: a charge that can be stopped and leaves within two days, or one they went to cancel.
-  const lead = live.find((x) => !mustPay(x.u, profile.rent) && (x.now === 'asking' || (x.now === 'open' && x.u.inDays <= SOON)));
+  const lead = live.find((x) => (x.now === 'asking' ? canStop(x.u, profile.rent) : x.now === 'open' && x.u.inDays <= SOON && mayStop(x.u, profile.rent)));
   const list = live.filter((x) => x !== lead);
   const [open, setOpen] = useState<string>();
   const total = monthlyTotal(live.map((x) => x.u));
@@ -53,7 +53,7 @@ export default function Repeats() {
       {lead ? <Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /> : null}
       {list.length ? (
         <Section>
-          <Listed items={list.map(({ u, now }, i) => ({ key: u.key, node: <Line u={u} now={now} first={!i} fixed={!!mustPay(u, profile.rent)} opened={opened[u.key]} open={open === u.key} onOpen={() => setOpen(open === u.key ? undefined : u.key)} /> }))} />
+          <Listed items={list.map(({ u, now }, i) => ({ key: u.key, node: <Line u={u} now={now} first={!i} fixed={!canStop(u, profile.rent)} opened={opened[u.key]} open={open === u.key} onOpen={() => setOpen(open === u.key ? undefined : u.key)} /> }))} />
         </Section>
       ) : null}
       {cancelled.length ? (
@@ -84,7 +84,7 @@ function Leading({ u, now, opened }: { u: Upcoming; now: Standing; opened?: Date
   );
 }
 
-/** One charge in the list. `fixed` is one that has to be paid, so it has nothing to open. */
+/** One charge in the list. `fixed` is one that has to be paid, or a person, so it has nothing to open. */
 function Line({ u, now, first, fixed, opened, open, onOpen }: { u: Upcoming; now: Standing; first: boolean; fixed: boolean; opened?: Date; open: boolean; onOpen: () => void }) {
   const { lang, copy } = useCopy();
   const say = copy.repeats;

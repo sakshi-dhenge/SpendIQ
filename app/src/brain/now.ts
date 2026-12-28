@@ -3,12 +3,13 @@ import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/forma
 import { countsAsSpent, categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
-import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
+import { canStop, mayStop, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
 import { accountsNow } from '../core/accounts.ts';
+import { comesFirst } from '../core/moneyNow.ts';
 import { bankOf, isCard } from '../core/banks.ts';
-import { accountCopy } from '../i18n/accounts.ts';
+import { accountCopy, firstWords } from '../i18n/accounts.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -266,15 +267,16 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
   const asked = upcoming(l.spends, now).find((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
   const next = asked ?? leavingTomorrow(l, now)[0];
   if (next) {
-    const owed = mustPay(next, l.profile.rent);
+    // They went to stop this one themselves, or it is a subscription. Anything else only leaves tomorrow.
+    const stops = (asked ? canStop : mayStop)(next, l.profile.rent);
     const opened = l.opened?.[next.key];
     const lines = asked
       ? { why: t.debit.name(next.merchant, next.amount), title: t.debit.asked, body: t.debit.askedBody }
-      : { why: t.debit.takes(next.amount, !!next.account && isCard(next.account)), title: (owed ? t.debit.leaves : t.debit.title)(next.merchant), body: owed ? t.debit.ready : opened ? t.debit.opened(daysSince(opened, now)) : t.debit.body };
+      : { why: t.debit.takes(next.amount, !!next.account && isCard(next.account)), title: (stops ? t.debit.title : t.debit.leaves)(next.merchant), body: !stops ? t.debit.ready : opened ? t.debit.opened(daysSince(opened, now)) : t.debit.body };
     cards.push({
       id: `${asked ? 'asked' : 'debit'}-${next.key}`, kind: asked ? 'went' : 'debit', tone: 'ink', ...lines,
       action: { label: t.debit.action, do: { kind: 'open', route: '/repeats' } },
-      ...(!owed && { charge: { due: next, asking: !!asked } }),
+      ...(stops && { charge: { due: next, asking: !!asked } }),
     });
   }
 
@@ -288,7 +290,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
       const lacks = accounts.inBank === undefined ? undefined : Math.max(0, bill.left - accounts.inBank);
       if (inDays < 0 || inDays > (lacks ? 7 : 2)) continue;
       const { page, task } = accountCopy[lang];
-      cards.push({ id: `bill-${account}-${bill.due}`, kind: 'bill', tone: lacks ? 'low' : 'ink', why: '', title: task.title(page.bill(bankOf(account)), dueDay(inDays, on, lang)), body: task.body(bill.left, lacks), action: { label: task.see, do: { kind: 'open', route: '/accounts?of=card' } } });
+      cards.push({ id: `bill-${account}-${bill.due}`, kind: 'bill', tone: lacks ? 'low' : 'ink', why: '', title: task.title(page.bill(bankOf(account)), dueDay(inDays, on, lang)), body: task.body(bill.left, accounts.inBank === undefined ? undefined : Math.max(0, accounts.inBank)), action: { label: task.see, do: { kind: 'open', route: '/accounts?of=card' } } });
     }
 
     // A bill that is short says so itself.
@@ -298,16 +300,29 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
       const { title, note, action = '' } = insightWords(x, lang);
       cards.push({ id: x.id, kind: 'costs', insight: x.kind, tone: 'low', why: '', title, body: note, action: { label: action, do: { kind: 'open', route: x.go ?? '/' } } });
     }
+
+    // The bank can't pay for what is owed already. Neither of the two above said so, because it isn't due this week.
+    const first = comesFirst(0, l, now);
+    if (first && (first.what === 'bill' || first.what === 'coming') && !cards.some((k) => (k.kind === 'bill' && k.tone === 'low') || k.insight === 'short')) {
+      const { title, text } = firstWords(first, lang, now);
+      const { page, task } = accountCopy[lang];
+      const bill = first.what === 'bill';
+      cards.push({ id: 'first', kind: 'bill', tone: 'low', why: '', title, body: text, action: { label: bill ? task.see : page.see, do: { kind: 'open', route: `/accounts?of=${bill ? 'card' : 'bank'}` } } });
+    }
   }
 
   // Being over is only worth a word when one tap can put it right, or part of it. The largest comes first.
   const lefts = l.categories.map((c) => ({ c, left: categoryState(c, l.spends, now).left }));
-  const lender = lefts.filter((x) => x.c.goal.kind === 'limit').sort((a, b) => b.left - a.left)[0];
+  const lenders = lefts.filter((x) => x.c.goal.kind === 'limit').map((x) => ({ ...x }));
   const monthFits = monthState(l.categories, l.spends, now).left >= 0;
   for (const { c, left } of lefts.filter((x) => x.left < 0).sort((a, b) => a.left - b.left)) {
+    if (l.quiet?.includes(c.id)) continue;
+    const lender = lenders.sort((a, b) => b.left - a.left)[0];
     const free = lender?.left ?? 0;
     const amount = Math.min(-left, free);
     if (amount < Math.min(-left, WORTH_LENDING)) continue;
+    // What one budget gets can't be promised to the next one too.
+    lender.left -= amount;
     const from = words(lender.c.id);
     cards.push({
       id: `over-${c.id}`, kind: 'over', about: c.id, tone: 'low',
@@ -344,7 +359,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     const id = last && `sweep-${last.month}`;
     const over = !last || l.said?.[id!] || l.log?.some((d) => !d.undone && d.steps.some((s) => s.do === 'sweep' && s.month === last.month));
     // Less than a day's worth would not move the date.
-    if (last && !over && last.left >= Math.min(goal.left, dailyPlan(l.goal))) {
+    if (last && !over && !comesFirst(last.left, l, now) && last.left >= Math.min(goal.left, dailyPlan(l.goal))) {
       const amount = Math.min(last.left, goal.left);
       const then = goalState(l.goal, [...l.skips, { id: id!, at: now.toISOString(), item: '', categoryId: '', amount }], now);
       cards.push({

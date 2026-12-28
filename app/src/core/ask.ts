@@ -4,15 +4,15 @@ import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { guessed } from './budgets.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told } from './types.ts';
-import { accountCopy } from '../i18n/accounts.ts';
+import { accountCopy, firstWords } from '../i18n/accounts.ts';
 import { bankOf } from './banks.ts';
-import { moneyNow } from './moneyNow.ts';
+import { comesFirst, moneyNow } from './moneyNow.ts';
 import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type Plan, type Step } from './plan.ts';
 import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
-import { running, type Choices, type Upcoming } from './repeats.ts';
+import { canStop, running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
 import { financeWord, matching } from './things.ts';
 import type { Span } from './when.ts';
@@ -89,7 +89,7 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   const say = planCopy[lang];
   const words = (id: string) => categoryWords(lang, categories.find((c) => c.id === id) ?? categories[0]);
   const day = (key: string) => { const d = new Date(`${key}T00:00:00`); return `${dayName(d, lang)}, ${longDate(d, lang)}`; };
-  if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves) };
+  if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves, s.rest && words(s.to)) };
   if (s.do === 'save' || s.do === 'sweep') return { title: say.saved(s.amount, s.goal), note: '' };
   if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
   return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
@@ -216,7 +216,8 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
     ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : say.noBill }
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
   if (!f || a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: say.noBalanceText, open: '/money?of=bank' };
-  if (of === 'free') return { ...PLAIN, here: true, headline: rupees(Math.abs(f.free)), after: f.free < 0 ? sheet.short : sheet.free, tone: f.free < 0 ? 'low' : 'saved', text: f.free < 0 ? sheet.cut : say.kept(hasGoal(l.goal) && f.goal ? l.goal.name : undefined) };
+  const first = comesFirst(0, l, now);
+  if (of === 'free') return { ...PLAIN, here: true, headline: rupees(Math.abs(f.free)), after: f.free < 0 ? sheet.short : sheet.free, tone: f.free < 0 ? 'low' : 'saved', text: f.free < 0 ? (first ? firstWords(first, lang, now).text : sheet.cut) : say.kept(hasGoal(l.goal) && f.goal ? l.goal.name : undefined) };
   const b = a.banks[0];
   return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
 }
@@ -267,13 +268,15 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const c = budgetFor(route.categoryId, l.categories);
     const on = route.on ? new Date(`${route.on}T00:00:00`) : now;
     if (dayKey(on).slice(0, 7) === dayKey(now).slice(0, 7) && missingStart(l, now)) return { headline: t.unsure.headline, after: '', fraction: 0, tone: 'plain', text: t.unsure.text };
-    const p = makeRoom({ item: route.item ?? '', amount: route.amount, categoryId: c.id, on }, { categories: l.categories, spends: l.spends, watches: l.watches ?? [] }, now);
+    const p = makeRoom({ item: route.item ?? '', amount: route.amount, categoryId: c.id, on }, { categories: l.categories, spends: l.spends, watches: l.watches ?? [], told: l.told, choices: l.choices }, now);
+    // It names a balance, so it stays on the phone.
+    if (p.first) { const { title, text } = firstWords(p.first, lang, now); return { ...PLAIN, here: true, tone: 'low', headline: title, text, plan: p }; }
     const w = categoryWords(lang, c);
     const say = planCopy[lang];
     const goal = hasGoal(l.goal) && p.verdict === 'room' ? ` ${say.goalStays(l.goal.name, longDate(goalState(l.goal, l.skips, now).arrivesOn, lang))}` : '';
     const nextStart = longDate(new Date(now.getFullYear(), now.getMonth() + 1, 1), lang);
     return {
-      headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict],
+      headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict as 'fits' | 'tight' | 'waits' | 'never'],
       after: '', fraction: 0, tone: p.verdict === 'fits' || p.verdict === 'room' ? 'plain' : 'low', plan: p,
       text: p.verdict === 'waits' ? say.waitsText(p.short, nextStart)
         : p.verdict === 'never' ? say.neverText(c.limit, w)
@@ -336,7 +339,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: t.next.after(n.merchant, dueDay(n.inDays, n.on, lang)),
       fraction: 0,
       tone: 'plain',
-      text: named ? (n.owed ? coachCopy[lang].cards.debit.ready : coachCopy[lang].cards.debit.how) : then ? t.next.then(then.merchant, then.amount, longDate(then.on, lang)) : t.next.only,
+      text: named ? (canStop(n) ? coachCopy[lang].cards.debit.how : coachCopy[lang].cards.debit.ready) : then ? t.next.then(then.merchant, then.amount, longDate(then.on, lang)) : t.next.only,
       open: '/repeats',
     };
   }

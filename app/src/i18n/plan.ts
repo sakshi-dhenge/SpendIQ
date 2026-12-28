@@ -21,7 +21,8 @@ const en = {
   neverText: (limit: number, w: W) => `You keep ${rupees(limit)} a month ${w.for}. Saving for it as a goal would get you there.`,
   move: (n: number, from: W) => `${rupees(n)} moves from ${from.name}`,
   movedOne: (n: number, from: W) => `${rupees(n)} moved from ${from.name}`,
-  moveNote: (leaves: number) => `${rupees(leaves)} stays there`,
+  /** `rest` is the everyday budget that gets the money, because its other days would run low without it. */
+  moveNote: (leaves: number, rest?: W) => `${rupees(leaves)} stays there${rest ? `, and ${rest.inline} still has enough for the rest of the month` : ''}`,
   hold: (item: string, date: string) => `${item} can wait till ${date}`,
   holdNote: 'I’ll tell you when there’s room',
   /** `what` is a whole phrase, "for dinner", so that no language has to bend a word it doesn't know. */
@@ -96,7 +97,7 @@ const hi: PlanCopy = {
   neverText: (limit, w) => `${w.for} महीने के ${rupees(limit)} हैं। इसे लक्ष्य बनाकर बचाएँ तो हो जाएगा।`,
   move: (n, from) => `${rupees(n)} ${from.budgetOf} से आएँगे`,
   movedOne: (n, from) => `${rupees(n)} ${from.budgetOf} से लिए`,
-  moveNote: (leaves) => `वहाँ ${rupees(leaves)} रहेंगे`,
+  moveNote: (leaves, rest) => `वहाँ ${rupees(leaves)} रहेंगे${rest ? `, और ${rest.for} बाकी महीने के पैसे बचे रहेंगे` : ''}`,
   hold: (item, date) => `${item} ${date} तक रुक सकते हैं`,
   holdNote: 'बजट में जगह होते ही बता देंगे',
   aside: (n, what) => `${what} ${rupees(n)} अलग`,
@@ -159,7 +160,7 @@ const mrCopy: PlanCopy = {
   neverText: (limit, w) => `${w.for} महिन्याचे ${rupees(limit)} आहेत. हे ध्येय म्हणून साठवलं तर जमेल.`,
   move: (n, from) => `${rupees(n)} ${from.budgetOf}मधून येतील`,
   movedOne: (n, from) => `${rupees(n)} ${from.budgetOf}मधून घेतले`,
-  moveNote: (leaves) => `तिथे ${rupees(leaves)} राहतील`,
+  moveNote: (leaves, rest) => `तिथे ${rupees(leaves)} राहतील${rest ? `, आणि ${rest.for} उरलेल्या महिन्याचे पैसे राहतील` : ''}`,
   hold: (item, date) => `${item} ${mr(date, 'पर्यंत')} थांबू शकतात`,
   holdNote: 'बजेटमध्ये जागा झाली की सांगू',
   aside: (n, what) => `${what} ${rupees(n)} वेगळे`,

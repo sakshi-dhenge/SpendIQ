@@ -4,10 +4,12 @@ import { nudgeCopy } from '../i18n/nudges.ts';
 import { itemText, productName, shoppingCopy } from '../i18n/shopping.ts';
 import { rupees } from './format.ts';
 import { categoryState, dayKey, missingStart } from './money.ts';
+import { comesFirst } from './moneyNow.ts';
+import type { Choices } from './repeats.ts';
 import { MAX_ITEMS } from './shopJob.ts';
 import { isGrocery, USUAL } from './shopRun.ts';
 import type { Pack, ShopItem, ShopJob, ShopResult } from './shopping.ts';
-import type { Category, Goal, Lang, Spend } from './types.ts';
+import type { Category, Goal, Lang, Spend, Told } from './types.ts';
 
 /** `price` is in paise, for the whole order. `plusFees` means the shop didn't say what delivery adds. */
 export type Price = { at: string; price: number; shop: string; link?: string; plusFees?: true; sample?: true };
@@ -74,12 +76,14 @@ export function basketQuestion(jobs: Pick<JobState, 'bought' | 'stopped'>, lang:
 }
 
 export const budgetFor = (item: ShopItem) => (isGrocery(item.query) ? 'groceries' : 'shopping');
-export type Money = { categories: Category[]; spends: Spend[]; goal: Goal; joinedOn?: string };
+export type Money = { categories: Category[]; spends: Spend[]; goal: Goal; joinedOn?: string; told?: Told[]; choices?: Choices };
 /** Rupees left this month for this kind of thing. Nothing when we don't know, as when the start of the month is missing. */
 export function leftFor(item: ShopItem, l: Money, now: Date): number | undefined {
   const c = l.categories.find((x) => x.id === budgetFor(item));
   return c && !missingStart(l, now) ? categoryState(c, l.spends, now).left : undefined;
 }
+/** The same, and nothing at all while something else needs the bank's money first. `price` is in paise. */
+export const spareFor = (item: ShopItem, price: number, l: Money, now: Date) => (comesFirst(price / 100, l, now) ? 0 : leftFor(item, l, now));
 
 export type Waiting = 'date' | 'limit' | 'money';
 /** Why a watch stays quiet, or nothing when it is a good time to buy. */
@@ -131,7 +135,9 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
   const [price] = usable(jobs.basket ? [jobs.basket] : [], now, l.demo).filter((b) => dayOf(b.at) === dayKey(now) && [...b.items].sort().join() === keys);
   // Their own basket is priced first, so the card comes with its answer. If the shops gave nothing, it still reminds them.
   const preparing = !l.demo && !asking && !price && !!jobs.checked && mayCheck(jobs.checked.basket, now.getTime());
-  if (jobs.notYet !== dayKey(now) && !preparing && (asking ? due.length : due.some((d) => d.inDays >= -LATE_DAYS))) {
+  // We never offer to buy while a bill needs the money. What they went to buy already is still asked about.
+  const broke = !asking && !!comesFirst((price?.price ?? 0) / 100, l, now);
+  if (jobs.notYet !== dayKey(now) && !preparing && !broke && (asking ? due.length : due.some((d) => d.inDays >= -LATE_DAYS))) {
     const names = listed(lang, due.map((d) => d.item));
     const cost = price && rupees(price.price / 100);
     const many = due.length > 1 || /s$/.test(due[0].key);
@@ -149,7 +155,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
     const seen = pricesOf(w, now, l.demo);
     const price = seen.at(-1);
     const asking = wentFor(w.id);
-    const left = leftFor(w.item, l, now);
+    const left = spareFor(w.item, price?.price ?? 0, l, now);
     const fresh = !!price && now.getTime() - new Date(price.at).getTime() <= FRESH_MS;
     // On the day they put it off to, we keep our word with the last price we have, and say that is what it is.
     if (!price || (!asking && !((fresh || w.from === dayKey(now)) && fits(w, price.price, left, now)))) continue;

@@ -1,13 +1,15 @@
 import { categoryState, dayKey } from './money.ts';
 import type { Watch } from './jobs.ts';
-import type { Category, Spend } from './types.ts';
+import { comesFirst, type First } from './moneyNow.ts';
+import type { Choices } from './repeats.ts';
+import type { Category, Spend, Told } from './types.ts';
 
 /** Something they want to spend on, on a day that is today or later. */
 export type Want = { item: string; amount: number; categoryId: string; on: Date };
 
 /** One change the app can make, and take back. */
 export type Step =
-  | { do: 'move'; from: string; to: string; amount: number; /** What the lender keeps. */ leaves: number }
+  | { do: 'move'; from: string; to: string; amount: number; /** What the lender keeps. */ leaves: number; /** It is lent so that this budget still has its share for the rest of the month. */ rest?: true }
   | { do: 'hold'; watch: Watch; until: string }
   | { do: 'set_aside'; item: string; amount: number; categoryId: string; on: string }
   /** Something they skipped, sent to the goal. Its budget is that much smaller till the month ends. */
@@ -17,8 +19,10 @@ export type Step =
 
 export type Plan = {
   want: Want;
-  /** `fits` needs no change, `room` does. `tight` leaves less for the rest of the month. `waits` fits next month, and `never` is more than a whole month. */
-  verdict: 'fits' | 'room' | 'tight' | 'waits' | 'never';
+  /** `fits` needs no change, `room` does. `tight` leaves less for the rest of the month. `waits` fits next month, `never` is more than a whole month, and `first` is for the bank: something else needs its money. */
+  verdict: 'fits' | 'room' | 'tight' | 'waits' | 'never' | 'first';
+  /** Only with `first`. */
+  first?: First;
   steps: Step[];
   /** What is left in that budget besides it, for the rest of that month. */
   left: number;
@@ -42,7 +46,8 @@ export type Did = {
   settled?: true;
 };
 
-type World = { categories: Category[]; spends: Spend[]; watches: Watch[] };
+/** With `told`, what the banks said, a purchase also has to fit what is really there. */
+type World = { categories: Category[]; spends: Spend[]; watches: Watch[]; told?: Told[]; choices?: Choices };
 
 /** A treat keeps better as something to look forward to: the next Friday, Saturday or Sunday at least two days off, with nothing planned on it. */
 export function treatDay(categoryId: string, spends: Spend[], now: Date): Date {
@@ -59,8 +64,8 @@ const nextMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 1);
 const LEND = { from: 0.2, keep: 0.1 };
 
 /**
- * Finds the smallest honest change that makes room for something: the other days keep what they have today, savings are
- * never touched, and whatever has to give way is named.
+ * Finds the smallest honest change that makes room for something: an everyday budget keeps what its other days have today,
+ * savings are never touched, and whatever has to give way is named.
  */
 export function makeRoom(want: Want, w: World, now: Date): Plan {
   const { amount, categoryId, on } = want;
@@ -79,7 +84,13 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
       : { want, verdict: 'fits', steps: [aside], left, short: 0, later };
   }
 
-  const short = Math.max(0, before.perDay * days - left);
+  // A budget is only a plan. Without the money in the bank there is nothing to move between budgets.
+  const first = comesFirst(amount, w, now);
+  if (first) return { want, verdict: 'first', first, steps: [], left: 0, short: 0, later };
+
+  // Food and travel are needed on every day that is left. Shopping is bought now and then, so all it has can go on one thing.
+  const others = own.icon === 'shopping' ? 0 : before.perDay * days;
+  const short = Math.max(0, others - left);
   if (!short) return { want, verdict: 'fits', steps: [aside], left, short: 0, later };
 
   // The fewest lenders that can cover it, the fullest first.
@@ -102,17 +113,17 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
     return need <= 0 ? lent : undefined;
   };
   const until = dayKey(nextMonth(now));
-  const changes = (lent: NonNullable<ReturnType<typeof borrow>>): Step[] => {
+  const changes = (lent: NonNullable<ReturnType<typeof borrow>>, rest?: true): Step[] => {
     // Something they are waiting to buy may no longer fit once its budget has lent money.
     const held = w.watches.filter((x) => {
       const price = x.seen.at(-1)?.price;
       const giver = lent.find((l) => l.c.id === 'shopping');
       return giver && price !== undefined && (!x.from || x.from < until) && price > giver.leaves * 100 && price <= (giver.leaves + giver.amount) * 100;
     });
-    return [...lent.map((l): Step => ({ do: 'move', from: l.c.id, to: own.id, amount: l.amount, leaves: l.leaves })), ...held.map((x): Step => ({ do: 'hold', watch: x, until })), aside];
+    return [...lent.map((l): Step => ({ do: 'move', from: l.c.id, to: own.id, amount: l.amount, leaves: l.leaves, ...(rest && { rest }) })), ...held.map((x): Step => ({ do: 'hold', watch: x, until })), aside];
   };
   const lent = borrow(short);
-  if (lent) return { want, verdict: 'room', left: left + short, short: 0, later, steps: changes(lent) };
+  if (lent) return { want, verdict: 'room', left: left + short, short: 0, later, steps: changes(lent, others > 0 || undefined) };
   if (left >= 0) return { want, verdict: 'tight', steps: [aside], left, short: 0, later };
   // The thing itself can still be paid for, and then its budget has nothing left for the rest of the month.
   const bare = borrow(-left);

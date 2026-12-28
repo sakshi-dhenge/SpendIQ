@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import { waysCopy, wayWords } from '../i18n/ways.ts';
-import type { Ledger } from './now.ts';
+import { planNudges } from '../nudges/plan.ts';
+import { knownOf } from './know.ts';
+import { homeCards, type Ledger } from './now.ts';
 import { wayKey, waysAnswer, waysOf, waysTotal } from './ways.ts';
 
 const NOW = new Date(DEMO_NOW);
@@ -46,4 +48,19 @@ test('every way has words in three languages', () => {
     const { title, why } = wayWords(w, lang);
     assert.ok(title && why && !/undefined|NaN/.test(title + why));
   }
+});
+
+test('nobody is told to stop paying a landlord, their help or a payee we don’t know', () => {
+  const monthly = (merchant: string, amount: number, day = 27) => [9, 10, 11].map((m) => ({ id: `${merchant}${m}`, at: new Date(2026, m - 1, day, 9).toISOString(), merchant, amount, categoryId: 'other', source: 'sms' as const }));
+  const spends = [...seedSpends.filter((s) => !s.repeats), ...monthly('KAMALA PG OWNER', 5500), ...monthly('KAMLA BAI', 2500), ...monthly('QZX TRADERS', 900)];
+  const own = { ...l, spends };
+  assert.equal(waysOf(own, NOW).some((w) => w.kind === 'plan'), false);
+  assert.doesNotMatch(waysAnswer(own, NOW, 'en-IN')!.lines!.join(), /Stop/);
+  assert.equal([homeCards(own, NOW).lead, ...homeCards(own, NOW).also].some((k) => k?.charge), false);
+  // Home still says that the money leaves, and never that it renews.
+  assert.ok(knownOf(own, NOW).some((k) => k.title === 'KAMALA PG OWNER goes out tomorrow'));
+  assert.equal(planNudges(own, new Date(2026, 11, 26, 9)).some((n) => /KAMALA|stop/i.test(n.title + n.body)), false);
+  // A subscription we recognise is still offered.
+  const netflix = waysOf({ ...own, spends: [...spends, ...monthly('NETFLIX', 649)] }, NOW).find((w) => w.kind === 'plan');
+  assert.deepEqual([netflix?.about, netflix?.saves], ['Netflix', 649]);
 });

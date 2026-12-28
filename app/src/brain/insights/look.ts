@@ -2,7 +2,7 @@ import { bookOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 import { placeFor, placeOf } from '../../core/merchants.ts';
 import { missingStart, type Payment } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
-import { mustPay, type Upcoming } from '../../core/repeats.ts';
+import { canStop, type Upcoming } from '../../core/repeats.ts';
 import { asPaid } from '../../core/share.ts';
 import { plain, serviceFor } from '../../core/subscriptions.ts';
 import type { Spend } from '../../core/types.ts';
@@ -104,5 +104,4 @@ export const chargesOf = (u: Upcoming, spends: Spend[]): Spend[] => {
 
 export const planName = (u: Upcoming) => { const at = placeOf(u.merchant); return at?.sure ? at.name : u.merchant; };
 /** Something they signed up for and can stop. A person paid the same sum each month, or a bill, is not. */
-export const isPlan = (u: Upcoming, l: Ledger) => !mustPay(u, l.profile.rent)
-  && ((!!u.service && !u.service.store) || placeOf(u.merchant)?.kind === 'subscription' || !!chargesOf(u, l.spends).at(-1)?.repeats);
+export const isPlan = (u: Upcoming, l: Ledger) => canStop(u, l.profile.rent);

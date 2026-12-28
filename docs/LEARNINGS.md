@@ -127,6 +127,9 @@ holds the reasons.
 - **Try a fix on days it never saw.** The ledger fixes passed the usual simulation, and `SEED=3 npm run sim` still counted a rent of ₹14,000 twice: the email came at once, the text three hours later. One text and one email for the same payee, account and day are now one payment from ₹2,000 up.
 - **Identical isn't always a repeat.** Two equal card texts are one payment only when the limit left after them is equal too. A real second swipe changes it.
 - **Dollars aren't rupees.** A card used abroad tells no rupee amount, so "less on travel than usual" was said in the middle of a trip. Months with such a payment aren't compared.
+- **A repeat is not a subscription.** Ways to save told a student to stop paying their landlord, and a couple to stop paying their house help. Only a subscription we recognise is ever offered to stop (`mayStop` in `core/repeats.ts`). A person or an unknown payee is a standing cost.
+- **A budget is a plan, and the bank is the money.** "Can I buy it?" said yes with ₹5,990 in the bank and a card bill of ₹28,845 due. Every offer and every yes now asks `comesFirst` in `core/moneyNow.ts`, which stays silent when no balance is known or the last one is two weeks old.
+- **An amount worked out from a plan isn't in the bank.** The goal's simulated money made somebody ₹15,667 more "short" than they were. The goal keeps only what the bank still has after everything else.
 - **A white flash on the web.** Expo Router loads each page's code on its first visit, so every new page opened blank for a moment. All pages together are small, so `asyncRoutes` is off for the web in `app.json`. It only showed when we filmed the app frame by frame.
 
 ## Machines and phones

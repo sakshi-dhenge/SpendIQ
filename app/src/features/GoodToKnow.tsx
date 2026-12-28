@@ -8,6 +8,7 @@ import { aboutCopy } from '../i18n/about.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useDid } from '../state/did.ts';
+import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
 import { Amount, Cap, Panel, T, Tap } from '../ui/kit.tsx';
@@ -26,9 +27,10 @@ export function GoodToKnow({ known: all, ways, now, top }: { known: Known[]; way
   const { lang } = useCopy();
   const say = homeCopy[lang];
   const save = waysCopy[lang];
+  const choices = useRepeatChoices((x) => x.choices);
   const [open, setOpen] = useState(false);
   const known = ways.length ? all.filter((x) => !x.insight || !IN_WAYS.includes(x.insight)) : all;
-  const goal = goalKnown(s, now);
+  const goal = goalKnown({ ...s, choices }, now);
   const [first, ...rest] = known;
   // The day it was first here, so it can make room for newer ones.
   useEffect(() => { if (first?.insight && !useDid.getState().said[seenKey(first.id, now)]) useDid.getState().say(seenKey(first.id, now)); }, [first?.id]);

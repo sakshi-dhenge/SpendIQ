@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { routesOffline, settle } from '../services/route.ts';
-import type { Lang } from './types.ts';
-import { answer, paidRow, type AskAnswer, type AskRoute } from './ask.ts';
+import type { Lang, Told } from './types.ts';
+import { answer, paidRow, stepLine, type AskAnswer, type AskRoute } from './ask.ts';
 import { sampleWatches } from './jobsSample.ts';
 import { dayKey } from './money.ts';
 import { makeRoom, treatDay, type Step } from './plan.ts';
@@ -59,8 +59,8 @@ test('it never raids savings or a budget that is nearly empty, and says so when 
 test('it says other budgets can’t help only when they really can’t', () => {
   // Shopping has ₹1,650, and Travel can lend ₹550.
   const near = say('Can I buy shoes for 1700?').plan!;
-  assert.deepEqual([near.verdict, ...near.steps.map(brief)], ['tight', 'travel>shopping 50, keeps 750', '1700 on 2026-12-26']);
-  assert.equal(say('Can I buy shoes for 2200?').plan!.verdict, 'tight');
+  assert.deepEqual([near.verdict, ...near.steps.map(brief)], ['room', 'travel>shopping 50, keeps 750', '1700 on 2026-12-26']);
+  assert.equal(say('Can I buy shoes for 2200?').plan!.verdict, 'room');
   assert.equal(say('Can I buy shoes for 2201?').plan!.verdict, 'waits');
 });
 
@@ -194,4 +194,29 @@ test('the answer to a payment counts it and names its budget, in all three langu
   assert.deepEqual([told('paid 500 to Decathlon', 'en-IN').row.categoryId], ['shopping']);
   assert.match(told('आज दोपहर खाने पर 180 दिए', 'hi-IN').a.headline, /खाने के लिए ₹180/);
   assert.match(told('auto ला 60 दिले', 'mr-IN').a.text, /^या महिन्यात प्रवासासाठी ₹740 बाकी आहेत\.$/);
+});
+
+test('all that Shopping has can go on one thing, and an everyday budget says why it borrows', () => {
+  assert.deepEqual(say('Can I buy headphones for 1500?').plan!.steps.map(brief), ['1500 on 2026-12-26']);
+  assert.equal(say('Can I buy headphones for 1500?').headline, 'Yes, it fits.');
+  const dinner = say('Can I afford a 500 dinner tonight?').plan!;
+  assert.equal(stepLine(dinner.steps[0], seedCategories, 'en-IN').note, '₹1,290 stays there, and food still has enough for the rest of the month');
+});
+
+test('a budget with room is no yes while the bank’s money is needed for something else', () => {
+  const said = (amount: number, told: Told[], lang: Lang = 'en-IN', on?: string) => answer({ kind: 'plan', item: 'headphones', amount, categoryId: 'shopping', on }, { ...l, told }, now, lang);
+  const bank = (amount: number, at = '2026-12-26T09:00:00'): Told => ({ kind: 'balance', account: 'IDFC First', at, amount });
+  const bill: Told = { kind: 'bill', account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 28_845, due: '2027-01-11' };
+  const no = said(1500, [bank(5990), bill]);
+  assert.deepEqual([no.headline, no.text, no.plan!.steps], ['Your card bill comes first.', '₹28,845 is due on 11 January, and your bank has ₹5,990.', []]);
+  // A balance is never sent to be read aloud.
+  assert.equal(no.here, true);
+  for (const lang of ['hi-IN', 'mr-IN'] as const) assert.match(said(1500, [bank(5990), bill], lang).text, /28,845.*5,990/);
+  assert.equal(said(1500, [bank(1000)]).headline, 'Your bank doesn’t have that much.');
+  // ₹2,140 was bought on the card and has no bill yet, and ₹299 renews tomorrow.
+  assert.equal(said(1500, [bank(3000)]).headline, 'What’s on your card comes first.');
+  assert.equal(said(1500, [bank(3700)]).headline, 'What leaves this month comes first.');
+  // Enough for both, no balance, an old one, or a day in the next month: as before.
+  for (const told of [[bank(40_000), bill], [], [bank(100, '2026-12-01T09:00:00')]]) assert.equal(said(1500, told).headline, 'Yes, it fits.');
+  assert.equal(said(1500, [bank(5990), bill], 'en-IN', '2027-01-02').plan!.verdict, 'fits');
 });

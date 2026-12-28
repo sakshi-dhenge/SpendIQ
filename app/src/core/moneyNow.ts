@@ -1,4 +1,4 @@
-import { accountsNow, freeToSave } from './accounts.ts';
+import { accountsNow, comingIn, FRESH_BALANCE, freeToSave } from './accounts.ts';
 import { goalState, hasGoal, monthlyPlan } from './money.ts';
 import { paceOf } from './pace.ts';
 import { running, type Choices } from './repeats.ts';
@@ -34,4 +34,22 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
 export function forGoal(goal: Goal, free: number, left: number): number {
   const most = Math.min(free, monthlyPlan(goal), left);
   return most === left ? left : Math.max(0, Math.floor(most / 100) * 100);
+}
+
+/** What needs the bank's money before anything new is bought. `bill` is the next card bill, `card` all that is on the cards, and `coming` what still leaves this month. */
+export type First = { what: 'bill' | 'card' | 'coming' | 'bank'; amount: number; has: number; /** For a bill: the day it is due. */ due?: string };
+const NOBODY_TOLD: Told[] = [];
+
+/** Why the bank can't pay for this too. Undefined when it can, and when its balance is unknown or too old to say. */
+export function comesFirst(amount: number, l: { told?: Told[]; spends: Spend[]; choices?: Choices }, now: Date): First | undefined {
+  const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
+  if (a.inBank === undefined || a.banks.some((b) => +now - Date.parse(b.at) > FRESH_BALANCE)) return undefined;
+  const has = Math.max(0, a.inBank);
+  const coming = comingIn(running(l.spends, now, l.choices), now);
+  const short = (owed: number) => a.inBank! - owed < amount;
+  if (!short(a.onCards + coming)) return undefined;
+  if (a.next && short(a.next.left)) return { what: 'bill', amount: a.next.left, has, due: a.next.due };
+  if (short(0)) return { what: 'bank', amount, has };
+  if (short(a.onCards)) return { what: 'card', amount: a.onCards, has };
+  return coming ? { what: 'coming', amount: coming, has } : undefined;
 }

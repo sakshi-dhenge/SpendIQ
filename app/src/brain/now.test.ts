@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { sampleBasket, sampleBought, sampleWatches } from '../core/jobsSample.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { planNudges } from '../nudges/plan.ts';
 import { goalKnown, knownOf } from './know.ts';
 import { homeCards, nowCards, upcoming, type Ledger } from './now.ts';
 import type { Skip, Spend } from '../core/types.ts';
@@ -62,10 +64,12 @@ test('a budget that is over is covered as far as another can, the largest first,
   const buy = (categoryId: string, amount: number) => ({ id: categoryId, at: '2026-12-26T22:00:00', merchant: 'Big buy', amount, categoryId, source: 'moment' as const });
   const over = (...spends: Spend[]) => nowCards({ ...l, spends: [...seedSpends, ...spends] }, new Date(DEMO_NOW)).filter((k) => k.kind === 'over');
   // Shopping has 1,650 free, which covers part of 4,160.
-  const [part, small] = over(buy('food', 5000), buy('travel', 1500));
-  assert.deepEqual([part.id, small.id, part.fraction], ['over-food', 'over-travel', undefined]);
+  const both = over(buy('food', 5000), buy('travel', 1500));
+  const [part] = both;
+  // Food takes all that Shopping has, so the same rupees are not offered to Travel as well.
+  assert.deepEqual([both.map((k) => k.id), part.fraction], [['over-food'], undefined]);
   assert.equal(part.action?.label, 'Cover ₹1,650 of it from Shopping');
-  assert.ok(!part.body!.includes('stays on plan') && !small.body!.includes('stays on plan'));
+  assert.ok(!part.body!.includes('stays on plan'));
   assert.ok(over(buy('food', 1200))[0].body!.includes('stays on plan'));
   // Nothing left to lend.
   assert.deepEqual(over(buy('food', 5000), buy('shopping', 1650), buy('groceries', 5000), buy('travel', 5000)), []);
@@ -239,7 +243,7 @@ test('a card bill is a thing to do two days before, or a week before when the ba
   const bill = (bank: number, day: string) => { const k = nowCards({ ...l, spends: [], told: told(bank) }, new Date(`${day}T10:00:00`)).find((x) => x.kind === 'bill'); return k && `${k.title}: ${k.body}`; };
   assert.equal(bill(9000, '2027-01-02'), undefined);
   assert.equal(bill(9000, '2027-01-04'), 'SBI card bill is due tomorrow: ₹6,320, and your bank covers it.');
-  assert.equal(bill(5000, '2026-12-30'), 'SBI card bill is due on 5 January: ₹6,320, and your bank is ₹1,320 short.');
+  assert.equal(bill(5000, '2026-12-30'), 'SBI card bill is due on 5 January: ₹6,320, and your bank has ₹5,000.');
   assert.equal(bill(9000, '2027-01-06'), undefined);
 });
 
@@ -250,4 +254,24 @@ test('money that is lost by waiting is a thing to do, and is not said twice abou
   const told = [{ kind: 'balance' as const, account: 'IDFC First', at: '2027-01-03T09:00:00', amount: 5000 }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
   const kinds = (day: string) => nowCards({ ...l, spends: [], told }, new Date(day)).map((k) => k.kind).filter((k) => k === 'bill' || k === 'costs');
   assert.deepEqual([kinds('2027-01-02T10:00:00'), kinds('2027-01-04T10:00:00')], [['bill'], ['bill']]);
+});
+
+/** ₹5,990 in the bank, and a card bill of ₹28,845 due in two weeks. */
+const owing: Ledger['told'] = [{ kind: 'balance', account: 'IDFC First', at: '2026-12-26T09:00:00', amount: 5990 }, { kind: 'bill', account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 28_845, due: '2027-01-09', least: 1442 }];
+
+test('while a bill needs the bank’s money, that leads Home and nothing is offered to buy', () => {
+  const jobs = { watches: sampleWatches, bought: sampleBought, basket: sampleBasket, stopped: [] };
+  const kinds = (told: Ledger['told'], x: Partial<Ledger> = {}) => nowCards({ ...l, jobs, demo: true, told, ...x }, at('21:00')).map((k) => k.kind);
+  assert.ok(['watch', 'groceries'].every((k) => kinds(undefined).includes(k as never)), 'with no balance it is as before');
+  const { lead } = homeCards({ ...l, jobs, demo: true, told: owing }, at('21:00'));
+  assert.deepEqual([lead?.title, lead?.body], ['Your card bill comes first.', '₹28,845 is due on 9 January, and your bank has ₹5,990.']);
+  assert.equal(kinds(owing).some((k) => k === 'watch' || k === 'groceries'), false);
+  // They went to buy it already, so how it went is still asked.
+  assert.ok(kinds(owing, { jobs: { ...jobs, opened: { what: 'sample-headphones', day: '2026-12-26' } } }).includes('went'));
+  const shops = (told: Ledger['told']) => planNudges({ ...l, jobs, demo: true, told }, at('09:00')).some((n) => n.about.startsWith('watch-'));
+  assert.deepEqual([shops(undefined), shops(owing)], [true, false]);
+});
+
+test('a goal is not on track while the month is short', () => {
+  assert.equal(goalKnown({ ...l, told: owing }, at('14:00'))?.note, 'Can wait till this month has room');
 });

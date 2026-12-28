@@ -2,7 +2,7 @@ import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
 import { placeFor, type Kind } from '../core/merchants.ts';
 import { dayKey } from '../core/money.ts';
-import { monthlyTotal, mustPay, standing, upcoming, type Upcoming } from '../core/repeats.ts';
+import { mayStop, monthlyTotal, standing, upcoming, type Upcoming } from '../core/repeats.ts';
 import type { AskAnswer } from '../core/ask.ts';
 import type { Lang } from '../core/types.ts';
 import { wayWords, waysCopy } from '../i18n/ways.ts';
@@ -61,7 +61,7 @@ export function waysOf(l: Ledger, now: Date): Way[] {
   };
   const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), go: x.go! }));
   const doubled = twice.look(l, now).map((x) => x.about);
-  const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && !mustPay(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
+  const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
   const all: Way[] = [
     ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, about: next.merchant, charge: next, go: '/repeats' }] : []),
     ...plans,

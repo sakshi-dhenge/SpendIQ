@@ -2,9 +2,10 @@ import { cantWait, insightsOf } from '../brain/insights/index.ts';
 import { habitsOn, leavingTomorrow, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
-import { fits, leftFor, pricesOf } from '../core/jobs.ts';
+import { fits, pricesOf, spareFor } from '../core/jobs.ts';
 import { categoryState, coverFor, dayKey, hasGoal } from '../core/money.ts';
-import { mustPay, standing, upcoming } from '../core/repeats.ts';
+import { comesFirst } from '../core/moneyNow.ts';
+import { mayStop, standing, upcoming } from '../core/repeats.ts';
 import { accountCopy } from '../i18n/accounts.ts';
 import { insightWords } from '../i18n/insights.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
@@ -65,7 +66,7 @@ function askedFor(l: Ledger, now: Date): Nudge[] {
   for (const w of l.jobs?.watches ?? []) if (w.from && !w.told) held.set(w.from, [...(held.get(w.from) ?? []), w]);
   for (const [day, all] of held) {
     const when = at(new Date(`${day}T00:00:00`), 11);
-    const found = all.map((w) => ({ w, price: pricesOf(w, when, !!l.demo).at(-1) })).filter(({ w, price }) => !price || fits(w, price.price, leftFor(w.item, l, when), when));
+    const found = all.map((w) => ({ w, price: pricesOf(w, when, !!l.demo).at(-1) })).filter(({ w, price }) => (price ? fits(w, price.price, spareFor(w.item, price.price, l, when), when) : !comesFirst(0, l, when)));
     if (!found.length) continue;
     const prices = found.flatMap(({ price }) => (price ? [price] : []));
     // A price with no name beside it would be a riddle, so they are only given when every thing has one.
@@ -108,7 +109,7 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const four = at(day, 16);
   const asked = upcoming(l.spends, four).some((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
   const next = asked ? undefined : leavingTomorrow(l, four)[0];
-  const debit = next && !mustPay(next, l.profile.rent) ? next : undefined;
+  const debit = next && mayStop(next, l.profile.rent) ? next : undefined;
   if (debit) out.push({ rank: 1, ...nudge(`debit-${debit.merchant}-${dayKey(debit.on)}`, four, '/repeats', t.debit(debit.merchant, debit.amount)) });
 
   // A budget comes up only just ahead of a habit of theirs.

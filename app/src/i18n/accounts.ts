@@ -1,4 +1,6 @@
-import { rupees } from '../core/format.ts';
+import { longDate, rupees } from '../core/format.ts';
+import { dayKey } from '../core/money.ts';
+import type { First } from '../core/moneyNow.ts';
 import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
 
@@ -41,7 +43,7 @@ const en = {
   page: {
     title: 'Your money', bank: 'Bank account', card: 'Credit card', none: 'No balance yet',
     next: 'Leaves next', bill: (bank: string) => `${/card/i.test(bank) ? bank : `${bank} card`} bill`, soon: ['Today', 'Tomorrow'] as [string, string], inDays: (n: number) => `In ${n} days`, late: 'Was due',
-    then: 'After these you have', short: 'You will be short by', quiet: 'Nothing I know of leaves here in the next month.',
+    then: 'After these you have', short: 'More needed for these', see: 'See what leaves', quiet: 'Nothing I know of leaves here in the next month.',
     lately: 'Paid lately', more: 'Show more',
     due: (n: number, when: string) => `${rupees(n)} is due ${when}`, was: (n: number, when: string) => `${rupees(n)} was due ${when}`,
     covers: 'Your bank covers it.', lacks: (n: number) => `Your bank needs ${rupees(n)} more by then.`,
@@ -62,8 +64,15 @@ const en = {
     kept: (goal?: string) => `After your card, what renews, your budgets${goal ? ` and ${goal}` : ''} are kept aside.`,
     open: 'Add it',
   },
-  /** On Home, while a bill is close. `lacks` is what the bank is short of, when its balance is known. */
-  task: { title: (bill: string, when: string) => `${bill} is due ${when}`, body: (n: number, lacks?: number) => `${rupees(n)}${lacks === undefined ? ' in all' : lacks ? `, and your bank is ${rupees(lacks)} short` : ', and your bank covers it'}.`, see: 'See the bill' },
+  /** On Home, while a bill is close. `has` is what is in the bank, when that is known. */
+  task: { title: (bill: string, when: string) => `${bill} is due ${when}`, body: (n: number, has?: number) => `${rupees(n)}${has === undefined ? ' in all' : has < n ? `, and your bank has ${rupees(has)}` : ', and your bank covers it'}.`, see: 'See the bill' },
+  /** Why something new has to wait, though its budget has room: a title and the two amounts behind it. */
+  needed: {
+    bill: ['Your card bill comes first.', (n: number, has: number, when: string, late: boolean) => `${rupees(n)} ${late ? 'was' : 'is'} due on ${when}, and your bank has ${rupees(has)}.`],
+    card: ['What’s on your card comes first.', (n: number, has: number) => `${rupees(n)} is on your card, and your bank has ${rupees(has)}.`],
+    coming: ['What leaves this month comes first.', (n: number, has: number) => `${rupees(n)} still leaves your bank this month, and it has ${rupees(has)}.`],
+    bank: ['Your bank doesn’t have that much.', (_: number, has: number) => `It has ${rupees(has)} now.`],
+  } as Record<First['what'], [title: string, text: (n: number, has: number, when: string, late: boolean) => string]>,
   nudge: { title: (n: number, when: string) => `Card bill of ${rupees(n)}, due ${when}`, body: 'Pay all of it and no interest is added.' },
 };
 export type AccountCopy = typeof en;
@@ -96,7 +105,7 @@ const hi: AccountCopy = {
   page: {
     title: 'आपके पैसे', bank: 'बैंक खाता', card: 'क्रेडिट कार्ड', none: 'बैलेंस अभी नहीं',
     next: 'आगे कटेंगे', bill: (bank) => `${/card/i.test(bank) ? bank : `${bank} कार्ड`} का बिल`, soon: ['आज', 'कल'], inDays: (n) => `${n} दिन में`, late: 'तारीख़ निकल गई',
-    then: 'इनके बाद बचेंगे', short: 'इतने कम पड़ेंगे', quiet: 'अगले एक महीने में यहाँ से कुछ कटता नहीं दिखता।',
+    then: 'इनके बाद बचेंगे', short: 'इनके लिए और चाहिए', see: 'क्या कटेगा, देखें', quiet: 'अगले एक महीने में यहाँ से कुछ कटता नहीं दिखता।',
     lately: 'हाल के पेमेंट', more: 'और दिखाएँ',
     due: (n, when) => `${when} तक ${rupees(n)} भरने हैं`, was: (n, when) => `${when} तक ${rupees(n)} भरने थे`,
     covers: 'बैंक में इतने पैसे हैं।', lacks: (n) => `तब तक बैंक में ${rupees(n)} और चाहिए।`,
@@ -116,7 +125,13 @@ const hi: AccountCopy = {
     kept: (goal) => `कार्ड, कटने वाले पेमेंट${goal ? `, बजट और ${goal}` : ' और बजट'} के पैसे अलग रखने के बाद।`,
     open: 'लिखें',
   },
-  task: { title: (bill, when) => `${bill} ${when} तक भरना है`, body: (n, lacks) => `${rupees(n)}${lacks === undefined ? '' : lacks ? `, बैंक में ${rupees(lacks)} कम हैं` : ', बैंक में इतने हैं'}।`, see: 'बिल देखें' },
+  task: { title: (bill, when) => `${bill} ${when} तक भरना है`, body: (n, has) => `${rupees(n)}${has === undefined ? '' : has < n ? `, और बैंक में ${rupees(has)} हैं` : ', बैंक में इतने हैं'}।`, see: 'बिल देखें' },
+  needed: {
+    bill: ['पहले कार्ड का बिल।', (n, has, when, late) => `${rupees(n)} ${when} तक भरने ${late ? 'थे' : 'हैं'}, और बैंक में ${rupees(has)} हैं।`],
+    card: ['पहले कार्ड के पैसे।', (n, has) => `कार्ड पर ${rupees(n)} हैं, और बैंक में ${rupees(has)}।`],
+    coming: ['पहले इस महीने के पेमेंट।', (n, has) => `इस महीने अभी ${rupees(n)} और कटेंगे, और बैंक में ${rupees(has)} हैं।`],
+    bank: ['बैंक में इतने पैसे नहीं हैं।', (_, has) => `अभी ${rupees(has)} हैं।`],
+  },
   nudge: { title: (n, when) => `कार्ड का बिल ${rupees(n)}, ${when} तक`, body: 'पूरा भरें, तो ब्याज नहीं लगेगा।' },
 };
 
@@ -148,7 +163,7 @@ const mrCopy: AccountCopy = {
   page: {
     title: 'तुमचे पैसे', bank: 'बँक खातं', card: 'क्रेडिट कार्ड', none: 'बॅलन्स अजून नाही',
     next: 'पुढे कापले जातील', bill: (bank) => (/card/i.test(bank) ? `${bank} चं बिल` : `${bank} कार्डचं बिल`), soon: ['आज', 'उद्या'], inDays: (n) => `${n} दिवसांत`, late: 'तारीख गेली',
-    then: 'यानंतर उरतील', short: 'इतके कमी पडतील', quiet: 'पुढच्या महिन्यात इथून काही कापलं जाईल असं दिसत नाही.',
+    then: 'यानंतर उरतील', short: 'यांच्यासाठी आणखी हवेत', see: 'काय जाईल ते बघा', quiet: 'पुढच्या महिन्यात इथून काही कापलं जाईल असं दिसत नाही.',
     lately: 'अलीकडचे पेमेंट', more: 'आणखी दाखवा',
     due: (n, when) => `${mr(when, 'पर्यंत')} ${rupees(n)} भरायचे आहेत`, was: (n, when) => `${mr(when, 'पर्यंत')} ${rupees(n)} भरायचे होते`,
     covers: 'बँकेत इतके पैसे आहेत.', lacks: (n) => `तोपर्यंत बँकेत आणखी ${rupees(n)} हवेत.`,
@@ -168,8 +183,20 @@ const mrCopy: AccountCopy = {
     kept: (goal) => `कार्ड, कापली जाणारी पेमेंट${goal ? `, बजेट आणि ${goal}` : ' आणि बजेट'} यांचे पैसे वेगळे ठेवल्यावर.`,
     open: 'लिहा',
   },
-  task: { title: (bill, when) => `${bill} ${when} भरायचं आहे`, body: (n, lacks) => `${rupees(n)}${lacks === undefined ? '' : lacks ? `, बँकेत ${rupees(lacks)} कमी आहेत` : ', बँकेत तेवढे आहेत'}.`, see: 'बिल बघा' },
+  task: { title: (bill, when) => `${bill} ${when} भरायचं आहे`, body: (n, has) => `${rupees(n)}${has === undefined ? '' : has < n ? `, आणि बँकेत ${rupees(has)} आहेत` : ', बँकेत तेवढे आहेत'}.`, see: 'बिल बघा' },
+  needed: {
+    bill: ['आधी कार्डचं बिल.', (n, has, when, late) => `${rupees(n)} ${mr(when, 'पर्यंत')} भरायचे ${late ? 'होते' : 'आहेत'}, आणि बँकेत ${rupees(has)} आहेत.`],
+    card: ['आधी कार्डचे पैसे.', (n, has) => `कार्डवर ${rupees(n)} आहेत, आणि बँकेत ${rupees(has)}.`],
+    coming: ['आधी या महिन्याची पेमेंट्स.', (n, has) => `या महिन्यात अजून ${rupees(n)} जातील, आणि बँकेत ${rupees(has)} आहेत.`],
+    bank: ['बँकेत तेवढे पैसे नाहीत.', (_, has) => `आता ${rupees(has)} आहेत.`],
+  },
   nudge: { title: (n, when) => `कार्डचं बिल ${rupees(n)}, ${mr(when, 'पर्यंत')}`, body: 'पूर्ण भरलं तर व्याज लागत नाही.' },
 };
 
 export const accountCopy: Record<Lang, AccountCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+
+/** What comes first, in the person's language. The text names a balance, so it is never sent to be read aloud. */
+export function firstWords(f: First, lang: Lang, now: Date): { title: string; text: string } {
+  const [title, text] = accountCopy[lang].needed[f.what];
+  return { title, text: text(f.amount, f.has, f.due ? longDate(new Date(`${f.due}T00:00:00`), lang) : '', !!f.due && f.due < dayKey(now)) };
+}

@@ -301,14 +301,23 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   return result;
 }
 
-export type Free = { bank: number; card: number; /** Renewals and bills still to come this month. */ coming: number; budgets: number; /** Already saved for the goal, and still in this bank. */ goal: number; /** Below 0 when the month doesn't fit. */ free: number };
+export type Free = { bank: number; card: number; /** Renewals and bills still to come this month. */ coming: number; budgets: number; /** Already saved for the goal, and still in this bank. Never more than the bank has once the rest is kept. */ goal: number; /** Below 0 when the month doesn't fit. */ free: number };
+/** Money can have come in without a message since a balance older than this. */
+export const FRESH_BALANCE = 14 * DAY;
+/** What is still to renew or be billed before this month ends. */
+export function comingIn(coming: { amount: number; on: Date }[], now: Date) {
+  const today = dayKey(now);
+  return sum(coming.filter((u) => dayKey(u.on).slice(0, 7) === today.slice(0, 7) && dayKey(u.on) >= today));
+}
 /** What can be put away today: the bank, less all that already has a job until the month ends. */
 export function freeToSave(a: AccountsNow, coming: { amount: number; on: Date }[], budgetsLeft: number, goal: number, now: Date): Free | undefined {
   if (a.inBank === undefined) return undefined;
-  const month = dayKey(now).slice(0, 7);
-  const still = sum(coming.filter((u) => dayKey(u.on).slice(0, 7) === month && dayKey(u.on) >= dayKey(now)));
+  const still = comingIn(coming, now);
   const budgets = Math.max(0, budgetsLeft);
-  return { bank: a.inBank, card: a.onCards, coming: still, budgets, goal, free: a.inBank - a.onCards - still - budgets - goal };
+  const rest = a.inBank - a.onCards - still - budgets;
+  // The goal's money is worked out from its plan, so the bank may not hold all of it. That is never a bill they are short of.
+  const kept = Math.min(goal, Math.max(0, rest));
+  return { bank: a.inBank, card: a.onCards, coming: still, budgets, goal: kept, free: rest - kept };
 }
 
 /** The account a typed balance belongs to: the one they pay from the most. */

@@ -119,6 +119,10 @@ test('free to save is the bank less everything that already has a job, and spend
   const after = freeToSave(accountsNow(T, [pay(500, '2026-12-26T12:00:00', 'IDFC First')], now), coming, 3690, 1000, now)!;
   assert.equal(after.free, before.free);
   assert.equal(freeToSave(accountsNow([], [], now), coming, 4190, 1000, now), undefined);
+  // The goal keeps what the bank really has for it, and is never a reason to be short.
+  assert.deepEqual([freeToSave(accountsNow(T, [], now), coming, 4190, 15_000, now)!.goal, freeToSave(accountsNow(T, [], now), coming, 4190, 15_000, now)!.free], [9511, 0]);
+  const short = freeToSave(accountsNow(T, [], now), coming, 20_000, 15_000, now)!;
+  assert.deepEqual([short.goal, short.free], [0, -6299]);
 });
 
 test('each account knows what leaves it next, and a card keeps what renews on it for its own bill', () => {

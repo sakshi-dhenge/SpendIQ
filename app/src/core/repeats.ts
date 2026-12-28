@@ -1,4 +1,4 @@
-import { isFinance, placeFor, possibleLender } from './merchants.ts';
+import { isFinance, placeFor, placeOf, possibleLender } from './merchants.ts';
 import { plain, serviceFor, type Service } from './subscriptions.ts';
 import { asPaid } from './share.ts';
 import type { Spend } from './types.ts';
@@ -17,6 +17,8 @@ export type Upcoming = {
   service?: Service;
   /** A loan, insurance, investment or bill. Offering to cancel it could do harm. */
   owed: boolean;
+  /** The bank called the last charge a mandate, so it can be stopped in a UPI or card app. */
+  mandate: boolean;
   /** The account or card it left last time. */
   account?: string;
 };
@@ -174,6 +176,10 @@ function isOwed(s: Spend, service = serviceFor(s.merchant)) {
 }
 /** Money that has to be paid. Rent sent by hand each month is a fixed sum too. */
 export const mustPay = (u: Upcoming, rent?: number) => u.owed || u.amount === rent;
+/** The only repeats we may offer to stop: subscriptions we recognise. A person or an unknown payee may be a landlord or house help. */
+export const mayStop = (u: Upcoming, rent?: number) => !mustPay(u, rent) && placeOf(u.merchant)?.kind === 'subscription';
+/** What they can stop when they ask for it themselves, such as a gym the bank collects for. */
+export const canStop = (u: Upcoming, rent?: number) => mayStop(u, rent) || (u.mandate && !mustPay(u, rent));
 
 type Group = { key: string; service?: Service; charges: Charge[]; byAmount: Map<number, Charge[]> };
 
@@ -308,7 +314,7 @@ export function upcoming(spends: Spend[], now: Date): Upcoming[] {
         if (daysBetween(on, today) > r.late) return [];
         if (on < today) on = step(on, r, 1, anchor);
         const merchant = service?.name ?? last.merchant;
-        return [{ key: service?.store || plans.length > 1 ? `${key}:${last.amount}` : key, merchant, amount: last.amount, on, inDays: daysBetween(today, on), every, last: last.day, service, account: last.account, owed: chain.some((c) => c.owed) }];
+        return [{ key: service?.store || plans.length > 1 ? `${key}:${last.amount}` : key, merchant, amount: last.amount, on, inDays: daysBetween(today, on), every, last: last.day, service, account: last.account, mandate: last.flagged, owed: chain.some((c) => c.owed) }];
       });
     })
     .sort((a, b) => a.inDays - b.inDays);

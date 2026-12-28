@@ -3,9 +3,9 @@ import { useState, type ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import { usualBank } from '../core/accounts.ts';
 import { dayKey, hasGoal } from '../core/money.ts';
-import { forGoal } from '../core/moneyNow.ts';
+import { comesFirst, forGoal } from '../core/moneyNow.ts';
 import { useAccounts } from '../features/useAccounts.ts';
-import { accountCopy } from '../i18n/accounts.ts';
+import { accountCopy, firstWords } from '../i18n/accounts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { now as clockNow, useStore } from '../state/store.ts';
@@ -69,6 +69,7 @@ function Free() {
   const { accounts: a, free: f, saved } = useAccounts(s, t);
   if (!f) return <Type />;
   const goal = hasGoal(s.goal);
+  const first = comesFirst(0, s, t);
   const much = goal ? forGoal(s.goal, f.free, s.goal.target - saved) : 0;
   const give = () => {
     feedback('confirm');
@@ -82,9 +83,9 @@ function Free() {
       {a.onCards ? <Line title={say.kept.card} amount={f.card} /> : null}
       {f.coming ? <Line title={say.kept.coming} amount={f.coming} /> : null}
       {f.budgets ? <Line title={say.kept.budgets} amount={f.budgets} /> : null}
-      {saved ? <Row title={say.kept.goal(s.goal.name)} note={say.elsewhere} on={!s.goalElsewhere} onPress={() => s.setGoalElsewhere(!s.goalElsewhere)}
-        right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Amount value={saved} w="s" color={s.goalElsewhere ? c.sub : c.ink} /><Toggle on={!s.goalElsewhere} /></View>} /> : null}
-      <Note>{f.free < 0 ? say.cut : say.ifNothing}</Note>
+      {f.goal || (saved && s.goalElsewhere) ? <Row title={say.kept.goal(s.goal.name)} note={say.elsewhere} on={!s.goalElsewhere} onPress={() => s.setGoalElsewhere(!s.goalElsewhere)}
+        right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Amount value={s.goalElsewhere ? saved : f.goal} w="s" color={s.goalElsewhere ? c.sub : c.ink} /><Toggle on={!s.goalElsewhere} /></View>} /> : null}
+      <Note>{f.free >= 0 ? say.ifNothing : first ? firstWords(first, lang, t).text : say.cut}</Note>
       {much > 0 ? <Button label={say.give(much, s.goal.name)} onPress={give} style={{ marginTop: 16 }} /> : !goal && f.free > 0 ? <Button label={say.goal} onPress={() => { leave(); router.navigate('/goal'); }} style={{ marginTop: 16 }} /> : null}
     </>
   );

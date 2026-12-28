@@ -1,14 +1,13 @@
-import { leaving } from '../../core/accounts.ts';
+import { FRESH_BALANCE, leaving } from '../../core/accounts.ts';
 import { dayKey } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
-import { chargesOf, DAY, moneyOf } from './look.ts';
+import { chargesOf, moneyOf } from './look.ts';
 import type { Ledger } from '../now.ts';
 import type { Rule } from './types.ts';
 
 /** Near enough to act on. */
 export const SOON = 5;
-/** Money can have come in without a message since a balance older than this. */
-export const FRESH = 14 * DAY;
+export const FRESH = FRESH_BALANCE;
 
 /** Their pay is still to come and lands before that day. With two banks nobody can say which one it goes to. */
 function payFirst(l: Ledger, b: { account: string; at: string }, by: Date, now: Date) {

@@ -1,4 +1,4 @@
-import { monthlyTotal, standing, upcoming, type Upcoming } from '../../core/repeats.ts';
+import { mayStop, monthlyTotal, standing, upcoming, type Upcoming } from '../../core/repeats.ts';
 import { chargesOf, planName } from './look.ts';
 import type { Rule } from './types.ts';
 
@@ -18,7 +18,7 @@ export const twice: Rule = {
   kind: 'twice',
   look(l, now) {
     // One they chose to keep this time, or are cancelling now, is decided already.
-    const open = upcoming(l.spends, now).filter((u) => standing(u, l.choices) === 'open');
+    const open = upcoming(l.spends, now).filter((u) => standing(u, l.choices) === 'open' && mayStop(u, l.profile.rent));
     return JOBS.flatMap(([job, plans]) => {
       const found = [...new Map(open.filter((u) => plans.test(planName(u))).map((u): [string, Upcoming] => [planName(u), u])).values()].sort((a, b) => monthlyTotal([b]) - monthlyTotal([a]));
       if (found.length < 2) return [];

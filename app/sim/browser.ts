@@ -1,4 +1,5 @@
 import { END, live } from './months.ts';
+import { ownFacts } from './own.ts';
 import { everyone } from './people.ts';
 
 /**
@@ -14,4 +15,6 @@ const main = JSON.parse(saved.spendiq);
 Object.assign(main.state, { demo: true, ready: true, demoClock: new Date(END).toISOString(), readMessages: false });
 main.state.profile.lang = 'en-IN';
 if (!main.state.goal.target) main.state.goal = { name: 'Goa trip', target: 40000, startedOn: '2026-11-09', planDays: 120, picture: 'sample:beach' };
-process.stdout.write(JSON.stringify({ who: person.who, saved: { ...saved, spendiq: JSON.stringify(main) } }));
+const about = JSON.parse(saved['spendiq-about'] ?? '{"state":{"book":{"facts":[],"removed":[],"asked":[]},"verdicts":[]},"version":1}');
+about.state = ownFacts(about.state, main.state, new Date(END));
+process.stdout.write(JSON.stringify({ who: person.who, saved: { ...saved, spendiq: JSON.stringify(main), 'spendiq-about': JSON.stringify(about) } }));
