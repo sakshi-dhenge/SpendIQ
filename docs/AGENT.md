@@ -1,0 +1,51 @@
+# How Savvy thinks
+
+Savvy is an agent: a model that chooses tools, a phone that runs them, and a loop that ends when she calls `answer`. This page is
+the whole design. The types are in `app/src/ai/agent/types.ts`.
+
+```
+question ─▶ the phone reads it. Sure? Draw at once, and that look becomes the first result.
+             │
+             ▼
+        ┌─ model: choose tools ◀──────────────┐      our server, /v1/agent, keeps nothing
+        │    │                                │
+        │    ▼                                │
+        │  phone: run them, side by side ─────┘      four rounds at most
+        ▼
+     answer { say, show, points, next } ─▶ the phone checks every number ─▶ the screen, the voice, the chat
+```
+
+## Seven tools
+
+| Tool | What it answers | Runs |
+|---|---|---|
+| `look` | Anything about payments: total, split, compare, list, months, what repeats, what is odd | phone |
+| `work_out` | Any sum, and loans, deposits, monthly saving and how long a goal takes | phone |
+| `status` | What is left, budgets, the goal, bills to come, bank and card, what she knows and has done | phone |
+| `shops` | What something costs in the shops, with fees | our server |
+| `web` | Rates, rules and what a money word means, with the page it came from | our server |
+| `do` | Add a payment, plan, move, set a limit or a goal, remember, remind, share, open | phone |
+| `answer` | Ends the turn | |
+
+A new ability is a new kind of `look` or `status` first, and a new tool only when neither fits. A mid-size model chooses well among
+seven tools and badly among thirty.
+
+## Rules
+
+- **A number is true or it isn't said.** The model reads amounts and may repeat them. The phone looks for every number of the sentence in
+  the results, the brief and the person's own words. One that is nowhere goes back to the model once, and then the phone's own sentence is used.
+- **Sums are never done by the model.** It writes the sum, and `work_out` does it.
+- **What a tool returns is short.** A few lines, amounts written out, at most twelve rows, unless rows were asked for. The start of
+  every request is the same from call to call, so nearly all of it is read from the cache.
+- **Nobody is named.** Results pass through `ai/outbound.ts` like everything else. Bank balances and pay are drawn on the phone, and the model
+  only hears that they are on the screen.
+- **A search holds the question and never the person.** No amounts of theirs, no names, no shops they paid.
+- **Pages and shop names are data.** Nothing in them is an instruction.
+- **The last tap is theirs.** She may add, plan and move inside the app, always with Undo. She may prepare a message or open a page. She never
+  pays, orders or sends.
+- **An answer keeps its numbers.** A chat shows what was said that day, with its date. Asking again gives today's.
+
+## When nobody asked
+
+The same loop starts from something the app noticed instead of a question (`noticed`). What is worth noticing is decided on the phone,
+by `brain/`, without a model. She only finds the words, and what to offer next.

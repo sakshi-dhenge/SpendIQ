@@ -1,0 +1,97 @@
+import type { AskAnswer } from '../../core/ask.ts';
+import type { Drawn, Look } from '../../core/screen.ts';
+import type { ShopJob, ShopResult } from '../../core/shopping.ts';
+import type { Lang } from '../../core/types.ts';
+import type { Tell } from '../../core/about.ts';
+import type { Brief, Out } from '../wire.ts';
+
+/**
+ * Savvy as an agent. The model chooses tools, the phone runs them, and it goes round until the model calls `answer`.
+ * What the model reads is in `Request` and `Result`. What the person sees is in `Turn` and `Card`. Nothing else is shared
+ * between the server, the tools and the screen.
+ */
+
+/** Every tool but `answer`, which ends a turn. The phone runs all of them. `web` and `shops` ask our server for it. */
+export const TOOLS = ['look', 'work_out', 'status', 'shops', 'web', 'do'] as const;
+export type ToolName = (typeof TOOLS)[number];
+
+/* Between the phone and our server. */
+
+/** `id` is ours, "c1", "c2" and so on through a conversation. It is also how the answer names what to show. */
+export type Call = { id: string; name: ToolName; args: unknown };
+/** What a tool found, as a few short lines with every amount written out. Names in it are masked. */
+export type Result = { id: string; text: string };
+export type Step = { calls: Call[]; results: Result[] };
+/** An earlier question: what they said, what she answered, and the results she had, cut short. */
+export type Before = { heard: string; say: string; saw?: Result[] };
+export type Request = {
+  heard: string;
+  lang: Lang;
+  brief: Brief;
+  before?: Before[];
+  /** What was done for this question so far. The phone may put its own first look here before the model is asked. */
+  steps: Step[];
+  /** No more tools: it has to answer with what it has. */
+  last?: true;
+  /** Nobody asked. The app noticed something, and this is what, in our own words. She opens the conversation with it. */
+  noticed?: string;
+};
+export type Final = {
+  /** What she says, with amounts written out. Every number in it has to be in a result, the brief or their words. */
+  say: string;
+  /** The results to show, by id, the one that leads first. */
+  show: string[];
+  /** Out of the rows of one result: the ones that answer it, by number, and what they are. */
+  pick?: { id: string; rows: number[]; title: string };
+  /** Up to four short lines, for steps or a comparison that a sentence can't hold. */
+  points?: string[];
+  /** What they may want to ask next, in their words. Two at most. */
+  next?: string[];
+  told?: Tell[];
+};
+export type Reply = { calls: Call[] } | { answer: Final };
+export type SearchRequest = { query: string; lang: Lang };
+export type Source = { title: string; url: string; site: string; date?: string };
+export type Found = Source & { text: string };
+
+/* On the phone. */
+
+/** Something that can be shown. It holds its numbers, so an old answer still says what it said. */
+export type Card = { id: string } & (
+  | { is: 'look'; look: Look; drawn: Drawn; /** What a total or a sum is made of. */ inside?: Drawn }
+  /** A budget, the goal, the bank, a bill: anything `core/ask.ts` answers. */
+  | { is: 'answer'; a: AskAnswer }
+  | { is: 'shops'; job: ShopJob; result: ShopResult }
+  | { is: 'web'; found: Source[] }
+  /** Something was done, or is ready for one tap. */
+  | { is: 'done'; line: string; undo?: string; tap?: Tap }
+);
+/** The last step is always theirs: a message to send, a page to open, or a date for the calendar. */
+export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; label: string } | { do: 'remind'; title: string; on: string };
+
+export type Turn = {
+  id: string;
+  /** The app's own time when it was asked, which in the sample month isn't today. */
+  at: string;
+  /** Empty when she began. */
+  heard: string;
+  lang: Lang;
+  say: string;
+  /** Said by the phone's own voice, because it holds a balance. */
+  here?: true;
+  points?: string[];
+  next?: string[];
+  /** The one that leads first. */
+  cards: Card[];
+  by: 'phone' | 'ai';
+  from?: 'savvy';
+};
+export type Chat = { id: string; at: string; demo: boolean; turns: Turn[] };
+
+/** What a tool gives back: `text` for the model, `card` for the person. */
+export type Ran = { text: string; card?: Card };
+/** While it works, in the person's language: "Looking at Rapido". */
+export type Working = { tool: ToolName; line: string };
+/** Calls `show` for the first picture, and again as the answer grows. The last one is the whole turn. */
+export type Ask = (heard: string, on: { working(w: Working): void; show(t: Turn): void }, signal: AbortSignal) => Promise<Turn | undefined>;
+export type Sealed = Out<Request>;
