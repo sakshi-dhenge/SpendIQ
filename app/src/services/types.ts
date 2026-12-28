@@ -55,7 +55,8 @@ export interface Coach {
   /** Looks up prices and reports each shop as it answers. It only reads: nothing is ordered or put in a cart. */
   shop(ask: ShopAsk, lang: Lang, facts: ShopFacts, onEvent?: (e: ShopEvent) => void): Promise<ShopResult>;
   /** Speaks the line and resolves when playback ends. */
-  speak(text: string, lang: Lang): Promise<void>;
+  /** `here` keeps the words on the phone and uses its own voice, for a balance or a bill. */
+  speak(text: string, lang: Lang, here?: boolean): Promise<void>;
   hush(): void;
   /** `partial` means some pages couldn't be read, so the person should know spends may be missing. */
   readDocument(file: PickedFile, kind: DocumentKind, categories: CategoryHint[]): Promise<{ spends: Spend[]; partial: boolean }>;

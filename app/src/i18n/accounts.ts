@@ -43,6 +43,16 @@ const en = {
     give: (n: number, name: string) => `Put ${rupees(n)} towards ${name}`, gave: (n: number, name: string) => `${rupees(n)} is for ${name} now`,
     gift: 'Free money', goal: 'Choose something to save for',
   },
+  /** Answers to "how much is in my bank?" */
+  said: {
+    told: (bank: string, when: string) => (bank ? `${bank} said so on ${when}.` : `You told me on ${when}.`),
+    worked: (bank: string, when: string) => `Counted from what ${bank || 'you'} said on ${when}, less what you paid since.`,
+    due: (n: number, when: string) => `${rupees(n)} of it is due on ${when}.`, noBill: 'No bill is waiting to be paid.',
+    noCard: 'I haven’t seen a card', noCardText: 'It appears here once your bank writes about one.',
+    noBalance: 'I don’t know your balance yet', noBalanceText: 'Your bank hasn’t sent one. Add it once, and I’ll keep count.',
+    kept: (goal?: string) => `After your card, what renews, your budgets${goal ? ` and ${goal}` : ''} are kept aside.`,
+    open: 'Add it',
+  },
   nudge: { title: (n: number, when: string) => `Card bill of ${rupees(n)}, due ${when}`, body: 'Pay all of it and no interest is added.' },
 };
 export type AccountCopy = typeof en;
@@ -78,6 +88,15 @@ const hi: AccountCopy = {
     give: (n, name) => `${rupees(n)} ${name} में डालें`, gave: (n, name) => `${rupees(n)} अब ${name} के लिए हैं`,
     gift: 'बचे हुए पैसे', goal: 'किसी चीज़ के लिए बचाना शुरू करें',
   },
+  said: {
+    told: (bank, when) => (bank ? `${bank} ने ${when} को बताया था।` : `आपने ${when} को बताया था।`),
+    worked: (bank, when) => `${bank || 'आप'} ने ${when} को जो बताया, उसमें से बाद के पेमेंट घटाकर।`,
+    due: (n, when) => `${when} तक इसमें से ${rupees(n)} भरने हैं।`, noBill: 'भरने के लिए कोई बिल नहीं है।',
+    noCard: 'अभी कोई कार्ड नहीं दिखा', noCardText: 'बैंक कार्ड के बारे में लिखेगा, तो यहाँ दिखेगा।',
+    noBalance: 'बैलेंस अभी पता नहीं', noBalanceText: 'बैंक ने अभी नहीं भेजा है। एक बार लिख दें, आगे हिसाब ऐप रखेगा।',
+    kept: (goal) => `कार्ड, कटने वाले पेमेंट${goal ? `, बजट और ${goal}` : ' और बजट'} के पैसे अलग रखने के बाद।`,
+    open: 'लिखें',
+  },
   nudge: { title: (n, when) => `कार्ड का बिल ${rupees(n)}, ${when} तक`, body: 'पूरा भरें, तो ब्याज नहीं लगेगा।' },
 };
 
@@ -111,6 +130,15 @@ const mrCopy: AccountCopy = {
     cut: 'एका बजेटवर जरा थांबणं हा सगळ्यात सोपा मार्ग आहे.',
     give: (n, name) => `${rupees(n)} ${mr(name, 'साठी')} ठेवा`, gave: (n, name) => `${rupees(n)} आता ${mr(name, 'साठी')} आहेत`,
     gift: 'उरलेले पैसे', goal: 'कशासाठी तरी बचत सुरू करा',
+  },
+  said: {
+    told: (bank, when) => (bank ? `${bank} ने ${mr(when, 'ला')} सांगितलं होतं.` : `तुम्ही ${mr(when, 'ला')} सांगितलं होतं.`),
+    worked: (bank, when) => `${bank || 'तुम्ही'} ${bank ? 'ने ' : ''}${mr(when, 'ला')} जे सांगितलं, त्यातून नंतरची पेमेंट वजा करून.`,
+    due: (n, when) => `${mr(when, 'पर्यंत')} त्यातले ${rupees(n)} भरायचे आहेत.`, noBill: 'भरायचं कोणतंही बिल नाही.',
+    noCard: 'अजून कार्ड दिसलं नाही', noCardText: 'बँकेने कार्डबद्दल लिहिलं की इथे दिसेल.',
+    noBalance: 'बॅलन्स अजून माहीत नाही', noBalanceText: 'बँकेने अजून पाठवलेला नाही. एकदा लिहा, पुढचा हिशोब ॲप ठेवेल.',
+    kept: (goal) => `कार्ड, कापली जाणारी पेमेंट${goal ? `, बजेट आणि ${goal}` : ' आणि बजेट'} यांचे पैसे वेगळे ठेवल्यावर.`,
+    open: 'लिहा',
   },
   nudge: { title: (n, when) => `कार्डचं बिल ${rupees(n)}, ${mr(when, 'पर्यंत')}`, body: 'पूर्ण भरलं तर व्याज लागत नाही.' },
 };

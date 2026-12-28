@@ -139,7 +139,7 @@ export function useTalk(ideas: string[], roomier?: (h: Heard) => void) {
     }
     if (undos.length) setDone({ undo: () => undos.reverse().forEach((u) => u()) });
     const aloud = (x: AskAnswer) => [x.after ? `${x.headline} ${x.after}.` : x.headline, x.text, ...(x.lines ?? [])].filter(Boolean).join(' ');
-    void coach.speak([next, ...rest].map(aloud).join(' '), speaks);
+    void coach.speak([next, ...rest].map(aloud).join(' '), speaks, [next, ...rest].some((x) => x.here));
   };
   const ask = async (said: Said) => {
     if (said.kind === 'text' && !said.text.trim()) return;

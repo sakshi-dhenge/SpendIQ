@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { routeQuestion, routesOffline, settle } from '../services/route.ts';
 import { answer, type AskRoute } from './ask.ts';
 import { monthState } from './money.ts';
-import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends } from './seed.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedSkips, seedSpends, seedTold } from './seed.ts';
 import type { Spend } from './types.ts';
 import { matching } from './things.ts';
 import { pastIn } from './when.ts';
@@ -11,6 +11,7 @@ import { apartOf, spentWhere, splitOf, topPlaces } from './where.ts';
 
 const NOW = new Date(DEMO_NOW);
 const ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, goal: seedGoal };
+const held = { ...ledger, told: seedTold };
 const hear = (said: string, last?: AskRoute) => settle(routeQuestion(said, seedCategories), said, last, NOW, seedCategories);
 const reply = (said: string, last?: AskRoute) => answer(hear(said, last) as Exclude<AskRoute, { kind: 'shop' }>, ledger, NOW);
 
@@ -137,4 +138,15 @@ test('Ask uses the same month as the four kept-apart rows, even with no connecti
   assert.equal(reply('How much did I invest last month?').headline, '₹0');
   assert.equal(reply('How much did I spend this month?').headline, '₹14,260');
   assert.notEqual(hear('How much should I invest?').kind, 'spent');
+});
+
+test('the bank, the card and what can be saved are answered as on Home, in three languages', () => {
+  const ask = (said: string) => { const a = answer(hear(said) as Exclude<AskRoute, { kind: 'shop' }>, held, NOW); return [a.headline, a.after, a.here]; };
+  for (const said of ['How much is in my bank?', 'What is my balance?', 'mere account mein kitna hai', 'bank balance kitna hai', 'मेरे खाते में कितने पैसे हैं?', 'बँकेत किती पैसे आहेत?']) assert.deepEqual(ask(said), ['₹32,730', 'in the bank', true], said);
+  for (const said of ['How much is my credit card bill?', 'What do I owe on my card?', 'card ka bill kitna hai', 'क्रेडिट कार्ड का बिल कितना है?', 'कार्डचं बिल किती आहे?']) assert.deepEqual(ask(said), ['₹8,460', 'on your card', true], said);
+  for (const said of ['How much can I save this month?', 'kitna bacha sakta hoon', 'मैं कितना बचा सकता हूँ?', 'मी किती वाचवू शकतो?']) assert.deepEqual(ask(said), ['₹10,531', 'free to save', true], said);
+  // A question about spending, a budget or a plan is still that.
+  assert.deepEqual(['How much did I spend on Swiggy with my card?', 'How much is left for food?', 'How can I save more?', 'How much did I save?', 'How much is left this month?'].map((x) => hear(x).kind), ['spent', 'category_left', 'talk', 'saved', 'left']);
+  const none = answer({ kind: 'money', of: 'bank' }, { ...held, told: [] }, NOW);
+  assert.deepEqual([none.open, none.here], ['/money?of=bank', undefined]);
 });

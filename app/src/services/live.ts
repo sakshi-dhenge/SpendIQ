@@ -119,8 +119,9 @@ export function liveCoach(url: string, token?: string): Coach {
       }
     },
     hush,
-    async speak(text, lang) {
+    async speak(text, lang, here) {
       hush();
+      if (here) return phoneVoice.speak(text, lang);
       const mine = turn;
       const parts = inTwo(text).map((part, i) => ({ part, mp3: voice(part, lang, i ? REST_MS : VOICE_MS) }));
       for (const { part, mp3 } of parts) {

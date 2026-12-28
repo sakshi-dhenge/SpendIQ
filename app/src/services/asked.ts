@@ -8,6 +8,18 @@ import type { CategoryHint } from './types.ts';
 /** What the phone reads in a question by itself, whichever route the server or the offline reader picked for it. */
 
 export const LEFT = /\bleft\b|\bremaining\b|\bbalance\b|\bbach(a|e|i|ta|te|ega|enge)?\b|\bbaa?ki\b|\bbaaki\b|\bur(la|le|li|lay)\b|बच(ा|े|ी|ता|ते|ेगा|ेंगे)?(?=[\s?।.,]|$)|उर(ल|त)|शिल्लक|बाकी|बैलेंस|बॅलन्स/;
+/** The three facts at the top of Home, asked aloud. */
+const BANK = /\b(bank|account|khat[ae])\b|बैंक|बँक|खात[ाेय]|अकाउंट/;
+const BALANCE = /\bbalance\b|बैलेंस|बॅलन्स/;
+const CARD = /\b(credit )?card\b|कार्ड/;
+const OWED = /\b(bill|dues?|owe|owed|outstanding|limit)\b|बिल|बकाया|थकबाकी/;
+const CAN_SAVE = /\bhow much (can|could|should) (i|we) (save|put away)\b|\bfree to save\b|\bkitn\w* (paisa |paise )?bacha? (sakt|pa)|कितन\S* (पैसे |पैसा )?बचा (सकत|पा)|किती (पैसे )?वाचव(ू|ता)/;
+function heldIn(t: string): 'bank' | 'card' | 'free' | undefined {
+  if (CAN_SAVE.test(t)) return 'free';
+  if (GONE.test(t.replace(/\bpay\b/g, ' ')) && !OWED.test(t)) return undefined;
+  if (CARD.test(t) && (OWED.test(t) || HOW_MUCH.test(t))) return 'card';
+  return BALANCE.test(t) || (BANK.test(t) && (HOW_MUCH.test(t) || LEFT.test(t))) ? 'bank' : undefined;
+}
 const SAVED = /\bsaved\b|\bdid i save\b|\bbach(ay|aa|ae)\w*|बचाय|बचाए|वाचव(ल|ू)|\bvachav/;
 const GONE = /\b(spent|spend|spending|paid|pay|bought|buy|gave|give|cost|went|gone)\b|\bkharch\w*|\b(gay[aei]|gaye|ud[ai]\w*|lag[ae]|laga|diy[ae]|diye|kiy[ae]|hu[ae]|aa?y[ai])\b|खर्च|(आय|आल|गय|गए|उड़|उड|लग|दिय|दिए|गेल|लागल|दिल|झाल)[\u0900-\u097f]*/;
 const HOW_MUCH = /\bhow much\b|\bhow many\b|\bwhat (did|have) (i|we)\b|\bwhat('s| is| was) my\b|\bkitn\w*|\bkiti\b|कितन|किती|\bkharcha?\b|खर्च|\bspent\b|\bspend(ing)?\b/;
@@ -112,6 +124,8 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   if (TELL_ME.test(t)) return { kind: 'unknown' };
   const budget = budgetIn(past.rest, cats);
   if (BIGGEST.test(t)) return { kind: 'biggest', ...when(past), ...(budget && { categoryId: budget }) };
+  const held = amount || budget ? undefined : heldIn(t);
+  if (held) return { kind: 'money', of: held };
   if (talk) return { kind: 'talk', about: talk };
   // A price makes it something to plan, which the route already says.
   if (amount && route.kind !== 'spent') return route.kind === 'unknown' && GOING.test(t) ? { kind: 'plan', amount, ...thing(past.rest, cats) } : undefined;

@@ -3,7 +3,10 @@ import { homeCopy } from '../i18n/home.ts';
 import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { guessed } from './budgets.ts';
-import type { Category, Goal, Lang, Profile, Skip, Spend } from './types.ts';
+import type { Category, Goal, Lang, Profile, Skip, Spend, Told } from './types.ts';
+import { accountCopy } from '../i18n/accounts.ts';
+import { bankOf } from './banks.ts';
+import { moneyNow } from './moneyNow.ts';
 import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './format.ts';
 import type { Watch } from './jobs.ts';
@@ -32,6 +35,8 @@ export type AskRoute =
   | { kind: 'biggest'; period: Period; span?: Span; categoryId?: string }
   | { kind: 'left' }
   | { kind: 'saved' }
+  /** What is in the bank, what the card is owed, and what can be put away. */
+  | { kind: 'money'; of: 'bank' | 'card' | 'free' }
   | { kind: 'talk'; about: 'hi' | 'thanks' | 'who' | 'joke' | 'okay' | 'save' }
   /** Something to buy without a price, so that is asked. */
   | { kind: 'price'; item: string; categoryId?: string }
@@ -55,12 +60,14 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   does?: { about: string; steps: Step[] };
   hush?: string;
   /** The page where they can do something about it. */
-  open?: '/repeats' | '/where';
+  open?: '/repeats' | '/where' | '/money?of=bank';
+  /** Said by the phone's own voice, so it is never sent to be read aloud. */
+  here?: true;
   /** One line for each thing, when the answer is a list. */
   lines?: string[];
 };
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean; told?: Told[]; goalElsewhere?: boolean };
 
 /** From the first moment of a period to the first moment after it. Weeks start on Monday. */
 function range(p: Period, span: Span | undefined, now: Date): [Date, Date] {
@@ -198,6 +205,20 @@ function tightest(l: Ledger, now: Date, lang: Lang): string {
   return first.s.left > 0 ? say.tight(first.w, first.s.left, till) : first.s.left ? say.overOne(first.w, -first.s.left) : say.usedUp(first.w);
 }
 
+/** The same numbers as Home, and where they come from. */
+function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: Lang): AskAnswer {
+  const { sheet, said: say } = accountCopy[lang];
+  const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
+  if (of === 'card') return a.cards.length
+    ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : say.noBill }
+    : { ...PLAIN, headline: say.noCard, text: say.noCardText };
+  if (!f || a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: say.noBalanceText, open: '/money?of=bank' };
+  if (of === 'free') return { ...PLAIN, here: true, headline: rupees(Math.abs(f.free)), after: f.free < 0 ? sheet.short : sheet.free, tone: f.free < 0 ? 'low' : 'saved', text: f.free < 0 ? sheet.cut : say.kept(hasGoal(l.goal) && f.goal ? l.goal.name : undefined) };
+  const b = a.banks[0];
+  return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
+}
+
 /** Answers from the ledger as it is. A `log` is answered after its row was added. */
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
@@ -270,6 +291,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   }
   if (route.kind === 'spent') return spentAnswer(route, l, now, lang);
   if (route.kind === 'biggest') return biggestAnswer(route, l, now, lang);
+  if (route.kind === 'money') return moneyAnswer(route.of, l, now, lang);
   if (route.kind === 'saved') return savedAnswer(l, now, lang);
   if (route.kind === 'talk') return talkAnswer(route.about, l, now, lang);
   // Asked about today, the honest answer is still what the month has left, and which budget to be careful with.

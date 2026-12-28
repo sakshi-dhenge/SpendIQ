@@ -24,7 +24,7 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 - Spending added from bank and UPI messages, the bank's emails, bank statements, UPI Lite screenshots and receipts
 - Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day. Home says the month in one sentence and plays it when it opens, a finger takes it back to any day, and holding a budget shows its month alone. Tapping a payment opens it, to move it to another budget or split it with friends
 - Where the money went: food apps, online shops, local shops, cabs and the places in each. It reads names the way banks squash them, so "Zomatocybs" is Zomato and "BUNDL TECHNOLOGIES" is Swiggy. What the rules can't tell, Sarvam sorts by name, and one tap from you corrects it for good. Ask "Swiggy pe kitna gaya?" and it answers for Swiggy alone
-- A voice coach in Hindi, English and Marathi
+- A voice coach in Hindi, English and Marathi. Ask what is in your bank, what the card is owed or how much you can save, and it answers with the same numbers as Home
 - Repeat charges, with a word the day before one leaves and the way to cancel it
 - A shopping helper that compares a basket with delivery fees counted, watches a price until it fits your month, and knows when milk is due. Prices are samples until a price service is connected, and it never orders or fills a cart
 - "What I know about you": everything it has learned, with where it came from, to change or remove
@@ -32,8 +32,8 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 ## Privacy
 
 - Bank messages are read only in our own Android build, only after you allow it, and only on the phone. Messages from phone numbers and one-time passwords are ignored. The shop, amount, date, payment reference, what was bought, and the last balance and card bill are kept, never the text. When neither the rules nor you have placed a shop, only its name goes to Sarvam to be sorted, never an amount or a date, and names that look like a person's are held back. The APK we share can't read messages at all.
-- Bank emails are read only after you choose a Gmail account, and only on the phone, straight from Google. The app asks Gmail for mail from known banks, and uses an email only when Google's own check says the bank sent it. It keeps the amount, place, date, reference, balance and card bill, never the email. Nothing read from email goes to a server or to AI. The page counts every email it opened, and one tap stops it, ends the permission at Google, and removes what it added.
-- Budgets, balances and spending history stay on the phone, and Android does not copy them to a Google backup. What you say, type or upload is sent to Sarvam to be read, and so is each sentence it reads aloud, which can include an amount. A price search can carry your usual pack size or shoe size, and nothing else about you.
+- Bank emails are read only after you choose a Gmail account, and only on the phone, straight from Google. The app asks Gmail for mail from known banks, and uses an email only when Google's own check says the bank sent it. It keeps the amount, place, date, reference, balance and card bill, never the email. No email goes to a server or to AI, and a shop's name learnt only from an email isn't sent to be sorted either. The page counts every email it opened, and one tap stops it, ends the permission at Google, and removes what it added.
+- Budgets, balances and spending history stay on the phone, and Android does not copy them to a Google backup. What you say, type or upload is sent to Sarvam to be read, and so is each sentence it reads aloud, which can include an amount. Your bank balance, card bill and what is free to save are the exception: the phone reads those aloud with its own voice. A price search can carry your usual pack size or shoe size, and nothing else about you.
 - The demo uses made-up data, and transfers to goals are simulated.
 
 ## Run it
@@ -100,6 +100,8 @@ From 1 January 2027 banks need not text payments of ₹500 or less, but they mus
 1. In a Google Cloud project, turn on the Gmail API. It is free and needs no card.
 2. In Google Auth Platform, choose External and Testing, add your Gmail address as a test user, and add the scope `gmail.readonly`.
 3. Create an Android client with the package `com.spendiq.app` and the SHA-1 of the key that signs your build. There is no key or secret to put in the app.
+
+If you pick an account and Google never asks for permission, the page shows Google's error number. `Google 10` means the package or SHA-1 in step 3 doesn't match your build.
 
 While the app is in testing, Google shows a warning first, and ends the permission after seven days.
 
