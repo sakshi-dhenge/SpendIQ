@@ -120,11 +120,14 @@ export function accountsNow(told: Told[], spends: Spend[], now: Date): AccountsN
   const main = latest(balances, 'balance')?.account;
   const banks = balances.map((b): BankNow => {
     const moves = told.filter((r) => r.account === b.account && r.at > b.at);
-    const spent = left.filter((s) => after(s.at, b.at) && (s.account ?? main) === b.account).map((s) => ({ amount: paidOf(s) - (s.refunded?.amount ?? 0) }));
+    // All that left. A refund comes back as its own message, so it is counted there.
+    const spent = left.filter((s) => after(s.at, b.at) && (s.account ?? main) === b.account).map((s) => ({ amount: paidOf(s) }));
     const moved = sum(moves.filter((r) => r.kind === 'in')) - sum(moves.filter((r) => r.kind === 'out' || r.kind === 'bill paid')) - sum(spent);
     return { account: b.account, amount: b.amount + moved, at: b.at, worked: moved !== 0 };
   }).sort((a, b) => b.at.localeCompare(a.at));
   const cardNames = [...new Set([...told.filter((r) => isCard(r.account)).map((r) => r.account), ...left.flatMap((s) => (s.account && isCard(s.account) && dayKey(new Date(s.at)).slice(0, 7) === today.slice(0, 7) ? [s.account] : []))])];
+  /** One payment from the bank settles one bill, even when two cards ask for the same sum. */
+  const used = new Set<Told>();
   const cards = cardNames.map((account): CardNow => {
     const rows = told.filter((r) => r.account === account);
     const bill = latest(rows, 'bill');
@@ -133,7 +136,9 @@ export function accountsNow(told: Told[], spends: Spend[], now: Date): AccountsN
     const since = sum(left.filter((s) => s.account === account && after(s.at, start)).map((s) => ({ amount: paidOf(s) - (s.refunded?.amount ?? 0) })));
     const byCard = sum(rows.filter((r) => r.kind === 'paid' && r.at > start));
     // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
-    const byBank = bill && told.some((r) => r.kind === 'bill paid' && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1) ? bill.amount : 0;
+    const from = bill && told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1);
+    if (from) used.add(from);
+    const byBank = from ? bill.amount : 0;
     const paid = Math.max(byCard, byBank);
     const old = !!bill?.due && Date.parse(today) - Date.parse(bill.due) > FORGET_BILL * DAY;
     const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;

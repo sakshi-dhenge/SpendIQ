@@ -86,6 +86,15 @@ test('a card bill is settled by the card’s own message, or by the bank paying 
   assert.equal(accountsNow([...T, { ...card, amount: 2000 }], [], now).next?.left, 4000);
 });
 
+test('one payment from the bank settles one of two equal bills, and a refund comes back once', () => {
+  const second: Told = { kind: 'bill', account: 'HDFC 11', at: '2026-12-18T09:00:00', amount: 6000, due: '2027-01-07' };
+  const bank: Told = { kind: 'bill paid', account: 'IDFC First', at: '2026-12-22T09:59:00', amount: 6000 };
+  assert.equal(accountsNow([...T, second, bank], [], now).onCards, 6000);
+  const back: Told = { kind: 'in', account: 'IDFC First', at: '2026-12-24T10:00:00', amount: 500 };
+  const returned = pay(0, '2026-12-22T10:00:00', 'IDFC First', { shared: { paid: 500, people: 1 }, refunded: { amount: 500, ids: ['a'] } });
+  assert.equal(accountsNow([...T, back], [returned], now).inBank, 20_000);
+});
+
 test('reading a message again changes nothing, and a newer number replaces the older one', () => {
   const once = remember([], T);
   assert.deepEqual(remember(once, T), once);
