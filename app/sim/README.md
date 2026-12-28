@@ -20,6 +20,13 @@ their own floors, and the others are under `more`. When the app gets better, rai
 
 Other days bring other faults, so a run with `SEED` can fail where the usual one passes. That is what it is for: read what broke.
 
+Two more commands talk to Savvy as these people. They need the server running, with a key or with the stand-in:
+
+    npm run talk             # conversations with an answer we know, such as "split that with 3 friends"
+    npm run judge            # new questions, scored by a second model on five marks
+
+`samples.json` holds five of them after their quarter, so that these two and the story's tests have the same months.
+
 ## Who is in it
 
 | In `people.ts` | In `more.ts` |

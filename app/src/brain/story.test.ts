@@ -9,7 +9,7 @@ import type { Ledger } from './now.ts';
 import { lineHolds, storyOf } from './story.ts';
 
 // Five invented people, each with three months of payments.
-const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../public/dev/people.json', import.meta.url), 'utf8'));
+const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../sim/samples.json', import.meta.url), 'utf8'));
 const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 const amounts = (line: string) => [...line.matchAll(/₹([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
 

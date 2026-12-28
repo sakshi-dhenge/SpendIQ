@@ -15,7 +15,7 @@ const { accountsNow } = await import('../src/core/accounts.ts');
 const { coverFor, dayKey } = await import('../src/core/money.ts');
 const { costlyDay } = await import('../src/core/heat.ts');
 const { placesCopy } = await import('../src/i18n/places.ts');
-const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync('public/dev/people.json', 'utf8'));
+const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync('sim/samples.json', 'utf8'));
 
 for (const person of people) test(person.who, async () => {
   const s = JSON.parse(person.saved.spendiq).state;

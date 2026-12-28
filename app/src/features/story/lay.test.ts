@@ -7,7 +7,7 @@ import { MOST, wide } from '../../core/marks.ts';
 import type { Lang } from '../../core/types.ts';
 import { lay } from './lay.ts';
 
-const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../../public/dev/people.json', import.meta.url), 'utf8'));
+const people: { who: string; saved: { spendiq: string } }[] = JSON.parse(readFileSync(new URL('../../../sim/samples.json', import.meta.url), 'utf8'));
 const TEXT = 14;
 
 test('on a small phone and a usual one, no bar is cut, no name is short of room, and nothing leaves the page', () => {

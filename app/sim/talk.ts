@@ -152,7 +152,7 @@ async function main() {
   const start = Date.now();
   const keys = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(cases);
   if (keys.some(k => !Object.hasOwn(cases, k))) throw new Error('Choose from ' + Object.keys(cases).join(', '));
-  const people: Person[] = JSON.parse(readFileSync('public/dev/people.json', 'utf8'));
+  const people: Person[] = JSON.parse(readFileSync('sim/samples.json', 'utf8'));
   const { mode } = await (await fetch(url + '/health', { signal: AbortSignal.timeout(5000) })).json() as { mode: string };
   if (!['stand-in', 'live'].includes(mode)) throw new Error('Expected a stand-in or live server');
   const queue = keys.slice();

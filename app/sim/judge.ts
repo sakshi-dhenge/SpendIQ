@@ -83,7 +83,7 @@ async function mark(key: string, told: Told[]): Promise<Marks[]> {
 
 async function main() {
   const keys = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(talks);
-  const people: Person[] = JSON.parse(readFileSync('public/dev/people.json', 'utf8'));
+  const people: Person[] = JSON.parse(readFileSync('sim/samples.json', 'utf8'));
   const queue = [...keys];
   const done = new Map<string, { told: Told[]; marks: Marks[] }>();
   const lane = async () => {
