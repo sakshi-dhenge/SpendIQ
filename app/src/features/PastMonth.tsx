@@ -18,6 +18,7 @@ import { c, PAD } from '../ui/tokens.ts';
 import { Total } from '../ui/Total.tsx';
 import { BudgetTiles } from './Budgets.tsx';
 import { MonthBars, monthNote } from './Months.tsx';
+import { PastStory } from './story/Row.tsx';
 
 /** Home for a month that is over. Nothing in it can still be changed, so it asks for nothing: what went, how it compares, and what stood out. */
 export function PastMonth({ back, months, width, onPick }: { back: number; months: MonthSum[]; width: number; onPick: (back: number) => void }) {
@@ -50,6 +51,7 @@ export function PastMonth({ back, months, width, onPick }: { back: number; month
       <OnPage style={{ paddingBottom: 4 }}>
         <Total value={month.spent} label={month.from ? where.spentIn(name) : say.none(name)} note={monthNote(months, back, lang)} />
       </OnPage>
+      <PastStory back={back} />
       <Card><MonthBars months={months} back={back} onPick={onPick} /></Card>
       {month.from ? (
         <Panel style={{ paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' }}>

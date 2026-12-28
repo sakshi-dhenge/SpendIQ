@@ -204,7 +204,7 @@ export default function Shop() {
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
-          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" onClose={() => setOpen(false)} onLeaveApp={leave} /></View>
+          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" shop={{ kind: 'food_app' }} onClose={() => setOpen(false)} onLeaveApp={leave} /></View>
         </Animated.View>
       ) : null}
     </View>

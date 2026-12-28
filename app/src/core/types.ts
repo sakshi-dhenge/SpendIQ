@@ -48,9 +48,9 @@ export type Spend = {
   place?: { name: string; kind: Kind; by: 'ai' | 'you' };
 };
 
-/** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. */
+/** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. `name` says which card it is and has no number. */
 export type Told = {
-  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign';
+  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign' | 'name';
   /** As in `Spend.account`. Empty when the person typed a balance before any bank was known. */
   account: string;
   at: string;
@@ -58,6 +58,8 @@ export type Told = {
   /** For a bill: the day it is due, and the least that may be paid. */
   due?: string;
   least?: number;
+  /** For a name: the card's id in `core/cards.ts`. */
+  card?: string;
   /** Told in an email. The same thing told in a text is kept instead. */
   via?: 'mail';
 };

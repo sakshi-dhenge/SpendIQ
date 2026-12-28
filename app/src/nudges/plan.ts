@@ -1,5 +1,6 @@
 import { cantWait, insightsOf } from '../brain/insights/index.ts';
 import { habitsOn, leavingTomorrow, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
+import { storyOf } from '../brain/story.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { fits, pricesOf, spareFor } from '../core/jobs.ts';
@@ -11,6 +12,7 @@ import { insightWords } from '../i18n/insights.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { productName } from '../i18n/shopping.ts';
+import { storyCopy } from '../i18n/story.ts';
 import { categoryWords } from '../i18n/words.ts';
 
 /**
@@ -126,6 +128,9 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const sweep = ten.getDate() <= 5 && hasGoal(l.goal) && !l.quiet?.includes('goal') ? card(ten, (k) => k.kind === 'sweep') : undefined;
   if (sweep) out.push({ rank: 0, ...nudge(`month-${sweep.id}`, ten, '/', t.month(monthName(addDays(ten, -ten.getDate()), lang), l.goal.name)) });
 
+  // The month that just ended is told once, on its first morning, and comes before anything else of ours that day.
+  if (ten.getDate() === 1 && storyOf(l, ten, 1, lang)) out.push({ rank: -1, ...nudge(`story-${dayKey(addDays(ten, -1)).slice(0, 7)}`, ten, '/story?back=1', storyCopy[lang].nudge(monthName(addDays(ten, -1), lang))) });
+
   // Late enough to be on the phone, early enough to stop tomorrow's charge.
   const four = at(day, 16);
   const asked = upcoming(l.spends, four).some((u) => u.inDays <= 1 && standing(u, l.choices) === 'asking');
@@ -133,6 +138,17 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const debit = next && mayStop(next, l.profile.rent) ? next : undefined;
   const charge = debit && `debit-${debit.merchant}-${dayKey(debit.on)}`;
   if (debit && charge) out.push({ rank: 1, ...nudge(charge, four, talkOf(charge), t.debit(debit.merchant, debit.amount)) });
+
+  // An unseen change can wait until evening. A familiar time of day alone can wait for Home.
+  const evening = at(day, 18);
+  if (l.found?.day === dayKey(day) && !l.found.seen && l.found.claim.shape !== 'cluster') {
+    const x = insightsOf(l, evening).find(x => x.kind === 'found');
+    if (x) {
+      const { title, note } = insightWords(x, lang);
+      const about = `costs-${x.id}-notice`;
+      out.push({ rank: 2, ...nudge(about, evening, talkOf(about), { title, body: note }) });
+    }
+  }
 
   // A budget comes up only just ahead of a habit of theirs.
   for (const { about, ahead } of habitsOn(l, at(day, 12))) {
@@ -149,7 +165,7 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   }
   return out;
 }
-const isOurs = (about: string) => /^(month|debit|budget)-/.test(about);
+const isOurs = (about: string) => /^(story-|month-|debit-|budget-|costs-found:)/.test(about);
 
 /** The coming notifications. `sent` is what the phone has already said. Most weeks have hardly any, and none is fine. */
 export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[] {

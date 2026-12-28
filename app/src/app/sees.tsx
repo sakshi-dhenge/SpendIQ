@@ -58,6 +58,7 @@ export default function Sees() {
           {goal ? <Row title={say.goal} note={say.goalNote(goal.name ?? '', goal.saved, goal.target)} /> : null}
           {list('knows', say.knows, say.knowsNote(knows.length), knows)}
           <Row title={say.found.title} note={say.found.note} />
+          <Row title={say.bank.title} note={say.bank.note} />
           <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
             <Raw json={JSON.stringify(sent.first)} />
           </Row>

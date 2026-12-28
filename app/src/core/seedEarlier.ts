@@ -1,3 +1,4 @@
+import { OTHER_SAMPLE_CARD, SAMPLE_BANK } from './seed.ts';
 import type { Spend } from './types.ts';
 
 /** The two months before the sample's December, also made up, so an earlier month has something to show. Two plans began in November. */
@@ -24,6 +25,6 @@ const day = (month: number, n: number, time: string) => `2026-${month}-${String(
 
 export const earlierSpends: Spend[] = [
   ...([[10, OCTOBER], [11, NOVEMBER]] as const).flatMap(([month, rows]) => rows.map(([d, merchant, categoryId, amount, time, item], i): Spend => (
-    { id: `demo-${month}-${i}`, at: day(month, d, time), merchant, categoryId, amount, source: 'sms', ...(item && { item }) }))),
+    { id: `demo-${month}-${i}`, at: day(month, d, time), merchant, categoryId, amount, source: 'sms', account: merchant === 'Croma' ? OTHER_SAMPLE_CARD : SAMPLE_BANK, ...(item && { item }) }))),
   ...REPEATS.map(([month, d, merchant, amount, item], i): Spend => ({ id: `demo-${month}-r${i}`, at: day(month, d, '08:00'), merchant, categoryId: 'other', amount, source: 'sms', ...(item && { item }) })),
 ];

@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { useDid, world } from '../state/did.ts';
+import { useAI } from '../state/ai.ts';
+import { useFound } from '../state/found.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
@@ -87,6 +89,8 @@ export function startNudges() {
   useRepeatChoices.subscribe((a, b) => { if (a.choices !== b.choices) replanSoon(); });
   useJobs.subscribe((a, b) => { if (a.watches !== b.watches) replanSoon(); });
   useTells.subscribe((a, b) => { if (a.tells !== b.tells) replanSoon(); });
+  useFound.subscribe((a, b) => { if (a.mine.choice !== b.mine.choice) replanSoon(); });
+  useAI.subscribe((a, b) => { if (a.on !== b.on) replanSoon(); });
   useDid.subscribe((a, b) => {
     if (a.quiet !== b.quiet || a.log !== b.log) return replanSoon();
     if (a.said !== b.said) {
