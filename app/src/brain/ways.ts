@@ -1,3 +1,4 @@
+import { cardWay, platformFees } from '../core/cards.ts';
 import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
 import { placeFor, type Kind } from '../core/merchants.ts';
@@ -15,7 +16,7 @@ import type { Ledger } from './now.ts';
 /** One change that would keep money every month, with the sum it keeps. */
 export type Way = {
   id: string;
-  kind: 'orders' | 'cabs' | 'twice' | 'plan';
+  kind: 'orders' | 'cabs' | 'twice' | 'plan' | 'card';
   /** Rupees a month. */
   saves: number;
   /** The month it was seen in. */
@@ -52,6 +53,8 @@ function mostPaid(l: Ledger, proof: string[], kind: Kind): string | undefined {
   return [...paid].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+const feesOf = (l: Ledger, w: Way, now: Date) => platformFees(orders.look(l, w.at).flatMap((x) => l.spends.filter((s) => x.proof.includes(s.id))), now);
+
 /** Every change that would keep money, the one that can't wait first and then the largest. */
 export function waysOf(l: Ledger, now: Date): Way[] {
   const last = asOf(1, now);
@@ -62,11 +65,18 @@ export function waysOf(l: Ledger, now: Date): Way[] {
   const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), go: x.go! }));
   const doubled = twice.look(l, now).map((x) => x.about);
   const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
+  const card = cardWay(l, now);
+  const cards: Way[] = card ? [{
+    id: `card:${card.card.id}`, kind: 'card', saves: card.saves, at: card.at, about: card.card.name, go: `/accounts?of=${encodeURIComponent(card.account)}`,
+    facts: { name: card.card.name, percent: card.rate.percent, missed: card.missed, ...(card.rate.where !== 'online' && { places: card.places.slice(0, 2).join('|') }) },
+  }] : [];
   const all: Way[] = [
     ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, about: next.merchant, charge: next, go: '/repeats' }] : []),
     ...plans,
-    ...habit(orders, (x) => x.saves!, 'food', 'food_app'),
-    ...habit(cabs, (x) => Number(x.facts.keeps), 'travel', 'cab'),
+    ...habit(orders, (x) => x.saves!, 'food', 'food_app').map((w) => { const fees = feesOf(l, w, now); return fees ? { ...w, facts: { ...w.facts, fees } } : w; }),
+    ...cards,
+    // One suggestion of this size is enough, and the card changes nothing about how they travel.
+    ...(card ? [] : habit(cabs, (x) => Number(x.facts.keeps), 'travel', 'cab')),
   ];
   return all.filter((w) => w.saves > 0 && !l.said?.[wayKey(w.id, now)] && ![w.id, w.kind, w.budget].some((x) => x && l.quiet?.includes(x)))
     .sort((a, b) => Number(isSoon(b)) - Number(isSoon(a)) || b.saves - a.saves);

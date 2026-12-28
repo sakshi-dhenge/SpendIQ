@@ -1,3 +1,4 @@
+import { cardNamed } from './cardNames.ts';
 import { accountIn, bankFrom, bankOf, byMail, isCard } from './banks.ts';
 import { arrivalFromMessage, clean, foreignPurchase, MONEY, paidAt, printedTime, paymentFromMessage, refIn, type Message } from './bankMessages.ts';
 import { dayKey } from './money.ts';
@@ -47,10 +48,14 @@ function dueIn(line: string): string | undefined {
 
 /** The numbers one message tells about an account or a card. The message itself is never kept. */
 export function toldBy(message: Message, parsed?: ReturnType<typeof paymentFromMessage> | null): Fact[] {
-  return numbersIn(message, parsed).map((t) => {
+  const facts = numbersIn(message, parsed).map((t): Fact => {
     const ref = movement(t) && refIn(message.text);
     return { ...t, ...(ref && { ref }), ...(byMail(message.from) && { via: 'mail' as const }) };
   });
+  // Only a message about their own card says which one it is. An advert or a code to type names cards too.
+  const account = facts.length || parsed?.spend.account ? accountIn(message.from, message.text) : undefined;
+  const card = account && / \d\d$/.test(account) ? cardNamed(account, message.text) : undefined;
+  return card ? [...facts, { kind: 'name', account: account!, at: paidAt('', message.at), amount: 0, card }] : facts;
 }
 
 function numbersIn(message: Message, parsed?: ReturnType<typeof paymentFromMessage> | null): Told[] {
@@ -141,7 +146,7 @@ export function remember(old: Told[], told: Told[]): Told[] {
   const accounts = [...new Set(all.map((r) => r.account))];
   const kept = accounts.flatMap((account) => {
     const rows = all.filter((r) => r.account === account);
-    const [balance, bill, limit] = [latest(rows, 'balance'), newestBill(rows), latest(rows, 'limit')];
+    const [balance, bill, limit, name] = [latest(rows, 'balance'), newestBill(rows), latest(rows, 'limit'), latest(rows, 'name')];
     const since = isCard(account) ? bill?.at : balance?.at;
     // A balance or bill may still be in a later batch of older mail.
     const recent = Date.parse(rows.at(-1)!.at) - 90 * DAY;
@@ -151,7 +156,7 @@ export function remember(old: Told[], told: Told[]): Told[] {
     // The bank's side of paying a card belongs to a bill, which can be older than the balance.
     const paidBills = isCard(account) ? [] : rows.filter((r) => r.kind === 'bill paid' && !moves.includes(r)).slice(-6);
     const foreign = rows.filter((r) => r.kind === 'foreign' && Date.parse(r.at) > recent);
-    return [balance, bill, limit, ...paidBills, ...moves, ...foreign].filter((r) => r !== undefined);
+    return [balance, bill, limit, name, ...paidBills, ...moves, ...foreign].filter((r) => r !== undefined);
   });
   // What the person typed stands in for a bank that hadn't said anything yet.
   const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance');

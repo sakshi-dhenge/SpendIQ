@@ -2,6 +2,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WATCHABLE } from '../core/apps.ts';
 import { guard } from '../guard';
 import { checkMessages } from '../guard/messages.ts';
 import { startGuardSync } from '../guard/sync.ts';
@@ -17,19 +18,19 @@ const stores = [useStore.persist];
 const close = () => void guard.closeMoment();
 const leaveApp = () => void guard.leaveApp();
 
-function Card({ categoryId, start }: { categoryId: string; start?: MomentStart }) {
+function Card({ categoryId, start, shop }: { categoryId: string; start?: MomentStart; shop?: string }) {
   const inset = useSafeAreaInsets();
   const { copy } = useCopy();
   return (
     <View style={{ flex: 1 }}>
       <Pressable accessibilityLabel={copy.close} onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: outside.veil }} />
-      <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} start={start} onClose={close} onLeaveApp={leaveApp} /></View>
+      <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} start={start} shop={shop ? { place: shop } : undefined} onClose={close} onLeaveApp={leaveApp} /></View>
     </View>
   );
 }
 
 /** Second React root, mounted by Android over the watched app when the budget at the top is tapped. */
-export function MomentRoot({ categoryId = 'food', buying, typing }: { pkg?: string; categoryId?: string; buying?: boolean; typing?: boolean }) {
+export function MomentRoot({ pkg, categoryId = 'food', buying, typing }: { pkg?: string; categoryId?: string; buying?: boolean; typing?: boolean }) {
   const fonts = useAppFonts();
   const { status, retry } = useSaved(stores);
   const ready = useStore((s) => s.ready);
@@ -40,7 +41,7 @@ export function MomentRoot({ categoryId = 'food', buying, typing }: { pkg?: stri
   if (status === 'failed' || !ready) return <ReadError retry={retry} close={close} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider><Card categoryId={categoryId} start={typing ? 'type' : buying ? 'buy' : undefined} /></SafeAreaProvider>
+      <SafeAreaProvider><Card categoryId={categoryId} shop={WATCHABLE.find((a) => a.pkg === pkg)?.name} start={typing ? 'type' : buying ? 'buy' : undefined} /></SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

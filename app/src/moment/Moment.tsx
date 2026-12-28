@@ -5,17 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { learn } from '../brain/traits.ts';
+import { cardFor } from '../core/cards.ts';
 import { clock, dayName, dueDate, monthName, rupees } from '../core/format.ts';
 import { stepLine } from '../core/ask.ts';
 import { dayKey, dayTotals, goalState, hasGoal, weigh } from '../core/money.ts';
 import { comesFirst } from '../core/moneyNow.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
 import { isWorthIt } from '../core/worth.ts';
+import type { Kind } from '../core/merchants.ts';
 import type { Intent } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { NoteLines, useNoteHere } from '../features/Note.tsx';
 import { usePinWidget } from '../guard/usePinWidget.ts';
 import { firstWords } from '../i18n/accounts.ts';
+import { cardsCopy, cardTitle } from '../i18n/cards.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { widgetCopy } from '../i18n/widget.ts';
@@ -23,6 +26,7 @@ import { categoryWords } from '../i18n/words.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
 import { useAbout } from '../state/about.ts';
+import { useCards } from '../state/cards.ts';
 import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
@@ -41,6 +45,8 @@ import { stripHeight, type StripMode } from './strip.ts';
 const PILL = { w: Platform.OS === 'web' ? 184 : 126, h: 38 };
 /** A habit is worth hearing now and then. Said every evening, it is only noise. */
 const HABIT_REST = 4 * 86_400_000;
+/** Less than this back isn't worth a line. */
+const LEAST_BACK = 10;
 /** Between the card's parts. */
 const GAP = 16;
 const SPRING = { damping: 41, stiffness: 420, mass: 1 };
@@ -63,8 +69,8 @@ const Note = ({ children }: { children: string }) => <T size="small" color={nigh
 /** Skips the first question when they have already chosen how to enter a purchase. */
 export type MomentStart = 'buy' | 'type';
 
-/** `onLeaveApp` takes them out of the shopping app underneath. Without one, the card was opened from inside SpendIQ. */
-export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }: { categoryId: string; onClose: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
+/** `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ. */
+export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
   const { categories, spends, skips, goal, profile, forgotten, demo, told, skip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
@@ -99,6 +105,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
   const stripY = useSharedValue(0);
   const stripShown = useRef(false);
   const t = useNow();
+  const picked = useCards((x) => x.picked);
   const book = useAbout((x) => x.book);
   /** Why they are saving, in their own words. Theirs say more here than any of ours. */
   const reason = book.facts.find((f) => f.key === 'goalWhy')?.value;
@@ -475,11 +482,16 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start }
         : makeRoom({ item: it.item, amount: it.amount, categoryId: cat.id, on: t }, { categories, spends: spends.filter((x) => x.id !== step.id), watches: [] }, t);
       const moves = room?.verdict === 'room' ? room.steps.filter((x) => x.do === 'move') : [];
       const lender = moves.length === 1 ? categories.find((x) => x.id === moves[0].from) : undefined;
+      // Only now, when it is decided. The bank is asked as it was before this purchase.
+      const card = shop && cardFor({ told, spends: spends.filter((x) => x.id !== step.id), choices: useRepeatChoices.getState().choices, cards: picked }, t, { ...shop, amount: it.amount });
       title = <Title>{also && moved ? moved : copy.enjoy}</Title>;
       strip = ticks(state.left, 0, true);
       below = (
         <>
-          <Note>{has}</Note>
+          <View style={{ gap: 4 }}>
+            <Note>{has}</Note>
+            {card && card.back! >= LEAST_BACK ? <Note>{cardsCopy[profile.lang].pay(cardTitle(card.name, card.digits), card.back!)}</Note> : null}
+          </View>
           {lender ? <NightButton kind="light" label={copy.coverFrom(moves[0].amount, nameIn(profile.lang, lender))} onPress={() => { setMoved(stepLine(moves[0], categories, profile.lang).title); andAlso(cat.id, moves); }} /> : null}
           {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, <NightButton flex={1.4} label={copy.done} kind={lender ? 'dark' : 'light'} onPress={leave} />)}
         </>

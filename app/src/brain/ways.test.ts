@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import { waysCopy, wayWords } from '../i18n/ways.ts';
 import { planNudges } from '../nudges/plan.ts';
@@ -17,9 +17,16 @@ test('what leaves tomorrow comes first, then what keeps most, and the sum is the
   assert.equal(waysTotal(ways), 1159);
   assert.deepEqual(ways.map((w) => wayWords(w, 'en-IN')), [
     { title: 'Stop Video streaming', why: 'Renews tomorrow. Only if you no longer use it.' },
-    { title: 'Two fewer food orders', why: '10 in December, about ₹270 each' },
+    { title: 'Two fewer food orders', why: '10 in December, ₹2,731. About ₹176 was platform fees.' },
     { title: 'Metro for two cab rides', why: '5 in December, about ₹220 each. Metro is about ₹60.' },
   ]);
+});
+
+test('the right card takes the place of the metro, and is told where it counts', () => {
+  const ways = waysOf({ ...l, told: seedTold }, NOW);
+  assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['orders', 540], ['card', 310]]);
+  assert.deepEqual(wayWords(ways[2], 'en-IN'), { title: 'Use SBI Cashback online', why: '₹6,251 went another way in December.' });
+  for (const lang of ['hi-IN', 'mr-IN'] as const) assert.doesNotMatch(Object.values(wayWords(ways[2], lang)).join(), /undefined|NaN/);
 });
 
 test('put aside is gone till the month ends, and silenced stays gone', () => {

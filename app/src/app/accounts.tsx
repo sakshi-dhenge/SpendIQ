@@ -3,12 +3,13 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { keptOf, leaving, LIMIT_GOOD, limitUsed, minimumAdds, paidFrom, type AccountsNow, type BankNow, type CardNow, type Leaving } from '../core/accounts.ts';
-import { bankOf } from '../core/banks.ts';
+import { bankOf, isCard } from '../core/banks.ts';
 import { longDate, rupees } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
 import { running } from '../core/repeats.ts';
 import type { Spend } from '../core/types.ts';
 import { whenTold } from '../features/Accounts.tsx';
+import { CardBack } from '../features/CardBack.tsx';
 import { Deck, type Account } from '../features/Deck.tsx';
 import { SpendRow } from '../features/SpendRow.tsx';
 import { useAccounts } from '../features/useAccounts.ts';
@@ -49,7 +50,7 @@ export default function AccountsPage() {
     ...a.quiet.map((name) => ({ name, credit: false, note: sheet.quiet })),
     ...cards.map((k) => ({ name: k.account, credit: true, amount: k.owed, note: say.owed })),
   ];
-  const [at, setAt] = useState(of === 'card' && cards.length ? banks.length : 0);
+  const [at, setAt] = useState(of === 'card' && cards.length ? banks.length : of && isCard(of) ? Math.max(0, all.findIndex((x) => x.name === of)) : 0);
   const now = all[Math.min(at, all.length - 1)];
   const card = cards.find((k) => k.account === now?.name);
   return (
@@ -126,7 +127,7 @@ function CardPart({ k, a }: { k: CardNow; a: AccountsNow }) {
   const lacks = bill && a.inBank !== undefined ? bill.left - a.inBank : undefined;
   const adds = bill && minimumAdds(bill);
   const used = limitUsed(k);
-  const share = used === undefined ? 0 : Math.max(1, Math.round(used * 100));
+  const share = !used ? 0 : Math.max(1, Math.round(used * 100));
   const high = used !== undefined && used > LIMIT_GOOD;
   return (
     <>
@@ -148,6 +149,7 @@ function CardPart({ k, a }: { k: CardNow; a: AccountsNow }) {
       ) : (
         <Panel><Row first icon={<Badge icon={k.billed ? 'check' : 'bills'} saved={k.billed} />} title={k.billed ? say.paid : say.noBill} note={k.billed ? say.paidNote : undefined} /></Panel>
       )}
+      <CardBack account={k.account} />
       {k.bought.length ? <Paid title={k.billed ? say.onNext : say.month} sum={k.bought.reduce((n, s) => n + keptOf(s), 0)} rows={k.bought} whole /> : null}
       {k.limit !== undefined ? (
         <Card style={{ gap: 8 }}>

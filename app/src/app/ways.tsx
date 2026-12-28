@@ -23,7 +23,7 @@ import { Total } from '../ui/Total.tsx';
 import { c } from '../ui/tokens.ts';
 import { Listed } from '../ui/Unfold.tsx';
 
-const ICON = { orders: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat' } as const;
+const ICON = { orders: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat', card: 'cash' } as const;
 /** Money to put right or put away once. It isn't in the monthly sum above it. */
 const ONCE = ['double', 'part_paid', 'fees', 'price_up', 'baskets', 'free'];
 
@@ -44,7 +44,7 @@ export default function Ways() {
   const days = hasGoal(s.goal) ? Math.floor(daysCloser(total, s.goal)) : 0;
   return (
     <Screen title={say.title} back>
-      {first ? <OnPage><Total value={total} label={say.keep} color={c.saved} note={days ? say.sooner(s.goal.name, days) : undefined} /></OnPage> : <Panel><Row first icon="tab_goal" title={say.none.title} note={say.none.note} /></Panel>}
+      {first ? <OnPage><Total value={total} label={say.keep} note={days ? say.sooner(s.goal.name, days) : undefined} /></OnPage> : <Panel><Row first icon="tab_goal" title={say.none.title} note={say.none.note} /></Panel>}
       {first ? <First key={first.id} w={first} now={now} /> : null}
       {rest.length ? <Section label={say.then}><Listed items={rest.map((w, i) => ({ key: w.id, node: <Then w={w} now={now} first={!i} open={open === w.id} onOpen={() => setOpen(open === w.id ? undefined : w.id)} /> }))} /></Section> : null}
       {once.length ? <Section label={say.also}>{once.map((x, i) => { const { title, note } = insightWords(x, lang); return <Row key={x.id} first={!i} icon={INSIGHT_ICON[x.kind]} title={title} note={note} onPress={() => router.push(x.go as Href)} />; })}</Section> : null}
@@ -69,7 +69,7 @@ function useAnswers(w: Way, now: Date): Choice[] {
     const words = categoryWords(lang, k);
     return [later, { label: say.lower(words, w.saves), onPress: () => put(say.lowered(words, k.limit - w.saves), andBack(useStore, () => s.resize(k.id, -w.saves))) }];
   }
-  return [later, { label: w.kind === 'twice' ? say.plans : say.see, onPress: () => router.push(w.go as Href) }];
+  return [later, { label: w.kind === 'twice' ? say.plans : w.kind === 'card' ? say.theCard : say.see, onPress: () => router.push(w.go as Href) }];
 }
 
 type One = { w: Way; now: Date };
