@@ -45,6 +45,13 @@ seven tools and badly among thirty.
   pays, orders or sends.
 - **An answer keeps its numbers.** A chat shows what was said that day, with its date. Asking again gives today's.
 
+## When nobody answers
+
+The phone reads every question first, so it has an answer of its own for most of what people ask: `plainly` in `hints.ts` for what a
+question clearly wants, and `nearest` for the closest thing it has. With the AI on, what it found goes along as a first step, so most questions
+take one round. With no network, or when Sarvam is slow, it is the answer. A sentence with amounts of its own never gets a nearest answer,
+and a question about what something means gets an honest no.
+
 ## When nobody asked
 
 What is worth noticing is decided on the phone, by `brain/`, without a model. A tapped notification or a row of "Good to know" opens the

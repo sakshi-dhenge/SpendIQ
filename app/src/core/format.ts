@@ -34,6 +34,8 @@ export const DAYS_SHORT: Record<Lang, readonly string[]> = {
   'mr-IN': ['रवि', 'सोम', 'मंगळ', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
 };
 
+/** A share of a bill to the paisa, so that four shares make up the bill. */
+export const exactly = (n: number) => (Math.abs(n - Math.round(n)) < 0.005 ? rupees(n) : `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 export const monthName = (d: Date, lang: Lang) => MONTHS[lang][d.getMonth()];
 export const monthShort = (d: Date, lang: Lang) => MONTHS_SHORT[lang][d.getMonth()];
 export const shortDate = (d: Date, lang: Lang) => `${d.getDate()} ${MONTHS_SHORT[lang][d.getMonth()]}`;

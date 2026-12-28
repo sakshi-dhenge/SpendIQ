@@ -8,6 +8,7 @@ import type { Lang } from '../../core/types.ts';
 import { partName } from '../../i18n/screen.ts';
 import { draw, type Look, type Money, type Screen } from '../../core/screen.ts';
 import { offlineJob } from '../../core/shopJob.ts';
+import { saidPrices } from '../../services/parse.ts';
 import type { Made, ToolCtx, World } from './context.ts';
 import { doTool } from './tools/do.ts';
 import { drawnFor, lookCard, type LookArgs } from './tools/look.ts';
@@ -93,4 +94,15 @@ export function excludedPayee(heard: string, last?: Screen): Look | undefined {
   if (!prior || !('of' in prior) || !prior.of || prior.of.without?.length !== 1) return;
   const { without, ...of } = prior.of;
   return { as: 'list', of: { ...of, names: without }, order: 'latest' };
+}
+
+/** "That 21,000 was rent. Without rent?": the payment they point at by its amount, taken out of what is on the screen. */
+export function withoutAmount(heard: string, last: Screen | undefined, l: World, now: Date): Look | undefined {
+  if (!/\bwithout\b|\bexcept\b|\bexclud\w*|\bleav\w+ (?:it|that|this) out\b|छोड़|सिवाय|के बिना|हटाकर|सोडून|वगळ|शिवाय/i.test(heard)) return;
+  const [amount, more] = saidPrices(heard).filter((n) => n >= 100);
+  const prior = last?.looks[0];
+  if (!amount || more || !prior || !('of' in prior) || !prior.of) return;
+  const all = draw({ as: 'list', of: prior.of, order: 'largest' }, l, now);
+  const names = new Set(all?.as === 'list' ? all.ids.flatMap((id) => { const e = bookOf(l.spends).byId.get(id); return e && Math.round(e.s.amount) === amount ? [e.name] : []; }) : []);
+  return names.size === 1 ? { as: 'total', of: { ...prior.of, without: [...(prior.of.without ?? []), ...names] } } : undefined;
 }

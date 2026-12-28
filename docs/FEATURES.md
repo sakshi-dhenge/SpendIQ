@@ -51,6 +51,9 @@ The [README](../README.md) tells the one moment that matters: the moment before 
   sentence, and one tap shows the payments and asks how to spend less.
 - **A month planned for you:** say "Plan January for me". A card shows what goes out anyway, a limit for each budget taken from
   your own usual months, and what stays. One tap starts those budgets on the 1st, and it can be undone.
+- **What if:** ask "What if I skipped Swiggy?" or "What if I order half as much?". Your own payments of that kind stand on a card, the
+  ones left out turn green, and the day you reach your goal moves with them. Tap a payment to leave it out or put it back. One tap
+  makes it next month's budget.
 - **Your month in 30 seconds:** near the end of a month, and again on the 1st, Home offers a short story. Three to five
   sentences are spoken, and under each one your own payments regroup into a picture: all of them, then by where they went,
   then beside last month. It ends with one thing to try next month. Tap to move on, hold to stay.
@@ -60,9 +63,12 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 - **Savvy** answers in Hindi, English, Marathi or a mix, by voice or typing. Ask what is in your bank, why food is high,
   what the month will end at, or whether an FD or a SIP fits your goal. She looks in your payments, does the sum on the
-  phone, reads today's rates on the web and shows what the answer rests on. [AGENT.md](AGENT.md) says how she thinks.
+  phone and reads today's rates on the web. "How I got this" shows who did what: Sarvam's part, the phone's part and every payment. [AGENT.md](AGENT.md) says how she thinks.
 - **She does things too:** adds several payments from one sentence, splits a ride with friends and prepares the message,
-  makes room for a plan, or tells you when a budget passes an amount. Each has an undo.
+  makes room for a plan, sets a reminder at the hour you say, or tells you when a budget passes an amount. Each has an undo, and
+  "undo that" or "इसे वापस लो" works too.
+- **She answers with no network as well.** What is left, where it went, a split, a what-if, a plan for next month and what you just
+  paid need nobody but the phone. Advice, meanings and today's rates need the AI, and she says so.
 - **The talk stays.** Scroll up to what you asked before, and open earlier chats. They are saved on the phone only.
 - **She starts it when it matters.** A notification or a line on Home opens the chat with its reason and its offer, so
   you can just ask "why?".

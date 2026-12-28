@@ -9,6 +9,7 @@ const { agentFor, newTalk, noticedNow, openWith, spokenOf } = await import('./ru
 const { canTakeBack, takeBack } = await import('./undo.ts');
 const { readScreen } = await import('../../services/screenRead.ts');
 const { useStore } = await import('../../state/store.ts');
+const { proofOf } = await import('../../features/talk/proof.ts');
 const { DEMO_NOW, seedCategories, seedGoal, seedSpends } = await import('../../core/seed.ts');
 const { earlierSpends } = await import('../../core/seedEarlier.ts');
 
@@ -339,10 +340,69 @@ test('today’s rates and prices are for a page: their own money is not looked u
     const { turn } = await ask(heard);
     assert.deepEqual([server.asked[0].steps, turn.cards, turn.next], [[], [], [heard]], heard);
   }
-  // Looked up because of a word, so it isn't an answer either.
+  // What a word points to is the nearest the phone has, so the question can still be asked again.
   server.replies = [new Error('offline')];
   const { turn } = await ask('hmm zigzag, any surplus thing?');
-  assert.deepEqual([turn.cards, turn.next?.length], [[], 1]);
+  assert.deepEqual([turn.cards.length, turn.by, turn.next], [1, 'phone', ['hmm zigzag, any surplus thing?']]);
+});
+
+test('with no network an everyday question still gets an answer, and one about what a word means says it can’t', async () => {
+  const alone = async (heard: string) => (await ask(heard, ctxOf({ ai: false, ledger: () => ({ ...l, profile: { lang: 'en-IN', monthlyPay: 60_000 } }) as World }))).turn;
+  for (const heard of ['Is my month okay?', 'What do I waste money on?', 'What subscriptions do I have?', 'How much surplus can I carry to next month?', 'क्या मेरा महीना ठीक चल रहा है?']) assert.ok((await alone(heard)).cards.length, heard);
+  assert.match((await alone('Which card should I use on Swiggy?')).say, /UPI/);
+  for (const heard of ['What is SIP?', 'Is SIP or FD better?', 'SIP क्या होता है?']) assert.deepEqual((await alone(heard)).cards, [], heard);
+});
+
+test('a payment they point at by its amount is taken out, and then asked about', async () => {
+  const ctx = ctxOf({ ai: false });
+  const all = (await ask('How much have I spent this month in total?', ctx)).turn.cards[0];
+  const left = (await ask('That ₹9,000 payment was for the trip. Without it?', ctx)).turn.cards[0];
+  assert.ok(all.is === 'look' && all.drawn.as === 'total' && left.is === 'look' && left.drawn.as === 'total');
+  assert.equal(left.drawn.amount, all.drawn.amount - 9000);
+  assert.match(JSON.stringify((await ask('Who was that payment to?', ctx)).turn.cards), /Fatima Demowala/);
+});
+
+test('what a purchase would leave is on a card that waits for them, and nothing is added', async () => {
+  const had = useStore.getState().spends.length;
+  for (const heard of ['What if I spent ₹800 on shoes?', 'अगर मैं जूतों पर 800 खर्च करूँ तो?']) {
+    const { turn } = await ask(heard, ctxOf({ ai: false }));
+    assert.ok(turn.cards.some((c) => c.is === 'answer' && c.a.plan), heard);
+    assert.equal(useStore.getState().spends.length, had);
+  }
+});
+
+test('a ride is split as the last one, and all of them only when they say so', async () => {
+  for (const [heard, sum] of [['Split Rapido with 3 friends', '₹187 ÷ 4'], ['Rapido तीन दोस्तों के साथ बाँट दो', '₹187 ÷ 4'], ['Rapido तीन दोस्तों में बाँट दो', '₹187 ÷ 3'], ['Split Rapido between 4 of us', '₹187 ÷ 4'], ['Split all my Rapido rides with 3 friends', '₹608 ÷ 4']]) {
+    const { turn } = await ask(heard, ctxOf({ ai: false }));
+    const first = turn.cards[0];
+    assert.ok(first.is === 'look' && first.drawn.as === 'sum' && first.drawn.working === sum, `${heard}: ${turn.say}`);
+    assert.equal(proofOf(turn).payments.length, sum.startsWith('₹187') ? 1 : 3, heard);
+  }
+  for (const [heard, say] of [['Dinner was 1260 plus 90 delivery. Split equally between 3 of us?', /₹450/], ['₹2,000 SIP every month for 3 years, how much will I have?', /₹72,000/], ['हर महीने 2000 बचाऊँ तो 3 साल में कितना होगा?', /₹72,000/]] as const) {
+    const { turn } = await ask(heard, ctxOf({ ai: false }));
+    assert.match(turn.say, say, heard);
+  }
+  // "That" is what was just answered, and not the last of it.
+  const ctx = ctxOf({ ai: false });
+  await ask('How much went on Rapido this month?', ctx);
+  const that = (await ask('Split that with 3 friends', ctx)).turn.cards[0];
+  assert.ok(that.is === 'look' && that.drawn.as === 'sum' && that.drawn.working === '₹608 ÷ 4');
+  // An uneven share keeps its paise, so the shares add up to what was paid.
+  assert.match((await ask('Split Rapido with 3 friends', ctxOf({ ai: false }))).turn.say, /₹46\.75/);
+});
+
+test('“take it back” takes back the last thing that was done, once, and changes nothing else', async () => {
+  for (const [paid, back] of [['Paid 60 for auto', 'Undo that'], ['ऑटो के 60 दिए', 'इसे वापस लो'], ['रिक्षाला 60 दिले', 'हे मागे घ्या']]) {
+    const ctx = ctxOf({ ai: false });
+    const had = useStore.getState().spends.length;
+    await ask(paid, ctx);
+    assert.equal(useStore.getState().spends.length, had + 1, paid);
+    const { turn } = await ask(back, ctx);
+    assert.deepEqual([useStore.getState().spends.length, turn.by], [had, 'phone'], back);
+    assert.match(turn.say, /₹60/);
+    assert.doesNotMatch((await ask(back, ctx)).turn.say, /₹/);
+    assert.equal(useStore.getState().spends.length, had);
+  }
 });
 
 test('how to spend less is answered by the phone alone when nobody else can', async () => {

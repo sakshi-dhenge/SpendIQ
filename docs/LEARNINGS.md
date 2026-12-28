@@ -161,7 +161,22 @@ holds the reasons.
   the phone answers alone.
 - **What the phone can work out, the phone draws.** Asked to plan a month, the model wrote every budget twice. The plan is a
   card now. Its parts add up to the pay, one tap starts it on the 1st, and she only says what matters in it.
+- **What a sentence counts, the picture must hold.** "6 small grocery deliveries" stood over two marks, because marks were
+  joined alike everywhere. Only the grey ones share a mark now, and a sentence names no more budgets than can be drawn one by one.
+- **A payment towards a bill nobody saw isn't for this month.** It was taken off this month's card purchases, so Home said ₹0
+  on a card with ₹18,833 bought on it.
 - **Never hand a sum back.** "You would have to add the two" is not an answer. Words like that send her back to her tools once.
+- **"Undo" said aloud is a command too.** "इसे वापस लो" added another payment, because only the button knew how to undo. The
+  words for it are read first now, before anything else.
+- **A card asks the log whether it was done.** It remembered that by itself, so a chat opened again offered the same plan twice.
+- **Money set aside isn't free.** Keeping ₹1,200 for a dinner made "Free to save" go up, because the budget had let go of it.
+- **"Split Rapido" is one ride, and "split that" is what's on the screen.** Nobody shares a month of rides. An uneven share keeps
+  its paise, so the shares add up to what was paid.
+- **The nearest answer must be near.** With no AI the phone now answers from the words it knows. Its first try answered "Dinner was
+  1260 plus 90 delivery, split between 3" with the month's total. A sentence with its own amounts gets its own sum or an honest no.
+- **Try the live link as a stranger, with no server.** It is what most people will open, and we had only ever tested with one running.
+- **Show the app, not a description of it.** The download page was a list of links. The app itself runs on it now, at the one moment
+  that explains everything.
 
 ## Machines and phones
 

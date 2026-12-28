@@ -66,7 +66,7 @@ export type Card = { id: string } & (
   | { is: 'done'; line: string; /** What it means for their month. */ note?: string; undo?: string; /** They took it back. */ undone?: true; tap?: Tap }
 );
 /** The last step is always theirs: a message to send, a page to open, or a date for the calendar. */
-export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; label: string } | { do: 'remind'; title: string; on: string };
+export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; label: string } | { do: 'remind'; title: string; on: string; /** "18:00", when they said one. */ time?: string };
 
 /** How she got there, for anyone who taps her sentence to see. `did` is one line for each tool, with what it found, in their language. */
 export type How = {

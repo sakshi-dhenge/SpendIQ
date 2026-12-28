@@ -13,7 +13,7 @@ import { useAbout } from '../../../state/about.ts';
 import { knowsFor } from '../../knows.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
-import { billsText, budgetsText, goalText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCardText } from '../facts.ts';
+import { billsText, budgetsText, goalText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 
 /** What is left, what is coming and what is known, in the words the rest of the app uses for it. */
@@ -68,7 +68,7 @@ export const status: Tool = {
     if (a.of === 'bills') return bills(ctx);
     if (a.of === 'knows') return knows(ctx);
     if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
-    if (a.of === 'which_card') return { text: whichCardText(ctx, a.place) };
+    if (a.of === 'which_card') return whichCard(ctx, a.place);
     if (a.of === 'small') return { text: smallText(ctx) };
     if (a.of === 'next_month') { const plan = monthPlan(ctx); return plan ? answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx) : { text: nextMonthText(ctx) }; }
     if (a.of === 'budget') {

@@ -4,6 +4,8 @@
  */
 
 /** What may stand in a sum. `total` and `count` are of its own payments, `left` and `limit` of its budget or of the whole month. */
+/** A bill divided between people, and small enough for paise to matter. */
+export const sharesOut = (sum: string, value: number) => sum.includes('/') && value < 10_000;
 export const SUM_SLOTS = ['total', 'count', 'left', 'limit', 'goal', 'goal.left', 'goal.saved', 'goal.months', 'days.left'] as const;
 export type SumSlot = (typeof SUM_SLOTS)[number];
 export const isSlot = (s: string): s is SumSlot => (SUM_SLOTS as readonly string[]).includes(s);

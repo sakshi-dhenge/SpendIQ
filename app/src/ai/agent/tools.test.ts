@@ -161,7 +161,7 @@ test('what is done has a way back: a limit, a move, quiet, a fact and a note', a
   await back({ what: 'move', amount: 500, budget: 'shopping', to_budget: 'food' }, 'move 500 from shopping to food', () => limitOf('food') === food + 500 && limitOf('shopping') === shopping - 500);
   await back({ what: 'quiet', budget: 'food' }, 'stop telling me about food', () => useDid.getState().quiet.includes('food'));
   await back({ what: 'remember', fact: { key: 'bill', subject: 'rent', value: { amount: 12000 } } }, 'my rent is 12000', () => useAbout.getState().book.facts.some((f) => f.key === 'bill' && f.value.amount === 12000));
-  await back({ what: 'remember', text: 'dal at home' }, 'If I open a food app after nine, tell me there is dal at home', () => useNotes.getState().notes.length > 0);
+  await back({ what: 'remember', text: 'dal at home' }, 'If I open a food app after nine, tell me there is dal at home', () => useNotes.getState().notes.some((n) => n.id !== 'sample'));
 });
 test('sharing, opening and reminding only get ready, and an address has to come from a page that was found', async () => {
   await look({ as: 'total', budget: 'food' });
@@ -178,6 +178,9 @@ test('sharing, opening and reminding only get ready, and an address has to come 
   assert.ok((await run('do', { what: 'remind', text: 'Pay rent', on: '2026-12-01' })).failed);
   const rent = await run('do', { what: 'remind', text: 'Pay rent', on: '2027-01-03' });
   assert.ok(rent.card?.is === 'done' && rent.card.tap?.do === 'remind');
+  const six = await run('do', { what: 'remind', text: 'Pay rent', on: '2027-01-03', time: '18:00' });
+  assert.ok(six.card?.is === 'done' && six.card.tap?.do === 'remind' && six.card.tap.time === '18:00' && /6:00/.test(six.card.note ?? ''));
+  assert.ok(argsProblem('do', { what: 'remind', text: 'Pay rent', on: '2027-01-03', time: '6 PM' }));
 });
 
 test('in Hindi and Marathi what she shows and says is in that language, and no amount has a minus', async () => {

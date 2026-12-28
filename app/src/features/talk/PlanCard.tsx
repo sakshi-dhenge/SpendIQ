@@ -17,14 +17,16 @@ export function PlanCard({ plan, still, lang }: { a: AskAnswer; plan: Plan; stil
   // The plan is read against the budgets as they were when it was made, so doing it doesn't rewrite its own words.
   const [cats] = useState(() => useStore.getState().categories);
   const { doIt, undo } = useDid.getState();
-  const [did, setDid] = useState<string>();
   const say = planCopy[lang];
   const { want, left, steps } = plan;
+  // Asked of the log, so a chat opened again never offers what is already done.
+  const did = useDid((s) => s.log.findLast((d) => !d.undone && JSON.stringify(d.steps) === JSON.stringify(steps))?.id);
+  const [moved] = useState(!!did);
   const own = cats.find((x) => x.id === want.categoryId);
   if (!own) return null;
   // Setting the money aside is the point of it, not one of the changes.
   const others = steps.filter((s) => s.do !== 'set_aside');
-  const lent = steps.reduce((n, s) => n + (s.do === 'move' ? s.amount : 0), 0);
+  const lent = moved ? 0 : steps.reduce((n, s) => n + (s.do === 'move' ? s.amount : 0), 0);
   // Money kept for today says it all in the bar and on the button. A later day is worth naming.
   const shown = others.length ? others : steps.filter((s) => did || s.do !== 'set_aside' || s.on !== dayKey(now()));
   const spent = Math.max(own.limit + lent, want.amount + left) - want.amount - left;
@@ -40,7 +42,7 @@ export function PlanCard({ plan, still, lang }: { a: AskAnswer; plan: Plan; stil
         </View>
         {shown.map((s, i) => { const line = stepLine(s, cats, lang, !!did); return <Row key={i} icon={did ? <SavedBadge /> : undefined} title={line.title} note={line.note} />; })}
       </Panel>
-      {did ? <Button kind="soft" label={say.undo} onPress={() => { undo(did); setDid(undefined); }} /> : <Button label={steps.length > 1 ? say.doIt : say.keepIt} onPress={() => setDid(doIt(own.id, steps))} />}
+      {did ? <Button kind="soft" label={say.undo} onPress={() => { undo(did); }} /> : <Button label={steps.length > 1 ? say.doIt : say.keepIt} onPress={() => { doIt(own.id, steps); }} />}
     </Wide>
   );
 }

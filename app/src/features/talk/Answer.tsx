@@ -27,6 +27,7 @@ import { figureOf } from './figure.ts';
 import { offersIn, timeOf } from './look.ts';
 import { MonthCard } from './MonthCard.tsx';
 import { PlanCard } from './PlanCard.tsx';
+import { WhatIfCard } from './WhatIfCard.tsx';
 import { proofOf, sitesOf } from './proof.ts';
 import { doTap } from './tap.ts';
 
@@ -101,7 +102,8 @@ function Point({ text, first }: { text: string; first: boolean }) {
   return /^[₹\d][^\s]*$/.test(rest) ? <Row first={first} title={name} right={<T w="s" style={COLUMN}>{rest}</T>} /> : <Row first={first} title={name} note={rest} />;
 }
 /** What an answer of the phone holds that her words don't: its rows, a plan to say yes to, and where to do something about it. */
-function More({ a, said, lang, still }: { a: AskAnswer; said: string; lang: Lang; still: boolean }) {
+function More({ a, said, lang, still, ledger }: { a: AskAnswer; said: string; lang: Lang; still: boolean; ledger: Ledger }) {
+  if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
   if (a.plan) return a.plan.steps.length ? <PlanCard a={a} plan={a.plan} lang={lang} still={still} /> : null;
   const lines = a.lines?.filter((x) => !said.includes(x)) ?? [];
@@ -233,7 +235,7 @@ export const Answer = memo(function Answer({ turn, ledger, chat, newest, fresh, 
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
     const drawn = figureOf(card, ledger, now, lang);
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
-    const more = card.is === 'answer' ? <More a={card.a} said={turn.say} lang={lang} still={still} /> : null;
+    const more = card.is === 'answer' ? <More a={card.a} said={turn.say} lang={lang} still={still} ledger={ledger} /> : null;
     return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} still={still} onAll={() => how(card.id)} /> : null}{more}</View> : null;
   };
   const ready = cards.flatMap((x) => (x.is === 'done' && x.tap && !x.undone ? [x.tap] : []))[0];

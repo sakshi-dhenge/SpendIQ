@@ -9,14 +9,16 @@ import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 import { cardFor, cardOf, cardsRest } from '../../core/cards.ts';
 import { placeOf, type Kind } from '../../core/merchants.ts';
 import { categoryState, dailyPlan, dayKey, goalState, hasGoal, monthlyPlan, monthState } from '../../core/money.ts';
-import { moneyNow } from '../../core/moneyNow.ts';
+import { moneyNow, stillToSpend } from '../../core/moneyNow.ts';
 import { monthsOf } from '../../core/months.ts';
 import type { MonthPlan } from '../../core/plan.ts';
 import { paceOf } from '../../core/pace.ts';
+import { reachedOn, withMore } from '../../core/whatIf.ts';
 import { monthlyTotal, running, type Every, type Upcoming } from '../../core/repeats.ts';
 import { insightWords } from '../../i18n/insights.ts';
 import { partName } from '../../i18n/screen.ts';
 import { wayWords } from '../../i18n/ways.ts';
+import { agentCopy } from '../../i18n/agent.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { namesIn, payeeOf, type ToolCtx } from './context.ts';
 
@@ -97,7 +99,7 @@ function cardLines({ l, now }: ToolCtx): string[] {
 /** What the bank has against what leaves before the next pay. */
 function tillPayText(ctx: ToolCtx): string | undefined {
   const { l, now } = ctx;
-  const t = tillPayday(l, paceOf(l.categories, l.spends, now).left, now);
+  const t = tillPayday(l, stillToSpend(l, now), now);
   if (!t) return undefined;
   const due = [...t.bills.map((b) => `${bank(b.account)} card bill ${rupees(b.left)} on ${day(b.due)}`), ...t.repeats.map((u) => `${payee(u, ctx)} ${rupees(u.amount)} on ${day(u.on)}`)];
   return `Until payday, ${longDate(t.on, EN)}: ${due.length ? due.join('; ') : 'no bill and no regular payment is due before it'}. ${t.there < 0 ? `It doesn't last till payday: ${rupees(-t.there)} is missing after the ${rupees(t.budgets)} left in the budgets` : t.budgets || due.length ? `It lasts till payday: ${rupees(t.budgets)} is left in the budgets, and after all of that ${rupees(t.there)} would still be in the bank` : 'It lasts till payday, because nothing has to be paid before it. The budgets are used up, so anything more is spent from what is in the bank'}.`;
@@ -283,19 +285,20 @@ export function smallText(ctx: ToolCtx): string {
 
 const KIND_OF: Record<string, Kind> = { food: 'food_app', groceries: 'grocery', shopping: 'online', travel: 'travel' };
 /** Which of their own cards gives most back, by its name. Its digits stay on the phone. */
-export function whichCardText({ l, now, heard }: ToolCtx, place = ''): string {
+export function whichCard({ l, now, heard, lang }: ToolCtx, place = ''): { text: string; say: string } {
+  const say = agentCopy[lang].whichCard;
   const amount = saidPrices(heard)[0];
   const at = placeOf(place) ? { place } : { kind: KIND_OF[guessCategory(place || heard, l.categories) ?? ''] };
   const pick = cardFor(l, now, { ...at, ...(amount && { amount }) });
-  if (pick) return pick.line;
+  if (pick) return { text: pick.line, say: say.best(pick.name, pick.percent, pick.cap) };
   const rests = cardsRest(l, now, amount);
-  if (rests === 'overdue') return 'No card for this now: a card bill is past its day. Paying that comes first, because interest is more than any card gives back.';
-  if (rests === 'part_paid') return 'No card for this now: a card bill is only partly paid, so every new purchase is charged interest from its first day. UPI or cash is better until it is paid.';
-  if (rests === 'bank') return 'No card for this now: the bank has less than what is already owed. Buying on a card would only move it to the next bill.';
+  if (rests === 'overdue') return { text: 'No card for this now: a card bill is past its day. Paying that comes first, because interest is more than any card gives back.', say: say.bill };
+  if (rests === 'part_paid') return { text: 'No card for this now: a card bill is only partly paid, so every new purchase is charged interest from its first day. UPI or cash is better until it is paid.', say: say.bill };
+  if (rests === 'bank') return { text: 'No card for this now: the bank has less than what is already owed. Buying on a card would only move it to the next bill.', say: say.bill };
   const cards = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.map((k) => k.account);
   const unnamed = cards.filter((x) => !cardOf(l, x, now)).map(bank);
-  if (unnamed.length) return `They have a card from ${[...new Set(unnamed)].join(' and ')}, but which one it is isn't known, so nobody can say what it gives back. They can pick it once on the card page of the app.${cards.length > unnamed.length ? ' None of their other cards gives anything back there.' : ''}`;
-  return cards.length ? 'None of their own cards gives anything back there, so UPI is as good.' : 'No card of theirs was seen, so UPI is fine.';
+  if (unnamed.length) return { text: `They have a card from ${[...new Set(unnamed)].join(' and ')}, but which one it is isn't known, so nobody can say what it gives back. They can pick it once on the card page of the app.${cards.length > unnamed.length ? ' None of their other cards gives anything back there.' : ''}`, say: say.none };
+  return { text: cards.length ? 'None of their own cards gives anything back there, so UPI is as good.' : 'No card of theirs was seen, so UPI is fine.', say: say.none };
 }
 
 const EXTRA = 5000;
@@ -309,9 +312,8 @@ export function goalText({ l, now, heard }: ToolCtx): string {
   const said = saidPrices(heard).find((n) => n >= 100 && n < l.goal.target);
   const extra = said ?? Math.min(EXTRA, g.left);
   const perDay = dailyPlan(l.goal);
-  const after = (left: number, each: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + Math.ceil(Math.max(0, left) / each));
   const sooner = (d: Date) => { const n = Math.round((+g.arrivesOn - +d) / 86_400_000); return n >= 14 ? `${Math.round(n / 7)} weeks sooner` : `${n} days sooner`; };
-  const [once, monthly] = [after(g.left - extra, perDay), after(g.left, perDay + (extra * 12) / 365)];
+  const [once, monthly] = [reachedOn(g.left - extra, perDay, now), reachedOn(g.left, withMore(perDay, extra), now)];
   const { free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const n = nextMonth(l, now);
   const onceNow = extra < g.left ? `${rupees(extra)} once, now, and the ${rupees(plan)} a month kept up as well: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.` : `${rupees(extra)} now would reach it at once.`;

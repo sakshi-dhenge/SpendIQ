@@ -16,7 +16,7 @@ export function idsIn(d: Drawn): string[] {
     case 'total': return d.top ? [d.top] : [];
   }
 }
-const paymentsOf = (c: Card) => (c.is === 'look' ? (c.inside ? idsIn(c.inside) : idsIn(c.drawn)) : []);
+const paymentsOf = (c: Card) => (c.is === 'look' ? (c.inside ? idsIn(c.inside) : idsIn(c.drawn)) : c.is === 'answer' ? c.a.whatIf?.is.payments.map((p) => p.id) ?? [] : []);
 
 /** `only` narrows it to the one card an amount in the words came from. */
 export function proofOf(turn: Pick<Turn, 'cards' | 'basis'>, only?: string): Proof {

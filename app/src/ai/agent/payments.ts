@@ -66,3 +66,7 @@ const BY = /\bby\b|\b(?:se|aur) (?:badh|ghat|kam|zyada)|(?:से|और) (?:ब
 /** They speak of a budget or an alert, so the amount in it is no price. */
 export const isLimit = (heard: string) => BUDGET.test(heard) && SETS.test(heard) || /\balert\b|\b(?:tell|notify|warn) me (?:when|if|once)\b|(?:तब|तो|तेव्हा) (?:बता|सांग)/i.test(heard);
 export const ASKS = /[?？]|\b(?:how|why|what|if|should|can|too much|kya|kyu+n?|agar|maybe)\b|क्या|क्यों|अगर|का\s*$/i;
+
+/** "Undo", "take it back", "इसे वापस लो": about what was just done, and nothing else in the sentence. */
+export const saysUndo = (heard: string) => heard.trim().split(/\s+/).length <= 6 && !/[\d?]/.test(heard)
+  && /\bundo\b|\b(?:take|put) (?:it|that|this|them) back\b|\b(?:remove|delete|revert) (?:it|that|this)\b|\bwapas (?:lo|le lo|lijiye|kar do)\b|\bhata do\b|\bmaghe gh?[ae]\b|वापस (?:लो|ले|कर)|(?:इसे|यह|उसे|ये) हटा|मागे घ्?[येा]|(?:हे|ते) काढ/i.test(heard);

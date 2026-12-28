@@ -11,6 +11,7 @@ import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type MonthPlan, type Plan, type Step } from './plan.ts';
+import type { WhatIf } from './whatIf.ts';
 import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
 import { canStop, running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
@@ -60,6 +61,8 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   plan?: Plan;
   /** The month to come, with a limit for each budget. */
   month?: MonthPlan;
+  /** A change to one habit, to try out on its card. `label` is what its payments are called. */
+  whatIf?: { is: WhatIf; label: string };
   /** They asked for this outright, so it is done at once and can be undone. */
   does?: { about: string; steps: Step[] };
   hush?: string;

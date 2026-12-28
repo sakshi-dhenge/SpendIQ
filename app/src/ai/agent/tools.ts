@@ -41,13 +41,16 @@ export const tools = [
     than_from: date, than_to: date, than_names: names, than_budget: budget, order: one('largest', 'latest'),
     show: { ...one('count', 'average'), description: 'Omit to show total rupees' }, top: whole(10),
   }, ['as', 'period'])),
-  tool('work_out', 'Calculate every derived number. Skip for a number already shown. Use only known inputs.\nSplit with three friends: {"what":"sum","sum":"{c1}/4","title":"Each share","unit":"rupees"}. ₹500 a month at 8% for a year? {"what":"sip","amount":500,"rate":8,"months":12,"title":"Projected value","unit":"rupees"}', object({
-    what: one('sum', 'emi', 'loan_left', 'deposit', 'monthly_saving', 'months_to_goal', 'sip', 'inflation'),
+  tool('work_out', 'Calculate every derived number. Skip for a number already shown. Use only known inputs.\nSplit with three friends: {"what":"sum","sum":"{c1}/4","title":"Each share","unit":"rupees"}. What if I order half as much? {"what":"what_if","names":["Swiggy","Zomato"],"keep":"half","title":"Kept a month","unit":"rupees"}. ₹500 a month at 8% for a year? {"what":"sip","amount":500,"rate":8,"months":12,"title":"Projected value","unit":"rupees"}', object({
+    what: one('sum', 'emi', 'loan_left', 'deposit', 'monthly_saving', 'months_to_goal', 'sip', 'inflation', 'what_if'),
     sum: words(120, 'Numbers, + - * / ( ) and {c1} for the first amount of result c1. Commas in long numbers: 5,00,000'),
-    amount: { ...money, description: 'Principal for emi, deposit or inflation, EMI for loan_left, monthly contribution for sip, savings or goal' },
+    amount: { ...money, description: 'Principal for emi, deposit or inflation, EMI for loan_left, monthly contribution for sip, savings or goal, rupees more put by a month for what_if' },
     rate: { type: 'number', minimum: 0, maximum: 100, description: 'Yearly percent. Optional for savings or goal. For sip only use a rate they give' },
     months: { ...whole(1200), description: 'Term, or remaining EMIs for loan_left' },
     extra: { ...whole(1_000_000_000, 0), description: 'Prepayment for loan_left, already saved for monthly_saving, still needed for months_to_goal' },
+    names: { ...names, description: 'For what_if: the shops or things it is about' }, budget,
+    keep: { ...one('half', 'none'), description: 'For what_if: half as much of it, or none' },
+    fewer: { ...whole(30), description: 'For what_if: this many fewer in a month' },
     title, unit: one('rupees', 'number', 'percent'),
   }, ['what', 'title', 'unit'])),
   tool('status', 'Read their money now. left: every budget. free: bank, what is extra, will it last till payday. next_month: pay against spending, part by part, for a plan. ways: what they could spend less on. small: what all their small payments add up to. goal: pace and what more would change. bills: regular payments to come. card: the bill. which_card: which of their cards gives most back at a place. Use look for past payments.\nFood left? {"of":"budget","budget":"food"}', object({
@@ -62,7 +65,7 @@ export const tools = [
   tool('web', 'Check a public money fact that can change. Never send personal details, amounts, payees or their history.\n{"query":"RBI current repo rate India"}', object({ query: words(120) })),
   tool('do', 'Act in the app only on explicit intent. Never pay, order or send. Share, open and remind just prepare a tap.\n{"what":"plan","amount":800,"item":"shoes","budget":"shopping"}', object({
     what: one('log', 'plan', 'move', 'limit', 'goal', 'remember', 'quiet', 'remind', 'share', 'open', 'tell_me'),
-    amount: money, item: words(100), budget, to_budget: budget, on: date, text: words(500), url: words(2048), fact,
+    amount: money, item: words(100), budget, to_budget: budget, on: date, time: words(5, '24 hour time of a reminder, 18:00, only when they said one'), text: words(500), url: words(2048), fact,
   }, ['what'])),
   tool('answer', 'Finish alone once you can answer or need clarification. Never combine with another call.\n{"say":"Food has taken **₹2,400** so far, ₹800 more than by this day last month.\n\nMost of the rise is Swiggy.","show":["c1"],"next":["Show my Swiggy orders"]}', object({
     say: words(1200, 'The whole answer, in short paragraphs. The first sentence is the answer. 20 to 60 words for a fact, at most 100'),
@@ -134,8 +137,12 @@ export function argsProblem(name: string, args: unknown): string | undefined {
     if (a.as !== 'list' && a.as !== 'rows' && a.order) return 'Only list and rows take order';
   }
   if (name === 'work_out') {
+    if (a.what !== 'what_if' && (a.names || a.budget || a.keep || a.fewer)) return 'Only what_if takes names, budget, keep and fewer';
     if (a.what === 'sum') {
       if (!a.sum || !validSum(a.sum as string)) return 'Use a sum like {c1}/4';
+    } else if (a.what === 'what_if') {
+      if ([a.keep, a.fewer, a.amount].filter((x) => x !== undefined).length !== 1) return 'Supply one of keep, fewer, or amount for rupees more a month';
+      if (a.amount === undefined && !a.names && !a.budget) return 'Supply names or a budget id';
     } else {
       if (!a.amount || (a.what !== 'months_to_goal' && !a.months)) return 'Supply amount and term in months, except months_to_goal needs only amount';
       if (a.rate === undefined && ['emi', 'loan_left', 'deposit', 'sip', 'inflation'].includes(String(a.what))) return 'Supply the yearly rate';
@@ -149,6 +156,7 @@ export function argsProblem(name: string, args: unknown): string | undefined {
     if ((a.what === 'tell_me' || a.what === 'limit') && !a.budget) return 'Supply the budget id';
     if (a.what === 'move' && (!a.budget || !a.to_budget || a.budget === a.to_budget)) return 'Supply different budget and to_budget ids';
     if (a.what === 'remember' && !a.fact && !a.text) return 'Supply a fact or text';
+    if (a.time && (a.what !== 'remind' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(a.time)))) return 'Give time only for remind, like 18:00';
     if (a.what === 'open' && !a.url) return 'Supply a page URL';
     if (a.url && !/^https:\/\/[^/\s]+/i.test(a.url as string)) return 'Use an HTTPS page';
   }

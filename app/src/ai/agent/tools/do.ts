@@ -1,7 +1,8 @@
 import { answer, budgetFor, paidRow, type AskRoute } from '../../../core/ask.ts';
 import type { Tell } from '../../../core/about.ts';
 import { withLimit } from '../../../core/budgets.ts';
-import { rupees } from '../../../core/format.ts';
+import { exactly, rupees } from '../../../core/format.ts';
+import { sharesOut } from '../../../core/sum.ts';
 import { categoryState, dayKey, goalName } from '../../../core/money.ts';
 import { noteIn, type Heard } from '../../../core/notes.ts';
 import type { Category, Lang } from '../../../core/types.ts';
@@ -32,7 +33,7 @@ import { aloud, answerCard } from './status.ts';
 
 export type DoArgs = {
   what: 'log' | 'plan' | 'move' | 'limit' | 'goal' | 'remember' | 'quiet' | 'remind' | 'share' | 'open' | 'tell_me';
-  amount?: number; item?: string; budget?: string; to_budget?: string; on?: string; text?: string; url?: string; fact?: Tell;
+  amount?: number; item?: string; budget?: string; to_budget?: string; on?: string; time?: string; text?: string; url?: string; fact?: Tell;
 };
 
 /** Thinking aloud. "Could you add 500" is a request, so "could" isn't here. */
@@ -114,11 +115,13 @@ function limit(a: DoArgs, k: Category, ctx: ToolCtx): Made {
 function share(a: DoArgs, ctx: ToolCtx): Made {
   const copy = agentCopy[ctx.lang].share;
   const what = a.item ?? a.text ?? '';
-  let text = a.amount ? copy.each(a.amount, what) : a.text ?? '';
+  // The model knows whole rupees only, and what was worked out has the paise.
+  const each = a.amount && ([...ctx.known].find((n) => Math.round(n) === a.amount && sharesOut('/', n) && !Number.isInteger(n)) ?? a.amount);
+  let text = each ? copy.each(each, what) : a.text ?? '';
   if (!text) return failed('Say what the message is for, in item, and what each one pays, in amount.');
   // The link only fills in a payment to them, in the other person's own app.
-  if (a.amount && ctx.upi) text += ` ${copy.pay(`upi://pay?pa=${encodeURIComponent(ctx.upi)}&am=${a.amount}&cu=INR&tn=${encodeURIComponent(what.slice(0, 40))}`)}`;
-  return ready(ctx, agentCopy[ctx.lang].done.share, { do: 'share', text }, a.amount ? `a message asking for ${rupees(a.amount)} each` : 'a message');
+  if (a.amount && ctx.upi) text += ` ${copy.pay(`upi://pay?pa=${encodeURIComponent(ctx.upi)}&am=${each}&cu=INR&tn=${encodeURIComponent(what.slice(0, 40))}`)}`;
+  return ready(ctx, agentCopy[ctx.lang].done.share, { do: 'share', text }, each ? `a message asking for ${exactly(each)} each` : 'a message');
 }
 
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -146,7 +149,7 @@ export const doTool: Tool = {
     if (a.what === 'remind') {
       if (!a.on || a.on < dayKey(now)) return failed('A reminder needs a day that is still to come, in on.');
       const title = a.text ?? a.item ?? '';
-      return title ? ready(ctx, title.replace(/^\p{L}/u, (x) => x.toUpperCase()), { do: 'remind', title, on: a.on }, `a date for their calendar on ${a.on}`, agentCopy[lang].done.remind(a.on)) : failed('Say what to be reminded of, in text.');
+      return title ? ready(ctx, title.replace(/^\p{L}/u, (x) => x.toUpperCase()), { do: 'remind', title, on: a.on, ...(a.time && { time: a.time }) }, `a date for their calendar on ${a.on}${a.time ? ` at ${a.time}` : ''}`, agentCopy[lang].done.remind(a.on, a.time ? new Date(`${a.on}T${a.time}:00`) : undefined)) : failed('Say what to be reminded of, in text.');
     }
 
     if (!heard) return failed('Nobody asked for this. Offer it in a sentence, and wait for them to say yes.');

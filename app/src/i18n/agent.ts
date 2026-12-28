@@ -1,4 +1,4 @@
-import { longDate, rupees } from '../core/format.ts';
+import { clock, exactly, longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr as joined, type CategoryWords } from './words.ts';
 
@@ -45,9 +45,11 @@ const en = {
     moved: (n: number, from: CategoryWords, to: CategoryWords) => `Moved ${rupees(n)} from ${from.name} to ${to.name}`, limit: (what: CategoryWords, n: number) => `${cap(what.name)} is ${rupees(n)} a month now`,
     goal: (name: string, n: number) => `Your goal is ${name}, ${rupees(n)}`, quiet: (what: string | CategoryWords) => `I won’t bring up ${typeof what === 'string' ? what : what.inline}`, knows: 'I’ll remember that', note: (words: string) => `I’ll tell you: “${words}”`,
     watch: (what: string, n: number) => `I’ll tell you when ${what} reaches ${rupees(n)}`,
-    remind: (on: string) => day(on, 'en-IN'), share: 'Your message is ready', open: (site: string) => `Opens ${site}`,
+    remind: (on: string, at?: Date) => `${day(on, 'en-IN')}${at ? `, ${clock(at, 'en-IN')}` : ''}`,
+    back: (line: string) => `Taken back: ${line}`, nothing: 'There’s nothing here to take back.', share: 'Your message is ready', open: (site: string) => `Opens ${site}`,
   },
-  share: { each: (n: number, what: string) => `Hi! Your share for ${what} is ${rupees(n)}.`, pay: (link: string) => `You can pay here: ${link}` },
+  each: 'Each of you pays', puts: 'You’d put in', grows: 'It could become', whichCard: { best: (card: string, percent: number, most?: number) => `**${card}** gives the most back here: ${percent}%${most ? `, up to ${rupees(most)} a month` : ''}.`, none: 'None of your cards gives anything back here, so UPI is as good.', bill: 'Pay your card bill first. Until then, UPI is better than any card.' },
+  share: { each: (n: number, what: string) => `Hi! Your share for ${what} is ${exactly(n)}.`, pay: (link: string) => `You can pay here: ${link}` },
   food: { title: 'Your own orders', none: 'You haven’t ordered from a food app yet, and I can’t see today’s menu prices.', say: 'These are your own orders. I can’t see today’s menu prices.' },
   noShop: 'No shop answered just now, so I have no price for it.',
   noWeb: 'I couldn’t find a page I trust for this.',
@@ -55,7 +57,9 @@ const en = {
   noReply: 'The answer didn’t arrive. Tap your question to try again.',
   privateNames: 'I can’t reveal the names behind private tags. You can ask about a specific payment.',
   repeatList: 'I haven’t added anything. Could you say each item with its price?',
-  sorry: 'I couldn’t work that one out just now. Ask me about your payments, your budgets or your goal.',
+  sorry: 'I can’t answer that one right now. I can still tell you about your payments, budgets and goal.',
+  /** This copy of the app has no AI behind it, as in the web demo. */
+  noAI: 'That one needs my AI, and this demo runs without it. Ask me about the payments, the budgets or the goal.',
   unread: 'I can’t see that in your payments.',
   private: 'It’s on your screen.',
 };
@@ -96,16 +100,19 @@ const hi: AgentCopy = {
     moved: (n, from, to) => `${from.budgetOf} से ${rupees(n)} ${to.budgetOf} में डाल दिए`, limit: (what, n) => `${what.budget} अब महीने का ${rupees(n)} है`,
     goal: (name, n) => `आपका लक्ष्य: ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? what : what.owner} की बात अब मैं खुद नहीं छेड़ूँगी`, knows: 'मैं याद रखूँगी', note: (words) => `मैं याद दिलाऊँगी: “${words}”`,
     watch: (what, n) => `${what} ${rupees(n)} तक पहुँचते ही बताऊँगी`,
-    remind: (on) => day(on, 'hi-IN'), share: 'आपका मैसेज तैयार है', open: (site) => `${site} खुलेगा`,
+    remind: (on, at) => `${day(on, 'hi-IN')}${at ? `, ${clock(at, 'hi-IN')}` : ''}`,
+    back: (line) => `वापस ले लिया: ${line}`, nothing: 'यहाँ वापस लेने को कुछ नहीं है।', share: 'आपका मैसेज तैयार है', open: (site) => `${site} खुलेगा`,
   },
-  share: { each: (n, what) => `${what} में आपका हिस्सा ${rupees(n)} है।`, pay: (link) => `यहाँ से दे सकते हैं: ${link}` },
+  each: 'हर एक का हिस्सा', puts: 'आप जमा करेंगे', grows: 'इतना हो सकता है', whichCard: { best: (card, percent, most) => `यहाँ सबसे ज़्यादा **${card}** से वापस मिलता है: ${percent}%${most ? `, महीने में ${rupees(most)} तक` : ''}।`, none: 'आपके किसी कार्ड से यहाँ कुछ वापस नहीं मिलता, इसलिए UPI भी उतना ही अच्छा है।', bill: 'पहले कार्ड का बिल भर दीजिए। तब तक किसी भी कार्ड से UPI बेहतर है।' },
+  share: { each: (n, what) => `${what} में आपका हिस्सा ${exactly(n)} है।`, pay: (link) => `यहाँ से दे सकते हैं: ${link}` },
   food: { title: 'आपके अपने ऑर्डर', none: 'आपने अभी तक किसी फ़ूड ऐप से ऑर्डर नहीं किया है, और आज के मेन्यू के दाम मुझे नहीं दिखते।', say: 'ये आपके अपने ऑर्डर हैं। आज के मेन्यू के दाम मुझे नहीं दिखते।' },
   noShop: 'अभी किसी दुकान ने जवाब नहीं दिया, इसलिए इसका दाम मेरे पास नहीं है।',
   noWeb: 'इसके लिए भरोसे लायक पेज नहीं मिला।',
   noReply: 'जवाब नहीं आया। फिर से पूछने के लिए अपने सवाल पर टैप कीजिए।',
   privateNames: 'मैं निजी टैग के पीछे के नाम नहीं बता सकती। किसी खास पेमेंट के बारे में पूछिए।',
   repeatList: 'मैंने कुछ नहीं जोड़ा। हर चीज़ के साथ उसकी कीमत बताइए।',
-  sorry: 'यह अभी नहीं बता पाई। अपने पेमेंट, बजट या लक्ष्य के बारे में पूछिए।',
+  sorry: 'इसका जवाब अभी नहीं दे पा रही। आपके पेमेंट, बजट और लक्ष्य के बारे में बता सकती हूँ।',
+  noAI: 'इसके लिए मेरा AI चाहिए, और यह डेमो उसके बिना चल रहा है। पेमेंट, बजट या लक्ष्य के बारे में पूछिए।',
   unread: 'आपके पेमेंट में यह नहीं दिखा।',
   private: 'यह आपकी स्क्रीन पर है।',
 };
@@ -145,9 +152,11 @@ const mr: AgentCopy = {
     moved: (n, from, to) => `${from.budgetOf}मधले ${rupees(n)} ${to.budgetOf}मध्ये टाकले`, limit: (what, n) => `${what.budget} आता महिन्याला ${rupees(n)} आहे`,
     goal: (name, n) => `तुमचं ध्येय: ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? joined(what, 'चा') : `${what.budgetOf}चा`} विषय आता मी स्वतःहून काढणार नाही`, knows: 'मी लक्षात ठेवेन', note: (words) => `मी आठवण करून देईन: “${words}”`,
     watch: (what, n) => `${what} ${rupees(n)} पर्यंत पोहोचताच सांगेन`,
-    remind: (on) => day(on, 'mr-IN'), share: 'तुमचा मेसेज तयार आहे', open: (site) => `${site} उघडेल`,
+    remind: (on, at) => `${day(on, 'mr-IN')}${at ? `, ${clock(at, 'mr-IN')}` : ''}`,
+    back: (line) => `मागे घेतलं: ${line}`, nothing: 'इथे मागे घेण्यासारखं काही नाही.', share: 'तुमचा मेसेज तयार आहे', open: (site) => `${site} उघडेल`,
   },
-  share: { each: (n, what) => `${what} मधला तुमचा वाटा ${rupees(n)} आहे.`, pay: (link) => `इथून देता येतील: ${link}` },
+  each: 'प्रत्येकाचा वाटा', puts: 'तुम्ही जमा कराल', grows: 'इतकं होऊ शकतं', whichCard: { best: (card, percent, most) => `इथे सगळ्यात जास्त **${card}** वर परत मिळतं: ${percent}%${most ? `, महिन्याला ${rupees(most)} पर्यंत` : ''}.`, none: 'तुमच्या कोणत्याही कार्डवर इथे काही परत मिळत नाही, त्यामुळे UPI तितकंच चांगलं.', bill: 'आधी कार्डचं बिल भरा. तोपर्यंत कोणत्याही कार्डपेक्षा UPI बरं.' },
+  share: { each: (n, what) => `${what} मधला तुमचा वाटा ${exactly(n)} आहे.`, pay: (link) => `इथून देता येतील: ${link}` },
   food: { title: 'तुमच्याच ऑर्डर्स', none: 'तुम्ही अजून कुठल्याही फूड ॲपवरून ऑर्डर केलेलं नाही, आणि आजच्या मेन्यूच्या किमती मला दिसत नाहीत.', say: 'या तुमच्याच ऑर्डर्स आहेत. आजच्या मेन्यूच्या किमती मला दिसत नाहीत.' },
   noShop: 'आत्ता कुठल्याही दुकानाने उत्तर दिलं नाही, त्यामुळे याची किंमत माझ्याकडे नाही.',
   noWeb: 'यासाठी विश्वास ठेवण्यासारखं पान मिळालं नाही.',
@@ -155,6 +164,7 @@ const mr: AgentCopy = {
   privateNames: 'मी खासगी टॅगमागची नावं सांगू शकत नाही. एखाद्या पेमेंटबद्दल विचारा.',
   repeatList: 'मी काहीही जोडलं नाही. प्रत्येक वस्तूसोबत तिची किंमत सांगाल का?',
   sorry: 'हे आत्ता सांगता आलं नाही. तुमच्या पेमेंट्सबद्दल, बजेटबद्दल किंवा ध्येयाबद्दल विचारा.',
+  noAI: 'त्यासाठी माझं AI लागतं, आणि हा डेमो त्याशिवाय चालतोय. पेमेंट्स, बजेट किंवा ध्येयाबद्दल विचारा.',
   unread: 'तुमच्या पेमेंट्समध्ये हे दिसलं नाही.',
   private: 'हे तुमच्या स्क्रीनवर आहे.',
 };

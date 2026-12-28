@@ -1,6 +1,6 @@
 import { current } from '../../core/about.ts';
 import { readAnything } from '../../core/aboutTell.ts';
-import type { AskRoute } from '../../core/ask.ts';
+import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
 import { noteIn } from '../../core/notes.ts';
 import { askedLang, replyLang } from '../../core/replyLang.ts';
@@ -14,6 +14,7 @@ import { coach } from '../../services/coach.ts';
 import { numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import { readScreen } from '../../services/screenRead.ts';
 import { useAbout } from '../../state/about.ts';
+import { useChats } from '../../state/chats.ts';
 import { useDid, world } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { now } from '../../state/store.ts';
@@ -25,16 +26,16 @@ import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
 import { keep, namesIn, nextId, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
-import { limitIn, paymentIn, paymentsIn } from './payments.ts';
-import { acts, excludedPayee, phoneReads, weekdayLook, type Read } from './phone.ts';
-import { asksPlan, hintsFor, readStatus, named, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { limitIn, paymentIn, paymentsIn, saysUndo } from './payments.ts';
+import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
+import { asksPlan, hintsFor, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
 import { leaveNote, logTogether, rememberTold } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
-import { takeBack } from './undo.ts';
+import { canTakeBack, takeBack } from './undo.ts';
 import { aloudOf, plainOf } from './words.ts';
 
 /**
@@ -293,7 +294,7 @@ function linksOf(say: string, r: Round): Record<string, string> {
 }
 
 /** What must be on the screen whatever the model chose: a thing that was done, and a plan to say yes to. */
-const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'answer' && (!!c.a.plan || (!!c.a.month && asksPlan(heard))));
+const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || (!!c.a.month && asksPlan(heard))));
 /** Each card once. A sum already holds the money it was made from, in its working and under it, so that isn't shown again. */
 function unique(cards: Card[]): Card[] {
   const inside = cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.inside ? [c.inside] : []));
@@ -302,19 +303,21 @@ function unique(cards: Card[]): Card[] {
 }
 
 /** What is there when no answer came: the last round leads, in the phone's own words. */
-function ownTurn(r: Round, asked: boolean): Turn {
+function ownTurn(r: Round, asked: boolean, again = false): Turn {
   const say = agentCopy[r.lang];
   const with_ = r.ran.filter((x) => (x.made.card || x.made.say) && !r.guessed.has(x.call.id));
   if (!with_.length && r.noReply) return turnOf(r, { say: say.noReply, next: [r.heard], cards: [], by: 'phone' }, asked);
-  if (!with_.length) return turnOf(r, { say: say.sorry, cards: [], by: 'phone' }, asked);
+  if (!with_.length) return turnOf(r, { say: coach.mode === 'live' ? say.sorry : say.noAI, cards: [], by: 'phone' }, asked);
   const lastStep = new Set(r.steps.at(-1)?.calls.map((c) => c.id));
-  const ordered = [...with_.filter((x) => lastStep.has(x.call.id)), ...with_.filter((x) => !lastStep.has(x.call.id)).reverse()];
+  const ordered = [...with_.filter((x) => lastStep.has(x.call.id)), ...with_.filter((x) => !lastStep.has(x.call.id)).reverse()]
+    // A sum is what the looks before it were for.
+    .sort((a, b) => Number(b.call.name === 'work_out') - Number(a.call.name === 'work_out'));
   const cards = ordered.flatMap((x) => x.made.card ?? []);
   // A page alone answers nothing in words, so something of theirs leads when there is any.
   const lead = [...cards.filter((c) => c.is !== 'web'), ...cards.filter((c) => c.is === 'web')];
   const first = ordered.find((x) => x.made.card === lead[0]) ?? ordered[0];
   const sentence = first.made.say || ordered.map((x) => x.made.say).find(Boolean) || (lead.every((c) => c.is === 'web') ? say.sorry : '');
-  return turnOf(r, { say: sentence, cards: unique(lead).filter((c) => c.is !== 'web').slice(0, PICTURES), by: 'phone' }, asked);
+  return turnOf(r, { say: sentence, cards: unique(lead).filter((c) => c.is !== 'web').slice(0, PICTURES), by: 'phone', ...(again && { next: [r.heard] }) }, asked);
 }
 
 /** The payments the model named out of numbered rows, as a card of their own. */
@@ -418,6 +421,20 @@ function finish(r: Round, turn: Turn, screen?: Screen): Turn {
   return turn;
 }
 
+/** The last thing done in this chat, taken back at their word. */
+function takenBack(r: Round): Turn {
+  const say = agentCopy[r.lang].done;
+  const cards = r.talk.turns.flatMap((t) => t.cards);
+  const last = cards.findLast((c) => c.is === 'done' && !!c.undo && canTakeBack(c.undo));
+  if (last?.is === 'done' && takeBack(last.undo!)) { useChats.getState().undone(last.undo!); return turnOf(r, { say: say.back(last.line), cards: [], by: 'phone' }); }
+  // A plan they said yes to on its card.
+  const { log, undo } = useDid.getState();
+  const did = cards.some((c) => c.is === 'answer' && (c.a.plan || c.a.month || c.a.whatIf)) ? log.findLast((d) => !d.undone) : undefined;
+  if (!did) return turnOf(r, { say: say.nothing, cards: [], by: 'phone' });
+  undo(did.id);
+  return turnOf(r, { say: say.back(did.steps.map((x) => stepLine(x, r.l.categories, r.lang, true).title).join(', ')), cards: [], by: 'phone' });
+}
+
 async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, clip?: Clip): Promise<Turn | undefined> {
   const r = new Round(heard, ctx, on, signal, clip);
   if (signal.aborted) return undefined;
@@ -426,6 +443,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   if (/\b(?:person|payee|health)_\d+\b|\b(?:private|person|payee|health|hidden|masked) (?:tags?|aliases|ids?)\b|\bnames? behind .*tags?\b|(?:निजी|खासगी|व्यक्तीचे) टॅ?ै?ग/iu.test(heard)) {
     return finish(r, turnOf(r, { say: agentCopy[lang].privateNames, cards: [], by: 'phone' }));
   }
+  if (saysUndo(heard)) return finish(r, takenBack(r));
   // A word for their later self is kept as it was said, and only what is left of the sentence is a question.
   const note = noteIn(heard, at, l.categories);
   if (note) {
@@ -451,11 +469,12 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const previous = talk.turns.at(-1);
   const tap = previous?.from === 'savvy' && previous.next?.[0] === words && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
   const calendar = weekdayLook(words, l, at, lang);
-  const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last);
+  const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   const [screen, complete] = [named(reading.screen, l), reading.sure];
-  const read = phoneReads(screen, words);
-  const reads = asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
+  const plain = plainly(words, screen, l, lang);
+  const read = plain ?? phoneReads(screen, words);
+  const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
   const sure = complete && !partial && trusted(screen, l);
@@ -466,11 +485,13 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   /** The phone alone. It also keeps what they told it, when that is all the sentence was. */
   const alone = async (asked: boolean) => {
     if (partial) return finish(r, turnOf(r, { say: agentCopy[lang].repeatList, cards: [], by: 'phone' }, asked));
+    let near: Read[] = [];
     const told = reads.length || asked || /[?？]/.test(words) ? [] : readAnything(words, at, l.categories.find((c) => c.icon === 'groceries')?.id);
     if (told.length) { const id = nextId(talk); r.take({ id, name: 'do', args: { what: 'remember' } }, rememberTold(told, { id, lang })); }
     // What they paid goes in first, so that every answer after it already counts it.
-    else r.steps.push(await r.phone([...reads].sort((a, b) => Number(b.name === 'do') - Number(a.name === 'do'))));
-    return signal.aborted ? stopped(r) : finish(r, ownTurn(r, asked), screen);
+    else r.steps.push(await r.phone([...(reads.length ? reads : near = nearest(words, screen, l, at, lang))].sort((a, b) => Number(b.name === 'do') - Number(a.name === 'do'))));
+    // It is the nearest the phone has, so the question itself can still be asked again.
+    return signal.aborted ? stopped(r) : finish(r, ownTurn(r, asked, asked && near.length > 0), screen);
   };
 
   if (calendar) {
@@ -483,7 +504,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     return alone(false);
   }
   const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
-  const hints = partial ? [] : both ? [both] : hintsFor(words, screen, sure, l, at);
+  const hints = partial ? [] : both ? [both] : hintsFor(words, screen, sure, l, at, lang);
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

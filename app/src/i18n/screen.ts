@@ -1,6 +1,7 @@
 import type { Ledger } from '../core/ask.ts';
 import { bookOf } from '../core/book.ts';
-import { longDate, monthName, monthShort, rupees, weekdayName } from '../core/format.ts';
+import { sharesOut } from '../core/sum.ts';
+import { exactly, longDate, monthName, monthShort, rupees, weekdayName } from '../core/format.ts';
 import type { Kind } from '../core/merchants.ts';
 import { changeOf, DAY_PARTS, leading, monthsBack, REST, sizeOf, type By, type DayPart, type Drawn, type Money, type Mover, type Odd, type Part, type Slice } from '../core/screen.ts';
 import type { Lang } from '../core/types.ts';
@@ -378,7 +379,7 @@ export function partName(p: Part | Mover, by: By | 'reason', l: Pick<Ledger, 'ca
 }
 
 /** The big number itself: an amount, or how many payments when the look counts them. */
-export const leadingText = (d: Drawn, lang: Lang) => (d.as === 'odd' ? String(leading(d)) : d.as === 'sum' && d.unit ? `${leading(d).toLocaleString('en-IN')}${d.unit === 'percent' ? '%' : ''}` : 'show' in d && d.show === 'times' ? whereCopy[lang].times('local', leading(d)) : rupees(leading(d)));
+export const leadingText = (d: Drawn, lang: Lang) => (d.as === 'odd' ? String(leading(d)) : d.as === 'sum' && d.unit ? `${leading(d).toLocaleString('en-IN')}${d.unit === 'percent' ? '%' : ''}` : 'show' in d && d.show === 'times' ? whereCopy[lang].times('local', leading(d)) : d.as === 'sum' && sharesOut(d.sum, d.value) ? exactly(d.value) : rupees(leading(d)));
 /** What is odd about one payment. */
 export const oddLine = (x: Odd, lang: Lang) => copy[lang].odds[x.kind](x.name, x.amount, longDate(dated(x.on), lang), x.was ?? 0);
 

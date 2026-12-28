@@ -1,17 +1,20 @@
-import { rupees } from '../../../core/format.ts';
+import { exactly, rupees } from '../../../core/format.ts';
 import { goalState, hasGoal } from '../../../core/money.ts';
 import { draw, plainNumber, type Drawn, type Look } from '../../../core/screen.ts';
-import { folded, numbersIn, workOut, written } from '../../../core/sum.ts';
+import { folded, numbersIn, sharesOut, workOut, written } from '../../../core/sum.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { isKnown } from '../numbers.ts';
 import { depositAfter, emiFor, monthsFor, owedOn, payEarly, priceAfter, savedAfter } from '../sums.ts';
 import { insideOf } from './look.ts';
+import { whatIfMade } from './whatIf.ts';
 
 /** Every number that isn't already shown is worked out here, from numbers that were said or found. The model never does sums. */
 
 export type WorkArgs = {
-  what: 'sum' | 'emi' | 'loan_left' | 'deposit' | 'monthly_saving' | 'months_to_goal' | 'sip' | 'inflation';
+  what: 'sum' | 'emi' | 'loan_left' | 'deposit' | 'monthly_saving' | 'months_to_goal' | 'sip' | 'inflation' | 'what_if';
+  /** For what_if: what it is about, and how much less of it. */
+  names?: string[]; budget?: string; keep?: 'half' | 'none'; fewer?: number;
   sum?: string; amount?: number; rate?: number; months?: number; extra?: number; title: string; unit: 'rupees' | 'number' | 'percent';
 };
 
@@ -30,9 +33,9 @@ function card(a: WorkArgs, value: number, working: string, text: string[], ctx: 
   const of = one?.of ?? { period: 'this_month' as const };
   const look: Look = { as: 'sum', ...(one && { of }), sum: from?.sum ?? String(Math.round(value)), title: a.title, ...unit };
   const drawn: Drawn = { as: 'sum', of, sum: look.sum, title: a.title, ...unit, value, working, amount: one?.amount ?? 0, count: ids.length, ids };
-  const inside = insideOf(drawn, ctx);
-  const shown = a.unit === 'rupees' ? rupees(value) : `${Math.round(value * 10) / 10}${a.unit === 'percent' ? '%' : ''}`;
-  return { text: [`${shown}: ${a.title}. ${text[0] ?? working}.`, ...text.slice(1)].join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: `**${shown}** ${a.title}${ctx.lang === 'hi-IN' ? '।' : '.'} ${working}` };
+  const inside = one?.as === 'list' ? one : insideOf(drawn, ctx);
+  const shown = a.unit === 'rupees' ? (sharesOut(look.sum, value) ? exactly(value) : rupees(value)) : `${Math.round(value * 10) / 10}${a.unit === 'percent' ? '%' : ''}`;
+  return { text: [`${shown}: ${a.title}. ${text[0] ?? working}.`, ...text.slice(1)].join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: `${a.title} **${shown}**${ctx.lang === 'hi-IN' ? '।' : '.'} ${working}` };
 }
 
 function sum(a: WorkArgs, ctx: ToolCtx): Made {
@@ -59,6 +62,7 @@ export const workOutTool: Tool = {
   async run(a: WorkArgs, ctx) {
     if (a.what === 'sum') return sum(a, ctx);
     const { known, given, l, now } = ctx;
+    if (a.what === 'what_if') return a.amount && !isSaid(a.amount, known) ? unsaid(a.amount, 'The amount') : whatIfMade(a, ctx);
     const say = agentCopy[ctx.lang].work;
     const en = agentCopy['en-IN'].work;
     const { rate, months = 0 } = a;
