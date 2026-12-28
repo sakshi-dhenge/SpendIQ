@@ -11,6 +11,7 @@ const PHONE: Record<string, string> = {
   '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
 };
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
+const { knownOf } = await import('../brain/know.ts');
 const { homeCards } = await import('../brain/now.ts');
 const { rupees } = await import('../core/format.ts');
 const { categoryState, goalState } = await import('../core/money.ts');
@@ -45,7 +46,7 @@ function walk(from: string, until: string, steps: { at: string; does: string; ru
   let before = '';
   const show = () => {
     const { lead, also } = home();
-    const next = `${lead?.title ?? '(quiet)'}${also.map((k) => `  +  ${k.title}`).join('')}`;
+    const next = `${lead?.title ?? '(quiet)'}${also.map((k) => `  +  ${k.title}`).join('')}${knownOf(world(), now()).map((k) => `  |  ${k.title}`).join('')}`;
     if (next !== before) lines.push(`${clock(now())}  home   ${next}`);
     before = next;
   };
@@ -78,35 +79,36 @@ const planDinner = () => {
 };
 
 /**
- * The sample month, hour by hour. `home` is what Home shows from then on: what leads, then what follows it.
+ * The sample month, hour by hour. `home` is what Home shows from then on: what leads, what
+ * follows it, and after each | what it only tells.
  * `phone` is a notification arriving with the app closed. `THEY` is something the person does.
  */
 const MONTH_END = `
-26 Dec 18:00  home   Milk, eggs and bread are due  +  You usually order around now  +  Video streaming, ₹299.
+26 Dec 18:00  home   Video streaming renews tomorrow  +  Milk, eggs and bread are due  +  You usually order around now  |  Music plan renews
 26 Dec 19:30  phone  Food is tight till the month ends. ₹840 was left when you last looked. Ask me before the next one.
-26 Dec 21:00  home   You usually order around now  +  Video streaming, ₹299.  +  Headphones fit now
+26 Dec 21:00  home   Video streaming renews tomorrow  +  You usually order around now  +  Headphones fit now  |  Music plan renews
 26 Dec 23:04  THEY   skip a ₹500 biryani, and leave it in the budget
-26 Dec 23:04  home   Video streaming, ₹299.  +  You kept ₹500.  +  Headphones fit now
-27 Dec 00:00  home   You kept ₹500.  +  Headphones fit now  +  Milk, eggs and bread are due
+26 Dec 23:04  home   Video streaming renews tomorrow  +  Headphones fit now  +  Milk, eggs and bread are due  |  You kept ₹500  |  Music plan renews
+27 Dec 00:00  home   Headphones fit now  +  Milk, eggs and bread are due  |  You kept ₹500  |  Music plan renews
 27 Dec 10:30  THEY   plan a ₹1,200 dinner on the 31st
-27 Dec 10:30  home   You kept ₹500.  +  Milk, eggs and bread are due
-27 Dec 11:00  home   Milk, eggs and bread are due
-27 Dec 18:00  home   Milk, eggs and bread are due  +  You usually order around now
-27 Dec 21:00  home   You usually order around now  +  Milk, eggs and bread are due
-28 Dec 00:00  home   (quiet)
-28 Dec 18:00  home   You usually order around now
+27 Dec 10:30  home   Milk, eggs and bread are due  |  You kept ₹500  |  Music plan renews
+27 Dec 11:00  home   Milk, eggs and bread are due  |  Music plan renews
+27 Dec 18:00  home   Milk, eggs and bread are due  +  You usually order around now  |  Music plan renews
+27 Dec 21:00  home   You usually order around now  +  Milk, eggs and bread are due  |  Music plan renews
+28 Dec 00:00  home   (quiet)  |  Music plan renews
+28 Dec 18:00  home   You usually order around now  |  Music plan renews
 28 Dec 19:15  THEY   say "stop telling me about food"
-28 Dec 19:15  home   (quiet)
-31 Dec 05:00  home   ₹1,200 is ready for dinner today.
+28 Dec 19:15  home   (quiet)  |  Music plan renews
+31 Dec 05:00  home   ₹1,200 is ready for dinner today.  |  Music plan renews
 31 Dec 17:00  phone  You set aside ₹1,200 for dinner today. It’s already counted, so enjoy it.
- 1 Jan 00:00  home   ₹1,200 is ready for dinner today.  +  You put running shoes off till today  +  You put headphones off till today
- 1 Jan 05:00  home   What did dinner come to?  +  You put running shoes off till today  +  You put headphones off till today
+ 1 Jan 00:00  home   ₹1,200 is ready for dinner today.  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
+ 1 Jan 05:00  home   What did dinner come to?  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
  1 Jan 09:10  THEY   answer that dinner came to ₹1,030
- 1 Jan 09:10  home   December finished with ₹3,160 left.  +  You put running shoes off till today  +  You put headphones off till today
+ 1 Jan 09:10  home   December finished with ₹3,160 left.  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
  1 Jan 09:12  THEY   put it into Goa trip
- 1 Jan 09:12  home   You put running shoes off till today  +  You put headphones off till today
+ 1 Jan 09:12  home   You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
  1 Jan 11:00  phone  You put running shoes and headphones off till today. Sample prices. The last prices I saw: ₹1,599 and ₹1,499.
- 2 Jan 00:00  home   (quiet)`;
+ 2 Jan 00:00  home   (quiet)  |  Music plan renews`;
 
 test('from a skipped biryani to the new year, hour by hour', () => {
   fresh();
@@ -123,22 +125,25 @@ test('from a skipped biryani to the new year, hour by hour', () => {
 });
 
 const NOBODY_ANSWERS = `
-30 Dec 08:00  home   (quiet)
-31 Dec 05:00  home   ₹1,200 is ready for dinner today.
+30 Dec 08:00  home   (quiet)  |  Music plan renews
+31 Dec 05:00  home   ₹1,200 is ready for dinner today.  |  Music plan renews
 31 Dec 17:00  phone  You set aside ₹1,200 for dinner today. It’s already counted, so enjoy it.
- 1 Jan 00:00  home   ₹1,200 is ready for dinner today.  +  You put running shoes off till today  +  You put headphones off till today
- 1 Jan 05:00  home   What did dinner come to?  +  You put running shoes off till today  +  You put headphones off till today
+ 1 Jan 00:00  home   ₹1,200 is ready for dinner today.  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
+ 1 Jan 05:00  home   What did dinner come to?  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
  1 Jan 11:00  phone  You put running shoes and headphones off till today. Sample prices. The last prices I saw: ₹1,599 and ₹1,499.
- 1 Jan 21:00  home   You put running shoes off till today  +  You put headphones off till today
- 2 Jan 00:00  home   (quiet)
- 2 Jan 05:00  home   What did dinner come to?
- 2 Jan 21:00  home   (quiet)
- 3 Jan 05:00  home   What did dinner come to?
+ 1 Jan 21:00  home   You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
+ 2 Jan 00:00  home   (quiet)  |  Music plan renews
+ 2 Jan 05:00  home   What did dinner come to?  |  Music plan renews
+ 2 Jan 21:00  home   (quiet)  |  Music plan renews
+ 3 Jan 00:00  home   SBI Card bill is due on 5 January  |  Music plan renews
+ 3 Jan 05:00  home   SBI Card bill is due on 5 January  +  What did dinner come to?  |  Music plan renews
  3 Jan 10:00  phone  Card bill of ₹6,320, due 5 January. Pay all of it and no interest is added.
- 3 Jan 21:00  home   (quiet)
- 4 Jan 05:00  home   December finished with ₹2,990 left.
+ 3 Jan 21:00  home   SBI Card bill is due on 5 January  |  Music plan renews
+ 4 Jan 00:00  home   SBI Card bill is due tomorrow  |  Music plan renews
+ 4 Jan 05:00  home   SBI Card bill is due tomorrow  +  December finished with ₹2,990 left.  |  Music plan renews
  4 Jan 10:00  phone  December is done. If anything is left, one tap puts it into Goa trip.
- 6 Jan 00:00  home   (quiet)`;
+ 5 Jan 00:00  home   SBI Card bill is due today  +  December finished with ₹2,990 left.  |  Music plan renews
+ 6 Jan 00:00  home   (quiet)  |  Music plan renews`;
 
 test('if nobody answers, the dinner is asked about for three days, then its money stays spent and December is offered', () => {
   fresh();

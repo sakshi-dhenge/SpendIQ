@@ -30,14 +30,14 @@ const en = {
       action: 'Decide',
     },
     debit: {
-      why: 'Likely to renew tomorrow',
-      title: (merchant: string, n: number) => `${merchant}, ${rupees(n)}.`,
+      title: (merchant: string) => `${merchant} renews tomorrow`,
+      takes: (n: number, card: boolean) => `${rupees(n)} will likely ${card ? 'go on your card' : 'leave your bank'}`,
       /** Said only when the phone knows. `days` counts whole days, 0 for today. */
       opened: (days: number) =>
         days < 1 ? 'You opened it today.' : days === 1 ? 'You last opened it yesterday.' : `You last opened it on this phone ${days < 14 ? `${days} days` : days < 60 ? `${Math.floor(days / 7)} weeks` : `${Math.floor(days / 30)} months`} ago.`,
       body: 'Still using it? There is time to stop it.',
       /** A loan, insurance or a bill: it has to be paid, so the card only says to be ready. */
-      leaves: 'Goes out tomorrow',
+      leaves: (merchant: string) => `${merchant} goes out tomorrow`,
       ready: 'Keep enough in your account for it.',
       action: 'See repeat charges',
       keep: 'Keep it',
@@ -185,12 +185,12 @@ const hi: CoachCopy = {
       action: 'तय करें',
     },
     debit: {
-      why: 'शायद कल रिन्यू होगा',
-      title: (m, n) => `${m}, ${rupees(n)}`,
+      title: (m) => `${m} कल रिन्यू होगा`,
+      takes: (n, card) => `शायद ${rupees(n)} ${card ? 'कार्ड पर जुड़ेंगे' : 'बैंक से कटेंगे'}`,
       opened: (d) =>
         d < 1 ? 'इसे आज ही खोला था।' : d === 1 ? 'आख़िरी बार कल खोला था।' : `इस फ़ोन पर आख़िरी बार ${d < 14 ? `${d} दिन` : d < 60 ? `${Math.floor(d / 7)} हफ़्ते` : `${Math.floor(d / 30)} महीने`} पहले खोला था।`,
       body: 'अब भी काम आ रहा है? इसे रोकने का अभी वक़्त है।',
-      leaves: 'कल पैसे कटेंगे',
+      leaves: (m) => `${m} के पैसे कल कटेंगे`,
       ready: 'इसके लिए खाते में पैसे रखिए।',
       action: 'हर महीने के पेमेंट देखें',
       keep: 'चालू रखें',
@@ -326,12 +326,12 @@ const mrCopy: CoachCopy = {
       action: 'ठरवा',
     },
     debit: {
-      why: 'बहुतेक उद्या रिन्यू होईल',
-      title: (m, n) => `${m}, ${rupees(n)}`,
+      title: (m) => `${m} उद्या रिन्यू होईल`,
+      takes: (n, card) => `बहुतेक ${rupees(n)} ${card ? 'कार्डवर लागतील' : 'बँकेतून जातील'}`,
       opened: (d) =>
         d < 1 ? 'हे आजच उघडलं होतं.' : d === 1 ? 'शेवटचं काल उघडलं होतं.' : `या फोनवर शेवटचं ${d < 14 ? `${d} दिवसांपूर्वी` : d < 60 ? `${Math.floor(d / 7)} आठवड्यांपूर्वी` : `${Math.floor(d / 30)} महिन्यांपूर्वी`} उघडलं होतं.`,
       body: 'अजूनही वापरताय? थांबवायला अजून वेळ आहे.',
-      leaves: 'उद्या पैसे कापले जातील',
+      leaves: (m) => `${mr(m, 'चे')} पैसे उद्या जातील`,
       ready: 'यासाठी खात्यात पैसे ठेवा.',
       action: 'दर महिन्याची पेमेंट्स बघा',
       keep: 'चालू ठेवा',

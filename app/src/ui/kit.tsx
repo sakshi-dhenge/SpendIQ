@@ -187,6 +187,14 @@ export const Panel = ({ children, style }: { children: ReactNode; style?: StyleP
 /** The same card for anything that isn't a row: words, a drawing, a pair of buttons. */
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <Panel style={[{ paddingVertical: PAD, gap: 12 }, style]}>{children}</Panel>;
 
+/** The quiet name of a group, on its own card, and what belongs at the end of that line. */
+export const Cap = ({ children, right }: { children: string; right?: ReactNode }) => (
+  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 12 }}>
+    <T size="small" w="m" color={c.sub} accessibilityRole="header">{children}</T>
+    {right}
+  </View>
+);
+
 /** Words or a drawing straight on the sky, in line with what the cards hold. */
 export const OnPage = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ paddingHorizontal: PAD }, style]}>{children}</View>;
 /** A page of the coach has no cards of its own, so its words keep the whole distance. This lets a card reach its usual place there. */

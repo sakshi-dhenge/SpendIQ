@@ -1,7 +1,10 @@
 import type { DayPart } from '../brain/now.ts';
-import { longDate, rupees } from '../core/format.ts';
+import { count, longDate, rupees } from '../core/format.ts';
+import type { Every } from '../core/repeats.ts';
 import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+
+const listed = (names: string[], and: string) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}` : names[0]);
 
 /** The words of Home, apart from the four facts at its top (`accounts.ts`). */
 const en = {
@@ -9,6 +12,18 @@ const en = {
   parts: { morning: 'morning', day: 'afternoon', evening: 'evening', night: 'night' } as Record<DayPart, string>,
   /** On a budget's page, while it is in time but has little left. */
   goEasy: (low: W) => `On track. Go easy ${low.on}.`,
+  /** Beside "Left to spend", for the budgets that have little left. */
+  low: (w: W[]) => `Running low on ${listed(w.map((x) => x.inline), 'and')}`,
+  /** The two lists under the facts. */
+  todo: 'To do', know: 'Good to know',
+  calm: { title: 'Nothing needs you today', note: 'I’ll tell you when something does.' },
+  more: (n: number) => `${n} more`, less: 'Show less',
+  /** What only tells: a refund, a renewal some days away, the goal. */
+  known: {
+    refund: (shop: string) => (shop ? `Refund from ${shop}` : 'A refund came'), back: 'It’s back in the budget it left', onCard: 'Back on your card', inBank: 'Back in your bank',
+    renews: (name: string) => `${name} renews`, every: { week: 'Every week', month: 'Every month', quarter: 'Every three months', year: 'Once a year' } as Record<Every, string>,
+    goal: (saved: number, early: number) => `${early > 0 ? count(early, 'day') + ' early' : 'On track'}, ${rupees(saved)} saved`,
+  },
   /** On the small button of the one thing that matters. Anything else uses its own words when they are short. */
   pill: { debit: 'Go to cancel', how: 'How to stop', risk_hour: 'Check first', learn: 'Add it', reached: 'Choose', move: (n: number) => `Move ${rupees(n)}`, put: (n: number) => `Add ${rupees(n)}`, yes: 'Same' },
   /** The first budgets were ours, and most of them turned out too small. */
@@ -41,6 +56,15 @@ export type HomeCopy = typeof en;
 const hi: HomeCopy = {
   parts: { morning: 'सुबह', day: 'दोपहर', evening: 'शाम', night: 'रात' },
   goEasy: (low) => `सब ठीक है। ${low.on} ज़रा सँभलकर।`,
+  low: (w) => `${listed(w.map((x) => x.inline), 'और')} में कम बचा है`,
+  todo: 'करने को', know: 'काम की बात',
+  calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता देंगे।' },
+  more: (n) => `${n} और`, less: 'कम दिखाएँ',
+  known: {
+    refund: (shop) => (shop ? `${shop} से रिफ़ंड` : 'रिफ़ंड आया'), back: 'जिस बजट से गए थे, वहीं वापस', onCard: 'कार्ड पर वापस', inBank: 'बैंक में वापस',
+    renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },
+    goal: (saved, early) => `${early > 0 ? `${early} दिन पहले` : 'सही चल रहा है'}, ${rupees(saved)} जुड़े`,
+  },
   pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', risk_hour: 'पहले देखें', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
   guess: { title: 'पहले बजट बस अंदाज़ा थे', note: 'जितना अक्सर खर्च होता है, वही रखें', action: 'रखें' },
   starting: (more) => `यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। ${more ? `${rupees(more)} अभी किसी बजट में नहीं हैं। ` : ''}बदलने के लिए किसी पर टैप करें।`,
@@ -64,6 +88,15 @@ const hi: HomeCopy = {
 const mrCopy: HomeCopy = {
   parts: { morning: 'सकाळ', day: 'दुपार', evening: 'संध्याकाळ', night: 'रात्र' },
   goEasy: (low) => `सगळं ठीक आहे. ${low.on} जरा जपून.`,
+  low: (w) => `${listed(w.map((x) => x.inline), 'आणि')} यात कमी उरलंय`,
+  todo: 'करायचं आहे', know: 'माहीत असू द्या',
+  calm: { title: 'आज काही करायचं नाही', note: 'काही असेल तेव्हा सांगू.' },
+  more: (n) => `आणखी ${n}`, less: 'कमी दाखवा',
+  known: {
+    refund: (shop) => (shop ? `${shop} कडून रिफंड` : 'रिफंड आला'), back: 'ज्या बजेटमधून गेले, तिथेच परत', onCard: 'कार्डवर परत', inBank: 'बँकेत परत',
+    renews: (name) => `${name} रिन्यू होईल`, every: { week: 'दर आठवड्याला', month: 'दर महिन्याला', quarter: 'दर तीन महिन्यांनी', year: 'वर्षातून एकदा' },
+    goal: (saved, early) => `${early > 0 ? `${early} दिवस आधी` : 'नीट चाललंय'}, ${rupees(saved)} जमले`,
+  },
   pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', risk_hour: 'आधी बघा', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
   guess: { title: 'पहिले बजेट फक्त अंदाज होते', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },
   starting: (more) => `हा पहिला अंदाज आहे, या सगळ्या बजेटमध्ये मिळून. ${more ? `आणखी ${rupees(more)} अजून कुठल्याच बजेटमध्ये नाहीत. ` : ''}बदलायला एकावर टॅप करा.`,

@@ -1,11 +1,14 @@
 import { jobCards, type JobState } from '../core/jobs.ts';
-import { longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
+import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
 import { countsAsSpent, categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { mustPay, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
+import { accountsNow } from '../core/accounts.ts';
+import { bankOf, isCard } from '../core/banks.ts';
+import { accountCopy } from '../i18n/accounts.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -16,7 +19,7 @@ import { learn } from './traits.ts';
  * ledger can back up, and most hours have none. A card is here because it can be acted on, or because they asked for it.
  */
 export type CardAction =
-  | { kind: 'open'; route: '/repeats' | '/helper' | '/add' | '/setup?step=4' }
+  | { kind: 'open'; route: '/repeats' | '/helper' | '/add' | '/setup?step=4' | '/accounts?of=card' }
   | { kind: 'talk'; categoryId: string }
   | { kind: 'ask'; question: string }
   /** Changes to the month, made together and undone together. */
@@ -55,7 +58,7 @@ export type NowCard = {
 export type Draft = Omit<NowCard, 'score'>;
 
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
-type Kind = 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'groceries' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
+type Kind = 'bill' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'groceries' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
 type Rule = {
   score: number;
   /** Where it moves to at some hours. */
@@ -75,13 +78,15 @@ export const RULES: Record<Kind, Rule> = {
   // Until they answer, the cards below may count one payment twice.
   same: { score: 93 },
   over: { score: 92, rests: true },
-  risk_hour: { score: 90, rests: true },
-  debit: { score: 88 },
+  // Waiting a day costs money.
+  bill: { score: 95, asked: true },
+  debit: { score: 91 },
+  risk_hour: { score: 89, rests: true },
   sweep: { score: 84 },
   kept: { score: 78 },
-  watch: { score: 74, at: { day: 89 }, asked: true },
+  watch: { score: 74, at: { day: 88 }, asked: true },
   learn: { score: 73 },
-  groceries: { score: 72, at: { evening: 91 }, rests: true },
+  groceries: { score: 72, at: { evening: 90 }, rests: true },
   reached: { score: 71 },
   review: { score: 58 },
 };
@@ -219,12 +224,24 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     const opened = l.opened?.[next.key];
     const lines = asked
       ? { why: t.debit.name(next.merchant, next.amount), title: t.debit.asked, body: t.debit.askedBody }
-      : { why: owed ? t.debit.leaves : t.debit.why, title: t.debit.title(next.merchant, next.amount), body: owed ? t.debit.ready : opened ? t.debit.opened(daysSince(opened, now)) : t.debit.body };
+      : { why: t.debit.takes(next.amount, !!next.account && isCard(next.account)), title: (owed ? t.debit.leaves : t.debit.title)(next.merchant), body: owed ? t.debit.ready : opened ? t.debit.opened(daysSince(opened, now)) : t.debit.body };
     cards.push({
       id: `${asked ? 'asked' : 'debit'}-${next.key}`, kind: asked ? 'went' : 'debit', tone: 'ink', ...lines,
       action: { label: t.debit.action, do: { kind: 'open', route: '/repeats' } },
       ...(!owed && { charge: { due: next, asking: !!asked } }),
     });
+  }
+
+  // Two days ahead, or a week when the bank doesn't have it yet.
+  const accounts = accountsNow(l.told ?? [], l.spends, now);
+  for (const { account, bill } of accounts.cards) {
+    if (!bill) continue;
+    const on = new Date(`${bill.due}T00:00:00`);
+    const inDays = -daysSince(on, now);
+    const lacks = accounts.inBank === undefined ? undefined : Math.max(0, bill.left - accounts.inBank);
+    if (inDays < 0 || inDays > (lacks ? 7 : 2)) continue;
+    const { page, task } = accountCopy[lang];
+    cards.push({ id: `bill-${account}-${bill.due}`, kind: 'bill', tone: lacks ? 'low' : 'ink', why: '', title: task.title(page.bill(bankOf(account)), dueDay(inDays, on, lang)), body: task.body(bill.left, lacks), action: { label: task.see, do: { kind: 'open', route: '/accounts?of=card' } } });
   }
 
   // Being over is only worth a word when one tap can put it right, or part of it. The largest comes first.
@@ -314,9 +331,12 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     .sort((a, b) => b.score - a.score);
 }
 
-/** What Home shows: one thing that leads and at most two others. No `lead` means nothing needs them, and Home stays quiet. */
+/** It asks for nothing: money they kept, or a payment that has to be made. */
+export const tells = (k: NowCard) => k.kind === 'kept' || (k.kind === 'debit' && !k.charge);
+
+/** What Home has to do: one thing that leads and at most two others. No `lead` means nothing needs them. What only tells is in `know.ts`. */
 export function homeCards(l: Ledger, now: Date): { lead?: NowCard; also: NowCard[] } {
-  const [lead, ...rest] = nowCards(l, now);
+  const [lead, ...rest] = nowCards(l, now).filter((k) => !tells(k));
   return { lead, also: rest.slice(0, 2) };
 }
 

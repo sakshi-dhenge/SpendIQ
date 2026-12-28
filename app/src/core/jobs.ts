@@ -109,7 +109,7 @@ export type JobLedger = Money & { demo: boolean; profile: { lang: Lang } };
 /** What the card's two buttons work on. Without a `shop` there is no price yet, so the second button compares. */
 export type JobAct =
   | { kind: 'watch'; id: string; asking: boolean; shop: Pick<Price, 'shop' | 'link'>; brief?: string }
-  | { kind: 'basket'; asking: boolean; items: ShopItem[]; ask: string; shop?: Pick<Price, 'shop' | 'link'>; /** The price in a few words, for a row with a button beside it. */ brief?: string };
+  | { kind: 'basket'; asking: boolean; items: ShopItem[]; ask: string; shop?: Pick<Price, 'shop' | 'link'>; /** The things and the price in a few words, for a row whose button names the shop. */ name?: string; brief?: string };
 /** A Home card. Shown as a plain card it opens the list. `job` adds the two buttons of `features/JobLead.tsx`. */
 export type JobCard = NowCard & { job: JobAct };
 
@@ -141,7 +141,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
       title: asking ? t.gotThem(names, many) : t.due(names, many),
       body: asking ? t.gotThemNote : [t.every(median(due.map((d) => d.everyDays)), many), price && (price.cheapest && !price.plusFees ? t.cheapest(price.shop, cost!) : t.comesTo(price.shop, cost!, !!price.plusFees))].filter(Boolean).join(' '),
       action: open(t.see),
-      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: askFor(lang, due.map((d) => d.item)), ...(price && { shop: { shop: price.shop, link: price.link }, ...(!asking && !price.plusFees && { brief: t.brief(cost!, price.shop, !!price.sample) }) }) },
+      job: { kind: 'basket', asking, items: due.map((d) => d.item), ask: askFor(lang, due.map((d) => d.item)), ...(price && { shop: { shop: price.shop, link: price.link }, ...(!asking && !price.plusFees && { name: t.name(names), brief: t.brief(cost!, !!price.sample) }) }) },
     });
   }
 

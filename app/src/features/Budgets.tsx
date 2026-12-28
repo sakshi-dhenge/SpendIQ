@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { monthName } from '../core/format.ts';
 import { categoryState } from '../core/money.ts';
@@ -7,14 +8,14 @@ import { accountCopy } from '../i18n/accounts.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
-import { Amount, CategoryBadge, Panel, T, Tap } from '../ui/kit.tsx';
+import { Amount, CategoryBadge, Hair, Panel, T, Tap } from '../ui/kit.tsx';
 import { c, PAD } from '../ui/tokens.ts';
 
 /** On each side of the line, so the first and the last picture stand as far from the edge as what the cards below hold. */
 const SIDE = 4;
 
 /** The budgets on one card: picture, name, and how much is left or over, in words. A fifth one waits just past the edge. `unsure` while the start of the month is missing, so none is called low. */
-export function Budgets({ categories, spends, now, width, unsure, left, note }: { categories: Category[]; spends: Spend[]; now: Date; width: number; unsure: boolean; /** What all of them have left together. */ left: number; note?: string }) {
+export function Budgets({ categories, spends, now, width, unsure, left, note, top: above }: { categories: Category[]; spends: Spend[]; now: Date; width: number; unsure: boolean; /** What all of them have left together. */ left: number; note?: string; /** A row over them on the same card. */ top?: ReactNode }) {
   const { lang, copy } = useCopy();
   const say = homeCopy[lang];
   const room = width - SIDE * 2;
@@ -24,14 +25,20 @@ export function Budgets({ categories, spends, now, width, unsure, left, note }: 
   // The heading says "left" for all of them, until one of them isn't.
   const mixed = left >= 0 && states.some((b) => b.left < 0);
   const top = accountCopy[lang];
+  // One that is over says so under its own amount.
+  const low = unsure ? [] : categories.filter((_, i) => states[i].tone === 'low').map((k) => categoryWords(lang, k));
   return (
     <Panel style={{ paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' }}>
-      <View style={{ paddingHorizontal: PAD, paddingTop: PAD }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <T w="m">{left < 0 ? top.over : unsure ? top.first(monthName(now, lang)) : top.spend}</T>
-          <Amount value={Math.abs(left)} size="big" w="s" color={left < 0 ? c.low : c.ink} />
+      <View style={{ paddingHorizontal: PAD }}>
+        {above}
+        <View style={{ paddingTop: above ? 12 : PAD }}>
+          {above ? <Hair /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <T w="m">{left < 0 ? top.over : unsure ? top.first(monthName(now, lang)) : top.spend}</T>
+            <Amount value={Math.abs(left)} size="big" w="s" color={left < 0 ? c.low : c.ink} />
+          </View>
+          {note ? <T size="small" color={c.sub}>{note}</T> : low.length ? <T size="small" color={c.low}>{say.low(low)}</T> : null}
         </View>
-        {note ? <T size="small" color={c.sub}>{note}</T> : null}
       </View>
       <ScrollView horizontal scrollEnabled={categories.length > 4} showsHorizontalScrollIndicator={false} accessibilityLabel={say.budgets} contentContainerStyle={{ paddingHorizontal: SIDE }}>
         {categories.map((k, i) => {

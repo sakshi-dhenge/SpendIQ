@@ -32,6 +32,6 @@ export function MailMatter({ what, first }: { what: 'ask' | 'again'; first?: boo
   const { lang } = useCopy();
   const { row, ask, lapsed } = mailCopy[lang];
   return what === 'again'
-    ? <Matter first={first} icon="over" title={row.lapsed} pill={{ label: row.again, onPress: () => void useMail.getState().connect() }} onPress={open} />
-    : <Matter first={first} icon="mail" title={ask.home} note={ask.homeNote} pill={{ label: row.connect, onPress: open }} onPress={open} />;
+    ? <Matter first={first} icon="over" title={row.lapsed} pills={[{ label: row.again, onPress: () => void useMail.getState().connect() }]} onPress={open} />
+    : <Matter first={first} icon="mail" title={ask.home} note={ask.homeNote} pills={[{ label: row.connect, onPress: open }]} onPress={open} />;
 }

@@ -17,7 +17,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
-import { Amount, Badge, Card, Chip, COLUMN, Hair, Panel, T, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, Badge, Cap, Card, Chip, COLUMN, Hair, Panel, T, useReducedMotion } from '../ui/kit.tsx';
 import { Level } from '../ui/Level.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -62,21 +62,13 @@ export default function AccountsPage() {
   );
 }
 
-/** The name of a group, on its card, with its sum. */
-const Cap = ({ children, sum }: { children: string; sum?: number }) => (
-  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 12 }}>
-    <T size="small" w="m" color={c.sub} accessibilityRole="header">{children}</T>
-    {sum === undefined ? null : <T size="small" w="s" color={c.sub} style={COLUMN}>{rupees(sum)}</T>}
-  </View>
-);
-
 function Paid({ title, sum, rows, whole }: { title: string; sum?: number; rows: Spend[]; whole?: boolean }) {
   const { categories } = useStore();
   const say = accountCopy[useCopy().lang].page;
   const [shown, setShown] = useState(BEHIND);
   return (
     <Panel>
-      <Cap sum={sum}>{title}</Cap>
+      <Cap right={sum === undefined ? undefined : <T size="small" w="s" color={c.sub} style={COLUMN}>{rupees(sum)}</T>}>{title}</Cap>
       {rows.slice(0, shown).map((s, i) => <SpendRow key={s.id} s={s} whole={whole} withDate first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
       {rows.length > shown ? <View style={{ alignItems: 'flex-start', paddingTop: 4, paddingBottom: 12 }}><Chip label={say.more} onPress={() => setShown(shown + MORE)} /></View> : null}
     </Panel>

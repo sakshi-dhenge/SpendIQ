@@ -3,35 +3,33 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedScrollHandler, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { knownOf } from '../../brain/know.ts';
 import { dayPart, homeCards } from '../../brain/now.ts';
 import { guessed, truerBudgets, unplanned } from '../../core/budgets.ts';
-import { dayName, dueDate, shortDate } from '../../core/format.ts';
-import { goalState, hasGoal, missingStart, monthlyPlan } from '../../core/money.ts';
+import { dayName } from '../../core/format.ts';
+import { hasGoal, missingStart, monthlyPlan } from '../../core/money.ts';
 import { paceOf } from '../../core/pace.ts';
-import { Accounts } from '../../features/Accounts.tsx';
+import { Accounts, FreeRow } from '../../features/Accounts.tsx';
 import { MailMatter, useMailMatter } from '../../features/BankEmails.tsx';
 import { Budgets } from '../../features/Budgets.tsx';
+import { GoodToKnow } from '../../features/GoodToKnow.tsx';
 import { Matter, NowMatter } from '../../features/Matters.tsx';
 import { Question, useHomeQuestion } from '../../features/Question.tsx';
 import { dayPassed } from '../../features/sky.ts';
 import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
-import { aboutCopy } from '../../i18n/about.ts';
 import { didCopy } from '../../i18n/did.ts';
 import { homeCopy } from '../../i18n/home.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
-import { GoalPicture } from '../../moment/GoalPicture.tsx';
 import { useAbout } from '../../state/about.ts';
 import { useDid, world } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { andBack, justDid } from '../../state/justDid.ts';
 import { useNow, useStore } from '../../state/store.ts';
-import { goalIcon } from '../../ui/goalIcon.ts';
-import { Badge, Button, feedback, OnPage, Panel, T, useReducedMotion } from '../../ui/kit.tsx';
-import { Level } from '../../ui/Level.tsx';
+import { Badge, Button, Cap, feedback, OnPage, Panel, T, useReducedMotion } from '../../ui/kit.tsx';
 import { RevealContext, usePageReveal } from '../../ui/reveal.ts';
 import { Row } from '../../ui/Row.tsx';
 import { Clock } from '../../ui/Screen.tsx';
-import { c, EDGE, tall } from '../../ui/tokens.ts';
+import { EDGE } from '../../ui/tokens.ts';
 import { useWhenSeen } from '../../ui/useWhenSeen.ts';
 
 /** The height the page was drawn for. A taller phone gets more sky, a shorter one less. */
@@ -55,6 +53,7 @@ export default function Home() {
   const jobs = useJobs();
   const did = useDid();
   const found = useMemo(() => homeCards({ ...world(), ...repeats }, t), [s, repeats, jobs, did, t.getTime()]);
+  const known = useMemo(() => knownOf({ ...world(), ...repeats }, t), [s, repeats, did, t.getTime()]);
   const [open, setOpen] = useState<string>();
   const question = useHomeQuestion(found.lead ? [found.lead] : [], t);
   const pace = useMemo(() => paceOf(s.categories, s.spends, t), [s.categories, s.spends, t.getTime()]);
@@ -94,33 +93,19 @@ export default function Home() {
           ) : null}
         </OnPage>
         {noPlan ? null : <Accounts now={t} width={page.width} air={sky} />}
-        {noPlan ? null : <Budgets categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
+        {noPlan ? null : <Budgets top={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
-        <Panel>
-          {truer ? <Matter first icon="target" title={say.guess.title} note={say.guess.note} pill={{ label: say.guess.action, onPress: adopt }} /> : null}
-          <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
-          {mail ? <MailMatter what={mail} first={!truer && !cards.length} /> : null}
-          <Goal now={t} first={!truer && !cards.length && !mail} />
-        </Panel>
+        {truer || cards.length || mail ? (
+          <Panel>
+            <Cap>{say.todo}</Cap>
+            {truer ? <Matter first main icon="target" title={say.guess.title} note={say.guess.note} pills={[{ label: say.guess.action, onPress: adopt }]} /> : null}
+            <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
+            {mail ? <MailMatter what={mail} first={!truer && !cards.length} /> : null}
+          </Panel>
+        ) : question || noPlan ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
+        <GoodToKnow known={known} now={t} />
       </Animated.ScrollView>
       <Clock scroll={scroll} />
     </View>
-  );
-}
-
-function Goal({ now, first }: { now: Date; first?: boolean }) {
-  const { goal, skips } = useWhenSeen(useStore());
-  const { lang } = useCopy();
-  const say = homeCopy[lang];
-  const open = () => router.navigate('/goal');
-  if (!hasGoal(goal)) return <Row first={first} icon="target" title={aboutCopy[lang].ask.goal.title} onPress={open} />;
-  const g = goalState(goal, skips, now);
-  const when = g.left > 0 ? dueDate(g.arrivesOn, now, lang) : say.goalDone;
-  return (
-    <Row
-      first={first} label={`${goal.name}, ${when}, ${say.goalPlan(g.saved, goal.target)}`} onPress={open}
-      icon={goal.picture ? <GoalPicture picture={goal.picture} size={tall.picture} /> : <Badge icon={goalIcon(goal.name)} saved />}
-      title={<T w="m" numberOfLines={1}>{goal.name}</T>} note={<View style={{ paddingTop: 8 }}><Level fraction={g.fraction} color={c.saved} delay={420} /></View>}
-      right={<T w="s" color={c.saved}>{when}</T>} />
   );
 }

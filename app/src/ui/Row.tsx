@@ -20,7 +20,7 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
   icon?: IconName | SolidName | ReactNode; title: ReactNode; note?: ReactNode;
   /** Said at the end of the line, such as an amount. */
   right?: ReactNode;
-  /** A button that does it right away: at the end of the line, or under the words of a row that also opens. */
+  /** A button that does it right away: at the end of the line, or under the words of a row with an arrow that opens it. */
   act?: ReactNode;
   /** Always there under the words. */
   below?: ReactNode;
@@ -35,6 +35,7 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
 }) {
   const turns = on !== undefined;
   const opens = open !== undefined && !!onPress;
+  const under = open !== undefined && arrow !== 'none';
   const line = { flex: 1, flexDirection: 'row', alignItems: 'center', gap: GAP, minHeight: tall.row, paddingVertical: 12 } as const;
   const state = turns ? ({ accessibilityRole: role, accessibilityState: { checked: on, disabled: !onPress }, 'aria-checked': on } as const) : opens ? ({ accessibilityState: { expanded: !!open }, 'aria-expanded': !!open } as const) : null;
   const inside = (
@@ -53,11 +54,11 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
       {first ? null : <Hair from={icon ? WORDS : 0} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: GAP }}>
         {onPress ? <Tap accessibilityLabel={label} accessibilityHint={hint} {...state} onPress={onPress} style={line}>{inside}</Tap> : <View accessible={turns || !!label || undefined} accessibilityLabel={label} {...state} style={line}>{inside}</View>}
-        {open === undefined ? act : null}
+        {under ? null : act}
       </View>
       {below || children ? (
         <View style={{ marginLeft: icon ? WORDS : 0 }}>
-          {act && open !== undefined ? <View style={{ flexDirection: 'row', paddingBottom: 12 }}>{act}</View> : null}
+          {act && under ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 12 }}>{act}</View> : null}
           {below ? <View style={{ paddingBottom: 12 }}>{below}</View> : null}
           {children ? <Unfold open={!!open}><View style={{ gap: 12, paddingBottom: 12 }}>{children}</View></Unfold> : null}
         </View>

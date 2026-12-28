@@ -62,6 +62,8 @@ const en = {
     kept: (goal?: string) => `After your card, what renews, your budgets${goal ? ` and ${goal}` : ''} are kept aside.`,
     open: 'Add it',
   },
+  /** On Home, while a bill is close. `lacks` is what the bank is short of, when its balance is known. */
+  task: { title: (bill: string, when: string) => `${bill} is due ${when}`, body: (n: number, lacks?: number) => `${rupees(n)}${lacks === undefined ? ' in all' : lacks ? `, and your bank is ${rupees(lacks)} short` : ', and your bank covers it'}.`, see: 'See the bill' },
   nudge: { title: (n: number, when: string) => `Card bill of ${rupees(n)}, due ${when}`, body: 'Pay all of it and no interest is added.' },
 };
 export type AccountCopy = typeof en;
@@ -114,6 +116,7 @@ const hi: AccountCopy = {
     kept: (goal) => `कार्ड, कटने वाले पेमेंट${goal ? `, बजट और ${goal}` : ' और बजट'} के पैसे अलग रखने के बाद।`,
     open: 'लिखें',
   },
+  task: { title: (bill, when) => `${bill} ${when} तक भरना है`, body: (n, lacks) => `${rupees(n)}${lacks === undefined ? '' : lacks ? `, बैंक में ${rupees(lacks)} कम हैं` : ', बैंक में इतने हैं'}।`, see: 'बिल देखें' },
   nudge: { title: (n, when) => `कार्ड का बिल ${rupees(n)}, ${when} तक`, body: 'पूरा भरें, तो ब्याज नहीं लगेगा।' },
 };
 
@@ -165,6 +168,7 @@ const mrCopy: AccountCopy = {
     kept: (goal) => `कार्ड, कापली जाणारी पेमेंट${goal ? `, बजेट आणि ${goal}` : ' आणि बजेट'} यांचे पैसे वेगळे ठेवल्यावर.`,
     open: 'लिहा',
   },
+  task: { title: (bill, when) => `${bill} ${when} भरायचं आहे`, body: (n, lacks) => `${rupees(n)}${lacks === undefined ? '' : lacks ? `, बँकेत ${rupees(lacks)} कमी आहेत` : ', बँकेत तेवढे आहेत'}.`, see: 'बिल बघा' },
   nudge: { title: (n, when) => `कार्डचं बिल ${rupees(n)}, ${mr(when, 'पर्यंत')}`, body: 'पूर्ण भरलं तर व्याज लागत नाही.' },
 };
 

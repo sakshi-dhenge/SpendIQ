@@ -23,6 +23,9 @@ label that needs a thought is the wrong label.) The rest of this page follows fr
 
 - **One way in for each thing.** The black microphone is the one door to talking or typing, on every page. Home once had a
   second one.
+- **Home has three groups.** The facts never move. "To do" holds two things at most, and only the first has a black button. "Good to
+  know" has no buttons: a date, a line and where it lives. What is already said by a fact isn't said again under it.
+- **A button beside short words, under long ones.** `Matter` decides by their length, so a row never squeezes into four lines.
 - **Say what the tap does.** We can't cancel a subscription, so the button says "Go to cancel" or "How to stop it".
 - **Everything can be taken back.** After anything is done, one line at the bottom says what happened and offers Undo for six
   seconds (`justDid`). So we don't ask "Are you sure?" except before wiping the month.

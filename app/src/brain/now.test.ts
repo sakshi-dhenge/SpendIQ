@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { goalKnown, knownOf } from './know.ts';
 import { homeCards, nowCards, upcoming, type Ledger } from './now.ts';
 import type { Skip, Spend } from '../core/types.ts';
 import { learn } from './traits.ts';
@@ -8,10 +9,10 @@ import { learn } from './traits.ts';
 const l: Ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile };
 const at = (t: string) => new Date(`2026-12-26T${t}:00`);
 
-test('the lead card follows the time of day', () => {
+test('what costs money by tomorrow leads at any hour', () => {
   assert.equal(homeCards(l, new Date('2026-12-23T08:30:00')).lead, undefined);
   assert.equal(homeCards(l, at('14:00')).lead?.kind, 'debit');
-  assert.equal(homeCards(l, new Date(DEMO_NOW)).lead?.kind, 'risk_hour');
+  assert.equal(homeCards(l, new Date(DEMO_NOW)).lead?.kind, 'debit');
 });
 
 test('a trait the person removed does not come back as a card', () => {
@@ -113,7 +114,7 @@ test('someone who joins partway through a month is asked for the start of it, an
 test('the day before a charge, the card names it, says when it was last opened if known, and offers both choices', () => {
   const lead = (x: Partial<Ledger>) => nowCards({ ...l, ...x }, at('08:30'))[0];
   const card = lead({ opened: { videostreaming: new Date('2026-11-21T21:00:00') } });
-  assert.deepEqual([card.why, card.title, card.body, card.charge?.asking], ['Likely to renew tomorrow', 'Video streaming, ₹299.', 'You last opened it on this phone 5 weeks ago.', false]);
+  assert.deepEqual([card.why, card.title, card.body, card.charge?.asking], ['₹299 will likely leave your bank', 'Video streaming renews tomorrow', 'You last opened it on this phone 5 weeks ago.', false]);
   assert.doesNotMatch(lead({}).body, /opened/);
   assert.ok(nowCards(l, new Date('2026-12-25T08:30:00')).every((k) => k.kind !== 'debit'));
 });
@@ -129,7 +130,11 @@ test('keeping or cancelling a plan silences it, and coming back from cancelling 
 test('rent and loans are announced without a way to cancel them', () => {
   const rent = { id: 'r', at: '2026-11-27T08:00:00', merchant: 'Asha Rao', amount: 14000, categoryId: 'other', source: 'sms' as const, repeats: true };
   const card = nowCards({ ...l, spends: [rent], profile: { ...seedProfile, rent: 14000 } }, at('08:30')).find((k) => k.kind === 'debit');
-  assert.deepEqual([card?.why, card?.charge], ['Goes out tomorrow', undefined]);
+  assert.deepEqual([card?.title, card?.charge], ['Asha Rao goes out tomorrow', undefined]);
+  // It is told, and never put among the things to do.
+  const both = { ...l, spends: [rent], profile: { ...seedProfile, rent: 14000 } };
+  assert.ok(![homeCards(both, at('08:30'))].flatMap((h) => [h.lead, ...h.also]).some((k) => k?.kind === 'debit'));
+  assert.deepEqual(knownOf(both, at('08:30')).map((k) => [k.title, k.soon]), [['Asha Rao goes out tomorrow', true]]);
 });
 
 const skip = (time: string, x: Partial<Skip> = {}): Skip => ({ id: time, at: `${time}:00`, item: 'Biryani', amount: 500, categoryId: 'food', goal: 0, ...x });
@@ -216,4 +221,22 @@ test('two rows that may be one payment are asked about in one tap', () => {
   const card = nowCards({ ...l, same: [a, b] }, at('21:00')).find((k) => k.kind === 'same')!;
   assert.equal(card.body, 'Dinner and Pharmacy, ₹500 each, on 26 December.');
   assert.deepEqual(card.choices?.map((c) => c.do), [false, true].map((same) => ({ kind: 'same', first: a.id, second: b.id, same })));
+});
+
+test('Home tells of a refund, the next renewal and the goal, and asks nothing about them', () => {
+  const back = (days: number) => at('09:00').getTime() - days * 86_400_000;
+  const paid = (id: string, days: number, account?: string): Spend => ({ id, at: '2026-12-20T12:00:00', merchant: 'Nykaa', amount: 0, categoryId: 'shopping', source: 'sms', account, refunded: { amount: 349, ids: [`${back(days)}-349`] } });
+  const said = knownOf({ ...l, spends: [...seedSpends, paid('a', 1, 'SBI 82'), paid('b', 2, 'IDFC First'), paid('old', 5)] }, at('14:00'));
+  assert.deepEqual(said.map((k) => [k.title, k.note, k.amount]), [['Refund from Nykaa', 'Back on your card', 349], ['Refund from Nykaa', 'Back in your bank', 349], ['Music plan renews', 'Every month', 119]]);
+  assert.equal(goalKnown(l, at('14:00'))?.note, '9 days early, ₹9,250 saved');
+  assert.equal(goalKnown({ ...l, goal: { ...seedGoal, target: 0 } }, at('14:00')), undefined);
+});
+
+test('a card bill is a thing to do two days before, or a week before when the bank is short', () => {
+  const told = (bank: number) => [{ kind: 'balance' as const, account: 'IDFC First', at: '2026-12-26T09:00:00', amount: bank }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
+  const bill = (bank: number, day: string) => { const k = nowCards({ ...l, spends: [], told: told(bank) }, new Date(`${day}T10:00:00`)).find((x) => x.kind === 'bill'); return k && `${k.title}: ${k.body}`; };
+  assert.equal(bill(9000, '2027-01-02'), undefined);
+  assert.equal(bill(9000, '2027-01-04'), 'SBI card bill is due tomorrow: ₹6,320, and your bank covers it.');
+  assert.equal(bill(5000, '2026-12-30'), 'SBI card bill is due on 5 January: ₹6,320, and your bank is ₹1,320 short.');
+  assert.equal(bill(9000, '2027-01-06'), undefined);
 });
