@@ -40,6 +40,7 @@ const en = {
   unsure: 'fake', forgedNote: 'Google’s check failed, so I didn’t use it.',
   google: 'See this in your Google account',
   lapsed: { title: 'Gmail stopped sharing', note: 'Google asks you to say yes again every few days while this app is new. Small payments since then may be missing.' },
+  another: 'Add another Gmail', anotherNote: 'For a bank that writes to a different address',
   stop: 'Stop reading', remove: 'Stop and remove what it added',
   stopped: 'I no longer read your email', removed: (n: number) => (n ? `Stopped, and ${count(n, 'payment')} removed` : 'I no longer read your email'),
 };
@@ -81,6 +82,7 @@ const hi: MailCopy = {
   unsure: 'नकली', forgedNote: 'Google की जाँच में फ़ेल हुआ, इसलिए उसे नहीं लिया।',
   google: 'अपने Google अकाउंट में देखें',
   lapsed: { title: 'Gmail से आना बंद हो गया', note: 'ऐप नया है, इसलिए Google हर कुछ दिन में फिर से हाँ माँगता है। इस बीच के छोटे पेमेंट छूट सकते हैं।' },
+  another: 'एक और Gmail जोड़ें', anotherNote: 'अगर कोई बैंक दूसरे पते पर ईमेल भेजता है',
   stop: 'पढ़ना बंद करें', remove: 'बंद करें और इससे जुड़ा सब हटाएँ',
   stopped: 'अब आपके ईमेल नहीं पढ़े जाते', removed: (n) => (n ? `बंद किया, और ${n} पेमेंट हटाए` : 'अब आपके ईमेल नहीं पढ़े जाते'),
 };
@@ -121,6 +123,7 @@ const mr: MailCopy = {
   unsure: 'खोटा', forgedNote: 'Google च्या तपासणीत नापास झाला, म्हणून तो घेतला नाही.',
   google: 'तुमच्या Google अकाउंटमध्ये बघा',
   lapsed: { title: 'Gmail कडून येणं थांबलं', note: 'ॲप नवीन आहे, म्हणून Google दर काही दिवसांनी पुन्हा होकार मागतं. मधली छोटी पेमेंट्स राहिली असतील.' },
+  another: 'आणखी एक Gmail जोडा', anotherNote: 'एखादी बँक दुसऱ्या पत्त्यावर ईमेल पाठवत असेल तर',
   stop: 'वाचणं थांबवा', remove: 'थांबवा आणि यातून आलेलं सगळं काढा',
   stopped: 'आता तुमचे ईमेल वाचले जात नाहीत', removed: (n) => (n ? `थांबवलं, आणि ${n} पेमेंट्स काढली` : 'आता तुमचे ईमेल वाचले जात नाहीत'),
 };

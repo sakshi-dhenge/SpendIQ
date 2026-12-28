@@ -21,8 +21,7 @@ const loaded = ({ persist }: { persist: { hasHydrated(): boolean; onFinishHydrat
 /** Whether there is anything to read by itself: their own month, and texts or emails they allowed. */
 export function hasSource(): boolean {
   const { ready, demo, readMessages } = useStore.getState();
-  const { account, lapsed } = useMail.getState();
-  return ready && !demo && (readMessages || (!!account && !lapsed));
+  return ready && !demo && (readMessages || useMail.getState().inboxes.some((x) => !x.lapsed));
 }
 
 async function readBoth(planning: number) {

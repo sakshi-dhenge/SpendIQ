@@ -11,6 +11,8 @@ export type Message = {
   text: string;
   /** When it arrived, in epoch milliseconds. */
   at: number;
+  /** An email's own id, which stays the same when it is forwarded to another account. */
+  letter?: string;
 };
 
 /** Banks and shops send under a name. A sender without a letter is a phone number, so a person. "-P" marks an advert. */

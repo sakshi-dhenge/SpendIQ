@@ -144,5 +144,6 @@ export function bankMail(m: GmailMessage): Message | undefined {
   const page = parts.find((p) => p.mimeType === 'text/html') ?? parts.find((p) => p.mimeType === 'text/plain');
   const raw = page ? decode(page.body!.data!) : '';
   const text = moneyLines(page?.mimeType === 'text/html' ? words(raw) : raw.replace(/([^\n]{50,})\r?\n(?=\S)/g, '$1 '));
-  return { rowId: m.id, from: `mail:${bank}`, text: cardIn(headers(m, 'subject')[0] ?? '', text), at: Number(m.internalDate) };
+  const letter = headers(m, 'message-id')[0];
+  return { rowId: m.id, from: `mail:${bank}`, text: cardIn(headers(m, 'subject')[0] ?? '', text), at: Number(m.internalDate), ...(letter && { letter }) };
 }

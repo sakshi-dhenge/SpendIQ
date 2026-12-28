@@ -315,6 +315,9 @@ const texted = (s: Payment) => (s.source === 'sms' && !mailId(s)) || !!s.matched
 /** Nothing but an email told of it, so it goes when they stop reading email. */
 export const onlyMail = (s: Payment) => mailId(s) && !s.matchedIds?.some((id) => !id.startsWith('sms:mail-'));
 
+/** The Gmail ids of the emails that told of it. */
+export const mailIds = (s: Payment) => [s.id, ...(s.matchedIds ?? []).map((id) => id.replace(/^sms:/, ''))].filter((id) => id.startsWith('mail-')).map((id) => id.slice(5));
+
 /** Whether these words name a shop or a person that only an email told of. Then they stay on this phone. */
 export function namesFromMail(said: string, spends: Spend[]): boolean {
   const others = new Set(spends.filter((s) => !fromMail(s)).map(brand));

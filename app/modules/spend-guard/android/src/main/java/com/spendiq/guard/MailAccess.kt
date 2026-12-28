@@ -25,7 +25,8 @@ internal class MailAccess {
   /** Resolves to null when the person has to say yes and `ask` is false. Only Google's screen needs an activity. */
   fun token(context: Context, activity: Activity?, account: String?, ask: Boolean, promise: Promise) {
     val request = AuthorizationRequest.builder().setRequestedScopes(READ_MAIL)
-      .apply { account?.let { setAccount(Account(it, GOOGLE)) } }.build()
+      // Without a name Google would hand back the account it already knows, and a second one could never be added.
+      .apply { if (account != null) setAccount(Account(account, GOOGLE)) else if (ask) setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT) }.build()
     val client = if (activity == null) Identity.getAuthorizationClient(context) else Identity.getAuthorizationClient(activity)
     client.authorize(request)
       .addOnSuccessListener { result ->

@@ -81,6 +81,8 @@ holds the reasons.
 - **The order in which things arrive must not change the ledger.** Our tests always read texts before emails, so 88 of 1,055
   payments were counted twice when the emails or a statement came first. `npm run sim` now tells one quarter in six orders and
   asks for the same ledger, balances and card dues each time (`sim/once.ts`).
+- **Without `SELECT_ACCOUNT`, Google hands back the account it already knows**, so a second one can never be added
+  (`MailAccess.kt`). And two accounts can hold one email: compare the email's own Message-ID, never Gmail's id.
 - **Gmail says "too fast" and "not allowed" with the same 403.** Only the first is worth waiting for (`services/gmail.ts`).
 - **"They closed the screen" and "it failed" must never look the same.** We treated every answer from Google's account picker that
   had no key as a change of mind, so a missing setup step looked like a dead button. Every way out now says something, with

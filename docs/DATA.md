@@ -22,12 +22,14 @@ the rest. Everything but the last runs on the phone.
 | Source | Remembers | Asks for |
 |---|---|---|
 | Bank texts | `messagesReadAt` | Texts since then, and ten minutes before it |
-| Bank emails | `readAt`, and the ids it opened (`seen`) | Ids of mail from known banks in the last two days, then opens only the ones not in `seen` |
+| Bank emails, up to three Gmail accounts | For each account: `readAt`, and the ids it opened (`seen`) | Ids of mail from known banks in the last two days, then opens only the ones not in `seen` |
 
 - Both are read when the app opens, when a text arrives while it runs, and about once an hour while it is closed
   (`guard/whileClosed.ts`).
-- History is read once: 90 days of texts, 35 of emails. It is read again only when our own rules get better: raise `READER`
+- History is read once: 90 days of texts and of emails. It is read again only when our own rules get better: raise `READER`
   or `MAIL_READER`, and payments the person corrected stay as they are.
+- An email forwarded from one account to another keeps its own id (`letters`), so it is one payment. Removing an account takes away
+  only what no other account told.
 - A read can stop anywhere. What it had read is kept, and the next one goes on from there.
 - Nothing of a message is kept but what the readers make of it. No text of an email or an SMS is saved or logged.
 
