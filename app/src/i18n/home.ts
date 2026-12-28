@@ -20,7 +20,6 @@ const en = {
   more: (n: number) => `${n} more`, less: 'Show less',
   /** What only tells: a refund, a renewal some days away, the goal. */
   known: {
-    refund: (shop: string) => (shop ? `Refund from ${shop}` : 'A refund came'), back: 'It’s back in the budget it left', onCard: 'Back on your card', inBank: 'Back in your bank',
     renews: (name: string) => `${name} renews`, every: { week: 'Every week', month: 'Every month', quarter: 'Every three months', year: 'Once a year' } as Record<Every, string>,
     goal: (saved: number, early: number) => `${early > 0 ? count(early, 'day') + ' early' : 'On track'}, ${rupees(saved)} saved`,
   },
@@ -61,7 +60,6 @@ const hi: HomeCopy = {
   calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता देंगे।' },
   more: (n) => `${n} और`, less: 'कम दिखाएँ',
   known: {
-    refund: (shop) => (shop ? `${shop} से रिफ़ंड` : 'रिफ़ंड आया'), back: 'जिस बजट से गए थे, वहीं वापस', onCard: 'कार्ड पर वापस', inBank: 'बैंक में वापस',
     renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },
     goal: (saved, early) => `${early > 0 ? `${early} दिन पहले` : 'सही चल रहा है'}, ${rupees(saved)} जुड़े`,
   },
@@ -93,7 +91,6 @@ const mrCopy: HomeCopy = {
   calm: { title: 'आज काही करायचं नाही', note: 'काही असेल तेव्हा सांगू.' },
   more: (n) => `आणखी ${n}`, less: 'कमी दाखवा',
   known: {
-    refund: (shop) => (shop ? `${shop} कडून रिफंड` : 'रिफंड आला'), back: 'ज्या बजेटमधून गेले, तिथेच परत', onCard: 'कार्डवर परत', inBank: 'बँकेत परत',
     renews: (name) => `${name} रिन्यू होईल`, every: { week: 'दर आठवड्याला', month: 'दर महिन्याला', quarter: 'दर तीन महिन्यांनी', year: 'वर्षातून एकदा' },
     goal: (saved, early) => `${early > 0 ? `${early} दिवस आधी` : 'नीट चाललंय'}, ${rupees(saved)} जमले`,
   },

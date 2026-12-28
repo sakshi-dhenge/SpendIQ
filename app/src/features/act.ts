@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { Wish } from '../core/types.ts';
 import type { CardAction } from '../brain/now.ts';
 import { useDid } from '../state/did.ts';
@@ -12,7 +12,7 @@ export function act(a: Exclude<CardAction, { kind: 'how_much' }>): (() => void) 
   const main = useStore.getState();
   const { doIt, undo, say, log } = useDid.getState();
   switch (a.kind) {
-    case 'open': router.push(a.route); return undefined;
+    case 'open': router.push(a.route as Href); return undefined;
     case 'talk': router.push({ pathname: '/moment', params: { categoryId: a.categoryId } }); return undefined;
     case 'ask': router.push({ pathname: '/ask', params: { q: a.question } }); return undefined;
     case 'leave': say(a.what); return undefined;

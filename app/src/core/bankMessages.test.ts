@@ -61,6 +61,13 @@ test('an unsure payee or budget asks, and a well-known one does not', () => {
   assert.deepEqual(repeats, ['HDFC NACH', 'ICICI AutoPay']);
 });
 
+test('a fee the bank takes is named, and a warning about one changes nothing', () => {
+  const who = (text: string) => read(text)?.merchant;
+  assert.equal(who('Rs.118.00 debited from HDFC Bank A/c XX4321 on 12-12-26 towards SMS charges. Avl bal Rs.8,200.00'), 'Bank charges, sms charges');
+  assert.equal(who('Your A/c XX4321 is debited with INR 590.00 on 12-12-26 for min bal chrgs. Avl Bal INR 4,100.00'), 'Bank charges, min bal chrgs');
+  assert.equal(who('Rs.500.00 debited from A/c XX4321 on 12-12-26 for LATE PAYMENT FEE.'), 'Bank charges, late payment fee');
+  assert.equal(who('Rs.450.00 debited from A/c XX4321 to SWIGGY on 12-12-26. Pay your card on time to avoid a late fee.'), 'Swiggy');
+});
 test('messages where no money left, or that might be, add nothing', () => {
   const ignored: [string, string][] = [
     ['OTP', '123456 is OTP for txn of Rs.500.00 at AMAZON on HDFC Bank Card 1234. Valid till 20:20. Do not share OTP with anyone.'],

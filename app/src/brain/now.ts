@@ -12,6 +12,8 @@ import { accountCopy } from '../i18n/accounts.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
+import { insightWords } from '../i18n/insights.ts';
+import { cantWait, insightsOf } from './insights/index.ts';
 import { learn } from './traits.ts';
 
 /**
@@ -19,7 +21,7 @@ import { learn } from './traits.ts';
  * ledger can back up, and most hours have none. A card is here because it can be acted on, or because they asked for it.
  */
 export type CardAction =
-  | { kind: 'open'; route: '/repeats' | '/helper' | '/add' | '/setup?step=4' | '/accounts?of=card' }
+  | { kind: 'open'; route: string }
   | { kind: 'talk'; categoryId: string }
   | { kind: 'ask'; question: string }
   /** Changes to the month, made together and undone together. */
@@ -48,6 +50,8 @@ export type NowCard = {
   fraction?: number;
   /** Green is only for money that was saved. */
   tone: 'ink' | 'low' | 'saved';
+  /** The insight it comes from, by the name of its rule. */
+  insight?: string;
   /** Where a tap on the card leads. */
   action?: Choice;
   /** One to three answers, the main one last. */
@@ -58,7 +62,7 @@ export type NowCard = {
 export type Draft = Omit<NowCard, 'score'>;
 
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
-type Kind = 'bill' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'groceries' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
+type Kind = 'bill' | 'costs' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'groceries' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
 type Rule = {
   score: number;
   /** Where it moves to at some hours. */
@@ -80,6 +84,7 @@ export const RULES: Record<Kind, Rule> = {
   over: { score: 92, rests: true },
   // Waiting a day costs money.
   bill: { score: 95, asked: true },
+  costs: { score: 92.5, asked: true },
   debit: { score: 91 },
   risk_hour: { score: 89, rests: true },
   sweep: { score: 84 },
@@ -242,6 +247,14 @@ export function nowCards(l: Ledger, now: Date): NowCard[] {
     if (inDays < 0 || inDays > (lacks ? 7 : 2)) continue;
     const { page, task } = accountCopy[lang];
     cards.push({ id: `bill-${account}-${bill.due}`, kind: 'bill', tone: lacks ? 'low' : 'ink', why: '', title: task.title(page.bill(bankOf(account)), dueDay(inDays, on, lang)), body: task.body(bill.left, lacks), action: { label: task.see, do: { kind: 'open', route: '/accounts?of=card' } } });
+  }
+
+  // A bill that is short says so itself.
+  const said = cards.some((k) => k.kind === 'bill' && k.tone === 'low');
+  for (const x of insightsOf(l, now)) {
+    if (!cantWait(x) || (said && x.kind === 'short')) continue;
+    const { title, note, action = '' } = insightWords(x, lang);
+    cards.push({ id: x.id, kind: 'costs', insight: x.kind, tone: 'low', why: '', title, body: note, action: { label: action, do: { kind: 'open', route: x.go ?? '/' } } });
   }
 
   // Being over is only worth a word when one tap can put it right, or part of it. The largest comes first.

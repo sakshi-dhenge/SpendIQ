@@ -224,10 +224,12 @@ test('two rows that may be one payment are asked about in one tap', () => {
 });
 
 test('Home tells of a refund, the next renewal and the goal, and asks nothing about them', () => {
-  const back = (days: number) => at('09:00').getTime() - days * 86_400_000;
-  const paid = (id: string, days: number, account?: string): Spend => ({ id, at: '2026-12-20T12:00:00', merchant: 'Nykaa', amount: 0, categoryId: 'shopping', source: 'sms', account, refunded: { amount: 349, ids: [`${back(days)}-349`] } });
-  const said = knownOf({ ...l, spends: [...seedSpends, paid('a', 1, 'SBI 82'), paid('b', 2, 'IDFC First'), paid('old', 5)] }, at('14:00'));
-  assert.deepEqual(said.map((k) => [k.title, k.note, k.amount]), [['Refund from Nykaa', 'Back on your card', 349], ['Refund from Nykaa', 'Back in your bank', 349], ['Music plan renews', 'Every month', 119]]);
+  const back = at('09:00').getTime() - 86_400_000;
+  const paid: Spend = { id: 'a', at: '2026-12-20T12:00:00', merchant: 'Nykaa', amount: 0, categoryId: 'shopping', source: 'sms', refunded: { amount: 349, ids: [`${back}-349`] } };
+  const said = (x: Partial<Ledger> = {}) => knownOf({ ...l, spends: [...seedSpends, paid], ...x }, at('14:00')).map((k) => k.title);
+  assert.deepEqual(said(), ['₹349 came back from Nykaa', '10 food orders this month', '5 cab rides, ₹1,100', 'Music plan renews']);
+  // What has been at the top for some days makes room.
+  assert.deepEqual(said({ said: { 'seen-orders-2026-12': '2026-12-22' } }).slice(1), ['5 cab rides, ₹1,100', 'Music plan renews', '10 food orders this month']);
   assert.equal(goalKnown(l, at('14:00'))?.note, '9 days early, ₹9,250 saved');
   assert.equal(goalKnown({ ...l, goal: { ...seedGoal, target: 0 } }, at('14:00')), undefined);
 });
@@ -239,4 +241,13 @@ test('a card bill is a thing to do two days before, or a week before when the ba
   assert.equal(bill(9000, '2027-01-04'), 'SBI card bill is due tomorrow: ₹6,320, and your bank covers it.');
   assert.equal(bill(5000, '2026-12-30'), 'SBI card bill is due on 5 January: ₹6,320, and your bank is ₹1,320 short.');
   assert.equal(bill(9000, '2027-01-06'), undefined);
+});
+
+test('money that is lost by waiting is a thing to do, and is not said twice about one bill', () => {
+  const twin = (id: string, minute: string): Spend => ({ id, at: `2026-12-26T13:0${minute}:10`, merchant: 'Croma', amount: 1499, categoryId: 'shopping', source: 'sms', ref: id });
+  const { lead } = homeCards({ ...l, spends: [...seedSpends, twin('r1', '1'), twin('r2', '3')] }, at('14:00'));
+  assert.deepEqual([lead?.title, lead?.action?.do], ['Paid twice at Croma?', { kind: 'open', route: '/payment?id=r2' }]);
+  const told = [{ kind: 'balance' as const, account: 'IDFC First', at: '2027-01-03T09:00:00', amount: 5000 }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
+  const kinds = (day: string) => nowCards({ ...l, spends: [], told }, new Date(day)).map((k) => k.kind).filter((k) => k === 'bill' || k === 'costs');
+  assert.deepEqual([kinds('2027-01-02T10:00:00'), kinds('2027-01-04T10:00:00')], [['bill'], ['bill']]);
 });

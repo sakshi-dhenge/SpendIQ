@@ -19,10 +19,11 @@ import { Row } from '../ui/Row.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
 import { c, categoryColour, radius, tall } from '../ui/tokens.ts';
 import { act } from './act.ts';
+import { INSIGHT_ICON } from './insightIcon.ts';
 import { useJobChoices } from './JobLead.tsx';
 import { ChoicePair, useRenewal, type Choice } from './Renewal.tsx';
 
-const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', groceries: 'groceries', debit: 'repeat', same: 'search', sweep: 'check', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
+const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', costs: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', groceries: 'groceries', debit: 'repeat', same: 'search', sweep: 'check', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
 /** Two answers that weigh the same, or one that is not the likely one: these are read before anything is tapped. */
 const READ_FIRST: NowCard['kind'][] = ['same', 'plan_day'];
 const ABOUT_ONE: NowCard['kind'][] = ['over', 'risk_hour', 'watch'];
@@ -89,7 +90,7 @@ function Plain({ card: k, first, main, open, toggle, onDone }: Shown) {
   const budget = k.kind === 'risk_hour' ? categories.find((x) => x.id === k.about) : undefined;
   const left = budget ? categoryState(budget, spends, now()).left : 0;
   // A card about one budget wears that budget's picture.
-  const picture = (ABOUT_ONE.includes(k.kind) && categories.find((x) => x.id === k.about)?.icon) || ICON[k.kind];
+  const picture = (ABOUT_ONE.includes(k.kind) && categories.find((x) => x.id === k.about)?.icon) || (k.insight && INSIGHT_ICON[k.insight]) || ICON[k.kind];
   const said = cut(k.body);
   const note = budget && left > 0 ? `${rupees(left)} ${say.leftFor(categoryWords(lang, budget).for)}` : said.note;
   return (

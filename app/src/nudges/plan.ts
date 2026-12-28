@@ -1,9 +1,11 @@
+import { cantWait, insightsOf } from '../brain/insights/index.ts';
 import { habitsOn, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { fits, leftFor, pricesOf } from '../core/jobs.ts';
 import { categoryState, coverFor, dayKey } from '../core/money.ts';
 import { accountCopy } from '../i18n/accounts.ts';
+import { insightWords } from '../i18n/insights.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { productName } from '../i18n/shopping.ts';
@@ -78,6 +80,17 @@ function askedFor(l: Ledger, now: Date): Nudge[] {
   return out;
 }
 
+/** Money that is lost by waiting is told once, as soon as the phone may speak: paid twice, or too little in the bank for what leaves. */
+function losing(l: Ledger, now: Date, sent: NudgeLog[]): Nudge[] {
+  const hour = now.getHours();
+  const when = hour < QUIET.to ? at(now, QUIET.to) : hour >= QUIET.from ? at(addDays(now, 1), QUIET.to) : new Date(now.getTime() + 5 * 60_000);
+  return insightsOf(l, now).filter(cantWait).flatMap((x) => {
+    const about = `costs-${x.id}-${x.on?.slice(0, 7)}`;
+    const { title, note } = insightWords(x, l.profile.lang);
+    return sent.some((n) => n.about === about) ? [] : [nudge(about, when, x.go ?? '/', { title, body: note })];
+  });
+}
+
 /** What we could say on one day, the most valuable kind first: a finished month, then a charge, then a budget. */
 function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const { lang } = l.profile;
@@ -111,7 +124,7 @@ const isOurs = (about: string) => /^(month|debit|budget)-/.test(about);
 
 /** The coming notifications. `sent` is what the phone has already said. Most weeks have hardly any, and none is fine. */
 export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[] {
-  const out = askedFor(l, now).filter((n) => n.when > now);
+  const out = [...askedFor(l, now), ...losing(l, now, sent)].filter((n) => n.when > now);
   const said = sent.map((n) => ({ about: n.about, day: dayNumber(new Date(n.at)) }));
   /** A day that already brings something they asked for doesn't need our ideas too. */
   const taken = new Set([...out.map((n) => dayNumber(n.when)), ...said.filter((x) => !isOurs(x.about)).map((x) => x.day)]);

@@ -23,7 +23,7 @@ const fromBusiness = (from: string) => /[a-z]/i.test(from) && !/-P$/i.test(from.
 const HELP = /\b(?:if not (?:you|u|done)|not (?:you|u)\b|(?:txn|trxn|transaction)\.? not done|(?:to )?(?:report|dispute)|for dispute|call \+?\d|call us|sms block|(?:never|do not|don'?t) share|small txns)/i;
 // Banks append financing offers even to a completed card purchase.
 const PITCH = /\b(?:can be converted|(?:to )?convert(?: this| your)?|avail|get|apply for|pre[- ]?approved|(?:you are )?eligible|enjoy|now pay|easy emi|no[- ]?cost emi|need a loan)\b(?=[^;\n]{0,72}\b(?:emis?|loans?)\b)/i;
-const BALANCE = /\b(?:avl|avbl|aval|avail(?:able)?|total avail|updated|clear|closing)\.?\s*(?:bal|balance|lmt|limit|credit)|\bavlbal|\b(?:bal|balance)\b/i;
+const BALANCE = /\b(?:avl|avbl|aval|avail(?:able)?|total avail|updated|clear|closing)\.?\s*(?:bal|balance|lmt|limit|credit)|\bavlbal|\b(?:bal|balance)\b(?! (?:ch|fee))/i;
 const before = (text: string, tail: RegExp) => text.slice(0, text.search(tail) === -1 ? undefined : text.search(tail));
 
 /** Any of these means no money has moved, or that we can't be sure. */
@@ -265,11 +265,17 @@ const PRODUCT: [RegExp, string][] = [
 ];
 const GENERIC: Record<Purpose, string> = { invest: 'Investment', loan: 'Loan repayment', insurance: 'Insurance premium', bills: 'Bill' };
 
+/** What a bank takes for itself. */
+const FEE = /\b(?:late (?:payment )?fee|(?:finance|interest) charges?|(?:sms|annual|atm txn|min(?:imum)? bal(?:ance)?) (?:charges?|chrgs?|chgs?|fee))\b/i;
+
 /** Who was paid, which budget it belongs to, and whether the person should check. */
 function whoFor(text: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsReview' | 'purpose'> {
   // Cash hasn't been spent yet, and only the person knows what it goes on.
   if (CASH.test(text)) return { merchant: 'ATM cash', categoryId: NO_BUDGET, needsReview: true };
   const merchant = payeeIn(text);
+  // Named, so the fee can be pointed out and asked back. With another payee in the message, "late fee" is only a warning.
+  const fee = text.match(FEE)?.[0];
+  if (fee && (!merchant || FEE.test(merchant) || fee.toLowerCase().startsWith(merchant.toLowerCase()))) return { merchant: `Bank charges, ${fee.toLowerCase()}`, categoryId: NO_BUDGET };
   const place = placeOf(merchant);
   const detail = paymentPlace(text);
   if (!detail && (mandate.test(text) || /\b(?:bbps|bil|billdesk|si|biller)\b|\/[^/]+\//i.test(text))) {

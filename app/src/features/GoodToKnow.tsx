@@ -1,10 +1,11 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { goalKnown, type Known } from '../brain/know.ts';
+import { goalKnown, seenKey, type Known } from '../brain/know.ts';
 import { aboutCopy } from '../i18n/about.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { useDid } from '../state/did.ts';
 import { useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
 import { Amount, Cap, Panel, T, Tap } from '../ui/kit.tsx';
@@ -12,6 +13,7 @@ import { Row } from '../ui/Row.tsx';
 import { c, tall } from '../ui/tokens.ts';
 import { Turn, Unfold } from '../ui/Unfold.tsx';
 import { useWhenSeen } from '../ui/useWhenSeen.ts';
+import { INSIGHT_ICON } from './insightIcon.ts';
 
 /** What Home tells and never asks: the latest thing, then the goal. Anything between them opens in place. */
 export function GoodToKnow({ known, now }: { known: Known[]; now: Date }) {
@@ -21,8 +23,10 @@ export function GoodToKnow({ known, now }: { known: Known[]; now: Date }) {
   const [open, setOpen] = useState(false);
   const goal = goalKnown(s, now);
   const [first, ...rest] = known;
+  // The day it was first here, so it can make room for newer ones.
+  useEffect(() => { if (first?.insight && !useDid.getState().said[seenKey(first.id, now)]) useDid.getState().say(seenKey(first.id, now)); }, [first?.id]);
   const line = (k: Known, top?: boolean) => (
-    <Row key={k.id} first={top} icon={<DayTile on={k.on} soon={k.soon} />} title={k.title} note={k.note} onPress={k.go ? () => router.navigate(k.go as Href) : undefined}
+    <Row key={k.id} first={top} icon={k.on ? <DayTile on={k.on} soon={k.soon} /> : INSIGHT_ICON[k.insight!]} title={k.title} note={k.note} onPress={k.go ? () => router.navigate(k.go as Href) : undefined}
       right={k.amount === undefined ? undefined : <Amount value={k.amount} w="s" />} arrow={k.go ? 'go' : 'room'} />
   );
   return (

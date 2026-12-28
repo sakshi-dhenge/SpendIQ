@@ -68,7 +68,7 @@ export function startNudges() {
   useStore.persist.onFinishHydration(replanSoon);
   replanSoon();
   useStore.subscribe((a, b) => {
-    const keys = ['spends', 'skips', 'wishes', 'categories', 'goal', 'profile', 'forgotten', 'nudges', 'ready', 'demo'] as const;
+    const keys = ['spends', 'told', 'skips', 'wishes', 'categories', 'goal', 'profile', 'forgotten', 'nudges', 'ready', 'demo'] as const;
     if (keys.some((k) => a[k] !== b[k])) replanSoon();
   });
   [useRepeatChoices, useJobs, useDid].forEach((store) => store.subscribe(replanSoon));
