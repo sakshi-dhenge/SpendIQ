@@ -1,6 +1,6 @@
-import { Redirect, router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedScrollHandler, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { knownOf } from '../../brain/know.ts';
@@ -14,22 +14,27 @@ import { MailMatter, useMailMatter } from '../../features/BankEmails.tsx';
 import { Budgets } from '../../features/Budgets.tsx';
 import { GoodToKnow } from '../../features/GoodToKnow.tsx';
 import { Matter, NowMatter } from '../../features/Matters.tsx';
+import { showMonth, useMonths, useMonthShown } from '../../features/month.ts';
+import { lastIsNews, LastMonth, MonthArrows, titleOf } from '../../features/Months.tsx';
+import { PastMonth } from '../../features/PastMonth.tsx';
 import { Question, useHomeQuestion } from '../../features/Question.tsx';
 import { dayPassed } from '../../features/sky.ts';
 import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
 import { didCopy } from '../../i18n/did.ts';
 import { homeCopy } from '../../i18n/home.ts';
+import { monthsCopy } from '../../i18n/months.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { useAbout } from '../../state/about.ts';
 import { useDid, world } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { andBack, justDid } from '../../state/justDid.ts';
 import { useNow, useStore } from '../../state/store.ts';
-import { Badge, Button, Cap, feedback, OnPage, Panel, T, useReducedMotion } from '../../ui/kit.tsx';
+import { Badge, Button, Cap, feedback, OnPage, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { RevealContext, usePageReveal } from '../../ui/reveal.ts';
 import { Row } from '../../ui/Row.tsx';
 import { Clock } from '../../ui/Screen.tsx';
-import { EDGE } from '../../ui/tokens.ts';
+import { c, EDGE } from '../../ui/tokens.ts';
+import { Beside } from '../../ui/Unfold.tsx';
 import { useWhenSeen } from '../../ui/useWhenSeen.ts';
 
 /** The height the page was drawn for. A taller phone gets more sky, a shorter one less. */
@@ -65,6 +70,17 @@ export default function Home() {
   const unsure = missingStart(s, t);
   const facts = useAbout((x) => x.book.facts);
   const more = unplanned(s.categories, { pay: s.profile.monthlyPay, bills: facts.reduce((n, f) => n + (f.key === 'bill' ? f.value.amount : 0), 0), goal: hasGoal(s.goal) ? monthlyPlan(s.goal) : 0 });
+  const months = useMonths();
+  const back = Math.min(useMonthShown(), months.length - 1);
+  /** The month that was on show before, to know which side the new one comes from. */
+  const [turned, setTurned] = useState<{ from: number; at: number }>({ from: back, at: back });
+  if (turned.at !== back) setTurned({ from: turned.at, at: back });
+  // From an earlier month, the phone's own back button leads to this one first.
+  useFocusEffect(useCallback(() => {
+    if (!back) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { showMonth(0); return true; });
+    return () => sub.remove();
+  }, [back]));
   if (!s.ready) return <Redirect href="/setup" />;
 
   const done = () => setOpen(undefined);
@@ -80,18 +96,26 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView ref={ref} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== page.width || height !== page.height) setPage({ width, height }); }} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12) + 16, paddingHorizontal: EDGE, paddingBottom: 24, gap: 12 }}>
-        <OnPage style={{ paddingBottom: 4 }}>
-          <T w="m">{`${dayName(t, lang)} ${say.parts[dayPart(t)]}`}</T>
+        <OnPage style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 }}>
+          <View style={{ flex: 1 }}>
+            {months.length > 1 ? <T size="big" w="s" accessibilityRole="header">{titleOf(months[back], lang)}</T> : null}
+            {back ? (
+              <Tap onPress={() => showMonth(0)} hitSlop={12} style={{ alignSelf: 'flex-start' }}><T size="small" w="m">{monthsCopy[lang].today}</T></Tap>
+            ) : <T size={months.length > 1 ? 'small' : 'body'} w="m" color={months.length > 1 ? c.onSky : c.ink}>{`${dayName(t, lang)} ${say.parts[dayPart(t)]}`}</T>}
+          </View>
+          <MonthArrows back={back} months={months} onTurn={showMonth} />
+        </OnPage>
+        <Beside key={back} from={still || turned.from === turned.at ? 0 : turned.at < turned.from ? 20 : -20}>
+          {back ? <PastMonth back={back} months={months} width={page.width - EDGE * 2} onPick={showMonth} /> : <View style={{ gap: 12 }}>
           {noPlan ? (
-            <View style={{ gap: 16, paddingTop: 12, paddingBottom: 12 }}>
+            <OnPage style={{ gap: 16, paddingTop: 12, paddingBottom: 12 }}>
               <View style={{ gap: 8 }}>
                 <T size="title" w="s" accessibilityRole="header">{say.start.title}</T>
                 <T>{say.start.text}</T>
               </View>
               <Button label={say.start.action} onPress={() => router.push('/setup?step=2')} />
-            </View>
+            </OnPage>
           ) : null}
-        </OnPage>
         {noPlan ? null : <Accounts now={t} width={page.width} air={sky} />}
         {noPlan ? null : <Budgets top={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
@@ -103,7 +127,9 @@ export default function Home() {
             {mail ? <MailMatter what={mail} first={!truer && !cards.length} /> : null}
           </Panel>
         ) : question || noPlan ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
-        <GoodToKnow known={known} now={t} />
+        <GoodToKnow known={known} now={t} top={lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
+          </View>}
+        </Beside>
       </Animated.ScrollView>
       <Clock scroll={scroll} />
     </View>

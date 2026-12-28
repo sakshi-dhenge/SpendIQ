@@ -18,10 +18,7 @@ const SIDE = 4;
 export function Budgets({ categories, spends, now, width, unsure, left, note, top: above }: { categories: Category[]; spends: Spend[]; now: Date; width: number; unsure: boolean; /** What all of them have left together. */ left: number; note?: string; /** A row over them on the same card. */ top?: ReactNode }) {
   const { lang, copy } = useCopy();
   const say = homeCopy[lang];
-  const room = width - SIDE * 2;
-  const each = categories.length > 4 ? room / 4.35 : room / Math.max(1, categories.length);
   const states = categories.map((k) => categoryState(k, spends, now));
-  const long = states.some((b) => Math.abs(b.left) >= 100_000);
   // The heading says "left" for all of them, until one of them isn't.
   const mixed = left >= 0 && states.some((b) => b.left < 0);
   const top = accountCopy[lang];
@@ -40,23 +37,39 @@ export function Budgets({ categories, spends, now, width, unsure, left, note, to
           {note ? <T size="small" color={c.sub}>{note}</T> : low.length ? <T size="small" color={c.low}>{say.low(low)}</T> : null}
         </View>
       </View>
-      <ScrollView horizontal scrollEnabled={categories.length > 4} showsHorizontalScrollIndicator={false} accessibilityLabel={say.budgets} contentContainerStyle={{ paddingHorizontal: SIDE }}>
-        {categories.map((k, i) => {
-          const b = states[i];
-          const w = categoryWords(lang, k);
-          const colour = b.left < 0 || (b.tone !== 'ok' && !unsure) ? c.low : c.ink;
-          return (
-            <View key={k.id} style={{ width: each }}>
-              <Tap accessibilityLabel={`${w.name}, ${b.left < 0 ? say.budgetOver(-b.left) : say.budgetLeft(b.left)}`} onPress={() => router.push({ pathname: '/category/[id]', params: { id: k.id } })} style={{ alignItems: 'center', paddingVertical: 16 }}>
-                <CategoryBadge icon={k.icon} size={48} />
-                <T size="small" numberOfLines={1} color={c.sub} style={{ marginTop: 8, maxWidth: each - 4 }}>{w.name}</T>
-                <Amount value={Math.abs(b.left)} size={long ? 'small' : 'body'} w="s" numberOfLines={1} color={colour} />
-                {mixed || left < 0 ? <T size="tiny" color={colour === c.low ? c.low : c.sub}>{b.left < 0 ? copy.over : copy.left}</T> : null}
-              </Tap>
-            </View>
-          );
-        })}
-      </ScrollView>
+      <BudgetTiles
+        categories={categories} width={width} amounts={states.map((b) => Math.abs(b.left))} onPick={(k) => router.push({ pathname: '/category/[id]', params: { id: k.id } })}
+        low={(i) => states[i].left < 0 || (states[i].tone !== 'ok' && !unsure)} under={mixed || left < 0 ? (i) => (states[i].left < 0 ? copy.over : copy.left) : undefined}
+        says={(i) => (states[i].left < 0 ? say.budgetOver(-states[i].left) : say.budgetLeft(states[i].left))} />
     </Panel>
+  );
+}
+
+/** The budgets beside each other: picture, name and one amount. A tap opens one. */
+export function BudgetTiles({ categories, width, amounts, onPick, low, under, says }: {
+  categories: Category[]; width: number; amounts: number[]; onPick: (k: Category) => void;
+  low?: (i: number) => boolean; /** One word below the amount. */ under?: (i: number) => string; /** For a screen reader. */ says: (i: number) => string;
+}) {
+  const { lang } = useCopy();
+  const room = width - SIDE * 2;
+  const each = categories.length > 4 ? room / 4.35 : room / Math.max(1, categories.length);
+  const long = amounts.some((n) => n >= 100_000);
+  return (
+    <ScrollView horizontal scrollEnabled={categories.length > 4} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SIDE }}>
+      {categories.map((k, i) => {
+        const w = categoryWords(lang, k);
+        const colour = low?.(i) ? c.low : c.ink;
+        return (
+          <View key={k.id} style={{ width: each }}>
+            <Tap accessibilityLabel={`${w.name}, ${says(i)}`} onPress={() => onPick(k)} style={{ alignItems: 'center', paddingVertical: 16 }}>
+              <CategoryBadge icon={k.icon} size={48} />
+              <T size="small" numberOfLines={1} color={c.sub} style={{ marginTop: 8, maxWidth: each - 4 }}>{w.name}</T>
+              <Amount value={amounts[i]} size={long ? 'small' : 'body'} w="s" numberOfLines={1} color={colour} />
+              {under ? <T size="tiny" color={colour === c.low ? c.low : c.sub}>{under(i)}</T> : null}
+            </Tap>
+          </View>
+        );
+      })}
+    </ScrollView>
   );
 }

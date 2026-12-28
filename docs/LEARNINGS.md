@@ -91,6 +91,10 @@ holds the reasons.
   was lost for good (`core/readMail.ts`).
 - **A promise about privacy covers the voice too.** Emails never went to AI, but an answer that named a shop from one was sent to
   be read aloud (`features/useTalk.ts`).
+- **Hold a month only against another whole one.** A month still running, or first seen on the 18th, always looks cheap.
+  `monthsOf` says which months were seen from start to end, and only those are compared (`core/months.ts`).
+- **A sample with one month hides half the app.** Nothing about earlier months could be seen, tried or shown to anyone until the
+  sample had an October and a November (`core/seedEarlier.ts`).
 - **A run while the app is closed starts `index.ts` too.** Anything started there runs every hour, so price lookups and the
   on-open reads wait until the app is really open (`guard/whileClosed.ts`).
 - **"Remove what it added" includes what it changed.** Payments went, and refunds taken off other payments stayed

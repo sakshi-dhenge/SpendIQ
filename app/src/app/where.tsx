@@ -1,8 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { asOf } from '../core/days.ts';
 import { monthName, rupees } from '../core/format.ts';
 import { apartOf, splitOf } from '../core/where.ts';
+import { useMonths } from '../features/month.ts';
+import { MonthArrows, monthNote } from '../features/Months.tsx';
 import { SplitBar, SplitRow } from '../features/Where.tsx';
+import { monthsCopy } from '../i18n/months.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
@@ -18,23 +22,24 @@ export default function WherePage() {
   const { spends, categories } = useStore();
   const { lang } = useCopy();
   const say = whereCopy[lang];
-  const back = Number(ago ?? 0);
+  const months = useMonths();
+  const [back, setBack] = useState(Math.min(Number(ago ?? 0), months.length - 1));
   const at = asOf(back, useNow());
   const rows = splitOf(spends, categories, at);
   const all = sum(rows);
   const budgeted = sum(rows.filter((r) => categories.some((k) => k.id === r.id)));
   const apart = apartOf(spends, at);
   return (
-    <Screen title={say.title} back>
+    <Screen title={say.title} back right={<MonthArrows back={back} months={months} onTurn={setBack} />}>
       <OnPage style={{ gap: 16, paddingBottom: 8 }}>
-        <Total value={all} label={rows.length ? say.spentIn(monthName(at, lang)) : say.none} />
+        <Total value={all} label={rows.length ? say.spentIn(monthName(at, lang)) : back ? monthsCopy[lang].none(monthName(at, lang)) : say.none} note={monthNote(months, back, lang)} />
         {rows.length ? <SplitBar rows={rows} categories={categories} /> : null}
         {budgeted < all ? <T size="small" color={c.onSky}>{say.outside(all - budgeted)}</T> : null}
       </OnPage>
-      {rows.length ? <Section>{rows.map((r, i) => <SplitRow key={r.id} row={r} all={all} categories={categories} first={!i} back={back} />)}</Section> : null}
+      {rows.length ? <Section>{rows.map((r, i) => <SplitRow key={`${back}-${r.id}`} row={r} all={all} categories={categories} first={!i} back={back} />)}</Section> : null}
       {apart.length ? (
         <Section label={say.apartTitle} right={<T size="small" w="s" color={c.onSky} style={COLUMN}>{rupees(sum(apart))}</T>}>
-          {apart.map((r, i) => <SplitRow key={r.id} row={r} categories={categories} first={!i} back={back} />)}
+          {apart.map((r, i) => <SplitRow key={`${back}-${r.id}`} row={r} categories={categories} first={!i} back={back} />)}
         </Section>
       ) : null}
     </Screen>

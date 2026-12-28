@@ -7,6 +7,7 @@ import { combinePayments, dayKey, mergeSpends, todayState, meant, withIds, type 
 import { sortedAgain } from '../core/learned.ts';
 import { READER } from '../core/messageImport.ts';
 import { remember } from '../core/accounts.ts';
+import { earlierSpends } from '../core/seedEarlier.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
@@ -86,7 +87,7 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: seedSpends, told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: [...earlierSpends, ...seedSpends], told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */

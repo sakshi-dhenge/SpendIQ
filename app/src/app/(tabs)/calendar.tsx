@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { asOf, daysOf } from '../../core/days.ts';
-import { longDate, monthName, rupees } from '../../core/format.ts';
+import { longDate, rupees } from '../../core/format.ts';
 import { costlyDay, usualDay } from '../../core/heat.ts';
-import { countsAsSpent, goalName, missingStart } from '../../core/money.ts';
+import { goalName, missingStart } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import { splitOf } from '../../core/where.ts';
+import { showMonth, useMonths, useMonthShown } from '../../features/month.ts';
 import { MonthGrid } from '../../features/MonthGrid.tsx';
+import { MonthArrows, titleOf } from '../../features/Months.tsx';
 import { SkipRow, SpendRow } from '../../features/SpendRow.tsx';
 import { SplitTop } from '../../features/Where.tsx';
 import { placesCopy } from '../../i18n/places.ts';
@@ -16,13 +18,11 @@ import { whereCopy } from '../../i18n/where.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Icon } from '../../ui/Icon.tsx';
-import { Amount, Card, COLUMN, Dot, feedback, Panel, Round, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Amount, Card, COLUMN, Dot, feedback, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { Screen } from '../../ui/Screen.tsx';
 import { c } from '../../ui/tokens.ts';
 import { Glide } from '../../ui/Unfold.tsx';
-
-const monthOf = (d: Date) => d.getFullYear() * 12 + d.getMonth();
 
 export default function Calendar() {
   const { spends, skips, categories, goal, joinedOn } = useStore();
@@ -32,12 +32,17 @@ export default function Calendar() {
   const p = placesCopy[lang].calendar;
   const still = useReducedMotion();
   const now = useNow();
-  /** How many months ago the one on show is. */
-  const [back, setBack] = useState(0);
-  const [sel, setSel] = useState(now.getDate());
+  const months = useMonths();
+  /** How many months ago the one on show is. Home can turn it too. */
+  const back = Math.min(useMonthShown(), months.length - 1);
+  const at = asOf(back, now);
+  // An earlier month opens on its last day with something in it.
+  const opensOn = () => { const last = back ? daysOf({ spends, skips, due: [] }, at).findLastIndex((d) => d.rows.length || d.kept.length) : -1; return last > 0 ? last : at.getDate(); };
+  const [sel, setSel] = useState(opensOn);
   /** Whether what is on show lies later than what was. */
   const [way, setWay] = useState<1 | -1>(1);
-  const at = asOf(back, now);
+  const [turned, setTurned] = useState(back);
+  if (turned !== back) { setTurned(back); setWay(back < turned ? 1 : -1); setSel(opensOn()); }
 
   const month = useMemo(() => {
     const days = daysOf({ spends, skips, due: back ? [] : running(spends, now, choices) }, at);
@@ -47,7 +52,6 @@ export default function Calendar() {
       aside: days.some((d) => d.aside), coming: days.some((d) => d.coming),
     };
   }, [spends, skips, categories, choices, at.getTime()]);
-  const oldest = useMemo(() => spends.reduce((n, s) => (countsAsSpent(s) ? Math.min(n, monthOf(new Date(s.at))) : n), monthOf(now)), [spends, monthOf(now)]);
   // Days before the person joined are unknown, which is not the same as nothing spent.
   const from = !back && missingStart({ goal, spends, joinedOn }, now) ? Number((joinedOn ?? goal.startedOn).slice(8, 10)) : 1;
 
@@ -56,24 +60,11 @@ export default function Calendar() {
   const day = days[sel] ?? days[1];
   const date = new Date(at.getFullYear(), at.getMonth(), sel);
   const pick = (d: number) => { feedback('tick'); setWay(d > sel ? 1 : -1); setSel(d); };
-  const turn = (by: 1 | -1) => {
-    const next = back - by;
-    const then = asOf(next, now);
-    feedback('tick');
-    setWay(by);
-    setBack(next);
-    // An earlier month opens on its last day with something in it.
-    const last = next ? daysOf({ spends, skips, due: [] }, then).findLastIndex((d) => d.rows.length || d.kept.length) : -1;
-    setSel(last > 0 ? last : then.getDate());
-  };
   const name = (d: number) => {
     const x = days[d];
     const later = d > today;
     return [say.day({ date: new Date(at.getFullYear(), at.getMonth(), d), spent: later ? undefined : x.paid, unknown: d < from, skipped: x.kept.length > 0, debit: false }), x.aside ? p.asideDay(x.aside) : '', x.coming && d >= today ? p.chargeDay(x.coming) : ''].filter(Boolean).join(', ');
   };
-  const arrow = (by: 1 | -1, off: boolean) => (
-    <Round icon={by < 0 ? 'back' : 'next'} label={by < 0 ? say.earlier : say.later} disabled={off} onPress={() => turn(by)} fill={c.panel} />
-  );
   const marks = [
     month.spent ? [<View key="b" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Dot color={c.heat[1]} /><Dot size={12} color={c.heat[4]} /></View>, p.costlier] as const : undefined,
     month.kept ? [<Dot key="k" size={6} color={c.saved} />, say.legend] as const : undefined,
@@ -85,14 +76,14 @@ export default function Calendar() {
   const nothing = !day.rows.length && !day.kept.length && !day.due.length;
   return (
     <Screen
-      tab title={at.getFullYear() === now.getFullYear() ? monthName(at, lang) : `${monthName(at, lang)} ${at.getFullYear()}`}
+      tab title={titleOf(months[back], lang)}
       note={(
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
           <T w="m" color={c.onSky} style={COLUMN}>{say.total(month.spent)}</T>
           {month.kept ? <T w="m" color={c.onSky} style={COLUMN}>{say.kept(month.kept)}</T> : null}
         </View>
       )}
-      right={oldest < monthOf(now) ? <View style={{ flexDirection: 'row', gap: 8 }}>{arrow(-1, monthOf(at) <= oldest)}{arrow(1, !back)}</View> : null}>
+      right={<MonthArrows back={back} months={months} onTurn={showMonth} />}>
       <Card style={{ paddingHorizontal: 8, gap: 8 }}>
         <Glide at={back} way={way}>
           <MonthGrid days={days} first={(new Date(at.getFullYear(), at.getMonth(), 1).getDay() + 6) % 7} usual={month.usual} today={today} from={from} on={sel} onPick={pick} name={name} still={still} />

@@ -89,7 +89,8 @@ export function Glide({ at, way, children }: { at: string | number; way: 1 | -1;
     </Animated.View>
   );
 }
-function Beside({ from, children }: { from: number; children: ReactNode }) {
+/** Comes in from the side it lies on. Give it a new `key` for each thing it holds. */
+export function Beside({ from, children }: { from: number; children: ReactNode }) {
   const p = useSharedValue(from ? 0 : 1);
   useEffect(() => { p.value = withTiming(1, { duration: 300, easing: EASE }); }, [p]);
   const style = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateX: from * (1 - p.value) }] }), [from]);

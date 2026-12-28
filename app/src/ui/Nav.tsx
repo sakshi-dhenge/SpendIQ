@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showMonth } from '../features/month.ts';
 import type { ScreenCopy } from '../i18n/screens.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Fade } from './Fade.tsx';
@@ -44,7 +45,7 @@ export function Nav({ at }: { at: string }) {
   const tab = (t: (typeof TABS)[number]) => {
     const on = t.name === at;
     return (
-      <Tap key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (!on) feedback('tick'); router.navigate(t.href); }} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+      <Tap key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (on) showMonth(0); else feedback('tick'); router.navigate(t.href); }} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
         <Settle on={on}>{on ? <Solid name={t.on} size={24} color={c.ink} on={c.page} /> : <Icon name={t.icon} size={24} color={c.sub} />}</Settle>
         <T size="tiny" w={on ? 's' : 'm'} color={on ? c.ink : c.sub} numberOfLines={1} maxFontSizeMultiplier={1.1} >{copy.tabs[t.label]}</T>
       </Tap>
