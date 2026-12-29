@@ -71,3 +71,29 @@ export const LATER: Case[] = [
   ask('punjabi', 'pa-IN', 'ਮੇਰੇ ਕੋਲ ਖਾਣੇ ਲਈ ਕਿੰਨੇ ਪੈਸੇ ਬਚੇ ਹਨ?', 'ਕੀ ਮੈਂ ਅੱਜ ਬਾਹਰ ਖਾ ਸਕਦਾ ਹਾਂ?'),
   ask('malayalam', 'ml-IN', 'എനിക്ക് എത്ര രൂപ ലാഭിക്കാം?', 'എങ്ങനെ തുടങ്ങണം?'),
 ];
+
+/** What a visitor asks a friend who knows money: a bonus, tax, retiring, two shops. The second half was written without looking at what it brings. */
+export const MORE: Case[] = [
+  ask('bonus', 'en-IN', 'I got a bonus of 25000, what should I do?', 'What if I just finish the Goa goal with it?'),
+  ask('lasts', 'en-IN', 'How long will my money last?', 'And if I stop getting a salary?'),
+  ask('retire', 'en-IN', 'Can I retire early?', 'At 45. I am 28 now'),
+  ask('challenge', 'en-IN', 'Give me one challenge for this week', 'Too easy, make it harder'),
+  ask('twoshops', 'en-IN', 'Is Swiggy or Zomato cheaper for me?'),
+  ask('cashback', 'en-IN', 'Should I get a credit card with cashback?', 'Which of my cards should I use for online shopping?'),
+  ask('tax', 'en-IN', 'How do I save tax?', 'Which regime is better for me?'),
+  ask('worth', 'en-IN', 'What is my net worth?', 'How much do people my age save?'),
+  ask('misscard', 'en-IN', 'What happens if I skip my credit card payment?', 'How can I improve my credit score?'),
+  ask('weekend', 'en-IN', 'Plan my weekend under 1000', 'Will that fit in my budget?'),
+  ask('person', 'en-IN', 'Tell me my spending personality', 'What would you do if you were me?'),
+  ask('rent', 'en-IN', 'Is my rent too high?', '14000'),
+  ask('tips', 'hi-IN', 'खर्चा कम करने के 3 तरीके बताओ', 'पहला वाला कैसे करूँ?'),
+  ask('fresh1', 'en-IN', 'What is the smartest thing I can do with my money today?', 'why that one?'),
+  ask('fresh2', 'en-IN', 'I earn 40000 but never have anything left. Where am I going wrong?', 'ok what do I change first'),
+  ask('fresh3', 'en-IN', 'Should I buy a second hand bike for 45000 or keep taking autos?', 'What if I take a loan for it?'),
+  ask('fresh4', 'en-IN', 'Is it worth paying for Netflix if I also have Prime?', 'So how much do I pay for subscriptions in a year?'),
+  ask('fresh5', 'en-IN', 'Am I ready to get married next year? It will cost me 3 lakh', 'How much a month then?'),
+  ask('fresh6', 'en-IN', 'Which is better, FD or mutual fund for my emergency money?', 'How much should I keep there?'),
+  ask('fresh7', 'en-IN', 'yaar is mahine kuch zyada hi kharcha ho gaya, kya karun', 'theek hai, aur agle mahine?'),
+  ask('fresh8', 'en-IN', 'What did I spend on travel and can I reduce it?', 'Is a metro pass worth it?'),
+  ask('fresh9', 'mr-IN', 'माझे पैसे कुठे जास्त जातात?', 'मग मी काय करू?'),
+];
