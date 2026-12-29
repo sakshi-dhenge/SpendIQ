@@ -41,7 +41,8 @@ import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
 import { monthlyRead } from './monthly.ts';
-import { goalRead } from './goalFacts.ts';
+import { focusGoal, goalsAsked } from './namedGoals.ts';
+import { goalPart, goalRead } from './goalFacts.ts';
 import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
@@ -130,6 +131,7 @@ class Round {
   readonly on: On;
   readonly signal: AbortSignal;
   readonly spoken: boolean;
+  readonly goals: ReturnType<typeof goalsAsked>;
   readonly l: World;
   readonly at: Date;
   readonly lang: Lang;
@@ -144,7 +146,9 @@ class Round {
   wish?: Wish;
   constructor(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken = false, noticed?: Noticed) {
     this.heard = heard; this.ctx = ctx; this.on = on; this.signal = signal; this.spoken = spoken; this.noticed = noticed;
-    this.l = (ctx.ledger ?? ledgerNow)();
+    const ledger = (ctx.ledger ?? ledgerNow)();
+    this.goals = goalsAsked(heard, ledger);
+    this.l = focusGoal(ledger, this.goals?.length === 1 ? this.goals[0] : undefined);
     this.at = (ctx.now ?? now)();
     // "Only in English, please" holds until they ask for another.
     ctx.talk.lang = askedLang(heard) ?? ctx.talk.lang;
@@ -214,7 +218,7 @@ function masked(args: unknown, r: Round): unknown {
 /** The month as it was when they began to talk, until a payment, a budget or the goal changes. */
 function monthOf(r: Round): Month {
   const { l, at, talk } = r;
-  const of = [l.spends, l.categories, l.skips, l.goal, dayKey(at)];
+  const of = [l.spends, l.categories, l.skips, l.goal, l.otherGoals, dayKey(at)];
   if (!talk.month || of.some((x, i) => x !== talk.month!.of[i])) talk.month = { of, made: monthFor(l, at, talk.names) };
   return talk.month.made;
 }
@@ -579,7 +583,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
-  const words = onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
+  const words = r.goals ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {
@@ -658,7 +662,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const card = (said: string): Read[] | undefined => { const one = supposed ? readsOf('budget', (x) => ifLimitAnswer(supposed.budget, supposed.amount, l, at, x), lang) : cardRead(said, { heard: before?.heard ?? '', say: plainOf(before?.say ?? '') }, l, at, lang); return one && [one]; };
   const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
   /** What the phone reads for sure, whoever answers. */
-  const [part, more] = [goalRead(words, aimsAt(words, words, l) || GOAL.test(spelled(words)), talk.last, l, at, lang), keepRead(words, before?.heard ?? '', l, at, lang)];
+  const [part, more] = [goalRead(words, !!r.goals || aimsAt(words, words, l) || GOAL.test(spelled(words)), talk.last, l, at, lang), keepRead(words, before?.heard ?? '', l, at, lang)];
   const year = keptInYear(words, before, lang);
   const emi = onEmi(words, talk.last);
   const onIt = emi ? factRead(emi, l, at, lang) : undefined;
@@ -666,11 +670,14 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const shown = r.wish?.left ? [mostLeft()] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
   const needs = again || deciding || shown ? undefined : needsIn(words, l, lang);
-  const surely = again ?? shown ?? needs ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
+  // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
+  const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
+  const explicit = r.goals ? (specific || readStatus('goal')) : undefined;
+  const surely = explicit ? [explicit] : again ?? shown ?? needs ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   if (!plain && loan === 'ask') return finish(r, turnOf(r, { say: agentCopy[lang].emi.ask, next: [agentCopy[lang].emi.like], cards: [], by: 'phone' }));
-  const read = TEACHES.test(words) && !plain?.some((x) => x.name === 'do') ? [] : plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
+  const read = !explicit && TEACHES.test(words) && !plain?.some((x) => x.name === 'do') ? [] : plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
   const reads = plain && read.length ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
@@ -686,8 +693,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
 
   /** The phone alone. It also keeps what they told it, when that is all the sentence was. */
   const alone = async (asked: boolean) => {
-    const means = emi ? undefined : meaningIn(words, lang);
-    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : (pricedThing(heard) ? undefined : cantIn(heard, !!l.demo, lang)) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(heard, !!l.demo, lang));
+    const means = emi || explicit ? undefined : meaningIn(words, lang);
+    const cant = explicit ? undefined : means ? { say: means, next: agentCopy[lang].afterWord } : (pricedThing(heard) ? undefined : cantIn(heard, !!l.demo, lang)) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(heard, !!l.demo, lang));
     if (cant && 'turns' in cant) {
       const [left] = (await readStatus('left').run(r.toolCtx(nextId(talk)))).say?.split('\n') ?? [];
       return finish(r, turnOf(r, { say: [cant.say, left].filter(Boolean).join('\n\n'), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }, asked));
@@ -726,15 +733,15 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     r.steps.push(await r.phone(phoneReads(one, words)));
     return signal.aborted ? stopped(r) : finish(r, ownTurn(r, false), one);
   }
-  if (tap || !asks || (!needs && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
+  if (tap || !asks || (!explicit && !needs && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
-  const about = reads.length && sure ? undefined : aboutApp(heard, !!l.demo, false, lang);
+  const about = explicit || (reads.length && sure) ? undefined : aboutApp(heard, !!l.demo, false, lang);
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
-  const hints = partial || notHis(heard) || isScam(heard) || TEACHES.test(words) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const hints = partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

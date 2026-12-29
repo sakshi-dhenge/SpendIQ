@@ -15,6 +15,7 @@ import { knowsFor } from '../../knows.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
+import { goalProgress, goalsAsked } from '../namedGoals.ts';
 import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 
@@ -40,6 +41,8 @@ export function routeCard(route: Answered, ctx: ToolCtx): Made {
   if (route.kind === 'money') return answerCard(answer(route, l, now, lang), moneyText(route.of, ctx), ctx);
   if (route.kind === 'talk' && route.about === 'save') return answerCard(waysAnswer(l, now, lang, guessCategory(ctx.heard, l.categories)) ?? answer(route, l, now, lang), waysText(ctx), ctx);
   if (route.kind === 'goal') {
+    const goals = goalsAsked(ctx.heard, l);
+    if (goals) return answerCard(goalProgress(goals, l, now, lang), aloud(goalProgress(goals, l, now, 'en-IN')), ctx);
     // "20,000 for Goa" is drawn with the 20,000 in it. An amount a month is another question.
     const put = MONTHLY.test(ctx.heard) ? undefined : saidPrices(ctx.heard).find((n) => n >= 100);
     return answerCard(answer({ ...route, ...(put && { put }) }, l, now, lang), goalText(ctx), ctx);
