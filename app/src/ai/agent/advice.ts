@@ -128,7 +128,9 @@ const NOT_IT = /\b(?:insurance|rental|ride|cab|service|servicing|wash|petrol|fue
 export const bigThing = (heard: string): Big | undefined => (TO_BUY.test(heard) && !NOT_IT.test(heard) ? BIG.find(([, re]) => re.test(heard))?.[0] : undefined);
 export const LOAN: Record<Big, { years: number; rate: number; what: string }> = { car: { years: 5, rate: 9.5, what: 'car loan' }, bike: { years: 3, rate: 11, what: 'two-wheeler loan' }, home: { years: 20, rate: 8.5, what: 'home loan' } };
 /** Below this, hardly any can be bought with it. */
-const FEW: Record<Big, number> = { car: 2_50_000, bike: 50_000, home: 0 };
+const FEW: Record<Big, number> = { car: 2_50_000, bike: 50_000, home: 20_00_000 };
+const IN_YEARS = /\b(\d{1,2})\s*(?:years?|yrs?|saal|sal|varsh\w*)\b|(\d{1,2})\s*(?:साल|वर्ष)/i;
+const MONTHS = 12;
 const EMI_SHARE = 0.4;
 const hundreds = (n: number) => Math.floor(n / 100) * 100;
 /** What an EMI like that borrows. */
@@ -149,6 +151,9 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
   if (!s.most) return { facts: [{ amount: Math.abs(s.over), is: s.over < 0 ? 'short' : 'stays' }], text: joined([`Say this first: no new EMI now, because ${s.over < 0 ? `a usual month already costs ${rupees(-s.over)} more than the pay` : `a usual month leaves only ${rupees(s.over)}`}. What would change it: one EMI that ends, or the change that keeps the most.`, rent && renting]) };
   const loan = big && LOAN[big];
   const lends = loan && borrows(s.most, loan);
+  const [, one, two] = IN_YEARS.exec(ctx.heard) ?? [];
+  const years = big && !rent ? Number(one ?? two ?? 0) : 0;
+  const put = Math.floor((s.most * MONTHS * years) / 10_000) * 10_000;
   return {
     text: joined([
       !big ? `Say this first: up to about ${rupees(s.most)} a month, and less is safer.`
@@ -157,12 +162,13 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
         : `Say this first: yes, one with an EMI of up to about ${rupees(s.most)} a month. That is a ${loan!.what} of about ${rupees(lends!)} over ${loan!.years} years.`,
       `Why ${rupees(s.most)}: all EMIs together stay under 40% of the ${rupees(s.pay)} pay${now}, and it takes at most half of the ${rupees(s.over)} that a usual month leaves.`,
       loan && `An EMI of ${rupees(s.most)} carries a ${loan.what} of about ${rupees(lends!)} over ${loan.years} years, at a rate of about ${loan.rate}%. The bank's own rate decides, so call it rough.`,
+      years > 0 && years <= 20 && `They speak of ${years} years: the same ${rupees(s.most)} put aside every month until then is about ${rupees(put)} for the down payment, before anything it earns.`,
       big && big !== 'home' && 'Insurance, fuel and service come on top every month, so the EMI should stay well below that. A down payment of a fifth or more makes it smaller.',
       rent ? renting : big ? 'Ask for the price they have in mind, and then it can be worked out.' : 'If they say the price and the years, the EMI can be worked out.',
       'Nothing about this month\'s budgets: they don\'t decide this.',
     ]),
     facts: [
-      ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: s.most, is, of: 'loan:safe' })), { amount: s.over, is: 'stays' }, { amount: s.pay, is: 'pay' }, ...(s.has ? [{ amount: s.has, is: 'bill', of: 'loan' } as Fact] : []),
+      ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: s.most, is, of: 'loan:safe' })), ...(put ? (['suggested', 'saved', 'stays'] as const).map((is): Fact => ({ amount: put, is, of: 'loan:down' })) : []), { amount: s.over, is: 'stays' }, { amount: s.pay, is: 'pay' }, ...(s.has ? [{ amount: s.has, is: 'bill', of: 'loan' } as Fact] : []),
       ...(lends ? [{ amount: lends, is: 'suggested', of: 'loan:borrowed' } as Fact, { amount: Math.round(lends / 0.8 / 50_000) * 50_000, is: 'suggested', of: 'price' } as Fact] : []),
     ],
   };

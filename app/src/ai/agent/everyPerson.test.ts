@@ -114,3 +114,14 @@ test('with no pay, what stops first and what stays paid are two different answer
   assert.match(await asks(seeded(), `${lost}|What should I stop first?`), /1\. the subscriptions: .*₹1,748 a month.*2\. investing.*₹3,000 a month/s);
   assert.match(await asks(seeded(), `${lost}|And what must I keep paying no matter what?`), /1\. food and home.*the EMI: Bajaj Finance, ₹2,400 a month.*₹6,320 by 5 Jan.*insurance.*₹850 a month/s);
 });
+test('what a stranger asks next: a house in some years, a gift, a savings rate, a lesson, weekends without rent', async () => {
+  assert.match(await asks(seeded(), 'Will I be able to buy a house in 5 years?'), /not yet.*home loan of only about ₹10,40,000.*They speak of 5 years: the same ₹9,100 put aside every month until then is about ₹5,40,000/s);
+  assert.match(await asks(seeded(), 'How much should I spend on a wedding gift?'), /₹501 to ₹1,100/);
+  assert.match(await asks(seeded(), 'What is a good savings rate for me?'), /₹8,000 for them\. They can do more: a usual month leaves ₹18,398, 46% of it\.\nThe sum to set: ₹9,100/);
+  assert.match(await asks(monthOf('emis'), 'How much should I save every month?'), /today their month has no room for it/);
+  assert.match(await asks(seeded(), 'Teach me one thing about money today'), /The idea that fits them now is behind this: without pay the bank would last about 33 days/);
+  assert.match(await asks(seeded(), 'How can I spend smarter on groceries?'), /₹4,100: Groceries budget.*spend smarter on it, and not simply less/s);
+  assert.match(await asks(seeded(), 'When will I run out of money?'), /it lasts till pay comes on 1 Jan/);
+  assert.match(await asks(monthOf('emis'), 'I spend too much on weekends, help me'), /without money to people, such as rent/);
+  assert.match(await asks(seeded(), 'kya main weekend pe zyada kharch karta hoon?'), /Weekends took ₹12,850 of ₹30,039 in the last 8 weeks\. That is 43%/);
+});

@@ -101,13 +101,15 @@ export function normalText(ctx: ToolCtx): Told | undefined {
 /** Two days of seven, in percent. */
 const EVEN = 29;
 /** "What if I cook on weekdays and order only at weekends?" is a change to work out, and not this. */
-export const WEEKENDS = /^(?!.*(?:\bif\b|\bagar\b|\bcook\w*|\bonly\b|\bsirf\b|अगर|जर |सिर्फ|फक्त|खाना बना|स्वयंपाक))(?=.*(?:\bweek ?ends?\b|वीकेंड|वीकएंड|शनिवार|रविवार))(?=.*(?:\bmore\b|\bless\b|\bcompar\w*|\bvs\b|\bversus\b|\bweek ?days?\b|\bzyada\b|\bjyada\b|\bjast\b|ज़्यादा|ज्यादा|जास्त))(?=.*(?:\bspen[dt]\w*|\bkharch\w*|\border\w*|खर्च))/i;
+export const WEEKENDS = /^(?!.*(?:\bif\b|\bagar\b|\bcook\w*|\bonly\b|\bsirf\b|अगर|जर |सिर्फ|फक्त|खाना बना|स्वयंपाक))(?=.*(?:\bweek ?ends?\b|वीकेंड|वीकएंड|शनिवार|रविवार))(?=.*(?:\bmore\b|\bless\b|\btoo much\b|\ba lot\b|\bcompar\w*|\bvs\b|\bversus\b|\bweek ?days?\b|\bzyada\b|\bjyada\b|\bjast\b|ज़्यादा|ज्यादा|जास्त))(?=.*(?:\bspen[dt]\w*|\bkharch\w*|\border\w*|खर्च))/i;
 /** What the weekends of the last weeks took of all of it. A day has no amount of its own here, so it is a share. */
 export function weekendText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const back = 8 * 7;
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-  const rows = bookOf(l.spends).rows.filter((e) => isSpent(e) && e.ts >= +from && e.ts < +new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  const seen = bookOf(l.spends).rows.filter((e) => isSpent(e) && e.ts >= +from && e.ts < +new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  // Rent and money for home go out on their own day, whatever day of the week that is.
+  const rows = seen.filter((e) => e.kind !== 'person');
   if (rows.length < 14) return undefined;
   const isEnd = (t: number) => new Date(t).getDay() % 6 === 0;
   const [ends, week] = [rows.filter((e) => isEnd(e.ts)), rows.filter((e) => !isEnd(e.ts))];
@@ -118,7 +120,7 @@ export function weekendText(ctx: ToolCtx): Told | undefined {
   const [top] = [...kinds].sort((a, b) => b[1] - a[1]);
   return {
     text: joined([
-      `Say first: ${share > EVEN + 3 ? 'yes, more at weekends' : share < EVEN - 3 ? 'no, less at weekends' : 'about the same'}. Weekends took ${rupees(end)} of ${rupees(end + day)} in the last 8 weeks. That is ${share}% of the spending in ${EVEN}% of the days.`,
+      `Say first: ${share > EVEN + 3 ? 'yes, more at weekends' : share < EVEN - 3 ? 'no, less at weekends' : 'about the same'}. Weekends took ${rupees(end)} of ${rupees(end + day)} in the last 8 weeks${rows.length < seen.length ? ', without money to people, such as rent' : ''}. That is ${share}% of the spending in ${EVEN}% of the days.`,
       top && `The largest place at weekends in those weeks: ${top[0]}, ${rupees(top[1])}.`,
       'Say that these are the last 8 weeks, and give no amount for a day.',
     ]),

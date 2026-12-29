@@ -65,7 +65,7 @@ export function onceText(amount: number, ctx: ToolCtx): Told {
   };
 }
 
-export const LASTS = /\bkab tak\b.*\bchal\w*|कब तक.*चल|(?:किती दिवस|कधीपर्यंत).*(?:पुर|चाल)|\b(?:money|anything|kuch|pais[ae])\b.*\b(?:left|bach\w*|remain\w*)\b.*\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b|\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b.*\b(?:money|pais[ae]|kitn[ae]|how much)\b.*\b(?:left|bach\w*|remain\w*)\b|\bhow (?:long|many (?:days|months|weeks))\b.*\b(?:money|cash|savings|balance|it|this)\b.*\b(?:last|go|survive|run|enough)\w*|\bhow long (?:can|could|would|will) i (?:survive|last|manage)\b|\b(?:kitne|kitna) (?:din|mahine|time|samay)\b.*\b(?:chal\w*|tik\w*)|कितने (?:दिन|महीने).*(?:चल|टिक)|किती (?:दिवस|महिने).*(?:पुर|चाल|टिक)/i;
+export const LASTS = /\b(?:when (?:will|do|would)|will|am) i (?:run(?:ning)?) out\b|\bpais[ae] kab (?:tak )?khatam\b|\bkab tak\b.*\bchal\w*|कब तक.*चल|(?:किती दिवस|कधीपर्यंत).*(?:पुर|चाल)|\b(?:money|anything|kuch|pais[ae])\b.*\b(?:left|bach\w*|remain\w*)\b.*\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b|\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b.*\b(?:money|pais[ae]|kitn[ae]|how much)\b.*\b(?:left|bach\w*|remain\w*)\b|\bhow (?:long|many (?:days|months|weeks))\b.*\b(?:money|cash|savings|balance|it|this)\b.*\b(?:last|go|survive|run|enough)\w*|\bhow long (?:can|could|would|will) i (?:survive|last|manage)\b|\b(?:kitne|kitna) (?:din|mahine|time|samay)\b.*\b(?:chal\w*|tik\w*)|कितने (?:दिन|महीने).*(?:चल|टिक)|किती (?:दिवस|महिने).*(?:पुर|चाल|टिक)/i;
 /** To payday, and without any pay: two different answers, and people mean one of them. */
 export function lastsText(ctx: ToolCtx): Told | undefined {
   const { accounts: a, free } = moneyOf(ctx);
@@ -229,6 +229,41 @@ export function othersText(ctx: ToolCtx): Told {
       share !== undefined && n!.over! > 0 && `Then what can be said: a common aim is to keep 20% of the pay. ${rupees(n!.over!)} stays with them in a usual month, ${share}% of the pay, so ${share >= 20 ? 'they can be well above it' : 'they are below it'}, if it really is put away.`,
     ]),
     facts: n?.over !== undefined ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' }] : [],
+  };
+}
+
+export const SAVINGS_RATE = /\bsavings? rate\b|\bhow much (?:of (?:my|the) (?:salary|pay|income|money) )?should i (?:save|be saving)\b|\bhow much should i save\b|\bkitna (?:save|bachana|bachat) (?:karna )?(?:chahiye|sahi)\b|कितना (?:बचाना|सेव) (?:करना )?चाहिए|किती (?:वाचवायला|बचत) .*(?:पाहिजे|हवी)/i;
+/** A common aim beside what a month of theirs leaves, and the sum to move on payday. */
+export function savingsRateText(ctx: ToolCtx): Told | undefined {
+  const n = nextMonth(ctx.l, ctx.now);
+  if (!n?.pay || n.over === undefined) return undefined;
+  const fifth = Math.round((n.pay * 0.2) / 100) * 100;
+  const half = Math.floor(n.over / 200) * 100;
+  const move = Math.min(Math.max(fifth, half), Math.floor(n.over / 100) * 100);
+  return {
+    text: n.over <= 0 ? joined([
+      `Say this first: 20% of the pay is a common aim, ${rupees(fifth)} for them, and today their month has no room for it, because it costs ${rupees(-n.over)} more than the pay. So begin with the one change that keeps the most, and move just that much on payday.`,
+    ]) : joined([
+      `Say this first: 20% of the pay is a common aim, ${rupees(fifth)} for them.${n.over >= fifth ? ` They can do more: a usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of it.` : ` A usual month leaves ${rupees(n.over)}, so begin below it.`}`,
+      `The sum to set: ${rupees(move)} on payday, before spending anything. It is what they can keep up in a lean month too.`,
+      'Two or three sentences. Nothing about this month\'s budgets.',
+    ]),
+    facts: [{ amount: fifth, is: 'suggested', of: 'rate' }, { amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' }],
+  };
+}
+
+export const TEACHES_ME = /\bteach me\b.*\b(?:thing|something|lesson|tip|money|finance)\b|\b(?:one|a) (?:money|finance|financial) (?:lesson|tip|fact)\b|\b(?:kuch|ek cheez|ek baat) (?:sikha|seekha|samjha)\w*|कुछ (?:सिखा|समझा)|एक बात सिखा|काहीतरी शिकव/i;
+/** One idea that fits them today, and their own figure for it. */
+export function teachText(ctx: ToolCtx): Told | undefined {
+  const [weak] = signsOf(ctx).filter((x) => !x.good);
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  if (!weak && !top) return undefined;
+  return {
+    text: joined([
+      'Teach one idea about money: its name, what it means in a sentence with an everyday picture, and then what it is in their own figures. Three or four sentences, no list, no lecture.',
+      weak ? `The idea that fits them now is behind this: ${weak.text}. The step: ${weak.step}.` : `The idea that fits them now: small things that repeat cost more than large ones that don't. Theirs: ${top!.text}.`,
+    ]),
+    facts: [],
   };
 }
 
