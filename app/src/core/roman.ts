@@ -16,6 +16,7 @@ const COMMON = table(`
 `);
 /** The start of a word is enough for these: "बजेटमध्ये" is "budgetmadhye", and "पेमेंट्स" is "payments". */
 const FROM_ENGLISH = [...table(`
+वर्चुअल=virtual, व्हर्च्युअल=virtual, वॉलेट=wallet,
 पेमेंट=payment, जास्त=jast, आणि=ani, हीच=hich, आणखी=ankhi, इंटरनेट=internet, कैशबैक=cashback, कॅशबॅक=cashback, ज़ोमैटो=zomato, झोमॅटो=zomato, असिस्टेंट=assistant, असिस्टंट=assistant, टीम=team, डिज़ाइन=design, डिझाइन=design, फ़्री=free, फ्री=free, प्रोटोटाइप=prototype, सर्व्हर=server, ढूँढकर=dhoondhkar, इनमें=inmein, राइड=ride, राईड=ride, बजट=budget, बजेट=budget, बैंक=bank, बँक=bank, कार्ड=card, ऑर्डर=order, सैलरी=salary, शॉपिंग=shopping, सब्सक्रिप्शन=subscription, सबस्क्रिप्शन=subscription, मिनिमम=minimum, क्रेडिट=credit, डेबिट=debit, लिमिट=limit, स्कोर=score, स्कोअर=score
 बैलेंस=balance, बॅलन्स=balance, अकाउंट=account, मैसेज=message, मेसेज=message, ईमेल=email, फ़ोन=phone, फोन=phone, ऐप=app, ॲप=app, पेज=page, टैप=tap, टॅप=tap, प्लान=plan, प्लॅन=plan, रिन्यू=renew, डेमो=demo, फंड=fund, फ़ंड=fund, म्यूचुअल=mutual, म्युच्युअल=mutual, इंडेक्स=index
 इमरजेंसी=emergency, इमर्जन्सी=emergency, इंश्योरेंस=insurance, इन्शुरन्स=insurance, टर्म=term, टैक्स=tax, टॅक्स=tax, शेअर्स=shares, बॉन्ड=bond, बाँड=bond, चार्ज=charge, कैश=cash, कॅश=cash, फिक्स्ड=fixed, डिपॉज़िट=deposit, डिपॉझिट=deposit, यूनिट=unit, युनिट=unit, स्टेटमेंट=statement
