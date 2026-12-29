@@ -8,7 +8,7 @@ import { radius, RING, tall } from '../../../ui/tokens.ts';
 import type { PageProps } from '../look.ts';
 import { PICTURES } from './pictures.ts';
 import { DRAWN, headline, LAMP, line, reading, SMALL, sum, type Ground } from './style.ts';
-import type { PictureName } from './tell.ts';
+import type { PictureName } from './drawings.ts';
 
 /** One line of a headline: its size, and where its feet stand on the drawn page. */
 export type Line = { text: string; size: number; feet: number };

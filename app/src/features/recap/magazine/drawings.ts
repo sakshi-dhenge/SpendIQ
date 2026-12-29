@@ -1,6 +1,9 @@
 import type { Drawing, Line } from './Poster.tsx';
 import { fit, isDeva, leading, tails } from './style.ts';
-import type { Told } from './tell.ts';
+
+export type PictureName = 'headphones' | 'bowl' | 'sunglasses' | 'coconut';
+/** `head` are the lines of the headline. Without a `picture` the page is type alone. */
+export type Told = { head: string[]; picture?: PictureName };
 
 const at = (text: string, max: number, feet: number, width?: number): Line => ({ text, size: fit(text, max, width), feet });
 

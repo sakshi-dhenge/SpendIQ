@@ -7,18 +7,14 @@ const BEACH = /\b(goa|beach(es)?|seaside|gokarna|varkala|kovalam|pondicherry|pud
 
 export const isBeach = (goal: string) => BEACH.test(goal);
 
-/** Most of the orders came in the dark. */
-export const isLate = (p: Page) => p.is === 'habit' && p.of === 'orders' && p.late !== undefined && p.late * 2 >= p.count;
-
 /** The scene for a page. One that would show something untrue about this person gives way to the city. */
 export function sceneOf(p: Page): SceneName {
   switch (p.is) {
-    case 'cover': return 'city';
-    case 'story': return 'blue';
-    case 'habit': return isLate(p) ? 'night' : 'city';
-    case 'unbought': return 'shop';
-    case 'decide': return 'home';
-    case 'ahead': return p.end.how !== 'left' && isBeach(p.end.goal) ? 'bay' : 'city';
+    case 'headline': case 'leak': return 'city';
+    case 'danger': case 'badge': return 'blue';
+    case 'loyal': return p.food ? 'night' : 'city';
+    case 'veto': return 'shop';
+    case 'goal': return isBeach(p.goal) ? 'bay' : 'city';
   }
 }
 

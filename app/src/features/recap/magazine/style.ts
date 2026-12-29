@@ -51,6 +51,6 @@ const GREEN: Ground = { page: '#0f3d33', ink: '#ffdf9e', track: 'rgba(255,223,15
 const SKY: Ground = { page: '#a9c9e6', ink: '#4a1509', track: 'rgba(74,21,9,0.26)' };
 const PINK: Ground = { page: '#efa7a0', ink: '#5c0f22', track: 'rgba(92,15,34,0.26)' };
 const GOLD: Ground = { page: '#f2a21c', ink: '#33180a', track: 'rgba(51,24,10,0.26)' };
-export const ground = { cover: RED, story: CREAM, habit: GREEN, unbought: SKY, decide: PINK, ahead: GOLD } as const;
+export const ground = { headline: RED, danger: CREAM, loyal: GREEN, leak: SKY, veto: PINK, goal: GOLD, badge: RED } as const;
 /** The lamp on the paper: brightest up and to the left, and gone before the edges. */
 export const LAMP = '#ffffff';

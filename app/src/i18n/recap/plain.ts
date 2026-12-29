@@ -1,47 +1,41 @@
-import { LATE_FROM, type AheadPage, type CoverPage, type DecidePage, type HabitPage, type Page, type Recap, type StoryPage, type UnboughtPage } from '../../brain/recap/index.ts';
-import { count, longDate, monthName, rupees, shortDate } from '../../core/format.ts';
+import type { BadgePage, Page, Recap } from '../../brain/recap/index.ts';
+import { count, monthName, rupees } from '../../core/format.ts';
 
 /** The words of the plain look. It is for checking the facts, so it is in English only and is never drawn by chance. */
 const EN = 'en-IN';
-const day = (d: Date) => longDate(d, EN);
-const thing = (x: { item?: string; shop?: string }) => x.item ?? x.shop ?? '';
 export type Told = { title: string; lines: string[] };
 
-const month = (r: Recap) => monthName(r.at, EN);
-const before = (r: Recap) => monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), EN);
+const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+const clock = (h: number) => (h % 24 === 0 ? 'midnight' : h === 12 ? 'noon' : `${h % 12} ${h < 12 ? 'am' : 'pm'}`);
+const part = (n: number) => `${Math.round(n * 100)}%`;
+const names = (of: string[]) => (of.length > 1 ? `${of.slice(0, -1).join(', ')} and ${of.at(-1)}` : of.join(''));
 
-const cover = (p: CoverPage, r: Recap): Told => ({
-  title: `${month(r)}${r.soFar ? ' so far' : ''}`,
-  lines: [`${count(p.count, 'payment')}, ${rupees(p.total)} in all`, told(p.lead, r).title, ...(p.budgets ? [p.budgets.over.length ? `${count(p.budgets.over.length, 'budget')} over the limit` : `All ${p.budgets.count} budgets are within their limits`] : [])],
-});
-const story = (p: StoryPage, r: Recap): Told => ({
-  title: `${month(r)} is ${rupees(p.less)} lower`,
-  lines: [`${rupees(p.now)} by day ${p.till}, and ${rupees(p.before)} in ${before(r)}`, `${thing(p.big)}, ${rupees(p.big.amount)}, ${p.big.shop}, ${day(p.big.on)}`, `Without it ${before(r)} was ${rupees(p.without.before)}, and ${month(r)} is ${rupees(p.without.more)} higher`],
-});
-const habit = (p: HabitPage, r: Recap): Told => (p.of === 'orders'
-  ? { title: `${p.count} food orders`, lines: [`${rupees(p.spent)} in all`, ...(p.late === undefined ? [] : [`${p.late} after ${LATE_FROM - 12} pm`]), ...(p.before ? [`${p.before.count} for ${rupees(p.before.spent)} by this day in ${before(r)}`] : [])] }
-  : { title: `${p.count} cabs, ${rupees(p.spent)}`, lines: [`${p.metro.count} metro rides, ${rupees(p.metro.spent)}`, `${p.swaps} rides by metro would keep ${rupees(p.keeps)}`] });
-const unbought = (p: UnboughtPage): Told => ({
-  title: p.quiet.length ? `${p.quiet.length} days with nothing bought` : `You passed on ${count(p.count, 'thing')}`,
-  lines: [...(p.quiet.length ? p.quiet.flatMap((d) => d.skips) : p.skips).map((s) => `${s.item ?? s.budget}, ${rupees(s.amount)}, ${shortDate(s.on, EN)}`), `${count(p.count, 'skip')}, ${rupees(p.amount)} in all`],
-});
-const decide = (p: DecidePage): Told => ({
-  title: `${p.charge.merchant}, ${rupees(p.charge.amount)}`,
-  lines: [p.charge.inDays === 1 ? 'Renews tomorrow' : `Renews on ${day(p.charge.on)}`, ...(p.opened ? [`Last opened on ${day(p.opened)}`] : [])],
-});
-const ahead = ({ end, fewer }: AheadPage): Told => ({
-  title: end.how === 'left' ? `${rupees(end.left)} left this month` : end.how === 'early' ? `${end.goal}, ${end.days} days early` : `${end.goal} is on track`,
-  lines: [...(end.how === 'left' ? [] : [`Likely by ${day(end.on)}`]), ...(end.how === 'early' ? [`It was ${day(end.was)} before ${count(end.skips, 'skip')}`] : []), ...(fewer ? [`${fewer.count} fewer food orders a month would keep about ${rupees(fewer.keeps)}`] : [])],
-});
-
-export function told(p: Page, r: Recap): Told {
-  switch (p.is) {
-    case 'cover': return cover(p, r);
-    case 'story': return story(p, r);
-    case 'habit': return habit(p, r);
-    case 'unbought': return unbought(p);
-    case 'decide': return decide(p);
-    case 'ahead': return ahead(p);
+function badge({ who, count: n, of }: BadgePage): Told {
+  switch (who) {
+    case 'slayer': return { title: 'The Subscription Slayer', lines: [`${count(n, 'plan')} cancelled`] };
+    case 'midnight': return { title: 'The Midnight Foodie', lines: [`${n} of ${of} food orders came after 11 pm`] };
+    case 'after8': return { title: 'The After-8 Foodie', lines: [`${n} of ${of} food orders came after 8 pm`] };
+    case 'minimalist': return { title: 'The Minimalist', lines: [`${count(n, 'budget')}, none over its limit, and less spent than last month`] };
+    case 'sayer': return { title: 'The Naysayer', lines: [`Said no ${n} times`] };
+    case 'tracker': return { title: 'The Tracker', lines: [`${count(n, 'payment')} in one place`] };
   }
 }
-export const plainCopy = { out: 'Take it out', putBack: 'Put it back', done: { kept: 'You are keeping it', cancelled: 'You cancelled it' } };
+
+export function told(p: Page, r: Recap): Told {
+  const before = monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), EN);
+  switch (p.is) {
+    case 'headline': {
+      const b = p.before;
+      const than = `${r.soFar ? `by ${p.till} ` : ''}${before}`;
+      return { title: `${rupees(p.total)}${r.soFar ? ' so far' : ''}`, lines: [...(b ? [b.way === 'same' ? `About the same as ${than}` : `${b.percent}% ${b.way} than ${than}`] : []), count(p.count, 'payment')] };
+    }
+    case 'danger': return { title: `${DAYS[p.weekday]}, ${clock(p.from)} to ${clock(p.to)}`, lines: [`${p.percent}% of food and shopping money`, `${rupees(p.spent)} of ${rupees(p.of)}, in ${count(p.count, 'payment')}`] };
+    case 'loyal': return { title: p.shop, lines: [`${count(p.visits, p.food ? 'order' : 'visit')}, ${rupees(p.spent)}`, `About ${rupees(p.each)} each time`] };
+    case 'leak': return { title: `${rupees(p.spent)} in small payments`, lines: [`${count(p.count, 'payment')} under ${rupees(p.under)}, travel left out`, ...(p.places.length ? [`Most often ${names(p.places.map((x) => x.name))}`] : [])] };
+    case 'veto': return { title: `${rupees(p.amount)} not spent`, lines: [`Said no ${count(p.count, 'time')}`, ...(p.cancelled.length ? [`Cancelled: ${names(p.cancelled.map((x) => x.name))}`] : [])] };
+    case 'goal': return { title: `${p.goal}, ${part(p.now)}`, lines: [`From ${part(p.was)} at the start of the month`, `${rupees(p.saved)} of ${rupees(p.target)}`, [p.fromPlan ? `${rupees(p.fromPlan)} from your plan` : '', p.fromSkips ? `${rupees(p.fromSkips)} from saying no` : ''].filter(Boolean).join(', ')] };
+    case 'badge': return badge(p);
+  }
+}
+/** A page aloud, as whole sentences. */
+export const aloud = (p: Page, r: Recap) => { const { title, lines } = told(p, r); return `${[title, ...lines].join('. ')}.`; };

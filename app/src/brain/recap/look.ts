@@ -2,9 +2,7 @@ import { asOf } from '../../core/days.ts';
 import { dayKey, type Payment } from '../../core/money.ts';
 import type { Ledger } from '../now.ts';
 import type { Money } from '../../core/screen.ts';
-import { nameOf } from '../insights/look.ts';
-import { namedAs } from './things.ts';
-import type { Bought } from './types.ts';
+import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 
 /** What the facts share. `now` is the real moment, and `at` is the end of the month being told. */
 export type When = { now: Date; at: Date; back: number };
@@ -29,4 +27,17 @@ export const monthAsked = ({ at, back }: When): Money => ({
   ...(back && { span: { from: dayKey(new Date(at.getFullYear(), at.getMonth(), 1)), to: dayKey(at) } }),
 });
 
-export const boughtOf = (s: Payment): Bought => ({ id: s.id, shop: nameOf(s), amount: s.amount, on: new Date(s.at), ...namedAs(s.item) });
+/** What counted as spent in the month being told. */
+export const spentIn = (l: Ledger, { at }: When): Entry[] => (bookOf(l.spends).months.get(monthOf(at)) ?? []).filter((e) => isSpent(e) && e.ts <= +at);
+export const total = (rows: Entry[]) => rows.reduce((n, e) => n + e.s.amount, 0);
+/** Travel is left out where a page is about choices: a metro ride to work isn't one. */
+export const isTravel = (e: Entry, l: Ledger) => groupOf(e, l.categories) === 'travel';
+/** Payments by place, under every way its name is written. */
+export function byPlace(rows: Entry[]): Entry[][] {
+  const by = new Map<string, Entry[]>();
+  for (const e of rows) by.set(e.key, [...(by.get(e.key) ?? []), e]);
+  return [...by.values()];
+}
+const NOT_SHOPS = ['people', 'cash', 'health', 'unsorted'];
+/** A place that can be named on a page made to be shown: never a person, a doctor or a payee nobody could place. */
+export const isShop = (e: Entry) => !NOT_SHOPS.includes(e.outside);
