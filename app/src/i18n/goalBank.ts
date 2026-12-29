@@ -4,7 +4,7 @@ import { mr } from './words.ts';
 
 /** The bank as Goals shows it: what is free, what the virtual wallet holds, and what bills and budgets need. The three always add up to it. */
 const en = {
-  bank: 'Your bank', free: 'Free', wallet: 'Virtual wallet',
+  bank: 'Your bank', free: 'Free to save', wallet: 'Virtual wallet',
   rest: (always: boolean): string => (always ? 'Bills, budgets, always kept' : 'Bills and budgets'),
   stays: 'The wallet stays in your bank. I just don’t count it as free to spend.',
   put: (n: number, goal: string) => `Put ${rupees(n)} aside for ${goal}`,

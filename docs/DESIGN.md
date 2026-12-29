@@ -130,15 +130,16 @@ Motion says where something came from and what changed. A page that is swapped f
 
 **The app.** The four main pages share one sky and one bar, and other pages open over them. Home has three groups: the facts
 never move, "To do" holds two things at most and only the first has a filled button, and "Good to know" has no buttons. A short
-answer from the coach stays under the number. Goals begins with the bank as
-a picture (`features/goal/Bank.tsx`): what is free beside what the virtual wallet holds, as wide as they are large, and under them what bills and
-budgets need. The three always add up to the bank. Putting money aside is one tap, and the movement is the point: the line between the two boxes
-moves, and both amounts count over as one leaves and the other gets it. Undo moves it back. Under it every goal is a row with its day and its bar,
+answer from the coach stays under the number. Goals begins with a card
+that is the bank (`features/goal/Bank.tsx`), cut from top to bottom: what bills and budgets need, what is free to save, and
+what the virtual wallet holds. Each layer reaches the card's edges and is as tall as its share, with no boxes or outlines
+inside, and the three always add up to the bank. Putting money aside is one tap, and the movement is the point: the line
+between free and the wallet moves, and both amounts count over as one leaves and the other gets it. Undo moves it back. Under it every goal is a row with its day and its bar,
 and one at a time opens in place: the way there, drawn as Chanakya's lines are, solid up to today, dotted to the day, with the goal's amount as
 the level it reaches (`features/goal/Line.tsx`), then what to put aside. Adding a goal is the small round button beside the title. "Bring it
 closer" holds three changes at most, each with what it wins at the right. Tapping one moves the dots and the day in green, and what it showed is
 the day they get when they do it. Every state, from just begun to past its day, keeps this shape (`goalPage`): with no day to reach, the dots go on
-level, and without a bank balance there are no boxes. Home and the Calendar share the month, and one that is over asks for nothing:
+level, and without a bank balance there are no layers. Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
 **Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their

@@ -81,6 +81,7 @@ holds the reasons.
 | On the real model, "which day do I spend most on eating out" got bars of all spending, and Swiggy against Zomato showed "Zomato: ₹0". | A picture is checked against its sentence like an amount is: the same money, or no picture. Our own score had passed the first one, because it looked at the kind of chart and not at whose money was in it. |
 | "The add goal button does not need to take so much space", and "There is no place where we can see the virtual wallet. The concept of virtual money and keeping things aside was a really strong concept." | Several goals had turned the page into a shelf of cards, with the rarest action as the biggest tile and the strongest idea in a row behind a tap. The idea a page exists for is what it draws first, and putting money aside is seen to move. A thing done once a year is a small button. |
 | "Put the light mode as the default mode everywhere." | The look followed the phone, so a judge with a dark phone never saw the page as it was drawn first. | Light is what everybody sees first, in the app, the demo and the download page. Dark is a choice in More. |
+| "It should go top to bottom, so I can see what I have and what gets subtracted." Then, on the first drawing: "Not polished or elegant or clean." | Free, wallet and bills were boxes side by side. The first try at layers put boxes with outlines inside another box. | The card itself is the bank, in three full layers: bills, free, wallet. When a group already has a card, nothing inside it gets a box or an outline. |
 
 ## How we work
 

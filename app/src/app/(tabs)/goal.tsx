@@ -122,11 +122,11 @@ function Goals({ onAdd }: { onAdd: () => void }) {
     <Screen tab title={copy.tabs.goals} right={roomForGoal(l) ? <Round icon="add" label={say.add} fill={c.panel} onPress={onAdd} /> : undefined}>
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-          <T w="s" accessibilityRole="header">{parts ? bank.bank : bank.wallet}</T>
-          <T w="s" color={parts ? undefined : c.saved} style={COLUMN}>{rupees(parts ? parts.bank : promised)}</T>
+          <T size="big" w="s" accessibilityRole="header">{parts ? bank.bank : bank.wallet}</T>
+          <T size="big" w="s" color={parts ? undefined : c.saved} style={COLUMN}>{rupees(parts ? parts.bank : promised)}</T>
         </View>
         {parts ? <Bank parts={parts} promised={promised} wallets={wallets} always={!!profile.cushion} lang={lang} onOut={(x) => { pick(x); router.push('/wallet?do=out' as Href); }} /> : null}
-        <T size="small" color={c.sub}>{parts ? bank.stays : checkedWords({ checked: stale ? 'old' : 'none', ...(stale && { told: stale.at }) }, t, lang)}</T>
+        {parts ? null : <T size="small" color={c.sub}>{checkedWords({ checked: stale ? 'old' : 'none', ...(stale && { told: stale.at }) }, t, lang)}</T>}
         {!parts ? <Button label={ask.add} onPress={balance} />
           : first && !inRow ? (
             <View>
