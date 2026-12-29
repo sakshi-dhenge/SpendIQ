@@ -11,7 +11,7 @@ import type { Chart } from '../chart.ts';
 import { hidden, Picked, Said, useDraw, wide } from '../draw.tsx';
 
 /** A line of the table, which a finger can hit, and the line of its names. */
-const LINE = 44;
+const LINE = 40;
 const HEAD = 28;
 /** The names stay in place and take at most this share, so that two amounts always fit beside them. */
 const NAMES = { share: 0.42, least: 72 };
@@ -52,20 +52,20 @@ export function Table({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
                   return <Tap key={by} disabled={none} accessibilityLabel={by < 0 ? wayCopy[lang].before : wayCopy[lang].after} onPress={() => go(from + by * fit)} hitSlop={{ top: 8, bottom: 8 }} style={{ width: 36, height: HEAD, alignItems: 'center', justifyContent: 'center', opacity: none ? 0.3 : 1 }}><Icon name={by < 0 ? 'back' : 'next'} size={16} color={c.ink} /></Tap>;
                 }) : null}
               </View>
-              {f.rows.map((r, i) => line(i, <T {...hidden} size="small" w={r.foot ? 's' : 'm'} numberOfLines={2} style={{ flex: 1, paddingRight: 8 }}>{r.name}</T>, r.foot))}
+              {f.rows.map((r, i) => line(i, <T {...hidden} size="small" w={r.foot ? 's' : 'r'} color={r.foot ? c.ink : c.sub} numberOfLines={2} style={{ flex: 1, paddingRight: 8 }}>{r.name}</T>, r.foot))}
             </View>
             <ScrollView ref={view} horizontal scrollEnabled={slides} showsHorizontalScrollIndicator={false} snapToInterval={each} decelerationRate="fast" scrollEventThrottle={32}
               onContentSizeChange={() => view.current?.scrollTo({ x: start * each, animated: false })} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / each); if (next !== from) setFrom(next); }} style={{ width: each * fit }}>
               <View style={{ width: each * f.heads.length }}>
                 <View {...hidden} style={{ height: HEAD, flexDirection: 'row', alignItems: 'center' }}>
-                  {f.heads.map((h, j) => <T key={j} size="small" w={j === col ? 's' : 'r'} color={j === col ? c.ink : c.sub} numberOfLines={1} style={{ width: each, paddingRight: 8, textAlign: 'right' }}>{h}</T>)}
+                  {f.heads.map((h, j) => <T key={j} size="tiny" w={j === col ? 's' : 'r'} color={j === col ? c.ink : c.sub} numberOfLines={1} style={{ width: each, paddingRight: 8, textAlign: 'right' }}>{h}</T>)}
                 </View>
                 {f.rows.map((r, i) => line(i, r.cells.map((x, j) => {
                   const chosen = i === row && j === col;
                   return (
                     <Tap key={j} disabled={!x.size} accessibilityLabel={`${r.name}, ${f.heads[j]}, ${x.right}`} accessibilityState={{ selected: chosen }} onPress={() => { if (chosen) return; feedback('tick'); setOn([i, j]); }} style={{ width: each, height: LINE, justifyContent: 'center' }}>
-                      <View style={{ height: 32, marginLeft: 2, justifyContent: 'center', borderRadius: radius.mark, paddingRight: 8 - RING, borderWidth: RING, borderColor: chosen ? c.ink : 'transparent' }}>
-                        <T size="small" w={chosen || r.foot ? 's' : 'r'} color={x.size ? c.ink : c.sub} numberOfLines={1} style={[COLUMN, { textAlign: 'right' }]}>{x.right}</T>
+                      <View style={{ height: 28, marginLeft: 2, justifyContent: 'center', borderRadius: radius.mark, paddingRight: 8 - RING, borderWidth: RING, borderColor: chosen ? c.ink : 'transparent' }}>
+                        <T size="small" w={j === col || r.foot ? 's' : 'r'} color={x.size && (j === col || r.foot) ? c.ink : c.sub} numberOfLines={1} style={[COLUMN, { textAlign: 'right' }]}>{x.right}</T>
                       </View>
                     </Tap>
                   );

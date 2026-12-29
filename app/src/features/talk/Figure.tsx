@@ -6,9 +6,9 @@ import type { BarPart, Ledger } from '../../core/ask.ts';
 import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
-import { COLUMN, feedback, Hair, Panel, T, Tap, useReducedMotion, Wide } from '../../ui/kit.tsx';
+import { feedback, Hair, Panel, T, Tap, useReducedMotion, Wide } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
-import { c, radius, RING } from '../../ui/tokens.ts';
+import { c, radius, RING, tall } from '../../ui/tokens.ts';
 import { Glide, Turn as Arrow, Unfold } from '../../ui/Unfold.tsx';
 import { SpendRow } from '../SpendRow.tsx';
 import type { Chart, Way } from './chart.ts';
@@ -18,37 +18,34 @@ import { Pie } from './charts/Pie.tsx';
 import { Table } from './charts/Table.tsx';
 import { Another, Ways } from './charts/Ways.tsx';
 import { Climb } from './Climb.tsx';
-import { BAR, Drawn, Said, Title, turnOf, useDraw } from './draw.tsx';
+import { BAR, Drawn, Named, Said, Title, turnOf, useDraw, Worth } from './draw.tsx';
 import { SHOWN, type Figure } from './figure.ts';
 import { LineRows, Payments } from './Rows.tsx';
 import { Coming, Days } from './Weeks.tsx';
 
 type Of<K extends Figure['is']> = { figure: Extract<Figure, { is: K }>; ledger: Ledger; lang: Lang; still: boolean };
 
-/** Where it went: one bar for all of it with the largest part named, and a row for each part. A touch on a part opens its row. */
+/** Where it went: one bar for all of it, and a row for each part with the largest one set large. A touch on a part opens its row. */
 function Whole({ figure: f, ledger, lang, still }: Of<'whole'>) {
   const at = useDraw(still);
   const [open, setOpen] = useState<string>();
   return (
     <View>
-      <View style={{ paddingBottom: 4 }}>
-        <Said at={at} from={0.3}><T size="small" w="s">{f.share}</T></Said>
-        <Drawn at={at} turn={[0, 1]} out="left" style={{ flexDirection: 'row', gap: 2 }}>
-          {f.parts.map((x, i) => (
-            <Tap key={x.key} accessibilityLabel={`${f.lines[i].title}, ${f.lines[i].right}`} accessibilityState={{ expanded: open === x.key }} onPress={() => setOpen(open === x.key ? undefined : x.key)} style={{ flexGrow: x.size, flexBasis: 0, minWidth: 4, paddingTop: 4, paddingBottom: 16 }}>
-              <View style={{ height: BAR, borderRadius: radius.mark / 2, backgroundColor: x.colour }} />
-            </Tap>
-          ))}
-        </Drawn>
-      </View>
-      <LineRows lines={f.lines} ledger={ledger} lang={lang} open={open} onOpen={setOpen} plain={!f.badges} />
+      <Drawn at={at} turn={[0, 1]} out="left" style={{ flexDirection: 'row', gap: 2 }}>
+        {f.parts.map((x, i) => (
+          <Tap key={x.key} accessibilityLabel={`${f.lines[i].title}, ${f.lines[i].right}`} accessibilityState={{ expanded: open === x.key }} onPress={() => setOpen(open === x.key ? undefined : x.key)} style={{ flexGrow: x.size, flexBasis: 0, minWidth: 4, paddingTop: 12, paddingBottom: 8 }}>
+            <View style={{ height: BAR, borderRadius: radius.mark / 2, backgroundColor: x.colour }} />
+          </Tap>
+        ))}
+      </Drawn>
+      <LineRows first lines={f.lines} ledger={ledger} lang={lang} open={open} onOpen={setOpen} colours={f.parts.map((x) => x.colour)} best={f.share} />
     </View>
   );
 }
 
 /** How much of a card the names of the steps get. The bars share one scale beside them. */
 const NAMES = '40%';
-const STEP = 12;
+const STEP = 8;
 /** Last month's amount, everything that went up or down after it, and this month's. Each bar begins where the one before it ended. */
 function Steps({ figure: f, ledger, lang, still }: Of<'steps'>) {
   const at = useDraw(still);
@@ -63,16 +60,16 @@ function Steps({ figure: f, ledger, lang, still }: Of<'steps'>) {
         return (
           <View key={`${x.is}${x.key}`}>
             {whole && i ? <Hair /> : null}
-            <Tap disabled={!x.ids.length} accessibilityLabel={`${x.name}, ${x.right}`} accessibilityState={{ expanded: open === x.key }} onPress={() => setOpen(open === x.key ? undefined : x.key)} style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12, minHeight: 52 }}>
+            <Tap disabled={!x.ids.length} accessibilityLabel={`${x.name}, ${x.right}`} accessibilityState={{ expanded: open === x.key }} onPress={() => setOpen(open === x.key ? undefined : x.key)} style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12, minHeight: 44 }}>
               <View style={{ width: NAMES, justifyContent: 'center', paddingVertical: 4 }}>
-                <T size="small" w={whole ? 's' : 'm'} numberOfLines={2}>{x.name}</T>
-                <T size="small" w={whole ? 's' : 'r'} color={whole ? c.ink : x.is === 'less' ? c.saved : c.sub}>{x.right}</T>
+                <T size="small" color={c.sub} numberOfLines={2}>{x.name}</T>
+                <T size={x.is === 'now' ? 'big' : 'small'} w={x.is === 'before' ? 'm' : 's'} color={x.is === 'less' ? c.saved : x.is === 'more' ? c.low : x.is === 'now' ? c.ink : c.sub}>{x.right}</T>
               </View>
               <View style={{ flex: 1 }}>
                 {i < n - 1 && open !== x.key ? <Said at={at} from={turnOf(i, n)[1] - 0.1} style={{ position: 'absolute', left: `${percent(x.to)}%`, marginLeft: -RING, top: '50%', height: '100%', width: RING }}><View style={{ flex: 1, backgroundColor: c.edge }} /></Said> : null}
                 <View style={{ flex: 1, justifyContent: 'center' }}>
                   <View style={{ marginLeft: `${percent(from)}%`, width: `${Math.max(1.5, percent(to - from))}%`, height: whole ? BAR : STEP }}>
-                    <Drawn at={at} turn={turnOf(i, n)} out={x.is === 'less' ? 'right' : 'left'} style={{ flex: 1, borderRadius: radius.mark / (whole ? 2 : 4), backgroundColor: x.is === 'before' ? c.step : x.is === 'less' ? c.saved : x.is === 'more' ? c.faint : c.ink }} />
+                    <Drawn at={at} turn={turnOf(i, n)} out={x.is === 'less' ? 'right' : 'left'} style={{ flex: 1, borderRadius: radius.mark / (whole ? 2 : 4), backgroundColor: x.is === 'before' ? c.step : x.is === 'less' ? c.saved : x.is === 'more' ? c.fast : c.ink }} />
                   </View>
                 </View>
               </View>
@@ -98,9 +95,9 @@ function Pair({ figure: f, ledger, lang, still }: Of<'pair'>) {
         return (
           <View key={x.key}>
             {i ? <Hair /> : null}
-            <Tap disabled={!x.ids.length} accessibilityLabel={[x.name, x.right, more?.text].filter(Boolean).join(', ')} accessibilityState={{ expanded: open === x.key }} onPress={() => setOpen(open === x.key ? undefined : x.key)} style={{ paddingVertical: 12, gap: 8 }}>
+            <Tap disabled={!x.ids.length} accessibilityLabel={[x.name, x.right, more?.text].filter(Boolean).join(', ')} accessibilityState={{ expanded: open === x.key }} onPress={() => setOpen(open === x.key ? undefined : x.key)} style={{ paddingVertical: 8, gap: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <T w="m" numberOfLines={2} style={{ flex: 1 }}>{x.name}</T><T w="s" style={COLUMN}>{x.right}</T>
+                <View style={{ flex: 1 }}><Named first={!i}>{x.name}</Named></View><Worth first={!i}>{x.right}</Worth>
                 {x.ids.length ? <Arrow open={open === x.key} /> : <View style={{ width: 16 }} />}
               </View>
               <Drawn at={at} turn={turnOf(i, 2)} out="left" style={{ width: `${Math.max(1, (100 * x.size) / most)}%`, height: BAR, flexDirection: 'row', gap: 2 }}>
@@ -155,7 +152,7 @@ function Few({ ids, ledger, lang, letters, onAll }: { ids: string[]; ledger: Led
   return (
     <View>
       {shown.map((s, i) => <SpendRow key={s.id} s={s} category={ledger.categories.find((x) => x.id === s.categoryId)} withDate first={!i} />)}
-      {shown.length < rows.length ? <Row title={<T w="m">{allOf(rows.length, lang, letters)}</T>} onPress={onAll} /> : null}
+      {shown.length < rows.length ? <Row compact title={<T w="m">{allOf(rows.length, lang, letters)}</T>} onPress={onAll} /> : null}
     </View>
   );
 }
@@ -185,12 +182,14 @@ function draws(f: Figure | Chart, rest: Rest, onAll: () => void) {
 }
 
 /**
- * Any picture of `figure.ts` or `chart.ts`, on a card with what it found on top. In its corner is the way to see the same
- * money another way: a tap changes the picture in its place, and the other ways stand under the title.
+ * Any picture of `figure.ts` or `chart.ts`, on a card with what it found on top, unless his words have said that. At its foot
+ * is the way to see the same money another way: a tap changes the picture in its place.
  */
-export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, lang, letters }: Rest & { figure: Figure | Chart; /** With the one on show, always in the same order. */ ways?: Way[]; way?: string; onWay?: (key: string) => void; onAll: () => void }) {
+export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, lang, letters, told = '' }: Rest & { figure: Figure | Chart; /** What he said over it. */ told?: string; /** With the one on show, always in the same order. */ ways?: Way[]; way?: string; onWay?: (key: string) => void; onAll: () => void }) {
   const reduced = useReducedMotion();
   const [choosing, setChoosing] = useState(false);
+  /** While they choose, a smaller picture keeps the room of the tallest one, so the choices stay under the finger. */
+  const [tallest, setTallest] = useState(0);
   const at = ways?.findIndex((x) => x.key === way) ?? -1;
   const was = useRef(at);
   const from = was.current;
@@ -206,18 +205,20 @@ export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, 
     if (!few) setChoosing(!choosing);
   };
   if (f.is === 'payments' && !f.ids.some((id) => bookOf(ledger.spends).byId.has(id))) return null;
-  const title = 'title' in f ? f.title : many ? allOf((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length, lang, letters) : undefined;
+  const title = f.is === 'whole' ? (told.includes(f.lines[0].title) ? undefined : f.title) : 'title' in f ? f.title : many ? allOf((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length, lang, letters) : undefined;
   return (
     <Wide>
       <Panel>
         {title ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 12, paddingBottom: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8, paddingBottom: 4 }}>
             <View style={{ flex: 1 }}><Title>{title}</Title></View>
-            {many ? <Another form={ways[few ? next : Math.max(0, at)].form} open={few ? undefined : choosing} onPress={another} lang={lang} /> : null}
           </View>
         ) : null}
+        <View style={{ minHeight: choosing ? tallest : undefined }}>
+          <View onLayout={(e) => { const { height } = e.nativeEvent.layout; setTallest((was) => Math.max(was, height)); }}><Glide at={way ?? f.is} way={at < from ? -1 : 1}>{draws(f, { ledger, lang, letters, still: reduced || (still && !live) }, onAll)}</Glide></View>
+        </View>
+        {many ? <View style={{ justifyContent: 'center' }}><Another form={ways[few ? next : Math.max(0, at)].form} open={few ? undefined : choosing} onPress={another} lang={lang} /></View> : null}
         {many && !few ? <Unfold open={choosing}><View style={{ paddingTop: 4, paddingBottom: 12 }}><Ways ways={ways} at={at} onPick={(i) => onWay(ways[i].key)} lang={lang} /></View></Unfold> : null}
-        <Glide at={way ?? f.is} way={at < from ? -1 : 1}>{draws(f, { ledger, lang, letters, still: reduced || (still && !live) }, onAll)}</Glide>
       </Panel>
     </Wide>
   );

@@ -12,12 +12,14 @@ import { Picked, Said, useDraw } from './draw.tsx';
 import type { Figure } from './figure.ts';
 
 /** The room for the lines, and over them for two names, one above the other. */
-const HIGH = 116;
-const ABOVE = 44;
+const HIGH = 80;
+const ABOVE = 40;
 const NAME = 20;
 const LINE = 2.5;
-/** The square where the line is now. */
-const HERE = 8;
+/** This month, which is what they asked about. */
+const MINE = 3.5;
+/** The mark where the line is now. */
+const HERE = 12;
 /** Half the room of a date under it. */
 const DATE = 24;
 /** About how wide a small word is. It only has to be enough to keep two of them apart. */
@@ -65,12 +67,13 @@ export function Climb({ figure: f, ledger, lang, still }: { figure: Extract<Figu
                   <Reveal at={at} width={width + HERE} height={ABOVE + HIGH + 2}>
                     <Svg width={width} height={ABOVE + HIGH + 2}>
                       {ahead ? <Path d={`M${x(till)} ${y(last)}L${width} ${y(ahead.high)}L${width} ${y(ahead.low)}Z`} fill={c.track} /> : null}
+                      <Path d={`${path(f.now)}V${y(0)}H0Z`} fill={gap?.more === false ? c.saved : c.ink} opacity={0.07} />
                       {before ? <Path d={path(before.line)} stroke={c.faint} strokeWidth={LINE} strokeLinejoin="round" fill="none" opacity={0.7} /> : null}
                       {ahead ? <Path d={`M${x(till)} ${y(last)}L${width} ${y(ahead.middle)}`} stroke={c.ink} strokeWidth={LINE} strokeDasharray="6 4" fill="none" /> : null}
                       {gap && before ? <Path d={`M${x(till)} ${y(last)}V${y(before.line[till])}`} stroke={gap.more ? c.ink : c.saved} strokeWidth={4} /> : null}
-                      <Path d={path(f.now)} stroke={c.ink} strokeWidth={LINE} strokeLinejoin="round" fill="none" />
+                      <Path d={path(f.now)} stroke={c.ink} strokeWidth={MINE} strokeLinejoin="round" fill="none" />
                     </Svg>
-                    <View style={{ position: 'absolute', left: x(on) - HERE / 2, top: y(f.now[on]) - HERE / 2, width: HERE, height: HERE, borderRadius: HERE / 3, backgroundColor: c.ink }} />
+                    <View style={{ position: 'absolute', left: x(on) - HERE / 2, top: y(f.now[on]) - HERE / 2, width: HERE, height: HERE, borderRadius: HERE / 2, backgroundColor: c.ink }} />
                   </Reveal>
                   {name ? <Said at={at} from={0.7} style={{ position: 'absolute', right: 0, top: name.top }}><T size="small" color={c.sub}>{name.text}</T></Said> : null}
                   {gap ? <Said at={at} from={0.7} style={{ position: 'absolute', right: gap.right, top: gap.top }}><T size="small" w="s" color={gap.more ? c.ink : c.saved}>{gap.text}</T></Said> : null}

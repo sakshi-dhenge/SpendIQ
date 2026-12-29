@@ -9,18 +9,18 @@ import { wayCopy } from '../../../i18n/charts.ts';
 import { talkCopy } from '../../../i18n/talk.ts';
 import type { IconName } from '../../../ui/Icon.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
-import { Badge, COLUMN, feedback, T, Tap } from '../../../ui/kit.tsx';
+import { Badge, feedback, T, Tap } from '../../../ui/kit.tsx';
 import { Row } from '../../../ui/Row.tsx';
 import { c, radius, RING } from '../../../ui/tokens.ts';
 import { Turn as Arrow, Unfold } from '../../../ui/Unfold.tsx';
 import type { Chart, Mark } from '../chart.ts';
-import { Drawn, hidden, Key, Kinds, Picked, Said, turnOf, useDraw, useSlide, wide, type At } from '../draw.tsx';
+import { Drawn, hidden, Key, Kinds, Named, Picked, Said, turnOf, type At, useDraw, useSlide, wide, Worth } from '../draw.tsx';
 import { Payments } from '../Rows.tsx';
 
 type Of = { chart: Extract<Chart, { is: 'bars' }>; ledger: Ledger; lang: Lang; still: boolean };
 
 /** The tallest bar, and the line its amount stands on. */
-const HIGH = 128;
+const HIGH = 96;
 const LABEL = 24;
 /** From one bar to the next. Closer than this a finger can't choose one, so the card scrolls instead. */
 const SLOT = { least: 24, roomy: 40, most: 112 };
@@ -174,8 +174,8 @@ function Lying({ chart: f, ledger, lang, still, width }: Of & { width: number })
               {icons ? <Badge icon={(x.icon as IconName | undefined) ?? 'other'} /> : null}
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <T w="m" numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
-                  <T w="s" style={COLUMN}>{x.right}</T>
+                  <View style={{ flex: 1 }}><Named first={i === f.mark}>{x.name}</Named></View>
+                  <Worth first={i === f.mark}>{x.right}</Worth>
                 </View>
                 {/* Everything else is many things together, so a bar for it would only make the others look small. */}
                 {x.rest && x.size > f.most ? null : <Lain x={x} i={i} n={shown.length} at={at} most={f.most} kinds={f.kinds} colour={x.rest ? c.step : x.colour ?? (i === f.mark ? (f.colour === c.faint ? c.ink : f.colour) : c.step)} room={room} was={was(x, i)} />}
@@ -187,7 +187,7 @@ function Lying({ chart: f, ledger, lang, still, width }: Of & { width: number })
           </View>
         );
       })}
-      {shown.length < f.bars.length ? <Row title={talkCopy[lang].more(f.bars.length - shown.length)} arrow="open" onPress={() => setAll(true)} /> : null}
+      {shown.length < f.bars.length ? <Row compact title={talkCopy[lang].more(f.bars.length - shown.length)} arrow="open" onPress={() => setAll(true)} /> : null}
     </View>
   );
 }

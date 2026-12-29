@@ -5,13 +5,14 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Ledger } from '../../core/ask.ts';
 import type { Lang } from '../../core/types.ts';
-import { COLUMN, T } from '../../ui/kit.tsx';
+import { COLUMN, T, Tap } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
-import { c } from '../../ui/tokens.ts';
+import { c, tall } from '../../ui/tokens.ts';
+import { Turn } from '../../ui/Unfold.tsx';
 import { Payments } from './Rows.tsx';
 
 /** How thick a bar is on a picture of its own, under its title. */
-export const BAR = 16;
+export const BAR = 12;
 export const hidden = { accessible: false, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true } as const;
 
 /** A picture draws itself once, in the order it is read, after its card has come in. Everything on it moves with this one value. */
@@ -41,14 +42,24 @@ export function Said({ at, from, touch, style, children }: { at: At; from: numbe
   return <Animated.View pointerEvents={touch ? 'auto' : 'none'} style={[style, shown]}>{children}</Animated.View>;
 }
 
-/** What the picture found, on top of it. */
-export const Title = ({ children }: { children: string }) => <T w="s" accessibilityRole="header">{children}</T>;
+/** What the picture found, on top of it. The answer over the card leads, so this is quieter. */
+export const Title = ({ children }: { children: string }) => <T w="m" accessibilityRole="header">{children}</T>;
+
+/** A name and an amount in a list. Only the first one, the largest or the best, is set large, and the others stay quiet beside it. */
+export const Named = ({ first, children }: { first?: boolean; children: string }) => <T size={first ? 'big' : 'body'} w={first ? 's' : 'r'} numberOfLines={2} style={{ flexShrink: 1 }}>{children}</T>;
+export const Worth = ({ first, color, children }: { first?: boolean; color?: string; children: string }) => <T size={first ? (children.startsWith('₹') ? 'h1' : 'big') : 'body'} w={first ? 's' : 'm'} color={color ?? (first ? c.ink : c.sub)} style={COLUMN}>{children}</T>;
+/** "Show 2 more", the same small line as on Home. */
+export const Fold = ({ label, open, onPress }: { label: string; open: boolean; onPress: () => void }) => (
+  <Tap onPress={onPress} hitSlop={4} accessibilityState={{ expanded: open }} aria-expanded={open} style={{ minHeight: tall.small, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    <T size="small" w="m" color={c.sub}>{label}</T><Turn open={open} />
+  </Tap>
+);
 
 /** Under a picture: what was touched, and its payments when the row is opened. */
 export function Picked({ name, note, right, ids, ledger, lang }: { name: string; note?: string; right?: string; ids: string[]; ledger: Ledger; lang: Lang }) {
   const [open, setOpen] = useState(false);
   return (
-    <Row title={name} note={note} right={right ? <T w="s" style={COLUMN}>{right}</T> : undefined} {...(ids.length && { open, onPress: () => setOpen(!open) })}>
+    <Row compact title={<Named>{name}</Named>} note={note} right={right ? <T w="s" style={COLUMN}>{right}</T> : undefined} {...(ids.length && { open, onPress: () => setOpen(!open) })}>
       {ids.length ? <View><Payments key={ids[0]} ids={ids} l={ledger} lang={lang} /></View> : null}
     </Row>
   );
@@ -67,9 +78,9 @@ export function Kinds({ name, note, rows, ledger, lang }: { name?: string; note?
   const [open, setOpen] = useState<string>();
   return (
     <View>
-      {name ? <Row title={<T w="s">{name}</T>} note={note} /> : null}
+      {name ? <Row compact title={<T w="s">{name}</T>} note={note} /> : null}
       {rows.map((x, i) => (
-        <Row key={x.key} first={!name && !i} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Swatch colour={x.colour} /><T w="m" numberOfLines={1} style={{ flexShrink: 1 }}>{x.name}</T></View>} right={<T w="s" style={COLUMN}>{x.right}</T>} {...(x.ids.length && { open: open === x.key, onPress: () => setOpen(open === x.key ? undefined : x.key) })}>
+        <Row compact key={x.key} first={!name && !i} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Swatch colour={x.colour} /><Named>{x.name}</Named></View>} right={<Worth>{x.right}</Worth>} {...(x.ids.length && { open: open === x.key, onPress: () => setOpen(open === x.key ? undefined : x.key) })}>
           {x.ids.length ? <View><Payments ids={x.ids} l={ledger} lang={lang} /></View> : null}
         </Row>
       ))}

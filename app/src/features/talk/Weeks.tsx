@@ -13,7 +13,7 @@ import { hidden, Picked, Said, useDraw, type At } from './draw.tsx';
 import type { Figure } from './figure.ts';
 import { LineRows, opens } from './Rows.tsx';
 
-const TILE = 36;
+const TILE = 28;
 /** Rows under the weeks before the rest are folded away. */
 const FIRST = 4;
 /** The week starts on Monday here. */
@@ -44,9 +44,9 @@ export function Days({ figure: f, ledger, lang, still }: { figure: Extract<Figur
     <View>
       <View style={{ paddingTop: 4, paddingBottom: 12 }}>
         <Grid at={at} lang={lang} cells={[...Array.from({ length: f.offset }, () => null), ...f.days.map((d, i) => (
-          <Tap key={d.key} disabled={!d.size} accessibilityLabel={`${d.name}, ${d.right}`} accessibilityState={{ selected: i === day }} onPress={() => { feedback('tick'); setDay(i); }}
+          <Tap key={d.key} hitSlop={2} disabled={!d.size} accessibilityLabel={`${d.name}, ${d.right}`} accessibilityState={{ selected: i === day }} onPress={() => { feedback('tick'); setDay(i); }}
             style={[tile, { backgroundColor: d.heat ? c.heat[d.heat - 1] : 'transparent' }, i === day && { borderWidth: RING, borderColor: c.ink }]}>
-            <T size="small" w={i === day ? 's' : 'r'} color={d.heat ? c.ink : c.sub}>{d.date}</T>
+            <T size="small" w={i === day ? 's' : 'm'} color={d.heat ? c.ink : c.sub}>{d.date}</T>
           </Tap>
         ))]} />
       </View>
@@ -84,7 +84,7 @@ export function Coming({ figure: f, ledger, lang, still }: { figure: Extract<Fig
         <Grid at={at} lang={lang} cells={cells} />
       </View>
       <LineRows lines={f.told ? [f.lines[on]] : shown} ledger={ledger} lang={lang} />
-      {!f.told && shown.length < f.lines.length ? <Row title={talkCopy[lang].more(f.lines.length - shown.length)} arrow="open" onPress={() => setAll(true)} /> : null}
+      {!f.told && shown.length < f.lines.length ? <Row compact title={talkCopy[lang].more(f.lines.length - shown.length)} arrow="open" onPress={() => setAll(true)} /> : null}
     </View>
   );
 }

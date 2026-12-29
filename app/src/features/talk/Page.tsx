@@ -16,7 +16,7 @@ import { useAI } from '../../state/ai.ts';
 import { world } from '../../state/did.ts';
 import { useFound } from '../../state/found.ts';
 import { useNow } from '../../state/store.ts';
-import { blocksOf } from '../../ai/agent/words.ts';
+import { plainOf } from '../../ai/agent/words.ts';
 import { Fade } from '../../ui/Fade.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { Panel, Round, T, Tap, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
@@ -32,6 +32,7 @@ import { useStarters } from '../person';
 import { Answer, Bubble, Thinking } from './Answer.tsx';
 import { AskFirst } from './AskFirst.tsx';
 import { Composer } from './Composer.tsx';
+import { wide } from './draw.tsx';
 import { Hearing } from './Hearing.tsx';
 import { useChat, useLedger } from './useChat.ts';
 
@@ -42,7 +43,7 @@ const SETTLES = 900;
 /** From the bottom of the bar on Home to the middle of its microphone, which the page opens out of. */
 const MIDDLE = 27;
 /** From one question to the next. */
-const BETWEEN = 32;
+const BETWEEN = 24;
 /** How far up they have to be before a button offers the way back down. */
 const FAR = 240;
 
@@ -51,7 +52,7 @@ function Ground({ soft, height }: { soft: string; height: number }) {
   const id = `ground${useId().replace(/\W/g, '')}`;
   return (
     <Svg width="100%" height="100%">
-      <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={soft} stopOpacity="0.5" /><Stop offset={String(Math.min(1, 160 / Math.max(1, height)))} stopColor={soft} stopOpacity="1" /><Stop offset="1" stopColor={soft} stopOpacity="1" /></LinearGradient></Defs>
+      <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={soft} stopOpacity="0.2" /><Stop offset={String(Math.min(0.8, 144 / Math.max(1, height)))} stopColor={soft} stopOpacity="0.9" /><Stop offset={String(Math.min(1, 224 / Math.max(1, height)))} stopColor={soft} stopOpacity="1" /><Stop offset="1" stopColor={soft} stopOpacity="1" /></LinearGradient></Defs>
       <Rect width="100%" height="100%" fill={`url(#${id})`} />
     </Svg>
   );
@@ -166,21 +167,20 @@ export default function Ask() {
   useEffect(() => { placed.current = Math.min(placed.current, count); }, [count]);
 
   const ground = useAnimatedStyle(() => ({ opacity: withTiming(empty && !shop ? 0 : 1, { duration: reduced ? 0 : 320 }) }), [empty, shop, reduced]);
-  // The card with their words opens where the examples are, and half a sentence behind it is only noise.
-  const aside = useAnimatedStyle(() => ({ opacity: withTiming(talk.saying ? 0 : 1, { duration: reduced ? 0 : 200 }) }), [!talk.saying, reduced]);
   const barGround = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (y.value - 4) / 28)) }));
+  /** One line each: those that fit on one come first. */
+  const room1 = (page?.width ?? 390) - 2 * TEXT - 28;
+  const fits = (x: string) => (wide(x, 'small') * 16) / 14 <= room1;
   const examples = (
     <Wide style={{ gap: 8 }}>
-      <Whisper>{copy.ask.tryOne}</Whisper>
       <Panel>
-        {/* A tap says the sentence for them, so it ends in the arrow that sends and not in the one that opens a page. */}
-        {ideas.slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} title={x} onPress={() => talk.ask(x)} arrow="none" right={<Icon name="send" size={16} color={c.sub} />} />)}
+        {[...ideas.filter(fits), ...ideas.filter((x) => !fits(x))].slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} title={<T>{x}</T>} onPress={() => talk.ask(x)} />)}
       </Panel>
       {live ? null : <Whisper>{copy.ask.footSample}</Whisper>}
     </Wide>
   );
   const hello = useMemo(() => (empty ? helloFor(world(), t) : undefined), [empty, s, t.getTime(), lang, ai, chosen]);
-  const status = note || (live && talk.hearing && !talk.saying ? say.tapWhenDone : '');
+  const status = note;
   const statusLine = <T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{status}</T>;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;
   // With its cards there already, the question is an answer without its words.
@@ -210,9 +210,9 @@ export default function Ask() {
                   <View style={{ flex: 1, justifyContent: 'space-between', gap: 24, paddingTop: 32 }}>
                     <Rise still={reduced}>
                       <T size="title" w="s" accessibilityRole="header">{say.hello.title}</T>
-                      {hello ? <T size="big" words={blocksOf(hello)[0].spans} style={{ paddingTop: 8 }} /> : <T style={{ paddingTop: 8 }}>{copy.ask.mix}</T>}
+                      <T color={c.onSky} style={{ paddingTop: 8 }}>{hello ? plainOf(hello) : copy.ask.mix}</T>
                     </Rise>
-                    <Rise still={reduced} wait={120}><Animated.View pointerEvents={talk.saying ? 'none' : 'auto'} style={aside}>{examples}</Animated.View></Rise>
+                    <Rise still={reduced} wait={120}>{examples}</Rise>
                   </View>
                 ) : null}
                 {shown.map((x, i) => {
@@ -233,21 +233,21 @@ export default function Ask() {
               </RevealContext.Provider>
             </Animated.ScrollView>
           )}
+          <View pointerEvents="box-none" onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: keyboard.open ? 12 : pad, gap: 12 }}>
+            {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: c.chat }}><Fade height={32} color={c.chat} /></View>}
+            {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
+            {status ? <Rise key={note} still={reduced}>{talk.resend ? <Tap onPress={talk.resend} style={{ minHeight: 44, justifyContent: 'center' }}>{statusLine}</Tap> : statusLine}</Rise> : null}
+            <Composer talk={talk} lang={lang} />
+          </View>
+          {talk.listening ? <Hearing talk={talk} top={top} bottom={pad + 12} still={reduced} /> : null}
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top - BAR }}>
-            <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.chat }, barGround]} />
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.chat }, barGround, talk.listening && { opacity: 0 }]} />
             <View style={{ height: BAR, flexDirection: 'row', alignItems: 'center', paddingHorizontal: EDGE - 4 }}>
               <Tap accessibilityLabel={copy.back} onPress={close} style={corner}><Icon name="back" size={24} /></Tap>
               <T size="big" w="s" accessibilityRole="header" style={{ flex: 1 }}>{VOICE_NAME}</T>
               <Tap accessibilityLabel={say.chats.old} onPress={() => { talk.stop(); router.push('/chats'); }} style={corner}><Icon name="clock" /></Tap>
               {turns.length ? <Tap accessibilityLabel={say.chats.fresh} onPress={talk.fresh} style={corner}><Icon name="write" /></Tap> : null}
             </View>
-          </View>
-          <View pointerEvents="box-none" onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: keyboard.open ? 12 : pad, gap: 12 }}>
-            {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: c.chat }}><Fade height={32} color={c.chat} /></View>}
-            {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
-            {status ? <Rise key={note} still={reduced}>{talk.resend ? <Tap onPress={talk.resend} style={{ minHeight: 44, justifyContent: 'center' }}>{statusLine}</Tap> : statusLine}</Rise> : null}
-            {talk.saying ? <Hearing words={talk.saying} still={reduced} /> : null}
-            <Composer talk={talk} lang={lang} still={reduced} />
           </View>
         </Animated.View>
       </View>
