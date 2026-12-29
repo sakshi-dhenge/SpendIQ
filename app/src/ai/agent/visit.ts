@@ -1,14 +1,15 @@
 import { chosenIn, middleOf } from '../../brain/habits.ts';
 import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
-import { bookOf, monthOf } from '../../core/book.ts';
+import { bookOf, monthOf, type Entry } from '../../core/book.ts';
 import { monthName, rupees } from '../../core/format.ts';
 import { goalState } from '../../core/goal.ts';
-import { hasGoal } from '../../core/money.ts';
+import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
-import { saidPrices } from '../../services/parse.ts';
+import { brandIn } from '../../core/where.ts';
+import { guessCategory, saidPrices } from '../../services/parse.ts';
 import type { ToolCtx } from './context.ts';
-import { changesOf, day, joined, nextPay } from './facts.ts';
+import { changesOf, day, joined, nextPay, partOf } from './facts.ts';
 import { placeKey, type Fact } from './meaning.ts';
 
 /** What people try in a new app: something funny, something it can't do, a wish far too large, and "what if" for a week. */
@@ -26,12 +27,19 @@ const FUN = /\b(?:poem|poetry|rhyme|rap|song|joke|jokes|story|limerick|haiku|sha
 const AGAIN = /\b(?:funnier|again|another|one more|longer|shorter|better|sadder|more)\b|\b(?:aur|ek aur|phir se)\b|और|फिर|अजून|पुन्हा/i;
 /** "Write me a poem about my spending", and "make it funnier" after it. */
 export const asksFun = (heard: string, last: Last) => !saidPrices(heard).length && ((FUN.test(heard) && words(heard) <= 14 && !/\bfun (?:budget|money)\b/i.test(heard)) || (!!last && FUN.test(last.heard) && AGAIN.test(heard) && words(heard) <= 7));
+const VERSE = /\b(?:poem|poetry|rhyme|rap|song|limerick|haiku|shayari|shaayari|kavita|sher|gaana)\b|कविता|शायरी|गाना/i;
+/** What a poem is written as, one line under another, whatever the model put between them. */
+export const inLines = (say: string, playful: boolean) => { const all = say.replace(/[ \t]*<br\s*\/?>[ \t]*\n?/gi, '\n').replace(/[ \t]+\n/g, '\n'); return playful && !all.includes('\n') ? all.replace(/([,.!?;।]["']?)\s+(?=\S)/g, '$1\n') : all; };
+export const inVerse = (heard: string, last: Last) => asksFun(heard, last) && VERSE.test(`${heard} ${last?.heard ?? ''}`);
 export function funText(ctx: ToolCtx): Told {
-  const [top] = changesOf(ctx);
+  const { l, now, heard } = ctx;
+  const about = guessCategory(heard, l.categories);
+  const spent = about ? Math.round(categoryState(l.categories.find((x) => x.id === about)!, l.spends, now).spent) : 0;
+  const [top] = about ? [spent > 0 && { what: `the ${partOf(about, ctx)} budget`, amount: spent }] : changesOf(ctx);
   const g = goalOf(ctx);
   return {
     text: joined([
-      'They want something playful, and you are good at it. Write exactly what they ask for, about their own month: four to six short lines, warm and funny, in the language they wrote in. Asked for it again, or funnier, write new lines. Laugh with them, never at them, and never say that you can\'t.',
+      'They want something playful, and you are good at it. Write exactly what they ask for, about their own month: four to six short lines, warm and funny, in the language they wrote in. The verse or the joke is the whole answer: no line before it, such as "Here is your rap", and no advice after it. Asked for it again, or funnier, write new lines. Laugh with them, never at them, and never say that you can\'t.',
       'A poem, a rap or a song is in verse and not in sentences: at most eight words a line, a new line after each, and every two lines rhyme. The form, with words of your own and never these: "The doorbell rang at half past eight,\\nmy dinner came, my diet can wait.\\nThe pan looked up and softly cried,\\n\'I haven\'t seen an egg be fried.\'"',
       `What to make it of. Use one or two of these figures and no other: ${[top && `${top.what} took ${rupees(top.amount)} this month`, g && `${rupees(g.left)} is still to save for ${ctx.l.goal.name}`].filter(Boolean).join('; ') || 'their month has just begun'}.`,
     ]),
@@ -78,10 +86,12 @@ const FOOD = /\b(?:food|order\w*|swiggy|zomato|deliver\w*|khana)\b|खाना|
 /** "What if I skip food orders for a week?" is one week of them, once, and not every month. */
 export const skipsWeek = (heard: string) => WEEK.test(heard) && NONE.test(heard) && FOOD.test(heard) && !saidPrices(heard).length && !/\b(?:per|every|each|har) (?:week|haf?t\w*)\b|हर (?:हफ़?्त|सप्ताह)|दर आठवड/i.test(heard);
 export function weekText(ctx: ToolCtx): Told | undefined {
-  const { l, now } = ctx;
+  const { l, now, heard } = ctx;
+  const brand = brandIn(heard);
+  const of = (all: Entry[]) => all.filter((e) => e.kind === 'food_app' && (!brand || placeKey(e.name).includes(placeKey(brand))));
   const months = [...bookOf(l.spends).months].filter(([m]) => m < monthOf(now)).sort(([a], [b]) => a - b).slice(-2);
-  const orders = months.map(([, rows]) => rows.filter((e) => e.kind === 'food_app' && e.paid).reduce((n, e) => n + e.s.amount, 0)).filter((n) => n > 0);
-  const mine = chosenIn(l, now, 'food_app');
+  const orders = months.map(([, rows]) => of(rows).filter((e) => e.paid).reduce((n, e) => n + e.s.amount, 0)).filter((n) => n > 0);
+  const mine = of(chosenIn(l, now, 'food_app'));
   const month = orders.length ? orders.reduce((n, x) => n + x, 0) / orders.length : mine.reduce((n, e) => n + e.s.amount, 0);
   const once = tens((month * 7) / 30);
   if (!once) return undefined;
@@ -89,9 +99,9 @@ export function weekText(ctx: ToolCtx): Told | undefined {
   const [top] = changesOf(ctx).filter((x) => x.kind === 'food_app' && x.keeps);
   return {
     text: joined([
-      `They ask about one week without food orders. Say this first: it keeps about ${rupees(once)}, once, because a usual month has about ${rupees(tens(month))} of them. It is not every month, so never say "a month" of it.`,
+      `They ask about one week without ${brand ? `${brand} orders` : 'food orders'}. Say this first: it keeps about ${rupees(once)}, once, because a usual month has about ${rupees(tens(month))} of them. It is not every month, so never say "a month" of it.`,
       g && `Put into ${l.goal.name}, ${rupees(once)} is a small part of the ${rupees(g.left)} still to save.`,
-      top && `What does more: one fewer food order a week, every week, keeps about ${rupees(top.keeps)} a month.`,
+      top && `For something that lasts, a smaller change: one order less in each week, and not none, keeps about ${rupees(top.keeps)} a month.`,
       'Cooking or eating at home costs something too, so call it before that.',
     ]),
     facts: [{ amount: once, is: 'keeps', of: 'week' }, { amount: once, is: 'suggested', of: 'week' }, { amount: tens(month), is: 'usual', of: 'orders' }],
@@ -109,7 +119,7 @@ export function monthlyMove({ l, now }: ToolCtx): number | undefined {
   return fifth <= n.over * 0.7 ? Math.max(fifth, half) : half;
 }
 /** "When can I then?", right after something was too much. */
-export const thenWhen = (heard: string, last: Last) => (last && WHEN.test(heard) && words(heard) <= 8 && !saidPrices(heard).length && BUYS.test(last.heard) && !LARGE.test(last.heard) ? priceOf(last.heard) : undefined);
+export const thenWhen = (heard: string, last: Last) => (last && WHEN.test(heard) && words(heard) <= 8 && !saidPrices(heard).length && (BUYS.test(last.heard) || words(last.heard) <= 5) && !LARGE.test(last.heard) ? priceOf(last.heard) : undefined);
 export function byWhenText(price: number, ctx: ToolCtx): Told | undefined {
   const { now } = ctx;
   const free = Math.max(0, moneyOf(ctx).free?.free ?? 0);
@@ -122,9 +132,9 @@ export function byWhenText(price: number, ctx: ToolCtx): Told | undefined {
   const g = goalOf(ctx);
   return {
     text: joined([
-      `They ask when they can buy it, at ${rupees(price)}. Say this first: in about ${all.n} month${all.n === 1 ? '' : 's'}, by ${said(all)}, when ${rupees(move)} goes aside for it on every payday, without a loan and without touching what is free now.`,
-      free > 0 && with_.n < all.n && `With the ${rupees(free)} that is free now put in as well: ${with_.n <= 0 ? 'now' : `about ${with_.n} month${with_.n === 1 ? '' : 's'}, by ${said(with_)}`}. Say too that nothing extra is left in the bank then.`,
-      g && `${ctx.l.goal.name} needs ${rupees(g.monthly)} a month until ${day(g.by)}, from what a month leaves too. If both don't fit, the phone waits.`,
+      `They ask when they can have ${rupees(price)} for it. Say this first: in about ${all.n} month${all.n === 1 ? '' : 's'}, by ${said(all)}, with ${rupees(move)} put aside on every payday and no loan.`,
+      free > 0 && with_.n < all.n && with_.n <= 0 ? `Or now, out of the ${rupees(free)} that is free.` : `Then the quicker one in its own sentence: by ${said(with_)}, when the ${rupees(free)} that is free now goes in once at the start. That empties what is extra in the bank.`,
+      g && `${ctx.l.goal.name} needs ${rupees(g.monthly)} a month until ${day(g.by)}, from what a month leaves too. If both don't fit, this one waits.`,
       'A cheaper one comes sooner by the same sum. Two or three sentences.',
     ]),
     facts: [{ amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: price, is: 'target', of: 'wish' }],
@@ -191,7 +201,7 @@ export function getsRichText(ctx: ToolCtx): Told {
   };
 }
 
-const TRUST = /\bhow (?:do|can|would|will) i (?:know|trust|be sure)\b.*\b(?:you|right|correct|true|sure|numbers?|figures?|amounts?)\b|\b(?:can|should) i (?:trust|believe|rely on) (?:you|this|these)\b|\bhow (?:accurate|reliable|sure) are you\b|\b(?:tum|aap|tu)\w* (?:par|pe) (?:bharosa|vishwas|yakeen)\w*|भरोसा|विश्वास/i;
+const TRUST = /\bwhy (?:should|would|must) i (?:trust|believe|rely on)\b|\b(?:have|were|are|can|could|do) you (?:ever |sometimes |always |often )?(?:been |be |get |make )?(?:wrong|mistakes?|errors?|mistaken|right|correct)\b|\b(?:tum|aap)\w* (?:kabhi )?galat\b|\bhow (?:do|can|would|will) i (?:know|trust|be sure)\b.*\b(?:you|right|correct|true|sure|numbers?|figures?|amounts?)\b|\b(?:can|should) i (?:trust|believe|rely on) (?:you|this|these)\b|\bhow (?:accurate|reliable|sure) are you\b|\b(?:tum|aap|tu)\w* (?:par|pe) (?:bharosa|vishwas|yakeen)\w*|भरोसा|विश्वास/i;
 const ADVISES = /\b(?:is|are|was) (?:this|you|that|it)\b.*\b(?:financial|investment|legal|tax|professional) (?:advice|advisor|adviser)\b|\bare you (?:a |an )?(?:sebi|registered|licensed|certified|qualified)\b|\b(?:sebi|registered) (?:advisor|adviser)\b/i;
 export const asksTrust = (heard: string) => (saidPrices(heard).length ? undefined : ADVISES.test(heard) ? 'advice' as const : TRUST.test(heard) ? 'trust' as const : undefined);
 export function trustText(ctx: ToolCtx, is: 'advice' | 'trust'): Told {
@@ -201,9 +211,9 @@ export function trustText(ctx: ToolCtx, is: 'advice' | 'trust'): Told {
       'Say first: no, this is general guidance made from their own payments, and you are no registered investment adviser.',
       'Then what you do: show what a purchase or a change does to their month, and explain how things such as an FD, a SIP or a card work. For a large decision about investing, a SEBI-registered adviser. Two or three sentences, no figures.',
     ]) : joined([
-      'They ask why they should believe you. Say it plainly in three short sentences: every amount is worked out on their phone from their own payments and checked before you say it; they can check any of it, because the card under an answer opens the payments behind it; and what you can\'t see is cash, and a payment that came with no message.',
+      'They ask whether they can rely on you. Say it plainly in three short sentences: every amount is worked out on their phone from their own payments and checked before you say it; they can check any of it, because the card under an answer opens the payments behind it; and what you can\'t see is cash, and a payment that came with no message.',
       a.inBank !== undefined && a.inBank > 0 && `One they can compare right now: ${rupees(a.inBank)} in the bank.`,
-      'Say too that you can be wrong, and that they should tell you when something doesn\'t match.',
+      'Say too that you can be wrong, and that they should tell you when something doesn\'t match. Never say that you have not been wrong.',
     ]),
     facts: [],
   };
@@ -211,10 +221,12 @@ export function trustText(ctx: ToolCtx, is: 'advice' | 'trust'): Told {
 
 const EAT = /\bwhat (?:should|can|do|could) i (?:eat|have|order|get)\b.*\b(?:tonight|today|now|dinner|lunch|breakfast|under|within|below)\b|\b(?:dinner|lunch|breakfast) (?:ideas?|under|within)\b|\bkya (?:kha(?:u|oo|un|oon)|mangwa\w*|manga\w*)\b|क्या (?:खाऊ|मँगवा|मंगवा)\S*|काय खाऊ/i;
 export const asksMeal = (heard: string) => EAT.test(heard) && saidPrices(heard).length <= 1;
+/** "I don't want to cook", after a meal was asked for. */
+export const wontCook = (heard: string, last: Last) => !!last && asksMeal(last.heard) && words(heard) <= 9 && /\b(?:don['’]?t|do not|not|no|can['’]?t|too (?:tired|lazy)|nahi|nahin|mat)\b.*\b(?:cook\w*|kitchen|bana\w*)\b|\b(?:cook\w*|bana\w*)\b.*\b(?:nahi|nahin|mood)\b|(?:बना|पका|स्वयंपाक)\S* .*(?:नहीं|नाही|नको)|नहीं (?:बना|पका)/i.test(heard);
 /** Places they already like, by what one visit there usually costs, and no dish nobody can see the price of. */
-export function mealText(ctx: ToolCtx): Told | undefined {
+export function mealText(ctx: ToolCtx, out?: Last): Told | undefined {
   const { l, now, heard } = ctx;
-  const most = saidPrices(heard)[0] ?? 200;
+  const most = saidPrices(out?.heard ?? heard)[0] ?? 200;
   const rows = [...bookOf(l.spends).months.values()].flat().filter((e) => e.paid && e.ts <= +now && (e.kind === 'eating_out' || e.kind === 'food_app'));
   const by = new Map<string, number[]>();
   for (const e of rows) by.set(e.name, [...(by.get(e.name) ?? []), e.s.amount]);
@@ -223,10 +235,10 @@ export function mealText(ctx: ToolCtx): Told | undefined {
   if (!food) return undefined;
   return {
     text: joined([
-      `They ask what to eat for up to ${rupees(most)}. Choose one and say it first.`,
-      fits.length ? `Places of theirs where a visit usually costs less: ${fits.map((x) => `${x.name}, about ${rupees(x.each)}`).join('; ')}. The menu and today's price are in nothing you see, so name no dish as theirs.` : 'None of their places usually costs that little, so something simple at home, such as dal and rice or eggs and toast.',
-      fits.length > 0 && 'The cheapest is something simple at home, such as dal and rice or eggs and toast. Say that in half a sentence.',
-      'Friendly, two sentences, and nothing about habits.',
+      out ? `They don't want to cook, so say nothing of cooking or of home. Choose one place for up to ${rupees(most)} and say it first.` : `They ask what to eat for up to ${rupees(most)}. Choose one and say it first.`,
+      fits.length ? `Places of theirs where a visit usually costs less: ${fits.map((x) => `${x.name}, about ${rupees(x.each)}`).join('; ')}. The menu and today's price are in nothing you see, so name no dish as theirs.` : out ? 'None of their places usually costs that little. A plain thali or dosa place near them is the likeliest, and the price is on its board.' : 'None of their places usually costs that little, so something simple at home, such as dal and rice or eggs and toast.',
+      fits.length > 0 && !out && 'The cheapest is something simple at home, such as dal and rice or eggs and toast. Say that in half a sentence.',
+      'Friendly, one or two sentences, and nothing about habits or what it keeps.',
     ]),
     facts: fits.map((x) => ({ amount: x.each, is: 'each', of: placeKey(x.name), names: [x.name] })),
   };
@@ -291,7 +303,8 @@ export function brokeText(ctx: ToolCtx): Told | undefined {
     facts: [],
   };
 }
-const WHAT_THEN = /^\s*(?:(?:seriously|really|honestly|ok(?:ay)?|so|but|no|fine|haha|lol|sach mein|theek hai)[\s,]+)*(?:though[\s,]+)?(?:what (?:do|should|can) i (?:really |actually )?do(?: now| then| about it)?|(?:to|toh|ab) (?:main |mai )?kya kar(?:u|un|oon|na chahiye))\s*(?:though|now|then)?\s*[?.]*\s*$/i;
+const WHAT_THEN = /^\s*(?:(?:seriously|really|honestly|ok(?:ay)?|so|but|no|fine|haha|lol|sach mein|theek hai)[\s,]+)*(?:though[\s,]+)?(?:what (?:do|should|can) i (?:really |actually )?do(?: now| then| about it)?|(?:(?:to|toh|ab) )?(?:main |mai )?kya kar(?:u|un|oon|na chahiye))\s*(?:though|now|then)?\s*[?.]*\s*$/i;
+export const asksWhatThen = (heard: string) => WHAT_THEN.test(heard);
 /** "Seriously though, what do I do?" */
 export const wantsOneStep = (heard: string, last: Last) => !!last && saysBroke(last.heard) && WHAT_THEN.test(heard);
 /** "Why not?", right after he said that he sends no money. */

@@ -21,6 +21,7 @@ const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day
 /** "By the same day last month", in the languages where a day is said like "a day". */
 const SAME_DAY = /(?:ಇದೇ|ಅದೇ|ఇదే|అదే|இதே|அதே|ഇതേ|അതേ|একই|এই|આ જ|એ જ|ਇਸੇ|ਉਸੇ|ଏହି|ସେହି|isi|usi|इसी|उसी|याच|त्याच)\s+(?:ದಿನಕ್ಕೆ|రోజుకు|நாளைக்கு|ഒരു ദിവസം|দিনে|રોજ|ਰੋਜ਼|ଦିନକୁ|roz|रोज)\s*(?=₹)/giu;
 /** A claim about everybody else, which nothing here can show. */
+const NEVER_WRONG = /\bi (?:have not|haven['’]?t|have never|was never|am never|can['’]?t|cannot|never) (?:ever )?(?:been |be |get |make )?(?:wrong|mistakes?|mistaken|an? (?:error|mistake))\b|\b(?:always|100 ?%|completely|perfectly) (?:right|correct|accurate|exact)\b|\bmain (?:kabhi )?galat nahi\b/i;
 const OTHERS = /\b(?:more|less|better|worse|fewer) than (?:most|many|other|the average) (?:people|person|others|families|users)\b|\bthan most\b(?! of)|\b(?:zyada|adhik)?tar logo?n? se\b|ज़्यादातर लोगों से|ज्यादातर लोगों से|बहुतेक लोकांपेक्षा|इतरांपेक्षा/iu;
 /** Something of his that waits for their tap. */
 const READY = /\btap\b[^.]{0,30}\bsends?\b|\bmessage (?:to [^.]{1,30} )?is ready\b|\bready to send\b|\bbhejne ke liye taiyar\b|\btap (?:karte|kar[eo]|karein)[^.]{0,30}\bbhej|(?:भेजने के लिए|पाठवायला) तैयार|संदेश तयार/iu;
@@ -130,6 +131,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (card === false && !ready && ON_CARD.test(all)) bad.push('There is no card and no message. Leave out what one tap does and what a message says.');
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]|<[\p{L}][^<>\n]*>/u.test(all)) bad.push('Write the amount itself, not {c1} and no <brackets>. Without the amount, answer without it.');
+  if (NEVER_WRONG.test(all)) bad.push('Nobody is never wrong. Say that you can be, and that they can check any amount on the card.');
   if (OTHERS.test(all)) bad.push('Nobody knows what other people spend or save. Leave them out.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
   return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }), ...(judged?.bad.length && { wrong: judged.bad }) };

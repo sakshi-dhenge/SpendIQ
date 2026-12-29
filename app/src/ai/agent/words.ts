@@ -100,7 +100,9 @@ const flat = (b: Block) => b.spans.map((s) => s.text).join('');
 /** Without marks, for a sentence that is kept, sent back or compared. */
 /** An amount with its commas in odd places, "₹1,3731", as India writes it. */
 /** "Our month" is theirs: he has none. */
-const THEIRS: [RegExp, string][] = [[/आमच(?=[ाीें]|्या)/g, 'तुमच'], [/हमार(?=[ाीे])/g, 'आपक'], [/\bhamar(?=[aie]\b)/g, 'aapk'], [/\bHamar(?=[aie]\b)/g, 'Aapk']];
+const THEIRS: [RegExp, string][] = [[/आमच(?=[ाीें]|्या)/g, 'तुमच'], [/हमार(?=[ाीे])/g, 'आपक'], [/\bhamar(?=[aie]\b)/g, 'aapk'], [/\bHamar(?=[aie]\b)/g, 'Aapk'],
+  // What is free is extra and never "faltu", useless. And he speaks to them, not of them.
+  [/(₹[\d,]+\**(?: \w+){0,2}) faltu\b/g, '$1 extra'], [/(^|[.!?\n]\s*)They (?=(?:have |had )?(?:spent|paid|saved|set aside)\b)/g, '$1You ']];
 export const tidied = (all: string) => THEIRS.reduce((s, [mine, yours]) => s.replace(mine, yours), all).replace(/₹(\s?)(\d[\d,]*,[\d,]*\d)(?![\d.]*\d)/g, (all, gap: string, n: string) => (Number(n.replaceAll(',', '')) ? `₹${gap}${rupees(Number(n.replaceAll(',', ''))).slice(1)}` : all));
 export const plainOf = (say: string) => blocksOf(say).map(flat).join('\n');
 const [ROWS, ROW_WORDS] = [4, 14];

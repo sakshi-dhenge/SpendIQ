@@ -234,6 +234,7 @@ function targetText(want: number, ways: Way[], ctx: ToolCtx): string {
   return joined([
     !n ? `They want to save ${rupees(want)} a month. No whole month was seen, so what a usual month leaves is unknown.` : over === undefined ? `They want to save ${rupees(want)} a month. These changes keep ${rupees(keeps)} of it${keeps < want ? `, so ${rupees(want - keeps)} a month has to come from their pay, which is not known. Ask them for it` : ', which is enough'}.`
       : `They want to save ${rupees(want)} a month. A usual month leaves ${over === 0 ? 'nothing' : over > 0 ? `${rupees(over)} of their pay` : `nothing: it is ${rupees(-over)} short`}, and these changes keep ${rupees(keeps)}. ${gap > 0 ? `${rupees(gap)} a month is still to find` : 'Together that is enough'}.`,
+    ...([...ways].sort((a, b) => b.saves - a.saves).slice(0, 1).filter((w) => w.saves < want).map((w) => `The largest of them alone keeps ${rupees(w.saves)} of the ${rupees(want)}, so one change by itself is not enough: ${rupees(want - w.saves)} would come from the pay.`)),
     free >= want && `What is extra in the bank would cover ${Math.floor(free / want) === 1 ? 'one month' : `${Math.floor(free / want)} months`} of ${rupees(want)} already.`,
   ]);
 }

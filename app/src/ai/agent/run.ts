@@ -59,7 +59,7 @@ import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { rememberComing } from './coming.ts';
 import { MEMBERSHIP } from './open.ts';
-import { asksItsCost, sendsMoney } from './visit.ts';
+import { asksItsCost, inLines, inVerse, sendsMoney } from './visit.ts';
 import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
@@ -70,7 +70,7 @@ import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { comesOnce, TEACHES_ME } from './extra.ts';
-import { asksPayday, buysWithIt, withoutPayRead } from './owes.ts';
+import { asksPayday, buysWithIt, saysLaidOff, withoutPayRead } from './owes.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
@@ -471,7 +471,8 @@ const hasCard = (r: Round) => r.ran.some((x) => !!x.made.card && !x.made.failed)
 
 const spelledFor = (x: Final, lang: Lang): Final => (/[\u0900-\u097f]/.test([x.say, ...(x.next ?? [])].join(' ')) ? { ...x, say: x.say.split('\n').map((line) => lineInLetters(line, lang)).join('\n'), ...(x.next && { next: x.next.map((s) => lineInLetters(s, lang)) }) } : x);
 type Checked_ = { turn?: Turn; bad: string[]; /** Which amounts, in which sentence. */ wrong?: Wrong[] };
-function withAnswer(r: Round, given: Final): Checked_ {
+function withAnswer(r: Round, written: Final): Checked_ {
+  const given = written.say ? { ...written, say: inLines(written.say, inVerse(r.heard, r.talk.turns.at(-1))) } : written;
   // They typed Hindi or Marathi in English letters and the answer came in its own script. The phone spells it, so nobody is asked again.
   let final = r.typedAs === 'hi-IN' || r.typedAs === 'mr-IN' ? spelledFor(given, r.typedAs) : given;
   const { talk } = r;
@@ -1050,7 +1051,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
   // What stops first and what stays paid are worked out for themselves.
-  const nothingIn = supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard));
+  const nothingIn = !saysLaidOff(heard) && (supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard)));
   const hints = nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))));
   if (hints.length) {
     r.steps.push(await r.phone(hints));

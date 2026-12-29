@@ -7,6 +7,7 @@ import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { ToolCtx } from './context.ts';
 import { changesOf, day, joined, listed, loansOf, nextPay, orderText, payee } from './facts.ts';
 import { treatOf } from './extra.ts';
+import { signsOf } from './insight.ts';
 import type { Fact } from './meaning.ts';
 
 /** What somebody with loans asks: which one to end first, what their pay does on the day it comes, and what money that came once can still buy. */
@@ -100,6 +101,30 @@ export function withoutPayText(ctx: ToolCtx, is: 'keep' | 'stop' | 'less'): Told
       `What stays paid: ${['food', rents.length && 'rent', loans.length && (loans.length > 1 ? 'the EMIs' : 'the EMI'), bill && 'the card bill', covers.length && 'insurance'].filter(Boolean).join(', ')}.`,
     ]),
     facts: [plans, invests, loans, covers, rents, home].flatMap((us) => (us.length ? (['monthly', 'bill'] as const).map((of): Fact => ({ amount: total(us), is: of, of: repeatIs(us[0], l) })) : [])),
+  };
+}
+
+const SUPPOSES = /\b(?:if|agar|suppose|when)\b|अगर|जर/i;
+const LAID_OFF = /\b(?:got|been|was|am) (?:just )?(?:laid off|fired|sacked|let go)\b|\blaid me off\b|\blost my job\b|\b(?:naukri|job) (?:chali gayi|chali gai|chhoot gayi|gayi|geli)\b|(?:नौकरी|जॉब) (?:चली गई|छूट गई)|नोकरी गेली/i;
+/** "I just got laid off" is said by somebody, and no question about a January. */
+export const saysLaidOff = (heard: string) => LAID_OFF.test(heard) && !SUPPOSES.test(heard) && !/\d/.test(heard) && !withoutPayRead(heard);
+export function laidOffText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const out = running(l.spends, now, l.choices);
+  const of = (kind: string) => out.filter((u) => repeatIs(u, l) === kind);
+  const [plans, invests, loans] = ['plan', 'invest', 'loan'].map(of);
+  const total = (us: typeof out) => Math.round(monthlyTotal(us));
+  const lasts = signsOf(ctx).find((x) => /without pay/.test(x.text));
+  const bill = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
+  return {
+    text: joined([
+      'They have lost their job. Begin with one short, kind sentence, without cheering them up. Then three or four short sentences, in this order:',
+      lasts && `1. ${lasts.text.replace(/^./, (c) => c.toUpperCase())}. Say that this gets longer with every change.`,
+      (plans.length > 0 || invests.length > 0) && `2. The first step, today: stop ${[plans.length > 0 && `the subscriptions, ${rupees(total(plans))} a month`, invests.length > 0 && `pause investing, ${rupees(total(invests))} a month, which stays theirs`].filter(Boolean).join(', and ')}.`,
+      `3. What stays paid: food and home first${loans.length ? `, then ${loans.length > 1 ? 'the EMIs' : 'the EMI'} of ${rupees(total(loans))}, and call the lender before its day if it gets hard` : ''}${bill ? `, and the card bill of ${rupees(bill.left)} by ${day(new Date(`${bill.due}T00:00:00`))}` : ''}.`,
+      '4. Ask at work about the last pay, the notice pay and the end of the health cover. No new loan.',
+    ]),
+    facts: [plans, invests, loans].flatMap((us) => (us.length ? (['monthly', 'bill'] as const).map((is): Fact => ({ amount: total(us), is, of: repeatIs(us[0], l) })) : [])),
   };
 }
 

@@ -41,6 +41,8 @@ export function tooMuchOnText(ctx: ToolCtx, id: string): Told | undefined {
     facts: [{ amount: here, is: 'spent', of: id }, ...(then ? [{ amount: Math.abs(here - then), is: 'diff', of: id } as Fact] : []), ...(usual ? [{ amount: usual, is: 'usual', of: id } as Fact] : [])],
   };
 }
+/** What the change is, by its first sentence that says one, without the amounts that led to it. */
+const CHANGE = (text: string) => /(?:One fewer|One less|Half)[^.]*\./.exec(`${text}.`)?.[0].replace(/, half as many[^.]*/, '') ?? `${text}.`;
 /** "How much should I spend on food?" */
 export const asksHowMuchOn = (heard: string) => /\bhow much (?:should|must|ought) (?:i|we) (?:spend|budget|keep|give|put)\b|\bwhat should (?:my|our) .{2,20} budget be\b|\bkitna (?:kharch|budget) (?:karna|hona|rakhna) chahiye\b|कितना (?:खर्च|बजट) .*चाहिए|किती खर्च कर(?:ावा|ायला)/i.test(heard) && !saidPrices(heard).length;
 export function howMuchOnText(ctx: ToolCtx, id: string): Told | undefined {
@@ -52,7 +54,7 @@ export function howMuchOnText(ctx: ToolCtx, id: string): Told | undefined {
   const high = Math.round(usual / 100) * 100;
   return {
     text: joined([
-      `They ask what ${partOf(id, ctx)} should get in a month. Say this first: ${low ? `about ${rupees(low)} to ${rupees(high)}` : `about ${rupees(high)}`}. ${rupees(high)} is close to what a usual month of theirs takes${low ? `, and ${rupees(low)} is that with one change: ${cut!.text}` : ''}.`,
+      `They ask what ${partOf(id, ctx)} should get in a month. Say this first: about ${rupees(high)}, which is what a usual month of theirs takes.${low ? ` Or about ${rupees(low)}, with one change: ${CHANGE(cut!.text)}` : ''}`,
       c.limit > high * 1.1 ? `Their budget is ${rupees(c.limit)}, which is more than they usually need, so it can come down.` : c.limit < high ? `Their budget is ${rupees(c.limit)}, which a usual month goes over.` : `Their budget is ${rupees(c.limit)}, which suits that.`,
       'Two or three sentences. No rule about shares of the pay.',
     ]),
@@ -70,7 +72,7 @@ export function wasteText(ctx: ToolCtx): Told | undefined {
   if (!top && !plans.length) return undefined;
   return {
     text: joined([
-      'They ask what was wasted. Say first, kindly, that no payment shows that: only they know what was worth it. Then the two places where it is worth a look, as short rows:',
+      `They ask what was wasted. Begin with one kind sentence: no payment shows that, only they know what was worth it. Then write ${top && plans.length ? 'both of these as rows' : 'this as a row'}, with the names and the amounts written out, because nothing is drawn:`,
       top && `- ${top.text}.`,
       plans.length > 0 && `- What renews by itself, if it wasn't opened this month: ${listed(plans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}`))}.`,
       small.length >= 6 && `If they want a third: ${small.length} payments under ${rupees(SMALL)}, ${rupees(sum(small.map((e) => e.s.amount)))} together.`,
@@ -117,7 +119,7 @@ export function membershipText(ctx: ToolCtx): Told {
   const count = mine.length;
   return {
     text: joined([
-      `They ask whether a paid membership, ${said}, is worth it. It has nothing to do with gold. Say this first: only when the delivery fees it takes off come to more than its price.`,
+      `They ask whether a paid membership, ${said}, is worth it. Say this first: only when the delivery fees it takes off come to more than its price.`,
       count ? `Theirs: ${count} payment${count === 1 ? '' : 's'} there this month, ${rupees(sum(mine.map((e) => e.s.amount)))} in all.${count < 6 ? ' That is not many, so it hardly pays for itself, and a membership tempts to order more.' : ' That is often enough for it to pay, if nothing is ordered only because of it.'}` : 'They paid nothing there this month, so say no.',
       'Its price today and the fees are in no payment, so give neither and say where to look: the last few bills in the app show the fee. Two or three sentences.',
     ]),

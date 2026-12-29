@@ -490,6 +490,9 @@ export function tooMuchText(ctx: ToolCtx): Told | undefined {
 }
 
 export const KEEPS_PLAN = /(?=.*\b(?:netflix|prime|hotstar|spotify|youtube|jio ?cinema|sony ?liv|zee ?5|subscriptions?|membership|gym)\b)(?=.*(?:\bworth\b|\bshould i (?:keep|cancel|stop|drop)\b|\bdo i need\b|\bboth\b))/i;
+const PLAN_NAMED = /\b(?:netflix|prime|hotstar|spotify|youtube|jio ?cinema|sony ?liv|zee ?5|subscriptions?|membership|gym)\b/i;
+/** "Ok and the gym?", after another membership. */
+export const keepsThatToo = (heard: string, before: string) => PLAN_NAMED.test(heard) && heard.trim().split(/\s+/).length <= 6 && /\bworth\b/i.test(before);
 /** Whether something that renews is worth keeping: the one test that decides it, beside what theirs take. */
 export const keepsPlanText = (ctx: ToolCtx): Told => ({
   text: joined([
