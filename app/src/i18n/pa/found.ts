@@ -4,7 +4,7 @@ export const foundCopy: (typeof Copy)['en-IN'] = {
   noticed: 'ਚਾਣਕਿਆ ਨੇ ਵੇਖਿਆ',
   options: 'ਵਿਕਲਪ',
   dismiss: 'ਕੰਮ ਦਾ ਨਹੀਂ',
-  quiet: 'ਹੁਣ ਇਸ ਵਿਸ਼ੇ ਤੇ ਨਹੀਂ ਦੱਸਾਂਗੀ',
+  quiet: 'ਹੁਣ ਇਸ ਵਿਸ਼ੇ ਤੇ ਨਹੀਂ ਦੱਸਾਂਗਾ',
   payments: 'ਇਹ ਪੇਮੈਂਟ',
 };
 

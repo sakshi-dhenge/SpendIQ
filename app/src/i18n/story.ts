@@ -44,7 +44,7 @@ export type StoryCopy = typeof en;
 
 const hi: StoryCopy = {
   row: (month) => `आपका ${month}, 30 सेकंड में`,
-  rowNote: 'चाणक्य सुनाएगी, आपके अपने पेमेंट के साथ',
+  rowNote: 'चाणक्य सुनाएगा, आपके अपने पेमेंट के साथ',
   nudge: (month) => ({ title: `आपका ${month}, 30 सेकंड में`, body: 'आपके अपने पेमेंट के साथ, बोलकर सुनिए।' }),
   all: (month, count, amount, soFar) => (soFar ? `${month} में अब तक ${count} पेमेंट हुए, कुल ${rupees(amount)}।` : `${month} में ${count} पेमेंट हुए, कुल ${rupees(amount)}।`),
   where: (first, amount, then, most, monthly) => `${most ? '' : 'जो पहचान में आया, उसमें '}सबसे ज़्यादा ${first}: ${rupees(amount)}।${then.length ? ` उसके बाद ${then.join(' और ')}।` : ''}${monthly ? ` हर महीने जाने वाले ${rupees(monthly)} इससे अलग हैं।` : ''}`,

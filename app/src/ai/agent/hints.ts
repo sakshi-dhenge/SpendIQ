@@ -181,7 +181,7 @@ function monthlyIn(heard: string, lang: Lang): Read[] | undefined {
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
 }
 const EMI = /\bemis?\b|ईएमआई|ईएमआय/i;
-/** "EMI on ₹40,000?" has no rate and no term, so she asks for them. The next thing they say brings the amount along. */
+/** "EMI on ₹40,000?" has no rate and no term, so he asks for them. The next thing they say brings the amount along. */
 export function emiIn(heard: string, previous: string, lang: Lang): Read[] | 'ask' | undefined {
   const all = EMI.test(heard) ? heard : EMI.test(previous) && rateIn(heard) ? `${previous} ${heard}` : '';
   if (!all) return undefined;

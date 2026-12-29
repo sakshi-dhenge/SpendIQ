@@ -40,7 +40,7 @@ export type NudgeLog = { id: string; about: string; at: string };
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const at = (day: Date, hour: number, minute = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
 const dayNumber = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
-/** Opens the conversation with this as her first words. `openerFor` in `ai/agent/run.ts` finds the payments behind it. */
+/** Opens the conversation with this as his first words. `openerFor` in `ai/agent/run.ts` finds the payments behind it. */
 const talkOf = (about: string) => `/ask?begin=${encodeURIComponent(about)}`;
 const nudge = (about: string, when: Date, route: string, line: { title: string; body: string }): Nudge => ({ id: `${dayKey(when)}:${about}`, about, when, route, ...line });
 

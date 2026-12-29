@@ -3,7 +3,7 @@ import type { storyCopy as Copy } from '../story.ts';
 
 export const storyCopy: (typeof Copy)['en-IN'] = {
   row: (month) => `ਤੁਹਾਡਾ ${month}, 30 ਸਕਿੰਟਾਂ ਵਿੱਚ`,
-  rowNote: 'ਚਾਣਕਿਆ ਸੁਣਾਵੇਗੀ, ਤੁਹਾਡੇ ਆਪਣੇ ਪੇਮੈਂਟਾਂ ਨਾਲ',
+  rowNote: 'ਚਾਣਕਿਆ ਸੁਣਾਵੇਗਾ, ਤੁਹਾਡੇ ਆਪਣੇ ਪੇਮੈਂਟਾਂ ਨਾਲ',
   nudge: (month) => ({ title: `ਤੁਹਾਡਾ ${month}, 30 ਸਕਿੰਟਾਂ ਵਿੱਚ`, body: 'ਆਪਣੇ ਪੇਮੈਂਟਾਂ ਦੀ ਕਹਾਣੀ ਚਾਣਕਿਆ ਦੀ ਆਵਾਜ਼ ਵਿੱਚ ਸੁਣੋ।' }),
   all: (month, count, amount, soFar) => (soFar ? `${month} ਵਿੱਚ ਹੁਣ ਤੱਕ ${count} ਪੇਮੈਂਟ ਹੋਏ, ਕੁੱਲ ${rupees(amount)}।` : `${month} ਵਿੱਚ ${count} ਪੇਮੈਂਟ ਹੋਏ, ਕੁੱਲ ${rupees(amount)}।`),
   where: (first, amount, then, most, monthly) => `${most ? '' : 'ਜੋ ਪਛਾਣ ਵਿੱਚ ਆਇਆ, ਉਸ ਵਿੱਚੋਂ '}ਸਭ ਤੋਂ ਵੱਧ ${first}: ${rupees(amount)}।${then.length ? ` ਉਸ ਤੋਂ ਬਾਅਦ ${then.join(' ਅਤੇ ')}।` : ''}${monthly ? ` ਹਰ ਮਹੀਨੇ ਜਾਣ ਵਾਲੇ ${rupees(monthly)} ਇਸ ਤੋਂ ਵੱਖਰੇ ਹਨ।` : ''}`,

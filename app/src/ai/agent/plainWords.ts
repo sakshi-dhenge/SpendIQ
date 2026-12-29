@@ -76,7 +76,7 @@ export function plainWords(heard: string): string {
   return SAME.reduce((s, [from, to]) => s.replace(from, to), asked.replace(ITSELF, '')).trim();
 }
 
-/** Things she never does, can't know, or that change nothing. */
+/** Things he never does, can't know, or that change nothing. */
 const PAYS = /\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b(?=.*\d)|\d.*\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b|^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:(?:for me|now|today|right now|please)\s*)*[.!]?$|^(?:please )?recharge\b(?!.*\b(?:kab|kitn\w*|hua|kiti|kadhi|when|how|due)\b)|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|^(?:please )?(?:order|book) (?!kar|kya|kitn|history|total|count|was|is|on|from)\p{L}+(?: \p{L}+)?\s*[.!]?$|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/iu;
 const OWED = /\b(?:owes?|owed) me\b|\bhas(?:n['’]?t| not) paid me back\b|\bmujhe\b.*\b(?:den[ae]|lautan[ae]) (?:hain?|h)\b|मुझे .*(?:देने|लौटाने) (?:हैं|है)|मला .*(?:द्यायचे|देणं) आहे/i;
 const OWER = /\b(\p{Lu}\p{L}+) (?:still )?owes? me\b|^(\p{L}+) (?:ko|को) (?:mujhe|मुझे)/u;
@@ -88,7 +88,7 @@ const LEAVE = /^(?:(?:no|nah|nope|nahi|nahin|nako|नहीं|नाही|न�
 /** "Ok", "hmm", "achha": nothing is asked, so nothing is missing. */
 const HEARD = /^(?:(?:ok(?:ay)?|k|h+m+|achh?a|cool|nice|great|good|wow|theek|thik|hai|haa?n|yes|yeah|yep|sure|got it|bara|chhaan|ho|ठीक|है|अच्छा|हाँ|हां|बढ़िया|वाह|बरं|आहे|छान|हो)[\s,.!।]*){1,3}$/i;
 
-/** Who she is, who made her, what it costs and where the money stays: what everybody asks an assistant first. */
+/** Who he is, who made him, what it costs and where the money stays: what everybody asks an assistant first. */
 const OTHER_AI = /\b(?:chat ?gpt|gpt|gemini|claude|alexa|siri|copilot|meta ai)\b|चैट ?जीपीटी|चॅट ?जीपीटी/i;
 const ABOUT_HER = /\b(?:are|r) (?:you|u)\b|\b(?:tum|tu|aap|tumhi)\b|\b(?:is|yeh|ye|he) (?:this|it|he|kya)\b|\bthis\b|तुम|आप|(?<![\p{L}])तू|तुम्ही/iu;
 const AN_AI = /\b(?:are|r) (?:you|u) (?:an? |really |even )*(?:ai|bot|robot|human|real(?: person)?|machine|person)\b|\b(?:tum|tu|aap|tumhi) (?:ek )?(?:ai|bot|robot|insaan|insan|asli)\b|(?:तुम|आप|तू|तुम्ही) (?:एक )?(?:AI|एआई|बॉट|रोबोट|इंसान|माणूस|खरी)/iu;
@@ -122,7 +122,7 @@ const ON_OPENING = /(?:\b(?:when(?:ever)?|if|jab|agar|jar|jevha)\b|जब|अग
 const ABOUT_MONEY = /\b(?:how much|kitn\w*|kiti|did i|order(?:ed)?|deposit|account|fd|khata)\b|कितन|किती|खाता|खातं/i;
 
 export type Cant = { say: string; next?: string[] };
-/** What she can say of the app itself. A model would only guess at it, so the phone says it with AI on too. `alone`: a demo with no server behind it. */
+/** What he can say of the app itself. A model would only guess at it, so the phone says it with AI on too. `alone`: a demo with no server behind it. */
 export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lang): Cant | undefined {
   const say = cantCopy[lang];
   const t = longhand(heard).trim();

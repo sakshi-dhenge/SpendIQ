@@ -62,7 +62,7 @@ export async function askStoryWords(story: Story | undefined, lang: Lang, opened
   }
 }
 
-/** The sentence to show and say for each part: hers where one was checked, and otherwise the phone's. */
+/** The sentence to show and say for each part: his where one was checked, and otherwise the phone's. */
 export function useStoryLines(story: Story | undefined, lang: Lang): string[] {
   const kept = useStoryWords((s) => (story ? s.lines[keyOf(story, lang)] : undefined));
   const on = useAI((s) => s.on);

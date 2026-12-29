@@ -72,7 +72,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 ## How you can check
 
 "What AI sees" in More shows exactly what a question would send right now, made by the same code. Under an answer from
-Chanakya, one tap shows what she did to get there.
+Chanakya, one tap shows what he did to get there.
 
 ## What we don't claim
 

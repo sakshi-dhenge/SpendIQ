@@ -10,7 +10,7 @@ export const momentCopy: (typeof Copy)['en-IN'] = {
   thisMonth: 'આ મહિને બાકી',
   spentMonth: 'આ મહિને ખર્ચ',
   notToday: 'આજે નહીં',
-  listening: 'સાંભળી રહી છું',
+  listening: 'સાંભળી રહ્યો છું',
   sampleVoice: 'નમૂનાનો અવાજ',
   ask: 'શું લેવાનું છે, અને કેટલાનું?',
   thinking: 'એક સેકન્ડ',

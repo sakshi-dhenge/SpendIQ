@@ -50,7 +50,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   movedOne: (n, from) => `${from.budgetOf} ਵਿੱਚੋਂ ${rupees(n)} ਲਏ`,
   moveNote: (leaves, rest) => `ਉੱਥੇ ${rupees(leaves)} ਰਹਿਣਗੇ${rest ? `, ਅਤੇ ਬਾਕੀ ਮਹੀਨੇ ਲਈ ${rest.for} ਪੂਰੇ ਪੈਸੇ ਰਹਿਣਗੇ` : ''}`,
   hold: (item, date) => `${item} ਲਈ ${date} ਤੱਕ ਰੁਕਿਆ ਜਾ ਸਕਦਾ ਹੈ`,
-  holdNote: 'ਬਜਟ ਵਿੱਚ ਪੈਸੇ ਬਚਣ ’ਤੇ ਦੱਸਾਂਗੀ',
+  holdNote: 'ਬਜਟ ਵਿੱਚ ਪੈਸੇ ਬਚਣ ’ਤੇ ਦੱਸਾਂਗਾ',
   aside: (n, what) => `${what} ${rupees(n)} ਵੱਖਰੇ ਰੱਖੇ`,
   forItem: (item, _name = false) => `${item} ਲਈ`,
   doIt: 'ਇਹ ਬਦਲਾਅ ਕਰੋ',
@@ -86,8 +86,8 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   moved: (n, from, to) => `${from.budgetOf} ਵਿੱਚੋਂ ${rupees(n)} ${to.budgetOf} ਵਿੱਚ ਪਾ ਦਿੱਤੇ।`,
   movedText: (to, w, from, v) => `ਹੁਣ ${w.for} ${rupees(to)} ਹਨ, ਅਤੇ ${v.for} ${rupees(from)}।`,
   cantMove: (n, w) => `${w.budgetOf} ਵਿੱਚ ਦੇਣ ਲਈ ਸਿਰਫ਼ ${rupees(n)} ਬਾਕੀ ਹਨ।`,
-  hushed: (w) => `ਠੀਕ ਹੈ, ${typeof w === 'string' ? w : w.inline} ਬਾਰੇ ਹੁਣ ਗੱਲ ਨਹੀਂ ਕਰਾਂਗੀ।`,
-  hushedText: 'ਪੁੱਛਣ ਤੇ ਜਵਾਬ ਦਿੰਦੀ ਰਹਾਂਗੀ। ਇਸਨੂੰ “ਤੁਹਾਡੇ ਬਾਰੇ ਮੈਨੂੰ ਕੀ ਪਤਾ ਹੈ” ਵਿੱਚੋਂ ਦੁਬਾਰਾ ਚਾਲੂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।',
+  hushed: (w) => `ਠੀਕ ਹੈ, ${typeof w === 'string' ? w : w.inline} ਬਾਰੇ ਹੁਣ ਗੱਲ ਨਹੀਂ ਕਰਾਂਗਾ।`,
+  hushedText: 'ਪੁੱਛਣ ਤੇ ਜਵਾਬ ਦਿੰਦਾ ਰਹਾਂਗਾ। ਇਸਨੂੰ “ਤੁਹਾਡੇ ਬਾਰੇ ਮੈਨੂੰ ਕੀ ਪਤਾ ਹੈ” ਵਿੱਚੋਂ ਦੁਬਾਰਾ ਚਾਲੂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।',
   log: {
     added: (n, what, yesterday) => `${yesterday ? 'ਕੱਲ੍ਹ ਦੇ' : 'ਅੱਜ ਦੇ'} ਖ਼ਰਚ ਵਿੱਚ ${what} ${rupees(n)} ਜੋੜ ਦਿੱਤੇ।`,
     left: (n, w) => `ਇਸ ਮਹੀਨੇ ${w.for} ${rupees(n)} ਬਾਕੀ ਹਨ।`,
@@ -101,9 +101,9 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   },
   asked: {
     title: 'ਤੁਸੀਂ ਕਿਹਾ ਸੀ',
-    quiet: (w) => `${w}: ਇਸ ਬਾਰੇ ਨਹੀਂ ਬੋਲਾਂਗੀ`,
+    quiet: (w) => `${w}: ਇਸ ਬਾਰੇ ਨਹੀਂ ਬੋਲਾਂਗਾ`,
     again: 'ਦੁਬਾਰਾ ਦੱਸੋ',
-    back: (w) => `ਠੀਕ ਹੈ, ${w} ਦੁਬਾਰਾ ਦਿਖਾਵਾਂਗੀ।`,
+    back: (w) => `ਠੀਕ ਹੈ, ${w} ਦੁਬਾਰਾ ਦਿਖਾਵਾਂਗਾ।`,
   },
   loose: 'ਇਹ ਖ਼ਰਚ ਵਿੱਚ ਗਿਣਿਆ ਗਿਆ ਹੈ ਪਰ ਕਿਸੇ ਬਜਟ ਵਿੱਚ ਨਹੀਂ, ਇਸ ਲਈ ਇਸ ਮਹੀਨੇ ਬਾਕੀ ਪੈਸੇ ਓਨੇ ਹੀ ਰਹਿਣਗੇ।',
   and: ' ਅਤੇ ',
@@ -115,7 +115,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   notSeen: {
     title: (what, when) => `${when} ${what} ਲਈ ਕੋਈ ਪੇਮੈਂਟ ਨਹੀਂ ਦਿਖਿਆ।`,
     all: (n, w) => `${w.on} ਕੁੱਲ ${rupees(n)} ਖ਼ਰਚ ਹੋਏ ਹਨ।`,
-    add: 'ਜੇ ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਦਿੱਤੇ ਹਨ ਤਾਂ ਰਕਮ ਦੱਸੋ, ਮੈਂ ਜੋੜ ਦਿਆਂਗੀ।',
+    add: 'ਜੇ ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਦਿੱਤੇ ਹਨ ਤਾਂ ਰਕਮ ਦੱਸੋ, ਮੈਂ ਜੋੜ ਦਿਆਂਗਾ।',
   },
   left: {
     after: 'ਇਸ ਮਹੀਨੇ ਬਾਕੀ ਹਨ',
@@ -142,7 +142,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   },
   price: {
     title: (item) => `${item} ਕਿੰਨੇ ਦਾ ਹੈ?`,
-    text: (n, w) => `ਇਸ ਮਹੀਨੇ ${w.for} ${rupees(Math.max(0, n))} ਬਾਕੀ ਹਨ। ਭਾਅ ਦੱਸੋ, ਮੈਂ ਦਿਖਾਵਾਂਗੀ ਕਿ ਕਿੰਨਾ ਰਹੇਗਾ।`,
+    text: (n, w) => `ਇਸ ਮਹੀਨੇ ${w.for} ${rupees(Math.max(0, n))} ਬਾਕੀ ਹਨ। ਭਾਅ ਦੱਸੋ, ਮੈਂ ਦਿਖਾਵਾਂਗਾ ਕਿ ਕਿੰਨਾ ਰਹੇਗਾ।`,
   },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}ਖ਼ਰਚ`,
   spentText: (count, top) => (count ? (count === 1 ? `1 ਪੇਮੈਂਟ${top ? `: ${top}` : ''}।` : `${count} ਪੇਮੈਂਟ${top ? `। ਸਭ ਤੋਂ ਵੱਡਾ ${top}` : ''}।`) : 'ਉੱਥੇ ਕੋਈ ਪੇਮੈਂਟ ਨਹੀਂ ਦਿਖਿਆ।'),

@@ -8,24 +8,24 @@ import { isKnown, saidIn } from './numbers.ts';
 import type { Final, Source } from './types.ts';
 import { cutTo, inParts, plainOf, tidy } from './words.ts';
 
-/** Holds what she wants to say against what is known, before anybody sees or hears it. */
+/** Holds what he wants to say against what is known, before anybody sees or hears it. */
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
 const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:per|a|each|every|\/)\s*day|daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
-/** Says that she did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
+/** Says that he did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
   String.raw`\bI(?:['’]ll| will) (?:also |then |now )?(?:remind|notify|let you know|tell you (?:when|once|if)|add|set|log|note|move|watch|keep (?:an eye|track))\b`,
   String.raw`\bI(?:['’]ve| have)?(?: just| now| also)? (?:added|logged|noted|recorded|moved|scheduled|set (?:a|an|the|your|it|up))\b`,
   String.raw`\b(?:reminder|limit|budget|goal|payment|alert) (?:is|has been) (?:now )?(?:set|added|created|updated|scheduled|moved)\b`,
   String.raw`\b(?:message|text|reminder|draft|split) (?:for \w+ )?is (?:now )?ready\b|\bready to (?:share|send|copy)\b`,
   String.raw`^\W*(?:done|added|noted|logged|reminder set)\b`,
-  String.raw`\byaad dil(?:aa?) d(?:oo|u)n?gi\b|\byaad dilaungi\b|\b(?:jod|add kar|set kar|note kar|darj kar|likh) (?:diy[ae]|di|liya|d(?:oo|u)n?gi)\b|\baathvan (?:karun )?dein\b`,
-  'याद दिला(?:ऊँगी|ऊंगी| दूँगी| दूंगी)|(?:जोड़|जोड़|दर्ज कर|नोट कर|सेट कर) (?:दिया|दी|दिए|लिया|दूँगी|दूंगी)|बता दूँगी जब',
+  String.raw`\byaad dil(?:aa?) d(?:oo|u)n?g[ai]\b|\byaad dilaung[ai]\b|\b(?:jod|add kar|set kar|note kar|darj kar|likh) (?:diy[ae]|di|liya|d(?:oo|u)n?g[ai])\b|\baathvan (?:karun )?dein\b`,
+  'याद दिला(?:ऊ| दू)[ँं]ग[ाी]|(?:जोड़|जोड़|दर्ज कर|नोट कर|सेट कर) (?:दिया|दी|दिए|लिया|दू[ँं]ग[ाी])|बता दू[ँं]ग[ाी] जब',
   '(?:मैसेज|रिमाइंडर) तैयार|(?:मेसेज|मॅसेज|रिमाइंडर|आठवण) तयार',
   'आठवण (?:करून )?देईन|(?:जोडल|नोंदवल)(?:ा|े|ी|ं)|(?:सेट|नोंद) केल(?:ा|े|ी|ं)|कळवेन',
   'যোগ করেছি|যোগ করে দিয়েছি|মনে করিয়ে দেব|சேர்த்துவிட்டேன்|சேர்த்துட்டேன்|நினைவூட்டுவேன்|நினைவூட்டுகிறேன்|జోడించాను|చేర్చాను|గుర్తు చేస్తాను|ಸೇರಿಸಿದ್ದೇನೆ|ನೆನಪಿಸುತ್ತೇನೆ|ചേർത്തിട്ടുണ്ട്|ഓർമ്മിപ്പിക്കാം',
-  'ઉમેરી દીધ(?:ું|ો|ી|ા)|યાદ અપાવીશ|ਜੋੜ ਦਿੱਤ(?:ਾ|ੀ|ੇ)|ਯਾਦ ਕਰਵਾ(?:ਵਾਂਗੀ|ਊਂਗੀ|ਦਿਆਂਗੀ)|ଯୋଡ଼ିଦେଇଛି|ଯୋଡ଼ିଛି|ମନେ ପକାଇଦେବି',
+  'ઉમેરી દીધ(?:ું|ો|ી|ા)|યાદ અપાવીશ|ਜੋੜ ਦਿੱਤ(?:ਾ|ੀ|ੇ)|ਯਾਦ ਕਰਵਾ(?:ਵਾਂ|ਊਂ| ?ਦਿਆਂ)ਗ[ਾੀ]|ଯୋଡ଼ିଦେଇଛି|ଯୋଡ଼ିଛି|ମନେ ପକାଇଦେବି',
 ].join('|'), 'iu');
 export const claims = (say: string) => CLAIMS.test(plainOf(say));
 export const UNDONE = 'Nothing was done or set for this question, so an answer must not say that it was, or that it will be.';
@@ -37,7 +37,7 @@ const LEAVES = new RegExp([
 ].join('|'), 'iu');
 export const leaves = (say: string) => LEAVES.test(plainOf(say));
 export const UNFINISHED = 'Your answer left them a sum or a check to do. work_out, look and status do it now: call what is missing. For a SIP without a rate, work out what they put in. For what a month needs, look as months.';
-/** Verbs that say whether the person is a woman or a man. Of herself she says हूँ. */
+/** Verbs that say whether the person is a woman or a man. Of himself he says हूँ. */
 const GUESSES = /चाहत[ीे] (?:हैं|हो)|(?:^|[\s,])आप [^।.?!]*ती हैं/u;
 /** What is over this is cut at the end of a sentence. */
 const WORDS = { say: 130, next: 14 } as const;

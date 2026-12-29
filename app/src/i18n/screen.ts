@@ -241,7 +241,7 @@ const hi: Copy = {
   heading: (on, till) => `${till} तक ${on ? `${on} ` : ''}खर्च का अंदाज़ा`,
   range: (low, high, months) => (low === high ? `${months === 1 ? 'पिछले महीने' : `पिछले ${months} महीनों`} के इन्हीं दिनों के हिसाब से।` : `${rupees(low)} से ${rupees(high)} के बीच, पिछले ${months} महीनों के इन्हीं दिनों के हिसाब से।`),
   stillDue: (n) => `${rupees(n)} के तय पेमेंट अभी कटने बाकी हैं, वे इसमें नहीं हैं।`,
-  early: 'एक पूरा महीना देख लूँ, फिर बता पाऊँगी कि यह महीना कहाँ रुकेगा।',
+  early: 'एक पूरा महीना देख लूँ, फिर बता पाऊँगा कि यह महीना कहाँ रुकेगा।',
   regular: 'आम महीने में अपने आप कटने वाले पेमेंट', plans: 'आम महीने में सब्सक्रिप्शन के', nonePlans: 'कोई सब्सक्रिप्शन नहीं दिखा।',
   nextCharge: (n, name, amount, date) => `${n} पेमेंट। अगला ${name}, ${rupees(amount)}, ${date} को।`,
   noneRegular: 'हर महीने कटने वाला कुछ नहीं दिखा।',
@@ -539,7 +539,7 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
     if (show) return { lead: plain, note: [by && say.moreTimes(Math.abs(by), by > 0, until), say.cameTo(d.amount)].filter(Boolean).join(' '), spoken: inPayments };
     if (average) return { lead: plain, note: say.eachNote(count, d.amount), spoken: `${capital(spokenRupees(leading(d), lang))} ${say.each(on, when)}${say.end}` };
     const top = nameOf(d.top);
-    // A stretch that began before the first payment isn't all of it, so she says where hers begin.
+    // A stretch that began before the first payment isn't all of it, so he says where his begin.
     const begins = of.span && new Date(bookOf(l.spends).rows.reduce((t, e) => Math.min(t, e.ts), Infinity));
     const late = begins && dayKey(new Date(+begins - 7 * 86_400_000)) > of.span!.from ? say.knownFrom(longDate(begins, lang)) : '';
     return {

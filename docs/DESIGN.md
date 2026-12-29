@@ -134,9 +134,9 @@ answer from the coach stays under the number. Home and the Calendar share the mo
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
 **Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their
-question, her first sentence at `big`, which has to stand alone, the bar or the picture `figure.ts` chooses, at most two short
+question, his first sentence at `big`, which has to stand alone, the bar or the picture `figure.ts` chooses, at most two short
 paragraphs of reason, what was done with Undo, one quiet line of where it came from, and two things to ask next at most. The
-newest question moves to the top. While she works, one line says what she is doing. She speaks aloud only when they spoke.
+newest question moves to the top. While he works, one line says what he is doing. He speaks aloud only when they spoke.
 
 **The card and banners over other apps** are the same page in black: one number in green, amber or red, a few words, the bar,
 and on the card the two places that got the most and "Skip it". The banner is ours to draw (`bar` in `LiveBudget.kt`): the amount, what it was for, what is left, one even bar, and one button.
@@ -149,7 +149,7 @@ because it covers the top of somebody else's app, and for the web. The widget is
 
 ## Chanakya's pictures
 
-`figure.ts` picks one from what the tools found, and its sizes add up to the amount in her sentence. When they can't, there is none.
+`figure.ts` picks one from what the tools found, and its sizes add up to the amount in his sentence. When they can't, there is none.
 
 | The question | The picture |
 |---|---|
@@ -163,7 +163,7 @@ because it covers the top of somebody else's app, and for the web. The widget is
 | What repeats, bills to come | The weeks to come with those days filled, amber when within two days |
 | Can I buy it | The budget now and after on one scale. The purchase is a piece in the budget's colour, what another budget lends has that one's, and what is missing is red |
 
-- **A title, one number, one dark part.** The title says the finding and leaves the amount to the picture. An amount in her sentence isn't
+- **A title, one number, one dark part.** The title says the finding and leaves the amount to the picture. An amount in his sentence isn't
   said again when it can be helped.
 - **One scale, from zero.** One very large column is drawn cut, and its row says so.
 - **It draws itself once** (`useDraw`), in the order it is read, in about half a second. The same result is never drawn twice in one answer.

@@ -20,7 +20,7 @@ export const languageCopy = inEvery<LanguageCopy>('languageCopy', {
   'hi-IN': {
     title: 'भाषा', all: 'सभी भाषाएँ',
     failed: (name) => `${name} लोड नहीं हुई। इंटरनेट देखकर उसे दोबारा चुनें।`,
-    typed: 'AI बंद होने पर मैं सिर्फ़ English, हिन्दी और मराठी में लिखे सवाल पढ़ सकती हूँ। इनमें से कोई चुनें।',
+    typed: 'AI बंद होने पर मैं सिर्फ़ English, हिन्दी और मराठी में लिखे सवाल पढ़ सकता हूँ। इनमें से कोई चुनें।',
   },
   'mr-IN': {
     title: 'भाषा', all: 'सगळ्या भाषा',
