@@ -29,8 +29,7 @@ import { air, c, EDGE, PAD, tall, TEXT } from '../../ui/tokens.ts';
 import { ToneContext } from '../../ui/tone.ts';
 import { Bloom } from '../Bloom.tsx';
 import { ShopAnswer } from '../ShopAnswer.tsx';
-import { Sky } from '../Sky.tsx';
-import { useSky } from '../sky.ts';
+import { Backdrop } from '../../ui/Backdrop.tsx';
 import { Answer, Bubble, Thinking } from './Answer.tsx';
 import { AskFirst } from './AskFirst.tsx';
 import { Composer } from './Composer.tsx';
@@ -47,7 +46,7 @@ const BETWEEN = 32;
 /** How far up they have to be before a button offers the way back down. */
 const FAR = 240;
 
-/** The page's own calm ground once there is something to read: the colour of this sky, and a little of the sky itself at the top. */
+/** The page's own calm ground once there is something to read: one colour, and a little of the backdrop at the top. */
 function Ground({ soft, height }: { soft: string; height: number }) {
   const id = `ground${useId().replace(/\W/g, '')}`;
   return (
@@ -84,7 +83,6 @@ export default function Ask() {
   const [page, setPage] = useState<{ width: number; height: number }>();
   const reduced = useReducedMotion();
   const keyboard = useKeyboardTop();
-  const sky = useSky();
   const ai = useAI((x) => x.on);
   // What nobody would guess comes first, until they have done it once.
   const ideas = useMemo(() => [
@@ -201,12 +199,12 @@ export default function Ask() {
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
         {page ? (
           <Bloom open={open} x={page.width / 2} y={page.height - pad - MIDDLE} width={page.width} height={page.height}>
-            <Sky part={sky.part} />
-            <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, ground]}><Ground soft={sky.soft} height={page.height} /></Animated.View>
+            <Backdrop />
+            <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, ground]}><Ground soft={c.chat} height={page.height} /></Animated.View>
           </Bloom>
         ) : null}
-        {/* Once it moves there is only the calm colour, so nothing is read across the edge of the sky. */}
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: sky.soft }, barGround]} />
+        {/* Once it moves there is only the calm colour, so nothing is read across a change of colour. */}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.chat }, barGround]} />
         <Animated.View style={[{ flex: 1, maxHeight: keyboard.open ? keyboard.bottom : undefined }, content]} onLayout={(e) => setSeen(e.nativeEvent.layout.height)}>
           {shop ? (
             <View style={{ flex: 1, paddingTop: top, paddingBottom: low + 16, paddingHorizontal: TEXT }}>
@@ -244,7 +242,7 @@ export default function Ask() {
             </Animated.ScrollView>
           )}
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top - BAR }}>
-            <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: sky.soft }, barGround]} />
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.chat }, barGround]} />
             <View style={{ height: BAR, flexDirection: 'row', alignItems: 'center', paddingHorizontal: EDGE - 4 }}>
               <Tap accessibilityLabel={copy.back} onPress={close} style={corner}><Icon name="back" size={24} /></Tap>
               <T size="big" w="s" accessibilityRole="header" style={{ flex: 1 }}>{VOICE_NAME}</T>
@@ -253,7 +251,7 @@ export default function Ask() {
             </View>
           </View>
           <View pointerEvents="box-none" onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: keyboard.open ? 12 : pad, gap: 12 }}>
-            {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: sky.soft }}><Fade height={32} color={sky.soft} /></View>}
+            {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: c.chat }}><Fade height={32} color={c.chat} /></View>}
             {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
             {note || (live && talk.hearing) ? <Rise key={note} still={reduced}><T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{note || say.tapWhenDone}</T></Rise> : null}
             <Composer talk={talk} lang={lang} still={reduced} />
