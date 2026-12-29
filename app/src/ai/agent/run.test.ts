@@ -350,6 +350,21 @@ test('today’s rates and prices are for a page: their own money is not looked u
   assert.deepEqual([turn.cards.length, turn.by, turn.next], [1, 'phone', ['hmm zigzag, any surplus thing?']]);
 });
 
+test('whether to buy something is answered by the phone at once, and then the price, with AI on too', async () => {
+  for (const [first, says] of [['should I buy shoes?', /How much for the shoes/], ['can I order pizza tonight?', /up to/]] as const) {
+    const ctx = ctxOf();
+    const one = await ask(first, ctx);
+    assert.match([one.turn.say, ...one.turn.cards.flatMap((c) => (c.is === 'answer' ? [c.a.headline] : []))].join(' '), says);
+    const { turn } = await ask('300', ctx);
+    assert.ok(turn.cards.some((c) => c.is === 'answer' && c.a.plan), first);
+    assert.match((await ask('ok buy it', ctx)).turn.say, /Nothing is counted yet/);
+    assert.equal(server.asked.length, 0, first);
+  }
+  server.replies = [says('Boat has one for less.')];
+  await ask('where can I get headphones cheapest?');
+  assert.equal(server.asked.length, 1, 'a search for the best price is for her');
+});
+
 test('what the app is and can do is said by the phone with AI on too, and never guessed by a model', async () => {
   for (const [heard, says] of [['Do you support Kannada?', /^English, Hindi and Marathi/], ['who made you?', /team of two/], ['are you ChatGPT?', /Sarvam/], ['how do I add a payment?', /tell me/], ['is my data safe?', /stay on this phone/]] as const) {
     const { turn } = await ask(heard);

@@ -451,6 +451,8 @@ function stopped(r: Round): undefined {
   return undefined;
 }
 /** "How much more do I need?" after the goal is about the goal, and so is what comes after it. */
+/** They ask whether to buy it, and not where or for how little. */
+const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should|may|shall) (?:i|we) (?:please |just |also |really )?(?:buy|order|get|have|eat|afford|book|take)\b|\b(?:mangwa|manga|kharid|khareed|order kar|le) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:मँगवा|मंगवा|खरीद|ख़रीद|ऑर्डर कर|ले) ?(?:लूँ|लूं|सकत[ाेी])|(?:मागवू|घेऊ|विकत घेऊ)(?: का| शकत[ोे])/iu;
 const only = (route: AskRoute): Screen => ({ looks: [{ as: 'route', route }] });
 const ABOUT: Record<string, Screen | undefined> = { goal: only({ kind: 'goal' }), card: only({ kind: 'money', of: 'card' }) };
 function finish(r: Round, turn: Turn, screen?: Screen): Turn {
@@ -597,9 +599,6 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     const means = emi ? undefined : meaningIn(words, lang);
     const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(rest, !!l.demo, lang));
     if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
-    // A thing with no price needs only that.
-    const thing = !asked && coach.mode !== 'live' && screen.looks[0]?.as === 'route' && screen.looks[0].route.kind === 'shop' && !PRICES.test(words) && !saidPrices(words).length ? askedFor({ kind: 'unknown' }, words, undefined, at, l.categories) : undefined;
-    if (thing?.kind === 'price') { r.steps.push(await r.phone(phoneReads({ looks: [{ as: 'route', route: thing }] }, words))); return finish(r, ownTurn(r, false), only(thing)); }
     // No shop can be asked from here, and what is left of a budget is no price.
     const buys = (!reads.length || coach.mode !== 'live') && screen.looks.some((x) => x.as === 'route' && x.route.kind === 'shop');
     if (!asked && (buys || PRICES.test(words)) && screen.looks.every((x) => x.as === 'route' && ['shop', 'unknown', 'category_left', 'price'].includes(x.route.kind)) && !surely) {
@@ -621,6 +620,15 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     await r.phone(reads);
     if (signal.aborted) return stopped(r);
     return finish(r, turnOf(r, { say: calendar.say, cards: r.ran.flatMap(x => x.made.card ?? []), by: 'phone' }));
+  }
+  // "Should I buy shoes?" needs only the price, and "can I order pizza?" what is left for it. A model asked first made both of them vague.
+  const route = screen.looks.length === 1 && screen.looks[0].as === 'route' ? screen.looks[0].route : undefined;
+  const wants = !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && MAY_BUY.test(words);
+  const thing = wants && route.kind !== 'category_left' ? (route.kind === 'price' ? route : askedFor({ kind: 'unknown' }, words, undefined, at, l.categories)) : undefined;
+  if (wants && (thing?.kind === 'price' || route.kind === 'category_left')) {
+    const one = only(thing?.kind === 'price' ? thing : route);
+    r.steps.push(await r.phone(phoneReads(one, words)));
+    return signal.aborted ? stopped(r) : finish(r, ownTurn(r, false), one);
   }
   if (tap || !asks || ((sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
