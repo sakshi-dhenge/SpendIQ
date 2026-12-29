@@ -292,6 +292,15 @@ function proposal(ctx: ToolCtx, scenario: Pay) {
   return { n, plan, best: best.filter((x) => budgets.some((b) => b.id === x.budget)) };
 }
 
+/** The same month with half as many of their largest habits, beside the plan it makes stricter. */
+export function stricterPlan(ctx: ToolCtx) {
+  const one = proposal(ctx, []);
+  if (one?.plan.stays === undefined || one.plan.pay === undefined) return undefined;
+  const cuts = changesOf(ctx, { short: true }).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps).slice(0, 3);
+  const budgets = one.plan.budgets.map((b) => ({ id: b.id, was: b.limit, limit: Math.min(b.limit, Math.max(Math.ceil((b.usual * 0.4) / 100) * 100, Math.floor((b.usual - sum(cuts.filter((x) => x.budget === b.id).map((x) => x.keeps))) / 100) * 100)) }));
+  const stays = one.plan.pay - one.plan.anyway - sum(budgets.map((b) => b.limit));
+  return stays > one.plan.stays ? { first: one.plan.stays, plan: { budgets, stays }, cuts: cuts.filter((x) => budgets.some((b) => b.id === x.budget && b.limit < b.was)) } : undefined;
+}
 /** The limits on the card are also the limits the person can set. */
 export function monthPlan(ctx: ToolCtx, ...scenario: Pay): MonthPlan | undefined {
   return proposal(ctx, scenario)?.plan;

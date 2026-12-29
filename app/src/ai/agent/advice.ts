@@ -72,14 +72,18 @@ export function tillPayPlan(ctx: ToolCtx): Told | undefined {
 }
 
 const WORST = /\b(?:worst|biggest|bad|expensive|costliest|main|top)\b(?: \w+){0,3} habits?\b|\bhabits?\b.*\b(?:worst|bad|costs?|costing|expensive)\b|\b(?:buri|kharab|mehen?gi|mahangi) aadat\w*|(?:बुरी|ख़राब|खराब|महँगी|महंगी|महागडी|वाईट) (?:आदत|सवय)/i;
-const BREAKS = /\b(?:break|stop|quit|fix|change|control|get rid of|get out of|kick)\b(?: \w+){0,2} (?:it|this|that|habit)\b|\b(?:aadat|ise|isko|use|isse)\b.*\b(?:chh?o[rd]\w*|chh?u[rd]\w*|kam|control|badl\w*)\b|(?:आदत|इसे|इसको).*(?:छोड|छोड़|छूट|छुड|कम|बदल)|(?:सवय|हे|ही).*(?:सोड|मोड|कमी|बदल)/i;
+const BREAKS = /\b(?:break|stop|quit|fix|change|control|cut|reduce|lower|bring down|get rid of|get out of|kick)\b(?: \w+){0,2} (?:it|this|that|habit)\b|\b(?:aadat|ise|isko|use|isse)\b.*\b(?:chh?o[rd]\w*|chh?u[rd]\w*|kam|control|badl\w*)\b|(?:आदत|इसे|इसको).*(?:छोड|छोड़|छूट|छुड|कम|बदल)|(?:सवय|हे|ही).*(?:सोड|मोड|कमी|बदल)/i;
 const ORDERS_LESS = /(?=.*(?:\bhow\b|\bkais[ea]\b|\bkas[ae]\b|कैसे|कस[ंेा]))(?=.*(?:\bstop\b|\bquit\b|\bcontrol\b|\bbreak\b|\bband\b|\bkam kar\w*|\brok\w*|बंद|रोक|थांबव))(?=.*(?:\border\w*|\bimpuls\w*|\bshopping\b|\bswiggy\b|\bzomato\b|\beating out\b|\bcabs?\b|\btaxis?\b|\buber\b|\bola\b|\brapido\b|ऑर्डर|शॉपिंग|कैब|कॅब|टैक्सी))/i;
 export const asksHabit = (heard: string) => WORST.test(heard);
 /** "I keep buying things I don't need, help me stop", "what do I do when I feel like buying something?" */
 const URGE = /(?=.*\b(?:keep|always|can['’]?t stop|feel like|tempted|urge|craving)\b)(?=.*\b(?:buy\w*|order\w*|shop\w*|spend\w*)\b)|\b(?:kharid|khareed|order kar)\w* (?:ka|ki|ko) (?:mann?|dil)\b|\bbaar baar (?:order|kharid|khareed)\w*|(?:ख़?रीदने|ऑर्डर करने) का मन|बार-?बार (?:ऑर्डर|ख़?रीद)/i;
 /** "If I stop, how much sooner?" asks for the sum. */
 const SUPPOSES = /\bif\b|\bagar\b|अगर|(?<![\p{L}\p{M}])जर(?![\p{L}\p{M}])/iu;
-export const breaksHabit = (heard: string, last?: { heard: string }) => !SUPPOSES.test(heard) && (ORDERS_LESS.test(heard) || URGE.test(heard) || (BREAKS.test(heard) && !!last && (asksHabit(last.heard) || URGE.test(last.heard))));
+/** "Mera sabse bada kharcha kya hai?", "what is eating my money?" */
+const LARGEST = /\b(?:biggest|largest|highest|main) (?:\w+ )?(?:expense|spend\w*|cost|payment)\b|\bsabse (?:bada|zyada|jyada)\b|\b(?:eating|draining) (?:up )?(?:all )?my (?:money|salary|pay)\b|\bwhere (?:does|did|is) (?:all )?my money\b|सबसे (?:बड़ा|बडा|ज़्यादा|ज्यादा)|सर्वात (?:मोठा|जास्त)/i;
+/** "How do I reduce it?", as it is read with nothing before it. */
+const KEEP_MORE = /^(?:how can i save more|aur kaise bachau)$/i;
+export const breaksHabit = (heard: string, last?: { heard: string }) => !SUPPOSES.test(heard) && (ORDERS_LESS.test(heard) || URGE.test(heard) || (BREAKS.test(heard) && !!last && (asksHabit(last.heard) || URGE.test(last.heard) || LARGEST.test(last.heard))) || (!!last && LARGEST.test(last.heard) && KEEP_MORE.test(heard)));
 const ASK_HOW: Partial<Record<Kind, string>> = {
   food_app: 'Take the saved card out of the app, so that every order needs a moment. Turn off its notifications, because most of them come at mealtimes. Choose the days for ordering beforehand, and one quick dinner for the other days',
   eating_out: 'Decide on Sunday which days are for eating out. On the others, eat before going out',

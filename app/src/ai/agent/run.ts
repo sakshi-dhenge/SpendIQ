@@ -59,6 +59,7 @@ import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { rememberComing } from './coming.ts';
 import { MEMBERSHIP } from './open.ts';
+import { weeklyOf, withWeek } from './next.ts';
 import { asksItsCost, inLines, inVerse, sendsMoney } from './visit.ts';
 import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
 import { thatOne } from './thatOne.ts';
@@ -472,7 +473,7 @@ const hasCard = (r: Round) => r.ran.some((x) => !!x.made.card && !x.made.failed)
 const spelledFor = (x: Final, lang: Lang): Final => (/[\u0900-\u097f]/.test([x.say, ...(x.next ?? [])].join(' ')) ? { ...x, say: x.say.split('\n').map((line) => lineInLetters(line, lang)).join('\n'), ...(x.next && { next: x.next.map((s) => lineInLetters(s, lang)) }) } : x);
 type Checked_ = { turn?: Turn; bad: string[]; /** Which amounts, in which sentence. */ wrong?: Wrong[] };
 function withAnswer(r: Round, written: Final): Checked_ {
-  const given = written.say ? { ...written, say: inLines(written.say, inVerse(r.heard, r.talk.turns.at(-1))) } : written;
+  const given = written.say ? { ...written, say: withWeek(inLines(written.say, inVerse(r.heard, r.talk.turns.at(-1))), () => weeklyOf(r.toolCtx('answer'))) } : written;
   // They typed Hindi or Marathi in English letters and the answer came in its own script. The phone spells it, so nobody is asked again.
   let final = r.typedAs === 'hi-IN' || r.typedAs === 'mr-IN' ? spelledFor(given, r.typedAs) : given;
   const { talk } = r;
@@ -954,7 +955,11 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return finish(r, ownTurn(r, false));
   }
   const calendar = weekdayLook(words, l, at, lang);
-  r.wish = tap || deciding || isScam(heard) ? undefined : wishIn(heard, talk.turns.at(-1), l, at);
+  // Without the AI, the phone asks for the price itself.
+  const prepared = deciding || (!ctx.ai && asksItsCost(words)) ? undefined : needsIn(words, l, at, lang, talk);
+  const wish = tap || deciding || isScam(heard) ? undefined : wishIn(heard, talk.turns.at(-1), l, at);
+  // "Reach Goa faster" sounds like a pace to draw. Unless they name a picture, what was worked out for the question comes first.
+  r.wish = prepared && !wish?.named ? undefined : wish;
   const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? r.wish?.look ?? againstThat(words, talk.last) ?? bigOnes(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   // "Are you sure, 500?" asks. Nothing in it was paid.
@@ -974,8 +979,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // They said how to show it, so what it is about was read for sure.
   const shown = r.wish?.left ? [mostLeft()] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
-  // Without the AI, the phone asks for the price itself.
-  const needs = again || deciding || shown || (!ctx.ai && asksItsCost(words)) ? undefined : needsIn(words, l, at, lang, talk);
+  const needs = again || shown ? undefined : prepared;
   // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
   const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
   const explicit = r.goals ? (specific || readStatus('goal')) : personal;

@@ -118,7 +118,7 @@ export function monthText(ctx: ToolCtx): Told | undefined {
   };
 }
 
-export const MONTH_GOES = /^\s*am i on track(?: this month)?\s*\??\s*$|\bhow(?:['’]s| is| has) (?:my|our|this|the) month\b|\bhow(?:['’]s| is| has) (?:my|our|this|the) .{0,12}month (?:been |look\w*|go\w*|do\w*|so far)|\bhow am i doing this month\b|\b(?:mera|hamara|apna|yeh?|maza|majha|aamcha) ?(?:ye |is )?(?:mahin\w*) kais[ae]\b|\bmahin[ae] kas[ae]\b|महीना कैसा|महिना कसा/i;
+export const MONTH_GOES = /^\s*am i on track(?: this month)?\s*\??\s*$|\bhow(?:['’]s| is| has) (?:my|our|this|the) month\b|\bhow(?:['’]s| is| has) (?:my|our|this|the) .{0,12}month (?:been |look\w*|go\w*|do\w*|so far)|\bhow am i doing(?: (?:this month|so far|now))?\s*[?.]*\s*$|\b(?:main|mai|mein|mi) (?:is mahine |abhi )?kais[ae] kar rah\w*|(?:मैं|मी) .{0,14}(?:कैसा|कैसी|कसा|कशी) कर\S* (?:रह|आह)|\b(?:mera|hamara|apna|yeh?|maza|majha|aamcha) ?(?:ye |is )?(?:mahin\w*) kais[ae]\b|\bmahin[ae] kas[ae]\b|महीना कैसा|महिना कसा/i;
 /** Whether the month goes well, said first, with what stands behind it. The budgets are on the card already. */
 export function monthGoesText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;

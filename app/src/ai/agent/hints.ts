@@ -36,6 +36,7 @@ import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
+import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
 import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksWhatThen, wontCook, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
 import { asksItsInterest, halfOfIt, interestText, OWES, owesText, RESOLVES, resolvesText, smarterText } from './steps.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
@@ -306,7 +307,6 @@ const RAISED = /\b(?:raise|hik(?:e|ed)|increment|appraisal|promot\w+)\b|(?:स�
 const BETTER_MONTH = /\b(?:which|what) month\b.*\b(?:better|best|good|cheaper|cheapest)\b|\bbest month\b|\bkaun ?s[ae] mahin\w* .*\b(?:accha|achha|behtar|better|best)\b|कौन सा महीना .*(?:अच्छा|बेहतर)|कोणता महिना .*(?:चांगला|बरा)/i;
 const FIRST_OUT = /^\s*(?:(?:so|and|ok|then|to|toh)[\s,]+)*(?:what|which(?: one)?|kya|sabse pehle kya|pehle kya)\b.{0,16}\b(?:first|pehle|jaye\w*)\b[^a-z]*$|(?:सबसे )?पहले क्या|आधी काय/i;
 const EVERY_WEEK = /\b(?:every|each|per|har) (?:week|haf?t\w*)\b|\balways\b|\bfrom now on\b|\bhamesha\b|हर (?:हफ़?्त|सप्ताह)|हमेशा|दर आठवड|नेहमी/i;
-const FASTER = /\b(?:faster|sooner|quicker|quickly|speed up)\b|\bjaldi\b|\blavkar\b|जल्दी|लवकर/i;
 const TOO_MUCH = /\btoo much\b|\boverspen\w*|\b(?:bahut|zyada) (?:zyada )?kharch\b|बहुत (?:ज़्यादा |ज्यादा )?खर्च|ज़्यादा खर्च (?:कर|हो)|जास्त खर्च (?:कर|हो)/i;
 const ASKED_OVER = /^\s*(?:is|are|has|have|did|kya)\b|\bkya\s*\??\s*$|क्या|का\s*[?？]?\s*$/i;
 const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g[eo]t)\b|\bagar\b.*\b(?:kharch|kharid|khareed|lu|loon|le liya)\b|अगर.*(?:खर्च|खरीद|लूँ|लूं|ले लि)|जर.*(?:खर्च|घेत|विकत)/i;
@@ -417,6 +417,11 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (saysLaidOff(heard) || (talk?.noPay && asksWhatThen(heard))) return [worked(readStatus('bills'), laidOffText)];
   if (skipsWeek(heard)) return [spoken(readStatus('ways'), weekText)];
   if (endsSip(heard)) return [worked(readStatus('goal'), endsSipText)];
+  if (FASTER.test(t) && aimsAt(t, heard, l) && !saidPrices(heard).length && !brandIn(heard) && heard.trim().split(/\s+/).length <= 12) return [worked(readStatus('goal'), fasterText)];
+  if (asksStricter(heard, last)) return [spoken(readStatus('next_month'), stricterText)];
+  if (talk && asksIfReal(heard, { talk })) return [worked(readStatus('goal'), (ctx) => targetNext(ctx, 'real'))];
+  if (talk && asksToBegin(heard, { talk })) return [worked(readStatus('goal'), (ctx) => targetNext(ctx, 'begin'))];
+  if (FIRST_CHANGE.test(heard) && !named && !brandIn(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), firstChangeText)];
   if (fromWhere(heard, last)) return [worked(readStatus('goal'), fromWhereText)];
   if (getsRich(heard, last)) return [spoken(readStatus('next_month'), getsRichText)];
   const trust = asksTrust(heard);
@@ -539,7 +544,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (NORMAL.test(heard) && heard.trim().split(/\s+/).length <= 8) return [worked(readStatus('left'), normalText)];
   }
   if (WEEKENDS.test(heard) && !priced) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), weekendText)];
-  if (WHICH_PLAN.test(heard)) return [noted(seen({ as: 'repeats', period: 'this_month' }), () => 'They ask which one to stop, so choose: name the one to look at first and why, by its day or its size, then the next. The card lists them all, so make no list. Stop it only if they no longer use it.')];
+  if (WHICH_PLAN.test(heard)) return [worked(seen({ as: 'repeats', period: 'this_month' }), whichPlanText)];
   if (WILL_COME.test(heard) && !priced) return [noted(readStatus('next_month'), () => 'They ask what will come in. Nobody can see that, so say first that you can\'t know it yet. Then what a usual month takes, as the least a good month has to cover, and that they plan on their leanest month.')];
   // Money for home is no leak. It is only looked at when the rest doesn't reach.
   if (SENDS_HOME.test(heard) && !priced) return [noted(readStatus('free'), () => { const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free; return `They ask whether to send less home. ${free === undefined ? 'What is free isn\'t known, so say that it depends on that.' : free >= 0 ? 'Nothing is short now, so say first that there is no need to, with what is free. Then the one change of their own that keeps the most, if they want more room.' : 'The month is short, so say first that something they choose themselves goes before it, and only then a little less for home, agreed with them.'}`; }), { ...readStatus('ways'), guess: true }];

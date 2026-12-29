@@ -11,6 +11,13 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['a goal sooner', /it can be finished today\. ₹13,731 is free/, ['how can I reach goa faster?', 'You can finish it today. **₹13,731** is free in the bank, and ₹13,250 is all that is missing. ₹481 stays free then, so your reserve has to wait. Or cut one food order a week: it keeps about ₹1,040 a month, and Goa comes on 18 February, 8 days sooner.']],
+  ['a stricter plan', /₹21,642 stays in the month then, instead of ₹20,542/, ['help me plan january', '**₹20,542** stays in January with this plan.'], ['make it stricter', '**₹21,642** stays then, instead of ₹20,542, so ₹1,100 more. Food goes down to ₹2,000 from ₹3,100. A plan this tight often breaks in the second week, so begin with the first one.']],
+  ['a real target', /yes, if ₹8,340 leaves on every payday/, ['I want to save 1 lakh by next december', 'Yes. **₹8,340** from each pay is enough.'], ['is that realistic?', 'Yes, if **₹8,340** leaves on every payday, before anything is spent. A usual month leaves ₹18,398, and the Goa trip takes ₹6,630 of it, so both fit with ₹3,428 to spare.']],
+  ['the first step to it', /on 1 Jan, when the pay comes, move ₹8,340 away/, ['I want to save 1 lakh by next december', 'Yes. **₹8,340** from each pay is enough.'], ['how do I start?', 'On 1 January, when your pay comes, move **₹8,340** away by a standing order. You can begin today too: ₹13,731 is free in the bank.']],
+  ['what to change first', /One thing only, said first: Delivery apps/, ['what should I change first?', 'Cut one food order a week. It keeps about **₹1,040 a month**, and Goa comes on 18 February, 8 days sooner.']],
+  ['the largest expense, less', /They ask how to change this habit: Delivery apps/, ['mera sabse bada kharcha kya hai', 'Swiggy aur Zomato, **₹2,731**.'], ['isko kaise kam karu?', 'Hafte mein ek order kam kijiye, isse har mahine lagbhag **₹1,040** bachenge.']],
+  ['every week, after one', /₹2,595 kept a month/, ['skip food orders for a week?', 'About **₹610**, once.'], ['and every week?', 'Then it keeps about **₹2,595 a month**, and Goa comes on 9 February.']],
   ['a poem', /four to six short lines/, ['write me a poem about my spending', 'Swiggy rang and Zomato too,\n₹2,731 of hunger flew.\nGoa waits with sand and sun,\nCook tonight, the trip is won.']],
   ['a funnier one', /Asked for it again, or funnier, write new lines/, ['write me a poem about my spending', 'Swiggy rang and Zomato too.'], ['make it funnier', 'The fridge has filed a missing case,\nIt hasn’t seen your hungry face.\n₹2,731 of dinners flew,\nThe pan at home is asking who.']],
   ['a cost nobody knows', /Nobody can know that/, ['what will my new year party cost me?', 'I can’t know that yet. What I can say is that **₹13,731** is free now, after your bills, budgets and goals. How many people are coming, and what do you have in mind?']],
@@ -79,3 +86,17 @@ test('free money is never called useless, and he speaks to them', async () => {
   assert.equal(tidied('Abhi **₹13,731** faltu hai.'), 'Abhi **₹13,731** extra hai.');
   assert.equal(tidied('Cut one order. They have spent ₹2,731 there.'), 'Cut one order. You have spent ₹2,731 there.');
 });
+test('one order fewer is one in every week, and says so', async () => {
+  const { withWeek } = await import('./next.ts');
+  const of = () => ['₹1,040', '₹680'];
+  for (const [say, so] of [
+    ['One fewer food order keeps about ₹1,040 a month.', 'One fewer food order a week keeps about ₹1,040 a month.'],
+    ['Cut one order. It keeps ₹1,040 a month.', 'Cut one order a week. It keeps ₹1,040 a month.'],
+    ['Ek order kam karne se har mahine ₹1,040 bachenge.', 'Hafte mein ek order kam karne se har mahine ₹1,040 bachenge.'],
+    ['एक ऑर्डर कम करने से हर महीने ₹1,040 बचेंगे।', 'हफ़्ते में एक ऑर्डर कम करने से हर महीने ₹1,040 बचेंगे।'],
+    ['One fewer order a week keeps ₹1,040 a month.', 'One fewer order a week keeps ₹1,040 a month.'],
+    ['One fewer online order a month keeps ₹900.', 'One fewer online order a month keeps ₹900.'],
+    ['One fewer order keeps about ₹260.', 'One fewer order keeps about ₹260.'],
+  ]) assert.equal(withWeek(say, of), so);
+});
+
