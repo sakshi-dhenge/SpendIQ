@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import type { StoryPage } from '../../../brain/recap/index.ts';
@@ -29,7 +29,7 @@ function Lines({ page, out, months, lang, w, h }: Props & { w: number; h: number
   const { still } = useSheet();
   const t = paperCopy[lang];
   const names = { now: `${months.now} ${rupees(page.now)}`, before: `${months.before} ${rupees(page.before)}`, without: `${months.before} ${rupees(page.without.before)}` };
-  const x = chartOf(page, w, h, Math.ceil(Math.max(widthOf(names.now), widthOf(names.without)) * LABEL * 1.02) + 2);
+  const x = chartOf(page, w, h, Math.ceil(Math.max(widthOf(names.now), widthOf(names.without)) * LABEL * 1.02 * Math.min(1.2, PixelRatio.getFontScale())) + 2);
   const p = useSharedValue(out ? 1 : 0);
   useEffect(() => { p.value = still ? Number(out) : withTiming(Number(out), { duration: 650, easing: Easing.out(Easing.cubic) }); }, [out, still]);
   const fall = useAnimatedStyle(() => ({ transform: [{ translateY: p.value * x.drop }] }), [x.drop]);
