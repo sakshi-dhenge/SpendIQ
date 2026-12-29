@@ -17,7 +17,7 @@ function Stick({ i, heights, tall, color }: { i: number; heights: SharedValue<nu
 }
 
 /**
- * Fine sticks that are the voice while somebody speaks, and one calm wave while she works. They rest when nothing is going
+ * Fine sticks that are the voice while somebody speaks, and one calm wave while he works. They rest when nothing is going
  * on, so nothing keeps the screen drawing.
  */
 export function Voice({ doing, levels, count = BARS, height, color, still }: { doing: 'voice' | 'think'; /** From the microphone, the newest last. */ levels?: SharedValue<number[]>; count?: number; height: number; color: string; still: boolean }) {

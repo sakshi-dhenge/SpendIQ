@@ -15,7 +15,7 @@ const MOST = 128;
 
 /**
  * The one place to type or talk, always at the bottom. The black button is the microphone, the paper plane once there are
- * words, and a stop while she works. While it listens, the field shows their voice until they tap it again.
+ * words, and a stop while he works. While it listens, the field shows their voice until they tap it again.
  */
 export function Composer({ talk, lang, still }: { talk: Talk; lang: Lang; still: boolean }) {
   const { copy } = useCopy();

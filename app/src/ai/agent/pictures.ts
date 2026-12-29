@@ -1,6 +1,8 @@
 import { leading, sameMoney, type Look } from '../../core/screen.ts';
+import { keyOf, usual, type Spec } from './charts.ts';
 import { numbersOf } from './numbers.ts';
-import type { Card } from './types.ts';
+import type { Card, Turn } from './types.ts';
+import { ownSpec, type Wish } from './wishes.ts';
 
 /**
  * Which results are drawn under an answer. The words lead, so a picture is there only when they say its number, and the same
@@ -20,7 +22,7 @@ function isSaid(card: Card, text: string, said: ReadonlySet<number>, first = sai
   if (leads(card, said)) return true;
   // A large number that the words never mention would only puzzle them. "Most went on food" is told by one part of a split, and a
   // comparison by either side.
-  if (isLook(card)) return (card.drawn.as === 'versus' ? card.drawn.slices : card.drawn.as === 'split' ? card.drawn.parts : []).some((x) => x.amount > 12 && first.has(Math.round(x.amount)));
+  if (isLook(card)) return (card.drawn.as === 'months' ? card.drawn.months : card.drawn.as === 'versus' ? card.drawn.slices : card.drawn.as === 'split' ? card.drawn.parts : []).some((x) => x.amount > 12 && first.has(Math.round(x.amount)));
   return [...numbersOf(text.match(/₹\s?[\d,]+/g) ?? [])].some((n) => said.has(n));
 }
 const same = (a: Card, b: Card) => a.id === b.id || (isLook(a) && isLook(b) && a.drawn.as !== 'repeats' && a.drawn.as !== 'odd' && b.drawn.as !== 'repeats' && b.drawn.as !== 'odd' && sameMoney(a.drawn.of, b.drawn.of));
@@ -28,12 +30,13 @@ export const isEmpty = (c: Card) => isLook(c) && 'count' in c.drawn && c.drawn.c
 /** Its lines are the advice itself, which the words already give. */
 const repeatsWords = (c: Card) => c.is === 'answer' && c.a.open === '/ways';
 
-export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Card): Card[] {
+/** `meant` when the model also said how to draw it: "on 11, 12 and 18 December" goes with a calendar and has no amount in it. */
+export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Card, meant = false): Card[] {
   const said = numbersOf([say]);
   const first = numbersOf([say.trim().split(/(?<=[.।!?])\s|\n/)[0]]);
   const textOf = (c: Card) => ran.find((x) => x.card.id === c.id)?.text;
   // An earlier turn's result that is asked for again has no text here, and was chosen on purpose.
-  const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && (c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
+  const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && ((meant && isLook(c)) || c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
   const drawn = (c: Card) => (isLook(c) ? !isEmpty(c) && CLEAR.includes(c.drawn.as) : c.is === 'answer' && !!c.a.bar && !c.a.plan);
   const mine = ran.filter(({ card, text }) => drawn(card) && isSaid(card, text, said, first))
     .map((x) => x.card).sort((a, b) => Number(leads(b, said)) - Number(leads(a, said)) || rank(a) - rank(b));
@@ -41,3 +44,21 @@ export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Ca
   return all.filter((c, i) => !all.slice(0, i).some((x) => same(x, c))).slice(0, MOST);
 }
 const rank = (c: Card) => (isLook(c) ? CLEAR.indexOf(c.drawn.as) : CLEAR.length);
+
+/**
+ * How the pictures of an answer are drawn. What the phone read in their own words comes first, and then what the model chose.
+ * The picture that is on the page already, right above, isn't drawn a second time.
+ */
+export function drawnAs(cards: Card[], { wish, draw, mine: own, before }: { wish?: Wish; draw?: Spec; /** The phone put them there, and nobody chose a picture. */ mine: boolean; before?: Turn }): Card[] {
+  const first = cards.find(isLook);
+  return cards.map((card): Card => {
+    // "Just the number" goes for a bar as much as for a chart.
+    const said = wish?.draw ?? draw;
+    if (!isLook(card)) return card.is === 'answer' && !first && said && (said.as === 'none' || said.by === 'budget') ? { ...card, draw: said } : card;
+    const mine = card === first ? wish?.draw ?? draw : wish?.draw.as === 'none' ? wish.draw : undefined;
+    const spec = mine ?? (own ? ownSpec(card) : undefined);
+    const key = keyOf(spec ?? usual(card.drawn));
+    const again = !mine && before?.cards.some((x) => isLook(x) && x.drawn.as === card.drawn.as && same(x, card) && keyOf(x.way ?? x.draw ?? usual(x.drawn)) === key);
+    return again ? { ...card, draw: { as: 'none' } } : spec ? { ...card, draw: spec } : card;
+  });
+}

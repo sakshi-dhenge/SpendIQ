@@ -29,6 +29,13 @@ const P = {
   up: ['M12 19V5', 'm5 12 7-7 7 7'],
   pause: ['M8 5v14', 'M16 5v14'],
   play: ['M7 4.5v15l12-7.5Z'],
+  /** The ways to draw the same money. */
+  bars: ['M4 20V12h4v8', 'M10 20V4h4v16', 'M16 20V9h4v11', 'M2 20h20'],
+  line: ['M3 19h18', 'm3 14 5-4 4 3 8-8'],
+  pie: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M12 3v9l7.5 5'],
+  table: ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M3 9.5h18', 'M3 14.75h18', 'M9.5 9.5V20'],
+  parts: ['M4 8h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z', 'M12 8v8', 'M17 8v8'],
+  steps: ['M3 6h7v4H3z', 'M10 10h5v4h-5z', 'M3 14h18v4H3z'],
   /** What they could say next. */
   reply: ['M4 4v7a4 4 0 0 0 4 4h12', 'm15 10 5 5-5 5'],
   /** Leads out of the app, to a shop or a page. */

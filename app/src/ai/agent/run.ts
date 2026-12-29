@@ -48,8 +48,8 @@ import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './pla
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { aimsAt, asksPlan, emiIn, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
-import { isEmpty, picturesFor } from './pictures.ts';
+import { aimsAt, asksPlan, emiIn, hintsFor, MEANING, mostLeft, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { notHis, speaksOfDying } from './scope.ts';
 import { argsProblem, mended } from './tools.ts';
 import { lookCard } from './tools/look.ts';
@@ -57,6 +57,7 @@ import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './t
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
+import { shownAgain, wishIn, type Wish } from './wishes.ts';
 import { aloudOf, plainOf, tidy } from './words.ts';
 
 /**
@@ -132,6 +133,8 @@ class Round {
   readonly noticed?: Noticed;
   brief?: Brief;
   early?: Turn;
+  /** How they want to see it, read from their own words. */
+  wish?: Wish;
   constructor(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken = false, noticed?: Noticed) {
     this.heard = heard; this.ctx = ctx; this.on = on; this.signal = signal; this.spoken = spoken; this.noticed = noticed;
     this.l = (ctx.ledger ?? ledgerNow)();
@@ -303,7 +306,8 @@ function howOf(r: Round, byModel: boolean): How {
   return { did, ...(byModel && { model: coach.standIn?.() ? 'stand-in' : 'sarvam-105b-conversations', ms: Date.now() - r.started }) };
 }
 type Parts = Pick<Turn, 'say' | 'cards' | 'by' | 'next'>;
-function turnOf(r: Round, { say, cards, by, next }: Parts, asked = false): Turn {
+function turnOf(r: Round, { say, cards: chosen, by, next }: Parts, asked = false, { draw, show }: Partial<Pick<Final, 'draw' | 'show'>> = {}): Turn {
+  const cards = drawnAs(chosen, { wish: r.wish, draw, mine: by === 'phone' || (!draw && !show?.length), before: r.talk.turns.at(-1) });
   const basis = basisOf(r, cards, say);
   const links = linksOf(say, r);
   const asks = by === 'ai' ? fresh(next, r) : next ?? [];
@@ -392,9 +396,12 @@ const waits = (r: Round) => r.ran.some((x) => x.made.card?.is === 'done' && !!x.
 function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   const { talk } = r;
   const picked = pickedCard(r, final);
-  const chosen = final.show.flatMap((id) => talk.cards.get(id) ?? []);
+  const named = final.show.flatMap((id) => talk.cards.get(id) ?? []);
+  // They asked to see it a certain way, so that stays even when the model names no picture.
+  const wished = named.length || !r.wish?.look ? undefined : r.ran.find((x) => x.made.card?.is === 'look' && !x.made.failed && x.made.card.look === r.wish!.look)?.made.card;
+  const chosen = wished ? [wished] : named;
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
-  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked);
+  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!wished || (!!final.draw && final.draw.as !== 'none'));
   const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...drawn]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
@@ -403,7 +410,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   }
   const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
-  return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true) };
+  return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final) };
 }
 /** His sentence was no good twice. The pictures he chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {
@@ -587,8 +594,17 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (goesAhead(words, talk.last)) return finish(r, turnOf(r, { say: cantCopy[lang].oncePaid, next: [cantCopy[lang].bought], cards: [], by: 'phone' }));
   const previous = talk.turns.at(-1);
   const tap = previous?.from === 'agent' && previous.next?.[0] === heard && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
+  // The same money again, shown another way. The phone has all of it, so nobody is asked.
+  const redo = again ? undefined : shownAgain(heard, previous, l, at);
+  if (redo?.look) {
+    r.wish = redo;
+    await r.phone(phoneReads({ looks: [redo.look] }, ''));
+    if (signal.aborted) return stopped(r);
+    return finish(r, ownTurn(r, false));
+  }
   const calendar = weekdayLook(words, l, at, lang);
-  const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? againstThat(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
+  r.wish = tap || deciding ? undefined : wishIn(heard, talk.turns.at(-1), l, at);
+  const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? r.wish?.look ?? againstThat(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   // "Are you sure, 500?" asks. Nothing in it was paid.
   const doubt = /^\s*(?:are|is|do|does|was|were|will|would)\b/i.test(words) && !saysPaid(words) && reading.screen.looks.some((x) => x.as === 'route' && x.route.kind === 'log');
@@ -604,8 +620,10 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const year = keptInYear(words, before, lang);
   const emi = onEmi(words, talk.last);
   const onIt = emi ? factRead(emi, l, at, lang) : undefined;
+  // They said how to show it, so what it is about was read for sure.
+  const shown = r.wish?.left ? [mostLeft()] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
-  const surely = again ?? (top ? [top] : undefined) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
+  const surely = again ?? shown ?? (top ? [top] : undefined) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   if (!plain && loan === 'ask') return finish(r, turnOf(r, { say: agentCopy[lang].emi.ask, next: [agentCopy[lang].emi.like], cards: [], by: 'phone' }));
