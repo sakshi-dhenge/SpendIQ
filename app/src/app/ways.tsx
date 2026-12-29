@@ -1,6 +1,5 @@
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
 import { insightsOf } from '../brain/insights/index.ts';
 import { waysOf, waysTotal, wayKey, type Way } from '../brain/ways.ts';
 import { rupees } from '../core/format.ts';
@@ -16,7 +15,7 @@ import { categoryWords } from '../i18n/words.ts';
 import { useDid, world } from '../state/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { useNow, useStore } from '../state/store.ts';
-import { Chip, COLUMN, OnPage, Panel, Section, T } from '../ui/kit.tsx';
+import { COLUMN, OnPage, Panel, Section, T } from '../ui/kit.tsx';
 import type { IconName } from '../ui/Icon.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -99,10 +98,8 @@ function Then({ w, now, first, open, onOpen }: One & { first: boolean; open: boo
     </Row>
   );
 }
-/** Small ones under a row, the likely answer first. */
-const Chips = ({ choices }: { choices: Choice[] }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[...choices].reverse().map((x) => <Chip key={x.label} {...x} />)}</View>;
-const HabitAnswers = ({ w, now }: { w: Way; now: Date }) => <Chips choices={useAnswers(w, now)} />;
+const HabitAnswers = ({ w, now }: { w: Way; now: Date }) => <ChoicePair choices={useAnswers(w, now)} />;
 function PlanAnswers({ w }: { w: Way }) {
   const { steps, choices } = useRenewal(w.charge!, false);
-  return <>{steps ? <T color={c.sub}>{steps.body}</T> : null}<Chips choices={choices} /></>;
+  return <>{steps ? <T color={c.sub}>{steps.body}</T> : null}<ChoicePair choices={choices} /></>;
 }

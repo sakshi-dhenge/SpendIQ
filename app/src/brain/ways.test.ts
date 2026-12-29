@@ -19,9 +19,9 @@ test('what leaves tomorrow comes first, then what keeps most, and the sum is the
   assert.equal(waysTotal(ways), 3239);
   assert.deepEqual(ways.map((w) => wayWords(w, 'en-IN')), [
     { title: 'Stop Video streaming', why: 'Renews tomorrow. Only if you no longer use it.' },
-    { title: 'One fewer food order a week', why: '10 in December, ₹2,731. About ₹176 was platform fees.' },
-    { title: 'One fewer online order a month', why: '3 in December, about ₹899 each' },
-    { title: 'One fewer meal out a week', why: '10 in December, about ₹170 each' },
+    { title: 'One fewer food order a week', why: '10 in December, usually about ₹260' },
+    { title: 'One fewer online order a month', why: '3 in December, usually about ₹900' },
+    { title: 'One fewer meal out a week', why: '10 in December, usually about ₹170' },
     { title: 'Metro for two cab rides', why: '5 in December, about ₹220 each. Metro is about ₹60.' },
   ]);
 });
@@ -31,6 +31,13 @@ test('the right card takes the place of the metro, and is told where it counts',
   assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['habit', 1040], ['habit', 900], ['habit', 680], ['card', 310]]);
   assert.deepEqual(wayWords(ways[4], 'en-IN'), { title: 'Use SBI Cashback online', why: '₹6,251 went another way in December.' });
   for (const lang of ['hi-IN', 'mr-IN'] as const) assert.doesNotMatch(Object.values(wayWords(ways[4], lang)).join(), /undefined|NaN/);
+});
+
+test('the usual amount beside a habit, times how many fewer, is what it keeps', () => {
+  for (const w of waysOf(l, NOW).filter((x) => x.kind === 'habit')) {
+    const [, each] = /about ₹([\d,]+)$/.exec(wayWords(w, 'en-IN').why)!;
+    assert.equal(Number(each.replace(',', '')) * w.fewer!, w.saves, w.id);
+  }
 });
 
 test('put aside is gone till the month ends, and silenced stays gone', () => {

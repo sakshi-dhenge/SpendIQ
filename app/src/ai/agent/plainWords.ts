@@ -3,7 +3,6 @@ import { askedLang } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { meaningCopy, type Word } from '../../i18n/meanings.ts';
-import { shoppingCopy } from '../../i18n/shopping.ts';
 import { borrowed, leftIt, notMine } from '../../services/paid.ts';
 import { saidPrices } from '../../services/parse.ts';
 
@@ -132,7 +131,7 @@ export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lan
   if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${alone ? say.model : say.modelOwn}` : say.maker };
   if (LANGUAGES.test(t) && !askedLang(t)) return { say: say.languages };
   if (!ABOUT_MONEY.test(t) && ON_OPENING.test(t)) return { say: say.onOpening };
-  if (!amount && !MONEY.test(t) && !ABOUT_MONEY.test(t) && AT_HOME.test(t)) return { say: say.atHome, next: [shoppingCopy[lang].idea] };
+  if (!amount && !MONEY.test(t) && !ABOUT_MONEY.test(t) && AT_HOME.test(t)) return { say: say.atHome };
   if (!amount && WHY_THIS.test(t)) return { say: say.why };
   if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
   if (!amount && LOST.test(t)) return { say: say.lost };

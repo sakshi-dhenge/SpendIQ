@@ -26,8 +26,8 @@ export type JobsCopy = {
     /** What it is for, in one line. The You tab says it too. */
     does: string;
     none: string;
-    /** Two things to say first, each one tap. The basket's sentence is `idea` in `shopping.ts`. */
-    start: { basket: string; watch: string; watchNote: string };
+    /** Something to say first, in one tap. */
+    start: { watch: string; watchNote: string };
     at: (cost: string, shop: string, plusFees: boolean, checked: string) => string;
     checked: (hours: number) => string;
     unchecked: string;
@@ -55,7 +55,7 @@ const en: JobsCopy = {
     title: 'Shopping helper',
     does: 'I compare shops and watch prices for you',
     none: 'Nothing on your list yet',
-    start: { basket: 'Every shop I can check, with delivery counted', watch: 'Tell me when running shoes are under 2,000', watchNote: 'I keep checking, and tell you once' },
+    start: { watch: 'Tell me when running shoes are under 2,000', watchNote: 'I keep checking, and tell you once' },
     at: (n, shop, plus, checked) => `${n} at ${shop}${plus ? ' before delivery' : ''}, ${checked}`,
     checked: (h) => (h < 1 ? 'just now' : h < 24 ? `${count(h, 'hour')} ago` : `${count(Math.floor(h / 24), 'day')} ago`),
     unchecked: 'No price found yet',
@@ -92,7 +92,7 @@ const hi: JobsCopy = {
     title: 'ख़रीदारी में मदद',
     does: 'दुकानों के दाम मिलाती हूँ और दाम पर नज़र रखती हूँ',
     none: 'लिस्ट में अभी कुछ नहीं',
-    start: { basket: 'हर दुकान, डिलीवरी जोड़कर', watch: 'जब रनिंग जूते 2,000 से कम हों तब बताना', watchNote: 'दाम देखती रहूँगी, और एक बार बताऊँगी' },
+    start: { watch: 'जब रनिंग जूते 2,000 से कम हों तब बताना', watchNote: 'दाम देखती रहूँगी, और एक बार बताऊँगी' },
     at: (n, shop, plus, checked) => `${shop} पर ${n}${plus ? ', डिलीवरी अलग' : ''}, ${checked} देखा`,
     checked: (h) => (h < 1 ? 'अभी' : h < 24 ? `${h} ${h === 1 ? 'घंटा' : 'घंटे'} पहले` : `${Math.floor(h / 24)} दिन पहले`),
     unchecked: 'अभी कोई दाम नहीं मिला',
@@ -129,7 +129,7 @@ const mrCopy: JobsCopy = {
     title: 'खरेदीत मदत',
     does: 'दुकानांच्या किमती बघते आणि किमतीवर लक्ष ठेवते',
     none: 'यादीत सध्या काही नाही',
-    start: { basket: 'प्रत्येक दुकान, डिलिव्हरी धरून', watch: 'रनिंग शूज 2,000 पेक्षा कमी झाले की मला सांग', watchNote: 'किंमत बघत राहीन, आणि एकदाच सांगेन' },
+    start: { watch: 'रनिंग शूज 2,000 पेक्षा कमी झाले की मला सांग', watchNote: 'किंमत बघत राहीन, आणि एकदाच सांगेन' },
     at: (n, shop, plus, checked) => `${mr(shop, 'वर')} ${n}${plus ? ', डिलिव्हरी वेगळी' : ''}, ${checked} पाहिलं`,
     checked: (h) => (h < 1 ? 'आत्ताच' : h < 24 ? `${h} ${h === 1 ? 'तासापूर्वी' : 'तासांपूर्वी'}` : `${Math.floor(h / 24)} ${h < 48 ? 'दिवसापूर्वी' : 'दिवसांपूर्वी'}`),
     unchecked: 'अजून किंमत सापडली नाही',

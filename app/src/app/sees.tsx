@@ -46,14 +46,10 @@ export default function Sees() {
   const names = budgets.map((b) => categoryWords(lang, s.categories.find((x) => x.id === b.id)!).name);
   return (
     <Screen title={say.title} back>
-      <OnPage style={{ gap: 4, paddingBottom: 8 }}>
-        <T size="title" w="s" accessibilityRole="header">{say.head}</T>
-        <T w="m">{say.aloud(ai)}</T>
-        <T color={c.onSky}>{say.sub(ai)}</T>
-      </OnPage>
       <Panel>
         <Row first icon="shield" title={say.use(ai).title} note={!can ? say.none : on ? say.use(ai).note : say.off} label={say.use(ai).title} on={can ? on : undefined} onPress={can ? () => { feedback('tick'); (on ? notNow : turnOn)(); } : undefined} />
       </Panel>
+      <OnPage><T color={c.onSky}>{say.one}</T></OnPage>
       {sent ? (
         <Section label={say.goes}>
           {list('budgets', say.budgets, names.join(', '), budgets.map((b, i) => say.budget(names[i], b.spent, b.limit)), true)}

@@ -52,7 +52,7 @@ export type LookColours = { page: string; ink: string; track: string; /** The pa
 
 export type Look = {
   id: string;
-  /** Whether chance may pick it. Without this it opens only when asked for by name. */
+  /** Whether a month may get it. Without this it opens only when asked for by name. */
   drawn: boolean;
   colours: LookColours;
   /** The colours of one page, where they aren't the same on all. The pager takes those of the page in front. */
@@ -75,7 +75,13 @@ export function toldBy(look: Pick<Look, 'tells'>, recap: Recap): Recap {
   return { ...recap, pages: recap.pages.filter((p, i, all) => !i || i === all.length - 1 || (look.tells?.(p, recap) ?? true)) };
 }
 
-/** What chance picks from. A look that isn't drawn stands in only until there is another. */
+/** The look of a month comes from whose it is and which month, so it is the same in every browser and on every visit. The next month always has another one. */
+export function lookOf(who: string, month: Date, among: string[]): string {
+  const starts = [...who].reduce((n, x) => (n * 31 + x.codePointAt(0)!) % 9973, 0);
+  return among[(starts + month.getFullYear() * 12 + month.getMonth()) % among.length];
+}
+
+/** What a month's look is picked from. A look that isn't drawn stands in only until there is another. */
 export function drawable(looks: Pick<Look, 'id' | 'drawn'>[]): string[] {
   const own = looks.filter((x) => x.drawn);
   return (own.length ? own : looks).map((x) => x.id);

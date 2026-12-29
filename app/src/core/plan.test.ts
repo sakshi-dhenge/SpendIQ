@@ -41,8 +41,7 @@ test('making room moves the least that keeps the rest of the month as it was, an
 
 test('something that fits needs no change, and what falls in January is paid by January', () => {
   const january = say('Can I afford a 1200 dinner on Saturday?');
-  assert.deepEqual([january.headline, january.plan!.verdict, january.plan!.steps.length], ['Yes, it fits.', 'fits', 1]);
-  assert.equal(january.text, 'That leaves ₹4,800 for food in January.');
+  assert.deepEqual([january.headline, january.text, january.plan!.verdict, january.plan!.steps.length], ['Yes, with ₹4,800 left for food after it in January.', '', 'fits', 1]);
   assert.equal(say('Can I afford a 100 snack tomorrow?').plan!.verdict, 'fits');
 });
 
@@ -203,11 +202,16 @@ test('the answer to a payment counts it and names its budget, in all three langu
   assert.match(told('auto ला 60 दिले', 'mr-IN').a.text, /^या महिन्यात प्रवासासाठी ₹740 बाकी आहेत\.$/);
 });
 
-test('all that Shopping has can go on one thing, and an everyday budget says why it borrows', () => {
+test('other budgets are asked only when its own can’t pay, and an everyday budget says why it borrows', () => {
   assert.deepEqual(say('Can I buy headphones for 1500?').plan!.steps.map(brief), ['1500 on 2026-12-26']);
-  assert.equal(say('Can I buy headphones for 1500?').headline, 'Yes, it fits.');
-  const dinner = say('Can I afford a 500 dinner tonight?').plan!;
-  assert.equal(stepLine(dinner.steps[0], seedCategories, 'en-IN').note, '₹1,290 stays there, and food still has enough for the rest of the month');
+  assert.equal(say('Can I buy headphones for 1500?').headline, 'Yes, with ₹150 left for shopping after it.');
+  // Food has ₹840.
+  const dinner = say('Can I afford a 500 dinner tonight?');
+  assert.deepEqual([dinner.headline, dinner.text, dinner.plan!.steps.map(brief)], ['Yes, with ₹340 left for food after it.', '', ['500 on 2026-12-26']]);
+  assert.equal(say('Can I afford a 840 dinner tonight?').headline, 'Yes, and it uses up your food budget for this month.');
+  const more = say('Can I afford a 841 dinner tonight?').plan!;
+  assert.deepEqual([more.verdict, more.steps[0].do], ['room', 'move']);
+  assert.match(stepLine(more.steps[0], seedCategories, 'en-IN').note!, /food still has enough for the rest of the month$/);
 });
 
 test('a budget with room is no yes while the bank’s money is needed for something else', () => {
@@ -224,6 +228,6 @@ test('a budget with room is no yes while the bank’s money is needed for someth
   assert.equal(said(1500, [bank(3000)]).headline, 'What’s on your card comes first.');
   assert.equal(said(1500, [bank(3700)]).headline, 'What leaves this month comes first.');
   // Enough for both, no balance, an old one, or a day in the next month: as before.
-  for (const told of [[bank(40_000), bill], [], [bank(100, '2026-12-01T09:00:00')]]) assert.equal(said(1500, told).headline, 'Yes, it fits.');
+  for (const told of [[bank(40_000), bill], [], [bank(100, '2026-12-01T09:00:00')]]) assert.equal(said(1500, told).headline, 'Yes, with ₹150 left for shopping after it.');
   assert.equal(said(1500, [bank(5990), bill], 'en-IN', '2027-01-02').plan!.verdict, 'fits');
 });

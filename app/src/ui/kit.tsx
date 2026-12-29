@@ -44,7 +44,9 @@ export const COLUMN = { fontVariant: ['tabular-nums' as const] };
 export type Words = { text: string; bold?: boolean; onPress?: () => void };
 export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; /** A sentence in pieces, in place of children. */ words?: Words[]; style?: StyleProp<TextStyle> };
 /** A number and its unit stay on one line: "8 pm", "17 February". */
-const tied = (x: ReactNode) => (typeof x === 'string' ? x.replace(/(\d) (?=[ap]m\b|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/g, '$1\u00a0') : x);
+const tied = (x: ReactNode) => (typeof x === 'string' ? together(x.replace(/(\d) (?=[ap]m\b|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/g, '$1\u00a0')) : x);
+/** The last words stay together too, two at least and more when they are short, so no line ends in one word alone. */
+const together = (x: string) => x.replace(/^(.*\S) (?=(\S+) (\S+)$)/s, (all, start: string, a: string, b: string) => (a.length + b.length < 7 ? `${start}\u00a0` : all)).replace(/ (\S+)$/, '\u00a0$1');
 
 export function T({ size = 'body', w = 'r', color = c.ink, words, style, children: said, ...rest }: TProps) {
   const children = tied(said);

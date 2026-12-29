@@ -22,7 +22,7 @@ const en = {
     renews: (name: string) => `${name} renews`, every: { week: 'Every week', month: 'Every month', quarter: 'Every three months', year: 'Once a year' } as Record<Every, string>,
     goal: (saved: number, early: number) => `${early > 0 ? count(early, 'day') + ' early' : 'On track'}, ${rupees(saved)} saved`,
     goalWaits: 'Can wait till this month has room',
-    skipped: (n: number, days: number) => `${count(days, 'day')} sooner, because you skipped ${count(n, 'thing')}`,
+    skipped: (n: number, days: number) => `${count(days, 'day')} sooner, because of ${count(n, 'skip')}`,
   },
   /** On the small button of the one thing that matters. Anything else uses its own words when they are short. */
   pill: { debit: 'Go to cancel', how: 'How to stop', learn: 'Add it', reached: 'Choose', move: (n: number) => `Move ${rupees(n)}`, put: (n: number) => `Add ${rupees(n)}`, yes: 'Same' },
@@ -48,7 +48,7 @@ export type HomeCopy = typeof en;
 
 const hi: HomeCopy = {
   parts: { morning: 'सुबह', day: 'दोपहर', evening: 'शाम', night: 'रात' },
-  low: (w) => `${listed(w.map((x) => x.inline), 'और')} में कम बाकी है`,
+  low: (w) => `${listed(w.map((x) => x.owner), 'और')} में कम बाकी है`,
   todo: 'करने को', know: 'काम की बात',
   calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता दूँगी।' },
   more: (n) => `${n} और दिखाएँ`, less: 'कम दिखाएँ',

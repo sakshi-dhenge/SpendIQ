@@ -18,7 +18,6 @@ export const inMonth = (iso: string, now: Date) => {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
 };
 
-
 export type BudgetTone = 'ok' | 'low' | 'over';
 export type BudgetState = {
   limit: number;
@@ -32,7 +31,7 @@ export type BudgetState = {
   planned?: number;
 };
 
-const toneOf = (left: number, limit: number): BudgetTone =>
+export const toneOf = (left: number, limit: number): BudgetTone =>
   left < 0 ? 'over' : limit > 0 && left / limit < 0.2 ? 'low' : 'ok';
 
 export function budgetState(limit: number, spent: number, now: Date, reservedDays = 0): BudgetState {
@@ -158,9 +157,6 @@ export function cumulative(cats: Category[], spends: Spend[], now: Date): number
   return byDay.map((n) => (run += n));
 }
 
-export const hoursOfWork = (amount: number, p: Pick<Profile, 'monthlyPay' | 'monthlyHours'>) =>
-  p.monthlyPay > 0 ? amount / (p.monthlyPay / p.monthlyHours) : 0;
-
 /** The store's goal before they choose one, and after they remove it. */
 export const NO_GOAL: Omit<Goal, 'startedOn'> = { name: '', target: 0, planDays: 0, picture: undefined };
 /** False until there is an amount and a date to work towards. */
@@ -234,7 +230,6 @@ export type Verdict = {
   after: { left: number; perDay: number; overBy: number; tone: BudgetTone };
   /** Within today's share: buying it doesn't lower what is left for each coming day. */
   fits: boolean;
-  hours: number;
   /** Whole days, the same as the goal's own "days to go" would drop by. */
   daysCloser: number;
   /** Skipping it would pay for all that the goal still needs. */
@@ -271,7 +266,6 @@ export function weigh(
     keeps,
     after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
     fits: amount <= today.left,
-    hours: hoursOfWork(amount, profile),
     daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - daysFor(saving.left - keeps, goal),
     completesGoal: saving.left > 0 && keeps >= saving.left,
     rentDays: profile.rent ? amount / (profile.rent / 30) : undefined,

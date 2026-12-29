@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_BUDGETS, appOn, appsToShow, budgetOn, switchApp, switchBudget } from '../core/apps.ts';
 import { firstBudgets } from '../core/budgets.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
-import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
+import { monthlyPlan, dayKey, goalState, hasGoal } from '../core/money.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
 import { useAlerts } from '../features/start/useAlerts.ts';
@@ -132,27 +132,17 @@ function Pay() {
   const s = useStore();
   const t = useCopy().copy.setup.pay;
   // Half-typed numbers stay here until Save, so leaving midway can't save a zero.
-  const [d, setD] = useState({ pay: s.profile.monthlyPay, hours: s.profile.monthlyHours, rent: s.profile.rent ?? 0 });
-  const hour = d.hours ? Math.round(d.pay / d.hours) : 0;
+  const [d, setD] = useState({ pay: s.profile.monthlyPay, rent: s.profile.rent ?? 0 });
   const keep = () => {
     // Someone who skipped this at the start has only the default budgets. Their first salary is what makes a plan.
     const first = !s.profile.monthlyPay && !s.spends.length;
-    s.setProfile({ monthlyPay: d.pay, monthlyHours: d.hours, rent: d.rent || undefined });
+    s.setProfile({ monthlyPay: d.pay, rent: d.rent || undefined });
     if (first) for (const k of firstBudgets(s.categories, [], { pay: d.pay, bills: d.rent, goal: Math.min(s.goal.target, monthlyPlan(s.goal)) }, now())) s.saveCategory(k);
   };
   return (
-    <Page title={t.title} note={t.note} save={{ blocked: !d.pay || !d.hours, keep }}>
+    <Page title={t.title} note={t.note} save={{ blocked: !d.pay, keep }}>
       <Field label={t.pay} value={d.pay} onChange={(pay) => setD((x) => ({ ...x, pay }))} hint={t.payHint} />
-      <Field label={t.hours} value={d.hours} onChange={(n) => setD((x) => ({ ...x, hours: Math.min(n, 744) }))} unit={t.hoursUnit} rupee={false} />
       <Field label={t.rent} value={d.rent} onChange={(rent) => setD((x) => ({ ...x, rent }))} hint={t.rentHint} />
-      {/* What the numbers are for, said with their own numbers. */}
-      {hour ? (
-        <Card style={{ gap: 4 }}>
-          <T size="small" color={c.sub}>{t.hourIs(hour)}</T>
-          <T size="h1" w="s">{t.costs(oneDecimal(hoursOfWork(500, { monthlyPay: d.pay, monthlyHours: d.hours })))}</T>
-          <T size="small" color={c.sub}>{t.promise}</T>
-        </Card>
-      ) : null}
     </Page>
   );
 }

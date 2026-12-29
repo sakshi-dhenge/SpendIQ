@@ -28,6 +28,8 @@ test('a weekday is named only when it has come three times and clearly costs mor
   const days = Array.from({ length: 26 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
   const saturday = (d: string) => new Date(`${d}T10:00:00`).getDay() === 6;
   assert.deepEqual(costlyDay(days.map((d) => paid(saturday(d) ? 1200 : 400, d)), NOW), { day: 6, each: 1200 });
+  // The rent of a Thursday makes that the costliest one, so Saturday can't be called it.
+  assert.equal(costlyDay([...days.map((d) => paid(saturday(d) ? 1200 : 400, d)), paid(9000, '2026-12-03')], NOW), undefined);
   assert.equal(costlyDay(days.map((d) => paid(saturday(d) ? 500 : 400, d)), NOW), undefined);
   assert.equal(costlyDay([paid(9000, '2026-12-05')], new Date('2026-12-08T10:00:00')), undefined);
 });

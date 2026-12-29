@@ -34,7 +34,7 @@ export type MonthPlan = {
 
 export type Plan = {
   want: Want;
-  /** `fits` needs no change, `room` does. `tight` leaves less for the rest of the month. `waits` fits next month, `never` is more than a whole month, and `first` is for the bank: something else needs its money. */
+  /** `fits` its own budget, and `room` needs a change. `tight` leaves that budget nothing for the rest of the month. `waits` fits next month, `never` is more than a whole month, and `first` is for the bank: something else needs its money. */
   verdict: 'fits' | 'room' | 'tight' | 'waits' | 'never' | 'first';
   /** Only with `first`. */
   first?: First;
@@ -102,11 +102,12 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
   // A budget is only a plan. Without the money in the bank there is nothing to move between budgets.
   const first = comesFirst(amount, w, now);
   if (first) return { want, verdict: 'first', first, steps: [], left: 0, short: 0, later };
+  // What a budget can pay for itself asks nothing of the others. What it leaves is said, and is theirs to weigh.
+  if (left >= 0) return { want, verdict: 'fits', steps: [aside], left, short: 0, later };
 
   // Food and travel are needed on every day that is left. Shopping is bought now and then, so all it has can go on one thing.
   const others = own.icon === 'shopping' ? 0 : before.perDay * days;
-  const short = Math.max(0, others - left);
-  if (!short) return { want, verdict: 'fits', steps: [aside], left, short: 0, later };
+  const short = others - left;
 
   // The fewest lenders that can cover it, the fullest first.
   const lenders = w.categories
@@ -139,7 +140,6 @@ export function makeRoom(want: Want, w: World, now: Date): Plan {
   };
   const lent = borrow(short);
   if (lent) return { want, verdict: 'room', left: left + short, short: 0, later, steps: changes(lent, others > 0 || undefined) };
-  if (left >= 0) return { want, verdict: 'tight', steps: [aside], left, short: 0, later };
   // The thing itself can still be paid for, and then its budget has nothing left for the rest of the month.
   const bare = borrow(-left);
   if (bare) return { want, verdict: 'tight', steps: changes(bare), left: 0, short: 0, later };

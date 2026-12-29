@@ -35,7 +35,15 @@ function afterPayday(spends: Spend[], payday: number | 'last' | undefined, now: 
   return { key: 'habit', subject: 'after_payday', value: { amount: sum(week), share }, events: week.length, outOf: cycle.length, sure: sureFrom(week.length, cycle.length - week.length) };
 }
 
-/** Everything the phone can work out from the person's own payments and answers. */
+/** The part of the payments, or of the money, each habit would have in a month like anybody's: one week of the month, two days of seven, dinner as half of what food costs. */
+const USUAL: Record<string, number | undefined> = { late_orders: 0.5, weekend_shopper: 2 / 7, after_payday: 7 / 30, small_spends: 0.5 };
+/** How far a habit is from what is usual, up to 1 for always. What they skip and what they said is worth it are few answers, so those come after. */
+function apart(n: Noticed): number {
+  const usual = n.key === 'habit' ? USUAL[n.subject] : undefined;
+  return usual === undefined || n.key !== 'habit' ? -1 : ((n.value.share ?? n.events / (n.outOf ?? n.events)) - usual) / (1 - usual);
+}
+
+/** Everything the phone can work out from the person's own payments and answers, what sets them apart most first. */
 export function noticedFrom({ spends, skips, categories, verdicts, payday }: Seen, now: Date): Noticed[] {
   const within = <T extends { at: string }>(xs: T[], days: number) =>
     xs.filter((x) => new Date(x.at) <= now && now.getTime() - new Date(x.at).getTime() <= days * DAY);
@@ -74,7 +82,7 @@ export function noticedFrom({ spends, skips, categories, verdicts, payday }: See
     if (vs.length < 3 || agree / vs.length < 0.75) continue;
     out.push({ key: 'worth', subject, value: yes === agree ? 'yes' : 'no', events: agree, outOf: vs.length, sure: sureFrom(agree, vs.length - agree) });
   }
-  return out;
+  return out.sort((a, b) => apart(b) - apart(a));
 }
 
 /** The payments a habit was counted from, newest first, for showing under it. */

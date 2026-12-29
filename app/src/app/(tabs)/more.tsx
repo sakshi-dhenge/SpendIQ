@@ -39,7 +39,6 @@ export default function More() {
   const know = knowCopy[lang];
   const t = useNow();
   const facts = current(useAbout((x) => x.book), t);
-  const paid = facts.some((f) => f.key === 'payday');
   const noticed = facts.find((f) => f.from === 'noticed');
   const choices = useRepeatChoices((x) => x.choices);
   const jobs = useJobs();
@@ -72,8 +71,7 @@ export default function More() {
       <Panel>
         <Row
           first icon="user" onPress={go('/about')}
-          title={<T size="big" w="s">{know.title}</T>}
-          note={<T size="small" color={c.sub} numberOfLines={2}>{noticed ? factLine(noticed, lang, s.categories) : know.count(facts.length)}</T>} />
+          title={know.title} note={noticed ? factLine(noticed, lang, s.categories) : know.count(facts.length)} />
       </Panel>
 
       <Section label={p.month}>
@@ -85,9 +83,9 @@ export default function More() {
       <Section label={p.how}>
         <Row first icon="language" title={say.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} onPress={go('/language')} />
         <Row icon="image" title={say.look.title} below={<Segments options={[['auto', say.look.auto], ['light', say.look.light], ['dark', say.look.dark]]} value={s.profile.look ?? 'auto'} onPick={(id) => s.setProfile({ look: id === 'auto' ? undefined : id })} />} />
-        <Row icon="cash" title={paid ? p.pay.title : p.income} note={p.pay.note} onPress={go('/setup?step=2')} />
+        <Row icon="cash" title={copy.setup.pay.title} note={copy.setup.pay.note} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
-        <Row icon="phone" {...say.permissions} note={alerts.on === false ? copy.setup.apps.off : say.permissions.note} onPress={go('/setup?step=5')} />
+        <Row icon="phone" title={copy.setup.apps.title} note={alerts.on === false ? copy.setup.apps.off : say.permissions} onPress={go('/setup?step=5')} />
         <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
         {pause ? <Row icon="clock" title={pause.title} note={pause.note} label={pause.title} on={pause.on} onPress={pause.toggle} /> : null}

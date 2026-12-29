@@ -102,7 +102,6 @@ export const seedGoal: Goal = { name: 'Goa trip', target: 22500, startedOn: '202
 export const seedProfile: Profile = {
   lang: 'en-IN',
   monthlyPay: 40000,
-  monthlyHours: 176,
 };
 
 /** Five looks at one app in the sample's last week. Two of them ended in an order. */

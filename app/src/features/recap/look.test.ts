@@ -8,41 +8,27 @@ const PHONE: Record<string, string> = {
   '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
 };
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
-const { now, useStore } = await import('./store.ts');
-const { useRecapLooks } = await import('./recap.ts');
-const { drawable, toldBy } = await import('../features/recap/look.ts');
-const { recapOf } = await import('../brain/recap/index.ts');
-const { world } = await import('./did.ts');
-while (![useStore, useRecapLooks].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
+const { now, useStore } = await import('../../state/store.ts');
+const { drawable, lookOf, toldBy } = await import('./look.ts');
+const { recapOf } = await import('../../brain/recap/index.ts');
+const { world } = await import('../../state/did.ts');
+while (!useStore.persist.hasHydrated()) await new Promise((r) => setTimeout(r, 1));
 
-const looks = () => useRecapLooks.getState();
 beforeEach(() => {
   useStore.getState().leaveDemo();
   useStore.getState().finishSetup(true);
-  useRecapLooks.setState({ looks: {} });
 });
 
-test('a look is drawn once for each month or week, and stays', () => {
-  const among = ['a', 'b', 'c'];
-  const first = looks().draw('month:2026-12', among);
-  for (let n = 0; n < 40; n++) assert.equal(looks().draw('month:2026-12', among), first);
-  const seen = new Set(Array.from({ length: 200 }, (_, n) => looks().draw(`week:${n}`, among)));
-  assert.deepEqual([...seen].sort(), among);
+test('the look of a month comes from the person and the month alone', () => {
+  const among = ['paper', 'story', 'magazine'];
+  const autumn = (who: string) => [9, 10, 11].map((m) => lookOf(who, new Date(2026, m, 28), among));
+  // Written down, because every other browser has to arrive at the same ones.
+  assert.deepEqual(['sample', 'student', 'emis', 'family'].map((who) => autumn(who)[2]), ['story', 'magazine', 'paper', 'paper']);
+  assert.equal(lookOf('sample', new Date(2026, 11, 1), among), lookOf('sample', new Date(2026, 11, 26, 23), among));
+  for (const who of ['sample', 'mine']) assert.deepEqual(autumn(who).sort(), [...among].sort(), who);
 });
 
-test('a look that is gone after an update is drawn again', () => {
-  useRecapLooks.setState({ looks: { 'month:2026-12': 'old' } });
-  assert.equal(looks().draw('month:2026-12', ['new']), 'new');
-  assert.equal(looks().looks['month:2026-12'], 'new');
-});
-
-test('starting the sample month again forgets its looks', () => {
-  looks().draw('month:2026-12', ['a']);
-  useStore.getState().resetDemo();
-  assert.deepEqual(looks().looks, {});
-});
-
-test('chance never picks the plain look once there is another', () => {
+test('no month gets the plain look once there is another', () => {
   assert.deepEqual(drawable([{ id: 'plain', drawn: false }]), ['plain']);
   assert.deepEqual(drawable([{ id: 'plain', drawn: false }, { id: 'paper', drawn: true }, { id: 'poster', drawn: true }]), ['paper', 'poster']);
 });
