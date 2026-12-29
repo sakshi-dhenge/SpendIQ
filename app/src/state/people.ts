@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { categoryState } from '../core/money.ts';
 import { showMonth } from '../features/month.ts';
 import { visitSample } from '../features/start/visit.ts';
 import { useStoryWords } from '../features/story/words.ts';
@@ -19,7 +20,7 @@ import { usePlaces } from './places.ts';
 import { useQuestion } from './question.ts';
 import { useRepeatChoices } from './repeats.ts';
 import { KEPT } from './room.ts';
-import { sampleRestarted, useStore } from './store.ts';
+import { now, sampleRestarted, useStore } from './store.ts';
 import { useTells } from './tells.ts';
 import { useVisits } from './visits.ts';
 
@@ -30,10 +31,14 @@ type Person = {
   of?: string;
   /** The mark of the month on its first day. Not set for one that was opened before there were marks. */
   first?: string;
+  /** What is left for food in the months put aside that were changed, because what is said of a person is about their month before that. */
+  left: Partial<Record<PersonId, Left>>;
 };
+/** `name` is the budget's. Null in a month without that budget. */
+export type Left = { amount: number; name: string } | null;
 export const usePerson = create<Person>()(
-  persist((): Person => ({ id: 'sample', met: false, turn: 0 }), {
-    name: 'spendiq-person', storage: createJSONStorage(() => AsyncStorage), partialize: ({ id, met, of, first }) => ({ id, met, of, first }),
+  persist((): Person => ({ id: 'sample', met: false, turn: 0, left: {} }), {
+    name: 'spendiq-person', storage: createJSONStorage(() => AsyncStorage), partialize: ({ id, met, of, first, left }) => ({ id, met, of, first, left }),
   }),
 );
 
@@ -67,6 +72,14 @@ function stands(): string {
     useJobs.getState().watches.map((w) => [w.id, w.limit]), useRepeatChoices.getState().choices, useCards.getState().picked, ...(otherGoals.length ? [otherGoals] : []),
   ]));
 }
+
+/** What the food budget of the month that is open still has. */
+export function foodLeft(): Left {
+  const { categories, spends } = useStore.getState();
+  const food = categories.find((k) => k.id === 'food');
+  return food ? { amount: categoryState(food, spends, now()).left, name: food.name } : null;
+}
+const without = (left: Person['left'], id: PersonId) => { const { [id]: _, ...rest } = left; return rest; };
 
 /** Whether they did anything in the month that is open. */
 export function useChanged(): boolean {
@@ -110,6 +123,8 @@ export async function putAside() {
   const id = personNow();
   const { of, first } = usePerson.getState();
   if (!id || !of) return;
+  const left = stands() !== first ? foodLeft() : undefined;
+  usePerson.setState((s) => ({ left: left === undefined ? without(s.left, id) : { ...s.left, [id]: left } }));
   const stores: Bytes = {};
   for (const s of STORES) { const bytes = await AsyncStorage.getItem(nameOf(s)); if (bytes) stores[nameOf(s)] = bytes; }
   await AsyncStorage.setItem(KEPT + id, JSON.stringify({ of, first, stores } satisfies Aside));
@@ -185,7 +200,7 @@ async function open(id: PersonId, afresh: boolean, mine: number): Promise<boolea
   await AsyncStorage.removeItem(KEPT + id);
   useStore.getState().setProfile({ lang, look });
   useAI.setState({ on, asked: answered });
-  usePerson.setState((s) => ({ id, of, first: back ? was.first : stands(), turn: s.turn + 1 }));
+  usePerson.setState((s) => ({ id, of, first: back ? was.first : stands(), turn: s.turn + 1, left: without(s.left, id) }));
   home();
   return true;
 }
