@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { StoryPage } from '../../../brain/recap/index.ts';
 import { rupees } from '../../../core/format.ts';
 import type { Lang } from '../../../core/types.ts';
+import { itemWords } from '../../../i18n/items.ts';
 import { paperCopy } from '../../../i18n/recap/paper.ts';
 import { chartOf, FOOT } from './chart.ts';
 import { widthOf } from './fit.ts';
@@ -57,7 +58,7 @@ function Lines({ page, out, months, lang, w, h }: Props & { w: number; h: number
       {x.isCut ? <Animated.View style={[all, name]}><Svg width={w} height={h}><Path d={`M${x.x - 8} ${middle + 3}l16 -6`} stroke={PAPER} strokeWidth={9} /><Path d={`M${x.x - 8} ${middle - 2}l16 -6M${x.x - 8} ${middle + 8}l16 -6`} stroke={RED} strokeWidth={2} /></Svg></Animated.View> : null}
       <Svg width={w} height={h} style={all}><Path d={x.now} stroke={INK} strokeWidth={5} fill="none" /></Svg>
       <Animated.View style={[{ position: 'absolute', top: nameTop, maxWidth: w * WIDE }, left ? { left: isTall ? x.x + 10 : 0 } : { right: w - x.x + 8 }, name]}>
-        <Words size={18} line={1.25} lines={1} color={RED}>{page.big.item ?? page.big.shop}</Words>
+        <Words size={18} line={1.25} lines={1} color={RED}>{page.big.item ? itemWords(lang, page.big.item) : page.big.shop}</Words>
         <Words size={18} line={1.25} color={RED} style={left ? null : { textAlign: 'right' }}>{rupees(page.big.amount)}</Words>
       </Animated.View>
       <Swap on={out} style={{ position: 'absolute', top: 0, left: 0, width: w }}

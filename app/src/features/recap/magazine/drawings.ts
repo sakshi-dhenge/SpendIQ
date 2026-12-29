@@ -29,7 +29,9 @@ const label = (head: string[]) => head.join(' ');
 /** The name of the magazine is the month's, and lies behind whatever is on the cover. */
 export function coverDrawing({ head, picture }: Told, month: string): Drawing {
   const name = at(month, 82, 148);
-  if (picture) return { label: `${month}. ${label(head)}`, from: 78, to: 716, behind: [name], front: [at(head[0], 73, 642), at(head[1], 73, 705)], picture };
+  // The signs over and under Devanagari need more room between two lines.
+  const large = head.some(isDeva) ? 56 : 73;
+  if (picture) return { label: `${month}. ${label(head)}`, from: 78, to: 716, behind: [name], front: [at(head[0], large, 642), at(head[1], large, 705)], picture };
   const front = stacked(head, 206, ROOM - 60);
   return { label: `${month}. ${label(head)}`, from: 78, to: front.at(-1)!.feet + front.at(-1)!.size * 0.3, behind: [name], front };
 }

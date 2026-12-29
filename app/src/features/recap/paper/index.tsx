@@ -61,7 +61,7 @@ function Front({ page, recap, lang, now }: PageProps<'cover'>) {
         </View>
       ) : (
         <>
-          <Figure style={{ marginTop: 4 }}>{figureOf(page.lead)}</Figure>
+          <Figure style={{ marginTop: tight ? 4 : 12 }}>{figureOf(page.lead)}</Figure>
           <Words style={{ marginTop: 4, marginBottom: tight ? 8 : 12 }}>{lines.join(' ')}</Words>
         </>
       )}

@@ -38,7 +38,7 @@ const hi: RecapCopy = {
 
 const mr: RecapCopy = {
   of: (n, all) => `${all} पैकी ${n}`,
-  waits: 'तुमच्या उत्तराची वाट पाहतोय',
+  waits: 'उत्तराची वाट पाहतोय',
   paused: 'थांबलं आहे',
   pause: 'थांबवा',
   play: 'सुरू करा',

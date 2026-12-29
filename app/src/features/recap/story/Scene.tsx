@@ -80,34 +80,37 @@ const Shade = ({ id, colour, width, height, end, deep = 0.5 }: { id: string; col
   </View>
 );
 
-export type With = { sunglasses?: boolean; /** How far down the star hangs, on the screen. */ star?: number };
+/** How far down the boat comes, in its scene. */
+const BOAT = 752;
+export type With = { sunglasses?: boolean; /** How far the boat is pulled up, clear of the buttons. */ lift?: number; /** How far down the star hangs, on the screen. */ star?: number };
 /** The point of the star, in its scene. */
 const STAR = 317;
-function layersOf(scene: SceneName, { sunglasses }: With): Layer[] {
+function layersOf(scene: SceneName, { sunglasses, lift = 0 }: With): Layer[] {
   switch (scene) {
     case 'city': return [{ name: 'city-back' }, { name: 'city-mid', from: 10 }, { name: 'city-near', from: 30 }];
     case 'blue': return [{ name: 'blue-back' }, { name: 'blue-mid', from: 10 }, { name: 'blue-near', from: 30 }];
     case 'home': return [{ name: 'night-back' }, { name: 'night-near', from: 26 }];
     case 'night': return [{ name: 'night-back' }, { name: 'night-step' }, { name: 'night-beam', move: 'glow' }, { name: 'night-scooter' }, { name: 'night-tail', move: 'glow' }, { name: 'night-near', from: 26 }];
     case 'shop': return [{ name: 'shop-back' }, ...(sunglasses ? [{ name: 'shop-light', move: 'sun' } as const, { name: 'shop-glasses' } as const] : [{ name: 'shop-bag' } as const])];
-    case 'bay': return [{ name: 'bay-back' }, { name: 'bay-surf', move: 'wave' }, { name: 'bay-boat', from: 8, down: -44 }, { name: 'bay-palm', from: 26 }];
+    case 'bay': return [{ name: 'bay-back' }, { name: 'bay-surf', move: 'wave' }, { name: 'bay-boat', from: 8, down: -44 - lift }, { name: 'bay-palm', from: 26 }];
   }
 }
 
-type Props = Pick<PageProps, 'recap' | 'width' | 'height' | 'top' | 'bottom' | 'here' | 'still'> & { page: PageProps['page']; scene: SceneName; shows?: With; /** Where the words end. */ end: number; children: ReactNode };
+type Props = Pick<PageProps, 'recap' | 'width' | 'height' | 'top' | 'bottom' | 'here' | 'still'> & { page: PageProps['page']; scene: SceneName; shows?: With; /** Where the words end. */ end: number; /** Where the buttons begin. */ foot: number; children: ReactNode };
 /** A picture over the whole screen, darker where the bars and the words are. */
-export function Scene({ page, recap, scene, shows = {}, end, width, height, top, bottom, here, still, children }: Props) {
+export function Scene({ page, recap, scene, shows = {}, end, foot, width, height, top, bottom, here, still, children }: Props) {
   const near = useNear(recap.pages.findIndex((p) => p.is === page.is), here);
   const colour = GROUND[scene].page;
   const { k, top: at, sky, drop } = placed(scene, width, height);
   // The foot of the picture stays at the foot of the screen, unless the words need more sky.
   const from = at + Math.max(0, Math.min(drop, end + 10 - sky));
   const art = { k, top: from, width, here, still };
+  const lift = Math.max(0, (from - foot) / k + BOAT);
   const dark = Math.max(top + 96, end + 72);
   return (
     <View style={{ width, height, overflow: 'hidden', backgroundColor: colour }}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ position: 'absolute', left: 0, top: 0, width, height }}>
-        {near ? <Art layers={layersOf(scene, shows)} {...art} /> : null}
+        {near ? <Art layers={layersOf(scene, { ...shows, lift })} {...art} /> : null}
         <Shade id={`${page.is}-top`} colour={colour} width={width} height={dark} deep={Math.max(0.5, end / dark)} end="top" />
         {near && shows.star !== undefined ? <Art layers={[{ name: 'city-star', move: 'sway', right: 14, down: Math.max(0, (shows.star - from) / k - STAR) }]} {...art} /> : null}
         <Shade id={`${page.is}-end`} colour={colour} width={width} height={bottom + 48} end="bottom" />

@@ -33,14 +33,15 @@ function Tale({ words, shows, star, foot, ...x }: Told) {
   const below = (words.counted ? GAP + readingHeight(words.counted, COUNTED) : 0) + (words.line ? GAP + readingHeight(words.line) : 0);
   const title = headline(words.title, { width: x.width - 2 * SIDE, height: sky + drop - x.top - air - below, largest: x.page.is === 'cover' ? 64 : 52 });
   const [end, setEnd] = useState(x.top + air + title.lines.split('\n').length * title.style.lineHeight! + below);
+  const [buttons, setButtons] = useState<number>(tall.button);
   return (
-    <Scene {...x} scene={scene} shows={{ ...shows, ...(star && { star: end + 6 - (words.line ? GAP + READING.lineHeight! : 0) }) }} end={end}>
+    <Scene {...x} scene={scene} foot={x.height - x.bottom - 12 - (foot ? buttons : 0)} shows={{ ...shows, ...(star && { star: end + 6 - (words.line ? GAP + READING.lineHeight! : 0) }) }} end={end}>
       <View onLayout={(e) => setEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)} style={{ position: 'absolute', left: SIDE, right: SIDE, top: x.top + air, gap: GAP }}>
         <Text maxFontSizeMultiplier={1.2} accessibilityRole="header" accessibilityLabel={words.title} style={[title.style, { color: ink }]}>{title.lines}</Text>
         {words.counted ? <T w="s" color={ink} style={COUNTED}>{words.counted}</T> : null}
         {words.line ? <T size="big" w="m" color={ink} style={[READING, { maxWidth: MEASURE }]}>{words.line}</T> : null}
       </View>
-      {foot ? <View style={{ position: 'absolute', left: SIDE, right: SIDE, bottom: x.bottom + 12, flexDirection: 'row', justifyContent: 'center', gap: 12 }}>{foot}</View> : null}
+      {foot ? <View onLayout={(e) => setButtons(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: SIDE, right: SIDE, bottom: x.bottom + 12, flexDirection: 'row', justifyContent: 'center', gap: 12 }}>{foot}</View> : null}
     </Scene>
   );
 }
