@@ -213,6 +213,8 @@ holds the reasons.
   chooses most (`brain/habits.ts`), and Home, the page and Savvy read the same list.
 - **Say a change the way people live it.** "Two fewer meals out a week" can be pictured. "Nine fewer a month" and "spend 25% less" can't.
   It is never more than half of what they do now, and three cups of tea are left alone.
+- **A model will promise things about your app.** Asked "Do you support Kannada?", it said yes. The app knows what it can do, so the phone
+  answers questions about the app itself, with AI on or off (`aboutApp` in `ai/agent/plainWords.ts`).
 - **"Not this month" can be untrue.** The budgets had no room for headphones, and the bank had ₹23,920 to spare. Say both, with what stays.
 - **After an amount is added, the name has to change too.** "₹330 for Uber" was wrong once the parking was in it.
 - **A rule about one language, told to the model for all of them, brings that language back.** The English story came out in Hindi. Each

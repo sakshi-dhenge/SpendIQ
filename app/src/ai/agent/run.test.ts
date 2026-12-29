@@ -350,6 +350,15 @@ test('today’s rates and prices are for a page: their own money is not looked u
   assert.deepEqual([turn.cards.length, turn.by, turn.next], [1, 'phone', ['hmm zigzag, any surplus thing?']]);
 });
 
+test('what the app is and can do is said by the phone with AI on too, and never guessed by a model', async () => {
+  for (const [heard, says] of [['Do you support Kannada?', /^English, Hindi and Marathi/], ['who made you?', /team of two/], ['are you ChatGPT?', /Sarvam/], ['how do I add a payment?', /tell me/], ['is my data safe?', /stay on this phone/]] as const) {
+    const { turn } = await ask(heard);
+    assert.match(turn.say, says, heard);
+    assert.doesNotMatch(turn.say, /This demo/, heard);
+    assert.equal(server.asked.length, 0, heard);
+  }
+});
+
 test('with no network an everyday question still gets an answer, and one about what a word means says it can’t', async () => {
   const alone = async (heard: string) => (await ask(heard, ctxOf({ ai: false, ledger: () => ({ ...l, profile: { lang: 'en-IN', monthlyPay: 60_000 } }) as World }))).turn;
   for (const heard of ['Is my month okay?', 'What do I waste money on?', 'What subscriptions do I have?', 'How much surplus can I carry to next month?', 'क्या मेरा महीना ठीक चल रहा है?']) assert.ok((await alone(heard)).cards.length, heard);

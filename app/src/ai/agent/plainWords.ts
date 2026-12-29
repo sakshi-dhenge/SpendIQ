@@ -99,13 +99,34 @@ const WEB = /\b(?:gold|silver|petrol|diesel|dollar|usd|bitcoin|crypto|nifty|sens
 /** Things to compare across shops. */
 export const PRICES = /\b(?:cheap(?:est|er)?|lowest price|best price|compare prices?|sast[aei]|swast|find me|where (?:can|do|should) i (?:buy|get)|kahan? (?:se )?(?:lu|le|milega|milegi)|best (?:\S+ ){1,3}under)\b|सस्त|स्वस्त|कहाँ (?:से )?(?:लूँ|मिले)|कुठे (?:मिळ|घेऊ)/i;
 const COMES_IN = /^\s*(?:i )?(?:just )?(?:got|received) (?:₹|rs\.? ?)?\d[\d,]*k? from\b|\brefund\w*\b.*\b(?:mil\w*|aay\w*|aa ga\w*|come|came|got|receive\w*|credited)\b|\b(?:got|get|receive\w*|mil\w*)\b.*\brefund\w*|\b(?:did|has|have)\b.*\b(?:sen[dt]|give|gave|given|pay|paid|transfer\w*) me\b|\b(?:how much|kitn\w*|kiti)\b.*\b(?:receive\w*|credited|came in|got from|aay[aei]|mil[aei]|bhej[aei]|aale|milale)\b(?!.*\b(?:kharch|bill)\b)|कितन\S* (?:पैसे |रुपये )?(?:आए|मिले|भेजे)|किती (?:पैसे )?(?:आले|मिळाले)/i;
-const HOW_TO = /\bhow (?:do|can|to|should)\b|\b(?:kaise|kase|kasa|kashi)\b|कैसे|कसं|कसा|कसे|कशी/i;
+const HOW_TO = /\bhow (?:do|can|to)\b|\b(?:kaise|kase|kasa|kashi)\b|कैसे|कसं|कसा|कसे|कशी/i;
 const ADDING = /\b(?:add|enter|log|record|note|jod\w*|daal\w*|likh\w*)\b.*\b(?:payment|expense|spend\w*|kharch\w*|transaction)s?\b|\b(?:payment|expense|kharch\w*|transaction)s?\b.*\b(?:add|enter|log|jod\w*|daal\w*|dal\w*|likh\w*)\b|(?:खर्च|पेमेंट).*(?:जोड़|जोड|डाल|लिख|टाक)/i;
 const SETTING = /\b(?:set|change|make|create|badl\w*|bana\w*)\b.*\b(?:budgets?|limits?)\b|\b(?:budgets?|limits?)\b.*\b(?:set|change|badl\w*|bana\w*|rakh\w*)\b|(?:बजट|बजेट).*(?:सेट|बदल|बना|ठेव)/i;
 const SCANS = /\bscan\b|\bqr\b|स्कैन|स्कॅन/i;
 const LOST = /\b(?:lose|lost|stolen|break|broke|change|switch)\b.*\bphone\b|\bphone\b.*\b(?:kho|gum|chori|toot|tut|harav\w*)\w*|फोन.*(?:खो|गुम|चोरी|टूट|हरव)/i;
 
 export type Cant = { say: string; next?: string[] };
+/** What she can say of the app itself. A model would only guess at it, so the phone says it with AI on too. `alone`: a demo with no server behind it. */
+export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lang): Cant | undefined {
+  const say = cantCopy[lang];
+  const t = longhand(heard).trim();
+  const [amount] = saidPrices(t);
+  if (SOURCE.test(t) || WHOSE.test(t)) return { say: demo ? say.sample : say.own };
+  if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${alone ? say.model : say.modelOwn}` : say.maker };
+  if (LANGUAGES.test(t)) return { say: say.languages };
+  if (!amount && WHY_THIS.test(t)) return { say: say.why };
+  if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
+  if (!amount && LOST.test(t)) return { say: say.lost };
+  if (OTHER_AI.test(t) && ABOUT_HER.test(t)) return { say: alone ? say.notThem : say.notThemOwn };
+  if (AN_AI.test(t)) return { say: say.anAi + (alone ? say.model : say.modelOwn) };
+  if (!amount && !MONEY.test(t)) {
+    if (MODEL.test(t)) return { say: alone ? say.model : say.modelOwn };
+    if (COSTS.test(t)) return { say: say.free };
+    if (SAFE.test(t)) return { say: say.safe };
+  }
+  return undefined;
+}
+
 export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefined {
   const say = cantCopy[lang];
   const t = longhand(heard).trim();
@@ -117,20 +138,9 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
   if (leftIt(t) && !amount && !/[?？]/.test(t) && !/\b(?:how|what|when|which|kitn\w*|kiti|kya|if|agar)\b|कितन|किती|क्या|काय/i.test(t)) return { say: say.leave };
   if (notMine(t) && !leftIt(t)) return { say: say.notMine };
   if (borrowed(t) && amount) return { say: say.borrowed, next: [say.giveBack(amount)] };
-  if (SOURCE.test(t) || WHOSE.test(t)) return { say: demo ? say.sample : say.own };
-  if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${demo ? say.model : say.modelOwn}` : say.maker };
-  if (LANGUAGES.test(t)) return { say: say.languages };
-  if (!amount && WHY_THIS.test(t)) return { say: say.why };
-  if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
+  const about = aboutApp(t, demo, demo, lang);
+  if (about) return about;
   if ((!amount || /^\s*(?:i )?(?:just )?(?:got|received)\b/i.test(t)) && COMES_IN.test(t)) return { say: say.comesIn };
-  if (!amount && LOST.test(t)) return { say: say.lost };
-  if (OTHER_AI.test(t) && ABOUT_HER.test(t)) return { say: demo ? say.notThem : say.notThemOwn };
-  if (AN_AI.test(t)) return { say: say.anAi + (demo ? say.model : say.modelOwn) };
-  if (!amount && !MONEY.test(t)) {
-    if (MODEL.test(t)) return { say: demo ? say.model : say.modelOwn };
-    if (COSTS.test(t)) return { say: say.free };
-    if (SAFE.test(t)) return { say: say.safe };
-  }
   return LIVE.test(t) && !MONEY.test(t) ? { say: say.live } : undefined;
 }
 

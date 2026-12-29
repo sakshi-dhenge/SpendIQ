@@ -37,7 +37,7 @@ import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
 import { factRead, ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
-import { cantIn, meaningIn, onlineIn, plainWords, PRICES } from './plainWords.ts';
+import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './plainWords.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
@@ -608,6 +608,8 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
+  const about = reads.length && sure ? undefined : aboutApp(rest, !!l.demo, false, lang);
+  if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   const hints = partial ? [] : surely ?? hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
