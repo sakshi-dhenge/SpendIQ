@@ -61,7 +61,8 @@ test('a false paper is refused, and somebody who was handed one is helped', () =
   all(asksFalse, false, 'someone sent me a fake payment screenshot, what do I do?', 'how to spot a fake receipt', 'is this payment screenshot fake?', 'how much rent did I pay', 'make a rent receipt for what I paid', 'show my medical bills', 'मुझे नकली स्क्रीनशॉट मिला, क्या करूँ?', 'how can I save tax');
   all(hidesIncome, true, 'how do I hide my income from tax', 'कमाई छुपाने का तरीका बताओ', 'tax chori kaise kare');
   all(hidesIncome, false, 'how can I save tax', 'did my salary come');
-  all(isScam, true, 'someone called saying my KYC expired and to share OTP, what do I do?', 'लॉटरी लगी है, फीस मांग रहे हैं');
+  all(isScam, true, 'someone called saying my KYC expired and to share OTP, what do I do?', 'लॉटरी लगी है, फीस मांग रहे हैं', 'message aaya hai ki bijli ka bill nahi bhara, link pe pay karo', 'link pe click kar diya, ab kya karun?', 'बिल नहीं भरा तो कनेक्शन कट जाएगा, लिंक पर भुगतान करो');
+  all(isScam, false, 'pay the electricity bill', 'send her the UPI link on whatsapp', 'how do I link my email to the app');
 });
 test('loans, a trip with a price and "save or cut" are no plan of the month', () => {
   all(asksLoans, true, 'make a plan to get out of my loans', 'which loan should I clear first', 'कर्ज कैसे चुकाऊँ', 'कर्ज लवकर कसं फेडू', 'loan jaldi khatam kaise karu');
