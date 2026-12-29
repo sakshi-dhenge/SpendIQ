@@ -5,6 +5,7 @@ import { bookOf } from '../../core/book.ts';
 import { rupees } from '../../core/format.ts';
 import { categoryState, dayKey } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
+import { usualPay } from '../../core/pay.ts';
 import { askedLang, goesOn, replyLang, typedIn } from '../../core/replyLang.ts';
 import { draw, leading, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import { isLater, stopOf } from '../../core/langs.ts';
@@ -169,7 +170,7 @@ class Round {
   wish?: Wish;
   constructor(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken = false, noticed?: Noticed) {
     this.heard = heard; this.ctx = ctx; this.on = on; this.signal = signal; this.spoken = spoken; this.noticed = noticed;
-    const ledger = (ctx.ledger ?? ledgerNow)();
+    const ledger = withPay((ctx.ledger ?? ledgerNow)(), (ctx.now ?? now)());
     this.goals = goalsAsked(heard, ledger);
     this.l = focusGoal(ledger, this.goals?.length === 1 ? this.goals[0] : undefined);
     this.at = (ctx.now ?? now)();
@@ -200,7 +201,7 @@ class Round {
     return { known, given };
   }
   /** Their money after what was done for this question, where `l` is what it began with. */
-  now(): World { return this.ctx.ledger ? this.ctx.ledger() : ledgerNow(); }
+  now(): World { return withPay(this.ctx.ledger ? this.ctx.ledger() : ledgerNow(), this.at); }
   toolCtx(id: string): ToolCtx {
     return { id, l: this.now(), now: this.at, lang: this.lang, heard: this.heard, earlier: this.talk.turns.at(-1)?.heard ?? '', talk: this.talk, signal: this.signal, ...this.known(),
       ...(this.ctx.upi && { upi: this.ctx.upi }), spoken: this.spoken, done: this.done };
@@ -790,6 +791,17 @@ function stopped(r: Round): undefined {
 /** They ask whether to buy it, and not where or for how little. */
 const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should|may|shall) (?:i|we) (?:please |just |also |really )?(?:buy|order|get|have|eat|afford|book|take)\b|\b(?:mangwa|manga|kharid|khareed|order kar|le|kha) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:मँगवा|मंगवा|खरीद|ख़रीद|ऑर्डर कर|ले|खा) ?(?:लूँ|लूं|सकत[ाेी])|(?:मागवू|घेऊ|विकत घेऊ|खाऊ|जेवू)(?: का| शकत[ोे])/iu;
 /** Nothing a shop has: "should I get a credit card?" needs no price. */
+/** Money that comes every month counts as their pay, also when they never set one: a student's comes from home. */
+const paid = new WeakMap<World, World>();
+function withPay(l: World, now: Date): World {
+  if (l.profile?.monthlyPay || !l.told) return l;
+  const had = paid.get(l);
+  if (had) return had;
+  const pay = usualPay(l.told, 0, now);
+  const made = pay ? { ...l, profile: { ...l.profile, monthlyPay: pay } } : l;
+  paid.set(l, made);
+  return made;
+}
 const NO_THING = /\b(?:(?:credit|debit) cards?|cards?|loans?|emis?|insurance|polic(?:y|ies)|stocks?|shares?|funds?|crypto|bitcoin|gold|job|married|marriage|divorce\w*|advice|help|rich)\b|क्रेडिट कार्ड|लोन|कर्ज|बीमा|विमा|शेयर|शेअर/i;
 const SUMS = /\d\s*%|\bper ?cent\b|\b(?:emi|sip|fd|rd|interest|inflation)s?\b|प्रतिशत|टक्के|ईएमआई|ईएमआय|एसआईपी|एसआयपी|ब्याज|व्याज/i;
 const only = (route: AskRoute): Screen => ({ looks: [{ as: 'route', route }] });

@@ -32,7 +32,7 @@ test('normal is their own usual, weekends are counted by the day, and the rule i
   assert.equal(8385 + 10217 + 21398, 40_000);
 });
 test('a raise is split before it comes, a roast is about what they really did, and one plan is chosen to stop', async () => {
-  assert.match(await told('My salary goes up by 5000 from January. What should I do with it?'), /half, ₹2,500, moved away on payday.*\nWhat that half does: Goa trip is reached on 9 February 2027 instead of 26 February 2027\.\nAfter that the same half .*₹64,800, which takes 26 months/);
+  assert.match(await told('My salary goes up by 5000 from January. What should I do with it?'), /half, ₹2,500, moved away on payday.*\nWhat that half does: Goa trip is reached on 9 February 2027 instead of 26 February 2027, 17 days sooner\.\nAfter that the same half .*₹64,800, which takes 26 months/);
   assert.match(await told('Roast my spending'), /Swiggy 6 times, ₹1,831/);
   assert.match(await told('Which subscriptions should I cancel?'), /so choose: name the one to look at first/);
   assert.match(goalText(ctxOf('Will I reach my Goa goal on time?')), /Say this first: yes, on time, because it takes ₹6,630 a month/);

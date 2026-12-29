@@ -208,9 +208,10 @@ export function taxText(ctx: ToolCtx): Told {
       'They ask about income tax, and not about putting money by. Nothing about their budgets or habits.',
       year !== undefined && `${rupees(n!.pay!)} a month reaches their bank, about ${rupees(year)} a year. The salary on paper is a little more.`,
       none && `Say this first: on that salary no income tax is due in the new regime, where a salary up to ${rupees(NO_TAX.salary)} a year has none until March 2027. So nothing has to be bought to save tax. If tax was cut from the pay, a return filed on time brings it back.`,
-      !none && 'Say first which regime to look at and why, in one sentence.',
+      !none && year !== undefined && 'Say first which regime to look at and why, in one sentence.',
+      year === undefined && `What they earn isn't known. Say first: a salary up to ${rupees(NO_TAX.salary)} a year has no income tax in the new regime until March 2027, and then ask what they earn in a year.`,
     ]),
-    facts: year === undefined ? [] : [{ amount: Math.round(year), is: 'pay', of: 'year' }, { amount: Math.round(n!.pay!), is: 'pay' }, { amount: NO_TAX.salary, is: 'suggested', of: 'tax' }],
+    facts: year === undefined ? [{ amount: NO_TAX.salary, is: 'suggested', of: 'tax' }] : [{ amount: Math.round(year), is: 'pay', of: 'year' }, { amount: Math.round(n!.pay!), is: 'pay' }, { amount: NO_TAX.salary, is: 'suggested', of: 'tax' }],
   };
 }
 
@@ -257,6 +258,7 @@ export function missesText(ctx: ToolCtx): Told {
     text: joined([
       'They ask what happens when a card bill isn\'t paid. Say it plainly and first: a late fee, interest on everything bought from the first day, and after a while a mark on the credit score.',
       bill && `Theirs: ${rupees(bill.left)}, due on ${shortDate(new Date(`${bill.due}T00:00:00`), EN)}.${a.inBank !== undefined ? (a.inBank >= bill.left ? ` The bank has ${rupees(a.inBank)}, so there is no need to miss it.` : ' The bank doesn\'t cover it now.') : ''}${bill.least ? ` If it can't be paid in full, at least the minimum of ${rupees(bill.least)} by that day keeps the late fee and the mark away. The interest still comes.` : ''}`,
+      !bill && 'No card bill is waiting in their messages, so say that nothing has to be paid now.',
       late !== undefined && late > 0 && late <= 3 && a.inBank !== undefined && a.inBank < bill!.left && `Their pay comes on ${shortDate(pay!.on, EN)}, ${late} day${late === 1 ? '' : 's'} after that. A card counts as late only after more than three days, so the minimum now and the rest on that day keeps the fee and the mark away. That is the step to give.`,
       'Nothing about the budgets.',
     ]),

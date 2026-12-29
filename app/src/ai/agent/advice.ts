@@ -1,7 +1,7 @@
 import { chosenIn } from '../../brain/habits.ts';
 import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { rupees, shortDate } from '../../core/format.ts';
-import { goalState, monthLeaves } from '../../core/goal.ts';
+import { goalState } from '../../core/goal.ts';
 import { categoryState, dayKey, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import type { Kind } from '../../core/merchants.ts';
@@ -144,18 +144,6 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
   const s = safeEmi(ctx);
   const rent = big === 'home' && /\brent\b|\bkira[ay]\w*|किरा|भाड/i.test(ctx.heard);
   const renting = 'Buying a home makes sense when they stay at least seven or eight years, a fifth of the price is there without touching their reserve, and the EMI isn\'t far above the rent. Otherwise renting and putting the difference aside is better. Ask where they want to live and what the rent is there.';
-  // Somebody without a salary still has a month that leaves something.
-  const spare = s ? undefined : monthLeaves(ctx.l, ctx.now);
-  if (spare !== undefined && big !== 'home') {
-    const most = Math.max(0, hundreds(spare / 2));
-    const lends = big && most ? borrows(most, LOAN[big]) : 0;
-    return { facts: [{ amount: Math.abs(spare), is: spare < 0 ? 'short' : 'stays' }, ...(most ? (['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: most, is, of: 'loan:safe' })) : []), ...(lends ? [{ amount: lends, is: 'suggested', of: 'loan' } as Fact] : [])], text: joined([
-      spare <= 0 ? `Say this first: not now, because a usual month already takes ${rupees(-spare)} more than comes in.` : !most ? `Say this first: not now, because a usual month leaves only ${rupees(spare)}.`
-        : big && lends < FEW[big] ? `Say this first: not yet. A usual month leaves ${rupees(spare)}, so an EMI of up to about ${rupees(most)} is safe, and that is a ${LOAN[big].what} of only about ${rupees(lends)} over ${LOAN[big].years} years.` : `Say this first: up to about ${rupees(most)} a month. A usual month leaves ${rupees(spare)}, and half of that is safe.`,
-      big ? 'What works instead: save for it as a goal, or look at a used one. Fuel, insurance and service come on top every month. Ask which price they have in mind.' : 'A lender also asks for a regular income, so ask what comes in and how surely.',
-      'Nothing about this month\'s budgets.',
-    ]) };
-  }
   if (!s) return { facts: [], text: joined(['What comes in every month isn\'t known here, so no amount can be called safe. Say the rule that works for most people: all EMIs together under 40% of what comes in, and at most half of what a month leaves. Then ask what comes in each month.', rent && renting]) };
   const now = s.has ? ` with the ${rupees(s.has)} of EMI they already pay` : '';
   if (!s.most) return { facts: [{ amount: Math.abs(s.over), is: s.over < 0 ? 'short' : 'stays' }], text: joined([`Say this first: no new EMI now, because ${s.over < 0 ? `a usual month already costs ${rupees(-s.over)} more than the pay` : `a usual month leaves only ${rupees(s.over)}`}. What would change it: one EMI that ends, or the change that keeps the most.`, rent && renting]) };

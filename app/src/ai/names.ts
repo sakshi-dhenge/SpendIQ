@@ -129,13 +129,15 @@ const COMMON = list('kis kisi kisko kisne us un in is jis jin usko usne sab sabk
 const BUDGETS = ['food', 'shopping', 'groceries', 'travel'].map((id) => ({ id, name: id }));
 const ORDINARY_NOW = new Date(2026, 0, 15);
 const ordinaryCache = new Map<string, boolean>();
+/** "Bank charges, late payment fee" is how a bank writes it, and no word of it is anybody's name. */
+const FEES = /^(?:charges?|fees?|interest|penalt(?:y|ies)|late|payments?|finance|bank)$/i;
 /** Words the app itself understands, a day, a number, a relation or a thing to buy: "mummy", "31", "petrol". */
 function isOrdinary(w: string): boolean {
   if (!w || COMMON.has(w) || shopWords.has(w) || /\d/.test(w)) return true;
   const hit = ordinaryCache.get(w);
   if (hit !== undefined) return hit;
   const ok = numberWord(w) !== undefined || !!readAmount(w) || !!guessCategory(w, BUDGETS)
-    || !namesIn(w, []).length || isThing(w) || !!financeWord(w) || pastIn(w, ORDINARY_NOW).rest !== w || looseKind('', w, undefined) === 'person';
+    || !namesIn(w, []).length || isThing(w) || !!financeWord(w) || FEES.test(w) || pastIn(w, ORDINARY_NOW).rest !== w || looseKind('', w, undefined) === 'person';
   if (ordinaryCache.size >= 2000) ordinaryCache.clear();
   ordinaryCache.set(w, ok);
   return ok;

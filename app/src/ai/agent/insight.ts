@@ -58,7 +58,7 @@ export function healthText(ctx: ToolCtx, onlyWorst = false): Told {
   // Missing money today outweighs any number of good habits.
   const short = weak[0]?.weight === 9;
   const blind = moneyOf(ctx).free === undefined;
-  const verdict = short ? strong.length > weak.length ? 'the months are sound, but right now it is tight' : 'under strain right now' : !weak.length ? blind ? 'good, as far as it can be seen' : 'in very good shape' : strong.length > weak.length ? 'mostly healthy' : 'under strain right now';
+  const verdict = short ? strong.length > weak.length ? 'the months are sound, but right now it is tight' : 'under strain right now' : !weak.length ? blind ? 'good, as far as it can be seen' : 'in very good shape' : strong.length > weak.length ? 'mostly healthy' : signs.some((x) => x.weight === 9 && x.good) ? 'half and half: nothing is missing today, and little is put by' : 'under strain right now';
   return { facts, text: joined([
     `Say first: ${verdict}, ${strong.length} of ${signs.length} signs are good.`,
     blind && 'What the bank has isn\'t known, so say that in the same breath: it is a view of the months, not of today.',
@@ -166,7 +166,7 @@ export function raiseText(more: number, ctx: ToolCtx): Told {
     text: joined([
       `${rupees(more)} more every month. Say first: decide where it goes before the first one comes, or it is spent without being noticed.`,
       `A simple split: half, ${rupees(half)}, moved away on payday, and the other half for the month. No new EMI on the strength of it.`,
-      on && g!.arrivesOn && +on < +g!.arrivesOn && `What that half does: ${l.goal.name} is reached on ${date(on)} instead of ${date(g!.arrivesOn)}.`,
+      on && g!.arrivesOn && +on < +g!.arrivesOn && `What that half does: ${l.goal.name} is reached on ${date(on)} instead of ${date(g!.arrivesOn)}, ${Math.round((+g!.arrivesOn - +on) / 86_400_000)} days sooner.`,
       !!reserve && `${on ? 'After that the same half' : 'That half'} builds a reserve of three usual months, ${rupees(reserve)}, which takes ${Math.ceil(reserve / half)} months.`,
     ]),
     facts: [{ amount: more, is: 'pay', of: 'more' }, { amount: half, is: 'suggested', of: 'raise' }, ...(reserve ? [{ amount: reserve, is: 'suggested', of: 'fund' } as Fact] : [])],

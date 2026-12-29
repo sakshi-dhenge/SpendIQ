@@ -79,7 +79,7 @@ test('a card that falls two days before the pay gets the minimum now and the res
 });
 test('who has no salary still hears what a month carries, and a plan says what stays free after it', async () => {
   const l = monthOf('student');
-  assert.match(await asks(l, 'Can I afford a bike?'), /not yet\. A usual month leaves ₹841, so an EMI of up to about ₹400 is safe/);
+  assert.match(await asks(l, 'Can I afford a bike?'), /not yet\. Their month carries an EMI of up to about ₹400, and that is a two-wheeler loan of only about ₹10,000/);
   assert.match(await asks(l, 'Plan my weekend under 500'), /₹3,040 that is free, and ₹2,640 of that stays/);
 });
 test('how the month goes is a verdict first, and their month is never called his', async () => {
@@ -89,4 +89,11 @@ test('how the month goes is a verdict first, and their month is never called his
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('आमचा महिना ठीक चालला आहे. किराणा ₹573 ने जास्त आहे.')], found: [], shop: undefined });
   const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'mr-IN', ai: true, ledger: () => monthOf('family'), now: () => new Date(DEMO_NOW) })('आमचा महिना कसा चालला आहे?', on, s));
   assert.match(turn.say, /तुमचा महिना/); assert.doesNotMatch(turn.say, /आमच/);
+});
+test('money that comes every month from home counts as what comes in, and plain words of a bank are nobody\'s name', async () => {
+  const l = monthOf('student');
+  assert.match(await asks(l, 'Can I send 5000 to my parents every month?'), /no, not every month\. A usual month leaves ₹841, so ₹4,159 would be missing/);
+  assert.match(await asks(l, 'How do I save tax?'), /₹14,000 a month reaches their bank/);
+  assert.match(await asks(l, 'How healthy are my finances?'), /nothing is missing today|mostly healthy/);
+  assert.match(await asks(monthOf('emis'), 'Tell me something about my spending that I don\'t know'), /2 charges lately/);
 });

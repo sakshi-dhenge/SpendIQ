@@ -472,3 +472,10 @@ holds the reasons.
 - **"Plan my weekend" isn't an order.** One word made the app put money aside when it was asked for help. Something is only done when the thing it is for
   was named.
 - **No average for a day, not even inside a worked answer.** Weekends are told as a share of the spending and of the days.
+- **Try every worked answer on every person of the demo, not only the first.** The sample month has money left, so everything read well there. Somebody
+  whose card falls two days before the pay was told to put aside more than the bank had. The right answer was a plan: the minimum now, the rest on
+  payday, inside the three days in which no late fee may be charged.
+- **One thing may only be counted once.** "Stop Netflix" and "keep one streaming plan" both counted the same subscription, so a sum of savings was too
+  high. When two changes touch the same payment, one of them speaks.
+- **What comes every month is their income, whoever sends it.** A student's money from home counted for the goal and not for advice, so the same person
+  was known on one page and unknown in the chat.
