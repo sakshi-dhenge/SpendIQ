@@ -89,7 +89,7 @@ export type With = { star?: number; prize?: 'bag' | 'cup' | 'worn'; badge?: Pers
 /** The point of the star, in its scene. */
 const STAR = 317;
 const COINS: Layer[] = [-1, 0, 1, 2].map((i) => ({ name: 'tap-coin', move: 'drip', down: i * DRIP }));
-function layersOf(scene: SceneName, { prize = 'cup', badge = 'tracker' }: With): Layer[] {
+function layersOf(scene: SceneName, { prize = 'cup' }: With): Layer[] {
   switch (scene) {
     case 'city': return [{ name: 'city-back' }, { name: 'city-mid', from: 10 }, { name: 'city-near', from: 30 }];
     case 'street': return [{ name: 'street-back' }, { name: 'street-near', from: 26 }];
@@ -98,8 +98,13 @@ function layersOf(scene: SceneName, { prize = 'cup', badge = 'tracker' }: With):
     case 'tap': return [{ name: 'tap-back' }, ...COINS, { name: 'tap-tap' }, { name: 'tap-bucket' }];
     case 'shop': return [{ name: 'shop-back' }, { name: `shop-${prize}` }];
     case 'bay': return [{ name: 'bay-back' }, { name: 'bay-surf', move: 'wave' }, { name: 'bay-palm', from: 26 }];
-    case 'roof': return [{ name: 'roof-back' }, { name: 'roof-medal', move: 'sway' }, { name: `badge-${badge}`, move: 'sway' }];
+    case 'roof': return [{ name: 'roof-back' }];
   }
+}
+/** What hangs close under the words, and stays bright where the scene is darkened for them. */
+function hung(scene: SceneName, { star, badge }: With, k: number, top: number): Layer[] {
+  if (scene === 'roof' && badge) return [{ name: 'roof-medal', move: 'sway' }, { name: `badge-${badge}`, move: 'sway' }];
+  return star === undefined ? [] : [{ name: 'city-star', move: 'sway', right: 14, down: Math.max(0, (star - top) / k - STAR) }];
 }
 
 type Props = Pick<PageProps, 'recap' | 'width' | 'height' | 'top' | 'bottom' | 'here' | 'still'> & { page: PageProps['page']; scene: SceneName; shows?: With; /** Where the words end. */ end: number; children: ReactNode };
@@ -117,7 +122,7 @@ export function Scene({ page, recap, scene, shows = {}, end, width, height, top,
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ position: 'absolute', left: 0, top: 0, width, height }}>
         {near ? <Art layers={layersOf(scene, shows)} {...art} /> : null}
         <Shade id={`${page.is}-top`} colour={colour} width={width} height={dark} deep={Math.max(0.5, end / dark)} end="top" />
-        {near && shows.star !== undefined ? <Art layers={[{ name: 'city-star', move: 'sway', right: 14, down: Math.max(0, (shows.star - from) / k - STAR) }]} {...art} /> : null}
+        {near ? <Art layers={hung(scene, shows, k, from)} {...art} /> : null}
         <Shade id={`${page.is}-end`} colour={colour} width={width} height={bottom + 48} end="bottom" />
       </View>
       {children}

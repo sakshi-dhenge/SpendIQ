@@ -8,6 +8,8 @@ export type Words = { name: string; title: string; counted?: string; line: strin
 
 /** A name longer than this goes into the line, because a headline has two lines at most. */
 const SHORT = 16;
+/** An item with a longer name than this would take the line it shares to a third one. */
+const FITS = 18;
 const isShort = (x: string) => x.length <= SHORT;
 const big = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const lines = (...x: (string | false | undefined)[]) => x.filter(Boolean).join('\n');
@@ -18,6 +20,7 @@ export function biggest({ skips }: VetoPage) {
   const [most] = [...skips].sort((a, b) => b.amount - a.amount);
   return most?.item ? { ...most, item: most.item } : undefined;
 }
+const named = (p: VetoPage) => { const most = biggest(p); return most && most.item.length <= FITS ? most : undefined; };
 
 type Months = { month: string; before: string; soFar: boolean };
 type Copy = {
@@ -36,8 +39,8 @@ const hoursEn = ({ from, to }: DangerPage) => (!from && to === 24 ? '' : !from ?
 const badgeEn = ({ who, count: n, of }: BadgePage, { month, soFar }: Months) => {
   switch (who) {
     case 'slayer': return { title: 'The Subscription Slayer', line: `You cancelled ${count(n, 'plan')} in ${month}.` };
-    case 'midnight': return { title: 'The Midnight Foodie', line: `${n} of ${of} food orders came after 11 pm.` };
-    case 'after8': return { title: 'The After-8 Foodie', line: `${n} of ${of} food orders came after 8 pm.` };
+    case 'midnight': return { title: 'The Midnight Foodie', line: `${n} of ${of} food orders\ncame after 11 pm.` };
+    case 'after8': return { title: 'The After-8 Foodie', line: `${n} of ${of} food orders\ncame after 8 pm.` };
     case 'minimalist': return { title: 'The Minimalist', line: `${n === 1 ? 'Your budget kept its limit' : `All ${n} budgets kept their limits`}, and you spent less than ${soFar ? 'by this day last month' : 'the month before'}.` };
     case 'sayer': return { title: 'The No-Sayer', line: `You said no ${count(n, 'time')} in ${month}.` };
     case 'tracker': return { title: 'The Tracker', line: `${count(n, 'payment')} in ${month}, all in one place.` };
@@ -56,8 +59,8 @@ const en: Copy = {
   },
   leak: (p) => ({ name: 'The silent leak', title: `${rupees(p.spent)} in small payments.`, line: `${count(p.count, 'payment')} under ${rupees(p.under)}.\nTravel isn’t counted.` }),
   veto(p) {
-    const most = biggest(p);
-    return { name: 'The veto trophy', title: `${rupees(p.amount)} saved by saying no.`, line: lines(`You said no ${count(p.count, 'time')}.`, p.cancelled.length ? `${count(p.cancelled.length, 'plan')} cancelled.` : p.count > 1 && most && `The biggest: ${most.item}, ${rupees(most.amount)}.`) };
+    const most = named(p);
+    return { name: 'The veto trophy', title: `${rupees(p.amount)} saved by saying no.`, line: lines(`You said no ${count(p.count, 'time')}.`, p.cancelled.length ? `${count(p.cancelled.length, 'plan')} cancelled.` : most && `The biggest: ${most.item}, ${rupees(most.amount)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
@@ -74,8 +77,8 @@ const hoursHi = ({ from, to }: DangerPage) => (!from && to === 24 ? '' : !from ?
 const badgeHi = ({ who, count: n, of }: BadgePage, { month, soFar }: Months) => {
   switch (who) {
     case 'slayer': return { title: 'सब्सक्रिप्शन के शिकारी', line: `${month} में ${n} प्लान बंद ${n === 1 ? 'किया' : 'किए'}।` };
-    case 'midnight': return { title: 'आधी रात के फ़ूडी', line: `खाने के ${of} में से ${n} ऑर्डर रात 11 बजे के बाद आए।` };
-    case 'after8': return { title: 'रात 8 के बाद के फ़ूडी', line: `खाने के ${of} में से ${n} ऑर्डर रात 8 बजे के बाद आए।` };
+    case 'midnight': return { title: 'आधी रात के फ़ूडी', line: `खाने के ${of} में से ${n} ऑर्डर\nरात 11 बजे के बाद आए।` };
+    case 'after8': return { title: 'रात 8 के बाद के फ़ूडी', line: `खाने के ${of} में से ${n} ऑर्डर\nरात 8 बजे के बाद आए।` };
     case 'minimalist': return { title: 'कम में खुश', line: `${n === 1 ? 'बजट' : `सभी ${n} बजट`} सीमा में, और ${soFar ? 'पिछले महीने इसी तारीख़ तक से' : 'उससे पिछले महीने से'} कम खर्च।` };
     case 'sayer': return { title: 'ना कहने में पक्के', line: `${month} में ${n} बार ना कहा।` };
     case 'tracker': return { title: 'हिसाब के पक्के', line: `${month} के ${n} पेमेंट, सब एक जगह।` };
@@ -94,9 +97,9 @@ const hi: Copy = {
   },
   leak: (p) => ({ name: 'चुपचाप निकले पैसे', title: `छोटे पेमेंट में ${rupees(p.spent)}`, line: `${rupees(p.under)} से कम के ${p.count} पेमेंट।\nसफ़र का खर्च इसमें नहीं है।` }),
   veto(p) {
-    const most = biggest(p);
+    const most = named(p);
     const plans = p.cancelled.length;
-    return { name: 'ना कहने की ट्रॉफ़ी', title: `ना कहकर ${rupees(p.amount)} बचाए`, line: lines(`${p.count} बार ना कहा।`, plans ? `${plans} प्लान बंद ${plans === 1 ? 'किया' : 'किए'}।` : p.count > 1 && most && `सबसे बड़ी चीज़: ${itemWords(HI, most.item)}, ${rupees(most.amount)}।`) };
+    return { name: 'ना कहने की ट्रॉफ़ी', title: `ना कहकर ${rupees(p.amount)} बचाए`, line: lines(`${p.count} बार ना कहा।`, plans ? `${plans} प्लान बंद ${plans === 1 ? 'किया' : 'किए'}।` : most && `सबसे बड़ी चीज़: ${itemWords(HI, most.item)}, ${rupees(most.amount)}।`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
@@ -113,8 +116,8 @@ const hoursMr = ({ from, to }: DangerPage) => (!from && to === 24 ? '' : !from ?
 const badgeMr = ({ who, count: n, of }: BadgePage, { month, soFar }: Months) => {
   switch (who) {
     case 'slayer': return { title: 'सबस्क्रिप्शनचे शिकारी', line: `${month}मध्ये ${n} प्लॅन बंद ${n === 1 ? 'केला' : 'केले'}.` };
-    case 'midnight': return { title: 'मध्यरात्रीचे फूडी', line: `जेवणाच्या ${of} पैकी ${n} ऑर्डर रात्री 11 नंतर आल्या.` };
-    case 'after8': return { title: 'रात्री 8 नंतरचे फूडी', line: `जेवणाच्या ${of} पैकी ${n} ऑर्डर रात्री 8 नंतर आल्या.` };
+    case 'midnight': return { title: 'मध्यरात्रीचे फूडी', line: `जेवणाच्या ${of} पैकी ${n} ऑर्डर\nरात्री 11 नंतर आल्या.` };
+    case 'after8': return { title: 'रात्री 8 नंतरचे फूडी', line: `जेवणाच्या ${of} पैकी ${n} ऑर्डर\nरात्री 8 नंतर आल्या.` };
     case 'minimalist': return { title: 'कमीत समाधानी', line: `${n === 1 ? 'बजेट' : `सगळी ${n} बजेट`} मर्यादेत, आणि ${soFar ? 'गेल्या महिन्यात याच तारखेपर्यंत होता त्यापेक्षा' : 'त्याआधीच्या महिन्यापेक्षा'} कमी खर्च.` };
     case 'sayer': return { title: 'नाही म्हणण्यात पक्के', line: `${month}मध्ये ${n} वेळा नाही म्हटलं.` };
     case 'tracker': return { title: 'हिशेबाचे पक्के', line: `${month}मधली ${n} पेमेंट, सगळी एका ठिकाणी.` };
@@ -133,9 +136,9 @@ const mr: Copy = {
   },
   leak: (p) => ({ name: 'नकळत गेलेले पैसे', title: `छोट्या पेमेंटमध्ये ${rupees(p.spent)}`, line: `${rupees(p.under)} पेक्षा कमी रकमेची ${p.count} पेमेंट.\nप्रवासाचा खर्च यात नाही.` }),
   veto(p) {
-    const most = biggest(p);
+    const most = named(p);
     const plans = p.cancelled.length;
-    return { name: 'नकाराची ट्रॉफी', title: `नकार देऊन ${rupees(p.amount)} वाचवले`, line: lines(`${p.count} वेळा नाही म्हटलं.`, plans ? `${plans} प्लॅन बंद ${plans === 1 ? 'केला' : 'केले'}.` : p.count > 1 && most && `सगळ्यात मोठी गोष्ट: ${itemWords(MR, most.item)}, ${rupees(most.amount)}.`) };
+    return { name: 'नकाराची ट्रॉफी', title: `नकार देऊन ${rupees(p.amount)} वाचवले`, line: lines(`${p.count} वेळा नाही म्हटलं.`, plans ? `${plans} प्लॅन बंद ${plans === 1 ? 'केला' : 'केले'}.` : most && `सगळ्यात मोठी गोष्ट: ${itemWords(MR, most.item)}, ${rupees(most.amount)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];

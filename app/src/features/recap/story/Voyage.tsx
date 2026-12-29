@@ -24,7 +24,7 @@ export function Voyage({ was, now, width, rider, here, still }: Props) {
   const { ink, page } = GROUND.bay;
   return (
     <View style={{ width }}>
-      <Animated.View style={[{ width: size.width, height: size.height, marginBottom: -5, zIndex: 1 }, ride]}>
+      <Animated.View style={[{ width: size.width, height: size.height, marginBottom: -4, zIndex: 1 }, ride]}>
         <Image source={source} fadeDuration={0} style={size} />
       </Animated.View>
       <View style={{ height: BAR, borderRadius: BAR / 2, overflow: 'hidden', backgroundColor: page, boxShadow: `0 0 0 2px ${ink}` }}>

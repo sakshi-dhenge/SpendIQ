@@ -10,7 +10,7 @@ import { radius, RING, tall } from '../../../ui/tokens.ts';
 import type { Look, PageProps } from '../look.ts';
 import { Scene, type With } from './Scene.tsx';
 import { isBeach, placed, sceneOf } from './scenes.ts';
-import { COUNTED, EDGE_OF_BUTTON, GAP, GOLD, GROUND, headline, HEADLINE, MEASURE, NAME, READING, readingHeight, SIDE } from './style.ts';
+import { COUNTED, EDGE_OF_BUTTON, GAP, GOLD, GROUND, headline, HEADLINE, MEASURE, NAME, NEAR, READING, readingHeight, SIDE } from './style.ts';
 import { Voyage } from './Voyage.tsx';
 
 type PillProps = { label: string; onPress: () => void; quiet?: boolean; wide?: boolean };
@@ -33,7 +33,7 @@ function Tale({ shows, star, foot, ...x }: Told) {
   // Tall phones have sky to spare above the words.
   const air = Math.max(4, Math.min(28, (x.height - 740) * 0.27));
   const { sky, drop } = placed(scene, x.width, x.height);
-  const name = readingHeight(words.name, NAME) + GAP / 2;
+  const name = readingHeight(words.name, NAME) + NEAR;
   const below = (words.counted ? GAP + readingHeight(words.counted, COUNTED) : 0) + GAP + readingHeight(words.line);
   const title = headline(words.title, { width: x.width - 2 * SIDE, height: sky + drop - x.top - air - name - below, largest: LARGEST[x.page.is] ?? 52 });
   const [end, setEnd] = useState(x.top + air + name + title.lines.split('\n').length * title.style.lineHeight! + below);
@@ -41,9 +41,9 @@ function Tale({ shows, star, foot, ...x }: Told) {
     <Scene {...x} scene={scene} shows={{ ...shows, ...(star && { star: end - 8 }) }} end={end}>
       <View onLayout={(e) => setEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)} style={{ position: 'absolute', left: SIDE, right: SIDE, top: x.top + air }}>
         <T w="s" color={GOLD} style={NAME}>{words.name}</T>
-        <Text maxFontSizeMultiplier={1.2} accessibilityRole="header" accessibilityLabel={words.title} style={[title.style, { color: ink, marginTop: GAP / 2 + title.style.marginTop }]}>{title.lines}</Text>
+        <Text maxFontSizeMultiplier={1.2} accessibilityRole="header" accessibilityLabel={words.title} style={[title.style, { color: ink, marginTop: NEAR + title.style.marginTop }]}>{title.lines}</Text>
         {words.counted ? <T w="s" color={ink} style={[COUNTED, { marginTop: GAP }]}>{words.counted}</T> : null}
-        <T size="big" w="m" color={ink} style={[READING, { maxWidth: MEASURE, marginTop: words.counted ? GAP / 2 : GAP }]}>{words.line}</T>
+        <T size="big" w="m" color={ink} style={[READING, { maxWidth: MEASURE, marginTop: words.counted ? NEAR : GAP }]}>{words.line}</T>
       </View>
       {foot ? <View style={{ position: 'absolute', left: SIDE, right: SIDE, bottom: x.bottom + 12, flexDirection: 'row', justifyContent: 'center', gap: 12 }}>{foot}</View> : null}
     </Scene>
