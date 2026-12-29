@@ -32,6 +32,8 @@ export function paintFor(part: Part, { spends, categories }: { spends: Spend[]; 
   return (m, rest) => {
     const colour = m.ids.length ? own(m.ids[0]) : INK;
     const soft = (p: Paint): Paint => (m.soft ? [p[0], p[1], p[2], p[3] * 0.6] : p);
+    // This month against the last: with no one reason, all of this month stands in ink.
+    if (part.is === 'changed' && !part.picture.lanes.some((l) => l.groups.some((g) => g.tone === 'answer' && g.marks.length))) return m.soft ? REST : INK;
     if (part.is === 'where' ? rest : m.tone === 'rest') return soft(REST);
     if (part.is === 'all') return INK;
     if (part.is === 'next') return m.tone === 'answer' ? SAVED : colour;

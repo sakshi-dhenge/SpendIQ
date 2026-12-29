@@ -46,6 +46,9 @@ function fine(m: PlacedMark): PlacedMark[] {
   return Array.from({ length: k }, (_, i) => ({ ...m, size: m.size / k, across: 1, x: m.x + i * pitch, w }));
 }
 
+/** How tall each month's strip is, and what is between them. */
+const STRIP = 64;
+const STRIP_GAP = 28;
 /** Between two names. */
 const APART = 8;
 /** Below this many marks a picture says too little, so it is not thinned further. */
@@ -80,5 +83,22 @@ export function lay(picture: Picture, box: Box, top = 0): Placed {
   }
   const labels = free ? at.labels.map((l, i) => ({ ...l, x: x[i], room: Math.max(l.room, Math.min(need[i], box.width - x[i])) })) : at.labels;
   const down = top + box.height - at.height;
-  return { ...at, labels, height: top + box.height, marks: at.marks.flatMap(fine).map((m) => ({ ...m, y: m.y + down })), sides: at.sides.map((s) => ({ ...s, y: s.y + down })) };
+  const marks = at.marks.flatMap(fine);
+  // Two months are two strips held against each other. Filling the page, they were slabs that said nothing.
+  if (drawn.how === 'end_to_end' && at.sides.length > 1) {
+    const end = top + box.height;
+    const tall = Math.min(STRIP, marks[0].h);
+    const lane = (y: number) => at.sides.reduce((best, s, i) => (Math.abs(s.y - y) < Math.abs(at.sides[best].y - y) ? i : best), 0);
+    const y = (i: number) => end - (at.sides.length - i) * tall - (at.sides.length - 1 - i) * STRIP_GAP;
+    // Slivers are made thick enough to see, which had made a smaller month the longer strip. Each is as long as its money.
+    const strips = at.sides.map((_, i) => marks.filter((m) => lane(m.y + m.h / 2) === i));
+    const start = Math.min(...marks.map((m) => m.x));
+    const [most, full] = [Math.max(...strips.map((ms) => total(ms.map((m) => m.size)))), Math.min(box.width - start, Math.max(...marks.map((m) => m.x + m.w)) - start)];
+    const level = strips.flatMap((ms, i) => {
+      const by = (full * total(ms.map((m) => m.size))) / most / Math.max(1, ...ms.map((m) => m.x + m.w - start));
+      return ms.map((m) => ({ ...m, x: start + (m.x - start) * by, w: m.w * by, y: y(i), h: tall }));
+    });
+    return { ...at, labels, height: top + box.height, marks: level, sides: at.sides.map((s, i) => ({ ...s, y: y(i) + tall / 2 })) };
+  }
+  return { ...at, labels, height: top + box.height, marks: marks.map((m) => ({ ...m, y: m.y + down })), sides: at.sides.map((s) => ({ ...s, y: s.y + down })) };
 }
