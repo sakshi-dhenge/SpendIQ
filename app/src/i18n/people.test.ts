@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { accountsNow } from '../core/accounts.ts';
 import { rupees } from '../core/format.ts';
-import { categoryState, countable, goalState, type Payment } from '../core/money.ts';
+import { categoryState, countable, type Payment } from '../core/money.ts';
+import { goalState } from '../core/goal.ts';
+import { moneyNow, placesOf } from '../core/moneyNow.ts';
 import { nudgesIn, skipsIn, withoutPaid } from '../core/skips.ts';
 import type { Category, Goal, Profile, Skip, Spend, Told, Visit } from '../core/types.ts';
 import { PEOPLE, peopleCopy, type PersonId } from './people.ts';
@@ -25,8 +27,13 @@ test('a person of the live demo agrees with their own payments', () => {
     const over = states.filter((x) => x.left < 0);
     assert.ok(over.length >= 1 && over.length <= 2 && over.every((x) => -x.left < x.limit * 0.25), id);
     assert.equal(states.filter((x) => x.tone === 'low').length, 1, id);
-    assert.ok(goalState(s.goal, s.skips, now).saved < accountsNow(s.told, s.spends, now).inBank!, id);
-    assert.ok(s.skips.every((k) => k.goal === 0) && withoutPaid(s.skips, s.spends).length === s.skips.length, id);
+    const [g, { free }] = [goalState(s, now), moneyNow(s, now)];
+    const p = placesOf(free!);
+    assert.equal(p.card + p.coming + p.budgets + p.cushion + p.goal + p.free, accountsNow(s.told, s.spends, now).inBank, id);
+    assert.deepEqual([g.wallet, g.saved], [p.goal, p.goal + g.paid], id);
+    // The money of a skip is in the wallet exactly when the skip says so.
+    assert.deepEqual(s.goal.wallet!.filter((r) => r.by === 'skip').map((r) => [r.id, r.amount]), s.skips.filter((k) => k.goal).map((k) => [k.id, k.goal]), id);
+    assert.ok(g.from.skip > 0 && g.from.pay + g.from.free > 0 && withoutPaid(s.skips, s.spends).length === s.skips.length, id);
     const { shown, skipped, ordered } = nudgesIn({ nudges: s.sample.nudges, skips: s.skips, spends: s.spends }, now);
     assert.deepEqual([skipped, ordered > 1, shown > skipped + ordered], [skipsIn(s.skips, now).length, true, true], id);
     assert.ok(s.sample.nudges.every((n) => s.sample.visits.some((v) => v.pkg === n.pkg && v.at === n.at)), id);

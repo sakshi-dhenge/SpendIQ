@@ -1,10 +1,10 @@
 import { toldBy, type Fact } from './accounts.ts';
-import { isCard } from './banks.ts';
-import { arrivalFromMessage, MONEY, orderFromMessage, refundFromMessage, paymentFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
+import { accountIn, byMail, isCard } from './banks.ts';
+import { arrivalFromMessage, MONEY, orderFromMessage, paidAt, refundFromMessage, paymentFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
 import { NOBODY, payeeKey, sortedAgain } from './learned.ts';
 import { knownPayee } from './merchants.ts';
 import { mergeSpends, type Payment } from './money.ts';
-import { noticeMoney, type MoneyNoticed } from './moneyIn.ts';
+import { creditFromMessage, noticeMoney, type MoneyNoticed } from './moneyIn.ts';
 import { monthlyLoans } from './repeats.ts';
 import { paidOf } from './share.ts';
 import type { Spend, Told } from './types.ts';
@@ -36,6 +36,8 @@ export type MessageLedger = {
 };
 
 const time = (s: Spend) => Date.parse(s.at);
+/** Money that came is remembered from this much, so that pay and what comes every month from home can be told. */
+const LARGER = 2000;
 const newest = (rows: Spend[]) => rows.reduce<Spend | undefined>((a, b) => (a && time(a) >= time(b) ? a : b), undefined);
 const sameShop = (a: string, b: string) => {
   const [x, y] = [a, b].map((m) => payeeKey(knownPayee(m)?.name ?? m));
@@ -178,6 +180,12 @@ function settling(messages: Message[], ledger?: Ledger) {
         const balance = numbers.find((f) => f.kind === 'balance');
         if (balance) facts.push({ ...balance, ...arrived, kind: 'in', arrival: true });
       }
+    }
+    const pay = parsed ? undefined : creditFromMessage(m);
+    const came = pay?.amount ?? numbers.find((f) => f.kind === 'in')?.amount ?? (arrived ? arrived.amount : 0);
+    const account = accountIn(m.from, m.text);
+    if (account && !isCard(account) && (came >= LARGER || parsed?.moved === 'own account')) {
+      facts.push(came >= LARGER ? { kind: 'came', account, at: paidAt(m.text, m.at), amount: came, ...(pay && { pay: pay.salary ? 'said' as const : 'company' as const }), ...(byMail(m.from) && { via: 'mail' as const }) } : { kind: 'own', account, at: parsed!.spend.at, amount: parsed!.spend.amount, ...(byMail(m.from) && { via: 'mail' as const }) });
     }
     const refund = refundFromMessage(m);
     // A referenced bank reversal is already a matched movement, not another order's refund.

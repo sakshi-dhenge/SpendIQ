@@ -13,7 +13,8 @@ const { useStore } = await import('../../state/store.ts');
 const { useAbout } = await import('../../state/about.ts');
 while (![useStore, useAbout].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 const { saveFirstRun } = await import('./save.ts');
-const { goalState, hasGoal, missingStart, weigh } = await import('../../core/money.ts');
+const { hasGoal, missingStart } = await import('../../core/money.ts');
+const { goalState } = await import('../../core/goal.ts');
 const { ideasFor, nowCards } = await import('../../brain/now.ts');
 const { answer } = await import('../../core/ask.ts');
 const { nudgeForNow } = await import('../../nudges/plan.ts');
@@ -32,9 +33,7 @@ test('skipping the goal leaves none, and nobody is told they saved towards one',
   assert.ok(!useAbout.getState().book.facts.some((f) => f.key === 'goal'));
   s().skip({ item: 'Biryani', amount: 500, categoryId: 'food', heard: '' });
   const day = tomorrow(12);
-  assert.equal(goalState(s().goal, s().skips, day).saved, 0);
-  const v = weigh(500, s().categories[0], s().spends, s().profile, s().goal, s().skips, day);
-  assert.deepEqual([v.daysCloser, v.completesGoal], [0, false]);
+  assert.deepEqual([goalState(s(), day).saved, goalState(s(), day).promised], [0, 0]);
 });
 
 test('with no goal, every card, question, answer and nudge stands without one, in each language', () => {
@@ -71,7 +70,7 @@ test('a goal chosen later starts that day, and without a date it is not a goal y
   assert.equal(hasGoal(s().goal), false);
   const by = `${new Date().getFullYear() + 1}-12-31`;
   tell([{ key: 'goal', value: { name: 'Bike', amount: 20000, by } }], 'said');
-  assert.deepEqual([hasGoal(s().goal), s().goal.name, goalState(s().goal, s().skips, new Date()).saved], [true, 'Bike', 0]);
+  assert.deepEqual([hasGoal(s().goal), s().goal.name, goalState(s(), new Date()).saved], [true, 'Bike', 0]);
 });
 
 test('choosing a goal later does not look like joining later', () => {

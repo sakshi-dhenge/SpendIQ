@@ -3,7 +3,8 @@ import { cardWay, platformFees } from '../core/cards.ts';
 import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
 import type { Kind } from '../core/merchants.ts';
-import { dayKey, daysCloser, hasGoal } from '../core/money.ts';
+import { daysCloser, goalState } from '../core/goal.ts';
+import { dayKey, hasGoal } from '../core/money.ts';
 import { comesFirst, moneyNow } from '../core/moneyNow.ts';
 import { mayStop, monthlyTotal, standing, upcoming, type Upcoming } from '../core/repeats.ts';
 import type { AskAnswer } from '../core/ask.ts';
@@ -120,7 +121,7 @@ export function waysAnswer(l: Ledger, now: Date, lang: Lang, budget?: string): A
   const first = comesFirst(0, l, now);
   const free = first ? 0 : moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0;
   const total = waysTotal(ways);
-  const days = hasGoal(l.goal) ? Math.floor(daysCloser(total, l.goal)) : 0;
+  const days = hasGoal(l.goal) ? Math.floor(daysCloser(total, goalState(l, now))) : 0;
   const text = first ? firstWords(first, lang, now).text : [days > 0 && waysCopy[lang].sooner(l.goal.name, days), free >= LEAST_FREE && waysCopy[lang].now(free)].filter(Boolean).join(' ');
   return {
     headline: rupees(total), after: waysCopy[lang].keep, fraction: 0, tone: 'plain', text, open: '/ways',

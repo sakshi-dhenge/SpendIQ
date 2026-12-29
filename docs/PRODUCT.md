@@ -30,7 +30,7 @@ The moment before paying. It has to work flawlessly before anything around it gr
 3. **Decide:** it asks one thing, planned or just felt like it. Planned gets a plain yes or no. Felt like it also gets the goal,
    and a day to wait. What fits the month is never questioned.
 4. **Act:** "Skip it" asks about how much it was, in one tap, and the next tap leaves the shopping app. The month keeps the list, and
-   each skip can be changed or removed. A skip adds nothing to a goal by itself. Transfers are simulated and always labelled so.
+   each skip can be changed or removed. A skip adds nothing to a goal by itself. One tap adds it to the goal's virtual wallet, while that budget still has the money.
 
 Around it: a first run that finds pay and bills in bank messages, spend logging (statements, UPI Lite screenshots, receipts,
 voice), one main goal, the calendar, repeat charges and how to cancel them, and voice questions.
@@ -55,7 +55,8 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | A budget | "How is this one doing?" | What is left, or how far over | Its payments, and the months before |
 | Skips, from Home or a past month | "Do I ever really stop?" | How many this month, about how much together, and how many banners ended in one | Change the amount or remove one, with Undo |
 | Calendar | "What did that day cost?" | The day's amount | Another day by tap or slide, or a payment |
-| Goals | "When do I get there?" | What is saved, and the day | Slide to another day and see what it takes a month |
+| Goals | "When do I get there?" | What is paid, what is in the virtual wallet, and what a month needs | Add to the wallet, take out, or a day or an amount that fits |
+| Where your money is | "How much can I really use?" | Every rupee of the bank in one place, and what is free | Add to the wallet, or choose what always stays in the bank |
 | Chanakya | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |
 | Ways to save | "How can I save more?" | One figure for what they could keep a month | Start one change, or talk it over |
@@ -70,8 +71,8 @@ settled.
 
 ## What we leave out, and why
 
-- **Paying, ordering, filling a cart, moving money.** We do every step except the last one, and the last tap is theirs. A goal
-  transfer is simulated, and the app says so.
+- **Paying, ordering, filling a cart, moving money.** We do every step except the last one, and the last tap is theirs. A goal's
+  virtual wallet is a count of money that stays in their bank, and the app says so.
 - **Guessing what they have, need or are about to do.** We see payments and nothing else. A line about somebody's kitchen read
   as a cheap joke, and a guess from an hour, an app or a payday is the same mistake.
 - **Amounts for a day or a week, and costs in working days.** Money is the month's. Smaller units scold.

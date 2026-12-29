@@ -83,6 +83,12 @@ five a day. Older ones will need a table of their own before then.
 ## 4. Understanding, with plain code
 
 - **Sums** are in `core/`: budgets, pace, accounts, renewals, what is free to save. One function for each, used everywhere.
+- **Every rupee of the bank has one place** (`core/moneyNow.ts`): cards, bills before the next pay, budgets, what they always keep
+  (`profile.cushion`), the goal's virtual wallet, and the rest is free. When it runs short, Free goes first, then the wallet, the cushion last.
+- **A goal** (`core/goal.ts`) is payments marked for it (`Spend.goal`) and the rows of its virtual wallet (`Goal.wallet`), which only a tap adds.
+  What they put in is kept, and what the bank covers is worked out each time, so the wallet fills again by itself.
+- **Pay** (`core/pay.ts`) needs evidence: the bank says salary, a company sends a sum like it every month, or the same sum came three
+  months running. One large credit is never pay.
 - **Insights** are in `brain/insights/`, one small file each: `look(ledger, now)` returns facts, the payments that prove them,
   what it could save and where a tap leads. The words are apart, in `i18n/insights.ts`.
 - **The person** is what they told us (`state/about.ts`), what their payments show (`brain/traits.ts`) and what they asked us

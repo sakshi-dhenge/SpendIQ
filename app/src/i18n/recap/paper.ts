@@ -45,7 +45,7 @@ const en = {
 
   packed: (goal: string, percent: number, isTrip: boolean) => `${goal}, ${percent}% ${isTrip ? 'packed' : 'there'}`,
   of: (p: GoalPage) => `${rupees(p.saved)} of ${rupees(p.target)}`,
-  sources: (p: GoalPage) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} from your plan, ${whole(`${rupees(p.fromSkips)} from saying no.`)}` : p.fromSkips ? 'All of it from saying no.' : 'All of it from your plan.'),
+  sources: (p: GoalPage) => (p.added && p.fromSkips ? `${rupees(p.added)} you added, ${whole(`${rupees(p.fromSkips)} from saying no.`)}` : p.fromSkips ? 'All of it from saying no.' : 'All of it added by you.'),
   began: (percent: number, x: In) => `${x.month} began at ${percent}%`,
 
   winner: (x: In) => `${x.month}’s prize winner`,
@@ -109,7 +109,7 @@ const hi: PaperWords = {
 
   packed: (goal, n) => `${goal}, ${n}% तैयार`,
   of: (p) => `${rupees(p.target)} में से ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} प्लान से, ${whole(`${rupees(p.fromSkips)} ना कहने से।`)}` : p.fromSkips ? 'सारे पैसे ना कहने से।' : 'सारे पैसे प्लान से।'),
+  sources: (p) => (p.added && p.fromSkips ? `${rupees(p.added)} आपने डाले, ${whole(`${rupees(p.fromSkips)} ना कहने से।`)}` : p.fromSkips ? 'सारे पैसे ना कहने से।' : 'सारे पैसे आपने डाले।'),
   began: (n, x) => `${x.month} की शुरुआत में ${n}%`,
 
   winner: (x) => `${x.month} का इनाम`,
@@ -164,7 +164,7 @@ const mr: PaperWords = {
 
   packed: (goal, n) => `${goal}, ${n}% तयार`,
   of: (p) => `${rupees(p.target)} पैकी ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} प्लॅनमधून, ${whole(`${rupees(p.fromSkips)} नाही म्हटल्यामुळे.`)}` : p.fromSkips ? 'सगळे पैसे नाही म्हटल्यामुळे.' : 'सगळे पैसे प्लॅनमधून.'),
+  sources: (p) => (p.added && p.fromSkips ? `${rupees(p.added)} तुम्ही टाकले, ${whole(`${rupees(p.fromSkips)} नाही म्हटल्यामुळे.`)}` : p.fromSkips ? 'सगळे पैसे नाही म्हटल्यामुळे.' : 'सगळे पैसे तुम्ही टाकले.'),
   began: (n, x) => `${joined(x.month, 'च्या')} सुरुवातीला ${n}%`,
 
   winner: (x) => `${joined(x.month, 'चं')} बक्षीस`,

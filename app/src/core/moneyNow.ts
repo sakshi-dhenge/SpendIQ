@@ -1,34 +1,77 @@
-import { accountsNow, comingIn, FRESH_BALANCE, freeToSave } from './accounts.ts';
-import { dayKey, goalState, hasGoal, monthlyPlan } from './money.ts';
+import { accountsNow, FRESH_BALANCE, freeToSave, type AccountsNow, type Free } from './accounts.ts';
+import { countsAsSpent } from './merchants.ts';
+import { dayKey, inMonth, walletOf } from './money.ts';
+import { moneyLasts, nthPayday, paydays } from './pay.ts';
 import { paceOf } from './pace.ts';
-import { running, type Choices } from './repeats.ts';
-import type { Category, Goal, Skip, Spend, Told } from './types.ts';
+import { running, type Choices, type Upcoming } from './repeats.ts';
+import { paidOf } from './share.ts';
+import type { Category, Goal, Profile, Spend, Told } from './types.ts';
 
-export type Held = { told: Told[]; spends: Spend[]; categories: Category[]; goal: Goal; skips: Skip[]; goalElsewhere?: boolean };
+export type Held = { told: Told[]; spends: Spend[]; categories: Category[]; goal: Goal; payday?: number | 'last'; profile?: Pick<Partial<Profile>, 'cushion' | 'rent'> };
+/** What says how much still leaves, and by when. */
+type Bills = { told?: Told[]; spends: Spend[]; choices?: Choices; payday?: number | 'last'; profile?: Pick<Partial<Profile>, 'cushion' | 'rent'> };
 
-type MoneyNow = { accounts: ReturnType<typeof accountsNow>; free: ReturnType<typeof freeToSave>; saved: number };
-type Cached = { told: Told[]; categories: Category[]; goal: Goal; skips: Skip[]; goalElsewhere: boolean; choices?: Choices; at: number; result: MoneyNow };
+/** `promised` is what they put in the goal's virtual wallet, whether or not the bank still has it. */
+type MoneyNow = { accounts: AccountsNow; free?: Free; promised: number };
+type Cached = { told: Told[]; categories: Category[]; goal: Goal; cushion: number; rent?: number; payday?: number | 'last'; choices?: Choices; at: number; result: MoneyNow };
 const cache = new WeakMap<Spend[], Cached[]>();
+const DAY = 86_400_000;
 
 /** What this month's budgets may still take, and what was set aside for a day to come. Money kept for a dinner isn't free, though its budget has let go of it. */
-export function stillToSpend(s: Pick<Held, 'categories' | 'spends'>, now: Date): number {
+function stillToSpend(s: Pick<Held, 'categories' | 'spends'>, now: Date): number {
+  return Math.max(0, paceOf(s.categories, s.spends, now).left) + aside(s.spends, now);
+}
+function aside(spends: Spend[], now: Date): number {
   const from = dayKey(now).slice(0, 7);
-  const aside = s.spends.reduce((n, x) => (x.source === 'plan' && x.at.slice(0, 7) >= from ? n + x.amount : n), 0);
-  return Math.max(0, paceOf(s.categories, s.spends, now).left) + aside;
+  return spends.reduce((n, x) => (x.source === 'plan' && x.at.slice(0, 7) >= from ? n + x.amount : n), 0);
 }
 
-/** What is in the bank and on the card right now, and what is left after everything that already has a job. */
+/** A regular payment that has a budget of its own is already in what that budget still needs. */
+function inBudget(u: Upcoming, spends: Spend[], budgets: Set<string>): boolean {
+  const last = spends.findLast((s) => s.source !== 'plan' && dayKey(new Date(s.at)) === dayKey(u.last) && s.amount === u.amount && (s.merchant === u.merchant || !!u.service));
+  return !!last && countsAsSpent(last) && budgets.has(last.categoryId);
+}
+
+/** Rent they told us of that hasn't left this month and that no payment tells the day of, so nothing else has kept money for it. */
+function rentWaits(l: Bills, now: Date): number {
+  const rent = l.profile?.rent;
+  return rent && !l.spends.some((s) => paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
+}
+/** What leaves before the next pay, past the end of the month too, without what a budget already keeps money for. */
+function leaves(l: Bills, now: Date, budgets = new Set<string>()): number {
+  const { bills, next } = moneyLasts(l.told ?? NOBODY_TOLD, now, l.payday);
+  const [today, until] = [dayKey(now), dayKey(bills)];
+  return rentWaits(l, now) + running(l.spends, now, l.choices).filter((u) => dayKey(u.on) >= today && !inBudget(u, l.spends, budgets)).reduce((n, u) => {
+    const day = dayKey(u.on);
+    // Next month's pay is here, so what comes back every month has to be paid from it once more.
+    return n + (day < until ? u.amount : 0) + (next && u.every === 'month' && day.slice(0, 7) === today.slice(0, 7) ? u.amount : 0);
+  }, 0);
+}
+
+/** What the budgets still need, for as long as today's money has to last. */
+function budgetsNeed(s: Held, now: Date): number {
+  const { days, next } = moneyLasts(s.told, now, s.payday);
+  const all = s.categories.reduce((n, c) => n + c.limit, 0);
+  const still = stillToSpend(s, now);
+  if (next) return still + all;
+  if (!days) return still;
+  const share = Math.ceil((all * days) / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+  return Math.min(still, share + aside(s.spends, now));
+}
+
+/** What is in the bank and on the card right now, and what is left after everything that already has a job. `free` is the one answer to "how much is spare": every page, tool, card and notification takes it from here. */
 export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const at = +now;
-  const elsewhere = !!s.goalElsewhere;
+  const { cushion = 0, rent } = s.profile ?? {};
   const list = cache.get(s.spends);
-  const hit = list?.find((c) => c.at === at && c.told === s.told && c.categories === s.categories && c.goal === s.goal && c.skips === s.skips && c.goalElsewhere === elsewhere && c.choices === choices);
+  const hit = list?.find((c) => c.at === at && c.told === s.told && c.categories === s.categories && c.goal === s.goal && c.cushion === cushion && c.rent === rent && c.payday === s.payday && c.choices === choices);
   if (hit) return hit.result;
   const accounts = accountsNow(s.told, s.spends, now);
-  const saved = hasGoal(s.goal) ? goalState(s.goal, s.skips, now).saved : 0;
-  const free = freeToSave(accounts, running(s.spends, now, choices), stillToSpend(s, now), elsewhere ? 0 : saved, now);
-  const result = { accounts, free, saved };
-  const entry: Cached = { told: s.told, categories: s.categories, goal: s.goal, skips: s.skips, goalElsewhere: elsewhere, choices, at, result };
+  const promised = s.goal.paused ? 0 : walletOf(s.goal, s.spends, now).promised;
+  const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
+  const free = accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const result = { accounts, ...(free && { free }), promised };
+  const entry: Cached = { told: s.told, categories: s.categories, goal: s.goal, cushion, ...(rent && { rent }), ...(s.payday && { payday: s.payday }), choices, at, result };
   if (!list) cache.set(s.spends, [entry]);
   else {
     if (list.length >= 8) list.shift();
@@ -37,24 +80,54 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   return result;
 }
 
-/** How much of what is free to offer the goal: one month of its plan at most, because the rest of the month can still bring something. */
-export function forGoal(goal: Goal, free: number, left: number): number {
-  const most = Math.min(free, monthlyPlan(goal), left);
-  return most === left ? left : Math.max(0, Math.floor(most / 100) * 100);
+export type Places = Free & { /** What is owed or needed and the bank doesn't have. */ short: number };
+/** The bank's rupees, each in one place, in the order they are needed: cards, bills, budgets, the cushion, the wallet, and the rest is free. All of them add up to the bank. */
+export function placesOf(f: Free): Places {
+  let left = Math.max(0, f.bank);
+  const take = (n: number) => { const has = Math.min(left, n); left -= has; return has; };
+  const [card, coming, budgets, cushion, goal] = [take(f.card), take(f.coming), take(f.budgets), take(f.cushion), take(f.goal)];
+  return { bank: f.bank, card, coming, budgets, cushion, goal, free: left, short: Math.max(0, -f.free) };
 }
 
-/** What needs the bank's money before anything new is bought. `bill` is the next card bill, `card` all that is on the cards, and `coming` what still leaves this month. */
-export type First = { what: 'bill' | 'card' | 'coming' | 'bank'; amount: number; has: number; /** For a bill: the day it is due. */ due?: string };
+/** Only a balance told lately says what is there today. */
+export const isFresh = (b: { at: string }, now: Date) => +now - Date.parse(b.at) <= FRESH_BALANCE;
+
+export type Under = { by: number; cushion: number; /** What leaves that day and takes it there: a payee, or the card whose bill it is. */ name: string; bill?: true; on: Date };
+/** Days ahead a bill is worth a word, when it takes the bank under their cushion. */
+const SEEN_AHEAD = 10;
+/** The first bill or card payment that would take the bank under what they always keep, unless their pay comes before it. */
+export function underCushion(l: Bills, now: Date): Under | undefined {
+  const cushion = l.profile?.cushion ?? 0;
+  const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
+  if (!cushion || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const told = l.told ?? NOBODY_TOLD;
+  const pay = paydays(told, now).length || l.payday ? nthPayday(1, { told, payday: l.payday }, now) : undefined;
+  const cards = new Set(a.cards.map((k) => k.account));
+  const bills = a.cards.flatMap((k) => (k.bill ? [{ name: k.account, bill: true as const, amount: k.bill.left, on: new Date(`${k.bill.due}T00:00:00`) }] : []));
+  const renews = running(l.spends, now, l.choices).filter((u) => !(u.account && cards.has(u.account))).map((u) => ({ name: u.merchant, amount: u.amount, on: u.on }));
+  let left = a.inBank;
+  if (left < cushion) return undefined;
+  for (const x of [...bills, ...renews].filter((x) => +x.on >= +today && +x.on - +today <= SEEN_AHEAD * DAY && !(pay && +x.on > +pay)).sort((x, y) => +x.on - +y.on)) {
+    left -= x.amount;
+    if (left < cushion) return { by: cushion - left, cushion, name: x.name, ...('bill' in x && { bill: true as const }), on: x.on };
+  }
+  return undefined;
+}
+
+/** What needs the bank's money before anything new is bought. `bill` is the next card bill, `card` all that is on the cards, `coming` what leaves before the next pay, and `cushion` what they always keep. */
+export type First = { what: 'bill' | 'card' | 'coming' | 'bank' | 'cushion'; amount: number; has: number; /** For a bill: the day it is due. */ due?: string };
 const NOBODY_TOLD: Told[] = [];
 
 /** Why the bank can't pay for this too. Undefined when it can, and when its balance is unknown or too old to say. */
-export function comesFirst(amount: number, l: { told?: Told[]; spends: Spend[]; choices?: Choices }, now: Date): First | undefined {
+export function comesFirst(amount: number, l: Bills, now: Date): First | undefined {
   const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
-  if (a.inBank === undefined || a.banks.some((b) => +now - Date.parse(b.at) > FRESH_BALANCE)) return undefined;
+  if (a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
   const has = Math.max(0, a.inBank);
-  const coming = comingIn(running(l.spends, now, l.choices), now);
+  const coming = leaves(l, now);
   const short = (owed: number) => a.inBank! - owed < amount;
-  if (!short(a.onCards + coming)) return undefined;
+  // The cushion only stands in the way of something new. What is owed already may use it.
+  if (!short(a.onCards + coming)) { const keep = l.profile?.cushion ?? 0; return amount > 0 && keep && short(a.onCards + coming + keep) ? { what: 'cushion', amount: keep, has } : undefined; }
   // Without enough even before the bill, the bill isn't the reason.
   if (short(0)) return { what: 'bank', amount, has };
   if (a.next && short(a.next.left)) return { what: 'bill', amount: a.next.left, has, due: a.next.due };

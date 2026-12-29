@@ -13,7 +13,7 @@ const pages: { [K in Exclude<PageKind, 'feature'>]: PageOf<K> } = {
   loyal: { is: 'loyal', shop: 'Swiggy', food: true, visits: 6, spent: 1831, each: 305 },
   leak: { is: 'leak', under: 200, count: 9, spent: 1230, places: [{ name: 'Blinkit', count: 3 }, { name: 'Zepto', count: 2 }] },
   veto: { is: 'veto', amount: 2250, count: 6, skips: [{ id: 'a', item: 'Coffee', amount: 120, on: NOW, budget: 'food' }, { id: 'b', item: 'Sunglasses', amount: 799, on: NOW, budget: 'shopping' }], cancelled: [] },
-  goal: { is: 'goal', goal: 'Goa trip', thing: 'trip', saved: 9250, target: 22_500, fromPlan: 7000, fromSkips: 2250, was: 0.02, now: 0.41 },
+  goal: { is: 'goal', goal: 'Goa trip', thing: 'trip', saved: 9250, target: 22_500, added: 7000, fromSkips: 2250, was: 0.02, now: 0.41 },
   badge: { is: 'badge', who: 'after8', count: 7, of: 10 },
 };
 const all = Object.values(pages) as Page[];
@@ -29,7 +29,7 @@ test('the seven pages say what was asked for', () => {
     'A regular at Swiggy. Six orders, ₹1,831. About ₹305 each time.',
     '₹1,230, drop by drop. Nine payments, each under ₹200. Travel is left out. Most often: Blinkit, Zepto.',
     '₹2,250 not spent, by saying no six times. The largest no: Sunglasses, ₹799.',
-    'Goa trip, 41% packed. ₹9,250 of ₹22,500. ₹7,000 from your plan, ₹2,250 from saying no.',
+    'Goa trip, 41% packed. ₹9,250 of ₹22,500. ₹7,000 you added, ₹2,250 from saying no.',
     'The After-8 Foodie. Seven of ten food orders came after 8 pm.',
   ]);
 });
@@ -52,7 +52,7 @@ test('a plan is only ever stopped in their own words', () => {
 });
 
 test('a goal says where its money comes from, and packs only for a trip', () => {
-  assert.match(says({ ...pages.goal, fromSkips: 0, fromPlan: 9250 }), /All of it from your plan\./);
+  assert.match(says({ ...pages.goal, fromSkips: 0, added: 9250 }), /All of it added by you\./);
   assert.match(says({ ...pages.goal, goal: 'Laptop', thing: undefined }), /^Laptop, 41% there\./);
 });
 

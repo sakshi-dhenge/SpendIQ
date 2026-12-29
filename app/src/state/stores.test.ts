@@ -18,7 +18,8 @@ const { removeSkip } = await import('./skips.ts');
 const { skippedAnswer } = await import('../ai/agent/plainFacts.ts');
 const { importMessages } = await import('../core/messageImport.ts');
 const { makeRoom } = await import('../core/plan.ts');
-const { dayKey, categoryState, countable, cumulative, goalState, todayState } = await import('../core/money.ts');
+const { dayKey, categoryState, countable, cumulative, todayState } = await import('../core/money.ts');
+const { goalState } = await import('../core/goal.ts');
 const { accountsNow } = await import('../core/accounts.ts');
 const { moneyNow } = await import('../core/moneyNow.ts');
 const { nowCards } = await import('../brain/now.ts');
@@ -225,7 +226,7 @@ test('if the message arrived first, undoing the possible match keeps the bank ro
 });
 
 test('a skipped rupee is in one place: its budget, or the goal once they say so', () => {
-  const at = () => { const t = new Date(s().demoClock); return { food: categoryState(s().categories.find((c) => c.id === 'food')!, s().spends, t).left, goal: goalState(s().goal, s().skips, t).saved }; };
+  const at = () => { const t = new Date(s().demoClock); return { food: categoryState(s().categories.find((c) => c.id === 'food')!, s().spends, t).left, goal: goalState(s(), t).saved }; };
   const start = at();
   const skipId = s().skip({ ...intent('Biryani', 500), categoryId: 'food' });
   assert.deepEqual(at(), start, 'skipping alone moves nothing');
@@ -408,6 +409,52 @@ test('removing a skip can be undone, with what of it went to the goal', () => {
   assert.deepEqual([s().skips.some((x) => x.id === id), limit()], [false, usual]);
   undo();
   assert.deepEqual([s().skips.find((x) => x.id === id)?.goal, limit()], [300, usual - 300]);
+});
+
+test('what a skip put in the wallet comes out again when they buy it after all, and the budget is as it was', () => {
+  realPerson();
+  const at = (time: string) => `2026-12-26T${time}:00`;
+  const day = new Date(at('12:00'));
+  const plan = { id: 'plan', at: '2026-12-29T18:00:00', merchant: 'Lunch', amount: 300, categoryId: 'food', source: 'plan' as const };
+  useStore.setState({
+    demo: true, demoClock: at('10:00'), spends: [plan], skips: [], categories: s().categories.map((c) => ({ ...c, limit: c.id === 'food' ? 500 : 0 })),
+    told: [{ kind: 'balance', account: 'HDFC', at: at('09:00'), amount: 5100 }], goal: { id: 'g', name: 'Goa trip', target: 20_000, startedOn: '2026-11-01', planDays: 200, wallet: [{ id: 'w', at: '2026-12-01T10:00:00', amount: 2000, by: 'free' }] }, profile: { ...s().profile, rent: undefined, cushion: 2000 },
+  });
+  const row = () => { const f = moneyNow({ ...world(), told: s().told }, day).free!; return [f.bank, f.budgets, f.goal, f.cushion, f.free]; };
+  assert.deepEqual(row(), [5100, 500, 2000, 2000, 600]);
+  const id = s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' });
+  s().priceSkip(id, { amount: 600 });
+  assert.deepEqual(row(), [5100, 500, 2000, 2000, 600], 'a skip adds nothing by itself');
+  useDid.getState().doIt('goal', [{ do: 'save', skipId: id, from: 'food', amount: 200, goal: 'Goa trip' }]);
+  assert.deepEqual(row(), [5100, 300, 2200, 2000, 600]);
+  s().importSpends([{ id: 'bought', at: at('11:00'), merchant: 'Swiggy', amount: 600, categoryId: 'food', source: 'sms', account: 'HDFC' }]);
+  assert.deepEqual([s().skips.length, ...row()], [0, 4500, 300, 2000, 2000, 200]);
+});
+
+test('a goal from before the wallet keeps its name, amount, day and picture, and starts with what they really gave it', async () => {
+  const storage = (await import('@react-native-async-storage/async-storage')).default;
+  realPerson();
+  s().buy(intent('Tea', 40));
+  const saved = JSON.parse((await storage.getItem('spendiq'))!);
+  const goal = { name: 'Goa trip', target: 22_000, startedOn: '2026-10-01', planDays: 150, picture: 'data:image/png;base64,AA' };
+  const skip = (id: string, amount: number, goal: number, categoryId = 'food') => ({ id, at: '2026-11-02T10:00:00', item: 'Pizza', amount, categoryId, goal });
+  const skips = [skip('a', 400, 400), skip('b', 300, 0), skip('sweep-2026-10', 1500, 1500, ''), skip('extra', 900, 900, '')];
+  await storage.setItem('spendiq', JSON.stringify({ state: { ...saved.state, goal, skips }, version: 0 }));
+  await useStore.persist.rehydrate();
+  const { wallet, ...rest } = s().goal;
+  assert.deepEqual(rest, goal);
+  assert.deepEqual(wallet!.map((r) => [r.id, r.amount, r.by]), [['a', 400, 'skip'], ['left-2026-10', 1500, 'left'], ['extra', 900, 'free']]);
+  assert.deepEqual(s().skips.map((x) => x.id), ['a', 'b'], 'what was never a skip is no longer one');
+  assert.equal(goalState(world(), new Date('2026-12-26T12:00:00')).promised, 2800);
+});
+
+test('a finished goal is remembered, and its money is free again', () => {
+  realPerson();
+  useStore.setState({ demo: true, demoClock: '2026-12-26T12:00:00', spends: [], categories: s().categories.map((c) => ({ ...c, limit: 0 })), told: [{ kind: 'balance', account: 'HDFC', at: '2026-12-26T09:00:00', amount: 9000 }], profile: { ...s().profile, rent: undefined, cushion: undefined }, goal: { id: 'g', name: 'Shoes', target: 3000, startedOn: '2026-11-01', planDays: 90, wallet: [{ id: 'w', at: '2026-12-01T10:00:00', amount: 3000, by: 'free' }] } });
+  const free = () => moneyNow({ ...world(), told: s().told }, new Date('2026-12-26T12:00:00')).free!.free;
+  assert.equal(free(), 6000);
+  s().finishGoal();
+  assert.deepEqual([free(), s().pastGoals.at(-1)?.name, s().goal.target], [9000, 'Shoes', 0]);
 });
 
 test('a payment at the shop takes the skip back in the same import', () => {

@@ -14,7 +14,8 @@ registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:te
 const { knownOf } = await import('../brain/know.ts');
 const { homeCards } = await import('../brain/now.ts');
 const { rupees } = await import('../core/format.ts');
-const { categoryState, goalState } = await import('../core/money.ts');
+const { categoryState } = await import('../core/money.ts');
+const { goalState } = await import('../core/goal.ts');
 const { makeRoom } = await import('../core/plan.ts');
 const { planNudges } = await import('../nudges/plan.ts');
 const { useDid, world } = await import('../state/did.ts');
@@ -103,22 +104,22 @@ const MONTH_END = `
  1 Jan 05:00  home   What did dinner come to?  |  Music plan renews
  1 Jan 06:00  home   What did dinner come to?  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
  1 Jan 09:10  THEY   answer that dinner came to ₹1,030
- 1 Jan 09:10  home   December finished with ₹3,160 left.  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
- 1 Jan 09:12  THEY   put it into Goa trip
+ 1 Jan 09:10  home   December finished with ₹3,160 left  +  You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
+ 1 Jan 09:12  THEY   add it to the wallet for Goa trip
  1 Jan 09:12  home   You put running shoes off till today  +  You put headphones off till today  |  Music plan renews
  1 Jan 11:00  phone  You put running shoes and headphones off till today. Sample prices. The last prices I saw: ₹1,599 and ₹1,499.
  1 Jan 22:00  home   (quiet)  |  Music plan renews`;
 
 test('from a skipped biryani to the new year, hour by hour', () => {
   fresh();
-  const goal = () => goalState(s().goal, s().skips, now()).saved;
+  const goal = () => goalState(world(), now()).saved;
   let before = 0;
   const lines = walk('2026-12-26T18:00', '2027-01-02T23:00', [
     { at: '2026-12-26T23:04', does: 'skip a ₹500 biryani, and leave it in the budget', run: () => void s().skip({ item: 'Biryani', amount: 500, categoryId: 'food', heard: '' }) },
     { at: '2026-12-27T10:30', does: 'plan a ₹1,200 dinner on the 31st', run: planDinner },
     { at: '2026-12-28T19:15', does: 'say "stop telling me about food"', run: () => useDid.getState().hush('food') },
     { at: '2027-01-01T09:10', does: 'answer that dinner came to ₹1,030', run: () => void press('Something else', 1030) },
-    { at: '2027-01-01T09:12', does: 'put it into Goa trip', run: () => { before = goal(); press('Put ₹3,160 in'); assert.equal(goal(), before + 3160); } },
+    { at: '2027-01-01T09:12', does: 'add it to the wallet for Goa trip', run: () => { before = goal(); press('Add ₹3,160'); assert.equal(goal(), before + 3160); } },
   ]);
   assert.equal(lines.join('\n'), MONTH_END.slice(1));
 });
@@ -140,9 +141,9 @@ const NOBODY_ANSWERS = `
  3 Jan 10:00  phone  Card bill of ₹6,320, due 5 January. Pay all of it and no interest is added.
  3 Jan 21:00  home   SBI Card bill is due on 5 January  |  Music plan renews
  4 Jan 00:00  home   SBI Card bill is due tomorrow  |  HDFC Mutual Fund goes out tomorrow  |  Music plan renews
- 4 Jan 05:00  home   SBI Card bill is due tomorrow  +  December finished with ₹2,990 left.  |  HDFC Mutual Fund goes out tomorrow  |  Music plan renews
- 4 Jan 10:00  phone  December is done. If anything is left, one tap puts it into Goa trip.
- 5 Jan 00:00  home   SBI Card bill is due today  +  December finished with ₹2,990 left.  |  Music plan renews
+ 4 Jan 05:00  home   SBI Card bill is due tomorrow  +  December finished with ₹2,990 left  |  HDFC Mutual Fund goes out tomorrow  |  Music plan renews
+ 4 Jan 10:00  phone  December is done. If anything is left, one tap adds it to your virtual wallet for Goa trip.
+ 5 Jan 00:00  home   SBI Card bill is due today  +  December finished with ₹2,990 left  |  Music plan renews
  6 Jan 00:00  home   (quiet)  |  Bajaj Finance goes out tomorrow  |  Music plan renews`;
 
 test('if nobody answers, the dinner is asked about for three days, then its money stays spent and December is offered', () => {

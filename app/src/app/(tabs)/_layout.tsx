@@ -18,6 +18,9 @@ const page = {
   }),
 } as const;
 
+/** With less motion a page changes at once. It still has to fade, because the other pages are loaded and see-through, and would show through this one. */
+const stillPage = { ...page, transitionSpec: { animation: 'timing', config: { duration: 0 } } } as const;
+
 /** The four main pages. They stay loaded, and the backdrop and the bar stay still, so changing between them only moves what is different. */
 export default function TabsLayout() {
   const still = useReducedMotion();
@@ -31,7 +34,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: c.page, overflow: 'hidden' }}>
       <Backdrop />
-      <Tabs tabBar={({ state }) => <Nav at={state.routes[state.index].name} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' }, ...(still ? { animation: 'none' } : page) }}>
+      <Tabs tabBar={({ state }) => <Nav at={state.routes[state.index].name} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' }, ...(still ? stillPage : page) }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="calendar" />
         <Tabs.Screen name="goal" />

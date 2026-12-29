@@ -27,7 +27,7 @@ const others: Page[] = [
   { ...page('loyal'), shop: 'Shree Balaji General Stores', food: false }, { ...page('loyal'), shop: 'EatSure', visits: 128 },
   { ...page('leak'), spent: 112_300, places: [] }, { ...page('veto'), amount: 1_250_000, count: 1, skips: page('veto').skips.slice(0, 1) },
   { ...page('veto'), cancelled: [{ name: 'Video streaming', amount: 299 }] },
-  { ...page('goal'), goal: 'Wedding of my sister in Nagpur', fromPlan: 0 }, { ...page('goal'), goal: 'Scooter', now: 1 },
+  { ...page('goal'), goal: 'Wedding of my sister in Nagpur', added: 0 }, { ...page('goal'), goal: 'Scooter', now: 1 },
 ];
 
 test('the sample month in English', () => {
@@ -37,7 +37,7 @@ test('the sample month in English', () => {
     { picture: 'bowl', ofTheirs: true, name: 'Most loyal to', head: ['Swiggy', '6 orders'], lines: ['₹1,831 in all, about ₹305 each time.'] },
     { picture: 'tap', name: 'The silent leak', head: ['Drip, drip', '₹1,230'], lines: ['9 payments under ₹200 each.', told(page('leak')).lines[1]] },
     { picture: 'trophy', name: 'The veto trophy', head: ['₹2,250', 'not spent'], lines: ['You said no 6 times.', 'The largest was sunglasses, ₹799.'] },
-    { picture: 'coconut', ofTheirs: true, name: 'Goal momentum', head: ['Goa', '41% there'], lines: ['₹9,250 of ₹22,500.', '₹7,000 by your plan, ₹2,250 by saying no.'] },
+    { picture: 'coconut', ofTheirs: true, name: 'Goal momentum', head: ['Goa', '41% there'], lines: ['₹9,250 of ₹22,500.', '₹7,000 you added, ₹2,250 by saying no.'] },
     { picture: 'rosette', name: 'Your December badge', head: ['The After-8', 'Foodie'], print: ['7', 'of 10'], lines: ['7 of 10 food orders came after 8 pm.'] },
   ]);
   assert.match(told(page('leak')).lines[1], /^Most often .+\. Travel is left out\.$/);

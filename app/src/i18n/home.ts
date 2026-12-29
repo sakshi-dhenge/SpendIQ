@@ -1,8 +1,8 @@
 import type { DayPart } from '../brain/now.ts';
-import { count, rupees } from '../core/format.ts';
+import { rupees } from '../core/format.ts';
 import type { Every } from '../core/repeats.ts';
 import type { Lang } from '../core/types.ts';
-import type { CategoryWords as W } from './words.ts';
+import { mr, type CategoryWords as W } from './words.ts';
 
 const listed = (names: string[], and: string) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}` : names[0]);
 
@@ -20,12 +20,12 @@ const en = {
   /** What only tells: a refund, a renewal some days away, the goal. */
   known: {
     renews: (name: string) => `${name} renews`, every: { week: 'Every week', month: 'Every month', quarter: 'Every three months', year: 'Once a year' } as Record<Every, string>,
-    goal: (saved: number, early: number) => `${early > 0 ? count(early, 'day') + ' early' : 'On track'}, ${rupees(saved)} saved`,
-    goalWaits: 'Can wait till this month has room',
-    skipped: (n: number, days: number) => `${count(days, 'day')} sooner, because you skipped ${count(n, 'thing')}`,
+    goal: (saved: number, target: number, by?: string) => `${rupees(saved)} of ${rupees(target)}${by ? `, by ${by}` : ''}`,
+    goalEmpty: 'Nothing in your virtual wallet yet',
+    goalPaused: 'Paused',
   },
   /** On the small button of the one thing that matters. Anything else uses its own words when they are short. */
-  pill: { debit: 'Go to cancel', how: 'How to stop', learn: 'Add it', reached: 'Choose', move: (n: number) => `Move ${rupees(n)}`, put: (n: number) => `Add ${rupees(n)}`, yes: 'Same' },
+  pill: { debit: 'Go to cancel', how: 'How to stop', learn: 'Add it', move: (n: number) => `Move ${rupees(n)}`, yes: 'Same' },
   /** The first budgets were ours, and most of them turned out too small. */
   guess: { title: 'My budgets were a guess', note: 'Use what you usually spend', action: 'Use it' },
   /** Over the budgets while the start of the month is missing. */
@@ -35,7 +35,6 @@ const en = {
   budgets: 'What each budget has left this month',
   budgetLeft: (n: number) => `${rupees(n)} left this month`,
   budgetOver: (n: number) => `${rupees(n)} over this month`,
-  goalPlan: (saved: number, target: number) => `${rupees(saved)} of ${rupees(target)}, simulated`,
   goalDone: 'Fully saved',
   hintSay: '31 ko dosto ke saath dinner, 1200',
   thenShops: 'Now compare the prices',
@@ -54,18 +53,17 @@ const hi: HomeCopy = {
   more: (n) => `${n} और दिखाएँ`, less: 'कम दिखाएँ',
   known: {
     renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },
-    goal: (saved, early) => `${early > 0 ? `${early} दिन पहले` : 'सही चल रहा है'}, ${rupees(saved)} जुड़े`,
-    goalWaits: 'इस महीने जगह बनने तक रुक सकता है',
-    skipped: (n, days) => `${n} ${n === 1 ? 'चीज़' : 'चीज़ें'} छोड़ने से ${days} दिन जल्दी`,
+    goal: (saved, target, by) => `${rupees(target)} में से ${rupees(saved)}${by ? `, ${by} तक` : ''}`,
+    goalEmpty: 'वर्चुअल वॉलेट अभी खाली है',
+    goalPaused: 'रुका हुआ',
   },
-  pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
+  pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', learn: 'जोड़ें', move: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
   guess: { title: 'पहले बजट बस अंदाज़ा थे', note: 'जितना अक्सर खर्च होता है, वही रखें', action: 'रखें' },
   starting: (more) => `यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। ${more ? `${rupees(more)} अभी किसी बजट में नहीं हैं। ` : ''}बदलने के लिए किसी पर टैप करें।`,
   leftFor: (what) => `${what} बाकी`,
   budgets: 'इस महीने हर बजट में कितना बाकी है',
   budgetLeft: (n) => `इस महीने ${rupees(n)} बाकी`,
   budgetOver: (n) => `इस महीने ${rupees(n)} ज़्यादा`,
-  goalPlan: (saved, target) => `${rupees(target)} में से ${rupees(saved)}, सिर्फ़ हिसाब में`,
   goalDone: 'पूरे पैसे जुड़ गए',
   hintSay: '31 को दोस्तों के साथ डिनर, 1200',
   thenShops: 'अब दाम मिलाएँ',
@@ -81,18 +79,17 @@ const mrCopy: HomeCopy = {
   more: (n) => `आणखी ${n} दाखवा`, less: 'कमी दाखवा',
   known: {
     renews: (name) => `${name} रिन्यू होईल`, every: { week: 'दर आठवड्याला', month: 'दर महिन्याला', quarter: 'दर तीन महिन्यांनी', year: 'वर्षातून एकदा' },
-    goal: (saved, early) => `${early > 0 ? `${early} दिवस आधी` : 'नीट चाललंय'}, ${rupees(saved)} जमले`,
-    goalWaits: 'या महिन्यात जागा होईपर्यंत थांबू शकतं',
-    skipped: (n, days) => `${n} ${n === 1 ? 'गोष्ट सोडल्यामुळे' : 'गोष्टी सोडल्यामुळे'} ${days} दिवस लवकर`,
+    goal: (saved, target, by) => `${rupees(target)} पैकी ${rupees(saved)}${by ? `, ${mr(by, 'पर्यंत')}` : ''}`,
+    goalEmpty: 'व्हर्च्युअल वॉलेट अजून रिकामं आहे',
+    goalPaused: 'थांबवलं आहे',
   },
-  pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
+  pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', learn: 'जोडा', move: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
   guess: { title: 'पहिली बजेट्स फक्त अंदाज होती', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },
   starting: (more) => `हा पहिला अंदाज आहे, या सगळ्या बजेट्समध्ये मिळून. ${more ? `आणखी ${rupees(more)} अजून कुठल्याच बजेटमध्ये नाहीत. ` : ''}बदलायला एकावर टॅप करा.`,
   leftFor: (what) => `${what} बाकी`,
   budgets: 'या महिन्यात प्रत्येक बजेटमध्ये किती बाकी आहे',
   budgetLeft: (n) => `या महिन्यात ${rupees(n)} बाकी`,
   budgetOver: (n) => `या महिन्यात ${rupees(n)} जास्त`,
-  goalPlan: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)}, फक्त हिशोबात`,
   goalDone: 'पूर्ण पैसे जमले',
   hintSay: '31 ला मित्रांसोबत जेवण, 1200',
   thenShops: 'आता किमती तपासा',

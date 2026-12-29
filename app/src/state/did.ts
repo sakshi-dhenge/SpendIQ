@@ -3,7 +3,6 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Ledger } from '../brain/now.ts';
-import { monthName } from '../core/format.ts';
 import * as about from '../core/about.ts';
 import { withLimit } from '../core/budgets.ts';
 import { dayKey } from '../core/money.ts';
@@ -32,7 +31,6 @@ const KEEP = 200;
 const empty: Data = { log: [], quiet: [], said: {}, sample: false };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-const sweepId = (month: string) => `sweep-${month}`;
 function setLimits(limits: Record<string, number>) {
   const { categories, saveCategory } = useStore.getState();
   for (const c of categories) if (limits[c.id] !== undefined) saveCategory(withLimit(c, limits[c.id]));
@@ -46,7 +44,9 @@ function run(s: Step, back: boolean, settled?: true) {
   else if (s.do === 'save') { main.markGoal(s.skipId, back ? 0 : s.amount); if (!settled) main.resize(s.from, back ? s.amount : -s.amount); }
   // They wait for their month, and `endMonth` starts them.
   else if (s.do === 'budgets') { if (settled || s.month <= dayKey(now()).slice(0, 7)) setLimits(back ? s.was : s.limits); }
-  else if (s.do === 'sweep') { if (back) main.takeBack('skip', sweepId(s.month)); else main.giveGoal(sweepId(s.month), monthName(new Date(`${s.month}-01T00:00:00`), main.profile.lang), s.amount); }
+  else if (s.do === 'add') { if (back) main.takeFromWallet(s.id); else main.addToWallet({ id: s.id, by: s.by, amount: s.amount }); }
+  else if (s.do === 'take_out') { if (back) main.takeFromWallet(s.id); else main.addToWallet({ id: s.id, by: 'out', amount: s.amount }); }
+  else if (s.do === 'for_goal') main.payForGoal(s.spendId, !back);
 }
 
 export const useDid = create<Data & Actions>()(
@@ -83,7 +83,10 @@ export const useDid = create<Data & Actions>()(
       hush: (about, on = true) => set((x) => ({ quiet: on ? [...new Set([...x.quiet, about])] : x.quiet.filter((q) => q !== about) })),
       say: (what) => set((x) => ({ said: { ...x.said, [what]: dayKey(now()) } })),
     }),
-    { name: 'spendiq-did', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: ({ log, quiet, said, sample }) => ({ log, quiet, said, sample }) },
+    { name: 'spendiq-did', version: 2,
+      // What a month had left was a step of its own until 29 December 2026.
+      migrate: (old) => { const x = old as Data; return { ...x, log: (x.log ?? []).map((d) => ({ ...d, steps: d.steps.map((s) => { const was = s as unknown as { do: string; month: string; amount: number; goal: string }; return was.do === 'sweep' ? { do: 'add' as const, id: `left-${was.month}`, by: 'left' as const, amount: was.amount, goal: was.goal } : s; }) })) }; },
+      storage: createJSONStorage(() => AsyncStorage), partialize: ({ log, quiet, said, sample }) => ({ log, quiet, said, sample }) },
   ),
 );
 
@@ -134,6 +137,24 @@ useStore.subscribe((a, b) => {
     const again = redo.get(k.id)!;
     redo.delete(k.id);
     again();
+  }
+});
+/** What went to the wallet after a skip goes with that skip, whoever takes it back: they, or a payment at that shop an hour later. */
+const unsaved = new Map<string, () => void>();
+useStore.subscribe((a, b) => {
+  if (a.skips === b.skips || a.demo !== b.demo || !useStore.persist.hasHydrated() || sampleRestarted(a, b)) return;
+  for (const k of b.skips) {
+    if (!k.goal || a.skips.some((x) => x.id === k.id)) continue;
+    const did = useDid.getState().log.find((d) => !d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id));
+    if (did) unsaved.set(k.id, useDid.getState().undo(did.id));
+    useStore.getState().takeFromWallet(k.id);
+  }
+  for (const k of a.skips) if (unsaved.has(k.id) && !b.skips.some((x) => x.id === k.id)) {
+    const again = unsaved.get(k.id)!;
+    unsaved.delete(k.id);
+    // An undo that put the whole store back has put the wallet and the budget back as well.
+    if (a.goal.wallet?.some((r) => r.id === k.id)) useDid.setState((x) => ({ log: x.log.map((d) => (d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id) ? { ...d, undone: undefined } : d)) }));
+    else again();
   }
 });
 

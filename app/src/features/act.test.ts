@@ -12,7 +12,8 @@ const PHONE: Record<string, string> = {
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
 const { nowCards } = await import('../brain/now.ts');
 const { answer } = await import('../core/ask.ts');
-const { categoryState, goalState } = await import('../core/money.ts');
+const { categoryState } = await import('../core/money.ts');
+const { goalState } = await import('../core/goal.ts');
 const { makeRoom } = await import('../core/plan.ts');
 const { planNudges, nudgeForNow } = await import('../nudges/plan.ts');
 const { useDid, world } = await import('../state/did.ts');
@@ -56,7 +57,7 @@ test('everything a card does to money can be taken back, and leaves no trace', (
     ['it came to something else', 'after_plan', 1, () => { planDinner(); goTo('2027-01-01T08:00'); }],
     ['it didn’t happen', 'after_plan', 0, () => { planDinner(); goTo('2027-01-01T08:00'); }],
     ['a budget is covered from another', 'over', 0, () => { s().buy({ item: 'Party', amount: 1000, categoryId: 'food', heard: '' }); }],
-    ['December goes to the goal', 'sweep', 1, () => goTo('2027-01-01T08:00')],
+    ['December goes to the goal', 'left', 1, () => goTo('2027-01-01T08:00')],
     ['one payment, not two', 'same', 1, () => { bought(); bank(); }],
     ['two payments', 'same', 0, () => { bought(); bank(); }],
   ];
@@ -90,9 +91,9 @@ test('a dinner that didn’t happen comes back to December, and January keeps it
   const limits = money().limits;
   planDinner();
   goTo('2027-01-01T08:00');
-  assert.equal(card('sweep'), undefined);
+  assert.equal(card('left'), undefined);
   const undo = press('after_plan', 0)!;
-  assert.deepEqual([card('sweep')?.title, money().limits], ['December finished with ₹4,190 left.', limits]);
+  assert.deepEqual([card('left')?.title, money().limits], ['December finished with ₹4,190 left', limits]);
   undo();
   assert.deepEqual(money().limits, limits);
 });
@@ -101,21 +102,21 @@ test('money already sent to the goal is not offered again at the end of the mont
   const skipId = s().skip({ item: 'Biryani', amount: 500, categoryId: 'food', heard: '' });
   useDid.getState().doIt('goal', [{ do: 'save', skipId, from: 'food', amount: 500, goal: 'Goa trip' }]);
   goTo('2027-01-01T08:00');
-  assert.equal(card('sweep')?.title, 'December finished with ₹3,690 left.');
+  assert.equal(card('left')?.title, 'December finished with ₹3,690 left');
 });
 
 test('what December left is given once, leaves January alone, and shows in what was done', () => {
   goTo('2027-01-01T08:00');
-  const goal = () => goalState(s().goal, s().skips, now()).saved;
+  const goal = () => goalState(world(), now()).saved;
   const [limits, saved, skips] = [money().limits, goal(), card('kept')];
-  const undo = press('sweep', 1)!;
-  assert.deepEqual([goal() - saved, money().limits, card('sweep'), card('kept')], [4190, limits, undefined, skips]);
+  const undo = press('left', 1)!;
+  assert.deepEqual([goal() - saved, money().limits, card('left'), card('kept')], [4190, limits, undefined, skips]);
   const { log } = useDid.getState();
-  assert.deepEqual(answer({ kind: 'did' }, { ...s(), log }, now()).lines, ['₹4,190 went to Goa trip']);
+  assert.deepEqual(answer({ kind: 'did' }, { ...s(), log }, now()).lines, ['₹4,190 is in your virtual wallet for Goa trip']);
   undo();
   assert.equal(goal(), saved);
-  press('sweep', 0);
-  assert.deepEqual([card('sweep'), goal()], [undefined, saved]);
+  press('left', 0);
+  assert.deepEqual([card('left'), goal()], [undefined, saved]);
 });
 
 test('covering a budget is listed, and ends with the month', () => {
@@ -171,7 +172,7 @@ test('all of it can be said in Hindi and Marathi, with nothing left in English',
     s().setGoal({ target: 3000 });
     look();
   }
-  for (const kind of ['after_plan', 'wish', 'plan_day', 'over', 'risk_hour', 'debit', 'same', 'sweep', 'kept', 'watch', 'reached', 'review', 'plan', 'month', 'budget']) assert.ok(seen.has(kind), `never saw ${kind}`);
+  for (const kind of ['after_plan', 'wish', 'plan_day', 'over', 'risk_hour', 'debit', 'same', 'left', 'kept', 'watch', 'reached', 'review', 'plan', 'month', 'budget']) assert.ok(seen.has(kind), `never saw ${kind}`);
 });
 
 test('undo takes out only what it did, and leaves what came after', () => {

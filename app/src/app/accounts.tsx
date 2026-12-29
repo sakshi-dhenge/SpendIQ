@@ -6,9 +6,10 @@ import { keptOf, leaving, LIMIT_GOOD, limitUsed, minimumAdds, paidFrom, type Acc
 import { bankOf, isCard } from '../core/banks.ts';
 import { longDate, rupees } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
+import { nthPayday, paydays } from '../core/pay.ts';
 import { running } from '../core/repeats.ts';
 import type { Spend } from '../core/types.ts';
-import { whenTold } from '../features/Accounts.tsx';
+import { FreeRow, whenTold } from '../features/Accounts.tsx';
 import { CardBack } from '../features/CardBack.tsx';
 import { Deck, type Account } from '../features/Deck.tsx';
 import { SpendRow } from '../features/SpendRow.tsx';
@@ -17,15 +18,16 @@ import { accountCopy } from '../i18n/accounts.ts';
 import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
+import { world } from '../state/did.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
-import { Amount, Badge, Cap, Card, Chip, COLUMN, Hair, Panel, T, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, Badge, Cap, Card, Chip, COLUMN, Panel, T, useReducedMotion } from '../ui/kit.tsx';
 import { Level } from '../ui/Level.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c } from '../ui/tokens.ts';
 
-/** How many of each are shown before they ask for more. A card bill is always shown: the sum under the list would be wrong without it. */
+/** How many of each are shown before they ask for more. A card bill is always shown. */
 const AHEAD = 3;
 const BEHIND = 4;
 const MORE = 10;
@@ -77,15 +79,6 @@ function Paid({ title, sum, rows, whole }: { title: string; sum?: number; rows: 
   );
 }
 
-const Sum = ({ label, value, color }: { label: string; value: number; color?: string }) => (
-  <View>
-    <Hair />
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12 }}>
-      <T w="m" style={{ flexShrink: 1 }}>{label}</T><Amount value={value} size="big" w="s" color={color} />
-    </View>
-  </View>
-);
-
 function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: (card: string) => void }) {
   const s = useStore();
   const t = useNow();
@@ -95,7 +88,10 @@ function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: 
   const bank = a.banks.find((b) => b.account === name);
   const write = () => router.push({ pathname: '/money', params: { of: 'bank', account: name ?? '' } });
   const soon = name === undefined ? [] : leaving(name, a, running(s.spends, t, choices), s.told, t).filter((x, i) => i < AHEAD || x.bill);
-  const after = bank ? bank.amount - soon.reduce((n, x) => n + x.amount, 0) : 0;
+  // What leaves after their pay is paid from it, so the day it comes stands between the two.
+  const { payday } = world();
+  const pay = bank && (payday || paydays(s.told, t).length) ? nthPayday(1, { told: s.told, payday }, t) : undefined;
+  const payAt = pay ? soon.findIndex((x) => +x.on >= +pay) : -1;
   const paid = name === undefined ? [] : paidFrom(name, a, s.spends, t);
   const when = (x: Leaving) => (x.inDays < 0 ? say.late : say.soon[x.inDays] ?? say.inDays(x.inDays));
   return (
@@ -103,10 +99,11 @@ function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: 
       {bank ? (
         <Panel>
           <Cap>{say.next}</Cap>
-          {soon.map((x, i) => <Row key={x.key} first={!i} icon={<DayTile on={x.on} soon={x.inDays <= 1} />} title={x.bill ? say.bill(bankOf(x.name)) : payeeName(x.name, lang)} note={when(x)} right={<Amount value={x.amount} w="s" />} onPress={() => (x.bill ? onBill(x.name) : router.push('/repeats'))} />)}
-          {soon.length ? <Sum label={after < 0 ? say.short : say.then} value={Math.abs(after)} color={after < 0 ? c.over : undefined} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{say.quiet}</T>}
+          {soon.flatMap((x, i) => [i === payAt ? <Row key="pay" first={!i} icon={<DayTile on={pay!} />} title={say.pay} /> : null, <Row key={x.key} first={!i && payAt !== 0} icon={<DayTile on={x.on} soon={x.inDays <= 1} />} title={x.bill ? say.bill(bankOf(x.name)) : payeeName(x.name, lang)} note={when(x)} right={<Amount value={x.amount} w="s" />} onPress={() => (x.bill ? onBill(x.name) : router.push('/repeats'))} />])}
+          {soon.length ? null : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{say.quiet}</T>}
         </Panel>
       ) : null}
+      {bank ? <Panel><FreeRow now={t} /></Panel> : null}
       {paid.length ? <Paid title={say.lately} rows={paid} whole /> : null}
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

@@ -13,7 +13,7 @@ type Less = (of: Kind, n: number, week: boolean) => string;
 const en = {
   title: 'Ways to save',
   keep: 'you could keep each month',
-  sooner: (goal: string, days: number) => `Each month of that brings ${goal} ${days === 1 ? 'a day' : `${days} days`} closer.`,
+  sooner: (goal: string, days: number) => `Added to your virtual wallet, a month of that brings ${goal} ${days === 1 ? 'a day' : `${days} days`} closer.`,
   then: 'Then', also: 'Worth a look too',
   less: ((of, n, week) => {
     const [one, more] = ({ food_app: ['food order', 'food orders'], eating_out: ['meal out', 'meals out'], cab: ['ride', 'rides'], online: ['online order', 'online orders'], store: ['shopping trip', 'shopping trips'] } as Partial<Record<Kind, string[]>>)[of] ?? ['outing', 'outings'];
@@ -42,7 +42,7 @@ export type WaysCopy = typeof en;
 const hi: WaysCopy = {
   title: 'बचाने के तरीके',
   keep: 'हर महीने बच सकते हैं',
-  sooner: (goal, days) => `ऐसा हर महीना ${goal} को ${days} दिन करीब लाएगा।`,
+  sooner: (goal, days) => `वर्चुअल वॉलेट में डालें, तो ऐसा हर महीना ${goal} को ${days} दिन करीब लाएगा।`,
   then: 'इसके बाद', also: 'ये भी देख लें',
   less: (of, n, week) => {
     const [when, many] = [week ? 'हफ़्ते में' : 'महीने में', n === 1 ? 'एक' : 'दो'];
@@ -69,7 +69,7 @@ const hi: WaysCopy = {
 const mrCopy: WaysCopy = {
   title: 'वाचवायचे मार्ग',
   keep: 'दर महिन्याला वाचू शकतात',
-  sooner: (goal, days) => `असा प्रत्येक महिना ${mr(goal, 'ला')} ${days} दिवस जवळ आणेल.`,
+  sooner: (goal, days) => `व्हर्च्युअल वॉलेटमध्ये टाकले, तर असा प्रत्येक महिना ${mr(goal, 'ला')} ${days} दिवस जवळ आणेल.`,
   then: 'त्यानंतर', also: 'हेही बघून घ्या',
   less: (of, n, week) => {
     const [when, many] = [week ? 'आठवड्यात' : 'महिन्यात', n === 1 ? 'एक' : 'दोन'];

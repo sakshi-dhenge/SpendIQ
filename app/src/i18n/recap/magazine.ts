@@ -50,7 +50,7 @@ const en = {
   goal: 'Goal momentum',
   there: (percent: number) => `${percent}% there`,
   saved: (saved: number, target: number) => `${rupees(saved)} of ${rupees(target)}.`,
-  from: (plan: number, skips: number) => `${capital([plan ? `${rupees(plan)} by your plan` : '', skips ? `${rupees(skips)} by saying no` : ''].filter(Boolean).join(', '))}.`,
+  from: (added: number, skips: number) => `${capital([added ? `${rupees(added)} you added` : '', skips ? `${rupees(skips)} by saying no` : ''].filter(Boolean).join(', '))}.`,
   badge: (month: string) => `Your ${month} badge`,
   who: (who: Persona, n: number, of: number): Badge => ({
     slayer: { name: ['The Subscription', 'Slayer'], mark: 'cancelled', why: `You cancelled ${counted(n, 'plan', 'plans')}.` },
@@ -93,7 +93,7 @@ const hi: MagazineCopy = {
   goal: 'लक्ष्य की रफ़्तार',
   there: (percent) => `${percent}% पूरा`,
   saved: (saved, target) => `${rupees(target)} में से ${rupees(saved)}।`,
-  from: (plan, skips) => `${[plan ? `${rupees(plan)} आपके प्लान से` : '', skips ? `${rupees(skips)} मना करने से` : ''].filter(Boolean).join(', ')}।`,
+  from: (added, skips) => `${[added ? `${rupees(added)} आपने डाले` : '', skips ? `${rupees(skips)} मना करने से` : ''].filter(Boolean).join(', ')}।`,
   badge: (month) => `${month} का आपका बैज`,
   who: (who, n, of) => ({
     slayer: { name: ['सब्सक्रिप्शन', 'विजेता'], mark: 'बंद', why: `आपने ${n} प्लान बंद किए।` },
@@ -135,7 +135,7 @@ const mrCopy: MagazineCopy = {
   goal: 'ध्येयाचा वेग',
   there: (percent) => `${percent}% पूर्ण`,
   saved: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)}.`,
-  from: (plan, skips) => `${[plan ? `${rupees(plan)} प्लॅनमधून` : '', skips ? `${rupees(skips)} नाही म्हणून` : ''].filter(Boolean).join(', ')}.`,
+  from: (added, skips) => `${[added ? `${rupees(added)} तुम्ही टाकले` : '', skips ? `${rupees(skips)} नाही म्हणून` : ''].filter(Boolean).join(', ')}.`,
   badge: (month) => `${mr(month, 'चा')} तुमचा बॅज`,
   who: (who, n, of) => ({
     slayer: { name: ['सबस्क्रिप्शन', 'विजेता'], mark: 'बंद', why: `तुम्ही ${n} प्लॅन बंद केले.` },

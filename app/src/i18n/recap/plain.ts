@@ -39,7 +39,7 @@ export function told(p: Page, r: Recap): Told {
     case 'loyal': return { title: p.shop, lines: [`${count(p.visits, p.food ? 'order' : 'visit')}, ${rupees(p.spent)}`, `About ${rupees(p.each)} each time`] };
     case 'leak': return { title: `${rupees(p.spent)} in small payments`, lines: [`${count(p.count, 'payment')} under ${rupees(p.under)}, travel left out`, ...(p.places.length ? [`Most often ${names(p.places.map((x) => x.name))}`] : [])] };
     case 'veto': return { title: `${skipAmount(EN, p)} not spent`, lines: [`Said no ${count(p.count, 'time')}`, ...(p.cancelled.length ? [`Cancelled: ${names(p.cancelled.map((x) => x.name))}`] : [])] };
-    case 'goal': return { title: `${p.goal}, ${part(p.now)}`, lines: [`From ${part(p.was)} at the start of the month`, `${rupees(p.saved)} of ${rupees(p.target)}`, [p.fromPlan ? `${rupees(p.fromPlan)} from your plan` : '', p.fromSkips ? `${rupees(p.fromSkips)} from saying no` : ''].filter(Boolean).join(', ')] };
+    case 'goal': return { title: `${p.goal}, ${part(p.now)}`, lines: [`From ${part(p.was)} at the start of the month`, `${rupees(p.saved)} of ${rupees(p.target)}`, [p.added ? `${rupees(p.added)} you added` : '', p.fromSkips ? `${rupees(p.fromSkips)} from saying no` : ''].filter(Boolean).join(', ')] };
     case 'badge': return badge(p);
   }
 }

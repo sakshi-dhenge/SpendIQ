@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sampleWatches } from '../core/jobsSample.ts';
-import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { planNudges } from '../nudges/plan.ts';
 import { goalKnown, knownOf } from './know.ts';
 import { homeCards, nowCards, upcoming, type Ledger } from './now.ts';
@@ -100,7 +100,7 @@ test('a low budget is said as what is left and till when, never as a guess about
 test('with nothing to do, Home is quiet at every hour, and a reached goal only asks what comes next', () => {
   const calm = { ...l, spends: [], skips: [] };
   for (let h = 0; h < 24; h++) assert.deepEqual(homeCards(calm, new Date(2026, 11, 26, h)), { lead: undefined, also: [] }, `${h}`);
-  assert.equal(homeCards({ ...calm, skips: seedSkips, goal: { ...seedGoal, target: 3000 } }, at('23:30')).lead?.id, 'reached');
+  assert.equal(homeCards({ ...calm, skips: seedSkips, told: seedTold, goal: { ...seedGoal, target: 3000 } }, at('23:30')).lead?.id, 'reached');
 });
 
 test('an overspent budget is raised before one that is exactly used up', () => {
@@ -155,8 +155,8 @@ test('what was kept is told that evening and the next morning, and says where th
   const lunch = { skips: [...seedSkips, skip('2026-12-26T13:00')] };
   assert.equal(kept(lunch, '2026-12-26T14:00'), undefined, 'they have only just done it');
   assert.match(kept(lunch, '2026-12-27T08:00')!, /^Yesterday/);
-  assert.equal(kept({ skips: [skip('2026-12-26T21:00', { goal: 500 })] }, '2026-12-26T23:30'), 'Today: You kept ₹500. Goa trip is 24 February now, 2 days sooner.');
-  assert.equal(kept({ skips: [skip('2026-12-26T21:00', { goal: 200 })] }, '2026-12-26T23:30'), 'Today: You kept ₹500. ₹200 went to Goa trip. ₹300 is still in your budget.');
+  assert.equal(kept({ skips: [skip('2026-12-26T21:00', { goal: 500 })] }, '2026-12-26T23:30'), 'Today: You kept ₹500. ₹500 is in your virtual wallet for Goa trip.');
+  assert.equal(kept({ skips: [skip('2026-12-26T21:00', { goal: 200 })] }, '2026-12-26T23:30'), 'Today: You kept ₹500. ₹200 is in your virtual wallet for Goa trip. ₹300 is still in your budget.');
 });
 
 test('a budget is credited only with what it still has, and never for a month that is over', () => {
@@ -186,34 +186,36 @@ test('what they silenced is not raised, and what they set up themselves still is
   assert.deepEqual(kinds, ['plan_day', 'debit', 'wish']);
 });
 
-const january = (x: Partial<Ledger> = {}, time = '2027-01-01T09:00') => nowCards({ ...l, ...x }, new Date(`${time}:00`)).find((k) => k.kind === 'sweep');
+const january = (x: Partial<Ledger> = {}, time = '2027-01-01T09:00') => nowCards({ ...l, told: seedTold, ...x }, new Date(`${time}:00`)).find((k) => k.kind === 'left');
 
 test('a finished month offers what it really had left, once', () => {
-  assert.equal(january()?.title, 'December finished with ₹4,190 left.');
-  assert.deepEqual(january()?.choices?.map((c) => c.label), ['Leave it', 'Put ₹4,190 in']);
+  assert.equal(january()?.title, 'December finished with ₹4,190 left');
+  assert.deepEqual(january()?.choices?.map((c) => c.label), ['Leave it', 'Add ₹4,190']);
   const did = (steps: NonNullable<Ledger['log']>[number]['steps'], x = {}) => [{ id: 'd', at: '2026-12-28T10:00:00', about: 'goal', steps, ...x }];
   const saved = did([{ do: 'save', skipId: 's', from: 'food', amount: 500, goal: 'Goa trip' }], { settled: true });
-  assert.equal(january({ log: saved })?.title, 'December finished with ₹3,690 left.', 'the goal already has the other 500');
-  assert.equal(january({ log: did([{ do: 'sweep', month: '2026-12', amount: 4190, goal: 'Goa trip' }]) }), undefined);
-  assert.equal(january({ said: { 'sweep-2026-12': '2027-01-01' } }), undefined);
-  assert.equal(january({}, '2027-01-05T09:00')?.title, 'December finished with ₹4,190 left.');
+  assert.equal(january({ log: saved })?.title, 'December finished with ₹3,690 left', 'the wallet already has the other 500');
+  assert.equal(january({ log: did([{ do: 'add', id: 'left-2026-12', by: 'left', amount: 4190, goal: 'Goa trip' }]) }), undefined);
+  assert.equal(january({ said: { 'left-2026-12': '2027-01-01' } }), undefined);
+  assert.equal(january({}, '2027-01-05T09:00')?.title, 'December finished with ₹4,190 left');
   assert.equal(january({}, '2027-01-06T09:00'), undefined);
   assert.equal(january({}, '2026-12-31T23:00'), undefined);
+  // The budgets can have room while the bank doesn't: only what is really there is offered.
+  assert.equal(january({ told: seedTold.map((r) => (r.kind === 'balance' ? { ...r, amount: 14_000 } : r)) }), undefined);
+  assert.equal(january({ told: [] }), undefined, 'and nothing while the bank’s number is unknown');
 });
 
 test('nothing is offered from a month that is unknown, still open, overspent, or has no goal to go to', () => {
   assert.equal(january({ joinedOn: '2026-12-15', spends: seedSpends.filter((s) => s.at > '2026-12-15') }), undefined);
   assert.equal(january({ joinedOn: '2027-01-01' }), undefined);
   assert.equal(january({ spends: [...seedSpends, spent('2026-12-31T18:00', 1200, { source: 'plan' })] }), undefined);
-  assert.equal(january({ spends: [...seedSpends, spent('2026-12-30T18:00', 4100)] }), undefined, 'less than one day of the goal');
+  assert.equal(january({ spends: [...seedSpends, spent('2026-12-30T18:00', 4100)] }), undefined, 'too little to ask about');
   assert.equal(january({ goal: { ...seedGoal, target: 0 } }), undefined);
   assert.equal(january({ quiet: ['goal'] }), undefined);
 });
 
 test('a goal that needs less than the month left takes only that much', () => {
-  const near = { goal: { ...seedGoal, target: 9000, planDays: 60 }, skips: [skip('2026-12-20T20:00', { goal: 3400 })] };
-  const card = january(near)!;
-  assert.deepEqual([card.body, card.choices?.at(-1)?.label], ['Goa trip needs only ₹500 more. This would finish it.', 'Put ₹500 in']);
+  const card = january({ goal: { ...seedGoal, target: 9750 } })!;
+  assert.deepEqual([card.body, card.choices?.at(-1)?.label], ['Add ₹500 to your virtual wallet for Goa trip?', 'Add ₹500']);
 });
 
 test('whether two rows are one payment is asked before anything that counts both', () => {
@@ -236,8 +238,8 @@ test('Home tells of a refund, the next renewal and the goal, and asks nothing ab
   assert.deepEqual(said(), ['₹349 came back from Nykaa', '10 food orders this month', '5 cab rides, ₹1,100', 'Music plan renews']);
   // What has been at the top for some days makes room.
   assert.deepEqual(said({ said: { 'seen-orders-2026-12': '2026-12-22' } }).slice(1), ['5 cab rides, ₹1,100', 'Music plan renews', '10 food orders this month']);
-  assert.equal(goalKnown(l, at('14:00'))?.note, '9 days sooner, because you skipped 6 things');
-  assert.equal(goalKnown({ ...l, skips: [] }, at('14:00'))?.note, 'On track, ₹7,000 saved');
+  assert.equal(goalKnown(l, at('14:00'))?.note, '₹9,250 of ₹22,500, by 26 February');
+  assert.equal(goalKnown({ ...l, goal: { ...seedGoal, wallet: [] }, spends: seedSpends }, at('14:00'))?.note, 'Nothing in your virtual wallet yet');
   assert.equal(goalKnown({ ...l, goal: { ...seedGoal, target: 0 } }, at('14:00')), undefined);
 });
 
@@ -275,6 +277,6 @@ test('while a bill needs the bank’s money, that leads Home and nothing is offe
   assert.deepEqual([shops(undefined), shops(owing)], [true, false]);
 });
 
-test('a goal is not on track while the month is short', () => {
-  assert.equal(goalKnown({ ...l, told: owing }, at('14:00'))?.note, 'Can wait till this month has room');
+test('a goal says how much of it is still there while the month is short', () => {
+  assert.equal(goalKnown({ ...l, told: owing }, at('14:00'))?.note, '₹0 of ₹9,250 is still there');
 });

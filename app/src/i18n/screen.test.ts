@@ -83,6 +83,6 @@ test('a count leads with payments, picked payments with their name, and a missin
   assert.equal(leadingText(draw({ as: 'total', of: food }, ledger, NOW)!, 'en-IN'), '₹5,160');
   const ids = ledger.spends.filter((s) => s.merchant === 'Swiggy').slice(0, 2).map((s) => s.id);
   assert.equal(words({ as: 'picked', title: 'Late dinners', ids }).lead, 'Late dinners, 2 payments');
-  const l = { ...ledger, spends: [...ledger.spends, { ...ledger.spends[0], id: 'x', at: '2026-12-10T12:00:00', amount: 70 }] };
+  const l = { ...ledger, spends: [...ledger.spends, { ...seedSpends[0], id: 'x', at: '2026-12-10T12:00:00', amount: 70 }] };
   assert.match(words({ as: 'total', of: { period: 'this_month', time: 'night' } }, 'en-IN', l).note, /One payment came without a time, so it isn’t in this\.$/);
 });

@@ -17,7 +17,7 @@ const say = (said: string, lang: Lang = 'en-IN', last?: AskRoute): AskAnswer => 
   const [route] = hear(said, last);
   return answer(route as Exclude<AskRoute, { kind: 'shop' }>, l, now, lang);
 };
-const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : s.do === 'budgets' ? s.month : s.do === 'save' || s.do === 'sweep' ? `${s.amount} to ${s.goal}` : `${s.amount} on ${s.on}`);
+const brief = (s: Step) => (s.do === 'move' ? `${s.from}>${s.to} ${s.amount}, keeps ${s.leaves}` : s.do === 'hold' ? `${s.watch.item.query} till ${s.until}` : s.do === 'budgets' ? s.month : s.do === 'set_aside' ? `${s.amount} on ${s.on}` : `${s.amount} to ${s.goal}`);
 
 test('the day somebody means is read in all three languages, and never lies behind them', () => {
   const on = (said: string) => { const d = dayIn(said, now).on; return d && dayKey(d); };
@@ -34,7 +34,7 @@ test('making room moves the least that keeps the rest of the month as it was, an
   const a = say('31 ko dosto ke saath dinner, 1200. Goa late nahi hona chahiye.');
   assert.deepEqual(a.plan!.steps.map(brief), ['shopping>food 1060, keeps 590', 'headphones till 2027-01-01', '1200 on 2026-12-31']);
   assert.equal(a.headline, 'Yes, with 2 changes.');
-  assert.match(a.text, /^That leaves ₹700 for food this month\. Goa trip stays on 17 February\.$/);
+  assert.match(a.text, /^That leaves ₹700 for food this month\. Goa trip stays on 26 February\.$/);
   // Food had ₹840 for six days, so the other five keep five sixths of it.
   assert.equal(a.plan!.left, 700);
 });
@@ -222,7 +222,7 @@ test('a budget with room is no yes while the bank’s money is needed for someth
   assert.equal(said(1500, [bank(1000)]).headline, 'Your bank doesn’t have that much.');
   // ₹2,140 was bought on the card and has no bill yet, and ₹299 renews tomorrow.
   assert.equal(said(1500, [bank(3000)]).headline, 'What’s on your card comes first.');
-  assert.equal(said(1500, [bank(3700)]).headline, 'What leaves this month comes first.');
+  assert.equal(said(1500, [bank(3700)]).headline, 'What leaves soon comes first.');
   // Enough for both, no balance, an old one, or a day in the next month: as before.
   for (const told of [[bank(40_000), bill], [], [bank(100, '2026-12-01T09:00:00')]]) assert.equal(said(1500, told).headline, 'Yes, it fits.');
   assert.equal(said(1500, [bank(5990), bill], 'en-IN', '2027-01-02').plan!.verdict, 'fits');

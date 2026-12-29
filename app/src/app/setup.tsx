@@ -5,21 +5,25 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_BUDGETS, appOn, appsToShow, budgetOn, switchApp, switchBudget } from '../core/apps.ts';
 import { firstBudgets } from '../core/budgets.ts';
-import { oneDecimal, rupees } from '../core/format.ts';
-import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
+import { dueDate, oneDecimal, rupees } from '../core/format.ts';
+import { goalState } from '../core/goal.ts';
+import { monthlyPlan, hasGoal, hoursOfWork } from '../core/money.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
 import { useAlerts } from '../features/start/useAlerts.ts';
 import { usePermissions } from '../features/start/usePermissions.ts';
 import { guard } from '../guard';
 import type { GuardPermission } from '../guard/types.ts';
+import { goalCopy } from '../i18n/goal.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
+import { world } from '../state/did.ts';
+import { andBack, justDid } from '../state/justDid.ts';
 import { now, useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
 import { digits, grouped } from '../ui/digits.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Amount, Button, Card, Chip, OnPage, Panel, Section, T, Tap, typed, Whisper } from '../ui/kit.tsx';
+import { Button, Card, Chip, feedback, OnPage, Panel, Section, T, Tap, typed, Whisper } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Segments } from '../ui/Segments.tsx';
@@ -161,18 +165,18 @@ function GoalPage() {
   const s = useStore();
   const { lang, copy } = useCopy();
   const t = copy.setup.goal;
-  const [was] = useState(() => ({ goal: s.goal, reached: goalState(s.goal, s.skips, now()).left === 0 }));
+  const { page: say, did } = goalCopy[lang];
+  const today = now();
   const [d, setD] = useState(s.goal);
   const set = (g: Partial<typeof d>) => setD((x) => ({ ...x, ...g }));
-  const plan = monthlyPlan(d);
+  // What it asks of a month from here on, with what is there already.
+  const g = goalState({ ...world(), goal: d }, today);
+  const here = hasGoal(s.goal);
   const [naming, setNaming] = useState(false);
-  const keep = () => {
-    // A new goal after a finished one starts from zero.
-    const fresh = was.reached && (was.goal.name !== d.name || was.goal.target !== d.target);
-    s.setGoal({ ...d, name: d.name.trim(), ...(fresh ? { startedOn: dayKey(now()) } : null) });
-  };
+  const away = (line: string, change: () => void) => { feedback('confirm'); const undo = andBack(useStore, change); leave(); justDid(line, undo); };
+  const free = goalState(world(), today).wallet;
   return (
-    <Page title={t.title} note={t.note} save={{ blocked: !d.name.trim() || !hasGoal(d), keep }}>
+    <Page title={t.title} note={t.note} save={{ blocked: !d.name.trim() || !hasGoal(d), keep: () => s.setGoal({ ...d, name: d.name.trim() }) }}>
       <Box label={t.name} focus={naming}>
         <TextInput accessibilityLabel={t.nameLabel} value={d.name} onChangeText={(name) => set({ name: name.slice(0, 28) })} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)} placeholder={t.nameHint} placeholderTextColor={c.sub} style={[typed(lang, 'big', 's'), field]} />
       </Box>
@@ -182,11 +186,17 @@ function GoalPage() {
         {/* Four lengths of the same thing, so they sit in one line and the choice slides between them. */}
         <Segments options={[60, 90, 180, 365].map((n): [number, string] => [n, n === 365 ? t.year : t.months(Math.round(n / 30))])} value={d.planDays} onPick={(planDays) => set({ planDays })} />
       </View>
-      {plan ? (
-        <Card style={{ gap: 0 }}>
-          <T size="small" color={c.sub}>{t.worksOut}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Amount value={plan} size="title" w="s" /><T w="m">{t.aMonth}</T></View>
+      {hasGoal(d) && g.left ? (
+        <Card style={{ gap: 4 }}>
+          <T size="big" w="s">{g.fits ? say.pace(g.monthly, dueDate(g.by, today, lang)) : +g.by <= +today ? say.passed(dueDate(g.by, today, lang)) : say.tooMuch(dueDate(g.by, today, lang), g.monthly)}</T>
+          {g.leaves === undefined ? null : <T color={c.sub}>{g.leaves > 0 ? say.leaves(Math.floor(g.leaves / 100) * 100) : say.leavesNone}</T>}
         </Card>
+      ) : null}
+      {here ? (
+        <Section>
+          <Row first title={s.goal.paused ? say.again : say.pause} note={s.goal.paused ? undefined : say.pausedNote} onPress={() => (s.goal.paused ? away(say.again, () => s.setGoal({ paused: undefined })) : away(did.paused(s.goal.name, free), () => s.setGoal({ paused: true })))} />
+          <Row title={say.remove} onPress={() => away(did.removed(s.goal.name, free), s.finishGoal)} />
+        </Section>
       ) : null}
     </Page>
   );

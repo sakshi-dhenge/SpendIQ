@@ -1,9 +1,10 @@
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from './book.ts';
-import { dailyPlan, dayKey, goalState, hasGoal } from './money.ts';
+import { goalState, type GoalLedger } from './goal.ts';
+import { dayKey, hasGoal } from './money.ts';
 import { monthsOf } from './months.ts';
 import { running } from './repeats.ts';
 import { matching } from './things.ts';
-import type { Category, Goal, Skip, Spend } from './types.ts';
+import type { Category, Spend } from './types.ts';
 
 /**
  * "What if I order half as much?" A change to one habit, worked out on the phone: what it keeps in a usual month, what that
@@ -76,13 +77,13 @@ function leftOut(change: Change, payments: { id: string; amount: number }[], eac
   return [...payments].sort((a, b) => b.amount - a.amount).filter((_, i) => i % 2 === 1).map((p) => p.id);
 }
 
-type World = { spends: Spend[]; categories: Category[]; goal: Goal; skips: Skip[] };
+type World = GoalLedger;
 /** Undefined when they never paid anything like it, so there is nothing to change. `over` is what a usual month leaves of their pay. */
 export function whatIfOf(about: About, change: Change, l: World, now: Date, over?: number): WhatIf | undefined {
-  const g = hasGoal(l.goal) ? goalState(l.goal, l.skips, now) : undefined;
+  const g = hasGoal(l.goal) ? goalState(l, now) : undefined;
   const base = {
     about, change, today: dayKey(now), next: dayKey(new Date(now.getFullYear(), now.getMonth() + 1, 1)).slice(0, 7),
-    ...(g && g.left > 0 && { goal: { name: l.goal.name, left: g.left, perDay: dailyPlan(l.goal) } }),
+    ...(g && g.left > 0 && g.perDay > 0 && { goal: { name: l.goal.name, left: g.left, perDay: g.perDay } }),
     ...(over !== undefined && over < 0 && { short: -over }),
   };
   if ('extra' in change) return { ...base, month: dayKey(now).slice(0, 7), payments: [], out: [], usual: 0, of: 0, each: 0, keeps: Math.round(change.extra) };

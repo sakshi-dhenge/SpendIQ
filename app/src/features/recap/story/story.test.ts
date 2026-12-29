@@ -22,7 +22,7 @@ test('the sample month is told in these words', () => {
     ['Top merchant loyalty', 'Swiggy, 6 orders.', '₹1,831 in all,\nabout ₹305 each time.'],
     ['The silent leak', '₹1,230 in small payments.', '9 payments under ₹200.\nTravel isn’t counted.'],
     ['The veto trophy', '₹2,250 not spent.', 'You said no 6 times.\nThe biggest: Sunglasses, ₹799.'],
-    ['Goal momentum', '₹9,250 of ₹22,500', 'Goa trip: 2% to 41%.', '₹7,000 from your plan,\n₹2,250 from saying no.'],
+    ['Goal momentum', '₹9,250 of ₹22,500', 'Goa trip: 16% to 41%.', '₹7,000 you added,\n₹2,250 from saying no.'],
     ['Your December badge', 'The After-8 Foodie', '7 of 10 food orders\ncame after 8 pm.'],
   ]);
 });
@@ -51,7 +51,7 @@ const others = (): Page[] => {
     { ...loyal, food: false }, { ...loyal, shop: long, spent: 100000 }, { ...loyal, shop: long, food: false },
     { ...veto, count: 1, skips: veto.skips.slice(0, 1) }, { ...veto, skips: [{ ...veto.skips[0], item: long, amount: 100000 }] }, { ...veto, skips: [{ ...veto.skips[0], item: undefined }] },
     { ...veto, count: 1, skips: [], cancelled: [{ name: 'Netflix', amount: 649 }] }, { ...veto, count: 8, cancelled: [{ name: 'Netflix', amount: 649 }, { name: 'Gym', amount: 1500 }] },
-    { ...goal, goal: long }, { ...goal, fromPlan: 0, fromSkips: 100000 }, { ...goal, fromSkips: 0 }, { ...goal, was: 0.41, now: 0.414 }, { ...goal, now: 1, saved: 100000, target: 100000 },
+    { ...goal, goal: long }, { ...goal, added: 0, fromSkips: 100000 }, { ...goal, fromSkips: 0 }, { ...goal, was: 0.41, now: 0.414 }, { ...goal, now: 1, saved: 100000, target: 100000 },
     badge('slayer', 1), badge('slayer', 2), badge('midnight', 5, 8), badge('minimalist', 1), badge('minimalist', 4), badge('sayer', 6), badge('tracker', 50),
   ];
 };

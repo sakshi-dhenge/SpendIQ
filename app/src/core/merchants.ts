@@ -10,7 +10,7 @@ export const NO_BUDGET = 'other';
 
 export type Finance = 'invest' | 'loan' | 'insurance';
 export type Purpose = Finance | 'bills';
-export type Apart = Finance | 'subscription';
+export type Apart = Finance | 'subscription' | 'goal';
 export const isFinance = (kind?: Kind): kind is Finance => kind === 'invest' || kind === 'loan' || kind === 'insurance';
 
 export type Kind = 'food_app' | 'eating_out' | 'quick' | 'grocery' | 'online' | 'store' | 'cab' | 'travel' | 'fuel' | 'health'
@@ -303,6 +303,7 @@ export function placeFor(s: Described): Place | undefined {
 
 /** A single premium belongs here too. A monthly electricity bill still belongs under Bills. */
 export function keptApart(s: Spend): Apart | undefined {
+  if (s.goal) return 'goal';
   const kind = placeFor(s)?.kind;
   if (s.needsReview === false && s.categoryId !== NO_BUDGET) return;
   if (isFinance(kind)) return kind;

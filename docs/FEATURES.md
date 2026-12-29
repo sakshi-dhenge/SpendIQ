@@ -100,4 +100,4 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 ## What is pretend
 
-The demo uses made-up data. Transfers to goals are simulated, and the app says so.
+The demo uses made-up data. Money for a goal stays in the bank, and the app says so.

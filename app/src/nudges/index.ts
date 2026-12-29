@@ -95,7 +95,7 @@ export function startNudges() {
     if (a.quiet !== b.quiet || a.log !== b.log) return replanSoon();
     if (a.said !== b.said) {
       const keys = new Set([...Object.keys(a.said), ...Object.keys(b.said)]);
-      for (const k of keys) if (k.startsWith('sweep-') && a.said[k] !== b.said[k]) return replanSoon();
+      for (const k of keys) if (k.startsWith('left-') && a.said[k] !== b.said[k]) return replanSoon();
     }
   });
   // Coming back may mean a new day or a changed permission. Leaving pauses timers, so finish first.

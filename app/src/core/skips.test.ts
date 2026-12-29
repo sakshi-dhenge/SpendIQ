@@ -4,7 +4,7 @@ import { veto } from '../brain/recap/veto.ts';
 import { learn } from '../brain/traits.ts';
 import { monthOfSkips, skipAmount } from '../i18n/skips.ts';
 import { answer } from './ask.ts';
-import { goalState } from './money.ts';
+import { goalState } from './goal.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedNudges, seedSkips, seedSpends } from './seed.ts';
 import { nudgesIn, priceOf, rangesFor, skipsIn, sumOf, withoutPaid } from './skips.ts';
 import type { Skip, Spend } from './types.ts';
@@ -61,7 +61,7 @@ test('habits, the goal and the recap stay true with a range and with a skip that
   assert.deepEqual([v.amount, v.how, v.count], [400, 'least', 2]);
   assert.equal(veto({ ...ledger, skips: skips.slice(1) } as never, { now: NOW, at: NOW, back: 0 } as never), undefined);
   assert.match(learn([...seedSpends], [skip({ id: '1' }), skip({ id: '2' }), skip({ id: '3' })], seedCategories).find((t) => t.id === 'good_at_skipping')!.evidence, /3 of your 3/);
-  assert.equal(goalState(seedGoal, skips, NOW).fromSkips, 0, 'a skip alone gives the goal nothing');
+  assert.equal(goalState({ ...ledger, goal: { ...seedGoal, wallet: [] } } as never, NOW).from.skip, 0, 'a skip alone gives the goal nothing');
 });
 
 test('"how much did I save by skipping" counts a skip without rupees as a skip', () => {

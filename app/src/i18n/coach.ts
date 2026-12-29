@@ -78,26 +78,11 @@ const en = {
       order: 'I’m about to order',
       buy: 'I want to buy something',
     },
-    reached: {
-      why: 'Goal reached',
-      title: (goal: string) => `${goal} is fully saved`,
-      body: 'Choose what to save for next.',
-      action: 'Set the next goal',
-    },
     review: {
       why: 'I wasn’t sure',
       title: (merchant: string) => `Where does ${merchant} belong?`,
       body: (n: number, on: string) => `${rupees(n)} ${on}. One tap and I’ll remember it.`,
       action: 'Sort it',
-    },
-    /** The first days of a month, when the last one left something. */
-    sweep: {
-      why: 'A new month',
-      title: (month: string, n: number) => `${month} finished with ${rupees(n)} left.`,
-      body: (goal: string, date: string, days: number) => `Put it into ${goal}? That makes it ${date}, ${days === 1 ? 'a day' : `${days} days`} sooner.`,
-      finishes: (goal: string, n: number) => `${goal} needs only ${rupees(n)} more. This would finish it.`,
-      leave: 'Leave it',
-      put: (n: number) => `Put ${rupees(n)} in`,
     },
     /** Two rows that may be one payment. */
     same: {
@@ -119,7 +104,7 @@ const en = {
   },
   /** `after` completes the big number above it. */
   answers: {
-    goal: { after: (name: string) => `still to save for ${name}`, text: (saved: number, aMonth: number, date: string) => `You have saved ${rupees(saved)} so far. ${rupees(aMonth)} a month gets you there by ${date}.` },
+    goal: { after: (name: string) => `still to save for ${name}`, text: (saved: number, aMonth: number, date?: string) => `${saved ? `You have saved ${rupees(saved)} so far.` : 'Nothing is in your virtual wallet yet.'} ${date ? `${rupees(aMonth)} a month gets you there by ${date}.` : 'A usual month leaves nothing for it, so I can’t name a day.'}` },
     category: {
       over: (w: W) => `over ${w.for}`,
       left: (w: W, till: string) => `left ${w.for} ${till}`,
@@ -151,7 +136,7 @@ const en = {
       whoText: 'I read your payments on this phone and show what a purchase does to your month, before you pay.',
       save: (place: string) => `Start with ${place}.`,
       saveText: (place: string, total: number, count: number, each: number) => `${place} took ${rupees(total)} this month, about ${rupees(each)} each time. Skip one of ${count} and that money is yours.`,
-      sooner: (goal: string, days: number) => `It would bring ${goal} ${days === 1 ? 'a day' : `${days} days`} closer.`,
+      sooner: (goal: string, days: number) => `In your virtual wallet, that brings ${goal} ${days === 1 ? 'a day' : `${days} days`} closer.`,
       saveNone: 'Skip one thing you don’t really want.', saveNoneText: 'Tell me before you buy, and I’ll show what it does to your month.',
     },
     about: 'Here is all I remember about you. You can change or remove any of it.',
@@ -229,25 +214,11 @@ const hi: CoachCopy = {
       order: 'कुछ ऑर्डर करना है',
       buy: 'कुछ लेना है',
     },
-    reached: {
-      why: 'लक्ष्य पूरा हुआ',
-      title: (g) => `${g} के पूरे पैसे जुड़ गए`,
-      body: 'अब अगला लक्ष्य चुन सकते हैं।',
-      action: 'अगला लक्ष्य चुनें',
-    },
     review: {
       why: 'यह पक्का समझ नहीं आया',
       title: (m) => `${m} किस खर्च में रखें?`,
       body: (n, on) => `${on} ${rupees(n)}। एक बार बता दीजिए, आगे याद रहेगा।`,
       action: 'बताएँ',
-    },
-    sweep: {
-      why: 'नया महीना',
-      title: (month, n) => `${month} के ${rupees(n)} बच गए।`,
-      body: (g, date, days) => `इन्हें ${g} में डालें? फिर वह ${date} को पूरा होगा, ${days} दिन पहले।`,
-      finishes: (g, n) => `${g} में बस ${rupees(n)} और चाहिए। इससे वह पूरा हो जाएगा।`,
-      leave: 'रहने दीजिए',
-      put: (n) => `${rupees(n)} डाल दीजिए`,
     },
     same: {
       why: 'कहीं दो बार तो नहीं गिना?',
@@ -267,7 +238,7 @@ const hi: CoachCopy = {
     skipperWhy: (n, of) => `अब तक छोड़ी ${of} चीज़ों में से ${n} यहीं की ${n === 1 ? 'थी' : 'थीं'}।`,
   },
   answers: {
-    goal: { after: (name) => `${name} के लिए और जोड़ने हैं`, text: (saved, n, date) => `अब तक ${rupees(saved)} जुड़े हैं। महीने के ${rupees(n)} जोड़ें तो ${date} तक पूरा।` },
+    goal: { after: (name) => `${name} के लिए और जोड़ने हैं`, text: (saved, n, date) => `${saved ? `अब तक ${rupees(saved)} जुड़े हैं।` : 'वर्चुअल वॉलेट में अभी कुछ नहीं है।'} ${date ? `महीने के ${rupees(n)} जोड़ें तो ${date} तक पूरा।` : 'आम महीने में इसके लिए कुछ नहीं बचता, इसलिए मैं तारीख नहीं बता सकती।'}` },
     category: {
       over: (w) => `${w.budgetOf} से ज़्यादा`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
@@ -295,7 +266,7 @@ const hi: CoachCopy = {
       whoText: 'मैं आपके पेमेंट इसी फ़ोन पर पढ़ती हूँ, और पैसे देने से पहले दिखाती हूँ कि महीने पर क्या असर होगा।',
       save: (place) => `${place} से शुरू कीजिए।`,
       saveText: (place, total, count, each) => `इस महीने ${place} पर ${rupees(total)} गए, हर बार करीब ${rupees(each)}। ${count} में से एक छोड़ दें तो वह पैसा आपका।`,
-      sooner: (goal, days) => `${goal} का लक्ष्य ${days} दिन पास आ जाएगा।`,
+      sooner: (goal, days) => `इसे वर्चुअल वॉलेट में डालें, तो ${goal} ${days} दिन पास आ जाएगा।`,
       saveNone: 'एक ऐसी चीज़ छोड़िए जो सच में नहीं चाहिए।', saveNoneText: 'ख़रीदने से पहले बताइए, मैं दिखा दूँगी कि महीने पर क्या असर होगा।',
     },
     about: 'आपके बारे में जो कुछ मुझे याद है, सब यहाँ है। इसमें से कुछ भी बदला या हटाया जा सकता है।',
@@ -371,25 +342,11 @@ const mrCopy: CoachCopy = {
       order: 'काहीतरी ऑर्डर करायचंय',
       buy: 'काहीतरी घ्यायचंय',
     },
-    reached: {
-      why: 'ध्येय पूर्ण झालं',
-      title: (g) => `${mr(g, 'चे')} सगळे पैसे जमले`,
-      body: 'आता पुढचं ध्येय निवडता येईल.',
-      action: 'पुढचं ध्येय ठरवा',
-    },
     review: {
       why: 'हे नक्की कळलं नाही',
       title: (m) => `${m} कुठल्या खर्चात धरायचं?`,
       body: (n, on) => `${on} ${rupees(n)}. एकदा सांगा, पुढे लक्षात राहील.`,
       action: 'सांगा',
-    },
-    sweep: {
-      why: 'नवा महिना',
-      title: (month, n) => `${mr(month, 'चे')} ${rupees(n)} उरले.`,
-      body: (g, date, days) => `ते ${mr(g, 'मध्ये')} टाकायचे? मग ${date} ही तारीख, ${days} दिवस आधी.`,
-      finishes: (g, n) => `${mr(g, 'मध्ये')} फक्त ${rupees(n)} कमी आहेत. याने ते पूर्ण होईल.`,
-      leave: 'राहू द्या',
-      put: (n) => `${rupees(n)} टाका`,
     },
     same: {
       why: 'दोनदा मोजलं का?',
@@ -409,7 +366,7 @@ const mrCopy: CoachCopy = {
     skipperWhy: (n, of) => `आतापर्यंत सोडलेल्या ${of} गोष्टींपैकी ${n} ${n === 1 ? 'यातली' : 'यातल्या'}.`,
   },
   answers: {
-    goal: { after: (name) => `${mr(name, 'साठी')} अजून जमवायचेत`, text: (saved, n, date) => `आतापर्यंत ${rupees(saved)} जमलेत. महिन्याला ${rupees(n)} जमवले तर ${date}पर्यंत पोहोचाल.` },
+    goal: { after: (name) => `${mr(name, 'साठी')} अजून जमवायचेत`, text: (saved, n, date) => `${saved ? `आतापर्यंत ${rupees(saved)} जमलेत.` : 'व्हर्च्युअल वॉलेटमध्ये अजून काही नाही.'} ${date ? `महिन्याला ${rupees(n)} जमवले तर ${date}पर्यंत पोहोचाल.` : 'नेहमीच्या महिन्यात यासाठी काही उरत नाही, म्हणून मी तारीख सांगू शकत नाही.'}` },
     category: {
       over: (w) => `${w.budgetOf}पेक्षा जास्त`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
@@ -437,7 +394,7 @@ const mrCopy: CoachCopy = {
       whoText: 'मी तुमची पेमेंट्स याच फोनवर वाचते, आणि पैसे देण्याआधी महिन्यावर काय परिणाम होईल ते दाखवते.',
       save: (place) => `${mr(place, 'पासून')} सुरुवात करा.`,
       saveText: (place, total, count, each) => `या महिन्यात ${mr(place, 'वर')} ${rupees(total)} गेले, दर वेळी साधारण ${rupees(each)}. ${count} पैकी एक सोडलं तर ते पैसे तुमचे.`,
-      sooner: (goal, days) => `${goal} ${days} दिवस जवळ येईल.`,
+      sooner: (goal, days) => `ते व्हर्च्युअल वॉलेटमध्ये टाकले, तर ${goal} ${days} दिवस जवळ येईल.`,
       saveNone: 'खरंच नको असलेली एक गोष्ट सोडा.', saveNoneText: 'घेण्याआधी सांगा, महिन्यावर काय परिणाम होईल ते मी दाखवते.',
     },
     about: 'तुमच्याबद्दल मला जे काही लक्षात आहे, ते सगळं इथे आहे. त्यातलं काहीही बदलता किंवा काढता येतं.',
