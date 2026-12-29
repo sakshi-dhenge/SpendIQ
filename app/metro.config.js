@@ -23,6 +23,7 @@ const UNUSED_REANIMATED = /react-native-reanimated\/lib\/module\/(?:layoutReanim
 const WEB_SWAPS = new Map([
   [path.resolve(__dirname, 'src/guard/intent.ts'), path.resolve(__dirname, 'src/guard/intentWeb.ts')],
   [path.resolve(__dirname, 'src/state/placesSort.ts'), path.resolve(__dirname, 'src/state/placesSortWeb.ts')],
+  [path.resolve(__dirname, 'src/state/mailLoader.ts'), path.resolve(__dirname, 'src/state/mailLoaderWeb.ts')],
 ]);
 const prevResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
