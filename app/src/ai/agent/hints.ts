@@ -26,7 +26,7 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
-import { agesIn, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, SMART_NOW, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
+import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, SMART_NOW, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
@@ -426,6 +426,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (NEW_CARD.test(heard)) return [noted(readStatus('card'), (ctx) => newCardText(ctx).text, true)];
     if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
     if (CHALLENGE.test(heard)) return [worked(readStatus('ways'), (ctx) => challengeText(ctx, HARDER.test(heard)))];
+    if (PLANS_YEAR.test(heard) && !brandIn(heard)) return [worked(phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard)[0], plansYearText)];
     if (KEEPS_PLAN.test(heard) && !WHICH_PLAN.test(heard)) return [worked(phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard)[0], keepsPlanText)];
     if (PASS.test(heard)) return [worked(readStatus('left'), passText)];
     if (SMART_NOW.test(heard)) return [worked(readStatus('free'), todayText)];

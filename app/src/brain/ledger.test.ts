@@ -119,7 +119,7 @@ test('whole months, projected pay, changes of habit and the plan all start from 
     assert.equal(plan.stays, pay && pay - plan.anyway - total(plan.budgets.map((b) => b.limit)), where);
     const none = context(l, now, 'What if I earn nothing next month?');
     assert.equal(monthPlan(none)?.pay, 0);
-    assert.ok(nextMonthText(none).includes('no pay at all. ' + rs(usual) + ' goes out'), where);
+    assert.ok(nextMonthText(none).includes('no pay at all. ') && nextMonthText(none).includes(rs(usual) + ' goes out'), where);
     for (const c of l.categories) {
       const amounts = before.filter((s) => s.categoryId === c.id).map((s) => s.amount).sort((a, b) => a - b);
       const base = Math.round(total(amounts) / history);

@@ -1,13 +1,14 @@
 import { chosenIn } from '../../brain/habits.ts';
-import { nextMonth } from '../../brain/nextMonth.ts';
+import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { goalState } from '../../core/goal.ts';
 import { rupees, shortDate } from '../../core/format.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
+import { monthlyCost, running } from '../../core/repeats.ts';
 import { bigThing, LOAN, safeEmi } from './advice.ts';
 import type { ToolCtx } from './context.ts';
-import { changesOf, joined, nextPay, repeatsText } from './facts.ts';
+import { changesOf, joined, nextPay, payee, repeatsText } from './facts.ts';
 import { normalText, signsOf } from './insight.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
@@ -409,3 +410,16 @@ export const keepsPlanText = (ctx: ToolCtx): Told => ({
   ]),
   facts: [],
 });
+
+export const PLANS_YEAR = /(?=.*(?:\bsubscri\w*|\bmemberships?\b|सब्सक्रि|सबस्क्रि))(?=.*(?:\byear\w*|\bannual\w*|\bsaal\b|\bvarsh\w*|साल|वर्ष))(?=.*(?:\bhow much\b|\bcost\w*|\bpay\b|\btotal\b|\bkitn\w*|\bkiti\b|कितन|किती))/i;
+/** Only what is a choice to keep. A loan and investing leave by themselves as well, and are no subscription. */
+export function plansYearText(ctx: ToolCtx): Told | undefined {
+  const plans = running(ctx.l.spends, ctx.now, ctx.l.choices).filter((u) => repeatIs(u, ctx.l) === 'plan');
+  if (!plans.length) return undefined;
+  const month = monthlyCost(plans);
+  const top = [...plans].sort((a, b) => monthlyCost([b]) - monthlyCost([a]))[0];
+  return {
+    text: `Say this first: about ${rupees(month * 12)} a year for ${plans.length === 1 ? 'the one subscription' : `all ${plans.length} subscriptions`}, ${rupees(month)} a month. The largest: ${payee(top, ctx)}, ${rupees(monthlyCost([top]) * 12)} a year. Loans, insurance and investing aren't in it.`,
+    facts: [...(['bill', 'spent', 'monthly'] as const).flatMap((is): Fact[] => [{ amount: month * 12, is, of: 'plans:year', year: true }, { amount: monthlyCost([top]) * 12, is, of: 'plan:year', year: true }]), { amount: month, is: 'monthly', of: 'plans' }],
+  };
+}
