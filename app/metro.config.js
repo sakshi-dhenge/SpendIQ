@@ -15,4 +15,16 @@ config.transformer.minifierConfig = {
   },
 };
 
+// Reanimated marks its barrel as having side effects, so Metro keeps unused layout animation presets on web.
+// Only Fade*, Slide*, ZoomIn, and LinearTransition are used in this app; drop the unused preset files on web only.
+const UNUSED_REANIMATED = /react-native-reanimated\/lib\/module\/layoutReanimation\/(?:(?:defaultAnimations|web\/animation)\/(?:Bounce|Flip|Lightspeed|Pinwheel|Roll|Rotate|Stretch)|defaultTransitions\/(?:CurvedTransition|EntryExitTransition|FadingTransition|JumpingTransition|SequencedTransition))\.js$/;
+const prevResolve = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const res = prevResolve ? prevResolve(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
+  if (platform === 'web' && res.type === 'sourceFile' && UNUSED_REANIMATED.test(res.filePath.replace(/\\/g, '/'))) {
+    return { type: 'empty' };
+  }
+  return res;
+};
+
 module.exports = config;
