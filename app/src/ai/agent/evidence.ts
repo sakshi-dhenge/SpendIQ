@@ -3,7 +3,7 @@ import { habitFacts } from './tools/meant.ts';
 import { drawnFor } from './tools/look.ts';
 import type { Month } from '../outbound.ts';
 import { payeeOf, who, type Made, type ToolCtx, type World } from './context.ts';
-import { familyOf, keyOf, lookFacts, monthFacts, placeKey, standing, type Fact } from './meaning.ts';
+import { EVERYDAY, familyOf, keyOf, lookFacts, monthFacts, placeKey, standing, type Fact } from './meaning.ts';
 import { numbersOf, type Said } from './numbers.ts';
 import { namesOf, readFrom, type Change, type Proof } from './proof.ts';
 import { monthKey, type Is, type Names } from './reader.ts';
@@ -95,8 +95,11 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   }
   // What was told while the ledger was the same as now is as true as it was then.
   for (const t of turns) if (t.said && sameStamp(talk.stamps.get(t.id), stamp)) tagged.push(...t.said);
-  const names: Names = namesOf([...firm, ...tagged]);
-  const facts = [...firm, ...tagged];
+  // A look at the months calls the everyday part "a usual month", which takes the regular payments too.
+  const everyday = firm.find((f) => f.of === EVERYDAY)?.amount;
+  const looked = tagged.filter((f) => !(f.is === 'usual' && !f.of && f.amount === everyday));
+  const names: Names = namesOf([...firm, ...looked]);
+  const facts = [...firm, ...looked];
   const bare: { call: Call; said: Said }[] = [];
   for (const { text, is, call, fresh } of texts) {
     const read = readFrom(text, names, facts, now, is);

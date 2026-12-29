@@ -439,6 +439,11 @@ holds the reasons.
   it for. Longer lists of words didn't close that. A rule did: what can't be read is said again in our own words (`ai/agent/unseen.test.ts`).
 - **Break every step on purpose.** Tests that sent wrong figures, lost connections and late replies found three ways out that no reading of the code had shown.
 - **An amount in a text of ours needs a meaning as well.** A tool that gives one without fails `meaning.test.ts`, and not somebody's answer.
+- **Count the true answers a check refuses, not only the false ones it stops.** On real replies it sent back 29 of 94, and 16 of those were right: a sum he had
+  done well, or a plain word it couldn't read. Replaying recorded replies costs nothing and shows both numbers (`ai/agent/answers.test.ts`).
+- **A model reads a correction aloud.** Told "₹299 is a regular payment", it answered with that. So a note says what to write and never what a figure is, and the
+  same question is asked afresh at the same moment, without a word of the fault.
+- **Take out the false sentence and keep the answer.** A line of the phone about something else is worse than his answer without one clause.
 - **Read the real model's answers, not the stand-in's.** The stand-in is slower, reasons, and refused some of our prompts, so its scores moved for
   reasons that had nothing to do with the prompt. It is good for proving that the runner works and for nothing else (`server/evals/advice`).
 - **This model copies its examples word for word.** An amount, a date and a closing sentence from the prompt's examples came back in answers to other

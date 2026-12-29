@@ -175,7 +175,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     }
     const unknown = unknownFor(c, p);
     if (p.given.has(c.said.value) || [...p.given].some((x) => near(c.said, { amount: x }))) {
-      if (c.supposed || c.earlier || !c.is.length || !c.is.every((is) => STANDING.has(is))) continue;
+      if (c.supposed || c.earlier || !c.is.length || !(c.is.every((is) => STANDING.has(is)) || (c.usual && c.is.includes('usual')))) continue;
       if (unknown) { wrong(dont(unknown)); continue; }
       const so = truthFor(c, p);
       if (so.length) wrong(`${n} is not that. ${so.slice(0, 2).map(told).join('; ')}.`);

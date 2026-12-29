@@ -51,6 +51,7 @@ test('a sum that is wrong, of two kinds, counted twice or called something else 
     ['The bill is ₹6,320 and the bank has ₹3,100. You are ₹3,420 short.', { l: tight }],
     ['A year of EMIs on a ₹60,000 phone costs ₹4,000 a month.', { heard: 'what would a 60,000 phone cost me over 12 months?' }],
     ['₹2,140 of regular payments are due before the next pay.', {}],
+    ['A usual month needs ₹12,188 for budgets and regular payments.', { heard: '12188' }],
   ] as [string, object][]) assert.notDeepEqual(bad(say, more), [], say);
 });
 test('a right figure in words of their own stands', () => {
@@ -72,6 +73,8 @@ test('enough, how long it lasts, and once told as every month are claims too', (
     ['You have ₹32,730 in the bank, which is not enough for the ₹6,320 bill.', {}, /It is enough/],
     ['Your ₹32,730 in the bank lasts about 2 months and 10 days.', {}, /No result says that money lasts/],
     ['Your ₹13,731 free money and your ₹32,730 in the bank together last a while.', {}, /never added/],
+    ['You have ₹32,730 in the bank. Besides that, ₹13,731 is free to save.', {}, /never added/],
+    ['You have ₹13,731 free, but ₹6,320 of that is the SBI Card bill.', {}, /taken out of the ₹13,731 already/],
     ['दर महिन्याला ₹13,731 वाचवता येऊ शकतात.', {}, /not every month/],
     ['You can save ₹13,731 every month.', {}, /not every month/],
   ] as [string, object, RegExp][]) assert.match(bad(say, more).join(' '), why);
@@ -125,6 +128,6 @@ test('a right figure is never taken back', async () => {
   const next = async (heard: string) => (await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => sample, now: () => SAMPLE_NOW })(heard, on, s))).turn;
   server.replies = [says(FINE)];
   await next('how much is in my bank?');
-  server.replies = [says('That was a mistake on my part. You have ₹32,730 in the bank.'), says('₹32,730 is right: that is what the bank has.'), new Error('lost')];
+  server.replies = [says('Mera pehla amount galat tha, woh ab nahi hai. You have ₹32,730 in the bank.'), says('₹32,730 is right: that is what the bank has.'), new Error('lost')];
   assert.match((await next('that can’t be right, tell me why')).say, /is right/);
 });
