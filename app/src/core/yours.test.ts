@@ -35,7 +35,7 @@ for (const [name, told] of Object.entries(CASES)) test(`a month around ${name} a
   const wish = said('goal') as { name: string; amount: number } | undefined;
   if (wish) assert.deepEqual([m.goal.name, m.goal.target], [wish.name, wish.amount]);
   assert.equal(goalsOf(m).length > 0 && goalsOf(m).every(hasGoal), !!wish);
-  if (wish) assert.ok(goalState({ ...m, skips: m.skips, ...(payday && { payday }) }, now).left > 0, 'the goal is already reached');
+  if (wish) assert.ok(goalState({ ...m, ...(payday && { payday }) }, now).left > 0, 'the goal is already reached');
   // The bank covers all that has a job, and the virtual wallet is whole and not yet the goal.
   assert.ok(accounts.inBank! > 0 && free!.free >= 0, `${accounts.inBank} ${free!.free}`);
   assert.equal(free!.goal, promised);

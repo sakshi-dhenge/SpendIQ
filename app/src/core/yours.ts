@@ -90,7 +90,7 @@ export function yourMonth(told: Tell[]): Yours {
   // "Not sure yet" means none, and the app says so.
   const goal: Goal = wanted
     ? { id: 'goal', name: wanted.name, startedOn: seedGoal.startedOn, ...(/\bgoa\b|beach/i.test(wanted.name) && { picture: seedGoal.picture }), target, planDays, wallet: [...byPay, ...bySkip] }
-    : { startedOn: seedGoal.startedOn, planDays, ...NO_GOAL, wallet: [] };
+    : { ...NO_GOAL, startedOn: seedGoal.startedOn, wallet: [] };
   const kept = new Set(bySkip.map((r) => r.id));
   const otherGoals = others ? seedOtherGoals.map((g) => ({ ...g, target: Math.max(5000, to(5000, g.target * all), to(5000, fund * 12)) })) : [];
 
