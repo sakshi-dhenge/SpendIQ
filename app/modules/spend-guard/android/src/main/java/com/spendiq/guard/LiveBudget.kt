@@ -134,13 +134,17 @@ internal class LiveBudget(private val context: Context) {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val colour = colourOf(pill)
-    val icon = iconBitmap(pill.icon, colour)
     return NotificationCompat.Builder(context, channel)
-      .setSmallIcon(IconCompat.createWithBitmap(icon))
+      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, colour)))
       .setColor(colour)
       .addExtras(Bundle().apply {
-        putParcelable(OPLUS_ICON, Icon.createWithBitmap(icon))
-        putInt(OPLUS_TEXT, colour)
+        val bright = when (pill.tone) {
+          "over" -> 0xfff5554f
+          "low" -> 0xffeb9a24
+          else -> 0xff30c07c
+        }.toInt()
+        putParcelable(OPLUS_ICON, Icon.createWithBitmap(iconBitmap(pill.icon, bright)))
+        putInt(OPLUS_TEXT, bright)
       })
       .setContentTitle(pill.title)
       .setContentText(pill.detail)
