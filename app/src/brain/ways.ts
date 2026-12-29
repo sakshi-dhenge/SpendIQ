@@ -75,7 +75,8 @@ export function waysOf(l: Ledger, now: Date): Way[] {
   const same = lastWays?.day === day && [...new Set([...Object.keys(l), ...Object.keys(lastWays.of)])].every((k) => l[k as keyof Ledger] === lastWays!.of[k as keyof Ledger]);
   if (same) return lastWays!.result;
   const at = now.getDate() > YOUNG ? now : asOf(1, now);
-  const rides = cabs.look(l, at).map((x): Way => ({ id: x.id, kind: 'cabs', saves: Number(x.facts.keeps), at, facts: x.facts, budget: 'travel', about: mostPaid(l, x.proof, 'cab'), proof: x.proof, fewer: Number(x.facts.swaps), go: x.go! }));
+  const before = at === now ? '' : '&back=1';
+  const rides = cabs.look(l, at).map((x): Way => ({ id: x.id, kind: 'cabs', saves: Number(x.facts.keeps), at, facts: x.facts, budget: 'travel', about: mostPaid(l, x.proof, 'cab'), proof: x.proof, fewer: Number(x.facts.swaps), go: `${x.go}?kind=cab${before}` }));
   const doubledList = twice.look(l, now);
   const plans = doubledList.map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), proof: x.proof, go: x.go! }));
   const doubled = doubledList.map((x) => x.about);
@@ -88,7 +89,7 @@ export function waysOf(l: Ledger, now: Date): Way[] {
   const habits = habitsOf(l, at).filter((h) => !(h.of === 'cab' && rides.length)).slice(0, HABITS).map((h): Way => {
     const proof = h.rows.map((e) => e.s.id);
     const own = l.categories.some((c) => c.id === h.budget);
-    return { id: idOf(h.of), kind: 'habit', saves: h.saves, at, facts: { of: h.of, n: h.n, every: h.every, count: h.count, all: h.all, each: h.each }, ...(own && { budget: h.budget }), about: mostPaid(l, proof, h.of), proof, fewer: fewerAMonth(h), go: own ? `/category/${h.budget}` : '/where' };
+    return { id: idOf(h.of), kind: 'habit', saves: h.saves, at, facts: { of: h.of, n: h.n, every: h.every, count: h.count, all: h.all, each: h.each }, ...(own && { budget: h.budget }), about: mostPaid(l, proof, h.of), proof, fewer: fewerAMonth(h), go: own ? `/category/${h.budget}?kind=${h.of}${before}` : '/where' };
   });
   const all: Way[] = [
     ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, about: next.merchant, charge: next, go: '/repeats' }] : []),
