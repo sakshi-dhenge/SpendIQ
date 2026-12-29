@@ -1,4 +1,4 @@
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { RootView } from '../ui/RootView';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { ReadError } from '../moment/ReadError';
@@ -54,7 +54,7 @@ export default function Layout() {
   if (status === 'failed') return <ReadError retry={retry} />;
   if (!ready) return null;
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.page }}>
+    <RootView style={{ flex: 1, backgroundColor: c.page }}>
       <Stage key={`${look}${late}`}>
         <StatusBar style={look === 'dark' ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'android' ? 'ios_from_right' : 'default', contentStyle: { backgroundColor: c.page } }}>
@@ -74,6 +74,6 @@ export default function Layout() {
         <JustDid />
         <NudgeBanner />
       </Stage>
-    </GestureHandlerRootView>
+    </RootView>
   );
 }
