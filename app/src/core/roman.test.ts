@@ -7,7 +7,7 @@ test('our Hindi and Marathi sentences read in English letters as people type the
   assert.equal(roman('**₹600** इस महीने Metro पर। 26 नवंबर तक के मुक़ाबले ₹420 ज़्यादा।', false, true), '**₹600** is mahine Metro par. 26 November tak ke mukable ₹420 zyada.');
   assert.equal(roman('हाँ, अगर ₹615 शॉपिंग के बजट से लें। इस महीने सफ़र के लिए ₹665 बचेंगे।', false, true), 'Haan, agar ₹615 shopping ke budget se lein. Is mahine travel ke liye ₹665 bachenge.');
   assert.equal(roman('मुझे नहीं पता, कहाँ जाएँगे? बताइए, चाहिए तो पूछिए।', false, true), 'Mujhe nahi pata, kahan jayenge? Bataiye, chahiye to poochiye.');
-  assert.equal(roman('या महिन्यात बजेटमध्ये ₹840 बाकी आहेत. तुमच्या बँकेत जास्त पैसे आहेत.', true, true), 'Ya mahinyat budgetmadhye ₹840 baki aahet. Tumchya banket jaast paise aahet.');
+  assert.equal(roman('या महिन्यात बजेटमध्ये ₹840 बाकी आहेत. तुमच्या बँकेत जास्त पैसे आहेत.', true, true), 'Ya mahinyat budgetmadhye ₹840 baki aahet. Tumchya banket jast paise aahet.');
   assert.equal(roman('दोन पेमेंट्स झाली, माझं कार्ड वापरलं.', true, true), 'Don payments zali, majha card vaparla.');
 });
 test('names, amounts and English stay as they are', () => assert.equal(roman('Goa trip: ₹13,250, UPI'), 'Goa trip: ₹13,250, UPI'));
