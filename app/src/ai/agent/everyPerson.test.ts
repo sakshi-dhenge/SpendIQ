@@ -119,6 +119,7 @@ test('what a stranger asks next: a house in some years, a gift, a savings rate, 
   assert.match(await asks(seeded(), 'How much should I spend on a wedding gift?'), /₹501 to ₹1,100/);
   assert.match(await asks(seeded(), 'What is a good savings rate for me?'), /₹8,000 for them\. They can do more: a usual month leaves ₹18,398, 46% of it\.\nThe sum to set: ₹9,100/);
   assert.match(await asks(monthOf('emis'), 'How much should I save every month?'), /today their month has no room for it/);
+  assert.match(await asks(monthOf('family'), 'What is a good savings rate for us?'), /₹12,800 for them\. A usual month leaves ₹5,111, so begin below it\.\nThe sum to set: ₹2,500 on payday/);
   assert.match(await asks(seeded(), 'Teach me one thing about money today'), /The idea that fits them now is behind this: without pay the bank would last about 33 days/);
   assert.match(await asks(seeded(), 'How can I spend smarter on groceries?'), /₹4,100: Groceries budget.*spend smarter on it, and not simply less/s);
   assert.match(await asks(seeded(), 'When will I run out of money?'), /it lasts till pay comes on 1 Jan/);
