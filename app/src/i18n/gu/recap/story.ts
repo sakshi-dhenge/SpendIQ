@@ -38,7 +38,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     };
   },
   danger: (p) => ({
-    name: 'તમારો ડેન્જર ઝોન',
+    name: 'સૌથી વધુ ખર્ચ ક્યારે થયો',
     title: `${weekdayName(p.weekday, GU)}${hoursGu(p)}`,
     line: `આ સમયે ${rupees(p.spent)} ગયા, ખાવા અને શોપિંગના ખર્ચના ${p.percent}%.`,
   }),
@@ -46,12 +46,12 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const times = p.food ? `${p.visits} ઓર્ડર` : `${p.visits} વાર`;
     const line = `કુલ ${rupees(p.spent)},\nદર વખતે આશરે ${rupees(p.each)}.`;
     return {
-      name: 'સૌથી વધુ અહીંથી',
+      name: 'જ્યાં તમે વારંવાર ગયા',
       ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `એક જ દુકાન, ${times}`, line: `${p.shop}: ${line}` }),
     };
   },
   leak: (p) => ({
-    name: 'નજર બહારનો ખર્ચ',
+    name: 'નાના પેમેન્ટ, બધા મળીને',
     title: `નાના પેમેન્ટમાં ${rupees(p.spent)}`,
     line: `${rupees(p.under)} થી ઓછા ${p.count} પેમેન્ટ.\nમુસાફરીનો ખર્ચ આમાં નથી.`,
   }),
@@ -60,7 +60,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const show = most && most.item.length <= FITS ? most : undefined;
     const plans = p.cancelled.length;
     return {
-      name: 'ના કહેવાની ટ્રોફી',
+      name: 'તમે જે છોડ્યું',
       title: `ના કહીને ${skipAmount(GU, p)} ખર્ચ ન કર્યા`,
       line: lines(
         `${p.count} વાર ના પાડી.`,
@@ -76,7 +76,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
       p.fromSkips > 0 && `${rupees(p.fromSkips)} ના કહેવાથી.`,
     );
     return {
-      name: 'ગોલની ઝડપ',
+      name: 'તમારો ગોલ',
       counted: `${rupees(p.target)} માંથી ${rupees(p.saved)}`,
       ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} સુધી`, line: `${p.goal}.\n${from}` }),
     };

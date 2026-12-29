@@ -16,7 +16,7 @@ export const packUnits: (typeof Units)['en-IN'] = {
 const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ଓ ${xs.at(-1)}` : xs[0] ?? '');
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'କ୍ଷୀର, ଅଣ୍ଡା ଓ ବ୍ରେଡ୍ କେଉଁଠି ସବୁଠୁ ଶସ୍ତା?',
+  idea: '2,000-ରୁ କମରେ ରନିଂ ଜୋତା ଖୋଜିଦିଅ',
   list,
   size: (s) => `ସାଇଜ୍ ${s}`,
   sample: 'ନମୁନା ଦାମ୍',
@@ -56,7 +56,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannot: (item) => `${item} ଦାମ୍ ଏବେ ଦେଖିପାରୁନାହିଁ।`,
   cannotNote: 'ଏବେ କେବଳ ସଉଦା ଦାମ୍ ତୁଳନା କରିପାରେ।',
   unclear: 'କ’ଣ ଖୋଜିବି?',
-  unclearNote: 'ଏମିତି କୁହନ୍ତୁ: “କ୍ଷୀର, ଅଣ୍ଡା ଓ ବ୍ରେଡ୍” ବା “3,000-ରୁ କମରେ ରନିଂ ଜୋତା”।',
+  unclearNote: 'ଏମିତି କୁହନ୍ତୁ: “ଚାଉଳ, 5 କିଲୋ” ବା “3,000-ରୁ କମରେ ରନିଂ ଜୋତା”।',
   failed: 'ଦୋକାନଗୁଡ଼ିକ ପାଖରେ ପହଞ୍ଚିପାରିଲି ନାହିଁ।',
   failedNote: 'କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   again: 'ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',

@@ -11,7 +11,7 @@ const guSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'આખો
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (m) => m,
-  sections: { danger: 'તમારો ડેન્જર ઝોન', loyal: 'સૌથી વધુ મુલાકાતો', leak: 'નજર બહારનો ખર્ચ', veto: 'ના કહેવાની ટ્રોફી', goal: 'ગોલની ઝડપ', badge: 'મહિનાનો બેજ' },
+  sections: { danger: 'સૌથી વધુ ખર્ચ ક્યારે થયો', loyal: 'જ્યાં તમે વારંવાર ગયા', leak: 'નાના પેમેન્ટ, બધા મળીને', veto: 'તમે જે છોડ્યું', goal: 'તમારો ગોલ', badge: 'મહિનાનો બેજ' },
   edition: (soFar) => (soFar ? 'અત્યાર સુધી' : 'આખો મહિનો'),
   from: (d) => `1 થી ${longDate(d, GU)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, GU)}, ${longDate(d, GU)} ${d.getFullYear()}`,

@@ -11,7 +11,7 @@ const bnSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'সার
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (m) => m,
-  sections: { danger: 'আপনার ডেঞ্জার জোন', loyal: 'বারবার যেখানে', leak: 'চুপিসারে খরচ', veto: 'না বলার ট্রফি', goal: 'লক্ষ্যের গতি', badge: 'মাসের ব্যাজ' },
+  sections: { danger: 'কখন সবচেয়ে বেশি খরচ হয়েছে', loyal: 'বারবার যেখানে', leak: 'ছোট পেমেন্ট, সব মিলিয়ে', veto: 'যা বাদ দিয়েছেন', goal: 'আপনার লক্ষ্য', badge: 'মাসের ব্যাজ' },
   edition: (soFar) => (soFar ? 'এখন পর্যন্ত' : 'পুরো মাস'),
   from: (d) => `1 থেকে ${longDate(d, BN)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, BN)}, ${longDate(d, BN)} ${d.getFullYear()}`,

@@ -11,7 +11,7 @@ const odSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'ସାର
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (m) => m,
-  sections: { danger: 'ଆପଣଙ୍କ ଡେଞ୍ଜର୍ ଜୋନ୍', loyal: 'ବାରମ୍ବାର ଯେଉଁଠି', leak: 'ଚୁପଚାପ୍ ଖର୍ଚ୍ଚ', veto: 'ନା କହିବାର ଟ୍ରଫି', goal: 'ଲକ୍ଷ୍ୟର ଗତି', badge: 'ମାସର ବ୍ୟାଜ୍' },
+  sections: { danger: 'ସବୁଠୁ ଅଧିକ ଖର୍ଚ୍ଚ କେବେ ହେଲା', loyal: 'ବାରମ୍ବାର ଯେଉଁଠି', leak: 'ଛୋଟ ପେମେଣ୍ଟ୍, ସବୁ ମିଶାଇ', veto: 'ଯାହା ବାଦ୍ ଦେଲେ', goal: 'ଆପଣଙ୍କ ଲକ୍ଷ୍ୟ', badge: 'ମାସର ବ୍ୟାଜ୍' },
   edition: (soFar) => (soFar ? 'ଏଯାଏଁ' : 'ପୂରା ମାସ'),
   from: (d) => `1-ରୁ ${longDate(d, OD)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, OD)}, ${longDate(d, OD)} ${d.getFullYear()}`,

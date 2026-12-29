@@ -16,7 +16,7 @@ export const packUnits: (typeof Units)['en-IN'] = {
 const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} আর ${xs.at(-1)}` : xs[0] ?? '');
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'দুধ, ডিম আর পাউরুটি কোথায় সবচেয়ে সস্তা?',
+  idea: '2,000-এর কমে রানিং জুতো খুঁজে দাও',
   list,
   size: (s) => `সাইজ ${s}`,
   sample: 'নমুনা দাম',
@@ -56,7 +56,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannot: (item) => `${item}-এর দাম এখনো দেখতে পারি না।`,
   cannotNote: 'এখন শুধু বাজারের দাম মেলাতে পারি।',
   unclear: 'কী খুঁজব?',
-  unclearNote: 'এভাবে বলুন: “দুধ, ডিম আর পাউরুটি” বা “3,000-এর কমে রানিং জুতো”।',
+  unclearNote: 'এভাবে বলুন: “চাল, 5 কেজি” বা “3,000-এর কমে রানিং জুতো”।',
   failed: 'দোকানগুলোর সাথে যোগাযোগ করা যায়নি।',
   failedNote: 'কিছুক্ষণ পর আবার চেষ্টা করুন।',
   again: 'আবার চেষ্টা করুন',

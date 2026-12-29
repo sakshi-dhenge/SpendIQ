@@ -14,6 +14,7 @@ export const talkCopy: (typeof Copy)['en-IN'] = {
   ask: `${VOICE}কে জিজ্ঞাসা করুন`,
   stop: 'থামান',
   aloud: 'পড়ে শোনান',
+  alone: 'উত্তরটা এই ফোনই দিয়েছে। Sarvam বন্ধ আছে।',
   latest: 'শেষ উত্তরে যান',
   hello: {
     title: 'যেকোনো কিছু জিজ্ঞাসা করুন',

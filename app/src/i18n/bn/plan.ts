@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import type { planCopy as Copy } from '../plan.ts';
 
 export const planCopy: (typeof Copy)['en-IN'] = {
-  fits: 'হ্যাঁ, হয়ে যাবে।',
+  fits: (left, w, month) => `হ্যাঁ, এরপর ${month ? `${month} মাসে ` : ''}${left ? `${w.for} ${rupees(left)} থাকবে` : `${w.budget} পুরো শেষ হয়ে যাবে`}।`,
   room: (n) => (n === 1 ? 'হ্যাঁ, একটা বদল করলে।' : `হ্যাঁ, ${n}টা বদল করলে।`),
   roomFrom: (n, w) => `হ্যাঁ, যদি ${w.budgetOf} থেকে ${rupees(n)} সরানো যায়।`,
   tight: 'হ্যাঁ, তবে মাসের বাকি দিনগুলোয় টান পড়বে।',
