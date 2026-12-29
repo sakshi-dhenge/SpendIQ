@@ -54,7 +54,7 @@ const PLAIN = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
 function cardAnswer(ask: Ask, named: CardNow[], l: World, now: Date, lang: Lang): AskAnswer | undefined {
   const copy = cardFactCopy[lang];
   const told = l.told ?? [];
-  const { cards, inBank, onCards, next, reading } = accountsNow(told, l.spends, now);
+  const { cards, settled, inBank, onCards, next, reading } = accountsNow(told, l.spends, now);
   if (reading || named.length > 1) return undefined;
   const bill = named.length ? named[0].bill : next;
   const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
@@ -67,14 +67,15 @@ function cardAnswer(ask: Ask, named: CardNow[], l: World, now: Date, lang: Lang)
     return { ...PLAIN, here: true, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? accountCopy[lang].sheet.short : copy.afterCard.after, text: late ?? (bill && bill.left < owed ? copy.afterCard.bill(bill.left, day(bill.due)) : ''), sum: [{ name: accountCopy[lang].bank, amount: inBank }, { name: copy.afterCard.card, amount: owed }] };
   }
   if (ask === 'after_bill') return inBank === undefined || !bill ? undefined : { ...PLAIN, tone: inBank < bill.left ? 'low' : 'plain', headline: rupees(Math.abs(inBank - bill.left)), after: inBank < bill.left ? accountCopy[lang].sheet.short : copy.afterBill.after, text: late ?? copy.afterBill.bill(bill.left, day(bill.due)) };
-  const k = named[0] ?? (next && cards.find((c) => c.bill === next)) ?? [...cards].sort((a, b) => b.owed - a.owed)[0];
+  const k = named[0] ?? (next && cards.find((c) => c.bill === next)) ?? [...cards].sort((a, b) => b.owed - a.owed)[0] ?? settled?.[0];
   if (!k) return undefined;
   const card = copy.name(first(k.account));
+  if (ask === 'bill' && k.billed && !k.bill) return { ...PLAIN, headline: accountCopy[lang].page.paid };
   if (ask === 'bill') return k.bill && { ...PLAIN, headline: rupees(k.bill.left), after: copy.owed.after(card), text: late ?? accountCopy[lang].page.due(k.bill.left, day(k.bill.due)) };
   if (!k.billed && ask !== 'limit') return ask === 'since' ? undefined : { ...PLAIN, headline: accountCopy[lang].page.noBill };
   if (ask === 'owed') {
     if (k.owed) return { ...PLAIN, here: true, headline: rupees(k.owed), after: copy.owed.after(card), text: k.bill ? late ?? copy.owed.due(k.bill.left, day(k.bill.due)) : '' };
-    const last = told.filter((r) => r.kind === 'bill' && r.account === k.account).sort((a, b) => b.at.localeCompare(a.at))[0];
+    const last = told.filter((r) => r.kind === 'bill' && r.account === k.account && Date.parse(r.at) <= +now).sort((a, b) => b.at.localeCompare(a.at))[0];
     return { ...PLAIN, headline: copy.owed.none(card), text: last ? copy.owed.paid(last.amount) : '' };
   }
   if (ask === 'due') {
@@ -107,7 +108,8 @@ function cardAnswer(ask: Ask, named: CardNow[], l: World, now: Date, lang: Lang)
 
 /** `before` is what was asked and answered just before: "And the SBI one?" asks the same of another card, and "is that bill settled?" of the same one. */
 export function cardRead(heard: string, before: { heard: string; say: string }, l: World, now: Date, lang: Lang): Read | undefined {
-  const { cards } = accountsNow(l.told ?? [], l.spends, now);
+  const a = accountsNow(l.told ?? [], l.spends, now);
+  const cards = [...a.cards, ...(a.settled ?? [])];
   if (!cards.length) return undefined;
   const mine = namedIn(heard, cards);
   const short = heard.trim().split(/\s+/).length <= 8;
@@ -120,6 +122,6 @@ export function cardRead(heard: string, before: { heard: string; say: string }, 
   const ask = (afterBill ? 'after_bill' as const : settled ? 'owed' as const : due ? 'due' as const : askIn(heard, mine.length > 0)) ?? (short && mine.length ? askIn(before.heard, namedIn(before.heard, cards).length > 0) : undefined);
   const named = mine.length ? mine : short ? earlier : [];
   const answer = (x: Lang) => (ask ? cardAnswer(ask, named, l, now, x) : undefined);
-  const a = answer(lang);
-  return a && { name: 'status', args: { of: 'card' }, run: async (ctx) => answerCard(a, aloud(answer('en-IN')!), ctx) };
+  const result = answer(lang);
+  return result && { name: 'status', args: { of: 'card' }, run: async (ctx) => answerCard(result, aloud(answer('en-IN')!), ctx) };
 }

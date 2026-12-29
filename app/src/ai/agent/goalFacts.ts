@@ -64,6 +64,7 @@ export function goalRead(heard: string, named: boolean, last: Screen | undefined
     if (!hasGoal(l.goal)) return { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) };
     const g = goalState(l, now);
     return reads('goal', (x) => {
+      if (g.checked !== 'now' && l.told?.length) return { headline: checkedWords(g, now, x), after: '', fraction: 0, tone: 'plain', text: '' };
       const copy = goalCopy[x];
       const { took } = goalPageCopy[x];
       const why = g.took && 'cushion' in g.took ? took.cushion : took.other;

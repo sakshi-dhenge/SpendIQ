@@ -12,7 +12,7 @@ import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 import { cardFor, cardOf, cardsRest } from '../../core/cards.ts';
 import { placeOf, type Kind } from '../../core/merchants.ts';
 import { canAdd, goalsNow, goalState, type GoalState } from '../../core/goal.ts';
-import { categoryState, dayKey, hasGoal, monthState } from '../../core/money.ts';
+import { categoryState, dayKey, hasGoal, monthState, validLimits } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthsOf } from '../../core/months.ts';
 import type { MonthPlan } from '../../core/plan.ts';
@@ -91,6 +91,7 @@ export const STILL = /\bhow much (?:room|space)\b|\bhow much more can (?:i|we)\b
 /** Every budget, those that are over first, and what no budget covers. */
 export function budgetsText(ctx: ToolCtx): string {
   const { l, now } = ctx;
+  if (!validLimits(l.categories)) return 'A budget limit is invalid, so the remaining allowance is unknown.';
   const all = l.categories.map((c) => ({ c, ...categoryState(c, l.spends, now) })).sort((a, b) => a.left - b.left);
   const over = all.filter((x) => x.left < 0);
   const near = all.find((x) => x.left >= 0);
@@ -141,6 +142,7 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
     ? `${old}The overall bank balance is unknown.${missing} ${a.banks.map((b) => `${bank(b.account)} only: ${balance(b.amount)}.`).join(' ')}`
     : `${balance(a.inBank)}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.`;
   if (a.uncertainCard) return joined([of !== 'card' && banks, 'The card bill is out of date or inconsistent. What is owed and what is free are unknown. Ask for the latest statement.']);
+  if (of === 'card' && a.settled) cards.push(...a.settled.map((k) => `${bank(k.account)} card: the bill is paid, nothing outstanding.`));
   if (of === 'card') return cards.length ? joined([...cards, a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card balance is known from their messages.';
   if (!f || a.inBank === undefined) return joined([banks, 'What is free is not known. They can add a current balance in the app.', ...cards, of === 'free' && !withoutPay(ctx.heard) && usualText(ctx)]);
   const till = tillPayText(ctx);
@@ -292,7 +294,7 @@ export function nextMonthText(ctx: ToolCtx, ...scenario: Pay): string {
   const kept = sum(plan.budgets.map((b) => b.usual - b.limit));
   const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const least = a.cards.find((k) => k.bill?.due === a.next?.due)?.bill?.least;
-  const limits = l.categories.map((c) => `${partOf(c.id, ctx)} ${rupees(c.limit)}`).join(', ');
+  const limits = validLimits(l.categories) && l.categories.map((c) => `${partOf(c.id, ctx)} ${rupees(c.limit)}`).join(', ');
   const want = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
   return joined([
     !none && plan.stays !== undefined && `${rupees(Math.abs(plan.stays))} ${plan.stays < 0 ? 'is still missing' : 'stays'} in ${name} with the plan drawn under your words. For a plan, say this first.`,
@@ -349,6 +351,7 @@ export function whichCard({ l, now, heard, lang }: ToolCtx, place = ''): { text:
   const pick = cardFor(l, now, { ...at, ...(amount && { amount }) });
   if (pick) return { text: pick.line, say: say.best(pick.name, pick.percent, pick.cap) };
   const rests = cardsRest(l, now, amount);
+  if (rests === 'unknown') return { text: 'The current balance or card bill is unverified. Do not recommend a card.', say: say.none };
   if (rests === 'overdue') return { text: 'No card for this now: a card bill is past its day. Paying that comes first, because interest is more than any card gives back.', say: say.bill };
   if (rests === 'part_paid') return { text: 'No card for this now: a card bill is only partly paid, so every new purchase is charged interest from its first day. UPI or cash is better until it is paid.', say: say.bill };
   if (rests === 'bank') return { text: 'No card for this now: the bank has less than what is already owed. Buying on a card would only move it to the next bill.', say: say.bill };

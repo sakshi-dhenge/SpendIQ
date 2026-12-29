@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { newTalk, type ToolCtx, type World } from '../ai/agent/context.ts';
 import '../ai/agent/pretend.ts';
-import { billsText, budgetsText, giftText, goalText, loansText, moneyText, monthPlan, nextMonthText, towardsText, waysText } from '../ai/agent/facts.ts';
+import { billsText, budgetsText, giftText, goalText, loansText, moneyText, monthPlan, nextMonthText, repeatsText, towardsText, waysText, whichCard } from '../ai/agent/facts.ts';
 import { accountsNow, remember, toldBy } from '../core/accounts.ts';
 import { answer } from '../core/ask.ts';
 import { monthOf } from '../core/month.ts';
@@ -538,4 +538,51 @@ test('a balance from many weeks ago is dated and never repeated as current', () 
   const words = moneyText('bank', context(stale, now));
   assert.match(words, /1 Jan 2025.*too old/);
   assert.doesNotMatch(words, /₹8,201|in the bank now/);
+});
+
+test('a paid bill remains answerable when the card leaves the list of open debts', async () => {
+  const { now, base } = uncertain(1);
+  const paid = { ...base.told[1], kind: 'paid' as const, at: '2027-01-01T19:00:00' };
+  const l = { ...base, told: [...base.told, paid] };
+  assert.equal(accountsNow(l.told, l.spends, now).cards.length, 0);
+  assert.match(moneyText('card', context(l, now)), /paid/i);
+  assert.match((await cardWords('How much do I owe on ICICI card?', l, now))!, /nothing is owed/i);
+  assert.match(answer({ kind: 'money', of: 'card' }, l, now).headline, /paid/i);
+  assert.doesNotMatch(moneyText('card', context(l, new Date('2027-03-01T12:00:00'))), /nothing outstanding/i);
+});
+
+test('a partial inbox cannot recommend a cashback card or show the wallet as verified', async () => {
+  const now = new Date(DEMO_NOW);
+  const l = { ...invented(1).l, categories: seedCategories, goal: seedGoal, otherGoals: [], spends: [...earlierSpends, ...seedSpends], told: seedTold.map((r) => ({ ...r, early: true as const })) };
+  assert.doesNotMatch(whichCard(context(l, now, 'Which card for Swiggy?'), 'Swiggy').text, /cashback|5%/i);
+  assert.ok(!waysOf(l, now).some((w) => w.kind === 'card'));
+  const heard = 'How much is in my goal wallet?';
+  const read = goalRead(heard, true, undefined, l, now, 'en-IN');
+  assert.doesNotMatch((await read?.run(context(l, now, heard)))?.text ?? '', /₹6,050/);
+});
+
+test('annual charges keep their original price even when the monthly share rounds down', () => {
+  const { base } = uncertain(1);
+  const now = new Date('2026-12-20T18:00:00');
+  for (let i = 1; i <= 12; i++) {
+    const amount = 1500 + i;
+    const spends = [2025, 2026].map((year) => ({ ...base.spends[0], merchant: 'Amazon Prime', amount, id: String(year), at: year + '-03-02T11:00:00' }));
+    const text = repeatsText(context({ ...base, spends }, now));
+    assert.ok(text.includes(rs(amount) + ' a year. Decide'), text);
+    assert.ok(text.startsWith(rs(Math.round(amount / 12)) + ':'), text);
+  }
+});
+
+test('malformed pay and budget input cannot fund a plan', () => {
+  const { l, now } = seeds.map(invented).find(({ history }) => history)!;
+  for (const amount of [Infinity, -300, NaN]) {
+    const bad = { ...l, profile: { ...l.profile, monthlyPay: amount } };
+    assert.equal(nextMonth(bad, now)?.pay, undefined);
+    assert.doesNotMatch(nextMonthText(context(bad, now)), /NaN|Infinity/);
+    assert.doesNotMatch(factAnswer('pay', bad, now, 'en-IN')!.headline, /₹/);
+    const category = { ...seedCategories[0], limit: amount };
+    const broken = { ...l, categories: [category] };
+    assert.equal(moneyNow(broken, now).free, undefined);
+    assert.doesNotMatch(budgetsText(context(broken, now)), /NaN|Infinity/);
+  }
 });

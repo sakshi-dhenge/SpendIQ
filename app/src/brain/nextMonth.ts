@@ -2,7 +2,7 @@ import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
 import { keptApart, placeFor, type Kind } from '../core/merchants.ts';
 import { moneyNow, type Held } from '../core/moneyNow.ts';
 import { monthsOf } from '../core/months.ts';
-import { nthPayday } from '../core/pay.ts';
+import { knownPay, nthPayday } from '../core/pay.ts';
 import { canStop, monthlyCost, monthlyTotal, running, type Choices, type Upcoming } from '../core/repeats.ts';
 import type { Category, Profile, Spend, Told } from '../core/types.ts';
 import { chargesOf } from './insights/look.ts';
@@ -48,7 +48,7 @@ export function nextMonth(l: Repeats & { categories?: Category[] }, now: Date): 
   const apart = running(l.spends, now, l.choices).filter((u) => { const last = chargesOf(u, l.spends).at(-1); return !!last && !!keptApart(last); });
   const kinds = new Map<RepeatIs, Upcoming[]>();
   for (const u of apart) { const is = repeatIs(u, l); kinds.set(is, [...(kinds.get(is) ?? []), u]); }
-  const pay = l.profile?.monthlyPay || undefined;
+  const pay = knownPay(l.profile?.monthlyPay);
   const all = monthlyTotal(apart);
   const averages = new Map([...parts].map(([id, n]) => [id, n / whole.length]));
   const costs = new Map([...kinds].map(([is, list]) => [is, monthlyCost(list)]));

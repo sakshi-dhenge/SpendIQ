@@ -205,7 +205,7 @@ export function remember(old: Told[], told: Told[]): Told[] {
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
 export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. Without a bill, what was bought this month. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
-export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; uncertainCard?: true; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
+export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; uncertainCard?: true; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; settled?: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
 const DAY = 86_400_000;
@@ -337,6 +337,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     if (twin) used.add(twin);
   }
   let uncertainCard = false;
+  const settled: CardNow[] = [];
   const cards = cardNames.map((account): CardNow => {
     const acctRows = told.filter((r) => r.account === account);
     const bill = newestBill(acctRows);
@@ -362,7 +363,10 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     // Without a bill, what was paid this month was for an earlier one, so it takes nothing off what was bought since.
     const extra = bill ? Math.max(0, paid - bill.amount) : 0;
     const limit = latest(acctRows, 'limit');
-    return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && Number.isFinite(limit.amount) && limit.amount >= 0 && nowMs - Date.parse(limit.at) <= FRESH_BALANCE && { limit: limit.amount }) };
+    const card: CardNow = { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && Number.isFinite(limit.amount) && limit.amount >= 0 && nowMs - Date.parse(limit.at) <= FRESH_BALANCE && { limit: limit.amount }) };
+    // A recently settled bill is still answerable after the card leaves Home.
+    if (bill && !old && !card.owed && card.limit === undefined) settled.push(card);
+    return card;
   }).filter((k) => k.owed > 0 || k.limit !== undefined);
   const recent = nowMs - QUIET_DAYS * DAY;
   const bankNames = new Set(banks.map((b) => b.account));
@@ -381,7 +385,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   const result: AccountsNow = {
     banks, quiet, ...(stale && { stale }),
     ...(banks.length && !quiet.length && !lost.size && Number.isFinite(inBank) && { inBank }),
-    ...(uncertainCard || !Number.isFinite(onCards) ? { uncertainCard: true, cards: [], onCards: 0 } : { cards, onCards, ...(next && { next }) }),
+    ...(uncertainCard || !Number.isFinite(onCards) ? { uncertainCard: true, cards: [], onCards: 0 } : { cards, onCards, ...(settled.length && { settled }), ...(next && { next }) }),
   };
   if (prep.results.size >= 16) prep.results.clear();
   prep.results.set(nowMs, result);

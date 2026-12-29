@@ -8,7 +8,7 @@ import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { longDate, monthName, rupees } from '../../core/format.ts';
 import { categoryState, inMonth, missingStart } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
-import { nthPayday, paydays } from '../../core/pay.ts';
+import { knownPay, nthPayday, paydays } from '../../core/pay.ts';
 import { running } from '../../core/repeats.ts';
 import { paidOf } from '../../core/share.ts';
 import { skipsIn, sumOf } from '../../core/skips.ts';
@@ -155,7 +155,7 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
       return { ...PLAIN, headline, text: !known.amount ? '' : words.rent(paid ? longDate(new Date(paid.s.at), lang) : undefined) };
     }
     const copy = plainFactCopy[lang].rent;
-    const pay = l.profile?.monthlyPay ?? 0;
+    const pay = knownPay(l.profile?.monthlyPay) ?? 0;
     const monthly = running(l.spends, now, l.choices).filter((u) => u.every === 'month' && ['rent', 'person'].includes(repeatIs(u, l)));
     const rent = monthly.find((u) => repeatIs(u, l) === 'rent') ?? monthly.sort((a, b) => b.amount - a.amount).find((u) => u.amount >= 3000);
     if (!rent) return { ...PLAIN, headline: copy.none, text: copy.noneText };
@@ -164,7 +164,7 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
   }
   if (fact === 'pay') {
     const copy = plainFactCopy[lang].pay;
-    const pay = l.profile?.monthlyPay;
+    const pay = knownPay(l.profile?.monthlyPay);
     if (!pay) return { ...PLAIN, headline: copy.none, text: copy.noneText, open: '/about' };
     const over = nextMonth(l, now)?.over;
     return { ...PLAIN, headline: rupees(pay), after: copy.after, text: over === undefined ? '' : over < 0 ? copy.short(-over) : copy.leaves(over) };
@@ -174,7 +174,7 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     const known = l.payday !== undefined || paydays(l.told ?? [], now).length > 0;
     return { ...PLAIN, headline: known ? confirmedCopy[lang].payday(longDate(nthPayday(1, l, now), lang)) : monthlyCopy[lang].unsure };
   }
-  if (fact === 'arrived') { const pay = l.profile?.monthlyPay; const copy = plainFactCopy[lang].arrived; return { ...PLAIN, headline: copy.title, text: pay ? copy.text(pay) : '' }; }
+  if (fact === 'arrived') { const pay = knownPay(l.profile?.monthlyPay); const copy = plainFactCopy[lang].arrived; return { ...PLAIN, headline: copy.title, text: pay ? copy.text(pay) : '' }; }
   if (fact === 'over') {
     const copy = plainFactCopy[lang].over;
     const all = l.categories.filter((c) => c.limit > 0).map((c) => ({ name: categoryWords(lang, c).name, left: categoryState(c, l.spends, now).left })).sort((a, b) => a.left - b.left);

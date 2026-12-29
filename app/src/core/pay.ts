@@ -24,7 +24,7 @@ export function paydays(told: Told[], now: Date): Paid[] {
   if (told.some((r) => r.early || Date.parse(r.at) > +now)) told = told.filter((r) => !r.early && Date.parse(r.at) <= +now);
   let all = seen.get(told);
   if (!all) {
-    const came = told.filter((r) => r.kind === 'came').sort((a, b) => a.at.localeCompare(b.at));
+    const came = told.filter((r) => r.kind === 'came' && knownPay(r.amount)).sort((a, b) => a.at.localeCompare(b.at));
     // What they moved between their own accounts, or got back the same day, isn't money that came.
     const own = came.filter((r) => !told.some((o) => (o.kind === 'own' || o.kind === 'out') && o.account !== r.account && o.amount === r.amount && Math.abs(Date.parse(o.at) - Date.parse(r.at)) <= 2 * DAY));
     const said = own.filter((r) => r.pay === 'said');
@@ -47,10 +47,14 @@ export function paydays(told: Told[], now: Date): Paid[] {
   return all.filter((p) => Date.parse(p.at) <= +now);
 }
 
+// Zero in the stored profile means no answer yet. A scenario can separately specify zero pay.
+export const knownPay = (amount?: number) => amount && amount > 0 && Number.isFinite(amount) ? amount : undefined;
+
 /** What comes in in a usual month: the middle one of the last three, so a bonus isn't counted on. Falls back to what they told us. */
 export function usualPay(told: Told[], said: number, now: Date): number {
-  const months = [1, 2, 3].map((k) => { const m = new Date(now.getFullYear(), now.getMonth() - k + 1, 1); return paydays(told, now).filter((p) => { const d = monthFor(new Date(p.at)); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).reduce((n, p) => n + p.amount, 0); }).filter((n) => n > 0);
-  return months.length > 1 || (months.length && !said) ? middle(months) : said;
+  const paid = paydays(told, now);
+  const months = [1, 2, 3].map((k) => { const m = new Date(now.getFullYear(), now.getMonth() - k + 1, 1); return paid.filter((p) => { const d = monthFor(new Date(p.at)); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).reduce((n, p) => n + p.amount, 0); }).filter((n) => n > 0);
+  return months.length > 1 || (months.length && !knownPay(said)) ? middle(months) : knownPay(said) ?? 0;
 }
 /** The month a pay is spent in. */
 const monthFor = (d: Date) => new Date(d.getFullYear(), d.getMonth() + (d.getDate() >= FOR_NEXT ? 1 : 0), 1);

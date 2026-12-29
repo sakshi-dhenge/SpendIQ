@@ -31,6 +31,8 @@ export type BudgetState = {
   planned?: number;
 };
 
+export const validLimits = (categories: Category[]) => categories.every((c) => Number.isFinite(c.limit) && c.limit >= 0);
+
 export const toneOf = (left: number, limit: number): BudgetTone =>
   left < 0 ? 'over' : limit > 0 && left / limit < 0.2 ? 'low' : 'ok';
 

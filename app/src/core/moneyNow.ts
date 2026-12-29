@@ -1,6 +1,6 @@
 import { accountsNow, FRESH_BALANCE, freeToSave, type AccountsNow, type Free } from './accounts.ts';
 import { countsAsSpent } from './merchants.ts';
-import { byDay, dayKey, goalId, goalsOf, inMonth, walletOf } from './money.ts';
+import { byDay, dayKey, goalId, goalsOf, inMonth, validLimits, walletOf } from './money.ts';
 import { moneyLasts, nthPayday, paydays } from './pay.ts';
 import { paceOf } from './pace.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
@@ -72,8 +72,9 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const own = byDay(goalsOf(s)).filter((g) => !g.paused).map((g) => ({ id: goalId(g), name: g.name, promised: walletOf(g, s.spends, now).promised }));
   const promised = own.reduce((n, w) => n + w.promised, 0);
   const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
-  const available = accounts.uncertainCard || accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
-  const free = available && cushion >= 0 && (rent ?? 0) >= 0 && Number.isFinite(cushion) && Number.isFinite(promised) && Object.values(available).every(Number.isFinite) ? available : undefined;
+  const valid = validLimits(s.categories) && [cushion, rent ?? 0, promised].every((n) => Number.isFinite(n) && n >= 0);
+  const available = !valid || accounts.uncertainCard || accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const free = available && Object.values(available).every(Number.isFinite) ? available : undefined;
   // The goal that is needed first is the first to have its money.
   let left = free?.goal ?? promised;
   const wallets = own.map((w) => { const has = Math.min(left, w.promised); left -= has; return { ...w, has }; });
