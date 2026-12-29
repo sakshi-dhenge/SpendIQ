@@ -424,3 +424,7 @@ holds the reasons.
   every feature says what it is all the time, a tap goes there, and one button brings Home back.
 - **Let a visitor start as a user does.** The demo opened in the middle of somebody else's month. Now it asks what they earn and what they save for, and makes
   the month around that. Only the bank balance is worked out backwards, from the same sum the app shows, so no page can disagree with another.
+- **An empty bar reads as a broken one.** The bar on a budget shows what is left, so an overspent budget drew nothing, and it looked like a bug. Now it
+  is full and red. Look at every picture in the state where its number is zero or worse.
+- **Never ask what the person can't answer.** Home asked whether "Unknown payee and Unknown payee", five months ago, were one payment. A question now has
+  to be recent, and has to say enough to tell the two apart.

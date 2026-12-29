@@ -142,8 +142,8 @@ const sameTold = (a: Told[], b: Told[]) =>
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 export function samePayment({ spends }: Pick<Data, 'spends'>): [Payment, Payment] | undefined {
-  for (const row of spends) {
-    if (!row.possibleDuplicateOf) continue;
+  // The latest first: one from months ago must not stand before one from today.
+  for (const row of spends.filter((s) => s.possibleDuplicateOf).sort((a, b) => b.at.localeCompare(a.at))) {
     const other = spends.find((s) => s.id === row.possibleDuplicateOf);
     if (other && !(other.ref && row.ref && other.ref !== row.ref)) return [other, row];
   }
