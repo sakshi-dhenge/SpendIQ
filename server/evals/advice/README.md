@@ -63,7 +63,7 @@ npm run eval:advice -- --arms baseline,now --part dev --max-rupees 25 --max-call
   and scoring again after a check was changed costs nothing.
 - **Two arms ask the same questions.** `--arms a,b` runs each conversation once for each. An arm changes the request on its way
   out: another prompt (`prompts/<name>.txt`), model, temperature or thinking. `ARMS` in run.ts lists them.
-- `--part dev | held | unseen | all`, `--run <name>` for a folder of its own, `--workers 2`. `all` is dev and held: the never-seen ones in `unseen.ts` run only when named, once.
+- `--part dev | held | unseen | strangers | all`, `--run <name>` for a folder of its own, `--workers 2`. `all` is dev and held: the never-seen ones in `unseen.ts` run only when named, once. `strangers.ts` is what a newcomer types in the first minutes, in eight languages, and is read by eye.
 - The judge takes two result files from different folders as well: `npm run eval:advice:judge -- --old <folder>/results-now.jsonl --new <other>/results-now.jsonl --run <where its files go>`. It shows them in a hidden order and prints the totals again by language and by kind of conversation.
 
 It writes `results-<arm>.jsonl` (everything, for the judge), `dev-<arm>.md` and `held-<arm>.md` (to read) into the folder.
