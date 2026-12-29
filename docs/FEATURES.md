@@ -65,9 +65,10 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - **Split a bill:** "Split my last Uber ride with 3 friends". The card shows what each pays, lets you change how many you were, and
   has the message ready to send. One switch counts only your share, and your budget gets the rest back.
 - **Your month, a page at a time:** from the 25th Home offers a recap of the month, and a notification brings it on the 1st. A
-  month that is over has it at the top. Each page tells one thing from your own payments, and the last one looks at what comes
-  next. Pages move on by themselves, hold to stay, and Listen reads one aloud. A month with fewer than three things worth
-  telling has no recap, and then nothing is offered or sent.
+  month that is over has it at the top. Its pages are what went and how that compares with last month, the day and hours when
+  most food and shopping money went, the shop that got the most, the small payments, what they said no to, how far the goal has
+  come, and one badge for the month. They move on by themselves, hold to stay, and Listen reads one aloud. A page with nothing
+  true to say is left out. With fewer than three between the first and the last there is no recap, and nothing is offered or sent.
 - "What I know about you": everything it has learned, with where it came from, to change or remove.
 
 ## Talking to it
