@@ -55,7 +55,7 @@ What is true today:
 - **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
 - **No Sarvam translation is used.** Every sentence of the app is written by hand in English, Hindi and Marathi, in [`app/src/i18n/`](app/src/i18n).
 - **Chanakya searches the web with Sarvam too.** Only the words of the search go, to the `web_search` tool of a Sarvam Managed Agent. She reads up to four pages, official ones first, and shows them under her answer. Our server then deletes the search at Sarvam.
-- **One thing in the app isn't Sarvam:** shop prices, which are samples today.
+- **What isn't Sarvam:** shop prices, which are samples today, and two public figures that our server reads for free: a mutual fund's price ([mfapi.in](https://www.mfapi.in), from AMFI) and a currency in rupees ([frankfurter.dev](https://frankfurter.dev), from the European Central Bank).
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
 
 [`server/README.md`](server/README.md) has every endpoint, its limits and the checks.

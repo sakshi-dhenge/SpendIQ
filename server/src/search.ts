@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Found, SearchRequest } from '../../app/src/ai/agent/types.ts';
+import { publicFact } from './facts.ts';
 import { type Charge, dailyLimit } from './limit.ts';
 import { localAddress, type Settings } from './settings.ts';
 
@@ -82,12 +83,18 @@ export function searcher(settings: Settings, charge: Charge, request: typeof fet
     }
   }
 
-  return async ({ query, lang }: SearchRequest): Promise<Found[]> => {
-    if (settings.mode !== 'live' || (!base && !settings.searchAgent) || !await allow(1) || !await charge(base ? 1 : COST)) return [];
+  async function web({ query, lang }: SearchRequest): Promise<Found[]> {
+    if ((!base && !settings.searchAgent) || !await allow(1) || !await charge(base ? 1 : COST)) return [];
     try {
       return pages(base ? await (await post(`${base}/search`, { query, lang })).json() : await bySarvam(query));
     } catch {
       return [];
     }
+  }
+
+  return async (question: SearchRequest): Promise<Found[]> => {
+    if (settings.mode !== 'live') return [];
+    const [fact, found] = await Promise.all([publicFact(question.query, request), web(question)]);
+    return fact ? [fact, ...found.slice(0, 3)] : found;
   };
 }

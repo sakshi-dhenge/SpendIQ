@@ -55,6 +55,8 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **A search of the web:** only the words of the search and its language go, at most 120 characters. The phone refuses a
   search that names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say. The
   search runs at Sarvam, in a conversation that holds nothing else, and our server deletes that conversation as soon as the pages are back.
+  If the search is about a mutual fund or a currency, our server also sends the fund's name to mfapi.in or the currency's code to
+  frankfurter.dev, and nothing else.
 - **What today is made of:** at most once a day, up to about 40 finished sentences and questions about your month, such as "10 orders this
   month, about ₹270 each". They hold shops, amounts, your goal and the name of a card, and sometimes one large payment. A sentence that
   names a person, a clinic or a payee we don't recognise isn't sent at all, and neither is your balance, your pay or how often you
