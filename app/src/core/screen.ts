@@ -163,7 +163,8 @@ function paymentsFor(of: Money, l: Ledger, [start, end]: [Date, Date]): Entry[] 
   // Something they named is looked for everywhere, regular charges too: "how much on gym?"
   const named = of.names && new Set(of.names.flatMap(find));
   const out = (of.without ?? []).map((n) => ({ budget: budgetIn(spelled(n), l.categories), n })).map(({ budget, n }) => (budget ? { budget } : { rows: new Set(find(n)) }));
-  return rows.filter((e) => (named ? named.has(e.s) : isSpent(e))
+  // "Payments above 1,000" asks for every one of them, the rent and the EMI too.
+  return rows.filter((e) => (named ? named.has(e.s) : isSpent(e) || (!!of.above && !of.budget))
     && (!of.budget || (isSpent(e) && groupOf(e, l.categories) === of.budget))
     && !out.some((x) => (x.rows ? x.rows.has(e.s) : isSpent(e) && groupOf(e, l.categories) === x.budget))
     && e.s.amount > (of.above ?? 0)

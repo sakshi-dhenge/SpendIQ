@@ -21,7 +21,7 @@ async function last(questions: string[]) {
   let out = '';
   for (const q of questions) {
     const { turn } = await watch((on, signal) => agentFor({ talk, lang: 'en-IN', ai: false, ledger, now: () => NOW })(q, on, signal));
-    const done = turn!.cards.flatMap((c) => (c.is === 'done' ? [c.line] : []));
+    const done = turn!.cards.flatMap((c) => (c.is === 'done' ? [c.line, ...(c.undo && !c.rows && c.note ? [c.note] : [])] : []));
     const answer = turn!.cards.flatMap((c) => (c.is === 'answer' ? [c.a.headline, ...(c.a.plan ? ['PLAN'] : [])] : []));
     out = [turn!.say, ...done, ...answer].join(' | ');
   }
@@ -133,6 +133,10 @@ const ROWS: [string[], RegExp][] = [
   [['do you support kannada'], /English, Hindi and Marathi/], [['ನನ್ನ ಖರ್ಚು ಎಷ್ಟು'], /English, Hindi and Marathi/], [['reply in marathi'], /ठीक आहे/], [['what makes you different from cred'], /before you spend/], [['give me a summary of my month'], /₹14,260.*Food/], [['show my spending as a chart'], /₹14,260.*Food/],
   [['where can i cut 2000'], /₹2,000.*Shopping: ₹1,650/s], [['can i afford a trip to bali'], /How much for the trip to [Bb]ali/], [['can i afford a 60000 iphone on emi'], /₹5,000.*₹13,398/], [['phone on emi 60000 le lu'], /₹5,000/], [['3000 ki nayi emi le lu'], /₹5,400/], [['suggest a budget for me'], /January/],
   [['15% of 14260'], /₹2,139/], [['12000 / 3'], /₹4,000/], [['gold price today'], /no server/], [['find headphones under 2000'], /compares them for you/], [['i have 500 in cash'], /^(?!.*Added)/s], [['which month did i spend the most'], /November, ₹15,779/], [['did i overspend this month'], /None of your budgets is over/], [['24/12 ko kitna kharch hua'], /24 December/], [['how is my december'], /₹4,190/],
+  // Somebody else's money, or money that came in, is never written down as spent. Rent they paid is.
+  [['my friend spent 500 on pizza', 'how much is left for food'], /₹840/], [['i paid nothing for lunch, office treat'], /nothing was added/], [["i didn't buy the shoes"], /Nothing was changed/], [['got 5000 from mom'], /not what comes in/], [['paid rent 12000 yesterday'], /Rent: ₹12,000 a month/], [['mujhe 3000 bachane hai'], /₹3,000.*₹1,650/s], [['200 to rahul for lunch'], /Added ₹200/],
+  [['can i buy airpods for 12000', 'what if i pay by emi'], /₹1,000.*₹12,000/], [['can i buy airpods for 12000', 'ok forget it, i wont buy'], /Nothing was changed/], [['what subscriptions do i have', 'which one should i cancel'], /₹1,748/], [['show me payments above 1000'], /₹6,600.*3 payments/], [['kiti paise shillak ahet'], /₹4,190/],
+  [['can you speak hindi'], /English, Hindi and Marathi/], [['is 800 too much for dinner?'], /Yes, if ₹660/], [['is 800 too much for dinner?', 'what about 300'], /₹160/], [['top 3 shops this month'], /Swiggy/], [['chai pe 20 rupaye diye'], /Chai ke ₹20/],
   [['petrol pe kitna jata hai har mahine'], /₹0.*petrol/], [['mera budget khatam ho gaya kya'], /Koi (?:bhi )?budget/i],
 ];
 test('the demo answers what people really ask, with no AI', async () => {

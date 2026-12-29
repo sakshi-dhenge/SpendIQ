@@ -7,6 +7,7 @@ import { categoryState, dayKey, goalName, inMonth } from '../../../core/money.ts
 import { noteIn, type Heard } from '../../../core/notes.ts';
 import type { Category, Lang } from '../../../core/types.ts';
 import { dayIn, digits } from '../../../core/when.ts';
+import { factLine } from '../../../i18n/about.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { askedCopy } from '../../../i18n/asked.ts';
 import { planCopy } from '../../../i18n/plan.ts';
@@ -56,7 +57,9 @@ export function rememberTold(told: Tell[], ctx: Pick<ToolCtx, 'id' | 'lang'>): M
   const [{ book }, { goal, profile }] = [useAbout.getState(), useStore.getState()];
   useAbout.getState().tell(told, 'said');
   // A goal or a salary also went to the main store. That goes back first, because the book listens to it.
-  return done(ctx, agentCopy[ctx.lang].done.knows, () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); }, 'remembered');
+  // "I'll remember that" has to say what, or nobody can tell whether it was understood.
+  const kept = useAbout.getState().book.facts.filter((f) => told.some((t) => t.key === f.key && t.subject === f.subject)).slice(-3).map((f) => factLine(f, ctx.lang, useStore.getState().categories));
+  return done(ctx, agentCopy[ctx.lang].done.knows, () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); }, 'remembered', kept.join('. ') || undefined);
 }
 /** Words for their later self, kept as they were said. */
 export function leaveNote(note: Heard, ctx: Pick<ToolCtx, 'id' | 'lang' | 'clip'>): Made {

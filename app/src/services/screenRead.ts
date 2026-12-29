@@ -284,7 +284,7 @@ export function readScreen(said: string, last: Screen | undefined, { categories 
 const GLUE = new RegExp(`^(${[
   'how|much|alone|itself|did|do|does|have|has|had|i|im|ive|we|my|me|our|us|the|a|an|this|that|it|its|is|was|were|are|be|been|on|at|to|for|from|in|of|with|by|so|far|just|only|please|tell|show|see|give|get|got|spen[dt]|spending|spends|expenses?|paid|pay|cost|costs|went|gone|go|goes|going|money|cash|amount|rupees?|rs|up|out|about|and|also|what|whats|hey|ok|okay|now|total|altogether|till|until|yet|s',
   'kitn[aei]|kya|hai|hain|h|ho|hu[aei]|hota|hoti|mera|mere|meri|maine|mene|main|mein|mai|me|mujhe|hum|humne|ne|ko|ka|ke|ki|pe|par|per|se|tak|liye|wal[aei]|tha|the|thi|gay[aei]|gya|jaa?t[aei]|kiy[ae]|kar|karke|kart[aei]|diy[aei]|lag[aei]|laga|ud[ai]\\w*|kharch\\w*|pais[ae]|rupay[ae]?|kul|aur|ab|bhai|yaar|wo|woh|ye|yeh|poora|pura|saar[aei]|batao|bata|bataiye|dikha\\w*|de|do|na|toh|to|bhi|hi|sirf|bas|is|iss|us',
-  'kiti|zal[aei]|jhal[aei]|gel[aei]|kel[aei]|majh[aei]|mi|mala|aahe|ahe|aahet|var|madhe|sathi|ani|sang\\w*|dakhav\\w*|fakta?|hya',
+  'kiti|zal[aei]|jhal[aei]|gel[aei]|kel[aei]|majh[aei]|mi|mala|aahe|ahe|aahet|ahet|var|madhe|sathi|ani|sang\\w*|dakhav\\w*|fakta?|hya',
   'कितन.*|क्या|है|हैं|हो|हुआ|हुई|हुए|मेर.*|मैंने|मैने|मैं|में|मे|मुझे|हम|हमने|ने|को|का|के|की|पर|पे|से|तक|लिए|वाल.*|था|थे|थी|गय.*|गए|गई|जात.*|किय.*|किए|दिय.*|दिए|लगा|लगे|लगी|उड.*|खर्च.*|पैस.*|रुप.*|और|अब|यह|ये|वो|पूरा|कुल|बता.*|दिखा.*|दो|भी|ही|तो|सिर्फ|बस',
   'किती|माझ.*|मी|मला|आम्ही|झाल.*|गेल.*|केल.*|दिल.*|लागल.*|आहे|आहेत|वर|वरचे|वरची|मध्ये|साठी|ला|ची|चा|चे|चं|च्या|आणि|एकूण|सांग.*|दाखव.*|तर|पण|हे|ते|तो|ती|होत.*|फक्त',
 ].join('|')})$`);

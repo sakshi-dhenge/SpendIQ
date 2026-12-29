@@ -21,7 +21,7 @@ const en = {
   thisOne: (name: string, n: number, on: string) => `**${rupees(n)}** at ${name}, on ${on}.`,
   skipped: { line: (what: string, n: number) => `Skipped ${what}, ${rupees(n)}`, note: (all: number, left: string) => `Nothing is counted as spent. ${left ? `${left} ` : ''}You’ve kept ${rupees(all)} this month by skipping.` },
   back: 'The others owe you',
-  inYear: 'You would keep in a year',
+  inYear: 'In a year you would keep',
   sum: 'That comes to',
   under: (what: string, w: W) => `${what} is in ${w.inline}. To change it, say “move it to shopping”.`,
   noBudget: (what: string) => `${what} is in none of your budgets, so it takes nothing from them. It still counts in the month’s total. To change that, say “move it to shopping”.`,

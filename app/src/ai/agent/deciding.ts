@@ -1,11 +1,10 @@
 import type { AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Screen } from '../../core/screen.ts';
-import type { Lang } from '../../core/types.ts';
-import { meaningCopy } from '../../i18n/meanings.ts';
 import { leftIt, saysNo, saysPaid } from '../../services/paid.ts';
 import { guessCategory, itemIn, saidPrices } from '../../services/parse.ts';
 import type { CategoryHint } from '../../services/types.ts';
+import type { Card } from './types.ts';
 import { ASKS, isLimit } from './payments.ts';
 
 /**
@@ -50,9 +49,13 @@ export function boughtIt(heard: string, last: Screen | undefined): Log | undefin
 
 /** "Skip it", "nahi lena": they decided against it, which is what keeps the money. */
 const DROPS = /\bskip(?:ping)? (?:it|this|that)\b|\bi(?:['’]ll| will) skip\b|^\s*skip\s*[.!]?\s*$|\b(?:wo|will )n['’]?(?:o)?t (?:buy|get|order|take)\b|\bnot (?:buying|getting|ordering|taking)\b|\bdon['’]?t (?:want|need|buy|order|get) (?:it|this|that|one)\b|\b(?:nahi|nahin) (?:len[aei]|lunga|lungi|le rah[aei]|chahiye|kharidn[aei]|kharidunga|kharidungi|mangwan[aei])\b|^\s*(?:(?:ok(?:ay)?|theek hai|achh?a|chalo)[\s,]+)*(?:chh?od(?:o|iye| do| dete hain?)?|reh?ne do|jaa?ne do|leave it|nako|raahu de)\s*[.!]?\s*$|\bnako (?:gheu|ghyayla)\b|\bnahi (?:ghet|ghenar)\b|नहीं (?:लेना|लेनी|लूँग|लूंग|चाहिए|ख़?रीदन|मँगवान|मंगवान)|(?:छोड़|छोड़) (?:दो|दीजिए|देते)|रहने (?:दो|दीजिए)|जाने दो|नको घेऊ|नाही (?:घेत|घेणार)|^\s*(?:नको|राहू दे|जाऊ दे)[.!।\s]*$/iu;
-export function droppedIt(heard: string, last: Screen | undefined): { amount: number; budget: string; item?: string } | undefined {
+/** The same words with nothing to count: there was no purchase, or never the money for it. */
+export const letsGo = (heard: string) => DROPS.test(heard) && short(heard, 8) && !/[?？]/.test(heard) && !saidPrices(heard).length;
+export function droppedIt(heard: string, last: Screen | undefined, cards: Card[] = []): { amount: number; budget: string; item?: string } | undefined {
   const plan = planOn(last);
   if (!plan?.categoryId || !short(heard, 8) || !DROPS.test(heard) || /[?？]/.test(heard) || saidPrices(heard).length) return undefined;
+  // What they could never have paid for isn't money kept.
+  if (cards.some((c) => c.is === 'answer' && (c.a.plan?.verdict === 'never' || c.a.plan?.verdict === 'first'))) return undefined;
   return { amount: plan.amount, budget: plan.categoryId, ...(plan.item && { item: plan.item }) };
 }
 
@@ -62,5 +65,8 @@ const JUST_WHY = /^\s*(?:but |par |lekin )?(?:why(?: not)?|kyu|kyun|kyon|kyu nah
 export const samePlan = (heard: string, last: Screen | undefined): Plan | undefined => (((IN_FULL.test(heard) && short(heard, 6)) || JUST_WHY.test(heard)) && !saidPrices(heard).length ? planOn(last) : undefined);
 
 const EMI = /\bemis?\b|\binstal?lments?\b|ईएमआई|ईएमआय|किस्त|किश्त/i;
-/** "And on EMI?" while deciding: how long and at what interest isn't known, so what an EMI does is said instead. */
-export const onEmi = (heard: string, last: Screen | undefined, lang: Lang): string | undefined => (planOn(last) && EMI.test(heard) && short(heard, 8) && !saidPrices(heard).length && !saysNo(heard) ? meaningCopy[lang].emi : undefined);
+/** "And on EMI?" while deciding: the same purchase, with its price as a year of months. */
+export function onEmi(heard: string, last: Screen | undefined): string | undefined {
+  const plan = planOn(last);
+  return plan && EMI.test(heard) && short(heard, 9) && !saidPrices(heard).length && !saysNo(heard) && !/\b(?:what is|kya hota|mean\w*|matlab)\b/i.test(heard) ? `can i take this for ${plan.amount} on emi` : undefined;
+}

@@ -4,6 +4,7 @@ import { leading, type Look, type Screen } from '../../core/screen.ts';
 import { romanIn } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { bookOf } from '../../core/book.ts';
+import { dayKey } from '../../core/money.ts';
 import { everyone, newNames, tagOf, type Names } from '../names.ts';
 import type { Month } from '../outbound.ts';
 import { firstRupees } from './numbers.ts';
@@ -37,6 +38,12 @@ export type Talk = {
   lang?: Lang;
 };
 
+/** The purchase a card on the screen is about, whoever worked it out, so that "ok, bought it" and "nahi lena" are about it. */
+export function decidingOn(cards: Card[]): Screen | undefined {
+  const want = cards.flatMap((c) => (c.is === 'answer' && c.a.plan ? [c.a.plan.want] : []))[0];
+  return want && { looks: [{ as: 'route', route: { kind: 'plan', amount: want.amount, ...(want.categoryId && { categoryId: want.categoryId }), ...(want.item && { item: want.item }), on: dayKey(new Date(want.on)) } }] };
+}
+
 export function newTalk(turns: Turn[] = []): Talk {
   const talk: Talk = { names: newNames(), turns: turns.slice(-4), saw: new Map(), cards: new Map(), values: new Map(), rows: new Map(), sources: [], count: 0 };
   for (const card of turns.flatMap((t) => t.cards)) {
@@ -44,7 +51,8 @@ export function newTalk(turns: Turn[] = []): Talk {
     keep(talk, card);
   }
   const last = turns.at(-1)?.cards.flatMap((c) => (c.is === 'look' ? [c.look] : [])) ?? [];
-  if (last.length) talk.last = { looks: last };
+  const deciding = decidingOn(turns.at(-1)?.cards ?? []);
+  if (last.length || deciding) talk.last = last.length ? { looks: last } : deciding;
   return talk;
 }
 /** What they changed or took back on a card since is what the next question is about. */

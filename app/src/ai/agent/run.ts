@@ -25,8 +25,8 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
-import { boughtIt, droppedIt, newPrice, nextMonthInstead, onEmi, samePlan } from './deciding.ts';
+import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
+import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
@@ -36,7 +36,7 @@ import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
-import { ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
+import { factRead, ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
 import { cantIn, meaningIn, onlineIn, plainWords, PRICES } from './plainWords.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
@@ -454,7 +454,7 @@ function finish(r: Round, turn: Turn, screen?: Screen): Turn {
   for (const id of talk.saw.keys()) if (!talk.turns.some((t) => t.id === id)) talk.saw.delete(id);
   const looks = turn.cards.flatMap((c) => (c.is === 'look' && classic(c.look) ? [c.look] : [])).slice(0, 3);
   // "And last month?" is about what is on the screen now.
-  const next = looks.length ? { looks } : screen;
+  const next = looks.length ? { looks } : decidingOn(turn.cards) ?? screen;
   if (next) talk.last = next;
   return turn;
 }
@@ -525,7 +525,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     else await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.fromBank, ids: [gone] }] }, ''));
     return finish(r, turnOf(r, { say: told ? '' : agentCopy[lang].done.keepsIt, cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
-  const left = again ? undefined : skipIn(words, l.categories) ?? droppedIt(words, talk.last);
+  const left = again ? undefined : skipIn(words, l.categories) ?? droppedIt(words, talk.last, talk.turns.at(-1)?.cards);
   if (left) {
     const id = nextId(talk);
     r.take({ id, name: 'do', args: { what: 'log' } }, skipped(left, r.toolCtx(id)));
@@ -565,7 +565,9 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   /** What the phone reads for sure, whoever answers. */
   const [part, more] = [goalRead(words, aimsAt(words, words, l) || GOAL.test(spelled(words)), talk.last, l, at, lang), keepRead(words, before?.heard ?? '', l, at, lang)];
   const year = keptInYear(words, before, lang);
-  const surely = again ?? (year ? [year] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
+  const emi = onEmi(words, talk.last);
+  const onIt = emi ? factRead(emi, l, at, lang) : undefined;
+  const surely = again ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const plain = deciding ? undefined : surely ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   const read = plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
@@ -581,8 +583,8 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const of = (reads[0]?.args as { of?: string } | undefined)?.of;
   const shown: Screen = of === 'goal' ? { looks: [{ as: 'route', route: { kind: 'goal' } }] } : of === 'card' ? { looks: [{ as: 'route', route: { kind: 'money', of: 'card' } }] } : screen;
   const alone = async (asked: boolean) => {
-    const means = onEmi(words, talk.last, lang) ?? meaningIn(words, lang);
-    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang) ?? (asked ? undefined : onlineIn(rest, !!l.demo, lang));
+    const means = emi ? undefined : meaningIn(words, lang);
+    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(rest, !!l.demo, lang));
     if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
     // No shop can be asked from here, and what is left of a budget is no price.
     const buys = (!reads.length || coach.mode !== 'live') && screen.looks.some((x) => x.as === 'route' && x.route.kind === 'shop');

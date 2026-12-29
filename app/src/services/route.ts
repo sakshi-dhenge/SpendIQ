@@ -8,7 +8,7 @@ import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
 import { aboveIn, guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
-const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|\b(?:should|shall) (?:i|we) (?:buy|get|order|book|go|have|take|spend|pay)\b|\b(?:thinking (?:of|about)|planning to|want to|wanna|going to) (?:buy|get|order|book)\w*|\b(?:jau|jaau?n|karu|karoon|kharidu|khareedu|kharidun|mangau|mangaun|mangwau|mangwaun|lu|lun|loon|le ?lu|lelu)\b(?:.*\bkya\b|\s*$)|\blen[aei] (?:hai|h|chahiye|chahta|chahti)\b|\bghyaych\w*|\bgheu\b|लेन[ाेी] (?:है|चाह)|(?:लूँ|लूं|जाऊँ|जाऊं|खरीदूँ|खरीदूं|मँगाऊँ|मंगाऊं) क्या|घ्यायच|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
+const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|\b(?:should|shall) (?:i|we) (?:buy|get|order|book|go|have|take|spend|pay)\b|\bis ₹?\d[\d,]*k? (?:too much|too high|ok(?:ay)?|fine|reasonable|alright) for\b|\bis it (?:ok(?:ay)?|fine|alright|wise|smart) (?:to|if i)\b|\b(?:thinking (?:of|about)|planning to|want to|wanna|going to) (?:buy|get|order|book)\w*|\b(?:jau|jaau?n|karu|karoon|kharidu|khareedu|kharidun|mangau|mangaun|mangwau|mangwaun|lu|lun|loon|le ?lu|lelu)\b(?:.*\bkya\b|\s*$)|\blen[aei] (?:hai|h|chahiye|chahta|chahti)\b|\bghyaych\w*|\bgheu\b|लेन[ाेी] (?:है|चाह)|(?:लूँ|लूं|जाऊँ|जाऊं|खरीदूँ|खरीदूं|मँगाऊँ|मंगाऊं) क्या|घ्यायच|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
 const SPENT = /\bspent\b|\bdid (i|we)\b|\bhave i\b|\blast (week|month|night|\d)|\bpast\b|kharch (kiya|hua|ho gaya)|pichh?l|खर्च (किया|हुआ|हो गया|केला|झाला)|पिछल|मागच्या|गेल्या/;
 const MOVE = /\b(move|shift|transfer)\b|\b(daal|dal|daalo|dalo)\b|डाल|हलव|टाक|वळव|\bhalav|\btaak/;
 const QUIET = /\bstop (telling|reminding|asking|nagging|bothering)\b|\b(don['’]?t|do not) (tell|remind|ask|bother|nag)\b|\bno more (about|nudges|reminders)\b|\bmat (batao|bolo|bata|bol|yaad)\b|मत (बता|बोल|याद)|नको (सांगू|बोलू)|(सांगू|बोलू) नको/;
@@ -101,7 +101,8 @@ function one(text: string, cats: CategoryHint[], now: Date): AskRoute {
   if (offlineJob(text).kind === 'watch_price') return { kind: 'shop' };
   const limit = isLimit(text);
   const said = limit ? undefined : paidIn(text, cats, now);
-  const paid = said && !saysPaid(text) && isThinking(said) ? undefined : said;
+  // "200 to Rahul for lunch" has somebody who got it.
+  const paid = said && !saysPaid(text) && isThinking(said) && !/\bto \p{L}{3,} for\b/iu.test(text) ? undefined : said;
   return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : limit ? { kind: 'unknown' } : asked(text, cats);
 }
 

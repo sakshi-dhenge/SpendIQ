@@ -18,6 +18,10 @@ const NOT_YET = /^(want|need|find|show|search|compare|cheap(er|est)?|prices?|up|
 /** Around the thing they paid for, and never part of its name. */
 const AROUND = /^(transfer|i|we|my|the|an?|on|at|to|in|for|of|just|today|tonight|now|had|last|morning|afternoon|evening|night|yesterday|maine|mene|main|hu?mne|abhi|aaj|kal|kaal|subah|dopahar|shaa?m|raat|ne|ko|par|pe|mein|me|se|ke|ka|ki|la|liye|mi|kharch|आज|कल|काल|अभी|आत्ता|सुबह|दोपहर|शाम|रात|सकाळी|दुपारी|संध्याकाळी|रात्री|मैंने|मैने|हमने|मी|आम्ही|ने|को|पर|पे|में|से|के|का|की|लिए|ला|वर|साठी|खर्च)$/;
 const AND = /^(and|aur|or|n|और|आणि)$/;
+/** Somebody else's money, or none at all: "my friend spent 500", "office treat", "I paid nothing for lunch". */
+const NOT_MINE = /^\s*(?:my |the |our )?(?:friends?|brother|sister|mom|mum|mother|dad|father|wife|husband|boss|office|company|team|roommates?|flatmates?|colleagues?|cousins?|he|she|they|someone|somebody)\b(?:(?!\b(?:me|i|my)\b).)*\b(?:spent|paid|bought|ordered|covered|treated)\b|\b(?:office|company|friend|boss)(?:['’]s)? treat\b|\btreated (?:me|us)\b|\b(?:paid|spent|bought|cost(?: me)?) nothing\b|\bgot it (?:for )?free\b|\b(?:did ?n['’]?o?t|did not) (?:buy|pay|spend|order)\b|\bkuch (?:nahi|nahin) (?:kharid\w*|liy[ae]|kharch\w*|mangay\w*)|\b(?:dost|doston|bhai|didi|papa|mummy|maa|office|company|boss) ne (?:mujhe )?(?:₹?\d[\d,]* )?(?:diy[ae]|diye|bhar[ae]|pay kiya|khilaya)\b|कुछ नहीं (?:ख़?रीद|लिया|खर्च)|काहीच (?:घेतलं|खर्च)/i;
+export const notMine = (text: string) => NOT_MINE.test(text) && !/[?？]/.test(text) && !/\b(?:how|what|why|when|which|if|kitn\w*|kya|agar)\b/i.test(text);
+
 /** Rent and loans are kept apart from the budgets, so they never go into one by a guess. */
 const APART = /^(rent|emi|kiraya|loan|किराया|भाडं|ईएमआई|लोन)$/;
 
@@ -42,7 +46,7 @@ export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Ex
   const paid = hasPaid(ws);
   // "I have 500 in cash" is what they own.
   if (!paid && /\b(?:i|we)(?:['’]ve| have)(?: got)?\b|\b(?:mere|hamare|majhya|aamchya) ?(?:paa?s|kade)\b|मेरे पास|माझ्याकडे/i.test(text)) return undefined;
-  if (leftIt(text) || borrowed(text) || text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
+  if (leftIt(text) || borrowed(text) || notMine(text) || text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
   // "Rahul ne 500 diye" is money that came in. "Main ne" is them.
   if (ws.some((w, i) => /^(ne|ने)$/.test(w) && !/^(main?|hu?m|मैं|हम)$/.test(ws[i - 1] ?? ''))) return undefined;
 

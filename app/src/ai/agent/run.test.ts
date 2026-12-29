@@ -670,3 +670,11 @@ test('a reminder with its day and its words needs nobody else, and only their ta
   const { turn } = await ask('Remind me to pay rent on 3 January');
   assert.ok(turn.cards[0].is === 'done' && turn.cards[0].tap?.do === 'remind' && !server.asked.length);
 });
+test('what she worked out herself is still the purchase they decide about', async () => {
+  const ctx = ctxOf();
+  server.replies = [calls(['do', { what: 'plan', amount: 1200, budget: 'shopping', item: 'earphones' }]), says('Yes, it fits.')];
+  await ask('zigzag, those earphones for 1200, what do you think?', ctx);
+  const { turn } = await ask('chhodo nahi lena', ctx);
+  assert.deepEqual([turn.by, turn.cards.map((c) => c.is)], ['phone', ['done']]);
+  assert.match(JSON.stringify(turn.cards), /1,200/);
+});

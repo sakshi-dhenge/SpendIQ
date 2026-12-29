@@ -277,14 +277,19 @@ holds the reasons.
   keep the money now, count towards the goal, and can be undone.
 - **Say what is missing, not that something is.** "That needs my AI" was the answer to a language we don't speak, a price in a shop, the gold rate and
   "why should I use this?". Each has its own honest sentence now, and says what the full app does there.
+- **"I'll remember that" has to say what.** A salary, the rent and a goal all got the same words, so nobody could tell whether they were understood.
+  The card names the fact now: "Rent: ₹12,000 a month".
+- **Look at who spent it.** "My friend spent 500 on pizza" took ₹500 out of the food budget.
+- **What nobody could pay for isn't money kept.** Walking away from a ₹55,000 console with ₹32,730 in the bank saves nothing.
 - **"Ok" and "hmm" ask nothing.** They got "that needs my AI". A short word back is enough.
 - **Money borrowed is neither spent nor earned.** "Udhar 500 liya" became a payment of ₹500.
 - **A kind of place is wider than the word they used.** "The electricity bill" added the phone, the gas and the school fee, since all of them are
   bills. The word they said now picks among them (`core/things.ts`).
 - **Give the reason that comes first.** "The card bill comes first" was said about a ₹55,000 console with ₹32,730 in the bank. The bank not having it
   is the reason, with or without a bill.
-- **Fix the kind of question, not the sentence.** Four blind rounds by three different models found faults in half of all answers each time, though
-  every fault of the round before was fixed. New testers use new words. After a round, ask twenty more questions of the same kind yourself.
+- **Fix the kind of question, not the sentence.** Four blind rounds by three different models found faults in about half of all answers each time,
+  though every fault of the round before was fixed. New testers use new words. After a round, ask twenty more questions of the same kind yourself. We did that
+  after the fourth, and the fifth found faults in one answer of five.
 
 ## Machines and phones
 
