@@ -21,6 +21,12 @@ const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day
 const OTHERS = /\b(?:more|less|better|worse|fewer) than (?:most|many|other|the average) (?:people|person|others|families|users)\b|\bthan most\b(?! of)|\b(?:zyada|adhik)?tar logo?n? se\b|ज़्यादातर लोगों से|ज्यादातर लोगों से|बहुतेक लोकांपेक्षा|इतरांपेक्षा/iu;
 /** Something of his that waits for their tap. */
 const READY = /\btap\b[^.]{0,30}\bsends?\b|\bmessage (?:to [^.]{1,30} )?is ready\b|\bready to send\b|\bbhejne ke liye taiyar\b|\btap (?:karte|kar[eo]|karein)[^.]{0,30}\bbhej|(?:भेजने के लिए|पाठवायला) तैयार|संदेश तयार/iu;
+/** The part of a promise that only says something is there. */
+const IS_READY = /\b(?:message|text|reminder|draft|split) (?:(?:for|to) (?:\w+ ){1,3})?is (?:now )?ready(?: to (?:share|send|copy))?\b|\bready to (?:share|send|copy)\b|(?:मैसेज|रिमाइंडर) तैयार|(?:मेसेज|मॅसेज|रिमाइंडर|आठवण) तयार/giu;
+/** A card to tap, or what a message on it says. */
+const ON_CARD = /\b(?:one )?tap (?:on )?(?:the|this) (?:card|button|share button)\b|\bthe message (?:says|tells|asks|reads)\b|\bcard (?:par|pe) (?:ek )?(?:baar )?tap\b|कार्ड पर (?:एक )?(?:बार )?टैप|कार्डवर (?:एक(?:दा)? )?टॅप/iu;
+/** A tool by its name, which says nothing to them. */
+const TOOL = /\s(?:from|in|by|per|on) the (?:look|status)\b(?! of)/giu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
 /** Says that he did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
@@ -64,9 +70,9 @@ const fair = (say: string, lang?: Lang) => {
 };
 
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; /** The amounts among `bad`, each with its sentence. */ wrong?: Wrong[] };
-export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof }: { /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
+export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof, card }: { /** Whether any card stands beside it, when that is known. */ card?: boolean; /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const own = apart(tidy(fair(final.say, lang)), final.next ?? []);
-  const say = inParts(cutTo(own.say, WORDS.say));
+  const say = inParts(cutTo(own.say, WORDS.say)).replace(TOOL, '');
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
   const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && theirs(x) && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known)) && !(proof && judge(x, proof).bad.length)).slice(0, 3);
   const all = plainOf(say);
@@ -98,8 +104,9 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
-  if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
+  if (!acted && claims(ready ? say.replace(IS_READY, ' ') : say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
   if (!acted && ready === false && READY.test(say)) bad.push('No message was written, so nothing is ready to send. Give them the words to send in your answer.');
+  if (card === false && !ready && ON_CARD.test(all)) bad.push('There is no card and no message. Leave out what one tap does and what a message says.');
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]|<[\p{L}][^<>\n]*>/u.test(all)) bad.push('Write the amount itself, not {c1} and no <brackets>. Without the amount, answer without it.');
   if (OTHERS.test(all)) bad.push('Nobody knows what other people spend or save. Leave them out.');

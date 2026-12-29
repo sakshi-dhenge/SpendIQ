@@ -27,6 +27,8 @@ function overlap(a: Fact, b: Fact): boolean {
   if (a.is !== b.is && [a.is, b.is].includes('need')) return false;
   return WIDE.has(a.of) || WIDE.has(b.of) || (KIND[a.is] !== 'owed' && sort(a) !== sort(b)) || (!!a.month && !!b.month && a.month !== b.month && a.of === b.of);
 }
+/** A payment that comes every month by itself. */
+const REGULAR = /^(?:loan|invest|plan|insurance|rent|regular|usual month)(?:$|:)/;
 /** Some of the parts, added up. Each row is one amount with everything it may be. */
 function adds(rows: Fact[][], least: number, hits: (sum: number) => boolean, kinds?: Kind[]): Kind | undefined {
   const go = (from: number, had: Fact[], sum: number): Kind | undefined => {
@@ -52,6 +54,7 @@ const ADDED = new RegExp(String.raw`${B}(?:together|both|total|totals|altogether
 const HALF = new RegExp(String.raw`${B}(?:half|halved?|halving|aadh\w*|आध[ाेी]|निम्म\S*|अर्ध\S*)${E}`, 'iu');
 const APART = new RegExp(String.raw`${B}(?:short|gap|missing|more|less|fewer|needs?|kam|kami|zyada|jyada|jast|chahiye|कम|कमी|ज्यादा|जास्त|चाहिए|अंतर|हवे\S*)${E}`, 'iu');
 const STAYING = new RegExp(String.raw`${B}(?:left|leav(?:es?|ing)|remain\w*|stays?|still|rest|bach\w*|baa?ki|ur(?:tat|til|el)|rah\w*|बच\S*|बाकी|उर\S*|शिल्लक|राह\S*|रह\S*)${E}|-`, 'iu');
+const REST = new RegExp(String.raw`${B}(?:the rest|baa?ki|बाकी|उरलेल\S*)${E}`, 'iu');
 const CARD = new RegExp(String.raw`${B}(?:bills?|cards?|बिल\S*|कार्ड\S*)${E}`, 'iu');
 const A_MONTH = /\b(?:a|per|every|each) month\b|\bmonthly\b|\bhar mah?ine\b|\bmah?ine (?:ke|ka|ki|mein)\b|हर महीने|प्रति माह|दर महिन्याला|महिन्याला/iu;
 const MONTHS = /(\d+)[\s-]*(?:months?|mah?ine|mah?ina|महीन\S*|महिन\S*)/giu;
@@ -60,18 +63,24 @@ const A_YEAR = /\b(?:a|one|per) year\b|\bek saal\b|एक साल|साल �
 const [GAPS, RESTS, FREED, BY_MONTH, HALVED]: Set<Is>[] = [new Set(['short', 'to_go', 'diff', 'over']), new Set(['left', 'stays', 'keeps']), new Set(['left', 'stays', 'keeps', 'free']), new Set(['monthly', 'each', 'keeps', 'to_go', 'bill', 'spent', 'saved']), new Set(['keeps', 'monthly', 'left', 'spent', 'each', 'free'])];
 const OF_KIND: Record<Kind, Set<Is>> = { owed: new Set(['bill', 'owed', 'to_go', 'spent', 'monthly']), keeps: new Set(['keeps', 'monthly', 'free']), spent: new Set(['spent']), usual: new Set(['usual', 'spent', 'monthly']), saved: new Set(['saved', 'keeps']) };
 
-type Asked = { is: Is[]; sentence: string; /** It speaks of what comes after something is paid or given. */ later: boolean; /** Whether an amount is the one that was said, to the rupee or honestly rounded. */ hits: (n: number) => boolean; /** The other amounts of the answer. */ rows: Fact[][]; /** Everything that is known, for the half of something. */ facts: Fact[]; /** The answer with the question, where the number of months stands. */ whole: string };
+type Asked = { is: Is[]; /** Amounts they named, in this chat. */ asked: number[]; sentence: string; /** It speaks of what comes after something is paid or given. */ later: boolean; /** Whether an amount is the one that was said, to the rupee or honestly rounded. */ hits: (n: number) => boolean; /** The other amounts of the answer. */ rows: Fact[][]; /** Everything that is known, for the half of something. */ facts: Fact[]; /** The answer with the question, where the number of months stands. */ whole: string };
 /** What a derived amount is, or undefined when nothing proves it. */
-export function worked({ is, sentence, later, hits, rows, facts, whole }: Asked): Fact | undefined {
+export function worked({ is, asked, sentence, later, hits, rows, facts, whole }: Asked): Fact | undefined {
   const may = (all: Set<Is>) => !is.length || is.some((x) => all.has(x));
   const out = (kind: Is, amount = 0): Fact => ({ amount, is: kind, of: WORKED });
   if (ADDED.test(sentence)) { const kind = adds(rows, 2, hits); if (kind && may(OF_KIND[kind])) return out(kind === 'owed' ? 'bill' : kind); }
+  // "₹9,570 must be paid: the bill of ₹6,320, …": bills that are named add up without a word for it.
+  else if (!is.includes('usual') && (!is.length || is.includes('bill') || is.includes('owed')) && adds(rows, 2, hits, ['owed'])) return out('bill');
   const all = rows.flat();
   for (const have of all.filter((f) => ['bank', 'free', 'saved', 'stays'].includes(f.is))) {
     // "₹3,220 more for the full bill": the card's bill is meant without its amount.
     if (APART.test(sentence) && CARD.test(sentence) && may(GAPS) && facts.some((f) => f.is === 'bill' && cards(f) && hits(f.amount - have.amount))) return out('short');
-    const less = (sum: (n: number) => number) => adds(rows, 1, (n) => sum(n) > 0 && hits(sum(n)), have.is === 'saved' ? ['owed'] : ['owed', 'usual']);
+    // The regular payments are out of what stays of a month already.
+    const others = have.is === 'stays' ? rows.map((row) => row.filter((f) => !REGULAR.test(f.of ?? ''))) : rows;
+    const less = (sum: (n: number) => number) => adds(others, 1, (n) => sum(n) > 0 && hits(sum(n)), have.is === 'saved' ? ['owed'] : ['owed', 'usual']);
     if (APART.test(sentence) && may(GAPS) && less((n) => n - have.amount)) return out('short');
+    // "You can lend ₹13,731. The rest, ₹6,269": of what they asked for.
+    if (have.is === 'free' && REST.test(sentence) && may(GAPS) && asked.some((n) => n > have.amount && hits(n - have.amount))) return out('short');
     if (have.is === 'saved' || !STAYING.test(sentence)) continue;
     if (have.is === 'free' || have.is === 'stays' ? may(FREED) : later && (may(RESTS) || is.includes('bank'))) { if (less((n) => have.amount - n)) return out(have.is === 'free' ? 'free' : 'stays'); }
   }

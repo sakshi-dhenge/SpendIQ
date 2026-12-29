@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
 import { saidPart, worked, WORKED } from './worked.ts';
-import { countsPay, halfOf, keptWrong, mixed } from './kept.ts';
+import { around, countsPay, halfOf, keptWrong, mixed } from './kept.ts';
 import { bare, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, type Claim, type Is, type Names } from './reader.ts';
 
 /**
@@ -64,7 +64,13 @@ const near = (x: Said, f: { amount: number }) => isKnown(x, new Set([f.amount]))
 const KEPT: Is[] = ['keeps', 'free', 'stays', 'saved', 'left', 'to_go', 'diff'];
 const fits = (c: Claim, f: Fact) => !c.is.length || (f.is === 'spent' && !!f.of?.startsWith('cards') ? c.is.some((is) => is === 'spent' || is === 'owed') : fitsKind(c, f));
 /** "₹22,500 chahiye" is the whole of a goal, and "aur chahiye" what is missing. The least of a bill may be called so later in the sentence. */
-const also = (c: Claim, f: Fact) => (f.is === 'target' && c.loose && c.is.includes('to_go')) || (f.is === 'minimum' && c.is.includes('bill') && LEAST.test(c.sentence));
+const also = (c: Claim, f: Fact) => (f.is === 'target' && c.loose && c.is.includes('to_go')) || (f.is === 'minimum' && c.is.includes('bill') && LEAST.test(c.sentence)) || (['bill', 'owed'].includes(f.is) && c.is.includes('saved') && PUT_ASIDE.test(c.sentence));
+/** "Set ₹8,720 aside for the bill" is what to do, and "₹8,720 is set aside" says that it was done. */
+const PUT_ASIDE = /(?<!\b(?:have|has|had|is|are|was|already|you|i|been) )\b(?:put|set|keep|move) |\b(?:must|should|has to|have to|needs? to|will) be (?:set|put|kept)\b|\balag rakh(?! (?:hai|hua|liye hain))|अलग रख(?!े)|(?:बाजूला|वेगळे) (?:काढून )?ठेव(?!ले)/iu;
+const WALLET = /wallet|वॉलेट/iu;
+const FOR = /(?<![\p{L}\p{M}])(?:for|ke liye|के लिए)(?![\p{L}\p{M}])|साठी/iu;
+/** The bills due, the wallet's part of a goal and the bank carry no name of what they are for. */
+const meantFor = (c: Claim, f: Fact) => (f.of === 'due' && c.of.every((s) => /^(?:cards|loan)/.test(s))) || (f.is === 'saved' && WALLET.test(c.sentence) && (f.of === 'wallets' || c.of.some((s) => f.of === `${s} wallet`))) || (f.is === 'bank' && c.is.includes('bank') && FOR.test(c.sentence.slice(c.said.end)));
 const LEAST = /minimum|मिनिमम|न्यूनतम|किमान/i;
 const fitsKind = (c: Claim, f: Fact) => also(c, f) || c.is.some((is) => (is === 'keeps' && c.is.length > 1 ? KEPT : FITS[is])?.includes(f.is));
 const inside = (of: string, subject: string) => of === subject || of.startsWith(`${subject}:`);
@@ -77,7 +83,7 @@ const WHOLE_OF: Partial<Record<Is, Is[]>> = { target: ['saved', 'to_go', 'spent'
 /** "₹17,869 of the ₹19,600 you planned": the two are a part and its whole. */
 const partOf = (c: Claim, f: Fact, p: Proof) => p.facts.some((x) => x.amount === c.pair!.value && (!x.of || !f.of || x.of === f.of || x.of === ALL) && (c.pair!.whole ? WHOLE_OF[f.is]?.includes(x.is) : WHOLE_OF[x.is]?.includes(f.is)));
 /** Beside the bank, an amount without a word is heard as money that is there. */
-const BANK = /(?<![\p{L}\p{M}])(?:banks?|accounts?|balance|khat\w*|बैंक|बँक\S*|खात\S*|बैलेंस|बॅलन्स)(?![\p{L}\p{M}])/iu;
+const BANK = /(?<![\p{L}\p{M}])(?<!into (?:a|an|the|your) )(?:banks?|(?<!bank )accounts?|balance|khat\w*|बैंक|बँक\S*|खात\S*|बैलेंस|बॅलन्स)(?![\p{L}\p{M}])/iu;
 /** Without a word for it, an amount is still understood in a row under a line that says it, as a part of its whole, or right beside whose it is. */
 function plainly(c: Claim, f: Fact, p: Proof, whole: string): boolean {
   if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
@@ -101,6 +107,10 @@ const dont = (u: Unknown) => `What they have there isn't known, because ${u.why}
 const ONCE = new Set<Is>(['free', 'bank']);
 /** Money that is there or missing, which no sum shows by itself. */
 const HELD = new Set<Is>(['bank', 'free', 'left', 'stays', 'short', 'saved', 'to_go']);
+/** What was bought is never the bill of a card. */
+const CARD_BILL = /\bcards?(?:'s)? (?:ka |ki |cha |che )?bills?\b|कार्ड\S* (?:का |की |के |चे |चं |चा )?बिल/iu;
+/** "Bills and spending" is all of a month. */
+const BILLS_AND_ALL = /(?:bills?|payments?|बिल) (?:and|aur|और|आणि) (?:\p{L}+ )?(?:spending|expenses|kharch\w*|खर्च\S*)(?! of\s*₹?\s*$)|(?:spending|expenses|kharch|खर्च) (?:and|aur|और|आणि) (?:\p{L}+ )?(?:bills?|बिल)/iu;
 const SPENDING = /(?<![\p{L}\p{M}])(?:spending|expenses|everything|kharch[ae]?|खर्च[ाे]?)(?![\p{L}\p{M}])/iu;
 const BUDGETS = /(?<![\p{L}\p{M}])(?:budgets|बजट|बजेट\S*)(?![\p{L}\p{M}])/iu;
 /** A fund for bad days is no goal of theirs, so a goal's figures aren't its. */
@@ -156,7 +166,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const mine = all.filter((f) => !countsPay(c, f, p));
     // A debt with no word for it is heard as money, whatever else the sentence says.
     const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
-    const made = (more: Fact[][] = [], may: (f: Fact) => boolean = () => true) => worked({ is: c.is, sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => may(f) && (isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? ''))), whole: bare(whole) });
+    const made = (more: Fact[][] = [], may: (f: Fact) => boolean = () => true) => worked({ is: c.is.includes('saved') && PUT_ASIDE.test(c.sentence) ? [...c.is, 'bill'] : c.is, asked: [...p.given].filter((x) => x >= 100 && !p.sums?.has(x)), sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => may(f) && (isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? ''))), whole: bare(whole) });
     if (!mine.length && all.length) { wrong(`${n} counts their pay, and they suppose that none comes.`); continue; }
     const less = keptWrong(c, p, whole, (may) => made([], may));
     if (less) { bad.push({ said: c.said, sentence: c.sentence, ...less }); continue; }
@@ -167,17 +177,18 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       continue;
     }
     if (right.length) {
+      if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && !f.of?.startsWith('cards'))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
       const half = halfOf(c, right);
       if (half) { wrong(half); continue; }
       const once = c.monthly && !NOW.test(c.clause) && right.every((f) => ONCE.has(familyOf(f.is))) && !mine.some((f) => ['monthly', 'stays', 'keeps'].includes(f.is));
-      if (right.every((f) => f.is === 'bill' && (!f.of || ['regular', 'usual month'].includes(f.of))) && SPENDING.test(c.clause) && isUsual(c.sentence)) { wrong(`${told(right[0])}, and not all that a usual month takes.`); continue; }
+      if (right.every((f) => f.is === 'bill' && (!f.of || ['regular', 'usual month'].includes(f.of))) && (SPENDING.test(c.clause) || Object.values(around(c)).some((x) => typeof x === 'string' && BILLS_AND_ALL.test(x))) && isUsual(c.sentence)) { wrong(`${told(right[0])}, and not all that a usual month takes.`); continue; }
       const fund = FUND.test(c.sentence) && right.every((f) => FUNDS.has(f.is) && p.facts.some((g) => g.is === 'target' && g.of === f.of) && !FUND.test(f.names?.join(' ') ?? '') && !f.names?.some((x) => bare(c.sentence).includes(bare(x))));
       if (fund || (NEEDED.test(c.clause) && right.every((f) => f.is === 'monthly')) || (FUND_OF.test(c.sentence.slice(0, c.said.at)) && right.every((f) => ['usual', 'bill', 'spent'].includes(f.is)))) { wrong(`${told(right[0])}, not what you said.`); continue; }
       if (once) { wrong(`${told(right[0])} once, and not every month.`); continue; }
       // "Swiggy and Zomato took ₹2,731": theirs together.
       const group = c.group.length > 1 && right.find((f) => addsUp(c.group, f, p));
       if (group) { facts.push(group); continue; }
-      const own = right.filter((f) => isOf(subjectsOf(c), f) || (f.is === 'keeps' && !f.names?.length && c.is.includes('keeps') && (f.of === 'ways' || c.is[0] === 'keeps' || LESS.test(c.sentence))));
+      const own = right.filter((f) => isOf(subjectsOf(c), f) || meantFor(c, f) || (f.is === 'keeps' && !f.names?.length && c.is.includes('keeps') && (f.of === 'ways' || c.is[0] === 'keeps' || LESS.test(c.sentence))));
       // A figure that names nobody proves nothing of somebody who is named.
       const goals = subjectsOf(c).length > 0 && subjectsOf(c).every((s) => p.facts.some((f) => f.is === 'target' && f.of === s));
       // "₹13,731 is free, for the trip too": what is free is nobody's, and so is a price for each month that a tool worked out.
@@ -187,7 +198,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const exact = inBudgets || own.some(nobodys) || right.some(nobodys) || own.some((f) => (!c.is.length || same(c, f) || also(c, f)) && (f.of || !subjectsOf(c).length || !c.here) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
       const others = exact ? [] : truthFor(c, p);
       // A price they named is theirs, whatever a result also says of that amount.
-      if (others.length && p.given.has(c.said.value) && (c.loose || c.supposed)) continue;
+      if (others.length && p.given.has(c.said.value) && (c.loose || c.supposed || (!c.usual && !p.sums?.has(c.said.value) && !c.is.every((is) => STANDING.has(is))))) continue;
       if (others.length) { wrong(`${told(right[0])}. For what you said it of: ${others.slice(0, 2).map(told).join('; ')}.`); continue; }
       const these = own.length ? own : right;
       const dated = (c.is.length ? c.is.some((is) => ['spent', 'left', 'over'].includes(is)) : !!c.month) && !LATER.test(c.sentence) && these.every((f) => f.month);

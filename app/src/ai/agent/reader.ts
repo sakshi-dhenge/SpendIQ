@@ -101,7 +101,7 @@ const OUT_OF = /^\s*(?:में से|पैकी|मधून|mein se|me se|
 const WHOLES = new Set<Is>(['limit', 'target', 'pay', 'bank', 'owed', 'minimum']);
 const MONTHLY = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar) mah?in\w*|हर महीने|हर माह|प्रति माह|दर महिन/iu;
 const BESIDE_MONTHLY = /^\s*(?:(?:every|each|per|a) month\b|monthly\b|har mah?in\w*|हर महीने|दर महिन)/iu;
-const AFTER_BILLS = /(?<![\p{L}\p{M}])after (?:\p{L}+ ){0,3}(?:bills?|cards?|budgets?|everything|dues)(?![\p{L}\p{M}])|के बाद|ke baad|नंतर/iu;
+const AFTER_BILLS = /(?<![\p{L}\p{M}])after (?:\p{L}+ ){0,3}(?:bills?|cards?|budgets?|everything|dues)(?![\p{L}\p{M}])|के बाद|ke baad|नंतर|(?:सब|सारा|सगळ\S*) (?:कुछ )?दे ?(?:के|कर|ऊन)|\bsab ?(?:kuch )?de ?(?:ke|kar)\b/iu;
 /** What a month is compared with isn't the month of the amount. */
 const THAN = /(?<![\p{L}\p{M}])(?:from|than|against|versus|over) (?:in )?(?:last month|\p{L}+)/giu;
 const THEY = /^\W*(?:they|both|these two|dono|donon|दोनों|दोन्ही)(?![\p{L}\p{M}])/iu;
