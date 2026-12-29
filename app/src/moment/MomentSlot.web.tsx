@@ -10,7 +10,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-const LazyMoment = lazy(() => retryChunk(() => import('../screens/later.ts').then((m) => ({ default: m.Moment }))));
+const LazyMoment = lazy(() => retryChunk(() => import('../screens/later.ts').then((m) => ({ default: m.MomentCard }))));
 
 /** Loaded on demand on the web, only when the user opens the budget card over the demo shop. */
 export function Moment(props: Props) {
