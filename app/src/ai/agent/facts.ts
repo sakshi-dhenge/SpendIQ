@@ -527,3 +527,5 @@ export function usualFor(id: string, { l, now }: ToolCtx): string | undefined {
   if (!whole.length) return undefined;
   return `A usual whole month: ${rupees(Math.round(sum(whole.map((m) => m.spent)) / whole.length))}.`;
 }
+/** The changes a worked answer tells of, with the names the check knows them by. */
+export const stepFacts = (ctx: ToolCtx, text: string): Fact[] => changesOf(ctx).filter((c) => c.keeps > 0 && text.includes(c.text)).map((c) => ({ amount: c.keeps, is: 'keeps', of: c.kind === 'food_app' ? 'orders' : `habit:${c.kind}` }));

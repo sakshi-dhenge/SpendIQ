@@ -65,7 +65,7 @@ import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './pla
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
@@ -1027,7 +1027,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
   const nothingIn = supposesNoPay(heard) || goesOnFrom(talk, heard);
-  const hints = nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const hints = nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

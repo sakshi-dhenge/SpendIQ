@@ -112,7 +112,7 @@ const TO_BUY = /\b(?:buy|afford|own|purchase)\b|\b(?:kharid|khareed)\w*|\b(?:le|
 const NOT_IT = /\b(?:insurance|rental|ride|cab|service|servicing|wash|petrol|fuel|at home|from home|for (?:my |the )?(?:home|house|car|bike)|ghar (?:ka|ke|ki|pe|par|se))\b|घर (?:का|के|की|पर|से)|घरच/i;
 /** A car, a bike or a home they think of buying, without a price. */
 export const bigThing = (heard: string): Big | undefined => (TO_BUY.test(heard) && !NOT_IT.test(heard) ? BIG.find(([, re]) => re.test(heard))?.[0] : undefined);
-const LOAN: Record<Big, { years: number; rate: number; what: string }> = { car: { years: 5, rate: 9.5, what: 'car loan' }, bike: { years: 3, rate: 11, what: 'two-wheeler loan' }, home: { years: 20, rate: 8.5, what: 'home loan' } };
+export const LOAN: Record<Big, { years: number; rate: number; what: string }> = { car: { years: 5, rate: 9.5, what: 'car loan' }, bike: { years: 3, rate: 11, what: 'two-wheeler loan' }, home: { years: 20, rate: 8.5, what: 'home loan' } };
 const EMI_SHARE = 0.4;
 const hundreds = (n: number) => Math.floor(n / 100) * 100;
 /** What an EMI like that borrows. */

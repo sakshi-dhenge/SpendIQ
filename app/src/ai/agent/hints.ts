@@ -26,17 +26,19 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
-import { CHALLENGE, challengeText, comesOnce, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, onceText, OTHERS, othersText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, TAX, taxText, twoShops, twoShopsText, weekendPlan, WORTH, worthText } from './extra.ts';
+import { agesIn, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, SMART_NOW, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
-import { personText, betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, monthText, MY_MONTH, NICE, niceText, UNNOTICED, unnoticedText, whenText, WHEN_MOST } from './aware.ts';
+import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
+import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
-import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
+import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
 import { factIn, factRead, reads, skippedAnswer } from './plainFacts.ts';
 import type { Talk, ToolCtx } from './context.ts';
 import type { Fact } from './meaning.ts';
 import { scopeCopy } from '../../i18n/scope.ts';
+import { monthlyCopy } from '../../i18n/monthly.ts';
 import { halfHis } from './scope.ts';
 import { savesOn, whatIfIn } from './whatIf.ts';
 
@@ -84,7 +86,7 @@ const lends = (price: number, { l, now }: ToolCtx) => {
 const WILL_COME = /\b(?:what|how much) (?:will|am) i (?:going to )?(?:earn|get paid|make|bring in)\b|\b(?:kitn[aei]|kya) (?:kama\w*|aa?y?eg[aei])\b|कितन[ाेी] (?:आएग|आयेग|कमाऊ|मिलेग)|किती (?:येईल|येतील|मिळेल|मिळतील|कमावेन)/i;
 const SENDS_HOME = /(?=.*(?:\bghar\b|\bhome\b|\bparents?\b|\bfamily\b|\bmummy\b|\bpapa\b|\bmaa\b|घर|माँ|मां|पापा|परिवार|आई-?बाबा|कुटुंब))(?=.*(?:\bbhej\w*|\bsend\w*|भेज|पाठव))(?=.*(?:\bkam\b|\bless\b|\breduce\b|\bstop\b|\bcut\b|\bband\b|कम|कमी|बंद))/i;
 /** "I need a laptop for 55,000 by March": a day still to come, and no purchase of today. */
-const BY_THEN = /\b(?:by|before|till|until|in)\b (?:the )?(?:end of |next |this )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|month|year|summer|diwali)\w*|\b(?:in|within) (?:\d+|two|three|four|five|six) months\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december|diwali|agle mahine) (?:tak|mein|me)\b|(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|जानेवारी|फेब्रुवारी|एप्रिल|जुलै|ऑगस्ट|सप्टेंबर|ऑक्टोबर|नोव्हेंबर|डिसेंबर)\S* ?(?:तक|में|पर्यंत)/i;
+const BY_THEN = /\bnext year\b|\bagle sa+l\b|अगले साल|पुढच्या वर्षी|\b(?:by|before|till|until|in)\b (?:the )?(?:end of |next |this )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|month|year|summer|diwali)\w*|\b(?:in|within) (?:\d+|two|three|four|five|six) months\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december|diwali|agle mahine) (?:tak|mein|me)\b|(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|जानेवारी|फेब्रुवारी|एप्रिल|जुलै|ऑगस्ट|सप्टेंबर|ऑक्टोबर|नोव्हेंबर|डिसेंबर)\S* ?(?:तक|में|पर्यंत)/i;
 const NEEDS = /\bsave\b|\bneed\w*|\bwant (?:to buy|a|an|the|to get)\b|\bcosts?\b|\bplan\b|\bchahiye\b|\blena (?:hai|he)\b|\bkharid\w*|\bkhareed\w*|चाहिए|लेना है|ख़?रीद|हवा|हवं|घ्यायच/i;
 export const pricedThing = (heard: string): number | undefined => { const said = saidPrices(heard).filter((n) => n >= 100); return said.length === 1 && (LENDS.test(heard) || (BY_THEN.test(heard) && NEEDS.test(heard) && !/\bemis?\b|\bloans?\b/i.test(heard)) || (ONE_THING.test(heard) && (NEXT.test(heard) || HELPS.test(heard) || (TO_FIND.test(heard) && HOW_TO.test(heard))))) ? said[0] : undefined; };
 /** "Save first or cut first?" asks him to choose. A plan of the month would only add to it. */
@@ -100,7 +102,7 @@ export const asksBoth = (heard: string, l: World) => AND.test(heard) && (aimsAt(
 const noted = (read: Read, note: (ctx: ToolCtx) => string, own?: true | ((ctx: ToolCtx) => string), means?: (ctx: ToolCtx) => Fact[]): Read => ({ ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   if (made.failed) return made;
-  if (own) return { text: note(ctx), say: own === true ? made.say : own(ctx), ...(means && { facts: means(ctx) }) };
+  if (own) { const text = note(ctx); return { text, say: own === true ? made.say : own(ctx), facts: [...(means?.(ctx) ?? []), ...stepFacts(ctx, text)] }; }
   return { ...made, text: `${made.text.split('\n').filter((x) => !x.startsWith('From now on, ')).join('\n')}\n${note(ctx)}` };
 } });
 const WEEKDAYS = /\bweek ?days?\b|\bhaft\w* ke din\b|\bsomvaar se\b|वीकडे|हफ़?्ते के दिन|सोमवार से|कामाच्या दिवशी|सोमवार ते/i;
@@ -358,12 +360,17 @@ export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) &&
 const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[] } | undefined): Read => ({ ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   const own = made.failed ? undefined : make(ctx);
-  return own ? { ...made, text: own.text, facts: [...(made.facts ?? []), ...own.facts] } : made;
+  return own ? { ...made, text: own.text, facts: [...(made.facts ?? []), ...own.facts, ...stepFacts(ctx, own.text)] } : made;
 } });
 /** "3 ways to spend less" wants the changes, and no picture of where it went. */
 const TIPS = /\b(?:ways?|tips?|ideas?|tricks?|steps?|tari?k\w*|tareek\w*|upay|suggestions?)\b|तरीक|उपाय|टिप्स|मार्ग/i;
 const PERSONALITY = /\b(?:spending|money|financial) (?:personality|style|type|character)\b|\bwhat (?:kind|type|sort) of (?:a )?(?:spender|person|shopper)\b|\bdescribe me\b/i;
 const NOT_BUY = /\bwhat (?:should|can) i (?:not|avoid|skip)\b|\bwhat (?:not to|to avoid|shouldn['’]?t i) (?:buy|spend)\w*/i;
+/** With nobody to ask, what January leaves is no answer to a question about tax or other people. */
+const unsure = (ctx: ToolCtx) => monthlyCopy[ctx.lang].unsure;
+const FITS = /\bfits?\b|\bbudget\b|\bafford\b|\benough\b|\bho jayega\b|बजट|बजेट/i;
+const RESERVE = /\bemergency\b|\breserve\b|\brainy day\b|इमरजेंसी|इमर्जन्सी/i;
+const KEEPS_THERE = /\bkeep\b|\bthere\b|\bput\b|\bhave\b|\bneed\b|\brakh\w*|\bin it\b|रख|ठेव/i;
 const IF_ME = /\bif you (?:were|was) (?:me|in my (?:place|shoes|position))\b|\bin my (?:place|shoes)\b|\b(?:meri|mere) jagah\b|मेरी जगह|माझ्या जागी/i;
 /** "What did I skip?" is about what they left out, and "should I skip it?" isn't. */
 const SKIPPED = /\bwhat (?:did|have) i (?:skip|avoid|resist)\w*|\bhow much (?:did|have) i (?:skip|avoid)\w*|\b(?:my|the) skip(?:s|ped)\b/i;
@@ -396,6 +403,19 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   const monthly = everyMonth(heard, amounts);
   if (monthly) return [noted(readStatus('free'), (ctx) => everyMonthText(monthly, ctx).text, true, (ctx) => everyMonthText(monthly, ctx).facts)];
   if (beginsInvesting(heard, before) && !amounts.length) return [noted(readStatus('free'), (ctx) => investingText(ctx, before).text, true, (ctx) => investingText(ctx, before).facts)];
+  const said = before ? saidPrices(before.heard).filter((n) => n >= 100) : [];
+  const came = before && !priced && comesOnce(before.heard, said);
+  if (came && aimsAt(t, heard, l)) return [noted(readStatus('free'), (ctx) => onceForGoal(came, ctx)?.text ?? onceText(came, ctx).text, true, (ctx) => onceForGoal(came, ctx)?.facts ?? [])];
+  // A price just said still counts when they go on about how to pay it.
+  const vehicle = amounts.length === 1 ? vehicleIn(heard) : undefined;
+  if (vehicle) return [noted(readStatus('next_month'), (ctx) => (vehicleText(amounts[0], vehicle, ctx, ON_LOAN.test(heard)) ?? safeEmiText(ctx, vehicle)).text, unsure, (ctx) => (vehicleText(amounts[0], vehicle, ctx) ?? safeEmiText(ctx, vehicle)).facts)];
+  const wanted = before && said.length === 1 && !priced && ON_LOAN.test(heard) ? vehicleIn(before.heard) : undefined;
+  if (wanted) return [noted(readStatus('next_month'), (ctx) => (vehicleText(said[0], wanted, ctx, true) ?? safeEmiText(ctx, wanted)).text, unsure, (ctx) => (vehicleText(said[0], wanted, ctx, true) ?? safeEmiText(ctx, wanted)).facts)];
+  const planned = before && !priced && FITS.test(heard) ? plansWeekend(before.heard, said) : undefined;
+  if (planned) return [noted(readStatus('left'), (ctx) => weekendPlan(planned, ctx, true).text, true, (ctx) => weekendPlan(planned, ctx, true).facts)];
+  if (before && !amounts.length && RETIRES.test(before.heard) && agesIn(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? '', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
+  if (before && !priced && CHALLENGE.test(before.heard) && HARDER.test(heard)) return [worked(readStatus('ways'), (ctx) => challengeText(ctx, true))];
+  if (before && !priced && RESERVE.test(before.heard) && HOW_MUCH.test(heard) && KEEPS_THERE.test(heard)) { const fund = factRead(`How much emergency fund should I keep? ${heard}`, l, now, lang); if (fund) return [fund]; }
   const once = comesOnce(heard, amounts);
   if (once) return [noted(readStatus('free'), (ctx) => onceText(once, ctx).text, true, (ctx) => onceText(once, ctx).facts)];
   const weekend = plansWeekend(heard, amounts);
@@ -404,22 +424,26 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (shops) return [worked(seen({ as: 'split', period: 'this_month', by: 'place' }), (ctx) => twoShopsText(shops, ctx))];
   if (!priced) {
     if (NEW_CARD.test(heard)) return [noted(readStatus('card'), (ctx) => newCardText(ctx).text, true)];
-    if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', true, (ctx) => retiresText(ctx)?.facts ?? [])];
-    if (CHALLENGE.test(heard)) return [worked(readStatus('ways'), challengeText)];
+    if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
+    if (CHALLENGE.test(heard)) return [worked(readStatus('ways'), (ctx) => challengeText(ctx, HARDER.test(heard)))];
+    if (KEEPS_PLAN.test(heard)) return [worked(seen({ as: 'repeats', period: 'this_month' }), keepsPlanText)];
+    if (PASS.test(heard)) return [worked(readStatus('left'), passText)];
+    if (SMART_NOW.test(heard)) return [worked(readStatus('free'), todayText)];
+    if (spentTooMuch(heard) && !about) return [worked(readStatus('left'), tooMuchText)];
     if (LASTS.test(heard)) return [worked((factIn(heard, now) === 'lasts' ? factRead(heard, l, now, lang) : undefined) ?? readStatus('free'), lastsText)];
     if (IF_ME.test(heard)) return [worked(readStatus('ways'), (ctx) => betterText(ctx, true))];
     if (SKIPPED.test(heard)) return [readStatus('saved')];
     if (SCORE.test(heard)) return [noted(readStatus('card'), (ctx) => scoreText(ctx).text, true)];
-    if (TAX.test(heard)) return [noted(readStatus('next_month'), (ctx) => taxText(ctx).text, true, (ctx) => taxText(ctx).facts)];
-    if (OTHERS.test(heard)) return [noted(readStatus('next_month'), (ctx) => othersText(ctx).text, true, (ctx) => othersText(ctx).facts)];
+    if (TAX.test(heard)) return [noted(readStatus('next_month'), (ctx) => taxText(ctx).text, unsure, (ctx) => taxText(ctx).facts)];
+    if (OTHERS.test(heard)) return [noted(readStatus('next_month'), (ctx) => othersText(ctx).text, unsure, (ctx) => othersText(ctx).facts)];
     if (WORTH.test(heard)) return [worked(readStatus('bank'), worthText)];
     if (MISSES.test(heard)) return [worked(readStatus('card'), missesText)];
-    if (RENT_HIGH.test(heard)) return [noted(readStatus('next_month'), (ctx) => rentText(ctx)?.text ?? 'Their pay isn\'t known, so say that up to about 30% of the pay is comfortable, and ask for both.', true, (ctx) => rentText(ctx)?.facts ?? [])];
-    if (TIPS.test(heard) && SAVE.test(t.replace(TIPS, ' ').replace(TIPS, ' '))) return [readStatus('ways')];
+    if (RENT_HIGH.test(heard)) return [noted(readStatus('next_month'), (ctx) => rentText(ctx)?.text ?? 'Their pay isn\'t known, so say that up to about 30% of the pay is comfortable, and ask for both.', unsure, (ctx) => rentText(ctx)?.facts ?? [])];
+    if (TIPS.test(heard) && SAVE.test(t.replace(TIPS, ' ').replace(TIPS, ' '))) return [worked(readStatus('ways'), tipsText)];
     if (PERSONALITY.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), personText)];
     if (NOT_BUY.test(heard)) return [worked(readStatus('left'), (ctx) => { const made = normalText(ctx); return made && { ...made, text: `They ask what to leave out this month. Choose, and say first where to hold back: the budget that is above its usual, with what is still left in it. Then what can wait for January.\n${made.text}` }; })];
   }
-  if (cantSave(heard) && !priced) return [worked(readStatus('ways'), cantSaveText)];
+  if (cantSave(heard) && (!priced || NAMES_PAY.test(heard))) return [worked(readStatus('ways'), cantSaveText)];
   if (NICE.test(heard) && !priced) return [noted(readStatus('goal'), (ctx) => niceText(ctx)?.text ?? 'Say one kind thing: looking at their money is the hardest step, and they are doing it.', true)];
   if (ROAST.test(heard) && !priced) return [worked(seen({ as: 'split', period: 'this_month', by: 'place' }), roastText)];
   // The plan of next month is no picture of the rule.
@@ -457,6 +481,13 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
 }
 
 /** `screen` is the phone's own reading, `sure` or not. */
+/** For advice with nothing worked out for it: how their month stands, beside what else was found. What already says how to save or plan is an answer, and a question about the market isn't theirs. */
+const ANSWERS = ['ways', 'next_month', 'goal', 'loans', 'which_card', 'card'];
+export function withBrief(heard: string, hints: Read[]): Read[] {
+  const t = `${heard} ${spelled(heard)}`;
+  if (!wantsAdvice(heard) || (PUBLIC.test(t) && !OWN.test(t)) || hints.some((x) => x.name === 'work_out' || x.name === 'do' || ('of' in x.args && ANSWERS.includes(String(x.args.of))))) return hints;
+  return [noted(readStatus('free'), (ctx) => briefText(ctx)?.text ?? 'Little is known of their month yet.', true, (ctx) => briefText(ctx)?.facts ?? []), ...hints.filter((x) => !('of' in x.args && x.args.of === 'free'))];
+}
 export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World, now: Date, lang: Lang, before = ''): Read[] {
   const t = `${heard} ${spelled(heard)}`;
   const change = whatIfRead(heard, l, lang);

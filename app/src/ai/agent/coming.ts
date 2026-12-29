@@ -18,17 +18,21 @@ function neededBy(said: string, now: Date): Date {
   const first = new Date(by.getFullYear(), by.getMonth(), 1);
   return last && +first > +now ? first : by;
 }
+/** "Next year" has no day, so its last month is the latest it can be. */
+const NEXT_YEAR = /\bnext year\b|\bagle sa+l\b|अगले साल|पुढच्या वर्षी/i;
+const dayOf = (heard: string, now: Date) => daySaid(heard, now) ?? (NEXT_YEAR.test(heard) ? `${now.getFullYear() + 1}-12-31` : undefined);
 const QUESTION = 4;
 /** A cost they told of holds for their next questions: "Goa and the wedding, are both possible?" names no amount. */
 export function rememberComing(talk: Talk, heard: string, price: number | undefined, now: Date) {
-  if (price) talk.coming = { price, ...(daySaid(heard, now) && { by: daySaid(heard, now) }), said: heard, turns: QUESTION };
+  if (price) talk.coming = { price, ...(dayOf(heard, now) && { by: dayOf(heard, now) }), said: heard, turns: QUESTION };
   else if (talk.coming && --talk.coming.turns <= 0) talk.coming = undefined;
 }
+const EACH = /\bhow much (?:is that |would that be )?(?:a|per|every|each) month\b|\b(?:har|per) mahin\w* kitn\w*|\bkitn\w* har mahin\w*|हर महीने कितन|दर महिन्याला किती/i;
 const TOGETHER = /\bboth\b|\bdono\b|\bdonhi\b|\btogether\b|दोनों|दोन्ही/i;
 const FOR = /\b(?:wedding|shaa?di|lagna|trip|party|birthday|festival|diwali|function|fees?|admission)\b|शादी|लग्न|ट्रिप|यात्रा|सहल|पार्टी|जन्मदिन|वाढदिवस|दिवाळी|दिवाली|फीस/gi;
 const what = (s: string) => [...s.matchAll(FOR)].map((m) => m[0].toLowerCase());
 /** They go on about it, by its word or by "both". */
-export const goesOnAbout = (talk: Talk, heard: string) => !!talk.coming && (TOGETHER.test(heard) || what(heard).some((w) => what(talk.coming!.said).includes(w)));
+export const goesOnAbout = (talk: Talk, heard: string) => !!talk.coming && (TOGETHER.test(heard) || (EACH.test(heard) && heard.trim().split(/\s+/).length <= 8) || what(heard).some((w) => what(talk.coming!.said).includes(w)));
 
 /** What it takes from each pay before its day, beside the goals they already save for, and whether a usual month has that. */
 export function comingFacts(ctx: ToolCtx): { text: string; facts: Fact[] } | undefined {
@@ -52,14 +56,16 @@ export function comingFacts(ctx: ToolCtx): { text: string; facts: Fact[] } | und
       `From their pay: by ${monthName(by, EN)} ${pays.length === 1 ? `one pay comes, on ${day(pays[0])}: all ${rupees(each)} has to come from it` : `${pays.length} pays come, on ${listed(pays.map(day))}: ${rupees(each)} from each is enough${named ? ` for "${named}"` : ''}`}.`,
       first && `${first.goal.name} takes ${rupees(first.g.monthly)} a month to be on time, so both together take ${rupees(together)} a month.`,
       fits ? `A usual month leaves ${rupees(leaves)}, so ${first ? 'both fit' : 'it fits'}, with ${rupees(spare)} a month to spare.${later.length ? ` ${later.map((x) => x.goal.name).join(' and ')} gets what is left of that until then.` : ''} When they ask whether it can be done, say yes first. When they ask how, say ${rupees(each)} from each pay first.`
-        : `A usual month leaves ${rupees(Math.max(0, leaves))}, so ${rupees(-spare)} a month is missing. Say that first, then the choice: use what is free now for it, or let ${first ? first.goal.name : 'its day'} come later.`,
+        : `A usual month leaves ${rupees(Math.max(0, leaves))}, so ${rupees(-spare)} a month is missing. Say that first, or ${rupees(each)} from each pay when they ask how much a month. Then the choice: use what is free now for it, or let ${first ? first.goal.name : 'its day'} come later.`,
     ]),
     facts: [
       { amount: each, is: 'monthly', of: 'coming', names: [name] },
       { amount: coming.price, is: 'to_go', of: 'coming', names: [name] },
       ...(first ? [{ amount: together, is: 'monthly', of: 'coming all' } as Fact] : []),
       { amount: Math.max(0, leaves), is: 'stays' },
-      { amount: Math.abs(spare), is: fits ? 'stays' : 'short', of: 'coming' },
+      { amount: Math.abs(spare), is: fits ? 'stays' : 'short', of: 'coming', names: [name, ...(first ? [first.goal.name] : [])] },
+      // Missing every month, so it is said as a sum a month too.
+      ...(fits ? [] : [{ amount: -spare, is: 'monthly', of: 'coming short', names: [name, ...(first ? [first.goal.name] : [])] } as Fact]),
     ],
   };
 }

@@ -1,14 +1,17 @@
+import { chosenIn } from '../../brain/habits.ts';
 import { nextMonth } from '../../brain/nextMonth.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { goalState } from '../../core/goal.ts';
 import { rupees, shortDate } from '../../core/format.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
+import { bigThing, LOAN, safeEmi } from './advice.ts';
 import type { ToolCtx } from './context.ts';
-import { changesOf, joined, nextPay } from './facts.ts';
-import { signsOf } from './insight.ts';
+import { changesOf, joined, nextPay, repeatsText } from './facts.ts';
+import { normalText, signsOf } from './insight.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
+import { emiFor } from './sums.ts';
 
 /**
  * Money that comes once, money that has to last, one thing to do this week, and which of two shops costs them less: questions a person
@@ -69,37 +72,57 @@ export function lastsText(ctx: ToolCtx): Told | undefined {
 }
 
 export const RETIRES = /\bretir\w*|\bfinancial(?:ly)? (?:freedom|independen\w*|free)\b|\bstop working\b|\bearly retirement\b|रिटायर|सेवानिवृत्त|निवृत्त/i;
-/** The common rule on their own year: 25 to 30 times what it takes, in today's prices. */
+/** "At 45, I am 28 now": the younger is today. */
+export function agesIn(heard: string): [number, number] | undefined {
+  const [a, b, more] = [...new Set((heard.match(/\d+/g) ?? []).map(Number).filter((x) => x >= 18 && x <= 80))].sort((x, y) => x - y);
+  return a && b && !more ? [a, b] : undefined;
+}
+/** The common rule on their own year: 25 to 30 times what it takes, in today's prices. With both ages, how far today's surplus gets them. */
 export function retiresText(ctx: ToolCtx): Told | undefined {
   const n = nextMonth(ctx.l, ctx.now);
   if (!n) return undefined;
   const month = Math.round(n.usual + n.apart);
   const year = Math.round((month * 12) / 1000) * 1000;
   const [from, to] = [25, 30].map((x) => Math.ceil((year * x) / LAKH) * LAKH);
+  const ages = agesIn(ctx.heard);
+  const years = ages && ages[1] - ages[0];
+  const put = years && n.over && n.over > 0 ? Math.round((n.over * 12 * years) / 50_000) * 50_000 : undefined;
   return {
     text: joined([
-      `Say first what it depends on: how much of the pay stays each month, and for how many years.${n.over && n.over > 0 && n.pay ? ` A usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of the pay${n.over >= n.pay * 0.4 ? ', a large share, so early isn\'t out of reach if it is put away and stays there' : ''}.` : ''}`,
+      put ? `Say this first: ${put >= from ? `at ${ages![1]} it is within reach` : put >= from * 0.4 ? `at ${ages![1]} it isn't out of reach, but what stays today doesn't get them there alone` : `at ${ages![1]} it is far on today's money`}. ${rupees(n.over!)} a month for ${years} years is about ${rupees(put)} before anything it earns, and ${rupees(from)} or more is needed.${put < from ? ' The rest has to come from what it earns over the years, from pay that goes up, or from a few more years.' : ''}`
+        : `Say first what it depends on: how much of the pay stays each month, and for how many years.${n.over && n.over > 0 && n.pay ? ` A usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of the pay${n.over >= n.pay * 0.4 ? ', a large share, so early isn\'t out of reach if it is put away and stays there' : ''}.` : ''}`,
       `The common rule: 25 to 30 times what a year takes. A usual month takes ${rupees(month)}, a year about ${rupees(year)}, so about ${rupees(from)} to ${rupees(to)} in today's prices. Prices rise, so the real sum is larger the further away it is. Call it rough.`,
       'The first step is the same for everyone: a reserve of three months, then a fixed amount every payday that isn\'t touched.',
-      'Their age isn\'t known. Ask at which age they would like to stop.',
-      'It is general information and no advice on one product. Nothing about this month\'s budgets.',
+      !ages && 'Their age isn\'t known. Ask how old they are and when they would like to stop.',
+      'It is general information and no advice on one product. Nothing about this month\'s budgets or the goal.',
     ]),
-    facts: [{ amount: month, is: 'usual' }, { amount: year, is: 'usual', of: 'year' }, { amount: from, is: 'suggested', of: 'retire' }, { amount: to, is: 'suggested', of: 'retire' }, ...(n.over ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' } as Fact] : [])],
+    facts: [
+      { amount: month, is: 'usual' }, ...(['usual', 'suggested', 'target'] as const).map((is): Fact => ({ amount: year, is, of: 'year' })),
+      ...[from, to].flatMap((amount) => (['suggested', 'target'] as const).map((is): Fact => ({ amount, is, of: 'retire' }))),
+      ...(put ? (['suggested', 'stays'] as const).map((is): Fact => ({ amount: put, is, of: 'retire:put' })) : []),
+      ...(n.over ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' } as Fact] : []),
+    ],
   };
 }
 
 export const CHALLENGE = /\bchallenge\b|\bdare me\b|\bno[- ]spend (?:day|week|challenge)\b|चैलेंज|चुनौती|आव्हान/i;
-/** One exact thing for seven days, out of the habit that keeps the most. */
-export function challengeText(ctx: ToolCtx): Told | undefined {
+export const HARDER = /\b(?:hard|tough|difficult|too easy|bigger|stricter|mushkil|kathin)\w*|मुश्किल|कठिन|अवघड/i;
+/** One exact thing for seven days, out of the habit that keeps the most, and a harder one for whoever wants it. */
+export function challengeText(ctx: ToolCtx, hard = false): Told | undefined {
+  const { l, now } = ctx;
   const [top] = changesOf(ctx).filter((x) => x.keeps > 0).sort((a, b) => b.keeps - a.keeps);
-  if (!top) return undefined;
-  const { l } = ctx;
+  const rows = top ? chosenIn(l, now, top.kind) : [];
+  if (!top || !rows.length) return undefined;
+  const one = Math.round(sum(rows.map((e) => e.s.amount)) / rows.length / 10) * 10;
+  const week = Math.max(1, Math.round((rows.length / now.getDate()) * 7));
+  const goal = hasGoal(l.goal) ? `, which can go to ${l.goal.name}` : '';
   return {
     text: joined([
-      `They want one challenge for the next seven days. Build it on the habit that keeps the most: ${top.text}.`,
-      `Name it, say exactly what they do or leave out for seven days and how they will know that they made it, in two or three playful sentences. Then what that change keeps${hasGoal(l.goal) ? `, which can go to ${l.goal.name}` : ''}. One challenge, no list, no second amount of your own.`,
+      `They want ${hard ? 'a harder' : 'one'} challenge for the next seven days, about this habit: ${top.text}.`,
+      hard || week === 1 ? `The challenge: none of it at all for seven days. A usual week has about ${week}, so that keeps about ${rupees(one * week)}${goal}.` : `The challenge: one fewer than usual in seven days. A usual week has about ${week}, so at most ${week - 1}. That keeps about ${rupees(one)} this week${goal}.`,
+      'Say exactly what they do and how they will know that they made it, in two or three playful sentences, with that one amount. One challenge, no list.',
     ]),
-    facts: [],
+    facts: [{ amount: hard ? one * week : one, is: 'keeps', of: 'challenge' }],
   };
 }
 
@@ -246,18 +269,142 @@ const WEEKEND = /\bweek ?end\b|वीकेंड|वीकएंड/i;
 const TO_PLAN = /\bplan\w*|\bideas?\b|\bwhat (?:can|should|could) i do\b|\bkya kar\w*|प्लान|प्लॅन|क्या कर|काय कर/i;
 /** "Plan my weekend under 1,000": what of it goes where, so that the parts add up to what they said. */
 export const plansWeekend = (heard: string, amounts: number[]) => (amounts.length === 1 && WEEKEND.test(heard) && TO_PLAN.test(heard) ? amounts[0] : undefined);
-export function weekendPlan(most: number, ctx: ToolCtx): Told {
+export function weekendPlan(most: number, ctx: ToolCtx, fits = false): Told {
   const ten = (n: number) => Math.round(n / 10) * 10;
   const [meal, fun] = [ten(most * 0.5), ten(most * 0.3)];
   const rest = most - meal - fun;
   const { l, now } = ctx;
-  const budgets = l.categories.filter((c) => c.id === 'food' || c.id === 'travel').map((c) => ({ c, left: categoryState(c, l.spends, now).left }));
+  const { free } = moneyOf(ctx);
+  const left = (id: string) => { const c = l.categories.find((x) => x.id === id); return c && c.limit > 0 ? { name: c.name, left: categoryState(c, l.spends, now).left } : undefined; };
+  const holds = [[left('food'), meal], [left('travel'), rest]].map(([b, needs]) => (b && typeof b === 'object' && { ...b, needs: needs as number, ok: b.left >= (needs as number) })).filter((x) => !!x);
+  const all = holds.every((x) => x.ok) && !!free && free.free >= fun;
+  const how = joined([holds.map((x) => `${x.name} has ${rupees(Math.max(0, x.left))} left for the ${rupees(x.needs)}`).join(', and ') + (holds.length ? '.' : ''), free && free.free >= fun && `The ${rupees(fun)} comes from the ${rupees(free.free)} that is free.`]);
   return {
     text: joined([
-      `They want a plan for a weekend with ${rupees(most)} in all. Three short rows that add up to it: up to ${rupees(meal)} for one good meal out, up to ${rupees(fun)} for one thing to do, such as a film or a museum, and ${rupees(rest)} for getting there. Add one free thing, such as a walk or a park.`,
-      budgets.length > 0 && `Left this month: ${budgets.map(({ c, left }) => `${c.name} ${rupees(Math.abs(left))}${left < 0 ? ' over' : ''}`).join(', ')}. Name it only when their plan doesn't fit in it.`,
+      fits ? `They ask whether the weekend of ${rupees(most)} fits. Say this first: ${all ? 'yes, all of it' : 'not all of it'}. ${how}`
+        : `They want a plan for a weekend with ${rupees(most)} in all. Write three short rows, each with its amount, that add up to it: up to ${rupees(meal)} for one good meal out, up to ${rupees(fun)} for one thing to do, such as a film or a museum, and ${rupees(rest)} for getting there. Add one free thing, such as a walk or a park.`,
+      !fits && `Whether it fits: ${all ? 'yes' : 'not all of it'}. ${how} One short sentence about that is enough.`,
       'You don\'t know what is on or what it costs there, so name no film, place or price of your own. Offer to look something up.',
     ]),
     facts: [{ amount: most, is: 'suggested', of: 'weekend' }, { amount: meal, is: 'suggested', of: 'meal' }, { amount: fun, is: 'suggested', of: 'fun' }, { amount: rest, is: 'suggested', of: 'way' }],
   };
 }
+
+/** "What if I just finish the goal with it?", after money that came once. */
+export function onceForGoal(amount: number, ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  if (!g || g.checked !== 'now' || g.left <= 0) return undefined;
+  const rest = amount - g.left;
+  return {
+    text: joined([
+      rest >= 0 ? `Say this first: yes, that works. ${rupees(g.left)} of the ${rupees(amount)} finishes ${l.goal.name} today, and ${rupees(rest)} is left of it for the reserve.` : `Say this first: it doesn't finish it, but it brings it close. ${rupees(amount)} goes in, and ${rupees(-rest)} is still to save.`,
+      rest >= 0 && `What changes: the ${rupees(g.monthly)} a month that ${l.goal.name} takes is free from the next payday, and can go to the reserve until three usual months are there.`,
+      'Then one sentence on which of the two you would choose and why. Nothing about this month\'s budgets.',
+    ]),
+    facts: [{ amount, is: 'pay', of: 'once' }, { amount: Math.abs(rest), is: rest >= 0 ? 'stays' : 'to_go', of: 'once' }, ...(rest >= 0 ? [{ amount: g.monthly, is: 'keeps', of: 'goal' } as Fact, { amount: g.monthly, is: 'free', of: 'goal' } as Fact] : [])],
+  };
+}
+
+const RIDES = /\bautos?\b|\bcabs?\b|\btaxis?\b|\bmetro\b|\bbus(?:es)?\b|\b(?:ola|uber|rapido)\b|ऑटो|ओला|उबर|मेट्रो|रिक्षा/i;
+/** A car or a bike with a price: against the rides it replaces, and as an EMI beside what their month carries. */
+export function vehicleText(price: number, big: 'car' | 'bike', ctx: ToolCtx, onLoan = false): Told | undefined {
+  const n = nextMonth(ctx.l, ctx.now);
+  const safe = safeEmi(ctx);
+  if (!n || !safe) return undefined;
+  const { free } = moneyOf(ctx);
+  const rides = n.parts.find((p) => p.id === 'travel')?.usual ?? 0;
+  const { years, rate } = LOAN[big];
+  const emi = Math.round(emiFor(price, rate, years * 12) / 10) * 10;
+  const lasts = rides ? Math.floor(price / (rides * 12)) : 0;
+  const fits = emi <= safe.most;
+  const instead = lasts >= 3 && `Travel takes about ${rupees(rides)} in a usual month, so ${rupees(price)} is more than ${lasts} years of that, before fuel, insurance and service.`;
+  const loan = `On a loan over ${years} years, at a rate of about ${rate}%, the EMI is about ${rupees(emi)} a month. ${fits ? `A safe EMI for them is up to about ${rupees(safe.most)}, so it fits` : `A safe EMI for them is up to about ${rupees(safe.most)}, so it is too much`}. The bank's own rate decides, so call it rough.`;
+  return {
+    text: joined([
+      onLoan ? `Say this first: ${fits ? 'the EMI would fit' : 'no, the EMI is too much for their month'}. ${loan}`
+        : instead && RIDES.test(ctx.heard) ? `Say this first: keep the rides for now. ${instead}` : `Say this first: ${fits ? 'yes, their month carries it' : 'not at this price'}. ${loan}`,
+      onLoan ? instead && `Still worth saying: ${instead}` : RIDES.test(ctx.heard) ? instead && `If they want it for more than getting around: ${loan}` : instead && `Also: ${instead}`,
+      free && (free.free >= price ? `${rupees(free.free)} is free today, so it could be paid at once.` : `${rupees(Math.max(0, free.free))} is free today, so it can't be paid at once.`),
+      'Nothing about this month\'s budgets.',
+    ]),
+    facts: [
+      { amount: price, is: 'target', of: big }, ...(['suggested', 'bill', 'monthly'] as const).map((is): Fact => ({ amount: emi, is, of: 'loan:new' })), ...(['suggested', 'bill'] as const).map((is): Fact => ({ amount: safe.most, is, of: 'loan:safe' })),
+      ...(rides ? [{ amount: Math.round(rides), is: 'usual', of: 'travel' } as Fact] : []),
+    ],
+  };
+}
+export const vehicleIn = (heard: string) => { const big = bigThing(heard); return big && big !== 'home' ? big : undefined; };
+export const ON_LOAN = /\bloans?\b|\bemis?\b|\binstal\w*|लोन|कर्ज|किस्त|हप्त|ईएमआ/i;
+
+export const PASS = /\b(?:metro|bus|train|local|monthly|season|travel) pass\b|मेट्रो पास|बस पास/i;
+/** A pass has a price nobody here knows, so what the rides cost now is what it is held against. */
+export function passText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now && /metro|bus|bmtc|best|railway|irctc|local/i.test(e.name));
+  if (!rows.length) return undefined;
+  const took = sum(rows.map((e) => e.s.amount));
+  return { text: `Say first what it is held against: single rides took ${rupees(took)} in ${rows.length} payments this month so far. A pass is worth it when a month of it costs clearly less than that. Its price isn't known here, so give none and no number of rides, and offer to look it up for their city.`, facts: [{ amount: took, is: 'spent', of: 'rides', month: monthKey(now) }] };
+}
+
+const COUNT: Record<string, number> = { two: 2, three: 3, four: 4, do: 2, teen: 3, char: 4, दो: 2, तीन: 3, चार: 4, दोन: 2 };
+/** As many changes as they asked for, the largest first, each with what it keeps. */
+export function tipsText(ctx: ToolCtx): Told | undefined {
+  const asked = Number(/\b[2-5]\b/.exec(ctx.heard)?.[0]) || Object.entries(COUNT).find(([w]) => new RegExp(`(?<![\\p{L}\\p{M}])${w}(?![\\p{L}\\p{M}])`, 'iu').test(ctx.heard))?.[1] || 3;
+  const all = changesOf(ctx).filter((x) => x.keeps > 0).sort((a, b) => b.keeps - a.keeps).slice(0, asked);
+  if (!all.length) return undefined;
+  return { text: joined([`They want ways to spend less. Write ${all.length} short rows, one for each of these and in this order: what to change, and what that keeps a month. Nothing else before them than one short sentence, and no other amount:`, ...all.map((x, i) => `${i + 1}. ${x.text}.`)]), facts: [] };
+}
+
+export const SMART_NOW = /\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*/i;
+/** One thing to do today: the money that is free, before it is spent, or the bill when nothing is. */
+export function todayText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const { free } = moneyOf(ctx);
+  if (!free) return undefined;
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  const weak = signsOf(ctx).filter((x) => !x.good)[0];
+  const low = signsOf(ctx).find((x) => !x.good && /without pay/.test(x.text));
+  const ends = g && g.checked === 'now' && g.left > 0 && free.free >= g.left;
+  return {
+    text: free.free > 0 ? joined([
+      `Say this first: move the ${rupees(free.free)} that is free away from the spending money today, ${low ? 'into a reserve, in the bank or an FD' : 'to what is furthest away'}. Why: it is left after every bill, budget and goal, and what stays in the account gets spent.${low ? ` And ${low.text}.` : ''}`,
+      ends && `The other good use: ${rupees(g!.left)} of it finishes ${l.goal.name} today. ${g!.fits ? 'It is on time from the pay anyway, so the reserve comes first.' : ''}`,
+      'One thing, in two or three sentences, and no list.',
+    ]) : joined([`Say this first: hold back today, because ${rupees(-free.free)} is missing for what is due.${weak?.step ? ` The step: ${weak.step}.` : ''}`, 'One thing, in two or three sentences, and no list.']),
+    facts: free.free > 0 ? [{ amount: free.free, is: 'suggested', of: 'today' }] : [],
+  };
+}
+
+const MUCH = /\b(?:zyada|jyada|too much|a lot|so much|overspen\w*|bahut)\b|ज़्यादा|ज्यादा|बहुत|जास्त|खूप/i;
+const SPENT_IT = /\b(?:kharch\w*|spent|spend\w*|overspen\w*)\b|खर्च/i;
+/** "I spent too much this month, what do I do?" First whether that is so. */
+export const spentTooMuch = (heard: string) => MUCH.test(heard) && SPENT_IT.test(heard) && USE.test(heard);
+export function tooMuchText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const upTo = (at: Date, day: number) => sum((bookOf(l.spends).months.get(monthOf(at)) ?? []).filter((e) => isSpent(e) && e.ts <= +now && new Date(e.ts).getDate() <= day).map((e) => e.s.amount));
+  const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const [here, then] = [upTo(now, now.getDate()), upTo(last, now.getDate())];
+  const usual = normalText(ctx);
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  if (!then || !usual) return undefined;
+  return {
+    text: joined([
+      `Say first whether it is so: ${here > then ? `yes, ${rupees(here - then)} more than by this day last month` : `in all no, ${rupees(then - here)} less than by this day last month`}.`,
+      usual.text,
+      top && `The one thing to do now: ${top.text}.`,
+      'Two or three sentences: whether it is so, the one budget that is above its usual, and the one thing to do. No list.',
+    ]),
+    facts: [...usual.facts, { amount: Math.abs(here - then), is: 'diff' }],
+  };
+}
+
+export const KEEPS_PLAN = /(?=.*\b(?:netflix|prime|hotstar|spotify|youtube|jio ?cinema|sony ?liv|zee ?5|subscriptions?|membership|gym)\b)(?=.*(?:\bworth\b|\bshould i (?:keep|cancel|stop|drop)\b|\bdo i need\b|\bboth\b))/i;
+/** Whether something that renews is worth keeping: the one test that decides it, beside what theirs take. */
+export const keepsPlanText = (ctx: ToolCtx): Told => ({
+  text: joined([
+    'Say this first: only if it was opened in most of the last few weeks. Of two that do the same, keep the one they open more and stop the other, because it can be started again on any day.',
+    'Then theirs, from here. If the one they ask about isn\'t among them, say in a few words that you see no payment by that name:', repeatsText(ctx),
+  ]),
+  facts: [],
+});

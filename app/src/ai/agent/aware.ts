@@ -134,7 +134,10 @@ export function betterText(ctx: ToolCtx, asMe = false): Told {
 }
 
 const CANT_SAVE = /\b(?:why )?(?:can['’]?t|cannot|am i not able to|am i unable to|never|don['’]?t) (?:i )?(?:ever |seem to )?save\b|\bnot able to save\b|\b(?:saving|savings|bachat) (?:hi )?nah?i\w* (?:ho|kar)\w*|\bnah?i\w* bacha (?:paa?t|sak)\w*|\bpais[ae] nah?i\w* bach\w*|नहीं (?:बचा|बच) (?:पात|सकत)|(?:बचत|सेविंग) नहीं हो|(?:बचत|सेव्हिंग) होत नाही|वाचव(?:ता|ू) (?:येत नाही|शकत नाही)/i;
-export const cantSave = (heard: string) => CANT_SAVE.test(heard);
+const NOTHING_LEFT = /\b(?:never|hardly|barely) (?:have|has|got) (?:any\w*|much|money)\b.*\bleft\b|\bnothing (?:is )?(?:ever )?left\b.*\b(?:every|each|month|pay|salary)\b|\b(?:salary|pay|earn\w*|kama\w*)\b.*\b(?:nothing|kuch nah?i|kuchh? nah?i)\b.*\b(?:left|bach\w*)\b|\bwhere am i going wrong\b|(?:कमात|सैलरी|पगार).*(?:कुछ नहीं बच|काही उरत नाही)/i;
+export const cantSave = (heard: string) => CANT_SAVE.test(heard) || NOTHING_LEFT.test(heard);
+/** The pay they name is no price. */
+export const NAMES_PAY = /\b(?:earn\w*|salary|income|paid|kama\w*|pagaa?r|tankhwah)\b|सैलरी|कमात|पगार|तनख़?्वाह/i;
 /** "I can never save": whether that is so, why it feels so, and the one thing that changes it. */
 export function cantSaveText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
