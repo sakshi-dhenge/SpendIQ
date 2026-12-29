@@ -149,7 +149,7 @@ function PhoneTop({ onPress, onSkip }: { onPress: () => void; onSkip: () => void
 }
 
 /**
- * On a phone there is no room beside the app, so a page comes before it: what the app is, seen at work, and four things to try. It lies over Home,
+ * On a phone there is no room beside the app, so a page comes before it: what the app is, seen at work, and three things to try. It lies over Home,
  * which is ready underneath, and it is there again after each of them, until they open one of the main pages.
  */
 function First() {

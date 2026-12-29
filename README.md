@@ -8,10 +8,9 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install.
 
-1. **Before you pay.** Open the Swiggy demo. As on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says what is left. Tap “Skip it”, or go on to pay. Nothing is ordered.
-2. **After you pay.** Tap Pay. The bank's message comes, and SpendIQ counts it and says what is left now.
-3. **Ask Chanakya** "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there.
-4. **A virtual wallet for goals.** One tap puts free money aside for a goal. It stays in your bank, and the goal comes closer.
+1. **Smart nudge.** SpendIQ nudges you whenever you open a shopping or food app. Open the Swiggy demo: as on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says what is left. Tap “Skip it”, or order and pay. The bank's message comes, and SpendIQ says what is left now. Nothing is ordered.
+2. **Ask Chanakya** "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there.
+3. **Virtual wallet.** Money you set aside for a goal. It never leaves your bank, but SpendIQ stops counting it as free to spend.
 
 Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 

@@ -2,8 +2,8 @@ import { inEvery } from './every.ts';
 
 /** The live demo's guide, beside the names and sentences it shares with `tour.ts`. English in every language until these are translated. */
 const en = {
-  /** The bank's message, and what SpendIQ makes of it. */
-  after: { name: 'After you pay', text: 'Tap Pay. The bank’s message comes, SpendIQ counts it, and says what’s left now.' },
+  /** From wherever a row has taken the phone. */
+  home: 'Back to Home',
   /** The line that everything else is folded behind. */
   more: 'What else it does',
   /** Heard after the name of a row they have opened. */

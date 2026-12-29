@@ -13,10 +13,10 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
     tour: 'Try it in the phone', language: 'Language', android: 'Android app', code: 'Code on GitHub',
     stops: {
       home: { name: 'Your month, sorted', go: 'See your money', text: 'On your own phone, SpendIQ reads the bank’s texts and emails after a yes, and sorts every payment. There is nothing to type.' },
-      before: { name: 'Before you pay', go: 'See the food budget', text: 'As Swiggy opens, SpendIQ says what’s left for food. Order something, or tap Skip it.' },
+      before: { name: 'Smart nudge', go: 'See the food budget', text: 'SpendIQ nudges you whenever you open a shopping or food app, so you know what’s left before you pay.' },
       ask: { name: 'Ask Chanakya', go: 'Ask Chanakya', text: `Ask by voice or text, in ${LANGS.length}\u00a0languages. Sarvam understands the question, and your phone does the maths.` },
       calendar: { name: 'Where it went', go: 'See every place', text: 'The stronger the colour, the more was spent that day. Tap a day to see its payments.' },
-      goals: { name: 'A virtual wallet for goals', go: 'Find ways to save', text: 'One tap puts free money aside. It stays in the bank, no longer free to spend, and the goal comes closer.' },
+      goals: { name: 'Virtual wallet', go: 'Find ways to save', text: 'Money you set aside for a goal. It never leaves your bank, but SpendIQ stops counting it as free to spend.' },
       month: { name: `${month} as a story`, go: 'Replay the story', text: 'What stood out this month, one page at a time. Tap the right side to go on.' },
       sees: { name: 'What AI sees', go: 'Show the budget details', text: 'The exact words and amounts a question sends to Sarvam. Names, phone numbers and account numbers from your payments stay on the phone.' },
     },

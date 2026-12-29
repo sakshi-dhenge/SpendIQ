@@ -109,8 +109,8 @@ export default function Ask() {
     if (share) talk.compare(q);
     else if (q) talk.ask(q);
     else if (begin && talk.begin(takeOpened(begin))) return;
-    // The person got here by tapping a microphone, so start listening — except on the web before AI is on, so they see what Chanakya does before being asked.
-    else if (live && !type && (Platform.OS !== 'web' || useAI.getState().on)) talk.listen();
+    // In the app they got here by tapping a microphone, so it listens. In a browser the page only opens, and the microphone waits for a tap.
+    else if (live && !type && Platform.OS !== 'web') talk.listen();
   }, [q, share, begin]);
 
   const content = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.72, 1], [0, 1], 'clamp') }));

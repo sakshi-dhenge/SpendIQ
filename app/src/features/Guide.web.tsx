@@ -1,4 +1,4 @@
-import { router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Linking, View } from 'react-native';
 import { create } from 'zustand';
@@ -9,34 +9,33 @@ import { tourCopy, type StopId } from '../i18n/tour.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Panel, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Button, Panel, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { OPENS } from '../ui/reveal.ts';
 import { Row } from '../ui/Row.tsx';
 import { c, PAD } from '../ui/tokens.ts';
 import { Turn, Unfold } from '../ui/Unfold.tsx';
 
-/** The live demo's guide: four things to try, each one tap away in the phone, and the rest behind one line. */
-type Id = StopId | 'after';
+/** The live demo's guide: three things to try, each one tap away in the phone, and the rest behind one line. */
 /** `tab` is one of the four main pages, which are already there. */
-type Stop = { id: Id; icon?: IconName; href: string; tab?: boolean; at: string[] };
+type Stop = { id: StopId; icon?: IconName; href: string; tab?: boolean; at: string[] };
 
 const HERO: Stop[] = [
-  { id: 'before', icon: 'food', href: '/shop', at: ['/shop'] },
-  { id: 'after', icon: 'bell', href: '/shop?show=upi', at: [] },
+  { id: 'before', icon: 'bell', href: '/shop', at: ['/shop'] },
   { id: 'ask', icon: 'mic', href: '/ask?type=1', at: ['/ask', '/chats'] },
   { id: 'goals', icon: 'wallet', href: '/goal', tab: true, at: ['/goal'] },
 ];
+const HOME: Stop = { id: 'home', href: '/', tab: true, at: ['/'] };
 const MORE: Stop[] = [
   { id: 'calendar', href: '/calendar', tab: true, at: ['/calendar'] },
   { id: 'month', href: '/recap', at: ['/recap', '/story'] },
-  { id: 'home', href: '/', tab: true, at: ['/'] },
+  HOME,
   { id: 'sees', href: '/sees', at: ['/sees'] },
 ];
 const ALL = [...HERO, ...MORE];
 
 /** What this visitor has opened. A refresh keeps it, and the next visit starts without it. */
-const useTried = create<{ ids: Id[] }>()(persist((): { ids: Id[] } => ({ ids: [] }), { name: 'spendiq-tried', storage: createJSONStorage(() => sessionStorage) }));
-const tried = (id: Id) => useTried.setState(({ ids }) => (ids.includes(id) ? { ids } : { ids: [...ids, id] }));
+const useTried = create<{ ids: StopId[] }>()(persist((): { ids: StopId[] } => ({ ids: [] }), { name: 'spendiq-tried', storage: createJSONStorage(() => sessionStorage) }));
+const tried = (id: StopId) => useTried.setState(({ ids }) => (ids.includes(id) ? { ids } : { ids: [...ids, id] }));
 
 let turn = 0;
 /** Takes the phone there from wherever it is. A shop starts from its beginning each time, also when it is open already. */
@@ -51,10 +50,10 @@ function show({ id, href, tab }: Stop) {
   if (tab) router.navigate(href as Href); else router.push(href as Href);
 }
 
-function useWords(): (id: Id) => { name: string; text: string } {
+function useWords(): (id: StopId) => { name: string; text: string } {
   const { lang } = useCopy();
   const { stops } = tourCopy[lang](monthName(useNow(), lang));
-  return (id) => (id === 'after' ? heroCopy[lang].after : stops[id]);
+  return (id) => stops[id];
 }
 
 /** In line with the words above the card. */
@@ -67,8 +66,7 @@ export function Guide({ compact }: { compact?: boolean }) {
   const words = useWords();
   const { ids } = useTried();
   const path = usePathname();
-  const upi = useGlobalSearchParams<{ show?: string }>().show === 'upi';
-  const here: Id | undefined = path === '/shop' && upi ? 'after' : ALL.find((x) => x.at.includes(path))?.id;
+  const here = ALL.find((x) => x.at.includes(path))?.id;
   const [on, setOn] = useState(here);
   const [more, setMore] = useState(false);
   useEffect(() => { if (here) { setOn(here); tried(here); } }, [here]);
@@ -96,6 +94,8 @@ export function Guide({ compact }: { compact?: boolean }) {
   return (
     <View style={{ gap: 4 }}>
       <Section label={tourCopy[lang]('').tour}>{HERO.map(row)}</Section>
+      {/* Wherever a row has taken the phone, one tap brings the app's first page back. */}
+      {path === '/' ? null : <View style={{ paddingTop: 8 }}><Button label={say.home} icon="home" onPress={() => show(HOME)} /></View>}
       <View ref={rest}>
         <Tap aria-expanded={more} accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T size="small" w="m">{say.more}</T><Turn open={more} />
@@ -106,8 +106,8 @@ export function Guide({ compact }: { compact?: boolean }) {
   );
 }
 
-/** On a phone the first of them is the page's one button, so the other three are its rows. `leaving` is told which it is. */
-export function GuideRows({ leaving }: { leaving: (id: Id) => void }) {
+/** On a phone the first of them is the page's one button, so the others are its rows. `leaving` is told which it is. */
+export function GuideRows({ leaving }: { leaving: (id: StopId) => void }) {
   const { lang } = useCopy();
   const words = useWords();
   const { ids } = useTried();
