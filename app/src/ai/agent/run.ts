@@ -9,11 +9,14 @@ import { draw, leading, sameMoney, type Drawn, type Look, type Screen } from '..
 import { isLater, stopOf } from '../../core/langs.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits, pastIn, spelled } from '../../core/when.ts';
+import { accountCopy } from '../../i18n/accounts.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { changedCopy } from '../../i18n/changed.ts';
 import { sameAsked } from '../../i18n/asks.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { languageCopy } from '../../i18n/language.ts';
 import { hasWords, loadWords } from '../../i18n/load.ts';
+import { mailCopy } from '../../i18n/mail.ts';
 import { monthlyCopy } from '../../i18n/monthly.ts';
 import { scopeCopy } from '../../i18n/scope.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
@@ -37,6 +40,10 @@ import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
+import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
+import { clauseOf, filled, handlesOf, hasHandles, offered, type Voice } from './clauses.ts';
+import { amountsOf, broken, judge, without, type Proof } from './proof.ts';
+import { meaning } from './switch.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
@@ -57,7 +64,8 @@ import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
-import { lookCard } from './tools/look.ts';
+import { speaksOfEarlier } from './reader.ts';
+import { drawnFor, lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
@@ -89,6 +97,8 @@ const ALL_MS = 14_000;
 const STAND_IN_MS = 75_000;
 /** With less than this left, a second try at the sentence would only make them wait. */
 const REPAIR_MS = 2500;
+/** A wrong amount is worth the wait: whatever was left, a repair gets this long. So the longest answer takes `ALL_MS` and this. */
+const MEND_MS = 8000;
 /** Somebody asked in a language whose words aren't on this phone yet. After this his answer comes with English around it. */
 const WORDS_MS = 1500;
 const KEPT = 600;
@@ -107,7 +117,7 @@ const AT_ONCE = new Set<AskRoute['kind']>(['log', 'plan', 'move', 'quiet', 'shop
 /** Drawable again from its own words: a sum of earlier results and picked payments are not. */
 const classic = (l: Look) => l.as !== 'sum' && l.as !== 'picked' && l.as !== 'repeats' && l.as !== 'odd' && l.as !== 'months' && l.as !== 'forecast';
 
-type Ran = { call: Call; made: Made; said: Result };
+type Ran = { call: Call; made: Made; said: Result; stamp: Stamp };
 /** Two amounts of one result, added: "Swiggy and Zomato together". The phone has checked that sum by finding it. */
 const pairsIn = (text: string): string[] => {
   const amounts = [...new Set((text.match(/₹\s?\d[\d,]*/g) ?? []).map((x) => Number(x.replace(/\D/g, ''))))].filter((n) => n >= 100).slice(0, 12);
@@ -123,6 +133,8 @@ class Round {
   readonly started = Date.now();
   readonly id = newId();
   last?: true;
+  /** Time added for a repair. */
+  more = 0;
   failures = 0;
   /** Why no answer came: the server's own reason, or the time was up. */
   why?: Trouble | 'late';
@@ -161,7 +173,7 @@ class Round {
   /** The language the model is told to answer in. It writes Hindi in English letters by itself. */
   get told(): Lang { return this.typed ? this.ctx.lang : this.lang; }
   get talk() { return this.ctx.talk; }
-  get left() { return (coach.standIn?.() ? STAND_IN_MS : ALL_MS) - (Date.now() - this.started); }
+  get left() { return (coach.standIn?.() ? STAND_IN_MS : ALL_MS) + this.more - (Date.now() - this.started); }
 
   /** Everything he may quote. */
   known(): { known: Set<number>; given: Set<number> } {
@@ -171,8 +183,9 @@ class Round {
     const found = this.ran.filter((r) => !r.made.failed && !web(r)).map((r) => r.said.text);
     const given = numbersOf([...said, ...pages]);
     for (const s of said) for (const n of [...saidPrices(s), ...tokens(digits(s).toLowerCase()).flatMap((w) => numberWord(w) ?? [])]) given.add(n);
-    const own = numbersOf([...found, ...found.flatMap(pairsIn), JSON.stringify(this.brief ?? {}), ...[...this.talk.saw.values()].flat().map((r) => r.text)]);
-    const known = new Set([...given, ...own, ...numbersOf(this.talk.turns.map(t => t.say))]);
+    const own = numbersOf([...found, ...(meaning.on ? [] : found.flatMap(pairsIn)), JSON.stringify(this.brief ?? {}), ...[...this.talk.saw.values()].flat().map((r) => r.text)]);
+    // What he said himself proves nothing. `evidence.ts` looks up again what it was about.
+    const known = new Set([...given, ...own, ...(meaning.on ? this.talk.turns.flatMap((t) => (t.said ?? []).map((f) => f.amount)) : numbersOf(this.talk.turns.map(t => t.say)))]);
     return { known, given };
   }
   /** Their money after what was done for this question, where `l` is what it began with. */
@@ -188,7 +201,7 @@ class Round {
     let text: string;
     try { text = resultOut(made.text, this.l.spends, this.talk.names).slice(0, MOST_RESULT) || 'Nothing.'; } catch { text = 'It is on their screen, and can\'t be told to you.'; }
     const said = { id: call.id, text };
-    this.ran.push({ call, made, said });
+    this.ran.push({ call, made, said, stamp: stampOf(this.now(), this.at) });
     if (made.card) keep(this.talk, made.card);
     if (made.value !== undefined) this.talk.values.set(call.id, made.value);
     if (made.rows) this.talk.rows.set(call.id, made.rows);
@@ -222,9 +235,10 @@ function monthOf(r: Round): Month {
   if (!talk.month || of.some((x, i) => x !== talk.month!.of[i])) talk.month = { of, made: monthFor(l, at, talk.names) };
   return talk.month.made;
 }
-function beforeOf({ talk, l }: Round): Before[] {
+function beforeOf({ talk, l, at }: Round): Before[] {
   return talk.turns.slice(-4).map((t, i, all): Before => {
-    const saw = i >= all.length - 2 ? talk.saw.get(t.id) : undefined;
+    // After anything changed, what was found then may be old, so it has to be looked up again.
+    const saw = i >= all.length - 2 && (!meaning.on || sameStamp(talk.stamps.get(t.id), stampOf(l, at))) ? talk.saw.get(t.id) : undefined;
     const say = resultOut(plainOf(t.say) || t.cards.map((c) => (c.is === 'done' ? c.line : '')).join(' '), l.spends, talk.names).slice(0, 800);
     return { heard: t.heard && mask(t.heard, l.spends, talk.names), say, ...(saw?.length && { saw }) };
   });
@@ -250,6 +264,32 @@ async function inTime<T>(r: Round, ms: number, run: (signal: AbortSignal) => Pro
   }
 }
 
+/** Which of our own wordings an answer is written in. The eight later languages have none yet. */
+function voiceOf(r: Round): Voice | undefined {
+  if (r.typed || r.typedAs === 'hi-IN' || r.typedAs === 'mr-IN') return 'hinglish';
+  return isLater(r.lang) || (r.typedAs && r.typedAs !== 'en-IN') ? undefined : r.lang as Voice;
+}
+/** Each result with the names of its figures, for the model to write in place of an amount. */
+function withHandles(r: Round, steps: Step[]): Step[] {
+  if (!meaning.on || !meaning.handles || !voiceOf(r)) return steps;
+  const handles = handlesOf(proofOf(r).facts, r.at);
+  const open = (line: string) => { try { return resultOut(line, r.l.spends, r.talk.names) === line; } catch { return false; } };
+  return steps.map((s) => ({ ...s, results: s.results.map((x) => { const more = offered(x.text, handles, r.at, open); return more ? { ...x, text: `${more}\n${x.text}` } : x; }) }));
+}
+/** His words with our clauses in them, or what is wrong with a handle or with an amount he wrote by himself. */
+function written(r: Round, final: Final, proof: Proof): { final: Final; bad: string[] } {
+  const voice = voiceOf(r);
+  if (!voice || (!meaning.handles && !hasHandles(final.say))) return { final, bad: [] };
+  const handles = handlesOf(proof.facts, r.at);
+  const { say, missing } = filled(final.say, handles, voice, r.at, r.talk.turns.length);
+  const bad = missing.map((x) => `There is no handle {${x}} here. Use one from the results, or leave it out.`);
+  if (meaning.handles) for (const f of judge(final.say, proof).facts) {
+    const key = [...handles].find(([, x]) => x === f || (x.amount === f.amount && x.is === f.is && x.of === f.of))?.[0];
+    if (key && !proof.given.has(f.amount) && clauseOf(f, voice, r.at)) bad.push(`Write {${key}} instead of ${rupees(f.amount)} and the words around it.`);
+  }
+  return { final: { ...final, say }, bad };
+}
+
 function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
     const { l, at, talk, told: lang } = r;
@@ -259,11 +299,12 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const brief = { ...r.brief, knows: [...r.brief.knows.slice(0, MOST_KNOWN - 1), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
     const request: Request = {
-      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: r.steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),
+      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: withHandles(r, r.steps.slice(-MOST_STEPS)), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),
     };
     const onLead = r.spoken ? (raw: string) => {
       const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
-      if (text && !/(?:person|health|payee)_\d+/i.test(text)) coach.prefetch?.(text, r.lang);
+      // Its voice is only made ready here. Nothing is said before the whole answer was checked, and a wrong amount isn't worth a voice.
+      if (text && !/(?:person|health|payee)_\d+/i.test(text) && !(meaning.on && judge(text, proofOf(r)).bad.length)) coach.prefetch?.(text, r.lang);
     } : undefined;
     return coach.agent(requestFor(request), signal, onLead).catch((e: Failed) => {
       r.why = e.why;
@@ -428,9 +469,17 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
     return { bad: ['Omit private tags unless needed to identify a payment in a current result.'] };
   }
   const told = r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n');
-  const read = check(final, { told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
+  const proof = meaning.on ? proofOf(r) : undefined;
+  const own = proof ? written(r, final, proof) : { final, bad: [] };
+  if (own.bad.length) return { bad: own.bad };
+  const read = check(own.final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
-  return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final) };
+  return { bad: [], turn: { ...turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final), ...(read.said && { said: read.said }) } };
+}
+/** Everything his amounts may be proven with, as it is at this moment. */
+function proofOf(r: Round): ReturnType<typeof evidence> {
+  const month = r.talk.month?.made;
+  return evidence({ l: r.now(), now: r.at, talk: r.talk, ran: r.ran, given: r.known().given, ...(month && { month }) });
 }
 /** The days of whatever was looked at for this question, when all of it lies in one month. */
 function paidOn(r: Round): ReadonlySet<number> | undefined {
@@ -455,10 +504,100 @@ function tightest(r: Round): string | undefined {
 /** His sentence was no good twice. The pictures he chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {
   const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]);
-  if (!chosen.length) return ownTurn(r, true);
+  if (!chosen.length) return withRest(r, final, ownTurn(r, true));
   // Whatever was looked up for the other half is said too, though he drew only one.
   const say = bothSaid(r, [...chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say), ...r.ran.filter((x) => !r.guessed.has(x.call.id)).map((x) => x.made.say)]) ?? '';
-  return turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true);
+  return withRest(r, final, turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true));
+}
+
+/** Without a word between them, so that a short leftover such as "Hello." isn't kept as an answer. */
+const wordsIn = (s: string) => plainOf(s).split(/\s+/).filter(Boolean).length;
+/**
+ * One wrong amount doesn't take a useful answer with it. The phone's own sentence comes first when there is one, with whatever he said
+ * that has no amount. Otherwise his answer stands with the wrong amounts taken out, or put right in our own words.
+ */
+function withRest(r: Round, final: Final, own: Turn): Turn {
+  if (!meaning.on || isScam(r.heard) || !final.say) return own;
+  const proof = proofOf(r);
+  const voice = voiceOf(r);
+  const mended = (f: Parameters<typeof clauseOf>[0]) => { const x = voice && clauseOf(f, voice, r.at, r.talk.turns.length); return x && `${x.charAt(0).toUpperCase()}${x.slice(1)}${stopOf(voice === 'hinglish' ? 'en-IN' : r.lang)}`; };
+  const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id));
+  // A handle that can't be filled leaves with its sentence, and the ones that can are filled first.
+  const full = voice ? filled(final.say, handlesOf(proof.facts, r.at), voice, r.at, r.talk.turns.length).say : final.say;
+  const left = without(full.split('\n').map((line) => line.split(/(?<=[.!?।])\s+/).filter((x) => !/[{}]/.test(x)).join(' ')).join('\n'), proof, `${final.say} ${r.heard} ${r.talk.turns.at(-1)?.heard ?? ''}`, answered ? () => undefined : mended);
+  const rest = answered ? left.split(/(?<=[.!?।])\s+|\n+/).filter((x) => !amountsOf(x).length && !/[:：]\s*$/.test(x)).join(' ') : left;
+  if (wordsIn(rest) < 4) return own;
+  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
+  if (bad.length || !say) return own;
+  return { ...own, say: answered ? `${own.say}\n\n${say}` : amountsOf(say).length ? say : `${say}\n\n${notKnown(r)}`, ...(!answered && { next: [] }) };
+}
+/** What isn't known and what would settle it, without an amount. */
+function notKnown(r: Round, proof?: Pick<Proof, 'unknown'>): string {
+  const asked = r.ran.some((x) => x.call.name === 'status' && ['bank', 'card', 'free'].includes(String((x.call.args as { of?: string } | undefined)?.of)));
+  let line: string = agentCopy[r.lang].sorry;
+  try {
+    const gone = asked ? (proof ?? proofOf(r)).unknown.find((u) => u.is.includes('bank') && !u.of) : undefined;
+    const say = accountCopy[r.lang].said;
+    if (gone) line = `${say.noBalance}${stopOf(r.lang)} ${gone.is.includes('owed') ? `${mailCopy[r.lang].reading}${stopOf(r.lang)}` : say.noBalanceText}`;
+  } catch { /* The ledger itself can't be read, so only the plain sentence is left. */ }
+  return r.typed ? lineInLetters(line, r.lang) : line;
+}
+/** Nothing in a picture may be missing, and its own words may not say what the ledger doesn't. */
+function sound(c: Card, r: Round, proof: Proof): boolean {
+  if (c.is === 'answer') return !broken([c.a.headline, c.a.after, c.a.text, ...(c.a.lines ?? [])].join(' ; '));
+  if (c.is === 'done') return !broken([c.line, c.note].join(' ; '));
+  if (c.is !== 'look') return true;
+  if (!Number.isFinite(leading(c.drawn)) || broken(leadingText(c.drawn, r.lang))) return false;
+  if (c.drawn.as !== 'sum') return true;
+  // The model gives a sum its title, so that is held like anything else he says.
+  const say = `${leadingText(c.drawn, r.lang)} ${c.drawn.title}`;
+  return !judge(say, { ...proof, given: new Set([...proof.given, ...amountsOf(say).map((x) => x.value)]) }, `${say} ${r.heard}`).bad.length;
+}
+/** The last gate, for every way an answer can end. What can't be held against the ledger isn't said. */
+function safe(r: Round, turn: Turn): Turn {
+  if (!meaning.on) return turn;
+  try {
+    const proof = proofOf(r);
+    const stamp = stampOf(r.now(), r.at);
+    const cards = turn.cards.flatMap((c): Card[] => {
+      const from = r.ran.find((x) => x.made.card?.id === c.id);
+      if (from && !sameStamp(from.stamp, stamp) && c.is === 'answer' && !c.a.plan) return [];
+      const drawn = from && !sameStamp(from.stamp, stamp) && c.is === 'look' && c.look.as !== 'sum' ? drawnFor(c.look, r.toolCtx(c.id)) : undefined;
+      const now = drawn && c.is === 'look' ? { ...c, drawn, inside: undefined } : c;
+      return sound(now, r, proof) ? [now] : [];
+    });
+    if (turn.by === 'ai') return broken(turn.say) ? plain(r, turn) : cards.length === turn.cards.length ? { ...turn, cards } : { ...turn, cards };
+    // Our own sentences are made with the figures, so an amount in one is only wrong when it goes against what is known.
+    const held = (say: string) => judge(say, { ...proof, ours: true, given: new Set([...proof.given, ...amountsOf(say).map((x) => x.value)]) }, `${say} ${r.heard}`);
+    if (broken(turn.say) || held(turn.say).bad.length) return plain(r, turn, cards.length === turn.cards.length ? cards : []);
+    const { facts } = held(turn.say);
+    const change = proof.changed.find((x) => x.now && facts.some((f) => f.amount === x.now!.amount && f.is === x.now!.is && f.of === x.now!.of));
+    const copy = change && !speaksOfEarlier(turn.say) && !isLater(r.lang) ? changedCopy[r.lang](change.was.amount, change.now!.amount) : undefined;
+    const say = copy ? `${turn.say}\n\n${r.typed ? lineInLetters(copy, r.lang) : copy}` : turn.say;
+    if (!say && !cards.length && turn.cards.length) return plain(r, turn);
+    return { ...turn, say, cards, ...(facts.length && { said: facts }) };
+  } catch (e) {
+    console.warn('An answer could not be checked', e);
+    return plain(r, turn);
+  }
+}
+function plain(r: Round, turn: Turn, cards: Card[] = []): Turn {
+  const { basis: _, links: __, said: ___, how, next: ____, ...rest } = turn;
+  return { ...rest, say: notKnown(r), by: 'phone', cards, ...(how && { how: { ...how, did: [] } }) };
+}
+/** Cards of this conversation are pictures of a moment. Once anything changed they are drawn again, and what can't be is forgotten. */
+function renewCards(r: Round) {
+  const { talk } = r;
+  const stamp = stampOf(r.now(), r.at);
+  if (!meaning.on || !talk.cards.size || sameStamp([...talk.stamps.values()].at(-1), stamp)) return;
+  for (const [id, c] of talk.cards) {
+    if (c.is === 'look') {
+      const drawn = drawnFor(c.look, r.toolCtx(id));
+      if (drawn) { keep(talk, { ...c, drawn, inside: undefined }); continue; }
+    } else if (c.is !== 'answer' || c.a.plan) continue;
+    talk.cards.delete(id);
+    talk.values.delete(id);
+  }
 }
 
 /** Goes round until there is an answer. Undefined when there is none, for whatever reason. */
@@ -482,7 +621,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
       }
       const { turn, bad } = withAnswer(r, final);
       const told = checkTold(unmask(final.told, r.talk.names), r.heard, r.at, r.l.categories);
-      if (turn || repaired || r.left < REPAIR_MS) {
+      if (turn || repaired || (!meaning.on && r.left < REPAIR_MS)) {
         const whole = turn ?? withoutSay(r, final);
         if (!told.length || whole.cards.some((c) => c.is === 'done')) return whole;
         const id = nextId(r.talk);
@@ -492,6 +631,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
       }
       repaired = true;
       r.last = true;
+      if (meaning.on) { r.more = Math.max(0, MEND_MS - r.left); r.works('look', agentCopy[r.lang].working.think); }
       r.steps.push({ calls: [], results: [{ id: 'answer', text: resultOut(`You answered: "${final.say}". ${bad.join(' ')}`, r.l.spends, r.talk.names).slice(0, MOST_RESULT) }] });
       continue;
     }
@@ -514,12 +654,14 @@ const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should
 const SUMS = /\d\s*%|\bper ?cent\b|\b(?:emi|sip|fd|rd|interest|inflation)s?\b|प्रतिशत|टक्के|ईएमआई|ईएमआय|एसआईपी|एसआयपी|ब्याज|व्याज/i;
 const only = (route: AskRoute): Screen => ({ looks: [{ as: 'route', route }] });
 const ABOUT: Record<string, Screen | undefined> = { goal: only({ kind: 'goal' }), card: only({ kind: 'money', of: 'card' }) };
-function finish(r: Round, turn: Turn, screen?: Screen): Turn {
+function finish(r: Round, given: Turn, screen?: Screen): Turn {
   const { talk } = r;
+  const turn = safe(r, given);
   talk.turns = [...talk.turns, turn].slice(-4);
   talk.typedAs = r.typedAs;
   talk.saw.set(turn.id, r.ran.filter((x) => !x.made.failed).map((x) => ({ id: x.said.id, text: x.said.text.slice(0, KEPT) })).slice(-8));
-  for (const id of talk.saw.keys()) if (!talk.turns.some((t) => t.id === id)) talk.saw.delete(id);
+  talk.stamps.set(turn.id, stampOf(r.now(), r.at));
+  for (const id of talk.saw.keys()) if (!talk.turns.some((t) => t.id === id)) { talk.saw.delete(id); talk.stamps.delete(id); }
   const looks = turn.cards.flatMap((c) => (c.is === 'look' && classic(c.look) ? [c.look] : [])).slice(0, 3);
   // "And last month?" is about what is on the screen now.
   const shown = r.ran.find((x) => x.call.name === 'status' && turn.cards.some((c) => c.id === x.made.card?.id));
@@ -558,6 +700,7 @@ async function readElsewhere(r: Round): Promise<Turn | undefined> {
 
 async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> {
   const r = new Round(said, ctx, on, signal, spoken);
+  renewCards(r);
   if (!hasWords(r.lang)) await inTime(r, WORDS_MS, () => loadWords(r.lang));
   if (signal.aborted) return undefined;
   const { l, at, talk, lang } = r;
@@ -764,7 +907,13 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
 }
 
 /** Answers one question. Undefined only when it was stopped. */
-export const agentFor = (ctx: AgentCtx) => (heard: string, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> => answerTo(heard.trim(), ctx, on, signal, spoken);
+export const agentFor = (ctx: AgentCtx) => (heard: string, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> => answerTo(heard.trim(), ctx, on, signal, spoken).catch((e: unknown) => {
+  if (!meaning.on) throw e;
+  console.warn('The question could not be answered', e);
+  // Whatever broke, they get a sentence, and never half an answer.
+  const lang = replyLang(heard, ctx.lang);
+  return signal.aborted ? undefined : { id: newId(), at: (ctx.now ?? now)().toISOString(), heard: heard.trim(), lang, say: agentCopy[lang].sorry, cards: [], by: 'phone' as const };
+});
 
 /** The one thing worth beginning with now, decided here and never by the model. Undefined when nothing is new. */
 export const noticedNow = (ctx: AgentCtx): Noticed | undefined => noticedIn((ctx.ledger ?? ledgerNow)(), (ctx.now ?? now)(), ctx.lang);

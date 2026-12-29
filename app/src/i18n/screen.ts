@@ -54,9 +54,9 @@ export const aloudCopy = inEvery<{ about: (n: string) => string; rupees: string;
   'hi-IN': { about: (n) => `क़रीब ${n}`, rupees: 'रुपये', percent: 'प्रतिशत' },
   'mr-IN': { about: (n) => `साधारण ${n}`, rupees: 'रुपये', percent: 'टक्के' },
 });
-/** An amount the way people say one aloud: 5,160 is "about five thousand rupees". */
-export function spokenRupees(n: number, lang: Lang): string {
-  const step = n < 10 ? 1 : STEPS.find(([below]) => n < below)![1];
+/** An amount the way people say one aloud: 5,160 is "about five thousand rupees". `exact` for what has to be paid to the rupee. */
+export function spokenRupees(n: number, lang: Lang, exact = false): string {
+  const step = exact || n < 10 ? 1 : STEPS.find(([below]) => n < below)![1];
   const round = Math.round(n / step) * step;
   const say = aloudCopy[lang];
   const words = `${isLater(lang) ? round.toLocaleString('en-IN') : numberWords(round, lang)} ${say.rupees}`;

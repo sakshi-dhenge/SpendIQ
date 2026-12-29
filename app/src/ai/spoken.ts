@@ -1,6 +1,7 @@
 import { isLater } from '../core/langs.ts';
 import type { Lang } from '../core/types.ts';
 import { aloudCopy, spokenRupees } from '../i18n/screen.ts';
+import { hasToBePaid } from './agent/reader.ts';
 import { numerals } from '../services/parse.ts';
 
 const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
@@ -19,7 +20,8 @@ const BENT = /रुपये ?(ची|चा|चे|चं|च्या|ला|
 
 /** A line as it is said aloud, with amounts rounded and every number in words. Undefined when a number is left that has no words here, or that could be somebody's. */
 export function spokenText(text: string, lang: Lang): string | undefined {
-  let said = text.replace(/₹\s?(\d(?:[\d,]*\d)?)(?!\d|\.\d|[kL]\b)/g, (_, n: string) => spokenRupees(Number(n.replaceAll(',', '')), lang))
+  // A bill or a minimum that is heard rounded gets paid short, so where one is spoken of every amount is said to the rupee.
+  let said = text.split(/(?<=[.!?।;])(?=\s)/).map((x) => x.replace(/₹\s?(\d(?:[\d,]*\d)?)(?!\d|\.\d|[kL]\b)/g, (_, n: string) => spokenRupees(Number(n.replaceAll(',', '')), lang, hasToBePaid(x)))).join('')
     .replace(/(?<![\p{L}\d.:,])(\d{1,2})\s?%/gu, (_, n: string) => `${inWords(Number(n), lang)} ${aloudCopy[lang].percent}`)
     .replace(/(?<![\p{L}\p{M}\d.:,])\d{1,2}(?![\p{L}\d:]|[.,]\d)/gu, (n) => inWords(Number(n), lang))
     .replace(TWICE, '$1 ');
