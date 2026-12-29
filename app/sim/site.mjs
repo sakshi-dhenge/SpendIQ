@@ -6,10 +6,17 @@ const { BASE, CHROME, OUT } = process.env;
 if (new URL(BASE).hostname !== 'localhost') throw Error('Use a local build with no coach server');
 const browser = await chromium.launch({ executablePath: CHROME });
 
+const gallery = ['home', 'shop', 'save', 'half', 'plan', 'story', 'calendar', 'dark'];
+const site = ['shop', 'upi', 'ask', 'goal', 'story', 'calendar'];
+const originals = new Map();
+
 // Keep the original 2× pixels. The illustrated story needs more compression than text.
 async function webp(page, name) {
   const png = await page.screenshot();
-  const data = await page.evaluate(async (src) => {
+  const source = 'data:image/png;base64,' + png.toString('base64');
+  if (gallery.includes(name)) originals.set(name, source);
+  if (gallery.includes(name) && !site.includes(name)) return;
+  const data = await page.evaluate(async ({src, collage}) => {
     const img = new Image();
     img.src = src;
     await img.decode();
@@ -19,10 +26,10 @@ async function webp(page, name) {
     canvas.getContext('2d').drawImage(img, 0, 0);
     for (let quality = 90; quality >= 30; quality -= 5) {
       const url = canvas.toDataURL('image/webp', quality / 100);
-      if (url.length < 80000) return url.split(',')[1];
+      if (collage || url.length < 80000) return url.split(',')[1];
     }
     throw Error('Image exceeds 60 KB');
-  }, 'data:image/png;base64,' + png.toString('base64'));
+  }, { src: source, collage: name === 'look' });
   const file = Buffer.from(data, 'base64');
   console.log(name, file.length);
   writeFileSync(OUT + '/' + name + '.webp', file);
@@ -31,14 +38,41 @@ async function webp(page, name) {
 async function screen(name, route, expected) {
   const p = await browser.newPage({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
-    colorScheme: 'light', reducedMotion: 'reduce',
+    colorScheme: name === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce',
   });
   await p.route('**/*', (r) => r.request().url().startsWith(BASE + '/') ? r.continue() : r.abort());
+  if (route === '/') {
+    await p.addInitScript(() => {
+      localStorage.setItem('spendiq-person', JSON.stringify({ state: { id: 'sample', met: true }, version: 0 }));
+    });
+  }
   await p.goto(BASE + route);
   await p.getByText(expected).first().waitFor({ timeout: 12000 });
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(1200); // Let the chart and the selected story page settle.
   await webp(p, name);
+  if (name === 'shop') {
+    await p.getByText('View cart').click();
+    await p.waitForTimeout(550); // The shop ignores a second tap for 450 ms.
+    await p.getByText(/Pay\s+₹500/).first().click();
+    await p.getByText(/Paying\s+Swiggy/).waitFor();
+    await p.getByLabel(/SpendIQ.*₹840.*Before you pay/i).waitFor();
+    await webp(p, 'upi');
+  }
+  await p.close();
+}
+
+// Use the full-resolution captures to keep the README clear even on a wide screen.
+async function overview() {
+  const p = await browser.newPage({ viewport: { width: 2204, height: 2258 } });
+  await p.setContent(`
+    <style>
+      body { margin:64px; background:#eef1f6; display:grid; grid-template-columns:repeat(4,480px); gap:52px; }
+      img { width:480px; height:1039px; border-radius:44px; box-shadow:0 14px 44px #28345029; }
+    </style>
+    ${gallery.map((name) => `<img src="${originals.get(name)}" alt="${name}">`).join('')}`);
+  await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+  await webp(p, 'look');
   await p.close();
 }
 
@@ -65,13 +99,13 @@ async function share() {
         h1 { font:78px/1.03 Figtree_600SemiBold; letter-spacing:-4px; margin:60px 0 32px; }
         img { position:absolute; right:72px; top:48px; width:390px; border:12px solid #101211; border-radius:56px; box-shadow:0 32px 72px #181c3840; }
       </style>
-      <main><header>SpendIQ</header><h1>Your budget speaks up before you pay.</h1>
+      <main><header>SpendIQ</header><h1>Your budget<br>speaks up<br>before you pay.</h1>
       Try the Swiggy demo.<br>Ask Chanakya in 11 languages.</main>
       <img src="${shop}" alt="">`;
     return document.images[0].decode();
   }, { sky: asset(OUT + '/evening'), shop: asset(OUT + '/shop') });
   await p.evaluate(() => document.fonts.ready);
-  await p.screenshot({ path: OUT + '/share.jpg', quality: 87 });
+  await p.screenshot({ path: OUT + '/share.jpg', quality: 80 });
   await p.close();
 }
 
@@ -79,13 +113,24 @@ try {
   await sky('evening');
   await sky('night');
   await Promise.all([
-    screen('shop', '/shop', /View\s+cart/),
-    screen('goal', '/goal', /₹6,050 in your virtual\s+wallet/),
-    screen('calendar', '/calendar', /Where\s+it\s+went/),
-    screen('story', '/recap?look=story&page=5', /6 orders/),
+    screen('home', '/', 'Free to save'),
+    screen('dark', '/', 'Free to save'),
+    screen('goal', '/goal', '₹9,250 saved so far'),
+    screen('calendar', '/calendar', 'Where it went'),
   ]);
+  const ask = (name, question, expected) => screen(name, '/ask?q=' + encodeURIComponent(question), expected);
+  await Promise.all([
+    screen('story', '/recap?look=story&page=5', '6 orders'),
+    ask('save', 'How can I save more?', 'One fewer food order'),
+    ask('half', 'What if I order half as much?', 'Do this in January'),
+    ask('plan', '31 ko dosto ke saath dinner, 1200', 'Make these changes'),
+  ]);
+  await Promise.all([
+    screen('shop', '/shop', '₹840 left for food'),
+    ask('ask', 'Swiggy vs Zomato', 'From 10 payments'),
+  ]);
+  await overview();
   await share();
-  await screen('ask', '/ask?q=Where%20did%20my%20money%20go%3F', /From\s+50\s+payments/);
 } finally {
   await browser.close();
 }

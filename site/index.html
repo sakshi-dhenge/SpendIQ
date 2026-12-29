@@ -114,7 +114,7 @@
     <div class="hero">
       <div>
         <h1>Your budget <span>speaks up</span> before you pay.</h1>
-        <p class="lead">SpendIQ is an Android app that reads bank messages and shows what’s left in your budget as you go to pay.</p>
+        <p class="lead">SpendIQ is an Android app that reads bank messages and shows what’s left as you open a shop or go to pay.</p>
         <a class="button" href="https://spendiq.spendiq-server.workers.dev/">Try it in your browser</a>
       </div>
       <figure class="phone">
@@ -128,12 +128,15 @@
   <section class="tour" id="month" aria-labelledby="tour-title">
     <h2 id="tour-title">Your month in SpendIQ</h2>
     <p class="people">Choose one of four fictional people in the <a href="https://spendiq.spendiq-server.workers.dev/">demo</a>. The shop isn’t connected to Swiggy and never places an order.</p>
-    <input id="ask" type="radio" name="screen" checked>
-    <label for="ask"><strong>Ask Chanakya where it went</strong><span>Speak or type in any of 11 languages, including English, Hindi and Marathi. Ask “Where did my money go?” and tap Food to see each payment.</span></label>
-    <img src="img/ask.webp" width="780" height="1688" alt="Chanakya breaks down ₹14,260 across 50 payments. Food took the largest share at 36%." loading="lazy">
+    <input id="upi" type="radio" name="screen" checked>
+    <label for="upi"><strong>See what’s left before you pay</strong><span>The alert shows ₹840 left for food as Swiggy opens and again before you pay by UPI. SpendIQ reads the bank’s message, never your cart.</span></label>
+    <img src="img/upi.webp" width="780" height="1688" alt="A ₹500 UPI payment to Swiggy awaits confirmation. The alert still shows ₹840 left for food." loading="lazy">
+    <input id="ask" type="radio" name="screen">
+    <label for="ask"><strong>Ask Chanakya which cost more</strong><span>Say “Swiggy vs Zomato” and he compares both using your payments. Speak or type in English or ten Indian languages.</span></label>
+    <img src="img/ask.webp" width="780" height="1688" alt="Chanakya compares ₹1,831 on Swiggy with ₹900 on Zomato, a difference of ₹931." loading="lazy">
     <input id="goal" type="radio" name="screen">
-    <label for="goal"><strong>Set money aside for Goa</strong><span>The ₹6,050 in your virtual wallet stays in the bank. SpendIQ leaves it out of what’s free to save.</span></label>
-    <img src="img/goal.webp" width="780" height="1688" alt="Of the ₹22,500 Goa goal, ₹3,200 is already paid and ₹6,050 is in the virtual wallet." loading="lazy">
+    <label for="goal"><strong>See how far you are from Goa</strong><span>With ₹13,250 to go, see how much to set aside each payday. Your virtual wallet keeps that money in the bank but leaves it out of what’s free to save.</span></label>
+    <img src="img/goal.webp" width="780" height="1688" alt="The Goa trip has ₹9,250 saved and ₹13,250 to go by 26 February. The plan sets aside ₹6,630 each payday." loading="lazy">
     <input id="calendar" type="radio" name="screen">
     <label for="calendar"><strong>Find the days that cost more</strong><span>A bigger circle means you spent more. Tap a date to see why.</span></label>
     <img src="img/calendar.webp" width="780" height="1688" alt="December’s calendar shows ₹14,260 spent and ₹2,250 skipped, with larger circles on costlier days." loading="lazy">

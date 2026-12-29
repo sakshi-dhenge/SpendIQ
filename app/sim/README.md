@@ -114,5 +114,6 @@ To add a case, add a line to a person in `more.ts`. A new bank or wording goes i
 
 From the repository root, run `sh app/sim/site.sh /path/to/vm-try.sh` with the shared VM runner.
 It exports this checkout without a coach server, opens the invented sample month in Chromium and writes
-the 2× screens, both painted skies and the social preview to `site/img/`. The README uses the same files.
+the 2× screens, both painted skies and the social preview to `site/img/`. It also builds the eight-screen
+README picture at `docs/look.webp` from the original captures.
 Check the sample amounts in the captions and alt text when the month changes.

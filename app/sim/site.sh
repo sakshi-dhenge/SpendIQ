@@ -8,4 +8,8 @@ out=$(mktemp -d "${TMPDIR:-/tmp}/spendiq-site.XXXXXX")
 unset BASE URL
 sh "$runner" build
 SEND="$(echo app/assets/sky/*.webp)" sh "$runner" shot app/sim/site.mjs "$out"
-cp "$out"/*.webp "$out/share.jpg" site/img/
+cp "$out/look.webp" docs/look.webp
+for picture in evening night shop upi ask goal calendar story; do
+  cp "$out/$picture.webp" site/img/
+done
+cp "$out/share.jpg" site/img/
