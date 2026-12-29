@@ -42,6 +42,7 @@ import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type 
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
+import { RENT_HIGH } from './extra.ts';
 import { clauseOf, plainer, type Voice } from './clauses.ts';
 import { amountsOf, broken, follows, judge, without, type Proof, type Wrong } from './proof.ts';
 import { meaning } from './switch.ts';
@@ -767,6 +768,8 @@ function stopped(r: Round): undefined {
 /** "How much more do I need?" after the goal is about the goal, and so is what comes after it. */
 /** They ask whether to buy it, and not where or for how little. */
 const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should|may|shall) (?:i|we) (?:please |just |also |really )?(?:buy|order|get|have|eat|afford|book|take)\b|\b(?:mangwa|manga|kharid|khareed|order kar|le|kha) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:मँगवा|मंगवा|खरीद|ख़रीद|ऑर्डर कर|ले|खा) ?(?:लूँ|लूं|सकत[ाेी])|(?:मागवू|घेऊ|विकत घेऊ|खाऊ|जेवू)(?: का| शकत[ोे])/iu;
+/** Nothing a shop has: "should I get a credit card?" needs no price. */
+const NO_THING = /\b(?:(?:credit|debit) cards?|cards?|loans?|emis?|insurance|polic(?:y|ies)|stocks?|shares?|funds?|crypto|bitcoin|gold|job|married|marriage|divorce\w*|advice|help|rich)\b|क्रेडिट कार्ड|लोन|कर्ज|बीमा|विमा|शेयर|शेअर/i;
 const SUMS = /\d\s*%|\bper ?cent\b|\b(?:emi|sip|fd|rd|interest|inflation)s?\b|प्रतिशत|टक्के|ईएमआई|ईएमआय|एसआईपी|एसआयपी|ब्याज|व्याज/i;
 const only = (route: AskRoute): Screen => ({ looks: [{ as: 'route', route }] });
 const ABOUT: Record<string, Screen | undefined> = { goal: only({ kind: 'goal' }), card: only({ kind: 'money', of: 'card' }) };
@@ -845,7 +848,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
   const fact = factIn(heard, at);
-  const personal = fact === 'payday' || fact === 'rent' ? factRead(heard, l, at, lang) : undefined;
+  const personal = fact === 'payday' || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
   const words = r.goals || personal ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
@@ -990,7 +993,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // "Should I buy shoes?" needs only the price, and "can I order pizza?" what is left for it. A model asked first made both of them vague.
   const outing = EATS_OUT.test(heard) && MAY_BUY.test(heard) && l.categories.some((c) => c.id === 'food');
   const route = outing ? { kind: 'category_left' as const, categoryId: 'food' } : screen.looks.length === 1 && screen.looks[0].as === 'route' ? screen.looks[0].route : undefined;
-  const wants = !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && (outing || MAY_BUY.test(words));
+  const wants = !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && (outing || (MAY_BUY.test(words) && !NO_THING.test(words)));
   const thing = wants && route.kind !== 'category_left' ? (route.kind === 'price' ? route : askedFor({ kind: 'unknown' }, words, undefined, at, l.categories)) : undefined;
   if (wants && (thing?.kind === 'price' || route.kind === 'category_left')) {
     const one = only(thing?.kind === 'price' ? thing : route);

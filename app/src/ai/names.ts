@@ -145,7 +145,7 @@ const saidKey = (real: string) => `said:${plain(spelled(real)) || real}`;
 /** A name on its own, taken from something they said earlier. With no sentence around it, only a shop we recognise is named. */
 export function maskName(name: string, spends: Spend[], names: Names): string {
   const masked = maskWords(name, spends, names, false);
-  return masked !== name || isTag(name) || everyone(spends).shown.has(plain(spelled(name))) || brandIn(name) ? masked : tagOf(names, 'payee', saidKey(name), name);
+  return masked !== name || isTag(name) || everyone(spends).shown.has(plain(spelled(name))) || brandIn(name) || isThing(name) ? masked : tagOf(names, 'payee', saidKey(name), name);
 }
 
 /** An email address or a UPI ID, written or read aloud. */

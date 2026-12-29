@@ -23,7 +23,7 @@ type Told = { text: string; facts: Fact[] };
 const sum = (all: number[]) => Math.round(all.reduce((n, x) => n + x, 0));
 const monthSoFar = ({ l, now }: ToolCtx) => (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
 
-export const UNNOTICED = /\b(?:something|anything|one thing|what)\b.{0,40}\b(?:don['’]?t (?:know|notice|see)|didn['’]?t (?:know|notice)|not (?:notice|know|aware)\w*|surpris\w*|interesting|unusual pattern|hidden)\b|\bsurprise me\b|\b(?:any|some|interesting) (?:insights?|patterns?)\b|\bkuch (?:naya|interesting|aisa)\b.*\b(?:bata|nahi)\w*|कुछ (?:नया|ऐसा).*(?:बता|नहीं)|काहीतरी (?:नवीन|वेगळं)/i;
+export const UNNOTICED = /\b(?:something|anything|one thing|what)\b.{0,40}\b(?:don['’]?t (?:know|notice|see)|didn['’]?t (?:know|notice)|not (?:notice|know|aware)\w*|surpris\w*|interesting|unusual pattern|hidden)\b|\bsurprise me\b|\bleak\w*|\b(?:any|some|interesting) (?:insights?|patterns?)\b|\bkuch (?:naya|interesting|aisa)\b.*\b(?:bata|nahi)\w*|कुछ (?:नया|ऐसा).*(?:बता|नहीं)|काहीतरी (?:नवीन|वेगळं)/i;
 /** What adds up unseen: small payments, the hour they come at, the weekends, and what the largest habit is beside their goal. */
 export function unnoticedText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
@@ -79,6 +79,20 @@ export function whenText(ctx: ToolCtx): Told | undefined {
   };
 }
 
+/** Who they are with money, out of when, where and how often they pay. */
+export function personText(ctx: ToolCtx): Told | undefined {
+  const [when, unseen] = [whenText(ctx), unnoticedText(ctx)];
+  const good = signsOf(ctx).find((x) => x.good);
+  if (!when) return undefined;
+  return {
+    text: joined([
+      'They want to know what kind of spender they are. Give it a short, kind and true name from what is below, such as "the evening orderer", then two or three sentences that show why, with two of these figures. End with the one thing that this person does well.',
+      when.text.replace(/^Say first: /, 'When: '), unseen?.text, good && `What they do well: ${good.text}.`,
+    ]),
+    facts: [...when.facts, ...(unseen?.facts ?? [])],
+  };
+}
+
 export const MY_MONTH = /\b(?:explain|summar\w*|sum up|story|recap|overview|describe)\b.*\b(?:my )?(?:month|spending|money|finances)\b|\b(?:month|spending|money)\b.*\b(?:summary|recap|story|overview|like i['’]?m (?:five|5)|in simple words?)\b|(?:महीने|महिन्या)\S* (?:का|चा|की|ची) (?:हाल|सार|गोष्ट|कहानी)/i;
 /** What came, what went, what is there and what is still due, in the order a story has. */
 export function monthText(ctx: ToolCtx): Told | undefined {
@@ -106,7 +120,7 @@ export function monthText(ctx: ToolCtx): Told | undefined {
 
 export const GETS_BETTER = /\b(?:better|good|smarter|wiser|responsible|disciplined)\b.{0,20}\b(?:with|at|about) (?:my )?(?:money|finances?|spending|saving)\b|\b(?:manage|handle) (?:my )?(?:money|finances) (?:better|well|properly)\b|\bimprove (?:my )?(?:finances?|financial \w+|money \w+)\b|\bspend smarter\b|\bpais[ae] (?:\w+ )?(?:sambhal|manage kar)\w*|पैसे? (?:कैसे )?(?:संभाल|सँभाल|मैनेज)|पैसे कसे सांभाळ/i;
 /** Three things for them in the order that matters, each from their own month. */
-export function betterText(ctx: ToolCtx): Told {
+export function betterText(ctx: ToolCtx, asMe = false): Told {
   const { l, now } = ctx;
   const weak = signsOf(ctx).filter((x) => !x.good && x.step)[0];
   const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
@@ -116,7 +130,7 @@ export function betterText(ctx: ToolCtx): Told {
     top && `loosen one habit, the one that keeps the most. ${top.text}`,
     g && g.checked === 'now' && g.left > 0 ? `on payday, move ${rupees(g.monthly)} for ${l.goal.name} before spending anything. What is moved first isn't missed` : 'on payday, move a fixed sum away before spending anything. What is moved first isn\'t missed',
   ].filter((x) => !!x);
-  return { text: joined(['They want to get better with money. Give these as short rows, in this order, each one a thing to do with its figure. Then ask which one they want to begin with:', ...lines.map((x, i) => `${i + 1}. ${x}.`)]), facts: [] };
+  return { text: joined([asMe ? 'They ask what you would do in their place. Say it as "I would", the first one in a sentence with its reason, then the others as short rows, each with its figure:' : 'They want to get better with money. Give these as short rows, in this order, each one a thing to do with its figure. Then ask which one they want to begin with:', ...lines.map((x, i) => `${i + 1}. ${x}.`)]), facts: [] };
 }
 
 const CANT_SAVE = /\b(?:why )?(?:can['’]?t|cannot|am i not able to|am i unable to|never|don['’]?t) (?:i )?(?:ever |seem to )?save\b|\bnot able to save\b|\b(?:saving|savings|bachat) (?:hi )?nah?i\w* (?:ho|kar)\w*|\bnah?i\w* bacha (?:paa?t|sak)\w*|\bpais[ae] nah?i\w* bach\w*|नहीं (?:बचा|बच) (?:पात|सकत)|(?:बचत|सेविंग) नहीं हो|(?:बचत|सेव्हिंग) होत नाही|वाचव(?:ता|ू) (?:येत नाही|शकत नाही)/i;

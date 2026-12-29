@@ -39,6 +39,8 @@ export function pick(heard: string, today: string, month: MonthNow = {}, refs: r
   const found = ideasIn(heard);
   // "What if I fail?" is about them, and no payment that went wrong.
   if (THEY_FAIL.test(heard)) found.delete('failed');
+  // "Save tax" isn't about putting money by.
+  if (found.has('tax')) found.delete('habit');
   if (month.short) found.set('~short', 0);
   const none: Picked = { refs: [], old: [] };
   if (!found.size || isOwn(heard, found)) return none;
