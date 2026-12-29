@@ -28,7 +28,7 @@ export type Proof = {
 const FITS: Partial<Record<Is, Is[]>> = {
   bank: ['bank'], overdrawn: ['overdrawn', 'short'],
   free: ['free', 'left', 'stays', 'keeps'], stays: ['stays', 'free', 'left', 'keeps', 'bank', 'saved'], short: ['short', 'over', 'overdrawn', 'to_go', 'diff'],
-  left: ['left', 'free', 'stays', 'to_go', 'bank', 'saved', 'need'], over: ['over', 'short', 'overdrawn', 'diff'],
+  left: ['left', 'free', 'stays', 'to_go', 'need'], over: ['over', 'short', 'overdrawn', 'diff'],
   spent: ['spent', 'usual', 'each', 'bill', 'owed', 'diff', 'heading', 'interest', 'saved', 'monthly', 'need'], limit: ['limit'], usual: ['usual', 'each', 'heading'],
   bill: ['bill', 'owed', 'spent', 'usual', 'monthly', 'each', 'interest'], owed: ['owed', 'bill', 'spent', 'interest', 'diff'], minimum: ['minimum'], pay: ['pay'],
   each: ['each', 'usual', 'spent', 'monthly', 'bill', 'keeps', 'diff'], suggested: ['suggested', 'each', 'spent', 'usual', 'bill', 'keeps', 'free', 'diff', 'to_go', 'saved', 'monthly'],
@@ -53,6 +53,17 @@ const isOf = (subjects: string[], f: Fact) => !subjects.length || !f.of || subje
 /** What was said is the very kind of figure, and not one that a word also fits. */
 const same = (c: Claim, f: Fact) => c.is.some((is) => familyOf(is) === familyOf(f.is));
 
+const WHOLE_OF: Partial<Record<Is, Is[]>> = { target: ['saved', 'to_go', 'spent'], limit: ['spent', 'left'], pay: ['stays', 'usual', 'bill', 'spent'], bank: ['free', 'owed', 'bill'], owed: ['bill', 'minimum'], bill: ['minimum'], usual: ['spent', 'usual'] };
+/** "₹17,869 of the ₹19,600 you planned": the two are a part and its whole. */
+const partOf = (c: Claim, f: Fact, p: Proof) => p.facts.some((x) => x.amount === c.pair!.value && (!x.of || !f.of || x.of === f.of || x.of === ALL) && (c.pair!.whole ? WHOLE_OF[f.is]?.includes(x.is) : WHOLE_OF[x.is]?.includes(f.is)));
+/** Without a word for it, an amount is still understood in a row under a line that says it, as a part of its whole, or right beside whose it is. */
+function plainly(c: Claim, f: Fact, p: Proof): boolean {
+  if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
+  if (c.pair) return partOf(c, f, p);
+  if (STANDING.has(f.is) || c.has) return false;
+  return /^(?:at|kind|small|skipped) /.test(f.of ?? '') || (!!f.of && f.of !== ALL && subjectsOf(c).some((s) => inside(f.of!, s))) || ['each', 'diff', 'heading', 'interest', 'keeps', 'monthly', 'suggested'].includes(f.is);
+}
+
 /** What is really so for what they claim, where that is known. */
 function truthFor(c: Claim, p: Proof): Fact[] {
   const goals = new Set(p.facts.flatMap((f) => (f.is === 'target' && f.of ? [f.of] : [])));
@@ -65,11 +76,14 @@ const unknownFor = (c: Claim, p: Proof) => p.unknown.find((u) => c.is.length > 0
 const dont = (u: Unknown) => `What they have there isn't known, because ${u.why}. Say so without an amount, and that ${u.settles} settles it.`;
 
 export type Wrong = { said: Said; sentence: string; why: string; /** The one figure it should have been. */ truth?: Fact };
-export type Judged = { bad: Wrong[]; /** What the amounts in it are. */ facts: Fact[] };
+/** An amount that is there, in a sentence that doesn't say what it is in words we can read. Our own sentence for it takes the place. */
+export type Vague = { sentence: string; said: Said; fact: Fact };
+export type Judged = { bad: Wrong[]; /** What the amounts in it are. */ facts: Fact[]; vague: Vague[] };
 /** `whole` is everything that says which month is meant: the answer and the question. */
 export function judge(say: string, p: Proof, whole = say): Judged {
   const facts: Fact[] = [];
   const bad: Wrong[] = [];
+  const vague: Vague[] = [];
   for (const c of claimsIn(say, p.names, p.now)) {
     // A number with no sign for rupees and no word for money beside it is a phone number, a year or a model.
     if (c.said.value === 0 || (!c.said.money && !c.is.length) || (p.ours && (c.supposed || !c.is.every((is) => STANDING.has(is))))) continue;
@@ -77,7 +91,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const n = rupees(c.said.value);
     const mine = p.facts.filter((f) => near(c.said, f));
     // A debt with no word for it is heard as money, whatever else the sentence says.
-    const right = mine.filter((f) => fits(c, f) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
+    const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
     if (c.denied) {
       const so = right.find((f) => same(c, f));
       if (so) wrong(`${told(so)}, and you said that it isn't so.`);
@@ -95,7 +109,11 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const next = monthKey(p.now, -1);
       if (dated && c.month && c.month !== next && !these.some((f) => f.month === c.month)) { const so = truthFor(c, p); wrong(`${told(these[0])}, not in ${c.month}.${so.length ? ` For that month: ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       if (dated && !c.month && !these.some((f) => f.month === monthKey(p.now) || speaksOf(whole, f.month!, p.now))) { wrong(`${told(these[0])}. Say which month that is.`); continue; }
-      facts.push(these.find((f) => c.is.includes(f.is)) ?? these[0]);
+      const elsewhere = subjectsOf(c).length > 0 && !own.length && !c.single && right.every((f) => f.of && !/^(?:at|kind|small|skipped) /.test(f.of));
+      if (elsewhere && c.is.length) { wrong(`${told(right[0])}, and nothing of what you named.`); continue; }
+      const fact = these.find((f) => c.is.includes(f.is)) ?? these[0];
+      facts.push(fact);
+      if (!p.ours && !c.is.length && !c.supposed && !c.earlier && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p)) && !elsewhere)) vague.push({ sentence: c.sentence, said: c.said, fact });
       continue;
     }
     const unknown = unknownFor(c, p);
@@ -116,7 +134,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     if (old) { const change = p.changed.find((x) => keyOf(x.was) === keyOf(old)); wrong(`${n} was said earlier and no longer holds${change?.now ? `. Now ${told(change.now)}` : then}.`); continue; }
     wrong(`No result says what ${n} is${then}. Leave it out, or say that you don't know it.`);
   }
-  return { bad, facts };
+  return { bad, facts, vague };
 }
 
 /** What was told before and is another figure now has to be put right in the same answer, or they are left with two. */

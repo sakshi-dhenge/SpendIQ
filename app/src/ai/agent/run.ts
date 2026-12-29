@@ -41,7 +41,7 @@ import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type 
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
-import { clauseOf, filled, handlesOf, hasHandles, offered, type Voice } from './clauses.ts';
+import { clauseOf, plainer, filled, handlesOf, hasHandles, offered, type Voice } from './clauses.ts';
 import { amountsOf, broken, judge, without, type Proof } from './proof.ts';
 import { meaning } from './switch.ts';
 import { numbersOf } from './numbers.ts';
@@ -65,7 +65,7 @@ import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDyi
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
 import { speaksOfEarlier } from './reader.ts';
-import { told } from './meaning.ts';
+import { told as factSaid } from './meaning.ts';
 import { drawnFor, lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
@@ -297,7 +297,7 @@ function written(r: Round, final: Final, proof: Proof): { final: Final; bad: str
 function changedSince(r: Round): string[] {
   if (!meaning.on || !r.talk.turns.length || isScam(r.heard)) return [];
   return proofOf(r).changed.slice(0, 2).flatMap(({ was, now, why }) => {
-    const line = `Earlier you said ${rupees(was.amount)}. ${now ? `Now ${told(now)}` : 'It is not known any more'}.${why ? ` Why: ${why}.` : ''} If you mention it, say that it changed.`;
+    const line = `Earlier you said ${rupees(was.amount)}. ${now ? `Now ${factSaid(now)}` : 'It is not known any more'}.${why ? ` Why: ${why}.` : ''} If you mention it, say that it changed.`;
     try { return line.length <= KNOWS_LONG ? [resultOut(line, r.l.spends, r.talk.names)] : []; } catch { return []; }
   });
 }
@@ -317,7 +317,7 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const onLead = r.spoken ? (raw: string) => {
       const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
       // Its voice is only made ready here. Nothing is said before the whole answer was checked, and a wrong amount isn't worth a voice.
-      if (text && !/(?:person|health|payee)_\d+/i.test(text) && !(meaning.on && judge(text, proofOf(r)).bad.length)) coach.prefetch?.(text, r.lang);
+      if (text && !/(?:person|health|payee)_\d+/i.test(text) && !(meaning.on && !holds(text, proofOf(r)))) coach.prefetch?.(text, r.lang);
     } : undefined;
     return coach.agent(requestFor(request), signal, onLead).catch((e: Failed) => {
       r.why = e.why;
@@ -487,10 +487,18 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   for (const { call } of proof?.bare ?? []) console.warn(`No meaning for an amount from ${call.name} ${(call.args as { of?: string; what?: string } | undefined)?.of ?? (call.args as { what?: string } | undefined)?.what ?? ''}`);
   const own = proof ? written(r, final, proof) : { final, bad: [] };
   if (own.bad.length) return { bad: own.bad };
+  const voice = proof && voiceOf(r);
+  if (proof && voice && !judge(own.final.say, proof, `${own.final.say} ${r.heard}`).bad.length) {
+    const { say, left } = plainer(own.final.say, proof, `${own.final.say} ${r.heard}`, voice, talk.turns.length);
+    if (left.length) return { bad: left.map((x) => `Say in plain words what ${x.said.text} is: ${factSaid(x.fact)}.`) };
+    own.final = { ...own.final, say };
+  }
   const read = check(own.final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
   return { bad: [], turn: { ...turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final), ...(read.said && { said: read.said }) } };
 }
+/** Nothing in it is wrong, and nothing would be said again in our words. */
+const holds = (say: string, proof: Proof) => { const { bad, vague } = judge(say, proof); return !bad.length && !vague.length; };
 /** Everything his amounts may be proven with, as it is at this moment. */
 function proofOf(r: Round): ReturnType<typeof evidence> {
   const month = r.talk.month?.made;
@@ -541,8 +549,9 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
   const full = voice ? filled(final.say, handlesOf(proof.facts, r.at), voice, r.at, r.talk.turns.length).say : final.say;
   const left = without(full.split('\n').map((line) => line.split(/(?<=[.!?।])\s+/).filter((x) => !/[{}]/.test(x)).join(' ')).join('\n'), proof, `${final.say} ${r.heard} ${r.talk.turns.at(-1)?.heard ?? ''}`, answered ? () => undefined : mended);
   const rest = answered ? left.split(/(?<=[.!?।])\s+|\n+/).filter((x) => !amountsOf(x).length && !/[:：]\s*$/.test(x)).join(' ') : left;
-  if (wordsIn(rest) < 4) return own;
-  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
+  const clear = voice ? plainer(rest, proof, `${final.say} ${r.heard}`, voice, r.talk.turns.length) : { say: rest, left: [] };
+  if (clear.left.length || wordsIn(clear.say) < 4) return own;
+  const { say, bad } = check({ ...final, say: clear.say, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
   if (bad.length || !say) return own;
   return { ...own, say: answered ? `${own.say}\n\n${say}` : amountsOf(say).length ? say : `${say}\n\n${notKnown(r)}`, ...(!answered && { next: [] }) };
 }

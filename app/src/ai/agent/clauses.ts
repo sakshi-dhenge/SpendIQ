@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import type { First } from '../../core/langs.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { ALL, familyOf, type Fact } from './meaning.ts';
-import { amountsOf } from './proof.ts';
+import { amountsOf, judge, type Proof, type Vague } from './proof.ts';
 import { monthKey, type Is } from './reader.ts';
 
 /**
@@ -102,6 +102,32 @@ export function filled(say: string, handles: Map<string, Fact>, voice: Voice, no
     return /(?:^|[.!?।]\**\s+|\n(?:- )?)\**$/.test(say.slice(0, at)) ? clause.charAt(0).toUpperCase() + clause.slice(1) : clause;
   });
   return { say: whole, missing, used };
+}
+/**
+ * Sentences whose words for an amount can't be read, said again in ours. `left` are the ones that have an amount we have no sentence
+ * for: they go back to the model. Nothing here is a guess: the amount is there, and only what it is gets said.
+ */
+export function plainer(say: string, proof: Proof, whole: string, voice: Voice, turn = 0): { say: string; left: Vague[] } {
+  const left: Vague[] = [];
+  const stop = voice === 'hi-IN' ? '।' : '.';
+  const said = new Set<string>();
+  const lines = say.split('\n').map((line) => {
+    const [, mark = '', body] = /^(\s*(?:[-•]|\d+[.)])\s+)?([^]*)$/.exec(line)!;
+    // A row is read with the line over it, so it is judged as a part of everything.
+    const under = mark ? judge(say, proof, whole).vague : undefined;
+    const out = body.split(/(?<=[.!?।])\s+/).flatMap((x): string[] => {
+      const read = judge(x, proof, whole);
+      const vague = under ? read.vague.filter((v) => under.some((u) => u.said.text === v.said.text && u.fact === v.fact)) : read.vague;
+      if (!vague.length || read.bad.length) return [x];
+      const clauses = read.facts.map((f) => clauseOf(f, voice, proof.now, turn));
+      if (clauses.some((c) => !c) || read.facts.length < amountsOf(x).length) { left.push(...vague); return [x]; }
+      const own = [...new Set(clauses as string[])].filter((c) => !said.has(c));
+      for (const c of own) said.add(c);
+      return own.length ? [own.map((c) => `${c.charAt(0).toUpperCase()}${c.slice(1)}${stop}`).join(' ')] : [];
+    }).join(' ');
+    return body && !out ? undefined : mark + out;
+  });
+  return { say: lines.filter((x) => x !== undefined).join('\n').trim(), left };
 }
 /** The handles for the amounts of a text, with what each one says, for the model to choose from. */
 export function offered(text: string, handles: Map<string, Fact>, now: Date, /** Whether a line may leave the phone as it is. */ open: (line: string) => boolean, most = 14): string {
