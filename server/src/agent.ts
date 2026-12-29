@@ -1,4 +1,5 @@
 import { argsProblem, mended, tools } from '../../app/src/ai/agent/tools.ts';
+import { isKnown, saidIn } from '../../app/src/ai/agent/numbers.ts';
 import type { Call, Final, Reply, Request } from '../../app/src/ai/agent/types.ts';
 import { inEnglishLetters, inLanguage } from '../../app/src/ai/inLanguage.ts';
 import { langOf } from '../../app/src/core/langs.ts';
@@ -15,6 +16,20 @@ const MAX_CALLS = 4;
 const TRIES = 3;
 const MOST_LINES = 10;
 const prompt = agent();
+/**
+ * This model can't think before it writes. So its answer begins with the question as it understood it: whole, with what they
+ * suppose and what kind it is, and the words after it answer that. It stays on the server, and the phone's schema never sees it.
+ */
+const forModel = tools.map(t => {
+  if (t.function.name !== 'answer') return t;
+  const shape = t.function.parameters as { properties: object; required: string[] };
+  return { ...t, function: { ...t.function,
+    // An amount in an example comes back in answers as if it were theirs, so the example has none.
+    description: t.function.description.replace('{"say":', '{"asked":"Fact: what food has taken so far this month, against last month.","say":')
+      .replace(/₹[\d,]+/g, '₹<amount>'),
+    parameters: { ...shape, required: ['asked', ...shape.required],
+      properties: { asked: { type: 'string', maxLength: 300, description: 'Before say: the whole question in one line, with what they suppose, what earlier turns set, and its kind' }, ...shape.properties } } } };
+});
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
 
 function languageOf(lang: Request['lang'], typed?: Request['lang']) {
@@ -75,13 +90,25 @@ function namedRate(heard: string, rate: number) {
 /** A picture that isn't there or a suggestion too many is dropped. Asking again for that would cost them three seconds. */
 function eased(args: unknown, current: Set<string>): unknown {
   if (!args || typeof args !== 'object') return args;
-  const { show, next, pick, told, ...rest } = args as Partial<Final>;
+  const { show, next, pick, told, asked, ...rest } = args as Partial<Final> & { asked?: unknown };
   const shown = Array.isArray(show) ? [...new Set(show)].filter(id => current.has(id)).slice(0, 3) : [];
   const asks = Array.isArray(next) ? next.filter(x => typeof x === 'string' && x.trim() && x.length <= 120).slice(0, 3) : [];
   return { ...rest, show: shown, ...(asks.length && { next: asks }), ...(pick?.rows?.length && { pick }), ...(Array.isArray(told) && told.length && { told }) };
 }
 
-function check(choice: Choice, request: Request, current: Set<string>, earlier: Set<string>) {
+/**
+ * Rupee amounts in his words that stand nowhere: not in a result, the month he read, an earlier turn or their own words. He worked
+ * them out himself, or took them from an example. The phone refuses such an answer too, but by then no tool may be called any more.
+ * Here one still can, so he is told which. Only amounts with ₹ count, which is less than the phone checks, so nothing it would
+ * let through is held up here.
+ */
+function ownAmounts(say: string, request: Request): string[] {
+  const known = new Set(saidIn(JSON.stringify(request)).map(x => x.value));
+  return [...new Set(saidIn(say).filter(x => new RegExp('₹\\s?' + x.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(say) && !isKnown(x, known)).map(x => '₹' + x.text))];
+}
+const OWN = ' written nowhere: not in a result, not in the lines, not in their words. Never work an amount out yourself. Call work_out now with what "sum" over amounts that are written, such as "{c1}-{c2}" or two of them with a minus between, or the status that reads it, and answer after that. Or answer at once without ';
+
+function check(choice: Choice, request: Request, current: Set<string>, earlier: Set<string>, mayLook = false) {
   const { name } = choice;
   if (request.last && name !== 'answer') return { error: 'This is the last round. Call answer alone.' };
   let args: unknown;
@@ -92,6 +119,8 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
   if (name === 'answer') {
     const answer = args as Final;
     if (answer.pick && !current.has(answer.pick.id)) return { error: answer.pick.id + ' is not a result of this turn. Pick from a current one or leave pick out.' };
+    const own = mayLook ? ownAmounts(answer.say, request) : [];
+    if (own.length) return { error: own.join(', ') + (own.length > 1 ? ' are' : ' is') + OWN + (own.length > 1 ? 'them' : 'it') };
     return { answer };
   }
   if (name === 'work_out') {
@@ -186,7 +215,7 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   let finish = !!request.last;
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const chatReq = {
-      model, reasoning_effort: null, tools, messages,
+      model, reasoning_effort: null, tools: forModel, messages,
       tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : 'required',
       parallel_tool_calls: true, temperature: 0, max_tokens: 1400,
     };
@@ -197,14 +226,16 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
           if (leadSent || name !== 'answer') return;
           answerBuf += chunk;
           const lead = extractLead(answerBuf);
-          if (lead) { leadSent = true; onLead(lead); }
+          // A first sentence with an amount of his own is about to be sent back, so nobody is shown it.
+          if (lead) { leadSent = true; if (!ownAmounts(lead, request).length) onLead(lead); }
         }, deadline, { retry: '429', timeoutMs: 16_000 })
       : await sarvam.chat(chatReq, deadline, { retry: '429', timeoutMs: 16_000 });
     const choices = (tool_calls ?? []).slice(0, MAX_CALLS + 1).map(c => c.function);
     const errors: { choice: Choice; error: string }[] = [];
     let answer: Final | undefined, again = false;
     for (const choice of choices) {
-      const result = check(choice, request, current, earlier);
+      // Only while a tool may still be called. The last try goes to the phone as it is, which checks every answer anyway.
+      const result = check(choice, request, current, earlier, !finish && attempt < TRIES - 1);
       if (result.error) errors.push({ choice, error: result.error });
       answer ??= result.answer;
       if (result.call) {

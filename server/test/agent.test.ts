@@ -247,3 +247,31 @@ test('streaming agent emits the first sentence early, skips private tags and ret
   const privEvents = (await privRes.text()).trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(privEvents.map((e: { event: string }) => e.event), ['reply']);
 });
+
+test('the model writes the question as it understood it before its answer, and that line stays on the server', async () => {
+  const live = liveApp({ [chat]: choose(['answer', { asked: 'Fact: what food has left this month.', ...answer }]) });
+  const response = await ask(live.app, { ...question, steps: [step] });
+  assert.deepEqual(await response.json(), { answer });
+  const sent = (await live.sent[0].json()).tools.find((t: { function: { name: string } }) => t.function.name === 'answer').function;
+  assert.equal(Object.keys(sent.parameters.properties)[0], 'asked');
+  assert.equal(sent.parameters.required[0], 'asked');
+  assert.match(sent.description, /\{"asked":"[^"]+","say":/);
+  // The phone checks an answer against its own schema, which has no such field.
+  assert.doesNotMatch(JSON.stringify(tools.find(t => t.function.name === 'answer')), /asked/);
+});
+
+test('an amount he worked out himself is sent back while a tool can still be called, and never on the last try', async () => {
+  const made = { ...answer, say: 'Food has ₹840 left, so ₹1,160 more would be over.' };
+  const sum = { what: 'sum', sum: '2000-840', title: 'More', unit: 'rupees' };
+  const live = liveApp({ [chat]: [choose(['answer', made]), choose(['work_out', sum])] });
+  const data = { ...question, steps: [{ calls: [call], results: [{ id: 'c1', text: 'Food ₹5,160 of ₹6,000, ₹840 left' }] }] };
+  assert.deepEqual(await (await ask(live.app, data)).json(), { calls: [{ id: 'c2', name: 'work_out', args: sum }] });
+  const told = (await live.sent[1].json()).messages.at(-1).content;
+  assert.match(told, /₹1,160 is written nowhere/);
+  assert.match(told, /work_out/);
+  assert.doesNotMatch(told, /₹840/, 'an amount that is written is not named');
+  // In the last round nothing can be looked up any more, so the answer goes to the phone, which checks it itself.
+  const last = liveApp({ [chat]: choose(['answer', made]) });
+  assert.deepEqual(await (await ask(last.app, { ...data, last: true })).json(), { answer: made });
+  assert.equal(last.sent.length, 1);
+});
