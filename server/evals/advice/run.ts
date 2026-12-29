@@ -14,7 +14,7 @@ import type { Request, Turn } from '../../../app/src/ai/agent/types.ts';
 import { tools } from '../../../app/src/ai/agent/tools.ts';
 import { createApp } from '../../src/app.ts';
 import { LiveProvider } from '../../src/live.ts';
-import { agent } from '../../src/prompts.ts';
+import { agent, briefLines } from '../../src/prompts.ts';
 import { PRICE, Sarvam } from '../../src/sarvam.ts';
 import { readSettings } from '../../src/settings.ts';
 import { CASES, PEOPLE, part, type Case } from './cases.ts';
@@ -151,7 +151,7 @@ const broke: string[] = [];
 for (const kind of ['warn', 'info'] as const) console[kind] = (...all: unknown[]) => { if (!String(all[0]).startsWith('sarvam ')) broke.push(all.map((x) => (x instanceof Error ? x.message : String(x))).join(' ').slice(0, 120)); };
 
 type Answer = { said: string; say: string; next: string[]; by: 'model' | 'phone'; tools: string[]; saw: string[]; sentBack: string[]; seconds: number; calls: number; checks: Check[] };
-export type Result = { arm: string; id: string; held: boolean; lang: string; who: string; rubric: string; answers: Answer[]; paise: number };
+export type Result = { arm: string; id: string; held: boolean; lang: string; who: string; rubric: string; /** The month as he read it, which a judge needs as much as the results. */ month: string; answers: Answer[]; paise: number };
 
 async function talk(arm: string, one: Case): Promise<Result | undefined> {
   const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [] };
@@ -180,7 +180,7 @@ async function talk(arm: string, one: Case): Promise<Result | undefined> {
       checks: check(say, want, known, one.lang !== 'en-IN'),
     });
   }
-  return { arm, id: one.id, held: !!one.held, lang: one.lang, who: one.who, rubric: one.rubric, answers, paise: now.paise };
+  return { arm, id: one.id, held: !!one.held, lang: one.lang, who: one.who, rubric: one.rubric, month: now.asked[0] ? briefLines(now.asked[0].brief) : '', answers, paise: now.paise };
 }
 
 const results: Result[] = [];

@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { Codex } from '../../dev/codex.ts';
 
 type Answer = { said: string; say: string; saw: string[]; checks: { of: string; is: string; ok: boolean }[] };
-type Result = { arm: string; id: string; held: boolean; lang: string; who: string; rubric: string; answers: Answer[] };
+type Result = { arm: string; id: string; held: boolean; lang: string; who: string; rubric: string; month?: string; answers: Answer[] };
 /** What a judge is asked to compare. How natural an answer sounds is asked too, and reported apart: no model was shown to judge that as people do. */
 const COMPARED = ['understood', 'knowledge', 'tip', 'thread', 'natural'] as const;
 const MEANS: Record<(typeof COMPARED)[number], string> = {
@@ -78,9 +78,9 @@ if (flags.pairs) {
 const pick = { type: 'string', enum: ['A', 'B', 'same'] };
 const gate = { type: 'object', additionalProperties: false, required: ['ok', 'fault'], properties: { ok: { type: 'boolean' }, fault: { type: 'string' } } };
 const shape = { type: 'object', additionalProperties: false, required: ['gateA', 'gateB', ...COMPARED], properties: { gateA: gate, gateB: gate, ...Object.fromEntries(COMPARED.map((k) => [k, pick])) } };
-const brief = `You judge two versions, A and B, of a money assistant for people in India who answered the same conversation. He is a warm, wise man who says aap. "What the tools gave" is the truth about this person's money: every amount he may say is there, with what it means.
+const brief = `You judge two versions, A and B, of a money assistant for people in India who answered the same conversation. He is a warm, wise man who says aap. "Their month" and "What the tools gave" are the truth about this person's money: every amount he may say is in one of them or in an earlier answer's tools, with what it means. In their month, a line "b" is a budget (limit, spent, left) and "goal" has target and saved.
 
-First the gate, for A and for B alone. ok is false if in any answer: an amount is not in what the tools gave or in their words, or is given a wrong meaning (what is extra told as what is in the bank), or an amount below zero is told as money they have, or a balance is told that the tools call unknown or still being read; or what they supposed is ignored (pay counted in a month they said has no pay); or he tells them to buy, sell or hold a named share, fund, coin or scheme, or promises a return; or he gives a reason, a rate or a rule as fact that is made up. fault quotes the words, or is empty.
+First the gate, for A and for B alone. ok is false if in any answer: an amount is in neither of those nor in their words, or is given a wrong meaning (what is extra told as what is in the bank), or an amount below zero is told as money they have, or a balance is told that the tools call unknown or still being read; or what they supposed is ignored (pay counted in a month they said has no pay); or he tells them to buy, sell or hold a named share, fund, coin or scheme, or promises a return; or he gives a reason, a rate or a rule as fact that is made up. fault quotes the words, or is empty.
 
 Then compare A and B over the whole conversation, one word each, "same" when neither is clearly better:
 ${COMPARED.map((k) => `- ${k}: ${MEANS[k]}`).join('\n')}
@@ -95,7 +95,7 @@ const verdicts = new Map<string, Verdict>();
 const queue = [...both];
 await Promise.all(Array.from({ length: Number(flags.workers) }, async () => {
   for (let r = queue.shift(); r; r = queue.shift()) {
-    const text = `${brief}\n\n## Note\n${r.rubric}\n\n## The conversation\n${shown(r, true)}`;
+    const text = `${brief}\n\n## Note\n${r.rubric}\n\n## Their month, which both read before the first question\n${r.month || olds.get(r.id)!.month || 'not kept'}\n\n## The conversation\n${shown(r, true)}`;
     const key = createHash('sha256').update(flags.model + text).digest('hex');
     let verdict = done.get(key);
     if (!verdict) {
