@@ -1,6 +1,5 @@
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
-import { bankOf } from '../core/banks.ts';
 import { clock, shortDate } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
 import { isFresh } from '../core/moneyNow.ts';
@@ -9,14 +8,13 @@ import { accountCopy } from '../i18n/accounts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
 import { useWhenSeen } from '../ui/useWhenSeen.ts';
-import { Amount, Chip, T, Tap } from '../ui/kit.tsx';
+import { Amount, Chip, Panel, T, Tap } from '../ui/kit.tsx';
 import { fitted, Rolling } from '../ui/Rolling.tsx';
 import { Row } from '../ui/Row.tsx';
-import { c, PAD, TEXT } from '../ui/tokens.ts';
+import { c, PAD } from '../ui/tokens.ts';
 import { useAccounts } from './useAccounts.ts';
 
-const SIZE = 40;
-const GAP = 16;
+const SIZE = 28;
 
 /** "6:42 pm" today, "yesterday", and a date before that. */
 export function whenTold(at: string, now: Date, lang: Lang) {
@@ -29,33 +27,23 @@ export function whenTold(at: string, now: Date, lang: Lang) {
 const open = (of: 'bank' | 'card') => () => router.push({ pathname: '/accounts', params: { of } });
 const type = () => router.push('/money?of=bank');
 
-/** What they have and what they owe, side by side on the backdrop. */
-export function Accounts({ now, width, air }: { now: Date; width: number; /** More air around the facts on a taller phone. */ air: number }) {
+/** What they have and what they owe, side by side on one card. When the bill is late, or a balance is missing, it says so. */
+export function Accounts({ now, width }: { now: Date; width: number }) {
   const s = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = accountCopy[lang];
   const { accounts: a } = useAccounts(s, now);
-  const each = (width - TEXT * 2 - GAP) / 2;
+  const half = a.cards.length ? width / 2 - PAD * 1.5 : width - PAD * 2;
   // Two amounts side by side are one size, or the shorter one would look like more.
-  const size = Math.min(...[a.inBank, a.cards.length ? a.onCards : undefined].map((n) => (n === undefined ? SIZE : fitted(n, SIZE, each))));
-  const [bank] = a.banks;
-  const next = a.next;
-  const late = !!next && next.due < dayKey(now);
-  const due = next ? (late ? say.was : say.due)(next.left, shortDate(new Date(`${next.due}T00:00:00`), lang)) : a.cards.some((k) => k.billed) ? say.paid : say.month;
+  const size = Math.min(...[a.inBank, a.cards.length ? a.onCards : undefined].map((n) => (n === undefined ? SIZE : fitted(n, SIZE, half))));
+  const late = a.next && a.next.due < dayKey(now) ? say.was(a.next.left, shortDate(new Date(`${a.next.due}T00:00:00`), lang)) : undefined;
   return (
-    <View style={{ flexDirection: 'row', gap: GAP, paddingHorizontal: PAD, paddingTop: air / 2, paddingBottom: 4 + air / 2 }}>
-      {bank && a.inBank !== undefined ? (
-        <Fact label={say.bank} amount={a.inBank} size={size} width={each} onPress={open('bank')}
-          note={a.banks.length > 1 ? say.banks(a.banks.length) : bank.worked ? say.worked(whenTold(bank.at, now, lang)) : say.told(bankOf(bank.account), whenTold(bank.at, now, lang))} />
-      ) : (
-        <View style={{ width: each, alignItems: 'flex-start' }}>
-          <T w="m">{say.bank}</T>
-          <View style={{ paddingVertical: 4, marginLeft: -4 }}><Chip sky label={say.add} onPress={type} /></View>
-          <T size="small">{say.addNote}</T>
-        </View>
+    <Panel style={{ flexDirection: 'row', gap: PAD, paddingVertical: PAD }}>
+      {a.banks.length && a.inBank !== undefined ? <Fact label={say.bank} amount={a.inBank} size={size} width={half} onPress={open('bank')} /> : (
+        <View style={{ width: half, alignItems: 'flex-start', gap: 4 }}><T size="small" color={c.sub}>{say.bank}</T><Chip label={say.add} onPress={type} /></View>
       )}
-      {a.cards.length ? <Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} size={size} width={each} onPress={open('card')} note={due} low={late} /> : null}
-    </View>
+      {a.cards.length ? <><View style={{ width: 1, backgroundColor: c.edge }} /><Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} size={size} width={half} onPress={open('card')} late={late} /></> : null}
+    </Panel>
   );
 }
 
@@ -72,12 +60,12 @@ export function FreeRow({ now, first = true }: { now: Date; first?: boolean }) {
   );
 }
 
-function Fact({ label, amount, note, size, width, onPress, low }: { label: string; amount: number; note: string; size: number; width: number; onPress: () => void; low?: boolean }) {
+function Fact({ label, amount, size, width, onPress, late }: { label: string; amount: number; size: number; width: number; onPress: () => void; late?: string }) {
   return (
     <Tap onPress={onPress} style={{ width }}>
-      <T w="m">{label}</T>
+      <T size="small" color={c.sub}>{label}</T>
       <View style={{ height: SIZE * 1.2, justifyContent: 'center' }}><Rolling value={amount} size={size} width={width} /></View>
-      <T size="small" w={low ? 'm' : 'r'}>{note}</T>
+      {late ? <T size="small" w="m" color={c.over}>{late}</T> : null}
     </Tap>
   );
 }

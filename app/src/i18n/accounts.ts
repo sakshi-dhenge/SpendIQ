@@ -7,9 +7,9 @@ import { inEvery } from './every.ts';
 
 /** The four facts at the top of Home, and what is behind each of them. */
 const en = {
-  bank: 'In the bank',
-  card: 'On your card',
-  cards: 'On your cards',
+  bank: 'Your bank',
+  card: 'Your card',
+  cards: 'Your cards',
   /** Under the bank's number: who said it and when. */
   told: (bank: string, when: string) => (bank ? `${bank}, ${when}` : `You said, ${when}`),
   worked: (when: string) => `Counted from ${when}`,

@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { monthName } from '../core/format.ts';
 import { categoryState } from '../core/money.ts';
@@ -8,38 +7,44 @@ import { accountCopy } from '../i18n/accounts.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
-import { Amount, CategoryBadge, Hair, Panel, T, Tap } from '../ui/kit.tsx';
-import { c, PAD } from '../ui/tokens.ts';
+import { Amount, CategoryBadge, COLUMN, Panel, T, Tap } from '../ui/kit.tsx';
+import { Level } from '../ui/Level.tsx';
+import { c, PAD, tall } from '../ui/tokens.ts';
 
 /** On each side of the line, so the first and the last picture stand as far from the edge as what the cards below hold. */
 const SIDE = 4;
 
-/** The budgets on one card: picture, name, and how much is left or over, in words. A fifth one waits just past the edge. `unsure` while the start of the month is missing, so none is called low. */
-export function Budgets({ categories, spends, now, width, unsure, left, note, below }: { categories: Category[]; spends: Spend[]; now: Date; width: number; unsure: boolean; /** What all of them have left together. */ left: number; note?: string; /** A row under them on the same card. */ below?: ReactNode }) {
+/** The budgets on one card: what all of them have left, then each with its picture, its name, and a slim bar as long as what is left in it. `unsure` while the start of the month is missing, so none is called low. */
+export function Budgets({ categories, spends, now, unsure, left, note }: { categories: Category[]; spends: Spend[]; now: Date; unsure: boolean; /** What all of them have left together. */ left: number; note?: string }) {
   const { lang, copy } = useCopy();
   const say = homeCopy[lang];
-  const states = categories.map((k) => categoryState(k, spends, now));
-  // The heading says "left" for all of them, until one of them isn't.
-  const mixed = left >= 0 && states.some((b) => b.left < 0);
   const top = accountCopy[lang];
-  // One that is over says so under its own amount.
-  const low = unsure ? [] : categories.filter((_, i) => states[i].tone === 'low').map((k) => categoryWords(lang, k));
   return (
-    <Panel style={{ paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' }}>
-      <View style={{ paddingHorizontal: PAD }}>
-        <View style={{ paddingTop: PAD }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <T w="m">{left < 0 ? top.over : unsure ? top.first(monthName(now, lang)) : top.spend}</T>
-            <Amount value={Math.abs(left)} size="big" w="s" color={left < 0 ? c.over : c.ink} />
-          </View>
-          {note ? <T size="small" color={c.sub}>{note}</T> : low.length ? <T size="small" color={c.low}>{say.low(low)}</T> : null}
-        </View>
+    <Panel style={{ paddingTop: PAD }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <T size="big" w="s" style={{ flexShrink: 1 }}>{left < 0 ? top.over : unsure ? top.first(monthName(now, lang)) : top.spend}</T>
+        <Amount value={Math.abs(left)} size="title" w="s" color={left < 0 ? c.over : c.ink} />
       </View>
-      <BudgetTiles
-        categories={categories} width={width} amounts={states.map((b) => Math.abs(b.left))} onPick={(k) => router.push({ pathname: '/category/[id]', params: { id: k.id } })}
-        colour={(i) => (states[i].left < 0 ? c.over : states[i].tone !== 'ok' && !unsure ? c.low : c.ink)} under={mixed || left < 0 ? (i) => (states[i].left < 0 ? copy.over : copy.left) : undefined}
-        says={(i) => (states[i].left < 0 ? say.budgetOver(-states[i].left) : say.budgetLeft(states[i].left))} />
-      {below ? <View style={{ paddingHorizontal: PAD }}><Hair />{below}</View> : null}
+      {note ? <T size="small" color={c.sub}>{note}</T> : null}
+      {categories.map((k) => {
+        const b = categoryState(k, spends, now);
+        const low = b.tone !== 'ok' && !unsure;
+        const colour = b.left < 0 ? c.over : low ? c.low : undefined;
+        const { name } = categoryWords(lang, k);
+        return (
+          <Tap key={k.id} accessibilityLabel={`${name}, ${b.left < 0 ? say.budgetOver(-b.left) : say.budgetLeft(b.left)}`} onPress={() => router.push({ pathname: '/category/[id]', params: { id: k.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: tall.row, paddingVertical: 8 }}>
+            <CategoryBadge icon={k.icon} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <T w="m" numberOfLines={1}>{name}</T>
+              <Level fraction={b.left < 0 ? 1 : k.limit ? b.left / k.limit : 0} color={b.left < 0 ? c.over : low ? c.fast : partColour[k.icon]} />
+            </View>
+            <View style={{ minWidth: 60, alignItems: 'flex-end' }}>
+              <Amount value={Math.abs(b.left)} w="s" color={colour} style={COLUMN} />
+              {b.left < 0 ? <T size="tiny" color={c.over}>{copy.over}</T> : null}
+            </View>
+          </Tap>
+        );
+      })}
     </Panel>
   );
 }

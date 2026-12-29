@@ -44,7 +44,7 @@ export function RecapRow({ recap }: { recap: Recap }) {
     }, 900);
     return () => { active = false; clearInterval(timer); };
   }, [on, focused, recap, height, width]);
-  return <View ref={box} collapsable={false}><Row first icon="calendar" title={say.row(monthName(recap.at, lang), recap.soFar)} note={say.rowNote} onPress={() => router.push({ pathname: '/recap', params: { back: recap.back } })} /></View>;
+  return <View ref={box} collapsable={false}><Row first title={say.row(monthName(recap.at, lang), recap.soFar)} label={`${say.row(monthName(recap.at, lang), recap.soFar)}. ${say.rowNote}`} onPress={() => router.push({ pathname: '/recap', params: { back: recap.back } })} /></View>;
 }
 
 /** At the top of a month that is over. */

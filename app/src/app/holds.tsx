@@ -3,12 +3,13 @@ import { View } from 'react-native';
 import { hasGoal } from '../core/money.ts';
 import { isFresh, placesOf } from '../core/moneyNow.ts';
 import { useGoal } from '../features/useGoal.ts';
+import { accountCopy } from '../i18n/accounts.ts';
 import { checkedWords, goalCopy } from '../i18n/goal.ts';
 import { goalPageCopy } from '../i18n/goalPage.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
-import { Amount, Button, Card, COLUMN, Dot, OnPage, Panel, T, Whisper } from '../ui/kit.tsx';
-import { Parts } from '../ui/Parts.tsx';
+import { Amount, Button, Card, COLUMN, Panel, T, Whisper } from '../ui/kit.tsx';
+import { BankLevel, LevelTop, type Part } from '../ui/BankLevel.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c } from '../ui/tokens.ts';
@@ -39,26 +40,26 @@ export default function Holds() {
     </Screen>
   );
   const p = placesOf(f);
-  const parts = ([
-    ['card', p.card, f.card, c.ink], ['coming', p.coming, f.coming, c.sub], ['budgets', p.budgets, f.budgets, c.faint],
-    ['cushion', p.cushion, cushion, c.step], ...wallets.map((w) => [`goal:${w.name}`, w.has, w.promised, c.saved] as const), ['free', p.free, 0, c.plan],
-  ] as [string, number, number, string][]).filter(([, has, all]) => has > 0 || all > 0);
+  const cushioned = () => router.push('/wallet?do=cushion' as Href);
+  /** `has` is what the bank covers of `needs`. */
+  const part = (id: string, name: string, has: number, needs: number, colour: string, more?: Partial<Part>): Part => ({ id, name, amount: has, colour, note: needs > has ? { text: say.of(needs), colour: c.over } : undefined, ...more });
+  const parts = [
+    part('card', say.card, p.card, f.card, c.step), part('coming', say.coming, p.coming, f.coming, c.faint), part('budgets', say.budgets, p.budgets, f.budgets, c.ink),
+    part('cushion', say.cushion, p.cushion, cushion, c.sub, { onPress: cushioned }),
+    ...wallets.map((w) => part(w.id, say.goal(w.name), w.has, w.promised, c.saved, { icon: 'wallet', ink: c.saved })), part('free', say.free, p.free, 0, c.plan, { big: 'h1' }),
+  ].filter((x) => x.amount > 0 || x.note);
   const goalLeft = hasGoal(goal) && !goal.paused;
   return (
-    <Screen title={say.title(f.bank)} back>
-      <OnPage style={{ paddingTop: 4, paddingBottom: 4 }}><Parts parts={parts.map(([, size, , colour]) => ({ size, colour }))} /></OnPage>
-      <Panel>
-        {parts.map(([id, has, needs, colour], i) => (
-          <Row
-            key={id} first={!i} onPress={id === 'cushion' ? () => router.push('/wallet?do=cushion' as Href) : undefined} arrow={id === 'cushion' ? 'go' : 'room'} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Dot color={colour} /><T w="m" style={{ flexShrink: 1 }}>{id.startsWith('goal:') ? say.goal(id.slice(5)) : say[id as 'card']}</T></View>}
-            right={<View style={{ alignItems: 'flex-end' }}><Amount value={has} w="s" style={COLUMN} />{needs > has ? <T size="small" color={c.over}>{say.of(needs)}</T> : null}</View>} />
-        ))}
-      </Panel>
+    <Screen title={say.plain} back>
       <Card>
-        <View style={{ gap: 4 }}>
-          <T size="big" w="s" color={p.short ? c.over : undefined}>{p.short ? say.short(p.short) : f.free > 0 ? say.isFree(f.free) : say.none}</T>
-          <T color={c.sub}>{p.short ? say.shortNote : f.free > 0 ? say.freeNote : say.noneNote}</T>
-        </View>
+        <LevelTop name={accountCopy[lang].bank} amount={f.bank} />
+        <BankLevel parts={parts} tall={Math.max(2, parts.length) * 62} />
+        {p.short || f.free <= 0 ? (
+          <View style={{ gap: 4 }}>
+            <T size="big" w="s" color={p.short ? c.over : undefined}>{p.short ? say.short(p.short) : say.none}</T>
+            <T color={c.sub}>{p.short ? say.shortNote : say.noneNote}</T>
+          </View>
+        ) : null}
         {can > 0 && goalLeft ? <Button label={goalPageCopy[lang].aside} onPress={() => router.push('/wallet?do=add' as Href)} /> : can > 0 && !hasGoal(goal) ? <Button label={say.start} onPress={() => router.navigate('/goal')} /> : null}
       </Card>
       {cushion ? null : always}

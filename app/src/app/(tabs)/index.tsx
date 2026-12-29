@@ -5,13 +5,12 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { leadOf } from '../../brain/found/day.ts';
 import { knownOf } from '../../brain/know.ts';
-import { dayPart, homeCards } from '../../brain/now.ts';
+import { homeCards } from '../../brain/now.ts';
 import { waysOf } from '../../brain/ways.ts';
 import { guessed, truerBudgets, unplanned } from '../../core/budgets.ts';
-import { dayName } from '../../core/format.ts';
 import { hasGoal, missingStart, monthlyPlan } from '../../core/money.ts';
 import { paceOf } from '../../core/pace.ts';
-import { Accounts, FreeRow } from '../../features/Accounts.tsx';
+import { Accounts } from '../../features/Accounts.tsx';
 import { MailMatter, useMailMatter } from '../../features/BankEmails.tsx';
 import { Budgets } from '../../features/Budgets.tsx';
 import { useDailyFinding } from '../../features/DailyFinding.tsx';
@@ -32,16 +31,13 @@ import { useDid, world } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { andBack, justDid } from '../../state/justDid.ts';
 import { useNow, useStore } from '../../state/store.ts';
-import { Badge, Button, Cap, feedback, OnPage, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Badge, Button, feedback, OnPage, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { RevealContext, usePageReveal } from '../../ui/reveal.ts';
 import { Row } from '../../ui/Row.tsx';
 import { Clock, TabTop } from '../../ui/Screen.tsx';
 import { c, EDGE } from '../../ui/tokens.ts';
 import { Beside } from '../../ui/Unfold.tsx';
 import { useWhenSeen } from '../../ui/useWhenSeen.ts';
-
-/** The height the page was drawn for. A taller phone gets more air, a shorter one less. */
-const DRAWN = 754;
 
 export default function Home() {
   // A spend added by voice is seen leaving the month once the page is back in view.
@@ -52,7 +48,7 @@ export default function Home() {
   const still = useReducedMotion();
   const inset = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const [page, setPage] = useState({ width: Math.min(window.width, 430), height: DRAWN });
+  const [page, setPage] = useState(Math.min(window.width, 430));
   const scroll = useSharedValue(0);
   const { ref, reveal, letGo } = usePageReveal(scroll, still);
   const onScroll = useAnimatedScrollHandler({ onScroll: (e) => { scroll.value = e.contentOffset.y; }, onBeginDrag: letGo });
@@ -90,24 +86,23 @@ export default function Home() {
 
   const done = () => setOpen(undefined);
   const all = [...(found.lead ? [found.lead] : []), ...found.also].filter((k) => !(truer && k.kind === 'over') && !(noPlan && k.kind === 'learn'));
-  // The question of the day takes the first place, so nothing else asks for a tap beside it.
-  const room = question === 'lead' ? 1 : 2;
+  // One thing at a time. The next one comes when this one is done.
+  const room = 1;
   // An offer waits for a quiet day. What broke doesn't.
   const mail = mailed === 'again' || all.length < room ? mailed : undefined;
   const cards = all.slice(0, mail === 'again' ? 1 : room);
   const adopt = () => justDid(didCopy[lang].budgets, andBack(useStore, () => truer!.forEach(s.saveCategory)));
-  const air = Math.max(0, Math.min(32, (page.height - DRAWN) / 3));
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView ref={ref} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== page.width || height !== page.height) setPage({ width, height }); }} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: EDGE, paddingBottom: 24, gap: 12 }}>
+      <Animated.ScrollView ref={ref} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onLayout={(e) => { setPage(e.nativeEvent.layout.width); }} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: EDGE, paddingBottom: 24, gap: 12 }}>
         <TabTop
           title={titleOf(months[back], lang)} right={<MonthArrows back={back} months={months} onTurn={showMonth} />}
           note={back ? (
             <Tap onPress={() => showMonth(0)} hitSlop={12} style={{ alignSelf: 'flex-start' }}><T size="small" w="m">{monthsCopy[lang].today}</T></Tap>
-          ) : <T size="small" w="m" color={c.onSky}>{`${dayName(t, lang)} ${say.parts[dayPart(t)]}`}</T>} />
+          ) : undefined} />
         <Beside key={back} from={still || turned.from === turned.at ? 0 : turned.at < turned.from ? 20 : -20}>
-          {back ? <PastMonth back={back} months={months} width={page.width - EDGE * 2} onPick={showMonth} /> : <View style={{ gap: 12 }}>
+          {back ? <PastMonth back={back} months={months} width={page - EDGE * 2} onPick={showMonth} /> : <View style={{ gap: 12 }}>
           {noPlan ? (
             <OnPage style={{ gap: 16, paddingTop: 12, paddingBottom: 12 }}>
               <View style={{ gap: 8 }}>
@@ -117,12 +112,11 @@ export default function Home() {
               <Button label={say.first.action} icon="mic" onPress={() => router.push('/ask')} />
             </OnPage>
           ) : null}
-        {noPlan ? null : <Accounts now={t} width={page.width} air={air} />}
-        {noPlan ? null : <Budgets below={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
+        {noPlan ? null : <Accounts now={t} width={page - EDGE * 2} />}
+        {noPlan ? null : <Budgets categories={s.categories} spends={s.spends} now={t} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
         {noPlan || truer || cards.length || mail ? (
           <Panel>
-            <Cap>{say.todo}</Cap>
             {noPlan ? <Matter first icon="cash" title={say.start.title} note={say.start.text} pills={[{ label: say.first.pay, onPress: () => router.push('/setup?step=2') }]} /> : null}
             {truer ? <Matter first main icon="target" title={say.guess.title} note={say.guess.note} pills={[{ label: say.guess.action, onPress: adopt }]} /> : null}
             <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer && !noPlan} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>

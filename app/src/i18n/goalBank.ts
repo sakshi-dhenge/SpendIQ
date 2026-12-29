@@ -4,7 +4,7 @@ import { mr } from './words.ts';
 
 /** The bank as Goals shows it: what is free, what the virtual wallet holds, and what bills and budgets need. The three always add up to it. */
 const en = {
-  bank: 'Your bank', free: 'Free to save', wallet: 'Virtual wallet',
+  wallet: 'Virtual wallet',
   rest: (always: boolean): string => (always ? 'Bills, budgets, always kept' : 'Bills and budgets'),
   stays: 'The wallet stays in your bank. I just don’t count it as free to spend.',
   put: (n: number, goal: string) => `Put ${rupees(n)} aside for ${goal}`,
@@ -20,7 +20,7 @@ const en = {
 };
 type Copy = typeof en;
 const hi: Copy = {
-  bank: 'आपका बैंक', free: 'खाली', wallet: 'वर्चुअल वॉलेट',
+  wallet: 'वर्चुअल वॉलेट',
   rest: (always) => (always ? 'बिल, बजट, हमेशा रखने के' : 'बिल और बजट'),
   stays: 'वॉलेट के पैसे बैंक में ही रहते हैं। बस मैं उन्हें खर्च के लिए खाली नहीं गिनता।',
   put: (n, goal) => `${goal} के लिए ${rupees(n)} अलग रखें`,
@@ -33,7 +33,7 @@ const hi: Copy = {
   tips: (goal) => `${goal} को करीब लाएँ`, picks: (goal) => `${goal} के लिए चाणक्य के आज के सुझाव`,
 };
 const mrCopy: Copy = {
-  bank: 'तुमची बँक', free: 'मोकळे', wallet: 'व्हर्च्युअल वॉलेट',
+  wallet: 'व्हर्च्युअल वॉलेट',
   rest: (always) => (always ? 'बिलं, बजेट, नेहमी ठेवायचे' : 'बिलं आणि बजेट'),
   stays: 'वॉलेटमधले पैसे बँकेतच राहतात. फक्त मी ते खर्चासाठी मोकळे धरत नाही.',
   put: (n, goal) => `${mr(goal, 'साठी')} ${rupees(n)} बाजूला ठेवा`,

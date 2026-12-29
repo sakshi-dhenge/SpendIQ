@@ -14,7 +14,7 @@ import { isFresh, partsOf } from '../../core/moneyNow.ts';
 import { nthPayday, paydays } from '../../core/pay.ts';
 import type { Goal, Lang } from '../../core/types.ts';
 import { Coach } from '../../features/Coach.tsx';
-import { Bank, Fill, useMoving } from '../../features/goal/Bank.tsx';
+import { Bank, Fill } from '../../features/goal/Bank.tsx';
 import { GoalLine } from '../../features/goal/Line.tsx';
 import { OnSky } from '../../features/OnSky.tsx';
 import { putAside } from '../../features/putAside.ts';
@@ -22,6 +22,7 @@ import { useGoalStep } from '../../features/start/useGoalStep.tsx';
 import { useGoal } from '../../features/useGoal.ts';
 import { useStepBack } from '../../features/useStepBack.ts';
 import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
+import { accountCopy } from '../../i18n/accounts.ts';
 import { checkedWords, goalCopy } from '../../i18n/goal.ts';
 import { goalBankCopy } from '../../i18n/goalBank.ts';
 import { goalPage, goalPageCopy, tipTitle } from '../../i18n/goalPage.ts';
@@ -36,6 +37,7 @@ import { andBack, forgetDid, justDid } from '../../state/justDid.ts';
 import { now, useNow, useStore } from '../../state/store.ts';
 import { goalIcon } from '../../ui/goalIcon.ts';
 import { Amount, Badge, Button, Cap, Card, COLUMN, feedback, Panel, Round, Section, T, useReducedMotion, Wide } from '../../ui/kit.tsx';
+import { LevelTop, useMoving } from '../../ui/BankLevel.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { Screen } from '../../ui/Screen.tsx';
 import { c, EDGE, tall, TEXT } from '../../ui/tokens.ts';
@@ -121,10 +123,7 @@ function Goals({ onAdd }: { onAdd: () => void }) {
   return (
     <Screen tab title={copy.tabs.goals} right={roomForGoal(l) ? <Round icon="add" label={say.add} fill={c.panel} onPress={onAdd} /> : undefined}>
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-          <T size="big" w="s" accessibilityRole="header">{parts ? bank.bank : bank.wallet}</T>
-          <T size="big" w="s" color={parts ? undefined : c.saved} style={COLUMN}>{rupees(parts ? parts.bank : promised)}</T>
-        </View>
+        <LevelTop name={parts ? accountCopy[lang].bank : bank.wallet} amount={parts ? parts.bank : promised} colour={parts ? undefined : c.saved} />
         {parts ? <Bank parts={parts} promised={promised} wallets={wallets} always={!!profile.cushion} lang={lang} onOut={(x) => { pick(x); router.push('/wallet?do=out' as Href); }} /> : null}
         {parts ? null : <T size="small" color={c.sub}>{checkedWords({ checked: stale ? 'old' : 'none', ...(stale && { told: stale.at }) }, t, lang)}</T>}
         {!parts ? <Button label={ask.add} onPress={balance} />
@@ -174,7 +173,7 @@ function Wins({ text }: { text?: string }) {
 /** One goal: what it is for, the day, and how full it is. It opens in place. */
 function GoalRow({ goal, g, t, lang, first, open, sooner, onPress, children }: { goal: Goal; g: GoalState; t: Date; lang: Lang; first: boolean; open: boolean; sooner?: Date; onPress: () => void; children: ReactNode }) {
   const [say, bank] = [goalPageCopy[lang], goalBankCopy[lang]];
-  const [saved] = useMoving(g.saved, 0);
+  const [saved] = useMoving([g.saved]);
   const on = sooner ?? g.arrivesOn;
   const when = !g.left ? say.full : goal.paused ? goalCopy[lang].page.paused : on ? bank.by(dueDate(on, t, lang)) : say.noDay;
   return (
@@ -184,7 +183,7 @@ function GoalRow({ goal, g, t, lang, first, open, sooner, onPress, children }: {
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 8 }}><T w="m">{[goal.name]}</T><T size="small" w={sooner ? 's' : 'r'} color={sooner ? c.saved : c.sub}>{when}</T></View>
             <Fill part={g.fraction} />
-            <T size="small" color={c.sub} style={COLUMN}>{bank.of(saved, goal.target)}</T>
+            <T size="small" color={c.sub} style={COLUMN}>{bank.of(saved!, goal.target)}</T>
           </View>
         )} />
       {/* The picture needs the whole width of the card, so it isn't inside the row, which starts beside the tile. */}

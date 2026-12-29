@@ -14,7 +14,7 @@ import { useJobs } from '../state/jobs.ts';
 import { justDid } from '../state/justDid.ts';
 import { now, useStore } from '../state/store.ts';
 import type { IconName } from '../ui/Icon.tsx';
-import { Badge, Chip, T, typed } from '../ui/kit.tsx';
+import { Amount, Badge, Chip, T, typed } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
 import { c, categoryColour, radius, tall } from '../ui/tokens.ts';
@@ -37,15 +37,15 @@ type Pill = { label: string; onPress: () => void };
  * answer is black. Any other has one quiet button, and its words open the rest. Buttons are always under the words, so two
  * rows never put them in two places.
  */
-export function Matter({ icon, title, note, pills = [], main, saved, first, open, onPress, children }: {
-  icon: IconName | SolidName; title: string; note?: string; pills?: Pill[]; main?: boolean; saved?: boolean; first?: boolean;
+export function Matter({ icon, title, note, right, pills = [], main, saved, first, open, onPress, children }: {
+  icon?: IconName | SolidName; title: string; note?: string; /** An amount that says why. */ right?: ReactNode; pills?: Pill[]; main?: boolean; saved?: boolean; first?: boolean;
   open?: boolean; onPress?: () => void; children?: ReactNode;
 }) {
   const chips = pills.map((x, i) => <Chip key={x.label} on={main && !i} {...x} />);
   const under = chips.length && !open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View> : undefined;
   return (
     <Row
-      first={first} icon={<Badge icon={icon} saved={saved} />} title={title} note={note} onPress={onPress} open={children ? !!open : undefined}
+      first={first} icon={icon ? <Badge icon={icon} saved={saved} /> : undefined} title={title} note={note} right={right} onPress={onPress} open={children ? !!open : undefined}
       arrow={chips.length && !children ? 'none' : undefined} below={under}>
       {children}
     </Row>
@@ -105,7 +105,7 @@ function Renewing({ card: k, charge, first, main, open, toggle }: Shown & { char
   useEffect(() => { if (steps && !open) toggle(); }, [!!steps]);
   const shown = !!steps && open;
   return (
-    <Matter icon={ICON[k.kind]} first={first} main={main} title={shown ? steps.title : bare(k.title)} note={shown ? undefined : charge.asking ? k.body : k.why} pills={steps ? [] : [likely, other]} open={shown} onPress={steps ? toggle : undefined}>
+    <Matter first={first} main={main} title={shown ? steps.title : bare(k.title)} note={!shown && charge.asking ? k.body : undefined} right={shown ? undefined : <Amount value={charge.due.amount} w="s" />} pills={steps ? [] : [likely, other]} open={shown} onPress={steps ? toggle : undefined}>
       {steps ? <><T color={c.sub}>{steps.body}</T><ChoicePair choices={[other, likely]} /></> : undefined}
     </Matter>
   );
