@@ -6,8 +6,7 @@
   "assets": {
     // The web build of ../../app, made by `npm run deploy:web`.
     "directory": "./dist",
-    // A page opened by its own address, such as /calendar, is the app too.
-    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
     "run_worker_first": ["/v1/*", "/health"]
   },
   "services": [{ "binding": "SERVER", "service": "spendiq-server" }]

@@ -320,6 +320,12 @@ the key off in Sarvam's dashboard.
 3. Open `https://<the address it printed>/health`. It should say `{"ok":true,"mode":"live"}`.
 4. Give that address to the builds as `EXPO_PUBLIC_COACH_URL`, in the `env` of the export step in `site.yml` and the build step in `android.yml`.
 
+### The web app and the server at one address
+
+`npm run deploy:web` builds the web app and puts it on a second Worker, `web/worker.ts`, which passes `/v1/*` to this server inside Cloudflare.
+A question then goes to the address the page came from, with no second connection and no permission from another site to ask for first.
+Deploy the server before it when both have changed.
+
 
 - Reading a document polls every 3 seconds for up to 80 seconds. Workers allow this: waiting uses no CPU time, a request
   has no time limit while the phone stays connected, and the 25 polls stay under the free plan's 50 outgoing calls.

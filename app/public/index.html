@@ -12,6 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="SpendIQ" />
     <link rel="apple-touch-icon" href="/touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
+    <script>
+      // Just after a new version is put up, a place on the network can still lack its code. A moment later it is there.
+      addEventListener('error', function (e) {
+        var tries = +sessionStorage.getItem('tries');
+        if (e.target.tagName !== 'SCRIPT' || tries > 4) return;
+        sessionStorage.setItem('tries', tries + 1);
+        setTimeout(function () { location.reload(); }, 1500);
+      }, true);
+    </script>
     <style id="expo-reset">
       html,
       body {
@@ -61,6 +70,7 @@
         function look() {
           if (!root.innerText.trim()) return;
           seen.disconnect();
+          sessionStorage.removeItem('tries');
           boot.className = 'done';
           setTimeout(function () { boot.remove(); }, 300);
         }

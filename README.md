@@ -6,11 +6,11 @@ SpendIQ is an app for Android and iPhone that shows what a purchase does to your
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
-**[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. The film comes before 30 December.
+**[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install. The film comes before 30 December.
 
-1. Tap the food app on the first screen, and then "₹5,160" at its top.
-2. Look around the sample month, and ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
-3. Tap the microphone and ask by voice, in English, Hindi, Marathi or a mix. Then tap "How I got this" under an answer to see each step.
+1. On a laptop, the left side explains one feature at a time, and the phone beside it goes there. Everything in the phone works. Press "Open a food app", and then "₹5,160" at its top.
+2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. She answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
+3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them.
 
 ![Eight screens of SpendIQ: Home, the budget card over a food app, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
@@ -53,7 +53,7 @@ What is true today:
 
 - **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
 - **No Sarvam translation is used.** Every sentence of the app is written by hand in English, Hindi and Marathi, in [`app/src/i18n/`](app/src/i18n).
-- **Two things on this page are not Sarvam.** A search of the web is run by Google, through SerpApi. Shop prices are samples today, and live ones will come from price services.
+- **Two things in the app are not Sarvam.** A search of the web needs a key for SerpApi, which asks Google. Our server has none yet, so Chanakya says that she can't look something up. Shop prices are samples today.
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
 
 [`server/README.md`](server/README.md) has every endpoint, its limits and the checks.
@@ -140,7 +140,7 @@ npm install
 npm run web
 ```
 
-Open it in a wide browser window to get a demo phone, a pretend food app and controls for the time of day. The phone's own reader answers typed questions.
+Open it in a wide browser window to get the tour, a phone that works and a pretend food app. The phone's own reader answers typed questions.
 
 ### On Android
 
