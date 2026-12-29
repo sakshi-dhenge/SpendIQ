@@ -28,7 +28,7 @@ import { Languages } from './Languages.tsx';
 import { StartAgain } from './person.web.tsx';
 import { Backdrop } from '../ui/Backdrop.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Button, Chip, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
 import { hidden, PHONE_BAR, PhoneBar } from '../ui/PhoneBar.tsx';
 import { Row } from '../ui/Row.tsx';
@@ -210,7 +210,7 @@ const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'http
  * The features, one open at a time, and the phone beside them is on its page. It works both ways: opening one moves the phone, and
  * moving around in the phone opens the one that explains where they are.
  */
-function Tour() {
+function Tour({ compact }: { compact?: boolean }) {
   const { lang } = useCopy();
   const say = tourCopy[lang](monthName(useNow(), lang));
   const openBudget = useStageState((s) => s.openBudget);
@@ -238,9 +238,9 @@ function Tour() {
   return (
     <Section label={say.tour}>
       {TOUR.map((x, i) => (
-        <Row key={x.id} first={!i} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
+        <Row key={x.id} first={!i} compact={compact} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
           <T color={c.sub}>{say.stops[x.id].text}</T>
-          <Button label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} style={{ alignSelf: 'flex-start', paddingHorizontal: 24 }} />
+          <View style={{ alignSelf: 'flex-start' }}><Chip label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} /></View>
         </Row>
       ))}
     </Section>
@@ -306,24 +306,25 @@ export function Stage({ children }: { children: ReactNode }) {
     return <><View aria-hidden={first || choosing} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
   }
   /** As tall as the window allows, up to a little larger than life. */
-  const scale = Math.min(1.15, (height - 48) / 868);
+  const short = height < 780;
+  const scale = Math.min(1.15, (height - (short ? 32 : 48)) / 868);
   const three = width >= THREE;
   // Both sides share what the phone leaves, so the phone is in the middle of the window.
   const side = { flex: 1, height } as const;
-  const inner = (max: number, end?: boolean) => ({ width: '100%', maxWidth: max, alignSelf: end ? 'flex-end' : 'flex-start', paddingVertical: 24, gap: 24 }) as const;
+  const inner = (max: number, end?: boolean) => ({ width: '100%', maxWidth: max, alignSelf: end ? 'flex-end' : 'flex-start', paddingVertical: short ? 16 : 24, gap: short ? 8 : 24 }) as const;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <Backdrop />
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Math.min(88, width * 0.045), paddingHorizontal: 32 }}>
-        <ScrollView showsVerticalScrollIndicator={false} style={three ? side : { maxWidth: 400, height }} contentContainerStyle={inner(424, true)}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Math.min(88, width * (width < 1360 ? 0.03 : 0.045)), paddingHorizontal: width < 1360 ? 24 : 32 }}>
+        <ScrollView showsVerticalScrollIndicator={!three} style={three ? side : { maxWidth: 400, height }} contentContainerStyle={inner(424, true)}>
           <Rise still={still}>
-            <OnPage style={{ gap: 8 }}>
+            <OnPage style={{ gap: short ? 4 : 8 }}>
               <T size="big" w="s">SpendIQ</T>
               <T size="title" w="s" accessibilityRole="header" style={height < 760 || width < 1400 ? undefined : { fontSize: 38, lineHeight: 46, letterSpacing: -0.9 }}>{say.tagline}</T>
               <T color={c.onSky}>{doorCopy[lang].what}</T>
             </OnPage>
           </Rise>
-          <Rise still={still} wait={120}><Tour /></Rise>
+          <Rise still={still} wait={120}><Tour compact={short} /></Rise>
           {!three && shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           {three ? null : <Rise still={still} wait={200}><Around /></Rise>}
         </ScrollView>
@@ -337,7 +338,7 @@ export function Stage({ children }: { children: ReactNode }) {
           </View>
         </View>
         {three ? (
-          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: Math.max(24, (height - 560) / 2) }}>
+          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: Math.max(short ? 16 : 24, (height - (short ? 610 : 560)) / 2) }}>
             <Rise still={still} wait={200}><Around /></Rise>
             {shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           </ScrollView>
