@@ -13,7 +13,7 @@ import { Button, Hair, Panel, T, useReducedMotion, Wide } from '../../ui/kit.tsx
 import { Row } from '../../ui/Row.tsx';
 import { Stepper } from '../../ui/Stepper.tsx';
 import { c, radius, tall } from '../../ui/tokens.ts';
-import { THICK } from '../../ui/Parts.tsx';
+import { BAR } from './draw.tsx';
 import { doTap } from './tap.ts';
 
 const MOST = 12;
@@ -56,9 +56,9 @@ export function SplitCard({ drawn, still, lang, onChange }: { drawn: SplitDrawn;
           </View>
           <T size="small" color={c.sub}>{say.of(total, what, on)}</T>
         </View>
-        <View accessible={false} style={{ flexDirection: 'row', gap: 2, height: THICK, marginTop: 16, borderRadius: radius.mark / 2, overflow: 'hidden' }}>
+        <View accessible={false} style={{ flexDirection: 'row', gap: 2, height: BAR, marginTop: 16 }}>
           {Array.from({ length: people }, (_, i) => (
-            <Animated.View key={i} layout={quiet ? undefined : MOVES} entering={quiet ? undefined : FadeIn.duration(180)} exiting={quiet ? undefined : FadeOut.duration(120)} style={{ flex: 1, backgroundColor: i ? c.saved : c.ink }} />
+            <Animated.View key={i} layout={quiet ? undefined : MOVES} entering={quiet ? undefined : FadeIn.duration(180)} exiting={quiet ? undefined : FadeOut.duration(120)} style={{ flex: 1, borderRadius: radius.mark / 2, backgroundColor: i ? c.saved : c.ink }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 8, marginBottom: 12 }}>

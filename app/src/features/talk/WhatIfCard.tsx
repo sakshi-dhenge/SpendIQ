@@ -60,8 +60,8 @@ function Slid({ to, still, children }: { to: number; still: boolean; children: R
   return <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, place]}>{children}</Animated.View>;
 }
 
-/** A line from one end to the other, filled up to a point that moves. */
-function Line({ width, to, colour, still, end }: { width: number; to: number; colour: string; still: boolean; /** A ring where it used to end. */ end?: boolean }) {
+/** A line from one end to the other, filled up to a mark that moves. */
+function Line({ width, to, colour, still, end }: { width: number; to: number; colour: string; still: boolean; /** An empty mark where it used to end. */ end?: boolean }) {
   const x = useSharedValue(to);
   useEffect(() => { x.value = still ? to : withSpring(to, SPRING); }, [to, still, x]);
   const filled = useAnimatedStyle(() => ({ width: Math.max(0, x.value) }));
@@ -70,8 +70,8 @@ function Line({ width, to, colour, still, end }: { width: number; to: number; co
     <View style={{ height: DOT, justifyContent: 'center' }}>
       <View style={{ height: 2, width, borderRadius: radius.mark / 8, backgroundColor: c.track }} />
       <Animated.View style={[{ position: 'absolute', left: 0, height: 4, borderRadius: radius.mark / 4, backgroundColor: colour }, filled]} />
-      {end ? <View style={{ position: 'absolute', left: width - DOT / 2, width: DOT, height: DOT, borderRadius: DOT / 2, borderWidth: RING, borderColor: c.faint, backgroundColor: c.page }} /> : null}
-      <Animated.View style={[{ position: 'absolute', left: 0, width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colour }, dot]} />
+      {end ? <View style={{ position: 'absolute', left: width - DOT / 2, width: DOT, height: DOT, borderRadius: DOT / 3, borderWidth: RING, borderColor: c.faint, backgroundColor: c.page }} /> : null}
+      <Animated.View style={[{ position: 'absolute', left: 0, width: DOT, height: DOT, borderRadius: DOT / 3, backgroundColor: colour }, dot]} />
     </View>
   );
 }

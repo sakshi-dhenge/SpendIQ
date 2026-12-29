@@ -18,7 +18,7 @@ export function anywayText(of: string[], lang: Lang): string {
 }
 
 /** One line under the picture, and the payments it stands for. */
-export type Line = { key: string; title: string; note: string; right: string; ids: string[]; icon?: IconName; /** A charge that repeats, by its key. It opens where it can be kept or stopped, and not its last payment. */ charge?: string };
+export type Line = { key: string; title: string; note: string; right: string; ids: string[]; icon?: IconName; /** A charge that repeats, by its key. It opens where it can be kept or stopped, and not its last payment. */ charge?: string; /** A card's bill, which opens the cards. */ card?: true };
 /** What is worth opening in an answer: its parts, its reasons, its two sides or the payments themselves. Four at most. */
 export function linesOf(d: Drawn, split: Drawn | undefined, l: Ledger, now: Date, lang: Lang): Line[] {
   const say = talkCopy[lang];

@@ -19,8 +19,8 @@ answer is read in a second, straight on the sky, and everything under it is ther
 | Bar | One solid bar in parts (`Parts`) | Dark is what is spent, and colour is the part that matters to the question. A length is always an amount |
 
 - **One solid bar, everywhere.** Never a row of sticks or ticks. Fine sticks are used in one place: the voice, while someone speaks.
-- **A mark is a payment.** In Chanakya and in the month's story each piece is a real payment, and the same pieces regroup when the
-  question changes. One sentence above a picture says what it means. If it needs a legend, keep the sentence and drop the picture.
+- **A picture answers one question** ([Chanakya's pictures](#chanakyas-pictures)). Its title says what it found, and a touch on any
+  part opens the payments in it. If it needs a legend, keep the sentence and drop the picture.
 - **Take away before adding.** The owner turns down anything heavy, busy or clever: glass, folded paper, engraving, ribbons.
 
 ## Two questions every screen must answer without help
@@ -141,6 +141,27 @@ every word, and our bar in coloured parts (`parts` in `LiveBudget.kt`). Beside t
 this month in about six characters, never a word like "Over". The phone draws that part (a Live Update on Android 16 and later,
 the Dynamic Island on iPhone). Our own pill is only for older phones, where it says the amount for four seconds and leaves,
 because it covers the top of somebody else's app, and for the web. The widget is the page made small.
+
+## Chanakya's pictures
+
+`figure.ts` picks one from what the tools found, and its sizes add up to the amount in her sentence. When they can't, there is none.
+
+| The question | The picture |
+|---|---|
+| How much this month | A line that climbs over last month's fainter one, with the gap named at today |
+| Where the month may end | The same line, going on dashed to the likely amount |
+| Where it went | One whole bar in the budgets' colours, the largest part's share over it, and a row for each part. Among shops only the largest has a colour |
+| By day | The calendar in small tiles, a costlier day deeper, the costliest ringed. Up to a week is columns |
+| By weekday, hour or month | A few wide columns, one of them dark with its amount. The usual month is a dashed line, and what this month may still add is a dashed outline |
+| What changed | Steps from last month's amount to this month's, each from where the one before it ended. Less is green |
+| Two shops | Two bars on one scale. What the larger has more is its own dark piece |
+| What repeats, bills to come | The weeks to come with those days filled, amber when within two days |
+| Can I buy it | The budget now and after on one scale. The purchase is a piece in the budget's colour, what another budget lends has that one's, and what is missing is red |
+
+- **A title, one number, one dark part.** The title says the finding and leaves the amount to the picture. An amount in her sentence isn't
+  said again when it can be helped.
+- **One scale, from zero.** One very large column is drawn cut, and its row says so.
+- **It draws itself once** (`useDraw`), in the order it is read, in about half a second. The same result is never drawn twice in one answer.
 
 ## Before calling a screen done
 

@@ -68,5 +68,9 @@ with the person's reply, and has the facts by then, so "why?" is enough.
 
 ## Words or a picture
 
+The model names results and never a drawing. The phone picks the picture from what the tool found (`features/talk/figure.ts`), and between two
+pictures of one result her sentence decides: one that names the largest part gets the parts, and any other the month's line. What each looks
+like is in [DESIGN.md](DESIGN.md#chanakyas-pictures).
+
 `answer` says which of the two leads. When an amount, a list or a comparison answers the question, the picture does, and her sentence stands
 under it. When they asked for advice, a choice or a meaning, her words do (`lead: "words"`), and the result that proves it stands under them.

@@ -27,7 +27,7 @@ import { Row } from '../../ui/Row.tsx';
 import { c, PAD, radius, tall } from '../../ui/tokens.ts';
 import { shopPage } from '../shopFacts.ts';
 import { FigureView } from './Figure.tsx';
-import { figureOf } from './figure.ts';
+import { figuresOf } from './figure.ts';
 import { offersIn, timeOf } from './look.ts';
 import { MonthCard } from './MonthCard.tsx';
 import { PlanCard } from './PlanCard.tsx';
@@ -106,10 +106,10 @@ function Point({ text, first }: { text: string; first: boolean }) {
   return /^[₹\d][^\s]*$/.test(rest) ? <Row first={first} title={name} right={<T w="s" style={COLUMN}>{rest}</T>} /> : <Row first={first} title={name} note={rest} />;
 }
 /** What an answer of the phone holds that her words don't: its rows, a plan to say yes to, and where to do something about it. */
-function More({ a, said, lang, still, ledger, onChange }: { a: AskAnswer; said: string; lang: Lang; still: boolean; ledger: Ledger; onChange: (a: AskAnswer, say: string) => void }) {
+function More({ a, drawn, said, lang, still, ledger, onChange }: { a: AskAnswer; /** Its lines are on the picture. */ drawn: boolean; said: string; lang: Lang; still: boolean; ledger: Ledger; onChange: (a: AskAnswer, say: string) => void }) {
   if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} onChange={(whatIf, say) => onChange({ ...a, whatIf, headline: plainOf(say) }, say)} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
-  if (a.plan) return a.plan.steps.length ? <PlanCard a={a} plan={a.plan} lang={lang} still={still} /> : null;
+  if (a.plan) return a.plan.verdict === 'first' ? null : <PlanCard a={a} plan={a.plan} lang={lang} still={still} />;
   if (a.ways) return (
     <Wide>
       <Panel>
@@ -118,7 +118,7 @@ function More({ a, said, lang, still, ledger, onChange }: { a: AskAnswer; said: 
       </Panel>
     </Wide>
   );
-  const lines = a.lines?.filter((x) => !said.includes(x)) ?? [];
+  const lines = (!drawn && a.lines?.filter((x) => !said.includes(x))) || [];
   if (!lines.length && !a.open) return null;
   return (
     <Wide>
@@ -258,14 +258,16 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   const now = timeOf(turn);
   // "Added ₹240 for auto" has said all there is about one payment, so its row isn't drawn again under it.
   const added = cards.some((x) => x.is === 'done' && x.undo);
+  // Worked out once for an answer, and not again while somebody types under it. The colours are in it, so a change of look counts.
+  const figures = useMemo(() => figuresOf(cards, ledger, now, lang, turn.say), [turn, ledger, c.page]);
   const node = (card: Card): ReactNode => {
     if (card.is === 'done') return <Done card={card} lang={lang} />;
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
     const change = (now: Card, words: string) => useChats.getState().changed(turn.id, now, words);
     if (card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split) return <SplitCard drawn={card.drawn as SplitDrawn} still={still} lang={lang} onChange={(drawn, words) => change({ ...card, drawn }, words)} />;
-    const drawn = figureOf(card, ledger, now, lang);
+    const drawn = figures.get(card.id);
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
-    const more = card.is === 'answer' ? <More a={card.a} said={turn.say} lang={lang} still={still} ledger={ledger} onChange={(a, words) => change({ ...card, a }, words)} /> : null;
+    const more = card.is === 'answer' ? <More a={card.a} drawn={drawn?.is === 'coming'} said={turn.say} lang={lang} still={still} ledger={ledger} onChange={(a, words) => change({ ...card, a }, words)} /> : null;
     return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} still={still} onAll={() => how(card.id)} /> : null}{more}</View> : null;
   };
   const ready = cards.flatMap((x) => (x.is === 'done' && x.tap && !x.undone ? [x.tap] : []))[0];

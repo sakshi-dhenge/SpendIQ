@@ -1,12 +1,13 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Ledger } from '../../core/ask.ts';
+import { bookOf } from '../../core/book.ts';
 import { REST } from '../../core/screen.ts';
 import type { Lang, Spend } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import type { IconName } from '../../ui/Icon.tsx';
-import { Badge, CategoryBadge, COLUMN, Panel, T } from '../../ui/kit.tsx';
+import { Badge, CategoryBadge, COLUMN, T } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { SpendRow } from '../SpendRow.tsx';
 import { looseBadge } from '../Where.tsx';
@@ -19,8 +20,9 @@ const categoryOf = (s: Spend, l: Ledger) => l.categories.find((c) => c.id === s.
 /** The picture of the budget most of it is in. `mixed` is for everything that is left, which has none of its own. */
 function Picture({ ids, icon, mixed, l }: { ids: string[]; icon?: IconName; mixed?: boolean; l: Ledger }) {
   if (icon) return <Badge icon={icon} />;
+  const { byId } = bookOf(l.spends);
   const by = new Map<string, Spend[]>();
-  for (const s of l.spends) if (ids.includes(s.id)) by.set(s.categoryId, [...(by.get(s.categoryId) ?? []), s]);
+  for (const id of ids) { const s = byId.get(id)?.s; if (s) by.set(s.categoryId, [...(by.get(s.categoryId) ?? []), s]); }
   const most = [...by.values()].sort((a, b) => b.reduce((n, s) => n + s.amount, 0) - a.reduce((n, s) => n + s.amount, 0))[0]?.[0];
   if (!most) return null;
   if (mixed && by.size > 1) return <Badge icon="other" />;
@@ -30,7 +32,7 @@ function Picture({ ids, icon, mixed, l }: { ids: string[]; icon?: IconName; mixe
 
 export function Payments({ ids, l, lang }: { ids: string[]; l: Ledger; lang: Lang }) {
   const [all, setAll] = useState(false);
-  const rows = ids.flatMap((id) => l.spends.find((s) => s.id === id) ?? []).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const rows = ids.flatMap((id) => bookOf(l.spends).byId.get(id)?.s ?? []).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const shown = all || rows.length <= FIRST + 1 ? rows : rows.slice(0, FIRST);
   return (
     <View style={{ marginBottom: -12 }}>
@@ -40,20 +42,23 @@ export function Payments({ ids, l, lang }: { ids: string[]; l: Ledger; lang: Lan
   );
 }
 
-/** The card under the picture. `open` is the line on show, which a tap on a block can set too. */
-export function Lines({ lines, ledger: l, lang, open, onOpen }: { lines: Line[]; ledger: Ledger; lang: Lang; open?: string; onOpen: (key: string | undefined) => void }) {
-  if (!lines.length) return null;
+/** The page of its own that a line has. */
+export const opens = (x: Line): Href | undefined => (x.charge ? { pathname: '/repeats', params: { of: x.charge } } : x.card ? '/accounts' : undefined);
+/** The parts of a picture as rows. `open` is the one on show, which a touch on the picture can set too. `plain` rows have no picture of their own. */
+export function LineRows({ lines, ledger: l, lang, open, onOpen, plain, first: top }: { lines: Line[]; ledger: Ledger; lang: Lang; open?: string; onOpen?: (key: string | undefined) => void; plain?: boolean; /** Nothing stands above them on the card. */ first?: boolean }) {
   return (
-    <Panel>
+    <>
       {lines.map((x, i) => {
-        const amount = <T w="s" style={COLUMN}>{x.right}</T>;
-        const icon = <Picture ids={x.ids} icon={x.icon} mixed={x.key === REST} l={l} />;
-        const title = <T w="m" numberOfLines={2}>{x.title}</T>;
-        if (x.charge) return <Row key={x.key} first={!i} icon={icon} title={title} note={x.note} right={amount} onPress={() => router.push({ pathname: '/repeats', params: { of: x.charge } })} />;
+        const row = {
+          first: top && !i, note: x.note, right: <T w="s" style={COLUMN}>{x.right}</T>, title: <T w="m" numberOfLines={2}>{x.title}</T>,
+          icon: plain ? undefined : <Picture ids={x.ids} icon={x.icon} mixed={x.key === REST} l={l} />,
+        };
+        const to = opens(x);
+        if (to) return <Row key={x.key} {...row} onPress={() => router.push(to)} />;
         // One payment has nothing to unfold, so it opens itself.
-        if (x.ids.length === 1 && x.key !== REST) return <Row key={x.key} first={!i} icon={icon} title={title} note={x.note} right={amount} onPress={() => router.push({ pathname: '/payment', params: { id: x.ids[0] } })} />;
-        return <Row key={x.key} first={!i} icon={icon} title={title} note={x.note} right={amount} open={open === x.key} onPress={() => onOpen(open === x.key ? undefined : x.key)}><Payments ids={x.ids} l={l} lang={lang} /></Row>;
+        if (x.ids.length === 1 && x.key !== REST) return <Row key={x.key} {...row} onPress={() => router.push({ pathname: '/payment', params: { id: x.ids[0] } })} />;
+        return <Row key={x.key} {...row} open={open === x.key} onPress={() => onOpen?.(open === x.key ? undefined : x.key)}><Payments ids={x.ids} l={l} lang={lang} /></Row>;
       })}
-    </Panel>
+    </>
   );
 }
