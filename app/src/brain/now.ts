@@ -111,7 +111,7 @@ export const URGENT = 88;
 
 export type Ledger = {
   found?: DailyChoice;
-  categories: Category[]; spends: Payment[]; skips: Skip[]; wishes: Wish[]; goal: Goal; joinedOn?: string; profile: Profile;
+  categories: Category[]; spends: Payment[]; skips: Skip[]; wishes: Wish[]; goal: Goal; otherGoals?: Goal[]; joinedOn?: string; profile: Profile;
   choices?: Choices;
   opened?: Record<string, Date>;
   /** The traits the person removed. A card must never bring one back. */
@@ -222,6 +222,7 @@ type CachedNow = {
   skips: Ledger['skips'];
   wishes: Ledger['wishes'];
   goal: Ledger['goal'];
+  otherGoals: Ledger['otherGoals'];
   joinedOn: Ledger['joinedOn'];
   profile: Ledger['profile'];
   choices: Ledger['choices'];
@@ -246,7 +247,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     const list = nowCardsCache.get(l.spends);
     const hit = list?.find((c) =>
       c.at === at && c.categories === l.categories && c.skips === l.skips && c.wishes === l.wishes &&
-      c.goal === l.goal && c.joinedOn === l.joinedOn && c.profile === l.profile && c.choices === l.choices &&
+      c.goal === l.goal && c.otherGoals === l.otherGoals && c.joinedOn === l.joinedOn && c.profile === l.profile && c.choices === l.choices &&
       c.opened === l.opened && c.forgotten === l.forgotten && c.quiet === l.quiet && c.log === l.log &&
       c.said === l.said && c.same === l.same && c.told === l.told && c.payday === l.payday && c.jobs === l.jobs &&
       c.demo === l.demo);
@@ -446,7 +447,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     .sort((a, b) => b.score - a.score);
   if (!light) {
     const entry: CachedNow = {
-      at, categories: l.categories, skips: l.skips, wishes: l.wishes, goal: l.goal, joinedOn: l.joinedOn,
+      at, categories: l.categories, skips: l.skips, wishes: l.wishes, goal: l.goal, otherGoals: l.otherGoals, joinedOn: l.joinedOn,
       profile: l.profile, choices: l.choices, opened: l.opened, forgotten: l.forgotten, quiet: l.quiet,
       log: l.log, said: l.said, same: l.same, told: l.told, payday: l.payday, jobs: l.jobs, demo: l.demo, result,
     };

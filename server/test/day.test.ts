@@ -32,6 +32,20 @@ test('one strict 105B call without reasoning that can only choose what was offer
   assert.equal(calls, 5);
 });
 
+test('the tips for a goal are chosen in the same call, and an app without them is answered as before', async () => {
+  const goal = [{ id: 'g1', line: 'Put ₹5,000 aside today. 23 days sooner.' }, { id: 'g2', line: 'One fewer food order a week. 8 days sooner.' }];
+  const seen: string[][] = [];
+  const ask = (content: object, offered: object) => day({ async chat(body) {
+    seen.push(Object.keys((body.response_format as { json_schema: { schema: { properties: object } } }).json_schema.schema.properties));
+    return { content: JSON.stringify(content) };
+  } }, readDay(offered));
+  assert.deepEqual(await ask({ ...good, goal: ['g2', 'g1'] }, { ...data, goal }), { ...good, goal: ['g2', 'g1'] });
+  assert.deepEqual(await ask({ ...good, goal: ['g3'] }, { ...data, goal }), {}, 'one that was not offered');
+  assert.deepEqual(await ask(good, data), good);
+  assert.deepEqual(seen.map((x) => x.includes('goal')), [true, true, false]);
+  assert.throws(() => readDay({ ...data, goal: [goal[0]] }), { status: 422 });
+});
+
 test('the same address answers the day and an older version of the app', async () => {
   const seen: string[] = [];
   const app = createApp({

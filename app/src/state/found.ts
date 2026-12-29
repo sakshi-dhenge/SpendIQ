@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { dayOut } from '../ai/outbound.ts';
-import { claimKey, factsOf, hellosOf, questionsOf, readDay } from '../brain/found/day.ts';
+import { claimKey, factsOf, goalLines, hellosOf, questionsOf, readDay } from '../brain/found/day.ts';
 import type { Choice } from '../brain/found/types.ts';
 import type { Ledger } from '../brain/now.ts';
 import { dayKey } from '../core/money.ts';
@@ -74,7 +74,7 @@ export function offerFor(l: Ledger, at: Date, d: Pick<Daily, 'muted' | 'rests' |
   const facts = factsOf(l, at, d.muted).filter((f) => !((d.rests[f.id]?.until ?? '') > day));
   const banners = bannersOf(l, at);
   // Where the month stands is there every day, so his first line comes from it only when little else is new.
-  const out = dayOut({ facts, hello: facts.length < FEW ? hellosOf(l, at) : [], asks: questionsOf(l, at), banners, liked: d.liked }, l.spends);
+  const out = dayOut({ facts, hello: facts.length < FEW ? hellosOf(l, at) : [], asks: questionsOf(l, at), banners, liked: d.liked, goal: goalLines(l, at) }, l.spends);
   return out && { request: out.request, sent: { real: out.real, facts, banners: banners.map(({ budget, lines }) => ({ budget, ids: lines.map((x) => `${budget}:${x.id}`) })) } };
 }
 /** The same for the page that shows what AI sees. */

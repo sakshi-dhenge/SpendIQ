@@ -43,6 +43,7 @@ const SAID: Record<string, Pick<Spend, 'written' | 'where' | 'via'>> = {
   Rapido: { written: 'Roppen Transportation Services' }, Myntra: { via: 'Razorpay' }, 'Tea stall': { via: 'BharatPe' }, 'Udupi Café': { via: 'Paytm' }, 'Dosa Corner': { via: 'PhonePe' },
 };
 export const SAMPLE_GOAL = 'goa';
+export const SAMPLE_SAFETY = 'safety';
 const ON_CARD = ['DMart', 'Burger King', 'Smilecraftblr', 'Trimtalesindirana'];
 
 /** The last balance came with the last payment, so nothing has to be worked out. The bill and what was bought after it make 8,460. */
@@ -77,7 +78,7 @@ export const seedSpends: Spend[] = [
     // Three flatmates bought this one together, so 580 is one part of it.
     ...(d === 19 && merchant === 'BigBasket' && { shared: { paid: 1740, people: 3 } }),
   })),
-  { id: 'demo-sip', at: day(5, '08:00'), merchant: 'HDFC Mutual Fund', item: 'SIP', categoryId: 'other', amount: 3000, source: 'sms', how: 'autopay' },
+  { id: 'demo-sip', at: day(5, '08:00'), merchant: 'HDFC Mutual Fund', item: 'SIP', categoryId: 'other', amount: 3000, source: 'sms', how: 'autopay', goal: SAMPLE_SAFETY },
   { id: 'demo-emi', at: day(7, '08:00'), merchant: 'Bajaj Finance', item: 'Phone EMI', categoryId: 'other', amount: 2400, source: 'sms', how: 'autopay' },
   { id: 'demo-cover', at: day(15, '08:00'), merchant: 'HDFC Life', item: 'Term insurance', categoryId: 'other', amount: 850, source: 'sms', how: 'autopay' },
   { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', how: 'autopay', repeats: true },
@@ -108,6 +109,9 @@ export const seedGoal: Goal = {
     ...seedSkips.map(({ id, at, amount }) => ({ id, at, amount, by: 'skip' as const })),
   ],
 };
+
+/** Fed by the monthly mutual fund, so it takes nothing from what is free. */
+export const seedOtherGoals: Goal[] = [{ id: SAMPLE_SAFETY, name: 'Emergency money', target: 50000, startedOn: '2026-10-01', planDays: 364, wallet: [] }];
 
 export const seedProfile: Profile = {
   lang: 'en-IN',

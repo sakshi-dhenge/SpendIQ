@@ -135,6 +135,8 @@ export type Goal = {
   /** They stopped for now: its money counts as free, and nothing about it is asked. */
   paused?: true;
 };
+/** The goal they picked, which the whole app speaks of, and the ones that wait beside it with wallets of their own. */
+export type Goals = { goal: Goal; otherGoals?: Goal[] };
 
 export type Profile = {
   lang: Lang;

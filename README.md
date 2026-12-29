@@ -186,7 +186,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 - A home-screen widget on Android with what is left this month.
 - Spending added by saying it ("auto ke 60 diye"), from bank and UPI messages, bank emails, statements, UPI Lite screenshots and receipts. One payment told twice counts once.
 - **Ways to save:** one figure for what you could keep each month, and the few changes that make it. The phone works it out with plain code.
-- Budgets, one main goal, a calendar, every bank account and card on one page, and repeat charges with the way to cancel them.
+- Budgets, up to four goals, a calendar, every bank account and card on one page, and repeat charges with the way to cancel them.
 - A shopping helper that compares a list you give it with delivery fees counted, and watches a price you set. It never guesses what you need or have at home. Prices are samples today, and it never orders or fills a cart.
 - "What I know about you": everything it has learned, with where it came from, to change or remove.
 

@@ -303,8 +303,9 @@ export function placeFor(s: Described): Place | undefined {
 
 /** A single premium belongs here too. A monthly electricity bill still belongs under Bills. */
 export function keptApart(s: Spend): Apart | undefined {
-  if (s.goal) return 'goal';
   const kind = placeFor(s)?.kind;
+  // Investing for a goal is still investing.
+  if (s.goal && kind !== 'invest') return 'goal';
   if (s.needsReview === false && s.categoryId !== NO_BUDGET) return;
   if (isFinance(kind)) return kind;
   if (s.repeats && kind !== 'bills') return 'subscription';

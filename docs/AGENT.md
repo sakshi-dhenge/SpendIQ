@@ -86,6 +86,10 @@ them. `holds.ts` checks the words each time they are shown, so a new payment, an
 chat with it, at once, in the phone's own words, with the payments that show it and what can be done about it as buttons. The model comes in
 with the person's reply, and has the facts by then, so "why?" is enough.
 
+The same call puts the tips for the picked goal in his order (`brain/tips.ts`): the phone works out what each would win in days, he answers with up to
+three of their marks, and the page says "Chanakya's picks for today". They stand for that day and that goal, and one that stopped being true is gone.
+Without AI, or before the reply, the phone's own order stands, the most days first.
+
 ## Words or a picture
 
 Which money and how to show it are two choices. `show` names a result, and `draw` says how it is drawn, in a small spec that never holds a number:

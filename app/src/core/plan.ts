@@ -12,14 +12,14 @@ export type Step =
   | { do: 'move'; from: string; to: string; amount: number; /** What the lender keeps. */ leaves: number; /** It is lent so that this budget still has its share for the rest of the month. */ rest?: true }
   | { do: 'hold'; watch: Watch; until: string }
   | { do: 'set_aside'; item: string; amount: number; categoryId: string; on: string }
-  /** Something they skipped, put in the goal's virtual wallet. Its budget is that much smaller till the month ends. */
-  | { do: 'save'; skipId: string; from: string; amount: number; goal: string }
+  /** Something they skipped, put in the goal's virtual wallet. `goal` is its name and `to` its id, so that the same goal is reached again when another is picked. Its budget is that much smaller till the month ends. */
+  | { do: 'save'; skipId: string; from: string; amount: number; goal: string; to?: string }
   /** Money for the goal's virtual wallet: from their pay, from what is free, or what a finished month had left. Each `id` is one payday or month, and is offered once. */
-  | { do: 'add'; id: string; by: 'pay' | 'free' | 'left'; amount: number; goal: string }
+  | { do: 'add'; id: string; by: 'pay' | 'free' | 'left'; amount: number; goal: string; to?: string }
   /** Money taken out of the wallet, which is then free. */
-  | { do: 'take_out'; id: string; amount: number; goal: string }
+  | { do: 'take_out'; id: string; amount: number; goal: string; to?: string }
   /** A payment that was for the goal itself. */
-  | { do: 'for_goal'; spendId: string; amount: number; goal: string }
+  | { do: 'for_goal'; spendId: string; amount: number; goal: string; to?: string }
   /** The budgets of a month to come, by id. They start with that month, and `was` is what taking it back returns to. */
   | { do: 'budgets'; month: string; limits: Record<string, number>; was: Record<string, number> };
 

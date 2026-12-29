@@ -63,7 +63,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
   If the search is about a mutual fund or a currency, our server also sends the fund's name to mfapi.in or the currency's code to
   frankfurter.dev, and nothing else.
 - **What today is made of:** at most once a day, up to about 40 finished sentences and questions about your month, such as "10 orders this
-  month, about ₹270 each". They hold shops, amounts, your goal and the name of a card, and sometimes one large payment. A sentence that
+  month, about ₹270 each". They hold shops, amounts, your goal, what would bring it closer, such as "Put ₹5,000 aside today", and the name of a card, and sometimes one large payment. A sentence that
   names a person, a clinic or a payee we don't recognise isn't sent at all, and neither is your balance, your pay or how often you
   opened an app. Which kinds of sentence you opened before goes along. "What AI sees" lists today's.
 - **Your month's pages:** when you open them, once a day. Up to 15 short English lines with totals and counts, such as "10 payments under

@@ -90,7 +90,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
 /** `gone` is spent, `kept` already has a job, `left` is what stays, and `saved` is theirs to keep. */
 export type BarPart = { text: string; size: number; is: 'gone' | 'kept' | 'left' | 'low' | 'over' | 'saved' };
 
-export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Partial<Profile>; demo?: boolean; told?: Told[]; payday?: number | 'last'; said?: Record<string, string> };
+export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; otherGoals?: Goal[]; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Partial<Profile>; demo?: boolean; told?: Told[]; payday?: number | 'last'; said?: Record<string, string> };
 
 /** From the first moment of a period to the first moment after it. Weeks start on Monday. */
 export function range(p: Period, span: Span | undefined, now: Date): [Date, Date] {

@@ -11,7 +11,7 @@ import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.t
 import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 import { cardFor, cardOf, cardsRest } from '../../core/cards.ts';
 import { placeOf, type Kind } from '../../core/merchants.ts';
-import { canAdd, goalState, type GoalState } from '../../core/goal.ts';
+import { canAdd, goalsNow, goalState, type GoalState } from '../../core/goal.ts';
 import { categoryState, dayKey, hasGoal, monthState } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthsOf } from '../../core/months.ts';
@@ -339,9 +339,11 @@ export function goalText({ l, now, heard }: ToolCtx): string {
   const name = l.goal.name || 'the goal';
   const there = `${rupees(g.saved)} of ${rupees(l.goal.target)} for ${name} is there: ${g.paid ? `${rupees(g.paid)} already paid for it and ` : ''}${rupees(g.wallet)} in its virtual wallet. That money stays in their bank and SpendIQ only keeps count of it.`;
   const from = ([['on paydays', g.from.pay], ['from what they skipped', g.from.skip], ['from free money', g.from.free], ['left over from a month', g.from.left], ['from before', g.from.had]] as const).filter(([, n]) => n > 0).map(([what, n]) => `${rupees(n)} ${what}`);
-  if (l.goal.paused) return joined([`${name} is paused, so its money counts as free.`, there]);
+  const others = goalsNow(l, now).filter((x) => x.goal !== l.goal).map((x) => `Another goal of theirs, ${x.goal.name}: ${rupees(x.g.saved)} saved, ${rupees(x.g.left)} to go${x.goal.paused ? ', paused' : x.g.left && x.g.arrivesOn ? `, reached on ${longDate(x.g.arrivesOn, EN)} ${x.g.arrivesOn.getFullYear()}` : ''}.`);
+  const fed = !!g.fed && `A regular payment of theirs brings it ${rupees(g.fed)} every month by itself, besides what they put aside.`;
+  if (l.goal.paused) return joined([`${name} is paused, so its money counts as free.`, there, ...others]);
   const short = g.short > 0 && g.checked === 'now' && `They put in ${rupees(g.promised)}, and ${rupees(g.short)} of it is needed for other things this month${g.took ? `, mostly ${'card' in g.took ? `the ${rupees(g.took.card)} on their card` : 'cushion' in g.took ? `the ${rupees(g.took.cushion)} they always want to keep in the bank` : 'budget' in g.took ? `the ${g.took.budget} budget, ${rupees(g.took.amount)} over` : `a payment of ${rupees(g.took.amount)}`}` : ''}. It fills again by itself when the bank has room.`;
-  if (!g.left) return joined([there, `${name} is reached.`, checkedText(g)]);
+  if (!g.left) return joined([there, `${name} is reached.`, checkedText(g), ...others]);
   const can = Math.min(canAdd(l, now), g.left);
   const said = saidPrices(heard).find((n) => n >= 100 && n < l.goal.target);
   const extra = said ?? Math.min(EXTRA, g.left);
@@ -359,6 +361,7 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     // What isn't free is never offered, only worked out when they named it.
     !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
     monthly && !!said && `${rupees(extra)} more every month: reached on ${longDate(monthly, EN)}, ${sooner(monthly)}.`,
+    fed, ...others,
   ]);
 }
 

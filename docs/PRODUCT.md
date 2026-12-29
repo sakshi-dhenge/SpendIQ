@@ -33,7 +33,7 @@ The moment before paying. It has to work flawlessly before anything around it gr
    each skip can be changed or removed. A skip adds nothing to a goal by itself. One tap adds it to the goal's virtual wallet, while that budget still has the money.
 
 Around it: a first run that finds pay and bills in bank messages, spend logging (statements, UPI Lite screenshots, receipts,
-voice), one main goal, the calendar, repeat charges and how to cancel them, and voice questions.
+voice), up to four goals, the calendar, repeat charges and how to cancel them, and voice questions.
 
 **The shopping helper** works for them between those moments. It compares a list they give with fees counted, and watches a
 price they set. It speaks up on Home once, when there is something to decide.
@@ -55,7 +55,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | A budget | "How is this one doing?" | What is left, or how far over | Its payments, and the months before |
 | Skips, from Home or a past month | "Do I ever really stop?" | How many this month, about how much together, and how many banners ended in one | Change the amount or remove one, with Undo |
 | Calendar | "What did that day cost?" | The day's amount | Another day by tap or slide, or a payment |
-| Goals | "When do I get there?" | How much is still to go and by when, what to put aside each payday, and that the money is still in the bank | Put money aside now. Where it came from, what is paid and taking it out wait behind one row |
+| Goals | "When do I get there?" | Every goal at a glance, and for the picked one the day, the line that leads there and what to put aside each payday | Put money aside now, or try what would bring the day closer. Where it came from, what is paid and taking it out wait behind one row |
 | Where your money is | "How much can I really use?" | Every rupee of the bank in one place, and what is free | Add to the wallet, or choose what always stays in the bank |
 | Chanakya | Anything, said or typed | His first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |

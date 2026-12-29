@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Ledger } from '../brain/now.ts';
 import * as about from '../core/about.ts';
 import { withLimit } from '../core/budgets.ts';
-import { dayKey } from '../core/money.ts';
+import { dayKey, goalId, hasGoal } from '../core/money.ts';
 import { seedVisits } from '../core/seed.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { useAbout } from './about.ts';
@@ -41,19 +41,21 @@ function run(s: Step, back: boolean, settled?: true) {
   // A month that has ended gave every budget its usual size again already.
   if (s.do === 'move') { if (!settled) main.moveLimit(back ? s.to : s.from, back ? s.from : s.to, s.amount); }
   else if (s.do === 'hold') useJobs.getState().watch({ item: s.watch.item, limit: s.watch.limit, from: back ? s.watch.from : s.until });
-  else if (s.do === 'save') { main.markGoal(s.skipId, back ? 0 : s.amount); if (!settled) main.resize(s.from, back ? s.amount : -s.amount); }
+  else if (s.do === 'save') { main.markGoal(s.skipId, back ? 0 : s.amount, s.to); if (!settled) main.resize(s.from, back ? s.amount : -s.amount); }
   // They wait for their month, and `endMonth` starts them.
   else if (s.do === 'budgets') { if (settled || s.month <= dayKey(now()).slice(0, 7)) setLimits(back ? s.was : s.limits); }
-  else if (s.do === 'add') { if (back) main.takeFromWallet(s.id); else main.addToWallet({ id: s.id, by: s.by, amount: s.amount }); }
-  else if (s.do === 'take_out') { if (back) main.takeFromWallet(s.id); else main.addToWallet({ id: s.id, by: 'out', amount: s.amount }); }
-  else if (s.do === 'for_goal') main.payForGoal(s.spendId, !back);
+  else if (s.do === 'add') { if (back) main.takeFromWallet(s.id, s.to); else main.addToWallet({ id: s.id, by: s.by, amount: s.amount }, s.to); }
+  else if (s.do === 'take_out') { if (back) main.takeFromWallet(s.id, s.to); else main.addToWallet({ id: s.id, by: 'out', amount: s.amount }, s.to); }
+  else if (s.do === 'for_goal') main.payForGoal(s.spendId, !back, s.to);
 }
 
 export const useDid = create<Data & Actions>()(
   persist(
     (set, get) => ({
       ...empty,
-      doIt: (about, steps) => {
+      doIt: (about, planned) => {
+        const { goal } = useStore.getState();
+        const steps = planned.map((s): Step => ('goal' in s && !s.to && hasGoal(goal) ? { ...s, to: goalId(goal) } : s));
         let spendId: string | undefined;
         for (const s of steps) {
           run(s, false);
@@ -163,7 +165,7 @@ useStore.subscribe((a, b) => {
     const again = unsaved.get(k.id)!;
     unsaved.delete(k.id);
     // An undo that put the whole store back has put the wallet and the budget back as well.
-    if (a.goal.wallet?.some((r) => r.id === k.id)) useDid.setState(({ log }) => { const last = log.findLast((d) => d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id)); return { log: log.map((d) => (d === last ? { ...d, undone: undefined } : d)) }; });
+    if ([a.goal, ...a.otherGoals].some((g) => g.wallet?.some((r) => r.id === k.id))) useDid.setState(({ log }) => { const last = log.findLast((d) => d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id)); return { log: log.map((d) => (d === last ? { ...d, undone: undefined } : d)) }; });
     else again();
   }
 });

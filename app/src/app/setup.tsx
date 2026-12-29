@@ -185,7 +185,7 @@ function GoalPage() {
       {here ? (
         <Section>
           <Row first title={s.goal.paused ? say.again : say.pause} note={s.goal.paused ? undefined : say.pausedNote} onPress={() => (s.goal.paused ? away(say.again, () => s.setGoal({ paused: undefined })) : away(did.paused(s.goal.name, free), () => s.setGoal({ paused: true })))} />
-          <Row title={say.remove} onPress={() => away(did.removed(s.goal.name, free), s.finishGoal)} />
+          <Row title={say.remove} onPress={() => { feedback('confirm'); const undo = s.finishGoal(); leave(); justDid(did.removed(s.goal.name, free), undo); }} />
         </Section>
       ) : null}
     </Page>
