@@ -71,7 +71,10 @@ class GuardService : Service() {
 
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
     if (key == CONFIG) {
+      val before = config
       config = readConfig()
+      // Whoever has just asked for the pause wants to see it, also when today's was already shown.
+      if (before?.pause == false && config?.pause == true) prefs.edit().remove(NUDGED).apply()
       lastWidget = config?.widget()
       overlay.refresh(config)
       live.refresh(config)
@@ -167,8 +170,10 @@ class GuardService : Service() {
   }
 
   private fun startPolling() {
-    if (!running || polling?.isActive == true || !power.isInteractive || prefs.isPaused()) return
+    if (!running || prefs.isPaused()) return
+    // They may have allowed it a moment ago.
     watchTexts()
+    if (polling?.isActive == true || !power.isInteractive) return
     // The clock's own tick gets here on the next day.
     if (saidPaused) {
       saidPaused = false

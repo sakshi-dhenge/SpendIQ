@@ -25,6 +25,8 @@ import androidx.core.view.doOnPreDraw
 internal class PauseWindow(private val context: Context) {
   companion object {
     private const val STAYS_MS = 5_000
+    /** Android drops a touch meant for the app below when the window over it is any less see-through than this. */
+    private const val LETS_TOUCHES_BY = 0.8f
     private val IN = PathInterpolator(0.2f, 0.9f, 0.25f, 1f)
     private val OUT = PathInterpolator(0.4f, 0f, 1f, 1f)
   }
@@ -90,8 +92,11 @@ internal class PauseWindow(private val context: Context) {
     view = null
     root.removeCallbacks(end)
     params.flags = params.flags or LayoutParams.FLAG_NOT_TOUCHABLE
+    params.alpha = LETS_TOUCHES_BY
     manager.updateViewLayout(root, params)
+    // For the next time it is shown.
     params.flags = params.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+    params.alpha = 1f
     val card = root.findViewById<View>(R.id.pause_card)
     card.animate().translationY(-(card.top + card.height).toFloat()).setDuration(240).setInterpolator(OUT)
     root.animate().alpha(0f).setDuration(240).withEndAction { manager.removeViewImmediate(root) }

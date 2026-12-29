@@ -8,14 +8,17 @@
     android:accessibilityLiveRegion="polite">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
       android:padding="24dp">
-      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+      <!-- An amount that sizes itself has no baseline to stand on until later, so the days are put on it by hand. -->
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:baselineAligned="false">
         <TextView android:id="@+id/pause_amount" android:fontFamily="@font/figtree_semibold" android:textColor="#ff6257"
-          android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center_vertical"
+          android:layout_width="0dp" android:layout_height="58dp" android:layout_weight="1" android:gravity="center_vertical"
           android:layout_marginStart="-2dp"
           android:letterSpacing="-0.025" android:maxLines="1" android:includeFontPadding="false"
           android:autoSizeTextType="uniform" android:autoSizeMinTextSize="24dp" android:autoSizeMaxTextSize="48dp" />
         <TextView android:id="@+id/pause_days" android:fontFamily="@font/figtree_medium" android:textColor="#a6aeaa"
           android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp"
+          android:layout_gravity="bottom" android:layout_marginBottom="9dp"
           android:includeFontPadding="false" android:textSize="14sp" />
       </LinearLayout>
       <TextView android:id="@+id/pause_what" android:fontFamily="@font/figtree_medium" android:textColor="#f3f5f4"
