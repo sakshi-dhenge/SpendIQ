@@ -28,7 +28,7 @@ internal class PillView(context: Context, private var data: Pill) : View(context
   }
   private var icon = iconPath(data.icon)
   private val tone get() = when (data.tone) {
-    "over" -> 0xffff7a6b
+    "over" -> 0xffff5a4d
     "low" -> 0xfff0b45c
     else -> 0xff5fd99c
   }.toInt()

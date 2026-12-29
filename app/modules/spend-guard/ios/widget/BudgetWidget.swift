@@ -217,7 +217,7 @@ private extension Pill {
   /// Green while there is room, amber when little is left, red once over.
   var tint: Color {
     switch tone {
-    case "over": Color(red: 0xFF / 255, green: 0x7A / 255, blue: 0x6B / 255)
+    case "over": Color(red: 0xFF / 255, green: 0x5A / 255, blue: 0x4D / 255)
     case "low": Color(red: 0xF0 / 255, green: 0xB4 / 255, blue: 0x5C / 255)
     default: Color(red: 0x5F / 255, green: 0xD9 / 255, blue: 0x9C / 255)
     }
