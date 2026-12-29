@@ -32,6 +32,8 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['to_go'], at: /(?<=needs?\s+(?:about |only )?₹?[\d,.]+\s+)more(?![\p{L}\p{M}])/giu },
   { is: ['diff'], at: word('extra (?:went|gone|spent|kharch|gay[aei]|lag[aei])','(?:went|gone) (?:up|down) by', '(?:has|have) added', '(?:up|down) by', '(?:rose|fell|grew|dropped) by', '(?:more|less|higher|lower) by') },
   { is: ['keeps', 'diff'], at: word('extra bach\\w*', '(?:एक्स्ट्रा|अतिरिक्त) (?:बच|वाच)\\S*') },
+  // "₹573 ने जास्त" is by how much, and "₹573 पेक्षा जास्त" is than what.
+  { is: ['over', 'diff'], at: /(?<=\d )ने (?:जास्त|अधिक|वर|ओलांड\S*)(?![\p{L}\p{M}])/gu },
   { is: ['stays', 'free'], at: /(?<=(?:stays?|leaves|leaving|carry)\s+(?:you )?(?:with )?(?:about )?₹?[\d,.]+\s+)over(?![\p{L}\p{M}])/giu },
   { is: ['interest'], at: word('(?:extra |more )?(?<!(?:avoid|no|any|free of|without|zero)(?: the)? (?:extra |more )?)interest(?!-free)', 'byaa?j', 'ब्याज', 'व्याज'), near: 1 },
   { is: ['overdrawn'], at: word('(?:back )?(?:above|up to|back to) zero', 'zero se upar', 'शून्य से ऊपर', 'शून्याच्या वर') },
@@ -45,7 +47,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['bill'], at: word('left to pay', 'still to come', '(?:leaves?|goes) by itself', 'apne aap', 'अपने आप', 'आपोआप', 'regular (?:payments?|charges?)', 'still to be paid', '(?:card )?bills?', 'due', 'emis?', 'you (?:already |now )?pay(?! (?:off|with|by|on|in|for))', 'bharn[aei]', 'bharaych\\w*', 'बिल\\S*', 'ड्यू', 'ईएमआई', 'ईएमआय', 'भरन[ाेी]', 'भराय\\S*'), noun: true },
   { is: ['bill', 'owed'], at: word('den[ae](?: baa?ki)? (?:hai|hain|honge)', 'देन[ाे](?: बाकी)? (?:है|हैं|होंगे)', 'द्याय\\S*') },
   { is: ['overdrawn'], at: word('overdrawn', 'overdraft', 'below zero', 'under zero', 'in the (?:red|minus)', 'minus(?= (?:mein|me|main)(?![\\p{L}]))', '(?<!\\d )minus(?! (?:the|your|what))', '(?:zero|shunya) se (?:neeche|niche)', 'माइनस\\S*', 'मायनस\\S*', 'शून्य(?: से)?', 'शून्याच्या', 'जीरो से', 'ओवरड्रा\\S*') },
-  { is: ['keeps'], at: word('(?:can|could|would|will|you\'d|you\'ll) (?:still |also )?(?:save|keep|put (?:by|away|aside))', 'to (?:save|keep)', 'saves?', 'keeps?', 'kept', 'saving', 'bacha sak\\w*', 'bacha (?:loge|paoge|lenge)', 'bachat', 'bachao\\w*', 'vachv\\w*', 'बचा सक\\S*', 'बचा पा\\S*', 'बचत', 'वाचव\\S*', 'वाच(?:तील|तो|तात|ेल|तील)') },
+  { is: ['keeps'], at: word('(?:can|could|would|will|you\'d|you\'ll) (?:still |also )?(?:save|keep|put (?:by|away|aside))', 'to (?:save|keep)', 'saves?', 'keeps?', 'kept', 'saving', 'bacha sak\\w*', 'bacha (?:loge|paoge|lenge|de\\w*|sakenge)', 'बचा (?:द|ल)\\S+', 'bachat', 'bachao\\w*', 'vachv\\w*', 'बचा सक\\S*', 'बचा पा\\S*', 'बचत', 'वाचव\\S*', 'वाच(?:तील|तो|तात|ेल|तील)') },
   { is: ['saved'], at: word('saved', 'set aside', 'put (?:by|aside|away)', 'in (?:the|your|its) (?:\\p{L}+ )?(?:virtual )?wallet', 'wallet (?:has|holds|mein|me|madhe)', 'jama', 'jud[ae] (?:hai|hain|gaye)', 'jod[ae] (?:hai|hain)', 'jaml\\w*', 'जमा', 'जमल\\S*', 'जुड\\S*', 'जोडे', 'वॉलेट(?: में|मध्ये)', 'साठल\\S*', 'साठवल\\S*') },
   { is: ['free'], at: word('free(?! up)', 'spare', 'extra', 'safe to (?:spend|save)', 'khali', 'फ्री', 'मोकळ\\S*', 'खाली', 'अतिरिक्त', 'जास्तीच\\S*', 'एक्स्ट्रा', 'faa?ltu', 'फालतू') },
   // "It stays under 40% of your pay" says how high it is, and not what is there.
@@ -59,6 +61,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   // "Over ₹5,000" and "over 3 months" are other words.
   { is: ['over'], at: new RegExp(`${B}(?:overspent|past (?:its |the |your )?(?:budget|limit)|over (?:its |the |your |their |my )?(?:budget|limit)|over by|blown by|beyond (?:the |its |your )?(?:plan|budget|limit)|over(?= ?(?:$|[.,;:!?]|in |on |for |this |already|so far))|(?:(?:limit|budget) )?(?:se |ke )?(?:upar|paar)|cross\\w*|(?:limit|budget) se (?:zyada|jyada|jast)|(?:zyada|jyada) ho ga\\w+|(?:की |के )?(?:लिमिट|बजट) (?:से|के) (?:ऊपर|पार|ज्यादा)|(?:से )?ऊपर(?: (?:चला|चले) ग\\S+)?|ज्यादा (?:हो|चल[ाे]) ग\\S+|(?:के|से) पार|ओलांड\\S*|(?:(?:लिमिट|बजेट|मर्यादे)च्या )?वर गेल\\S*|(?:लिमिट|बजेट|मर्यादे)(?:च्या वर|पेक्षा जास्त)|पेक्षा जास्त)${E}`, 'giu') },
   { is: ['pay'], at: word('salary', '(?:your|monthly|usual) pay', 'take-?home(?: pay)?', 'income', 'kamai', 'कमाई', 'उत्पन्न', 'pagaa?r', 'tankhwah', 'सैलरी', 'तनख्वाह', 'पगार', 'वेतन'), noun: true, near: 0, weak: true },
+  { is: ['left', 'keeps', 'stays'], at: word('bach ja\\w+', 'बच जा\\S+') },
   { is: ['spent'], at: word('spen[dt]\\w*', 'went', 'goes', 'gone', 'took', 'taken', 'takes?', 'paid', 'used(?: up)?', 'costs?', 'cost you', 'charged', 'kharch\\w*', 'gay[aei]', 'ja(?:t|a?t)[aei]', 'jaatat', 'gel[aei]', 'lag[aei]', 'diy[ae]', 'खर्च\\S*', 'गए', 'गये', 'गया', 'गई', 'जात[ाेी]', 'जातात', 'गेल\\S*', 'लग[ाेी]', 'दिए', 'दिये') },
   // "Weekend ne ₹12,850 liye" took it, and "ke liye" is for.
   { is: ['spent'], at: /(?<=\d )(?:liye|लि(?:ए|ये))(?![\p{L}\p{M}])/giu },
@@ -128,9 +131,12 @@ const THAN = /(?<![\p{L}\p{M}])(?:from|than|against|versus|over) (?:in )?(?:last
 const COMPARED = /^\W*(?:than|against|compared)\W*$/iu;
 /** How far they may go, which is what is left, free or suggested. */
 const CEILING: Is[] = ['left', 'free', 'limit', 'suggested', 'stays', 'keeps', 'usual', 'each', 'need'];
-const AT_MOST = /^\s*(?:se|से|पेक्षा) (?:zyada|jyada|adhik|ज्यादा|अधिक|जास्त) (?:(?:kharch|खर्च) )?(?:mat|na|nako|मत|न|ना|नको)(?![\p{L}\p{M}])/iu;
+/** A budget by what people call it in Hindi or Marathi in English letters. "Bahar ka khana" is a part of one. */
+const BUDGET_WORDS: [string, RegExp][] = [['food', /(?<!bah?a?r (?:ka |ke |ki )?)(?<![\p{L}])(?:khaa?n[ae]|jevan\w*) (?:par|pe|ke|ka|mein|me|var|madhe)(?![\p{L}])/iu], ['groceries', /(?<![\p{L}])kir[ae]n[ae] (?:par|pe|ke|ka|mein|me|var|madhe)(?![\p{L}])/iu], ['travel', /(?<![\p{L}])(?:safar|aane jaane|pravas\w*) (?:par|pe|ke|ka|mein|me|var|madhe)(?![\p{L}])/iu]];
+const AT_MOST = /^\s*(?:se|से|पेक्षा) (?:zyada|jyada|adhik|ज्यादा|अधिक|जास्त) (?:(?:kharch|खर्च) (?:(?:करू|karu) )?)?(?:mat|na|nako|naka|मत|न|ना|नको|नका)(?![\p{L}\p{M}])/iu;
 const NO_MORE = /\b(?:don't|do not|never) (?:\w+ ){1,3}(?:more than|over|above) (?:about |the |your )*₹?\s*$/iu;
 const MOST_OF = /\b(?:most|half|some|much|part|a lot) of (?:the |your |that |this )*₹?\s*$/iu;
+const TO_REACH = /\b(?:to|and) (?:reach|get to|make up|complete) (?:the |your |a |all )*₹?\s*$/iu;
 const WENT = /^\s*(?:\p{L}+ ){0,2}(?:went|goes|go|was spent|is spent)(?![\p{L}])/iu;
 const WILL_STAY = /(?<![\p{L}\p{M}])(?:bach(?:enge|ega|egi)|बच(?:ेंगे|ेगा)|उर(?:तील|ेल)|will (?:stay|be left|remain))(?![\p{L}\p{M}])/iu;
 const escaped = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -282,7 +288,13 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
     }
     for (const x of found.values()) {
       const [head, tail] = [sentence.slice(0, x.said.at), sentence.slice(x.said.end)];
+      if (AT_MOST.test(tail) || NO_MORE.test(head) || (x.is.length > 0 && x.is.every((is) => ['left', 'limit', 'over', 'diff'].includes(is)))) {
+        const of = x.of.length ? [] : BUDGET_WORDS.flatMap(([id, at]) => ([...names.values()].includes(id) && at.test(head) ? [id] : []));
+        if (of.length === 1) Object.assign(x, { of, here: true });
+      }
       if (AT_MOST.test(tail) || NO_MORE.test(head)) Object.assign(x, { is: [...CEILING], denied: false });
+      // "What is missing to reach ₹22,500" names the whole of it.
+      if (TO_REACH.test(head)) Object.assign(x, { is: ['target'], loose: true });
       // "Most of your ₹14,260 went to Food" names a part, and the amount is all of it.
       if (MOST_OF.test(head) && WENT.test(tail) && !x.is.some((is) => STAYS.has(is))) Object.assign(x, { of: [], here: false, beside: false, all: true });
       // "DMart ₹1,360 आणि AJIO ₹951 वर गेले" went to them, and "₹951 वर गेले" is over.

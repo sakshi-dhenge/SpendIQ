@@ -1,8 +1,8 @@
 import { rupees } from '../../core/format.ts';
-import { told, type Fact } from './meaning.ts';
+import { EVERYDAY, told, type Fact } from './meaning.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import type { Proof } from './proof.ts';
-import { bare } from './reader.ts';
+import { bare, claimsIn } from './reader.ts';
 
 /** What a sentence says of an amount by setting it beside another one, by pointing back at it, or by saying that it will be gone. */
 
@@ -122,5 +122,82 @@ function grown(sentence: string, last: Fact[], factsOf: (x: string) => Fact[], p
   return monthly && !from.some((f) => f.amount === monthly.amount) ? `${told(source)} once. ${rupees(all.at(-1)!.value)} is what ${rupees(monthly.amount)} put by every month comes to in ${years} years.` : undefined;
 }
 
+/** To put by, to move or to pay an amount, as a thing to do. "You pay ₹2,400 a month" isn't one. */
+const HAND_OVER = /(?<![\p{L}])(?<!(?:you|they|we|i) )(?:put|set|keep|mov(?:e|ing)|pay|clear|settle|transfer|send|save)(?![\p{L}])[^₹]*₹?\s*$/iu;
+const HAND_OVER_AFTER = /^[^₹]*?(?<![\p{L}\p{M}])(?:(?:alag |jama |side mein )?(?:rakh|kar|bhar|chuka|daal|bhej|de)(?:iye|o|ein|en| ?(?:lijiye|dijiye|lein|dein|lo|do))|(?:di|ki|li)jiye|(?:अलग |जमा )?(?:रख|कर|भर|चुका|डाल|भेज)(?:िए|िये|ें|ो| ?(?:लीजिए|दीजिए|लें|दें|लो|दो))|(?:दी|की|ली)जिए|(?:बाजूला |वेगळे )?(?:ठेवा|भरा|टाका|पाठवा|वळवा))(?![\p{L}\p{M}])/iu;
+const TODAY = word('today', 'now', 'right away', 'aaj', 'abhi', 'आज', 'अभी', 'आत्ता', 'आताच');
+const PAYDAY = word('(?:pay|salary) (?:comes|arrives|lands|day)', 'payday', '(?:when|once|after|with) (?:your |the )?(?:next )?(?:pay|salary)', '(?:salary|pagaa?r\\w*|pay) (?:\\w+ )?(?:aa?t\\w*|aane|aayeg\\w*|aaye|milt\\w*|milne|par|ke baad)', '(?:सैलरी|तनख्वाह|पगार)\\S*(?: \\S+)? (?:आत\\S*|आने|आएग\\S*|आए|मिल\\S*|पर|के बाद|झाल\\S*|आल\\S*|नंतर)');
+const LATER_DAY = /\d{1,2}(?:st|nd|rd|th)? \p{L}{3,}|(?<![\p{L}])(?:later|next|every|each|per|har|then|हर|दर|अगले|agle|phir|फिर|मग)(?![\p{L}])/iu;
+const most = (all: number[]) => (all.length ? Math.max(...all) : undefined);
+/** Nobody can put by or pay more today than the bank has, nor more out of a bonus than it is. What comes on payday counts then. */
+function tooMuch(sentence: string, p: Proof): string | undefined {
+  const bank = p.facts.find((f) => ['bank', 'overdrawn'].includes(f.is));
+  const [once, pay] = [most(p.facts.filter((f) => f.is === 'pay' && f.of === 'once').map((f) => f.amount)), most(p.facts.filter((f) => f.is === 'pay' && !f.of).map((f) => f.amount))];
+  const has = bank && (bank.is === 'overdrawn' ? -bank.amount : bank.amount) + (once ?? 0);
+  for (const c of claimsIn(sentence, p.names, p.now)) {
+    if (!c.said.money || c.monthly || NOT.test(c.clause) || /n['’]t(?![\p{L}])|\bcannot\b/iu.test(c.clause)) continue;
+    const [at, text] = [c.clause.indexOf(c.said.text), c.sentence];
+    const [before, after] = at < 0 ? [text.slice(0, c.said.at), text.slice(c.said.end)] : [c.clause.slice(0, at), c.clause.slice(at + c.said.text.length)];
+    if (!HAND_OVER.test(before) && !HAND_OVER_AFTER.test(after)) continue;
+    if (once !== undefined && c.said.value > once && INTO.test(c.clause) && !IN_TIME.test(text)) return `${rupees(c.said.value)} is more than the ${rupees(once)} this is about. Say an amount out of that.`;
+    const onPayday = PAYDAY.test(text);
+    if (has === undefined || (onPayday && pay === undefined) || !(onPayday || TODAY.test(c.clause) || (TODAY.test(text.slice(0, c.said.at).split(/[,:;]/)[0]) && !LATER_DAY.test(c.clause)))) continue;
+    if (c.said.value > Math.max(0, has) + (onPayday ? pay! : 0) + 1) return `The bank ${bank!.is === 'overdrawn' ? `is ${rupees(bank!.amount)} below zero` : `has only ${rupees(bank!.amount)}`}, so nobody can put aside or pay ${rupees(c.said.value)} ${onPayday ? 'even then' : 'today'}. Say what can be paid now, such as the minimum, and the rest on payday.`;
+  }
+  return undefined;
+}
+const INTO = word('(?:in)?to', 'aside', 'mein', 'me', 'alag', 'में', 'अलग', 'बाजूला', '\\S+(?:त|मध्ये)');
+/** A reserve is built over months, and may be more than one bonus. */
+const IN_TIME = word('until', 'till', 'over time', 'over (?:the|a|\\d+)', 'months?', 'build\\w*', 'reach\\w*', 'aim', 'slowly', 'jab tak', 'dheere', 'mah?in\\w*', 'जब तक', 'धीरे', 'महीन\\S*', 'महिन\\S*', 'हळूहळू');
+
+const PAY = String.raw`(?:pay|salary|pay ?day|pagaa?r\w*|tankhwah|वेतन|सैलरी|तनख्वाह|पगार\S*)`;
+const ITS = String.raw`(?:us|is|उस|इस)(?:se|के|से) (?:pehle|पहले)|त्याआधी|त्यापूर्वी`;
+const BEFORE_PAY = new RegExp(String.raw`${B}(?:before (?:your |the )?(?:next )?${PAY}|${PAY} (?:\S+ )?(?:se |से )(?:pehle|पहले)|${PAY}(?:च्या)? ?(?:आधी|पूर्वी)|${PAY}(?:[^.;]{0,40}[,;] ?|[^.;]{0,30} (?:and |aur |और )?)(?:before (?:that|then)|${ITS}))${E}`, 'iu');
+const AFTER_PAY = new RegExp(String.raw`${B}(?:after (?:your |the )?(?:next )?${PAY}|${PAY} (?:\S+ )?(?:ke |के )(?:baad|बाद)|${PAY}(?:ा?नंतर)|${PAY}[^.;]{0,40}[,;]? (?:after (?:that|then)|(?:uske|iske) baad|(?:उस|इस)के बाद|त्यानंतर))${E}`, 'iu');
+const HAS_TO_GO = word('due', 'owed?', '(?:has|have|need|needs) to be paid', '(?:must|to) (?:be paid|pay)', 'goes? out', 'leaves?', 'den[aei]', 'bharn[aei]', 'chukan[aei]', 'nikal\\w*', 'katega', 'देन[ाेी]', 'भरन[ाेी]', 'चुकान[ाेी]', 'निकल\\S*', 'कट\\S*', 'द्याय\\S*', 'भराय\\S*', 'जाणार');
+const dayIn = (text: string) => /(?<![\d,])(\d{1,2})(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|जन|फर|मार्च|अप्रै|एप्रि|मई|मे|जू|जु|अग|ऑग|सि|सप|अक्|ऑक्|नव|नोव्|दिस|डिस|जाने|फेब्रु)/iu.exec(text)?.[1];
+/** A bill whose day is after the pay isn't due before it, and the other way round. */
+function wrongSide(sentence: string, p: Proof): string | undefined {
+  const [early, late] = [BEFORE_PAY.test(sentence), AFTER_PAY.test(sentence)];
+  if (!p.payOn || early === late || !HAS_TO_GO.test(sentence) || NOT.test(sentence) || IF.test(sentence)) return undefined;
+  const all = moneyIn(sentence);
+  for (const [i, x] of all.entries()) {
+    const on = (p.dues ?? []).filter((d) => isKnown(x, new Set([d.amount]))).map((d) => d.on);
+    if (!on.length || !on.every((d) => (early ? d > p.payOn! : d < p.payOn!))) continue;
+    // With its own day beside it, everybody sees when it is.
+    if (on.some((d) => Number(d.slice(8)) === Number(dayIn(sentence.slice(x.end, all[i + 1]?.at))))) continue;
+    return `${rupees(x.value)} has to be paid on ${on[0]}, which is ${early ? 'after' : 'before'} their pay on ${p.payOn}. Say it that way round.`;
+  }
+  return undefined;
+}
+
+const FOR_A_MONTH = new RegExp(String.raw`${B}(?:(?:enough|sufficient|covers?|lasts|last(?= (?:you|for|a|the))) (?:(?:for|to|cover|last|you|all|of|a|an|the|one|full|whole|usual|normal|entire) )*months?(?! (?:and|or) )|(?:mah?in[ae]|महीन[ाे]|महिन\S*) (?:bhar )?(?:(?:ke|के) (?:liye|लिए) |साठी )?(?:(?:kaa?fi|काफी|पर्याप्त) (?:hai|hain|hoga|honge|nahi\w*|है|हैं|होगा|होंगे|नहीं|आहेत?|नाही)|पुरेस\S*|पुरतील|chal\w*|चल\S*))${E}`, 'iu');
+const EVERYDAY_WORD = word('everyday', 'day[- ]to[- ]day', 'daily', 'roz(?:ana|marra)? k[aei]', 'रोज\\S* क[ाेी]', 'रोजच\\S*');
+/** "₹24,010 is not enough for a month", when a month takes less than that, or the other way round. */
+function monthEnough(sentence: string, before: string, p: Proof): string | undefined {
+  if (!FOR_A_MONTH.test(sentence) || /\?\s*$/.test(sentence) || IF.test(sentence)) return undefined;
+  const here = moneyIn(sentence);
+  const x = here.length === 1 ? here[0] : !here.length && POINTS.test(sentence) ? moneyIn(before).at(-1) : undefined;
+  const month = p.facts.find((f) => f.is === 'usual' && f.of === (EVERYDAY_WORD.test(`${before} ${sentence}`) ? EVERYDAY : 'usual month'));
+  if (!x || !month || p.facts.some((f) => f.is === 'usual' && isKnown(x, new Set([f.amount])))) return undefined;
+  const no = NOT.test(sentence) || /n['’]t(?![\p{L}])/iu.test(sentence);
+  return no === x.value >= month.amount ? `${told(month)}, so ${rupees(x.value)} is ${no ? '' : 'not '}enough for one.` : undefined;
+}
+
+const AFTER_THAT = word('after (?:all )?(?:of )?(?:that|this|it)', '(?:is|us)ke baad', '(?:इस|उस)के बाद', '(?:त्या|या)नंतर', '(?:त्या|या)च्यानंतर');
+const LEAVES_THEN = /^\W*(?:and )?(?:that|this|it|which) (?:still )?(?:leaves|would leave|will leave)(?![\p{L}])/iu;
+/** "₹250, ₹150 and ₹100. That leaves ₹3,040 free": what is free now, told as what is free once they have spent some of it. Bills are out of it already. */
+function stillThere(sentence: string, before: string, last: Fact[], factsOf: (x: string) => Fact[], p: Proof): string | undefined {
+  const x = moneyIn(sentence).at(-1);
+  if (!x || !(AFTER_THAT.test(sentence) || LEAVES_THEN.test(sentence))) return undefined;
+  const mine = p.facts.filter((f) => isKnown(x, new Set([f.amount])));
+  const now = mine.find((f) => ['free', 'bank'].includes(f.is) && !['weekend', 'payday', 'once'].includes(f.of ?? ''));
+  if (!now || mine.some((f) => ['free', 'stays'].includes(f.is) && ['weekend', 'payday', 'once'].includes(f.of ?? ''))) return undefined;
+  const said = moneyIn(before);
+  const spent = said.length ? factsOf(before) : last;
+  return (said.length || last.length) && spent.every((f) => f.is === 'suggested' || f.is === 'free') && !DUE.test(before) ? `${rupees(now.amount)} is there before that, and less is after it. Say what a result gives for after it, or leave it out.` : undefined;
+}
+const DUE = word('bills?', 'due', 'cards?', 'emis?', 'budgets?', 'owed?', 'बिल\\S*', 'कार्ड\\S*', 'बजट', 'बजेट\\S*', 'ईएमआ[ईय]');
+
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last)];
+export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last), tooMuch(bare(sentence), p), stillThere(bare(sentence), bare(before), last, factsOf, p), wrongSide(bare(sentence), p), monthEnough(bare(sentence), bare(before), p)];

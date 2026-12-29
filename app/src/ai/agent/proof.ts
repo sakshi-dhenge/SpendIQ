@@ -1,8 +1,8 @@
 import { rupees } from '../../core/format.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
-import { saidPart, worked, WORKED } from './worked.ts';
-import { around, FEWER, reckoned, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
+import { saidPart, soManyMonths, worked, WORKED } from './worked.ts';
+import { around, FEWER, isNamedKind, reckoned, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
 import { bare, CAN_LATER, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, type Claim, type Is, type Names } from './reader.ts';
 
 /**
@@ -30,6 +30,8 @@ export type Proof = {
   steady?: boolean;
   /** The days their goals are for and are reached on, as "2027-02-26". */
   days?: string[];
+  /** What has to be paid and its day, and the day the next pay comes, as "2027-01-05". */
+  dues?: { amount: number; on: string }[]; payOn?: string;
   /** They suppose that no pay comes, so nothing that counts it holds. */
   noPay?: boolean;
   /** The sentence is our own, made with the figures it says. What it supposes is worked out and stands nowhere else. */
@@ -64,9 +66,11 @@ const WHOLE_MONTH = new Set<Is>(['usual', 'pay', 'stays', 'left', 'free']);
 const near = (x: Said, f: { amount: number }) => isKnown(x, new Set([f.amount]));
 /** "Bachenge" may be what is left, kept or stays, and never what a month takes. Only a plain "keeps" is said of a bill that stops. */
 const KEPT: Is[] = ['keeps', 'free', 'stays', 'saved', 'left', 'to_go', 'diff'];
-const fits = (c: Claim, f: Fact) => !c.is.length || (f.is === 'spent' && !!f.of?.startsWith('cards') ? c.is.some((is) => is === 'spent' || is === 'owed') : fitsKind(c, f));
+/** "₹1,269 extra bachenge" is never what is missing. */
+const EXTRA = /(?<![\p{L}])extra bach|(?:एक्स्ट्रा|अतिरिक्त) (?:बच|वाच)/iu;
+const fits = (c: Claim, f: Fact) => !(['short', 'to_go'].includes(f.is) && EXTRA.test(c.clause)) && (!c.is.length || (f.is === 'spent' && !!f.of?.startsWith('cards') ? c.is.some((is) => is === 'spent' || is === 'owed') : fitsKind(c, f)));
 /** "₹22,500 chahiye" is the whole of a goal, and "aur chahiye" what is missing. The least of a bill may be called so later in the sentence. */
-const also = (c: Claim, f: Fact) => (f.is === 'target' && c.loose && c.is.includes('to_go')) || (f.is === 'minimum' && c.is.includes('bill') && LEAST.test(c.sentence)) || (['bill', 'owed'].includes(f.is) && c.is.includes('saved') && PUT_ASIDE.test(c.sentence)) || (['bill', 'monthly'].includes(f.is) && !f.of?.startsWith('cards') && c.is.includes('keeps') && STOPS.test(c.sentence)) || toDo(c, f) || (f.is === 'suggested' && UP_TO.test(c.sentence.slice(c.said.end)))
+const also = (c: Claim, f: Fact) => isEveryday(c, f) || (f.is === 'bill' && f.of === 'regular' && c.is.some((is) => is === 'usual' || is === 'spent') && FIXED.test(c.clause)) || (f.is === 'suggested' && f.of === 'tax' && c.is.includes('limit')) || (f.is === 'suggested' && c.loose && c.is[0] === 'target') || (f.is === 'bank' && KEEP_BANK.test(c.sentence.slice(0, c.said.at)) && DO_IT_AFTER.test(c.sentence.slice(c.said.end))) || (f.is === 'target' && c.loose && c.is.includes('to_go')) || (f.is === 'minimum' && c.is.includes('bill') && LEAST.test(c.sentence)) || (['bill', 'owed'].includes(f.is) && c.is.includes('saved') && PUT_ASIDE.test(c.sentence)) || (['bill', 'monthly'].includes(f.is) && !f.of?.startsWith('cards') && c.is.includes('keeps') && STOPS.test(c.sentence)) || toDo(c, f) || (f.is === 'suggested' && UP_TO.test(c.sentence.slice(c.said.end)))
   // "You spend ₹885 a month on travel", and "all that the subscriptions take in a usual month": of the one that is named.
   || (f.is === 'usual' && c.is.includes('spent') && !c.month && !!f.of && c.of.includes(f.of) && A_MONTH.test(c.clause)) || (['bill', 'monthly'].includes(f.is) && c.is.includes('usual') && !!f.of && f.of !== 'regular' && c.of.some((s) => inside(f.of!, s)));
 /** "Set ₹8,720 aside for the bill" is what to do, and "₹8,720 is set aside" says that it was done. */
@@ -74,9 +78,11 @@ const PUT_ASIDE = /(?<!\b(?:have|has|had|is|are|was|already|you|i|been) )\b(?:pu
 /** "Keep ₹64,800 in the bank", "₹2,500 alag rakhiye": what to do with an amount, and nothing about where it is now. */
 const DO_IT = /(?:^|[,:;.]\s*|(?<![\p{L}])(?:and|then|first|now|so|or|just|please|should|could|can|must|would|(?:want|need|have|good|best|is|try|start) to|by|with|half|start with|start by) )(?:put(?:ting)?|keep(?:ing)?|mov(?:e|ing)|set(?:ting)?|aim(?:ing)? for|build(?:ing)?|send(?:ing)?|transfer(?:ring)?|want|need)(?![\p{L}])[^₹.;]*₹?\s*(?:[\d,.]+ (?:to|or|-|–) ₹?\s*)?$/iu;
 const GOES_TO = /^\s*(?:goes|go|should go|can go) (?:in)?to (?:(?:your |a |the |an )*(?:\p{L}+ )?(?:reserve|fund|savings|goal)|it|that)(?![\p{L}])/iu;
-const DO_IT_AFTER = /^[^₹.;]*?(?<![\p{L}\p{M}])(?:(?:rakh|daal|bana|bhej|nikaa?l|lagaa?|kar)(?:iye|iyega|o|ein|na|ne|ni|en)|(?:रख|डाल|बना|भेज|निकाल|लगा|कर)(?:िए|िये|ें|ो|ना|ने|ा|ून)|(?:ठेव|टाक|काढ)(?:ा|ून|ावे)|(?:daal|kar|nikaal|rakh|डाल|कर|निकाल|रख) (?:dijiye|dein|do|दीजिए|दें|दो))(?![\p{L}\p{M}])/iu;
+const DO_IT_AFTER = /^[^₹.;]*?(?<![\p{L}\p{M}])(?:(?:rakh|daal|bana|bhej|nikaa?l|lagaa?|kar)(?:iye|iyega|o|ein|na|ne|ni|en)|(?:रख|डाल|बना|भेज|निकाल|लगा|कर)(?:िए|िये|ें|ो|ना|ने|ा|ून)|(?:ठेव|टाक|काढ)(?:ा|ून|ावे)|(?:daal|kar|nikaal|rakh|डाल|कर|निकाल|रख) (?:dijiye|dein|do|lijiye|lein|lo|sakt[ei]|दीजिए|दें|दो|लीजिए|लें|लो|सकत[ेी]))(?![\p{L}\p{M}])/iu;
 const OTHER = /(?<![\p{L}\p{M}])(?:the other|the rest,?|baa?ki|बाकी)\s*₹?\s*$/iu;
-const TOLD_TO = new Set<Is>(['suggested', 'monthly', 'to_go', 'target']);
+/** "Bank ka ₹3,100 kharche ke liye rakhiye": what is there is to be kept for something. */
+const KEEP_BANK = /(?<![\p{L}\p{M}])(?:bank|account|बैंक|खाते|बँक\S*) ?(?:ka|ke|mein|me|का|के|में|तील)\s*₹?\s*$/iu;
+const TOLD_TO = new Set<Is>(['free', 'suggested', 'monthly', 'to_go', 'target']);
 /** Only of what the app suggests or a goal needs. What was put by already is nothing to do. */
 const toDo = (c: Claim, f: Fact) => { if (f.is === 'suggested' && OTHER.test(c.sentence.slice(0, c.said.at))) return true; if (!TOLD_TO.has(f.is) || c.denied) return false; const { before, after } = around(c); return DO_IT.test(c.sentence.slice(0, c.said.at)) || DO_IT.test(before) || GOES_TO.test(after) || DO_IT_AFTER.test(after); };
 /** "₹40,000 ki salary par ₹12,000 tak ka kiraya": how far something may go. */
@@ -85,7 +91,22 @@ const WALLET = /wallet|वॉलेट/iu;
 const FOR_THE = /\bfor (?:the|a|an|your|that) (?:about )?₹?\s*$/iu;
 const FOR = /(?<![\p{L}\p{M}])(?:for|ke liye|के लिए|(?:nikal|chal) ja\w+|(?:निकल|चल) जा\S+)(?![\p{L}\p{M}])|साठी/iu;
 /** The bills due, the wallet's part of a goal and the bank carry no name of what they are for. */
-const meantFor = (c: Claim, f: Fact) => (f.of === 'due' && c.of.every((s) => /^(?:cards|loan)/.test(s))) || (f.is === 'saved' && WALLET.test(c.sentence) && (f.of === 'wallets' || c.of.some((s) => f.of === `${s} wallet`))) || (f.is === 'bank' && c.is.includes('bank') && FOR.test(c.sentence.slice(c.said.end))) || (OF_LOAN.has(f.of) && c.of.every((s) => /^loan/.test(s))) || (f.is === 'stays' && f.of === 'plan' && !c.usual && c.of.every((s) => s === 'usual month')) || (toDo(c, f) && f.is === 'suggested') || eightWeeks(c, f);
+/** "₹13,604 for groceries, food and fun", "roz ke kharche": what goes out besides the regular payments, by what it is called or what is in it. */
+const EVERY_DAY = /everyday|every day|day[- ]to[- ]day|daily (?:needs|spending|expenses|life)|(?<![\p{L}])roz(?:ana|marra)? k[aei]|रोज(?:ाना|मर्रा)? क[ाेी]|दैनंदिन|रोजच[ाेीय]/iu;
+const THE_REST = /(?<![\p{L}\p{M}])(?:baa?ki|the (?:other|rest|remaining)|बाकी|उरलेल\S*|इतर)(?: \S+)?\s*₹?\s*$/iu;
+const FOR_THESE = /^\s*(?:for|on|ke liye)(?![\p{L}])/iu;
+function isEveryday(c: Claim, f: Fact): boolean {
+  if (f.of !== EVERYDAY) return false;
+  const [before, after] = [c.sentence.slice(0, c.said.at), c.sentence.slice(c.said.end)];
+  // What is there or left is another thing than what goes out.
+  if (c.is.some((is) => ['bank', 'free', 'saved'].includes(is)) || (c.is[0] === 'left' && !THE_REST.test(before))) return false;
+  return EVERY_DAY.test(c.sentence) || (FOR_THESE.test(after) && (after.match(/,|(?<![\p{L}])(?:and|aur)(?![\p{L}])/giu)?.length ?? 0) > 1 && c.of.length + c.group.length > 0);
+}
+/** "₹7,998 in fixed payments alone", of a usual month. */
+const FIXED = /(?<![\p{L}\p{M}])(?:fixed|regular)(?: \p{L}+)? (?:payments?|bills?|costs?|charges?|kharch\w*)|(?<![\p{L}\p{M}])(?:payments?|bills?) alone|(?:फिक्स|फिक्स्ड|नियमित)/iu;
+/** Two or more are taken together, so one of them alone isn't it. */
+const TWO = /(?<![\p{L}\p{M}])(?:together|both|combined|milaka?r|mila ke|milake|dono|मिलाकर|दोनों|मिळून|दोन्ही)(?![\p{L}\p{M}])/iu;
+const meantFor = (c: Claim, f: Fact) => (f.of === 'due' && c.of.every((s) => /^(?:cards|loan)/.test(s))) || (f.is === 'saved' && WALLET.test(c.sentence) && (f.of === 'wallets' || c.of.some((s) => f.of === `${s} wallet`))) || (f.is === 'bank' && c.is.includes('bank') && FOR.test(c.sentence.slice(c.said.end))) || (OF_LOAN.has(f.of) && c.of.every((s) => /^loan/.test(s))) || (f.is === 'stays' && f.of === 'plan' && !c.usual && c.of.every((s) => s === 'usual month')) || (toDo(c, f) && f.is === 'suggested') || eightWeeks(c, f) || (c.is.every((is) => is === 'spent' || is === 'each') && !LESS.test(c.clause) && isNamedKind(f, TWO.test(c.clause) ? c.sentence.slice(0, c.said.end) : c.clause)) || isEveryday(c, f);
 /** An EMI that is safe for them and what it borrows are of a loan they don't have yet. */
 const OF_LOAN = new Set<string | undefined>(['safe emi', 'borrowed', 'price']);
 const LEAST = /minimum|मिनिमम|न्यूनतम|किमान/i;
@@ -113,7 +134,7 @@ function isSum(c: Claim): boolean {
 }
 /** Without a word for it, an amount is still understood in a row under a line that says it, as a part of its whole, or right beside whose it is. */
 function plainly(c: Claim, f: Fact, p: Proof, whole: string): boolean {
-  if (toDo(c, f) || eightWeeks(c, f)) return true;
+  if (toDo(c, f) || eightWeeks(c, f) || (f.is === 'usual' && f.of === 'usual month' && isUsual(c.sentence))) return true;
   if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
   if (c.pair) return partOf(c, f, p);
   // "A weekend day takes ₹803" says whose price it is, whatever else could be had.
@@ -151,6 +172,7 @@ const canSpend = (c: Claim) => c.is.includes('free') && (CAN_SPEND.test(c.senten
 const FUND = /emergency (?:fund|money|saving\w*)|इमरजेंसी फंड|आपत्कालीन निधी/iu;
 const FUND_OF = /(?:emergency fund|इमरजेंसी फंड|आपत्कालीन निधी)\s+(?:of|is|needs|should be)?\s*(?:about |around |only )?₹?\s*$/iu;
 const FUNDS = new Set<Is>(['monthly', 'saved', 'target', 'to_go']);
+const WITH_MORE = /(?<![\p{L}\p{M}])(?:after|with|new|more|then|still|less|minus|if|baad|naya|nayi|phir bhi|bhejne|dene|के बाद|नया|नई|फिर भी|भेज\S*|नंतर|नव[ाीे]\S*|तरी)(?![\p{L}\p{M}])/iu;
 const KEEP_IT = /(?:^|[,:;.]\s*|\b(?:should|must|to|then|first|and) )(?:keep|put|build|aim for|have) (?:about |around |up to |at least )*₹?\s*$/iu;
 const HAVE_IT = /\b(?:saved|already|you have|your)\b/iu;
 const inWallet = (c: Claim) => { const { before, after } = around(c); return WALLET.test(after.split(/[,;.]|\b(?:and|of|with|aur)\b|और|आणि/u)[0]) || /(?:wallet|वॉलेट)(?: (?:has|holds|mein|me|में|मध्ये|madhe))?(?: about| abhi| अभी)?\s*₹?\s*$/iu.test(before); };
@@ -226,6 +248,16 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     // Nothing here is ever added up for a year that isn't over.
     if (THIS_YEAR.test(c.clause) && mine.length > 0 && mine.every((f) => !!f.month || ['diff', 'left'].includes(f.is))) { wrong(`${told(mine[0])}, of a month and not of this year.`); continue; }
     if (unlike(c, rows, p)) { wrong(`${n} takes what stays from what goes out, which is no amount. Leave it out.`); continue; }
+    // What stays of a month with something new taken off it. That has to be said, and an amount named for it has to be the new one.
+    const usual = p.facts.find((f) => f.is === 'stays' && f.of === 'usual month');
+    const cut = usual && usual.amount - c.said.value;
+    if (cut && cut > 0 && c.is.some((is) => ['left', 'stays', 'free', 'keeps', 'diff'].includes(is)) && mine.length > 0 && mine.every((f) => f.of === 'every month' || (!f.of && !f.month && ['left', 'stays', 'free', 'keeps', 'diff', 'over', 'monthly'].includes(f.is))) && !p.facts.some((f) => f.is === 'free' && near(c.said, f)) && (mine.some((f) => f.of === 'every month') || p.given.has(cut) || p.facts.some((f) => f.amount === cut && ['monthly', 'bill', 'suggested', 'each', 'spent'].includes(f.is)))) {
+      const tail = c.sentence.slice(c.said.end).split(/,(?!\d)|;|(?<![\p{L}])(?:but|and|lekin|par|aur)(?![\p{L}])|लेकिन|और|पण|आणि/u)[0];
+      const off = AFTER.test(tail) ? saidIn(tail).find((x) => x.money) : undefined;
+      if (BUDGETS.test(c.clause) || (off ? !isKnown(off, new Set([cut])) && !p.given.has(off.value) : !WITH_MORE.test(c.sentence) && !WITH_MORE.test(whole.slice(0, Math.max(0, bare(whole).indexOf(c.sentence)))))) { wrong(`${told(usual)}, and ${n} only with ${rupees(cut)} more going out every month.`); continue; }
+      facts.push({ amount: c.said.value, is: 'stays', of: 'every month' });
+      continue;
+    }
     const both = right.length ? undefined : reckoned(c, p, whole);
     if (both) { rows.push([both]); facts.push(both); continue; }
     const less = keptWrong(c, p, whole, (may) => made([], may));
@@ -262,7 +294,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const nobodys = (f: Fact) => !f.of && ((c.monthly && f.is === 'monthly') || (goals && ONE.has(f.is) && c.is.includes(f.is)));
       // "You can still spend ₹4,190 across your budgets" is what is left in them, and not what is free.
       const inBudgets = c.is.includes('free') && (BUDGETS.test(c.sentence) || canSpend(c)) && (own.some((f) => f.is === 'left' && f.of === ALL) || (right.some((f) => f.is === 'left' && f.of === ALL) && !subjectsOf(c).some((s) => p.facts.some((f) => f.is === 'limit' && f.of === s))));
-      const exact = inBudgets || own.some(nobodys) || right.some(nobodys) || own.some((f) => (!c.is.length || same(c, f) || also(c, f)) && (f.of || !subjectsOf(c).length || !c.here) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
+      const exact = inBudgets || own.some(nobodys) || right.some(nobodys) || own.some((f) => (!c.is.length || same(c, f) || also(c, f)) && (f.of || !subjectsOf(c).length || !c.here) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY) || isEveryday(c, f))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
       const others = exact ? [] : truthFor(c, p);
       // A price they named is theirs, whatever a result also says of that amount.
       if (others.length && p.given.has(c.said.value) && (c.loose || c.supposed || (!c.usual && !p.sums?.has(c.said.value) && !c.is.every((is) => STANDING.has(is))))) continue;
@@ -308,7 +340,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     // What is known at every moment is no supposition, whatever a text of ours supposes with the same amount.
     if (c.supposed && p.supposed.has(c.said.value) && !(c.is.length > 0 && c.is.every((is) => STANDING.has(is)) && mine.some((f) => STANDING.has(f.is)))) continue;
     if (c.group.length > 1 && (!c.is.length || c.is.includes('spent')) && addsUp(c.group, { amount: c.said.value, is: 'spent', of: WORKED, ...(c.month && { month: c.month }) }, p)) { facts.push({ amount: c.said.value, is: 'spent', of: WORKED }); continue; }
-    const sum = made();
+    const sum = made() ?? soManyMonths(c.sentence, bare(whole), p.facts, (x) => near(c.said, { amount: x }));
     if (sum) { const fact = { ...sum, amount: c.said.value }; rows.push([fact]); facts.push(fact); continue; }
     if (c.earlier && p.old.some((f) => near(c.said, f))) continue;
     if (unknown) { wrong(dont(unknown)); continue; }

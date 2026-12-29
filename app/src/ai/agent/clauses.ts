@@ -67,8 +67,10 @@ const PLAN: Record<Voice, Partial<Record<Is, (n: string) => string>>> = {
 
 /** Of days or of a sum that is put by, whose names are no place where money goes. */
 const NO_PLACE = /^(?:week(?:end|day)|top day|eight weeks|needs|wants|fund)/;
+/** What always belongs to somebody or something, so without it nobody knows what the amount is of: "in all the budgets" is a guess. */
+const OF_ONE = new Set<Is>(['left', 'limit', 'over', 'stays', 'bill', 'target', 'to_go']);
 /** What would be no sentence a person says, or not a true one: "₹2,59,000 went", with nobody, no place and no month in it. */
-const unsaid = (f: Fact, name: string) => !!f.year || NO_PLACE.test(f.of ?? '') || (f.is === 'spent' && !name && !f.month) || (f.is === 'usual' && !!name && !f.budget) || (f.is === 'bill' && !name && !f.of);
+const unsaid = (f: Fact, name: string) => !!f.year || NO_PLACE.test(f.of ?? '') || (f.is === 'spent' && !name && !f.month) || (f.is === 'usual' && !!name && !f.budget) || (!f.of && !name && OF_ONE.has(f.is));
 /** Undefined for a kind with no sentence, a day that has to be said with it, or a month further back, which the words can't name yet. */
 export function clausesOf(f: Fact, voice: Voice, now: Date): string[] {
   // A plan is of the month to come, and what it leaves is no figure of this one.
