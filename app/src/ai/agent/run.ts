@@ -11,6 +11,7 @@ import { cantCopy } from '../../i18n/cant.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
+import type { Failed, Trouble } from '../../services/live.ts';
 import { asksSave, GOAL } from '../../services/asked.ts';
 import { askedFor } from '../../services/asked.ts';
 import { saysPaid } from '../../services/paid.ts';
@@ -106,9 +107,8 @@ class Round {
   readonly id = newId();
   last?: true;
   failures = 0;
-  noReply = false;
-  /** The server can't take questions now, for example when today's limit is used up. Asking again wouldn't help. */
-  closed = false;
+  /** Why no answer came: the server's own reason, or the time was up. */
+  why?: Trouble | 'late';
   readonly heard: string;
   readonly ctx: AgentCtx;
   readonly on: On;
@@ -234,8 +234,8 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const request: Request = {
       heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: r.steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }),
     };
-    return coach.agent(requestFor(request), signal).catch((e: { code?: number }) => {
-      if (e.code === 429 || e.code === 503) r.closed = true;
+    return coach.agent(requestFor(request), signal).catch((e: Failed) => {
+      r.why = e.why;
       throw e;
     });
   });
@@ -337,7 +337,8 @@ function unique(cards: Card[]): Card[] {
 function ownTurn(r: Round, asked: boolean, again = false): Turn {
   const say = agentCopy[r.lang];
   const with_ = r.ran.filter((x) => (x.made.card || x.made.say) && !r.guessed.has(x.call.id));
-  if (!with_.length && r.noReply) return turnOf(r, { say: say.noReply, next: [r.heard], cards: [], by: 'phone' }, asked);
+  // Today's limit won't be gone in a minute, so only the others offer the question again.
+  if (!with_.length && r.why) return turnOf(r, { say: say.noReply[r.why], ...(r.why !== 'limit' && { next: [r.heard] }), cards: [], by: 'phone' }, asked);
   if (!with_.length) return turnOf(r, { say: coach.mode === 'live' ? say.sorry : say.noAI, cards: [], by: 'phone', ...(coach.mode !== 'live' && { next: say.tryThese }) }, asked);
   const lastStep = new Set(r.steps.at(-1)?.calls.map((c) => c.id));
   const ordered = [...with_.filter((x) => lastStep.has(x.call.id)), ...with_.filter((x) => !lastStep.has(x.call.id)).reverse()]
@@ -403,7 +404,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
   let sentBack = false;
   for (let n = 0; n < ROUNDS || repaired; n++) {
     const reply = await askModel(r, n >= ROUNDS - 1);
-    if (!reply) r.noReply = !r.closed;
+    if (!reply) r.why ??= 'late';
     if (r.signal.aborted || !reply) return undefined;
     if ('answer' in reply) {
       const final = reply.answer;

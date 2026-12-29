@@ -37,8 +37,18 @@ const en = {
   listening: `${VOICE_NAME} is listening`,
   /** Over the microphone while it is open. It stays open until they tap. */
   tapWhenDone: 'Tap when you’re done',
-  /** The recording never reached whoever writes it down. */
-  noLine: 'I can’t listen right now. Type it, or try again in a while.',
+  /** Nothing new for some seconds. */
+  slow: 'This is taking longer than usual. I’m still on it.',
+  /** What they said is recorded and wasn’t written down: no connection, something on our side, or today’s limit is used up. */
+  unheard: {
+    lost: 'I couldn’t connect. Check your internet, then tap here to send what you said.',
+    busy: 'The problem is on my side. In a minute, tap here to send what you said.',
+    limit: 'I’ve reached today’s limit for listening. You can still type your question.',
+  },
+  /** The same where the recording isn’t kept, on a card with a field right under it. */
+  noLine: 'I can’t listen right now. You can type it here.',
+  /** They stopped it while it was being written down. */
+  resend: 'Tap here to send what you said.',
   /** Of a month that isn't over: what is likely still to come. */
   likely: (n: number) => `about ${rupees(n)} more`,
   /** What she calls the opening of a conversation she began herself. */
@@ -91,7 +101,14 @@ const hi: Copy = {
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
   listening: `${VOICE_NAME} सुन रही है`,
   tapWhenDone: 'बोल लेने के बाद टैप करें',
-  noLine: 'अभी सुन नहीं पा रही। लिख दीजिए, या थोड़ी देर बाद बोलिए।',
+  slow: 'इस बार थोड़ा ज़्यादा समय लग रहा है। मैं देख रही हूँ।',
+  unheard: {
+    lost: 'कनेक्ट नहीं हो पाई। इंटरनेट देख लीजिए, फिर यहाँ टैप करके अपनी बात भेजिए।',
+    busy: 'दिक्कत मेरी तरफ़ है। एक मिनट बाद यहाँ टैप करके अपनी बात भेजिए।',
+    limit: 'आज बोलकर पूछने की लिमिट पूरी हो गई। आप अब भी लिखकर पूछ सकते हैं।',
+  },
+  noLine: 'अभी सुन नहीं पा रही। यहाँ लिख सकते हैं।',
+  resend: 'यहाँ टैप करके अपनी बात भेजिए।',
   likely: (n) => `करीब ${rupees(n)} और`,
   began: `${VOICE_NAME} ने देखा`,
   chats: {
@@ -138,7 +155,14 @@ const mr: Copy = {
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
   listening: `${VOICE_NAME} ऐकते आहे`,
   tapWhenDone: 'बोलून झालं की टॅप करा',
-  noLine: 'आत्ता ऐकता येत नाही. लिहा, किंवा थोड्या वेळाने बोला.',
+  slow: 'नेहमीपेक्षा थोडा जास्त वेळ लागतोय. मी बघते आहे.',
+  unheard: {
+    lost: 'कनेक्ट होता आलं नाही. इंटरनेट तपासा आणि मग इथे टॅप करून तुमचं बोलणं पाठवा.',
+    busy: 'अडचण माझ्या बाजूला आहे. एका मिनिटाने इथे टॅप करून तुमचं बोलणं पाठवा.',
+    limit: 'आजची बोलून विचारण्याची लिमिट संपली. तुम्ही अजूनही लिहून विचारू शकता.',
+  },
+  noLine: 'आत्ता ऐकता येत नाही. इथे लिहिता येईल.',
+  resend: 'इथे टॅप करून तुमचं बोलणं पाठवा.',
   likely: (n) => `साधारण ${rupees(n)} आणखी`,
   began: `${VOICE_NAME} ला दिसलं`,
   chats: {

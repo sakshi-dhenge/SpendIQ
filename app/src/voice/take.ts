@@ -4,13 +4,23 @@ type Line = { send(pcm: ArrayBuffer): void; end(): void; cancel(): void };
 /** `dropped` means the line didn't hold, so the recording is sent instead. */
 export type Taken = { heard: string } | 'nothing' | 'dropped';
 
-/** The last words come within a second. After this the recording is quicker. */
-const LAST_WORDS_MS = 2500;
+/** How long the line may be silent after they are done, when there is nothing on the screen that it still has to confirm. */
+const QUIET_MS = 2500;
+/**
+ * The same while its last words are not confirmed yet. On 29 December 2026 they took 0.6 to 2.3 seconds, and the recording 4.5
+ * and a second payment, so a line that is writing is worth waiting for.
+ */
+const WRITING_MS = 5000;
 
 /** One thing somebody says, written down while they say it. `show` gets the words so far, and `over` is told once. */
 export function liveTake(open: (events: Listening) => Line, show: (words: string) => void, over: (t: Taken) => void) {
   let waiting: ArrayBuffer[] | undefined = [];
   let whole = '';
+  let shown = '';
+  /** The last thing the line wrote was a sentence in its final form. */
+  let sure = false;
+  /** Such a sentence came after they were done, so it has everything. */
+  let last = false;
   let ending = false;
   let dropped = false;
   let done = false;
@@ -21,6 +31,12 @@ export function liveTake(open: (events: Listening) => Line, show: (words: string
     clearTimeout(timer);
     over(t);
   };
+  // Words that were never confirmed can lack their end, and that is often the price. Then the recording is asked, even if they looked right.
+  const settle = (complete: boolean) => finish(whole && sure && (complete || last) ? { heard: whole } : complete && !shown ? 'nothing' : 'dropped');
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { line.cancel(); settle(false); }, shown && !sure ? WRITING_MS : QUIET_MS);
+  };
   const line = open({
     ready() {
       waiting?.forEach((pcm) => line.send(pcm));
@@ -30,14 +46,17 @@ export function liveTake(open: (events: Listening) => Line, show: (words: string
     // Each sentence grows in parts and is then said once more in its final form.
     words(text, final) {
       if (done) return;
-      const all = [whole, text.trim()].filter(Boolean).join(' ');
-      if (final) whole = all;
-      show(all);
+      shown = [whole, text.trim()].filter(Boolean).join(' ');
+      sure = final;
+      if (final) whole = shown;
+      if (ending) { last = final; wait(); }
+      show(shown);
     },
     closed(complete) {
-      dropped = !complete;
+      // Closed before they were done, it hasn't heard the rest, however well it closed.
+      dropped = !complete || !ending;
       // Whoever is still talking isn't interrupted. The recording has all of it.
-      if (ending) finish(dropped ? 'dropped' : whole ? { heard: whole } : 'nothing');
+      if (ending) settle(complete);
     },
   });
   return {
@@ -51,7 +70,7 @@ export function liveTake(open: (events: Listening) => Line, show: (words: string
       ending = true;
       if (dropped) return finish('dropped');
       if (!waiting) line.end();
-      timer = setTimeout(() => { line.cancel(); finish('dropped'); }, LAST_WORDS_MS);
+      wait();
     },
     cancel() {
       done = true;

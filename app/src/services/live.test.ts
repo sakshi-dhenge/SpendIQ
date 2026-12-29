@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import type { Failed } from './live.ts';
 
 const calls: { url: string; body: unknown }[] = [];
 let failNext = false;
@@ -54,7 +55,7 @@ registerHooks({
   },
 });
 
-const { liveCoach } = await import('./live.ts');
+const { liveCoach, wayTo } = await import('./live.ts');
 const cats = [{ id: 'food', name: 'Food' }];
 
 test('liveCoach reuses recent understand, shop and speak replies and never caches failures', async () => {
@@ -134,4 +135,91 @@ test('live listening forwards PCM, drains the final words and keeps authorizatio
   socket.onmessage({ data: JSON.stringify({ event: 'transcript.final', text: 'कितना खर्च?' }) });
   socket.onclose({ code: 1000 });
   assert.deepEqual(sent, ['ready', frame, ['कितना', false], '{"event":"end"}', ['कितना खर्च?', true], true]);
+});
+
+/** Puts one server behind the next calls, and says how often it was asked. */
+function behind(t: { after(f: () => void): void }, answer: (n: number, init?: RequestInit) => Response | Promise<Response>) {
+  const was = globalThis.fetch;
+  t.after(() => { globalThis.fetch = was; });
+  const asked: string[] = [];
+  globalThis.fetch = (async (url: string, init?: RequestInit) => { asked.push(new URL(url).pathname); return answer(asked.length, init); }) as typeof fetch;
+  return asked;
+}
+const says = (status: number, body: unknown) => () => new Response(JSON.stringify(body), { status });
+const page = (status: number) => () => new Response('<html>Sign in to continue</html>', { status, headers: { 'content-type': 'text/html' } });
+const clip = { uri: 'x', name: 'speech.m4a', mime: 'audio/mp4' };
+const never = (_: number, init?: RequestInit) => new Promise<Response>((_go, fail) => init?.signal?.addEventListener('abort', () => fail(new DOMException('Aborted', 'AbortError'))));
+
+test('a failed call says whether the way was lost, our side is busy or today’s limit is used up, and is not sent twice', async (t) => {
+  const cases: [() => Response, string | undefined][] = [
+    [says(429, { error: 'Today’s limit is used up.', retryable: false }), 'limit'], [says(429, { error: 'Wait a minute.', retryable: true }), 'busy'],
+    [says(500, { error: 'Something went wrong.', retryable: true }), 'busy'], [says(503, { error: 'Not available.', retryable: false }), 'busy'], [page(502), 'busy'],
+    [page(200), 'lost'], [page(403), 'lost'], [() => { throw new TypeError('Failed to fetch'); }, 'lost'],
+    [says(422, { error: 'We didn’t hear anything.', retryable: true }), undefined],
+  ];
+  for (const [answer, why] of cases) {
+    const asked = behind(t, answer);
+    const e = await liveCoach('https://example.test').hear(clip, 'en-IN').then(() => assert.fail('It worked'), (x: Failed) => x);
+    assert.equal(e.why, why);
+    assert.equal(asked.length, 1);
+    if (!why) assert.equal(e.code, 422);
+  }
+});
+
+test('only a call that never left the phone is quietly sent once more', async (t) => {
+  const gone = () => { throw new Error('fetch failed: Unable to resolve host "example.test"'); };
+  const asked = behind(t, (n) => (n === 1 ? gone() : new Response(JSON.stringify({ heard: 'kitna bacha?' }))));
+  assert.equal(await liveCoach('https://example.test').hear(clip, 'en-IN'), 'kitna bacha?');
+  assert.equal(asked.length, 2);
+  const still = behind(t, gone);
+  await assert.rejects(() => liveCoach('https://example.test').hear(clip, 'en-IN'), (e: Failed) => e.why === 'lost');
+  assert.equal(still.length, 2);
+});
+
+test('nobody waits longer than a call is worth, and a reply that never comes is a lost connection', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  behind(t, never);
+  const c = liveCoach('https://example.test');
+  for (const [call, ms] of [[() => c.hear(clip, 'en-IN'), 18_000], [() => c.understand('Biryani 500', 'en-IN', cats), 8000]] as const) {
+    let why: string | undefined;
+    const over = call().catch((e: Failed) => { why = e.why; });
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    t.mock.timers.tick(ms - 1);
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    assert.equal(why, undefined);
+    t.mock.timers.tick(1);
+    await over;
+    assert.equal(why, 'lost');
+  }
+});
+
+test('a login page is never played as sound, and after a lost connection the phone speaks at once until something arrives', async (t) => {
+  const played = (globalThis as unknown as { __played: number[] }).__played;
+  played.length = 0;
+  const c = liveCoach('https://example.test');
+  const wifi = behind(t, page(200));
+  await c.speak('Food is over.', 'en-IN');
+  await c.speak('Food is over.', 'en-IN');
+  assert.deepEqual([wifi.length, played.length], [1, 0]);
+  const back = behind(t, (n) => (n === 1 ? new Response(JSON.stringify({ heard: 'ok' })) : new Response(new Uint8Array([1, 2]))));
+  await c.hear(clip, 'en-IN');
+  await c.speak('Food is over.', 'en-IN');
+  assert.deepEqual([back, played], [['/v1/hear', '/v1/speak'], [2]]);
+});
+
+test('the way is opened ahead at most once a minute, asks again after a failure, and only believes our server', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+  const way = wayTo('https://example.test');
+  const lost = behind(t, page(200));
+  await assert.rejects(way.ask, (e: Failed) => e.why === 'lost');
+  way.warm(); way.warm(); await settle();
+  assert.equal(lost.length, 2, 'two at once are one');
+  const well = behind(t, says(200, { ok: true, mode: 'live' }));
+  way.warm(); await settle();
+  way.warm(); t.mock.timers.tick(59_000); way.warm(); await settle();
+  assert.equal(well.length, 1);
+  t.mock.timers.tick(2000); way.warm(); await settle();
+  assert.equal(well.length, 2);
+  assert.deepEqual(await way.ask(), { mode: 'live' });
 });

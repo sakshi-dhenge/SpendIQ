@@ -21,6 +21,7 @@ import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { widgetCopy } from '../i18n/widget.ts';
 import { categoryWords } from '../i18n/words.ts';
+import { talkCopy } from '../i18n/talk.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
 import { useAbout } from '../state/about.ts';
@@ -200,12 +201,12 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
     setStep({ s: 'think', words: said.kind === 'text' ? said.text.trim() : undefined });
     const ordered = [...hints].sort((a, b) => Number(b.id === categoryId) - Number(a.id === categoryId));
     // Words can still be read on the phone when there is no connection. A recording can't.
-    const words = said.kind === 'text' ? said.text : await coach.hear(said.file, profile.lang).catch(() => '');
-    const i = words.trim() ? await coach.understand(words, profile.lang, ordered).catch(() => parsePurchase(words, ordered, categoryId)) : undefined;
+    const words = said.kind === 'text' ? said.text : await coach.hear(said.file, profile.lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
+    const i = words?.trim() ? await coach.understand(words, profile.lang, ordered).catch(() => parsePurchase(words, ordered, categoryId)) : undefined;
     if (!alive.current) return;
     if (i) return understood(i);
     setDraft('');
-    setStep({ s: 'type', note: copy.missed });
+    setStep({ s: 'type', note: words === undefined ? talkCopy[profile.lang].noLine : copy.missed });
   };
   const ear = useListen((o) => {
     if (!alive.current) return;

@@ -91,7 +91,7 @@ export default function Ask() {
     shoppingCopy[lang].idea,
   ], [s, t.getTime(), lang, ai]);
   const talk = useChat({ ideas, chat });
-  const { turns, asked, shop, note, live, thinking, working, asksFirst } = talk;
+  const { turns, asked, shop, note, live, thinking, asksFirst } = talk;
   const say = talkCopy[lang];
   const open = useSharedValue(0);
 
@@ -189,9 +189,11 @@ export default function Ask() {
     </Wide>
   );
   const hello = empty ? helloFor(s, t, lang) : undefined;
+  const status = note || (live && talk.hearing ? say.tapWhenDone : '');
+  const statusLine = <T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{status}</T>;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;
   // With its cards there already, the question is an answer without its words.
-  const early = waiting ? working?.early : undefined;
+  const early = waiting ? talk.early : undefined;
   const shown = early ? [...turns, early] : turns;
   const newest = waiting && !early ? undefined : shown.at(-1);
   return (
@@ -226,7 +228,7 @@ export default function Ask() {
                   const mine = x === newest;
                   return (
                     <View key={x.id} onLayout={mine ? (e) => onNewest(e.nativeEvent.layout.y) : undefined} style={{ paddingBottom: BETWEEN, minHeight: mine ? room : undefined }}>
-                      <Answer turn={x} thinking={x === early ? working?.line ?? '' : undefined} ledger={s} chat={talk.chat} newest={mine && i === shown.length - 1} fresh={(x === early || talk.came.has(x.id)) && !reduced} onAsk={talk.ask} onAloud={process.env.EXPO_PUBLIC_QUIET ? undefined : talk.aloud} />
+                      <Answer turn={x} thinking={x === early ? talk.doing : undefined} ledger={s} chat={talk.chat} newest={mine && i === shown.length - 1} fresh={(x === early || talk.came.has(x.id)) && !reduced} onAsk={talk.ask} onAloud={process.env.EXPO_PUBLIC_QUIET ? undefined : talk.aloud} />
                     </View>
                   );
                 })}
@@ -234,7 +236,7 @@ export default function Ask() {
                   <View key="now" onLayout={(e) => onNewest(e.nativeEvent.layout.y)} style={{ minHeight: room, gap: 16 }}>
                     {asked ? <Rise still={reduced}><Bubble spoken={talk.spoken}>{asked}</Bubble></Rise> : null}
                     {asksFirst ? <AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} />
-                      : talk.listening ? null : <Thinking line={working?.line ?? ''} still={reduced} />}
+                      : talk.listening ? null : <Thinking line={talk.doing} still={reduced} />}
                   </View>
                 ) : null}
               </RevealContext.Provider>
@@ -252,7 +254,7 @@ export default function Ask() {
           <View pointerEvents="box-none" onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: keyboard.open ? 12 : pad, gap: 12 }}>
             {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: c.chat }}><Fade height={32} color={c.chat} /></View>}
             {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
-            {note || (live && talk.hearing) ? <Rise key={note} still={reduced}><T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{note || say.tapWhenDone}</T></Rise> : null}
+            {status ? <Rise key={note} still={reduced}>{talk.resend ? <Tap onPress={talk.resend} style={{ minHeight: 44, justifyContent: 'center' }}>{statusLine}</Tap> : statusLine}</Rise> : null}
             <Composer talk={talk} lang={lang} still={reduced} />
           </View>
         </Animated.View>

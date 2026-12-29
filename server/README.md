@@ -117,7 +117,7 @@ audio there. React Native can send the bearer header. Browser WebSockets cannot 
 
 The relay uses [realtime Saaras](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe/realtime/ws),
 fast partials, and `endpointing=manual`, because the person's tap ends the sentence. It forwards no provider metadata or errors. One connection counts
-as 25 paise, the price of its longest 30 seconds, shares the minute and daily limits, and ends at 30 seconds or 960,000 audio bytes. The subscription
+as 25 paise, the price of its longest 30 seconds, shares the minute and daily limits, and ends at 35 seconds or 960,000 audio bytes, which is 30 seconds of sound. The subscription
 key stays in the upstream handshake. No audio or transcript is logged.
 
 ## Does it understand people?

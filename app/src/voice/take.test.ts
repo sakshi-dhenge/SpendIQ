@@ -50,6 +50,16 @@ test('a line that drops never interrupts, and the recording is used once they ar
   assert.deepEqual(over, ['dropped']);
 });
 
+test('a line that closes before they are done has not heard the rest, so the recording is used at once', () => {
+  const { take, sent, over, server } = talk();
+  server.ready();
+  server.words('Iss mahine', true);
+  server.closed(true);
+  take.hear(new ArrayBuffer(2));
+  take.end();
+  assert.deepEqual([sent, over], [[], ['dropped']]);
+});
+
 test('last words that don’t come are not waited for, and silence is nothing', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const slow = talk();
@@ -63,6 +73,64 @@ test('last words that don’t come are not waited for, and silence is nothing', 
   quiet.take.end();
   quiet.server.closed(true);
   assert.deepEqual(quiet.over, ['nothing']);
+});
+
+test('a line that is writing is waited for, five seconds after each word, and one without a word half as long', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const slow = talk();
+  slow.server.ready();
+  slow.server.words('kal ka auto', false);
+  slow.take.end();
+  t.mock.timers.tick(4900);
+  slow.server.words('Kal ka auto, 240', true);
+  slow.server.closed(true);
+  assert.deepEqual(slow.over, [{ heard: 'Kal ka auto, 240' }]);
+  // A short question is often over before its first word is written.
+  const short = talk();
+  short.server.ready();
+  short.take.end();
+  t.mock.timers.tick(2400);
+  short.server.words('kitna', false);
+  t.mock.timers.tick(4900);
+  assert.deepEqual(short.over, []);
+  t.mock.timers.tick(100);
+  assert.deepEqual([short.over, short.sent.at(-1)], [['dropped'], 'cancel']);
+});
+
+test('words that were never confirmed may lack the price, so the recording is asked even when the line closed well', () => {
+  const never = talk();
+  never.server.ready();
+  never.server.words('paid one thousand', false);
+  never.take.end();
+  never.server.closed(true);
+  assert.deepEqual(never.over, ['dropped']);
+  const tail = talk();
+  tail.server.ready();
+  tail.server.words('Auto 60.', true);
+  tail.server.words('chai', false);
+  tail.take.end();
+  tail.server.closed(true);
+  assert.deepEqual(tail.over, ['dropped']);
+});
+
+test('once the last sentence is confirmed, a line that drops or never closes loses nothing', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const drops of [true, false]) {
+    const { take, over, server } = talk();
+    server.ready();
+    server.words('kitna', false);
+    take.end();
+    server.words('Kitna bacha?', true);
+    if (drops) server.closed(false); else t.mock.timers.tick(2500);
+    assert.deepEqual(over, [{ heard: 'Kitna bacha?' }]);
+  }
+  // One confirmed before they were done says nothing about what came after it.
+  const { take, over, server } = talk();
+  server.ready();
+  server.words('Auto 60.', true);
+  take.end();
+  server.closed(false);
+  assert.deepEqual(over, ['dropped']);
 });
 
 test('after a cancel nobody is told anything', () => {

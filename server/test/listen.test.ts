@@ -98,7 +98,7 @@ test('one unmatched PCM byte ends both sides', { timeout: 5000 }, async t => {
   await closed;
 });
 
-test('even a silent connection is cut off at 30 seconds', { timeout: 5000 }, async t => {
+test('even a silent connection is cut off at 35 seconds', { timeout: 5000 }, async t => {
   const { fake, url } = await relay(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const connected = once(fake, 'connection');
@@ -106,7 +106,7 @@ test('even a silent connection is cut off at 30 seconds', { timeout: 5000 }, asy
   await once(phone, 'open');
   const [ws] = await connected;
   const closed = once(ws, 'close');
-  t.mock.timers.tick(29_999);
+  t.mock.timers.tick(34_999);
   assert.equal(phone.readyState, WebSocket.OPEN);
   t.mock.timers.tick(1);
   assert.equal((await once(phone, 'close'))[0], 1008);

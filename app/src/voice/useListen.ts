@@ -1,6 +1,6 @@
 import { AudioQuality, getRecordingPermissionsAsync, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { PickedFile } from '../services/types.ts';
 import { barOf, createEar } from './ear.ts';
@@ -52,6 +52,8 @@ export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 
   const turn = useRef(0);
   const tick = useRef<ReturnType<typeof setInterval>>(undefined);
   const open = useRef(false);
+  /** The recording whose microphone is still opening. */
+  const opening = useRef(0);
 
   const close = useCallback(async () => {
     clearInterval(tick.current);
@@ -77,6 +79,7 @@ export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 
 
   const start = useCallback(async () => {
     const mine = ++turn.current;
+    opening.current = mine;
     levels.value = FLAT;
     try {
       const allowed = (await getRecordingPermissionsAsync()).granted || (await requestRecordingPermissionsAsync()).granted;
@@ -85,7 +88,11 @@ export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: 'doNotMix' });
       await recorder.prepareToRecordAsync();
       open.current = true;
-      if (mine !== turn.current) return void close().catch(() => {});
+      if (mine !== turn.current) {
+        // A browser lets go of the microphone only when a recording that began is stopped.
+        if (Platform.OS === 'web') recorder.record();
+        return void close().catch(() => {});
+      }
       recorder.record();
       if (!recorder.isRecording) throw Error('Microphone did not start');
     } catch {
@@ -111,7 +118,12 @@ export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 
     turn.current++;
     void close().catch(() => {});
   }, [close]);
-  const finish = useCallback(() => void end(true), [end]);
+  const finish = useCallback(() => {
+    if (open.current || opening.current !== turn.current) return void end(true);
+    // Done before the microphone was open: nobody was heard, and it must not open after this.
+    cancel();
+    tell.current('nothing');
+  }, [cancel, end]);
   useEffect(() => {
     // Never keep listening once the app is out of sight.
     const sub = AppState.addEventListener('change', (s) => s === 'background' && open.current && void end(false));

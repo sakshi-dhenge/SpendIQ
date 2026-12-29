@@ -91,7 +91,7 @@ const en = {
   unclear: 'What should I look for?',
   unclearNote: 'Say it like “milk, eggs and bread” or “running shoes under 3,000”.',
   failed: 'I couldn’t reach the shops.',
-  failedNote: 'Check your connection and try again.',
+  failedNote: 'Try again in a while.',
   again: 'Try again',
   done: 'Done',
 };
@@ -140,7 +140,7 @@ const hi: ShoppingCopy = {
   unclear: 'क्या ढूँढना है?',
   unclearNote: 'ऐसे कहिए: “दूध, अंडे और ब्रेड” या “तीन हज़ार से कम में रनिंग जूते”।',
   failed: 'दुकानों तक पहुँच नहीं पाई।',
-  failedNote: 'इंटरनेट देखकर फिर कोशिश कीजिए।',
+  failedNote: 'थोड़ी देर बाद फिर कोशिश कीजिए।',
   again: 'फिर कोशिश करें',
   done: 'हो गया',
 };
@@ -188,7 +188,7 @@ const mrCopy: ShoppingCopy = {
   unclear: 'काय शोधायचं?',
   unclearNote: 'असं सांगा: “दूध, अंडी आणि ब्रेड” किंवा “तीन हजारांच्या आत रनिंग शूज”.',
   failed: 'दुकानांपर्यंत पोहोचता आलं नाही.',
-  failedNote: 'इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.',
+  failedNote: 'थोड्या वेळाने पुन्हा प्रयत्न करा.',
   again: 'पुन्हा प्रयत्न करा',
   done: 'झालं',
 };

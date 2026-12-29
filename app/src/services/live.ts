@@ -12,8 +12,10 @@ import type { Playing } from '../voice/player.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import type { Coach, PlaceMatch } from './types.ts';
 
-/** Longer than the server's own limit of 16 seconds, with time to send the recording, and enough for the stand-in used in development. */
-const HEAR_MS = 25_000;
+/** Longer than the server's own limits, 10 seconds for a recording and 16 for a question, with time to send it. */
+const HEAR_MS = 18_000;
+/** The phone can read these words by itself, so nobody waits longer for a better reading. */
+const WORDS_MS = 8000;
 /** `ai/agent/run.ts` gives up long before this on a live server. A stand-in takes this long. */
 const AGENT_MS = 75_000;
 /** Understanding the words, then the slowest shop with its one retry. */
@@ -24,6 +26,65 @@ const READ_MS = 95_000;
 const VOICE_MS = 3500;
 /** The rest of the line is needed only once the first sentence has been heard. */
 const REST_MS = 6000;
+const HEALTH_MS = 5000;
+/** After this long without a reply the connection is gone, whoever stopped waiting for it. */
+const LATE_MS = 6000;
+/** For this long after a lost connection the phone says a line itself, or the answer would wait for one more failure. */
+const LOST_MS = 10_000;
+/** A reply this recent means the way is still open. */
+const OPEN_MS = 60_000;
+
+/** Why our server gave nothing: no way to it, something on its side, or today's money is used up. */
+export type Trouble = 'lost' | 'busy' | 'limit';
+/** How a call fails. There is no `why` when the server read what was sent and refused it. */
+export type Failed = { code?: number; why?: Trouble };
+
+/** How Android and iPhone say that nothing was sent at all. Only then can asking once more not cost twice. */
+const NEVER_LEFT = /resolve host|failed to connect|could not connect|connection refused|appears to be offline|hostname could not be found|network is unreachable/i;
+const AGAIN_MS = 800;
+
+/** One call to our server. The time limit covers reading the whole reply, not only its first byte. */
+async function reach<T>(url: string, init: RequestInit, ms: number, read: (r: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const abort = new AbortController();
+  const stop = () => abort.abort();
+  if (signal?.aborted) stop();
+  signal?.addEventListener('abort', stop);
+  const timer = setTimeout(stop, ms);
+  const send = () => fetch(url, { ...init, signal: abort.signal });
+  let answered = false;
+  try {
+    const r = await send().catch(async (e: unknown) => {
+      if (abort.signal.aborted || !NEVER_LEFT.test(String(e))) throw e;
+      await new Promise((go) => setTimeout(go, AGAIN_MS));
+      return send();
+    });
+    if (r.ok) return await read(r);
+    answered = true;
+    const said = (await r.json().catch(() => null)) as { error?: string; retryable?: boolean } | null;
+    // A refusal that isn't in our server's words is a Wi-Fi login page or a filter in between.
+    const why: Trouble | undefined = r.status === 429 && said?.retryable === false ? 'limit' : r.status === 429 || r.status >= 500 ? 'busy' : said?.error ? undefined : 'lost';
+    throw Object.assign(new Error(said?.error ?? `${r.status}`), { code: r.status, why });
+  } catch (e) {
+    if (answered || signal?.aborted) throw e;
+    throw Object.assign(new Error('No reply', { cause: e }), { why: 'lost' as const });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
+/** The way to our server. `ask` learns what mode it is in, and `warm` opens the connection before anybody waits for it. */
+export function wayTo(url: string) {
+  let asking: Promise<{ mode: string }> | undefined;
+  let open = 0;
+  const ask = () => (asking ??= reach(`${url}/health`, {}, HEALTH_MS, async (r) => {
+    const { mode } = (await r.json()) as { mode?: unknown };
+    if (typeof mode !== 'string') throw new Error('This is not our server');
+    open = Date.now();
+    return { mode };
+  }).finally(() => { asking = undefined; }));
+  return { ask, warm: () => { if (Date.now() - open > OPEN_MS) void ask().catch(() => {}); } };
+}
 
 /** The first sentence and what follows it, so the first can be heard while the rest is still being made. */
 function inTwo(text: string): string[] {
@@ -38,24 +99,18 @@ function inTwo(text: string): string[] {
 export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger, 'spends' | 'categories'> = () => ({ spends: [], categories: [] }), agreed = () => true): Coach {
   const spends = () => ledger().spends;
   const terms = () => termsOut(agreed() ? ledger() : { spends: [], categories: [] });
-  /** The time limit covers reading the whole reply, not only its first byte. */
-  async function post<T>(path: string, body: Out<FormData> | Out<string>, ms: number, read: (r: Response) => Promise<T>, { abort = new AbortController(), signal }: { abort?: AbortController; signal?: AbortSignal } = {}): Promise<T> {
-    const stop = () => abort.abort();
-    if (signal?.aborted) stop();
-    signal?.addEventListener('abort', stop);
-    const timer = setTimeout(stop, ms);
+  /** When the connection was last lost, until something arrives again. */
+  let lost = 0;
+  async function post<T>(path: string, body: Out<FormData> | Out<string>, ms: number, read: (r: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const began = Date.now();
+    const headers = { ...(token ? { Authorization: `Bearer ${token}` } : null), ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : null) };
     try {
-      const r = await fetch(url + path, {
-        method: 'POST',
-        body,
-        signal: abort.signal,
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : null), ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : null) },
-      });
-      if (!r.ok) throw Object.assign(new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? `${path} ${r.status}`), { code: r.status });
-      return await read(r);
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', stop);
+      const got = await reach(url + path, { method: 'POST', body, headers }, ms, read, signal);
+      lost = 0;
+      return got;
+    } catch (e) {
+      if ((e as Failed).why === 'lost' || (signal?.aborted && Date.now() - began > LATE_MS)) lost = Date.now();
+      throw e;
     }
   }
   /** Their words with people hidden, and the names back in the reply. */
@@ -101,13 +156,14 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
     fetching.push(abort);
     return post('/v1/speak', jsonOut(line), ms, async (r) => {
       if (r.status === 204) return undefined;
+      if (/text|json/.test(r.headers.get('content-type') ?? '')) throw new Error('A page came instead of sound');
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes.length) {
         if (voiceCache.size >= 20) voiceCache.delete(voiceCache.keys().next().value!);
         voiceCache.set(key, bytes);
       }
       return bytes;
-    }, { abort }).catch(() => undefined);
+    }, abort.signal).catch(() => undefined);
   };
 
   return {
@@ -143,16 +199,16 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
     understand: async (words, lang, cats) => {
       const { text, back } = hiding(words);
       const key = JSON.stringify([lang, text, cats.map((c) => [c.id, c.name])]);
-      const read = await remember(understandCache, key, TEXT_TTL_MS, 24, () => post('/v1/purchase', purchaseOut(text, lang, cats), HEAR_MS, (r) => r.json() as Promise<Intent>));
+      const read = await remember(understandCache, key, TEXT_TTL_MS, 24, () => post('/v1/purchase', purchaseOut(text, lang, cats), WORDS_MS, (r) => r.json() as Promise<Intent>));
       return { ...back(read), heard: words };
     },
-    notice: (request, signal) => post('/v1/notice', jsonOut(request), AGENT_MS, (r) => r.json(), { signal }),
-    story: (request, signal) => post('/v1/story', jsonOut(request), AGENT_MS, (r) => r.json(), { signal }),
-    agent: (request, signal) => post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, { signal }),
-    search: (request, signal) => post('/v1/search', jsonOut(request), HEAR_MS, (r) => r.json() as Promise<{ found: Found[] }>, { signal }),
+    notice: (request, signal) => post('/v1/notice', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
+    story: (request, signal) => post('/v1/story', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
+    agent: (request, signal) => post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, signal),
+    search: (request, signal) => post('/v1/search', jsonOut(request), HEAR_MS, (r) => r.json() as Promise<{ found: Found[] }>, signal),
     answer: async (words, lang, asked) => {
       const { text, back } = hiding(words);
-      return { ...back(await post('/v1/answer', answerOut(text, lang, asked), HEAR_MS, (r) => r.json() as Promise<Answered>)), heard: words };
+      return { ...back(await post('/v1/answer', answerOut(text, lang, asked), WORDS_MS, (r) => r.json() as Promise<Answered>)), heard: words };
     },
     async places(names) {
       if (!names.length) return [];
@@ -208,7 +264,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
     hush,
     async speak(text, lang, here) {
       hush();
-      const lines = here ? [] : inTwo(text).map((part) => ({ part, line: voiceOut(part, lang, spends()) }));
+      const lines = here || Date.now() - lost < LOST_MS ? [] : inTwo(text).map((part) => ({ part, line: voiceOut(part, lang, spends()) }));
       if (!lines.length || lines.some((x) => !x.line)) return phoneVoice.speak(text, lang);
       const mine = turn;
       const parts = lines.map(({ part, line }, i) => ({ part, mp3: voice(line!, i ? REST_MS : VOICE_MS) }));

@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = realFetch; });
 const settle = () => new Promise((r) => setTimeout(r, 5));
 const [first, rest] = ['Yes, with two changes.', 'About a thousand rupees move from Shopping. Goa stays.'];
-const give = (text: string, r = new Response(text)) => phone.asked.get(text)!.give(r);
+const give = (text: string, r = new Response(text, { headers: { 'content-type': 'audio/mpeg' } })) => phone.asked.get(text)!.give(r);
 
 test('both parts are asked for at once, and the first is heard before the rest has come', async () => {
   const spoken = liveCoach('http://x').speak(`${first} ${rest}`, 'en-IN');

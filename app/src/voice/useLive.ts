@@ -53,15 +53,18 @@ export function useLive(onEnd: (o: Said) => void, lang: Lang): Live {
     let history = FLAT;
     let clip = '';
     let ended = 0;
+    let seen = '';
     try {
       const allowed = (await getRecordingPermissionsAsync()).granted || (await requestRecordingPermissionsAsync()).granted;
       if (!still()) return;
       if (!allowed) return tell.current('blocked');
       // The line and the microphone open side by side. What is said before the line is there waits for it.
-      const take = liveTake((events) => coach.listen!(lang, events), (w) => { if (still()) setWords(w); }, (t) => {
+      const take = liveTake((events) => coach.listen!(lang, events), (w) => { if (still()) setWords(seen = w); }, (t) => {
         if (!still()) return;
         now.current = undefined;
-        tell.current(t === 'dropped' ? (clip ? { clip: { uri: clip, name: 'speech.wav', mime: 'audio/wav' } } : 'nothing') : t === 'nothing' ? t : { ...t, ms: Date.now() - ended });
+        const ms = Date.now() - ended;
+        // Without a recording, the words on the screen are the best there is.
+        tell.current(t === 'dropped' ? (clip ? { clip: { uri: clip, name: 'speech.wav', mime: 'audio/wav' } } : seen ? { heard: seen, ms } : 'nothing') : t === 'nothing' ? t : { ...t, ms });
       });
       const began = Date.now();
       const end = () => { if (ended) return; ended = Date.now(); shut(); take.end(); };

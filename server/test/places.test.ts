@@ -111,5 +111,5 @@ test('the phone sends just distinct shop names and propagates an offline error',
   assert.deepEqual(await live.places([...allowed, ...allowed]), places);
   assert.equal(requests[0].url, 'https://example.invalid/v1/places');
   assert.deepEqual(await requests[0].json(), { names: ['Greenorchard'] });
-  await assert.rejects(live.places(allowed), /offline/);
+  await assert.rejects(live.places(allowed), { why: 'lost' });
 });

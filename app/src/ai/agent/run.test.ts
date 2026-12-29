@@ -238,12 +238,12 @@ test('she is waited for fourteen seconds in all, and a stand-in for longer', asy
   }
 });
 
-test('when today’s limit is used up nobody is told to try again', async () => {
-  for (const code of [429, 503]) {
-    server.replies = [Object.assign(new Error('Today’s limit is used up.'), { code })];
+test('no answer says why, and offers the question again unless today’s limit is used up', async () => {
+  for (const [why, words] of [['lost', /couldn’t connect/], ['busy', /on my side/], ['limit', /limit for AI answers is used up/]] as const) {
+    server.replies = [Object.assign(new Error('No'), { why })];
     const { turn } = await ask(UNSURE);
-    assert.match(turn.say, /can’t answer that one right now/);
-    assert.equal(turn.next?.includes(UNSURE) ?? false, false);
+    assert.match(turn.say, words);
+    assert.equal(turn.next?.includes(UNSURE) ?? false, why !== 'limit');
   }
 });
 

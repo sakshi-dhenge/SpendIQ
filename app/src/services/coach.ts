@@ -4,7 +4,7 @@ import { sampleSources } from '../core/shopSample.ts';
 import type { Spend } from '../core/types.ts';
 import { useAI } from '../state/ai.ts';
 import { now, useStore } from '../state/store.ts';
-import { liveCoach } from './live.ts';
+import { liveCoach, wayTo } from './live.ts';
 import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import { askOnce, onlyTheirs } from './samples.ts';
@@ -45,19 +45,17 @@ const mock: Coach = {
 /** Set EXPO_PUBLIC_COACH_URL to our server for real voice. Expo puts these two values inside the app, so neither is a secret. */
 const server = process.env.EXPO_PUBLIC_COACH_URL?.replace(/\/+$/, '');
 function connected(url: string): Coach {
-  const mode = askOnce(async () => {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 5000);
-    try { return (await (await fetch(`${url}/health`, { signal: abort.signal })).json()) as { mode?: string }; } finally { clearTimeout(timer); }
-  });
+  const way = wayTo(url);
+  const mode = askOnce(way.ask);
   // Asked ahead of time, so nobody waits for it after speaking.
   void mode().catch(() => {});
   const agreed = () => useStore.getState().demo || useAI.getState().on;
   const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN, () => useStore.getState(), agreed), () => useStore.getState().demo, mode);
   return {
     ...live,
-    // A new connection takes about 0.4 seconds, and the system keeps this one open for the calls that follow.
-    warm: () => void fetch(`${url}/health`).catch(() => {}),
+    // A new connection takes about 0.4 seconds, and the system keeps this one open for the calls that follow. A phone that had
+    // no connection when the app opened learns the mode here.
+    warm: () => (mode.now ? way.warm() : void mode().catch(() => {})),
     // An answer holds amounts and shops, so until they agree the phone reads it out itself.
     speak: (text, lang, here) => live.speak(text, lang, here || !agreed()),
     async places(names) {

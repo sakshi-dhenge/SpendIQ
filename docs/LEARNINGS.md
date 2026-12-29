@@ -348,3 +348,7 @@ holds the reasons.
 - **"EMI on ₹40,000?" is a sum, not something to buy.** A question with a rate, a loan or a deposit in it is never read as a purchase.
 - **Their tap ends the sentence.** Waiting for a second of silence after it only adds a second to every question.
 - **What the README claims must be true of the app.** It said she listens live, and only the server could. Check each claim against the app that people install.
+- **Open the web page and ask one question before every push.** An import with its `.ts` ending gave the browser the phone's listening code, so every
+  question on the public demo failed while all tests passed. `ui/web.test.ts` catches that import now.
+- **Say which thing went wrong.** No internet, a fault of ours and a used-up limit all said "try again". Each has its own words now, and what they said is
+  kept until it is written down.

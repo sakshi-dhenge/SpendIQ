@@ -23,7 +23,8 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
   let bytes = 0;
   let send: ((frame: Frame) => void) | undefined;
   const waiting: Frame[] = [];
-  const timer = setTimeout(() => stop(1008), 30_000);
+  // The phone records for 28 seconds, and the last words take up to three more.
+  const timer = setTimeout(() => stop(1008), 35_000);
 
   function stop(code?: number) {
     if (finished) return;

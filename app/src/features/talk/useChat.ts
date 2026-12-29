@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { agentFor, newTalk, noticedNow, openerFor, openWith, refresh, spokenOf } from '../../ai/agent/run.ts';
 import type { Turn, Working } from '../../ai/agent/types.ts';
 import { hear } from '../../ai/talk.ts';
 import { replyLang } from '../../core/replyLang.ts';
+import { agentCopy } from '../../i18n/agent.ts';
 import { momentCopy } from '../../i18n/moment.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { shareCopy } from '../../i18n/shared.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { coach } from '../../services/coach.ts';
+import type { Failed, Trouble } from '../../services/live.ts';
 import type { PickedFile } from '../../services/types.ts';
 import { useAI } from '../../state/ai.ts';
 import { newId, recentChat, useChats } from '../../state/chats.ts';
@@ -15,7 +18,8 @@ import { useDid } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useStore } from '../../state/store.ts';
-import { useLive } from '../../voice/useLive.ts';
+// Without its ending, so that the web gets `useLive.web.ts`.
+import { useLive } from '../../voice/useLive';
 
 /** What the answers are worked out from. */
 export function useLedger() {
@@ -26,6 +30,10 @@ export function useLedger() {
   return useMemo(() => ({ ...ledger, choices, watches, log }), [ledger, choices, watches, log]);
 }
 const NONE: Turn[] = [];
+/** Longer than an answer usually takes, so silence needs a word. */
+const SLOW_MS = 6000;
+/** What stands in the field. It outlives the page, so a question somebody gave up on is there when they come back. */
+let unsent = '';
 
 /**
  * One conversation with Chanakya: listening, working and the answers. The answers themselves come from `ai/agent/run.ts` and are
@@ -46,7 +54,11 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const [thinking, setThinking] = useState(false);
   const [working, setWorking] = useState<Working>();
   const [note, setNote] = useState('');
-  const [draft, setDraft] = useState('');
+  const [slow, setSlow] = useState(false);
+  const [draft, keepDraft] = useState(unsent);
+  const setDraft = (words: string) => { unsent = words; keepDraft(words); };
+  /** What they said, for as long as it isn't written down. */
+  const unheard = useRef<PickedFile>(undefined);
   /** They asked something, or tapped the microphone, and haven't said yet whether Sarvam may help. */
   const [asksFirst, setAsksFirst] = useState(false);
   /** What they typed before they were asked. */
@@ -69,7 +81,19 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     setThinking(false);
     setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
   }, lang);
-  useEffect(() => { coach.warm?.(); }, []);
+  // Long after the last question the way may have closed, so it opens again when they come back to the app.
+  useEffect(() => {
+    coach.warm?.();
+    const sub = AppState.addEventListener('change', (to) => { if (to === 'active') coach.warm?.(); });
+    return () => sub.remove();
+  }, []);
+  // Each new step of hers starts the wait again.
+  useEffect(() => {
+    setSlow(false);
+    if (!thinking) return undefined;
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [thinking, working]);
   useEffect(() => () => { run.current++; abort.current?.abort(); coach.hush(); }, []);
 
   /** Stops listening, working and speaking at once. What was asked goes back to the field, so it can be put another way. */
@@ -78,6 +102,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     abort.current?.abort();
     ear.cancel();
     coach.hush();
+    unheard.current = undefined;
     setListening(false);
     setThinking(false);
     setWorking(undefined);
@@ -93,7 +118,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   };
   const aloud = (turn: Turn) => { coach.hush(); const words = spokenOf(turn); if (words) void coach.speak(words, turn.lang); };
   /** Shows the answer once it is whole, and says it when they spoke. */
-  const follow = async (mine: number, says: boolean, answer: (on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>) => {
+  const follow = async (mine: number, heard: string, says: boolean, answer: (on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>) => {
     setThinking(true);
     const over = new AbortController();
     abort.current = over;
@@ -103,7 +128,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     setWorking(undefined);
     setThinking(false);
     setAsked('');
-    if (!turn) return setNote(copy.ask.missed);
+    if (!turn) { if (heard) setDraft(heard); return setNote(agentCopy[lang].sorry); }
     setCame((was) => new Set([...was, turn.id]));
     useChats.getState().put(chat, turn);
     if (says) aloud(turn);
@@ -122,7 +147,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
       return setAsksFirst(true);
     }
     useDid.getState().say('ask');
-    await follow(mine, spoken, async (on, signal) => {
+    await follow(mine, heard.trim(), spoken, async (on, signal) => {
       const turn = await agentFor(context())(heard, on, signal, spoken);
       return turn && spoken ? { ...turn, how: { did: [], ...turn.how, heard: { ms: heardIn } } } : turn;
     });
@@ -132,22 +157,30 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     const ctx = context();
     const noticed = tapped ? openerFor(tapped.about, tapped.title, tapped.body, ctx) : noticedNow(ctx);
     if (!noticed) return false;
-    void follow(start(''), true, (on, signal) => openWith(noticed, ctx, on, signal));
+    void follow(start(''), '', true, (on, signal) => openWith(noticed, ctx, on, signal));
     return true;
   };
-  /** Turns a recording into words, and those into an answer. */
+  /** Turns a recording into words, and those into an answer. Without a way to our server the recording waits for their tap. */
   const listenTo = async (clip: PickedFile) => {
     const mine = run.current;
+    const seen = ear.words;
+    unheard.current = clip;
     setListening(false);
     setThinking(true);
     const began = Date.now();
-    const heard = await hear(clip, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
+    let why: Trouble | undefined;
+    // 422 is the server's word for a recording with nobody in it.
+    const heard = await hear(clip, lang).catch((e: Failed) => { if (e.code !== 422) why = e.why ?? 'busy'; return ''; });
     if (mine !== run.current) return;
-    if (heard?.trim()) return ask(heard.trim(), Date.now() - began);
+    if (heard.trim()) return ask(heard.trim(), Date.now() - began);
     ear.cancel();
     setThinking(false);
-    setNote(heard === undefined ? talkCopy[lang].noLine : copy.ask.missed);
+    if (!why || why === 'limit') unheard.current = undefined;
+    // What they already saw written stays theirs to finish by hand.
+    if (seen) setDraft(seen);
+    setNote(why ? talkCopy[lang].unheard[why] : copy.ask.missed);
   };
+  const resend = () => { const clip = unheard.current; start(''); if (clip) void listenTo(clip); };
   /** Prices for something another app handed us, which only ever goes to the shops. */
   const compare = (what?: string) => {
     const mine = start(what || shareCopy[lang].ask);
@@ -164,7 +197,6 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     if (live && !useAI.getState().on) return setAsksFirst(true);
     setListening(true);
     if (live) {
-      // Long after the last question the way may have closed again.
       coach.warm?.();
       return void ear.start();
     }
@@ -180,13 +212,18 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const said = asked || ear.words;
 
   return {
-    chat, turns, asked: said, spoken: spoken || !!ear.words, came, note, live, listening, thinking, working, draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
+    chat, turns, asked: said, spoken: spoken || !!ear.words, came, note, /** With a recording that is still to be heard, the note is what sends it. */ resend: note && unheard.current ? resend : undefined, live, listening, thinking, early: working?.early, doing: slow ? talkCopy[replyLang(said, lang)].slow : working?.line ?? '', draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
     // A phone can take a moment to open the microphone, and words said before that would be lost.
     hearing: listening && (!live || ear.on),
     levels: live ? ear.levels : undefined,
     ask: (text: string) => void ask(text), begin, compare, listen, aloud, turnOn, notNow, fresh: anew,
-    /** Takes a question back while it is worked on, so it can be put another way. */
-    stop: () => { const back = thinking ? said : ''; stop(); if (back) setDraft(back); },
+    /** Takes a question back while it is worked on, so it can be put another way. A recording has no words yet, so it can be sent again. */
+    stop: () => {
+      const [back, clip] = thinking ? [said, unheard.current] : [];
+      stop();
+      if (back) return setDraft(back);
+      if (clip) { unheard.current = clip; setNote(talkCopy[lang].resend); }
+    },
   };
 }
 export type Talk = ReturnType<typeof useChat>;

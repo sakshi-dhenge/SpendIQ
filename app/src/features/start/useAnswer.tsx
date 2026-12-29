@@ -3,6 +3,7 @@ import { TextInput, View } from 'react-native';
 import { readReply, settle, type Heard } from '../../core/aboutAnswer.ts';
 import type { Lang } from '../../core/types.ts';
 import { startCopy } from '../../i18n/start.ts';
+import { talkCopy } from '../../i18n/talk.ts';
 import { coach } from '../../services/coach.ts';
 import type { PickedFile } from '../../services/types.ts';
 import { Pair, typed, Wide } from '../../ui/kit.tsx';
@@ -30,9 +31,9 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const say = async (said: string | PickedFile) => {
     const mine = ++turn.current;
     if (typeof said !== 'string') setState({ s: 'think' });
-    const words = typeof said === 'string' ? said.trim() : await coach.hear(said, lang).catch(() => '');
+    const words = typeof said === 'string' ? said.trim() : await coach.hear(said, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
     if (mine !== turn.current) return;
-    if (!words) return type(t.missed);
+    if (!words) return type(words === undefined ? talkCopy[lang].noLine : t.missed);
     const offline = readReply(asked, words, new Date());
     // Words our own reader understood in full need no model.
     if (!offline.complete) {
