@@ -20,6 +20,8 @@ const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor((xs.le
 const seen = new WeakMap<Told[], Paid[]>();
 /** Every payday we were told of, oldest first. A small sum from the same company, such as a claim, isn't one. */
 export function paydays(told: Told[], now: Date): Paid[] {
+  // A later instalment must not change today's pay or qualify an earlier credit as salary.
+  if (told.some((r) => r.early || Date.parse(r.at) > +now)) told = told.filter((r) => !r.early && Date.parse(r.at) <= +now);
   let all = seen.get(told);
   if (!all) {
     const came = told.filter((r) => r.kind === 'came').sort((a, b) => a.at.localeCompare(b.at));
@@ -69,11 +71,12 @@ function dayOfPay(told: Told[], said: number | 'last' | undefined, now: Date): n
 
 /** The paydays after today and up to `by`. */
 export function paydaysTo(by: Date, l: { told?: Told[]; payday?: number | 'last' }, now: Date): Date[] {
-  const day = dayOfPay(l.told ?? [], l.payday, now);
+  const day = l.payday === 'last' ? 31 : dayOfPay(l.told ?? [], l.payday, now);
   const today = midnight(now);
   const out: Date[] = [];
   for (let k = 0; out.length < 600; k++) {
     const d = on(now.getFullYear(), now.getMonth() + k, day);
+    if (l.payday === 'last') while (d.getDay() % 6 === 0) d.setDate(d.getDate() - 1);
     if (+d > +by) return out;
     if (+d > +today) out.push(d);
   }
