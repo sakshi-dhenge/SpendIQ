@@ -5,7 +5,7 @@ import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
-import { daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
+import { debtAsMoney, daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
 import { HELPLINES, isScam } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
@@ -70,6 +70,8 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (size) bad.push(size);
   const held = spent && spentAsHeld(all, spent);
   if (held) bad.push(`₹${held} is what was spent, and no balance. What the wallet holds is in status goal, and what the bank holds in status bank. Say that, or that you can't see it.`);
+  const debt = debtAsMoney(all, told);
+  if (debt) bad.push(`₹${debt} is below zero: money that is missing, not money they have. Say "overdrawn" or "below zero" in the same sentence.`);
   const rest = restSaid(all);
   if (rest && !/\bthe (?:rest|others?)\b/i.test(told)) bad.push(`No result says what "${rest}". Leave that out.`);
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');

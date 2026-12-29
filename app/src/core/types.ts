@@ -84,6 +84,8 @@ export type Told = {
   card?: string;
   /** Told in an email. The same thing told in a text is kept instead. */
   via?: 'mail';
+  /** Told while an inbox is read from its beginning, oldest first. A newer one may still come, so it says nothing about today. */
+  early?: true;
 };
 
 /** What a skipped thing would have cost, as they said it: "₹300 to ₹500", or "over ₹500" without an end. */

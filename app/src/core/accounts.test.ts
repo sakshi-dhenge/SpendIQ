@@ -231,3 +231,12 @@ test('a reversal request counts only when the bank puts the money back', () => {
   assert.equal(brief(note('requested')), '');
   assert.equal(brief(note('credited to your account')), 'in HDFC 420');
 });
+
+test('a balance counted below zero is not known, and one the bank says is below zero stays', () => {
+  const at = new Date('2026-12-20T12:00:00');
+  const told = (amount: number): Told[] => [{ kind: 'balance', account: 'HDFC', at: '2026-12-01T09:00:00', amount }, { kind: 'out', account: 'HDFC', at: '2026-12-05T09:00:00', amount: 9000 }, { kind: 'balance', account: 'SBI', at: '2026-12-10T09:00:00', amount: 700 }];
+  const lost = accountsNow(told(4000), [], at);
+  assert.deepEqual([lost.inBank, lost.banks.map((b) => b.account), lost.quiet], [700, ['SBI'], ['HDFC']]);
+  const overdrawn = accountsNow(told(-100), [], at);
+  assert.deepEqual([overdrawn.inBank, overdrawn.quiet], [-9100 + 700, []]);
+});

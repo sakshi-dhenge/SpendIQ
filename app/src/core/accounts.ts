@@ -161,13 +161,13 @@ export function remember(old: Told[], told: Told[]): Told[] {
     return [balance, bill, limit, name, ...paidBills, ...moves, ...foreign, ...larger].filter((r) => r !== undefined);
   });
   // What the person typed stands in for a bank that hadn't said anything yet.
-  const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance');
+  const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance' && !r.early);
   return spoke ? kept.filter((r) => r.account !== '') : kept;
 }
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
 export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. Without a bill, what was bought this month. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
-export type AccountsNow = { banks: BankNow[]; /** Banks they pay from that never said a balance. */ quiet: string[]; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
+export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
 const DAY = 86_400_000;
@@ -246,14 +246,16 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   const hit = prep.results.get(nowMs);
   if (hit) return hit;
 
-  const { told, rows } = prep;
+  // Halfway through a first reading, the newest balance can be months old and every payment since would come off it.
+  const told = prep.told.some((r) => r.early) ? prep.told.filter((r) => !r.early) : prep.told;
+  const { rows } = prep;
   const today = dayKey(now);
   const thisYm = today.slice(0, 7);
   const left = rows.filter((r) => r.ts <= nowMs);
   const balances = told.filter((r) => r.kind === 'balance');
   // Something bought with no account named, such as by voice, comes out of the one that spoke last.
   const main = latest(balances, 'balance')?.account;
-  const banks = balances.map((b): BankNow => {
+  const counted = balances.map((b): BankNow & { said: number } => {
     const bTs = Date.parse(b.at);
     let moved = 0;
     for (const r of told) {
@@ -265,8 +267,11 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     for (const r of left) {
       if (r.ts > bTs && (r.s.account ?? main) === b.account) moved -= r.paid;
     }
-    return { account: b.account, amount: b.amount + moved, at: b.at, worked: moved !== 0 };
+    return { account: b.account, amount: b.amount + moved, at: b.at, worked: moved !== 0, said: b.amount };
   }).sort((a, b) => b.at.localeCompare(a.at));
+  // An account goes below zero only when its bank says so. Counting that ends there missed money that came in.
+  const lost = counted.filter((b) => b.amount < 0 && b.said >= 0);
+  const banks = counted.filter((b) => !lost.includes(b)).map(({ said: _, ...b }): BankNow => b);
   const cardSet = new Set<string>();
   for (const r of told) if (isCard(r.account)) cardSet.add(r.account);
   for (const r of left) if (r.card && r.ym === thisYm) cardSet.add(r.s.account!);
@@ -301,9 +306,10 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   for (const r of left) {
     if (r.s.account && !r.card && r.ts >= recent && !bankNames.has(r.s.account)) quietSet.add(r.s.account);
   }
+  for (const b of lost) if (b.account) quietSet.add(b.account);
   const quiet = [...quietSet];
   const next = cards.flatMap((k) => k.bill ?? []).sort((a, b) => a.due.localeCompare(b.due))[0];
-  const result: AccountsNow = { banks, quiet, cards, ...(banks.length && { inBank: sum(banks) }), onCards: cards.reduce((n, k) => n + k.owed, 0), ...(next && { next }) };
+  const result: AccountsNow = { banks, quiet, ...(told !== prep.told && { reading: true as const }), cards, ...(banks.length && { inBank: sum(banks) }), onCards: cards.reduce((n, k) => n + k.owed, 0), ...(next && { next }) };
   if (prep.results.size >= 16) prep.results.clear();
   prep.results.set(nowMs, result);
   return result;

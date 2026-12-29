@@ -217,7 +217,8 @@ test('on each of the 90 days of every invented person, every rupee has one place
       const l: L = { ...saved, told: [...seen, bank(has, now.toISOString(), account)], goal: trip(wallet, { startedOn: '2026-08-01' }), profile: { ...saved.profile, cushion } };
       const where = `${who}, ${now.toISOString().slice(0, 10)}, ₹${has}, keeps ₹${cushion}`;
       const { free: f, accounts } = moneyNow(l, now, l.choices);
-      const [p, g] = [placesOf(f!), goalState(l, now)];
+      if (!f) { assert.ok(accounts.quiet.includes(account), where); continue; }
+      const [p, g] = [placesOf(f), goalState(l, now)];
       const parts = [p.card, p.coming, p.budgets, p.goal, p.cushion, p.free];
       assert.ok(parts.every((n) => n >= 0 && Number.isInteger(n)), `${where}: ${parts}`);
       assert.equal(parts.reduce((n, x) => n + x, 0), Math.max(0, accounts.inBank!), where);
@@ -227,7 +228,7 @@ test('on each of the 90 days of every invented person, every rupee has one place
       if (p.free) assert.deepEqual([p.goal, p.cushion], [4000, cushion], where);
       if (p.goal) assert.equal(p.cushion, cushion, where);
       const offers = [canAdd(l, now), payOffer(l, now)?.amount ?? 0];
-      assert.ok(offers.every((n) => n <= Math.max(0, f!.free)), where);
+      assert.ok(offers.every((n) => n <= Math.max(0, f.free)), where);
       assert.ok(accounts.banks.every((b) => isFresh(b, now)), where);
       looked++;
     }

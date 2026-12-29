@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { beforeEach, test } from 'node:test';
 import type { Message } from '../core/bankMessages.ts';
+import { accountsNow } from '../core/accounts.ts';
 import { dayKey } from '../core/money.ts';
 import type { GuardConfig } from './types.ts';
 
 // The stores and both readers are the real ones. Only the phone, Google and the server are replaced.
 const phone = {
   saved: new Map<string, string>(), texts: [] as Message[], allowed: true, key: 'key' as string | null, tokens: [] as boolean[],
-  chosen: 'asha@example.com', others: {} as Record<string, string[]>, copies: {} as Record<string, string>, inbox: [] as string[], opened: [] as string[], lists: 0, wait: async () => {}, get: async (_opened: number) => {}, configs: [] as GuardConfig[], tasks: [] as string[],
+  chosen: 'asha@example.com', others: {} as Record<string, string[]>, copies: {} as Record<string, string>, letters: {} as Record<string, { text: string; at: number }>, inbox: [] as string[], opened: [] as string[], lists: 0, wait: async () => {}, get: async (_opened: number) => {}, configs: [] as GuardConfig[], tasks: [] as string[],
 };
 Object.assign(globalThis, { phone });
 const guard = `export const guard = {
@@ -28,7 +29,7 @@ const STUB: Record<string, string> = {
     export const gmail = (account) => ({
       address: async () => account,
       list: async () => { globalThis.phone.tasks.push('emails'); globalThis.phone.lists++; await globalThis.phone.wait(); return { ids: [...(globalThis.phone.others[account] ?? globalThis.phone.inbox)] }; },
-      get: async (id) => { await globalThis.phone.get(globalThis.phone.opened.push(id)); return { id, internalDate: String(Date.now() - 3_600_000), payload: { mimeType: 'text/plain', headers: [...headers, { name: 'Message-ID', value: globalThis.phone.copies[id] ?? id }], body: { data: Buffer.from('Rs.' + (100 + Number(id)) + '.00 is debited from your HDFC Bank Credit Card ending 1234 towards SHOP ' + id + '.').toString('base64url') } } }; },
+      get: async (id) => { await globalThis.phone.get(globalThis.phone.opened.push(id)); return { id, internalDate: String(globalThis.phone.letters[id]?.at ?? Date.now() - 3_600_000), payload: { mimeType: 'text/plain', headers: [...headers, { name: 'Message-ID', value: globalThis.phone.copies[id] ?? id }], body: { data: Buffer.from(globalThis.phone.letters[id]?.text ?? 'Rs.' + (100 + Number(id)) + '.00 is debited from your HDFC Bank Credit Card ending 1234 towards SHOP ' + id + '.').toString('base64url') } } }; },
     });`,
   'expo-task-manager': "export const defineTask = (name) => void globalThis.phone.tasks.push('defined ' + name);",
   'expo-background-task': "export const registerTaskAsync = async (_, o) => void globalThis.phone.tasks.push('every ' + o.minimumInterval); export const unregisterTaskAsync = async () => void globalThis.phone.tasks.push('stopped');",
@@ -49,7 +50,7 @@ beforeEach(async () => {
   s().finishSetup(false);
   s().setReadMessages(true);
   useMail.setState({ inboxes: [newInbox('asha@example.com')], busy: false, trouble: undefined });
-  Object.assign(phone, { texts: [], allowed: true, key: 'key', tokens: [], chosen: 'asha@example.com', others: {}, copies: {}, inbox: ['1', '2'], opened: [], lists: 0, wait: async () => {}, get: async () => {}, configs: [], tasks: [] });
+  Object.assign(phone, { texts: [], allowed: true, key: 'key', tokens: [], chosen: 'asha@example.com', others: {}, copies: {}, letters: {}, inbox: ['1', '2'], opened: [], lists: 0, wait: async () => {}, get: async () => {}, configs: [], tasks: [] });
 });
 
 test('nothing is read in the sample month, before setup is done, or without a yes', async () => {
@@ -194,4 +195,33 @@ test('the phone is asked for an hourly run only while there is something to read
   s().leaveDemo();
   await settled();
   assert.deepEqual(phone.tasks, ['every 60', 'stopped', 'every 60', 'stopped']);
+});
+
+test('while an inbox is read from its beginning no balance is told, and at its end the newest one is', async () => {
+  const day = 86_400_000;
+  const letter = (text: string, ago: number) => ({ text, at: Date.now() - ago * day });
+  // An old balance, then a month of payments, then the pay and the balance of today. Gmail lists the newest first.
+  const all = [
+    letter('Rs.500.00 is debited from account 1234 to SHOP A on 01-01-25. Available balance is Rs.4000.00.', 60),
+    ...Array.from({ length: 12 }, (_, i) => letter(`Rs.${3000 + i}.00 has been debited from account 1234 to VPA shop${i}@okaxis SHOP ${i}.`, 50 - i)),
+    letter('The available balance in your account ending 1234 is Rs. INR 42,000.00 as of today.', 0.1),
+  ];
+  const now = () => accountsNow(s().told, s().spends, new Date());
+  const read = async () => {
+    phone.letters = Object.fromEntries(all.map((x, i) => [String(i), x]));
+    phone.inbox = all.map((_, i) => String(i)).reverse();
+    phone.opened = [];
+    const seen: unknown[] = [];
+    phone.get = async (opened) => { if (opened > 10) seen.push([now().inBank, now().reading]); };
+    await run();
+    return seen;
+  };
+  const halfway = await read();
+  assert.ok(halfway.length > 0);
+  assert.ok(halfway.every((x) => JSON.stringify(x) === '[null,true]'), JSON.stringify(halfway));
+  assert.deepEqual([now().inBank, now().reading], [42_000, undefined]);
+  // The same when a better reader starts again.
+  useMail.setState((m) => ({ inboxes: m.inboxes.map((x) => ({ ...x, by: 0 })) }));
+  assert.ok((await read()).every((x) => JSON.stringify(x) === '[null,true]'));
+  assert.deepEqual([now().inBank, now().reading], [42_000, undefined]);
 });

@@ -73,6 +73,12 @@ function forget(also: (s: Spend) => boolean = () => true) {
   useStore.setState((s) => ({ spends: withoutMailRefunds(s.spends.filter((x) => !onlyMail(x) || !also(x))), told: s.told.filter((r) => r.via !== 'mail'), ...(!s.demo && { readBy: undefined }) }));
 }
 
+/** Once every inbox was read to its end, what they told is the newest there is. One that lost its permission isn't waited for. */
+function sure(inboxes: Inbox[]) {
+  if (inboxes.some((x) => !x.readAt && !x.lapsed)) return;
+  useStore.setState((s) => (s.told.some((r) => r.early) ? { told: s.told.map(({ early: _, ...r }) => r) } : s));
+}
+
 export const useMail = create<State>()(
   persist(
     (set, get) => {
@@ -98,7 +104,7 @@ export const useMail = create<State>()(
           if (!allowed()) return false;
           all = (await readInbox(account, ask, had, allowed)) && all;
         }
-        if (allowed()) set({ busy: false });
+        if (allowed()) { sure(get().inboxes); set({ busy: false }); }
         return all;
       }
       async function readInbox(known: string | undefined, ask: boolean, had: ReadonlySet<string>, allowed: () => boolean): Promise<boolean> {
@@ -121,12 +127,15 @@ export const useMail = create<State>()(
               const at = now().getTime();
               // A better reader starts again, and lets go of the old reading only once the new one arrives.
               let old = was.readAt > 0 && was.by !== MAIL_READER;
+              const whole = old || !was.readAt;
               const done = await readMail(got.box, mailSince(old ? 0 : was.readAt, at), new Set(old ? [] : was.seen), ({ ids, messages, forged }) => {
                 // The accounts were read by the same reader, so all of them start again. The others are next in this visit.
                 if (old) { forget((x) => !touched(x)); set((s) => ({ inboxes: s.inboxes.map((x) => ({ ...x, ...unread })) })); }
                 old = false;
                 const copies = new Set(get().inboxes.flatMap((x) => (x.account === account ? [] : x.letters)));
-                importMail(useStore.getState(), messages.filter((m) => !m.letter || !copies.has(m.letter)));
+                const s = useStore.getState();
+                const early: typeof s.importBatch = (rows, told, ...rest) => s.importBatch(rows, told.map((r) => ({ ...r, early: true })), ...rest);
+                importMail(whole ? { ...s, importBatch: early } : s, messages.filter((m) => !m.letter || !copies.has(m.letter)));
                 edit(account, (x) => {
                   const opened = { ...x.opened };
                   for (const m of messages) { const bank = bankFrom(m.from)!; opened[bank] = (opened[bank] ?? 0) + 1; }

@@ -1,5 +1,6 @@
 import { coachCopy } from '../i18n/coach.ts';
 import { homeCopy } from '../i18n/home.ts';
+import { mailCopy } from '../i18n/mail.ts';
 import { itemWords } from '../i18n/items.ts';
 import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -273,6 +274,7 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
   const { sheet, said: say } = accountCopy[lang];
   const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
+  if (a.reading) return { ...PLAIN, headline: say.noBalance, text: `${mailCopy[lang].reading}.` };
   if (of === 'card') return a.cards.length
     ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : say.noBill }
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
