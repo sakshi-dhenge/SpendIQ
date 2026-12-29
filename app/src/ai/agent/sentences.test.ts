@@ -5,6 +5,8 @@ import { SAMPLE_NOW, sample } from './people.ts';
 import type { World } from './context.ts';
 
 const { newTalk } = await import('./context.ts');
+const { spokenOf } = await import('./run.ts');
+const { spokenText } = await import('../spoken.ts');
 const { evidence } = await import('./evidence.ts');
 const { judge } = await import('./proof.ts');
 
@@ -197,4 +199,14 @@ test('what isn’t known is said to be unknown, with what settles it', () => {
     assert.match(bad[0]?.why ?? '', /settles it/);
     assert.equal(judge('Your bank has not told a balance yet.', proof(l)).bad.length, 0);
   }
+});
+
+test('spoken, a plan keeps its steps, and what has to be paid is said to the rupee', async () => {
+  const say = 'Pay these in this order:\n- SBI Card: ₹6,320\n- Bajaj Finance: ₹2,400\nThen save what is left.';
+  assert.match(spokenOf({ say, cards: [], lang: 'en-IN' } as never), /SBI Card: ₹6,320; Bajaj Finance: ₹2,400/);
+  assert.match(spokenText('Your card bill is ₹6,320.', 'en-IN')!, /six thousand three hundred (?:and )?twenty rupees/);
+  assert.match(spokenText('The minimum due is ₹320.', 'en-IN')!, /three hundred (?:and )?twenty rupees/);
+  assert.match(spokenText('कार्ड का बिल ₹6,320 है।', 'hi-IN')!, /तीन सौ बीस/);
+  assert.match(spokenText('किमान रक्कम ₹320 आहे.', 'mr-IN')!, /तीनशे वीस/);
+  for (const s of ['Your card bill is ₹6,320.', 'The minimum due is ₹320.']) assert.doesNotMatch(spokenText(s, 'en-IN')!, /about/);
 });

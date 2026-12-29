@@ -53,7 +53,7 @@ test('a wrong figure, meaning, period or account never gets out, when the second
     const turn = await ask(heard, p);
     assert.doesNotMatch(turn.say.replace(/\n/g, ' '), lie, `${what}, then ${then}: ${turn.say}`);
     safeFor(turn, p, heard, `${what}, then ${then}`);
-    assert.equal(server.asked.length, 2, `${what} is sent back once`);
+    assert.equal(server.asked.length, 3, `${what} is asked twice more, at the same moment`);
     assert.match(server.asked[1].steps.at(-1)!.results[0].text, /^You answered/);
   }
 });
@@ -61,7 +61,7 @@ test('the right correction is given, and a second try that is right is used', as
   server.replies = [says('You have ₹8,460 in the bank.'), says('You have **₹32,730** in the bank.')];
   const turn = await ask('how much is in my bank?', phone());
   assert.deepEqual([turn.by, turn.say], ['ai', 'You have **₹32,730** in the bank.']);
-  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /₹8,460 is owed on .*₹32,730 is in their .* account/);
+  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /This can't stand: "You have ₹8,460 in the bank\." What is so: ₹32,730 is in your .* account\. Answer their question: "how much is in my bank\?"/);
 });
 test('one amount nobody can prove doesn’t take the advice with it', async () => {
   const say = 'Cook at home twice a week and plan the meals on Sunday. That would save you ₹7,777 a month. Start with dal and rice, which are quick.';

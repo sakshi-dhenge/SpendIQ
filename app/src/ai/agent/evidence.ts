@@ -71,7 +71,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     if (made.card?.is === 'look' && made.card.look.as !== 'sum') {
       const drawn = fresh ? made.card.drawn : drawnFor(made.card.look, { l, now } as ToolCtx);
       if (drawn) tagged.push(...factsOfLook({ ...made.card, drawn, ...(!fresh && { inside: undefined }) }, l, now, talk));
-      if (fresh) texts.push({ text: said.text, is: 'spent', call, fresh });
+      if (fresh) texts.push({ text: said.text, is: made.card.look.as === 'repeats' ? 'bill' : 'spent', call, fresh });
       continue;
     }
     if (made.rows) tagged.push(...paymentFacts(made.rows, l, talk));
@@ -93,6 +93,8 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     }
     if (same) for (const r of talk.saw.get(t.id) ?? []) texts.push({ text: r.text, fresh: false, ...(talk.cards.get(r.id)?.is === 'look' && { is: 'spent' as const }) });
   }
+  // What was told while the ledger was the same as now is as true as it was then.
+  for (const t of turns) if (t.said && sameStamp(talk.stamps.get(t.id), stamp)) tagged.push(...t.said);
   const names: Names = namesOf([...firm, ...tagged]);
   const facts = [...firm, ...tagged];
   const bare: { call: Call; said: Said }[] = [];
@@ -115,5 +117,5 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     const gone = !is && unknown.some((u) => u.is.includes(was.is));
     if ((KNOWN.has(familyOf(was.is)) || was.is === 'saved' || was.is === 'spent') && (is || gone) && (!was.month || was.month === monthKey(now))) changed.push({ was, ...(is && { now: is }), ...(why && { why }) });
   }
-  return { now, names, facts, unknown, given: own, supposed, old, changed, bare };
+  return { now, names, facts, unknown, given: own, supposed, old, changed, bare, steady: turns.some((t) => t.said?.length) && !old.length && !changed.length };
 }

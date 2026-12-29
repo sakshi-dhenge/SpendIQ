@@ -2,7 +2,7 @@ import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { waysOf, waysTotal } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
-import { bookOf } from '../../core/book.ts';
+import { bookOf, type Entry } from '../../core/book.ts';
 import { goalsNow } from '../../core/goal.ts';
 import { rupees } from '../../core/format.ts';
 import { categoryState, missingStart, monthState } from '../../core/money.ts';
@@ -11,6 +11,7 @@ import { usualPay } from '../../core/pay.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import { monthsBack, REST, sizeOf, type Drawn, type Money } from '../../core/screen.ts';
 import { skipsIn } from '../../core/skips.ts';
+import { partName } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import type { Month } from '../outbound.ts';
 import type { World } from './context.ts';
@@ -181,6 +182,9 @@ export function lookFacts(d: Drawn, l: World, now: Date, called: (id: string) =>
   const parts = (all: { key: string; name: string; amount: number; count: number; ids: string[]; kind?: unknown }[], by: string, month: Partial<Fact>) => {
     for (const p of all) add(p.amount, 'spent', { ...(p.key === REST ? {} : p.name ? place(p.name, p.ids[0]) : by === 'budget' ? budget(p.key) : {}), ...(by === 'month' ? { month: p.key } : month) });
   };
+  /** "Eating out ₹2,429": a look also tells what sort of things were bought. */
+  const sort = (kind?: Entry['kind']): Partial<Fact> => (kind ? { of: `kind ${kind}`, names: [partName({ key: kind, name: '', kind, amount: 0, count: 0, ids: [] }, 'reason', l, 'en-IN')] } : {});
+  const kinds = (ids: string[], month: Partial<Fact>) => { const all = new Map<Entry['kind'], number>(); for (const id of ids) { const e = byId.get(id); if (e?.kind) all.set(e.kind, (all.get(e.kind) ?? 0) + e.s.amount); } for (const [kind, amount] of all) add(amount, 'spent', { ...sort(kind), ...month }); };
   if (d.as === 'sum') return [];
   if (d.as === 'odd') { for (const x of d.found) { add(x.amount, 'spent', place(x.name, x.ids[0])); if (x.was) add(x.was, 'usual', place(x.name, x.ids[0])); } return out; }
   if (d.as === 'repeats') { add(d.amount, 'bill', { of: 'regular' }); for (const x of d.list) add(x.amount, 'bill', place(x.name, x.ids[0])); return out; }
@@ -193,13 +197,13 @@ export function lookFacts(d: Drawn, l: World, now: Date, called: (id: string) =>
     add(Math.abs(a.amount - b.amount), 'diff');
     if (d.show === 'average') { add(sizeOf(a, d.show), 'each'); add(sizeOf(b, d.show), 'each'); add(Math.abs(sizeOf(a, d.show) - sizeOf(b, d.show)), 'diff'); }
     parts(a.parts, d.by, monthOf(a.of, now)); parts(b.parts, d.by, { month: than.month });
-    for (const x of d.movers) { const who = x.name ? place(x.name, x.ids[0]) : {}; add(x.now, 'spent', { ...who, ...monthOf(a.of, now) }); add(x.before, 'spent', { ...who, month: than.month }); add(Math.abs(x.now - x.before), 'diff'); }
+    for (const x of d.movers) { const who = x.name ? place(x.name, x.ids[0]) : sort(x.kind); add(x.now, 'spent', { ...who, ...monthOf(a.of, now) }); add(x.before, 'spent', { ...who, month: than.month }); add(Math.abs(x.now - x.before), 'diff'); }
     return out;
   }
   add(d.amount, 'spent', { ...(d.as === 'list' && d.title ? {} : about(d.of)) });
   if (d.as === 'list') { for (const id of d.ids) payment(id); return out; }
   if (d.count) add(d.amount / d.count, 'each');
-  if (d.as === 'split') { parts(d.parts, d.by, monthOf(d.of, now)); for (const p of d.parts) for (const id of p.ids) payment(id, monthOf(d.of, now)); return out; }
+  if (d.as === 'split') { parts(d.parts, d.by, monthOf(d.of, now)); kinds(d.parts.flatMap((p) => p.ids), monthOf(d.of, now)); for (const p of d.parts) for (const id of p.ids) payment(id, monthOf(d.of, now)); return out; }
   if (d.top) payment(d.top, monthOf(d.of, now));
   return out;
 }

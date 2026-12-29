@@ -42,8 +42,8 @@ import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type 
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
-import { clauseOf, plainer, filled, handlesOf, hasHandles, offered, type Voice } from './clauses.ts';
-import { amountsOf, broken, judge, without, type Proof } from './proof.ts';
+import { clauseOf, plainer, type Voice } from './clauses.ts';
+import { amountsOf, broken, judge, without, type Proof, type Wrong } from './proof.ts';
 import { meaning } from './switch.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
@@ -66,8 +66,8 @@ import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
-import { speaksOfEarlier } from './reader.ts';
-import { told as factSaid } from './meaning.ts';
+import { bare, monthKey, speaksOfEarlier } from './reader.ts';
+import { told as factSaid, type Fact } from './meaning.ts';
 import { drawnFor, lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
@@ -274,27 +274,6 @@ function voiceOf(r: Round): Voice | undefined {
   if (r.typed || r.typedAs === 'hi-IN' || r.typedAs === 'mr-IN') return 'hinglish';
   return isLater(r.lang) || (r.typedAs && r.typedAs !== 'en-IN') ? undefined : r.lang as Voice;
 }
-/** Each result with the names of its figures, for the model to write in place of an amount. */
-function withHandles(r: Round, steps: Step[]): Step[] {
-  if (!meaning.on || !meaning.handles || !voiceOf(r)) return steps;
-  const handles = handlesOf(proofOf(r).facts, r.at);
-  const open = (line: string) => { try { return resultOut(line, r.l.spends, r.talk.names) === line; } catch { return false; } };
-  return steps.map((s) => ({ ...s, results: s.results.map((x) => { const more = offered(x.text, handles, r.at, open); return more ? { ...x, text: `${more}\n${x.text}` } : x; }) }));
-}
-/** His words with our clauses in them, or what is wrong with a handle or with an amount he wrote by himself. */
-function written(r: Round, final: Final, proof: Proof): { final: Final; bad: string[] } {
-  const voice = voiceOf(r);
-  if (!voice || (!meaning.handles && !hasHandles(final.say))) return { final, bad: [] };
-  const handles = handlesOf(proof.facts, r.at);
-  const { say, missing } = filled(final.say, handles, voice, r.at, r.talk.turns.length);
-  const bad = missing.map((x) => `There is no handle {${x}} here. Use one from the results, or leave it out.`);
-  if (meaning.handles) for (const f of judge(final.say, proof).facts) {
-    const key = [...handles].find(([, x]) => x === f || (x.amount === f.amount && x.is === f.is && x.of === f.of))?.[0];
-    if (key && !proof.given.has(f.amount) && clauseOf(f, voice, r.at)) bad.push(`Write {${key}} instead of ${rupees(f.amount)} and the words around it.`);
-  }
-  return { final: { ...final, say }, bad };
-}
-
 /** What he said earlier and is another figure now, told before he answers, so that he can say so himself. */
 function changedSince(r: Round): string[] {
   if (!meaning.on || !r.talk.turns.length || isScam(r.heard)) return [];
@@ -304,7 +283,7 @@ function changedSince(r: Round): string[] {
   });
 }
 
-function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
+function askModel(r: Round, last: boolean, steps = r.steps, /** Whether its voice is made ready while it writes. */ heard = true): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
     const { l, at, talk, told: lang } = r;
     r.brief ??= briefFor(l, current(useAbout.getState().book, at), at, talk.names, '', monthOf(r));
@@ -314,9 +293,9 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const brief = { ...r.brief, knows: [...since, ...r.brief.knows.slice(0, MOST_KNOWN - 1 - since.length), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
     const request: Request = {
-      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: withHandles(r, r.steps.slice(-MOST_STEPS)), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),
+      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),
     };
-    const onLead = r.spoken ? (raw: string) => {
+    const onLead = r.spoken && heard ? (raw: string) => {
       const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
       // Its voice is only made ready here. Nothing is said before the whole answer was checked, and a wrong amount isn't worth a voice.
       if (text && !/(?:person|health|payee)_\d+/i.test(text) && !(meaning.on && !holds(text, proofOf(r)))) coach.prefetch?.(text, r.lang);
@@ -468,7 +447,9 @@ const acted = (r: Round, { told }: Final) => !!told?.length || r.ran.some((x) =>
 /** It waits for their tap, so it can be said to be ready and not to be done. */
 const waits = (r: Round) => r.ran.some((x) => x.made.card?.is === 'done' && !!x.made.card.tap);
 
-function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
+type Checked_ = { turn?: Turn; bad: string[]; /** Which amounts, in which sentence. */ wrong?: Wrong[] };
+function withAnswer(r: Round, given: Final): Checked_ {
+  let final = given;
   const { talk } = r;
   const picked = pickedCard(r, final);
   const named = final.show.flatMap((id) => talk.cards.get(id) ?? []);
@@ -487,16 +468,14 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   const proof = meaning.on ? proofOf(r) : undefined;
   // It will be refused in an answer, so whoever wrote that text gives it a meaning. The amount itself stays out of the log.
   for (const { call } of proof?.bare ?? []) console.warn(`No meaning for an amount from ${call.name} ${(call.args as { of?: string; what?: string } | undefined)?.of ?? (call.args as { what?: string } | undefined)?.what ?? ''}`);
-  const own = proof ? written(r, final, proof) : { final, bad: [] };
-  if (own.bad.length) return { bad: own.bad };
   const voice = proof && voiceOf(r);
-  if (proof && voice && !judge(own.final.say, proof, `${own.final.say} ${r.heard}`).bad.length) {
-    const { say, left } = plainer(own.final.say, proof, `${own.final.say} ${r.heard}`, voice, talk.turns.length);
-    if (left.length) return { bad: left.map((x) => `Say in plain words what ${x.said.text} is: ${factSaid(x.fact)}.`) };
-    own.final = { ...own.final, say };
+  if (proof && voice && !judge(final.say, proof, `${final.say} ${r.heard}`).bad.length) {
+    const { say, left } = plainer(final.say, proof, `${final.say} ${r.heard}`, voice, talk.turns.length);
+    if (left.length) return { bad: left.map((x) => `Say in plain words what ${x.said.text} is.`), wrong: left.map((x) => ({ said: x.said, sentence: x.sentence, fact: x.fact, why: `Say in plain words what ${x.said.text} is.` })) };
+    final = { ...final, say };
   }
-  const read = check(own.final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
-  if (read.bad.length) return { bad: read.bad };
+  const read = check(final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
+  if (read.bad.length) return { bad: read.bad, ...(read.wrong && { wrong: read.wrong }) };
   return { bad: [], turn: { ...turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final), ...(read.said && { said: read.said }) } };
 }
 /** Nothing in it is wrong, and nothing would be said again in our words. */
@@ -526,7 +505,39 @@ function tightest(r: Round): string | undefined {
   return first && (first.left < 0 ? `the budget most over is ${first.name}, by ${rupees(-first.left)}` : `the budget nearest its limit is ${first.name}: ${rupees(first.left)} left of ${rupees(first.limit)}`);
 }
 
-/** His sentence was no good twice. The pictures he chose are still right, so they stay, with the phone's words. */
+/** Without a word between them, so that a short leftover such as "Hello." isn't kept as an answer. */
+const wordsIn = (s: string) => plainOf(s).split(/\s+/).filter(Boolean).length;
+const sentencesOf = (say: string) => say.split(/(?<=[.!?।])\s+|\n+/).filter((x) => x.trim());
+/** Our own words for a figure. Of a month that is over, a result may have only its first days, which they don't say. */
+const mendedIn = (r: Round) => { const voice = voiceOf(r); return (f: Fact) => { const x = voice && (!f.month || f.month === monthKey(r.at)) ? clauseOf(f, voice, r.at, r.talk.turns.length) : undefined; return x && `${x.charAt(0).toUpperCase()}${x.slice(1)}${stopOf(voice === 'hinglish' ? 'en-IN' : r.lang)}`; }; };
+/**
+ * His answer without the sentences that can't stand. The one that answers has to be among those that can, as he said it or put right
+ * in our own words, and what is left has to pass like any other answer.
+ */
+function trimmed(r: Round, given: Final): Turn | undefined {
+  // Two questions in one breath need both answers, and a part of his has only one.
+  if (!meaning.on || isScam(r.heard) || !given.say || asksBoth(r.heard, r.l)) return undefined;
+  // What he wrote in another script for a question in English letters is still an answer.
+  const final = r.typed ? { ...given, say: lineInLetters(given.say, r.lang) } : given;
+  const proof = proofOf(r);
+  const whole = `${final.say} ${r.heard} ${r.talk.turns.at(-1)?.heard ?? ''}`;
+  const alone = (say: string) => withAnswer(r, { ...final, say, next: [] });
+  const [first] = sentencesOf(final.say);
+  const { bad } = judge(first, proof, whole);
+  if (bad.length && !(bad.length === 1 && bad[0].truth && mendedIn(r)(bad[0].truth))) return undefined;
+  const left = without(final.say, proof, whole, mendedIn(r));
+  const say = withoutFaults(r, left);
+  if (wordsIn(say) < 4 || (!bad.length && !say.startsWith(first.trim()))) return undefined;
+  return alone(say).turn;
+}
+/** Something else may be wrong with a sentence: a promise, blame, or how long money lasts. What is wrong alone and in the whole goes. */
+function withoutFaults(r: Round, say: string): string {
+  const badIn = (x: string) => withAnswer(r, { say: x, show: [], next: [] }).bad;
+  const off = new Set(badIn(say).filter((x) => !x.startsWith('Say all of it')));
+  return off.size ? say.split('\n').map((line) => line.split(/(?<=[.!?।])\s+/).filter((x) => !x.trim() || !badIn(x).some((b) => off.has(b))).join(' ')).join('\n').trim() : say;
+}
+
+/** No sentence of his can stand. The pictures he chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {
   const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]);
   if (!chosen.length) return withRest(r, final, ownTurn(r, true));
@@ -534,28 +545,59 @@ function withoutSay(r: Round, final: Final): Turn {
   const say = bothSaid(r, [...chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say), ...r.ran.filter((x) => !r.guessed.has(x.call.id)).map((x) => x.made.say)]) ?? '';
   return withRest(r, final, turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true));
 }
-
-/** Without a word between them, so that a short leftover such as "Hello." isn't kept as an answer. */
-const wordsIn = (s: string) => plainOf(s).split(/\s+/).filter(Boolean).length;
-/**
- * One wrong amount doesn't take a useful answer with it. The phone's own sentence comes first when there is one, with whatever he said
- * that has no amount. Otherwise his answer stands with the wrong amounts taken out, or put right in our own words.
- */
+/** The phone's own sentence, when it is about what he was going to say, with whatever he said that has no amount. Else what is left of his. */
 function withRest(r: Round, final: Final, own: Turn): Turn {
   if (!meaning.on || isScam(r.heard) || !final.say) return own;
   const proof = proofOf(r);
-  const voice = voiceOf(r);
-  const mended = (f: Parameters<typeof clauseOf>[0]) => { const x = voice && clauseOf(f, voice, r.at, r.talk.turns.length); return x && `${x.charAt(0).toUpperCase()}${x.slice(1)}${stopOf(voice === 'hinglish' ? 'en-IN' : r.lang)}`; };
-  const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id));
-  // A handle that can't be filled leaves with its sentence, and the ones that can are filled first.
-  const full = voice ? filled(final.say, handlesOf(proof.facts, r.at), voice, r.at, r.talk.turns.length).say : final.say;
-  const left = without(full.split('\n').map((line) => line.split(/(?<=[.!?।])\s+/).filter((x) => !/[{}]/.test(x)).join(' ')).join('\n'), proof, `${final.say} ${r.heard} ${r.talk.turns.at(-1)?.heard ?? ''}`, answered ? () => undefined : mended);
-  const rest = answered ? left.split(/(?<=[.!?।])\s+|\n+/).filter((x) => !amountsOf(x).length && !/[:：]\s*$/.test(x)).join(' ') : left;
-  const clear = voice ? plainer(rest, proof, `${final.say} ${r.heard}`, voice, r.talk.turns.length) : { say: rest, left: [] };
-  if (clear.left.length || wordsIn(clear.say) < 4) return own;
-  const { say, bad } = check({ ...final, say: clear.say, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
+  const whole = `${final.say} ${r.heard} ${r.talk.turns.at(-1)?.heard ?? ''}`;
+  const his = new Set([...amountsOf(final.say).map((x) => x.value), ...judge(final.say, proof, whole).bad.flatMap((x) => x.truth?.amount ?? [])]);
+  const [named, ours] = [whole, own.say].map((text) => { const x = bare(text); return new Set([...proof.names].flatMap(([name, of]) => (x.includes(name) ? [of] : []))); });
+  // What was looked up isn't always what was asked, so it has to share a figure or a name with the question and his answer.
+  const about = !his.size || asksBoth(r.heard, r.l) || amountsOf(own.say).some((x) => his.has(x.value)) || [...ours].some((x) => named.has(x));
+  const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id)) && about;
+  const left = withoutFaults(r, without(final.say, proof, whole, answered ? () => undefined : mendedIn(r)));
+  const rest = answered ? sentencesOf(left).filter((x) => !amountsOf(x).length && !/[:：]\s*$/.test(x)).join(' ') : left;
+  if (wordsIn(rest) < 4) return about || !amountsOf(own.say).length ? own : { ...own, say: notKnown(r) };
+  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
   if (bad.length || !say) return own;
   return { ...own, say: answered ? `${own.say}\n\n${say}` : amountsOf(say).length ? say : `${say}\n\n${notKnown(r)}`, ...(!answered && { next: [] }) };
+}
+/**
+ * What goes back with an answer that can't stand: which sentence, and what may be said in its place. A model says a note after us, so
+ * this one has no word that explains a figure.
+ */
+function noteOn(r: Round, final: Final, { bad, wrong = [] }: Checked_): string {
+  const facts = [...new Set(wrong.flatMap((x) => x.truth ?? x.fact ?? []))];
+  const may = [...new Set(facts.flatMap((f) => clauseOf(f, 'en-IN', r.at) ?? []))].slice(0, 3);
+  const whys = new Set(wrong.map((x) => x.why));
+  return [
+    `You answered: "${final.say}".`,
+    ...[...new Set(wrong.map((x) => sentencesOf(final.say).find((s) => bare(s).trim() === x.sentence)?.trim() ?? x.sentence))].slice(0, 3).map((x) => `This can't stand: "${x}"`),
+    ...bad.filter((x) => !whys.has(x)),
+    ...wrong.flatMap((x) => (x.changed ? [x.why] : [])).slice(0, 2),
+    may.length ? `What is so: ${may.join('; ')}.` : wrong.length > 0 && 'Leave that amount out.',
+    `Answer their question: "${mask(r.heard, r.l.spends, r.talk.names)}". Don't mention this note, don't apologise, and don't explain what a figure is unless they asked.`,
+  ].filter(Boolean).join(' ');
+}
+/**
+ * Asks twice at the same moment: for the answer put right, and afresh without a word of what was wrong, because told of a fault a
+ * model often answers the note and not the person. The fresh one is taken when both can stand.
+ */
+async function askedAgain(r: Round, final: Final, read: Checked_): Promise<{ turn: Turn; final: Final } | { tried: Final[] }> {
+  const note: Step = { calls: [], results: [{ id: 'answer', text: resultOut(noteOn(r, final, read), r.l.spends, r.talk.names).slice(0, MOST_RESULT) }] };
+  const tried: Final[] = [];
+  const read_ = (reply: Reply | undefined) => {
+    if (!reply || !('answer' in reply)) return undefined;
+    r.typedAs = reply.typed ?? r.typedAs;
+    const { turn } = withAnswer(r, reply.answer);
+    if (!turn) tried.push(reply.answer);
+    return turn && { turn, final: reply.answer };
+  };
+  const put = askModel(r, true, [...r.steps, note], false).then(read_);
+  const fresh = askModel(r, true).then(read_);
+  const soon = <T>(x: Promise<T>) => Promise.race([x, new Promise<undefined>((go) => setTimeout(go, 0))]);
+  const one = await Promise.race([fresh, put.then(async (x) => x && ((await soon(fresh)) ?? x))]);
+  return one ?? (await fresh) ?? (await put) ?? { tried };
 }
 /** What isn't known and what would settle it, without an amount. */
 function notKnown(r: Round, proof?: Pick<Proof, 'unknown'>): string {
@@ -626,6 +668,15 @@ function renewCards(r: Round) {
   }
 }
 
+/** With whatever they told of themselves kept, and shown. */
+function withTold(r: Round, turn: Turn, final: Final): Turn {
+  const told = checkTold(unmask(final.told, r.talk.names), r.heard, r.at, r.l.categories);
+  if (!told.length || turn.cards.some((c) => c.is === 'done')) return turn;
+  const id = nextId(r.talk);
+  const made = rememberTold(told, { id, lang: r.lang });
+  r.take({ id, name: 'do', args: { what: 'remember' } }, made);
+  return { ...turn, cards: [...turn.cards, made.card!], how: howOf(r, true) };
+}
 /** Goes round until there is an answer. Undefined when there is none, for whatever reason. */
 async function rounds(r: Round): Promise<Turn | undefined> {
   let repaired = false;
@@ -638,28 +689,29 @@ async function rounds(r: Round): Promise<Turn | undefined> {
     if ('answer' in reply) {
       const final = reply.answer;
       // What it says it did, or left for them to work out, a tool can still do, so it gets them back once instead of only another go at the words.
-      const missing = !acted(r, final) && !waits(r) && claims(final.say) ? `${UNDONE} If they asked for it, call do now. If not, answer without it.` : leaves(final.say) ? UNFINISHED : undefined;
+      const missing = !acted(r, final) && !waits(r) && claims(final.say) ? `${UNDONE} If they asked for it, call do now: what "share" writes a message for them to send. If not, answer without it.` : leaves(final.say) ? UNFINISHED : undefined;
       if (missing && !sentBack && !repaired && !r.last && n < ROUNDS - 1) {
         sentBack = true;
         const call: Call = { id: nextId(r.talk), name: 'status', args: { of: 'did' } };
         r.steps.push({ calls: [call], results: [r.take(call, { text: missing, failed: true })] });
         continue;
       }
-      const { turn, bad } = withAnswer(r, final);
-      const told = checkTold(unmask(final.told, r.talk.names), r.heard, r.at, r.l.categories);
-      if (turn || repaired || (!meaning.on && r.left < REPAIR_MS)) {
-        const whole = turn ?? withoutSay(r, final);
-        if (!told.length || whole.cards.some((c) => c.is === 'done')) return whole;
-        const id = nextId(r.talk);
-        const made = rememberTold(told, { id, lang: r.lang });
-        r.take({ id, name: 'do', args: { what: 'remember' } }, made);
-        return { ...whole, cards: [...whole.cards, made.card!], how: howOf(r, true) };
-      }
-      repaired = true;
+      const read = withAnswer(r, final);
+      if (read.turn) return withTold(r, read.turn, final);
       r.last = true;
-      if (meaning.on) { r.more = Math.max(0, MEND_MS - r.left); r.works('look', agentCopy[r.lang].working.think); }
-      r.steps.push({ calls: [], results: [{ id: 'answer', text: resultOut(`You answered: "${final.say}". ${bad.join(' ')}`, r.l.spends, r.talk.names).slice(0, MOST_RESULT) }] });
-      continue;
+      if (!meaning.on) {
+        if (repaired || r.left < REPAIR_MS) return withTold(r, withoutSay(r, final), final);
+        repaired = true;
+        r.steps.push({ calls: [], results: [{ id: 'answer', text: resultOut(`You answered: "${final.say}". ${read.bad.join(' ')}`, r.l.spends, r.talk.names).slice(0, MOST_RESULT) }] });
+        continue;
+      }
+      r.more = Math.max(0, MEND_MS - r.left);
+      r.works('look', agentCopy[r.lang].working.think);
+      const again = await askedAgain(r, final, read);
+      if (r.signal.aborted) return undefined;
+      if ('turn' in again) return withTold(r, again.turn, again.final);
+      const kept = [final, ...again.tried].map((x) => trimmed(r, x)).find((x) => x);
+      return withTold(r, kept ?? withoutSay(r, again.tried[0] ?? final), final);
     }
     // It was told to answer and didn't.
     if (n >= ROUNDS - 1 || r.last || !reply.calls?.length) return undefined;

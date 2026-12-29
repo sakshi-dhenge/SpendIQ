@@ -80,7 +80,7 @@ test('a number from nowhere is sent back once, and then the phone’s own words 
   const repair = server.asked[2];
   assert.equal(repair.last, true);
   assert.deepEqual(repair.steps.at(-1)?.calls, []);
-  assert.match(repair.steps.at(-1)!.results[0].text, /₹?950.* is in no result/);
+  assert.match(repair.steps.at(-1)!.results[0].text, /This can't stand: "You spent ₹950 on Rapido\." Leave that amount out\./);
   server.replies = [RAPIDO, says('You spent ₹950 on Rapido.', ['c1']), says('It was ₹977 on Rapido.', ['c1'])];
   const { turn } = await ask(UNSURE);
   assert.deepEqual([turn.by, turn.cards[0].id], ['phone', 'c1']);

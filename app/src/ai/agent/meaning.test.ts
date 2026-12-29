@@ -10,7 +10,7 @@ const { newTalk } = await import('./context.ts');
 const { TOOL } = await import('./tools/index.ts');
 const { evidence, stampOf } = await import('./evidence.ts');
 const { judge, broken } = await import('./proof.ts');
-const { clausesOf, filled, handlesOf } = await import('./clauses.ts');
+const { clausesOf } = await import('./clauses.ts');
 const { tools } = await import('./tools.ts');
 const { rupees } = await import('../../core/format.ts');
 
@@ -116,14 +116,4 @@ test('every sentence of ours says what its figure is, and nothing else', () => {
   }
   assert.deepEqual([...wrong], []);
   assert.ok(wordings.size > 200, `${wordings.size} wordings`);
-});
-test('a handle is filled with a whole sentence, a bank below zero says so by itself, and one that isn’t there is refused', () => {
-  const below = { ...l, told: [{ kind: 'balance', account: 'Demo Bank', at: '2026-12-26T09:00:00', amount: -24_500 }] } as unknown as World;
-  const [fine, debt] = [handlesOf(proofFor().facts, now), handlesOf(proofFor(below).facts, now)];
-  const [key, low] = [fine, debt].map((all) => [...all.keys()].find((k) => k.startsWith('bank.'))!);
-  assert.equal(filled(`Good news. {${key}}, and {food.left}.`, fine, 'en-IN', now).say, 'Good news. ₹32,730 is in your IDFC First account, and ₹840 is left in Food.');
-  assert.match(filled(`{${low}}.`, debt, 'en-IN', now).say, /^Your Demo Bank account is ₹24,500 below zero\./);
-  assert.match(filled(`{${low}}`, debt, 'hinglish', now).say, /₹24,500 minus mein/);
-  assert.match(filled(`{${low}}`, debt, 'hi-IN', now).say, /₹24,500 माइनस में/);
-  assert.deepEqual(filled('{food.spare} बचे हैं', fine, 'hi-IN', now).missing, ['food.spare']);
 });
