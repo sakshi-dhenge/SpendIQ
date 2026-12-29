@@ -1,6 +1,6 @@
 import { rupees } from '../../core/format.ts';
 import type { nudgeWords as Copy } from '../nudges.ts';
-import { shoppingCopy } from '../shopping.ts';
+import { shoppingCopy } from './shopping.ts';
 
 export const nudgeWords: (typeof Copy)['en-IN'] = {
   plan: (amount, what) => ({
@@ -8,9 +8,9 @@ export const nudgeWords: (typeof Copy)['en-IN'] = {
     body: 'ਇਹ ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਬਜਟ ਵਿੱਚ ਗਿਣੇ ਹੋਏ ਹਨ।',
   }),
   watch: (items, prices, sample) => ({
-    title: `ਤੁਸੀਂ ${shoppingCopy['pa-IN'].list(items)} ਅੱਜ ਲਈ ਰੱਖਿਆ ਸੀ`,
+    title: `ਤੁਸੀਂ ${shoppingCopy.list(items)} ਅੱਜ ਲਈ ਰੱਖਿਆ ਸੀ`,
     body: prices.length
-      ? `${sample ? 'ਸੈਂਪਲ ਭਾਅ। ' : ''}ਮੈਂ ਆਖ਼ਰੀ ਵਾਰ ਵੇਖਿਆ ਭਾਅ: ${shoppingCopy['pa-IN'].list(prices)}।`
+      ? `${sample ? 'ਸੈਂਪਲ ਭਾਅ। ' : ''}ਮੈਂ ਆਖ਼ਰੀ ਵਾਰ ਵੇਖਿਆ ਭਾਅ: ${shoppingCopy.list(prices)}।`
       : 'ਹੁਣ ਵੇਖੀਏ?',
   }),
   wish: (item, amount) => ({

@@ -292,19 +292,35 @@ export function Stage({ children }: { children: ReactNode }) {
     const id = setTimeout(() => setUnder(true), 1500);
     return () => clearTimeout(id);
   }, [first]);
+  const openingSetup = useRef(false);
   useEffect(() => {
     if (seen || !demo || width < WIDE || path !== '/') return;
+    openingSetup.current = true;
     met();
     router.push(BEGIN);
   }, [seen, demo, width, path]);
+  // Carry out a phone-width tap made on the HTML first frame before React mounted, and dismiss #boot when not waiting for FirstRun.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const w = window as unknown as { __spendiqBoot?: { action?: string }; __spendiqReady?: () => void };
+    if (first && w.__spendiqBoot?.action === 'phoneStart') {
+      delete w.__spendiqBoot;
+      open(BEGIN);
+    }
+    if (openingSetup.current || path === '/setup') return;
+    if (narrow || seen || !demo || path !== '/') {
+      const id = requestAnimationFrame(() => w.__spendiqReady?.());
+      return () => cancelAnimationFrame(id);
+    }
+  }, [first, narrow, seen, demo, path]);
   // Prefetch the rest of the screens once the first frame is settled so sidebar and tab taps are instant.
   useEffect(() => {
     let idle: number | undefined;
     const warm = () => { void import('../screens/later.ts').catch(() => {}); };
     const timer = setTimeout(() => {
-      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(warm, { timeout: 2000 });
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(warm, { timeout: 1500 });
       else warm();
-    }, 1200);
+    }, 600);
     return () => {
       clearTimeout(timer);
       if (idle !== undefined && typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);

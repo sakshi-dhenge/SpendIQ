@@ -1,5 +1,6 @@
 import { rupees } from '../../core/format.ts';
-import { date, feeFor, words, type feeWords as Fees, type insightCopy as Copy } from '../insights.ts';
+import type { feeWords as Fees, insightCopy as Copy } from '../insights.ts';
+import { date, feeFor, words } from '../insightHelpers.ts';
 
 export const feeWords: (typeof Fees)['en-IN'] = {
   bounced: 'ਬਾਊਂਸ ਹੋਏ ਪੇਮੈਂਟ ਦਾ',

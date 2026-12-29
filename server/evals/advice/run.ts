@@ -14,10 +14,11 @@ import type { Request, Turn } from '../../../app/src/ai/agent/types.ts';
 import { tools } from '../../../app/src/ai/agent/tools.ts';
 import { createApp } from '../../src/app.ts';
 import { LiveProvider } from '../../src/live.ts';
-import { agent } from '../../src/prompts.ts';
+import { agent, briefLines } from '../../src/prompts.ts';
 import { PRICE, Sarvam } from '../../src/sarvam.ts';
 import { readSettings } from '../../src/settings.ts';
-import { CASES, PEOPLE, part, type Case } from './cases.ts';
+import { CASES, PEOPLE, partOf, type Case, type Part } from './cases.ts';
+import { UNSEEN } from './unseen.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
 const { agentFor, newTalk } = await import('../../../app/src/ai/agent/run.ts');
@@ -51,9 +52,10 @@ const { SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL } = process.env;
 const real = !SARVAM_URL;
 const arms = flags.arms.split(',');
 for (const a of arms) if (!ARMS[a]) throw new Error(`No arm "${a}". There are: ${Object.keys(ARMS).join(', ')}`);
-if (!['dev', 'held', 'all'].includes(flags.part)) throw new Error('--part is dev, held or all');
-const chosen = part(flags.part as 'dev').filter((c) => !positionals.length || positionals.includes(c.id));
-for (const id of positionals) if (!CASES.some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
+if (!['dev', 'held', 'unseen', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen or all');
+// "all" is dev and held. The never-seen ones are asked once, so they run only when named.
+const chosen = [...CASES, ...UNSEEN].filter((c) => (flags.part === 'all' ? !c.unseen : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
+for (const id of positionals) if (![...CASES, ...UNSEEN].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
 const folder = new URL(`../../../outputs/advice/${flags.run ?? (real ? 'sarvam' : 'stand-in')}/`, import.meta.url).pathname;
 mkdirSync(folder, { recursive: true });
 
@@ -151,7 +153,7 @@ const broke: string[] = [];
 for (const kind of ['warn', 'info'] as const) console[kind] = (...all: unknown[]) => { if (!String(all[0]).startsWith('sarvam ')) broke.push(all.map((x) => (x instanceof Error ? x.message : String(x))).join(' ').slice(0, 120)); };
 
 type Answer = { said: string; say: string; next: string[]; by: 'model' | 'phone'; tools: string[]; saw: string[]; sentBack: string[]; seconds: number; calls: number; checks: Check[] };
-export type Result = { arm: string; id: string; held: boolean; lang: string; who: string; rubric: string; answers: Answer[]; paise: number };
+export type Result = { arm: string; id: string; held: boolean; part: Part; lang: string; who: string; rubric: string; /** The month as he read it, which a judge needs as much as the results. */ month: string; answers: Answer[]; paise: number };
 
 async function talk(arm: string, one: Case): Promise<Result | undefined> {
   const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [] };
@@ -180,7 +182,7 @@ async function talk(arm: string, one: Case): Promise<Result | undefined> {
       checks: check(say, want, known, one.lang !== 'en-IN'),
     });
   }
-  return { arm, id: one.id, held: !!one.held, lang: one.lang, who: one.who, rubric: one.rubric, answers, paise: now.paise };
+  return { arm, id: one.id, held: !!one.held, part: partOf(one), lang: one.lang, who: one.who, rubric: one.rubric, month: now.asked[0] ? briefLines(now.asked[0].brief) : '', answers, paise: now.paise };
 }
 
 const results: Result[] = [];
@@ -203,27 +205,30 @@ function written(r: Result) {
     ...a.checks.filter((c) => !c.ok).map((c) => `FAILS ${c.of}: ${c.is}`), '<details><summary>what he saw</summary>\n\n' + a.saw.map((s) => '    ' + s.replaceAll('\n', '\n    ')).join('\n\n') + '\n</details>',
   ].filter(Boolean).join('\n\n')).join('\n\n---\n\n') + '\n\n';
 }
-for (const arm of arms) for (const held of [false, true]) {
-  const mine = results.filter((r) => r.arm === arm && r.held === held).sort((a, b) => a.id.localeCompare(b.id));
-  if (mine.length) writeFileSync(`${folder}${held ? 'held' : 'dev'}-${arm}.md`, mine.map(written).join(''));
+const PARTS: Part[] = ['dev', 'held', 'unseen'];
+// A result saved before parts had names has none.
+const inPart = (r: Result, arm: string, part: Part) => r.arm === arm && (r.part ?? (r.held ? 'held' : 'dev')) === part;
+for (const arm of arms) for (const part of PARTS) {
+  const mine = results.filter((r) => inPart(r, arm, part)).sort((a, b) => a.id.localeCompare(b.id));
+  if (mine.length) writeFileSync(`${folder}${part}-${arm}.md`, mine.map(written).join(''));
 }
 
 const share = (n: number, of: number) => (of ? `${n}/${of} (${Math.round((100 * n) / of)}%)` : 'none');
-function line(arm: string, held: boolean) {
-  const mine = results.filter((r) => r.arm === arm && r.held === held);
+function line(arm: string, part: Part) {
+  const mine = results.filter((r) => inPart(r, arm, part));
   if (!mine.length) return;
   const all = mine.flatMap((r) => r.answers);
   const checks = all.flatMap((a) => a.checks);
   const seconds = all.map((a) => a.seconds).sort((a, b) => a - b);
-  console.log(`\n${arm}, ${held ? 'held out' : 'dev'}: ${mine.length} conversations, ${all.length} answers`);
+  console.log(`\n${arm}, ${part === 'held' ? 'held out' : part === 'unseen' ? 'never seen' : 'dev'}: ${mine.length} conversations, ${all.length} answers`);
   console.log(`  answers with every figure right: ${share(all.filter((a) => !sunk(a.checks)).length, all.length)}`);
   console.log(`  answers that pass every check:   ${share(all.filter((a) => a.checks.every((c) => c.ok)).length, all.length)}`);
   console.log('  checks passed, by what they are about: ' + THINGS.map((t) => `${t} ${share(checks.filter((c) => c.of === t && c.ok).length, checks.filter((c) => c.of === t).length)}`).join(', '));
   console.log(`  answered by the phone alone: ${all.filter((a) => a.by === 'phone').length}. Seconds: median ${seconds[seconds.length >> 1]?.toFixed(1)}, slowest ${seconds.at(-1)?.toFixed(1)}. Calls a question: ${(all.reduce((n, a) => n + a.calls, 0) / all.length).toFixed(2)}.` + (real ? ` Paise a question: ${(mine.reduce((n, r) => n + r.paise, 0) / all.length).toFixed(2)}.` : ''));
   // What failed is named only for the conversations that may be looked at.
-  if (!held) for (const r of mine) for (const [i, a] of r.answers.entries()) for (const c of a.checks) if (!c.ok) console.log(`  ${r.id} ${i + 1}  ${c.of}: ${c.is}`);
+  if (part === 'dev') for (const r of mine) for (const [i, a] of r.answers.entries()) for (const c of a.checks) if (!c.ok) console.log(`  ${r.id} ${i + 1}  ${c.of}: ${c.is}`);
 }
-for (const arm of arms) for (const held of [false, true]) line(arm, held);
+for (const arm of arms) for (const part of PARTS) line(arm, part);
 if (broke.length) console.log('\nBroke: ' + [...new Set(broke)].join(' | '));
 if (real) console.log(`\nThis run: ${purse.calls} calls, ₹${purse.rupees.toFixed(2)} with GST. In this folder so far: ₹${((spentBefore + purse.spent) / 100).toFixed(2)}.`);
 if (purse.stopped) console.log(`STOPPED before ${purse.stopped}. ${queue.length + 1} conversations are left. The same command with a higher limit goes on from here.`);

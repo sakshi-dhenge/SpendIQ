@@ -28,7 +28,7 @@ const forModel = tools.map(t => {
     description: t.function.description.replace('{"say":', '{"asked":"Fact: what food has taken so far this month, against last month.","say":')
       .replace(/₹[\d,]+/g, '₹<amount>'),
     parameters: { ...shape, required: ['asked', ...shape.required],
-      properties: { asked: { type: 'string', maxLength: 300, description: 'Before say: the whole question in one line, with what they suppose, what earlier turns set, and its kind' }, ...shape.properties } } } };
+      properties: { asked: { type: 'string', maxLength: 300, description: 'Before say: the whole question in one line, with what they suppose, what earlier turns set, its kind, and what is new against your last answer' }, ...shape.properties } } } };
 });
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
 

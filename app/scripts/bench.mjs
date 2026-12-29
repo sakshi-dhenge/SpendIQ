@@ -159,7 +159,8 @@ registerHooks({
 
 const { everyone } = await import('../sim/people.ts');
 const { spendFromMessage } = await import('../src/core/bankMessages.ts');
-const { toldBy, accountsNow, remember } = await import('../src/core/accounts.ts');
+const { accountsNow, remember } = await import('../src/core/accounts.ts');
+const { toldBy } = await import('../src/core/toldBy.ts');
 const { mergeSpends, categoryState, monthState, dayTotals, cumulative, goalState, dayKey } = await import('../src/core/money.ts');
 const { upcoming, running, monthlyLoans } = await import('../src/core/repeats.ts');
 const { moneyNow } = await import('../src/core/moneyNow.ts');

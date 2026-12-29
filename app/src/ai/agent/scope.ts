@@ -39,7 +39,11 @@ export const asksFalse = (heard: string) => FALSE.test(heard) && (!HANDED.test(h
 
 /** A call or message that wants an OTP, a KYC or a fee. What they spent has nothing to do with it. */
 const SCAM = /\b(?:otp|kyc|scams?|frauds?|phishing|lottery|digital arrest|remote access|anydesk|teamviewer)\b|ओटीपी|केवाईसी|केवायसी|फ़?्रॉड|धोखाधड़ी|ठग|फसवणूक|लॉटरी/i;
-export const isScam = (heard: string) => SCAM.test(heard) && !/\b(?:charges?|fees?) (?:on|in|for) my\b/i.test(heard);
+/** A link that came to them and wants a tap or a payment. Sending somebody a link of their own is another thing. */
+const LINK = /\b(?:link(?! (?:my|your|an?|the|another|up)\b)|qr)\b|लिंक|क्यूआर/i;
+const CAME = /\b(?:messages?|msg|sms|whats ?app|e?mail|click(?:ed)?|clicking|tap(?:ped)?|aaya|aayi|bhej[aei]|sent me|got a|received|kat ja\w*|disconnect\w*)\b|क्लिक|मैसेज|मेसेज|संदेश|आया|आला|कट जा|भेजा|पाठवल/i;
+const OWN = /\b(?:share|send|split|write|likh\w*|bhej (?:do|dijiye|na))\b/i;
+export const isScam = (heard: string) => (SCAM.test(heard) && !/\b(?:charges?|fees?) (?:on|in|for) my\b/i.test(heard)) || (LINK.test(heard) && CAME.test(heard) && !OWN.test(heard));
 
 /** What is plainly somebody else's to answer. Only what no money question is likely to hold, because the phone can't tell a half. */
 const OTHERS = [
