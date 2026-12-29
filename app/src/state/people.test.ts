@@ -29,14 +29,16 @@ const STUB: Record<string, string> = {
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
 await import('./room.ts');
 const { openPerson, personNow, putAside, usePerson } = await import('./people.ts');
-const { useStore } = await import('./store.ts');
+const { now, useStore } = await import('./store.ts');
 const { useAI } = await import('./ai.ts');
 const { useChats } = await import('./chats.ts');
 const { useAbout } = await import('./about.ts');
 const { usePlaces } = await import('./places.ts');
 const { useVisits } = await import('./visits.ts');
 const { useFound, prepareToday } = await import('./found.ts');
-const { world } = await import('./did.ts');
+const { useDid, world } = await import('./did.ts');
+const { owe, owing, settleOwed } = await import('./owed.ts');
+const { orderPayment } = await import('../core/order.ts');
 const { coach } = await import('../services/coach.ts');
 while (![useStore, useAI, usePerson, useChats, useAbout, usePlaces, useFound].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 const soon = () => new Promise((r) => setTimeout(r, 20));
@@ -201,4 +203,74 @@ test('a browser that can’t save still opens every month and keeps it for this 
     assert.equal(await openPerson('sample'), true);
     assert.equal(here(), left);
   } finally { Object.assign(globalThis, { full: false }); }
+});
+
+const orders = () => useStore.getState().spends.filter((x) => x.id.startsWith('swiggy-')).length;
+const pay = (amount = 500) => owe(orderPayment(amount, now(), 'SBI'));
+/** The main store as a refresh would find it. */
+const written = () => JSON.parse(saved.get('spendiq')!).state.spends.filter((x: { id: string }) => x.id.startsWith('swiggy-')).length;
+
+test('an order paid just before another person is opened stays in the month it was paid in, once', async () => {
+  await openPerson('student', true);
+  await openPerson('sample', true);
+  pay();
+  await openPerson('student');
+  assert.deepEqual([orders(), owing(), settleOwed()], [0, undefined, undefined], 'never in the next month');
+  await openPerson('sample');
+  assert.deepEqual([orders(), written()], [1, 1]);
+  // Both ways, and with the message read while the next month is still being fetched.
+  pay();
+  const going = openPerson('student');
+  settleOwed();
+  await going;
+  pay(300);
+  await openPerson('sample');
+  assert.equal(orders(), 2);
+  await openPerson('student');
+  assert.equal(orders(), 1);
+  // Two quick taps, and a month that can't be fetched.
+  await openPerson('sample');
+  pay();
+  await Promise.all([openPerson('student'), openPerson('sample')]);
+  settleOwed();
+  assert.deepEqual([personNow(), orders()], ['sample', 3]);
+  pay();
+  assert.equal(await openPerson('family'), false);
+  assert.ok(owing(), 'still on its way, to the month that is still open');
+  settleOwed();
+  assert.equal(orders(), 4);
+});
+
+test('an order paid just before their own money is opened is in the month when they come back', async () => {
+  await openPerson('sample', true);
+  pay();
+  await putAside();
+  useStore.getState().leaveDemo();
+  assert.equal(owing(), undefined);
+  await openPerson('sample');
+  assert.equal(orders(), 1);
+});
+
+test('a month that starts again starts without an order whose message is still on its way', async () => {
+  for (const id of ['sample', 'student'] as const) {
+    await openPerson(id, true);
+    const begun = here();
+    pay();
+    await openPerson(id, true);
+    settleOwed();
+    assert.deepEqual([here(), orders(), written()], [begun, 0, 0], id);
+  }
+});
+
+test('an order after a skip takes that skip and its wallet money back, also when another person is opened at once', async () => {
+  await openPerson('sample', true);
+  const wallet = () => useStore.getState().goal.wallet?.length ?? 0;
+  const [skips, had] = [useStore.getState().skips.length, wallet()];
+  const id = useStore.getState().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy', amount: 300 });
+  useDid.getState().doIt('goal', [{ do: 'save', skipId: id, from: 'food', amount: 300, goal: useStore.getState().goal.name }]);
+  assert.equal(wallet(), had + 1);
+  pay();
+  await openPerson('student');
+  await openPerson('sample');
+  assert.deepEqual([orders(), useStore.getState().skips.length, wallet()], [1, skips, had]);
 });
