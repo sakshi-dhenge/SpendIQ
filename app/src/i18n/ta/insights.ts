@@ -1,6 +1,6 @@
 import type { feeWords as Fees, insightCopy as Copy } from '../insights.ts';
 import { rupees } from '../../core/format.ts';
-import { date as dated, feeFor, words } from '../insights.ts';
+import { date as dated, feeFor, words } from '../insightHelpers.ts';
 import { within } from './forms.ts';
 
 const TA = 'ta-IN';

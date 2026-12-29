@@ -1,3 +1,4 @@
+export { default as Setup } from './setup.page.tsx';
 export { default as Ask } from '../features/talk/Page.tsx';
 export { default as Recap } from '../features/recap/Page.tsx';
 export { default as Story } from '../features/story/Page.tsx';

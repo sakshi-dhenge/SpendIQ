@@ -1,6 +1,7 @@
 import { asOf } from '../core/days.ts';
 import type { App } from '../core/apps.ts';
-import { jobCards, type JobState } from '../core/jobs.ts';
+import { jobCards } from '../core/jobCards.ts';
+import type { JobState } from '../core/jobs.ts';
 import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
 import { countsAsSpent, categoryState, dayKey, goalsOfSkip, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import { canAdd, goalState, maybeForGoal, payOffer } from '../core/goal.ts';

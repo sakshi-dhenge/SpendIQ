@@ -318,9 +318,9 @@ export function Stage({ children }: { children: ReactNode }) {
     let idle: number | undefined;
     const warm = () => { void import('../screens/later.ts').catch(() => {}); };
     const timer = setTimeout(() => {
-      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(warm, { timeout: 2000 });
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(warm, { timeout: 1500 });
       else warm();
-    }, 1200);
+    }, 600);
     return () => {
       clearTimeout(timer);
       if (idle !== undefined && typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);

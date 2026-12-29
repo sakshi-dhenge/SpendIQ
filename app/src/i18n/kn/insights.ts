@@ -1,5 +1,6 @@
 import { rupees } from '../../core/format.ts';
-import { date, feeFor, words, type feeWords as Fees, type insightCopy as Copy } from '../insights.ts';
+import type { feeWords as Fees, insightCopy as Copy } from '../insights.ts';
+import { date, feeFor, words } from '../insightHelpers.ts';
 import { alli, days, ge, inda } from './ends.ts';
 
 const T = 'kn-IN';

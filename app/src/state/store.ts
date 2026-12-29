@@ -8,8 +8,8 @@ import { byDay, combinePayments, dayKey, goalId, goalsOf, hasGoal, mergeSpends, 
 import { keptApart } from '../core/merchants.ts';
 import { LANGS } from '../core/langs.ts';
 import { sortedAgain } from '../core/learned.ts';
-import { READER } from '../core/messageImport.ts';
-import { remember } from '../core/accounts.ts';
+import { READER } from '../core/readerVersion.ts';
+import { remember } from '../core/accountsMath.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';

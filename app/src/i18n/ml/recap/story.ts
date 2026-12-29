@@ -1,5 +1,5 @@
 import type { recapStoryCopy as Copy } from '../../recap/story.ts';
-import { biggest } from '../../recap/story.ts';
+import { biggest } from '../../recap/biggest.ts';
 import { rupees, weekdayName } from '../../../core/format.ts';
 import { itemWords } from '../../items.ts';
 import { skipAmount } from '../../skips.ts';

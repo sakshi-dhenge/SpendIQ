@@ -2,18 +2,19 @@ import { toldBy, type Fact } from './accounts.ts';
 import { accountIn, byMail, isCard } from './banks.ts';
 import { arrivalFromMessage, MONEY, orderFromMessage, paidAt, refundFromMessage, paymentFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
 import { NOBODY, payeeKey, sortedAgain } from './learned.ts';
+import { MAILED, withoutMailRefunds, withRefunds } from './mailRefunds.ts';
 import { knownPayee } from './merchants.ts';
 import { mergeSpends, type Payment } from './money.ts';
 import { creditFromMessage, noticeMoney, type MoneyNoticed } from './moneyIn.ts';
 import { monthlyLoans } from './repeats.ts';
+import { READER } from './readerVersion.ts';
 import { paidOf } from './share.ts';
 import type { Spend, Told } from './types.ts';
 
 const DAY = 86_400_000;
 /** Six months, for the texts and the emails alike, so an earlier month has both. */
 export const FIRST_READ_DAYS = 183;
-/** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
-export const READER = 8;
+export { READER };
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -48,15 +49,8 @@ const sameShop = (a: string, b: string) => {
 export const touched = (s: Payment) => s.needsReview === false || s.place?.by === 'you' || !!s.shared || !!s.planned || !!s.matchedIds?.some((id) => !id.startsWith('sms:'));
 
 const REFUND_DAYS = 60;
-/** Ends the id of a refund an email told of. */
-const MAILED = '-mail';
 /** The shop and the bank can both tell of one refund, some days apart. */
 const TOLD_TWICE_DAYS = 10;
-
-function withRefunds(s: Spend, ids: string[]): Spend {
-  const amount = ids.reduce((n, id) => n + Number(id.split('-')[1]), 0);
-  return { ...s, amount: Math.round((paidOf(s) - amount) / (s.shared?.people ?? 1)), refunded: amount ? { amount, ids } : undefined };
-}
 
 /** Takes a refund off the payment it was for. A bank can give the purchase date after a less precise alert. */
 function giveBack(rows: Payment[], r: Refund): Payment[] {
@@ -99,9 +93,7 @@ function giveBack(rows: Payment[], r: Refund): Payment[] {
   });
 }
 
-/** Puts back the refunds only an email told of. */
-export const withoutMailRefunds = (rows: Spend[]) => rows.map((s) =>
-  s.refunded?.ids.some((id) => id.endsWith(MAILED)) ? withRefunds(s, s.refunded.ids.filter((id) => !id.endsWith(MAILED))) : s);
+export { withoutMailRefunds };
 
 const ORDER_DAYS = 10;
 // The shop can be first in a separate batch. Keep only unmatched item details for the current ledger session.

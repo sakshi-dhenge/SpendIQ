@@ -85,13 +85,13 @@ function hoursOf(spends: Spend[]) {
 }
 
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
-export function FirstRun({ demo }: { /** The live demo: the same questions, and then an invented month that fits the answers. */ demo?: boolean }) {
+export function FirstRun({ demo, initialScene = 'hello' }: { /** The live demo: the same questions, and then an invented month that fits the answers. */ demo?: boolean; initialScene?: 'hello' | 'goal' }) {
   const { profile, categories, spends, finishSetup } = useStore();
   const lang = profile.lang;
   const t = startCopy[lang];
   const still = useReducedMotion();
   const inset = useSafeAreaInsets();
-  const [scene, setScene] = useState<Scene>('hello');
+  const [scene, setScene] = useState<Scene>(initialScene);
   const [goal, setGoal] = useState<Tell[]>([]);
   const [look, setLook] = useState<FirstLook>();
   const [counted, setCounted] = useState(0);
@@ -105,7 +105,7 @@ export function FirstRun({ demo }: { /** The live demo: the same questions, and 
   const [chose, setChose] = useState(false);
   const [own, setOwn] = useState<Lang>(() => phoneLanguage() ?? 'en-IN');
   const { to, failed } = useChoosing();
-  const trail = useRef<Scene[]>([]);
+  const trail = useRef<Scene[]>(initialScene === 'goal' ? ['hello'] : []);
   const alive = useRef(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(0);

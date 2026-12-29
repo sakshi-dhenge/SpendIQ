@@ -2,7 +2,7 @@ import type { BadgePage, DangerPage } from '../../../brain/recap/index.ts';
 import { rupees, weekdayName } from '../../../core/format.ts';
 import { itemWords } from '../../items.ts';
 import type { recapStoryCopy as Copy } from '../../recap/story.ts';
-import { biggest } from '../../recap/story.ts';
+import { biggest } from '../../recap/biggest.ts';
 import { skipAmount } from '../../skips.ts';
 
 const GU = 'gu-IN';
