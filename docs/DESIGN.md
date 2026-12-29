@@ -55,7 +55,8 @@ Figtree, with Anek Devanagari for Hindi and Marathi. Seven sizes, all from `T`, 
 
 - Regular is for reading, medium for names, semibold for amounts and titles. Devanagari gets more height inside `T`, so a bare
   `Text` is cut at the top. In a column, amounts use digits of one width (`COLUMN`), and two side by side share one size (`fitted`).
-- A long amount is set smaller, and a title stays on one line. Nothing is cut, or wrapped into a lone word.
+- A long amount is set smaller, and a title stays on one line. Nothing is cut, or wrapped into a lone word: `T` keeps
+  the last words together. Of several names, show the first and "+2".
 - **An outline is something to press** (`Icon`, 1.6 thick at any size). **Filled is a picture or where you are** (`Solid`): a
   budget, a kind of spending, the open tab. One drawing has one meaning, and all of them are hand-built.
 
@@ -100,11 +101,13 @@ Eight steps: **2, 4, 8, 12, 16, 24, 32, 48.** If a gap looks wrong, move one ste
 
 | Need | Use |
 |---|---|
+| The top of the four main pages | `TabTop`: one title size and one height, so what follows starts at the same place |
 | The page, its one number, any bar in parts, how full one thing is | `Screen`, `Total`, `Parts`, `Level` |
 | Rows, a named group, free content | `Row` inside `Panel`, `Section`, `Card` |
 | One of a few, more or less of something | `Segments` for words, `Choices` for pictures, `Stepper` |
 | The thing to do, a small one inside a row, an icon to press | `Button` (52 high, filled once per page), `Chip` (40 high), `Round` |
 | A payment or anything to change without leaving, something that opens in place | `Sheet`, `Unfold` |
+| Two answers to a question | `ChoicePair`: two chips, the suggested one filled and on the left |
 | One account of several, a day in front of a row, a budget's picture | `Deck` (swiped, with the page below about the one in front), `DayTile`, `Badge` |
 | The month to look at, and that something was done | `MonthArrows` at the top right, `justDid(text, undo)` |
 
