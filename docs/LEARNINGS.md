@@ -439,3 +439,17 @@ holds the reasons.
   it for. Longer lists of words didn't close that. A rule did: what can't be read is said again in our own words (`ai/agent/unseen.test.ts`).
 - **Break every step on purpose.** Tests that sent wrong figures, lost connections and late replies found three ways out that no reading of the code had shown.
 - **An amount in a text of ours needs a meaning as well.** A tool that gives one without fails `meaning.test.ts`, and not somebody's answer.
+- **Read the real model's answers, not the stand-in's.** The stand-in is slower, reasons, and refused some of our prompts, so its scores moved for
+  reasons that had nothing to do with the prompt. It is good for proving that the runner works and for nothing else (`server/evals/advice`).
+- **This model copies its examples word for word.** An amount, a date and a closing sentence from the prompt's examples came back in answers to other
+  people. Examples carry placeholders now, and an example is the strongest way to teach it a way of answering, stronger than a rule.
+- **"Say nothing the results don't show" made him stop at the amount.** The rule is for their money only. How money works in general he says from what
+  he knows, and an answer owes one line on what the amount means and what to do about it.
+- **A hidden first field does the thinking it can't do.** The model can't reason before it writes, so `asked` makes it state the whole question, what
+  they suppose and what is new against its last answer before the words. It stays on the server.
+- **A check that fails a right answer hides the real faults.** Nine failures in one run were spellings and scripts: "Card" in a Hindi sentence, "byaaj",
+  "पता नहीं". Read every failure of a new check against real answers before trusting its score.
+- **A repair is often worse than the first answer.** Sent back, the model recites the note it was sent. Fewer and truer send-backs help more than a
+  better note.
+- **Keep a group of questions nobody tuned for.** Written after the prompt was final and asked once (`--part unseen`). Its figures are read from the
+  sample by code, because a hand-typed figure in a check is one more thing that can be wrong.
