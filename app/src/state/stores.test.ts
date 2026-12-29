@@ -178,6 +178,29 @@ test('unreadable data stays intact across writes and retry, older compatible dat
   assert.deepEqual([s().demo, s().spends.map(x => x.id), s().skips], [false, [id], []]);
 });
 
+test('an app list from an older version opens with every shop on and the rides as they were, and so do the people of the demo', async () => {
+  const storage = (await import('@react-native-async-storage/async-storage')).default;
+  const { readFileSync } = await import('node:fs');
+  const { appOn, everyApp } = await import('../core/apps.ts');
+  const on = () => everyApp().filter((a) => appOn(s().profile.apps, a));
+  const rides = () => on().flatMap((a) => (a.categoryId === 'travel' ? [a.name] : []));
+  const shops = everyApp().filter((a) => a.categoryId !== 'travel').length;
+  const saved = JSON.parse((await storage.getItem('spendiq'))!);
+  const open = async (bytes: string) => { await storage.setItem('spendiq', bytes); await useStore.persist.rehydrate(); assert.ok(useStore.persist.hasHydrated()); };
+  const old = (watchedApps: string[]) => JSON.stringify({ ...saved, state: { ...saved.state, profile: { ...saved.state.profile, apps: undefined, watchedApps } } });
+  await open(old(['in.swiggy.android', 'com.ubercab']));
+  assert.deepEqual([on().length - rides().length, rides()], [shops, ['Uber']]);
+  s().setProfile({ apps: { ...s().profile.apps, food: false } });
+  await useStore.persist.rehydrate();
+  assert.equal(on().some((a) => a.categoryId === 'food'), false, 'a later choice is not moved over again');
+  await open(old([]));
+  assert.deepEqual([on().length, rides()], [shops, []]);
+  for (const id of ['emis', 'family', 'student']) {
+    await open(JSON.parse(readFileSync(new URL(`../../public/people/${id}.json`, import.meta.url), 'utf8')).spendiq);
+    assert.equal(on().length - rides().length, shops, id);
+  }
+});
+
 test('the inbox checkpoint changes in the same update as the payment', async () => {
   realPerson();
   s().setReadMessages(true);

@@ -2,12 +2,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WATCHABLE } from '../core/apps.ts';
+import { everyApp } from '../core/apps.ts';
 import { guard } from '../guard';
 import { checkMessages } from '../guard/messages.ts';
 import { startGuardSync } from '../guard/sync.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
+import { useVisits } from '../state/visits.ts';
 import { useAppFonts } from '../ui/fonts';
 import { outside } from '../ui/tokens.ts';
 import { ReadError } from './ReadError.tsx';
@@ -38,14 +39,18 @@ export function MomentRoot({ pkg, categoryId = 'food', typing, skip }: { pkg?: s
   const fonts = useAppFonts();
   const { status, retry } = useSaved(stores);
   const ready = useStore((s) => s.ready);
+  const apps = useVisits((v) => v.apps);
+  const shop = everyApp(apps).find((a) => a.pkg === pkg)?.name;
   useEffect(startGuardSync, []);
   // After a restart nothing else has read the last bank messages yet, and this card is where a stale number hurts most.
   useEffect(() => void checkMessages().catch(() => console.warn('Bank messages could not be checked')), []);
   if (!fonts || status === 'loading') return null;
   if (status === 'failed' || !ready) return <ReadError retry={retry} close={close} />;
+  // A shop outside our own list has its name only once the phone has said it, and a skip is kept under that name.
+  if (pkg && !shop && !apps) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider><Card categoryId={categoryId} shop={WATCHABLE.find((a) => a.pkg === pkg)?.name} start={skip ? 'skip' : typing ? 'type' : undefined} /></SafeAreaProvider>
+      <SafeAreaProvider><Card categoryId={categoryId} shop={shop} start={skip ? 'skip' : typing ? 'type' : undefined} /></SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

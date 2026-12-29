@@ -24,7 +24,7 @@ import { Listed } from '../ui/Unfold.tsx';
 export default function SkipsPage() {
   const { back: ago } = useLocalSearchParams<{ back?: string }>();
   const { spends, skips, demo, sample } = useStore();
-  const { nudges, pretend } = useVisits();
+  const { nudges, pretend, apps } = useVisits();
   const { lang, copy } = useCopy();
   const say = skipsCopy[lang];
   const now = useNow();
@@ -34,7 +34,7 @@ export default function SkipsPage() {
   const month = monthName(at, lang);
   const mine = useMemo(() => skipsIn(skips, at).sort((a, b) => b.at.localeCompare(a.at)), [skips, at.getTime()]);
   const { count, amount, how } = sumOf(mine);
-  const ended = useMemo(() => nudgesIn({ nudges: demo ? [...sample?.nudges ?? seedNudges, ...pretend] : nudges, skips, spends }, at), [demo, sample, nudges, pretend, skips, spends, at.getTime()]);
+  const ended = useMemo(() => nudgesIn({ nudges: demo ? [...sample?.nudges ?? seedNudges, ...pretend] : nudges, skips, spends, apps }, at), [demo, sample, nudges, pretend, skips, spends, apps, at.getTime()]);
   const neither = ended.shown - ended.skipped - ended.ordered;
   const day = (iso: string) => { const d = new Date(iso); return dayKey(d) === dayKey(now) ? copy.today : `${weekdayName(d.getDay(), lang)}, ${longDate(d, lang)}`; };
   return (

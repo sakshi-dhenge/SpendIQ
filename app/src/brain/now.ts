@@ -1,3 +1,4 @@
+import type { App } from '../core/apps.ts';
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
 import { countsAsSpent, categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
@@ -125,7 +126,9 @@ export type Ledger = {
   jobs?: JobState;
   /** "Tell me when food passes 3,000." */
   tells?: { categoryId: string; amount: number }[];
-  /** When each app they chose was opened in the last two weeks. The phone counts, and it stays there. */
+  /** The shops' apps on this phone. Not set where the phone can't say. */
+  apps?: App[];
+  /** When each app they left on was opened in the last two weeks. The phone counts, and it stays there. */
   visits?: Visit[];
   demo?: boolean;
 };

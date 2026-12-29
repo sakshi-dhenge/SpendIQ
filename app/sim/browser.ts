@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { tell } from '../src/core/about.ts';
-import { WATCHABLE } from '../src/core/apps.ts';
+import { choicesFrom } from '../src/core/apps.ts';
 import { demos, type Demo } from './demo.ts';
 import type { Person } from './life.ts';
 import { END, live, type Broken } from './months.ts';
@@ -35,7 +35,7 @@ async function demoFile({ person, budgets, goal, skips, nudges, visits, emi }: D
   const disk = await saved(person, ({ state }) => {
     Object.assign(state, { goal, skips, sample: { visits, nudges } });
     state.categories = state.categories.map((c: { id: keyof Demo['budgets'] }) => ({ ...c, limit: budgets[c.id], goal: { kind: 'limit' } }));
-    Object.assign(state.profile, { rent: person.rent, watchedApps: WATCHABLE.filter((a) => visits.some((v) => v.pkg === a.pkg)).map((a) => a.pkg) });
+    Object.assign(state.profile, { rent: person.rent, apps: choicesFrom(visits.map((v) => v.pkg)) });
   }, emi);
   // Whether AI may answer is the visitor's own choice, so nothing here says it.
   return {

@@ -20,9 +20,12 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
   service it is with stays, such as "Google Pay".
 - On Android both are read when you open the app, and about once an hour while it is closed, so the widget and the
   notifications stay up to date. Bank messages are also read when one arrives within 15 minutes of a shop or payment app being open. Turn either one off, and the phone stops looking for it.
-- On Android the phone's own list of opened apps is checked while the screen is on. Of all of it, only the times you opened a shop you picked are
+- On Android the phone's own list of opened apps is checked while the screen is on. Of all of it, only the times you opened a shop you left on are
   kept, for two weeks, to say "Opened Swiggy 5 times, paid twice". They stay on the phone, unless you ask Chanakya about that line.
   When a budget banner was shown over one of these shops is kept for about a year, on the phone only, to say how many ended in a skip.
+- On Android the app looks up which apps on the phone have an icon, to list the shops among them under your budgets. It does so
+  whenever it runs, also in the background. The rest of the list is dropped at once. What you switch on or off is saved, and so is the
+  list of shops to watch for, only on the phone. None of it is sent.
 - Your payments are saved on the phone only, and Android doesn't copy them to a Google backup.
 
 ## What goes to AI

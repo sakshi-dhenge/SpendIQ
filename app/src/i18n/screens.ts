@@ -94,7 +94,7 @@ const en = {
       demo: 'Off for the sample month. It works with your own spends.',
     },
     ways: {
-      statement: { title: 'Bank statement', note: 'Bank or card, as a PDF', verb: 'Upload' },
+      statement: { title: 'Bank statement', note: 'Read a PDF on this phone', verb: 'Open' },
       upi_lite: { title: 'UPI Lite screenshots', note: 'Not in your bank statement', verb: 'Add' },
       receipt: { title: 'Receipt', note: 'Pick a photo', verb: 'Scan' },
     },
@@ -111,7 +111,7 @@ const en = {
     /** The button that keeps our guess. */
     confirm: (name: string) => `Yes, ${name}`,
     footSample: 'Sample files for now, so nothing leaves this phone.',
-    footLive: 'Files are read by Sarvam to find your spends. We don’t keep them.',
+    footLive: 'Your bank PDF stays here. Receipts and screenshots go to Sarvam in full.',
   },
   ask: {
     title: 'What would you like to know?', mix: 'Say it in your own words. English, Hindi and Marathi can mix.', tryOne: 'Try one of these',
@@ -195,11 +195,11 @@ const en = {
       worksOut: 'That works out to',
       aMonth: 'a month',
     },
-    apps: { title: 'Where should I speak up?', note: 'I’ll show your budget when one of these opens.', alerts: 'Budget alerts', off: 'Budget alerts are off' },
+    apps: { title: 'Where should I speak up?', note: 'I’ll show your budget when one of these opens. Shops you install later are added.', alerts: 'Budget alerts', off: 'Budget alerts are off', some: (on: number, all: number) => `${on} of ${all} on`, none: 'None on this phone yet' },
     needs: {
       title: 'Four things I need',
       note: 'You can turn any of these off later.',
-      usage: line('Which app is open', 'So your budget appears only in the apps you picked.'),
+      usage: line('Which app is open', 'So your budget appears only over shops you keep on. Which ones you have is checked on this phone and never sent.'),
       live: line('Beside the camera', 'Your phone shows the amount at the top, like a timer or a delivery.'),
       overlay: line('Show over other apps', 'Lets the amount sit at the top of the screen.'),
       microphone: line('Microphone', 'So you can say what you’re buying.'),
@@ -318,7 +318,7 @@ const hi: ScreenCopy = {
       demo: 'सैंपल महीने में यह बंद रहता है। यह आपके अपने खर्च के साथ चलता है।',
     },
     ways: {
-      statement: { title: 'बैंक स्टेटमेंट', note: 'बैंक या कार्ड का PDF', verb: 'अपलोड' },
+      statement: { title: 'बैंक स्टेटमेंट', note: 'फ़ोन पर PDF पढ़ें', verb: 'खोलें' },
       upi_lite: { title: 'UPI Lite स्क्रीनशॉट', note: 'ये बैंक स्टेटमेंट में नहीं आते', verb: 'जोड़ें' },
       receipt: { title: 'बिल', note: 'एक फ़ोटो चुनें', verb: 'स्कैन' },
     },
@@ -334,7 +334,7 @@ const hi: ScreenCopy = {
     review: 'क्या यह सही है?',
     confirm: (name) => `हाँ, ${name}`,
     footSample: 'अभी सैंपल फ़ाइलें हैं, इसलिए इस फ़ोन से कुछ बाहर नहीं जाता।',
-    footLive: 'खर्च ढूँढने के लिए फ़ाइलें Sarvam पढ़ता है। हम उन्हें अपने पास नहीं रखते।',
+    footLive: 'बैंक की PDF यहीं रहती है। रसीदें और स्क्रीनशॉट पूरे Sarvam को जाते हैं।',
   },
   ask: {
     title: 'क्या जानना चाहेंगे?', mix: 'अपने शब्दों में कहिए। हिंदी, मराठी और English मिला सकते हैं।', tryOne: 'इनमें से कुछ पूछकर देखिए',
@@ -418,11 +418,11 @@ const hi: ScreenCopy = {
       worksOut: 'यानी हर महीने',
       aMonth: 'बचाने होंगे',
     },
-    apps: { title: 'किन ऐप पर याद दिलाऊँ?', note: 'इनमें से कोई ऐप खुलते ही आपका बजट दिखेगा।', alerts: 'बजट अलर्ट', off: 'बजट अलर्ट बंद हैं' },
+    apps: { title: 'किन ऐप पर याद दिलाऊँ?', note: 'इनमें से कोई ऐप खुलते ही आपका बजट दिखेगा। बाद में डाला गया शॉपिंग ऐप अपने बजट में खुद जुड़ जाएगा।', alerts: 'बजट अलर्ट', off: 'बजट अलर्ट बंद हैं', some: (on, all) => `${all} में से ${on} चालू`, none: 'इस फ़ोन पर अभी कोई नहीं' },
     needs: {
       title: 'चार परमिशन चाहिए',
       note: 'ये बाद में कभी भी बंद हो सकती हैं।',
-      usage: line('कौन सा ऐप खुला है', 'ताकि बजट सिर्फ़ आपके चुने ऐप पर दिखे।'),
+      usage: line('कौन सा ऐप खुला है', 'ताकि बजट सिर्फ़ उन्हीं ऐप पर दिखे जो आपने चालू रखे हैं। फ़ोन में कौन से शॉपिंग ऐप हैं, यह इसी फ़ोन पर देखा जाता है और कहीं नहीं भेजा जाता।'),
       live: line('कैमरे के पास', 'फ़ोन बची हुई रकम सबसे ऊपर दिखाता है, जैसे टाइमर या डिलीवरी।'),
       overlay: line('दूसरे ऐप के ऊपर दिखना', 'इससे रकम स्क्रीन पर सबसे ऊपर रहती है।'),
       microphone: line('माइक', 'ताकि आप बोलकर बता सकें कि क्या लेना है।'),
@@ -538,7 +538,7 @@ const mrCopy: ScreenCopy = {
       demo: 'सॅम्पल महिन्यात हे बंद असतं. तुमच्या स्वतःच्या खर्चांसोबत हे चालतं.',
     },
     ways: {
-      statement: { title: 'बँक स्टेटमेंट', note: 'बँक किंवा कार्डचं PDF', verb: 'अपलोड' },
+      statement: { title: 'बँक स्टेटमेंट', note: 'फोनवर PDF वाचा', verb: 'उघडा' },
       upi_lite: { title: 'UPI Lite स्क्रीनशॉट', note: 'हे बँक स्टेटमेंटमध्ये नसतात', verb: 'जोडा' },
       receipt: { title: 'बिल', note: 'एक फोटो निवडा', verb: 'स्कॅन' },
     },
@@ -554,7 +554,7 @@ const mrCopy: ScreenCopy = {
     review: 'हे बरोबर आहे का?',
     confirm: (name) => `हो, ${name}`,
     footSample: 'सध्या सॅम्पल फाइल्स आहेत, त्यामुळे या फोनमधून काहीच बाहेर जात नाही.',
-    footLive: 'खर्च शोधण्यासाठी फाइल्स Sarvam वाचतं. आम्ही त्या आमच्याकडे ठेवत नाही.',
+    footLive: 'बँकेची PDF इथेच राहते. पावत्या आणि स्क्रीनशॉट पूर्णपणे Sarvam कडे जातात.',
   },
   ask: {
     title: 'काय जाणून घ्यायचंय?', mix: 'तुमच्या शब्दांत सांगा. मराठी, हिंदी आणि English मिसळलं तरी चालेल.', tryOne: 'यातलं काही विचारून बघा',
@@ -638,11 +638,11 @@ const mrCopy: ScreenCopy = {
       worksOut: 'म्हणजे महिन्याला',
       aMonth: 'वाचवावे लागतील',
     },
-    apps: { title: 'कुठल्या ॲपवर आठवण करू?', note: 'यातलं कुठलंही ॲप उघडलं की तुमचं बजेट दिसेल.', alerts: 'बजेट अलर्ट', off: 'बजेट अलर्ट बंद आहेत' },
+    apps: { title: 'कुठल्या ॲपवर आठवण करू?', note: 'यातलं कुठलंही ॲप उघडलं की तुमचं बजेट दिसेल. नंतर घेतलेलं शॉपिंग ॲप आपल्या बजेटमध्ये आपोआप येईल.', alerts: 'बजेट अलर्ट', off: 'बजेट अलर्ट बंद आहेत', some: (on, all) => `${all} पैकी ${on} सुरू`, none: 'या फोनवर अजून एकही नाही' },
     needs: {
       title: 'चार परमिशन हव्यात',
       note: 'या नंतर कधीही बंद करता येतील.',
-      usage: line('कुठलं ॲप उघडं आहे', 'म्हणजे बजेट फक्त तुम्ही निवडलेल्या ॲपवर दिसेल.'),
+      usage: line('कुठलं ॲप उघडं आहे', 'म्हणजे बजेट फक्त तुम्ही सुरू ठेवलेल्या ॲपवर दिसेल. फोनमध्ये कुठली शॉपिंग ॲप्स आहेत ते याच फोनवर पाहिलं जातं आणि कुठेही पाठवलं जात नाही.'),
       live: line('कॅमेऱ्याजवळ', 'फोन उरलेली रक्कम सगळ्यात वर दाखवतो, टायमर किंवा डिलिव्हरीसारखी.'),
       overlay: line('दुसऱ्या ॲपवर दिसणं', 'यामुळे रक्कम स्क्रीनवर सगळ्यात वर राहते.'),
       microphone: line('माइक', 'म्हणजे काय घ्यायचंय ते बोलून सांगता येईल.'),

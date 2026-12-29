@@ -3,6 +3,7 @@ import { useEffect, useReducer } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
+import { choicesFrom } from '../core/apps.ts';
 import { combinePayments, dayKey, mergeSpends, todayState, meant, withIds, type Payment } from '../core/money.ts';
 import { sortedAgain } from '../core/learned.ts';
 import { READER } from '../core/messageImport.ts';
@@ -180,6 +181,7 @@ const version = 1;
 const date = (x: string) => typeof x === 'string' && Number.isFinite(Date.parse(x));
 const times = (xs: Visit[] | undefined) => Array.isArray(xs) && xs.every(x => typeof x?.pkg === 'string' && Number.isFinite(x.at));
 const strings = (xs: string[]) => Array.isArray(xs) && xs.every(x => typeof x === 'string');
+const switches = (x: Record<string, boolean>) => !!x && typeof x === 'object' && Object.values(x).every((v) => typeof v === 'boolean');
 const purchase = (x: Spend | Skip | Wish) => x && Number.isFinite(x.amount) && typeof x.categoryId === 'string';
 const validSpend = (x: Payment) => purchase(x) && date(x.at) && typeof x.merchant === 'string' && typeof x.source === 'string' &&
   (x.id === undefined || typeof x.id === 'string') && (x.matchedIds === undefined || strings(x.matchedIds)) &&
@@ -189,9 +191,11 @@ const validSpend = (x: Payment) => purchase(x) && date(x.at) && typeof x.merchan
 const shopOfSample = (x: Skip): Skip => { const shop = !x.shop && seedSkips.find((y) => y.id === x.id)?.shop; return shop ? { ...x, shop } : x; };
 
 function restore(s: Data): Data {
-  const { profile, goal, spends, categories, skips = [], wishes = [], forgotten = [], nudgeLog = [] } = s;
+  /** Until 29 December 2026 the profile had a list of the apps that were on. */
+  const { watchedApps, ...profile } = (s.profile ?? {}) as Profile & { watchedApps?: string[] };
+  const { goal, spends, categories, skips = [], wishes = [], forgotten = [], nudgeLog = [] } = s;
   if (typeof s.demo !== 'boolean' || typeof s.ready !== 'boolean' || (s.demo && !date(s.demoClock)) ||
-      !['en-IN', 'hi-IN', 'mr-IN'].includes(profile?.lang) || !strings(profile.watchedApps) ||
+      !['en-IN', 'hi-IN', 'mr-IN'].includes(profile?.lang) || (watchedApps !== undefined && !strings(watchedApps)) || (profile.apps !== undefined && !switches(profile.apps)) ||
       !Number.isFinite(profile.monthlyPay) || !Number.isFinite(profile.monthlyHours) ||
       typeof goal?.name !== 'string' || !date(goal.startedOn) || !Number.isFinite(goal.target) || !Number.isFinite(goal.planDays) ||
       !Array.isArray(categories) || !categories.length || !categories.every(c => typeof c?.id === 'string' && typeof c.name === 'string' && Number.isFinite(c.limit) && c.goal?.kind) ||
@@ -204,7 +208,7 @@ function restore(s: Data): Data {
   return {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
     ...(s.demo && times(s.sample?.visits) && times(s.sample?.nudges) && { sample: s.sample }),
-    profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips: s.demo ? skips.map(shopOfSample) : skips, wishes, forgotten, nudgeLog,
+    profile: watchedApps && !profile.apps ? { ...profile, apps: choicesFrom(watchedApps) } : profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips: s.demo ? skips.map(shopOfSample) : skips, wishes, forgotten, nudgeLog,
     told: (Array.isArray(s.told) ? s.told : s.demo ? seedTold : []).filter((x) => typeof x?.account === 'string' && Number.isFinite(x.amount) && date(x.at)), goalElsewhere: s.goalElsewhere === true,
     nudges: s.nudges !== false, pause: s.pause === true, readMessages: s.readMessages === true,
     messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0, readBy: s.readBy,

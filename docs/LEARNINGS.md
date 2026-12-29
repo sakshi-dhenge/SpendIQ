@@ -60,6 +60,7 @@ holds the reasons.
 | "I liked that it mentions its sources." | One quiet line under every answer: how many payments, which bank, which site. A tap shows all of it. |
 | "Balances and pay can go too, so it can find something useful." | A promise changed, so every place that made it had to change on the same day: the page of what AI sees, the sheet behind an answer, the first run, the README and its picture, PRIVACY, DATA and the test. The first run still said balances are ignored, and the README's picture still said "No names. No rupees. No dates." |
 | "Can we get richer information from the email or from the SMS, so the user has a bit more context of where the transaction is coming from?" | A list stays quiet and the payment's own page is complete. A row says the two most useful things its picture and heading don't, whole or not at all. A payment to nobody is called by how it was paid, such as "UPI payment". Only what the bank said is shown, so a row can be missing, but never guessed. |
+| "Club the page into categories. Give a toggle at category and app level. Detect new apps, and by default all will be selected in food and shopping." | One card for each budget, with a switch for all of it and one for each app. Ask only where the answer isn't obvious: shops are on from the start, a new one needs nothing, and we save only what somebody changed. |
 
 ## How we work
 

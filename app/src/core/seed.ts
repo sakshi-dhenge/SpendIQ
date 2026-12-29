@@ -103,7 +103,6 @@ export const seedProfile: Profile = {
   lang: 'en-IN',
   monthlyPay: 40000,
   monthlyHours: 176,
-  watchedApps: ['in.swiggy.android', 'com.application.zomato', 'com.grofers.customerapp', 'in.amazon.mShop.android.shopping'],
 };
 
 /** Five looks at one app in the sample's last week. Two of them ended in an order. */

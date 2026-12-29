@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WATCHABLE } from '../core/apps.ts';
+import { APP_BUDGETS, appOn, appsToShow, budgetOn, switchApp, switchBudget } from '../core/apps.ts';
 import { firstBudgets } from '../core/budgets.ts';
 import { oneDecimal, rupees } from '../core/format.ts';
 import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
@@ -14,14 +14,15 @@ import { usePermissions } from '../features/start/usePermissions.ts';
 import { guard } from '../guard';
 import type { GuardPermission } from '../guard/types.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { categoryWords, otherWords } from '../i18n/words.ts';
+import { categoryWords } from '../i18n/words.ts';
 import { now, useStore } from '../state/store.ts';
+import { useVisits } from '../state/visits.ts';
 import { digits, grouped } from '../ui/digits.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount, Button, Card, Chip, OnPage, Panel, Section, T, Tap, typed, Whisper } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { Segments, Tick } from '../ui/Segments.tsx';
+import { Segments } from '../ui/Segments.tsx';
 import { Fade } from '../ui/Fade.tsx';
 import { c, EDGE, PAD, radius, RING, tall } from '../ui/tokens.ts';
 
@@ -197,16 +198,34 @@ function Apps() {
   const { lang, copy } = useCopy();
   const t = copy.setup;
   const alerts = useAlerts();
+  const here = useVisits((v) => v.apps);
+  const listed = appsToShow(here, s.demo);
+  const { apps: choices } = s.profile;
   return (
     <Page title={t.apps.title} note={t.apps.note}>
       {alerts.on === undefined ? null : <Panel><Row first icon="bell" title={t.apps.alerts} note={alerts.on ? undefined : t.apps.off} on={alerts.on} onPress={alerts.toggle} /></Panel>}
-      <Panel>
-        {WATCHABLE.map((a, i) => {
-          const on = s.profile.watchedApps.includes(a.pkg);
-          const k = s.categories.find((x) => x.id === a.categoryId);
-          return <Row key={a.pkg} first={!i} role="checkbox" on={on} right={<Tick on={on} />} title={a.name} note={(k ? categoryWords(lang, k) : otherWords(lang)).name} onPress={() => s.setProfile({ watchedApps: on ? s.profile.watchedApps.filter((p) => p !== a.pkg) : [...s.profile.watchedApps, a.pkg] })} />;
-        })}
-      </Panel>
+      {APP_BUDGETS.map((id) => {
+        const k = s.categories.find((x) => x.id === id);
+        if (!k) return null;
+        const apps = listed(id);
+        const on = budgetOn(choices, id);
+        const left = apps.filter((a) => appOn(choices, a)).length;
+        return (
+          <Panel key={id}>
+            <Row
+              first icon={k.icon} title={categoryWords(lang, k).name} note={!apps.length ? t.apps.none : on && left < apps.length ? t.apps.some(left, apps.length) : undefined}
+              on={on} open={on && apps.length > 0} onPress={() => s.setProfile({ apps: switchBudget(choices, id, !on, here) })}>
+              {/* The last row has its own room below, and the card has some too. */}
+              <View style={{ marginBottom: -12 }}>
+                {apps.map((a) => {
+                  const its = choices?.[a.pkg] !== false;
+                  return <Row key={a.pkg} title={a.name} on={its} onPress={() => s.setProfile({ apps: switchApp(choices, a.pkg, !its) })} />;
+                })}
+              </View>
+            </Row>
+          </Panel>
+        );
+      })}
       <Section>
         <Row first title={t.needs.title} note={t.needs.note} onPress={() => router.push('/setup?step=6')} />
       </Section>
@@ -220,4 +239,4 @@ function Needs() {
 }
 
 /** The numbers are the links other screens already use. */
-const PAGES: Record<string, () => ReactNode> = { 2: Pay, 4: GoalPage, 5: Apps, 6: Needs };
+const PAGES: Record<string, () => ReactNode> = { 2: Pay, 4: GoalPage, 5: Apps, apps: Apps, 6: Needs };

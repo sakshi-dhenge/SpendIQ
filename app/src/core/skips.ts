@@ -1,4 +1,4 @@
-import { WATCHABLE } from './apps.ts';
+import { everyApp, names, type App } from './apps.ts';
 import { countsAsSpent, placeFor } from './merchants.ts';
 import { inMonth } from './money.ts';
 import type { Skip, SkipRange, Spend, Visit } from './types.ts';
@@ -31,8 +31,8 @@ export function sumOf(skips: Skip[]): SkipSum {
 
 /** Whether a payment went to this shop. */
 const paidTo = (shop: string) => {
-  const name = new RegExp(`\\b${shop}\\b`, 'i');
-  return (s: Spend) => s.source !== 'plan' && s.amount > 0 && name.test(placeFor(s)?.name ?? s.merchant);
+  const its = names(shop);
+  return (s: Spend) => s.source !== 'plan' && s.amount > 0 && its(placeFor(s)?.name ?? s.merchant);
 };
 
 /** Amounts people say, so a range never starts at ₹287. */
@@ -79,8 +79,9 @@ export function withoutPaid(skips: Skip[], added: Spend[]): Skip[] {
 export type Nudged = { shown: number; skipped: number; ordered: number };
 
 /** How the month's nudges ended, each counted once: a skip, else a payment there, else neither that we saw. */
-export function nudgesIn(l: { nudges: Visit[]; skips: Skip[]; spends: Spend[] }, month: Date): Nudged {
-  const shown = l.nudges.filter((v) => inMonth(new Date(v.at).toISOString(), month)).map(({ pkg, at }) => ({ at, shop: WATCHABLE.find((a) => a.pkg === pkg)?.name ?? pkg }));
+export function nudgesIn(l: { nudges: Visit[]; skips: Skip[]; spends: Spend[]; apps?: App[] }, month: Date): Nudged {
+  const shops = new Map(everyApp(l.apps).map((a) => [a.pkg, a.name]));
+  const shown = l.nudges.filter((v) => inMonth(new Date(v.at).toISOString(), month)).map(({ pkg, at }) => ({ at, shop: shops.get(pkg) ?? pkg }));
   /** What comes after two nudges belongs to the later one. */
   const before = (shop: string, at: number, early = 0) => shown.findLast((v) => v.shop === shop && at - v.at >= -early && at - v.at <= SOON);
   const skipped = new Set(l.skips.flatMap((s) => (s.shop && before(s.shop, Date.parse(s.at))) || []));

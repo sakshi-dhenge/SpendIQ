@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WATCHABLE } from './apps.ts';
 import { countsAsSpent, knownPayee, placeFor, placeOf, type Kind } from './merchants.ts';
 
 test('a gateway, a legal entity and a UPI handle resolve to the same brand and budget', () => {
@@ -20,7 +19,6 @@ test('a gateway, a legal entity and a UPI handle resolve to the same brand and b
   for (const [name, kind, categoryId, aliases] of cases) {
     for (const alias of [...aliases, name]) assert.deepEqual(placeOf(alias), { name, kind, categoryId, sure: true }, alias);
   }
-  for (const { name, categoryId } of WATCHABLE) assert.deepEqual(knownPayee(name), { name, categoryId });
 });
 
 test('shop words keep the actual name and leave room for correction', () => {

@@ -1,7 +1,7 @@
 import type { Ledger } from '../brain/now.ts';
 import { byThisDay, named, nameOf, planName, tens, thisMonth, total } from '../brain/insights/look.ts';
 import { accountsNow } from '../core/accounts.ts';
-import { WATCHABLE } from '../core/apps.ts';
+import { appOn, everyApp, names } from '../core/apps.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { placeFor } from '../core/merchants.ts';
 import { budgetState, dayTotals, goalState, hasGoal, type BudgetState, type Payment } from '../core/money.ts';
@@ -99,8 +99,11 @@ export function nudgeFor(l: Ledger, c: Category, now: Date): Nudge | undefined {
 /** A payment read later than this is old news. */
 const FRESH = 15 * 60_000;
 
-/** The shops whose apps they asked it to watch. */
-const watched = (l: Ledger) => (s: Payment) => WATCHABLE.some((a) => l.profile.watchedApps.includes(a.pkg) && new RegExp(`\\b${a.name}\\b`, 'i').test(nameOf(s)));
+/** The shops whose apps are on, and on this phone where it has said: a burger paid at the counter isn't an app they opened. */
+const watched = (l: Ledger) => {
+  const theirs = (l.apps ?? everyApp()).filter((a) => appOn(l.profile.apps, a)).map((a) => names(a.name));
+  return (s: Payment) => theirs.some((its) => its(nameOf(s)));
+};
 
 /**
  * Once a payment has left: where the month stands now. The bank has just said the amount, so this leads with what it changed.
@@ -112,7 +115,7 @@ export function paidNudge(l: Ledger, rows: Payment[], now: Date, asked = watched
   if (!c) return undefined;
   const { month, today } = dayTotals(c, l.spends, now);
   if (month.limit <= 0 || month.tone === 'ok' || today.plan) return undefined;
-  // Every small payment would be noise. It speaks for a shop they asked it to watch, or when this one changed the colour.
+  // Every small payment would be noise. It speaks for a shop whose app is on, or when this one changed the colour.
   if (!asked(s) && budgetState(month.limit, month.spent - s.amount, now).tone === month.tone) return undefined;
   const paid = `After ${rupees(paidOf(s))}${named(s) ? ` to ${nameOf(s)}` : ''}`;
   const days = `${paid}, with ${daysLeft(month).toLowerCase()}`;

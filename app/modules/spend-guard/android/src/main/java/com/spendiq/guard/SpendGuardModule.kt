@@ -40,6 +40,13 @@ internal fun Context.lastUsed(pkg: String): Long? {
     ?.takeIf { it > now - USAGE_KEPT_MS }
 }
 
+/** Every app with an icon to open, by the name under it. */
+@Suppress("DEPRECATION")
+internal fun Context.launcherApps(): List<Map<String, String>> =
+  packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+    .distinctBy { it.activityInfo.packageName }
+    .map { mapOf("pkg" to it.activityInfo.packageName, "label" to it.loadLabel(packageManager).toString()) }
+
 /** Whether a call, or another app, has the microphone. Android then gives us silence without saying so. */
 internal fun Context.microphoneTaken(): Boolean {
   val audio = requireNotNull(getSystemService(AudioManager::class.java))
@@ -151,6 +158,8 @@ class SpendGuardModule : Module() {
     }
 
     AsyncFunction("microphoneTaken") { context.microphoneTaken() }
+
+    AsyncFunction("apps") { context.launcherApps() }
 
     AsyncFunction("visits") { context.guardPrefs().visits() }
 

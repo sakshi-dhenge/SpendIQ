@@ -1,11 +1,13 @@
 import { AppState } from 'react-native';
-import { categoryForApp } from '../core/apps.ts';
+import { appOn, everyApp } from '../core/apps.ts';
 import { guessed } from '../core/budgets.ts';
 import { dayKey, dayTotals } from '../core/money.ts';
 import { nudgeFor } from '../moment/nudge.ts';
 import { pillFor } from '../moment/pillData.ts';
 import { useDid, world } from '../state/did.ts';
 import { now, useStore } from '../state/store.ts';
+import { useVisits } from '../state/visits.ts';
+import { readApps } from './apps.ts';
 import { guard } from './index';
 import { widgetOn } from './widget.ts';
 
@@ -20,11 +22,13 @@ function sync(resumed = false) {
   const ledger = useStore.getState();
   const { categories, spends, profile, ready, demo, demoClock, skips, goal, told, pause } = ledger;
   const { quiet } = useDid.getState();
+  // Installed or not, so a shop is watched from the first time it opens.
+  const watched = everyApp(useVisits.getState().apps).filter((a) => appOn(profile.apps, a)).map(({ pkg, categoryId }) => ({ pkg, categoryId }));
   const android = guard.platform === 'android';
   const t = now();
   const phone = new Date();
   const from = new Date(phone.getFullYear(), phone.getMonth(), phone.getDate()).getTime();
-  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal, told, pause, quiet];
+  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal, told, pause, quiet, watched.map((a) => a.pkg).join()];
   const previous = cached;
   if (previous && inputs.every((v, i) => v === previous.inputs[i])) {
     if (ready && resumed) checkPermissions(previous.write);
@@ -38,7 +42,7 @@ function sync(resumed = false) {
     return Array.from({ length: DAYS_AHEAD }, (_, i) => demo || !i ? first : make(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)));
   };
   const write = guard.configure({
-    watched: (known ? profile.watchedApps : []).map((pkg) => ({ pkg, categoryId: categoryForApp(pkg) })),
+    watched: known ? watched : [],
     from,
     days: ready ? ahead((day) => Object.fromEntries(categories.map((k) => {
       const { month, today } = dayTotals(k, spends, day);
@@ -69,11 +73,13 @@ function checkPermissions(write: Promise<void>) {
 
 /** Ends when the widget and the pill have the numbers they were last given. */
 export const guardSaved = async () => {
+  await reading;
   if (scheduled) flush();
   await cached?.write.catch(() => {});
 };
 
 let started = false;
+let reading: Promise<void> | undefined;
 let scheduled = false;
 let pendingResumed = false;
 
@@ -100,5 +106,11 @@ export function startGuardSync() {
   syncSoon();
   useStore.subscribe(() => syncSoon());
   useDid.subscribe(() => syncSoon());
-  AppState.addEventListener('change', (s) => s === 'active' && syncSoon(true));
+  useVisits.subscribe((a, b) => { if (a.apps !== b.apps) syncSoon(); });
+  reading = readApps();
+  AppState.addEventListener('change', (s) => {
+    if (s !== 'active') return;
+    syncSoon(true);
+    reading = readApps();
+  });
 }

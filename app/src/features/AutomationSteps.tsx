@@ -1,5 +1,5 @@
 import { Linking, Platform, View } from 'react-native';
-import { WATCHABLE } from '../core/apps.ts';
+import { appOn, appsToShow } from '../core/apps.ts';
 import { automationCopy } from '../i18n/automation.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useStore } from '../state/store.ts';
@@ -11,9 +11,9 @@ export function AutomationSteps() {
   const { categories, profile } = useStore();
   const t = automationCopy[profile.lang];
   const ios = Number.parseInt(String(Platform.Version), 10) >= 27 ? 'ios27' : 'earlier';
-  const watched = WATCHABLE.filter((a) => profile.watchedApps.includes(a.pkg));
+  const usual = appsToShow(undefined, false);
   const perBudget = categories.flatMap((k) => {
-    const apps = watched.filter((a) => a.categoryId === k.id).map((a) => a.name);
+    const apps = usual(k.id).filter((a) => appOn(profile.apps, a)).map((a) => a.name);
     return apps.length ? [{ apps: apps.join(', '), budget: categoryWords(profile.lang, k).budget }] : [];
   });
   return (

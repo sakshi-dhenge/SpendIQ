@@ -108,6 +108,8 @@ export interface Guard {
   revokeMail?(account: string): Promise<void>;
   /** Shows what a payment that just left did to the month. */
   paid?(n: PaidNudge): Promise<void>;
+  /** Every app with an icon on this phone, by the name under it. Not set where a phone doesn't say. */
+  apps?(): Promise<{ pkg: string; label: string }[]>;
   /** When the watched apps were opened in the last two weeks. */
   visits?(): Promise<Visit[]>;
   /** Whether a call or another app has the microphone, which then gives us silence and no error. */

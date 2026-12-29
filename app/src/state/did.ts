@@ -157,6 +157,7 @@ let cachedWorld: {
   tells: ReturnType<typeof useTells.getState>['tells'];
   cards: ReturnType<typeof useCards.getState>['picked'];
   visits: Ledger['visits'];
+  apps: Ledger['apps'];
   value: Ledger;
 } | undefined;
 
@@ -170,11 +171,12 @@ export function world(): Ledger {
   const { tells } = useTells.getState();
   const cards = useCards.getState().picked;
   const visits = s.demo ? s.sample?.visits ?? seedVisits : useVisits.getState().seen;
+  const { apps } = useVisits.getState();
   const found = todayFound();
-  if (cachedWorld && cachedWorld.found === found && cachedWorld.visits === visits && cachedWorld.cards === cards && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
+  if (cachedWorld && cachedWorld.found === found && cachedWorld.visits === visits && cachedWorld.apps === apps && cachedWorld.cards === cards && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
     return cachedWorld.value;
   }
-  const value: Ledger = { ...s, found, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, cards, visits, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
-  cachedWorld = { found, book, s, did, jobs, choices, tells, cards, visits, value };
+  const value: Ledger = { ...s, found, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, cards, visits, apps, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
+  cachedWorld = { found, book, s, did, jobs, choices, tells, cards, visits, apps, value };
   return value;
 }
