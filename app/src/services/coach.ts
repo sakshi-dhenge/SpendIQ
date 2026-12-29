@@ -56,6 +56,8 @@ function connected(url: string): Coach {
   const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN, () => useStore.getState(), agreed), () => useStore.getState().demo, mode);
   return {
     ...live,
+    // A new connection takes about 0.4 seconds, and the system keeps this one open for the calls that follow.
+    warm: () => void fetch(`${url}/health`).catch(() => {}),
     // An answer holds amounts and shops, so until they agree the phone reads it out itself.
     speak: (text, lang, here) => live.speak(text, lang, here || !agreed()),
     async places(names) {

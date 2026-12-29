@@ -63,6 +63,8 @@ export interface Coach {
   agent(request: Out<Request>, signal: AbortSignal): Promise<AgentReply>;
   /** Looks something public up. The question is all that goes, never who asks. */
   search(request: Out<SearchRequest>, signal: AbortSignal): Promise<{ found: Found[] }>;
+  /** Opens the way to our server ahead of time, so the first words don't wait for it. */
+  warm?(): void;
   /** After ready, send 16 kHz mono PCM16. End drains the last words. Cancel discards them. */
   listen?(lang: Lang, events: Listening): { send(pcm: ArrayBuffer): void; end(): void; cancel(): void };
   /** Reads what they said to a setup question. The app checks it and works out the dates. */

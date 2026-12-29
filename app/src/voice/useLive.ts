@@ -57,17 +57,11 @@ export function useLive(onEnd: (o: Said) => void, lang: Lang): Live {
       const allowed = (await getRecordingPermissionsAsync()).granted || (await requestRecordingPermissionsAsync()).granted;
       if (!still()) return;
       if (!allowed) return tell.current('blocked');
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: 'doNotMix' });
-      if (!still()) return;
-      await stream.start();
-      if (!still()) return shut();
-      if (stream.sampleRate !== RATE) throw Error('Another sample rate');
-      clip = (await stream.startFileRecordingAsync({ format: 'wav' })).uri.replace(/^file:\/(?!\/)/, 'file:///');
-      if (!still()) return;
+      // The line and the microphone open side by side. What is said before the line is there waits for it.
       const take = liveTake((events) => coach.listen!(lang, events), (w) => { if (still()) setWords(w); }, (t) => {
         if (!still()) return;
         now.current = undefined;
-        tell.current(t === 'dropped' ? { clip: { uri: clip, name: 'speech.wav', mime: 'audio/wav' } } : t === 'nothing' ? t : { ...t, ms: Date.now() - ended });
+        tell.current(t === 'dropped' ? (clip ? { clip: { uri: clip, name: 'speech.wav', mime: 'audio/wav' } } : 'nothing') : t === 'nothing' ? t : { ...t, ms: Date.now() - ended });
       });
       const began = Date.now();
       const end = () => { if (ended) return; ended = Date.now(); shut(); take.end(); };
@@ -80,9 +74,18 @@ export function useLive(onEnd: (o: Said) => void, lang: Lang): Live {
         end,
         cancel: take.cancel,
       };
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: 'doNotMix' });
+      if (!still()) return;
+      await stream.start();
+      if (!still() || ended) return shut();
+      if (stream.sampleRate !== RATE) throw Error('Another sample rate');
+      clip = (await stream.startFileRecordingAsync({ format: 'wav' })).uri.replace(/^file:\/(?!\/)/, 'file:///');
+      if (!still() || ended) return;
     } catch {
       // No live line, or a microphone that can't stream. The recorder does it alone.
       if (!still()) return;
+      now.current?.cancel();
+      now.current = undefined;
       shut();
       setLive(false);
       return plain.start();

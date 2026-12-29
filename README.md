@@ -12,7 +12,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 2. Look around the sample month, and ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
 3. Tap "How Sarvam does this" under an answer. This page has no server, so the phone answers alone. That line shows what each Sarvam model would do with your question.
 
-![Eight screens of SpendIQ: Home in the morning, the budget card over a food app, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
+![Eight screens of SpendIQ: Home, the budget card over a food app, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. Nothing has run on Sarvam's servers yet, because we have no key. Every AI path was tried with a stand-in model on a laptop. [The whole list is below](#where-it-stands).
 

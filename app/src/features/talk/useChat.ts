@@ -69,6 +69,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     setThinking(false);
     setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
   }, lang);
+  useEffect(() => { coach.warm?.(); }, []);
   useEffect(() => () => { run.current++; abort.current?.abort(); coach.hush(); }, []);
 
   /** Stops listening, working and speaking at once. What was asked goes back to the field, so it can be put another way. */
@@ -162,7 +163,11 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     const mine = start('');
     if (live && !useAI.getState().on) return setAsksFirst(true);
     setListening(true);
-    if (live) return void ear.start();
+    if (live) {
+      // Long after the last question the way may have closed again.
+      coach.warm?.();
+      return void ear.start();
+    }
     const idea = ideas[0];
     setTimeout(() => mine === run.current && void ask(idea), 1500);
   };
