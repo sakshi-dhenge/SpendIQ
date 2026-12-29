@@ -119,7 +119,8 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
 
   if (spec.as === 'steps') { if (two) return undefined; const v = than ?? draw({ as: 'versus', of, than: 'last_month', ...(show && { show }) }, l, now); const f = v?.as === 'versus' && v.whole ? versus(v, ctx) : undefined; return f?.is === 'steps' ? f : undefined; }
   if (spec.as === 'list') { const x = d.as === 'list' ? d : draw({ as: 'list', of, order: spec.top ? 'largest' : 'latest', ...(spec.top && { top: spec.top }) }, l, now); return x?.as === 'list' && x.ids.length ? { is: 'payments', ids: x.ids } : undefined; }
-  const by = spec.by!;
+  if (!spec.by) return d.as === 'versus' && spec.as === 'bars' && d.whole ? versus(d, ctx, true) : undefined;
+  const { by } = spec;
   if (spec.as === 'parts' || spec.as === 'calendar') {
     const split = drawnFor({ as: 'split', of, by: spec.as === 'calendar' ? 'day' : by === 'budget' && of.budget ? 'place' : (by as 'budget' | 'place'), ...(show && { show }) }, { l, now } as ToolCtx);
     if (split?.as !== 'split') return undefined;
@@ -128,8 +129,8 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   }
   const split = two ? undefined : spec.split;
   if (spec.as === 'line' && by === 'day' && !split && !two && !show) {
-    const all = draw({ as: 'total', of }, l, now);
-    const f = all?.as === 'total' ? climb(all, ctx) : undefined;
+    const all = d.as === 'forecast' ? d : draw({ as: 'total', of }, l, now);
+    const f = all?.as === 'total' || (all?.as === 'forecast' && all.months && all.middle > all.amount) ? climb(all, ctx) : undefined;
     if (f) return f;
   }
 

@@ -1,6 +1,8 @@
 import { leading, sameMoney, type Look } from '../../core/screen.ts';
+import { keyOf, usual, type Spec } from './charts.ts';
 import { numbersOf } from './numbers.ts';
-import type { Card } from './types.ts';
+import type { Card, Turn } from './types.ts';
+import { ownSpec, type Wish } from './wishes.ts';
 
 /**
  * Which results are drawn under an answer. The words lead, so a picture is there only when they say its number, and the same
@@ -41,3 +43,20 @@ export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Ca
   return all.filter((c, i) => !all.slice(0, i).some((x) => same(x, c))).slice(0, MOST);
 }
 const rank = (c: Card) => (isLook(c) ? CLEAR.indexOf(c.drawn.as) : CLEAR.length);
+
+/**
+ * How the pictures of an answer are drawn. A picture they named comes first, then what the model chose, and then what the phone read in their words.
+ * The picture that is on the page already, right above, isn't drawn a second time.
+ */
+export function drawnAs(cards: Card[], { wish, draw, by, before }: { wish?: Wish; draw?: Spec; by: Turn['by']; before?: Turn }): Card[] {
+  const first = cards.find(isLook);
+  return cards.map((card): Card => {
+    // "Just the number" goes for a bar as much as for a chart.
+    if (!isLook(card)) return wish?.draw.as === 'none' && card.is === 'answer' ? { ...card, draw: wish.draw } : card;
+    const mine = card === first ? (wish?.named ? wish.draw : draw ?? wish?.draw) : wish?.draw.as === 'none' ? wish.draw : undefined;
+    const spec = mine ?? (by === 'phone' ? ownSpec(card) : undefined);
+    const key = keyOf(spec ?? usual(card.drawn));
+    const again = !mine && before?.cards.some((x) => isLook(x) && x.drawn.as === card.drawn.as && same(x, card) && keyOf(x.way ?? x.draw ?? usual(x.drawn)) === key);
+    return again ? { ...card, draw: { as: 'none' } } : spec ? { ...card, draw: spec } : card;
+  });
+}

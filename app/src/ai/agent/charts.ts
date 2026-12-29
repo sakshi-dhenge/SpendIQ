@@ -13,7 +13,7 @@ export type Spec = { as: Form; by?: Axis; /** A second step: pieces of a bar, a 
 /** Steps of time, and what money went on. */
 export const TIMES = ['month', 'week', 'day', 'weekday', 'hour'] as const satisfies readonly Axis[];
 export const THINGS = ['budget', 'place'] as const satisfies readonly Axis[];
-const AXES: readonly Axis[] = [...TIMES, ...THINGS];
+export const AXES: readonly Axis[] = [...TIMES, ...THINGS];
 
 type Entry = {
   /** One line for the model. */ when: string;
@@ -32,6 +32,9 @@ export const FORMS: Record<Form, Entry> = {
   none: { when: 'one number, yes or no, advice, meanings', by: [] },
 };
 export const FORM_NAMES = Object.keys(FORMS) as Form[];
+
+/** What the model reads of it: one line for each form. */
+export const formLines = () => FORM_NAMES.map((k) => `${k}: ${FORMS[k].when}`).join('. ') + '.';
 
 /** Names a model or a person has for the same thing. */
 const ALIKE: Record<string, Form> = { bar: 'bars', columns: 'bars', column: 'bars', lines: 'line', share: 'parts', shares: 'parts', stacked: 'parts', donut: 'pie', ring: 'pie', payments: 'list', change: 'steps', waterfall: 'steps' };
@@ -61,7 +64,7 @@ export function filled(s: Spec, d: Drawn, { narrow, two }: About): Spec {
   const form = FORMS[s.as];
   const own: Axis | undefined = d.as === 'months' ? 'month' : d.as === 'split' ? d.by : undefined;
   const thing = narrow ? 'place' : 'budget';
-  if (two && s.as === 'bars' && !s.by) return s;
+  if (d.as === 'versus' && s.as === 'bars' && !s.by) return s;
   let by = s.by ?? (own && form.by.includes(own) ? own : s.as === 'line' || s.as === 'calendar' ? form.by[0] : form.by.length ? thing : undefined);
   if (by === 'budget' && narrow && !two) by = 'place';
   const split = s.split === 'budget' && narrow ? 'place' : s.split;

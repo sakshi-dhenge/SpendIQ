@@ -218,14 +218,14 @@ export function whole(d: Drawn, { l, now, lang }: Ctx): Figure | undefined {
 }
 
 /** Two amounts. When they are the same money at two times, the steps that lead from one to the other. */
-export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ctx): Figure | undefined {
+export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ctx, /** Only the two amounts. */ plain = false): Figure | undefined {
   const [say, talk] = [pictureCopy[lang], talkCopy[lang]];
   const times = d.show === 'times';
   const text = (n: number) => (times ? countOf(n, lang) : rupees(n));
   const sides = d.slices.map((x, i): Side => ({ key: String(i), name: sideName(d, i as 0 | 1, l, now, lang), size: sizeOf(x, d.show), right: text(sizeOf(x, d.show)), ids: x.ids })) as [Side, Side];
   const [mine, other] = sides;
   const movers = moversOf(d).map((m) => ({ m, by: times ? m.nowCount - m.beforeCount : m.now - m.before })).filter((x) => x.by);
-  if (movers.length && mine.size && other.size && sum(movers.map((x) => x.by)) === mine.size - other.size) {
+  if (!plain && movers.length && mine.size && other.size && sum(movers.map((x) => x.by)) === mine.size - other.size) {
     let at = other.size;
     let most = Math.max(mine.size, other.size);
     const steps = movers.map(({ m, by }): StepRow => {
@@ -360,7 +360,7 @@ function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, c
   for (const [i, x] of [first, ...others(first, d, about)].entries()) {
     const spec = i ? filled(x, d, about) : x;
     // What it falls back to can be the same picture under another name.
-    const figure = (!card.draw && !i && own) || (about.two && spec.as === 'bars' && !x.by ? figureOf({ ...card, draw: undefined }, ctx.l, ctx.now, ctx.lang) : chartOf(spec, d, ctx));
+    const figure = (!card.draw && !i && own) || chartOf(spec, d, ctx);
     const key = keyOf(spec);
     if (!figure || seen.has(key) || all.some((t) => JSON.stringify(t.figure) === JSON.stringify(figure))) continue;
     seen.add(key);
@@ -373,8 +373,9 @@ export function shownOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: st
   const ctx = { l, now, lang };
   const own = figuresOf(cards, l, now, lang, say);
   return new Map(cards.map((card): [string, Shown | undefined] => {
+    if (card.draw?.as === 'none' && !card.way) return [card.id, undefined];
     const figure = own.get(card.id);
-    if (card.is !== 'look' || (!figure && !card.draw && !card.way) || card.draw?.as === 'none') return [card.id, figure && { figure, ways: [] }];
+    if (card.is !== 'look' || (!figure && !card.draw && !card.way)) return [card.id, figure && { figure, ways: [] }];
     const all = triesOf(card, figure, ctx);
     const on = (card.way && all.find((t) => t.key === keyOf(card.way!))) ?? all[0];
     if (!on) return [card.id, figure && { figure, ways: [] }];
