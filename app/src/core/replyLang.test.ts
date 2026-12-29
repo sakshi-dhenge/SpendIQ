@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isIn, replyLang, romanIn } from './replyLang.ts';
+import { isIn, replyLang, romanIn, typedIn } from './replyLang.ts';
 
 test('an answer comes in the language of the question, and otherwise in the app’s own', () => {
   assert.equal(replyLang('खाने के लिए कितना बचा है?', 'en-IN'), 'hi-IN');
@@ -34,4 +34,10 @@ test('Hindi and Marathi in English letters are told from English, and an answer 
   assert.deepEqual([en, hi, roman].map((x) => isIn(x, 'en-IN', 'how much on food?')), [true, false, false]);
   assert.deepEqual([en, hi, roman].map((x) => isIn(x, 'en-IN', 'food pe kitna gaya hai?')), [false, false, true]);
   assert.deepEqual([en, hi].map((x) => isIn(x, 'hi-IN', 'खाने पर कितना गया?')), [false, true]);
+});
+test('a few typed words keep the language of the question before them, and a whole English sentence does not', () => {
+  assert.equal(typedIn('ani swiggy?', 'ya mahinyat kiti kharch jhala?'), 'mr-IN');
+  assert.equal(typedIn('swiggy?', 'zomato band kar du kya?'), 'hi-IN');
+  assert.equal(typedIn('what is the total for swiggy?', 'zomato band kar du kya?'), undefined);
+  assert.equal(typedIn('swiggy?', 'How much on Zomato?'), undefined);
 });

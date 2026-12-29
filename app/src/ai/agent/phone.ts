@@ -36,12 +36,13 @@ function argsOf(l: Exclude<Look, { as: 'route' | 'sum' | 'picked' }>): Partial<L
 }
 
 const STATUS: Partial<Record<AskRoute['kind'], StatusArgs['of']>> = { goal: 'goal', left: 'left', today: 'left', saved: 'saved', did: 'did', about: 'knows' };
-export const acts = (args: object): Read => ({ name: 'do', args, run: (ctx) => doTool.run(args as never, ctx) });
+/** `said` is their sentence once it was made plain: "lunch 180, swiggy nahi canteen" has a no that isn't about the payment. */
+export const acts = (args: object, said?: string): Read => ({ name: 'do', args, run: (ctx) => doTool.run(args as never, said === undefined ? ctx : { ...ctx, heard: said }) });
 /** Undefined for what it couldn't place. */
 function routeRead(r: AskRoute, heard: string): Read | undefined {
   if (r.kind === 'unknown') return undefined;
-  if (r.kind === 'log') return acts({ what: 'log', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }) });
-  if (r.kind === 'plan') return acts({ what: 'plan', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }), ...(r.on && { on: r.on }) });
+  if (r.kind === 'log') return acts({ what: 'log', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }) }, heard);
+  if (r.kind === 'plan') return acts({ what: 'plan', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }), ...(r.on && { on: r.on }) }, heard);
   if (r.kind === 'move') return acts({ what: 'move', amount: r.amount, budget: r.from, to_budget: r.to });
   if (r.kind === 'quiet') return acts({ what: 'quiet', budget: r.about });
   if (r.kind === 'shop') {

@@ -16,7 +16,7 @@ import { aloud, answerCard } from './tools/status.ts';
  * minimum, the free limit and another bank's card are different amounts.
  */
 
-type Ask = 'owed' | 'due' | 'only_minimum' | 'minimum' | 'limit' | 'since' | 'after_card';
+type Ask = 'owed' | 'due' | 'only_minimum' | 'minimum' | 'limit' | 'since' | 'after_card' | 'after_bill';
 const CARD = /\bcards?\b|\bcredit\b|कार्ड|क्रेडिट/i;
 const BANK = /\bbank\b|\baccount\b|\bkhat[ae]\b|बैंक|बँक|खात[ाेय]|अकाउंट/i;
 const OWED = /\b(?:bill|dues?|owe[ds]?|outstanding|baa?ki|balance)\b|\bhow much\b|\bkitn\w*|\bkiti\b|बिल|बकाया|बाकी|थकबाकी|कितन|किती/i;
@@ -29,6 +29,7 @@ const WHEN = /\bwhen\b|\b(?:last|due) date\b|\bkab\b|कब|कधी|आखि�
 const SETTLED = /\b(?:is|has|was|did)\b.*\b(?:settled|paid|cleared)\b|\bbhar (?:diya|chuk\w*|gaya)\b|(?:बिल|वो|वह|ते).*(?:भर (?:दिया|चुक|गया)|चुका दिया|भरल|भरून झाल)/i;
 const LIMIT = /\b(?:available|free|unused|remaining|left)\b.*\b(?:limit|credit)\b|\bcredit limit\b|\bcard\b.*\blimit\b|\blimit\b.*\bcard\b|क्रेडिट लिमिट|कार्ड.*लिमिट|लिमिट.*कार्ड/i;
 const STAYS = /\b(?:left|remain\w*|stays?|bach\w*|ur(?:el|til|tat)\w*)\b|बच|उर/i;
+const BILL = /\bbill\b|बिल/i;
 const PAYING_IT = /\b(?:after|once|if|minus|less|without|subtract\w*|take away|side me(?:in)?|hata\w*|nikal\w*|bhar\w*|chuka\w*|cut)\b|के बाद|अलग|हटा|निकाल|भर|चुका|वजा|नंतर/i;
 /** What was bought with it, or which card to use, are other questions. */
 const OTHER = /\bspen[dt]\w*|\bbought\b|\bkharch\w*|\bwhich\b|\bbest\b|\bshould\b|\bremind\b|\bpay (?:my|the|off)\b.*\b(?:for me|now)\b|खर्च|कौन|कोणत/i;
@@ -58,6 +59,7 @@ function cardAnswer(ask: Ask, named: CardNow[], l: World, now: Date, lang: Lang)
     const left = inBank - onCards;
     return { ...PLAIN, here: true, tone: left < 0 ? 'low' : 'plain', headline: rupees(left), after: copy.afterCard.after, text: next && next.left < onCards ? copy.afterCard.bill(next.left, day(next.due)) : '', sum: [{ name: accountCopy[lang].bank, amount: inBank }, { name: copy.afterCard.card, amount: onCards }] };
   }
+  if (ask === 'after_bill') return inBank === undefined || !next ? undefined : { ...PLAIN, tone: inBank < next.left ? 'low' : 'plain', headline: rupees(inBank - next.left), after: copy.afterBill.after, text: copy.afterBill.bill(next.left, day(next.due)) };
   const k = (named.length ? named : [...cards].sort((a, b) => Number(!!b.bill) - Number(!!a.bill) || b.owed - a.owed))[0];
   if (!k) return undefined;
   const card = copy.name(first(k.account));
@@ -95,12 +97,14 @@ export function cardRead(heard: string, before: { heard: string; say: string }, 
   const { cards } = accountsNow(l.told ?? [], l.spends, now);
   if (!cards.length) return undefined;
   const mine = namedIn(heard, cards);
-  const short = heard.trim().split(/\s+/).length <= 6;
+  const short = heard.trim().split(/\s+/).length <= 8;
   const said = `${before.heard} ${before.say}`;
   const earlier = mine.length ? [] : namedIn(said, cards);
   const due = WHEN.test(heard) && !OTHER.test(heard) && short && (CARD.test(heard) || mine.length > 0 || CARD.test(said)) && !/\bnext\b|\bdid\b|अगल|पुढ/i.test(heard);
   const settled = SETTLED.test(heard) && !CARD.test(heard) && short && earlier.length > 0;
-  const ask = (settled ? 'owed' as const : due ? 'due' as const : askIn(heard, mine.length > 0)) ?? (short && mine.length ? askIn(before.heard, namedIn(before.heard, cards).length > 0) : undefined);
+  // "Bill bhar du to kya bachega?" after the bank's balance.
+  const afterBill = short && BILL.test(heard) && STAYS.test(heard) && PAYING_IT.test(heard) && !OTHER.test(heard) && (BANK.test(heard) || BANK.test(said));
+  const ask = (afterBill ? 'after_bill' as const : settled ? 'owed' as const : due ? 'due' as const : askIn(heard, mine.length > 0)) ?? (short && mine.length ? askIn(before.heard, namedIn(before.heard, cards).length > 0) : undefined);
   const named = mine.length ? mine : short ? earlier : [];
   const answer = (x: Lang) => (ask ? cardAnswer(ask, named, l, now, x) : undefined);
   const a = answer(lang);

@@ -9,7 +9,7 @@ import { moneyNow, stillToSpend } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { paidOf } from '../../core/share.ts';
 import type { Lang } from '../../core/types.ts';
-import { dayIn, digits } from '../../core/when.ts';
+import { dayIn, digits, pastIn } from '../../core/when.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { categoryWords } from '../../i18n/words.ts';
@@ -27,13 +27,13 @@ const RENT = /\b(?:my|house|flat|room|pg) rent\b|\brent (?:due|this month|kitn\w
 const PAY = /\b(?:do|did|am) (?:i|we) (?:earn|make|getting paid|get paid)\b|\bmy (?:monthly )?(?:salary|pay|income)\b|\bmeri (?:salary|tankhwah|pagar|income)\b|\bmajha pagar\b|मेरी (?:सैलरी|तनख़?्वाह|आमदनी)|माझा पगार/i;
 /** "Where did my salary go" and "is it enough till salary" are other questions. */
 const NOT_PAY = /\b(?:go|goes|went|gone|left|till|until|last|before|come|when|spen[dt]|gay[ai])\b|कहाँ|कहां|कुठे|तक|पर्यंत|कब|कधी|खर्च/i;
-const LASTS = /\b(?:last(?! (?:month|week|year|salary|pay|time))|enough|survive|manage|suffice)\b.*\b(?:pay ?day|salary|month ?end|month)\b|\b(?:salary|pagar|mahin[ae]|month) (?:ke end |end )?tak\b.*\bchal\w*|\bpagar\w* .*\bpur(?:til|el)\b|(?:सैलरी|महीने|तनख़?्वाह).*तक.*चल|(?:पगार|महिन).*पुर(?:तील|ेल)/i;
+const LASTS = /\bkitn\w* din\b.*\bchal\w*|\bkiti divas\b.*\bpur\w*|\bhow (?:long|many days)\b.*\b(?:last|go)\b|कितने दिन.*चल|किती दिवस.*पुर|\b(?:tab|salary|tankhwah|pay ?day) tak\b.*\bchal\w*|(?:तब|सैलरी|तनख़?्वाह) तक.*चल|\b(?:last(?! (?:month|week|year|salary|pay|time))|enough|survive|manage|suffice)\b.*\b(?:pay ?day|salary|month ?end|month)\b|\b(?:salary|pagar|mahin[ae]|month) (?:ke end |end )?tak\b.*\bchal\w*|\bpagar\w* .*\bpur(?:til|el)\b|(?:सैलरी|महीने|तनख़?्वाह).*तक.*चल|(?:पगार|महिन).*पुर(?:तील|ेल)/i;
 const OWN = 0.3;
 
 /** "Does that include rent?" */
 const COUNTS_RENT = /\b(?:includ\w*|count\w*|cover\w*)\b.*\brent\b|(?:किराया|भाडं).*(?:शामिल|धरून)/i;
 /** "Has my salary come?" */
-const ARRIVED = /\b(?:salary|pay|pagar|tankhwah)\b.*\b(?:come|came|credited|received|arrived|aa ?ga?y[aie]|aay[aie]|mil[ai]|mil gayi|aala|jama)\b|\bdid i get (?:paid|my (?:salary|pay))\b|(?:सैलरी|तनख़?्वाह).*(?:आ गई|आ गयी|आई|मिली)|पगार.*(?:आला|जमा|झाला)/i;
+const ARRIVED = /\b(?:salary|pagar|tankhwah)\b.*\bkab\b.*\b(?:aa?y?eg[ai]|aat[ai]|mileg[ai])\b|\bkab (?:aa?y?eg[ai]|mileg[ai])\b.*\b(?:salary|pagar)\b|\bwhen\b.*\b(?:my salary|get paid|pay ?day)\b|(?:सैलरी|तनख़?्वाह).*कब.*(?:आए|मिले|आती)|पगार.*कधी|\b(?:salary|pay|pagar|tankhwah)\b.*\b(?:come|came|credited|received|arrived|aa ?ga?y[aie]|aay[aie]|mil[ai]|mil gayi|aala|jama)\b|\bdid i get (?:paid|my (?:salary|pay))\b|(?:सैलरी|तनख़?्वाह).*(?:आ गई|आ गयी|आई|मिली)|पगार.*(?:आला|जमा|झाला)/i;
 /** Which budgets are over, with no single one named. */
 const CROSSED = /\bbudgets?\b.*\b(?:over|cross\w*|exceed\w*|blown|broken|busted|past)\b|\b(?:over|cross\w*|exceed\w*|blown|broken|busted)\b.*\bbudgets\b|बजट.*(?:पार|ऊपर)|बजेट.*(?:ओलांड|पार)/i;
 const HOW_FAR_OVER = /\bhow much over am i\b|\bhow (?:much|far) (?:am i|have i gone|did i go) over\b/i;
@@ -43,7 +43,7 @@ const WENT = /\bspen[dt]\w*|\bwas\b|\bpaid\b|\bbought\b|\bwent\b|\bkharch\w*|\bp
 const NOT_SPENT = /\b(?:bill|due|owe\w*|limit|which|minimum|should|can|best)\b|बिल|कौन|कोणत/i;
 /** "How much is my EMI, and when is the next one?" One kind of regular payment, and not all of them. */
 const KIND: [RegExp, RepeatIs][] = [[/\bemis?\b|\bloans?\b|ईएमआई|ईएमआय|किस्त|किश्त/i, 'loan'], [/\bsips?\b|एसआईपी|एसआयपी/i, 'invest'], [/\binsurance\b|\bpremium\b|बीमा|विमा/i, 'insurance']];
-const NEXT_ONE = /\bnext\b|\bwhen\b|\bdue\b|\bdate\b|\bkab\b|\bagl[aie]\b|\bpudh\w*|\bkadhi\b|कब|अगल|तारीख|पुढच|कधी|\bam i paying\b|\bdo i (?:pay|have)\b|\bi(?:['’]m| am) paying\b/i;
+const NEXT_ONE = /\bnext\b|\bwhen\b|\bdue\b|\bdate\b|\bkab\b|\bagl[aie]\b|\bpudh\w*|\bkadhi\b|कब|अगल|तारीख|पुढच|कधी|\bam i paying\b|\bdo i (?:pay|have)\b|\bi(?:['’]m| am) paying\b|\bja (?:rah|t)[aei]\w*|\bjat[aei]\b|\bchal rah[aei]\b|\bgoing (?:in|into|to)\b|\bmer[aei]\b|\bmy\b|\bmajh?[aei]\b|(?:जा|चल) (?:रह|त)|मेर[ाेी]|माझ/i;
 const kindIn = (heard: string) => (NEXT_ONE.test(heard) && !/\b(?:last|pichh?l\w*|remind|cancel|stop|should|if)\b|पिछल|याद|अगर/i.test(heard) ? KIND.find(([r]) => r.test(heard))?.[1] : undefined);
 /** "How much is going out every month for music and cloud storage?" names the charges themselves. */
 const EVERY_MONTH = /\b(?:every|each|a|per) month\b|\bmonthly\b|\btogether\b|\b(?:har|dar) mahin\w*|हर मह|दर मह|महिन्याला|महीने (?:का|के)|मिलाकर|मिळून/i;
@@ -70,10 +70,24 @@ export function dueBy(heard: string, now: Date): Date | undefined {
   return on && /\b(?:before|by|till|until|upto|tak|pehle)\b|तक|से पहले|पर्यंत|पूर्वी|आधी/i.test(heard) ? new Date(on.getFullYear(), on.getMonth(), on.getDate() - (/\bbefore\b|\bpehle\b|पहले|पूर्वी|आधी/i.test(heard) ? 1 : 0)) : undefined;
 }
 
-type Fact = 'rent' | 'pay' | 'lasts' | 'arrived' | 'over' | 'on_card' | 'due' | 'charged' | 'next_one';
+/** "Can I take one more EMI of 3k?" */
+const NEW_EMI = /\b(?:one more|another|new|more|extra|aur|naya|nay[ai]|can|could|should|afford|take|le|lu|loon|lun)\b|और|नई|नया|एक|सकत|ले|आणखी|नवीन|घेऊ|शक/i;
+const EMI = /\bemis?\b|ईएमआई|ईएमआय/i;
+
+/** "How much do I spend in a day?" They asked for a day, so they get one, with the month it comes from. */
+const A_DAY = /\b(?:avg|average|roughly|usually)\b.*\b(?:per|a|each|every) day\b|\b(?:per|each|every) day\b.*\b(?:avg|average|spen[dt]\w*|kharch\w*)\b|\b(?:spen[dt]\w*|kharch\w*)\b.*\b(?:a|per|each|every) day\b|\bdaily (?:average|avg|spen[dt]\w*|kharch\w*)\b|\broz(?:ana)? (?:ka |ke )?(?:kitn\w*|kharch\w*)|रोज़? (?:का )?(?:कितन|खर्च)|दररोज|रोज किती/i;
+/** "How big should my emergency fund be?" */
+const CUSHION = /\bemergency (?:fund|money|savings?)\b|इमरजेंसी फंड|इमर्जन्सी फंड/i;
+const HOW_BIG = /\bhow (?:much|big|large)\b|\bshould\b|\bkitn[aei]\b|\bkiti\b|\bchahiye\b|\benough\b|कितन|चाहिए|किती|पाहिजे|हव/i;
+
+type Fact = 'a_day' | 'cushion' | 'new_emi' | 'rent' | 'pay' | 'lasts' | 'arrived' | 'over' | 'on_card' | 'due' | 'charged' | 'next_one';
 export function factIn(heard: string, now: Date): Fact | undefined {
   if (LEAVES.test(heard) && !WENT.test(heard) && dueBy(heard, now)) return 'due';
-  if (saidPrices(heard).length) return undefined;
+  const [price, more] = saidPrices(heard);
+  if (price && !more && EMI.test(heard) && NEW_EMI.test(heard) && !/\b(?:cost|total|phone|fridge|laptop)\b/i.test(heard)) return 'new_emi';
+  if (price) return undefined;
+  if (CUSHION.test(heard) && HOW_BIG.test(heard)) return 'cushion';
+  if (A_DAY.test(heard) && !/\b(?:can|could|should|left|sak\w*)\b|सक|शक/i.test(heard)) return 'a_day';
   if (PLANS.test(heard) && CHARGED.test(heard)) return 'charged';
   if (kindIn(heard)) return 'next_one';
   if (LASTS.test(heard)) return 'lasts';
@@ -88,6 +102,27 @@ export function factIn(heard: string, now: Date): Fact | undefined {
 const PLAIN = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
 /** Undefined when the phone knows too little, so that the question goes on as it was. */
 export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = ''): AskAnswer | undefined {
+  if (fact === 'new_emi') {
+    const copy = plainFactCopy[lang].newEmi;
+    const [more] = saidPrices(heard);
+    const now_ = running(l.spends, now, l.choices).filter((u) => u.every === 'month' && repeatIs(u, l) === 'loan').reduce((n, u) => n + u.amount, 0);
+    const over = nextMonth(l, now)?.over;
+    const text = [now_ ? copy.already(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - Math.max(0, over)))].filter(Boolean).join(' ');
+    return { ...PLAIN, tone: over !== undefined && over < more ? 'low' : 'plain', headline: rupees(now_ + more), after: copy.after, text };
+  }
+  if (fact === 'a_day') {
+    const last = pastIn(heard, now).period === 'last_month';
+    const paid = (bookOf(l.spends).months.get(monthOf(now) - Number(last)) ?? []).filter(isSpent);
+    const [spent, days] = [paid.reduce((n, e) => n + e.s.amount, 0), last ? new Date(now.getFullYear(), now.getMonth(), 0).getDate() : now.getDate()];
+    return paid.length ? { ...PLAIN, headline: rupees(Math.round(spent / days)), after: last ? plainFactCopy[lang].aDay.before : plainFactCopy[lang].aDay.after, text: plainFactCopy[lang].aDay.from(spent, days, paid.length) } : undefined;
+  }
+  if (fact === 'cushion') {
+    const copy = plainFactCopy[lang].cushion;
+    const m = nextMonth(l, now);
+    if (!m) return undefined;
+    const month = Math.round((m.usual + m.apart) / 100) * 100;
+    return { ...PLAIN, headline: copy.range(month * 3, month * 6), after: copy.after, text: copy.from(month) };
+  }
   if (fact === 'rent') {
     const copy = plainFactCopy[lang].rent;
     const pay = l.profile?.monthlyPay ?? 0;
@@ -183,7 +218,7 @@ export function skippedAnswer(budget: string, l: World, now: Date, lang: Lang): 
 export const reads = (of: StatusArgs['of'], make: (lang: Lang) => AskAnswer, lang: Lang): Read => ({ name: 'status', args: { of }, run: async (ctx) => answerCard(make(lang), aloud(make('en-IN')), ctx) });
 
 /** The server knows these questions by the part of `status` they belong to. */
-const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', lasts: 'bank', arrived: 'next_month', over: 'left', on_card: 'card', due: 'bills', charged: 'bills', next_one: 'bills' };
+const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', lasts: 'bank', arrived: 'next_month', over: 'left', on_card: 'card', due: 'bills', charged: 'bills', next_one: 'bills', new_emi: 'next_month', a_day: 'left', cushion: 'next_month' };
 export function factRead(heard: string, l: World, now: Date, lang: Lang): Read | undefined {
   const fact = factIn(heard, now) ?? (ASKS.test(heard) && !saidPrices(heard).length && chargesSaid(heard, l, now).length ? 'next_one' : undefined);
   const a = fact && factAnswer(fact, l, now, lang, heard);

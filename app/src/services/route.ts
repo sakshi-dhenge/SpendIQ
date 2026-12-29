@@ -3,12 +3,12 @@ import { dayKey } from '../core/money.ts';
 import { isShopping, offlineJob } from '../core/shopJob.ts';
 import { looseKind } from '../core/things.ts';
 import { dayIn, digits, pastIn, spelled, wordsOf } from '../core/when.ts';
-import { askedFor, asksSpent, GOAL } from './asked.ts';
+import { askedFor, asksSpent, GOAL, LEFT } from './asked.ts';
 import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
 import { aboveIn, guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
-const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
+const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|\b(?:should|shall) (?:i|we) (?:buy|get|order|book|go|have|take|spend|pay)\b|\b(?:thinking (?:of|about)|planning to|want to|wanna|going to) (?:buy|get|order|book)\w*|\b(?:jau|jaau?n|karu|karoon|kharidu|khareedu|kharidun|mangau|mangaun|mangwau|mangwaun|lu|lun|loon|le ?lu|lelu)\b(?:.*\bkya\b|\s*$)|\blen[aei] (?:hai|h|chahiye|chahta|chahti)\b|\bghyaych\w*|\bgheu\b|लेन[ाेी] (?:है|चाह)|(?:लूँ|लूं|जाऊँ|जाऊं|खरीदूँ|खरीदूं|मँगाऊँ|मंगाऊं) क्या|घ्यायच|ले सक|खा सक|खरीद सक|कर सक|जा सक|मँगवा सक|परवड|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
 const SPENT = /\bspent\b|\bdid (i|we)\b|\bhave i\b|\blast (week|month|night|\d)|\bpast\b|kharch (kiya|hua|ho gaya)|pichh?l|खर्च (किया|हुआ|हो गया|केला|झाला)|पिछल|मागच्या|गेल्या/;
 const MOVE = /\b(move|shift|transfer)\b|\b(daal|dal|daalo|dalo)\b|डाल|हलव|टाक|वळव|\bhalav|\btaak/;
 const QUIET = /\bstop (telling|reminding|asking|nagging|bothering)\b|\b(don['’]?t|do not) (tell|remind|ask|bother|nag)\b|\bno more (about|nudges|reminders)\b|\bmat (batao|bolo|bata|bol|yaad)\b|मत (बता|बोल|याद)|नको (सांगू|बोलू)|(सांगू|बोलू) नको/;
@@ -78,9 +78,11 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   return /today|aaj|आज/.test(t) && SPENDING.test(t) ? { kind: 'today' } : { kind: 'unknown' };
 }
 
+/** "Should I get pizza?" is about what is left for food, and nobody compares its price. */
+const EVERYDAY = /^(?:food|groceries|travel)$/;
 /** "Can I afford shoes for 3,000?" is about their own money, though it names something to buy. */
 const asked = (text: string, cats: CategoryHint[]): AskRoute =>
-  !(priceIn(text) && (CAN_I.test(text.toLowerCase()) || (dayIn(text, new Date()).on && !AT_MOST.test(text.toLowerCase())))) && isShopping(text) ? { kind: 'shop' } : routeQuestion(text, cats);
+  !(priceIn(text) && (CAN_I.test(text.toLowerCase()) || (dayIn(text, new Date()).on && !AT_MOST.test(text.toLowerCase())))) && isShopping(text) && !(/\b(?:should|shall) (?:i|we)\b/i.test(text) && EVERYDAY.test(guessCategory(text, cats) ?? '')) ? { kind: 'shop' } : routeQuestion(text, cats);
 
 const PAYMENTS = /\b(payments?|transactions?|orders|spends|kharch\w*)\b|पेमेंट|व्यवहार|खर्च/;
 /** "Payments above 500" has an amount that nobody paid and nobody plans to. */
@@ -156,6 +158,6 @@ export function settle(route: AskRoute, spoken: string, last: AskRoute | undefin
   if (vague && last?.kind === 'plan' && (on || amount) && !asksSpent(spelled(heard))) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
   const asked = askedFor(route, heard, last, now, cats);
   if (asked) return asked.kind === 'plan' ? { ...asked, on: dayKey(on ?? now) } : asked;
-  if (last?.kind === 'plan' && categoryId && route.kind === 'category_left' && heard.split(/\s+/).length <= 4) return { ...last, categoryId };
+  if (last?.kind === 'plan' && categoryId && route.kind === 'category_left' && heard.split(/\s+/).length <= 4 && !LEFT.test(spelled(heard)) && !asksSpent(spelled(heard))) return { ...last, categoryId };
   return route;
 }

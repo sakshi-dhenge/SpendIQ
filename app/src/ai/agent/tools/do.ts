@@ -43,8 +43,8 @@ export type DoArgs = {
 const MAYBE = /\b(?:maybe|perhaps|might|should i|shall i|what if|thinking of|not sure|shayad|sochta|sochti|soch raha|soch rahi|agar)\b|शायद|अगर|सोच रह|कदाचित|जर |विचार करत/i;
 const READY = ['remind', 'share', 'open'];
 
-const done = (ctx: Pick<ToolCtx, 'id' | 'lang'>, line: string, undo: () => void, text: string, note?: string): Made =>
-  ({ text: `Done, and they can undo it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, ...(note && { note }), undo: undoWith(undo) } });
+const done = (ctx: Pick<ToolCtx, 'id' | 'lang'>, line: string, undo: () => void, text: string, note?: string, rows?: string[]): Made =>
+  ({ text: `Done, and they can undo it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, ...(note && { note }), undo: undoWith(undo), ...(rows && { rows }) } });
 const ready = (ctx: ToolCtx, line: string, tap: Tap, text: string, note?: string): Made =>
   ({ text: `Ready, and nothing was sent, set or opened yet. Say it is ready and that one tap on the card does it: ${text}`, say: '', card: { id: ctx.id, is: 'done', line, ...(note && { note }), tap } });
 
@@ -73,7 +73,7 @@ export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: T
   const left = [...new Map(routes.map((r) => [r.categoryId, r])).values()].slice(0, 2).map((r) => answer(r, after, now, lang).text);
   const [only] = rows;
   const line = rows.length > 1 ? agentCopy[lang].done.several(rows.length) : agentCopy[lang].done.added(only.amount, routes[0].item || only.merchant, routes[0].on ?? (routes[0].yesterday && dayKey(new Date(only.at))));
-  return { made: done(ctx, line, back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' ')), ids: rows.map((r) => r.id) };
+  return { made: done(ctx, line, back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' '), rows.map((r) => r.id)), ids: rows.map((r) => r.id) };
 }
 
 /** An amount that was heard wrong, put right on the payment they just added. */
@@ -82,7 +82,7 @@ export function amend(id: string, amount: number, ctx: ToolCtx): Made {
   const was = useStore.getState().spends.find((x) => x.id === id)!;
   const back = undoable(() => useStore.setState((s) => ({ spends: s.spends.map((x) => (x.id === id ? { ...x, amount } : x)) })));
   const { text } = answer({ kind: 'log', amount, item: was.merchant, categoryId: was.categoryId }, { ...l, spends: useStore.getState().spends }, now, lang);
-  return done(ctx, agentCopy[lang].done.amended(was.merchant, amount, was.amount), back, `${was.merchant} is ${rupees(amount)} now, and not ${rupees(was.amount)}`, text);
+  return done(ctx, agentCopy[lang].done.amended(was.merchant, amount, was.amount), back, `${was.merchant} is ${rupees(amount)} now, and not ${rupees(was.amount)}`, text, [id]);
 }
 
 /** One payment they asked to take out of the month. */
@@ -115,7 +115,7 @@ export function putUnder(id: string, budget: string, ctx: ToolCtx): Made {
   const back = was.categoryId === budget ? undefined : recategorise(id, budget);
   const { text } = answer({ kind: 'log', amount: was.amount, item: was.merchant, categoryId: budget }, { ...l, spends: useStore.getState().spends }, now, lang);
   const line = agentCopy[lang].done.under(was.merchant, w.name);
-  return back ? done(ctx, line, back, `${was.merchant} is under ${budget} now`, text) : { text: `${was.merchant} is under ${budget} already`, say: '', card: { id: ctx.id, is: 'done', line, note: text } };
+  return back ? done(ctx, line, back, `${was.merchant} is under ${budget} now`, text, [id]) : { text: `${was.merchant} is under ${budget} already`, say: '', card: { id: ctx.id, is: 'done', line, note: text } };
 }
 
 function log(a: DoArgs, ctx: ToolCtx): Made {
@@ -131,7 +131,7 @@ function log(a: DoArgs, ctx: ToolCtx): Made {
   const back = undoable(() => useStore.getState().importSpends([older ? { ...row, at: new Date(`${a.on}T12:00:00`).toISOString() } : row]));
   const after = { ...l, spends: useStore.getState().spends };
   const shown = answer(route, after, now, 'en-IN');
-  return done(ctx, agentCopy[lang].done.added(route.amount, row.merchant, older ? a.on : yesterday ? dayKey(new Date(row.at)) : undefined), back, aloud(shown), answer(route, after, now, lang).text);
+  return done(ctx, agentCopy[lang].done.added(route.amount, row.merchant, older ? a.on : yesterday ? dayKey(new Date(row.at)) : undefined), back, aloud(shown), answer(route, after, now, lang).text, [row.id]);
 }
 
 function plan(a: DoArgs, ctx: ToolCtx): Made {

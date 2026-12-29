@@ -8,6 +8,7 @@ import { brandIn } from '../../core/where.ts';
 import { agentCopy } from '../../i18n/agent.ts';
 import { askedCopy } from '../../i18n/asked.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
+import { categoryWords } from '../../i18n/words.ts';
 import { guessCategory, numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import type { World } from './context.ts';
 import { reads, skippedAnswer } from './plainFacts.ts';
@@ -24,13 +25,14 @@ import type { Turn } from './types.ts';
  */
 
 const LONGEST = 10;
+const A_YEAR = /\b(?:a|per|every|whole|in a|one) year\b|\byearly\b|\bannual\w*|\bsaal\b|साल|वर्ष/i;
 const FEE = /\b(?:delivery|tip|tax|gst|fees?|charges?|parking|toll|service)\b|डिली?व्?ह?री|डिलिव्हरी|टिप|टैक्स|टॅक्स|पार्किंग|टोल/i;
 const MORE = /\b(?:plus|also|extra|more|too|add|aur|bhi|ani|aani)\b|और|भी|आणि|आणखी|पण/i;
 const US = /\b(?:we|us|hum\w*|aa?mhi)\b|हम|आम्ही/i;
 const BEFORE = /\b(?:before|previous|earlier) (?:that|it|this|one|ride|order|trip|payment|bill)\b|\b(?:the|one|ride|order) before\b|\b(?:usse|uske|us ?se) pehle|\bpehle ?wal[aei]\b|(?:उससे|उसके|इससे) पहले|पहले ?वाल|त्याआधी|आधीच/i;
 const PEOPLE = /\b(?:people|persons?|of us|friends?|ways|logo?n?|jann?|jane|dosto?n?|make it|we (?:are|were))\b|लोग|जण|दोस्त|मित्र|मैत्रिण/i;
 const OTHERS = /\b(?:friends?|others?|dosto?n?)\b|दोस्त|मित्र|मैत्रिण/i;
-const NO = /^\s*(?:no|nope|nahi\w*|nahin|sorry|actually|arre)(?![\p{L}\p{M}])|^\s*(?:नहीं|नाही|नको|अरे)|\b(?:it|that) was\b/iu;
+const NO = /^\s*(?:no|nope|nahi\w*|nahin|sorry|actually|arre|oops|wait|galti|my bad|nako)(?![\p{L}\p{M}])|^\s*(?:नहीं|नाही|नको|अरे)|\b(?:it|that) was\b/iu;
 const WAS = /\b(?:was|tha|thi|the|hot[aei]|hoti)\b|(?:^|\s)(?:था|थी|थे|होता|होती|होते)(?=\s|[.।]|$)/i;
 
 const MY_SHARE = /\b(?:my|mera|meri|mere|majh\w*) (?:share|part|hiss[ae]|va+ta)\b|मेर[ाेी] (?:हिस्स|शेयर)|माझा (?:वाटा|हिस्सा)/i;
@@ -83,6 +85,14 @@ export function splitAgain(heard: string, before: Turn | undefined, l: World, la
   return n ? (id ? one(id, n) : [share(`${total}/${n}`)]) : undefined;
 }
 
+/** "How much in a year?", after what a change would keep in a month. */
+export function keptInYear(heard: string, before: Turn | undefined, lang: Lang): Read | undefined {
+  const keeps = before?.cards.flatMap((c) => (c.is === 'answer' && c.a.whatIf ? [c.a.whatIf.is.keeps] : []))[0];
+  if (!keeps || !A_YEAR.test(heard) || !short(heard, LONGEST) || saidPrices(heard).length) return undefined;
+  const args = { what: 'sum' as const, sum: `${keeps}*12`, title: askedCopy[lang].inYear, unit: 'rupees' as const };
+  return { name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, { ...ctx, known: new Set([...ctx.known, keeps, 12]) }) };
+}
+
 /** "And for Swiggy?" names a place and asks nothing itself, so it asks what was asked before it. */
 const NAMES = /^\s*(?:and|or|what about|how about|aur|ani|phir|और|आणि|या)(?=\s)|^\s*(?:for|on|at)\s/i;
 const namesOnly = (heard: string) => short(heard, 6) && NAMES.test(heard) && !!brandIn(heard) && !saidPrices(heard).length;
@@ -93,7 +103,16 @@ const OUT_OF = /\b(?:out )?of (?:that|this|it|these|those)\b|\b(?:us|is|un|in) ?
 export const onward = (heard: string, last: Screen | undefined): string => (OUT_OF.test(heard) && short(heard, LONGEST) && last?.looks.some((x) => 'of' in x && !!x.of) ? `${/[\u0900-\u097f]/.test(heard) ? 'और' : 'and'} ${heard.replace(OUT_OF, ' ').replace(/^\s*(?:and|aur|और|आणि)\s+/i, '').replace(/\s+/g, ' ').trim()}` : heard);
 
 /** The payments the last turn added, which can still be undone. */
-const justAdded = (before: Turn | undefined): string[] => (before?.cards.some((c) => c.is === 'done' && !!c.undo) ? before.cards.flatMap((c) => (c.is === 'look' && c.look.as === 'picked' ? c.look.ids : [])) : []);
+const justAdded = (before: Turn | undefined): string[] => [...new Set(before?.cards.flatMap((c) => (c.is === 'done' && c.undo && !c.undone ? c.rows ?? [] : [])))];
+const WHICH_BUDGET = /\b(?:which|what) (?:category|budget)\b|\bkis (?:category|budget)\b|किस (?:बजट|कैटेगरी|कैटगरी)|कोणत्या (?:बजेट|कॅटेगरी)/i;
+/** "Which budget did you put it in?", right after it was added. */
+export function budgetOfIt(heard: string, before: Turn | undefined, l: World, lang: Lang): string | undefined {
+  const [id, more] = WHICH_BUDGET.test(heard) && short(heard, LONGEST) ? justAdded(before) : [];
+  const row = id && !more ? l.spends.find((s) => s.id === id) : undefined;
+  if (!row) return undefined;
+  const c = l.categories.find((x) => x.id === row.categoryId);
+  return c ? askedCopy[lang].under(row.merchant, categoryWords(lang, c)) : askedCopy[lang].noBudget(row.merchant);
+}
 /** "It was 180, not 160": the wrong amount is only said to be wrong. */
 const NOT_THAT = /[,\s]+(?:and )?(?:not|instead of) (?:₹|rs\.? ?)?\d[\d,]*|(?:₹|rs\.? ?)?\d[\d,]* (?:nahi\w*|nahin|नहीं|नाही|नव्हत\S*)[,\s]+|\d[\d,]* (?:की जगह|ऐवजी|ki jagah) /i;
 const FIXES = /\b(?:correct|fix|change|update|edit|should (?:be|have been)|actually|wrong|galat|(?:sahi|theek|thik) kar\w*)\b|गलत|ग़लत|(?:सही|ठीक) कर|बदल|दुरुस्त|चुकीच/i;
@@ -149,10 +168,19 @@ export function earlierIn(heard: string, last: Screen | undefined, now: Date): L
   return AGAINST.test(heard) ? { as: 'versus', of: prior.of, than } : { as: 'total', of: than };
 }
 
+/** "Is that more than Zomato?" after Swiggy puts the two beside each other. */
+export function againstThat(heard: string, last: Screen | undefined): Look | undefined {
+  const prior = last?.looks[0];
+  const brand = brandIn(heard);
+  const of = prior && 'of' in prior ? prior.of : undefined;
+  const [first, more] = of?.names ?? [];
+  if (!brand || !first || more || !AGAINST.test(heard) || !short(heard, LONGEST) || brand === first || heard.toLowerCase().includes(first.toLowerCase())) return undefined;
+  return { as: 'versus', of: of!, than: { ...of!, names: [brand] } };
+}
+
 const ASKS_DUE = /\bdue\b|\bwhen\b|\bdate\b|\bminimum\b|\bfull\b|\bkab\b|कब|कधी|तारीख/i;
 const ASKS_MORE = /\b(?:need|left|to go|remaining|more|chahiye|baa?ki)\b|बाक|चाहिए|लागतील|उरल/i;
 const PUT_IN = /\b(?:put|add|save|keep|throw|daal\w*|dal\w*|jama)\b|डाल|जमा|टाकल|ठेवल/i;
-const A_YEAR = /\b(?:a|per|every|whole|in a|one) year\b|\byearly\b|\bannual\w*|\bsaal\b|साल|वर्षा/i;
 /** A short question that leaves out what it is about: the card, the goal or the subscriptions that were just on the screen. */
 const OF_THAT = /\b(?:of|from) (?:that|it|this)\b|\b(?:is|us|usme|isme|usmein|ismein)\b|इसमें|उसमें|त्यात|यात/i;
 export function aboutIt(heard: string, last: Screen | undefined, before: Turn | undefined, l: World, lang: Lang, now: Date): Read[] | undefined {
@@ -174,13 +202,14 @@ export function aboutIt(heard: string, last: Screen | undefined, before: Turn | 
 }
 const readStatusOf = (of: StatusArgs['of']): Read => ({ name: 'status', args: { of }, run: (ctx) => status.run({ of } as never, ctx) });
 
+const INSTEAD = /\bmake it\b|\bit['’]s\b|\bi meant?\b|\bmatlab\b|मतलब|म्हणजे/i;
 /** "No, the auto was 80", said right after it was added as 60. */
 export function amendIn(whole: string, before: Turn | undefined, l: World): { id: string; amount: number } | undefined {
   const ids = justAdded(before);
   const heard = whole.replace(NOT_THAT, ' ');
   const [amount, other] = saidPrices(heard);
   if (!ids.length && FIXES.test(heard)) { const last = lastOf(heard, l); return last && amount && !other ? { id: last.s.id, amount } : undefined; }
-  if (!ids.length || !amount || other || !short(heard, 8) || /[?？]/.test(heard) || !(NO.test(heard) || WAS.test(heard))) return undefined;
+  if (!ids.length || !amount || other || !short(heard, 8) || /[?？]/.test(heard) || !(NO.test(heard) || WAS.test(heard) || FIXES.test(heard) || INSTEAD.test(heard) || heard !== whole)) return undefined;
   const { byId } = bookOf(l.spends);
   const budget = guessCategory(heard, l.categories);
   const said = heard.toLowerCase();

@@ -1,6 +1,6 @@
 import { argsProblem, tools } from '../../app/src/ai/agent/tools.ts';
 import type { Call, Final, Reply, Request } from '../../app/src/ai/agent/types.ts';
-import { romanIn } from '../../app/src/core/replyLang.ts';
+import { typedIn } from '../../app/src/core/replyLang.ts';
 import { digits } from '../../app/src/core/when.ts';
 import { numberWord } from '../../app/src/services/parse.ts';
 import type { Settings } from './settings.ts';
@@ -13,10 +13,10 @@ const MOST_LINES = 10;
 const prompt = agent();
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
 
-function languageOf(lang: Request['lang'], heard: string) {
+function languageOf(lang: Request['lang'], heard: string, before = '') {
   if (lang === 'hi-IN') return 'Hindi, in Devanagari';
   if (lang === 'mr-IN') return 'Marathi, in Devanagari';
-  const typed = romanIn(heard);
+  const typed = typedIn(heard, before);
   return typed ? (typed === 'mr-IN' ? 'Marathi' : 'Hindi') + ' typed in English letters, as they do' : 'English, with no Hindi word in it';
 }
 
@@ -25,7 +25,7 @@ function history({ brief, before, lang, heard, steps }: Request): Message[] {
     briefLines(brief),
     ...(before ?? []).map(turn => 'before ' + JSON.stringify(turn)),
     'now ' + JSON.stringify(heard),
-    'Answer in ' + languageOf(lang, heard) + '.',
+    'Answer in ' + languageOf(lang, heard, before?.at(-1)?.heard) + '.',
   ].join('\n');
   const messages: Message[] = [{ role: 'system', content: prompt }, { role: 'user', content }];
   for (const { calls, results } of steps) {

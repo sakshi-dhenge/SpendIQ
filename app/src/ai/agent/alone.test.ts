@@ -113,6 +113,22 @@ const ROWS: [string[], RegExp][] = [
   [['auto ke 90 diye the subah add mat karna bas pooch raha hu travel mein kitni jagah hai'], /₹800/], [['Should I book a cab for 950 tonight'], /₹815.*₹665.*₹150/],
   [['इस महीने ज़ोमैटो से कितनी बार खाना मँगाया है मैंने', 'आखिरी बार कब मँगाया था', 'कितने का था वो'], /₹330.*24 दिसंबर/], [['मेरे कौन कौन से पैसे हर महीने अपने आप कटते हैं'], /₹7,998/], [['माझ्या बँकेत शिल्लक किती आहे', 'त्यातले किती निर्धास्तपणे वापरू शकतो'], /₹4,190/],
   [['bhai 275 ka dosa khaya aaj note kar le', 'arre 257 tha amount sahi kar de', 'rehne de yaar wo entry hata de'], /₹257/], [['bhai 275 ka dosa khaya aaj note kar le', 'ab aaj ka total bol'], /₹275/],
+  // Still deciding: a new price asks again, "bought it" makes it a payment, and a reason or a way to pay changes nothing.
+  [['zomato pe biryani 450 ka mangau kya', 'chalo 250 wali'], /^(?!.*jod).*₹110 shopping/], [['can i get shoes for 3500 today', 'what if i wait till salary'], /₹500 for shopping in January/], [['jacket 999 le lu', 'nahi 1800 wala', 'ok le liya'], /Jacket ke ₹1,800 jod/],
+  [['zudio jacket 999??', 'ok bought it', 'shopping me kitna bacha'], /₹651/], [['new fridge 28000 le lu kya', 'emi pe nahi cash'], /bank mein ₹32,730/], [['ps5 is 55000 should i buy'], /Your bank doesn’t have that much/], [['should I buy a ps5 or go to goa'], /How much for the ps5/],
+  // Put right the way people do it, after every way of adding.
+  [['petrol 700', 'sorry 500 tha'], /Petrol is ₹500 now, not ₹700/], [['chai 20', 'no it was 30', 'aaj ka total'], /^\*\*₹30/], [['lunch 180 swiggy nahi canteen'], /₹180 for Lunch canteen/], [['paid 1200 for haircut', 'move it to shopping'], /Haircut is under Shopping/],
+  [['udhar 500 liya tha dost se', 'kitna kharch hua aaj'], /₹0/], [['gym chhod du kya', 'kitna bachega saal me'], /₹14,400/], [['paise kaise bachau', 'food pe specially'], /₹2,080/],
+  // What everybody asks an assistant first.
+  [['are you an ai'], /not a person.*Sarvam/s], [['are you chatgpt'], /^No, I’m/], [['which sarvam model is this'], /sarvam-105b/], [['who made you'], /team of two/], [['will you steal my data'], /stay on this phone/], [['kya kya kar sakti ho'], /Main .* hoon/],
+  [['avg per day kitna spend karti hu'], /₹548.*₹14,260/s], [['avg per day kitna spend karti hu', 'is it going up'], /₹339/], [['maza pagar sampla ka'], /₹4,190/], [['emergency fund kitna hona chahiye mere liye'], /₹64,800 se ₹1,29,600/],
+  [['swiggy kitna', 'zomato se zyada hai kya'], /₹931/], [['can i take one more emi of 3k'], /₹5,400/], [['hw much on uber n ola'], /₹979/], [['cc bill kab bharna hai aur kitna'], /5 January.*₹6,320/s],
+  // Deciding against it is what keeps the money, however they say so. With nothing on the screen it changes nothing.
+  [['earphones 1200 lu ya nahi', 'chhodo nahi lena', 'kitna bachaya ab tak'], /₹3,450/], [['should i order sushi for 700', "no i'll skip it"], /Skipped sushi, ₹700/], [['शूज 1500 के लूँ या नहीं', 'रहने दो'], /₹1,500 बचे/], [['leave it'], /Nothing was changed/], [['should i buy shoes for 3000 or not'], /₹1,350 short/],
+  [['should i order sushi for 700', 'ok fine 400 one', 'ordered it'], /₹400 for Sushi/], [['spent 90 on coffee', 'oops 60'], /Coffee is ₹60 now, not ₹90/], [['kal petrol 500 dala', 'nahi 600'], /₹600 now, not ₹500/], [['i lent rahul 1000'], /₹1,000 for Rahul/],
+  [['party ka 3000 split 6'], /6 ways/], [['3000 split with 5 friends'], /6 ways/], [['what was that 951 payment'], /AJIO, on 12 December/], [['did i pay the electricity bill'], /₹0.*electricity/], [['agle mahine kitna kharch hoga'], /₹20,542/], [['how many times did i eat out'], /20 payments.*food/],
+  [['how do i add a payment'], /chai 20/], [['how much did amma send me'], /not what comes in/], [['should i use credit card or upi'], /pay the full bill on time/], [['i want to spend less on uber'], /₹263/], [['swiggy kitna', 'is that a lot?'], /₹31.*about the same/], [['average spend per day last month'], /₹526/],
+  [['can we go out tonight'], /up to \*\*₹840/], [['mere paas shopping ke liye kitna hai'], /₹1,650/], [['mere paas kitna hai'], /₹32,730/], [['kitne din chalega paisa'], /mahina chal jayega/], [['did swiggy increase'], /₹31/], [['shopping kam karo'], /₹2,025/], [['petrol daal diya 300'], /₹300 for petrol$/m], [['ok'], /tell me the price/], [['kuch interesting batao'], /₹339/],
 ];
 test('the demo answers what people really ask, with no AI', async () => {
   const wrong: string[] = [];

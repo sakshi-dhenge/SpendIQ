@@ -15,6 +15,7 @@ const en = {
   },
   limit: { after: (card: string) => `can still be used on your ${card}`, said: (on: string) => `The bank said so on ${on}.`, unknown: (card: string) => `The bank hasn’t said how much of the limit is free on your ${card}.`, line: (card: string, n: number) => `${card}: ${rupees(n)}` },
   since: { after: (card: string) => `on your ${card} since its last bill`, none: (card: string) => `Nothing was bought on your ${card} since its last bill.` },
+  afterBill: { after: 'stays in the bank after the card bill', bill: (n: number, on: string) => `The bill is ${rupees(n)}, by ${on}.` },
   afterCard: { after: 'stays in the bank after the whole card is paid', bill: (n: number, on: string) => `Only ${rupees(n)} of the card has to be paid by ${on}.`, card: 'All of the card' },
 };
 type Copy = typeof en;
@@ -30,6 +31,7 @@ const hi: Copy = {
   },
   limit: { after: (card) => `${card} पर अभी और इस्तेमाल हो सकते हैं`, said: (on) => `बैंक ने यह ${on} को बताया था।`, unknown: (card) => `${card} पर कितनी लिमिट बाकी है, यह बैंक ने नहीं बताया।`, line: (card, n) => `${card}: ${rupees(n)}` },
   since: { after: (card) => `पिछले बिल के बाद ${card} से खर्च`, none: (card) => `पिछले बिल के बाद ${card} से कुछ नहीं खरीदा।` },
+  afterBill: { after: 'कार्ड का बिल भरने के बाद बैंक में बचेंगे', bill: (n, on) => `बिल ${rupees(n)} का है, ${on} तक।` },
   afterCard: { after: 'पूरा कार्ड भरने के बाद बैंक में बचेंगे', bill: (n, on) => `${on} तक कार्ड के सिर्फ़ ${rupees(n)} भरने ज़रूरी हैं।`, card: 'पूरा कार्ड' },
 };
 const mrCopy: Copy = {
@@ -44,6 +46,7 @@ const mrCopy: Copy = {
   },
   limit: { after: (card) => `${mr(card, 'वर')} अजून वापरता येतील`, said: (on) => `बँकेने हे ${mr(on, 'ला')} सांगितलं.`, unknown: (card) => `${mr(card, 'वर')} किती लिमिट उरली आहे ते बँकेने सांगितलेलं नाही.`, line: (card, n) => `${card}: ${rupees(n)}` },
   since: { after: (card) => `मागच्या बिलानंतर ${mr(card, 'वर')} खर्च`, none: (card) => `मागच्या बिलानंतर ${mr(card, 'वर')} काही घेतलं नाही.` },
+  afterBill: { after: 'कार्डचं बिल भरल्यावर बँकेत उरतील', bill: (n, on) => `बिल ${rupees(n)} चं आहे, ${mr(on, 'पर्यंत')}.` },
   afterCard: { after: 'पूर्ण कार्ड भरल्यावर बँकेत उरतील', bill: (n, on) => `${mr(on, 'पर्यंत')} कार्डचे फक्त ${rupees(n)} भरणं गरजेचं आहे.`, card: 'पूर्ण कार्ड' },
 };
 export const cardFactCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

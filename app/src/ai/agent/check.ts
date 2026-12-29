@@ -1,5 +1,5 @@
 import type { Names } from '../names.ts';
-import { isIn, romanIn } from '../../core/replyLang.ts';
+import { isIn, typedIn } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
@@ -46,7 +46,7 @@ const fair = (say: string, lang?: Lang) => {
 };
 
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[] };
-export function check(final: Final, { known, sources, names, lang, heard = '', acted = false }: { /** Something was done for this question. */ acted?: boolean; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string }): Checked {
+export function check(final: Final, { known, sources, names, lang, heard = '', before = '', acted = false }: { /** Something was done for this question. */ acted?: boolean; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const say = inParts(cutTo(tidy(fair(final.say, lang)), WORDS.say));
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
   const next = (final.next ?? []).map((x) => plainOf(tidy(x))).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
@@ -58,7 +58,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', a
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
-  if (lang && !isIn(all, lang, heard)) bad.push(`Say all of it, and next, again in ${lang === 'hi-IN' ? 'Hindi, in Devanagari' : lang === 'mr-IN' ? 'Marathi, in Devanagari' : romanIn(heard) ? 'the same Hindi or Marathi in English letters that they typed' : 'plain English, with no Hindi word in it'}.`);
+  if (lang && !isIn(all, lang, heard, before)) bad.push(`Say all of it, and next, again in ${lang === 'hi-IN' ? 'Hindi, in Devanagari' : lang === 'mr-IN' ? 'Marathi, in Devanagari' : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : 'plain English, with no Hindi word in it'}.`);
   if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');

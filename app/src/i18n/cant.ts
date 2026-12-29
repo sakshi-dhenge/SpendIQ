@@ -1,5 +1,6 @@
 import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
+import { VOICE_NAME } from './talk.ts';
 
 /** What she says without the AI when they ask for something she never does, doesn't know, or that needs no answer. */
 const en = {
@@ -10,6 +11,21 @@ const en = {
   sample: 'These payments are invented, so you can look around safely. In your own month they come from bank messages, bank emails, statements and what you tell me, and they stay on this phone.',
   own: 'These are your own payments. They come from bank messages, bank emails, statements and what you told me, and they stay on this phone.',
   leave: 'Okay. Nothing was changed.',
+  heard: 'Okay. When you’re about to buy something, tell me the price, and I’ll show what it leaves.',
+  comesIn: 'I follow what goes out, and not what comes in, so I can’t tell you that. Your bank app can.',
+  howAdd: 'Just tell me, the way you’d tell a friend: “chai 20” or “600 at Zomato yesterday”. I put it under the right budget. Bank messages and emails come in by themselves once you allow them.',
+  howLimit: 'Say the budget and the amount, like “shopping budget 5,000”. It holds from this month on, and you can change it back the same way.',
+  lost: 'Your payments are only on this phone, so nobody else has them, and they would be gone with it. On a new phone your bank messages, emails or a statement can fill the months again.',
+  borrowed: 'I can’t keep track of money you borrow yet, so nothing was added. I can remind you to give it back.',
+  giveBack: (n: number) => `Remind me on Sunday to give back ${rupees(n)}`,
+  anAi: `I’m ${VOICE_NAME}, the assistant inside SpendIQ, and not a person. `,
+  notThem: `No, I’m ${VOICE_NAME}, the assistant inside SpendIQ. In this demo there is no AI server: this phone reads your question and works out the answer from the sample month. In the full app Sarvam’s models hear you and choose what to look up, and the phone still does every sum.`,
+  notThemOwn: `No, I’m ${VOICE_NAME}, the assistant inside SpendIQ. Sarvam’s models hear you and choose what to look up when AI is on, and this phone does every sum.`,
+  model: 'SpendIQ is built on Sarvam: Saaras v4 hears you, sarvam-105b understands and chooses what to look up, and Bulbul v4 speaks. This demo runs without them, so this phone is answering by itself.',
+  modelOwn: 'SpendIQ is built on Sarvam: Saaras v4 hears you, sarvam-105b understands and chooses what to look up, and Bulbul v4 speaks. This phone does every sum.',
+  maker: 'A team of two, for Sarvam’s Year-End Hackathon. One designs, one builds.',
+  free: 'Yes, it is a free prototype. I never pay, order or move money, so nothing here can cost you anything.',
+  safe: 'Your payments stay on this phone. AI is off until you turn it on. After that, a question goes without people’s names, phone numbers or account numbers. “What AI sees” in More shows every word that would go.',
 };
 type Copy = typeof en;
 const hi: Copy = {
@@ -20,6 +36,21 @@ const hi: Copy = {
   sample: 'ये पेमेंट बनाए हुए हैं, ताकि आप आराम से देख सकें। आपके अपने महीने में ये बैंक के मैसेज, बैंक के ईमेल, स्टेटमेंट और आपकी बताई बातों से आते हैं, और इसी फोन पर रहते हैं।',
   own: 'ये आपके ही पेमेंट हैं। ये बैंक के मैसेज, बैंक के ईमेल, स्टेटमेंट और आपकी बताई बातों से आए हैं, और इसी फोन पर रहते हैं।',
   leave: 'ठीक है। कुछ नहीं बदला।',
+  heard: 'ठीक है। कुछ खरीदने वाले हों तो दाम बता दीजिए, मैं दिखा दूँगी कि उसके बाद कितना बचेगा।',
+  comesIn: 'मैं जाने वाले पैसों का हिसाब रखती हूँ, आने वाले पैसों का नहीं, इसलिए यह नहीं बता सकती। आपके बैंक का ऐप बता देगा।',
+  howAdd: 'बस बता दीजिए, जैसे किसी दोस्त को बताते हैं: “चाय 20” या “कल ज़ोमैटो पर 600”। मैं उसे सही बजट में डाल दूँगी। बैंक के मैसेज और ईमेल की इजाज़त दें तो वे अपने आप आ जाते हैं।',
+  howLimit: 'बजट का नाम और रकम कहिए, जैसे “शॉपिंग का बजट 5,000”। यह इसी महीने से लागू होगा, और इसी तरह वापस बदल भी सकते हैं।',
+  lost: 'आपके पेमेंट सिर्फ़ इसी फोन पर हैं, इसलिए किसी और के पास नहीं हैं, और फोन के साथ चले जाएँगे। नए फोन पर बैंक के मैसेज, ईमेल या स्टेटमेंट से महीने फिर भर सकते हैं।',
+  borrowed: 'उधार लिए पैसों का हिसाब मैं अभी नहीं रख सकती, इसलिए कुछ जोड़ा नहीं है। लौटाने की याद दिला सकती हूँ।',
+  giveBack: (n) => `रविवार को ${rupees(n)} लौटाने की याद दिलाना`,
+  anAi: `मैं ${VOICE_NAME} हूँ, SpendIQ के अंदर की असिस्टेंट, कोई इंसान नहीं। `,
+  notThem: `नहीं, मैं ${VOICE_NAME} हूँ, SpendIQ के अंदर की असिस्टेंट। इस डेमो में कोई AI सर्वर नहीं है: यह फोन ही आपका सवाल पढ़ता है और सैंपल महीने से जवाब निकालता है। पूरे ऐप में Sarvam के मॉडल आपको सुनते हैं और तय करते हैं कि क्या देखना है। हिसाब तब भी फोन ही करता है।`,
+  notThemOwn: `नहीं, मैं ${VOICE_NAME} हूँ, SpendIQ के अंदर की असिस्टेंट। AI चालू हो तो Sarvam के मॉडल आपको सुनते हैं और तय करते हैं कि क्या देखना है। हिसाब यह फोन करता है।`,
+  model: 'SpendIQ Sarvam पर बना है: Saaras v4 सुनता है, sarvam-105b समझता है और तय करता है कि क्या देखना है, और Bulbul v4 बोलता है। यह डेमो इनके बिना चल रहा है, इसलिए जवाब यह फोन खुद दे रहा है।',
+  modelOwn: 'SpendIQ Sarvam पर बना है: Saaras v4 सुनता है, sarvam-105b समझता है और तय करता है कि क्या देखना है, और Bulbul v4 बोलता है। हिसाब यह फोन करता है।',
+  maker: 'दो लोगों की टीम ने, Sarvam के Year-End Hackathon के लिए। एक डिज़ाइन करता है, एक बनाता है।',
+  free: 'हाँ, यह एक फ़्री प्रोटोटाइप है। मैं न पैसे भेजती हूँ, न ऑर्डर करती हूँ, इसलिए यहाँ आपका कोई पैसा नहीं लगता।',
+  safe: 'आपके पेमेंट इसी फोन पर रहते हैं। AI तब तक बंद है जब तक आप उसे चालू न करें। उसके बाद भी सवाल लोगों के नाम, फोन नंबर और अकाउंट नंबर के बिना जाता है। “और” में “AI क्या देखता है” पर हर शब्द दिखता है।',
 };
 const mr: Copy = {
   pays: 'मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे काहीच कापलं गेलं नाही. ते तुमच्या UPI ॲपमधून होतं. त्यानंतर महिन्यात किती उरेल ते मी दाखवू शकते.',
@@ -29,5 +60,20 @@ const mr: Copy = {
   sample: 'ही पेमेंट्स तयार केलेली आहेत, म्हणजे तुम्ही निश्चिंतपणे पाहू शकता. तुमच्या स्वतःच्या महिन्यात ती बँकेचे मेसेज, बँकेचे ईमेल, स्टेटमेंट आणि तुम्ही सांगितलेलं यातून येतात, आणि याच फोनवर राहतात.',
   own: 'ही तुमचीच पेमेंट्स आहेत. ती बँकेचे मेसेज, बँकेचे ईमेल, स्टेटमेंट आणि तुम्ही सांगितलेलं यातून आली आहेत, आणि याच फोनवर राहतात.',
   leave: 'ठीक आहे. काहीच बदललं नाही.',
+  heard: 'ठीक आहे. काही घेणार असाल तर किंमत सांगा, त्यानंतर किती उरेल ते मी दाखवेन.',
+  comesIn: 'मी जाणाऱ्या पैशांचा हिशोब ठेवते, येणाऱ्या पैशांचा नाही, त्यामुळे हे सांगू शकत नाही. तुमच्या बँकेचं ॲप सांगेल.',
+  howAdd: 'फक्त सांगा, जसं मित्राला सांगतो तसं: “चहा 20” किंवा “काल झोमॅटोवर 600”. मी ते योग्य बजेटमध्ये टाकेन. बँकेचे मेसेज आणि ईमेल यांना परवानगी दिली की ते आपोआप येतात.',
+  howLimit: 'बजेटचं नाव आणि रक्कम सांगा, जसं “शॉपिंगचं बजेट 5,000”. ते याच महिन्यापासून लागू होतं, आणि तसंच परत बदलताही येतं.',
+  lost: 'तुमची पेमेंट्स फक्त याच फोनवर आहेत, त्यामुळे ती दुसऱ्या कोणाकडे नाहीत, आणि फोनबरोबर जातील. नवीन फोनवर बँकेचे मेसेज, ईमेल किंवा स्टेटमेंट यांतून महिने पुन्हा भरता येतात.',
+  borrowed: 'उसने घेतलेल्या पैशांचा हिशोब मी अजून ठेवू शकत नाही, त्यामुळे काहीही जोडलेलं नाही. परत द्यायची आठवण करून देऊ शकते.',
+  giveBack: (n) => `रविवारी ${rupees(n)} परत द्यायची आठवण कर`,
+  anAi: `मी ${VOICE_NAME}, SpendIQ मधली असिस्टंट, माणूस नाही. `,
+  notThem: `नाही, मी ${VOICE_NAME}, SpendIQ मधली असिस्टंट. या डेमोमध्ये AI सर्व्हर नाही: हा फोनच तुमचा प्रश्न वाचतो आणि सॅम्पल महिन्यातून उत्तर काढतो. पूर्ण ॲपमध्ये Sarvam ची मॉडेल्स तुमचं ऐकतात आणि काय बघायचं ते ठरवतात. हिशोब तेव्हाही फोनच करतो.`,
+  notThemOwn: `नाही, मी ${VOICE_NAME}, SpendIQ मधली असिस्टंट. AI सुरू असेल तर Sarvam ची मॉडेल्स तुमचं ऐकतात आणि काय बघायचं ते ठरवतात. हिशोब हा फोन करतो.`,
+  model: 'SpendIQ Sarvam वर बनलं आहे: Saaras v4 ऐकतं, sarvam-105b समजून घेतं आणि काय बघायचं ते ठरवतं, आणि Bulbul v4 बोलतं. हा डेमो त्यांच्याशिवाय चालतोय, त्यामुळे उत्तर हा फोन स्वतः देतोय.',
+  modelOwn: 'SpendIQ Sarvam वर बनलं आहे: Saaras v4 ऐकतं, sarvam-105b समजून घेतं आणि काय बघायचं ते ठरवतं, आणि Bulbul v4 बोलतं. हिशोब हा फोन करतो.',
+  maker: 'दोघांच्या टीमने, Sarvam च्या Year-End Hackathon साठी. एक जण डिझाइन करतं, एक जण बनवतं.',
+  free: 'हो, हा एक फ्री प्रोटोटाइप आहे. मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे इथे तुमचे काही पैसे लागत नाहीत.',
+  safe: 'तुमची पेमेंट्स याच फोनवर राहतात. तुम्ही सुरू करेपर्यंत AI बंद असतं. त्यानंतरही प्रश्न लोकांची नावं, फोन नंबर आणि अकाउंट नंबर यांच्याशिवाय जातो. “आणखी” मध्ये “AI ला काय दिसतं” इथे प्रत्येक शब्द दिसतो.',
 };
 export const cantCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

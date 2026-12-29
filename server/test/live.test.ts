@@ -84,10 +84,10 @@ test('typed text uses 105B with a schema, reasoning off, and the user’s words 
 });
 
 test('an unclear category is settled by Prism, and confident says whether to ask the user', async () => {
-  const unsure = { item: 'Perfume', amount: 900, amount_words: '900', category: null };
+  const unsure = { item: 'Bouquet', amount: 900, amount_words: '900', category: null };
   const ask = async (prism: Response) => {
     const live = liveApp({ [CHAT]: purchase(unsure), [PRISM]: prism });
-    return { live, result: await body(post(live.app, '/v1/purchase', { text: 'perfume 900' })) };
+    return { live, result: await body(post(live.app, '/v1/purchase', { text: 'bouquet 900' })) };
   };
   const sure = await ask(chose({ purchase: ['c2', 0.93] }));
   assert.deepEqual([sure.result.categoryId, sure.result.confident], ['cat-7f3a', true]);

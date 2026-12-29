@@ -21,6 +21,9 @@ const en = {
   thisOne: (name: string, n: number, on: string) => `**${rupees(n)}** at ${name}, on ${on}.`,
   skipped: { line: (what: string, n: number) => `Skipped ${what}, ${rupees(n)}`, note: (all: number, left: string) => `Nothing is counted as spent. ${left ? `${left} ` : ''}You’ve kept ${rupees(all)} this month by skipping.` },
   back: 'The others owe you',
+  inYear: 'You would keep in a year',
+  under: (what: string, w: W) => `${what} is in ${w.inline}. To change it, say “move it to shopping”.`,
+  noBudget: (what: string) => `${what} is in none of your budgets, so it takes nothing from them. It still counts in the month’s total. To change that, say “move it to shopping”.`,
 };
 type Copy = typeof en;
 const hi: Copy = {
@@ -41,6 +44,9 @@ const hi: Copy = {
   thisOne: (name, n, on) => `**${rupees(n)}**, ${name} पर, ${on} को।`,
   skipped: { line: (what, n) => `${what} नहीं लिया, ${rupees(n)} बचे`, note: (all, left) => `खर्च में कुछ नहीं जोड़ा। ${left ? `${left} ` : ''}इस महीने छोड़कर ${rupees(all)} बचाए हैं।` },
   back: 'बाकी लोगों से मिलेंगे',
+  inYear: 'साल भर में बचेंगे',
+  under: (what, w) => `${what} ${w.budgetOf} में है। बदलना हो तो कहिए “इसे शॉपिंग में डाल दो”।`,
+  noBudget: (what) => `${what} किसी बजट में नहीं है, इसलिए किसी बजट से कुछ नहीं घटा। महीने के कुल खर्च में वह गिना जाता है। बदलना हो तो कहिए “इसे शॉपिंग में डाल दो”।`,
 };
 const mrCopy: Copy = {
   goal: {
@@ -60,5 +66,8 @@ const mrCopy: Copy = {
   thisOne: (name, n, on) => `**${rupees(n)}**, ${mr(name, 'वर')}, ${mr(on, 'ला')}.`,
   skipped: { line: (what, n) => `${what} घेतलं नाही, ${rupees(n)} वाचले`, note: (all, left) => `खर्चात काही जोडलं नाही. ${left ? `${left} ` : ''}या महिन्यात न घेऊन ${rupees(all)} वाचवलेत.` },
   back: 'बाकीच्यांकडून येतील',
+  inYear: 'वर्षभरात वाचतील',
+  under: (what, w) => `${what} ${w.budgetOf}मध्ये आहे. बदलायचं असेल तर म्हणा “ते शॉपिंगमध्ये टाक”.`,
+  noBudget: (what) => `${what} कोणत्याही बजेटमध्ये नाही, त्यामुळे कोणत्याही बजेटमधून काही कमी झालं नाही. महिन्याच्या एकूण खर्चात ते धरलं जातं. बदलायचं असेल तर म्हणा “ते शॉपिंगमध्ये टाक”.`,
 };
 export const askedCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

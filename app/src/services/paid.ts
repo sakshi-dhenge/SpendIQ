@@ -9,7 +9,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize
 const wordsOf = (s: string) => plain(digits(s)).split(/[^\p{L}\p{M}\d]+/u).filter(Boolean);
 
 /** They say the money has gone. */
-const PAID = /^(dalwa(?:ya|yi|ye)|bharwa(?:ya|yi|ye)|mang(?:wa)?ay[aei]|डलवाय[ाी]|भरवाय[ाी]|मँगवाय[ाी]|मंगवाय[ाी]|मँगाय[ाी]|मंगाय[ाी]|paid|spent|sent|transferred|bhej[aei]|bheji|bhejdiye|bhar[aei]|bharl[aei]|भेजे|भेजा|भेजी|भरा|भरल[ाेी]|पाठवल[ाेी]|bought|ordered|gave|took|cost|di[ya]+|diye|lag[aei]|kharid[aei]|liya|khay[aei]|kiy[ae]|hu[ae]|gaye|dil[aei]|lagl[aei]|ghetl[aei]|kel[aei]|zhale|jhale|zale|bharle|दिए|दिये|दिया|लगे|लगा|लगी|खरीद[ाेी]|लिया|खाया|खाई|किया|किए|किये|हुआ|हुए|गए|गये|दिल[ाेी]|दिलं|लागल[ाेी]|घेतल[ाेी]|घेतलं|केल[ाेी]|झाल[ाेी]|भरले)$/;
+const PAID = /^(dalwa(?:ya|yi|ye)|bharwa(?:ya|yi|ye)|mang(?:wa)?ay[aei]|डलवाय[ाी]|भरवाय[ाी]|मँगवाय[ाी]|मंगवाय[ाी]|मँगाय[ाी]|मंगाय[ाी]|paid|spent|sent|transferred|lent|loaned|dal[aei]|dalwaya|डाल[ाेी]|bhej[aei]|bheji|bhejdiye|bhar[aei]|bharl[aei]|भेजे|भेजा|भेजी|भरा|भरल[ाेी]|पाठवल[ाेी]|bought|ordered|gave|took|cost|di[ya]+|diye|lag[aei]|kharid[aei]|liya|khay[aei]|kiy[ae]|hu[ae]|gaye|dil[aei]|lagl[aei]|ghetl[aei]|kel[aei]|zhale|jhale|zale|bharle|दिए|दिये|दिया|लगे|लगा|लगी|खरीद[ाेी]|लिया|खाया|खाई|किया|किए|किये|हुआ|हुए|गए|गये|दिल[ाेी]|दिलं|लागल[ाेी]|घेतल[ाेी]|घेतलं|केल[ाेी]|झाल[ाेी]|भरले)$/;
 /** A question, a "no", money that came in, or a whole week of spending. None of these is one payment. */
 const NOT_ONE = /^(can|could|should|shall|will|would|if|how|what|when|where|why|which|is|are|does|did|afford|okay|left|kya|kitn[aei]|kab|kahan|kaise|kyu|kyun|kyon|chahiye|sakt[aei]|chal(eg|ti|ta)\w*|hoga|kiti|क्या|कितन[ाेी]|किती|कब|कहां|कैसे|क्यों|चाहिए|सकत[ाेी]|चलेग[ाी]|चालेल|होगा|received|refund|salary|income|mujhe|mujhko|mila|mile|मुझे|मला|मिला|मिले|मिळाले|week|month|hafte|hafta|mahine|हफ्ते|हफ्ता|महीने|महिन्यात|आठवड्यात)$/;
 const FROM_SOMEONE = /\b(gave|paid|sent) me\b/;
@@ -25,22 +25,30 @@ const APART = /^(rent|emi|kiraya|loan|किराया|भाडं|ईएम�
 const ASIDE = /^(plan|planning|reserve|aside|keep|rakh\w*|alag|रख.*|अलग|ठेव.*|वेगळ.*|प्लान|बुक)$/;
 const NO = /^(don|dont|not|never|mat|nahi|nahin|nako|naka|मत|नहीं|नही|नाही|नको|नकोस|नका)$/;
 const YESTERDAY = /^(yesterday|kaal|काल|कालच.*)$/;
+const SMALL = 200;
 const hasPaid = (ws: string[]) => ws.some((w) => PAID.test(w));
 
 /** "I almost paid 850 but put them back", "पिज़्ज़ा नहीं मँगाया": nothing was bought, so nothing is written down as spent. */
 const LEFT_IT = /\b(?:almost|nearly) (?:paid|bought|ordered|got|spent|took|booked)\b|\b(?:was|were) (?:about|going) to (?:pay|buy|order|get|spend|book)\b|\bput (?:it|them|that|those|these) (?:back|down)\b|\b(?:didn['’]?t|did not|never) (?:buy|order|get|take|book)\b|\bwalked away\b|\b(?:i |we )?(?:just )?skipped\b|\b(?:count|log|add|note) (?:it|that|this) as (?:a )?skip\w*|\b(?:wap[ae]s|vapas) rakh\w*|\bchh?od (?:diy[aei]|di)\b|\b(?:nahi\w*|nahin) (?:kharid[aei]|liy[aei]|li|mangay[aei]|mangwaya|order kiya)\b|\bparat thev\w*|वापस रख|(?:छोड़|छोड़) दि|नहीं (?:खरीद|ख़रीद|लिय|लिए|ली(?![\p{L}\p{M}])|मँगाय|मंगाय|मँगवाय|मंगवाय)|परत ठेव|सोडून दिल|(?:घेतल|मागवल)[ाेी]?(?:ं)? ?ना(?:ही|हीत)/iu;
 export const leftIt = (text: string) => LEFT_IT.test(text);
 
+/** Money that came from somebody and has to go back. It is neither spent nor earned. */
+const BORROWED = /\bborrow(?:ed|ing)?\b|\budhaa?r\b(?!.*\b(?:diy[aei]|chuka\w*|lauta\w*|wapas)\b)|\b(?:lent|loaned) me\b|उधार(?!.*(?:दिय|दिए|चुका|लौटा|वापस))|उसने (?:घेतल|पैसे)/iu;
+export const borrowed = (text: string) => BORROWED.test(text);
+
 /** They told us about money that has left: "auto ke 60 diye", "chai 20". Nothing when it is a question, a plan or a wish. */
 export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Extract<AskRoute, { kind: 'log' }> | undefined {
   const ws = wordsOf(text);
   const paid = hasPaid(ws);
-  if (leftIt(text) || text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
+  if (leftIt(text) || borrowed(text) || text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
   // "Rahul ne 500 diye" is money that came in. "Main ne" is them.
   if (ws.some((w, i) => /^(ne|ने)$/.test(w) && !/^(main?|hu?m|मैं|हम)$/.test(ws[i - 1] ?? ''))) return undefined;
 
   // "Kal" is both yesterday and tomorrow, and only the verb says which.
-  const yesterday = ws.some((w) => YESTERDAY.test(w)) || ws.join(' ').includes('last night') || (paid && ws.some((w) => /^(kal|कल)$/.test(w)));
+  // "Auto 60 kal", a few rupees and no verb, is how a small spend is noted down.
+  const kal = ws.some((w) => /^(kal|कल)$/.test(w));
+  const noted = kal && !paid && ws.length <= 4 && (readAmount(ws.filter((w) => !/^(kal|कल)$/.test(w)).join(' ')) ?? SMALL) < SMALL && !!guessCategory(text, cats);
+  const yesterday = ws.some((w) => YESTERDAY.test(w)) || ws.join(' ').includes('last night') || (paid && kal) || noted;
   const { on, rest } = dayIn(yesterday ? ws.filter((w) => !YESTERDAY.test(w) && !/^(kal|कल)$/.test(w)).join(' ') : text, now);
   if (on && dayKey(on) !== dayKey(now)) return undefined;
   const amount = readAmount(rest);

@@ -4,7 +4,7 @@ import type { Lang } from '../core/types.ts';
  * Money words people ask about most, explained without the AI. No rate is given, because rates change, and nothing here is a
  * tip to buy something.
  */
-export type Word = 'sip_or_fd' | 'sip' | 'fd' | 'fund' | 'cushion' | 'score' | 'emi' | 'inflation' | 'minimum' | 'term';
+export type Word = 'sip_or_fd' | 'sip' | 'fd' | 'fund' | 'cushion' | 'score' | 'emi' | 'inflation' | 'minimum' | 'term' | 'card_or_upi';
 const en: Record<Word, string> = {
   sip_or_fd: '**By when you need it.** Money for the next three years is safer in a fixed deposit, because its value can’t fall. A SIP in a mutual fund is for later than that: it can grow more, and it can also be down on the day you need it. A trip is a deposit. A home in ten years can be a SIP.',
   sip: '**A SIP is a fixed amount that goes into a mutual fund every month.** It leaves your bank by itself, so saving comes before spending. You buy more when prices are low and less when they are high. It can fall, so it is for money you won’t need for some years. You can stop it whenever you like.',
@@ -16,6 +16,7 @@ const en: Record<Word, string> = {
   inflation: '**Inflation is prices going up, so the same ₹100 buys a little less each year.** That is why money for far-off things has to grow, and why cash at home slowly shrinks.',
   minimum: '**The minimum due only keeps your card from being late.** Interest runs on all the rest, and on everything new you buy, from the day you buy it. Paying the full bill by its date costs no interest at all.',
   term: '**Term insurance pays your family a fixed amount if you die within the term.** There is nothing back if you don’t, which is why it costs little for a large cover. It matters when someone depends on your pay.',
+  card_or_upi: '**UPI for everyday things, a card for what earns something back.** UPI takes the money at once, so you never owe anything. A card gives points or cashback and pays later, and that is only worth it when you pay the full bill on time: the interest is far more than any reward.',
 };
 const hi: Record<Word, string> = {
   sip_or_fd: '**यह इस पर है कि पैसे कब चाहिए।** अगले तीन साल में लगने वाले पैसे फिक्स्ड डिपॉज़िट में सुरक्षित रहते हैं, क्योंकि उनकी रकम घटती नहीं। म्यूचुअल फंड की SIP उससे आगे के लिए है: वह ज़्यादा बढ़ सकती है, और ज़रूरत के दिन नीचे भी हो सकती है। घूमने के पैसे FD में, दस साल बाद के घर के पैसे SIP में।',
@@ -28,6 +29,7 @@ const hi: Record<Word, string> = {
   inflation: '**महंगाई यानी दाम बढ़ना, इसलिए वही ₹100 हर साल थोड़ा कम खरीदते हैं।** इसीलिए दूर की चीज़ों के पैसे बढ़ने चाहिए, और घर में रखा कैश धीरे-धीरे छोटा होता जाता है।',
   minimum: '**मिनिमम ड्यू भरने से बस कार्ड लेट नहीं होता।** बाकी रकम पर, और नई खरीद पर भी, पहले दिन से ब्याज लगता है। पूरा बिल तारीख तक भर दें तो कोई ब्याज नहीं लगता।',
   term: '**टर्म इंश्योरेंस तय समय के अंदर मृत्यु होने पर परिवार को एक तय रकम देता है।** कुछ न हो तो पैसे वापस नहीं मिलते, इसीलिए बड़ा कवर भी कम में मिल जाता है। जब कोई आपकी कमाई पर निर्भर हो, तब यह ज़रूरी है।',
+  card_or_upi: '**रोज़ की चीज़ों के लिए UPI, और जहाँ कुछ वापस मिले वहाँ कार्ड।** UPI में पैसे उसी समय कटते हैं, इसलिए कभी उधार नहीं रहता। कार्ड पॉइंट या कैशबैक देता है और पैसे बाद में लेता है। यह तभी फ़ायदे का है जब पूरा बिल समय पर भरें: ब्याज किसी भी इनाम से बहुत ज़्यादा होता है।',
 };
 const mr: Record<Word, string> = {
   sip_or_fd: '**पैसे कधी लागणार आहेत, त्यावर ते ठरतं.** पुढच्या तीन वर्षांत लागणारे पैसे फिक्स्ड डिपॉझिटमध्ये सुरक्षित राहतात, कारण त्यांची रक्कम कमी होत नाही. म्युच्युअल फंडातली SIP त्यापुढच्या काळासाठी आहे: ती जास्त वाढू शकते, आणि गरजेच्या दिवशी खालीही असू शकते. ट्रिपचे पैसे FD मध्ये, दहा वर्षांनंतरच्या घराचे पैसे SIP मध्ये.',
@@ -40,5 +42,6 @@ const mr: Record<Word, string> = {
   inflation: '**महागाई म्हणजे भाव वाढणं, त्यामुळे तेच ₹100 दरवर्षी थोडं कमी विकत घेतात.** म्हणूनच दूरच्या गोष्टींसाठीचे पैसे वाढायला हवेत, आणि घरात ठेवलेली रोकड हळूहळू लहान होते.',
   minimum: '**मिनिमम ड्यू भरल्याने फक्त कार्ड उशिरा ठरत नाही.** उरलेल्या रकमेवर, आणि नवीन खरेदीवरही, पहिल्या दिवसापासून व्याज लागतं. पूर्ण बिल तारखेपर्यंत भरलं तर व्याज लागत नाही.',
   term: '**टर्म इन्शुरन्स ठरलेल्या काळात मृत्यू झाल्यास कुटुंबाला ठरलेली रक्कम देतो.** काही झालं नाही तर पैसे परत मिळत नाहीत, म्हणूनच मोठं कव्हर कमी पैशांत मिळतं. तुमच्या पगारावर कोणी अवलंबून असेल तेव्हा ते महत्त्वाचं आहे.',
+  card_or_upi: '**रोजच्या गोष्टींसाठी UPI, आणि जिथे काही परत मिळतं तिथे कार्ड.** UPI मध्ये पैसे लगेच जातात, त्यामुळे उधारी राहत नाही. कार्ड पॉइंट्स किंवा कॅशबॅक देतं आणि पैसे नंतर घेतं. पूर्ण बिल वेळेवर भरलं तरच ते फायद्याचं: व्याज कोणत्याही बक्षिसापेक्षा खूप जास्त असतं.',
 };
 export const meaningCopy: Record<Lang, Record<Word, string>> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

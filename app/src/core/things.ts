@@ -5,13 +5,17 @@ import type { Spend } from './types.ts';
 import { spelled } from './when.ts';
 
 /** What somebody calls a thing, and how it shows up among their payments: by the kind of place, or by words in the name or the item. */
-type Thing = { said: RegExp; kinds?: Kind[]; words?: string[]; not?: RegExp };
+type Thing = { said: RegExp; kinds?: Kind[]; words?: string[]; not?: RegExp; /** Of those places, only the ones with this in the name. */ only?: RegExp };
+const PHONE = /\bact\b|fib(?:er|re)|broadband|airtel|\bjio\b|\bvi\b|vodafone|bsnl|hathway|excitel|tata play|wi-?fi|internet|recharge|dth|postpaid|prepaid|mobile|रिचार्ज|वाईफाई|वायफाय/;
+const POWER = /electric|power|vidyut|bijli|bescom|bses|msed|mahavitaran|mahadiscom|torrent|cesc|tneb|tangedco|kseb|pspcl|uppcl|discom|बिजली|वीज/;
 const THINGS: Thing[] = [
   { said: /^(petrol|diesel|fuel|cng|पेट्रोल.*|डीजल.*|डिझेल.*)$/, kinds: ['fuel'] },
   { said: /^(dentists?|doctors?|dr|hospitals?|clinics?|medicines?|medical|pharmacy|chemist|dawai?|dava|daw[ae]kh?ana|health|डॉक्टर.*|दवा.*|औषध.*|अस्पताल.*|हॉस्पिटल.*|डेंटिस्ट.*|मेडिकल.*|आरोग्य.*|सेहत.*)$/, kinds: ['health'], not: /gym|fitness|yoga|जिम/ },
   { said: /^(movies?|films?|cinema|picture|pictures|fun|concerts?|मूवी.*|फिल्म.*|सिनेमा.*|पिक्चर.*|चित्रपट.*)$/, kinds: ['fun'] },
   { said: /^(cabs?|taxis?|rides?|कैब.*|कॅब.*|टैक्सी.*|टॅक्सी.*)$/, kinds: ['cab'] },
-  { said: /^(electricity|bijli|light|internet|wifi|broadband|recharge|bills?|बिजली.*|वीज.*|लाईट.*|बिल.*|रिचार्ज.*|वायफाय.*)$/, kinds: ['bills'] },
+  { said: /^(electricity|bijli|light|बिजली.*|वीज.*|लाईट.*|लाइट.*)$/, kinds: ['bills'], only: POWER },
+  { said: /^(internet|wifi|broadband|recharge|रिचार्ज.*|वायफाय.*|वाईफाई.*)$/, kinds: ['bills'], only: PHONE },
+  { said: /^(bills?|बिल.*)$/, kinds: ['bills'] },
   { said: /^(insurance|bima|बीमा.*|बीमे.*|विमा(?!न).*|विम्य.*|इंश्योरेंस.*|इन्शुरन्स.*)$/, kinds: ['insurance'] },
   { said: /^(emis?|loans?|kist|hafta|hapta|ईएमआई.*|ईएमआय.*|इएमआय.*|लोन.*|कर्ज.*|किस्त.*|क़िस्त.*|हप्त.*)$/, kinds: ['loan'] },
   { said: /^(invest(?:ed|ing|ments?)?|nivesh|guntavanuk|निवेश.*|गुंतव.*|इन्वेस्ट.*|इंवेस्ट.*|इन्व्हेस्ट.*)$/, kinds: ['invest'] },
@@ -70,7 +74,7 @@ export function matching(name: string, spends: Spend[]): Spend[] {
     const text = plain(spelled(`${s.merchant} ${at?.name ?? ''} ${s.item ?? ''}`));
     return words.every((w) => {
       const thing = thingFor(w);
-      return (at && thing?.kinds?.includes(at.kind) && !thing.not?.test(text)) || (thing?.words ?? [w]).some((x) => starts(text, plain(spelled(x))));
+      return (at && thing?.kinds?.includes(at.kind) && !thing.not?.test(text) && (!thing.only || thing.only.test(text))) || (thing?.words ?? [w]).some((x) => starts(text, plain(spelled(x))));
     });
   });
 }

@@ -3,7 +3,7 @@ import { readAnything } from '../../core/aboutTell.ts';
 import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
 import { noteIn } from '../../core/notes.ts';
-import { askedLang, replyLang, romanIn } from '../../core/replyLang.ts';
+import { askedLang, replyLang, typedIn } from '../../core/replyLang.ts';
 import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits, spelled } from '../../core/when.ts';
@@ -25,7 +25,8 @@ import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
 import { keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
-import { aboutIt, amendIn, askedBefore, earlierIn, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
+import { boughtIt, droppedIt, newPrice, nextMonthInstead, onEmi, samePlan } from './deciding.ts';
+import { aboutIt, againstThat, amendIn, askedBefore, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
@@ -119,9 +120,7 @@ class Round {
     // "Only in English, please" holds until they ask for another.
     ctx.talk.lang = askedLang(heard) ?? ctx.talk.lang;
     const lang = ctx.talk.lang ?? (heard ? replyLang(heard, ctx.lang) : ctx.lang);
-    // "Aur Zomato?" is too short to tell, so it goes on as the question before it.
-    const goesOn = heard.trim().split(/\s+/).length <= 4 && !/\b(?:the|is|what|how|and|my|for|to|was|show|which)\b/i.test(heard) ? romanIn(ctx.talk.turns.at(-1)?.heard ?? '') : undefined;
-    const typed = lang === 'en-IN' && !ctx.talk.lang && heard && !/[\u0900-\u097f]/.test(heard) ? romanIn(heard) ?? goesOn : undefined;
+    const typed = lang === 'en-IN' && !ctx.talk.lang && heard ? typedIn(heard, ctx.talk.turns.at(-1)?.heard) : undefined;
     this.typed = !!typed;
     this.lang = typed ?? lang;
   }
@@ -389,7 +388,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
     return { bad: ['Omit private tags unless needed to identify a payment in a current result.'] };
   }
-  const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, acted: acted(r, final) });
+  const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
   return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true) };
 }
@@ -514,6 +513,8 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     r.take({ id, name: 'do', args: { what: 'log' } }, putUnder(under.id, under.budget, r.toolCtx(id)));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
+  const kept = budgetOfIt(words, talk.turns.at(-1), l, lang);
+  if (kept) return finish(r, turnOf(r, { say: kept, cards: [], by: 'phone' }));
   const gone = again ? undefined : removeIn(words, l);
   if (gone) {
     // What the bank said would come back with its next message, so only what they told us can be taken out.
@@ -523,14 +524,16 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     else await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.fromBank, ids: [gone] }] }, ''));
     return finish(r, turnOf(r, { say: told ? '' : agentCopy[lang].done.keepsIt, cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
-  const left = again ? undefined : skipIn(words, l.categories);
+  const left = again ? undefined : skipIn(words, l.categories) ?? droppedIt(words, talk.last);
   if (left) {
     const id = nextId(talk);
     r.take({ id, name: 'do', args: { what: 'log' } }, skipped(left, r.toolCtx(id)));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
-  const single = again ? undefined : paymentIn(words, l.categories, at);
-  const payments = again ? undefined : paymentsIn(words, l.categories, at) ?? (single && [single]);
+  // A new price for what they are deciding about is a question again. Only "bought it" makes it a payment.
+  const deciding = again ? undefined : newPrice(words, talk.last, l.categories) ?? nextMonthInstead(words, talk.last, at) ?? samePlan(words, talk.last);
+  const single = again || deciding ? undefined : boughtIt(words, talk.last) ?? paymentIn(words, l.categories, at);
+  const payments = again || deciding ? undefined : paymentsIn(words, l.categories, at) ?? (single && [single]);
   if (payments) {
     const id = nextId(talk);
     const { made, ids } = logTogether(payments, r.toolCtx(id));
@@ -538,7 +541,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.just, ids }] }, ''));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []).reverse(), by: 'phone' }));
   }
-  const [limit, tell] = [limitIn(words, l.categories) ?? limitAgain(words, talk.turns.at(-1)?.heard ?? '', l.categories), tellMeIn(words, l.categories)];
+  const [limit, tell] = deciding ? [] : [limitIn(words, l.categories) ?? limitAgain(words, talk.turns.at(-1)?.heard ?? '', l.categories), tellMeIn(words, l.categories)];
   if (limit || tell) {
     await r.phone([acts(tell ? { what: 'tell_me', ...tell } : { what: 'limit', ...limit })]);
     return finish(r, ownTurn(r, false));
@@ -551,7 +554,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const previous = talk.turns.at(-1);
   const tap = previous?.from === 'savvy' && previous.next?.[0] === rest && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
   const calendar = weekdayLook(words, l, at, lang);
-  const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
+  const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? againstThat(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   const [screen, complete] = [named(reading.screen, l), reading.sure];
   const supposed = ifLimitIn(words, l.categories);
@@ -560,9 +563,10 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
   /** What the phone reads for sure, whoever answers. */
   const [part, more] = [goalRead(words, aimsAt(words, words, l) || GOAL.test(spelled(words)), talk.last, l, at, lang), keepRead(words, before?.heard ?? '', l, at, lang)];
-  const surely = again ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
-  const plain = surely ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
-  const read = plain ?? phoneReads(screen, words);
+  const year = keptInYear(words, before, lang);
+  const surely = again ?? (year ? [year] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
+  const plain = deciding ? undefined : surely ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
+  const read = plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
@@ -576,12 +580,12 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const of = (reads[0]?.args as { of?: string } | undefined)?.of;
   const shown: Screen = of === 'goal' ? { looks: [{ as: 'route', route: { kind: 'goal' } }] } : of === 'card' ? { looks: [{ as: 'route', route: { kind: 'money', of: 'card' } }] } : screen;
   const alone = async (asked: boolean) => {
-    const means = meaningIn(words, lang);
+    const means = onEmi(words, talk.last, lang) ?? meaningIn(words, lang);
     const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang);
     if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
     if (partial) return finish(r, turnOf(r, { say: agentCopy[lang].repeatList, cards: [], by: 'phone' }, asked));
     let near: Read[] = [];
-    const told = reads.length || asked || /[?？]/.test(words) ? [] : readAnything(words, at, l.categories.find((c) => c.icon === 'groceries')?.id);
+    const told = reads.length || asked || ASKS.test(words) ? [] : readAnything(words, at, l.categories.find((c) => c.icon === 'groceries')?.id);
     if (told.length) { const id = nextId(talk); r.take({ id, name: 'do', args: { what: 'remember' } }, rememberTold(told, { id, lang })); }
     // What they paid goes in first, so that every answer after it already counts it.
     else r.steps.push(await r.phone([...(reads.length ? reads : near = nearest(words, screen, l, at, lang))].sort((a, b) => Number(b.name === 'do') - Number(a.name === 'do'))));

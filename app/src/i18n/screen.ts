@@ -77,6 +77,7 @@ const en = {
   inMonth: (month: string) => `in ${month}`,
   names: (all: string[]) => `on ${all.join(' and ')}`,
   /** Which days, in the form that goes before a part of the day. */
+  inDays: (n: number) => (n === 1 ? 'in 1 day' : `in ${n} days`),
   onDays: { weekdays: 'on weekdays', weekends: 'on weekends' } as Record<'weekdays' | 'weekends', string>,
   onlyAt: (when: string) => `only ${when}`,
   untimed: (n: number) => (n === 1 ? 'One payment came without a time, so it isn’t in this.' : `${n} payments came without a time, so they aren’t in this.`),
@@ -106,7 +107,7 @@ const en = {
   often: ({ more, count, before }: Reason, say: (n: number) => string = String) => {
     const t = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${say(n)} times`);
     if (!before) return `${t(count)}, and not at all before`;
-    if (!count) return `not at all, and ${t(before)} before`;
+    if (!count) return `nothing there this time, ${t(before)} before`;
     return count === before ? `${t(count)} both times, but each one came to ${more ? 'more' : 'less'}` : `${t(count)}, it was ${before === 1 ? 'once' : say(before)}`;
   },
   spread: 'No one place explains it. It is many small changes.',
@@ -181,6 +182,7 @@ const hi: Copy = {
   onWeekday: (day) => `${day} को`,
   inMonth: (month) => `${month} में`,
   names: (all) => `${all.join(' और ')} पर`,
+  inDays: (n) => `${n} दिनों में`,
   onDays: { weekdays: 'कामकाजी दिनों में', weekends: 'वीकेंड पर' },
   onlyAt: (when) => `सिर्फ़ ${when}`,
   untimed: (n) => `${n} पेमेंट का समय नहीं पता, इसलिए ${n === 1 ? 'वह' : 'वे'} इसमें ${n === 1 ? 'नहीं है' : 'नहीं हैं'}।`,
@@ -277,6 +279,7 @@ const mr: Copy = {
   onWeekday: (day) => `${day}ी`,
   inMonth: (month) => joined(month, 'मध्ये'),
   names: (all) => joined(all.join(' आणि '), 'वर'),
+  inDays: (n) => `${n} दिवसांत`,
   onDays: { weekdays: 'कामाच्या दिवसांत', weekends: 'वीकेंडला' },
   onlyAt: (when) => `फक्त ${when}`,
   untimed: (n) => (n === 1 ? '1 पेमेंटची वेळ माहीत नाही, त्यामुळे ते यात नाही.' : `${n} पेमेंट्सची वेळ माहीत नाही, त्यामुळे ती यात नाहीत.`),
@@ -397,8 +400,9 @@ function sliceWords(of: Money, l: Pick<Ledger, 'categories'>, lang: Lang) {
 }
 
 type Versus = Extract<Drawn, { as: 'versus' }>;
+const daysSoFar = (which: 'weekdays' | 'weekends', now: Date) => Array.from({ length: now.getDate() }, (_, i) => new Date(now.getFullYear(), now.getMonth(), i + 1).getDay()).filter((d) => (d === 0 || d === 6) === (which === 'weekends')).length;
 /** Two slices the person named, such as Swiggy and Zomato, or December and October. */
-function sideBySide(d: Versus, l: Ledger, lang: Lang): Words {
+function sideBySide(d: Versus, l: Ledger, now: Date, lang: Lang): Words {
   const say = copy[lang];
   const [a, b] = d.slices.map((x) => sliceWords(x.of, l, lang));
   const fields = ['on', 'at', 'when', 'without', 'above'] as const;
@@ -410,7 +414,8 @@ function sideBySide(d: Versus, l: Ledger, lang: Lang): Words {
   const both = [on ? say.spent(on, when).trim() : when, !differ.includes('at') && a.at && say.onlyAt(a.at), ...(['without', 'above'] as const).map((k) => !differ.includes(k) && a[k])].filter(Boolean);
   const [x, y] = d.slices.map((s) => sizeOf(s, d.show));
   const text = [x === y ? say.alike(one, two) : say.apart(one, two, x > y, d.show === 'times'), ...both].join(', ');
-  const each = (name: string, s: Slice) => `${capital(name)}: ${rupees(s.amount)}, ${whereCopy[lang].times('local', s.count)}${say.end}`;
+  // Two days of a week against five say little without how many days each had.
+  const each = (name: string, s: Slice) => `${capital(name)}: ${rupees(s.amount)}, ${whereCopy[lang].times('local', s.count)}${s.of.days && s.of.period === 'this_month' ? `, ${say.inDays(daysSoFar(s.of.days, now))}` : ''}${say.end}`;
   const by = d.show === 'times' ? say.say.count(times(Math.abs(x - y), lang), Math.abs(x - y) === 1) : spokenRupees(Math.abs(x - y), lang);
   // A shop's name and an exact number are never said aloud.
   const quiet = d.slices.some((s) => s.of.names || s.of.without) || /\d/.test(text);
@@ -472,7 +477,7 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
     }
     const [mine, theirs] = d.slices;
     if (!mine.count && !theirs.count) return nothing;
-    if (d.than !== 'last_month') return sideBySide(d, l, lang);
+    if (d.than !== 'last_month') return sideBySide(d, l, now, lang);
     const back = monthsBack(of, now) ?? 0;
     const month = new Date(now.getFullYear(), now.getMonth() - back - 1, 1);
     const lastDay = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();

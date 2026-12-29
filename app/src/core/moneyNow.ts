@@ -55,8 +55,9 @@ export function comesFirst(amount: number, l: { told?: Told[]; spends: Spend[]; 
   const coming = comingIn(running(l.spends, now, l.choices), now);
   const short = (owed: number) => a.inBank! - owed < amount;
   if (!short(a.onCards + coming)) return undefined;
-  if (a.next && short(a.next.left)) return { what: 'bill', amount: a.next.left, has, due: a.next.due };
+  // Without enough even before the bill, the bill isn't the reason.
   if (short(0)) return { what: 'bank', amount, has };
+  if (a.next && short(a.next.left)) return { what: 'bill', amount: a.next.left, has, due: a.next.due };
   if (short(a.onCards)) return { what: 'card', amount: a.onCards, has };
   return coming ? { what: 'coming', amount: coming, has } : undefined;
 }

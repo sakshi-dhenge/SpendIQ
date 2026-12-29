@@ -22,6 +22,9 @@ import type { Turn } from './types.ts';
 const USED = /\b(?:which|what|kaun ?s[aei]|kis) (?:card|account|bank)\b(?!.*\b(?:should|best|better)\b)(?=.*\b(?:did|used|paid|was|tha|thi|the|kiy[ae]|diy[ae]|diye|bhar[ae])\b)|\bhow did i pay\b|(?:किस|कौन ?से) (?:कार्ड|अकाउंट|खाते|बैंक)(?=.*(?:दिय|दिए|किय|था|थे|भर))|कोणत्या (?:कार्ड|खात्या|बँके)\S*(?=.*(?:दिल|केल|भरल|होत))/i;
 const HOW_MUCH_WAS_IT = /^\s*(?:and |aur |और |आणि )?(?:how much was (?:it|that)|what did (?:it|that) cost|kitne k[aie] th[aei](?: w\w+)?|w\w+ kitne k[aie] th[aei]|(?:वो |वह )?कितने (?:का|की|के) (?:था|थी|थे)(?: (?:वो|वह))?|(?:ते |तो )?किती(?:चा|ची|चं|ला) होत\S*)\s*[?？।.]*\s*$/i;
 
+/** "And the second biggest?" */
+const SECOND = /\b(?:second|2nd|next|doosr[aei]|dusr[aei])\b|दूसर|दुसर/i;
+const THIRD = /\b(?:third|3rd|teesr[aei]|tisr[aei])\b|तीसर|तिसर/i;
 const lookedAt = (last: Screen | undefined) => last?.looks.flatMap((x) => ('of' in x && x.of ? [x.of] : []))[0];
 const narrow = (of: Money | undefined) => !!of && !!(of.names || of.budget || of.span || of.period !== 'this_month');
 /** Every payment the last picture was about, the largest first. */
@@ -50,7 +53,23 @@ function paidWith(rows: Entry[], lang: Lang): AskAnswer {
   return { ...plain, headline, text: rows.length <= 3 ? rows.map((e) => copy.row(e.name, paidOf(e.s), dayOf(e, lang))).join(' ') : '' };
 }
 
+/** "What was that 480 payment?" An amount on one of their payments says which one they mean. */
+const ASKS_WHICH = /\b(?:what|which|who|whom|where|kya|kis\w*|kaun\w*|kaha\w*|kon\w*|kuth\w*)\b|क्या|किस|कौन|कहाँ|कहां|कोण|कुठ|काय/i;
+const A_PAYMENT = /\b(?:payments?|transactions?|charges?|debit\w*|spent|spend|paid|went|was|tha|thi|the|gay[ae]|gaye|gel[ae]|kat[ae]|diy[ae]|diye)\b|पेमेंट|(?:था|थी|थे|गया|गए|कटा|कटे|दिया|दिए|गेले|कापले)(?![\p{L}\p{M}])/iu;
+const NOT_ONE = /\b(?:can|could|should|will|would|if|left|under|below|above|over|more|less|budget|limit|sak\w*|bach\w*|goal|what if|split|each)\b|सक|बच|बजट|बजेट|अगर|जर|ऊपर|वर /i;
+function ofAmount(heard: string, l: World, now: Date): Entry[] | undefined {
+  const [amount, more] = saidPrices(heard);
+  if (!amount || more || !ASKS_WHICH.test(heard) || !A_PAYMENT.test(heard) || NOT_ONE.test(heard)) return undefined;
+  const from = +new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  const rows = bookOf(l.spends).rows.filter((e) => e.paid && e.ts >= from && e.ts <= +now && Math.round(paidOf(e.s)) === amount).sort((a, b) => b.ts - a.ts);
+  return rows.length ? rows : undefined;
+}
+
+const OF_PLACES = /\b(?:stores?|shops?|apps?|places?|budgets?|category|categories|dukaan|jagah)\b|दुकान|जगह|ठिकाण/i;
 export function thatOne(heard: string, last: Screen | undefined, before: Turn | undefined, l: World, lang: Lang, now: Date): Read[] | undefined {
+  const same = ofAmount(heard, l, now);
+  if (same?.length === 1) return [one(same[0], heard, askedCopy[lang].thisOne(same[0].name, paidOf(same[0].s), dayOf(same[0], lang)))];
+  if (same) return phoneReads({ looks: [{ as: 'picked', title: rupees(paidOf(same[0].s)), ids: same.slice(0, 6).map((e) => e.s.id) }] }, heard);
   const words = heard.trim().split(/\s+/).length;
   if (words > 12 || saidPrices(heard).length) return undefined;
   const { byId, rows } = bookOf(l.spends);
@@ -63,6 +82,8 @@ export function thatOne(heard: string, last: Screen | undefined, before: Turn | 
   }
   if (brand || guessCategory(heard, l.categories)) return undefined;
   if (picked.length === 1 && HOW_MUCH_WAS_IT.test(heard)) { const e = byId.get(picked[0]); return e && [one(e, heard, askedCopy[lang].thisOne(e.name, paidOf(e.s), dayOf(e, lang)))]; }
+  const nth = BIGGEST.test(heard) ? (SECOND.test(heard) ? 1 : THIRD.test(heard) ? 2 : 0) : 0;
+  if (nth && !OF_PLACES.test(heard)) { const row = rowsOf(of ?? { period: 'this_month' }, l, now)[nth]; return row && [one(row, heard, askedCopy[lang].thisOne(row.name, paidOf(row.s), dayOf(row, lang)))]; }
   if (!of || !narrow(of) || words > 9) return undefined;
   if (BIGGEST.test(heard) && !/\b(?:month|mahin\w*|overall|ever|stores?|shops?|apps?|places?|budgets?|dukaan|jagah)\b|महीन|महिन|दुकान|जगह|ठिकाण/i.test(heard)) { const [top] = rowsOf(of, l, now); return top && [one(top, heard, askedCopy[lang].topOne(top.name, paidOf(top.s), dayOf(top, lang)))]; }
   if (asksLast(heard) && of.names?.length) { const top = rowsOf(of, l, now).sort((a, b) => b.ts - a.ts)[0]; return top && [one(top, heard, agentCopy[lang].lastOne(top.name, paidOf(top.s), dayOf(top, lang)))]; }

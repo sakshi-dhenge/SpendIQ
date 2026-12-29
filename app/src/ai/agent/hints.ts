@@ -4,7 +4,8 @@ import { hasGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import type { Look, Money, Screen } from '../../core/screen.ts';
 import { asksSplit, groupIn } from '../../core/sum.ts';
-import { dayIn, digits, spelled } from '../../core/when.ts';
+import { isThing, matching } from '../../core/things.ts';
+import { dayIn, digits, pastIn, spelled, wordsOf } from '../../core/when.ts';
 import { setsAside } from '../../services/paid.ts';
 import { asksLast, lastOf } from './followUps.ts';
 import { ASKS, isLimit, PASSES } from './payments.ts';
@@ -22,7 +23,7 @@ import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { STILL } from './facts.ts';
 import { factRead, reads, skippedAnswer } from './plainFacts.ts';
-import { whatIfIn } from './whatIf.ts';
+import { savesOn, whatIfIn } from './whatIf.ts';
 
 /**
  * What the answer will probably rest on, looked up before the model is asked, so that most questions need it once. A hint only
@@ -35,7 +36,9 @@ const NEXT = /\bplan\b|\bmonth ?end\b|\bend of (?:the |every )?month\b|\bmahin\w
 /** They want the month laid out, and not only something to save on. */
 const PLAN = /\bplan\b|\bmonth ?end\b|\bend of (?:the |every )?month\b|\bmahin\w* ke (?:aa?khir|end)\b|महीने के (?:आखिर|आख़िर|अंत|अन्त)|महिन्याच्या (?:शेवट|अखेर)|\balways\b|\bbroke\b|\bbudget\b|प्लान|प्लॅन|नियोजन|पुर[ेत]ल|पुरतील|चलेग/i;
 /** A month laid out with its limits, which the app draws. */
-export const asksPlan = (heard: string) => NEXT.test(heard) && /\bplan\b|\bbudgets?\b|प्लान|प्लॅन|नियोजन|बजट|बजेट/i.test(heard);
+/** "How much will I spend next month?" */
+const AHEAD = /(?:\bnext month\b|\bagl[ae] mahin\w*|\bpudh\w+ mahin\w*|अगले महीन|पुढ(?:च्या|ील) महिन).*(?:\b(?:will|going to|expect|hoga|honge|hogi|hoil|lagenge|lagtil)\b|होगा|होंगे|होईल|लगेंगे|लागतील)|\b(?:will|going to)\b.*\bnext month\b/i;
+export const asksPlan = (heard: string) => AHEAD.test(heard) || (NEXT.test(heard) && /\bplan\b|\bbudgets?\b|प्लान|प्लॅन|नियोजन|बजट|बजेट/i.test(heard));
 const REPEATS = /\bsubscri\w*|\bcancel\b|\bauto ?pay\b|\bmandates?\b|\bevery month\b|सब्सक्रि|सबस्क्रि|\bband kar|बंद कर/i;
 const BILLS = /\bbills?\b|\bdue\b|\bemis?\b|\bloans?\b|\bkist\b|ईएमआई|ईएमआय|किस्त|हप्त|लोन|कर्ज|बिल/i;
 const CARD = /\bcard\b|\bminimum\b|\bcredit\b|कार्ड/i;
@@ -106,13 +109,15 @@ export function together(heard: string, before: Look[]): Read | undefined {
 }
 const spending = (x: Look) => x.as === 'total' || x.as === 'split' || x.as === 'versus' || x.as === 'list' || x.as === 'months';
 
+const COMPANY = /\bwith\b|\bfriends?\b|\bothers?\b|\b(?:room|flat|team|class)mates?\b|\bcolleagues?\b|\bcousins?\b|\bdosto?\w*|\bmitr\w*|\bsaa?th\b|\bsobat\b|दोस्त|मित्र|मैत्रिण|साथ|सोबत|बरोबर/i;
 /** Three friends and me are four, and "between four" is four. */
 function peopleIn(heard: string): number | undefined {
   const all = groupIn(heard);
   if (all) return all;
   const t = tokens(spelled(heard));
   const n = t.map((w) => (/^\d{1,2}$/.test(w) ? Number(w) : numberWord(w))).find((x) => x !== undefined && x > 1 && x <= 12);
-  return n && (/\b(?:between|among|ways)\b|\bof us\b|\blogo?n\b|लोग|जण|हम |आम्ही |(?:दोस्तों|मित्रों) (?:में|के बीच)|मित्रांम|मैत्रिणींम|\bdosto?n? (?:me|mein)\b/i.test(heard) ? n : n + 1);
+  // "Split 6" is six in all. Only company makes it one more: "with 3 friends".
+  return n && (!COMPANY.test(heard) || /\b(?:between|among|ways)\b|\bof us\b|\blogo?n\b|लोग|जण|हम |आम्ही |(?:दोस्तों|मित्रों) (?:में|के बीच)|मित्रांम|मैत्रिणींम|\bdosto?n? (?:me|mein)\b/i.test(heard) ? n : n + 1);
 }
 const MANY = /\b(?:all|total|every|rides|orders|trips|month|week|spends?|spending|payments|saar[aei]|mahin\w*)\b|सार[ाेी]|सभी|सगळ|सर्व|महीन|महिन|हफ़?्त|आठवड/i;
 /** What is on the screen now, so all of it. */
@@ -155,12 +160,18 @@ const LANDS = /\b(?:land|end up|forecast|predict\w*|on pace)\b|\bby (?:the )?(?:
 /** What a word or its meaning is, or which kind of investment is better: nothing of theirs answers it. */
 export const MEANING = /\b(?:what (?:is|are|does)|explain|meaning|matlab|kya (?:hai|hota|hoti))\b.*\b(?:sip|fd|rd|ppf|epf|nps|emi|etf|gst|mutual funds?|index funds?|inflation|credit score|cibil|compound\w*|interest|insurance|repo)\b|\b(?:sip|fd|rd|ppf|nps|emi|cibil|mutual funds?)\b.*\b(?:matlab|kya (?:hai|hota|hoti)|mhanje|better|or|vs)\b|(?:मतलब|म्हणजे|क्या (?:है|होता|होती))/i;
 /** "What if I order half as much?" is a sum of the phone's, whatever else the words could be read as. */
-function whatIfRead(heard: string, l: World, lang: Lang): Read[] | undefined {
-  const change = whatIfIn(heard, l);
+function whatIfRead(heard: string, l: World, lang: Lang, last = ''): Read[] | undefined {
+  const change = whatIfIn(heard, l) ?? savesOn(heard, last, l);
   if (!change) return undefined;
+  // There is nothing to leave out of what was never paid, and saying so is the answer.
+  if (change.names?.length && !change.names.some((n) => n === 'cabs' || matching(n, l.spends).length)) return phoneReads({ looks: [{ as: 'total', of: { period: 'this_month', names: change.names } }] }, heard);
   const args = { what: 'what_if' as const, ...change, title: whatIfCopy[lang].title, unit: 'rupees' as const };
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
 }
+/** "Did I pay the electricity bill?" is answered by the payment itself, or by there being none. */
+const PAID_IT = /\b(?:did|have) (?:i|we) (?:already )?(?:pay|paid|cleared?)\b|\b(?:bhar[aei]|bhar (?:di|diy[ae]|chuk\w*)|de (?:di|diy[ae])|bharl[aei]|bharla)\b.*\b(?:kya|ka)\s*[?？]?\s*$|(?:भर[ाीे]?|दे|भरल[ंाी]?)(?: (?:दिय|दी|चुक)\S*)? ?(?:है |हैं |आहे )?(?:क्या|का)\s*[?？]?\s*$|\bkya\b.*\b(?:bhar|de) (?:di|diy[ae]|chuk\w*)\b/i;
+const COUNTS = /\b(?:how|when|what|which|where|who|kitn\w*|kab|kiti|kadhi)\b|कितन|कब|किती|कधी/i;
+const RENT = /^(?:rent|kiraya|bhad[ae]|किराय.*|किराए|भाड.*)$/i;
 const FASTER = /\b(?:faster|sooner|quicker|quickly|speed up)\b|\bjaldi\b|\blavkar\b|जल्दी|लवकर/i;
 const TOO_MUCH = /\btoo much\b|\boverspen\w*|\b(?:bahut|zyada) (?:zyada )?kharch\b|बहुत (?:ज़्यादा |ज्यादा )?खर्च|ज़्यादा खर्च (?:कर|हो)|जास्त खर्च (?:कर|हो)/i;
 const ASKED_OVER = /^\s*(?:is|are|has|have|did|kya)\b|\bkya\s*\??\s*$|क्या|का\s*[?？]?\s*$/i;
@@ -172,10 +183,12 @@ const BY_ITSELF = /\bapne ?aap\b.*\bkat\w*|अपने[- ]?आप.*कट|आ�
 const SKIPPING = /\b(?:sav\w*|kept|bach\w*)\b.*\bskip\w*|\bskip\w*.*\b(?:sav\w*|kept|bach\w*)\b|(?:छोड़|छोड़|न ख़?रीद).*बच|(?:सोडून|न घेऊन|न घेता).*वाच/i;
 const WENT_ON = /\b(?:spen[dt]|went|gone|used|kharch\w*)\b|खर्च/i;
 /** What a question plainly wants, whoever answers it. */
-export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {
+export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = '', previous = ''): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
-  const change = whatIfRead(heard, l, lang);
+  const change = whatIfRead(heard, l, lang, previous);
   if (change) return change;
+  const bill = PAID_IT.test(heard) && !COUNTS.test(heard) && !saidPrices(heard).length ? wordsOf(heard).find((w) => w.length > 2 && (isThing(w) || RENT.test(w)) && !/^(?:bills?|बिल.*)$/.test(w)) : undefined;
+  if (bill) return phoneReads({ looks: [{ as: 'total', of: { period: pastIn(heard, now).period ?? 'this_month', names: [bill] } }] }, heard);
   const stop = stopIn(heard, l, now);
   if (stop) return [stop];
   const sums = splitIn(heard, screen, l, lang) ?? monthlyIn(heard, lang);

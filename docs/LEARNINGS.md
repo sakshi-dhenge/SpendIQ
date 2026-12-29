@@ -12,7 +12,7 @@ holds the reasons.
 | "The move to options take too much space. Be smart about what matters." | Never a wall of chips. Show the four or five likely choices as one line of icons, with the current one marked. The rest wait under "Other". |
 | "Home doesn't feel cohesive or elegant." | One look for every page: the same sky behind it, the same soft white cards, the same coloured icon for a budget everywhere it appears. A page with its own style looks like another app. |
 | "The clicks in the calendar aren't polished." | A tap needs an answer the eye can follow. The ring travels to the day, the list comes from the side you moved to, and nothing below it jumps. Sliding a finger works wherever tapping does. |
-| "This for today, cost numbers… cringe to read." | Money is always the month's. No amount per day or per week. |
+| "This for today, cost numbers… cringe to read." | Money is always the month's. No amount per day or per week. Only when somebody asks for a daily average do they get one, with the month beside it. |
 | "Why ask the user and burden them?" | Sort and guess first, and let them correct it. One correction covers every later payment to that place. |
 | "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
 | "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
@@ -264,6 +264,25 @@ holds the reasons.
 - Nothing to buy is offered from 10 pm to 6 am. A price for headphones came right after somebody had skipped a biryani.
 - When somebody walks away from a purchase, say what they still have. The food app closed without a word.
 - A public demo without a server has to say what the AI would do there, and that it did not do it. Judges could not see where Sarvam came in.
+- **A price while they are deciding is never a payment.** "Chalo, 250 wali" after "should I order biryani for 450?" was written down as money
+  spent. Until they say it was bought, a new price asks the question again. "Ok, bought it" then adds it at the price on the screen
+  (`ai/agent/deciding.ts`).
+- **Every way of adding needs the same way back.** "Sorry, 500 tha" worked after one kind of card and added a second payment after another. A
+  card that adds something now carries the rows it added, so a correction finds them whatever added them.
+- **People ask an assistant about itself first.** Are you an AI, which model, who made you, is it free, will you steal my data. All five got "that
+  needs my AI". They have written answers now, and the demo says plainly that it runs without the models.
+- **"No" belongs to a word, not to the sentence.** "Lunch 180, swiggy nahi canteen" and "emi pe nahi, cash" were refused, because any "nahi" beside a
+  payment meant it wasn't paid. The guard reads the sentence after it was made plain.
+- **Deciding against it is the moment the app exists for.** "Nahi lena", "leave it" and "I'll skip it" after "can I buy it?" got "nothing was changed". They
+  keep the money now, count towards the goal, and can be undone.
+- **"Ok" and "hmm" ask nothing.** They got "that needs my AI". A short word back is enough.
+- **Money borrowed is neither spent nor earned.** "Udhar 500 liya" became a payment of ₹500.
+- **A kind of place is wider than the word they used.** "The electricity bill" added the phone, the gas and the school fee, since all of them are
+  bills. The word they said now picks among them (`core/things.ts`).
+- **Give the reason that comes first.** "The card bill comes first" was said about a ₹55,000 console with ₹32,730 in the bank. The bank not having it
+  is the reason, with or without a bill.
+- **Fix the kind of question, not the sentence.** Four blind rounds by three different models found faults in half of all answers each time, though
+  every fault of the round before was fixed. New testers use new words. After a round, ask twenty more questions of the same kind yourself.
 
 ## Machines and phones
 

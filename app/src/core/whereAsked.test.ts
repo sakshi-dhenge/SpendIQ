@@ -155,3 +155,12 @@ test('Diwali and Christmas are days people ask about, in their own words', () =>
   for (const said of ['how much did I spend on Diwali', 'दिवाली पर कितना खर्च हुआ', 'दिवाळीत किती खर्च झाला']) assert.deepEqual(pastIn(said, NOW).span, { from: '2026-11-06', to: '2026-11-10' }, said);
   assert.deepEqual(hear('how much did I spend over Christmas'), { kind: 'spent', period: 'this_month', span: { from: '2026-12-25', to: '2026-12-25' } });
 });
+
+test('one bill they name is that bill, and not every bill', () => {
+  const paid = (merchant: string, amount: number): Spend => ({ id: merchant, merchant, amount, at: '2026-12-10T10:00:00', categoryId: 'other', source: 'sms' });
+  const bills = [paid('BESCOM', 1300), paid('MP Paschim Kshetra Vidyut Vitaran', 1700), paid('ACT Fibernet', 900), paid('Airtel', 379)];
+  const names = (said: string) => matching(said, bills).map((s) => s.merchant);
+  assert.deepEqual(names('electricity bill'), ['BESCOM', 'MP Paschim Kshetra Vidyut Vitaran']);
+  assert.deepEqual(names('बिजली'), names('electricity'));
+  assert.deepEqual(names('wifi'), ['ACT Fibernet', 'Airtel']);
+});
