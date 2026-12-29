@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { canAdd, goalState, payOffer, type GoalLedger } from '../core/goal.ts';
+import { canAdd, cushionHas, goalState, payOffer, type GoalLedger } from '../core/goal.ts';
+import { recapOf } from '../brain/recap/index.ts';
+import type { Ledger } from '../brain/now.ts';
+import { seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
+import { earlierSpends } from '../core/seedEarlier.ts';
 import { nthPayday, paydays } from '../core/pay.ts';
 import type { Goal, Lang, Told } from '../core/types.ts';
-import { goalPage, toGoWords } from './goalPage.ts';
+import { cushionSaid, goalPage, toGoWords } from './goalPage.ts';
 
 type L = GoalLedger & { told: Told[]; demoClock: string };
 const person = (id: string): L => JSON.parse(JSON.parse(readFileSync(new URL(`../../public/people/${id}.json`, import.meta.url), 'utf8')).spendiq).state;
@@ -56,4 +60,26 @@ test('no state says an amount twice or shows more than three', () => {
     assert.equal(new Set(said).size, said.length, `${lang}: ${said}`);
     assert.ok(toGoWords(goalState(l, new Date(l.demoClock)), new Date(l.demoClock), lang));
   }
+});
+
+test('a cushion that takes the wallet’s money is named as the reason, and one number stands everywhere', () => {
+  const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, told: seedTold, choices: {}, profile: { ...seedProfile, cushion: 20_000 }, demoClock: '2026-12-26T19:45:00' } as unknown as L & Ledger;
+  const now = new Date(l.demoClock);
+  const g = goalState(l, now);
+  assert.deepEqual([g.saved, g.wallet, g.short, g.took], [3200, 0, 6050, { cushion: 20_000 }]);
+  assert.equal(pageOf(l).note, 'What you always keep in the bank comes before the money you put aside. It counts again when your bank has room.');
+  assert.equal(recapOf(l, now, 0)?.pages.some((p) => p.is === 'goal' && p.saved !== g.saved), false, 'the story never says another amount');
+  const free = { ...l, profile: seedProfile };
+  const told = recapOf(free, now, 0)!.pages.find((p) => p.is === 'goal')!;
+  assert.equal('saved' in told && told.saved, goalState(free, now).saved);
+});
+
+test('what always stays in the bank is said as it is today', () => {
+  const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], goal: seedGoal, told: seedTold, choices: {}, profile: { ...seedProfile, cushion: 20_000 } };
+  const now = new Date('2026-12-26T19:45:00');
+  const has = cushionHas(l, now)!;
+  assert.ok(has > 0 && has < 20_000);
+  assert.equal(cushionSaid(20_000, has, 'en-IN'), `₹${has.toLocaleString('en-IN')} of the ₹20,000 is covered now`);
+  assert.equal(cushionSaid(5000, cushionHas({ ...l, profile: { ...seedProfile, cushion: 5000 } }, now), 'en-IN'), '₹5,000 always stays in the bank');
+  assert.equal(cushionSaid(5000, cushionHas({ ...l, told: [] }, now), 'en-IN'), 'You want ₹5,000 to stay in the bank');
 });

@@ -131,7 +131,7 @@ function Inside({ g, t }: { g: GoalState; t: Date }) {
       {[...g.payments].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item || payeeName(s.merchant, lang)} note={old.paidOn(longDate(new Date(s.at), lang))} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} right={amount(s.amount)} />)}
       <View style={{ marginTop: 12 }}>
         {g.checked === 'now' ? <Row title={holds.plain} note={checkedWords(g, t, lang)} onPress={() => router.push('/holds' as Href)} /> : null}
-        {g.promised ? <Row title={goalPageCopy[lang].out} onPress={() => router.push('/wallet?do=out' as Href)} /> : null}
+        {g.wallet && !g.short ? <Row title={goalPageCopy[lang].out} onPress={() => router.push('/wallet?do=out' as Href)} /> : null}
       </View>
     </View>
   );

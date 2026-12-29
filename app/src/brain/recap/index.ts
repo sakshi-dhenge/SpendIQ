@@ -24,7 +24,7 @@ export function recapOf(ledger: Ledger, now: Date, back: number): Recap | undefi
   const l = recorded(ledger);
   const when = whenOf(now, back);
   const no = veto(l, when);
-  const facts = [danger(l, when), loyal(l, when), leak(l, when), no, goal(l, when)].filter((f) => f !== undefined);
+  const facts = [danger(l, when), loyal(l, when), leak(l, when), no, goal(ledger, when)].filter((f) => f !== undefined);
   const extras = moreFacts(spentIn(l, when), when.at.getDate());
   if (facts.length + extras.length < LEAST) return undefined;
   const first = headline(l, when);

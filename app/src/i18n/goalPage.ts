@@ -25,6 +25,7 @@ const en = {
   /** Something else needs what they put aside. */
   took: {
     card: 'Your card bill needs money you had put aside.',
+    cushion: 'What you always keep in the bank comes before the money you put aside.',
     budget: (w: W) => `${w.name} went over, and needs money you had put aside.`,
     payment: (name: string) => `${name} needed money you had put aside.`,
     other: 'This month needs money you had put aside.',
@@ -38,6 +39,11 @@ const en = {
   aside: 'Put money aside', out: 'Take money out',
   /** Said where money is put aside, for somebody who has never heard of it. */
   wallet: 'It goes in your virtual wallet. The money stays in your bank, and SpendIQ only keeps count of it.',
+  /** Nothing is offered to take out while the bank doesn't have all of it. */
+  cantOut: 'Your bank needs this money for something else now, so there is nothing to take out.',
+  tookOut: (n: number) => `${rupees(n)} is out of your virtual wallet`,
+  /** The amount that should always stay, when it can't all be there, or nobody can say. */
+  kept: { part: (has: number, all: number) => (has ? `${rupees(has)} of the ${rupees(all)} is covered now` : `The bank can’t keep ${rupees(all)} yet`), unsure: (n: number) => `You want ${rupees(n)} to stay in the bank` },
 };
 type Copy = typeof en;
 
@@ -56,6 +62,7 @@ const hi: Copy = {
   gone: (date) => `${date} निकल गया, इसलिए आज से आगे गिना है।`,
   took: {
     card: 'अलग रखे पैसों की ज़रूरत अभी कार्ड के बिल को है।',
+    cushion: 'जो पैसे आप बैंक में हमेशा रखते हैं, अलग रखे पैसे उनके बाद आते हैं।',
     budget: (w) => `${w.budget} ऊपर गया, इसलिए अलग रखे पैसे वहाँ चाहिए।`,
     payment: (name) => `अलग रखे पैसों की ज़रूरत ${name} में पड़ी।`,
     other: 'अलग रखे पैसों की ज़रूरत इस महीने है।',
@@ -67,6 +74,9 @@ const hi: Copy = {
   safe: { bank: 'ये आपके बैंक में ही हैं।', part: 'कुछ दे चुके हैं। बाकी आपके बैंक में ही हैं।', paid: 'ये सब दे चुके हैं।', none: 'अलग रखे पैसे आपके बैंक में ही रहते हैं।' },
   aside: 'पैसे अलग रखें', out: 'पैसे निकालें',
   wallet: 'ये आपके वर्चुअल वॉलेट में जाएँगे। पैसे बैंक में ही रहते हैं, SpendIQ सिर्फ़ हिसाब रखता है।',
+  cantOut: 'बैंक को अभी इन पैसों की ज़रूरत कहीं और है, इसलिए निकालने को कुछ नहीं है।',
+  tookOut: (n) => `वर्चुअल वॉलेट से ${rupees(n)} निकाले`,
+  kept: { part: (has, all) => (has ? `${rupees(all)} में से अभी ${rupees(has)} रखे जा सकते हैं` : `बैंक में अभी ${rupees(all)} रखने की जगह नहीं है`), unsure: (n) => `आप बैंक में हमेशा ${rupees(n)} रखना चाहते हैं` },
 };
 
 const mrCopy: Copy = {
@@ -84,6 +94,7 @@ const mrCopy: Copy = {
   gone: (date) => `${date} ही तारीख गेली, म्हणून आजपासून पुढे मोजलं आहे.`,
   took: {
     card: 'बाजूला ठेवलेले पैसे आता कार्डच्या बिलासाठी हवेत.',
+    cushion: 'जे पैसे तुम्ही बँकेत नेहमी ठेवता, त्यांच्यानंतर बाजूला ठेवलेले पैसे येतात.',
     budget: (w) => `${w.budget} जास्त झालं, म्हणून बाजूला ठेवलेले पैसे तिथे हवेत.`,
     payment: (name) => `बाजूला ठेवलेले पैसे ${mr(name, 'साठी')} लागले.`,
     other: 'बाजूला ठेवलेले पैसे या महिन्यासाठी हवेत.',
@@ -95,8 +106,14 @@ const mrCopy: Copy = {
   safe: { bank: 'ते तुमच्या बँकेतच आहेत.', part: 'काही दिले आहेत. बाकीचे तुमच्या बँकेतच आहेत.', paid: 'ते सगळे दिले आहेत.', none: 'बाजूला ठेवलेले पैसे तुमच्या बँकेतच राहतात.' },
   aside: 'पैसे बाजूला ठेवा', out: 'पैसे काढा',
   wallet: 'ते तुमच्या व्हर्च्युअल वॉलेटमध्ये जातील. पैसे बँकेतच राहतात, SpendIQ फक्त हिशोब ठेवतं.',
+  cantOut: 'बँकेला आता हे पैसे दुसरीकडे हवेत, म्हणून काढायला काही नाही.',
+  tookOut: (n) => `व्हर्च्युअल वॉलेटमधून ${rupees(n)} काढले`,
+  kept: { part: (has, all) => (has ? `${rupees(all)} पैकी आता ${rupees(has)} ठेवता येतात` : `बँकेत आता ${rupees(all)} ठेवता येत नाहीत`), unsure: (n) => `तुम्हाला बँकेत नेहमी ${rupees(n)} ठेवायचे आहेत` },
 };
 export const goalPageCopy = inEvery<Copy>('goalPageCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
+
+/** What is true the moment they choose an amount that should always stay. `has` is what the bank can keep of it today, and it is left out while the balance isn't known. */
+export const cushionSaid = (n: number, has: number | undefined, lang: Lang) => (has === undefined ? goalPageCopy[lang].kept.unsure(n) : has < n ? goalPageCopy[lang].kept.part(has, n) : goalCopy[lang].cushion.did(n));
 
 /** A day of a goal, with its year once it is most of a year away. */
 export const goalDay = (d: Date, now: Date, lang: Lang) => longDate(d, lang) + (+d - +now > 300 * 86_400_000 ? ` ${d.getFullYear()}` : '');
@@ -128,7 +145,7 @@ export function goalPage(goal: Goal, g: GoalState, { now, lang, can, categories,
     ...far,
     title: !amount ? say.nothing : amount >= g.left ? say.last(!!next) : say.each(amount, !!next),
     note: g.short && g.checked === 'now'
-      ? `${!took ? say.took.other : 'card' in took ? say.took.card : 'budget' in took ? say.took.budget(categoryWords(lang, categories.find((k) => k.id === took.budget)!)) : say.took.payment(took.spend.item || payeeName(took.spend.merchant, lang))} ${say.took.back}`
+      ? `${!took ? say.took.other : 'card' in took ? say.took.card : 'cushion' in took ? say.took.cushion : 'budget' in took ? say.took.budget(categoryWords(lang, categories.find((k) => k.id === took.budget)!)) : say.took.payment(took.spend.item || payeeName(took.spend.merchant, lang))} ${say.took.back}`
       : g.checked !== 'now' ? checkedWords(g, now, lang) : !amount ? say.nothingNote : passed ? say.gone(on(g.by)) : !g.fits ? (can ? say.late : say.tooSoon)(on(g.by)) : offer ? say.here : next && say.next(on(next)),
     ...(g.checked !== 'now' ? press('balance', old.checked.add) : can ? press('aside', say.aside) : g.fits ? {} : g.arrivesOn ? press('move', old.page.makeIt(on(g.arrivesOn))) : press('ways', waysCopy[lang].title)),
   };
