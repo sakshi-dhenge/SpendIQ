@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { aboutCopy, factLine, questionLine, sourceLine } from '../i18n/about.ts';
 import { startCopy } from '../i18n/start.ts';
 import { asked, emptyBook, idOf, MAY_LEAVE, need, nextQuestion, notice, read, remove, skipped, tell, toSend, type Book, type Key, type Noticed, type Tell } from './about.ts';
 import { fromModel, readAnswer, readReply, settle } from './aboutAnswer.ts';
 import { firstTrueThing, goalForStore, noticedFrom, paymentsBehind, toldByScreens, type Verdict } from './aboutNotice.ts';
+import { earlierSpends } from './seedEarlier.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from './seed.ts';
 import type { Lang, Spend } from './types.ts';
 
@@ -86,6 +88,19 @@ test('habits come from the sample month with the counts behind them', () => {
   assert.ok(first && first.from === 'noticed' && first.sure < 1);
   assert.equal(firstTrueThing(emptyBook, at), undefined);
   assert.deepEqual(noticedFrom({ spends: seedSpends, skips: seedSkips, categories: seedCategories, verdicts: [] }, later(120)), [], 'old payments fade');
+});
+
+test('what sets somebody apart comes first, and no two people of the demo open on the same line', () => {
+  const PEOPLE = ['student', 'emis', 'family'] as const;
+  const first = PEOPLE.map((id) => {
+    const file = JSON.parse(readFileSync(new URL(`../../public/people/${id}.json`, import.meta.url), 'utf8')) as Record<string, string>;
+    const { spends, skips, categories, demoClock } = JSON.parse(file.spendiq).state;
+    const { book } = JSON.parse(file['spendiq-about']).state;
+    const at = new Date(demoClock);
+    return noticedFrom({ spends, skips, categories, verdicts: [], payday: read(book, ['payday'], at).have.payday }, at)[0].subject;
+  });
+  const sample = noticedFrom({ spends: [...earlierSpends, ...seedSpends], skips: seedSkips, categories: seedCategories, verdicts: [], payday: 1 }, new Date(DEMO_NOW))[0].subject;
+  assert.deepEqual([sample, ...first], ['weekend_shopper', 'small_spends', 'after_payday', 'late_orders']);
 });
 
 test('it takes three answers that mostly agree to say what is worth it', () => {
@@ -212,7 +227,7 @@ test('when no model read the words, or it found nothing, our own reading counts'
 });
 
 test('the payments shown under a habit are the ones it was counted from', () => {
-  const [f] = notice(emptyBook, noticedFrom({ spends: seedSpends, skips: [], categories: seedCategories, verdicts: [] }, new Date(DEMO_NOW)), new Date(DEMO_NOW)).facts;
+  const f = notice(emptyBook, noticedFrom({ spends: seedSpends, skips: [], categories: seedCategories, verdicts: [] }, new Date(DEMO_NOW)), new Date(DEMO_NOW)).facts.find((x) => x.subject === 'late_orders')!;
   const behind = paymentsBehind(f, seedSpends, new Date(DEMO_NOW));
   assert.ok(f.key === 'habit' && f.subject === 'late_orders');
   assert.deepEqual([behind.length, behind.reduce((n, s) => n + s.amount, 0)], [f.events, f.value.amount]);
