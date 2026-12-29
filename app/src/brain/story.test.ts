@@ -54,11 +54,9 @@ for (const person of people) test(`the story of ${person.who} is true to their p
       if (lang !== 'en-IN') for (const p of told.parts) assert.match(p.line, /[\u0900-\u097F]/);
     }
   }
-  // On the first of the next month the planner brings it once, and it opens the month that ended.
+  // It is for whoever opens it, and no notification leads to it.
   const plan = planNudges({ ...l, profile: { ...l.profile, lang: 'en-IN' } }, new Date(2026, 11, 28, 12), []);
-  const told = plan.filter((n) => n.about.startsWith('story-'));
-  assert.deepEqual(told.map((n) => [n.about, n.route, n.when.getDate(), n.title]), [['story-2026-12', '/story?back=1', 1, 'Your December, in 30 seconds']]);
-  assert.ok(!plan.some((n) => n !== told[0] && Math.abs(n.when.getTime() - told[0].when.getTime()) < 86_400_000 && /^(month-|debit-|budget-)/.test(n.about)), 'nothing else of ours comes that day');
+  assert.ok(!plan.some((n) => n.route.startsWith('/story')));
 });
 
 test('a month with too little in it has no story', () => {

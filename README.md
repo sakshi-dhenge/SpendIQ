@@ -31,7 +31,7 @@ Around that moment:
 - **How can I save more?** The answer comes from your own habits: "One fewer food order a week, ₹1,040 a month". It is never more than half of what you do now, so it can last. It also says what is extra in the bank today.
 - **What if:** "What if I skipped Swiggy?" shows your own month without those orders, and how many days sooner your goal comes. Tap a payment to put it back.
 - **Plan the next month:** a limit for each budget, from your own usual months. One tap starts them on the 1st.
-- **Your month in 30 seconds:** a short spoken story, in which your payments regroup for each sentence.
+- **Your month, a page at a time:** what stood out in your own payments, once there is enough to tell.
 
 Buying is always one tap, and so is walking away. It never pays, orders or moves money. Transfers to a goal are simulated, and the app says so.
 

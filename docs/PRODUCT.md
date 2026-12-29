@@ -56,7 +56,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | Savvy | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |
 | Ways to save | "How can I save more?" | One figure for what they could keep a month | Start one change, or talk it over |
-| The month as a story | "What happened this month?" | One sentence at a time, over their own payments | One thing to try next month |
+| The month's recap, once there is enough to tell | "What happened this month?" | One thing at a time, from their own payments | Plan the next month, or ways to save |
 | The widget | "What is left?", without opening the app | What is left this month | Open the app |
 | The first run | "How much do I have to type?" | Their pay and bills, found in bank messages | Correct what is wrong |
 | More | "What does it know, and what leaves my phone?" | What AI sees, what it knows about them, light or dark, alerts | Change or remove each one |
