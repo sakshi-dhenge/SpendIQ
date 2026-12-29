@@ -1,4 +1,4 @@
-import { learn } from '../brain/traits.ts';
+import { detectTraits } from '../brain/traitsMath.ts';
 import { current, idOf, type Book, type Fact, type Noticed, type Tell, type Values } from './about.ts';
 import { countsAsSpent, dayKey, hasGoal } from './money.ts';
 import { isSkip } from './skips.ts';
@@ -51,17 +51,17 @@ export function noticedFrom({ spends, skips, categories, verdicts, payday }: See
   const recentSkips = within(skips, HABIT_DAYS).filter(isSkip);
   const out: Noticed[] = [];
 
-  for (const t of learn(recent, recentSkips, categories)) {
+  for (const t of detectTraits(recent, recentSkips)) {
     const all: { at: string; amount: number }[] = (t.id === 'good_at_skipping' ? recentSkips : recent.filter((s) => s.categoryId === t.categoryId));
     const agree = all.filter((s) => {
       const d = new Date(s.at);
-      if (t.id === 'late_orders') return d.getHours() >= (t.hour ?? 20);
+      if (t.id === 'late_orders') return d.getHours() >= t.hour;
       if (t.id === 'weekend_shopper') return [0, 6].includes(d.getDay());
       return (s as Skip).categoryId === t.categoryId;
     });
     out.push({
       key: 'habit', subject: t.id, events: agree.length, outOf: all.length, sure: sureFrom(agree.length, all.length - agree.length),
-      value: { amount: sum(agree), ...(t.share !== undefined && { share: t.share }), ...(t.hour !== undefined && { hour: t.hour }), ...(t.categoryId && { categoryId: t.categoryId }) },
+      value: { amount: sum(agree), ...(t.id === 'late_orders' && { share: t.share, hour: t.hour }), ...(t.categoryId && { categoryId: t.categoryId }) },
     });
   }
 

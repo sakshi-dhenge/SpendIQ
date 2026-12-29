@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toldBy } from './accounts.ts';
+import { toldBy } from './toldBy.ts';
 import { paymentFromMessage, refundFromMessage, spendFromMessage } from './bankMessages.ts';
 import { bankMail, mailQuery, sentBy, type GmailMessage } from './mail.ts';
 

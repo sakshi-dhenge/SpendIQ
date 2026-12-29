@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, ScrollView, TextInput, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { emptyBook, idOf, notice, type Fact, type Tell } from '../../core/about.ts';
@@ -55,16 +55,18 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** The greeting goes once through the languages on offer, one rising after another, and comes to rest in theirs. */
 function Hello({ lang, offer, still }: { lang: Lang; offer: Lang[]; still: boolean }) {
   const [i, setI] = useState(0);
+  const moved = useRef(false);
   // Theirs first, so that the last step is back to it.
   const round = [lang, ...offer.filter((x) => x !== lang)];
   useEffect(() => {
     setI(0);
     if (still) return;
     let left = round.length;
-    const id = setInterval(() => { setI((n) => (n + 1) % round.length); if (!--left) clearInterval(id); }, 1500);
+    const id = setInterval(() => { moved.current = true; setI((n) => (n + 1) % round.length); if (!--left) clearInterval(id); }, 1500);
     return () => clearInterval(id);
   }, [still, round.join()]);
-  return <View style={{ minHeight: 72, overflow: 'hidden' }}><Up key={i} still={still}><T size="hero" w="s">{LANGUAGES[round[i] ?? lang].hello}</T></Up></View>;
+  // On web, the HTML first frame already shows the initial greeting at rest; only animate once it cycles so handoff never jumps.
+  return <View style={{ minHeight: 72, overflow: 'hidden' }}><Up key={i} still={still || (Platform.OS === 'web' && !moved.current)}><T size="hero" w="s">{LANGUAGES[round[i] ?? lang].hello}</T></Up></View>;
 }
 function Up({ still, children }: { still: boolean; children: ReactNode }) {
   const y = useSharedValue(still ? 0 : 74);
@@ -83,13 +85,13 @@ function hoursOf(spends: Spend[]) {
 }
 
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
-export function FirstRun({ demo }: { /** The live demo: the same questions, and then an invented month that fits the answers. */ demo?: boolean }) {
+export function FirstRun({ demo, initialScene = 'hello' }: { /** The live demo: the same questions, and then an invented month that fits the answers. */ demo?: boolean; initialScene?: 'hello' | 'goal' }) {
   const { profile, categories, spends, finishSetup } = useStore();
   const lang = profile.lang;
   const t = startCopy[lang];
   const still = useReducedMotion();
   const inset = useSafeAreaInsets();
-  const [scene, setScene] = useState<Scene>('hello');
+  const [scene, setScene] = useState<Scene>(initialScene);
   const [goal, setGoal] = useState<Tell[]>([]);
   const [look, setLook] = useState<FirstLook>();
   const [counted, setCounted] = useState(0);
@@ -103,7 +105,7 @@ export function FirstRun({ demo }: { /** The live demo: the same questions, and 
   const [chose, setChose] = useState(false);
   const [own, setOwn] = useState<Lang>(() => phoneLanguage() ?? 'en-IN');
   const { to, failed } = useChoosing();
-  const trail = useRef<Scene[]>([]);
+  const trail = useRef<Scene[]>(initialScene === 'goal' ? ['hello'] : []);
   const alive = useRef(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(0);
@@ -123,6 +125,21 @@ export function FirstRun({ demo }: { /** The live demo: the same questions, and 
     alive.current = true;
     void guard.permissions().then((p) => { if (alive.current) setCanRead(p.messages !== 'unavailable'); });
     return () => { alive.current = false; };
+  }, []);
+  // Carry out any tap made on the HTML first frame before React mounted, then hand over without a jump.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const w = window as unknown as { __spendiqBoot?: { lang?: Lang; action?: string }; __spendiqReady?: () => void };
+    const queued = w.__spendiqBoot;
+    if (queued) {
+      delete w.__spendiqBoot;
+      if (queued.lang && queued.lang in LANGUAGES) { setChose(true); void chooseLanguage(queued.lang); }
+      if (queued.action === 'begin') go('goal');
+      else if (queued.action === 'look') void lookAround();
+      else if (queued.action === 'allLangs') { setChose(true); router.push('/language'); }
+    }
+    const id = requestAnimationFrame(() => w.__spendiqReady?.());
+    return () => cancelAnimationFrame(id);
   }, []);
   const go = (to: Scene) => {
     // Reading is not a place to come back to, and nothing after saving can be undone here.

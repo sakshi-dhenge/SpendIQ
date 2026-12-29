@@ -1,6 +1,7 @@
+import { toldBy } from './toldBy.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountsNow, freeToSave, hasForeignSpend, keptOf, leaving, limitUsed, minimumAdds, paidFrom, remember, toldBy, usualBank } from './accounts.ts';
+import { accountsNow, freeToSave, hasForeignSpend, keptOf, leaving, limitUsed, minimumAdds, paidFrom, remember, usualBank } from './accounts.ts';
 import { accountIn } from './banks.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
 import type { Spend, Told } from './types.ts';

@@ -1,5 +1,5 @@
 import type { aboutCopy as Copy } from '../about.ts';
-import { coachCopy } from '../coach.ts';
+import { coachCopy } from './coach.ts';
 import { categoryWords } from '../words.ts';
 
 const hour12 = (h: number) => h % 12 || 12;
@@ -35,7 +35,7 @@ export const aboutCopy: (typeof Copy)['en-IN'] = {
     splits: (category, n) => (n === 1 ? `${category} ଖର୍ଚ୍ଚ କେବଳ ଆପଣଙ୍କ ନିଜର` : `${category} ଖର୍ଚ୍ଚ ${n} ଜଣରେ ଭାଗ କରନ୍ତି`),
     afterPayday: (p) => `ଆପଣଙ୍କ ଖର୍ଚ୍ଚର ${p}% ଦରମା ପର ସପ୍ତାହରେ ହୁଏ`,
     small: (n) => `30 ଦିନରେ ₹200-ରୁ କମ୍ ପେମେଣ୍ଟ୍ ମିଶି ${n} ହେଲା`,
-    skipper: (c) => coachCopy['od-IN'].traits.skipper(c && categoryWords('od-IN', c)),
+    skipper: (c) => coachCopy.traits.skipper(c && categoryWords('od-IN', c)),
   },
   from: {
     said: (d) => `${d} ଆପଣ ଜଣାଇଲେ`,

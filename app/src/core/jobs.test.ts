@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asWatched, fits, itemKey, jobCards, mayCheck, priceFrom, type JobState, type Watch } from './jobs.ts';
+import { jobCards } from './jobCards.ts';
+import { asWatched, fits, itemKey, mayCheck, priceFrom, type JobState, type Watch } from './jobs.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { shoppingCopy } from '../i18n/shopping.ts';
 import { sampleWatches } from './jobsSample.ts';

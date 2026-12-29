@@ -1,6 +1,7 @@
+import { toldBy } from './toldBy.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { remember, toldBy } from './accounts.ts';
+import { remember } from './accounts.ts';
 import { cardFor, cardIdOf, cardOf, CARDS, cardsRest, cardWay, givesBack, platformFees, type Wallet } from './cards.ts';
 import { placeOf } from './merchants.ts';
 import { DEMO_NOW, seedSpends, seedTold } from './seed.ts';
