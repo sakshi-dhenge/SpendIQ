@@ -63,7 +63,7 @@ export type Part = {
 /**
  * The bank from top to bottom: one slim column in as many colours as the money has uses, and beside each part its name
  * and amount. A part is as tall as its share, so money that moves from one to another is seen moving. A colour means the
- * same on every page: grey is needed, light green could be kept, green is kept, and black is left to spend.
+ * same on every page: the greys are needed, light green could be kept, and green is kept.
  */
 export function BankLevel({ parts, tall }: { parts: Part[]; /** All parts together. */ tall: number }) {
   const heights = layersOf(parts.map((p) => p.size ?? p.amount), tall);

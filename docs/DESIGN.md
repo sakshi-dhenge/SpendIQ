@@ -132,10 +132,11 @@ Motion says where something came from and what changed. A page that is swapped f
 what matters at its right. What explains it shows when it is tapped, and a screen reader hears it from the start. A second
 line stays only where the row would not be understood without it. Home is what can still be spent: the bank and the cards
 side by side, then every budget with a slim bar as long as what is left in it, in the budget's own colour, amber when little
-is left and red when it is over. Then one thing to do, never two, and what is good to know. Goals is where the money is:
+is left and red when it is over. Then one thing to do, never two, and what is good to know. A bill the
+bank can't pay stands above the budgets, or what is left to spend would sound like good news. Goals is where the money is:
 one slim level (`ui/BankLevel.tsx`) that divides the bank from top to bottom, each part as tall as its share, and always
 adding up to it. Only Goals and "Where your money is" use it, so Home and Goals never look alike. A colour in it means the
-same on both: grey is needed, light green could be kept, green is kept, black is left to spend. Putting money aside is one
+same on both: the greys are needed, light green could be kept, green is kept. Putting money aside is one
 tap, and the movement is the point: the parts change height and both amounts count over as one leaves and the other gets it.
 Undo moves it back. Under it every goal is a row with its day and its bar,
 and one at a time opens in place: the way there, drawn as Chanakya's lines are, solid up to today, dotted to the day, with the goal's amount as

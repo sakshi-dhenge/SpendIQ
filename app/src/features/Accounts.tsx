@@ -14,7 +14,7 @@ import { Row } from '../ui/Row.tsx';
 import { c, PAD } from '../ui/tokens.ts';
 import { useAccounts } from './useAccounts.ts';
 
-const SIZE = 28;
+const SIZE = 24;
 
 /** "6:42 pm" today, "yesterday", and a date before that. */
 export function whenTold(at: string, now: Date, lang: Lang) {

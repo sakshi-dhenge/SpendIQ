@@ -13,20 +13,15 @@ import { readAmount } from '../services/parse.ts';
 import { useJobs } from '../state/jobs.ts';
 import { justDid } from '../state/justDid.ts';
 import { now, useStore } from '../state/store.ts';
-import type { IconName } from '../ui/Icon.tsx';
-import { Amount, Badge, Chip, T, typed } from '../ui/kit.tsx';
+import { Amount, Chip, T, typed } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
-import type { SolidName } from '../ui/Solid.tsx';
-import { c, categoryColour, radius, tall } from '../ui/tokens.ts';
+import { c, radius, tall } from '../ui/tokens.ts';
 import { act } from './act.ts';
-import { INSIGHT_ICON } from './insightIcon.ts';
 import { useJobChoices } from './JobLead.tsx';
 import { ChoicePair, useRenewal, type Choice } from './Renewal.tsx';
 
-const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', costs: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', debit: 'repeat', same: 'search', pay: 'tab_goal', spent: 'tab_goal', left: 'tab_goal', cushion: 'cash', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
 /** Two answers that weigh the same, or one that is not the likely one: these are read before anything is tapped. */
 const READ_FIRST: NowCard['kind'][] = ['same', 'plan_day'];
-const ABOUT_ONE: NowCard['kind'][] = ['over', 'watch'];
 /** A longer label waits until the row is opened. */
 const SHORT = 13;
 
@@ -37,15 +32,15 @@ type Pill = { label: string; onPress: () => void };
  * answer is black. Any other has one quiet button, and its words open the rest. Buttons are always under the words, so two
  * rows never put them in two places.
  */
-export function Matter({ icon, title, note, right, pills = [], main, saved, first, open, onPress, children }: {
-  icon?: IconName | SolidName; title: string; note?: string; /** An amount that says why. */ right?: ReactNode; pills?: Pill[]; main?: boolean; saved?: boolean; first?: boolean;
+export function Matter({ title, note, right, pills = [], main, first, open, onPress, children }: {
+  title: string; note?: string; /** An amount that says why. */ right?: ReactNode; pills?: Pill[]; main?: boolean; first?: boolean;
   open?: boolean; onPress?: () => void; children?: ReactNode;
 }) {
   const chips = pills.map((x, i) => <Chip key={x.label} on={main && !i} {...x} />);
   const under = chips.length && !open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View> : undefined;
   return (
     <Row
-      first={first} icon={icon ? <Badge icon={icon} saved={saved} /> : undefined} title={title} note={note} right={right} onPress={onPress} open={children ? !!open : undefined}
+      first={first} title={title} note={note} right={right} onPress={onPress} open={children ? !!open : undefined}
       arrow={chips.length && !children ? 'none' : undefined} below={under}>
       {children}
     </Row>
@@ -83,11 +78,9 @@ function Plain({ card: k, first, main, open, toggle, onDone }: Shown) {
   const pills = likely && label && short(label) && !READ_FIRST.includes(k.kind) ? [{ label, onPress: () => run(likely) }, ...others] : [];
   // With one way on and nothing more to read, the row itself is that way.
   const leads = !k.choices && k.action && k.action.do.kind !== 'do';
-  // A card about one budget wears that budget's picture.
-  const picture = (ABOUT_ONE.includes(k.kind) && categories.find((x) => x.id === k.about)?.icon) || (k.insight && INSIGHT_ICON[k.insight]) || ICON[k.kind];
   const said = cut(k.body);
   return (
-    <Matter icon={picture} saved={k.tone === 'saved'} first={first} title={bare(k.title)} note={said.note} pills={pills} main={main} open={open} onPress={leads ? () => run(k.action!) : likely ? toggle : undefined}>
+    <Matter first={first} title={bare(k.title)} note={said.note} pills={pills} main={main} open={open} onPress={leads ? () => run(k.action!) : likely ? toggle : undefined}>
       {leads || !likely ? undefined : (
         <>
           {said.more ? <T color={c.sub}>{said.more}</T> : null}
@@ -120,7 +113,7 @@ function Job({ card: k, first, main, open, toggle }: Shown & { card: JobCard & N
   const id = job.asking ? undefined : job.id;
   useEffect(() => { if (id) useJobs.getState().told(id); }, [id]);
   return (
-    <Matter icon={k.kind === 'watch' && k.about && k.about in categoryColour ? k.about as SolidName : ICON[k.kind]} first={first} title={bare(k.title)} note={note} pills={main ? [likely, choices[0]] : [likely]} main={main} open={open} onPress={toggle}>
+    <Matter first={first} title={bare(k.title)} note={note} pills={main ? [likely, choices[0]] : [likely]} main={main} open={open} onPress={toggle}>
       {more ? <T color={c.sub}>{more}</T> : null}
       <ChoicePair lead choices={choices} />
     </Matter>

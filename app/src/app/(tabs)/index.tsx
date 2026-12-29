@@ -31,7 +31,7 @@ import { useDid, world } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { andBack, justDid } from '../../state/justDid.ts';
 import { useNow, useStore } from '../../state/store.ts';
-import { Badge, Button, feedback, OnPage, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
+import { Button, feedback, OnPage, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { RevealContext, usePageReveal } from '../../ui/reveal.ts';
 import { Row } from '../../ui/Row.tsx';
 import { Clock, TabTop } from '../../ui/Screen.tsx';
@@ -93,6 +93,17 @@ export default function Home() {
   const cards = all.slice(0, mail === 'again' ? 1 : room);
   const adopt = () => justDid(didCopy[lang].budgets, andBack(useStore, () => truer!.forEach(s.saveCategory)));
 
+  /** A bill the bank can't pay comes before what is left to spend, or that would sound like good news. */
+  const short = !noPlan && !truer && cards[0]?.kind === 'bill' && cards[0].tone === 'low';
+  const todo = noPlan || truer || cards.length || mail ? (
+      <Panel>
+        {noPlan ? <Matter first title={say.start.title} note={say.start.text} pills={[{ label: say.first.pay, onPress: () => router.push('/setup?step=2') }]} /> : null}
+        {truer ? <Matter first main title={say.guess.title} note={say.guess.note} pills={[{ label: say.guess.action, onPress: adopt }]} /> : null}
+        <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer && !noPlan} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
+        {mail ? <MailMatter what={mail} first={!truer && !noPlan && !cards.length} /> : null}
+      </Panel>
+    ) : question ? null : <Panel><Row first title={say.calm.title} label={`${say.calm.title}. ${say.calm.note}`} /></Panel>;
+
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView ref={ref} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onLayout={(e) => { setPage(e.nativeEvent.layout.width); }} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: EDGE, paddingBottom: 24, gap: 12 }}>
@@ -113,16 +124,10 @@ export default function Home() {
             </OnPage>
           ) : null}
         {noPlan ? null : <Accounts now={t} width={page - EDGE * 2} />}
+        {short ? todo : null}
         {noPlan ? null : <Budgets categories={s.categories} spends={s.spends} now={t} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
-        {noPlan || truer || cards.length || mail ? (
-          <Panel>
-            {noPlan ? <Matter first icon="cash" title={say.start.title} note={say.start.text} pills={[{ label: say.first.pay, onPress: () => router.push('/setup?step=2') }]} /> : null}
-            {truer ? <Matter first main icon="target" title={say.guess.title} note={say.guess.note} pills={[{ label: say.guess.action, onPress: adopt }]} /> : null}
-            <RevealContext.Provider value={reveal}>{cards.map((k, i) => <NowMatter key={k.id} card={k} first={!i && !truer && !noPlan} main={!i && !truer && question !== 'lead'} open={open === k.id} toggle={() => setOpen(open === k.id ? undefined : k.id)} onDone={done} />)}</RevealContext.Provider>
-            {mail ? <MailMatter what={mail} first={!truer && !noPlan && !cards.length} /> : null}
-          </Panel>
-        ) : question ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
+        {short ? null : todo}
         <GoodToKnow scroll={scroll} known={known} ways={ways} now={t} top={recap ? <RecapRow recap={recap} /> : lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
           </View>}
         </Beside>
