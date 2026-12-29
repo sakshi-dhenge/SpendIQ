@@ -73,7 +73,7 @@ export function SplitCard({ drawn, still, lang, onChange }: { drawn: SplitDrawn;
           </Stepper>
         </View>
         {id && paid && budget ? (
-          <Row title={say.count} note={(counted ? say.counted : say.back)(Math.round(total - each), categoryWords(lang, budget))} on={counted} onPress={() => share(id, counted ? undefined : people)} />
+          <Row compact title={say.count} note={(counted ? say.counted : say.back)(Math.round(total - each), categoryWords(lang, budget))} on={counted} onPress={() => share(id, counted ? undefined : people)} />
         ) : null}
       </Panel>
       <Button icon="send" label={say.send} onPress={() => doTap({ do: 'share', text: say.text(each, what, on) })} />

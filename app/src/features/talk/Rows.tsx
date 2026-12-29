@@ -7,16 +7,18 @@ import { REST } from '../../core/screen.ts';
 import type { Lang, Spend } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import type { IconName } from '../../ui/Icon.tsx';
-import { Badge, CategoryBadge, COLUMN, T } from '../../ui/kit.tsx';
+import { Badge, CategoryBadge, T } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { SpendRow } from '../SpendRow.tsx';
 import { looseBadge } from '../Where.tsx';
+import { c } from '../../ui/tokens.ts';
+import { Named, Swatch, Worth } from './draw.tsx';
 import type { Line } from './lines.ts';
 
 /** Opening a line shows this many at first. */
 const FIRST = 6;
 
-const categoryOf = (s: Spend, l: Ledger) => l.categories.find((c) => c.id === s.categoryId);
+const categoryOf = (s: Spend, l: Ledger) => l.categories.find((k) => k.id === s.categoryId);
 /** The picture of the budget most of it is in. `mixed` is for everything that is left, which has none of its own. */
 function Picture({ ids, icon, mixed, l }: { ids: string[]; icon?: IconName; mixed?: boolean; l: Ledger }) {
   if (icon) return <Badge icon={icon} />;
@@ -26,8 +28,8 @@ function Picture({ ids, icon, mixed, l }: { ids: string[]; icon?: IconName; mixe
   const most = [...by.values()].sort((a, b) => b.reduce((n, s) => n + s.amount, 0) - a.reduce((n, s) => n + s.amount, 0))[0]?.[0];
   if (!most) return null;
   if (mixed && by.size > 1) return <Badge icon="other" />;
-  const c = categoryOf(most, l);
-  return c ? <CategoryBadge icon={c.icon} /> : looseBadge(most);
+  const own = categoryOf(most, l);
+  return own ? <CategoryBadge icon={own.icon} /> : looseBadge(most);
 }
 
 export function Payments({ ids, l, lang }: { ids: string[]; l: Ledger; lang: Lang }) {
@@ -37,27 +39,33 @@ export function Payments({ ids, l, lang }: { ids: string[]; l: Ledger; lang: Lan
   return (
     <View style={{ marginBottom: -12 }}>
       {shown.map((s) => <SpendRow key={s.id} s={s} plain withDate />)}
-      {shown.length < rows.length ? <Row title={talkCopy[lang].more(rows.length - shown.length)} onPress={() => setAll(true)} arrow="open" /> : null}
+      {shown.length < rows.length ? <Row compact title={talkCopy[lang].more(rows.length - shown.length)} onPress={() => setAll(true)} arrow="open" /> : null}
     </View>
   );
 }
 
 /** The page of its own that a line has. */
 export const opens = (x: Line): Href | undefined => (x.charge ? { pathname: '/repeats', params: { of: x.charge } } : x.card ? '/accounts' : undefined);
-/** The parts of a picture as rows. `open` is the one on show, which a touch on the picture can set too. `plain` rows have no picture of their own. */
-export function LineRows({ lines, ledger: l, lang, open, onOpen, plain, first: top }: { lines: Line[]; ledger: Ledger; lang: Lang; open?: string; onOpen?: (key: string | undefined) => void; plain?: boolean; /** Nothing stands above them on the card. */ first?: boolean }) {
+/** The parts of a picture as rows. `open` is the one on show, which a touch on the picture can set too. */
+export function LineRows({ lines, ledger: l, lang, open, onOpen, first: top, colours, best }: { lines: Line[]; ledger: Ledger; lang: Lang; open?: string; onOpen?: (key: string | undefined) => void; /** Nothing stands above them on the card. */ first?: boolean; /** Each part's colour in the picture, which then stands before its name in place of a tile and a second line. */ colours?: string[]; /** The first one leads, with its share beside its name. */ best?: string }) {
   return (
     <>
       {lines.map((x, i) => {
         const row = {
-          first: top && !i, note: x.note, right: <T w="s" style={COLUMN}>{x.right}</T>, title: <T w="m" numberOfLines={2}>{x.title}</T>,
-          icon: plain ? undefined : <Picture ids={x.ids} icon={x.icon} mixed={x.key === REST} l={l} />,
+          first: top && !i, note: colours ? undefined : x.note, label: [x.title, !i && best, x.right, x.note].filter(Boolean).join(', '),
+          right: <Worth first={!!best && !i}>{x.right}</Worth>,
+          title: colours ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Swatch colour={colours[i]} /><Named first={!!best && !i}>{x.title}</Named>{best && !i ? <T size="small" color={c.sub}>{best}</T> : null}
+            </View>
+          ) : <Named>{x.title}</Named>,
+          icon: colours ? undefined : <Picture ids={x.ids} icon={x.icon} mixed={x.key === REST} l={l} />,
         };
         const to = opens(x);
-        if (to) return <Row key={x.key} {...row} onPress={() => router.push(to)} />;
+        if (to) return <Row compact key={x.key} {...row} onPress={() => router.push(to)} />;
         // One payment has nothing to unfold, so it opens itself.
-        if (x.ids.length === 1 && x.key !== REST) return <Row key={x.key} {...row} onPress={() => router.push({ pathname: '/payment', params: { id: x.ids[0] } })} />;
-        return <Row key={x.key} {...row} open={open === x.key} onPress={() => onOpen?.(open === x.key ? undefined : x.key)}><Payments ids={x.ids} l={l} lang={lang} /></Row>;
+        if (x.ids.length === 1 && x.key !== REST) return <Row compact key={x.key} {...row} onPress={() => router.push({ pathname: '/payment', params: { id: x.ids[0] } })} />;
+        return <Row compact key={x.key} {...row} open={open === x.key} onPress={() => onOpen?.(open === x.key ? undefined : x.key)}><Payments ids={x.ids} l={l} lang={lang} /></Row>;
       })}
     </>
   );

@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
-import { memo, useMemo, type ReactNode } from 'react';
-import { Linking, View } from 'react-native';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { blocksOf, ledBy, plainOf, rowOf, type Block, type Line } from '../../ai/agent/words.ts';
 import { saidInLetters } from '../../ai/agent/letters.ts';
@@ -11,6 +11,7 @@ import type { Category, Lang } from '../../core/types.ts';
 import { accountCopy } from '../../i18n/accounts.ts';
 import { coachCopy } from '../../i18n/coach.ts';
 import { coach } from '../../services/coach.ts';
+import { homeCopy } from '../../i18n/home.ts';
 import { knowCopy } from '../../i18n/know.ts';
 import { itemText, packText, productName, shoppingCopy } from '../../i18n/shopping.ts';
 import { talkCopy } from '../../i18n/talk.ts';
@@ -21,15 +22,18 @@ import { rupees } from '../../core/format.ts';
 import { useAI } from '../../state/ai.ts';
 import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
-import { Button, CategoryBadge, Chip, COLUMN, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
+import { Button, CategoryBadge, Chip, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { SplitCard, type SplitDrawn } from './SplitCard.tsx';
 import { Voice } from './Voice.tsx';
 import { Row } from '../../ui/Row.tsx';
-import { c, PAD, radius, tall } from '../../ui/tokens.ts';
+import { c, EDGE, PAD, radius, tall, TEXT } from '../../ui/tokens.ts';
+import { Unfold } from '../../ui/Unfold.tsx';
 import { shopPage } from '../shopFacts.ts';
 import { FigureView } from './Figure.tsx';
+import { Fold, Named, wide, Worth } from './draw.tsx';
 import { changedTo, shownOf } from './figure.ts';
+import { leadOf } from './lead.ts';
 import { offersIn, timeOf } from './look.ts';
 import { MonthCard } from './MonthCard.tsx';
 import { PlanCard } from './PlanCard.tsx';
@@ -39,19 +43,38 @@ import { doTap } from './tap.ts';
 
 /** A first sentence up to this long is set larger, because it is the answer. */
 const LEAD = 130;
+/** An amount longer than this is set a step smaller, so it stays on one line. */
+const WIDEST = 10;
+/** The reason under it shows this many lines, and the rest waits. */
+const LINES = 2;
+/** His words come one after another, all of them within this many steps. */
+const PACE = { ms: 40, steps: 26 };
+const count = (text: string) => text.match(/\S+/g)?.length ?? 0;
+/** How many of `all` words are there by now. */
+function useComing(all: number, still: boolean) {
+  const [n, setN] = useState(still ? Infinity : 0);
+  useEffect(() => {
+    if (n >= all) return undefined;
+    const timer = setTimeout(() => setN(n + Math.max(1, Math.ceil(all / PACE.steps))), PACE.ms);
+    return () => clearTimeout(timer);
+  }, [n, all]);
+  return n >= all ? Infinity : n;
+}
 
 /** What they asked, on their side of the page. */
 export const Bubble = ({ children, spoken }: { children: string; spoken?: boolean }) => (
   <Wide>
-    <View accessibilityRole="header" style={{ alignSelf: 'flex-end', maxWidth: '86%', flexDirection: 'row', gap: 8, borderRadius: radius.card, backgroundColor: c.soft, paddingHorizontal: PAD, paddingVertical: 12 }}>
-      {spoken ? <View style={{ height: 24, justifyContent: 'center' }}><Icon name="mic" size={16} color={c.sub} /></View> : null}
-      <T style={{ flexShrink: 1 }}>{children}</T>
+    <View accessibilityRole="header" style={{ alignSelf: 'flex-end', maxWidth: '86%', flexDirection: 'row', gap: 8, borderRadius: radius.card, backgroundColor: c.soft, paddingHorizontal: PAD, paddingVertical: 8 }}>
+      {spoken ? <View style={{ height: 20, justifyContent: 'center' }}><Icon name="mic" size={16} color={c.sub} /></View> : null}
+      <T size="small" color={c.onSky} style={{ flexShrink: 1 }}>{children}</T>
     </View>
   </Wide>
 );
 
-/** His words: the answer a little larger, then short paragraphs and lists. An amount in bold opens what it was made of. */
-function Said({ turn, categories, still, onProof }: { turn: Turn; categories: Category[]; still: boolean; onProof: (card: string) => void }) {
+/** His words in the order they matter: the amount or the sentence that is the answer, then the reason, small and quiet, then lists. An amount in the reason opens what it was made of. */
+function Said({ turn, categories, still, quiet, listed, onProof }: { turn: Turn; categories: Category[]; still: boolean; /** A card under it leads with the amount, so his words are the quiet line over it. */ quiet: boolean; /** The picture has every line of his list, so the list waits. */ listed: boolean; onProof: (card: string) => void }) {
+  const [all, setAll] = useState(false);
+  const width = Math.min(useWindowDimensions().width, 430) - 2 * TEXT;
   // Ideas, limits and steps with their amounts are easier to compare as rows than inside sentences.
   const parts = useMemo(() => {
     const all: { block: Block; rows?: Line[] }[] = [];
@@ -64,37 +87,73 @@ function Said({ turn, categories, still, onProof }: { turn: Turn; categories: Ca
     return all;
   }, [turn.say]);
   const linkOf = (text: string) => { const amount = Object.keys(turn.links ?? {}).find((x) => text.includes(x)); return amount && turn.links![amount]; };
+  const sizeOf = (b?: Block) => b?.spans.reduce((n, x) => n + x.text.length, 0) ?? 0;
+  const first = parts[0]?.block;
+  const lead = !quiet && first?.is === 'text' && sizeOf(first) <= LEAD ? leadOf(turn, first.spans) : undefined;
+  const textOf = (b: Block) => b.spans.map((x) => x.text).join('');
+  // What follows the answer up to the first list. A sentence that opens a list stays with it.
+  const reasons = lead ? parts.slice(1, parts.findIndex((x, i) => i > 0 && (x.block.is === 'item' || /[:：]\s*$/.test(textOf(x.block)))) >>> 0) : [];
+  const folds = reasons.reduce((n, x) => n + Math.max(1, wide(textOf(x.block), 'small') / width), 0) > LINES + 0.3;
+  const came = useComing(parts.reduce((n, x) => n + (x.rows && x.rows.length > 1 ? 0 : count(textOf(x.block))), 0), still);
+  const small = !!lead || quiet;
+  const waits = listed && parts.some((x) => x.block.is === 'item');
+  const fold = <Fold label={all ? homeCopy[turn.lang].less : accountCopy[turn.lang].page.more} open={all} onPress={() => setAll(!all)} />;
+  let said = 0;
   return (
-    <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
+    <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
       {parts.map(({ block: b, rows }, i) => {
+        if (waits && !all && b.is === 'item') return null;
         const about = rows?.flatMap((r) => categories.find((k) => { const w = categoryWords(turn.lang, k); return [w.name, w.owner].some((x) => r.name.toLowerCase().startsWith(x.toLowerCase())); }) ?? []);
         // A list of budgets wears their pictures, and any other list none, so the rows always line up.
         const budgets = about?.length === rows?.length ? about : undefined;
-        if (rows && rows.length > 1) return (
-          <Rise key={i} still={still} wait={i * 90}>
-            <Wide>
-              <Panel>
-                {rows.map((r, j) => {
-                  const link = r.amount && linkOf(r.amount);
-                  const right = r.amount ? <View style={{ alignItems: 'flex-end' }}><T w="s" style={COLUMN}>{r.amount}</T>{r.per ? <T size="small" color={c.sub}>{r.per}</T> : null}</View> : undefined;
-                  return <Row key={j} first={!j} icon={budgets?.[j] && <CategoryBadge icon={budgets[j].icon} />} title={r.name} note={r.note} right={right} onPress={link ? () => onProof(link) : undefined} />;
-                })}
-              </Panel>
-            </Wide>
-          </Rise>
-        );
-        const words = b.spans.map(({ text, bold }) => { const link = bold && linkOf(text); return { text, bold, ...(link && { onPress: () => onProof(link) }) }; });
-        const lead = !i && b.is === 'text' && b.spans.reduce((n, x) => n + x.text.length, 0) <= LEAD;
-        const item = b.is === 'item';
-        return (
-          <Rise key={i} still={still} wait={i * 90}>
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: item && parts[i - 1]?.block.is === 'item' ? -4 : 0 }}>
-              {item ? <View style={{ height: 24, justifyContent: 'center' }}><Dot size={4} /></View> : null}
-              <T selectable size={lead ? 'big' : 'body'} words={words} style={{ flexShrink: 1 }} />
+        if (rows && rows.length > 1) {
+          // The first one leads when it is the largest. In any other order it is only the first.
+          const sizes = rows.map((r) => Number(r.amount?.replace(/\D/g, '')) || 0);
+          const best = sizes[0] > 0 && sizes.every((n) => n <= sizes[0]);
+          return (
+            <Rise key={i} still={still} wait={240 + i * 90}>
+              <Wide style={{ paddingVertical: 4 }}>
+                <Panel>
+                  {rows.map((r, j) => {
+                    const link = r.amount && linkOf(r.amount);
+                    const right = r.amount ? <View style={{ alignItems: 'flex-end' }}><Worth first={best && !j}>{r.amount}</Worth>{r.per ? <T size="small" color={c.sub}>{r.per}</T> : null}</View> : undefined;
+                    return <Row compact key={j} first={!j} icon={budgets?.[j] && <CategoryBadge icon={budgets[j].icon} />} title={<Named first={best && !j}>{r.name}</Named>} note={r.note} right={right} onPress={link ? () => onProof(link) : undefined} />;
+                  })}
+                </Panel>
+              </Wide>
+            </Rise>
+          );
+        }
+        const before = said;
+        said += count(textOf(b));
+        const shown = came - before;
+        if (lead && !i) {
+          const { amount, card, tone } = lead;
+          const open = card ? { onPress: () => onProof(card) } : undefined;
+          return amount ? (
+            <View key={i} accessible accessibilityRole="header" accessibilityLabel={textOf(b)} style={{ gap: 4 }}>
+              <T selectable size={amount.length > WIDEST ? 'title' : 'lead'} w="s" color={tone === 'saved' ? c.saved : tone === 'over' ? c.over : c.ink} words={[{ text: amount, ...open }]} shown={shown} />
+              <T selectable w="m" words={lead.spans} shown={shown - 1} />
             </View>
-          </Rise>
+          ) : <T key={i} selectable accessibilityRole="header" size={lead.long ? 'big' : 'h1'} w="s" words={lead.spans} shown={shown} />;
+        }
+        const at = reasons.findIndex((x) => x.block === b);
+        if (folds && !all && at > 0) return null;
+        const item = b.is === 'item';
+        // Weight is for the answer. An amount in the reason still opens what it was made of.
+        const words = b.spans.map(({ text, bold }) => { const link = bold && linkOf(text); return { text, ...(link && { onPress: () => onProof(link) }) }; });
+        return (
+          <View key={i}>
+            {/* Letters with signs under them have room below their last line, where the next one would show. */}
+            <View style={{ flexDirection: 'row', gap: 12, ...(folds && !all && at === 0 && { overflow: 'hidden' }) }}>
+              {item ? <View style={{ height: small ? 20 : 24, justifyContent: 'center' }}><Dot size={4} /></View> : null}
+              <T selectable size={small ? 'small' : 'body'} color={small ? c.sub : c.ink} words={words} shown={shown} numberOfLines={folds && !all && at === 0 ? LINES : undefined} style={{ flexShrink: 1, ...(folds && !all && at === 0 && turn.lang !== 'en-IN' && !turn.letters && { marginBottom: -4 }) }} />
+            </View>
+            {folds && !waits && at === (all ? reasons.length - 1 : 0) ? fold : null}
+          </View>
         );
       })}
+      {waits ? fold : null}
     </View>
   );
 }
@@ -104,29 +163,41 @@ const pageName = (to: NonNullable<AskAnswer['open']>, lang: Lang) => (to === '/w
 /** "Gym: ₹1,200" is a name with its amount, and "FD: the bank fixes the interest" a name with a line under it. */
 function Point({ text, first }: { text: string; first: boolean }) {
   const [, name, rest] = /^([^:：]{2,40})[:：]\s+(.+)$/s.exec(text) ?? [];
-  if (!name) return <Row first={first} title={<T>{text}</T>} />;
-  return /^[₹\d][^\s]*$/.test(rest) ? <Row first={first} title={name} right={<T w="s" style={COLUMN}>{rest}</T>} /> : <Row first={first} title={name} note={rest} />;
+  if (!name) return <Row compact first={first} title={<Named>{text}</Named>} />;
+  return /^[₹\d][^\s]*$/.test(rest) ? <Row compact first={first} title={<Named>{name}</Named>} right={<Worth>{rest}</Worth>} /> : <Row compact first={first} title={<Named>{name}</Named>} note={rest} />;
+}
+/** This many ways are on show, and the others wait. */
+const BEST = 3;
+/** What they could change, the one that keeps the most set large and in green. Why, and its payments, are on the page it opens. */
+function WaysCard({ ways: found, lang }: { ways: NonNullable<AskAnswer['ways']>; lang: Lang }) {
+  const ways = [...found].sort((a, b) => b.saves - a.saves);
+  const [all, setAll] = useState(false);
+  const waits = ways.length > BEST + 1 ? ways.length - BEST : 0;
+  const row = (w: (typeof ways)[number], i: number) => <Row compact key={w.title} first={!i} label={`${w.title}, ${rupees(w.saves)}. ${w.why}`} title={<Named first={!i}>{w.title}</Named>} right={<Worth first={!i} color={i ? undefined : c.saved}>{rupees(w.saves)}</Worth>} onPress={() => router.push(w.to as Href)} />;
+  return (
+    <Wide>
+      <Panel>
+        {ways.slice(0, ways.length - waits).map(row)}
+        {waits ? <Unfold open={all}><View>{ways.slice(BEST).map((w, i) => row(w, i + BEST))}</View></Unfold> : null}
+        {waits ? <Fold label={all ? homeCopy[lang].less : talkCopy[lang].more(waits)} open={all} onPress={() => setAll(!all)} /> : null}
+        <Row compact title={<Named>{waysCopy[lang].choose}</Named>} onPress={() => router.push('/ways')} />
+      </Panel>
+    </Wide>
+  );
 }
 /** What an answer of the phone holds that his words don't: its rows, a plan to say yes to, and where to do something about it. */
 function More({ a, drawn, said, lang, still, ledger, onChange }: { a: AskAnswer; /** Its lines are on the picture. */ drawn: boolean; said: string; lang: Lang; still: boolean; ledger: Ledger; onChange: (a: AskAnswer, say: string) => void }) {
   if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} onChange={(whatIf, say) => onChange({ ...a, whatIf, headline: plainOf(say) }, say)} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
-  if (a.plan) return a.plan.verdict === 'first' ? null : <PlanCard a={a} plan={a.plan} lang={lang} still={still} />;
-  if (a.ways) return (
-    <Wide>
-      <Panel>
-        {a.ways.map((w, i) => <Row key={w.title} first={!i} title={w.title} note={w.why} right={<T w="s" style={COLUMN}>{rupees(w.saves)}</T>} onPress={() => router.push(w.to as Href)} />)}
-        <Row title={waysCopy[lang].choose} onPress={() => router.push('/ways')} />
-      </Panel>
-    </Wide>
-  );
+  if (a.plan) return a.plan.verdict === 'first' ? null : <PlanCard plan={a.plan} lang={lang} />;
+  if (a.ways) return <WaysCard ways={a.ways} lang={lang} />;
   const lines = (!drawn && a.lines?.filter((x) => !said.includes(x))) || [];
   if (!lines.length && !a.open) return null;
   return (
     <Wide>
       <Panel>
         {lines.map((x, i) => <Point key={x} text={x} first={!i} />)}
-        {a.open ? <Row first={!lines.length} {...(a.open.startsWith('/repeats?') ? { title: a.headline, note: a.after } : { title: pageName(a.open, lang) })} onPress={() => router.push(a.open!)} /> : null}
+        {a.open ? <Row compact first={!lines.length} {...(a.open.startsWith('/repeats?') ? { title: a.headline, note: a.after } : { title: pageName(a.open, lang) })} onPress={() => router.push(a.open!)} /> : null}
       </Panel>
     </Wide>
   );
@@ -161,9 +232,9 @@ function Sellers({ card, lang }: { card: Extract<Card, { is: 'shops' }>; lang: L
                 {i ? <Hair /> : null}
                 <Tap accessibilityRole="link" accessibilityLabel={`${o.shop}, ${price}, ${note}`} onPress={() => void Linking.openURL(shopPage(o.shop, query, o.lines[0]?.link ?? null)).catch(() => {})} style={{ minHeight: tall.row, justifyContent: 'center', paddingVertical: 12, gap: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <T w={first ? 's' : 'm'}>{o.shop}</T>
+                    <T size={first ? 'big' : 'body'} w={first ? 's' : 'r'}>{o.shop}</T>
                     <T size="small" color={c.sub} numberOfLines={1} style={{ flex: 1 }}>{note}</T>
-                    <T w={first ? 's' : 'm'} style={COLUMN}>{price}</T>
+                    <Worth first={first}>{price}</Worth>
                     <Icon name="open" size={16} color={c.faint} />
                   </View>
                   <View style={{ flexDirection: 'row', gap: 2, height: BILL, width: `${(100 * cost) / dearest}%` }}>
@@ -188,7 +259,7 @@ function Done({ card, lang }: { card: Extract<Card, { is: 'done' }>; lang: Lang 
   return (
     <Wide>
       <Panel>
-        <Row first icon={card.tap || back ? undefined : <SavedBadge />} title={back ? talkCopy[lang].undone : card.line} note={back ? undefined : card.note} act={can ? <Chip label={talkCopy[lang].undo} onPress={() => { if (takeBack(card.undo!)) useChats.getState().undone(card.undo!); }} /> : undefined} />
+        <Row compact first icon={card.tap || back ? undefined : <SavedBadge />} title={back ? talkCopy[lang].undone : card.line} note={back ? undefined : card.note} act={can ? <Chip label={talkCopy[lang].undo} onPress={() => { if (takeBack(card.undo!)) useChats.getState().undone(card.undo!); }} /> : undefined} />
       </Panel>
     </Wide>
   );
@@ -206,51 +277,44 @@ function Source({ turn, onPress, onAloud }: { turn: Turn; onPress: () => void; o
   // The public demo has no server. What Sarvam does with the question is one tap away, under every answer.
   const dry = coach.mode !== 'live' && turn.by === 'phone' && !!turn.heard;
   const off = useAI((x) => !x.on) && turn.by === 'phone' && !!turn.heard && !dry;
-  const alone = off ? <T size="small" color={c.sub}>{say.alone}</T> : null;
-  if (!parts.length && turn.by === 'phone' && !dry && !onAloud) return alone;
+  if (!parts.length && turn.by === 'phone' && !dry && !onAloud && !off) return null;
   return (
-    <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, marginVertical: -8 }}>
-        {!parts.length && off ? <View style={{ flexShrink: 1 }}>{alone}</View> : parts.length || turn.by === 'ai' || dry ? (
-          <Tap accessibilityHint={say.how.open} onPress={onPress} style={{ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name={proof.payments.length || !sites.length ? 'bills' : 'search'} size={16} color={c.sub} />
-            <View style={{ flexShrink: 1 }}>
-              {parts.length || !dry ? <T size="small" color={c.sub} numberOfLines={2}>{parts.length ? say.proof.from(parts.join(', ')) : say.how.open}</T> : null}
-              {dry ? <T size="small" w="m">{say.how.sarvam.open}</T> : null}
-            </View>
-            <Icon name="next" size={12} color={c.faint} />
-          </Tap>
-        ) : null}
-        <View style={{ flex: 1 }} />
-        {onAloud ? <Tap accessibilityLabel={say.aloud} onPress={onAloud} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><Icon name="sound" size={20} color={c.sub} /></Tap> : null}
-      </View>
-      {parts.length ? alone : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, marginVertical: -12 }}>
+      {/* That the phone answered alone is told on the page this opens. Without that page it stands here. */}
+      {!parts.length && off ? <T size="small" color={c.sub} style={{ flexShrink: 1 }}>{say.alone}</T> : parts.length || turn.by === 'ai' || dry ? (
+        <Tap accessibilityHint={say.how.open} onPress={onPress} style={{ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ flexShrink: 1 }}>
+            {parts.length || !dry ? <T size="small" color={c.sub} numberOfLines={2}>{parts.length ? say.proof.from(parts.join(', ')) : say.how.open}</T> : null}
+            {dry ? <T size="small" w="m">{say.how.sarvam.open}</T> : null}
+          </View>
+          <Icon name="next" size={12} color={c.faint} />
+        </Tap>
+      ) : null}
+      <View style={{ flex: 1 }} />
+      {onAloud ? <Tap accessibilityLabel={say.aloud} onPress={onAloud} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><Icon name="sound" size={20} color={c.sub} /></Tap> : null}
     </View>
   );
 }
 
-/** What they may want to say next, in their words. */
+/** What they may want to say next, in their words, on one line that slides sideways. */
 const Asks = ({ next, onAsk }: { next: string[]; onAsk: (q: string) => void }) => (
-  <View>
-    {next.map((q, i) => (
-      <View key={q}>
-        {i ? <Hair from={32} /> : null}
-        <Tap onPress={() => onAsk(q)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-          <Icon name="reply" size={20} color={c.sub} />
-          <T style={{ flex: 1 }}>{q}</T>
-        </Tap>
-      </View>
-    ))}
+  <View style={{ marginHorizontal: -TEXT }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingHorizontal: EDGE }}>
+      {next.map((q) => (
+        <Tap key={q} onPress={() => onAsk(q)} hitSlop={4} style={{ minHeight: tall.small, borderRadius: radius.full, paddingHorizontal: PAD, justifyContent: 'center', backgroundColor: c.soft }}><T size="small" w="m">{q}</T></Tap>
+      ))}
+    </ScrollView>
   </View>
 );
 
 /** A card makes room for his words instead of jumping. */
 const MOVES = LinearTransition.springify().damping(20).stiffness(180);
+/** What he is looking at, in one line where the answer will begin. */
 export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
   <Rise still={still} wait={160}>
-    <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
-      <View style={{ width: 88 }}><Voice doing="think" count={14} height={24} color={c.ink} still={still} /></View>
-      <Rise key={line} still={still}><T color={c.sub}>{line}</T></Rise>
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 }}>
+      <View style={{ width: 48 }}><Voice doing="think" count={8} height={24} color={c.ink} still={still} /></View>
+      <View style={{ flex: 1 }}><Rise key={line} still={still}><T size="small" color={c.sub} numberOfLines={2}>{line}</T></Rise></View>
     </View>
   </Rise>
 );
@@ -276,15 +340,15 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
     const drawn = shown?.figure;
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
     const more = card.is === 'answer' ? <More a={card.a} drawn={drawn?.is === 'coming'} said={turn.say} lang={lang} still={still} ledger={ledger} onChange={(a, words) => change({ ...card, a }, words)} /> : null;
-    return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} letters={turn.letters} still={still} onAll={() => how(card.id)} ways={shown?.ways ?? []} way={shown?.way} onWay={(way) => change(changedTo(card, way, ledger, now, lang, turn.say), turn.say)} /> : null}{more}</View> : null;
+    return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView told={turn.say} figure={figure} ledger={ledger} lang={lang} letters={turn.letters} still={still} onAll={() => how(card.id)} ways={shown?.ways ?? []} way={shown?.way} onWay={(way) => change(changedTo(card, way, ledger, now, lang, turn.say), turn.say)} /> : null}{more}</View> : null;
   };
   const ready = cards.flatMap((x) => (x.is === 'done' && x.tap && !x.undone ? [x.tap] : []))[0];
   const words = blocksOf(turn.say).length;
   const next = (newest && turn.next) || [];
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 12 }}>
       {turn.heard ? <Bubble spoken={!!turn.how?.heard}>{turn.heard}</Bubble> : <T size="small" w="m" color={c.sub}>{say.began}</T>}
-      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} onProof={how} /> : thinking !== undefined ? <Thinking line={thinking} still={still} /> : null}
+      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} quiet={cards.some((x) => (x.is === 'answer' && !!x.a.whatIf) || (x.is === 'look' && x.drawn.as === 'sum' && !!x.drawn.split))} listed={[...figures.values()].some((x) => x?.figure.is === 'coming' && x.figure.told)} onProof={how} /> : thinking !== undefined ? <Thinking line={thinking} still={still} /> : null}
       {cards.map((card, i) => { const n = node(card); return n ? <Animated.View key={card.id} layout={still ? undefined : MOVES}><Rise still={still} wait={(words + i) * 90}>{n}</Rise></Animated.View> : null; })}
       {ready ? <Wide><Button icon={ready.do === 'open' ? 'open' : ready.do === 'share' ? 'send' : 'calendar'} label={ready.do === 'open' ? ready.label : say.tap[ready.do]} onPress={() => doTap(ready)} /></Wide> : null}
       {thinking !== undefined ? null : <Rise still={still} wait={(words + cards.length) * 90}><Source turn={turn} onPress={() => how()} onAloud={onAloud && (() => onAloud(turn))} /></Rise>}

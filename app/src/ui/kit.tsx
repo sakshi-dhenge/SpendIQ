@@ -12,13 +12,14 @@ import { isSolid, Solid, type SolidName } from './Solid.tsx';
 import { hasLetters, LETTERS, lettersFor } from './letters.ts';
 import { c, categoryColour, font, PAD, radius, RING, tall } from './tokens.ts';
 
-export type Size = 'hero' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
+export type Size = 'hero' | 'lead' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
 /**
  * The seven sizes. Each has one job: the page's amount, its name or main sentence, the name of a page behind another or of
  * a card, what leads a card, reading and rows, what explains a row, and the marks of a chart. Lines stand on a grid of 4.
  */
 const SIZES: Record<Size, { fontSize: number; lineHeight: number; letterSpacing: number }> = {
   hero: { fontSize: 48, lineHeight: 56, letterSpacing: -1.2 },
+  lead: { fontSize: 42, lineHeight: 44, letterSpacing: -1.2 },
   title: { fontSize: 32, lineHeight: 40, letterSpacing: -0.6 },
   h1: { fontSize: 24, lineHeight: 32, letterSpacing: -0.35 },
   big: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
@@ -42,13 +43,20 @@ export const COLUMN = { fontVariant: ['tabular-nums' as const] };
 
 /** A few words of a sentence, in bold or to press. */
 export type Words = { text: string; bold?: boolean; onPress?: () => void };
-export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; /** A sentence in pieces, in place of children. */ words?: Words[]; style?: StyleProp<TextStyle> };
+export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; /** A sentence in pieces, in place of children. */ words?: Words[]; /** How many of its `words` can be seen. The others keep their place, so nothing moves as they come. */ shown?: number; style?: StyleProp<TextStyle> };
 /** A number and its unit stay on one line: "8 pm", "17 February". */
 const tied = (x: ReactNode) => (typeof x === 'string' ? together(x.replace(/(\d) (?=[ap]m\b|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/g, '$1\u00a0')) : x);
 /** The last words stay together too, two at least and more when they are short, so no line ends in one word alone. */
 const together = (x: string) => x.replace(/^(.*\S) (?=(\S+) (\S+)$)/s, (all, start: string, a: string, b: string) => (a.length + b.length < 7 ? `${start}\u00a0` : all)).replace(/ (\S+)$/, '\u00a0$1');
 
-export function T({ size = 'body', w = 'r', color = c.ink, words, style, children: said, ...rest }: TProps) {
+/** Where the word after `n` words begins. */
+function after(text: string, n: number): number {
+  const word = /\S+\s*/g;
+  for (let k = 0; k < n; k++) if (!word.exec(text)) return text.length;
+  return n > 0 ? word.lastIndex : 0;
+}
+
+export function T({ size = 'body', w = 'r', color = c.ink, words, shown = Infinity, style, children: said, ...rest }: TProps) {
   const children = tied(said);
   const ours = lettersFor(words ? words.map((x) => x.text).join('') : flat(children));
   const family = (ours ?? font)[w];
@@ -58,6 +66,7 @@ export function T({ size = 'body', w = 'r', color = c.ink, words, style, childre
   const size1 = own?.fontSize ?? s.fontSize ?? 16;
   // The room for signs above and below the letters is taken back by a margin, so no word moves. `down` puts letters that hang from a line in the middle, beside an icon or inside a button.
   const [above, below, down] = ours ? [Math.ceil(size1 * ours.above), Math.ceil(size1 * ours.below), Math.round(size1 * ours.down)] : [0, 0, 0];
+  let left = shown;
   return (
     <Text
       maxFontSizeMultiplier={1.2}
@@ -74,7 +83,10 @@ export function T({ size = 'body', w = 'r', color = c.ink, words, style, childre
       ]}>
       {words ? words.map((x, i) => {
         const own = x.bold ? 's' : w;
-        return <Text key={i} onPress={x.onPress} style={isLoaded((ours ?? font)[own]) ? { fontFamily: (ours ?? font)[own] } : { fontWeight: x.bold ? '600' : undefined }}>{written(tied(x.text), own)}</Text>;
+        const text = tied(x.text) as string;
+        const cut = left === Infinity ? text.length : after(text, left);
+        left -= text.match(/\S+/g)?.length ?? 0;
+        return <Text key={i} onPress={x.onPress} style={isLoaded((ours ?? font)[own]) ? { fontFamily: (ours ?? font)[own] } : { fontWeight: x.bold ? '600' : undefined }}>{written(text.slice(0, cut), own)}{cut < text.length ? <Text style={{ color: 'transparent' }}>{written(text.slice(cut), own)}</Text> : null}</Text>;
       }) : written(children, w)}
     </Text>
   );

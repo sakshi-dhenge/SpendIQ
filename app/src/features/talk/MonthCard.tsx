@@ -7,9 +7,10 @@ import { planCopy } from '../../i18n/plan.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { useDid } from '../../state/did.ts';
 import { useStore } from '../../state/store.ts';
-import { Button, CategoryBadge, Chip, COLUMN, Panel, SavedBadge, T, Wide } from '../../ui/kit.tsx';
+import { Button, CategoryBadge, Chip, Panel, SavedBadge, Wide } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { c } from '../../ui/tokens.ts';
+import { Named, Worth } from './draw.tsx';
 import { Bar } from './Figure.tsx';
 import { budgetColour } from './figure.ts';
 import { anywayText } from './lines.ts';
@@ -24,7 +25,7 @@ export function MonthCard({ month: m, still, lang }: { month: MonthPlan; still: 
   const from = longDate(new Date(`${m.month}-01T00:00:00`), lang);
   const rows = m.budgets.flatMap((x) => { const k = categories.find((b) => b.id === x.id); return k ? [{ ...x, k }] : []; });
   const all = rows.reduce((n, x) => n + x.limit, 0);
-  const right = (n: number) => <T w="s" style={COLUMN}>{rupees(n)}</T>;
+  const right = (n: number) => <Worth>{rupees(n)}</Worth>;
   return (
     <Wide style={{ gap: 12 }}>
       <Panel>
@@ -36,10 +37,10 @@ export function MonthCard({ month: m, still, lang }: { month: MonthPlan; still: 
               : [{ text: say.bar.anyway(m.anyway), size: m.anyway, is: 'kept' }, { text: say.bar.budgets(all), size: all, is: 'gone' }, { text: say.bar.stays(m.stays), size: m.stays, is: 'saved' }]} />
           </View>
         )}
-        {m.stays === undefined || m.stays < 0 ? <Row first={m.stays === undefined} title={say.anyway} note={anywayText(m.anywayOf, lang)} right={right(m.anyway)} /> : null}
-        {rows.map(({ k, limit, usual }) => <Row key={k.id} icon={<CategoryBadge icon={k.icon} />} title={categoryWords(lang, k).name} note={say.usual(usual)} right={right(limit)} />)}
+        {m.stays === undefined || m.stays < 0 ? <Row compact first={m.stays === undefined} title={say.anyway} note={anywayText(m.anywayOf, lang)} right={right(m.anyway)} /> : null}
+        {rows.map(({ k, limit, usual }) => <Row compact key={k.id} icon={<CategoryBadge icon={k.icon} />} title={<Named>{categoryWords(lang, k).name}</Named>} note={say.usual(usual)} right={right(limit)} />)}
       </Panel>
-      {did ? <Panel><Row first icon={<SavedBadge />} title={say.set(from)} act={<Chip label={planCopy[lang].undo} onPress={() => void undo(did.id)} />} /></Panel>
+      {did ? <Panel><Row compact first icon={<SavedBadge />} title={say.set(from)} act={<Chip label={planCopy[lang].undo} onPress={() => void undo(did.id)} />} /></Panel>
         : <Button label={say.start(from)} onPress={() => void doIt('month', [{ do: 'budgets', month: m.month, limits, was: Object.fromEntries(rows.map(({ k }) => [k.id, k.limit])) }])} />}
     </Wide>
   );

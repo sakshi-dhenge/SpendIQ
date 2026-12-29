@@ -5,7 +5,7 @@ const light = {
   /** The painted sky at its top, middle and bottom. The top one also comes in behind the clock. */
   sky: ['#98aecf', '#efd0d0', '#ffffff'],
   /** Behind the words of a chat. */
-  chat: '#fff5ee',
+  chat: '#faf7f4',
   /** Every group of things sits on one of these, over the backdrop. */
   panel: 'rgba(255,255,255,0.8)',
   /** A quiet button or field, on the backdrop and on a card. */

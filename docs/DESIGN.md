@@ -43,7 +43,7 @@ the wrong label.
 
 ## Type and icons
 
-Figtree, with Anek for the nine Indian alphabets. Seven sizes, all from `T`, and a page never sets its own. `ui/alphabets.ts` says how
+Figtree, with Anek for the nine Indian alphabets. Eight sizes, all from `T`, and a page never sets its own. `ui/alphabets.ts` says how
 much larger each alphabet is drawn, how tall its line is and how much room its signs need, so a page looks the same in all eleven
 languages. The recap's display typefaces have Latin and Devanagari only, so its headlines in the other eight are Anek's SemiBold.
 
@@ -51,8 +51,9 @@ languages. The recap's display typefaces have Latin and Devanagari only, so its 
 |---|---|---|
 | `tiny`, `small` | 12 / 16, 14 / 20 | Names under icons and dates on a line, then labels and the second line of a row |
 | `body` | 16 / 24 | Everything else |
-| `big` | 18 / 24 | The title of a group, and Chanakya's first sentence |
+| `big` | 18 / 24 | The title of a group, and the first row of a list of Chanakya's |
 | `h1`, `title` | 24 / 32, 32 / 40 | The name of a page with a back arrow, and of a main page |
+| `lead` | 42 / 44 | The amount that answers a question to Chanakya |
 | `hero` | 48 / 56 | The one number of a page |
 
 - Regular is for reading, medium for names, semibold for amounts and titles. Devanagari gets more height inside `T`, so a bare
@@ -135,7 +136,7 @@ side by side, then every budget with a slim bar as long as what is left in it, i
 is left. One that is over has an empty bar and says by how much in red. Then one thing to do, never two, and what is good to know. A bill the
 bank can't pay stands above the budgets, or what is left to spend would sound like good news. Goals is where the money is:
 one slim level (`ui/BankLevel.tsx`) that divides the bank from top to bottom, each part as tall as its share, and always
-adding up to it. Only Goals and "Where your money is" use it, so Home and Goals never look alike. A colour in it means the
+adding up to it. Goals, "Where your money is" and a purchase Chanakya is asked about use it, and Home doesn't, so the two never look alike. A colour in it means the
 same on both: the greys are needed, light green could be kept, green is kept. Putting money aside is one
 tap, and the movement is the point: the parts change height and both amounts count over as one leaves and the other gets it.
 Undo moves it back. Under it every goal is a row with its day and its bar,
@@ -146,10 +147,18 @@ the day they get when they do it. Every state, from just begun to past its day, 
 level, and without a bank balance there is no level. Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
-**Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their
-question, his first sentence at `big`, which has to stand alone, the bar or the picture `figure.ts` chooses, at most two short
-paragraphs of reason, what was done with Undo, one quiet line of where it came from, and two things to ask next at most. The
-newest question moves to the top. While he works, one line says what he is doing. He speaks aloud only when they spoke.
+**Chanakya** opens out of the microphone, as the first run does. An answer has one order of attention (`features/talk/`):
+
+1. The amount alone at `lead`, green when it is kept and red when it is over, and the rest of its sentence under it (`lead.ts`). It leads only when
+   his sentence begins with it and we can prove it. Otherwise the whole sentence leads at `h1`. Where a card carries the large amount itself, as
+   a split and a what-if do, his words are the quiet line over it, so nothing is said twice.
+2. The reason, `small` and quiet, two lines before "Show more". A list the picture already holds waits there too.
+3. The picture or the rows. The largest or best row is large, and the others are quiet.
+4. Where it came from, and what to ask next on one line that slides. Their own question is small, so it never competes.
+
+The parts stand 12 apart and two questions 24, so an answer and its picture fit on one screen. The sky is only at the top, and the page under it is
+nearly white. The newest question moves to the top. While he works, one line says what he is looking at, and the answer takes its place word by word.
+While they speak there is only the sky, their words, their voice and the one button that ends it. He speaks aloud only when they spoke.
 
 **The card and banners over other apps** are the same page in black: one number in green, amber or red, a few words, the bar,
 and on the card the two places that got the most and "Skip it". It drops out of the camera and floats over the open app, below the
@@ -172,18 +181,18 @@ sentence. When they can't, there is none. How one is chosen is in [AGENT.md](AGE
 | How much on food, yes or no, advice, a meaning | None. The sentence has said it |
 | Am I spending faster than last month | A line that climbs over last month's fainter one, with the gap named at today |
 | Where the month may end | The same line, going on dashed to the likely amount |
-| Where it went | One whole bar in the budgets' colours, the largest part's share over it, and a row for each part. Among shops only the largest has a colour |
+| Where it went | One whole bar in the budgets' colours and a row for each part, the largest one large with its share beside it. Among shops only the largest has a colour |
 | By day | The calendar in small tiles, a costlier day deeper, the costliest ringed. Up to a week is columns |
 | Month on month, by week, weekday or hour | A few wide columns, one of them dark with its amount. The usual month is a dashed line, and what this month may still add is a dashed outline |
-| What changed | Steps from last month's amount to this month's, each from where the one before it ended. Less is green |
+| What changed | Steps from last month's amount to this month's, each from where the one before it ended. Less is green, more is amber |
 | The largest places | Lying bars, the largest first, and everything else as one |
 | Several budgets over several months, or when they say table | A table with a sum at its foot |
 | When they say pie | A pie with the names and shares beside it. It is only offered otherwise |
 | Two shops | Two bars on one scale. What the larger has more is its own dark piece |
 | What repeats, bills to come | The weeks to come with those days filled, amber when within two days |
-| Can I buy it | The budget now and after on one scale. The purchase is a piece in the budget's colour, what another budget lends has that one's, and what is missing is red |
+| Can I buy it | The level of Goals: what it takes in the budget's colour, and what is left after it, large. What is missing is red. What another budget lends is a row under it |
 
-- **A title, one number, one dark part.** The title says the finding and leaves the amount to the picture. An amount in his sentence isn't
+- **A title, one number, one dark part.** The title says the finding, unless his words have, and leaves the amount to the picture. "Show it another way" stands at the foot. An amount in his sentence isn't
   said again when it can be helped.
 - **One scale, from zero.** One very large column is drawn cut, and its row says so.
 - **It draws itself once** (`useDraw`), in the order it is read, in about half a second. The same result is never drawn twice in one answer.

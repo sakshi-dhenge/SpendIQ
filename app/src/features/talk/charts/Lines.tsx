@@ -11,7 +11,7 @@ import { c, RING } from '../../../ui/tokens.ts';
 import type { Chart } from '../chart.ts';
 import { hidden, Kinds, Picked, Said, useDraw, useSlide, wide } from '../draw.tsx';
 
-const HIGH = 128;
+const HIGH = 88;
 const LABEL = 28;
 const LINE = 2.5;
 const HERE = 10;

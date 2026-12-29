@@ -9,7 +9,7 @@ import { c } from '../../../ui/tokens.ts';
 import type { Chart } from '../chart.ts';
 import { Picked, Said, Swatch, useDraw } from '../draw.tsx';
 
-const RING = { size: 136, thick: 24 };
+const RING = { size: 132, thick: 24 };
 /** The least a slice takes, so the smallest can be seen and hit, and the gap between two, in turns of the ring. */
 const LEAST = 0.012;
 const GAP = 2 / (Math.PI * (RING.size - RING.thick));
@@ -31,6 +31,8 @@ export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, {
   const shares = f.slices.map((x) => Math.round((100 * x.size) / Math.max(1, all)));
   const slices = f.slices.map((x, i) => { const start = from; from += taken[i] / whole; return { ...x, start, end: from, colour: x.rest ? c.track : own(x) ?? grey[plain++], share: shares[i] }; });
   const on = slices.find((x) => x.key === key);
+  /** The largest one is set large until another is touched. */
+  const leads = (x: (typeof slices)[number]) => x === (on ?? slices[0]);
   const pick = (k: string) => { feedback('tick'); setKey(k === key ? undefined : k); };
   return (
     <View>
@@ -40,15 +42,15 @@ export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, {
             {slices.map((x) => <Path key={x.key} d={arc(x.start + GAP / 2, x.end - GAP / 2)} stroke={x.colour} strokeWidth={RING.thick} fill="none" opacity={!on || on === x ? 1 : 0.3} onPress={() => pick(x.key)} />)}
           </Svg>
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: RING.thick, right: RING.thick, alignItems: 'center', justifyContent: 'center' }}>
-            <T w="s" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={COLUMN}>{on ? on.right : f.all}</T>
+            <T size={(on ? on.right : f.all).length > 7 ? 'small' : 'big'} w="s" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={COLUMN}>{on ? on.right : f.all}</T>
           </View>
         </Said>
         <View style={{ flex: 1 }}>
           {slices.map((x) => (
-            <Tap key={x.key} accessibilityLabel={`${x.name}, ${x.share}%, ${x.right}`} accessibilityState={{ selected: on === x }} onPress={() => pick(x.key)} hitSlop={{ top: 2, bottom: 2 }} style={{ minHeight: slices.length > 4 ? 32 : 40, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: !on || on === x ? 1 : 0.7 }}>
+            <Tap key={x.key} accessibilityLabel={`${x.name}, ${x.share}%, ${x.right}`} accessibilityState={{ selected: on === x }} onPress={() => pick(x.key)} hitSlop={{ top: 4, bottom: 4 }} style={{ minHeight: slices.length > 4 ? 28 : 32, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: !on || on === x ? 1 : 0.7 }}>
               <Swatch colour={x.colour} />
-              <T size="small" w={on === x ? 's' : 'm'} numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
-              <T size="small" w="s" style={COLUMN}>{`${x.share}%`}</T>
+              <T size="small" w={leads(x) ? 's' : 'r'} color={leads(x) ? c.ink : c.sub} numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
+              <T size={leads(x) ? 'big' : 'small'} w={leads(x) ? 's' : 'm'} color={leads(x) ? c.ink : c.sub} style={COLUMN}>{`${x.share}%`}</T>
             </Tap>
           ))}
         </View>
