@@ -1,10 +1,11 @@
+import { toldBy } from '../core/toldBy.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { newTalk, type ToolCtx, type World } from '../ai/agent/context.ts';
 import '../ai/agent/pretend.ts';
 import { billsText, budgetsText, giftText, goalText, loansText, moneyText, monthPlan, nextMonthText, repeatsText, towardsText, waysText, whichCard } from '../ai/agent/facts.ts';
-import { accountsNow, remember, toldBy } from '../core/accounts.ts';
+import { accountsNow, remember } from '../core/accounts.ts';
 import { answer } from '../core/ask.ts';
 import { monthOf } from '../core/month.ts';
 import { draw } from '../core/screen.ts';

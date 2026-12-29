@@ -1,4 +1,5 @@
-import { toldBy, type Fact } from './accounts.ts';
+import type { Fact } from './accounts.ts';
+import { toldBy } from './toldBy.ts';
 import { accountIn, byMail, isCard } from './banks.ts';
 import { arrivalFromMessage, MONEY, orderFromMessage, paidAt, refundFromMessage, paymentFromMessage, type Message, type Order, type Refund } from './bankMessages.ts';
 import { NOBODY, payeeKey, sortedAgain } from './learned.ts';

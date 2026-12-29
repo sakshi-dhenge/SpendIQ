@@ -1,4 +1,4 @@
-import { accountsNow, FRESH_BALANCE, freeToSave, type AccountsNow, type Free } from './accountsMath.ts';
+import { accountsNow, FRESH_BALANCE, freeToSave, type AccountsNow, type Free } from './accounts.ts';
 import { countsAsSpent } from './merchants.ts';
 import { byDay, dayKey, goalId, goalsOf, inMonth, validLimits, walletOf } from './money.ts';
 import { moneyLasts, nthPayday, paydays } from './pay.ts';

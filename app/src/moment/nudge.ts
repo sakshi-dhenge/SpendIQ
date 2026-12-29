@@ -2,7 +2,7 @@ import { choiceNow } from '../brain/found/choice.ts';
 import type { Line } from '../brain/found/types.ts';
 import type { Ledger } from '../brain/now.ts';
 import { byThisDay, named, nameOf, planName, tens, thisMonth, total } from '../brain/insights/look.ts';
-import { accountsNow } from '../core/accountsMath.ts';
+import { accountsNow } from '../core/accounts.ts';
 import { appOn, everyApp, names } from '../core/apps.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { placeFor } from '../core/merchants.ts';
