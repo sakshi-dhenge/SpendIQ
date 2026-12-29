@@ -1,4 +1,5 @@
 import { asksSplit } from '../../core/sum.ts';
+import { askedLang } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { meaningCopy, type Word } from '../../i18n/meanings.ts';
@@ -21,6 +22,13 @@ export const longhand = (heard: string) => heard.replace(SHORTENED, (w) => TYPED
 const SAME: [RegExp, string][] = [
   // "Is that a lot?" can be judged against the month before.
   [/^(?:(?:and|so|but) )?(?:is|was|isn['’]?t) (?:that|it|this|₹?\d[\d,]*) (?:a lot|too much|too high|high|normal|okay|ok|good|bad|much)(?: for (?:a|one) month)?\s*\??$/i, 'compare it with last month'], [/^(?:(?:kya|aur|to) )?(?:ye|yeh|itna|itne|₹?\d[\d,]*) (?:bahut |bohot )?(?:zyada|jyada|normal|theek|thik|sahi) (?:hai|h)(?: kya)?\s*\??$/i, 'pichle mahine se compare karo'],
+  // "As a chart" says how to draw it, and every answer about spending is drawn.
+  [/^(?:please )?(?:show|draw|give)(?: me)? (?:my |the )?(?:spending|expenses|month|money|payments?)(?: this month)? (?:as|in|on|with) (?:a |an )?(?:pie ?)?(?:chart|graph|picture)\s*[?.]?$/i, 'where did my money go'],
+  [/\s+\b(?:as|in|with|on) (?:a |an )?(?:pie ?)?(?:charts?|graphs?|table|picture)\b/gi, ''], [/^(?:show|draw|give|make)(?: me)? (?:a |an |my )?(?:pie ?)?(?:chart|graph)(?: of| for)?(?: my)?(?: (?:spending|expenses|month|money))?\s*[?.]?$/i, 'where did my money go'],
+  [/^(?:please )?(?:(?:give|show|tell)(?: me)? )?(?:a |the |my )?(?:quick |short |full )?(?:summary|overview|recap|report)(?: (?:of|for) (?:my |this |the )?(?:month|spending|money|december|expenses))?\s*[?.]?$/i, 'where did my money go'], [/^(?:is|mahine) ?mahin\w* ka (?:hisab|hisaab|summary|report)(?: (?:do|dikhao|batao|bata do))?\s*$/i, 'is mahine kahan gaya paisa'],
+  [/^where (?:can|could|should|do) (?:i|we) (?:cut|save|reduce|trim|find) (?:an? |another |down )?(?:extra )?((?:₹|rs\.? ?)?\d[\d,]*k?)(?: more| extra)?(?: this month)?\s*\??$/i, 'how can i save $1 more this month'],
+  [/^(?:please )?(?:suggest|recommend|make|create|give)(?: me)? (?:a |some )?(?:good |new |monthly )?budgets?(?: for (?:me|next month|january))?\s*[?.]?$/i, 'plan next month budget'], [/^is (.{3,25}?) worth it\s*\??$/i, 'how much did i spend on $1'],
+  [/^how(?:['’]?s| is| are)(?: my| this)? (?:month|spending|december|january|money|finances?)(?: (?:going|looking|doing|so far))?\s*\??$/i, 'am i on track'], [/^how (?:was|were|did) (?:my )?(last month|january|february|march|april|may|june|july|august|september|october|november)(?: go)?\s*\??$/i, 'how much did i spend in $1'],
   // "Petrol daal diya 300": the word for putting it in is also a lentil.
   [/\bdaa?l (?=d(?:i|iya|iye|iyaa|e diya)\b)/gi, ''],
   [/^(?:(?:and|so) )?(?:did|has|have|is|are) (?:my |the )?(.{3,30}?) (?:increas\w*|gone up|go up|went up|going up|rising|risen)\s*\??$/i, 'compare $1 with last month'], [/^(?:kya )?(?:mera |meri |mere )?(\S.{2,30}?) (?:badh|vadh)\w*(?: (?:gay[aie]|gaye|rah[aie]|zal\w*))?(?: (?:hai|h|aahe))?(?: (?:kya|ka))?\s*\??$/i, '$1 pichle mahine se compare karo'],
@@ -48,14 +56,17 @@ const SAME: [RegExp, string][] = [
 ];
 /** "460, actually sorry, it was 640": the amount they put right in the same breath is the one they mean. */
 const ITSELF = /(?:₹|rs\.? ?)?\d[\d,]*(?: (?:rupees|rs|रुपये|रुपए))?[\s,.]+(?:(?:oh|no|wait|sorry|actually|i mean|make that|arre|nahi+n?|matlab|नहीं|नाही|मतलब|अरे|सॉरी)[\s,.]+)+(?:(?:it|that) (?:was|is) |make (?:it|that) |it['’]s )?(?=(?:₹|rs\.? ?)?\d)/i;
+/** "24/12 ko kitna gaya?" is a day. "12/3" by itself could be a sum. */
+const MONTH_NAMES = 'January February March April May June July August September October November December'.split(' ');
+const dated = (s: string) => s.replace(/(?<![\d/])(\d{1,2})[/-](\d{1,2})(?:[/-]\d{2,4})?(?![\d/])/g, (all, d: string, m: string, at: number) => (+d >= 1 && +d <= 31 && +m >= 1 && +m <= 12 && (/\b(?:on|for|from|since|till)\s*$/i.test(s.slice(0, at)) || /^\s*(?:ko|ka|ki|se|la|tak|को|का|की|से|ला|चा|चं)(?=\s|$)/i.test(s.slice(at + all.length))) ? `${d} ${MONTH_NAMES[+m - 1]}` : all));
 export function plainWords(heard: string): string {
-  const bare = longhand(heard).replace(CALLS, '').replace(LEAD_IN, '').replace(MANNERS, '');
-  const asked = bare === longhand(heard) ? bare : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me$/i, '');
+  const bare = dated(longhand(heard)).replace(CALLS, '').replace(LEAD_IN, '').replace(MANNERS, '');
+  const asked = bare === dated(longhand(heard)) ? bare : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me$/i, '');
   return SAME.reduce((s, [from, to]) => s.replace(from, to), asked.replace(ITSELF, '')).trim();
 }
 
 /** Things she never does, can't know, or that change nothing. */
-const PAYS = /\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b(?=.*\d)|\d.*\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b|^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:(?:for me|now|today|right now|please)\s*)*[.!]?$|^(?:please )?recharge\b|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/i;
+const PAYS = /\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b(?=.*\d)|\d.*\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b|^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:(?:for me|now|today|right now|please)\s*)*[.!]?$|^(?:please )?recharge\b(?!.*\b(?:kab|kitn\w*|hua|kiti|kadhi|when|how|due)\b)|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|^(?:please )?(?:order|book) (?!kar|kya|kitn|history|total|count|was|is|on|from)\p{L}+(?: \p{L}+)?\s*[.!]?$|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/iu;
 const OWED = /\b(?:owes?|owed) me\b|\bhas(?:n['’]?t| not) paid me back\b|\bmujhe\b.*\b(?:den[ae]|lautan[ae]) (?:hain?|h)\b|मुझे .*(?:देने|लौटाने) (?:हैं|है)|मला .*(?:द्यायचे|देणं) आहे/i;
 const OWER = /\b(\p{Lu}\p{L}+) (?:still )?owes? me\b|^(\p{L}+) (?:ko|को) (?:mujhe|मुझे)/u;
 const LIVE = /\b(?:weather|mausam|baa?rish|paus|forecast for (?:today|tomorrow)|temperature|raining|cricket|match score|news|traffic|pnr|running late|on time|delayed|(?:train|flight) status)\b|मौसम|बारिश|पाऊस|हवामान|क्रिकेट|समाचार|बातम्या/i;
@@ -76,6 +87,14 @@ const COSTS = /\b(?:are|is) (?:you|it|this|(?:the|this) app|spendiq) (?:free|pai
 const SAFE = /\b(?:steal|sell|share|leak|misuse|hack|store|see|read|access|chura\w*|bech\w*)\b.*\b(?:my|mera|mere|meri|the)?\s*(?:data|money|details?|info\w*|payments?|sms|messages|bank)\b|\b(?:is|are) (?:my|this|it|the|your) ?(?:data|app|money|payments?|details?)? ?(?:safe|secure|private)\b|\b(?:privacy|safe hai|secure hai|surakshit)\b|\bcan i trust\b|\bwhere (?:is|does|do) (?:my|the) (?:data|payments?|details) (?:go|stay|stored|kept)\b|(?:डेटा|पैसे|जानकारी|माहिती).*(?:सुरक्षित|सेफ|चोर|बेच|विक)/i;
 const WHOSE = /\bwhose\b.*\b(?:money|data|payments?|month|account|this)\b|\bkis ?k[aei] (?:pais\w*|data|payments?|account)\b|(?:किसके|किसका|किसकी|कोणाचे|कोणाचा) (?:पैसे|डेटा|पेमेंट|अकाउंट|खाते)/i;
 
+/** Letters none of the three languages use, or a question about the language itself. */
+const LANGUAGES = /[\u0980-\u0dff]|\b(?:which|what|how many|other|more) languages?\b|\blanguages?\b.*\b(?:speak|support|know|understand)\b|\b(?:speak|support|know|understand|talk|answer|reply|bol\w*|baat|batao)\b.*\b(?:kannada|tamil|telugu|bengali|bangla|gujarati|punjabi|malayalam|odia|urdu|assamese|konkani|bhojpuri)\b|\b(?:kannada|tamil|telugu|bengali|bangla|gujarati|punjabi|malayalam|odia|urdu|assamese|konkani|bhojpuri)\b.*\b(?:speak|support|know|bol\w*|baat|batao|mein|me)\b|कौन ?सी भाषा|किती भाषा|कोणत्या भाषा/i;
+/** "What makes you different?", "why should I use this?" */
+const WHY_THIS = /\b(?:what makes (?:you|this|it|spendiq)|how (?:are|is) (?:you|this|it|spendiq))\b.*\b(?:different|special|better|unique)\b|\bwhy (?:should|would) (?:i|we|anyone|someone) (?:use|need|install|download|try) (?:you|this|it|spendiq)\b|\bwhat(?:['’]?s| is) (?:so )?(?:special|different|unique|new) (?:about|in|with) (?:you|this|it|spendiq|the app)\b|\bwhat (?:does|is) (?:this app|spendiq|the app)(?: do| for| about)?\s*\??$|\b(?:ye|yeh|is) app\b.*\b(?:kya|kyu\w*|kaise)\b|\baap (?:mein|me) (?:kya )?(?:khaas|khas|alag)\b|(?:यह|ये|हे) (?:ऐप|ॲप).*(?:क्या|क्यों|काय|का)/i;
+/** What a page on the internet knows, and their payments don't. */
+const WEB = /\b(?:gold|silver|petrol|diesel|dollar|usd|bitcoin|crypto|nifty|sensex|repo|share|stock|fd|loan|interest)\b.*\b(?:prices?|rates?|today|now|inr|kitn[ei] k[aie]|bhav|bhaav|bhaw)\b|\b(?:usd|dollars?|euros?) (?:to|in|mein) (?:inr|rupees?)\b|\b(?:offers?|coupons?|promo ?codes?|discounts?|sales?|deals?)\b.*\b(?:on|at|in|pe|par|mein|today|now|running)\b|\b(?:any|best|kya|koi) (?:offers?|coupons?|deals?|discounts?)\b|(?:सोने|चाँदी|पेट्रोल|डॉलर|सोन्या)\S* (?:का|की|चा|चे)? ?(?:भाव|दाम|रेट|दर)|(?:ऑफ़?र|कूपन).*(?:है|आहे)/i;
+/** Things to compare across shops. */
+export const PRICES = /\b(?:cheap(?:est|er)?|lowest price|best price|compare prices?|sast[aei]|swast|find me|where (?:can|do|should) i (?:buy|get)|kahan? (?:se )?(?:lu|le|milega|milegi)|best (?:\S+ ){1,3}under)\b|सस्त|स्वस्त|कहाँ (?:से )?(?:लूँ|मिले)|कुठे (?:मिळ|घेऊ)/i;
 const COMES_IN = /\brefund\w*\b.*\b(?:mil\w*|aay\w*|aa ga\w*|come|came|got|receive\w*|credited)\b|\b(?:got|get|receive\w*|mil\w*)\b.*\brefund\w*|\b(?:did|has|have)\b.*\b(?:sen[dt]|give|gave|given|pay|paid|transfer\w*) me\b|\b(?:how much|kitn\w*|kiti)\b.*\b(?:receive\w*|credited|came in|got from|aay[aei]|mil[aei]|bhej[aei]|aale|milale)\b(?!.*\b(?:kharch|bill)\b)|कितन\S* (?:पैसे |रुपये )?(?:आए|मिले|भेजे)|किती (?:पैसे )?(?:आले|मिळाले)/i;
 const HOW_TO = /\bhow (?:do|can|to|should)\b|\b(?:kaise|kase|kasa|kashi)\b|कैसे|कसं|कसा|कसे|कशी/i;
 const ADDING = /\b(?:add|enter|log|record|note|jod\w*|daal\w*|likh\w*)\b.*\b(?:payment|expense|spend\w*|kharch\w*|transaction)s?\b|\b(?:payment|expense|kharch\w*|transaction)s?\b.*\b(?:add|enter|log|jod\w*|daal\w*|dal\w*|likh\w*)\b|(?:खर्च|पेमेंट).*(?:जोड़|जोड|डाल|लिख|टाक)/i;
@@ -88,13 +107,15 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
   const say = cantCopy[lang];
   const t = longhand(heard).trim();
   if (LEAVE.test(t)) return { say: say.leave };
-  if (HEARD.test(t)) return { say: say.heard };
+  if (HEARD.test(t) || (askedLang(t) && t.split(/\s+/).length <= 5 && !/\d/.test(t) && !MONEY.test(t))) return { say: say.heard };
   if (PAYS.test(t)) return { say: say.pays };
   const [amount] = saidPrices(t);
   if (OWED.test(t) && amount && !asksSplit(t)) { const who = OWER.exec(t); return { say: say.owed, next: [say.askFor(who?.[1] ?? who?.[2], amount)] }; }
   if (borrowed(t) && amount) return { say: say.borrowed, next: [say.giveBack(amount)] };
   if (SOURCE.test(t) || WHOSE.test(t)) return { say: demo ? say.sample : say.own };
   if (MAKER.test(t)) return { say: say.maker };
+  if (LANGUAGES.test(t)) return { say: say.languages };
+  if (!amount && WHY_THIS.test(t)) return { say: say.why };
   if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
   if (!amount && COMES_IN.test(t)) return { say: say.comesIn };
   if (!amount && LOST.test(t)) return { say: say.lost };
@@ -106,6 +127,12 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
     if (SAFE.test(t)) return { say: say.safe };
   }
   return LIVE.test(t) && !MONEY.test(t) ? { say: say.live } : undefined;
+}
+
+/** For when no server was asked. One that didn't answer can be asked again. */
+export function onlineIn(heard: string, demo: boolean, lang: Lang): Cant | undefined {
+  const t = longhand(heard);
+  return WEB.test(t) && !/\b(?:did|have|was|spen[dt]|paid|my|mera|mere|meri|kharch\w*|ja\w*|gay[aei]|dala|bhar\w*)\b|मेर|माझ|खर्च/i.test(t) ? { say: cantCopy[lang][demo ? 'web' : 'webOwn'] } : undefined;
 }
 
 const ASKS_MEANING = /\b(?:what(?:['’]?s| is| are| does| do)|explain|meaning|mean|matlab|define|tell me about|kya (?:hai|hota|hoti)|mhanje|better|or|ya|vs|versus|how (?:does|do|is|to|can|much)|should|kitna hona|kitn[aei] (?:hona )?chahiye|lagta|lagti)\b|मतलब|म्हणजे|क्या|समझा|समजाव|कैसे|कसं|किंवा| या |कितन\S* (?:होना |रखना )?चाहिए|किती (?:असाव|हव|पाहिजे)/i;

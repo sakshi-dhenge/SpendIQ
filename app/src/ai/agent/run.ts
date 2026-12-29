@@ -8,6 +8,7 @@ import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/
 import type { Lang } from '../../core/types.ts';
 import { digits, spelled } from '../../core/when.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { cantCopy } from '../../i18n/cant.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
@@ -36,7 +37,7 @@ import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
 import { ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
-import { cantIn, meaningIn, plainWords } from './plainWords.ts';
+import { cantIn, meaningIn, onlineIn, plainWords, PRICES } from './plainWords.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
@@ -581,8 +582,11 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const shown: Screen = of === 'goal' ? { looks: [{ as: 'route', route: { kind: 'goal' } }] } : of === 'card' ? { looks: [{ as: 'route', route: { kind: 'money', of: 'card' } }] } : screen;
   const alone = async (asked: boolean) => {
     const means = onEmi(words, talk.last, lang) ?? meaningIn(words, lang);
-    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang);
+    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang) ?? (asked ? undefined : onlineIn(rest, !!l.demo, lang));
     if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
+    // No shop can be asked from here, and what is left of a budget is no price.
+    const buys = (!reads.length || coach.mode !== 'live') && screen.looks.some((x) => x.as === 'route' && x.route.kind === 'shop');
+    if (!asked && (buys || PRICES.test(words)) && screen.looks.every((x) => x.as === 'route' && ['shop', 'unknown', 'category_left', 'price'].includes(x.route.kind)) && !surely) return finish(r, turnOf(r, { say: cantCopy[lang][l.demo ? 'prices' : 'pricesOwn'], cards: [], by: 'phone' }));
     if (partial) return finish(r, turnOf(r, { say: agentCopy[lang].repeatList, cards: [], by: 'phone' }, asked));
     let near: Read[] = [];
     const told = reads.length || asked || ASKS.test(words) ? [] : readAnything(words, at, l.categories.find((c) => c.icon === 'groceries')?.id);

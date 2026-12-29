@@ -129,6 +129,11 @@ const ROWS: [string[], RegExp][] = [
   [['party ka 3000 split 6'], /6 ways/], [['3000 split with 5 friends'], /6 ways/], [['what was that 951 payment'], /AJIO, on 12 December/], [['did i pay the electricity bill'], /₹0.*electricity/], [['agle mahine kitna kharch hoga'], /₹20,542/], [['how many times did i eat out'], /20 payments.*food/],
   [['how do i add a payment'], /chai 20/], [['how much did amma send me'], /not what comes in/], [['should i use credit card or upi'], /pay the full bill on time/], [['i want to spend less on uber'], /₹263/], [['swiggy kitna', 'is that a lot?'], /₹31.*about the same/], [['average spend per day last month'], /₹526/],
   [['can we go out tonight'], /up to \*\*₹840/], [['mere paas shopping ke liye kitna hai'], /₹1,650/], [['mere paas kitna hai'], /₹32,730/], [['kitne din chalega paisa'], /mahina chal jayega/], [['did swiggy increase'], /₹31/], [['shopping kam karo'], /₹2,025/], [['petrol daal diya 300'], /₹300 for petrol$/m], [['ok'], /tell me the price/], [['kuch interesting batao'], /₹339/],
+  // What somebody judging it would try.
+  [['do you support kannada'], /English, Hindi and Marathi/], [['ನನ್ನ ಖರ್ಚು ಎಷ್ಟು'], /English, Hindi and Marathi/], [['reply in marathi'], /ठीक आहे/], [['what makes you different from cred'], /before you spend/], [['give me a summary of my month'], /₹14,260.*Food/], [['show my spending as a chart'], /₹14,260.*Food/],
+  [['where can i cut 2000'], /₹2,000.*Shopping: ₹1,650/s], [['can i afford a trip to bali'], /How much for the trip to [Bb]ali/], [['can i afford a 60000 iphone on emi'], /₹5,000.*₹13,398/], [['phone on emi 60000 le lu'], /₹5,000/], [['3000 ki nayi emi le lu'], /₹5,400/], [['suggest a budget for me'], /January/],
+  [['15% of 14260'], /₹2,139/], [['12000 / 3'], /₹4,000/], [['gold price today'], /no server/], [['find headphones under 2000'], /compares them for you/], [['i have 500 in cash'], /^(?!.*Added)/s], [['which month did i spend the most'], /November, ₹15,779/], [['did i overspend this month'], /None of your budgets is over/], [['24/12 ko kitna kharch hua'], /24 December/], [['how is my december'], /₹4,190/],
+  [['petrol pe kitna jata hai har mahine'], /₹0.*petrol/], [['mera budget khatam ho gaya kya'], /Koi (?:bhi )?budget/i],
 ];
 test('the demo answers what people really ask, with no AI', async () => {
   const wrong: string[] = [];

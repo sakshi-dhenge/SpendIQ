@@ -13,6 +13,7 @@ import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { askedCopy } from '../../i18n/asked.ts';
 import type { Lang } from '../../core/types.ts';
 import { look, type LookArgs } from './tools/look.ts';
 import { status, type StatusArgs } from './tools/status.ts';
@@ -109,6 +110,18 @@ export function together(heard: string, before: Look[]): Read | undefined {
 }
 const spending = (x: Look) => x.as === 'total' || x.as === 'split' || x.as === 'versus' || x.as === 'list' || x.as === 'months';
 
+/** "15% of 14,260", "12000 / 3": the phone can add up by itself. */
+function calcIn(heard: string, lang: Lang): Read[] | undefined {
+  const t = digits(heard).replace(/(\d),(?=\d)/g, '$1').replace(/^\s*(?:what(?:['’]?s| is)|how much is|calculate|kitna hai|kitna hota hai)\s+/i, '').replace(/\s*(?:=|\?|kitna\b.*|कितना.*|किती.*)\s*$/i, '').replace(/₹|\brs\.?\s?/gi, '').trim();
+  const part = /^(\d+(?:\.\d+)?) ?(?:%|percent|per cent|टक्के|प्रतिशत) (?:of|ka|का|च[ेा]) (\d+(?:\.\d+)?)$/i.exec(t) ?? undefined;
+  const sum = part ? `${part[2]}*${part[1]}/100` : /^\d+(?:\.\d+)?(?:\s*(?:[-+*/x×÷]|plus|minus|times|divided by|into)\s*\d+(?:\.\d+)?){1,5}$/i.test(t) ? t.replace(/plus/gi, '+').replace(/minus/gi, '-').replace(/times|into|[x×]/gi, '*').replace(/divided by|÷/gi, '/').replace(/\s+/g, '') : undefined;
+  if (!sum || /^\d{1,2}[-/]\d{1,2}([-/]\d{2,4})?$/.test(t)) return undefined;
+  const args = { what: 'sum' as const, sum, title: askedCopy[lang].sum, unit: 'rupees' as const };
+  return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, { ...ctx, known: new Set([...ctx.known, ...(sum.match(/\d+(?:\.\d+)?/g) ?? []).map(Number)]) }) }];
+}
+/** Which month cost the most, and how the months compare. */
+const MONTHS = /\b(?:(?:most|least) (?:expensive|costly)|highest|lowest|cheapest|costliest|worst|best) (?:spending )?month\b|\bsabse \S+ mahina\b|\bmonth (?:by|on|after) month\b|\bmonth[- ]?wise\b|\b(?:last|past|previous) (?:few|\d|three|six|two) months\b(?=.*\b(?:compare|trend|spend\w*|chart)\b)|\b(?:which|kaun ?s[ae]|kis|kont\w*) (?:months?|mahin\w*)\b|\b(?:har|dar) mahin\w* ka kharch\w*|\btrends?\b|(?:कौन ?से|किस|कोणत्या) मह[ीि]न/i;
+
 const COMPANY = /\bwith\b|\bfriends?\b|\bothers?\b|\b(?:room|flat|team|class)mates?\b|\bcolleagues?\b|\bcousins?\b|\bdosto?\w*|\bmitr\w*|\bsaa?th\b|\bsobat\b|दोस्त|मित्र|मैत्रिण|साथ|सोबत|बरोबर/i;
 /** Three friends and me are four, and "between four" is four. */
 function peopleIn(heard: string): number | undefined {
@@ -191,7 +204,8 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   if (bill) return phoneReads({ looks: [{ as: 'total', of: { period: pastIn(heard, now).period ?? 'this_month', names: [bill] } }] }, heard);
   const stop = stopIn(heard, l, now);
   if (stop) return [stop];
-  const sums = splitIn(heard, screen, l, lang) ?? monthlyIn(heard, lang);
+  if (MONTHS.test(heard) && !saidPrices(heard).length && !guessCategory(heard, l.categories) && !brandIn(heard)) return [seen({ as: 'months', period: 'this_month' })];
+  const sums = calcIn(heard, lang) ?? splitIn(heard, screen, l, lang) ?? monthlyIn(heard, lang);
   if (sums) return sums;
   // "What if I spent 800 on shoes?" asks what it would leave, and the plan says so without changing anything.
   const [price, more] = saidPrices(heard);

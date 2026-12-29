@@ -40,6 +40,8 @@ export const borrowed = (text: string) => BORROWED.test(text);
 export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Extract<AskRoute, { kind: 'log' }> | undefined {
   const ws = wordsOf(text);
   const paid = hasPaid(ws);
+  // "I have 500 in cash" is what they own.
+  if (!paid && /\b(?:i|we)(?:['’]ve| have)(?: got)?\b|\b(?:mere|hamare|majhya|aamchya) ?(?:paa?s|kade)\b|मेरे पास|माझ्याकडे/i.test(text)) return undefined;
   if (leftIt(text) || borrowed(text) || text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
   // "Rahul ne 500 diye" is money that came in. "Main ne" is them.
   if (ws.some((w, i) => /^(ne|ने)$/.test(w) && !/^(main?|hu?m|मैं|हम)$/.test(ws[i - 1] ?? ''))) return undefined;

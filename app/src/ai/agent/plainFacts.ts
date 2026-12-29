@@ -13,7 +13,7 @@ import { dayIn, digits, pastIn } from '../../core/when.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { categoryWords } from '../../i18n/words.ts';
-import { saidPrices } from '../../services/parse.ts';
+import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { namedIn } from './cardFacts.ts';
 import { placesIn } from './which.ts';
 import type { World } from './context.ts';
@@ -35,7 +35,7 @@ const COUNTS_RENT = /\b(?:includ\w*|count\w*|cover\w*)\b.*\brent\b|(?:किर�
 /** "Has my salary come?" */
 const ARRIVED = /\b(?:salary|pagar|tankhwah)\b.*\bkab\b.*\b(?:aa?y?eg[ai]|aat[ai]|mileg[ai])\b|\bkab (?:aa?y?eg[ai]|mileg[ai])\b.*\b(?:salary|pagar)\b|\bwhen\b.*\b(?:my salary|get paid|pay ?day)\b|(?:सैलरी|तनख़?्वाह).*कब.*(?:आए|मिले|आती)|पगार.*कधी|\b(?:salary|pay|pagar|tankhwah)\b.*\b(?:come|came|credited|received|arrived|aa ?ga?y[aie]|aay[aie]|mil[ai]|mil gayi|aala|jama)\b|\bdid i get (?:paid|my (?:salary|pay))\b|(?:सैलरी|तनख़?्वाह).*(?:आ गई|आ गयी|आई|मिली)|पगार.*(?:आला|जमा|झाला)/i;
 /** Which budgets are over, with no single one named. */
-const CROSSED = /\bbudgets?\b.*\b(?:over|cross\w*|exceed\w*|blown|broken|busted|past)\b|\b(?:over|cross\w*|exceed\w*|blown|broken|busted)\b.*\bbudgets\b|बजट.*(?:पार|ऊपर)|बजेट.*(?:ओलांड|पार)/i;
+const CROSSED = /\bbudgets?\b.*\bkhat[ae]?m\b|बजट.*ख़?त्म|बजेट.*संप|\b(?:did|have|am|are|did) (?:i|we) (?:over ?sp\w+|cross\w*(?: any\w*| my| the)?(?: budgets?| limits?)?)(?: (?:this month|anywhere|anything|so far))?\s*\??$|\b(?:did|have) (?:i|we) (?:cross|go over|exceed)\w* (?:any|a|my) (?:budget|limit)|\bbudgets?\b.*\b(?:over|cross\w*|exceed\w*|blown|broken|busted|past)\b|\b(?:over|cross\w*|exceed\w*|blown|broken|busted)\b.*\bbudgets\b|बजट.*(?:पार|ऊपर)|बजेट.*(?:ओलांड|पार)/i;
 const HOW_FAR_OVER = /\bhow much over am i\b|\bhow (?:much|far) (?:am i|have i gone|did i go) over\b/i;
 /** "How much was on my card?" asks what was bought with it, and not what the bill is. */
 const ON_CARD = /\b(?:on|by|with|from|using|through|via) (?:my |the |a )?(?:\p{L}+ )?(?:credit )?cards?\b|\bcards? (?:se|pe|par)\b|कार्ड (?:से|पर)|कार्ड(?:ने|वर|ाने|ावर)/iu;
@@ -80,11 +80,14 @@ const A_DAY = /\b(?:avg|average|roughly|usually)\b.*\b(?:per|a|each|every) day\b
 const CUSHION = /\bemergency (?:fund|money|savings?)\b|इमरजेंसी फंड|इमर्जन्सी फंड/i;
 const HOW_BIG = /\bhow (?:much|big|large)\b|\bshould\b|\bkitn[aei]\b|\bkiti\b|\bchahiye\b|\benough\b|कितन|चाहिए|किती|पाहिजे|हव/i;
 
+/** The amount beside the word is what one month takes: "an EMI of 3k", "3000 ki EMI", "3k a month". */
+const A_MONTHS = /\bemis? (?:of|for|at|is|se)? ?(?:₹|rs\.? ?)?\d|\d[\d,.]*k? ?(?:rupees?|rs|rupaye)? ?(?:ki|ka|ke|chi|cha|wali|wala)? ?(?:new |nayi |ek aur )?emis?\b|\b(?:a|per|every|each) month\b|\b(?:har|dar) mah\w*|\bmahin\w*|ईएमआ[ईय] ₹?\d|\d[\d,]* ?(?:रुपये|रुपए)? ?(?:की|का|ची|वाली)? ?ईएमआ[ईय]|हर मह|दर मह|महीन|महिन/i;
+
 type Fact = 'a_day' | 'cushion' | 'new_emi' | 'rent' | 'pay' | 'lasts' | 'arrived' | 'over' | 'on_card' | 'due' | 'charged' | 'next_one';
 export function factIn(heard: string, now: Date): Fact | undefined {
   if (LEAVES.test(heard) && !WENT.test(heard) && dueBy(heard, now)) return 'due';
   const [price, more] = saidPrices(heard);
-  if (price && !more && EMI.test(heard) && NEW_EMI.test(heard) && !/\b(?:cost|total|phone|fridge|laptop)\b/i.test(heard)) return 'new_emi';
+  if (price && !more && EMI.test(heard) && NEW_EMI.test(heard) && !/\b(?:cost|total)\b/i.test(heard)) return 'new_emi';
   if (price) return undefined;
   if (CUSHION.test(heard) && HOW_BIG.test(heard)) return 'cushion';
   if (A_DAY.test(heard) && !/\b(?:can|could|should|left|sak\w*)\b|सक|शक/i.test(heard)) return 'a_day';
@@ -104,10 +107,14 @@ const PLAIN = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
 export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = ''): AskAnswer | undefined {
   if (fact === 'new_emi') {
     const copy = plainFactCopy[lang].newEmi;
-    const [more] = saidPrices(heard);
+    // "A 60,000 phone on EMI" gives the whole price. "An EMI of 3k" gives the month's part of it.
+    const [price] = saidPrices(heard);
+    const whole = !A_MONTHS.test(heard) || (!!guessCategory(heard, l.categories) && !/\b(?:month|mah\w*)\b|मह/i.test(heard));
+    const more = whole ? Math.ceil(price / 12) : price;
     const now_ = running(l.spends, now, l.choices).filter((u) => u.every === 'month' && repeatIs(u, l) === 'loan').reduce((n, u) => n + u.amount, 0);
     const over = nextMonth(l, now)?.over;
     const text = [now_ ? copy.already(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - Math.max(0, over)))].filter(Boolean).join(' ');
+    if (whole) return { ...PLAIN, tone: over !== undefined && over < more ? 'low' : 'plain', headline: rupees(more), after: copy.aYear(price), text: [now_ ? copy.others(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - Math.max(0, over)))].filter(Boolean).join(' ') };
     return { ...PLAIN, tone: over !== undefined && over < more ? 'low' : 'plain', headline: rupees(now_ + more), after: copy.after, text };
   }
   if (fact === 'a_day') {

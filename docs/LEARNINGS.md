@@ -275,6 +275,8 @@ holds the reasons.
   payment meant it wasn't paid. The guard reads the sentence after it was made plain.
 - **Deciding against it is the moment the app exists for.** "Nahi lena", "leave it" and "I'll skip it" after "can I buy it?" got "nothing was changed". They
   keep the money now, count towards the goal, and can be undone.
+- **Say what is missing, not that something is.** "That needs my AI" was the answer to a language we don't speak, a price in a shop, the gold rate and
+  "why should I use this?". Each has its own honest sentence now, and says what the full app does there.
 - **"Ok" and "hmm" ask nothing.** They got "that needs my AI". A short word back is enough.
 - **Money borrowed is neither spent nor earned.** "Udhar 500 liya" became a payment of ₹500.
 - **A kind of place is wider than the word they used.** "The electricity bill" added the phone, the gas and the school fee, since all of them are

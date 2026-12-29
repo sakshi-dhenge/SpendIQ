@@ -33,6 +33,8 @@ export const BIGGEST = /\b(biggest|largest|highest|most expensive|costliest)\b|\
 export const GOAL = /\bsaving (?:up )?for\b|\bkis(?:ke)? liye bach\w*|किस(?:के)? लिए बचा|कशासाठी (?:\S+ )?वाचव|\bgoal|\bgoa\b|trip|ट्रिप|(?<!\bso )\bfar\b|kitna door|गोव|लक्ष्य|कितनी दूर|किती दूर|ध्येय/;
 const TELL_ME = /\b(remind|alarm)\b|yaad dila|याद दिला|आठवण/;
 const BUYING = /\b(buy|get|order)\b|\b(le|kharid|khareed|mangwa) (sak\w+|l[uo]n?|lu|loon)\b|\b(len[aei]|kharidn[aei]|mangwan[aei]) (hai|hain|h|chahiye)\b|(ले|खरीद) (सक|लूं|लूँ|लू)|(लेन|खरीदन)[ाेी] (है|हैं|चाहिए)|घेऊ|घ्यायच|विकत/;
+/** "Can I afford a trip to Bali?" The whole of it is the thing, and only its price is missing. */
+const AFFORD = /\bcan (?:i|we) (?:really |even )?afford (?:a |an |the |this |that |to buy (?:a |an |the )?)?(?!it\b|to\b|this\b|that\b)(\p{L}[^?\d]{2,30}?)(?: (?:this|next|right|now|today|tonight|yet)\b.*)?\s*\??$/iu;
 const SHOULD_BUY = /\b(?:should|shall) (?:i|we) (?:buy|get|order)\b|\bthinking (?:of|about) (?:buying|getting)\b/;
 const NOT_A_THING = /\b(shares?|stocks?|crypto|bitcoin|gold|mutual|funds?|sip|loan|insurance)\b|शेयर|शेअर|सोना|सोनं|लोन|कर्ज/;
 const GOING = /\b(jan[ae]|karn[aei]|len[aei]|dekhn[aei]) (hai|h|hain)\b|\b(want to|going to|planning)\b|(जान|करन|देखन|लेन)[ाेी] है|(जायच|करायच|बघायच|घ्यायच)/;
@@ -126,6 +128,8 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   const past = pastIn(heard, now);
   const named = namesIn(past.rest, cats);
   const amount = readAmount(past.rest);
+  const afford = !amount ? AFFORD.exec(heard)?.[1].trim() : undefined;
+  if (afford && !NOT_A_THING.test(t) && !/^(?:food|groceries|travel)$/.test(guessCategory(afford, cats) ?? '') && !/\bgoa\b/i.test(afford)) return { kind: 'price', item: afford };
   // "Should I buy a PS5 or go to Goa?" can only be weighed with a price. Dinner and a cab cost about the same each time, so what is left answers those.
   if (!amount && SHOULD_BUY.test(t) && !NOT_A_THING.test(t) && !/^(?:food|groceries|travel)$/.test(guessCategory(t, cats) ?? '')) { const what = named.find((n) => !GOAL.test(n) && !/^(?:something|anything|new|more|less|or)$/.test(n)); if (what) return { kind: 'price', item: theirs(what, heard) }; }
   // "मैं ज़्यादा पैसे कैसे बचाऊँ" is no question about the most or about what was saved, whatever its words were read as.
