@@ -12,7 +12,7 @@ const often: Look['often'] = (r, say = String) => {
   const t = (n: number) => (n === 1 ? 'ഒരു തവണ' : n === 2 ? 'രണ്ടു തവണ' : `${say(n)} തവണ`);
   if (!r.before) return `${t(r.count)}, മുമ്പ് ഒരിക്കലുമില്ല`;
   if (!r.count) return `ഇത്തവണ ഇല്ല, മുമ്പ് ${t(r.before)}`;
-  return r.count === r.before ? `രണ്ടു മാസവും ${t(r.count)}, പക്ഷേ ഓരോന്നും ${more(r.more)}` : `${t(r.count)}, മുമ്പ് ${t(r.before)}`;
+  return r.count === r.before ? `രണ്ടു തവണയും ${t(r.count)}, പക്ഷേ ഓരോന്നും ${more(r.more)}` : `${t(r.count)}, മുമ്പ് ${t(r.before)}`;
 };
 
 export const lookCopy: Look = {
@@ -22,10 +22,10 @@ export const lookCopy: Look = {
   kinds: {
     food_app: ['ഡെലിവറി ആപ്പുകൾ', 'ഡെലിവറി ആപ്പുകളിൽ'], eating_out: ['പുറത്തെ ഭക്ഷണം', 'പുറത്തെ ഭക്ഷണത്തിന്'], quick: ['ക്വിക്ക് ഡെലിവറി', 'ക്വിക്ക് ഡെലിവറിയിൽ'], grocery: ['ഗ്രോസറി കടകൾ', 'ഗ്രോസറി കടകളിൽ'], online: ['ഓൺലൈൻ ഷോപ്പിങ്', 'ഓൺലൈൻ ഷോപ്പിങ്ങിന്'], store: ['കടകൾ', 'കടകളിൽ'],
     cab: ['ക്യാബ്, ഓട്ടോ', 'ക്യാബിനും ഓട്ടോയ്ക്കും'], travel: ['യാത്ര', 'യാത്രയ്ക്ക്'], fuel: ['പെട്രോൾ, ഡീസൽ', 'പെട്രോളിനും ഡീസലിനും'], health: ['ഹെൽത്ത്', 'ഹെൽത്തിന്'], fun: ['സിനിമ, വിനോദം', 'സിനിമയ്ക്കും വിനോദത്തിനും'], subscription: ['സബ്സ്ക്രിപ്ഷൻ', 'സബ്സ്ക്രിപ്ഷന്'], bills: ['ബില്ലുകൾ', 'ബില്ലുകൾക്ക്'],
-    invest: ['നിക്ഷേപം', 'നിക്ഷേപത്തിന്'], loan: ['ലോൺ', 'ലോണിന്'], insurance: ['ഇൻഷുറൻസ്', 'ഇൻഷുറൻസിന്'], person: ['ആളുകൾക്ക് അയച്ചത്', 'ആളുകൾക്ക്'], cash: ['ക്യാഷ്', 'ക്യാഷായി'], local: ['മറ്റു സ്ഥലങ്ങൾ', 'മറ്റു സ്ഥലങ്ങളിൽ'],
+    invest: ['നിക്ഷേപം', 'നിക്ഷേപത്തിന്'], loan: ['ലോൺ തിരിച്ചടവ്', 'ലോൺ തിരിച്ചടയ്ക്കാൻ'], insurance: ['ഇൻഷുറൻസ്', 'ഇൻഷുറൻസിന്'], person: ['ആളുകൾക്ക് അയച്ചത്', 'ആളുകൾക്ക്'], cash: ['ക്യാഷ്', 'ക്യാഷായി'], local: ['മറ്റു സ്ഥലങ്ങൾ', 'മറ്റു സ്ഥലങ്ങളിൽ'],
   },
   hours: { morning: 'രാവിലെ', afternoon: 'ഉച്ചയ്ക്ക്', evening: 'വൈകിട്ട്', night: 'രാത്രി', no_time: 'സമയം അറിയില്ല' },
-  atHours: { morning: 'രാവിലെ', afternoon: 'ഉച്ചയ്ക്ക്', evening: 'വൈകിട്ട്', night: 'രാത്രി', no_time: 'സമയം അറിയാതെ' },
+  atHours: { morning: 'രാവിലെ', afternoon: 'ഉച്ചയ്ക്ക്', evening: 'വൈകിട്ട്', night: 'രാത്രി', no_time: 'സമയം അറിയാത്ത പേയ്മെന്റുകളിൽ' },
   onDate: onDay,
   onWeekday: (day) => `${day}കളിൽ`,
   inMonth: at,
@@ -41,7 +41,7 @@ export const lookCopy: Look = {
   made: (on, when) => join(when, on, 'ചെയ്തത്'),
   cameTo: (n) => `ആകെ ${rupees(n)}.`,
   moreTimes: (n, x, than) => `${turned(than)} വരെ ഉണ്ടായിരുന്നതിനെക്കാൾ ${n} എണ്ണം ${more(x)}.`,
-  mostTimes: (on, count) => `കൂടുതൽ ${on}: ${count}.`,
+  mostTimes: (on, count) => `ഏറ്റവും കൂടുതൽ ${on}: ${count}.`,
   end: '.',
   everything: 'എല്ലാത്തിനും',
   apart: (a, b, x) => `${b} ആയതിനെക്കാൾ ${a} ${more(x)}`,
@@ -58,9 +58,9 @@ export const lookCopy: Look = {
   partSeen: (month, from) => (from ? `${at(month)} ${turned(from)} മുതലുള്ളതേ കണ്ടിട്ടുള്ളൂ, അതുകൊണ്ട് രണ്ടും താരതമ്യം ചെയ്യാൻ പറ്റില്ല.` : `${month} മുഴുവനായി കണ്ടിട്ടില്ല, അതുകൊണ്ട് രണ്ടും താരതമ്യം ചെയ്യാൻ പറ്റില്ല.`),
   noTime: 'ചില പേയ്മെന്റുകളുടെ സമയം അറിയില്ല, അതുകൊണ്ട് രണ്ടും ശരിയായി താരതമ്യം ചെയ്യാൻ പറ്റില്ല.',
   abroad: 'ചില കാർഡ് പേയ്മെന്റുകൾ വേറെ കറൻസിയിലാണ്, അതുകൊണ്ട് രണ്ടും ശരിയായി താരതമ്യം ചെയ്യാൻ പറ്റില്ല.',
-  most: (to, percent) => `കൂടുതൽ പോയത് ${to}, ആകെയുള്ളതിന്റെ ${percent}%.`,
+  most: (to, percent) => `ഏറ്റവും കൂടുതൽ പോയത് ${to}, ആകെയുള്ളതിന്റെ ${percent}%.`,
   mostAt: (when, percent) => `ഭൂരിഭാഗവും പോയത് ${when}, ആകെയുള്ളതിന്റെ ${percent}%.`,
-  biggestAt: (when, percent) => `കൂടുതൽ പോയത് ${when}, ആകെയുള്ളതിന്റെ ${percent}%.`,
+  biggestAt: (when, percent) => `ഏറ്റവും കൂടുതൽ പോയത് ${when}, ആകെയുള്ളതിന്റെ ${percent}%.`,
   overHalf: (to, n, count) => `പകുതിയിലേറെ ${to}: ${rupees(n)}, ${count}.`,
   allOf: (name, count) => `എല്ലാം ${name}, ${count}.`,
   knownFrom: (date) => `എനിക്കറിയാവുന്ന ആദ്യ പേയ്മെന്റ് ${turned(date)}-നാണ്.`,
@@ -71,7 +71,7 @@ export const lookCopy: Look = {
   eachNote: (n, all) => `${n === 1 ? 'ഒരു പേയ്മെന്റ്' : `${n} പേയ്മെന്റ്`}, ആകെ ${rupees(all)}.`,
   topOf: (n, latest, on, when) => join(when, on, latest ? 'അവസാനത്തെ' : 'ഏറ്റവും വലിയ', n === 1 ? 'പേയ്മെന്റിൽ' : `${n} പേയ്മെന്റിൽ`),
   usualMonth: (on) => join('സാധാരണ മാസത്തിൽ', on, 'ചെലവാകുന്നത്'),
-  monthNote: (month, n, now, so) => `കൂടുതൽ ${at(month)}, ${rupees(n)}. ${now} ഇതുവരെ ${rupees(so)}.`,
+  monthNote: (month, n, now, so) => `ഏറ്റവും കൂടുതൽ ${at(month)}, ${rupees(n)}. ${now} ഇതുവരെ ${rupees(so)}.`,
   heading: (on, till) => join(turned(till), 'വരെ', on, 'ചെലവാകാനിടയുള്ളത്'),
   range: (low, high, months) => (low === high ? `${months === 1 ? 'കഴിഞ്ഞ മാസത്തെ' : `കഴിഞ്ഞ ${months} മാസത്തെ`} ഇതേ ദിവസങ്ങൾ വെച്ച്.` : `${rupees(low)} മുതൽ ${rupees(high)} വരെ, കഴിഞ്ഞ ${months} മാസത്തെ ഇതേ ദിവസങ്ങൾ വെച്ച്.`),
   stillDue: (n) => `പതിവ് പേയ്മെന്റുകളിൽ ${rupees(n)} ഇനിയും പോകാനുണ്ട്, അത് ഇതിലില്ല.`,
@@ -100,10 +100,10 @@ export const lookCopy: Look = {
     by: (n) => `വ്യത്യാസം ${n}.`,
     alike: 'രണ്ടും ഏതാണ്ട് ഒരുപോലെ.',
     count: (n) => `${n} പേയ്മെന്റ്`,
-    most: (to, share) => `കൂടുതൽ പോയത് ${to}${share ? `, ${share}` : ''}.`,
+    most: (to, share) => `ഏറ്റവും കൂടുതൽ പോയത് ${to}${share ? `, ${share}` : ''}.`,
     onePlace: (share) => (share ? `ഒറ്റ സ്ഥലത്താണ് കൂടുതൽ പോയത്, ${share}.` : 'കുറേ സ്ഥലങ്ങളിൽ കുറച്ചു കുറച്ചായി പോയി.'),
     overHalf: (to) => `പകുതിയിലേറെ ${to}.`,
-    at: (when, share) => `കൂടുതൽ പോയത് ${when}${share ? `, ${share}` : ''}.`,
+    at: (when, share) => `ഏറ്റവും കൂടുതൽ പോയത് ${when}${share ? `, ${share}` : ''}.`,
     largest: (n) => `അതിൽ ഏറ്റവും വലുത് ${n}.`,
   },
 };

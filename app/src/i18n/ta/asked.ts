@@ -4,7 +4,7 @@ import { within } from './forms.ts';
 
 export const askedCopy: (typeof Copy)['en-IN'] = {
   goal: {
-    target: (name) => `${name} இலக்கு`, saved: (name) => `${name} இலக்குக்கு இதுவரை சேர்ந்தது`, when: (name) => `அன்று ${name} முழுவதும் சேரும்`, pace: (name, date) => `மாதம் வைத்தால் ${date} அன்று ${name} இலக்கை அடையலாம்`,
+    target: (name) => `${name} இலக்கு`, saved: (name) => `${name} இலக்குக்கு இதுவரை சேர்ந்தது`, when: (name) => `அன்று ${name} முழுவதும் சேரும்`, pace: (name, date) => `மாதம் வைத்தால் ${name} இலக்கை ${date} அன்று அடையலாம்`,
     toGo: (n) => `இன்னும் ${rupees(n)} சேர்க்க வேண்டும்.`, has: (n) => `இதுவரை ${rupees(n)} சேர்ந்தது.`, by: (n, date) => `மாதம் ${rupees(n)} வைத்தால் ${date} அன்று முடியும்.`, days: (days, n) => `அதற்கு இன்னும் ${days} நாள், மாதம் ${rupees(n)} வைத்தால்.`,
   },
   keep: {

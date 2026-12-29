@@ -5,7 +5,7 @@ import { at, isIn, turned } from './forms.ts';
 export const productNames: (typeof Names)['en-IN'] = {
   milk: 'പാൽ', eggs: 'മുട്ട', bread: 'ബ്രെഡ്', atta: 'ആട്ട', rice: 'അരി', dal: 'പരിപ്പ്', paneer: 'പനീർ', curd: 'തൈര്', butter: 'ബട്ടർ', oil: 'എണ്ണ', sugar: 'പഞ്ചസാര', tea: 'ചായപ്പൊടി',
   coffee: 'കാപ്പിപ്പൊടി', salt: 'ഉപ്പ്', onions: 'സവാള', potatoes: 'ഉരുളക്കിഴങ്ങ്', tomatoes: 'തക്കാളി', bananas: 'പഴം', apples: 'ആപ്പിൾ', poha: 'അവൽ', soap: 'സോപ്പ്', detergent: 'സോപ്പുപൊടി',
-  biscuits: 'ബിസ്കറ്റ്', pizza: 'പിസ്സ', shoes: 'ഷൂസ്', headphones: 'ഹെഡ്ഫോൺ', earbuds: 'ഇയർബഡ്സ്', phone: 'ഫോൺ', shirt: 'ഷർട്ട്', backpack: 'ബാഗ്', running: 'റണ്ണിങ്',
+  biscuits: 'ബിസ്കറ്റ്', pizza: 'പിസ്സ', shoes: 'ഷൂസ്', headphones: 'ഹെഡ്ഫോൺ', earbuds: 'ഇയർബഡ്സ്', phone: 'ഫോൺ', shirt: 'ഷർട്ട്', backpack: 'ബാക്ക്പാക്ക്', running: 'റണ്ണിങ്',
 };
 
 export const packUnits: (typeof Units)['en-IN'] = { g: ['ഗ്രാം', 'കിലോ'], ml: ['മില്ലി', 'ലിറ്റർ'], pc: ['', ''] };
@@ -32,16 +32,16 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
     failed: 'നോക്കാൻ പറ്റിയില്ല',
     other: (size) => `${size} മാത്രം`,
   },
-  dearerByFees: (shop) => `ഫീസ് കൂട്ടാതെ വില കുറവ് ${isIn(shop)}, ഫീസ് കൂട്ടിയാൽ അല്ല.`,
-  unknownFees: (shop) => `${shop} ഫീസ് കാണിക്കുന്നില്ല, അതുകൊണ്ട് അവിടെ വില കുറവായിരിക്കാനും മതി.`,
+  dearerByFees: (shop) => `ഫീസ് കൂട്ടും മുമ്പ് മാത്രമാണ് ${isIn(shop)} വില കുറവ്.`,
+  unknownFees: (shop) => `${shop} ഫീസ് കാണിക്കുന്നില്ല, അതുകൊണ്ട് അവിടെ വില കുറവായിരിക്കാം.`,
   leaves: (n, w) => `ഇത് കഴിഞ്ഞാൽ ${w.for} ${rupees(n)} ബാക്കി.`,
   over: (n, w) => `ഇത് ${w.for} ബാക്കിയുള്ളതിനെക്കാൾ ${rupees(n)} കൂടുതലാണ്.`,
   notNow: 'ഇപ്പോൾ വേണ്ട',
   open: (shop) => `${shop} തുറക്കുക`,
   opened: (shop) => `${shop} തുറന്നു.`,
-  openedNote: 'ഓരോന്നിലും ടാപ്പ് ചെയ്ത് അവിടെ നോക്കാം. നോക്കി പണം കൊടുക്കുന്നത് അവരുടെ ആപ്പിൽ നിങ്ങളാണ്.',
+  openedNote: 'ഓരോന്നിലും ടാപ്പ് ചെയ്ത് അവിടെ നോക്കാം. അവരുടെ ആപ്പിൽ നിങ്ങൾ തന്നെ പരിശോധിച്ച് പണം കൊടുക്കണം.',
   now: { title: 'ഇത് ഇപ്പോൾ വേണോ?', body: (left, w, date) => `${turned(date)} വരെ ${w.for} ${rupees(left)} ഉണ്ട്.`, wait: 'പിന്നെ മതി', need: 'ഇപ്പോൾ വേണം' },
-  later: { title: (month) => `ഇതിന് നല്ലത് ${month} ആണ്.`, body: 'വില നോക്കിക്കൊണ്ടിരിക്കാം, മാസത്തെ ബജറ്റിൽ ഒതുങ്ങുമ്പോൾ ഒരു തവണ പറയാം.', no: 'വേണ്ട', watch: 'നോക്കി വെക്കൂ' },
+  later: { title: (month) => `ഇതിന് നല്ലത് ${month} ആണ്.`, body: 'വില നോക്കിക്കൊണ്ടിരിക്കാം, മാസത്തെ ബജറ്റിൽ ഒതുങ്ങുമ്പോൾ ഒരു തവണ പറയാം.', no: 'വേണ്ട', watch: 'വില ശ്രദ്ധിക്കൂ' },
   watching: { title: (item) => `${item} നോക്കുന്നുണ്ട്.`, under: (n) => `${rupees(n)}-ൽ താഴെ`, body: 'ഒതുങ്ങുമ്പോൾ ഒരു തവണ പറയാം. അതുവരെ നിങ്ങൾ ഒന്നും ചെയ്യേണ്ട.', see: 'എന്റെ ലിസ്റ്റ് കാണാം' },
   noneUnder: (n) => `${rupees(n)}-ൽ താഴെ ഇതുവരെ ഒന്നുമില്ല.`,
   lowest: (shop, n) => `ഏറ്റവും കുറവ് ${at(shop)}, ${rupees(n)}.`,
@@ -49,7 +49,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   notHere: 'അവിടെയില്ല',
   notFoundNote: 'എനിക്ക് നോക്കാൻ പറ്റുന്ന ഒരു കടയിലും ഇപ്പോൾ ഇതില്ല.',
   cannot: (item) => `${item} നോക്കാൻ ഇപ്പോൾ പറ്റില്ല.`,
-  cannotNote: 'ഇപ്പോൾ ഗ്രോസറി താരതമ്യം ചെയ്യാം.',
+  cannotNote: 'ഇപ്പോൾ ഗ്രോസറി വില താരതമ്യം ചെയ്യാം.',
   unclear: 'എന്താണ് നോക്കേണ്ടത്?',
   unclearNote: '“പാൽ, മുട്ട, ബ്രെഡ്” എന്നോ “3,000-ൽ താഴെ റണ്ണിങ് ഷൂസ്” എന്നോ പറയൂ.',
   failed: 'കടകളുമായി കണക്ട് ചെയ്യാൻ പറ്റിയില്ല.',

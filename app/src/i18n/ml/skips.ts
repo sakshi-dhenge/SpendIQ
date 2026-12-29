@@ -15,7 +15,7 @@ export const skipsCopy: (typeof Copy)['en-IN'] = {
   leave: (shop) => `${out(shop)} ഇറങ്ങുക`,
   title: 'വേണ്ടെന്ന് വെച്ചവ',
   notSpent: (month) => `${at(month)} ചെലവാകാത്തത്`,
-  none: (month) => `${at(month)} ഒന്നുമില്ല`,
+  none: (month) => `${at(month)} ഒന്നും വേണ്ടെന്ന് വെച്ചിട്ടില്ല`,
   noneNote: 'ഒരു ഷോപ്പിങ് ആപ്പിൽ “വേണ്ട” ടാപ്പ് ചെയ്ത് ഇറങ്ങിയാൽ, അത് ഇവിടെ കാണാം.',
   nudges: (n, of) => `${of} അലർട്ടിൽ ${n} തവണ വേണ്ടെന്ന് വെച്ചു`,
   skipped: (n) => `${n} വേണ്ടെന്ന് വെച്ചു`, ordered: (n) => `${n} ഓർഡർ`, neither: (n) => `${n} എണ്ണത്തിൽ പേയ്മെന്റില്ല`,
