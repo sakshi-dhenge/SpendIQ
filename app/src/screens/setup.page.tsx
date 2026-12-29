@@ -110,10 +110,10 @@ function Permissions() {
 }
 
 /** The first run. After it, the few settings nothing else offers, each on its own small page that saves and goes back. */
-export default function Setup() {
+export default function Setup({ startAt }: { startAt?: 'goal' } = {}) {
   const [first] = useState(() => !useStore.getState().ready);
   const { step, demo } = useLocalSearchParams<{ step?: string; /** The live demo's first run, whose answers make an invented month. */ demo?: string }>();
-  if (first || (demo && Platform.OS === 'web')) return <FirstRun demo={!first} />;
+  if (first || (demo && Platform.OS === 'web')) return <FirstRun demo={!first} initialScene={startAt} />;
   const Page = step ? PAGES[step] : undefined;
   return Page ? <Page /> : <Redirect href="/more" />;
 }

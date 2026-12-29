@@ -9,7 +9,7 @@ import { visitSample } from '../features/start/visit.ts';
 import { useStoryWords } from './storyWords.ts';
 import type { Tell } from '../core/about.ts';
 import { yourMonth } from '../core/yours.ts';
-import { READER } from '../core/messageImport.ts';
+import { READER } from '../core/readerVersion.ts';
 import { DEMO_NOW } from '../core/seed.ts';
 import type { Who } from '../i18n/you.ts';
 import { useAbout } from './about.ts';

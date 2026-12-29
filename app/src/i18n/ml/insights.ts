@@ -1,6 +1,6 @@
 import type { feeWords as Fees, insightCopy as Copy } from '../insights.ts';
 import { rupees } from '../../core/format.ts';
-import { date as dated, feeFor, words } from '../insights.ts';
+import { date as dated, feeFor, words } from '../insightHelpers.ts';
 import { at, from as out, on, within, to } from './forms.ts';
 
 const ML = 'ml-IN';

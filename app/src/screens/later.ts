@@ -1,3 +1,4 @@
+export { default as Setup } from './setup.page.tsx';
 export { default as Ask } from '../features/talk/Page.tsx';
 export { default as Recap } from '../features/recap/Page.tsx';
 export { default as Story } from '../features/story/Page.tsx';
@@ -32,4 +33,5 @@ export { namesToSort } from '../ai/outbound.ts';
 export { coach } from '../services/coach.ts';
 export { startJobs } from '../features/jobCheck.ts';
 export { ReadError } from '../moment/ReadErrorView.tsx';
+export * as mailRuntime from '../core/mailRuntime.ts';
 export { startSeen } from '../state/seen.ts';

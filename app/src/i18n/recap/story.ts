@@ -1,3 +1,4 @@
+import { biggest } from './biggest.ts';
 import { display } from './features.ts';
 import type { BadgePage, DangerPage, GoalPage, HeadlinePage, LeakPage, LoyalPage, Page, Recap, VetoPage } from '../../brain/recap/index.ts';
 import { count, monthName, rupees, weekdayName } from '../../core/format.ts';
@@ -18,11 +19,7 @@ const big = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const lines = (...x: (string | false | undefined)[]) => x.filter(Boolean).join('\n');
 const part = (n: number) => `${Math.round(Math.min(1, n) * 100)}%`;
 
-/** The skip that cost most, when we know what it was. */
-export function biggest({ skips }: VetoPage) {
-  const [most] = [...skips].sort((a, b) => b.amount - a.amount);
-  return most?.item ? { ...most, item: most.item } : undefined;
-}
+export { biggest };
 const named = (p: VetoPage) => { const most = biggest(p); return most && most.item.length <= FITS ? most : undefined; };
 
 type Months = { month: string; before: string; soFar: boolean };

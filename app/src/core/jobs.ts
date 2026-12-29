@@ -1,8 +1,4 @@
-import type { Draft, NowCard } from '../brain/now.ts';
-import { jobsCopy } from '../i18n/jobs.ts';
-import { nudgeCopy } from '../i18n/nudges.ts';
-import { productName } from '../i18n/shopping.ts';
-import { rupees } from './format.ts';
+import type { NowCard } from '../brain/now.ts';
 import { categoryState, dayKey, missingStart } from './money.ts';
 import { comesFirst } from './moneyNow.ts';
 import type { Choices } from './repeats.ts';
@@ -23,8 +19,6 @@ export const KEEP_PRICES = 8;
 const words = (s: string) => s.trim().toLowerCase();
 /** Two pack sizes are two things to watch, or one would take on the other's prices. */
 export const itemKey = (i: ShopItem) => [i.query, i.size, i.colour, i.pack && `${i.pack.amount}${i.pack.unit}`].map((x) => words(x ?? '')).join('|');
-const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime()) / 86_400_000);
-const dayOf = (at: string) => dayKey(new Date(at));
 
 /** Asked for again without its size or pack, it is still the thing already on the list, so it stays one line there. */
 export function asWatched(watches: Pick<Watch, 'item'>[], item: ShopItem): ShopItem {
@@ -59,14 +53,6 @@ export const fits = (w: Pick<Watch, 'limit' | 'from' | 'told'>, price: number, b
 const usable = <T extends Price>(prices: T[], now: Date, demo: boolean) => prices.filter((p) => new Date(p.at) <= now && (demo || !p.sample));
 export const pricesOf = (w: Watch, now: Date, demo: boolean) => usable(w.seen, now, demo);
 
-const NIGHT = { from: 22, till: 6 };
-const SETTLE_MS = 3 * 3_600_000;
-/** Something from one of their budgets was paid in the last three hours. */
-const justSpent = (l: Pick<Money, 'spends' | 'categories'>, now: Date) =>
-  l.spends.some((s) => s.source !== 'plan' && Date.parse(s.at) <= +now && +now - Date.parse(s.at) < SETTLE_MS && l.categories.some((c) => c.id === s.categoryId && c.limit > 0));
-/** Older than this, a price is no reason to interrupt anyone. */
-const FRESH_MS = 24 * 3_600_000;
-
 /** They left the app to buy a watched thing on `day`. We ask how it went that day or the next. */
 export type Opened = { what: string; day: string };
 
@@ -76,42 +62,6 @@ export type JobLedger = Money & { demo: boolean; profile: { lang: Lang } };
 export type JobAct = { id: string; asking: boolean; shop: Pick<Price, 'shop' | 'link'>; brief?: string };
 /** A Home card. Shown as a plain card it opens the list. `job` adds the two buttons of `features/JobLead.tsx`. */
 export type JobCard = NowCard & { job: JobAct };
-
-const open = (label: string): NowCard['action'] => ({ label, do: { kind: 'open', route: '/helper' } });
-
-/** The things they asked us to watch that are ready to decide. `RULES` in `brain/now.ts` says when each may lead. */
-export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { job: JobAct })[] {
-  const lang = l.profile.lang;
-  const t = jobsCopy[lang].cards;
-  const cards: (Draft & { job: JobAct })[] = [];
-  const wentFor = (what: string) => jobs.opened?.what === what && daysBetween(jobs.opened.day, dayKey(now)) <= 1;
-
-  // Late at night is when things are bought on a whim, so an offer to buy waits for the morning. Just after they spent, it waits too.
-  const late = now.getHours() >= NIGHT.from || now.getHours() < NIGHT.till || justSpent(l, now);
-  for (const w of jobs.watches) {
-    const seen = pricesOf(w, now, l.demo);
-    const price = seen.at(-1);
-    const asking = wentFor(w.id);
-    const left = spareFor(w.item, price?.price ?? 0, l, now);
-    const fresh = !!price && now.getTime() - new Date(price.at).getTime() <= FRESH_MS;
-    // On the day they put it off to, we keep our word with the last price we have, and say that is what it is.
-    if (!price || (!asking && late) || (!asking && !((fresh || w.from === dayKey(now)) && fits(w, price.price, left, now)))) continue;
-    const name = productName(w.item.query, lang);
-    const many = /s$/.test(w.item.query);
-    const [cost, first] = [rupees(price.price / 100), seen[0].price];
-    const kept = !asking && !fresh ? nudgeCopy(lang).watch([name], [cost], !!price.sample) : undefined;
-    cards.push({
-      id: `fits-${w.id}`, kind: asking ? 'went' : 'watch', about: budgetFor(w.item), tone: 'ink',
-      why: price.sample && !asking ? t.listedSample(daysBetween(dayOf(w.addedAt), dayKey(now))) : t.listed(daysBetween(dayOf(w.addedAt), dayKey(now))),
-      title: asking ? t.bought(name) : t.fits(name, many, !price.plusFees),
-      body: asking ? t.boughtNote : [t.price(cost, first > price.price ? rupees(first / 100) : undefined, !!price.plusFees), t.left(rupees(left ?? 0), budgetFor(w.item))].join(' '),
-      ...kept,
-      action: open(t.see),
-      job: { id: w.id, asking, shop: { shop: price.shop, link: price.link }, ...(!asking && !kept && !price.plusFees && { brief: t.was(cost, first > price.price ? rupees(first / 100) : undefined, !!price.sample) }) },
-    });
-  }
-  return cards;
-}
 
 const CHECK_EVERY_MS = 6 * 3_600_000;
 /** `checked` holds when each was last tried, found or not, so a shop that is down isn't asked again and again. */

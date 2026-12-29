@@ -2,15 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { sampleBox, SAMPLES } from '../core/mailSample.ts';
-import { importMail, touched, withoutMailRefunds } from '../core/messageImport.ts';
+import { withoutMailRefunds } from '../core/mailRefunds.ts';
 import { mailIds, onlyMail } from '../core/money.ts';
-import { MAIL_READER, MailError, mailSince, readMail, troubleOf, type Mailbox, type Trouble } from '../core/readMail.ts';
-import { bankFrom } from '../core/banks.ts';
+import type { Mailbox, Trouble } from '../core/readMail.ts';
 import { guard } from '../guard';
-import { checkMessages } from '../guard/messages.ts';
-import { gmail } from '../services/gmail.ts';
 import type { Spend } from '../core/types.ts';
+import { loadMailRuntime } from './mailLoader.ts';
 import { now, sampleRestarted, useStore } from './store.ts';
 
 /** Reading the banks' emails. Google's key is only ever in memory, and no email is kept: only what `importMail` makes of it. */
@@ -86,11 +83,11 @@ export const useMail = create<State>()(
       const edit = (account: string, to: (x: Inbox) => Partial<Inbox>) =>
         set((s) => ({ inboxes: s.inboxes.map((x) => (x.account === account ? { ...x, ...to(x) } : x)) }));
       type Box = Mailbox & { address(): Promise<string> };
-      async function box(account: string | undefined, ask: boolean): Promise<{ box: Box; key?: string } | undefined> {
-        if (useStore.getState().demo) return { box: sampleBox(account ?? SAMPLES[get().inboxes.length] ?? SAMPLES[0], now()) };
+      async function box(account: string | undefined, ask: boolean, rt: Awaited<ReturnType<typeof loadMailRuntime>>): Promise<{ box: Box; key?: string } | undefined> {
+        if (useStore.getState().demo) return { box: rt.sampleBox(account ?? rt.SAMPLES[get().inboxes.length] ?? rt.SAMPLES[0], now()) };
         const key = (account && keys.get(account)) || ((await guard.mailToken?.(account ?? null, ask)) ?? undefined);
         if (key && account) keys.set(account, key);
-        return key ? { box: gmail(key), key } : undefined;
+        return key ? { box: rt.gmail(key), key } : undefined;
       }
       /** One visit goes through the accounts it is given, one after another. No account means a new one, which Google asks about. */
       const open = (accounts: (string | undefined)[], ask: boolean) => (reading = visitAll(accounts, ask));
@@ -108,10 +105,11 @@ export const useMail = create<State>()(
         return all;
       }
       async function readInbox(known: string | undefined, ask: boolean, had: ReadonlySet<string>, allowed: () => boolean): Promise<boolean> {
+        const rt = await loadMailRuntime();
         let used: string | undefined;
         try {
           for (let again = false; ; again = true) {
-            const got = await box(known, ask);
+            const got = await box(known, ask, rt);
             if (!allowed()) return false;
             if (!got) { if (known) edit(known, () => ({ lapsed: true })); return false; }
             used = got.key;
@@ -126,27 +124,27 @@ export const useMail = create<State>()(
               if (!was) return false;
               const at = now().getTime();
               // A better reader starts again, and lets go of the old reading only once the new one arrives.
-              let old = was.readAt > 0 && was.by !== MAIL_READER;
+              let old = was.readAt > 0 && was.by !== rt.MAIL_READER;
               const whole = old || !was.readAt;
-              const done = await readMail(got.box, mailSince(old ? 0 : was.readAt, at), new Set(old ? [] : was.seen), ({ ids, messages, forged }) => {
+              const done = await rt.readMail(got.box, rt.mailSince(old ? 0 : was.readAt, at), new Set(old ? [] : was.seen), ({ ids, messages, forged }) => {
                 // The accounts were read by the same reader, so all of them start again. The others are next in this visit.
-                if (old) { forget((x) => !touched(x)); set((s) => ({ inboxes: s.inboxes.map((x) => ({ ...x, ...unread })) })); }
+                if (old) { forget((x) => !rt.touched(x)); set((s) => ({ inboxes: s.inboxes.map((x) => ({ ...x, ...unread })) })); }
                 old = false;
                 const copies = new Set(get().inboxes.flatMap((x) => (x.account === account ? [] : x.letters)));
                 const s = useStore.getState();
                 const early: typeof s.importBatch = (rows, told, ...rest) => s.importBatch(rows, told.map((r) => ({ ...r, early: true })), ...rest);
-                importMail(whole ? { ...s, importBatch: early } : s, messages.filter((m) => !m.letter || !copies.has(m.letter)));
+                rt.importMail(whole ? { ...s, importBatch: early } : s, messages.filter((m) => !m.letter || !copies.has(m.letter)));
                 edit(account, (x) => {
                   const opened = { ...x.opened };
-                  for (const m of messages) { const bank = bankFrom(m.from)!; opened[bank] = (opened[bank] ?? 0) + 1; }
+                  for (const m of messages) { const bank = rt.bankFrom(m.from)!; opened[bank] = (opened[bank] ?? 0) + 1; }
                   return { opened, forged: x.forged + forged, seen: [...ids, ...x.seen].slice(0, KEPT_IDS), letters: [...messages.flatMap((m) => m.letter ?? []), ...x.letters].slice(0, KEPT_IDS) };
                 });
                 set({ added: useStore.getState().spends.filter((x) => onlyMail(x) && !had.has(x.id)).length });
               }, allowed);
-              if (done) edit(account, () => ({ readAt: at, by: MAIL_READER }));
+              if (done) edit(account, () => ({ readAt: at, by: rt.MAIL_READER }));
               return true;
             } catch (e) {
-              if (!(e instanceof MailError) || ![401, 403].includes(e.status) || !used) throw e;
+              if (!(e instanceof rt.MailError) || ![401, 403].includes(e.status) || !used) throw e;
               // Google keeps handing out a key it has refused until it is told to forget it.
               await guard.clearMailToken?.(used);
               if (known) keys.delete(known);
@@ -156,7 +154,7 @@ export const useMail = create<State>()(
           }
         } catch (e) {
           // Only the number is kept, so nothing from an email can reach the log.
-          const trouble = troubleOf(e);
+          const trouble = rt.troubleOf(e);
           console.warn(`Bank emails could not be read: ${trouble.why} ${trouble.code}`);
           if (allowed()) set({ trouble });
           return false;
@@ -186,7 +184,7 @@ export const useMail = create<State>()(
             forget(theirs);
             // Balances, card bills and refunds don't say which account told them, so the others tell theirs again.
             set({ inboxes: others.map((x) => ({ ...x, ...unread })) });
-            if (!demo) void checkMessages().catch(() => console.warn('Bank messages could not be checked'));
+            if (!demo) void loadMailRuntime().then((rt) => rt.checkMessages()).catch(() => console.warn('Bank messages could not be checked'));
           }
           if (others.length) void get().read();
           return gone;
