@@ -110,6 +110,29 @@ test('one question survives a reload, and either answer survives another import'
   }
 });
 
+test('skipping a demo cart keeps the exact total until one payment reaches Food, even if read twice', async () => {
+  const { billFor, starter, orderPayment } = await import('../core/order.ts');
+  const { paidNudge } = await import('../moment/nudge.ts');
+  const { now } = await import('./store.ts');
+  const total = billFor(starter).total;
+  const left = () => s().categories.map((c) => categoryState(c, s().spends, now()).left);
+  const [food, ...others] = left();
+  assert.equal(food, 840);
+  const skip = () => s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy', amount: total });
+  const id = skip();
+  assert.equal(skip(), id);
+  assert.equal(s().skips.find((x) => x.id === id)?.amount, 500);
+  assert.deepEqual(left(), [840, ...others]);
+  const row = orderPayment(total, now());
+  s().importSpends([row]);
+  s().importSpends([row]);
+  assert.equal(s().skips.some((x) => x.id === id), false);
+  assert.deepEqual(left(), [340, ...others]);
+  const after = paidNudge(world(), [row], now());
+  assert.equal(after?.title, '₹340 left for food');
+  assert.match(after!.detail, /^After ₹500 to Swiggy/);
+});
+
 test('a purchase told and then paid for is counted once, and a second order of the same price is counted too', async () => {
   const { samePayment } = await import('./store.ts');
   const { toldFor } = await import('../core/money.ts');
@@ -117,7 +140,7 @@ test('a purchase told and then paid for is counted once, and a second order of t
   const before = s().spends.length;
   const told = s().buy(food);
   const pay = (id: string) => {
-    const row = { id, at: s().demoClock, merchant: 'Khaana', amount: 500, categoryId: 'food', source: 'sms' as const };
+    const row = { id, at: s().demoClock, merchant: 'Swiggy', amount: 500, categoryId: 'food', source: 'sms' as const };
     const match = toldFor(row, s().spends.slice(before));
     s().importSpends([row]);
     if (match) s().resolvePayment(match.id, id, true);

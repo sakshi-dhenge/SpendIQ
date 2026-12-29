@@ -69,6 +69,7 @@ type Step =
   /** They tapped "Skip it". The skip `id` counts already, and this asks what it would have cost. */
   | { s: 'cost'; id: string; typing?: boolean }
   | { s: 'skipped'; id: string }
+  | { s: 'preview'; amount: number }
   /** `id` is the skip, the wish or the payment, or for a later day what was done to make room for it. */
   | { s: 'done'; how: 'skip' | 'wait' | 'buy' | 'later'; id: string; intent: Intent; why?: 'planned' | 'felt'; steps?: Change[]; on?: Date };
 
@@ -84,7 +85,7 @@ const PLACES = 2;
  * Opened from the alert, it shows the month and asks nothing before a tap. With `start` it goes through a purchase or a skip.
  * `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ.
  */
-export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind; /** For a shop we don't know, such as the pretend one. */ name?: string }; onClose: () => void; /** To Chanakya, already listening. */ onAsk: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
+export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, start, shop, demoTotal }: { demoTotal?: number; categoryId: string; shop?: { place?: string; kind?: Kind; /** Display name of the shop. */ name?: string }; onClose: () => void; /** To Chanakya, already listening. */ onAsk: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
   const { categories, spends, skips, goal, profile, demo, told, skip, skipShop, priceSkip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
@@ -251,7 +252,10 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
   const skipIt = () => {
     feedback('confirm');
     setDraft('');
-    setStep({ s: 'cost', id: skipShop({ item: shopName ?? cat.name, categoryId: cat.id, shop: shopName }) });
+    // A test in someone's own month must never create, overwrite or remove a real Swiggy skip.
+    if (demoTotal !== undefined && !demo) return setStep({ s: 'preview', amount: demoTotal });
+    const id = skipShop({ item: shopName ?? cat.name, categoryId: cat.id, shop: shopName, amount: demoTotal });
+    setStep(demoTotal === undefined ? { s: 'cost', id } : { s: 'skipped', id });
   };
   const costs = (id: string, price: Price) => {
     priceSkip(id, price);
@@ -344,7 +348,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
         ) : null}
         {pair(
           <NightButton flex={1.2} label={storyCopy[profile.lang].ask} icon="mic" onPress={() => exitCard('ask')} />,
-          <NightButton flex={1} label={copy.skipIt} kind="light" onPress={skipIt} />,
+          demoTotal === 0 ? null : <NightButton flex={1} label={copy.skipIt} kind="light" onPress={skipIt} />,
         )}
       </>
     );
@@ -365,6 +369,10 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
         {pair(cost(ranges[2]), <NightButton flex={1} label={skipSay.typeIt} onPress={() => setStep({ s: 'cost', id, typing: true })} />)}
       </View>
     );
+  } else if (step.s === 'preview') {
+    line = [skipSay.on(shopName)];
+    title = <Amount value={step.amount} size="hero" w="s" color={night.saved} />;
+    below = <NightButton label={copy.done} kind="light" onPress={() => exitCard('home')} />;
   } else if (step.s === 'skipped' && mine) {
     const one = sumOf([mine]);
     const month = sumOf(skipsIn(skips, t));

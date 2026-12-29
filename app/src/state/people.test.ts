@@ -81,8 +81,8 @@ test('another person keeps the language, the look and the answer about AI, and n
   useStore.getState().setProfile({ lang: 'hi-IN', look: 'dark' });
   useAI.getState().notNow();
   useChats.getState().put('mine', { id: 't', at: new Date().toISOString(), heard: 'Hello', say: 'Hi', cards: [], lang: 'en-IN', by: 'phone' } as never);
-  useStore.getState().skipShop({ item: 'Khaana', categoryId: 'food', shop: 'Khaana' });
-  useVisits.setState({ pretend: [{ pkg: 'Khaana', at: 1 }] });
+  useStore.getState().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' });
+  useVisits.setState({ pretend: [{ pkg: 'Swiggy', at: 1 }] });
   assert.equal(await openPerson('student'), true);
   await soon();
   const s = useStore.getState();

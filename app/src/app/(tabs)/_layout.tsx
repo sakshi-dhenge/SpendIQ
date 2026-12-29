@@ -8,18 +8,19 @@ import { MOVE, Nav } from '../../ui/Nav.tsx';
 import { c } from '../../ui/tokens.ts';
 
 /** The old page leaves quickly and the new one arrives from the side its tab is on, so two pages are never read at once. */
-const page = {
-  transitionSpec: { animation: 'timing', config: { duration: MOVE, easing: Easing.out(Easing.cubic) } },
+const page = (duration: number) => ({
+  transitionSpec: { animation: 'timing', config: { duration, easing: Easing.out(Easing.cubic) } },
   sceneStyleInterpolator: ({ current: { progress } }: { current: { progress: import('react-native').Animated.Value } }) => ({
     sceneStyle: {
       opacity: progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }),
       transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-12, 0, 12] }) }],
     },
   }),
-} as const;
+} as const);
 
-/** At once, for whoever asked for less movement. With no animation at all, the pages that wait would stay drawn over this one. */
-const atOnce = { ...page, transitionSpec: { animation: 'timing', config: { duration: 0 } } } as const;
+// Prefetched tabs have transparent backgrounds. Keep inactive ones invisible even without motion.
+const instant = page(0);
+const slide = page(MOVE);
 
 /** The four main pages. They stay loaded, and the backdrop and the bar stay still, so changing between them only moves what is different. */
 export default function TabsLayout() {
@@ -34,7 +35,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: c.page, overflow: 'hidden' }}>
       <Backdrop />
-      <Tabs tabBar={({ state }) => <Nav at={state.routes[state.index].name} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' }, ...(still ? atOnce : page) }}>
+      <Tabs tabBar={({ state }) => <Nav at={state.routes[state.index].name} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' }, ...(still ? instant : slide) }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="calendar" />
         <Tabs.Screen name="goal" />

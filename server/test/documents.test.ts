@@ -99,3 +99,13 @@ test('hex escapes in PDF names cannot hide a page or an encryption entry', async
   await assert.rejects(checkDocument(file), { status: 413 });
   await assert.rejects(checkDocument(Buffer.from('%PDF-1.7\n<</Type/Page>>trailer<</#45ncrypt 3 0 R>>')), { status: 422 });
 });
+
+test('a card purchase keeps exact paise and an explicit null balance, never an invented zero', () => {
+  const debit = { date: '01-Dec-26', debit: 420.25, balance: null };
+  const rows = rowsFromExtract('statement', { rows: [debit, { ...debit, balance: 0 }, { ...debit, credit: 0.25 },
+    { ...debit, balance: 'missing' }, { ...debit, date: null }, { ...debit, debit: null, credit: 54 }] }, {}, NOW);
+  assert.deepEqual(rows.map(r => r.check), [
+    { debit: 42025, balance: null, dated: true }, { debit: 42025, balance: 0, dated: true },
+    undefined, undefined, { debit: 42025, balance: null, dated: false },
+  ]);
+});

@@ -10,6 +10,24 @@ const BANKS: [RegExp, string][] = [
 ];
 const CARDS_ONLY = ['SBI Card', 'BOBCARD', 'OneCard', 'Amex'];
 
+const printedNames = new Map(BANKS.map(([, name]) => [name.toLowerCase(), name]));
+printedNames.set('state bank of india', 'SBI');
+printedNames.set('punjab national bank', 'PNB');
+printedNames.set('american express', 'Amex');
+const printedBank = new RegExp('\\b(' + [...printedNames.keys()].join('|') + ')\\b', 'i');
+
+export function statementBank(title: string): string | undefined {
+  const name = printedBank.exec(title.replace(/[ \t]+/g, ' '))?.[1];
+  return name && printedNames.get(name.toLowerCase());
+}
+
+/** A statement can name a primary and an add-on card. Keep only the same suffix as a message. */
+export function statementCard(bank: string, line: string) {
+  const digits = line.match(/\bcard\s*(?:(?:no\.?|number|ending(?: in| with)?)\s*)?[:#-]?\s*((?:[\dx*][ -]?){3,18}\d)\b/i)?.[1].replace(/[ -]/g, '');
+  const suffix = digits && /^(?:\d{4}|\d{12,19}|\d{0,6}[x*]+\d{2,6})$/i.test(digits) ? digits.slice(-2) : '';
+  return accountIn('mail:' + bank, 'Credit Card ' + suffix);
+}
+
 /** Whether a message came as an email. */
 export const byMail = (from: string) => from.startsWith('mail:');
 
