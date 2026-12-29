@@ -409,3 +409,5 @@ holds the reasons.
 - **A real model writes what the stand-in refuses.** Sarvam's own model wrote a false rent receipt that the stand-in had turned down. What must never
   happen is stopped in code before a model is asked, and an answer's words of size, days and balances are checked as its amounts are.
 - **A build server keeps its own packages.** The web build failed for want of fonts that only the lock file knew. Install again when the lock file changes.
+- **A page that adds its own step for Back has to wait for its address.** Opened straight on the payment page, the demo shop added the step before the router
+  had written the page, so paying went back out of the shop and the bank's message never came. Walk every link that opens a page in the middle.

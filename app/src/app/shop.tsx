@@ -29,7 +29,7 @@ import { night } from '../ui/tokens.ts';
 import { useLook } from '../ui/useLook.ts';
 
 /** How long after a page the phone speaks, and how long the bank's message stays before SpendIQ has read it. */
-const WAITS = { open: 450, upi: 350, bank: 450, read: 1500 };
+const WAITS = { address: 300, open: 450, upi: 350, bank: 450, read: 1500 };
 /** The next page's button stands where this one's was, so a second tap of a hurried finger is not for it. */
 const DOUBLE = 450;
 /** One visit gets one alert, however often they look in (`Visits.kt`). */
@@ -42,7 +42,7 @@ type Drop = { is: 'open' | 'before' | 'after'; said: Said } | { is: 'bank'; from
 const fresh: Basket = { from: 0, dishes: starter };
 let kept = fresh;
 /** Where the open shop stands. Another look or language draws the whole app again, and then it goes on from here. */
-type Place = { page: Page; restaurant: { index: number; first?: Dish }; basket: Basket; show?: string };
+type Place = { page: Page; restaurant: { index: number; first?: Dish }; basket: Basket; show?: string; turn?: string };
 let open: Place | undefined;
 // Another person's month has another cart.
 useStore.subscribe((a, b) => { if (a.demo !== b.demo || sampleRestarted(a, b)) { kept = fresh; open = undefined; } });
@@ -52,6 +52,11 @@ useStore.subscribe((a, b) => { if (a.demo !== b.demo || sampleRestarted(a, b)) {
  * page opened, and what the bank's message says. It never sees the cart. Only the sample month receives the payment.
  */
 export default function Shop() {
+  const { turn } = useLocalSearchParams<{ /** The demo page asks for the start again, not for where they were. */ turn?: string }>();
+  return <Visit key={turn} turn={turn} />;
+}
+
+function Visit({ turn }: { turn?: string }) {
   const { categories, spends, demo, pause, told } = useStore();
   const { show } = useLocalSearchParams<{ show?: string }>();
   const { lang, copy } = useCopy();
@@ -64,13 +69,13 @@ export default function Shop() {
   const real = Platform.OS !== 'web';
   /** Inside the page's own phone, whose foot says that this is a demo. */
   const framed = !real && inset.top > 0;
-  const [was] = useState(() => (open?.show === show ? open : undefined));
+  const [was] = useState(() => (open?.show === show && open?.turn === turn ? open : undefined));
   const [card, setCard] = useState<'budget' | 'skip' | undefined>(!was && (show === 'skip' || show === 'budget') ? show : undefined);
-  const [basket, setBasket] = useState<Basket>(was?.basket ?? kept);
-  const [page, setPage] = useState<Page>(was?.page ?? (show === 'cart' ? 'cart' : 'home'));
+  const [basket, setBasket] = useState<Basket>(was?.basket ?? (show === 'upi' && !billFor(kept.dishes).count ? fresh : kept));
+  const [page, setPage] = useState<Page>(was?.page ?? (show === 'cart' || show === 'upi' ? show : 'home'));
   const [restaurant, setRestaurant] = useState<Place['restaurant']>(was?.restaurant ?? { index: basket.from });
   const here = useRef<Place>(undefined);
-  useEffect(() => { open = here.current = { page, restaurant, basket, show }; }, [page, restaurant, basket, show]);
+  useEffect(() => { open = here.current = { page, restaurant, basket, show, turn }; }, [page, restaurant, basket, show, turn]);
   useEffect(() => () => { if (open === here.current) open = undefined; }, []);
   const [drop, setDrop] = useState<Drop>();
   const since = useRef(0);
@@ -127,7 +132,10 @@ export default function Shop() {
 
   const go = (next: Page) => { since.current = Date.now(); setDrop(undefined); setPage(next); };
   const back = page === 'upi' ? () => go('cart') : page === 'cart' ? () => { setRestaurant({ index: basket.from }); go('menu'); } : page === 'menu' ? () => go('home') : undefined;
-  const goTo = useStepBack(card ? () => setCard(undefined) : page === 'paid' ? undefined : back);
+  // Opened on a later page, it must not add its own step for Back before the router has written this page's address, or Back would skip the shop.
+  const [written, setWritten] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setWritten(true), WAITS.address); return () => clearTimeout(id); }, []);
+  const goTo = useStepBack(!written ? undefined : card ? () => setCard(undefined) : page === 'paid' ? undefined : back);
   const leave = () => goTo(() => (router.canGoBack() ? router.back() : router.replace('/')));
   const change = (dish: Dish, by: number) => setBasket((b) => (kept = changed(b, page === 'cart' ? b.from : restaurant.index, dish, by)));
   useEffect(() => { if (page === 'cart' && !count) go('menu'); }, [page, count]);
