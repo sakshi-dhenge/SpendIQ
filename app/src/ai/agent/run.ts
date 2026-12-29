@@ -58,6 +58,7 @@ import { knownFirst } from './known/tool.ts';
 import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { rememberComing } from './coming.ts';
+import { sendsMoney } from './visit.ts';
 import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
@@ -938,6 +939,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     await r.phone([bill ?? acts({ what: 'remind', ...remind })]);
     return finish(r, ownTurn(r, false));
   }
+  if (sendsMoney(heard)) return finish(r, turnOf(r, { say: cantCopy[lang].pays, cards: [], by: 'phone' }));
   if (goesAhead(words, talk.last)) return finish(r, turnOf(r, { say: cantCopy[lang].oncePaid, next: [cantCopy[lang].bought], cards: [], by: 'phone' }));
   const previous = talk.turns.at(-1);
   const tap = previous?.from === 'agent' && previous.next?.[0] === heard && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;

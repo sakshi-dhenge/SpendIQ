@@ -65,7 +65,7 @@ test('where to begin, what to do today and until when are one thing each, and an
   assert.match(await asks(seeded(3100), 'yaar bahut tension ho rahi hai paise ko lekar|kuch samajh nahi aa raha kahan se shuru karun'), /one thing only.*pay the bills first/s);
   assert.match(await asks(seeded(3100), 'theek hai, aaj kya karun?'), /hold back today.*₹8,720 aside/s);
   assert.match(await asks(seeded(), 'मतलब कितने बचे हैं?|और कब तक चलेंगे?'), /it lasts till pay comes on 1 Jan/);
-  assert.match(await asks(seeded(3100), 'कार्ड का बिल और EMI दोनों कैसे भरूँ?'), /comes first, on 1 Jan\. After it comes the SBI card bill/);
+  assert.match(await asks(seeded(3100), 'कार्ड का बिल और EMI दोनों कैसे भरूँ?'), /the SBI card bill first, ₹6,320 on 5 Jan, then the Bajaj Finance EMI, ₹2,400 on 7 Jan\. Their pay, usually ₹40,000, comes before all of these, on 1 Jan/);
   assert.match(await asks(seeded(-4500), 'How do I get back above zero?'), /₹4,500 is what is missing to zero, and their pay on 1 Jan brings it back the same day: ₹35,500/);
   assert.match(await asks(seeded(-4500), 'Is it wise to start a small business now?'), /The bank is overdrawn by ₹4,500/);
   assert.match(await asks(seeded(), 'Does my SIP save tax?'), /an ordinary SIP saves no tax\. Only one in an ELSS fund does, and only in the old regime: up to ₹1,50,000/);
@@ -143,5 +143,5 @@ test('a week, a year, the largest and the odd ones are read however they are ask
   assert.match(await asks(seeded(), 'how much did I spend in 2026?'), /₹41,468: All spending, 1 Jan to 26 Dec.*only known from October/s);
   assert.match(await asks(seeded(), 'what is the most expensive thing I bought?'), /12 Dec, AJIO, ₹951/);
   for (const odd of ['do I have any hidden charges?', 'is there anything unusual in my spending?']) assert.match(await asks(seeded(), odd), /Nothing looks odd/, odd);
-  assert.match(await asks(monthOf('emis'), 'mera total karz kitna hai?'), /₹14,797 on cards.*doesn't cover the cards yet/s);
+  assert.match(await asks(monthOf('emis'), 'mera total karz kitna hai?'), /₹14,797 on cards.*The other ₹2,539 was bought after that bill.*doesn't cover the cards yet/s);
 });

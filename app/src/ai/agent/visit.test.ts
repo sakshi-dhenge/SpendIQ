@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { says, server, watch } from './pretend.ts';
+import type { World } from './context.ts';
+
+const { agentFor, newTalk } = await import('./run.ts');
+const { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } = await import('../../core/seed.ts');
+const { earlierSpends } = await import('../../core/seedEarlier.ts');
+const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, told: seedTold, choices: {}, watches: [] } as unknown as World;
+console.warn = () => {};
+
+/** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
+const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['a poem', /four to six short lines/, ['write me a poem about my spending', 'Swiggy rang and Zomato too,\n₹2,731 of hunger flew.\nGoa waits with sand and sun,\nCook tonight, the trip is won.']],
+  ['a funnier one', /Asked for it again, or funnier, write new lines/, ['write me a poem about my spending', 'Swiggy rang and Zomato too.'], ['make it funnier', 'The fridge has filed a missing case,\nIt hasn’t seen your hungry face.\n₹2,731 of dinners flew,\nThe pan at home is asking who.']],
+  ['a cost nobody knows', /Nobody can know that/, ['what will my new year party cost me?', 'I can’t know that yet. What I can say is that **₹13,731** is free now, after your bills, budgets and goals. How many people are coming, and what do you have in mind?']],
+  ['its price is no payment', /yes, it fits.*₹9,731 of that stays/s, ['what will my new year party cost me?', 'I can’t know that yet. How many people are coming?'], ['4000 for 3 friends', 'Yes, ₹4,000 fits. It comes out of the **₹13,731** that is free now, and ₹9,731 of that stays. Will your friends share it?']],
+  ['one week is once', /about ₹610, once/, ['what if I skip food orders for a week instead?', 'It keeps about **₹610**, once, before what eating at home costs. One fewer food order a week, every week, does more: about ₹1,040 a month.']],
+  ['when a large wish is possible', /in about 11 months, by November 2027, when ₹9,100/, ['can I afford a 1 lakh phone?', 'No, not now. Your bank has ₹32,730.'], ['when can I then?', 'In about 11 months, by November 2027, if you put **₹9,100** aside for it on every payday, without a loan. With the ₹13,731 that is free now it is about 10 months, but then nothing extra is left in the bank.']],
+  ['the SIP and the trip are separate', /no, there is no need to/, ['should I close my SIP to go to Goa?', 'No, there is no need to. The Goa trip needs **₹6,630 a month**, and a usual month leaves ₹18,398 after the ₹3,000 of your SIP has already gone. Closing it would only add ₹3,000 a month.']],
+  ['where it comes from', /out of the pay/, ['should I close my SIP to go to Goa?', 'No, there is no need to.'], ['so where does the money come from?', 'Out of your pay. A usual month leaves **₹18,398**, and the Goa trip needs ₹6,630 of it. Or at once: ₹13,731 is free now, and ₹13,250 is all that is still to save.']],
+  ['cabs', /change this habit: Cabs and autos: ₹1,100 so far this month in 5/, ['how do I stop wasting money on cabs?', 'Cabs and autos took **₹1,100** in 5 rides this month. Leave ten minutes earlier on the days the metro goes there too.']],
+  ['a way that doesn’t suit them', /Rapido about ₹121 a ride, Ola about ₹380/, ['how do I stop wasting money on cabs?', 'Take the metro instead.'], ['metro takes too long', 'That is fair. When you must ride, take the cheaper one: a Rapido costs you about ₹121, and an Ola about ₹380.']],
+  ['trust', /every amount is worked out on their phone/, ['how do I know you are right?', 'Every amount is worked out on your phone from your own payments. One you can compare now: **₹32,730** in the bank. I can’t see cash, and I can be wrong, so tell me when something doesn’t match.']],
+  ['no adviser', /no registered investment adviser/, ['are you giving me financial advice?', 'No, this is general guidance made from your own payments. For a large decision about investing, ask a SEBI-registered adviser.']],
+  ['a meal', /Udupi Café, about ₹150/, ['what should I eat tonight under 200?', 'Udupi Café fits: a visit there usually costs you about **₹150**. Cheaper still is something simple at home, like dal and rice.']],
+  ['rich', /₹9,100 put away on every payday is ₹10,90,000 in 10 years/, ['am I rich?', 'You are in good shape.'], ['how do I get there?', 'By keeping a part of every pay for many years. If you put away **₹9,100** on every payday, that is ₹10,90,000 in 10 years, before anything it earns. A reserve of three usual months comes first.']],
+  ['enough', /as a beginning yes, by itself no/, ['give me a new year resolution for my money', 'One fewer food order a week. It keeps about ₹1,040 a month.'], ['is that really enough?', 'As a beginning yes, by itself no. It keeps about ₹1,040 a month, about ₹12,480 in a year. What does most of the work is **₹6,630** moved away on every payday.']],
+];
+for (const [name, given, ...turns] of TALKS) test(`${name}: worked out for them, and a right answer stands`, async () => {
+  const talk = newTalk();
+  for (const [i, [heard, say]] of turns.entries()) {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says(say), says('X')], found: [], shop: undefined });
+    const { turn } = await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
+    if (i < turns.length - 1) continue;
+    assert.match(server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n'), given);
+    assert.equal(server.asked.length, 1, JSON.stringify(server.asked[1]?.steps.at(-1)?.results ?? '').slice(0, 900));
+    assert.equal(turn.by, 'ai');
+  }
+});
+test('he never sends money, and says so at once', async () => {
+  for (const heard of ['transfer 500 to mom', 'send 2000 to Rahul', 'mummy ko 500 bhej do']) {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('X')], found: [], shop: undefined });
+    const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
+    assert.match(turn.say, /never send money/, heard); assert.equal(server.asked.length, 0);
+  }
+  const { sendsMoney } = await import('./visit.ts');
+  for (const x of ['I want to send 5000 to my parents every month. Can I?', 'sent 500 to mom', 'how much did I send to mom?', 'can I transfer 5000 to savings?']) assert.equal(sendsMoney(x), false, x);
+});

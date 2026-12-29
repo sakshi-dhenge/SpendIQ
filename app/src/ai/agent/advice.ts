@@ -1,4 +1,4 @@
-import { chosenIn } from '../../brain/habits.ts';
+import { CHOSEN, chosenIn } from '../../brain/habits.ts';
 import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { rupees, shortDate } from '../../core/format.ts';
 import { goalState } from '../../core/goal.ts';
@@ -73,7 +73,7 @@ export function tillPayPlan(ctx: ToolCtx): Told | undefined {
 
 const WORST = /\b(?:worst|biggest|bad|expensive|costliest|main|top)\b(?: \w+){0,3} habits?\b|\bhabits?\b.*\b(?:worst|bad|costs?|costing|expensive)\b|\b(?:buri|kharab|mehen?gi|mahangi) aadat\w*|(?:बुरी|ख़राब|खराब|महँगी|महंगी|महागडी|वाईट) (?:आदत|सवय)/i;
 const BREAKS = /\b(?:break|stop|quit|fix|change|control|get rid of|get out of|kick)\b(?: \w+){0,2} (?:it|this|that|habit)\b|\b(?:aadat|ise|isko|use|isse)\b.*\b(?:chh?o[rd]\w*|chh?u[rd]\w*|kam|control|badl\w*)\b|(?:आदत|इसे|इसको).*(?:छोड|छोड़|छूट|छुड|कम|बदल)|(?:सवय|हे|ही).*(?:सोड|मोड|कमी|बदल)/i;
-const ORDERS_LESS = /(?=.*(?:\bhow\b|\bkais[ea]\b|\bkas[ae]\b|कैसे|कस[ंेा]))(?=.*(?:\bstop\b|\bquit\b|\bcontrol\b|\bbreak\b|\bband\b|\bkam kar\w*|\brok\w*|बंद|रोक|थांबव))(?=.*(?:\border\w*|\bimpuls\w*|\bshopping\b|\bswiggy\b|\bzomato\b|\beating out\b|ऑर्डर|शॉपिंग))/i;
+const ORDERS_LESS = /(?=.*(?:\bhow\b|\bkais[ea]\b|\bkas[ae]\b|कैसे|कस[ंेा]))(?=.*(?:\bstop\b|\bquit\b|\bcontrol\b|\bbreak\b|\bband\b|\bkam kar\w*|\brok\w*|बंद|रोक|थांबव))(?=.*(?:\border\w*|\bimpuls\w*|\bshopping\b|\bswiggy\b|\bzomato\b|\beating out\b|\bcabs?\b|\btaxis?\b|\buber\b|\bola\b|\brapido\b|ऑर्डर|शॉपिंग|कैब|कॅब|टैक्सी))/i;
 export const asksHabit = (heard: string) => WORST.test(heard);
 /** "I keep buying things I don't need, help me stop", "what do I do when I feel like buying something?" */
 const URGE = /(?=.*\b(?:keep|always|can['’]?t stop|feel like|tempted|urge|craving)\b)(?=.*\b(?:buy\w*|order\w*|shop\w*|spend\w*)\b)|\b(?:kharid|khareed|order kar)\w* (?:ka|ki|ko) (?:mann?|dil)\b|\bbaar baar (?:order|kharid|khareed)\w*|(?:ख़?रीदने|ऑर्डर करने) का मन|बार-?बार (?:ऑर्डर|ख़?रीद)/i;
@@ -88,13 +88,14 @@ const ASK_HOW: Partial<Record<Kind, string>> = {
   cab: 'Leave ten minutes earlier on the days when a bus or the metro goes there too',
   fun: 'Choose one or two a month beforehand, and let the rest pass',
 };
-const KIND: [Kind, RegExp][] = [['food_app', /\border\w*|\bswiggy\b|\bzomato\b|ऑर्डर/i], ['online', /\bshopping\b|\bonline\b|\bbuy\w*|\bkharid\w*|\bkhareed\w*|\bimpuls\w*|\bamazon\b|\bflipkart\b|\bmyntra\b|शॉपिंग/i], ['eating_out', /\beating out\b/i]];
+const KIND: [Kind, RegExp][] = [['food_app', /\border\w*|\bswiggy\b|\bzomato\b|ऑर्डर/i], ['online', /\bshopping\b|\bonline\b|\bbuy\w*|\bkharid\w*|\bkhareed\w*|\bimpuls\w*|\bamazon\b|\bflipkart\b|\bmyntra\b|शॉपिंग/i], ['eating_out', /\beating out\b/i], ['cab', /\bcabs?\b|\btaxis?\b|\buber\b|\bola\b|\brapido\b|कैब|कॅब|टैक्सी/i]];
 const PARTS: Record<string, string> = { morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening', night: 'at night' };
 /** The habit that takes the most of what they choose themselves: how much, when it happens, what a little less keeps and, when they ask, how to change it. */
 export function habitText(ctx: ToolCtx, how: boolean): Told | undefined {
   const { l, now } = ctx;
   const said = KIND.find(([, re]) => re.test(ctx.heard))?.[0];
-  const all = changesOf(ctx).filter((x) => x.kind !== 'quick');
+  // The one they name may be a small one of theirs.
+  const all = changesOf(ctx, undefined, said ? CHOSEN.length : 4).filter((x) => x.kind !== 'quick');
   const top = all.find((x) => x.kind === said) ?? all[0];
   if (!top) return undefined;
   const mine = chosenIn(l, now, top.kind);

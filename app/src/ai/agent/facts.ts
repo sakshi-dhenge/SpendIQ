@@ -186,7 +186,7 @@ function usualText({ l, now }: ToolCtx): string | undefined {
 
 type Change = { kind: Kind; text: string; keeps: number; amount: number; what: string; budget: string };
 /** What they choose most, the largest first, and what a little less of each would keep. A plan for a month its pay doesn't cover needs more than a little. */
-export function changesOf(ctx: ToolCtx, plan?: { short: boolean }): Change[] {
+export function changesOf(ctx: ToolCtx, plan?: { short: boolean }, most = 4): Change[] {
   const { l, now } = ctx;
   // A month that has just begun shows no habit yet, so the one before it speaks.
   const young = now.getDate() <= YOUNG;
@@ -210,7 +210,7 @@ export function changesOf(ctx: ToolCtx, plan?: { short: boolean }): Change[] {
       : halve ? `Half as many keep about ${rupees(half)} a month`
         : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : '';
     return [{ kind, what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
-  }).sort((a, b) => b.amount - a.amount).slice(0, 4);
+  }).sort((a, b) => b.amount - a.amount).slice(0, most);
 }
 /** Single large purchases of this month, which explain it and don't come back by themselves. */
 function largeOnes({ l, now }: ToolCtx): string | undefined {
@@ -469,7 +469,7 @@ export function orderText(ctx: ToolCtx): Order | undefined {
   const least = sum(before.map((x) => x.amount));
   const aside = pay && after.length ? `on ${day(pay.on)}, when pay comes, ${rupees(sum(after.map((x) => x.amount)))} aside for ${listed(after.map((x) => x.what))}` : '';
   if (fits && pay && after.length) return { fits, facts, out, least, short: aside, text: joined([
-    `Say this first: their pay, usually ${rupees(pay.amount)}, comes first, on ${day(pay.on)}. After it comes ${listed(after.map(line))}, so ${after.length > 1 ? 'all of it' : 'the whole of it'} can be paid from that pay. Nobody needs more time or a minimum payment then.`,
+    `Say this first: ${after[0].what} first, ${rupees(after[0].amount)} on ${day(after[0].on)}${after.length > 1 ? `, then ${listed(after.slice(1).map(line))}` : ''}. Their pay, usually ${rupees(pay.amount)}, comes before ${after.length > 1 ? 'all of these' : 'it'}, on ${day(pay.on)}, so ${after.length > 1 ? 'all of it' : 'the whole of it'} can be paid from that pay. Nobody needs more time or a minimum payment then.`,
     before.length > 0 && `Before that day the bank pays ${listed(before.map(line))}.`,
     `Until ${day(pay.on)} ${a.inBank > 0 ? `the ${rupees(a.inBank)} in the bank is for food, travel and what leaves by itself` : 'nothing is there to spend, so only food and what can\'t wait'}. The step: on ${day(pay.on)}, put ${rupees(sum(after.map((x) => x.amount)))} aside for these before anything else.`,
     waits,

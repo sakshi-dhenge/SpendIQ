@@ -90,11 +90,11 @@ export function owesText(ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       `They ask what they owe in all. Say this first: ${a.onCards > 0 ? `${rupees(a.onCards)} on cards` : 'nothing on cards'}${under ? `, and the bank is overdrawn by ${rupees(under)}` : ''}.`,
-      !!bill && a.onCards > 0 && `Of that, ${bill.left < a.onCards ? `${rupees(bill.left)} is the bill due on ${day(new Date(`${bill.due}T00:00:00`))}, and the rest was bought after it` : `all of it is due on ${day(new Date(`${bill.due}T00:00:00`))}`}.`,
+      !!bill && a.onCards > 0 && `Of that, ${bill.left < a.onCards ? `${rupees(bill.left)} is the bill due on ${day(new Date(`${bill.due}T00:00:00`))}. The other ${rupees(a.onCards - bill.left)} was bought after that bill and comes in the next one` : `all of it is due on ${day(new Date(`${bill.due}T00:00:00`))}`}.`,
       loans.length > 0 && `Then the loans: ${listed(loans.map((u) => `${payee(u, ctx)}, ${rupees(u.amount)} a month`))}. What is left of a loan is in no payment, so say that you can't see it and that the lender's app has it.`,
       a.inBank !== undefined && a.onCards > 0 && (a.inBank >= a.onCards ? `The bank has ${rupees(a.inBank)}, so the cards are covered.` : `The bank has ${rupees(Math.max(0, a.inBank))}, which doesn't cover the cards yet.`),
     ]),
-    facts: [{ amount: Math.round(a.onCards), is: 'owed' }, ...(under ? [{ amount: under, is: 'short' } as Fact] : []), ...loans.map((u): Fact => ({ amount: Math.round(u.amount), is: 'bill', of: 'loan' }))],
+    facts: [{ amount: Math.round(a.onCards), is: 'owed' }, ...(bill && a.onCards > bill.left ? [{ amount: Math.round(a.onCards - bill.left), is: 'owed', of: 'next bill' } as Fact] : []), ...(under ? [{ amount: under, is: 'short' } as Fact] : []), ...loans.map((u): Fact => ({ amount: Math.round(u.amount), is: 'bill', of: 'loan' }))],
   };
 }
 

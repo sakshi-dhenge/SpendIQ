@@ -33,6 +33,7 @@ import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsL
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, startText, WHERE_START, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
 import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
+import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksTrust, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
 import { asksItsInterest, halfOfIt, interestText, OWES, owesText, RESOLVES, resolvesText, smarterText } from './steps.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL, withoutPay } from './facts.ts';
@@ -368,6 +369,8 @@ const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[
   const own = made.failed ? undefined : make(ctx);
   return own ? { ...made, text: own.text, facts: [...(made.facts ?? []), ...own.facts, ...stepFacts(ctx, own.text)] } : made;
 } });
+/** The same without a picture, for what is only said: a poem, a promise, a meal. */
+const spoken = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[] } | undefined): Read => { const one = worked(read, make); return { ...one, run: async (ctx) => { const { card: _, ...made } = await one.run(ctx); return made; } }; };
 /** "3 ways to spend less" wants the changes, and no picture of where it went. */
 const TIPS = /\b(?:ways?|tips?|ideas?|tricks?|steps?|tari?k\w*|tareek\w*|upay|suggestions?)\b|तरीक|उपाय|टिप्स|मार्ग/i;
 const PERSONALITY = /\b(?:spending|money|financial) (?:personality|style|type|character)\b|\bwhat (?:kind|type|sort) of (?:a )?(?:spender|person|shopper)\b|\bdescribe me\b/i;
@@ -385,6 +388,23 @@ const WHICH_PLAN = /(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|�
 export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: Talk): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
   // "How do I stop ordering?" wants to know how, and not what it would keep.
+  const last = talk?.turns.at(-1);
+  if (asksFun(heard, last)) return [spoken(readStatus('left'), funText)];
+  const cost = answersCost(heard, last);
+  if (cost) return [spoken(readStatus('free'), (ctx) => costFitsText(cost, ctx))];
+  if (asksItsCost(heard)) return [spoken(readStatus('free'), itsCostText)];
+  const wish = thenWhen(heard, last);
+  if (wish) return [spoken(readStatus('free'), (ctx) => byWhenText(wish, ctx))];
+  if (skipsWeek(heard)) return [spoken(readStatus('ways'), weekText)];
+  if (endsSip(heard)) return [worked(readStatus('goal'), endsSipText)];
+  if (fromWhere(heard, last)) return [worked(readStatus('goal'), fromWhereText)];
+  if (getsRich(heard, last)) return [spoken(readStatus('next_month'), getsRichText)];
+  const trust = asksTrust(heard);
+  if (trust) return [spoken(readStatus('bank'), (ctx) => trustText(ctx, trust))];
+  if (asksMeal(heard)) return [spoken(readStatus('left'), mealText)];
+  if (asksEnough(heard, last)) return [spoken(readStatus('ways'), enoughText)];
+  if (saysNoToWay(heard, last)) return [spoken(readStatus('ways'), (ctx) => anotherWayText(ctx, last))];
+  if (whoTheyPay(heard)) return [noted(seen({ as: 'split', period: 'this_month', by: 'place' }), () => 'They ask whom they pay. Name the places and people above, the largest first, five at most, and say that the card has the rest.')];
   if (breaksHabit(heard, talk?.turns.at(-1)) && !asksHabit(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), (ctx) => habitText(ctx, true))];
   // "What if I skip the card bill?" is about what follows, and no change of a habit.
   if (MISSES.test(heard) && !saidPrices(heard).length) return [worked(readStatus('card'), missesText)];
