@@ -218,11 +218,11 @@ function OnYourPhone() {
   const say = youCopy[lang];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, paddingRight: PAD, borderRadius: radius.card, backgroundColor: c.ink }}>
-      <Scan size={92} />
+      <Scan size={108} />
       <View style={{ flex: 1, gap: 4 }}>
         <T size="big" w="s" color={c.page}>{say.phone}</T>
         <T size="small" color={c.page} style={{ opacity: 0.75 }}>{say.scan}</T>
-        <Tap accessibilityRole="link" onPress={install} style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}><T size="small" w="s" color={c.page}>{say.install}</T><Icon name="next" size={16} color={c.page} /></Tap>
+        <Tap accessibilityRole="link" onPress={install} style={{ alignSelf: 'flex-start', marginTop: 4, height: 40, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, borderRadius: radius.full, backgroundColor: c.page }}><T size="small" w="s">{say.install}</T></Tap>
       </View>
     </View>
   );

@@ -15,7 +15,7 @@ const en = {
   /** Under the question about the bank's messages. */
   invented: 'Here the messages are invented, to fit your answers. In the app, this saves you all the typing.',
   reading: 'Making your month',
-  phone: 'Try it on your phone', scan: 'Scan it with your camera, or install the Android app.', install: 'Get the Android app',
+  phone: 'Get the Android app', scan: 'Scan with your phone’s camera to download it.', install: 'Download',
   failed: 'I couldn’t make your month. Please try again.',
 };
 export const youCopy = inEvery<typeof en>('youCopy', { 'en-IN': en, 'hi-IN': en, 'mr-IN': en });

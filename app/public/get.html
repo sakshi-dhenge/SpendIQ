@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get SpendIQ</title>
+<style>
+  body { min-height: 100svh; margin: 0; padding: 32px; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; font: 500 1.125rem/1.5 system-ui, sans-serif; color: #14161c; background: linear-gradient(#9fb0d3, #f3d3c4 55%, #fff); }
+  img { width: 88px; border-radius: 22px; } h1 { margin: 0; font-size: 2rem; line-height: 1.15; } p { margin: 0; max-width: 20em; }
+  a { color: inherit; } a.button { margin-top: 8px; padding: 16px 32px; border-radius: 32px; background: #14161c; color: #fff; text-decoration: none; font-weight: 600; }
+</style>
+<img src="/icon-512.png" alt="">
+<h1>SpendIQ is downloading</h1>
+<p>Open the file when it is done, then tap Install. Your phone may ask you to allow this browser first.</p>
+<a class="button" href="https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk">Download again</a>
+<a href="/">Try it in the browser</a>
+<script>
+  // Only Android can install the app. Any other device gets the demo.
+  location.replace(/Android/i.test(navigator.userAgent) ? 'https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk' : '/');
+</script>
