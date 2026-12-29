@@ -245,13 +245,15 @@ export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ct
   if (!mine.size && !other.size) return undefined;
   const at = mine.size >= other.size ? 0 : 1;
   const [more, less] = [sides[at], sides[1 - at]];
+  /** The same money at two times: a month is higher, and a shop took more. */
+  const twice = d.than === 'last_month' || (['names', 'budget', 'days', 'time'] as const).every((k) => JSON.stringify(d.slices[0].of[k]) === JSON.stringify(d.slices[1].of[k]));
   const exact = less.size ? more.size / less.size : 0;
   const half = Math.round(2 * exact) / 2;
   // "Twice as much" has to be nearly true, so a ratio between two halves isn't named.
   const ratio = Math.abs(half - exact) <= 0.05 * exact ? half : 0;
   const size = more.size - less.size;
   return {
-    is: 'pair', sides, title: !less.size ? say.only(more.name) : more.size / less.size < 1.05 ? say.alike : ratio >= 1.5 && !d.show ? say.times(more.name, ratio) : d.than === 'last_month' ? say.higher(more.name) : say.most(more.name, false),
+    is: 'pair', sides, title: !less.size ? say.only(more.name) : more.size / less.size < 1.05 ? say.alike : ratio >= 1.5 && !d.show ? say.times(more.name, ratio) : twice ? say.higher(more.name) : say.most(more.name, false),
     ...(size && less.size && { more: { at: at as 0 | 1, size, text: (times ? talk.timesThan : talk.than)(size, true) } }),
   };
 }

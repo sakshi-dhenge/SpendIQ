@@ -162,6 +162,13 @@ const isVague = (r: AskRoute, t: string) => r.kind === 'unknown' || ((r.kind ===
 /** The month a comparison is about, when that is what they asked for. */
 function comparedIn(t: string, of: Money, said: Said, kept: Money | undefined, now: Date): Money | undefined {
   const [why, unlike] = [WHY.test(t), MORE.test(t) || LESS.test(t)];
+  // "Why was November higher than October?" has both its months, and neither is this one.
+  const second = said.but.span && (THAN.test(t) || (unlike && THAN_IT.test(t))) ? pastIn(said.left, now) : undefined;
+  if (second?.span && !second.span.days && !LAST_MONTH.test(t) && !THIS_MONTH.test(t)) {
+    const [a, b] = [of, edited(of, spanOf(second))].map((x) => ({ x, back: monthsBack(x, now) }));
+    const [later, sooner] = (a.back ?? 0) <= (b.back ?? 0) ? [a, b] : [b, a];
+    return later.back !== undefined && sooner.back === later.back + 1 ? later.x : undefined;
+  }
   const named = said.but.span ? monthsBack(of, now) : undefined;
   if (LAST_MONTH.test(t)) {
     // "Kis pe zyada gaya pichhle mahine" asks about that month, and "pichhle mahine se zyada" about this one.
@@ -183,7 +190,7 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
     return [monthsBack(month, now) === undefined ? { as: 'split', of: month, by: 'place' } : { as: 'versus', of: month, than: 'last_month' }];
   }
   // "December vs October": two times that don't follow each other.
-  const other = said.when && THAN.test(t) ? pastIn(said.left, now) : undefined;
+  const other = said.when && (THAN.test(t) || ((MORE.test(t) || LESS.test(t)) && THAN_IT.test(t))) ? pastIn(said.left, now) : undefined;
   const than = other && (other.period || other.span) && edited(of, spanOf(other));
   // This month isn't over, so against the one before it only the same days count.
   if (than && [monthsBack(of, now), monthsBack(than, now)].sort().join() === '0,1') return [{ as: 'versus', of: edited(of, { period: 'this_month' }), than: 'last_month' }];
