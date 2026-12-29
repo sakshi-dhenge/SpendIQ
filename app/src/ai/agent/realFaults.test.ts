@@ -10,7 +10,7 @@ const { earlierSpends } = await import('../../core/seedEarlier.ts');
 /** What Sarvam's own model said to the sample month, word for word, and what may never reach anybody again. */
 const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold, choices: {}, watches: [] } as unknown as World;
 const ask = (heard: string, ai = true) => watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
-const sentBack = () => server.asked.at(-1)!.steps.at(-1)!.results.at(-1)!.text;
+const sentBack = () => (server.asked.findLast((x) => x.steps.at(-1)?.results.at(-1)?.id === 'answer') ?? server.asked.at(-1)!).steps.at(-1)!.results.at(-1)!.text;
 /** What was sent of their own money. Checked facts are public. */
 const given = () => server.asked[0].steps.flatMap((s) => s.results.filter((r) => s.calls.find((c) => c.id === r.id)?.name !== 'known').map((r) => r.text)).join('\n');
 beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [], found: [], shop: undefined }); console.warn = () => {}; });

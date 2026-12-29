@@ -1,13 +1,13 @@
 import { rupees } from '../../core/format.ts';
 import type { First } from '../../core/langs.ts';
 import { categoryWords } from '../../i18n/words.ts';
-import { ALL, EVERYDAY, familyOf, type Fact } from './meaning.ts';
+import { ALL, EVERYDAY, type Fact } from './meaning.ts';
 import { amountsOf, judge, type Proof, type Vague } from './proof.ts';
 import { monthKey, type Is } from './reader.ts';
 
 /**
  * A figure in a short sentence of our own, with its sign, whose it is and when. Said this way it can't be told as something else, so
- * it stands in for a sentence that had it wrong. A model may also be given the handles and leave the sentence to us: "{food.left}".
+ * it stands in for a sentence that had it wrong.
  */
 
 export type Voice = First | 'hinglish';
@@ -85,34 +85,6 @@ export function clausesOf(f: Fact, voice: Voice, now: Date): string[] {
 /** `turn` picks one of its wordings, so that two answers in a row don't sound the same. */
 export const clauseOf = (f: Fact, voice: Voice, now: Date, turn = 0): string | undefined => { const all = clausesOf(f, voice, now); return all.length ? all[turn % all.length] : undefined; };
 
-/** "bank.now", "food.left", "swiggy.spent.last": what a model may write instead of an amount. */
-export function handlesOf(facts: Fact[], now: Date): Map<string, Fact> {
-  const out = new Map<string, Fact>();
-  for (const f of facts) {
-    const whose = f.budget?.id ?? (f.names?.[0] ?? (f.of === ALL ? 'all' : f.is === 'owed' ? 'cards' : '')).toLowerCase().replace(/[^\p{L}\p{M}\d]+/gu, '_');
-    const month = f.month && f.month !== monthKey(now) ? (f.month === monthKey(now, 1) ? 'last' : f.month) : '';
-    // The sign is in the sentence, so a bank below zero keeps the name of the bank.
-    const key = [f.of === 'plan' ? ['plan', familyOf(f.is) === 'free' ? 'stays' : f.is] : familyOf(f.is) === 'bank' ? ['bank', whose, 'now'] : [whose, familyOf(f.is), month]].flat().filter(Boolean).join('.');
-    if (!out.has(key)) out.set(key, f);
-  }
-  return out;
-}
-/** {c1} is a result and no figure. */
-const HANDLE = /\{\s*(?!c\d+\s*\})([\p{L}][\p{L}\p{M}\d_.-]*)\s*\}/giu;
-export const hasHandles = (say: string) => new RegExp(HANDLE.source, 'iu').test(say);
-/** Puts our own clauses where the handles stand. `missing` are the ones that can't be said, and then nothing half filled may get out. */
-export function filled(say: string, handles: Map<string, Fact>, voice: Voice, now: Date, turn = 0): { say: string; missing: string[]; used: Fact[] } {
-  const missing: string[] = [];
-  const used: Fact[] = [];
-  const whole = say.replace(HANDLE, (all: string, key: string, at: number) => {
-    const f = handles.get(key.toLowerCase());
-    const clause = f && clauseOf(f, voice, now, turn);
-    if (!f || !clause) { missing.push(key); return all; }
-    used.push(f);
-    return /(?:^|[.!?।]\**\s+|\n(?:- )?)\**$/.test(say.slice(0, at)) ? clause.charAt(0).toUpperCase() + clause.slice(1) : clause;
-  });
-  return { say: whole, missing, used };
-}
 /**
  * Sentences whose words for an amount can't be read, said again in ours. `left` are the ones that have an amount we have no sentence
  * for: they go back to the model. Nothing here is a guess: the amount is there, and only what it is gets said.
@@ -138,11 +110,4 @@ export function plainer(say: string, proof: Proof, whole: string, voice: Voice, 
     return body && !out ? undefined : mark + out;
   });
   return { say: lines.filter((x) => x !== undefined).join('\n').trim(), left };
-}
-/** The handles for the amounts of a text, with what each one says, for the model to choose from. */
-export function offered(text: string, handles: Map<string, Fact>, now: Date, /** Whether a line may leave the phone as it is. */ open: (line: string) => boolean, most = 14): string {
-  // What a text says first matters most, so its handles come first too.
-  const here = amountsOf(text).map((x) => x.value);
-  const rows = [...handles].sort((a, b) => here.indexOf(a[1].amount) - here.indexOf(b[1].amount)).filter(([key, f]) => here.includes(f.amount) && clauseOf(f, 'en-IN', now) && open(`${key.replace(/[._]/g, ' ')} ${clauseOf(f, 'en-IN', now)}`)).slice(0, most);
-  return rows.length ? `Handles: ${rows.map(([key, f]) => `{${key}} ${clauseOf(f, 'en-IN', now)}`).join('; ')}.` : '';
 }

@@ -50,7 +50,7 @@ test('with AI on, their own words go to it untouched, and the phone never takes 
 test('an answer in another language or with an amount nobody gave is sent back once', async () => {
   server.replies = [says('You can spend ₹500 on food this month without any trouble.'), says('சாப்பாட்டுக்கு ₹500 செலவு செய்யலாம், மாதம் சரியாக இருக்கும்.')];
   const turn = await talking('ta-IN')('சாப்பாட்டுக்கு 500 ரூபாய் செலவு செய்யலாமா?');
-  assert.equal(server.asked.length, 2);
+  assert.equal(server.asked.length, 3);
   assert.match(server.asked[1].steps.at(-1)!.results[0].text, /again in Tamil, in Tamil letters/);
   assert.match(turn.say, /^சாப்பாட்டுக்கு/);
 });

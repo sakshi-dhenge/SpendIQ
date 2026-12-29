@@ -11,11 +11,12 @@ import { wayWords } from '../../../i18n/ways.ts';
 import { payeeOf, type ToolCtx } from '../context.ts';
 import { ALL, placeKey, type Fact } from '../meaning.ts';
 import { amountsOf } from '../proof.ts';
-import { monthKey } from '../reader.ts';
+import { claimsIn, monthKey, type Is } from '../reader.ts';
 
 /** The meanings of amounts that only one tool tells: a habit and what less of it keeps, the small payments, a plan, a "what if". */
 
 const EN = 'en-IN';
+const AT_ALL_TIMES = new Set<Is>(['bank', 'overdrawn', 'free', 'stays', 'left', 'limit', 'owed', 'minimum', 'pay', 'saved', 'target', 'to_go']);
 const sum = (rows: Entry[]) => Math.round(rows.reduce((n, e) => n + e.s.amount, 0));
 const by = <K>(rows: Entry[], key: (e: Entry) => K) => { const out = new Map<K, Entry[]>(); for (const e of rows) out.set(key(e), [...(out.get(key(e)) ?? []), e]); return out; };
 const thisMonth = ({ l, now }: Pick<ToolCtx, 'l' | 'now'>) => (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
@@ -40,8 +41,8 @@ export function habitFacts(ctx: Asked): Fact[] {
     ...(unplaced.length ? [{ amount: sum(unplaced), is: 'spent', of: 'unsorted', month } as Fact, ...unplaced.map((e): Fact => ({ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [payeeOf(ctx, e.s.id)], month }))] : []),
     // A row gives its reason with a rounded price: "usually about ₹50".
     ...waysOf(l, now).flatMap((w) => amountsOf(wayWords(w, EN).why).map((n): Fact => ({ amount: n.value, is: 'each', of: w.id }))),
-    // Everything the app notices is about something that was paid.
-    ...insightsOf(l, now).flatMap((x) => { const { title, note } = insightWords(x, EN); return amountsOf([title, note].filter(Boolean).join('. ')).map((n): Fact => ({ amount: n.value, is: 'spent' })); }),
+    // What the app notices is mostly about something that was paid. What it says is free or left is known from the ledger.
+    ...insightsOf(l, now).flatMap((x) => { const { title, note } = insightWords(x, EN); return claimsIn([title, note].filter(Boolean).join('. '), new Map(), now, true).flatMap((c): Fact[] => (c.is.some((is) => AT_ALL_TIMES.has(is)) ? [] : [...new Set<Is>(['spent', ...c.is])].map((is) => ({ amount: c.said.value, is })))); }),
   ];
 }
 /** The payments under a small amount, and all of them. */

@@ -7,7 +7,8 @@ import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
 import { debtAsMoney, daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
 import type { Fact } from './meaning.ts';
-import { judge, undated, unsettled, type Proof } from './proof.ts';
+import { claimed } from './claimed.ts';
+import { judge, undated, unsettled, type Proof, type Wrong } from './proof.ts';
 import { HELPLINES, isScam } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
@@ -15,7 +16,7 @@ import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
 /** Holds what he wants to say against what is known, before anybody sees or hears it. */
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
-const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:per|a|each|every|\/)\s*day|daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
+const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
 /** Says that he did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
@@ -52,7 +53,7 @@ const fair = (say: string, lang?: Lang) => {
   return lang === 'mr-IN' ? any.replace(/\s?।/g, '.') : any;
 };
 
-export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; };
+export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; /** The amounts among `bad`, each with its sentence. */ wrong?: Wrong[] };
 export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, paidOn, budgets, spent, told = '', proof }: { /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const own = apart(tidy(fair(final.say, lang)), final.next ?? []);
   const say = inParts(cutTo(own.say, WORDS.say));
@@ -61,12 +62,13 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   const all = plainOf(say);
   const bad: string[] = [];
   if (!say) bad.push('There is no sentence in it.');
-  const wrong = [...new Set(saidIn(all).filter((x) => !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
-  if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   const judged = proof && judge(all, proof, `${all} ${heard} ${before}`);
+  // An amount is held against what it means. Here only a share, a count or a year is left, or every number when nothing is known of meanings.
+  const wrong = [...new Set(saidIn(all).filter((x) => !judged?.held.has(x.value) && !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
+  if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   if (judged && proof) {
     for (const x of judged.bad) if (!wrong.includes(x.said.text)) bad.push(x.why);
-    const more = [unsettled(all, judged, proof), undated(judged, all)].filter((x) => x !== undefined);
+    const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${heard} ${before}`, (x) => judge(x, proof, all).facts)].filter((x) => x !== undefined);
     bad.push(...more);
   }
   const off = paidOn?.size ? daysSaid(all).filter((d) => !paidOn.has(d)) : [];
@@ -88,7 +90,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
   if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
-  if (/[{}]/.test(all)) bad.push(/\{c\d+\}/.test(all) ? 'Write the amount itself, not {c1}.' : `There is no handle ${/\{[^}]*\}?/.exec(all)?.[0] ?? '{}'}. Use only the ones in the results, or leave it out.`);
+  if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
-  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }) };
+  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }), ...(judged?.bad.length && { wrong: judged.bad }) };
 }

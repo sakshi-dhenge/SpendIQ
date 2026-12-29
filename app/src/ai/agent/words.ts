@@ -11,7 +11,8 @@ const ITEM = /^(?:[-•*]|\d{1,2}[.)])\s+/;
 
 /** Puts a model's own habits of writing into ours: no headings, tables or code, "- " for every kind of list, no minus before an amount. */
 export function tidy(raw: string): string {
-  const lines = raw.replace(/\r/g, '').replace(/`+/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n').map((line) => {
+  // A model's "\n" may arrive as a bare n: " n n- ".
+  const lines = raw.replace(/\r/g, '').replace(/(?:[ \t]+n)+(?=- |\d+\. |[\u0900-\u097f])|(?:[ \t]+n){2}(?=\p{Lu})/gu, '\n').replace(/`+/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n').map((line) => {
     const heading = /^\s*#{1,6}\s+(.*)$/.exec(line);
     let x = (heading ? `**${heading[1].replace(/\*/g, '').replace(/:$/, '')}**` : line).trim();
     const item = ITEM.test(x) && !/^\*\*/.test(x);
