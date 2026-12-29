@@ -101,6 +101,7 @@ const PLAINLY: [RegExp, string][] = [
   // SBI Card's receipt for a bill that was paid.
   [/\bpayment amount \(rs\.? ?ps\.?\)\s*:?\s*([\d,.]+)/gi, 'Payment of INR $1 received'],
   [/\byour (?:neft|rtgs|imps) of (?=(?:rs|inr|₹))/gi, 'Your account is debited for '],
+  [/\byou have (?:successfully )?made a upi payment of\b/gi, 'Your UPI account is debited for'],
   [/\byou have (?:successfully )?made an? (?:[\w-]+ ){0,6}payment of\b/gi, 'Your account is debited for'],
 ];
 const plainly = (text: string) => PLAINLY.reduce((t, [said, short]) => t.replace(said, short), text);

@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 /** Six months, for the texts and the emails alike, so an earlier month has both. */
 export const FIRST_READ_DAYS = 183;
 /** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
-export const READER = 7;
+export const READER = 8;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 

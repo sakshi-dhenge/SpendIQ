@@ -9,6 +9,9 @@ import type { Spend } from '../core/types.ts';
 
 // Everybody here is invented. Each one is somewhere the app could pick them up from.
 const NAMES = ['fatima', 'demowala', 'चिंटू', 'chintu', 'thenmozhi', 'smilecraft', 'zoravia', 'asha'];
+/** Invented details of a payment. They are for its own page, and none of them may leave the phone. */
+const DETAILS = { how: 'netbanking', via: 'Viaquorl', app: 'Appzindle', where: 'Wherrowby', written: 'Writtlemark Holdings', orderId: 'ORD-QX-77' } as const;
+const KEPT = Object.values(DETAILS).map((x) => x.toLowerCase());
 const NUMBERS = ['9876543210', '98765 43210', '4111111111111111', '123456789012', 'okbank', 'example.com'];
 
 /** What the server says next in a question. */
@@ -45,7 +48,7 @@ const { DEMO_NOW, seedCategories, seedGoal } = await import('../core/seed.ts');
 
 const NOW = new Date(DEMO_NOW);
 let n = 0;
-const pay = (merchant: string, extra: Partial<Spend> = {}): Spend => ({ id: `c${++n}`, at: `2026-12-${String(5 + n).padStart(2, '0')}T20:15:00`, merchant, amount: 1000 + n, categoryId: 'other', source: 'sms', ...extra });
+const pay = (merchant: string, extra: Partial<Spend> = {}): Spend => ({ id: `c${++n}`, at: `2026-12-${String(5 + n).padStart(2, '0')}T20:15:00`, merchant, amount: 1000 + n, categoryId: 'other', source: 'sms', ...DETAILS, ...extra });
 const spends = [
   pay('Fatima Demowala'), pay('FATIMA DEMOWALA', { ref: '123456789012', card: true }), pay('Smilecraft Dental Clinic', { card: true }), pay('fatima.demo@okbank'), pay('9876543210@okbank'),
   pay('Zoravia'), pay('UPI/P2A/123456789012/Fatima Demowala/okbank'), pay('चिंटू', { source: 'voice', place: { name: 'चिंटू', kind: 'person', by: 'you' } }),
@@ -82,7 +85,7 @@ test('nobody in an invented ledger can be found in anything that is sent', async
   await c.places(out.namesToSort(spends, NOW, new Set(), true));
   assert.deepEqual([...new Set(sent.map((x) => x.path))].sort(), ['/v1/agent', '/v1/answer', '/v1/documents', '/v1/hear', '/v1/listen', '/v1/places', '/v1/purchase', '/v1/shop', '/v1/speak'].sort());
   for (const { path, body } of sent) {
-    for (const secret of [...NAMES, ...NUMBERS]) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
+    for (const secret of [...NAMES, ...NUMBERS, ...KEPT]) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
     // Money in paise and other plain numbers aren't text, so only text is looked at.
     assert.ok(!/"[^"{}:,]*\d{6}[^"{}:,]*"/.test(body), `a long number went to ${path}: ${body}`);
   }
@@ -121,7 +124,7 @@ test('a whole conversation with her, with every tool, says nobody’s name and n
   assert.ok(sent.filter((x) => x.path === '/v1/agent').length > words.length);
   assert.deepEqual(sent.filter((x) => x.path === '/v1/search').map((x) => JSON.parse(x.body)), [{ query: 'SBI one year FD rate', lang: 'en-IN' }]);
   for (const { path, body } of sent) {
-    for (const secret of [...NAMES, ...NUMBERS, '1234']) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
+    for (const secret of [...NAMES, ...NUMBERS, ...KEPT, '1234']) assert.ok(!body.toLowerCase().includes(secret), `${secret} went to ${path}: ${body}`);
     assert.ok(!/"[^"{}:,]*\d{6}[^"{}:,]*"/.test(body), `a long number went to ${path}: ${body}`);
   }
   // What a person may expect to be there is there, or this test would pass on an empty question.

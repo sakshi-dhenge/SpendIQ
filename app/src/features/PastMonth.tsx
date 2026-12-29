@@ -3,9 +3,10 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { asOf } from '../core/days.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
-import { budgetOfKind, placeFor } from '../core/merchants.ts';
+import { budgetOfKind } from '../core/merchants.ts';
 import { monthsOf, stoodOut, type MonthSum, type StoodOut } from '../core/months.ts';
 import type { CategoryIcon } from '../core/types.ts';
+import { titleOf } from '../i18n/details.ts';
 import { monthsCopy } from '../i18n/months.ts';
 import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -41,7 +42,7 @@ export function PastMonth({ back, months, width, onPick }: { back: number; month
       return <Row key={x.kind} {...row} icon={<CategoryBadge icon={k.icon} />} title={say.budget(categoryWords(lang, k), x.by)} note={say.budgetNote(x.spent, x.spent - x.by, monthName(months[back + 1].at, lang))} onPress={() => router.push({ pathname: '/category/[id]', params: { id: k.id, back } })} />;
     }
     if (x.kind === 'place') return <Row key={x.kind} {...row} icon={<CategoryBadge icon={budgetOfKind(x.place.kind) as CategoryIcon} />} title={x.place.name} note={where.times(x.place.kind, x.place.count)} right={<Amount value={x.place.total} w="s" />} arrow="room" />;
-    if (x.kind === 'largest') return <Row key={x.kind} {...row} icon="bills" title={placeFor(x.spend)?.name ?? x.spend.merchant} note={say.largest(longDate(new Date(x.spend.at), lang))} right={<Amount value={x.spend.amount} w="s" />} onPress={() => router.push({ pathname: '/payment', params: { id: x.spend.id } })} />;
+    if (x.kind === 'largest') return <Row key={x.kind} {...row} icon="bills" title={titleOf(x.spend, lang)} note={say.largest(longDate(new Date(x.spend.at), lang))} right={<Amount value={x.spend.amount} w="s" />} onPress={() => router.push({ pathname: '/payment', params: { id: x.spend.id } })} />;
     if (x.kind === 'skipped') return <Row key={x.kind} {...row} icon={<Badge icon="check" saved />} title={skipsCopy[lang].inMonth(x.count, name)} right={x.amount ? <T w="s" style={COLUMN}>{skipAmount(lang, x)}</T> : null} onPress={() => router.push({ pathname: '/skips', params: { back } })} />;
     return <Row key={x.kind} {...row} icon={<Badge icon="invest" saved />} title={where.apart.invest} note={where.apartNote} right={<Amount value={x.amount} w="s" />} arrow="room" />;
   };

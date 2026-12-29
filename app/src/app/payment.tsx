@@ -1,15 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { asOf } from '../core/days.ts';
+import { monthOf } from '../core/book.ts';
+import { hasTime } from '../core/details.ts';
 import { clock, longDate, rupees } from '../core/format.ts';
 import { isOnePayee } from '../core/learned.ts';
-import { isFinance, keptApart, NO_BUDGET, placeFor, type Finance, type Kind } from '../core/merchants.ts';
+import { isFinance, keptApart, NO_BUDGET, type Finance, type Kind } from '../core/merchants.ts';
+import type { Payment } from '../core/money.ts';
 import type { Spend } from '../core/types.ts';
-import { apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
+import { againAt, apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
 import { budgetOptions, Choices } from '../features/Choices.tsx';
+import { againLine, detailRows, titleOf } from '../i18n/details.ts';
 import { didCopy } from '../i18n/did.ts';
-import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -18,7 +21,7 @@ import { categoryWords } from '../i18n/words.ts';
 import { usePlaces } from '../state/places.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, Badge, CategoryBadge, Chip, COLUMN, feedback, Hair, T } from '../ui/kit.tsx';
+import { Amount, Badge, CategoryBadge, Chip, COLUMN, feedback, Hair, T, Tap } from '../ui/kit.tsx';
 import { Segments } from '../ui/Segments.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
@@ -31,6 +34,9 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/calen
 const MOST = 12;
 /** Of the payments to one place, the latest few. */
 const SHOWN = 6;
+
+/** Room for the longest of the names in front of what is known. */
+const LABEL = 112;
 
 /** Where a payment belongs: a budget, or one of the things under Other. */
 type To = { categoryId: string; kind?: Finance };
@@ -48,13 +54,13 @@ export default function PaymentSheet() {
   const here = !!(spend ?? all);
   useEffect(() => { if (!here) leave(); }, [here]);
   if (!here) return null;
-  return <Sheet onClose={leave}>{spend ? <One s={spend} /> : <Place p={all!} group={group!} />}</Sheet>;
+  return <Sheet onClose={leave}>{spend ? <Tall><One s={spend} /></Tall> : <Place p={all!} group={group!} />}</Sheet>;
 }
 
 const financeOf = (group?: string) => (isFinance(group as Kind) ? (group as Finance) : undefined);
 const startOf = (s: Spend): To => { const kind = financeOf(keptApart(s)); return kind ? { categoryId: NO_BUDGET, kind } : { categoryId: s.categoryId }; };
 
-function One({ s }: { s: Spend }) {
+function One({ s }: { s: Payment }) {
   const { lang, copy } = useCopy();
   const say = whereCopy[lang];
   const know = knowCopy[lang];
@@ -64,12 +70,13 @@ function One({ s }: { s: Spend }) {
   const d = new Date(s.at);
   const plan = s.source === 'plan';
   const people = s.shared?.people ?? 1;
+  const name = titleOf(s, lang, useStore((x) => x.categories).find((k) => k.id === s.categoryId));
   const split = (n: number) => share(s.id, n === 1 && !was.shared ? undefined : n);
   return (
     <>
       <Mover
-        name={plan ? s.merchant : payeeName(placeFor(s)?.name ?? s.merchant, lang)} was={was.to} loose={looseOf(s) ?? 'unsorted'}
-        note={[s.item && itemWords(lang, s.item), longDate(d, lang), plan ? copy.spend.from.plan : clock(d, lang)].filter(Boolean).join(', ')}
+        name={name} was={was.to} loose={looseOf(s) ?? 'unsorted'}
+        note={[longDate(d, lang), plan ? copy.spend.from.plan : hasTime(s) && clock(d, lang)].filter(Boolean).join(', ')}
         amount={s.amount} aside={s.shared && people > 1 ? copy.of(s.shared.paid) : s.refunded ? say.back(s.refunded.amount) : undefined} once={!known}
         move={(to) => (to.kind ? usePlaces.getState().teach(s.merchant, to, s.id) : useStore.getState().recategorise(s.id, to.categoryId))} />
       {plan ? null : (
@@ -81,7 +88,42 @@ function One({ s }: { s: Spend }) {
           </Stepper>
         </View>
       )}
+      <Details s={s} />
     </>
+  );
+}
+
+/** On a short phone, or with large words, all of it can be taller than the screen. It scrolls only then, so a pull down closes it as ever. */
+function Tall({ children }: { children: ReactNode }) {
+  const most = useWindowDimensions().height * 0.85;
+  const [full, setFull] = useState(0);
+  return <ScrollView scrollEnabled={full > most} onContentSizeChange={(_, h) => setFull(h)} showsVerticalScrollIndicator={false} style={{ maxHeight: most }}>{children}</ScrollView>;
+}
+
+/** Everything else the bank, the shop or they said about it, and how it sits among their own payments. Only what is known has a line. */
+function Details({ s }: { s: Payment }) {
+  const { lang } = useCopy();
+  const { spends, categories } = useStore();
+  const rows = detailRows(s, lang, categories.find((k) => k.id === s.categoryId));
+  const again = useMemo(() => againAt(s, spends, categories), [s, spends, categories]);
+  const line = again && againLine(s, again, lang);
+  const back = monthOf(now()) - monthOf(new Date(s.at));
+  if (!rows.length && !line) return null;
+  return (
+    <View style={{ gap: 8, marginTop: 16, paddingTop: 16 }}>
+      <Hair />
+      {rows.map((r) => (
+        <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.value}`} style={{ flexDirection: 'row', gap: 12 }}>
+          <T size="small" color={c.sub} style={{ width: LABEL }}>{r.label}</T>
+          <T size="small" selectable={r.key === 'ref' || r.key === 'order'} style={{ flex: 1 }}>{r.value}</T>
+        </View>
+      ))}
+      {line ? (
+        <Tap onPress={() => router.push({ pathname: '/payment', params: { place: again.name, group: again.group, ...(back > 0 && { back }) } })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: rows.length ? 8 : 0 }}>
+          <T size="small" w="m" style={{ flexShrink: 1 }}>{line}</T><Icon name="next" size={16} color={c.faint} />
+        </Tap>
+      ) : null}
+    </View>
   );
 }
 
@@ -102,7 +144,7 @@ function Place({ p, group }: { p: SplitPlace; group: string }) {
           <Hair />
           {paid.slice(0, SHOWN).map((x) => (
             <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              <T size="small" color={c.sub}>{`${longDate(new Date(x.at), lang)}, ${clock(new Date(x.at), lang)}`}</T>
+              <T size="small" color={c.sub}>{[longDate(new Date(x.at), lang), hasTime(x) && clock(new Date(x.at), lang)].filter(Boolean).join(', ')}</T>
               <T size="small" w="m" style={COLUMN}>{rupees(x.amount)}</T>
             </View>
           ))}

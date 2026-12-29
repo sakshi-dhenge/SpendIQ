@@ -44,14 +44,20 @@ Every source ends in `mergeSpends`. It trusts evidence in this order: the same b
 and time, then the shop. When it can't tell, it keeps both and Home asks once. A refund comes off the payment it was for. A card
 bill, a transfer between their own accounts and a wallet top up are never spending.
 
+What the bank says besides who, when and how much is read by `core/details.ts`: how it was paid, the service in between, the app,
+the place, and the name the bank wrote. A fact is there only when a message says it, and never a UPI ID, a number or an email.
+When two sources tell one payment, or a message is read again, `filled` adds what was missing and changes nothing else. Rows
+saved before this simply lack the fields. `i18n/details.ts` turns them into a row's title, its one line, and the list on the
+payment's own page, for every list in the app.
+
 `npm run sim` lives 90 days for thirteen invented people, with texts and emails told in different orders, and compares the ledger with
 what really happened. Run it after any change here.
 
 The stores in `state/` are the only place where anything is saved. `world()` in `state/did.ts` hands all of it to layer 4 as
 one `Ledger`. Pages, notifications and the coach read from there and never from a message.
 
-A payment is about 280 bytes. Android's storage takes 2 MB for one store, which is some 7,000 payments, or four years at five a
-day. Older ones will need a table of their own before then.
+A payment is about 300 bytes. Android's storage takes 2 MB for one store, which is some 6,500 payments, or three and a half years at
+five a day. Older ones will need a table of their own before then.
 
 ## 4. Understanding, with plain code
 

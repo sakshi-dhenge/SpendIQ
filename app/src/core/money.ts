@@ -1,5 +1,6 @@
 export { countsAsSpent } from './merchants.ts';
 import { isCard, maybeSame } from './banks.ts';
+import { filled, writtenAs } from './details.ts';
 import { countsAsSpent, keptApart, knownPayee, operates } from './merchants.ts';
 import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
@@ -179,9 +180,9 @@ export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) => {
   const payments = Math.max(1, Math.abs(months - whole) < 0.2 ? whole : months);
   return Math.min(g.target, Math.ceil(g.target / payments / 10) * 10);
 };
-export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
 /** Days until the plan has put this much aside. What is saved is said in whole rupees, so half of one never makes another day. */
 const daysFor = (left: number, g: Goal) => Math.max(0, Math.ceil((left - 0.5) / dailyPlan(g)));
+export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
 
 /**
  * True while the start of the month is missing: the person joined partway through and hasn't added what
@@ -277,7 +278,7 @@ export function weigh(
   };
 }
 
-export type Payment = Spend & { deliveredAt?: number; limitAfter?: number; orderId?: string; matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
+export type Payment = Spend & { deliveredAt?: number; limitAfter?: number; matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
 
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
@@ -339,7 +340,11 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
     (operates(keep.merchant, other.merchant) || !hasBank || quality(other) > quality(keep) ||
     (quality(other) === quality(keep) && !mailId(other) && !texted(keep)));
   const refunded = keep.refunded ?? other.refunded;
-  return { ...keep, at, ...(useTime && (keep.deliveredAt || other.deliveredAt) && { deliveredAt: other.deliveredAt }),
+  // The name that wasn't chosen is how to find it in the bank's own list.
+  const shown = better ? other.merchant : keep.merchant;
+  const called = better ? other.written ?? keep.written ?? keep.merchant : keep.written ?? other.written ?? (other.source === 'sms' ? other.merchant : undefined);
+  const written = writtenAs(called, shown, !!called && (called === keep.written || called === other.written));
+  return { ...filled(keep, other), ...((written ?? keep.written ?? other.written) && { written }), at, ...(useTime && (keep.deliveredAt || other.deliveredAt) && { deliveredAt: other.deliveredAt }),
     ...(bank && other.collection && name(keep) === 'unknownpayee' && { merchant: other.merchant }),
     ...(incomingBank && keep.collection && { collection: undefined }), ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
     ...(better && { merchant: other.merchant, categoryId: other.categoryId, needsReview: other.needsReview, place: other.place, mailName: mailId(other) && other.merchant !== keep.merchant ? true : undefined }),
@@ -478,6 +483,8 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
     if (twin !== undefined) {
       const old = rows[twin];
       if (id !== twin || (s.ref && !old.ref)) rows[twin] = combinePayments(old, s);
+      // The same message read again, by a reader that may see more in it.
+      else rows[twin] = filled(old, s);
       ids.set(sourceId(s), twin);
       if (s.ref) refs.set(reference(s), twin);
       duplicates.push(s);

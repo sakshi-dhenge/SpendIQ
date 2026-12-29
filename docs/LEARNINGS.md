@@ -59,6 +59,7 @@ holds the reasons.
 | "I asked for tips and what I can carry into next month. The answer wasn't clear at all." | Two questions got one paragraph that answered neither first. The first sentence answers in the words of the question and has to stand alone. A second question gets its own answer. Each idea carries the amount it would keep. |
 | "I liked that it mentions its sources." | One quiet line under every answer: how many payments, which bank, which site. A tap shows all of it. |
 | "Balances and pay can go too, so it can find something useful." | A promise changed, so every place that made it had to change on the same day: the page of what AI sees, the sheet behind an answer, the first run, the README and its picture, PRIVACY, DATA and the test. The first run still said balances are ignored, and the README's picture still said "No names. No rupees. No dates." |
+| "Can we get richer information from the email or from the SMS, so the user has a bit more context of where the transaction is coming from?" | A list stays quiet and the payment's own page is complete. A row says the two most useful things its picture and heading don't, whole or not at all. A payment to nobody is called by how it was paid, such as "UPI payment". Only what the bank said is shown, so a row can be missing, but never guessed. |
 
 ## How we work
 

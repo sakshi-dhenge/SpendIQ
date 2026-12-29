@@ -1,4 +1,5 @@
 import { accountIn, bankFrom, byMail } from './banks.ts';
+import { detailsIn } from './details.ts';
 import { dayKey, type Payment } from './money.ts';
 import { billerIn, isFinance, knownPayee, mandate, NO_BUDGET, paymentPlace, placeOf, type Purpose } from './merchants.ts';
 import type { Spend } from './types.ts';
@@ -298,10 +299,9 @@ const PRODUCT: [RegExp, string][] = [
 const GENERIC: Record<Purpose, string> = { invest: 'Investment', loan: 'Loan repayment', insurance: 'Insurance premium', bills: 'Bill' };
 
 /** Who was paid, which budget it belongs to, and whether the person should check. */
-function whoFor(text: string, amount: number): Pick<Spend, 'merchant' | 'categoryId' | 'needsReview' | 'purpose'> {
+function whoFor(text: string, amount: number, merchant: string): Pick<Spend, 'merchant' | 'categoryId' | 'needsReview' | 'purpose'> {
   // Cash hasn't been spent yet, and only the person knows what it goes on.
   if (CASH.test(text)) return { merchant: 'ATM cash', categoryId: NO_BUDGET, needsReview: true };
-  const merchant = payeeIn(text);
   // Named, so the fee can be pointed out and asked back. With another payee in the message, "late fee" is only a warning.
   const fee = text.match(BANK_FEE)?.[0];
   if (fee && (!merchant || BANK_FEE.test(merchant) || fee.toLowerCase().startsWith(merchant.toLowerCase()) ||
@@ -366,7 +366,9 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
   if (!amount) return undefined;
   const ref = refIn(alert);
   const payment = before(alert, BALANCE);
-  const who = whoFor(payment, exact);
+  const cash = CASH.test(payment);
+  const raw = cash ? '' : payeeIn(payment);
+  const who = whoFor(payment, exact, raw);
   // An advert and a monthly summary can both say "spent". A real one names the place, the day or a reference.
   if (byMail(from) && who.merchant === 'Unknown payee' && !ref && !DATES.some((d) => d.test(payment))) return undefined;
   const moved = movedTo(alert, who.merchant);
@@ -386,6 +388,7 @@ export function paymentFromMessage({ rowId, from, text, at }: Message): { spend:
       ...(ref && { ref }),
       ...(account && { account }),
       ...(BY_CARD.test(payment) && { card: true as const }),
+      ...detailsIn(payment, { merchant: who.merchant, account, raw, cash, card: BY_CARD.test(payment), stops: /\bblock ?upi\b/i.test(text) }),
       ...(mandate.test(payment) && !/\bfastag\b/i.test(payment) && !who.merchant.startsWith('Bank charges,') && { repeats: true }),
       ...(isFinance(who.purpose) && /\b(?:received|collected)\b/i.test(payment) && !/\b(?:debited|spent|deducted)\b/i.test(payment) && { collection: true as const }),
     },

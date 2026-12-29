@@ -52,7 +52,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day. Home says what is in the bank
   and on the card, two things to do, and what is good to know. Two arrows turn Home, the Calendar, a budget and "Where it
   went" to any earlier month, with what it cost, how it compares and what stood out. Tapping a payment opens it, to move
-  it to another budget or split it with friends.
+  it to another budget or split it with friends, and shows all the bank said: the card or account, how it was paid, the order,
+  the place, the bank's own name for the shop, and how often you paid there this month.
 - Where the money went: food apps, online shops, local shops, cabs and the places in each. It reads names the way banks
   squash them, so "Zomatocybs" is Zomato and "BUNDL TECHNOLOGIES" is Swiggy. What the rules can't tell, Sarvam sorts by
   name if you turned it on, and one tap from you corrects it for good. Ask "Swiggy pe kitna gaya?" and it answers for

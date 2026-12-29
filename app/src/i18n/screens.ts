@@ -85,7 +85,7 @@ const en = {
     messages: {
       title: 'Bank messages',
       what: 'Your payments are added from them on their own.',
-      privacy: 'Messages are read on this phone, OTPs and personal messages are ignored, and only the amount, who it went to or came from, the date, the payment reference, what was bought, and the last balance and card bill are kept. If a shop’s name isn’t known, only that name goes to Sarvam to be sorted.',
+      privacy: 'Messages are read on this phone, OTPs and personal messages are ignored, and only the amount, who it went to or came from, how it was paid, the date, the payment reference, what was bought, and the last balance and card bill are kept. If a shop’s name isn’t known, only that name goes to Sarvam to be sorted.',
       reading: 'Reading your messages',
       added: (n: number) => `${n} added today`,
       nothingNew: (time: string) => `Nothing new. Last read at ${time}.`,
@@ -309,7 +309,7 @@ const hi: ScreenCopy = {
     messages: {
       title: 'बैंक के मैसेज',
       what: 'इनसे आपके पेमेंट अपने आप जुड़ते जाते हैं।',
-      privacy: 'मैसेज इसी फ़ोन पर पढ़े जाते हैं, OTP और निजी मैसेज छोड़ दिए जाते हैं, और सिर्फ़ रकम, पैसे किसे गए या किससे आए, तारीख़, पेमेंट का रेफ़रेंस नंबर, क्या ख़रीदा, और आख़िरी बैलेंस और कार्ड का बिल, यही रखा जाता है। जिस दुकान का नाम समझ न आए, सिर्फ़ वह नाम Sarvam को जाता है।',
+      privacy: 'मैसेज इसी फ़ोन पर पढ़े जाते हैं, OTP और निजी मैसेज छोड़ दिए जाते हैं, और सिर्फ़ रकम, पैसे किसे गए या किससे आए, कैसे दिए, तारीख़, पेमेंट का रेफ़रेंस नंबर, क्या ख़रीदा, और आख़िरी बैलेंस और कार्ड का बिल, यही रखा जाता है। जिस दुकान का नाम समझ न आए, सिर्फ़ वह नाम Sarvam को जाता है।',
       reading: 'मैसेज पढ़ रही हूँ',
       added: (n) => `आज ${n} खर्च जुड़ ${n === 1 ? 'गया' : 'गए'}`,
       nothingNew: (time) => `कुछ नया नहीं मिला। ${time} बजे देखा था।`,
@@ -529,7 +529,7 @@ const mrCopy: ScreenCopy = {
     messages: {
       title: 'बँकेचे मेसेज',
       what: 'यातून तुमची पेमेंट्स आपोआप जोडली जातात.',
-      privacy: 'मेसेज याच फोनवर वाचले जातात, OTP आणि खासगी मेसेज सोडून दिले जातात, आणि फक्त रक्कम, पैसे कोणाला गेले किंवा कोणाकडून आले, तारीख, पेमेंटचा रेफरन्स नंबर, काय घेतलं, आणि शेवटचा बॅलन्स आणि कार्डचं बिल एवढंच ठेवलं जातं. दुकानाचं नाव कळलं नाही तर फक्त ते नाव Sarvam कडे जातं.',
+      privacy: 'मेसेज याच फोनवर वाचले जातात, OTP आणि खासगी मेसेज सोडून दिले जातात, आणि फक्त रक्कम, पैसे कोणाला गेले किंवा कोणाकडून आले, कसे दिले, तारीख, पेमेंटचा रेफरन्स नंबर, काय घेतलं, आणि शेवटचा बॅलन्स आणि कार्डचं बिल एवढंच ठेवलं जातं. दुकानाचं नाव कळलं नाही तर फक्त ते नाव Sarvam कडे जातं.',
       reading: 'मेसेज वाचते आहे',
       added: (n) => `आज ${n} खर्च ${n === 1 ? 'जोडला' : 'जोडले'}`,
       nothingNew: (time) => `नवीन काही सापडलं नाही. ${time} वाजता पाहिलं.`,

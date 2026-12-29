@@ -14,6 +14,9 @@ export type Category = {
   goal: { kind: 'limit' } | { kind: 'save'; amount: number; usual: number };
 };
 
+/** How the money left, as the bank said it. `cash` is a cash machine, and `transfer` is NEFT, IMPS or RTGS. */
+export type Way = 'upi' | 'upi_lite' | 'debit' | 'credit' | 'netbanking' | 'autopay' | 'cash' | 'wallet' | 'transfer';
+
 /** 'plan' is money set aside for a later day. The real payment takes its place. */
 export type SpendSource = 'sms' | 'statement' | 'upi_lite' | 'receipt' | 'voice' | 'manual' | 'moment' | 'plan';
 
@@ -42,6 +45,18 @@ export type Spend = {
   planned?: true;
   /** What was bought, when the shop's own message names it. */
   item?: string;
+  /** The shop's own number for the order. */
+  orderId?: string;
+  /** The next five are what the bank also said, each only when it did (`core/details.ts`). They never leave the phone. */
+  how?: Way;
+  /** The payment service in between, such as "Razorpay", or the one a payee's UPI ID is with. Never the ID. */
+  via?: string;
+  /** The app they paid in. */
+  app?: string;
+  /** The city of the shop, or where the cash machine stands. */
+  where?: string;
+  /** The shop's name in the bank's own list, when that isn't the one we show. Never a person's. */
+  written?: string;
   /** Money that came back, already taken off `amount`. `ids` are the messages that said so. */
   refunded?: { amount: number; ids: string[] };
   /** Where it was paid, when the rules can't tell from the name: read by AI, or told by the person. `merchant` stays as the bank wrote it. */

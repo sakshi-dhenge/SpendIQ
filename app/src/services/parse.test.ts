@@ -9,6 +9,13 @@ test('being told about a price is never taken for something paid', () => {
   for (const x of ['रनिंग शूज 2,000 पेक्षा कमी झाले की सांग', 'रनिंग जूते 2000 से कम हों तो बताना', 'tell me when running shoes are under 2000']) assert.equal(routesOffline(x, cats)[0].kind, 'shop', x);
 });
 
+test('may I order this, with its price said, is about the budget and never a search for prices', () => {
+  for (const x of ['Can I order pizza for ₹300?', 'क्या मैं ₹300 का पिज़्ज़ा मँगा सकता हूँ?', 'क्या मैं ₹300 का पिज़्ज़ा मंगा सकती हूँ?', 'मी ₹300 चा पिझ्झा मागवू शकतो का?', 'मी ₹300 चा पिझ्झा मागवू शकते का?']) {
+    const [route] = routesOffline(x, cats);
+    assert.deepEqual([route.kind, 'amount' in route && route.amount], ['plan', 300], x);
+  }
+});
+
 test('amounts in digits, English, Hinglish, Hindi and Marathi', () => {
   const said: [string, number][] = [
     ['Biryani, 500 rupees', 500], ['shoes for ₹2,499', 2499], ['earphones 2k', 2000], ['Chicken biryani, five hundred rupees', 500],

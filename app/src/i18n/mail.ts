@@ -19,7 +19,7 @@ const en = {
     points: [
       ['Only mail from banks', 'Nothing else in your inbox is opened.'],
       ['Read on this phone', 'About once an hour, even while the app is closed. No email goes to a server, or to any AI.'],
-      ['The email isn’t kept', 'Only the amount, place, date, balance and card bill.'],
+      ['The email isn’t kept', 'Only the amount, who was paid, how and when, the order and reference numbers, the balance and the card bill.'],
     ] as [string, string][],
     google: 'Google will say I can see all your email, because it offers no smaller choice, and that this app isn’t checked yet. Every email I open is counted here.',
     choose: 'Choose Gmail account', sample: 'Try a sample inbox', no: 'Not now',
@@ -63,7 +63,7 @@ const hi: MailCopy = {
     points: [
       ['सिर्फ़ बैंक के ईमेल', 'इनबॉक्स का और कुछ नहीं खुलता।'],
       ['इसी फ़ोन पर पढ़े जाते हैं', 'लगभग हर घंटे, ऐप बंद हो तब भी। कोई ईमेल सर्वर या AI को नहीं जाता।'],
-      ['ईमेल रखा नहीं जाता', 'सिर्फ़ रकम, जगह, तारीख़, बैलेंस और कार्ड का बिल।'],
+      ['ईमेल रखा नहीं जाता', 'सिर्फ़ रकम, पैसे किसे, कैसे और कब गए, ऑर्डर और रेफ़रेंस नंबर, बैलेंस और कार्ड का बिल।'],
     ],
     google: 'Google कहेगा कि ऐप सारे ईमेल देख सकता है, क्योंकि उसके पास छोटा विकल्प नहीं है, और यह भी कि ऐप की जाँच अभी बाकी है। खुले हर ईमेल की गिनती यहाँ दिखेगी।',
     choose: 'Gmail अकाउंट चुनें', sample: 'सैंपल इनबॉक्स देखें', no: 'अभी नहीं',
@@ -104,7 +104,7 @@ const mr: MailCopy = {
     points: [
       ['फक्त बँकेचे ईमेल', 'इनबॉक्समधलं बाकी काही उघडत नाही.'],
       ['याच फोनवर वाचले जातात', 'साधारण दर तासाला, ॲप बंद असलं तरी. कोणताही ईमेल सर्व्हरकडे किंवा AI कडे जात नाही.'],
-      ['ईमेल ठेवला जात नाही', 'फक्त रक्कम, ठिकाण, तारीख, बॅलन्स आणि कार्डचं बिल.'],
+      ['ईमेल ठेवला जात नाही', 'फक्त रक्कम, पैसे कोणाला, कसे आणि कधी गेले, ऑर्डर आणि रेफरन्स नंबर, बॅलन्स आणि कार्डचं बिल.'],
     ],
     google: 'Google म्हणेल की ॲप सगळे ईमेल पाहू शकतं, कारण त्यापेक्षा छोटा पर्याय नाही, आणि ॲपची तपासणी अजून बाकी आहे. उघडलेल्या प्रत्येक ईमेलची मोजणी इथे दिसेल.',
     choose: 'Gmail अकाउंट निवडा', sample: 'सॅम्पल इनबॉक्स बघा', no: 'आत्ता नको',

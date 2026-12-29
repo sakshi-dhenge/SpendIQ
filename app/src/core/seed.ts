@@ -37,6 +37,13 @@ const SOURCES = ['sms', 'statement', 'sms', 'upi_lite', 'receipt'] as const;
 const SAMPLE_CARD = 'SBI Card 82';
 export const SAMPLE_BANK = 'IDFC First';
 export const OTHER_SAMPLE_CARD = 'HDFC 34';
+/** What a bank says of these besides the amount: the name it knows them by, where they stand, and the service in between. */
+const SAID: Record<string, Pick<Spend, 'written' | 'where' | 'via'>> = {
+  Metro: { written: 'Bangalore Metro Rail Corporation' }, DMart: { written: 'Avenue Supermarts Limited', where: 'Bengaluru' }, 'Burger King': { written: 'Restaurant Brands Asia', where: 'Bengaluru' },
+  Rapido: { written: 'Roppen Transportation Services' }, Myntra: { via: 'Razorpay' }, 'Tea stall': { via: 'BharatPe' }, 'Udupi Café': { via: 'Paytm' }, 'Dosa Corner': { via: 'PhonePe' },
+};
+const ON_CARD = ['DMart', 'Burger King', 'Smilecraftblr', 'Trimtalesindirana'];
+
 /** The last balance came with the last payment, so nothing has to be worked out. The bill and what was bought after it make 8,460. */
 export const seedTold: Told[] = [
   { kind: 'balance', account: SAMPLE_BANK, at: day(25, '16:05'), amount: 32_730 },
@@ -59,19 +66,21 @@ export const seedSpends: Spend[] = [
     source: SOURCES[i % SOURCES.length],
     ...(SOURCES[i % SOURCES.length] === 'sms' && { card: true as const }),
     ...(item && { item }),
+    how: SOURCES[i % SOURCES.length] === 'upi_lite' ? 'upi_lite' : [19, 24].includes(d) && ['BigBasket', 'Zepto'].includes(merchant) ? 'credit' : ON_CARD.includes(merchant) ? 'debit' : 'upi',
+    ...SAID[merchant],
     ...(merchant === 'Sweet shop' && { needsReview: true }),
     // Bought on the card after its bill came. The rest left the bank.
     account: (d === 19 && merchant === 'BigBasket') || (d === 24 && merchant === 'Zepto') ? SAMPLE_CARD : SAMPLE_BANK,
     // Three flatmates bought this one together, so 580 is one part of it.
     ...(d === 19 && merchant === 'BigBasket' && { shared: { paid: 1740, people: 3 } }),
   })),
-  { id: 'demo-sip', at: day(5, '08:00'), merchant: 'HDFC Mutual Fund', item: 'SIP', categoryId: 'other', amount: 3000, source: 'sms' },
-  { id: 'demo-emi', at: day(7, '08:00'), merchant: 'Bajaj Finance', item: 'Phone EMI', categoryId: 'other', amount: 2400, source: 'sms' },
-  { id: 'demo-cover', at: day(15, '08:00'), merchant: 'HDFC Life', item: 'Term insurance', categoryId: 'other', amount: 850, source: 'sms' },
-  { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', repeats: true },
-  { id: 'demo-r2', at: day(9, '08:00'), merchant: 'Music plan', categoryId: 'other', amount: 119, source: 'sms', repeats: true },
-  { id: 'demo-r3', at: day(12, '08:00'), merchant: 'Gym membership', categoryId: 'other', amount: 1200, source: 'statement', repeats: true },
-  { id: 'demo-r4', at: day(18, '08:00'), merchant: 'Cloud storage', categoryId: 'other', amount: 130, source: 'sms', repeats: true },
+  { id: 'demo-sip', at: day(5, '08:00'), merchant: 'HDFC Mutual Fund', item: 'SIP', categoryId: 'other', amount: 3000, source: 'sms', how: 'autopay' },
+  { id: 'demo-emi', at: day(7, '08:00'), merchant: 'Bajaj Finance', item: 'Phone EMI', categoryId: 'other', amount: 2400, source: 'sms', how: 'autopay' },
+  { id: 'demo-cover', at: day(15, '08:00'), merchant: 'HDFC Life', item: 'Term insurance', categoryId: 'other', amount: 850, source: 'sms', how: 'autopay' },
+  { id: 'demo-r1', at: '2026-11-27T08:00:00', merchant: 'Video streaming', categoryId: 'other', amount: 299, source: 'sms', how: 'autopay', repeats: true },
+  { id: 'demo-r2', at: day(9, '08:00'), merchant: 'Music plan', categoryId: 'other', amount: 119, source: 'sms', how: 'autopay', repeats: true },
+  { id: 'demo-r3', at: day(12, '08:00'), merchant: 'Gym membership', categoryId: 'other', amount: 1200, source: 'statement', how: 'autopay', repeats: true },
+  { id: 'demo-r4', at: day(18, '08:00'), merchant: 'Cloud storage', categoryId: 'other', amount: 130, source: 'sms', how: 'autopay', repeats: true },
 ];
 
 export const seedSkips: Skip[] = (

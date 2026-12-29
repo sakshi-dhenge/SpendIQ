@@ -88,6 +88,43 @@ function split(joined: string, cut: boolean): Part[] {
   return best[joined.length]!.parts;
 }
 
+/** Banks and companies people know by their letters, whichever way a bank writes them. */
+const LETTERS = new Map('HDFC ICICI IDFC SBI IDBI RBL HSBC LIC IRCTC BESCOM PVR INOX KFC'.split(' ').map((w) => [w.toLowerCase(), w]));
+const NOT_LETTERS = new Set(['mr', 'mrs', 'dr', 'st', 'ltd', 'pvt', 'smt', 'jr', 'sr', 'nd', 'rd', 'th']);
+/** Names that can be nothing else once they are cut inside their last word. */
+const BANK_NAMES = ['IDFC First Bank', 'HDFC Bank', 'ICICI Bank', 'Kotak Mahindra Bank', 'IndusInd Bank'];
+const UNSURE = /^(?:restaurent|restaurents|restaurants|kiraana)$/;
+
+/** The rest of a last word that was cut, when it can only be one word. "Stor" is "Store". "Kum" may be Kumar or Kumari. */
+function finished(cut: string): string | undefined {
+  if (cut.length < 4 || known.has(cut)) return undefined;
+  const all = [...known].filter((w) => w.startsWith(cut) && !UNSURE.test(w)).sort((a, b) => a.length - b.length);
+  return all.length && all.every((w) => w.startsWith(all[0])) ? all[0] : undefined;
+}
+
+/** A payee's name as people write it. Only what is certain is put right: letters, a company's legal ending, and a word cut short. The stored name stays. */
+export function shownName(name: string): string {
+  if (!/^[\x20-\x7e’]+$/.test(name)) return name;
+  let words = name.trim().split(/\s+/);
+  const isCut = name.length >= CUT_AT;
+  const plainName = () => words.join(' ').toLowerCase();
+  for (const bank of BANK_NAMES) for (let i = 0; i < words.length - 1; i++) {
+    const tail = words.slice(i).join(' ').toLowerCase();
+    if (words.at(-1)!.length > 1 && bank.toLowerCase().startsWith(tail) && /[a-z]/i.test(bank[tail.length] ?? '')) words = [...words.slice(0, i), ...bank.split(' ').slice(0, words.length - i)];
+  }
+  const legal = plainName().match(/ (?:(?:pvt|private)\.?(?: (?:l|lt|ltd|li\w*)\.?)?|ltd\.?|limited|llp)$/)?.[0];
+  if (legal && words.length > legal.trim().split(' ').length) words = words.slice(0, -legal.trim().split(' ').length);
+  else if (isCut && words.length > 1) { const whole = finished(words.at(-1)!.toLowerCase()); if (whole) words[words.length - 1] = /^[A-Z]/.test(words.at(-1)!) ? capital(whole) : whole; }
+  const shouts = words.length > 1 && !/[a-z]/.test(words.join(''));
+  return words.map((w) => {
+    const low = w.toLowerCase();
+    if (LETTERS.has(low)) return LETTERS.get(low)!;
+    // No word is without a vowel, so "Bmrcl" is five letters.
+    if (/^[A-Z][a-z]{1,5}$/.test(w) && !/[aeiouy]/.test(low) && !NOT_LETTERS.has(low)) return w.toUpperCase();
+    return shouts && w.length > 3 ? capital(low) : w;
+  }).join(' ');
+}
+
 const TITLE = /^(?:ms)?(?:mrs|mr|smt)(?=\p{L}{4})/u;
 const capital = (w: string) => w[0].toUpperCase() + w.slice(1);
 

@@ -22,7 +22,7 @@ export function troubleOf(e: unknown): Trouble {
 
 const DAY = 86_400_000;
 /** Raise this when emails are read better. What untouched emails had added is then read once more. */
-export const MAIL_READER = 6;
+export const MAIL_READER = 7;
 /**
  * An email can arrive after the one behind it, so a little is asked for again. What was opened isn't opened twice.
  * Gmail's history would give only what is new, but it can't look for a sender, so everybody's emails would have to be

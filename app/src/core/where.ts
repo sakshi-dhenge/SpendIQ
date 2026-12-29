@@ -1,3 +1,4 @@
+import { isNameless } from './details.ts';
 import { bookOf, groupOf, isSpent, monthOf, outside, type Entry } from './book.ts';
 import { keptApart, NO_BUDGET, placeOf, type Kind } from './merchants.ts';
 import type { Category, Spend } from './types.ts';
@@ -83,6 +84,18 @@ function split(spends: Spend[], categories: Category[], now: Date, apart: boolea
   if (apart) return rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   // What isn't sorted yet closes the list, however much it is.
   return rows.sort((a, b) => Number(a.id === 'unsorted') - Number(b.id === 'unsorted') || largest(a, b));
+}
+
+/** The payments of one month to the place this one went to: which of them it is, in the order they were made, and what they come to. */
+export function againAt(s: Spend, spends: Spend[], categories: Category[]): { group: string; name: string; nth: number; of: number; total: number } | undefined {
+  const month = new Date(s.at);
+  for (const { id, places } of [...splitOf(spends, categories, month), ...apartOf(spends, month)]) {
+    const p = places.find((x) => x.ids.includes(s.id));
+    if (!p) continue;
+    if (isNameless(p.name)) return undefined;
+    const earlier = spends.filter((x) => p.ids.includes(x.id) && (x.at < s.at || (x.at === s.at && p.ids.indexOf(x.id) < p.ids.indexOf(s.id)))).length;
+    return { group: id, name: p.name, nth: earlier + 1, of: p.count, total: p.total };
+  }
 }
 
 /** Written without the dot below, which people and speech readers leave out as often as not. */

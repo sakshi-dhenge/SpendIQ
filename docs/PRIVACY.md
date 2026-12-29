@@ -6,14 +6,18 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 ## What is read, and where it stays
 
 - Bank messages are read only in our own Android build, only after you allow it, and only on the phone. Messages from
-  phone numbers and one-time passwords are ignored. The shop, amount, date, payment reference, what was bought, and the
-  last balance and card bill are kept, never the text. If you turned on AI, the name of a shop nobody could place goes to
+  phone numbers and one-time passwords are ignored. The shop, amount, date, payment reference, what was bought, how it was
+  paid, and the last balance and card bill are kept, never the text. If you turned on AI, the name of a shop nobody could place goes to
   Sarvam to be sorted, without an amount or a date. The APK we share can't read messages at all.
 - Bank emails are read only after you choose a Gmail account (up to three), and only on the phone, straight from Google.
   The app asks Gmail for mail from known banks, and uses an email only when Google's own check says the bank sent it. It
-  keeps the amount, place, date, reference, balance and card bill, never the email. No email goes to a server or to AI,
+  keeps the amount, place, date, reference, how it was paid, balance and card bill, never the email. No email goes to a server or to AI,
   and a shop's name learnt only from an email isn't sent either, not even to be read aloud. The page counts every email it
   opened, and one tap stops it, ends the permission at Google, and removes what it added.
+- **How it was paid** is what a payment's own page shows: UPI, a card, net banking or a cash machine, the payment service in
+  between, the app if the bank names it, the branch or city, the order number, and the shop's name as the bank wrote it. All of
+  it stays on the phone and none of it goes to AI. A UPI ID is often a phone number, so it is never kept. Of an ID only the
+  service it is with stays, such as "Google Pay".
 - On Android both are read when you open the app, and about once an hour while it is closed, so the widget and the
   notifications stay up to date. Bank messages are also read when one arrives within 15 minutes of a shop or payment app being open. Turn either one off, and the phone stops looking for it.
 - On Android the phone's own list of opened apps is checked while the screen is on. Of all of it, only the times you opened a shop you picked are

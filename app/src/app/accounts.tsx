@@ -71,7 +71,7 @@ function Paid({ title, sum, rows, whole }: { title: string; sum?: number; rows: 
   return (
     <Panel>
       <Cap right={sum === undefined ? undefined : <T size="small" w="s" color={c.sub} style={COLUMN}>{rupees(sum)}</T>}>{title}</Cap>
-      {rows.slice(0, shown).map((s, i) => <SpendRow key={s.id} s={s} whole={whole} withDate first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
+      {rows.slice(0, shown).map((s, i) => <SpendRow key={s.id} s={s} whole={whole} inAccount withDate first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
       {rows.length > shown ? <View style={{ alignItems: 'flex-start', paddingTop: 4, paddingBottom: 12 }}><Chip label={say.more} onPress={() => setShown(shown + MORE)} /></View> : null}
     </Panel>
   );
