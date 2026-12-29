@@ -25,8 +25,6 @@ export type Shown = { here: boolean; still: boolean; width: number; height: numb
 type Props = {
   /** Seconds for each page. */
   seconds: number[];
-  /** Whether each page is waiting for an answer. */
-  waits: boolean[];
   /** What Listen reads for a page. */
   words: (i: number) => string;
   /** The colours for each page: of the lines, the buttons, the ground and the phone's own signs. */
@@ -75,7 +73,7 @@ const Top = ({ icon, label, onPress, on, ink, written }: TopProps) => (
 );
 
 /** Full pages that move up, each for its own time. The clock is the pager's, and what is on a page is not its business. */
-export function Pager({ seconds, waits, words, colours, font, bleed, start = 0, onClose, children }: Props) {
+export function Pager({ seconds, words, colours, font, bleed, start = 0, onClose, children }: Props) {
   const { lang } = useCopy();
   const say = recapCopy[lang];
   const inset = useSafeAreaInsets();
@@ -99,7 +97,7 @@ export function Pager({ seconds, waits, words, colours, font, bleed, start = 0, 
 
   const last = i === count - 1;
   const calm = still || reader;
-  const running = !!box && runs({ open: focused && awake, paused, held: touched || dragged, talking, waits: waits[i], last, calm });
+  const running = !!box && runs({ open: focused && awake, paused, held: touched || dragged, talking, last, calm });
 
   const moving = useRef({ to: i, until: 0 });
   const from = () => (Date.now() < moving.current.until ? moving.current.to : i);
@@ -113,8 +111,8 @@ export function Pager({ seconds, waits, words, colours, font, bleed, start = 0, 
   const next = () => (last ? onClose() : go(from() + 1));
   const back = () => go(from() - 1);
 
-  // The page starts again from zero when it is another one, was answered, or shows something new.
-  const turn = `${i} ${waits[i]} ${again}`;
+  // The page starts again from zero when it is another one or shows something new.
+  const turn = `${i} ${again}`;
   const time = useRef({ turn: '', gone: 0 });
   useEffect(() => {
     const t = time.current;
@@ -206,7 +204,7 @@ export function Pager({ seconds, waits, words, colours, font, bleed, start = 0, 
       <View pointerEvents="box-none" style={[{ height: BAR.gap + tall.button + below, paddingTop: BAR.gap, paddingBottom: below, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: SIDE }, over('bottom')]}>
         <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ flex: 1 }}>
           <T w="s" color={ink} style={written}>{say.of(i + 1, count)}</T>
-          {(waits[i] && !last) || paused ? <T size="small" color={ink} style={written}>{waits[i] && !last ? say.waits : say.paused}</T> : null}
+          {paused ? <T size="small" color={ink} style={written}>{say.paused}</T> : null}
         </View>
         {i ? (
           <Tap accessibilityLabel={say.back} onPress={back} style={{ width: tall.button, height: tall.button, borderRadius: tall.button / 2, alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 ${RING}px ${ink}` }}>

@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react';
 import type { Page, PageKind, PageOf, Recap } from '../../brain/recap/index.ts';
-import type { Standing } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import type { Choice } from '../Renewal.tsx';
 
@@ -14,20 +13,17 @@ import type { Choice } from '../Renewal.tsx';
 
 /** What each kind of page can do. A page with nothing here only tells. */
 type Doing = {
-  cover: object;
-  story: object;
-  habit: object;
-  unbought: object;
-  /**
-   * `choices` are two buttons with their words, and change by themselves: keep it or how to stop it, then the way out of
-   * `steps`. Once `standing` is "kept" or "cancelled" it is decided and they have no use. Undo stands at the bottom of the app.
-   */
-  decide: { standing: Standing; steps?: { title: string; body: string }; choices: [Choice, Choice] };
+  headline: object;
+  danger: object;
+  loyal: object;
+  leak: object;
+  veto: object;
+  goal: object;
   /**
    * Two buttons with their words. `plan` is the main one: it plans the next month with Chanakya, and is there only while the month
    * told is still going on. `ways` opens "Ways to save", is the quieter one, and is left out when that page would be empty.
    */
-  ahead: { plan?: Choice; ways?: Choice };
+  badge: { plan?: Choice; ways?: Choice };
 };
 /** `restart` gives the page its whole time again. Call it when a tap shows something new to read. */
 export type Acts<K extends PageKind> = Doing[K] & { restart(): void };
@@ -69,7 +65,7 @@ export type Look = {
   /** A hook that loads fonts and pictures. The recap waits for it. */
   useReady?(): boolean;
   pages: { [K in PageKind]: ComponentType<PageProps<K>> };
-  /** What Listen reads for a page, as whole sentences. The cover's says how many payments there were and what they came to. */
+  /** What Listen reads for a page, as whole sentences. */
   say: { [K in PageKind]: (page: PageOf<K>, recap: Recap, lang: Lang) => string };
 };
 

@@ -51,6 +51,6 @@ test('a look can leave pages out, but never the first or the last', () => {
   const recap = recapOf(world(), now(), 0)!;
   const kinds = (tells?: (p: { is: string }) => boolean) => toldBy({ tells }, recap).pages.map((p) => p.is);
   assert.deepEqual(kinds(), recap.pages.map((p) => p.is));
-  assert.deepEqual(kinds((p) => p.is !== 'habit'), ['cover', 'story', 'unbought', 'decide', 'ahead']);
-  assert.deepEqual(kinds(() => false), ['cover', 'ahead']);
+  assert.deepEqual(kinds((p) => p.is !== 'loyal'), ['headline', 'danger', 'leak', 'veto', 'goal', 'badge']);
+  assert.deepEqual(kinds(() => false), ['headline', 'badge']);
 });

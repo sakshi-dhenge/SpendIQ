@@ -76,7 +76,7 @@ test('the most valuable goes first: a charge that can be stopped before a budget
 test('the first of a month opens its recap, and says nothing of it where there is too little to tell', () => {
   const first = (of: Ledger) => planNudges(of, d('2026-12-31T21:00')).filter((n) => n.about === 'story-2026-12').map((n) => [n.route, n.title]);
   assert.deepEqual(first(l), [['/recap?back=1', 'Your December']]);
-  assert.deepEqual(first({ ...l, skips: [] }), []);
+  assert.deepEqual(first({ ...l, skips: [], spends: l.spends.filter((s) => s.amount > 3000) }), []);
 });
 
 test('a day that brings something they asked for brings nothing else', () => {

@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 import type { Thing } from '../../../brain/recap/index.ts';
 import type { Lang } from '../../../core/types.ts';
-import { insideOf, paperCopy } from '../../../i18n/recap/paper.ts';
+import { monthName } from '../../../core/format.ts';
 import type { Recap } from '../../../brain/recap/index.ts';
 import { Tap } from '../../../ui/kit.tsx';
 import { dots } from './dots.ts';
@@ -68,6 +68,9 @@ export function Rule({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 export const Line = ({ thick = 1.5, style }: { thick?: number; style?: StyleProp<ViewStyle> }) => <View style={[{ height: thick, backgroundColor: INK }, style]} />;
 
+/** The paper is named after its month. */
+export const nameOf = (recap: Recap, lang: Lang) => { const month = monthName(recap.at, lang); return lang === 'en-IN' ? `The ${month}` : month; };
+
 export function Mast({ children }: { children: string }) {
   const { room } = useSheet();
   const own = isDeva(children);
@@ -85,7 +88,7 @@ export function Leaf({ width, height, here, still, recap, lang, section, childre
         {section ? (
           <>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 32 }}>
-              <Letters font={FONTS.mast} deva={FONTS.mast} size={21} line={1.42} tall={1.42} color={RED}>{paperCopy[lang].paper(insideOf(recap, lang).month)}</Letters>
+              <Letters font={FONTS.mast} deva={FONTS.mast} size={21} line={1.42} tall={1.42} color={RED}>{nameOf(recap, lang)}</Letters>
               <Letters font={FONTS.text} deva={FONTS.textDeva} size={18} line={1.6} tall={1.6} lines={1}>{section}</Letters>
             </View>
             <Rule style={{ marginBottom: sheet.tight ? 8 : 12 }} />

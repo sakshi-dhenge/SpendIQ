@@ -3,7 +3,6 @@ import type { Lang } from '../core/types.ts';
 /** The words around every page of a recap. What a page says belongs to its look, in `i18n/recap/`. */
 const en = {
   of: (n: number, all: number): string => `${n} of ${all}`,
-  waits: 'Waits for you',
   paused: 'Paused',
   pause: 'Pause',
   play: 'Play',
@@ -21,7 +20,6 @@ export type RecapCopy = typeof en;
 
 const hi: RecapCopy = {
   of: (n, all) => `${all} में से ${n}`,
-  waits: 'आपके जवाब का इंतज़ार',
   paused: 'रुका हुआ है',
   pause: 'रोकें',
   play: 'चलाएँ',
@@ -38,7 +36,6 @@ const hi: RecapCopy = {
 
 const mr: RecapCopy = {
   of: (n, all) => `${all} पैकी ${n}`,
-  waits: 'उत्तराची वाट पाहतोय',
   paused: 'थांबलं आहे',
   pause: 'थांबवा',
   play: 'सुरू करा',

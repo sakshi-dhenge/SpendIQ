@@ -1,13 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
-import type { Page, Recap } from '../../../brain/recap/index.ts';
-import { rupees } from '../../../core/format.ts';
-import { plainCopy, told } from '../../../i18n/recap/plain.ts';
-import { Button, Pair, T } from '../../../ui/kit.tsx';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { GoalPage } from '../../../brain/recap/index.ts';
+import { aloud, told } from '../../../i18n/recap/plain.ts';
+import { Button, T } from '../../../ui/kit.tsx';
 import { c } from '../../../ui/tokens.ts';
 import type { Look, PageProps } from '../look.ts';
 
-function Plain({ page, recap, children }: { page: Page; recap: Recap; children?: ReactNode }) {
+function Plain({ page, recap, children }: Pick<PageProps, 'page' | 'recap'> & { children?: ReactNode }) {
   const { title, lines } = told(page, recap);
   return (
     <View style={{ flex: 1, paddingHorizontal: 24, paddingVertical: 24, gap: 12 }}>
@@ -18,33 +18,17 @@ function Plain({ page, recap, children }: { page: Page; recap: Recap; children?:
     </View>
   );
 }
-const Tells = ({ page, recap }: { page: Page; recap: Recap }) => <Plain page={page} recap={recap} />;
+const Tells = ({ page, recap }: Pick<PageProps, 'page' | 'recap'>) => <Plain page={page} recap={recap} />;
 
-function Story({ page, recap, acts }: PageProps<'story'>) {
-  const [out, setOut] = useState(false);
-  return (
-    <Plain page={page} recap={recap}>
-      <T size="h1" w="s">{rupees(out ? page.without.before : page.before)}</T>
-      <Button kind="soft" label={out ? plainCopy.putBack : plainCopy.out} onPress={() => { setOut(!out); acts.restart(); }} />
-    </Plain>
-  );
+const BAR = 16;
+function Bar({ was, now, here, still }: Pick<GoalPage, 'was' | 'now'> & Pick<PageProps, 'here' | 'still'>) {
+  const p = useSharedValue(was);
+  useEffect(() => { p.value = still ? now : here ? withTiming(now, { duration: 1400 }) : was; }, [was, now, here, still]);
+  const full = useAnimatedStyle(() => ({ transform: [{ scaleX: p.value }] }));
+  return <View style={{ height: BAR, borderRadius: BAR / 2, backgroundColor: c.track, overflow: 'hidden' }}><Animated.View style={[{ flex: 1, backgroundColor: c.saved, transformOrigin: [0, 0, 0] }, full]} /></View>;
 }
-function Decide({ page, recap, acts }: PageProps<'decide'>) {
-  const { standing, steps, choices } = acts;
-  return (
-    <Plain page={page} recap={recap}>
-      {standing === 'kept' || standing === 'cancelled' ? <T size="h1" w="s">{plainCopy.done[standing]}</T> : (
-        <>
-          {steps ? <><T w="s">{steps.title}</T><T>{steps.body}</T></> : null}
-          <Pair>{choices.map((x) => <Button key={x.label} kind="soft" {...x} />)}</Pair>
-        </>
-      )}
-    </Plain>
-  );
-}
-const Ahead = ({ page, recap, acts }: PageProps<'ahead'>) => <Plain page={page} recap={recap}>{acts.plan ? <Button {...acts.plan} /> : null}{acts.ways ? <Button kind="soft" {...acts.ways} /> : null}</Plain>;
-
-const says = (page: Page, recap: Recap) => { const { title, lines } = told(page, recap); return `${[title, ...lines].join('. ')}.`; };
+const Goal = ({ page, recap, here, still }: PageProps<'goal'>) => <Plain page={page} recap={recap}><Bar was={page.was} now={page.now} here={here} still={still} /></Plain>;
+const Badge = ({ page, recap, acts }: PageProps<'badge'>) => <Plain page={page} recap={recap}>{acts.plan ? <Button {...acts.plan} /> : null}{acts.ways ? <Button kind="soft" {...acts.ways} /> : null}</Plain>;
 
 /** Every fact in plain type, to see that it all works before it is drawn. */
 export const plain: Look = {
@@ -52,6 +36,6 @@ export const plain: Look = {
   drawn: false,
   // The app's own colours change, so they are read while drawing.
   get colours() { return { page: c.page, ink: c.ink, track: c.track, dark: parseInt(c.page.slice(1), 16) < 0x808080 }; },
-  pages: { cover: Tells, story: Story, habit: Tells, unbought: Tells, decide: Decide, ahead: Ahead },
-  say: { cover: says, story: says, habit: says, unbought: says, decide: says, ahead: says },
+  pages: { headline: Tells, danger: Tells, loyal: Tells, leak: Tells, veto: Tells, goal: Goal, badge: Badge },
+  say: { headline: aloud, danger: aloud, loyal: aloud, leak: aloud, veto: aloud, goal: aloud, badge: aloud },
 };
