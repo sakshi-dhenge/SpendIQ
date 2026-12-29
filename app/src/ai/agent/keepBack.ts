@@ -14,7 +14,7 @@ import { reads } from './plainFacts.ts';
 
 const KEEP = /\b(?:save|cut|spare|keep|put (?:by|away|aside))\b|\bbacha\w*|\bvacha?v\w*|बचा|वाचव/i;
 const NOW = /\b(?:this|is|iss|ya) (?:month|mahin\w*)\b|(?:इस|या) मह|\bmonth ?end\b|(?:31|30|28) dec\w*/i;
-const WHERE = /\bwhere\b|\bhow\b|\bwhat (?:should|can|do)\b|\bkaha\w*|\bkaise\b|\bkya\b|\bkas[ae]\b|\bkuthun?\b|\bkay\b|कहाँ|कहां|कैसे|क्या|कुठ|कसे|कसं|काय/i;
+const WHERE = /\bwhere\b|\bcan i\b|\bhow\b|\bwhat (?:should|can|do)\b|\bkaha\w*|\bkaise\b|\bkya\b|\bkas[ae]\b|\bkuthun?\b|\bkay\b|कहाँ|कहां|कैसे|क्या|कुठ|कसे|कसं|काय/i;
 /** Every month, a goal or a rate is another sum. */
 const LONGER = /\b(?:every|each|per|a) month\b|\bmonthly\b|\bhar mahin\w*|\bdar mahin\w*|हर मह|दर मह|\byears?\b|\bsaal\b|साल|वर्ष|\bsip\b|\bfd\b|\bwhat if\b|\bif i\b|\bagar\b|अगर/i;
 

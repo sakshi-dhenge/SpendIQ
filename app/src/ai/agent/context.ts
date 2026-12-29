@@ -29,6 +29,8 @@ export type Talk = {
   /** Pages a search or a shop gave. Nothing else is opened. */
   sources: Source[];
   last?: Screen;
+  /** The part of the month the last answer was about, such as the bills, which a new question isn't read by but "remind me" is. */
+  of?: string;
   /** Only a button made on this phone can run an opening's first suggestion directly. */
   suggestion?: { turn: string; look: Look };
   /** The month at a glance stays the same through a conversation, so the model reads it once. */

@@ -45,12 +45,24 @@ function goalAnswer(part: Exclude<Part, 'to_go'>, l: World, now: Date, lang: Lan
   return { ...shown, fraction: g.fraction, tone: 'saved', bar: [{ text: planCopy[lang].bar.saved(g.saved), size: g.saved, is: 'saved' }, { text: planCopy[lang].bar.toGo(g.left), size: g.left, is: 'left' }] };
 }
 
+const IF = /\bif\b|\bagar\b|अगर|जर(?=\s)/i;
+function paceAnswer(each: number, l: World, now: Date, lang: Lang): AskAnswer {
+  const copy = askedCopy[lang].goal;
+  const g = goalState(l.goal, l.skips, now);
+  const days = Math.ceil((g.left / each) * (365 / 12));
+  const on = longDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days), lang);
+  return { headline: on, after: copy.when(l.goal.name), text: `${copy.days(days, each)} ${copy.by(monthlyPlan(l.goal), longDate(g.arrivesOn, lang))}`, fraction: g.fraction, tone: 'saved' };
+}
 /** `named` says whether their words name the goal. */
 export function goalRead(heard: string, named: boolean, last: Screen | undefined, l: World, now: Date, lang: Lang): Read | undefined {
   if (!hasGoal(l.goal) || guessCategory(heard, l.categories)) return undefined;
   const lead = last?.looks[0];
   const about = lead?.as === 'route' && lead.route.kind === 'goal' && heard.trim().split(/\s+/).length <= 9;
   if (!named && !about) return undefined;
+  // "If I put by 10,000 a month?" is the same goal at another pace.
+  const [pace, more] = saidPrices(heard);
+  const faster = pace && !more && named && MONTHLY.test(heard) && (WHEN.test(heard) || IF.test(heard)) && !/\byears?\b|\bsaal\b|\binvest\w*|साल|वर्ष/i.test(heard) && pace < l.goal.target;
+  if (faster && goalState(l.goal, l.skips, now).left > 0) return reads('goal', (x) => paceAnswer(pace, l, now, x), lang);
   const part = goalPart(heard, about);
   if (!part || goalState(l.goal, l.skips, now).left <= 0) return undefined;
   return part === 'to_go' ? { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) } : reads('goal', (x) => goalAnswer(part, l, now, x), lang);

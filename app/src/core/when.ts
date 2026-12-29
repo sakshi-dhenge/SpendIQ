@@ -60,6 +60,8 @@ const THIS = /^(this|is|iss|ya|hya|इस|या|ह्या)$/;
 const DAYS = /^(days?|din|dinon?|divas\w*|दिन|दिनों|दिवस.*)$/;
 const WEEK = /^(weeks?|hafte?|haftey|haphte|hafton|हफ्त.*|सप्ताह|आठवड.*|athavd\w*)$/;
 const MONTH = /^(months?|mahin\w*|महीन.*|महिन.*|माह)$/;
+const YEAR = /^(years?|saal|sal|varsh\w*|साल|वर्ष.*)$/;
+const SINCE = /^(since|se|pasun|pasoon|से|पासून)$/;
 const WEEKEND = /^(weekends?|वीकेंड.*|विकेंड.*|वीकएंड.*)$/;
 const NIGHT = /^(night|raat|रात|रात्री)$/;
 const YESTERDAY = /^(yesterday|kal|kaal|कल|काल|कालच.*)$/;
@@ -124,6 +126,7 @@ export function pastIn(said: string, now: Date): Past {
     if (prev || THIS.test(w)) {
       if (WEEK.test(a)) return cut(i, 2, { period: prev ? 'last_week' : 'this_week' });
       if (MONTH.test(a)) return cut(i, 2, { period: prev ? 'last_month' : 'this_month' });
+      if (!prev && YEAR.test(a)) return cut(i, 2, { span: { from: dayKey(new Date(y, 0, 1)), to: back(0) } });
     }
     const weekend = WEEKEND.test(w) ? 0 : (prev || THIS.test(w)) && WEEKEND.test(a) ? 1 : -1;
     if (weekend >= 0) {
@@ -147,6 +150,9 @@ export function pastIn(said: string, now: Date): Past {
     if (month >= 0 && !(FIRST.test(b) && WEEK.test(c)) && (prev || !DOUBTFUL.test(w) || OF.test(words[i - 1] ?? ''))) {
       if (month === m && !prev) return cut(i, 1, { period: 'this_month' });
       const year = month < m ? y : y - 1;
+      // "Since October" goes on until today.
+      const [before, after] = [/^since$/.test(words[i - 1] ?? ''), /पासून$/.test(w) || (SINCE.test(a) && a !== 'since' && !date(b) && !words.some((x) => /^(?:compar\w*|z?[jy]?yada|jyada|zyada|kam|tulna|mukable|ज़?्यादा|ज्यादा|ज़्यादा|जास्त|कम|कमी|तुलना)$/.test(x)))];
+      if (!prev && (before || after)) return cut(before ? i - 1 : i, before || SINCE.test(a) ? 2 : 1, { span: { from: dayKey(new Date(year, month, 1)), to: back(0) } });
       return cut(i, 1 + skip, { span: { from: dayKey(new Date(year, month, 1)), to: dayKey(new Date(year, month + 1, 0)) } });
     }
   }

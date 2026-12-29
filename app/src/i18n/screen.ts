@@ -1,5 +1,6 @@
 import type { Ledger } from '../core/ask.ts';
 import { bookOf } from '../core/book.ts';
+import { dayKey } from '../core/money.ts';
 import { sharesOut } from '../core/sum.ts';
 import { exactly, longDate, monthName, monthShort, rupees, weekdayName } from '../core/format.ts';
 import type { Kind } from '../core/merchants.ts';
@@ -120,6 +121,7 @@ const en = {
   biggestAt: (when: string, percent: number) => `The most went ${when}: ${percent}% of it.`,
   overHalf: (name: string, n: number, count: string) => `More than half went to ${name.toLowerCase()}: ${rupees(n)} in ${count}.`,
   allOf: (name: string, count: string) => `All of it was ${name}, in ${count}.`,
+  knownFrom: (date: string) => `The first payment I know of is from ${date}.`,
   largest: (name: string, n: number, date: string) => `The largest was ${name}, ${rupees(n)}, on ${date}.`,
   latest: (name: string, n: number, date: string) => `The latest was ${name}, ${rupees(n)}, on ${date}.`,
   shares: ['almost all of it', 'more than half of it', 'about half of it', 'about a third of it', 'about a quarter of it'],
@@ -220,6 +222,7 @@ const hi: Copy = {
   biggestAt: (when, percent) => `सबसे ज़्यादा खर्च ${when} हुआ, कुल का ${percent}%।`,
   overHalf: (to, n, count) => `आधे से ज़्यादा ${to} गए: ${count} में ${rupees(n)}।`,
   allOf: (name, count) => `सारा खर्च ${name} पर हुआ, ${count} में।`,
+  knownFrom: (date) => `मुझे ${date} से पहले के पेमेंट नहीं पता।`,
   largest: (name, n, date) => `सबसे बड़ा ${name}, ${rupees(n)}, ${date} को।`,
   latest: (name, n, date) => `सबसे नया ${name}, ${rupees(n)}, ${date} को।`,
   shares: ['लगभग पूरा', 'आधे से ज़्यादा', 'क़रीब आधा', 'क़रीब एक तिहाई', 'क़रीब एक चौथाई'],
@@ -317,6 +320,7 @@ const mr: Copy = {
   biggestAt: (when, percent) => `सगळ्यात जास्त खर्च ${when} झाला, एकूण खर्चाच्या ${percent}%.`,
   overHalf: (to, n, count) => `अर्ध्याहून जास्त ${to} गेले: ${count}, ${rupees(n)}.`,
   allOf: (name, count) => `सगळा खर्च ${joined(name, 'वर')} झाला, ${count}.`,
+  knownFrom: (date) => `${joined(date, 'च्या')} आधीची पेमेंट्स मला माहीत नाहीत.`,
   largest: (name, n, date) => `सगळ्यात मोठं ${name}, ${rupees(n)}, ${joined(date, 'ला')}.`,
   latest: (name, n, date) => `सगळ्यात नवीन ${name}, ${rupees(n)}, ${joined(date, 'ला')}.`,
   shares: ['जवळपास सगळा', 'अर्ध्याहून जास्त', 'साधारण अर्धा', 'साधारण एक तृतीयांश', 'साधारण एक चतुर्थांश'],
@@ -528,9 +532,12 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
     if (show) return { lead: plain, note: [by && say.moreTimes(Math.abs(by), by > 0, until), say.cameTo(d.amount)].filter(Boolean).join(' '), spoken: inPayments };
     if (average) return { lead: plain, note: say.eachNote(count, d.amount), spoken: `${capital(spokenRupees(leading(d), lang))} ${say.each(on, when)}${say.end}` };
     const top = nameOf(d.top);
+    // A stretch that began before the first payment isn't all of it, so she says where hers begin.
+    const begins = of.span && new Date(bookOf(l.spends).rows.reduce((t, e) => Math.min(t, e.ts), Infinity));
+    const late = begins && dayKey(new Date(+begins - 7 * 86_400_000)) > of.span!.from ? say.knownFrom(longDate(begins, lang)) : '';
     return {
       lead: plain,
-      note: by !== undefined && Math.abs(by) >= SAME ? say.more(Math.abs(by), by > 0, until) : planCopy[lang].spentText(count, top && `${top.name}, ${rupees(top.amount)}`),
+      note: late ? `${planCopy[lang].spentText(count)} ${late}` : by !== undefined && Math.abs(by) >= SAME ? say.more(Math.abs(by), by > 0, until) : planCopy[lang].spentText(count, top && `${top.name}, ${rupees(top.amount)}`),
       spoken: by === undefined ? inPayments : `${capital(say.say.inAll(amount))} ${Math.abs(by) >= SAME ? say.say.than(spokenRupees(Math.abs(by), lang), by > 0) : say.say.aboutSame}`,
     };
   }

@@ -13,12 +13,12 @@ const MANNERS = /^\s*(?:(?:hey|hi|ok(?:ay)?|so|well|look|listen|arre?|bhai|yaar|
 /** "It's nearly the end of the month, can you just tell me where it went?": the question begins after "tell me". */
 const LEAD_IN = /^[^?₹\d]{8,90}?[,.]\s*(?:can|could|will|would) you (?:(?:please|just|kindly|also) )*(?=tell me\b|show me\b)/i;
 /** "Arre bhai, kitna uda diya?" calls out first, and neither word is a shop or a greeting. */
-const CALLS = /^\s*(?:(?:arr?e+y?|yaa?r|bhai|oye|hi+|hello|hey+|namaste|namaskar|good (?:morning|afternoon|evening)|savvy|अरे|यार|भाई|अहो|अगं|नमस्ते|नमस्कार|हेलो|हॅलो)[\s,!.]+)+(?=(?:\S+\s+){2,}\S)/iu;
+const CALLS = /^\s*(?:(?:arr+e+y?|aree+y?|are(?=,|!| (?:bhai|yaa?r|baba|suno)\b)|yaa?r|bhai|oye|hi+|hello|hey+|namaste|namaskar|good (?:morning|afternoon|evening)|savvy|अरे|यार|भाई|अहो|अगं|नमस्ते|नमस्कार|हेलो|हॅलो)[\s,!.]+)+(?=(?:\S+\s+){2,}\S)/iu;
 /** How people shorten words when they type. */
 const TYPED: Record<string, string> = { hw: 'how', wht: 'what', wat: 'what', whn: 'when', whr: 'where', u: 'you', ur: 'your', r: 'are', pls: 'please', plz: 'please', abt: 'about', amt: 'amount', bal: 'balance', sal: 'salary', mnth: 'month', mth: 'month', wk: 'week', yday: 'yesterday', tmrw: 'tomorrow', tdy: 'today', spnt: 'spent', cc: 'credit card', txn: 'transaction', txns: 'transactions', wud: 'would', shud: 'should', cud: 'could', thru: 'through', bcoz: 'because' };
 const SHORTENED = new RegExp(`(?<![\\p{L}\\p{M}\\d'’.])(?:${Object.keys(TYPED).join('|')})(?![\\p{L}\\p{M}\\d'’])`, 'giu');
 /** "hw much on uber n ola" */
-export const longhand = (heard: string) => heard.replace(SHORTENED, (w) => TYPED[w.toLowerCase()]).replace(/(?<=\p{L}{2,} )n(?= \p{L}{2,})/giu, 'and');
+export const longhand = (heard: string) => heard.replace(/\b(i|we|you|they|it|that)['’]ll\b/gi, '$1 will').replace(SHORTENED, (w) => TYPED[w.toLowerCase()]).replace(/(?<=\p{L}{2,} )n(?= \p{L}{2,})/giu, 'and');
 const SAME: [RegExp, string][] = [
   // "Is that a lot?" can be judged against the month before.
   [/^(?:(?:and|so|but) )?(?:is|was|isn['’]?t) (?:that|it|this|₹?\d[\d,]*) (?:a lot|too much|too high|high|normal|okay|ok|good|bad|much)(?: for (?:a|one) month)?\s*\??$/i, 'compare it with last month'], [/^(?:(?:kya|aur|to) )?(?:ye|yeh|itna|itne|₹?\d[\d,]*) (?:bahut |bohot )?(?:zyada|jyada|normal|theek|thik|sahi) (?:hai|h)(?: kya)?\s*\??$/i, 'pichle mahine se compare karo'],
@@ -35,6 +35,13 @@ const SAME: [RegExp, string][] = [
   // "Petrol daal diya 300": the word for putting it in is also a lentil.
   [/\bdaa?l (?=d(?:i|iya|iye|iyaa|e diya)\b)/gi, ''],
   [/^(?:(?:and|so) )?(?:did|has|have|is|are) (?:my |the )?(.{3,30}?) (?:increas\w*|gone up|go up|went up|going up|rising|risen)\s*\??$/i, 'compare $1 with last month'], [/^(?:kya )?(?:mera |meri |mere )?(\S.{2,30}?) (?:badh|vadh)\w*(?: (?:gay[aie]|gaye|rah[aie]|zal\w*))?(?: (?:hai|h|aahe))?(?: (?:kya|ka))?\s*\??$/i, '$1 pichle mahine se compare karo'],
+  // "How do I fix that?" after something was high.
+  [/^(?:(?:so|and|but|ok(?:ay)?)[\s,]+)*(?:how (?:do|can|should|to) (?:i |we )?|help me )(?:fix|control|improve|solve) (?:it|that|this)\s*[?.]?$/i, 'how can i save more'], [/^(?:(?:to|toh|aur|ok)\s+)*(?:isko|usko|ise|use|isse|ye|yeh|isey|usey) (?:kaise )?(?:kam|theek|thik|control|fix) (?:kaise )?kar\w*(?: (?:hai|hu|hoon|sakte hain))?\s*[?.]?$/i, 'aur kaise bachau'], [/^(?:(?:तो|और)\s+)*(?:इसको|उसको|इसे|उसे|यह) (?:कैसे )?(?:कम|ठीक) (?:कैसे )?कर\S*(?: (?:है|हूँ))?\s*[?？।]?$/, 'और कैसे बचाऊँ'],
+  // "Tonight" says when, and not that they ask about what today cost.
+  [/^((?:can|could|should|may|shall) (?:i|we) (?:order|buy|get|have|eat|take|book)\b(?:(?!\d).)*?)\s+(?:tonight|today|now|right now)\s*\??$/i, '$1?'], [/^(?:aaj|abhi|aaj raat) ((?:(?!\d).)*?\b(?:mangwa|manga|order kar|kharid|le) ?(?:lu|loon|lun|sakt[aei] hu|sakt[aei] hoon)(?: kya)?)\s*\??$/i, '$1?'],
+  [/^how (?:much|expensive|costly|big)(?: of)?(?: for)? (an?|the) (.{2,30}?) (?:can|could|should) i (?:afford|buy|get)\s*\??$/i, 'how much can i spend on $1 $2'],
+  [/^(?:i )?(?:(?:just|finally) )?(?:got|received|have got) (?:paid|(?:my )?salary)(?: (?:today|just now|yesterday|now))?\s*[.!]?$|^(?:my )?salary (?:(?:is|has|just|got) )*(?:here|credited|arrived|come|came|in)(?: today)?\s*[.!]?$/i, 'what can i afford'], [/^(?:meri )?(?:salary|pagar|tankhwah) (?:aa ?ga\w+|aayi|mil ga\w+)(?: (?:hai|h))?\s*[.!]?$/i, 'kitna extra hai mere paas'],
+  [/^what (?:should|can|do) i do with (?:it|that|this|the money|my (?:salary|money))\s*\??$/i, 'what should i do'], [/^what(?:['’]?s| is) my (?:biggest|main|worst) (?:problem|mistake|issue|leak|weakness)\s*\??$/i, 'how can i save more'],
   // An evening out is paid from food.
   [/^(can|could|should|shall) (i|we) go out\b[^\d]*$/i, '$1 $2 order food'],
   [/\bmere paa?s (.{3,20}?) ke liye kitn\w* (?:hai|hain|h)\b/i, '$1 ke liye kitna bacha hai'],
@@ -102,6 +109,7 @@ const COMES_IN = /^\s*(?:i )?(?:just )?(?:got|received) (?:₹|rs\.? ?)?\d[\d,]*
 const HOW_TO = /\bhow (?:do|can|to)\b|\b(?:kaise|kase|kasa|kashi)\b|कैसे|कसं|कसा|कसे|कशी/i;
 const ADDING = /\b(?:add|enter|log|record|note|jod\w*|daal\w*|likh\w*)\b.*\b(?:payment|expense|spend\w*|kharch\w*|transaction)s?\b|\b(?:payment|expense|kharch\w*|transaction)s?\b.*\b(?:add|enter|log|jod\w*|daal\w*|dal\w*|likh\w*)\b|(?:खर्च|पेमेंट).*(?:जोड़|जोड|डाल|लिख|टाक)/i;
 const SETTING = /\b(?:set|change|make|create|badl\w*|bana\w*)\b.*\b(?:budgets?|limits?)\b|\b(?:budgets?|limits?)\b.*\b(?:set|change|badl\w*|bana\w*|rakh\w*)\b|(?:बजट|बजेट).*(?:सेट|बदल|बना|ठेव)/i;
+const NEW_GOAL = /\b(?:set|change|make|create|add|start|new|another|second|naya|nay[ai]|nav[aei]n?|badl\w*|bana\w*)\b.*\bgoals?\b|\bgoals?\b.*\b(?:change|badl\w*|bana\w*|set)\b|\bmy (?:new )?goal is\b|\b(?:i am|i['’]?m|want to start|start) saving for (?:an?|my|our)\b|(?:नया|नई|नवं|नवीन|दूसरा).*(?:लक्ष्य|ध्येय|गोल)|(?:लक्ष्य|ध्येय|गोल).*(?:बदल|बना)/i;
 const SCANS = /\bscan\b|\bqr\b|स्कैन|स्कॅन/i;
 const LOST = /\b(?:lose|lost|stolen|break|broke|change|switch)\b.*\bphone\b|\bphone\b.*\b(?:kho|gum|chori|toot|tut|harav\w*)\w*|फोन.*(?:खो|गुम|चोरी|टूट|हरव)/i;
 
@@ -138,6 +146,7 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
   if (leftIt(t) && !amount && !/[?？]/.test(t) && !/\b(?:how|what|when|which|kitn\w*|kiti|kya|if|agar)\b|कितन|किती|क्या|काय/i.test(t)) return { say: say.leave };
   if (notMine(t) && !leftIt(t)) return { say: say.notMine };
   if (borrowed(t) && amount) return { say: say.borrowed, next: [say.giveBack(amount)] };
+  if (NEW_GOAL.test(t) && !/\b(?:how|what|when|if|kitn\w*|kab|kaise)\b|कितन|कब|कैसे|किती|कधी/i.test(t)) return { say: say.newGoal };
   const about = aboutApp(t, demo, demo, lang);
   if (about) return about;
   if ((!amount || /^\s*(?:i )?(?:just )?(?:got|received)\b/i.test(t)) && COMES_IN.test(t)) return { say: say.comesIn };

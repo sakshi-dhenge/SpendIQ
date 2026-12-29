@@ -133,6 +133,8 @@ export function routesOffline(heard: string, cats: CategoryHint[], now = new Dat
 }
 
 /** Routes read only roughly at first. `settle` adds the day, the shop and the month. */
+/** A price with nothing else beside it: "300", "around ₹300", "300 ka hai". */
+const ONLY_PRICE = /^\s*(?:(?:it['’]?s|it is|for|about|around|maybe|say|some|like|lagbhag|kareeb)\s+)*(?:₹|rs\.? ?)?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:rupees|rs|rupaye|bucks|ka|ki|ke|hai|h|ish|रुपये|रुपए|का|की|है|रुपयांचं|आहे))*\s*[.?!]*\s*$/iu;
 const ROUGH: AskRoute['kind'][] = ['unknown', 'today', 'category_left', 'top_category', 'goal', 'spent'];
 /** Whoever the money was given to: "mummy ko", "to my sister", "आईला". */
 const GIVEN_TO = /(?:^|\s)(\S+)\s+(?:ko|को)(?=\s)|\bto (?:my )?([a-z]+)\b|(?:^|\s)([\u0900-\u097f]{2,}?)ला(?=\s)/i;
@@ -157,6 +159,8 @@ export function settle(route: AskRoute, spoken: string, last: AskRoute | undefin
   const amount = readAmount(rest);
   const categoryId = guessCategory(heard, cats);
   if (vague && last?.kind === 'price' && amount) return { kind: 'plan', amount, item: last.item, ...(last.categoryId && { categoryId: last.categoryId }), on: dayKey(on ?? now) };
+  // "Can I order biryani?", and then only "300".
+  if (vague && last?.kind === 'category_left' && last.categoryId && amount && ONLY_PRICE.test(heard)) return { kind: 'plan', amount, categoryId: last.categoryId, on: dayKey(on ?? now) };
   // "How much went on travel on the 23rd?" asks about that day, and doesn't move the plan to it.
   if (vague && last?.kind === 'plan' && (on || amount) && !asksSpent(spelled(heard))) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
   const asked = askedFor(route, heard, last, now, cats);

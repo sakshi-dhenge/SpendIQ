@@ -215,6 +215,9 @@ holds the reasons.
   It is never more than half of what they do now, and three cups of tea are left alone.
 - **A model will promise things about your app.** Asked "Do you support Kannada?", it said yes. The app knows what it can do, so the phone
   answers questions about the app itself, with AI on or off (`aboutApp` in `ai/agent/plainWords.ts`).
+- **Try the second question, not only the first.** "Should I buy shoes?" was answered well, and "2500" after it was not understood. People ask
+  first and give the price, the day or "remind me" afterwards, so every answer has to leave behind what it was about (`talk.last`).
+- **An average is wrong for a fixed price.** A ₹299 plan that began last month was said to keep ₹150, because two months were averaged.
 - **"Not this month" can be untrue.** The budgets had no room for headphones, and the bank had ₹23,920 to spare. Say both, with what stays.
 - **After an amount is added, the name has to change too.** "₹330 for Uber" was wrong once the parking was in it.
 - **A rule about one language, told to the model for all of them, brings that language back.** The English story came out in Hindi. Each

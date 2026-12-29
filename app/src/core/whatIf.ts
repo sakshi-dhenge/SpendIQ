@@ -1,6 +1,7 @@
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from './book.ts';
 import { dailyPlan, dayKey, goalState, hasGoal } from './money.ts';
 import { monthsOf } from './months.ts';
+import { running } from './repeats.ts';
 import { matching } from './things.ts';
 import type { Category, Goal, Skip, Spend } from './types.ts';
 
@@ -26,6 +27,8 @@ export type WhatIf = {
   out: string[];
   /** What a usual month has of it: the average of the last `of` whole months, as `nextMonth` counts them. */
   usual: number; of: number;
+  /** One payment that comes every month by itself, so it is no average. */
+  charge?: true;
   /** What one of them usually costs. */
   each: number;
   /** Rupees kept a month. */
@@ -93,7 +96,9 @@ export function whatIfOf(about: About, change: Change, l: World, now: Date, over
   const shown = here.length ? here : all.filter((e) => index(e) === whole[0]);
   if (!shown.length) return undefined;
   const amounts = (rows: Entry[]) => rows.map((e) => e.s.amount);
-  const usual = before.length ? Math.round(sum(amounts(before)) / whole.length) : Math.round(sum(amounts(shown)));
+  // A subscription keeps its own price. Averaged with the months before it began, ₹299 would be ₹150.
+  const charge = running(l.spends, now).find((u) => u.every === 'month' && [...before, ...shown].every((e) => e.s.merchant === u.merchant));
+  const usual = charge ? Math.round(charge.amount) : before.length ? Math.round(sum(amounts(before)) / whole.length) : Math.round(sum(amounts(shown)));
   const each = middle(amounts(before.length ? before : shown));
   const payments = [...shown].sort((a, b) => a.ts - b.ts).map((e) => ({ id: e.s.id, amount: e.s.amount }));
   const keeps = Math.round('fewer' in change ? Math.min(usual, change.fewer * each) : change.keep === 'half' ? usual / 2 : usual);
@@ -101,7 +106,7 @@ export function whatIfOf(about: About, change: Change, l: World, now: Date, over
   const category = others.length ? undefined : l.categories.find((c) => c.id === own && c.goal.kind === 'limit' && c.limit > 0);
   const inBudget = category ? bookOf(l.spends).rows.filter((e) => isSpent(e) && groupOf(e, l.categories) === category.id && whole.includes(index(e))) : [];
   return {
-    ...base, month: dayKey(new Date(shown[0].ts)).slice(0, 7), payments, out: leftOut(change, payments, each), usual, of: before.length ? whole.length : 0, each, keeps,
+    ...base, month: dayKey(new Date(shown[0].ts)).slice(0, 7), payments, out: leftOut(change, payments, each), usual, of: before.length ? whole.length : 0, each, keeps, ...(charge && { charge: true as const }),
     ...(category && inBudget.length > 0 && { budget: { id: category.id, usual: Math.round(sum(amounts(inBudget)) / whole.length), was: category.limit } }),
   };
 }

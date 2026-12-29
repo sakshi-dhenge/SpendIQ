@@ -44,7 +44,7 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
   const c = l.categories.find((x) => x.id === w.budget?.id);
   const next = monthName(new Date(`${w.next}-01T00:00:00`), EN);
   const text = [
-    `${rupees(w.keeps)} kept a month: ${about ? whatIfCopy[EN].lead(about(EN), 'fewer' in change ? change : (change as { keep: 'half' | 'none' }).keep) : 'put by on top of the plan'}.${about ? ` A usual month has ${rupees(w.usual)} of it${w.of ? `, the average of the last ${w.of} whole month${w.of > 1 ? 's' : ''}` : ', going by this month alone'}, usually about ${rupees(Math.round(w.each))} each.` : ''}`,
+    `${rupees(w.keeps)} kept a month: ${about ? whatIfCopy[EN].lead(about(EN), 'fewer' in change ? change : (change as { keep: 'half' | 'none' }).keep) : 'put by on top of the plan'}.${about ? ` A usual month has ${rupees(w.usual)} of it${w.charge ? ', one charge that comes by itself' : w.of ? `, the average of the last ${w.of} whole month${w.of > 1 ? 's' : ''}` : ', going by this month alone'}, usually about ${rupees(Math.round(w.each))} each.` : ''}`,
     o.short ? `A usual month takes ${rupees(o.short.was)} more than their pay, so what is kept goes there first${o.short.now ? `, and ${rupees(o.short.now)} would still be missing` : ' and closes it'}. Give no date for the goal.`
       : o.goal ? (o.goal.sooner < 1 ? `${o.goal.name} stays on ${day(o.goal.was)}: it moves by less than a day.` : `${o.goal.name}: as planned it is reached on ${day(o.goal.was)}. With ${rupees(w.keeps)} more a month it is reached on ${day(o.goal.on)}, ${o.goal.sooner} days sooner${o.goal.sooner >= 14 ? `, about ${Math.round(o.goal.sooner / 7)} weeks` : ''}.`)
         : `In a year that is ${rupees(o.year)}. They have no goal, so there is no date.`,
@@ -52,6 +52,6 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
     // The dates above are in English, and hers should be written as theirs are.
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');
-  const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: about ? whatIfCopy[lang].basis(w.of, w.keeps === w.usual ? undefined : w.usual) : '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '', ...(about && { about: about(lang) }) } };
+  const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: about && !w.charge ? whatIfCopy[lang].basis(w.of, w.keeps === w.usual ? undefined : w.usual) : '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '', ...(about && { about: about(lang) }) } };
   return { text, card: { id: ctx.id, is: 'answer', a: answer }, say: whatIfSay(w, about?.(lang), lang, true), value: w.keeps };
 }

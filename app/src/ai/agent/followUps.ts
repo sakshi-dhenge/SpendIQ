@@ -178,7 +178,7 @@ export function againstThat(heard: string, last: Screen | undefined): Look | und
   return { as: 'versus', of: of!, than: { ...of!, names: [brand] } };
 }
 
-const ASKS_DUE = /\bdue\b|\bwhen\b|\bdate\b|\bminimum\b|\bfull\b|\bkab\b|कब|कधी|तारीख/i;
+const ASKS_DUE = /^\s*(?:(?:and|so|aur|ok) )?(?:how much|kitn[aei]|kiti)(?: (?:is|was) (?:it|that|the bill|due))?(?: (?:hai|h|ka hai|aahe))?\s*[?]*\s*$|\bdue\b|\bwhen\b|\bdate\b|\bminimum\b|\bfull\b|\bkab\b|कब|कधी|तारीख/i;
 const ASKS_MORE = /\b(?:need|left|to go|remaining|more|chahiye|baa?ki)\b|बाक|चाहिए|लागतील|उरल/i;
 const PUT_IN = /\b(?:put|add|save|keep|throw|daal\w*|dal\w*|jama)\b|डाल|जमा|टाकल|ठेवल/i;
 /** A short question that leaves out what it is about: the card, the goal or the subscriptions that were just on the screen. */

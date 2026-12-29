@@ -4,7 +4,7 @@ import { theirs } from '../../services/asked.ts';
 
 /** "Remind me to pay rent on 3 January": the day and the words are all there, so nobody else has to read it. */
 
-const ASKS = /\bremind me\b|\byaad dil\w*|याद दिला|आठवण (?:कर|दे)/i;
+export const ASKS = /\bremind me\b|\byaad dil\w*|याद दिला|आठवण (?:कर|दे)/i;
 /** A day that has to be worked out first, or one that comes again. */
 const HARD = /[?？]|\b(?:before|after|every|each|when|if|week|pehle|baad|har|baje)\b|पहले|बाद|(?:^|\s)(?:हर|दर)\s|रोज|आधी|नंतर|बजे|वाजता/i;
 const TIME = /\b(?:at )?(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/i;

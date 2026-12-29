@@ -39,7 +39,9 @@ const PLAN = /\bplan\b|\bmonth ?end\b|\bend of (?:the |every )?month\b|\bmahin\w
 /** A month laid out with its limits, which the app draws. */
 /** "How much will I spend next month?" */
 const AHEAD = /(?:\bnext month\b|\bagl[ae] mahin\w*|\bpudh\w+ mahin\w*|अगले महीन|पुढ(?:च्या|ील) महिन).*(?:\b(?:will|going to|expect|hoga|honge|hogi|hoil|lagenge|lagtil)\b|होगा|होंगे|होईल|लगेंगे|लागतील)|\b(?:will|going to)\b.*\bnext month\b/i;
-export const asksPlan = (heard: string) => AHEAD.test(heard) || (NEXT.test(heard) && /\bplan\b|\bbudgets?\b|प्लान|प्लॅन|नियोजन|बजट|बजेट/i.test(heard));
+/** "My music plan" is a subscription. */
+const PAID_PLAN = /\b(?:music|phone|mobile|data|recharge|prepaid|postpaid|family|streaming|internet|wifi|netflix|spotify|hotstar|prime|youtube|subscription) plans?\b/gi;
+export const asksPlan = (whole: string, heard = whole.replace(PAID_PLAN, ' ')) => AHEAD.test(heard) || (NEXT.test(heard) && /\bplan\b|\bbudgets?\b|प्लान|प्लॅन|नियोजन|बजट|बजेट/i.test(heard));
 const REPEATS = /\bsubscri\w*|\bcancel\b|\bauto ?pay\b|\bmandates?\b|\bevery month\b|सब्सक्रि|सबस्क्रि|\bband kar|बंद कर/i;
 const BILLS = /\bbills?\b|\bdue\b|\bemis?\b|\bloans?\b|\bkist\b|ईएमआई|ईएमआय|किस्त|हप्त|लोन|कर्ज|बिल/i;
 const CARD = /\bcard\b|\bminimum\b|\bcredit\b|कार्ड/i;

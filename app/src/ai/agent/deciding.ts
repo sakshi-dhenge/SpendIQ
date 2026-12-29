@@ -47,6 +47,10 @@ export function boughtIt(heard: string, last: Screen | undefined): Log | undefin
   return { kind: 'log', amount: plan.amount, ...(plan.categoryId && { categoryId: plan.categoryId }), ...(plan.item && { item: plan.item.replace(/^\p{Ll}/u, (c) => c.toUpperCase()) }) };
 }
 
+const GOES_AHEAD = /\b(?:i|we)(?:['’]ll| will|['’]m going to| am going to) (?:just )?(?:buy|get|take|order|book)\b|\blet me (?:buy|get|take|order|book)\b|^\s*(?:(?:ok(?:ay)?|yes|yeah|fine|cool|great|haa?n|achh?a|theek hai|thik hai|chalo)[\s,.!]+)*(?:buy|order|get|take|book) (?:it|this|that|one)\b|\b(?:le|kharid|mangwa|manga|order kar|book kar) (?:let[aei]|lung[ai]|leng[ea]|raha|rahi|rahe)\b|\b(?:lung[ai]|kharidung[ai])\b|(?:ले|खरीद|ख़रीद|मँगवा|मंगवा|ऑर्डर कर) (?:ले(?:ता|ती|ते)|लूँग|लूंग|रह[ाीे])|लूँग[ाी]|लूंग[ाी]|(?:घेतो|घेते|घेईन|घेऊन टाक)/iu;
+/** "Ok, I'll buy it": nothing is paid yet, so it only waits to hear that it was. */
+export const goesAhead = (heard: string, last: Screen | undefined): boolean => !!planOn(last) && GOES_AHEAD.test(heard) && short(heard, 8) && !saidPrices(heard).length && !ASKS.test(heard) && !/[?？]|\b(?:kya|if|later|next)\b|क्या|का$/i.test(heard) && !saysNo(heard) && !leftIt(heard);
+
 /** "Skip it", "nahi lena": they decided against it, which is what keeps the money. */
 const DROPS = /\bskip(?:ping)? (?:it|this|that)\b|\bi(?:['’]ll| will) skip\b|^\s*skip\s*[.!]?\s*$|\b(?:wo|will )n['’]?(?:o)?t (?:buy|get|order|take)\b|\bnot (?:buying|getting|ordering|taking)\b|\bdon['’]?t (?:want|need|buy|order|get) (?:it|this|that|one)\b|\b(?:nahi|nahin) (?:len[aei]|lunga|lungi|le rah[aei]|chahiye|kharidn[aei]|kharidunga|kharidungi|mangwan[aei])\b|^\s*(?:(?:ok(?:ay)?|theek hai|achh?a|chalo)[\s,]+)*(?:chh?od(?:o|iye| do| dete hain?)?|reh?ne do|jaa?ne do|leave it|nako|raahu de)\s*[.!]?\s*$|\bnako (?:gheu|ghyayla)\b|\bnahi (?:ghet|ghenar)\b|नहीं (?:लेना|लेनी|लूँग|लूंग|चाहिए|ख़?रीदन|मँगवान|मंगवान)|(?:छोड़|छोड़) (?:दो|दीजिए|देते)|रहने (?:दो|दीजिए)|जाने दो|नको घेऊ|नाही (?:घेत|घेणार)|^\s*(?:नको|राहू दे|जाऊ दे)[.!।\s]*$/iu;
 /** The same words with nothing to count: there was no purchase, or never the money for it. */
@@ -62,7 +66,8 @@ export function droppedIt(heard: string, last: Screen | undefined, cards: Card[]
 /** "Not on EMI, cash" and a bare "why?" change nothing about the purchase, so its answer stays. */
 const IN_FULL = /\b(?:cash|upi|full payment|one go|ek saath)\b|कैश|कॅश|नकद|रोख|एक साथ/i;
 const JUST_WHY = /^\s*(?:but |par |lekin )?(?:why(?: not)?|kyu|kyun|kyon|kyu nahi|kyun nahi|क्यों|क्यूँ|का)\s*[?？]*\s*$/i;
-export const samePlan = (heard: string, last: Screen | undefined): Plan | undefined => (((IN_FULL.test(heard) && short(heard, 6)) || JUST_WHY.test(heard)) && !saidPrices(heard).length ? planOn(last) : undefined);
+const SHOULD_I = /^\s*(?:so |then |ok(?:ay)? )*(?:should|can|shall|may|must|do) (?:i|we) (?:really )?(?:buy|get|take|order|book)(?: (?:it|this|that|one))?\s*(?:then|now|or not)?\s*[?]*\s*$|^\s*(?:to |toh |phir |kya )*(?:main |mai )?(?:le|kharid)? ?(?:lu|loon|lun|leni chahiye|lena chahiye)(?: (?:kya|ya nahi|na))?\s*[?]*\s*$|^\s*(?:तो |फिर |क्या )*(?:मैं )?(?:ले|ख़?रीद)? ?(?:लूँ|लूं|लेना चाहिए)(?: क्या)?\s*[?？]*\s*$|^\s*(?:मग |मी )*घेऊ(?: का)?\s*[?？]*\s*$/iu;
+export const samePlan = (heard: string, last: Screen | undefined): Plan | undefined => (((IN_FULL.test(heard) && short(heard, 6)) || JUST_WHY.test(heard) || SHOULD_I.test(heard)) && !saidPrices(heard).length ? planOn(last) : undefined);
 
 const EMI = /\bemis?\b|\binstal?lments?\b|ईएमआई|ईएमआय|किस्त|किश्त/i;
 /** "And on EMI?" while deciding: the same purchase, with its price as a year of months. */

@@ -37,6 +37,9 @@ const BUYING = /\b(buy|get|order)\b|\b(le|kharid|khareed|mangwa) (sak\w+|l[uo]n?
 const AFFORD = /\bcan (?:i|we) (?:really |even )?afford (?:a |an |the |this |that |to buy (?:a |an |the )?)?(?!it\b|to\b|this\b|that\b)(\p{L}[^?\d]{2,30}?)(?: (?:this|next|right|now|today|tonight|yet)\b.*)?\s*\??$/iu;
 const SHOULD_BUY = /\b(?:should|shall) (?:i|we) (?:buy|get|order)\b|\bthinking (?:of|about) (?:buying|getting)\b/;
 const NOT_A_THING = /\b(shares?|stocks?|crypto|bitcoin|gold|mutual|funds?|sip|loan|insurance)\b|शेयर|शेअर|सोना|सोनं|लोन|कर्ज/;
+/** "Can I go to a concert for 3000", "gift for mom 1500?" */
+const MAY_I = /^(?:(?:so|ok(?:ay)?|and|then) )*(?:can|could|should|may|shall) (?:i|we)\b(?!.*\b(?:save|invest|repay|lend|give|send|transfer|keep|reach|earn|get back|withdraw)\b)/;
+const ASKS_ELSE = /\b(?:upar|neeche|niche|above|over|below|under|than|zyada|jyada|jast|kam|payments?|spends?|kharch\w*|baki|left|saved?|goal|budgets?|sure|how|what|when|where|which|who|why|did|was|were|if|is|are|do|does|save|kitn\w*|kab|kaha\w*|kaun\w*|kyu\w*|kaise|agar|kiti|kadhi|kuthe)\b|कितन|कब|कह|कौन|क्यों|कैसे|अगर|किती|कधी|कुठे|जर|ऊपर|वर(?=\s|$)|नीचे|ज़्यादा|ज्यादा|जास्त|कम|खर्च|पेमेंट/;
 const GOING = /\b(jan[ae]|karn[aei]|len[aei]|dekhn[aei]) (hai|h|hain)\b|\b(want to|going to|planning)\b|(जान|करन|देखन|लेन)[ाेी] है|(जायच|करायच|बघायच|घ्यायच)/;
 
 const TALK: [RegExp, Extract<AskRoute, { kind: 'talk' }>['about']][] = [
@@ -142,7 +145,7 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   if (held) return { kind: 'money', of: held };
   if (talk) return { kind: 'talk', about: talk };
   // A price makes it something to plan, which the route already says.
-  if (amount && route.kind !== 'spent') return route.kind === 'unknown' && GOING.test(t) ? { kind: 'plan', amount, ...thing(past.rest, cats) } : undefined;
+  if (amount && route.kind !== 'spent') return route.kind === 'unknown' && (GOING.test(t) || MAY_I.test(t) || (named.length > 0 && named.length <= 3 && /[?？]\s*$/.test(heard) && !ASKS_ELSE.test(t))) ? { kind: 'plan', amount, ...thing(past.rest, cats) } : undefined;
   if (SAVED.test(t) && !AHEAD.test(t)) return GOAL.test(t) ? { kind: 'goal' } : { kind: 'saved' };
   // “How much goes to EMIs?” has no past-tense spending verb.
   if (HOW_MUCH.test(t) && !AHEAD.test(t) && !LEFT.test(t) && !/\b(?:due|next|to invest|return|returns|rate)\b|अगली|पुढच|करूं|करू\?|करावा/.test(t)) {
