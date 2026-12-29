@@ -24,6 +24,7 @@ import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { STILL } from './facts.ts';
 import { factRead, reads, skippedAnswer } from './plainFacts.ts';
+import { halfHis } from './scope.ts';
 import { savesOn, whatIfIn } from './whatIf.ts';
 
 /**
@@ -281,6 +282,7 @@ export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World,
   const t = `${heard} ${spelled(heard)}`;
   const change = whatIfRead(heard, l, lang);
   if (change) return change;
+  if (halfHis(heard) && !sure && !guessCategory(heard, l.categories)) return [seen({ as: 'total', period: 'this_month' })];
   // Cooking has no price here, so what the orders take is the half that is known.
   const orders = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.kind === 'food_app' && e.paid ? [e.name] : [])))].slice(0, 4);
   if (COOKS.test(t) && orders.length && !saidPrices(heard).length) return [{ days: undefined }, ...(/\bweek ?days?\b/i.test(t) ? [{ days: 'weekdays' as const }] : [])].map(({ days }) => ({ ...seen({ as: 'total', period: 'this_month', names: orders, ...(days && { days }) }), guess: true as const }));

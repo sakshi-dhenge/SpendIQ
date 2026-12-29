@@ -6,9 +6,11 @@ import { asksMoney, notHis, speaksOfDying } from './scope.ts';
 import './pretend.ts';
 import { argsProblem } from './tools.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../../core/seed.ts';
+import { replyLang } from '../../core/replyLang.ts';
 import { earlierSpends } from '../../core/seedEarlier.ts';
 
 const { readScreen } = await import('../../services/screenRead.ts');
+const { bigOnes } = await import('./followUps.ts');
 const { hintsFor } = await import('./hints.ts');
 
 const all = (is: (s: string) => boolean, want: boolean, ...said: string[]) => said.forEach((s) => assert.equal(is(s), want, s));
@@ -44,4 +46,10 @@ test('what is looked up first fits what was asked, and nothing is bought by a pl
   assert.match(looked('what if my salary goes up by 10000, how fast can I reach my goal?'), /what_if.*"amount":10000/);
   assert.match(looked('why does my money never last?'), /"as":"split".*next_month/);
   assert.doesNotMatch(looked('I have a trip with friends next month, help me plan for 4000'), /"what":"plan"/);
+  assert.match(looked('write Python that adds up my expenses'), /^look \{"as":"total","period":"this_month"\}$/);
+  assert.equal(replyLang('माझा monthly budget over झालाय का? please check कर', 'en-IN'), 'mr-IN');
+  assert.equal(replyLang('how much did I spend on चाय this month', 'en-IN'), 'en-IN');
+  const before = { looks: [{ as: 'total' as const, of: { period: 'last_month' as const, names: ['Swiggy'] } }] };
+  assert.deepEqual(bigOnes('only the big ones', before), { as: 'list', of: { period: 'last_month', names: ['Swiggy'] }, order: 'largest', top: 3 });
+  assert.equal(bigOnes('show the big picture of my month', before), undefined);
 });

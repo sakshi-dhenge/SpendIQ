@@ -355,7 +355,7 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     g.fits ? `${rupees(g.monthly)} a month gets them there on time.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${longDate(on, EN)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
     can >= g.left ? `They can finish it today: ${rupees(can)} is free in the bank now, all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
     // What isn't free is never offered, only worked out when they named it.
-    !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} once, now, and the same each month: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
+    !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
     monthly && !!said && `${rupees(extra)} more every month: reached on ${longDate(monthly, EN)}, ${sooner(monthly)}.`,
   ]);
 }

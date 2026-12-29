@@ -15,8 +15,8 @@ export function replyLang(heard: string, app: Lang): Lang {
   const words = heard.match(/[\p{L}\p{M}]+/gu) ?? [];
   const letters = words.flatMap((w) => lettersIn(w) ?? []);
   if (!letters.length && words.length >= 3 && !romanIn(heard)) return 'en-IN';
-  // Speech comes back mixed: one चाय in an English sentence doesn't make it Hindi.
-  if (!letters.length || (app === 'en-IN' && letters.length * 2 < words.length)) return app;
+  // Speech comes back mixed: one चाय in an English sentence doesn't make it Hindi. Two of the small words that hold a sentence together do.
+  if (!letters.length || (app === 'en-IN' && letters.length * 2 < words.length && Math.max(...signs(heard)) < 2)) return app;
   const count = (l: Lang) => letters.filter((x) => x === l).length;
   const most = letters.reduce((a, b) => (count(b) > count(a) ? b : a));
   if (most !== 'hi-IN') return most;

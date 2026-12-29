@@ -14,6 +14,8 @@ import { which } from '../which.ts';
 export type WhatIfArgs = { names?: string[]; budget?: string; keep?: 'half' | 'none'; fewer?: number; amount?: number };
 
 const EN = 'en-IN';
+const INSTEAD = /\b(?:metro|bus|auto|train|walk\w*|cycle|cook\w*|instead)\b|मेट्रो|बस से|ऑटो|रिक्षा|पैदल|खाना बना|स्वयंपाक|ऐवजी|के बजाय/i;
+const PART_OF_WEEK = /\bweek ?(?:days?|ends?)\b/i;
 /** What the payments are called: orders and cabs by their own word, a single shop by its name, a budget by its own. */
 function aboutOf(ids: string[], names: string[] | undefined, budget: string | undefined, ctx: ToolCtx, lang = namesIn(ctx)): About {
   const { byId } = bookOf(ctx.l.spends);
@@ -49,6 +51,9 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
       : o.goal ? (o.goal.sooner < 1 ? `${o.goal.name} stays on ${day(o.goal.was)}: it moves by less than a day.` : `${o.goal.name}: as planned it is reached on ${day(o.goal.was)}. With ${rupees(w.keeps)} more a month it is reached on ${day(o.goal.on)}, ${o.goal.sooner} days sooner${o.goal.sooner >= 14 ? `, about ${Math.round(o.goal.sooner / 7)} weeks` : ''}.`)
         : `In a year that is ${rupees(o.year)}. They have no goal, so there is no date.`,
     `Their payments, the day and ${o.limit && c ? `a button that sets ${categoryWords(EN, c).name} to ${rupees(o.limit)} for ${next}` : 'what it does'} are drawn under your words, so say this in one or two sentences, don't describe the picture, and quote the numbers as they are.`,
+    // What takes its place is in no payment of theirs.
+    cuts && INSTEAD.test(ctx.heard) && 'What they would do instead costs something too, and that isn’t in this sum. Say so in a few words, and ask what it costs.',
+    cuts && PART_OF_WEEK.test(ctx.heard) && 'This counts every day of the week. They asked about weekdays or weekends only, so look at those days as a total, say that amount for this month, and don’t show this.',
     // The dates above are in English, and hers should be written as theirs are.
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');
