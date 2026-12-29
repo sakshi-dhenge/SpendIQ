@@ -130,7 +130,7 @@ function PhoneTop({ onPress, onSkip }: { onPress: () => void; onSkip: () => void
   return (
     <View>
       <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={[{ height: PEEK * scale, overflow: 'hidden' }, FADE]}>
-        <View {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
+        <View ref={(el) => { if (el) (el as unknown as HTMLElement).inert = true; }} {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
           <View style={{ backgroundColor: swiggy.warm }}><PhoneBar at={t} ink={swiggy.ink}><Pill data={pill} startSmall onPress={nothing} /></PhoneBar></View>
           <ShopHeader leave={nothing} />
           <SwiggyHome visit={nothing} />
@@ -352,7 +352,7 @@ export function Stage({ children }: { children: ReactNode }) {
           </View>
         </View>
         {three ? (
-          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: Math.max(short ? 16 : 24, (height - (short ? 610 : 560)) / 2) }}>
+          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: short ? 16 : Math.max(24, (height - 560) / 2) }}>
             <Rise still={still} wait={200}><Around /></Rise>
             {shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           </ScrollView>
