@@ -8,18 +8,18 @@ export const pauseCopy = inEvery<Copy>('pauseCopy', {
     title: 'Pause when over budget',
     note: '5 seconds as a shop opens',
     blocked: 'Your phone is blocking this. Tap to allow.',
-    show: { title: 'See the pause', note: 'Over a pretend food app' },
+    show: { title: 'See the pause', note: 'Over the Swiggy demo' },
   },
   'hi-IN': {
     title: 'बजट पार हो तो मुझे रोकें',
     note: 'शॉपिंग ऐप खुलते ही 5 सेकंड',
     blocked: 'फ़ोन ने इसे रोक रखा है। इजाज़त देने के लिए टैप करें।',
-    show: { title: 'देखें कि यह कैसे रोकता है', note: 'एक नकली फ़ूड ऐप पर' },
+    show: { title: 'देखें कि यह कैसे रोकता है', note: 'Swiggy डेमो पर' },
   },
   'mr-IN': {
     title: 'बजेट ओलांडलं की मला थांबवा',
     note: 'शॉपिंग ॲप उघडताच 5 सेकंद',
     blocked: 'फोनने हे अडवलं आहे. परवानगी द्यायला टॅप करा.',
-    show: { title: 'हे कसं थांबवतं ते पाहा', note: 'एका नकली फूड ॲपवर' },
+    show: { title: 'हे कसं थांबवतं ते पाहा', note: 'Swiggy डेमोवर' },
   },
 });

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newNames } from '../ai/names.ts';
@@ -29,7 +30,8 @@ export default function Sees() {
   const { on, turnOn, notNow } = useAI();
   // Without a server there is nothing to turn on, in the sample month too.
   const can = coach.mode === 'live';
-  const [open, setOpen] = useState<string>();
+  const { show } = useLocalSearchParams<{ show?: string }>();
+  const [open, setOpen] = useState<string | undefined>(show === 'budgets' ? show : undefined);
   const sent = useMemo(() => {
     const names = newNames();
     // When something in it can't be sent, the question isn't sent either.
