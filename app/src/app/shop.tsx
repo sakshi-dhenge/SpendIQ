@@ -29,7 +29,7 @@ import { night } from '../ui/tokens.ts';
 import { useLook } from '../ui/useLook.ts';
 
 /** How long after a page the phone speaks, and how long the bank's message stays before SpendIQ has read it. */
-const WAITS = { open: 800, upi: 550, bank: 900, read: 2400 };
+const WAITS = { open: 450, upi: 350, bank: 450, read: 1500 };
 /** The next page's button stands where this one's was, so a second tap of a hurried finger is not for it. */
 const DOUBLE = 450;
 /** One visit gets one alert, however often they look in (`Visits.kt`). */
@@ -142,7 +142,7 @@ export default function Shop() {
     if (Date.now() - since.current < DOUBLE) return;
     if (page === 'paid') leave(); else if (page === 'upi') pay(); else if (page === 'cart') go('upi'); else go('cart');
   };
-  const main = page === 'paid' ? { label: p.done } : page === 'upi' ? { label: p.pay(total) } : page === 'cart' ? { label: p.pay(total), side: ['UPI', bank].filter(Boolean).join(' · '), icon: 'next' as const } : { label: p.viewCart, side: p.cart(count, total), icon: 'shopping' as const };
+  const main = page === 'paid' ? { label: copy.stage.back } : page === 'upi' ? { label: p.pay(total) } : page === 'cart' ? { label: p.pay(total), side: ['UPI', bank].filter(Boolean).join(' · '), icon: 'next' as const } : { label: p.viewCart, side: p.cart(count, total), icon: 'shopping' as const };
   const upi = page === 'upi';
   const top = upi ? paper : warm;
 

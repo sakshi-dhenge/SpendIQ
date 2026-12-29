@@ -15,7 +15,7 @@ const ARROW = 16;
  * One line of a list on a card. There is one kind of row in the app, so what it says about itself is always the same: an
  * arrow to the right goes somewhere, an arrow down opens here, a switch turns, and a row with none of them only tells.
  */
-export function Row({ icon, title, note, right, act, below, onPress, open, children, first, label, hint, on, role = 'switch', arrow = !onPress || on !== undefined || (act && open === undefined) ? 'none' : open === undefined ? 'go' : 'open' }: {
+export function Row({ icon, title, note, right, act, below, onPress, open, children, first, label, hint, on, role = 'switch', compact, arrow = !onPress || on !== undefined || (act && open === undefined) ? 'none' : open === undefined ? 'go' : 'open' }: {
   /** A name gets the usual tile. */
   icon?: IconName | SolidName | ReactNode; title: ReactNode; note?: ReactNode;
   /** Said at the end of the line, such as an amount. */
@@ -32,11 +32,13 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
   on?: boolean; role?: 'switch' | 'checkbox';
   /** `room` keeps the place of an arrow, so amounts stay in line in a list where other rows have one. */
   arrow?: 'go' | 'open' | 'room' | 'none';
+  /** Tighter vertical room for a short laptop sidebar, still 44 tall to tap. */
+  compact?: boolean;
 }) {
   const turns = on !== undefined;
   const opens = open !== undefined && !!onPress;
   const under = open !== undefined && arrow !== 'none';
-  const line = { flex: 1, flexDirection: 'row', alignItems: 'center', gap: GAP, minHeight: tall.row, paddingVertical: 12 } as const;
+  const line = { flex: 1, flexDirection: 'row', alignItems: 'center', gap: GAP, minHeight: compact ? 44 : tall.row, paddingVertical: compact ? 8 : 12 } as const;
   const state = turns ? ({ accessibilityRole: role, accessibilityState: { checked: on, disabled: !onPress }, 'aria-checked': on } as const) : opens ? ({ accessibilityState: { expanded: !!open }, 'aria-expanded': !!open } as const) : null;
   const inside = (
     <>
@@ -60,7 +62,7 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
         <View style={{ marginLeft: icon ? WORDS : 0 }}>
           {act && under ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 12 }}>{act}</View> : null}
           {below ? <View style={{ paddingBottom: 12 }}>{below}</View> : null}
-          {children ? <Unfold open={!!open}><View style={{ gap: 12, paddingBottom: 12 }}>{children}</View></Unfold> : null}
+          {children ? <Unfold open={!!open}><View style={{ gap: compact ? 8 : 12, paddingBottom: compact ? 8 : 12 }}>{children}</View></Unfold> : null}
         </View>
       ) : null}
     </View>

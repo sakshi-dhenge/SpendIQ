@@ -1,5 +1,5 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -28,7 +28,7 @@ import { Languages } from './Languages.tsx';
 import { StartAgain } from './person.web.tsx';
 import { Backdrop } from '../ui/Backdrop.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Button, Chip, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
 import { hidden, PHONE_BAR, PhoneBar } from '../ui/PhoneBar.tsx';
 import { Row } from '../ui/Row.tsx';
@@ -130,7 +130,7 @@ function PhoneTop({ onPress, onSkip }: { onPress: () => void; onSkip: () => void
   return (
     <View>
       <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={[{ height: PEEK * scale, overflow: 'hidden' }, FADE]}>
-        <View {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
+        <View ref={(el) => { if (el) (el as unknown as HTMLElement).inert = true; }} {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
           <View style={{ backgroundColor: swiggy.warm }}><PhoneBar at={t} ink={swiggy.ink}><Pill data={pill} startSmall onPress={nothing} /></PhoneBar></View>
           <ShopHeader leave={nothing} />
           <SwiggyHome visit={nothing} />
@@ -210,7 +210,7 @@ const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'http
  * The features, one open at a time, and the phone beside them is on its page. It works both ways: opening one moves the phone, and
  * moving around in the phone opens the one that explains where they are.
  */
-function Tour() {
+function Tour({ compact }: { compact?: boolean }) {
   const { lang } = useCopy();
   const say = tourCopy[lang](monthName(useNow(), lang));
   const openBudget = useStageState((s) => s.openBudget);
@@ -238,9 +238,9 @@ function Tour() {
   return (
     <Section label={say.tour}>
       {TOUR.map((x, i) => (
-        <Row key={x.id} first={!i} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
+        <Row key={x.id} first={!i} compact={compact} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
           <T color={c.sub}>{say.stops[x.id].text}</T>
-          <Button label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} style={{ alignSelf: 'flex-start', paddingHorizontal: 24 }} />
+          <View style={{ alignSelf: 'flex-start' }}><Chip label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} /></View>
         </Row>
       ))}
     </Section>
@@ -269,7 +269,7 @@ function Around() {
         <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
         <View style={{ flexDirection: 'row', gap: 20 }}>
           {(['android', 'code'] as const).map((x) => (
-            <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <T size="small" w="s">{tour[x]}</T><Icon name="next" size={14} />
             </Tap>
           ))}
@@ -295,35 +295,50 @@ export function Stage({ children }: { children: ReactNode }) {
   const shopping = path === '/shop';
   const dark = useLook() === 'dark';
   const demo = useStore((s) => s.demo);
+  const behind = useRef<ComponentRef<typeof View>>(null);
+  const narrow = width < WIDE;
+  const hiddenApp = narrow && ((demo && !seen && path === '/') || choosing);
+  useEffect(() => {
+    const el = behind.current as unknown as HTMLElement | null;
+    if (el) el.inert = hiddenApp;
+  }, [hiddenApp]);
+  useEffect(() => {
+    if (typeof document === 'undefined' || document.getElementById('spendiq-focus')) return;
+    const style = document.createElement('style');
+    style.id = 'spendiq-focus';
+    style.textContent = '[role="button"]:focus:not(:focus-visible),[role="tab"]:focus:not(:focus-visible),[role="link"]:focus:not(:focus-visible),[role="radio"]:focus:not(:focus-visible),[role="switch"]:focus:not(:focus-visible){outline:none}[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="radio"]:focus-visible,[role="switch"]:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:8px}';
+    document.head.appendChild(style);
+  }, []);
   useEffect(() => {
     if (seen || !demo || width < WIDE || path !== '/') return;
     met();
     router.push('/shop');
   }, [seen, demo, width, path]);
   const app = <Fragment key={turn}>{children}</Fragment>;
-  if (width < WIDE) {
+  if (narrow) {
     const first = demo && !seen && path === '/';
-    return <><View aria-hidden={first || choosing} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
+    return <><View ref={behind} aria-hidden={hiddenApp} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
   }
   /** As tall as the window allows, up to a little larger than life. */
-  const scale = Math.min(1.15, (height - 48) / 868);
+  const short = height < 780;
+  const scale = Math.min(1.15, (height - (short ? 32 : 48)) / 868);
   const three = width >= THREE;
   // Both sides share what the phone leaves, so the phone is in the middle of the window.
   const side = { flex: 1, height } as const;
-  const inner = (max: number, end?: boolean) => ({ width: '100%', maxWidth: max, alignSelf: end ? 'flex-end' : 'flex-start', paddingVertical: 24, gap: 24 }) as const;
+  const inner = (max: number, end?: boolean) => ({ width: '100%', maxWidth: max, alignSelf: end ? 'flex-end' : 'flex-start', paddingVertical: short ? 16 : 24, gap: short ? 8 : 24 }) as const;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <Backdrop />
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Math.min(88, width * 0.045), paddingHorizontal: 32 }}>
-        <ScrollView showsVerticalScrollIndicator={false} style={three ? side : { maxWidth: 400, height }} contentContainerStyle={inner(424, true)}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Math.min(88, width * (width < 1360 ? 0.03 : 0.045)), paddingHorizontal: width < 1360 ? 24 : 32 }}>
+        <ScrollView showsVerticalScrollIndicator={!three} style={three ? side : { maxWidth: 400, height }} contentContainerStyle={inner(424, true)}>
           <Rise still={still}>
-            <OnPage style={{ gap: 8 }}>
+            <OnPage style={{ gap: short ? 4 : 8 }}>
               <T size="big" w="s">SpendIQ</T>
               <T size="title" w="s" accessibilityRole="header" style={height < 760 || width < 1400 ? undefined : { fontSize: 38, lineHeight: 46, letterSpacing: -0.9 }}>{say.tagline}</T>
               <T color={c.onSky}>{doorCopy[lang].what}</T>
             </OnPage>
           </Rise>
-          <Rise still={still} wait={120}><Tour /></Rise>
+          <Rise still={still} wait={120}><Tour compact={short} /></Rise>
           {!three && shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           {three ? null : <Rise still={still} wait={200}><Around /></Rise>}
         </ScrollView>
@@ -337,7 +352,7 @@ export function Stage({ children }: { children: ReactNode }) {
           </View>
         </View>
         {three ? (
-          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: Math.max(24, (height - 560) / 2) }}>
+          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: short ? 16 : Math.max(24, (height - 560) / 2) }}>
             <Rise still={still} wait={200}><Around /></Rise>
             {shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           </ScrollView>

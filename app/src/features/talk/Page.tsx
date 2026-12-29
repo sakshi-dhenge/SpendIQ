@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BackHandler, View, type ScrollViewInstance } from 'react-native';
+import { BackHandler, Platform, View, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -109,8 +109,8 @@ export default function Ask() {
     if (share) talk.compare(q);
     else if (q) talk.ask(q);
     else if (begin && talk.begin(takeOpened(begin))) return;
-    // The person got here by tapping a microphone, so start listening.
-    else if (live && !type) talk.listen();
+    // The person got here by tapping a microphone, so start listening — except on the web before AI is on, so they see what Chanakya does before being asked.
+    else if (live && !type && (Platform.OS !== 'web' || useAI.getState().on)) talk.listen();
   }, [q, share, begin]);
 
   const content = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.72, 1], [0, 1], 'clamp') }));
