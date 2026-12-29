@@ -120,7 +120,8 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     setAsked(heard);
     return run.current;
   };
-  const aloud = useCallback((turn: Turn) => { coach.hush(); const words = spokenOf(turn); if (words) void coach.speak(words, turn.lang); }, []);
+  // `speak` ends what came before by itself. A hush here would also throw away the first sentence, which is already on its way.
+  const aloud = useCallback((turn: Turn) => { const words = spokenOf(turn); if (words) void coach.speak(words, turn.lang); else coach.hush(); }, []);
   /** Shows the answer once it is whole, and says it when they spoke. */
   const follow = async (mine: number, heard: string, says: boolean, answer: (on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>) => {
     setThinking(true);
@@ -215,11 +216,12 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const askRef = useRef(ask);
   askRef.current = ask;
   const stableAsk = useCallback((text: string) => { void askRef.current(text); }, []);
-  // While they talk, the words understood so far stand where the question will.
-  const said = asked || ear.words;
+  // While they talk, the page stays as it is and their words stand over the field. Once they are done, the words are the question.
+  const saying = listening ? ear.words : '';
+  const said = asked || (listening ? '' : ear.words);
 
   return {
-    chat, turns, asked: said, spoken: spoken || !!ear.words, came, note, /** With a recording that is still to be heard, the note is what sends it. */ resend: note && unheard.current ? resend : undefined, live, listening, thinking, early: working?.early, doing: slow ? talkCopy[replyLang(said, lang)].slow : working?.line ?? '', draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
+    chat, turns, asked: said, saying, spoken: spoken || !!ear.words, came, note, /** With a recording that is still to be heard, the note is what sends it. */ resend: note && unheard.current ? resend : undefined, live, listening, thinking, early: working?.early, doing: slow ? talkCopy[replyLang(said, lang)].slow : working?.line ?? '', draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
     // A phone can take a moment to open the microphone, and words said before that would be lost.
     hearing: listening && (!live || ear.on),
     levels: live ? ear.levels : undefined,

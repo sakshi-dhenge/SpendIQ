@@ -23,6 +23,10 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
   let bytes = 0;
   let send: ((frame: Frame) => void) | undefined;
   const waiting: Frame[] = [];
+  // Only how long each step took, in ms, so a slow line can be found. Never a word of what was said.
+  const began = Date.now();
+  const took = { open: -1, sound: -1, words: -1, tap: -1, last: -1, parts: 0 };
+  const at = () => Date.now() - began;
   // The phone records for 28 seconds, and the last words take up to three more.
   const timer = setTimeout(() => stop(1008), 35_000);
 
@@ -31,6 +35,7 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
     finished = true;
     clearTimeout(timer);
     waiting.length = 0;
+    console.log(`listen ${code ?? 'left'} open ${took.open} sound ${took.sound} words ${took.words} parts ${took.parts} tap ${took.tap} last ${took.last}`);
     disconnect(code ?? 1000);
     if (code) phone.close(code);
   }
@@ -40,6 +45,7 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
     failed: () => stop(1011),
     open(write: (frame: Frame) => void) {
       if (finished) return;
+      took.open = at();
       send = write;
       write(START);
       for (const frame of waiting) write(frame);
@@ -48,8 +54,9 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
     audio(data: unknown) {
       if (finished) return;
       if (ending) return stop(1008);
-      if (typeof data === 'string' && data.length <= MAX_FRAME && /^\s*\{\s*"event"\s*:\s*"end"\s*\}\s*$/.test(data)) ending = true;
+      if (typeof data === 'string' && data.length <= MAX_FRAME && /^\s*\{\s*"event"\s*:\s*"end"\s*\}\s*$/.test(data)) { ending = true; took.tap = at(); }
       else if (data instanceof ArrayBuffer && data.byteLength && data.byteLength % 2 === 0 && data.byteLength <= MAX_FRAME) {
+        if (!bytes) took.sound = at();
         bytes += data.byteLength;
         if (bytes > MAX_AUDIO) return stop(1008);
       } else return stop(1008);
@@ -68,6 +75,9 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
       if (event !== 'transcript.partial' && event !== 'transcript.final') return;
       if (typeof message.text !== 'string' || message.text.length > 500) return stop(1011);
       if (phone.bufferedAmount > 64_000) return stop(1008);
+      if (message.text && took.words < 0) took.words = at();
+      took.parts++;
+      took.last = at();
       phone.send(JSON.stringify({ event, text: message.text }));
     },
   };

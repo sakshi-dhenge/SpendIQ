@@ -34,6 +34,7 @@ import { useStarters } from '../person';
 import { Answer, Bubble, Thinking } from './Answer.tsx';
 import { AskFirst } from './AskFirst.tsx';
 import { Composer } from './Composer.tsx';
+import { Hearing } from './Hearing.tsx';
 import { useChat, useLedger } from './useChat.ts';
 
 /** The line with the name and the buttons, under the clock. */
@@ -85,8 +86,8 @@ export default function Ask() {
   const reduced = useReducedMotion();
   const keyboard = useKeyboardTop();
   const ai = useAI((x) => x.on);
-  // What nobody would guess comes first, until they have done it once.
   const starters = useStarters();
+  // What nobody would guess comes first, until they have done it once.
   const ideas = useMemo(() => starters ?? [
     ...(ai ? asksFor(s, t) : ideasFor(s, t).slice(0, 2)),
     ...(s.spends.some((x) => x.source === 'plan') ? [] : [homeCopy[lang].hintSay]),
@@ -179,6 +180,8 @@ export default function Ask() {
   useEffect(() => { placed.current = Math.min(placed.current, count); }, [count]);
 
   const ground = useAnimatedStyle(() => ({ opacity: withTiming(empty && !shop ? 0 : 1, { duration: reduced ? 0 : 320 }) }), [empty, shop, reduced]);
+  // The card with their words opens where the examples are, and half a sentence behind it is only noise.
+  const aside = useAnimatedStyle(() => ({ opacity: withTiming(talk.saying ? 0 : 1, { duration: reduced ? 0 : 200 }) }), [!talk.saying, reduced]);
   const barGround = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (y.value - 4) / 28)) }));
   const examples = (
     <Wide style={{ gap: 8 }}>
@@ -191,7 +194,7 @@ export default function Ask() {
     </Wide>
   );
   const hello = useMemo(() => (empty ? helloFor(s, t, lang) : undefined), [empty, s, t.getTime(), lang]);
-  const status = note || (live && talk.hearing ? say.tapWhenDone : '');
+  const status = note || (live && talk.hearing && !talk.saying ? say.tapWhenDone : '');
   const statusLine = <T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{status}</T>;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;
   // With its cards there already, the question is an answer without its words.
@@ -223,7 +226,7 @@ export default function Ask() {
                       <T size="title" w="s" accessibilityRole="header">{say.hello.title}</T>
                       {hello ? <T size="big" words={blocksOf(hello)[0].spans} style={{ paddingTop: 8 }} /> : <T style={{ paddingTop: 8 }}>{copy.ask.mix}</T>}
                     </Rise>
-                    <Rise still={reduced} wait={120}>{examples}</Rise>
+                    <Rise still={reduced} wait={120}><Animated.View pointerEvents={talk.saying ? 'none' : 'auto'} style={aside}>{examples}</Animated.View></Rise>
                   </View>
                 ) : null}
                 {shown.map((x, i) => {
@@ -257,6 +260,7 @@ export default function Ask() {
             {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: c.chat }}><Fade height={32} color={c.chat} /></View>}
             {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
             {status ? <Rise key={note} still={reduced}>{talk.resend ? <Tap onPress={talk.resend} style={{ minHeight: 44, justifyContent: 'center' }}>{statusLine}</Tap> : statusLine}</Rise> : null}
+            {talk.saying ? <Hearing words={talk.saying} still={reduced} /> : null}
             <Composer talk={talk} lang={lang} still={reduced} />
           </View>
         </Animated.View>
