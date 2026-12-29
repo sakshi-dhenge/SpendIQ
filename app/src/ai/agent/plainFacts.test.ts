@@ -14,7 +14,8 @@ test('questions about the rent, the pay and whether it lasts are told apart from
   for (const [fact, all] of Object.entries({
     rent: ['How much is my rent?', 'किराया कितना है?', 'माझं भाडं किती आहे?', 'when is my rent due?'],
     pay: ['What is my salary?', 'how much do I earn?', 'मेरी सैलरी कितनी है?', 'माझा पगार किती?'],
-    arrived: ['has my salary come?', 'salary aa gayi kya', 'पगार जमा झाला का?', 'पगार कधी येणार?'], over: ['Which budgets have I crossed?', 'How much over am I in total?'], due: ['Any bills due before New Year?', 'what is due this week?', 'इस महीने कौन से बिल हैं?'],
+    arrived: ['has my salary come?', 'salary aa gayi kya', 'पगार जमा झाला का?'],
+    payday: ['What is my next payday?', 'When is my next payday?', 'अगली सैलरी कब आएगी?', 'पगार कधी येणार?', 'meri salary kab aayegi?'], over: ['Which budgets have I crossed?', 'How much over am I in total?'], due: ['Any bills due before New Year?', 'what is due this week?', 'इस महीने कौन से बिल हैं?'],
     on_card: ['How much of it was on my credit card?', 'card se kitna kharch hua?', 'कार्ड से कितना खर्च हुआ?'],
     lasts: ['Will my money last till payday?', 'is it enough till salary?', 'क्या पैसे सैलरी तक चलेंगे?', 'पगारापर्यंत पैसे पुरतील का?', 'mahine ke end tak paise chalenge?'],
   })) for (const heard of all) assert.equal(factIn(heard, NOW), fact, heard);

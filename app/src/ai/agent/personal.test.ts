@@ -65,3 +65,10 @@ test('confirmed rent keeps its day and stays distinct from a debit', async () =>
     await check(person(id), ['How much is my rent?'], new RegExp(rent + '.*I saw a payment'));
   }
 });
+
+test('next payday uses the pay history, not the amount that is free', async () => {
+  for (const id of ['first', 'student', 'emis', 'family']) {
+    await check(person(id), ['What is my next payday?'], id === 'student' ? /2 January/ : /1 January/);
+  }
+  await check(person('first'), ['When is my next payday?'], /1 January/);
+});
