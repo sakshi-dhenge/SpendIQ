@@ -411,3 +411,6 @@ holds the reasons.
 - **A build server keeps its own packages.** The web build failed for want of fonts that only the lock file knew. Install again when the lock file changes.
 - **A page that adds its own step for Back has to wait for its address.** Opened straight on the payment page, the demo shop added the step before the router
   had written the page, so paying went back out of the shop and the bank's message never came. Walk every link that opens a page in the middle.
+- **One thing to look at first.** Chanakya's answers were calm but every line had the same size, so nobody knew where to look. Now one amount leads, its words
+  sit under it, and the rest is smaller, quieter or closed until touched. The next drawing had the order right and too much air: space is there to group
+  things, so what belongs together sits close and an ordinary answer fits one screen.

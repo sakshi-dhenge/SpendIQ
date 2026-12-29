@@ -8,11 +8,14 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install.
 
-1. Open the Swiggy demo. As on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says ₹840 is left. Order and pay in the sample month, or tap “Skip it”. Nothing is ordered.
-2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
-3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
+1. **Before you pay.** Open the Swiggy demo. As on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says what is left. Tap “Skip it”, or go on to pay. Nothing is ordered.
+2. **After you pay.** Tap Pay. The bank's message comes, and SpendIQ counts it and says what is left now.
+3. **Ask Chanakya** "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there.
+4. **A virtual wallet for goals.** One tap puts free money aside for a goal. It stays in your bank, and the goal comes closer.
 
-![Eight screens of SpendIQ: Home, the food budget alert over the Swiggy demo, Chanakya answering how to save more, the bank balance in three parts with the virtual wallet beside free money, and two goals under it, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
+Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
+
+![Eight screens of SpendIQ: Home with what is left in each budget, the food budget alert over the Swiggy demo, Chanakya answering how to save more with the amount first, Goals with the bank balance in three parts from top to bottom, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. The web demo and the Android app talk to Sarvam's models through our server. All visitors share one small daily limit, and once it is used up the phone answers by itself. [The whole list is below](#where-it-stands).
 
