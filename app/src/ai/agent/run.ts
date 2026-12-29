@@ -450,7 +450,8 @@ function tightest(r: Round): string | undefined {
 function withoutSay(r: Round, final: Final): Turn {
   const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]);
   if (!chosen.length) return ownTurn(r, true);
-  const say = bothSaid(r, chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say)) ?? '';
+  // Whatever was looked up for the other half is said too, though he drew only one.
+  const say = bothSaid(r, [...chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say), ...r.ran.filter((x) => !r.guessed.has(x.call.id)).map((x) => x.made.say)]) ?? '';
   return turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true);
 }
 

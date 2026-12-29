@@ -73,7 +73,7 @@ const BILLS = /\bbills?\b|\bdue\b|\bemis?\b|\bloans?\b|\bkist\b|ईएमआई|
 const CARD = /\bcard\b|\bminimum\b|\bcredit\b|कार्ड/i;
 const WHICH = /\bwhich\b|\bkaun ?s[aei]\b|\bkons[aei]\b|\bkont[aei]\w*|\bbest\b|कौन ?स|कोणत/i;
 const PUT = /\binvest\w*|\bfd\b|\bsip\b|\blying\b|निवेश|गुंतव|एफ ?डी|एसआईपी/i;
-const GOAL = /\bgoals?\b|\btarget\b|लक्ष्य|ध्येय/i;
+const GOAL = /\bgoals?\b|\btarget\b|लक्ष्य|ध्येय|(?<![\p{L}\p{M}])गोल(?![\p{L}\p{M}])/iu;
 const BUDGET = /\bbudgets?\b|\bover ?spen\w*|\blimits?\b|\bon track\b|\bmonth\b.*\b(?:okay|ok|fine|going)\b|\bhow am i\b|बजट|बजेट|(?:महीना|महिना|खर्च).*(?:ठीक|कैस|कस)/i;
 const WHY = /\bwhy\b|\bcostlier\b|\bmore than (?:last|usual|before)\b|\btoo much\b|\bcompar\w*|\bincreas\w*|\bvs\b|\bkyu+n?\b|\bky[ou]n\b|क्यों|तुलना|(?<!सब)से ज़?्यादा|(?<!सब)से ज्यादा|पेक्षा जास्त/i;
 const SPENT = /\bspen[dt]\w*|\bkharch\w*|\bgay[aei]\b|खर्च|गय[ाे]|गेल[ेा]/i;
@@ -316,6 +316,7 @@ export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World,
   const change = whatIfRead(heard, l, lang);
   if (change) return change;
   if (halfHis(heard) && !sure && !guessCategory(heard, l.categories)) return [seen({ as: 'total', period: 'this_month' })];
+  if (asksLoans(heard)) return [readStatus('loans')];
   // Somebody who feels bad about money needs one figure and one step, and not the month to come.
   if (FEELS.test(heard) && !sure && !saidPrices(heard).length && !guessCategory(heard, l.categories)) return [noted({ ...readStatus('free'), guess: true }, () => 'One kind sentence, then one figure that helps, then one small step for today. No other amounts and no plan.')];
   if (GIFT.test(t) && HOW_MUCH.test(t) && !saidPrices(heard).length) return [noted({ ...readStatus('free'), guess: true }, giftText, true)];
