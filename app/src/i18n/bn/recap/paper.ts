@@ -11,7 +11,7 @@ const bnSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'সার
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (m) => m,
-  sections: { danger: 'আপনার ডেঞ্জার জোন', loyal: 'বারবার যেখানে', leak: 'চুপিসারে খরচ', veto: 'না বলার ট্রফি', goal: 'লক্ষ্যের গতি', badge: 'মাসের ব্যাজ' },
+  sections: { danger: 'কখন সবচেয়ে বেশি খরচ হয়েছে', loyal: 'বারবার যেখানে', leak: 'ছোট পেমেন্ট, সব মিলিয়ে', veto: 'যা বাদ দিয়েছেন', goal: 'আপনার লক্ষ্য', badge: 'মাসের ব্যাজ' },
   edition: (soFar) => (soFar ? 'এখন পর্যন্ত' : 'পুরো মাস'),
   from: (d) => `1 থেকে ${longDate(d, BN)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, BN)}, ${longDate(d, BN)} ${d.getFullYear()}`,
@@ -42,7 +42,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
 
   packed: (goal, n, _isTrip) => `${goal}, ${n}% পূরণ`,
   of: (p) => `${rupees(p.target)}-এর মধ্যে ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} প্ল্যান থেকে, ${whole(`${rupees(p.fromSkips)} কেনাকাটা বাদ দেওয়ায়।`)}` : p.fromSkips ? 'পুরোটাই কেনাকাটা বাদ দেওয়ায়।' : 'পুরোটাই আপনার প্ল্যান থেকে।'),
+  sources: (p) => (p.added && p.fromSkips ? `${rupees(p.added)} আপনি যোগ করেছেন, ${whole(`${rupees(p.fromSkips)} কেনাকাটা বাদ দেওয়ায়।`)}` : p.fromSkips ? 'পুরোটাই কেনাকাটা বাদ দেওয়ায়।' : 'পুরোটাই আপনি যোগ করেছেন।'),
   began: (n, x) => `${x.month} শুরু হয়েছিল ${n}% দিয়ে`,
 
   winner: (x) => `${x.month} মাসের পুরস্কার`,

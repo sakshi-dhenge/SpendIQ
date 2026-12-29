@@ -29,24 +29,24 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const than = soFar ? `${p.till} ${before} পর্যন্ত খরচ` : `${before} মাসের খরচ`;
     return { name: soFar ? `${month}, এখন পর্যন্ত` : `আপনার ${month}`, title: rupees(p.total), line: lines(`${p.count}টা পেমেন্ট।`, p.before && (p.before.way === 'same' ? `প্রায় ${than}ের সমান।` : `${than}ের চেয়ে ${p.before.percent}% ${p.before.way === 'less' ? 'কম' : 'বেশি'}।`)) };
   },
-  danger: (p) => ({ name: 'আপনার ডেঞ্জার জোন', title: `${weekdayName(p.weekday, BN)}${hoursBn(p)}`, line: `এই সময়ে ${rupees(p.spent)} গেছে, খাবার আর শপিংয়ের ${p.percent}%।` }),
+  danger: (p) => ({ name: 'কখন সবচেয়ে বেশি খরচ হয়েছে', title: `${weekdayName(p.weekday, BN)}${hoursBn(p)}`, line: `এই সময়ে ${rupees(p.spent)} গেছে, খাবার আর শপিংয়ের ${p.percent}%।` }),
   loyal(p) {
     const times = p.food ? `${p.visits}টা অর্ডার` : `${p.visits} বার`;
     const line = `মোট ${rupees(p.spent)},\nপ্রতিবার প্রায় ${rupees(p.each)}।`;
     return { name: 'বারবার যেখানে', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `একটাই দোকান, ${times}`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'চুপিসারে খরচ', title: `ছোট পেমেন্টে ${rupees(p.spent)}`, line: `${rupees(p.under)}-এর কম ${p.count}টা পেমেন্ট।\nযাতায়াত এতে ধরা হয়নি।` }),
+  leak: (p) => ({ name: 'ছোট পেমেন্ট, সব মিলিয়ে', title: `ছোট পেমেন্টে ${rupees(p.spent)}`, line: `${rupees(p.under)}-এর কম ${p.count}টা পেমেন্ট।\nযাতায়াত এতে ধরা হয়নি।` }),
   veto(p) {
     const most = biggest(p);
     const fit = most && most.item.length <= FITS ? most : undefined;
     const plans = p.cancelled.length;
-    return { name: 'না বলার ট্রফি', title: `${skipAmount(BN, p)} খরচ হয়নি`, line: lines(`${p.count} বার না বলেছেন।`, plans ? `${plans}টা প্ল্যান বন্ধ করেছেন।` : fit && `সবচেয়ে বড়টা: ${itemWords(BN, fit.item)}, ${skipAmount(BN, fit)}।`) };
+    return { name: 'যা বাদ দিয়েছেন', title: `${skipAmount(BN, p)} খরচ হয়নি`, line: lines(`${p.count} বার না বলেছেন।`, plans ? `${plans}টা প্ল্যান বন্ধ করেছেন।` : fit && `সবচেয়ে বড়টা: ${itemWords(BN, fit.item)}, ${skipAmount(BN, fit)}।`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} থেকে ${now}`;
-    const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} আপনার প্ল্যান থেকে${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} কেনাকাটা বাদ দেওয়ায়।`);
-    return { name: 'লক্ষ্যের গতি', counted: `${rupees(p.target)}-এর মধ্যে ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} পর্যন্ত`, line: `${p.goal}।\n${from}` }) };
+    const from = lines(p.added > 0 && `${rupees(p.added)} আপনি যোগ করেছেন${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} কেনাকাটা বাদ দেওয়ায়।`);
+    return { name: 'আপনার লক্ষ্য', counted: `${rupees(p.target)}-এর মধ্যে ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} পর্যন্ত`, line: `${p.goal}।\n${from}` }) };
   },
   badge: (p, m) => ({ name: `${m.month} মাসের ব্যাজ`, ...badgeBn(p, m) }),
 };

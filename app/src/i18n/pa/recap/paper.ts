@@ -11,7 +11,7 @@ const paSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'ਸਾਰ
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (m) => m,
-  sections: { danger: 'ਤੁਹਾਡਾ ਡੇਂਜਰ ਜ਼ੋਨ', loyal: 'ਸਭ ਤੋਂ ਵੱਧ ਫੇਰੇ', leak: 'ਅਣਗੌਲਿਆ ਖ਼ਰਚ', veto: 'ਨਾਂਹ ਦੀ ਟ੍ਰਾਫ਼ੀ', goal: 'ਟੀਚੇ ਦੀ ਰਫ਼ਤਾਰ', badge: 'ਮਹੀਨੇ ਦਾ ਬੈਜ' },
+  sections: { danger: 'ਸਭ ਤੋਂ ਵੱਧ ਖ਼ਰਚ ਕਦੋਂ ਹੋਇਆ', loyal: 'ਵਾਰ-ਵਾਰ ਇੱਥੇ', leak: 'ਛੋਟੇ ਪੇਮੈਂਟ, ਮਿਲਾ ਕੇ', veto: 'ਜੋ ਤੁਸੀਂ ਛੱਡਿਆ', goal: 'ਤੁਹਾਡਾ ਟੀਚਾ', badge: 'ਮਹੀਨੇ ਦਾ ਬੈਜ' },
   edition: (soFar) => (soFar ? 'ਹੁਣ ਤੱਕ' : 'ਪੂਰਾ ਮਹੀਨਾ'),
   from: (d) => `1 ਤੋਂ ${longDate(d, PA)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, PA)}, ${longDate(d, PA)} ${d.getFullYear()}`,
@@ -42,7 +42,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
 
   packed: (goal, n, _isTrip) => `${goal}, ${n}% ਤਿਆਰ`,
   of: (p) => `${rupees(p.target)} ਵਿੱਚੋਂ ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} ਪਲਾਨ ਤੋਂ, ${whole(`${rupees(p.fromSkips)} ਨਾਂਹ ਕਹਿਣ ਨਾਲ।`)}` : p.fromSkips ? 'ਸਾਰੇ ਪੈਸੇ ਨਾਂਹ ਕਹਿਣ ਨਾਲ।' : 'ਸਾਰੇ ਪੈਸੇ ਪਲਾਨ ਤੋਂ।'),
+  sources: (p) => (p.added && p.fromSkips ? `${rupees(p.added)} ਤੁਸੀਂ ਜੋੜੇ, ${whole(`${rupees(p.fromSkips)} ਨਾਂਹ ਕਹਿਣ ਨਾਲ।`)}` : p.fromSkips ? 'ਸਾਰੇ ਪੈਸੇ ਨਾਂਹ ਕਹਿਣ ਨਾਲ।' : 'ਸਾਰੇ ਪੈਸੇ ਤੁਸੀਂ ਜੋੜੇ।'),
   began: (n, x) => `${x.month} ਦੀ ਸ਼ੁਰੂਆਤ ਵਿੱਚ ${n}%`,
 
   winner: (x) => `${x.month} ਦਾ ਇਨਾਮ`,

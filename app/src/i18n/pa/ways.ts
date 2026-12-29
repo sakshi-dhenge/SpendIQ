@@ -4,7 +4,7 @@ import type { waysCopy as Copy } from '../ways.ts';
 export const waysCopy: (typeof Copy)['en-IN'] = {
   title: 'ਬਚਤ ਦੇ ਤਰੀਕੇ',
   keep: 'ਹਰ ਮਹੀਨੇ ਬਚਾਏ ਜਾ ਸਕਦੇ ਹਨ',
-  sooner: (goal, days) => `ਅਜਿਹਾ ਹਰ ਮਹੀਨਾ ${goal} ਨੂੰ ${days} ਦਿਨ ਹੋਰ ਨੇੜੇ ਲਿਆਵੇਗਾ।`,
+  sooner: (goal, days) => `ਵਰਚੁਅਲ ਵਾਲਿਟ ਵਿੱਚ ਪਾਓ ਤਾਂ ਅਜਿਹਾ ਹਰ ਮਹੀਨਾ ${goal} ਨੂੰ ${days} ਦਿਨ ਨੇੜੇ ਲਿਆਵੇਗਾ।`,
   then: 'ਇਸ ਤੋਂ ਬਾਅਦ',
   also: 'ਇਹ ਵੀ ਵੇਖਣ ਵਾਲਾ ਹੈ',
   less: (of, n, week) => {
@@ -17,8 +17,7 @@ export const waysCopy: (typeof Copy)['en-IN'] = {
           ? `${when} ${many} ਫ਼ੂਡ ਆਰਡਰ ਘੱਟ`
           : `${when} ${many} ${of === 'cab' ? 'ਰਾਈਡ' : of === 'online' ? 'ਆਨਲਾਈਨ ਆਰਡਰ' : 'ਆਊਟਿੰਗ'} ਘੱਟ`;
   },
-  seen: (month, count, each) => `${month} ਵਿੱਚ ${count}, ਹਰ ਵਾਰ ਲਗਭਗ ${rupees(each)}`,
-  seenFees: (month, count, all, fees) => `${month} ਵਿੱਚ ${count}, ਕੁੱਲ ${rupees(all)}। ਲਗਭਗ ${rupees(fees)} ਪਲੇਟਫ਼ਾਰਮ ਫ਼ੀਸ ਸੀ।`,
+  seen: (month, count, each) => `${month} ਵਿੱਚ ${count}, ਆਮ ਤੌਰ ਤੇ ਲਗਭਗ ${rupees(each)}`,
   card: (name, places, month, missed) => ({
     title: `${places.length ? `${places.join(' ਅਤੇ ')} ਤੇ` : 'ਆਨਲਾਈਨ'} ${name} ਵਰਤੋ`,
     why: `${month} ਵਿੱਚ ${rupees(missed)} ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਗਏ।`,
@@ -45,7 +44,7 @@ export const waysCopy: (typeof Copy)['en-IN'] = {
   none: { title: 'ਹਾਲੇ ਕੁਝ ਖ਼ਾਸ ਨਹੀਂ ਦਿਖਿਆ', note: 'ਮਹੀਨਾ ਅੱਗੇ ਵਧਣ ਤੇ ਮੈਂ ਤੁਹਾਡੇ ਆਰਡਰ, ਰਾਈਡ ਅਤੇ ਪਲਾਨ ਵੇਖਦੀ ਰਹਾਂਗੀ।' },
   now: (n) => `ਇਸ ਤੋਂ ਇਲਾਵਾ ਤੁਹਾਡੇ ਬੈਂਕ ਵਿੱਚ ${rupees(n)} ਵਾਧੂ ਹਨ, ਜੋ ਅੱਜ ਹੀ ਬਚਤ ਵਿੱਚ ਜਾ ਸਕਦੇ ਹਨ।`,
   home: (n) => `ਹਰ ਮਹੀਨੇ ${rupees(n)} ਬਚਾਏ ਜਾ ਸਕਦੇ ਹਨ`,
-  homeNote: (first, more) => (more ? `${first}, ਅਤੇ ${more} ਹੋਰ` : first),
+  homeNote: (first, more) => (more ? `${first}, +${more}` : first),
   go: 'ਤਰੀਕੇ ਵੇਖੋ',
   choose: 'ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਇੱਕ ਚੁਣੋ',
   start: { title: 'ਬਚਤ ਕਿਵੇਂ ਸ਼ੁਰੂ ਕਰਾਂ?', note: 'ਚਾਣਕਿਆ ਨਾਲ ਗੱਲ ਕਰੋ' },

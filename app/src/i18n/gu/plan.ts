@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import type { planCopy as Copy } from '../plan.ts';
 
 export const planCopy: (typeof Copy)['en-IN'] = {
-  fits: 'હા, થઈ જશે.',
+  fits: (left, w, month) => `હા, આ પછી ${month ? `${month} માં ` : ''}${left ? `${w.for} ${rupees(left)} બાકી રહેશે` : `${w.budget} પૂરું થઈ જશે`}.`,
   room: (n) => (n === 1 ? 'હા, એક ફેરફાર સાથે.' : `હા, ${n} ફેરફાર સાથે.`),
   roomFrom: (n, w) => `હા, જો ${w.budgetOf}માંથી ${rupees(n)} ખસેડીએ તો.`,
   tight: 'હા, પણ બાકીનો મહિનો થોડો ટાઈટ રહેશે.',
@@ -79,12 +79,10 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     lastNight: 'ગઈ રાત્રે',
     yesterday: 'ગઈકાલે',
     title: (n) => `${n} ખર્ચ થયા નથી.`,
-    goal: (name, date, days) => `${name} હવે ${date} એ પૂરો થશે, ${days} દિવસ વહેલા.`,
     budget: (w, lastDay) => `તે હજુ પણ ${lastDay ? '' : 'આગળના દિવસો માટે '}${w?.budgetOf ?? 'બજેટ'}માં જ છે.`,
-    sent: (n, name) => `${rupees(n)} ${name} માં ગયા.`,
+    sent: (n, name) => `${name} માટે ${rupees(n)} વર્ચ્યુઅલ વૉલેટમાં છે.`,
     rest: (n) => `${n} હજુ પણ તમારા બજેટમાં છે.`,
   },
-  saved: (n, goal) => `${rupees(n)} ${goal} માં ગયા`,
   moved: (n, from, to) => `${from.budgetOf}માંથી ${rupees(n)} ${to.budgetOf}માં મૂક્યા.`,
   movedText: (to, w, from, v) => `હવે ${w.for} ${rupees(to)} છે, અને ${v.for} ${rupees(from)}.`,
   cantMove: (n, w) => `${w.budgetOf}માં આપવા માટે ફક્ત ${rupees(n)} બાકી છે.`,
@@ -135,7 +133,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     after: 'આ મહિને છોડવાથી ખર્ચ થયા નથી',
     none: 'આ મહિને હજુ કંઈ છોડ્યું નથી.',
     text: (count, top, n) => (count === 1 ? `${top}, ${n}.` : `${count} વસ્તુઓ. સૌથી મોટી ${top}, ${n}.`),
-    goal: (name, saved, target) => `${name} માટે ${rupees(target)} માંથી ${rupees(saved)} થયા, ફક્ત હિસાબમાં.`,
+    goal: (name, saved, target) => `${name} માટે ${rupees(target)} માંથી ${rupees(saved)} થયા.`,
   },
   biggest: {
     after: (w, when) => `${when} ${w ? `${w.on} ` : ''}સૌથી મોટું પેમેન્ટ`,

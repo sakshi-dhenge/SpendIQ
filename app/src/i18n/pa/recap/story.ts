@@ -38,7 +38,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     };
   },
   danger: (p) => ({
-    name: 'ਤੁਹਾਡਾ ਡੇਂਜਰ ਜ਼ੋਨ',
+    name: 'ਸਭ ਤੋਂ ਵੱਧ ਖ਼ਰਚ ਕਦੋਂ ਹੋਇਆ',
     title: `${weekdayName(p.weekday, PA)}${hoursPa(p)}`,
     line: `ਇਸ ਸਮੇਂ ${rupees(p.spent)} ਗਏ, ਖਾਣੇ ਅਤੇ ਸ਼ਾਪਿੰਗ ਦੇ ਖ਼ਰਚ ਦਾ ${p.percent}%।`,
   }),
@@ -46,12 +46,12 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const times = p.food ? `${p.visits} ਆਰਡਰ` : `${p.visits} ਵਾਰ`;
     const line = `ਕੁੱਲ ${rupees(p.spent)},\nਹਰ ਵਾਰ ਲਗਭਗ ${rupees(p.each)}।`;
     return {
-      name: 'ਸਭ ਤੋਂ ਵੱਧ ਇੱਥੋਂ',
+      name: 'ਵਾਰ-ਵਾਰ ਇੱਥੇ',
       ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `ਇੱਕੋ ਦੁਕਾਨ, ${times}`, line: `${p.shop}: ${line}` }),
     };
   },
   leak: (p) => ({
-    name: 'ਅਣਗੌਲਿਆ ਖ਼ਰਚ',
+    name: 'ਛੋਟੇ ਪੇਮੈਂਟ, ਮਿਲਾ ਕੇ',
     title: `ਛੋਟੇ ਪੇਮੈਂਟਾਂ ਵਿੱਚ ${rupees(p.spent)}`,
     line: `${rupees(p.under)} ਤੋਂ ਘੱਟ ਦੇ ${p.count} ਪੇਮੈਂਟ।\nਸਫ਼ਰ ਦਾ ਖ਼ਰਚ ਇਸ ਵਿੱਚ ਨਹੀਂ ਹੈ।`,
   }),
@@ -60,7 +60,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const show = most && most.item.length <= FITS ? most : undefined;
     const plans = p.cancelled.length;
     return {
-      name: 'ਨਾਂਹ ਕਹਿਣ ਦੀ ਟ੍ਰਾਫ਼ੀ',
+      name: 'ਜੋ ਤੁਸੀਂ ਛੱਡਿਆ',
       title: `ਨਾਂਹ ਕਹਿ ਕੇ ${skipAmount(PA, p)} ਖ਼ਰਚ ਨਹੀਂ ਕੀਤੇ`,
       line: lines(
         `${p.count} ਵਾਰ ਨਾਂਹ ਕਹੀ।`,
@@ -72,11 +72,11 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} ਤੋਂ ${now}`;
     const from = lines(
-      p.fromPlan > 0 && `${rupees(p.fromPlan)} ਤੁਹਾਡੇ ਪਲਾਨ ਤੋਂ${p.fromSkips > 0 ? ',' : '।'}`,
+      p.added > 0 && `${rupees(p.added)} ਤੁਸੀਂ ਜੋੜੇ${p.fromSkips > 0 ? ',' : '।'}`,
       p.fromSkips > 0 && `${rupees(p.fromSkips)} ਨਾਂਹ ਕਹਿਣ ਨਾਲ।`,
     );
     return {
-      name: 'ਟੀਚੇ ਦੀ ਰਫ਼ਤਾਰ',
+      name: 'ਤੁਹਾਡਾ ਟੀਚਾ',
       counted: `${rupees(p.target)} ਵਿੱਚੋਂ ${rupees(p.saved)}`,
       ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} ਤੱਕ`, line: `${p.goal}।\n${from}` }),
     };

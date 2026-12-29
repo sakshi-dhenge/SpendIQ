@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import type { planCopy as Copy } from '../plan.ts';
 
 export const planCopy: (typeof Copy)['en-IN'] = {
-  fits: 'ହଁ, ହୋଇଯିବ।',
+  fits: (left, w, month) => `ହଁ, ଏହା ପରେ ${month ? `${month} ମାସରେ ` : ''}${left ? `${w.for} ${rupees(left)} ବାକି ରହିବ` : `${w.budget} ପୂରା ସରିଯିବ`}।`,
   room: (n) => (n === 1 ? 'ହଁ, ଗୋଟିଏ ବଦଳ କଲେ।' : `ହଁ, ${n}ଟି ବଦଳ କଲେ।`),
   roomFrom: (n, w) => `ହଁ, ଯଦି ${w.budgetOf}ରୁ ${rupees(n)} ଘୁଞ୍ଚାଯାଏ।`,
   tight: 'ହଁ, କିନ୍ତୁ ମାସ ଶେଷ ଯାଏଁ ଟିକେ ଟାଣ ପଡ଼ିବ।',
@@ -48,12 +48,10 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   after: { why: 'ଆପଣ ଏହା ଯୋଜନା କରିଥିଲେ', title: (item) => `${item ? `${item}-ରେ` : 'ଏଥିରେ'} କେତେ ଖର୍ଚ୍ଚ ହେଲା?`, body: (n) => `${rupees(n)} ଅଲଗା ରଖିଥିଲି।`, same: (n) => rupees(n), less: 'ଅନ୍ୟ ଅଙ୍କ', no: 'ହେଲା ନାହିଁ', save: 'ଏତିକି', back: 'ପଛକୁ' },
   kept: {
     today: 'ଆଜି', lastNight: 'ଗତକାଲି ରାତି', yesterday: 'ଗତକାଲି', title: (n) => `${n} ଖର୍ଚ୍ଚ କଲେ ନାହିଁ।`,
-    goal: (name, date, days) => `${name} ଏବେ ${date}-ରେ, ${days} ଦିନ ଆଗରୁ।`,
     budget: (w, lastDay) => `ଟଙ୍କା ଏବେ ବି ଆପଣଙ୍କ ${w?.budgetOf ?? 'ବଜେଟ'}ରେ ହିଁ ଅଛି${lastDay ? '' : ' ଆଗାମୀ ଦିନଗୁଡ଼ିକ ପାଇଁ'}।`,
-    sent: (n, name) => `${rupees(n)} ଗଲା ${name}-କୁ।`,
+    sent: (n, name) => `${name} ପାଇଁ ${rupees(n)} ଭର୍ଚୁଆଲ୍ ୱାଲେଟରେ ଅଛି।`,
     rest: (n) => `${n} ଏବେ ବି ଆପଣଙ୍କ ବଜେଟରେ ଅଛି।`,
   },
-  saved: (n, goal) => `${rupees(n)} ଗଲା ${goal}-କୁ`,
   moved: (n, from, to) => `${from.budgetOf}ରୁ ${rupees(n)} ${to.budgetOf}କୁ ଘୁଞ୍ଚାଗଲା।`,
   movedText: (to, w, from, v) => `ଏବେ ${w.for} ${rupees(to)} ଅଛି, ଆଉ ${v.for} ${rupees(from)}।`,
   cantMove: (n, w) => `${w.budgetOf}ରେ ଦେବା ପାଇଁ ମାତ୍ର ${rupees(n)} ଅଛି।`,
@@ -91,7 +89,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     after: 'ଏ ମାସରେ କିଣାକିଣି ବାଦ୍ ଦେବାରୁ ଖର୍ଚ୍ଚ ହେଲା ନାହିଁ',
     none: 'ଏହି ମାସରେ ଏଯାଏଁ କିଛି ବାଦ୍ ଦିଆଯାଇନାହିଁ।',
     text: (count, top, n) => (count === 1 ? `ତାହା ଥିଲା ${top}, ${n}।` : `${count}ଟି ଜିନିଷ। ସବୁଠୁ ବଡ଼ ଥିଲା ${top}, ${n}।`),
-    goal: (name, saved, target) => `${name} ପାଇଁ ${rupees(target)}-ରୁ ${rupees(saved)} ଜମା, କେବଳ ହିସାବରେ।`,
+    goal: (name, saved, target) => `${name} ପାଇଁ ${rupees(target)}-ରୁ ${rupees(saved)} ଜମା।`,
   },
   biggest: {
     after: (w, when) => `${when} ${w ? `${w.on} ` : ''}ସବୁଠୁ ବଡ଼ ପେମେଣ୍ଟ୍`,

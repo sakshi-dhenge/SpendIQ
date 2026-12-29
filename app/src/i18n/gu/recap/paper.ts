@@ -11,7 +11,7 @@ const guSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'આખો
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (m) => m,
-  sections: { danger: 'તમારો ડેન્જર ઝોન', loyal: 'સૌથી વધુ મુલાકાતો', leak: 'નજર બહારનો ખર્ચ', veto: 'ના કહેવાની ટ્રોફી', goal: 'ગોલની ઝડપ', badge: 'મહિનાનો બેજ' },
+  sections: { danger: 'સૌથી વધુ ખર્ચ ક્યારે થયો', loyal: 'જ્યાં તમે વારંવાર ગયા', leak: 'નાના પેમેન્ટ, બધા મળીને', veto: 'તમે જે છોડ્યું', goal: 'તમારો ગોલ', badge: 'મહિનાનો બેજ' },
   edition: (soFar) => (soFar ? 'અત્યાર સુધી' : 'આખો મહિનો'),
   from: (d) => `1 થી ${longDate(d, GU)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, GU)}, ${longDate(d, GU)} ${d.getFullYear()}`,
@@ -42,7 +42,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
 
   packed: (goal, n, _isTrip) => `${goal}, ${n}% તૈયાર`,
   of: (p) => `${rupees(p.target)} માંથી ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} પ્લાનમાંથી, ${whole(`${rupees(p.fromSkips)} ના કહેવાથી.`)}` : p.fromSkips ? 'બધા પૈસા ના કહેવાથી.' : 'બધા પૈસા પ્લાનમાંથી.'),
+  sources: (p) => (p.added && p.fromSkips ? `${rupees(p.added)} તમે ઉમેર્યા, ${whole(`${rupees(p.fromSkips)} ના કહેવાથી.`)}` : p.fromSkips ? 'બધા પૈસા ના કહેવાથી.' : 'બધા પૈસા તમે ઉમેર્યા.'),
   began: (n, x) => `${x.month} ની શરૂઆતમાં ${n}%`,
 
   winner: (x) => `${x.month} નું ઇનામ`,
