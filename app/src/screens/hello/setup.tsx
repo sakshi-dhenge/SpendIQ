@@ -3,21 +3,21 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LANGUAGES } from '../core/langs.ts';
-import type { Lang } from '../core/types.ts';
-import { OnSky } from '../features/OnSky.tsx';
-import { lookAround } from '../features/person';
-import { languageCopy } from '../i18n/language.ts';
-import { youCopy } from '../i18n/you.ts';
-import { chooseLanguage, phoneLanguage, useChoosing } from '../state/language.ts';
-import { useStore } from '../state/store.ts';
-import { Fade } from '../ui/Fade.tsx';
-import { Button, T, Tap, useReducedMotion, Whisper, Wide } from '../ui/kit.tsx';
-import { lazyScreen } from '../ui/lazyScreen.web.tsx';
-import { Segments } from '../ui/Segments.tsx';
-import { air, c, EDGE, TEXT } from '../ui/tokens.ts';
+import { LANGUAGES } from '../../core/langs.ts';
+import type { Lang } from '../../core/types.ts';
+import { OnSky } from '../../features/OnSky.tsx';
+import { lookAround } from '../../features/person';
+import { languageCopy } from '../../i18n/language.ts';
+import { youCopy } from '../../i18n/you.ts';
+import { chooseLanguage, phoneLanguage, useChoosing } from '../../state/language.ts';
+import { useStore } from '../../state/store.ts';
+import { Fade } from '../../ui/Fade.tsx';
+import { Button, T, Tap, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
+import { lazyScreen } from '../../ui/lazyScreen.web.tsx';
+import { Segments } from '../../ui/Segments.tsx';
+import { air, c, EDGE, TEXT } from '../../ui/tokens.ts';
 
-const LazySetup = lazyScreen(() => import('./later.ts').then((m) => ({ default: m.Setup })), false);
+const LazySetup = lazyScreen(() => import('../later.ts').then((m) => ({ default: m.Setup })), false);
 
 const few = (own: Lang): Lang[] => [own, ...(['en-IN', 'hi-IN', 'mr-IN'] as const).filter((x) => x !== own)].slice(0, 3);
 
