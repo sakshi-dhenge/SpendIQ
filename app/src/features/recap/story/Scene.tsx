@@ -75,7 +75,7 @@ const Shade = ({ id, colour, width, height, end, deep = 0.5 }: { id: string; col
       <Defs>
         <LinearGradient id={id} x1="0" y1={end === 'top' ? '0' : '1'} x2="0" y2={end === 'top' ? '1' : '0'}>
           <Stop offset="0" stopColor={colour} stopOpacity="0.92" />
-          <Stop offset={deep} stopColor={colour} stopOpacity="0.62" />
+          <Stop offset={deep} stopColor={colour} stopOpacity="0.7" />
           <Stop offset="1" stopColor={colour} stopOpacity="0" />
         </LinearGradient>
       </Defs>
