@@ -6,7 +6,7 @@ const { BASE, CHROME, OUT } = process.env;
 if (new URL(BASE).hostname !== 'localhost') throw Error('Use a local build with no coach server');
 const browser = await chromium.launch({ executablePath: CHROME });
 
-const gallery = ['home', 'shop', 'save', 'half', 'plan', 'story', 'calendar', 'dark'];
+const gallery = ['home', 'shop', 'save', 'goal', 'plan', 'story', 'calendar', 'dark'];
 const site = ['shop', 'upi', 'ask', 'goal', 'story', 'calendar'];
 const originals = new Map();
 
@@ -115,14 +115,13 @@ try {
   await Promise.all([
     screen('home', '/', 'Free to save'),
     screen('dark', '/', 'Free to save'),
-    screen('goal', '/goal', '₹9,250 saved so far'),
+    screen('goal', '/goal', 'There by 26 February'),
     screen('calendar', '/calendar', 'Where it went'),
   ]);
   const ask = (name, question, expected) => screen(name, '/ask?q=' + encodeURIComponent(question), expected);
   await Promise.all([
     screen('story', '/recap?look=story&page=5', '6 orders'),
     ask('save', 'How can I save more?', 'One fewer food order'),
-    ask('half', 'What if I order half as much?', 'Do this in January'),
     ask('plan', '31 ko dosto ke saath dinner, 1200', 'Make these changes'),
   ]);
   await Promise.all([

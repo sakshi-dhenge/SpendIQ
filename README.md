@@ -6,13 +6,13 @@ SpendIQ is an app for Android and iPhone that shows what a purchase does to your
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
-**[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install. The film comes before 30 December.
+**[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install.
 
 1. Open the Swiggy demo. As on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says ₹840 is left. Order and pay in the sample month, or tap “Skip it”. Nothing is ordered.
 2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
 3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 
-![Eight screens of SpendIQ: Home, the food budget alert over the Swiggy demo, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
+![Eight screens of SpendIQ: Home, the food budget alert over the Swiggy demo, Chanakya answering how to save more, two goals with the day the first one is reached and what brings it closer, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. The web demo and the Android app talk to Sarvam's models through our server. All visitors share one small daily limit, and once it is used up the phone answers by itself. [The whole list is below](#where-it-stands).
 
@@ -56,7 +56,7 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 What is true today:
 
 - **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
-- **Eleven languages, and no translation while the app runs.** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia each have every sentence in [`app/src/i18n/`](app/src/i18n). The last eight were written with AI's help on 29 December 2026. No native speaker has read them yet. [DATA.md](docs/DATA.md#6-a-language) says how one is added.
+- **Eleven languages, and no translation while the app runs.** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia are written out in [`app/src/i18n/`](app/src/i18n). The last eight were written with AI's help on 29 December 2026, and the few sentences added later that day still show in English there. No native speaker has read them yet. [DATA.md](docs/DATA.md#6-a-language) says how one is added.
 - **Chanakya searches the web with Sarvam too.** Only the words of the search go, to the `web_search` tool of a Sarvam Managed Agent. He reads up to four pages, official ones first, and shows them under his answer. Our server then deletes the search at Sarvam.
 - **What isn't Sarvam:** shop prices, which are samples today, and two public figures that our server reads for free: a mutual fund's price ([mfapi.in](https://www.mfapi.in), from AMFI) and a currency in rupees ([frankfurter.dev](https://frankfurter.dev), from the European Central Bank).
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
