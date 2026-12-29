@@ -195,6 +195,26 @@
           setTimeout(function () { boot.remove(); }, 220);
         }
         seen.observe(root, { childList: true, subtree: true, characterData: true });
+        if ('serviceWorker' in navigator) {
+          if (/[?&]nosw=1\b/.test(location.search)) {
+            navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+            if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf('spendiq-sw-') === 0; }).forEach(function (k) { caches.delete(k); }); });
+          } else {
+            addEventListener('load', function () {
+              setTimeout(function () {
+                navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+                  var warm = function () {
+                    if (!reg.active || !performance.getEntriesByType) return;
+                    var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+                    if (urls.length) reg.active.postMessage({ type: 'warm', urls: urls });
+                  };
+                  warm();
+                  setTimeout(warm, 3000);
+                }).catch(function () {});
+              }, 1500);
+            });
+          }
+        }
       })();
     </script>
   </body>
