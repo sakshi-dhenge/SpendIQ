@@ -68,7 +68,7 @@ import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { comesOnce } from './extra.ts';
-import { asksPayday, buysWithIt } from './owes.ts';
+import { asksPayday, buysWithIt, withoutPayRead } from './owes.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
@@ -1043,7 +1043,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
-  const nothingIn = supposesNoPay(heard) || goesOnFrom(talk, heard);
+  // What stops first and what stays paid are worked out for themselves.
+  const nothingIn = supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard));
   const hints = nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))));
   if (hints.length) {
     r.steps.push(await r.phone(hints));

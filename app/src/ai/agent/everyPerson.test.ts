@@ -109,3 +109,8 @@ test('money that comes every month from home counts as what comes in, and plain 
   assert.match(await asks(l, 'How healthy are my finances?'), /nothing is missing today|mostly healthy/);
   assert.match(await asks(monthOf('emis'), 'Tell me something about my spending that I don\'t know'), /2 charges lately/);
 });
+test('with no pay, what stops first and what stays paid are two different answers', async () => {
+  const lost = 'If I lose my job in January, how long will my money last?';
+  assert.match(await asks(seeded(), `${lost}|What should I stop first?`), /1\. the subscriptions: .*₹1,748 a month.*2\. investing.*₹3,000 a month/s);
+  assert.match(await asks(seeded(), `${lost}|And what must I keep paying no matter what?`), /1\. food and home.*the EMI: Bajaj Finance, ₹2,400 a month.*₹6,320 by 5 Jan.*insurance.*₹850 a month/s);
+});

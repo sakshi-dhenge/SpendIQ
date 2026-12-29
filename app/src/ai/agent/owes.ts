@@ -1,7 +1,9 @@
+import { repeatIs } from '../../brain/nextMonth.ts';
 import { rupees } from '../../core/format.ts';
 import { goalState, monthLeaves } from '../../core/goal.ts';
 import { hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
+import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { ToolCtx } from './context.ts';
 import { changesOf, day, joined, listed, loansOf, nextPay, orderText, payee } from './facts.ts';
 import { treatOf } from './extra.ts';
@@ -60,6 +62,34 @@ export function paydayText(ctx: ToolCtx): Told | undefined {
       `3. The rest is for the month${due > 0 && pay.amount > due + saves ? `: ${rupees(pay.amount - due - saves)} of that pay` : ''}.`,
     ]),
     facts: [{ amount: Math.round(pay.amount), is: 'pay' }, ...(order?.facts ?? []), ...(due ? [{ amount: due, is: 'suggested', of: 'payday' } as Fact] : []), ...(due > 0 && pay.amount > due + saves ? (['stays', 'free'] as const).map((is): Fact => ({ amount: Math.round(pay.amount - due - saves), is, of: 'payday' })) : []), ...(saves ? [{ amount: saves, is: 'monthly', of: 'goal' } as Fact] : []), ...(behind ? [{ amount: behind, is: 'short' } as Fact] : [])],
+  };
+}
+
+const STOPS = /\bwhat (?:should|can|do|could|would) i (?:stop|cut|drop|cancel|pause)\b|\bpehle kya (?:band|rok\w*|kam)\b|\bkya band kar\w*|पहले क्या (?:बंद|रोक|कम)|आधी काय (?:बंद|थांबव|कमी)/i;
+const KEEPS = /\bwhat (?:must|do|should|will) i (?:\w+ )?(?:keep paying|have to pay|need to pay|still pay)\b|\bkeep paying\b|\bno matter what\b|\bkya (?:dena|bharna) (?:hi )?(?:padega|zaroori)\b|क्या (?:देना|भरना) (?:ही )?(?:पड़ेगा|ज़रूरी|जरूरी)|काय (?:भरावंच|द्यावंच|भरायलाच) /i;
+/** With no pay, or a month that is short: what goes first, and what may not go. */
+export const withoutPayRead = (heard: string) => (KEEPS.test(heard) ? 'keep' as const : STOPS.test(heard) ? 'stop' as const : undefined);
+export function withoutPayText(ctx: ToolCtx, is: 'keep' | 'stop'): Told | undefined {
+  const { l, now } = ctx;
+  const out = running(l.spends, now, l.choices);
+  const of = (kind: string) => out.filter((u) => repeatIs(u, l) === kind);
+  const [plans, invests, loans, covers, rents, home] = ['plan', 'invest', 'loan', 'insurance', 'rent', 'bills'].map(of);
+  const total = (us: typeof out) => Math.round(monthlyTotal(us));
+  const row = (us: typeof out, what: string) => us.length > 0 && `${what}: ${listed(us.map((u) => payee(u, ctx)))}, ${rupees(total(us))} a month`;
+  const bill = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  const keeps = [row(rents, 'rent'), row(home, 'the bills of the home'), row(loans, loans.length > 1 ? 'the EMIs' : 'the EMI'), bill && `the card bill of ${rupees(bill.left)} by ${day(new Date(`${bill.due}T00:00:00`))}${bill.least ? `, and at the very least its minimum of ${rupees(bill.least)}` : ''}`, row(covers, 'insurance, because the cover ends when it lapses')].filter((x) => !!x);
+  const stops = [row(plans, 'the subscriptions'), row(invests, 'investing, which may pause, and what is in it stays theirs'), top && `the largest habit of their own. ${top.text}`].filter((x) => !!x);
+  if (!(is === 'keep' ? keeps : stops).length) return undefined;
+  return {
+    text: is === 'keep' ? joined([
+      'They ask what has to be paid without fail. Say it as short rows in this order, food first:', `1. food and home`, ...keeps.map((x, i) => `${i + 2}. ${x}`),
+      'Then in one sentence: if one of them can\'t be kept, call before its day and ask for more time. No new loan for it.',
+    ]) : joined([
+      'They ask what to stop first. Say it as short rows in this order, and begin with the first:', ...stops.map((x, i) => `${i + 1}. ${x}`),
+      `What stays paid: ${['food', rents.length && 'rent', loans.length && (loans.length > 1 ? 'the EMIs' : 'the EMI'), bill && 'the card bill', covers.length && 'insurance'].filter(Boolean).join(', ')}.`,
+    ]),
+    facts: [plans, invests, loans, covers, rents, home].flatMap((us) => (us.length ? (['monthly', 'bill'] as const).map((of): Fact => ({ amount: total(us), is: of, of: repeatIs(us[0], l) })) : [])),
   };
 }
 

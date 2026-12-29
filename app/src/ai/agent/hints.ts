@@ -29,11 +29,11 @@ import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
 import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, SMART_NOW, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, goneEveryMonth, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
-import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, onceForThing, paydayText } from './owes.ts';
+import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, onceForThing, paydayText, withoutPayRead, withoutPayText } from './owes.ts';
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, startText, WHERE_START, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
 import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
-import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL } from './facts.ts';
+import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL, withoutPay } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
 import { factIn, factRead, reads, skippedAnswer } from './plainFacts.ts';
 import type { Talk, ToolCtx } from './context.ts';
@@ -392,6 +392,9 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   // Somebody who feels bad about money needs one figure and one step, and not the month to come.
   const about = guessCategory(heard, l.categories);
   if (FEELS.test(heard) && !priced) return [noted(about ? readBudget(about) : readStatus('free'), () => `They feel bad about money. Begin with one kind sentence that takes the feeling seriously: one month doesn't decide anything, and looking at it is the hard part. Then one figure that helps${about ? ', what is still left of that budget' : ''}, then one small step for today. No other amounts, no plan and no lecture.`)];
+  const what = priced ? undefined : withoutPayRead(heard);
+  const lean = what === 'keep' || talk?.noPay || withoutPay(heard) ? what : undefined;
+  if (lean) return [worked(readStatus('bills'), (ctx) => withoutPayText(ctx, lean))];
   if (ABOVE_ZERO.test(heard) && !priced) return [worked(readStatus('bank'), aboveZeroText)];
   if (goneEveryMonth(heard) && !priced) return [worked(readStatus('ways'), cantSaveText)];
   if (asksTillPay(heard) && !priced) return [worked(readStatus('free'), tillPayPlan)];
