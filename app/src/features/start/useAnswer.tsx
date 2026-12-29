@@ -4,7 +4,6 @@ import { readReply, settle, type Heard } from '../../core/aboutAnswer.ts';
 import type { Lang } from '../../core/types.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { talkCopy } from '../../i18n/talk.ts';
-import { coach } from '../../services/coach.ts';
 import { waitsForYes } from '../../state/ai.ts';
 import type { PickedFile } from '../../services/types.ts';
 import { Pair, typed, Wide } from '../../ui/kit.tsx';
@@ -12,11 +11,12 @@ import { NightButton } from '../../ui/night.tsx';
 import { c, PAD, radius, RING, tall } from '../../ui/tokens.ts';
 import { useListen } from '../../voice/useListen.ts';
 import { Big, Small, type CoachView } from '../Coach.tsx';
+import { hasLiveCoach, loadStartCoach } from './startCoach';
 
 type State = { s: 'rest' } | { s: 'talk' } | { s: 'type'; note?: string } | { s: 'think'; words?: string };
 
 /** The sample voice is only for the sample month. Here it would put made-up facts into a real person's record. */
-export const canTalk = () => coach.mode === 'live' && !waitsForYes();
+export const canTalk = () => hasLiveCoach() && !waitsForYes();
 
 /** One answer, spoken or typed, read into facts. `onHeard` gets them, and may find that nothing was understood. */
 export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Heard) => void, today = () => new Date()) {
@@ -32,14 +32,14 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const say = async (said: string | PickedFile) => {
     const mine = ++turn.current;
     if (typeof said !== 'string') setState({ s: 'think' });
-    const words = typeof said === 'string' ? said.trim() : await coach.hear(said, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
+    const words = typeof said === 'string' ? said.trim() : await loadStartCoach().then((c) => c.hear(said, lang)).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
     if (mine !== turn.current) return;
     if (!words) return type(words === undefined ? talkCopy[lang].noLine : t.missed);
     const offline = readReply(asked, words, today());
     // Words our own reader understood in full need no model.
     if (!offline.complete) {
       setState({ s: 'think', words });
-      const answer = await coach.answer(words, lang, asked).catch(() => undefined);
+      const answer = await loadStartCoach().then((c) => c.answer(words, lang, asked)).catch(() => undefined);
       if (mine !== turn.current) return;
       setState({ s: 'rest' });
       return heard.current(answer ? settle(asked, answer, today()) : offline);

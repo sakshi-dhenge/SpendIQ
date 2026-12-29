@@ -27,3 +27,8 @@ export { default as Calendar } from './tabs/calendar.page.tsx';
 export { default as Goal } from './tabs/goal.page.tsx';
 export { default as More } from './tabs/more.page.tsx';
 export { Moment as MomentCard } from '../moment/Moment.tsx';
+export { nudgeForNow } from '../nudges/plan.ts';
+export { namesToSort } from '../ai/outbound.ts';
+export { coach } from '../services/coach.ts';
+export { startJobs } from '../features/jobCheck.ts';
+export { ReadError } from '../moment/ReadError.tsx';

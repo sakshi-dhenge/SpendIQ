@@ -10,7 +10,7 @@ import { seedVisits } from '../core/seed.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { useAbout } from './about.ts';
 import { useCards } from './cards.ts';
-import { reactToFound, todayFound } from './found.ts';
+import { reactToFound, todayFound } from './foundStore.ts';
 import { useJobs } from './jobs.ts';
 import { useRepeatChoices } from './repeats.ts';
 import { useTells } from './tells.ts';

@@ -2,13 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { namesToSort } from '../ai/outbound.ts';
 import { chosenAlone, isOnePayee, lesson, payeeKey, withLearned, type Learned } from '../core/learned.ts';
 import { isFinance, keptApart, type Kind } from '../core/merchants.ts';
 import { countsAsSpent, inMonth } from '../core/money.ts';
 import { monthlyLoans } from '../core/repeats.ts';
-import { coach } from '../services/coach.ts';
 import { useAI } from './ai.ts';
+import { loadPlaceSorter } from './placesSort';
 import { now, onImportSettle, onRecategorise, sampleRestarted, useStore } from './store.ts';
 
 type Data = {
@@ -48,7 +47,7 @@ function settle() {
   if (rows !== spends) useStore.setState({ spends: rows });
 }
 
-function unasked() {
+function unasked(namesToSort: (spends: ReturnType<typeof useStore.getState>['spends'], at: Date, asked: Set<string>, fromSms: boolean) => string[]) {
   const { spends, readMessages, demo } = useStore.getState();
   // The sample month's shops are made up, so they are sorted without asking.
   return demo || useAI.getState().on ? namesToSort(spends, now(), new Set(usePlaces.getState().asked), readMessages || demo) : [];
@@ -62,10 +61,14 @@ export const usePlaces = create<State>()(
       busy: false,
       sort: async () => {
         if (get().busy || failed || !useStore.getState().ready) return 0;
+        const { demo } = useStore.getState();
+        if (!demo && !useAI.getState().on) return 0;
         const mine = month;
+        const { namesToSort, coach } = await loadPlaceSorter();
+        if (mine !== month || get().busy || failed || !useStore.getState().ready) return 0;
         let placed = 0;
         // Payments that arrive while AI is thinking are asked about next.
-        for (let names = unasked(); names.length; names = unasked()) {
+        for (let names = unasked(namesToSort); names.length; names = unasked(namesToSort)) {
           const sent = names.slice(0, AT_ONCE);
           set({ busy: true });
           const answer = await coach.places(sent).catch(() => undefined);

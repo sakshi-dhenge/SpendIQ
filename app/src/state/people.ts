@@ -17,7 +17,7 @@ import { useAI } from './ai.ts';
 import { useCards } from './cards.ts';
 import { useChats } from './chats.ts';
 import { useDid } from './did.ts';
-import { useFound } from './found.ts';
+import { useFound } from './foundStore.ts';
 import { useJobs } from './jobs.ts';
 import { settleOwed } from './owed.ts';
 import { usePlaces } from './places.ts';

@@ -8,10 +8,10 @@ import { didCopy } from '../i18n/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
-import { Chip } from '../ui/kit.tsx';
+import { ChoicePair, type Choice } from '../ui/ChoicePair.tsx';
 
+export { ChoicePair, type Choice };
 type UpiApp = (typeof UPI_APPS)[number];
-export type Choice = { label: string; onPress: () => void };
 
 /** The UPI app this person opened last, when the phone can tell. */
 async function usualUpiApp(): Promise<UpiApp | undefined> {
@@ -53,13 +53,4 @@ export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: s
       app ? { label: t.openApp(app.name), onPress: () => void goTo(() => openApp(app.pkg)) } : { label: t.cancelled, onPress: () => gone() },
     ],
   };
-}
-
-/** The answers under a thing to decide, the same on every page: the likely one is given last and stands first, on the left. `lead` fills it in, and without that they weigh the same. */
-export function ChoicePair({ choices, lead }: { choices: Choice[]; lead?: boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {[...choices].reverse().map((x, i) => <Chip key={x.label} {...x} on={lead && !i} />)}
-    </View>
-  );
 }

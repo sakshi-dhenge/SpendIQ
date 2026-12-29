@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentProps } from 'react';
 import { retryChunk } from '../core/retry.ts';
 import type { ReadError as ReadErrorType } from './ReadError.tsx';
 
-const LazyReadError = lazy(() => retryChunk(() => import('./ReadError.tsx').then((m) => ({ default: m.ReadError }))));
+const LazyReadError = lazy(() => retryChunk(() => import('../screens/later.ts').then((m) => ({ default: m.ReadError }))));
 
 /** Loaded only if local storage fails to hydrate. */
 export function ReadError(props: ComponentProps<typeof ReadErrorType>) {
