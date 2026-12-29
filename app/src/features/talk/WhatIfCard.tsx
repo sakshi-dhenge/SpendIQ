@@ -19,7 +19,7 @@ import { colourFor } from './figure.ts';
 const TALL = 104;
 const LIFT = 16;
 /** A payment is never thinner than a finger can find, nor wider than a bar should be. */
-const PITCH = { least: 5, most: 18 };
+const PITCH = { least: 5, most: 28 };
 /** So few of them have room for what each one cost. */
 const FEW = { count: 4, pitch: 64, bar: 20, words: 20 };
 /** Between the ones kept and the rest, and the least the word under the first group needs. */
@@ -44,7 +44,7 @@ function Mark({ bar, wide, colour, still, few, label, onPress }: { bar: Bar; wid
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, bottom: 0, width: wide, height: TALL + LIFT + (few ? FEW.words : 0) }, place]}>
       <Tap accessibilityRole="switch" accessibilityState={{ checked: bar.out }} accessibilityLabel={label} onPress={onPress} style={{ flex: 1, justifyContent: 'flex-end', alignItems: few ? 'flex-start' : 'center' }}>
-        <Animated.View style={[{ width: few ? FEW.bar : Math.max(2, wide - Math.min(4, wide * 0.3)), height: bar.high, borderRadius: radius.mark / 2 }, fill]} />
+        <Animated.View style={[{ width: few ? FEW.bar : Math.max(2, wide - Math.min(8, wide * 0.3)), height: bar.high, borderRadius: radius.mark / 2 }, fill]} />
         {few ? <T size="tiny" color={c.sub} numberOfLines={1} style={{ height: FEW.words, paddingTop: 4 }}>{rupees(bar.amount)}</T> : null}
       </Tap>
     </Animated.View>
@@ -180,7 +180,7 @@ export function WhatIfCard({ whatIf: { is: w, label, about }, ledger, still, lan
         : limit && budget ? (
           <View style={{ gap: 8 }}>
             <Button label={say.do(monthName(new Date(`${w.next}-01T00:00:00`), lang))} onPress={() => void doIt(budget.id, [{ do: 'budgets', month: w.next, limits: { [budget.id]: limit }, was: { [budget.id]: budget.limit } }])} />
-            <T size="small" color={c.onSky} style={{ textAlign: 'center' }}>{say.sets(categoryWords(lang, budget), limit)}</T>
+            <T size="small" color={c.onSky} style={{ textAlign: 'center' }}>{say.sets(categoryWords(lang, budget), limit, w.budget!.usual)}</T>
           </View>
         ) : null}
     </Wide>

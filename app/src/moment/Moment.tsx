@@ -70,7 +70,7 @@ const Note = ({ children }: { children: string }) => <T size="small" color={nigh
 export type MomentStart = 'buy' | 'type';
 
 /** `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ. */
-export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
+export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; onLeaveApp?: () => void; /** They walked away without buying. */ onNotToday?: () => void; quiet?: boolean; start?: MomentStart }) {
   const { categories, spends, skips, goal, profile, forgotten, demo, told, skip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
@@ -307,7 +307,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, quiet = false, start, 
           </View>
         ) : null}
         {pair(
-          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); exitCard(true); }} />,
+          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); onNotToday?.(); exitCard(true); }} />,
           <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={() => { own.answered(); (canTalk ? talk : type)(); }} />,
         )}
       </>

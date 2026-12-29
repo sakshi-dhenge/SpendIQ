@@ -106,4 +106,5 @@ useStore.subscribe((a, b) => {
   if (a.demo !== b.demo) settle();
   else if (sampleRestarted(a, b)) settle(true);
   else if (a.demoClock !== b.demoClock || a.ready !== b.ready) settle();
+  else if (a.profile.lang !== b.profile.lang && useNotes.getState().sample) useNotes.setState((s) => ({ notes: s.notes.map((n) => (n.id === 'sample' ? { ...n, words: noteCopy[a.profile.lang].sample } : n)) }));
 });

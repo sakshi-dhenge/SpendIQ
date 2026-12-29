@@ -101,6 +101,7 @@ export const fits = (w: Pick<Watch, 'limit' | 'from' | 'told'>, price: number, b
 const usable = <T extends Price>(prices: T[], now: Date, demo: boolean) => prices.filter((p) => new Date(p.at) <= now && (demo || !p.sample));
 export const pricesOf = (w: Watch, now: Date, demo: boolean) => usable(w.seen, now, demo);
 
+const NIGHT = { from: 22, till: 6 };
 /** Older than this, a price is no reason to interrupt anyone. */
 const FRESH_MS = 24 * 3_600_000;
 
@@ -151,6 +152,8 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
     });
   }
 
+  // Late at night is when things are bought on a whim, so an offer to buy waits for the morning.
+  const late = now.getHours() >= NIGHT.from || now.getHours() < NIGHT.till;
   for (const w of jobs.watches) {
     const seen = pricesOf(w, now, l.demo);
     const price = seen.at(-1);
@@ -158,7 +161,7 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
     const left = spareFor(w.item, price?.price ?? 0, l, now);
     const fresh = !!price && now.getTime() - new Date(price.at).getTime() <= FRESH_MS;
     // On the day they put it off to, we keep our word with the last price we have, and say that is what it is.
-    if (!price || (!asking && !((fresh || w.from === dayKey(now)) && fits(w, price.price, left, now)))) continue;
+    if (!price || (!asking && late) || (!asking && !((fresh || w.from === dayKey(now)) && fits(w, price.price, left, now)))) continue;
     const name = productName(w.item.query, lang);
     const many = /s$/.test(w.item.query);
     const [cost, first] = [rupees(price.price / 100), seen[0].price];

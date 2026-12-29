@@ -13,6 +13,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { Moment } from '../moment/Moment.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
+import { justDid } from '../state/justDid.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -46,6 +47,7 @@ export default function Shop() {
   const [sheet, setSheet] = useState<'cart' | 'paid'>();
   const [bank, setBank] = useState<number>();
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
+  const { left } = categoryState(food, spends, t);
   const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t), profile.lang), [food, spends, t.getTime(), profile.lang]);
   const items = MENU.filter((m) => cart.includes(m.id));
   const total = items.reduce((n, m) => n + m.price, 0);
@@ -98,6 +100,7 @@ export default function Shop() {
           <View style={{ flex: 1 }}>
             <T w="s" size="h1" color={khaana.red}>Khaana</T>
             <T size="small" color={khaana.sub}>{say.note}</T>
+            {seen ? null : <T size="small" w="m" color={khaana.ink}>{say.tap(pill.left)}</T>}
           </View>
           <Tap accessibilityLabel={say.leave} onPress={leave} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: khaana.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
         </View>
@@ -204,7 +207,7 @@ export default function Shop() {
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
-          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" shop={{ kind: 'food_app' }} onClose={() => setOpen(false)} onLeaveApp={leave} /></View>
+          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" shop={{ kind: 'food_app' }} onClose={() => setOpen(false)} onLeaveApp={leave} onNotToday={left > 0 ? () => justDid(say.left(rupees(left))) : undefined} /></View>
         </Animated.View>
       ) : null}
     </View>

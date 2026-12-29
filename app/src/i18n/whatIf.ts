@@ -43,7 +43,7 @@ const en = {
     kept: 'Kept', today: 'Today', was: (date: string) => `was ${date}`, sooner: (span: string) => `${span} sooner`, sameDay: 'Same day',
     short: 'A usual month is short by', shortNote: 'What you keep goes here first.', year: 'In a year',
     payment: (n: number, out: boolean) => `${rupees(n)}, ${out ? 'left out' : 'paid'}`,
-    do: (month: string) => `Do this in ${month}`, sets: (w: W, n: number) => `${w.name} gets ${rupees(n)} for the month`,
+    do: (month: string) => `Do this in ${month}`, sets: (w: W, n: number, usual: number) => `${w.name} gets ${rupees(n)}: the usual ${rupees(usual)}, less what you keep`,
     set: (w: W, n: number, date: string) => `${w.name} is ${rupees(n)} from ${date}`,
   },
 };
@@ -76,7 +76,7 @@ const hi: Copy = {
     kept: 'बचेंगे', today: 'आज', was: (date) => `${date} की जगह`, sooner: (span) => `${span} पहले`, sameDay: 'वही दिन',
     short: 'आम महीने में कम पड़ते हैं', shortNote: 'जो बचेगा, पहले यहाँ जाएगा।', year: 'साल भर में',
     payment: (n, out) => `${rupees(n)}, ${out ? 'छोड़ा' : 'दिया'}`,
-    do: (month) => `${month} में यही करें`, sets: (w, n) => `${w.budget} ${rupees(n)} होगा`,
+    do: (month) => `${month} में यही करें`, sets: (w, n, usual) => `${w.budget} ${rupees(n)} होगा: आम तौर पर ${rupees(usual)}, उसमें से बचत घटाकर`,
     set: (w, n, date) => `${date} से ${w.budget} ${rupees(n)}`,
   },
 };
@@ -108,7 +108,7 @@ const mrCopy: Copy = {
     kept: 'वाचतील', today: 'आज', was: (date) => `${date} ऐवजी`, sooner: (span) => `${span} आधी`, sameDay: 'तोच दिवस',
     short: 'नेहमीच्या महिन्यात कमी पडतात', shortNote: 'जे वाचेल ते आधी इथे जाईल.', year: 'वर्षभरात',
     payment: (n, out) => `${rupees(n)}, ${out ? 'वगळलं' : 'दिलं'}`,
-    do: (month) => `${month}मध्ये हेच करा`, sets: (w, n) => `${w.budget} ${rupees(n)} होईल`,
+    do: (month) => `${month}मध्ये हेच करा`, sets: (w, n, usual) => `${w.budget} ${rupees(n)} होईल: नेहमीच्या ${rupees(usual)} मधून बचत वजा करून`,
     set: (w, n, date) => `${date} पासून ${w.budget} ${rupees(n)}`,
   },
 };

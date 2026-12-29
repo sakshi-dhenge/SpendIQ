@@ -9,6 +9,7 @@ import type { AskAnswer, Ledger } from '../../core/ask.ts';
 import type { Category, Lang } from '../../core/types.ts';
 import { accountCopy } from '../../i18n/accounts.ts';
 import { coachCopy } from '../../i18n/coach.ts';
+import { coach } from '../../services/coach.ts';
 import { knowCopy } from '../../i18n/know.ts';
 import { itemText, packText, productName, shoppingCopy } from '../../i18n/shopping.ts';
 import { talkCopy } from '../../i18n/talk.ts';
@@ -200,13 +201,18 @@ function Source({ turn, onPress, onAloud }: { turn: Turn; onPress: () => void; o
     ...(proof.payments.length ? [say.payments(proof.payments.length)] : []), ...(proof.bank ? [say.proof.bank] : []),
     ...sites.slice(0, 2), ...(sites.length > 2 ? [`+${sites.length - 2}`] : []),
   ];
-  if (!parts.length && turn.by === 'phone' && !onAloud) return null;
+  // The public demo has no server. What Sarvam does with the question is one tap away, under every answer.
+  const dry = coach.mode !== 'live' && turn.by === 'phone' && !!turn.heard;
+  if (!parts.length && turn.by === 'phone' && !dry && !onAloud) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, marginVertical: -8 }}>
-      {parts.length || turn.by === 'ai' ? (
+      {parts.length || turn.by === 'ai' || dry ? (
         <Tap accessibilityHint={say.how.open} onPress={onPress} style={{ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name={proof.payments.length || !sites.length ? 'bills' : 'search'} size={16} color={c.sub} />
-          <T size="small" color={c.sub} numberOfLines={2} style={{ flexShrink: 1 }}>{parts.length ? say.proof.from(parts.join(', ')) : say.how.open}</T>
+          <View style={{ flexShrink: 1 }}>
+            {parts.length || !dry ? <T size="small" color={c.sub} numberOfLines={2}>{parts.length ? say.proof.from(parts.join(', ')) : say.how.open}</T> : null}
+            {dry ? <T size="small" w="m">{say.how.sarvam.open}</T> : null}
+          </View>
           <Icon name="next" size={12} color={c.faint} />
         </Tap>
       ) : null}

@@ -55,7 +55,7 @@ const en: Copy = {
   cabs: (f) => ({ title: `${f.count} cab rides, ${rupees(f.all)}`, note: `About ${rupees(f.each)} a ride, and your metro trips are about ${rupees(f.fare)}. Swapping two would keep ${rupees(f.keeps)}.`, action: 'See travel' }),
   big_one: (f) => ({ title: `One payment took ${words('en-IN', f).inline} over`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `Without it, ${rupees(f.without)} would still be left.` : 'Without it, you’d be right on budget.'}`, action: 'See the budget' }),
   month: (f) => ({ title: `${rupees(f.by)} ${f.way} ${words('en-IN', f).on} than usual`, note: `${f.spent ? rupees(f.spent) : 'Nothing'} so far. By this day in the last two months it was about ${rupees(f.usual)}.`, action: 'See the budget' }),
-  free: (f) => ({ title: `${rupees(f.amount)} is free for ${f.goal}`, note: `That’s ${f.all ? 'all it still needs' : f.days === 1 ? 'a day sooner' : `${f.days} days sooner`}, with your card and this month’s renewals and budgets kept aside.`, action: 'See how' }),
+  free: (f) => ({ title: `${rupees(f.amount)} can go to ${f.goal} now`, note: `That’s ${f.all ? 'all it still needs' : f.days === 1 ? 'a day sooner' : `${f.days} days sooner`}, with your card and this month’s renewals and budgets kept aside.`, action: 'See how' }),
   ahead: (f) => ({ title: `${f.goal} is ${f.days} days ahead`, note: `You skipped or added ${rupees(f.extra)} on top of the plan. It’s likely by ${date(f.by, 'en-IN')} now.`, action: 'See the goal' }),
   refund: (f) => ({ title: `${rupees(f.amount)} came back from ${f.place}`, note: f.budget ? `It’s back in your ${words('en-IN', f).budgetOf}.` : 'It no longer counts as spent.', action: 'See the payment' }),
 };

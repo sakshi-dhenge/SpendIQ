@@ -25,8 +25,8 @@ export default function Sees() {
   const say = seesCopy[lang];
   const now = useNow();
   const { on, turnOn, notNow } = useAI();
-  // The sample month always has something to answer with.
-  const can = s.demo || coach.mode === 'live';
+  // Without a server there is nothing to turn on, in the sample month too.
+  const can = coach.mode === 'live';
   const [open, setOpen] = useState<string>();
   const sent = useMemo(() => {
     const names = newNames();
@@ -49,7 +49,7 @@ export default function Sees() {
         <T color={c.onSky}>{say.sub(ai)}</T>
       </OnPage>
       <Panel>
-        <Row first icon="shield" title={say.use(ai).title} note={!can ? say.none : on ? say.use(ai).note : say.off} label={say.use(ai).title} on={on && can} onPress={can ? () => { feedback('tick'); (on ? notNow : turnOn)(); } : undefined} />
+        <Row first icon="shield" title={say.use(ai).title} note={!can ? say.none : on ? say.use(ai).note : say.off} label={say.use(ai).title} on={can ? on : undefined} onPress={can ? () => { feedback('tick'); (on ? notNow : turnOn)(); } : undefined} />
       </Panel>
       {sent ? (
         <Section label={say.goes}>

@@ -214,7 +214,7 @@ const en = {
     },
   },
   shop: {
-    note: 'Pretend food app, delivering to Home',
+    note: 'Pretend food app, delivering to Home', tap: (left: string) => `Tap ${left} at the top before you order`, left: (n: string) => `Left it. ${n} is still there for food.`,
     leave: 'Leave the food app',
     search: 'Biryani, dosa, dessert',
     hungry: (mins: number) => `Hungry? ${mins} minutes away`,
@@ -439,7 +439,7 @@ const hi: ScreenCopy = {
     },
   },
   shop: {
-    note: 'नकली फ़ूड ऐप, डिलीवरी घर पर',
+    note: 'नकली फ़ूड ऐप, डिलीवरी घर पर', tap: (left) => `ऑर्डर से पहले ऊपर “${left}” पर टैप करें`, left: (n) => `छोड़ दिया। खाने के ${n} अभी भी बाकी हैं।`,
     leave: 'फ़ूड ऐप से बाहर जाएँ',
     search: 'बिरयानी, डोसा, मीठा',
     hungry: (n) => `भूख लगी है? बस ${n} मिनट`,
@@ -661,7 +661,7 @@ const mrCopy: ScreenCopy = {
     },
   },
   shop: {
-    note: 'खोटं फूड ॲप, डिलिव्हरी घरी',
+    note: 'खोटं फूड ॲप, डिलिव्हरी घरी', tap: (left) => `ऑर्डर करण्याआधी वर “${left}” वर टॅप करा`, left: (n) => `सोडून दिलं. खाण्यासाठी ${n} अजून बाकी आहेत.`,
     leave: 'फूड ॲपमधून बाहेर पडा',
     search: 'बिर्याणी, डोसा, गोड',
     hungry: (n) => `भूक लागली? फक्त ${n} मिनिटं`,

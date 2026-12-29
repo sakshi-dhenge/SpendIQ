@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { longDate, oneDecimal, rupees } from '../core/format.ts';
+import { spokenOf } from '../ai/agent/run.ts';
 import { proofOf } from '../features/talk/proof.ts';
 import { SpendRow } from '../features/SpendRow.tsx';
 import { talkCopy } from '../i18n/talk.ts';
@@ -53,12 +54,23 @@ export default function How() {
     { icon: 'phone', title: turn.by === 'ai' ? say.how.here : say.how.alone, notes: [...new Set(how?.did.map((x) => x.line))] },
   ];
   const nothing = !paid.length && !proof.sums.length && !proof.pages.length;
+  // With no server the phone did it alone, so what Sarvam does with this very question is told and never claimed.
+  const dry = coach.mode !== 'live' && turn.by === 'phone' && !only && !!turn.heard;
+  const tools = [...new Set(how?.did.map((x) => x.tool))];
+  const quoted = (words: string) => (words ? `“${words}”` : undefined);
+  const sarvam: typeof steps = dry ? [
+    { icon: 'mic', title: say.how.sarvam.heard, notes: [quoted(turn.heard), say.how.sarvam.mixed] },
+    { icon: 'message', title: say.how.sarvam.chose, notes: [tools.length ? say.how.sarvam.tools(tools.join(', ')) : say.how.sarvam.knows] },
+    { icon: 'phone', title: say.how.sarvam.phone, notes: steps.at(-1)!.notes },
+    { icon: 'sound', title: say.how.sarvam.said, notes: [quoted(spokenOf(turn))] },
+  ] : [];
   return (
     <Sheet onClose={leave}>
       <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: tall * 0.8 }}>
-        <T size="h1" w="s" accessibilityRole="header">{say.how.title}</T>
-        <View style={{ gap: 12, paddingTop: 16 }}>
-          {steps.map((x) => (
+        <T size="h1" w="s" accessibilityRole="header">{dry ? say.how.sarvam.open : say.how.title}</T>
+        {dry ? <T color={c.sub} style={{ paddingTop: 8 }}>{say.how.sarvam.note}</T> : null}
+        <View style={{ gap: dry ? 16 : 12, paddingTop: 16 }}>
+          {(dry ? sarvam : steps).map((x) => (
             <View key={x.title} style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ height: 24, justifyContent: 'center' }}><Icon name={x.icon} size={16} color={c.sub} /></View>
               <View style={{ flex: 1 }}><T>{x.title}</T>{x.notes.map((n, i) => (n ? <T key={i} size="small" color={c.sub}>{n}</T> : null))}</View>
