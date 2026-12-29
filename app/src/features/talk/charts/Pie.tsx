@@ -13,21 +13,22 @@ const RING = { size: 136, thick: 24 };
 /** The least a slice takes, so the smallest can be seen and hit, and the gap between two, in turns of the ring. */
 const LEAST = 0.012;
 const GAP = 2 / (Math.PI * (RING.size - RING.thick));
-/** For parts with no colour of their own, the largest first. */
-const greys = () => [c.ink, c.sub, c.faint, c.step, c.track, c.track];
+/** For parts with no colour of their own, the largest first. Beside a colour they start lighter, so that it leads. */
+const greys = (lead: boolean) => [...(lead ? [] : [c.ink]), c.sub, c.faint, c.step, c.step, c.step];
 
 /** One amount cut into a few slices, flat. Their names and shares stand beside them, and the whole amount in the middle until a slice is touched. */
 export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, { is: 'pie' }>; ledger: Ledger; lang: Lang; still: boolean }) {
   const at = useDraw(still);
   const [key, setKey] = useState<string>();
   const all = f.slices.reduce((n, x) => n + x.size, 0);
-  const grey = greys();
+  const own = (x: (typeof f.slices)[number]) => (x.rest || x.colour === c.step || x.colour === c.faint ? undefined : x.colour);
+  const grey = greys(f.slices.some(own));
   let plain = 0;
   let from = 0;
   const taken = f.slices.map((x) => Math.max(LEAST, x.size / Math.max(1, all)));
   const whole = taken.reduce((n, x) => n + x, 0);
   const shares = sharesOf(f.slices.map((x) => x.size));
-  const slices = f.slices.map((x, i) => { const start = from; from += taken[i] / whole; return { ...x, start, end: from, colour: x.colour ?? grey[plain++], share: shares[i] }; });
+  const slices = f.slices.map((x, i) => { const start = from; from += taken[i] / whole; return { ...x, start, end: from, colour: x.rest ? c.track : own(x) ?? grey[plain++], share: shares[i] }; });
   const on = slices.find((x) => x.key === key);
   const pick = (k: string) => { feedback('tick'); setKey(k === key ? undefined : k); };
   return (

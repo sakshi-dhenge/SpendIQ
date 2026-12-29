@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import type { Ledger } from '../../../core/ask.ts';
@@ -30,8 +30,6 @@ const widest = (n: number) => (n < 4 ? 64 : 48);
 /** A lying bar, and the thinner one for what it was before. */
 const THICK = 12;
 const THIN = 8;
-/** Beside each other, bars leave this much for the amount after the shorter one. */
-const BESIDE = 0.74;
 /** More rows than this are folded behind the first few. */
 const FOLD = { over: 8, first: 6 };
 /** As quiet as the bars beside the one that is chosen. */
@@ -47,7 +45,7 @@ export function Bars(all: Of) {
   const cramped = f.bars.length < 8 && f.bars.some((x) => Math.max(...x.short.split(' ').map((s) => wide(s, 'tiny'))) > slot);
   return (
     <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-      {!width ? <View style={{ height: HIGH + LABEL }} /> : f.lie || cramped ? <Lying {...all} /> : <Upright {...all} width={width} />}
+      {!width ? <View style={{ height: HIGH + LABEL }} /> : f.lie || cramped ? <Lying {...all} width={width} /> : <Upright {...all} width={width} />}
     </View>
   );
 }
@@ -55,7 +53,9 @@ export function Bars(all: Of) {
 function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number }) {
   const at = useDraw(still);
   const n = f.bars.length;
-  const [i, setI] = useState(Math.max(0, f.mark));
+  const first = Math.max(0, f.mark);
+  const [i, setI] = useState(first);
+  const view = useRef<ScrollViewInstance>(null);
   const pick = (j: number) => { if (j !== i && j >= 0 && j < n) { feedback('tick'); setI(j); } };
   const paired = f.bars.some((x) => x.before !== undefined);
   const least = paired ? SLOT.roomy : SLOT.least;
@@ -88,7 +88,7 @@ function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number 
               <Tap key={x.key} accessibilityLabel={[x.name, x.right, x.was && `${f.sides?.[1] ?? ''} ${x.was}`, x.size > f.most && wayCopy[lang].cut].filter(Boolean).join(', ')} accessibilityState={{ selected: j === i }} onPress={() => pick(j)} style={{ width: slot, alignItems: 'center', justifyContent: 'flex-end' }}>
                 <Drawn at={at} turn={turnOf(j, n)} out="bottom" style={{ width: broad, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
                   {x.before === undefined ? null : <View style={{ flex: 1, height: x.before ? Math.max(2, high(x.before)) : 0, ...TOP, backgroundColor: c.step }} />}
-                  <Standing x={x} on={j === i} high={high} cut={x.size > f.most} colour={x.colour ?? colour} />
+                  <Standing x={x} on={j === i} high={high} cut={x.size > f.most} colour={x.colour ?? colour} paired={paired} />
                 </Drawn>
               </Tap>
             ))}
@@ -115,7 +115,7 @@ function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number 
       <View style={{ paddingBottom: 12, gap: 8 }}>
         {usual ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dashes width={24} /><T size="small" color={c.sub}>{usual.text}</T></View> : null}
         {paired && f.sides ? <Key items={[{ name: f.sides[1], colour: c.step }, { name: f.sides[0], colour: colour ?? c.ink }]} /> : null}
-        {scrolls ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x: Math.max(0, left + slot * (i + 1) - width), y: 0 }}>{field_}</ScrollView> : field_}
+        {scrolls ? <ScrollView ref={view} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => view.current?.scrollTo({ x: Math.max(0, left + slot * (first + 1) - width), animated: false })}>{field_}</ScrollView> : field_}
       </View>
       {on.pieces?.length ? <Kinds key={on.key} name={on.name} note={note} rows={inOrder(on, f.kinds)} ledger={ledger} lang={lang} />
         : <Picked key={on.key} name={on.name} note={[paired && on.was && f.sides ? `${f.sides[1]}: ${on.was}` : undefined, note].filter(Boolean).join(', ') || undefined} ids={on.ids} ledger={ledger} lang={lang} />}
@@ -131,8 +131,8 @@ const inOrder = (x: Mark, kinds: { key: string }[] = []) => {
 };
 
 /** One bar on its foot: solid, in pieces, or cut short, with a dashed outline for what may still come. */
-function Standing({ x, on, high, cut, colour }: { x: Mark; on: boolean; high: (n: number) => number; cut: boolean; colour?: string }) {
-  const own = { backgroundColor: colour ?? (on ? c.ink : c.step), opacity: !colour || on ? 1 : QUIET, ...eases(['backgroundColor', 'opacity']) };
+function Standing({ x, on, high, cut, colour, paired }: { x: Mark; on: boolean; high: (n: number) => number; cut: boolean; colour?: string; /** Beside a grey one, so it stays darker than that. */ paired: boolean }) {
+  const own = { backgroundColor: colour ?? (on ? c.ink : paired ? c.faint : c.step), opacity: !colour || on ? 1 : paired ? 0.6 : QUIET, ...eases(['backgroundColor', 'opacity']) };
   const tall = x.size ? Math.max(4, high(x.size) - (cut ? 12 : 0)) : 0;
   const pieces = inOrder(x);
   return (
@@ -148,16 +148,19 @@ function Standing({ x, on, high, cut, colour }: { x: Mark; on: boolean; high: (n
   );
 }
 
-function Lying({ chart: f, ledger, lang, still }: Of) {
+function Lying({ chart: f, ledger, lang, still, width }: Of & { width: number }) {
   const at = useDraw(still);
   const [open, setOpen] = useState<string>();
   const [all, setAll] = useState(false);
   const paired = f.bars.some((x) => x.before !== undefined);
   const shown = all || f.bars.length <= FOLD.over ? f.bars : f.bars.slice(0, FOLD.first);
   const icons = f.bars.some((x) => x.icon);
+  // The first row says when the thinner bars were, and the others only what they were. The longest of these has to fit after its bar.
+  const was = (x: Mark, i: number) => (x.was && !i && f.sides ? `${f.sides[1]}: ${x.was}` : x.was);
+  const track = width - 28 - (icons ? 52 : 0);
+  const room = paired ? Math.min(...shown.map((x, i) => (x.before ? Math.min(1, ((track - 8 - wide(was(x, i) ?? '', 'tiny')) * f.most) / (Math.min(x.before, f.most) * track)) : 1))) : 1;
   return (
     <View style={{ paddingBottom: 4 }}>
-      {paired && f.sides ? <View style={{ paddingBottom: 4 }}><Key items={[{ name: f.sides[0], colour: c.ink }, { name: f.sides[1], colour: c.step }]} /></View> : null}
       {f.kinds && f.bars.some((x) => x.pieces) ? <View style={{ paddingBottom: 4 }}><Key items={f.kinds} /></View> : null}
       {shown.map((x, i) => {
         // One payment has nothing to unfold, so it opens itself.
@@ -173,7 +176,7 @@ function Lying({ chart: f, ledger, lang, still }: Of) {
                   <T w="m" numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
                   <T w="s" style={COLUMN}>{x.right}</T>
                 </View>
-                <Lain x={x} i={i} n={shown.length} at={at} most={f.most} kinds={f.kinds} colour={x.rest ? c.step : x.colour ?? (i === f.mark ? (f.colour === c.faint ? c.ink : f.colour) : c.step)} room={paired ? BESIDE : 1} />
+                <Lain x={x} i={i} n={shown.length} at={at} most={f.most} kinds={f.kinds} colour={x.rest ? c.step : x.colour ?? (i === f.mark ? (f.colour === c.faint ? c.ink : f.colour) : c.step)} room={room} was={was(x, i)} />
                 {x.size > f.most ? <T size="tiny" color={c.sub}>{wayCopy[lang].cut}</T> : null}
               </View>
               <View style={{ width: 16 }}>{!x.ids.length ? null : alone ? <Icon name="next" size={16} color={c.faint} /> : <Arrow open={opened} />}</View>
@@ -189,7 +192,7 @@ function Lying({ chart: f, ledger, lang, still }: Of) {
 
 const part = (n: number, most: number, room: number) => `${Math.max(n ? 1.5 : 0, (100 * room * Math.min(n, most)) / Math.max(1, most))}%` as const;
 /** One bar on its side, and under it the thinner one for what it was. */
-function Lain({ x, i, n, at, most, kinds, colour, room }: { x: Mark; i: number; n: number; at: At; most: number; kinds?: { key: string }[]; colour: string; room: number }) {
+function Lain({ x, i, n, at, most, kinds, colour, room, was }: { x: Mark; i: number; n: number; at: At; most: number; kinds?: { key: string }[]; colour: string; /** The share of the row that the longest bar takes. */ room: number; was?: string }) {
   const pieces = inOrder(x, kinds);
   const end = { borderRadius: radius.mark / 2 };
   return (
@@ -200,8 +203,8 @@ function Lain({ x, i, n, at, most, kinds, colour, room }: { x: Mark; i: number; 
       </Drawn>
       {x.before === undefined ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 16 }}>
-          <Drawn at={at} turn={turnOf(i, n)} out="left" style={{ width: part(x.before, most, room), height: THIN, borderRadius: THIN / 2, backgroundColor: c.step }} />
-          {x.was ? <Said at={at} from={0.6}><T size="tiny" color={c.sub}>{x.was}</T></Said> : null}
+          {x.before ? <Drawn at={at} turn={turnOf(i, n)} out="left" style={{ width: part(x.before, most, room), height: THIN, borderRadius: THIN / 2, backgroundColor: c.step }} /> : null}
+          {was ? <Said at={at} from={0.6}><T size="tiny" color={c.sub} numberOfLines={1}>{was}</T></Said> : null}
         </View>
       )}
     </View>

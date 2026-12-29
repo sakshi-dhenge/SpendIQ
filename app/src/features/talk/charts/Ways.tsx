@@ -11,11 +11,11 @@ import type { Form, Way } from '../chart.ts';
 
 const picture: Record<Form, IconName> = { bars: 'bars', line: 'line', parts: 'parts', pie: 'pie', table: 'table', calendar: 'calendar', steps: 'steps', list: 'bills', none: 'other' };
 
-/** In the corner of a picture: how it is drawn now, and the way to the others. */
-export const Another = ({ form, open, onPress, lang }: { form: Form; open: boolean; onPress: () => void; lang: Lang }) => (
-  <Tap accessibilityLabel={wayCopy[lang].other} accessibilityState={{ expanded: open }} onPress={onPress} hitSlop={8} style={{ height: 32, marginVertical: -4, marginRight: -4, borderRadius: radius.full, backgroundColor: c.soft, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+/** In the corner of a picture. One tap shows it the next way. With more than two ways it wears the one on show, and the choice of all of them opens too. */
+export const Another = ({ form, open, onPress, lang }: { form: Form; /** Left out when there is only one other way. */ open?: boolean; onPress: () => void; lang: Lang }) => (
+  <Tap accessibilityLabel={wayCopy[lang].other} accessibilityState={open === undefined ? undefined : { expanded: open }} onPress={onPress} hitSlop={8} style={{ height: 32, marginVertical: -4, marginRight: -4, borderRadius: radius.full, backgroundColor: c.soft, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
     <Icon name={picture[form]} size={18} color={c.ink} />
-    <Turn open={open} />
+    {open === undefined ? null : <Turn open={open} />}
   </Tap>
 );
 

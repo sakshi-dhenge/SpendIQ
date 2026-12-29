@@ -15,6 +15,8 @@ const HIGH = 128;
 const LABEL = 28;
 const LINE = 2.5;
 const HERE = 10;
+/** With more steps than this only the first, the last and the chosen one are named. */
+const FEW = 12;
 
 /** One line, or a few on one scale from zero. A finger along them says what each came to at that step. */
 export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart, { is: 'lines' }>; ledger: Ledger; lang: Lang; still: boolean }) {
@@ -36,7 +38,7 @@ export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
   const top = Math.min(...here.map((l) => y(l.p.size)));
   const words = lead ? wide(lead.p.right, 'small') : 0;
   /** The names of steps that fit, the chosen one always among them. */
-  const every = Math.ceil((Math.max(...f.steps.map((s) => wide(s.short, 'tiny'))) + 4) / Math.max(1, slot));
+  const every = n > FEW ? n : Math.ceil((Math.max(...f.steps.map((s) => wide(s.short, 'tiny'))) + 4) / Math.max(1, slot));
   // The line on show goes over the others.
   const drawn = [...f.lines].reverse();
   return (
@@ -67,7 +69,7 @@ export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
         <View {...hidden} style={{ height: 16 }}>
           {width ? f.steps.map((s, j) => {
             const room = Math.max(slot, wide(s.short, 'tiny'));
-            const shown = every === 1 || j === i || (Math.abs(j - i) >= every && (every > 5 ? j === 0 || j === n - 1 : j % every === i % every));
+            const shown = every === 1 || j === i || (n > FEW ? (j === 0 || j === n - 1) && Math.abs(x(j) - x(i)) > room + 8 : j % every === i % every);
             return shown ? <T key={s.key} size="tiny" w={j === i ? 's' : 'r'} color={j === i ? c.ink : c.sub} numberOfLines={1} style={{ position: 'absolute', width: room, left: Math.min(width - room, Math.max(0, x(j) - room / 2)), textAlign: 'center' }}>{s.short}</T> : null;
           }) : null}
         </View>

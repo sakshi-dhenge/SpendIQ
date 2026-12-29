@@ -5,7 +5,7 @@ import type { BarPart, Ledger } from '../../core/ask.ts';
 import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
-import { COLUMN, Hair, Panel, T, Tap, useReducedMotion, Wide } from '../../ui/kit.tsx';
+import { COLUMN, feedback, Hair, Panel, T, Tap, useReducedMotion, Wide } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { c, radius, RING } from '../../ui/tokens.ts';
 import { Glide, Turn as Arrow, Unfold } from '../../ui/Unfold.tsx';
@@ -183,7 +183,7 @@ function draws(f: Figure | Chart, rest: Rest, onAll: () => void) {
 
 /**
  * Any picture of `figure.ts` or `chart.ts`, on a card with what it found on top. In its corner is the way to see the same
- * money another way: the choice opens under the title, and the picture changes in its place.
+ * money another way: a tap changes the picture in its place, and the other ways stand under the title.
  */
 export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, lang }: Rest & { figure: Figure | Chart; /** With the one on show, always in the same order. */ ways?: Way[]; way?: string; onWay?: (key: string) => void; onAll: () => void }) {
   const reduced = useReducedMotion();
@@ -196,6 +196,12 @@ export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, 
   const [first] = useState(way);
   const live = way !== first;
   const many = !!ways && ways.length > 1 && !!onWay;
+  const few = ways?.length === 2;
+  const next = ways ? (at + 1) % ways.length : 0;
+  const another = () => {
+    if (few || !choosing) { feedback('tick'); onWay?.(ways![next].key); }
+    if (!few) setChoosing(!choosing);
+  };
   if (f.is === 'payments' && !f.ids.some((id) => bookOf(ledger.spends).byId.has(id))) return null;
   const title = 'title' in f ? f.title : many ? talkCopy[lang].all((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length) : undefined;
   return (
@@ -204,10 +210,10 @@ export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, 
         {title ? (
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 12, paddingBottom: 8 }}>
             <View style={{ flex: 1 }}><Title>{title}</Title></View>
-            {many ? <Another form={ways[Math.max(0, at)].form} open={choosing} onPress={() => setChoosing(!choosing)} lang={lang} /> : null}
+            {many ? <Another form={ways[few ? next : Math.max(0, at)].form} open={few ? undefined : choosing} onPress={another} lang={lang} /> : null}
           </View>
         ) : null}
-        {many ? <Unfold open={choosing}><View style={{ paddingTop: 4, paddingBottom: 12 }}><Ways ways={ways} at={at} onPick={(i) => onWay(ways[i].key)} lang={lang} /></View></Unfold> : null}
+        {many && !few ? <Unfold open={choosing}><View style={{ paddingTop: 4, paddingBottom: 12 }}><Ways ways={ways} at={at} onPick={(i) => onWay(ways[i].key)} lang={lang} /></View></Unfold> : null}
         <Glide at={way ?? f.is} way={at < from ? -1 : 1}>{draws(f, { ledger, lang, still: reduced || (still && !live) }, onAll)}</Glide>
       </Panel>
     </Wide>
