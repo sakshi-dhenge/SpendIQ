@@ -13,7 +13,7 @@ import { skipsCopy, withTail } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
-import { OnPage, Panel, T } from '../ui/kit.tsx';
+import { OnPage, Panel, T, Whisper } from '../ui/kit.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c } from '../ui/tokens.ts';
 import { Total } from '../ui/Total.tsx';
@@ -45,8 +45,8 @@ export default function SkipsPage() {
           </View>
         )}
       </OnPage>
-      {ended.shown ? <OnPage style={{ paddingBottom: 8 }}><T color={c.onSky}>{say.nudges(ended.skipped, ended.shown)}</T></OnPage> : null}
       {count ? <Panel><Listed key={back} items={mine.map((s, i) => ({ key: s.id, node: <SkipRow s={s} first={!i} meta={day(s.at)} /> }))} /></Panel> : null}
+      {ended.shown ? <Whisper>{say.nudges(ended.skipped, ended.shown)}</Whisper> : null}
     </Screen>
   );
 }
