@@ -2,7 +2,7 @@ import type { tourCopy as Copy } from '../tour.ts';
 import { of } from './forms.ts';
 
 export const tourCopy: (typeof Copy)['en-IN'] = (month) => ({
-  tour: 'ഇത് എന്തൊക്കെ ചെയ്യും', sarvam: (n) => `Sarvam-ന്റെ AI ${n}\u00a0ഭാഷകളിൽ കേൾക്കും, മറുപടി പറയും, സംസാരിക്കും.`, next: (name) => `അടുത്തത്: ${name}`,
+  tour: 'ഇത് എന്തൊക്കെ ചെയ്യും', sarvam: (n) => `Sarvam-ന്റെ AI ${n}\u00a0ഭാഷകളിൽ കേൾക്കും, മറുപടി പറയും, സംസാരിക്കും.`,
   language: 'ഭാഷ', android: 'Android ആപ്പ്', code: 'GitHub-ൽ കോഡ്',
   stops: {
     home: { name: 'മാസക്കണക്ക് ഒറ്റനോട്ടത്തിൽ', go: 'നിങ്ങളുടെ പണം കാണാം', text: 'നിങ്ങളുടെ സ്വന്തം ഫോണിൽ, നിങ്ങൾ അനുവദിച്ചാൽ SpendIQ ബാങ്കിന്റെ മെസേജും ഇമെയിലും വായിച്ച് ഓരോ പേയ്മെന്റും തരംതിരിക്കും. ഒന്നും ടൈപ്പ് ചെയ്യേണ്ട.' },
