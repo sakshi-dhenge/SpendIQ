@@ -1,6 +1,6 @@
 import { rupees } from '../../core/format.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
-import { ALL, familyOf, keyOf, told, type Fact, type Standing, type Unknown } from './meaning.ts';
+import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Standing, type Unknown } from './meaning.ts';
 import { bare, claimsIn, isName, LATER, monthKey, speaksOf, speaksOfEarlier, type Claim, type Is, type Names } from './reader.ts';
 
 /**
@@ -109,7 +109,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     if (right.length) {
       const own = right.filter((f) => isOf(subjectsOf(c), f));
       // A figure that names nobody proves nothing of somebody who is named.
-      const exact = own.some((f) => (!c.is.length || same(c, f)) && (f.of || !subjectsOf(c).length)) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
+      const exact = own.some((f) => (!c.is.length || same(c, f)) && (f.of || !subjectsOf(c).length) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
       const others = exact ? [] : truthFor(c, p);
       if (others.length) { wrong(`${told(right[0])}. For what you said it of: ${others.slice(0, 2).map(told).join('; ')}.`); continue; }
       const these = own.length ? own : right;

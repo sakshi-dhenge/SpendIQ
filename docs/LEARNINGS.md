@@ -424,3 +424,9 @@ holds the reasons.
   every feature says what it is all the time, a tap goes there, and one button brings Home back.
 - **Let a visitor start as a user does.** The demo opened in the middle of somebody else's month. Now it asks what they earn and what they save for, and makes
   the month around that. Only the bank balance is worked out backwards, from the same sum the app shows, so no page can disagree with another.
+- **A number that exists isn't a number that is right.** The check only asked whether an amount stood in some result, so "₹24,500 is in your bank" passed when the
+  bank was ₹24,500 below zero. Every figure now carries what it means, whose it is and its month, and a sentence has to say the same (`ai/agent/meaning.ts`).
+- **Test a check with sentences written after it was finished.** Ours caught every one of 468 swapped figures, and then only 27 of 45 false sentences nobody had tuned
+  it for. Longer lists of words didn't close that. A rule did: what can't be read is said again in our own words (`ai/agent/unseen.test.ts`).
+- **Break every step on purpose.** Tests that sent wrong figures, lost connections and late replies found three ways out that no reading of the code had shown.
+- **An amount in a text of ours needs a meaning as well.** A tool that gives one without fails `meaning.test.ts`, and not somebody's answer.

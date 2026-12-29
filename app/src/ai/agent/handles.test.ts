@@ -39,6 +39,16 @@ test('a bank below zero can’t be told as money through a handle', async () => 
     assert.match(say, /₹24,500/);
   }
 });
+test('a plan has its main figure as a handle, in the way they write', async () => {
+  for (const [heard, has] of [['make a plan for next month', /^₹20,542 stays next month with this plan\./], ['agle mahine ka plan bana do', /^Is plan se agle mahine ₹20,542 bachenge\./], ['अगले महीने का प्लान बना दो', /^इस प्लान से अगले महीने ₹20,542 बचेंगे\./], ['पुढच्या महिन्याचा प्लॅन बनव', /^या प्लॅनने पुढच्या महिन्यात ₹20,542 उरतील\./]] as const) {
+    server.asked = []; server.replies = [says('{plan.stays}. {pay}.')];
+    const { say, by } = await ask(heard);
+    assert.match(server.asked[0].steps[0].results[0].text, /^Handles: \{plan\.stays\}/);
+    assert.match(say, has);
+    assert.match(say, /₹40,000/);
+    assert.equal(by, 'ai', heard);
+  }
+});
 test('no person’s name leaves the phone in a handle', async () => {
   const { l, now } = people.find((p) => p.who === 'family')!;
   for (const heard of ['what bills are coming?', 'how much is left?', 'how much did I pay for rent?']) { server.replies = [says('Fine.')]; await ask(heard, l, now); }

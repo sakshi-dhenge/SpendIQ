@@ -62,6 +62,9 @@ Shopping par ₹1,650 gaye.
 किमान रक्कम ₹6,320 आहे.
 तुमचा पगार ₹32,730 आहे.
 प्रवासावर ₹800 खर्च झाले.
+A usual month takes ₹13,604.
+Aam mahine mein ₹13,604 jaate hain.
+आम महीने में ₹13,604 जाते हैं।
 You could put ₹7,777 aside.
 Around ₹12,000 is in your bank.
 You have about ₹38,000 in the bank.
@@ -101,6 +104,7 @@ Your virtual wallet has ₹6,050.
 Your pay is ₹40,000 a month.
 A usual month takes ₹21,602 of your ₹40,000 pay, so ₹18,398 stays.
 Of your ₹40,000 salary, about ₹18,400 stays in a usual month.
+Everyday spending takes ₹13,604 in a usual month, and ₹7,998 leaves by itself.
 Your EMI to Bajaj Finance is ₹2,400.
 Gym membership is ₹1,200 a month.
 Your regular payments come to ₹7,998 a month.

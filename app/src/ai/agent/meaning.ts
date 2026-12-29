@@ -40,6 +40,8 @@ export type Unknown = { is: Is[]; of?: string; why: string; settles: string };
 export type Standing = { facts: Fact[]; unknown: Unknown[] };
 
 export const ALL = 'all';
+/** A usual month's spending without its regular payments. */
+export const EVERYDAY = 'everyday';
 /** The same figure at two moments, though its sign may have turned. */
 const SAME: Partial<Record<Is, Is>> = { overdrawn: 'bank', over: 'left', short: 'free' };
 export const familyOf = (is: Is): Is => SAME[is] ?? is;
@@ -128,8 +130,9 @@ export function standing(l: World, now: Date): Standing {
   const n = nextMonth(l, now);
   if (n) {
     const usual = { of: 'usual month' };
-    add(n.usual, 'usual', usual);
-    if (n.apart) { add(n.apart, 'bill', usual); add(n.usual + n.apart, 'usual', usual); }
+    add(n.usual + n.apart, 'usual', usual);
+    // Without what leaves by itself it isn't what a month takes, so it has to be called what it is.
+    if (n.apart) { add(n.apart, 'bill', usual); add(n.usual, 'usual', { of: EVERYDAY, names: ['everyday spending', 'everyday', 'rozmarra', 'roz ke kharch', 'रोज़मर्रा', 'रोज के खर्च', 'रोजच्या खर्चा', 'रोजचा खर्च'] }); }
     const over = n.over ?? goalsNow(l, now)[0]?.g.leaves;
     if (over !== undefined) signed(over, 'stays', 'short', usual);
     for (const p of n.parts) { const c = l.categories.find((x) => x.id === p.id); add(p.usual, 'usual', c ? aboutBudget(c) : { of: p.id }); }
