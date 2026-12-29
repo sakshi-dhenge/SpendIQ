@@ -65,6 +65,9 @@ holds the reasons.
 | "Make the demo a journey into our product. Explain the features on the side and let people really use the phone. No need for morning, afternoon." | The page beside the phone had controls for us. A visitor needs a reason to touch the phone, so it now explains one thing at a time, takes the phone there, and lets go. Nothing asks for a choice before something has been seen. |
 | "The live words looked janky, and once they didn't show up on time. It should be consistent." | Two pieces of the page drew the same sentence, and each wrote over the other. One card owns the words, they only grow, and a word that was shown never jumps back. |
 | "The whole point of Document AI is the document understanding Sarvam has. I just don't want personal data to leave the device." | We had answered a question about privacy by using Sarvam less. Privacy is what goes out, and not who reads it: the phone covers every private thing in a copy of the page, the person sees that copy, Sarvam reads it, and the phone checks the sums. |
+| "How generic is the statement reading, and how many types can it handle?" | It knew five layouts, and we only noticed when asked. Read a table by what its columns mean, never by whose it is, and keep an invented example of every layout with a test that nothing private is in the copy that leaves the phone. |
+| "Use the real Swiggy, with its logo and name." | An invented food app needed explaining, and a real one is understood at once. The sample shows the app people know, with one quiet line that says it is a demo and orders nothing. |
+| "Name it virtual wallet, and let me keep a cushion that always stays in my account." | Setting money aside is a promise about the balance, so it needs a name people already have a picture of. The free amount leaves out the wallet, the bills to come and the cushion, and is the same number on every page. |
 
 ## How we work
 
@@ -381,3 +384,7 @@ holds the reasons.
   only: a tenth of the output, every sentence as we tested it, and the same in every language.
 - **Look at every page as a stranger, and put a fault right where all pages share it.** Lone last words, cut names and two orders of the same two buttons were
   each one fault in a shared piece. An answer to "Can I?" starts with yes or no, and a number somebody can multiply is the number that was used.
+- **A free limit can be too tight to do anything.** Sarvam's managed agent spends about 11,000 tokens on its own instructions, so our limit of 8,000 ended the
+  turn before it searched, and the reply said nothing was found. Look at the raw events once before trusting an empty answer.
+- **Take a figure from where it is made.** A page about a fund's price or the dollar can be weeks old. Both have a free source, so it goes ahead of the pages.
+- **A build server keeps its own packages.** The web build failed for want of fonts that only the lock file knew. Install again when the lock file changes.
