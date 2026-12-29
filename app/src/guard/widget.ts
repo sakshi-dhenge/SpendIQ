@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
 import { daysCloser, goalState, type GoalLedger } from '../core/goal.ts';
-import { dayKey, hasGoal, monthState, toGoal } from '../core/money.ts';
+import { dayKey, goalId, goalsOfSkip, goalsOf, monthState, toGoal, withPicked } from '../core/money.ts';
 import { monthOf, type Month } from '../core/month.ts';
 import { sumOf } from '../core/skips.ts';
 import type { Lang, Skip } from '../core/types.ts';
@@ -23,10 +23,12 @@ function message(l: Ledger, month: Month, day: Date) {
   const kept = skip ? toGoal(skip) || Math.min(skip.amount, Math.max(0, had!)) : 0;
   if (skip && kept) {
     const sent = toGoal(skip);
+    // The goal it went to, which need not be the one that is picked.
+    const got = sent ? goalsOfSkip(l, skip.id).find((g) => goalsOf(l).includes(g)) : undefined;
     const { how } = sumOf([skip]);
     return {
       kind: 'kept', amount: rupees(kept), headline: t.kept(skipAmount(lang, { amount: kept, how })), caption: withTail(lang, how, t.saved),
-      detail: sent && hasGoal(l.goal) ? t.sooner(l.goal.name, Math.floor(daysCloser(sent, goalState(l, day)))) : t.stays,
+      detail: got ? t.sooner(got.name, Math.floor(daysCloser(sent, goalState(withPicked(l, goalId(got)), day)))) : t.stays,
     } as const;
   }
   const { left, daysToGo } = monthState(l.categories, l.spends, day);

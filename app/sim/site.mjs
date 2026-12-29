@@ -115,7 +115,7 @@ try {
   await Promise.all([
     screen('home', '/', 'Free to save'),
     screen('dark', '/', 'Free to save'),
-    screen('goal', '/goal', 'There by 26 February'),
+    screen('goal', '/goal', 'by 26 Feb'),
     screen('calendar', '/calendar', 'Where it went'),
   ]);
   const ask = (name, question, expected) => screen(name, '/ask?q=' + encodeURIComponent(question), expected);

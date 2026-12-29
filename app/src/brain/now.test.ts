@@ -155,8 +155,10 @@ test('what was kept is told that evening and the next morning, and says where th
   const lunch = { skips: [...seedSkips, skip('2026-12-26T13:00')] };
   assert.equal(kept(lunch, '2026-12-26T14:00'), undefined, 'they have only just done it');
   assert.match(kept(lunch, '2026-12-27T08:00')!, /^Yesterday/);
-  assert.equal(kept({ skips: [skip('2026-12-26T21:00', { goal: 500 })] }, '2026-12-26T23:30'), 'Today: You kept ₹500. ₹500 is in your virtual wallet for Goa trip.');
-  assert.equal(kept({ skips: [skip('2026-12-26T21:00', { goal: 200 })] }, '2026-12-26T23:30'), 'Today: You kept ₹500. ₹200 is in your virtual wallet for Goa trip. ₹300 is still in your budget.');
+  // The same row the wallet gets when the money goes there.
+  const sent = (goal: number) => { const k = skip('2026-12-26T21:00', { goal }); return { skips: [k], goal: { ...l.goal, wallet: [...l.goal.wallet!, { id: k.id, at: k.at, amount: goal, by: 'skip' as const }] } }; };
+  assert.equal(kept(sent(500), '2026-12-26T23:30'), 'Today: You kept ₹500. ₹500 is in your virtual wallet for Goa trip.');
+  assert.equal(kept(sent(200), '2026-12-26T23:30'), 'Today: You kept ₹500. ₹200 is in your virtual wallet for Goa trip. ₹300 is still in your budget.');
 });
 
 test('a budget is credited only with what it still has, and never for a month that is over', () => {

@@ -4,9 +4,10 @@ import { View } from 'react-native';
 import { asOf, daysOf } from '../../core/days.ts';
 import { longDate, rupees } from '../../core/format.ts';
 import { costlyDay, usualDay } from '../../core/heat.ts';
-import { goalName, missingStart, toGoal } from '../../core/money.ts';
+import { goalsOfSkip, missingStart, toGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import { skipsIn, sumOf } from '../../core/skips.ts';
+import type { Skip } from '../../core/types.ts';
 import { splitOf } from '../../core/where.ts';
 import { showMonth, useMonths, useMonthShown } from '../../features/month.ts';
 import { MonthGrid } from '../../features/MonthGrid.tsx';
@@ -28,7 +29,7 @@ import { c } from '../../ui/tokens.ts';
 import { Glide } from '../../ui/Unfold.tsx';
 
 export default function Calendar() {
-  const { spends, skips, categories, goal, joinedOn } = useStore();
+  const { spends, skips, categories, goal, otherGoals, pastGoals, joinedOn } = useStore();
   const choices = useRepeatChoices((x) => x.choices);
   const { lang, copy } = useCopy();
   const say = copy.calendar;
@@ -75,6 +76,10 @@ export default function Calendar() {
   ].filter((x) => x !== undefined);
   const empty = sel > today ? say.futureNote : sel < from ? say.unknownNote : sel === today && !back ? say.nothingYet : say.nothingNote;
   const asks = sel > today ? '/ask' as const : sel < from ? '/add' as const : undefined;
+  const wentTo = (s: Skip) => {
+    const names = toGoal(s) ? goalsOfSkip({ goal, otherGoals, pastGoals }, s.id).map((g) => g.name).join(', ') : '';
+    return [say.savedFor(names || undefined), names && toGoal(s) < s.amount ? rupees(toGoal(s)) : ''].filter(Boolean).join(' · ');
+  };
   const nothing = !day.rows.length && !day.kept.length && !day.due.length;
   return (
     <Screen
@@ -101,7 +106,7 @@ export default function Calendar() {
         <Glide at={`${back}-${sel}`} way={way}>
           <View>
             {day.rows.map((s, i) => <SpendRow key={s.id} s={s} first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
-            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={[say.savedFor(toGoal(s) ? goalName(goal) : undefined), goalName(goal) && toGoal(s) && toGoal(s) < s.amount ? rupees(toGoal(s)) : ''].filter(Boolean).join(' · ')} />)}
+            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={wentTo(s)} />)}
             {sel >= today || back ? day.due.map((u, i) => <Row key={u.key} first={!i && !day.rows.length && !day.kept.length} icon="repeat" title={payeeName(u.merchant, lang)} note={say.likely} right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} onPress={() => router.push('/repeats')} />) : null}
             {/* What asks for something is a way there. */}
             {nothing ? asks ? <Row first title={<T color={c.sub}>{empty}</T>} onPress={() => router.push(asks)} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{empty}</T> : null}

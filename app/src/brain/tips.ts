@@ -33,9 +33,9 @@ export function allTips(l: Ledger, now: Date): Tip[] {
 }
 const onePerBudget = (all: Tip[]) => all.filter((x, i) => !x.way?.budget || all.findIndex((y) => y.way?.budget === x.way!.budget) === i);
 
-/** The few on the page. Chanakya's for today come in his order. One that stopped being true is gone, and with none left, or for another goal than he looked at, the phone's own stand. */
-export function tipsFor(l: Ledger, now: Date): { tips: Tip[]; his: boolean } {
-  const all = allTips(l, now);
+/** The few on the page. Chanakya's for today come in his order. One that stopped being true is gone, and with none left, or for another goal than he looked at, the phone's own stand. `but` is the one that a button of the page does already. */
+export function tipsFor(l: Ledger, now: Date, but?: string): { tips: Tip[]; his: boolean } {
+  const all = allTips(l, now).filter((x) => x.id !== but);
   const today = l.found?.day === dayKey(now) ? l.found.goal : undefined;
   const his = (today?.of === goalId(l.goal) ? today.tips : []).flatMap((id) => all.find((x) => x.id === id) ?? []).slice(0, MOST);
   return his.length ? { tips: his, his: true } : { tips: all.slice(0, MOST), his: false };
