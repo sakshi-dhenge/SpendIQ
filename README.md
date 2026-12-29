@@ -35,7 +35,7 @@ Around that moment:
 - **Plan the next month:** a limit for each budget, from your own usual months. One tap starts them on the 1st.
 - **Your month, a page at a time:** what stood out in your own payments, once there is enough to tell.
 
-Buying is always one tap, and so is walking away. It never pays, orders or moves money. Transfers to a goal are simulated, and the app says so.
+Buying is always one tap, and so is walking away. It never pays, orders or moves money. Money for a goal stays in your bank, and the app only keeps count of it.
 
 ## What Sarvam does here
 
@@ -197,7 +197,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 - **Sarvam:** hearing, answering and speaking run live through our server, for the web demo and the Android app. So far only invented questions about the sample month have been used to test them.
 - **Without AI:** with no connection, or once the shared daily limit is used up, the phone's own reader answers typed words, with the same sums. It understands English, Hindi and Marathi best. In the other eight it knows the common questions and amounts.
 - **Data:** the sample month and the invented people are made up. Shop prices are samples.
-- **Money:** nothing is paid, ordered or moved. Transfers to a goal are simulated and always labelled so.
+- **Money:** nothing is paid, ordered or moved. A goal's virtual wallet is a count of money that stays in the bank.
 - **Builds made by this repository's workflows:** they hold our server's address and no key. A copy you build yourself needs a server of your own.
 
 ## Read more

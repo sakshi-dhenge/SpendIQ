@@ -126,7 +126,7 @@ function once(every: Fact[]) {
     const gap = (r: Fact) => Math.abs(Date.parse(r.at) - Date.parse(m.at));
     const candidates = texts.filter((r) => !used.has(r) && r.kind === m.kind && r.account === m.account && r.amount === m.amount && r.due === m.due);
     const twin = candidates.find((r) => m.ref && m.ref === r.ref) ?? candidates
-      .filter((r) => !(r.ref && m.ref) && gap(r) <= (movement(m) ? 180 : 10) * 60_000)
+      .filter((r) => !(r.ref && m.ref) && gap(r) <= (movement(m) || m.kind === 'came' || m.kind === 'own' ? 180 : 10) * 60_000)
       .sort((a, b) => gap(a) - gap(b))[0];
     if (!twin) return true;
     used.add(twin);
@@ -156,7 +156,9 @@ export function remember(old: Told[], told: Told[]): Told[] {
     // The bank's side of paying a card belongs to a bill, which can be older than the balance.
     const paidBills = isCard(account) ? [] : rows.filter((r) => r.kind === 'bill paid' && !moves.includes(r)).slice(-6);
     const foreign = rows.filter((r) => r.kind === 'foreign' && Date.parse(r.at) > recent);
-    return [balance, bill, limit, name, ...paidBills, ...moves, ...foreign].filter((r) => r !== undefined);
+    // Pay and what went to an account of their own are only remembered, long enough to know the next payday and the usual sum.
+    const larger = rows.filter((r) => (r.kind === 'came' || r.kind === 'own') && Date.parse(r.at) > Date.parse(all.at(-1)!.at) - 130 * DAY);
+    return [balance, bill, limit, name, ...paidBills, ...moves, ...foreign, ...larger].filter((r) => r !== undefined);
   });
   // What the person typed stands in for a bank that hadn't said anything yet.
   const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance');
@@ -307,23 +309,29 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   return result;
 }
 
-export type Free = { bank: number; card: number; /** Renewals and bills still to come this month. */ coming: number; budgets: number; /** Already saved for the goal, and still in this bank. Never more than the bank has once the rest is kept. */ goal: number; /** Below 0 when the month doesn't fit. */ free: number };
+export type Free = {
+  bank: number; card: number;
+  /** Renewals and bills still to come. */
+  coming: number;
+  budgets: number;
+  /** What of the goal's virtual wallet is really in the bank once the rest is kept. */
+  goal: number;
+  /** What of their cushion is there. It gives way last. */
+  cushion: number;
+  /** Below 0 when the month doesn't fit. */
+  free: number;
+};
 /** Money can have come in without a message since a balance older than this. */
 export const FRESH_BALANCE = 14 * DAY;
-/** What is still to renew or be billed before this month ends. */
-export function comingIn(coming: { amount: number; on: Date }[], now: Date) {
-  const today = dayKey(now);
-  return sum(coming.filter((u) => dayKey(u.on).slice(0, 7) === today.slice(0, 7) && dayKey(u.on) >= today));
-}
-/** What can be put away today: the bank, less all that already has a job until the month ends. */
-export function freeToSave(a: AccountsNow, coming: { amount: number; on: Date }[], budgetsLeft: number, goal: number, now: Date): Free | undefined {
-  if (a.inBank === undefined) return undefined;
-  const still = comingIn(coming, now);
-  const budgets = Math.max(0, budgetsLeft);
-  const rest = a.inBank - a.onCards - still - budgets;
-  // The goal's money is worked out from its plan, so the bank may not hold all of it. That is never a bill they are short of.
-  const kept = Math.min(goal, Math.max(0, rest));
-  return { bank: a.inBank, card: a.onCards, coming: still, budgets, goal: kept, free: rest - kept };
+/**
+ * Where every rupee of the bank is. What is owed and still needed comes first. Then the cushion stays, the goal's wallet holds what is
+ * left up to its promise, and the rest is free. So when money runs short, Free goes first, then the wallet, and the cushion last.
+ */
+export function freeToSave(bank: number, card: number, coming: number, budgets: number, wallet: number, cushion = 0): Free {
+  const rest = bank - card - coming - budgets;
+  const kept = Math.min(cushion, Math.max(0, rest));
+  const goal = Math.min(wallet, Math.max(0, rest - kept));
+  return { bank, card, coming, budgets, goal, cushion: kept, free: rest - kept - goal };
 }
 
 /** The account a typed balance belongs to: the one they pay from the most. */

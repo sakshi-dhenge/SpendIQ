@@ -5,7 +5,8 @@ import { range, type AskRoute, type Ledger } from './ask.ts';
 import { bookOf, groupOf, isSpent, monthOf, type DayPart, type Entry } from './book.ts';
 import type { Kind } from './merchants.ts';
 import { rupees } from './format.ts';
-import { categoryState, dayKey, goalState, hasGoal, monthState } from './money.ts';
+import { goalState } from './goal.ts';
+import { categoryState, dayKey, hasGoal, monthState } from './money.ts';
 import { monthsOf } from './months.ts';
 import { running, type Every } from './repeats.ts';
 import { isSlot, slotsIn, workOut, written } from './sum.ts';
@@ -284,7 +285,7 @@ function sumUp({ of = { period: 'this_month' }, sum: asked, title, unit }: Extra
   const rows = slotsIn(asked).some((s) => s === 'total' || s === 'count') ? paymentsFor(of, l, range(of.period, of.span, now)) : [];
   const [amount, count] = [sum(rows), rows.length];
   const budget = l.categories.find((c) => c.id === of.budget);
-  const goal = hasGoal(l.goal) ? goalState(l.goal, l.skips, now) : undefined;
+  const goal = hasGoal(l.goal) ? goalState(l, now) : undefined;
   const month = () => (budget ? categoryState(budget, l.spends, now) : monthState(l.categories, l.spends, now));
   const valueOf = (slot: string): number | undefined => {
     if (!isSlot(slot)) return undefined;

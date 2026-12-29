@@ -5,7 +5,7 @@ import type { AskAnswer } from '../../core/ask.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { longDate, monthName, rupees } from '../../core/format.ts';
 import { categoryState, inMonth, missingStart } from '../../core/money.ts';
-import { moneyNow, stillToSpend } from '../../core/moneyNow.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { paidOf } from '../../core/share.ts';
 import { skipsIn, sumOf } from '../../core/skips.ts';
@@ -198,7 +198,7 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     return soon.length ? { ...PLAIN, headline: rupees(soon.reduce((n, x) => n + x.amount, 0)), after: copy.after(longDate(by, lang)), text, lines: soon.slice(0, 6).map((x) => line(x.name, x.amount, longDate(x.on, lang))) } : { ...PLAIN, headline: copy.none(longDate(by, lang)), text };
   }
   const copy = plainFactCopy[lang].lasts;
-  const till = tillPayday(l, stillToSpend(l, now), now);
+  const till = tillPayday(l, now);
   if (till) {
     const due = Math.round(till.bills.reduce((n, b) => n + b.left, 0) + till.repeats.reduce((n, u) => n + u.amount, 0));
     const date = longDate(till.on, lang);

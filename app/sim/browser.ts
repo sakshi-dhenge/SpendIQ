@@ -4,6 +4,7 @@ import { choicesFrom } from '../src/core/apps.ts';
 import { demos, type Demo } from './demo.ts';
 import type { Person } from './life.ts';
 import { END, live, type Broken } from './months.ts';
+import type { Spend, Told } from '../src/core/types.ts';
 import { ownFacts } from './own.ts';
 import { everyone } from './people.ts';
 
@@ -31,16 +32,22 @@ async function saved(person: Person, change: (main: { state: any }) => void, emi
 /** Without its own, empty, each of these would be filled with the sample month's. */
 const none = (version: number, state: object) => JSON.stringify({ state: { ...state, sample: true }, version });
 
-async function demoFile({ person, budgets, goal, skips, nudges, visits, emi }: Demo) {
+async function demoFile({ person, budgets, goal, wallet, paidFor, skips, nudges, visits, emi }: Demo) {
   const disk = await saved(person, ({ state }) => {
-    Object.assign(state, { goal, skips, sample: { visits, nudges } });
+    Object.assign(state, { goal: { ...goal, id: 'goal', wallet }, skips, sample: { visits, nudges } });
+    if (paidFor) {
+      const { account } = state.told.find((x: Told) => x.kind === 'balance');
+      const at = new Date(paidFor.at).toISOString();
+      state.spends = [...state.spends, { ...paidFor, at, id: 'goal-paid', categoryId: 'other', source: 'sms', account, goal: 'goal' }].sort((a: Spend, b: Spend) => a.at.localeCompare(b.at));
+      state.told = state.told.map((x: Told) => (x.kind === 'balance' && x.account === account && x.at > at ? { ...x, amount: x.amount - paidFor.amount } : x));
+    }
     state.categories = state.categories.map((c: { id: keyof Demo['budgets'] }) => ({ ...c, limit: budgets[c.id], goal: { kind: 'limit' } }));
     Object.assign(state.profile, { rent: person.rent, apps: choicesFrom(visits.map((v) => v.pkg)) });
   }, emi);
   // Whether AI may answer is the visitor's own choice, so nothing here says it.
   return {
     spendiq: disk.spendiq, 'spendiq-about': disk['spendiq-about'], 'spendiq-places': disk['spendiq-places'],
-    'spendiq-jobs': none(2, { watches: [], checked: {} }), 'spendiq-did': none(1, { log: [], quiet: [], said: {} }),
+    'spendiq-jobs': none(2, { watches: [], checked: {} }), 'spendiq-did': none(2, { log: [], quiet: [], said: {} }),
     'spendiq-tells': none(1, { tells: [] }), 'spendiq-chats': none(2, { chats: [] }),
   };
 }
@@ -54,6 +61,6 @@ if (chosen.length) for (const [id, make] of chosen) {
   const person = everyone(false).find((p) => p.who.includes(asked));
   if (!person) throw new Error(`Nobody is called "${asked}"`);
   process.stdout.write(JSON.stringify({ who: person.who, saved: await saved(person, ({ state }) => {
-    if (!state.goal.target) state.goal = { name: 'Goa trip', target: 40000, startedOn: '2026-11-09', planDays: 120, picture: 'sample:beach' };
+    if (!state.goal.target) state.goal = { name: 'Goa trip', target: 40000, startedOn: '2026-11-09', planDays: 120, picture: 'sample:beach', wallet: [] };
   }) }));
 }

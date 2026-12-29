@@ -61,13 +61,16 @@ export type Spend = {
   written?: string;
   /** Money that came back, already taken off `amount`. `ids` are the messages that said so. */
   refunded?: { amount: number; ids: string[] };
+  /** The goal this was a payment for, by its id. It counts as paid towards that goal, and not as everyday spending. */
+  goal?: string;
   /** Where it was paid, when the rules can't tell from the name: read by AI, or told by the person. `merchant` stays as the bank wrote it. */
   place?: { name: string; kind: Kind; by: 'ai' | 'you' };
 };
 
-/** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. `name` says which card it is and has no number. */
+/** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. `name` says which card it is and has no number.
+ * `came` is a larger sum that arrived and `own` one they moved to an account of theirs. Both are only remembered, and move no balance. */
 export type Told = {
-  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign' | 'name';
+  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign' | 'name' | 'came' | 'own';
   /** As in `Spend.account`. Empty when the person typed a balance before any bank was known. */
   account: string;
   at: string;
@@ -75,6 +78,8 @@ export type Told = {
   /** For a bill: the day it is due, and the least that may be paid. */
   due?: string;
   least?: number;
+  /** For `came`: the bank called it salary, or a company sent it, which is pay only once it does so every month. */
+  pay?: 'said' | 'company';
   /** For a name: the card's id in `core/cards.ts`. */
   card?: string;
   /** Told in an email. The same thing told in a text is kept instead. */
@@ -94,7 +99,7 @@ export type Skip = {
   /** The shop whose app they left. A payment there soon after takes the skip back. */
   shop?: string;
   categoryId: string;
-  /** Rupees of it that went to the goal. 0 while it stays in its budget. Not set on a skip from before there was a choice: all of that went to the goal. */
+  /** Rupees of it that left its budget for the goal's virtual wallet, where the same amount is a row of its own. 0 while it stays in its budget. */
   goal?: number;
   /** The plan it took back, when what they skipped was something they had set money aside for. */
   reservation?: Spend;
@@ -109,7 +114,15 @@ export type Wish = {
   categoryId: string;
 };
 
+/**
+ * One time money was put in a goal's virtual wallet, or taken out of it (`out`). It is a promise about money that stays in the bank.
+ * `left` is from a month that ended under its budgets, and `had` what was there before we kept count of each.
+ */
+export type WalletRow = { id: string; at: string; amount: number; by: 'pay' | 'skip' | 'free' | 'left' | 'had' | 'out' };
+
 export type Goal = {
+  /** Names it on the payments made for it. */
+  id?: string;
   name: string;
   /** 0 while they haven't chosen a goal, or part of it is still unknown. Ask `hasGoal` before showing progress. */
   target: number;
@@ -117,12 +130,18 @@ export type Goal = {
   planDays: number;
   /** The person's own photo of it, or the drawing that comes with the sample month. */
   picture?: string;
+  /** Oldest first. */
+  wallet?: WalletRow[];
+  /** They stopped for now: its money counts as free, and nothing about it is asked. */
+  paused?: true;
 };
 
 export type Profile = {
   lang: Lang;
   monthlyPay: number;
   rent?: number;
+  /** What they always want to stay in the bank, once they chose it. */
+  cushion?: number;
   /** Where the budget may show, only where they changed it. `core/apps.ts` has what holds without a word from them. */
   apps?: Record<string, boolean>;
   /** Light or dark, when they chose one. Otherwise it is as the phone's. */

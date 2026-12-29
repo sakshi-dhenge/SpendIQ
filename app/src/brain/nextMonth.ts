@@ -1,6 +1,6 @@
-import { accountsNow } from '../core/accounts.ts';
 import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
 import { keptApart, placeFor, type Kind } from '../core/merchants.ts';
+import { moneyNow, type Held } from '../core/moneyNow.ts';
 import { monthsOf } from '../core/months.ts';
 import { canStop, monthlyTotal, running, type Choices, type Upcoming } from '../core/repeats.ts';
 import type { Category, Profile, Spend, Told } from '../core/types.ts';
@@ -11,7 +11,8 @@ export type RepeatIs = 'plan' | 'loan' | 'invest' | 'insurance' | 'bills' | 'ren
 type Repeats = { spends: Spend[]; choices?: Choices; profile?: Partial<Profile> };
 export function repeatIs(u: Upcoming, l: Repeats): RepeatIs {
   const last = chargesOf(u, l.spends).at(-1);
-  const kind: Kind | undefined = (last && keptApart(last)) ?? (last && placeFor(last)?.kind);
+  const apart = last && keptApart(last);
+  const kind: Kind | undefined = apart === 'goal' ? undefined : apart ?? (last && placeFor(last)?.kind);
   if (kind === 'loan' || kind === 'invest' || kind === 'insurance' || kind === 'bills') return kind;
   if (l.profile?.rent && u.amount === l.profile.rent) return 'rent';
   if (kind === 'person') return 'person';
@@ -60,15 +61,13 @@ export function nextPayday(payday: number | 'last', now: Date): Date {
   return [0, 1, 2].map(inMonth).find((d) => +d > +now)!;
 }
 
-/** Whether the bank reaches the next payday: what leaves before it, and what would be there that morning. */
+/** Whether the bank reaches the next payday: what leaves before it, and what is free after that. `there` is the `free` of every page, below 0 when it falls short. */
 export type TillPay = { on: Date; bank: number; repeats: Upcoming[]; bills: { account: string; left: number; due: string }[]; budgets: number; there: number };
-export function tillPayday(l: Repeats & { told?: Told[]; payday?: number | 'last' }, budgetsLeft: number, now: Date): TillPay | undefined {
-  const a = accountsNow(l.told ?? [], l.spends, now);
-  if (!l.payday || a.inBank === undefined) return undefined;
+export function tillPayday(l: Omit<Held, 'told'> & { told?: Told[]; choices?: Choices }, now: Date): TillPay | undefined {
+  const { accounts: a, free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  if (!l.payday || !free) return undefined;
   const on = nextPayday(l.payday, now);
   const repeats = running(l.spends, now, l.choices).filter((u) => u.on < on);
   const bills = a.cards.flatMap((c) => (c.bill && new Date(`${c.bill.due}T00:00:00`) < on ? [{ account: c.account, left: c.bill.left, due: c.bill.due }] : []));
-  const budgets = Math.max(0, budgetsLeft);
-  const there = a.inBank - repeats.reduce((n, u) => n + u.amount, 0) - bills.reduce((n, b) => n + b.left, 0) - budgets;
-  return { on, bank: a.inBank, repeats, bills, budgets, there };
+  return { on, bank: free.bank, repeats, bills, budgets: free.budgets, there: free.free };
 }

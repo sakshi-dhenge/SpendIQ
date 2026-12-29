@@ -9,7 +9,7 @@ const en = {
   lasts: {
     yes: 'Yes, it lasts till payday.', yesMonth: 'Yes, it lasts the month.', no: (n: number) => `Not quite: ${rupees(n)} is missing.`,
     due: (n: number, date: string) => `${rupees(n)} of bills and regular payments leave before ${date}.`, nothing: (date: string) => `No bill leaves before ${date}.`,
-    stays: (n: number) => `After those and your budgets, ${rupees(n)} stays in the bank.`, extra: (n: number) => `After your card, what renews and your budgets, ${rupees(n)} stays in the bank.`,
+    stays: (n: number) => `After everything that has a job, ${rupees(n)} is free to save.`, extra: (n: number) => `After your card, what renews and your budgets, ${rupees(n)} is free to save.`,
     cut: 'Spend less than the budgets allow, and pay the bills first.',
   },
   over: { none: 'None of your budgets is over.', after: 'over budget this month', left: (name: string, n: number) => `${name}: ${rupees(n)} left`, by: (name: string, n: number) => `${name}: ${rupees(n)} over` },
@@ -34,7 +34,7 @@ const hi: Copy = {
   lasts: {
     yes: 'हाँ, सैलरी तक चल जाएगा।', yesMonth: 'हाँ, महीना चल जाएगा।', no: (n) => `पूरा नहीं पड़ेगा: ${rupees(n)} कम हैं।`,
     due: (n, date) => `${date} से पहले ${rupees(n)} के बिल और तय पेमेंट जाएँगे।`, nothing: (date) => `${date} से पहले कोई बिल नहीं है।`,
-    stays: (n) => `इनके और बजट के बाद बैंक में ${rupees(n)} बचेंगे।`, extra: (n) => `कार्ड, रिन्यू होने वाली चीज़ों और बजट के बाद बैंक में ${rupees(n)} बचेंगे।`,
+    stays: (n) => `जो पैसे पहले से तय हैं, उनके बाद ${rupees(n)} बचा सकते हैं।`, extra: (n) => `कार्ड, रिन्यू होने वाली चीज़ों और बजट के बाद ${rupees(n)} बचा सकते हैं।`,
     cut: 'बजट से कम खर्च कीजिए, और बिल सबसे पहले भरिए।',
   },
   over: { none: 'कोई बजट पार नहीं हुआ है।', after: 'इस महीने बजट से ज़्यादा', left: (name, n) => `${name}: ${rupees(n)} बाकी`, by: (name, n) => `${name}: ${rupees(n)} ज़्यादा` },
@@ -58,7 +58,7 @@ const mrCopy: Copy = {
   lasts: {
     yes: 'हो, पगारापर्यंत पुरतील.', yesMonth: 'हो, महिनाभर पुरतील.', no: (n) => `पूर्ण पुरणार नाहीत: ${rupees(n)} कमी आहेत.`,
     due: (n, date) => `${mr(date, 'पूर्वी')} ${rupees(n)} ची बिलं आणि ठरलेली पेमेंट्स जातील.`, nothing: (date) => `${mr(date, 'पूर्वी')} कोणतंही बिल नाही.`,
-    stays: (n) => `ती आणि बजेट वजा केल्यावर बँकेत ${rupees(n)} उरतील.`, extra: (n) => `कार्ड, रिन्यू होणारी पेमेंट्स आणि बजेट वजा केल्यावर बँकेत ${rupees(n)} उरतील.`,
+    stays: (n) => `ज्यांचं काम आधीच ठरलंय ते सोडून ${rupees(n)} वाचवता येतील.`, extra: (n) => `कार्ड, रिन्यू होणारी पेमेंट्स आणि बजेट वजा केल्यावर ${rupees(n)} वाचवता येतील.`,
     cut: 'बजेटपेक्षा कमी खर्च करा, आणि बिलं आधी भरा.',
   },
   over: { none: 'कोणतंही बजेट ओलांडलेलं नाही.', after: 'या महिन्यात बजेटपेक्षा जास्त', left: (name, n) => `${name}: ${rupees(n)} बाकी`, by: (name, n) => `${name}: ${rupees(n)} जास्त` },

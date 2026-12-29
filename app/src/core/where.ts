@@ -80,7 +80,7 @@ function split(spends: Spend[], categories: Category[], now: Date, apart: boolea
     const places = [...by.values()].sort(largest);
     return { id, total: places.reduce((n, x) => n + x.total, 0), count: places.reduce((n, x) => n + x.count, 0), places };
   });
-  const order = ['invest', 'loan', 'insurance', 'subscription'];
+  const order = ['goal', 'invest', 'loan', 'insurance', 'subscription'];
   if (apart) return rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   // What isn't sorted yet closes the list, however much it is.
   return rows.sort((a, b) => Number(a.id === 'unsorted') - Number(b.id === 'unsorted') || largest(a, b));

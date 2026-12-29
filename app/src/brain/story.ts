@@ -2,7 +2,8 @@ import { bookOf, isSpent, monthOf } from '../core/book.ts';
 import { asOf } from '../core/days.ts';
 import { monthName, monthShort, rupees, shortDate } from '../core/format.ts';
 import { moversOf, paymentsOf, pictureOf, wide, type Group, type Names, type Picture, type Tone } from '../core/marks.ts';
-import { daysCloser, hasGoal } from '../core/money.ts';
+import { daysCloser, goalState } from '../core/goal.ts';
+import { hasGoal } from '../core/money.ts';
 import { stoodOut } from '../core/months.ts';
 import { running } from '../core/repeats.ts';
 import { draw, REST, type Drawn } from '../core/screen.ts';
@@ -52,7 +53,7 @@ const [ROOM, NAME, APART] = [296, 14, 24];
 /** As many payments as every phone can draw one by one, by how many budgets they are in: names and gaps take room too. */
 const EACH = [0, 48, 40, 32];
 /** Home says these itself, or they aren't about payments. */
-const NOT_NEWS = ['free', 'ahead', 'found'];
+const NOT_NEWS = ['free', 'found'];
 /** A habit loses this many of its payments. */
 
 type Ids = { amount: (id: string) => number; time: (id: string) => number };
@@ -183,7 +184,7 @@ export function storyOf(l: Ledger, now: Date, back: number, lang: Lang): Story |
   if (way) {
     const { title } = wayWords(way, lang);
     const next = monthName(new Date(now.getFullYear(), now.getMonth() + 1, 1), lang);
-    const days = hasGoal(l.goal) ? Math.floor(daysCloser(way.saves, l.goal)) : 0;
+    const days = hasGoal(l.goal) ? Math.floor(daysCloser(way.saves, goalState(l, now))) : 0;
     const { kept, others } = paymentsOfWay(way, l);
     const budget = l.categories.find((c) => c.id === way.budget);
     // A habit is shown among its own payments, and a plan among everything else of the month.

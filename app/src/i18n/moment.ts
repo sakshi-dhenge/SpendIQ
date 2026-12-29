@@ -37,11 +37,6 @@ type Copy = {
   yourCall: string;
   worthIt: string;
   closer: (goal: string, by: { days: number; done: boolean; amount: number }) => [string, string, string];
-  /** After a skip. The money is in one place, and they choose which. */
-  where: string;
-  sooner: (days: number, amount: number) => string;
-  /** What a budget still has, in the same words whichever place the money goes to. */
-  stays: (left: number, w: CategoryWords) => string;
   /** On a day with money set aside for something. */
   setAside: string;
   counted: string;
@@ -59,10 +54,11 @@ type Copy = {
   /** "₹9,750 of ₹22,500". */
   goalHolds: (n: number, target: number) => string;
   goalDone: (goal: string) => string;
-  nearer: (n: number, goal: string) => string;
-  /** After a skip with no goal to move. Without `w` that budget is already over, so nothing stays in it. */
-  kept: (n: number, w?: CategoryWords) => string;
-  simulated: string;
+  /** After a skip. */
+  kept: (n: number) => string;
+  /** Its budget was over already, so nothing of the skip is there to use. It only didn't get worse. */
+  staysOver: (n: number, was: number, w: CategoryWords) => string;
+  put: (n: number, goal: string) => string;
   undo: string;
   stay: string;
   leaveApp: string;
@@ -117,9 +113,6 @@ export const momentCopy = inEvery<Copy>('momentCopy', {
     yourCall: 'You planned this one, so it’s your call.',
     worthIt: 'You’ve said this is worth it, so it’s your call.',
     closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} can be `, 'fully saved', '.'] : days ? [`Skip it, and ${g} can come `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} can be `, `${rupees(amount)} closer`, '.'],
-    where: 'Where should it go?',
-    sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
-    stays: (n, w) => `${rupees(n)} stays ${w.for}.`,
     setAside: 'set aside for today',
     counted: 'You planned this, and it’s already counted.',
     itsPlanned: (n) => `It’s planned. ${rupees(n)} is set aside.`,
@@ -134,9 +127,9 @@ export const momentCopy = inEvery<Copy>('momentCopy', {
     buyIt: 'Buy it',
     goalHolds: (n, t) => `${rupees(n)} of ${rupees(t)}`,
     goalDone: (g) => `${g} is fully saved.`,
-    nearer: (n, g) => `${rupees(n)} closer to ${g}.`,
-    kept: (n, w) => (w ? `${rupees(n)} stays in your ${w.budgetOf}.` : `${rupees(n)} not spent.`),
-    simulated: 'Simulated. No real money moved.',
+    kept: (n) => `${rupees(n)} not spent.`,
+    staysOver: (n, was, w) => `${w.name} stays ${rupees(n)} over, and not ${rupees(was)}.`,
+    put: (n, g) => `Add ${rupees(n)} to wallet for ${g}`,
     undo: 'Undo',
     stay: 'Stay here',
     leaveApp: 'Leave the app',
@@ -184,9 +177,6 @@ export const momentCopy = inEvery<Copy>('momentCopy', {
     yourCall: 'यह पहले से तय था, तो जैसा आप चाहें।',
     worthIt: 'आपने इसे पैसा वसूल बताया है, तो जैसा आप चाहें।',
     closer: (g, { days, done, amount }) => done ? [`छोड़ दें तो ${g} के `, 'पूरे पैसे जुड़ जाएँगे', '।'] : [`छोड़ दें तो ${g} `, days ? `${days} दिन और पास` : `${rupees(amount)} और पास`, '।'],
-    where: 'इसे कहाँ रखें?',
-    sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
-    stays: (n, w) => `${w.for} ${rupees(n)} रहेंगे।`,
     setAside: 'आज के लिए अलग रखे हैं',
     counted: 'यह पहले से तय था, और बजट में गिना जा चुका है।',
     itsPlanned: (n) => `यह पहले से तय है। ${rupees(n)} अलग रखे हैं।`,
@@ -201,9 +191,9 @@ export const momentCopy = inEvery<Copy>('momentCopy', {
     buyIt: 'ले लेते हैं',
     goalHolds: (n, t) => `${rupees(t)} में से ${rupees(n)}`,
     goalDone: (g) => `${g} के पूरे पैसे जुड़ गए।`,
-    nearer: (n, g) => `${g} ${rupees(n)} और पास।`,
-    kept: (n, w) => (w ? `${rupees(n)} ${w.budgetOf} में ही रहे।` : `${rupees(n)} खर्च नहीं हुए।`),
-    simulated: 'सिर्फ़ हिसाब में। असली पैसे नहीं हिले।',
+    kept: (n) => `${rupees(n)} खर्च नहीं हुए।`,
+    staysOver: (n, was, w) => `${w.budget} ${rupees(was)} की जगह ${rupees(n)} ही ज़्यादा रहा।`,
+    put: (n, g) => `${g} के वॉलेट में ${rupees(n)} डालें`,
     undo: 'वापस लें',
     stay: 'यहीं रहें',
     leaveApp: 'ऐप से बाहर जाएँ',
@@ -251,9 +241,6 @@ export const momentCopy = inEvery<Copy>('momentCopy', {
     yourCall: 'हे आधीच ठरलं होतं, त्यामुळे तुमची इच्छा.',
     worthIt: 'तुम्ही याला पैसा वसूल म्हटलं आहे, त्यामुळे तुमची इच्छा.',
     closer: (g, { days, done, amount }) => done ? [`सोडून दिलं तर ${mr(g, 'साठी')} `, 'पूर्ण रक्कम जमा होईल', '.'] : [`सोडून दिलं तर ${g} `, days ? `${days} दिवस जवळ` : `${rupees(amount)} जवळ`, '.'],
-    where: 'हे कुठे ठेवायचे?',
-    sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
-    stays: (n, w) => `${w.for} ${rupees(n)} राहतील.`,
     setAside: 'आजसाठी वेगळे ठेवले आहेत',
     counted: 'हे आधीच ठरलं होतं, आणि बजेटमध्ये धरलं आहे.',
     itsPlanned: (n) => `हे आधीच ठरलं आहे. ${rupees(n)} वेगळे ठेवले आहेत.`,
@@ -268,9 +255,9 @@ export const momentCopy = inEvery<Copy>('momentCopy', {
     buyIt: 'घेऊया',
     goalHolds: (n, t) => `${rupees(t)} पैकी ${rupees(n)}`,
     goalDone: (g) => `${mr(g, 'साठी')} पूर्ण रक्कम जमा झाली.`,
-    nearer: (n, g) => `${g} ${rupees(n)} जवळ.`,
-    kept: (n, w) => (w ? `${rupees(n)} ${w.budgetOf}मध्येच राहिले.` : `${rupees(n)} खर्च झाले नाहीत.`),
-    simulated: 'फक्त हिशोबात. खरे पैसे हलले नाहीत.',
+    kept: (n) => `${rupees(n)} खर्च झाले नाहीत.`,
+    staysOver: (n, was, w) => `${w.budget} ${rupees(was)} ऐवजी ${rupees(n)} नेच जास्त राहिलं.`,
+    put: (n, g) => `${mr(g, 'च्या')} वॉलेटमध्ये ${rupees(n)} टाका`,
     undo: 'मागे घ्या',
     stay: 'इथेच राहा',
     leaveApp: 'ॲपमधून बाहेर पडा',

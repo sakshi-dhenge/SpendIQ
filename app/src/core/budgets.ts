@@ -14,7 +14,7 @@ const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
  * They skipped the salary, no payment is known, and no budget was changed: every limit is still our own guess. Showing
  * what is "left" of it would put an invented amount in their name.
  */
-export const guessed = (l: { demo?: boolean; profile?: Pick<Profile, 'monthlyPay'>; spends: Spend[]; categories: Category[] }) =>
+export const guessed = (l: { demo?: boolean; profile?: Partial<Pick<Profile, 'monthlyPay'>>; spends: Spend[]; categories: Category[] }) =>
   !l.demo && !!l.profile && !l.profile.monthlyPay && !l.spends.length && l.categories.every((c) => c.limit === seedCategories.find((x) => x.id === c.id)?.limit);
 
 /** What a goal needs each month, or 0 while its amount or date is unknown. */

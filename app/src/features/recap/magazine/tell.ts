@@ -38,7 +38,7 @@ function goalOf(p: GoalPage, lang: Lang): Told {
   const say = magazineCopy[lang];
   const found = beachIn(p.goal);
   const place = found === 'Goa' ? say.goa : found;
-  const lines = [say.saved(p.saved, p.target), say.from(p.fromPlan, p.fromSkips)];
+  const lines = [say.saved(p.saved, p.target), say.from(p.added, p.fromSkips)];
   const there = say.there(percentOf(p.now));
   return place ? { picture: 'coconut', ofTheirs: true, name: say.goal, head: [place, there], lines } : { name: say.goal, head: [...twoLines(p.goal), there], lines };
 }

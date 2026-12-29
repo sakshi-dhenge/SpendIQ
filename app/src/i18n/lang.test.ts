@@ -6,7 +6,7 @@ import { greeting, ideasFor, nowCards, type Ledger, type NowCard } from '../brai
 import { learn } from '../brain/traits.ts';
 import { answer } from '../core/ask.ts';
 import { clock, dueDay, monthName, onDate, shortDate } from '../core/format.ts';
-import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
+import { DEMO_NOW, seedCategories, SAMPLE_BANK, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { isLater, LANGS, shareOf, type Lang } from '../core/langs.ts';
 import type { Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
@@ -31,7 +31,7 @@ const at = (t: string) => new Date(`2026-12-26T${t}:00`);
 const spend = (categoryId: string, amount: number): Spend => ({ id: `x-${categoryId}`, at: '2026-12-26T08:20:00', merchant: 'Dabba', amount, categoryId, source: 'manual' });
 
 /** Names stay as they are written, and people say UPI in every language. Any other Latin word is a line we forgot. */
-const NAMES = [...new Set([...seedSpends.flatMap((s) => [s.merchant, s.item ?? s.merchant]), ...seedSkips.map((s) => s.item), seedGoal.name, 'Jacket', 'Dabba', 'Zoravia', 'UPI Lite', 'UPI', 'PDF'])].sort((a, b) => b.length - a.length);
+const NAMES = [...new Set([...seedSpends.flatMap((s) => [s.merchant, s.item ?? s.merchant]), ...seedSkips.map((s) => s.item), seedGoal.name, 'Jacket', 'Dabba', 'Zoravia', 'IndiGo', 'SBI Card', 'UPI Lite', 'UPI', 'PDF'])].sort((a, b) => b.length - a.length);
 function native(text: string) {
   const rest = NAMES.reduce((t, name) => t.replaceAll(name, ''), text);
   assert.doesNotMatch(rest, /[A-Za-z]/, `English left in: ${text}`);
@@ -49,7 +49,11 @@ const situations = (lang: Lang): [Ledger, Date][] => {
     [over, at('21:00')],
     [{ ...l, spends: [...seedSpends, spend('food', 840)] }, at('21:00')],
     [{ ...l, spends: [...seedSpends, spend('food', 90000), spend('shopping', 5000)] }, at('14:00')],
-    [{ ...l, goal: { ...seedGoal, target: 3000 } }, at('14:00')],
+    [{ ...l, told: seedTold, goal: { ...seedGoal, target: 3000 } }, at('14:00')],
+    [{ ...l, told: seedTold }, new Date('2027-01-01T14:00:00')],
+    [{ ...l, told: [...seedTold, { kind: 'came', account: SAMPLE_BANK, at: '2027-01-01T09:00:00', amount: 40000, pay: 'said' }, { kind: 'balance', account: SAMPLE_BANK, at: '2027-01-01T09:05:00', amount: 60000 }] }, new Date('2027-01-01T14:00:00')],
+    [{ ...l, told: seedTold, spends: [...seedSpends, { ...spend('travel', 5000), merchant: 'IndiGo', source: 'sms' }] }, at('14:00')],
+    [{ ...l, told: [{ kind: 'balance', account: SAMPLE_BANK, at: '2026-12-26T08:30:00', amount: 5200 }], profile: { ...l.profile, cushion: 5000 } }, at('14:00')],
     [{ ...l, skips: [...seedSkips, { id: 'k', at: '2026-12-26T20:00:00', item: 'Dabba', amount: 300, categoryId: 'food' }] }, at('22:00')],
     [{ ...l, spends: [], skips: [], goal: { ...seedGoal, startedOn: '2026-12-26' } }, at('19:00')],
     [l, new Date('2026-12-31T08:10:00')],
@@ -59,13 +63,13 @@ const situations = (lang: Lang): [Ledger, Date][] => {
 
 test('every language can say every kind of card, and picks the same ones', () => {
   // The rest need the stores behind them, and `features/act.test.ts` reads those.
-  const kinds = ['risk_hour', 'debit', 'wish', 'over', 'reached', 'review', 'learn', 'kept'];
+  const kinds = ['risk_hour', 'debit', 'wish', 'over', 'reached', 'review', 'learn', 'kept', 'pay', 'left', 'spent', 'cushion'];
   const ids = (lang: Lang) => situations(lang).map(([l, t]) => nowCards(l, t).map((c) => c.id));
   assert.deepEqual([...new Set(situations('en-IN').flatMap(([l, t]) => nowCards(l, t).map((c) => c.kind)))].sort(), kinds.sort());
   for (const lang of NATIVE) {
     assert.deepEqual(ids(lang), ids('en-IN'));
     for (const c of situations(lang).flatMap(([l, t]) => nowCards(l, t))) {
-      assert.ok((c.why || c.kind === 'risk_hour') && c.title && c.body, `${lang} ${c.id}`);
+      assert.ok(c.title && c.body, `${lang} ${c.id}`);
       assert.notEqual(c.why, c.title);
       said(c).forEach(native);
       own(c.body, lang);

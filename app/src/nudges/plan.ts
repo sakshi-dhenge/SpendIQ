@@ -126,8 +126,8 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const out: (Nudge & { rank: number })[] = [];
 
   const ten = at(day, 10);
-  const sweep = ten.getDate() <= 5 && hasGoal(l.goal) && !l.quiet?.includes('goal') ? card(ten, (k) => k.kind === 'sweep') : undefined;
-  if (sweep) out.push({ rank: 0, ...nudge(`month-${sweep.id}`, ten, '/', t.month(monthName(addDays(ten, -ten.getDate()), lang), l.goal.name)) });
+  const left = ten.getDate() <= 5 && hasGoal(l.goal) && !l.quiet?.includes('goal') ? card(ten, (k) => k.kind === 'left') : undefined;
+  if (left) out.push({ rank: 0, ...nudge(`month-${left.id}`, ten, '/', t.month(monthName(addDays(ten, -ten.getDate()), lang), l.goal.name)) });
 
   // The month that just ended is told once, on its first morning, and comes before anything else of ours that day.
   if (ten.getDate() === 1 && recapOf(l, ten, 1)) out.push({ rank: -1, ...nudge(`story-${dayKey(addDays(ten, -1)).slice(0, 7)}`, ten, '/recap?back=1', recapCopy[lang].nudge(monthName(addDays(ten, -1), lang))) });

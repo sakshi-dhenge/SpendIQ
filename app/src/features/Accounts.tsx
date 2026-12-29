@@ -1,8 +1,9 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { bankOf } from '../core/banks.ts';
 import { clock, shortDate } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
+import { isFresh } from '../core/moneyNow.ts';
 import type { Lang } from '../core/types.ts';
 import { accountCopy } from '../i18n/accounts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -24,9 +25,9 @@ export function whenTold(at: string, now: Date, lang: Lang) {
   return dayKey(d) === dayKey(now) ? clock(d, lang) : dayKey(d) === dayKey(before) ? accountCopy[lang].yesterday : shortDate(d, lang);
 }
 
-/** The bank and the cards share a page. What is free to save, and a balance to type, are a sheet. */
+/** The bank and the cards share a page, and what is free has the page that shows where the rest is. */
 const open = (of: 'bank' | 'card') => () => router.push({ pathname: '/accounts', params: { of } });
-const sheet = (of: 'bank' | 'free') => () => router.push({ pathname: '/money', params: { of } });
+const type = () => router.push('/money?of=bank');
 
 /** What they have and what they owe, side by side on the backdrop. */
 export function Accounts({ now, width, air }: { now: Date; width: number; /** More air around the facts on a taller phone. */ air: number }) {
@@ -49,7 +50,7 @@ export function Accounts({ now, width, air }: { now: Date; width: number; /** Mo
       ) : (
         <View style={{ width: each, alignItems: 'flex-start' }}>
           <T w="m">{say.bank}</T>
-          <View style={{ paddingVertical: 4, marginLeft: -4 }}><Chip sky label={say.add} onPress={sheet('bank')} /></View>
+          <View style={{ paddingVertical: 4, marginLeft: -4 }}><Chip sky label={say.add} onPress={type} /></View>
           <T size="small">{say.addNote}</T>
         </View>
       )}
@@ -58,14 +59,16 @@ export function Accounts({ now, width, air }: { now: Date; width: number; /** Mo
   );
 }
 
-/** What nothing else needs, and the way to the sum behind it. */
-export function FreeRow({ now }: { now: Date }) {
+/** What nothing else needs, and the way to the sum behind it. The same row stands wherever this is said. */
+export function FreeRow({ now, first = true }: { now: Date; first?: boolean }) {
   const s = useWhenSeen(useStore());
   const say = accountCopy[useCopy().lang];
-  const { free } = useAccounts(s, now);
+  const { accounts, free: all } = useAccounts(s, now);
+  // An old balance can't say what is free today.
+  const free = accounts.banks.some((b) => !isFresh(b, now)) ? undefined : all;
   return (
-    <Row first onPress={sheet(free ? 'free' : 'bank')} title={free ? (free.free < 0 ? say.short : say.free) : say.needs}
-      right={free ? <Amount value={Math.abs(free.free)} size="big" w="s" color={free.free < 0 ? c.over : c.saved} /> : undefined} />
+    <Row first={first} onPress={free ? () => router.push('/holds' as Href) : type} title={free ? (free.free < 0 ? say.short : say.free) : say.needs}
+      right={free ? <Amount value={Math.abs(free.free)} size="big" w="s" color={free.free < 0 ? c.over : free.free > 0 ? c.saved : undefined} /> : undefined} />
   );
 }
 

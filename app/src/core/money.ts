@@ -3,7 +3,7 @@ import { isCard, maybeSame } from './banks.ts';
 import { filled, writtenAs } from './details.ts';
 import { countsAsSpent, keptApart, knownPayee, operates } from './merchants.ts';
 import { paidOf } from './share.ts';
-import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
+import type { Category, Goal, Profile, Skip, Spend, WalletRow } from './types.ts';
 
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -158,16 +158,18 @@ export function cumulative(cats: Category[], spends: Spend[], now: Date): number
 }
 
 /** The store's goal before they choose one, and after they remove it. */
-export const NO_GOAL: Omit<Goal, 'startedOn'> = { name: '', target: 0, planDays: 0, picture: undefined };
+export const NO_GOAL: Omit<Goal, 'startedOn'> = { name: '', target: 0, planDays: 0, picture: undefined, id: undefined, wallet: undefined, paused: undefined };
 /** False until there is an amount and a date to work towards. */
 export const hasGoal = (g: Goal) => g.target > 0 && g.planDays > 0;
 /** Its name for a sentence, or nothing while there is none. */
 export const goalName = (g: Goal) => (hasGoal(g) ? g.name : undefined);
-export const dailyPlan = (g: Goal) => (hasGoal(g) ? g.target / g.planDays : 0);
+/** The day they want it by. */
+export const goalBy = (g: Pick<Goal, 'startedOn' | 'planDays'>) => { const d = new Date(`${g.startedOn}T00:00:00`); d.setDate(d.getDate() + Math.round(g.planDays)); return d; };
 const MONTH = 365 / 12;
 /**
  * People are paid by the month, so saving is only ever said by the month, rounded up to ₹10. The goal itself counts in days.
- * About three months is three payments, so what we say each month always adds up to the goal.
+ * About three months is three payments, so what we say each month always adds up to the goal. This is the plan on the day a
+ * goal is made. What it needs from today on is `goalState(...).monthly`.
  */
 export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) => {
   if (g.target <= 0 || g.planDays <= 0) return 0;
@@ -176,9 +178,40 @@ export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) => {
   const payments = Math.max(1, Math.abs(months - whole) < 0.2 ? whole : months);
   return Math.min(g.target, Math.ceil(g.target / payments / 10) * 10);
 };
-/** Days until the plan has put this much aside. What is saved is said in whole rupees, so half of one never makes another day. */
-const daysFor = (left: number, g: Goal) => Math.max(0, Math.ceil((left - 0.5) / dailyPlan(g)));
-export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
+
+/** The id a goal's payments carry. A goal made before goals had ids is the only one there was. */
+export const goalId = (g: Goal) => g.id ?? 'goal';
+/**
+ * The goal by their own hand, whatever the bank holds: what they paid for it, what they promised its virtual wallet, and where that came
+ * from. A payment for the goal leaves the wallet, as far as the wallet reaches, and the rest of it came out of free money.
+ * Undoing a payment, or a refund, puts the money back by itself, because all of it is worked out from the rows each time.
+ */
+export type Wallet = { paid: number; promised: number; from: Record<Exclude<WalletRow['by'], 'out'>, number>; /** Paid for the goal without coming out of the wallet. */ beside: number; payments: Spend[]; /** What `from` is made of, oldest first. */ lots: Lot[] };
+type Lot = { id: string; at: string; by: Exclude<WalletRow['by'], 'out'>; amount: number };
+export function walletOf(g: Goal, spends: Spend[], now: Date): Wallet {
+  const until = +now;
+  const payments = !hasGoal(g) ? [] : spends.filter((s) => s.goal === goalId(g) && s.source !== 'plan' && s.amount > 0 && Date.parse(s.at) <= until).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const paid = payments.reduce((n, s) => n + s.amount, 0);
+  const lots: Lot[] = [];
+  let inside = 0;
+  /** The newest go first, so what came on paydays long ago stays told as that. */
+  const letGo = (amount: number) => {
+    for (let i = lots.length - 1; i >= 0 && amount > 0; i--) { const n = Math.min(lots[i].amount, amount); lots[i].amount -= n; amount -= n; }
+  };
+  const rows = [...(g.wallet ?? []).map((r) => ({ t: Date.parse(r.at), r })), ...payments.map((s) => ({ t: Date.parse(s.at), s }))].filter((x) => x.t <= until).sort((a, b) => a.t - b.t);
+  let beside = 0;
+  for (const x of rows) {
+    if ('s' in x) { const n = Math.min(inside, x.s.amount); inside -= n; beside += x.s.amount - n; }
+    else if (x.r.by === 'out') { const n = Math.min(inside, x.r.amount); inside -= n; letGo(n); }
+    else { inside += x.r.amount; lots.push({ id: x.r.id, at: x.r.at, by: x.r.by, amount: x.r.amount }); }
+  }
+  // A goal made smaller, or paid for faster than planned, needs no more than the rest of it.
+  const promised = Math.min(inside, Math.max(0, g.target - paid));
+  letGo(inside - promised);
+  const from = { pay: 0, skip: 0, free: 0, left: 0, had: 0 };
+  for (const l of lots) from[l.by] += l.amount;
+  return { paid, promised, from, beside, payments, lots: lots.filter((x) => x.amount > 0) };
+}
 
 /**
  * True while the start of the month is missing: the person joined partway through and hasn't added what
@@ -192,33 +225,8 @@ export const missingStart = (l: { goal: Goal; spends: Spend[]; joinedOn?: string
   return first === undefined || first >= start;
 };
 
-export type GoalState = {
-  saved: number;
-  fromPlan: number;
-  fromSkips: number;
-  left: number;
-  fraction: number;
-  daysLeft: number;
-  arrivesOn: Date;
-};
-
-/** A skipped rupee is in one place: the goal, or the budget it came from. */
-export const toGoal = (s: Skip) => s.goal ?? s.amount;
-
-export function goalState(g: Goal, skips: Skip[], now: Date): GoalState {
-  if (!hasGoal(g)) return { saved: 0, fromPlan: 0, fromSkips: 0, left: 0, fraction: 0, daysLeft: 0, arrivesOn: new Date(now.getFullYear(), now.getMonth(), now.getDate()) };
-  const start = new Date(`${g.startedOn}T00:00:00`);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const elapsed = Math.max(0, Math.round((today.getTime() - start.getTime()) / 86_400_000));
-  const fromPlan = Math.min(g.target, elapsed * dailyPlan(g));
-  const fromSkips = skips.filter((s) => new Date(s.at) >= start).reduce((n, s) => n + toGoal(s), 0);
-  const saved = Math.min(g.target, Math.round(fromPlan + fromSkips));
-  const left = g.target - saved;
-  const daysLeft = daysFor(left, g);
-  const arrivesOn = new Date(today);
-  arrivesOn.setDate(arrivesOn.getDate() + daysLeft);
-  return { saved, fromPlan, fromSkips, left, fraction: saved / g.target, daysLeft, arrivesOn };
-}
+/** What of a skip is in the goal's wallet. The rest stayed in its budget. */
+export const toGoal = (s: Skip) => s.goal ?? 0;
 
 export type Verdict = {
   before: BudgetState;
@@ -230,10 +238,6 @@ export type Verdict = {
   after: { left: number; perDay: number; overBy: number; tone: BudgetTone };
   /** Within today's share: buying it doesn't lower what is left for each coming day. */
   fits: boolean;
-  /** Whole days, the same as the goal's own "days to go" would drop by. */
-  daysCloser: number;
-  /** Skipping it would pay for all that the goal still needs. */
-  completesGoal: boolean;
   rentDays?: number;
 };
 
@@ -243,8 +247,6 @@ export function weigh(
   category: Category,
   spends: Spend[],
   profile: Profile,
-  goal: Goal,
-  skips: Skip[],
   now: Date,
   item = '',
 ): Verdict {
@@ -256,7 +258,6 @@ export function weigh(
   const free = plan?.amount ?? 0;
   const left = before.left + free - amount;
   const remaining = Math.max(1, shares - 1);
-  const saving = goalState(goal, skips, now);
   // Only money the budget still has can go anywhere else.
   const keeps = Math.min(amount, Math.max(0, before.left + free));
   return {
@@ -266,8 +267,6 @@ export function weigh(
     keeps,
     after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
     fits: amount <= today.left,
-    daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - daysFor(saving.left - keeps, goal),
-    completesGoal: saving.left > 0 && keeps >= saving.left,
     rentDays: profile.rent ? amount / (profile.rent / 30) : undefined,
   };
 }

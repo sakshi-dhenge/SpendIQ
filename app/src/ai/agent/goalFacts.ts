@@ -1,6 +1,7 @@
 import type { AskAnswer } from '../../core/ask.ts';
 import { longDate, rupees } from '../../core/format.ts';
-import { goalState, hasGoal, monthlyPlan } from '../../core/money.ts';
+import { goalState } from '../../core/goal.ts';
+import { hasGoal } from '../../core/money.ts';
 import type { Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { askedCopy } from '../../i18n/asked.ts';
@@ -34,8 +35,8 @@ export function goalPart(heard: string, about: boolean): Part | undefined {
 
 function goalAnswer(part: Exclude<Part, 'to_go'>, l: World, now: Date, lang: Lang): AskAnswer {
   const copy = askedCopy[lang].goal;
-  const g = goalState(l.goal, l.skips, now);
-  const [name, each, on] = [l.goal.name, monthlyPlan(l.goal), longDate(g.arrivesOn, lang)];
+  const g = goalState(l, now);
+  const [name, each, on] = [l.goal.name, g.each, longDate(g.arrivesOn ?? g.by, lang)];
   const shown = {
     target: { headline: rupees(l.goal.target), after: copy.target(name), text: `${copy.has(g.saved)} ${copy.toGo(g.left)}` },
     saved: { headline: rupees(g.saved), after: copy.saved(name), text: `${copy.toGo(g.left)} ${copy.by(each, on)}` },
@@ -48,10 +49,10 @@ function goalAnswer(part: Exclude<Part, 'to_go'>, l: World, now: Date, lang: Lan
 const IF = /\bif\b|\bagar\b|अगर|जर(?=\s)/i;
 function paceAnswer(each: number, l: World, now: Date, lang: Lang): AskAnswer {
   const copy = askedCopy[lang].goal;
-  const g = goalState(l.goal, l.skips, now);
+  const g = goalState(l, now);
   const days = Math.ceil((g.left / each) * (365 / 12));
   const on = longDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days), lang);
-  return { headline: on, after: copy.when(l.goal.name), text: `${copy.days(days, each)} ${copy.by(monthlyPlan(l.goal), longDate(g.arrivesOn, lang))}`, fraction: g.fraction, tone: 'saved' };
+  return { headline: on, after: copy.when(l.goal.name), text: `${copy.days(days, each)} ${g.arrivesOn ? copy.by(g.each, longDate(g.arrivesOn, lang)) : ''}`, fraction: g.fraction, tone: 'saved' };
 }
 /** `named` says whether their words name the goal. */
 export function goalRead(heard: string, named: boolean, last: Screen | undefined, l: World, now: Date, lang: Lang): Read | undefined {
@@ -62,8 +63,11 @@ export function goalRead(heard: string, named: boolean, last: Screen | undefined
   // "If I put by 10,000 a month?" is the same goal at another pace.
   const [pace, more] = saidPrices(heard);
   const faster = pace && !more && named && MONTHLY.test(heard) && (WHEN.test(heard) || IF.test(heard)) && !/\byears?\b|\bsaal\b|\binvest\w*|साल|वर्ष/i.test(heard) && pace < l.goal.target;
-  if (faster && goalState(l.goal, l.skips, now).left > 0) return reads('goal', (x) => paceAnswer(pace, l, now, x), lang);
+  if (faster && goalState(l, now).left > 0) return reads('goal', (x) => paceAnswer(pace, l, now, x), lang);
   const part = goalPart(heard, about);
-  if (!part || goalState(l.goal, l.skips, now).left <= 0) return undefined;
-  return part === 'to_go' ? { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) } : reads('goal', (x) => goalAnswer(part, l, now, x), lang);
+  const g = goalState(l, now);
+  // Without a day it can reach, or with a balance too old to say, the whole answer is the honest one.
+  if (!part || g.left <= 0 || l.goal.paused) return undefined;
+  const whole = part !== 'target' && (!g.arrivesOn || g.checked === 'old' || g.checked === 'none' || g.short > 0);
+  return part === 'to_go' || whole ? { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) } : reads('goal', (x) => goalAnswer(part, l, now, x), lang);
 }

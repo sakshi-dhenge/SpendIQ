@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { nextMonth } from '../brain/nextMonth.ts';
-import { goalState, hasGoal } from './money.ts';
+import { goalState } from './goal.ts';
+import { hasGoal } from './money.ts';
 import { monthsOf } from './months.ts';
 import type { Category, Goal, Skip, Spend } from './types.ts';
 import { keptWith, outcomeOf, whatIfOf, type About, type Change, type WhatIf } from './whatIf.ts';
@@ -70,9 +71,9 @@ test('the goal comes sooner by what is kept, starts from the day its plan says, 
     if (w.short) { short++; assert.equal(o.goal, undefined, where); assert.deepEqual(o.short, { was: w.short, now: Math.max(0, w.short - w.keeps) }, where); return; }
     if (!hasGoal(l.goal)) return assert.equal(o.year, w.keeps * 12, where);
     dated++;
-    const g = goalState(l.goal, l.skips, now);
-    assert.equal(+o.goal!.was, +g.arrivesOn, where);
-    assert.equal(+outcomeOf(w, 0).goal!.on, +g.arrivesOn, where);
+    const g = goalState(l, now);
+    assert.equal(+o.goal!.was, +g.arrivesOn!, where);
+    assert.equal(+outcomeOf(w, 0).goal!.on, +g.arrivesOn!, where);
     assert.ok(o.goal!.on <= o.goal!.was && o.goal!.sooner === Math.round((+o.goal!.was - +o.goal!.on) / 86_400_000), where);
     // Twice the money never arrives later.
     assert.ok(outcomeOf(w, w.keeps * 2).goal!.on <= o.goal!.on, where);

@@ -9,7 +9,8 @@ import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
 import { leftOver, payeeKey } from '../core/learned.ts';
 import { statementPdf } from '../core/statement/share.ts';
 import type { Kind } from '../core/merchants.ts';
-import { categoryState, dayKey, fromMail, goalState, hasGoal } from '../core/money.ts';
+import { goalState } from '../core/goal.ts';
+import { categoryState, dayKey, fromMail, hasGoal } from '../core/money.ts';
 import { monthsOf } from '../core/months.ts';
 import { plain } from '../core/subscriptions.ts';
 import { digits, spelled } from '../core/when.ts';
@@ -71,7 +72,7 @@ export function monthFor(l: Ledger, now: Date, names: Names): Month {
       .sort((a, b) => b.now + b.last - a.now - a.last).slice(0, MOST.places)
       .map(({ e, ...sums }, i) => ({ ref: `p${i + 1}` as const, who: whoIs(e, l.spends, names), kind: e.kind ?? ('local' satisfies Kind), ...budgetOf(e, l), ...sums })),
     months: months.filter((m) => m.whole).slice(0, MOST.months).map((m) => ({ month: dayKey(m.at).slice(0, 7), spent: Math.round(m.spent) })),
-    ...(hasGoal(l.goal) && { goal: { ...(l.goal.name.trim() && { name: maskWords(l.goal.name, l.spends, names) }), target: Math.round(l.goal.target), saved: goalState(l.goal, l.skips, now).saved, by: dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + Math.round(l.goal.planDays))) } }),
+    ...(hasGoal(l.goal) && { goal: { ...(l.goal.name.trim() && { name: maskWords(l.goal.name, l.spends, names) }), target: Math.round(l.goal.target), saved: goalState(l, now).saved, by: dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + Math.round(l.goal.planDays))) } }),
   };
 }
 export const briefFor = (l: Ledger, facts: Fact[], now: Date, names: Names, heard = '', month = monthFor(l, now, names)): Out<Brief> => sealed({ ...month, knows: knowsFor(facts, l, heard, now, names) });

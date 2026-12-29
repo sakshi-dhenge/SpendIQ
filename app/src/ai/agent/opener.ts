@@ -33,7 +33,6 @@ function observation(x: Insight, lang: Lang): Noticed {
   const { id, kind, proof } = x;
   const opening = { id, title, note, proof };
   if (kind === 'month' && x.about) return { ...opening, ...next, picture: compare(x.about) };
-  if (kind === 'ahead') return { ...opening, picture: { as: 'route', route: { kind: 'goal' } } };
   if (kind === 'short' || kind === 'free') return { ...opening, picture: money(kind === 'short' ? 'bank' : 'free') };
   if (kind === 'part_paid') return { ...opening, picture: money('card'), next: [say.enough], first: money('free') };
   const label = kind === 'twice' || kind === 'price_up' ? say.charges : say.payments;

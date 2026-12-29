@@ -104,6 +104,9 @@ holds the reasons.
   Multiply out every pair of numbers on a screen, because a judge will.
 - **Follow a sum to its end before showing it.** "Free to save" first left out card purchases after the bill, and then the money
   already put aside for the goal. Spending from a budget must not make it go up either. A test holds that now.
+- **One question, one sum.** Home said "Free to save ₹247" in green, and "Your money", one tap away, said ₹5,129 more was needed: one stopped
+  at the end of the month, and the other counted the rent on the 2nd. How much is spare is worked out once, in `core/moneyNow.ts`, up to
+  the next pay and not the end of the month, and every page shows it with the same row. `brain/free.test.ts` holds that.
 - **One fact, one wording.** The same renewal was certain on Home and only likely on its own page.
 - **Undo takes back one change, never the whole month.** Ours put back a saved copy, which also threw away a payment that came in
   meanwhile. Reverse only what that tap did.
@@ -177,7 +180,7 @@ holds the reasons.
 - **Dollars aren't rupees.** A card used abroad tells no rupee amount, so "less on travel than usual" was said in the middle of a trip. Months with such a payment aren't compared.
 - **A repeat is not a subscription.** Ways to save told a student to stop paying their landlord, and a couple to stop paying their house help. Only a subscription we recognise is ever offered to stop (`mayStop` in `core/repeats.ts`). A person or an unknown payee is a standing cost.
 - **A budget is a plan, and the bank is the money.** "Can I buy it?" said yes with ₹5,990 in the bank and a card bill of ₹28,845 due. Every offer and every yes now asks `comesFirst` in `core/moneyNow.ts`, which stays silent when no balance is known or the last one is two weeks old.
-- **An amount worked out from a plan isn't in the bank.** The goal's simulated money made somebody ₹15,667 more "short" than they were. The goal keeps only what the bank still has after everything else.
+- **An amount worked out from a plan isn't in the bank.** The goal's simulated money made somebody ₹15,667 more "short" than they were. Nothing is simulated now. A goal is what they paid for it and what its virtual wallet holds, and the wallet never shows more than the bank has left after cards, bills, budgets and what they always keep.
 - **A white flash on the web.** Expo Router loads each page's code on its first visit, so every new page opened blank for a moment. All pages together are small, so `asyncRoutes` is off for the web in `app.json`. It only showed when we filmed the app frame by frame.
 - **When someone asks for advice, the number isn't the answer.** "SIP or FD for my trip?" was answered with "₹24,333 to go" in large type and the advice in small. Chanakya now says which of the two leads, her words or the picture.
 - **"I can't choose for you" is not help.** She may say which kind fits and why (money needed in three months doesn't belong in a fund). She never names a fund, share or policy.

@@ -39,7 +39,7 @@ test('a plan beats a skip, and goal days only change after sending money', () =>
   assert.equal(kept.detail, 'Still in your budget');
   // Shopping has 1,650 left, so skipping something dearer keeps only that much.
   assert.equal(widgetOn({ ...ledger, skips: [...seedSkips, { ...skip, amount: 5000 }] }, at).amount, '₹1,650');
-  assert.equal(widgetOn({ ...ledger, skips: [...seedSkips, { ...skip, goal: 500 }] }, at).detail, 'Goa trip comes 2 days sooner');
+  assert.equal(widgetOn({ ...ledger, skips: [...seedSkips, { ...skip, goal: 500 }] }, at).detail, 'Added, and Goa trip comes 2 days sooner');
 });
 
 test('it speaks the language of the app', () => {

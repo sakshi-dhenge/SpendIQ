@@ -6,7 +6,8 @@ import { accountsNow } from '../core/accounts.ts';
 import { appOn, everyApp, names } from '../core/apps.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { placeFor } from '../core/merchants.ts';
-import { budgetState, dayTotals, goalState, hasGoal, type BudgetState, type Payment } from '../core/money.ts';
+import { goalState } from '../core/goal.ts';
+import { budgetState, dayTotals, hasGoal, type BudgetState, type Payment } from '../core/money.ts';
 import { standing, upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
 import type { Category } from '../core/types.ts';
@@ -53,7 +54,7 @@ function leavingLine(l: Ledger, now: Date): string | undefined {
 
 function goalLine(l: Ledger, now: Date): string | undefined {
   if (!hasGoal(l.goal) || l.quiet?.includes('goal')) return undefined;
-  const { left } = goalState(l.goal, l.skips, now);
+  const { left } = goalState(l, now);
   return left > 0 ? `${l.goal.name} needs ${rupees(left)} more` : undefined;
 }
 
@@ -95,8 +96,13 @@ export function factOf(l: Ledger, c: Category, now: Date, s: BudgetState): strin
   const first = leaving(l, now);
   if (first) return first;
   const all = facts(l, c, now);
+  // A shorter list would bring yesterday's line around again.
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, now.getHours(), now.getMinutes());
+  const before = facts(l, c, day);
+  const turn = dayNumber(now);
+  const again = all.length > 1 && all[turn % all.length].id === before[(turn - 1) % (before.length || 1)]?.id;
   const chosen = all.find((x) => x.id === choiceNow(l, now)?.banner?.[c.id]);
-  return chosen ? chosen.line : all.length ? all[dayNumber(now) % all.length].line : s.daysToGo === 1 ? 'Last day of the month' : `${daysLeft(s)} this month`;
+  return chosen ? chosen.line : all.length ? all[(turn + (again ? 1 : 0)) % all.length].line : s.daysToGo === 1 ? 'Last day of the month' : `${daysLeft(s)} this month`;
 }
 
 /** What is left, or how far over. Never a number that is already beside the camera. */

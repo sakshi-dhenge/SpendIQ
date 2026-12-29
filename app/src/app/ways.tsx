@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { insightsOf } from '../brain/insights/index.ts';
 import { waysOf, waysTotal, wayKey, type Way } from '../brain/ways.ts';
 import { rupees } from '../core/format.ts';
-import { categoryState, daysCloser, hasGoal } from '../core/money.ts';
+import { daysCloser, goalState } from '../core/goal.ts';
+import { categoryState, hasGoal } from '../core/money.ts';
 import { INSIGHT_ICON } from '../features/insightIcon.ts';
 import { ChoicePair, useRenewal, type Choice } from '../features/Renewal.tsx';
 import { Suggestion } from '../features/Suggestion.tsx';
@@ -43,7 +44,7 @@ export default function Ways() {
   const [open, setOpen] = useState<string>();
   const [first, ...rest] = ways;
   const total = waysTotal(ways);
-  const days = hasGoal(s.goal) ? Math.floor(daysCloser(total, s.goal)) : 0;
+  const days = hasGoal(s.goal) ? Math.floor(daysCloser(total, goalState(ledger, now))) : 0;
   return (
     <Screen title={say.title} back>
       {first ? <OnPage><Total value={total} label={say.keep} note={days ? say.sooner(s.goal.name, days) : undefined} /></OnPage> : <Panel><Row first icon="tab_goal" title={say.none.title} note={say.none.note} /></Panel>}

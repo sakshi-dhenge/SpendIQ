@@ -16,6 +16,7 @@ import { placesCopy } from '../i18n/places.ts';
 import { itemText } from '../i18n/shopping.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
+import { world } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { justDid } from '../state/justDid.ts';
 import { useNow, useStore } from '../state/store.ts';
@@ -42,7 +43,7 @@ export default function Helper() {
   const watches = [...jobs.watches].sort((a, b) => a.addedAt.localeCompare(b.addedAt));
   const fitting = (w: Watch) => {
     const price = pricesOf(w, now, s.demo).at(-1);
-    return !!price && !waitingFor(w, price.price, spareFor(w.item, price.price, s, now), now);
+    return !!price && !waitingFor(w, price.price, spareFor(w.item, price.price, world(), now), now);
   };
   // The first watch that is ready carries the page's one button.
   const main = watches.find(fitting)?.id;
@@ -74,7 +75,7 @@ export default function Helper() {
     if (why === 'limit') return t.page.waits.limit(rupees(w.limit!.paise / 100), w.limit!.inclusive);
     if (why === 'date') return t.page.waits.date(new Date(`${w.from}T00:00:00`));
     // With no idea of what is left this month, saying it doesn't fit would be a guess.
-    const needed = why === 'money' && comesFirst((price ?? 0) / 100, s, now);
+    const needed = why === 'money' && comesFirst((price ?? 0) / 100, world(), now);
     if (needed) return firstWords(needed, lang, now).title.replace(/[.।]$/, '');
     if (why === 'money') return left === undefined ? undefined : t.page.waits.money(budgetFor(w.item));
     return price === undefined ? undefined : unsure ? t.page.waits.perhaps : t.page.waits.nothing;
@@ -83,7 +84,7 @@ export default function Helper() {
   const watchRow = (w: Watch, i: number) => {
     const title = first(itemText(w.item, lang));
     const price = pricesOf(w, now, s.demo).at(-1);
-    const left = spareFor(w.item, price?.price ?? 0, s, now);
+    const left = spareFor(w.item, price?.price ?? 0, world(), now);
     const why = price && waitingFor(w, price.price, left, now);
     const ready = price && !why;
     const status = waits(w, price?.price, left, price?.plusFees);

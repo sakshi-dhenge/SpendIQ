@@ -1,5 +1,5 @@
 import { WATCHABLE } from '../src/core/apps.ts';
-import type { Goal, Skip, Visit } from '../src/core/types.ts';
+import type { Goal, Skip, Spend, Visit, WalletRow } from '../src/core/types.ts';
 import { Life, type Paid, type Person } from './life.ts';
 import { days, plan } from './people.ts';
 
@@ -13,6 +13,10 @@ export type Demo = {
   /** What they usually spend in a month, from their October and November. */
   budgets: Record<'food' | 'shopping' | 'groceries' | 'travel', number>;
   goal: Goal;
+  /** One payment for the goal, with the balances the bank told after it that much lower. */
+  paidFor?: Pick<Spend, 'at' | 'merchant' | 'item' | 'amount'>;
+  /** What they put in its virtual wallet, and when. */
+  wallet: WalletRow[];
   skips: Skip[];
   nudges: Visit[];
   visits: Visit[];
@@ -56,6 +60,14 @@ function phone(paid: { of: Paid; nudged: boolean }[], left: Left[], looks: Look[
   const shown = [...orders.filter((o) => o.nudged).map((o) => o.visit), ...skips.map((s) => visit(s.shop!, Date.parse(s.at) - 2 * MINUTE)), ...looks.map(([date, time, shop]) => visit(shop, at(date, time)))];
   const inOrder = (list: Visit[]) => [...list].sort((a, b) => a.at - b.at);
   return { skips, nudges: inOrder(shown), visits: inOrder([...shown, ...orders.filter((o) => !o.nudged).map((o) => o.visit), ...quietly.map(([date, time, shop]) => visit(shop, at(date, time)))]) };
+}
+
+/** The same, with what they put in the goal's wallet: on the days money came, and the first of the skips with each of these names. */
+function saving(rows: [at: string, amount: number, by: 'pay' | 'free'][], items: string[], ...seen: Parameters<typeof phone>) {
+  const { skips, ...rest } = phone(...seen);
+  const sent = items.map((item) => skips.find((s) => s.item === item)!);
+  const wallet: WalletRow[] = [...rows.map(([at, amount, by]) => ({ id: `${by}-${at.slice(0, 10)}`, at: new Date(at).toISOString(), amount, by })), ...sent.map(({ id, at, amount }) => ({ id, at, amount, by: 'skip' as const }))];
+  return { ...rest, wallet, skips: skips.map((s) => (sent.includes(s) ? { ...s, goal: s.amount } : s)) };
 }
 
 /** Three EMIs, two pay-later apps, and a card bill that is never paid whole. */
@@ -107,8 +119,9 @@ function emis(): Demo {
     person: l.done({ lang: 'en-IN', pay: 42000, payday: 1, rent: 9500 }),
     budgets: { food: 3500, shopping: 1000, groceries: 2300, travel: 1500 },
     emi: 3420 + 5150 + 2310,
-    goal: { name: 'Emergency money', target: 4000, startedOn: '2026-12-02', planDays: 120 },
-    ...phone(paid,
+    goal: { name: 'Emergency money', target: 4000, startedOn: '2026-10-31', planDays: 152 },
+    paidFor: { at: '2026-12-14T18:42:00', merchant: 'Sri Sai Clinic', item: 'Doctor', amount: 600 },
+    ...saving([['2026-11-01T19:30:00', 500, 'pay'], ['2026-12-01T20:05:00', 500, 'pay']], ['Biryani'],paid,
       [[8, '21:12', 'Swiggy', 'Dinner order', 310], [21, '21:03', 'Swiggy', 'Biryani', 340], [24, '20:51', 'Swiggy', 'Dinner order', 290]],
       [[14, '20:44', 'Zomato'], [17, '21:20', 'Zomato'], [26, '20:15', 'Swiggy']], [[23, '20:40', 'Swiggy']]),
   };
@@ -132,7 +145,7 @@ function student(): Demo {
     const past = d.i < inDecember(1);
     // College closes for Diwali and at Christmas.
     const college = !d.weekend && !(d.month === 10 && d.date >= 5 && d.date <= 11) && !(d.month === 11 && d.date === 25);
-    if (d.date === 2) l.from(d.i, 10, 'SUNITA PATIL', 13000);
+    if (d.date === 2) l.from(d.i, 10, 'SUNITA PATIL', 14000);
     if (d.date === 2) l.person(d.i, 18, 'KAMALA REDDY', 6500);
     if (d.date === 5) l.pay(d.i, 10, 'Jio', 0, 'upi', { exact: 299, order: 'number 90000XXXXX' });
     if (d.date === 9) l.cash(d.i, 17, 500, 'RT NAGAR');
@@ -152,8 +165,8 @@ function student(): Demo {
     id: 'student',
     person: l.done({ lang: 'en-IN', rent: 6500 }),
     budgets: { food: 3000, shopping: 900, groceries: 500, travel: 1600 },
-    goal: { name: 'Headphones', target: 6000, startedOn: '2026-12-01', planDays: 180 },
-    ...phone(paid,
+    goal: { name: 'Headphones', target: 6000, startedOn: '2026-11-01', planDays: 210 },
+    ...saving([['2026-11-02T18:10:00', 400, 'free'], ['2026-12-02T18:35:00', 400, 'free']], ['Dinner order'],paid,
       [[7, '21:06', 'Zomato', 'Dinner order', 240], [13, '20:35', 'Swiggy', 'Pizza', 320], [17, '19:48', 'Myntra', 'T-shirt', 499], [22, '21:12', 'Zomato', 'Dinner order', 230]],
       [[16, '20:20', 'Myntra'], [21, '21:18', 'Zomato']], [[24, '20:52', 'Zomato'], [26, '21:05', 'Zomato']]),
   };
@@ -208,8 +221,9 @@ function family(): Demo {
     id: 'family',
     person: l.done({ lang: 'en-IN', pay: 64000, payday: 1, rent: 15500 }),
     budgets: { food: 3000, shopping: 4000, groceries: 10800, travel: 1800 },
-    goal: { name: 'School fees', target: 24000, startedOn: '2026-12-01', planDays: 120 },
-    ...phone(paid,
+    goal: { name: 'School fees', target: 24000, startedOn: '2026-10-31', planDays: 151 },
+    paidFor: { at: '2026-11-20T11:15:00', merchant: 'Aamravan Vidyalaya', item: 'First part of the fee', amount: 5000 },
+    ...saving([['2026-11-01T20:15:00', 5000, 'pay'], ['2026-12-01T20:40:00', 5000, 'pay']], ['Kitchen scale'],paid,
       [[13, '21:25', 'Amazon', 'Kitchen scale', 799], [23, '20:42', 'Zomato', 'Dinner order', 480]],
       [[26, '19:54', 'Zomato']], [[22, '19:33', 'Blinkit']]),
   };

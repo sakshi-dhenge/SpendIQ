@@ -1,5 +1,6 @@
 import { exactly, longDate, rupees } from '../../../core/format.ts';
-import { goalState, hasGoal } from '../../../core/money.ts';
+import { goalState } from '../../../core/goal.ts';
+import { hasGoal } from '../../../core/money.ts';
 import { bookOf } from '../../../core/book.ts';
 import { draw, plainNumber, type Drawn, type Look } from '../../../core/screen.ts';
 import { asksSplit, blocksIn, folded, numbersIn, sharesOut, workOut, written } from '../../../core/sum.ts';
@@ -111,7 +112,7 @@ export const workOutTool: Tool = {
     }
     if (a.what === 'inflation') return make(priceAfter(amount, r, months), say.price(amount, r, months), en.price(amount, r, months));
     if (a.what === 'months_to_goal') {
-      const needed = a.extra ?? (hasGoal(l.goal) ? goalState(l.goal, l.skips, now).left : 0);
+      const needed = a.extra ?? (hasGoal(l.goal) ? goalState(l, now).left : 0);
       if (!needed) return failed('There is no goal with something left to save. Give what is needed in extra, or ask them.');
       const n = monthsFor(needed, amount, r);
       if (!Number.isFinite(n) || n > 1200) return failed('That would take more than a hundred years. Say so kindly, and ask what they could put in.');

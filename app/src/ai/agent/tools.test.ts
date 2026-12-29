@@ -101,7 +101,7 @@ test('a sum uses what was found or said, a rate is never ours, and a result has 
   const sip = { what: 'sip', amount: 5000, rate: 12, months: 36, title: 'It may become', unit: 'rupees' };
   assert.match((await run('work_out', sip, '5000 a month for 3 years, what will it be?')).text, /never said 12%/);
   assert.match((await run('work_out', sip, '5000 a month for 3 years at 12%')).text, /^₹2,15,384: It may become\./);
-  assert.match((await run('work_out', { what: 'months_to_goal', amount: 5000, title: 'Months to go', unit: 'number' }, '5000')).text, /^4: Months to go\. ₹15,500 still needed/);
+  assert.match((await run('work_out', { what: 'months_to_goal', amount: 5000, title: 'Months to go', unit: 'number' }, '5000')).text, /^3: Months to go\. ₹13,250 still needed/);
 });
 
 test('an amount of theirs, a name or a shop they paid never goes into a search', async () => {
@@ -212,7 +212,7 @@ test('a notification they tap uses the current budget and the payments behind it
   assert.doesNotMatch(note, /A body/);
   assert.deepEqual(open('tell-2026-12-3000-food').proof, proof);
   assert.ok(open('debit-Video streaming-2026-12-27').proof.length >= 1);
-  assert.deepEqual(open('month-sweep-2026-11').proof, []);
+  assert.deepEqual(open('month-left-2026-11').proof, []);
 });
 
 test('rent paid to a person every month is named as that, with what they chose beside it', async () => {

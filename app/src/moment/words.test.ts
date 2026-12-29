@@ -22,8 +22,8 @@ function lines(lang: Lang): string[] {
   return [
     ...[...Object.values(c), ...Object.values(widgetCopy[lang])].filter((x) => typeof x === 'string'),
     ...Object.values(widgetCopy[lang].pin),
-    ...[340, 0].flatMap((n) => [c.leaves(n, w), c.notWas(n, 840, w), c.leftAfter(n, w), c.leftNow(n, w), c.stays(n, w)]),
-    c.leftFor(840, w), c.leftOf(840, 5000), c.overOf(840, 5000), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500, w), c.kept(500),
+    ...[340, 0].flatMap((n) => [c.leaves(n, w), c.notWas(n, 840, w), c.leftAfter(n, w), c.leftNow(n, w), c.staysOver(n, 840, w)]),
+    c.leftFor(840, w), c.leftOf(840, 5000), c.overOf(840, 5000), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500), c.put(500, 'Goa trip'),
     ...[true, false].flatMap((fits) => [[0, 700], [0, 0], [210, -210]].map(([overBy, left]) => c.spoken({ item: 'Biryani', fits, overBy, left }, w))),
   ];
 }
@@ -55,7 +55,7 @@ test('the alert over other apps is in English, whatever the app speaks', () => {
 });
 
 test('the card says what the budget would have, in every language', () => {
-  const v = weigh(500, food, seedSpends, seedProfile, seedGoal, seedSkips, new Date('2026-12-26T21:00:00'));
+  const v = weigh(500, food, seedSpends, seedProfile, new Date('2026-12-26T21:00:00'));
   const say = LANGS.map((lang) => [momentCopy[lang], categoryWords(lang, food)] as const);
   assert.deepEqual(say.map(([c, w]) => c.leaves(v.after.left, w).replaceAll('\u00a0', ' ')), ['This leaves ₹340 for food.', 'इसके बाद खाने के लिए ₹340 बचेंगे।', 'यानंतर खाण्यासाठी ₹340 उरतील.']);
   assert.deepEqual(say.map(([c, w]) => c.notWas(v.after.left, v.before.left, w).replaceAll('\u00a0', ' ')), ['Food goes from ₹840 to ₹340.', 'खाने के लिए ₹840 की जगह ₹340 बचेंगे।', 'खाण्यासाठी ₹840 ऐवजी ₹340 उरतील.']);

@@ -73,7 +73,8 @@ async function readFile(entry: File, what: string): Promise<Uint8Array<ArrayBuff
   return new Uint8Array(await entry.arrayBuffer());
 }
 
-const commonTerms = [NAME, 'SpendIQ', 'UPI', 'EMI', 'SIP', 'autopay', 'budget', 'salary', 'rent', 'cashback'];
+// Our own name isn't among them: with it, "Swiggy" was written down as "SpendIQ" in seven of eight languages.
+const commonTerms = [NAME, 'Swiggy', 'Zomato', 'Blinkit', 'Amazon', 'Flipkart', 'UPI', 'EMI', 'SIP', 'autopay'];
 const terms = z.array(z.string().trim().min(1).max(64).regex(/^[^@\p{N}\p{C}]+$/u)).max(40);
 
 function keyterms(values: unknown[]): string[] {
