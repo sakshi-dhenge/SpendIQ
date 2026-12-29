@@ -23,13 +23,24 @@ test('a small purchase always shows, and so does the little that stays', () => {
   assert.deepEqual(shown(840, 5000), [31, 5, 0]);
 });
 
+test('once over, only what lies past the budget is red', () => {
+  const colours = all({ m: 'left', left: 0.25, take: 0, slim: true, lit: 'over' }).map((x) => x.colour);
+  assert.deepEqual([colours.filter((x) => x === 'spent').length, colours.filter((x) => x === 'over').length, colours[35]], [27, 9, 'over']);
+});
+
 test('naming a purchase never moves what is already spent', () => {
   for (let left = 0; left <= 6000; left += 170) for (const take of [10, 400, 3000]) if (left) assert.equal(shown(left, take)[0], shown(left, 0)[0]);
 });
 
-test('the budget and the voice share their places, so one grows into the other', () => {
-  const [ticks, voice] = [all({ m: 'left', left: 1, take: 0, slim: false }), all({ m: 'voice' })];
-  assert.deepEqual(ticks.map((x) => [x.x, x.w]), voice.map((x) => [x.x, x.w]));
+test('a budget is one solid bar: nothing between its bars but the small gap where a part begins', () => {
+  for (const mode of [{ m: 'left', left: 0.14, take: 0.08, slim: false }, { m: 'left', left: 0.03, take: 0, slim: true, lit: 'over' }, { m: 'split', parts: [{ v: 9000, colour: 'quiet' }, { v: 60, colour: 'saved' }, { v: 4000, colour: 'ink' }] }] as StripMode[]) {
+    const bars = all(mode);
+    bars.slice(1).forEach((b, k) => {
+      const gap = b.x - (bars[k].x + bars[k].w);
+      assert.ok(b.colour === bars[k].colour ? gap <= 0 : Math.abs(gap - 2) < 0.01, `${mode.m} ${k} ${gap}`);
+    });
+    assert.ok(Math.abs(bars[35].x + bars[35].w - 300) < 0.01);
+  }
 });
 
 test('even a small skip is seen on the goal', () => {

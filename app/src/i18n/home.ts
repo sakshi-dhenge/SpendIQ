@@ -11,7 +11,6 @@ const en = {
   /** Beside the day's name, for the part of it this is. */
   parts: { morning: 'morning', day: 'afternoon', evening: 'evening', night: 'night' } as Record<DayPart, string>,
   /** On a budget's page, while it is in time but has little left. */
-  goEasy: (low: W) => `On track, with little left ${low.for}.`,
   /** Beside "Left to spend", for the budgets that have little left. */
   low: (w: W[]) => `Little left ${listed(w.map((x) => x.for), 'and')}`,
   /** The two lists under the facts. */
@@ -32,12 +31,7 @@ const en = {
   /** Over the budgets while the start of the month is missing. */
   starting: (more: number) => `My first guess, split across these budgets. ${more ? `Another ${rupees(more)} isn’t in any budget yet. ` : ''}Tap one to change it.`,
   /** How one budget is going against the month. */
-  budgetPace: { on: 'On track', fast: 'Spending fast', over: 'Over budget' },
-  /** While an earlier day is being read in the month line. */
-  leftOn: (d: Date) => `left on ${longDate(d, 'en-IN')}`,
-  overOn: (d: Date) => `over on ${longDate(d, 'en-IN')}`,
   leftFor: (what: string) => `left ${what}`,
-  today: 'Today',
   budgets: 'What each budget has left this month',
   budgetLeft: (n: number) => `${rupees(n)} left this month`,
   budgetOver: (n: number) => `${rupees(n)} over this month`,
@@ -54,7 +48,6 @@ export type HomeCopy = typeof en;
 
 const hi: HomeCopy = {
   parts: { morning: 'सुबह', day: 'दोपहर', evening: 'शाम', night: 'रात' },
-  goEasy: (low) => `सब ठीक है, बस ${low.for} कम बाकी है।`,
   low: (w) => `${listed(w.map((x) => x.inline), 'और')} में कम बाकी है`,
   todo: 'करने को', know: 'काम की बात',
   calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता दूँगी।' },
@@ -68,11 +61,7 @@ const hi: HomeCopy = {
   pill: { debit: 'बंद करने चलें', how: 'कैसे रोकें', learn: 'जोड़ें', reached: 'चुनें', move: (n) => `${rupees(n)} डालें`, put: (n) => `${rupees(n)} डालें`, yes: 'एक ही है' },
   guess: { title: 'पहले बजट बस अंदाज़ा थे', note: 'जितना अक्सर खर्च होता है, वही रखें', action: 'रखें' },
   starting: (more) => `यह पहला अंदाज़ा है, इन सब बजट में मिलाकर। ${more ? `${rupees(more)} अभी किसी बजट में नहीं हैं। ` : ''}बदलने के लिए किसी पर टैप करें।`,
-  budgetPace: { on: 'सही चल रहा है', fast: 'खर्च थोड़ा तेज़ है', over: 'बजट से ज़्यादा' },
-  leftOn: (d) => `${longDate(d, 'hi-IN')} को बाकी थे`,
-  overOn: (d) => `${longDate(d, 'hi-IN')} को ज़्यादा थे`,
   leftFor: (what) => `${what} बाकी`,
-  today: 'आज',
   budgets: 'इस महीने हर बजट में कितना बाकी है',
   budgetLeft: (n) => `इस महीने ${rupees(n)} बाकी`,
   budgetOver: (n) => `इस महीने ${rupees(n)} ज़्यादा`,
@@ -86,7 +75,6 @@ const hi: HomeCopy = {
 
 const mrCopy: HomeCopy = {
   parts: { morning: 'सकाळ', day: 'दुपार', evening: 'संध्याकाळ', night: 'रात्र' },
-  goEasy: (low) => `सगळं ठीक आहे, फक्त ${low.for} कमी बाकी आहे.`,
   low: (w) => `${listed(w.map((x) => x.inline), 'आणि')} यात कमी बाकी आहे`,
   todo: 'करायचं आहे', know: 'माहीत असू द्या',
   calm: { title: 'आज काही करायचं नाही', note: 'काही असेल तेव्हा सांगेन.' },
@@ -100,11 +88,7 @@ const mrCopy: HomeCopy = {
   pill: { debit: 'बंद करूया', how: 'कसं थांबवायचं', learn: 'जोडा', reached: 'निवडा', move: (n) => `${rupees(n)} टाका`, put: (n) => `${rupees(n)} टाका`, yes: 'एकच आहे' },
   guess: { title: 'पहिली बजेट्स फक्त अंदाज होती', note: 'नेहमी जितका खर्च होतो तेवढं ठेवा', action: 'ठेवा' },
   starting: (more) => `हा पहिला अंदाज आहे, या सगळ्या बजेट्समध्ये मिळून. ${more ? `आणखी ${rupees(more)} अजून कुठल्याच बजेटमध्ये नाहीत. ` : ''}बदलायला एकावर टॅप करा.`,
-  budgetPace: { on: 'नीट चाललंय', fast: 'खर्च जरा वेगात आहे', over: 'बजेटपेक्षा जास्त' },
-  leftOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} बाकी होते`,
-  overOn: (d) => `${mr(longDate(d, 'mr-IN'), 'ला')} जास्त होते`,
   leftFor: (what) => `${what} बाकी`,
-  today: 'आज',
   budgets: 'या महिन्यात प्रत्येक बजेटमध्ये किती बाकी आहे',
   budgetLeft: (n) => `या महिन्यात ${rupees(n)} बाकी`,
   budgetOver: (n) => `या महिन्यात ${rupees(n)} जास्त`,

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -103,34 +104,28 @@ class BudgetWidget : AppWidgetProvider() {
       }
     }
 
+    /** The month as one bar, as everywhere in the app: what is spent is dark, and the colour is what is left or what is over. */
     private fun month(day: JSONObject, small: Boolean): Bitmap {
-      val bars = day.getJSONArray("bars")
-      val dots = day.getJSONArray("kept")
-      val today = day.getInt("today")
-      val width = if (small) 132 else 316
-      val height = if (small) 34 else 44
-      val gap = if (small) 1.6f else 2.6f
-      val step = (width + gap) / bars.length()
-      val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 1.1f }
-      val bitmap = Bitmap.createBitmap(width * 3, height * 3, Bitmap.Config.ARGB_8888)
-      val canvas = Canvas(bitmap).apply { scale(3f, 3f) }
-      for (i in 0 until bars.length()) {
-        val future = i + 1 > today
-        val inset = if (future) paint.strokeWidth / 2 else 0f
-        val x = i * step
-        // A coming day has spent nothing yet, so it is only a small outline.
-        val h = if (future) 4.5f else maxOf(2.4f, (height - 9) * bars.getInt(i) / 100f)
-        paint.style = if (future) Paint.Style.STROKE else Paint.Style.FILL
-        paint.color = when {
-          future -> 0xffc3cac7.toInt()
-          i + 1 == today -> INK
-          else -> 0xffb9c0bd.toInt()
-        }
-        canvas.drawRoundRect(x + inset, height - h + inset, x + step - gap - inset, height - inset, 2.4f, 2.4f, paint)
+      val width = if (small) 132f else 316f
+      val height = 10f
+      val gap = 2f
+      val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+      // Until the app is opened after an update, the numbers are still those of the version before.
+      val share = day.optDouble("share", 0.0).toFloat().let { if (it <= 0f) 0f else it.coerceIn(0.03f, 1f) }
+      val colour = when (day.optString("tone")) {
+        "ok" -> 0xffb9e4cd
+        else -> 0xffc77a00
+      }.toInt()
+      val bitmap = Bitmap.createBitmap((width * 3).toInt(), (height * 3).toInt(), Bitmap.Config.ARGB_8888)
+      Canvas(bitmap).apply {
+        scale(3f, 3f)
+        clipPath(Path().apply { addRoundRect(0f, 0f, width, height, 4f, 4f, Path.Direction.CW) })
+        val from = width * (1 - share)
+        paint.color = INK
+        if (share < 1f) drawRect(0f, 0f, from - if (share > 0f) gap else 0f, height, paint)
+        paint.color = colour
+        drawRect(from, 0f, width, height, paint)
       }
-      paint.style = Paint.Style.FILL
-      paint.color = SAVED
-      for (i in 0 until dots.length()) canvas.drawCircle((dots.getInt(i) - 0.5f) * step - gap / 2, 2.4f, 1.9f, paint)
       return bitmap
     }
   }

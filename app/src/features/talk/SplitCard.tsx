@@ -13,7 +13,7 @@ import { Button, Hair, Panel, T, useReducedMotion, Wide } from '../../ui/kit.tsx
 import { Row } from '../../ui/Row.tsx';
 import { Stepper } from '../../ui/Stepper.tsx';
 import { c, radius, tall } from '../../ui/tokens.ts';
-import { THICK } from './Figure.tsx';
+import { THICK } from '../../ui/Parts.tsx';
 import { doTap } from './tap.ts';
 
 const MOST = 12;

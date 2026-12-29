@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { monthState } from '../core/money.ts';
-import { monthOf } from '../core/month.ts';
 import { rupees } from '../core/format.ts';
 import { seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import { widgetOn } from './widget.ts';
@@ -14,22 +13,19 @@ const skip = { id: 'skip', item: 'shirt', at: at.toISOString(), amount: 500, goa
 test('the widget and Home agree across a new month, including a month over budget', () => {
   for (const date of [at, new Date('2027-01-01T00:00:00'), new Date('2027-02-01T00:00:00')]) {
     const day = widgetOn(ledger, date);
-    const home = monthOf(ledger, date);
     assert.deepEqual([day.amount, day.caption], [rupees(monthState(seedCategories, seedSpends, date).left), 'left this month']);
-    assert.equal(day.bars.length, home.days.length);
-    assert.deepEqual(day.kept, home.days.filter((d) => d.kept).map((d) => d.day));
   }
   const over = widgetOn({ ...ledger, spends: [{ ...dinner, amount: 18000, source: 'manual' }] }, at);
   assert.equal(over.kind, 'over');
   assert.equal(over.amount, '₹500');
 });
 
-test('the bars are only what was spent, and every coming day is empty', () => {
-  const { bars, today } = widgetOn(ledger, at);
-  const { days } = monthOf(ledger, at);
-  assert.equal(Math.max(...bars), 100);
-  assert.ok(bars.slice(0, today).every((b, i) => (b > 0) === (days[i].spent > 0)));
-  assert.ok(bars.slice(today).every((b) => b === 0));
+test('its bar colours what is left, and once over, only what lies past the budgets', () => {
+  const { left, limit, tone } = monthState(seedCategories, seedSpends, at);
+  const day = widgetOn(ledger, at);
+  assert.deepEqual([day.share, day.tone], [left / limit, tone]);
+  const over = widgetOn({ ...ledger, spends: [{ ...dinner, amount: 2 * limit, source: 'manual' }] }, at);
+  assert.deepEqual([over.share, over.tone], [0.5, 'over']);
 });
 
 test('a plan beats a skip, and goal days only change after sending money', () => {

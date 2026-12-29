@@ -14,7 +14,8 @@ export function Banner({ said, onPress }: { said: Said; onPress: () => void }) {
   const reduced = useReducedMotion();
   const tone = banner[said.tone];
   const [before, amount, after] = said.title.split(/(₹[\d,.]+)/);
-  const used = said.over ? 1 - said.over : said.fraction;
+  // The colour is what is left or what is over, as in every bar of a budget.
+  const coloured = said.over || 1 - said.fraction;
   return (
     <Animated.View accessibilityLiveRegion="polite" entering={reduced ? undefined : SlideInUp.duration(340)} exiting={reduced ? undefined : SlideOutUp.duration(200)}>
       <Tap accessibilityLabel={`${said.title}. ${said.detail}`} onPress={onPress} style={{ borderRadius: radius.card, backgroundColor: banner.bg, padding: 14, paddingBottom: 16, flexDirection: 'row', gap: 12, boxShadow: '0 12px 32px rgba(17,20,19,.24)' }}>
@@ -22,8 +23,9 @@ export function Banner({ said, onPress }: { said: Said; onPress: () => void }) {
         <View style={{ flex: 1 }}>
           <T w="m" color={banner.ink} numberOfLines={1} style={{ fontSize: 15, lineHeight: 28 }}>{before}{amount ? <T w="s" color={tone} style={{ fontSize: 21, letterSpacing: -0.3 }}>{amount}</T> : null}{after}</T>
           <T size="small" color={banner.sub} numberOfLines={1}>{said.detail}</T>
-          <View style={{ height: BAR, borderRadius: BAR / 2, overflow: 'hidden', marginTop: 10, backgroundColor: said.over ? banner.past : `${tone}33` }}>
-            <View style={{ width: `${used * 100}%`, height: BAR, backgroundColor: tone, borderTopRightRadius: said.over ? 0 : BAR / 2, borderBottomRightRadius: said.over ? 0 : BAR / 2 }} />
+          <View style={{ height: BAR, marginTop: 10, flexDirection: 'row', gap: 3 }}>
+            <View style={{ flex: 1 - coloured, borderRadius: BAR / 2, backgroundColor: banner.within }} />
+            {coloured > 0 ? <View style={{ flex: coloured, minWidth: BAR * 1.5, borderRadius: BAR / 2, backgroundColor: tone }} /> : null}
           </View>
         </View>
       </Tap>

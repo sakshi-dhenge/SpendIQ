@@ -265,7 +265,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: stripY.value }] }));
   const ink = useAnimatedStyle(() => ({ opacity: Math.max(0, grow.value * 1.6 - 0.6) }));
   /** This budget for the month: what it has, and what a purchase would take of that. */
-  const ticks = (left: number, take: number, slim: boolean, over = false): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim, over } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
+  const bar = (left: number, take: number, slim: boolean): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
   const field = [typed(profile.lang), { minHeight: SIZE.button, borderRadius: radius.inner, backgroundColor: night.button, color: night.ink, paddingHorizontal: PAD }];
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
   const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard(true)} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
@@ -285,7 +285,8 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
         <T color={night.sub}>{today.plan ? copy.setAside : copy.spentMonth}</T>
       </View>
     );
-    if (!today.plan) strip = ticks(state.left, 0, true, state.left < 0);
+    // The same rule as the alert's bar: within the budget is grey, and the colour is what is left or what is over.
+    if (!today.plan) strip = { m: 'left', left: state.left < 0 ? -state.left / state.spent : state.left / Math.max(1, state.limit), take: 0, slim: true, lit: state.tone === 'ok' ? 'saved' : state.tone };
     below = (
       <>
         {today.plan || state.limit <= 0 ? null : <T size="small" color={night.sub}>{state.left < 0 ? copy.overOf(-state.left, state.limit) : copy.leftOf(state.left, state.limit)}</T>}
@@ -362,7 +363,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
         </View>
       );
     } else {
-      strip = ticks(had, it.amount, !!why);
+      strip = bar(had, it.amount, !!why);
       const [a, b, z] = copy.closer(goal.name, { days: verdict.daysCloser, done: verdict.completesGoal, amount: it.amount });
       const answer = (x: 'planned' | 'felt') => { feedback('tick'); coach.hush(); setStep({ ...step, why: x }); };
       const worth = !fits && !why && isWorthIt(book, it.item, t);
@@ -414,7 +415,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
       const sooner = goalState(goal, [...skips.filter((x) => x.id !== step.id), { id: '', at: t.toISOString(), item: '', categoryId: cat.id, amount: keeps }], t);
       if (!hasGoal(goal) || !keeps || before.left <= 0) {
         title = <Title>{copy.kept(it.amount, state.left <= 0 ? undefined : named)}</Title>;
-        strip = ticks(state.left, 0, true);
+        strip = bar(state.left, 0, true);
         below = (
           <>
             <Note>{has}</Note>
@@ -429,7 +430,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
             <Title>{dueDate(g.arrivesOn, t, profile.lang)}</Title>
           </View>
         ) : <Title>{copy.nearer(keeps, goal.name)}</Title>;
-        strip = also ? { m: 'goal', base: before.saved / goal.target, add: (g.saved - before.saved) / goal.target } : ticks(left, 0, true);
+        strip = also ? { m: 'goal', base: before.saved / goal.target, add: (g.saved - before.saved) / goal.target } : bar(left, 0, true);
         below = (
           <>
             <Note>{also ? copy.simulated : copy.where}</Note>
@@ -446,14 +447,14 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
       }
     } else if (how === 'wait') {
       title = <Title>{copy.askAt(clock(t, profile.lang))}</Title>;
-      strip = ticks(state.left, 0, true);
+      strip = bar(state.left, 0, true);
       below = <><Note>{`${copy.onList} ${has}`}</Note>{pair(<NightButton flex={1} label={onLeaveApp ? copy.stay : copy.undo} onPress={onLeaveApp ? leave : undo} />, exit)}</>;
     } else if (how === 'later') {
       const on = step.on ?? t;
       const later = on.getMonth() !== t.getMonth();
       const sentence = (x: Change) => `${stepLine(x, categories, profile.lang).title}${profile.lang === 'hi-IN' ? '।' : '.'}`;
       title = <Title>{copy.dayIs(dayName(on, profile.lang))}</Title>;
-      strip = ticks(state.left, 0, true);
+      strip = bar(state.left, 0, true);
       below = (
         <>
           <Note>{[sentence(step.steps!.at(-1)!), later ? copy.fromMonth(monthName(on, profile.lang)) : '', ...step.steps!.slice(0, -1).map(sentence), has].filter(Boolean).join(' ')}</Note>
@@ -469,7 +470,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
       // Only now, when it is decided. The bank is asked as it was before this purchase.
       const card = shop && cardFor({ told, spends: spends.filter((x) => x.id !== step.id), choices: useRepeatChoices.getState().choices, cards: picked }, t, { ...shop, amount: it.amount });
       title = <Title>{also && moved ? moved : copy.added}</Title>;
-      strip = ticks(state.left, 0, true);
+      strip = bar(state.left, 0, true);
       below = (
         <>
           <View style={{ gap: 4 }}>

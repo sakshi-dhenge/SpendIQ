@@ -1,47 +1,47 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { asOf } from '../../core/days.ts';
 import { DAYS_SHORT, dayName, longDate, monthName, shortDate } from '../../core/format.ts';
 import { categoryState, countable, dayKey } from '../../core/money.ts';
-import { paceOf } from '../../core/pace.ts';
 import type { Category, Spend } from '../../core/types.ts';
-import { MonthLine } from '../../features/MonthLine.tsx';
 import { useMonths } from '../../features/month.ts';
 import { MonthArrows, MonthBars, monthNote } from '../../features/Months.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
-import { homeCopy } from '../../i18n/home.ts';
+import { momentCopy } from '../../i18n/moment.ts';
 import { shoppingCopy } from '../../i18n/shopping.ts';
 import { monthsCopy } from '../../i18n/months.ts';
+import { planCopy } from '../../i18n/plan.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
-import { Amount, Cap, Card, COLUMN, OnPage, Section, T } from '../../ui/kit.tsx';
+import { Amount, Cap, Card, COLUMN, OnPage, Section, T, useReducedMotion } from '../../ui/kit.tsx';
+import { Grow, Parts } from '../../ui/Parts.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { Stepper } from '../../ui/Stepper.tsx';
 import { c, tall } from '../../ui/tokens.ts';
 import { Total } from '../../ui/Total.tsx';
 
-/** What is left and the month's line. Apart from the page, so a finger on the line doesn't draw every payment again for each day it crosses. */
-function Pace({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
+/** What is left, and the budget as one bar: what is spent, then in colour what is left when that is little, or what is over. */
+function Now({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
   const { lang, copy } = useCopy();
-  const say = copy.category;
-  const home = homeCopy[lang];
-  /** An earlier day, while a finger is on the line. */
-  const [read, setRead] = useState<{ day: number; spent: number }>();
-  const pace = useMemo(() => paceOf([k], spends, now), [k, spends, now.getTime()]);
+  const still = useReducedMotion();
   const b = categoryState(k, spends, now);
-  const on = (day: number) => new Date(now.getFullYear(), now.getMonth(), day);
-  const left = read ? Math.round(pace.limit * (1 - read.spent)) : b.left;
+  const say = copy.category;
+  const parts = b.left < 0
+    ? [{ size: b.limit, colour: c.ink }, { size: -b.left, colour: c.fast }]
+    : [{ size: b.spent, colour: c.ink }, { size: b.left, colour: b.tone === 'low' ? c.fast : c.panel }];
   return (
     <OnPage>
-      <Total
-        value={Math.abs(left)} quick={!!read}
-        label={read && read.day !== now.getDate() ? (left < 0 ? home.overOn : home.leftOn)(on(read.day)) : left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
-      <View style={{ paddingTop: 24, paddingBottom: 8 }}>
-        <MonthLine pace={pace} says={pace.state === 'on' && b.tone === 'low' ? home.goEasy(categoryWords(lang, k)) : undefined} words={home.budgetPace} today={home.today} day={(n) => shortDate(on(n), lang)} onRead={setRead} />
+      <Total value={Math.abs(b.left)} label={b.left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
+      <View style={{ paddingTop: 24, paddingBottom: 24, gap: 8 }}>
+        <Grow i={0} still={still}><Parts parts={parts} /></Grow>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+          <T size="small" color={c.onSky}>{planCopy[lang].bar.spent(b.spent)}</T>
+          <T size="small" color={c.onSky}>{momentCopy[lang].daysToGo(b.daysToGo)}</T>
+        </View>
       </View>
     </OnPage>
   );
@@ -68,7 +68,7 @@ export default function CategoryScreen() {
   };
   return (
     <Screen title={categoryWords(lang, k).name} back right={<MonthArrows back={back} months={months} onTurn={setBack} />}>
-      {back ? <OnPage style={{ paddingBottom: 8 }}><Total value={mine[back].spent} label={whereCopy[lang].spentIn(monthName(t, lang))} note={monthNote(mine, back, lang)} /></OnPage> : <Pace k={k} spends={spends} now={t} />}
+      {back ? <OnPage style={{ paddingBottom: 8 }}><Total value={mine[back].spent} label={whereCopy[lang].spentIn(monthName(t, lang))} note={monthNote(mine, back, lang)} /></OnPage> : <Now k={k} spends={spends} now={t} />}
       {/* The limit is this month's. What it was in an earlier one isn't kept, so nothing is said about it. */}
       {back ? null : <Section>
         <Row

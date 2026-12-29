@@ -54,9 +54,8 @@ export type PaidNudge = Pick<Pill, 'fraction' | 'over' | 'tone' | 'icon'> & { ti
 export type WidgetDay = {
   kind: 'left' | 'over' | 'plan' | 'kept';
   amount: string; caption: string; detail: string; headline?: string;
-  today: number;
-  /** What each day spent, as a share of the highest. A coming day is 0. */
-  bars: number[]; kept: number[];
+  /** The whole month as one bar. `share` is the part in colour: what is left, or once over, what lies past the budgets. */
+  share: number; tone: BudgetTone;
 };
 
 export type GuardConfig = {

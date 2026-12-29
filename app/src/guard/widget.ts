@@ -35,11 +35,6 @@ function message(l: Ledger, month: Month, day: Date) {
 }
 
 export function widgetOn(l: Ledger, day: Date): WidgetDay {
-  const month = monthOf(l, day);
-  const top = Math.max(1, ...month.days.map((d) => d.spent));
-  return {
-    ...message(l, month, day), today: day.getDate(),
-    bars: month.days.map((d) => (d.when === 'ahead' ? 0 : Math.round((100 * d.spent) / top))),
-    kept: month.days.filter((d) => d.kept).map((d) => d.day),
-  };
+  const { left, spent, limit, tone } = monthState(l.categories, l.spends, day);
+  return { ...message(l, monthOf(l, day), day), tone, share: left < 0 ? -left / spent : limit > 0 ? left / limit : 0 };
 }

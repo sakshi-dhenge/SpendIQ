@@ -9,26 +9,18 @@ import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { COLUMN, Hair, Panel, T, Tap, Wide } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
+import { Grow, Parts, THICK } from '../../ui/Parts.tsx';
 import { c, PAD, radius, tall } from '../../ui/tokens.ts';
 import { Turn as Arrow, Unfold } from '../../ui/Unfold.tsx';
 import { SpendRow } from '../SpendRow.tsx';
 import { SHOWN, type Bar, type Figure } from './figure.ts';
 import { Lines, Payments } from './Rows.tsx';
 
-/** How thick a bar is, and a taller one for a picture that is nothing but its bar. */
+/** How thick a bar is beside words. */
 const THIN = 8;
-export const THICK = 12;
 /** The tallest column. */
 const TALL = 88;
-const GROWS = { duration: 460, easing: Easing.bezier(0.2, 0.7, 0.1, 1) } as const;
 
-/** A bar comes out from its start and a column up from its foot, one shortly after the other. */
-function Grow({ i, up, still, children, style }: { i: number; up?: boolean; still: boolean; children: ReactNode; style?: object }) {
-  const p = useSharedValue(still ? 1 : 0);
-  useEffect(() => { if (!still) p.value = withDelay(120 + Math.min(i, 8) * 50, withTiming(1, GROWS)); }, [still, i, p]);
-  const grow = useAnimatedStyle(() => ({ transform: [up ? { scaleY: Math.max(0.001, p.value) } : { scaleX: Math.max(0.001, p.value) }] }), [up]);
-  return <Animated.View style={[{ transformOrigin: up ? 'bottom' : 'left' }, style, grow]}>{children}</Animated.View>;
-}
 const hidden = { accessible: false, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true } as const;
 
 /** Parts of one amount: a name, what it came to, and a bar with a piece for every payment. A tap opens the payments. */
@@ -124,12 +116,9 @@ const WORD: Record<BarPart['is'], string> = { gone: c.ink, kept: c.sub, left: c.
 /** One whole. Each part is named under its own end of the bar. */
 export function Whole({ parts, still }: { parts: BarPart[]; still: boolean }) {
   const shown = parts.filter((x) => x.size > 0);
-  const all = shown.reduce((n, x) => n + x.size, 0) || 1;
   return (
     <View accessible accessibilityLabel={parts.map((x) => x.text).join(', ')} style={{ gap: 8 }}>
-      <Grow i={0} still={still} style={{ flexDirection: 'row', height: THICK, gap: 2, borderRadius: radius.mark / 2, overflow: 'hidden' }}>
-        {shown.map((x) => <View key={x.text} style={{ flexGrow: Math.max(0.015, x.size / all), flexBasis: 0, backgroundColor: FILL[x.is] }} />)}
-      </Grow>
+      <Grow i={0} still={still}><Parts parts={shown.map((x) => ({ size: x.size, colour: FILL[x.is] }))} /></Grow>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
         {parts.map((x, i) => {
           const amount = rupees(x.size);

@@ -10,7 +10,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -61,7 +60,6 @@ internal class LiveBudget(private val context: Context) {
      */
     private const val OPLUS_ICON = "oplus_small_icon"
     private const val OPLUS_TEXT = "oplus.shortCriticalTextColor"
-    private const val PAST = 0xffa3222a.toInt()
 
     @ChecksSdkIntAtLeast(api = 36)
     fun supported() = Build.VERSION.SDK_INT >= 36
@@ -103,13 +101,15 @@ internal class LiveBudget(private val context: Context) {
       .setTimeoutAfter(if (forMillis > 0) minOf(forMillis, remaining) else remaining)
     if (allowed(context)) {
       try {
-        // The phone lays this one out itself, in its own type, and takes no drawing from an app. Its bar is a thick stick beside
-        // a thin one, so two short lines do it alone: more of them, or one that wraps, reads as clutter in type this large.
+        // The phone lays this one out itself, in its own large type: two short lines, for one that wraps reads as clutter.
+        // Its bar is a thick stick beside a thin one, unless each part is coloured by us and progress styles none of them.
         // A line above the title (setSubText) hides the text on a OnePlus.
         manager.notify(ID, alert()
           .setContentTitle(coloured(pill.title, pill.tone))
           .setShortCriticalText(pill.short)
-          .setStyle(NotificationCompat.BigTextStyle().bigText(pill.detail))
+          .setStyle(NotificationCompat.ProgressStyle().setStyledByProgress(false).setProgressSegments(
+            parts(said).map { (share, colour) -> NotificationCompat.ProgressStyle.Segment((share * 1000).roundToInt()).setColor(colour) }
+          ))
           .setRequestPromotedOngoing(true)
           .build())
         showing = pkg
@@ -207,7 +207,7 @@ internal class LiveBudget(private val context: Context) {
     val card = RemoteViews(context.packageName, R.layout.budget_alert).apply {
       setTextViewText(R.id.alert_title, title)
       setTextViewText(R.id.alert_detail, said.detail)
-      setImageViewBitmap(R.id.alert_bar, bar(said, colour))
+      setImageViewBitmap(R.id.alert_bar, bar(said))
     }
     return setStyle(NotificationCompat.DecoratedCustomViewStyle())
       .setCustomContentView(card)
@@ -215,30 +215,46 @@ internal class LiveBudget(private val context: Context) {
       .setCustomBigContentView(card)
   }
 
-  /** One even bar: what is spent in full colour, what is left in a pale one. Once over, the end past the budget is darker. */
-  private fun bar(said: Said, colour: Int): Bitmap {
+  /** One even bar, with a small gap where its colour begins. */
+  private fun bar(said: Said): Bitmap {
     // About as wide as the phone will show it, so stretching to fit leaves the ends round.
     val width = (context.resources.configuration.screenWidthDp - 96).coerceIn(200, 420).toFloat()
     val height = 6f
+    val gap = 3f
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val parts = parts(said)
     return Bitmap.createBitmap((width * 3).roundToInt(), (height * 3).roundToInt(), Bitmap.Config.ARGB_8888).also {
       Canvas(it).apply {
         scale(3f, 3f)
-        val r = height / 2
-        paint.color = if (said.over > 0) PAST else colour and 0xffffff or 0x33000000
-        drawRoundRect(0f, 0f, width, height, r, r, paint)
-        paint.color = colour
-        if (said.over > 0) {
-          val budget = width * (1 - said.over).coerceIn(0.04f, 0.96f)
-          drawPath(Path().apply { addRoundRect(0f, 0f, budget, height, floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r), Path.Direction.CW) }, paint)
-        } else if (said.fraction > 0) drawRoundRect(0f, 0f, maxOf(height, width * said.fraction), height, r, r, paint)
+        var x = 0f
+        for ((share, colour) in parts) {
+          val end = x + (width - gap * (parts.size - 1)) * share
+          paint.color = colour
+          drawRoundRect(x, 0f, end, height, height / 2, height / 2, paint)
+          x = end + gap
+        }
       }
     }
   }
 
+  /**
+   * The month's bar, here and everywhere in the app: what is within the budget is grey, and the colour is the one amount that
+   * matters, what is left or what is over.
+   */
+  private fun parts(said: Said): List<Pair<Float, Int>> {
+    val coloured = if (said.over > 0) said.over else 1 - said.fraction
+    // However small, it has to be seen, and so has the rest.
+    val share = if (coloured <= 0) 0f else coloured.coerceIn(0.03f, 0.97f)
+    val within = (if (dark()) 0xff6b7470 else 0xffcdd4d0).toInt()
+    return listOf(1 - share to within, share to colourOf(said)).filter { it.first > 0 }
+  }
+
+  private fun dark() =
+    context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
   /** Clear on the white of the notification list, and as light as the phone's own red, amber and green once the list is dark. */
   private fun colourOf(said: Said): Int {
-    val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val dark = dark()
     return when (said.tone) {
       "over" -> if (dark) 0xffff7b70 else 0xffe5484d
       "low" -> if (dark) 0xffffb547 else 0xffc77a00
