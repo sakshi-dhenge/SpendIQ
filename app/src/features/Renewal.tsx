@@ -8,7 +8,7 @@ import { didCopy } from '../i18n/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
-import { Button } from '../ui/kit.tsx';
+import { Chip } from '../ui/kit.tsx';
 
 type UpiApp = (typeof UPI_APPS)[number];
 export type Choice = { label: string; onPress: () => void };
@@ -55,11 +55,11 @@ export function useRenewal(due: Upcoming, asking: boolean): { steps?: { title: s
   };
 }
 
-/** In `lead` the last choice is the likely one and stands out. Without it the two weigh the same. */
+/** The answers under a thing to decide, the same on every page: the likely one is given last and stands first, on the left. `lead` fills it in, and without that they weigh the same. */
 export function ChoicePair({ choices, lead }: { choices: Choice[]; lead?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {choices.map((x, i) => <Button key={x.label} {...x} kind={lead && i === choices.length - 1 ? 'ink' : 'soft'} style={{ flexGrow: 1 }} />)}
+      {[...choices].reverse().map((x, i) => <Chip key={x.label} {...x} on={lead && !i} />)}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { stepLine, type AskAnswer } from '../../core/ask.ts';
-import { dayKey } from '../../core/money.ts';
+import { dayKey, toneOf } from '../../core/money.ts';
 import type { Plan } from '../../core/plan.ts';
 import { rupees } from '../../core/format.ts';
 import type { Category, Lang } from '../../core/types.ts';
@@ -41,11 +41,13 @@ function BeforeAfter({ drawn: d, own, cats, item, lang, still }: { drawn: PlanDr
   const now = d.over ? bar.over(d.over) : bar.stays(d.left);
   const title = d.short ? say.over : from.length === 1 ? say.from(categoryWords(lang, from[0])) : d.stays ? say.room : say.all;
   const after = d.short ? say.short(d.short) : bar.stays(d.stays);
+  /** Little left is amber here too, as on Home and on the budget's own page. */
+  const tint = (left: number) => (toneOf(left, own.limit) === 'low' ? c.low : c.ink);
   return (
     <View accessible accessibilityLabel={[title, `${say.now}: ${bar.spent(gone)}, ${now}`, `${bar.takes(d.wants, item)}: ${after}`].join('. ')} style={{ paddingVertical: 12, gap: 12 }}>
       <Title>{title}</Title>
-      <Line name={say.now} says={now} tint={d.over ? c.over : c.ink} most={most} at={at} turn={[0, 0.55]} slabs={[{ size: d.spent, colour: c.ink }, { size: d.over, colour: c.over }, { size: d.left, colour: c.track }]} />
-      <Line name={say.after} says={after} tint={d.short ? c.over : c.ink} most={most} at={at} turn={[0.3, 1]} slabs={[
+      <Line name={say.now} says={now} tint={d.over ? c.over : tint(d.left)} most={most} at={at} turn={[0, 0.55]} slabs={[{ size: d.spent, colour: c.ink }, { size: d.over, colour: c.over }, { size: d.left, colour: c.track }]} />
+      <Line name={say.after} says={after} tint={d.short ? c.over : tint(d.stays)} most={most} at={at} turn={[0.3, 1]} slabs={[
         { size: d.spent, colour: c.ink }, { size: d.over, colour: c.over }, { size: d.own, colour: colourOf(own) }, ...d.lent.map((x) => ({ size: x.amount, colour: colourOf(cats.find((k) => k.id === x.id)) })), { size: Math.min(d.short, d.wants), colour: c.over }, { size: d.stays, colour: c.track },
       ]} />
       {/* The piece has its amount under it, from its beginning or its end, whichever leaves more room. */}

@@ -44,7 +44,7 @@ export function SplitRow({ row, all, categories, first, back }: { row: Split[num
   const apart = all === undefined ? row.id as Apart : undefined;
   const name = apart ? say.apart[apart] : nameOf(row.id);
   const icon = apart === 'subscription' ? 'repeat' : apart ?? categories.find((k) => k.id === row.id)?.icon ?? (row.id as SolidName);
-  const rest = row.places.length - 2;
+  const rest = row.places.length - 1;
   const share = all ? Math.round((row.total / all) * 100) : undefined;
   const percent = share === undefined ? '' : share ? share + '%' : '<1%';
   return (
@@ -52,7 +52,7 @@ export function SplitRow({ row, all, categories, first, back }: { row: Split[num
       first={first} open={open} onPress={() => setOpen(!open)} label={[name, rupees(row.total), percent].filter(Boolean).join(', ')}
       icon={<Badge icon={icon} saved={apart === 'invest'} />}
       title={name}
-      note={apart ? undefined : <T size="small" color={c.sub} numberOfLines={1}>{row.id === 'unsorted' ? say.included : row.places.slice(0, 2).map((p) => payeeName(p.name, lang)).join(', ') + (rest > 0 ? ' +' + rest : '')}</T>}
+      note={apart ? undefined : <T size="small" color={c.sub}>{row.id === 'unsorted' ? say.included : payeeName(row.places[0].name, lang) + (rest > 0 ? ', +' + rest : '')}</T>}
       right={(
         <View style={{ alignItems: 'flex-end' }}>
           <T w="s" color={apart === 'invest' ? c.saved : c.ink} style={COLUMN}>{rupees(row.total)}</T>

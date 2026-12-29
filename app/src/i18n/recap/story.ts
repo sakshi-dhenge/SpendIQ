@@ -54,22 +54,22 @@ const en: Copy = {
     const than = soFar ? `by ${p.till} ${before}` : `in ${before}`;
     return { name: `Your ${month}${soFar ? ' so far' : ''}`, title: rupees(p.total), line: lines(`${count(p.count, 'payment')}.`, p.before && (p.before.way === 'same' ? `About the same as ${than}.` : `${p.before.percent}% ${p.before.way} than ${than}.`)) };
   },
-  danger: (p) => ({ name: 'Your danger zone', title: `${weekdayName(p.weekday, EN)}s${hoursEn(p)}.`, line: `${rupees(p.spent)} went then, ${p.percent}% of your food and shopping money.` }),
+  danger: (p) => ({ name: 'When you spent the most', title: `${weekdayName(p.weekday, EN)}s${hoursEn(p)}.`, line: `${rupees(p.spent)} went then, ${p.percent}% of your food and shopping money.` }),
   loyal(p) {
     const times = count(p.visits, p.food ? 'order' : 'time');
     const line = `${rupees(p.spent)} in all,\nabout ${rupees(p.each)} each time.`;
-    return { name: 'Top merchant loyalty', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}.`, line } : { title: `${big(times)}, one shop.`, line: `${p.shop}: ${line}` }) };
+    return { name: 'Where you went back', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}.`, line } : { title: `${big(times)}, one shop.`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'The silent leak', title: `${rupees(p.spent)} in small payments.`, line: `${count(p.count, 'payment')} under ${rupees(p.under)}.\nTravel isn’t counted.` }),
+  leak: (p) => ({ name: 'Small payments, added up', title: `${rupees(p.spent)} in small payments.`, line: `${count(p.count, 'payment')} under ${rupees(p.under)}.\nTravel isn’t counted.` }),
   veto(p) {
     const most = named(p);
-    return { name: 'The veto trophy', title: `${big(skipAmount('en-IN', p))} not spent.`, line: lines(`You said no ${count(p.count, 'time')}.`, p.cancelled.length ? `${count(p.cancelled.length, 'plan')} cancelled.` : most && `The biggest: ${most.item}, ${skipAmount('en-IN', most)}.`) };
+    return { name: 'What you skipped', title: `${big(skipAmount('en-IN', p))} not spent.`, line: lines(`You said no ${count(p.count, 'time')}.`, p.cancelled.length ? `${count(p.cancelled.length, 'plan')} cancelled.` : most && `The biggest: ${most.item}, ${skipAmount('en-IN', most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} to ${now}`;
     const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} from your plan${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} from saying no.`);
-    return { name: 'Goal momentum', counted: `${rupees(p.saved)} of ${rupees(p.target)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: was === now ? `${now} there.` : `From ${moved}.`, line: `${p.goal}.\n${from}` }) };
+    return { name: 'Your goal', counted: `${rupees(p.saved)} of ${rupees(p.target)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: was === now ? `${now} there.` : `From ${moved}.`, line: `${p.goal}.\n${from}` }) };
   },
   badge: (p, m) => ({ name: `Your ${m.month} badge`, ...badgeEn(p, m) }),
 };
@@ -92,23 +92,23 @@ const hi: Copy = {
     const than = soFar ? `${p.till} ${before} तक` : before;
     return { name: soFar ? `${month}, अब तक` : `आपका ${month}`, title: rupees(p.total), line: lines(`${p.count} पेमेंट।`, p.before && (p.before.way === 'same' ? `${than} जितना ही।` : `${than} के मुकाबले ${p.before.percent}% ${p.before.way === 'less' ? 'कम' : 'ज़्यादा'}।`)) };
   },
-  danger: (p) => ({ name: 'आपका डेंजर ज़ोन', title: `${weekdayName(p.weekday, HI)}${hoursHi(p)}`, line: `इस समय ${rupees(p.spent)} गए, खाने और शॉपिंग के खर्च का ${p.percent}%।` }),
+  danger: (p) => ({ name: 'सबसे ज़्यादा खर्च कब हुआ', title: `${weekdayName(p.weekday, HI)}${hoursHi(p)}`, line: `इस समय ${rupees(p.spent)} गए, खाने और शॉपिंग के खर्च का ${p.percent}%।` }),
   loyal(p) {
     const times = p.food ? `${p.visits} ऑर्डर` : `${p.visits} बार`;
     const line = `कुल ${rupees(p.spent)},\nहर बार करीब ${rupees(p.each)}।`;
-    return { name: 'सबसे ज़्यादा यहीं से', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `एक ही दुकान, ${times}`, line: `${p.shop}: ${line}` }) };
+    return { name: 'जहाँ आप बार-बार गए', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `एक ही दुकान, ${times}`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'चुपचाप निकले पैसे', title: `छोटे पेमेंट में ${rupees(p.spent)}`, line: `${rupees(p.under)} से कम के ${p.count} पेमेंट।\nसफ़र का खर्च इसमें नहीं है।` }),
+  leak: (p) => ({ name: 'छोटे पेमेंट, जोड़कर', title: `छोटे पेमेंट में ${rupees(p.spent)}`, line: `${rupees(p.under)} से कम के ${p.count} पेमेंट।\nसफ़र का खर्च इसमें नहीं है।` }),
   veto(p) {
     const most = named(p);
     const plans = p.cancelled.length;
-    return { name: 'ना कहने की ट्रॉफ़ी', title: `ना कहकर ${skipAmount(HI, p)} खर्च नहीं किए`, line: lines(`${p.count} बार ना कहा।`, plans ? `${plans} प्लान बंद ${plans === 1 ? 'किया' : 'किए'}।` : most && `सबसे बड़ी चीज़: ${itemWords(HI, most.item)}, ${skipAmount(HI, most)}।`) };
+    return { name: 'जो आपने छोड़ा', title: `ना कहकर ${skipAmount(HI, p)} खर्च नहीं किए`, line: lines(`${p.count} बार ना कहा।`, plans ? `${plans} प्लान बंद ${plans === 1 ? 'किया' : 'किए'}।` : most && `सबसे बड़ी चीज़: ${itemWords(HI, most.item)}, ${skipAmount(HI, most)}।`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} से ${now}`;
     const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} आपके प्लान से${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} ना कहने से।`);
-    return { name: 'लक्ष्य की रफ़्तार', counted: `${rupees(p.target)} में से ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} तक`, line: `${p.goal}।\n${from}` }) };
+    return { name: 'आपका लक्ष्य', counted: `${rupees(p.target)} में से ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} तक`, line: `${p.goal}।\n${from}` }) };
   },
   badge: (p, m) => ({ name: `${m.month} का बैज`, ...badgeHi(p, m) }),
 };
@@ -131,23 +131,23 @@ const mr: Copy = {
     const than = soFar ? `${p.till} ${before}पर्यंत` : before;
     return { name: soFar ? `${month}, आतापर्यंत` : `तुमचा ${month}`, title: rupees(p.total), line: lines(`${p.count} पेमेंट.`, p.before && (p.before.way === 'same' ? `${than}${soFar ? ' होता' : ''} तेवढाच खर्च.` : `${than}च्या तुलनेत ${p.before.percent}% ${p.before.way === 'less' ? 'कमी' : 'जास्त'}.`)) };
   },
-  danger: (p) => ({ name: 'तुमचा डेंजर झोन', title: `${weekdayName(p.weekday, MR)}${hoursMr(p)}`, line: `या वेळेत ${rupees(p.spent)} गेले, जेवण आणि शॉपिंगच्या खर्चाचे ${p.percent}%.` }),
+  danger: (p) => ({ name: 'सर्वात जास्त खर्च कधी झाला', title: `${weekdayName(p.weekday, MR)}${hoursMr(p)}`, line: `या वेळेत ${rupees(p.spent)} गेले, जेवण आणि शॉपिंगच्या खर्चाचे ${p.percent}%.` }),
   loyal(p) {
     const times = p.food ? `${p.visits} ऑर्डर` : `${p.visits} वेळा`;
     const line = `एकूण ${rupees(p.spent)},\nदर वेळी साधारण ${rupees(p.each)}.`;
-    return { name: 'सगळ्यात जास्त इथूनच', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `एकच दुकान, ${times}`, line: `${p.shop}: ${line}` }) };
+    return { name: 'जिथे तुम्ही पुन्हा गेलात', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `एकच दुकान, ${times}`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'नकळत गेलेले पैसे', title: `छोट्या पेमेंटमध्ये ${rupees(p.spent)}`, line: `${rupees(p.under)} पेक्षा कमी रकमेची ${p.count} पेमेंट.\nप्रवासाचा खर्च यात नाही.` }),
+  leak: (p) => ({ name: 'छोटी पेमेंट्स, मिळून', title: `छोट्या पेमेंटमध्ये ${rupees(p.spent)}`, line: `${rupees(p.under)} पेक्षा कमी रकमेची ${p.count} पेमेंट.\nप्रवासाचा खर्च यात नाही.` }),
   veto(p) {
     const most = named(p);
     const plans = p.cancelled.length;
-    return { name: 'नकाराची ट्रॉफी', title: `नकार देऊन ${skipAmount(MR, p)} खर्च केले नाहीत`, line: lines(`${p.count} वेळा नाही म्हटलं.`, plans ? `${plans} प्लॅन बंद ${plans === 1 ? 'केला' : 'केले'}.` : most && `सगळ्यात मोठी गोष्ट: ${itemWords(MR, most.item)}, ${skipAmount(MR, most)}.`) };
+    return { name: 'जे तुम्ही सोडलं', title: `नकार देऊन ${skipAmount(MR, p)} खर्च केले नाहीत`, line: lines(`${p.count} वेळा नाही म्हटलं.`, plans ? `${plans} प्लॅन बंद ${plans === 1 ? 'केला' : 'केले'}.` : most && `सगळ्यात मोठी गोष्ट: ${itemWords(MR, most.item)}, ${skipAmount(MR, most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} ते ${now}`;
     const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} तुमच्या प्लॅनमधून${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} नकार देऊन.`);
-    return { name: 'ध्येयाचा वेग', counted: `${rupees(p.target)} पैकी ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} पर्यंत`, line: `${p.goal}.\n${from}` }) };
+    return { name: 'तुमचं ध्येय', counted: `${rupees(p.target)} पैकी ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} पर्यंत`, line: `${p.goal}.\n${from}` }) };
   },
   badge: (p, m) => ({ name: `${m.month}चा बॅज`, ...badgeMr(p, m) }),
 };

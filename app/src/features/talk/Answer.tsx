@@ -17,6 +17,7 @@ import { waysCopy } from '../../i18n/ways.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { rupees } from '../../core/format.ts';
+import { useAI } from '../../state/ai.ts';
 import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, CategoryBadge, Chip, COLUMN, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
@@ -203,21 +204,26 @@ function Source({ turn, onPress, onAloud }: { turn: Turn; onPress: () => void; o
   ];
   // The public demo has no server. What Sarvam does with the question is one tap away, under every answer.
   const dry = coach.mode !== 'live' && turn.by === 'phone' && !!turn.heard;
-  if (!parts.length && turn.by === 'phone' && !dry && !onAloud) return null;
+  const off = useAI((x) => !x.on) && turn.by === 'phone' && !!turn.heard && !dry;
+  const alone = off ? <T size="small" color={c.sub}>{say.alone}</T> : null;
+  if (!parts.length && turn.by === 'phone' && !dry && !onAloud) return alone;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, marginVertical: -8 }}>
-      {parts.length || turn.by === 'ai' || dry ? (
-        <Tap accessibilityHint={say.how.open} onPress={onPress} style={{ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name={proof.payments.length || !sites.length ? 'bills' : 'search'} size={16} color={c.sub} />
-          <View style={{ flexShrink: 1 }}>
-            {parts.length || !dry ? <T size="small" color={c.sub} numberOfLines={2}>{parts.length ? say.proof.from(parts.join(', ')) : say.how.open}</T> : null}
-            {dry ? <T size="small" w="m">{say.how.sarvam.open}</T> : null}
-          </View>
-          <Icon name="next" size={12} color={c.faint} />
-        </Tap>
-      ) : null}
-      <View style={{ flex: 1 }} />
-      {onAloud ? <Tap accessibilityLabel={say.aloud} onPress={onAloud} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><Icon name="sound" size={20} color={c.sub} /></Tap> : null}
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, marginVertical: -8 }}>
+        {!parts.length && off ? <View style={{ flexShrink: 1 }}>{alone}</View> : parts.length || turn.by === 'ai' || dry ? (
+          <Tap accessibilityHint={say.how.open} onPress={onPress} style={{ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name={proof.payments.length || !sites.length ? 'bills' : 'search'} size={16} color={c.sub} />
+            <View style={{ flexShrink: 1 }}>
+              {parts.length || !dry ? <T size="small" color={c.sub} numberOfLines={2}>{parts.length ? say.proof.from(parts.join(', ')) : say.how.open}</T> : null}
+              {dry ? <T size="small" w="m">{say.how.sarvam.open}</T> : null}
+            </View>
+            <Icon name="next" size={12} color={c.faint} />
+          </Tap>
+        ) : null}
+        <View style={{ flex: 1 }} />
+        {onAloud ? <Tap accessibilityLabel={say.aloud} onPress={onAloud} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><Icon name="sound" size={20} color={c.sub} /></Tap> : null}
+      </View>
+      {parts.length ? alone : null}
     </View>
   );
 }

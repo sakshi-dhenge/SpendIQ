@@ -8,7 +8,8 @@ import { inEvery } from './every.ts';
 
 /** What the app says when it makes a plan with someone, and when it keeps it. */
 const en = {
-  fits: 'Yes, it fits.',
+  /** The whole answer in one sentence: yes, and what is left after it. */
+  fits: (left: number, w: W, month?: string) => (left ? `Yes, with ${rupees(left)} left ${w.for} after it${month ? ` in ${month}` : ''}.` : `Yes, and it uses up your ${w.budgetOf} for ${month ?? 'this month'}.`),
   room: (n: number) => (n === 1 ? 'Yes, with one change.' : `Yes, with ${n} changes.`), roomFrom: (n: number, w: W) => `Yes, if ${rupees(n)} moves from ${w.inline}.`,
   tight: 'Yes, but the month gets tight.',
   waits: 'Not this month.',
@@ -100,7 +101,7 @@ export type PlanCopy = typeof en;
 export type Period = keyof typeof en.periods;
 
 const hi: PlanCopy = {
-  fits: 'हाँ, हो जाएगा।',
+  fits: (left, w, month) => `हाँ, इसके बाद ${month ? `${month} में ` : ''}${left ? `${w.for} ${rupees(left)} बचेंगे` : `${w.budget} पूरा हो जाएगा`}।`,
   room: (n) => (n === 1 ? 'हाँ, एक बदलाव के साथ।' : `हाँ, ${n} बदलावों के साथ।`), roomFrom: (n, w) => `हाँ, अगर ${rupees(n)} ${w.budgetOf} से लें।`,
   tight: 'हाँ, पर बाकी महीने के लिए कम बचेगा।',
   waits: 'इस महीने नहीं।',
@@ -175,7 +176,7 @@ const hi: PlanCopy = {
 };
 
 const mrCopy: PlanCopy = {
-  fits: 'हो, बसेल.',
+  fits: (left, w, month) => `हो, यानंतर ${month ? `${mr(month, 'मध्ये')} ` : ''}${left ? `${w.for} ${rupees(left)} उरतील` : `${w.budget} पूर्ण वापरलं जाईल`}.`,
   room: (n) => (n === 1 ? 'हो, एका बदलाने.' : `हो, ${n} बदलांनी.`), roomFrom: (n, w) => `हो, ${rupees(n)} ${w.budgetOf}मधून घेतले तर.`,
   tight: 'हो, पण उरलेल्या महिन्यासाठी कमी राहतील.',
   waits: 'या महिन्यात नाही.',

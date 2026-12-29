@@ -33,11 +33,11 @@ const others: Page[] = [
 test('the sample month in English', () => {
   assert.deepEqual(recap.pages.map((p) => told(p)), [
     { picture: 'bag', head: ['December'], print: ['₹14,260', '50 payments'], lines: ['So far, 2% less than by 26 November.'] },
-    { picture: 'cone', name: 'Your danger zone', head: ['Saturdays', 'noon to 8 pm'], lines: ['32% of your food and shopping money.', '₹2,429 of ₹7,510.'] },
-    { picture: 'bowl', ofTheirs: true, name: 'Most loyal to', head: ['Swiggy', '6 orders'], lines: ['₹1,831 in all, about ₹305 each time.'] },
-    { picture: 'tap', name: 'The silent leak', head: ['Drip, drip', '₹1,230'], lines: ['9 payments under ₹200 each.', told(page('leak')).lines[1]] },
-    { picture: 'trophy', name: 'The veto trophy', head: ['₹2,250', 'not spent'], lines: ['You said no 6 times.', 'The largest was sunglasses, ₹799.'] },
-    { picture: 'coconut', ofTheirs: true, name: 'Goal momentum', head: ['Goa', '41% there'], lines: ['₹9,250 of ₹22,500.', '₹7,000 by your plan, ₹2,250 by saying no.'] },
+    { picture: 'cone', name: 'When you spent the most', head: ['Saturdays', 'noon to 8 pm'], lines: ['32% of your food and shopping money.', '₹2,429 of ₹7,510.'] },
+    { picture: 'bowl', ofTheirs: true, name: 'Where you went back', head: ['Swiggy', '6 orders'], lines: ['₹1,831 in all, about ₹305 each time.'] },
+    { picture: 'tap', name: 'Small payments, added up', head: ['Drip, drip', '₹1,230'], lines: ['9 payments under ₹200 each.', told(page('leak')).lines[1]] },
+    { picture: 'trophy', name: 'What you skipped', head: ['₹2,250', 'not spent'], lines: ['You said no 6 times.', 'The largest was sunglasses, ₹799.'] },
+    { picture: 'coconut', ofTheirs: true, name: 'Your goal', head: ['Goa', '41% there'], lines: ['₹9,250 of ₹22,500.', '₹7,000 by your plan, ₹2,250 by saying no.'] },
     { picture: 'rosette', name: 'Your December badge', head: ['The After-8', 'Foodie'], print: ['7', 'of 10'], lines: ['7 of 10 food orders came after 8 pm.'] },
   ]);
   assert.match(told(page('leak')).lines[1], /^Most often .+\. Travel is left out\.$/);
@@ -52,7 +52,7 @@ test('a month that is over is not told as one still going on', () => {
   for (const lang of LANGS) assert.doesNotMatch(aloud(told(p, lang, past), lang), /So far|अब तक|आतापर्यंत/);
 });
 
-test('the danger zone and the leak state a fact, and never a feeling', () => {
+test('when most was spent and the small payments state a fact, and never a feeling', () => {
   for (const p of [page('danger'), page('leak')]) assert.doesNotMatch(aloud(told(p), 'en-IN'), /impulse|splurge|waste|careful|too much|fee|delivery/i);
   const say = magazineCopy['en-IN'];
   assert.deepEqual([say.hours(0, 12), say.hours(12, 17), say.hours(17, 24), say.hours(0, 24)], ['before noon', 'noon to 5 pm', 'after 5 pm', 'all day']);

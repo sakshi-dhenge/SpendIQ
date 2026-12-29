@@ -29,8 +29,6 @@ const READ_FIRST: NowCard['kind'][] = ['same', 'plan_day'];
 const ABOUT_ONE: NowCard['kind'][] = ['over', 'watch'];
 /** A longer label waits until the row is opened. */
 const SHORT = 13;
-/** The last two words stay together, so that none is left alone on a line. */
-const kept = (title: string) => title.replace(/ (\S+)$/, '\u00a0$1');
 
 type Pill = { label: string; onPress: () => void };
 
@@ -47,7 +45,7 @@ export function Matter({ icon, title, note, pills = [], main, saved, first, open
   const under = chips.length && !open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View> : undefined;
   return (
     <Row
-      first={first} icon={<Badge icon={icon} saved={saved} />} title={kept(title)} note={note} onPress={onPress} open={children ? !!open : undefined}
+      first={first} icon={<Badge icon={icon} saved={saved} />} title={title} note={note} onPress={onPress} open={children ? !!open : undefined}
       arrow={chips.length && !children ? 'none' : undefined} below={under}>
       {children}
     </Row>

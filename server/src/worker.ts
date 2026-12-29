@@ -37,10 +37,14 @@ function start(env: Env, session = false) {
     const r = await env.BUDGET.getByName('global', placement).fetch(`https://budget/${cost}/${want}`);
     return (await r.json()) as BudgetGrant;
   });
+  // The same counter under another name. Each search takes its share of the day, so the day ends after the set number.
+  const share = settings.searchDailyLimit ? Math.ceil(settings.dailyLimit / settings.searchDailyLimit) : settings.dailyLimit + 1;
+  const searches = async () => (await env.BUDGET.getByName('searches', placement).fetch(`https://budget/${share}`)).ok;
   return createApp({
     settings: session ? { ...settings, fairPrices: false } : settings,
     listen: session ? undefined : listen(settings.apiKey, settings.sarvamUrl),
     charge,
+    searches,
     // Cloudflare runs many copies of a Worker, so counting in memory alone would let most calls through.
     allow: limiter ? async (key, delta) => (await limiter.limit({ key, delta })).success : memoryLimit(settings.ratePerMinute),
     // Cloudflare sets this header itself, so a caller can't fake it.

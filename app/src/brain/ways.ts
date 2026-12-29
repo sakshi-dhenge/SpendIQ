@@ -1,5 +1,5 @@
 import { bookOf } from '../core/book.ts';
-import { cardWay, platformFees } from '../core/cards.ts';
+import { cardWay } from '../core/cards.ts';
 import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
 import type { Kind } from '../core/merchants.ts';
@@ -85,10 +85,9 @@ export function waysOf(l: Ledger, now: Date): Way[] {
     facts: { name: card.card.name, percent: card.rate.percent, missed: card.missed, ...(card.rate.where !== 'online' && { places: card.places.slice(0, 2).join('|') }) },
   }] : [];
   const habits = habitsOf(l, at).filter((h) => !(h.of === 'cab' && rides.length)).slice(0, HABITS).map((h): Way => {
-    const fees = h.of === 'food_app' ? platformFees(h.rows.map((e) => e.s), now) : 0;
     const proof = h.rows.map((e) => e.s.id);
     const own = l.categories.some((c) => c.id === h.budget);
-    return { id: idOf(h.of), kind: 'habit', saves: h.saves, at, facts: { of: h.of, n: h.n, every: h.every, count: h.count, all: h.all, each: h.each, ...(fees && { fees }) }, ...(own && { budget: h.budget }), about: mostPaid(l, proof, h.of), proof, fewer: fewerAMonth(h), go: own ? `/category/${h.budget}` : '/where' };
+    return { id: idOf(h.of), kind: 'habit', saves: h.saves, at, facts: { of: h.of, n: h.n, every: h.every, count: h.count, all: h.all, each: h.each }, ...(own && { budget: h.budget }), about: mostPaid(l, proof, h.of), proof, fewer: fewerAMonth(h), go: own ? `/category/${h.budget}` : '/where' };
   });
   const all: Way[] = [
     ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, about: next.merchant, charge: next, go: '/repeats' }] : []),

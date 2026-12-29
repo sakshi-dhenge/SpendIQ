@@ -47,11 +47,11 @@ test('going to the shop is asked about once they are back, and not days later', 
   assert.equal(jobCards({ ...jobs, opened }, ledger, day(28)).some((k) => k.job.asking), false);
 });
 
-test('the example of a basket to compare is understood in every language', () => {
+test('the example of something to find is understood in every language', () => {
   for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
     const { idea } = shoppingCopy[lang];
     assert.ok(isShopping(idea), idea);
-    assert.deepEqual(offlineJob(idea).items.map((i) => i.query).sort(), ['bread', 'eggs', 'milk'], idea);
+    assert.deepEqual(offlineJob(idea).items.map((i) => i.query), ['running shoes'], idea);
   }
 });
 

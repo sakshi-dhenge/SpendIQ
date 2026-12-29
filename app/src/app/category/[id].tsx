@@ -9,7 +9,6 @@ import { useMonths } from '../../features/month.ts';
 import { MonthArrows, MonthBars, monthNote } from '../../features/Months.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
 import { momentCopy } from '../../i18n/moment.ts';
-import { shoppingCopy } from '../../i18n/shopping.ts';
 import { monthsCopy } from '../../i18n/months.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
@@ -35,7 +34,7 @@ function Now({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
     : [{ size: b.spent, colour: c.ink }, { size: b.left, colour: b.tone === 'low' ? c.fast : c.panel }];
   return (
     <OnPage>
-      <Total value={Math.abs(b.left)} color={b.left < 0 ? c.over : undefined} label={b.left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
+      <Total value={Math.abs(b.left)} color={b.left < 0 ? c.over : b.tone === 'low' ? c.low : undefined} label={b.left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
       <View style={{ paddingTop: 24, paddingBottom: 24, gap: 8 }}>
         <Grow i={0} still={still}><Parts parts={parts} /></Grow>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -78,7 +77,7 @@ export default function CategoryScreen() {
               <Amount value={k.limit} w="s" style={COLUMN} />
             </Stepper>
           )} />
-        {k.id === 'groceries' ? <Row title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: shoppingCopy[lang].idea } })} /> : null}
+        {k.id === 'groceries' ? <Row title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { type: '1' } })} /> : null}
       </Section>}
       {months.length > 1 ? <Card><Cap>{monthsCopy[lang].each}</Cap><MonthBars months={mine} back={back} tone={categoryState(k, spends, now).tone} onPick={setBack} /></Card> : null}
       {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}

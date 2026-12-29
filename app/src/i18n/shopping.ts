@@ -56,7 +56,7 @@ const list = (and: string) => (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, 
 type W = CategoryWords;
 
 const en = {
-  idea: 'Where are milk, eggs and bread cheapest?',
+  idea: 'Find running shoes under 2,000',
   list: list('and'),
   size: (s: string) => `size ${s}`,
   sample: 'Sample prices',
@@ -97,7 +97,7 @@ const en = {
   cannot: (item: string) => `I can’t check ${item} yet.`,
   cannotNote: 'I can compare groceries for now.',
   unclear: 'What should I look for?',
-  unclearNote: 'Say it like “milk, eggs and bread” or “running shoes under 3,000”.',
+  unclearNote: 'Say it like “rice, 5 kg” or “running shoes under 3,000”.',
   failed: 'I couldn’t reach the shops.',
   failedNote: 'Try again in a while.',
   again: 'Try again',
@@ -106,7 +106,7 @@ const en = {
 export type ShoppingCopy = typeof en;
 
 const hi: ShoppingCopy = {
-  idea: 'दूध, अंडे और ब्रेड कहाँ सस्ते मिलेंगे?',
+  idea: 'दो हज़ार से कम में रनिंग जूते ढूँढ दो',
   list: list('और'),
   size: (s) => `साइज़ ${s}`,
   sample: 'सैंपल दाम',
@@ -146,7 +146,7 @@ const hi: ShoppingCopy = {
   cannot: (item) => `${item} के दाम अभी नहीं देख पाती।`,
   cannotNote: 'फ़िलहाल किराने के दाम मिला सकती हूँ।',
   unclear: 'क्या ढूँढना है?',
-  unclearNote: 'ऐसे कहिए: “दूध, अंडे और ब्रेड” या “तीन हज़ार से कम में रनिंग जूते”।',
+  unclearNote: 'ऐसे कहिए: “चावल, 5 किलो” या “तीन हज़ार से कम में रनिंग जूते”।',
   failed: 'दुकानों तक पहुँच नहीं पाई।',
   failedNote: 'थोड़ी देर बाद फिर कोशिश कीजिए।',
   again: 'फिर कोशिश करें',
@@ -154,7 +154,7 @@ const hi: ShoppingCopy = {
 };
 
 const mrCopy: ShoppingCopy = {
-  idea: 'दूध, अंडी आणि ब्रेड कुठे स्वस्त मिळतील?',
+  idea: 'दोन हजारांच्या आत रनिंग शूज शोधून दे',
   list: list('आणि'),
   size: (s) => `साइज ${s}`,
   sample: 'नमुना किमती',
@@ -194,7 +194,7 @@ const mrCopy: ShoppingCopy = {
   cannot: (item) => `${item}, याच्या किमती अजून बघता येत नाहीत.`,
   cannotNote: 'सध्या किराण्याच्या किमतींची तुलना करता येते.',
   unclear: 'काय शोधायचं?',
-  unclearNote: 'असं सांगा: “दूध, अंडी आणि ब्रेड” किंवा “तीन हजारांच्या आत रनिंग शूज”.',
+  unclearNote: 'असं सांगा: “तांदूळ, 5 किलो” किंवा “तीन हजारांच्या आत रनिंग शूज”.',
   failed: 'दुकानांपर्यंत पोहोचता आलं नाही.',
   failedNote: 'थोड्या वेळाने पुन्हा प्रयत्न करा.',
   again: 'पुन्हा प्रयत्न करा',

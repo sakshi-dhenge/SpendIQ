@@ -197,8 +197,8 @@ export function FirstRun() {
       ),
       actions: (
         <View style={{ gap: 8 }}>
-          <Button label={t.sample} onPress={() => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); }} />
-          <Button kind="soft" label={t.own} onPress={() => { setTour(false); setLook(undefined); go('goal'); }} />
+          <Button label={t.own} onPress={() => { setTour(false); setLook(undefined); go('goal'); }} />
+          <Button kind="soft" label={t.sample} onPress={() => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); }} />
         </View>
       ),
     };

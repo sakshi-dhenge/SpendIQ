@@ -40,7 +40,8 @@ export const bubbleOf = (spent: number, usual: number): number =>
 
 /**
  * The weekday that stands out this month, once it has come three times and usually costs at least half as much again as the
- * others. Middle days again, so a single big payment on a Saturday says nothing about Saturdays.
+ * others. Middle days again, so a single big payment on a Saturday says nothing about Saturdays. It has to lead in the sum of
+ * the month as well, or "the most" isn't true.
  */
 export function costlyDay(spends: Spend[], now: Date): { day: number; each: number } | undefined {
   const sums = Array<number>(now.getDate() - 1).fill(0);
@@ -49,5 +50,6 @@ export function costlyDay(spends: Spend[], now: Date): { day: number; each: numb
   const weekday = (i: number) => new Date(now.getFullYear(), now.getMonth(), i + 1).getDay();
   const each = Array.from({ length: 7 }, (_, d) => sums.filter((_, i) => weekday(i) === d)).map((days) => (days.length >= 3 ? middle(days) : 0));
   const day = each.indexOf(Math.max(...each));
-  return each[day] > 0 && each[day] >= middle(sums.filter((_, i) => weekday(i) !== day)) * 1.5 ? { day, each: Math.round(each[day] / 10) * 10 } : undefined;
+  const took = (d: number) => sums.reduce((n, x, i) => n + (weekday(i) === d ? x : 0), 0);
+  return each[day] > 0 && [0, 1, 2, 3, 4, 5, 6].every((d) => took(d) <= took(day)) && each[day] >= middle(sums.filter((_, i) => weekday(i) !== day)) * 1.5 ? { day, each: Math.round(each[day] / 10) * 10 } : undefined;
 }

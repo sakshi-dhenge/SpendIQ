@@ -86,9 +86,9 @@ test('a removed goal, salary, rent or payday is used nowhere, and undo puts back
     assert.deepEqual([has(key), !!copy()], [false, false], id);
     if (id === 'goal') assert.equal(has('goalWhy'), false);
     // Editing something else must not bring it back.
-    s().setProfile({ monthlyHours: 200 });
+    s().setProfile({ lang: 'hi-IN' });
     assert.equal(has(key), false, id);
-    s().setProfile({ monthlyHours: profile.monthlyHours });
+    s().setProfile({ lang: profile.lang });
     undo();
     assert.deepEqual([about().book, s().profile, s().goal], [book, profile, goal], id);
   }

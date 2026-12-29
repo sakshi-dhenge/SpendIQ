@@ -13,7 +13,7 @@ import { didCopy } from '../i18n/did.ts';
 import { itemWords } from '../i18n/items.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { placesCopy } from '../i18n/places.ts';
-import { itemText, shoppingCopy } from '../i18n/shopping.ts';
+import { itemText } from '../i18n/shopping.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useJobs } from '../state/jobs.ts';
@@ -46,7 +46,6 @@ export default function Helper() {
   };
   // The first watch that is ready carries the page's one button.
   const main = watches.find(fitting)?.id;
-  const idea = shoppingCopy[lang].idea;
   const ask = (q: string) => () => router.push({ pathname: '/ask', params: { q } });
 
   const settle = (w: Wish, how: 'skip' | 'buy') => {
@@ -118,11 +117,12 @@ export default function Helper() {
   return (
     <Screen title={t.page.title} back>
       {listed.length ? <Section><Listed items={listed} /></Section> : null}
-      <Section>
-        {listed.length ? null : <View style={{ paddingVertical: 12 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>}
-        <Row first={!!listed.length} title={idea} note={t.page.start.basket} onPress={ask(idea)} />
-        {listed.length ? null : <Row title={t.page.start.watch} note={t.page.start.watchNote} onPress={ask(t.page.start.watch)} />}
-      </Section>
+      {listed.length ? null : (
+        <Section>
+          <View style={{ paddingVertical: 12 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>
+          <Row title={t.page.start.watch} note={t.page.start.watchNote} onPress={ask(t.page.start.watch)} />
+        </Section>
+      )}
 
       <Section>
         <Row first title={t.page.alone} note={h.promise} open={open === 'alone'} onPress={toggle('alone')}>
