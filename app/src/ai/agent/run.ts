@@ -567,7 +567,7 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
  * this one has no word that explains a figure.
  */
 function noteOn(r: Round, final: Final, { bad, wrong = [] }: Checked_): string {
-  const facts = [...new Set(wrong.flatMap((x) => x.truth ?? x.fact ?? []))];
+  const facts = [...new Set(wrong.flatMap((x) => x.truth ?? (x.fact?.is === 'spent' ? [] : x.fact ?? [])))];
   const may = [...new Set(facts.flatMap((f) => clauseOf(f, 'en-IN', r.at) ?? []))].slice(0, 3);
   const whys = new Set(wrong.map((x) => x.why));
   return [

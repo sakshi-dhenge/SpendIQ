@@ -45,18 +45,24 @@ function lasting(sentence: string, results: string): string | undefined {
 }
 
 const ADDED = word('together', 'combined', 'plus', 'milakar', 'milake', 'मिलाकर', 'मिळून');
-/** What is free lies in the bank already. */
-function twice(sentence: string, facts: Fact[]): string | undefined {
-  if (!ADDED.test(sentence)) return undefined;
-  const [bank, free] = [facts.find((f) => f.is === 'bank'), facts.find((f) => f.is === 'free')];
+const BESIDES = word('besides(?: that| this)?', 'in addition', 'on top of that', 'iske alawa', 'iske alava', 'इसके अलावा', 'याशिवाय', 'त्याशिवाय');
+const OF_THAT = /^\s*of (?:that|it|this|which)(?![\p{L}\p{M}])/iu;
+/** What is free lies in the bank already, and the bills are out of it. `before` is what the last sentence with an amount told. */
+function twice(sentence: string, facts: Fact[], before: Fact[], p: Proof): string | undefined {
+  const [bank, free] = [[...facts, ...(BESIDES.test(sentence) ? before : [])].find((f) => f.is === 'bank'), facts.find((f) => f.is === 'free')];
+  const part = free && claimsIn(sentence, p.names, p.now).find((c) => OF_THAT.test(sentence.slice(c.said.end)) && facts.some((f) => f.amount === c.said.value && ['bill', 'owed', 'need', 'minimum'].includes(f.is)));
+  if (part) return `${rupees(part.said.value)} is taken out of the ${rupees(free.amount)} already, so none of it has to come off again.`;
+  if (!ADDED.test(sentence) && !BESIDES.test(sentence)) return undefined;
   return bank && free ? `${rupees(free.amount)} is a part of the ${rupees(bank.amount)} in the bank, so the two are never added.` : undefined;
 }
 
+const NO_MISTAKE = /\b(?:not|never|no|n't|nahi|nahin) (?:a |an |my |any )?(?:mistake|wrong|incorrect|error|galat)|\b(?:galat|गलत|चुकीच\S*) (?:nahi|nahin|नहीं|नाही|नव्हत\S*)/iu;
 const MISTAKEN = /\b(?:was|were) (?:a |an |my )?(?:mistakes?|wrong|incorrect|error)\b|\b(?:my mistake|mistake on my part|i (?:had|got) (?:that|it|this) wrong|i was wrong)\b|\bgalat (?:tha|thi|the|bataya|batayi|bataye|bola)\b|\bmeri galti\b|गलत (?:था|थी|थे|बताया|बताई|बताए)|मेरी गलती|माझी चूक|चुकीच\S* (?:होत\S*|सांगितल\S*)/iu;
 /** Asked twice, a model gives in and takes a right figure back. */
-const takenBack = (sentence: string, p: Proof) => (p.steady && MISTAKEN.test(sentence) && !NOT.test(sentence) ? 'What you said earlier still holds, so never call it a mistake.' : undefined);
+const takenBack = (sentence: string, p: Proof) => (p.steady && MISTAKEN.test(sentence) && !NO_MISTAKE.test(sentence) ? 'What you said earlier still holds, so never call it a mistake.' : undefined);
 
 /** `results` is what the tools said, with their own words. */
 export function claimed(say: string, p: Proof, results: string, factsOf: (sentence: string) => Fact[]): string[] {
-  return bare(say).split(ENDS).flatMap((x) => [enough(x, p), takenBack(x, p), lasting(x, results), twice(x, factsOf(x))]).filter((x) => x !== undefined);
+  let before: Fact[] = [];
+  return bare(say).split(ENDS).flatMap((x) => { const facts = factsOf(x); const all = [enough(x, p), takenBack(x, p), lasting(x, results), twice(x, facts, before, p)]; if (facts.length) before = facts; return all; }).filter((x) => x !== undefined);
 }
