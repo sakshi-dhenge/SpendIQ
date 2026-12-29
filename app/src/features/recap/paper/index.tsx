@@ -32,7 +32,7 @@ function Front({ page, recap, lang }: PageProps<'headline'>) {
         <Words size={18} line={1.3}>{t.edition(recap.soFar)}</Words>
       </View>
       <Line style={{ marginBottom: tight ? 8 : 16 }} />
-      <Head size={17.2} short={15.2} line={0.92}>{title}</Head>
+      <Head size={17.2} short={15.2} line={0.97}>{title}</Head>
       <Figure most={1.5} style={{ marginTop: tight ? 4 : 12 }}>{rupees(page.total)}</Figure>
       <Deck style={{ marginTop: 8 }}>{lines[0]}</Deck>
       {lines[1] ? <Words style={{ marginTop: 4 }}>{lines[1]}</Words> : null}
@@ -134,7 +134,7 @@ function Badge({ page, recap, lang, acts }: PageProps<'badge'>) {
   return (
     <>
       <Strip>{t.winner(x)}</Strip>
-      <Picture name="rosette" style={{ marginTop: tight ? 4 : 12, marginBottom: 4 }}>
+      <Picture name="rosette" style={{ marginTop: tight ? 4 : 12, marginBottom: tight ? 4 : 8 }}>
         {(w) => {
           const d = w * MIDDLE.across;
           return (

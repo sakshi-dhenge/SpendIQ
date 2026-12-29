@@ -172,21 +172,6 @@ function moved(d: string, x: number, y: number, kx: number, ky: number) {
   });
 }
 
-/** Two things in one place, the second over the first once `on`. The room fits the taller one. */
-export function Swap({ on, first, second, style }: { on: boolean; first: ReactNode; second: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { still } = useSheet();
-  const p = useSharedValue(on ? 1 : 0);
-  useEffect(() => { p.value = still ? Number(on) : withTiming(Number(on), { duration: 250 }); }, [on, still]);
-  const [a, b] = [useAnimatedStyle(() => ({ opacity: 1 - p.value })), useAnimatedStyle(() => ({ opacity: p.value }))];
-  const hidden = (is: boolean) => ({ accessibilityElementsHidden: is, 'aria-hidden': is, importantForAccessibility: is ? 'no-hide-descendants' : 'auto', pointerEvents: is ? 'none' : 'auto' }) as const;
-  return (
-    <View style={[{ flexDirection: 'row' }, style]}>
-      <Animated.View {...hidden(on)} style={[{ width: '100%' }, a]}>{first}</Animated.View>
-      <Animated.View {...hidden(!on)} style={[{ width: '100%', marginLeft: '-100%' }, b]}>{second}</Animated.View>
-    </View>
-  );
-}
-
 export function Press({ label, onPress, dark, style }: { label: string; onPress: () => void; dark?: boolean; style?: StyleProp<ViewStyle> }) {
   const { tight } = useSheet();
   const high = tight ? 48 : 54;
@@ -196,4 +181,3 @@ export function Press({ label, onPress, dark, style }: { label: string; onPress:
     </Tap>
   );
 }
-export const Pair = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', gap: 8 }}>{children}</View>;

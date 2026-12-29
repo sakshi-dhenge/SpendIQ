@@ -7,6 +7,8 @@ import { mr as joined } from '../words.ts';
 /** The month being told and the one before it. */
 type In = { month: string; before: string; soFar: boolean };
 type Spoken = { count: number; of?: number };
+/** Short words that stay on one line. */
+const whole = (words: string) => (words.length < 24 ? words.replaceAll(' ', '\u00a0') : words);
 
 const en = {
   paper: (month: string) => `The ${month}`,
@@ -20,7 +22,7 @@ const en = {
   same: (x: In) => `${x.month} keeps pace with ${x.before}`,
   alone: (x: In) => `What ${x.month} came to`,
   payments: (p: HeadlinePage, x: In) => `Spent${x.soFar ? ' so far' : ''}, in ${p.count} payment${p.count === 1 ? '' : 's'}.`,
-  then: (n: number, x: In) => (x.soFar ? `By this day in ${x.before}, it was ${rupees(n)}.` : `In ${x.before}, it was ${rupees(n)}.`),
+  then: (n: number, x: In) => (x.soFar ? `By this day in ${x.before}: ${rupees(n)}.` : `In ${x.before}: ${rupees(n)}.`),
   regular: 'Regular payments are left out.',
 
   warning: 'Weather warning',
@@ -33,7 +35,7 @@ const en = {
 
   drops: (n: number) => `${rupees(n)}, drop by drop`,
   small: (p: LeakPage) => `${Small(p.count)} payments, each under ${rupees(p.under)}. Travel is left out.`,
-  often: (names: string[]) => `Most often: ${names.join(', ')}.`,
+  often: (names: string[]) => `Most often: ${names.map(whole).join(', ')}.`,
 
   noes: (n: number): string => (n === 1 ? 'saved by saying no once' : `saved by saying no ${n === 2 ? 'twice' : `${small(n)} times`}`),
   largest: (item: string, n: number) => `The largest no: ${item}, ${rupees(n)}.`,
@@ -41,15 +43,15 @@ const en = {
 
   packed: (goal: string, percent: number, isTrip: boolean) => `${goal}, ${percent}% ${isTrip ? 'packed' : 'there'}`,
   of: (p: GoalPage) => `${rupees(p.saved)} of ${rupees(p.target)}`,
-  sources: (p: GoalPage) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} from your plan, ${rupees(p.fromSkips)} from saying no.` : p.fromSkips ? 'All of it from saying no.' : 'All of it from your plan.'),
+  sources: (p: GoalPage) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} from your plan, ${whole(`${rupees(p.fromSkips)} from saying no.`)}` : p.fromSkips ? 'All of it from saying no.' : 'All of it from your plan.'),
   began: (percent: number, x: In) => `${x.month} began at ${percent}%`,
 
   winner: (x: In) => `${x.month}’s prize winner`,
   who: { slayer: 'The Subscription Slayer', midnight: 'The Midnight Muncher', after8: 'The After-8 Foodie', minimalist: 'The Minimalist', sayer: 'The No-Sayer', tracker: 'The Steady Tracker' } as Record<Persona, string>,
   why: {
     slayer: ({ count }) => (count === 1 ? 'You told us that you stopped a plan.' : `You told us that you stopped ${small(count)} plans.`),
-    midnight: ({ count, of }) => `${Small(count)} of ${small(of!)} food orders came after 11 pm.`,
-    after8: ({ count, of }) => `${Small(count)} of ${small(of!)} food orders came after 8 pm.`,
+    midnight: ({ count, of }) => `${Small(count)} of ${small(of!)} food orders came ${whole('after 11 pm.')}`,
+    after8: ({ count, of }) => `${Small(count)} of ${small(of!)} food orders came ${whole('after 8 pm.')}`,
     minimalist: ({ count }, x) => `${count === 1 ? 'Within your budget' : `Within all ${small(count)} budgets`}, and less spent than in ${x.before}.`,
     sayer: ({ count }) => `You said no ${small(count)} times.`,
     tracker: ({ count }) => `${count} payment${count === 1 ? '' : 's'}, all in one place.`,
@@ -97,7 +99,7 @@ const hi: PaperWords = {
 
   drops: (n) => `बूँद-बूँद करके ${rupees(n)}`,
   small: (p) => `${hiN(p.count)} पेमेंट, हर एक ${rupees(p.under)} से कम। सफ़र इसमें नहीं है।`,
-  often: (names) => `सबसे ज़्यादा बार: ${names.join(', ')}।`,
+  often: (names) => `सबसे ज़्यादा बार: ${names.map(whole).join(', ')}।`,
 
   noes: (n) => `${hiN(n)} बार ना कहकर बचाए`,
   largest: (item, n) => `सबसे बड़ी ना: ${item}, ${rupees(n)}।`,
@@ -105,7 +107,7 @@ const hi: PaperWords = {
 
   packed: (goal, n) => `${goal}, ${n}% तैयार`,
   of: (p) => `${rupees(p.target)} में से ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} प्लान से, ${rupees(p.fromSkips)} ना कहने से।` : p.fromSkips ? 'सारे पैसे ना कहने से।' : 'सारे पैसे प्लान से।'),
+  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} प्लान से, ${whole(`${rupees(p.fromSkips)} ना कहने से।`)}` : p.fromSkips ? 'सारे पैसे ना कहने से।' : 'सारे पैसे प्लान से।'),
   began: (n, x) => `${x.month} की शुरुआत में ${n}%`,
 
   winner: (x) => `${x.month} का इनाम`,
@@ -152,7 +154,7 @@ const mr: PaperWords = {
 
   drops: (n) => `थेंब थेंब करत ${rupees(n)}`,
   small: (p) => `${mrN(p.count)} पेमेंट्स, प्रत्येक ${joined(rupees(p.under), 'पेक्षा')} कमी. प्रवास यात नाही.`,
-  often: (names) => `सर्वात जास्त वेळा: ${names.join(', ')}.`,
+  often: (names) => `सर्वात जास्त वेळा: ${names.map(whole).join(', ')}.`,
 
   noes: (n) => `${mrN(n)} वेळा नाही म्हणून वाचले`,
   largest: (item, n) => `सर्वात मोठा नकार: ${item}, ${rupees(n)}.`,
@@ -160,7 +162,7 @@ const mr: PaperWords = {
 
   packed: (goal, n) => `${goal}, ${n}% तयार`,
   of: (p) => `${rupees(p.target)} पैकी ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} प्लॅनमधून, ${rupees(p.fromSkips)} नाही म्हटल्यामुळे.` : p.fromSkips ? 'सगळे पैसे नाही म्हटल्यामुळे.' : 'सगळे पैसे प्लॅनमधून.'),
+  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} प्लॅनमधून, ${whole(`${rupees(p.fromSkips)} नाही म्हटल्यामुळे.`)}` : p.fromSkips ? 'सगळे पैसे नाही म्हटल्यामुळे.' : 'सगळे पैसे प्लॅनमधून.'),
   began: (n, x) => `${joined(x.month, 'च्या')} सुरुवातीला ${n}%`,
 
   winner: (x) => `${joined(x.month, 'चं')} बक्षीस`,

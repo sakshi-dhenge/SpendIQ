@@ -19,12 +19,12 @@ const pages: { [K in PageKind]: PageOf<K> } = {
 const all = Object.values(pages) as Page[];
 const recap: Recap = { id: 'month:2026-12', kind: 'month', back: 0, at: NOW, soFar: true, pages: all };
 const past: Recap = { ...recap, id: 'month:2026-11', back: 1, at: new Date(2026, 10, 30, 23, 59), soFar: false };
-const says = (p: Page, r = recap, lang: Lang = 'en-IN') => saidOf(p, r, lang);
+const says = (p: Page, r = recap, lang: Lang = 'en-IN') => saidOf(p, r, lang).replaceAll('\u00a0', ' ');
 const WHO: Persona[] = ['slayer', 'midnight', 'after8', 'minimalist', 'sayer', 'tracker'];
 
 test('the seven pages say what was asked for', () => {
   assert.deepEqual(all.map((p) => says(p)), [
-    'December spends 2% less. ₹14,260. Spent so far, in 50 payments. By this day in November, it was ₹14,599.',
+    'December spends 2% less. ₹14,260. Spent so far, in 50 payments. By this day in November: ₹14,599.',
     'Saturdays, noon to 8 pm. 32% of your food and shopping money: ₹2,429 of ₹7,510.',
     'A regular at Swiggy. Six orders, ₹1,831. About ₹305 each time.',
     '₹1,230, drop by drop. Nine payments, each under ₹200. Travel is left out. Most often: Blinkit, Zepto.',
@@ -70,6 +70,10 @@ test('every page and badge speaks in all three languages, without a hole', () =>
   for (const lang of LANGS) assert.deepEqual(Object.keys(paperCopy[lang]), Object.keys(paperCopy['en-IN']));
 });
 
+test('a name in Latin letters is as wide beside Devanagari as alone', () => {
+  assert.ok(Math.abs(widthOf('Smart Bazaar चे') - widthOf('Smart Bazaar') - widthOf(' चे')) < 0.001);
+});
+
 test('a headline always fits the page', () => {
   const long: Page[] = [{ ...pages.loyal, shop: 'Reliance Smart Bazaar' }, { ...pages.goal, goal: 'Emergency fund for the family', thing: undefined }, { ...pages.leak, spent: 100_000 }, ...WHO.map((who): Page => ({ is: 'badge', who, count: 6, of: 10 }))];
   for (const lang of LANGS) for (const p of [...all, ...long]) {
@@ -78,6 +82,6 @@ test('a headline always fits the page', () => {
     const lines = text.split('\n');
     assert.equal(lines.join(' '), words);
     assert.ok(lines.length <= 3 && size >= 24, `${words}: ${size}`);
-    for (const x of lines) assert.ok((widthOf(x) - (/[\u0900-\u097F]/.test(x) ? 0 : x.length * 0.014)) * size <= 324, text);
+    for (const x of lines) assert.ok((widthOf(x) - (/[\u0900-\u097F]/.test(words) ? 0 : x.length * 0.014)) * size <= 324, text);
   }
 });
