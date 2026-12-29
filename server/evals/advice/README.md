@@ -1,0 +1,68 @@
+# Does his advice hold up?
+
+Invented conversations about money, two to four questions each, in English, Hinglish, Hindi and Marathi. They run as the app
+runs them: the phone's own look-ups, tools and checks over the sample month, this server, and a model behind it. The other evals
+ask one question at a time. This one is for what goes wrong over several: a premise that is forgotten ("if I earn nothing"), a
+figure that is challenged, a plan that is asked for and not given.
+
+| File | Holds |
+|---|---|
+| [cases.ts](cases.ts) | The conversations, the seven invented people they are had with, and what each answer must do |
+| [score.ts](score.ts) | What a program can score in an answer, and the purse that stops a paid run before its limit |
+| [run.ts](run.ts) | The runner, and the arms it can compare |
+| [prompts/](prompts) | Earlier prompts, kept as text so that an arm can ask with one of them |
+| [SARVAM.md](SARVAM.md) | What Sarvam's own pages say about the model, and which of our settings follow them |
+
+## What is scored
+
+Six things, kept apart, because one mark hides which of them moved.
+
+| | A program checks | A judge compares |
+|---|---|---|
+| **Figures right** | Every number in the answer stands in what he read or what they said. A named amount is there with its meaning in the same sentence. No amount that must not be said. No reason where none is known. | Pass or fail. A fail sinks the answer. |
+| Understood what was asked | The first sentence answers. What isn't known is said. | old against new, blind |
+| Knowledge right for India | Words that must or must not appear | old against new, blind |
+| A tip from their own payments | A step, an amount of theirs, a day | old against new, blind |
+| Natural | A respectful you, their own letters | not proven: see below |
+| Carries the thread | The subject of the turn before is still there | old against new, blind |
+
+A judge model was found to agree with people hardly better than chance on how natural Hindi sounds. So nothing here claims that
+an answer sounds better. That is for a person to rate.
+
+## The parts of the set
+
+- **dev**: three quarters. Read these answers, change the prompt, run again.
+- **held**: one quarter, `held: true`. Its answers go to a file of their own, and the summary gives only its totals. Nobody opens
+  that file while the prompt is being changed. If dev improves and held does not, the prompt learned the questions and not the job.
+- **never seen**: written after the prompt is final and run once. It has new kinds of question, so it is the score that counts.
+
+Change the prompt to teach a way of working, never an answer to one of these questions. A rule that serves one phrase goes.
+
+## Run it
+
+On the stand-in, which costs nothing (see "Does it understand people?" in [the server's README](../../README.md)):
+
+```sh
+PATH="$PATH:$HOME/.nvm/versions/node/v20.20.2/bin" PORT=8793 npm run pretend     # one terminal. Codex may live beside an older Node
+SARVAM_URL=http://127.0.0.1:8793 npm run eval:advice -- --arms baseline,now      # another
+SARVAM_URL=http://127.0.0.1:8793 npm run eval:advice -- gap-english misheard     # only these
+```
+
+On Sarvam itself, which costs money and needs the owner's yes for that run. Both limits must be given:
+
+```sh
+npm run eval:advice -- --estimate --arms baseline,now --part dev                 # asks nothing: how many calls, about how many rupees
+npm run eval:advice -- --arms baseline,now --part dev --max-rupees 25 --max-calls 400
+```
+
+- **It stops before a limit, never on it.** A call goes out only if its worst case still fits: every byte a token, and the whole
+  of `max_tokens` written. What a call really cost is taken from the tokens Sarvam reports, at the prices in `src/sarvam.ts`, plus
+  18% GST. A retry is a call like any other. A reply that names no tokens is counted at its worst case.
+- **Nothing is paid for twice.** Every reply is written to `outputs/advice/<run>/calls.jsonl` as it arrives, under the request
+  that got it. The same request is read from there. So a run that stopped goes on with the same command and a higher limit,
+  and scoring again after a check was changed costs nothing.
+- **Two arms ask the same questions.** `--arms a,b` runs each conversation once for each. An arm changes the request on its way
+  out: another prompt (`prompts/<name>.txt`), model, temperature or thinking. `ARMS` in run.ts lists them.
+- `--part dev | held | all`, `--run <name>` for a folder of its own, `--workers 2`.
+
+It writes `results-<arm>.jsonl` (everything, for the judge), `dev-<arm>.md` and `held-<arm>.md` (to read) into the folder.

@@ -143,6 +143,12 @@ sample month, with this server and the model behind it. It prints each answer fo
 34 questions in three languages in 48 calls for ₹0.33, half of them in under 0.5 seconds. `MAX_CALLS=80 npm run eval:app`, or
 `npm run eval:app -- 5 7` for some of the conversations.
 
+[advice/](evals/advice/README.md) has conversations of two to four questions about money in English, Hinglish, Hindi and Marathi: a month with
+no pay, a gap to cover, a figure that is challenged, a balance that isn't known, loans, tax, fraud. It scores six things apart, holds a
+quarter back, compares two prompts or settings on the same questions, and on Sarvam it stops before a limit in rupees and in calls:
+`npm run eval:advice -- --arms baseline,now --max-rupees 25 --max-calls 400`. [SARVAM.md](evals/advice/SARVAM.md) holds what Sarvam's own
+pages say about the model and which of our settings follow them.
+
 What the phone understands with no model has its own test, [reader.test.ts](../app/src/services/reader.test.ts): 78 requests and 44
 pictures in English, Hindi, Marathi and a mix, where the two it still misreads are listed.
 
