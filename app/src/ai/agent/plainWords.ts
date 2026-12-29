@@ -2,9 +2,11 @@ import { asksSplit } from '../../core/sum.ts';
 import { askedLang } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { cantCopy } from '../../i18n/cant.ts';
+import { scopeCopy } from '../../i18n/scope.ts';
 import { meaningCopy, type Word } from '../../i18n/meanings.ts';
 import { borrowed, leftIt, notMine } from '../../services/paid.ts';
 import { saidPrices } from '../../services/parse.ts';
+import { notHis } from './scope.ts';
 
 /** How people really say things, for the phone's own reader. The model is sent their words as they were. */
 
@@ -121,7 +123,7 @@ const ON_OPENING = /(?:\b(?:when(?:ever)?|if|jab|agar|jar|jevha)\b|जब|अग
 /** A sum, a payment that was made, or an account to open is about money after all. */
 const ABOUT_MONEY = /\b(?:how much|kitn\w*|kiti|did i|order(?:ed)?|deposit|account|fd|khata)\b|कितन|किती|खाता|खातं/i;
 
-export type Cant = { say: string; next?: string[] };
+export type Cant = { say: string; next?: string[]; /** He turns to something of their month after it. */ turns?: true };
 /** What she can say of the app itself. A model would only guess at it, so the phone says it with AI on too. `alone`: a demo with no server behind it. */
 export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lang): Cant | undefined {
   const say = cantCopy[lang];
@@ -160,6 +162,7 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
   const about = aboutApp(t, demo, demo, lang);
   if (about) return about;
   if ((!amount || /^\s*(?:i )?(?:just )?(?:got|received)\b/i.test(t)) && COMES_IN.test(t)) return { say: say.comesIn };
+  if (notHis(t)) return { say: scopeCopy[lang].notHis, turns: true };
   return LIVE.test(t) && !MONEY.test(t) ? { say: say.live } : undefined;
 }
 

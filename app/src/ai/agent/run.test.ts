@@ -354,7 +354,7 @@ test('nobody is told that something was done or will be, unless it was: she gets
   // Ready is not set: only their tap does that.
   Object.assign(server, { asked: [], replies: [calls(['do', { what: 'remind', text: 'Cancel Netflix', on: '2027-01-08' }]), says('I’ve set a reminder for 8 January.'), says('It is ready for 8 January. One tap adds it.')] });
   assert.match((await ask('remind me to cancel netflix a day before it renews')).turn.say, /One tap/);
-  for (const say of ['I’ll remind you on the 8th.', 'Added ₹60 for the auto.', 'मैं आपको याद दिला दूँगी।', 'ठीक है, जोड़ दिया।', 'Theek hai, main yaad dila dungi.', 'मी तुम्हाला आठवण करून देईन.']) {
+  for (const say of ['I’ll remind you on the 8th.', 'Added ₹60 for the auto.', 'मैं आपको याद दिला दूँगा।', 'ठीक है, जोड़ दिया।', 'Theek hai, main yaad dila dunga.', 'मी तुम्हाला आठवण करून देईन.']) {
     Object.assign(server, { asked: [], replies: [says(say), says(say), says(say)] });
     assert.doesNotMatch((await ask(UNSURE)).turn.say, /remind|Added|याद|जोड़|dila|आठवण/, say);
   }

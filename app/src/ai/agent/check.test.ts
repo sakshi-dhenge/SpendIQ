@@ -27,9 +27,9 @@ test('blame, an address nobody gave and an unfilled slot are caught, and stars, 
   assert.ok(long.say.split(/\s+/).length <= 130 && long.say.includes('\n\n') && long.say.endsWith('.'));
   assert.deepEqual(read('Fine.', { next: ['What about ₹777?', 'And last month?'] }).next, ['And last month?']);
 });
-test('she never guesses whether they are a woman or a man, and still speaks of herself', () => {
+test('he never guesses whether they are a woman or a man, and still speaks of himself', () => {
   wrong('दर्ज करना चाहती हैं?', 'क्या आप ज़्यादा खर्च करती हैं?', 'क्या जोड़ना चाहते हैं?');
   assert.equal(check({ say: 'हाँ, इसे ले सकती हैं।', show: [] }, { known, sources, names: newNames(), lang: 'hi-IN' }).say, 'हाँ, इसे ले सकते हैं।');
   assert.equal(check({ say: 'शॉपिंगवर जास्त खर्च झाला।', show: [] }, { known, sources, names: newNames(), lang: 'mr-IN' }).say, 'शॉपिंगवर जास्त खर्च झाला.');
-  good('चाहें तो जोड़ दूँ?', 'मैं देख रही हूँ कि रैपिडो पर ₹1,608 गए।', 'छोटी आदतें बदल सकती हैं।');
+  good('चाहें तो जोड़ दूँ?', 'मैं देख रहा हूँ कि रैपिडो पर ₹1,608 गए।', 'छोटी आदतें बदल सकती हैं।');
 });
