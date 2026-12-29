@@ -98,8 +98,11 @@ const TRUE: Row[] = [
   ['salaried', 'kahan zyada gaya?', 'Is mahine food delivery aur bahar khana milake ₹5,160 ho gaya hai.'],
   ['salaried', 'But it says no-cost EMI', 'A usual month still leaves ₹13,398 after the phone EMI, but ₹6,320 is due on your SBI Card by 5 January.', 'Should I buy a 60,000 phone on EMI?'],
   ['salaried', 'Why did I spend more this month?', 'Your spending is ₹339 less than last month by this day.'],
+  ['emis', 'How healthy are my finances?', 'The card bill of ₹12,258 is due on 30 December, and the bank has ₹6,674 today.'],
+  ['salaried', 'And what must I keep paying no matter what?', 'Your SBI Card bill of ₹6,320 by 5 January, your Bajaj Finance loan of ₹2,400 on 7 January and your HDFC Life insurance of ₹850 on 15 January.', 'If I lose my job in January, how long will my money last?'],
 ];
 const FALSE: Row[] = [
+  ['salaried', 'And what must I keep paying no matter what?', 'Your HDFC Life insurance of ₹850 on 17 January.', 'If I lose my job in January, how long will my money last?'],
   ['student', 'How can I save more as a student?', 'You can set aside ₹4,729 today from what is extra in the bank after dues.'],
   ['emis', 'And after my salary comes?', 'On 1 January, set aside ₹22,525 first for the card bill and the three EMIs. That leaves ₹9,148 for the month.', 'What is the smartest thing I can do with my money today?'],
   ['family', 'आमचा महिना कसा चालला आहे?', 'खाण्याचं बजेट ₹573 ने जास्त झाले आहे.'],
@@ -151,6 +154,8 @@ const FALSE: Row[] = [
   ['salaried', 'toh yeh gap kaise bharun?', 'Is mahine food delivery aur bahar khana milake ₹2,429 ho gaya hai.'],
   ['salaried', 'इस महीने क्या करूँ?', 'खाने के ऑर्डर कम करने से महीने में ₹2,731 बच सकते हैं।'],
   ['salaried', 'But it says no-cost EMI', 'A usual month leaves ₹13,398.', 'What is free now?'],
+  ['salaried', 'I got a bonus of 25000, what should I do?', 'Put ₹40,000 into a reserve and ₹2,500 aside for yourself.'],
+  ['salaried', 'bonus mila 25000, kya karun?', '₹40,000 reserve mein daaliye aur ₹2,500 apne liye rakhiye.'],
 ];
 
 test('what is true of each person stands, in every language they ask in', async () => {

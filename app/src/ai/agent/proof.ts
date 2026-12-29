@@ -216,7 +216,7 @@ const unlike = (c: Claim, rows: Fact[][], p: Proof) => LEAVES_MORE.test(c.senten
 
 export type Wrong = { said: Said; sentence: string; why: string; /** What the amount really is, when it is a known one. */ fact?: Fact; /** It was so when it was told, and isn't now. */ changed?: true; /** The one figure it should have been. */ truth?: Fact };
 /** An amount that is there, in a sentence that doesn't say what it is in words we can read. Our own sentence for it takes the place. */
-export type Vague = { sentence: string; said: Said; fact: Fact };
+export type Vague = { sentence: string; said: Said; fact: Fact; /** It says what to do with the amount, which no sentence on what the amount is can stand for. */ toDo?: true };
 export type Judged = { /** The amounts that were looked at. */ held: ReadonlySet<number>; bad: Wrong[]; /** What the amounts in it are. */ facts: Fact[]; vague: Vague[] };
 /** `whole` is everything that says which month is meant: the answer and the question. */
 export function judge(say: string, p: Proof, whole = say): Judged {
@@ -314,7 +314,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const forIt = c.is.length ? undefined : right.find((f) => f.is === 'suggested');
       if (forIt && FOR_THE.test(c.sentence.slice(0, c.said.at))) { facts.push(forIt); continue; }
       facts.push(fact);
-      if (!p.ours && (!c.is.length || (c.loose && ((c.has && STANDING.has(fact.is)) || (c.is[0] === 'monthly' && WHOLE_MONTH.has(fact.is) && !(fact.is === 'stays' && LEAVES_MORE.test(c.sentence)))))) && !p.supposed.has(c.said.value) && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p, whole)) && !elsewhere) && !(fact.is === 'spent' && SHARED_OUT.test(c.sentence.slice(c.said.end)))) vague.push({ sentence: c.sentence, said: c.said, fact });
+      if (!p.ours && (!c.is.length || (c.loose && ((c.has && STANDING.has(fact.is)) || (c.is[0] === 'monthly' && WHOLE_MONTH.has(fact.is) && !(fact.is === 'stays' && LEAVES_MORE.test(c.sentence)))))) && !p.supposed.has(c.said.value) && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p, whole)) && !elsewhere) && !(fact.is === 'spent' && SHARED_OUT.test(c.sentence.slice(c.said.end)))) vague.push({ sentence: c.sentence, said: c.said, fact, ...((DO_IT.test(c.sentence.slice(0, c.said.at)) || DO_IT_AFTER.test(around(c).after)) && { toDo: true as const }) });
       continue;
     }
     // "₹1,389 is left" out of a sum he made: it has to be taken from money they have, whatever he called it.

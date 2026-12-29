@@ -9,6 +9,7 @@ import { debtAsMoney, daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld
 import type { Fact } from './meaning.ts';
 import { claimed } from './claimed.ts';
 import { judge, undated, unsettled, type Proof, type Wrong } from './proof.ts';
+import { monthAt } from './reader.ts';
 import { HELPLINES, isScam } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
@@ -84,7 +85,10 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (!say) bad.push('There is no sentence in it.');
   const judged = proof && judge(all, proof, `${all} ${heard} ${before}`);
   // An amount is held against what it means. Here only a share, a count or a year is left, or every number when nothing is known of meanings.
-  const wrong = [...new Set(saidIn(all).filter((x) => !judged?.held.has(x.value) && !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
+  // "On 15 January" is known when a bill, a goal or the next pay has that day, whether or not a result named it.
+  const dates = new Set([...(proof?.dues ?? []).map((d) => d.on), ...(proof?.days ?? []), ...(proof?.payOn ? [proof.payOn] : [])].map((d) => d.slice(5, 10)));
+  const isDay = (x: { value: number; end: number; money: boolean }) => !x.money && x.end >= 0 && dates.has([monthAt(all.slice(x.end)), x.value].map((n) => String(n).padStart(2, '0')).join('-'));
+  const wrong = [...new Set(saidIn(all).filter((x) => !judged?.held.has(x.value) && !isDay(x) && !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   if (judged && proof) {
     for (const x of judged.bad) if (!wrong.includes(x.said.text)) bad.push(x.why);

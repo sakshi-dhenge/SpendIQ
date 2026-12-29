@@ -109,6 +109,7 @@ export function plainer(say: string, proof: Proof, whole: string, voice: Voice, 
       const vague = under ? read.vague.filter((v) => under.some((u) => u.said.text === v.said.text && u.fact === v.fact)) : read.vague;
       if (!vague.length || read.bad.length) return [x];
       // Without a word for it, only the number says that this is Travel's limit, and another ₹2,500 is as likely.
+      if (vague.some((v) => v.toDo)) { left.push(...vague); return [x]; }
       if (vague.some(({ fact: f }) => f.budget && !(f.names ?? [f.budget.name]).some((n) => bare(whole).includes(bare(n))))) { left.push(...vague); return [x]; }
       // The same figure may be known with its place or its month, and then it can be said.
       const clauses = read.facts.map((f) => clauseOf(f, voice, proof.now, turn) ?? proof.facts.flatMap((o) => (o.amount === f.amount && o.is === f.is && !f.year && !o.year ? clauseOf(o, voice, proof.now, turn) ?? [] : []))[0]);
