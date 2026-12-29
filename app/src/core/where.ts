@@ -43,6 +43,10 @@ const chosen = (rows: Where): Where => rows.filter((r) => !APART.includes(r.kind
 export const topPlaces = (rows: Where): (WherePlace & { kind: Kind })[] =>
   chosen(rows).filter((r) => r.kind !== 'local').flatMap((r) => r.places.map((p) => ({ ...p, kind: r.kind }))).sort((a, b) => b.total - a.total);
 
+/** The same for one budget. */
+export const mostOf = (id: string, spends: Spend[], categories: Category[], now: Date): SplitPlace[] =>
+  splitOf(spends, categories, now).find((x) => x.id === id)?.places.filter((p) => p.kind && p.kind !== 'local' && !APART.includes(p.kind)) ?? [];
+
 /** `from` is every spelling the bank used, so all of them move together. */
 export type SplitPlace = WherePlace & { kind?: Kind; from: string[]; by?: 'ai' | 'you'; /** Its payments, so a list of them always adds up to `total`. */ ids: string[] };
 /** `id` is a budget's id, or a `Loose`. */

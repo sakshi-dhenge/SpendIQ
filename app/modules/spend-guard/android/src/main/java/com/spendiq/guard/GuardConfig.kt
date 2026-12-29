@@ -56,7 +56,8 @@ internal class Nudge(json: JSONObject) {
 
 internal class GuardConfig(json: String) {
   private val config = JSONObject(json)
-  val collapseAfter = config.getLong("collapseAfter").coerceAtLeast(0)
+  /** How long our own pill stays, in ms. */
+  val pillFor = config.getLong("collapseAfter").coerceAtLeast(0)
   val watched = config.getJSONArray("watched").let { apps ->
     (0 until apps.length()).associate { index ->
       val app = apps.getJSONObject(index)

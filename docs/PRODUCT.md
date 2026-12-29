@@ -25,7 +25,8 @@ The moment before paying. It has to work flawlessly before anything around it gr
 
 1. **Catch:** a shopping app opens, and the phone shows what is already spent on that this month, in a small black capsule
    beside its camera.
-2. **Talk:** "Biryani, paanch sau." The card shows what that leaves for the month.
+2. **Talk:** a tap opens a card with the month, and from there Chanakya. "Biryani, paanch sau" gets what that leaves for the
+   month. The card itself never asks what they are buying.
 3. **Decide:** it asks one thing, planned or just felt like it. Planned gets a plain yes or no. Felt like it also gets the goal,
    and a day to wait. What fits the month is never questioned.
 4. **Act:** a skipped amount moves the goal closer, and the next tap leaves the shopping app. Transfers are simulated and always
@@ -46,7 +47,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 |---|---|---|---|
 | The capsule beside the camera | "How much has gone on this already?" | What this budget has paid this month, in green, amber or red | Nothing, or open it for the limit and the difference |
 | A banner, when low or over | "Does this one matter?" | How little is left or how far over, and one fact from their own month | Nothing is asked. A tap opens the card |
-| The black card over a shop | "What would this leave me?" | What the thing they named leaves for the month | Say if it was planned, then buy, wait or skip, each in one tap |
+| The black card over a shop | "Where has it all gone?" | The amount, how far over or what is left, and the two places that got the most | "Not today" leaves the shop, or ask Chanakya aloud. Nothing is asked |
 | The pause, if they switched it on | "Do I still want this?" | How far over, and what the goal still needs | "Not today", or one tap beside it to go in |
 | The line after paying | "What did that do?" | Where the payment leaves the month | Nothing |
 | Home | "Where does my month stand?" | What is left to spend | Two things to do at most, a budget, the microphone |

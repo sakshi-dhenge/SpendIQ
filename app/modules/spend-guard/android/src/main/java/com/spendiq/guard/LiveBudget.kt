@@ -126,9 +126,9 @@ internal class LiveBudget(private val context: Context) {
    * Drops down over the open app and goes by itself. The amount spent is beside the camera then, so this one leads with the
    * difference. As a payment app opens, the alert has made way for it and the amount is said here.
    */
-  fun nudge(pkg: String, category: String, pill: Pill, paying: Boolean = false) {
-    val nudge = pill.nudge ?: return
-    drop(NUDGE_ID, pill.saying(nudge.title, if (paying) nudge.before else nudge.detail), card(pkg, category), NUDGE_MS)
+  fun nudge(pkg: String, category: String, pill: Pill, paying: Boolean = false): Boolean {
+    val nudge = pill.nudge ?: return false
+    return drop(NUDGE_ID, pill.saying(nudge.title, if (paying) nudge.before else nudge.detail), card(pkg, category), NUDGE_MS)
   }
 
   /** What a payment that just left did to the month. It isn't about the open app, so `hide` leaves it. */
@@ -143,9 +143,9 @@ internal class LiveBudget(private val context: Context) {
     PAID_MS
   )
 
-  /** Two soft buzzes and no sound. */
-  private fun drop(id: Int, said: Said, tap: PendingIntent, forMillis: Long) {
-    if (Build.VERSION.SDK_INT < 26 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+  /** Two soft buzzes and no sound. False when the phone doesn't let us. */
+  private fun drop(id: Int, said: Said, tap: PendingIntent, forMillis: Long): Boolean {
+    if (Build.VERSION.SDK_INT < 26 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
     manager.createNotificationChannel(
       NotificationChannel(NUDGE_CHANNEL, "When a budget is low or over", NotificationManager.IMPORTANCE_HIGH).apply {
         setSound(null, null)
@@ -161,6 +161,7 @@ internal class LiveBudget(private val context: Context) {
       .setAutoCancel(true)
       .setTimeoutAfter(forMillis)
       .build())
+    return true
   }
 
   private fun Pill.saying(title: String, detail: String) = Said(title, detail, fraction, over, tone, icon)

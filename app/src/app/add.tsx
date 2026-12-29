@@ -98,7 +98,7 @@ export default function Add() {
           <View style={{ gap: 4 }}><T w="s" size="big">{spent.title}</T><T color={c.sub}>{spent.note}</T></View>
           <View style={{ gap: 8 }}>
             <Button label={spent.add} onPress={() => router.push('/ask')} />
-            <Button kind="soft" label={placesCopy[lang].add.tell} onPress={() => router.push('/moment')} />
+            <Button kind="soft" label={placesCopy[lang].add.tell} onPress={() => router.push({ pathname: '/moment', params: { buying: '1' } })} />
           </View>
         </Card>
       ) : (

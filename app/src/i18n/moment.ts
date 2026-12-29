@@ -14,7 +14,6 @@ type Copy = {
   thisMonth: string;
   spentMonth: string;
   notToday: string;
-  buying: string;
   listening: string;
   /** Marks the built-in voice, so nobody mistakes it for their own. */
   sampleVoice: string;
@@ -97,7 +96,6 @@ export const momentCopy: Record<Lang, Copy> = {
     thisMonth: 'left this month',
     spentMonth: 'spent this month',
     notToday: 'Not today',
-    buying: 'I’m buying',
     listening: 'Listening',
     sampleVoice: 'Sample voice',
     ask: 'What are you buying, and for how much?',
@@ -165,7 +163,6 @@ export const momentCopy: Record<Lang, Copy> = {
     thisMonth: 'इस महीने बाकी',
     spentMonth: 'इस महीने खर्च',
     notToday: 'आज नहीं',
-    buying: 'कुछ लेना है',
     listening: 'सुन रही हूँ',
     sampleVoice: 'नमूना आवाज़',
     ask: 'क्या लेना है, और कितने का?',
@@ -233,7 +230,6 @@ export const momentCopy: Record<Lang, Copy> = {
     thisMonth: 'या महिन्यात बाकी',
     spentMonth: 'या महिन्यात खर्च',
     notToday: 'आज नको',
-    buying: 'घ्यायचं आहे',
     listening: 'ऐकते आहे',
     sampleVoice: 'नमुना आवाज',
     ask: 'काय घेताय, आणि कितीला?',

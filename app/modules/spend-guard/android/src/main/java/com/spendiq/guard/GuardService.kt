@@ -244,14 +244,20 @@ class GuardService : Service() {
   private fun show(pkg: String, category: String, config: GuardConfig) {
     prefs.addVisit(pkg)
     val pill = config.pills[category] ?: return hide()
-    if (LiveBudget.available(this) && !(inCall() && Settings.canDrawOverlays(this))) live.show(pkg, category, pill)
-    else overlay.show(pkg, category, config)
-    val nudge = pill.nudge ?: return
+    val alert = LiveBudget.available(this)
+    if (alert) live.show(pkg, category, pill)
+    if (!warn(pkg, category, pill, config.pause) && !alert) overlay.show(pkg, category, config)
+  }
+
+  /** Says once a day, over the shop, that a budget is low or over. True when it did. */
+  private fun warn(pkg: String, category: String, pill: Pill, pauses: Boolean): Boolean {
+    val nudge = pill.nudge ?: return false
     val first = firstToday("$pkg ${pill.tone}")
-    val stop = config.pause && pill.tone == "over" && !inCall() && Settings.canDrawOverlays(this) && firstToday("$pkg pause")
+    val stop = pauses && pill.tone == "over" && !inCall() && Settings.canDrawOverlays(this) && firstToday("$pkg pause")
     // The pause has said it already.
-    if (stop && pause.show(nudge)) return
-    if (first) live.nudge(pkg, category, pill)
+    if (stop && pause.show(nudge)) return true
+    // During a call the amount waits behind it, out of sight, so the banner is all they see.
+    return (first || inCall()) && live.nudge(pkg, category, pill)
   }
 
   /** The alert makes way for the payment, and a budget that is low or over gets one last word before the money goes. */
@@ -290,7 +296,7 @@ class GuardService : Service() {
     return true
   }
 
-  /** The phone gives the place beside the camera to a call, and ours would go unseen. Our own pill sits below it. */
+  /** The phone gives the place beside the camera to a call. */
   private fun inCall() = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
 
   private fun hide() {

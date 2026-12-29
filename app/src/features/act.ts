@@ -14,7 +14,7 @@ export function act(a: Exclude<CardAction, { kind: 'how_much' }>): (() => void) 
   switch (a.kind) {
     case 'open': router.push(a.route as Href); return undefined;
     // The sample month has a food app of its own, so the amount beside the camera is seen where it belongs.
-    case 'talk': router.push(a.categoryId === 'food' && useStore.getState().demo ? '/shop' : { pathname: '/moment', params: { categoryId: a.categoryId } }); return undefined;
+    case 'talk': router.push(a.categoryId === 'food' && useStore.getState().demo ? '/shop' : { pathname: '/moment', params: { categoryId: a.categoryId, buying: '1' } }); return undefined;
     case 'ask': router.push({ pathname: '/ask', params: { q: a.question } }); return undefined;
     case 'leave': say(a.what); return undefined;
     case 'do': { const id = doIt(a.about, a.steps); return () => void undo(id); }

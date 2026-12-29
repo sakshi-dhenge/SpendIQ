@@ -10,8 +10,8 @@ import android.view.Display
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
+import android.view.animation.PathInterpolator
 import androidx.core.view.WindowInsetsCompat
-import kotlin.math.roundToInt
 
 /** A service has no screen of its own, so newer phones want to be told which one a window over other apps is for. */
 internal fun Context.overlayContext() = if (Build.VERSION.SDK_INT >= 30) {
@@ -20,11 +20,13 @@ internal fun Context.overlayContext() = if (Build.VERSION.SDK_INT >= 30) {
   createDisplayContext(display).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
 } else this
 
+/**
+ * For phones without live alerts. It covers whatever the app keeps at its top, so it says the amount once and leaves.
+ */
 internal class PillWindow(private val context: Context) {
   private val windowContext = context.overlayContext()
   private val manager = requireNotNull(windowContext.getSystemService(WindowManager::class.java))
   private var view: PillView? = null
-  private var animator: ValueAnimator? = null
   private var showingPackage = ""
   private var showingCategory = ""
   private val params = LayoutParams(
@@ -60,7 +62,13 @@ internal class PillWindow(private val context: Context) {
     updatePosition(pill)
     manager.addView(pill, params)
     view = pill
-    pill.postDelayed(collapse, config.collapseAfter)
+    if (ValueAnimator.areAnimatorsEnabled()) {
+      pill.alpha = 0f
+      pill.scaleX = SMALL
+      pill.scaleY = SMALL
+      pill.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(IN)
+    }
+    pill.postDelayed(leave, config.pillFor)
   }
 
   fun refresh(config: GuardConfig?) {
@@ -70,15 +78,15 @@ internal class PillWindow(private val context: Context) {
     showingCategory = category
     pill.update(data)
     // The new amount may be longer or shorter.
-    resize(pill, pill.progress)
+    params.width = pill.wideWidth()
+    manager.updateViewLayout(pill, params)
   }
 
   fun hide() {
     val pill = view ?: return
     view = null
-    pill.removeCallbacks(collapse)
-    animator?.cancel()
-    animator = null
+    pill.removeCallbacks(leave)
+    pill.animate().cancel()
     manager.removeViewImmediate(pill)
   }
 
@@ -106,24 +114,15 @@ internal class PillWindow(private val context: Context) {
     params.y = top + pill.dp(4)
   }
 
-  private val collapse = Runnable {
+  private val leave = Runnable {
     val pill = view ?: return@Runnable
-    if (!ValueAnimator.areAnimatorsEnabled()) {
-      resize(pill, 1f)
-    } else {
-      animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 350
-        addUpdateListener { resize(pill, it.animatedValue as Float) }
-        start()
-      }
-    }
+    if (!ValueAnimator.areAnimatorsEnabled()) return@Runnable hide()
+    pill.animate().alpha(0f).scaleX(SMALL).scaleY(SMALL).setDuration(200).setInterpolator(OUT).withEndAction { if (view === pill) hide() }
   }
 
-  private fun resize(pill: PillView, progress: Float) {
-    // Resize the actual input window along with the drawing, including during the animation.
-    params.width = (pill.wideWidth() + progress * (pill.dp(PillView.BODY) - pill.wideWidth())).roundToInt()
-    manager.updateViewLayout(pill, params)
-    pill.progress = progress
-    pill.invalidate()
+  private companion object {
+    const val SMALL = 0.92f
+    val IN = PathInterpolator(0.2f, 0.9f, 0.25f, 1f)
+    val OUT = PathInterpolator(0.4f, 0f, 1f, 1f)
   }
 }

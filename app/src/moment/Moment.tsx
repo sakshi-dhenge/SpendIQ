@@ -10,6 +10,7 @@ import { stepLine } from '../core/ask.ts';
 import { dayKey, dayTotals, goalState, hasGoal, weigh } from '../core/money.ts';
 import { comesFirst } from '../core/moneyNow.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
+import { mostOf } from '../core/where.ts';
 import { isWorthIt } from '../core/worth.ts';
 import type { Kind } from '../core/merchants.ts';
 import type { Intent } from '../core/types.ts';
@@ -19,6 +20,8 @@ import { firstWords } from '../i18n/accounts.ts';
 import { cardsCopy, cardTitle } from '../i18n/cards.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
+import { storyCopy } from '../i18n/story.ts';
+import { whereCopy } from '../i18n/where.ts';
 import { widgetCopy } from '../i18n/widget.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { talkCopy } from '../i18n/talk.ts';
@@ -64,11 +67,16 @@ type Step =
 const Title = ({ children }: { children: string }) => <T w="s" size="h1" color={night.ink}>{children}</T>;
 const Note = ({ children }: { children: string }) => <T size="small" color={night.sub}>{children}</T>;
 
-/** Skips the first question when they have already chosen how to enter a purchase. */
+/** They have already said they want to weigh a purchase, and how they will enter it. */
 export type MomentStart = 'buy' | 'type';
+/** As many places as fit without turning the card into a list. */
+const PLACES = 2;
 
-/** `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ. */
-export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; onLeaveApp?: () => void; /** They walked away without buying. */ onNotToday?: () => void; quiet?: boolean; start?: MomentStart }) {
+/**
+ * Opened from the alert, it shows the month and asks nothing. Only with `start` does it go through a purchase.
+ * `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ.
+ */
+export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; /** To Chanakya, already listening. */ onAsk: () => void; onLeaveApp?: () => void; /** They walked away without buying. */ onNotToday?: () => void; quiet?: boolean; start?: MomentStart }) {
   const { categories, spends, skips, goal, profile, demo, told, skip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
@@ -117,25 +125,26 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
   /** The budget has room and the bank doesn't. What they set money aside for was settled when they planned it. */
   const needed = (amount: number) => { const first = comesFirst(amount, { told, spends, choices: useRepeatChoices.getState().choices }, now()); return first && firstWords(first, profile.lang, now()); };
   const g = goalState(goal, skips, t);
+  const went = useMemo(() => (step.s === 'open' && !today.plan ? mostOf(cat.id, spends, categories, t).slice(0, PLACES) : []), [step.s, !today.plan, cat.id, spends, categories, t]);
 
   useEffect(() => {
     if (full) grow.value = reduced ? 1 : withSpring(1, SPRING);
   }, [full, grow, reduced]);
 
   const closed = useRef(false);
-  const finish = (leaveApp: boolean) => {
+  const finish = (to: 'shop' | 'home' | 'ask') => {
     if (closed.current || !alive.current) return;
     closed.current = true;
-    (leaveApp && onLeaveApp ? onLeaveApp : onClose)();
+    (to === 'ask' ? onAsk : to === 'home' && onLeaveApp ? onLeaveApp : onClose)();
   };
-  const exitCard = (leaveApp: boolean) => {
+  const exitCard = (to: 'shop' | 'home' | 'ask') => {
     'worklet';
-    if (reduced) return scheduleOnRN(finish, leaveApp);
+    if (reduced) return scheduleOnRN(finish, to);
     offset.value = withTiming(-tall.value - top - 12, { duration: 160, easing: Easing.out(Easing.cubic) }, (finished) => {
-      if (finished) scheduleOnRN(finish, leaveApp);
+      if (finished) scheduleOnRN(finish, to);
     });
   };
-  const leave = () => exitCard(false);
+  const leave = () => exitCard('shop');
   const swipe = usePanGesture({
     enabled: !overflow && !(typing && keyboard.open),
     activeOffsetY: [-8, 8],
@@ -153,7 +162,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
       'worklet';
       const dy = origin.value + event.translationY;
       origin.value = 0;
-      if (!event.canceled && (dy < -tall.value * 0.3 || event.velocityY < -900)) exitCard(false);
+      if (!event.canceled && (dy < -tall.value * 0.3 || event.velocityY < -900)) exitCard('shop');
       else offset.value = reduced ? 0 : withSpring(0, { ...SPRING, velocity: event.canceled ? 0 : event.velocityY, overshootClamping: true });
     },
     onFinalize: () => {
@@ -269,7 +278,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
   const bar = (left: number, take: number, slim: boolean): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
   const field = [typed(profile.lang), { minHeight: SIZE.button, borderRadius: radius.inner, backgroundColor: night.button, color: night.ink, paddingHorizontal: PAD }];
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
-  const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard(true)} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
+  const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
 
   // One card in four parts: a quiet line, the answer, the drawing, and what they can do about it.
   let line: [string, ReactNode?] = [''];
@@ -292,9 +301,20 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
       <>
         {today.plan || state.limit <= 0 ? null : <T size="small" color={night.sub}>{state.left < 0 ? copy.overOf(-state.left, state.limit) : copy.leftOf(state.left, state.limit)}</T>}
         {today.plan ? <Note>{copy.counted}</Note> : null}
+        {went.length ? (
+          <View style={{ gap: 8, paddingVertical: 8 }}>
+            {went.map((p) => (
+              <View key={p.name} accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <T w="m" color={night.ink} numberOfLines={1} style={{ flexShrink: 1 }}>{p.name}</T>
+                <T size="small" color={night.sub} style={{ flex: 1 }}>{whereCopy[profile.lang].times(p.kind!, p.count)}</T>
+                <Amount value={p.total} w="m" color={night.ink} />
+              </View>
+            ))}
+          </View>
+        ) : null}
         {pair(
-          <NightButton flex={1} label={copy.notToday} onPress={() => { onNotToday?.(); exitCard(true); }} />,
-          <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={canTalk ? talk : type} />,
+          <NightButton flex={1.2} label={storyCopy[profile.lang].ask} icon="mic" onPress={() => exitCard('ask')} />,
+          <NightButton flex={1} label={copy.notToday} kind="light" onPress={() => { onNotToday?.(); exitCard('home'); }} />,
         )}
       </>
     );

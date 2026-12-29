@@ -68,7 +68,7 @@ export type GuardConfig = {
    * JavaScript is asleep, so without this it would show last month's amount on the 1st.
    */
   days: Record<string, Pill>[];
-  /** Milliseconds before the pill shrinks to a ring. */
+  /** Milliseconds before our own pill leaves, on a phone without live alerts. */
   collapseAfter: number;
   /** They asked for a pause as a shop opens while its budget is over. */
   pause: boolean;

@@ -16,7 +16,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 4. **Right after paying, on Android:** the bank's text comes, and one line says where that leaves the month: "₹660 over your food budget.
    After ₹500 to Khaana, with 6 days to go". This needs the build that reads bank messages.
 5. **Leaving without buying counts too:** "Opened Swiggy 5 times, paid twice" stands on Home, as a fact and not as praise.
-6. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
+6. **Talk:** tap the amount for where the month went, and ask Chanakya from there: "Biryani, paanch sau". She shows what this
+   leaves for the rest of the month.
 7. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
    the money goes. A rupee is only ever counted in one place.
 8. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one

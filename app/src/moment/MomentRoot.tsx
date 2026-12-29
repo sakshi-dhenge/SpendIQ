@@ -1,6 +1,6 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WATCHABLE } from '../core/apps.ts';
 import { guard } from '../guard';
@@ -17,6 +17,10 @@ import { Moment, type MomentStart } from './Moment.tsx';
 const stores = [useStore.persist];
 const close = () => void guard.closeMoment();
 const leaveApp = () => void guard.leaveApp();
+const ask = () => {
+  void Linking.openURL('spendiq://ask');
+  close();
+};
 
 function Card({ categoryId, start, shop }: { categoryId: string; start?: MomentStart; shop?: string }) {
   const inset = useSafeAreaInsets();
@@ -24,7 +28,7 @@ function Card({ categoryId, start, shop }: { categoryId: string; start?: MomentS
   return (
     <View style={{ flex: 1 }}>
       <Pressable accessibilityLabel={copy.close} onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: outside.veil }} />
-      <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} start={start} shop={shop ? { place: shop } : undefined} onClose={close} onLeaveApp={leaveApp} /></View>
+      <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId={categoryId} start={start} shop={shop ? { place: shop } : undefined} onClose={close} onAsk={ask} onLeaveApp={leaveApp} /></View>
     </View>
   );
 }

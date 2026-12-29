@@ -31,7 +31,6 @@ internal class PillView(context: Context, private var data: Pill) : View(context
     "low" -> 0xfff0b45c
     else -> 0xff5fd99c
   }.toInt()
-  var progress = 0f
 
   init {
     contentDescription = data.label
@@ -55,35 +54,17 @@ internal class PillView(context: Context, private var data: Pill) : View(context
 
   override fun onDraw(canvas: Canvas) {
     val radius = height / 2f
-    val center = width / 2f
     canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, backgroundPaint)
-    val alpha = ((1f - progress * 4f).coerceAtLeast(0f) * 255).roundToInt()
-    if (alpha > 0) {
-      stroke.color = tone
-      stroke.alpha = alpha
-      stroke.strokeWidth = 2f
-      canvas.save()
-      canvas.translate(dp(14).toFloat(), radius - dp(10))
-      canvas.scale(dp(20) / 24f, dp(20) / 24f)
-      canvas.drawPath(icon, stroke)
-      canvas.restore()
+    stroke.color = tone
+    stroke.strokeWidth = 2f
+    canvas.save()
+    canvas.translate(dp(14).toFloat(), radius - dp(10))
+    canvas.scale(dp(20) / 24f, dp(20) / 24f)
+    canvas.drawPath(icon, stroke)
+    canvas.restore()
 
-      text.color = tone
-      text.alpha = alpha
-      canvas.drawText(data.text, dp(TEXT_AT).toFloat(), radius - (text.ascent() + text.descent()) / 2, text)
-    }
-
-    if (progress > 0.65f) {
-      val opacity = (255 * (progress - 0.65f) / 0.35f).roundToInt().coerceIn(0, 255)
-      stroke.strokeWidth = 3f * density
-      val r = 14.5f * density
-      stroke.color = 0xff333936.toInt()
-      stroke.alpha = opacity
-      canvas.drawCircle(center, radius, r, stroke)
-      stroke.color = tone
-      stroke.alpha = opacity
-      canvas.drawArc(center - r, radius - r, center + r, radius + r, -90f, 360 * data.fraction, false, stroke)
-    }
+    text.color = tone
+    canvas.drawText(data.text, dp(TEXT_AT).toFloat(), radius - (text.ascent() + text.descent()) / 2, text)
   }
 
   companion object {

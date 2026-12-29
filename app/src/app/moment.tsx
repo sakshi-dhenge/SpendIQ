@@ -21,7 +21,7 @@ export default function MomentScreen() {
     <View style={{ flex: 1 }}>
       <Animated.View entering={FadeIn.duration(160)} style={{ position: 'absolute', inset: 0, backgroundColor: outside.veil }}><Pressable accessibilityLabel={copy.close} onPress={leave} style={{ flex: 1 }} /></Animated.View>
       <View style={{ paddingTop: Math.max(inset.top, 8), paddingHorizontal: 8 }}>
-        {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} start={buying === '1' ? 'buy' : undefined} onClose={leave} /> : null}
+        {loaded ? <Moment key={`${categoryId}${buying}`} categoryId={categoryId} start={buying === '1' ? 'buy' : undefined} onClose={leave} onAsk={() => router.replace('/ask')} /> : null}
       </View>
     </View>
   );
