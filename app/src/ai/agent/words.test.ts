@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blocksOf, rowOf } from './words.ts';
+import { blocksOf, rowOf, tidy } from './words.ts';
 
 const row = (line: string) => rowOf(blocksOf(line)[0]);
 
