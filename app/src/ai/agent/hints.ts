@@ -1,6 +1,6 @@
 import { bookOf } from '../../core/book.ts';
-import { longDate } from '../../core/format.ts';
-import { hasGoal } from '../../core/money.ts';
+import { longDate, rupees } from '../../core/format.ts';
+import { categoryState, hasGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import type { Look, Money, Screen } from '../../core/screen.ts';
 import { asksSplit, groupIn } from '../../core/sum.ts';
@@ -13,6 +13,8 @@ import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { formCopy } from '../../i18n/forms.ts';
+import { categoryWords } from '../../i18n/words.ts';
 import { askedCopy } from '../../i18n/asked.ts';
 import type { Lang } from '../../core/types.ts';
 import { look, type LookArgs } from './tools/look.ts';
@@ -80,6 +82,12 @@ export const plansOne = (screen: Screen, heard: string, now: Date): boolean =>
   !!planIn(screen, heard) && !ASKS.test(heard) && heard.trim().split(/\s+/).length <= LONGEST_PLAN && saidPrices(dayIn(digits(heard), now).rest).length === 1;
 
 export const readStatus = (of: StatusArgs['of'], place?: string): Read => { const args = { of, ...(place && { place }) }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
+/** Every budget, with the one that has the most left as the answer. */
+export const mostLeft = (): Read => { const read = readStatus('left'); return { ...read, run: async (ctx) => {
+  const made = await read.run(ctx);
+  const [top] = ctx.l.categories.filter((c) => c.limit > 0).map((c) => ({ c, left: categoryState(c, ctx.l.spends, ctx.now).left })).sort((a, b) => b.left - a.left);
+  return top && top.left > 0 ? { ...made, say: formCopy[ctx.lang].mostLeftSay(categoryWords(ctx.lang, top.c).name, rupees(top.left)) } : made;
+} }; };
 const readBudget = (budget: string): Read => { const args = { of: 'budget' as const, budget }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
 const seen = (args: LookArgs): Read => ({ name: 'look', args, run: (ctx) => look.run(args as never, ctx) });
 

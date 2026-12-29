@@ -79,6 +79,8 @@ test('one giant one is cut, many become everything else, and too little to draw 
   assert.equal(sum(f.bars.map((b) => b.size)), total(MONTH, many));
   const top = shown({ as: 'split', of: MONTH, by: 'place' }, { as: 'bars', by: 'place', top: 3 }, many)!.figure;
   assert.ok(top.is === 'bars' && top.bars.length === 4);
+  // Fourteen shops together are more than half. The largest one isn't.
+  assert.ok(!/half/.test(f.title), f.title);
   const giant = shown({ as: 'split', of: MONTH, by: 'place' }, { as: 'bars', by: 'place' }, world([pay('a', 1, 'Aa', 100), pay('b', 2, 'Bb', 200), pay('c', 3, 'Cc', 40_000)]))!.figure;
   assert.ok(giant.is === 'bars' && giant.most < 40_000);
   assert.equal(shown({ as: 'split', of: MONTH, by: 'budget' }, { as: 'pie' }, world([])), undefined);

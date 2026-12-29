@@ -261,7 +261,7 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   const finding = all[sides && than ? mark : largest(sizes, all)];
   return {
     is: 'bars', lie: !isTime(by), bars, mark, most: cutAt, colour: colourFor(idsOf(rows), l), ...(usual && { usual }),
-    title: sides && than ? say.reason(finding.name) : titleOf(finding, Math.max(...sizes) / Math.max(1, sum(sizes))),
+    title: sides && than ? say.reason(finding.name) : titleOf(finding, sizes[largest(sizes, all)] / Math.max(1, sum(sizes))),
     ...(sides && { sides: [sides[0].name, sides[1].name] as [string, string] }),
     ...(kinds && { kinds: kinds.map((k, i) => ({ key: k.key, name: k.name, colour: k.colour ?? (i ? [c.faint, c.sub, c.step, c.track][i - 1] : colourFor(idsOf(kinds[0].rows), l)) })) }),
   };
