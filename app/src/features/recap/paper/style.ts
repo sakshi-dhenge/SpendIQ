@@ -1,4 +1,4 @@
-import { PixelRatio } from 'react-native';
+import { PixelRatio, type TextStyle } from 'react-native';
 
 /** The colours of the paper, and nothing else is printed on it. */
 export const PAPER = '#e9eae7';
@@ -25,3 +25,9 @@ export function sheetOf(width: number, height: number): Sheet {
   const room = width - side * 2;
   return { side, room, cq: (room + 48) / 100, tight: height < 566 || (height < 680 && PixelRatio.getFontScale() > 1.05) };
 }
+
+/** `line` is in parts of the size, and `apart` in points. */
+export const set = (font: string, size: number, line: number, apart = 0): TextStyle => ({ fontFamily: font, fontSize: size, lineHeight: Math.round(size * line), letterSpacing: apart });
+export const BUTTON = set(FONTS.button, 18, 24 / 18);
+/** White letters on black look closer than they are. */
+export const OPEN: TextStyle = { letterSpacing: 0.6 };

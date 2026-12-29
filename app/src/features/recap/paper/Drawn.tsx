@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { INK, PAPER, WHITE } from './ink.ts';
+import { INK, PAPER, WHITE } from './style.ts';
 import { Kick, Line, useSheet } from './Print.tsx';
 
 export const Sun = () => (
@@ -37,9 +37,9 @@ export function Bags({ rows }: { rows: { label: string; n: number; full: boolean
       {rows.map((r) => (
         <View key={r.label}>
           <Line />
-          <View style={{ paddingTop: tight ? 6 : 10, paddingBottom: tight ? 6 : 12, gap: tight ? 4 : 8 }}>
+          <View style={{ paddingTop: tight ? 4 : 8, paddingBottom: tight ? 8 : 12, gap: tight ? 4 : 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Kick>{r.label}</Kick><Kick>{String(r.n)}</Kick></View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 6 }}>{Array.from({ length: r.n }, (_, i) => <Bag key={i} size={size} full={r.full} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 4 }}>{Array.from({ length: r.n }, (_, i) => <Bag key={i} size={size} full={r.full} />)}</View>
           </View>
         </View>
       ))}

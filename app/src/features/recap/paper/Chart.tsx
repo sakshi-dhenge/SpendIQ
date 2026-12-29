@@ -8,7 +8,7 @@ import type { Lang } from '../../../core/types.ts';
 import { paperCopy } from '../../../i18n/recap/paper.ts';
 import { chartOf, FOOT } from './chart.ts';
 import { widthOf } from './fit.ts';
-import { INK, PAPER, RED } from './ink.ts';
+import { INK, PAPER, RED } from './style.ts';
 import { Kick, Swap, useSheet, Words } from './Print.tsx';
 
 type Props = { page: StoryPage; out: boolean; months: { now: string; before: string }; lang: Lang };

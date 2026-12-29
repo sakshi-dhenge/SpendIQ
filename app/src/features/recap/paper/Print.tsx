@@ -9,7 +9,7 @@ import type { Recap } from '../../../brain/recap/index.ts';
 import { Tap } from '../../../ui/kit.tsx';
 import { dots } from './dots.ts';
 import { CLOSER, fitted, isDeva, mastWidth } from './fit.ts';
-import { FONTS, INK, PAPER, PICTURES, RED, sheetOf, type Sheet } from './ink.ts';
+import { BUTTON, FONTS, INK, PAPER, PICTURES, RED, set, sheetOf, type Sheet } from './style.ts';
 import { FIGURES } from './type.ts';
 
 const Here = createContext<Sheet & { here: boolean; still: boolean }>({ side: 24, room: 342, cq: 3.9, tight: false, here: true, still: false });
@@ -29,7 +29,7 @@ type Say = { children: string; size?: number; line?: number; color?: string; cen
 function Letters({ font, deva, children, size, line, tall, color = INK, center, lines, style, grows }: Say & { font: string; deva: string; size: number; line: number; tall: number; grows?: boolean }) {
   const own = isDeva(children);
   return (
-    <Text numberOfLines={lines} maxFontSizeMultiplier={grows ? 1.2 : 1} style={[{ fontFamily: own ? deva : font, fontSize: size, lineHeight: Math.round(size * (own ? Math.max(line, tall) : line)), color, textAlign: center ? 'center' : 'left' }, style]}>{children.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')}</Text>
+    <Text numberOfLines={lines} maxFontSizeMultiplier={grows ? 1.2 : 1} style={[set(own ? deva : font, size, own ? Math.max(line, tall) : line), { color, textAlign: center ? 'center' : 'left' }, style]}>{children.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')}</Text>
   );
 }
 export const useBody = () => { const { cq, tight } = useSheet(); return tight ? 18 : Math.max(18, Math.min(21, cq * 5.13)); };
@@ -52,7 +52,7 @@ export function Head({ children, size = 13.2, short = 11.6, line = 0.96, lines =
   const fit = fitted(children, room ?? all, cq * (tight ? short : size) * (own ? 0.86 : 1), lines);
   const under = own ? 0 : Math.ceil(fit.size * 0.1);
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1} style={[{ fontFamily: own ? FONTS.headDeva : FONTS.head, fontSize: fit.size, lineHeight: Math.round(fit.size * (own ? 1.24 : line)), letterSpacing: own ? 0 : -fit.size * CLOSER, color, textAlign: center ? 'center' : 'left', paddingBottom: under, marginBottom: -under }, style]}>{fit.text}</Text>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1} style={[set(own ? FONTS.headDeva : FONTS.head, fit.size, own ? 1.24 : line, own ? 0 : -fit.size * CLOSER), { color, textAlign: center ? 'center' : 'left', paddingBottom: under, marginBottom: -under }, style]}>{fit.text}</Text>
   );
 }
 
@@ -72,7 +72,7 @@ export function Mast({ children }: { children: string }) {
   const { room } = useSheet();
   const own = isDeva(children);
   const size = Math.min(room * 0.24, (room * (own ? 0.9 : 0.99)) / mastWidth(children));
-  return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: FONTS.mast, fontSize: size, lineHeight: Math.round(size * (own ? 1.3 : 1.04)), color: RED, textAlign: 'center' }}>{children}</Text>;
+  return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={[set(FONTS.mast, size, own ? 1.3 : 1.04), { color: RED, textAlign: 'center' }]}>{children}</Text>;
 }
 
 type SheetProps = { width: number; height: number; here: boolean; still: boolean; recap: Recap; lang: Lang };
@@ -88,7 +88,7 @@ export function Leaf({ width, height, here, still, recap, lang, section, childre
               <Letters font={FONTS.mast} deva={FONTS.mast} size={21} line={1.42} tall={1.42} color={RED}>{paperCopy[lang].paper(insideOf(recap, lang).month)}</Letters>
               <Letters font={FONTS.text} deva={FONTS.textDeva} size={18} line={1.6} tall={1.6} lines={1}>{section}</Letters>
             </View>
-            <Rule style={{ marginBottom: sheet.tight ? 8 : 14 }} />
+            <Rule style={{ marginBottom: sheet.tight ? 8 : 12 }} />
           </>
         ) : null}
         {children}
@@ -108,11 +108,11 @@ export function Land({ children, style }: { children: ReactNode; style?: StylePr
 }
 /** `right` puts it in the lower right corner of its room, where a contained picture would float. */
 function Shot({ source, shape, right }: { source: number; shape: number; right?: boolean }) {
-  const [box, set] = useState<{ width: number; height: number }>();
+  const [box, setBox] = useState<{ width: number; height: number }>();
   if (!right) return <Image source={source} resizeMode="contain" fadeDuration={0} accessible={false} style={{ position: 'absolute', width: '100%', height: '100%' }} />;
   const wide = box ? Math.min(box.width, box.height * shape) : 0;
   return (
-    <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }} onLayout={(e) => set(e.nativeEvent.layout)}>
+    <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }} onLayout={(e) => setBox(e.nativeEvent.layout)}>
       <Image source={source} fadeDuration={0} accessible={false} style={{ width: wide, height: wide / shape }} />
     </View>
   );
@@ -127,7 +127,7 @@ export function outline(words: string) {
 }
 /** A price as large as its room, printed twice: dots first, and red a little off them. */
 export function Figure({ children, most = 1.3, style }: { children: string; most?: number; style?: StyleProp<ViewStyle> }) {
-  const [box, set] = useState<{ width: number; height: number }>();
+  const [box, setBox] = useState<{ width: number; height: number }>();
   const id = useId().replace(/\W/g, '');
   const { marks, wide } = outline(children);
   const OFF = 9;
@@ -150,7 +150,7 @@ export function Figure({ children, most = 1.3, style }: { children: string; most
       </Svg>
     );
   }
-  return <Land style={[{ flex: 1, minHeight: 64 }, style]}><View accessible accessibilityLabel={children} style={{ flex: 1 }} onLayout={(e) => set(e.nativeEvent.layout)}>{drawing}</View></Land>;
+  return <Land style={[{ flex: 1, minHeight: 64 }, style]}><View accessible accessibilityLabel={children} style={{ flex: 1 }} onLayout={(e) => setBox(e.nativeEvent.layout)}>{drawing}</View></Land>;
 }
 /** The outline at its place, written out, because a clip ignores the transforms of what is inside it on some phones. */
 function moved(d: string, x: number, y: number, kx: number, ky: number) {
@@ -186,8 +186,8 @@ export function Press({ label, onPress, dark, style }: { label: string; onPress:
   const high = tight ? 48 : 54;
   return (
     <Tap onPress={onPress} style={[{ minHeight: high, borderRadius: high / 2, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 1.5px ${INK}`, backgroundColor: dark ? INK : undefined }, style]}>
-      <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: FONTS.button, fontSize: 18, lineHeight: 24, paddingTop: 2, color: dark ? PAPER : INK, textAlign: 'center' }}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={[BUTTON, { paddingTop: 2, color: dark ? PAPER : INK, textAlign: 'center' }]}>{label}</Text>
     </Tap>
   );
 }
-export const Pair = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', gap: 10 }}>{children}</View>;
+export const Pair = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', gap: 8 }}>{children}</View>;

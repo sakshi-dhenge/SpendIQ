@@ -10,7 +10,7 @@ import { useStore } from '../../../state/store.ts';
 import type { Look, PageProps } from '../look.ts';
 import { Chart } from './Chart.tsx';
 import { Bags, Cloud, Sun } from './Drawn.tsx';
-import { FONTS, INK, PAPER, TRACK } from './ink.ts';
+import { FONTS, INK, OPEN, PAPER, TRACK } from './style.ts';
 import { Deck, Figure, Head, Kick, Leaf, Line, Mast, Pair, Picture, Press, Rule, Swap, useSheet, Words } from './Print.tsx';
 
 const Gap = () => <View style={{ flex: 1, minHeight: 4 }} />;
@@ -21,7 +21,7 @@ function Weather({ budgets, lang }: { budgets: NonNullable<CoverPage['budgets']>
   return (
     <View>
       <Line />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 8, paddingBottom: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8, paddingBottom: 2 }}>
         {over ? <Cloud /> : <Sun />}
         <View style={{ flex: 1 }}><Kick>{t.weather(over)}</Kick><Words size={18} line={1.28}>{t.budgets(budgets.count, over)}</Words></View>
       </View>
@@ -42,14 +42,14 @@ function Front({ page, recap, lang, now }: PageProps<'cover'>) {
   return (
     <>
       <Mast>{t.paper(insideOf(recap, lang).month)}</Mast>
-      <Rule style={{ marginTop: tight ? 2 : 6 }} />
+      <Rule style={{ marginTop: tight ? 2 : 4 }} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: tight ? 2 : 4 }}>
         <Words size={18} line={1.3}>{recap.soFar ? t.on(recap.at) : t.from(recap.at)}</Words>
         <Words size={18} line={1.3}>{t.edition(recap.soFar)}</Words>
       </View>
       <Line />
-      <Kick size={22} center lines={1} style={{ paddingVertical: tight ? 3 : 6 }}>{t.payments(page.count, page.total)}</Kick>
-      <Line style={{ marginBottom: tight ? 8 : 14 }} />
+      <Kick size={22} center lines={1} style={{ paddingVertical: tight ? 2 : 4 }}>{t.payments(page.count, page.total)}</Kick>
+      <Line style={{ marginBottom: tight ? 8 : 12 }} />
       <Head size={17.2} short={15.2} line={0.92}>{title}</Head>
       {thing ? (
         <View style={{ flex: 1, flexDirection: 'row', gap: 4, marginVertical: tight ? 8 : 12 }}>
@@ -57,12 +57,12 @@ function Front({ page, recap, lang, now }: PageProps<'cover'>) {
             <Words line={1.25}>{lines[0]}</Words>
             {tight ? null : <Words size={18} line={1.22}>{t.picture}</Words>}
           </View>
-          <Picture thing={thing} right style={{ marginRight: -6 }} />
+          <Picture thing={thing} right style={{ marginRight: -8 }} />
         </View>
       ) : (
         <>
           <Figure style={{ marginTop: 4 }}>{figureOf(page.lead)}</Figure>
-          <Words style={{ marginTop: 4, marginBottom: tight ? 6 : 12 }}>{lines.join(' ')}</Words>
+          <Words style={{ marginTop: 4, marginBottom: tight ? 8 : 12 }}>{lines.join(' ')}</Words>
         </>
       )}
       {page.budgets ? <Weather budgets={page.budgets} lang={lang} /> : null}
@@ -141,15 +141,15 @@ function Refusals({ page, recap, lang, now }: PageProps<'unbought'>) {
   const nameOf = (x: Refused) => { const c = categories.find((k) => k.id === x.budget); return x.item ? t.ad(x.item) : (c ? categoryWords(lang, c).name : ''); };
   return (
     <>
-      {thing ? <Picture thing={thing} style={{ marginHorizontal: -6, marginBottom: 8 }} /> : <Figure most={1.25} style={{ marginBottom: 6 }}>{figureOf(page)}</Figure>}
+      {thing ? <Picture thing={thing} style={{ marginHorizontal: -8, marginBottom: 8 }} /> : <Figure most={1.25} style={{ marginBottom: 8 }}>{figureOf(page)}</Figure>}
       <Head>{title}</Head>
-      <Words style={{ marginTop: 10, marginBottom: tight ? 8 : 12 }}>{lines[0]}</Words>
-      <View style={{ height: 31, backgroundColor: INK, justifyContent: 'center' }}><Kick size={20} color={PAPER} center style={{ letterSpacing: 0.6 }}>{t.notWanted}</Kick></View>
+      <Words style={{ marginTop: 8, marginBottom: tight ? 8 : 12 }}>{lines[0]}</Words>
+      <View style={{ height: 31, backgroundColor: INK, justifyContent: 'center' }}><Kick size={20} color={PAPER} center style={OPEN}>{t.notWanted}</Kick></View>
       <View style={{ flexDirection: 'row', boxShadow: `inset 0 0 0 1.5px ${INK}` }}>
         {wanted(page).map((x, i) => (
           <View key={x.id} style={{ flex: 1, flexDirection: 'row' }}>
             {i ? <View style={{ width: 1.5, backgroundColor: INK }} /> : null}
-            <View style={{ flex: 1, paddingLeft: 9, paddingRight: 4, paddingVertical: tight ? 5 : 8 }}>
+            <View style={{ flex: 1, paddingLeft: 8, paddingRight: 4, paddingVertical: tight ? 4 : 8 }}>
               <Kick size={24} line={1.15} lines={1}>{rupees(x.amount)}</Kick>
               <Words size={18} line={1.24} lines={1}>{nameOf(x)}</Words>
               <Words size={18} line={1.24} lines={1}>{shortDate(x.on, lang)}</Words>
@@ -157,11 +157,13 @@ function Refusals({ page, recap, lang, now }: PageProps<'unbought'>) {
           </View>
         ))}
       </View>
-      <Words style={{ marginTop: tight ? 6 : 12 }} lines={1}>{lines[1]}</Words>
+      <Words style={{ marginTop: tight ? 4 : 12 }} lines={1}>{lines[1]}</Words>
     </>
   );
 }
 
+/** The room of the buttons stays when they are gone, because the line with Undo comes to stand there. */
+const PRESS = 54;
 const Decide = (props: PageProps<'decide'>) => <Leaf {...props} section={paperCopy[props.lang].sections.decide}><Notice {...props} /></Leaf>;
 function Notice({ page, lang, acts }: PageProps<'decide'>) {
   const { tight, room } = useSheet();
@@ -170,13 +172,13 @@ function Notice({ page, lang, acts }: PageProps<'decide'>) {
   const isDone = standing === 'kept' || standing === 'cancelled';
   const pad = tight ? 10 : 14;
   return (
-    <View style={{ flex: 1, padding: 2.5, boxShadow: `inset 0 0 0 1.5px ${INK}` }}>
+    <View style={{ flex: 1, padding: 2, boxShadow: `inset 0 0 0 1.5px ${INK}` }}>
       <View style={{ flex: 1, padding: pad, boxShadow: `inset 0 0 0 5px ${INK}` }}>
         <Head size={21} short={17} line={0.9} center room={room - pad * 2 - 12} lines={1}>{t.letGo}</Head>
-        {page.thing ? <Picture thing={page.thing} style={{ marginVertical: tight ? 4 : 10 }} /> : <Figure style={{ marginVertical: 4 }}>{figureOf(page)}</Figure>}
+        {page.thing ? <Picture thing={page.thing} style={{ marginVertical: tight ? 4 : 8 }} /> : <Figure style={{ marginVertical: 4 }}>{figureOf(page)}</Figure>}
         <Kick size={24} center>{steps ? steps.title : t.charge(page)}</Kick>
         <Words center={!steps} style={{ marginTop: 4 }}>{steps ? steps.body : isDone ? t[standing] : standing === 'asking' ? t.asking : t.renews(page)}</Words>
-        {isDone ? null : <View style={{ marginTop: 12 }}><Pair>{choices.map((x) => <Press key={x.label} {...x} style={{ flex: 1 }} />)}</Pair></View>}
+        <View style={{ marginTop: 12, minHeight: PRESS }}>{isDone ? null : <Pair>{choices.map((x) => <Press key={x.label} {...x} style={{ flex: 1 }} />)}</Pair>}</View>
       </View>
     </View>
   );
@@ -193,15 +195,15 @@ function Leads({ page, recap, lang, now, acts }: PageProps<'ahead'>) {
     <>
       <Head size={15.4} short={13} line={0.94}>{title}</Head>
       {first ? <Deck style={{ marginTop: 8 }}>{first}</Deck> : null}
-      {end.how !== 'left' && end.thing ? <Picture thing={end.thing} style={{ marginVertical: tight ? 6 : 12 }} /> : (
+      {end.how !== 'left' && end.thing ? <Picture thing={end.thing} style={{ marginVertical: tight ? 4 : 12 }} /> : (
         <><Figure style={{ marginTop: 8 }}>{figureOf(page)}</Figure>{end.how === 'left' ? null : <Kick size={26} center style={{ marginBottom: 12 }}>{longDate(end.on, lang).replace(/^\d+ /, '')}</Kick>}</>
       )}
       {rest.length ? <Words>{rest.join(' ')}</Words> : null}
-      <View style={{ marginTop: 12, gap: tight ? 6 : 10 }}>
+      <View style={{ marginTop: 12, gap: 8 }}>
         {acts.plan ? <Press dark {...acts.plan} /> : null}
         {acts.ways ? <Press {...acts.ways} /> : null}
       </View>
-      {tight ? null : <Deck center style={{ marginTop: 10 }}>{t.end(insideOf(recap, lang))}</Deck>}
+      {tight ? null : <Deck center style={{ marginTop: 8 }}>{t.end(insideOf(recap, lang))}</Deck>}
     </>
   );
 }
