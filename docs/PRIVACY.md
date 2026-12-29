@@ -27,6 +27,9 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
   whenever it runs, also in the background. The rest of the list is dropped at once. What you switch on or off is saved, and so is the
   list of shops to watch for, only on the phone. None of it is sent.
 - Your payments are saved on the phone only, and Android doesn't copy them to a Google backup.
+- **In the live demo** what you change is saved in your browser, one copy for each invented person, and no other visitor sees it.
+  There is no sign-in, and our server doesn't keep who you are or what you changed. "Start this month again" removes the copy of the month that
+  is open, and clearing the site's data in your browser removes all of them. If the browser can't save, they last until you refresh.
 
 ## What goes to AI
 

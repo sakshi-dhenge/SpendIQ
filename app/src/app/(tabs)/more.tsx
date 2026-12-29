@@ -5,15 +5,14 @@ import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import { LANGUAGES } from '../../core/langs.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
-import { ChangePerson, startAgain } from '../../features/person';
+import { ChangePerson, leaving, StartAgain, toSample } from '../../features/person';
 import { usePause } from '../../features/usePause.ts';
 import { ChoicePair } from '../../features/Renewal.tsx';
 import { useAlerts } from '../../features/start/useAlerts.ts';
-import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
+import { comeBack, useVisiting } from '../../features/start/visit.ts';
 import { usePinWidget } from '../../guard/usePinWidget.ts';
 import { rupees } from '../../core/format.ts';
 import { factLine } from '../../i18n/about.ts';
-import { didCopy } from '../../i18n/did.ts';
 import { goalCopy } from '../../i18n/goal.ts';
 import { jobsCopy } from '../../i18n/jobs.ts';
 import { knowCopy } from '../../i18n/know.ts';
@@ -23,7 +22,6 @@ import { useCopy } from '../../i18n/useCopy.ts';
 import { widgetCopy } from '../../i18n/widget.ts';
 import { useAbout } from '../../state/about.ts';
 import { useJobs } from '../../state/jobs.ts';
-import { justDid } from '../../state/justDid.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
@@ -55,8 +53,8 @@ export default function More() {
   const [failed, setFailed] = useState(false);
   const go = (href: Href) => () => router.push(href);
 
-  const visit = () => visitSample().then(() => router.replace('/'), () => { setAsking(false); setFailed(true); });
-  const back = () => void comeBack().then((ok) => ok && router.replace('/'));
+  const visit = () => toSample().catch(() => { setAsking(false); setFailed(true); });
+  const back = () => void leaving().then(comeBack).then((ok) => ok && router.replace('/'));
 
   return (
     <Screen tab title={say.title}>
@@ -102,11 +100,7 @@ export default function More() {
             {pause ? <Row {...pause.show} onPress={go('/shop?show=pause')} /> : null}
             {nudges.preview ? <Row title={nudges.preview.title} note={nudges.preview.note} onPress={nudges.preview.ready ? nudges.preview.show : undefined} /> : null}
             {s.demo ? (
-              <Row
-                title={say.reset} open={asking} onPress={() => setAsking(!asking)}>
-                <T size="small" color={c.sub}>{didCopy[lang].wipes}</T>
-                <ChoicePair lead choices={[{ label: p.stay, onPress: () => setAsking(false) }, { label: didCopy[lang].restart, onPress: async () => { await startAgain(); setAsking(false); justDid(didCopy[lang].again); router.replace('/'); } }]} />
-              </Row>
+              <StartAgain told />
             ) : asking ? (
               <Row
                 title={p.putAside} note={p.putAsideNote}
@@ -119,7 +113,7 @@ export default function More() {
         </Row>
       </Section>
 
-      {s.demo && !visiting ? <View style={{ paddingTop: 12 }}><Button label={say.ownMoney} onPress={() => { s.leaveDemo(); router.replace('/setup'); }} /></View> : null}
+      {s.demo && !visiting ? <View style={{ paddingTop: 12 }}><Button label={say.ownMoney} onPress={() => void leaving().then(() => { s.leaveDemo(); router.replace('/setup'); })} /></View> : null}
     </Screen>
   );
 }

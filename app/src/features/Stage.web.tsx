@@ -4,6 +4,7 @@ import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { clockDigits, monthName } from '../core/format.ts';
+import { keepCopy } from '../i18n/keep.ts';
 import { languageCopy } from '../i18n/language.ts';
 import { categoryState } from '../core/money.ts';
 import { billFor, starter } from '../core/order.ts';
@@ -23,6 +24,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { openPerson, usePerson } from '../state/people.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Languages } from './Languages.tsx';
+import { StartAgain } from './person.web.tsx';
 import { Backdrop } from '../ui/Backdrop.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -222,9 +224,10 @@ function Around() {
         <Row first title={tour.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
           <Languages onDone={() => setChoosing(false)} />
         </Row>
+        <StartAgain />
       </Section>
       <OnPage style={{ gap: 12, paddingTop: 4 }}>
-        <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : say.foot}</T>
+        <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
         <View style={{ flexDirection: 'row', gap: 20 }}>
           {(['android', 'code'] as const).map((x) => (
             <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
