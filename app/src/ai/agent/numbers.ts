@@ -1,18 +1,22 @@
 import { digits } from '../../core/when.ts';
 import { saidPrices } from '../../services/parse.ts';
+import { meaning } from './switch.ts';
 
 /** Every number in a piece of text, so that what he says can be held against what is known. */
 
-export type Said = { value: number; /** As it stands in the text. */ text: string; /** "About", "over", "nearly": it may be rounded. */ about: boolean; /** Half of its last digit: "1.2 lakh" may be anything near it. */ slack: number };
+export type Said = { value: number; /** As it stands in the text. */ text: string; /** "About", "over", "nearly": it may be rounded. */ about: boolean; /** Half of its last digit: "1.2 lakh" may be anything near it. */ slack: number;
+  /** Where it stands in the text. Below 0 when it was said in words. */ at: number; end: number; /** Rupees for sure, and not a day or a count. */ money: boolean };
 
 const SCALES: [RegExp, number][] = [
   [/^(?:k|thousand|hazaa?r|hajaa?r|हज़ार|हज़ार|हजार|হাজার|ஆயிரம்|వెయ్యి|వేలు|వేల|ಸಾವಿರ|ആയിരം|હજાર|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ହଜାର)$/i, 1000], [/^(?:l|lakhs?|lacs?|लाख|লাখ|লক্ষ|லட்சம்|లక్షలు|లక్షల|లక్ష|ಲಕ್ಷ|ലക്ഷം|લાખ|ਲੱਖ|ଲକ୍ଷ)$/i, 100_000], [/^(?:cr|crores?|karod|करोड़|करोड़|कोटी|কোটি|கோடி|కోట్లు|కోట్ల|కోటి|ಕೋಟಿ|കോടി|કરોડ|ਕਰੋੜ|ਕਰੋੜ|କୋଟି)$/i, 10_000_000],
 ];
-const ABOUT_BEFORE = /(?:\b(?:about|around|nearly|almost|over|under|roughly|approximately|approx|just|than|some|karee?b|lagbhag|takree?ban|sadharan)|~|क़रीब|क़रीब|करीब|लगभग|तक़रीबन|तकरीबन|साधारण|जवळपास|सुमारे|अंदाजे|প্রায়|প্রায়|சுமார்|கிட்டத்தட்ட|ஏறக்குறைய|దాదాపు|సుమారు|ಸುಮಾರು|ಹತ್ತಿರ|ഏകദേശം|ഏതാണ്ട്|લગભગ|આશરે|ਲਗਭਗ|ਕਰੀਬ|ପ୍ରାୟ|ପାଖାପାଖି)\s*(?:₹|rs\.?)?\s*$/i;
+const ABOUT_BEFORE = /(?:\b(?:about|around|nearly|almost|over|under|roughly|approximately|approx|just|than|some|kar(?:ee?|i)b|lagbhag|takree?ban|sadharan)|~|क़रीब|क़रीब|करीब|लगभग|तक़रीबन|तकरीबन|साधारण|जवळपास|सुमारे|अंदाजे|প্রায়|প্রায়|சுமார்|கிட்டத்தட்ட|ஏறக்குறைய|దాదాపు|సుమారు|ಸುಮಾರು|ಹತ್ತಿರ|ഏകദേശം|ഏതാണ്ട്|લગભગ|આશરે|ਲਗਭਗ|ਕਰੀਬ|ପ୍ରାୟ|ପାଖାପାଖି)\s*(?:₹|rs\.?)?\s*$/i;
 const ABOUT_AFTER = /^\s*(?:or so\b|\+|के करीब|के क़रीब|के आसपास|से ज़्यादा|से ज्यादा|से ऊपर|से कम|च्या आसपास|पेक्षा|हून)/i;
 /** A section of the tax law, a phone's model or a person's tag, which count nothing. */
 const NAMES = /\b\d+[A-Z]{1,4}\b(?!\w)|\b[A-Z]{2,}-?\d+\b|\b(?:person|health|payee)_\d+\b|\b[a-z]\d+\b/g;
 const NUMBER = /(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|hazaa?r|hajaa?r|l|lakhs?|lacs?|crores?|cr|karod)(?![\p{L}\p{M}])|\s?(हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी|হাজার|লাখ|লক্ষ|কোটি|ஆயிரம்|லட்சம்|கோடி|వెయ్యి|వేలు|వేల|లక్షలు|లక్షల|లక్ష|కోట్లు|కోట్ల|కోటి|ಸಾವಿರ|ಲಕ್ಷ|ಕೋಟಿ|ആയിരം|ലക്ഷം|കോടി|હજાર|લાખ|કરોડ|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ਲੱਖ|ਕਰੋੜ|ਕਰੋੜ|ହଜାର|ଲକ୍ଷ|କୋଟି))?/giu;
+
+const RUPEES = /^\s?(?:rupees?|rupaye|rupay|rs)\b|^\s?(?:रुपय|रुपए|रूपये|টাকা|ரூபாய்|రూపాయ|ರೂಪಾಯ|രൂപ|રૂપિયા|ਰੁਪਏ|ଟଙ୍କା)/i;
 
 export function saidIn(raw: string): Said[] {
   const text = digits(raw).replace(NAMES, (x) => (/^\d+(?:K|L|CR)$/.test(x) ? x : ' '.repeat(x.length)));
@@ -21,11 +25,11 @@ export function saidIn(raw: string): Said[] {
     const plain = n.replace(/,/g, '');
     const scale = SCALES.find(([is]) => is.test(a ?? b ?? ''))?.[1] ?? 1;
     const places = plain.split('.')[1]?.length ?? 0;
-    out.push({ value: Number(plain) * scale, text: all.trim(), about: ABOUT_BEFORE.test(text.slice(Math.max(0, at - 24), at)) || ABOUT_AFTER.test(text.slice(at + all.length)), slack: scale > 1 || places ? (scale / 10 ** places) / 2 : 0.5 });
+    out.push({ value: Number(plain) * scale, text: all.trim(), about: ABOUT_BEFORE.test(text.slice(Math.max(0, at - 24), at)) || ABOUT_AFTER.test(text.slice(at + all.length)), slack: scale > 1 || places ? (scale / 10 ** places) / 2 : 0.5, at, end: at + all.length, money: scale > 1 || /(?:₹|\brs\.?|\binr)\s*$/i.test(text.slice(Math.max(0, at - 5), at)) || RUPEES.test(text.slice(at + all.length)) });
     return ' . ';
   });
   // Amounts in words are read only beside a word for money or a scale: "saath" is sixty and also "together".
-  if (IN_WORDS.test(rest)) for (const value of saidPrices(rest)) if (value > 12) out.push({ value, text: String(value), about: true, slack: 0.5 });
+  if (IN_WORDS.test(rest)) for (const value of saidPrices(rest)) if (value > 12) out.push({ value, text: String(value), about: true, slack: 0.5, at: -1, end: -1, money: true });
   return out;
 }
 const IN_WORDS = /(?<![\p{L}\p{M}])(?:hundred|thousand|lakhs?|crores?|rupees?|hazaa?r|rupaye|rupay|सौ|शंभर|हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी|रुपये|रुपए)(?![\p{L}\p{M}])|[\p{L}\p{M}]शे(?![\p{L}\p{M}])/iu;
@@ -40,10 +44,15 @@ export function numbersOf(texts: Iterable<string>): Set<number> {
 const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by + 1e-9;
 /** Two digits and then zeros, or a five: how people round. */
 const isRound = (n: number) => n % (10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1) / 2 || 1) === 0;
+/** How far "about ₹15,000" may be from what it stands for: half of its last digit that isn't a zero, and never more than a twentieth. */
+const rounded = (n: number) => { let step = 1; while (n % (step * 10) === 0 && step < n) step *= 10; return step / 2; };
 /** Counts up to a dozen say nothing about money. Everything else has to be there, to the rupee or honestly rounded. */
-export function isKnown(x: Said, known: ReadonlySet<number>): boolean {
+export function isKnown(x: Pick<Said, 'value' | 'about' | 'slack'> & { text?: string }, known: ReadonlySet<number>): boolean {
   if (x.value <= 12 && Number.isInteger(x.value)) return true;
-  for (const k of known) if (near(x.value, k, x.slack) || (x.about && isRound(x.value) && near(x.value, k, k * 0.1))) return true;
+  for (const k of known) {
+    if (near(x.value, k, x.slack)) return true;
+    if (x.about && (meaning.on ? near(x.value, k, Math.min(rounded(x.value), k * 0.05)) : isRound(x.value) && near(x.value, k, k * 0.1))) return true;
+  }
   return false;
 }
 

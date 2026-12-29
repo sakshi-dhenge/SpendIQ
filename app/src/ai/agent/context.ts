@@ -7,6 +7,8 @@ import { bookOf } from '../../core/book.ts';
 import { dayKey } from '../../core/money.ts';
 import { everyone, newNames, tagOf, type Names } from '../names.ts';
 import type { Month } from '../outbound.ts';
+import type { Stamp } from './evidence.ts';
+import type { Fact } from './meaning.ts';
 import { firstRupees } from './numbers.ts';
 import type { Card, Ran, Result, Source, Turn } from './types.ts';
 import { plainOf } from './words.ts';
@@ -28,6 +30,8 @@ export type Talk = {
   rows: Map<string, string[]>;
   /** Pages a search or a shop gave. Nothing else is opened. */
   sources: Source[];
+  /** The ledger each turn was answered from, so that a figure is worked out again once anything in it changed. */
+  stamps: Map<string, Stamp>;
   last?: Screen;
   /** The part of the month the last answer was about, such as the bills, which a new question isn't read by but "remind me" is. */
   of?: string;
@@ -49,7 +53,7 @@ export function decidingOn(cards: Card[]): Screen | undefined {
 }
 
 export function newTalk(turns: Turn[] = []): Talk {
-  const talk: Talk = { names: newNames(), turns: turns.slice(-4), saw: new Map(), cards: new Map(), values: new Map(), rows: new Map(), sources: [], count: 0 };
+  const talk: Talk = { names: newNames(), turns: turns.slice(-4), saw: new Map(), stamps: new Map(), cards: new Map(), values: new Map(), rows: new Map(), sources: [], count: 0 };
   for (const card of turns.flatMap((t) => t.cards)) {
     talk.count = Math.max(talk.count, Number(/^c(\d+)$/.exec(card.id)?.[1] ?? 0));
     keep(talk, card);
@@ -120,6 +124,8 @@ export type Made = Ran & {
   rows?: string[];
   /** It only tells the model what was wrong with the call. */
   failed?: true;
+  /** What its amounts mean, for the ones `standing` in `meaning.ts` doesn't know: a plan's limits, what a change keeps. */
+  facts?: Fact[];
   /** What {c1} means, when the text doesn't begin with it. */
   value?: number;
 };

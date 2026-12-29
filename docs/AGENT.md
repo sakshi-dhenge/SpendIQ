@@ -22,13 +22,14 @@ question ─▶ the phone reads it. Sure? Draw at once, and that look becomes th
 | `look` | Anything about payments: total, split, compare, list, months, what repeats, what is odd | phone |
 | `work_out` | Any sum, and loans, deposits, monthly saving and how long a goal takes | phone |
 | `status` | What is left, budgets, the goal, bills to come, bank and card, what he knows and has done | phone |
+| `known` | Checked facts on cards, loans, UPI, fraud, saving, insurance and tax, each with its source and a date to check it again (`docs/KNOWN.md`). The phone looks them up first, and finding none never ends an answer | phone |
 | `shops` | What something costs in the shops, with fees | our server |
 | `web` | Rates, rules and what a money word means, with the page it came from | our server |
 | `do` | Add a payment, plan, move, set a limit or a goal, remember, remind, share, open | phone |
 | `answer` | Ends the turn | |
 
 A new ability is a new kind of `look` or `status` first, and a new tool only when neither fits. A mid-size model chooses well among
-seven tools and badly among thirty.
+eight tools and badly among thirty.
 
 ## Rules
 

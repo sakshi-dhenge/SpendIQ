@@ -135,7 +135,7 @@ npm run dev            # http://localhost:8787
 
 | Document | Contents |
 |---|---|
-| [`docs/AGENT.md`](docs/AGENT.md) | Chanakya's loop, seven tools, scope and charts |
+| [`docs/AGENT.md`](docs/AGENT.md) | Chanakya's loop, eight tools, scope and charts |
 | [`docs/DATA.md`](docs/DATA.md) | Five-layer pipeline from bank alerts to AI |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | Full record of what is read, stored and sent |
 | [`docs/TERMS.md`](docs/TERMS.md) | General information, not investment advice |
