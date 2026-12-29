@@ -250,6 +250,14 @@ holds the reasons.
 - **"Biryani, 500" is said before paying.** With no verb and ₹200 or more on food or shopping, show what it would leave, and offer "I paid it".
 - **Show the best moment at any hour.** The note to yourself came up only after 9 pm, so anyone who tried the pretend food app at lunch never saw it.
 
+- **A true amount can still answer another question.** "What is the minimum due?" gave the whole bill, and "how much do I owe on HDFC?" gave the
+  SBI card. Before an answer goes out, check that it names the same card, day and kind of amount as the question (`cardFacts.ts`, `plainFacts.ts`).
+- "460, actually sorry, it was 640" is one payment of 640. People put themselves right in the same breath (`plainWords.ts`).
+- "Add 300 for petrol on 23 December" belongs to the 23rd. It had been kept as a plan for next year.
+- Nothing to buy is offered from 10 pm to 6 am. A price for headphones came right after somebody had skipped a biryani.
+- When somebody walks away from a purchase, say what they still have. The food app closed without a word.
+- A public demo without a server has to say what the AI would do there, and that it did not do it. Judges could not see where Sarvam came in.
+
 ## Machines and phones
 
 - `expo lint` installs ESLint and changes `package.json` when it isn't set up. Don't run it here.

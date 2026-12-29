@@ -1,5 +1,6 @@
 import type { AskRoute } from '../../core/ask.ts';
-import { digits } from '../../core/when.ts';
+import { dayKey } from '../../core/money.ts';
+import { digits, pastIn } from '../../core/when.ts';
 import { paidIn, saysNo, saysPaid, saysYesterday } from '../../services/paid.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import type { CategoryHint } from '../../services/types.ts';
@@ -51,21 +52,46 @@ const TODAY = /\b(?:today|aaj)\b|आज/i;
 const DAY = /(?<![\p{L}\p{M}])(?:yesterday|last night|kal|kaal|कल|काल)(?![\p{L}\p{M}])/giu;
 
 /** One payment, said as done and nothing else in the sentence, so it is added at once whatever else could be read into it. */
-export function paymentIn(said: string, cats: CategoryHint[], now: Date): Paid | undefined {
-  const heard = asPaid(said);
+export function paymentIn(whole: string, cats: CategoryHint[], now: Date): Paid | undefined {
+  // "Add 300 for petrol on 23 December" and "I paid 900 for shoes on Monday" belong to that day.
+  const { span, rest } = pastIn(digits(whole), now);
+  const on = span && span.from === span.to && span.from < dayKey(now) ? span.from : undefined;
+  const heard = asPaid(on ? rest.replace(/\s+(?:on|ko|को|ला|la)(?=\s|$)/i, ' ').trim() : whole);
   if (!saysPaid(heard) || heard.trim().split(/\s+/).length > SHORT || saidPrices(heard).length !== 1 || ASKS.test(heard)) return;
   const row = paidIn(heard, cats, now);
-  return row?.categoryId ? row : undefined;
+  return row?.categoryId ? { ...row, ...(on && { on }) } : undefined;
 }
 const SHORT = 9;
 
 /** "Set my food budget to 10,500" and "खाने का बजट 5,000 कर दो": the budget itself changes, and nothing is bought. */
-export function limitIn(heard: string, cats: CategoryHint[]): { budget: string; amount: number } | undefined {
-  if (!BUDGET.test(heard) || !SETS.test(heard) || saysNo(heard) || ASKS.test(heard) || BY.test(heard)) return;
-  const [amount, ...more] = saidPrices(heard);
+export function limitIn(heard: string, cats: (CategoryHint & { limit?: number })[]): { budget: string; amount: number } | undefined {
+  if (!BUDGET.test(heard) || !(SETS.test(heard) || BY.test(heard)) || saysNo(heard) || ASKS.test(heard)) return;
   const budget = guessCategory(heard.replace(BUDGET, ' '), cats);
+  const [amount, ...more] = saidPrices(heard);
+  // "Raise it by 500" and "lower it by 10%" change what it is now.
+  if (BY.test(heard)) {
+    const [was, up, down] = [cats.find((c) => c.id === budget)?.limit, UP.test(heard), DOWN.test(heard)];
+    const percent = Number(/(\d{1,2})\s*(?:%|percent|per ?cent|टक्के|प्रतिशत|फ़?ीसदी)/i.exec(digits(heard))?.[1] ?? 0);
+    const change = was ? (percent ? Math.round((was * percent) / 1000) * 10 : more.length ? 0 : amount) : 0;
+    const next = was && change && up !== down ? was + (up ? change : -change) : 0;
+    return budget && next > 0 ? { budget, amount: next } : undefined;
+  }
   return amount && !more.length && budget ? { budget, amount } : undefined;
 }
+/** "If I cut my shopping budget to 2,500, how much is left?" asks what a limit would do, and sets nothing. */
+export function ifLimitIn(heard: string, cats: (CategoryHint & { limit?: number })[]): { budget: string; amount: number } | undefined {
+  const bare = heard.replace(IF, ' ').replace(/[?？]/g, ' ').replace(/\b(?:how|what|kitn\w*|kiti)\b.*$|(?:कितन|किती).*$/i, ' ');
+  return IF.test(heard) && !ASKS.test(bare) ? limitIn(bare, cats) : undefined;
+}
+const IF = /\b(?:what if|if i|if we|if|agar|jar)\b|अगर|(?:^|\s)जर(?=\s)/i;
+/** "Actually make that 2,800", right after a budget was set. */
+export function limitAgain(heard: string, before: string, cats: (CategoryHint & { limit?: number })[]): { budget: string; amount: number } | undefined {
+  const last = limitIn(before, cats);
+  const [amount, more] = saidPrices(heard);
+  const other = guessCategory(heard, cats);
+  return last && amount && !more && (!other || other === last.budget) && heard.trim().split(/\s+/).length <= 7 && !ASKS.test(heard) && AGAIN.test(heard) ? { budget: last.budget, amount } : undefined;
+}
+const AGAIN = /\b(?:make (?:it|that)|actually|no|sorry|instead|rather|nahi|kar do)\b|नहीं|नाही|कर दो|करा/i;
 /** "Tell me when food passes 9,000": a budget, an amount, and nothing else to decide. */
 export function tellMeIn(heard: string, cats: CategoryHint[]): { budget: string; amount: number } | undefined {
   const [amount, more] = saidPrices(heard);
@@ -75,8 +101,10 @@ export function tellMeIn(heard: string, cats: CategoryHint[]): { budget: string;
 const TELLS = /\b(?:tell|notify|warn|alert|ping|remind) me\b|\balert\b|\b(?:bata|bol|batla|sang)\w*\b|बता|बोल|सांग|कळव/i;
 export const PASSES = /\b(?:pass(?:es)?|cross(?:es)?|reach(?:es)?|hits?|exceeds?|goes? (?:over|above|past)|over|above)\b|\b(?:se zyada|se upar|paar|cross)\b|(?:पार|ऊपर|ज़्यादा|ज्यादा|पहुँच|पहुंच|जास्त|ओलांड|पोहोच)/i;
 const BUDGET = /\b(?:budget|limit)\b|बजट|बजेट|लिमिट/i;
-const SETS = /\b(?:set|make|change|raise|increase|lower|reduce|bring|keep|fix|update)\b|\b(?:kar|rakh) ?(?:do|de|dijiye|dena|o)\b|\b(?:kara?|theva?)\s*$|कर (?:दो|दीजिए|देना)|करो|कीजिए|रख|ठेव|करा?(?:\s|[.।]|$)/i;
-/** "Raise it by 500" needs a sum first. */
+const SETS = /\b(?:set|make|change|raise|increase|lower|reduce|cut|drop|bring|keep|fix|update)\b|\b(?:kar|rakh) ?(?:do|de|dijiye|dena|o)\b|\b(?:kara?|theva?)\s*$|कर (?:दो|दीजिए|देना)|करो|कीजिए|रख|ठेव|करा?(?:\s|[.।]|$)/i;
+const UP = /\b(?:raise|increase|up|more|add)\b|\bbadh\w*|\bzyada\b|बढ़|बढ़|ज़्यादा|वाढ/i;
+const DOWN = /\b(?:lower|reduce|cut|decrease|less|bring down|drop)\b|\bghat\w*|\bkam\b|घट|कम/i;
+/** The change, and not the new budget. */
 const BY = /\bby\b|\b(?:se|aur) (?:badh|ghat|kam|zyada)|(?:से|और) (?:बढ़|बढ़|घट|कम|ज़्यादा)|(?:ने|आणखी) (?:वाढ|कमी)/i;
 /** They speak of a budget or an alert, so the amount in it is no price. */
 export const isLimit = (heard: string) => BUDGET.test(heard) && SETS.test(heard) || /\balert\b|\b(?:tell|notify|warn) me (?:when|if|once)\b|(?:तब|तो|तेव्हा) (?:बता|सांग)/i.test(heard);

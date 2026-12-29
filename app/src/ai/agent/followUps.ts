@@ -9,6 +9,7 @@ import { agentCopy } from '../../i18n/agent.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { guessCategory, numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import type { World } from './context.ts';
+import { reads, skippedAnswer } from './plainFacts.ts';
 import { phoneReads, type Read } from './phone.ts';
 import { before as timeBefore } from './tools/look.ts';
 import { status, type StatusArgs } from './tools/status.ts';
@@ -97,7 +98,12 @@ export const asksLast = (heard: string) => ((THE_LAST.test(heard) && ONE_ROW.tes
 const REMOVES = /^\s*(?:please )?(?:delete|remove|erase|take out)\b|\b(?:delete|remove) kar\w*|\bhata (?:do|dijiye|dena)\b|हटा (?:दो|दीजिए|देना)|डिलीट|काढून टाक/i;
 /** "Delete my most recent Swiggy payment": one row, the latest there. A whole shop is never removed. */
 export function removeIn(heard: string, l: World): string | undefined {
-  return REMOVES.test(heard) && !/\b(?:all|every|payments|orders|rides)\b|सारे|सभी|सगळ/i.test(heard) && !saidPrices(heard).length ? lastOf(heard, l)?.s.id : undefined;
+  if (!REMOVES.test(heard) || /\b(?:all|every|payments|orders|rides)\b|सारे|सभी|सगळ/i.test(heard) || saidPrices(heard).length) return undefined;
+  const last = lastOf(heard, l);
+  if (last) return last.s.id;
+  // "Delete the lunch entry" is about what they added by hand, by the name they gave it.
+  const said = new Set(tokens(spelled(heard)));
+  return [...l.spends].filter((s) => (s.source === 'voice' || s.source === 'manual') && tokens(spelled(s.merchant)).some((w) => w.length > 2 && said.has(w))).sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id))[0]?.id;
 }
 /** "Can you put that under food?", right after it was added. */
 const PUTS = /\b(?:put|move|count|file|log|add|make|change)\b.*\b(?:under|in|into|to|as)\b|\b(?:me|mein) (?:daal|dal|rakh)\w*|में (?:डाल|रख)|मध्ये (?:टाक|ठेव)/i;
@@ -135,8 +141,12 @@ const ASKS_MORE = /\b(?:need|left|to go|remaining|more|chahiye|baa?ki)\b|बा�
 const PUT_IN = /\b(?:put|add|save|keep|throw|daal\w*|dal\w*|jama)\b|डाल|जमा|टाकल|ठेवल/i;
 const A_YEAR = /\b(?:a|per|every|whole|in a|one) year\b|\byearly\b|\bannual\w*|\bsaal\b|साल|वर्षा/i;
 /** A short question that leaves out what it is about: the card, the goal or the subscriptions that were just on the screen. */
-export function aboutIt(heard: string, last: Screen | undefined, before: Turn | undefined, l: World, lang: Lang): Read[] | undefined {
+const OF_THAT = /\b(?:of|from) (?:that|it|this)\b|\b(?:is|us|usme|isme|usmein|ismein)\b|इसमें|उसमें|त्यात|यात/i;
+export function aboutIt(heard: string, last: Screen | undefined, before: Turn | undefined, l: World, lang: Lang, now: Date): Read[] | undefined {
   const lead = before?.cards.flatMap((c) => (c.is === 'look' && c.look.as === 'repeats' ? [c.look] : []))[0] ?? last?.looks[0];
+  // "How much of that was food?" after what skipping kept.
+  const part = lead?.as === 'route' && lead.route.kind === 'saved' && short(heard, LONGEST) && !saidPrices(heard).length && OF_THAT.test(heard) ? guessCategory(heard, l.categories) : undefined;
+  if (part) return [reads('saved', (x) => skippedAnswer(part, l, now, x), lang)];
   if (!lead || !short(heard, LONGEST) || brandIn(heard) || guessCategory(heard, l.categories)) return undefined;
   const route = lead.as === 'route' ? lead.route : undefined;
   const [price, other] = saidPrices(heard);

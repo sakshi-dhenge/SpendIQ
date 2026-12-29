@@ -11,17 +11,20 @@ const MANNERS = /^\s*(?:(?:hey|hi|ok(?:ay)?|so|well|look|listen|arre?|bhai|yaar|
 /** "It's nearly the end of the month, can you just tell me where it went?": the question begins after "tell me". */
 const LEAD_IN = /^[^?₹\d]{8,90}?[,.]\s*(?:can|could|will|would) you (?:(?:please|just|kindly|also) )*(?=tell me\b|show me\b)/i;
 const SAME: [RegExp, string][] = [
+  [/\b(yesterday|today|tonight)['’]s\b/gi, '$1'],
   [/\b(?:i(?:['’]ve| have)? )?still (?:got|have)(?: left)?(?: to (?:play with|spend|use))?\b|\b(?:got )?(?:left )?to play with\b/gi, 'left to spend'],
   [/\b(?:chuck|splurg|blow|blew|burn)(?:ed|t|n|ing)?\b(?= (?:on|at)\b)/gi, 'spent'],
 ];
+/** "460, actually sorry, it was 640": the amount they put right in the same breath is the one they mean. */
+const ITSELF = /(?:₹|rs\.? ?)?\d[\d,]*(?: (?:rupees|rs|रुपये|रुपए))?[\s,.]+(?:(?:oh|no|wait|sorry|actually|i mean|make that|arre|nahi+n?|matlab|नहीं|नाही|मतलब|अरे|सॉरी)[\s,.]+)+(?:(?:it|that) (?:was|is) |make (?:it|that) |it['’]s )?(?=(?:₹|rs\.? ?)?\d)/i;
 export function plainWords(heard: string): string {
   const bare = heard.replace(LEAD_IN, '').replace(MANNERS, '');
   const asked = bare === heard ? heard : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me$/i, '');
-  return SAME.reduce((s, [from, to]) => s.replace(from, to), asked).trim();
+  return SAME.reduce((s, [from, to]) => s.replace(from, to), asked.replace(ITSELF, '')).trim();
 }
 
 /** Things she never does, can't know, or that change nothing. */
-const PAYS = /^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:now|today)?[.!]?$|^(?:please )?recharge\b|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/i;
+const PAYS = /^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:(?:for me|now|today|right now|please)\s*)*[.!]?$|^(?:please )?recharge\b|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/i;
 const OWED = /\b(?:owes?|owed) me\b|\bhas(?:n['’]?t| not) paid me back\b|\bmujhe\b.*\b(?:den[ae]|lautan[ae]) (?:hain?|h)\b|मुझे .*(?:देने|लौटाने) (?:हैं|है)|मला .*(?:द्यायचे|देणं) आहे/i;
 const OWER = /\b(\p{Lu}\p{L}+) (?:still )?owes? me\b|^(\p{L}+) (?:ko|को) (?:mujhe|मुझे)/u;
 const LIVE = /\b(?:weather|forecast for (?:today|tomorrow)|temperature|raining|cricket|match score|news|traffic|pnr|running late|on time|delayed|(?:train|flight) status)\b|मौसम|हवामान|क्रिकेट|समाचार|बातम्या/i;
@@ -42,6 +45,7 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
 }
 
 const ASKS_MEANING = /\b(?:what(?:['’]?s| is| are| does| do)|explain|meaning|mean|matlab|define|tell me about|kya (?:hai|hota|hoti)|mhanje|better|or|vs|versus|how (?:does|do|is))\b|मतलब|म्हणजे|क्या|समझा|समजाव|कैसे|कसं|किंवा| या /i;
+const DIFFER = /\bdiffer\w*|\bf[ae]r[ak]k?\b|\bantar\b|अंतर|फ़?र्क|फ़र्क़|फरक/i;
 const WORDS: [Word, RegExp][] = [
   ['sip_or_fd', /\b(?:sip|mutual funds?)\b.*\b(?:or|vs|versus|ya|ki|better)\b.*\b(?:fd|fixed deposits?)\b|\b(?:fd|fixed deposits?)\b.*\b(?:or|vs|versus|ya|ki|better)\b.*\b(?:sip|mutual funds?)\b|(?:एसआईपी|एसआयपी|SIP).*(?:या|की|किंवा).*(?:एफ ?डी|FD)|(?:एफ ?डी|FD).*(?:या|की|किंवा).*(?:एसआईपी|एसआयपी|SIP)/i],
   ['minimum', /\bminimum (?:due|payment|amount)\b|मिनिमम ड्यू/i],
@@ -51,10 +55,13 @@ const WORDS: [Word, RegExp][] = [
 ];
 /** "What is a SIP?" The words are ready in three languages, so nobody waits for the AI, or is sent away without it. */
 export function meaningIn(heard: string, lang: Lang): string | undefined {
-  if (!ASKS_MEANING.test(heard) || saidPrices(heard).length || /\b(?:my|mine|mera|meri|mere|i am|i['’]m|am i|do i|i have|i pay)\b|मेर[ाेी]|माझ/i.test(heard)) return undefined;
+  if (!(ASKS_MEANING.test(heard) || DIFFER.test(heard)) || saidPrices(heard).length || /\b(?:my|mine|mera|meri|mere|i am|i['’]m|am i|do i|i have|i pay)\b|मेर[ाेी]|माझ/i.test(heard)) return undefined;
   // What a rate is today is on a page, not here.
   if (/\b(?:rates?|right now|today|now|current|latest)\b|(?:ब्याज|व्याज) ?दर|रेट|आज/i.test(heard)) return undefined;
   const word = WORDS.find(([, r]) => r.test(heard))?.[0];
+  // "EMI aur SIP mein kya difference hai?" is answered by what each of them is.
+  const two = DIFFER.test(heard) ? WORDS.filter(([w, r]) => w !== 'sip_or_fd' && r.test(heard)).slice(0, 2) : [];
+  if (two.length > 1 && word !== 'sip_or_fd') return two.map(([w]) => meaningCopy[lang][w]).join('\n\n');
   // "What is the minimum due?" is about their own card. What it means is another question.
   if (word === 'minimum' && !/\b(?:mean\w*|explain|only|just|happens?|matlab)\b|मतलब|म्हणजे|सिर्फ़?|फक्त/i.test(heard)) return undefined;
   return word && meaningCopy[lang][word];

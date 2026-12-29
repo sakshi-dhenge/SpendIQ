@@ -29,7 +29,7 @@ export type AskRoute =
   /** "Dinner on the 31st, 1,200." The day is read on the phone, from what they said. */
   | { kind: 'plan'; amount: number; categoryId?: string; item?: string; on?: string }
   /** "Auto ke 60 diye." It has happened, so it is added at once. */
-  | { kind: 'log'; amount: number; categoryId?: string; item?: string; yesterday?: true; /** Money to a person, a bill or a doctor, which no budget covers. */ loose?: Kind }
+  | { kind: 'log'; amount: number; categoryId?: string; item?: string; yesterday?: true; /** An earlier day than that, as a day key. */ on?: string; /** Money to a person, a bill or a doctor, which no budget covers. */ loose?: Kind }
   | { kind: 'move'; amount: number; from: string; to: string }
   /** The phone adds `span`, a day or stretch that `period` has no name for, and `names`, the shops and things they named. */
   | { kind: 'spent'; period: Period; span?: Span; categoryId?: string; names?: string[] }
@@ -139,7 +139,7 @@ const looseName = (r: Of<'log'>, lang: Lang) => (r.item ? capital(r.item) : isFi
 export function paidRow(r: Extract<AskRoute, { kind: 'log' }>, id: string, source: 'voice' | 'manual', categories: Category[], now: Date, lang: Lang): Spend {
   const c = budgetFor(r.categoryId, categories);
   const name = r.loose ? looseName(r, lang) : r.item ? capital(r.item) : categoryWords(lang, c).name;
-  const at = r.yesterday ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, now.getHours(), now.getMinutes()) : now;
+  const at = r.on ? new Date(`${r.on}T12:00:00`) : r.yesterday ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, now.getHours(), now.getMinutes()) : now;
   return { id, at: at.toISOString(), merchant: name, amount: r.amount, categoryId: r.loose ? NO_BUDGET : c.id, source, ...(r.loose && { place: { name, kind: r.loose, by: 'you' } }) };
 }
 

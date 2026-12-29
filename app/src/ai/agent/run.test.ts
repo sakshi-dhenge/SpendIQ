@@ -439,7 +439,9 @@ test('a budget is set as it was said, at once and with a way back, and never tak
   const { tellMeIn } = await import('./payments.ts');
   for (const words of ['Tell me when food passes ₹9,000', 'alert me if food goes over 9000', 'khana 9000 cross kare to bata dena', 'खाना 9,000 पार हो तो बता देना', 'खाण्याचा खर्च 9,000 ओलांडला तर सांग']) assert.deepEqual(tellMeIn(words, seedCategories), { budget: 'food', amount: 9000 }, words);
   for (const words of ['Tell me how much I spent on food', 'Is food over 9000?', 'tell me about food', 'food 900 bata do']) assert.equal(tellMeIn(words, seedCategories), undefined, words);
-  for (const words of ['Can I set my food budget to 5000?', 'Raise the food budget by 500', 'Don’t change my food budget to 3000', 'Dinner 1200 within my food budget?', 'Set aside 500 for shoes']) assert.equal(limitIn(words, seedCategories), undefined, words);
+  for (const words of ['Can I set my food budget to 5000?', 'Don’t change my food budget to 3000', 'Dinner 1200 within my food budget?', 'Set aside 500 for shoes']) assert.equal(limitIn(words, seedCategories), undefined, words);
+  // A change is counted from what it is now.
+  for (const [words, amount] of [['Raise the food budget by 500', 6500], ['Lower my food budget by 10%', 5400], ['food ka budget 500 se badha do', 6500]] as const) assert.deepEqual(limitIn(words, seedCategories), { budget: 'food', amount }, words);
   const food = () => useStore.getState().categories.find((c) => c.id === 'food')!.limit;
   const before = food();
   const { turn } = await ask('Set my food budget to ₹10,500');

@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
-import { mr } from './words.ts';
+import { mr, type CategoryWords as W } from './words.ts';
 
 /** Short questions about the fixed parts of a month: the rent, the pay, and whether the money lasts. */
 const en = {
@@ -17,6 +17,10 @@ const en = {
   arrived: { title: 'I don’t keep track of when your pay arrives.', text: (n: number) => `It is ${rupees(n)} a month, as far as I know.` },
   due: { after: (date: string) => `due by ${date}`, none: (date: string) => `Nothing regular is due by ${date}.`, card: 'Card bill', cardNext: (n: number, date: string) => `The card bill, ${rupees(n)}, is due on ${date}.` },
   year: 'subscriptions for a year',
+  charged: { after: (n: number) => `charged this month, ${n} ${n === 1 ? 'subscription' : 'subscriptions'}`, none: 'No subscription was charged this month.', line: (name: string, n: number, date: string) => `${name}, ${rupees(n)}, on ${date}`, next: (name: string, n: number, date: string) => `Still to come: ${name}, ${rupees(n)}, around ${date}.` },
+  nextOne: { after: (name: string) => `goes to ${name} each time`, next: (date: string) => `The next one is around ${date}.`, all: (n: number) => `in ${n} regular payments`, line: (name: string, n: number, date: string) => `${name}, ${rupees(n)}, next around ${date}` },
+  ifLimit: { left: (w: W) => `would be left ${w.for}`, over: (w: W) => `over: ${w.inline} has already passed that`, spent: (n: number) => `${rupees(n)} is spent so far.`, stays: (n: number) => `The budget stays ${rupees(n)} until you ask me to change it.` },
+  skipped: { after: (w: W) => `kept by skipping ${w.inline} this month`, none: (w: W) => `None of it was ${w.inline}.`, line: (item: string, n: number) => `${item}, ${rupees(n)}` },
 };
 type Copy = typeof en;
 const hi: Copy = {
@@ -33,6 +37,10 @@ const hi: Copy = {
   arrived: { title: 'सैलरी कब आई, यह मैं नहीं देखती।', text: (n) => `जहाँ तक मुझे पता है, यह महीने की ${rupees(n)} है।` },
   due: { after: (date) => `${date} तक जाने हैं`, none: (date) => `${date} तक कोई तय पेमेंट नहीं है।`, card: 'कार्ड का बिल', cardNext: (n, date) => `कार्ड का बिल ${date} तक भरना है: ${rupees(n)}।` },
   year: 'साल भर के सब्सक्रिप्शन',
+  charged: { after: (n) => `इस महीने कट चुके हैं, ${n} सब्सक्रिप्शन`, none: 'इस महीने कोई सब्सक्रिप्शन नहीं कटा।', line: (name, n, date) => `${name}, ${rupees(n)}, ${date}`, next: (name, n, date) => `अभी बाकी: ${name}, ${rupees(n)}, ${date} के आसपास।` },
+  nextOne: { after: (name) => `हर बार ${name} को जाते हैं`, next: (date) => `अगला पेमेंट ${date} के आसपास है।`, all: (n) => `${n} तय पेमेंट में`, line: (name, n, date) => `${name}, ${rupees(n)}, अगला ${date} के आसपास` },
+  ifLimit: { left: (w) => `${w.for} बचेंगे`, over: (w) => `ज़्यादा: ${w.on} खर्च पहले ही इससे ऊपर है`, spent: (n) => `अभी तक ${rupees(n)} खर्च हुए हैं।`, stays: (n) => `जब तक आप न कहें, बजट ${rupees(n)} ही रहेगा।` },
+  skipped: { after: (w) => `इस महीने ${w.on} खर्च न करके बचे`, none: (w) => `इसमें से ${w.on} कुछ नहीं बचा।`, line: (item, n) => `${item}, ${rupees(n)}` },
 };
 const mrCopy: Copy = {
   rent: { after: 'दर महिन्याला जातात, बहुतेक भाडं', next: (date) => `पुढचं ${mr(date, 'च्या')} आसपास.`, share: (percent) => `हे तुमच्या पगाराच्या ${percent}% आहे.`, none: 'भाड्याचं पेमेंट अजून दिसलं नाही.', noneText: 'दोनदा दिल्यावर ते इथे दिसेल.' },
@@ -48,5 +56,9 @@ const mrCopy: Copy = {
   arrived: { title: 'पगार कधी आला ते मी पाहत नाही.', text: (n) => `मला माहीत आहे त्याप्रमाणे तो महिन्याला ${rupees(n)} आहे.` },
   due: { after: (date) => `${mr(date, 'पर्यंत')} जाणार`, none: (date) => `${mr(date, 'पर्यंत')} कोणतंही ठरलेलं पेमेंट नाही.`, card: 'कार्डचं बिल', cardNext: (n, date) => `कार्डचं बिल ${mr(date, 'पर्यंत')} भरायचं आहे: ${rupees(n)}.` },
   year: 'वर्षभराची सबस्क्रिप्शन्स',
+  charged: { after: (n) => `या महिन्यात कापले गेले, ${n} सबस्क्रिप्शन${n === 1 ? '' : 'साठी'}`, none: 'या महिन्यात कोणत्याही सबस्क्रिप्शनचे पैसे गेले नाहीत.', line: (name, n, date) => `${name}, ${rupees(n)}, ${date}`, next: (name, n, date) => `अजून बाकी: ${name}, ${rupees(n)}, ${mr(date, 'च्या')} आसपास.` },
+  nextOne: { after: (name) => `दर वेळी ${mr(name, 'ला')} जातात`, next: (date) => `पुढचं पेमेंट ${mr(date, 'च्या')} आसपास आहे.`, all: (n) => `${n} ठरलेल्या पेमेंट्समध्ये`, line: (name, n, date) => `${name}, ${rupees(n)}, पुढचं ${mr(date, 'च्या')} आसपास` },
+  ifLimit: { left: (w) => `${w.for} उरतील`, over: (w) => `जास्त: ${w.on} खर्च आधीच त्यापेक्षा जास्त आहे`, spent: (n) => `आत्तापर्यंत ${rupees(n)} खर्च झाले आहेत.`, stays: (n) => `तुम्ही सांगेपर्यंत बजेट ${rupees(n)} च राहील.` },
+  skipped: { after: (w) => `या महिन्यात ${w.on} खर्च न करून वाचले`, none: (w) => `त्यात ${w.on} काही वाचलं नाही.`, line: (item, n) => `${item}, ${rupees(n)}` },
 };
 export const plainFactCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

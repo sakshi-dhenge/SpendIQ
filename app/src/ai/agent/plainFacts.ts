@@ -1,17 +1,20 @@
-import { nextMonth, repeatIs, tillPayday } from '../../brain/nextMonth.ts';
+import { chargesOf } from '../../brain/insights/look.ts';
+import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/nextMonth.ts';
 import { accountsNow } from '../../core/accounts.ts';
 import type { AskAnswer } from '../../core/ask.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { longDate, rupees } from '../../core/format.ts';
-import { categoryState, missingStart } from '../../core/money.ts';
+import { categoryState, inMonth, missingStart } from '../../core/money.ts';
 import { moneyNow, stillToSpend } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
+import { paidOf } from '../../core/share.ts';
 import type { Lang } from '../../core/types.ts';
 import { dayIn, digits } from '../../core/when.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { saidPrices } from '../../services/parse.ts';
+import { namedIn } from './cardFacts.ts';
 import type { World } from './context.ts';
 import type { Read } from './phone.ts';
 import { aloud, answerCard, type StatusArgs } from './tools/status.ts';
@@ -34,9 +37,16 @@ const ARRIVED = /\b(?:salary|pay|pagar|tankhwah)\b.*\b(?:come|came|credited|rece
 const CROSSED = /\bbudgets?\b.*\b(?:over|cross\w*|exceed\w*|blown|broken|busted|past)\b|\b(?:over|cross\w*|exceed\w*|blown|broken|busted)\b.*\bbudgets\b|बजट.*(?:पार|ऊपर)|बजेट.*(?:ओलांड|पार)/i;
 const HOW_FAR_OVER = /\bhow much over am i\b|\bhow (?:much|far) (?:am i|have i gone|did i go) over\b/i;
 /** "How much was on my card?" asks what was bought with it, and not what the bill is. */
-const ON_CARD = /\b(?:on|by|with|from|using|through|via) (?:my |the |a )?(?:credit )?cards?\b|\bcards? (?:se|pe|par)\b|कार्ड (?:से|पर)|कार्ड(?:ने|वर|ाने|ावर)/i;
+const ON_CARD = /\b(?:on|by|with|from|using|through|via) (?:my |the |a )?(?:\p{L}+ )?(?:credit )?cards?\b|\bcards? (?:se|pe|par)\b|कार्ड (?:से|पर)|कार्ड(?:ने|वर|ाने|ावर)/iu;
 const WENT = /\bspen[dt]\w*|\bwas\b|\bpaid\b|\bbought\b|\bwent\b|\bkharch\w*|\bput\b|\bgay[aei]\b|खर्च|(?:गय|गेल|झाल)[\u0900-\u097f]*/i;
 const NOT_SPENT = /\b(?:bill|due|owe\w*|limit|which|minimum|should|can|best)\b|बिल|कौन|कोणत/i;
+/** "How much is my EMI, and when is the next one?" One kind of regular payment, and not all of them. */
+const KIND: [RegExp, RepeatIs][] = [[/\bemis?\b|\bloans?\b|ईएमआई|ईएमआय|किस्त|किश्त/i, 'loan'], [/\bsips?\b|एसआईपी|एसआयपी/i, 'invest'], [/\binsurance\b|\bpremium\b|बीमा|विमा/i, 'insurance']];
+const NEXT_ONE = /\bnext\b|\bwhen\b|\bdue\b|\bdate\b|\bkab\b|\bagl[aie]\b|\bpudh\w*|\bkadhi\b|कब|अगल|तारीख|पुढच|कधी|\bam i paying\b|\bdo i (?:pay|have)\b|\bi(?:['’]m| am) paying\b/i;
+const kindIn = (heard: string) => (NEXT_ONE.test(heard) && !/\b(?:last|pichh?l\w*|remind|cancel|stop|should|if)\b|पिछल|याद|अगर/i.test(heard) ? KIND.find(([r]) => r.test(heard))?.[1] : undefined);
+/** "Which subscriptions have already been charged?" */
+const PLANS = /\bsubscri\w*|सब्सक्रि|सबस्क्रि/i;
+const CHARGED = /\b(?:already|been|got|were) (?:been )?(?:charged|paid|debited|renewed|taken|billed)\b|\b(?:charged|debited|renewed)\b.*\b(?:already|this month|so far)\b|\bkat (?:gay\w*|chuk\w*)|कट (?:गए|गये|गया|गई|चुक)|(?:कापल|कट)[\u0900-\u097f]* (?:गेल|झाल)/i;
 const LEAVES = /\bbills?\b|\bdue\b|\bcharges?\b|\bdebits?\b|\brenew\w*|\bgoing out\b|बिल|कटेग|कटने|कापल|कापणार/i;
 
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00`);
@@ -50,10 +60,12 @@ export function dueBy(heard: string, now: Date): Date | undefined {
   return on && /\b(?:before|by|till|until|upto|tak|pehle)\b|तक|से पहले|पर्यंत|पूर्वी|आधी/i.test(heard) ? new Date(on.getFullYear(), on.getMonth(), on.getDate() - (/\bbefore\b|\bpehle\b|पहले|पूर्वी|आधी/i.test(heard) ? 1 : 0)) : undefined;
 }
 
-type Fact = 'rent' | 'pay' | 'lasts' | 'arrived' | 'over' | 'on_card' | 'due';
+type Fact = 'rent' | 'pay' | 'lasts' | 'arrived' | 'over' | 'on_card' | 'due' | 'charged' | 'next_one';
 export function factIn(heard: string, now: Date): Fact | undefined {
   if (LEAVES.test(heard) && !WENT.test(heard) && dueBy(heard, now)) return 'due';
   if (saidPrices(heard).length) return undefined;
+  if (PLANS.test(heard) && CHARGED.test(heard)) return 'charged';
+  if (kindIn(heard)) return 'next_one';
   if (LASTS.test(heard)) return 'lasts';
   if (ARRIVED.test(heard)) return 'arrived';
   if (CROSSED.test(heard) || HOW_FAR_OVER.test(heard)) return 'over';
@@ -93,11 +105,30 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
   }
   if (fact === 'on_card') {
     const copy = plainFactCopy[lang].onCard;
-    const cards = new Set(accountsNow(l.told ?? [], l.spends, now).cards.map((c) => c.account));
+    const all = accountsNow(l.told ?? [], l.spends, now).cards;
+    const named = namedIn(heard, all);
+    const cards = new Set((named.length ? named : all).map((c) => c.account));
     if (!cards.size) return undefined;
     const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && !!e.s.account && cards.has(e.s.account)).sort((a, b) => b.s.amount - a.s.amount);
     const list = rows.slice(0, 4).map((e) => `${e.name} ${rupees(e.s.amount)}`).join(', ');
     return rows.length ? { ...PLAIN, headline: rupees(rows.reduce((n, e) => n + e.s.amount, 0)), after: copy.after, text: copy.made(rows.length, list) } : { ...PLAIN, headline: copy.none };
+  }
+  if (fact === 'charged') {
+    const copy = plainFactCopy[lang].charged;
+    const plans = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === 'plan');
+    const rows = plans.flatMap((u) => chargesOf(u, l.spends).filter((s) => inMonth(s.at, now) && Date.parse(s.at) <= +now)).sort((a, b) => a.at.localeCompare(b.at));
+    const [next] = plans.filter((u) => inMonth(u.on.toISOString(), now) && u.on > now).sort((a, b) => +a.on - +b.on);
+    const text = next ? copy.next(next.merchant, next.amount, longDate(next.on, lang)) : '';
+    if (!rows.length) return { ...PLAIN, headline: copy.none, text };
+    return { ...PLAIN, headline: rupees(rows.reduce((n, s) => n + paidOf(s), 0)), after: copy.after(rows.length), text, lines: rows.map((s) => copy.line(s.merchant, paidOf(s), longDate(new Date(s.at), lang))) };
+  }
+  if (fact === 'next_one') {
+    const copy = plainFactCopy[lang].nextOne;
+    const rows = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === kindIn(heard)).sort((a, b) => +a.on - +b.on);
+    if (!rows.length) return undefined;
+    const [one, ...more] = rows;
+    return more.length ? { ...PLAIN, headline: rupees(rows.reduce((n, u) => n + u.amount, 0)), after: copy.all(rows.length), text: '', lines: rows.map((u) => copy.line(u.merchant, u.amount, longDate(u.on, lang))) }
+      : { ...PLAIN, headline: rupees(one.amount), after: copy.after(one.merchant), text: copy.next(longDate(one.on, lang)) };
   }
   if (fact === 'due') {
     const copy = plainFactCopy[lang].due;
@@ -123,8 +154,25 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
   return free.free < 0 ? { ...PLAIN, tone: 'low', headline: copy.no(-free.free), text: copy.cut } : { ...PLAIN, headline: copy.yesMonth, text: copy.extra(free.free) };
 }
 
+/** What a new limit would leave, with nothing changed. */
+export function ifLimitAnswer(budget: string, limit: number, l: World, now: Date, lang: Lang): AskAnswer {
+  const c = l.categories.find((x) => x.id === budget)!;
+  const { spent } = categoryState(c, l.spends, now);
+  const [copy, w, left] = [plainFactCopy[lang].ifLimit, categoryWords(lang, c), limit - spent];
+  return { ...PLAIN, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? copy.over(w) : copy.left(w), text: `${copy.spent(spent)} ${copy.stays(c.limit)}` };
+}
+/** "How much of that was food?" after what skipping kept. */
+export function skippedAnswer(budget: string, l: World, now: Date, lang: Lang): AskAnswer {
+  const copy = plainFactCopy[lang].skipped;
+  const w = categoryWords(lang, l.categories.find((x) => x.id === budget)!);
+  const mine = l.skips.filter((x) => x.categoryId === budget && x.amount > 0 && inMonth(x.at, now)).sort((a, b) => b.amount - a.amount);
+  return mine.length ? { ...PLAIN, tone: 'saved', headline: rupees(mine.reduce((n, x) => n + x.amount, 0)), after: copy.after(w), text: '', lines: mine.slice(0, 6).map((x) => copy.line(x.item, x.amount)) } : { ...PLAIN, headline: copy.none(w) };
+}
+/** An answer the phone has ready, as something to read for the turn. */
+export const reads = (of: StatusArgs['of'], make: (lang: Lang) => AskAnswer, lang: Lang): Read => ({ name: 'status', args: { of }, run: async (ctx) => answerCard(make(lang), aloud(make('en-IN')), ctx) });
+
 /** The server knows these questions by the part of `status` they belong to. */
-const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', lasts: 'bank', arrived: 'next_month', over: 'left', on_card: 'card', due: 'bills' };
+const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', lasts: 'bank', arrived: 'next_month', over: 'left', on_card: 'card', due: 'bills', charged: 'bills', next_one: 'bills' };
 export function factRead(heard: string, l: World, now: Date, lang: Lang): Read | undefined {
   const fact = factIn(heard, now);
   const a = fact && factAnswer(fact, l, now, lang, heard);

@@ -36,8 +36,10 @@ export function dayIn(said: string, now: Date): { on?: Date; rest: string } {
     const day = WEEKDAYS.findIndex((r) => r.test(w));
     // Said on a Saturday, "Saturday" is the next one: tonight would be "tonight".
     if (day >= 0) return cut(i, 1, new Date(y, m, d + ((day - now.getDay() + 7) % 7 || 7)));
-    const date = Number(/^(\d{1,2})(st|nd|rd|th)?$/.exec(w)?.[1] ?? 0);
-    const month = monthOf(next);
+    // "January 3" as well as "3 January". "May" and "mar" are everyday words too, so they come second only.
+    const turned = monthOf(w) >= 0 && !DOUBTFUL.test(w) && /^(\d{1,2})(st|nd|rd|th)?$/.test(next);
+    const date = Number(/^(\d{1,2})(st|nd|rd|th)?$/.exec(turned ? next : w)?.[1] ?? 0);
+    const month = monthOf(turned ? w : next);
     if (date && date <= 31 && month >= 0) {
       const on = new Date(y, month, date);
       return cut(i, 2, on < new Date(y, m, d) ? new Date(y + 1, month, date) : on);

@@ -2,8 +2,8 @@ import type { AskRoute } from '../core/ask.ts';
 import { dayKey } from '../core/money.ts';
 import { isShopping, offlineJob } from '../core/shopJob.ts';
 import { looseKind } from '../core/things.ts';
-import { dayIn, digits, pastIn, wordsOf } from '../core/when.ts';
-import { askedFor, GOAL } from './asked.ts';
+import { dayIn, digits, pastIn, spelled, wordsOf } from '../core/when.ts';
+import { askedFor, asksSpent, GOAL } from './asked.ts';
 import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
 import { aboveIn, guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
@@ -152,7 +152,8 @@ export function settle(route: AskRoute, spoken: string, last: AskRoute | undefin
   const amount = readAmount(rest);
   const categoryId = guessCategory(heard, cats);
   if (vague && last?.kind === 'price' && amount) return { kind: 'plan', amount, item: last.item, ...(last.categoryId && { categoryId: last.categoryId }), on: dayKey(on ?? now) };
-  if (vague && last?.kind === 'plan' && (on || amount)) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
+  // "How much went on travel on the 23rd?" asks about that day, and doesn't move the plan to it.
+  if (vague && last?.kind === 'plan' && (on || amount) && !asksSpent(spelled(heard))) return { ...last, amount: amount || last.amount, ...(on && { on: dayKey(on) }) };
   const asked = askedFor(route, heard, last, now, cats);
   if (asked) return asked.kind === 'plan' ? { ...asked, on: dayKey(on ?? now) } : asked;
   if (last?.kind === 'plan' && categoryId && route.kind === 'category_left' && heard.split(/\s+/).length <= 4) return { ...last, categoryId };

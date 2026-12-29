@@ -21,6 +21,7 @@ import { useTells } from '../../../state/tells.ts';
 import { checkTold } from '../../told.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { isKnown, saidIn } from '../numbers.ts';
+import { limitIn } from '../payments.ts';
 import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
@@ -69,7 +70,7 @@ export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: T
   const after = { ...l, spends: useStore.getState().spends };
   const left = [...new Map(routes.map((r) => [r.categoryId, r])).values()].slice(0, 2).map((r) => answer(r, after, now, lang).text);
   const [only] = rows;
-  const line = rows.length > 1 ? agentCopy[lang].done.several(rows.length) : agentCopy[lang].done.added(only.amount, routes[0].item || only.merchant);
+  const line = rows.length > 1 ? agentCopy[lang].done.several(rows.length) : agentCopy[lang].done.added(only.amount, routes[0].item || only.merchant, routes[0].on ?? (routes[0].yesterday && dayKey(new Date(only.at))));
   return { made: done(ctx, line, back, rows.map(r => `${r.merchant} ${rupees(r.amount)}`).join(', '), left.join(' ')), ids: rows.map((r) => r.id) };
 }
 
@@ -187,7 +188,7 @@ export const doTool: Tool = {
     const amounts = said(heard, now).length ? said(heard, now) : said(ctx.earlier, now);
     // "Raise it by 500" says the change, and the new limit follows from it.
     const was = a.what === 'limit' && l.categories.find((c) => c.id === a.budget)?.limit;
-    if (was) amounts.push(...amounts.flatMap((n) => [was + n, was - n]));
+    if (was) amounts.push(...amounts.flatMap((n) => [was + n, was - n]), ...[limitIn(heard, l.categories)?.amount ?? 0].filter(Boolean));
     if (a.amount && !amounts.includes(a.amount)) return failed(amounts.length ? `They never said ${rupees(a.amount)}. They said ${amounts.map(rupees).join(", ")}. Use that, with one call for each payment.` : `They never said ${rupees(a.amount)}. Change nothing. Ask them how much.`);
     const once = JSON.stringify([a.what, a.amount, a.budget, a.to_budget, a.on, a.text, a.fact]);
     if (ctx.done.has(once)) return failed('That is already done. Do not do it twice.');

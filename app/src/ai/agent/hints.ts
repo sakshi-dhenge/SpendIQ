@@ -88,9 +88,13 @@ export function named({ looks }: Screen, l: World): Screen {
   return { looks: looks.map((x) => (x.as === 'versus' ? { ...x, of: right(x.of), ...(x.than !== 'last_month' && { than: right(x.than) }) } : 'of' in x && x.of ? { ...x, of: right(x.of) } : x) as Look) };
 }
 const BOTH = /\bboth\b|\ball together\b|\btogether\b|\bcombined\b|\bdono\b|\bdonhi\b|\bmila ?kar\b|दोनों|मिलाकर|दोन्ही|मिळून/i;
+const WHICH_MORE = /\b(?:which|who|more|zyada|jyada|jast)\b|ज़?्यादा|ज्यादा|जास्त/i;
 /** "How much is that together?" is about the last two they asked for, and says neither. */
 export function together(heard: string, before: Look[]): Read | undefined {
   if (!BOTH.test(heard) || saidPrices(heard).length) return;
+  // "Dono mein zyada kisko diya?" after the two were on one picture.
+  const pair = before.flatMap((x) => (x.as === 'split' && x.by === 'place' && x.of.names?.length === 2 ? [x.of] : [])).at(-1);
+  if (pair && WHICH_MORE.test(heard)) return seen({ as: 'versus', period: pair.period, names: [pair.names![0]], than_names: [pair.names![1]] } as LookArgs);
   const asked = before.flatMap((x) => (x.as === 'total' && x.of.names?.length === 1 ? [x.of] : [])).slice(-2);
   const [a, b] = asked;
   return b && a.names![0] !== b.names![0] && a.period === b.period && !a.span && !b.span ? seen({ as: 'total', period: b.period, names: [a.names![0], b.names![0]] }) : undefined;
@@ -154,6 +158,10 @@ const FASTER = /\b(?:faster|sooner|quicker|quickly|speed up)\b|\bjaldi\b|\blavka
 const TOO_MUCH = /\btoo much\b|\boverspen\w*|\b(?:bahut|zyada) (?:zyada )?kharch\b|बहुत (?:ज़्यादा |ज्यादा )?खर्च|ज़्यादा खर्च (?:कर|हो)|जास्त खर्च (?:कर|हो)/i;
 const ASKED_OVER = /^\s*(?:is|are|has|have|did|kya)\b|\bkya\s*\??\s*$|क्या|का\s*[?？]?\s*$/i;
 const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g[eo]t)\b|\bagar\b.*\b(?:kharch|kharid|khareed|lu|loon|le liya)\b|अगर.*(?:खर्च|खरीद|लूँ|लूं|ले लि)|जर.*(?:खर्च|घेत|विकत)/i;
+const IN_BANK = /\b(?:bank|account|khat[ae])\b|बैंक|बँक|खात[ाेय]/i;
+const MAY_SPEND = /\b(?:can|could|may) (?:i|we) (?:still )?(?:actually )?spend\b|\bkharch\w* kar sak\w*|खर्च कर सक|खर्च करू शक/i;
+const ASKS_BUDGET = /\b(?:how much|what(?:['’]?s| is| was)?|show(?: me)?|kitn[aei]|kiti|batao|dikhao)\b.*\b(?:budget|limit)\b|\b(?:budget|limit)\b.*\b(?:kitn[aei]|kiti|kya)\b|(?:बजट|बजेट).*(?:कितन|किती|क्या|काय)|(?:कितन|किती).*(?:बजट|बजेट)/i;
+const WENT_ON = /\b(?:spen[dt]|went|gone|used|kharch\w*)\b|खर्च/i;
 /** What a question plainly wants, whoever answers it. */
 export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
@@ -168,6 +176,10 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   const budget = guessCategory(heard, l.categories);
   if (price && !more && budget && IF_BOUGHT.test(t) && !KEEPS.test(t)) return [acts({ what: 'plan', amount: price, budget })];
   if (LANDS.test(t) && !/\bplan\b|\blast\b|\bsave\b/i.test(t) && (!BUDGET.test(t) || /\bover\b|\bcross\b|\bexceed\b/i.test(t)) && !saidPrices(heard).length) return [seen({ as: 'forecast', period: 'this_month' })];
+  // "How much is in the bank, and how much can I still spend?"
+  if (IN_BANK.test(t) && MAY_SPEND.test(t) && !price && !budget) return [readStatus('bank'), readStatus('left')];
+  // A budget asked about by that word is the budget, and not what went on it.
+  if (budget && !price && ASKS_BUDGET.test(t) && !WENT_ON.test(t) && !brandIn(heard)) return [readBudget(budget)];
   const fact = factRead(heard, l, now, lang);
   if (fact) return [fact];
   if (FASTER.test(t) && aimsAt(t, heard, l) && !price) return [readStatus('ways'), readStatus('goal')];

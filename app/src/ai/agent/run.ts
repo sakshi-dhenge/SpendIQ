@@ -28,7 +28,9 @@ import { keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, typ
 import { aboutIt, amendIn, askedBefore, earlierIn, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
-import { ASKS, limitIn, paymentIn, paymentsIn, saysUndo, tellMeIn } from './payments.ts';
+import { cardRead } from './cardFacts.ts';
+import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, tellMeIn } from './payments.ts';
+import { ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
 import { cantIn, meaningIn, plainWords } from './plainWords.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
@@ -516,7 +518,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.just, ids }] }, ''));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []).reverse(), by: 'phone' }));
   }
-  const [limit, tell] = [limitIn(words, l.categories), tellMeIn(words, l.categories)];
+  const [limit, tell] = [limitIn(words, l.categories) ?? limitAgain(words, talk.turns.at(-1)?.heard ?? '', l.categories), tellMeIn(words, l.categories)];
   if (limit || tell) {
     await r.phone([acts(tell ? { what: 'tell_me', ...tell } : { what: 'limit', ...limit })]);
     return finish(r, ownTurn(r, false));
@@ -532,8 +534,10 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   const [screen, complete] = [named(reading.screen, l), reading.sure];
+  const supposed = ifLimitIn(words, l.categories);
+  const card = (said: string): Read[] | undefined => { const one = supposed ? readsOf('budget', (x) => ifLimitAnswer(supposed.budget, supposed.amount, l, at, x), lang) : cardRead(said, talk.turns.at(-1)?.heard ?? '', l, at, lang); return one && [one]; };
   const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
-  const plain = again ?? (both ? [both] : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
+  const plain = again ?? (both ? [both] : undefined) ?? card(words) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
   const read = plain ?? phoneReads(screen, words);
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
@@ -570,7 +574,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
-  const hints = partial ? [] : again ?? (both ? [both] : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const hints = partial ? [] : again ?? card(words) ?? (both ? [both] : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

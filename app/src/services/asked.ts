@@ -30,7 +30,7 @@ const VERSUS = /\b(compare|vs|versus|zyada|more|jyada|jast)\b|ज्यादा
 const WHERE = /\bwhere\b.*\b(money|salary|it all|spend|spent)\b|\b(pais[ae]|salary|kharch)\b.*\bkaha?n?\b|(पैस|सैलरी|पगार|खर्च).*(कहाँ|कहां|कुठे)/;
 const MOST = /\bmost\b|\bhighest\b|\bsabse\b|zyada|सबसे|ज़्यादा|ज्यादा|जास्त/;
 const BIGGEST = /\b(biggest|largest|highest|most expensive|costliest)\b|\bsabse (bad[aei]|meh[ae]?ng[aei])\b|\bsarvat moth|सबसे (बड़|बड|महंग|महँग)|(सगळ्यात|सर्वात) (मोठ|महाग)/;
-export const GOAL = /\bsaving (?:up )?for\b|\bkis(?:ke)? liye bach\w*|किस(?:के)? लिए बचा|कशासाठी (?:\S+ )?वाचव|\bgoal|\bgoa\b|trip|ट्रिप|\bfar\b|kitna door|गोव|लक्ष्य|कितनी दूर|किती दूर|ध्येय/;
+export const GOAL = /\bsaving (?:up )?for\b|\bkis(?:ke)? liye bach\w*|किस(?:के)? लिए बचा|कशासाठी (?:\S+ )?वाचव|\bgoal|\bgoa\b|trip|ट्रिप|(?<!\bso )\bfar\b|kitna door|गोव|लक्ष्य|कितनी दूर|किती दूर|ध्येय/;
 const TELL_ME = /\b(remind|alarm)\b|yaad dila|याद दिला|आठवण/;
 const BUYING = /\b(buy|get|order)\b|\b(le|kharid|khareed|mangwa) (sak\w+|l[uo]n?|lu|loon)\b|\b(len[aei]|kharidn[aei]|mangwan[aei]) (hai|hain|h|chahiye)\b|(ले|खरीद) (सक|लूं|लूँ|लू)|(लेन|खरीदन)[ाेी] (है|हैं|चाहिए)|घेऊ|घ्यायच|विकत/;
 const NOT_A_THING = /\b(shares?|stocks?|crypto|bitcoin|gold|mutual|funds?|sip|loan|insurance)\b|शेयर|शेअर|सोना|सोनं|लोन|कर्ज/;
@@ -53,7 +53,7 @@ export const asksSave = (heard: string) => { const t = spelled(heard); return ta
 
 /** Everything around the name of a thing in a question about money. What is left without these is what they mean. */
 const AROUND = new RegExp(`^(${[
-  'how|much|many|what|whats|where|when|which|who|did|do|does|have|has|had|i|im|ive|we|my|me|our|the|a|an|this|that|these|those|them|it|its|is|was|were|are|be|been|on|at|to|for|over|during|from|in|of|with|by|before|after|know|all|total|altogether|so|far|just|only|please|tell|show|give|gave|spent|spend|spending|spends|expenses?|paid|pay|payments?|bought|buy|buying|cost|costs|went|gone|go|get|money|cash flow|rupees?|rs|inr|amount|left|up|out|about|and|also|compare|vs|versus|more|most|than|or|between|month|months|week|weeks|day|days|year|now|till|until|yet|you|can|should|save|saved|remaining|balance|budget|account|bank|using|via|through|orders?|ordering|today|morning|night|evening|really|actually|ever|even|ok|okay|hey|hi|bro|per|each|every|average|usually|low|high|less|big|biggest|largest|highest|expensive|costliest|single|purchase|thing|things|stuff|one|other|others|s',
+  'how|much|many|alone|itself|by itself|what|whats|where|when|which|who|did|do|does|have|has|had|i|im|ive|we|my|me|our|the|a|an|this|that|these|those|them|it|its|is|was|were|are|be|been|on|at|to|for|over|during|from|in|of|with|by|before|after|know|all|total|altogether|so|far|just|only|please|tell|show|give|gave|spent|spend|spending|spends|expenses?|paid|pay|payments?|bought|buy|buying|cost|costs|went|gone|go|get|money|cash flow|rupees?|rs|inr|amount|left|up|out|about|and|also|compare|vs|versus|more|most|than|or|between|month|months|week|weeks|day|days|year|now|till|until|yet|you|can|should|save|saved|remaining|balance|budget|account|bank|using|via|through|orders?|ordering|today|morning|night|evening|really|actually|ever|even|ok|okay|hey|hi|bro|per|each|every|average|usually|low|high|less|big|biggest|largest|highest|expensive|costliest|single|purchase|thing|things|stuff|one|other|others|s',
   'kitn[aei]|kitni|kya|kab|kaun|kon|kaunsa|kaisa|kaise|kaha|kahan|kyu|kyun|kyon|mera|mere|meri|maine|mene|main|mein|mai|me|mujhe|hum|humne|ne|ko|ka|ke|ki|pe|par|per|se|tak|liye|wala|wale|wali|hai|hain|ho|hu[ae]|hui|aay[ai]|aaye|aya|tha|the|thi|gay[aei]|gaye|kiy[ae]|kiye|kar|karke|kart[ae]|diy[aei]|diye|lag[aei]|laga|liy[ae]|ud[ai]\\w*|kharch\\w*|pais[ae]|paison|rupay[ae]?|rupaiya|bach\\w*|baa?ki|batao|bata|bataiye|zyada|jyada|sabse|kam|aur|ya|aaj|ab|abhi|bhai|yaar|wo|woh|ye|yeh|poora|pura|saar[aei]|mahin\\w*|haft\\w*|hafte|din|bada|badi|bade|mehnga|kharid[aei]|total|hisaab|hisab|dikhao|dikha|de|do|na|toh|to|bhi|hi|phir|raat|subah|kis|kis(?:me|mein|pe|par|ko|ka|ke|ki|se)|kise|dono|donon',
   'kiti|zal[aei]|jhal[aei]|gel[aei]|majh[aei]|mi|mala|aahe|ahe|aahet|var|madhe|sathi|url[aei]|ani|sarvat|jast',
   'कितन.*|आय.*|आए|आल.*|क्या|कब|कौन.*|कहाँ|कहां|कैसे|क्यों|मेर.*|मैंने|मैने|मैं|में|मे|मुझे|हम|हमने|ने|को|का|के|की|पर|पे|से|तक|लिए|वाल.*|है|हैं|हो|हुआ|हुई|हुए|था|थे|थी|गया|गए|गये|गई|किय.*|किए|दिय.*|दिए|लगा|लगे|लगी|लिय.*|उड़.*|उड.*|खर्च.*|पैस.*|रुप.*|बच.*|बाकी|बताओ|बताइए|सबसे|ज्यादा|और|या|आज|अब|अभी|यह|ये|वो|पूरा|कुल|सब|महीन.*|हफ्त.*|दिन.*|भी|बड़.*|बड.*|महंग.*|जाता|जाते|जाती|किस|किसे|किस(?:में|मे|को|का|के|की|पर|पे|से)|दोनों|दोनो',
@@ -117,7 +117,7 @@ function followed(heard: string, last: Spent, now: Date, cats: CategoryHint[]): 
   return { ...(past.period || past.span ? { kind: 'spent' as const, ...when(past) } : rest), ...about };
 }
 
-const asksSpent = (t: string) => HOW_MUCH.test(t) && GONE.test(t) && !AHEAD.test(t) && !LEFT.test(t) && !SAVED.test(t);
+export const asksSpent = (t: string) => HOW_MUCH.test(t) && GONE.test(t) && !AHEAD.test(t) && !LEFT.test(t) && !SAVED.test(t);
 
 /** Undefined when the words add nothing to the route that was picked. */
 export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefined, now: Date, cats: CategoryHint[]): AskRoute | undefined {
