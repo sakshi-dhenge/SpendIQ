@@ -15,7 +15,7 @@ import { useDid } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useStore } from '../../state/store.ts';
-import { useListen } from '../../voice/useListen.ts';
+import { useLive } from '../../voice/useLive.ts';
 
 /** What the answers are worked out from. */
 export function useLedger() {
@@ -62,11 +62,13 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     refresh(talk.current!.talk, useChats.getState().chats.find((c) => c.id === chat)?.turns ?? NONE);
     return talk.current!.talk;
   };
-  const ear = useListen((o) => {
-    if (typeof o === 'object') return void listenTo(o.clip);
+  const ear = useLive((o) => {
+    if (typeof o === 'object') return void ('heard' in o ? ask(o.heard, o.ms) : listenTo(o.clip));
+    ear.cancel();
     setListening(false);
+    setThinking(false);
     setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
-  });
+  }, lang);
   useEffect(() => () => { run.current++; abort.current?.abort(); coach.hush(); }, []);
 
   /** Stops listening, working and speaking at once. What was asked goes back to the field, so it can be put another way. */
@@ -141,6 +143,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     const heard = await hear(clip, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
     if (mine !== run.current) return;
     if (heard?.trim()) return ask(heard.trim(), Date.now() - began);
+    ear.cancel();
     setThinking(false);
     setNote(heard === undefined ? talkCopy[lang].noLine : copy.ask.missed);
   };
@@ -151,7 +154,11 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     if (what) setShop(mine);
   };
   const listen = () => {
-    if (live && listening) return ear.finish();
+    if (live && listening) {
+      setListening(false);
+      setThinking(true);
+      return ear.finish();
+    }
     const mine = start('');
     if (live && !useAI.getState().on) return setAsksFirst(true);
     setListening(true);
@@ -164,15 +171,17 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const turnOn = () => { ai.turnOn(); goOn(listen); };
   const notNow = () => { ai.notNow(); goOn(() => {}); };
   const anew = () => { start(''); setDraft(''); setChat(newId()); };
+  // While they talk, the words understood so far stand where the question will.
+  const said = asked || ear.words;
 
   return {
-    chat, turns, asked, spoken, came, note, live, listening, thinking, working, draft, setDraft, asksFirst, shop, reply: replyLang(asked, lang),
+    chat, turns, asked: said, spoken: spoken || !!ear.words, came, note, live, listening, thinking, working, draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
     // A phone can take a moment to open the microphone, and words said before that would be lost.
     hearing: listening && (!live || ear.on),
     levels: live ? ear.levels : undefined,
     ask: (text: string) => void ask(text), begin, compare, listen, aloud, turnOn, notNow, fresh: anew,
     /** Takes a question back while it is worked on, so it can be put another way. */
-    stop: () => { const back = thinking ? asked : ''; stop(); if (back) setDraft(back); },
+    stop: () => { const back = thinking ? said : ''; stop(); if (back) setDraft(back); },
   };
 }
 export type Talk = ReturnType<typeof useChat>;

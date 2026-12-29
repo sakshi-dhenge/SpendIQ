@@ -233,9 +233,8 @@ export default function Ask() {
                 {waiting && !early ? (
                   <View key="now" onLayout={(e) => onNewest(e.nativeEvent.layout.y)} style={{ minHeight: room, gap: 16 }}>
                     {asked ? <Rise still={reduced}><Bubble spoken={talk.spoken}>{asked}</Bubble></Rise> : null}
-                    {asksFirst ? <AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} /> : (
-                      <Thinking line={working?.line ?? ''} still={reduced} />
-                    )}
+                    {asksFirst ? <AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} />
+                      : talk.listening ? null : <Thinking line={working?.line ?? ''} still={reduced} />}
                   </View>
                 ) : null}
               </RevealContext.Provider>

@@ -36,7 +36,7 @@ export type Listen = {
 };
 
 /** Our server takes recordings of up to 30 seconds. */
-const LONGEST_MS = 28_000;
+export const LONGEST_MS = 28_000;
 
 /**
  * Records what somebody says. `until` is who ends it: "tap" keeps the microphone open until they tap again, and "quiet" ends by
