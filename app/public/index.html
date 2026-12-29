@@ -14,9 +14,10 @@
     <link rel="manifest" href="/manifest.json" />
     <script>
       // Just after a new version is put up, a place on the network can still lack its code. A moment later it is there.
+      // Only reload for the main deferred script; dynamic chunks have their own retry and fallback.
       addEventListener('error', function (e) {
         var tries = +sessionStorage.getItem('tries');
-        if (e.target.tagName !== 'SCRIPT' || tries > 4) return;
+        if (e.target.tagName !== 'SCRIPT' || !e.target.defer || tries > 4) return;
         sessionStorage.setItem('tries', tries + 1);
         setTimeout(function () { location.reload(); }, 1500);
       }, true);

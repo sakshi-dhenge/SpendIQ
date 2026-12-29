@@ -1,1 +1,1 @@
-export { default } from '../features/talk/Page.tsx';
+export { default } from '../screens/ask';

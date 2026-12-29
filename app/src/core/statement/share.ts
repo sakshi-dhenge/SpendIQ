@@ -1,10 +1,12 @@
 import { shopNames } from '../names/shops.ts';
+import { copies } from './copies.ts';
 import { checkRows, locate, payment, type Extracted, type Fields, type Word } from './read.ts';
+
+export { statementPdf } from './copies.ts';
 
 // The directory supplies public spellings. No free text from the narration enters the new document.
 const shops = new Set(shopNames.filter(([kind, name]) => kind !== 'health' && /^[A-Za-z&.' -]{2,32}$/.test(name)).map(([, name]) => name));
 const methods = new Set(['UPI', 'NEFT', 'POS', 'ATM', 'IMPS', 'RTGS', 'DR', 'CR']);
-const copies = new WeakMap<object, string>();
 type Mark = { x: number; y: number; w: number; text?: string };
 export type Sheet = { width: number; height: number; marks: Mark[] };
 type Entry = Fields['entries'][number];
@@ -102,13 +104,6 @@ export function preview(pages: Word[][], sizes: [number, number][]) {
   return { file, sheets, fields, rows };
 }
 export type Preview = NonNullable<ReturnType<typeof preview>>;
-
-/** A picked file, even one with the same name, can never be uploaded as a statement. */
-export function statementPdf(file: object): string {
-  const body = copies.get(file);
-  if (!body) throw new Error('Only a statement preview may be sent');
-  return body;
-}
 
 /** Match numbers once. The returned payee may include a fragment of the previous page. */
 export function restore(prepared: Preview, answer: Extracted[]) {

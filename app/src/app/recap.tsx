@@ -1,1 +1,1 @@
-export { default } from '../features/recap/Page.tsx';
+export { default } from '../screens/recap';

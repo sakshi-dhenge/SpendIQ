@@ -13,7 +13,7 @@ import { useStepBack } from '../features/useStepBack.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Banner, BankText, type Said } from '../moment/Banner.tsx';
-import { Moment } from '../moment/Moment.tsx';
+import { Moment } from '../moment/MomentSlot';
 import { nudgeFor, paidNudge } from '../moment/nudge.ts';
 import { Pause } from '../moment/Pause.tsx';
 import { Pill } from '../moment/Pill.tsx';

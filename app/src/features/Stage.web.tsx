@@ -297,7 +297,8 @@ export function Stage({ children }: { children: ReactNode }) {
   const demo = useStore((s) => s.demo);
   const behind = useRef<ComponentRef<typeof View>>(null);
   const narrow = width < WIDE;
-  const hiddenApp = narrow && ((demo && !seen && path === '/') || choosing);
+  const first = narrow && demo && !seen && path === '/';
+  const hiddenApp = first || (narrow && choosing);
   useEffect(() => {
     const el = behind.current as unknown as HTMLElement | null;
     if (el) el.inert = hiddenApp;
@@ -309,6 +310,13 @@ export function Stage({ children }: { children: ReactNode }) {
     style.textContent = '[role="button"]:focus:not(:focus-visible),[role="tab"]:focus:not(:focus-visible),[role="link"]:focus:not(:focus-visible),[role="radio"]:focus:not(:focus-visible),[role="switch"]:focus:not(:focus-visible){outline:none}[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="radio"]:focus-visible,[role="switch"]:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:8px}';
     document.head.appendChild(style);
   }, []);
+  // On a phone's first paint, let the intro screen draw and accept taps before mounting Home underneath it.
+  const [under, setUnder] = useState(!first);
+  useEffect(() => {
+    if (!first) { setUnder(true); return; }
+    const id = setTimeout(() => setUnder(true), 1500);
+    return () => clearTimeout(id);
+  }, [first]);
   useEffect(() => {
     if (seen || !demo || width < WIDE || path !== '/') return;
     met();
@@ -316,8 +324,7 @@ export function Stage({ children }: { children: ReactNode }) {
   }, [seen, demo, width, path]);
   const app = <Fragment key={turn}>{children}</Fragment>;
   if (narrow) {
-    const first = demo && !seen && path === '/';
-    return <><View ref={behind} aria-hidden={hiddenApp} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
+    return <><View ref={behind} aria-hidden={hiddenApp} style={{ flex: 1 }}>{under ? app : null}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
   }
   /** As tall as the window allows, up to a little larger than life. */
   const short = height < 780;

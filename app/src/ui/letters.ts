@@ -21,5 +21,6 @@ export async function loadLetters(lang: Lang): Promise<void> {
   if (!isLater(lang) || hasLetters(lang)) return;
   const [r, m, s] = FILES[lang]();
   const names = LETTERS[lang];
-  await loadAsync({ [names.r]: r, [names.m]: m, [names.s]: s });
+  const web = (src: number) => (typeof src === 'string' ? (src as string).replaceAll('@', '%40') : src);
+  await loadAsync({ [names.r]: web(r), [names.m]: web(m), [names.s]: web(s) });
 }
