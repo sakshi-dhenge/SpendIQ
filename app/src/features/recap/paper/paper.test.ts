@@ -7,7 +7,7 @@ import { fitted, widthOf } from './fit.ts';
 
 const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 const NOW = new Date(2026, 11, 26, 11);
-const pages: { [K in PageKind]: PageOf<K> } = {
+const pages: { [K in Exclude<PageKind, 'feature'>]: PageOf<K> } = {
   headline: { is: 'headline', total: 14_260, count: 50, till: 26, before: { total: 14_599, percent: 2, way: 'less' } },
   danger: { is: 'danger', weekday: 6, from: 12, to: 20, spent: 2429, count: 6, of: 7510, percent: 32 },
   loyal: { is: 'loyal', shop: 'Swiggy', food: true, visits: 6, spent: 1831, each: 305 },

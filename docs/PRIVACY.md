@@ -43,8 +43,13 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
   don't recognise go as tags such as `person_1`, and the names of people you pay stay on the phone. The one exception is a
   name you say aloud: it goes to Sarvam in the recording. A rule can also miss an unusual name that you type yourself.
-- **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a statement
-  or receipt you choose to upload. While AI is on, the names of your budgets and usual shops go with a recording so they
+- **A bank statement:** your phone opens the PDF. The password is used only to open this file. The phone draws a new
+  copy with grey bars in place of personal details, account and card numbers, addresses, references and unknown words.
+  People get tags such as `person_1`. With AI on, you see the copy first. Only when you tap **Read it** does Sarvam
+  Document AI get the copy, including dates, payment methods, known shops, amounts and balances. The original stays on
+  your phone. A scan without text cannot be sent. With AI off or if the request fails, the phone tries the table itself.
+- **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a receipt
+  or UPI Lite screenshot you choose to upload. While AI is on, the names of your budgets and usual shops go with a recording so they
   are spelt right. The first-run questions and the price card also send what you say into the microphone, with the switch
   off too.
 - **What is read aloud:** Sarvam's voice gets the sentence with rounded amounts in words. A sentence that names a person
@@ -52,8 +57,12 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **A search of the web:** only the words of the search and its language go, at most 120 characters. The phone refuses a
   search that names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say. The
   search itself is run by Google, through SerpApi, and not by Sarvam.
-- **Chanakya noticed:** at most once a day, counts, totals and averages for three months, by kind, by known shop, and by time of
-  day. No single payment, no person and no shop we don't recognise.
+- **What today is made of:** at most once a day, up to about 40 finished sentences and questions about your month, such as "10 orders this
+  month, about ₹270 each". They hold shops, amounts, your goal and the name of a card, and sometimes one large payment. A sentence that
+  names a person, a clinic or a payee we don't recognise isn't sent at all, and neither is your balance, your pay or how often you
+  opened an app. Which kinds of sentence you opened before goes along. "What AI sees" lists today's.
+- **Your month's pages:** when you open them, once a day. Up to 15 short English lines with totals and counts, such as "10 payments under
+  ₹200", so that the ones that say most about this month come first. No shop, person, goal name or single payment.
 - **Your month in 30 seconds:** three to five finished sentences about the month, with shops and amounts and with tags in
   place of people. Only when the story is opened, and nothing in the app leads to it now.
 - **A price search** can carry your usual pack or shoe size, and nothing else about you.

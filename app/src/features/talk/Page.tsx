@@ -5,18 +5,16 @@ import Animated, { Easing, interpolate, useAnimatedScrollHandler, useAnimatedSty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { asksFor, ideasFor } from '../../brain/now.ts';
-import type { Ledger } from '../../core/ask.ts';
-import { monthName } from '../../core/format.ts';
-import { missingStart, monthState } from '../../core/money.ts';
-import { draw } from '../../core/screen.ts';
-import type { Lang } from '../../core/types.ts';
+import { helloFor, startersOf } from '../../brain/found/day.ts';
+import { ideasFor } from '../../brain/now.ts';
 import { homeCopy } from '../../i18n/home.ts';
 import { shoppingCopy } from '../../i18n/shopping.ts';
 import { talkCopy, VOICE_NAME } from '../../i18n/talk.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { takeOpened } from '../../nudges/opened.ts';
 import { useAI } from '../../state/ai.ts';
+import { world } from '../../state/did.ts';
+import { useFound } from '../../state/found.ts';
 import { useNow } from '../../state/store.ts';
 import { blocksOf } from '../../ai/agent/words.ts';
 import { Fade } from '../../ui/Fade.tsx';
@@ -59,19 +57,6 @@ function Ground({ soft, height }: { soft: string; height: number }) {
   );
 }
 
-/** One true thing about their month, worked out here. */
-function helloFor(l: Ledger, now: Date, lang: Lang): string | undefined {
-  const say = talkCopy[lang].hello;
-  const d = draw({ as: 'versus', of: { period: 'this_month' }, than: 'last_month' }, l, now);
-  if (d?.as === 'versus' && d.whole) {
-    const by = d.slices[0].amount - d.slices[1].amount;
-    if (Math.abs(by) >= 100) return (by < 0 ? say.lighter : say.heavier)(Math.abs(by), monthName(new Date(now.getFullYear(), now.getMonth() - 1, 1), lang));
-  }
-  if (missingStart(l, now)) return undefined;
-  const { left } = monthState(l.categories, l.spends, now);
-  return left > 0 ? say.left(left) : undefined;
-}
-
 /**
  * A conversation with Chanakya. What they said is on the right, and her answer is plain words on the page with one picture that
  * proves it. The newest question goes to the top, so its answer is read from the start, and the field never leaves the bottom.
@@ -87,12 +72,13 @@ export default function Ask() {
   const keyboard = useKeyboardTop();
   const ai = useAI((x) => x.on);
   const starters = useStarters();
+  const chosen = useFound((x) => x[s.demo ? 'sample' : 'mine'].choice);
   // What nobody would guess comes first, until they have done it once.
   const ideas = useMemo(() => starters ?? [
-    ...(ai ? asksFor(s, t) : ideasFor(s, t).slice(0, 2)),
+    ...(ai ? startersOf(world(), t) : ideasFor(s, t).slice(0, 2)),
     ...(s.spends.some((x) => x.source === 'plan') ? [] : [homeCopy[lang].hintSay]),
     shoppingCopy[lang].idea,
-  ], [s, t.getTime(), lang, ai, starters]);
+  ], [s, t.getTime(), lang, ai, starters, chosen]);
   const talk = useChat({ ideas, chat });
   const { turns, asked, shop, note, live, thinking, asksFirst } = talk;
   const say = talkCopy[lang];
@@ -193,7 +179,7 @@ export default function Ask() {
       {live ? null : <Whisper>{copy.ask.footSample}</Whisper>}
     </Wide>
   );
-  const hello = useMemo(() => (empty ? helloFor(s, t, lang) : undefined), [empty, s, t.getTime(), lang]);
+  const hello = useMemo(() => (empty ? helloFor(world(), t) : undefined), [empty, s, t.getTime(), lang, ai, chosen]);
   const status = note || (live && talk.hearing && !talk.saying ? say.tapWhenDone : '');
   const statusLine = <T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{status}</T>;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;

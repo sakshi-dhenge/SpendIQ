@@ -1,6 +1,8 @@
 import { useFonts } from 'expo-font';
 import { View } from 'react-native';
 import Svg from 'react-native-svg';
+import { dataLabel, display } from '../../../i18n/recap/features.ts';
+import { Evidence } from '../Evidence.tsx';
 import type { PageKind } from '../../../brain/recap/index.ts';
 import { rupees } from '../../../core/format.ts';
 import { insideOf, paperCopy, percentOf, saidOf, told, type PaperWords } from '../../../i18n/recap/paper.ts';
@@ -39,6 +41,22 @@ function Front({ page, recap, lang }: PageProps<'headline'>) {
       <Line style={{ marginTop: tight ? 8 : 12 }} />
       <Words size={18} line={1.28} style={{ marginTop: 8 }}>{t.regular}</Words>
     </>
+  );
+}
+
+function Feature(props: PageProps<'feature'>) {
+  const d = display(props.page, props.recap.at, props.lang);
+  return (
+    <Leaf {...props} section={dataLabel(props.lang)}>
+      <Head size={16} short={13.6} lines={2}>{d.title}</Head>
+      <Line style={{ marginTop: 16 }} />
+      {/^[₹0-9,%]+$/.test(d.hero) ? <Figure style={{ marginVertical: 16 }}>{d.hero}</Figure> : (
+        <View style={{ flex: 1, justifyContent: 'center' }}><Head size={25} short={20} color={RED} lines={1}>{d.hero}</Head></View>
+      )}
+      <Evidence data={d} ink={RED} height={120} label={(s, amount) => amount ? <Kick>{s}</Kick> : <Words>{s}</Words>} />
+      <Rule style={{ marginVertical: 16 }} />
+      <Deck style={{ marginBottom: 12 }}>{d.line}</Deck>
+    </Leaf>
   );
 }
 
@@ -170,6 +188,6 @@ export const paper: Look = {
     const [ready, failed] = useFonts(LETTERS);
     return ready || !!failed;
   },
-  pages: { headline: Headline, danger: inside('danger', Danger), loyal: inside('loyal', Loyal), leak: inside('leak', Leak), veto: inside('veto', Veto), goal: inside('goal', Goal), badge: inside('badge', Badge) },
-  say: { headline: saidOf, danger: saidOf, loyal: saidOf, leak: saidOf, veto: saidOf, goal: saidOf, badge: saidOf },
+  pages: { feature: Feature, headline: Headline, danger: inside('danger', Danger), loyal: inside('loyal', Loyal), leak: inside('leak', Leak), veto: inside('veto', Veto), goal: inside('goal', Goal), badge: inside('badge', Badge) },
+  say: { feature: saidOf, headline: saidOf, danger: saidOf, loyal: saidOf, leak: saidOf, veto: saidOf, goal: saidOf, badge: saidOf },
 };

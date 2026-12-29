@@ -4,7 +4,7 @@ import { fromMail, missingStart, type Payment } from '../../core/money.ts';
 import { monthsOf } from '../../core/months.ts';
 import type { Insight } from '../insights/types.ts';
 import type { Ledger } from '../now.ts';
-import { brands, CHOSEN, KINDS, MAX_ROWS, WHEN, type Stats, type Subject, type Table, type When } from './types.ts';
+import { brands, KINDS, type Stats, type Subject, type When } from './types.ts';
 
 export type Group = { subject: string; kind: Subject; rows: Entry[][] };
 export const during = (e: Entry, when: When) => when === 'weekends' ? e.weekday === 0 || e.weekday === 6 :
@@ -52,21 +52,4 @@ export function groupsOf(l: Ledger, now: Date, rules: Insight[], muted: string[]
       g.rows.some(r => r.length < 2)) groups.delete(key);
   }
   return { through, groups };
-}
-
-/** All subjects first. Then the time and day splits with most evidence, within the same small packet. */
-export function tablesOf(groups: Map<string, Group>): Table[] {
-  const tables: Table[] = [];
-  for (const { subject, kind, rows } of groups.values()) {
-    const [a, b, c] = rows.map(stats);
-    tables.push([subject, kind, 'all', a, b, c]);
-    // A time pattern needs five current payments, for something they chose. Smaller groups can still explain a shift.
-    if (a[0] < 5 || !CHOSEN.includes(kind)) continue;
-    for (const when of WHEN) {
-      const [x, y, z] = rows.map(r => stats(r.filter(e => during(e, when))));
-      if (x[0] || y[0] || z[0]) tables.push([subject, kind, when, x, y, z]);
-    }
-  }
-  const weight = (r: Table) => (r[2] === 'all' ? 10000 : 0) + r[3][0] * 2 + r[4][0] + r[5][0];
-  return tables.sort((a, b) => weight(b) - weight(a)).slice(0, MAX_ROWS);
 }

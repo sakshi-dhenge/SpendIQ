@@ -218,6 +218,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       return { ...back(read), heard: words };
     },
     notice: (request, signal) => post('/v1/notice', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
+    recap: (request, signal) => post('/v1/recap', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
     story: (request, signal) => post('/v1/story', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
     agent: (request, signal, onLead) => {
       if (!onLead) return post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, signal);
@@ -366,7 +367,12 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       }
     },
     async readDocument(file, kind, cats) {
-      const r = await post('/v1/documents', fileOut(await audio.uploadPart(file), kind, cats), READ_MS, (x) => x.json() as Promise<{ spends: Spend[]; partial?: boolean }>);
+      if (kind === 'statement' && !agreed()) throw new Error('AI is off');
+      const part = kind === 'statement' ? file : await audio.uploadPart(file);
+      // Expo's multipart encoder supports the in-memory PDF Blob even where RN fetch expects a file URI.
+      const send = kind === 'statement' ? streamed as unknown as typeof fetch : fetch;
+      const r = await post('/v1/documents', fileOut(part, kind, cats), READ_MS,
+        (x) => x.json() as Promise<{ spends: Spend[]; partial?: boolean }>, undefined, undefined, send);
       return { spends: r.spends, partial: !!r.partial };
     },
   };

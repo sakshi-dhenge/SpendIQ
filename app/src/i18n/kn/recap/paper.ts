@@ -11,7 +11,7 @@ const whole = (words: string) => (words.length < 24 ? words.replaceAll(' ', '\u0
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => month,
-  sections: { danger: 'ನಿಮ್ಮ ಡೇಂಜರ್ ಝೋನ್', loyal: 'ಹೆಚ್ಚು ಸಲ ಇಲ್ಲೇ', leak: 'ಗೊತ್ತಾಗದೇ ಹೋಗೋದು', veto: '“ಬೇಡ” ಟ್ರೋಫಿ', goal: 'ಗೋಲ್ ಸ್ಪೀಡ್', badge: 'ತಿಂಗಳ ಬ್ಯಾಡ್ಜ್' },
+  sections: { danger: 'ನಿಮ್ಮ ಡೇಂಜರ್ ಝೋನ್', loyal: 'ಹೆಚ್ಚು ಸಲ ಇಲ್ಲೇ', leak: 'ಗಮನಕ್ಕೆ ಬಾರದ ಖರ್ಚು', veto: '“ಬೇಡ” ಟ್ರೋಫಿ', goal: 'ಗೋಲ್ ಸ್ಪೀಡ್', badge: 'ತಿಂಗಳ ಬ್ಯಾಡ್ಜ್' },
   edition: (soFar) => (soFar ? 'ಇಲ್ಲಿಯವರೆಗೆ' : 'ಇಡೀ ತಿಂಗಳು'),
   from: (d) => `1ರಿಂದ ${longDate(d, T)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, T)}, ${longDate(d, T)} ${d.getFullYear()}`,
@@ -46,7 +46,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
   began: (percent, x) => `${x.month} ಶುರುವಿನಲ್ಲಿ ${percent}%`,
 
   winner: (x) => `${x.month} ಬಹುಮಾನ`,
-  who: { slayer: 'ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಫಿನಿಶರ್', midnight: 'ಮಿಡ್‌ನೈಟ್ ಫುಡೀ', after8: '8ರ ನಂತರದ ಫುಡೀ', minimalist: 'ಕಡಿಮೆಯಲ್ಲೇ ತೃಪ್ತಿ', sayer: 'ಬೇಡ ಅನ್ನೋ ಧೈರ್ಯ', tracker: 'ಪಕ್ಕಾ ಲೆಕ್ಕ' },
+  who: { slayer: 'ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಫಿನಿಶರ್', midnight: 'ಮಿಡ್‌ನೈಟ್ ಫುಡೀ', after8: '8ರ ನಂತರದ ಫುಡೀ', minimalist: 'ಕಡಿಮೆಯಲ್ಲೇ ತೃಪ್ತಿ', sayer: 'ಬೇಡ ಅನ್ನೋ ಕಲೆ', tracker: 'ಪಕ್ಕಾ ಲೆಕ್ಕ' },
   why: {
     slayer: ({ count }) => `${word(count)} ಪ್ಲಾನ್ ನಿಲ್ಲಿಸಿದ್ದೀನಿ ಅಂದ್ರಿ.`,
     midnight: ({ count, of }) => `${word(of!)} ಫುಡ್ ಆರ್ಡರ್‌ಗಳಲ್ಲಿ ${word(count)} ${whole('ರಾತ್ರಿ 11ರ ನಂತರವೇ.')}`,

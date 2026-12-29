@@ -61,9 +61,10 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - Every bank account and card on one page, drawn like the card in your wallet. Swipe between them to see what leaves the
   bank next and what is left after it, what the card bill needs and by when, about how much paying only the minimum would
   add, and how much of the limit is used.
-- **Chanakya noticed:** once a day, if your payments changed, she looks for one pattern worth knowing, such as "Cabs cost you
-  most in the evening". The model only proposes. The phone checks it against three months of payments and writes the
-  sentence, and one tap shows the payments and asks how to spend less.
+- **Chanakya noticed:** once a day she reads what your phone worked out and chooses what matters today: the one thing that leads
+  "Good to know", whether it is worth a notification, her first line and three questions on her own page, and the fact each budget's
+  banner shows over a shop. The phone proves every fact first and shows its own sentence of the one she chose. One tap shows the payments. What you saw and
+  didn't open rests for a week.
 - **A month planned for you:** say "Plan January for me". A card shows what goes out anyway, a limit for each budget taken from
   your own usual months, and what stays. One tap starts those budgets on the 1st, and it can be undone.
 - **What if:** ask "What if I skipped Swiggy?" or "What if I order half as much?". Your own payments of that kind stand on a card, the

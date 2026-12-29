@@ -50,7 +50,8 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 |---|---|---|---|
 | `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
 | `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}`, with `typed` when Language ID was asked | One V2 chat round, plus at most one repair. `/text-lid` first, for a question typed in English letters whose language the phone can't tell |
-| `POST /v1/notice` | JSON `{through, tables, said, useful, ignored, resting}`: counts, totals and averages for three months by known shop, kind and time of day, and which rules helped before | `{claims}`: up to three patterns for the phone to check | One `sarvam-105b` call with a strict JSON schema |
+| `POST /v1/notice` | JSON `{facts, hello, asks, banners, liked}`: the day's true sentences under marks such as `f1`, without anybody's name. An app from before 29 December 2026 sends `{through, tables, …}` instead and gets `{claims}` | `{home, tell, hello, asks, banners}`: the marks it chose, or `{}` | One `sarvam-105b` call with a strict JSON schema |
+| `POST /v1/recap` | JSON `{facts}`: 5 to 15 pages the phone could draw of a month, each with fixed words, figures and a weight | `{pages}`: 5 to 8 of their ids in the order to show them, or none | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/story` | JSON `{lang, lines}`: three to five plain sentences of one month, people as tags | `{lines}`, one warmer sentence for each, or none | One `sarvam-105b` call with a strict JSON schema. `/v1/speak` then says them |
 | `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |
 | `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |
@@ -337,7 +338,10 @@ Deploy the server before it when both have changed.
 
 Sarvam keeps uploaded documents and results for a period it sets, and its API has no way to delete them. The server asks
 Extract only for the date, payee, amount and payment reference, and removes account, card and phone numbers from the
-result. The original file, with everything printed on it, still goes to Sarvam.
+result. Receipts and UPI Lite screenshots go whole. For a bank statement the phone sends only the newly drawn
+copy the person approved. It keeps dates, methods, recognised shops, payee tags, amounts and running balances in place.
+The phone checks the returned debit and balance in paise against the page and restores the real names and references.
+Redrawing happens in the app. The endpoint does not sanitise files on behalf of other clients.
 
 For chat calls, Sarvam's [data retention page](https://docs.sarvam.ai/api/platform/data-retention.md) says a workspace's data is
 kept with no end date until its Owner sets a period, and that Model APIs can be set to "No retention". Set that in the

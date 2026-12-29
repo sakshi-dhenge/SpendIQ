@@ -23,8 +23,8 @@ export const agentCopy: (typeof Copy)['en-IN'] = {
     shops: (what) => `${what} ಬಗ್ಗೆ ಅಂಗಡಿಗಳಲ್ಲಿ ಕೇಳ್ತಿದ್ದೀನಿ`, food: 'ನಿಮ್ಮ ಹಳೆಯ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡ್ತಿದ್ದೀನಿ', web: 'ಅದರ ಬಗ್ಗೆ ಓದ್ತಿದ್ದೀನಿ', do: 'ಅದನ್ನು ಮಾಡ್ತಿದ್ದೀನಿ', ready: 'ಸಿದ್ಧ ಮಾಡ್ತಿದ್ದೀನಿ', think: 'ಯೋಚಿಸ್ತಿದ್ದೀನಿ',
   },
   did: {
-    look: (found) => `ನಿಮ್ಮ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ನೋಡಿದೆ: ${found}`, rows: (n) => `${pays(n)} ಓದಿದೆ`, status: (found) => `ನೋಡಿದೆ: ${found}`,
-    shops: (names) => (names.length ? `${alli(listed(names))} ಕೇಳಿದೆ` : 'ಅಂಗಡಿಗಳಲ್ಲಿ ಕೇಳಿದೆ, ಯಾವುದೂ ಉತ್ತರ ಕೊಡಲಿಲ್ಲ'), web: (sites) => (sites.length ? `${listed(sites)} ಓದಿದೆ` : 'ವೆಬ್‌ನಲ್ಲಿ ಹುಡುಕಿದೆ, ಉಪಯೋಗ ಆಗೋದು ಏನೂ ಸಿಗಲಿಲ್ಲ'),
+    look: (found) => `ನಿಮ್ಮ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ನೋಡಿದ್ದೀನಿ: ${found}`, rows: (n) => `${pays(n)} ಓದಿದ್ದೀನಿ`, status: (found) => `ನೋಡಿದ್ದೀನಿ: ${found}`,
+    shops: (names) => (names.length ? `${alli(listed(names))} ಕೇಳಿದ್ದೀನಿ` : 'ಅಂಗಡಿಗಳಲ್ಲಿ ಕೇಳಿದ್ದೀನಿ, ಯಾವುದೂ ಉತ್ತರ ಕೊಡಲಿಲ್ಲ'), web: (sites) => (sites.length ? `${listed(sites)} ಓದಿದ್ದೀನಿ` : 'ವೆಬ್‌ನಲ್ಲಿ ಹುಡುಕಿದ್ದೀನಿ, ಉಪಯೋಗಕ್ಕೆ ಬರೋದು ಏನೂ ಸಿಗಲಿಲ್ಲ'),
   },
   work: {
     emi: (p, r, n) => `${rupees(p)}, ವರ್ಷಕ್ಕೆ ${r}% ಬಡ್ಡಿ, ${n} ತಿಂಗಳಿಗೆ`,
@@ -42,9 +42,9 @@ export const agentCopy: (typeof Copy)['en-IN'] = {
     added: (n, what, on) => `${ge(what)} ${rupees(n)} ಸೇರಿಸಿದ್ದೀನಿ${on ? `, ${day(on)}` : ''}`, aside: (n, what) => `${ge(what)} ${rupees(n)} ತೆಗೆದಿಟ್ಟಿದ್ದೀನಿ`,
     moved: (n, from, to) => `${inda(from.budgetOf)} ${ge(to.budgetOf)} ${rupees(n)} ಬದಲಿಸಿದ್ದೀನಿ`, limit: (what, n) => `${what.budget} ಈಗ ತಿಂಗಳಿಗೆ ${rupees(n)}`,
     goal: (name, n) => `ನಿಮ್ಮ ಗೋಲ್ ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? what : what.inline} ಬಗ್ಗೆ ಇನ್ನು ಹೇಳಲ್ಲ`, knows: 'ನೆನಪಿಟ್ಟುಕೊಳ್ತೀನಿ',
-    watch: (what, n) => `${what} ${ge(rupees(n))} ಬಂದಾಗ ಹೇಳ್ತೀನಿ`,
+    watch: (what, n) => `${what} ${rupees(n)} ತಲುಪಿದಾಗ ಹೇಳ್ತೀನಿ`,
     remind: (on, at) => `ರಿಮೈಂಡರ್: ${day(on)}${at ? `, ${clock(at, 'kn-IN')}` : ''}`,
-    back: (line) => `ವಾಪಸ್ ತೆಗೆದುಕೊಂಡೆ: ${line}`, nothing: 'ವಾಪಸ್ ತೆಗೆದುಕೊಳ್ಳೋಕೆ ಇಲ್ಲಿ ಏನೂ ಇಲ್ಲ.', share: 'ನಿಮ್ಮ ಮೆಸೇಜ್ ಸಿದ್ಧವಾಗಿದೆ', open: (site) => `${site} ತೆರೆಯುತ್ತೆ`,
+    back: (line) => `ವಾಪಸ್ ತಗೊಂಡಿದ್ದೀನಿ: ${line}`, nothing: 'ವಾಪಸ್ ತೆಗೆದುಕೊಳ್ಳೋಕೆ ಇಲ್ಲಿ ಏನೂ ಇಲ್ಲ.', share: 'ನಿಮ್ಮ ಮೆಸೇಜ್ ಸಿದ್ಧವಾಗಿದೆ', open: (site) => `${site} ತೆರೆಯುತ್ತೆ`,
   },
   emi: { title: 'ತಿಂಗಳಿಗೆ EMI', ask: '**ಬಡ್ಡಿ ಎಷ್ಟು, ಎಷ್ಟು ತಿಂಗಳು?** ಎರಡೂ ಲೋನ್ ಕೊಡೋರ ಆಫರ್‌ನಲ್ಲಿ ಇರುತ್ತೆ.', like: '12 ತಿಂಗಳು, 14%' },
   each: 'ಒಬ್ಬೊಬ್ಬರು ಕೊಡಬೇಕಾದ್ದು', puts: 'ನೀವು ಹಾಕೋದು', grows: 'ಇಷ್ಟು ಆಗಬಹುದು', whichCard: { best: (card, percent, most) => `ಇಲ್ಲಿ ಜಾಸ್ತಿ ವಾಪಸ್ ಕೊಡೋದು **${card}**: ${percent}%${most ? `, ತಿಂಗಳಿಗೆ ${rupees(most)} ತನಕ` : ''}.`, none: 'ಇಲ್ಲಿ ನಿಮ್ಮ ಯಾವ ಕಾರ್ಡೂ ಏನೂ ವಾಪಸ್ ಕೊಡಲ್ಲ, ಹಾಗಾಗಿ UPI ಆದರೂ ಒಂದೇ.', bill: 'ಮೊದಲು ಕಾರ್ಡ್ ಬಿಲ್ ಕಟ್ಟಿ. ಅಲ್ಲಿಯವರೆಗೆ ಯಾವ ಕಾರ್ಡ್‌ಗಿಂತಲೂ UPI ಒಳ್ಳೇದು.' },

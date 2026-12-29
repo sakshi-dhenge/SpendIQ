@@ -10,6 +10,8 @@ import { useRecapLooks } from '../../state/recap.ts';
 import { useNow } from '../../state/store.ts';
 import { c } from '../../ui/tokens.ts';
 import { useRepeatFacts } from '../useRepeatFacts.ts';
+import { edition } from '../../brain/recap/editor.ts';
+import { askEditor, usePicks } from './words.ts';
 import { badgeActs } from './acts.ts';
 import { secondsFor } from './clock.ts';
 import { drawable, toldBy, type Look, type PageProps } from './look.ts';
@@ -43,11 +45,15 @@ export default function RecapPage() {
 type Opened = { ledger: Ledger; recap: Recap; now: Date; start: number };
 function InLook({ ledger, recap, look: forced, now, start }: Opened & { look?: Look }) {
   const [look] = useState<Look>(() => forced ?? lookBy(useRecapLooks.getState().draw(recap.id, drawable(LOOKS)))!);
-  const [told] = useState(() => toldBy(look, recap));
-  return <Told ledger={ledger} recap={told} look={look} now={now} start={start} />;
+  const picks = usePicks(recap);
+  const [fixed, fix] = useState<Recap>();
+  useEffect(() => { void askEditor(recap); }, [recap]);
+  // Only the cover can gain a new set of inside pages. Once the reader moves, lock the order.
+  const told = fixed ?? toldBy(look, edition(recap, picks));
+  return <Told ledger={ledger} recap={told} onRead={() => fix(told)} look={look} now={now} start={start} />;
 }
 
-function Told({ ledger, recap, look, now, start }: Opened & { look: Look }) {
+function Told({ ledger, recap, look, now, start, onRead }: Opened & { look: Look; onRead: () => void }) {
   const { lang } = useCopy();
   const ready = (look.useReady ?? always)();
   if (!ready) return <View style={{ flex: 1, backgroundColor: look.colours.page }}><StatusBar style={look.colours.dark ? 'light' : 'dark'} /></View>;
@@ -55,7 +61,7 @@ function Told({ ledger, recap, look, now, start }: Opened & { look: Look }) {
   const say = look.say as Record<PageKind, (page: Page, recap: Recap, lang: string) => string>;
   const colours = recap.pages.map((page) => look.coloursOf?.(page, recap) ?? look.colours);
   return (
-    <Pager seconds={recap.pages.map(secondsFor)} words={(i) => say[recap.pages[i].is](recap.pages[i], recap, lang)} colours={colours} font={look.font} bleed={look.bleed} start={start} onClose={leave}>
+    <Pager onRead={onRead} seconds={recap.pages.map(secondsFor)} words={(i) => say[recap.pages[i].is](recap.pages[i], recap, lang)} colours={colours} font={look.font} bleed={look.bleed} start={start} onClose={leave}>
       {(i, { restart, ...shown }) => {
         const [page, Drawn] = [recap.pages[i], look.pages[recap.pages[i].is] as ComponentType<PageProps>];
         return <Drawn {...shown} page={page} recap={recap} lang={lang} now={now} acts={{ ...(page.is === 'badge' && badges), restart }} />;

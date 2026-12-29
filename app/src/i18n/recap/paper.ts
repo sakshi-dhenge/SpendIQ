@@ -1,3 +1,4 @@
+import { display, spokenRows } from './features.ts';
 import type { BadgePage, DangerPage, GoalPage, HeadlinePage, LeakPage, LoyalPage, Page, PageOf, Persona, Recap, VetoPage } from '../../brain/recap/index.ts';
 import { dayName, longDate, monthName, rupees, weekdayName } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
@@ -203,6 +204,10 @@ export function told<K extends Page['is']>(p: PageOf<K>, r: Recap, lang: Lang): 
 export function told(p: Page, r: Recap, lang: Lang): Told {
   const [t, x] = [paperCopy[lang], insideOf(r, lang)];
   switch (p.is) {
+    case 'feature': {
+      const d = display(p, r.at, lang);
+      return { title: d.title, lines: [d.hero, ...spokenRows(d), d.line] };
+    }
     case 'headline': return headline(p, t, x);
     case 'danger': return { title: t.hours(p), lines: [t.share(p)] };
     case 'loyal': return { title: t.regularAt(p.shop), lines: [t.visits(p), t.each(p.each)] };

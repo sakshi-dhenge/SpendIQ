@@ -7,7 +7,7 @@ export const homeCopy: (typeof Copy)['en-IN'] = {
   low: (w) => `${listed(w.map((x) => x.for))} కొంచెమే మిగిలింది`,
   todo: 'చేయాల్సినవి', know: 'తెలుసుకోండి',
   calm: { title: 'ఈరోజు చేయాల్సింది ఏమీ లేదు', note: 'ఏదైనా ఉంటే నేను చెప్తాను.' },
-  more: (n) => `ఇంకో ${n} చూడండి`, less: 'తక్కువ చూపించు',
+  more: (n) => `మరో ${n} చూడండి`, less: 'తక్కువ చూపించండి',
   known: {
     renews: (name) => `${name} రెన్యూ అవుతుంది`, every: { week: 'ప్రతి వారం', month: 'ప్రతి నెల', quarter: 'మూడు నెలలకోసారి', year: 'ఏడాదికోసారి' },
     goal: (saved, early) => `${early > 0 ? `${days(early)} ముందుగా` : 'సరిగ్గా వెళ్తోంది'}, ${rupees(saved)} సేవ్ అయింది`,

@@ -1,3 +1,5 @@
+import { choiceNow } from '../brain/found/day.ts';
+import type { Line } from '../brain/found/types.ts';
 import type { Ledger } from '../brain/now.ts';
 import { byThisDay, named, nameOf, planName, tens, thisMonth, total } from '../brain/insights/look.ts';
 import { accountsNow } from '../core/accounts.ts';
@@ -36,6 +38,10 @@ const daysLeft = (s: BudgetState) => momentCopy['en-IN'].daysToGo(s.daysToGo);
 
 /** Money that leaves very soon whatever they do now, so it comes before any other fact. */
 function leaving(l: Ledger, now: Date): string | undefined {
+  const line = leavingLine(l, now);
+  return line && line.length <= LINE ? line : undefined;
+}
+function leavingLine(l: Ledger, now: Date): string | undefined {
   const today = dayNumber(now);
   const when = (on: Date) => ['today', 'tomorrow'][dayNumber(on) - today] ?? `on ${longDate(on, 'en-IN')}`;
   const bill = accountsNow(l.told ?? [], l.spends, now).cards.flatMap(({ bill: b }) => (b && b.left > 0 ? [{ left: b.left, on: new Date(`${b.due}T00:00:00`) }] : []))
@@ -52,34 +58,45 @@ function goalLine(l: Ledger, now: Date): string | undefined {
 }
 
 /** Everything true and worth a line about this budget today, from their own payments. */
-function facts(l: Ledger, c: Category, now: Date): string[] {
+function facts(l: Ledger, c: Category, now: Date): Line[] {
   const mine = (rows: Payment[]) => rows.filter((s) => s.categoryId === c.id);
   const rows = mine(thisMonth(l, now));
   const last = byThisDay(l, now, 1);
-  const out: (string | undefined)[] = [];
+  const out: Line[] = [];
+  const add = (id: string, line?: string) => { if (line && line.length <= LINE) out.push({ id, line }); };
   if (last && rows.length && now.getDate() >= FROM_DAY) {
     const more = total(rows) - total(mine(last));
-    if (Math.abs(more) >= WORTH) out.push(`${rupees(Math.abs(more))} ${more > 0 ? 'more' : 'less'} than by this day in ${monthName(new Date(now.getFullYear(), now.getMonth() - 1, 1), 'en-IN')}`);
+    if (Math.abs(more) >= WORTH) add('change', `${rupees(Math.abs(more))} ${more > 0 ? 'more' : 'less'} than by this day in ${monthName(new Date(now.getFullYear(), now.getMonth() - 1, 1), 'en-IN')}`);
   }
   if (rows.length >= FEW) {
     const at = new Map<string, number>();
     for (const s of rows) if (placeFor(s)?.sure && named(s)) at.set(nameOf(s), (at.get(nameOf(s)) ?? 0) + s.amount);
     const [top] = [...at].sort((a, b) => b[1] - a[1]);
-    if (top && at.size > 1) out.push(`${rupees(top[1])} went to ${top[0]} this month`);
+    if (top && at.size > 1) add('top', `${rupees(top[1])} went to ${top[0]} this month`);
     const orders = rows.filter((s) => placeFor(s)?.kind === 'food_app');
     const [n, of] = orders.length >= FEW ? ['orders', orders] as const : ['payments', rows] as const;
-    out.push(`${of.length} ${n} this month, about ${rupees(tens(total(of) / of.length))} each`);
+    add('count', `${of.length} ${n} this month, about ${rupees(tens(total(of) / of.length))} each`);
   }
-  out.push(goalLine(l, now));
-  return out.filter((x): x is string => !!x && x.length <= LINE);
+  add('goal', goalLine(l, now));
+  return out;
 }
 
-/** The line under the difference. It changes from day to day, because a banner that says the same thing is soon not seen. */
+/** What the banners could say today, for the budgets that have one. Money about to leave comes first by itself, so nothing is asked then. */
+export function bannersOf(l: Ledger, now: Date): { budget: string; lines: Line[] }[] {
+  if (leaving(l, now)) return [];
+  return l.categories.filter((c) => nudgeFor(l, c, now)).map((c) => ({ budget: c.id, lines: facts(l, c, now) }));
+}
+
+/**
+ * The line under the difference: the one chosen for this budget today, and otherwise the next in turn, because a banner that says
+ * the same thing is soon not seen.
+ */
 export function factOf(l: Ledger, c: Category, now: Date, s: BudgetState): string {
   const first = leaving(l, now);
-  if (first && first.length <= LINE) return first;
+  if (first) return first;
   const all = facts(l, c, now);
-  return all.length ? all[dayNumber(now) % all.length] : s.daysToGo === 1 ? 'Last day of the month' : `${daysLeft(s)} this month`;
+  const chosen = all.find((x) => x.id === choiceNow(l, now)?.banner?.[c.id]);
+  return chosen ? chosen.line : all.length ? all[dayNumber(now) % all.length].line : s.daysToGo === 1 ? 'Last day of the month' : `${daysLeft(s)} this month`;
 }
 
 /** What is left, or how far over. Never a number that is already beside the camera. */

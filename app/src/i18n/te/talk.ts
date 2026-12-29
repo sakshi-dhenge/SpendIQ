@@ -9,7 +9,7 @@ export const talkCopy: (typeof Copy)['en-IN'] = {
   than: (n, more) => `${rupees(n)} ${more ? 'ఎక్కువ' : 'తక్కువ'}`,
   timesThan: (n, more) => `${n} ${more ? 'ఎక్కువ' : 'తక్కువ'}`,
   payments: (n) => pays(n),
-  more: (n) => `ఇంకో ${n} చూడండి`,
+  more: (n) => `మరో ${n} చూడండి`,
   all: (n) => `మొత్తం ${n} పేమెంట్లు`,
   changed: 'ఏం మారింది',
   ask: `${V}ని అడగండి`, stop: 'ఆపండి', aloud: 'చదివి వినిపించు', latest: 'తాజా జవాబుకి వెళ్లండి',

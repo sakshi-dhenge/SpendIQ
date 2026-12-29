@@ -21,7 +21,7 @@ export const magazineCopy: (typeof Copy)['en-IN'] = {
   loyal: 'ಹೆಚ್ಚು ಸಲ ಇಲ್ಲೇ',
   visits: (n, food) => (food ? `${n} ಆರ್ಡರ್` : `${n} ಸಲ`),
   each: (spent, each) => `ಒಟ್ಟು ${rupees(spent)}, ಪ್ರತಿ ಸಲ ಸುಮಾರು ${rupees(each)}.`,
-  leak: 'ಗೊತ್ತಾಗದೇ ಹೋಗೋದು',
+  leak: 'ಗಮನಕ್ಕೆ ಬಾರದ ಖರ್ಚು',
   drip: 'ಹನಿ ಹನಿಯಾಗಿ',
   small: (n, under) => `${pays(n)}, ಒಂದೊಂದು ${rupees(under)} ಒಳಗೆ.`,
   places: (names) => `ಹೆಚ್ಚು ಸಲ ${listed(names)}. ಟ್ರಾವೆಲ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.`,

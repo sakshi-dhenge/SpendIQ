@@ -34,7 +34,7 @@ const { useChats } = await import('./chats.ts');
 const { useAbout } = await import('./about.ts');
 const { usePlaces } = await import('./places.ts');
 const { useVisits } = await import('./visits.ts');
-const { useFound, searchToday } = await import('./found.ts');
+const { useFound, prepareToday } = await import('./found.ts');
 const { world } = await import('./did.ts');
 const { coach } = await import('../services/coach.ts');
 while (![useStore, useAI, usePerson, useChats, useAbout, usePlaces, useFound].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
@@ -57,7 +57,7 @@ test('a link opens on the sample month at once, without the first run', () => {
 test('nothing that costs money is asked of our server before a yes, and it is after one', async () => {
   const off = new AbortController().signal;
   await soon();
-  await searchToday(world, coach.notice);
+  await prepareToday(world, coach.notice);
   await assert.rejects(coach.notice!({} as never, off));
   await assert.rejects(coach.story!({} as never, off));
   await assert.rejects(coach.agent({} as never, off));

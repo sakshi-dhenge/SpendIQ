@@ -1,3 +1,4 @@
+import { display } from './features.ts';
 import type { BadgePage, DangerPage, GoalPage, HeadlinePage, LeakPage, LoyalPage, Page, Recap, VetoPage } from '../../brain/recap/index.ts';
 import { count, monthName, rupees, weekdayName } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
@@ -157,6 +158,10 @@ export function storyWords(p: Page, { at, soFar }: Recap, lang: Lang): Words {
   const say = recapStoryCopy[lang];
   const months: Months = { month: monthName(at, lang), before: monthName(new Date(at.getFullYear(), at.getMonth() - 1, 1), lang), soFar };
   switch (p.is) {
+    case 'feature': {
+      const d = display(p, at, lang);
+      return { name: d.title, title: d.hero, line: d.line };
+    }
     case 'headline': return say.headline(p, months);
     case 'danger': return say.danger(p);
     case 'loyal': return say.loyal(p);

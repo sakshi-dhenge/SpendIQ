@@ -11,7 +11,7 @@ export const homeCopy: (typeof Copy)['en-IN'] = {
   known: {
     renews: (name) => `${name} ರಿನ್ಯೂ ಆಗುತ್ತೆ`, every: { week: 'ಪ್ರತಿ ವಾರ', month: 'ಪ್ರತಿ ತಿಂಗಳು', quarter: 'ಮೂರು ತಿಂಗಳಿಗೊಮ್ಮೆ', year: 'ವರ್ಷಕ್ಕೊಮ್ಮೆ' },
     goal: (saved, early) => `${early > 0 ? `${days(early)} ಮೊದಲೇ` : 'ಸರಿಯಾಗಿ ಸಾಗ್ತಿದೆ'}, ${rupees(saved)} ಸೇವ್ ಆಗಿದೆ`,
-    goalWaits: 'ಈ ತಿಂಗಳು ಜಾಗ ಆಗೋ ತನಕ ಕಾಯಬಹುದು',
+    goalWaits: 'ಈ ತಿಂಗಳು ದುಡ್ಡು ಉಳಿಯೋವರೆಗೆ ಕಾಯಬಹುದು',
     skipped: (n, d) => `${n} ಖರ್ಚು ಸ್ಕಿಪ್ ಮಾಡಿದ್ದಕ್ಕೆ ${days(d)} ಮೊದಲೇ`,
   },
   pill: { debit: 'ಕ್ಯಾನ್ಸಲ್ ಮಾಡೋಣ', how: 'ನಿಲ್ಲಿಸೋದು ಹೇಗೆ', learn: 'ಸೇರಿಸಿ', reached: 'ಆರಿಸಿ', move: (n) => `${rupees(n)} ಹಾಕಿ`, put: (n) => `${rupees(n)} ಹಾಕಿ`, yes: 'ಒಂದೇ' },

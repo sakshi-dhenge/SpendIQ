@@ -66,6 +66,8 @@ export function T({ size = 'body', w = 'r', color = c.ink, words, style, childre
         isLoaded(family) ? { fontFamily: family } : { fontWeight: w === 's' ? '600' : w === 'm' ? '500' : '400' },
         style,
         // Our letters need taller lines, and lose clarity with tight tracking.
+        // Only a browser can widen a space.
+        ours?.gap && Platform.OS === 'web' ? ({ wordSpacing: `${ours.gap}em` } as object) : undefined,
         ours && { letterSpacing: 0, fontSize: Math.round(size1 * ours.size * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * ours.line)), paddingTop: num(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + above + down, paddingBottom: num(own?.paddingBottom ?? own?.paddingVertical ?? own?.padding) + below, marginTop: num(own?.marginTop ?? own?.marginVertical ?? own?.margin) - above, marginBottom: num(own?.marginBottom ?? own?.marginVertical ?? own?.margin) - down - below },
       ]}>
       {words ? words.map((x, i) => {

@@ -4,13 +4,21 @@ import { monthName, monthShort, rupees } from '../core/format.ts';
 import type { Look } from '../core/screen.ts';
 import type { Lang } from '../core/types.ts';
 import type { Insight } from '../brain/insights/types.ts';
-import { mr } from './words.ts';
+import { mr, type CategoryWords } from './words.ts';
 import { inEvery } from './every.ts';
 
 export const foundCopy = inEvery('foundCopy', {
   'en-IN': { noticed: 'Chanakya noticed', options: 'Options', dismiss: 'Not useful', quiet: 'I’ll leave this subject out', payments: 'These payments' },
   'hi-IN': { noticed: 'चाणक्य ने देखा', options: 'विकल्प', dismiss: 'यह काम का नहीं है', quiet: 'अब इस बारे में नहीं बताऊँगी', payments: 'ये पेमेंट' },
   'mr-IN': { noticed: 'चाणक्यला दिसलं', options: 'पर्याय', dismiss: 'हे उपयोगाचं नाही', quiet: 'यापुढे याबद्दल सांगणार नाही', payments: 'ही पेमेंट्स' },
+});
+
+type Asks = { where: (c: CategoryWords) => string; less: (c: CategoryWords) => string; versus: (c: CategoryWords) => string; shop: (name: string) => string; bill: string; plans: string };
+/** Questions made of what is true today. The phone has to be able to answer every one by itself: `day.test.ts` asks them all. */
+export const askCopy = inEvery<Asks>('askCopy', {
+  'en-IN': { where: (c) => `Where did my ${c.inline} money go this month?`, less: (c) => `How can I spend less ${c.on}?`, versus: (c) => `How does ${c.inline} compare with last month?`, shop: (name) => `How much did I spend on ${name} this month?`, bill: 'When is my card bill due?', plans: 'Which subscriptions am I paying for?' },
+  'hi-IN': { where: (c) => `इस महीने ${c.on} पैसा कहाँ गया?`, less: (c) => `${c.on} खर्च कैसे कम करूँ?`, versus: (c) => `पिछले महीने के मुकाबले ${c.on} कितना खर्च हुआ?`, shop: (name) => `इस महीने ${name} पर कितना खर्च हुआ?`, bill: 'मेरा कार्ड का बिल कब भरना है?', plans: 'कौन-कौन से सब्सक्रिप्शन चल रहे हैं?' },
+  'mr-IN': { where: (c) => `या महिन्यात ${c.on} पैसे कुठे गेले?`, less: (c) => `${c.on} खर्च कसा कमी करू?`, versus: (c) => `मागच्या महिन्याच्या तुलनेत ${c.on} किती खर्च झाला?`, shop: (name) => `या महिन्यात ${mr(name, 'वर')} किती खर्च झाला?`, bill: 'माझं कार्डचं बिल कधी भरायचं आहे?', plans: 'कोणकोणती सबस्क्रिप्शन्स सुरू आहेत?' },
 });
 
 export const foundKinds = inEvery<Record<Subject, string>>('foundKinds', {

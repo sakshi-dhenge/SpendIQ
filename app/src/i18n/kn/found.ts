@@ -1,7 +1,12 @@
-import { type foundCopy as Copy, type foundKinds as Kinds, type foundLines as Lines, type foundTimes as Times } from '../found.ts';
+import { type askCopy as Asks, type foundCopy as Copy, type foundKinds as Kinds, type foundLines as Lines, type foundTimes as Times } from '../found.ts';
 import { alli, ge, inda } from './ends.ts';
 
 export const foundCopy: (typeof Copy)['en-IN'] = { noticed: 'ಚಾಣಕ್ಯ ಗಮನಿಸಿದ್ದು', options: 'ಆಪ್ಷನ್‌ಗಳು', dismiss: 'ಉಪಯೋಗ ಇಲ್ಲ', quiet: 'ಇನ್ನು ಇದರ ಬಗ್ಗೆ ಹೇಳಲ್ಲ', payments: 'ಈ ಪೇಮೆಂಟ್‌ಗಳು' };
+
+export const askCopy: (typeof Asks)['en-IN'] = {
+  where: (c) => `ಈ ತಿಂಗಳು ${c.on} ದುಡ್ಡು ಎಲ್ಲಿ ಖರ್ಚಾಯ್ತು?`, less: (c) => `${c.on} ಖರ್ಚು ಹೇಗೆ ಕಡಿಮೆ ಮಾಡೋದು?`, versus: (c) => `ಕಳೆದ ತಿಂಗಳಿಗೆ ಹೋಲಿಸಿದರೆ ${c.on} ಎಷ್ಟು ಖರ್ಚಾಗಿದೆ?`,
+  shop: (name) => `ಈ ತಿಂಗಳು ${name} ಮೇಲೆ ಎಷ್ಟು ಖರ್ಚಾಯ್ತು?`, bill: 'ನನ್ನ ಕಾರ್ಡ್ ಬಿಲ್ ಯಾವಾಗ ಕಟ್ಟಬೇಕು?', plans: 'ಯಾವ ಯಾವ ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್‌ಗೆ ಕಟ್ತಿದ್ದೀನಿ?',
+};
 
 /** Ready to stand before "ಖರ್ಚು": "ಕ್ಯಾಬ್ ಮೇಲೆ". */
 export const foundKinds: (typeof Kinds)['en-IN'] = { food_app: 'ಫುಡ್ ಡೆಲಿವರಿ ಮೇಲೆ', eating_out: 'ಹೊರಗೆ ಊಟದ ಮೇಲೆ', quick: 'ದಿನಸಿ ಡೆಲಿವರಿ ಮೇಲೆ', grocery: 'ದಿನಸಿ ಅಂಗಡಿಗಳಲ್ಲಿ', cab: 'ಕ್ಯಾಬ್ ಮೇಲೆ', travel: 'ಟ್ರಾವೆಲ್ ಮೇಲೆ', fuel: 'ಪೆಟ್ರೋಲ್ ಮೇಲೆ', online: 'ಆನ್‌ಲೈನ್ ಶಾಪಿಂಗ್ ಮೇಲೆ', store: 'ಅಂಗಡಿಗಳಲ್ಲಿ', fun: 'ಸಿನಿಮಾ, ಮೋಜಿನ ಮೇಲೆ' };

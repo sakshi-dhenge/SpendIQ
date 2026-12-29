@@ -1,4 +1,5 @@
 import type { How } from '../../core/skips.ts';
+import type { Fact } from './facts.ts';
 import type { Thing } from './things.ts';
 
 /** Something passed on. `item` is what the ledger calls it, and `thing` is set when it is one we have a word and a picture for. `budget` is a budget's id. */
@@ -21,7 +22,9 @@ export type GoalPage = { is: 'goal'; goal: string; thing?: Thing; saved: number;
 export type Persona = 'slayer' | 'midnight' | 'after8' | 'minimalist' | 'sayer' | 'tracker';
 /** `count` is of cancelled plans, late orders, budgets, skips or payments, by who it is. With `of`, that many orders in all. */
 export type BadgePage = { is: 'badge'; who: Persona; count: number; of?: number };
-export type Page = HeadlinePage | DangerPage | LoyalPage | LeakPage | VetoPage | GoalPage | BadgePage;
+export type FeaturePage = { is: 'feature'; fact: Fact };
+export type Inside = (DangerPage | LoyalPage | LeakPage | VetoPage | GoalPage | FeaturePage);
+export type Page = HeadlinePage | Inside | BadgePage;
 
 export type PageKind = Page['is'];
 export type PageOf<K extends PageKind> = Extract<Page, { is: K }>;
@@ -37,4 +40,6 @@ export type Recap = {
   /** The month is still going on. */
   soFar: boolean;
   pages: Page[];
+  /** Additional candidates, before the editor picks the inside pages. */
+  extras?: Fact[];
 };

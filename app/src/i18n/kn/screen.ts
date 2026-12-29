@@ -71,7 +71,7 @@ export const lookCopy: Look = {
   topOf: (n, latest, on, when) => `${when} ${on ? `${on} ` : ''}${n === 1 ? '' : `${n} `}${latest ? 'ಕೊನೆಯ' : 'ದೊಡ್ಡ'} ${n === 1 ? 'ಪೇಮೆಂಟ್‌ನಲ್ಲಿ' : 'ಪೇಮೆಂಟ್‌ಗಳಲ್ಲಿ'}`,
   usualMonth: (on) => `ಸಾಮಾನ್ಯ ತಿಂಗಳಲ್ಲಿ ${on ? `${on} ` : ''}ಖರ್ಚು`,
   monthNote: (month, n, now, so) => `ಜಾಸ್ತಿ ${alli(month)}, ${rupees(n)}. ${alli(now)} ಇಲ್ಲಿಯವರೆಗೆ ${rupees(so)}.`,
-  heading: (on, till) => `${ge(till)} ${on ? `${on} ` : ''}ಆಗಬಹುದಾದ ಖರ್ಚು`,
+  heading: (on, till) => `${till} ತನಕ ${on ? `${on} ` : ''}ಆಗಬಹುದಾದ ಖರ್ಚು`,
   range: (low, high, months) => (low === high ? `${months === 1 ? 'ಕಳೆದ ತಿಂಗಳ' : `ಕಳೆದ ${months} ತಿಂಗಳ`} ಇದೇ ದಿನಗಳ ಪ್ರಕಾರ.` : `${inda(rupees(low))} ${rupees(high)} ನಡುವೆ, ಕಳೆದ ${months} ತಿಂಗಳ ಇದೇ ದಿನಗಳ ಪ್ರಕಾರ.`),
   stillDue: (n) => `ಇನ್ನೂ ${rupees(n)} ರೆಗ್ಯುಲರ್ ಪೇಮೆಂಟ್‌ಗಳು ಬರಬೇಕು, ಅವು ಇದರಲ್ಲಿ ಇಲ್ಲ.`,
   early: 'ಒಂದು ಪೂರ್ತಿ ತಿಂಗಳು ಕಳೆದರೆ, ಈ ತಿಂಗಳು ಎಷ್ಟಕ್ಕೆ ಮುಗಿಯುತ್ತೆ ಅಂತ ಹೇಳಬಲ್ಲೆ.',

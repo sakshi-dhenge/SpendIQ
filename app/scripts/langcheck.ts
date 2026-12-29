@@ -39,6 +39,7 @@ function walk(at: string, en: unknown, it: unknown) {
   if (Array.isArray(en)) { if (en.length !== (it as unknown[]).length) say(at, `has ${(it as unknown[]).length} and not ${en.length}`); en.forEach((x, i) => (it as unknown[])[i] !== undefined && walk(`${at}[${i}]`, x, (it as unknown[])[i])); return; }
   if (en && typeof en === 'object') for (const [k, v] of Object.entries(en)) walk(`${at}.${k}`, v, (it as Record<string, unknown>)[k]);
 }
+const all = await import(join(I18N, code, 'index.ts')).catch(() => ({}));
 let done = 0, waiting: string[] = [];
 for (const f of english) {
   const name = relative(I18N, f);
@@ -47,6 +48,7 @@ for (const f of english) {
   const mine = join(I18N, code, name);
   if (!existsSync(mine)) { waiting.push(name); continue; }
   const words = await import(mine);
+  for (const [k] of tables) if (words[k] && !(k in all)) say(name, `${k} isn't in ${code}/index.ts, so the app doesn't show it`);
   for (const [k, v] of tables) walk(`${name} ${k}`, (v as Record<string, unknown>)['en-IN'], words[k]);
   done++;
 }

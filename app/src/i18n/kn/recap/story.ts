@@ -18,7 +18,7 @@ const badge = ({ who, count: n, of }: BadgeOf[0], { month, soFar }: BadgeOf[1]) 
     case 'midnight': return { title: 'ಮಿಡ್‌ನೈಟ್ ಫುಡೀ', line: `${of} ಫುಡ್ ಆರ್ಡರ್‌ಗಳಲ್ಲಿ ${n}\nರಾತ್ರಿ 11ರ ನಂತರವೇ.` };
     case 'after8': return { title: '8ರ ನಂತರದ ಫುಡೀ', line: `${of} ಫುಡ್ ಆರ್ಡರ್‌ಗಳಲ್ಲಿ ${n}\nರಾತ್ರಿ 8ರ ನಂತರವೇ.` };
     case 'minimalist': return { title: 'ಕಡಿಮೆಯಲ್ಲೇ ತೃಪ್ತಿ', line: `${n === 1 ? 'ನಿಮ್ಮ ಬಜೆಟ್' : `${n} ಬಜೆಟ್‌ಗಳೂ`} ಲಿಮಿಟ್ ಒಳಗೇ, ${soFar ? 'ಕಳೆದ ತಿಂಗಳ ಇದೇ ದಿನಕ್ಕಿಂತ' : 'ಅದರ ಹಿಂದಿನ ತಿಂಗಳಿಗಿಂತ'} ಕಡಿಮೆ ಖರ್ಚು.` };
-    case 'sayer': return { title: 'ಬೇಡ ಅನ್ನೋ ಧೈರ್ಯ', line: `${alli(month)} ${n} ಸಲ ಬೇಡ ಅಂದ್ರಿ.` };
+    case 'sayer': return { title: 'ಬೇಡ ಅನ್ನೋ ಕಲೆ', line: `${alli(month)} ${n} ಸಲ ಬೇಡ ಅಂದ್ರಿ.` };
     case 'tracker': return { title: 'ಪಕ್ಕಾ ಲೆಕ್ಕ', line: `${alli(month)} ${pays(n)}, ಎಲ್ಲ ಒಂದೇ ಕಡೆ.` };
   }
 };
@@ -34,7 +34,7 @@ export const recapStoryCopy: Story = {
     const line = `ಒಟ್ಟು ${rupees(p.spent)},\nಪ್ರತಿ ಸಲ ಸುಮಾರು ${rupees(p.each)}.`;
     return { name: 'ಹೆಚ್ಚು ಸಲ ಇಲ್ಲೇ', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}.`, line } : { title: `ಒಂದೇ ಅಂಗಡಿ, ${times}.`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'ಗೊತ್ತಾಗದೇ ಹೋಗೋದು', title: `ಸಣ್ಣ ಪೇಮೆಂಟ್‌ಗಳಲ್ಲಿ ${rupees(p.spent)}.`, line: `${rupees(p.under)} ಒಳಗಿನ ${pays(p.count)}.\nಟ್ರಾವೆಲ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.` }),
+  leak: (p) => ({ name: 'ಗಮನಕ್ಕೆ ಬಾರದ ಖರ್ಚು', title: `ಸಣ್ಣ ಪೇಮೆಂಟ್‌ಗಳಲ್ಲಿ ${rupees(p.spent)}.`, line: `${rupees(p.under)} ಒಳಗಿನ ${pays(p.count)}.\nಟ್ರಾವೆಲ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.` }),
   veto(p) {
     const most = biggest(p);
     const item = most && itemWords(T, most.item);

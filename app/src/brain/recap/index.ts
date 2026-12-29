@@ -5,7 +5,8 @@ import { danger } from './danger.ts';
 import { goal } from './goal.ts';
 import { headline } from './headline.ts';
 import { leak } from './leak.ts';
-import { recorded, whenOf } from './look.ts';
+import { moreFacts } from './facts.ts';
+import { recorded, spentIn, whenOf } from './look.ts';
 import { loyal } from './loyal.ts';
 import type { Recap } from './types.ts';
 import { veto } from './veto.ts';
@@ -24,9 +25,10 @@ export function recapOf(ledger: Ledger, now: Date, back: number): Recap | undefi
   const when = whenOf(now, back);
   const no = veto(l, when);
   const facts = [danger(l, when), loyal(l, when), leak(l, when), no, goal(l, when)].filter((f) => f !== undefined);
-  if (facts.length < LEAST) return undefined;
+  const extras = moreFacts(spentIn(l, when), when.at.getDate());
+  if (facts.length + extras.length < LEAST) return undefined;
   const first = headline(l, when);
-  return { id: `month:${dayKey(when.at).slice(0, 7)}`, kind: 'month', back, at: when.at, soFar: !back, pages: [first, ...facts, badge(l, when, first, no)] };
+  return { id: `month:${dayKey(when.at).slice(0, 7)}`, kind: 'month', back, at: when.at, soFar: !back, extras, pages: [first, ...facts, badge(l, when, first, no)] };
 }
 
 /** Whether to offer it: any month that is over, and this one in its last days. */

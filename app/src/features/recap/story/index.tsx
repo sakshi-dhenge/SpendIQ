@@ -5,6 +5,8 @@ import { Text, View } from 'react-native';
 import type { Page, Recap } from '../../../brain/recap/index.ts';
 import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
+import { display, spokenRows } from '../../../i18n/recap/features.ts';
+import { Evidence } from '../Evidence.tsx';
 import { biggest, storyWords } from '../../../i18n/recap/story.ts';
 import { T, Tap } from '../../../ui/kit.tsx';
 import { radius, RING, tall } from '../../../ui/tokens.ts';
@@ -25,17 +27,18 @@ function Pill({ label, onPress, quiet, wide }: PillProps) {
   );
 }
 
-const LARGEST: Partial<Record<Page['is'], number>> = { headline: 88, badge: 64 };
+const LARGEST: Partial<Record<Page['is'], number>> = { feature: 76, headline: 88, badge: 64 };
 type Told = Omit<PageProps, 'acts'> & { shows?: Omit<With, 'star'>; star?: boolean; foot?: ReactNode };
 function Tale({ shows, star, foot, ...x }: Told) {
   const words = storyWords(x.page, x.recap, x.lang);
+  const data = x.page.is === 'feature' ? display(x.page, x.recap.at, x.lang) : undefined;
   const scene = sceneOf(x.page, x.recap);
   const { ink } = GROUND[scene];
   // Tall phones have sky to spare above the words.
   const air = Math.max(4, Math.min(28, (x.height - 740) * 0.27));
   const { sky, drop } = placed(scene, x.width, x.height);
   const name = readingHeight(words.name, NAME) + NEAR;
-  const below = (words.counted ? GAP + readingHeight(words.counted, COUNTED) : 0) + GAP + readingHeight(words.line);
+  const below = (data?.running ? 80 : (data?.rows?.length ?? 0) * 32) + (words.counted ? GAP + readingHeight(words.counted, COUNTED) : 0) + GAP + readingHeight(words.line);
   const title = headline(words.title, { width: x.width - 2 * SIDE, height: sky + drop - x.top - air - name - below, largest: LARGEST[x.page.is] ?? 52 });
   const [end, setEnd] = useState(x.top + air + name + title.lines.split('\n').length * title.style.lineHeight! + below);
   return (
@@ -43,6 +46,7 @@ function Tale({ shows, star, foot, ...x }: Told) {
       <View onLayout={(e) => setEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)} style={{ position: 'absolute', left: SIDE, right: SIDE, top: x.top + air }}>
         <T w="s" color={GOLD} style={NAME}>{words.name}</T>
         <Text maxFontSizeMultiplier={1.2} accessibilityRole="header" accessibilityLabel={words.title} style={[title.style, { color: ink, marginTop: NEAR + title.style.marginTop }]}>{title.lines}</Text>
+        {data ? <Evidence data={data} ink={ink} height={72} label={(s, amount) => <T w={amount ? 's' : 'm'} color={ink} style={READING}>{s}</T>} /> : null}
         {words.counted ? <T w="s" color={ink} style={[COUNTED, { marginTop: GAP }]}>{words.counted}</T> : null}
         <T size="big" w="m" color={ink} style={[READING, { maxWidth: MEASURE, marginTop: words.counted ? NEAR : GAP }]}>{words.line}</T>
       </View>
@@ -71,7 +75,7 @@ function Badge({ acts: { plan, ways }, ...x }: PageProps<'badge'>) {
 const say = (page: Page, recap: Recap, lang: Lang) => {
   const { name, title, counted, line } = storyWords(page, recap, lang);
   const stop = stopOf(lang);
-  return [name, title, counted, line].filter((x) => x !== undefined).map((x) => (/[.।]$/.test(x) ? x : x + stop)).join(' ').replaceAll('\n', ' ');
+  return [name, title, ...(page.is === 'feature' ? spokenRows(display(page, recap.at, lang)) : []), counted, line].filter((x) => x !== undefined).map((x) => (/[.।]$/.test(x) ? x : x + stop)).join(' ').replaceAll('\n', ' ');
 };
 
 /** The month as scenes: one picture and one short line on a page. */
@@ -82,6 +86,6 @@ export const story: Look = {
   colours: GROUND.city,
   coloursOf: (page, recap) => GROUND[sceneOf(page, recap)],
   useReady() { const [loaded, error] = useFonts({ [HEADLINE]: AnekDevanagari_700Bold }); return loaded || !!error; },
-  pages: { headline: Headline, danger: Tells, loyal: Loyal, leak: Tells, veto: Veto, goal: Goal, badge: Badge },
-  say: { headline: say, danger: say, loyal: say, leak: say, veto: say, goal: say, badge: say },
+  pages: { feature: Tells, headline: Headline, danger: Tells, loyal: Loyal, leak: Tells, veto: Veto, goal: Goal, badge: Badge },
+  say: { feature: say, headline: say, danger: say, loyal: say, leak: say, veto: say, goal: say, badge: say },
 };

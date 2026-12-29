@@ -7,12 +7,12 @@ import { dayKey } from '../core/money.ts';
 import { coach } from '../services/coach.ts';
 import { useAI } from '../state/ai.ts';
 import { useDid, world } from '../state/did.ts';
-import { reactToFound, searchToday, useFound } from '../state/found.ts';
+import { prepareToday, reactToFound, useFound } from '../state/found.ts';
 import { useMail } from '../state/mail.ts';
 import { usePlaces } from '../state/places.ts';
 import { useStore } from '../state/store.ts';
 
-/** Give the inbox and the payment sorter time to finish before using today's one search. */
+/** What was chosen for today, once there is something. The inbox and the payment sorter finish first, because there is one call a day. */
 export function useDailyFinding(now: Date) {
   const on = useAI(s => s.on);
   const { demo, ready, spends } = useStore();
@@ -26,7 +26,7 @@ export function useDailyFinding(now: Date) {
     const schedule = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        if (useDid.persist.hasHydrated() && AppState.currentState !== 'background') void searchToday(world, coach.notice);
+        if (useDid.persist.hasHydrated() && AppState.currentState !== 'background') void prepareToday(world, coach.notice);
       }, 1500);
     };
     const stop = [useDid, useFound, useAI, useStore].map(s => s.persist.onFinishHydration(schedule));

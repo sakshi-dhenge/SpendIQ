@@ -3,6 +3,7 @@ import { monthName, rupees, weekdayName } from '../../../core/format.ts';
 import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
 import { itemWords } from '../../../i18n/items.ts';
+import { display } from '../../../i18n/recap/features.ts';
 import { magazineCopy } from '../../../i18n/recap/magazine.ts';
 import { skipAmount, withTail } from '../../../i18n/skips.ts';
 import { beachIn } from './match.ts';
@@ -51,6 +52,10 @@ function badgeOf(p: BadgePage, r: Recap, lang: Lang): Told {
 export function tell(p: Page, r: Recap, lang: Lang): Told {
   const say = magazineCopy[lang];
   switch (p.is) {
+    case 'feature': {
+      const d = display(p, r.at, lang);
+      return { head: [...twoLines(d.title), d.hero], lines: [d.line] };
+    }
     case 'headline': {
       const months = { now: monthName(r.at, lang), before: monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), lang), ...(r.soFar && { till: p.till }) };
       return { picture: 'bag', head: [months.now], print: [rupees(p.total), say.payments(p.count)], lines: [say.versus(p.before, months)] };

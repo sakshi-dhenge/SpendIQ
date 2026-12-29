@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { noticeFor } from '../../ai/outbound.ts';
 import { draw } from '../../core/screen.ts';
 import { seedProfile } from '../../core/seed.ts';
 import type { Spend } from '../../core/types.ts';
@@ -10,11 +9,11 @@ import { planNudges } from '../../nudges/plan.ts';
 import { insightsOf } from '../insights/index.ts';
 import { knownOf } from '../know.ts';
 import type { Ledger } from '../now.ts';
-import { readClaims, verified } from './prove.ts';
-import type { Claim, Feedback } from './types.ts';
+import { leadOf } from './day.ts';
+import { patternsOf, verified } from './prove.ts';
+import type { Choice, Claim } from './types.ts';
 
 const now = new Date('2026-12-20T13:00:00');
-const empty: Feedback = { ignored: [], useful: [], resting: [] };
 const claim = (shape: Claim['shape']): Claim => ({ shape, subject: 'Uber', other: shape === 'shift' ? 'Ola' : '', when: shape === 'cluster' ? 'evening' : 'all' });
 const paid = (merchant: string, amounts: number[][]) => amounts.flatMap((values, i) => values.map((amount, j): Spend => {
   const at = `2026-${12 - i}-${String(j + 1).padStart(2, '0')}T18:30:00`;
@@ -87,32 +86,37 @@ test('no comparison with missing history, foreign gaps, overlap, a one-off or an
   assert.deepEqual(verified(ledger([...up, ...down.map(s => ({ ...s, merchant: 'Zepto' }))]), now, [], [{ ...c, other: 'Zepto' }]), []);
 });
 
-test('same dates, net shares, no plans, private names, arbitrary text, account digits or invented amounts', () => {
-  const privateRows = ['Apollo Pharmacy', 'Private Person', 'Unknown@bank'].flatMap(name => paid(name, [payments(9876), payments(9876), payments(9876)]));
-  const l = ledger([...privateRows, ...up.map(s => ({ ...s, account: 'Private 654321', shared: { people: 2, paid: s.amount * 2 } })),
-    { ...up[0], id: 'plan', source: 'plan', amount: 9876 }, { ...up[1], id: 'end', at: '2026-12-31T08:00:00', amount: 9876 }]);
-  const data = noticeFor(l, new Date('2026-12-31T20:00:00'), [], empty, [])!;
-  assert.equal(data.through, 30);
-  assert.deepEqual(data.tables.find(t => t[0] === 'Uber' && t[2] === 'all')?.[3], [5, 2000, 400]);
-  assert.doesNotMatch(JSON.stringify(data), /Private|Apollo|Unknown|654321|9876|@/);
-  const c = claim('creep');
-  assert.deepEqual(readClaims({ claims: [c, { ...c, total: 1000 }, { ...c, subject: 'Ola' }] }, data), [c]);
-  assert.deepEqual(readClaims({ claims: [c] }, { ...data, resting: ['creep'] }), []);
+test('every pattern is found without being proposed, the strongest first, one for each kind, over the dates all three months have', () => {
+  assert.deepEqual(patternsOf(ledger([...up, ...down]), now, []).map((x) => [x.claim.shape, x.claim.subject]), [['shift', 'Uber']]);
+  const orders = paid('Swiggy', [payments(300), payments(700), payments(720)]).map((s) => ({ ...s, categoryId: 'food' }));
+  const both = patternsOf(ledger([...up, ...orders]), now, []).map((x) => x.claim);
+  assert.equal(new Set(both.map((c) => c.subject)).size, 2);
+  for (const c of both) assert.equal(verified(ledger([...up, ...orders]), now, [], [c]).length, 1, c.shape);
+  assert.deepEqual(patternsOf(ledger([...up, ...orders]), now, [], both.map((c) => c.subject)).filter((x) => both.some((c) => c.subject === x.claim.subject)), []);
+  const l = ledger([...up.map((s) => ({ ...s, shared: { people: 2, paid: s.amount * 2 } })), { ...up[0], id: 'plan', source: 'plan', amount: 9876 }, { ...up[1], id: 'end', at: '2026-12-31T08:00:00', amount: 9876 }]);
+  const [last] = verified(l, new Date('2026-12-31T20:00:00'), [], [claim('creep')]);
+  assert.deepEqual([last.insight.facts.through, last.insight.facts.count, last.insight.facts.total], [30, 5, 2000]);
 });
 
 test('Home, late taps and notifications use the current proof, with the two-per-week and spacing limits', () => {
-  const found = { day: '2026-12-20', claim: claim('creep') };
+  const found: Choice = { day: '2026-12-20', id: 'found:2026-12-20', claim: claim('creep'), tell: true };
   const l = { ...ledger(up), found };
+  const first = (x: Ledger, t = now) => knownOf(x, t, leadOf(x, t))[0];
   const current = insightsOf(l, now).find(x => x.kind === 'found')!;
-  assert.equal(knownOf(l, now)[0].note, insightWords(current, 'en-IN').note);
+  assert.equal(first(l).note, insightWords(current, 'en-IN').note);
   const sent = (day: number) => ({ id: 'x', about: 'budget-travel', at: `2026-12-${day}T10:00:00` });
   const planned = (ledger: Ledger, days: number[]) => planNudges(ledger, now, days.map(sent)).filter(n => n.about.startsWith('costs-found:'));
   const [nudge] = planned(l, []);
-  assert.equal(nudge.body, knownOf(l, now)[0].note);
+  assert.equal(nudge.body, first(l).note);
   assert.equal(nudge.when.getHours(), 18);
   assert.deepEqual(planned(l, [19]), []);
   assert.deepEqual(planned(l, [15, 17]), []);
   assert.deepEqual(planned({ ...l, found: { ...found, seen: true } }, []), []);
-  assert.ok(!insightsOf({ ...l, spends: l.spends.slice(4) }, now).some(x => x.kind === 'found'));
+  assert.deepEqual(planned({ ...l, found: { ...found, tell: false } }, []), [], 'most days are not worth one');
+  // Payments that changed since, or another day, leave nothing of it.
+  const fewer = { ...l, spends: l.spends.slice(4) };
+  assert.equal(leadOf(fewer, now), undefined);
+  assert.ok(!insightsOf(fewer, now).some(x => x.kind === 'found'));
   assert.ok(!insightsOf(l, new Date('2026-12-21T13:00:00')).some(x => x.kind === 'found'));
+  assert.ok(!first(l, new Date('2026-12-21T13:00:00'))?.daily);
 });

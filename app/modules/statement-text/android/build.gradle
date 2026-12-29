@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.spendiq.statement'
+version = '1.0.0'
+
+android {
+  namespace 'com.spendiq.statement'
+  defaultConfig { consumerProguardFiles 'consumer-rules.pro' }
+}
+
+dependencies {
+  implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+}

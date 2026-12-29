@@ -3,6 +3,7 @@ import { isLater, type Lang } from '../core/langs.ts';
 import { agentCopy } from './agent.ts';
 import { cantCopy } from './cant.ts';
 import { coachCopy } from './coach.ts';
+import { askCopy } from './found.ts';
 import { homeCopy } from './home.ts';
 import { PEOPLE, peopleCopy } from './people.ts';
 import { shoppingCopy } from './shopping.ts';
@@ -12,6 +13,7 @@ import { budgetWords } from './words.ts';
 const NAME = '\u0000';
 /** Every question the app itself offers to tap, in the same order for each language. */
 function offered(lang: Lang): string[] {
+  const today = askCopy[lang];
   const { ideas } = coachCopy[lang];
   const { tryThese, afterWord, emi, opening } = agentCopy[lang];
   return [
@@ -19,6 +21,7 @@ function offered(lang: Lang): string[] {
     ...Array.from({ length: 12 }, (_, m) => ideas.carry(monthName(new Date(2026, m, 1), lang))),
     ...tryThese, ...afterWord, emi.like, opening.keep, opening.enough, opening.less, opening.stop(NAME), ...Object.values(budgetWords[lang]).map((c) => opening.why(c)),
     ...PEOPLE.flatMap(({ id }) => peopleCopy[lang][id].asks), cantCopy[lang].bought, homeCopy[lang].hintSay, shoppingCopy[lang].idea,
+    today.bill, today.plans, today.shop(NAME), ...Object.values(budgetWords[lang]).flatMap((c) => [today.where(c), today.less(c), today.versus(c)]),
   ];
 }
 

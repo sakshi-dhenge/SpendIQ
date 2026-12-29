@@ -278,7 +278,7 @@ export function weigh(
   };
 }
 
-export type Payment = Spend & { deliveredAt?: number; limitAfter?: number; matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
+export type Payment = Spend & { textAt?: string; deliveredAt?: number; limitAfter?: number; matchedIds?: string[]; mailName?: true; possibleDuplicateOf?: string; reservation?: Spend };
 
 const sourceId = (s: Spend) => `${s.source}:${s.id}`;
 const name = (s: Spend) => s.merchant.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
@@ -309,6 +309,7 @@ const sameMessage = (a: Spend, b: Spend) => a.source === 'sms' && b.source === '
 /** A payment first told by an email from the bank. Its words stay on this phone. */
 const mailId = (s: Pick<Spend, 'id'>) => s.id.startsWith('mail-');
 export const fromMail = (s: Pick<Payment, 'id' | 'mailName'>) => mailId(s) || !!s.mailName;
+const stated = (s: Payment) => s.source === 'statement' || !!s.matchedIds?.some((id) => id.startsWith('statement:'));
 const mailed = (s: Payment) => mailId(s) || !!s.matchedIds?.some((id) => id.startsWith('sms:mail-'));
 const texted = (s: Payment) => (s.source === 'sms' && !mailId(s)) || !!s.matchedIds?.some((id) => id.startsWith('sms:') && !id.startsWith('sms:mail-'));
 /** Nothing but an email told of it, so it goes when they stop reading email. */
@@ -333,7 +334,11 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
   const hasBank = mailed(keep) || texted(keep);
   const useTime = incomingBank && (keep.collection || !hasBank ||
     (!other.deliveredAt && (keep.deliveredAt || Date.parse(other.at) < Date.parse(keep.at))));
-  const at = useTime ? other.at : keep.at;
+  // Until a statement arrives, the existing message reader still shows the earlier alert.
+  const alertTime = useTime ? other.at : keep.at;
+  const textTime = keep.textAt ?? (texted(keep) && !keep.deliveredAt ? keep.at :
+    incomingBank && !mailId(other) && !other.deliveredAt ? other.at : undefined);
+  const at = (stated(keep) || stated(other)) && textTime ? textTime : alertTime;
   // Keep what they said or chose. For bank rows prefer a known shop, then a name, then the text over mail.
   const quality = (s: Spend) => name(s) === 'unknownpayee' ? 0 : knownPayee(s.merchant) ? 2 : 1;
   const better = incomingBank && open && !operates(other.merchant, keep.merchant) &&
@@ -343,8 +348,10 @@ export function combinePayments(keep: Payment, other: Payment): Payment {
   // The name that wasn't chosen is how to find it in the bank's own list.
   const shown = better ? other.merchant : keep.merchant;
   const called = better ? other.written ?? keep.written ?? keep.merchant : keep.written ?? other.written ?? (other.source === 'sms' ? other.merchant : undefined);
-  const written = writtenAs(called, shown, !!called && (called === keep.written || called === other.written));
-  return { ...filled(keep, other), ...((written ?? keep.written ?? other.written) && { written }), at, ...(useTime && (keep.deliveredAt || other.deliveredAt) && { deliveredAt: other.deliveredAt }),
+  const bankName = other.source === 'statement' ? other.written ?? writtenAs(other.merchant, shown) : stated(keep) ? keep.written : undefined;
+  const written = bankName ?? writtenAs(called, shown, !!called && (called === keep.written || called === other.written));
+  return { ...filled(keep, other), ...(textTime && textTime !== alertTime && !keep.textAt && (mailed(keep) || mailed(other)) && { textAt: textTime }),
+    ...((written ?? keep.written ?? other.written) && { written }), at, ...(useTime && (keep.deliveredAt || other.deliveredAt) && { deliveredAt: other.deliveredAt }),
     ...(bank && other.collection && name(keep) === 'unknownpayee' && { merchant: other.merchant }),
     ...(incomingBank && keep.collection && { collection: undefined }), ref: sameMessage(keep, other) ? other.ref : keep.ref ?? other.ref, matchedIds: [...ids], ...(account && { account }),
     ...(better && { merchant: other.merchant, categoryId: other.categoryId, needsReview: other.needsReview, place: other.place, mailName: mailId(other) && other.merchant !== keep.merchant ? true : undefined }),
@@ -367,11 +374,29 @@ function initialsOf(merchant: string) {
   if (letters.length >= 4) return knownPayee(letters)?.name ?? knownPayee(letters + 'L')?.name;
 }
 
+// One statement line per payment. A second occurrence is another purchase, even if the shop and amount are identical.
+function statementMatch(a: Payment, b: Payment) {
+  const line = b.source === 'statement' ? b : a;
+  const alert = line === b ? a : b;
+  if (stated(alert) || alert.source === 'upi_lite') return;
+  if (alert.source === 'sms' && (mailId(alert) ? mailed(line) : texted(line))) return;
+  if (line.account && alert.account && !maybeSame(line.account, alert.account)) return;
+  const days = (Date.parse(line.at.slice(0, 10)) - Date.parse(alert.at.slice(0, 10))) / 86_400_000;
+  const card = line.card || alert.card || (line.account && isCard(line.account));
+  if (days !== 0 && !(days >= 1 && days <= 3 && card && line.account && alert.account)) return;
+  const x = brand(line), y = brand(alert);
+  if (!x || !y || x === 'unknownpayee' || y === 'unknownpayee') return 'possible';
+  if (x === y || operates(line.merchant, alert.merchant) || operates(alert.merchant, line.merchant) ||
+      (within(line, alert) && !(knownPayee(line.merchant) && knownPayee(alert.merchant)))) return 'statement';
+  return 'possible';
+}
+
 /** Never attach a second bank payment just because an earlier match kept the name the person used. */
 function match(a: Payment, b: Payment) {
   if (sameMessage(a, b)) return 'same';
   if (a.ref && b.ref) return;
   if (a.source === 'plan' || b.source === 'plan') return;
+  if (b.source === 'statement' || (a.source === 'statement' && !texted(a) && !mailed(a))) return statementMatch(a, b);
   const minutes = Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 60_000;
   // Every rule below requires the two rows to be on the same day or within 24 hours.
   if (minutes > 24 * 60) return;
@@ -456,26 +481,37 @@ export function mergeSpends(ledger: Payment[], incoming: Spend[]) {
     else amounts.set(amount, [i]);
   };
   rows.forEach(index);
-  for (const s of withIds(incoming)) {
+  const incomingRows = withIds(incoming);
+  // A later exact reference in this file has first claim on its alert.
+  const reserved = new Set<number>();
+  for (const s of incomingRows) {
+    if (s.source !== 'statement') continue;
+    const i = (s.ref ? refs.get(reference(s)) : undefined) ?? ids.get(sourceId(s));
+    if (i !== undefined) reserved.add(i);
+  }
+  for (const s of incomingRows) {
     let twin = s.ref ? refs.get(reference(s)) : undefined;
     const id = ids.get(sourceId(s));
     if (twin === undefined && id !== undefined && !(s.ref && rows[id].ref && s.ref !== rows[id].ref)) twin = id;
     let possible: number | undefined;
     if (twin === undefined) {
       const matches = [];
+      let line: number | undefined;
       let echo: number | undefined;
       let tied = false;
       const gap = (i: number) => Math.abs(Date.parse(rows[i].at) - Date.parse(s.at));
       for (const i of amounts.get(paidOf(s)) ?? []) {
         const how = match(rows[i], s);
         if (how === 'same') matches.push(i);
+        if (how === 'statement' && !reserved.has(i) && (line === undefined || gap(i) < gap(line))) line = i;
         if (how === 'echo') {
           if (echo === undefined || gap(i) < gap(echo)) { echo = i; tied = false; }
           else if (gap(i) === gap(echo)) tied = true;
         }
         if (how === 'possible') possible = i;
       }
-      if (tied) possible = echo;
+      if (line !== undefined) twin = line;
+      else if (tied) possible = echo;
       else if (echo !== undefined) twin = echo;
       else if (matches.length === 1) twin = matches[0];
       else if (matches.length > 1) possible = matches[0];

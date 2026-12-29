@@ -1,3 +1,4 @@
+import { display, spokenRows } from './features.ts';
 import type { BadgePage, Page, Recap } from '../../brain/recap/index.ts';
 import { count, monthName, rupees } from '../../core/format.ts';
 import { skipAmount } from '../skips.ts';
@@ -25,6 +26,10 @@ function badge({ who, count: n, of }: BadgePage): Told {
 export function told(p: Page, r: Recap): Told {
   const before = monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), EN);
   switch (p.is) {
+    case 'feature': {
+      const d = display(p, r.at, EN);
+      return { title: d.title, lines: [d.hero, ...spokenRows(d), d.line] };
+    }
     case 'headline': {
       const b = p.before;
       const than = `${r.soFar ? `by ${p.till} ` : ''}${before}`;

@@ -4,6 +4,8 @@ import type { Ledger } from '../now.ts';
 import type { Money } from '../../core/screen.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 
+export const dayOf = (e: Entry) => Number(e.day.slice(-2));
+
 /** What the facts share. `now` is the real moment, and `at` is the end of the month being told. */
 export type When = { now: Date; at: Date; back: number };
 export const whenOf = (now: Date, back: number): When => ({ now, at: asOf(back, now), back });

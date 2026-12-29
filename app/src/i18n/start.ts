@@ -21,7 +21,7 @@ export type StartCopy = {
   part: { rent: string; family: string; emi: string; sip: string; insurance: string };
   forGoal: (n: string, rest: string) => string; tight: (n: string) => string;
   ask: string; askNote: string; notNow: string; yes: string; example: string; exampleAt: string; keep: string; ignore: string;
-  /** On the page for adding spending, when no statement or photo can be read. */
+  /** On the page for adding spending, when photos cannot be read. */
   spent: { title: string; note: string; add: string };
   /** The same first look, played with the sample month. */
   tour: { reading: string; month: string; note: string; skip: string };
@@ -50,7 +50,7 @@ const en: StartCopy = {
   forGoal: (n, rest) => `${n} of that goes to your goal, and ${rest} is for everything else.`, tight: (n) => `Your goal needs ${n} a month, which is more than that. You can move its date any day.`,
   ask: 'Can I read your bank’s payment messages?', askNote: 'Then you don’t have to type your spends, your payday or your bills.', notNow: 'Not now', yes: 'Yes, read them', example: 'For example', exampleAt: '23 Dec, 9:02 pm',
   keep: 'I keep the amount, who it went to or came from, how it was paid, the date and the reference, and the last balance and card bill.', ignore: 'I read them on this phone, and ignore OTPs, adverts and personal messages. If I don’t know a shop, only its name goes to Sarvam to be sorted.',
-  spent: { title: 'Tell me what you’ve spent', note: 'Type one at a time, like “lunch 180” or “chai 20 yesterday”. I can’t read statements or photos yet.', add: 'Add a spend' },
+  spent: { title: 'Tell me what you’ve spent', note: 'Type one at a time, like “lunch 180” or “chai 20 yesterday”.', add: 'Add a spend' },
   tour: { reading: 'Reading the sample person’s bank messages', month: 'Sample month', note: 'From the sample messages. Tap one to change it.', skip: 'Go to the sample month' },
   reading: 'Reading your last six months', found: (n) => `${n} payments so far`,
   from: (n) => `From ${n} payments`, span: 'Last 60 days', hours: ['6 am', 'Noon', '8 pm'], those: (n) => `Those ${n} payments`, notMe: 'That’s not me', gone: 'Then I’ll leave it out.', goneNote: 'It won’t come back unless you bring it up.',
@@ -80,7 +80,7 @@ const hi: StartCopy = {
   forGoal: (n, rest) => `इसमें से ${n} लक्ष्य के लिए, और ${rest} बाकी सब के लिए।`, tight: (n) => `लक्ष्य के लिए हर महीने ${n} चाहिए, जो इससे ज़्यादा है। तारीख कभी भी आगे बढ़ा सकते हैं।`,
   ask: 'क्या मैं बैंक के पेमेंट वाले मैसेज पढ़ सकती हूँ?', askNote: 'फिर खर्च, सैलरी की तारीख या किराया, कुछ भी लिखना नहीं पड़ेगा।', notNow: 'अभी नहीं', yes: 'हाँ, पढ़िए', example: 'एक उदाहरण', exampleAt: '23 दिसंबर, रात 9:02',
   keep: 'रकम, पैसे किसे गए या किससे आए, कैसे दिए, तारीख, रेफ़रेंस नंबर, और आख़िरी बैलेंस और कार्ड का बिल रखती हूँ।', ignore: 'मैसेज इसी फ़ोन पर पढ़ती हूँ। OTP, विज्ञापन और निजी मैसेज छोड़ देती हूँ। जो दुकान समझ न आए, सिर्फ़ उसका नाम Sarvam को जाता है।',
-  spent: { title: 'जो खर्च हो चुका है, बता दीजिए', note: 'एक-एक करके लिखिए, जैसे “चाय 20” या “कल लंच के 180 दिए”। स्टेटमेंट और फ़ोटो पढ़ना अभी चालू नहीं है।', add: 'खर्च लिखें' },
+  spent: { title: 'जो खर्च हो चुका है, बता दीजिए', note: 'एक-एक करके लिखिए, जैसे “चाय 20” या “कल लंच के 180 दिए”।', add: 'खर्च लिखें' },
   tour: { reading: 'सैंपल बैंक मैसेज पढ़ रही हूँ', month: 'सैंपल महीना', note: 'सैंपल मैसेज से मिला। बदलने के लिए टैप करें।', skip: 'सैंपल महीने पर जाएँ' },
   reading: 'पिछले छह महीने पढ़ रही हूँ', found: (n) => `अब तक ${n} पेमेंट`,
   from: (n) => `${n} पेमेंट से`, span: 'पिछले 60 दिन', hours: ['सुबह 6', 'दोपहर 12', 'रात 8'], those: (n) => `वे ${n} पेमेंट`, notMe: 'ऐसा नहीं है', gone: 'ठीक है, इसे हटा दिया।', goneNote: 'जब तक आप न कहें, यह वापस नहीं आएगा।',
@@ -110,7 +110,7 @@ const mr: StartCopy = {
   forGoal: (n, rest) => `यातले ${n} ध्येयासाठी, आणि ${rest} बाकी सगळ्यासाठी.`, tight: (n) => `ध्येयासाठी महिन्याला ${n} लागतील, जे यापेक्षा जास्त आहेत. तारीख कधीही पुढे नेता येईल.`,
   ask: 'बँकेचे पेमेंटचे मेसेज वाचू का?', askNote: 'मग खर्च, पगाराची तारीख किंवा भाडं, काहीच लिहावं लागणार नाही.', notNow: 'आत्ता नको', yes: 'हो, वाचा', example: 'एक उदाहरण', exampleAt: '23 डिसेंबर, रात्री 9:02',
   keep: 'रक्कम, पैसे कोणाला गेले किंवा कोणाकडून आले, कसे दिले, तारीख, रेफरन्स नंबर, आणि शेवटचा बॅलन्स आणि कार्डचं बिल ठेवते.', ignore: 'मेसेज याच फोनवर वाचते. OTP, जाहिराती आणि खासगी मेसेज सोडून देते. एखादं दुकान कळलं नाही तर फक्त त्याचं नाव Sarvam कडे जातं.',
-  spent: { title: 'झालेला खर्च सांगा', note: 'एकेक करून लिहा, जसं “चहा 20” किंवा “काल जेवण 180”. स्टेटमेंट आणि फोटो वाचणं अजून सुरू नाही.', add: 'खर्च लिहा' },
+  spent: { title: 'झालेला खर्च सांगा', note: 'एकेक करून लिहा, जसं “चहा 20” किंवा “काल जेवण 180”.', add: 'खर्च लिहा' },
   tour: { reading: 'नमुना बँक मेसेज वाचते आहे', month: 'नमुना महिना', note: 'नमुना मेसेजमधून मिळालं. बदलायला टॅप करा.', skip: 'नमुना महिन्यावर जा' },
   reading: 'मागचे सहा महिने वाचते आहे', found: (n) => `आतापर्यंत ${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}`,
   from: (n) => `${n} ${n === 1 ? 'पेमेंटवरून' : 'पेमेंट्सवरून'}`, span: 'मागचे 60 दिवस', hours: ['सकाळी 6', 'दुपारी 12', 'रात्री 8'], those: (n) => (n === 1 ? 'ते 1 पेमेंट' : `ती ${n} पेमेंट्स`), notMe: 'असं नाही', gone: 'ठीक आहे, हे काढून टाकलं.', goneNote: 'तुम्ही सांगितल्याशिवाय परत येणार नाही.',

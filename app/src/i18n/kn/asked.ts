@@ -5,7 +5,7 @@ import { alli, days, ge, inda } from './ends.ts';
 export const askedCopy: (typeof Copy)['en-IN'] = {
   goal: {
     target: (name) => `${name} ಗೋಲ್`, saved: (name) => `${ge(name)} ಇಲ್ಲಿಯವರೆಗೆ ಸೇವ್ ಆಗಿದ್ದು`, when: (name) => `${ge(name)} ಪೂರ್ತಿ ಸೇವ್ ಆಗೋ ದಿನ`, pace: (name, date) => `ತಿಂಗಳಿಗೆ ಹಾಕಿದರೆ ${name} ${ge(date)} ಪೂರ್ತಿ ಆಗುತ್ತೆ`,
-    toGo: (n) => `ಇನ್ನೂ ${rupees(n)} ಬೇಕು.`, has: (n) => `ಇಲ್ಲಿಯವರೆಗೆ ${rupees(n)} ಸೇವ್ ಆಗಿದೆ.`, by: (n, date) => `ತಿಂಗಳಿಗೆ ${rupees(n)} ಹಾಕಿದರೆ ${ge(date)} ಪೂರ್ತಿ ಆಗುತ್ತೆ.`, days: (d, n) => `ಅಂದರೆ ಇನ್ನೂ ${days(d)}, ತಿಂಗಳಿಗೆ ${rupees(n)} ಅಂತೆ.`,
+    toGo: (n) => `ಇನ್ನೂ ${rupees(n)} ಬೇಕು.`, has: (n) => `ಇಲ್ಲಿಯವರೆಗೆ ${rupees(n)} ಸೇವ್ ಆಗಿದೆ.`, by: (n, date) => `ತಿಂಗಳಿಗೆ ${rupees(n)} ಹಾಕಿದರೆ ${ge(date)} ಪೂರ್ತಿ ಆಗುತ್ತೆ.`, days: (d, n) => `ಅಂದರೆ ಇನ್ನೂ ${days(d)}, ತಿಂಗಳಿಗೆ ${rupees(n)} ಹಾಕಿದರೆ.`,
   },
   keep: {
     from: (n, w) => `${inda(w.budgetOf)} ${rupees(n)} ತೆಗೆಯಬಹುದು.`, fromText: (left, till, stays, w) => (stays ? `ಅಲ್ಲಿ ${till} ${rupees(left)} ಇದೆ, ಹಾಗಾಗಿ ${w.for} ${rupees(stays)} ಉಳಿಯುತ್ತೆ.` : `ಅಲ್ಲಿ ${till} ಇರೋದು ಅಷ್ಟೇ.`),

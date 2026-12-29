@@ -52,6 +52,12 @@ function connected(url: string): Coach {
   const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN, () => useStore.getState(), agreed), () => useStore.getState().demo, mode);
   return afterYes({
     ...live,
+    async recap(request, signal) {
+      const demo = useStore.getState().demo;
+      if (!demo && (await mode()) !== 'live') throw new Error('Nothing real goes to a stand-in');
+      if (!useAI.getState().on || waitsForYes() || demo !== useStore.getState().demo) throw new Error('AI is off');
+      return live.recap!(request, signal);
+    },
     // A new connection takes about 0.4 seconds, and the system keeps this one open for the calls that follow. A phone that had
     // no connection when the app opened learns the mode here.
     warm: () => (mode.now ? way.warm() : void mode().catch(() => {})),

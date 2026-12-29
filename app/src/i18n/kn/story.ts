@@ -20,7 +20,7 @@ export const storyCopy: (typeof Copy)['en-IN'] = {
   stop: '.',
   kept: 'ಉಳಿಯೋದು',
   days: (till, month) => `1–${till} ${month}`,
-  ask: 'ಚಾಣಕ್ಯಗೆ ಕೇಳಿ',
+  ask: 'ಚಾಣಕ್ಯಳನ್ನು ಕೇಳಿ',
   plan: (month) => ({ label: `${month} ಪ್ಲಾನ್`, ask: `ನನಗೆ ${month} ಪ್ಲಾನ್ ಮಾಡಿ ಕೊಡು` }),
   question: (what) => `ಮುಂದಿನ ತಿಂಗಳು ಇದನ್ನು ಹೇಗೆ ಶುರು ಮಾಡೋದು: ${what}?`,
   close: 'ಮುಚ್ಚಿ',

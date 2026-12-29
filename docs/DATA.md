@@ -41,11 +41,29 @@ the rest. Everything but the last runs on the phone.
 - A read can stop anywhere. What it had read is kept, and the next one goes on from there.
 - Nothing of a message is kept but what the readers make of it. No text of an email or an SMS is saved or logged.
 
+### Statements
+
+On Android and iPhone, `modules/statement-text` opens a digital PDF in the picker cache and returns positioned words and
+page dimensions. Android uses [PdfBox-Android 2.0.27.0](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0). iPhone
+uses PDFKit. The password is used once, in memory. Scans without words stay on the phone.
+
+With AI on, `core/statement/share.ts` redraws up to 15 pages from an allow list. Each grey rectangle replaces text.
+The preview and PDF use the same positions. Only **Read it** sends the new PDF to Document AI. The upload code accepts
+only a copy made here. A response must point to a printed date, payee or tag, debit and balance, in paise. The phone
+checks the balance against the preceding row, restores payees and references locally and asks before adding an unchecked
+debit. Deposits affect the check only. With AI off, an unsupported upload or a failed request, `core/statement/read.ts`
+tries the table locally. A missing opening balance leaves the first debit for review. A layout without identifiable
+columns may need manual entry.
+
 ## 2 and 3. One payment, one row
 
 Every source ends in `mergeSpends`. It trusts evidence in this order: the same bank reference, then the same account, amount
 and time, then the shop. When it can't tell, it keeps both and Home asks once. A refund comes off the payment it was for. A card
 bill, a transfer between their own accounts and a wallet top up are never spending.
+
+For statements, a bank reference and the amount come first. Otherwise the same shop and amount on the same account can
+match a card posting up to three calendar days later. Each existing payment can take one statement row. Equal purchases
+at different shops stay separate for review. Replayed lines use their stable ids even when the statement overlaps another.
 
 What the bank says besides who, when and how much is read by `core/details.ts`: how it was paid, the service in between, the app,
 the place, and the name the bank wrote. A fact is there only when a message says it, and never a UPI ID, a number or an email.
@@ -102,10 +120,12 @@ about it. It never does a sum. It may repeat an amount, and the phone looks for 
 |---|---|---|
 | A question (`/v1/agent`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, up to four earlier turns | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits |
 | What a tool found (`/v1/agent`) | A few short lines with amounts. When single payments are needed, up to 40 at a time: day, time, place, amount. When the question needs it, the balance, the card bill and pay, with the bank's name | The same |
-| Chanakya noticed (`/v1/notice`) | With AI on and changed payments, at most once a day. Up to 48 rows of counts, totals and averages for the same dates in three months, by known brand, kind, time of day and weekday or weekend. Rule names and which patterns were useful, ignored or paused | People, health places, unknown or mail-only names, individual payment records and personal labels. The model proposes filters only. The phone checks them and writes the finding |
+| The day (`/v1/notice`) | With AI on, at most once a day. Finished sentences of the phone: up to 10 facts it proved, 2 on where the month stands, 10 questions, and up to 5 facts for each of 4 budgets that are low or over. Which kinds they opened before | Any sentence with a person, a health place, or an unknown or mail-only name. The balance, pay, and how often an app was opened. The model chooses by marks such as `f1`, and the phone shows its own sentence |
+| The month's pages (`/v1/recap`) | With AI on, once a day for a month that is opened. For each page the phone could draw: a fixed English title, its figures, and how unusual it is for them | The names of shops, people, goals and skipped things, single payments, and the charts. The model chooses the pages and their order |
 | The month's story (`/v1/story`) | With AI on, at most once a day and only when the story is opened. Nothing in the app leads to it now. Three to five finished sentences with their amounts, to be said more warmly. The phone keeps its own sentence when a number in the new one differs | Names of people, health places and unknown payees (tags instead), individual payments |
 | A search (`/v1/search`) | The words of the search, at most 120 characters | People's names, and a shop they paid or an amount of theirs that they didn't bring up |
-| A recording or a file | All of it, and with a recording the names of budgets and usual shops | |
+| A bank statement | After preview and consent, only a new PDF with table headings, dates, methods, known shops, tags, amounts and balances | Original, password, names, contact details, branch, identifiers and references |
+| A recording, receipt or UPI Lite screenshot | All of it, and with a recording the names of budgets and usual shops | |
 | A shop to sort (`/v1/places`) | Its name, if it was paid by card | Amounts, dates, anything only an email told |
 | A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person |
 
@@ -140,7 +160,7 @@ lacks, and English, Hindi or a lost number left in what it has.
 | `ui/letters.ts`, `ui/alphabets.ts` | Its three font files, and the height of its letters |
 | `ai/inLanguage.ts` | How the model is told to write it, and its respectful "you" |
 | `core/replyLang.ts` | A few everyday words, to know it when it is typed in English letters |
-| `server/src/sarvam.ts` | The voice that reads it |
+| `server/src/live.ts` | The voice that reads it |
 
 `core/langs.test.ts`, `i18n/lang.test.ts`, `i18n/screen.test.ts` and `ai/agent/languages.test.ts` then run over it like over the others.
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { leadOf } from '../../brain/found/day.ts';
 import { knownOf } from '../../brain/know.ts';
 import { dayPart, homeCards } from '../../brain/now.ts';
 import { waysOf } from '../../brain/ways.ts';
@@ -60,7 +61,7 @@ export default function Home() {
   const did = useDid();
   const found = useMemo(() => homeCards({ ...world(), ...repeats }, t), [s, repeats, jobs, did, t.getTime()]);
   const daily = useDailyFinding(t);
-  const known = useMemo(() => knownOf({ ...world(), ...repeats }, t), [s, repeats, did, daily, t.getTime()]);
+  const known = useMemo(() => { const l = { ...world(), ...repeats }; return knownOf(l, t, leadOf(l, t)); }, [s, repeats, did, daily, t.getTime()]);
   const ways = useMemo(() => waysOf({ ...world(), ...repeats }, t), [s, repeats, did, t.getTime()]);
   const [open, setOpen] = useState<string>();
   const question = useHomeQuestion(found.lead ? [found.lead] : [], t);

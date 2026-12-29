@@ -6,6 +6,7 @@ import type { Request as AgentRequest } from '../../app/src/ai/agent/types.ts';
 import { nextRound } from './agent.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
+import { day, type DayRequest } from './day.ts';
 import { notice, type NoticeRequest } from './notice.ts';
 import { parsed } from './mock.ts';
 import { readPlaces } from './places.ts';
@@ -14,6 +15,7 @@ import type { Answered, CategoryHint, Clip, DocumentKind, Lang, ModelAnswer, Pro
 import { instructions, readJob, tools } from './shopping/parse.ts';
 import type { Sarvam } from './sarvam.ts';
 import type { Settings } from './settings.ts';
+import { editRecap, type RecapRequest } from './recap.ts';
 import { story, type StoryRequest } from './story.ts';
 
 /** Prism's probabilities are calibrated, so at 0.8 about one accepted answer in five or fewer is wrong. */
@@ -115,7 +117,9 @@ export class LiveProvider implements Provider {
     this.#agentModel = agentModel;
   }
 
+  day(request: DayRequest) { return day(this.#sarvam, request); }
   notice(request: NoticeRequest) { return notice(this.#sarvam, request); }
+  recap(request: RecapRequest) { return editRecap(this.#sarvam, request); }
   story(request: StoryRequest) { return orElse(() => story(this.#sarvam, request), () => []); }
 
   async hear(clip: Clip, lang: Lang, terms?: string[]) {

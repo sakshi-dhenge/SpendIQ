@@ -45,10 +45,10 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 | `sarvam-105b-conversations`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
 | `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules. They know English, Hindi and Marathi best |
 | `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
-| `sarvam-prism` | Chooses the budget for each row of a statement, and for a purchase when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
+| `sarvam-prism` | Helps sort receipts, screenshots and purchases when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
 | Language ID | Names the language of a question typed in English letters, such as "saapadu evlo", when the phone can't tell | inside `/v1/agent` | The answer comes in the language of the app |
 | Bulbul v4 Flash, streamed | Reads the answer aloud as it is made, with one voice for each language | `/v1/speak` | The phone's own voice |
-| Document AI Extract | Reads a bank statement, a receipt or a UPI Lite screenshot into payments | `/v1/documents` | You add it by hand, or from bank messages |
+| Document AI Extract | Reads a cleaned copy of a statement, a receipt or a UPI Lite screenshot into payments | `/v1/documents` | The phone checks statement balances and can read tables offline. You can also add a payment by hand |
 
 What is true today:
 
@@ -101,7 +101,8 @@ AI is off until you turn it on, with one switch. Your payments are saved on the 
 |---|---|---|
 | **A question** | Your question. Your budgets, with what is spent and the limit. The places where you spent the most, with amounts and how often. The totals of earlier months. Your goal. A few things it knows about you, without people's names. If a question needs single payments, up to 40 at a time: the day, time, place and amount. If it needs your bank, the balance, the card bill and your pay, with the bank's name | Phone numbers, emails, UPI IDs, account and card numbers. People, health places and payees we don't recognise go only as tags like `person_1`, and the names are put back on the phone |
 | **When you speak** | The recording itself, to be written down, with any name you say in it. On the price card and in the first setup this happens with the switch off too. When it is on, the names of your budgets and usual shops go along, so they are spelt right | |
-| **A file you choose** | A statement, receipt or screenshot goes whole, because reading it is what you asked for | |
+| **A bank statement** | Your phone draws a new PDF, replacing personal details with grey bars and payees with tags. Only after you see it and tap **Read it** does Sarvam Document AI read that copy, including known shops, dates, methods, amounts and balances | Original PDF, password, names of people, contact details, account and card numbers, references |
+| **A receipt or UPI Lite screenshot** | The picture goes whole | |
 | **Bank messages and bank emails** | From a message, only the name of a shop paid by card that our rules can't place, to be sorted, with no amount or date. From an email, nothing | The text of a message or an email. Both are read on the phone only |
 | **A search of the web** | Only the words of the search, at most 120 characters. It is refused on the phone if it names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say | Anything else about you |
 | **A line read aloud** | The sentence, with amounts rounded and in words | A line that names a person. The phone's own voice reads it |

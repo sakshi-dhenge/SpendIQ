@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asksFor, ideasFor } from '../brain/now.ts';
+import { questionsOf } from '../brain/found/day.ts';
+import { ideasFor } from '../brain/now.ts';
 import { voiceOut } from '../ai/outbound.ts';
 import { answer } from '../core/ask.ts';
 import { isLater, LANGS } from '../core/langs.ts';
@@ -21,7 +22,7 @@ test('every question the app offers to tap is found again as the English one, so
     const l = { categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: { ...seedProfile, lang } };
     const en = { ...l, profile: { ...seedProfile, lang: 'en-IN' as const } };
     assert.deepEqual(ideasFor(l, now).map((q) => sameAsked(q, lang)), ideasFor(en, now), lang);
-    assert.deepEqual(asksFor(l, now).map((q) => sameAsked(q, lang)), asksFor(en, now), lang);
+    assert.deepEqual(questionsOf(l, now).map((q) => sameAsked(q.line, lang)), questionsOf(en, now).map((q) => q.line), lang);
     assert.deepEqual(agentCopy[lang].tryThese.map((q) => sameAsked(q, lang)), agentCopy['en-IN'].tryThese, lang);
     // Two questions may be one sentence here and two in English, so any of the English ones will do.
     const english = PEOPLE.flatMap(({ id }) => peopleCopy['en-IN'][id].asks);

@@ -11,7 +11,7 @@ const whole = (words: string) => (words.length < 24 ? words.replaceAll(' ', '\u0
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => month,
-  sections: { danger: 'మీ డేంజర్ జోన్', loyal: 'ఎక్కువసార్లు ఇక్కడే', leak: 'తెలియకుండా పోయేది', veto: '“వద్దు” ట్రోఫీ', goal: 'గోల్ స్పీడ్', badge: 'నెల బ్యాడ్జ్' },
+  sections: { danger: 'మీ డేంజర్ జోన్', loyal: 'ఎక్కువసార్లు ఇక్కడే', leak: 'గమనించని ఖర్చు', veto: '“వద్దు” ట్రోఫీ', goal: 'గోల్ స్పీడ్', badge: 'నెల బ్యాడ్జ్' },
   edition: (soFar) => (soFar ? 'ఇప్పటిదాకా' : 'నెల మొత్తం'),
   from: (d) => `1 నుంచి ${longDate(d, T)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, T)}, ${longDate(d, T)} ${d.getFullYear()}`,
@@ -46,7 +46,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
   began: (percent, x) => `${x.month} మొదట్లో ${percent}%`,
 
   winner: (x) => `${x.month} బహుమతి`,
-  who: { slayer: 'సబ్‌స్క్రిప్షన్ ఫినిషర్', midnight: 'మిడ్‌నైట్ ఫుడీ', after8: '8 తర్వాత ఫుడీ', minimalist: 'తక్కువతో తృప్తి', sayer: 'వద్దు అనే ధైర్యం', tracker: 'పక్కా లెక్క' },
+  who: { slayer: 'సబ్‌స్క్రిప్షన్ ఫినిషర్', midnight: 'మిడ్‌నైట్ ఫుడీ', after8: '8 తర్వాత ఫుడీ', minimalist: 'కొద్దితోనే తృప్తి', sayer: 'వద్దనడంలో దిట్ట', tracker: 'పక్కా లెక్క' },
   why: {
     slayer: ({ count }) => `${word(count)} ${count === 1 ? 'ప్లాన్' : 'ప్లాన్లు'} ఆపేశానని చెప్పారు.`,
     midnight: ({ count, of }) => `${word(of!)} ఫుడ్ ఆర్డర్లలో ${count === 1 ? 'ఒకటి' : word(count)} ${whole('రాత్రి 11 తర్వాతే.')}`,

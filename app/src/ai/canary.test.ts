@@ -18,7 +18,9 @@ const NUMBERS = ['9876543210', '98765 43210', '4111111111111111', '123456789012'
 const replies: Reply[] = [];
 const sent: { path: string; body: string }[] = [];
 const spoken: string[] = [];
-const read = async (body: unknown): Promise<string> => (body instanceof FormData ? [...body].map(([k, v]) => `${k}=${String(v)}`).join('\n') : String(body));
+const read = async (body: unknown): Promise<string> => body instanceof FormData
+  ? (await Promise.all([...body].map(async ([k, v]) => `${k}=${typeof v === 'string' ? v : v.name + '\n' + await v.text()}`))).join('\n')
+  : String(body);
 const answer = async (url: string, init: { body: unknown }) => {
   sent.push({ path: new URL(url).pathname, body: await read(init.body) });
   if (url.endsWith('/v1/agent')) return new Response(JSON.stringify(replies.shift() ?? { answer: { say: 'Fine.', show: [] } }));
@@ -68,6 +70,13 @@ test('nobody in an invented ledger can be found in anything that is sent', async
   const file = { uri: 'x', name: 'x', mime: 'x' };
   await c.hear(file, 'en-IN');
   await c.readDocument(file, 'receipt', seedCategories);
+  const { examples } = await import('../core/statement/examples.ts');
+  const { preview } = await import('../core/statement/share.ts');
+  const page = preview(examples.IDFC, [[640, 240]])!;
+  await assert.rejects(c.readDocument(file, 'statement', seedCategories), /preview/);
+  await assert.rejects(liveCoach('https://example.test', undefined, () => ledger, () => false).readDocument(page.file, 'statement', []), /off/);
+  await c.readDocument(page.file, 'statement', [{ id: 'other', name: 'Fatima' }]);
+  assert.match(sent.at(-1)!.body, /payments.pdf[\s\S]*%PDF-[\s\S]*person_1/);
   const { terms } = Object.fromEntries(sent[0].body.split('\n').map((x) => x.split('=')));
   assert.deepEqual(JSON.parse(terms), ['Food', 'Shopping', 'Groceries', 'Travel', 'Swiggy', 'Quillonix']);
   c.listen!('en-IN', { ready() {}, words() {}, closed() {} }).cancel();
@@ -133,6 +142,30 @@ test('a whole conversation with her, with every tool, says nobody’s name and n
   delete (globalThis as { canary?: { coach?: object } }).canary!.coach;
 });
 
+test('the call of the day holds sentences about shops, and none about a person, a clinic or an unknown payee', async () => {
+  const { offerFor } = await import('../state/found.ts');
+  const c = liveCoach('https://example.test', 'token', () => ledger);
+  const none = { muted: [], rests: {}, liked: [] };
+  const orders = ['2026-10', '2026-11', '2026-12'].flatMap((month, m) => Array.from({ length: 12 }, (_, i) => pay('Swiggy', { at: `${month}-${String(i * 2 + 1).padStart(2, '0')}T20:15:00`, amount: 300 + m * 200, categoryId: 'food' })));
+  const l = { ...ledger, spends: [...orders, ...spends, ...['Fatima Demowala', 'Smilecraft Dental Clinic', 'Zoravia', 'fatima.demo@okbank'].flatMap((x) => [pay(x, { amount: 9000, at: '2026-12-24T10:00:00' }), pay(x, { amount: 9000, at: '2026-12-24T10:01:00' })])],
+    categories: [...seedCategories.map((x) => (x.id === 'food' ? { ...x, limit: 3000 } : x)), { ...seedCategories[0], id: 'mine', name: 'Fatima', limit: 10 }],
+    visits: Array.from({ length: 9 }, () => ({ pkg: 'in.swiggy.android', at: +NOW - 3_600_000 })), told: [{ kind: 'balance', account: 'HDFC Bank ··1234', amount: 41237, at: '2026-12-26T08:00:00' }], wishes: [], profile: { lang: 'en-IN', monthlyPay: 412345 } } as never;
+  sent.length = 0;
+  for (const lang of ['en-IN', 'hi-IN', 'mr-IN']) await c.notice!(offerFor({ ...(l as object), profile: { lang, monthlyPay: 412345 } } as never, NOW, none)!.request, new AbortController().signal);
+  // Whatever a rule may say one day, a sentence with somebody in it is left out here.
+  const say = (line: string) => ({ id: line, line });
+  const own = ['Fatima Demowala got ₹9,000', 'चिंटू को ₹500 गए', 'Smilecraft took ₹1,003', 'Zoravia went up by ₹40', 'Paid 123456789012 twice', 'fatima.demo@okbank got ₹40'];
+  const out1 = out.dayOut({ facts: [...own, 'Swiggy went up by ₹40'].map((x) => ({ id: x, kind: 'month', title: x, note: 'It was ₹100 and is ₹140 now.' })), hello: own.map(say), asks: [...own, 'How much did I spend on Swiggy?'].map(say), banners: [{ budget: 'food', lines: own.map(say) }], liked: [] }, spends)!;
+  assert.deepEqual([out1.request.facts.map((x) => x.line), out1.request.hello, out1.request.asks.map((x) => x.line), out1.request.banners], [['Swiggy went up by ₹40. It was ₹100 and is ₹140 now.'], [], ['How much did I spend on Swiggy?'], []]);
+  await c.notice!(out1.request, new AbortController().signal);
+  assert.deepEqual([...new Set(sent.map((x) => x.path))], ['/v1/notice']);
+  for (const { body } of sent) {
+    for (const secret of [...NAMES, ...NUMBERS, ...KEPT, '1234', '41,237', 'opened', 'खोला', 'उघडलं']) assert.ok(!body.toLowerCase().includes(secret), `${secret} went out: ${body}`);
+    assert.ok(!/"[^"{}:,]*\d{6}[^"{}:,]*"/.test(body), body);
+  }
+  assert.ok(sent.every((x) => x.body.includes('Swiggy')) && JSON.parse(sent[0].body).facts.length > 0 && JSON.parse(sent[0].body).banners.length > 0, sent[0].body);
+});
+
 test('a line that names somebody is read by the phone', async () => {
   const c = liveCoach('https://example.test', undefined, () => ledger);
   [sent.length, spoken.length] = [0, 0];
@@ -177,4 +210,18 @@ test('only live.ts talks to our server, and only with what outbound.ts made', ()
   within(has(/EXPO_PUBLIC_COACH/), may.server);
   within(has(/['"`/]v1\//), may.path);
   within(has(/\bas (?:unknown as )?Out</), may.cast);
+});
+
+test('the monthly editor gets fixed captions and figures, never a name, payment, chart or goal label', async () => {
+  const { recapOf } = await import('../brain/recap/index.ts');
+  const { seedSpends, seedSkips, seedProfile } = await import('../core/seed.ts');
+  const recap = recapOf({ ...ledger, spends: [...spends, ...seedSpends], skips: seedSkips, wishes: [], profile: seedProfile }, NOW, 0)!;
+  const c = liveCoach('https://example.test', 'token', () => ledger);
+  const request = out.recapOut(recap)!;
+  assert.ok(request.facts.length >= 5);
+  await c.recap!(request, new AbortController().signal);
+  const { path, body } = sent.at(-1)!;
+  assert.equal(path, '/v1/recap');
+  for (const secret of [...NAMES, ...NUMBERS, ...KEPT, 'swiggy', 'running', 'merchant', 'quillonix']) assert.ok(!body.toLowerCase().includes(secret), secret);
+  assert.doesNotMatch(body, /@|\p{Nd}{6}/u);
 });

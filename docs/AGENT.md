@@ -62,7 +62,9 @@ again on the phone, and `refresh` hands both to the next question.
 
 ## When nobody asked
 
-What is worth noticing is decided on the phone, by `brain/`, without a model. A tapped notification or a row of "Good to know" opens the
+What is true is decided on the phone, by `brain/`, without a model. Which of it matters today is one call a day (`brain/found/day.ts`): the
+phone sends its proved facts and questions as finished sentences, and the model answers with the marks of those it chose and words for two of
+them. `holds.ts` checks the words each time they are shown, so a new payment, another day or another language brings the phone's own back. A tapped notification or a row of "Good to know" opens the
 chat with it, at once, in the phone's own words, with the payments that show it and what can be done about it as buttons. The model comes in
 with the person's reply, and has the facts by then, so "why?" is enough.
 

@@ -17,8 +17,8 @@ const badge = ({ who, count: n, of }: BadgeOf[0], { month, soFar }: BadgeOf[1]) 
     case 'slayer': return { title: 'సబ్‌స్క్రిప్షన్ ఫినిషర్', line: `${te(month, 'లో')} ${many(n, 'ప్లాన్', 'ప్లాన్లు')} క్యాన్సిల్ చేశారు.` };
     case 'midnight': return { title: 'మిడ్‌నైట్ ఫుడీ', line: `${of} ఫుడ్ ఆర్డర్లలో ${n}\nరాత్రి 11 తర్వాతే.` };
     case 'after8': return { title: '8 తర్వాత ఫుడీ', line: `${of} ఫుడ్ ఆర్డర్లలో ${n}\nరాత్రి 8 తర్వాతే.` };
-    case 'minimalist': return { title: 'తక్కువతో తృప్తి', line: `${n === 1 ? 'మీ బడ్జెట్' : `${n} బడ్జెట్లూ`} లిమిట్‌లోనే, ${soFar ? 'గత నెల ఇదే రోజు కంటే' : 'అంతకుముందు నెల కంటే'} తక్కువ ఖర్చు.` };
-    case 'sayer': return { title: 'వద్దు అనే ధైర్యం', line: `${te(month, 'లో')} ${many(n, 'సారి', 'సార్లు')} వద్దన్నారు.` };
+    case 'minimalist': return { title: 'కొద్దితోనే తృప్తి', line: `${n === 1 ? 'మీ బడ్జెట్' : `${n} బడ్జెట్లూ`} లిమిట్‌లోనే, ${soFar ? 'గత నెల ఇదే రోజు కంటే' : 'అంతకుముందు నెల కంటే'} తక్కువ ఖర్చు.` };
+    case 'sayer': return { title: 'వద్దనడంలో దిట్ట', line: `${te(month, 'లో')} ${many(n, 'సారి', 'సార్లు')} వద్దన్నారు.` };
     case 'tracker': return { title: 'పక్కా లెక్క', line: `${te(month, 'లో')} ${pays(n)}, అన్నీ ఒకేచోట.` };
   }
 };
@@ -34,7 +34,7 @@ export const recapStoryCopy: Story = {
     const line = `మొత్తం ${rupees(p.spent)},\nప్రతిసారీ సుమారు ${rupees(p.each)}.`;
     return { name: 'ఎక్కువసార్లు ఇక్కడే', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}.`, line } : { title: `ఒకే షాపు, ${times}.`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'తెలియకుండా పోయేది', title: `చిన్న పేమెంట్లలో ${rupees(p.spent)}.`, line: `${rupees(p.under)} లోపు ${pays(p.count)}.\nట్రావెల్ ఇందులో లేదు.` }),
+  leak: (p) => ({ name: 'గమనించని ఖర్చు', title: `చిన్న పేమెంట్లలో ${rupees(p.spent)}.`, line: `${rupees(p.under)} లోపు ${pays(p.count)}.\nట్రావెల్ ఇందులో లేదు.` }),
   veto(p) {
     const most = biggest(p);
     const item = most && itemWords(T, most.item);

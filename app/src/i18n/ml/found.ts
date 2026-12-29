@@ -1,6 +1,11 @@
-import type { foundCopy as Copy, foundKinds as Kinds, foundLines as Lines, foundTimes as Times } from '../found.ts';
+import type { askCopy as Ask, foundCopy as Copy, foundKinds as Kinds, foundLines as Lines, foundTimes as Times } from '../found.ts';
 
 export const foundCopy: (typeof Copy)['en-IN'] = { noticed: 'ചാണക്യ ശ്രദ്ധിച്ചത്', options: 'ഓപ്ഷനുകൾ', dismiss: 'ഇത് ഉപകരിച്ചില്ല', quiet: 'ഇതിനെക്കുറിച്ച് ഇനി പറയില്ല', payments: 'ഈ പേയ്മെന്റുകൾ' };
+
+export const askCopy: (typeof Ask)['en-IN'] = {
+  where: (c) => `ഈ മാസം ${c.on} എവിടെയൊക്കെ ചെലവായി?`, less: (c) => `${c.on} എങ്ങനെ കുറച്ച് ചെലവാക്കാം?`, versus: (c) => `കഴിഞ്ഞ മാസത്തെ അപേക്ഷിച്ച് ${c.on} എത്ര ചെലവായി?`,
+  shop: (name) => `ഈ മാസം ${name} ചെലവ് എത്രയാണ്?`, bill: 'എന്റെ കാർഡ് ബിൽ എപ്പോഴാണ് അടയ്ക്കേണ്ടത്?', plans: 'ഏതൊക്കെ സബ്സ്ക്രിപ്ഷന് ഞാൻ പണം കൊടുക്കുന്നുണ്ട്?',
+};
 
 export const foundKinds: (typeof Kinds)['en-IN'] = { food_app: 'ഫുഡ് ഡെലിവറി', eating_out: 'പുറത്തു നിന്നുള്ള ഭക്ഷണം', quick: 'ഗ്രോസറി ഡെലിവറി', grocery: 'ഗ്രോസറി കട', cab: 'ക്യാബ്', travel: 'യാത്ര', fuel: 'പെട്രോൾ, ഡീസൽ', online: 'ഓൺലൈൻ ഷോപ്പിങ്', store: 'കടയിലെ ഷോപ്പിങ്', fun: 'വിനോദം' };
 
