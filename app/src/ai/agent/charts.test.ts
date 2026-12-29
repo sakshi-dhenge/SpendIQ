@@ -8,6 +8,8 @@ import type { Chart } from '../../features/talk/chart.ts';
 import { changedTo, shownOf, type Figure } from '../../features/talk/figure.ts';
 import { FORM_NAMES, FORMS, formLines, readSpec, type Spec } from './charts.ts';
 import type { World } from './context.ts';
+import { saidInLetters } from './letters.ts';
+import { picturesFor } from './pictures.ts';
 import { argsProblem, mended } from './tools.ts';
 import type { Card, Turn } from './types.ts';
 import { shownAgain, wishIn } from './wishes.ts';
@@ -79,6 +81,52 @@ test('two things over the months are named by the larger one, and a month that i
   assert.equal(line(FOOD, 'day'), undefined);
 });
 
+test('a picture is of the money it was asked about and of nothing else, in every form', () => {
+  const idsIn = (x: unknown): string[] => (Array.isArray(x) ? x.flatMap(idsIn) : x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => (k === 'ids' ? (v as string[]) : idsIn(v))) : []);
+  const OUT: Money = { ...MONTH, names: ['eating out'] };
+  for (const money of [OUT, FOOD, { ...MONTH, names: ['Swiggy'] }] as Money[]) {
+    const own = new Set(['this_month', 'last_month'].flatMap((period) => { const d = draw({ as: 'list', of: { ...money, period: period as 'this_month' }, order: 'latest' }, l, NOW); return d?.as === 'list' ? d.ids : []; }));
+    const october = (id: string) => l.spends.find((s) => s.id === id)!.at.startsWith('2026-10');
+    for (const look of [{ as: 'total', of: money }, { as: 'split', of: money, by: 'weekday' }, { as: 'split', of: money, by: 'place' }, { as: 'months', of: money }, { as: 'versus', of: money, than: 'last_month' }] as Look[]) for (const as of FORM_NAMES) for (const by of [undefined, ...FORMS[as].by]) {
+      const s = shown(look, { as, ...(by && { by }) });
+      assert.ok(idsIn(s?.figure).every((id) => own.has(id) || october(id)), `${money.names ?? money.budget} ${look.as} ${as} ${by}`);
+    }
+  }
+  const day = shown({ as: 'split', of: OUT, by: 'weekday' }, { as: 'bars', by: 'weekday' })!.figure;
+  assert.ok(day.is === 'bars' && day.bars[day.mark].size === 1100 && day.bars[day.mark].key === '5');
+});
+
+test('two places are one bar each, whichever form was asked for, and one result is drawn once', () => {
+  const pair: Look = { as: 'versus', of: { ...MONTH, names: ['Swiggy'] }, than: { ...MONTH, names: ['Zomato'] } };
+  for (const as of ['bars', 'parts', 'pie', 'calendar', 'list', 'steps'] as const) {
+    const f: Figure | Chart = shown(pair, { as, ...(as !== 'steps' && as !== 'list' && as !== 'calendar' && { by: 'place' as const }) })!.figure;
+    assert.ok(f.is === 'pair', `${as}: ${f.is}`);
+    assert.deepEqual(f.sides.map((x) => [x.name, x.size]), [['Swiggy', 1831], ['Zomato', 900]]);
+  }
+  const table = shown(pair, { as: 'table', by: 'place' })!.figure;
+  assert.ok(table.is === 'table' && table.rows.every((r) => r.cells.every((x) => x.size > 0)));
+  const left = (id: string): Card => ({ id, is: 'answer', a: { headline: '', bar: [{ is: 'gone', size: 5160, text: '₹5,160 spent' }, { is: 'left', size: 840, text: '₹840 left' }] }, draw: { as: 'bars', by: 'budget' } }) as unknown as Card;
+  const on = (say: string) => [...shownOf([left('a'), left('b')], l, NOW, 'en-IN', say).values()].map((x) => x?.figure.is);
+  assert.deepEqual(on('Food has **₹840** left.'), ['bars', undefined]);
+  assert.deepEqual(on('Food has taken **₹5,160**.'), ['bar', undefined]);
+});
+
+test('a picture of other money than the sentence gives way to the one that has it', () => {
+  const card = (id: string, look: Look): Card => ({ ...cardOf(look), id });
+  const [all, out] = [card('c1', { as: 'split', of: MONTH, by: 'weekday' }), card('c2', { as: 'split', of: { ...MONTH, names: ['eating out'] }, by: 'weekday' })];
+  const ran = [{ card: all, text: 'Saturday ₹4,270. Friday ₹2,970.' }, { card: out, text: 'Friday ₹1,100. Saturday ₹519.' }];
+  const ids = (say: string, chosen = [all]) => picturesFor(say, chosen, ran, undefined, true).map((c) => c.id);
+  assert.deepEqual(ids('Eating out is highest on Fridays, **₹1,100**.'), ['c2']);
+  assert.deepEqual(ids('Saturdays cost the most, **₹4,270**.'), ['c1']);
+  assert.deepEqual(ids('Saturdays cost the most.'), ['c1']);
+  assert.deepEqual(ids('Your goal needs ₹31,000 more.'), []);
+});
+
+test('an answer in Hinglish has its picture in Hinglish', () => {
+  const s = saidInLetters(shown({ as: 'split', of: MONTH, by: 'budget' }, { as: 'pie' }, l, 'hi-IN')!.figure, 'hi-IN');
+  assert.ok(s.is === 'pie' && s.slices[0].name === 'Khana' && !/[\u0900-\u097f]/.test(s.title + s.slices.map((x) => x.name).join('')));
+});
+
 test('one giant one is cut, many become everything else, and too little to draw is left out', () => {
   const pay = (id: string, day: number, merchant: string, amount: number): Spend => ({ id, at: `2026-12-${String(day).padStart(2, '0')}T10:00:00`, merchant, amount, categoryId: 'food', source: 'manual' });
   const many = world(Array.from({ length: 14 }, (_, i) => pay(`m${i}`, i + 1, `Shop number ${String.fromCharCode(65 + i)}`, 100 + i)));
@@ -125,6 +173,7 @@ const ASKED: [string, string][] = [
   ['kis time pe zyada kharch hota hai', 'split  bars.hour'], ['mahine ke end tak kitna kharch hoga', 'forecast  line.day'], ['kyun badha kharch', 'versus  steps'], ['table mein dikhao', 'split  table'], ['How much is left for food? Just the number.', '  none'],
   ['how much did I spend on food each day this month', 'split food calendar.day'], ['roz kitna kharch hua is mahine', 'split  calendar.day'], ['this month against last month by weekday', 'versus  bars.weekday.last'], ['is mahine vs pichhle mahine by weekday', 'versus  bars.weekday.last'],
   ['food and groceries month by month', 'versus food/groceries bars.month'], ['Zomato vs Swiggy month by month', 'versus Zomato/Swiggy bars.month'],
+  ['Which day of the week do I spend most on eating out?', 'split eating out bars.weekday'], ['बाहर खाने पर हर महीने कितना खर्च', 'months बाहर खाने bars.month'],
   // One month back is no row of months, and what a day may cost or comes to is one amount.
   ['pichhle mahine kitna kharch hua', ''], ['How much can I spend each day this month?', ''], ['how much do I spend each day on average', ''],
   // Bills, saving and sums sound alike and are other questions.

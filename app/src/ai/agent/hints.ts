@@ -60,7 +60,6 @@ const CHOOSE_NOTE = 'They ask which comes first, so choose one in the first sent
 const GIFT = /\bgifts?\b|\bpresents?\b|\bshagun\b|\btohf\w*|\baaher\b|\bbhet\b|गिफ़?्ट|शगुन|तोहफ|आहेर|भेटवस्तू/i;
 const HOW_MUCH = /\bhow much\b|\bwhat (?:amount|gift|should)\b|\bkitn\w*|\bkiti\b|\bkya d(?:u|oo|e)\w*|कितन|किती|क्या दे|काय दे/i;
 const FEELS = /\b(?:i (?:feel|am feeling)|i['’]?m (?:feeling|so|very|really)) (?:\w+ )?(?:broke|poor|stress\w*|anxious|worried|scared|low|bad|lost|terrible|tense)\b|\b(?:tension|stress(?:ed)?) (?:ho|hai|aa)\w*|टेंशन|चिंता|काळजी वाट|घबरा|परेशान/i;
-const WALLET = /\bwallet\b|वॉलेट/i;
 /** Two things asked in one breath, one of them the goal. */
 const AND = /\b(?:and|also|aur|ani|plus)\b|(?<![\p{L}\p{M}])(?:और|आणि|व|तथा)(?![\p{L}\p{M}])/iu;
 export const asksBoth = (heard: string, l: World) => AND.test(heard) && (aimsAt(heard, heard, l) || (heard.match(/\b(?:how|when|what|which|where|who|kitn\w*|kab|kahan?|kiti|kadhi)\b|कितन|कब|कहा|किती|कधी|कुठ/gi) ?? []).length > 1);
@@ -323,7 +322,6 @@ export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World,
   const toward = pricedThing(heard);
   if (toward && !sure) return [noted({ ...readStatus('free'), guess: true }, (ctx) => towardsText(toward, ctx), true)];
   if (CHOOSES.test(heard)) return [noted({ ...readStatus('free'), guess: true }, () => CHOOSE_NOTE), { ...readStatus('ways'), guess: true }];
-  if (WALLET.test(t) && hasGoal(l.goal) && !AND.test(t)) return [readStatus('goal')];
   // Cooking has no price in their payments, so what the orders take is theirs, and the plate is a public figure.
   const orders = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.kind === 'food_app' && e.paid ? [e.name] : [])))].slice(0, 4);
   if (COOKS.test(t) && orders.length && !saidPrices(heard).length) {

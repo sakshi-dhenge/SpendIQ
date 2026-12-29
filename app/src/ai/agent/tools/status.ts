@@ -61,7 +61,8 @@ function bills(ctx: ToolCtx): Made {
   const a = answer({ kind: 'next_debit' }, l, now, lang);
   const { text, value } = billsText(ctx);
   const line = planCopy[lang].noRepeat.line;
-  const lines = leavingNext(l, now, lang).slice(1, MOST).map((u) => line(u.merchant, u.amount, dueDay(u.inDays, u.on, lang)));
+  // As on Accounts, a later card bill stays visible even when other payments fill the list.
+  const lines = leavingNext(l, now, lang).filter((u, i) => i > 0 && (i < MOST || u.bill)).map((u) => line(u.merchant, u.amount, dueDay(u.inDays, u.on, lang)));
   // The first line on the card is the next one, and in the text it is the sum, so {c1} follows the text.
   return { ...answerCard({ ...a, text: lines.length ? '' : a.text, lines }, text, ctx), value: value || undefined };
 }

@@ -163,6 +163,20 @@ test('a picture is there when the words say its number, once for the same money,
   assert.deepEqual((await ask(UNSURE)).turn.cards.map((c) => c.is === 'look' && c.drawn.as), ['split']);
 });
 
+test('the upcoming list keeps a card bill beyond its usual six rows', async () => {
+  const ledger = (): World => ({ ...l, told: [{ kind: 'bill', account: 'SBI Card 82', amount: 6320, at: '2026-12-24T08:00:00', due: '2027-01-21' }] });
+  const { turn } = await ask('What bills are due next?', ctxOf({ ledger, ai: false }));
+  assert.match(turn.say, /SBI Card bill, ₹6,320, on 21 January/);
+});
+
+test('the limit they name replaces the usual small-payment cutoff in the facts', async () => {
+  server.replies = [says('Okay.')];
+  await ask('How much did I spend on small payments under ₹60?');
+  const { calls, results } = server.asked[0].steps[0];
+  assert.deepEqual(calls.map((c) => c.args), [{ as: 'total', period: 'this_month', below: 60 }]);
+  assert.match(results[0].text, /^₹30: .*below ₹60/);
+});
+
 test('what a question will need is there before the model is asked, and a word that is no shop isn’t taken for one', async () => {
   for (const [heard, want] of [
     ['how can I save more, and is there any surplus?', ['free', 'ways']], ['make me a plan for January', ['next_month']], ['did I go over budget?', ['left']],

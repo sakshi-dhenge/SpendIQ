@@ -26,7 +26,7 @@ test('spending told as the wallet, a day nothing was bought on, a word too large
   assert.match((await ask('how much is in my virtual wallet?')).turn.say, /6,050/);
   for (const [heard, wrong, why, right] of [
     ['Which days did I order food this month?', 'You ordered food on 11, 12, 18, 20, 25 and 26 December.', /Nothing like that was paid on 26/, 'You ordered food on **20 days** from 1 to 26 December.'],
-    ['how much went on small payments under 200?', 'Small payments took **₹2,291**. The rest are larger ones like rent and Croma.', /Leave that out/, 'Small payments took **₹2,291**.'],
+    ['how much went on small payments under 200?', 'Small payments took **₹2,540**. The rest are larger ones like rent and Croma.', /Leave that out/, 'Small payments took **₹2,540**.'],
   ] as const) {
     server.asked = []; server.replies = [says(wrong), says(right)];
     const { turn } = await ask(heard);

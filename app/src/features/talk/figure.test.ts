@@ -170,7 +170,7 @@ test('a pair says how many times as much only when that is nearly true', () => {
     const spends = [pay('a', '2026-12-20T12:00:00', more), { ...pay('b', '2026-12-21T12:00:00', 1000), merchant: 'Zomato' }];
     return only(figure({ as: 'versus', of: { ...MONTH, names: ['Swiggy'] }, than: { ...MONTH, names: ['Zomato'] } }, { ledger: { ...l, spends } }).f, 'pair').title;
   };
-  assert.deepEqual([1260, 1500, 1800, 2030].map(title), ['Swiggy is higher', 'Swiggy took 1.5 times as much', 'Swiggy is higher', 'Swiggy took twice as much']);
+  assert.deepEqual([1260, 1500, 1800, 2030].map(title), ['Swiggy took the most', 'Swiggy took 1.5 times as much', 'Swiggy took the most', 'Swiggy took twice as much']);
 });
 
 test('the same money split twice is drawn once', () => {

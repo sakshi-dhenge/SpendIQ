@@ -130,7 +130,7 @@ const ROWS: [string[], RegExp][] = [
   // Deciding against it is what keeps the money, however they say so. With nothing on the screen it changes nothing.
   [['earphones 1200 lu ya nahi', 'chhodo nahi lena', 'kitna bachaya ab tak'], /₹3,450/], [['should i order sushi for 700', "no i'll skip it"], /Skipped sushi, ₹700/], [['शूज 1500 के लूँ या नहीं', 'रहने दो'], /₹1,500 बचे/], [['leave it'], /Nothing was changed/], [['should i buy shoes for 3000 or not'], /₹1,350 short/],
   [['should i order sushi for 700', 'ok fine 400 one', 'ordered it'], /₹400 for Sushi/], [['spent 90 on coffee', 'oops 60'], /Coffee is ₹60 now, not ₹90/], [['kal petrol 500 dala', 'nahi 600'], /₹600 now, not ₹500/], [['i lent rahul 1000'], /₹1,000 for Rahul/],
-  [['party ka 3000 split 6'], /6 ways/], [['3000 split with 5 friends'], /6 ways/], [['what was that 951 payment'], /AJIO, on 12 December/], [['did i pay the electricity bill'], /₹0.*electricity/], [['agle mahine kitna kharch hoga'], /₹20,542/], [['how many times did i eat out'], /20 payments.*food/],
+  [['party ka 3000 split 6'], /6 ways/], [['3000 split with 5 friends'], /6 ways/], [['what was that 951 payment'], /AJIO, on 12 December/], [['did i pay the electricity bill'], /₹0.*electricity/], [['agle mahine kitna kharch hoga'], /₹20,542/], [['how many times did i eat out'], /10 payments.*eating out/],
   [['how do i add a payment'], /chai 20/], [['how much did amma send me'], /not what comes in/], [['should i use credit card or upi'], /pay the full bill on time/], [['i want to spend less on uber'], /₹263/], [['swiggy kitna', 'is that a lot?'], /₹31.*about the same/], [['average spend per day last month'], /₹526/],
   [['can we go out tonight'], /up to \*\*₹840/], [['mere paas shopping ke liye kitna hai'], /₹1,650/], [['mere paas kitna hai'], /₹32,730/], [['kitne din chalega paisa'], /mahina chal jayega/], [['did swiggy increase'], /₹31/], [['shopping kam karo'], /₹2,025/], [['petrol daal diya 300'], /₹300 for petrol$/m], [['ok'], /tell me the price/], [['kuch interesting batao'], /₹339/],
   // What somebody judging it would try.
@@ -157,4 +157,31 @@ test('the demo answers what people really ask, with no AI', async () => {
   const wrong: string[] = [];
   for (const [questions, want] of ROWS) { const got = await last(questions); if (!want.test(got)) wrong.push(`${questions.join(' > ')}\n   ${got}`); }
   assert.deepEqual(wrong, []);
+});
+
+test('the wallet, skips and recurring payments each have their own total', async () => {
+  assert.match(await last(['What is my virtual wallet balance?']), /₹6,050/);
+  assert.match(await last(['How many purchases did I skip?']), /6 skips.*₹2,250/s);
+  assert.match(await last(['What are my recurring payments?']), /₹7,998/);
+});
+
+test('the card bill is still due when two other payments fall on the same day', async () => {
+  assert.match(await last(['What bills are due next?']), /₹299.*₹3,000.*₹6,320/s);
+});
+
+test('a new question can change the measure and drop the previous filter', async () => {
+  const spent = 'How much did I spend on groceries this month?';
+  assert.match(await last([spent, 'How much is left for groceries?']), /₹900/);
+  assert.match(await last([spent, 'How much did I spend?']), /₹14,260/);
+  assert.match(await last([spent, 'How much can I spend today?']), /no daily limit.*₹4,190/is);
+  // Ten ₹60 Metro rides are on the boundary. Only the ₹30 tea is below it.
+  assert.match(await last([spent, 'How much did I spend on payments below ₹60?']), /₹30\b/);
+});
+
+test('no number is better than a total for the wrong shop, budget or range', async () => {
+  for (const question of ['How much did I spend at Flibbertigibbet?', 'What is my Flibbertigibbet budget?', 'How much did I spend on payments between ₹100 and ₹200?']) {
+    const out = await last([question]);
+    assert.match(out, /can’t answer.*payments/i);
+    assert.doesNotMatch(out, /₹/);
+  }
 });

@@ -68,7 +68,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   const held = spent && spentAsHeld(all, spent);
   if (held) bad.push(`₹${held} is what was spent, and no balance. What the wallet holds is in status goal, and what the bank holds in status bank. Say that, or that you can't see it.`);
   const rest = restSaid(all);
-  if (rest && !/\b(?:rest|others?|else)\b/i.test(told)) bad.push(`No result says what "${rest}". Leave that out.`);
+  if (rest && !/\bthe (?:rest|others?)\b/i.test(told)) bad.push(`No result says what "${rest}". Leave that out.`);
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');

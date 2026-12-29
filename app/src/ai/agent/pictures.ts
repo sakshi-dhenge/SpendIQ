@@ -34,9 +34,12 @@ const repeatsWords = (c: Card) => c.is === 'answer' && c.a.open === '/ways';
 export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Card, meant = false): Card[] {
   const said = numbersOf([say]);
   const first = numbersOf([say.trim().split(/(?<=[.।!?])\s|\n/)[0]]);
+  const amounts = [...numbersOf(say.match(/₹\s?\d[\d,]*/g) ?? [])].filter((n) => n > 12);
+  /** A picture of other money than the sentence tells another story, however well it was chosen. Two of its amounts may stand in the words as one. */
+  const holds = (text: string | undefined) => { if (text === undefined || !amounts.length) return true; const own = numbersOf([text]); return amounts.some((n) => own.has(n) || [...own].some((x) => x > 12 && x < n && own.has(n - x))); };
   const textOf = (c: Card) => ran.find((x) => x.card.id === c.id)?.text;
   // An earlier turn's result that is asked for again has no text here, and was chosen on purpose.
-  const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && ((meant && isLook(c)) || c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
+  const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && ((meant && isLook(c) && holds(textOf(c))) || c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
   const drawn = (c: Card) => (isLook(c) ? !isEmpty(c) && CLEAR.includes(c.drawn.as) : c.is === 'answer' && !!c.a.bar && !c.a.plan);
   const mine = ran.filter(({ card, text }) => drawn(card) && isSaid(card, text, said, first))
     .map((x) => x.card).sort((a, b) => Number(leads(b, said)) - Number(leads(a, said)) || rank(a) - rank(b));

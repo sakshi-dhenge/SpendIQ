@@ -11,9 +11,10 @@ import { pictureCopy } from '../../i18n/pictures.ts';
 import { partName } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { talkCopy } from '../../i18n/talk.ts';
+import { whereCopy } from '../../i18n/where.ts';
 import { c } from '../../ui/tokens.ts';
 import type { Axis, Chart, Mark, Spec } from './chart.ts';
-import { between, budgetColour, climb, colourFor, inTime, versus, whole, type Ctx, type Figure, type Touch } from './figure.ts';
+import { between, budgetColour, capital, climb, colourFor, inTime, versus, whole, type Ctx, type Figure, type Touch } from './figure.ts';
 import { sideName } from './look.ts';
 
 /**
@@ -87,7 +88,7 @@ function groupsOf(by: Axis, rows: Entry[], when: Window, most: number, show: Sho
   const all = [...of].map(([key, own]): Group => {
     const part: Part = { key, name: by === 'place' ? own[0].name : '', ...sizeIn(own), ids: [] };
     const icon = by === 'budget' ? l.categories.find((x) => x.id === key)?.icon ?? key : undefined;
-    const name = partName(part, by as 'budget' | 'place', l, lang);
+    const name = by === 'budget' && key === 'unsorted' ? whereCopy[lang].loose.unsorted : partName(part, by as 'budget' | 'place', l, lang);
     return { key, name, short: name, rows: own, ...(icon && { icon, colour: budgetColour(icon) ?? c.step }) };
   }).sort((a, b) => sizeOf(sizeIn(b.rows), show) - sizeOf(sizeIn(a.rows), show) || sizeIn(b.rows).amount - sizeIn(a.rows).amount);
   return all.length > most ? [...all.slice(0, most - 1), restOf(all.slice(most - 1).flatMap((x) => x.rows), ctx)] : all;
@@ -126,6 +127,8 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   const past = !two && (spec.against || d.as === 'versus') ? (d.as === 'versus' ? d : draw({ as: 'versus', of, than: 'last_month', ...(show && { show }) }, l, now)) : undefined;
   const than = past?.as === 'versus' && past.whole ? past : undefined;
 
+  // Parts, a calendar or a list hold one side only, and the sentence is about both.
+  if (d.as === 'versus' && ['parts', 'pie', 'calendar', 'list'].includes(spec.as)) return undefined;
   if (spec.as === 'steps') { if (two) return undefined; const v = than ?? draw({ as: 'versus', of, than: 'last_month', ...(show && { show }) }, l, now); const f = v?.as === 'versus' && v.whole ? versus(v, ctx) : undefined; return f?.is === 'steps' ? f : undefined; }
   if (spec.as === 'list') { const x = d.as === 'list' ? d : draw({ as: 'list', of, order: spec.top ? 'largest' : 'latest', ...(spec.top && { top: spec.top }) }, l, now); return x?.as === 'list' && x.ids.length ? { is: 'payments', ids: x.ids } : undefined; }
   if (!spec.by) return d.as === 'versus' && spec.as === 'bars' && d.whole ? versus(d, ctx, true) : undefined;
@@ -165,7 +168,7 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
     if (by === 'weekday') return say.topWeekday(weekdayName(Number(g.key), lang), times);
     if (by === 'hour') return say.topHour(g.key as DayPart, times);
     if (by === 'day') return say.topDay(g.name, g.name, times);
-    return by === 'week' ? own.topWeek(g.name, times) : say.most(g.name, share > 0.5);
+    return by === 'week' ? own.topWeek(g.name, times) : say.most(g.key === 'unsorted' ? partName({ key: g.key, name: '', amount: 0, count: 0, ids: [] }, 'budget', l, lang) : g.name, share > 0.5);
   };
 
   if (spec.as === 'pie') {
@@ -180,20 +183,25 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   }
 
   // The second step: a month beside a budget, two shops, or this month and the one before.
-  const sides: { key: string; name: string; rows: Entry[] }[] | undefined = two ? two.slices.map((x, i) => ({ key: String(i), name: sideName(two, i as 0 | 1, l, now, lang), rows: months ? read(x.of) : known(x.ids) }))
+  const sides: { key: string; name: string; rows: Entry[] }[] | undefined = two ? two.slices.map((x, i) => ({ key: String(i), name: capital(sideName(two, i as 0 | 1, l, now, lang)), rows: months ? read(x.of) : known(x.ids) }))
     : than && !months ? than.slices.map((x, i) => ({ key: String(i), name: sideName(than, i as 0 | 1, l, now, lang), rows: known(x.ids) })) : undefined;
   /** Two different things are named by the one that comes to more over all the steps. */
   const more = two && sides ? sides.reduce((a, b) => (sizeOf(sizeIn(b.rows), show) > sizeOf(sizeIn(a.rows), show) ? b : a)) : undefined;
   if (sides && (by === 'day' || by === 'week') && (than || spec.as !== 'bars')) return undefined;
 
+  // Swiggy has nothing on Zomato's side. Things that share no step are one bar each.
+  const steps = two && sides && !isTime(by) ? sides.map((x) => new Set(x.rows.map((e) => keyFor[by](e, ctx)))) : undefined;
+  const apart = !!steps && ![...steps[0]].some((k) => steps[1].has(k));
+  if (apart && spec.as === 'bars') return versus(two!, ctx, true);
+
   if (spec.as === 'table') {
     // Time goes across, so that a row can be read from then to now.
     if (split && isTime(split) === false && isTime(by)) return chartOf({ ...spec, by: split, split: by }, d, ctx);
     const everyone = sides ? sides.flatMap((x) => x.rows) : rows;
-    const down = cut(spec.top ?? MOST.rows, everyone);
+    const down = apart ? sides!.map((x): Group => ({ ...x, short: x.name })) : cut(spec.top ?? MOST.rows, everyone);
     if (filled(down) < 2) return undefined;
     const shown = isTime(by) && down.length > 12 ? down.filter((g) => g.rows.length).slice(-12) : down;
-    const across = sides ?? (split ? groupsOf(split, rows, when, MOST.columns, show, ctx) : undefined);
+    const across = apart ? undefined : sides ?? (split ? groupsOf(split, rows, when, MOST.columns, show, ctx) : undefined);
     if (across && across.length < 2) return undefined;
     const cellsOf = (name: string, own_: Entry[]): (Touch & { size: number })[] => {
       if (!across) { const x = sizeIn(own_); return [{ name, size: x.amount, right: rupees(x.amount), ids: idsOf(own_) }, { name, size: x.count, right: String(x.count), ids: idsOf(own_) }]; }
@@ -230,7 +238,7 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
     });
     const sizes = drawn[0].points.map((p) => p.size);
     const mark = by === 'day' ? sizes.length - 1 : largest(sizes, steps);
-    const title = more ? say.higher(more.name) : drawn.length > 1 ? say.most(drawn[0].name, false) : by === 'day' ? titleOf(steps[largest(steps.map((g) => sizeOf(sizeIn(g.rows), show)), steps)], 0) : titleOf(steps[mark], 0);
+    const title = more ? say.most(more.name, false) : drawn.length > 1 ? say.most(drawn[0].name, false) : by === 'day' ? titleOf(steps[largest(steps.map((g) => sizeOf(sizeIn(g.rows), show)), steps)], 0) : titleOf(steps[mark], 0);
     const last = dateOf(by === 'month' ? `${steps.at(-1)!.key}-01` : steps.at(-1)!.key);
     const ends = by === 'month' ? new Date(last.getFullYear(), last.getMonth() + 1, 1) : plus(last, 7);
     const open = by !== 'day' && +ends > +plus(now, 1);
@@ -266,7 +274,7 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   const finding = all[sides && than ? mark : largest(sizes, all)];
   return {
     is: 'bars', lie: !isTime(by), bars, mark, most: cutAt, colour: colourFor(idsOf(rows), l), ...(usual && { usual }),
-    title: more ? say.higher(more.name) : sides && than ? say.reason(finding.name) : titleOf(finding, sizes[largest(sizes, all)] / Math.max(1, sum(sizes))),
+    title: more ? say.most(more.name, false) : sides && than ? say.reason(finding.name) : titleOf(finding, sizes[largest(sizes, all)] / Math.max(1, sum(sizes))),
     ...(sides && { sides: [sides[0].name, sides[1].name] as [string, string] }),
     ...(kinds && { kinds: kinds.map((k, i) => ({ key: k.key, name: k.name, colour: k.colour ?? (i ? [c.faint, c.sub, c.step, c.track][i - 1] : colourFor(idsOf(kinds[0].rows), l)) })) }),
   };

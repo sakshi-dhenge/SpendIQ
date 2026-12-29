@@ -41,7 +41,7 @@ const tool = (name: ToolName | 'answer', description: string, parameters: Schema
 export const tools = [
   tool('look', 'Read past payments, including what changed. Use status for what is left, shops for new prices.\nWhere did it go? {"as":"split","period":"this_month","by":"budget"}. Month on month on food? {"as":"months","period":"this_month","budget":"food"}. Typical ride? {"as":"total","names":["Rapido"],"period":"this_month","show":"average"}', object({
     as: one('total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'),
-    period, from: date, to: date, budget, names: theirs, without: names, above: money, days: one('weekdays', 'weekends'),
+    period, from: date, to: date, budget, names: theirs, without: names, above: money, below: money, days: one('weekdays', 'weekends'),
     time: one('morning', 'afternoon', 'evening', 'night'), by: one('budget', 'place', 'day', 'weekday', 'hour', 'month'),
     than_period: { ...period, description: 'For versus. Omit comparison fields for the previous month up to the same day.' },
     than_from: date, than_to: date, than_names: names, than_budget: budget, order: one('largest', 'latest'),

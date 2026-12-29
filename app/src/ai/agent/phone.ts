@@ -23,7 +23,7 @@ export type Read = { name: ToolName; args: object; run: (ctx: ToolCtx) => Promis
 export const onlyReads = (r: Read) => r.name === 'look' || r.name === 'status';
 
 const periodOf = (of: Money, before = ''): object => (of.span ? { [`${before}period`]: 'custom', [`${before}from`]: of.span.from, [`${before}to`]: of.span.to } : { [`${before}period`]: of.period });
-const filtersOf = ({ budget, names, without, above, days, time }: Money) => Object.fromEntries(Object.entries({ budget, names, without, above, days, time }).filter(([, v]) => v !== undefined));
+const filtersOf = ({ budget, names, without, above, below, days, time }: Money) => Object.fromEntries(Object.entries({ budget, names, without, above, below, days, time }).filter(([, v]) => v !== undefined));
 const showOf = (l: Look): Pick<LookArgs, 'show'> => ('show' in l && l.show ? { show: l.show === 'times' ? 'count' : l.show } : {});
 /** A look in the words of the tool. */
 function argsOf(l: Exclude<Look, { as: 'route' | 'sum' | 'picked' }>): Partial<LookArgs> {
@@ -41,6 +41,7 @@ export const acts = (args: object, said?: string): Read => ({ name: 'do', args, 
 /** Undefined for what it couldn't place. */
 function routeRead(r: AskRoute, heard: string): Read | undefined {
   if (r.kind === 'unknown') return undefined;
+  if (r.kind === 'next_debit' && !r.name) return { name: 'status', args: { of: 'bills' }, run: (ctx) => status.run({ of: 'bills' } as never, ctx) };
   if (r.kind === 'log') return acts({ what: 'log', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }) }, heard);
   if (r.kind === 'plan') return acts({ what: 'plan', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }), ...(r.on && { on: r.on }) }, heard);
   if (r.kind === 'move') return acts({ what: 'move', amount: r.amount, budget: r.from, to_budget: r.to });
