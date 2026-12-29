@@ -47,6 +47,8 @@ const en = {
   },
   /** The same where the recording isn’t kept, on a card with a field right under it. */
   noLine: 'I can’t listen right now. You can type it here.',
+  /** Android gives the microphone to a call alone. */
+  taken: 'Another app is using the microphone, probably a call. Ask me again when it ends, or type here.',
   /** They stopped it while it was being written down. */
   resend: 'Tap here to send what you said.',
   /** Of a month that isn't over: what is likely still to come. */
@@ -108,6 +110,7 @@ const hi: Copy = {
     limit: 'आज बोलकर पूछने की लिमिट पूरी हो गई। आप अब भी लिखकर पूछ सकते हैं।',
   },
   noLine: 'अभी सुन नहीं पा रही। यहाँ लिख सकते हैं।',
+  taken: 'माइक अभी किसी और ऐप के पास है, शायद कॉल चल रही है। कॉल के बाद फिर पूछिए या यहाँ लिख दीजिए।',
   resend: 'यहाँ टैप करके अपनी बात भेजिए।',
   likely: (n) => `करीब ${rupees(n)} और`,
   began: `${VOICE_NAME} ने देखा`,
@@ -162,6 +165,7 @@ const mr: Copy = {
     limit: 'आजची बोलून विचारण्याची लिमिट संपली. तुम्ही अजूनही लिहून विचारू शकता.',
   },
   noLine: 'आत्ता ऐकता येत नाही. इथे लिहिता येईल.',
+  taken: 'मायक्रोफोन सध्या दुसऱ्या ॲपकडे आहे, बहुतेक कॉल सुरू आहे. कॉल संपल्यावर पुन्हा विचारा किंवा इथे लिहा.',
   resend: 'इथे टॅप करून तुमचं बोलणं पाठवा.',
   likely: (n) => `साधारण ${rupees(n)} आणखी`,
   began: `${VOICE_NAME} ला दिसलं`,

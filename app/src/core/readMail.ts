@@ -1,5 +1,6 @@
 import { bankMail, mailQuery, sentBy, type GmailMessage } from './mail.ts';
 import { type Message } from './bankMessages.ts';
+import { FIRST_READ_DAYS } from './messageImport.ts';
 
 /** The two things asked of Gmail. A failure carries the HTTP status. */
 export type Mailbox = {
@@ -21,15 +22,13 @@ export function troubleOf(e: unknown): Trouble {
 
 const DAY = 86_400_000;
 /** Raise this when emails are read better. What untouched emails had added is then read once more. */
-export const MAIL_READER = 5;
-/** As far back as the texts, so an earlier month has both. */
-export const FIRST_MAIL_DAYS = 90;
+export const MAIL_READER = 6;
 /**
  * An email can arrive after the one behind it, so a little is asked for again. What was opened isn't opened twice.
  * Gmail's history would give only what is new, but it can't look for a sender, so everybody's emails would have to be
  * opened to find the bank's. Its bookmark can also run out. One search an hour costs next to nothing.
  */
-export const mailSince = (readAt: number, now: number) => (readAt ? Math.min(readAt, now) - 2 * DAY : now - FIRST_MAIL_DAYS * DAY);
+export const mailSince = (readAt: number, now: number) => (readAt ? Math.min(readAt, now) - 2 * DAY : now - FIRST_READ_DAYS * DAY);
 
 /** Gmail allows about a hundred emails a minute for one person. */
 const AT_ONCE = 10;

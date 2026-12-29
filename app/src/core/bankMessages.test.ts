@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { paymentFromMessage, refundFromMessage, spendFromMessage } from './bankMessages.ts';
-import { importMail, importMessages, withoutMailRefunds, READER, type MessageLedger } from './messageImport.ts';
+import { FIRST_READ_DAYS, importMail, importMessages, withoutMailRefunds, READER, type MessageLedger } from './messageImport.ts';
 import { countsAsSpent, keptApart, knownPayee, placeFor } from './merchants.ts';
 import { creditFromMessage } from './moneyIn.ts';
 import { mergeSpends } from './money.ts';
@@ -148,11 +148,11 @@ function inbox(...texts: [text: string, at: number][]) {
 const swiggy = (ref: string, amount = 420) => `Rs.${amount}.00 debited from a/c **1234 to VPA swiggy@icici(UPI Ref No ${ref})`;
 const MIN = 60_000;
 
-test('the first read goes back 90 days, and a second read adds nothing', async () => {
+test('the first read goes back six months, and a second read adds nothing', async () => {
   const l = ledgerWith();
   const phone = inbox([swiggy('634512345678'), NOW - 20 * 86_400_000], ['Spent Rs.900 On HDFC Bank Card 1234 At CROMA', NOW - 2 * MIN]);
   assert.equal(await importMessages(() => l, phone.read, NOW), 2);
-  assert.equal(phone.asked[0], NOW - 90 * 86_400_000);
+  assert.equal(phone.asked[0], NOW - FIRST_READ_DAYS * 86_400_000);
   assert.equal(await importMessages(() => l, phone.read, NOW + MIN), 0);
   assert.ok(phone.asked[1] > NOW - 20 * MIN);
   // Even if the time of the last read is lost.

@@ -110,6 +110,8 @@ export interface Guard {
   paid?(n: PaidNudge): Promise<void>;
   /** When the watched apps were opened in the last two weeks. */
   visits?(): Promise<Visit[]>;
+  /** Whether a call or another app has the microphone, which then gives us silence and no error. */
+  microphoneTaken?(): Promise<boolean>;
   /** Closes the card and goes to the phone's home screen instead. */
   leaveApp(): Promise<void>;
 }

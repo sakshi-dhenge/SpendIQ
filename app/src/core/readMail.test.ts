@@ -4,9 +4,9 @@ import { voiceOut } from '../ai/outbound.ts';
 import { accountsNow, remember } from './accounts.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
 import { sampleBox } from './mailSample.ts';
-import { importMail, withoutMailRefunds } from './messageImport.ts';
+import { FIRST_READ_DAYS, importMail, withoutMailRefunds } from './messageImport.ts';
 import { fromMail, mergeSpends, onlyMail } from './money.ts';
-import { FIRST_MAIL_DAYS, MailError, mailSince, readMail, troubleOf, type Mailbox, type Opened } from './readMail.ts';
+import { MailError, mailSince, readMail, troubleOf, type Mailbox, type Opened } from './readMail.ts';
 import { DEMO_NOW, seedSpends, seedTold } from './seed.ts';
 import { paidOf } from './share.ts';
 import type { Spend, Told } from './types.ts';
@@ -84,7 +84,7 @@ test('it stops at once when told to', async () => {
 
 test('the first read goes back a month, and later ones a little behind the last', () => {
   const now = at('12:00:00');
-  assert.equal(mailSince(0, now), now - FIRST_MAIL_DAYS * 86_400_000);
+  assert.equal(mailSince(0, now), now - FIRST_READ_DAYS * 86_400_000);
   assert.equal(mailSince(now - 3_600_000, now), now - 3_600_000 - 2 * 86_400_000);
 });
 

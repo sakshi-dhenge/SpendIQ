@@ -51,7 +51,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
     if (heard) take(heard);
     else setStep({ s: 'type', note: heard === undefined ? talkCopy[lang].noLine : t.silent });
   };
-  const ear = useListen((o) => (typeof o === 'object' ? void hear(o.clip) : setStep({ s: 'type', note: o === 'blocked' ? t.micOff : t.silent })));
+  const ear = useListen((o) => (typeof o === 'object' ? void hear(o.clip) : setStep({ s: 'type', note: o === 'blocked' ? t.micOff : o === 'taken' ? talkCopy[lang].taken : t.silent })));
   const sample = t.sample.split(' ');
 
   useEffect(() => {

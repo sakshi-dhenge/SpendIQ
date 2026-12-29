@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Listening } from '../services/types.ts';
-import { liveTake, loudness, type Taken } from './take.ts';
+import { deafEar, liveTake, loudness, type Taken } from './take.ts';
 
 function talk() {
   const sent: (number | string)[] = [];
@@ -147,4 +147,12 @@ test('loudness is the loudest moment', () => {
   assert.equal(Math.round(loudness(new Int16Array([10, -32768, 5]).buffer)), 0);
   assert.equal(Math.round(loudness(new Int16Array([3277, 0]).buffer)), -20);
   assert.equal(loudness(new Int16Array(4).buffer), -160);
+});
+
+test('only sound that is exactly zero for a second makes it ask who has the microphone, and it asks again a second later', () => {
+  const deaf = deafEar();
+  const zero = loudness(new ArrayBuffer(3200));
+  const room = loudness(new Int16Array(1600).fill(1).buffer);
+  const heard = [...Array(9).fill(zero), room, ...Array(20).fill(zero)].map((db) => deaf(db, 100));
+  assert.deepEqual(heard.flatMap((x, i) => (x ? [i] : [])), [19, 29]);
 });

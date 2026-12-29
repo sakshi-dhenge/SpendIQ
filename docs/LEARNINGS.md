@@ -353,5 +353,7 @@ holds the reasons.
 - **What the README claims must be true of the app.** It said she listens live, and only the server could. Check each claim against the app that people install.
 - **Open the web page and ask one question before every push.** An import with its `.ts` ending gave the browser the phone's listening code, so every
   question on the public demo failed while all tests passed. `ui/web.test.ts` catches that import now.
+- **In a call the microphone is silent, and nothing says so.** "It's not registering my voice, and then it breaks off." Android gives other apps pure silence
+  while a call has the microphone, without an error. Sound that is exactly zero for a second now makes the app ask who has it, and say so.
 - **Say which thing went wrong.** No internet, a fault of ours and a used-up limit all said "try again". Each has its own words now, and what they said is
   kept until it is written down.

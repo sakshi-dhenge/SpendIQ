@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import type { Lang } from '../core/types.ts';
+import { guard } from '../guard';
 import { coach } from '../services/coach.ts';
 import { barOf } from './ear.ts';
-import { liveTake, loudness } from './take.ts';
+import { deafEar, liveTake, loudness } from './take.ts';
 import { BARS, LONGEST_MS, useListen, type Listen, type Outcome } from './useListen.ts';
 
 const FLAT = new Array<number>(BARS).fill(0);
@@ -67,11 +68,15 @@ export function useLive(onEnd: (o: Said) => void, lang: Lang): Live {
         tell.current(t === 'dropped' ? (clip ? { clip: { uri: clip, name: 'speech.wav', mime: 'audio/wav' } } : seen ? { heard: seen, ms } : 'nothing') : t === 'nothing' ? t : { ...t, ms });
       });
       const began = Date.now();
+      const deaf = deafEar();
       const end = () => { if (ended) return; ended = Date.now(); shut(); take.end(); };
       now.current = {
         hear(pcm) {
           take.hear(pcm);
-          levels.value = history = [...history.slice(1), barOf(loudness(pcm))];
+          const db = loudness(pcm);
+          levels.value = history = [...history.slice(1), barOf(db)];
+          // Two bytes for each of the 16 samples in a millisecond.
+          if (deaf(db, pcm.byteLength / 32)) void guard.microphoneTaken?.().then((taken) => { if (taken && still() && !ended) { cancel(); tell.current('taken'); } }, () => {});
           if (Date.now() - began > LONGEST_MS) end();
         },
         end,

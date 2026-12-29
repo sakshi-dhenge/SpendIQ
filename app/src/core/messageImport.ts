@@ -10,9 +10,10 @@ import { paidOf } from './share.ts';
 import type { Spend, Told } from './types.ts';
 
 const DAY = 86_400_000;
-export const FIRST_READ_DAYS = 90;
+/** Six months, for the texts and the emails alike, so an earlier month has both. */
+export const FIRST_READ_DAYS = 183;
 /** Raise this when the rules for reading or sorting get better. Payments already read are then put right once. */
-export const READER = 6;
+export const READER = 7;
 /** Read a little of the last visit again, because a message can reach the inbox after the one behind it. */
 const OVERLAP = 10 * 60_000;
 
@@ -277,7 +278,7 @@ export type FirstLook = MoneyNoticed & { spends: Spend[] };
 /**
  * What onboarding asks "is this right?" about, and the payments it draws its first true thing from. It only looks: it
  * stores nothing and doesn't count as a read, so it works before setup is finished and the normal import still starts
- * from 90 days back. Call it only once the person has said yes.
+ * from `FIRST_READ_DAYS` back. Call it only once the person has said yes.
  */
 export async function firstLook(read: (since: number) => Promise<Message[]>, now = Date.now()): Promise<FirstLook> {
   const messages = await read(now - FIRST_READ_DAYS * DAY);

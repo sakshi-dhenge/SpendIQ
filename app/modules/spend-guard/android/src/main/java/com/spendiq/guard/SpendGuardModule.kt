@@ -8,6 +8,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -37,6 +38,13 @@ internal fun Context.lastUsed(pkg: String): Long? {
     .queryUsageStats(UsageStatsManager.INTERVAL_YEARLY, now - USAGE_KEPT_MS, now)
     .orEmpty().filter { it.packageName == pkg }.maxOfOrNull { it.lastTimeUsed }
     ?.takeIf { it > now - USAGE_KEPT_MS }
+}
+
+/** Whether a call, or another app, has the microphone. Android then gives us silence without saying so. */
+internal fun Context.microphoneTaken(): Boolean {
+  val audio = requireNotNull(getSystemService(AudioManager::class.java))
+  return audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION ||
+    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && audio.activeRecordingConfigurations.any { it.isClientSilenced })
 }
 
 class SpendGuardModule : Module() {
@@ -141,6 +149,8 @@ class SpendGuardModule : Module() {
       val said = JSONObject(json)
       LiveBudget(context).paid(Said(said), said.getString("categoryId"))
     }
+
+    AsyncFunction("microphoneTaken") { context.microphoneTaken() }
 
     AsyncFunction("visits") { context.guardPrefs().visits() }
 

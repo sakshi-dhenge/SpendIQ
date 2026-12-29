@@ -46,7 +46,7 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
     setState({ s: 'rest' });
     heard.current(offline);
   };
-  const ear = useListen((o) => (typeof o === 'object' ? void say(o.clip) : type(o === 'blocked' ? t.micOff : t.missed)));
+  const ear = useListen((o) => (typeof o === 'object' ? void say(o.clip) : type(o === 'blocked' ? t.micOff : o === 'taken' ? talkCopy[lang].taken : t.missed)));
   const rest = () => { turn.current++; ear.cancel(); setState({ s: 'rest' }); };
   const talk = () => { turn.current++; setState({ s: 'talk' }); void ear.start(); };
   const send = () => (draft.trim() ? void say(draft) : rest());

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyBook, tell } from './about.ts';
 import { spendFromMessage, type Message } from './bankMessages.ts';
-import { firstLook } from './messageImport.ts';
+import { FIRST_READ_DAYS, firstLook } from './messageImport.ts';
 import { creditFromMessage, noticeMoney } from './moneyIn.ts';
 
 // Every message, company and person here is invented.
@@ -115,10 +115,10 @@ test('a fixed monthly transfer is only a question, never a fact', () => {
   for (const messages of none) assert.deepEqual(seen(...messages).isThisRent, []);
 });
 
-test('the first look reads 90 days and returns no message text', async () => {
+test('the first look reads six months and returns no message text', async () => {
   let asked = 0;
   const r = await firstLook(async (since) => { asked = since; return [salary('2026-12-07'), sent('RAMESH', 12000, '2026-12-05', ' for RENT')]; }, NOW.getTime());
-  assert.equal(asked, NOW.getTime() - 90 * 86_400_000);
+  assert.equal(asked, NOW.getTime() - FIRST_READ_DAYS * 86_400_000);
   assert.deepEqual(r.noticed.map((n) => [n.key, n.dates]), [['payday', ['2026-12-07']], ['pay', ['2026-12-07']], ['bill', ['2026-12-05']]]);
   assert.doesNotMatch(JSON.stringify(r), /Demo|XX1234|SALARY/i);
 });

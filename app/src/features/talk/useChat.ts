@@ -76,10 +76,13 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   };
   const ear = useLive((o) => {
     if (typeof o === 'object') return void ('heard' in o ? ask(o.heard, o.ms) : listenTo(o.clip));
+    // A call that came in the middle, or a moment in another app: what was written down stays theirs to finish.
+    const seen = ear.words;
     ear.cancel();
     setListening(false);
     setThinking(false);
-    setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
+    if (seen) setDraft(seen);
+    setNote(o === 'blocked' ? momentCopy[lang].micOff : o === 'taken' ? talkCopy[lang].taken : seen ? '' : copy.ask.missed);
   }, lang);
   // Long after the last question the way may have closed, so it opens again when they come back to the app.
   useEffect(() => {

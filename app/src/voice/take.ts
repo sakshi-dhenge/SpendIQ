@@ -80,6 +80,21 @@ export function liveTake(open: (events: Listening) => Line, show: (words: string
   };
 }
 
+const DEAF_MS = 1000;
+/**
+ * Counts sound that is exactly zero, which even a quiet room never is. True after each second of it. Then it is worth asking
+ * the phone whether a call has the microphone: Android gives every other app silence, and no error.
+ */
+export function deafEar() {
+  let ms = 0;
+  return (db: number, lasted: number): boolean => {
+    ms = db > -160 ? 0 : ms + lasted;
+    if (ms < DEAF_MS) return false;
+    ms = 0;
+    return true;
+  };
+}
+
 /** The loudest moment in 16-bit sound, in dBFS, as a recorder's meter would say it. */
 export function loudness(pcm: ArrayBuffer): number {
   let peak = 0;

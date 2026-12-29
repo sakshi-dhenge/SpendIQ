@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { PickedFile } from '../services/types.ts';
+import { guard } from '../guard';
 import { barOf, createEar } from './ear.ts';
+import { deafEar } from './take.ts';
 
 const TICK_MS = 80;
 export const BARS = 36;
@@ -21,8 +23,8 @@ const SPEECH: RecordingOptions = {
   web: { mimeType: 'audio/webm', bitsPerSecond: 32_000 },
 };
 
-/** `blocked` means the microphone isn't allowed. `nothing` means nobody spoke. */
-export type Outcome = { clip: PickedFile } | 'nothing' | 'blocked';
+/** `blocked` means the microphone isn't allowed, `taken` that a call or another app has it. `nothing` means nobody spoke. */
+export type Outcome = { clip: PickedFile } | 'nothing' | 'blocked' | 'taken';
 
 export type Listen = {
   /** The last few seconds of loudness, newest at the end, each between 0 and 1. */
@@ -102,6 +104,7 @@ export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 
     }
     setOn(true);
     const ear = createEar();
+    const deaf = deafEar();
     const began = Date.now();
     let history = FLAT;
     tick.current = setInterval(() => {
@@ -110,7 +113,8 @@ export function useListen(onEnd: (o: Outcome) => void, until: 'tap' | 'quiet' = 
       levels.value = history;
       const ms = Date.now() - began;
       const h = until === 'quiet' ? ear.hear(db, ms) : ms < LONGEST_MS ? 'more' : 'done';
-      if (h !== 'more') void end(h === 'done');
+      if (h !== 'more') return void end(h === 'done');
+      if (deaf(db, TICK_MS)) void guard.microphoneTaken?.().then((taken) => { if (taken && mine === turn.current) { turn.current++; void close().catch(() => {}); tell.current('taken'); } }, () => {});
     }, TICK_MS);
   }, [close, end, levels, recorder, until]);
 
