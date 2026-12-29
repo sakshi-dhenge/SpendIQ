@@ -202,7 +202,9 @@ function dueBefore(sentence: string, p: Proof): string | undefined {
 
 const UNIT = String.raw`(?:rides?|orders?|trips?|visits?|meals?|deliver(?:y|ies)|राइड\S*|राईड\S*|ऑर्डर\S*)`;
 const ONE_AFTER = new RegExp(String.raw`^\s*(?:(?:for |ki |ka |की |का |में |mein )?(?:an?|per|each|every|one|ek|har|एक|हर|प्रति) (?:\p{L}+ )?${UNIT}|each|apiece|प्रत्येकी)${E}`, 'iu');
-const ONE_BEFORE = new RegExp(String.raw`${B}(?:an?|per|each|every|one|ek|har|एक|हर|प्रति|प्रत्येक|एका) (?:(?!fewer|less|kam)\p{L}+ )?${UNIT}(?: (?:costs?|is|was|takes?|comes? to|at|for|of|you|now|usually|about|around|roughly|only|almost|nearly|mein|ka|ki|ke|kareeb|lagbhag|की|का|के|में|पर|करीब|लगभग|साधारण|सुमारे))*\s*(?:₹\s*)?$`, 'iu');
+const ONE_BEFORE = new RegExp(String.raw`${B}(?:an?|per|each|every|one|ek|har|एक|हर|प्रति|प्रत्येक|एका) (?:(?!fewer|less|kam)\p{L}+ )?${UNIT}(?: (?:costs?|is|was|takes?|comes? to|at|for|of|you|now|there|usually|about|around|roughly|only|almost|nearly|mein|ka|ki|ke|kareeb|lagbhag|की|का|के|में|पर|करीब|लगभग|साधारण|सुमारे))*\s*(?:₹\s*)?$`, 'iu');
+/** "One food order usually costs", or "a ride" after the amount: the price of one. */
+export const ofOne = (before: string, after: string) => ONE_AFTER.test(after) || ONE_BEFORE.test(before);
 const OR = word('or', 'and', 'instead of', 'versus', 'vs', 'against', 'than', 'while', 'ya', 'aur', 'या', 'और', 'किंवा', 'आणि');
 /** Says itself that it is all of them. */
 const IN_ALL = /^\s*(?:(?:in|for|over|from|mein|में) (?:all|total|\d+)|together)|^[^₹,;.]*(?<![\p{L}\p{M}])(?:took|spent|went|this month|last month|so far|is mah\w*|इस मह\S*|या महि\S*)(?![\p{L}\p{M}])/iu;

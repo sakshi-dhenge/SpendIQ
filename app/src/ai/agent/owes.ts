@@ -119,7 +119,7 @@ export function laidOffText(ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       'They have lost their job. Begin with one short, kind sentence, without cheering them up. Then three or four short sentences, in this order:',
-      lasts && `1. ${lasts.text.replace(/^./, (c) => c.toUpperCase())}. Say that this gets longer with every change.`,
+      lasts && `1. ${lasts.text.replace(/^./, (c) => c.toUpperCase())}.${/\d/.test(lasts.text) ? ' Say that this gets longer with every change.' : ''}`,
       (plans.length > 0 || invests.length > 0) && `2. The first step, today: stop ${[plans.length > 0 && `the subscriptions, ${rupees(total(plans))} a month`, invests.length > 0 && `pause investing, ${rupees(total(invests))} a month, which stays theirs`].filter(Boolean).join(', and ')}.`,
       `3. What stays paid: food and home first${loans.length ? `, then ${loans.length > 1 ? 'the EMIs' : 'the EMI'} of ${rupees(total(loans))}, and call the lender before its day if it gets hard` : ''}${bill ? `, and the card bill of ${rupees(bill.left)} by ${day(new Date(`${bill.due}T00:00:00`))}` : ''}.`,
       '4. Ask at work about the last pay, the notice pay and the end of the health cover. No new loan.',

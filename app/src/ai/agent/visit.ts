@@ -133,7 +133,7 @@ export function byWhenText(price: number, ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       `They ask when they can have ${rupees(price)} for it. Say this first: in about ${all.n} month${all.n === 1 ? '' : 's'}, by ${said(all)}, with ${rupees(move)} put aside on every payday and no loan.`,
-      free > 0 && with_.n < all.n && with_.n <= 0 ? `Or now, out of the ${rupees(free)} that is free.` : `Then the quicker one in its own sentence: by ${said(with_)}, when the ${rupees(free)} that is free now goes in once at the start. That empties what is extra in the bank.`,
+      free > 0 && with_.n < all.n && (with_.n <= 0 ? `Or now, out of the ${rupees(free)} that is free.` : `Then the quicker one in its own sentence: by ${said(with_)}, when the ${rupees(free)} that is free now goes in once at the start. That empties what is extra in the bank.`),
       g && `${ctx.l.goal.name} needs ${rupees(g.monthly)} a month until ${day(g.by)}, from what a month leaves too. If both don't fit, this one waits.`,
       'A cheaper one comes sooner by the same sum. Two or three sentences.',
     ]),
@@ -233,14 +233,16 @@ export function mealText(ctx: ToolCtx, out?: Last): Told | undefined {
   const fits = [...by].map(([name, all]) => ({ name, n: all.length, each: Math.round(middleOf(all)) })).filter((x) => x.each <= most).sort((a, b) => b.n - a.n || b.each - a.each).slice(0, 3);
   const food = l.categories.find((c) => c.id === 'food');
   if (!food) return undefined;
+  const order = tens(middleOf(chosenIn(l, now, 'food_app').map((e) => e.s.amount)));
   return {
     text: joined([
       out ? `They don't want to cook, so say nothing of cooking or of home. Choose one place for up to ${rupees(most)} and say it first.` : `They ask what to eat for up to ${rupees(most)}. Choose one and say it first.`,
       fits.length ? `Places of theirs where a visit usually costs less: ${fits.map((x) => `${x.name}, about ${rupees(x.each)}`).join('; ')}. The menu and today's price are in nothing you see, so name no dish as theirs.` : out ? 'None of their places usually costs that little. A plain thali or dosa place near them is the likeliest, and the price is on its board.' : 'None of their places usually costs that little, so something simple at home, such as dal and rice or eggs and toast.',
+      !!out && fits.length > 0 && order > fits[0].each && `Beside it, for them to compare: one food order usually costs them about ${rupees(order)}.`,
       fits.length > 0 && !out && 'The cheapest is something simple at home, such as dal and rice or eggs and toast. Say that in half a sentence.',
       'Friendly, one or two sentences, and nothing about habits or what it keeps.',
     ]),
-    facts: fits.map((x) => ({ amount: x.each, is: 'each', of: placeKey(x.name), names: [x.name] })),
+    facts: [...fits.map((x): Fact => ({ amount: x.each, is: 'each', of: placeKey(x.name), names: [x.name] })), ...(fits.length ? [{ amount: fits[0].each, is: 'each' } as Fact] : []), ...(out && order ? [{ amount: order, is: 'each', of: 'orders' } as Fact] : [])],
   };
 }
 

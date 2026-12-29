@@ -16,7 +16,7 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['a cost nobody knows', /Nobody can know that/, ['what will my new year party cost me?', 'I can’t know that yet. What I can say is that **₹13,731** is free now, after your bills, budgets and goals. How many people are coming, and what do you have in mind?']],
   ['its price is no payment', /yes, it fits.*₹9,731 of that stays/s, ['what will my new year party cost me?', 'I can’t know that yet. How many people are coming?'], ['4000 for 3 friends', 'Yes, ₹4,000 fits. It comes out of the **₹13,731** that is free now, and ₹9,731 of that stays. Will your friends share it?']],
   ['one week is once', /about ₹610, once/, ['what if I skip food orders for a week instead?', 'It keeps about **₹610**, once, before what eating at home costs. One fewer food order a week, every week, does more: about ₹1,040 a month.']],
-  ['when a large wish is possible', /in about 11 months, by November 2027, when ₹9,100/, ['can I afford a 1 lakh phone?', 'No, not now. Your bank has ₹32,730.'], ['when can I then?', 'In about 11 months, by November 2027, if you put **₹9,100** aside for it on every payday, without a loan. With the ₹13,731 that is free now it is about 10 months, but then nothing extra is left in the bank.']],
+  ['when a large wish is possible', /in about 11 months, by November 2027, with ₹9,100 put aside on every payday/, ['can I afford a 1 lakh phone?', 'No, not now. Your bank has ₹32,730.'], ['when can I then?', 'In about 11 months, by November 2027, if you put **₹9,100** aside for it on every payday, without a loan. With the ₹13,731 that is free now it is about 10 months, but then nothing extra is left in the bank.']],
   ['the SIP and the trip are separate', /no, there is no need to/, ['should I close my SIP to go to Goa?', 'No, there is no need to. The Goa trip needs **₹6,630 a month**, and a usual month leaves ₹18,398 after the ₹3,000 of your SIP has already gone. Closing it would only add ₹3,000 a month.']],
   ['where it comes from', /out of the pay/, ['should I close my SIP to go to Goa?', 'No, there is no need to.'], ['so where does the money come from?', 'Out of your pay. A usual month leaves **₹18,398**, and the Goa trip needs ₹6,630 of it. Or at once: ₹13,731 is free now, and ₹13,250 is all that is still to save.']],
   ['cabs', /change this habit: Cabs and autos: ₹1,100 so far this month in 5/, ['how do I stop wasting money on cabs?', 'Cabs and autos took **₹1,100** in 5 rides this month. Leave ten minutes earlier on the days the metro goes there too.']],
@@ -30,13 +30,19 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['the better month', /the whole month that cost the least/, ['compare november and december', 'December is ₹339 less so far.'], ['which month was better?', 'October. It cost **₹11,429**, against ₹15,779 in November. December isn’t over yet.']],
   ['why he sends nothing', /it has no key to their bank/, ['transfer 500 to mom', ''], ['why not?', 'SpendIQ only reads the payments you made, and it has no key to your bank, on purpose. Sending stays in your own UPI app, with your own PIN.']],
   ['a cut is no new cost', /₹3,229: what they could keep each month/, ['where can I cut 2000 a month?', 'One fewer food order a week keeps about **₹1,040 a month**, and one fewer online order a month about ₹900. That is close to ₹2,000.']],
-  ['Zomato Gold is no gold', /has nothing to do with gold.*4 payments there this month, ₹900/s, ['is zomato gold worth it for me?', 'Only if the delivery fees it takes off come to more than its price. You paid Zomato 4 times this month, **₹900** in all, so it hardly pays for itself.']],
-  ['what a budget should get', /about ₹3,100 to ₹4,200/, ['how much should I spend on food?', 'About **₹3,100 to ₹4,200** a month. A usual month of yours takes close to ₹4,200, and one fewer food order a week brings it to about ₹3,100. Your budget is ₹6,000, so it can come down.']],
+  ['Zomato Gold is no gold', /Zomato gold, is worth it.*4 payments there this month, ₹900/is, ['is zomato gold worth it for me?', 'Only if the delivery fees it takes off come to more than its price. You paid Zomato 4 times this month, **₹900** in all, so it hardly pays for itself.']],
+  ['what a budget should get', /about ₹4,200, which is what a usual month of theirs takes\. Or about ₹3,100/, ['how much should I spend on food?', 'About **₹3,100 to ₹4,200** a month. A usual month of yours takes close to ₹4,200, and one fewer food order a week brings it to about ₹3,100. Your budget is ₹6,000, so it can come down.']],
   ['whether a budget gets too much', /no, Shopping is within its budget and ₹2,999 less than by this day last month/, ['am I spending too much on shopping?', 'No. Shopping has had **₹2,350** of its ₹4,000 this month, ₹2,999 less than by this day last month.']],
   ['a raise in percent', /₹4,000 more every month/, ['I got a raise of 10%', 'That is about **₹4,000** more every month. Decide where it goes before it comes: move half, ₹2,000, away on payday, and keep the other half for the month.']],
   ['no pay, said another way', /They ask about a January with no pay at all/, ['what would happen if I got fired?', 'The bank would last about **1 month and 3 days**. Food, home and the EMI come first, and the subscriptions can stop.']],
   ['what was wasted', /only they know what was worth it/, ['how much did I waste this month?', 'Only you know what was worth it. Two places to look: delivery apps took **₹2,731** in 10 orders, and Video streaming renews at ₹299 if you didn’t open it.']],
   ['dearer prices', /₹820 more/, ['what if prices go up next year?', 'If everyday prices rose by 6%, your usual month would take about **₹820** more. That is only an example, because nobody knows next year’s rate.']],
+  ['a wish of an amount alone', /in about 17 months, by May 2028/, ['what will my sister\'s wedding cost me?', 'Nobody can know that yet. How many people are coming?'], ['around 1.5 lakh', 'Not all of it now. ₹13,731 is free, so **₹1,36,269** is missing.'], ['by when can I save that?', 'In about 17 months, by May 2028, if you put **₹9,100** aside on every payday. By March 2028 if the ₹13,731 that is free now goes in once at the start.']],
+  ['a week without one shop', /one week without Swiggy orders.*about ₹360, once/s, ['no swiggy this week, how much do I save?', 'About **₹360**, once. For something that lasts, one order less in each week keeps about ₹1,040 a month.']],
+  ['lost a job', /Begin with one short, kind sentence.*about 33 days.*stop the subscriptions, ₹1,748 a month/s, ['I just got laid off, what now?', 'I am sorry, that is hard news. Without pay your bank would last about **33 days**. Today, stop the subscriptions, ₹1,748 a month, and pause investing, ₹3,000 a month. Food and home come first, then the EMI of ₹2,400 and the card bill of ₹6,320 by 5 January.']],
+  ['wrong before', /you can be wrong/, ['have you ever been wrong?', 'I can be. I can\'t see cash, or a payment that came with no message. Compare the **₹32,730** in the bank, and tell me when something doesn\'t match.']],
+  ['no cooking', /don't want to cook, so say nothing of cooking/, ['dinner ideas under 150?', 'Udupi Café, about ₹150 a visit.'], ['I don\'t want to cook', 'Then Udupi Café. A visit there usually costs you about **₹150**, and one food order usually costs you about ₹260.']],
+  ['the gym after a membership', /health_1/, ['is swiggy one worth buying?', 'Only when the fees it takes off come to more than its price.'], ['ok and the gym?', 'Only if you went in most of the last few weeks. It takes **₹1,200** a month, so ₹14,400 a year.']],
   ['a mood', /never how they felt/, ['do I spend more when I am stressed?', 'Payments show the day and the hour, and never how you felt. Most goes on Sundays and in the evening, so compare that with your own days.']],
   ['enough', /as a beginning yes, by itself no/, ['give me a new year resolution for my money', 'One fewer food order a week. It keeps about ₹1,040 a month.'], ['is that really enough?', 'As a beginning yes, by itself no. It keeps about ₹1,040 a month, about ₹12,480 in a year. What does most of the work is **₹6,630** moved away on every payday.']],
 ];
@@ -59,4 +65,17 @@ test('he never sends money, and says so at once', async () => {
   }
   const { sendsMoney } = await import('./visit.ts');
   for (const x of ['I want to send 5000 to my parents every month. Can I?', 'sent 500 to mom', 'how much did I send to mom?', 'can I transfer 5000 to savings?']) assert.equal(sendsMoney(x), false, x);
+});
+
+test('a rap written on one line is shown line under line', async () => {
+  const { inLines, inVerse } = await import('./visit.ts');
+  assert.equal(inLines('Swiggy rang,  <br>dinner came. <br/> The pan cried.', false), 'Swiggy rang,\ndinner came.\nThe pan cried.');
+  assert.equal(inLines('Swiggy rang, dinner came. The pan cried.', true), 'Swiggy rang,\ndinner came.\nThe pan cried.');
+  assert.equal(inLines('It took ₹2,731, once.', false), 'It took ₹2,731, once.');
+  assert.ok(inVerse('write a rap about my shopping', undefined) && !inVerse('tell me a joke', undefined));
+});
+test('free money is never called useless, and he speaks to them', async () => {
+  const { tidied } = await import('./words.ts');
+  assert.equal(tidied('Abhi **₹13,731** faltu hai.'), 'Abhi **₹13,731** extra hai.');
+  assert.equal(tidied('Cut one order. They have spent ₹2,731 there.'), 'Cut one order. You have spent ₹2,731 there.');
 });

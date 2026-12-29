@@ -42,7 +42,7 @@ export function tooMuchOnText(ctx: ToolCtx, id: string): Told | undefined {
   };
 }
 /** What the change is, by its first sentence that says one, without the amounts that led to it. */
-const CHANGE = (text: string) => /(?:One fewer|One less|Half)[^.]*\./.exec(`${text}.`)?.[0].replace(/, half as many[^.]*/, '') ?? `${text}.`;
+const CHANGE = (text: string) => /(?:One fewer|One less|Half|Metro)[^.]*\./.exec(`${text}.`)?.[0].replace(/, half as many[^.]*/, '') ?? `${text}.`;
 /** "How much should I spend on food?" */
 export const asksHowMuchOn = (heard: string) => /\bhow much (?:should|must|ought) (?:i|we) (?:spend|budget|keep|give|put)\b|\bwhat should (?:my|our) .{2,20} budget be\b|\bkitna (?:kharch|budget) (?:karna|hona|rakhna) chahiye\b|कितना (?:खर्च|बजट) .*चाहिए|किती खर्च कर(?:ावा|ायला)/i.test(heard) && !saidPrices(heard).length;
 export function howMuchOnText(ctx: ToolCtx, id: string): Told | undefined {

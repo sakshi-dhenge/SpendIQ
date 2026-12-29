@@ -4,6 +4,7 @@ import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from '.
 import { saidPart, soManyMonths, worked, WORKED } from './worked.ts';
 import { around, FEWER, isNamedKind, reckoned, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
 import { bare, CAN_LATER, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, speaksOfLastWeek, weekSaid, type Claim, type Is, type Names } from './reader.ts';
+import { ofOne } from './compared.ts';
 
 /**
  * Every amount in an answer has to be proven: it is in a figure we worked out, and the sentence says of it what that figure means.
@@ -129,7 +130,9 @@ const LEAST = /minimum|मिनिमम|न्यूनतम|किमान/
 const fitsKind = (c: Claim, f: Fact) => also(c, f) || c.is.some((is) => (is === 'keeps' && c.is.length > 1 ? KEPT : FITS[is])?.includes(f.is));
 const inside = (of: string, subject: string) => of === subject || of.startsWith(`${subject}:`);
 const subjectsOf = (c: Claim) => (c.of.length ? c.of : c.all && c.is.some((is) => SHARED.has(is)) ? [ALL] : []);
-const isOf = (subjects: string[], f: Fact) => !subjects.length || !f.of || subjects.some((s) => inside(f.of!, s));
+/** "One food order usually costs ₹260" is of the orders, and the word food names the budget they come out of. */
+const oneOrder = (f: Fact, subjects: string[]) => f.is === 'each' && subjects.includes('food') && ['orders', 'kind food_app'].includes(f.of ?? '');
+const isOf = (subjects: string[], f: Fact) => !subjects.length || !f.of || subjects.some((s) => inside(f.of!, s)) || oneOrder(f, subjects);
 /** What was said is the very kind of figure, and not one that a word also fits. */
 const same = (c: Claim, f: Fact) => c.is.some((is) => familyOf(is) === familyOf(f.is));
 
@@ -322,7 +325,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const nobodys = (f: Fact) => !f.of && ((c.monthly && f.is === 'monthly') || (goals && ONE.has(f.is) && c.is.includes(f.is)));
       // "You can still spend ₹4,190 across your budgets" is what is left in them, and not what is free.
       const inBudgets = c.is.includes('free') && (BUDGETS.test(c.sentence) || canSpend(c)) && (own.some((f) => f.is === 'left' && f.of === ALL) || (right.some((f) => f.is === 'left' && f.of === ALL) && !subjectsOf(c).some((s) => p.facts.some((f) => f.is === 'limit' && f.of === s))));
-      const exact = inBudgets || own.some(nobodys) || right.some(nobodys) || own.some((f) => (!c.is.length || same(c, f) || also(c, f)) && (f.of || !subjectsOf(c).length || !c.here) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY) || isEveryday(c, f))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
+      const one = c.is.includes('usual') && own.some((f) => f.is === 'each') && ofOne(c.sentence.slice(0, c.said.at), c.sentence.slice(c.said.end));
+      const exact = inBudgets || one || own.some(nobodys) || right.some(nobodys) || own.some((f) => (!c.is.length || same(c, f) || also(c, f)) && (f.of || !subjectsOf(c).length || !c.here) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY) || isEveryday(c, f))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
       const others = exact ? [] : truthFor(c, p);
       // A price they named is theirs, whatever a result also says of that amount.
       if (others.length && p.given.has(c.said.value) && (c.loose || c.supposed || (!c.usual && !p.sums?.has(c.said.value) && !c.is.every((is) => STANDING.has(is))))) continue;
