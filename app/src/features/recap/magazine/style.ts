@@ -12,7 +12,7 @@ const TIGHT = -0.03;
 
 /** How far each letter of Rozha One moves the next, in thousandths of its size. With these a headline fits without being measured. */
 const ADVANCE: Record<string, number> = {
-  ' ': 215, '!': 312, "'": 181, '’': 198, '(': 319, ')': 319, '&': 856, ',': 290, '-': 251, '.': 255, '/': 264, ':': 264, '?': 451, '₹': 443,
+  ' ': 215, '!': 312, "'": 181, '’': 198, '(': 319, ')': 319, '&': 856, ',': 290, '-': 251, '.': 255, '/': 264, ':': 264, '?': 451, '₹': 443, '%': 630,
   0: 572, 1: 377, 2: 528, 3: 526, 4: 531, 5: 515, 6: 551, 7: 472, 8: 530, 9: 551,
   A: 643, B: 596, C: 560, D: 615, E: 545, F: 530, G: 608, H: 657, I: 330, J: 500, K: 640, L: 520, M: 784, N: 598, O: 622, P: 563, Q: 684, R: 633, S: 558, T: 569, U: 605, V: 626, W: 919, X: 625, Y: 616, Z: 529,
   a: 545, b: 558, c: 503, d: 588, e: 515, f: 432, g: 553, h: 645, i: 320, j: 332, k: 618, l: 320, m: 960, n: 645, o: 564, p: 578, q: 578, r: 483, s: 475, t: 361, u: 615, v: 536, w: 830, x: 576, y: 562, z: 502,
@@ -40,17 +40,20 @@ export const headline = (s: string, size: number, feet: number) => ({
 /** The small words in English are in the face the app uses for Devanagari, which is what the magazine was drawn with. */
 export const SMALL = { r: 'AnekDevanagari_500Medium', s: 'AnekDevanagari_600SemiBold' } as const;
 export const reading = { fontSize: 18, lineHeight: 25, letterSpacing: 0 };
-/** Inside the band of the headphones, where there is less room on a small phone. */
-export const sum = (k: number) => ({ fontSize: Math.min(24, Math.max(19, 24 * k)), lineHeight: Math.min(28, Math.max(24, 28 * k)), letterSpacing: 0 });
+/** Small words printed on a thing shrink with it, but only so far. */
+export const printed = (size: number, k: number) => ({ fontSize: Math.max(17, size * k), lineHeight: Math.max(17, size * k) * 1.3, letterSpacing: 0 });
 export const line = { fontSize: 17, lineHeight: 22, letterSpacing: 0 };
 
 export type Ground = LookColours & { dark?: boolean };
 const RED: Ground = { page: '#c72d15', ink: '#fff5e4', track: 'rgba(255,245,228,0.32)', dark: true };
-const CREAM: Ground = { page: '#f3e4cb', ink: '#a11f0a', track: 'rgba(161,31,10,0.24)' };
 const GREEN: Ground = { page: '#0f3d33', ink: '#ffdf9e', track: 'rgba(255,223,158,0.3)', dark: true };
 const SKY: Ground = { page: '#a9c9e6', ink: '#4a1509', track: 'rgba(74,21,9,0.26)' };
 const PINK: Ground = { page: '#efa7a0', ink: '#5c0f22', track: 'rgba(92,15,34,0.26)' };
 const GOLD: Ground = { page: '#f2a21c', ink: '#33180a', track: 'rgba(51,24,10,0.26)' };
-export const ground = { headline: RED, danger: CREAM, loyal: GREEN, leak: SKY, veto: PINK, goal: GOLD, badge: RED } as const;
+const WINE: Ground = { page: '#5a1026', ink: '#ffdf9e', track: 'rgba(255,223,158,0.3)', dark: true };
+const BLUE: Ground = { page: '#1d3fae', ink: '#fff5e4', track: 'rgba(255,245,228,0.32)', dark: true };
+export const ground = { headline: RED, danger: SKY, loyal: GREEN, leak: PINK, veto: WINE, goal: GOLD, badge: BLUE } as const;
+/** What is printed on paper: on the bag, and in the middle of the badge. */
+export const PRINT = '#a11f0a';
 /** The lamp on the paper: brightest up and to the left, and gone before the edges. */
 export const LAMP = '#ffffff';

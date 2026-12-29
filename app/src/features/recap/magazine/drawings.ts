@@ -1,11 +1,16 @@
-import type { Drawing, Line } from './Poster.tsx';
 import { fit, isDeva, leading, tails } from './style.ts';
+import type { PictureName, Told } from './tell.ts';
 
-export type PictureName = 'headphones' | 'bowl' | 'sunglasses' | 'coconut';
-/** `head` are the lines of the headline. Without a `picture` the page is type alone. */
-export type Told = { head: string[]; picture?: PictureName };
+/** One line of a headline: its size, and where its feet stand on the drawn page. */
+export type Line = { text: string; size: number; feet: number };
+/** A large and a small line on the thing itself, in the middle of a box `width` wide that starts at `x`, and turned as the thing is. */
+export type Print = { x: number; width: number; turn: number; large: Line; small: Line };
+/** From `from` to `to` is what the drawing needs of the drawn page. `behind` lies under the picture, and `front` over it. */
+export type Drawing = { from: number; to: number; behind: Line[]; front?: Line[]; print?: Print; picture?: PictureName; label: string };
 
 const at = (text: string, max: number, feet: number, width?: number): Line => ({ text, size: fit(text, max, width), feet });
+/** The signs over and under Devanagari need more room. */
+const by = (text: string, latin: number, deva: number) => (isDeva(text) ? deva : latin);
 
 /** Where a type page starts on the drawn page, and the room it may take. */
 const TOP = 88;
@@ -15,11 +20,10 @@ const LARGEST = 250;
 const RISE = 0.74;
 
 /** Type alone: every line as wide as the page, one close under the other. */
-function stacked(head: string[], from: number, room: number): Line[] {
+function stacked(head: string[]): Line[] {
   const sizes = head.map((x) => fit(x, LARGEST));
-  const all = head.reduce((n, x, i) => n + leading(x, sizes[i]), 0);
-  const less = Math.min(1, room / all);
-  let [feet, under] = [from, 0];
+  const less = Math.min(1, ROOM / head.reduce((n, x, i) => n + leading(x, sizes[i]), 0));
+  let [feet, under] = [TOP, 0];
   return head.map((text, i) => {
     const size = Math.floor(sizes[i] * less);
     feet += i ? leading(text, size) + under : size * RISE;
@@ -27,23 +31,26 @@ function stacked(head: string[], from: number, room: number): Line[] {
     return { text, size, feet };
   });
 }
-const label = (head: string[]) => head.join(' ');
 
-/** The name of the magazine is the month's, and lies behind whatever is on the cover. */
-export function coverDrawing({ head, picture }: Told, month: string): Drawing {
-  const name = at(month, 82, 148);
-  // The signs over and under Devanagari need more room between two lines.
-  const large = head.some(isDeva) ? 56 : 73;
-  if (picture) return { label: `${month}. ${label(head)}`, from: 78, to: 716, behind: [name], front: [at(head[0], large, 642), at(head[1], large, 705)], picture };
-  const front = stacked(head, 206, ROOM - 60);
-  return { label: `${month}. ${label(head)}`, from: 78, to: front.at(-1)!.feet + front.at(-1)!.size * 0.3, behind: [name], front };
+function printed([large, small]: [string, string], x: number, width: number, turn: number, max: number, feet: number, under: number): Print {
+  return { x, width, turn, large: at(large, max, feet, width), small: { text: small, size: under, feet: feet + under * 1.45 } };
 }
 
-export function drawingOf({ head, picture }: Told): Drawing {
-  const same = { label: label(head), picture };
-  if (picture === 'bowl') return { ...same, from: 92, to: 694, behind: [at(head[0], 120, 187)], front: [at(head[1], 112, 663)] };
-  if (picture === 'sunglasses') return { ...same, from: 96, to: 700, behind: isDeva(head[0]) ? head.map((x, i) => at(x, 112, 196 + 114 * i)) : head.map((x, i) => at(x, 146, 211 + 125 * i)) };
-  if (picture === 'coconut') return { ...same, from: 88, to: 662, behind: [at(head[0], 226, 256)], front: [at(head[1], 60, 642)] };
-  const lines = stacked(head, TOP, ROOM);
-  return { ...same, from: TOP - 8, to: lines.at(-1)!.feet + lines.at(-1)!.size * 0.3, behind: lines };
+/** What stands behind and over each picture. */
+export function drawingOf({ head, print, picture }: Told): Drawing {
+  const same = { label: head.join(' '), picture };
+  const [a, b] = head;
+  switch (picture) {
+    case 'bag': return { ...same, from: 78, to: 672, behind: [at(a, 82, 148)], print: printed(print!, 58, 274, 4, 92, 470, 24) };
+    case 'cone': return { ...same, from: 96, to: 650, behind: [at(a, 92, 170)], front: [at(b, by(b, 74, 60), 634)] };
+    case 'bowl': return { ...same, from: 92, to: 694, behind: [at(a, 120, 187)], front: [at(b, 112, 663)] };
+    case 'tap': return { ...same, from: 92, to: 690, behind: [at(a, by(a, 90, 96), 164)], front: [at(b, 140, 678)] };
+    case 'trophy': return { ...same, from: 84, to: 654, behind: [at(a, 140, 184)], front: [at(b, by(b, 88, 84), 638)] };
+    case 'coconut': return { ...same, from: 88, to: 650, behind: [at(a, 226, 256)], front: [at(b, by(b, 84, 70), 634)] };
+    case 'rosette': return { ...same, from: 96, to: 640, behind: [], front: [at(a, by(a, 76, 60), 548), at(b, by(b, 96, 72), 626)], print: printed(print!, 137, 126, 5, 76, 256, 20) };
+    default: {
+      const lines = stacked(head);
+      return { ...same, from: TOP - 8, to: lines.at(-1)!.feet + lines.at(-1)!.size * 0.3, behind: lines };
+    }
+  }
 }
