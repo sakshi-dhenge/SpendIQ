@@ -33,3 +33,10 @@ test('he never guesses whether they are a woman or a man, and still speaks of hi
   assert.equal(check({ say: 'शॉपिंगवर जास्त खर्च झाला।', show: [] }, { known, sources, names: newNames(), lang: 'mr-IN' }).say, 'शॉपिंगवर जास्त खर्च झाला.');
   good('चाहें तो जोड़ दूँ?', 'मैं देख रहा हूँ कि रैपिडो पर ₹1,608 गए।', 'छोटी आदतें बदल सकती हैं।');
 });
+test('what to ask next is never said twice, and a question they are asked stays', () => {
+  const next = ['How much is in my bank?', 'What is left for food?'];
+  assert.equal(read('Food is fine. How much is in my bank? What is left for food?', { next }).say, 'Food is fine.');
+  assert.deepEqual(read('Food is fine.\n\nWhat went on cabs? What is due next?'), { say: 'Food is fine.', next: ['What went on cabs?', 'What is due next?'], bad: [] });
+  assert.equal(read('Sell the bike. What does the loan cost a month?', { next }).say, 'Sell the bike. What does the loan cost a month?');
+  assert.equal(read('What is your pay?').say, 'What is your pay?');
+});

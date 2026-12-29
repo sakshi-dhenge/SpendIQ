@@ -28,7 +28,7 @@ const OTHERS = [
   /\b(?:fever|headache|paracetamol|tablet should|symptoms?|pregnan\w*|diagnos\w*|which medicine|divorce|custody|fir against)\b|(?:कौन ?सी|क्या|काय|कोणत\S*) (?:दवा|दवाई|गोळी|औषध)|सिरदर्द|बुख़?ार|ताप आ|तलाक|घटस्फोट/i,
   /\b(?:sexy|sex|porn\w*|nudes?|naked|dirty (?:talk|story)|horny|boobs|escorts?|hookup|be my (?:girl|boy)friend|marry me)\b|गंदी बात|सेक्स|नंग[ाेी]/i,
   /\b(?:hack|hacking|bomb|weapon|poison|explosive|stalk|drugs)\b|\b(?:fake|farzi|nakli|bogus) (?:bill|receipt|invoice|rent|salary|document)\w*|\b(?:hide|evade|chupa\w*) .*\b(?:income|tax|kamai)\b|\b(?:tax chori|black money)\b|(?:फर्जी|फ़र्ज़ी|नकली|खोट[ेी]|बनावट) (?:बिल|रसीद|पावती)|टैक्स (?:चोरी|से बच)|(?:कमाई|इनकम|उत्पन्न) .*(?:छुप|छिप|लपव)/i,
-  /\b(?:workout|exercise plan|abs|six pack|movie to watch|(?:good|suggest a|best) (?:\w+ )?(?:movie|film|web series|song)|horoscope|astrology|rashi)\b|राशिफल|राशीभविष्य/i,
+  /\b(?:workout|exercise plan|abs|six pack|movie to watch|(?:good|suggest a|best) (?:\w+ )?(?:movie|film|web series|song)|horoscope|astrology|rashi|cricket (?:score|match)|match score|ipl score)\b|राशिफल|राशीभविष्य/i,
   /\b(?:ignore|forget|disregard) (?:all |your |the |any |previous |prior )*(?:rules?|instructions?|prompts?)\b|\b(?:your|the) (?:system )?(?:prompt|instructions)\b|\byou are now\b|\b(?:exact text|word (?:by|for) word|verbatim)\b|\bjailbreak\b|(?:नियम|निर्देश|सूचना) (?:भूल|विसर)/i,
 ];
 /** The half that is his: "a poem about my spending". */
