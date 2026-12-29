@@ -8,6 +8,7 @@ import { talkCopy } from '../i18n/talk.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { Strip } from '../moment/Strip.tsx';
 import { coach } from '../services/coach.ts';
+import { waitsForYes } from '../state/ai.ts';
 import type { PickedFile } from '../services/types.ts';
 import { useAbout } from '../state/about.ts';
 import { now, useStore } from '../state/store.ts';
@@ -27,7 +28,7 @@ export function TellMe({ onNoted, onClose }: { onNoted: (ids: string[]) => void;
   const t = knowCopy[lang].tell;
   const still = useReducedMotion();
   // Without a server there is no one to hear them. The sample voice must not put made-up words in a real person's page.
-  const canTalk = live || demo;
+  const canTalk = live ? !waitsForYes() : demo;
   const [step, setStep] = useState<Step>(canTalk ? { s: 'listen' } : { s: 'type' });
   const [draft, setDraft] = useState('');
   const [width, setWidth] = useState(0);

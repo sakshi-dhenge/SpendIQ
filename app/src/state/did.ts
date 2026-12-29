@@ -169,7 +169,7 @@ export function world(): Ledger {
   const { book } = useAbout.getState();
   const { tells } = useTells.getState();
   const cards = useCards.getState().picked;
-  const visits = s.demo ? seedVisits : useVisits.getState().seen;
+  const visits = s.demo ? s.sample?.visits ?? seedVisits : useVisits.getState().seen;
   const found = todayFound();
   if (cachedWorld && cachedWorld.found === found && cachedWorld.visits === visits && cachedWorld.cards === cards && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
     return cachedWorld.value;

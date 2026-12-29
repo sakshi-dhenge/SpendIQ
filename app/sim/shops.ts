@@ -111,6 +111,7 @@ ALL.push(
   shop('bills', 'MP Vidyut', 'MPPKVVCL INDORE', 'MPPKVVCL INDORE', 'mppkvvcl@billdesk'),
   shop('bills', 'HP Gas', 'HP GAS BOOKING', 'HP GAS', 'hpgas@billdesk'),
   shop('bills', 'Sunrise Demo Public School', 'SUNRISEDEMOPUBLICSCHOO', 'SUNRISE DEMO PUBLIC SCHOOL', 'sunrisedemoschool@icici'),
+  shop('bills', 'Aamravan Vidyalaya', 'AAMRAVANVIDYALAYA', 'AAMRAVAN VIDYALAYA', 'aamravanvidyalaya@icici'),
   shop('bills', 'Shanti Society Maintenance', 'SHANTISOCIETY', 'SHANTI CO OP HOUSING SOCIETY', 'shantisociety@okhdfcbank'),
   shop('local', 'Urban Company', 'URBANCLAP TECHNOLOGIES|URBAN COMPANY', 'URBAN COMPANY', 'urbancompany@hdfcbank'),
   shop('local', 'Sri Balaji Bike Works', 'SRIBALAJIBIKEWORKS', 'SRI BALAJI BIKE WORKS', 'balajibikeworks@okaxis'),

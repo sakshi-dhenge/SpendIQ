@@ -38,7 +38,7 @@ const en = {
   small: (p: LeakPage) => `${Small(p.count)} payments, each under ${rupees(p.under)}. Travel is left out.`,
   often: (names: string[]) => `Most often: ${names.map(whole).join(', ')}.`,
 
-  noes: (n: number): string => (n === 1 ? 'saved by saying no once' : `saved by saying no ${n === 2 ? 'twice' : `${small(n)} times`}`),
+  noes: (n: number): string => (n === 1 ? 'not spent, by saying no once' : `not spent, by saying no ${n === 2 ? 'twice' : `${small(n)} times`}`),
   largest: (item: string, n: string) => `The largest no: ${item}, ${n}.`,
   stopped: (name: string, n: number) => `You told us that you stopped ${name}, ${rupees(n)}.`,
 
@@ -102,7 +102,7 @@ const hi: PaperWords = {
   small: (p) => `${hiN(p.count)} पेमेंट, हर एक ${rupees(p.under)} से कम। सफ़र इसमें नहीं है।`,
   often: (names) => `सबसे ज़्यादा बार: ${names.map(whole).join(', ')}।`,
 
-  noes: (n) => `${hiN(n)} बार ना कहकर बचाए`,
+  noes: (n) => `${hiN(n)} बार ना कहकर खर्च नहीं हुए`,
   largest: (item, n) => `सबसे बड़ी ना: ${item}, ${n}।`,
   stopped: (name, n) => `आपने बताया कि ${name} बंद किया, ${rupees(n)}।`,
 
@@ -157,7 +157,7 @@ const mr: PaperWords = {
   small: (p) => `${mrN(p.count)} पेमेंट्स, प्रत्येक ${joined(rupees(p.under), 'पेक्षा')} कमी. प्रवास यात नाही.`,
   often: (names) => `सर्वात जास्त वेळा: ${names.map(whole).join(', ')}.`,
 
-  noes: (n) => `${mrN(n)} वेळा नाही म्हणून वाचले`,
+  noes: (n) => `${mrN(n)} वेळा नाही म्हणून खर्च झाले नाहीत`,
   largest: (item, n) => `सर्वात मोठा नकार: ${item}, ${n}.`,
   stopped: (name, n) => `${name} बंद केल्याचं तुम्ही सांगितलं, ${rupees(n)}.`,
 

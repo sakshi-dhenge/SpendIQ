@@ -78,7 +78,7 @@ const en = {
     days: (n: number) => count(n, 'day'),
     skips: 'Things you skipped',
     list: 'Purchases you skipped',
-    listEmpty: 'Your first skip will show up here.',
+    listEmpty: 'Nothing you skipped has gone to this goal.',
   },
   add: {
     title: 'Add spending',
@@ -225,20 +225,17 @@ const en = {
     mins: (from: string, n: number) => `${from}, ${n} min`,
     menu: { biryani: 'Chicken biryani', bowl: 'Paneer rice bowl', dosa: 'Masala dosa', brownie: 'Chocolate brownie' },
   },
-  /** The web demo's controls beside the phone. */
+  /** The way into the live demo on the web: beside the phone on a laptop, and a first page on a phone. */
   stage: {
-    tagline: 'Your budget speaks up at the moment you’re about to spend.',
-    back: 'Back to SpendIQ',
+    tagline: 'Your budget speaks up before you pay.',
     open: 'Open a food app',
-    label: 'Time of day',
-    title: 'Move through the day',
-    scenes: {
-      morning: line('Morning', 'What’s left this month'),
-      lunch: line('Lunch', 'A payment leaves tomorrow'),
-      evening: line('Evening', 'Something on your list fits'),
-      night: line('Late night', 'The month so far'),
-      next: line('Next morning', 'What changed overnight'),
-    },
+    back: 'Back to SpendIQ',
+    month: (name: string) => `See ${name} so far`,
+    whose: 'Whose month?',
+    foot: 'Everyone here is invented. What you change stays in this browser.',
+    look: 'Look around',
+    change: 'Change person',
+    failed: 'I couldn’t open that month. Check your internet and try again.',
   },
 };
 
@@ -259,7 +256,7 @@ const hi: ScreenCopy = {
     spentIn: (month) => `${month} में खर्च`,
     skipped: 'छोड़कर बचाए',
     total: (n) => `${rupees(n)} खर्च`,
-    kept: (n) => `${n} बचाए`,
+    kept: (n) => `${n} खर्च नहीं हुए`,
     earlier: 'पिछला महीना',
     later: 'अगला महीना',
     day: (x) => said([longDate(x.date, 'hi-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अभी जुड़ा नहीं' : `${rupees(x.spent)} खर्च`), x.skipped && 'कुछ छोड़ा', x.debit && 'पेमेंट कटने वाला है']),
@@ -305,7 +302,7 @@ const hi: ScreenCopy = {
     days: (n) => `${n} दिन`,
     skips: 'जो छोड़ दिया',
     list: 'छोड़ी हुई चीज़ें',
-    listEmpty: 'पहली छोड़ी हुई चीज़ यहाँ दिखेगी।',
+    listEmpty: 'छोड़ी हुई किसी चीज़ के पैसे इस लक्ष्य में नहीं गए।',
   },
   add: {
     title: 'खर्च जोड़ें',
@@ -452,18 +449,15 @@ const hi: ScreenCopy = {
     menu: { biryani: 'चिकन बिरयानी', bowl: 'पनीर राइस बोल', dosa: 'मसाला डोसा', brownie: 'चॉकलेट ब्राउनी' },
   },
   stage: {
-    tagline: 'ठीक खर्च करते वक़्त आपका बजट बोल उठता है।',
-    back: 'SpendIQ पर वापस',
+    tagline: 'पेमेंट से पहले आपका बजट बोल उठता है।',
     open: 'एक फ़ूड ऐप खोलें',
-    label: 'दिन का वक़्त',
-    title: 'दिन में आगे-पीछे जाएँ',
-    scenes: {
-      morning: line('सुबह', 'इस महीने कितना बचा है'),
-      lunch: line('दोपहर', 'कल एक पेमेंट कटेगा'),
-      evening: line('शाम', 'लिस्ट की एक चीज़ बजट में है'),
-      night: line('देर रात', 'अब तक का महीना'),
-      next: line('अगली सुबह', 'रात भर में क्या बदला'),
-    },
+    back: 'SpendIQ पर वापस',
+    month: (name) => `अब तक का ${name} देखें`,
+    whose: 'किसका महीना?',
+    foot: 'यहाँ सभी लोग काल्पनिक हैं। आप जो बदलेंगे, वह इसी ब्राउज़र में रहेगा।',
+    look: 'घूमकर देखें',
+    change: 'व्यक्ति बदलें',
+    failed: 'वह महीना नहीं खोल पाई। इंटरनेट देखकर फिर कोशिश कीजिए।',
   },
 };
 
@@ -482,7 +476,7 @@ const mrCopy: ScreenCopy = {
     spentIn: (month) => `${mr(month, 'मध्ये')} खर्च`,
     skipped: 'सोडून वाचवले',
     total: (n) => `${rupees(n)} खर्च`,
-    kept: (n) => `${n} वाचवले`,
+    kept: (n) => `${n} खर्च झाले नाहीत`,
     earlier: 'मागचा महिना',
     later: 'पुढचा महिना',
     day: (x) => said([longDate(x.date, 'mr-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अजून जोडला नाही' : `${rupees(x.spent)} खर्च`), x.skipped && 'काहीतरी सोडलं', x.debit && 'पेमेंट कापलं जाणार आहे']),
@@ -528,7 +522,7 @@ const mrCopy: ScreenCopy = {
     days: (n) => `${n} दिवस`,
     skips: 'जे सोडून दिलं',
     list: 'सोडून दिलेल्या गोष्टी',
-    listEmpty: 'पहिल्यांदा काही सोडाल, ते इथे दिसेल.',
+    listEmpty: 'सोडलेल्या कोणत्याही गोष्टीचे पैसे या ध्येयात गेलेले नाहीत.',
   },
   add: {
     title: 'खर्च जोडा',
@@ -675,18 +669,15 @@ const mrCopy: ScreenCopy = {
     menu: { biryani: 'चिकन बिर्याणी', bowl: 'पनीर राइस बोल', dosa: 'मसाला डोसा', brownie: 'चॉकलेट ब्राउनी' },
   },
   stage: {
-    tagline: 'खर्च करायच्या अगदी त्याच क्षणी तुमचं बजेट बोलतं.',
-    back: 'SpendIQ वर परत',
+    tagline: 'पैसे देण्याआधी तुमचं बजेट बोलतं.',
     open: 'एक फूड ॲप उघडा',
-    label: 'दिवसाची वेळ',
-    title: 'दिवसात पुढे-मागे जा',
-    scenes: {
-      morning: line('सकाळ', 'या महिन्यात किती उरले'),
-      lunch: line('दुपार', 'उद्या एक पेमेंट जाणार'),
-      evening: line('संध्याकाळ', 'यादीतली एक गोष्ट बजेटमध्ये बसते'),
-      night: line('उशिरा रात्री', 'आतापर्यंतचा महिना'),
-      next: line('दुसऱ्या दिवशी सकाळी', 'रात्रीत काय बदललं'),
-    },
+    back: 'SpendIQ वर परत',
+    month: (name) => `आतापर्यंतचा ${name} पहा`,
+    whose: 'कोणाचा महिना?',
+    foot: 'इथले सगळे लोक काल्पनिक आहेत. तुम्ही जे बदलाल ते याच ब्राउझरमध्ये राहील.',
+    look: 'फिरून पहा',
+    change: 'व्यक्ती बदला',
+    failed: 'तो महिना उघडता आला नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.',
   },
 };
 

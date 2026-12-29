@@ -21,6 +21,10 @@ export const useAI = create<State>()(
   ),
 );
 
+/** The web app is open to everybody and our server pays for what they ask, so there even an invented month waits for a yes. */
+const PUBLIC = typeof document !== 'undefined';
+export const waitsForYes = () => PUBLIC && !useAI.getState().on;
+
 // A yes in the sample month isn't one for their own, and visiting it doesn't lose theirs.
 useStore.subscribe((a, b) => {
   if (!useStore.persist.hasHydrated()) return;

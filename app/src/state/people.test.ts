@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+
+const saved = new Map<string, string>();
+const calls: string[] = [];
+const went: string[] = [];
+const files: Record<string, Record<string, string>> = {};
+// The web app, with a server.
+process.env.EXPO_PUBLIC_COACH_URL = 'http://server.test';
+Object.assign(globalThis, {
+  saved, went, document: {},
+  fetch: async (to: string) => {
+    if (to.startsWith('/people/')) { const file = files[to.slice(8, -5)]; return new Response(JSON.stringify(file ?? {}), { status: file ? 200 : 404 }); }
+    calls.push(new URL(to).pathname);
+    return Response.json(to.endsWith('/health') ? { ok: true, mode: 'live' } : {});
+  },
+});
+const STUB: Record<string, string> = {
+  'react-native': 'export const AppState = { addEventListener: () => ({ remove() {} }) }; export const Platform = { OS: "web" };',
+  'expo-router': 'export const router = { canDismiss: () => false, dismissAll() {}, replace: (x) => globalThis.went.push(x), push() {} };',
+  'expo-audio': 'export const createAudioPlayer = () => ({ play() {}, remove() {}, addListener: () => ({ remove() {} }) });',
+  'expo-speech': 'export const speak = (_, o) => o?.onDone?.(); export const stop = () => {}; export const getAvailableVoicesAsync = async () => [];',
+  'expo/fetch': 'export const fetch = (...all) => globalThis.fetch(...all);',
+  'expo-file-system': 'export class File {}; export const Paths = {};',
+  '../voice/audio': 'export const playMp3 = async () => ({ stop() {}, done: Promise.resolve() }); export const uploadPart = async () => new Blob(["x"]);',
+  '@react-native-async-storage/async-storage': 'const m = globalThis.saved; export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
+};
+registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
+const { openPerson, personNow, usePerson } = await import('./people.ts');
+const { useStore } = await import('./store.ts');
+const { useAI } = await import('./ai.ts');
+const { useChats } = await import('./chats.ts');
+const { useAbout } = await import('./about.ts');
+const { usePlaces } = await import('./places.ts');
+const { useVisits } = await import('./visits.ts');
+const { useFound, searchToday } = await import('./found.ts');
+const { world } = await import('./did.ts');
+const { coach } = await import('../services/coach.ts');
+while (![useStore, useAI, usePerson, useChats, useAbout, usePlaces, useFound].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
+const soon = () => new Promise((r) => setTimeout(r, 20));
+const paid = () => calls.filter((x) => x.startsWith('/v1/'));
+
+/** Somebody else's month, as `sim/browser.ts` saves it. */
+const other = () => {
+  const main = JSON.parse(saved.get('spendiq')!);
+  Object.assign(main.state, { spends: main.state.spends.slice(-3), skips: [], goal: { ...main.state.goal, name: 'Headphones' } });
+  main.state.profile.lang = 'en-IN';
+  return { spendiq: JSON.stringify(main), 'spendiq-ai': '{"state":{"on":true,"asked":true},"version":0}' };
+};
+
+test('a link opens on the sample month at once, without the first run', () => {
+  const { ready, demo } = useStore.getState();
+  assert.deepEqual([ready, demo, personNow()], [true, true, 'sample']);
+});
+
+test('nothing that costs money is asked of our server before a yes, and it is after one', async () => {
+  const off = new AbortController().signal;
+  await soon();
+  await searchToday(world, coach.notice);
+  await assert.rejects(coach.notice!({} as never, off));
+  await assert.rejects(coach.story!({} as never, off));
+  await assert.rejects(coach.agent({} as never, off));
+  await assert.rejects(coach.search({} as never, off));
+  await assert.rejects(coach.hear({ uri: 'x', name: 'x', mime: 'audio/webm' }, 'en-IN'));
+  await assert.rejects(coach.answer('500 a month', 'en-IN', 'goal'));
+  await coach.places(['Udupi Café'] as never);
+  assert.equal((await coach.understand('biryani 500', 'en-IN', [{ id: 'food', name: 'Food' }])).amount, 500);
+  assert.equal((await coach.shop({ kind: 'text', text: 'milk' }, 'en-IN', {} as never)).origin, 'sample');
+  coach.prefetch?.('Hello', 'en-IN');
+  await Promise.race([coach.speak('Hello', 'en-IN'), soon()]);
+  coach.hush();
+  assert.deepEqual(paid(), []);
+  useAI.getState().turnOn();
+  await coach.agent({} as never, off).catch(() => {});
+  assert.ok(paid().includes('/v1/agent'));
+});
+
+test('another person keeps the language, the look and the answer about AI, and nothing else of the last one', async () => {
+  files.student = other();
+  useStore.getState().setProfile({ lang: 'hi-IN', look: 'dark' });
+  useAI.getState().notNow();
+  useChats.getState().put('mine', { id: 't', at: new Date().toISOString(), heard: 'Hello', say: 'Hi', cards: [], lang: 'en-IN', by: 'phone' } as never);
+  useStore.getState().skipShop({ item: 'Khaana', categoryId: 'food', shop: 'Khaana' });
+  useVisits.setState({ pretend: [{ pkg: 'Khaana', at: 1 }] });
+  assert.equal(await openPerson('student'), true);
+  await soon();
+  const s = useStore.getState();
+  assert.deepEqual([s.goal.name, s.spends.length, s.skips.length, s.profile.lang, s.profile.look], ['Headphones', 3, 0, 'hi-IN', 'dark']);
+  assert.deepEqual([useAI.getState().on, useAI.getState().asked], [false, true]);
+  assert.deepEqual([useChats.getState().chats, useVisits.getState().pretend], [[], []]);
+  assert.deepEqual([personNow(), went.at(-1)], ['student', '/']);
+  // It is what a refresh finds, too.
+  assert.equal(JSON.parse(saved.get('spendiq')!).state.goal.name, 'Headphones');
+  await openPerson('sample');
+  assert.deepEqual([useStore.getState().goal.name === 'Headphones', useStore.getState().profile.lang, personNow()], [false, 'hi-IN', 'sample']);
+});
+
+test('a month that can’t be fetched changes nothing', async () => {
+  const before = useStore.getState().spends;
+  assert.equal(await openPerson('family'), false);
+  assert.deepEqual([useStore.getState().spends === before, personNow()], [true, 'sample']);
+});

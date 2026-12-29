@@ -78,7 +78,9 @@ const en = {
     },
   },
   undo: 'Undo', undone: 'Taken back',
-  ai: { title: 'Sarvam’s AI hears you and sees your payments.', note: 'It gets shops, dates and amounts, and your balance and pay when a question needs them. Names, phone numbers and account numbers stay here, unless you say them aloud. Once a day I also look for patterns in what you spent.', on: 'Turn on', off: 'Not now' },
+  ai: { title: 'Sarvam’s AI hears you and sees your payments.', note: 'It gets shops, dates and amounts, and your balance and pay when a question needs them. Names, phone numbers and account numbers stay here, unless you say them aloud. Once a day I also look for patterns in what you spent.', on: 'Turn on', off: 'Not now',
+    /** In an invented month. What they say and type is still their own. */
+    sample: { title: 'Sarvam’s AI will see these payments.', note: 'The person and the payments are invented. Your question goes to Sarvam, and the recording if you speak. Once a day I also look for patterns in what was spent.' } },
 };
 type Copy = typeof en;
 const hi: Copy = {
@@ -134,7 +136,8 @@ const hi: Copy = {
     },
   },
   undo: 'वापस लें', undone: 'वापस ले लिया',
-  ai: { title: 'Sarvam का AI आपकी बात सुनेगा और आपके पेमेंट देखेगा।', note: 'दुकानें, तारीख़ें और रकम जाती हैं, और सवाल के लिए ज़रूरी हो तो बैलेंस और सैलरी भी। लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहते हैं, जब तक आप उन्हें बोलकर न बताएँ। दिन में एक बार यह भी देखती हूँ कि पैसे कहाँ और कब जाते हैं।', on: 'चालू करें', off: 'अभी नहीं' },
+  ai: { title: 'Sarvam का AI आपकी बात सुनेगा और आपके पेमेंट देखेगा।', note: 'दुकानें, तारीख़ें और रकम जाती हैं, और सवाल के लिए ज़रूरी हो तो बैलेंस और सैलरी भी। लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहते हैं, जब तक आप उन्हें बोलकर न बताएँ। दिन में एक बार यह भी देखती हूँ कि पैसे कहाँ और कब जाते हैं।', on: 'चालू करें', off: 'अभी नहीं',
+    sample: { title: 'Sarvam का AI ये पेमेंट देखेगा।', note: 'यह व्यक्ति और ये पेमेंट काल्पनिक हैं। आपका सवाल Sarvam को जाता है, और बोलकर पूछें तो रिकॉर्डिंग भी। दिन में एक बार यह भी देखती हूँ कि पैसे कहाँ और कब गए।' } },
 };
 const mr: Copy = {
   often: (now, before) => `${now ? `${now} ${now === 1 ? 'पेमेंट' : 'पेमेंट्स'}` : 'एकही पेमेंट नाही'}, आधी ${before || 'एकही नाही'}`,
@@ -189,6 +192,7 @@ const mr: Copy = {
     },
   },
   undo: 'मागे घ्या', undone: 'मागे घेतलं',
-  ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'दुकानं, तारखा आणि रकमा जातात, आणि प्रश्नासाठी गरज असेल तर बॅलन्स आणि पगारही. लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहतात, जोपर्यंत तुम्ही ते बोलून सांगत नाही. दिवसातून एकदा पैसे कुठे आणि कधी जातात तेही बघते.', on: 'सुरू करा', off: 'आत्ता नको' },
+  ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'दुकानं, तारखा आणि रकमा जातात, आणि प्रश्नासाठी गरज असेल तर बॅलन्स आणि पगारही. लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहतात, जोपर्यंत तुम्ही ते बोलून सांगत नाही. दिवसातून एकदा पैसे कुठे आणि कधी जातात तेही बघते.', on: 'सुरू करा', off: 'आत्ता नको',
+    sample: { title: 'Sarvam चं AI ही पेमेंट्स पाहील.', note: 'ही व्यक्ती आणि ही पेमेंट्स काल्पनिक आहेत. तुमचा प्रश्न Sarvam कडे जातो, आणि बोलून विचारलं तर रेकॉर्डिंगही. दिवसातून एकदा पैसे कुठे आणि कधी गेले तेही बघते.' } },
 };
 export const talkCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

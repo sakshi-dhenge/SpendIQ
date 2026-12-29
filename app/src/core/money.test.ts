@@ -253,3 +253,9 @@ test('rent told by an email at once and a text hours later is paid once, and two
     assert.equal(mergeSpends([a], [b]).ledger.length, 2, JSON.stringify(other));
   }
 });
+
+test('a goal arrives on the day its plan ends, though what is saved is said in whole rupees', () => {
+  const goal = { name: 'Headphones', target: 6000, startedOn: '2026-12-01', planDays: 180 };
+  const g = goalState(goal, [], new Date('2026-12-26T22:00:00'));
+  assert.deepEqual([g.saved, g.daysLeft, g.arrivesOn.toDateString()], [833, 155, 'Sun May 30 2027']);
+});

@@ -43,7 +43,7 @@ export const billerNames: Named[] = [
   ['bills', 'UHBVN', 'uttar haryana bijli'],
   ['bills', 'PSPCL', 'punjab state power'],
   ['bills', 'JVVNL', 'jaipur vidyut vitran'],
-  ['bills', 'TSSPDCL', 'tgspdcl'],
+  ['bills', 'TGSPDCL', 'tsspdcl'],
   ['bills', 'APSPDCL'],
   ['bills', 'MESCOM', 'mangalore electricity supply'],
   ['bills', 'HESCOM', 'hubli electricity supply'],

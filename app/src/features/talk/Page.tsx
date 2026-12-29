@@ -30,6 +30,7 @@ import { ToneContext } from '../../ui/tone.ts';
 import { Bloom } from '../Bloom.tsx';
 import { ShopAnswer } from '../ShopAnswer.tsx';
 import { Backdrop } from '../../ui/Backdrop.tsx';
+import { useStarters } from '../person';
 import { Answer, Bubble, Thinking } from './Answer.tsx';
 import { AskFirst } from './AskFirst.tsx';
 import { Composer } from './Composer.tsx';
@@ -78,18 +79,19 @@ export default function Ask() {
   const s = useLedger();
   const { lang, copy } = useCopy();
   const t = useNow();
-  const { q, share, chat, begin } = useLocalSearchParams<{ q?: string; share?: string; chat?: string; /** She speaks first. */ begin?: string }>();
+  const { q, share, chat, begin, type } = useLocalSearchParams<{ q?: string; share?: string; chat?: string; /** She speaks first. */ begin?: string; /** Opened by a button that isn't a microphone, so she waits. */ type?: string }>();
   const inset = useSafeAreaInsets();
   const [page, setPage] = useState<{ width: number; height: number }>();
   const reduced = useReducedMotion();
   const keyboard = useKeyboardTop();
   const ai = useAI((x) => x.on);
   // What nobody would guess comes first, until they have done it once.
-  const ideas = useMemo(() => [
+  const starters = useStarters();
+  const ideas = useMemo(() => starters ?? [
     ...(ai ? asksFor(s, t) : ideasFor(s, t).slice(0, 2)),
     ...(s.spends.some((x) => x.source === 'plan') ? [] : [homeCopy[lang].hintSay]),
     shoppingCopy[lang].idea,
-  ], [s, t.getTime(), lang, ai]);
+  ], [s, t.getTime(), lang, ai, starters]);
   const talk = useChat({ ideas, chat });
   const { turns, asked, shop, note, live, thinking, asksFirst } = talk;
   const say = talkCopy[lang];
@@ -121,7 +123,7 @@ export default function Ask() {
     else if (q) talk.ask(q);
     else if (begin && talk.begin(takeOpened(begin))) return;
     // The person got here by tapping a microphone, so start listening.
-    else if (live) talk.listen();
+    else if (live && !type) talk.listen();
   }, [q, share, begin]);
 
   const content = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.72, 1], [0, 1], 'clamp') }));

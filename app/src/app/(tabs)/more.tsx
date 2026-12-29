@@ -5,6 +5,7 @@ import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
+import { ChangePerson, startAgain } from '../../features/person';
 import { usePause } from '../../features/usePause.ts';
 import { ChoicePair } from '../../features/Renewal.tsx';
 import { useAlerts } from '../../features/start/useAlerts.ts';
@@ -66,6 +67,8 @@ export default function More() {
         </Card>
       ) : null}
 
+      <ChangePerson />
+
       {/* What it has learned is the part no other app has, so it leads, with the latest thing it noticed. */}
       <Panel>
         <Row
@@ -102,7 +105,7 @@ export default function More() {
               <Row
                 title={say.reset} open={asking} onPress={() => setAsking(!asking)}>
                 <T size="small" color={c.sub}>{didCopy[lang].wipes}</T>
-                <ChoicePair lead choices={[{ label: p.stay, onPress: () => setAsking(false) }, { label: didCopy[lang].restart, onPress: () => { s.resetDemo(); setAsking(false); justDid(didCopy[lang].again); router.replace('/'); } }]} />
+                <ChoicePair lead choices={[{ label: p.stay, onPress: () => setAsking(false) }, { label: didCopy[lang].restart, onPress: async () => { await startAgain(); setAsking(false); justDid(didCopy[lang].again); router.replace('/'); } }]} />
               </Row>
             ) : asking ? (
               <Row

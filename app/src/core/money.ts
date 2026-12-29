@@ -180,6 +180,8 @@ export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) => {
   return Math.min(g.target, Math.ceil(g.target / payments / 10) * 10);
 };
 export const daysCloser = (amount: number, g: Goal) => Math.max(0, amount / dailyPlan(g));
+/** Days until the plan has put this much aside. What is saved is said in whole rupees, so half of one never makes another day. */
+const daysFor = (left: number, g: Goal) => Math.max(0, Math.ceil((left - 0.5) / dailyPlan(g)));
 
 /**
  * True while the start of the month is missing: the person joined partway through and hasn't added what
@@ -215,7 +217,7 @@ export function goalState(g: Goal, skips: Skip[], now: Date): GoalState {
   const fromSkips = skips.filter((s) => new Date(s.at) >= start).reduce((n, s) => n + toGoal(s), 0);
   const saved = Math.min(g.target, Math.round(fromPlan + fromSkips));
   const left = g.target - saved;
-  const daysLeft = Math.ceil(left / dailyPlan(g));
+  const daysLeft = daysFor(left, g);
   const arrivesOn = new Date(today);
   arrivesOn.setDate(arrivesOn.getDate() + daysLeft);
   return { saved, fromPlan, fromSkips, left, fraction: saved / g.target, daysLeft, arrivesOn };
@@ -269,7 +271,7 @@ export function weigh(
     after: { left, perDay: Math.max(0, Math.floor(left / remaining)), overBy: Math.max(0, -left), tone: toneOf(left, before.limit) },
     fits: amount <= today.left,
     hours: hoursOfWork(amount, profile),
-    daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - Math.ceil(Math.max(0, saving.left - keeps) / dailyPlan(goal)),
+    daysCloser: !hasGoal(goal) ? 0 : saving.daysLeft - daysFor(saving.left - keeps, goal),
     completesGoal: saving.left > 0 && keeps >= saving.left,
     rentDays: profile.rent ? amount / (profile.rent / 30) : undefined,
   };

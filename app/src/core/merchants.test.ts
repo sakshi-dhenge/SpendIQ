@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WATCHABLE } from './apps.ts';
-import { knownPayee, placeOf, type Kind } from './merchants.ts';
+import { countsAsSpent, knownPayee, placeFor, placeOf, type Kind } from './merchants.ts';
 
 test('a gateway, a legal entity and a UPI handle resolve to the same brand and budget', () => {
   const cases: [string, Kind, string, string[]][] = [
@@ -87,4 +87,9 @@ test('a product distinguishes companies that share a name, a surname or a shop',
     'Cholamandalam', 'Vested', 'Sundaram', 'SIP Tea Stall', 'Lakshya School', 'Zuno Bakery', 'Dhan Sharma', 'APY', 'PF', 'Chit Chat Cafe']) {
     assert.equal(knownPayee(name), undefined, name);
   }
+});
+
+test('what a bank or a card takes for itself is a bill, called by what it was for', () => {
+  const fee = { merchant: 'Bank charges, late payment fee', amount: 500, categoryId: 'other', at: '2026-12-01T10:00:00', id: 'f', source: 'sms' as const };
+  assert.deepEqual([placeFor(fee)?.name, placeFor(fee)?.kind, countsAsSpent(fee)], ['Late payment fee', 'bills', true]);
 });

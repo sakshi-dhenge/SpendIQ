@@ -5,6 +5,7 @@ import type { Lang } from '../../core/types.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { coach } from '../../services/coach.ts';
+import { waitsForYes } from '../../state/ai.ts';
 import type { PickedFile } from '../../services/types.ts';
 import { Pair, typed, Wide } from '../../ui/kit.tsx';
 import { NightButton } from '../../ui/night.tsx';
@@ -15,7 +16,7 @@ import { Big, Small, type CoachView } from '../Coach.tsx';
 type State = { s: 'rest' } | { s: 'talk' } | { s: 'type'; note?: string } | { s: 'think'; words?: string };
 
 /** The sample voice is only for the sample month. Here it would put made-up facts into a real person's record. */
-export const canTalk = coach.mode === 'live';
+export const canTalk = () => coach.mode === 'live' && !waitsForYes();
 
 /** One answer, spoken or typed, read into facts. `onHeard` gets them, and may find that nothing was understood. */
 export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Heard) => void) {
@@ -72,10 +73,10 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
     return undefined;
   };
   /** Type and Speak, or Type alone where there is no voice to hear them. */
-  const ways = canTalk
+  const ways = canTalk()
     ? <Pair><NightButton label={t.type} onPress={() => type()} /><NightButton kind="light" icon="mic" label={t.speak} onPress={talk} /></Pair>
     : <NightButton kind="light" label={t.type} onPress={() => type()} />;
-  const again = <NightButton label={canTalk ? t.again : t.retype} onPress={() => (canTalk ? talk() : type())} />;
+  const again = <NightButton label={canTalk() ? t.again : t.retype} onPress={() => (canTalk() ? talk() : type())} />;
   return { card, ways, again, rest, busy: state.s !== 'rest', draft: state.s === 'type' ? draft : '' };
 }
 

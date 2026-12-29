@@ -52,6 +52,7 @@
     "talk": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/talk.ts",
     "judge": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/judge.ts",
     "sim": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/run.ts",
+    "people": "TZ=Asia/Kolkata node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/browser.ts",
     "typecheck": "tsc --noEmit",
     "check": "scripts/check.sh",
     "phone": "scripts/phone.sh"

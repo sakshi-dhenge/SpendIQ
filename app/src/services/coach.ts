@@ -2,7 +2,7 @@ import { offlineJob } from '../core/shopJob.ts';
 import { runShop } from '../core/shopRun.ts';
 import { sampleSources } from '../core/shopSample.ts';
 import type { Spend } from '../core/types.ts';
-import { useAI } from '../state/ai.ts';
+import { useAI, waitsForYes } from '../state/ai.ts';
 import { now, useStore } from '../state/store.ts';
 import { liveCoach, wayTo } from './live.ts';
 import { parsePurchase } from './parse.ts';
@@ -49,9 +49,9 @@ function connected(url: string): Coach {
   const mode = askOnce(way.ask);
   // Asked ahead of time, so nobody waits for it after speaking.
   void mode().catch(() => {});
-  const agreed = () => useStore.getState().demo || useAI.getState().on;
+  const agreed = () => !waitsForYes() && (useStore.getState().demo || useAI.getState().on);
   const live = onlyTheirs(liveCoach(url, process.env.EXPO_PUBLIC_COACH_TOKEN, () => useStore.getState(), agreed), () => useStore.getState().demo, mode);
-  return {
+  return afterYes({
     ...live,
     // A new connection takes about 0.4 seconds, and the system keeps this one open for the calls that follow. A phone that had
     // no connection when the app opened learns the mode here.
@@ -65,6 +65,28 @@ function connected(url: string): Coach {
       if ((await mode()) === 'mock') { if (demo) return samplePlaces(names); throw new Error('Sorting needs a live server'); }
       return demo ? live.places(names).catch(() => samplePlaces(names)) : live.places(names);
     },
+  });
+}
+
+/** Before a yes nothing is asked of the server. An invented month then gets what it gets without one, and anything else fails, as with no connection. */
+function afterYes(coach: Coach): Coach {
+  const { listen, notice, story } = coach;
+  const yes = () => { if (waitsForYes()) throw new Error('AI is off'); };
+  const from = () => { if (!waitsForYes()) return coach; if (useStore.getState().demo) return mock; throw new Error('AI is off'); };
+  return {
+    ...coach,
+    ...(listen && { listen: (...all: Parameters<typeof listen>) => { yes(); return listen(...all); } }),
+    ...(notice && { notice: async (...all: Parameters<typeof notice>) => { yes(); return notice(...all); } }),
+    ...(story && { story: async (...all: Parameters<typeof story>) => { yes(); return story(...all); } }),
+    // The made-up sentence of the sample voice is for a copy of the app that says it has no server.
+    hear: async (...all) => { yes(); return coach.hear(...all); },
+    agent: async (...all) => { yes(); return coach.agent(...all); },
+    search: async (...all) => { yes(); return coach.search(...all); },
+    answer: async (...all) => { yes(); return coach.answer(...all); },
+    understand: async (...all) => from().understand(...all),
+    places: async (names) => from().places(names),
+    shop: async (...all) => from().shop(...all),
+    readDocument: async (...all) => from().readDocument(...all),
   };
 }
 const talks = server ? connected(server) : mock;

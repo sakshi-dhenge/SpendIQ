@@ -172,6 +172,13 @@ test('a repeat charge they name is shown with its date and its page, and an unkn
   assert.equal(answer({ kind: 'next_debit', name: 'नेटफ्लिक्स' }, { ...l, spends }, now, 'hi-IN').headline, '₹649');
 });
 
+test('a card bill that is due before the next repeat charge is what leaves next', () => {
+  const told: Told[] = [{ kind: 'bill', account: 'Yes Bank 71', at: '2026-12-12T09:00:00', amount: 12258, least: 613, due: '2026-12-26' }];
+  const next = answer({ kind: 'next_debit' }, { ...l, told }, new Date('2026-12-25T12:00:00'), 'en-IN');
+  assert.deepEqual([next.headline, next.after], ['₹12,258', 'for Yes Bank card bill, likely tomorrow']);
+  assert.match(next.text, /Video streaming/);
+});
+
 test('the answer to a payment counts it and names its budget, in all three languages', () => {
   const told = (said: string, lang: Lang) => {
     const [r] = hear(said) as Extract<AskRoute, { kind: 'log' }>[];

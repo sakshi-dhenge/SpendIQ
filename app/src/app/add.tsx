@@ -17,6 +17,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { payeeName } from '../i18n/payee.ts';
 import { coach } from '../services/coach.ts';
+import { waitsForYes } from '../state/ai.ts';
 import type { DocumentKind, PickedFile } from '../services/types.ts';
 import { justDid } from '../state/justDid.ts';
 import { useStore } from '../state/store.ts';
@@ -52,10 +53,11 @@ export default function Add() {
   const [busy, setBusy] = useState<DocumentKind>();
   const [said, setSaid] = useState<{ title: string; note: string }>();
   // Samples are for the sample month. They must never land in a real ledger.
-  const off = coach.mode === 'mock' && !s.demo;
+  const samples = coach.mode === 'mock' || waitsForYes();
+  const off = samples && !s.demo;
   const run = async (kind: DocumentKind) => {
     try {
-      const file = coach.mode === 'mock' ? { uri: 'sample', name: 'sample', mime: 'application/pdf' } : await pick(kind);
+      const file = samples ? { uri: 'sample', name: 'sample', mime: 'application/pdf' } : await pick(kind);
       if (!file) return;
       setBusy(kind);
       const { spends: found, partial } = await coach.readDocument(file, kind, s.categories);
@@ -107,7 +109,7 @@ export default function Add() {
             {/* These do something at once instead of opening a page, so each ends in its verb. */}
             {WAYS.map((w, i) => { const go = busy ? undefined : () => void run(w.kind); return <Row key={w.kind} first={!i} icon={w.icon} title={t.ways[w.kind].title} note={busy === w.kind ? t.reading : t.ways[w.kind].note} onPress={go} act={go ? <Chip label={t.ways[w.kind].verb} said={`${t.ways[w.kind].verb}, ${t.ways[w.kind].title}`} onPress={go} /> : undefined} />; })}
           </Section>
-          <Whisper>{coach.mode === 'mock' ? t.footSample : t.footLive}</Whisper>
+          <Whisper>{samples ? t.footSample : t.footLive}</Whisper>
         </>
       )}
     </Screen>

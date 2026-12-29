@@ -11,7 +11,7 @@ import { earlierSpends } from '../core/seedEarlier.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
 import { sameVisit, withoutPaid, type Price } from '../core/skips.ts';
-import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
+import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Visit, Wish } from '../core/types.ts';
 import type { NudgeLog } from '../nudges/plan.ts';
 
 type Data = {
@@ -22,6 +22,8 @@ type Data = {
   joinedOn?: string;
   /** Demo only: the moment being shown, so the day can be scrubbed. */
   demoClock: string;
+  /** Another invented person than the sample month's: when they opened their shops, and which banners they were shown. */
+  sample?: { visits: Visit[]; nudges: Visit[] };
   profile: Profile;
   categories: Category[];
   goal: Goal;
@@ -96,7 +98,7 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: [...earlierSpends, ...seedSpends], told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, pause: false, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, sample: undefined, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: [...earlierSpends, ...seedSpends], told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, pause: false, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
@@ -176,6 +178,7 @@ export function undoable(change: () => void): () => void {
 
 const version = 1;
 const date = (x: string) => typeof x === 'string' && Number.isFinite(Date.parse(x));
+const times = (xs: Visit[] | undefined) => Array.isArray(xs) && xs.every(x => typeof x?.pkg === 'string' && Number.isFinite(x.at));
 const strings = (xs: string[]) => Array.isArray(xs) && xs.every(x => typeof x === 'string');
 const purchase = (x: Spend | Skip | Wish) => x && Number.isFinite(x.amount) && typeof x.categoryId === 'string';
 const validSpend = (x: Payment) => purchase(x) && date(x.at) && typeof x.merchant === 'string' && typeof x.source === 'string' &&
@@ -200,6 +203,7 @@ function restore(s: Data): Data {
   }
   return {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
+    ...(s.demo && times(s.sample?.visits) && times(s.sample?.nudges) && { sample: s.sample }),
     profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips: s.demo ? skips.map(shopOfSample) : skips, wishes, forgotten, nudgeLog,
     told: (Array.isArray(s.told) ? s.told : s.demo ? seedTold : []).filter((x) => typeof x?.account === 'string' && Number.isFinite(x.amount) && date(x.at)), goalElsewhere: s.goalElsewhere === true,
     nudges: s.nudges !== false, pause: s.pause === true, readMessages: s.readMessages === true,
@@ -351,7 +355,7 @@ export const useStore = create<Data & Actions>()(
       setReadMessages: (readMessages) => set({ readMessages }),
       finishSetup: (demo) =>
         set((s) =>
-          demo ? { ready: true, demo } : { ready: true, demo, joinedOn: dayKey(new Date()), spends: [], told: [], goalElsewhere: false, skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
+          demo ? { ready: true, demo } : { ready: true, demo, sample: undefined, joinedOn: dayKey(new Date()), spends: [], told: [], goalElsewhere: false, skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges, pause: s.pause })),

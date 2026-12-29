@@ -28,7 +28,7 @@ test('the seven pages say what was asked for', () => {
     'Saturdays, noon to 8 pm. 32% of your food and shopping money: ₹2,429 of ₹7,510.',
     'A regular at Swiggy. Six orders, ₹1,831. About ₹305 each time.',
     '₹1,230, drop by drop. Nine payments, each under ₹200. Travel is left out. Most often: Blinkit, Zepto.',
-    '₹2,250 saved by saying no six times. The largest no: Sunglasses, ₹799.',
+    '₹2,250 not spent, by saying no six times. The largest no: Sunglasses, ₹799.',
     'Goa trip, 41% packed. ₹9,250 of ₹22,500. ₹7,000 from your plan, ₹2,250 from saying no.',
     'The After-8 Foodie. Seven of ten food orders came after 8 pm.',
   ]);
@@ -47,7 +47,7 @@ test('without last month there is no comparison, and an equal month has its own 
 });
 
 test('a plan is only ever stopped in their own words', () => {
-  assert.equal(says({ ...pages.veto, amount: 649, count: 1, skips: [], cancelled: [{ name: 'Netflix', amount: 649 }] }), '₹649 saved by saying no once. You told us that you stopped Netflix, ₹649.');
+  assert.equal(says({ ...pages.veto, amount: 649, count: 1, skips: [], cancelled: [{ name: 'Netflix', amount: 649 }] }), '₹649 not spent, by saying no once. You told us that you stopped Netflix, ₹649.');
   assert.match(says({ is: 'badge', who: 'slayer', count: 1 }), /You told us/);
 });
 

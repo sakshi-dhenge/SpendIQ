@@ -17,7 +17,7 @@ import { newId, recentChat, useChats } from '../../state/chats.ts';
 import { useDid } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
-import { useStore } from '../../state/store.ts';
+import { sampleRestarted, useStore } from '../../state/store.ts';
 // Without its ending, so that the web gets `useLive.web.ts`.
 import { useLive } from '../../voice/useLive';
 
@@ -34,6 +34,7 @@ const NONE: Turn[] = [];
 const SLOW_MS = 6000;
 /** What stands in the field. It outlives the page, so a question somebody gave up on is there when they come back. */
 let unsent = '';
+useStore.subscribe((a, b) => { if (a.demo !== b.demo || sampleRestarted(a, b)) unsent = ''; });
 
 /**
  * One conversation with Chanakya: listening, working and the answers. The answers themselves come from `ai/agent/run.ts` and are

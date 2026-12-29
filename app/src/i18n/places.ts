@@ -48,7 +48,7 @@ const en = {
     tell: 'I’m about to buy something',
   },
   calendar: {
-    costly: (day: number) => `${weekdayName(day, 'en-IN')}s cost you the most.`,
+    costly: (day: number) => `${weekdayName(day, 'en-IN')}s usually cost you the most.`,
     whyCostly: (day: number) => `Why do ${weekdayName(day, 'en-IN')}s cost me the most?`,
     costlier: 'Costlier',
     aside: 'Set aside',

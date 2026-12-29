@@ -1,10 +1,9 @@
 import { waysAnswer } from '../../../brain/ways.ts';
 import { current } from '../../../core/about.ts';
-import { answer, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
+import { answer, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
 import { dueDay, rupees } from '../../../core/format.ts';
 import { categoryState, missingStart } from '../../../core/money.ts';
 import { comesFirst } from '../../../core/moneyNow.ts';
-import { running } from '../../../core/repeats.ts';
 import type { Lang } from '../../../core/types.ts';
 import { factLine } from '../../../i18n/about.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
@@ -59,7 +58,7 @@ function bills(ctx: ToolCtx): Made {
   const a = answer({ kind: 'next_debit' }, l, now, lang);
   const { text, value } = billsText(ctx);
   const line = planCopy[lang].noRepeat.line;
-  const lines = running(l.spends, now, l.choices).slice(1, MOST).map((u) => line(u.merchant, u.amount, dueDay(u.inDays, u.on, lang)));
+  const lines = leavingNext(l, now, lang).slice(1, MOST).map((u) => line(u.merchant, u.amount, dueDay(u.inDays, u.on, lang)));
   // The first line on the card is the next one, and in the text it is the sum, so {c1} follows the text.
   return { ...answerCard({ ...a, text: lines.length ? '' : a.text, lines }, text, ctx), value: value || undefined };
 }

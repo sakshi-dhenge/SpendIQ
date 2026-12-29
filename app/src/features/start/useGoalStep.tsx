@@ -75,7 +75,7 @@ export function useGoalStep({ lang, still, known, next }: { lang: Lang; still: b
   if (mood === 'none') return { card: { at: 'none', title: <Big>{t.unsure}</Big>, below: <Small>{t.unsureNote}</Small> }, actions: <NightButton kind="light" label={t.ok} onPress={() => next([])} />, back: () => setMood('ask') };
   if (mood !== 'got') {
     return {
-      card: { at: mood, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <Small>{mood === 'missed' ? t.missedGoalNote : canTalk ? t.friend : t.friendType}</Small> },
+      card: { at: mood, title: <Big>{mood === 'missed' ? t.missedGoal : q.title}</Big>, below: <Small>{mood === 'missed' ? t.missedGoalNote : canTalk() ? t.friend : t.friendType}</Small> },
       actions: ans.ways,
       page: (
         <View style={{ gap: 8 }}>

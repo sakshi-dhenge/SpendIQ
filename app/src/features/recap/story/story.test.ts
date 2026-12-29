@@ -21,7 +21,7 @@ test('the sample month is told in these words', () => {
     ['Your danger zone', 'Saturdays, noon to 8 pm.', '₹2,429 went then, 32% of your food and shopping money.'],
     ['Top merchant loyalty', 'Swiggy, 6 orders.', '₹1,831 in all,\nabout ₹305 each time.'],
     ['The silent leak', '₹1,230 in small payments.', '9 payments under ₹200.\nTravel isn’t counted.'],
-    ['The veto trophy', '₹2,250 saved by saying no.', 'You said no 6 times.\nThe biggest: Sunglasses, ₹799.'],
+    ['The veto trophy', '₹2,250 not spent.', 'You said no 6 times.\nThe biggest: Sunglasses, ₹799.'],
     ['Goal momentum', '₹9,250 of ₹22,500', 'Goa trip: 2% to 41%.', '₹7,000 from your plan,\n₹2,250 from saying no.'],
     ['Your December badge', 'The After-8 Foodie', '7 of 10 food orders\ncame after 8 pm.'],
   ]);

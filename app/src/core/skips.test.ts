@@ -67,7 +67,7 @@ test('habits, the goal and the recap stay true with a range and with a skip that
 test('"how much did I save by skipping" counts a skip without rupees as a skip', () => {
   const asked = (skips: Skip[]) => answer({ kind: 'saved' } as never, { ...ledger, skips }, NOW);
   const { headline, after } = asked([skip(priceOf({ from: 300, to: 500 }))]);
-  assert.deepEqual([headline, after], ['₹400', 'or so saved by skipping this month']);
+  assert.deepEqual([headline, after], ['₹400', 'or so not spent this month, by skipping']);
   assert.equal(asked([skip({})]).headline, '1 skip in December');
   assert.equal(skipsIn([skip({ categoryId: '', goal: 500 })], NOW).length, 0, 'money put in the goal by hand is no skip');
 });

@@ -59,8 +59,8 @@ export const newInbox = (account: string): Inbox => ({ account, ...unread, lapse
 const empty: Data = { inboxes: [], declined: false };
 const KEPT_IDS = 1500;
 
-/** Whether this phone, or this sample month, has an inbox to offer. */
-export const canReadMail = (demo: boolean) => demo || !!guard.mailToken;
+/** Whether this phone, or the sample month, has an inbox to offer. The sample's letters are about its own payments, so no other invented person gets them. */
+export const canReadMail = (demo: boolean) => (demo ? !useStore.getState().sample : !!guard.mailToken);
 
 /** One for each account. */
 const keys = new Map<string, string>();

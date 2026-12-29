@@ -166,7 +166,8 @@ test('only live.ts talks to our server, and only with what outbound.ts made', ()
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
   assert.ok(files.length > 100);
   // Gmail and a recording on the web are read by the phone itself, and `coach.ts` asks the server only what mode it is in.
-  const may = { fetch: ['services/live.ts', 'services/coach.ts', 'services/gmail.ts', 'voice/audio.web.ts'], server: ['services/coach.ts'], path: ['services/live.ts', 'services/gmail.ts'], cast: ['ai/outbound.ts'] };
+  // `people.ts` gets an invented month from the web demo's own site, and sends nothing with it.
+  const may = { fetch: ['services/live.ts', 'services/coach.ts', 'services/gmail.ts', 'voice/audio.web.ts', 'state/people.ts'], server: ['services/coach.ts'], path: ['services/live.ts', 'services/gmail.ts'], cast: ['ai/outbound.ts'] };
   const has = (r: RegExp) => files.filter((f) => r.test(readFileSync(new URL(f, src), 'utf8'))).sort();
   const within = (found: string[], ok: string[]) => assert.deepEqual(found.filter((f) => !ok.includes(f)), []);
   within(has(/\bfetch\(|expo\/fetch|new WebSocket|XMLHttpRequest|sendBeacon|WebSocket as /), may.fetch);

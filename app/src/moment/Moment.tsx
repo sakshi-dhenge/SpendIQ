@@ -27,6 +27,7 @@ import { whereCopy } from '../i18n/where.ts';
 import { widgetCopy } from '../i18n/widget.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { talkCopy } from '../i18n/talk.ts';
+import { waitsForYes } from '../state/ai.ts';
 import { coach, sampleSaid } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
 import { useAbout } from '../state/about.ts';
@@ -85,7 +86,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
   const { categories, spends, skips, goal, profile, demo, told, skip, skipShop, priceSkip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
-  const canTalk = live || demo;
+  const canTalk = live ? !waitsForYes() : demo;
   const [chosen, setStep] = useState<Step>({ s: 'open' });
   const mine = 'id' in chosen && chosen.s !== 'done' ? skips.find((x) => x.id === chosen.id) : undefined;
   // A payment there can take the skip back while the card is still open.
@@ -394,7 +395,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
         {step.note ? <Note>{step.note}</Note> : null}
         <TextInput autoFocus={!step.note} value={draft} onChangeText={setDraft} onSubmitEditing={() => void say({ kind: 'text', text: draft })} placeholder={copy.typeHint} placeholderTextColor={night.sub} accessibilityLabel={copy.ask} style={field} returnKeyType="done" />
         {pair(
-          live && !draft ? <NightButton flex={1} label={copy.speakAgain} icon="mic" onPress={talk} /> : <NightButton flex={1} label={copy.cancel} onPress={leave} />,
+          live && canTalk && !draft ? <NightButton flex={1} label={copy.speakAgain} icon="mic" onPress={talk} /> : <NightButton flex={1} label={copy.cancel} onPress={leave} />,
           <NightButton flex={1.4} label={copy.done} kind="light" onPress={() => void say({ kind: 'text', text: draft })} />,
         )}
       </>

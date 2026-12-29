@@ -6,6 +6,7 @@ import { asOf } from '../../core/days.ts';
 import { waysFor, waysOf, waysTotal, YOUNG, type Way } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
+import { accountsNow } from '../../core/accounts.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 import { cardFor, cardOf, cardsRest } from '../../core/cards.ts';
@@ -72,9 +73,11 @@ export function billsText(ctx: ToolCtx): { text: string; value: number } {
   const line = (u: Upcoming) => `${payee(u, ctx)}, ${rupees(u.amount)}, on ${day(u.on)} (${IS[repeatIs(u, l)]})`;
   const [soon, later] = [all.filter((u) => u.on < end), all.filter((u) => u.on >= end && u.inDays <= 45)];
   const value = sum(soon.map((u) => u.amount));
+  const cards = accountsNow(l.told ?? [], l.spends, now).cards.flatMap((c) => (c.bill ? [`${c.account}: ${rupees(c.bill.left)} by ${day(new Date(`${c.bill.due}T00:00:00`))}`] : []));
   return { value, text: joined([
     soon.length ? `${rupees(value)}: regular payments still due this month. ${soon.map(line).join('; ')}.` : 'No regular payment is due any more this month.',
     later.length > 0 && `${rupees(sum(later.map((u) => u.amount)))} after that: ${later.slice(0, 8).map(line).join('; ')}.`,
+    cards.length > 0 && `A card bill is not in those sums. ${cards.join('; ')}.`,
   ]) };
 }
 

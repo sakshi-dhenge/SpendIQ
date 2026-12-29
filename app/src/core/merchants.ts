@@ -236,6 +236,9 @@ export function placeOf(merchant: string): Place | undefined {
   return read.get(merchant);
 }
 
+/** "Bank charges, late payment fee" is how the reader files it. */
+const feeName = (filed: string) => { const fee = filed.replace(/^bank charges,?\s*/i, ''); return fee ? fee[0].toUpperCase() + fee.slice(1) : filed; };
+
 /** Bank narrations can carry the transfer type and a reference before the payee. Neither belongs in its name. */
 function placeByRule(merchant: string): Place | undefined {
   const raw = merchant.trim().replace(/^(?:vpa|upi id)[\s:]+/i, '');
@@ -243,7 +246,7 @@ function placeByRule(merchant: string): Place | undefined {
   const source = narration?.[2] ?? raw;
   const said = plain(source.replace(/(\S)@[\w.-]+/g, '$1'));
   if (!said) return;
-  if (said.startsWith('bank charges ')) return place(source, 'local', false);
+  if (said.startsWith('bank charges ')) return place(feeName(source), 'bills', false);
   const payment = paymentPlace(said);
   if (payment?.kind === 'bills' && !payment.sure) {
     const biller = brandOf(said);

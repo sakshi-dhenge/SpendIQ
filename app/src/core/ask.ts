@@ -5,6 +5,7 @@ import { categoryWords } from '../i18n/words.ts';
 import { guessed } from './budgets.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told } from './types.ts';
 import { accountCopy, firstWords } from '../i18n/accounts.ts';
+import { accountsNow } from './accounts.ts';
 import { bankOf } from './banks.ts';
 import { comesFirst, moneyNow } from './moneyNow.ts';
 import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
@@ -291,6 +292,17 @@ function spentBar(spent: number, left: number, low: boolean, lang: Lang): BarPar
     : [{ text: say.spent(spent), size: spent, is: 'gone' }, { text: say.stays(left), size: left, is: low ? 'low' : 'left' }];
 }
 
+/** What leaves next, soonest first: the payments that repeat, and each card bill still to be paid. */
+export function leavingNext(l: Pick<Ledger, 'spends' | 'told' | 'choices'>, now: Date, lang: Lang): { merchant: string; amount: number; on: Date; inDays: number }[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const bills = accountsNow(l.told ?? [], l.spends, now).cards.flatMap(({ account, bill }) => {
+    if (!bill || bill.due < dayKey(now)) return [];
+    const on = new Date(`${bill.due}T00:00:00`);
+    return [{ merchant: accountCopy[lang].page.bill(bankOf(account)), amount: bill.left, on, inDays: Math.round((+on - +today) / 86_400_000) }];
+  });
+  return [...running(l.spends, now, l.choices), ...bills].sort((a, b) => a.inDays - b.inDays);
+}
+
 /** Answers from the ledger as it is. A `log` is answered after its row was added. */
 export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, now: Date, lang: Lang = 'en-IN'): AskAnswer {
   const t = coachCopy[lang].answers;
@@ -414,19 +426,23 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   }
   if (route.kind === 'next_debit') {
     const all = running(l.spends, now, l.choices);
-    const named = route.name ? all.find((u) => isCalled(u, route.name!)) : undefined;
-    if (all.length && route.name && !named) {
+    if (!route.name) {
+      const [n, then] = leavingNext(l, now, lang);
+      if (!n) return { headline: t.next.none, after: '', fraction: 0, tone: 'plain', text: t.next.noneText };
+      return { headline: rupees(n.amount), after: t.next.after(n.merchant, dueDay(n.inDays, n.on, lang)), fraction: 0, tone: 'plain', text: then ? t.next.then(then.merchant, then.amount, longDate(then.on, lang)) : t.next.only, open: '/repeats' };
+    }
+    const n = all.find((u) => isCalled(u, route.name!));
+    if (all.length && !n) {
       const say = planCopy[lang].noRepeat;
       return { headline: say.title(route.name), after: '', fraction: 0, tone: 'plain', text: '', open: '/repeats', lines: all.slice(0, 6).map((u) => say.line(u.merchant, u.amount, dueDay(u.inDays, u.on, lang))) };
     }
-    const [n, then] = named ? [named] : all;
     if (!n) return { headline: t.next.none, after: '', fraction: 0, tone: 'plain', text: t.next.noneText };
     return {
       headline: rupees(n.amount),
       after: t.next.after(n.merchant, dueDay(n.inDays, n.on, lang)),
       fraction: 0,
       tone: 'plain',
-      text: named ? (canStop(n) ? coachCopy[lang].cards.debit.how : coachCopy[lang].cards.debit.ready) : then ? t.next.then(then.merchant, then.amount, longDate(then.on, lang)) : t.next.only,
+      text: canStop(n) ? coachCopy[lang].cards.debit.how : coachCopy[lang].cards.debit.ready,
       open: '/repeats',
     };
   }

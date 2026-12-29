@@ -127,18 +127,20 @@ export default function Shop() {
     if (after) setTimeout(() => setBanner(after), BANK_AFTER + BANK_FOR);
   };
   const done = () => { setSheet(undefined); setCart([]); };
+  /** In a phone's browser our banner lies over the shop's own way out, so there is one at the bottom too. */
+  const exit = Platform.OS === 'web' && !hole && !cart.length && !sheet && !open;
   const slowest = Math.max(0, ...items.map((m) => m.mins));
 
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: hole ? inset.top + 14 : Math.max(inset.top, 12) + 46, paddingHorizontal: 18, paddingBottom: cart.length ? 104 : 32, gap: 18 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: hole ? inset.top + 14 : Math.max(inset.top, 12) + 46, paddingHorizontal: 18, paddingBottom: cart.length || exit ? 104 : 32, gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <T w="s" size="h1" color={khaana.red}>Khaana</T>
             <T size="small" color={khaana.sub}>{say.note}</T>
             {seen ? null : <T size="small" w="m" color={khaana.ink}>{say.tap(pill.short)}</T>}
           </View>
-          <Tap accessibilityLabel={say.leave} onPress={leave} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: khaana.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
+          <Tap accessibilityLabel={say.leave} onPress={leave} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: khaana.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={khaana.ink} /></Tap>
         </View>
         <View accessible={false} style={{ height: 48, borderRadius: 14, backgroundColor: khaana.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
           <Icon name="search" size={18} color={khaana.sub} />
@@ -179,6 +181,14 @@ export default function Shop() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T w="s" color="#fff">{p.viewCart}</T><Icon name="next" size={16} color="#fff" /></View>
           </Tap>
         </Animated.View>
+      ) : null}
+
+      {exit ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center' }}>
+          <Tap onPress={leave} style={{ minHeight: 48, borderRadius: 24, backgroundColor: '#fff', paddingLeft: 14, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 6, boxShadow: '0 4px 20px rgba(29,21,19,.2)' }}>
+            <Icon name="back" size={18} color={khaana.ink} /><T w="s" color={khaana.ink}>{copy.stage.back}</T>
+          </Tap>
+        </View>
       ) : null}
 
       {sheet ? (
@@ -229,7 +239,7 @@ export default function Shop() {
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#e8ecf4', alignItems: 'center', justifyContent: 'center' }}><Icon name="message" size={18} color="#3b4f7a" /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <T size="small" color="#5b635f">{p.bank.from}</T>
-            <T w="s">{p.bank.body(bank)}</T>
+            <T w="s" color={khaana.ink}>{p.bank.body(bank)}</T>
             <T size="small" color="#5b635f">{demo ? p.bank.added : p.bank.notAdded}</T>
           </View>
         </Animated.View>

@@ -61,7 +61,7 @@ const en: Copy = {
   leak: (p) => ({ name: 'The silent leak', title: `${rupees(p.spent)} in small payments.`, line: `${count(p.count, 'payment')} under ${rupees(p.under)}.\nTravel isn’t counted.` }),
   veto(p) {
     const most = named(p);
-    return { name: 'The veto trophy', title: `${big(skipAmount('en-IN', p))} saved by saying no.`, line: lines(`You said no ${count(p.count, 'time')}.`, p.cancelled.length ? `${count(p.cancelled.length, 'plan')} cancelled.` : most && `The biggest: ${most.item}, ${skipAmount('en-IN', most)}.`) };
+    return { name: 'The veto trophy', title: `${big(skipAmount('en-IN', p))} not spent.`, line: lines(`You said no ${count(p.count, 'time')}.`, p.cancelled.length ? `${count(p.cancelled.length, 'plan')} cancelled.` : most && `The biggest: ${most.item}, ${skipAmount('en-IN', most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
@@ -100,7 +100,7 @@ const hi: Copy = {
   veto(p) {
     const most = named(p);
     const plans = p.cancelled.length;
-    return { name: 'ना कहने की ट्रॉफ़ी', title: `ना कहकर ${skipAmount(HI, p)} बचाए`, line: lines(`${p.count} बार ना कहा।`, plans ? `${plans} प्लान बंद ${plans === 1 ? 'किया' : 'किए'}।` : most && `सबसे बड़ी चीज़: ${itemWords(HI, most.item)}, ${skipAmount(HI, most)}।`) };
+    return { name: 'ना कहने की ट्रॉफ़ी', title: `ना कहकर ${skipAmount(HI, p)} खर्च नहीं किए`, line: lines(`${p.count} बार ना कहा।`, plans ? `${plans} प्लान बंद ${plans === 1 ? 'किया' : 'किए'}।` : most && `सबसे बड़ी चीज़: ${itemWords(HI, most.item)}, ${skipAmount(HI, most)}।`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
@@ -139,7 +139,7 @@ const mr: Copy = {
   veto(p) {
     const most = named(p);
     const plans = p.cancelled.length;
-    return { name: 'नकाराची ट्रॉफी', title: `नकार देऊन ${skipAmount(MR, p)} वाचवले`, line: lines(`${p.count} वेळा नाही म्हटलं.`, plans ? `${plans} प्लॅन बंद ${plans === 1 ? 'केला' : 'केले'}.` : most && `सगळ्यात मोठी गोष्ट: ${itemWords(MR, most.item)}, ${skipAmount(MR, most)}.`) };
+    return { name: 'नकाराची ट्रॉफी', title: `नकार देऊन ${skipAmount(MR, p)} खर्च केले नाहीत`, line: lines(`${p.count} वेळा नाही म्हटलं.`, plans ? `${plans} प्लॅन बंद ${plans === 1 ? 'केला' : 'केले'}.` : most && `सगळ्यात मोठी गोष्ट: ${itemWords(MR, most.item)}, ${skipAmount(MR, most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
