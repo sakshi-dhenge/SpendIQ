@@ -32,6 +32,17 @@ export function Clock({ scroll, room = 0 }: { scroll: SharedValue<number>; /** W
 /** Puts the drawn arrow, which is narrower than its 44, on the line where words start. */
 const ARROW = TEXT - EDGE - 19;
 
+/** The top of the four main pages: the name at one size, what turns it beside it, and one line under both. As tall without that line, so the first card never moves from page to page. */
+export const TabTop = ({ title, note, right }: { title: string; note?: ReactNode; right?: ReactNode }) => (
+  <View style={{ minHeight: 64, marginTop: 16, paddingHorizontal: PAD }}>
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <T size="title" w="s" accessibilityRole="header" style={{ flex: 1 }}>{title}</T>
+      {right}
+    </View>
+    {note}
+  </View>
+);
+
 /** A page of cards. `tab` is one of the four main pages, which share one backdrop and have the bar beneath them. Every other page opens over them and goes to the bottom edge. */
 export function Screen({ title, note, back, right, children, tab, pinned, scroll }: { title?: string; /** One line under the title. */ note?: ReactNode; back?: boolean; right?: ReactNode; children: ReactNode; tab?: boolean; pinned?: ReactNode; scroll?: RefObject<ScrollViewInstance | null> }) {
   const inset = useSafeAreaInsets();
@@ -44,7 +55,7 @@ export function Screen({ title, note, back, right, children, tab, pinned, scroll
     <View style={{ flex: 1, backgroundColor: tab ? 'transparent' : c.page, overflow: 'hidden' }}>
       {tab ? null : <Backdrop />}
       <Animated.ScrollView ref={hold as never} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: EDGE, paddingBottom: 24 + (tab || pinned ? 0 : inset.bottom), gap: 12, flexGrow: 1 }}>
-        {title ? (
+        {title && tab ? <TabTop title={title} note={note} right={right} /> : title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: back ? 0 : 12, marginTop: back ? 0 : 16, paddingLeft: back ? 0 : PAD, paddingRight: PAD }}>
             {back ? (
               <Tap accessibilityLabel={copy.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, marginLeft: ARROW, alignItems: 'center', justifyContent: 'center' }}>

@@ -81,9 +81,9 @@ export default function Calendar() {
     <Screen
       tab title={titleOf(months[back], lang)}
       note={(
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
-          <T w="m" color={c.onSky} style={COLUMN}>{say.total(month.spent)}</T>
-          {month.kept.amount ? <T w="m" color={c.onSky} style={COLUMN}>{say.kept(skipAmount(lang, month.kept))}</T> : null}
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <T size="small" w="m" color={c.onSky} style={COLUMN}>{say.total(month.spent)}</T>
+          {month.kept.amount ? <T size="small" w="m" color={c.onSky} style={COLUMN}>{say.kept(skipAmount(lang, month.kept))}</T> : null}
         </View>
       )}
       right={<MonthArrows back={back} months={months} onTurn={showMonth} />}>

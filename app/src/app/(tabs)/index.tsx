@@ -35,7 +35,7 @@ import { useNow, useStore } from '../../state/store.ts';
 import { Badge, Button, Cap, feedback, OnPage, Panel, T, Tap, useReducedMotion } from '../../ui/kit.tsx';
 import { RevealContext, usePageReveal } from '../../ui/reveal.ts';
 import { Row } from '../../ui/Row.tsx';
-import { Clock } from '../../ui/Screen.tsx';
+import { Clock, TabTop } from '../../ui/Screen.tsx';
 import { c, EDGE } from '../../ui/tokens.ts';
 import { Beside } from '../../ui/Unfold.tsx';
 import { useWhenSeen } from '../../ui/useWhenSeen.ts';
@@ -100,22 +100,18 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView ref={ref} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== page.width || height !== page.height) setPage({ width, height }); }} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12) + 16, paddingHorizontal: EDGE, paddingBottom: 24, gap: 12 }}>
-        <OnPage style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 }}>
-          <View style={{ flex: 1 }}>
-            {months.length > 1 ? <T size="big" w="s" accessibilityRole="header">{titleOf(months[back], lang)}</T> : null}
-            {back ? (
-              <Tap onPress={() => showMonth(0)} hitSlop={12} style={{ alignSelf: 'flex-start' }}><T size="small" w="m">{monthsCopy[lang].today}</T></Tap>
-            ) : <T size={months.length > 1 ? 'small' : 'body'} w="m" color={months.length > 1 ? c.onSky : c.ink}>{`${dayName(t, lang)} ${say.parts[dayPart(t)]}`}</T>}
-          </View>
-          <MonthArrows back={back} months={months} onTurn={showMonth} />
-        </OnPage>
+      <Animated.ScrollView ref={ref} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== page.width || height !== page.height) setPage({ width, height }); }} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: EDGE, paddingBottom: 24, gap: 12 }}>
+        <TabTop
+          title={titleOf(months[back], lang)} right={<MonthArrows back={back} months={months} onTurn={showMonth} />}
+          note={back ? (
+            <Tap onPress={() => showMonth(0)} hitSlop={12} style={{ alignSelf: 'flex-start' }}><T size="small" w="m">{monthsCopy[lang].today}</T></Tap>
+          ) : <T size="small" w="m" color={c.onSky}>{`${dayName(t, lang)} ${say.parts[dayPart(t)]}`}</T>} />
         <Beside key={back} from={still || turned.from === turned.at ? 0 : turned.at < turned.from ? 20 : -20}>
           {back ? <PastMonth back={back} months={months} width={page.width - EDGE * 2} onPick={showMonth} /> : <View style={{ gap: 12 }}>
           {noPlan ? (
             <OnPage style={{ gap: 16, paddingTop: 12, paddingBottom: 12 }}>
               <View style={{ gap: 8 }}>
-                <T size="title" w="s" accessibilityRole="header">{say.first.title}</T>
+                <T size="h1" w="s" accessibilityRole="header">{say.first.title}</T>
                 <T>{say.first.text}</T>
               </View>
               <Button label={say.first.action} icon="mic" onPress={() => router.push('/ask')} />
