@@ -9,7 +9,7 @@ Judges look at whether it works, how deeply it uses Sarvam, usefulness, original
 | Read | Before | It holds |
 |---|---|---|
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Adding or changing what the app does | The problem, the question each screen answers, what we leave out, what the judges score |
-| [docs/DESIGN.md](docs/DESIGN.md) | Drawing or changing a screen, an alert or a movement | The design language, Horizon: the page, the line, type, colour, space, pieces, motion |
+| [docs/DESIGN.md](docs/DESIGN.md) | Drawing or changing a screen, an alert or a movement | The design language: the sky, the answer, cards, type, colour, space, pieces, motion |
 | [docs/LEARNINGS.md](docs/LEARNINGS.md) | Changing a screen or a sentence | The feedback we got and the mistakes we made. Add to it when either happens again |
 
 ## What we are aiming for
@@ -72,14 +72,12 @@ When you find a bolder idea that only an app that knows this person could have, 
 
 ## Taste
 
-The design language is called Horizon. [docs/DESIGN.md](docs/DESIGN.md) is its one home, and `design.test.ts` and
-`look.test.ts` check it. This is the feel.
+[docs/DESIGN.md](docs/DESIGN.md) is the one home of the look, and `design.test.ts` and `look.test.ts` check it. This is the feel.
+The owner saw twenty other looks on 29 December and kept this one, so improve it and don't replace it.
 
-Every page is the same four things. Light at the top, one large number in it, one line under the number, and plain ground
-below for the detail. The line is the money: dark is what is spent, and colour is the part that matters. The brightest spot in
-the light stands at today. The line sits at the same height on every page, so moving between pages changes only what is on it.
-Over other apps the same page is black, with one number in green, amber or red. There is one light theme and one dark, as the
-phone is set or as they choose in More.
+Every page is a calm painted sky with the answer in large type on it, and soft cards below that hold the detail. In a bar, dark
+is what is spent and colour is the part that matters. Over other apps the same page is black, with one number in green, amber or
+red. There is one light theme and one dark, as the phone is set or as they choose in More.
 
 - **Drawn from what only this app knows:** money left and time passing. If a screen could sit in any finance app, it isn't
   done. Charts, icons and marks are hand-built, and each mark is a real payment or a real amount.
@@ -93,8 +91,8 @@ phone is set or as they choose in More.
 - **Money is always the month's.** Say what is left this month, or what a purchase leaves. Never an amount for a day or a
   week, and never "days of money". `lang.test.ts` and `words.test.ts` fail if one comes back.
 - **No minus or plus before an amount.** The words beside it say it was spent, left, over or skipped.
-- **Colour carries meaning:** green is saved, amber is low, red is over on every surface, and each budget has its
-  own colour. Everything else is ink.
+- **Colour carries meaning:** green is saved, amber is low or over, red is only for speaking over other apps, and each budget
+  has its own colour. Everything else is ink.
 - **Alerts ask for nothing.** Each leads with a number that isn't already on the screen, in English in every language of the
   app, and only when a budget is low or over. `moment/nudge.ts` has every line. The pause at a shop's door is theirs to switch on.
 - Look at every screen you change with the check at the end of [docs/DESIGN.md](docs/DESIGN.md).
