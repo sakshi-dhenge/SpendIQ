@@ -291,7 +291,10 @@ export default function Add() {
   return (
     <Screen title={t.title} back>
       <Unfold open={!!said} appear>
-        {said ? <View accessibilityLiveRegion="polite"><Panel><Row first icon="check" title={said.title} note={said.note} /></Panel></View> : null}
+        {said ? <View accessibilityLiveRegion="polite"><Panel>
+          <Row first icon="check" title={said.title} note={said.note} />
+          {s.spends.filter((x) => read.includes(x.id)).map((x) => <SpendRow key={x.id} s={x} category={s.categories.find((k) => k.id === x.categoryId)} withDate />)}
+        </Panel></View> : null}
       </Unfold>
       <BankMessages />
       {off && statementText ? (
