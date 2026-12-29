@@ -151,7 +151,7 @@ function Goals({ onAdd }: { onAdd: () => void }) {
       {tips.length ? (
         <Section label={goals.length > 1 ? (his ? bank.picks : bank.tips)(goal.name) : his ? say.picks : say.tips}>
           {tips.map((x, i) => (
-            <Row key={x.id} first={!i} icon={x.way ? categories.find((k) => k.id === x.way!.budget)?.icon ?? 'repeat' : 'cash'} title={tipTitle(x, lang)} open={tried === x.id} arrow="none" onPress={() => { feedback('tick'); setTried(tried === x.id ? undefined : x.id); if (tried !== x.id) setOpen(id); }}
+            <Row key={x.id} first={!i} title={tipTitle(x, lang)} open={tried === x.id} arrow="none" onPress={() => { feedback('tick'); setTried(tried === x.id ? undefined : x.id); if (tried !== x.id) setOpen(id); }}
               right={<T size="small" w="s" color={c.saved} style={COLUMN}>{say.sooner(x.days)}</T>}>
               <T size="small" color={c.sub}>{x.way ? wayWords(x.way, lang).why : say.putNote}</T>
               {x.way ? <Act way={x.way} plan={g.fits ? daysTo(goal, x.on) : undefined} /> : null}
@@ -183,7 +183,7 @@ function GoalRow({ goal, g, t, lang, first, open, sooner, onPress, children }: {
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 8 }}><T w="m">{[goal.name]}</T><T size="small" w={sooner ? 's' : 'r'} color={sooner ? c.saved : c.sub}>{when}</T></View>
             <Fill part={g.fraction} />
-            <T size="small" color={c.sub} style={COLUMN}>{bank.of(saved!, goal.target)}</T>
+            <Unfold open={open}><T size="small" color={c.sub} style={COLUMN}>{bank.of(saved!, goal.target)}</T></Unfold>
           </View>
         )} />
       {/* The picture needs the whole width of the card, so it isn't inside the row, which starts beside the tile. */}

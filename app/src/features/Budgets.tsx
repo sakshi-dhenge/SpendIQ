@@ -9,7 +9,7 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { Amount, CategoryBadge, COLUMN, Panel, T, Tap } from '../ui/kit.tsx';
 import { Level } from '../ui/Level.tsx';
-import { c, PAD, tall } from '../ui/tokens.ts';
+import { c, PAD, partColour, tall } from '../ui/tokens.ts';
 
 /** On each side of the line, so the first and the last picture stand as far from the edge as what the cards below hold. */
 const SIDE = 4;

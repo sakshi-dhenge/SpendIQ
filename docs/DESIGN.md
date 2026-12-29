@@ -128,18 +128,21 @@ Motion says where something came from and what changed. A page that is swapped f
 
 ## The four surfaces
 
-**The app.** The four main pages share one sky and one bar, and other pages open over them. Home has three groups: the facts
-never move, "To do" holds two things at most and only the first has a filled button, and "Good to know" has no buttons. A short
-answer from the coach stays under the number. Goals begins with a card
-that is the bank (`features/goal/Bank.tsx`), cut from top to bottom: what bills and budgets need, what is free to save, and
-what the virtual wallet holds. Each layer reaches the card's edges and is as tall as its share, with no boxes or outlines
-inside, and the three always add up to the bank. Putting money aside is one tap, and the movement is the point: the line
-between free and the wallet moves, and both amounts count over as one leaves and the other gets it. Undo moves it back. Under it every goal is a row with its day and its bar,
+**The app.** The four main pages share one sky and one bar, and other pages open over them. A row is one line: a name, and
+what matters at its right. What explains it shows when it is tapped, and a screen reader hears it from the start. A second
+line stays only where the row would not be understood without it. Home is what can still be spent: the bank and the cards
+side by side, then every budget with a slim bar as long as what is left in it, in the budget's own colour, amber when little
+is left and red when it is over. Then one thing to do, never two, and what is good to know. Goals is where the money is:
+one slim level (`ui/BankLevel.tsx`) that divides the bank from top to bottom, each part as tall as its share, and always
+adding up to it. Only Goals and "Where your money is" use it, so Home and Goals never look alike. A colour in it means the
+same on both: grey is needed, light green could be kept, green is kept, black is left to spend. Putting money aside is one
+tap, and the movement is the point: the parts change height and both amounts count over as one leaves and the other gets it.
+Undo moves it back. Under it every goal is a row with its day and its bar,
 and one at a time opens in place: the way there, drawn as Chanakya's lines are, solid up to today, dotted to the day, with the goal's amount as
 the level it reaches (`features/goal/Line.tsx`), then what to put aside. Adding a goal is the small round button beside the title. "Bring it
 closer" holds three changes at most, each with what it wins at the right. Tapping one moves the dots and the day in green, and what it showed is
 the day they get when they do it. Every state, from just begun to past its day, keeps this shape (`goalPage`): with no day to reach, the dots go on
-level, and without a bank balance there are no layers. Home and the Calendar share the month, and one that is over asks for nothing:
+level, and without a bank balance there is no level. Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
 **Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their

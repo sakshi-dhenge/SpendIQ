@@ -63,5 +63,5 @@ test('no page works it out for itself', () => {
   const src = new URL('../', import.meta.url);
   const uses = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && readFileSync(new URL(f, src), 'utf8').includes('freeToSave('));
   assert.deepEqual(uses.sort(), ['core/accounts.ts', 'core/moneyNow.ts']);
-  for (const page of ['app/(tabs)/index.tsx', 'app/accounts.tsx']) assert.match(readFileSync(new URL(page, src), 'utf8'), /<FreeRow /, page);
+  assert.match(readFileSync(new URL('app/accounts.tsx', src), 'utf8'), /<FreeRow /);
 });
