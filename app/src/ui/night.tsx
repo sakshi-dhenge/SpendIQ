@@ -5,7 +5,7 @@ import { T, Tap } from './kit.tsx';
 import { radius, tall } from './tokens.ts';
 import { useTone } from './tone.ts';
 
-/** A button beside the coach's words, on black or on the sky. */
+/** A button beside the coach's words, on black or on the backdrop. */
 export function NightButton({ label, onPress, kind = 'dark', icon, flex }: { label: string; onPress: () => void; kind?: 'dark' | 'light' | 'save'; icon?: 'mic'; flex?: number }) {
   const tone = useTone();
   const bg = kind === 'save' ? tone.saved : kind === 'light' ? tone.ink : tone.button;

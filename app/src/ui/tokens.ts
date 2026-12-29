@@ -2,15 +2,19 @@ import type { CategoryIcon } from '../core/types.ts';
 
 const light = {
   page: '#ffffff',
-  /** Every group of things sits on one of these, over the sky. */
+  /** Behind every page, from its top to its bottom, where it is the page's own colour. */
+  blend: ['#c3cdec', '#d6ceea', '#efd7e0', '#fce9df', '#ffffff'],
+  /** Behind the words of a chat. */
+  chat: '#fbf8fc',
+  /** Every group of things sits on one of these, over the backdrop. */
   panel: 'rgba(255,255,255,0.8)',
-  /** A quiet button or field, on the sky and on a card. */
+  /** A quiet button or field, on the backdrop and on a card. */
   soft: 'rgba(20,22,28,0.06)',
   /** Around the microphone while someone speaks. */
   halo: 'rgba(20,22,28,0.12)',
   ink: '#14161c',
   sub: '#5a5e68',
-  /** Quiet words straight on the sky, which is darker than a card. */
+  /** Quiet words straight on the backdrop, which is darker than a card. */
   onSky: '#20242d',
   /** The one hairline. */
   edge: '#d6d9e0',
@@ -39,6 +43,8 @@ type Colours = typeof light;
 /** Chosen for a dark page, not turned round from the light one. Each word on it reads at 4.5 or more (`look.test.ts`). */
 const dark: Colours = {
   page: '#111216',
+  blend: ['#1c2444', '#252042', '#2a1d33', '#1d1822', '#111216'],
+  chat: '#15151b',
   panel: 'rgba(28,29,35,0.84)',
   soft: 'rgba(244,241,236,0.09)',
   halo: 'rgba(244,241,236,0.16)',
@@ -101,13 +107,13 @@ export const outside = {
   veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
 
 export type Tone = Record<keyof typeof night, string>;
-/** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */
+/** The same coach inside the app, where it speaks from the backdrop. Solid where bars touch each other, or their seams would show. */
 const airLight: Tone = {
   bg: 'transparent',
   ink: c.ink,
   sub: '#242933',
   line: '#c6ccd6',
-  /** Seen on the sky and also on the white it ends in. */
+  /** Seen on the backdrop and also on the white it ends in. */
   button: 'rgba(20,22,28,0.06)',
   row: 'rgba(255,255,255,0.78)',
   ring: '#cfd3db',
@@ -204,7 +210,7 @@ export const partColour: Record<string, string> = {
 export const EDGE = 12;
 /** From the side of a card to what it holds. */
 export const PAD = 16;
-/** Where words start on every page, on a card or straight on the sky. */
+/** Where words start on every page, on a card or straight on the backdrop. */
 export const TEXT = EDGE + PAD;
 
 /** Round ends are for things to press. A soft corner holds things. */

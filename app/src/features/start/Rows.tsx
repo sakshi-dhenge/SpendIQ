@@ -117,7 +117,7 @@ export const DateEdit = ({ value, onChange, lang }: { value: string; onChange: (
   return <Sides less={[t.less, () => onChange(monthEnd(value, -1))]} more={[t.more, () => onChange(monthEnd(value, 1))]}><T w="s" style={{ textAlign: 'center', flex: 1 }}>{goalDate(value, new Date(), lang)}</T></Sides>;
 };
 
-export const Chips = <V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** On a card, not on the sky. */ quiet?: boolean }) => (
+export const Chips = <V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** On a card, not on the backdrop. */ quiet?: boolean }) => (
   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
     {options.map(([v, label]) => <Chip key={v} label={label} on={v === value} pick={value !== undefined} sky={!quiet} onPress={() => onPick(v)} />)}
   </View>

@@ -1,21 +1,20 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useId, type ReactNode, type RefObject } from 'react';
+import { useCallback, useId, type ReactNode, type RefObject } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Sky } from '../features/Sky.tsx';
-import { dayPassed, useSky } from '../features/sky.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { Backdrop } from './Backdrop.tsx';
 import { Icon } from './Icon.tsx';
 import { T, Tap, useReducedMotion } from './kit.tsx';
 import { RevealContext, usePageReveal } from './reveal.ts';
 import { c, EDGE, PAD, TEXT } from './tokens.ts';
 
-/** The colour of the sky comes in behind the clock once the page moves under it, so nothing is read through the time. */
+/** The colour of the top of the page comes in behind the clock once the page moves under it, so nothing is read through the time. */
 export function Clock({ scroll, room = 0 }: { scroll: SharedValue<number>; /** What else stands up there, under the clock. */ room?: number }) {
   const top = useSafeAreaInsets().top + room;
-  const sky = useSky();
+  const colour = c.blend[0];
   const style = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (scroll.value - 4) / 28)) }));
   const height = top + 18;
   // On the web a name is looked up in the whole document, and the one on a hidden page draws nothing.
@@ -23,7 +22,7 @@ export function Clock({ scroll, room = 0 }: { scroll: SharedValue<number>; /** W
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height }, style]}>
       <Svg width="100%" height={height}>
-        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky.top} stopOpacity="1" /><Stop offset={String(top / height)} stopColor={sky.top} stopOpacity="0.96" /><Stop offset="1" stopColor={sky.top} stopOpacity="0" /></LinearGradient></Defs>
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={colour} stopOpacity="1" /><Stop offset={String(top / height)} stopColor={colour} stopOpacity="0.96" /><Stop offset="1" stopColor={colour} stopOpacity="0" /></LinearGradient></Defs>
         <Rect width="100%" height={height} fill={`url(#${id})`} />
       </Svg>
     </Animated.View>
@@ -33,20 +32,17 @@ export function Clock({ scroll, room = 0 }: { scroll: SharedValue<number>; /** W
 /** Puts the drawn arrow, which is narrower than its 44, on the line where words start. */
 const ARROW = TEXT - EDGE - 19;
 
-/** A page of cards on the sky. `tab` is one of the four main pages, which share one sky and have the bar beneath them. Every other page opens over them and goes to the bottom edge. */
+/** A page of cards. `tab` is one of the four main pages, which share one backdrop and have the bar beneath them. Every other page opens over them and goes to the bottom edge. */
 export function Screen({ title, note, back, right, children, tab, pinned, scroll }: { title?: string; /** One line under the title. */ note?: ReactNode; back?: boolean; right?: ReactNode; children: ReactNode; tab?: boolean; pinned?: ReactNode; scroll?: RefObject<ScrollViewInstance | null> }) {
   const inset = useSafeAreaInsets();
   const { copy } = useCopy();
-  const { part } = useSky();
-  // The opening through the day belongs to Home. Any other page shows the hour it is.
-  useEffect(() => { if (tab) dayPassed.value = 1; }, [tab]);
   const y = useSharedValue(0);
   const { ref, reveal, letGo } = usePageReveal(y, useReducedMotion());
   const onScroll = useAnimatedScrollHandler({ onScroll: (e) => { y.value = e.contentOffset.y; }, onBeginDrag: letGo });
   const hold = useCallback((view: ScrollViewInstance | null) => { ref(view as never); if (scroll) scroll.current = view; }, [ref, scroll]);
   return (
     <View style={{ flex: 1, backgroundColor: tab ? 'transparent' : c.page, overflow: 'hidden' }}>
-      {tab ? null : <Sky part={part} />}
+      {tab ? null : <Backdrop />}
       <Animated.ScrollView ref={hold as never} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(inset.top, 12), paddingHorizontal: EDGE, paddingBottom: 24 + (tab || pinned ? 0 : inset.bottom), gap: 12, flexGrow: 1 }}>
         {title ? (
           <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: back ? 0 : 12, marginTop: back ? 0 : 16, paddingLeft: back ? 0 : PAD, paddingRight: PAD }}>

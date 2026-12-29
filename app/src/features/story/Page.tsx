@@ -20,8 +20,7 @@ import { useNow, useStore } from '../../state/store.ts';
 import { Button, Round, T, useReducedMotion } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { c, EDGE, TEXT } from '../../ui/tokens.ts';
-import { Sky } from '../Sky.tsx';
-import { useSky } from '../sky.ts';
+import { Backdrop } from '../../ui/Backdrop.tsx';
 import { useRepeatFacts } from '../useRepeatFacts.ts';
 import { lay } from './lay.ts';
 import { Marks } from './Marks.tsx';
@@ -89,7 +88,6 @@ export default function StoryPage() {
   const now = useNow();
   const repeats = useRepeatFacts(now);
   const inset = useSafeAreaInsets();
-  const sky = useSky();
   const still = useReducedMotion();
   // It is told as it was when it opened: a payment arriving in the middle doesn't change a sentence under their eyes.
   const [story] = useState<Story | undefined>(() => storyOf({ ...world(), ...repeats }, now, back, lang));
@@ -174,7 +172,7 @@ export default function StoryPage() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== page?.width || height !== page?.height) setPage({ width, height }); }}>
-      <Sky part={sky.part} />
+      <Backdrop />
       <Pressable accessibilityLabel={say.part(i + 1, parts.length)} accessibilityHint={say.hint} delayLongPress={240} onPress={(e) => tap(e.nativeEvent.pageX)} onLongPress={hold} onPressOut={letGo} style={StyleSheet.absoluteFill} />
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, appear]}>
         <View pointerEvents="box-none" style={{ paddingTop: Math.max(inset.top, 12) + 4, paddingHorizontal: TEXT }}>
