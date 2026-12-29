@@ -21,6 +21,14 @@ const TYPED: Record<string, string> = { hw: 'how', wht: 'what', wat: 'what', whn
 const SHORTENED = new RegExp(`(?<![\\p{L}\\p{M}\\d'’.])(?:${Object.keys(TYPED).join('|')})(?![\\p{L}\\p{M}\\d'’])`, 'giu');
 /** "hw much on uber n ola" */
 export const longhand = (heard: string) => heard.replace(/\b(i|we|you|they|it|that)['’]ll\b/gi, '$1 will').replace(SHORTENED, (w) => TYPED[w.toLowerCase()]).replace(/(?<=\p{L}{2,} )n(?= \p{L}{2,})/giu, 'and');
+/** Shops the microphone mishears, only where money or an order is spoken of. */
+const ON_MONEY = /\b(?:spen[dt]\w*|paid|pay|order\w*|much|many|cost|bills?|budget|month|kharch\w*|kitn\w*|kiti|gaya|gele)\b|खर्च|कितन|किती|ऑर्डर/i;
+const MISHEARD: [RegExp, string][] = [
+  [/\b(?:sweet(?:ie|y)s?|swigg?[iey]*|swigy|sviggy|swaggy|sweegy)\b/gi, 'Swiggy'], [/\b(?:somatt?o|jomatt?o|zom+at+o|zomoto|so ?mato|zo mato)\b/gi, 'Zomato'],
+  [/\b(?:blinke?t|blink it|blinkid|blankit|clinkit)\b/gi, 'Blinkit'], [/\b(?:zept[oa]|septo|jepto|zapto)\b/gi, 'Zepto'], [/\b(?:flip ?(?:cart|kart|card))\b/gi, 'Flipkart'], [/\b(?:mintra|mantra(?= (?:order|app))|mynthra)\b/gi, 'Myntra'],
+  [/\b(?:rapid(?=\b(?! ?(?:fire|growth)))|rapito|rapidoo)\b/gi, 'Rapido'], [/\b(?:big basket|bigbaskit)\b/gi, 'BigBasket'],
+];
+export const wellHeard = (heard: string) => (ON_MONEY.test(heard) ? MISHEARD.reduce((s, [from, to]) => s.replace(from, to), heard) : heard);
 const SAME: [RegExp, string][] = [
   // "Is that a lot?" can be judged against the month before.
   [/^(?:(?:and|so|but) )?(?:is|was|isn['’]?t) (?:that|it|this|₹?\d[\d,]*) (?:a lot|too much|too high|high|normal|okay|ok|good|bad|much)(?: for (?:a|one) month)?\s*\??$/i, 'compare it with last month'], [/^(?:(?:kya|aur|to) )?(?:ye|yeh|itna|itne|₹?\d[\d,]*) (?:bahut |bohot )?(?:zyada|jyada|normal|theek|thik|sahi) (?:hai|h)(?: kya)?\s*\??$/i, 'pichle mahine se compare karo'],
@@ -73,6 +81,7 @@ const ITSELF = /(?:₹|rs\.? ?)?\d[\d,]*(?: (?:rupees|rs|रुपये|रु�
 const MONTH_NAMES = 'January February March April May June July August September October November December'.split(' ');
 const dated = (s: string) => s.replace(/(?<![\d/])(\d{1,2})[/-](\d{1,2})(?:[/-]\d{2,4})?(?![\d/])/g, (all, d: string, m: string, at: number) => (+d >= 1 && +d <= 31 && +m >= 1 && +m <= 12 && (/\b(?:on|for|from|since|till)\s*$/i.test(s.slice(0, at)) || /^\s*(?:ko|ka|ki|se|la|tak|को|का|की|से|ला|चा|चं)(?=\s|$)/i.test(s.slice(at + all.length))) ? `${d} ${MONTH_NAMES[+m - 1]}` : all));
 export function plainWords(heard: string): string {
+  heard = wellHeard(heard);
   const bare = dated(longhand(heard)).replace(CALLS, '').replace(LEAD_IN, '').replace(MANNERS, '');
   const asked = bare === dated(longhand(heard)) ? bare : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me$/i, '');
   return SAME.reduce((s, [from, to]) => s.replace(from, to), asked.replace(ITSELF, '')).trim();

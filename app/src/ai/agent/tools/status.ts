@@ -1,25 +1,26 @@
 import { waysAnswer } from '../../../brain/ways.ts';
 import { current } from '../../../core/about.ts';
 import { answer, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
-import { dueDay, rupees } from '../../../core/format.ts';
+import { dueDay, longDate, rupees } from '../../../core/format.ts';
 import { categoryState, missingStart } from '../../../core/money.ts';
 import { comesFirst } from '../../../core/moneyNow.ts';
 import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
 import { factLine } from '../../../i18n/about.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
+import { scopeCopy } from '../../../i18n/scope.ts';
 import { planCopy } from '../../../i18n/plan.ts';
 import { useAbout } from '../../../state/about.ts';
 import { knowsFor } from '../../knows.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
-import { billsText, budgetsText, goalText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCard } from '../facts.ts';
+import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 
 /** What is left, what is coming and what is known, in the words the rest of the app uses for it. */
 
-export type StatusArgs = { of: 'left' | 'budget' | 'goal' | 'bills' | 'bank' | 'card' | 'free' | 'saved' | 'ways' | 'next_month' | 'which_card' | 'knows' | 'did' | 'small'; budget?: string; place?: string };
+export type StatusArgs = { of: 'left' | 'budget' | 'goal' | 'bills' | 'bank' | 'card' | 'free' | 'saved' | 'ways' | 'next_month' | 'which_card' | 'knows' | 'did' | 'small' | 'loans'; budget?: string; place?: string };
 type Answered = Exclude<AskRoute, { kind: 'shop' }>;
 
 /** An answer in words, for the model or, with its figure in bold, for them. */
@@ -83,6 +84,10 @@ export const status: Tool = {
     if (a.of === 'knows') return knows(ctx);
     if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
     if (a.of === 'which_card') return whichCard(ctx, a.place);
+    if (a.of === 'loans') {
+      const { loans, emi, card, due, free } = loansOf(ctx);
+      return { text: loansText(ctx), say: scopeCopy[lang].loans({ emi, card, ...(loans[0] && { first: longDate(loans[0].on, lang) }), ...(due && { due: longDate(new Date(`${due}T00:00:00`), lang) }), ...(free !== undefined && { free }) }), value: emi || undefined };
+    }
     if (a.of === 'small') return { text: smallText(ctx) };
     if (a.of === 'next_month') { const plan = monthPlan(ctx); return plan ? answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx) : { text: nextMonthText(ctx) }; }
     if (a.of === 'budget') {

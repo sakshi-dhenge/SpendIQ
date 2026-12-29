@@ -1,6 +1,6 @@
 /**
  * npm run judge [tips food nothers ...], by name or by kind. Asks what people ask, through the whole app and server, and a stronger model marks what they
- * would read. Invented people only. LABEL names the report, LANES sets how many talks go at once,
+ * would read. Invented people only. LABEL names the report, LANES sets how many talks go at once, WHO asks everything as one person,
  * and JUDGE=off only prints the answers with what they rest on.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ async function conversation(key: string, person: Person): Promise<Told[]> {
     '../voice/audio': 'export const playMp3 = undefined, uploadPart = undefined',
     './phoneVoice.ts': 'export const phoneVoice = {}',
   };
-  if (!JSON.parse(person.saved.spendiq).state.demo) throw new Error('Only invented people are allowed');
+  if (person.saved.spendiq && !JSON.parse(person.saved.spendiq).state.demo) throw new Error('Only invented people are allowed');
   Object.assign(globalThis, { disk: person.saved });
   registerHooks({ resolve: (name, context, next) => (Object.hasOwn(stubs, name) ? { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true } : next(name, context)) });
   process.env.EXPO_PUBLIC_COACH_URL = url;
@@ -34,8 +34,8 @@ async function conversation(key: string, person: Person): Promise<Told[]> {
   const { leadingText, wordsFor } = await import('../src/i18n/screen.ts');
   await new Promise((go) => setImmediate(go));
   // A saved month the app can't read any more is quietly replaced by the sample month, and then everybody is the same person.
-  const mine = JSON.parse(person.saved.spendiq).state;
-  if (useStore.getState().spends.length !== mine.spends.length || useStore.getState().goal.target !== mine.goal.target) throw new Error('sim/samples.json is out of date. Make it again: see sim/README.md');
+  const mine = person.saved.spendiq ? JSON.parse(person.saved.spendiq).state : useStore.getState();
+  if (!useStore.getState().demo || useStore.getState().spends.length !== mine.spends.length || useStore.getState().goal.target !== mine.goal.target) throw new Error('sim/samples.json is out of date. Make it again: see sim/README.md');
   const talk = newTalk();
   const ask = agentFor({ talk, lang: 'en-IN', ai: true });
   const picture = (c: Card, lang: Turn['lang']): string => {
@@ -97,14 +97,15 @@ async function mark(key: string, told: Told[]): Promise<Marks[]> {
 async function main() {
   const kindOf = (k: string): string => talks[k].kind ?? 'earlier';
   const keys = process.argv.length > 2 ? process.argv.slice(2).flatMap((x) => (talks[x] ? [x] : Object.keys(talks).filter((k) => kindOf(k) === x || (x === 'every' && talks[k].kind)))) : Object.keys(talks);
-  const people: Person[] = JSON.parse(readFileSync('sim/samples.json', 'utf8'));
+  // "First job" is the sample month itself, which the app opens with when nothing is saved.
+  const people: Person[] = [...JSON.parse(readFileSync('sim/samples.json', 'utf8')), { who: 'First job', saved: {} }];
   if (!keys.length) throw new Error('No talk or kind is called that');
   const queue = [...keys];
   const done = new Map<string, { told: Told[]; marks: Marks[] }>();
   const lane = async () => {
     for (let key; (key = queue.shift());) {
       const asked = async () => {
-        const worker = new Worker(new URL(import.meta.url), { workerData: { key, person: people.find((p) => p.who.startsWith(talks[key!].who)) } });
+        const worker = new Worker(new URL(import.meta.url), { workerData: { key, person: people.find((p) => p.who.startsWith(process.env.WHO || talks[key!].who)) } });
         try { return await new Promise<Told[]>((resolve, reject) => { worker.once('message', resolve).once('error', reject); }); } finally { await worker.terminate(); }
       };
       try {

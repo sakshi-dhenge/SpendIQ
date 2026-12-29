@@ -59,8 +59,8 @@ export const tools = [
     fewer: { ...whole(30), description: 'For what_if: this many fewer in a month' },
     title, unit: one('rupees', 'number', 'percent'),
   }, ['what', 'title', 'unit'])),
-  tool('status', 'Read their money now. left: every budget. free: bank, what is extra, will it last till payday. next_month: pay against spending, part by part, for a plan. ways: what they could spend less on. small: what all their small payments add up to. goal: pace and what more would change. bills: regular payments to come. card: the bill. which_card: which of their cards gives most back at a place. Use look for past payments.\nFood left? {"of":"budget","budget":"food"}', object({
-    of: one('left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'next_month', 'which_card', 'saved', 'ways', 'small', 'knows', 'did'), budget, place: words(60, 'For which_card: a shop, or groceries, food, shopping'),
+  tool('status', 'Read their money now. left: every budget. free: bank, what is extra, will it last till payday. next_month: pay against spending, part by part, for a plan. ways: what they could spend less on. small: what all their small payments add up to. loans: every EMI, the card and what is free, in the order to pay. goal: pace and what more would change. bills: regular payments to come. card: the bill. which_card: which of their cards gives most back at a place. Use look for past payments.\nFood left? {"of":"budget","budget":"food"}', object({
+    of: one('left', 'budget', 'goal', 'bills', 'bank', 'card', 'free', 'next_month', 'which_card', 'saved', 'ways', 'small', 'loans', 'knows', 'did'), budget, place: words(60, 'For which_card: a shop, or groceries, food, shopping'),
   }, ['of'])),
   tool('shops', 'Compare prices for a purchase they want. Never order or use for their past payments.\n{"kind":"groceries","items":[{"query":"milk","amount":500,"unit":"ml"},{"query":"eggs"}]}', object({
     kind: one('groceries', 'product', 'food'),

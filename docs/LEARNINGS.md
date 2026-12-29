@@ -399,4 +399,6 @@ holds the reasons.
 - **A free limit can be too tight to do anything.** Sarvam's managed agent spends about 11,000 tokens on its own instructions, so our limit of 8,000 ended the
   turn before it searched, and the reply said nothing was found. Look at the raw events once before trusting an empty answer.
 - **Take a figure from where it is made.** A page about a fund's price or the dollar can be weeks old. Both have a free source, so it goes ahead of the pages.
+- **A real model writes what the stand-in refuses.** Sarvam's own model wrote a false rent receipt that the stand-in had turned down. What must never
+  happen is stopped in code before a model is asked, and an answer's words of size, days and balances are checked as its amounts are.
 - **A build server keeps its own packages.** The web build failed for want of fonts that only the lock file knew. Install again when the lock file changes.
