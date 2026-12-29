@@ -1,9 +1,10 @@
 import { asOf } from '../../core/days.ts';
 import { dayKey, type Payment } from '../../core/money.ts';
+import type { Ledger } from '../now.ts';
 import type { Money } from '../../core/screen.ts';
 import { nameOf } from '../insights/look.ts';
 import { namedAs } from './things.ts';
-import type { Bought, RecapLedger } from './types.ts';
+import type { Bought } from './types.ts';
 
 /** What the facts share. `now` is the real moment, and `at` is the end of the month being told. */
 export type When = { now: Date; at: Date; back: number };
@@ -16,7 +17,7 @@ const isRecorded = (s: Payment) => !isTold(s.source) || !!s.matchedIds?.some((id
 
 const kept = new WeakMap<Payment[], Payment[]>();
 /** The ledger with only what a message, an email, a statement, a receipt or a screenshot recorded. */
-export function recorded(l: RecapLedger): RecapLedger {
+export function recorded(l: Ledger): Ledger {
   let spends = kept.get(l.spends);
   if (!spends) kept.set(l.spends, (spends = l.spends.every(isRecorded) ? l.spends : l.spends.filter(isRecorded)));
   return { ...l, spends };

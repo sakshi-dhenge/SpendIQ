@@ -1,16 +1,17 @@
 import { bookOf, monthOf } from '../../core/book.ts';
 import { daysOf } from '../../core/days.ts';
 import { inMonth, missingStart } from '../../core/money.ts';
+import type { Ledger } from '../now.ts';
 import type { Skip } from '../../core/types.ts';
 import { total } from '../insights/look.ts';
 import type { When } from './look.ts';
 import { namedAs } from './things.ts';
-import type { RecapLedger, Refused, UnboughtPage } from './types.ts';
+import type { Refused, UnboughtPage } from './types.ts';
 
 const LEAST = 2;
 const refused = (s: Skip): Refused => ({ id: s.id, amount: s.amount, on: new Date(s.at), budget: s.categoryId, ...namedAs(s.item) });
 
-export function unbought(l: RecapLedger, { at, back }: When): UnboughtPage | undefined {
+export function unbought(l: Ledger, { at, back }: When): UnboughtPage | undefined {
   const skips = l.skips.filter((s) => s.amount > 0 && inMonth(s.at, at) && new Date(s.at) <= at).sort((a, b) => a.at.localeCompare(b.at)).map(refused);
   if (!skips.length) return undefined;
   // Outside the days we have payments for, an empty day only means that nothing was read. Today isn't over yet either.

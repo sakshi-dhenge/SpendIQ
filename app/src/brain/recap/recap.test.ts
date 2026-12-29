@@ -1,30 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { emptyBook } from '../../core/about.ts';
-import { withSample } from '../../core/aboutSample.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { dayKey, type Payment } from '../../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../../core/seed.ts';
 import { earlierSpends } from '../../core/seedEarlier.ts';
 import type { Skip, Spend } from '../../core/types.ts';
-import { answerTo, isDue, recapOf, type Page, type PageKind, type PageOf, type RecapLedger } from './index.ts';
+import { isDue, recapOf, type Page, type PageKind, type PageOf } from './index.ts';
+import type { Ledger } from '../now.ts';
 import { thingIn } from './things.ts';
 
 const NOW = new Date(DEMO_NOW);
-const { verdicts } = withSample({ book: emptyBook, verdicts: [] }, 'en-IN');
-const sample: RecapLedger = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold, choices: {}, opened: { videostreaming: new Date(2026, 10, 21) }, verdicts };
+const sample: Ledger = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold, choices: {}, opened: { videostreaming: new Date(2026, 10, 21) } };
 
 let n = 0;
 const pay = (month: number, day: number, merchant: string, amount: number, more: Partial<Spend> = {}): Payment => ({ id: `p${++n}`, at: `2026-${month}-${String(day).padStart(2, '0')}T13:00:00`, merchant, amount, categoryId: 'food', source: 'sms', ...more });
-const page = <K extends PageKind>(l: RecapLedger, is: K, now = NOW, back = 0) => recapOf(l, now, back)?.pages.find((p: Page): p is PageOf<K> => p.is === is);
-const has = (l: RecapLedger, is: PageKind, now = NOW, back = 0) => { const r = recapOf(l, now, back); assert.ok(r, 'there is a recap'); return r.pages.some((p) => p.is === is); };
-const but = (gone: (s: Payment) => boolean): RecapLedger => ({ ...sample, spends: sample.spends.filter((s) => !gone(s)) });
+const page = <K extends PageKind>(l: Ledger, is: K, now = NOW, back = 0) => recapOf(l, now, back)?.pages.find((p: Page): p is PageOf<K> => p.is === is);
+const has = (l: Ledger, is: PageKind, now = NOW, back = 0) => { const r = recapOf(l, now, back); assert.ok(r, 'there is a recap'); return r.pages.some((p) => p.is === is); };
+const but = (gone: (s: Payment) => boolean): Ledger => ({ ...sample, spends: sample.spends.filter((s) => !gone(s)) });
 const on = (d: Date) => dayKey(d);
 const isDec = (s: Spend) => s.at.startsWith('2026-12');
 
-test('the sample month gives the seven pages of the design, in order', () => {
+test('the sample month gives the six pages of the design, in order', () => {
   const r = recapOf(sample, NOW, 0)!;
-  assert.deepEqual([r.id, r.soFar, r.pages.map((p) => p.is)], ['month:2026-12', true, ['cover', 'story', 'habit', 'unbought', 'worth', 'decide', 'ahead']]);
+  assert.deepEqual([r.id, r.soFar, r.pages.map((p) => p.is)], ['month:2026-12', true, ['cover', 'story', 'habit', 'unbought', 'decide', 'ahead']]);
 });
 
 test('cover: opens with the headphones, and no budget is over', () => {
@@ -97,28 +95,6 @@ test('unbought: a day before we could read payments, or after the last one, is n
   assert.deepEqual(page(stale, 'unbought')!.quiet.map((d) => d.on.getDate()), [3, 9, 16]);
 });
 
-test('worth: the kurta, its two earlier prices, and what they say about other things', () => {
-  const w = page(sample, 'worth')!;
-  assert.deepEqual([w.bought.item, w.bought.shop, w.bought.amount, on(w.bought.on)], ['Kurta', 'AJIO', 951, '2026-12-12']);
-  assert.deepEqual(w.earlier.map((x) => [x.amount, on(x.on)]), [[1450, '2026-10-23'], [1850, '2026-11-08']]);
-  assert.deepEqual(w.said, [{ subject: 'Filter coffee', yes: 4, of: 4 }, { subject: 'Late-night dessert', yes: 1, of: 4 }]);
-  assert.deepEqual(page({ ...sample, removed: ['worth:Filter coffee'] }, 'worth')!.said.map((s) => s.subject), ['Late-night dessert']);
-});
-
-test('worth: with one earlier price only this one is shown, and with no item name there is no page', () => {
-  const w = page(but((s) => s.at.startsWith('2026-10') && s.item === 'Kurta'), 'worth')!;
-  assert.deepEqual([w.earlier, w.bought.item], [[], 'Dinner']);
-  assert.equal(has({ ...sample, spends: sample.spends.map(({ item: _, ...s }) => s) }, 'worth'), false);
-});
-
-test('worth: an answer belongs to the purchase it came after, and the page stays the same', () => {
-  const w = page(sample, 'worth')!;
-  const say = (at: string, worth: boolean) => ({ subject: 'kurta', worth, at });
-  assert.equal(answerTo(w, [say('2026-11-09T10:00:00', true)]), undefined);
-  assert.equal(answerTo(w, [say('2026-11-09T10:00:00', true), say('2026-12-26T23:10:00', false)]), false);
-  assert.equal(page({ ...sample, verdicts: [...verdicts, say('2026-12-26T23:10:00', true)] }, 'worth')!.bought.id, w.bought.id);
-});
-
 test('decide: the plan that renews tomorrow, and when it was last opened', () => {
   const d = page(sample, 'decide')!;
   assert.deepEqual([d.charge.merchant, d.charge.amount, d.charge.inDays, on(d.charge.on), on(d.opened!), d.thing], ['Video streaming', 299, 1, '2026-12-27', '2026-11-21', 'streaming']);
@@ -166,7 +142,7 @@ test('under three strong facts there is no recap', () => {
 
 test('a month from long ago is told without what comes next', () => {
   const late = recapOf(sample, new Date('2027-02-10T10:00:00'), 2);
-  for (const is of ['worth', 'decide', 'ahead'] as const) assert.equal(late?.pages.some((p) => p.is === is) ?? false, false);
+  for (const is of ['decide', 'ahead'] as const) assert.equal(late?.pages.some((p) => p.is === is) ?? false, false);
 });
 
 test('it is offered for a month that is over, and from the 25th for this one', () => {

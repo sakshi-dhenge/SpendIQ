@@ -2,12 +2,13 @@ import { bookOf } from '../../core/book.ts';
 import { missingStart } from '../../core/money.ts';
 import { draw } from '../../core/screen.ts';
 import { boughtOf, monthAsked, type When } from './look.ts';
-import type { RecapLedger, StoryPage } from './types.ts';
+import type { Ledger } from '../now.ts';
+import type { StoryPage } from './types.ts';
 
 /** Closer than this, two months were the same to anybody living them. */
 const SAME = 300;
 
-export function story(l: RecapLedger, when: When): StoryPage | undefined {
+export function story(l: Ledger, when: When): StoryPage | undefined {
   if (missingStart(l, when.at)) return undefined;
   const d = draw({ as: 'versus', of: monthAsked(when), than: 'last_month' }, l, when.now);
   if (d?.as !== 'versus' || !d.whole) return undefined;
