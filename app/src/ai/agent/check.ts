@@ -43,6 +43,12 @@ const LEAVES = new RegExp([
   String.raw`\byou(?:['’]d| would|['’]ll| will)? (?:need|have) to (?:add|subtract|calculate|work out|check|count|compare)\b|\b(?:needs?|has|have) to be (?:added|calculated|worked out|checked|counted)\b|\bI(?:['’]d)? need (?:the|your|a) (?:\w+ ){0,3}(?:rate|spending|expenses?)\b`,
   String.raw`\b(?:jod|calculate|check|confirm|dekh)\w* (?:kar(?:na|ne|ni) |ne |na |ni )?(?:ke liye|padeg[ai]|hog[ai]|hong[ei])\b`,
   '(?:जोड़|जोड़|गिन|हिसाब कर|मोज|बेरीज कर)(?:ना|नी|ने|कर देखना|ावी|ावा|ावे|ायला|ा) ?(?:होगा|होगी|पड़ेगा|पड़ेगी|लागेल|लागतील|आणि)|(?:जानना|माहीत असणे|माहिती असणे) (?:ज़रूरी|जरूरी|गरजेचे|आवश्यक)',
+  // "I will work it out and tell you", in every language: nothing comes after an answer.
+  String.raw`\bI(?:['’]ll| will) (?:now |just |quickly |first )*(?:work (?:it|this|that) out|calculate|find (?:it |this |that )?out|figure (?:it|this|that) out|check|look (?:it|this|that|into)|get back to you)\b|\blet me (?:now |just |quickly |first )*(?:work|calculate|check|find out|look|figure)\b`,
+  String.raw`\b(?:nikaa?l|hisaa?b|jod|gin|dekh|check|calculate|pata)\w*(?: (?:kar|karke|ke|laga|lagakar|lagake)){0,2}(?: \w+)? bata(?:t[ai] h(?:oo|u)n?|oo?n?g[ai]|u+n?g[ai]|(?:t[ae]|t[ei]) hain)\b|\b(?:kadhun|kaadhun|hishob karun|hishoba karun|mojun|baghun|shodhun|tapasun)(?: \w+)? sang(?:t[oae]|en)\b`,
+  '(?:निकाल|हिसाब(?: कर| लगा)?|जोड़|जोड़|गिन|देख|पता कर|चेक कर)(?: ?कर)?(?:के)?(?: \\S+)? बता(?:त[ाी] ह(?:ूँ|ूं)|(?:ऊ|उ)[ँं]ग[ाी]|ते हैं)|(?:काढून|हिशोब करून|हिशेब करून|मोजून|बघून|पाहून|शोधून|तपासून)(?: \\S+)? सांग(?:त[ोे]|ेन)',
+  'হিসাব করে (?:বলছি|বলব|জানাচ্ছি|জানাব)|দেখে (?:বলছি|বলব|জানাচ্ছি|জানাব)|(?:கணக்கிட்டு|கணக்கு போட்டு|பார்த்து|பார்த்துட்டு) சொல்(?:கிறேன்|றேன்|லுகிறேன்|லுறேன்|வேன்|லுவேன்)|(?:లెక్కించి|లెక్కేసి|లెక్క వేసి|చూసి) (?:చెబుతాను|చెప్తాను)|(?:ಲೆಕ್ಕ ಹಾಕಿ|ಲೆಕ್ಕಹಾಕಿ|ನೋಡಿ) (?:ಹೇಳುತ್ತೇನೆ|ಹೇಳ್ತೀನಿ|ತಿಳಿಸುತ್ತೇನೆ)|(?:കണക്കാക്കി|കണക്കുകൂട്ടി|നോക്കി|നോക്കിയിട്ട്) (?:പറയാം|പറയാമേ)',
+  '(?:ગણીને|હિસાબ કરીને|જોઈને) (?:કહું|કહીશ|જણાવું|જણાવીશ)|(?:ਹਿਸਾਬ ਕਰਕੇ|ਹਿਸਾਬ ਲਾ ਕੇ|ਗਿਣ ਕੇ|ਦੇਖ ਕੇ|ਵੇਖ ਕੇ) (?:ਦੱਸਦ[ਾੀ]|ਦੱਸਾਂਗ[ਾੀ]|ਦੱਸੂੰਗ[ਾੀ])|(?:ହିସାବ କରି|ଗଣି|ଦେଖି) (?:କହୁଛି|କହିବି|ଜଣାଉଛି|ଜଣାଇବି)',
 ].join('|'), 'iu');
 export const leaves = (say: string) => LEAVES.test(plainOf(say));
 export const UNFINISHED = 'Your answer left them a sum or a check to do. work_out, look and status do it now: call what is missing. For a SIP without a rate, work out what they put in. For what a month needs, look as months.';

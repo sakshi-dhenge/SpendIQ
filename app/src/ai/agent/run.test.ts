@@ -536,8 +536,8 @@ test('a month is planned on a card whose parts add up to the pay, and what comes
 
 test('a sum left to them goes back to be worked out', async () => {
   const { leaves } = await import('./check.ts');
-  for (const say of ['दोन्हींची बेरीज सांगण्यासाठी रक्कम मोजावी लागेल.', 'I need the yearly return rate to estimate it.', 'नेमकी रक्कम ठरवायला मासिक खर्च माहीत असणे गरजेचे आहे.']) assert.ok(leaves(say), say);
-  for (const say of ['You need to save ₹3,000 a month to reach it.', 'Rent has to be paid by the 5th.', 'लक्ष्य के लिए ₹3,000 जोड़ने होंगे।']) assert.ok(!leaves(say), say);
+  for (const say of ['दोन्हींची बेरीज सांगण्यासाठी रक्कम मोजावी लागेल.', 'I need the yearly return rate to estimate it.', 'नेमकी रक्कम ठरवायला मासिक खर्च माहीत असणे गरजेचे आहे.', 'Yeh main abhi nikaal kar batata hoon.', 'Main hisaab karke bataungi.', 'I will work it out and tell you.', 'Let me check that for you.', 'मैं अभी निकालकर बताती हूँ।', 'मी हिशोब करून लगेच सांगते.', 'ಲೆಕ್ಕ ಹಾಕಿ ಹೇಳುತ್ತೇನೆ']) assert.ok(leaves(say), say);
+  for (const say of ['You need to save ₹3,000 a month to reach it.', 'Rent has to be paid by the 5th.', 'लक्ष्य के लिए ₹3,000 जोड़ने होंगे।', 'Card ke paise nikaal kar alag rakh dijiye.', 'पैसे वेगळे काढून ठेवा.', 'You can check it in the bank app.']) assert.ok(!leaves(say), say);
 });
 
 test('several payments in one breath are all added, with commas or without', async () => {

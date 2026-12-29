@@ -2,6 +2,7 @@ import { rupees } from '../../core/format.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
 import { saidPart, worked, WORKED } from './worked.ts';
+import { countsPay, halfOf, keptWrong, mixed } from './kept.ts';
 import { bare, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, type Claim, type Is, type Names } from './reader.ts';
 
 /**
@@ -27,6 +28,8 @@ export type Proof = {
   before?: string;
   /** Something was told before in this conversation, and all of it still holds. */
   steady?: boolean;
+  /** They suppose that no pay comes, so nothing that counts it holds. */
+  noPay?: boolean;
   /** The sentence is our own, made with the figures it says. What it supposes is worked out and stands nowhere else. */
   ours?: true;
 };
@@ -97,7 +100,7 @@ const dont = (u: Unknown) => `What they have there isn't known, because ${u.why}
 /** What is there once, so "every month" beside it promises it again and again. */
 const ONCE = new Set<Is>(['free', 'bank']);
 /** Money that is there or missing, which no sum shows by itself. */
-const HELD = new Set<Is>(['bank', 'free', 'left', 'stays', 'short', 'saved']);
+const HELD = new Set<Is>(['bank', 'free', 'left', 'stays', 'short', 'saved', 'to_go']);
 const SPENDING = /(?<![\p{L}\p{M}])(?:spending|expenses|everything|kharch[ae]?|खर्च[ाे]?)(?![\p{L}\p{M}])/iu;
 const BUDGETS = /(?<![\p{L}\p{M}])(?:budgets|बजट|बजेट\S*)(?![\p{L}\p{M}])/iu;
 /** A fund for bad days is no goal of theirs, so a goal's figures aren't its. */
@@ -121,7 +124,7 @@ function partsOf(whole: string, p: Proof): Fact[][] {
   const out = new Map<number, Fact[]>();
   for (const c of claimsIn(whole, p.names, p.now)) {
     if (!c.said.money && !c.is.length) continue;
-    const mine = p.facts.filter((f) => near(c.said, f) && fits(c, f));
+    const mine = p.facts.filter((f) => near(c.said, f) && fits(c, f) && !countsPay(c, f, p));
     const firm = mine.filter((f) => same(c, f));
     const all = [...(firm.length ? firm : mine), ...(p.given.has(c.said.value) && !p.sums?.has(c.said.value) ? [saidPart(c.said.value)] : [])];
     if (all.length) out.set(all[0].amount, [...(out.get(all[0].amount) ?? []), ...all]);
@@ -149,10 +152,14 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const n = rupees(c.said.value);
     // "About ₹570" is ₹570 before it is ₹573, and theirs before nobody's.
     const far = (f: Fact) => Math.abs(f.amount - c.said.value) * 2 + Number(!f.of || !subjectsOf(c).some((s) => inside(f.of!, s)));
-    const mine = p.facts.filter((f) => near(c.said, f)).sort((a, b) => far(a) - far(b));
+    const all = p.facts.filter((f) => near(c.said, f)).sort((a, b) => far(a) - far(b));
+    const mine = all.filter((f) => !countsPay(c, f, p));
     // A debt with no word for it is heard as money, whatever else the sentence says.
     const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
-    const made = (more: Fact[][] = []) => worked({ is: c.is, sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? '')), whole: bare(whole) });
+    const made = (more: Fact[][] = [], may: (f: Fact) => boolean = () => true) => worked({ is: c.is, sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => may(f) && (isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? ''))), whole: bare(whole) });
+    if (!mine.length && all.length) { wrong(`${n} counts their pay, and they suppose that none comes.`); continue; }
+    const less = keptWrong(c, p, whole, (may) => made([], may));
+    if (less) { bad.push({ said: c.said, sentence: c.sentence, ...less }); continue; }
     if (c.denied) {
       const so = right.find((f) => same(c, f));
       if (so) wrong(`${told(so)}, and you said that it isn't so.`);
@@ -160,6 +167,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       continue;
     }
     if (right.length) {
+      const half = halfOf(c, right);
+      if (half) { wrong(half); continue; }
       const once = c.monthly && !NOW.test(c.clause) && right.every((f) => ONCE.has(familyOf(f.is))) && !mine.some((f) => ['monthly', 'stays', 'keeps'].includes(f.is));
       if (right.every((f) => f.is === 'bill' && (!f.of || ['regular', 'usual month'].includes(f.of))) && SPENDING.test(c.clause) && isUsual(c.sentence)) { wrong(`${told(right[0])}, and not all that a usual month takes.`); continue; }
       const fund = FUND.test(c.sentence) && right.every((f) => FUNDS.has(f.is) && p.facts.some((g) => g.is === 'target' && g.of === f.of) && !FUND.test(f.names?.join(' ') ?? '') && !f.names?.some((x) => bare(c.sentence).includes(bare(x))));
@@ -197,6 +206,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     }
     // "₹1,389 is left" out of a sum he made: it has to be taken from money they have, whatever he called it.
     const parts = p.sums?.get(c.said.value);
+    if (parts && mixed(parts, c.said.value, p)) { wrong(`${n} adds what they need to what they have, which is no amount.`); continue; }
     if (parts && c.is.some((is) => HELD.has(is))) {
       const from = parts.map((n) => [...p.facts.filter((f) => f.amount === n), ...(p.given.has(n) && !p.sums!.has(n) ? [saidPart(n)] : [])]).filter((x) => x.length);
       if (made(from) || (c.is.includes('keeps') && from.flat().some((f) => ['keeps', 'spent', 'each', 'usual'].includes(f.is)))) continue;
@@ -281,7 +291,9 @@ export function readFrom(text: string, names: Names, known: Fact[], now: Date, o
 }
 export const amountsOf = (text: string) => saidIn(text).filter((x) => x.money);
 
-const FOLLOWS = /^\W*(?:after (?:that|this)|besides|uske baad|उसके बाद|त्यानंतर|one tap|the (?:rest|other|smaller|larger)|that|this|it|its|so|these|those|they|which|because|yeh?|woh?|isse|isliye|to|yaani|यह|ये|वह|वे|इस|उस|इसलिए|तो|यानी|हे|ते|हा|ही|त्या|या|म्हणून)(?![\p{L}\p{M}])/iu;
+const FOLLOWS = /^\W*(?:after (?:that|this)|besides|uske baad|उसके बाद|त्यानंतर|one tap|the (?:rest|other|smaller|larger)|that|this(?! (?:week|month|year|time|evening|weekend))|it|its|so|these|those|they|which|because|yeh?|woh?|isse|isliye|to|yaani|यह|ये|वह|वे|इस(?! (?:हफ|मही|बार|साल))|उस|इसलिए|तो|यानी|हे|ते|हा|ही|त्या|या(?! (?:आठव|महि|वेळ))|म्हणून)(?![\p{L}\p{M}])/iu;
+/** It only makes sense after the sentence before it. "One tap on the card" speaks of what they see there. */
+export const follows = (sentence: string) => FOLLOWS.test(sentence) && !/^\W*one tap/i.test(sentence);
 /**
  * An answer without its wrong amounts. A sentence with one gives way to `instead`, our own words for the figure that is meant, and
  * goes when there are none. What only made sense after it goes too.
