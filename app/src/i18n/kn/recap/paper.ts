@@ -38,7 +38,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
 
   noes: (n) => `${times(n)} ಬೇಡ ಅಂದಿದ್ದರಿಂದ ಖರ್ಚಾಗಲಿಲ್ಲ`,
   largest: (item, n) => `ದೊಡ್ಡ “ಬೇಡ”: ${item}, ${n}.`,
-  stopped: (name, n) => `${name} ನಿಲ್ಲಿಸಿದ್ದೀನಿ ಅಂದ್ರಿ, ${rupees(n)}.`,
+  stopped: (name, n) => `${name} ನಿಲ್ಲಿಸಿದ್ದಾಗಿ ಹೇಳಿದ್ರಿ, ${rupees(n)}.`,
 
   packed: (goal, percent, isTrip) => `${goal}, ${percent}% ${isTrip ? 'ರೆಡಿ' : 'ಆಗಿದೆ'}`,
   of: (p) => `${alli(rupees(p.target))} ${rupees(p.saved)}`,
@@ -48,7 +48,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
   winner: (x) => `${x.month} ಬಹುಮಾನ`,
   who: { slayer: 'ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಫಿನಿಶರ್', midnight: 'ಮಿಡ್‌ನೈಟ್ ಫುಡೀ', after8: '8ರ ನಂತರದ ಫುಡೀ', minimalist: 'ಕಡಿಮೆಯಲ್ಲೇ ತೃಪ್ತಿ', sayer: 'ಬೇಡ ಅನ್ನೋ ಕಲೆ', tracker: 'ಪಕ್ಕಾ ಲೆಕ್ಕ' },
   why: {
-    slayer: ({ count }) => `${word(count)} ಪ್ಲಾನ್ ನಿಲ್ಲಿಸಿದ್ದೀನಿ ಅಂದ್ರಿ.`,
+    slayer: ({ count }) => `${word(count)} ಪ್ಲಾನ್ ನಿಲ್ಲಿಸಿದ್ದಾಗಿ ಹೇಳಿದ್ರಿ.`,
     midnight: ({ count, of }) => `${word(of!)} ಫುಡ್ ಆರ್ಡರ್‌ಗಳಲ್ಲಿ ${word(count)} ${whole('ರಾತ್ರಿ 11ರ ನಂತರವೇ.')}`,
     after8: ({ count, of }) => `${word(of!)} ಫುಡ್ ಆರ್ಡರ್‌ಗಳಲ್ಲಿ ${word(count)} ${whole('ರಾತ್ರಿ 8ರ ನಂತರವೇ.')}`,
     minimalist: ({ count }, x) => `${count === 1 ? 'ಬಜೆಟ್ ಲಿಮಿಟ್ ಒಳಗೇ' : `${word(count)} ಬಜೆಟ್‌ಗಳೂ ಲಿಮಿಟ್ ಒಳಗೇ`}, ${ginta(x.before)} ಕಡಿಮೆ ಖರ್ಚು.`,

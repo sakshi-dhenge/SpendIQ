@@ -3,7 +3,7 @@ import type { recapCopy as Copy } from '../recap.ts';
 export const recapCopy: (typeof Copy)['en-IN'] = {
   of: (n, all) => `${all}ರಲ್ಲಿ ${n}`,
   paused: 'ನಿಂತಿದೆ',
-  pause: 'ನಿಲ್ಲಿಸಿ',
+  pause: 'ಸ್ವಲ್ಪ ನಿಲ್ಲಿಸಿ',
   play: 'ಪ್ಲೇ',
   listen: 'ಕೇಳಿ',
   stop: 'ನಿಲ್ಲಿಸಿ',

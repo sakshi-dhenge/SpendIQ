@@ -34,7 +34,7 @@ export const lookCopy: Look = {
   onlyAt: (when) => `${when} మాత్రమే`,
   untimed: (n) => (n === 1 ? 'ఒక పేమెంట్‌కి టైమ్ తెలియదు, కాబట్టి అది ఇందులో లేదు.' : `${n} పేమెంట్లకి టైమ్ తెలియదు, కాబట్టి అవి ఇందులో లేవు.`),
   without: (what) => `${what} కాకుండా`,
-  above: (n) => `${rupees(n)} కంటే ఎక్కువ పేమెంట్లు మాత్రమే`,
+  above: (n) => `${rupees(n)} దాటిన పేమెంట్లు మాత్రమే`,
   spent: (on, when) => `${when} ${on ? `${on} ` : ''}ఖర్చు`,
   payments: (n, on, when, above) => `${when} ${on ? `${on} ` : ''}${above ? `${rupees(above)} పైన ` : ''}${n === 1 ? 'ఒక పేమెంట్‌లో' : `${n} పేమెంట్లలో`}`,
   made: (on, when) => `${when} ${on ?? 'చేసినవి'}`,

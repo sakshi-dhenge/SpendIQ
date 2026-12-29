@@ -17,7 +17,7 @@ export const whatIfCopy: What = {
   label: (a) => (a.is === 'orders' ? 'ఆర్డర్లు' : a.is === 'cabs' ? 'క్యాబ్‌లు' : a.is === 'names' ? listed(a.names) : a.name),
   keeps: (lead, n) => `${lead} నెలకి ${n} మిగులుతుంది`,
   none: (name, date) => `ఏదీ తగ్గించకపోతే ఏమీ మారదు${name ? `: ${name} ${date} నాటికే` : ''}.`,
-  more: (n) => `నెలకి ఇంకో ${n}`,
+  more: (n) => `నెలకి మరో ${n}`,
   goal: (name, sooner, date) => `, ${name} ${sooner} ముందుగా, ${date} నాటికి పూర్తవుతుంది.`,
   moreGoal: (name, sooner, date) => ` వేస్తే ${name} ${sooner} ముందుగా, ${date} నాటికి పూర్తవుతుంది.`,
   same: (name, date) => `. ${name} తేదీ ${date} అలాగే ఉంటుంది: తేడా ఒక రోజు కంటే తక్కువ.`,

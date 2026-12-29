@@ -27,8 +27,8 @@ export const momentCopy: (typeof Copy)['en-IN'] = {
   typeHint: 'ಬಿರಿಯಾನಿ, 500',
   howMuch: 'ಅದು ಎಷ್ಟು?',
   overBy: (n, w) => `ಇದು ನಿಮ್ಮ ${ginta(w.budgetOf)} ${rupees(n)} ಜಾಸ್ತಿ.`,
-  question: 'ಮೊದಲೇ ಅಂದುಕೊಂಡಿದ್ರಾ, ಸುಮ್ಮನೆ ಅನಿಸಿತಾ?',
-  planned: 'ಮೊದಲೇ ಅಂದುಕೊಂಡಿದ್ದು',
+  question: 'ಪ್ಲಾನ್ ಮಾಡಿದ್ರಾ, ಸುಮ್ಮನೆ ಅನಿಸಿತಾ?',
+  planned: 'ಪ್ಲಾನ್ ಮಾಡಿದ್ದೆ',
   felt: 'ಸುಮ್ಮನೆ ಅನಿಸ್ತು',
   yourCall: 'ಇದು ಮೊದಲೇ ಅಂದುಕೊಂಡಿದ್ದು, ಹಾಗಾಗಿ ನಿರ್ಧಾರ ನಿಮ್ಮದೇ.',
   worthIt: 'ಇದಕ್ಕೆ ಖರ್ಚು ಮಾಡಬಹುದು ಅಂತ ನೀವೇ ಹೇಳಿದ್ರಿ, ಹಾಗಾಗಿ ನಿರ್ಧಾರ ನಿಮ್ಮದೇ.',
@@ -44,7 +44,7 @@ export const momentCopy: (typeof Copy)['en-IN'] = {
   saveFor: (d) => `${ge(d)} ಇಡಿ`,
   dayIs: (d) => `ಸರಿ, ${ge(d)}.`,
   fromMonth: (m) => `ಇದು ${m} ದುಡ್ಡಿನಿಂದ ಹೋಗುತ್ತೆ.`,
-  skip: (n) => `ಸ್ಕಿಪ್ ಮಾಡಿದರೆ ${rupees(n)} ಉಳಿಯುತ್ತೆ`,
+  skip: (n) => `ಸ್ಕಿಪ್ · ${rupees(n)} ಉಳಿಯುತ್ತೆ`,
   skipIt: 'ಸ್ಕಿಪ್',
   wait: 'ನಾಳೆ ಕೇಳಿ',
   buyIt: 'ಕೊಳ್ತೀನಿ',
@@ -69,5 +69,5 @@ export const momentCopy: (typeof Copy)['en-IN'] = {
   spoken: ({ item, fits, overBy, left }, w) =>
     fits
       ? `${item} ಈ ತಿಂಗಳ ಬಜೆಟ್‌ಗೆ ಹೊಂದುತ್ತೆ. ${left > 0 ? `${w.for} ಇನ್ನೂ ${left} ರೂಪಾಯಿ ಉಳಿಯುತ್ತೆ.` : `ಅದರಿಂದ ನಿಮ್ಮ ${w.budget} ಮುಗಿಯುತ್ತೆ.`}`
-      : `${overBy > 0 ? `ಇದು ನಿಮ್ಮ ${ginta(w.budgetOf)} ${overBy} ರೂಪಾಯಿ ಜಾಸ್ತಿ.` : left > 0 ? `ಕೊಂಡರೆ ${w.for} ${left} ರೂಪಾಯಿ ಉಳಿಯುತ್ತೆ.` : `ಅದರಿಂದ ನಿಮ್ಮ ${w.budget} ಮುಗಿಯುತ್ತೆ.`} ಇದು ಮೊದಲೇ ಅಂದುಕೊಂಡಿದ್ರಾ, ಸುಮ್ಮನೆ ಅನಿಸಿತಾ?`,
+      : `${overBy > 0 ? `ಇದು ನಿಮ್ಮ ${ginta(w.budgetOf)} ${overBy} ರೂಪಾಯಿ ಜಾಸ್ತಿ.` : left > 0 ? `ಕೊಂಡರೆ ${w.for} ${left} ರೂಪಾಯಿ ಉಳಿಯುತ್ತೆ.` : `ಅದರಿಂದ ನಿಮ್ಮ ${w.budget} ಮುಗಿಯುತ್ತೆ.`} ಇದು ಪ್ಲಾನ್ ಮಾಡಿದ್ರಾ, ಸುಮ್ಮನೆ ಅನಿಸಿತಾ?`,
 };

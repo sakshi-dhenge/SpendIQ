@@ -25,7 +25,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   neverText: (limit, w) => `${w.for} మీరు నెలకి ${rupees(limit)} పెట్టుకున్నారు. దీన్ని గోల్‌గా పెట్టుకుని సేవ్ చేస్తే కొనొచ్చు.`,
   move: (n, from) => `${from.budgetOf} నుంచి ${rupees(n)} వస్తుంది`,
   movedOne: (n, from) => `${from.budgetOf} నుంచి ${rupees(n)} వచ్చింది`,
-  moveNote: (leaves, rest) => `అక్కడ ${rupees(leaves)} ఉంటుంది${rest ? `, మిగతా నెలకి ${rest.for} కూడా సరిపోతుంది` : ''}`,
+  moveNote: (leaves, rest) => `అక్కడ ${rupees(leaves)} ఉంటుంది${rest ? `, నెలాఖరు దాకా ${rest.for} కూడా సరిపోతుంది` : ''}`,
   hold: (item, date) => `${item} ${date} దాకా ఆగొచ్చు`,
   holdNote: 'వీలైనప్పుడు చెప్తాను',
   aside: (n, what) => `${what} ${rupees(n)} పక్కన`,

@@ -74,7 +74,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       action: 'తర్వాతి గోల్ పెట్టండి',
     },
     review: {
-      why: 'నాకు కచ్చితంగా తెలియలేదు',
+      why: 'కచ్చితంగా తెలీదు',
       title: (merchant) => `${merchant} ఏ బడ్జెట్‌లోకి వస్తుంది?`,
       body: (n, on) => `${dated(on)} ${rupees(n)}. ఒక్క ట్యాప్ చాలు, నేను గుర్తుంచుకుంటాను.`,
       action: 'ఎంచుకోండి',
@@ -121,7 +121,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       none: 'నాకు తెలిసినవి ఏవీ లేవు',
       noneText: 'స్టేట్‌మెంట్ యాడ్ చేస్తే రిపీట్ అయ్యే పేమెంట్లు వెతుకుతాను.',
       after: (merchant, when) => `${te(merchant, 'కి')}, బహుశా ${when}`,
-      then: (merchant, n, date) => `ఆ తర్వాత ${date} అటూ ఇటూగా ${te(merchant, 'కి')} ${rupees(n)} వెళ్తుంది.`,
+      then: (merchant, n, date) => `ఆ తర్వాత ${date} దరిదాపుల్లో ${te(merchant, 'కి')} ${rupees(n)} వెళ్తుంది.`,
       only: 'నాకు కనిపిస్తున్న రిపీట్ పేమెంట్ ఇదొక్కటే.',
     },
     top: {

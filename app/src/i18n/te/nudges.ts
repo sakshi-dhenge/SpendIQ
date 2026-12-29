@@ -9,7 +9,7 @@ export const nudgeWords: (typeof Words)['en-IN'] = {
   reached: (cat, amount) => ({ title: `${cat.name} ఖర్చు ${te(rupees(amount), 'కి')} చేరింది`, body: 'చెప్పమని అడిగారు. ఎక్కడికి వెళ్లిందో చూస్తారా?' }),
   month: (month, goal) => ({ title: `${month} అయిపోయింది`, body: `ఏమైనా మిగిలితే, ఒక్క ట్యాప్‌తో ${te(goal, 'కి')} వేయొచ్చు.` }),
   debit: (merchant, amount) => ({ title: `రేపు ${te(merchant, 'కి')} ${rupees(amount)} కట్ అవుతుంది`, body: 'ఇంకా వాడుతున్నారా? మీ UPI లేదా కార్డ్ యాప్‌లో ఆపడానికి టైమ్ ఉంది.' }),
-  over: (cat, by, from) => ({ title: `${cat.budget} కంటే ${rupees(by)} ఎక్కువైంది`, body: `చివరిగా చూసినప్పుడు ${te(from.budgetOf, 'లో')} చోటు ఉంది. సరే అంటే మారుస్తాను.` }),
+  over: (cat, by, from) => ({ title: `${cat.budget} కంటే ${rupees(by)} ఎక్కువైంది`, body: `చివరిగా చూసినప్పుడు ${te(from.budgetOf, 'లో')} డబ్బు మిగిలింది. సరే అంటే మారుస్తాను.` }),
   tight: (cat, left) => ({ title: `నెలాఖరు దాకా ${cat.budget} టైట్‌గా ఉంది`, body: `చివరిగా చూసినప్పుడు ${rupees(left)} ఉంది. తర్వాతి ఖర్చుకి ముందు నన్ను అడగండి.` }),
   used: (cat) => ({ title: `ఈ నెల ${cat.budget} అయిపోయింది`, body: 'తర్వాతి ఖర్చుకి ముందు నన్ను అడగండి, ఎక్కడి నుంచి సర్దొచ్చో చూద్దాం.' }),
   channel: 'సూచనలు',

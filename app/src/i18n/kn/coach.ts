@@ -75,7 +75,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       action: 'ಮುಂದಿನ ಗೋಲ್ ಇಡಿ',
     },
     review: {
-      why: 'ನನಗೆ ಖಚಿತವಾಗಿ ಗೊತ್ತಾಗಲಿಲ್ಲ',
+      why: 'ಖಚಿತವಾಗಿ ಗೊತ್ತಿರಲಿಲ್ಲ',
       title: (merchant) => `${merchant} ಯಾವ ಬಜೆಟ್‌ಗೆ ಸೇರುತ್ತೆ?`,
       body: (n, on) => `${dated(on)} ${rupees(n)}. ಒಂದು ಟ್ಯಾಪ್ ಸಾಕು, ನಾನು ನೆನಪಿಟ್ಟುಕೊಳ್ತೀನಿ.`,
       action: 'ಆರಿಸಿ',

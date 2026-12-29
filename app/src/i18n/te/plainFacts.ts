@@ -3,7 +3,7 @@ import type { plainFactCopy as Copy } from '../plainFacts.ts';
 import { days, many, pays, te } from './ends.ts';
 
 export const plainFactCopy: (typeof Copy)['en-IN'] = {
-  rent: { after: 'ప్రతి నెల వెళ్తుంది, బహుశా మీ అద్దె', next: (date) => `తర్వాతిది ${date} అటూ ఇటూగా.`, share: (percent) => `ఇది మీ శాలరీలో ${percent}%.`, none: 'అద్దె పేమెంట్ ఇంకా కనిపించలేదు.', noneText: 'రెండుసార్లు కట్టాక ఇక్కడ కనిపిస్తుంది.' },
+  rent: { after: 'ప్రతి నెల వెళ్తుంది, బహుశా మీ అద్దె', next: (date) => `తర్వాతిది ${date} దరిదాపుల్లో.`, share: (percent) => `ఇది మీ శాలరీలో ${percent}%.`, none: 'అద్దె పేమెంట్ ఇంకా కనిపించలేదు.', noneText: 'రెండుసార్లు కట్టాక ఇక్కడ కనిపిస్తుంది.' },
   pay: { after: 'మీ నెల శాలరీ', leaves: (n) => `మామూలు నెలలో అందులో ${rupees(n)} మిగులుతుంది.`, short: (n) => `మామూలు నెలలో దాని కంటే ${rupees(n)} ఎక్కువ ఖర్చవుతుంది.`, none: 'మీ శాలరీ నాకు ఇంకా తెలియదు.', noneText: '“మీ గురించి నాకు తెలిసినవి” పేజీలో యాడ్ చేయండి, అప్పుడు మీ నెలలు ప్లాన్ చేయగలను.' },
   lasts: {
     yes: 'అవును, శాలరీ రోజు దాకా సరిపోతుంది.', yesMonth: 'అవును, నెలంతా సరిపోతుంది.', no: (n) => `సరిపోదు: ${rupees(n)} తక్కువ అవుతుంది.`,
@@ -21,8 +21,8 @@ export const plainFactCopy: (typeof Copy)['en-IN'] = {
   remindCard: (date) => `${date} నాటికి కార్డ్ బిల్లు కట్టాలి`, remindBill: (name, date) => `${name}, చివరి తేదీ ${date}`,
   topBill: { card: 'కార్డ్ బిల్లు', after: (name) => `${name}, రాబోయే వాటిలో పెద్దది`, on: (date) => `చివరి తేదీ ${date}.`, then: (name, n) => `దాని తర్వాత ${name}, ${rupees(n)}.` },
   year: 'ఏడాదికి సబ్‌స్క్రిప్షన్లు',
-  charged: { after: (n) => `ఈ నెల కట్ అయింది, ${many(n, 'సబ్‌స్క్రిప్షన్', 'సబ్‌స్క్రిప్షన్లు')}`, none: 'ఈ నెల ఏ సబ్‌స్క్రిప్షనూ కట్ అవ్వలేదు.', line: (name, n, date) => `${name}, ${rupees(n)}, ${date}`, next: (name, n, date) => `ఇంకా రావాల్సింది: ${name}, ${rupees(n)}, ${date} అటూ ఇటూగా.` },
-  nextOne: { after: (name) => `ప్రతిసారీ ${te(name, 'కి')} వెళ్తుంది`, next: (date) => `తర్వాతిది ${date} అటూ ఇటూగా.`, all: (n) => (n === 1 ? '1 రెగ్యులర్ పేమెంట్‌లో' : `${n} రెగ్యులర్ పేమెంట్లలో`), line: (name, n, date) => `${name}, ${rupees(n)}, తర్వాత ${date} అటూ ఇటూగా` },
+  charged: { after: (n) => `ఈ నెల కట్ అయింది, ${many(n, 'సబ్‌స్క్రిప్షన్', 'సబ్‌స్క్రిప్షన్లు')}`, none: 'ఈ నెల ఏ సబ్‌స్క్రిప్షనూ కట్ అవ్వలేదు.', line: (name, n, date) => `${name}, ${rupees(n)}, ${date}`, next: (name, n, date) => `ఇంకా కట్ కావాల్సింది: ${name}, ${rupees(n)}, ${date} దరిదాపుల్లో.` },
+  nextOne: { after: (name) => `ప్రతిసారీ ${te(name, 'కి')} వెళ్తుంది`, next: (date) => `తర్వాతిది ${date} దరిదాపుల్లో.`, all: (n) => (n === 1 ? '1 రెగ్యులర్ పేమెంట్‌లో' : `${n} రెగ్యులర్ పేమెంట్లలో`), line: (name, n, date) => `${name}, ${rupees(n)}, తర్వాత ${date} దరిదాపుల్లో` },
   ifLimit: { left: (w) => `${w.for} మిగిలేది`, over: (w) => `ఎక్కువ: ${w.inline} ఇప్పటికే అది దాటింది`, spent: (n) => `ఇప్పటిదాకా ఖర్చు ${rupees(n)}.`, stays: (n) => `మీరు మార్చమని చెప్పేదాకా బడ్జెట్ ${rupees(n)}గానే ఉంటుంది.` },
   skipped: { after: (w) => `ఈ నెల ${w.for} స్కిప్ చేసినందుకు ఖర్చు కాలేదు`, none: (w) => `అందులో ఏదీ ${te(w.owner, 'ది')} కాదు.`, line: (item, n) => `${item}, ${n}` },
 };
