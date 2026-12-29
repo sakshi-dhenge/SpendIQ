@@ -55,7 +55,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | A budget | "How is this one doing?" | What is left, or how far over | Its payments, and the months before |
 | Skips, from Home or a past month | "Do I ever really stop?" | How many this month, about how much together, and how many banners ended in one | Change the amount or remove one, with Undo |
 | Calendar | "What did that day cost?" | The day's amount | Another day by tap or slide, or a payment |
-| Goals | "When do I get there?" | Every goal at a glance, and for the picked one the day, the line that leads there and what to put aside each payday | Put money aside now, or try what would bring the day closer. Where it came from, what is paid and taking it out wait behind one row |
+| Goals | "What is set aside, and when do I get there?" | The bank as what is free, what the virtual wallet holds and what bills and budgets need, then every goal as a row with its day | Put money aside in one tap and watch it move, open a goal for its line, or try what would bring the day closer |
 | Where your money is | "How much can I really use?" | Every rupee of the bank in one place, and what is free | Add to the wallet, or choose what always stays in the bank |
 | Chanakya | Anything, said or typed | His first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |

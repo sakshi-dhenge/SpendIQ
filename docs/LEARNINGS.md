@@ -79,6 +79,7 @@ holds the reasons.
 | "Chanakya is he." | We had made the voice before the name. A name brings its own person, so the words, the voice and the prompts follow it in every language. |
 | "Crystal clear. Any new user should not feel too much complexity in understanding the page." | Pages had grown by adding: the limit stood three times on a budget's page, a yearly sum beside the monthly one, a second total under the first. A number appears once, history and sources wait behind a tap, and a link that says "See them" opens exactly those. |
 | On the real model, "which day do I spend most on eating out" got bars of all spending, and Swiggy against Zomato showed "Zomato: ₹0". | A picture is checked against its sentence like an amount is: the same money, or no picture. Our own score had passed the first one, because it looked at the kind of chart and not at whose money was in it. |
+| "The add goal button does not need to take so much space", and "There is no place where we can see the virtual wallet. The concept of virtual money and keeping things aside was a really strong concept." | Several goals had turned the page into a shelf of cards, with the rarest action as the biggest tile and the strongest idea in a row behind a tap. The idea a page exists for is what it draws first, and putting money aside is seen to move. A thing done once a year is a small button. |
 
 ## How we work
 
