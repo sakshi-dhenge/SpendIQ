@@ -37,7 +37,7 @@ function inBudget(u: Upcoming, spends: Spend[], budgets: Set<string>): boolean {
 /** Rent they told us of that hasn't left this month and that no payment tells the day of, so nothing else has kept money for it. */
 function rentWaits(l: Bills, now: Date): number {
   const rent = l.profile?.rent;
-  return rent && !l.spends.some((s) => paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
+  return rent && !l.spends.some((s) => s.source !== 'plan' && Date.parse(s.at) <= +now && paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
 }
 /** What leaves before the next pay, past the end of the month too, without what a budget already keeps money for. */
 function leaves(l: Bills, now: Date, budgets = new Set<string>()): number {
@@ -72,7 +72,8 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const own = byDay(goalsOf(s)).filter((g) => !g.paused).map((g) => ({ id: goalId(g), name: g.name, promised: walletOf(g, s.spends, now).promised }));
   const promised = own.reduce((n, w) => n + w.promised, 0);
   const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
-  const free = accounts.uncertainCard || accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const available = accounts.uncertainCard || accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const free = available && cushion >= 0 && (rent ?? 0) >= 0 && Number.isFinite(cushion) && Number.isFinite(promised) && Object.values(available).every(Number.isFinite) ? available : undefined;
   // The goal that is needed first is the first to have its money.
   let left = free?.goal ?? promised;
   const wallets = own.map((w) => { const has = Math.min(left, w.promised); left -= has; return { ...w, has }; });

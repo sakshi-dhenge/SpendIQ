@@ -4,6 +4,12 @@ import { newTalk, type ToolCtx, type World } from '../ai/agent/context.ts';
 import '../ai/agent/pretend.ts';
 import { billsText, budgetsText, giftText, goalText, loansText, moneyText, monthPlan, nextMonthText, towardsText, waysText } from '../ai/agent/facts.ts';
 import { accountsNow, remember, toldBy } from '../core/accounts.ts';
+import { answer } from '../core/ask.ts';
+import { monthOf } from '../core/month.ts';
+import { draw } from '../core/screen.ts';
+import { spentWhere } from '../core/where.ts';
+import { nowCards } from './now.ts';
+import { planNudges } from '../nudges/plan.ts';
 import { firstLook } from '../core/messageImport.ts';
 import { goalsNow } from '../core/goal.ts';
 import { nthPayday, usualPay } from '../core/pay.ts';
@@ -417,5 +423,63 @@ test('a malformed calculator request cannot put a non-finite amount into the ans
     const result = await calculate('what_if', amount, 0, 0);
     assert.equal(result.failed, true);
     assert.doesNotMatch(result.text, /NaN|Infinity/);
+  }
+});
+
+test('the calendar, Home and both ways to ask exclude future purchases but keep reservations', () => {
+  const { future, now } = uncertain(1);
+  const l = { ...future, categories: [seedCategories[0]] };
+  const of = { period: 'this_month' as const };
+  const d = draw({ as: 'total', of }, l, now);
+  assert.deepEqual([
+    monthOf(l, now).today.spent, total(spentWhere(l.spends, now).map((r) => r.total)),
+    answer({ kind: 'spent', ...of }, l, now).headline, d && d.as === 'total' && d.amount,
+  ], [100, 100, '₹100', 100]);
+  const planned = { ...l, spends: [l.spends[0], { ...l.spends[1], source: 'plan' as const }] };
+  assert.doesNotMatch(answer({ kind: 'category_left', categoryId: 'food' }, planned, now).text, /₹200/);
+});
+
+test('an unknown bank never covers a bill, and an impossible bill cannot get a notice', () => {
+  for (const seed of seeds.slice(0, 8)) {
+    const { now, base, stale, partial, reading, conflict, impossible } = uncertain(seed);
+    for (const l of [base, stale, partial, reading, conflict, impossible]) {
+      const bill = nowCards(l, now).find((c) => c.kind === 'bill');
+      const free = answer({ kind: 'money', of: 'free' }, l, now);
+      if (l === base) { assert.match(bill!.body, /covers/); continue; }
+      assert.doesNotMatch(free.headline, /₹/);
+      if (l === reading || l === impossible) {
+        assert.equal(bill, undefined);
+        assert.doesNotMatch(JSON.stringify(planNudges(l, now)), /₹550/);
+      } else assert.doesNotMatch(bill?.body ?? '', /covers|your bank has/);
+    }
+  }
+});
+
+test('the bank and one of two equal cards can both report the same payment', () => {
+  const { base, now } = uncertain(1);
+  const [balance, bill] = base.told;
+  const second = { ...bill, account: 'Axis 11', due: '2027-01-04' };
+  const at = key(now) + 'T19:00:00';
+  const bank = { kind: 'bill paid' as const, account: balance.account, at, amount: 550 };
+  const paid = { ...bank, kind: 'paid' as const, account: second.account };
+  for (const cards of [[bill, second], [second, bill]]) {
+    const a = accountsNow([balance, ...cards, bank, paid], [], now);
+    assert.deepEqual([a.inBank, a.onCards, a.next?.due], [7651, 550, bill.due]);
+  }
+});
+
+test('movements alone reveal a missing bank, and bad card payments cannot disappear as paid', () => {
+  const { base, now } = uncertain(1);
+  const [balance, bill] = base.told;
+  const at = key(now) + 'T19:00:00';
+  for (const kind of ['in', 'out', 'bill paid'] as const) {
+    const a = accountsNow([...base.told, { kind, at, amount: 10, account: 'SBI' }], [], now);
+    assert.deepEqual([a.inBank, a.quiet], [undefined, ['SBI']]);
+  }
+  for (const amount of [Infinity, NaN, -20]) {
+    const paid = { kind: 'paid' as const, account: bill.account, at, amount };
+    assert.equal(moneyNow({ ...base, told: [balance, bill, paid] }, now).free, undefined);
+    const l = { ...base, profile: { ...base.profile, cushion: amount } };
+    assert.equal(moneyNow(l, now).free, undefined);
   }
 });

@@ -12,6 +12,7 @@ export function daysOf(l: { spends: Spend[]; skips: Skip[]; due: Upcoming[] }, o
   const days: Day[] = Array.from({ length: new Date(y, m + 1, 0).getDate() + 1 }, () => ({ paid: 0, aside: 0, coming: 0, rows: [], kept: [], due: [] }));
   const here = (d: Date) => (d.getFullYear() === y && d.getMonth() === m ? days[d.getDate()] : undefined);
   for (const s of countable(l.spends, on)) {
+    if (s.source !== 'plan' && Date.parse(s.at) > +on) continue;
     const day = days[new Date(s.at).getDate()];
     day.rows.push(s);
     if (s.source === 'plan') day.aside += s.amount;

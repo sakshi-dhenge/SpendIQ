@@ -160,7 +160,7 @@ const largest = (xs: Spend[]) => [...xs].sort((a, b) => b.amount - a.amount)[0];
 /** Everything really paid in those days. */
 const paidIn = (route: Of<'spent'> | Of<'biggest'>, l: Ledger, now: Date) => {
   const [from, to] = range(route.period, route.span, now);
-  return l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to);
+  return l.spends.filter((x) => x.source !== 'plan' && Date.parse(x.at) <= +now && new Date(x.at) >= from && new Date(x.at) < to);
 };
 
 function spentAnswer(route: Of<'spent'>, l: Ledger, now: Date, lang: Lang): AskAnswer {
@@ -279,7 +279,7 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
   if (of === 'card') return a.cards.length
     ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : a.cards.some((k) => !k.billed) ? accountCopy[lang].page.noBill : say.noBill }
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
-  if (a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: a.stale || a.quiet.length ? accountCopy[lang].needs : say.noBalanceText, open: '/money?of=bank' };
+  if (a.inBank === undefined || (of === 'free' && !f)) return { ...PLAIN, headline: say.noBalance, text: a.stale || a.quiet.length ? accountCopy[lang].needs : say.noBalanceText, open: '/money?of=bank' };
   const first = comesFirst(0, l, now);
   if (of === 'free' && f) {
     const short = f.free < 0;
@@ -315,6 +315,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
     const g = goalState(l, now);
+    if (l.told?.length && g.checked !== 'now') return { ...PLAIN, headline: checkedWords(g, now, lang) };
     if (route.put && route.put < g.left) {
       const [left, say] = [g.left - route.put, planCopy[lang]];
       return {
@@ -333,7 +334,8 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     };
   }
   if (route.kind === 'category_left') {
-    const c = l.categories.find((x) => x.id === route.categoryId) ?? l.categories[0];
+    const c = l.categories.find((x) => x.id === route.categoryId);
+    if (!c) return { ...PLAIN, headline: homeCopy[lang].start.title, text: homeCopy[lang].start.text };
     const s = categoryState(c, l.spends, now);
     const w = categoryWords(lang, c);
     return {
@@ -341,8 +343,8 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: s.left < 0 ? t.category.over(w) : t.category.left(w, tillMonthEnd(now, lang)),
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
-      text: s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? planCopy[lang].left.of(s.spent, c.limit) : t.category.none,
-      ...(!missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
+      text: s.planned ? `${planCopy[lang].left.of(s.spent - s.planned, c.limit)} ${planCopy[lang].aside(s.planned, w.for)}` : s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? planCopy[lang].left.of(s.spent, c.limit) : t.category.none,
+      ...(!s.planned && !missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
     };
   }
   if (route.kind === 'log') {
@@ -455,7 +457,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     };
   }
   if (route.kind === 'top_category') {
-    const all = countable(l.spends, now).filter(countsAsSpent);
+    const all = countable(l.spends, now).filter((s) => countsAsSpent(s) && Date.parse(s.at) <= +now);
     const total = all.reduce((n, s) => n + s.amount, 0);
     const ranked = l.categories
       .map((c) => ({ c, n: all.filter((s) => s.categoryId === c.id).reduce((n, s) => n + s.amount, 0) }))

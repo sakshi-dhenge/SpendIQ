@@ -301,6 +301,12 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   const cardNames = [...cardSet];
   /** One payment from the bank settles one bill, even when two cards ask for the same sum. */
   const used = new Set<Told>();
+  // The card that acknowledged a payment gets it first. An equally sized bill on another card stays due.
+  for (const paid of told) {
+    if (paid.kind !== 'paid') continue;
+    const twin = told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.amount === paid.amount && Math.abs(Date.parse(r.at) - Date.parse(paid.at)) <= 3 * DAY);
+    if (twin) used.add(twin);
+  }
   let uncertainCard = false;
   const cards = cardNames.map((account): CardNow => {
     const acctRows = told.filter((r) => r.account === account);
@@ -313,7 +319,9 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const boughtRows = left.filter((r) => r.s.account === account && (bill ? r.ts > startTs : r.ts >= startTs)).sort((x, y) => y.ts - x.ts);
     const bought = boughtRows.map((r) => r.s);
     const since = boughtRows.reduce((n, r) => n + r.kept, 0);
-    const byCard = sum(acctRows.filter((r) => r.kind === 'paid' && r.at > start));
+    const payments = acctRows.filter((r) => r.kind === 'paid' && r.at > start);
+    if (payments.some((r) => !Number.isFinite(r.amount) || r.amount < 0) || !Number.isFinite(since) || since < 0) uncertainCard = true;
+    const byCard = sum(payments);
     // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
     const from = bill && told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1);
     if (from) used.add(from);
@@ -332,6 +340,9 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   const quietSet = new Set<string>();
   for (const r of left) {
     if (r.s.account && !r.card && r.ts >= recent && !bankNames.has(r.s.account)) quietSet.add(r.s.account);
+  }
+  for (const r of told) {
+    if (movement(r) && r.account && !isCard(r.account) && Date.parse(r.at) >= recent && !bankNames.has(r.account)) quietSet.add(r.account);
   }
   for (const account of lost) if (account) quietSet.add(account);
   const quiet = [...quietSet];
