@@ -8,6 +8,7 @@ import type { Chart } from '../../features/talk/chart.ts';
 import { changedTo, shownOf, type Figure } from '../../features/talk/figure.ts';
 import { FORM_NAMES, FORMS, formLines, readSpec, type Spec } from './charts.ts';
 import type { World } from './context.ts';
+import { saidInLetters } from './letters.ts';
 import { picturesFor } from './pictures.ts';
 import { argsProblem, mended } from './tools.ts';
 import type { Card, Turn } from './types.ts';
@@ -98,7 +99,7 @@ test('a picture is of the money it was asked about and of nothing else, in every
 test('two places are one bar each, whichever form was asked for, and one result is drawn once', () => {
   const pair: Look = { as: 'versus', of: { ...MONTH, names: ['Swiggy'] }, than: { ...MONTH, names: ['Zomato'] } };
   for (const as of ['bars', 'parts', 'pie', 'calendar', 'list', 'steps'] as const) {
-    const f = shown(pair, { as, ...(as !== 'steps' && as !== 'list' && as !== 'calendar' && { by: 'place' as const }) })!.figure;
+    const f: Figure | Chart = shown(pair, { as, ...(as !== 'steps' && as !== 'list' && as !== 'calendar' && { by: 'place' as const }) })!.figure;
     assert.ok(f.is === 'pair', `${as}: ${f.is}`);
     assert.deepEqual(f.sides.map((x) => [x.name, x.size]), [['Swiggy', 1831], ['Zomato', 900]]);
   }
@@ -119,6 +120,11 @@ test('a picture of other money than the sentence gives way to the one that has i
   assert.deepEqual(ids('Saturdays cost the most, **₹4,270**.'), ['c1']);
   assert.deepEqual(ids('Saturdays cost the most.'), ['c1']);
   assert.deepEqual(ids('Your goal needs ₹31,000 more.'), []);
+});
+
+test('an answer in Hinglish has its picture in Hinglish', () => {
+  const s = saidInLetters(shown({ as: 'split', of: MONTH, by: 'budget' }, { as: 'pie' }, l, 'hi-IN')!.figure, 'hi-IN');
+  assert.ok(s.is === 'pie' && s.slices[0].name === 'Khana' && !/[\u0900-\u097f]/.test(s.title + s.slices.map((x) => x.name).join('')));
 });
 
 test('one giant one is cut, many become everything else, and too little to draw is left out', () => {

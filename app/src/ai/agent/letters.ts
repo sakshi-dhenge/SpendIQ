@@ -17,5 +17,9 @@ function spelledIn<T>(x: T, marathi: boolean, key = ''): T {
 /** An answer for somebody who types Hindi or Marathi in English letters: his words in those letters, and the labels around them as the app has them. */
 export const inLetters = (turn: Turn, app: Lang): Turn => ({ ...spelledIn(turn, turn.lang === 'mr-IN'), heard: turn.heard, lang: app, letters: turn.lang });
 /** What a picture says, made in `lang` and spelled in English letters. */
-export const saidInLetters = <T>(x: T, lang: Lang): T => spelledIn(x, lang === 'mr-IN');
+export function saidInLetters<T>(x: T, lang: Lang): T {
+  // Our letters have no capitals, and on a picture every name stands alone.
+  const named = (y: unknown): unknown => Array.isArray(y) ? y.map(named) : y && typeof y === 'object' ? Object.fromEntries(Object.entries(y).map(([k, v]) => [k, k === 'name' && typeof v === 'string' ? v.replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : named(v)])) : y;
+  return named(spelledIn(x, lang === 'mr-IN')) as T;
+}
 export const lineInLetters = (line: string, lang: Lang) => roman(line, lang === 'mr-IN', true);

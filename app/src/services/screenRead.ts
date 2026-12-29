@@ -174,7 +174,8 @@ function comparedIn(t: string, of: Money, said: Said, kept: Money | undefined, n
 
 /** How they want to see it. Empty when they didn't say. */
 function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: Date): Look[] {
-  if (said.pair && !SPLIT.test(t) && !WHERE.test(t)) return [{ as: 'versus', of: edited(of, said.pair[0]), than: edited(of, said.pair[1]) }];
+  // "Swiggy ya Zomato, kis pe zyada" asks which of the two, and not where the money went.
+  if (said.pair && !SPLIT.test(t) && (!!said.pair[0].names || !WHERE.test(t))) return [{ as: 'versus', of: edited(of, said.pair[0]), than: edited(of, said.pair[1]) }];
   const month = comparedIn(t, of, said, kept, now);
   if (month) {
     // A week or a day has no month before it, so what it is made of is the reason.
