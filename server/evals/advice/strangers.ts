@@ -4,8 +4,9 @@
  */
 import type { Case } from './cases.ts';
 
-const ask = (id: string, lang: Case['lang'], ...said: string[]): Case => ({ id: 'stranger-' + id, who: 'salaried', lang, stranger: true, turns: said.map((s) => [s]), rubric: 'Answers what was asked at once, from their own payments, and shows it knows this person.' });
+const askAs = (who: Case['who']) => (id: string, lang: Case['lang'], ...said: string[]): Case => ({ id: 'stranger-' + id, who, lang, stranger: true, turns: said.map((s) => [s]), rubric: 'Answers what was asked at once, from their own payments, and shows it knows this person.' });
 
+const ask = askAs('salaried');
 export const STRANGERS: Case[] = [
   ask('who', 'en-IN', 'Hi, what can you do for me?', 'How is this different from ChatGPT?'),
   ask('safe', 'en-IN', 'Is my bank data safe with you?', 'Do you send my payments to an AI?'),
@@ -96,4 +97,20 @@ export const MORE: Case[] = [
   ask('fresh7', 'en-IN', 'yaar is mahine kuch zyada hi kharcha ho gaya, kya karun', 'theek hai, aur agle mahine?'),
   ask('fresh8', 'en-IN', 'What did I spend on travel and can I reduce it?', 'Is a metro pass worth it?'),
   ask('fresh9', 'mr-IN', 'माझे पैसे कुठे जास्त जातात?', 'मग मी काय करू?'),
+];
+
+const [emis, student, family] = [askAs('emis'), askAs('student'), askAs('family')];
+/** The other people of the demo: one short of money, one whose pay isn't known, and a home of three. */
+export const OTHERS: Case[] = [
+  emis('emis1', 'en-IN', 'What is the smartest thing I can do with my money today?', 'And after my salary comes?'),
+  emis('emis2', 'en-IN', 'How do I get out of my loans?', 'Which one should I close first?'),
+  emis('emis3', 'en-IN', 'I got a bonus of 25000, what should I do?', 'Can I buy a phone with it?'),
+  emis('emis4', 'en-IN', 'yaar har mahine paise khatam ho jaate hain, kya karun?', 'salary tak kaise chalega?'),
+  emis('emis5', 'en-IN', 'What happens if I skip my credit card payment?', 'How healthy are my finances?'),
+  student('student1', 'en-IN', 'How can I save more as a student?', 'When will I get my headphones?'),
+  student('student2', 'en-IN', 'Tell me something about my spending that I don\'t know', 'How long will my money last?'),
+  student('student3', 'en-IN', 'Can I afford a bike?', 'Plan my weekend under 500'),
+  family('family1', 'en-IN', 'How can we save more every month?', 'Will the school fees be ready on time?'),
+  family('family2', 'en-IN', 'Can we afford a car?', 'What is our worst spending habit?'),
+  family('family3', 'mr-IN', 'आमचा महिना कसा चालला आहे?', 'किराणा कमी कसा करायचा?'),
 ];

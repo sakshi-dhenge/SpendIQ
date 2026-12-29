@@ -8,7 +8,7 @@ import { moneyNow } from '../../core/moneyNow.ts';
 import { monthlyCost, running } from '../../core/repeats.ts';
 import { bigThing, LOAN, safeEmi } from './advice.ts';
 import type { ToolCtx } from './context.ts';
-import { changesOf, joined, nextPay, payee, repeatsText } from './facts.ts';
+import { changesOf, joined, nextPay, orderText, payee, repeatsText } from './facts.ts';
 import { normalText, signsOf } from './insight.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
@@ -29,26 +29,34 @@ const ONCE = /\bbonus\b|\bwindfall\b|\b(?:tax|gst|itr) refund\b|\blotter\w*|\bin
 const USE = /\bwhat (?:should|do|can|to|would)\b|\bhow (?:should|do|can|to|best)\b|\bwhere (?:should|do|can|to)\b|\bbest (?:way|use)\b|\bkya kar\w*|\bkaha\w* (?:lag|dal|daal)\w*|\bkaise use\b|\bkay kar\w*|क्या कर|कहाँ (?:लगा|डाल)|काय कर|कुठे/i;
 /** "I got a bonus of 25,000, what should I do with it?" */
 export const comesOnce = (heard: string, amounts: number[]) => (amounts.length === 1 && ONCE.test(heard) && USE.test(heard) ? amounts[0] : undefined);
+const isReserve = (name: string) => /emergency|reserve|rainy|savings?\b|इमरजेंसी|इमर्जन्सी|आपत्काल/i.test(name);
 const monthsOf = (n: number, month: number) => { const half = Math.round((n / month) * 2) / 2; return half < 1 ? 'half a month' : half === 1 ? 'one' : half === 1.5 ? 'one and a half' : half >= 3 ? 'all' : half === 2 ? 'two' : 'two and a half'; };
+/** The part of the bills that the bank can't pay, up to the money that came. */
+function owedOf(amount: number, ctx: ToolCtx) {
+  const { accounts: a } = moneyOf(ctx);
+  const bills = sum(a.cards.flatMap((k) => (k.bill ? [k.bill.left] : [])));
+  return { a, bills, owed: a.inBank === undefined ? 0 : Math.min(amount, Math.max(0, bills - a.inBank)) };
+}
 /** What is owed comes first, then the reserve, with a little for themselves. A goal it could finish is the other choice, because the pay it takes is free again. */
 export function onceText(amount: number, ctx: ToolCtx): Told {
   const { l, now } = ctx;
-  const { accounts: a } = moneyOf(ctx);
-  const bills = sum(a.cards.flatMap((k) => (k.bill ? [k.bill.left] : [])));
-  const owed = a.inBank === undefined ? 0 : Math.min(amount, Math.max(0, bills - a.inBank));
+  const { a, bills, owed } = owedOf(amount, ctx);
   const treat = Math.round((amount - owed) / 1000) * 100;
   const kept = amount - owed - treat;
   const n = nextMonth(l, now);
   const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
   const ends = g && g.checked === 'now' && g.left > 0 && g.left <= amount - owed;
   const low = signsOf(ctx).some((x) => !x.good && /without pay/.test(x.text));
+  const own = isReserve(l.goal.name);
   return {
     text: joined([
       `${rupees(amount)} comes once, so it can change something that lasts. Say first where most of it goes, then the rest as short rows, in this order:`,
-      owed > 0 && `1. ${rupees(owed)} to the card bill, because the bank doesn't cover it and its interest is the most expensive there is.`,
-      `${owed > 0 ? 2 : 1}. ${rupees(kept)} ${low ? 'to a reserve, in the bank or an FD, because three usual months are not there yet' : 'to what is furthest away, a reserve or a long goal'}.${n && low ? ` A usual month takes ${rupees(n.usual + n.apart)}, so this is about ${monthsOf(kept, n.usual + n.apart)} of the three: a good start, and not all of it.` : ''}`,
+      owed > 0 && `1. ${rupees(owed)} to ${a.inBank! < 0 ? `the bank, which is overdrawn, ${bills > 0 ? 'and the card bill' : 'before anything else'}` : 'the card bill'}, because ${a.inBank! < 0 ? 'both cost the most' : 'the bank doesn\'t cover it and its interest is the most expensive there is'}.`,
+      a.inBank === undefined && bills > 0 && `Before these: the card bill of ${rupees(bills)}. What the bank has isn't known, so if it can't pay that bill in full, the bill comes first, because its interest is the most expensive there is.`,
+      `${owed > 0 ? 2 : 1}. ${rupees(kept)} ${low ? 'to a reserve, in the bank or an FD, because three usual months are not there yet' : a.inBank === undefined ? 'to a reserve, in the bank or an FD, until three usual months are there. If they have that already, to a long goal' : 'to what is furthest away, a reserve or a long goal'}.${n && low ? ` A usual month takes ${rupees(n.usual + n.apart)}, so this is about ${monthsOf(kept, n.usual + n.apart)} of the three: a good start, and not all of it.` : ''}`,
       `${owed > 0 ? 3 : 2}. ${rupees(treat)}, a tenth, for something they enjoy, so that the rest really stays.`,
-      ends && `The other choice: ${rupees(g!.left)} of it finishes ${l.goal.name} today, and then the ${rupees(g!.monthly)} a month it takes is free for the reserve. Name it in one sentence.`,
+      ends && own && `Their goal ${l.goal.name} is this reserve: ${rupees(g!.left)} finishes what they set for it, so the rest can raise it. Say that in one sentence.`,
+      ends && !own && `The other choice: ${rupees(g!.left)} of it finishes ${l.goal.name} today, and then the ${rupees(g!.monthly)} a month it takes is free for the reserve. Name it in one sentence.`,
       'No new EMI on the strength of it. Move it on the day it comes. Say nothing about this month\'s budgets.',
     ]),
     facts: [{ amount, is: 'pay', of: 'once' }, { amount: kept, is: 'suggested', of: 'once' }, { amount: treat, is: 'suggested', of: 'treat' }, ...(owed ? [{ amount: owed, is: 'suggested', of: 'owed' } as Fact] : []), ...(n ? [{ amount: Math.round(n.usual + n.apart), is: 'usual' } as Fact] : [])],
@@ -67,7 +75,7 @@ export function lastsText(ctx: ToolCtx): Told | undefined {
       free.free >= 0 ? `Say this first: it lasts till ${pay ? `pay comes on ${shortDate(pay.on, EN)}` : 'the end of the month'}, with ${rupees(free.free)} free after the bills and the budgets.`
         : `Say this first: it doesn't reach ${pay ? `pay on ${shortDate(pay.on, EN)}` : 'the end of the month'}, ${rupees(-free.free)} is missing for the bills and the budgets.`,
       without && `If no pay came at all: ${without.text}.`,
-      !without?.good && without && `The step: ${without.step}.`,
+      free.free < 0 ? orderText(ctx)?.text ?? 'The step: what is due first, and only food and what can\'t wait until pay comes.' : !without?.good && without && `The step: ${without.step}.`,
     ]),
     facts: [],
   };
@@ -92,7 +100,7 @@ export function retiresText(ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       put ? `Say this first: ${put >= from ? `at ${ages![1]} it is within reach` : put >= from * 0.4 ? `at ${ages![1]} it isn't out of reach, but what stays today doesn't get them there alone` : `at ${ages![1]} it is far on today's money`}. ${rupees(n.over!)} a month for ${years} years is about ${rupees(put)} before anything it earns, and ${rupees(from)} or more is needed.${put < from ? ' The rest has to come from what it earns over the years, from pay that goes up, or from a few more years.' : ''}`
-        : `Say first what it depends on: how much of the pay stays each month, and for how many years.${n.over && n.over > 0 && n.pay ? ` A usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of the pay${n.over >= n.pay * 0.4 ? ', a large share, so early isn\'t out of reach if it is put away and stays there' : ''}.` : ''}`,
+        : `Say first what it depends on: how much of the pay stays each month, and for how many years.${n.over && n.over > 0 && n.pay ? ` A usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of the pay${n.over >= n.pay * 0.4 ? ', a large share, so early isn\'t out of reach if it is put away and stays there' : ''}.` : n.over !== undefined && n.over <= 0 ? ' A usual month leaves nothing today, so making room comes before any date.' : ''}`,
       `The common rule: 25 to 30 times what a year takes. A usual month takes ${rupees(month)}, a year about ${rupees(year)}, so about ${rupees(from)} to ${rupees(to)} in today's prices. Prices rise, so the real sum is larger the further away it is. Call it rough.`,
       'The first step is the same for everyone: a reserve of three months, then a fixed amount every payday that isn\'t touched.',
       !ages && 'Their age isn\'t known. Ask how old they are and when they would like to stop.',
@@ -220,7 +228,7 @@ export function worthText(ctx: ToolCtx): Told | undefined {
   const seen = a.inBank - a.onCards;
   return {
     text: joined([
-      `Say first: ${rupees(Math.abs(seen))}${seen < 0 ? ' below zero' : ''}, as far as you can see: ${rupees(a.inBank)} in the bank, less ${rupees(a.onCards)} owed on cards.`,
+      `Say first: ${rupees(Math.abs(seen))}${seen < 0 ? ' below zero' : ''}, as far as you can see: ${a.inBank < 0 ? `the bank is overdrawn by ${rupees(-a.inBank)}` : `${rupees(a.inBank)} in the bank`}, ${a.onCards > 0 ? `${a.inBank < 0 ? 'and' : 'less'} ${rupees(a.onCards)} ${a.inBank < 0 ? 'is ' : ''}owed on cards` : 'and nothing owed on cards'}.`,
       `What is missing in it: ${[invests && `what the ${rupees(invests)} a month of investing has grown to`, loan && `what is still owed on the loan with the ${rupees(loan)} EMI`, 'gold, property and deposits'].filter(Boolean).join('; ')}. Say that they can tell you these, and then it is a real figure.`,
     ]),
     facts: [{ amount: Math.abs(seen), is: seen < 0 ? 'short' : 'stays', of: 'worth' }, { amount: Math.round(a.onCards), is: 'owed' }, ...(invests ? [{ amount: invests, is: 'monthly', of: 'invest' } as Fact] : []), ...(loan ? [{ amount: loan, is: 'monthly', of: 'loan' } as Fact] : [])],
@@ -278,17 +286,32 @@ export function weekendPlan(most: number, ctx: ToolCtx, fits = false): Told {
   const { l, now } = ctx;
   const { free } = moneyOf(ctx);
   const left = (id: string) => { const c = l.categories.find((x) => x.id === id); return c && c.limit > 0 ? { name: c.name, left: categoryState(c, l.spends, now).left } : undefined; };
-  const holds = [[left('food'), meal], [left('travel'), rest]].map(([b, needs]) => (b && typeof b === 'object' && { ...b, needs: needs as number, ok: b.left >= (needs as number) })).filter((x) => !!x);
-  const all = holds.every((x) => x.ok) && !!free && free.free >= fun;
-  const how = joined([holds.map((x) => `${x.name} has ${rupees(Math.max(0, x.left))} left for the ${rupees(x.needs)}`).join(', and ') + (holds.length ? '.' : ''), free && free.free >= fun && `The ${rupees(fun)} comes from the ${rupees(free.free)} that is free.`]);
+  const holds = [[left('food'), meal], [left('travel'), rest]].map(([b, needs]) => (b && typeof b === 'object' && { ...b, needs: needs as number, ok: b.left >= (needs as number) * 0.95 })).filter((x) => !!x);
+  // What a budget lacks comes out of what is free, like the outing itself.
+  const lacks = holds.filter((x) => !x.ok).map((x) => ({ ...x, by: x.needs - Math.max(0, x.left) }));
+  const takes = fun + sum(lacks.map((x) => x.by));
+  const all = !!free && free.free >= takes;
+  const unknown = !free && holds.length > 0 && !lacks.length;
+  if (free && free.free < 0) return {
+    text: joined([
+      `Say this first, kindly: ${rupees(most)} is better kept this weekend, because ${rupees(-free.free)} is missing for what is due before pay comes.`,
+      !fits && 'Then a good weekend that costs next to nothing, as three short rows: something nice cooked at home, with friends; a walk, a park or a free museum day; a film they can already watch at home. No prices.',
+    ]),
+    facts: [{ amount: most, is: 'suggested', of: 'weekend' }],
+  };
+  const has = (x: { name: string; left: number }) => (x.left > 0 ? `${x.name} has ${rupees(x.left)} left` : `${x.name} has nothing left`);
+  const how = joined([
+    `${[...holds.filter((x) => x.ok).map((x) => `${has(x)} for the ${rupees(x.needs)}`), ...lacks.map((x) => `${has(x)}, so ${x.by === x.needs ? `the ${rupees(x.needs)}` : `${rupees(x.by)} of the ${rupees(x.needs)}`} comes out of what is free`)].join(', and ')}.`,
+    all && `The ${rupees(fun)} for the outing comes out of the ${rupees(free!.free)} that is free.`,
+  ]);
   return {
     text: joined([
-      fits ? `They ask whether the weekend of ${rupees(most)} fits. Say this first: ${all ? 'yes, all of it' : 'not all of it'}. ${how}`
+      fits ? `They ask whether the weekend of ${rupees(most)} fits. Say this first: ${all ? `yes${lacks.length ? `, with ${rupees(takes)} from what is free` : ', all of it'}` : unknown ? `the budgets have room for the meal and the way there, and nobody can say whether the bank has the ${rupees(fun)} for the outing, because what it has isn't known here` : 'not all of it'}. ${how}`
         : `They want a plan for a weekend with ${rupees(most)} in all. Write three short rows, each with its amount, that add up to it: up to ${rupees(meal)} for one good meal out, up to ${rupees(fun)} for one thing to do, such as a film or a museum, and ${rupees(rest)} for getting there. Add one free thing, such as a walk or a park.`,
-      !fits && !all && `It doesn't all fit this month, so say so in one short sentence: ${how}`,
+      !fits && lacks.length > 0 && `One short sentence after them: ${how}`,
       'You don\'t know what is on or what it costs there, so name no film, place or price of your own. Offer to look something up.',
     ]),
-    facts: [{ amount: most, is: 'suggested', of: 'weekend' }, { amount: meal, is: 'suggested', of: 'meal' }, { amount: fun, is: 'suggested', of: 'fun' }, { amount: rest, is: 'suggested', of: 'way' }],
+    facts: [...(lacks.length ? [{ amount: takes, is: 'suggested', of: 'weekend:free' } as Fact, ...lacks.map((x): Fact => ({ amount: x.by, is: 'suggested', of: `weekend:${x.name}` }))] : []), { amount: most, is: 'suggested', of: 'weekend' }, { amount: meal, is: 'suggested', of: 'meal' }, { amount: fun, is: 'suggested', of: 'fun' }, { amount: rest, is: 'suggested', of: 'way' }],
   };
 }
 
@@ -297,12 +320,21 @@ export function onceForGoal(amount: number, ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
   if (!g || g.checked !== 'now' || g.left <= 0) return undefined;
+  const { owed } = owedOf(amount, ctx);
+  if (owed > 0) return {
+    text: joined([
+      `Say this first, kindly: not yet. ${rupees(owed)} of it goes to what the bank can't pay now, because that costs more than any goal can win.`,
+      amount - owed > 0 && `What stays is ${rupees(amount - owed)}: that can go into ${l.goal.name}${amount - owed >= g.left ? ' and finishes it' : `, which then still needs ${rupees(g.left - (amount - owed))}`}.`,
+      'Nothing about this month\'s budgets.',
+    ]),
+    facts: [{ amount, is: 'pay', of: 'once' }, { amount: owed, is: 'suggested', of: 'owed' }, { amount: amount - owed, is: 'stays', of: 'once' }, { amount: Math.abs(g.left - (amount - owed)), is: 'to_go', of: 'once' }],
+  };
   const rest = amount - g.left;
   return {
     text: joined([
-      rest >= 0 ? `Say this first: yes, that works. ${rupees(g.left)} of the ${rupees(amount)} finishes ${l.goal.name} today, and ${rupees(rest)} is left of it for the reserve.` : `Say this first: it doesn't finish it, but it brings it close. ${rupees(amount)} goes in, and ${rupees(-rest)} is still to save.`,
+      rest >= 0 ? `Say this first: yes, that works. ${rupees(g.left)} of the ${rupees(amount)} finishes ${l.goal.name} today, and ${rupees(rest)} is left of it ${isReserve(l.goal.name) ? 'to raise it further, because three usual months are the aim' : 'for the reserve'}.` : `Say this first: it doesn't finish it, but it brings it close. ${rupees(amount)} goes in, and ${rupees(-rest)} is still to save.`,
       rest >= 0 && `What changes: the ${rupees(g.monthly)} a month that ${l.goal.name} takes is free from the next payday, and can go to the reserve until three usual months are there.`,
-      'Then one sentence on which of the two you would choose and why. Nothing about this month\'s budgets.',
+      isReserve(l.goal.name) ? 'Nothing about this month\'s budgets.' : 'Then one sentence on which of the two you would choose and why. Nothing about this month\'s budgets.',
     ]),
     facts: [{ amount, is: 'pay', of: 'once' }, { amount: Math.abs(rest), is: rest >= 0 ? 'stays' : 'to_go', of: 'once' }, ...(rest >= 0 ? [{ amount: g.monthly, is: 'keeps', of: 'goal' } as Fact, { amount: g.monthly, is: 'free', of: 'goal' } as Fact] : [])],
   };
@@ -320,18 +352,19 @@ export function vehicleText(price: number, big: 'car' | 'bike', ctx: ToolCtx, on
   const emi = Math.round(emiFor(price, rate, years * 12) / 10) * 10;
   const lasts = rides ? Math.floor(price / (rides * 12)) : 0;
   const fits = emi <= safe.most;
+  const most = safe.most >= 500 ? `A safe EMI for them is up to about ${rupees(safe.most)}` : safe.over < 0 ? `A usual month is already ${rupees(-safe.over)} short` : `A usual month leaves only ${rupees(safe.over)}`;
   const instead = lasts >= 3 && `Travel takes about ${rupees(rides)} in a usual month, so ${rupees(price)} is more than ${lasts} years of that, before fuel, insurance and service.`;
-  const loan = `On a loan over ${years} years, at a rate of about ${rate}%, the EMI is about ${rupees(emi)} a month. ${fits ? `A safe EMI for them is up to about ${rupees(safe.most)}, so it fits` : `A safe EMI for them is up to about ${rupees(safe.most)}, so it is too much`}. The bank's own rate decides, so call it rough.`;
+  const loan = `On a loan over ${years} years, at a rate of about ${rate}%, the EMI is about ${rupees(emi)} a month. ${most}, so it ${fits ? 'fits' : 'is too much'}. The bank's own rate decides, so call it rough.`;
   return {
     text: joined([
       onLoan ? `Say this first: ${fits ? 'the EMI would fit' : 'no, the EMI is too much for their month'}. ${loan}`
         : instead && RIDES.test(ctx.heard) ? `Say this first: keep the rides for now. ${instead}` : `Say this first: ${fits ? 'yes, their month carries it' : 'not at this price'}. ${loan}`,
       onLoan ? instead && `Still worth saying: ${instead}` : RIDES.test(ctx.heard) ? instead && `If they want it for more than getting around: ${loan}` : instead && `Also: ${instead}`,
-      free && (free.free >= price ? `${rupees(free.free)} is free today, so it could be paid at once.` : `${rupees(Math.max(0, free.free))} is free today, so it can't be paid at once.`),
+      free && (free.free >= price ? `${rupees(free.free)} is free today, so it could be paid at once.` : `${free.free > 0 ? `${rupees(free.free)} is` : 'Nothing is'} free today, so it can't be paid at once.`),
       'Nothing about this month\'s budgets.',
     ]),
     facts: [
-      { amount: price, is: 'target', of: big }, ...(['suggested', 'bill', 'monthly'] as const).map((is): Fact => ({ amount: emi, is, of: 'loan:new' })), ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: safe.most, is, of: 'loan:safe' })),
+      { amount: price, is: 'target', of: big }, ...(['suggested', 'bill', 'monthly'] as const).map((is): Fact => ({ amount: emi, is, of: 'loan:new' })), ...(safe.most >= 500 ? (['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: safe.most, is, of: 'loan:safe' })) : []), ...(safe.over < 0 ? [{ amount: -safe.over, is: 'short' } as Fact] : []),
       ...(rides ? [{ amount: Math.round(rides), is: 'usual', of: 'travel' } as Fact] : []),
     ],
   };
@@ -373,7 +406,7 @@ export function todayText(ctx: ToolCtx): Told | undefined {
       `Say this first: move the ${rupees(free.free)} that is free away from the spending money today, ${low ? 'into a reserve, in the bank or an FD' : 'to what is furthest away'}. Why: it is left after every bill, budget and goal, and what stays in the account gets spent.${low ? ` And ${low.text}.` : ''}`,
       ends && `The other good use: ${rupees(g!.left)} of it finishes ${l.goal.name} today. ${g!.fits ? 'It is on time from the pay anyway, so the reserve comes first.' : ''}`,
       'One thing, in two or three sentences, and no list.',
-    ]) : joined([`Say this first: hold back today, because ${rupees(-free.free)} is missing for what is due.${weak?.step ? ` The step: ${weak.step}.` : ''}`, 'One thing, in two or three sentences, and no list.']),
+    ]) : joined([`Say this first: hold back today and keep what the bank has for what can't wait, because ${rupees(-free.free)} is missing for what is due.`, orderText(ctx)?.text ?? (weak?.step && `The step: ${weak.step}.`), 'One thing to do today, in two or three sentences, and no list.']),
     facts: free.free > 0 ? [{ amount: free.free, is: 'suggested', of: 'today' }] : [],
   };
 }

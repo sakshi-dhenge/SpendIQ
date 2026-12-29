@@ -41,7 +41,7 @@ export function signsOf(ctx: ToolCtx): { good: boolean; weight: number; text: st
     free && { good: free.free >= 0, weight: 9, text: free.free >= 0 ? `everything due is covered, and ${rupees(free.free)} is free in the bank after it` : `${rupees(-free.free)} is missing for what is due and the budgets`, step: 'pay the bills first and hold back on what they choose themselves until pay comes' },
     n?.over !== undefined && n.pay && { good: n.over >= n.pay * 0.2, weight: n.over < 0 ? 8 : 4, text: n.over < 0 ? `a usual month costs ${rupees(-n.over)} more than the pay` : `a usual month leaves ${rupees(n.over)} of ${rupees(n.pay)} pay, ${percent(n.over, n.pay)}%`, step: 'cut the one change that keeps the most' },
     known && bills > 0 && { good: a.inBank! >= bills, weight: 7, text: a.inBank! >= bills ? `the card bill of ${rupees(bills)} can be paid in full` : `the card bill of ${rupees(bills)} is more than the bank has now`, step: 'pay the whole card bill as soon as pay comes' },
-    days !== undefined && { good: days >= RESERVE_DAYS, weight: 6, text: `without pay the bank would last about ${days >= 60 ? `${Math.floor(days / 30)} months` : `${days} days`}, and three months is a safe reserve`, step: 'put a fixed sum aside on every payday until three months are there, in the bank or an FD' },
+    days !== undefined && { good: days >= RESERVE_DAYS, weight: 6, text: days < 1 ? 'without pay nothing in the bank would be left after what is due, and three months is a safe reserve' : `without pay the bank would last about ${days >= 60 ? `${Math.floor(days / 30)} months` : `${days} day${days === 1 ? '' : 's'}`}, and three months is a safe reserve`, step: 'put a fixed sum aside on every payday until three months are there, in the bank or an FD' },
     loan > 0 && n?.pay && { good: percent(loan, n.pay) <= EMI_SHARE, weight: 5, text: `EMIs take ${rupees(loan)} a month, ${percent(loan, n.pay)}% of pay, and under ${EMI_SHARE}% is comfortable`, step: 'take no new EMI until one is over' },
     m.limit > 0 && { good: m.left >= 0, weight: 3, text: m.left >= 0 ? `the budgets have ${rupees(m.left)} left together` : `the budgets are ${rupees(-m.left)} over together`, step: 'choose the one budget that is over and slow it down' },
     g && g.checked === 'now' && g.left > 0 && { good: !!g.fits, weight: 2, text: g.fits ? `${l.goal.name} is on time at ${rupees(g.monthly)} a month` : `${l.goal.name} will be late at what a month leaves`, step: 'add a little more to the goal on payday, or move its day' },
@@ -53,10 +53,15 @@ export function healthText(ctx: ToolCtx, onlyWorst = false): Told {
   const signs = signsOf(ctx);
   const [weak, strong] = [signs.filter((x) => !x.good), signs.filter((x) => x.good)];
   const facts = signFacts(ctx);
-  if (!signs.length) return { text: 'Too little is known yet to say how healthy their money is: no bank balance and no whole month.', facts };
+  if (signs.length < 2) return { text: 'Too little is known yet to say how healthy their money is: no bank balance and no whole month.', facts };
   if (onlyWorst) return { facts, text: weak.length ? `Say this one first, and only this one: ${weak[0].text}. The step: ${weak[0].step}. Then one good thing, so it doesn't sound worse than it is: ${strong[0]?.text ?? 'they are looking at it now'}.` : `Nothing worries: ${signs.slice(0, 3).map((x) => x.text).join('; ')}. Say so, then the smallest thing to improve.` };
+  // Missing money today outweighs any number of good habits.
+  const short = weak[0]?.weight === 9;
+  const blind = moneyOf(ctx).free === undefined;
+  const verdict = short ? strong.length > weak.length ? 'the months are sound, but right now it is tight' : 'under strain right now' : !weak.length ? blind ? 'good, as far as it can be seen' : 'in very good shape' : strong.length > weak.length ? 'mostly healthy' : 'under strain right now';
   return { facts, text: joined([
-    `Say first: ${!weak.length ? 'in very good shape' : strong.length > weak.length ? 'mostly healthy' : 'under strain right now'}, ${strong.length} of ${signs.length} signs are good.`,
+    `Say first: ${verdict}, ${strong.length} of ${signs.length} signs are good.`,
+    blind && 'What the bank has isn\'t known, so say that in the same breath: it is a view of the months, not of today.',
     strong.length > 0 && `Good: ${strong.map((x) => x.text).join('; ')}.`,
     weak.length > 0 && `To work on, the most important first: ${weak.map((x) => x.text).join('; ')}. The one step to give: ${weak[0].step}.`,
     'Say the verdict, two of the good ones, then the first to work on with its step.',

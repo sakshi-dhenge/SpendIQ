@@ -379,6 +379,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   const t = `${heard} ${spelled(heard)}`;
   // "How do I stop ordering?" wants to know how, and not what it would keep.
   if (breaksHabit(heard, talk?.turns.at(-1)) && !asksHabit(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), (ctx) => habitText(ctx, true))];
+  // "What if I skip the card bill?" is about what follows, and no change of a habit.
+  if (MISSES.test(heard) && !saidPrices(heard).length) return [worked(readStatus('card'), missesText)];
   if (whatIfRead(heard, l, lang)) return undefined;
   if (asksLoans(heard)) return [readStatus('loans')];
   // Nobody guesses what a bank holds, and a figure of something else would look like that guess.
@@ -438,7 +440,6 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (TAX.test(heard)) return [noted(readStatus('next_month'), (ctx) => taxText(ctx).text, unsure, (ctx) => taxText(ctx).facts)];
     if (OTHERS.test(heard)) return [noted(readStatus('next_month'), (ctx) => othersText(ctx).text, unsure, (ctx) => othersText(ctx).facts)];
     if (WORTH.test(heard)) return [worked(readStatus('bank'), worthText)];
-    if (MISSES.test(heard)) return [worked(readStatus('card'), missesText)];
     if (RENT_HIGH.test(heard)) return [noted(readStatus('next_month'), (ctx) => rentText(ctx)?.text ?? 'Their pay isn\'t known, so say that up to about 30% of the pay is comfortable, and ask for both.', unsure, (ctx) => rentText(ctx)?.facts ?? [])];
     if (TIPS.test(heard) && SAVE.test(t.replace(TIPS, ' ').replace(TIPS, ' '))) return [worked(readStatus('ways'), tipsText)];
     if (PERSONALITY.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), personText)];

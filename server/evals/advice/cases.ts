@@ -3,6 +3,7 @@
  * A quarter is held out: nobody reads those answers while the prompt is being changed, so they say whether a change
  * helped people or only these questions. See README.md beside this file.
  */
+import { readFileSync } from 'node:fs';
 import type { World } from '../../../app/src/ai/agent/context.ts';
 import { seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } from '../../../app/src/core/seed.ts';
 import { earlierSpends } from '../../../app/src/core/seedEarlier.ts';
@@ -13,12 +14,16 @@ const sample = { categories: seedCategories, spends: [...earlierSpends, ...seedS
 const bank = (change: (balance: Told) => Told | undefined) => seedTold.flatMap((t) => (t.kind === 'balance' ? change(t) ?? [] : t));
 const home = (month: string): Spend => ({ id: 'home-' + month, at: `2026-${month}-03T10:15:00`, merchant: 'Sunita Demo', categoryId: 'other', amount: 6000, source: 'sms', how: 'upi', account: 'IDFC First' });
 
+const demo = (who: string): typeof sample => ({ ...sample, skips: [], otherGoals: [], ...JSON.parse(JSON.parse(readFileSync(new URL(`../../../app/public/people/${who}.json`, import.meta.url), 'utf8')).spendiq).state });
+
 /**
  * The same month in the lives of seven people. The sample is salaried: ₹40,000 on the 1st, ₹32,730 in the bank, a card bill of
  * ₹6,320 due on 5 January, a SIP, a phone EMI, term insurance, a Goa trip to save for.
  */
 export const PEOPLE = {
   salaried: sample,
+  /** The other three of the live demo, as its page opens them. */
+  student: demo('student'), emis: demo('emis'), family: demo('family'),
   /** The card bill is larger than what is in the bank. */
   tight: { ...sample, told: bank((b) => ({ ...b, amount: 3100 })) },
   overdrawn: { ...sample, told: bank((b) => ({ ...b, amount: -4500 })) },

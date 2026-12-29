@@ -56,7 +56,7 @@ export function comingFacts(ctx: ToolCtx): { text: string; facts: Fact[] } | und
       `From their pay: by ${monthName(by, EN)} ${pays.length === 1 ? `one pay comes, on ${day(pays[0])}: all ${rupees(each)} has to come from it` : `${pays.length} pays come, on ${listed(pays.map(day))}: ${rupees(each)} from each is enough${named ? ` for "${named}"` : ''}`}.`,
       first && `${first.goal.name} takes ${rupees(first.g.monthly)} a month to be on time, so both together take ${rupees(together)} a month.`,
       fits ? `A usual month leaves ${rupees(leaves)}, so ${first ? 'both fit' : 'it fits'}, with ${rupees(spare)} a month to spare.${later.length ? ` ${later.map((x) => x.goal.name).join(' and ')} gets what is left of that until then.` : ''} When they ask whether it can be done, say yes first. When they ask how, say ${rupees(each)} from each pay first.`
-        : `A usual month leaves ${rupees(Math.max(0, leaves))}, so ${rupees(-spare)} a month is missing. Say that first, or ${rupees(each)} from each pay when they ask how much a month. Then the choice: use what is free now for it, or let ${first ? first.goal.name : 'its day'} come later.`,
+        : `${leaves < 0 ? `A usual month is already ${rupees(-leaves)} short` : `A usual month leaves ${rupees(leaves)}`}, so ${rupees(-spare)} a month is missing. Say that first, or ${rupees(each)} from each pay when they ask how much a month. Then the choice: use what is free now for it, or let ${first ? first.goal.name : 'its day'} come later.`,
     ]),
     facts: [
       { amount: each, is: 'monthly', of: 'coming', names: [name] },

@@ -259,7 +259,7 @@ export function waysText(ctx: ToolCtx): string {
     ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of these: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}. ${asksSave(ctx.heard) ? 'They stand as rows under your words already, so write no list. Say the sum, then which one to start with and why, in two or three sentences.' : 'Say the sum, then every one of them as a row, with its name as it is written here: "a week" and "a month" belong to it.'}`,
     target !== undefined && months > 1 && `${rupees(whole!)} in ${months} months is ${rupees(target)} a month.`,
     target !== undefined && targetText(target, ways, ctx),
-    changes.length ? `What they choose themselves, the largest first: ${changes.map((x) => x.text).join('. ')}.` : 'No habit stands out that could simply shrink.',
+    changes.length ? `What they choose themselves, the largest first: ${changes.map((x) => x.text).join('. ')}.` : l.spends.length ? 'No habit stands out that could simply shrink.' : 'No payment is known here yet, so no habit can be named. Say that, and that it shows as soon as payments come in.',
     largeOnes(ctx),
     unplacedText(ctx),
     seen.length > 0 && `Noticed: ${seen.map((x) => [x.title, x.note].filter(Boolean).join('. ')).join(' ')}`,

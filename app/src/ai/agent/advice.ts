@@ -113,6 +113,8 @@ const NOT_IT = /\b(?:insurance|rental|ride|cab|service|servicing|wash|petrol|fue
 /** A car, a bike or a home they think of buying, without a price. */
 export const bigThing = (heard: string): Big | undefined => (TO_BUY.test(heard) && !NOT_IT.test(heard) ? BIG.find(([, re]) => re.test(heard))?.[0] : undefined);
 export const LOAN: Record<Big, { years: number; rate: number; what: string }> = { car: { years: 5, rate: 9.5, what: 'car loan' }, bike: { years: 3, rate: 11, what: 'two-wheeler loan' }, home: { years: 20, rate: 8.5, what: 'home loan' } };
+/** Below this, hardly any can be bought with it. */
+const FEW: Record<Big, number> = { car: 2_50_000, bike: 50_000, home: 0 };
 const EMI_SHARE = 0.4;
 const hundreds = (n: number) => Math.floor(n / 100) * 100;
 /** What an EMI like that borrows. */
@@ -137,6 +139,7 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
     text: joined([
       !big ? `Say this first: up to about ${rupees(s.most)} a month, and less is safer.`
         : rent ? `Say this first: rent for now, unless a home there costs about ${rupees(Math.round(lends! / 0.8 / 50_000) * 50_000)} or less.`
+        : lends! < FEW[big!] ? `Say this first: not yet. Their month carries an EMI of up to about ${rupees(s.most)}, and that is a ${loan!.what} of only about ${rupees(lends!)} over ${loan!.years} years.`
         : `Say this first: yes, one with an EMI of up to about ${rupees(s.most)} a month. That is a ${loan!.what} of about ${rupees(lends!)} over ${loan!.years} years.`,
       `Why ${rupees(s.most)}: all EMIs together stay under 40% of the ${rupees(s.pay)} pay${now}, and it takes at most half of the ${rupees(s.over)} that a usual month leaves.`,
       loan && `An EMI of ${rupees(s.most)} carries a ${loan.what} of about ${rupees(lends!)} over ${loan.years} years, at a rate of about ${loan.rate}%. The bank's own rate decides, so call it rough.`,
@@ -191,7 +194,7 @@ export function everyMonthText(amount: number, ctx: ToolCtx): Told {
   const fits = stays - pace >= 0;
   return {
     text: joined([
-      `Say this first: ${stays < 0 ? `no, not every month. A usual month leaves ${rupees(Math.max(0, n.over))}, so ${rupees(-stays)} would be missing each time` : fits ? `yes. A usual month leaves ${rupees(n.over)}, and with ${rupees(amount)} more going out ${rupees(stays)} still stays` : `yes, but ${l.goal.name} would come later. A usual month leaves ${rupees(n.over)}, and with ${rupees(amount)} more going out ${rupees(stays)} stays, less than the ${rupees(pace)} it needs`}.`,
+      `Say this first: ${stays < 0 ? `no, not every month. ${n.over < 0 ? `A usual month is already ${rupees(-n.over)} short` : `A usual month leaves ${rupees(n.over)}`}, so ${rupees(-stays)} would be missing each time` : fits ? `yes. A usual month leaves ${rupees(n.over)}, and with ${rupees(amount)} more going out ${rupees(stays)} still stays` : `yes, but ${l.goal.name} would come later. A usual month leaves ${rupees(n.over)}, and with ${rupees(amount)} more going out ${rupees(stays)} stays, less than the ${rupees(pace)} it needs`}.`,
       fits && pace > 0 && `${l.goal.name} needs ${rupees(pace)} a month and still fits.`,
       stays >= 0 ? 'One tip: let it leave on payday, so that the rest of the month is planned without it.' : 'What would make room: the change that keeps the most, or a smaller amount.',
       'Nothing about the budgets of this month or about what is free once: it goes out every month.',
@@ -216,7 +219,7 @@ export function investingText(ctx: ToolCtx, last?: { heard: string }): Told {
   return {
     text: joined([
       most === undefined ? 'What a month leaves isn\'t known, so give no amount as affordable: begin with the smallest a fund takes, and ask what comes in each month.'
-        : most ? `${much ? 'Say this first: up' : 'How much: up'} to about ${rupees(most)} a month. A usual month leaves ${rupees(n!.over!)}${pace ? `, ${l.goal.name} needs ${rupees(pace)} of it until its day` : ''}, and half of the rest is easy to keep up in a lean month too. Beginning with much less is fine.`
+        : most ? `${much ? 'Say this first: up' : 'How much: up'} to about ${rupees(most)} a month${already ? ' more' : ''}. A usual month leaves ${rupees(n!.over!)}${pace ? `, ${l.goal.name} needs ${rupees(pace)} of it until its day` : ''}, and half of the rest is easy to keep up in a lean month too. Beginning with much less is fine.`
           : 'A usual month leaves nothing for it yet, so say that first, then the change that keeps the most.',
       already > 0 && `${rupees(already)} a month goes to investing already, so tell them: they have begun.`,
       !much && 'The order, as three short rows: 1. a reserve of three usual months in a deposit; 2. money needed within three years stays in a deposit too; 3. only what can stay for many years goes to a broad index fund by a monthly SIP, which can fall as well as rise.',
