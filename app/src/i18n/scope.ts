@@ -14,6 +14,8 @@ const en = {
   ].filter(Boolean).join('\n\n'),
   /** `fits` when the larger one is no more than a tenth of what is free. */
   gift: ({ from, to, fits }: { from: number; to: number; fits: boolean }) => `**${rupees(from)} to ${rupees(to)}** suits your month. ${fits ? 'That’s at most about a tenth of what is free, so nothing else has to give.' : 'There is little free right now, so a small one is right.'}`,
+  /** `most` is the largest EMI their month carries, 0 when it carries none, and undefined without their pay. */
+  safeEmi: (most?: number) => (most === undefined ? 'I don’t know your pay yet, so I can’t say which EMI is safe. Most people do well under 40% of their pay.' : most ? `Up to about **${rupees(most)} a month** is a safe EMI for you, on top of the EMIs you already pay. All of them stay under 40% of your pay.` : 'No new EMI right now. A usual month leaves too little for one.'),
 };
 const hi: typeof en = {
   notHis: 'इसमें मैं मदद नहीं कर सकता, पर आपके पैसों में ज़रूर करूँगा।',
@@ -25,6 +27,7 @@ const hi: typeof en = {
     x.free !== undefined && (x.free > 0 ? `इसके बाद अभी ${rupees(x.free)} बचते हैं। इन्हें सबसे ज़्यादा ब्याज वाले लोन में डाल सकते हैं।` : 'इसके बाद अभी कुछ नहीं बचता, इसलिए नया लोन मत लीजिए। महीना कम पड़े, तो बैंक से EMI कम करने को कहिए।'),
   ].filter(Boolean).join('\n\n'),
   gift: ({ from, to, fits }) => `**${rupees(from)} से ${rupees(to)}** आपके महीने के हिसाब से ठीक है। ${fits ? 'यह बचे हुए पैसों का ज़्यादा से ज़्यादा दसवाँ हिस्सा है, इसलिए कुछ और रोकना नहीं पड़ेगा।' : 'अभी ज़्यादा पैसे नहीं बचे हैं, इसलिए छोटा गिफ्ट ही ठीक है।'}`,
+  safeEmi: (most) => (most === undefined ? 'आपकी सैलरी मुझे अभी पता नहीं, इसलिए कितनी EMI ठीक है, यह नहीं कह सकता। आम तौर पर सैलरी के 40% से कम रखना ठीक है।' : most ? `आपके लिए महीने की करीब **${rupees(most)}** तक की EMI ठीक है। अभी की EMI मिलाकर भी यह सैलरी के 40% से कम है।` : 'अभी नई EMI मत लीजिए। आम महीने में उसके लिए पैसे नहीं बचते।'),
 };
 const mr: typeof en = {
   notHis: 'यात मला मदत करता येणार नाही, पण तुमच्या पैशांत नक्की करेन.',
@@ -36,5 +39,6 @@ const mr: typeof en = {
     x.free !== undefined && (x.free > 0 ? `त्यानंतर आत्ता ${rupees(x.free)} उरतात. ते सगळ्यात जास्त व्याजाच्या लोनमध्ये टाकू शकता.` : 'त्यानंतर आत्ता काही उरत नाही, म्हणून नवीन लोन घेऊ नका. महिना कमी पडला, तर बँकेला EMI कमी करायला सांगा.'),
   ].filter(Boolean).join('\n\n'),
   gift: ({ from, to, fits }) => `**${rupees(from)} ते ${rupees(to)}** तुमच्या महिन्याला झेपेल. ${fits ? 'हे उरलेल्या पैशांच्या जास्तीत जास्त दहाव्या भागाइतकं आहे, त्यामुळे दुसरं काही कमी करावं लागणार नाही.' : 'आत्ता फार पैसे उरलेले नाहीत, म्हणून छोटी भेटच योग्य आहे.'}`,
+  safeEmi: (most) => (most === undefined ? 'तुमचा पगार मला अजून माहीत नाही, म्हणून किती EMI ठीक आहे हे सांगता येत नाही. साधारणपणे पगाराच्या 40% च्या खाली ठेवणं योग्य.' : most ? `तुमच्यासाठी महिन्याला सुमारे **${rupees(most)}** पर्यंतचा EMI ठीक आहे. आत्ताचा EMI धरूनही तो पगाराच्या 40% च्या खाली राहतो.` : 'आत्ता नवीन EMI घेऊ नका. नेहमीच्या महिन्यात त्यासाठी पैसे उरत नाहीत.'),
 };
 export const scopeCopy = inEvery('scopeCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

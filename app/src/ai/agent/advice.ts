@@ -44,7 +44,7 @@ export function tillPayPlan(ctx: ToolCtx): Told | undefined {
   const tight = free.free < 0;
   return {
     text: joined([
-      `Say this first: ${tight ? 'it is tight but it can be done' : 'it reaches'}. ${pay ? `Pay comes on ${day(on)}, in ${days} day${days === 1 ? '' : 's'},` : `When pay comes isn't known, so this is until the month ends, in ${days} day${days === 1 ? '' : 's'},`} and the bank has ${rupees(Math.max(0, a.inBank))} now.`,
+      `Say this first: ${tight ? 'it is tight but it can be done' : 'it reaches'}. ${pay ? `Pay comes on ${day(on)}, in ${days} day${days === 1 ? '' : 's'},` : `When pay comes isn't known, so this is until the month ends, in ${days} day${days === 1 ? '' : 's'},`} and the bank ${a.inBank < 0 ? `is overdrawn by ${rupees(-a.inBank)}` : `has ${rupees(a.inBank)} now`}.`,
       'Then the plan, as two or three short rows, each with what to do and its amount:',
       before.length > 0 ? `- Leave ${rupees(sum(before.map((x) => x.amount)))} for what goes out before that: ${listed(before.map((x) => `${x.what} ${rupees(x.amount)} on ${day(x.on)}`))}.` : '- Nothing leaves by itself before that day.',
       some.length > 0 ? `- Stay inside what the budgets still allow until the month ends: ${listed(some.map((x) => `${partOf(x.c.id, ctx)} ${rupees(x.left)}`))}. ${partOf(some[0].c.id, ctx)} is the tightest.` : '- Every budget is used up, so only food and what can\'t wait until pay comes.',
@@ -95,7 +95,7 @@ export function habitText(ctx: ToolCtx, how: boolean): Told | undefined {
 }
 
 const EMI = /\bemis?\b|ईएमआई|ईएमआय|किस्त|हप्त/i;
-const SAFE = /\bsafe\w*|\bcomfortabl\w*|\bafford\w*|\bmaximum\b|\bmax\b|\bhow (?:big|large|high)\b|\bcan i (?:take|have|manage|carry)\b|\bwhat emi (?:would|should|can|could)\b|\bkitni emi (?:le|theek|sahi|honi|rakh)\w*|सुरक्षित|कितनी (?:ईएमआई|किस्त) (?:ले|ठीक|सही|होनी|रख)|किती (?:ईएमआय|हप्ता) (?:घ|ठीक|योग्य|परवड)|परवड/i;
+const SAFE = /\bsafe\w*|\bcomfortabl\w*|\bafford\w*|\bmaximum\b|\bmax\b|\bhow (?:big|large|high)\b|\bcan i (?:take|have|manage|carry)\b|\bwhat emi (?:would|should|can|could)\b|\bkitni emi (?:le|theek|sahi|honi|rakh)\w*|सुरक्षित|कितनी (?:ईएमआई|EMI|किस्त) (?:ले|ठीक|सही|होनी|रख)|किती (?:ईएमआय|EMI|हप्ता) (?:घ|ठीक|योग्य|परवड)|परवड/i;
 export const asksSafeEmi = (heard: string) => EMI.test(heard) && SAFE.test(heard);
 type Big = 'car' | 'bike' | 'home';
 const BIG: [Big, RegExp][] = [

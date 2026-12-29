@@ -27,7 +27,8 @@ import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
-import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, bigThing, breaksHabit, habitText, safeEmiText, tillPayPlan } from './advice.ts';
+import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, bigThing, breaksHabit, habitText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
+import { betterText, GETS_BETTER, monthText, MY_MONTH, UNNOTICED, unnoticedText, whenText, WHEN_MOST } from './aware.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
@@ -381,13 +382,18 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   }
   const amounts = saidPrices(heard).filter((n) => n >= 100);
   if (ROAST.test(heard) && !priced) return [worked(seen({ as: 'split', period: 'this_month', by: 'place' }), roastText)];
-  if (RULE.test(heard)) return [worked(readStatus('next_month'), ruleText)];
+  // The plan of next month is no picture of the rule.
+  if (RULE.test(heard)) return [noted(readStatus('next_month'), (ctx) => ruleText(ctx)?.text ?? 'Their pay or a whole month isn\'t known, so the rule can\'t be held against it. Explain it in a sentence, and ask what comes in each month.', true, (ctx) => ruleText(ctx)?.facts ?? [])];
   if (asksRaise(heard) && amounts.length === 1) return [worked(readStatus('goal'), (ctx) => raiseText(amounts[0], ctx))];
   if (!priced && (asksHabit(heard) || breaksHabit(heard, talk?.turns.at(-1)))) return [worked(readStatus('ways'), (ctx) => habitText(ctx, !asksHabit(heard)))];
   const big = priced ? undefined : bigThing(heard);
-  if (big || (asksSafeEmi(heard) && !amounts.length)) return [worked(readStatus('next_month'), (ctx) => safeEmiText(ctx, big))];
+  if (big || (asksSafeEmi(heard) && !amounts.length)) return [noted(readStatus('next_month'), (ctx) => safeEmiText(ctx, big).text, (ctx) => scopeCopy[ctx.lang].safeEmi(safeEmi(ctx)?.most), (ctx) => safeEmiText(ctx, big).facts)];
   if (asksAsset(heard) && !amounts.length) return [worked(readStatus('free'), assetText)];
   if (!priced && !about) {
+    if (UNNOTICED.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), unnoticedText)];
+    if (WHEN_MOST.test(heard) && !brandIn(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), whenText)];
+    if (MY_MONTH.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'budget' }), monthText)];
+    if (GETS_BETTER.test(heard)) return [worked(readStatus('ways'), betterText)];
     if (HEALTH.test(heard)) return [worked(readStatus('free'), healthText)];
     if (WORRY.test(heard)) return [worked(readStatus('free'), (ctx) => healthText(ctx, true))];
     if (NORMAL.test(heard) && heard.trim().split(/\s+/).length <= 8) return [worked(readStatus('left'), normalText)];
