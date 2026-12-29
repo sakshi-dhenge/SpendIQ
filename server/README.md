@@ -282,7 +282,7 @@ transcription has its own connection and is counted in [app.ts](src/app.ts). Eac
 | Chat | Everything it is sent, plus its longest answer. About 13 paise for a round of the agent |
 | Category questions | Everything they are sent. A paisa or two |
 
-A question asked aloud, with one round of chat and a 300-letter answer read out, counts as about ₹1, so ₹50 is about 50 of them.
+A question asked aloud, with one round of chat and a 300-letter answer read out, counts as about ₹1, so ₹500 is about 500 of them.
 The real bill is lower: most recordings and answers are shorter, and nothing is given back afterwards. GST comes on top. The prices
 are in one table in `sarvam.ts`, read on 29 December 2026. Sarvam calls its 105B price introductory until the end of 2026, so read
 the [price list](https://docs.sarvam.ai/api/getting-started/pricing.md) again in January.
@@ -304,7 +304,7 @@ RUPEES=0 npm run deploy
 ```
 
 Run it in `server/`. Phones and the web demo need no new build: they answer from their own reader and the phone's voice. Only
-a recording can't be written down without Sarvam, so there the app asks them to type. A call already on its way still finishes. `npm run deploy` starts again at ₹50, and `RUPEES=200 npm run deploy` allows more. What was used today still counts.
+a recording can't be written down without Sarvam, so there the app asks them to type. A call already on its way still finishes. `npm run deploy` starts again at ₹500, and `RUPEES=200 npm run deploy` allows less. What was used today still counts.
 Don't use `SARVAM_MODE=mock` for this: it gives a recording in the sample month a made-up sentence. If Cloudflare can't be reached, turn
 the key off in Sarvam's dashboard.
 
@@ -312,7 +312,7 @@ the key off in Sarvam's dashboard.
 
 `wrangler.jsonc` has the settings for `npm run worker`. To put the server online:
 
-1. `npx wrangler login`, then `npm run deploy`. It uses Sarvam for real, answers our web demo and phones, and stops at ₹50 a day.
+1. `npx wrangler login`, then `npm run deploy`. It uses Sarvam for real, answers our web demo and phones, and stops at ₹500 a day.
    For another amount, put it in front: `RUPEES=200 npm run deploy`. `RUPEES=0` [stops all spending](#stop-all-spending-now).
 2. `npx wrangler secret put SARVAM_API_KEY`. Until this is set, every call fails and the app answers by itself.
 3. Open `https://<the address it printed>/health`. It should say `{"ok":true,"mode":"live"}`.

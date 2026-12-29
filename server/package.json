@@ -12,7 +12,7 @@
     "pretend": "node --experimental-strip-types dev/pretend-sarvam.ts",
     "dev:pretend": "SARVAM_MODE=live SARVAM_URL=http://127.0.0.1:8790 DAILY_RUPEES=10000 RATE_LIMIT_PER_MINUTE=1000 CORS_ORIGINS=http://localhost:8091,http://127.0.0.1:8091,http://localhost:8081 node --experimental-strip-types --watch src/node.ts",
     "worker": "wrangler dev",
-    "deploy": "wrangler deploy --var SARVAM_MODE:live --var DAILY_RUPEES:${RUPEES:-50} --var CORS_ORIGINS:https://sakshi-dhenge.github.io",
+    "deploy": "wrangler deploy --var SARVAM_MODE:live --var DAILY_RUPEES:${RUPEES:-500} --var CORS_ORIGINS:https://sakshi-dhenge.github.io",
     "test": "node --experimental-strip-types --test 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "smoke": "node --experimental-strip-types --env-file-if-exists=.env scripts/smoke-live.ts",

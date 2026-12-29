@@ -4,7 +4,6 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "placement": { "region": "aws:ap-south-1" },
   "durable_objects": { "bindings": [
     { "name": "BUDGET", "class_name": "Budget" },
     { "name": "SESSIONS", "class_name": "Session" }
