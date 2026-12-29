@@ -4,6 +4,8 @@ import { isLater, LANGS, type Lang } from '../../core/langs.ts';
 import { loadWords } from '../../i18n/load.ts';
 import { calls, says, server, watch } from './pretend.ts';
 import { SAMPLE_NOW, sample } from './people.ts';
+import { clausesOf } from './clauses.ts';
+import type { Fact } from './meaning.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
 for (const l of LANGS.filter(isLater)) await loadWords(l);
@@ -355,4 +357,94 @@ test('a budget nobody named never gives its figure for an amount that only looks
   server.replies = [says(say), says(say), says(say)];
   assert.doesNotMatch((await chat('en-IN')('My pay goes up soon, what is wise?')).say, /limit for Travel/);
   assert.doesNotMatch(notes().join(' '), /limit for Travel/);
+});
+
+/** The same right answers in other words people use for them, and what was said wrongly beside them. */
+const SO: Row[] = [
+  ['kharcha kaise kam karun?', [
+    'Hafte mein ek food order kam kijiye, usse mahine ka ₹1,040 bachta hai.',
+    'Delivery apps se ek order kam kijiye hafte mein, isse ₹1,040 mahine ke bachenge.',
+  ]],
+  ['How do I save more?', [
+    'Order once less a week, that keeps ₹1,040 a month.',
+    'Eat out once less a month, that keeps ₹680.',
+  ]],
+  ['खर्चा कम करने के 3 तरीके बताओ', [
+    'तीन तरीके ये हैं।\n- डिलीवरी ऐप एक कम: लगभग ₹1,040 महीने के बचेंगे।\n- बाहर का खाना एक कम: लगभग ₹680 महीने के बचेंगे।',
+  ]],
+  ['खर्च कैसे कम करूँ?', [
+    'हफ़्ते में एक फ़ूड ऑर्डर कम कीजिए, उससे महीने का ₹1,040 बचता है।',
+  ]],
+  ['Will that fit in my budget?', [
+    'Yes. Food has ₹840 left for the ₹500 meal, and Travel has ₹800 left for the ₹200 getting there.',
+  ], 'Plan my weekend under 1000'],
+  ['How much should I keep there?', [
+    'For money you may need within a year, keep ₹64,800 in the bank or a fixed deposit.',
+    'Keep ₹64,800 to ₹1,29,600 there.',
+  ], 'Which is better, FD or mutual fund for my emergency money?'],
+  ['theek hai, aur agle mahine?', [
+    'January mein ₹20,542 bank mein bachenge, plan ke saath. Bina plan ke ₹18,398 bache the, toh plan se ₹2,144 extra bachega.',
+  ], 'yaar is mahine kuch zyada hi kharcha ho gaya, kya karun'],
+  ['माझे पैसे कुठे जास्त जातात?', [
+    'सर्वात जास्त पैसे Swiggy वर गेले, ₹1,831. त्यानंतर DMart ₹1,360, Blinkit ₹1,170 आणि AJIO ₹951 वर गेले.',
+  ]],
+  ['Where is most of my money going?', [
+    'Most of your ₹14,260 went to Food, ₹5,160, and Groceries, ₹4,100.',
+  ]],
+  ['I got a bonus of 25000, what should I do?', [
+    'Put ₹22,500 into your reserve. The other ₹2,500 is for fun.',
+  ]],
+  ['Can I retire early?', [
+    'A year needs roughly ₹2,59,000, so you would want ₹65,00,000 to ₹78,00,000 put away.',
+  ]],
+  ['What is my net worth?', [
+    'About ₹24,270: the ₹32,730 in your bank minus the ₹8,460 on your cards.',
+  ]],
+  ['Is Swiggy or Zomato cheaper for me?', [
+    'Zomato is cheaper: ₹275 an order against ₹327 at Swiggy.',
+  ]],
+  ['How is my Goa trip going?', [
+    'The Goa trip has ₹9,250 saved. ₹6,050 of it is in the virtual wallet and ₹3,200 was paid already.',
+  ]],
+];
+const NOT_SO: Row[] = [
+  ['मैं पैसे कैसे बचाऊँ?', [
+    'आप महीने में ₹3,229 और बचा सकते हैं, जो अभी बैंक में एक्स्ट्रा है।',
+  ]],
+  ['Where is most of my money going?', [
+    'Most of your ₹40,000 goes to ₹13,731 that is already extra in the bank.',
+  ]],
+  ['How much should I keep there?', [
+    'For money you may need within a year, keep ₹9,000 in a fixed deposit.',
+  ], 'Which is better, FD or mutual fund for my emergency money?'],
+  ['How do I stop ordering so much food?', [
+    'Skip every order this month. That keeps about ₹1,040 a month.',
+    'If you stop ordering food completely, that keeps about ₹1,040 a month.',
+  ]],
+  ['How do I save more?', [
+    'Eat out once less a month, that keeps ₹1,040.',
+    'Order food twice less a week, that keeps ₹1,040 a month.',
+  ]],
+  ['How is my Goa trip going?', [
+    'The Goa trip goal has ₹9,250 saved in the virtual wallet.',
+  ]],
+  ['At 45. I am 28 now', [
+    'You have ₹13,731 to spare. It grows to about ₹37,50,000 over 17 years.',
+  ], 'Can I retire early?'],
+  ['my friend wants to borrow 20000, should I give it?', [
+    'No. You have ₹13,731 free today, so giving the full ₹20,000 would leave only ₹6,269.',
+  ]],
+  ['How much did I spend on travel?', [
+    'You spent ₹885 on travel this month.',
+  ]],
+];
+test('a right answer stands in whatever natural words it is said', async () => {
+  for (const [heard, answers, before] of SO) for (const say of answers) assert.equal(await sentBack(heard, say, before), false, `${say}\n${notes()[0]}`);
+});
+test('a change, a part and a suggestion are never told as something else', async () => {
+  for (const [heard, answers, before] of NOT_SO) for (const say of answers) assert.equal(await sentBack(heard, say, before), true, say);
+});
+test('our own sentence is only put in where a person would say it', () => {
+  const none: Fact[] = [{ amount: 259_000, is: 'spent' }, { amount: 259_000, is: 'usual', of: 'year' }, { amount: 259_000, is: 'usual', year: true }, { amount: 275, is: 'usual', of: 'zomato', names: ['Zomato'] }, { amount: 6900, is: 'spent', of: 'top day', names: ['sundays'] }, { amount: 64_800, is: 'usual', of: 'fund', names: ['reserve'] }];
+  for (const f of none) for (const voice of ['en-IN', 'hinglish', 'hi-IN', 'mr-IN'] as const) assert.deepEqual(clausesOf(f, voice, SAMPLE_NOW), [], JSON.stringify(f));
 });
