@@ -91,11 +91,13 @@ const DUE_ON = /\bdue (?:on|by|in)\b|\bby (?:the )?\d{1,2}(?:st|nd|rd|th)? \p{L}
 /** All that is owed on a card holds what was bought after the bill, so it isn't what a day asks for. `last` is the amount the sentence before ended with. */
 function dueThen(sentence: string, last: Fact[], factsOf: (x: string) => Fact[], p: Proof): string | undefined {
   const bill = p.facts.find((f) => f.is === 'bill' && f.of?.startsWith('cards'));
-  const isAll = (f?: Fact) => !!bill && f?.is === 'owed' && f.amount !== bill.amount;
+  // What stays open of the bill after its minimum is part of the bill, and not all of the card.
+  const isAll = (f?: Fact) => !!bill && f?.is === 'owed' && f.of !== 'card:rest' && f.amount !== bill.amount;
   const claims = claimsIn(sentence, p.names, p.now);
-  const here = claims.some((c) => DUE_ON.test(c.clause) && isAll(p.facts.find((f) => f.amount === c.said.value && f.is === 'owed')));
+  const here = claims.some((c) => DUE_ON.test(c.clause) && p.facts.some((f) => f.amount === c.said.value && isAll(f)) && !p.facts.some((f) => f.amount === c.said.value && f.of === 'card:rest'));
   const carried = POINTS.test(sentence) && DUE_ON.test(sentence.split(/[,;]/)[0]) && !claims.some((c) => DUE_ON.test(c.clause)) && last.length > 0 && last.every(isAll);
-  return here || carried ? `${told(bill!)}, and that is what is due then. ${rupees((here ? factsOf(sentence).find(isAll) : last[0])?.amount ?? 0)} is all that is owed.` : undefined;
+  const all = here ? factsOf(sentence).find(isAll) : last[0];
+  return here || carried ? `${told(bill!)}, and that is what is due then.${all ? ` ${rupees(all.amount)} is all that is owed.` : ''}` : undefined;
 }
 
 /** "Paying the minimum, no interest comes", in each language. A whole bill named beside it is what spares the interest. */

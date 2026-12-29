@@ -106,7 +106,19 @@ function isEveryday(c: Claim, f: Fact): boolean {
 const FIXED = /(?<![\p{L}\p{M}])(?:fixed|regular)(?: \p{L}+)? (?:payments?|bills?|costs?|charges?|kharch\w*)|(?<![\p{L}\p{M}])(?:payments?|bills?) alone|(?:फिक्स|फिक्स्ड|नियमित)/iu;
 /** Two or more are taken together, so one of them alone isn't it. */
 const TWO = /(?<![\p{L}\p{M}])(?:together|both|combined|milaka?r|mila ke|milake|dono|मिलाकर|दोनों|मिळून|दोन्ही)(?![\p{L}\p{M}])/iu;
-const meantFor = (c: Claim, f: Fact) => (f.of === 'due' && c.of.every((s) => /^(?:cards|loan)/.test(s))) || (f.is === 'saved' && WALLET.test(c.sentence) && (f.of === 'wallets' || c.of.some((s) => f.of === `${s} wallet`))) || (f.is === 'bank' && c.is.includes('bank') && FOR.test(c.sentence.slice(c.said.end))) || (OF_LOAN.has(f.of) && c.of.every((s) => /^loan/.test(s))) || (f.is === 'stays' && f.of === 'plan' && !c.usual && c.of.every((s) => s === 'usual month')) || (toDo(c, f) && f.is === 'suggested') || eightWeeks(c, f) || (c.is.every((is) => is === 'spent' || is === 'each') && !LESS.test(c.clause) && isNamedKind(f, TWO.test(c.clause) ? c.sentence.slice(0, c.said.end) : c.clause)) || isEveryday(c, f);
+const meantFor = (c: Claim, f: Fact) => (f.of === 'due' && c.of.every((s) => /^(?:cards|loan)/.test(s))) || (f.is === 'saved' && WALLET.test(c.sentence) && (f.of === 'wallets' || c.of.some((s) => f.of === `${s} wallet`))) || (f.is === 'bank' && c.is.includes('bank') && FOR.test(c.sentence.slice(c.said.end))) || (OF_LOAN.has(f.of) && c.of.every((s) => /^loan/.test(s))) || (f.is === 'stays' && f.of === 'plan' && !c.usual && c.of.every((s) => s === 'usual month')) || (toDo(c, f) && f.is === 'suggested') || eightWeeks(c, f) || taxLimit(c, f) || eachOf(c, f) || (f.of === 'card:rest' && THE_REST_OF.test(c.clause) && c.of.every((s) => /^cards/.test(s))) || (c.is.every((is) => is === 'spent' || is === 'each') && !LESS.test(c.clause) && isNamedKind(f, TWO.test(c.clause) ? c.sentence.slice(0, c.said.end) : c.clause)) || isEveryday(c, f);
+/** "The remaining card bill of ₹11,645", after its minimum was paid. */
+const THE_REST_OF = /(?<![\p{L}\p{M}])(?:remaining|(?:the )?rest(?: of)?|baa?ki|bacha hua|बाकी|बचा हुआ|उरलेल\S*|उर्वरित)(?![\p{L}\p{M}])/iu;
+const REST_IS = /(?<![\p{L}\p{M}])(?:the rest,?|remaining|baa?ki|बाकी|उरलेल\S*)(?: (?:of|the|card|bill|is|ka|ke|का|के)){0,4}\s*₹?\s*$/iu;
+/** "Food orders: ₹2,731 in 10 orders, about ₹260 each": the price of one of what was named before it. */
+const EACH = /(?<![\p{L}\p{M}])(?:each|apiece|an order|per order|har ek|ek order|हर एक|एक ऑर्डर|प्रत्येकी|एका ऑर्डर\S*)(?![\p{L}\p{M}])/iu;
+const eachOf = (c: Claim, f: Fact) => f.is === 'each' && !c.here && !c.is.length && EACH.test(c.clause) && isNamedKind(f, c.sentence.slice(0, c.said.end));
+/** What may be put by for tax is a limit for a year, and only the old regime has it. */
+const OLD_REGIME = /(?<![\p{L}\p{M}])(?:old|puraa?n[aei]|पुरान[ाेी]|जुन\S*) (?:tax |टैक्स |कर )?(?:regime|system|रिजीम|रेजीम|व्यवस्था|प्रणाली\S*|पद्धती\S*)/iu;
+const taxLimit = (c: Claim, f: Fact) => f.is === 'limit' && f.of === 'tax' && !c.is.length && OLD_REGIME.test(c.sentence) && !A_MONTH.test(c.clause) && (/(?<![\p{L}])up to (?:about |a total of )*(?:₹|rs\.?)?\s*$/iu.test(c.sentence.slice(0, c.said.at)) || UP_TO.test(c.sentence.slice(c.said.end)));
+/** What may be put in is not the tax that it saves. */
+const TAX_SAVED = [/(?<![\p{L}])saves? (?:you )?(?:up to |about )*(?:₹|rs\.?)?\s*$/iu, /^\s*(?:(?:of|in|ka|का|चा) )?(?:your )?(?:tax|टैक्स|कर)(?![\p{L}\p{M}]|-| sav)/iu];
+const asTaxSaved = (c: Claim) => TAX_SAVED[0].test(c.sentence.slice(0, c.said.at)) || TAX_SAVED[1].test(c.sentence.slice(c.said.end));
 /** An EMI that is safe for them and what it borrows are of a loan they don't have yet. */
 const OF_LOAN = new Set<string | undefined>(['safe emi', 'borrowed', 'price']);
 const LEAST = /minimum|मिनिमम|न्यूनतम|किमान/i;
@@ -125,7 +137,7 @@ const BANK = /(?<![\p{L}\p{M}])(?<!into (?:a|an|the|your) )(?:banks?|(?<!bank )a
 /** "Total ₹30,039 ka 43%": the whole of a share, whoever the share is of. */
 const SHARED_OUT = /^\s*(?:ka|ke|ki|का|के|की|च[ेाी])\s*\d+(?:\.\d+)?\s*%/iu;
 /** "₹12,850 out of ₹30,039": of the weeks that were looked at. */
-const eightWeeks = (c: Claim, f: Fact) => f.of === 'eight weeks' && (/^\s*(?:mein se|me se|में से|पैकी)/iu.test(c.sentence.slice(c.said.end)) || /out of (?:the |a total of )?₹?\s*$/iu.test(c.sentence.slice(0, c.said.at)));
+const eightWeeks = (c: Claim, f: Fact) => f.of === 'eight weeks' && ((!!c.pair?.whole && /(?<![\p{L}])of (?:the |a total of )?₹?\s*$/iu.test(c.sentence.slice(0, c.said.at))) || /^\s*(?:mein se|me se|में से|पैकी)/iu.test(c.sentence.slice(c.said.end)) || /out of (?:the |a total of )?₹?\s*$/iu.test(c.sentence.slice(0, c.said.at)));
 const TAKEN = /(?<![\p{L}])(?:less|minus)(?![\p{L}])|\s[-−]\s/iu;
 /** "₹18,398 less ₹5,000 leaves ₹13,398" is a whole sum, and each amount in it is what it says. */
 function isSum(c: Claim): boolean {
@@ -134,7 +146,7 @@ function isSum(c: Claim): boolean {
 }
 /** Without a word for it, an amount is still understood in a row under a line that says it, as a part of its whole, or right beside whose it is. */
 function plainly(c: Claim, f: Fact, p: Proof, whole: string): boolean {
-  if (toDo(c, f) || eightWeeks(c, f) || (f.is === 'usual' && f.of === 'usual month' && isUsual(c.sentence))) return true;
+  if (toDo(c, f) || eightWeeks(c, f) || taxLimit(c, f) || eachOf(c, f) || (f.is === 'usual' && f.of === 'usual month' && isUsual(c.sentence))) return true;
   if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
   if (c.pair) return partOf(c, f, p);
   // "A weekend day takes ₹803" says whose price it is, whatever else could be had.
@@ -167,6 +179,7 @@ const BUDGETS = /(?<![\p{L}\p{M}])(?:budgets|बजट|बजेट\S*)(?![\p{L}
 /** What can still be spent is what the budgets have left. */
 const CAN_SPEND = /\bcan (?:still |safely |comfortably )*spend\b|\bsafe to spend\b|\bkharch\w* kar sak\w*|खर्च कर सक|खर्च करू शक/i;
 const CAN_SPEND_LATER = new RegExp(CAN_LATER.source, 'u');
+const THE_BILL = /(?<![\p{L}\p{M}])(?:bills?|emis?|minimum|rent|बिल|ईएमआई|ईएमआय|मिनिमम)(?: (?:of|is|ka|ke|का|के|चे|चं|cha|che))?\s*₹?\s*$/iu;
 const canSpend = (c: Claim) => c.is.includes('free') && (CAN_SPEND.test(c.sentence) || CAN_SPEND_LATER.test(c.sentence));
 /** A fund for bad days is no goal of theirs, so a goal's figures aren't its. */
 const FUND = /emergency (?:fund|money|saving\w*)|इमरजेंसी फंड|आपत्कालीन निधी/iu;
@@ -268,6 +281,13 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       else if (!mine.length && !p.given.has(c.said.value) && !p.old.some((f) => near(c.said, f))) wrong(`No result says what ${n} is. Leave it out.`);
       continue;
     }
+    if (asTaxSaved(c) && mine.some((f) => f.is === 'limit' && f.of === 'tax')) { wrong(`${n} is how much may be put in for it in a year, and not the tax that it saves.`); continue; }
+    // The rest of a card bill is less than the bill, once its minimum is said to be paid.
+    const rest = p.facts.find((f) => f.is === 'bill' && f.of === 'card:rest');
+    if (rest && REST_IS.test(c.sentence.slice(0, c.said.at)) && mine.some((f) => f.is === 'bill' && f.of?.startsWith('cards')) && !near(c.said, rest) && p.facts.some((f) => f.is === 'minimum' && saidIn(whole).some((x) => x.money && near(x, f)))) { wrong(`${told(mine[0])}. After its minimum ${rupees(rest.amount)} of it is left.`); continue; }
+    // "The whole bill of ₹6,320 is there in your bank": it is, when the bank has that much or more.
+    const bill = c.is.includes('bank') && !c.denied && THE_BILL.test(c.sentence.slice(0, c.said.at)) ? mine.find((f) => ['bill', 'minimum'].includes(f.is) && isOf(subjectsOf(c), f)) : undefined;
+    if (bill && !right.length && p.facts.some((f) => f.is === 'bank' && f.amount >= bill.amount)) { facts.push(bill); continue; }
     if (right.length) {
       if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && !f.of?.startsWith('cards'))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
       const half = halfOf(c, right);
@@ -374,7 +394,7 @@ export function undated({ facts }: Judged, say: string): string | undefined {
 export const broken = (text: string) => /\b(?:NaN|undefined|null|Infinity)\b|∞|\[object|₹\s*(?:-\s*₹|(?=$|[.,;]|\s*$))/.test(text);
 
 /** Names by which a sentence says whose an amount is. One that two things share says nothing. */
-const GROUPS: Record<string, string[]> = { cards: ['card', 'cards', 'credit card', 'कार्ड', 'कार्डवर', 'कार्डचं'], loan: ['emi', 'emis', 'loan', 'loans', 'ईएमआई', 'ईएमआय', 'लोन', 'कर्ज'], invest: ['investing', 'investment', 'investments', 'sip', 'sips', 'निवेश', 'गुंतवणूक'], insurance: ['insurance', 'bima', 'बीमा', 'विमा', 'इंश्योरेंस'], plan: ['subscription', 'subscriptions', 'plans', 'plan jo', 'plan जो', 'plan can', 'plan that', 'plan you', 'सब्सक्रिप्शन'], rent: ['rent', 'kiraya', 'किराया', 'किराए', 'भाडं', 'भाडे'] };
+const GROUPS: Record<string, string[]> = { cards: ['card', 'cards', 'credit card', 'कार्ड', 'कार्डवर', 'कार्डचं'], loan: ['emi', 'emis', 'loan', 'loans', 'ईएमआई', 'ईएमआय', 'लोन', 'कर्ज'], invest: ['investing', 'investment', 'investments', 'sip', 'sips', 'निवेश', 'गुंतवणूक'], bills: ['home bills', 'house bills', 'household bills', 'bills of the home', 'bills at home', 'ghar ke bill', 'घर के बिल', 'घरचे बिल', 'घराचे बिल', 'घरची बिले', 'घराची बिले'], insurance: ['insurance', 'bima', 'बीमा', 'विमा', 'इंश्योरेंस'], plan: ['subscription', 'subscriptions', 'plans', 'plan jo', 'plan जो', 'plan can', 'plan that', 'plan you', 'सब्सक्रिप्शन'], rent: ['rent', 'kiraya', 'किराया', 'किराए', 'भाडं', 'भाडे'] };
 export function namesOf(facts: Fact[]): Names {
   const out = new Map<string, string>(Object.entries(GROUPS).flatMap(([of, words]) => (facts.some((f) => f.of && inside(f.of, of)) ? words.map((x): [string, string] => [x, of]) : [])));
   const twice = new Set<string>();

@@ -27,6 +27,8 @@ const WHAT_DO = /\bwhat (?:do|should|can|must) i (?:do|change|fix)\b|\bwhere do 
 /** "₹22,500 goes to your reserve", or a row "₹22,500: into a reserve": where the money is to go is a thing to do. */
 const TO_WHERE = String.raw`(?:reserve|fund|savings|goal|trip|card|bill|loan|deposit|fd|you|something|yourself)`;
 const GOES = new RegExp(String.raw`₹[\d,]+\*{0,2} (?:goes?|should go|can go) (?:in)?to(?:wards?)? (?:[\p{L}-]+ ){0,3}${TO_WHERE}(?![\p{L}])|^\s*[-•]\s*\**₹[\d,]+\**\s*[:–-]\**\s*(?:(?:in)?to|for|towards)\s|₹[\d,]+\*{0,2} (?:[\p{L}\p{M}]+ ){0,3}(?:mein|me|में) (?:jaye|jaay|jaa?en|जाए|जाएं|जाएँ|जाये)[\p{L}\p{M}]*|₹[\d,]+\*{0,2} (?:[\p{L}\p{M}]+ ){0,3}[\p{L}\p{M}]*(?:मध्ये|त) (?:जातील|टाका)`, 'imu');
+/** "The main thing to change is …", "one fewer order a week keeps ₹1,040": what to change is a thing to do. */
+const CHANGE = /\b(?:(?:main|first|one|biggest|best|easiest) )?thing to (?:change|stop|cut) (?:first )?is\b|\b(?:one|two) (?:fewer|less)\b|\b(?:ek|do) (?:\w+ )?(?:order|meal|ride|baar) kam\b/i;
 /** Something to do, in any of the words he uses for it. */
 const STEP = /\b(?:pay|keep|set|move|put|start|begin|stop|pause|skip|call|ask|check|cut|cook|cancel|plan|use|save|wait|choose|pick|leave|write|add|limit|clear|avoid|call|tell|report|don['’]?t)\b|\b(?:kijiye|kijie|dijiye|dijie|lijiye|lijie|rakh(?:iye|en|ein|ie)|kar(?:iye|en|ein|ie)|bhar(?:iye|en|ein|ie|na)|rok(?:iye|en|ein|ie)|bataiye|poochh?iye|chhod(?:iye|en|ein)|kam kar(?:ne|ke|o)|(?:move|put|stop|skip|pay|start|cook) kar\w*)\b|कम कर(?:ने|के|ो)|कमी के(?:लं|ल्या)|(?:की|दी|ली)जि(?:ए|ये)|(?:कर|रख|भर|रोक|छोड़|छोड|बना|बता|पूछ|घटा|हटा)(?:िए|िये|इए|इये|ें|एँ|एं)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])(?:[\p{L}\p{M}]+ (?:नका|नको)|करा|ठेवा|भरा|थांबवा|टाळा|घ्या|द्या|वाचवा|सांगा|विचारा|बघा)(?![\p{L}\p{M}])/iu;
 /** Rates, prices and offers of today, which nothing on the phone can answer. */
@@ -37,6 +39,15 @@ const OF_THE_MONTH = /₹[^.!?।]{0,40}\b(?:left|remaining|bach\w*|saved)\b|\b(
 /** The result has the yes or the no, and it is what they asked. */
 const VERDICT = /\bSay (?:this )?first: (?:yes|no|not)\b/;
 const SAYS_SO = /(?<![\p{L}\p{M}])(?:yes|no|not|\w+n['’]?t|cannot|on time|depends on (?:the|its) price|haa?n|ji|nahi\w*|mat|time (?:pe|par)|हाँ|हां|जी|नहीं|मत|समय पर|टाइम पर|हो|होय|नाही|नको|वेळेत|वेळेवर)(?![\p{L}\p{M}])/iu;
+/** "Yes, more at weekends": the words after the yes say as much as it does. */
+const IN_WORDS = /\bSay (?:this )?first: yes, ([^.:;,₹]{4,40})\./;
+const ALSO: Record<string, string> = { more: 'zyada|jyada|adhik|ज्यादा|अधिक|जास्त', weekends: 'weekend|वीकेंड|वीकेण्ड|विकेंड' };
+const OTHER_WAY = /(?<![\p{L}\p{M}])(?:less|than|fewer|weekdays?|kam|कम|कमी)(?![\p{L}\p{M}])/iu;
+function saysTheSame(opening: string, told: string): boolean {
+  const words = IN_WORDS.exec(told)?.[1].toLowerCase().split(/\s+/).filter((w) => w.length > 2) ?? [];
+  const said = opening.replace(/\u093c/g, '');
+  return words.length > 1 && !OTHER_WAY.test(said) && words.every((w) => new RegExp(`(?<![\\p{L}\\p{M}])(?:${w}${ALSO[w] ? `|${ALSO[w]}` : ''})`, 'iu').test(said));
+}
 const READ_HERE = /^[\p{Script=Latin}\p{Script=Devanagari}\P{L}]*$/u;
 /** "One thing keeps ₹1,040": what that thing is was left out. */
 const UNNAMED = /(?:एक|दूसरे|एक और|एका|दुसऱ्या|आणखी एका|इस|या) (?:\S+ )?(?:काम|बदलाव|तरीक|बदल|गोष्ट|कदम|आदत|सवयी)\S* (?:से |ने |मुळे )?[^।.]{0,16}₹|\b(?:ek|dusre|ek aur|is) (?:\w+ )?(?:kaam|badla?a?v|change|tareek\w*|kadam|step|aadat) se\b|\b(?:one|another|a single|this) (?:\w+ )?(?:change|thing|step) (?:keeps|saves|can (?:keep|save))\b/i;
@@ -48,8 +59,8 @@ export function couldBeBetter(say: string, heard: string, last?: { heard: string
   return [
     ...(repeats(say, last, heard) ? ['They heard this in your last answer and asked something else. Answer that, with what is new: the reason, how it is made, the next step, or what would change it.'] : []),
     ...(SHOWS_SUM.test(heard) && amounts(say) < 3 && amounts(say) > 0 ? ['They asked how the figure is made. Write the sum out: each part with its amount and what it is, up to the figure. Every part stands in a result.'] : []),
-    ...(WHAT_DO.test(heard) && !STEP.test(say) && !GOES.test(say) ? ['They asked what to do. Begin with one thing to do this week that a result gives, such as a change that keeps money or a bill to pay, with its own figure.'] : []),
-    ...(VERDICT.test(told) && READ_HERE.test(say) && !SAYS_SO.test(plainOf(say).slice(0, OPENING)) ? ['They asked yes or no, and the result says which. Begin with it, and then the reason with its figure.'] : []),
+    ...(WHAT_DO.test(heard) && !STEP.test(say) && !GOES.test(say) && !CHANGE.test(say) ? ['They asked what to do. Begin with one thing to do this week that a result gives, such as a change that keeps money or a bill to pay, with its own figure.'] : []),
+    ...(VERDICT.test(told) && READ_HERE.test(say) && !SAYS_SO.test(plainOf(say).slice(0, OPENING)) && !saysTheSame(plainOf(say).slice(0, OPENING), told) ? ['They asked yes or no, and the result says which. Begin with it, and then the reason with its figure.'] : []),
     ...(PUBLIC.test(heard) && !OWN.test(heard) && OF_THE_MONTH.test(plainOf(say)) ? ['They asked what the market does. Answer that, or say where today\'s figure stands, and leave their own budgets and goals out of it.'] : []),
     ...(UNNAMED.test(plainOf(say)) ? ['It gives an amount for a change without saying which change. Name each one as the result does, such as one fewer food order a week.'] : []),
     ...(isScam(heard) && !/1930/.test(say) ? ['It is a fraud. Say so first, and that 1930 is the number to call at once if a code was given or money has gone.'] : []),
