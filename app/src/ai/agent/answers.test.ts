@@ -85,6 +85,48 @@ test('enough, how long it lasts, and once told as every month are claims too', (
     ['Without pay the bank lasts about 1 month and 3 days.', { told: 'How long the bank lasts without pay: about 1 month and 3 days.' }],
   ] as [string, object][]) assert.deepEqual(bad(say, more), [], say);
 });
+/** A sum the model asked a tool for, in its own words. */
+function summed(say: string, l: World, sum: string, value: number, working: string) {
+  const talk = newTalk();
+  const drawn = { as: 'sum', of: { period: 'this_month' }, sum, title: 'Left', value, working, amount: 0, count: 0, ids: [] };
+  const card = { id: 'c1', is: 'look', look: { as: 'sum', sum, title: 'Left' }, drawn } as never;
+  const text = `₹${value}: Left. ${working}.`;
+  const ran = [{ call: { id: 'c1', name: 'work_out' as const, args: { what: 'sum', sum } }, made: { text, card }, said: { id: 'c1', text } }];
+  return check({ say, show: [] }, { proof: evidence({ l, now: SAMPLE_NOW, talk, ran, given: new Set() }), known: numbersOf([text]), sources: [], names: newNames() }).bad;
+}
+test('a sum from a tool proves its arithmetic, and not what he calls it', () => {
+  const senseless = ['9849-8460', 1389, '₹9,849 − ₹8,460'] as const;
+  assert.notDeepEqual(summed('After the card and the ₹299 of regular payments, only ₹1,389 is left.', tight, ...senseless), []);
+  assert.notDeepEqual(summed('You are ₹1,389 short.', tight, ...senseless), []);
+  assert.notDeepEqual(summed('₹1,389 is free.', tight, ...senseless), []);
+  assert.deepEqual(summed('After the SBI Card bill ₹26,410 is left in the bank.', sample, '32730-6320', 26_410, '₹32,730 − ₹6,320'), []);
+  assert.deepEqual(summed('You are ₹3,220 short for the bill.', tight, '6320-3100', 3220, '₹6,320 − ₹3,100'), []);
+  assert.notDeepEqual(summed('₹26,410 is free to save.', sample, '32730-6320', 26_410, '₹32,730 − ₹6,320'), []);
+});
+test('a figure keeps to what it is for', () => {
+  for (const say of [
+    'You have ₹13,250 free in the bank.',
+    'तुमच्याकडे आत्ता ₹13,250 मोकळे आहेत.',
+    'In a usual month your bills and spending take about ₹7,998.',
+    'दर महिन्याला ₹13,731 extra वाचवू शकता, एकदा सगळं दिल्यावर बँकेत उरलेलं आहे.',
+    'At your current pace of ₹6,630 a month you get there in time.',
+    'Put ₹6,630 a month into the emergency fund.',
+    'The emergency fund of about ₹21,602 comes first.',
+    'You are ₹830 short this month.',
+    'Your card bill is only ₹320.',
+    'Goa trip ke liye ₹22,500 aur chahiye.',
+  ]) assert.notDeepEqual(bad(say), [], say);
+  for (const say of [
+    'You can still spend ₹4,190 across all your budgets this month.',
+    'In a usual month your regular payments take ₹7,998.',
+    'The Goa trip needs ₹6,630 a month to be ready in time.',
+    'You are ₹13,250 short of the Goa trip target.',
+    'If you pay only the minimum, about ₹250 extra interest comes each month.',
+    'Goa trip साठी ₹22,500 हवे आहेत आणि ₹9,250 आधीच साठवले आहेत.',
+    'Card ke bill ke liye ₹320 alag rakh lijiye, 5 January tak minimum due ke liye.',
+    'Swiggy took ₹1,831 in 6 orders, up from last month.',
+  ]) assert.deepEqual(bad(say), [], say);
+});
 test('how long the bank lasts is worked out here, and never for a bank that is empty or unknown', () => {
   const ctx = (heard: string, l: World = sample) => ({ id: 'c1', l, now: SAMPLE_NOW, lang: 'en-IN', heard, earlier: '', talk: newTalk(), signal: new AbortController().signal, known: new Set(), given: new Set() }) as never;
   // (32,730 − 8,460 − 299) ÷ 21,602 is 1.109 months.

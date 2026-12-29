@@ -68,7 +68,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   if (judged && proof) {
     for (const x of judged.bad) if (!wrong.includes(x.said.text)) bad.push(x.why);
-    const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${heard} ${before}`, (x) => judge(x, proof, all).facts)].filter((x) => x !== undefined);
+    const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${proof.before ?? ''} ${heard} ${before}`, (x) => judge(x, proof, all).facts)].filter((x) => x !== undefined);
     bad.push(...more);
   }
   const off = paidOn?.size ? daysSaid(all).filter((d) => !paidOn.has(d)) : [];
