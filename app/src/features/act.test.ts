@@ -171,7 +171,7 @@ test('all of it can be said in Hindi and Marathi, with nothing left in English',
     s().setGoal({ target: 3000 });
     look();
   }
-  for (const kind of ['after_plan', 'wish', 'plan_day', 'over', 'risk_hour', 'debit', 'same', 'sweep', 'kept', 'watch', 'groceries', 'reached', 'review', 'plan', 'month', 'budget']) assert.ok(seen.has(kind), `never saw ${kind}`);
+  for (const kind of ['after_plan', 'wish', 'plan_day', 'over', 'risk_hour', 'debit', 'same', 'sweep', 'kept', 'watch', 'reached', 'review', 'plan', 'month', 'budget']) assert.ok(seen.has(kind), `never saw ${kind}`);
 });
 
 test('undo takes out only what it did, and leaves what came after', () => {

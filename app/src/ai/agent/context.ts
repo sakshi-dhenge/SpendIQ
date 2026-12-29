@@ -102,7 +102,8 @@ export type ToolCtx = {
   given: ReadonlySet<number>;
   /** Their own UPI ID, when they gave one. */
   upi?: string;
-  clip?: { uri: string; levels: readonly number[] };
+  /** Said aloud, and not typed. */
+  spoken?: boolean;
   /** Changes made in this turn, so the same one isn't made twice. */
   done: Set<string>;
   /** A bill that is on a card already, shared again: what it was for. */

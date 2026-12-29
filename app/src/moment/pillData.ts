@@ -20,19 +20,19 @@ export function pillFor(c: Category, s: BudgetState, today: Today): Pill {
   const spent = `${rupees(paid)} spent`;
   const text = `${spent} ${w.on}`;
   const none = s.limit <= 0;
-  // Money they set aside for today is theirs to enjoy, however the rest of the budget is doing.
-  const detail = today.plan ? t.enjoyPlan : none ? 'No budget set for this' : s.left < 0 ? t.overOf(-s.left, s.limit) : t.leftOf(s.left, s.limit);
+  // Money they set aside for today is already counted, however the rest of the budget is doing.
+  const detail = today.plan ? t.counted : none ? 'No budget set for this' : s.left < 0 ? t.overOf(-s.left, s.limit) : t.leftOf(s.left, s.limit);
   return {
     text,
     label: `${w.name} budget, ${spent}. ${detail}`,
     budget: `${w.name} budget`,
     spent,
     short: shortRupees(paid),
-    title: `${w.name}: ${spent}${planned ? `, ${rupees(planned)} planned` : ' this month'}`,
+    title: planned ? `${text}, ${rupees(planned)} planned` : `${text} this month`,
     detail,
-    paying: `${text}, ${s.left < 0 ? `${rupees(-s.left)} over` : `${rupees(s.left)} left`}`,
     action: t.buying,
     fraction: none ? 0 : Math.max(0, Math.min(1, s.spent / s.limit)),
+    over: none || s.left >= 0 ? 0 : -s.left / s.spent,
     tone: today.plan || none ? 'ok' : s.tone,
     icon: c.icon,
   };

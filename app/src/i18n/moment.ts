@@ -44,7 +44,7 @@ type Copy = {
   stays: (left: number, w: CategoryWords) => string;
   /** On a day with money set aside for something. */
   setAside: string;
-  enjoyPlan: string;
+  counted: string;
   itsPlanned: (n: number) => string;
   overPlan: (n: number) => string;
   goesBack: (n: number, w: CategoryWords) => string;
@@ -66,11 +66,9 @@ type Copy = {
   undo: string;
   stay: string;
   leaveApp: string;
-  enjoy: string;
+  added: string;
   askAt: (time: string) => string;
   onList: string;
-  /** The learned habit, said when it matters: as they are about to order. */
-  lateHabit: string;
   nowOver: (n: number, w: CategoryWords) => string;
   coverFrom: (n: number, cat: string) => string;
   /** What the budget would have once this is bought. In a title, an amount never wraps away from its word. */
@@ -118,13 +116,13 @@ export const momentCopy: Record<Lang, Copy> = {
     planned: 'Planned',
     felt: 'Just felt like it',
     yourCall: 'You planned this one, so it’s your call.',
-    worthIt: 'You usually find this worth it, so it’s your call.',
+    worthIt: 'You’ve said this is worth it, so it’s your call.',
     closer: (g, { days, done, amount }) => done ? [`Skip it, and ${g} can be `, 'fully saved', '.'] : days ? [`Skip it, and ${g} can come `, `${days} ${days === 1 ? 'day' : 'days'} closer`, '.'] : [`Skip it, and ${g} can be `, `${rupees(amount)} closer`, '.'],
     where: 'Where should it go?',
     sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
     stays: (n, w) => `${rupees(n)} stays ${w.for}.`,
     setAside: 'set aside for today',
-    enjoyPlan: 'You planned this, so enjoy it.',
+    counted: 'You planned this, and it’s already counted.',
     itsPlanned: (n) => `It’s planned. ${rupees(n)} is set aside.`,
     overPlan: (n) => `${rupees(n)} more than you set aside.`,
     goesBack: (n, w) => `${rupees(n)} goes back to ${w.inline}.`,
@@ -143,10 +141,9 @@ export const momentCopy: Record<Lang, Copy> = {
     undo: 'Undo',
     stay: 'Stay here',
     leaveApp: 'Leave the app',
-    enjoy: 'Enjoy it.',
+    added: 'Added to your month.',
     askAt: (x) => `I’ll ask you tomorrow at ${x.replace(' ', '\u00a0')}.`,
     onList: 'It’s on your list till then.',
-    lateHabit: 'Most of your food money goes after 8 pm.',
     nowOver: (n, w) => `${w.name} is ${rupees(n)} over now.`,
     coverFrom: (n, x) => `Move ${rupees(n)} from ${x}`,
     leaves: (n, w) => (n > 0 ? `This leaves ${rupees(n)} ${w.for}.` : `This uses up your ${w.budgetOf}.`),
@@ -187,13 +184,13 @@ export const momentCopy: Record<Lang, Copy> = {
     planned: 'पहले से सोचा था',
     felt: 'अभी मन हुआ',
     yourCall: 'यह पहले से तय था, तो जैसा आप चाहें।',
-    worthIt: 'यह आपको अक्सर पैसा वसूल लगता है, तो जैसा आप चाहें।',
+    worthIt: 'आपने इसे पैसा वसूल बताया है, तो जैसा आप चाहें।',
     closer: (g, { days, done, amount }) => done ? [`छोड़ दें तो ${g} के `, 'पूरे पैसे जुड़ जाएँगे', '।'] : [`छोड़ दें तो ${g} `, days ? `${days} दिन और पास` : `${rupees(amount)} और पास`, '।'],
     where: 'इसे कहाँ रखें?',
     sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
     stays: (n, w) => `${w.for} ${rupees(n)} रहेंगे।`,
     setAside: 'आज के लिए अलग रखे हैं',
-    enjoyPlan: 'यह पहले से तय था, तो मज़ा लीजिए।',
+    counted: 'यह पहले से तय था, और बजट में गिना जा चुका है।',
     itsPlanned: (n) => `यह पहले से तय है। ${rupees(n)} अलग रखे हैं।`,
     overPlan: (n) => `जितना अलग रखा था, उससे ${rupees(n)} ज़्यादा।`,
     goesBack: (n, w) => `${rupees(n)} ${w.budgetOf} में लौट जाएँगे।`,
@@ -212,10 +209,9 @@ export const momentCopy: Record<Lang, Copy> = {
     undo: 'वापस लें',
     stay: 'यहीं रहें',
     leaveApp: 'ऐप से बाहर जाएँ',
-    enjoy: 'मज़े लीजिए।',
+    added: 'इस महीने में जोड़ दिया।',
     askAt: (x) => `कल ${x} बजे फिर पूछूँगी।`,
     onList: 'तब तक यह आपकी लिस्ट में है।',
-    lateHabit: 'खाने का ज़्यादातर खर्च रात 8 के बाद होता है।',
     nowOver: (n, w) => `${w.budget} ${rupees(n)} ज़्यादा हो गया।`,
     coverFrom: (n, x) => `${x} के बजट से ${rupees(n)} लें`,
     leaves: (n, w) => (n > 0 ? `इसके बाद ${w.for} ${rupees(n)}\u00a0बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`),
@@ -256,13 +252,13 @@ export const momentCopy: Record<Lang, Copy> = {
     planned: 'आधीच ठरवलं होतं',
     felt: 'आत्ता मन झालं',
     yourCall: 'हे आधीच ठरलं होतं, त्यामुळे तुमची इच्छा.',
-    worthIt: 'हे तुम्हाला सहसा पैसा वसूल वाटतं, त्यामुळे तुमची इच्छा.',
+    worthIt: 'तुम्ही याला पैसा वसूल म्हटलं आहे, त्यामुळे तुमची इच्छा.',
     closer: (g, { days, done, amount }) => done ? [`सोडून दिलं तर ${mr(g, 'साठी')} `, 'पूर्ण रक्कम जमा होईल', '.'] : [`सोडून दिलं तर ${g} `, days ? `${days} दिवस जवळ` : `${rupees(amount)} जवळ`, '.'],
     where: 'हे कुठे ठेवायचे?',
     sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
     stays: (n, w) => `${w.for} ${rupees(n)} राहतील.`,
     setAside: 'आजसाठी वेगळे ठेवले आहेत',
-    enjoyPlan: 'हे आधीच ठरलं होतं, तेव्हा मजा करा.',
+    counted: 'हे आधीच ठरलं होतं, आणि बजेटमध्ये धरलं आहे.',
     itsPlanned: (n) => `हे आधीच ठरलं आहे. ${rupees(n)} वेगळे ठेवले आहेत.`,
     overPlan: (n) => `वेगळे ठेवले त्यापेक्षा ${rupees(n)} जास्त.`,
     goesBack: (n, w) => `${rupees(n)} ${w.budgetOf}मध्ये परत जातील.`,
@@ -281,10 +277,9 @@ export const momentCopy: Record<Lang, Copy> = {
     undo: 'मागे घ्या',
     stay: 'इथेच राहा',
     leaveApp: 'ॲपमधून बाहेर पडा',
-    enjoy: 'मजा करा.',
+    added: 'या महिन्यात जोडलं.',
     askAt: (x) => `उद्या ${x} वाजता पुन्हा विचारेन.`,
     onList: 'तोपर्यंत हे तुमच्या यादीत आहे.',
-    lateHabit: 'खाण्याचा बराचसा खर्च रात्री 8 नंतर होतो.',
     nowOver: (n, w) => `${w.budget} ${rupees(n)} जास्त झालं.`,
     coverFrom: (n, x) => `${x} बजेटमधून ${rupees(n)} घ्या`,
     leaves: (n, w) => (n > 0 ? `यानंतर ${w.for} ${rupees(n)}\u00a0उरतील.` : `यात ${w.budget} संपेल.`),

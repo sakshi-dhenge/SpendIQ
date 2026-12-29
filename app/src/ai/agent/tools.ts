@@ -155,7 +155,7 @@ export function argsProblem(name: string, args: unknown): string | undefined {
     if (['log', 'plan', 'move', 'limit', 'tell_me'].includes(String(a.what)) && !a.amount) return 'Supply the amount';
     if ((a.what === 'tell_me' || a.what === 'limit') && !a.budget) return 'Supply the budget id';
     if (a.what === 'move' && (!a.budget || !a.to_budget || a.budget === a.to_budget)) return 'Supply different budget and to_budget ids';
-    if (a.what === 'remember' && !a.fact && !a.text) return 'Supply a fact or text';
+    if (a.what === 'remember' && !a.fact) return 'Supply a fact';
     if (a.time && (a.what !== 'remind' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(a.time)))) return 'Give time only for remind, like 18:00';
     if (a.what === 'open' && !a.url) return 'Supply a page URL';
     if (a.url && !/^https:\/\/[^/\s]+/i.test(a.url as string)) return 'Use an HTTPS page';

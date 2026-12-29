@@ -112,7 +112,7 @@ export default function Shop() {
           <View style={{ position: 'absolute', right: -34, top: -2 }}><Plate m={MENU[0]} size={200} /></View>
           <View style={{ width: '58%', gap: 4 }}>
             <View style={{ alignSelf: 'flex-start', borderRadius: 8, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 3, marginBottom: 4 }}><T w="s" color={khaana.green} style={{ fontSize: 12 }}>{p.offer}</T></View>
-            <T w="s" size="h1" color={khaana.ink}>{say.hungry(MENU[0].mins)}</T>
+            <T w="s" size="h1" color={khaana.ink}>{say.arrives(MENU[0].mins)}</T>
             <T size="small" color={khaana.sub}>{`${say.menu[MENU[0].id]}, ${rupees(MENU[0].price)}`}</T>
           </View>
           <View style={[red, { alignSelf: 'flex-start', marginTop: 10 }]}><T w="s" color="#fff" style={{ fontSize: 14 }}>{say.order}</T></View>

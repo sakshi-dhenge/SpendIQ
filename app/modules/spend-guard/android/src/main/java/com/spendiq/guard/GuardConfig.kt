@@ -30,21 +30,20 @@ internal fun Context.readConfig() = try {
   null
 }
 
-internal data class WidgetState(val day: JSONObject?, val notes: List<JSONObject>)
-
 internal data class Pill(
   val text: String,
   val label: String,
   val short: String,
   val title: String,
   val detail: String,
-  val paying: String,
   val action: String,
   val notNow: String,
   val fraction: Float,
+  /** How much of what is spent lies past the budget, 0 to 1. */
+  val over: Float,
   val icon: String,
   val tone: String,
-  /** A line of its own once opened: their own words from earlier, or what this app took of the month. */
+  /** A line of its own once opened: what this app took of the month. */
   val aside: String? = null
 )
 
@@ -80,28 +79,17 @@ internal class GuardConfig(json: String) {
 
   val pills: Map<String, Pill> get() = days.getOrNull(index(Calendar.getInstance())).orEmpty()
 
-  fun widget(now: Calendar = Calendar.getInstance()): WidgetState {
-    val minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-    val day = config.optJSONArray("widget")?.optJSONObject(index(now))
-    val notes = day?.optJSONArray("notes")?.let { list ->
-      (0 until list.length()).map { list.getJSONObject(it) }.filter {
-        minute in it.getInt("from") until it.getInt("until")
-      }
-    }.orEmpty()
-    return WidgetState(day, notes)
-  }
+  fun widget(now: Calendar = Calendar.getInstance()): JSONObject? = config.optJSONArray("widget")?.optJSONObject(index(now))
 
-  /** The amounts always stay. */
-  fun livePill(category: String, pkg: String? = null): Pill? {
-    val note = widget().notes.firstOrNull { it.getString("categoryId") == category }?.getString("quote")
-    return pills[category]?.copy(aside = note ?: here[pkg].takeIf { System.currentTimeMillis() < hereTill })
-  }
+  fun livePill(category: String, pkg: String? = null): Pill? =
+    pills[category]?.copy(aside = here[pkg].takeIf { System.currentTimeMillis() < hereTill })
 
   private fun pillsOf(budgets: JSONObject) = budgets.keys().asSequence().associateWith { id ->
     val p = budgets.getJSONObject(id)
     Pill(
-      p.getString("text"), p.getString("label"), p.getString("short"), p.getString("title"), p.getString("detail"), p.optString("paying"), p.getString("action"), config.optString("notNow", "Not now"),
+      p.getString("text"), p.getString("label"), p.getString("short"), p.getString("title"), p.getString("detail"), p.getString("action"), config.optString("notNow", "Not now"),
       p.getDouble("fraction").coerceIn(0.0, 1.0).toFloat(),
+      p.optDouble("over", 0.0).coerceIn(0.0, 1.0).toFloat(),
       p.getString("icon"), p.getString("tone")
     )
   }

@@ -48,7 +48,7 @@ const en = {
   undone: 'Everything is back as it was.',
   undo: 'Undo',
   /** On the day, and the morning after. */
-  day: { why: 'You planned this', title: (n: number, what: string) => `${rupees(n)} is ready ${what} today.`, body: 'It’s already counted, so enjoy it.', off: 'It’s off' },
+  day: { why: 'You planned this', title: (n: number, what: string) => `${rupees(n)} is ready ${what} today.`, body: 'It’s already counted in your budget.', off: 'It’s off' },
   after: { why: 'You planned this', title: (item?: string) => `What did ${item ? low(item) : 'it'} come to?`, body: (n: number) => `I had set aside ${rupees(n)}.`, same: (n: number) => rupees(n), less: 'Something else', no: 'Didn’t happen', save: 'That’s it', back: 'Back' },
   /** After a skip, that evening and the next morning: where the money is now. It asks for nothing. */
   kept: {
@@ -74,7 +74,7 @@ const en = {
   },
   /** They named a payment that we haven't seen repeat, so this lists the ones we have. */
   noRepeat: { title: (name: string) => `I don’t see ${name} repeating. These do:`, line: (merchant: string, n: number, when: string) => `${merchant}, ${rupees(n)}, ${when}` },
-  /** On the page about them: what they asked us to say later, and what they asked us to stop saying. */
+  /** On the page about them: what they asked us to stop saying. */
   asked: { title: 'You asked me', quiet: (w: string) => `${w}: not bringing it up`, again: 'Bring it up', back: (w: string) => `Okay, ${low(w)} can come up again.` },
   /** Said about a payment that no budget covers. */
   loose: 'It’s counted as spent but in no budget, so what’s left this month stays the same.',
@@ -132,7 +132,7 @@ const hi: PlanCopy = {
   done: 'हो गया। यह रकम अलग रखी है।',
   undone: 'सब पहले जैसा कर दिया।',
   undo: 'वापस लें',
-  day: { why: 'यह पहले से तय था', title: (n, what) => `आज ${what} ${rupees(n)} तैयार हैं।`, body: 'यह पहले ही गिन लिया है, तो आराम से मज़ा लीजिए।', off: 'अब नहीं हो रहा' },
+  day: { why: 'यह पहले से तय था', title: (n, what) => `आज ${what} ${rupees(n)} तैयार हैं।`, body: 'यह बजट में पहले ही गिन लिया है।', off: 'अब नहीं हो रहा' },
   after: { why: 'यह पहले से तय था', title: (item) => `${item ? `${item} में` : 'इसमें'} कितना लगा?`, body: (n) => `${rupees(n)} अलग रखे थे।`, same: (n) => rupees(n), less: 'कुछ और', no: 'नहीं हुआ', save: 'इतना ही', back: 'वापस' },
   kept: {
     today: 'आज', lastNight: 'कल रात', yesterday: 'कल', title: (n) => `${rupees(n)} बच गए।`,
@@ -207,7 +207,7 @@ const mrCopy: PlanCopy = {
   done: 'झालं. ही रक्कम वेगळी ठेवली आहे.',
   undone: 'सगळं आधीसारखं केलं.',
   undo: 'मागे घ्या',
-  day: { why: 'हे आधीच ठरलं होतं', title: (n, what) => `आज ${what} ${rupees(n)} तयार आहेत.`, body: 'हे आधीच मोजलं आहे, तेव्हा मजा करा.', off: 'आता होणार नाही' },
+  day: { why: 'हे आधीच ठरलं होतं', title: (n, what) => `आज ${what} ${rupees(n)} तयार आहेत.`, body: 'हे बजेटमध्ये आधीच धरलं आहे.', off: 'आता होणार नाही' },
   after: { why: 'हे आधीच ठरलं होतं', title: (item) => `${item ? mr(item, 'ला') : 'याला'} किती लागले?`, body: (n) => `${rupees(n)} वेगळे ठेवले होते.`, same: (n) => rupees(n), less: 'वेगळी रक्कम', no: 'झालं नाही', save: 'एवढेच', back: 'मागे' },
   kept: {
     today: 'आज', lastNight: 'काल रात्री', yesterday: 'काल', title: (n) => `${rupees(n)} वाचले.`,

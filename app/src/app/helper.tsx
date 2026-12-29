@@ -1,19 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { basketQuestion, budgetFor, jobCards, pricesOf, regulars, spareFor, waitingFor, type Watch } from '../core/jobs.ts';
-import { clock, dueDay, rupees } from '../core/format.ts';
+import { budgetFor, pricesOf, spareFor, waitingFor, type Watch } from '../core/jobs.ts';
+import { clock, rupees } from '../core/format.ts';
 import { comesFirst } from '../core/moneyNow.ts';
 import type { Wish } from '../core/types.ts';
 import { decideWish } from '../features/act.ts';
-import { goToShop, JobLead } from '../features/JobLead.tsx';
+import { goToShop } from '../features/JobLead.tsx';
 import { ChoicePair } from '../features/Renewal.tsx';
 import { firstWords } from '../i18n/accounts.ts';
 import { didCopy } from '../i18n/did.ts';
 import { itemWords } from '../i18n/items.ts';
 import { jobsCopy } from '../i18n/jobs.ts';
 import { placesCopy } from '../i18n/places.ts';
-import { itemText, productName } from '../i18n/shopping.ts';
+import { itemText, shoppingCopy } from '../i18n/shopping.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useJobs } from '../state/jobs.ts';
@@ -40,15 +40,13 @@ export default function Helper() {
 
   const wishes = [...s.wishes].sort((a, b) => a.readyAt.localeCompare(b.readyAt));
   const watches = [...jobs.watches].sort((a, b) => a.addedAt.localeCompare(b.addedAt));
-  const often = regulars(jobs.bought, now);
-  // What is running out comes first, with its bill already worked out, in the words Home uses.
-  const basket = jobCards(jobs, s, now).find((k) => k.job.kind === 'basket');
   const fitting = (w: Watch) => {
     const price = pricesOf(w, now, s.demo).at(-1);
     return !!price && !waitingFor(w, price.price, spareFor(w.item, price.price, s, now), now);
   };
-  // With no basket to decide, the first watch that is ready carries the page's one button.
-  const main = basket ? undefined : watches.find(fitting)?.id;
+  // The first watch that is ready carries the page's one button.
+  const main = watches.find(fitting)?.id;
+  const idea = shoppingCopy[lang].idea;
   const ask = (q: string) => () => router.push({ pathname: '/ask', params: { q } });
 
   const settle = (w: Wish, how: 'skip' | 'buy') => {
@@ -119,37 +117,12 @@ export default function Helper() {
   const listed = [...wishes.map((w, i) => ({ key: w.id, node: wishRow(w, i) })), ...watches.map((w, i) => ({ key: w.id, node: watchRow(w, i + wishes.length) }))];
   return (
     <Screen title={t.page.title} back>
-      {basket ? <JobLead card={basket} /> : null}
-      {listed.length ? (
-        <Section><Listed items={listed} /></Section>
-      ) : (
-        <Section>
-          <View style={{ paddingVertical: 12 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>
-          {often.length ? null : <Row title={basketQuestion(jobs, lang, now)} note={t.page.start.basket} onPress={ask(basketQuestion(jobs, lang, now))} />}
-          <Row title={t.page.start.watch} note={t.page.start.watchNote} onPress={ask(t.page.start.watch)} />
-        </Section>
-      )}
-
-      {/* What they buy again and again is one basket, so it is one list with one thing to do. */}
-      {often.length ? (
-        <Section label={t.page.often}>
-          {often.map((r, i) => {
-            const title = first(productName(r.item.query, lang));
-            const off = jobs.stopped.includes(r.key);
-            const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + r.inDays);
-            const due = r.inDays <= 0;
-            return (
-              <Row
-                key={r.key} first={!i} title={title} note={off ? t.page.paused : t.page.every(r.everyDays)} open={open === r.key} onPress={toggle(r.key)}
-                // The card above already says these are due.
-                right={off || (due && basket) ? undefined : <T size="small" w={due ? 'm' : 'r'} color={due ? c.ink : c.sub}>{first(due ? t.page.now : t.page.next(dueDay(r.inDays, next, lang)))}</T>}>
-                <View style={{ flexDirection: 'row' }}><Chip label={off ? t.page.again : t.page.stopLabel(title)} onPress={() => { jobs.follow(r.key, off); setOpen(undefined); }} /></View>
-              </Row>
-            );
-          })}
-          {basket ? null : <Row title={t.cards.compare} onPress={ask(basketQuestion(jobs, lang, now))} />}
-        </Section>
-      ) : null}
+      {listed.length ? <Section><Listed items={listed} /></Section> : null}
+      <Section>
+        {listed.length ? null : <View style={{ paddingVertical: 12 }}><T w="s" size="big" accessibilityRole="header">{t.page.none}</T><Note>{t.page.does}</Note></View>}
+        <Row first={!!listed.length} title={idea} note={t.page.start.basket} onPress={ask(idea)} />
+        {listed.length ? null : <Row title={t.page.start.watch} note={t.page.start.watchNote} onPress={ask(t.page.start.watch)} />}
+      </Section>
 
       <Section>
         <Row first title={t.page.alone} note={h.promise} open={open === 'alone'} onPress={toggle('alone')}>

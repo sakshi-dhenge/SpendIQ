@@ -23,10 +23,10 @@ import { INSIGHT_ICON } from './insightIcon.ts';
 import { useJobChoices } from './JobLead.tsx';
 import { ChoicePair, useRenewal, type Choice } from './Renewal.tsx';
 
-const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', costs: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', groceries: 'groceries', debit: 'repeat', same: 'search', sweep: 'check', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
+const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', costs: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', debit: 'repeat', same: 'search', sweep: 'check', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
 /** Two answers that weigh the same, or one that is not the likely one: these are read before anything is tapped. */
 const READ_FIRST: NowCard['kind'][] = ['same', 'plan_day'];
-const ABOUT_ONE: NowCard['kind'][] = ['over', 'risk_hour', 'watch'];
+const ABOUT_ONE: NowCard['kind'][] = ['over', 'watch'];
 /** A longer label waits until the row is opened. */
 const SHORT = 13;
 /** The last two words stay together, so that none is left alone on a line. */
@@ -62,15 +62,14 @@ export function NowMatter(p: Shown) {
 
 const bare = (title: string) => title.replace(/[.।]$/, '');
 /** One sentence fits beside a button, and the others wait for a tap. */
-const cut = (body: string, last?: boolean) => {
-  const all = body.split(/(?<=[.।]) /);
-  const [note] = all.splice(last ? -1 : 0, 1);
-  return { note, more: all.join(' ') };
+const cut = (body: string) => {
+  const [note, ...more] = body.split(/(?<=[.।]) /);
+  return { note, more: more.join(' ') };
 };
 const short = (label: string) => label.length <= SHORT;
 
 function Plain({ card: k, first, main, open, toggle, onDone }: Shown) {
-  const { profile: { lang }, categories, spends } = useStore();
+  const { profile: { lang }, categories } = useStore();
   const say = homeCopy[lang];
   const likely = k.choices?.at(-1) ?? k.action;
   const run = (a: Answer) => {
@@ -80,21 +79,17 @@ function Plain({ card: k, first, main, open, toggle, onDone }: Shown) {
     if (undo) justDid(a.do.kind === 'do' ? a.do.steps.map((x) => stepLine(x, categories, lang, true).title).join(', ') : didCopy[lang].done, undo);
   };
   const step = likely?.do.kind === 'do' ? likely.do.steps[0] : undefined;
-  const label = k.kind === 'risk_hour' || k.kind === 'learn' || k.kind === 'reached' ? say.pill[k.kind]
+  const label = k.kind === 'learn' || k.kind === 'reached' ? say.pill[k.kind]
     : step?.do === 'move' ? say.pill.move(step.amount) : step?.do === 'sweep' ? say.pill.put(step.amount) : likely?.label;
   const others = main ? (k.choices ?? []).filter((x) => x !== likely && x.do.kind !== 'how_much' && short(x.label)).map((x) => ({ label: x.label, onPress: () => run(x) })) : [];
   const pills = likely && label && short(label) && !READ_FIRST.includes(k.kind) ? [{ label, onPress: () => run(likely) }, ...others] : [];
   // With one way on and nothing more to read, the row itself is that way.
   const leads = !k.choices && k.action && k.action.do.kind !== 'do';
-  // At the hour they usually order, what is left in that budget is the whole message.
-  const budget = k.kind === 'risk_hour' ? categories.find((x) => x.id === k.about) : undefined;
-  const left = budget ? categoryState(budget, spends, now()).left : 0;
   // A card about one budget wears that budget's picture.
   const picture = (ABOUT_ONE.includes(k.kind) && categories.find((x) => x.id === k.about)?.icon) || (k.insight && INSIGHT_ICON[k.insight]) || ICON[k.kind];
   const said = cut(k.body);
-  const note = budget && left > 0 ? `${rupees(left)} ${say.leftFor(categoryWords(lang, budget).for)}` : said.note;
   return (
-    <Matter icon={picture} saved={k.tone === 'saved'} first={first} title={budget?.id === 'food' && left > 0 ? say.ordering : bare(k.title)} note={note} pills={pills} main={main} open={open} onPress={leads ? () => run(k.action!) : likely ? toggle : undefined}>
+    <Matter icon={picture} saved={k.tone === 'saved'} first={first} title={bare(k.title)} note={said.note} pills={pills} main={main} open={open} onPress={leads ? () => run(k.action!) : likely ? toggle : undefined}>
       {leads || !likely ? undefined : (
         <>
           {said.more ? <T color={c.sub}>{said.more}</T> : null}
@@ -123,11 +118,11 @@ function Job({ card: k, first, main, open, toggle }: Shown & { card: JobCard & N
   const likely = choices[1];
   const { job } = k;
   // The price is the news. The rest is for whoever opens the row.
-  const { note, more } = job.brief ? { note: open ? undefined : job.brief, more: k.body } : cut(k.body, job.kind === 'basket');
-  const id = job.kind === 'watch' && !job.asking ? job.id : undefined;
+  const { note, more } = job.brief ? { note: open ? undefined : job.brief, more: k.body } : cut(k.body);
+  const id = job.asking ? undefined : job.id;
   useEffect(() => { if (id) useJobs.getState().told(id); }, [id]);
   return (
-    <Matter icon={k.kind === 'watch' && k.about && k.about in categoryColour ? k.about as SolidName : ICON[k.kind]} first={first} title={bare((!open && job.kind === 'basket' && job.name) || k.title)} note={note} pills={main ? [likely, choices[0]] : [likely]} main={main} open={open} onPress={toggle}>
+    <Matter icon={k.kind === 'watch' && k.about && k.about in categoryColour ? k.about as SolidName : ICON[k.kind]} first={first} title={bare(k.title)} note={note} pills={main ? [likely, choices[0]] : [likely]} main={main} open={open} onPress={toggle}>
       {more ? <T color={c.sub}>{more}</T> : null}
       <ChoicePair lead choices={choices} />
     </Matter>

@@ -12,7 +12,7 @@ const calm = { share: 140, spent: 0, left: 140 };
 
 test('the alert says what is spent, in short and in full, and under it what is left of how much', () => {
   const p = pillFor(food, budgetState(5000, 4160, on26th), calm);
-  assert.deepEqual([p.short, p.text, p.title, p.detail, p.action], ['₹4,160', '₹4,160 spent on food', 'Food: ₹4,160 spent this month', '₹840 left of your ₹5,000 budget', 'I’m buying']);
+  assert.deepEqual([p.short, p.text, p.title, p.detail, p.action], ['₹4,160', '₹4,160 spent on food', '₹4,160 spent on food this month', '₹840 left of your ₹5,000 budget', 'I’m buying']);
   assert.equal(p.label, 'Food budget, ₹4,160 spent. ₹840 left of your ₹5,000 budget');
 });
 
@@ -20,8 +20,8 @@ test('its colour goes from green to amber to red, and once over it names the dif
   const at = (spent: number) => pillFor(food, budgetState(5000, spent, on26th), calm);
   assert.deepEqual([1000, 4160, 5160].map((n) => at(n).tone), ['ok', 'low', 'over']);
   const p = at(5160);
-  assert.deepEqual([p.short, p.title, p.detail, p.fraction], ['₹5,160', 'Food: ₹5,160 spent this month', '₹160 over your ₹5,000 budget', 1]);
-  assert.deepEqual([p.paying, at(4160).paying], ['₹5,160 spent on food, ₹160 over', '₹4,160 spent on food, ₹840 left']);
+  assert.deepEqual([p.short, p.title, p.detail, p.fraction], ['₹5,160', '₹5,160 spent on food this month', '₹160 over your ₹5,000 budget', 1]);
+  assert.deepEqual([at(4160).over, Math.round(p.over * 1000)], [0, 31]);
   const none = pillFor(food, budgetState(0, 300, on26th), calm);
   assert.deepEqual([none.short, none.detail, none.tone], ['₹300', 'No budget set for this', 'ok']);
 });
@@ -40,7 +40,7 @@ test('money set aside for a plan is never called spent', () => {
     return pillFor(food, month, today);
   };
   const { short, title, detail, tone } = pill('2026-12-31', [...seedSpends, dinner]);
-  assert.deepEqual({ short, title, detail, tone }, { short: '₹5,160', title: 'Food: ₹5,160 spent, ₹1,200 planned', detail: 'You planned this, so enjoy it.', tone: 'ok' });
+  assert.deepEqual({ short, title, detail, tone }, { short: '₹5,160', title: '₹5,160 spent on food, ₹1,200 planned', detail: 'You planned this, and it’s already counted.', tone: 'ok' });
   // The dinner is more than Food has left, so the days before it still say so.
   const before = pill('2026-12-29', [...seedSpends, dinner]);
   assert.deepEqual([before.short, before.detail, before.tone], ['₹5,160', '₹360 over your ₹6,000 budget', 'over']);

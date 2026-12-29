@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
@@ -36,6 +35,7 @@ class BudgetWidget : AppWidgetProvider() {
   companion object {
     private const val WIDE = 240
     private const val SAVED = 0xff0a7548.toInt()
+    private const val INK = 0xff111413.toInt()
 
     internal fun pin(context: Context, mode: String): Boolean {
       if (Build.VERSION.SDK_INT < 26) return false
@@ -55,8 +55,8 @@ class BudgetWidget : AppWidgetProvider() {
       val manager = AppWidgetManager.getInstance(context)
       val ids = manager.getAppWidgetIds(ComponentName(context, BudgetWidget::class.java))
       if (ids.isEmpty()) return
-      val state = config?.widget()
-      fun layout(small: Boolean) = card(context, config, state, small)
+      val day = config?.widget()
+      fun layout(small: Boolean) = card(context, config, day, small)
       if (Build.VERSION.SDK_INT >= 31) {
         manager.updateAppWidget(ids, RemoteViews(mapOf(
           SizeF(110f, 90f) to layout(true), SizeF(WIDE.toFloat(), 90f) to layout(false)
@@ -74,48 +74,36 @@ class BudgetWidget : AppWidgetProvider() {
       return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun card(context: Context, config: GuardConfig?, state: WidgetState?, small: Boolean): RemoteViews {
-      val day = state?.day
-      val note = state?.notes?.firstOrNull()
-      val dark = note != null
-      val kept = !dark && day?.optString("kind") == "kept"
-      val sub = if (dark) 0xffa9b1ae.toInt() else 0xff5b635f.toInt()
+    private fun card(context: Context, config: GuardConfig?, day: JSONObject?, small: Boolean): RemoteViews {
+      val kept = day?.optString("kind") == "kept"
+      val sub = 0xff5b635f.toInt()
       val ink = when {
-        dark -> Color.WHITE
         kept -> SAVED
         day?.optString("kind") == "over" -> 0xff8f4d00.toInt()
-        else -> 0xff111413.toInt()
+        else -> INK
       }
-      val route = if (note == null) "/" else "moment?categoryId=" + Uri.encode(note.getString("categoryId"))
-      val title = note?.getString("quote") ?: day?.getString(if (kept && !small) "headline" else "amount") ?: "SpendIQ"
-      val caption = note?.getString("by") ?: day?.getString("caption") ?: config?.start ?: "Tap to start"
+      val title = day?.getString(if (kept && !small) "headline" else "amount") ?: "SpendIQ"
+      val caption = day?.getString("caption") ?: config?.start ?: "Tap to start"
       return RemoteViews(context.packageName, if (small) R.layout.budget_widget_small else R.layout.budget_widget).apply {
-        setOnClickPendingIntent(R.id.widget_card, open(context, route))
-        setInt(R.id.widget_card, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
+        setOnClickPendingIntent(R.id.widget_card, open(context, "/"))
         setTextViewText(R.id.widget_title, title)
         setTextColor(R.id.widget_title, ink)
         setTextViewText(R.id.widget_caption, caption)
         setTextColor(R.id.widget_caption, if (kept) ink else sub)
-        setViewVisibility(R.id.widget_by, if (dark) View.VISIBLE else View.GONE)
-        setTextViewText(R.id.widget_by, if (small) title else caption)
-        if (small) {
-          setViewVisibility(R.id.widget_title, if (dark) View.GONE else View.VISIBLE)
-        } else {
-          setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, if (dark) 24f else if (kept) 26f else 30f)
-          setViewVisibility(R.id.widget_caption, if (dark || kept || day == null) View.GONE else View.VISIBLE)
-          setTextColor(R.id.widget_by, sub)
-          setTextViewText(R.id.widget_detail, note?.getString("detail") ?: day?.getString("detail") ?: caption)
+        if (!small) {
+          setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, if (kept) 26f else 30f)
+          setViewVisibility(R.id.widget_caption, if (kept || day == null) View.GONE else View.VISIBLE)
+          setTextViewText(R.id.widget_detail, day?.getString("detail") ?: caption)
           setTextColor(R.id.widget_detail, if (kept) ink else sub)
-          setImageViewResource(R.id.widget_ask, if (dark) R.drawable.widget_mic_dark else R.drawable.widget_mic)
           setViewVisibility(R.id.widget_ask, if (day == null) View.GONE else View.VISIBLE)
           setContentDescription(R.id.widget_ask, config?.ask)
           setOnClickPendingIntent(R.id.widget_ask, open(context, "ask"))
         }
-        setImageViewBitmap(R.id.widget_month, day?.let { month(it, small, dark) })
+        setImageViewBitmap(R.id.widget_month, day?.let { month(it, small) })
       }
     }
 
-    private fun month(day: JSONObject, small: Boolean, dark: Boolean): Bitmap {
+    private fun month(day: JSONObject, small: Boolean): Bitmap {
       val bars = day.getJSONArray("bars")
       val dots = day.getJSONArray("kept")
       val today = day.getInt("today")
@@ -134,14 +122,14 @@ class BudgetWidget : AppWidgetProvider() {
         val h = if (future) 4.5f else maxOf(2.4f, (height - 9) * bars.getInt(i) / 100f)
         paint.style = if (future) Paint.Style.STROKE else Paint.Style.FILL
         paint.color = when {
-          future -> if (dark) 0xff6d7572.toInt() else 0xffc3cac7.toInt()
-          i + 1 == today -> if (dark) Color.WHITE else 0xff111413.toInt()
-          else -> if (dark) 0xff5d6562.toInt() else 0xffb9c0bd.toInt()
+          future -> 0xffc3cac7.toInt()
+          i + 1 == today -> INK
+          else -> 0xffb9c0bd.toInt()
         }
         canvas.drawRoundRect(x + inset, height - h + inset, x + step - gap - inset, height - inset, 2.4f, 2.4f, paint)
       }
       paint.style = Paint.Style.FILL
-      paint.color = if (dark) 0xff7fd6a5.toInt() else SAVED
+      paint.color = SAVED
       for (i in 0 until dots.length()) canvas.drawCircle((dots.getInt(i) - 0.5f) * step - gap / 2, 2.4f, 1.9f, paint)
       return bitmap
     }

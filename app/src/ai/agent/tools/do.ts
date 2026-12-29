@@ -4,7 +4,6 @@ import { withLimit } from '../../../core/budgets.ts';
 import { exactly, rupees } from '../../../core/format.ts';
 import { sharesOut } from '../../../core/sum.ts';
 import { categoryState, dayKey, goalName, inMonth } from '../../../core/money.ts';
-import { noteIn, type Heard } from '../../../core/notes.ts';
 import type { Category, Lang } from '../../../core/types.ts';
 import { dayIn, digits } from '../../../core/when.ts';
 import { factLine } from '../../../i18n/about.ts';
@@ -18,7 +17,6 @@ import { refused, settle } from '../../../services/route.ts';
 import { useAbout } from '../../../state/about.ts';
 import { useDid } from '../../../state/did.ts';
 import { andBack } from '../../../state/justDid.ts';
-import { useNotes } from '../../../state/notes.ts';
 import { undoable, useStore } from '../../../state/store.ts';
 import { useTells } from '../../../state/tells.ts';
 import { checkTold } from '../../told.ts';
@@ -61,15 +59,9 @@ export function rememberTold(told: Tell[], ctx: Pick<ToolCtx, 'id' | 'lang'>): M
   const kept = useAbout.getState().book.facts.filter((f) => told.some((t) => t.key === f.key && t.subject === f.subject)).slice(-3).map((f) => factLine(f, ctx.lang, useStore.getState().categories));
   return done(ctx, agentCopy[ctx.lang].done.knows, () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); }, 'remembered', kept.join('. ') || undefined);
 }
-/** Words for their later self, kept as they were said. */
-export function leaveNote(note: Heard, ctx: Pick<ToolCtx, 'id' | 'lang' | 'clip'>): Made {
-  const { id } = useNotes.getState().leave(note, ctx.clip);
-  return done(ctx, agentCopy[ctx.lang].done.note(note.words), () => useNotes.getState().remove(id), 'a note to themselves is kept');
-}
-
 export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: ToolCtx): { made: Made; ids: string[] } {
   const { lang, l, now, id } = ctx;
-  const rows = routes.map((r, i) => paidRow(r, `said-${Date.now().toString(36)}-${id}-${i}`, ctx.clip ? 'voice' : 'manual', l.categories, now, lang));
+  const rows = routes.map((r, i) => paidRow(r, `said-${Date.now().toString(36)}-${id}-${i}`, ctx.spoken ? 'voice' : 'manual', l.categories, now, lang));
   const back = undoable(() => useStore.getState().importSpends(rows));
   // One line for each budget it came out of, two at most.
   const after = { ...l, spends: useStore.getState().spends };
@@ -129,7 +121,7 @@ function log(a: DoArgs, ctx: ToolCtx): Made {
   const yesterday = a.on ? a.on === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)) : saysYesterday(spoken);
   const route = settle({ kind: 'log', amount: a.amount!, ...(a.budget && { categoryId: a.budget }), ...(a.item && { item: a.item }), ...(yesterday && { yesterday: true as const }) }, spoken, undefined, now, l.categories);
   if (route.kind !== 'log') return failed('That is not one payment.');
-  const row = paidRow(route, `said-${Date.now().toString(36)}-${ctx.id}`, ctx.clip ? 'voice' : 'manual', l.categories, now, lang);
+  const row = paidRow(route, `said-${Date.now().toString(36)}-${ctx.id}`, ctx.spoken ? 'voice' : 'manual', l.categories, now, lang);
   const older = a.on && a.on !== today && !yesterday;
   const back = undoable(() => useStore.getState().importSpends([older ? { ...row, at: new Date(`${a.on}T12:00:00`).toISOString() } : row]));
   const after = { ...l, spends: useStore.getState().spends };
@@ -252,7 +244,6 @@ export const doTool: Tool = {
       if (g?.amount && made.card?.is === 'done') made.card.line = agentCopy[lang].done.goal(g.name, g.amount);
       return act(made);
     }
-    const note = noteIn(heard, now, l.categories);
-    return note ? act(leaveNote(note.note, ctx)) : failed('Only a fact about them, or a word for when they open a shopping or food app, can be kept. Say what you can keep.');
+    return failed('Only a fact about them can be kept, in fact. Nothing can be shown at the moment an app opens, except the budget, which already is. A reminder at a time is remind.');
   },
 };

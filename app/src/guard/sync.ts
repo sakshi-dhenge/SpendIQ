@@ -3,7 +3,6 @@ import { WATCHABLE, categoryForApp } from '../core/apps.ts';
 import { guessed } from '../core/budgets.ts';
 import { dayKey, dayTotals } from '../core/money.ts';
 import { partAt, pillFor } from '../moment/pillData.ts';
-import { useNotes } from '../state/notes.ts';
 import { now, useStore } from '../state/store.ts';
 import { guard } from './index';
 import { widgetOn } from './widget.ts';
@@ -19,11 +18,10 @@ function sync(resumed = false) {
   const ledger = useStore.getState();
   const { categories, spends, profile, ready, demo, demoClock, skips, goal } = ledger;
   const android = guard.platform === 'android';
-  const { notes } = useNotes.getState();
   const t = now();
   const phone = new Date();
   const from = new Date(phone.getFullYear(), phone.getMonth(), phone.getDate()).getTime();
-  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal, notes];
+  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal];
   const previous = cached;
   if (previous && inputs.every((v, i) => v === previous.inputs[i])) {
     if (ready && resumed) checkPermissions(previous.write);
@@ -46,7 +44,7 @@ function sync(resumed = false) {
       const { month, today } = dayTotals(k, spends, day);
       return [k.id, pillFor(k, month, today)];
     }))) : [],
-    widget: android && known ? ahead((day) => widgetOn(ledger, notes, day)) : undefined,
+    widget: android && known ? ahead((day) => widgetOn(ledger, day)) : undefined,
     collapseAfter: 4000,
   });
   cached = { inputs, write };
@@ -99,7 +97,6 @@ export function startGuardSync() {
   started = true;
   useStore.persist.onFinishHydration(() => syncSoon());
   syncSoon();
-  if (guard.platform === 'android') useNotes.subscribe((a, b) => { if (a.notes !== b.notes) syncSoon(); });
   useStore.subscribe(() => syncSoon());
   AppState.addEventListener('change', (s) => s === 'active' && syncSoon(true));
 }

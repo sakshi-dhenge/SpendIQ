@@ -4,17 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fade } from '../ui/Fade.tsx';
 import { current, idOf, type Fact, type Key, type Tell } from '../core/about.ts';
 import { FactRow } from '../features/FactRow.tsx';
-import { fromLine, whenLine } from '../i18n/notes.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { TellMe } from '../features/TellMe.tsx';
 import { knowCopy } from '../i18n/know.ts';
-import { isOver } from '../core/notes.ts';
 import { goalName } from '../core/money.ts';
 import { useAbout } from '../state/about.ts';
 import { useDid } from '../state/did.ts';
 import { justDid } from '../state/justDid.ts';
-import { useNotes } from '../state/notes.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Button, Chip, OnPage, Section, T, useReducedMotion, Whisper } from '../ui/kit.tsx';
@@ -50,24 +47,14 @@ export default function About() {
   };
   const save = (x: Tell) => { tell([x], 'chose'); setOpen(undefined); };
 
-  // What they asked for by voice: words to hear later, and subjects to leave alone.
+  // The subjects they asked us to leave alone.
   const say = planCopy[lang].asked;
-  const notes = useNotes((s) => s.notes).filter((n) => !isOver(n, now));
   const hushed = useDid((s) => s.quiet).flatMap((about) => {
     const budget = categories.find((x) => x.id === about);
     const name = budget ? categoryWords(lang, budget).name : about === 'goal' ? goalName(goal) : undefined;
     return name ? [{ about, name }] : [];
   });
-  const asked = [
-    ...notes.map((n) => ({
-      id: n.id, title: `“${n.words}”`, note: `${whenLine(n, categories.find((x) => x.id === n.categoryId) ?? categories[0], lang, now)}\n${fromLine(new Date(n.at), lang, now)}`, label: t.remove,
-      press: () => { useNotes.getState().remove(n.id); justDid(t.removed, () => useNotes.getState().restore(n)); },
-    })),
-    ...hushed.map(({ about, name }) => ({
-      id: about, title: say.quiet(name), note: '', label: say.again,
-      press: () => { const { hush } = useDid.getState(); hush(about, false); justDid(say.back(name), () => hush(about)); },
-    })),
-  ];
+  const bringBack = (about: string, name: string) => { const { hush } = useDid.getState(); hush(about, false); justDid(say.back(name), () => hush(about)); };
 
   const group = (title: string, list: Fact[], empty?: string) =>
     list.length || empty ? (
@@ -91,11 +78,11 @@ export default function About() {
     <Screen title={t.title} back pinned={pinned} scroll={scroll}>
       <OnPage><T size="small" color={c.onSky}>{t.sub}</T></OnPage>
       {telling ? <View><TellMe onNoted={setFresh} onClose={() => setTelling(false)} /></View> : null}
-      {asked.length && !telling ? (
+      {hushed.length && !telling ? (
         <Section label={say.title}>
-          <Listed items={asked.map((x, i) => ({
-            key: x.id,
-            node: <Row first={!i} title={x.title} note={x.note || undefined} right={<Chip label={x.label} said={`${x.label}, ${x.title}`} onPress={x.press} />} />,
+          <Listed items={hushed.map(({ about, name }, i) => ({
+            key: about,
+            node: <Row first={!i} title={say.quiet(name)} right={<Chip label={say.again} said={`${say.again}, ${say.quiet(name)}`} onPress={() => bringBack(about, name)} />} />,
           }))} />
         </Section>
       ) : null}

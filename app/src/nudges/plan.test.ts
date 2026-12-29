@@ -15,7 +15,7 @@ const dinner = (at = '2026-12-31T18:00') => spend(at, 1200, { id: 'dinner', sour
 const log = (n: Nudge): NudgeLog => ({ id: n.id, about: n.about, at: n.when.toISOString() });
 const quietBills = { ...l, spends: seedSpends.filter((s) => !s.repeats) };
 const times = (ns: Nudge[]) => ns.map((n) => `${dayKey(n.when)} ${n.when.getHours()}:${String(n.when.getMinutes()).padStart(2, '0')} ${n.title}`);
-const jobs = { watches: sampleWatches, bought: [], stopped: [] };
+const jobs = { watches: sampleWatches };
 
 test('a charge is mentioned the afternoon before, and opens the conversation', () => {
   const [n] = planNudges(l, d('2026-12-26T09:00'));

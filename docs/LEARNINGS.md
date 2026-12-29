@@ -17,6 +17,10 @@ holds the reasons.
 | "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
 | "Showing just 'Over' does not make any sense." | The live alert shows the amount spent this month, coloured green, amber or red. The limit and how far over are one tap away. A verdict without its number tells nobody anything. |
 | "Don't add Hindi in live alerts. It should be visible and nudge." | Alerts over other apps are English only. They get louder with the budget: green only sits there, amber and red also drop down with two soft buzzes, and speak once more before paying. The card a tap opens leads with the same number in the same colour. |
+| "'There's dal at home' is the most stupid thing ever, and really cringe. This is a premium app." | Words left for yourself were our favourite idea, and in the first pitch. Shown over a food app they read as a cheap joke about somebody's kitchen. The whole feature is gone, from the card, the alert, the widget, Savvy and the pitch. Never bring it back in another form. |
+| "We can never assume or judge what somebody has or doesn't have, in groceries or food." | "Milk, eggs and bread are due", "About to order?" and "You usually order around now" were guesses from old payments, and are gone too. The app sees payments and nothing else. It says what was paid and what is left, watches only what it was asked to watch, and when somebody asks what they need or should cook, it says it can't see that. |
+| "We won't have such cheap statements." | Cut every line that cheers, coaxes or tries to be your friend: "so enjoy it", "while the habit is warm", "if the urge has passed", "it happens", "the way you'd tell a friend". Say the fact and the next step: "Already counted in your budget." Read every line aloud and ask if a bank's best app would print it. |
+| "The sticks progress bar can be better. Keep the notification clean, the sizes polished, and the alert's icon and text fully red or green." | Android draws its own bar as a thick stick beside a thin one, and lets no app restyle it, so the live alert has no bar: the words carry it, all in one colour. The banner is ours to draw. It has three sizes of type, one job each: the amount large, what it was for, then what is left. Under them is one even bar, and once over, the end past the budget is darker. |
 | "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
 | "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
 | "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The time of day sets the sky. |
@@ -255,7 +259,7 @@ holds the reasons.
   card before them, also when there is no AI.
 - **Say what she never does, and not that the AI is missing.** "Send 500 to Aman" was told that the demo has no AI, as if the AI could pay.
 - **"Biryani, 500" is said before paying.** With no verb and ₹200 or more on food or shopping, show what it would leave, and offer "I paid it".
-- **Show the best moment at any hour.** The note to yourself came up only after 9 pm, so anyone who tried the pretend food app at lunch never saw it.
+- **Show the best moment at any hour.** Something that came up only after 9 pm was never seen by anyone who tried the pretend food app at lunch.
 
 - **A true amount can still answer another question.** "What is the minimum due?" gave the whole bill, and "how much do I owe on HDFC?" gave the
   SBI card. Before an answer goes out, check that it names the same card, day and kind of amount as the question (`cardFacts.ts`, `plainFacts.ts`).

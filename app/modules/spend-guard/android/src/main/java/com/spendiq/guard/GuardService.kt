@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 class GuardService : Service() {
   companion object {
@@ -54,7 +55,7 @@ class GuardService : Service() {
   private val audio by lazy { requireNotNull(getSystemService(AudioManager::class.java)) }
   private var config: GuardConfig? = null
 
-  private var lastWidget: WidgetState? = null
+  private var lastWidget: JSONObject? = null
   private var saidPaused = false
 
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

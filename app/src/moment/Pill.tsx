@@ -26,10 +26,8 @@ const CAMERA = 13;
 const SMALL = 38;
 const briefWidth = (amount: string) => 2 * (Math.max(ICON, wide(amount)) + EDGE + CAMERA);
 
-/** Only the amount carries the colour. The words beside it stay quiet. */
-const Said = ({ text, tone }: { text: string; tone: string }) => (
-  <T size="small" w="s" color={night.ink} numberOfLines={1}>{text.split(/(₹[\d,.]+)/).map((x, i) => (i % 2 ? <T key={i} size="small" w="s" color={tone}>{x}</T> : x))}</T>
-);
+/** The icon and every word take the budget's colour, so one look is enough. */
+const Said = ({ text, tone }: { text: string; tone: string }) => <T size="small" w="s" color={tone} numberOfLines={1}>{text}</T>;
 
 /** The same pill the Android overlay draws, for the web demo and inside the app. */
 export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false, hold = false }: { data: PillData; onPress: () => void; collapseAfter?: number; startSmall?: boolean; /** Stays wide for as long as this is set. */ hold?: boolean }) {

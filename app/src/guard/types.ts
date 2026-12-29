@@ -22,23 +22,17 @@ export type Pill = {
   spent: string;
   /** Beside the camera or in the status bar, where only about six characters fit: "₹4,160". */
   short: string;
-  /** The Live Update once opened: "Food: ₹4,160 spent this month", then "₹840 left of your ₹5,000 budget", then a button. */
+  /** The alert once opened, and the banner: "₹4,160 spent on food this month", then "₹840 left of your ₹5,000 budget", then a button. */
   title: string;
   detail: string;
-  /** In the banner as a payment app opens from there: "₹5,160 spent on food, ₹160 over". */
-  paying: string;
   action: string;
   /** Share of the budget used, 0 to 1, drawn as the ring or the bar. */
   fraction: number;
+  /** How much of what is spent lies past the budget, 0 to 1. The end of the banner's bar is darker by that much. */
+  over: number;
   /** Green, amber and red over other apps. */
   tone: BudgetTone;
   icon: CategoryIcon;
-};
-
-export type WidgetNote = {
-  /** Local minutes, inclusive start and exclusive end. Newest eligible note first. */
-  from: number; until: number; categoryId: string;
-  quote: string; by: string; detail: string;
 };
 
 export type WidgetDay = {
@@ -47,7 +41,6 @@ export type WidgetDay = {
   today: number;
   /** What each day spent, as a share of the highest. A coming day is 0. */
   bars: number[]; kept: number[];
-  notes: WidgetNote[];
 };
 
 export type GuardConfig = {

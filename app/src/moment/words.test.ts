@@ -39,9 +39,8 @@ test('nothing on the pill, the card, the widget or read aloud is an amount for a
           const p = pillFor(k, month, today);
           said.push(p.text, p.label, p.spent, p.title, p.detail);
         }
-        const note = { id: 'n', at: date, categoryId: 'food', words: 'dal', shown: 0 };
-        const day = widgetOn({ demo: false, categories: seedCategories, spends, goal: seedGoal, skips: seedSkips, profile: { lang } }, [note], t);
-        said.push(day.caption, day.detail, ...day.notes.map((n) => n.detail));
+        const day = widgetOn({ categories: seedCategories, spends, goal: seedGoal, skips: seedSkips, profile: { lang } }, t);
+        said.push(day.caption, day.detail);
       }
     }
     for (const x of said) assert.doesNotMatch(x, DAILY, lang);

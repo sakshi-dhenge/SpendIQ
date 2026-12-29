@@ -1,7 +1,5 @@
 import { count, onDate } from '../core/format.ts';
-import type { ShopItem } from '../core/shopping.ts';
 import type { Lang } from '../core/types.ts';
-import { productName, shoppingCopy } from './shopping.ts';
 import { categoryWords, mr } from './words.ts';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -11,32 +9,23 @@ const budget = (lang: Lang, id: Budget) => categoryWords(lang, { id, name: id ==
 
 /** Everything the shopping helper says when it speaks up by itself, and its own page. Amounts arrive written: "₹1,499". */
 export type JobsCopy = {
-  more: (n: number) => string;
   cards: {
-    groceries: string; groceriesSample: string;
-    due: (items: string, many: boolean) => string;
-    every: (days: number, many: boolean) => string;
-    cheapest: (shop: string, cost: string) => string;
-    comesTo: (shop: string, cost: string, plusFees: boolean) => string;
-    /** On a row, beside its button. */
-    name: (items: string) => string; brief: (cost: string, sample: boolean) => string; was: (cost: string, was: string | undefined, sample: boolean) => string;
-    gotThem: (items: string, many: boolean) => string; gotThemNote: string;
-    /** Said to the Ask screen, so it must read as the person's own words. */
-    ask: (items: string) => string;
     listed: (days: number) => string; listedSample: (days: number) => string;
+    /** On a row, beside its button. */
+    was: (cost: string, was: string | undefined, sample: boolean) => string;
     /** Not `sure` while the shop hasn't said what delivery adds. */
     fits: (item: string, many: boolean, sure: boolean) => string;
     price: (cost: string, was: string | undefined, plusFees: boolean) => string;
     left: (left: string, id: Budget) => string;
     bought: (item: string) => string; boughtNote: string;
-    notYet: string; notAnyMore: string; yes: string; open: (shop: string) => string; compare: string; see: string;
+    notYet: string; notAnyMore: string; yes: string; open: (shop: string) => string; see: string;
   };
   page: {
     title: string;
-    /** What it is for, in one line. More can say it too. */
+    /** What it is for, in one line. The You tab says it too. */
     does: string;
     none: string;
-    /** Two things to say first, each one tap. The basket's sentence is `basketQuestion`. */
+    /** Two things to say first, each one tap. The basket's sentence is `idea` in `shopping.ts`. */
     start: { basket: string; watch: string; watchNote: string };
     at: (cost: string, shop: string, plusFees: boolean, checked: string) => string;
     checked: (hours: number) => string;
@@ -45,31 +34,21 @@ export type JobsCopy = {
     waits: { limit: (max: string, inclusive: boolean) => string; date: (d: Date) => string; money: (id: Budget) => string; nothing: string; perhaps: string };
     /** Without the price, which stays hidden until it is a good time to buy. */
     seen: (checked: string) => string;
-    stop: string; stopLabel: (item: string) => string; stopped: (item: string) => string; undo: string; paused: string; again: string;
-    often: string; oftenNote: string;
-    every: (days: number) => string; now: string; next: (day: string) => string;
+    stop: string; stopLabel: (item: string) => string; stopped: (item: string) => string; undo: string;
     alone: string; rules: [look: Rule, cart: Rule, pay: Rule];
     sample: string;
   };
 };
 
 const en: JobsCopy = {
-  more: (n) => `${n} more`,
   cards: {
-    groceries: 'Groceries', groceriesSample: 'Groceries, with sample prices',
-    due: (x, many) => `${cap(x)} ${many ? 'are' : 'is'} due`,
-    every: (d, many) => `You buy ${many ? 'them' : 'it'} ${d === 1 ? 'about every day' : `about every ${d} days`}.`,
-    cheapest: (shop, n) => `${shop} is cheapest today, at ${n} delivered.`,
-    comesTo: (shop, n, plus) => `Today it comes to ${n} at ${shop}, ${plus ? 'before delivery' : 'delivered'}.`,
-    gotThem: (x) => `Did you get ${x}?`, gotThemNote: 'Then I know when you’ll need more.',
-    ask: (x) => `Which shop is cheapest for ${x}?`,
     listed: (d) => (d ? `On your list for ${count(d, 'day')}` : 'On your list since today'), listedSample: (d) => `On your list for ${count(d, 'day')}, sample price`,
-    name: cap, brief: (n, sample) => (sample ? `${n}, sample price` : `${n} today`), was: (n, was, sample) => [n, was && `was ${was}`, sample && 'sample price'].filter(Boolean).join(', '),
+    was: (n, was, sample) => [n, was && `was ${was}`, sample && 'sample price'].filter(Boolean).join(', '),
     fits: (x, many, sure) => `${cap(x)} ${sure ? (many ? 'fit' : 'fits') : 'may fit'} now`,
     price: (n, was, plus) => `${n}${plus ? ' before delivery' : ''}${was ? `, down from ${was}` : ''}.`,
     left: (n, id) => `You have ${n} ${budget('en-IN', id).for} this month.`,
     bought: (x) => `Did you buy the ${x}?`, boughtNote: 'If you did, I’ll stop watching the price.',
-    notYet: 'Not yet', notAnyMore: 'Not any more', yes: 'Yes, I did', open: (shop) => `Open ${shop}`, compare: 'Compare prices', see: 'See my list',
+    notYet: 'Not yet', notAnyMore: 'Not any more', yes: 'Yes, I did', open: (shop) => `Open ${shop}`, see: 'See my list',
   },
   page: {
     title: 'Shopping helper',
@@ -87,36 +66,26 @@ const en: JobsCopy = {
       perhaps: 'It may fit, once delivery is added',
     },
     seen: (checked) => `Checked ${checked}`,
-    stop: 'Stop', stopLabel: (x) => `Stop watching ${x}`, stopped: (x) => `Stopped: ${x}`, undo: 'Undo', paused: 'I won’t mention this one', again: 'Start again',
-    often: 'What you buy often', oftenNote: 'I’ll tell you when one is running low.',
-    every: (d) => (d === 1 ? 'About every day' : `About every ${d} days`), now: 'due now', next: (day) => `next ${day}`,
+    stop: 'Stop', stopLabel: (x) => `Stop watching ${x}`, stopped: (x) => `Stopped: ${x}`, undo: 'Undo',
     alone: 'Without asking you',
     rules: [
       { title: 'Look up prices', note: 'I only read them', may: 'Yes' },
       { title: 'Fill a cart', note: 'I open the shop, and you choose', may: 'Never' },
       { title: 'Order or pay', note: 'You always do this', may: 'Never' },
     ],
-    sample: 'This list, its history and its prices are made up for the sample month.',
+    sample: 'This list and its prices are made up for the sample month.',
   },
 };
 
 const hi: JobsCopy = {
-  more: (n) => `${n} और चीज़ें`,
   cards: {
-    groceries: 'किराना', groceriesSample: 'किराना, सैंपल दाम',
-    due: (x) => `${x} लाने का वक़्त हो गया`,
-    every: (d) => (d === 1 ? 'यह सामान करीब रोज़ आता है।' : `यह सामान करीब हर ${d} दिन में आता है।`),
-    cheapest: (shop, n) => `आज ${shop} सबसे सस्ता है, डिलीवरी समेत ${n}।`,
-    comesTo: (shop, n, plus) => `आज ${shop} पर ${plus ? `डिलीवरी के बिना ${n}` : `डिलीवरी समेत ${n}`} बनते हैं।`,
-    gotThem: (x) => `${x} आ गया?`, gotThemNote: 'इससे पता रहेगा कि अगली बार कब चाहिए।',
-    ask: (x) => `${x} सबसे सस्ता कहाँ मिलेगा?`,
     listed: (d) => (d ? `${d} दिन से आपकी लिस्ट में` : 'आज से आपकी लिस्ट में'), listedSample: (d) => `${d} दिन से आपकी लिस्ट में, सैंपल दाम`,
-    name: (x) => x, brief: (n, sample) => (sample ? `${n}, सैंपल दाम` : `आज ${n}`), was: (n, was, sample) => [n, was && `पहले ${was}`, sample && 'सैंपल दाम'].filter(Boolean).join(', '),
+    was: (n, was, sample) => [n, was && `पहले ${was}`, sample && 'सैंपल दाम'].filter(Boolean).join(', '),
     fits: (x, _, sure) => (sure ? `अब ${x} ले सकते हैं` : `अब ${x} शायद बजट में आ जाए`),
     price: (n, was, plus) => `दाम ${n}${plus ? ', डिलीवरी अलग' : ''}${was ? `, पहले ${was} था` : ''}।`,
     left: (n, id) => `इस महीने ${budget('hi-IN', id).for} ${n} बाकी हैं।`,
     bought: (x) => `${x} की ख़रीदारी हो गई?`, boughtNote: 'हो गई हो तो दाम देखना बंद कर दूँगी।',
-    notYet: 'अभी नहीं', notAnyMore: 'अब नहीं चाहिए', yes: 'हाँ, हो गया', open: (shop) => `${shop} खोलें`, compare: 'दाम मिलाएँ', see: 'लिस्ट देखें',
+    notYet: 'अभी नहीं', notAnyMore: 'अब नहीं चाहिए', yes: 'हाँ, हो गया', open: (shop) => `${shop} खोलें`, see: 'लिस्ट देखें',
   },
   page: {
     title: 'ख़रीदारी में मदद',
@@ -134,36 +103,26 @@ const hi: JobsCopy = {
       perhaps: 'डिलीवरी जोड़कर भी शायद बजट में रहे',
     },
     seen: (checked) => `दाम ${checked} देखा`,
-    stop: 'रोकें', stopLabel: (x) => `${x} पर नज़र रखना बंद करें`, stopped: (x) => `बंद किया: ${x}`, undo: 'वापस लाएँ', paused: 'इसके बारे में नहीं बताऊँगी', again: 'फिर शुरू करें',
-    often: 'जो अक्सर आता है', oftenNote: 'ख़त्म होने का वक़्त आते ही बता दूँगी।',
-    every: (d) => (d === 1 ? 'करीब रोज़' : `करीब हर ${d} दिन में`), now: 'अब चाहिए', next: (day) => `${day} चाहिए होगा`,
+    stop: 'रोकें', stopLabel: (x) => `${x} पर नज़र रखना बंद करें`, stopped: (x) => `बंद किया: ${x}`, undo: 'वापस लाएँ',
     alone: 'आपसे बिना पूछे',
     rules: [
       { title: 'दाम देखना', note: 'सिर्फ़ पढ़ती हूँ', may: 'हाँ' },
       { title: 'कार्ट भरना', note: 'दुकान खुलेगी, चुनना आपका काम', may: 'कभी नहीं' },
       { title: 'ऑर्डर या पेमेंट करना', note: 'यह हमेशा आपके हाथ में है', may: 'कभी नहीं' },
     ],
-    sample: 'यह लिस्ट, इसका इतिहास और इसके दाम सैंपल महीने के लिए बनाए गए हैं।',
+    sample: 'यह लिस्ट और इसके दाम सैंपल महीने के लिए बनाए गए हैं।',
   },
 };
 
 const mrCopy: JobsCopy = {
-  more: (n) => (n === 1 ? 'अजून एक गोष्ट' : `अजून ${n} गोष्टी`),
   cards: {
-    groceries: 'किराणा', groceriesSample: 'किराणा, नमुना किमती',
-    due: (x) => `${x} आणायची वेळ झाली`,
-    every: (d) => (d === 1 ? 'हे सामान साधारण रोज येतं.' : `हे सामान साधारण दर ${d} दिवसांनी येतं.`),
-    cheapest: (shop, n) => `आज ${shop} सगळ्यात स्वस्त आहे, डिलिव्हरीसकट ${n}.`,
-    comesTo: (shop, n, plus) => `आज ${mr(shop, 'वर')} ${plus ? `डिलिव्हरी सोडून ${n}` : `डिलिव्हरीसकट ${n}`} होतात.`,
-    gotThem: (x) => `${x} आणून झालं का?`, gotThemNote: 'म्हणजे पुढच्या वेळी कधी लागेल ते कळेल.',
-    ask: (x) => `${x} सगळ्यात स्वस्त कुठे मिळेल?`,
     listed: (d) => (d ? `${d} दिवसांपासून तुमच्या यादीत` : 'आजपासून तुमच्या यादीत'), listedSample: (d) => `${d} दिवसांपासून तुमच्या यादीत, नमुना किंमत`,
-    name: (x) => x, brief: (n, sample) => (sample ? `${n}, सॅम्पल किंमत` : `आज ${n}`), was: (n, was, sample) => [n, was && `आधी ${was}`, sample && 'सॅम्पल किंमत'].filter(Boolean).join(', '),
+    was: (n, was, sample) => [n, was && `आधी ${was}`, sample && 'सॅम्पल किंमत'].filter(Boolean).join(', '),
     fits: (x, _, sure) => (sure ? `आता ${x} घेता येईल` : `आता ${x} कदाचित बजेटमध्ये बसेल`),
     price: (n, was, plus) => `किंमत ${n}${plus ? ', डिलिव्हरी वेगळी' : ''}${was ? `, आधी ${was} होती` : ''}.`,
     left: (n, id) => `या महिन्यात ${budget('mr-IN', id).for} ${n} बाकी आहेत.`,
     bought: (x) => `${x} घेऊन झालं का?`, boughtNote: 'घेतलं असेल तर किंमत बघणं थांबवेन.',
-    notYet: 'अजून नाही', notAnyMore: 'आता नको', yes: 'हो, झालं', open: (shop) => `${shop} उघडा`, compare: 'किमती बघा', see: 'यादी बघा',
+    notYet: 'अजून नाही', notAnyMore: 'आता नको', yes: 'हो, झालं', open: (shop) => `${shop} उघडा`, see: 'यादी बघा',
   },
   page: {
     title: 'खरेदीत मदत',
@@ -181,23 +140,15 @@ const mrCopy: JobsCopy = {
       perhaps: 'डिलिव्हरी धरूनही कदाचित बजेटमध्ये बसेल',
     },
     seen: (checked) => `किंमत ${checked} पाहिली`,
-    stop: 'थांबवा', stopLabel: (x) => `${x}: लक्ष ठेवणं थांबवा`, stopped: (x) => `थांबवलं: ${x}`, undo: 'मागे घ्या', paused: 'याबद्दल सांगणार नाही', again: 'पुन्हा सुरू करा',
-    often: 'जे नेहमी लागतं', oftenNote: 'संपत आलं की सांगेन.',
-    every: (d) => (d === 1 ? 'साधारण रोज' : `साधारण दर ${d} दिवसांनी`), now: 'आता लागेल', next: (day) => `${day} लागेल`,
+    stop: 'थांबवा', stopLabel: (x) => `${x}: लक्ष ठेवणं थांबवा`, stopped: (x) => `थांबवलं: ${x}`, undo: 'मागे घ्या',
     alone: 'तुम्हाला न विचारता',
     rules: [
       { title: 'किमती बघणं', note: 'फक्त वाचते', may: 'हो' },
       { title: 'कार्ट भरणं', note: 'दुकान उघडेल, निवडणार तुम्ही', may: 'कधीच नाही' },
       { title: 'ऑर्डर किंवा पेमेंट करणं', note: 'हे नेहमी तुम्हीच करता', may: 'कधीच नाही' },
     ],
-    sample: 'ही यादी, तिचा इतिहास आणि किमती सॅम्पल महिन्यासाठी बनवलेल्या आहेत.',
+    sample: 'ही यादी आणि किमती सॅम्पल महिन्यासाठी बनवलेल्या आहेत.',
   },
 };
 
 export const jobsCopy: Record<Lang, JobsCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
-
-/** "milk, eggs and bread". Past four, the rest are counted. */
-export function listed(lang: Lang, items: ShopItem[]): string {
-  const names = items.map((i) => productName(i.query, lang));
-  return shoppingCopy[lang].list(names.length > 4 ? [...names.slice(0, 3), jobsCopy[lang].more(names.length - 3)] : names);
-}

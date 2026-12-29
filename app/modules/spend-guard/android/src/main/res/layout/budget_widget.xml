@@ -5,8 +5,6 @@
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
       android:orientation="vertical" android:layout_marginEnd="8dp">
-      <TextView android:id="@+id/widget_by" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
         <TextView android:id="@+id/widget_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
           android:text="SpendIQ" android:textSize="30sp" android:textColor="#111413" android:letterSpacing="-0.03"

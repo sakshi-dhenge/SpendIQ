@@ -35,10 +35,10 @@ const INSET = KNOB / 2;
 /** The extra saving moves in steps of round money, about a twentieth of what the plan already takes. */
 const STEPS = [50, 100, 250, 500, 1000, 2500, 5000, 10_000];
 
-/** Says the extra amount in something the person actually does: their own usual late order. */
+/** Says the extra amount in something they really pay for: what their food orders come to on average. */
 function usualOrder(spends: Spend[]) {
-  const late = spends.filter((s) => s.categoryId === 'food' && countsAsSpent(s) && new Date(s.at).getHours() >= 20);
-  return late.length < 4 ? 0 : late.reduce((n, s) => n + s.amount, 0) / late.length;
+  const food = spends.filter((s) => s.categoryId === 'food' && countsAsSpent(s));
+  return food.length < 4 ? 0 : food.reduce((n, s) => n + s.amount, 0) / food.length;
 }
 
 function inOrders(extra: number, usual: number, say: ScreenCopy['goal']): string | undefined {

@@ -4,7 +4,6 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { learn } from '../brain/traits.ts';
 import { cardFor } from '../core/cards.ts';
 import { clock, dayName, dueDate, monthName, rupees } from '../core/format.ts';
 import { stepLine } from '../core/ask.ts';
@@ -15,7 +14,6 @@ import { isWorthIt } from '../core/worth.ts';
 import type { Kind } from '../core/merchants.ts';
 import type { Intent } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
-import { NoteLines, useNoteHere } from '../features/Note.tsx';
 import { usePinWidget } from '../guard/usePinWidget.ts';
 import { firstWords } from '../i18n/accounts.ts';
 import { cardsCopy, cardTitle } from '../i18n/cards.ts';
@@ -32,7 +30,7 @@ import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, Dot, feedback, T, Tap, typed, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
+import { Amount, feedback, T, Tap, typed, useKeyboardTop, useReducedMotion } from '../ui/kit.tsx';
 import { NightButton, Rise } from '../ui/night.tsx';
 import { night, PAD, radius, tall as SIZE } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
@@ -44,8 +42,6 @@ import { stripHeight, type StripMode } from './strip.ts';
 
 /** Where the card grows from. A real phone's own bubble is narrower than the one on the demo phone. */
 const PILL = { w: Platform.OS === 'web' ? 184 : 126, h: 38 };
-/** A habit is worth hearing now and then. Said every evening, it is only noise. */
-const HABIT_REST = 4 * 86_400_000;
 /** Less than this back isn't worth a line. */
 const LEAST_BACK = 10;
 /** Between the card's parts. */
@@ -72,7 +68,7 @@ export type MomentStart = 'buy' | 'type';
 
 /** `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ. */
 export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; onLeaveApp?: () => void; /** They walked away without buying. */ onNotToday?: () => void; quiet?: boolean; start?: MomentStart }) {
-  const { categories, spends, skips, goal, profile, forgotten, demo, told, skip, wait, buy, takeBack } = useStore();
+  const { categories, spends, skips, goal, profile, demo, told, skip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
   const canTalk = live || demo;
@@ -86,7 +82,6 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
   const [moved, setMoved] = useState<string>();
   const [choosing, setChoosing] = useState(false);
   const alive = useRef(true);
-  const own = useNoteHere(start ? undefined : categoryId);
   const reduced = useReducedMotion();
   const [full, setFull] = useState(0);
   const grow = useSharedValue(0);
@@ -269,15 +264,6 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
   const shell = useAnimatedStyle(() => ({ width: PILL.w + (full - PILL.w) * grow.value, height: tall.value, transform: [{ translateY: offset.value }], borderRadius: PILL.h / 2 + (radius.night - PILL.h / 2) * Math.min(1, grow.value) }), [full]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: stripY.value }] }));
   const ink = useAnimatedStyle(() => ({ opacity: Math.max(0, grow.value * 1.6 - 0.6) }));
-  const hour = t.getHours();
-  const habit = useMemo(() => learn(spends, skips, categories).find((x) => x.id === 'late_orders' && !forgotten.includes(x.id)), [spends, skips, categories, forgotten]);
-  const [rested] = useState(() => {
-    const last = useDid.getState().said.late;
-    return !last || last === dayKey(t) || t.getTime() - Date.parse(last) > HABIT_REST;
-  });
-  const late = rested && habit?.share && habit.categoryId === cat.id && (hour >= 18 || hour < 4) ? copy.lateHabit : undefined;
-  const saidLate = !!late && !own.note && !today.plan && !start;
-  useEffect(() => { if (saidLate) useDid.getState().say('late'); }, [saidLate]);
   /** This budget for the month: what it has, and what a purchase would take of that. */
   const ticks = (left: number, take: number, slim: boolean, over = false): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim, over } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
   const field = [typed(profile.lang), { minHeight: SIZE.button, borderRadius: radius.inner, backgroundColor: night.button, color: night.ink, paddingHorizontal: PAD }];
@@ -303,15 +289,10 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
     below = (
       <>
         {today.plan || state.limit <= 0 ? null : <T size="small" color={night.sub}>{state.left < 0 ? copy.overOf(-state.left, state.limit) : copy.leftOf(state.left, state.limit)}</T>}
-        {own.note ? <NoteLines note={own.note} /> : today.plan ? <Note>{copy.enjoyPlan}</Note> : late ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Dot size={6} color={night.low} />
-            <T size="small" color={night.ink} style={{ flex: 1 }}>{late}</T>
-          </View>
-        ) : null}
+        {today.plan ? <Note>{copy.counted}</Note> : null}
         {pair(
-          <NightButton flex={1} label={copy.notToday} onPress={() => { own.answered(); onNotToday?.(); exitCard(true); }} />,
-          <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={() => { own.answered(); (canTalk ? talk : type)(); }} />,
+          <NightButton flex={1} label={copy.notToday} onPress={() => { onNotToday?.(); exitCard(true); }} />,
+          <NightButton flex={1.4} label={copy.buying} kind="light" icon={canTalk ? 'mic' : undefined} onPress={canTalk ? talk : type} />,
         )}
       </>
     );
@@ -487,7 +468,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
       const lender = moves.length === 1 ? categories.find((x) => x.id === moves[0].from) : undefined;
       // Only now, when it is decided. The bank is asked as it was before this purchase.
       const card = shop && cardFor({ told, spends: spends.filter((x) => x.id !== step.id), choices: useRepeatChoices.getState().choices, cards: picked }, t, { ...shop, amount: it.amount });
-      title = <Title>{also && moved ? moved : copy.enjoy}</Title>;
+      title = <Title>{also && moved ? moved : copy.added}</Title>;
       strip = ticks(state.left, 0, true);
       below = (
         <>

@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { asOf } from '../../core/days.ts';
-import { basketQuestion } from '../../core/jobs.ts';
 import { DAYS_SHORT, dayName, longDate, monthName, shortDate } from '../../core/format.ts';
 import { categoryState, countable, dayKey } from '../../core/money.ts';
 import { paceOf } from '../../core/pace.ts';
@@ -12,11 +11,11 @@ import { useMonths } from '../../features/month.ts';
 import { MonthArrows, MonthBars, monthNote } from '../../features/Months.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
 import { homeCopy } from '../../i18n/home.ts';
+import { shoppingCopy } from '../../i18n/shopping.ts';
 import { monthsCopy } from '../../i18n/months.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { categoryWords } from '../../i18n/words.ts';
-import { useJobs } from '../../state/jobs.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
 import { Amount, Cap, Card, COLUMN, OnPage, Section, T } from '../../ui/kit.tsx';
@@ -79,7 +78,7 @@ export default function CategoryScreen() {
               <Amount value={k.limit} w="s" style={COLUMN} />
             </Stepper>
           )} />
-        {k.id === 'groceries' ? <Row title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: basketQuestion(useJobs.getState(), lang, t) } })} /> : null}
+        {k.id === 'groceries' ? <Row title={say.compare} note={say.compareNote} onPress={() => router.push({ pathname: '/ask', params: { q: shoppingCopy[lang].idea } })} /> : null}
       </Section>}
       {months.length > 1 ? <Card><Cap>{monthsCopy[lang].each}</Cap><MonthBars months={mine} back={back} tone={categoryState(k, spends, now).tone} onPick={setBack} /></Card> : null}
       {/* The day stands beside the first payment of that day, so twenty payments stay one list. */}

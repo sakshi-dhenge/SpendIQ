@@ -25,7 +25,6 @@ export function useLedger() {
   const log = useDid((x) => x.log);
   return useMemo(() => ({ ...ledger, choices, watches, log }), [ledger, choices, watches, log]);
 }
-type Clip = { file: PickedFile; levels: number[]; /** How long it took to be written down. */ ms?: number };
 const NONE: Turn[] = [];
 
 /**
@@ -64,7 +63,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     return talk.current!.talk;
   };
   const ear = useListen((o) => {
-    if (typeof o === 'object') return void listenTo({ file: o.clip, levels: [...ear.levels.value] });
+    if (typeof o === 'object') return void listenTo(o.clip);
     setListening(false);
     setNote(o === 'blocked' ? momentCopy[lang].micOff : copy.ask.missed);
   });
@@ -108,19 +107,21 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   };
   const context = () => ({ talk: talkOf(), lang, ai: useAI.getState().on });
 
-  const ask = async (heard: string, clip?: Clip) => {
+  /** `heardIn` is how long it took to write down what they said. Left out when they typed it. */
+  const ask = async (heard: string, heardIn?: number) => {
+    const spoken = heardIn !== undefined;
     if (!heard.trim()) return;
     const mine = start(heard.trim());
-    setSpoken(!!clip);
+    setSpoken(spoken);
     setDraft('');
     if (live && !useAI.getState().asked) {
       held.current = heard;
       return setAsksFirst(true);
     }
     useDid.getState().say('ask');
-    await follow(mine, !!clip, async (on, signal) => {
-      const turn = await agentFor(context())(heard, on, signal, clip && { uri: clip.file.uri, levels: clip.levels });
-      return turn && clip?.ms ? { ...turn, how: { did: [], ...turn.how, heard: { ms: clip.ms } } } : turn;
+    await follow(mine, spoken, async (on, signal) => {
+      const turn = await agentFor(context())(heard, on, signal, spoken);
+      return turn && spoken ? { ...turn, how: { did: [], ...turn.how, heard: { ms: heardIn } } } : turn;
     });
   };
   /** She begins, with the notification they tapped or something the phone noticed. False when there is nothing worth saying. */
@@ -132,14 +133,14 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     return true;
   };
   /** Turns a recording into words, and those into an answer. */
-  const listenTo = async (clip: Clip) => {
+  const listenTo = async (clip: PickedFile) => {
     const mine = run.current;
     setListening(false);
     setThinking(true);
     const began = Date.now();
-    const heard = await hear(clip.file, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
+    const heard = await hear(clip, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
     if (mine !== run.current) return;
-    if (heard?.trim()) return ask(heard.trim(), { ...clip, ms: Date.now() - began });
+    if (heard?.trim()) return ask(heard.trim(), Date.now() - began);
     setThinking(false);
     setNote(heard === undefined ? talkCopy[lang].noLine : copy.ask.missed);
   };

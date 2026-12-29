@@ -9,20 +9,18 @@ The [README](../README.md) tells the one moment that matters: the moment before 
    over, and what that one app took: "₹1,831 on Swiggy, 6 orders". On Android, amber and red also drop down as a banner with
    two soft buzzes, once a day for each app, and again as a payment app opens from there: "Before you pay". Green never
    interrupts. On an iPhone, a one-time setup in Apple's Shortcuts app does this ([IPHONE.md](IPHONE.md)).
-2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your
-   voice.
-3. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
-4. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
+2. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
+3. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
    the money goes. A rupee is only ever counted in one place.
-5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
+4. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
    tap undoes them.
-6. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
+5. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
    about how much. It counts the month's cap, and stays silent when a card bill is late or the bank is short.
 
 ## Outside the app
 
-- An Android home-screen widget with what is left this month and the whole month as a drawing. It turns black and shows
-  your own words at the hour you asked for, and shows what you kept right after you skip something.
+- An Android home-screen widget with what is left this month and the whole month as a drawing. It shows what you kept
+  right after you skip something.
 - Repeat charges, with a word the day before one leaves and the way to cancel it.
 
 ## Getting your payments in
@@ -80,8 +78,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 ## The shopping helper
 
-- It compares a basket with delivery fees counted, watches a price until it fits your month, and knows when milk is due.
-  Prices are samples until a price service is connected, and it never orders or fills a cart.
+- It compares a list you give it with delivery fees counted, and watches a price you set until it fits your month. It never
+  guesses what you need or have at home. Prices are samples until a price service is connected, and it never orders or fills a cart.
 
 ## What is pretend
 

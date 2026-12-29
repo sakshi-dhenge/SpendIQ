@@ -2,7 +2,7 @@
 
 Spend smartly and stay on top of your budgets.
 
-SpendIQ is an app for Android and iPhone that keeps the promises you make to yourself about money. Say it once, in English, Hindi or Marathi, and it is there at the moment you are about to spend. Its voice is called Savvy. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
+SpendIQ is an app for Android and iPhone that shows what a purchase does to your month, before you pay. Say what you want to buy, in English, Hindi or Marathi, and see what it leaves, what it does to your goal, and what would make it fit. Its voice is called Savvy. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
@@ -12,7 +12,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 2. Look around the sample month, and ask Savvy "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
 3. Tap "How Sarvam does this" under an answer. This page has no server, so the phone answers alone. That line shows what each Sarvam model would do with your question.
 
-![Eight screens of SpendIQ: Home in the morning, the budget card over a food app with a note to yourself, Savvy answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
+![Eight screens of SpendIQ: Home in the morning, the budget card over a food app, Savvy answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. Nothing has run on Sarvam's servers yet, because we have no key. Every AI path was tried with a stand-in model on a laptop. [The whole list is below](#where-it-stands).
 
@@ -21,10 +21,9 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 Most apps tell you about a small spend after the money is gone. SpendIQ speaks up before it goes.
 
 1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner drops down too, and once more as you go to pay.
-2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your voice.
-3. **Talk:** say "Biryani, paanch sau". It shows what this leaves for the rest of the month.
-4. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.
-5. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, and one tap undoes them.
+2. **Talk:** say "Biryani, paanch sau". It shows what this leaves for the rest of the month.
+3. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.
+4. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, and one tap undoes them.
 
 Around that moment:
 
@@ -178,11 +177,11 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 
 ## What else it does
 
-- A home-screen widget on Android with what is left this month, and your own words at the hour you asked for.
+- A home-screen widget on Android with what is left this month.
 - Spending added by saying it ("auto ke 60 diye"), from bank and UPI messages, bank emails, statements, UPI Lite screenshots and receipts. One payment told twice counts once.
 - **Ways to save:** one figure for what you could keep each month, and the few changes that make it. The phone works it out with plain code.
 - Budgets, one main goal, a calendar, every bank account and card on one page, and repeat charges with the way to cancel them.
-- A shopping helper that compares a basket with delivery fees counted. Prices are samples today, and it never orders or fills a cart.
+- A shopping helper that compares a list you give it with delivery fees counted, and watches a price you set. It never guesses what you need or have at home. Prices are samples today, and it never orders or fills a cart.
 - "What I know about you": everything it has learned, with where it came from, to change or remove.
 
 [`docs/FEATURES.md`](docs/FEATURES.md) has the full list.

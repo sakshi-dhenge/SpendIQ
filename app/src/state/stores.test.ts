@@ -55,7 +55,7 @@ test('everything told, judged and asked in the sample month ends with it, by eit
     about().tell([{ key: 'shoeSize', value: '9' }], 'said');
     about().judge('Dosa', true);
     useQuestion.getState().show({ kind: 'worth', id: 'worth:dosa', spendId: 'x', subject: 'Dosa' });
-    useJobs.getState().follow('milk', false);
+    useJobs.getState().watch({ item: { query: 'backpack' } });
     if (back) {
       s().leaveDemo();
       assert.deepEqual(about().book, { facts: [], removed: [], asked: [] });
@@ -64,7 +64,7 @@ test('everything told, judged and asked in the sample month ends with it, by eit
     about().tell([{ key: 'payday', value: 5 }], 'said');
     assert.deepEqual([about().book.facts.map((f) => f.key), about().book.asked, about().verdicts], [['payday'], [], []]);
     assert.equal(useQuestion.getState().shown, undefined);
-    assert.deepEqual([useJobs.getState().stopped, useJobs.getState().watches, useJobs.getState().sample], [[], [], false]);
+    assert.deepEqual([useJobs.getState().watches, useJobs.getState().sample], [[], false]);
     s().finishSetup(true);
   }
 });
@@ -359,17 +359,4 @@ test('remembered sums reflect a new payment, a changed budget, and a new day at 
   const nextMonth = new Date(t1.getFullYear(), t1.getMonth() + 1, 2, 10, 0);
   assert.equal(countable(s().spends, nextMonth).length, 0);
   assert.equal(cumulative(s().categories, s().spends, nextMonth).at(-1), 0);
-});
-
-test('the sample month has a word somebody left for a food app, at any hour, and it goes with the sample', async () => {
-  const { useNotes } = await import('./notes.ts');
-  const { noteFor } = await import('../core/notes.ts');
-  while (!useNotes.persist.hasHydrated()) await new Promise((r) => setTimeout(r, 1));
-  s().leaveDemo();
-  s().finishSetup(true);
-  const { notes } = useNotes.getState();
-  for (const at of ['23:04', '13:00']) assert.ok(noteFor(notes, 'food', new Date(`2026-12-26T${at}:00`)), at);
-  s().leaveDemo();
-  s().finishSetup(false);
-  assert.deepEqual(useNotes.getState().notes, []);
 });

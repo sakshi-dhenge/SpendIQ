@@ -123,7 +123,7 @@ test('the questions on the Ask screen are understood in every language', () => {
   for (const lang of LANGS) {
     const l = ledger(lang);
     const kinds = ['08:30', '21:00'].map((t) => ideasFor(l, at(t)).map((q) => settle(routesOffline(q, seedCategories)[0], q, undefined, at(t), seedCategories).kind));
-    assert.deepEqual(kinds, [['left', 'next_debit', 'goal'], ['category_left', 'next_debit', 'goal']], lang);
+    assert.deepEqual(kinds, [['left', 'next_debit', 'goal'], ['left', 'next_debit', 'goal']], lang);
   }
 });
 

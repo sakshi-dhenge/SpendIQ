@@ -27,9 +27,9 @@ export type NudgeCopy = {
 };
 
 const en: NudgeCopy = {
-  plan: (amount, what) => ({ title: `You set aside ${rupees(amount)} ${what} today`, body: 'It’s already counted, so enjoy it.' }),
+  plan: (amount, what) => ({ title: `You set aside ${rupees(amount)} ${what} today`, body: 'It’s already counted in your budget.' }),
   watch: (items, prices, sample) => ({ title: `You put ${shoppingCopy['en-IN'].list(items)} off till today`, body: prices.length ? `${sample ? 'Sample prices. ' : ''}The last ${prices.length > 1 ? 'prices' : 'price'} I saw: ${shoppingCopy['en-IN'].list(prices)}.` : 'Shall we look now?' }),
-  wish: (item, amount) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If the urge has passed, you keep ${rupees(amount)}.` }),
+  wish: (item, amount) => ({ title: `Still want the ${item.toLowerCase()}?`, body: `You gave it 24 hours. If you skip it, you keep ${rupees(amount)}.` }),
   reached: (cat, amount) => ({ title: `${cat.name} has reached ${rupees(amount)}`, body: 'You asked me to tell you. Want to see where it went?' }),
   month: (month, goal) => ({ title: `${month} is done`, body: `If anything is left, one tap puts it into ${goal}.` }),
   debit: (merchant, amount) => ({ title: `${merchant} takes ${rupees(amount)} tomorrow`, body: 'Still using it? There is time to stop it in your UPI or card app.' }),
@@ -51,9 +51,9 @@ const en: NudgeCopy = {
 };
 
 const hi: NudgeCopy = {
-  plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} अलग रखे थे`, body: 'यह पहले ही गिन लिया है, तो आराम से मज़ा लीजिए।' }),
+  plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} अलग रखे थे`, body: 'यह बजट में पहले ही गिन लिया है।' }),
   watch: (items, prices, sample) => ({ title: `आज के लिए रखा था: ${shoppingCopy['hi-IN'].list(items)}`, body: prices.length ? `${sample ? 'सैंपल दाम। ' : ''}आख़िरी बार देखा दाम: ${shoppingCopy['hi-IN'].list(prices)}।` : 'अब देख लें?' }),
-  wish: (item, amount) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। मन बदल गया हो तो ${rupees(amount)} बच गए।` }),
+  wish: (item, amount) => ({ title: `${item} अब भी चाहिए?`, body: `24 घंटे हो गए। न लें तो ${rupees(amount)} आपके पास रहेंगे।` }),
   reached: (cat, amount) => ({ title: `${cat.name}: ${rupees(amount)} तक पहुँच गए`, body: 'आपने बताने को कहा था। देखें, कहाँ गए?' }),
   month: (month, goal) => ({ title: `${month} पूरा हुआ`, body: `कुछ बचा हो तो एक टैप में ${goal} में डाल सकते हैं।` }),
   debit: (merchant, amount) => ({ title: `${merchant} के ${rupees(amount)} कल कटेंगे`, body: 'अब भी काम आ रहा है? नहीं तो UPI या कार्ड ऐप में इसे रोकने का अभी वक़्त है।' }),
@@ -75,9 +75,9 @@ const hi: NudgeCopy = {
 };
 
 const mrCopy: NudgeCopy = {
-  plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} वेगळे ठेवले होते`, body: 'हे आधीच मोजलं आहे, तेव्हा मजा करा.' }),
+  plan: (amount, what) => ({ title: `आज ${what} ${rupees(amount)} वेगळे ठेवले होते`, body: 'हे बजेटमध्ये आधीच धरलं आहे.' }),
   watch: (items, prices, sample) => ({ title: `आजसाठी ठेवलं होतं: ${shoppingCopy['mr-IN'].list(items)}`, body: prices.length ? `${sample ? 'नमुना किंमत. ' : ''}शेवटची पाहिलेली किंमत: ${shoppingCopy['mr-IN'].list(prices)}.` : 'आता बघूया का?' }),
-  wish: (item, amount) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. मन बदललं असेल तर ${rupees(amount)} वाचले.` }),
+  wish: (item, amount) => ({ title: `${item} अजूनही घ्यावंसं वाटतंय?`, body: `24 तास झाले. घेतलं नाही तर ${rupees(amount)} तुमच्याकडे राहतील.` }),
   reached: (cat, amount) => ({ title: `${cat.name}: ${rupees(amount)} पर्यंत पोहोचलं`, body: 'तुम्ही सांगायला सांगितलं होतं. कुठे गेले ते बघायचं?' }),
   month: (month, goal) => ({ title: `${month} संपला`, body: `काही उरलं असेल तर एका टॅपमध्ये ${mr(goal, 'मध्ये')} टाकता येईल.` }),
   debit: (merchant, amount) => ({ title: `${mr(merchant, 'चे')} ${rupees(amount)} उद्या कापले जातील`, body: 'अजूनही वापरताय? नाहीतर UPI किंवा कार्ड ॲपमध्ये थांबवायला अजून वेळ आहे.' }),

@@ -16,7 +16,7 @@ test('what they just spoke of comes first, and pay and the reason for the goal n
     fact({ key: 'worth', subject: 'Netflix', value: 'no' }), fact({ key: 'worth', subject: 'gym', value: 'yes' }), fact({ key: 'bill', subject: 'rent', value: { amount: 12000, day: 3 } }),
     fact({ key: 'habit', subject: 'small_spends', value: {} }, { from: 'noticed', sure: 0.44 }), fact({ key: 'habit', subject: 'weekend_shopper', value: { categoryId: 'shopping' } }, { from: 'noticed', sure: 0.8 }),
   ];
-  assert.deepEqual(knowsFor(facts, l, 'kitna bacha?', NOW, newNames()), ['pays rent, ₹12,000 on day 3', 'wants to keep gym', 'could do without Netflix', 'shares groceries with 2', 'gets paid in 2 days', 'seems to shop mostly at weekends']);
+  assert.deepEqual(knowsFor(facts, l, 'kitna bacha?', NOW, newNames()), ['pays rent, ₹12,000 on day 3', 'wants to keep gym', 'could do without Netflix', 'shares groceries with 2', 'gets paid in 2 days', 'most of their shopping is at weekends']);
   assert.equal(knowsFor(facts, l, 'gym band kar doon?', NOW, newNames())[0], 'wants to keep gym');
   assert.equal(knowsFor(facts, l, 'groceries pe kitna gaya?', NOW, newNames())[0], 'shares groceries with 2');
 });

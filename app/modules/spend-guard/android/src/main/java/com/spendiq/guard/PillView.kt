@@ -21,7 +21,6 @@ internal class PillView(context: Context, private var data: Pill) : View(context
     strokeCap = Paint.Cap.ROUND
   }
   private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = Color.WHITE
     typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, 600, false)
     else Typeface.create("sans-serif-medium", Typeface.NORMAL)
     textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics)
@@ -69,15 +68,9 @@ internal class PillView(context: Context, private var data: Pill) : View(context
       canvas.drawPath(icon, stroke)
       canvas.restore()
 
-      // Only the amount carries the colour. The words beside it stay quiet.
-      var x = dp(TEXT_AT).toFloat()
-      val amount = AMOUNT.find(data.text)?.range ?: IntRange.EMPTY
-      for ((part, colour) in listOf(data.text.take(maxOf(amount.first, 0)) to QUIET, data.text.slice(amount) to tone, data.text.drop(amount.last + 1) to QUIET)) {
-        text.color = colour
-        text.alpha = alpha
-        canvas.drawText(part, x, radius - (text.ascent() + text.descent()) / 2, text)
-        x += text.measureText(part)
-      }
+      text.color = tone
+      text.alpha = alpha
+      canvas.drawText(data.text, dp(TEXT_AT).toFloat(), radius - (text.ascent() + text.descent()) / 2, text)
     }
 
     if (progress > 0.65f) {
@@ -97,7 +90,6 @@ internal class PillView(context: Context, private var data: Pill) : View(context
     /** Height, in dp. */
     const val BODY = 48
     private const val TEXT_AT = 42
-    private const val QUIET = 0xfff3f5f4.toInt()
   }
 }
 

@@ -4,7 +4,6 @@ import { useAI } from '../state/ai.ts';
 import { useDid } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useMail } from '../state/mail.ts';
-import { useNotes } from '../state/notes.ts';
 import { usePlaces } from '../state/places.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
@@ -28,7 +27,7 @@ export function hasSource(): boolean {
 
 async function readBoth(planning: number) {
   // The notifications and the widget are made from all of these. Payday is in `useAbout`, and shops are sorted only when `useAI` is on.
-  await Promise.all([useStore, useAbout, useAI, useMail, usePlaces, useNotes, useDid, useJobs, useRepeatChoices].map(loaded));
+  await Promise.all([useStore, useAbout, useAI, useMail, usePlaces, useDid, useJobs, useRepeatChoices].map(loaded));
   if (!hasSource()) return;
   // The app's pages start this, and none is open now.
   startGuardSync();

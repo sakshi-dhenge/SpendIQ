@@ -47,15 +47,15 @@ export function knowsFor(facts: Fact[], l: Pick<Ledger, 'categories' | 'spends'>
     } else if (f.key === 'worth') {
       const thing = maskWords(f.subject, l.spends, names);
       const keeps = f.value === 'yes';
-      add(keeps ? 1 : 2, `${f.from === 'noticed' ? (keeps ? 'seems to enjoy' : 'seems to regret') : keeps ? 'wants to keep' : 'could do without'} ${thing}`, wordsOf(f.subject).some((w) => w.length > 2 && said.has(w)));
+      add(keeps ? 1 : 2, f.from === 'noticed' ? `${keeps ? 'finds' : 'doesn’t find'} ${thing} worth it` : `${keeps ? 'wants to keep' : 'could do without'} ${thing}`, wordsOf(f.subject).some((w) => w.length > 2 && said.has(w)));
     } else if (f.key === 'splits' && f.value > 1 && budget(f.subject)) add(3, `shares ${budget(f.subject)} with ${f.value - 1}`, about === f.subject);
     else if (f.key === 'payday') { const near = paydayNear(f.value, now); if (near) add(4, near, false); }
   }
   // A habit is only worth telling when more than half of what we saw agrees with it.
   const habit = facts.flatMap((f) => (f.key === 'habit' && f.sure > 0.5 ? [f] : [])).sort((a, b) => b.sure - a.sure)[0];
   const seems = habit && {
-    late_orders: 'seems to order food mostly late in the evening', weekend_shopper: 'seems to shop mostly at weekends', after_payday: 'seems to spend most in the week after payday',
-    small_spends: 'seems to make many small payments', good_at_skipping: `seems to be good at saying no to ${budget(habit.value.categoryId) ?? 'things'}`,
+    late_orders: 'most of their food money goes after 8 pm', weekend_shopper: 'most of their shopping is at weekends', after_payday: 'most of their money goes in the week after payday',
+    small_spends: 'makes many small payments', good_at_skipping: `skips ${budget(habit.value.categoryId) ?? 'things'} most often`,
   }[habit.subject];
   if (seems) add(5, seems, !!about && about === habit.value.categoryId);
   return lines.sort((a, b) => Number(b.now) - Number(a.now) || a.rank - b.rank).slice(0, MOST.knows).map((x) => x.line);

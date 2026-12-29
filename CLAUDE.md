@@ -20,8 +20,8 @@ Add to it when either happens again.
 
 The heart is the moment of spending. It has to work flawlessly before anything around it grows:
 
-1. **Catch:** a shopping app opens, and the phone shows what is left for that this month, in a small black capsule beside its
-   camera.
+1. **Catch:** a shopping app opens, and the phone shows what is already spent on that this month, in a small black capsule beside
+   its camera.
 2. **Talk:** "Biryani, paanch sau." The card shows what that leaves for the month.
 3. **Decide:** it asks one thing, planned or just felt like it. Planned gets a plain yes or no. Felt like it also gets the
    goal, and a day to wait. What fits the month is never questioned.
@@ -31,8 +31,8 @@ The heart is the moment of spending. It has to work flawlessly before anything a
 Around it: a first run that finds pay and bills in bank messages, spend logging (statements, UPI Lite screenshots,
 receipts, voice), one main goal, calendar, repeat charges and how to cancel them, and voice questions.
 
-**The shopping helper** works for them between those moments. It compares a basket with fees counted, watches a price, and
-notices when milk is due. It speaks up on Home once, when there is something to decide.
+**The shopping helper** works for them between those moments. It compares a list they give with fees counted, and
+watches a price they set. It speaks up on Home once, when there is something to decide.
 
 ## How it treats people
 
@@ -43,12 +43,14 @@ notices when milk is due. It speaks up on Home once, when there is something to 
   answer matters. A planned treat is fine. Buying is always one tap, and so is walking away. Shame makes people avoid
   their money, and general advice gets ignored.
 - **Know them.** Build the picture from their own words, choices and habits, on the phone. Show why we think each thing,
-  and let them correct or remove it everywhere. Never guess a need from an hour, an app or a payday.
+  and let them correct or remove it everywhere. Never guess a need from an hour, an app or a payday, and never say what they
+  have at home, eat, need or are about to do. We see payments and nothing else.
 - **A bargain is not a reason.** A lower price stays hidden until they have decided to buy, or it fits their month.
 - **Grow better habits.** One small change at a time, chosen by them. Notice what they were glad to have bought, not only
   what they skipped.
 - **Talking is the fastest way in.** Anything the app does can be said in English, Hindi or Marathi, and equally tapped
-  or typed. The voice is a sharp, kind friend: short sentences, real numbers, no scolding, nothing cute.
+  or typed. The voice is calm and exact: short sentences, real numbers, no scolding, nothing cute or
+  homely. If a line would look cheap in a bank's best app, cut it.
 
 ## Look at every change from six sides
 
@@ -97,8 +99,10 @@ something else: the capsule, its card, the live alert and notifications.
 - **The phone draws what sits at the top:** a Live Update on Android 16 and later, the Dynamic Island on iPhone. Never
   draw around the camera ourselves. The amount there stays about six characters. Our own pill is for older phones and web.
   It shows only what this budget has already paid this month, never a word like "Over": green, amber under 20% left, red once
-  over. Opened, it gives the limit and the difference. Planned money is never called spent. It is in English in every language
-  of the app. It interrupts only when low or over: a banner once a day per app, and again as a payment app opens.
+  over. The icon and all its words take that colour. Opened, it gives the limit and the difference. No bar there: the phone
+  draws its own as two sticks. The banner has our type and one even bar (`LiveBudget.kt`). Planned money is never called
+  spent. It is in English in every language of the app. It interrupts only when low or over: a banner once a day per app,
+  and again as a payment app opens.
 - Type is Figtree, with Anek Devanagari for Hindi and Marathi. Charts, icons and ticks are hand-built. Tokens are in
   `src/ui/tokens.ts`, the icon in `assets/icon.svg`. What the coach is made of takes its colours from `useTone()`, so the same
   part works on black and on the sky.

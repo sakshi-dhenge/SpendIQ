@@ -8,17 +8,15 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { asksFor, ideasFor } from '../../brain/now.ts';
 import type { Ledger } from '../../core/ask.ts';
 import { monthName } from '../../core/format.ts';
-import { basketQuestion } from '../../core/jobs.ts';
 import { missingStart, monthState } from '../../core/money.ts';
 import { draw } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { homeCopy } from '../../i18n/home.ts';
+import { shoppingCopy } from '../../i18n/shopping.ts';
 import { talkCopy, VOICE_NAME } from '../../i18n/talk.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { takeOpened } from '../../nudges/opened.ts';
 import { useAI } from '../../state/ai.ts';
-import { useJobs } from '../../state/jobs.ts';
-import { useNotes } from '../../state/notes.ts';
 import { useNow } from '../../state/store.ts';
 import { blocksOf } from '../../ai/agent/words.ts';
 import { Fade } from '../../ui/Fade.tsx';
@@ -87,15 +85,13 @@ export default function Ask() {
   const reduced = useReducedMotion();
   const keyboard = useKeyboardTop();
   const sky = useSky();
-  const notes = useNotes((x) => x.notes);
   const ai = useAI((x) => x.on);
   // What nobody would guess comes first, until they have done it once.
   const ideas = useMemo(() => [
     ...(ai ? asksFor(s, t) : ideasFor(s, t).slice(0, 2)),
     ...(s.spends.some((x) => x.source === 'plan') ? [] : [homeCopy[lang].hintSay]),
-    ...(notes.length ? [] : [homeCopy[lang].noteSay]),
-    basketQuestion(useJobs.getState(), lang, t),
-  ], [s, notes, t.getTime(), lang, ai]);
+    shoppingCopy[lang].idea,
+  ], [s, t.getTime(), lang, ai]);
   const talk = useChat({ ideas, chat });
   const { turns, asked, shop, note, live, thinking, working, asksFirst } = talk;
   const say = talkCopy[lang];

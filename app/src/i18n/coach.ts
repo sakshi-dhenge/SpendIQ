@@ -7,10 +7,9 @@ type W = CategoryWords;
 
 /** Everything the coach says about the ledger: the cards on Home, the traits it has learned, and its answers. */
 const en = {
-  greeting: { over: 'Over for now, and fixable', morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Winding down' },
+  greeting: { over: 'Over budget', morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good evening' },
   /** The offline reader in `services/parse.ts` must be able to route every one of these. */
   ideas: {
-    dinner: 'Can I order dinner?',
     left: 'How much is left this month?',
     next: 'What leaves my account next?',
     goal: (goal: string) => `How far is my ${goal}?`,
@@ -29,7 +28,7 @@ const en = {
     wish: {
       why: 'You waited 24 hours',
       title: (item: string) => `Still want the ${item.toLowerCase()}?`,
-      body: (n: number) => `If the urge has passed, you keep ${rupees(n)}.`,
+      body: (n: number) => `If you skip it, you keep ${rupees(n)}.`,
       action: 'Decide',
     },
     debit: {
@@ -59,7 +58,7 @@ const en = {
       cancelled: 'I’ve cancelled it',
     },
     over: {
-      why: 'It happens',
+      why: 'This month',
       title: (w: W, by: number) => `${w.name} is ${rupees(by)} over`,
       cover: (from: W, free: number) => `${from.name} has ${rupees(free)} free. Use some of it and your month stays on plan.`,
       /** The month as a whole is already over, so nothing is said about it. */
@@ -68,20 +67,21 @@ const en = {
       coverFrom: (from: W) => `Cover it from ${from.name}`,
       coverPart: (from: W, amount: number) => `Cover ${rupees(amount)} of it from ${from.name}`,
     },
-    /** Just ahead of a habit, when that budget is low. */
+    /** A budget that is low, said in the hours most of it goes. What is left is all we know, so nothing is said about what they are about to do. */
     risk: {
-      habit: { late_orders: 'You usually order around now', weekend_shopper: 'You mostly shop at weekends' },
-      left: (w: W, n: number, till: string) => `${rupees(n)} left ${w.for}, ${till}.`,
-      lastNight: (w: W, n: number) => `${rupees(n)} left ${w.for}, and the month ends tonight.`,
+      low: (w: W, n: number) => `${rupees(n)} left ${w.for}`,
+      why: 'This month',
+      left: (till: string) => `${till.charAt(0).toUpperCase()}${till.slice(1)}. Tell me a price and I’ll show what it leaves.`,
+      lastNight: 'The month ends tonight.',
       usedUp: (w: W) => `${w.name} is used up for this month`,
       room: (monthLeft: number) => `Your month still has ${rupees(monthLeft)}. Ask me before the next one and we’ll find room.`,
       order: 'I’m about to order',
       buy: 'I want to buy something',
     },
     reached: {
-      why: 'You did it',
+      why: 'Goal reached',
       title: (goal: string) => `${goal} is fully saved`,
-      body: 'Pick what comes next while the habit is warm.',
+      body: 'Choose what to save for next.',
       action: 'Set the next goal',
     },
     review: {
@@ -110,11 +110,11 @@ const en = {
   },
   traits: {
     mostlyLate: 'Most of your food money goes after 8 pm',
-    late: 'Late orders add up',
+    late: 'Food spending after 8 pm',
     lateWhy: (late: number, all: number, n: number, of: number) => `${rupees(late)} of ${rupees(all)}, across ${n} of ${of} food spends.`,
     weekend: 'You shop mostly at weekends',
     weekendWhy: (n: number, of: number) => `${n} of ${of} shopping spends were on a Saturday or Sunday.`,
-    skipper: (w?: W) => `You hold back well on ${w?.inline ?? 'this'}`,
+    skipper: (w?: W) => (w ? `You skip most ${w.on}` : 'You often choose to skip'),
     skipperWhy: (n: number, of: number) => `${n} of your ${of} skips so far.`,
   },
   /** `after` completes the big number above it. */
@@ -145,8 +145,8 @@ const en = {
     /** Small talk. `money` says how the month stands, when that is known. */
     talk: {
       money: (left: number, till: string) => `You have ${rupees(left)} left ${till}.`,
-      hi: 'Hi, good to see you.', thanks: 'Any time.', who: `I’m ${VOICE_NAME}. I look after your month with you.`, joke: 'I’m better with money than with jokes.', okay: 'Yes, so far.',
-      over: (n: number) => `You’re ${rupees(n)} over, and it’s fixable.`,
+      hi: 'Hi, good to see you.', thanks: 'Any time.', who: `I’m ${VOICE_NAME}. I look after your month with you.`, joke: 'I only help with money. Ask me anything about your month.', okay: 'Yes, so far.',
+      over: (n: number) => `You’re ${rupees(n)} over budget this month.`,
       next: 'Tell me what you’re about to buy, and I’ll show what it does to your month.',
       whoText: 'I read your payments on this phone and show what a purchase does to your month, before you pay.',
       save: (place: string) => `Start with ${place}.`,
@@ -165,9 +165,8 @@ export type CoachCopy = typeof en;
 
 /** Hindi verbs show gender, so lines about the person avoid them: no "आप करते हैं". The coach is a woman: "मैं दिखा दूँगी". */
 const hi: CoachCopy = {
-  greeting: { over: 'ज़्यादा हुआ, सँभल जाएगा', morning: 'गुड मॉर्निंग', day: 'नमस्ते', evening: 'गुड ईवनिंग', night: 'दिन पूरा होने को है' },
+  greeting: { over: 'बजट से ज़्यादा', morning: 'गुड मॉर्निंग', day: 'नमस्ते', evening: 'गुड ईवनिंग', night: 'गुड ईवनिंग' },
   ideas: {
-    dinner: 'क्या खाना ऑर्डर कर लें?',
     left: 'इस महीने कितने पैसे बाकी हैं?',
     next: 'अगला पेमेंट किसका कटेगा?',
     goal: (g) => `${g} कितनी दूर है?`,
@@ -185,7 +184,7 @@ const hi: CoachCopy = {
     wish: {
       why: '24 घंटे पूरे हुए',
       title: (item) => `${item} अब भी चाहिए?`,
-      body: (n) => `मन बदल गया हो तो ${rupees(n)} बच जाएँगे।`,
+      body: (n) => `न लें तो ${rupees(n)} आपके पास रहेंगे।`,
       action: 'तय करें',
     },
     debit: {
@@ -212,7 +211,7 @@ const hi: CoachCopy = {
       cancelled: 'बंद कर दिया',
     },
     over: {
-      why: 'हो जाता है',
+      why: 'इस महीने',
       title: (w, by) => `${w.on} ${rupees(by)} ज़्यादा खर्च`,
       cover: (w, n) => `${w.budgetOf} में ${rupees(n)} बाकी हैं। उसमें से थोड़ा ले लें तो महीना प्लान पर रहेगा।`,
       covers: (w, n) => `${w.budgetOf} में ${rupees(n)} बाकी हैं। इतने में यह पूरा हो जाएगा।`,
@@ -221,18 +220,19 @@ const hi: CoachCopy = {
       coverPart: (w, n) => `${w.budgetOf} से ${rupees(n)} लें`,
     },
     risk: {
-      habit: { late_orders: 'आपके ऑर्डर का यही वक़्त होता है', weekend_shopper: 'शॉपिंग अक्सर वीकेंड पर होती है' },
-      left: (w, n, till) => `${till} ${w.for} ${rupees(n)} बाकी हैं।`,
-      lastNight: (w, n) => `${w.for} ${rupees(n)} बाकी हैं, और महीना आज रात ख़त्म हो रहा है।`,
+      low: (w, n) => `${w.for} ${rupees(n)} बाकी`,
+      why: 'इस महीने',
+      left: (till) => `${till}। दाम बताइए, मैं दिखा दूँगी कि कितना बचेगा।`,
+      lastNight: 'महीना आज रात ख़त्म हो रहा है।',
       usedUp: (w) => `इस महीने ${w.budget} ख़त्म हो गया`,
       room: (n) => `महीने में अब भी ${rupees(n)} बाकी हैं। अगली चीज़ लेने से पहले पूछ लीजिए, मैं जगह निकाल लूँगी।`,
       order: 'कुछ ऑर्डर करना है',
       buy: 'कुछ लेना है',
     },
     reached: {
-      why: 'आपने कर दिखाया',
+      why: 'लक्ष्य पूरा हुआ',
       title: (g) => `${g} के पूरे पैसे जुड़ गए`,
-      body: 'आदत बनी हुई है, अगला लक्ष्य अभी चुन लीजिए।',
+      body: 'अब अगला लक्ष्य चुन सकते हैं।',
       action: 'अगला लक्ष्य चुनें',
     },
     review: {
@@ -259,11 +259,11 @@ const hi: CoachCopy = {
   },
   traits: {
     mostlyLate: 'खाने का ज़्यादातर खर्च रात 8 के बाद होता है',
-    late: 'देर के ऑर्डर मिलकर बड़े हो जाते हैं',
+    late: 'रात 8 के बाद खाने का खर्च',
     lateWhy: (late, all, n, of) => `${rupees(all)} में से ${rupees(late)}। खाने के ${of} खर्चों में से ${n} बार।`,
     weekend: 'आपकी ज़्यादातर शॉपिंग वीकेंड पर होती है',
     weekendWhy: (n, of) => `शॉपिंग के ${of} में से ${n} खर्च शनिवार या रविवार को हुए।`,
-    skipper: (w) => (w ? `${w.on} आपका कंट्रोल अच्छा है` : 'आपका कंट्रोल अच्छा है'),
+    skipper: (w) => (w ? `${w.on} आपने सबसे ज़्यादा बार छोड़ा है` : 'आपने कई बार छोड़ा है'),
     skipperWhy: (n, of) => `अब तक छोड़ी ${of} चीज़ों में से ${n} यहीं की ${n === 1 ? 'थी' : 'थीं'}।`,
   },
   answers: {
@@ -289,8 +289,8 @@ const hi: CoachCopy = {
     top: { after: (w) => w.on, text: (a, p, b, n) => `इस महीने का ${p}% खर्च ${a.on} हुआ। उसके बाद ${b.on} ${rupees(n)}।` },
     talk: {
       money: (left, till) => `${till} ${rupees(left)} बाकी हैं।`,
-      hi: 'नमस्ते, आपसे मिलकर अच्छा लगा।', thanks: 'कभी भी।', who: `मैं ${VOICE_NAME} हूँ। आपके साथ मिलकर महीने का ध्यान रखती हूँ।`, joke: 'चुटकुलों से ज़्यादा मैं पैसों में अच्छी हूँ।', okay: 'हाँ, अब तक सब ठीक है।',
-      over: (n) => `${rupees(n)} ज़्यादा खर्च हुए हैं, पर संभल जाएगा।`,
+      hi: 'नमस्ते, आपसे मिलकर अच्छा लगा।', thanks: 'कभी भी।', who: `मैं ${VOICE_NAME} हूँ। आपके साथ मिलकर महीने का ध्यान रखती हूँ।`, joke: 'मैं सिर्फ़ पैसों में मदद करती हूँ। अपने महीने के बारे में कुछ भी पूछिए।', okay: 'हाँ, अब तक सब ठीक है।',
+      over: (n) => `इस महीने बजट से ${rupees(n)} ज़्यादा खर्च हुए हैं।`,
       next: 'जो ख़रीदना है वह बताइए, मैं दिखा दूँगी कि महीने पर क्या असर होगा।',
       whoText: 'मैं आपके पेमेंट इसी फ़ोन पर पढ़ती हूँ, और पैसे देने से पहले दिखाती हूँ कि महीने पर क्या असर होगा।',
       save: (place) => `${place} से शुरू कीजिए।`,
@@ -307,9 +307,8 @@ const hi: CoachCopy = {
 
 /** As in Hindi, the coach is a woman, "दाखवते", and lines about the person avoid their gender: no "तुम्ही थांबलात". */
 const mrCopy: CoachCopy = {
-  greeting: { over: 'जास्त झालं, पण सावरेल', morning: 'शुभ सकाळ', day: 'नमस्कार', evening: 'शुभ संध्याकाळ', night: 'दिवस संपत आला' },
+  greeting: { over: 'बजेटपेक्षा जास्त', morning: 'शुभ सकाळ', day: 'नमस्कार', evening: 'शुभ संध्याकाळ', night: 'शुभ संध्याकाळ' },
   ideas: {
-    dinner: 'जेवण ऑर्डर करू का?',
     left: 'या महिन्यात किती पैसे बाकी आहेत?',
     next: 'पुढचे पैसे कशाचे कापले जातील?',
     goal: (g) => `${g} किती दूर आहे?`,
@@ -327,7 +326,7 @@ const mrCopy: CoachCopy = {
     wish: {
       why: '24 तास झाले',
       title: (item) => `${item} अजूनही घ्यावंसं वाटतंय?`,
-      body: (n) => `मन बदललं असेल तर ${rupees(n)} वाचतील.`,
+      body: (n) => `घेतलं नाही तर ${rupees(n)} तुमच्याकडे राहतील.`,
       action: 'ठरवा',
     },
     debit: {
@@ -354,7 +353,7 @@ const mrCopy: CoachCopy = {
       cancelled: 'बंद केलं',
     },
     over: {
-      why: 'होतं असं',
+      why: 'या महिन्यात',
       title: (w, by) => `${w.on} ${rupees(by)} जास्त खर्च`,
       cover: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. त्यातले थोडे घेतले तर महिना प्लॅनवर राहील.`,
       covers: (w, n) => `${w.budgetOf}मध्ये ${rupees(n)} बाकी आहेत. तेवढ्यात हे भरून निघेल.`,
@@ -363,18 +362,19 @@ const mrCopy: CoachCopy = {
       coverPart: (w, n) => `${w.budgetOf}मधून ${rupees(n)} घ्या`,
     },
     risk: {
-      habit: { late_orders: 'ही तुमची नेहमीची ऑर्डरची वेळ आहे', weekend_shopper: 'शॉपिंग बहुतेक वीकेंडला होते' },
-      left: (w, n, till) => `${till} ${w.for} ${rupees(n)} बाकी आहेत.`,
-      lastNight: (w, n) => `${w.for} ${rupees(n)} बाकी आहेत, आणि महिना आज रात्री संपतोय.`,
+      low: (w, n) => `${w.for} ${rupees(n)} बाकी`,
+      why: 'या महिन्यात',
+      left: (till) => `${till}. किंमत सांगा, किती उरेल ते दाखवते.`,
+      lastNight: 'महिना आज रात्री संपतोय.',
       usedUp: (w) => `${w.budget} या महिन्यापुरतं संपलं`,
       room: (n) => `महिन्यात अजून ${rupees(n)} बाकी आहेत. पुढचं काही घेण्याआधी विचारा, जागा काढेन.`,
       order: 'काहीतरी ऑर्डर करायचंय',
       buy: 'काहीतरी घ्यायचंय',
     },
     reached: {
-      why: 'तुम्ही करून दाखवलं',
+      why: 'ध्येय पूर्ण झालं',
       title: (g) => `${mr(g, 'चे')} सगळे पैसे जमले`,
-      body: 'सवय लागलीच आहे, पुढचं ध्येय आत्ताच ठरवा.',
+      body: 'आता पुढचं ध्येय निवडता येईल.',
       action: 'पुढचं ध्येय ठरवा',
     },
     review: {
@@ -401,11 +401,11 @@ const mrCopy: CoachCopy = {
   },
   traits: {
     mostlyLate: 'खाण्याचा बहुतेक खर्च रात्री 8 नंतर होतो',
-    late: 'उशिराच्या ऑर्डर्स मिळून मोठा खर्च होतो',
+    late: 'रात्री 8 नंतरचा खाण्याचा खर्च',
     lateWhy: (late, all, n, of) => `${rupees(all)} पैकी ${rupees(late)}. खाण्याच्या ${of} खर्चांपैकी ${n} वेळा.`,
     weekend: 'तुमची बहुतेक शॉपिंग वीकेंडला होते',
     weekendWhy: (n, of) => `शॉपिंगच्या ${of} पैकी ${n} खर्च शनिवारी किंवा रविवारी झाले.`,
-    skipper: (w) => (w ? `${w.on} तुमचा चांगला कंट्रोल आहे` : 'तुमचा चांगला कंट्रोल आहे'),
+    skipper: (w) => (w ? `${w.on} तुम्ही सगळ्यात जास्त वेळा सोडलं आहे` : 'तुम्ही बऱ्याचदा सोडलं आहे'),
     skipperWhy: (n, of) => `आतापर्यंत सोडलेल्या ${of} गोष्टींपैकी ${n} ${n === 1 ? 'यातली' : 'यातल्या'}.`,
   },
   answers: {
@@ -431,8 +431,8 @@ const mrCopy: CoachCopy = {
     top: { after: (w) => w.on, text: (a, p, b, n) => `या महिन्याचा ${p}% खर्च ${a.on} झाला. त्यानंतर ${b.on} ${rupees(n)}.` },
     talk: {
       money: (left, till) => `${till} ${rupees(left)} बाकी आहेत.`,
-      hi: 'नमस्कार, छान वाटलं.', thanks: 'कधीही.', who: `मी ${VOICE_NAME}. तुमच्या महिन्याकडे मी तुमच्यासोबत लक्ष ठेवते.`, joke: 'विनोदांपेक्षा मला पैशांचं जास्त जमतं.', okay: 'हो, आतापर्यंत सगळं ठीक आहे.',
-      over: (n) => `${rupees(n)} जास्त खर्च झाले आहेत, पण सावरता येईल.`,
+      hi: 'नमस्कार, छान वाटलं.', thanks: 'कधीही.', who: `मी ${VOICE_NAME}. तुमच्या महिन्याकडे मी तुमच्यासोबत लक्ष ठेवते.`, joke: 'मी फक्त पैशांच्या बाबतीत मदत करते. तुमच्या महिन्याबद्दल काहीही विचारा.', okay: 'हो, आतापर्यंत सगळं ठीक आहे.',
+      over: (n) => `या महिन्यात बजेटपेक्षा ${rupees(n)} जास्त खर्च झाले आहेत.`,
       next: 'काय घ्यायचं आहे ते सांगा, महिन्यावर काय परिणाम होईल ते मी दाखवते.',
       whoText: 'मी तुमची पेमेंट्स याच फोनवर वाचते, आणि पैसे देण्याआधी महिन्यावर काय परिणाम होईल ते दाखवते.',
       save: (place) => `${mr(place, 'पासून')} सुरुवात करा.`,

@@ -2,7 +2,6 @@ import { current } from '../../core/about.ts';
 import { readAnything } from '../../core/aboutTell.ts';
 import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
-import { noteIn } from '../../core/notes.ts';
 import { askedLang, replyLang, typedIn } from '../../core/replyLang.ts';
 import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
@@ -47,7 +46,7 @@ import { aimsAt, asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainl
 import { isEmpty, picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
-import { amend, leaveNote, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
+import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
@@ -72,7 +71,6 @@ export type AgentCtx = {
   now?: () => Date;
 };
 export type On = { working(w: Working): void };
-export type Clip = { uri: string; levels: readonly number[] };
 const ROUNDS = 3;
 const ALL_MS = 14_000;
 const STAND_IN_MS = 75_000;
@@ -108,7 +106,7 @@ class Round {
   readonly ctx: AgentCtx;
   readonly on: On;
   readonly signal: AbortSignal;
-  readonly clip?: Clip;
+  readonly spoken: boolean;
   readonly l: World;
   readonly at: Date;
   readonly lang: Lang;
@@ -117,8 +115,8 @@ class Round {
   readonly noticed?: Noticed;
   brief?: Brief;
   early?: Turn;
-  constructor(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, clip?: Clip, noticed?: Noticed) {
-    this.heard = heard; this.ctx = ctx; this.on = on; this.signal = signal; this.clip = clip; this.noticed = noticed;
+  constructor(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken = false, noticed?: Noticed) {
+    this.heard = heard; this.ctx = ctx; this.on = on; this.signal = signal; this.spoken = spoken; this.noticed = noticed;
     this.l = (ctx.ledger ?? ledgerNow)();
     this.at = (ctx.now ?? now)();
     // "Only in English, please" holds until they ask for another.
@@ -149,7 +147,7 @@ class Round {
   now(): World { return this.ctx.ledger ? this.ctx.ledger() : ledgerNow(); }
   toolCtx(id: string): ToolCtx {
     return { id, l: this.now(), now: this.at, lang: this.lang, heard: this.heard, earlier: this.talk.turns.at(-1)?.heard ?? '', talk: this.talk, signal: this.signal, ...this.known(),
-      ...(this.ctx.upi && { upi: this.ctx.upi }), ...(this.clip && { clip: this.clip }), done: this.done };
+      ...(this.ctx.upi && { upi: this.ctx.upi }), spoken: this.spoken, done: this.done };
   }
   /** What she is doing, with what she found so far under it. */
   works(tool: ToolName, line: string) { this.on.working({ tool, line: this.typed ? lineInLetters(line, this.lang) : line, done: howOf(this, false).did.map((x) => x.line), ...(this.early && { early: this.early }) }); }
@@ -487,8 +485,8 @@ function takenBack(r: Round): Turn {
   return turnOf(r, { say: say.back(did.steps.map((x) => stepLine(x, r.l.categories, r.lang, true).title).join(', ')), cards: [], by: 'phone' });
 }
 
-async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, clip?: Clip): Promise<Turn | undefined> {
-  const r = new Round(heard, ctx, on, signal, clip);
+async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> {
+  const r = new Round(heard, ctx, on, signal, spoken);
   if (signal.aborted) return undefined;
   const { l, at, talk, lang } = r;
   // A request for the tag dictionary must never preview a payment, even if the final answer refuses.
@@ -502,15 +500,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
-  // A word for their later self is kept as it was said, and only what is left of the sentence is a question.
-  const note = noteIn(heard, at, l.categories);
-  if (note) {
-    const id = nextId(talk);
-    r.take({ id, name: 'do', args: { what: 'remember', text: 'A note to themselves' } }, leaveNote(note.note, { id, lang, clip }));
-    if (!note.rest.trim()) return finish(r, ownTurn(r, false));
-  }
-  const rest = note?.rest ?? heard;
-  const words = onward(withTheirName(plainWords(stopIt(rest, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
+  const words = onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {
@@ -566,7 +556,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   }
   if (goesAhead(words, talk.last)) return finish(r, turnOf(r, { say: cantCopy[lang].oncePaid, next: [cantCopy[lang].bought], cards: [], by: 'phone' }));
   const previous = talk.turns.at(-1);
-  const tap = previous?.from === 'savvy' && previous.next?.[0] === rest && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
+  const tap = previous?.from === 'savvy' && previous.next?.[0] === heard && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
   const calendar = weekdayLook(words, l, at, lang);
   const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? againstThat(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
@@ -582,7 +572,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const year = keptInYear(words, before, lang);
   const emi = onEmi(words, talk.last);
   const onIt = emi ? factRead(emi, l, at, lang) : undefined;
-  const top = biggestBill(rest, talk, l, at, lang);
+  const top = biggestBill(heard, talk, l, at, lang);
   const surely = again ?? (top ? [top] : undefined) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const plain = deciding ? undefined : surely ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   const read = plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
@@ -597,7 +587,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   /** The phone alone. It also keeps what they told it, when that is all the sentence was. */
   const alone = async (asked: boolean) => {
     const means = emi ? undefined : meaningIn(words, lang);
-    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(rest, !!l.demo, lang));
+    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(heard, !!l.demo, lang) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(heard, !!l.demo, lang));
     if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
     // No shop can be asked from here, and what is left of a budget is no price.
     const buys = (!reads.length || coach.mode !== 'live') && screen.looks.some((x) => x.as === 'route' && x.route.kind === 'shop');
@@ -634,7 +624,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
-  const about = reads.length && sure ? undefined : aboutApp(rest, !!l.demo, false, lang);
+  const about = reads.length && sure ? undefined : aboutApp(heard, !!l.demo, false, lang);
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   const hints = partial ? [] : surely ?? hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns));
   if (hints.length) {
@@ -657,7 +647,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
 }
 
 /** Answers one question. Undefined only when it was stopped. */
-export const agentFor = (ctx: AgentCtx) => (heard: string, on: On, signal: AbortSignal, clip?: Clip): Promise<Turn | undefined> => answerTo(heard.trim(), ctx, on, signal, clip);
+export const agentFor = (ctx: AgentCtx) => (heard: string, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> => answerTo(heard.trim(), ctx, on, signal, spoken);
 
 /** The one thing worth beginning with now, decided here and never by the model. Undefined when nothing is new. */
 export const noticedNow = (ctx: AgentCtx): Noticed | undefined => noticedIn((ctx.ledger ?? ledgerNow)(), (ctx.now ?? now)(), ctx.lang);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sampleBasket, sampleBought, sampleWatches } from '../core/jobsSample.ts';
+import { sampleWatches } from '../core/jobsSample.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
 import { planNudges } from '../nudges/plan.ts';
 import { goalKnown, knownOf } from './know.ts';
@@ -80,7 +80,7 @@ test('a budget that is over is covered as far as another can, the largest first,
 test('one thing leads and at most two others follow', () => {
   const wishes = ['a', 'b', 'c', 'd'].map((id) => ({ id, addedAt: '', item: id, amount: 200, categoryId: 'shopping', readyAt: '2026-12-26T10:00:00' }));
   const { lead, also } = homeCards({ ...l, wishes }, new Date(DEMO_NOW));
-  assert.deepEqual([lead?.kind, also.map((k) => k.id)], ['debit', ['risk-hour', 'wish-a']]);
+  assert.deepEqual([lead?.kind, also.map((k) => k.id)], ['debit', ['wish-a', 'wish-b']]);
 });
 
 test('a used-up budget never offers zero rupees', () => {
@@ -91,10 +91,10 @@ test('a used-up budget never offers zero rupees', () => {
   assert.ok(!`${card.title} ${card.body}`.includes('₹0'));
 });
 
-test('at their ordering hour the card says why once, and what is left for the rest of the month', () => {
+test('a low budget is said as what is left and till when, never as a guess about what they are about to do', () => {
   const said = (time: string) => { const k = nowCards(l, new Date(time)).find((x) => x.kind === 'risk_hour')!; return [k.why, k.title, k.body]; };
-  assert.deepEqual(said(DEMO_NOW), ['', 'You usually order around now', '₹840 left for food, till 31 December.']);
-  assert.deepEqual(said('2026-12-31T21:00:00'), ['', 'You usually order around now', '₹840 left for food, and the month ends tonight.']);
+  assert.deepEqual(said(DEMO_NOW), ['This month', '₹840 left for food', 'Till 31 December. Tell me a price and I’ll show what it leaves.']);
+  assert.deepEqual(said('2026-12-31T21:00:00'), ['This month', '₹840 left for food', 'The month ends tonight.']);
 });
 
 test('with nothing to do, Home is quiet at every hour, and a reached goal only asks what comes next', () => {
@@ -263,12 +263,12 @@ test('money that is lost by waiting is a thing to do, and is not said twice abou
 const owing: Ledger['told'] = [{ kind: 'balance', account: 'IDFC First', at: '2026-12-26T09:00:00', amount: 5990 }, { kind: 'bill', account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 28_845, due: '2027-01-09', least: 1442 }];
 
 test('while a bill needs the bank’s money, that leads Home and nothing is offered to buy', () => {
-  const jobs = { watches: sampleWatches, bought: sampleBought, basket: sampleBasket, stopped: [] };
+  const jobs = { watches: sampleWatches };
   const kinds = (told: Ledger['told'], x: Partial<Ledger> = {}) => nowCards({ ...l, jobs, demo: true, told, ...x }, at('21:00')).map((k) => k.kind);
-  assert.ok(['watch', 'groceries'].every((k) => kinds(undefined).includes(k as never)), 'with no balance it is as before');
+  assert.ok(kinds(undefined).includes('watch'), 'with no balance it is as before');
   const { lead } = homeCards({ ...l, jobs, demo: true, told: owing }, at('21:00'));
   assert.deepEqual([lead?.title, lead?.body], ['Your card bill comes first.', '₹28,845 is due on 9 January, and your bank has ₹5,990.']);
-  assert.equal(kinds(owing).some((k) => k === 'watch' || k === 'groceries'), false);
+  assert.equal(kinds(owing).includes('watch'), false);
   // They went to buy it already, so how it went is still asked.
   assert.ok(kinds(owing, { jobs: { ...jobs, opened: { what: 'sample-headphones', day: '2026-12-26' } } }).includes('went'));
   const shops = (told: Ledger['told']) => planNudges({ ...l, jobs, demo: true, told }, at('09:00')).some((n) => n.about.startsWith('watch-'));

@@ -10,7 +10,6 @@ import { offlineJob } from '../core/shopJob.ts';
 import type { ShopEvent, ShopJob, ShopOffer, ShopResult } from '../core/shopping.ts';
 import type { Lang } from '../core/types.ts';
 import { shareCopy } from '../i18n/shared.ts';
-import { jobsCopy } from '../i18n/jobs.ts';
 import { itemText, packText, productName, shoppingCopy, type ShoppingCopy } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { coach } from '../services/coach.ts';
@@ -263,22 +262,17 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
   const rows = at === 'look' && !failed && job && !!job.shops.length;
   const wait = <NightButton key="wait" flex={1.35} kind="light" label={t.later.watch} onPress={() => job && watch(job.job, at === 'later' ? dayKey(nextMonth) : undefined, result)} />;
   const later = <NightButton key="no" flex={1} label={t.notNow} onPress={onClose} />;
-  const c = jobsCopy[lang].cards;
   const buttons = (() => {
     if (at === 'when') return [<NightButton key="wait" flex={1} label={t.now.wait} onPress={() => setStep('later')} />, <NightButton key="need" flex={1} label={t.now.need} onPress={() => { setDecided(true); setStep('look'); }} />];
     if (at === 'later') return [<NightButton key="no" flex={1} label={t.later.no} onPress={onClose} />, wait];
     if (at === 'watching') return [<NightButton key="list" flex={1} label={t.watching.see} onPress={onList} />, <NightButton key="done" flex={1} kind="light" label={t.done} onPress={onClose} />];
-    if (at === 'opened' && best) {
-      if (budgetFor(lead!) !== 'groceries') return [<NightButton key="done" flex={1} kind="light" label={t.done} onPress={onClose} />];
-      return [<NightButton key="no" flex={1} label={c.notYet} onPress={onClose} />, <NightButton key="yes" flex={1} kind="light" label={c.yes} onPress={() => { useJobs.getState().noteBasket(best.shop, items); onClose(); }} />];
-    }
+    if (at === 'opened' && best) return [<NightButton key="done" flex={1} kind="light" label={t.done} onPress={onClose} />];
     if (failed || (result && !best && result.others.length && result.others.every((o) => o.issues.length))) return [<NightButton key="again" flex={1} label={t.again} onPress={look} />];
     if (!result) return [];
     if (best) return [later, <NightButton key="open" flex={1.35} kind="light" label={t.open(best.shop)} onPress={() => open(lead!.query)} />];
     return job?.job.limit && result.others.some((o) => o.overLimit) ? [later, wait] : [];
   })();
   const asked = t.list(items.map((i) => itemText(i, lang)));
-  const gotThem = at === 'opened' && lead && budgetFor(lead) === 'groceries' ? c.gotThem(t.list(items.map((i) => productName(i.query, lang))), items.length > 1 || /s$/.test(lead.query)) : '';
   const nothing = !buttons.length && (!!result || (!!job && !job.shops.length));
   const max = job?.job.limit ? t.watching.under(inRupees(job.job.limit.paise)) : '';
 
@@ -311,10 +305,7 @@ export function ShopAnswer({ heard, shared = false, still, onClose, onList, chil
         ) : null}
       </ScrollView>
       {buttons.length ? (
-        <View style={{ gap: 12, paddingTop: 12, marginHorizontal: -PAD }}>
-          {gotThem ? <T w="s" color={tone.ink} style={{ paddingHorizontal: PAD }}>{gotThem}</T> : null}
-          <View style={{ flexDirection: 'row', gap: 8 }}>{buttons}</View>
-        </View>
+        <View style={{ flexDirection: 'row', gap: 8, paddingTop: 12, marginHorizontal: -PAD }}>{buttons}</View>
       ) : nothing ? children : null}
     </View>
   );

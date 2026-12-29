@@ -2,8 +2,6 @@
   android:id="@+id/widget_card" android:layout_width="match_parent" android:layout_height="match_parent"
   android:orientation="vertical" android:background="@drawable/widget_light"
   android:paddingHorizontal="16dp" android:paddingVertical="12dp">
-  <TextView android:id="@+id/widget_by" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:textStyle="bold" android:textColor="#ffffff" android:textSize="18sp" android:maxLines="2" android:ellipsize="end" />
   <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="36dp"
     android:letterSpacing="-0.03" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
     android:autoSizeTextType="uniform" android:autoSizeMinTextSize="15sp" android:autoSizeMaxTextSize="27sp" />

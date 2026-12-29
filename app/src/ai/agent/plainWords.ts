@@ -3,6 +3,7 @@ import { askedLang } from '../../core/replyLang.ts';
 import type { Lang } from '../../core/types.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { meaningCopy, type Word } from '../../i18n/meanings.ts';
+import { shoppingCopy } from '../../i18n/shopping.ts';
 import { borrowed, leftIt, notMine } from '../../services/paid.ts';
 import { saidPrices } from '../../services/parse.ts';
 
@@ -114,6 +115,13 @@ const NEW_GOAL = /\b(?:set|change|make|create|add|start|new|another|second|naya|
 const SCANS = /\bscan\b|\bqr\b|स्कैन|स्कॅन/i;
 const LOST = /\b(?:lose|lost|stolen|break|broke|change|switch)\b.*\bphone\b|\bphone\b.*\b(?:kho|gum|chori|toot|tut|harav\w*)\w*|फोन.*(?:खो|गुम|चोरी|टूट|हरव)/i;
 
+/** What is in the kitchen, or what they should eat. Nothing here can know it, and a guess would be about their home and not their money. */
+const AT_HOME = /\b(?:at|in) (?:home|the (?:fridge|kitchen|house))\b|\bghar (?:pe|par|mein|me)\b|\b(?:which|what) (?:groceries|grocery items|ration)\b|\bwhat (?:should|can|do) i (?:cook|eat|make for)\b|\bkya (?:banau|banaun|khau|khaun|pakau)\b|घर (?:पर|पे|में) |घरी |क्या (?:बनाऊँ|खाऊँ|पकाऊँ)|काय (?:बनवू|खाऊ|करू जेवायला)/iu;
+/** "When I open Swiggy, tell me...": a message kept for an app. */
+const ON_OPENING = /(?:\b(?:when(?:ever)?|if|jab|agar|jar|jevha)\b|जब|अगर|जर|जेव्हा).*(?:\b(?:open|khol\w*|khul\w*|ughad\w*)\b|खोल|खुल|उघड).*(?:\b(?:tell|say|show|remind|bol\w*|bata\w*|dikha\w*|yaad|sang\w*)\b|बोल|बता|दिखा|याद|सांग)|(?:\b(?:tell|say to|remind|warn) me\b).*\b(?:when(?:ever)?|if) i open\b|उघड\S* की .*सांग/iu;
+/** A sum, a payment that was made, or an account to open is about money after all. */
+const ABOUT_MONEY = /\b(?:how much|kitn\w*|kiti|did i|order(?:ed)?|deposit|account|fd|khata)\b|कितन|किती|खाता|खातं/i;
+
 export type Cant = { say: string; next?: string[] };
 /** What she can say of the app itself. A model would only guess at it, so the phone says it with AI on too. `alone`: a demo with no server behind it. */
 export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lang): Cant | undefined {
@@ -123,6 +131,8 @@ export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lan
   if (SOURCE.test(t) || WHOSE.test(t)) return { say: demo ? say.sample : say.own };
   if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${alone ? say.model : say.modelOwn}` : say.maker };
   if (LANGUAGES.test(t)) return { say: say.languages };
+  if (!ABOUT_MONEY.test(t) && ON_OPENING.test(t)) return { say: say.onOpening };
+  if (!amount && !MONEY.test(t) && !ABOUT_MONEY.test(t) && AT_HOME.test(t)) return { say: say.atHome, next: [shoppingCopy[lang].idea] };
   if (!amount && WHY_THIS.test(t)) return { say: say.why };
   if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
   if (!amount && LOST.test(t)) return { say: say.lost };

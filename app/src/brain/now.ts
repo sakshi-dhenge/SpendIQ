@@ -64,7 +64,7 @@ export type NowCard = {
 export type Draft = Omit<NowCard, 'score'>;
 
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
-type Kind = 'bill' | 'costs' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'groceries' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
+type Kind = 'bill' | 'costs' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
 type Rule = {
   score: number;
   /** Where it moves to at some hours. */
@@ -94,7 +94,6 @@ export const RULES: Record<Kind, Rule> = {
   kept: { score: 78 },
   watch: { score: 74, at: { day: 88 }, asked: true },
   learn: { score: 73 },
-  groceries: { score: 72, at: { evening: 90 }, rests: true },
   reached: { score: 71 },
   review: { score: 58 },
 };
@@ -349,8 +348,8 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     if (used && month <= 0) continue;
     cards.push({
       id: 'risk-hour', kind: 'risk_hour', about: c.id, tone: 'low', fraction: s.fraction,
-      ...(used ? { why: t.risk.habit[h.id], title: t.risk.usedUp(words(c.id)) } : { why: '', title: t.risk.habit[h.id] }),
-      body: used ? t.risk.room(month) : s.daysToGo === 1 ? t.risk.lastNight(words(c.id), s.left) : t.risk.left(words(c.id), s.left, tillMonthEnd(now, lang)),
+      why: t.risk.why, title: used ? t.risk.usedUp(words(c.id)) : t.risk.low(words(c.id), s.left),
+      body: used ? t.risk.room(month) : s.daysToGo === 1 ? t.risk.lastNight : t.risk.left(tillMonthEnd(now, lang)),
       action: { label: h.id === 'late_orders' ? t.risk.order : t.risk.buy, do: { kind: 'talk', categoryId: c.id } },
     });
   }
@@ -428,19 +427,18 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
 /** It asks for nothing: money they kept, or a payment that has to be made. */
 export const tells = (k: NowCard) => k.kind === 'kept' || (k.kind === 'debit' && !k.charge);
 
-/** What Home has to do: one thing that leads and at most two others. No `lead` means nothing needs them. What only tells is in `know.ts`. */
+/** What Home has to do: one thing that leads and at most two others. No `lead` means nothing needs them. What only tells is in `know.ts`, and a low budget is in its own tile, so only a notification says that one. */
 export function homeCards(l: Ledger, now: Date): { lead?: NowCard; also: NowCard[] } {
-  const [lead, ...rest] = nowCards(l, now).filter((k) => !tells(k));
+  const [lead, ...rest] = nowCards(l, now).filter((k) => !tells(k) && k.kind !== 'risk_hour');
   return { lead, also: rest.slice(0, 2) };
 }
 
 /** Questions worth asking at this hour. */
 export function ideasFor(l: Ledger, now: Date): string[] {
   const t = coachCopy[l.profile.lang].ideas;
-  const part = dayPart(now);
   const next = running(l.spends, now, l.choices)[0];
   return [
-    part === 'evening' || part === 'night' ? t.dinner : t.left,
+    t.left,
     ...(next && next.inDays <= 3 ? [t.next] : []),
     ...(hasGoal(l.goal) ? [t.goal(l.goal.name)] : []),
     t.most,

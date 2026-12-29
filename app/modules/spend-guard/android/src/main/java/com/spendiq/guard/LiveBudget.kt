@@ -10,10 +10,17 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.widget.RemoteViews
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -33,6 +40,13 @@ internal class LiveBudget(private val context: Context) {
     private const val NUDGE_CHANNEL = "budget_nudge"
     private const val NUDGE_ID = 3
     private const val NUDGE_MS = 8_000L
+    /**
+     * OnePlus and Oppo draw the icon and the amount beside the camera white, whatever colour the alert has. Their own keys,
+     * not written down anywhere official, give both the budget's colour. Other phones ignore them.
+     */
+    private const val OPLUS_ICON = "oplus_small_icon"
+    private const val OPLUS_TEXT = "oplus.shortCriticalTextColor"
+    private const val PAST = 0xffa3222a.toInt()
 
     @ChecksSdkIntAtLeast(api = 36)
     fun supported() = Build.VERSION.SDK_INT >= 36
@@ -66,28 +80,28 @@ internal class LiveBudget(private val context: Context) {
       set(Calendar.MILLISECOND, 0)
     }.timeInMillis
     val remaining = (midnight - System.currentTimeMillis()).coerceAtLeast(1L)
-    val builder = base(CHANNEL, pkg, category, pill)
-      .setContentTitle(coloured(pill.title, pill.tone))
-      .setContentText(pill.detail)
-      .setSubText(pill.aside)
-      .setShortCriticalText(pill.short)
+    fun alert() = base(CHANNEL, pkg, category, pill)
       .setOngoing(true)
-      .setStyle(NotificationCompat.ProgressStyle()
-        .addProgressSegment(NotificationCompat.ProgressStyle.Segment(100).setColor(colourOf(pill)))
-        .setProgress((pill.fraction * 100).roundToInt()))
       .setOnlyAlertOnce(true)
       .setCategory(NotificationCompat.CATEGORY_STATUS)
       .setTimeoutAfter(if (forMillis > 0) minOf(forMillis, remaining) else remaining)
     if (allowed(context)) {
       try {
-        manager.notify(ID, builder.setRequestPromotedOngoing(true).build())
+        // The phone lays this one out itself and takes no drawing from an app. Its own bar is a thick stick beside a thin one,
+        // so here the words do it alone. A line of its own above the title (setSubText) hides the text on a OnePlus.
+        manager.notify(ID, alert()
+          .setContentTitle(coloured(pill.title, pill.tone))
+          .setShortCriticalText(pill.short)
+          .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(pill.detail, pill.aside).joinToString("\n")))
+          .setRequestPromotedOngoing(true)
+          .build())
         showing = pkg
         return
       } catch (_: SecurityException) {
         // Permission may have changed since the check. The ordinary alert needs no promotion.
       }
     }
-    manager.notify(ID, builder.setRequestPromotedOngoing(false).setSilent(true).build())
+    manager.notify(ID, alert().drawn(pill).setSilent(true).build())
     showing = pkg
   }
 
@@ -102,10 +116,8 @@ internal class LiveBudget(private val context: Context) {
         setShowBadge(false)
       }
     )
-    val text = if (paying) pill.paying else pill.detail
     manager.notify(NUDGE_ID, base(NUDGE_CHANNEL, pkg, category, pill)
-      .setContentTitle(if (paying) "Before you pay" else coloured(pill.title, pill.tone))
-      .setContentText(if (paying) coloured(text, pill.tone) else text)
+      .drawn(pill, if (paying) "Before you pay: ${pill.detail}" else pill.detail)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setAutoCancel(true)
@@ -122,15 +134,65 @@ internal class LiveBudget(private val context: Context) {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val colour = colourOf(pill)
+    val icon = iconBitmap(pill.icon, colour)
     return NotificationCompat.Builder(context, channel)
-      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, colour)))
+      .setSmallIcon(IconCompat.createWithBitmap(icon))
       .setColor(colour)
+      .addExtras(Bundle().apply {
+        putParcelable(OPLUS_ICON, Icon.createWithBitmap(icon))
+        putInt(OPLUS_TEXT, colour)
+      })
+      .setContentTitle(pill.title)
+      .setContentText(pill.detail)
       .setShowWhen(false)
       .setContentIntent(card())
       .addAction(0, pill.action, card(buying = true))
       .addAction(0, pill.notNow, PendingIntent.getActivity(
         context, 2, Intent(context, NotNowActivity::class.java), PendingIntent.FLAG_IMMUTABLE
       ))
+  }
+
+  /** Our own type and bar, inside the phone's own frame and above its buttons. */
+  private fun NotificationCompat.Builder.drawn(pill: Pill, detail: String = pill.detail): NotificationCompat.Builder {
+    val colour = colourOf(pill)
+    val title = SpannableString(pill.title).apply {
+      AMOUNT.find(pill.title)?.range?.let { at ->
+        for (span in listOf(ForegroundColorSpan(colour), RelativeSizeSpan(1.4f), StyleSpan(Typeface.BOLD))) {
+          setSpan(span, at.first, at.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+      }
+    }
+    val card = RemoteViews(context.packageName, R.layout.budget_alert).apply {
+      setTextViewText(R.id.alert_title, title)
+      setTextViewText(R.id.alert_detail, detail)
+      setImageViewBitmap(R.id.alert_bar, bar(pill, colour))
+    }
+    return setContentText(detail)
+      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+      .setCustomContentView(card)
+      .setCustomHeadsUpContentView(card)
+      .setCustomBigContentView(card)
+  }
+
+  /** One even bar: what is spent in full colour, what is left in a pale one. Once over, the end past the budget is darker. */
+  private fun bar(pill: Pill, colour: Int): Bitmap {
+    // About as wide as the phone will show it, so stretching to fit leaves the ends round.
+    val width = (context.resources.configuration.screenWidthDp - 96).coerceIn(200, 420).toFloat()
+    val height = 6f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    return Bitmap.createBitmap((width * 3).roundToInt(), (height * 3).roundToInt(), Bitmap.Config.ARGB_8888).also {
+      Canvas(it).apply {
+        scale(3f, 3f)
+        val r = height / 2
+        paint.color = if (pill.over > 0) PAST else colour and 0xffffff or 0x33000000
+        drawRoundRect(0f, 0f, width, height, r, r, paint)
+        paint.color = colour
+        if (pill.over > 0) {
+          val budget = width * (1 - pill.over).coerceIn(0.04f, 0.96f)
+          drawPath(Path().apply { addRoundRect(0f, 0f, budget, height, floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r), Path.Direction.CW) }, paint)
+        } else if (pill.fraction > 0) drawRoundRect(0f, 0f, maxOf(height, width * pill.fraction), height, r, r, paint)
+      }
+    }
   }
 
   /** Each is clear on the white of the notification list and on the black beside the camera. */
@@ -155,17 +217,16 @@ internal class LiveBudget(private val context: Context) {
     manager.cancel(NUDGE_ID)
   }
 
-  /** Android 17 takes a meaning instead of a colour, and paints the amount green, amber or red itself. */
+  /** Android 17 takes a meaning instead of a colour, and paints the words green, amber or red itself. */
   private fun coloured(title: String, tone: String): CharSequence {
-    val amount = AMOUNT.find(title)
-    if (Build.VERSION.SDK_INT < 37 || amount == null) return title
+    if (Build.VERSION.SDK_INT < 37) return title
     val meaning = when (tone) {
       "over" -> Notification.SEMANTIC_STYLE_DANGER
       "low" -> Notification.SEMANTIC_STYLE_CAUTION
       else -> Notification.SEMANTIC_STYLE_SAFE
     }
     return SpannableString(title).apply {
-      setSpan(Notification.createSemanticStyleAnnotation(meaning), amount.range.first, amount.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      setSpan(Notification.createSemanticStyleAnnotation(meaning), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
   }
 
