@@ -61,7 +61,7 @@ const en = {
     due: (n: number, when: string) => `${rupees(n)} of it is due on ${when}.`, noBill: 'No bill is waiting to be paid.',
     noCard: 'I haven’t seen a card', noCardText: 'It appears here once your bank writes about one.',
     noBalance: 'I don’t know your balance yet', noBalanceText: 'Your bank hasn’t sent one. Add it once, and I’ll keep count.',
-    kept: (goal?: string) => `After your card, what renews, your budgets${goal ? ` and ${goal}` : ''} are kept aside.`,
+    kept: (goal?: string) => `This stays after your card bill, renewals${goal ? `, budgets and ${goal}` : ' and budgets'}.`,
     aside: (n: number) => `${rupees(n)} kept aside`, freeNow: (n: number) => `${rupees(n)} free`,
     open: 'Add it',
   },

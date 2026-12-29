@@ -238,6 +238,8 @@ holds the reasons.
   something called "over", and "tell me when food passes 9000" as a purchase of ₹9,000. A wrong ₹0 is worse than no answer.
 - **Don't ask the model for a fact it may not have.** It was told to close with what a usual month leaves, so without the pay it said "Your
   usual month's pay leftover is not known".
+- **A model capitalises.** A tag for a person came back as "Payee_1" at the start of a suggested question and was shown as it was. Names are now put
+  back whatever the capitals.
 - **Show the best moment at any hour.** The note to yourself came up only after 9 pm, so anyone who tried the pretend food app at lunch never saw it.
 
 ## Machines and phones

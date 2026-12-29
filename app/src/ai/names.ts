@@ -21,7 +21,8 @@ type Who = 'person' | 'health' | 'payee';
 /** One is kept for a whole conversation, so "person_1" is the same person in every question of it. */
 export type Names = { tags: Map<string, string>; real: Map<string, string> };
 export const newNames = (): Names => ({ tags: new Map(), real: new Map() });
-const TAG = /(?:person|health|payee)_\d+/g;
+/** A model puts a capital on a tag that starts a sentence. */
+const TAG = /(?:person|health|payee)_\d+/gi;
 const isTag = (w: string) => /^(?:person|health|payee)_\d+$/.test(w);
 
 /**
@@ -40,7 +41,7 @@ export function tagOf(names: Names, who: Who, key: string, real: string): string
 }
 /** Puts the real names back into whatever came from the server. */
 export function unmask<T>(value: T, names: Names): T {
-  if (typeof value === 'string') return value.replace(TAG, (t) => names.real.get(t) ?? t) as T;
+  if (typeof value === 'string') return value.replace(TAG, (t) => names.real.get(t.toLowerCase()) ?? t) as T;
   if (Array.isArray(value)) return value.map((x) => unmask(x, names)) as T;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, x]) => [k, unmask(x, names)])) as T;
   return value;

@@ -151,6 +151,7 @@ test('names are hidden in the words, stay the same for a conversation, and come 
   assert.equal(hide('Aur Rahul Sharma ko?'), 'Aur person_2 ko?');
   assert.equal(hide('And Fatima last month?'), 'And person_1 last month?');
   assert.deepEqual(unmask({ names: ['person_1', 'person_2'] }, names), { names: ['Fatima Demowala', 'Rahul Sharma'] });
+  assert.equal(unmask('Person_2 ko kitna diya?', names), 'Rahul Sharma ko kitna diya?');
   // What isn't a name stays, or the question loses its meaning.
   for (const same of ['mummy ko 2000 bheje', '31 ko dosto ke saath dinner, 1200', 'Swiggy pe kitna gaya?', 'why is it more than last month?', 'das hazaar ghar jaata hai', 'raat ko kis pe zyada gaya?', 'खाने पर कितना गया?', 'काल भाजीला 90 दिले',
     'move 500 from shopping to food', 'Can I still go to Goa in February?', 'doctor ko 500 diye', 'Diwali pe kya kya liya?', 'auto ke 60 diye', 'या महिन्यात का वाढला?']) assert.equal(hide(same), same);
