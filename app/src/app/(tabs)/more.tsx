@@ -78,25 +78,25 @@ export default function More() {
         <Row first icon="file" {...say.add} onPress={go('/add')} />
         <Row icon="repeat" title={say.repeats} note={due.length ? say.repeatsFound(due.length, monthlyTotal(due)) : say.repeatsNone} onPress={go('/repeats')} />
         <Row icon="groceries" title={jobsCopy[lang].page.title} note={waiting ? say.wishes(waiting) : jobsCopy[lang].page.does} onPress={go('/helper')} />
+        <Row icon="cash" title={copy.setup.pay.title} note={copy.setup.pay.note} onPress={go('/setup?step=2')} />
+        <Row icon="shield" title={goalCopy[lang].cushion.title} note={s.profile.cushion ? undefined : goalCopy[lang].cushion.note} right={s.profile.cushion ? <T w="s">{rupees(s.profile.cushion)}</T> : undefined} onPress={go('/wallet?do=cushion')} />
       </Section>
 
       <Section label={p.how}>
         <Row first icon="language" title={say.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} onPress={go('/language')} />
         <Row icon="image" title={say.look.title} below={<Segments options={[['auto', say.look.auto], ['light', say.look.light], ['dark', say.look.dark]]} value={s.profile.look ?? 'auto'} onPick={(id) => s.setProfile({ look: id === 'auto' ? undefined : id })} />} />
-        <Row icon="cash" title={copy.setup.pay.title} note={copy.setup.pay.note} onPress={go('/setup?step=2')} />
-        <Row icon="shield" title={goalCopy[lang].cushion.title} note={s.profile.cushion ? undefined : goalCopy[lang].cushion.note} right={s.profile.cushion ? <T w="s">{rupees(s.profile.cushion)}</T> : undefined} onPress={go('/wallet?do=cushion')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" title={copy.setup.apps.title} note={alerts.on === false ? copy.setup.apps.off : say.permissions} onPress={go('/setup?step=5')} />
-        <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
         {pause ? <Row icon="clock" title={pause.title} note={pause.note} label={pause.title} on={pause.on} onPress={pause.toggle} /> : null}
+        <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
       </Section>
 
       {/* The sample tools are for looking around, so they wait behind one row. */}
       <Section>
         <Row first icon="store" {...p.tryOut} open={tools} onPress={() => { setTools(!tools); setAsking(false); }}>
           <View>
-            <Row {...say.bubble} onPress={go('/shop')} />
+            <Row title={say.bubble.note} onPress={go('/shop')} />
             {pause ? <Row {...pause.show} onPress={go('/shop?show=pause')} /> : null}
             {nudges.preview ? <Row title={nudges.preview.title} note={nudges.preview.note} onPress={nudges.preview.ready ? nudges.preview.show : undefined} /> : null}
             {s.demo ? (

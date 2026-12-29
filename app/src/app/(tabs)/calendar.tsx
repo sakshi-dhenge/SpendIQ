@@ -69,7 +69,6 @@ export default function Calendar() {
     return [say.day({ date: new Date(at.getFullYear(), at.getMonth(), d), spent: later ? undefined : x.paid, unknown: d < from, skipped: x.kept.length > 0, debit: false }), x.aside ? p.asideDay(x.aside) : '', x.coming && d >= today ? p.chargeDay(x.coming) : ''].filter(Boolean).join(', ');
   };
   const marks = [
-    month.spent ? [<View key="b" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Dot color={c.heat[1]} /><Dot size={12} color={c.heat[4]} /></View>, p.costlier] as const : undefined,
     month.kept.count ? [<Dot key="k" size={6} color={c.saved} />, say.legend] as const : undefined,
     month.aside ? [<Dot key="a" size={12} ring="dashed" color={c.faint} />, p.aside] as const : undefined,
     month.coming ? [<Dot key="c" ring="solid" />, p.charge] as const : undefined,

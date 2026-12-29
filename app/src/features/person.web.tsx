@@ -21,7 +21,7 @@ export function ChangePerson() {
   const demo = useStore((x) => x.demo);
   if (useWindowDimensions().width >= WIDE || PEOPLE.length < 2) return null;
   const who = peopleCopy[lang][id];
-  return <Panel><Row first icon="calendar" title={copy.stage.change} note={demo ? `${who.name}: ${who.line}` : undefined} onPress={() => useStageState.setState({ choosing: true })} /></Panel>;
+  return <Panel><Row first icon="calendar" title={copy.stage.change} note={demo ? who.name : undefined} onPress={() => useStageState.setState({ choosing: true })} /></Panel>;
 }
 
 /** What to ask first, for the person whose month is open. */

@@ -28,7 +28,7 @@ const ICON = { habit: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat', c
 const HABIT_ICON: Partial<Record<string, IconName>> = { cab: 'travel', online: 'shopping', store: 'shopping', fun: 'ticket' };
 const iconOf = (w: Way) => (w.kind === 'habit' && HABIT_ICON[String(w.facts.of)]) || ICON[w.kind];
 /** Money to put right or put away once. It isn't in the monthly sum above it. */
-const ONCE = ['double', 'part_paid', 'fees', 'price_up', 'baskets', 'free'];
+const ONCE = ['double', 'part_paid', 'fees', 'price_up', 'baskets'];
 
 /** What they could keep each month and how: one to start with, and the rest a tap away. */
 export default function Ways() {
