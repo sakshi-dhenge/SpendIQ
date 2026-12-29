@@ -20,6 +20,7 @@ import { waysOf, waysTotal } from './ways.ts';
 const { factAnswer, ifLimitAnswer } = await import('../ai/agent/plainFacts.ts');
 const { cardRead } = await import('../ai/agent/cardFacts.ts');
 const { goalRead } = await import('../ai/agent/goalFacts.ts');
+const { workOutTool } = await import('../ai/agent/tools/workOut.ts');
 const { whatIfMade } = await import('../ai/agent/tools/whatIf.ts');
 
 const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -336,4 +337,85 @@ test('a goal date survives a round trip through its daily amount', () => {
   }
   for (const amount of [Infinity, NaN, -100]) assert.equal(whatIfMade({ amount }, context(base, now)).failed, true);
   assert.equal(factAnswer('new_emi', base, now, 'en-IN', 'What EMI?'), undefined);
+});
+
+const calculate = (what: string, amount: number, rate: number | undefined, months: number, extra?: number) => {
+  const { l, now } = invented(1);
+  const known = new Set([amount, months, extra ?? 0, rate ?? 0]);
+  return workOutTool.run({ what, amount, rate, months, extra, title: 'Result', unit: 'rupees' } as never, { ...context(l, now), known, given: known });
+};
+
+test('loan, deposit, inflation and SIP answers agree with a payment-by-payment ledger', async () => {
+  for (const seed of seeds.slice(0, 120)) {
+    const amount = [1, 17, 1099, 50_000, 9_999_999][seed % 5];
+    const rate = [0, 0.25, 6, 9.5, 14, 28][seed % 6];
+    const months = [3, 12, 24, 60, 120, 180, 240][seed % 7];
+    const factor = 1 + rate / 1200;
+    let annuity = 0, sip = 250, deposit = amount, price = amount;
+    for (let i = 1; i <= months; i++) {
+      annuity = (annuity + 1) / factor;
+      sip = sip * factor + amount;
+      if (i % 3 === 0) deposit += deposit * rate / 400;
+      if (i % 12 === 0) price += price * rate / 100;
+    }
+    const expected = { emi: amount / annuity, loan_left: amount * annuity, sip, deposit, ...(months % 12 ? {} : { inflation: price }) };
+    for (const [what, value] of Object.entries(expected)) {
+      const made = await calculate(what, amount, rate, months, what === 'sip' ? 250 : undefined);
+      const d = made.card?.is === 'look' && made.card.drawn;
+      assert.ok(d && d.as === 'sum' && Math.abs(d.value - value) < 0.005, seed + ' ' + made.text);
+      assert.ok(made.text.startsWith(rs(Math.round(value)) + ':'), seed + ' ' + made.text);
+      assert.doesNotMatch(made.text, /NaN|Infinity|-₹/);
+      if (what === 'emi') assert.ok(made.text.includes(rs(Math.round(value * months - amount)) + ' of it is interest'), made.text);
+    }
+  }
+});
+
+test('interest is not negative at zero rate, and missing or unrepresentable results are refused', async () => {
+  assert.doesNotMatch((await calculate('emi', 61, 0, 7)).text, /-₹0/);
+  for (const result of [await calculate('emi', 100, undefined, 12), await calculate('emi', 100, 12, 0), await calculate('sip', 1_000_000, 100, 1200), await calculate('emi', 100, 1e-16, 12)]) {
+    assert.equal(result.failed, true, result.text);
+    assert.doesNotMatch(result.text, /NaN|Infinity|-₹/);
+  }
+  const paid = await calculate('loan_left', 1000, 0, 5, 9000);
+  assert.doesNotMatch(paid.text, /Paying ₹9,000/);
+});
+
+test('a follow-up calculation can use the paise shown on a split bill', async () => {
+  const { l, now } = invented(1);
+  const ctx = { ...context(l, now, 'split this bill'), known: new Set([101]) };
+  const made = await workOutTool.run({ what: 'sum', sum: '101/4', title: 'Share', unit: 'rupees' } as never, ctx);
+  assert.match(made.text, /^₹25.25/);
+  assert.ok(made.card);
+  const { keep } = await import('../ai/agent/context.ts');
+  keep(ctx.talk, made.card);
+  assert.equal(ctx.talk.values.get('c1'), 25.25);
+  const next = await workOutTool.run({ what: 'sum', sum: '{c1}*4', title: 'Bill', unit: 'rupees' } as never, ctx);
+  assert.match(next.text, /^₹101:.*₹25.25/);
+});
+
+test('months to a goal count deposits, and a stale wallet cannot supply an unstated target', async () => {
+  for (const seed of seeds.slice(0, 48)) {
+    const amount = seed ? 10 + seed : 1_000_000_000;
+    const rate = seed % 3 ? 12 : 0;
+    const extra = seed ? 2500 + seed : 1;
+    let saved = 0, months = 0;
+    while (saved < extra) {
+      saved += saved * rate / 1200 + amount;
+      months++;
+    }
+    const made = await calculate('months_to_goal', amount, rate, 0, extra);
+    assert.ok(made.text.startsWith(months + ':'), made.text);
+  }
+  const { stale, now } = uncertain(1);
+  const l = { ...stale, goal: { ...stale.goal, target: 20000 } };
+  const made = await workOutTool.run({ what: 'months_to_goal', amount: 500, title: 'Months', unit: 'number' } as never, { ...context(l, now), known: new Set([500]) });
+  assert.equal(made.failed, true);
+});
+
+test('a malformed calculator request cannot put a non-finite amount into the answer', async () => {
+  for (const amount of [Infinity, NaN, -5]) {
+    const result = await calculate('what_if', amount, 0, 0);
+    assert.equal(result.failed, true);
+    assert.doesNotMatch(result.text, /NaN|Infinity/);
+  }
 });

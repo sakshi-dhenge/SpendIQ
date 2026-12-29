@@ -9,7 +9,7 @@ import { goalState } from './goal.ts';
 import { categoryState, dayKey, hasGoal, monthState } from './money.ts';
 import { monthsOf } from './months.ts';
 import { running, type Every } from './repeats.ts';
-import { isSlot, slotsIn, workOut, written } from './sum.ts';
+import { isSlot, sharesOut, slotsIn, workOut, written } from './sum.ts';
 import { matching } from './things.ts';
 import { spelled, type Span } from './when.ts';
 
@@ -142,7 +142,7 @@ export const sizeOf = (x: { amount: number; count: number }, show?: Show) => (sh
 /** The one number that leads, which `wordsFor` finishes: how far apart two slices are, or else what was spent. It is a count when `show` is `times`. */
 export function leading(d: Drawn): number {
   if (d.as === 'list') return d.amount;
-  if (d.as === 'sum') return d.unit ? Math.round(d.value * 10) / 10 : Math.round(d.value);
+  if (d.as === 'sum') return d.unit ? Math.round(d.value * 10) / 10 : sharesOut(d.sum, d.value) ? Math.round(d.value * 100) / 100 : Math.round(d.value);
   if (d.as === 'odd') return d.found.length;
   if (d.as === 'months' || d.as === 'repeats') return d.amount;
   if (d.as === 'forecast') return d.middle;
