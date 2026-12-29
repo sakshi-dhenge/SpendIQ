@@ -41,6 +41,7 @@ export const acts = (args: object, said?: string): Read => ({ name: 'do', args, 
 /** Undefined for what it couldn't place. */
 function routeRead(r: AskRoute, heard: string): Read | undefined {
   if (r.kind === 'unknown') return undefined;
+  if (r.kind === 'next_debit' && !r.name) return { name: 'status', args: { of: 'bills' }, run: (ctx) => status.run({ of: 'bills' } as never, ctx) };
   if (r.kind === 'log') return acts({ what: 'log', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }) }, heard);
   if (r.kind === 'plan') return acts({ what: 'plan', amount: r.amount, ...(r.categoryId && { budget: r.categoryId }), ...(r.item && { item: r.item }), ...(r.on && { on: r.on }) }, heard);
   if (r.kind === 'move') return acts({ what: 'move', amount: r.amount, budget: r.from, to_budget: r.to });

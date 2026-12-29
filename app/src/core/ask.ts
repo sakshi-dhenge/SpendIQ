@@ -7,7 +7,7 @@ import { guessed } from './budgets.ts';
 import { stopOf } from './langs.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told } from './types.ts';
 import { accountCopy, firstWords } from '../i18n/accounts.ts';
-import { accountsNow } from './accounts.ts';
+import { accountsNow, cardBills } from './accounts.ts';
 import { bankOf } from './banks.ts';
 import { comesFirst, moneyNow } from './moneyNow.ts';
 import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
@@ -299,13 +299,9 @@ function spentBar(spent: number, left: number, low: boolean, lang: Lang): BarPar
 }
 
 /** What leaves next, soonest first: the payments that repeat, and each card bill still to be paid. */
-export function leavingNext(l: Pick<Ledger, 'spends' | 'told' | 'choices'>, now: Date, lang: Lang): { merchant: string; amount: number; on: Date; inDays: number }[] {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const bills = accountsNow(l.told ?? [], l.spends, now).cards.flatMap(({ account, bill }) => {
-    if (!bill || bill.due < dayKey(now)) return [];
-    const on = new Date(`${bill.due}T00:00:00`);
-    return [{ merchant: accountCopy[lang].page.bill(bankOf(account)), amount: bill.left, on, inDays: Math.round((+on - +today) / 86_400_000) }];
-  });
+export function leavingNext(l: Pick<Ledger, 'spends' | 'told' | 'choices'>, now: Date, lang: Lang): { merchant: string; amount: number; on: Date; inDays: number; bill?: true }[] {
+  const bills = cardBills(accountsNow(l.told ?? [], l.spends, now), now).filter((b) => b.inDays >= 0)
+    .map(({ name, amount, on, inDays }) => ({ merchant: accountCopy[lang].page.bill(bankOf(name)), amount, on, inDays, bill: true as const }));
   return [...running(l.spends, now, l.choices), ...bills].sort((a, b) => a.inDays - b.inDays);
 }
 

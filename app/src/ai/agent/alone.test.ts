@@ -158,3 +158,7 @@ test('the demo answers what people really ask, with no AI', async () => {
   for (const [questions, want] of ROWS) { const got = await last(questions); if (!want.test(got)) wrong.push(`${questions.join(' > ')}\n   ${got}`); }
   assert.deepEqual(wrong, []);
 });
+
+test('the card bill is still due when two other payments fall on the same day', async () => {
+  assert.match(await last(['What bills are due next?']), /₹299.*₹3,000.*₹6,320/s);
+});
