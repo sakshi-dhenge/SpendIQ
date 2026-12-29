@@ -270,7 +270,13 @@ Its synchronous update persists only the UTC date and total. Deploy the binding 
 
 ## Cloudflare Workers
 
-`wrangler.jsonc` has the settings. Set the key with `npx wrangler secret put SARVAM_API_KEY`.
+`wrangler.jsonc` has the settings for `npm run worker`. To put the server online:
+
+1. `npx wrangler login`, then `npm run deploy`. It uses Sarvam for real, answers our web demo and phones, and stops after 1,000 calls a day.
+2. `npx wrangler secret put SARVAM_API_KEY`. Until this is set, every call fails and the app answers by itself.
+3. Open `https://<the address it printed>/health`. It should say `{"ok":true,"mode":"live"}`.
+4. Give that address to the builds as `EXPO_PUBLIC_COACH_URL`, in the `env` of the export step in `site.yml` and the build step in `android.yml`.
+
 
 - Reading a document polls every 3 seconds for up to 80 seconds. Workers allow this: waiting uses no CPU time, a request
   has no time limit while the phone stays connected, and the 25 polls stay under the free plan's 50 outgoing calls.
