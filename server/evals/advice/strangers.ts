@@ -150,3 +150,22 @@ export const VISITORS: Case[] = [
   ask('visit17', 'en-IN', 'how do I know you are right?', 'are you giving me financial advice?'),
   ask('visit18', 'en-IN', 'compare november and december', 'which month was better?'),
 ];
+/** The same subjects as the visitors', in words nobody wrote an answer for. */
+export const OPENS: Case[] = [
+  ask('open1', 'en-IN', 'I just got laid off, what now?', 'what goes first?'),
+  ask('open2', 'en-IN', 'is swiggy one worth buying?', 'ok and the gym?'),
+  ask('open3', 'en-IN', 'am I overspending on food?', 'what should my food budget be then?'),
+  ask('open4', 'en-IN', 'my salary got hiked by 8%', 'should I upgrade my phone with it?'),
+  ask('open5', 'en-IN', 'mehngai itni badh rahi hai, mera kya hoga?', 'toh abhi se kya karun?'),
+  ask('open6', 'en-IN', 'write a rap about my shopping', 'one more, about food'),
+  ask('open7', 'en-IN', 'what will my sister\'s wedding cost me?', 'around 1.5 lakh', 'by when can I save that?'),
+  ask('open8', 'en-IN', 'can I get a laptop for 50000?', 'by when then?'),
+  ask('open9', 'en-IN', 'no swiggy this week, how much do I save?', 'and if I do it every week?'),
+  ask('open10', 'en-IN', 'should I pause my SIP for the trip?', 'what would you do?'),
+  ask('open11', 'en-IN', 'why should I trust your numbers?', 'have you ever been wrong?'),
+  ask('open12', 'en-IN', 'dinner ideas under 150?', 'I don\'t want to cook'),
+  ask('open13', 'en-IN', 'yaar main toh kangaal ho gaya', 'sach mein, kya karun?'),
+  ask('open14', 'en-IN', 'where did I waste money?', 'which one hurts the most?'),
+  ask('open15', 'hi-IN', 'मुझे बचत के लिए थोड़ा हौसला दीजिए', 'आज क्या करूँ?'),
+  ask('open16', 'en-IN', 'where can I save 3000 a month?', 'too many, just tell me one'),
+];
