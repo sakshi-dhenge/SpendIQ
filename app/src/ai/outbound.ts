@@ -7,7 +7,7 @@ import type { Fact } from '../core/about.ts';
 import type { Ledger } from '../core/ask.ts';
 import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
 import { leftOver, payeeKey } from '../core/learned.ts';
-import { statementPdf } from '../core/statement/share.ts';
+import { statementPdf } from '../core/statement/copies.ts';
 import type { Kind } from '../core/merchants.ts';
 import { goalState } from '../core/goal.ts';
 import { categoryState, dayKey, fromMail, hasGoal } from '../core/money.ts';

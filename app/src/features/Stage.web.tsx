@@ -296,11 +296,11 @@ export function Stage({ children }: { children: ReactNode }) {
   const dark = useLook() === 'dark';
   const demo = useStore((s) => s.demo);
   const first = width < WIDE && demo && !seen && path === '/';
-  // On a phone's first paint, let the intro screen draw before mounting Home underneath it.
+  // On a phone's first paint, let the intro screen draw and accept taps before mounting Home underneath it.
   const [under, setUnder] = useState(!first);
   useEffect(() => {
     if (!first) { setUnder(true); return; }
-    const id = setTimeout(() => setUnder(true), 250);
+    const id = setTimeout(() => setUnder(true), 1500);
     return () => clearTimeout(id);
   }, [first]);
   useEffect(() => {
