@@ -110,6 +110,7 @@ function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number 
       </View>
     </View>
   );
+  // The payments of a pair are of both its bars, so their number isn't said beside the amount of one.
   return (
     <View>
       <View style={{ paddingBottom: 12, gap: 8 }}>
@@ -118,7 +119,7 @@ function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number 
         {scrolls ? <ScrollView ref={view} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => view.current?.scrollTo({ x: Math.max(0, left + slot * (first + 1) - width), animated: false })}>{field_}</ScrollView> : field_}
       </View>
       {on.pieces?.length ? <Kinds key={on.key} name={on.name} note={note} rows={inOrder(on, f.kinds)} ledger={ledger} lang={lang} />
-        : <Picked key={on.key} name={on.name} note={[paired && on.was && f.sides ? `${f.sides[1]}: ${on.was}` : undefined, note].filter(Boolean).join(', ') || undefined} ids={on.ids} ledger={ledger} lang={lang} />}
+        : <Picked key={on.key} name={on.name} note={paired && on.was && f.sides ? `${f.sides[1]}: ${on.was}` : note} ids={on.ids} ledger={ledger} lang={lang} />}
     </View>
   );
 }
