@@ -1,5 +1,6 @@
 import { chargesOf } from '../../brain/insights/look.ts';
 import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/nextMonth.ts';
+import { confirmedRent } from '../../core/about.ts';
 import { accountsNow } from '../../core/accounts.ts';
 import type { AskAnswer } from '../../core/ask.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
@@ -11,11 +12,14 @@ import { paidOf } from '../../core/share.ts';
 import { skipsIn, sumOf } from '../../core/skips.ts';
 import type { Lang } from '../../core/types.ts';
 import { dayIn, digits, pastIn } from '../../core/when.ts';
+import { aboutCopy } from '../../i18n/about.ts';
+import { confirmedCopy } from '../../i18n/confirmed.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { skipAmount, skipsCopy, withTail } from '../../i18n/skips.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
+import { useAbout } from '../../state/about.ts';
 import { namedIn } from './cardFacts.ts';
 import { placesIn } from './which.ts';
 import type { World } from './context.ts';
@@ -134,6 +138,14 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     return { ...PLAIN, headline: copy.range(month * 3, month * 6), after: copy.after, text: copy.from(month) };
   }
   if (fact === 'rent') {
+    const known = confirmedRent(useAbout.getState().book, l.profile?.rent, now);
+    if (known) {
+      const copy = aboutCopy[lang];
+      const headline = copy.fact.bill(copy.bills.rent, rupees(known.amount), known.day);
+      const paid = bookOf(l.spends).rows.find((e) => e.paid && inMonth(e.s.at, now) && paidOf(e.s) === known.amount);
+      const words = confirmedCopy[lang];
+      return { ...PLAIN, headline, text: !known.amount ? '' : words.rent(paid ? longDate(new Date(paid.s.at), lang) : undefined) };
+    }
     const copy = plainFactCopy[lang].rent;
     const pay = l.profile?.monthlyPay ?? 0;
     const monthly = running(l.spends, now, l.choices).filter((u) => u.every === 'month' && ['rent', 'person'].includes(repeatIs(u, l)));

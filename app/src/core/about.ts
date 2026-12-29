@@ -199,3 +199,8 @@ export function skipped(book: Book, id: string): Book {
   const last = book.asked.findLastIndex((a) => a.id === id);
   return { ...book, asked: book.asked.map((a, i) => (i === last ? { ...a, skipped: true as const } : a)) };
 }
+
+/** The confirmed amount and due day. An older profile may only have the amount. */
+export function confirmedRent(book: Book, rent: number | undefined, now: Date): Values['bill'] | undefined {
+  return read(book, ['bill:rent'], now).have['bill:rent'] ?? (rent === undefined ? undefined : { amount: rent });
+}
