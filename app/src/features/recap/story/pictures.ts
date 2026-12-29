@@ -1,8 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
 
-/** Every scene is drawn on this many units, wider and taller than the 390 by 844 that a phone shows. */
-export const ART = { width: 440, height: 940, side: 25, end: 892 } as const;
-
 export type Picture = { source: ImageSourcePropType; x: number; y: number; width: number; height: number };
 const at = (source: ImageSourcePropType, x: number, y: number, width: number, height: number): Picture => ({ source, x, y, width, height });
 

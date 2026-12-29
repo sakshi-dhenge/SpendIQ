@@ -21,11 +21,11 @@ test('the sample month is told in these words', () => {
   const said = recap.pages.map((p) => { const { title, counted, line } = storyWords(p, recap, 'en-IN'); return [title, ...(counted ? [counted] : []), line]; });
   assert.deepEqual(said, [
     ['Your December', '50 payments, ₹14,260 in all', 'Up to 26 December.'],
-    ['One big buy in November.', 'Headphones, ₹3,499. Leave it out, and December so far is ₹3,160 higher.'],
-    ['Dinner came to your door.', '10 food orders, and 7 came after 8 pm.'],
-    ['Left in the shop.', 'Sunglasses, ₹799, on 16 December. One of 6 things you skipped.'],
+    ['One big buy in November.', 'Headphones, ₹3,499.\nLeave it out, and December so far is ₹3,160 higher.'],
+    ['Dinner came to your door.', '10 food orders.\n7 came after 8 pm.'],
+    ['Left in the shop.', 'Sunglasses, ₹799.\nOne of 6 things you skipped.'],
     ['Video streaming: keep it?', '₹299 leaves tomorrow.'],
-    ['Goa trip, 9 days early.', 'Likely by 17 February. You skipped 6 things.'],
+    ['Goa trip, 9 days early.', 'Likely by 17 February.\nYou skipped 6 things.'],
   ]);
 });
 
@@ -65,7 +65,7 @@ test('every page has its words, with names and amounts of any length', () => {
 test('a headline is at most two lines, and never wider than its page', () => {
   for (const lang of LANGS) for (const p of [...recap.pages, ...others()]) {
     const { title } = storyWords(p, recap, lang);
-    const { lines, style } = headline(title, 312, 52);
+    const { lines, style } = headline(title, { width: 312, height: 90, largest: 52 });
     assert.ok(lines.split('\n').length <= 2);
     assert.equal(lines.replace('\n', ' '), title);
     assert.ok(style.fontSize! >= 30, `${title} ${style.fontSize}`);
