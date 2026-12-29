@@ -45,7 +45,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **Chanakya noticed:** at most once a day, counts, totals and averages for three months, by kind, by known shop, and by time of
   day. No single payment, no person and no shop we don't recognise.
 - **Your month in 30 seconds:** three to five finished sentences about the month, with shops and amounts and with tags in
-  place of people. At most once a day, and only when the story is on Home.
+  place of people. Only when the story is opened, and nothing in the app leads to it now.
 - **A price search** can carry your usual pack or shoe size, and nothing else about you.
 
 ## How you can check
