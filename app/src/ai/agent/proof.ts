@@ -46,7 +46,9 @@ const GOAL = new Set<Is>(['saved', 'target', 'to_go']);
 const SHARED = new Set<Is>(['left', 'over', 'limit']);
 
 const near = (x: Said, f: { amount: number }) => isKnown(x, new Set([f.amount]));
-const fits = (c: Claim, f: Fact) => !c.is.length || c.is.some((is) => FITS[is]?.includes(f.is));
+/** "Bachenge" may be what is left, kept or stays, and never what a month takes. Only a plain "keeps" is said of a bill that stops. */
+const KEPT: Is[] = ['keeps', 'free', 'stays', 'saved', 'left', 'to_go', 'diff'];
+const fits = (c: Claim, f: Fact) => !c.is.length || c.is.some((is) => (is === 'keeps' && c.is.length > 1 ? KEPT : FITS[is])?.includes(f.is));
 const inside = (of: string, subject: string) => of === subject || of.startsWith(`${subject}:`);
 const subjectsOf = (c: Claim) => (c.of.length ? c.of : c.all && c.is.some((is) => SHARED.has(is)) ? [ALL] : []);
 const isOf = (subjects: string[], f: Fact) => !subjects.length || !f.of || subjects.some((s) => inside(f.of!, s));
@@ -61,7 +63,7 @@ function plainly(c: Claim, f: Fact, p: Proof): boolean {
   if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
   if (c.pair) return partOf(c, f, p);
   if (STANDING.has(f.is) || c.has) return false;
-  return /^(?:at|kind|small|skipped) /.test(f.of ?? '') || (!!f.of && f.of !== ALL && subjectsOf(c).some((s) => inside(f.of!, s))) || ['each', 'diff', 'heading', 'interest', 'keeps', 'monthly', 'suggested'].includes(f.is);
+  return /^(?:at|kind|small|skipped) /.test(f.of ?? '') || (f.is === 'spent' && !!f.month && f.month === c.month) || ((c.beside || c.row) && !!f.of && f.of !== ALL && subjectsOf(c).some((s) => inside(f.of!, s))) || ['each', 'diff', 'heading', 'suggested'].includes(f.is);
 }
 
 /** What is really so for what they claim, where that is known. */
@@ -86,10 +88,13 @@ export function judge(say: string, p: Proof, whole = say): Judged {
   const vague: Vague[] = [];
   for (const c of claimsIn(say, p.names, p.now)) {
     // A number with no sign for rupees and no word for money beside it is a phone number, a year or a model.
-    if (c.said.value === 0 || (!c.said.money && !c.is.length) || (p.ours && (c.supposed || !c.is.every((is) => STANDING.has(is))))) continue;
+    if (c.said.value === 0 || (!c.said.money && !c.is.length)) continue;
+    if (p.ours && (c.supposed || !c.is.every((is) => STANDING.has(is)))) { const f = c.supposed ? undefined : p.facts.find((x) => x.amount === c.said.value && same(c, x) && isOf(subjectsOf(c), x)); if (f) facts.push(f); continue; }
     const wrong = (why: string) => { const so = truthFor(c, p).filter((f) => same(c, f)); bad.push({ said: c.said, sentence: c.sentence, why, ...(so.length === 1 && { truth: so[0] }) }); };
     const n = rupees(c.said.value);
-    const mine = p.facts.filter((f) => near(c.said, f));
+    // "About ₹570" is ₹570 before it is ₹573, and theirs before nobody's.
+    const far = (f: Fact) => Math.abs(f.amount - c.said.value) * 2 + Number(!f.of || !subjectsOf(c).some((s) => inside(f.of!, s)));
+    const mine = p.facts.filter((f) => near(c.said, f)).sort((a, b) => far(a) - far(b));
     // A debt with no word for it is heard as money, whatever else the sentence says.
     const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
     if (c.denied) {
@@ -111,9 +116,11 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (dated && !c.month && !these.some((f) => f.month === monthKey(p.now) || speaksOf(whole, f.month!, p.now))) { wrong(`${told(these[0])}. Say which month that is.`); continue; }
       const elsewhere = subjectsOf(c).length > 0 && !own.length && !c.single && right.every((f) => f.of && !/^(?:at|kind|small|skipped) /.test(f.of));
       if (elsewhere && c.is.length) { wrong(`${told(right[0])}, and nothing of what you named.`); continue; }
+      const sum = c.most && these.find((f) => p.facts.filter((x) => x.of?.startsWith(`${f.of}:`)).length > 1);
+      if (sum && !these.some((f) => f !== sum && f.of !== sum.of)) { wrong(`${told(sum)}, all of them together and not one.`); continue; }
       const fact = these.find((f) => c.is.includes(f.is)) ?? these[0];
       facts.push(fact);
-      if (!p.ours && !c.is.length && !c.supposed && !c.earlier && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p)) && !elsewhere)) vague.push({ sentence: c.sentence, said: c.said, fact });
+      if (!p.ours && (!c.is.length || (c.loose && c.has && STANDING.has(fact.is))) && !p.supposed.has(c.said.value) && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p)) && !elsewhere)) vague.push({ sentence: c.sentence, said: c.said, fact });
       continue;
     }
     const unknown = unknownFor(c, p);
