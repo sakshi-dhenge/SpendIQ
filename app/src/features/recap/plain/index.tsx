@@ -50,9 +50,8 @@ const says = (page: Page, recap: Recap) => { const { title, lines } = told(page,
 export const plain: Look = {
   id: 'plain',
   drawn: false,
-  colours: { page: c.page, ink: c.ink, track: c.soft },
-  // Read again for each recap, because the app's own colours can change.
-  coloursOf: () => ({ page: c.page, ink: c.ink, track: c.soft }),
+  // The app's own colours change, so they are read while drawing.
+  get colours() { return { page: c.page, ink: c.ink, track: c.track, dark: parseInt(c.page.slice(1), 16) < 0x808080 }; },
   pages: { cover: Tells, story: Story, habit: Tells, unbought: Tells, decide: Decide, ahead: Ahead },
   say: { cover: says, story: says, habit: says, unbought: says, decide: says, ahead: says },
 };

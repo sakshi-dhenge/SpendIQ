@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 import { recapOf, type DecidePage, type Page, type PageKind, type Recap } from '../../brain/recap/index.ts';
@@ -60,7 +61,7 @@ function Told({ recap, look, now, start }: { recap: Recap; look: Look; now: Date
   const { lang } = useCopy();
   const ready = (look.useReady ?? always)();
   const waits = useWaits(recap.pages);
-  if (!ready) return <View style={{ flex: 1, backgroundColor: look.colours.page }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: look.colours.page }}><StatusBar style={look.colours.dark ? 'light' : 'dark'} /></View>;
   const say = look.say as Record<PageKind, (page: Page, recap: Recap, lang: string) => string>;
   const colours = recap.pages.map((page) => look.coloursOf?.(page, recap) ?? look.colours);
   return (
