@@ -1,233 +1,151 @@
 # SpendIQ
 
-Spend smartly and stay on top of your budgets.
+**A proactive agent for smarter spending.**
 
-SpendIQ is an app for Android and iPhone that shows what a purchase does to your month, before you pay. Say what you want to buy, in English or any of ten Indian languages, and see what it leaves, what it does to your goal, and what would make it fit. Its voice is called Chanakya. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
+Most money apps tell you about small spends after the money has gone. SpendIQ speaks up before you pay, on Android, iPhone and the web. Its assistant, Chanakya, uses Sarvam's models to hear, understand and speak in eleven languages, while your phone calculates every sum.
 
-It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
+Entry for **Save More Money** in the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon).
 
-**[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install.
+**[Try the live demo in your browser](https://spendiq.spendiq-server.workers.dev)** · **[Download the Android app (APK)](https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk)**
 
-It starts as the app does on a new phone. Say what you are saving for and what you earn, and it makes an invented month around your answers: your bank, a card, budgets and a goal that add up. Or skip that and look at a sample month. Then try these, one tap each:
+![Eight SpendIQ screens: Home budgets, food alert over the Swiggy demo, Chanakya's saving suggestions, Goals with the bank balance split into bills, free to save and virtual wallet, a dinner plan with two changes, monthly recap story, calendar, and Home in dark mode](docs/look.webp)
 
-1. **Smart nudge.** SpendIQ nudges you whenever you open a shopping or food app. In the Swiggy demo a black pill shows what you have already spent on food, and an alert says what is left. Tap “Skip it”, or order and pay. The bank's message comes, and SpendIQ says what is left now. Nothing is ordered.
-2. **Smart notifications.** A bill, a renewal or a low budget, told in time with one thing to do.
-3. **Ask Chanakya** "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there.
-4. **Virtual wallet.** Money set aside for a goal. It stays in your bank, but no longer counts as free to spend.
-5. **Sorted by itself.** Every payment finds its own category.
-6. **Your money insights, as a reel.** What stood out in your month, one page at a time.
-7. **Automatic tracking.** On your own phone it reads bank texts and emails after a yes. You can add bank statements, receipts and UPI Lite screenshots too.
+*Top: Home, food alert over the demo shop, Chanakya on saving more, and Goals with the virtual wallet. Bottom: a mixed Hindi-English dinner plan, monthly recap, calendar, and Home in dark mode.*
 
-Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 
-![Eight screens of SpendIQ: Home with what is left in each budget, the food budget alert over the Swiggy demo, Chanakya answering how to save more with the amount first, Goals with the bank balance in three parts from top to bottom, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
+## Try this in one minute
 
-**Where it stands:** a working prototype with a sample month and invented people. The web demo and the Android app talk to Sarvam's models through our server. All visitors share one small daily limit, and once it is used up the phone answers by itself. [The whole list is below](#where-it-stands).
+The [browser demo](https://spendiq.spendiq-server.workers.dev) uses invented people with no sign-in or install. Visitors share one small daily Sarvam limit; once used up, the phone's offline reader answers with the same sums.
 
-## The moment before you pay
+1. **Start a month.** Answer two questions (goal and monthly pay) to build a sample month around them, or tap **Skip, show a sample month**.
+2. **See the nudge before paying.** Tap **Smart nudge** to open the demo food screen. A pill beside the camera shows monthly food spend (`₹5,160`), and a banner shows what is left. Tap **Skip it**, or finish a demo order to see the simulated bank message update your month.
+3. **Ask Chanakya.** Tap **Ask Chanakya** and try `"How can I save more?"` or `"31 ko dosto ke saath dinner, 1200"` (dinner with friends on the 31st, ₹1,200). Turn AI on when prompted, then tap **How Sarvam does this** under his reply.
+4. **Move a goal and switch profiles.** In **Goals**, put money in the virtual wallet to watch the target date move closer. Switch between **First job**, **Student**, **Paying EMIs** and **Family of three** to see the whole app change.
 
-Most apps tell you about a small spend after the money is gone. SpendIQ speaks up before it goes.
+Edits stay in your browser across refreshes until you tap **Start this month again**.
 
-The demo draws its own Swiggy screen with invented restaurants, dishes and prices. SpendIQ knows there what it knows on a real phone: that Swiggy opened, that a payment page opened, and what the bank’s message says. It never sees the cart. Tell Chanakya the price to see what it would leave. The demo has no connection to Swiggy. The [Swiggy logo](https://en.wikipedia.org/wiki/File:Swiggy_Logo.svg) comes from [Swiggy](https://www.swiggy.com/home).
+## Features
 
-1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner adds how far over and one fact from your month, with one button: "Skip it". Say about how much it was in one tap, and the month keeps count. It speaks once more as you go to pay, and once the money has left. If you ask for it, a shop waits five seconds while its budget is over.
-2. **Talk:** tap the amount to see where the month went, and ask Chanakya from there. Say "Biryani, paanch sau", and he shows what this leaves for the rest of the month.
-3. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.
-4. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, and one tap undoes them.
+Seven demo features, one tap each:
 
-Around that moment:
+1. **Smart nudge:** Shows monthly spend beside the camera when a food or shopping app opens, with a banner and **Skip it** when low or over.
+2. **Smart notifications:** Flags a bill, renewal or low budget in time with one action.
+3. **Ask Chanakya:** Voice or text in English or ten Indian languages (or a mix); he replies in the language and script you use.
+4. **Virtual wallet:** Sets goal money aside in the app; it stays in your bank, no longer counted as free to spend.
+5. **Sorted by itself:** Categorises every payment and plots each day on a calendar.
+6. **Your money insights, as a reel:** Shows what stood out in your month, page by page, with **Listen**.
+7. **Automatic tracking:** Reads bank emails on the phone after you agree (plus bank texts in a self-built Android build), and imports statements, receipts and UPI Lite screenshots.
 
-- **Ask anything:** "Split Rapido with 3 friends", "या महिन्यात किती उरतील?". The first line is the answer, and the picture is made of your own payments. Then just keep talking: "make it five people", "and for Swiggy?"
-- **How can I save more?** The answer comes from your own habits: "One fewer food order a week, ₹1,040 a month". It is never more than half of what you do now, so it can last. It also says what is extra in the bank today.
-- **What if:** "What if I skipped Swiggy?" shows your own month without those orders, and how many days sooner your goal comes. Tap a payment to put it back.
-- **Plan the next month:** a limit for each budget, from your own usual months. One tap starts them on the 1st.
-- **Your month, a page at a time:** what stood out in your own payments, once there is enough to tell.
+**About the Swiggy demo:** The demo draws its own Swiggy screen with invented restaurants and orders nothing. As on a real phone, SpendIQ never sees the cart; it only knows the app opened, a payment screen opened, and what the bank message says. It has no link to Swiggy. The [Swiggy logo](https://en.wikipedia.org/wiki/File:Swiggy_Logo.svg) comes from [Swiggy](https://www.swiggy.com/home).
 
-Buying is always one tap, and so is walking away. It never pays, orders or moves money. Money for a goal stays in your bank, and the app only keeps count of it.
+Also included: an Android home-screen widget, card cashback hints after you choose to buy, a read-only basket price helper (sample prices today), and **What I know about you** to edit or delete learned facts. Full list in [`docs/FEATURES.md`](docs/FEATURES.md).
 
-## What Sarvam does here
+## How Sarvam is used
 
-Only our server calls Sarvam, and the key stays there. Each call below is written from Sarvam's docs, in [`sarvam.ts`](server/src/sarvam.ts) and [`listen.ts`](server/src/listen.ts).
+Only our Cloudflare Worker calls Sarvam; the key stays there. Every call has a timeout and fallback, so a slow reply never blocks paying. Code: [`server/src/sarvam.ts`](server/src/sarvam.ts) and [`server/src/listen.ts`](server/src/listen.ts).
 
-| Sarvam product | What it does in SpendIQ | Our endpoint | If it fails, or there is no connection |
-|---|---|---|---|
-| Saaras v4, in `codemix` mode | Writes down what you say, in eleven languages or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
-| `sarvam-105b-conversations`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence he says | `/v1/agent` | The phone's own reader answers, with the same sums |
-| `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules. They know English, Hindi and Marathi best |
-| `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
-| `sarvam-prism` | Helps sort receipts, screenshots and purchases when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
-| Language ID | Names the language of a question typed in English letters, such as "saapadu evlo", when the phone can't tell | inside `/v1/agent` | The answer comes in the language of the app |
-| Bulbul v4 Flash, streamed | Reads the answer aloud as it is made, with one voice for each language | `/v1/speak` | The phone's own voice |
-| Document AI Extract | Reads a cleaned copy of a statement, a receipt or a UPI Lite screenshot into payments | `/v1/documents` | The phone checks statement balances and can read tables offline. You can also add a payment by hand |
-| Managed Agents, `web_search` | Finds today's public facts, such as the repo rate or a bank's FD rate, with a link to every page | `/v1/search` | Chanakya says he couldn't check, and gives no figure |
+| Sarvam product | What it does here | If it fails |
+|---|---|---|
+| Saaras v4 (`codemix`) | Transcribes 11 languages or mixed speech, live or from a clip; budget and usual shop names go with clips for spelling | Type; phone's reader answers |
+| `sarvam-105b-conversations` | Runs Chanakya: picks tools (often in parallel) and writes his reply | Phone's reader answers with the same sums |
+| `sarvam-105b` (JSON schema) | Parses spoken purchases and setup answers, sorts unplaced card-paid shops, picks daily notices, orders recap pages | Phone's rules (best in English, Hindi, Marathi) |
+| `sarvam-105b` (tools) | Turns a shopping ask into a basket to compare | Phone reads the basket |
+| `sarvam-prism` | Classifies unclear purchases and uploads with a confidence score; asks you when unsure | Phone's guess, with a check prompt |
+| Language ID | Detects language of English-script text (such as `"saapadu evlo"`, Tamil for "how much on food") | Replies in app language |
+| Bulbul v4 Flash (streamed) | Reads Chanakya's reply aloud as audio streams, with a voice per language | Phone's built-in voice |
+| Document AI Extract | Reads a redacted statement copy, receipt, or UPI Lite screenshot into payments | Offline table reader and balance check, or manual entry |
+| Managed Agents (`web_search`) | Checks live public money facts (repo or FD rates) with links | Says he could not check; gives no figure |
 
-What is true today:
+**Measured run (29 December 2026):** 34 invented questions in three languages across 19 conversations over the sample month ([`server/evals/app.ts`](server/evals/app.ts)). Sarvam answered 27 and the phone 7; median time was under 0.5 s from a laptop, slowest 1.5 s, total cost ₹0.33. Reviewed by hand, not an accuracy benchmark.
 
-- **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
-- **Eleven languages, and no translation while the app runs.** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia are written out in [`app/src/i18n/`](app/src/i18n). The last eight were written with AI's help on 29 December 2026, and the few sentences added later that day still show in English there. No native speaker has read them yet. [DATA.md](docs/DATA.md#6-a-language) says how one is added.
-- **Chanakya searches the web with Sarvam too.** Only the words of the search go, to the `web_search` tool of a Sarvam Managed Agent. He reads up to four pages, official ones first, and shows them under his answer. Our server then deletes the search at Sarvam.
-- **What isn't Sarvam:** shop prices, which are samples today, and two public figures that our server reads for free: a mutual fund's price ([mfapi.in](https://www.mfapi.in), from AMFI) and a currency in rupees ([frankfurter.dev](https://frankfurter.dev), from the European Central Bank).
-- A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
+- **Eleven languages, no live translation:** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia live in [`app/src/i18n/`](app/src/i18n). The last eight were drafted with AI help on 29 December 2026; a few lines added later that day remain in English, and no native speaker has reviewed them yet.
+- **Web search:** Only the search words go to Sarvam's Managed Agent `web_search`. Chanakya reads up to four pages (official sites first), shows their links, and our server deletes the conversation at Sarvam right after.
+- **Non-Sarvam data:** Shop prices are samples today. Fund prices use [mfapi.in](https://www.mfapi.in) (AMFI) and currency rates use [frankfurter.dev](https://frankfurter.dev) (ECB).
 
-[`server/README.md`](server/README.md) has every endpoint, its limits and the checks.
+Endpoints, limits, cost caps and evals: [`server/README.md`](server/README.md).
 
-## How Chanakya answers
+## How Chanakya works
 
-Chanakya is an agent. The model chooses tools, the phone runs them, and it goes round until the model calls `answer`.
+The model picks tools, the phone runs them on local data, and the loop ends when he calls `answer`.
 
 ```mermaid
 flowchart TD
-    Q["A question, spoken or typed"] --> P["The phone reads it first.<br/>When it is sure, it draws at once"]
-    P --> M["The model chooses tools<br/>(sarvam-105b-conversations, through our server, which keeps nothing)"]
-    M --> T["The phone runs them, side by side"]
-    T -->|"short results, with people as tags"| M
-    M -->|"after a few rounds at most"| A["answer: what to say, what to show, what to ask next"]
-    A --> C["The phone checks every number in the sentence"]
-    C --> S["The screen, the voice, the chat"]
+    Q["Spoken or typed question"] --> P["Phone reads it first<br/>(draws early if sure)"]
+    P --> M["Sarvam 105B picks tools<br/>(via stateless server)"]
+    M --> T["Phone runs tools in parallel"]
+    T -->|"short results, people as tags"| M
+    M -->|"up to 3 rounds"| A["answer: text, chart spec, next asks"]
+    A --> C["Phone checks every number and claim"]
+    C --> S["Screen, voice, and chat"]
 ```
 
-| Tool | What it answers | Runs on |
-|---|---|---|
-| `look` | Anything about payments: total, split, compare, list, months, what repeats, what is odd | the phone |
-| `work_out` | Any sum, and loans, deposits, monthly saving and how long a goal takes | the phone |
-| `status` | What is left, budgets, the goal, bills to come, bank and card, what he knows and has done | the phone |
-| `shops` | What something costs in the shops, with fees | our server |
-| `web` | Rates, rules and what a money word means, with the page it came from | our server |
-| `do` | Add a payment, plan, move, set a limit or a goal, remember, remind, share, open | the phone |
-| `answer` | Ends the turn | |
+Seven tools in [`app/src/ai/agent/tools.ts`](app/src/ai/agent/tools.ts): `look` (past payments, splits, comparisons, repeats), `work_out` (sums, EMIs, deposits, goal timelines, what-ifs), `status` (budgets, balances, bills, saving options), `shops` (server basket prices), `web` (server public rates), `do` (log, plan, move budgets, reminders, each with Undo), and `answer`. Full design: [`docs/AGENT.md`](docs/AGENT.md).
 
-- **The phone does every sum.** The model writes the sum, such as `{c1}/4` for a share among four, and `work_out` does it.
-- **A number is true or it isn't said.** The phone looks for every number of his sentence in the results, the month and your own words. One that is nowhere goes back to the model once. After that the phone's own sentence is used.
-- **Names of people you pay stay on the phone,** unless you say one aloud: a recording goes to Sarvam whole. People reach the model as tags such as `person_1`. A balance, a card bill or your pay goes only when the question needs it, as an amount with the bank's name and no account number.
-- **A search holds the question and never the person.** No amounts of yours, no names, no shops you paid.
-- **The last tap is yours.** He may add, plan and move inside the app, always with Undo. He may prepare a message or open a page. He never pays, orders or sends.
-- **You can see how he got there.** One tap under his sentence lists what heard you, what chose the steps and what the phone worked out.
+## How numbers stay right
 
-The whole design is one page, [`docs/AGENT.md`](docs/AGENT.md). The tools are defined once, in [`tools.ts`](app/src/ai/agent/tools.ts), for the phone and the server.
+- **Phone does every sum.** Chanakya writes an expression such as `{c1}/4`; `work_out` computes it locally.
+- **Grounded before display.** The phone checks every number in his sentence against tool results, your month and your words, plus checks for overstated comparisons, miscounted days and overdrawn balances. An ungrounded number retries once; if still wrong, the phone's own sentence shows.
+- **One-tap trace.** Tap **How Sarvam does this** under any reply to inspect speech, tools and sums.
+- **Last tap is yours.** He never pays, orders, sends messages or moves bank money. A skipped order is counted as money not spent, not saved.
+- **General information, not investment advice.** Not a SEBI-registered adviser; never recommends a specific fund, share or policy. See [`docs/TERMS.md`](docs/TERMS.md).
 
-## What leaves the phone, and what never does
+## Privacy
 
-AI is off until you turn it on, with one switch. Your payments are saved on the phone only.
+- **AI is off until switched on.** Payments stay on your phone (or browser in the demo).
+- **Sent with a question:** Masked question, budget totals, top places, past month totals, goal, and up to 40 single payments or bank/card balances only when needed.
+- **Never sent:** Phone numbers, emails, UPI IDs, account/card digits, and bank message or email text. People, clinics and unrecognised payees become tags like `person_1` on the phone and are restored locally.
+- **Exceptions:** Voice clips go whole to Sarvam (including spoken names); speaking on the price card or during first setup sends that clip even with AI off. Receipts and UPI Lite screenshots go whole. Statements are redrawn locally as a new PDF with personal details covered by grey bars; Document AI reads that copy only after you preview and tap **Read it**.
+- **One gate:** Everything outbound passes through [`app/src/ai/outbound.ts`](app/src/ai/outbound.ts), blocking `@` and six consecutive digits (enforced by the server too). [`canary.test.ts`](app/src/ai/canary.test.ts) tests every endpoint with invented personal data. **What AI sees** in **More** shows the live payload.
+- **Openings are counted, not people.** One number a day for new and returning openings, downloads and questions, by country. No id is made.
+- **Honest limit:** A month of shops, dates and amounts still describes one person, so we do not call it anonymous, and rules can miss an unusual name you type.
 
-| | Goes | Never goes |
-|---|---|---|
-| **A question** | Your question. Your budgets, with what is spent and the limit. The places where you spent the most, with amounts and how often. The totals of earlier months. Your goal. A few things it knows about you, without people's names. If a question needs single payments, up to 40 at a time: the day, time, place and amount. If it needs your bank, the balance, the card bill and your pay, with the bank's name | Phone numbers, emails, UPI IDs, account and card numbers. People, health places and payees we don't recognise go only as tags like `person_1`, and the names are put back on the phone |
-| **When you speak** | The recording itself, to be written down, with any name you say in it. On the price card and in the first setup this happens with the switch off too. When it is on, the names of your budgets and usual shops go along, so they are spelt right | |
-| **A bank statement** | Your phone draws a new PDF, replacing personal details with grey bars and payees with tags. Only after you see it and tap **Read it** does Sarvam Document AI read that copy, including known shops, dates, methods, amounts and balances | Original PDF, password, names of people, contact details, account and card numbers, references |
-| **A receipt or UPI Lite screenshot** | The picture goes whole | |
-| **Bank messages and bank emails** | From a message, only the name of a shop paid by card that our rules can't place, to be sorted, with no amount or date. From an email, nothing | The text of a message or an email. Both are read on the phone only |
-| **A search of the web** | Only the words of the search, at most 120 characters. It is refused on the phone if it names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say | Anything else about you |
-| **A line read aloud** | The sentence, with amounts rounded and in words | A line that names a person. The phone's own voice reads it |
-
-- **One door.** Everything that leaves is made in [`outbound.ts`](app/src/ai/outbound.ts). Any text with an `@` or six digits in a row is held back there, and the server refuses the same.
-- **You can check.** "What AI sees" in More shows what a question would send right now, made by the same code. Its words are in [`sees.ts`](app/src/i18n/sees.ts).
-- **A test tries to break it.** [`canary.test.ts`](app/src/ai/canary.test.ts) sends an invented person, clinic, phone number and UPI ID through the calls for questions, recordings, uploads, shop names, prices and speech, and fails if one gets out.
-- **What we don't claim.** This is still a picture of one person's month, so we don't call it anonymous. A rule can miss an unusual name that you say or type yourself.
-
-[`docs/PRIVACY.md`](docs/PRIVACY.md) has all of it, with bank messages, bank emails and price searches.
-
-## Run it
-
-You need Node 22.18 or newer.
-
-### In a browser, with invented people
-
-```bash
-(cd app && npm install)
-(cd server && npm install)
-sh server/dev/talk.sh
-```
-
-Then open http://localhost:8091/dev/dev.html in Chrome.
-
-- You choose whose money to look at: the sample month, or one of five invented people with three months of payments each.
-- The same page lists every call to the AI, with what it was sent and what it said.
-- Answers are written and not spoken. `VOICE=1 sh server/dev/talk.sh` also says them, in the Mac's own voice.
-
-This starts the stand-in for Sarvam, our server and the web app. The stand-in needs a Mac, ffmpeg and its own sign-in, which [`server/README.md`](server/README.md#talk-to-it-on-a-laptop-without-a-sarvam-key) lists. Use it with invented money only, because what you say goes to that model.
-
-For the app alone, with no server and no AI:
-
-```bash
-cd app
-npm install
-npm run web
-```
-
-Open it in a wide browser window to get the tour, a phone that works and the Swiggy demo. The phone's own reader answers typed questions.
-
-### On Android
-
-You need a Mac with JDK 17 and the Android SDK. In `app/`, after `npm install`:
-
-```bash
-npm run phone                  # builds the newest commit and puts it on your phone, over cable or Wi-Fi, and keeps its data
-npm run phone -- HEAD share    # makes the APK to give to others. It is not installed
-```
-
-There are two builds. The first one, for your own phone, can read bank messages. The one to share asks for no SMS permission. By hand, run `prebuild` again whenever you switch, because it decides what the app may ask for:
-
-```bash
-npx expo prebuild -p android                 # to share: asks for no SMS permission
-SPENDIQ_SMS=1 npx expo prebuild -p android   # for your own phone, by cable: can read bank messages
-npm run android
-```
-
-- **Your own bank messages:** they work with your own spends, not the sample month. Pick a language on the first screen, and say yes when it asks to read them.
-- **Bank emails:** [`docs/GMAIL.md`](docs/GMAIL.md) has the three steps at Google.
-- **AI on a phone:** a build talks to a server only when `EXPO_PUBLIC_COACH_URL` held the server's address while it was built. Without it, the phone's own reader answers.
-
-### On an iPhone
-
-[`docs/IPHONE.md`](docs/IPHONE.md) has both ways: Expo Go in a few minutes with no Mac, and the full app with Xcode, which adds the budget beside the camera and on the Lock Screen.
-
-### With a Sarvam key
-
-In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_API_KEY`, and run `npm run smoke`. It uses invented data. [`server/README.md`](server/README.md) has the settings, the evals and how to cap what a day may cost.
-
-### Before a push
-
-`npm run check` in `app/` runs the types and every test of the app and the server, side by side, and [thirteen invented people's last 90 days](app/sim/README.md).
-
-## What else it does
-
-- A home-screen widget on Android with what is left this month.
-- Spending added by saying it ("auto ke 60 diye"), from bank and UPI messages, bank emails, statements, UPI Lite screenshots and receipts. One payment told twice counts once.
-- **Ways to save:** one figure for what you could keep each month, and the few changes that make it. The phone works it out with plain code.
-- Budgets, up to four goals, a calendar, every bank account and card on one page, and repeat charges with the way to cancel them.
-- A shopping helper that compares a list you give it with delivery fees counted, and watches a price you set. It never guesses what you need or have at home. Prices are samples today, and it never orders or fills a cart.
-- "What I know about you": everything it has learned, with where it came from, to change or remove.
-
-[`docs/FEATURES.md`](docs/FEATURES.md) has the full list.
+Full details (Gmail, SMS, search, Sarvam retention): [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ## Where it stands
 
-- **Sarvam:** hearing, answering and speaking run live through our server, for the web demo and the Android app. So far only invented questions about the sample month have been used to test them.
-- **Without AI:** with no connection, or once the shared daily limit is used up, the phone's own reader answers typed words, with the same sums. It understands English, Hindi and Marathi best. In the other eight it knows the common questions and amounts.
-- **Data:** the sample month and the invented people are made up. Shop prices are samples.
-- **Money:** nothing is paid, ordered or moved. A goal's virtual wallet is a count of money that stays in the bank.
-- **Builds made by this repository's workflows:** they hold our server's address and no key. A copy you build yourself needs a server of your own.
+- **Live prototype:** Voice, Chanakya and speech run live through our Cloudflare server for the web demo and APK, tested so far with invented questions over the sample month.
+- **Offline and daily cap:** Offline, or after the shared daily limit, the phone's reader answers typed questions with the same sums (best in English, Hindi, Marathi; common questions in the other eight).
+- **Sample data:** Demo people, months and shop prices are invented.
+- **Shared APK permissions:** [SpendIQ.apk](https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk) asks for no SMS permission (Google can block sideloaded SMS apps). Bank texts require a local `SPENDIQ_SMS=1` build; bank emails, statements, receipts, screenshots and voice work in the shared APK.
+- **No money moves:** Virtual wallets only count money that stays in your bank.
+- **Workflow builds:** GitHub Actions builds include our server URL and no API key; self-hosted builds need your own server.
 
-## Read more
+## Run it yourself
 
-| Page | What is in it |
+Requires **Node 22.18+** (22.19+ for Cloudflare commands).
+
+**Browser only** (no server or AI key; offline reader answers):
+
+```bash
+cd app && npm install && npm run web
+```
+
+**With a Sarvam API key:**
+
+```bash
+cd server && npm install
+cp .env.example .env   # set SARVAM_MODE=live and SARVAM_API_KEY
+npm run smoke          # checks Sarvam products with invented data
+npm run dev            # http://localhost:8787
+```
+
+**Android, iPhone, local Mac stand-in and full tests:** See [`docs/RUN.md`](docs/RUN.md) (`server/dev/talk.sh`, `SPENDIQ_SMS=1` vs share Android builds, `npm run check`), [`docs/IPHONE.md`](docs/IPHONE.md) and [`docs/GMAIL.md`](docs/GMAIL.md).
+
+## Read more, credits and team
+
+| Document | Contents |
 |---|---|
-| [`docs/AGENT.md`](docs/AGENT.md) | How Chanakya thinks: seven tools, one loop, and the rules |
-| [`docs/DATA.md`](docs/DATA.md) | How a bank text becomes a payment, an insight and an answer, in five layers |
-| [`docs/PRIVACY.md`](docs/PRIVACY.md) | What is read, kept and sent |
-| [`docs/TERMS.md`](docs/TERMS.md) | General information, not investment advice, and what else to know |
-| [`docs/FEATURES.md`](docs/FEATURES.md) | Everything the app does |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | Sizes, corners, rows and buttons, checked by a test |
-| [`docs/LEARNINGS.md`](docs/LEARNINGS.md) | Feedback we got and mistakes we made |
-| [`docs/GMAIL.md`](docs/GMAIL.md), [`docs/IPHONE.md`](docs/IPHONE.md) | Setup for bank emails and for an iPhone |
-| [`server/README.md`](server/README.md) | Every endpoint, the evals, the settings and the limits |
-| [`app/sim/README.md`](app/sim/README.md) | Thirteen invented people who live 90 days against the app's real code |
+| [`docs/AGENT.md`](docs/AGENT.md) | Chanakya's loop, seven tools, scope and charts |
+| [`docs/DATA.md`](docs/DATA.md) | Five-layer pipeline from bank alerts to AI |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Full record of what is read, stored and sent |
+| [`docs/TERMS.md`](docs/TERMS.md) | General information, not investment advice |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | Full feature list across Android, iPhone and web |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Visual tokens, layout rules and look tests |
+| [`docs/LEARNINGS.md`](docs/LEARNINGS.md) | User feedback and engineering lessons |
+| [`docs/RUN.md`](docs/RUN.md) | Stand-in, Android builds, iPhone, Gmail and tests |
+| [`server/README.md`](server/README.md) | Endpoints, evals, cost caps and Workers deploy |
+| [`app/sim/README.md`](app/sim/README.md) | 90-day simulation of thirteen invented people |
 
-## With thanks to
+**Credits and licences:** Icons by [Lucide](https://lucide.dev). Typefaces: Figtree, nine scripts of Anek, Rozha One, Noto Serif, Noto Serif Devanagari and Tiro Devanagari Hindi. Licences: [`docs/licenses`](docs/licenses). Demo [Swiggy logo](https://en.wikipedia.org/wiki/File:Swiggy_Logo.svg) from [Swiggy](https://www.swiggy.com/home).
 
-The line icons are from [Lucide](https://lucide.dev), and the typefaces are Figtree and nine alphabets of Anek, with Rozha One, Noto Serif, Noto Serif Devanagari and Tiro Devanagari Hindi in the monthly recap. Their licences are in [`docs/licenses`](docs/licenses).
-
-## Team
-
-- Sakshi Dhenge: product and design
-- Yogesh Maheshwari: build
+**Team:** Sakshi Dhenge (product and design) · Yogesh Maheshwari (build)

@@ -428,3 +428,8 @@ holds the reasons.
   is full and red. Look at every picture in the state where its number is zero or worse.
 - **Never ask what the person can't answer.** Home asked whether "Unknown payee and Unknown payee", five months ago, were one payment. A question now has
   to be recent, and has to say enough to tell the two apart.
+- **Measure where the visitor is.** The demo opened in 2 seconds from a machine next to our host, and up to 9 from a home in India, because the free plan
+  answers many Indian connections from Europe. Its first files now come from a network with servers in India, each checked against a fingerprint, with our own
+  copy when that fails. Time a page from the reader's own connection before calling it fast.
+- **One missing bank hides nothing that is known.** Making totals strict took the whole bank amount off Home when a second bank never sends its balance. What is
+  known now stays, under its own bank's name, and nobody is told they are short while a bank is missing.
