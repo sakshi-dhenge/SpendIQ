@@ -450,6 +450,9 @@ const acted = (r: Round, { told }: Final) => !!told?.length || r.ran.some((x) =>
 /** It waits for their tap, so it can be said to be ready and not to be done. */
 const waits = (r: Round) => r.ran.some((x) => x.made.card?.is === 'done' && !!x.made.card.tap);
 
+/** "One tap on the card" may be of the last answer's too. */
+const hasCard = (r: Round) => r.ran.some((x) => !!x.made.card && !x.made.failed) || !!r.talk.turns.at(-1)?.cards.length;
+
 type Checked_ = { turn?: Turn; bad: string[]; /** Which amounts, in which sentence. */ wrong?: Wrong[] };
 function withAnswer(r: Round, given: Final): Checked_ {
   let final = given;
@@ -477,7 +480,7 @@ function withAnswer(r: Round, given: Final): Checked_ {
     if (left.length) return { bad: left.map((x) => `Say in plain words what ${x.said.text} is.`), wrong: left.map((x) => ({ said: x.said, sentence: x.sentence, fact: x.fact, why: `Say in plain words what ${x.said.text} is.` })) };
     final = { ...final, say };
   }
-  const read = check(final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r) });
+  const read = check(final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r), card: hasCard(r) });
   if (read.bad.length) return { bad: read.bad, ...(read.wrong && { wrong: read.wrong }) };
   return { bad: [], turn: { ...turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final), ...(read.said && { said: read.said }) } };
 }
@@ -530,9 +533,11 @@ function trimmed(r: Round, given: Final): Turn | undefined {
   if (bad.length && !(bad.length === 1 && bad[0].truth && mendedIn(r)(bad[0].truth))) return undefined;
   const left = without(final.say, proof, whole, mendedIn(r));
   const say = withoutFaults(r, left);
-  if (wordsIn(say) < 4 || (!bad.length && !say.startsWith(first.trim()))) return undefined;
+  if (!hasHis(say, final.say) || wordsIn(say) < 4 || (!bad.length && !say.startsWith(first.trim()))) return undefined;
   return alone(say).turn;
 }
+/** Our own words for one figure answer nothing alone. Something he said has to be left beside them. */
+const hasHis = (left: string, his: string) => { const said = new Set(sentencesOf(his).map((x) => x.trim())); return sentencesOf(left).some((x) => said.has(x.trim())); };
 /** Something else may be wrong with a sentence: a promise, blame, or how long money lasts. What is wrong alone and in the whole goes. */
 function withoutFaults(r: Round, say: string): string {
   const badIn = (x: string) => withAnswer(r, { say: x, show: [], next: [] }).bad;
@@ -558,6 +563,14 @@ function withoutSay(r: Round, final: Final): Turn {
   const say = bothSaid(r, [...chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say), ...r.ran.filter((x) => !r.guessed.has(x.call.id)).map((x) => x.made.say)]) ?? '';
   return withRest(r, final, turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true));
 }
+/** The phone's own sentence for something it read for this question, first of all what has an amount in common with his answer. */
+function lookedUp(r: Round, his: ReadonlySet<number>): Turn | undefined {
+  const read = r.ran.filter((x) => x.call.name === 'status' && x.made.say && !x.made.failed);
+  // What the model asked for goes before what the phone guessed.
+  const [asked, all] = [read.filter((x) => !r.guessed.has(x.call.id)), read].map((xs) => xs.find((x) => amountsOf(x.said.text).some((n) => his.has(n.value))) ?? xs[0]);
+  const best = asked ?? all;
+  return best && turnOf(r, { say: best.made.say!, cards: best.made.card ? [best.made.card] : [], by: 'phone' }, true);
+}
 /** The phone's own sentence, when it is about what he was going to say, with whatever he said that has no amount. Else what is left of his. */
 function withRest(r: Round, final: Final, own: Turn): Turn {
   if (!meaning.on || isScam(r.heard) || !final.say) return own;
@@ -570,8 +583,10 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
   const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id)) && about;
   const left = withoutFaults(r, without(final.say, proof, whole, answered ? () => undefined : mendedIn(r)));
   const rest = answered ? sentencesOf(left).filter((x, i, all) => !amountsOf(x).length && !/[:：]\s*$/.test(x) && !(follows(x) && i > 0 && amountsOf(all[i - 1]).length)).join(' ') : left;
+  // Only our own words for a figure are left, so what was looked up answers better.
+  if (!answered && wordsIn(rest) >= 4 && !hasHis(rest, final.say)) { const read = lookedUp(r, his); if (read) return read; }
   if (wordsIn(rest) < 4) return about || !amountsOf(own.say).length ? own : { ...own, say: notKnown(r) };
-  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
+  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r), card: hasCard(r), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
   if (bad.length || !say) return own;
   return { ...own, say: answered ? `${own.say}\n\n${say}` : amountsOf(say).length ? say : `${say}\n\n${notKnown(r)}`, ...(!answered && { next: [] }) };
 }

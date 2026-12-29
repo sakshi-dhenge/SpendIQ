@@ -14,14 +14,18 @@ const A_WEEK = /\b(?:every|each|per|a) week\b|\bweekly\b|\b(?:har|dar) (?:ek )?h
 const CHANGES: [string, RegExp][] = [
   ['eating_out', word('meals? out', 'eat\\w* out', 'dining(?: out)?', 'restaurants?', 'bah?a?r (?:ka )?khan\\w*', 'baher\\w* (?:khan|jev)\\w*', 'बाहर (?:का )?खान\\S*', 'बाहेर\\S* (?:खा|जेव)\\S*')],
   ['online', word('online', 'ऑनलाइन')],
+  ['quick', word('quick', 'grocer(?:y|ies)', 'kirana', 'किराना', 'किराणा')],
   ['cab', word('cabs?', 'rides?', 'taxis?', 'autos?', 'कैब', 'कॅब', 'राइड\\S*', 'टैक्सी', 'टॅक्सी')],
-  ['food_app', word('(?<!online )orders?', '(?<!online )ordering', 'delivery', '(?<!ऑनलाइन )ऑर्डर\\S*', 'डिलीवरी', 'डिलिव्हरी')],
+  ['food_app', word('(?<!(?:online|quick|grocery|quick delivery) )orders?', '(?<!online )ordering', '(?<!quick )delivery', '(?<!(?:ऑनलाइन|किराना|किराणा) )ऑर्डर\\S*', 'डिलीवरी', 'डिलिव्हरी')],
 ];
 const POINTS = /^\W*(?:that|this|it|which|isse|usse|इससे|उससे|यातून|त्यातून|याने|त्याने)(?![\p{L}\p{M}])/iu;
 
 /** What stands between this amount and the ones beside it. */
-function around({ said, sentence }: Claim): { before: string; after: string; last: boolean } {
-  const all = saidIn(sentence).filter((x) => x.money && x.at >= 0);
+export function around({ said, sentence }: Claim): { before: string; after: string; last: boolean } {
+  // "₹400 to ₹600 a month" is one amount.
+  const range = (a: number, b: number) => /^\s*(?:to|se|ते|से|[-–])\s*₹?\s*$/iu.test(sentence.slice(a, b));
+  const money = saidIn(sentence).filter((x) => x.money && x.at >= 0);
+  const all = money.filter((x) => !(x.at >= said.end && range(said.end, x.at)) && !(x.end <= said.at && range(x.end, said.at)));
   const next = all.find((x) => x.at >= said.end);
   return { before: sentence.slice(Math.max(0, ...all.filter((x) => x.end <= said.at).map((x) => x.end)), said.at), after: sentence.slice(said.end, next?.at), last: !next };
 }

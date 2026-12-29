@@ -11,6 +11,7 @@ const { check } = await import('./check.ts');
 const { newNames } = await import('../names.ts');
 const { moneyText, nextMonthText } = await import('./facts.ts');
 const { habitFacts } = await import('./tools/meant.ts');
+const { orderText } = await import('./facts.ts');
 const { numbersOf } = await import('./numbers.ts');
 
 /** Whole answers as a model gave them in practice, about the sample month: a true one is said as it is, and only what is false goes. */
@@ -24,6 +25,7 @@ function bad(say: string, { l = sample, heard = '', told = '', noPay = 0 }: { l?
   const proof = evidence({ l, now: SAMPLE_NOW, talk, ran: [], given });
   // What a look at their month finds, as it does for a question about it.
   proof.facts.push(...habitFacts({ l, now: SAMPLE_NOW, talk }));
+  proof.facts.push(...(orderText({ l, now: SAMPLE_NOW, talk, heard, lang: 'en-IN' } as never)?.facts ?? []));
   return check({ say, show: [] }, { proof, known: given, sources: [], names: newNames(), heard, told }).bad;
 }
 const ask = async (heard: string, l: World = sample) => (await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => SAMPLE_NOW })(heard, on, s))).turn;
@@ -101,6 +103,7 @@ test('a sum from a tool proves its arithmetic, and not what he calls it', () => 
   assert.notDeepEqual(summed('₹1,389 is free.', tight, ...senseless), []);
   assert.deepEqual(summed('After the SBI Card bill ₹26,410 is left in the bank.', sample, '32730-6320', 26_410, '₹32,730 − ₹6,320'), []);
   assert.deepEqual(summed('You are ₹3,220 short for the bill.', tight, '6320-3100', 3220, '₹6,320 − ₹3,100'), []);
+  assert.notDeepEqual(summed('A usual month needs ₹12,188.', sample, '4190+7998', 12_188, '₹4,190 + ₹7,998'), []);
   assert.notDeepEqual(summed('₹26,410 is free to save.', sample, '32730-6320', 26_410, '₹32,730 − ₹6,320'), []);
 });
 test('a figure keeps to what it is for', () => {
@@ -211,6 +214,68 @@ test('a note says what to write, and explains no figure', async () => {
   const { text } = server.asked[1].steps.at(-1)!.results[0];
   assert.match(text, /can't stand.*What is so: ₹32,730.*Answer their question: "how much is in my bank\?"\. Don't mention this note/);
   assert.doesNotMatch(text, /is a bill or a regular payment|not what you said|For what you said/);
+});
+test('what is put aside, what is in a wallet and what the bank is for are told as they are', () => {
+  const home = inBank(20_730);
+  for (const [say, more] of [
+    ['Finally, ₹6,050 is in the virtual wallet for the Goa trip goal.', {}],
+    ['On 1 January, put ₹8,720 aside first for the card bill and the EMI.', { l: inBank(-4500) }],
+    ['On 1 January, put aside ₹8,720 for these before anything else.', { l: tight }],
+    ['First set aside ₹8,720 for the SBI card bill on 5 January and the Bajaj Finance EMI on 7 January.', { l: tight }],
+    ['The ₹8,720 must be set aside on 1 January for the SBI card bill of ₹6,320 on 5 January and the Bajaj EMI of ₹2,400 on 7 January.', { l: tight }],
+    ['The ₹9,570 must be paid no matter what. It is the card bill of ₹6,320, the loan of ₹2,400 and the insurance of ₹850.', {}],
+    ['Until then, the ₹3,100 in the bank is for food, travel and what leaves on its own.', { l: tight }],
+    ['The ₹3,100 already in the bank is for food, travel and small needs until the pay arrives.', { l: tight }],
+    ['Put that ₹3,000 into a bank account or a fixed deposit instead.', {}],
+    ['अभी बैंक में ₹1,731 बचा है सब देके।', { l: home }],
+    ['You can lend ₹13,731 today. The rest, ₹6,269, would have to come from cutting spending or waiting for pay.', { heard: 'my cousin wants 20,000' }],
+  ] as [string, object][]) assert.deepEqual(bad(say, more), [], say);
+  for (const [say, more] of [
+    ['₹8,720 is saved for the card bill and the EMI.', {}],
+    ['₹6,320 is set aside for the SBI Card bill already.', {}],
+    ['The ₹10,370 must be paid no matter what. It is the card bill of ₹6,320, the loan of ₹2,400 and the insurance of ₹850.', {}],
+    ['अभी बैंक में ₹20,730 बचा है सब देके।', { l: home }],
+    ['The food budget has ₹3,100 in the bank.', { l: tight }],
+    ['A usual month takes ₹7,998 in bills and spending.', {}],
+    ['Card ka bill ₹1,170 hai, Blinkit ka.', {}],
+    ['The card bill is ₹3,499, from Croma.', {}],
+    ['A usual month takes ₹21,602, including the ₹32,730 in the bank and the ₹6,320 card bill due on 5 January.', {}],
+    ['In a good month, keep aside ₹21,602 for a usual month. That is what January takes if it goes like a usual month, including the ₹32,730 in the bank.', {}],
+    ['A usual month leaves ₹18,398 over. After the EMI of ₹2,400 that leaves ₹15,998 of your pay.', {}],
+    ['One small step this week: cut one quick grocery order, about ₹400 to ₹600 a month.', {}],
+  ] as [string, object][]) assert.notDeepEqual(bad(say, more), [], say);
+  for (const say of ['A usual month takes ₹7,998 in bills and ₹13,604 in everyday spending.', 'A usual month takes ₹21,602, including ₹7,998 of regular payments.', 'Card ka bill ₹6,320 hai, 5 January tak.']) assert.deepEqual(bad(say), [], say);
+});
+test('a price they named is theirs, a turn later too', async () => {
+  const talk = newTalk();
+  const next = async (heard: string) => (await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => sample, now: () => SAMPLE_NOW })(heard, on, s))).turn;
+  for (const [heard, say] of [['Should I buy a 60,000 phone on EMI?', 'A year of EMIs is ₹5,000 a month, and a usual month still leaves ₹13,398 over after it.'], ['What would 12 months cost me a month?', 'A year of EMIs for a ₹60,000 phone is ₹5,000 a month before any interest or fees.']]) {
+    server.asked = []; server.replies = [says(say), says(FINE), says(FINE)];
+    assert.equal((await next(heard)).say, say);
+  }
+});
+test('a card that is there may be spoken of, and one that is not goes with all that is said of it', async () => {
+  const talk = newTalk();
+  const say = 'The message is ready to send to your cousin. One tap on the card will open it. It says you can give ₹5,000 now.';
+  const heard = 'write my cousin a message saying I can give 5,000 now';
+  const turnOf = async (...replies: Reply[]) => { server.asked = []; server.replies = replies; return (await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => sample, now: () => SAMPLE_NOW })(heard, on, s))).turn; };
+  const share = { calls: [{ id: 'm1', name: 'do', args: { what: 'share', item: 'My cousin', text: 'I can give you ₹5,000 now.' } }] } as unknown as Reply;
+  const made = await turnOf(share, says(say), says('x'), says('x'));
+  assert.deepEqual([made.by, made.say, made.cards.length], ['ai', say, 1]);
+  const none = await turnOf(says(say), says(say), says(say), says(say));
+  assert.doesNotMatch(none.say, /tap on the card|It says|is ready/);
+  assert.equal(talk.turns.length, 0);
+});
+test('a tool is never named to them', async () => {
+  server.replies = [says('Trust the ₹14,260 from the look. It is what went this month.')];
+  assert.equal((await ask('which number is right, how much did I spend this month?')).say, 'Trust the ₹14,260. It is what went this month.');
+});
+test('when nothing of his own words can stand, the phone answers instead of one bare fact', async () => {
+  const say = 'On 1 January, put ₹8,920 aside first for the SBI Card bill. That leaves the rest of your pay in the bank.';
+  server.replies = [{ calls: [{ id: 'm1', name: 'status', args: { of: 'free' } }] } as unknown as Reply, says(say), says(say), says(say)];
+  const turn = await ask('how do I get back above zero?', inBank(-4500));
+  assert.notEqual(turn.say, 'The SBI Card bill is ₹6,320.');
+  assert.match(turn.say, /4,500|17,449/);
 });
 test('a note gives the figure of the change that was meant', async () => {
   const noteFor = async (say: string) => { server.asked = []; server.replies = [says(say), says(FINE), says(FINE)]; await ask('how can I save more?'); return JSON.stringify(server.asked.flatMap((x) => x.steps.at(-1)?.results ?? [])); };
