@@ -47,12 +47,13 @@ export function habitsOf(l: Ledger, at: Date): Habit[] {
   if (missingStart(l, at)) return [];
   return FEWER.flatMap((of): Habit[] => {
     const rows = chosenIn(l, at, of);
-    const each = middleOf(rows.map((e) => e.s.amount));
+    // Rounded before it is multiplied, so whoever multiplies what they read gets the same amount.
+    const each = tens(middleOf(rows.map((e) => e.s.amount)));
     const less = rows.length ? easy(rows.length, at.getDate(), each) : undefined;
     if (!less || easing(l, at, (s) => placeFor(s)?.kind === of, rows.length)) return [];
     // Two of something once is a month like any other. Two of it in both months is a habit.
     if (rows.length < 3 && chosenIn(l, asOf(1, at), of).length < 2) return [];
-    const saves = tens(each * fewerAMonth(less));
-    return saves < WORTH ? [] : [{ of, ...less, count: rows.length, all: Math.round(rows.reduce((n, e) => n + e.s.amount, 0)), each: Math.round(each), saves, budget: groupOf(rows.at(-1)!, l.categories), rows }];
+    const saves = each * fewerAMonth(less);
+    return saves < WORTH ? [] : [{ of, ...less, count: rows.length, all: Math.round(rows.reduce((n, e) => n + e.s.amount, 0)), each, saves, budget: groupOf(rows.at(-1)!, l.categories), rows }];
   }).sort((a, b) => b.saves - a.saves);
 }

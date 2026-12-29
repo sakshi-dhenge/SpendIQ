@@ -19,7 +19,7 @@ const MONTHS: Record<Lang, readonly string[]> = {
 /** Devanagari can't be cut after three characters without breaking a syllable, so short names are listed. */
 const MONTHS_SHORT: Record<Lang, readonly string[]> = {
   'en-IN': MONTHS['en-IN'].map((m) => m.slice(0, 3)),
-  'hi-IN': ['जन', 'फ़र', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुल', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'],
+  'hi-IN': ['जनवरी', 'फ़र', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुल', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'],
   'mr-IN': ['जाने', 'फेब्रु', 'मार्च', 'एप्रि', 'मे', 'जून', 'जुलै', 'ऑग', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें'],
 };
 const DAYS: Record<Lang, readonly string[]> = {

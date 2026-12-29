@@ -19,8 +19,8 @@ const en = {
     const [one, more] = ({ food_app: ['food order', 'food orders'], eating_out: ['meal out', 'meals out'], cab: ['ride', 'rides'], online: ['online order', 'online orders'], store: ['shopping trip', 'shopping trips'] } as Partial<Record<Kind, string[]>>)[of] ?? ['outing', 'outings'];
     return `${n === 1 ? `One fewer ${one}` : `Two fewer ${more}`} a ${week ? 'week' : 'month'}`;
   }) as Less,
-  seen: (month: string, count: number, each: number) => `${count} in ${month}, about ${rupees(each)} each`,
-  seenFees: (month: string, count: number, all: number, fees: number) => `${count} in ${month}, ${rupees(all)}. About ${rupees(fees)} was platform fees.`,
+  /** What one of them usually costs is what the amount beside it was worked out from. */
+  seen: (month: string, count: number, each: number) => `${count} in ${month}, usually about ${rupees(each)}`,
   card: (name: string, places: string[], month: string, missed: number): Words => ({ title: `Use ${name} ${places.length ? `on ${places.join(' and ')}` : 'online'}`, why: `${rupees(missed)} went another way in ${month}.` }),
   cabs: (month: string, count: number, each: number, fare: number): Words => ({ title: 'Metro for two cab rides', why: `${count} in ${month}, about ${rupees(each)} each. Metro is about ${rupees(fare)}.` }),
   twice: (job: Job, names: string, all: number, least: string): Words => ({ title: `Keep one ${{ music: 'music', video: 'streaming', storage: 'storage', ai: 'AI' }[job]} plan`, why: `${names}, ${rupees(all)} a month together. Letting go of ${least} keeps this much.` }),
@@ -33,7 +33,7 @@ const en = {
   /** Money already there, beside what a month could bring. */
   now: (n: number) => `Besides that, ${rupees(n)} is extra in your bank and could go to savings today.`,
   home: (n: number) => `You could keep ${rupees(n)} a month`,
-  homeNote: (first: string, more: number) => (more ? `${first}, and ${more} more` : first),
+  homeNote: (first: string, more: number) => (more ? `${first}, +${more}` : first),
   go: 'See the ways', choose: 'Choose one to start',
   start: { title: 'Which way to save should I start with?', note: 'Talk it over with Chanakya' },
 };
@@ -48,8 +48,7 @@ const hi: WaysCopy = {
     const [when, many] = [week ? 'हफ़्ते में' : 'महीने में', n === 1 ? 'एक' : 'दो'];
     return of === 'eating_out' ? `${when} ${many} बार कम बाहर खाना` : of === 'store' ? `${when} ${many} बार कम शॉपिंग` : of === 'food_app' ? `${when} खाने ${n === 1 ? 'का' : 'के'} ${many} ऑर्डर कम` : `${when} ${many} ${of === 'cab' ? 'राइड' : of === 'online' ? 'ऑनलाइन ऑर्डर' : 'आउटिंग'} कम`;
   },
-  seen: (month, count, each) => `${month} में ${count}, हर बार करीब ${rupees(each)}`,
-  seenFees: (month, count, all, fees) => `${month} में ${count}, कुल ${rupees(all)}। करीब ${rupees(fees)} प्लेटफ़ॉर्म फ़ीस।`,
+  seen: (month, count, each) => `${month} में ${count}, आम तौर पर करीब ${rupees(each)}`,
   card: (name, places, month, missed) => ({ title: `${places.length ? `${places.join(' और ')} पर` : 'ऑनलाइन'} पेमेंट ${name} से`, why: `${month} में ${rupees(missed)} किसी और तरीके से गए।` }),
   cabs: (month, count, each, fare) => ({ title: 'दो कैब की जगह मेट्रो', why: `${month} में ${count}, एक करीब ${rupees(each)} की। मेट्रो करीब ${rupees(fare)}।` }),
   twice: (job, names, all, least) => ({ title: `एक ही ${{ music: 'म्यूज़िक', video: 'स्ट्रीमिंग', storage: 'स्टोरेज', ai: 'AI' }[job]} प्लान रखें`, why: `${names}, मिलाकर महीने के ${rupees(all)}। इनमें ${least} सबसे सस्ता है।` }),
@@ -61,7 +60,7 @@ const hi: WaysCopy = {
   none: { title: 'अभी कुछ ख़ास नहीं दिखा', note: 'महीना आगे बढ़ेगा तो ऑर्डर, राइड और प्लान देखती रहूँगी।' },
   now: (n) => `इसके अलावा बैंक में ${rupees(n)} अतिरिक्त हैं, जो आज ही बचत में जा सकते हैं।`,
   home: (n) => `महीने के ${rupees(n)} बच सकते हैं`,
-  homeNote: (first, more) => (more ? `${first}, और ${more} तरीके` : first),
+  homeNote: (first, more) => (more ? `${first}, +${more}` : first),
   go: 'तरीके देखें', choose: 'एक चुनकर शुरू करें',
   start: { title: 'बचत की शुरुआत किससे करूँ?', note: 'चाणक्य से बात करें' },
 };
@@ -75,8 +74,7 @@ const mrCopy: WaysCopy = {
     const [when, many] = [week ? 'आठवड्यात' : 'महिन्यात', n === 1 ? 'एक' : 'दोन'];
     return of === 'eating_out' || of === 'store' ? `${when} ${n === 1 ? 'एकदा' : 'दोनदा'} कमी ${of === 'store' ? 'शॉपिंग' : 'बाहेर खाणं'}` : of === 'food_app' ? `${when} ${n === 1 ? 'जेवणाची' : 'जेवणाच्या'} ${many} ऑर्डर कमी` : `${when} ${many} ${of === 'cab' ? 'राइड' : of === 'online' ? 'ऑनलाइन ऑर्डर' : 'आउटिंग'} कमी`;
   },
-  seen: (month, count, each) => `${mr(month, 'मध्ये')} ${count}, प्रत्येक वेळी सुमारे ${rupees(each)}`,
-  seenFees: (month, count, all, fees) => `${mr(month, 'मध्ये')} ${count}, एकूण ${rupees(all)}. सुमारे ${rupees(fees)} प्लॅटफॉर्म फी.`,
+  seen: (month, count, each) => `${mr(month, 'मध्ये')} ${count}, सहसा सुमारे ${rupees(each)}`,
   card: (name, places, month, missed) => ({ title: `${places.length ? mr(places.join(' आणि '), 'वर') : 'ऑनलाइन'} पेमेंट ${name} ने`, why: `${mr(month, 'मध्ये')} ${rupees(missed)} दुसऱ्या मार्गाने गेले.` }),
   cabs: (month, count, each, fare) => ({ title: 'दोन कॅबऐवजी मेट्रो', why: `${mr(month, 'मध्ये')} ${count}, एक सुमारे ${rupees(each)}. मेट्रो सुमारे ${rupees(fare)}.` }),
   twice: (job, names, all, least) => ({ title: `एकच ${{ music: 'म्युझिक', video: 'स्ट्रीमिंग', storage: 'स्टोरेज', ai: 'AI' }[job]} प्लॅन ठेवा`, why: `${names}, मिळून महिन्याला ${rupees(all)}. यात ${least} सगळ्यात स्वस्त आहे.` }),
@@ -88,7 +86,7 @@ const mrCopy: WaysCopy = {
   none: { title: 'अजून काही खास दिसलं नाही', note: 'महिना पुढे सरकेल तसं ऑर्डर, राइड आणि प्लॅन बघत राहीन.' },
   now: (n) => `याशिवाय बँकेत ${rupees(n)} जास्तीचे आहेत, ते आजच बचतीत जाऊ शकतात.`,
   home: (n) => `महिन्याला ${rupees(n)} वाचू शकतात`,
-  homeNote: (first, more) => (more ? `${first}, आणि आणखी ${more}` : first),
+  homeNote: (first, more) => (more ? `${first}, +${more}` : first),
   go: 'मार्ग बघा', choose: 'एक निवडून सुरू करा',
   start: { title: 'बचतीची सुरुवात कशापासून करू?', note: 'चाणक्यशी बोला' },
 };
@@ -100,7 +98,7 @@ export function wayWords(w: Way, lang: Lang): Words {
   const say = waysCopy[lang];
   const n = (k: string) => Number(w.facts[k]);
   const month = monthName(w.at, lang);
-  if (w.kind === 'habit') return { title: say.less(w.facts.of as Kind, n('n'), w.facts.every === 'week'), why: w.facts.fees ? say.seenFees(month, n('count'), n('all'), n('fees')) : say.seen(month, n('count'), n('each')) };
+  if (w.kind === 'habit') return { title: say.less(w.facts.of as Kind, n('n'), w.facts.every === 'week'), why: say.seen(month, n('count'), n('each')) };
   if (w.kind === 'card') return say.card(String(w.facts.name), w.facts.places ? String(w.facts.places).split('|') : [], month, n('missed'));
   if (w.kind === 'cabs') return say.cabs(month, n('count'), n('each'), n('fare'));
   if (w.kind === 'twice') return say.twice(w.facts.job as Job, String(w.facts.names), n('all'), String(w.facts.least));

@@ -13,7 +13,7 @@ const en = {
   },
   ask: {
     home: 'Add your bank’s emails',
-    homeNote: 'Texts for small payments may stop in January',
+    homeNote: 'Small payment texts may stop in January',
     title: 'Can I read your bank’s emails?',
     why: 'From 1 January, banks can stop texting payments of ₹500 or less. They still have to email them.',
     points: [
