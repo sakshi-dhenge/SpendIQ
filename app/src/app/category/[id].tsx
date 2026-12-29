@@ -3,17 +3,19 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { asOf } from '../../core/days.ts';
 import { daysShort, dayName, longDate, monthName, shortDate } from '../../core/format.ts';
-import { categoryState, countable, dayKey } from '../../core/money.ts';
+import { categoryState, countable, dayKey, hasGoal } from '../../core/money.ts';
 import type { Category, Spend } from '../../core/types.ts';
 import { useMonths } from '../../features/month.ts';
 import { MonthArrows, MonthBars, monthNote } from '../../features/Months.tsx';
 import { SpendRow } from '../../features/SpendRow.tsx';
+import { goalCopy } from '../../i18n/goal.ts';
 import { momentCopy } from '../../i18n/moment.ts';
 import { monthsCopy } from '../../i18n/months.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { categoryWords } from '../../i18n/words.ts';
+import { useDid } from '../../state/did.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
 import { Amount, Cap, Card, COLUMN, OnPage, Section, T, useReducedMotion } from '../../ui/kit.tsx';
@@ -48,7 +50,8 @@ function Now({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
 
 export default function CategoryScreen() {
   const { id, back: ago } = useLocalSearchParams<{ id: string; back?: string }>();
-  const { categories, spends, saveCategory } = useStore();
+  const { categories, spends, goal, saveCategory } = useStore();
+  const log = useDid((x) => x.log);
   const { lang, copy } = useCopy();
   const say = copy.category;
   const now = useNow();
@@ -61,6 +64,8 @@ export default function CategoryScreen() {
 
   const rows = countable(spends, t).filter((s) => s.categoryId === k.id).sort((a, z) => z.at.localeCompare(a.at));
   const aside = rows.filter((s) => s.source === 'plan').length;
+  // What went to the goal's wallet made this month's limit smaller, so the page says where it is.
+  const saved = log.flatMap((d) => (d.undone || d.settled ? [] : d.steps)).reduce((n, x) => (x.do === 'save' && x.from === k.id ? n + x.amount : n), 0);
   const nudge = (by: number) => {
     const limit = Math.max(500, k.limit + by);
     saveCategory({ ...k, limit, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - limit) } : k.goal });
@@ -71,7 +76,7 @@ export default function CategoryScreen() {
       {/* The limit is this month's. What it was in an earlier one isn't kept, so nothing is said about it. */}
       {back ? null : <Section>
         <Row
-          first title={say.limit} note={k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}
+          first title={say.limit} note={saved && hasGoal(goal) ? goalCopy[lang].did.add(saved, goal.name) : k.goal.kind === 'save' && k.goal.amount > 0 ? say.save(k.goal.amount) : undefined}
           right={(
             <Stepper less={{ label: say.lower, off: k.limit <= 500, onPress: () => nudge(-500) }} more={{ label: say.raise, onPress: () => nudge(500) }}>
               <Amount value={k.limit} w="s" style={COLUMN} />

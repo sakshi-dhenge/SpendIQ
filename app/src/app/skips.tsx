@@ -45,7 +45,7 @@ export default function SkipsPage() {
           </View>
         )}
       </OnPage>
-      {ended.shown ? <OnPage><T color={c.onSky}>{say.nudges(ended.skipped, ended.shown)}</T></OnPage> : null}
+      {ended.shown ? <OnPage style={{ paddingBottom: 8 }}><T color={c.onSky}>{say.nudges(ended.skipped, ended.shown)}</T></OnPage> : null}
       {count ? <Panel><Listed key={back} items={mine.map((s, i) => ({ key: s.id, node: <SkipRow s={s} first={!i} meta={day(s.at)} /> }))} /></Panel> : null}
     </Screen>
   );
