@@ -13,7 +13,7 @@ import type { Brief, Out } from '../wire.ts';
  */
 
 /** Every tool but `answer`, which ends a turn. The phone runs all of them. `web` and `shops` ask our server for it. */
-export const TOOLS = ['look', 'work_out', 'status', 'shops', 'web', 'do'] as const;
+export const TOOLS = ['look', 'work_out', 'status', 'known', 'shops', 'web', 'do'] as const;
 export type ToolName = (typeof TOOLS)[number];
 
 /* Between the phone and our server. */

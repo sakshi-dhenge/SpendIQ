@@ -4,6 +4,7 @@ import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { bookOf } from '../../core/book.ts';
 import { rupees } from '../../core/format.ts';
 import { categoryState, dayKey } from '../../core/money.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
 import { askedLang, goesOn, replyLang, typedIn } from '../../core/replyLang.ts';
 import { draw, leading, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import { isLater, stopOf } from '../../core/langs.ts';
@@ -43,6 +44,7 @@ import { cardRead } from './cardFacts.ts';
 import { monthlyRead } from './monthly.ts';
 import { focusGoal, goalsAsked } from './namedGoals.ts';
 import { goalPart, goalRead } from './goalFacts.ts';
+import { knownFirst } from './known/tool.ts';
 import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
@@ -166,7 +168,7 @@ class Round {
   /** Everything he may quote. */
   known(): { known: Set<number>; given: Set<number> } {
     const said = [this.heard, ...this.talk.turns.map((t) => t.heard)];
-    const web = (r: Ran) => r.call.name === 'web' || r.call.name === 'shops';
+    const web = (r: Ran) => r.call.name === 'web' || r.call.name === 'shops' || r.call.name === 'known';
     const pages = this.ran.filter(r => !r.made.failed && web(r)).map((r) => r.said.text);
     const found = this.ran.filter((r) => !r.made.failed && !web(r)).map((r) => r.said.text);
     const given = numbersOf([...said, ...pages]);
@@ -753,6 +755,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     const cards = staying.length ? unique(staying) : own ? [own] : [];
     if (cards.length) r.early = turnOf(r, { say: '', cards, by: 'phone' });
   }
+  // What is known of the matter goes in beside their own figures, for a warning of fraud and for "what is" too. Their month being short changes which facts fit.
+  const facts = notHis(heard) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
+  if (facts) r.steps.push(await r.phone([{ name: 'known', args: facts.args, run: async () => facts.made }]));
   r.works('look', agentCopy[lang].working.think);
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });
   if (signal.aborted) return stopped(r);
