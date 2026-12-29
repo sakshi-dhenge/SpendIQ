@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SpendIQ — Your budget speaks up before you pay.</title>
 <meta name="description" content="See your food budget as you open a delivery app. Try SpendIQ with four invented people, or ask Chanakya about your month in 11 languages.">
-<meta name="theme-color" content="#98aecf" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b254b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#98aecf">
 <link rel="icon" href="demo/favicon.ico">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakshi-dhenge.github.io/SpendIQ/">
@@ -21,17 +20,10 @@
   @font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(fonts/Figtree_400Regular.ttf); }
   @font-face { font-family: Figtree; font-weight: 600; font-display: swap; src: url(fonts/Figtree_600SemiBold.ttf); }
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --sky: url(img/evening.webp);
     --ink: #14161c; --sub: #535863; --page: #fff;
     --soft: #f3f4f7; --line: #d6d9e0; --green: #0a7548; --rim: #101211;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --sky: url(img/night.webp);
-      --ink: #f4f1ec; --sub: #bbbcc3; --page: #111216;
-      --soft: #1c1d23; --line: #383941; --green: #6fd6a3; --rim: #292b31;
-    }
   }
   * { box-sizing: border-box; margin: 0; }
   body { overflow-wrap: anywhere; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.5 Figtree, system-ui, sans-serif; }

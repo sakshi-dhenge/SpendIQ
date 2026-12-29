@@ -84,7 +84,7 @@ export default function More() {
 
       <Section label={p.how}>
         <Row first icon="language" title={say.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} onPress={go('/language')} />
-        <Row icon="image" title={say.look.title} below={<Segments options={[['auto', say.look.auto], ['light', say.look.light], ['dark', say.look.dark]]} value={s.profile.look ?? 'auto'} onPick={(id) => s.setProfile({ look: id === 'auto' ? undefined : id })} />} />
+        <Row icon="image" title={say.look.title} below={<Segments options={[['light', say.look.light], ['dark', say.look.dark], ['auto', say.look.auto]]} value={s.profile.look ?? 'light'} onPick={(id) => s.setProfile({ look: id })} />} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" title={copy.setup.apps.title} note={alerts.on === false ? copy.setup.apps.off : say.permissions} onPress={go('/setup?step=5')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />

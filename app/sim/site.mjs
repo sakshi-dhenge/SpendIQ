@@ -47,6 +47,11 @@ async function screen(name, route, expected) {
     });
   }
   await p.goto(BASE + route);
+  if (name === 'dark') {
+    await p.getByText(expected).first().waitFor({ timeout: 12000 });
+    await p.evaluate(() => { const s = JSON.parse(localStorage.spendiq); s.state.profile.look = 'dark'; localStorage.spendiq = JSON.stringify(s); });
+    await p.reload();
+  }
   await p.getByText(expected).first().waitFor({ timeout: 12000 });
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(1200); // Let the chart and the selected story page settle.
@@ -111,7 +116,6 @@ async function share() {
 
 try {
   await sky('evening');
-  await sky('night');
   await Promise.all([
     screen('home', '/', 'Free to save'),
     screen('dark', '/', 'Free to save'),

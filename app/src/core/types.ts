@@ -146,8 +146,8 @@ export type Profile = {
   cushion?: number;
   /** Where the budget may show, only where they changed it. `core/apps.ts` has what holds without a word from them. */
   apps?: Record<string, boolean>;
-  /** Light or dark, when they chose one. Otherwise it is as the phone's. */
-  look?: 'light' | 'dark';
+  /** What they chose. Light without a choice, and 'auto' is as the phone's. */
+  look?: 'light' | 'dark' | 'auto';
 };
 
 /** One time a shop's app was opened. */

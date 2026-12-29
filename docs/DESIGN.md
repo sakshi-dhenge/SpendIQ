@@ -64,8 +64,8 @@ languages. The recap's display typefaces have Latin and Devanagari only, so its 
 
 ## Colour, in light and in dark
 
-One light theme and one dark, the same at every hour, both chosen and neither the other turned round. `useLook` follows the
-phone or what they chose in More, `wear` puts the colours on, and `look.test.ts` fails when a word can't be read in either, on
+One light theme and one dark, the same at every hour, both chosen and neither the other turned round. Light is the default everywhere,
+also when the phone is dark: dark and "As phone" are a choice in More (`useLook`). `wear` puts the colours on, and `look.test.ts` fails when a word can't be read in either, on
 the page or on the sky. A change of look is done when every page has been opened in both.
 
 - **Words:** `c.ink`, `c.sub` for the quiet line on a card, `c.onSky` for one straight on the sky, `c.faint` for arrows only.

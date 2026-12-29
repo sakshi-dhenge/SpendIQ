@@ -47,11 +47,9 @@
         pointer-events: none;
         transition: opacity 0.25s;
       }
-      @media (prefers-color-scheme: dark) {
-        #boot {
-          background: linear-gradient(#1b254b, #35253f 55%, #111216);
-          color: #f4f1ec;
-        }
+      #boot.dark {
+        background: linear-gradient(#1b254b, #35253f 55%, #111216);
+        color: #f4f1ec;
       }
       #boot.done {
         opacity: 0;
@@ -66,12 +64,14 @@
       (function () {
         var root = document.getElementById('root');
         var boot = document.getElementById('boot');
+        // Light, unless they chose dark on an earlier visit.
+        try { if (JSON.parse(localStorage.getItem('spendiq')).state.profile.look === 'dark') boot.className = 'dark'; } catch (e) {}
         var seen = new MutationObserver(look);
         function look() {
           if (!root.innerText.trim()) return;
           seen.disconnect();
           sessionStorage.removeItem('tries');
-          boot.className = 'done';
+          boot.classList.add('done');
           setTimeout(function () { boot.remove(); }, 300);
         }
         seen.observe(root, { childList: true, subtree: true, characterData: true });
