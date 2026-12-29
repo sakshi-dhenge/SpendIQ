@@ -7,7 +7,7 @@ import { startGuardSync } from '../guard/sync.ts';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useAppFonts } from '../ui/fonts.ts';
+import { useAppFonts } from '../ui/fonts';
 import { JustDid } from '../features/JustDid.tsx';
 import { NudgeBanner } from '../features/NudgeBanner.tsx';
 import { Stage } from '../features/Stage';

@@ -8,7 +8,7 @@ import { checkMessages } from '../guard/messages.ts';
 import { startGuardSync } from '../guard/sync.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
-import { useAppFonts } from '../ui/fonts.ts';
+import { useAppFonts } from '../ui/fonts';
 import { outside } from '../ui/tokens.ts';
 import { ReadError } from './ReadError.tsx';
 import { useSaved } from './saved.ts';

@@ -31,12 +31,18 @@
         inset: 0;
         display: grid;
         place-items: center;
-        background: linear-gradient(#a9c6e4, #dbe8f4 60%, #fff);
+        background: linear-gradient(#98aecf, #efd0d0 55%, #fff);
         color: #14161c;
         font: 600 34px/1 Figtree, system-ui, sans-serif;
         letter-spacing: -0.04em;
         pointer-events: none;
         transition: opacity 0.25s;
+      }
+      @media (prefers-color-scheme: dark) {
+        #boot {
+          background: linear-gradient(#1b254b, #35253f 55%, #111216);
+          color: #f4f1ec;
+        }
       }
       #boot.done {
         opacity: 0;
