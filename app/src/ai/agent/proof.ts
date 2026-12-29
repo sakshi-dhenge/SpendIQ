@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
 import { saidPart, worked, WORKED } from './worked.ts';
-import { around, countsPay, halfOf, keptWrong, mixed } from './kept.ts';
+import { around, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
 import { bare, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, type Claim, type Is, type Names } from './reader.ts';
 
 /**
@@ -28,6 +28,8 @@ export type Proof = {
   before?: string;
   /** Something was told before in this conversation, and all of it still holds. */
   steady?: boolean;
+  /** The days their goals are for and are reached on, as "2027-02-26". */
+  days?: string[];
   /** They suppose that no pay comes, so nothing that counts it holds. */
   noPay?: boolean;
   /** The sentence is our own, made with the figures it says. What it supposes is worked out and stands nowhere else. */
@@ -64,11 +66,11 @@ const near = (x: Said, f: { amount: number }) => isKnown(x, new Set([f.amount]))
 const KEPT: Is[] = ['keeps', 'free', 'stays', 'saved', 'left', 'to_go', 'diff'];
 const fits = (c: Claim, f: Fact) => !c.is.length || (f.is === 'spent' && !!f.of?.startsWith('cards') ? c.is.some((is) => is === 'spent' || is === 'owed') : fitsKind(c, f));
 /** "₹22,500 chahiye" is the whole of a goal, and "aur chahiye" what is missing. The least of a bill may be called so later in the sentence. */
-const also = (c: Claim, f: Fact) => (f.is === 'target' && c.loose && c.is.includes('to_go')) || (f.is === 'minimum' && c.is.includes('bill') && LEAST.test(c.sentence)) || (['bill', 'owed'].includes(f.is) && c.is.includes('saved') && PUT_ASIDE.test(c.sentence));
+const also = (c: Claim, f: Fact) => (f.is === 'target' && c.loose && c.is.includes('to_go')) || (f.is === 'minimum' && c.is.includes('bill') && LEAST.test(c.sentence)) || (['bill', 'owed'].includes(f.is) && c.is.includes('saved') && PUT_ASIDE.test(c.sentence)) || (['bill', 'monthly'].includes(f.is) && !f.of?.startsWith('cards') && c.is.includes('keeps') && STOPS.test(c.sentence));
 /** "Set ₹8,720 aside for the bill" is what to do, and "₹8,720 is set aside" says that it was done. */
 const PUT_ASIDE = /(?<!\b(?:have|has|had|is|are|was|already|you|i|been) )\b(?:put|set|keep|move) |\b(?:must|should|has to|have to|needs? to|will) be (?:set|put|kept)\b|\balag rakh(?! (?:hai|hua|liye hain))|अलग रख(?!े)|(?:बाजूला|वेगळे) (?:काढून )?ठेव(?!ले)/iu;
 const WALLET = /wallet|वॉलेट/iu;
-const FOR = /(?<![\p{L}\p{M}])(?:for|ke liye|के लिए)(?![\p{L}\p{M}])|साठी/iu;
+const FOR = /(?<![\p{L}\p{M}])(?:for|ke liye|के लिए|(?:nikal|chal) ja\w+|(?:निकल|चल) जा\S+)(?![\p{L}\p{M}])|साठी/iu;
 /** The bills due, the wallet's part of a goal and the bank carry no name of what they are for. */
 const meantFor = (c: Claim, f: Fact) => (f.of === 'due' && c.of.every((s) => /^(?:cards|loan)/.test(s))) || (f.is === 'saved' && WALLET.test(c.sentence) && (f.of === 'wallets' || c.of.some((s) => f.of === `${s} wallet`))) || (f.is === 'bank' && c.is.includes('bank') && FOR.test(c.sentence.slice(c.said.end)));
 const LEAST = /minimum|मिनिमम|न्यूनतम|किमान/i;
@@ -142,6 +144,12 @@ function partsOf(whole: string, p: Proof): Fact[][] {
   return [...out.values()];
 }
 
+const A_YEARS = /^\W*(?:(?:a|per|each|every|in a|in one) year\b|yearly\b|(?:ek|har) saal\b|सालाना|(?:एक|हर) साल|वर्षाला)/iu;
+const LEAVES_MORE = /(?<![\p{L}\p{M}])(?:leaves?|leaving|stays?|bach\w*|बच\S*|उर\S*)(?![\p{L}\p{M}])/iu;
+const THAN_SPENT = /(?<![\p{L}\p{M}])(?:more|less|zyada|kam|ज्यादा|कम|जास्त|कमी)(?![\p{L}\p{M}])[^.]*(?:spending|spend|expenses|takes|usual month|normal month)|(?:kharch\w*|खर्च\S*) (?:se|से|पेक्षा)/iu;
+/** "The plan leaves ₹1,060 more than normal spending": what stays and what goes out are never compared. */
+const unlike = (c: Claim, rows: Fact[][], p: Proof) => LEAVES_MORE.test(c.sentence.slice(0, c.said.at)) && THAN_SPENT.test(c.sentence) && rows.flat().some((a) => ['stays', 'free'].includes(a.is) && [...rows.flat(), ...p.facts].some((b) => b.is === 'usual' && near(c.said, { amount: Math.abs(a.amount - b.amount) })));
+
 export type Wrong = { said: Said; sentence: string; why: string; /** What the amount really is, when it is a known one. */ fact?: Fact; /** It was so when it was told, and isn't now. */ changed?: true; /** The one figure it should have been. */ truth?: Fact };
 /** An amount that is there, in a sentence that doesn't say what it is in words we can read. Our own sentence for it takes the place. */
 export type Vague = { sentence: string; said: Said; fact: Fact };
@@ -158,7 +166,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     if (c.said.value === 0 || (!c.said.money && !c.is.length)) continue;
     held.add(c.said.value);
     if (p.ours && (c.supposed || !c.is.every((is) => STANDING.has(is)))) { const f = c.supposed ? undefined : p.facts.find((x) => x.amount === c.said.value && same(c, x) && isOf(subjectsOf(c), x)); if (f) facts.push(f); continue; }
-    const wrong = (why: string) => { const so = truthFor(c, p).filter((f) => same(c, f)); const [is] = right.length ? right : mine; bad.push({ said: c.said, sentence: c.sentence, why, ...(is && { fact: is }), ...(so.length > 0 && !c.supposed && !c.monthly && !LESS.test(c.sentence) && (ONE.has(so[0].is) || new Set(so.map((f) => f.amount)).size === 1) && { truth: so[0] }) }); };
+    const wrong = (why: string) => { const so = truthFor(c, p).filter((f) => same(c, f)); const [is] = right.length ? right : mine; bad.push({ said: c.said, sentence: c.sentence, why, ...(is && { fact: is }), ...(so.length > 0 && so[0].is !== 'keeps' && !c.supposed && !c.monthly && !LESS.test(c.sentence) && (ONE.has(so[0].is) || new Set(so.map((f) => f.amount)).size === 1) && { truth: so[0] }) }); };
     const n = rupees(c.said.value);
     // "About ₹570" is ₹570 before it is ₹573, and theirs before nobody's.
     const far = (f: Fact) => Math.abs(f.amount - c.said.value) * 2 + Number(!f.of || !subjectsOf(c).some((s) => inside(f.of!, s)));
@@ -168,6 +176,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
     const made = (more: Fact[][] = [], may: (f: Fact) => boolean = () => true) => worked({ is: c.is.includes('saved') && PUT_ASIDE.test(c.sentence) ? [...c.is, 'bill'] : c.is, asked: [...p.given].filter((x) => x >= 100 && !p.sums?.has(x)), sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => may(f) && (isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? ''))), whole: bare(whole) });
     if (!mine.length && all.length) { wrong(`${n} counts their pay, and they suppose that none comes.`); continue; }
+    if (A_YEARS.test(around(c).after) && mine.length > 0 && mine.every((f) => ['bill', 'monthly', 'keeps', 'usual'].includes(f.is) && f.of !== 'what if')) { wrong(`${told(mine[0])}, each month and not in a year.`); continue; }
+    if (unlike(c, rows, p)) { wrong(`${n} takes what stays from what goes out, which is no amount. Leave it out.`); continue; }
     const less = keptWrong(c, p, whole, (may) => made([], may));
     if (less) { bad.push({ said: c.said, sentence: c.sentence, ...less }); continue; }
     if (c.denied) {
@@ -233,7 +243,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (so.length) wrong(`${n} is not that. ${so.slice(0, 2).map(told).join('; ')}.`);
       continue;
     }
-    if (c.supposed && p.supposed.has(c.said.value)) continue;
+    // What is known at every moment is no supposition, whatever a text of ours supposes with the same amount.
+    if (c.supposed && p.supposed.has(c.said.value) && !(c.is.length > 0 && c.is.every((is) => STANDING.has(is)) && mine.some((f) => STANDING.has(f.is)))) continue;
     if (c.group.length > 1 && (!c.is.length || c.is.includes('spent')) && addsUp(c.group, { amount: c.said.value, is: 'spent', of: WORKED, ...(c.month && { month: c.month }) }, p)) { facts.push({ amount: c.said.value, is: 'spent', of: WORKED }); continue; }
     const sum = made();
     if (sum) { const fact = { ...sum, amount: c.said.value }; rows.push([fact]); facts.push(fact); continue; }

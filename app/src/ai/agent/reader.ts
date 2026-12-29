@@ -22,6 +22,8 @@ const E = String.raw`(?![\p{L}\p{M}])`;
 const word = (...all: string[]) => new RegExp(`${B}(?:${all.join('|')})${E}`, 'giu');
 /** The first that fits a stretch of words takes it, so the longer ones come first. `noun` is said before its amount: "the limit is ₹6,000". */
 const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts when nothing else is said of the amount. */ weak?: true }[] = [
+  { is: ['free'], at: word('free (?:amount|money)(?: (?:left|still))? to (?:save|spend|use)') },
+  { is: ['bank'], at: word('bank (?:mein|me) bach[aei]', 'बैंक में बच[ाेी](?: हुए)?'), noun: true },
   { is: ['to_go'], at: word('still to (?:save|go|find|reach)', '(?:left|remaining|more) to (?:save|go|find|collect)', 'to go', 'still needs?(?: to be saved)?', 'aur (?:chahiye|bachan[ae]|jod\\w*)', '(?:jod|bacha)n[ae] (?:baa?ki|hai|hain)', 'ajun (?:have|lagtil|jamv\\w*|sathv\\w*)', 'और (?:चाहिए|जोड़ने|जोडने|बचाने|जमा करने)(?: हैं| है)?', '(?:जोडने|बचाने) (?:बाकी|हैं)', '(?:अजून|आणखी) (?:हवे\\S*|लाग\\S*|साठव\\S*|जमव\\S*|जमा करा\\S*)') },
   { is: ['to_go'], at: /(?<=needs?\s+(?:about |only )?₹?[\d,.]+\s+)more(?![\p{L}\p{M}])/giu },
   { is: ['diff'], at: word('extra (?:went|gone|spent|kharch|gay[aei]|lag[aei])','(?:went|gone) (?:up|down) by', '(?:has|have) added', '(?:up|down) by', '(?:rose|fell|grew|dropped) by', '(?:more|less|higher|lower) by') },
@@ -102,6 +104,9 @@ const WHOLES = new Set<Is>(['limit', 'target', 'pay', 'bank', 'owed', 'minimum']
 const MONTHLY = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar) mah?in\w*|हर महीने|हर माह|प्रति माह|दर महिन/iu;
 const BESIDE_MONTHLY = /^\s*(?:(?:every|each|per|a) month\b|monthly\b|har mah?in\w*|हर महीने|दर महिन)/iu;
 const AFTER_BILLS = /(?<![\p{L}\p{M}])after (?:\p{L}+ ){0,3}(?:bills?|cards?|budgets?|everything|dues)(?![\p{L}\p{M}])|के बाद|ke baad|नंतर|(?:सब|सारा|सगळ\S*) (?:कुछ )?दे ?(?:के|कर|ऊन)|\bsab ?(?:kuch )?de ?(?:ke|kar)\b/iu;
+/** "In the bank after all that is due", and "in the bank, which is left after the bills": what is free, in the words for the bank. */
+const ALL_PAID = /^\W*(?:\p{L}+ ){0,2}after (?:all|everything)(?: (?:that|which|what))?(?: (?:is|was))? ?(?:due|paid|set aside|taken out)?(?![\p{L}\p{M}])/iu;
+const WHICH_IS_LEFT = /,\s*(?:which|जो|jo|जे|je)(?![\p{L}\p{M}])[^₹]*(?:left|remain\w*|बच[ाेी]|bach[aei]|उरल\S*|शिल्लक)/iu;
 /** What a month is compared with isn't the month of the amount. */
 const THAN = /(?<![\p{L}\p{M}])(?:from|than|against|versus|over) (?:in )?(?:last month|\p{L}+)/giu;
 const THEY = /^\W*(?:they|both|these two|dono|donon|दोनों|दोन्ही)(?![\p{L}\p{M}])/iu;
@@ -228,7 +233,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
         // The least of a bill is also something to pay.
         c.is = is.includes('interest') ? ['interest'] : is.includes('minimum') ? ['minimum'] : [...new Set(is)];
         // "₹13,731 is left in the bank after your bills" is about what is free, and never about the bank itself.
-        const over = c.is.includes('bank') && one && cues.some((q) => q.is[0] === 'free' || (STAYS.has(q.is[0]) && AFTER_BILLS.test(sentence.slice(x.end))));
+        const over = c.is.includes('bank') && one && cues.some((q) => q.is[0] === 'free' || (STAYS.has(q.is[0]) && AFTER_BILLS.test(sentence.slice(x.end))) || ALL_PAID.test(sentence.slice(x.end).replace(/^\s*(?:is |are )?in (?:the|your) bank/, '')) || (AFTER_BILLS.test(sentence.slice(x.end)) && WHICH_IS_LEFT.test(sentence.slice(x.end))));
         if (over) { c.is = ['free', 'stays']; continue; }
         // "Only ₹590 is left in the bank" is about the bank.
         if (c.is.includes('bank')) c.is = c.is.filter((k) => !['left', 'keeps', 'to_go', 'bill', 'owed'].includes(k));

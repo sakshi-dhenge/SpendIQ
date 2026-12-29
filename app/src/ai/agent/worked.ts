@@ -91,6 +91,8 @@ export function worked({ is, asked, sentence, later, hits, rows, facts, whole }:
     const months = [...[...whole.matchAll(MONTHS)].map((m) => Number(m[1])), ...(A_YEAR.test(whole) ? [12] : [])].filter((n) => n > 1);
     if (all.some((f) => (isSaid(f) || ['to_go', 'target', 'owed', 'bill'].includes(f.is)) && months.some((n) => hits(f.amount / n)))) return out('monthly');
   }
+  // Twelve times what a month takes or keeps, for a year of it.
+  if (A_YEAR.test(sentence) && (!is.length || is.some((x) => ['keeps', 'monthly', 'bill', 'spent', 'saved', 'diff'].includes(x))) && [...all, ...facts].some((f) => ['monthly', 'bill', 'keeps', 'interest'].includes(f.is) && !cards(f) && hits(f.amount * 12))) return out('keeps');
   if (HALF.test(sentence) && may(HALVED) && facts.some((f) => ['spent', 'usual'].includes(f.is) && (hits(Math.floor(f.amount / 2)) || hits(Math.ceil(f.amount / 2))))) return out('keeps');
   return undefined;
 }

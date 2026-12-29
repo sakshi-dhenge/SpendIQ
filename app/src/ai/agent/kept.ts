@@ -38,6 +38,8 @@ const AND = /[,;]?\s(?:and|aur|ani|aani|और|आणि)\s/iu;
 const PLAN = word('plan', 'प्लान\\S*', 'प्लॅन\\S*', 'योजन\\S*');
 const near = (c: Claim, amount: number) => isKnown(c.said, new Set([amount]));
 
+/** What stops keeps all that it took. */
+export const STOPS = word('stop\\w*', 'cancel\\w*', 'end(?:ing)?', 'band', 'बंद', 'रद्द');
 const HALF = word('half', 'halv\\w+', 'aadh\\w*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
 const ONE = word('one', 'an?', 'ek', 'एक');
 /** What the change they speak of really keeps, only where it is half of them, or one a week or a month, as the figure itself was made. */
@@ -59,6 +61,7 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   const kinds = CHANGES.flatMap(([kind, at]) => (at.test(change) ? [kind] : []));
   const isFor = (of?: string) => !of || of === 'what if' || (kinds.length ? kinds.some((k) => of === `kind ${k}` || of === `habit:${k}` || (k === 'food_app' && of === 'orders') || (k === 'cab' && of.startsWith('cabs'))) : !of.startsWith('skipped'));
   const keeps = p.facts.filter((f) => (f.is === 'keeps' || (!kinds.length && ['diff', 'monthly', 'stays'].includes(f.is))) && isFor(f.of));
+  if (STOPS.test(change) && p.facts.some((f) => ['bill', 'monthly', 'usual', 'spent'].includes(f.is) && !f.of?.startsWith('cards') && near(c, f.amount))) return undefined;
   if (keeps.some((f) => near(c, f.amount))) return undefined;
   // Several changes in one sum, or so many times the price of one, as a tool worked it out.
   const parts = p.sums?.get(c.said.value);

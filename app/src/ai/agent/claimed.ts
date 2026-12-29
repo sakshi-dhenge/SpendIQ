@@ -3,21 +3,25 @@ import { claimsIn, bare } from './reader.ts';
 import { EVERYDAY, familyOf, told, type Fact } from './meaning.ts';
 import { isKnown } from './numbers.ts';
 import type { Proof } from './proof.ts';
+import { stated } from './stated.ts';
 
 /** What a sentence claims of money without an amount that would show it: that it is enough, how long it lasts, and what is added up. */
 
 const word = (...all: string[]) => new RegExp(String.raw`(?<![\p{L}\p{M}])(?:${all.join('|')})(?![\p{L}\p{M}])`, 'iu');
 const ENDS = /(?<=[.!?।])\s+|\n+/;
 /** "Kaafi zyada" is "a lot more", so it only counts before a verb or at the end. */
-const ENOUGH = word('enough', 'sufficient', 'covers? (?:it|that|this|all|both|everything|the \\p{L}+|your \\p{L}+)', '(?:kaafi|kafi|काफी|पर्याप्त|paryapt)(?= (?:hai|hain|hoga|honge|nahi|nahin|rahenge|है|हैं|होगा|होंगे|नहीं|आहे|आहेत|नाही)|\\W*$)', 'पुरेस\\S*', 'पुरतील');
-const NOT = word('not', 'no', "n't", "isn't", "won't", "doesn't", "don't", 'nahi', 'nahin', 'नहीं', 'नाही', 'नाहीत');
+const ENOUGH = word('enough', 'sufficient', 'covers? (?:it|that|this|all|both|everything|the \\p{L}+|your \\p{L}+)', '(?:kaafi|kafi|काफी|पर्याप्त|paryapt)(?= (?:hai|hain|hoga|honge|nahi|nahin|rahenge|है|हैं|होगा|होंगे|नहीं|आहे|आहेत|नाही)|\\W*$)', 'पुरेस\\S*', 'पुरतील', 'போது(?:ம்|மான)\\S*', 'సరిపో(?:తుంది|తాయి|యే)\\S*', 'సరిపడా', 'ಸಾಕ(?:ು|ಾಗ)\\S*', 'മതി(?:യാകും|യാവും)?', 'যথেষ্ট', 'પૂરત[ાુંો]\\S*', 'ਕਾਫ\\S*', 'ଯଥେଷ୍ଟ');
+const NOT = word('not', 'no', "n't", "isn't", "won't", "doesn't", "don't", 'nahi', 'nahin', 'नहीं', 'नाही', 'नाहीत', 'নয়', 'নেই', 'না', 'નથી', 'ਨਹੀਂ', 'ਨਹੀ', 'ନୁହେଁ', 'ನಹೀ', 'ಅಲ್ಲ', 'ಇಲ್ಲ', 'അല്ല', 'ഇല്ല', 'இல்லை', 'కాదు', 'లేదు');
 const MONEY = word('bank', 'money', 'balance', 'account', 'paise', 'paisa', 'बैंक', 'पैसे', 'पैसा', 'बँकेत', 'बँक', 'free', 'you have');
 const HAVE = new Set(['bank', 'free', 'left', 'saved']);
-function enough(sentence: string, p: Proof): string | undefined {
+function enough(sentence: string, p: Proof, facts: Fact[], before: Fact[], price?: number): string | undefined {
   if (!ENOUGH.test(sentence) || /\?\s*$/.test(sentence)) return undefined;
   const bank = p.facts.find((f) => familyOf(f.is) === 'bank');
   const free = p.facts.find((f) => familyOf(f.is) === 'free' && !f.of);
   if (!bank) return undefined;
+  // "That is enough for the phone": what is free has to reach its price, whatever the bank holds for the bills.
+  const [money, spare] = [facts.length ? facts : before, free ?? bank];
+  if (price && !NOT.test(sentence) && spare.amount < price && money.length > 0 && money.every((f) => (HAVE.has(f.is) && f.is !== 'left') || f.amount === spare.amount || f.amount === bank.amount)) return `It is not enough: ${told(spare)}, against ${rupees(price)}.`;
   const claims = claimsIn(sentence, p.names, p.now);
   const needs = [...new Set(claims.filter((c) => !c.is.some((is) => HAVE.has(is)) && !isKnown(c.said, new Set([bank.amount, ...(free ? [free.amount] : [])]))).map((c) => c.said.value))];
   if (!MONEY.test(sentence) && !claims.some((c) => c.is.some((is) => HAVE.has(is)))) return undefined;
@@ -53,7 +57,7 @@ function otherTime(sentence: string, results: string): string | undefined {
   return timesIn(line).every((x) => said.has(x.key)) ? `${line} is how long the bank lasts without pay, and not what you said. No result says how long that takes.` : undefined;
 }
 
-const PAID_OUT = word('after (?:\\p{L}+ ){0,4}(?:bills?|budgets?|payments?|everything|dues)', '(?:sab|sabhi|bills?|budgets?) (?:\\p{L}+ ){0,3}ke baad', '(?:sab|सब|सारा) ?(?:kuch |कुछ )?(?:de ?(?:ke|kar)|दे ?(?:के|कर))', '(?:सब|सभी|बिल|बजट) (?:\\S+ ){0,3}के बाद', '(?:सगळ\\S*|सर्व|बिल\\S*|बजेट\\S*) (?:\\S+ ){0,3}(?:झाल्यावर|नंतर|दिल्यावर)');
+const PAID_OUT = word('after (?:\\p{L}+ ){0,4}(?:bills?|budgets?|payments?|everything|dues?)', '(?:sab|sabhi|bills?|budgets?) (?:\\p{L}+ ){0,3}ke baad', '(?:sab|सब|सारा) ?(?:kuch |कुछ )?(?:de ?(?:ke|kar)|दे ?(?:के|कर))', '(?:सब|सभी|बिल|बजट|खर्चों) (?:\\S+ ){0,3}के बाद', '(?:खर्चों|kharcho\\w*) (?:के|ke) (?:बाद|baad)', '(?:सगळ\\S*|सर्व|बिल\\S*|बजेट\\S*) (?:\\S+ ){0,3}(?:झाल्यावर|नंतर|दिल्यावर)');
 const REMAINS = word('left', 'remain\\w*', 'there', 'taken out', 'bach\\w*', 'hain?', 'है', 'हैं', 'बच\\S*', 'उर\\S*', 'आहे', 'आहेत');
 const POINTS = /^\W*(?:that|this|it|yeh?|woh?|यह|ये|वह|हे|ते)(?![\p{L}\p{M}])/iu;
 /** Nothing is taken out of the bank yet, and a budget's rest is its limit less what was spent. `before` is what the last sentence with an amount told. */
@@ -61,7 +65,7 @@ function takenOut(sentence: string, facts: Fact[], before: Fact[]): string | und
   if (!PAID_OUT.test(sentence) || !REMAINS.test(sentence) || /\?\s*$/.test(sentence)) return undefined;
   const of = facts.length ? facts : POINTS.test(sentence) ? before : [];
   if (of.length && of.every((f) => f.is === 'bank')) return `${told(of[0])} before any bill is paid or anything is set aside. Never say that it is what stays after them.`;
-  return of.length && of.every((f) => f.is === 'left') && !/\bbudgets?\b|बजट|बजेट/iu.test(PAID_OUT.exec(sentence)![0]) ? `${told(of[0])}: the limit less what was spent. No bill is taken out of it.` : undefined;
+  return of.length && of.every((f) => f.is === 'left') && !/\bbudgets?\b|बजट|बजेट|खर्च|kharch/iu.test(PAID_OUT.exec(sentence)![0]) ? `${told(of[0])}: the limit less what was spent. No bill is taken out of it.` : undefined;
 }
 
 const HOLDS = word('includ(?:es|ing)', 'counting', 'made up of', 'jisme', 'milakar', 'जिसमें', 'मिलाकर', 'समेत', 'सहित', 'धरून');
@@ -90,8 +94,14 @@ const MISTAKEN = /\b(?:was|were) (?:a |an |my )?(?:mistakes?|wrong|incorrect|err
 /** Asked twice, a model gives in and takes a right figure back. */
 const takenBack = (sentence: string, p: Proof) => (p.steady && MISTAKEN.test(sentence) && !NO_MISTAKE.test(sentence) ? 'What you said earlier still holds, so never call it a mistake.' : undefined);
 
-/** `results` is what the tools said, with their own words. */
-export function claimed(say: string, p: Proof, results: string, factsOf: (sentence: string) => Fact[]): string[] {
-  let before: Fact[] = [];
-  return bare(say).split(ENDS).flatMap((x) => { const facts = factsOf(x); const all = [enough(x, p), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), monthHolds(x, facts, before), twice(x, facts, before, p)]; if (facts.length) before = facts; return all; }).filter((x) => x !== undefined);
+/** `results` is what the tools said, with their own words, and `price` what the thing they ask about costs. */
+export function claimed(say: string, p: Proof, results: string, factsOf: (sentence: string) => Fact[], price?: number): string[] {
+  let [before, last]: [Fact[], string] = [[], ''];
+  return bare(say).split(ENDS).flatMap((x) => {
+    const facts = factsOf(x);
+    const all = [enough(x, p, facts, before, price), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), monthHolds(x, facts, before), twice(x, facts, before, p), ...stated(x, last, before, results, factsOf, p)];
+    if (facts.length) before = facts;
+    last = x;
+    return all;
+  }).filter((x) => x !== undefined);
 }

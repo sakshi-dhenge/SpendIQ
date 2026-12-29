@@ -246,6 +246,55 @@ test('what is put aside, what is in a wallet and what the bank is for are told a
   ] as [string, object][]) assert.notDeepEqual(bad(say, more), [], say);
   for (const say of ['A usual month takes ₹7,998 in bills and ₹13,604 in everyday spending.', 'A usual month takes ₹21,602, including ₹7,998 of regular payments.', 'Card ka bill ₹6,320 hai, 5 January tak.']) assert.deepEqual(bad(say), [], say);
 });
+test('enough, a part of it, a day and a year are held to the amounts', () => {
+  const phone = { heard: 'क्या मैं नया फ़ोन ले सकता हूँ 20,000 का?' };
+  for (const [say, more] of [
+    ['अभी ₹13,731 बैंक में है, जो इस महीने के बाकी खर्चों के बाद बचा है। यह फ़ोन के लिए काफी है।', phone],
+    ['You have ₹13,731 free. That is enough for the phone.', phone],
+    ['Aapke paas ₹13,731 free hain. Yeh phone ke liye kaafi hai.', phone],
+    ['तुमच्याकडे ₹13,731 मोकळे आहेत. ते फोनसाठी पुरेसे आहेत.', phone],
+    ['Food at ₹5,160 and Groceries at ₹4,100, together more than three-quarters of all spending so far this month.', {}],
+    ['Food took ₹5,160, about half of your spending this month.', {}],
+    ['Food par ₹5,160 gaye, yaani aadhe se zyada kharch.', {}],
+    ['The ₹8,460 on your SBI Card worries me most. It is due on 5 January, and only the minimum is ₹320.', {}],
+    ['The cards need ₹8,460 by 5 January.', {}],
+    ['In January ₹18,398 stays. A usual month takes ₹21,602, so the plan leaves ₹3,204 more than normal spending.', {}],
+    ['Adding ₹2,000 a month to your Goa trip means you reach the goal in about 5 and a half months.', { heard: 'what if I add 2000 more every month?' }],
+    ['You reach the Goa trip goal by 11 March.', {}],
+    ['Pay the minimum of ₹320 and no interest comes.', {}],
+    ['Card ka minimum ₹320 bhariye, taaki interest na lage.', {}],
+    ['కనీస మొత్తం ₹320 కడితే వడ్డీ పడదు.', {}],
+    ['Stopping those four subscriptions saves ₹1,748 a year.', {}],
+    ['There is ₹32,730 in the bank today after all that is due.', {}],
+    ['अभी ₹32,730 बैंक में है, जो इस महीने के बाकी खर्चों के बाद बचा है।', {}],
+    ['₹13,731 बैंक में है।', {}],
+    ['Stopping those four subscriptions saves ₹17,480 a year.', {}],
+  ] as [string, object][]) assert.notDeepEqual(bad(say, more), [], say);
+  for (const [say, more] of [
+    ['You have ₹13,731 free. That is enough for the shoes.', { heard: 'can I buy shoes for 3,000?' }],
+    ['You have ₹13,731 free. That is not enough for the phone.', phone],
+    ['अभी ₹13,731 बैंक में है, जो इस महीने के बाकी खर्चों के बाद बचा है।', phone],
+    ['The one-time saving is ₹13,731 in the bank today after all that is due.', {}],
+    ['After the card bill of ₹6,320 due on 5 January and other regular payments, the free amount left to save is about ₹13,731 right now.', {}],
+    ['Isse bank mein bache ₹3,100 se 1 January tak khana aur aana-jaana aaram se nikal jayega.', { l: tight }],
+    ['Food took ₹5,160 and Groceries ₹4,100, together about two-thirds of all spending so far this month.', {}],
+    ['Food aur Groceries milakar aadhe se zyada kharch ho gaya hai.', {}],
+    ['Food took ₹5,160, more than a third of your spending this month.', {}],
+    ['You owe ₹8,460 on your cards, and ₹6,320 of it is due on 5 January.', {}],
+    ['The SBI Card bill is ₹6,320. It is due on 5 January.', {}],
+    ['You reach the Goa trip goal in about 2 months, by 26 February.', { heard: 'is it for 26 February?' }],
+    ['Paying the full bill of ₹6,320 instead of the minimum means no interest.', {}],
+    ['Stopping those four subscriptions saves ₹1,748 a month.', {}],
+    ['Stopping those four subscriptions saves ₹20,976 a year.', {}],
+    ['The four subscriptions take ₹1,748 a month, which is ₹20,976 a year.', {}],
+  ] as [string, object][]) assert.deepEqual(bad(say, more), [], say);
+});
+test('what is free is never enough for a phone that costs more, in a whole chat', async () => {
+  const say = 'अभी **₹13,731** बैंक में है, जो इस महीने के बाकी खर्चों के बाद बचा है। यह फ़ोन के लिए काफी है।';
+  server.replies = [says(say), says(say), says(say)];
+  const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'hi-IN', ai: true, ledger: () => sample, now: () => SAMPLE_NOW })('क्या मैं नया फ़ोन ले सकता हूँ 20,000 का?', on, s));
+  assert.doesNotMatch(turn.say, /काफी/);
+});
 test('a price they named is theirs, a turn later too', async () => {
   const talk = newTalk();
   const next = async (heard: string) => (await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => sample, now: () => SAMPLE_NOW })(heard, on, s))).turn;

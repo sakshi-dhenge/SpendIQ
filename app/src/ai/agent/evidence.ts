@@ -1,4 +1,6 @@
 import { bookOf } from '../../core/book.ts';
+import { goalsNow } from '../../core/goal.ts';
+import { dayKey } from '../../core/money.ts';
 import { habitFacts } from './tools/meant.ts';
 import { drawnFor } from './tools/look.ts';
 import type { Drawn } from '../../core/screen.ts';
@@ -127,5 +129,5 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     const gone = !is && unknown.some((u) => u.is.includes(was.is));
     if ((KNOWN.has(familyOf(was.is)) || was.is === 'saved' || was.is === 'spent') && (is || gone) && (!was.month || was.month === monthKey(now))) changed.push({ was, ...(is && { now: is }), ...(why && { why }) });
   }
-  return { now, names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay };
+  return { now, names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay, days: goalsNow(l, now).flatMap(({ g }) => [g.by, g.arrivesOn].flatMap((d) => (d ? [dayKey(d)] : []))) };
 }
