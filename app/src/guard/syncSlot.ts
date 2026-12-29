@@ -1,1 +1,1 @@
-export { startGuardSync } from './sync.ts';
+export { canShow, startGuardSync } from './sync.ts';
