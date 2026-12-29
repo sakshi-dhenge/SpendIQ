@@ -1,4 +1,4 @@
-import { argsProblem, tools } from '../../app/src/ai/agent/tools.ts';
+import { argsProblem, mended, tools } from '../../app/src/ai/agent/tools.ts';
 import type { Call, Final, Reply, Request } from '../../app/src/ai/agent/types.ts';
 import { typedIn } from '../../app/src/core/replyLang.ts';
 import { digits } from '../../app/src/core/when.ts';
@@ -9,6 +9,8 @@ import { agent, briefLines } from './prompts.ts';
 import type { Message, Sarvam } from './sarvam.ts';
 
 const MAX_CALLS = 4;
+/** The last one may only answer, so a call that can't be made ends in a question to them and never in an error. */
+const TRIES = 3;
 const MOST_LINES = 10;
 const prompt = agent();
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
@@ -46,6 +48,7 @@ function history({ brief, before, lang, heard, steps }: Request): Message[] {
 }
 
 type Choice = { name: string; arguments: string };
+const sameCall = ({ name, args }: Pick<Call, 'name' | 'args'>) => name + JSON.stringify(Object.entries(args as object).sort(([a], [b]) => a < b ? -1 : 1));
 
 function namedRate(heard: string, rate: number) {
   const words = digits(heard.toLowerCase());
@@ -67,7 +70,7 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
   if (request.last && name !== 'answer') return { error: 'This is the last round. Call answer alone.' };
   let args: unknown;
   try { args = readArgs(choice.arguments); } catch { return { error: 'Arguments must be a JSON object.' }; }
-  if (name === 'answer') args = eased(args, current);
+  args = name === 'answer' ? eased(args, current) : inTheirIds(mended(name, args), request.brief);
   const error = argsProblem(name, args);
   if (error) return { error };
   if (name === 'answer') {
@@ -85,6 +88,18 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
     }
   }
   return { call: { name: name as Call['name'], args } };
+}
+
+/** A line's own tag is as good as its id, and every place of the month at once is no choice of places. */
+function inTheirIds(args: unknown, { budgets, places }: Request['brief']): unknown {
+  if (!args || typeof args !== 'object') return args;
+  const a = { ...args } as Record<string, unknown>;
+  for (const k of ['budget', 'to_budget', 'than_budget']) a[k] = budgets.find(b => b.ref === a[k])?.id ?? a[k];
+  if (Array.isArray(a.names)) {
+    const names = a.names.map(n => places.find(p => p.ref === n)?.who ?? n);
+    a.names = places.length > 2 && places.every(p => names.includes(p.who)) ? undefined : names;
+  }
+  return Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined));
 }
 
 /** A model that writes paragraphs often puts the line break itself into the JSON, where only "\n" may stand. */
@@ -106,40 +121,39 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   const earlier = new Set(request.before?.flatMap(t => t.saw?.map(r => r.id) ?? []));
   let number = Math.max(0, ...[...current, ...earlier].map(id => Number(id.slice(1))));
   const calls: Call[] = [];
-  const accepted = new Set<string>();
+  const have = new Set(request.steps.flatMap(s => s.calls.map(sameCall)));
   const deadline = Date.now() + 16_000;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let finish = !!request.last;
+  for (let attempt = 0; attempt < TRIES; attempt++) {
     const { tool_calls } = await sarvam.chat({
       model, reasoning_effort: null, tools, messages,
-      tool_choice: request.last ? { type: 'function', function: { name: 'answer' } } : 'required',
+      tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : 'required',
       parallel_tool_calls: true, temperature: 0, max_tokens: 1400,
-    }, deadline, { retry: false, timeoutMs: 16_000 }).catch((error: unknown) => {
-      if (calls.length && error instanceof ApiError) return { tool_calls: [] };
-      throw error;
-    });
-    const choices = (tool_calls ?? []).slice(0, MAX_CALLS - calls.length).map(c => c.function);
+    }, deadline, { retry: false, timeoutMs: 16_000 });
+    const choices = (tool_calls ?? []).slice(0, MAX_CALLS + 1).map(c => c.function);
     const errors: { choice: Choice; error: string }[] = [];
+    let answer: Final | undefined, again = false;
     for (const choice of choices) {
       const result = check(choice, request, current, earlier);
       if (result.error) errors.push({ choice, error: result.error });
-      if (result.answer) {
-        if (!calls.length && (choices.length === 1 || request.last)) return { answer: result.answer };
-        errors.push({ choice, error: 'Call answer alone, after tool results arrive.' });
-      }
+      answer ??= result.answer;
       if (result.call) {
-        const key = JSON.stringify(result.call);
-        if (!accepted.has(key)) calls.push({ id: 'c' + ++number, ...result.call });
-        accepted.add(key);
+        const key = sameCall(result.call);
+        if (have.has(key)) again = true;
+        else if (calls.length < MAX_CALLS) calls.push({ id: 'c' + ++number, ...result.call });
+        have.add(key);
       }
     }
     // Which rule it broke, never what was said.
     for (const { choice, error } of errors) console.warn(choice.name, error.slice(0, 80));
-    if (attempt || (!errors.length && calls.length)) break;
+    // Looking comes first: an answer written beside a look was written without it, and a call that was wrong can come in the next round.
+    if (calls.length) return { calls };
+    if (answer) return { answer };
+    finish ||= again || attempt === TRIES - 2;
     if (!errors.length) {
-      messages.push({ role: 'user', content: 'No tool call received. Call a tool or finish with answer.' });
+      messages.push({ role: 'user', content: again ? 'You have those results already. Call answer now, with what they say.' : 'No tool call received. Call a tool or finish with answer.' });
       continue;
     }
-    // Replay only rejected calls. Accepted actions have not run yet and must not be requested twice.
     const failed = errors.map(({ choice }, i) => ({
       id: 'repair' + i, type: 'function' as const, function: {
         name: /^[a-z_]{1,40}$/.test(choice.name) ? choice.name : 'invalid',
@@ -147,8 +161,8 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
       },
     }));
     messages.push({ role: 'assistant', content: null, tool_calls: failed });
-    errors.forEach(({ error }, i) => messages.push({ role: 'tool', tool_call_id: failed[i].id, content: 'Correct this call only. ' + error }));
+    const then = finish ? ' Now call answer: say what you can, and ask in one short question for what they left out.' : ' If they never said it, call answer and ask them for it in one short question.';
+    errors.forEach(({ choice, error }, i) => messages.push({ role: 'tool', tool_call_id: failed[i].id, content: error + '.' + (choice.name === 'answer' ? '' : then) }));
   }
-  if (calls.length) return { calls };
   throw new ApiError(502, 'I couldn’t check that answer. Try again.', { retryable: true });
 }

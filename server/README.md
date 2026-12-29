@@ -137,6 +137,11 @@ It prints one line for each case, with the time and the tokens. Those are the st
 To ask Sarvam itself, leave `SARVAM_URL` out, put the key in the environment and say how many calls the run may make. It stops there, and
 the last line has the tokens and the price: `MAX_CALLS=30 npm run eval -- 1 4 14`.
 
+[app.ts](evals/app.ts) has whole conversations instead, as the app has them: the phone's own look-ups, its tools and its checks over the
+sample month, with this server and the model behind it. It prints each answer for a person to judge. On 29 December 2026 Sarvam answered
+34 questions in three languages in 48 calls for ₹0.33, half of them in under 0.5 seconds. `MAX_CALLS=80 npm run eval:app`, or
+`npm run eval:app -- 5 7` for some of the conversations.
+
 What the phone understands with no model has its own test, [reader.test.ts](../app/src/services/reader.test.ts): 78 requests and 44
 pictures in English, Hindi, Marathi and a mix, where the two it still misreads are listed.
 
@@ -240,7 +245,7 @@ No other shop is switched on. Checked on 27 December 2026 with plain requests, f
 |---|---|---|
 | `SARVAM_MODE` | `mock` | `mock` is offline and always gives the same answer. `live` calls Sarvam |
 | `SARVAM_API_KEY` | | Needed in live mode |
-| `SARVAM_AGENT_MODEL` | `sarvam-105b` | Model for `/v1/agent`. Also accepts `sarvam-105b-conversations` |
+| `SARVAM_AGENT_MODEL` | `sarvam-105b-conversations` | Model for `/v1/agent`. Also accepts `sarvam-105b`, which chose tools less well and took longer in our tests |
 | `QUICKCOMMERCE_API_KEY` | | Server only. Turns on live grocery prices in live mode |
 | `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Grocery searches per instance per day. Zero blocks them |
 | `SERPAPI_API_KEY` | | Server only. Turns on Google search and live Amazon.in and Flipkart prices in live mode |

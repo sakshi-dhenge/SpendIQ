@@ -31,7 +31,7 @@ import { savesOn, whatIfIn } from './whatIf.ts';
  * saves a round: the model may look at anything else, and nothing is drawn because of a hint alone.
  */
 
-const SAVE = /\bsav(?:e|ing|ings)\b|\btips?\b|\badvice\b|\bcut\b|\breduce\b|\bspend less\b|\bwast\w*|\bwrong\b|\bchange\b|\bhabits?\b|\bbacha\w*|\bkam (?:kar|ho)|\bvacha?v\w*|बचा|बचत|कम (?:कर|हो)|वाचव|कमी|फ़?िजूल|सल्ला|सलाह|बदल/i;
+const SAVE = /\bsav(?:e|ing|ings)\b|\btips?\b|\badvice\b|\bcut\b|\breduce\b|\bspend less\b|\bwast\w*|\bwrong\b|\bchange\b|\bhabits?\b|\bbacha\w*|\bkam (?:kaise )?(?:kar|ho)|\bvacha?v\w*|बचा|बचत|कम (?:कैसे )?(?:कर|हो)|वाचव|कमी|फ़?िजूल|सल्ला|सलाह|बदल/i;
 const FREE = /\bsurplus\b|\bextra\b|\bcarry\b|\bleft ?over\b|\bspare\b|\blying\b|\benough\b|\bafford\b|\bbroke\b|\blast (?:me )?till?\b|\bpay ?day\b|\bsalary\b|\bbalance\b|\bin (?:the|my) bank\b|\bcan i (?:buy|get|spend|take)\b|\bshould i (?:buy|get)\b|\bshort\b|\bworr\w*|\b(?:kharid|khareed|le) (?:sakt[aei]|lu|loon|lun)\b|\bpagar\b|\binvest\w*|\bfd\b|\bsip\b|सैलरी|पगार|तनख्वाह|बैंक|बँक|खरीद|ख़रीद|ले सकत|घेऊ शक|परवड|पुरेल|पुरतील|चलेग|निवेश|गुंतव|एफ ?डी|एसआईपी/i;
 const NEXT = /\bplan\b|\bmonth ?end\b|\bend of (?:the |every )?month\b|\bmahin\w* ke (?:aa?khir|end)\b|महीने के (?:आखिर|आख़िर|अंत|अन्त)|महिन्याच्या (?:शेवट|अखेर)|\balways\b|\bbroke\b|\bnext month\b|\bagl[ea] mahin\w*|\bpudh\w* mahin\w*|अगले महीन|पुढ(?:च्या|ील) महिन|प्लान|प्लॅन|नियोजन|\b(?:january|february|march|april|may|june|july|august|september|october|november|december) (?:plan|budget)\b/i;
 /** They want the month laid out, and not only something to save on. */
@@ -65,7 +65,7 @@ export const spendsLess = (heard: string) => /\bspend less\b|\bsave more\b|\bkha
 const LOAN = /\bemis?\b|\bloans?\b|\binstal?lments?\b|ईएमआई|ईएमआय|लोन|कर्ज|किस्त|हप्त/i;
 const CHANGES = ['log', 'move', 'quiet', 'shop', 'price', 'did'];
 const LONGEST_PLAN = 16;
-const SMALL = /\b(?:tiny|small|little|chh?ot[aeiy]\w*)\b.*\b(?:payments?|upi|spends?|kharch\w*|amounts?)\b|छोटे.*(?:पेमेंट|खर्च)|(?:छोट|लहान|किरकोळ).*(?:पेमेंट|खर्च)/i;
+const SMALL = /\b(?:tiny|small|little|chh?ot[aeiy]\w*)\b.*\b(?:payments?|upi|spends?|kharch\w*|amounts?|things|purchases)\b|छोटे.*(?:पेमेंट|खर्च)|(?:छोट|लहान|किरकोळ).*(?:पेमेंट|खर्च)/i;
 const ODD = /\bdouble\b|\btwice\b|\bduplicate\b|\bodd\b|\bstrange\b|\bunusual\b|\bsuspicious\b|\bdo baar\b|\bdon ?da\b|दो बार|डबल|दोनदा|गड़बड़|विचित्र|अजीब/i;
 /** Money to keep for bad days is counted in months of their own spending. */
 const CUSHION = /\bemergency\b|\brainy day\b|\bcushion\b|आपातकाल|आपत्काल|इमरजेंसी|इमर्जन्सी|मुश्किल वक़?्त/i;
@@ -137,6 +137,15 @@ function peopleIn(heard: string): number | undefined {
 const MANY = /\b(?:all|total|every|rides|orders|trips|month|week|spends?|spending|payments|saar[aei]|mahin\w*)\b|सार[ाेी]|सभी|सगळ|सर्व|महीन|महिन|हफ़?्त|आठवड/i;
 /** What is on the screen now, so all of it. */
 const THAT = /\b(?:that|this|it|these|those|them|ise|isko|use|usko)\b|इसे|इसको|उसे|उसको|यह|(?:^|\s)(?:हे|ते|याचे|त्याचे)(?=\s|$)/i;
+/** "My last cab ride" is a ride with whichever cab came last. */
+function lastPlace(heard: string, l: World): string | undefined {
+  const { rows } = bookOf(l.spends);
+  const thing = wordsOf(heard).find((w) => isThing(w));
+  const of = thing ? new Set(matching(thing, l.spends)) : undefined;
+  const mine = rows.filter((e) => e.paid && (of ? of.has(e.s) : ORDERED.test(heard) && e.kind === 'food_app'));
+  return mine.sort((a, b) => b.ts - a.ts)[0]?.name;
+}
+const ORDERED = /\border\b|ऑर्डर/i;
 /** "Split Rapido with 3 friends" is about the last ride, because that is the one they shared. All of them go only by a word that says so. */
 function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang): Read[] | undefined {
   const people = asksSplit(heard) ? peopleIn(heard) : undefined;
@@ -149,7 +158,7 @@ function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang): Read[]
     return /\bminus\b|\bless\b|\boff\b|\bdiscount\b|कम|छूट|वजा/i.test(heard) ? undefined : [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
   }
   const of = looks.flatMap((x) => (spending(x) && 'of' in x && x.of.names?.length ? [x.of] : []))[0];
-  const brand = of?.names?.[0] ?? brandIn(heard);
+  const brand = brandIn(heard) ?? lastPlace(heard, l) ?? of?.names?.[0];
   const place = brand && placeSaid(brand, l);
   if (!place || !('name' in place)) return undefined;
   const names = [place.name];
@@ -158,17 +167,31 @@ function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang): Read[]
     { name: 'work_out', args, run: (ctx) => { args.sum = `{${[...ctx.talk.values.keys()].at(-1)}}/${people}`; return workOutTool.run(args as never, ctx); } },
   ];
 }
+const monthsIn = (heard: string): number | undefined => { const m = spelled(heard).match(/(\d+)\s*(?:(years?|yrs?|saal|sal|varsh\w*|साल|वर्ष\S*)|(?:months?|mahin\w*|महीन\S*|महिन\S*))/i); return m ? Number(m[1]) * (m[2] ? 12 : 1) : undefined; };
+const rateIn = (heard: string): number | undefined => Number(spelled(heard).match(/(\d+(?:\.\d+)?)\s*(?:%|percent|per ?cent|टक्के|प्रतिशत|फीसदी)/i)?.[1]) || undefined;
 /** "₹2,000 every month for 3 years": what goes in, and what it could become only at a rate they said. */
 function monthlyIn(heard: string, lang: Lang): Read[] | undefined {
   const t = spelled(heard);
-  const long = t.match(/(\d+)\s*(?:(years?|yrs?|saal|sal|varsh\w*|साल|वर्ष\S*)|(?:months?|mahin\w*|महीन\S*|महिन\S*))/i);
-  if (!long || !/\bsip\b|\bsav\w*|\binvest\w*|\bput\b|\bbacha\w*|एसआईपी|एसआयपी|बचा|जमा|निवेश|गुंतव|वाचव/i.test(t) || !/\bevery month\b|\b(?:a|per|each) month\b|\bmonthly\b|\bhar mah\w*|\bdar mah\w*|हर मह|दर मह|महिन्याला|महीने के|\bsip\b/i.test(t)) return undefined;
-  const months = Number(long[1]) * (long[2] ? 12 : 1);
+  const months = monthsIn(t);
+  if (!months || !/\bsip\b|\bsav\w*|\binvest\w*|\bput\b|\bbacha\w*|एसआईपी|एसआयपी|बचा|जमा|निवेश|गुंतव|वाचव/i.test(t) || !/\bevery month\b|\b(?:a|per|each) month\b|\bmonthly\b|\bhar mah\w*|\bdar mah\w*|हर मह|दर मह|महिन्याला|महीने के|\bsip\b/i.test(t)) return undefined;
   const said = saidPrices(heard).filter((n) => n >= 100);
-  const rate = t.match(/(\d+(?:\.\d+)?)\s*(?:%|percent|per ?cent|टक्के|प्रतिशत|फीसदी)/i)?.[1];
-  if (said.length !== 1 || !months || months > 600) return undefined;
-  const args = { what: rate ? 'sip' as const : 'monthly_saving' as const, amount: said[0], months, ...(rate && { rate: Number(rate) }), title: rate ? agentCopy[lang].grows : agentCopy[lang].puts, unit: 'rupees' as const };
+  const rate = rateIn(t);
+  if (said.length !== 1 || months > 600) return undefined;
+  const args = { what: rate ? 'sip' as const : 'monthly_saving' as const, amount: said[0], months, ...(rate && { rate }), title: rate ? agentCopy[lang].grows : agentCopy[lang].puts, unit: 'rupees' as const };
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
+}
+const EMI = /\bemis?\b|ईएमआई|ईएमआय/i;
+/** "EMI on ₹40,000?" has no rate and no term, so she asks for them. The next thing they say brings the amount along. */
+export function emiIn(heard: string, previous: string, lang: Lang): Read[] | 'ask' | undefined {
+  const all = EMI.test(heard) ? heard : EMI.test(previous) && rateIn(heard) ? `${previous} ${heard}` : '';
+  if (!all) return undefined;
+  const [rate, months] = [rateIn(all), monthsIn(all)];
+  const said = [heard, ...(all === heard ? [] : [previous])].flatMap(saidPrices).filter((n) => n >= 1000);
+  if (said.length !== 1) return undefined;
+  if (!rate && !months) return /\bemis? (?:on|for)\b|\bkitn\w*|\bwhat\b|कितन|किती/i.test(all) ? 'ask' : undefined;
+  if (!rate || !months || months > 600) return undefined;
+  const args = { what: 'emi' as const, amount: said[0], rate, months, title: agentCopy[lang].emi.title, unit: 'rupees' as const };
+  return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, { ...ctx, known: new Set([...ctx.known, said[0], months]), given: new Set([...ctx.given, rate]) }) }];
 }
 /** Where this month will end, and not a plan for it. */
 const LANDS = /\b(?:land|end up|forecast|predict\w*|on pace)\b|\bby (?:the )?(?:month ?end|end of (?:the |this )?month)\b|(?:महीने|महिन्या\S*) \S*(?:आखिर|अंत|शेवट|अखेर)\S* (?:तक|पर्यंत)/i;

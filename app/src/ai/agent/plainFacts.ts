@@ -78,7 +78,7 @@ const EMI = /\bemis?\b|ईएमआई|ईएमआय/i;
 const A_DAY = /\b(?:avg|average|roughly|usually)\b.*\b(?:per|a|each|every) day\b|\b(?:per|each|every) day\b.*\b(?:avg|average|spen[dt]\w*|kharch\w*)\b|\b(?:spen[dt]\w*|kharch\w*)\b.*\b(?:a|per|each|every) day\b|\bdaily (?:average|avg|spen[dt]\w*|kharch\w*)\b|\broz(?:ana)? (?:ka |ke )?(?:kitn\w*|kharch\w*)|रोज़? (?:का )?(?:कितन|खर्च)|दररोज|रोज किती/i;
 /** "How big should my emergency fund be?" */
 const CUSHION = /\bemergency (?:fund|money|savings?)\b|इमरजेंसी फंड|इमर्जन्सी फंड/i;
-const HOW_BIG = /\bhow (?:much|big|large)\b|\bshould\b|\bkitn[aei]\b|\bkiti\b|\bchahiye\b|\benough\b|कितन|चाहिए|किती|पाहिजे|हव/i;
+const HOW_BIG = /\bsize\b|\bhow (?:much|big|large)\b|\bshould\b|\bkitn[aei]\b|\bkiti\b|\bchahiye\b|\benough\b|कितन|चाहिए|किती|पाहिजे|हव/i;
 
 /** The amount beside the word is what one month takes: "an EMI of 3k", "3000 ki EMI", "3k a month". */
 const A_MONTHS = /\bemis? (?:of|for|at|is|se)? ?(?:₹|rs\.? ?)?\d|\d[\d,.]*k? ?(?:rupees?|rs|rupaye)? ?(?:ki|ka|ke|chi|cha|wali|wala)? ?(?:new |nayi |ek aur )?emis?\b|\b(?:a|per|every|each) month\b|\b(?:har|dar) mah\w*|\bmahin\w*|ईएमआ[ईय] ₹?\d|\d[\d,]* ?(?:रुपये|रुपए)? ?(?:की|का|ची|वाली)? ?ईएमआ[ईय]|हर मह|दर मह|महीन|महिन/i;

@@ -96,7 +96,7 @@ export class LiveProvider implements Provider {
   readonly #sarvam: Sarvam;
   readonly #agentModel: Settings['agentModel'];
 
-  constructor(sarvam: Sarvam, _unused?: undefined, agentModel: Settings['agentModel'] = 'sarvam-105b') {
+  constructor(sarvam: Sarvam, _unused?: undefined, agentModel: Settings['agentModel'] = 'sarvam-105b-conversations') {
     this.#sarvam = sarvam;
     this.#agentModel = agentModel;
   }

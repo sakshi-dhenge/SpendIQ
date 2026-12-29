@@ -81,7 +81,7 @@ test('forced answer preserves the tool list, prompt prefix and masked tool histo
   ] });
   assert.deepEqual(await second.json(), { answer: { ...answer, show: ['c3'] } });
   const [a, b] = await Promise.all(live.sent.map(s => s.json()));
-  assert.deepEqual([a.model, a.reasoning_effort, a.tool_choice, a.parallel_tool_calls], ['sarvam-105b', null, 'required', true]);
+  assert.deepEqual([a.model, a.reasoning_effort, a.tool_choice, a.parallel_tool_calls], ['sarvam-105b-conversations', null, 'required', true]);
   assert.deepEqual(b.tool_choice, { type: 'function', function: { name: 'answer' } });
   assert.equal(JSON.stringify(a.tools), JSON.stringify(b.tools));
   assert.equal(JSON.stringify(a.messages), JSON.stringify(b.messages.slice(0, 2)));
@@ -118,11 +118,11 @@ test('a repair is charged too, with the exact problem sent as a tool result', as
   assert.match(problem.content, /look\.period.*this_month/);
 });
 
-test('drop bad calls after one retry, and cap a batch at four', async () => {
+test('good calls go at once without a bad one beside them, a batch is capped at four, and three bad tries are the end', async () => {
   const bad: [string, object] = ['web', { query: 'unsafe@query' }];
-  const mixed = liveApp({ [chat]: [choose(['look', look], bad), choose(bad)] });
+  const mixed = liveApp({ [chat]: choose(['look', look], bad) });
   assert.deepEqual(await (await ask(mixed.app, question)).json(), { calls: [call] });
-  assert.doesNotMatch(JSON.stringify(await mixed.sent[1].json()), /unsafe@query/);
+  assert.equal(mixed.sent.length, 1);
   const batch = liveApp({ [chat]: choose(['look', look], ['status', { of: 'left' }], ['status', { of: 'goal' }], ['status', { of: 'bills' }], ['status', { of: 'saved' }]) });
   assert.deepEqual((await (await ask(batch.app, question)).json()).calls.map((c: { id: string }) => c.id), ['c1', 'c2', 'c3', 'c4']);
   for (const [data, choice] of [
@@ -131,7 +131,10 @@ test('drop bad calls after one retry, and cap a batch at four', async () => {
   ] as const) {
     const live = liveApp({ [chat]: choice });
     assert.equal((await ask(live.app, data)).status, 502);
-    assert.equal(live.sent.length, 2);
+    assert.equal(live.sent.length, 3);
+    const last = await live.sent[2].json();
+    assert.equal(last.tool_choice.function.name, 'answer');
+    assert.doesNotMatch(JSON.stringify(last), /unsafe@query/);
   }
 });
 
@@ -144,23 +147,47 @@ test('an unsupported SIP rate or invalid sum reference must be corrected before 
     assert.deepEqual(await response.json(), { answer: follow });
     assert.equal(live.sent.length, 2);
   }
+  // It keeps asking for the same sum, so the third time it may only answer, and what is missing becomes a question.
+  const stuck = liveApp({ [chat]: [choose(['work_out', sip]), choose(['work_out', sip]), choose(['answer', follow])] });
+  assert.deepEqual(await (await ask(stuck.app, { ...question, heard: '₹5000 per month SIP for 24 months?' })).json(), { answer: follow });
+  assert.deepEqual((await stuck.sent[2].json()).tool_choice, { type: 'function', function: { name: 'answer' } });
   const live = liveApp({ [chat]: choose(['work_out', sip]) });
   const response = await ask(live.app, { ...question, heard: '₹5000 per month SIP for 24 months at 8%?' });
   assert.deepEqual(await response.json(), { calls: [{ id: 'c1', name: 'work_out', args: sip }] });
 });
 
-test('a retry cannot duplicate an accepted action and malformed arguments are never replayed as broken JSON', async () => {
+test('an action goes to the phone at once and once, and malformed arguments are never replayed as broken JSON', async () => {
   const action = { what: 'plan', amount: 200, item: 'dinner' };
-  const live = liveApp({ [chat]: [
-    reply({ choices: [{ message: { tool_calls: [
-      { function: { name: 'do', arguments: JSON.stringify(action) } }, { function: { name: 'look', arguments: '{bad' } },
-    ] } }] }),
-    choose(['do', action], ['look', look]),
-  ] });
-  const res = await ask(live.app, { ...question, heard: 'Plan ₹200 for dinner and show my food spending.' });
-  assert.deepEqual(await res.json(), { calls: [{ id: 'c1', name: 'do', args: action }, { ...call, id: 'c2' }] });
-  const retry = await live.sent[1].json();
-  assert.equal(retry.messages.at(-2).tool_calls[0].function.arguments, '{}');
+  const broken = { function: { name: 'look', arguments: '{bad' } };
+  const both = liveApp({ [chat]: reply({ choices: [{ message: { tool_calls: [{ function: { name: 'do', arguments: JSON.stringify(action) } }, broken, { function: { name: 'do', arguments: JSON.stringify(action) } }] } }] }) });
+  const res = await ask(both.app, { ...question, heard: 'Plan ₹200 for dinner and show my food spending.' });
+  assert.deepEqual(await res.json(), { calls: [{ id: 'c1', name: 'do', args: action }] });
+  const live = liveApp({ [chat]: [reply({ choices: [{ message: { tool_calls: [broken] } }] }), choose(['look', look])] });
+  assert.deepEqual(await (await ask(live.app, question)).json(), { calls: [call] });
+  assert.equal((await live.sent[1].json()).messages.at(-2).tool_calls[0].function.arguments, '{}');
+});
+
+test('what it has already isn’t looked up again: it is told to answer', async () => {
+  const answer = { say: 'Food has ₹840 left.', show: ['c1'] };
+  const live = liveApp({ [chat]: [choose([step.calls[0].name, step.calls[0].args]), choose(['answer', answer])] });
+  assert.deepEqual(await (await ask(live.app, { ...question, steps: [step] })).json(), { answer });
+  assert.deepEqual((await live.sent[1].json()).tool_choice, { type: 'function', function: { name: 'answer' } });
+  const beside = liveApp({ [chat]: choose([step.calls[0].name, step.calls[0].args], ['answer', answer]) });
+  assert.deepEqual(await (await ask(beside.app, { ...question, steps: [step] })).json(), { answer });
+  assert.equal(beside.sent.length, 1);
+});
+
+test('fields that don’t belong, a line’s own tag and every place at once are put right without asking again', async () => {
+  const places = ['Swiggy', 'Rapido', 'Cafe'].map((who, i) => ({ ref: `p${i + 1}`, who, kind: 'eating_out', now: 100, times: 1, last: 0, lastTimes: 0 }));
+  const brief = { ...question.brief, places, budgets: [{ ref: 'b1', id: 'food', name: 'Food', limit: 3000, spent: 2160, left: 840, last: 0 }] };
+  for (const [sent, args] of [
+    [{ as: 'total', period: 'this_month', names: ['Swiggy', 'Rapido', 'Cafe'], by: 'place', order: 'latest' }, { as: 'total', period: 'this_month' }],
+    [{ as: 'total', period: 'this_month', budget: 'b1' }, { as: 'total', period: 'this_month', budget: 'food' }],
+    [{ as: 'total', period: 'this_month', names: ['p2'] }, { as: 'total', period: 'this_month', names: ['Rapido'] }],
+  ]) {
+    const live = liveApp({ [chat]: choose(['look', sent]) });
+    assert.deepEqual((await (await ask(live.app, { ...question, brief })).json()).calls[0].args, args);
+  }
 });
 
 test('an answer that runs on is repaired once, and a picture that isn’t there or a suggestion too many is only dropped', async () => {

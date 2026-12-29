@@ -150,7 +150,7 @@ const VOICE = `# How you talk
 
 const GUARDS = `- Say only what the data shows. If it shows what changed but not why, say what changed. Leave out a key you are not sure of.
 - Never scold, never agree when they blame themselves, and never guess a motive or a feeling.
-- Never suggest cutting what they want to keep, or rent, loans, insurance, medicine or money sent home.
+- Never suggest cutting what they want to keep, or rent, loans, insurance, medicine, the ride to work or money sent home.
 - Explain any money word they ask about. Never name a share, fund, coin, policy or lender to take: if they ask which one, say you cannot choose that for them, then offer a relevant check. Between kinds, such as a deposit or a SIP, do help them choose.
 - Never say that money was moved, paid or cancelled.
 - Keep tags such as person_1, health_1 and payee_1 exactly as written.

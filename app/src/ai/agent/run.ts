@@ -42,9 +42,9 @@ import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './pla
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { aimsAt, asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { aimsAt, asksPlan, emiIn, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { isEmpty, picturesFor } from './pictures.ts';
-import { argsProblem } from './tools.ts';
+import { argsProblem, mended } from './tools.ts';
 import { lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
@@ -90,6 +90,11 @@ const AT_ONCE = new Set<AskRoute['kind']>(['log', 'plan', 'move', 'quiet', 'shop
 const classic = (l: Look) => l.as !== 'sum' && l.as !== 'picked' && l.as !== 'repeats' && l.as !== 'odd' && l.as !== 'months' && l.as !== 'forecast';
 
 type Ran = { call: Call; made: Made; said: Result };
+/** Two amounts of one result, added: "Swiggy and Zomato together". The phone has checked that sum by finding it. */
+const pairsIn = (text: string): string[] => {
+  const amounts = [...new Set((text.match(/₹\s?\d[\d,]*/g) ?? []).map((x) => Number(x.replace(/\D/g, ''))))].filter((n) => n >= 100).slice(0, 12);
+  return amounts.flatMap((a, i) => amounts.slice(i + 1).map((b) => `₹${a + b}`));
+};
 
 class Round {
   readonly ran: Ran[] = [];
@@ -141,7 +146,7 @@ class Round {
     const found = this.ran.filter((r) => !r.made.failed && !web(r)).map((r) => r.said.text);
     const given = numbersOf([...said, ...pages]);
     for (const s of said) for (const n of [...saidPrices(s), ...tokens(digits(s).toLowerCase()).flatMap((w) => numberWord(w) ?? [])]) given.add(n);
-    const own = numbersOf([...found, JSON.stringify(this.brief ?? {}), ...[...this.talk.saw.values()].flat().map((r) => r.text)]);
+    const own = numbersOf([...found, ...found.flatMap(pairsIn), JSON.stringify(this.brief ?? {}), ...[...this.talk.saw.values()].flat().map((r) => r.text)]);
     const known = new Set([...given, ...own, ...numbersOf(this.talk.turns.map(t => t.say))]);
     return { known, given };
   }
@@ -236,21 +241,6 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
   });
 }
 
-/** Puts right what a model gets nearly right, so a round isn't spent on it. */
-function mended(name: ToolName, args: unknown): unknown {
-  if (!args || typeof args !== 'object') return args;
-  const a = { ...args } as Record<string, unknown>;
-  for (const k of Object.keys(a)) if (a[k] === null || a[k] === '' || (Array.isArray(a[k]) && !(a[k] as unknown[]).length)) delete a[k];
-  if (name === 'look') {
-    if (!a.period && !(a.from && a.to)) a.period = 'this_month';
-    else if (a.from && a.to) a.period = 'custom';
-    if (typeof a.from === 'string' && typeof a.to === 'string' && a.from > a.to) [a.from, a.to] = [a.to, a.from];
-    if (a.period !== 'custom') { delete a.from; delete a.to; }
-  }
-  if (typeof a.title === 'string') a.title = a.title.replace(/[\p{N}₹{}]+/gu, '').trim().split(/\s+/).slice(0, 5).join(' ') || 'Result';
-  return a;
-}
-
 /** Runs what the model asked for side by side. A sum waits for the others, because it may need them. */
 async function runCalls(r: Round, calls: Call[]): Promise<void> {
   const { talk } = r;
@@ -295,7 +285,7 @@ function howOf(r: Round, byModel: boolean): How {
             : card?.is === 'web' ? say.web([...new Set(card.found.map((x) => x.site))]) : call.name === 'web' ? say.web([]) : card?.is === 'done' ? card.line : '';
     return line ? [{ tool: call.name, line }] : [];
   });
-  return { did, ...(byModel && { model: coach.standIn?.() ? 'stand-in' : 'sarvam-105b', ms: Date.now() - r.started }) };
+  return { did, ...(byModel && { model: coach.standIn?.() ? 'stand-in' : 'sarvam-105b-conversations', ms: Date.now() - r.started }) };
 }
 type Parts = Pick<Turn, 'say' | 'cards' | 'by' | 'next'>;
 function turnOf(r: Round, { say, cards, by, next }: Parts, asked = false): Turn {
@@ -456,6 +446,7 @@ function stopped(r: Round): undefined {
 /** "How much more do I need?" after the goal is about the goal, and so is what comes after it. */
 /** They ask whether to buy it, and not where or for how little. */
 const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should|may|shall) (?:i|we) (?:please |just |also |really )?(?:buy|order|get|have|eat|afford|book|take)\b|\b(?:mangwa|manga|kharid|khareed|order kar|le) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:मँगवा|मंगवा|खरीद|ख़रीद|ऑर्डर कर|ले) ?(?:लूँ|लूं|सकत[ाेी])|(?:मागवू|घेऊ|विकत घेऊ)(?: का| शकत[ोे])/iu;
+const SUMS = /\d\s*%|\bper ?cent\b|\b(?:emi|sip|fd|rd|interest|inflation)s?\b|प्रतिशत|टक्के|ईएमआई|ईएमआय|एसआईपी|एसआयपी|ब्याज|व्याज/i;
 const only = (route: AskRoute): Screen => ({ looks: [{ as: 'route', route }] });
 const ABOUT: Record<string, Screen | undefined> = { goal: only({ kind: 'goal' }), card: only({ kind: 'money', of: 'card' }) };
 function finish(r: Round, turn: Turn, screen?: Screen): Turn {
@@ -567,7 +558,9 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   // "Are you sure, 500?" asks. Nothing in it was paid.
   const doubt = /^\s*(?:are|is|do|does|was|were|will|would)\b/i.test(words) && !saysPaid(words) && reading.screen.looks.some((x) => x.as === 'route' && x.route.kind === 'log');
-  const [screen, complete] = doubt ? [only({ kind: 'unknown' }), false] : [named(reading.screen, l), reading.sure];
+  // "EMI on ₹40,000?" and "12 months at 14%" are sums to work out, and neither is a thing to buy.
+  const sum = !deciding && SUMS.test(words) && /\d/.test(spelled(words)) && !saysPaid(words) && reading.screen.looks.some((x) => x.as === 'route' && ['log', 'plan', 'price'].includes(x.route.kind));
+  const [screen, complete] = doubt || sum ? [only({ kind: 'unknown' }), false] : [named(reading.screen, l), reading.sure];
   const supposed = ifLimitIn(words, l.categories);
   const before = talk.turns.at(-1);
   const card = (said: string): Read[] | undefined => { const one = supposed ? readsOf('budget', (x) => ifLimitAnswer(supposed.budget, supposed.amount, l, at, x), lang) : cardRead(said, { heard: before?.heard ?? '', say: plainOf(before?.say ?? '') }, l, at, lang); return one && [one]; };
@@ -579,7 +572,9 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const onIt = emi ? factRead(emi, l, at, lang) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
   const surely = again ?? (top ? [top] : undefined) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
-  const plain = deciding ? undefined : surely ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
+  const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
+  const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
+  if (!plain && loan === 'ask') return finish(r, turnOf(r, { say: agentCopy[lang].emi.ask, next: [agentCopy[lang].emi.like], cards: [], by: 'phone' }));
   const read = plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.

@@ -18,6 +18,7 @@ const date: Schema = { type: 'string', format: 'date' };
 const period = one('today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'custom');
 const budget = words(100, 'Budget id from the b line');
 const names = list(words(100), 12);
+const theirs: Schema = { ...names, description: 'Only the places they named. Leave out for everything, or for a whole budget' };
 const money = whole(1_000_000_000);
 const day = whole(31);
 const title = words(60, 'One to five words in their language, no digits');
@@ -35,7 +36,7 @@ const tool = (name: ToolName | 'answer', description: string, parameters: Schema
 export const tools = [
   tool('look', 'Read past payments, including what changed. Use status for what is left, shops for new prices.\nWhere did it go? {"as":"split","period":"this_month","by":"budget"}. Typical ride? {"as":"total","names":["Rapido"],"period":"this_month","show":"average"}', object({
     as: one('total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'),
-    period, from: date, to: date, budget, names, without: names, above: money, days: one('weekdays', 'weekends'),
+    period, from: date, to: date, budget, names: theirs, without: names, above: money, days: one('weekdays', 'weekends'),
     time: one('morning', 'afternoon', 'evening', 'night'), by: one('budget', 'place', 'day', 'weekday', 'hour', 'month'),
     than_period: { ...period, description: 'For versus. Omit comparison fields for the previous month up to the same day.' },
     than_from: date, than_to: date, than_names: names, than_budget: budget, order: one('largest', 'latest'),
@@ -115,6 +116,30 @@ function validSum(expression: string) {
     else return false;
   }
   return !operand && depth === 0;
+}
+
+/** Puts right what a model gets nearly right, so that a round isn't spent on it. The phone and the server both use it, and so agree on what was asked. */
+export function mended(name: string, args: unknown): unknown {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
+  const a = { ...args } as Record<string, unknown>;
+  for (const k of Object.keys(a)) if (a[k] === null || a[k] === '' || (Array.isArray(a[k]) && !(a[k] as unknown[]).length)) delete a[k];
+  if (name === 'look') {
+    if (!a.period && !(a.from && a.to)) a.period = 'this_month';
+    else if (a.from && a.to) a.period = 'custom';
+    if (typeof a.from === 'string' && typeof a.to === 'string' && a.from > a.to) [a.from, a.to] = [a.to, a.from];
+    if (a.period !== 'custom') { delete a.from; delete a.to; }
+    if (a.as !== 'versus') for (const k of Object.keys(a)) if (k.startsWith('than_')) delete a[k];
+    if (a.as !== 'split') delete a.by;
+    if (a.as !== 'list' && a.as !== 'rows') delete a.order;
+  }
+  if (name === 'status') {
+    if (a.of === 'left' && a.budget) a.of = 'budget';
+    if (a.of !== 'budget') delete a.budget;
+    if (a.of !== 'which_card') delete a.place;
+  }
+  if (name === 'work_out' && a.what !== 'what_if') for (const k of ['names', 'budget', 'keep', 'fewer']) delete a[k];
+  if (typeof a.title === 'string') a.title = a.title.replace(/[\p{N}₹{}]+/gu, '').trim().split(/\s+/).slice(0, 5).join(' ') || 'Result';
+  return a;
 }
 
 /** The model is asked for 110. A little over is no reason to ask again. */

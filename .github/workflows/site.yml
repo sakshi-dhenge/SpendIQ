@@ -67,6 +67,8 @@ jobs:
         working-directory: app
         env:
           CI: '1'
+          # Our server's address, not a secret. The Sarvam key is only on the server.
+          EXPO_PUBLIC_COACH_URL: https://spendiq-server.spendiq-server.workers.dev
         run: |
           node -e "const fs=require('fs'),c=JSON.parse(fs.readFileSync('app.json'));c.expo.experiments={...c.expo.experiments,baseUrl:'/SpendIQ/demo'};fs.writeFileSync('app.json',JSON.stringify(c))"
           npx expo export --platform web --output-dir ../out/demo

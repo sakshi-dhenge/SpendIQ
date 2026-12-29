@@ -42,7 +42,7 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 | Sarvam product | What it does in SpendIQ | Our endpoint | If it fails, or there is no connection |
 |---|---|---|---|
 | Saaras v4, in `codemix` mode | Writes down what you say, in English, Hindi, Marathi or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
-| `sarvam-105b`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
+| `sarvam-105b-conversations`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
 | `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules, in all three languages |
 | `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
 | `sarvam-prism` | Chooses the budget for each row of a statement, and for a purchase when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
@@ -65,7 +65,7 @@ Chanakya is an agent. The model chooses tools, the phone runs them, and it goes 
 ```mermaid
 flowchart TD
     Q["A question, spoken or typed"] --> P["The phone reads it first.<br/>When it is sure, it draws at once"]
-    P --> M["The model chooses tools<br/>(sarvam-105b, through our server, which keeps nothing)"]
+    P --> M["The model chooses tools<br/>(sarvam-105b-conversations, through our server, which keeps nothing)"]
     M --> T["The phone runs them, side by side"]
     T -->|"short results, with people as tags"| M
     M -->|"after a few rounds at most"| A["answer: what to say, what to show, what to ask next"]

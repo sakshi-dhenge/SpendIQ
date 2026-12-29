@@ -35,7 +35,7 @@ test('what the phone is sure of goes to the model as a first step, and is drawn 
   assert.equal(server.asked[0].steps[0].calls[0].name, 'look');
   assert.match(server.asked[0].steps[0].results[0].text, /^₹5,160: Food budget, 1 to 26 Dec, 20 payments\./);
   assert.equal(turn.links?.['₹5,160'], 'c1');
-  assert.deepEqual([turn.how?.model, turn.how?.did.length], ['sarvam-105b', 1]);
+  assert.deepEqual([turn.how?.model, turn.how?.did.length], ['sarvam-105b-conversations', 1]);
   assert.match(turn.how!.did[0].line, /^Looked at your payments: ₹5,160 /);
 });
 
@@ -48,6 +48,29 @@ test('two rounds: a misspelt shop is found, a sum is worked out from it, and nam
   assert.equal(turn.say, 'Between the four of you it is ₹152 each.');
   assert.deepEqual(working.slice(1), ['Looking at rapid', 'Doing the sums']);
   assert.equal(turn.how?.did[1].line, '₹608 ÷ 4 = ₹152');
+});
+
+test('an EMI is worked out once its rate and months are known, and never taken for something to buy', async () => {
+  for (const [lang, first, then] of [['en-IN', 'EMI on ₹40,000?', '12 months at 14%'], ['hi-IN', '40000 की ईएमआई कितनी होगी', '14% पर 12 महीने'], ['mr-IN', '40000 चा ईएमआय किती', '14 टक्के, 12 महिने']] as const) {
+    const ctx = ctxOf({ lang });
+    const asks = await ask(first, ctx);
+    assert.deepEqual([asks.turn.by, asks.turn.cards.length, asks.turn.next?.length], ['phone', 0, 1], asks.turn.say);
+    server.replies = [];
+    const { turn } = await ask(then, ctx);
+    assert.ok(turn.cards[0]?.is === 'look' && turn.cards[0].drawn.as === 'sum' && Math.round(turn.cards[0].drawn.value) === 3591, `${then}: ${turn.say}`);
+  }
+});
+
+test('two amounts of one result may be said as their sum, and any other new number may not', async () => {
+  for (const [more, by] of [[0, 'ai'], [1, 'phone']] as const) {
+    const both = async (): Promise<ReturnType<typeof says>> => {
+      const [a, b] = server.asked[0].steps[0].results[0].text.split('\n')[1].match(/₹[\d,]+/g)!.map((x) => Number(x.replace(/\D/g, '')));
+      return says(`Those two together took ₹${a + b + more}.`);
+    };
+    server.asked = [];
+    server.replies = [both, both];
+    assert.equal((await ask('Where did my money go?')).turn.by, by);
+  }
 });
 
 test('a number from nowhere is sent back once, and then the phone’s own words stand beside the same picture', async () => {
@@ -211,7 +234,7 @@ test('she is waited for fourteen seconds in all, and a stand-in for longer', asy
     assert.equal(turn.by, 'phone');
     assert.match(turn.say, /didn’t arrive/);
     assert.deepEqual(turn.next, [UNSURE]);
-    assert.ok(turn.how?.model === undefined || turn.how.model === (standIn ? 'stand-in' : 'sarvam-105b'));
+    assert.ok(turn.how?.model === undefined || turn.how.model === (standIn ? 'stand-in' : 'sarvam-105b-conversations'));
   }
 });
 

@@ -16,12 +16,14 @@ git checkout -q --detach "$commit"
 cd app
 cmp -s package-lock.json node_modules/.from || { npm ci --prefer-offline --no-audit --no-fund && cp package-lock.json node_modules/.from; }
 
+# Our server's address goes into the app. Set it empty for an app that answers alone.
+export EXPO_PUBLIC_COACH_URL=${EXPO_PUBLIC_COACH_URL-https://spendiq-server.spendiq-server.workers.dev}
 name=spendiq; [ "$2" = share ] || { name=spendiq-sms; export SPENDIQ_SMS=1; }
 SPENDIQ_BUILD=$(git rev-list --count HEAD); export SPENDIQ_BUILD
 apk=$copy/$name-$(git rev-parse --short HEAD).apk
 npx expo prebuild -p android --no-install > "$copy/log" 2>&1
 # Four workers and a low priority leave the Mac usable. Lint is for the Play Store.
-(cd android && nice -n 10 ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4 --build-cache --console=plain \
+(cd android && nice -n 10 ./gradlew :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4 --build-cache --console=plain \
   -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease) >> "$copy/log" 2>&1 || { grep -E 'error|What went wrong' -A4 "$copy/log" | tail -20; exit 1; }
 # Older ones of the same kind can always be built again.
 find "$copy" -maxdepth 1 -name "$name-[0-9a-f]*.apk" -delete

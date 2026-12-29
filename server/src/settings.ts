@@ -53,7 +53,7 @@ export function localAddress(value?: string) {
 export const modeName = (s: Settings) => s.mode === 'live' && s.sarvamUrl ? 'stand-in' : s.mode;
 
 export function readSettings(env: Record<string, string | undefined>): Settings {
-  const agentModel = env.SARVAM_AGENT_MODEL?.trim() || 'sarvam-105b';
+  const agentModel = env.SARVAM_AGENT_MODEL?.trim() || 'sarvam-105b-conversations';
   if (agentModel !== 'sarvam-105b' && agentModel !== 'sarvam-105b-conversations') throw new Error('Unsupported SARVAM_AGENT_MODEL');
   const mode = env.SARVAM_MODE?.trim().toLowerCase() || 'mock';
   const sarvamUrl = localAddress(env.SARVAM_URL);

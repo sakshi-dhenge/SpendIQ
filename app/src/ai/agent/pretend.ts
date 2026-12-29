@@ -25,7 +25,7 @@ registerHooks({ resolve: (name, context, next) => {
 
 // Some stores tidy up long after a change. A test that is over doesn't wait for them.
 const wait = globalThis.setTimeout;
-globalThis.setTimeout = ((f: () => void, ms?: number) => { const t = wait(f, ms); if ((ms ?? 0) >= 15_000) t.unref(); return t; }) as typeof setTimeout;
+globalThis.setTimeout = ((f: () => void, ms?: number, ...more: []) => { const t = wait(f, ms, ...more); if ((ms ?? 0) >= 15_000) t.unref(); return t; }) as typeof setTimeout;
 
 export const call = (name: string, args: object, id = 'c1') => ({ id, name, args }) as never;
 export const calls = (...all: [name: string, args: object][]): Reply => ({ calls: all.map(([name, args], i) => call(name, args, `c${i + 1}`)) });
