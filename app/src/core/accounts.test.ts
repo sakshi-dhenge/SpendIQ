@@ -194,8 +194,9 @@ test('yesterday closes at midnight and today’s balance only includes payments 
   const old = toldBy(sms('VM-HDFCBK-S', 'Available Bal in HDFC Bank A/c XX4321 as on yesterday:05-DEC-26 is INR 12,345.00', when));
   const today = toldBy(sms('VM-INDBNK-S', 'Avl Bal in A/c XX3382 as on 06-12-2026 is Rs 1,783.00.', when));
   const purchases = (bank: string) => [pay(100, '2026-12-05T21:00:00', bank), pay(200, '2026-12-06T00:00:00', bank), pay(300, '2026-12-06T10:00:00', bank)];
-  assert.equal(accountsNow(old, purchases('HDFC'), now).inBank, 11845);
-  assert.equal(accountsNow(today, purchases('Indian Bank'), now).inBank, 1483);
+  const thatDay = new Date('2026-12-06T18:00:00');
+  assert.equal(accountsNow(old, purchases('HDFC'), thatDay).inBank, 11845);
+  assert.equal(accountsNow(today, purchases('Indian Bank'), thatDay).inBank, 1483);
   for (const date of ['31-11-2026', '07-12-2026']) assert.deepEqual(toldBy(sms('VM-HDFCBK-S', `Avl Bal in A/c XX4321 as on ${date} is Rs 900`, when)), []);
 });
 
@@ -233,10 +234,10 @@ test('a reversal request counts only when the bank puts the money back', () => {
 });
 
 test('a balance counted below zero is not known, and one the bank says is below zero stays', () => {
-  const at = new Date('2026-12-20T12:00:00');
+  const at = new Date('2026-12-12T12:00:00');
   const told = (amount: number): Told[] => [{ kind: 'balance', account: 'HDFC', at: '2026-12-01T09:00:00', amount }, { kind: 'out', account: 'HDFC', at: '2026-12-05T09:00:00', amount: 9000 }, { kind: 'balance', account: 'SBI', at: '2026-12-10T09:00:00', amount: 700 }];
   const lost = accountsNow(told(4000), [], at);
-  assert.deepEqual([lost.inBank, lost.banks.map((b) => b.account), lost.quiet], [700, ['SBI'], ['HDFC']]);
+  assert.deepEqual([lost.inBank, lost.banks.map((b) => [b.account, b.amount]), lost.quiet], [undefined, [['SBI', 700]], ['HDFC']]);
   const overdrawn = accountsNow(told(-100), [], at);
   assert.deepEqual([overdrawn.inBank, overdrawn.quiet], [-9100 + 700, []]);
 });

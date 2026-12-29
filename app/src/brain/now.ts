@@ -1,3 +1,4 @@
+import { asOf } from '../core/days.ts';
 import type { App } from '../core/apps.ts';
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
@@ -192,7 +193,7 @@ const LEFT_UNTIL = 5;
 const WORTH_ADDING = 100;
 /** What last month's budgets finished with, once nothing in it is open, and only when all of that month is known. */
 export function lastMonthLeft(l: Ledger, now: Date): { month: string; end: Date; left: number } | undefined {
-  const end = new Date(now.getFullYear(), now.getMonth(), 0);
+  const end = asOf(1, now);
   const month = dayKey(end).slice(0, 7);
   const start = l.joinedOn ?? l.goal.startedOn;
   if (start.slice(0, 7) > month || missingStart(l, end) || !l.spends.some((s) => s.source !== 'plan' && inMonth(s.at, end))) return undefined;

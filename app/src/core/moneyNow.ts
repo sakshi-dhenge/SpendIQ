@@ -72,7 +72,7 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const own = byDay(goalsOf(s)).filter((g) => !g.paused).map((g) => ({ id: goalId(g), name: g.name, promised: walletOf(g, s.spends, now).promised }));
   const promised = own.reduce((n, w) => n + w.promised, 0);
   const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
-  const free = accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const free = accounts.uncertainCard || accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
   // The goal that is needed first is the first to have its money.
   let left = free?.goal ?? promised;
   const wallets = own.map((w) => { const has = Math.min(left, w.promised); left -= has; return { ...w, has }; });
@@ -108,7 +108,7 @@ const SEEN_AHEAD = 10;
 export function underCushion(l: Bills, now: Date): Under | undefined {
   const cushion = l.profile?.cushion ?? 0;
   const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
-  if (!cushion || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
+  if (!cushion || a.uncertainCard || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const told = l.told ?? NOBODY_TOLD;
   const pay = paydays(told, now).length || l.payday ? nthPayday(1, { told, payday: l.payday }, now) : undefined;
@@ -131,7 +131,7 @@ const NOBODY_TOLD: Told[] = [];
 /** Why the bank can't pay for this too. Undefined when it can, and when its balance is unknown or too old to say. */
 export function comesFirst(amount: number, l: Bills, now: Date): First | undefined {
   const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
-  if (a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
+  if (a.uncertainCard || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
   const has = Math.max(0, a.inBank);
   const coming = leaves(l, now);
   const short = (owed: number) => a.inBank! - owed < amount;

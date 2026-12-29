@@ -258,7 +258,7 @@ test('money that is lost by waiting is a thing to do, and is not said twice abou
   const twin = (id: string, minute: string): Spend => ({ id, at: `2026-12-26T13:0${minute}:10`, merchant: 'Croma', amount: 1499, categoryId: 'shopping', source: 'sms', ref: id });
   const { lead } = homeCards({ ...l, spends: [...seedSpends, twin('r1', '1'), twin('r2', '3')] }, at('14:00'));
   assert.deepEqual([lead?.title, lead?.action?.do], ['Paid twice at Croma?', { kind: 'open', route: '/payment?id=r2' }]);
-  const told = [{ kind: 'balance' as const, account: 'IDFC First', at: '2027-01-03T09:00:00', amount: 5000 }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
+  const told = [{ kind: 'balance' as const, account: 'IDFC First', at: '2027-01-02T09:00:00', amount: 5000 }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
   const kinds = (day: string) => nowCards({ ...l, spends: [], told }, new Date(day)).map((k) => k.kind).filter((k) => k === 'bill' || k === 'costs');
   assert.deepEqual([kinds('2027-01-02T10:00:00'), kinds('2027-01-04T10:00:00')], [['bill'], ['bill']]);
 });

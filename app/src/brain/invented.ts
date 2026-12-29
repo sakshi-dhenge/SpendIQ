@@ -61,3 +61,22 @@ export function invented(seed: number) {
   };
   return { l, now, history };
 }
+
+// Each variant disturbs just one input of an otherwise known month.
+export function uncertain(seed: number) {
+  const { l, now } = invented(seed);
+  const date = key(now);
+  const bank: Told = { kind: 'balance', account: 'Axis', at: date + 'T17:00:00', amount: 8200 + seed };
+  const bill: Told = { kind: 'bill', account: 'ICICI 22', at: date + 'T14:00:00', amount: 550, due: date, least: 50 };
+  const payment: Spend = { id: 'a', merchant: 'Market', categoryId: 'food', account: 'Axis', at: date + 'T17:01:00', amount: 100, source: 'sms' };
+  const base = { ...l, told: [bank, bill], spends: [payment] };
+  return {
+    now, base,
+    stale: { ...base, told: [{ ...bank, at: '2025-01-01T11:00:00' }, bill] },
+    partial: { ...base, spends: [payment, { ...payment, id: 'b', account: 'SBI' }] },
+    reading: { ...base, told: [bank, bill, { ...bank, account: 'SBI', early: true as const }] },
+    conflict: { ...base, told: [bank, bill, { ...bank, at: date + 'T17:02:00', amount: bank.amount + 100 }] },
+    impossible: { ...base, told: [bank, { ...bill, least: 900 }] },
+    future: { ...base, spends: [payment, { ...payment, id: 'future', at: date + 'T23:00:00' }] },
+  };
+}

@@ -51,7 +51,7 @@ export function budgetState(limit: number, spent: number, now: Date, reservedDay
 /** A reservation takes room in a budget until it becomes a payment. */
 const takesRoom = (s: Spend) => s.source === 'plan' || countsAsSpent(s);
 
-type Totals = { spent: number; days: number[]; paidDays: number[]; plans: Spend[] };
+type Totals = { latest: number; spent: number; days: number[]; paidDays: number[]; plans: Spend[] };
 type LedgerIndex = { totals: Map<string, Totals>; history: Map<number, Spend[]>; earliestNonPlan: Map<number, string> };
 const ledgerIndex = new WeakMap<Spend[], LedgerIndex>();
 
@@ -81,9 +81,10 @@ function indexOf(spends: Spend[]): LedgerIndex {
     const key = s.categoryId + ':' + monthKey;
     let values = totals.get(key);
     if (!values) {
-      values = { spent: 0, days: Array(32).fill(0), paidDays: Array(32).fill(0), plans: [] };
+      values = { latest: 0, spent: 0, days: Array(32).fill(0), paidDays: Array(32).fill(0), plans: [] };
       totals.set(key, values);
     }
+    if (s.source !== 'plan') values.latest = Math.max(values.latest, +at);
     values.spent += s.amount;
     const day = at.getDate();
     values.days[day] += s.amount;
@@ -99,7 +100,18 @@ export const countable = (spends: Spend[], now: Date): Spend[] =>
   indexOf(spends).history.get(now.getFullYear() * 12 + now.getMonth()) ?? [];
 
 function monthTotals(spends: Spend[], categoryId: string, now: Date) {
-  return indexOf(spends).totals.get(categoryId + ':' + (now.getFullYear() * 12 + now.getMonth()));
+  const values = indexOf(spends).totals.get(categoryId + ':' + (now.getFullYear() * 12 + now.getMonth()));
+  if (!values || values.latest <= +now) return values;
+  const { days, paidDays } = values;
+  const current = { ...values, days: [...days], paidDays: [...paidDays] };
+  for (const s of countable(spends, now)) {
+    if (s.categoryId !== categoryId || s.source === 'plan' || Date.parse(s.at) <= +now) continue;
+    const d = new Date(s.at).getDate();
+    current.spent -= s.amount;
+    current.days[d] -= s.amount;
+    current.paidDays[d] -= s.amount;
+  }
+  return current;
 }
 
 /** On a day with something planned, `plan` is the money set aside for it, and that is what today has. */

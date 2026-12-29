@@ -30,7 +30,7 @@ export function monthsOf(spends: Spend[], now: Date, of: (s: Spend) => boolean =
     if (s.source === 'plan' || !countsAsSpent(s)) continue;
     const d = new Date(s.at);
     const back = this_ - index(d);
-    if (back < 0) continue;
+    if (back < 0 || d > now) continue;
     const m = seen.get(back) ?? { spent: 0, days: new Set<number>() };
     seen.set(back, m);
     m.days.add(d.getDate());

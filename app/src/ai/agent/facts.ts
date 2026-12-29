@@ -129,9 +129,15 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
   const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   if (a.reading) return READING;
   const cards = cardLines(ctx);
-  if (of === 'card') return cards.length ? joined([...cards, 'A card costs nothing when the whole bill is paid by its day, every month. When part of a bill is left, everything new is charged interest from the day it is bought. Autopay for the full bill, not the minimum, makes sure of it.', a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card was seen in their messages.';
-  if (!f || a.inBank === undefined) return joined(['No bank balance is known yet, so what is free is not known. They can add it once in the app.', of === 'free' && usualText(ctx)]);
-  const banks = `${a.inBank < 0 ? `The bank is below zero: ${held(a.inBank)}. Say "overdrawn" or "below zero" with that amount` : `${rupees(a.inBank)} in the bank now`}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.${a.quiet.length ? ` Not counted, because its balance is not known: ${a.quiet.map(bank).join(', ')}.` : ''}`;
+  const missing = a.quiet.length ? ` Not counted, because the current balance is unknown: ${a.quiet.map(bank).join(', ')}.` : '';
+  const old = a.stale ? `A balance from ${day(a.stale)} ${new Date(a.stale).getFullYear()} is too old to use today. ` : '';
+  const balance = (n: number) => n < 0 ? `The bank is below zero: ${held(n)}. Say "overdrawn" or "below zero" with that amount` : `${rupees(n)} in the bank now`;
+  const banks = a.inBank === undefined
+    ? `${old}The overall bank balance is unknown.${missing} ${a.banks.map((b) => `${bank(b.account)} only: ${balance(b.amount)}.`).join(' ')}`
+    : `${balance(a.inBank)}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.`;
+  if (a.uncertainCard) return joined([of !== 'card' && banks, 'The card bill is out of date or inconsistent. What is owed and what is free are unknown. Ask for the latest statement.']);
+  if (of === 'card') return cards.length ? joined([...cards, a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card balance is known from their messages.';
+  if (!f || a.inBank === undefined) return joined([banks, 'What is free is not known. They can add a current balance in the app.', ...cards, of === 'free' && usualText(ctx)]);
   const till = tillPayText(ctx);
   if (of === 'bank') return joined([banks, till, ...cards]);
   const next = monthName(new Date(now.getFullYear(), now.getMonth() + 1, 1), EN);

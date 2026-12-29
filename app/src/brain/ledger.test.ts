@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newTalk, type ToolCtx, type World } from '../ai/agent/context.ts';
 import { moneyText, monthPlan, nextMonthText, waysText } from '../ai/agent/facts.ts';
+import { accountsNow, remember, toldBy } from '../core/accounts.ts';
+import { firstLook } from '../core/messageImport.ts';
 import { goalsNow } from '../core/goal.ts';
 import { nthPayday, usualPay } from '../core/pay.ts';
 import { categoryState, monthState } from '../core/money.ts';
@@ -10,7 +12,7 @@ import { monthsOf } from '../core/months.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSpends, seedTold } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import { outcomeOf, whatIfOf } from '../core/whatIf.ts';
-import { invented, key } from './invented.ts';
+import { invented, key, uncertain } from './invented.ts';
 import { nextMonth, tillPayday } from './nextMonth.ts';
 import { waysOf, waysTotal } from './ways.ts';
 
@@ -142,4 +144,78 @@ test('a second pay counts only once it arrives, even when it is on the same day'
   assert.equal(usualPay(told, 0, new Date('2027-01-02T10:00')), 7000);
   assert.equal(usualPay(told, 0, new Date('2027-01-02T13:00')), 15000);
   assert.equal(usualPay([...told, pay('2027-02-05T08:00', 35000), pay('2027-03-01T09:00', 12000)], 0, new Date('2027-03-04T11:00')), 15000);
+});
+
+test('an incomplete or conflicting bank total never funds a wallet or a payday', () => {
+  for (const seed of seeds.slice(0, 64)) {
+    const { now, base, stale, partial, reading, conflict, impossible } = uncertain(seed);
+    for (const [why, l] of Object.entries({ stale, partial, reading, conflict, imported: { ...conflict, told: remember([], conflict.told) }, impossible })) {
+      const { accounts: a, free } = moneyNow(l, now);
+      assert.equal(a.inBank, why === 'impossible' ? 8100 + seed : undefined, why);
+      assert.equal(a.next?.left, ['reading', 'impossible'].includes(why) ? undefined : 550, why);
+      assert.equal(free, undefined, why);
+      assert.equal(tillPayday(l, now), undefined, why);
+      assert.doesNotMatch(moneyText('free', context(l, now)), /is free to save|lasts till payday|NaN|Infinity/, why);
+    }
+    const corrected = { ...conflict.told[2], amount: 8100 + seed };
+    assert.equal(accountsNow(remember(base.told, [corrected]), base.spends, now).inBank, 8100 + seed);
+    assert.equal(accountsNow([...base.told, corrected], base.spends, now).inBank, 8100 + seed);
+  }
+});
+
+test('a future payment or credit cannot move today’s bank, spending or budgets', () => {
+  for (const seed of seeds.slice(0, 64)) {
+    const { now, future } = uncertain(seed);
+    future.told.push({ kind: 'in', account: 'Axis', at: future.spends[1].at, amount: 200 });
+    assert.equal(accountsNow(future.told, future.spends, now).inBank, 8100 + seed);
+    assert.equal(monthsOf(future.spends, now)[0].spent, 100);
+    assert.equal(categoryState(seedCategories[0], future.spends, now).left, 5900);
+  }
+});
+
+test('card purchases at midnight belong to the new month, and a bad number is unknown', () => {
+  const { now, base } = uncertain(1);
+  const spend = { ...base.spends[0], account: 'Axis 12', at: '2027-01-01T00:00:00' };
+  assert.equal(accountsNow([], [spend], now).onCards, 100);
+  for (const amount of [NaN, Infinity, -Infinity]) {
+    const l = { ...base, told: [{ ...base.told[0], amount }] };
+    assert.equal(moneyNow(l, now).free, undefined);
+    assert.doesNotMatch(moneyText('bank', context(l, now)), /NaN|Infinity/);
+  }
+  assert.equal(Object.is(toldBy({ from: 'VM-HDFCBK-S', at: +now, text: 'Avl Bal INR -0.25' })[0].amount, -0), false);
+});
+
+test('the same bank reference on a later email still means one payment, until a reversal cancels it', async () => {
+  const now = new Date('2027-01-04T13:00:00');
+  for (let i = 1; i <= 24; i++) {
+    const ref = String(700000100000 + i);
+    const text = 'Sent Rs.' + i + '.00\nFrom HDFC Bank A/C *1234\nTo SWIGGY\nOn 02/01/27\nRef ' + ref;
+    const sms = { rowId: 's', at: +now - 2 * 86400000, from: 'VM-HDFCBK-S', text };
+    const mail = { rowId: 'm', at: +now - 86400000, from: 'mail:HDFC', text: text.replace('02/01', '03/01') };
+    const reversal = { ...sms, rowId: 'r', at: +now, text: 'Rs.' + i + ' debited from A/c XX1234 has been reversed. UPI Ref ' + ref };
+    for (const rows of [[sms, mail], [mail, sms], [sms, mail, reversal]]) {
+      const { spends } = await firstLook(async () => rows, +now);
+      assert.equal(total(spends.map((s) => s.amount)), rows.length === 2 ? i : 0);
+    }
+  }
+});
+
+test('bank signs survive with or without the currency, and impossible dates never become March bills', () => {
+  const { now, base } = uncertain(1);
+  for (const text of ['Avl Bal -250', 'Avl Bal INR -250 DR', 'Avl Bal: INR 250 DR']) {
+    assert.equal(toldBy({ from: 'VM-HDFCBK-S', at: +now, text })[0]?.amount, -250, text);
+  }
+  const bad = { ...base.told[1], due: '2027-02-29' };
+  assert.equal(moneyNow({ ...base, told: [base.told[0], bad] }, now).free, undefined);
+});
+
+test('cash leaves the bank once, and the later purchase takes room in the budget', () => {
+  for (const seed of seeds.slice(0, 32)) {
+    const { now, base } = uncertain(seed);
+    const cash = { ...base.spends[0], merchant: 'ATM cash', amount: 500, categoryId: 'other' };
+    const paid = { ...base.spends[0], at: key(now) + 'T18:00:00', id: 'cash', account: undefined, source: 'voice' as const };
+    const rows = [paid, cash];
+    assert.equal(accountsNow(base.told, rows, now).inBank, 7700 + seed);
+    assert.equal(categoryState(seedCategories[0], rows, now).left, 5900);
+  }
 });

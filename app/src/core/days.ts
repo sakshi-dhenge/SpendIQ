@@ -24,4 +24,4 @@ export function daysOf(l: { spends: Spend[]; skips: Skip[]; due: Upcoming[] }, o
 }
 
 /** The last moment of a month that is over, or now. Everything about a month is worked out as of then. */
-export const asOf = (back: number, now: Date) => (back ? new Date(now.getFullYear(), now.getMonth() - back + 1, 0, 23, 59) : now);
+export const asOf = (back: number, now: Date) => (back ? new Date(now.getFullYear(), now.getMonth() - back + 1, 0, 23, 59, 59, 999) : now);

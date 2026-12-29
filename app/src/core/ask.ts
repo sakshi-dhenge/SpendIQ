@@ -275,12 +275,13 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
   const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
   if (a.reading) return { ...PLAIN, headline: say.noBalance, text: `${mailCopy[lang].reading}.` };
+  if (a.uncertainCard && of !== 'bank') return { ...PLAIN, headline: accountCopy[lang].page.noBill };
   if (of === 'card') return a.cards.length
-    ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : say.noBill }
+    ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : a.cards.some((k) => !k.billed) ? accountCopy[lang].page.noBill : say.noBill }
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
-  if (!f || a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: say.noBalanceText, open: '/money?of=bank' };
+  if (a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: a.stale || a.quiet.length ? accountCopy[lang].needs : say.noBalanceText, open: '/money?of=bank' };
   const first = comesFirst(0, l, now);
-  if (of === 'free') {
+  if (of === 'free' && f) {
     const short = f.free < 0;
     const kept = ([[sheet.kept.card, f.card], [sheet.kept.coming, f.coming], [sheet.kept.budgets, f.budgets], [goalCopy[lang].holds.cushion, f.cushion], [goalCopy[lang].holds.goal(l.goal.name), f.goal]] as const).filter(([, n]) => n > 0);
     return {
@@ -290,7 +291,7 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
     };
   }
   const b = a.banks[0];
-  return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
+  return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: a.banks.length > 1 ? accountCopy[lang].banks(a.banks.length) : b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
 }
 
 /** A budget, or the month: what is spent and what stays, or how far over it is. */
