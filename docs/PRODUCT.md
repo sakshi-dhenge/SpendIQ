@@ -56,7 +56,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | Chanakya | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |
 | Ways to save | "How can I save more?" | One figure for what they could keep a month | Start one change, or talk it over |
-| The month as a story | "What happened this month?" | One sentence at a time, over their own payments | One thing to try next month |
+| The month's recap, once there is enough to tell | "What happened this month?" | One thing at a time, from their own payments | Plan the next month, or ways to save |
 | The widget | "What is left?", without opening the app | What is left this month | Open the app |
 | The first run | "How much do I have to type?" | Their pay and bills, found in bank messages | Correct what is wrong |
 | More | "What does it know, and what leaves my phone?" | What AI sees, what it knows about them, light or dark, alerts | Change or remove each one |
@@ -72,7 +72,8 @@ settled.
 - **Guessing what they have, need or are about to do.** We see payments and nothing else. A line about somebody's kitchen read
   as a cheap joke, and a guess from an hour, an app or a payday is the same mistake.
 - **Amounts for a day or a week, and costs in working days.** Money is the month's. Smaller units scold.
-- **Streaks, badges, confetti and cheering.** Shame makes people avoid their money. One true consequence does more.
+- **Streaks, badges, confetti and cheering.** Shame makes people avoid their money. One true consequence does more. The one badge
+  is on the last page of the month's recap ([LEARNINGS.md](LEARNINGS.md) says why).
 - **A bargain as a reason to buy.** A lower price waits until they have decided to buy, or it fits their month.
 - **A question inside an alert.** In the seconds before paying, a nudge has to work for somebody who never taps it.
 - **Hindi and Marathi in alerts over other apps.** They are English in every language of the app.
