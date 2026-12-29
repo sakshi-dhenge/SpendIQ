@@ -8,7 +8,7 @@ import { heatOf } from '../../core/heat.ts';
 import { moversOf, partsOf } from '../../core/marks.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Plan } from '../../core/plan.ts';
-import { DAY_PARTS, draw, monthsBack, REST, sameMoney, sizeOf, type DayPart, type Drawn, type Money, type Part } from '../../core/screen.ts';
+import { DAY_PARTS, draw, leading, monthsBack, REST, sameMoney, sizeOf, type DayPart, type Drawn, type Money, type Part } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { looseOf } from '../../core/where.ts';
 import { pictureCopy } from '../../i18n/pictures.ts';
@@ -17,6 +17,12 @@ import { talkCopy } from '../../i18n/talk.ts';
 import { c, categoryColour, partColour } from '../../ui/tokens.ts';
 import { linesOf, type Line } from './lines.ts';
 import { sideName } from './look.ts';
+import { filled, keyOf, others, usual } from '../../ai/agent/charts.ts';
+import type { ToolCtx } from '../../ai/agent/context.ts';
+import { drawnFor } from '../../ai/agent/tools/look.ts';
+import { formCopy } from '../../i18n/forms.ts';
+import { chartOf, moneyOf, twoThings } from './fit.ts';
+import type { Chart, Spec, Way } from './chart.ts';
 
 /**
  * What an answer looks like, as plain data. Each kind of question has one picture, `figureOf` picks it from what the tools
@@ -73,7 +79,7 @@ const plus = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.g
 const place = (d: Date) => (d.getDay() + 6) % 7;
 
 /** Between the light colour of a budget and the dark one of its icon, so a thin bar can be seen on white. */
-const between = (light: string, dark: string) => `#${[1, 3, 5].map((i) => { const [a, b] = [light, dark].map((x) => parseInt(x.slice(i, i + 2), 16)); return Math.round((a + b) / 2).toString(16).padStart(2, '0'); }).join('')}`;
+export const between = (light: string, dark: string) => `#${[1, 3, 5].map((i) => { const [a, b] = [light, dark].map((x) => parseInt(x.slice(i, i + 2), 16)); return Math.round((a + b) / 2).toString(16).padStart(2, '0'); }).join('')}`;
 /** A budget's own colour, deep enough for a bar. */
 export const budgetColour = (icon: string) => (icon in categoryColour ? between(partColour[icon] ?? partColour.local, categoryColour[icon as keyof typeof categoryColour].fg) : undefined);
 /** The colour of the one budget these payments are in, and grey when they are of several. */
@@ -84,7 +90,7 @@ export function colourFor(ids: string[], l: Ledger): string {
   return (kinds.size === 1 && budgetColour(only)) || c.faint;
 }
 
-type Ctx = { l: Ledger; now: Date; lang: Lang };
+export type Ctx = { l: Ledger; now: Date; lang: Lang };
 const countOf = (n: number, lang: Lang) => talkCopy[lang].payments(n);
 
 /** What was spent by the end of each day, from nothing on day 0. */
@@ -104,7 +110,7 @@ function climbing(ids: string[], days: number, l: Ledger) {
 const listed = (of: Money, l: Ledger, now: Date) => { const d = draw({ as: 'list', of, order: 'latest' }, l, now); return d?.as === 'list' ? d.ids : []; };
 
 /** This month as a line: beside last month's when the two can be compared, or on to where it may end. */
-function climb(d: Extract<Drawn, { as: 'total' | 'forecast' }>, { l, now, lang }: Ctx): Figure | undefined {
+export function climb(d: Extract<Drawn, { as: 'total' | 'forecast' }>, { l, now, lang }: Ctx): Figure | undefined {
   const till = now.getDate();
   if (d.count < CLIMBS.payments || till < CLIMBS.days || monthsBack(d.of, now) !== 0) return undefined;
   const say = pictureCopy[lang];
@@ -141,7 +147,7 @@ function daysOf(d: Drawn, now: Date): string[] | undefined {
 const middle = (all: number[]) => [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)] ?? 0;
 
 /** Days, weekdays, hours and months stand in their own order, with the empty ones too. */
-function inTime(d: Extract<Drawn, { as: 'split' | 'months' }>, { l, now, lang }: Ctx): Figure | undefined {
+export function inTime(d: Extract<Drawn, { as: 'split' | 'months' }>, { l, now, lang }: Ctx): Figure | undefined {
   const say = pictureCopy[lang];
   const by = d.as === 'months' ? 'month' : d.by;
   const of = new Map<string, { amount: number; count: number; ids: string[] }>();
@@ -192,7 +198,7 @@ function inTime(d: Extract<Drawn, { as: 'split' | 'months' }>, { l, now, lang }:
 }
 
 /** One amount and its parts. A budget has its own colour, and among shops only the largest has one. */
-function whole(d: Drawn, { l, now, lang }: Ctx): Figure | undefined {
+export function whole(d: Drawn, { l, now, lang }: Ctx): Figure | undefined {
   const lines = linesOf(d, undefined, l, now, lang);
   if (d.as !== 'split' || lines.length < 2) return undefined;
   const times = d.show === 'times';
@@ -212,7 +218,7 @@ function whole(d: Drawn, { l, now, lang }: Ctx): Figure | undefined {
 }
 
 /** Two amounts. When they are the same money at two times, the steps that lead from one to the other. */
-function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ctx): Figure | undefined {
+export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ctx): Figure | undefined {
   const [say, talk] = [pictureCopy[lang], talkCopy[lang]];
   const times = d.show === 'times';
   const text = (n: number) => (times ? countOf(n, lang) : rupees(n));
@@ -334,6 +340,55 @@ export function figuresOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: 
     if (split) splits.push(split);
     return [card.id, again ? undefined : figureOf(card, l, now, lang, say)];
   }));
+}
+
+/** One result as it is on the page: the picture, and the other ways to see the same money. */
+export type Shown = { figure: Figure | Chart; /** The key of the one on show, and of each it can change to. */ way?: string; ways: Way[] };
+const MOST_WAYS = 5;
+/** An old answer whose payments changed since would tell another story than its sentence. */
+const still = (card: Extract<Card, { is: 'look' }>, { l, now }: Ctx) => { const again = drawnFor(card.look, { l, now } as ToolCtx); return !again || (leading(again) === leading(card.drawn) && ('count' in again && 'count' in card.drawn ? again.count === card.drawn.count : true)); };
+type Try = { spec: Spec; key: string; figure: Figure | Chart };
+/** Every way this money can be drawn well: the one she chose, the phone's own, and the others the catalogue knows. */
+function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, ctx: Ctx): Try[] {
+  const d = card.drawn;
+  const of = moneyOf(d);
+  if (!of || !still(card, ctx)) return [];
+  const about = { narrow: !!of.budget || !!of.names, two: twoThings(d) };
+  const first = card.draw && card.draw.as !== 'none' ? filled(card.draw, d, about) : filled(own?.is === 'whole' ? { as: 'parts' } : usual(d, about.two), d, about);
+  const all: Try[] = [];
+  const seen = new Set<string>();
+  for (const [i, x] of [first, ...others(first, d, about)].entries()) {
+    const spec = i ? filled(x, d, about) : x;
+    // What it falls back to can be the same picture under another name.
+    const figure = (!card.draw && !i && own) || (about.two && spec.as === 'bars' && !x.by ? figureOf({ ...card, draw: undefined }, ctx.l, ctx.now, ctx.lang) : chartOf(spec, d, ctx));
+    const key = keyOf(spec);
+    if (!figure || seen.has(key) || all.some((t) => JSON.stringify(t.figure) === JSON.stringify(figure))) continue;
+    seen.add(key);
+    all.push({ spec, key, figure });
+  }
+  return all.slice(0, MOST_WAYS);
+}
+/** The pictures of one answer with the ways each can change. `draw` on a card is what she asked for, and `way` what they changed it to. */
+export function shownOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: string): Map<string, Shown | undefined> {
+  const ctx = { l, now, lang };
+  const own = figuresOf(cards, l, now, lang, say);
+  return new Map(cards.map((card): [string, Shown | undefined] => {
+    const figure = own.get(card.id);
+    if (card.is !== 'look' || (!figure && !card.draw && !card.way) || card.draw?.as === 'none') return [card.id, figure && { figure, ways: [] }];
+    const all = triesOf(card, figure, ctx);
+    const on = (card.way && all.find((t) => t.key === keyOf(card.way!))) ?? all[0];
+    if (!on) return [card.id, figure && { figure, ways: [] }];
+    const copy = formCopy[lang];
+    const ways = all.map((t): Way => ({ key: t.key, form: t.spec.as, name: all.some((x) => x !== t && x.spec.as === t.spec.as) && t.spec.by ? copy.by[t.spec.split ?? t.spec.by] : '' }));
+    return [card.id, { figure: on.figure, way: on.key, ways: ways.length > 1 ? ways : [] }];
+  }));
+}
+/** The card as it is once they chose another way. */
+export function changedTo(card: Card, key: string, l: Ledger, now: Date, lang: Lang, say: string): Card {
+  if (card.is !== 'look') return card;
+  const own = figureOf({ ...card, draw: undefined }, l, now, lang, say);
+  const to = triesOf(card, own, { l, now, lang }).find((t) => t.key === key);
+  return to ? { ...card, way: to.spec } : card;
 }
 
 /** A budget before and after something they want. `lent` is the part of its price that other budgets pay, and `own` what this one does. */

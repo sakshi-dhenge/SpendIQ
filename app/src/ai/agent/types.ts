@@ -3,6 +3,7 @@ import type { Drawn, Look } from '../../core/screen.ts';
 import type { ShopJob, ShopResult } from '../../core/shopping.ts';
 import type { Lang } from '../../core/types.ts';
 import type { Tell } from '../../core/about.ts';
+import type { Spec } from './charts.ts';
 import type { Brief, Out } from '../wire.ts';
 
 /**
@@ -59,7 +60,7 @@ export type Found = Source & { text: string };
 
 /** Something that can be shown. It holds its numbers, so an old answer still says what it said. */
 export type Card = { id: string } & (
-  | { is: 'look'; look: Look; drawn: Drawn; /** What a total or a sum is made of. */ inside?: Drawn }
+  | { is: 'look'; look: Look; drawn: Drawn; /** What a total or a sum is made of. */ inside?: Drawn; /** How she chose to draw it, and what they changed that to on the card. */ draw?: Spec; way?: Spec }
   /** A budget, the goal, the bank, a bill: anything `core/ask.ts` answers. */
   | { is: 'answer'; a: AskAnswer }
   | { is: 'shops'; job: ShopJob; result: ShopResult }

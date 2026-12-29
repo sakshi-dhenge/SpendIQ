@@ -1,14 +1,24 @@
+import type { Form } from '../../ai/agent/charts.ts';
 import type { Touch } from './figure.ts';
+
+/*
+ * From B to A, taken out when both are done:
+ * 1. `<FigureView figure={Figure | Chart} ways={Way[]} way={key} onWay={(key) => …} …/>`: `ways` has the one on show too, always in the same order, at most five. Fewer than two, no button.
+ * 2. FigureView draws the card, its title and the button for every picture, old and new. `payments` and `rows` get "All 12 payments" as their title when there are ways.
+ * 3. `Mark.was` is new: the `before` amount written out. Give each mark with a `before` one.
+ * 4. The words of the button are in `i18n/charts.ts`, which is mine: `wayCopy[lang].name[form]` has a name for each form if you want it for `Way.name`.
+ * From A to B: `shownOf(cards, l, now, lang, say)` in figure.ts gives `{ figure, way, ways }` for each card, and `changedTo(card, key, …)` the card after a choice; `Answer.tsx` hands them over (I do that).
+ * `Way.name` says the step ("By place") when two ways have the same form, and is empty otherwise: use `wayCopy[lang].name[form]` then.
+ * 5. A figure `columns` is drawn by Bars from now on, so send either. `rows` and long lists fold by themselves.
+ */
 
 /**
  * Chanakya's charts, as plain data. `figure.ts` works out every number and `charts/` only draws them. Sizes are in the measure of the chart, and `right` is
  * the same amount written for a person.
  */
 
-/** What she may ask for. The phone checks that it fits the money, and fills it in. */
-export type Form = 'bars' | 'line' | 'parts' | 'pie' | 'table' | 'calendar' | 'steps' | 'list' | 'none';
-export type Axis = 'month' | 'week' | 'day' | 'weekday' | 'hour' | 'budget' | 'place';
-export type Spec = { as: Form; by?: Axis; /** A second step: pieces of a bar, a line for each, or the columns of a table. */ split?: Axis; against?: 'last_month'; top?: number; measure?: 'count' | 'average'; /** The one the question names. */ mark?: string };
+/** What she may ask for. The catalogue has every form and when it fits. */
+export type { Axis, Form, Spec } from '../../ai/agent/charts.ts';
 
 export type Piece = Touch & { key: string; size: number; colour: string };
 /** One bar or one slice. */
@@ -16,7 +26,7 @@ export type Mark = Touch & {
   key: string; /** Where there is little room. */ short: string; size: number;
   /** A budget's own colour and picture. Without a colour it takes the chart's. */ colour?: string; icon?: string;
   /** How far an unfinished month may still go. */ soft?: number;
-  /** What it was before, for two bars beside each other. */ before?: number;
+  /** What it was before, for two bars beside each other. */ before?: number; /** The same, written out. */ was?: string;
   /** Everything too small for its own bar. */ rest?: true;
   /** They add up to `size`. */ pieces?: Piece[];
 };
