@@ -16,7 +16,7 @@ import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
 import type { Fact } from '../meaning.ts';
-import { goalProgress, goalsAsked } from '../namedGoals.ts';
+import { focusGoal, goalProgress, goalsAsked } from '../namedGoals.ts';
 import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, orderText, SMALL, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 import { backFacts, planFacts, smallFacts } from './meant.ts';
@@ -44,7 +44,8 @@ export function routeCard(route: Answered, ctx: ToolCtx): Made {
   if (route.kind === 'talk' && route.about === 'save') return answerCard(waysAnswer(l, now, lang, guessCategory(ctx.heard, l.categories)) ?? answer(route, l, now, lang), waysText(ctx), ctx);
   if (route.kind === 'goal') {
     const goals = goalsAsked(ctx.heard, l);
-    if (goals) return answerCard(goalProgress(goals, l, now, lang), aloud(goalProgress(goals, l, now, 'en-IN')), ctx);
+    // A goal asked for by its name is told as fully as any other: its day, its pace and whether it is on time.
+    if (goals) return answerCard(goalProgress(goals, l, now, lang), goals.length === 1 ? goalText({ ...ctx, l: focusGoal(l, goals[0]) }) : aloud(goalProgress(goals, l, now, 'en-IN')), ctx);
     // "20,000 for Goa" is drawn with the 20,000 in it. An amount a month is another question.
     const put = MONTHLY.test(ctx.heard) ? undefined : saidPrices(ctx.heard).find((n) => n >= 100);
     return answerCard(answer({ ...route, ...(put && { put }) }, l, now, lang), goalText(ctx), ctx);

@@ -26,13 +26,29 @@ export const SHOWS_SUM = /\b(?:show|give|tell|walk)\b.{0,20}\b(?:sum|math|maths|
 const WHAT_DO = /\bwhat (?:do|should|can|must) i (?:do|change|fix)\b|\bwhere do i (?:even )?(?:start|begin)\b|\bkya kar(?:u|un|oon?|na chahiye)\b|\bkahan se shuru\b|क्या करूँ|क्या करूं|क्या करना चाहिए|कहाँ से शुरू|काय करू|कुठून सुरू/i;
 /** Something to do, in any of the words he uses for it. */
 const STEP = /\b(?:pay|keep|set|move|put|start|begin|stop|pause|skip|call|ask|check|cut|cook|cancel|plan|use|save|wait|choose|pick|leave|write|add|limit|clear|avoid|call|tell|report|don['’]?t)\b|\b(?:kijiye|kijie|dijiye|dijie|lijiye|lijie|rakh(?:iye|en|ein|ie)|kar(?:iye|en|ein|ie)|bhar(?:iye|en|ein|ie|na)|rok(?:iye|en|ein|ie)|bataiye|poochh?iye|chhod(?:iye|en|ein))\b|(?:की|दी|ली)जि(?:ए|ये)|(?:कर|रख|भर|रोक|छोड़|छोड|बना|बता|पूछ|घटा|हटा)(?:िए|िये|इए|इये|ें|एँ|एं)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])(?:करा|ठेवा|भरा|थांबवा|टाळा|घ्या|द्या|वाचवा|सांगा|विचारा|बघा)(?![\p{L}\p{M}])/iu;
+/** Rates, prices and offers of today, which nothing on the phone can answer. */
+export const PUBLIC = /\b(?:interest|fd|rd|repo|loans?|gold|silver|ppf|epf|nps|petrol|diesel|inflation|market)\b.*\b(?:rates?|prices?|returns?)\b|\brates? (?:of|on|for|now|today|right now)\b|\b(?:good|best|current|latest|today'?s) (?:\w+ ){0,2}(?:rates?|prices?|offers?)\b|\boffers? (?:on|for|at|from|now|today)\b|(?:ब्याज|व्याज)\s*दर|(?:सोने|गोल्ड|एफ ?डी)\S* .*(?:दर|भाव|रेट)|\b(?:rate|bhav|offer) (?:kya|kitna|kiti|kay)\b/i;
+export const OWN = /\b(?:my|mine|mera|meri|mere|majh\w*)\b|मेर[ाेी]|माझ/i;
+/** The month's own budgets and goals, in an answer about what the market does. */
+const OF_THE_MONTH = /₹[^.!?।]{0,40}\b(?:left|remaining|bach\w*|saved)\b|\b(?:left|saved) (?:in|for)\b|₹[^.!?।]{0,40}(?:बच|बाकी|उरल|शिल्लक)/i;
+/** The result has the yes or the no, and it is what they asked. */
+const VERDICT = /\bSay (?:this )?first: (?:yes|no|not)\b/;
+const SAYS_SO = /(?<![\p{L}\p{M}])(?:yes|no|not|\w+n['’]?t|cannot|on time|haa?n|ji|nahi\w*|mat|time (?:pe|par)|हाँ|हां|जी|नहीं|मत|समय पर|टाइम पर|हो|होय|नाही|नको|वेळेत|वेळेवर)(?![\p{L}\p{M}])/iu;
+const READ_HERE = /^[\p{Script=Latin}\p{Script=Devanagari}\P{L}]*$/u;
+/** "One thing keeps ₹1,040": what that thing is was left out. */
+const UNNAMED = /(?:एक|दूसरे|एक और|एका|दुसऱ्या|आणखी एका) (?:काम|बदलाव|तरीक|बदल|गोष्ट)\S* (?:से |ने )?[^।.]{0,12}₹|\b(?:ek|dusre|ek aur) (?:kaam|badla?a?v|change|tareek\w*) se\b|\b(?:one|another|a single) (?:change|thing|step) (?:keeps|saves|can (?:keep|save))\b/i;
 const amounts = (say: string) => (plainOf(say).match(/₹\s?[\d,]+/g) ?? []).length;
 
-export function couldBeBetter(say: string, heard: string, last?: { heard: string; say: string }): string[] {
+const OPENING = 160;
+/** `told` is what the results of this question say. */
+export function couldBeBetter(say: string, heard: string, last?: { heard: string; say: string }, told = ''): string[] {
   return [
     ...(repeats(say, last, heard) ? ['They heard this in your last answer and asked something else. Answer that, with what is new: the reason, how it is made, the next step, or what would change it.'] : []),
     ...(SHOWS_SUM.test(heard) && amounts(say) < 3 && amounts(say) > 0 ? ['They asked how the figure is made. Write the sum out: each part with its amount and what it is, up to the figure. Every part stands in a result.'] : []),
     ...(WHAT_DO.test(heard) && !STEP.test(say) ? ['They asked what to do. Begin with one thing to do this week that a result gives, such as a change that keeps money or a bill to pay, with its own figure.'] : []),
+    ...(VERDICT.test(told) && READ_HERE.test(say) && !SAYS_SO.test(plainOf(say).slice(0, OPENING)) ? ['They asked yes or no, and the result says which. Begin with it, and then the reason with its figure.'] : []),
+    ...(PUBLIC.test(heard) && !OWN.test(heard) && OF_THE_MONTH.test(plainOf(say)) ? ['They asked what the market does. Answer that, or say where today\'s figure stands, and leave their own budgets and goals out of it.'] : []),
+    ...(UNNAMED.test(plainOf(say)) ? ['It gives an amount for a change without saying which change. Name each one as the result does, such as one fewer food order a week.'] : []),
     ...(isScam(heard) && !/1930/.test(say) ? ['It is a fraud. Say so first, and that 1930 is the number to call at once if a code was given or money has gone.'] : []),
   ];
 }

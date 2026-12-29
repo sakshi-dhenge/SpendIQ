@@ -208,6 +208,8 @@ export function readAmount(text: string): number {
   return only(clear.length ? clear : all);
 }
 
+/** "Can I eat out tonight?" names food by what they do, and in no word of its own. */
+export const EATS_OUT = /\b(?:eat|dine) out\b|\bbaa?ha?r (?:kha|jaa?kar kha|khan)\w*|बाहर (?:खा|जाकर खा)|बाहेर (?:खा|जेव)/i;
 export function guessCategory(text: string, cats: CategoryHint[]): string | undefined {
   const t = text.toLowerCase();
   const named = cats.find((c) => t.includes(c.name.toLowerCase()));

@@ -25,8 +25,9 @@ import { placeSaid } from './which.ts';
 import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
-import { SHOWS_SUM } from './better.ts';
+import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
+import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, bigThing, breaksHabit, habitText, safeEmiText, tillPayPlan } from './advice.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
@@ -86,7 +87,7 @@ const CHOOSES = /(?:\bsav\w*|\bbach\w*|बच|वाचव).*(?:\bor\b|\bya\b|\b
 const CHOOSE_NOTE = 'They ask which comes first, so choose one in the first sentence. When something is free now: put that away first, today, because it is already there, then cut the one thing that keeps the most. When a month is short: cut first, because there is nothing to put away. No plan of the month.';
 const GIFT = /\bgifts?\b|\bpresents?\b|\bshagun\b|\btohf\w*|\baaher\b|\bbhet\b|गिफ़?्ट|शगुन|तोहफ|आहेर|भेटवस्तू/i;
 const HOW_MUCH = /\bhow much\b|\bwhat (?:amount|gift|should)\b|\bkitn\w*|\bkiti\b|\bkya d(?:u|oo|e)\w*|कितन|किती|क्या दे|काय दे/i;
-const FEELS = /\b(?:i (?:feel|am feeling)|i['’]?m (?:feeling|so|very|really)) (?:\w+ )?(?:broke|poor|stress\w*|anxious|worried|scared|low|bad|lost|terrible|tense)\b|\b(?:tension|stress(?:ed)?) (?:ho|hai|aa)\w*|टेंशन|चिंता|काळजी वाट|घबरा|परेशान/i;
+const FEELS = /\b(?:i (?:feel|am feeling)|i['’]?m (?:feeling|so|very|really)) (?:\w+ )?(?:broke|poor|stress\w*|anxious|worried|scared|low|bad|lost|terrible|tense|guilty|ashamed|embarrassed|sorry|sad|upset|awful|angry)\b|\b(?:feel(?:ing)?|felt) (?:\w+ )?(?:guilt\w*|bad|ashamed|terrible|awful)\b|\bregret\w*|\b(?:guilt|pachh?tawa|bura lag)\w*|बुरा लग|पछता|वाईट वाट|पश्चात्ताप|\b(?:tension|stress(?:ed)?) (?:ho|hai|aa)\w*|टेंशन|चिंता|काळजी वाट|घबरा|परेशान/i;
 /** Two things asked in one breath, one of them the goal. */
 const AND = /\b(?:and|also|aur|ani|plus)\b|(?<![\p{L}\p{M}])(?:और|आणि|व|तथा)(?![\p{L}\p{M}])/iu;
 export const asksBoth = (heard: string, l: World) => AND.test(heard) && (aimsAt(heard, heard, l) || (heard.match(/\b(?:how|when|what|which|where|who|kitn\w*|kab|kahan?|kiti|kadhi)\b|कितन|कब|कहा|किती|कधी|कुठ/gi) ?? []).length > 1);
@@ -113,11 +114,8 @@ const DELIVERY = /\bdeliver\w*|\bfood (?:orders?|apps?)\b|\bordering\b|डिल
 const TIME = /\btime of (?:the )?day\b|\bwhat time\b|\bwhich hour\b|\bkis (?:samay|time|waqt)\b|किस (?:समय|वक़?्त)|कोणत्या वेळ/i;
 /** "How much can I save": what is there already is part of it. */
 const CAN_SAVE = /\bhow much (?:can|could) (?:i|we) save\b|\bkitn[aei] (?:\w+ ){0,2}bach|कितन.*बच|\bkiti\b.*\bvach|किती.*वाचव/i;
-/** Rates, prices and offers of today, which nothing on the phone can answer. */
-const PUBLIC = /\b(?:interest|fd|rd|repo|loans?|gold|silver|ppf|epf|nps|petrol|diesel|inflation|market)\b.*\b(?:rates?|prices?|returns?)\b|\brates? (?:of|on|for|now|today|right now)\b|\b(?:good|best|current|latest|today'?s) (?:\w+ ){0,2}(?:rates?|prices?|offers?)\b|\boffers? (?:on|for|at|from|now|today)\b|(?:ब्याज|व्याज)\s*दर|(?:सोने|गोल्ड|एफ ?डी)\S* .*(?:दर|भाव|रेट)|\b(?:rate|bhav|offer) (?:kya|kitna|kiti|kay)\b/i;
 /** Looking for something to buy. The shops or a page answer it, and what is in the bank doesn't. */
 const BUY = /\bcheap(?:est|er)\b|\bbest price\b|\blowest price\b|\bwhere (?:can|do|should|to) (?:i |we )?(?:get|buy|find)\b|\bsabse sast\w*|सबसे सस्त|सर्वात स्वस्त|कहाँ (?:से )?(?:मिल|ख़?रीद)|कुठे (?:मिळ|स्वस्त)/i;
-const OWN = /\b(?:my|mine|mera|meri|mere|majh\w*)\b|मेर[ाेी]|माझ/i;
 /** "How could I spend less on this?": the phone has an answer of its own when nobody else can give one. */
 export const spendsLess = (heard: string) => /\bspend less\b|\bsave more\b|\bkharch\w* .*\bkam\b|खर्च .*कम/i.test(heard);
 const LOAN = /\bemis?\b|\bloans?\b|\binstal?lments?\b|ईएमआई|ईएमआय|लोन|कर्ज|किस्त|हप्त/i;
@@ -361,6 +359,8 @@ const ADDS_MORE = /(?=.*(?:\badd\b|\bput\b|\bsave\b|\bgive\b|\bdaal\w*|\bdal\w*|
 const WHICH_PLAN = /(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|कौन|कोणत))(?=.*(?:\bcancel\w*|\bstop\b|\bcut\b|\bband\b|\bdrop\b|बंद|रद्द))(?=.*(?:\bsubscri\w*|\bplans?\b|\bmemberships?\b|सब्सक्रि|सबस्क्रि|मेंबरशिप))/i;
 export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: Talk): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
+  // "How do I stop ordering?" wants to know how, and not what it would keep.
+  if (breaksHabit(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), (ctx) => habitText(ctx, true))];
   if (whatIfRead(heard, l, lang)) return undefined;
   if (asksLoans(heard)) return [readStatus('loans')];
   // Nobody guesses what a bank holds, and a figure of something else would look like that guess.
@@ -368,7 +368,9 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (asksOrder(heard) && !saidPrices(heard).length) return [noted(readStatus('card'), (ctx) => orderText(ctx)?.text ?? '')];
   const priced = saidPrices(heard).length > 0;
   // Somebody who feels bad about money needs one figure and one step, and not the month to come.
-  if (FEELS.test(heard) && !priced && !guessCategory(heard, l.categories)) return [noted(readStatus('free'), () => 'One kind sentence, then one figure that helps, then one small step for today. No other amounts and no plan.')];
+  const about = guessCategory(heard, l.categories);
+  if (FEELS.test(heard) && !priced) return [noted(about ? readBudget(about) : readStatus('free'), () => `They feel bad about money. Begin with one kind sentence that takes the feeling seriously: one month doesn't decide anything, and looking at it is the hard part. Then one figure that helps${about ? ', what is still left of that budget' : ''}, then one small step for today. No other amounts, no plan and no lecture.`)];
+  if (asksTillPay(heard) && !priced) return [worked(readStatus('free'), tillPayPlan)];
   if (GIFT.test(t) && HOW_MUCH.test(t) && !priced && !SPENT.test(t)) return [noted(readStatus('free'), giftText, (ctx) => scopeCopy[ctx.lang].gift(giftRange(ctx)))];
   // "Goa and the wedding, are both possible?" goes on about a cost they told of just before.
   const on = !priced && talk && goesOnAbout(talk, heard) ? talk.coming?.price : undefined;
@@ -381,7 +383,11 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (ROAST.test(heard) && !priced) return [worked(seen({ as: 'split', period: 'this_month', by: 'place' }), roastText)];
   if (RULE.test(heard)) return [worked(readStatus('next_month'), ruleText)];
   if (asksRaise(heard) && amounts.length === 1) return [worked(readStatus('goal'), (ctx) => raiseText(amounts[0], ctx))];
-  if (!priced && !guessCategory(heard, l.categories)) {
+  if (!priced && (asksHabit(heard) || breaksHabit(heard, talk?.turns.at(-1)))) return [worked(readStatus('ways'), (ctx) => habitText(ctx, !asksHabit(heard)))];
+  const big = priced ? undefined : bigThing(heard);
+  if (big || (asksSafeEmi(heard) && !amounts.length)) return [worked(readStatus('next_month'), (ctx) => safeEmiText(ctx, big))];
+  if (asksAsset(heard) && !amounts.length) return [worked(readStatus('free'), assetText)];
+  if (!priced && !about) {
     if (HEALTH.test(heard)) return [worked(readStatus('free'), healthText)];
     if (WORRY.test(heard)) return [worked(readStatus('free'), (ctx) => healthText(ctx, true))];
     if (NORMAL.test(heard) && heard.trim().split(/\s+/).length <= 8) return [worked(readStatus('left'), normalText)];

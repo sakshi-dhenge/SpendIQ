@@ -26,7 +26,7 @@ import { coach } from '../../services/coach.ts';
 import type { Failed, Trouble } from '../../services/live.ts';
 import { askedFor, asksSave, GOAL, namesIn as subjectsIn } from '../../services/asked.ts';
 import { saysPaid } from '../../services/paid.ts';
-import { guessCategory, itemIn, numberWord, saidPrices, tokens } from '../../services/parse.ts';
+import { EATS_OUT, guessCategory, itemIn, numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import { readScreen } from '../../services/screenRead.ts';
 import { useAbout } from '../../state/about.ts';
 import { useChats } from '../../state/chats.ts';
@@ -621,7 +621,7 @@ async function askedAgain(r: Round, final: Final, read: Checked_): Promise<{ tur
     const { turn } = withAnswer(r, reply.answer);
     if (!turn) { tried.push(reply.answer); return undefined; }
     const one = { turn, final: reply.answer };
-    if (!couldBeBetter(turn.say, r.heard, r.talk.turns.at(-1)).length) return one;
+    if (!couldBeBetter(turn.say, r.heard, r.talk.turns.at(-1), lookedAt(r)).length) return one;
     fair ??= one;
     return undefined;
   };
@@ -631,6 +631,8 @@ async function askedAgain(r: Round, final: Final, read: Checked_): Promise<{ tur
   const one = await Promise.race([fresh, put.then(async (x) => x && ((await soon(fresh)) ?? x))]);
   return one ?? (await fresh) ?? (await put) ?? fair ?? { tried };
 }
+/** What the results of this question say. */
+const lookedAt = (r: Round) => r.ran.flatMap((x) => (x.made.failed ? [] : [x.made.text])).join('\n');
 /** What isn't known and what would settle it, without an amount. */
 function notKnown(r: Round, proof?: Pick<Proof, 'unknown'>): string {
   const asked = r.ran.some((x) => x.call.name === 'status' && ['bank', 'card', 'free'].includes(String((x.call.args as { of?: string } | undefined)?.of)));
@@ -729,7 +731,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
         continue;
       }
       const read = withAnswer(r, final);
-      const more = read.turn && meaning.on ? couldBeBetter(read.turn.say, r.heard, r.talk.turns.at(-1)) : [];
+      const more = read.turn && meaning.on ? couldBeBetter(read.turn.say, r.heard, r.talk.turns.at(-1), lookedAt(r)) : [];
       if (read.turn && !more.length) return withTold(r, read.turn, final);
       r.last = true;
       if (!meaning.on) {
@@ -762,7 +764,7 @@ function stopped(r: Round): undefined {
 }
 /** "How much more do I need?" after the goal is about the goal, and so is what comes after it. */
 /** They ask whether to buy it, and not where or for how little. */
-const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should|may|shall) (?:i|we) (?:please |just |also |really )?(?:buy|order|get|have|eat|afford|book|take)\b|\b(?:mangwa|manga|kharid|khareed|order kar|le) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:मँगवा|मंगवा|खरीद|ख़रीद|ऑर्डर कर|ले) ?(?:लूँ|लूं|सकत[ाेी])|(?:मागवू|घेऊ|विकत घेऊ)(?: का| शकत[ोे])/iu;
+const MAY_BUY = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|should|may|shall) (?:i|we) (?:please |just |also |really )?(?:buy|order|get|have|eat|afford|book|take)\b|\b(?:mangwa|manga|kharid|khareed|order kar|le|kha) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:मँगवा|मंगवा|खरीद|ख़रीद|ऑर्डर कर|ले|खा) ?(?:लूँ|लूं|सकत[ाेी])|(?:मागवू|घेऊ|विकत घेऊ|खाऊ|जेवू)(?: का| शकत[ोे])/iu;
 const SUMS = /\d\s*%|\bper ?cent\b|\b(?:emi|sip|fd|rd|interest|inflation)s?\b|प्रतिशत|टक्के|ईएमआई|ईएमआय|एसआईपी|एसआयपी|ब्याज|व्याज/i;
 const only = (route: AskRoute): Screen => ({ looks: [{ as: 'route', route }] });
 const ABOUT: Record<string, Screen | undefined> = { goal: only({ kind: 'goal' }), card: only({ kind: 'money', of: 'card' }) };
@@ -984,8 +986,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return finish(r, turnOf(r, { say: calendar.say, cards: r.ran.flatMap(x => x.made.card ?? []), by: 'phone' }));
   }
   // "Should I buy shoes?" needs only the price, and "can I order pizza?" what is left for it. A model asked first made both of them vague.
-  const route = screen.looks.length === 1 && screen.looks[0].as === 'route' ? screen.looks[0].route : undefined;
-  const wants = !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && MAY_BUY.test(words);
+  const outing = EATS_OUT.test(heard) && MAY_BUY.test(heard) && l.categories.some((c) => c.id === 'food');
+  const route = outing ? { kind: 'category_left' as const, categoryId: 'food' } : screen.looks.length === 1 && screen.looks[0].as === 'route' ? screen.looks[0].route : undefined;
+  const wants = !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && (outing || MAY_BUY.test(words));
   const thing = wants && route.kind !== 'category_left' ? (route.kind === 'price' ? route : askedFor({ kind: 'unknown' }, words, undefined, at, l.categories)) : undefined;
   if (wants && (thing?.kind === 'price' || route.kind === 'category_left')) {
     const one = only(thing?.kind === 'price' ? thing : route);

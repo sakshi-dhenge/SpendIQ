@@ -17,33 +17,37 @@ const PARTS: [RegExp, number][] = [
   [/half|aadh[aei]|आध[ाेी]|अर्ध\p{M}*|निम्म\p{M}*/iu, 1 / 2], [/third|tihai|तिहाई|(?:एक )?तृतीयांश/iu, 1 / 3], [/quarter|chauthai|चौथाई|पाव/iu, 1 / 4],
 ];
 const PART = String.raw`three[- ]quarters?|two[- ]thirds?|(?:a |one[- ])?(?:third|quarter)|half|teen chauthai|do tihai|(?:ek )?(?:tihai|chauthai)|aadh[aei]|तीन (?:चौथाई|चतुर्थांश)|दो तिहाई|दोन तृतीयांश|(?:एक )?(?:तिहाई|चौथाई|तृतीयांश)|आध[ाेी]|अर्ध\p{M}*|निम्म\p{M}*`;
-const HOW = String.raw`(?:(more than|over|just over|less than|under|just under|nearly|almost|about|around|roughly|lagbhag|kareeb|करीब|लगभग|जवळपास|सुमारे) )?(?:a |one )?`;
+const HOW = String.raw`(?:(more than|over|just over|less than|under|just under|at most|no more than|up to|at least|nearly|almost|about|around|roughly|lagbhag|kareeb|करीब|लगभग|जवळपास|सुमारे) )?(?:a |one )?`;
 /** "Half of your spending", and never "half as many" or "half of your orders". */
 const ENGLISH = new RegExp(`${B}${HOW}(${PART})${E}(?= (?:of (?:it|that|them|what|all|your|the|this|total|everything)|(?:your|the|all|this))${E})([^.;:]{0,60})`, 'iu');
 const COUNTED = /^\s*(?:of )?(?:all |your |the |this |these |those |total )*(?:\p{L}+ )?(?:orders?|payments?|days?|meals?|rides?|visits?|times?|people|way)(?![\p{L}\p{M}])/iu;
 /** Hindi and Marathi say the comparison after it. Without one, only "a half share" is one. */
 const INDIAN = new RegExp(`${B}${HOW}(${PART})(?:हून|पेक्षा)? ?(?:(se zyada|se jyada|se kam|se upar|से ज्यादा|से अधिक|से कम|से ऊपर|हून जास्त|हून अधिक|हून कमी|पेक्षा जास्त|पेक्षा कमी|जास्त|कमी)|hiss[ae]|हिस्स[ाेी]|वाटा|भाग)${E}([^.;:।]{0,60})`, 'iu');
-const MORE = /more|over|zyada|jyada|upar|ज्यादा|अधिक|ऊपर|जास्त/iu;
-const LESS = /less|under|se kam|कम|कमी/iu;
+const MORE = /(?<!no )more|over|at least|zyada|jyada|upar|ज्यादा|अधिक|ऊपर|जास्त/iu;
+const LESS = /less|under|at most|no more|up to|se kam|कम|कमी/iu;
 const NEARLY = /nearly|almost/i;
 const named = (text: string, p: Proof) => [...new Set([...p.names].flatMap(([name, of]) => (new RegExp(`${B}${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(text) ? [of] : [])))];
 const spentOn = (of: string, p: Proof) => p.facts.find((f) => f.is === 'spent' && f.of === of && (!f.month || f.month === monthKey(p.now)))?.amount;
 const add = (all: (number | undefined)[]) => (all.length && all.every((n) => n !== undefined) ? [all.reduce((n: number, x) => n + x!, 0)] : []);
 
 /** A half or a third has to fit the amounts, within a few points. When there is nothing to work it out from, nobody knows it. */
-function partly(sentence: string, before: string, p: Proof): string | undefined {
+function partly(sentence: string, before: string, results: string, p: Proof): string | undefined {
   const text = bare(sentence);
   const en = ENGLISH.exec(text);
   const found = en && !COUNTED.test(en[3]) ? { how: en[1] ?? '', part: en[2], of: en[3], from: en.index } : undefined;
   const hi = found ? null : INDIAN.exec(text);
   const said = found ?? (hi ? { how: `${hi[1] ?? ''} ${hi[3] ?? ''}`, part: hi[2], of: hi[4], from: hi.index } : undefined);
   if (!said) return undefined;
+  const [whole] = saidIn(said.of).filter((x) => x.money);
+  // "At most half of the ₹18,398", or of "it", that a result says in so many words.
+  const spoken = whole ? [whole] : /^\s*(?:of )?(?:it|that|this|them)(?![\p{L}\p{M}])/iu.test(said.of) ? saidIn(`${bare(before)} ${text.slice(0, said.from)}`).filter((x) => x.money) : [];
+  if (spoken.some((x) => new RegExp(`(?:${PART})[^.;:]{0,16}₹?${x.value.toLocaleString('en-IN')}`, 'iu').test(results))) return undefined;
   const share = PARTS.find(([at]) => at.test(said.part))![1];
   const head = `${POINTS.test(text) ? bare(before) : ''} ${text.slice(0, said.from)}`;
   const of = (is: Fact['is'], whose = named(said.of, p)) => p.facts.filter((f) => f.is === is && (whose.length ? whose.includes(f.of ?? '') : true)).map((f) => f.amount);
   const all = p.facts.filter((f) => f.is === 'spent' && f.of === ALL && f.month === monthKey(p.now)).map((f) => f.amount).sort((a, b) => b - a);
   const others = named(said.of, p).map((x) => spentOn(x, p));
-  const wholes = /goal|target|trip|लक्ष्य|ट्रिप|ध्येय/iu.test(said.of) ? of('target') : /limit|budget|लिमिट|बजट|बजेट/iu.test(said.of) ? of('limit') : /\b(?:pay|salary|income)\b|सैलरी|पगार/iu.test(said.of) ? of('pay') : /\bbank\b|बैंक|बँक/iu.test(said.of) ? of('bank') : others.length ? add(others) : all;
+  const wholes = whole && whole.at < 12 ? [whole.value] : /goal|target|trip|लक्ष्य|ट्रिप|ध्येय/iu.test(said.of) ? of('target') : /limit|budget|लिमिट|बजट|बजेट/iu.test(said.of) ? of('limit') : /\b(?:pay|salary|income)\b|सैलरी|पगार/iu.test(said.of) ? of('pay') : /\bbank\b|बैंक|बँक/iu.test(said.of) ? of('bank') : others.length ? add(others) : all;
   const amounts = saidIn(head).filter((x) => x.money).map((x) => x.value);
   const parts = [...amounts, ...(amounts.length > 1 ? add(amounts) : []), ...(amounts.length ? [] : [...add(named(head, p).map((x) => spentOn(x, p)))])];
   const fits = (n: number) => (MORE.test(said.how) ? n >= share - 0.02 : LESS.test(said.how) ? n <= share + 0.02 : NEARLY.test(said.how) ? n >= share - 0.1 && n <= share + 0.02 : Math.abs(n - share) <= 0.05);
@@ -94,4 +98,4 @@ const WHOLE_BILL = /\b(?:full|whole|entire|all of)\b|\b(?:poora|pura|poori)\b|�
 const spared = (sentence: string) => (LEAST.some(([least, none]) => least.test(sentence) && none.test(sentence)) && !WHOLE_BILL.test(sentence) ? 'Paying only the minimum still costs interest on the rest. Only the whole bill, paid by its day, has none.' : undefined);
 
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, p), reaching(sentence, results, p), dueThen(sentence, last, factsOf, p), spared(sentence)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, results, p), dueThen(sentence, last, factsOf, p), spared(sentence)];

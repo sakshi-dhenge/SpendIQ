@@ -75,6 +75,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     if (made.failed) continue;
     if (call.name === 'web' || call.name === 'shops' || call.name === 'known') continue;
     const fresh = !from || sameStamp(from, stamp);
+    if (made.facts) tagged.push(...agreeing(made.facts, firm, fresh));
     if (made.card?.is === 'look' && made.card.look.as !== 'sum') {
       const drawn = fresh ? made.card.drawn : drawnFor(made.card.look, { l, now } as ToolCtx);
       if (drawn) tagged.push(...factsOfLook({ ...made.card, drawn, ...(!fresh && { inside: undefined }) }, l, now, talk));
@@ -82,7 +83,6 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
       continue;
     }
     if (made.rows) tagged.push(...paymentFacts(made.rows, l, talk));
-    if (made.facts) tagged.push(...agreeing(made.facts, firm, fresh));
     // A sum they asked for and a thing that was done are theirs. What they mean stands beside them on the card.
     if (made.card?.is === 'look') summed(made.card.drawn);
     if (call.name === 'work_out' || call.name === 'do') { if (!made.facts) for (const n of numbersOf([said.text])) own.add(n); } else if (fresh) texts.push({ text: said.text, call, fresh });

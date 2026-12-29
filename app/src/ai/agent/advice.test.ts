@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { says, server, watch } from './pretend.ts';
+import type { World } from './context.ts';
+
+const { agentFor, newTalk } = await import('./run.ts');
+const { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } = await import('../../core/seed.ts');
+const { earlierSpends } = await import('../../core/seedEarlier.ts');
+const { couldBeBetter } = await import('./better.ts');
+
+const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, told: seedTold, choices: {}, watches: [] } as unknown as World;
+const ask = (heard: string, talk = newTalk()) => watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
+const given = () => server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
+beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [], found: [], shop: undefined }); console.warn = () => {}; });
+
+/** What the model is given for a question, and an answer made of it that has to reach them as it is. */
+const RIGHT: [string, RegExp, string][] = [
+  ['Will I reach my Goa goal on time?', /Say this first: yes, on time, because it takes ₹6,630 a month/, 'Yes, on time. The Goa trip needs **₹6,630 a month**, and a usual month leaves ₹18,398. ₹13,250 is still to save by 26 February 2027.'],
+  ['What is my worst spending habit?', /Say first which one.*Delivery apps: ₹2,731/, 'Delivery apps. They took **₹2,731** in 10 orders this month, the most of what you choose yourself. One fewer food order a week keeps about ₹1,040 a month.'],
+  ['How do I stop ordering so much food?', /how to change this habit: Delivery apps/, 'Take your saved card out of the app, so every order needs a moment.\n\nTurn off its notifications too. One fewer order a week keeps about **₹1,040 a month**.'],
+  ['salary aane tak kaise manage karun?', /Say this first: it reaches\. Pay comes on 1 Jan, in 6 days/, 'Paise pahunch jayenge. Salary **1 January** ko aati hai, aur bank mein ₹32,730 hain.\n\n- ₹299 Video streaming ke liye rakhiye.\n- Food mein ₹840 bache hain, usi mein rahiye.\n- Kapde ya gadget 1 January ke baad lijiye.'],
+  ['What EMI would be safe for me?', /Say this first: up to about ₹9,100 a month/, 'Up to about **₹9,100 a month**, and less is safer. With the ₹2,400 you already pay it stays under 40% of your ₹40,000 pay, and it takes at most half of the ₹18,398 a usual month leaves.'],
+  ['Can I afford a car?', /car loan of about ₹4,30,000 over 5 years/, 'It depends on the price. Your month carries an EMI of up to about **₹9,100**, which is a car loan of about ₹4,30,000 over 5 years. Fuel, insurance and service come on top. What price do you have in mind?'],
+  ['Is it better to rent or buy a house on my salary?', /rent for now, unless a home there costs about ₹13,00,000 or less/, 'Rent for now, unless a home there costs about **₹13,00,000** or less. A safe EMI for you is ₹9,100, and that carries a home loan of about ₹10,40,000 over 20 years.'],
+  ['Is this a good time to buy gold?', /nobody can tell whether now is the right time.*reserve comes before it/s, 'Nobody can tell whether now is the right time, so don’t rush. For you a reserve comes first: three usual months are **₹64,800**, and the bank would last about 33 days without pay. Of the ₹13,731 that is free now, most belongs there.'],
+  ['I spent too much on dinner yesterday, feeling guilty', /one kind sentence/, 'One dinner doesn’t decide your month, and looking at it is the hard part. You still have **₹840** in Food till 31 December. Cook tonight and it evens out.'],
+  ['My salary goes up by 5000 from January. What should I do with it?', /that half does: Goa trip is reached on 9 February 2027 instead of 26 February/, 'Decide before the first one comes. Move half, **₹2,500**, away on payday: the Goa trip is then reached on 9 February instead of 26 February. The other half is for your month.'],
+  ['Make me a budget for January', /cut ₹1,060/, 'January keeps **₹20,542** with this plan. It cuts Food by ₹1,060, Shopping by ₹949, Travel by ₹85 and Groceries by ₹50.'],
+  ['kya main weekend pe zyada kharch karta hoon?', /yes, more at weekends/, 'Haan, weekend par zyada. Pichhle 8 hafton mein weekend par **₹12,850** gaye, yaani kul kharch ka 43%, sirf 29% dinon mein.'],
+];
+for (const [q, has, answer] of RIGHT) test(`${q} is worked out, and a right answer stands`, async () => {
+  server.replies = [says(answer), says('X')];
+  const { turn } = await ask(q);
+  assert.match(given(), has);
+  assert.equal(turn.say.replace(/\s+/g, ' '), answer.replace(/\s+/g, ' '), JSON.stringify(server.asked.at(-1)?.steps.at(-1)?.results.at(-1)?.text));
+});
+test('"can I eat out tonight?" is answered by the phone from Food', async () => {
+  for (const q of ['Can I eat out tonight?', 'kya main aaj bahar kha sakta hoon?']) {
+    const { turn } = await ask(q);
+    assert.deepEqual([turn.by, server.asked.length], ['phone', 0], q);
+    assert.match(turn.say, /840/, q);
+  }
+});
+/** Said by the model in a run, and none of it so. */
+const WRONG: [string, string, string][] = [
+  ['Does the 50 30 20 rule work for my salary?', 'Yes. Your usual month is ₹8,385.', 'Yes. Your needs take **₹8,385**, 21% of your pay.'],
+  ['Which subscriptions should I cancel?', 'Stopping video streaming and the health plan together saves ₹1,800 a year.', 'Start with the health plan, if you no longer use it.'],
+];
+for (const [q, wrong, right] of WRONG) test(`"${wrong}" is sent back`, async () => {
+  server.replies = [says(wrong), says(right), says(right)];
+  const { turn } = await ask(q);
+  assert.equal(turn.say, right);
+  assert.match(server.asked.flatMap((x) => x.steps.flatMap((s) => s.results.filter((r) => r.id === 'answer').map((r) => r.text))).join('\n'), /This can't stand/);
+});
+test('how to break it goes on about the habit just named', async () => {
+  const talk = newTalk();
+  server.replies = [says('Delivery apps. They took **₹2,731** in 10 orders this month.')];
+  await ask('What is my worst spending habit?', talk);
+  server.asked = []; server.replies = [says('Turn off the notifications of Swiggy and Zomato.')];
+  await ask('How do I break it?', talk);
+  assert.match(given(), /how to change this habit: Delivery apps/);
+});
+test('a verdict left out, a change without its name and their budgets in a question about the market are worth one more try', () => {
+  const told = 'Say this first: yes, on time, because it takes ₹6,630 a month.';
+  assert.equal(couldBeBetter('You have ₹9,250 saved. ₹13,250 is still to save.', 'Will I reach my Goa goal on time?', undefined, told).length, 1);
+  for (const say of ['Yes. It takes ₹6,630 a month.', 'You are on time, at ₹6,630 a month.', 'हाँ, समय पर।', 'Haan, 26 February tak ho jayega.', 'ஆம், சரியான நேரத்தில்.']) assert.equal(couldBeBetter(say, 'Will I reach my Goa goal on time?', undefined, told).length, 0, say);
+  assert.equal(couldBeBetter('एक काम से ₹1,040 हर महीने बच सकते हैं।', 'इसे कम करने का आसान तरीका बताइए').length, 1);
+  assert.equal(couldBeBetter('हफ़्ते में एक ऑर्डर कम करने से ₹1,040 हर महीने बच सकते हैं।', 'इसे कम करने का आसान तरीका बताइए').length, 0);
+  assert.equal(couldBeBetter('I could not see today’s price. You have ₹840 left in Food.', 'What is the gold price today?').length, 1);
+  assert.equal(couldBeBetter('Around the festivals it moves a lot, so look on the day you buy.', 'What is the gold price today?').length, 0);
+});

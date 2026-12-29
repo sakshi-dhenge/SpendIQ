@@ -184,7 +184,7 @@ function usualText({ l, now }: ToolCtx): string | undefined {
   return n.over < 0 ? `A usual month is ${rupees(-n.over)} short: ${how}. ${name} starts that way too, before anything new is added, and a new EMI makes it worse.` : `${name}, if it goes like a usual month: ${how}. ${rupees(n.over)} of that month's pay stays over.`;
 }
 
-type Change = { text: string; keeps: number; amount: number; what: string; budget: string };
+type Change = { kind: Kind; text: string; keeps: number; amount: number; what: string; budget: string };
 /** What they choose most, the largest first, and what a little less of each would keep. A plan for a month its pay doesn't cover needs more than a little. */
 export function changesOf(ctx: ToolCtx, plan?: { short: boolean }): Change[] {
   const { l, now } = ctx;
@@ -209,7 +209,7 @@ export function changesOf(ctx: ToolCtx, plan?: { short: boolean }): Change[] {
       : kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
       : halve ? `Half as many keep about ${rupees(half)} a month`
         : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : '';
-    return [{ what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
+    return [{ kind, what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
   }).sort((a, b) => b.amount - a.amount).slice(0, 4);
 }
 /** Single large purchases of this month, which explain it and don't come back by themselves. */
@@ -412,7 +412,7 @@ export function goalText({ l, now, heard }: ToolCtx): string {
   const on = g.arrivesOn;
   const date = (d: Date) => longDate(d, EN) + (d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear());
   const passed = dayKey(g.by) < dayKey(now);
-  const sooner = (d: Date) => { const n = on ? Math.round((+on - +d) / 86_400_000) : 0; return n >= 14 ? `${Math.round(n / 7)} weeks sooner` : `${n} days sooner`; };
+  const sooner = (d: Date) => { const n = on ? Math.round((+on - +d) / 86_400_000) : 0; return `${n} days sooner${n >= 14 ? `, about ${Math.round(n / 7)} weeks` : ''}`; };
   const [once, monthly] = on ? [reachedOn(g.left - extra, g.perDay, now), reachedOn(g.left, withMore(g.perDay, extra), now)] : [];
   return joined([
     there,

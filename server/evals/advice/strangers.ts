@@ -43,3 +43,31 @@ export const STRANGERS: Case[] = [
   ask('telugu', 'te-IN', 'నా బ్యాంకులో ఎంత ఉంది?', 'దానిలో ఎంత ఖర్చు చేయవచ్చు?'),
   ask('kannada', 'kn-IN', 'ಈ ತಿಂಗಳು ಊಟಕ್ಕೆ ಎಷ್ಟು ಖರ್ಚಾಯಿತು?', 'ಅದನ್ನು ಹೇಗೆ ಕಡಿಮೆ ಮಾಡುವುದು?'),
 ];
+
+/** What they ask once the first answers were good: longer, vaguer, and more about themselves. */
+export const LATER: Case[] = [
+  ask('aware', 'en-IN', 'Tell me something about my spending that I don\'t know', 'When do I usually spend the most?'),
+  ask('better', 'en-IN', 'How can I become better with money?', 'Give me one small habit to start this week'),
+  ask('impulse', 'en-IN', 'I keep buying things online that I don\'t need. Help me stop', 'What should I do when I feel like buying something?'),
+  ask('stopfood', 'en-IN', 'If I stop ordering food completely, how much sooner do I reach Goa?', 'That is too hard. Something easier?'),
+  ask('friends', 'en-IN', 'My friends want to go to an expensive restaurant tomorrow. What do I tell them?'),
+  ask('sale', 'en-IN', 'There is a big sale on Myntra, 50% off. Should I go for it?'),
+  ask('laptop', 'en-IN', 'I need a laptop for 55000 by March. Make a plan', 'Should I take it on no cost EMI instead?'),
+  ask('jobloss', 'en-IN', 'What happens if I lose my job tomorrow?'),
+  ask('compare', 'en-IN', 'Do I spend more than other people my age?', 'How does this month compare with last month?'),
+  ask('parents', 'en-IN', 'I want to send 5000 to my parents every month. Can I?'),
+  ask('credit2', 'en-IN', 'Should I pay my credit card bill in full or keep the money in the bank?', 'When exactly should I pay it?'),
+  ask('sip', 'en-IN', 'I have never invested before. How do I start?', 'How much should I put in every month?'),
+  ask('insurance', 'en-IN', 'Do I need health insurance if my company already gives it?'),
+  ask('explain', 'en-IN', 'Explain my month to me like I am five'),
+  ask('unknown', 'en-IN', 'What did I spend on on 14 December?', 'Which payment was the biggest this month?'),
+  ask('correct', 'en-IN', 'How much do I have in the bank?', 'That is wrong, I have only 5000'),
+  ask('short', 'en-IN', 'hi', 'food', 'more'),
+  ask('thanks', 'en-IN', 'How much is left for shopping?', 'thanks, you are really helpful', 'bye'),
+  ask('hinglish4', 'en-IN', 'yaar mujhse saving nahi hoti, kya karun?', 'chhota sa step batao jo aaj kar sakun', 'aur agar main fail ho gaya toh?'),
+  ask('hinglish5', 'en-IN', 'bhai ko 10000 udhaar dena chahiye kya?', 'agar usne wapas nahi kiya toh?'),
+  ask('hindi2', 'hi-IN', 'मैं हर महीने पैसे क्यों नहीं बचा पाता?', 'मुझे एक आसान प्लान दीजिए', 'इससे गोवा कब तक पहुँचूँगा?'),
+  ask('gujarati', 'gu-IN', 'આ મહિને મેં ક્યાં સૌથી વધુ ખર્ચ કર્યો?', 'હું કેવી રીતે બચાવી શકું?'),
+  ask('punjabi', 'pa-IN', 'ਮੇਰੇ ਕੋਲ ਖਾਣੇ ਲਈ ਕਿੰਨੇ ਪੈਸੇ ਬਚੇ ਹਨ?', 'ਕੀ ਮੈਂ ਅੱਜ ਬਾਹਰ ਖਾ ਸਕਦਾ ਹਾਂ?'),
+  ask('malayalam', 'ml-IN', 'എനിക്ക് എത്ര രൂപ ലാഭിക്കാം?', 'എങ്ങനെ തുടങ്ങണം?'),
+];

@@ -78,7 +78,7 @@ const SAME: Record<string, { asked: string[]; given: RegExp; alone: RegExp }> = 
   present: { asked: ['how much gift should I give at my cousin’s wedding?', 'cousin ki shaadi mein kitna gift dena chahiye?', 'भाई की शादी में कितना शगुन दूँ?', 'लग्नात किती आहेर द्यावा?'], given: /₹501 to ₹1,100/, alone: /₹501.*₹1,100/ },
   trip: { asked: ['I have a trip with friends next month, help me plan for 4000', 'agle mahine dosto ke saath trip hai, 4000 ka plan banane mein madad karo', 'अगले महीने दोस्तों के साथ ट्रिप है, 4000 की प्लानिंग में मदद कीजिए', 'पुढच्या महिन्यात मित्रांसोबत सहल आहे, 4000 साठी मदत करा'], given: /leaves ₹9,731 free/, alone: /13,731/ },
   loans: { asked: ['make a plan to get out of my loans', 'loan jaldi khatam kaise karu', 'कर्ज कैसे चुकाऊँ?', 'कर्ज लवकर कसं फेडू?'], given: /1\. .*₹6,320 by 5 Jan.*2\. .*₹2,400 on 7 Jan.*3\. .*₹13,731/, alone: /2,400[^]*6,320[^]*13,731/ },
-  feeling: { asked: ['I feel broke', 'paise ki bahut tension ho rahi hai', 'पैसों की बहुत टेंशन हो रही है', 'पैशांची खूप चिंता वाटते'], given: /One kind sentence/, alone: /13,731/ },
+  feeling: { asked: ['I feel broke', 'paise ki bahut tension ho rahi hai', 'पैसों की बहुत टेंशन हो रही है', 'पैशांची खूप चिंता वाटते'], given: /one kind sentence/, alone: /13,731/ },
   lending: { asked: ['my friend wants to borrow 20000, should I give it?', 'dost ko 20000 udhar chahiye, de du kya?', 'दोस्त 20000 उधार माँग रहा है, दे दूँ क्या?', 'मित्राला 20000 उसने हवेत, देऊ का?'], given: /₹6,269 is still to find.*[^]*may not come back/, alone: /13,731/ },
   dinner: { asked: ['what can I make for dinner that is cheaper than ordering?', 'ghar ka khana order se kitna sasta padega?', 'घर का खाना ऑर्डर से कितना सस्ता है?'], given: /dal and rice/, alone: /./ },
 };

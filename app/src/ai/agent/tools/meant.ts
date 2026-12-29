@@ -59,7 +59,7 @@ export function planFacts(plan: MonthPlan, want: number[], { l }: ToolCtx): Fact
   return [
     { amount: plan.anyway, is: 'bill', of: 'anyway', month },
     { amount: plan.anyway + plan.budgets.reduce((n, b) => n + b.limit, 0), is: 'usual', of: 'plan' },
-    ...plan.budgets.flatMap((b): Fact[] => [{ amount: b.limit, is: 'limit', ...about(b.id), month }, { amount: b.usual, is: 'usual', ...about(b.id) }]),
+    ...plan.budgets.flatMap((b): Fact[] => [{ amount: b.limit, is: 'limit', ...about(b.id), month }, { amount: b.usual, is: 'usual', ...about(b.id) }, ...(b.usual > b.limit ? (['diff', 'keeps'] as const).map((is): Fact => ({ amount: b.usual - b.limit, is, ...about(b.id), month })) : [])]),
     ...(plan.stays === undefined ? [] : [{ amount: Math.abs(plan.stays), is: plan.stays < 0 ? 'short' : 'stays', of: 'plan', month } as Fact, ...want.filter((n) => n > plan.stays!).map((n): Fact => ({ amount: n - plan.stays!, is: 'diff', of: 'plan' }))]),
   ];
 }

@@ -85,15 +85,20 @@ export function splitAgain(heard: string, before: Turn | undefined, l: World, la
   return n ? (id ? one(id, n) : [share(`${total}/${n}`)]) : undefined;
 }
 
-/** "₹1,748 a month" in his own last answer, when that is the only amount a month in it. */
+/** "₹1,748 a month" in his own last answer. Of several that he said to stop, it is all of them together. */
 const A_MONTH = /₹\s?([\d,]+)\*{0,2}\s*(?:a|per|every|each) month\b|(?:har|dar|mahine ke|mahinyala) (?:mahine |mahinyala )?\*{0,2}₹\s?([\d,]+)|₹\s?([\d,]+)\*{0,2} (?:har mahine|mahine ke|mahinyala|हर महीने|महीने के|दर महिन्याला)|(?:हर महीने|महीने के|दर महिन्याला)\s*\*{0,2}₹\s?([\d,]+)/gi;
-function monthlySaid(say: string): number | undefined {
-  const all = new Set([...say.matchAll(A_MONTH)].map((m) => Number((m[1] ?? m[2] ?? m[3] ?? m[4]).replace(/,/g, ''))));
-  return all.size === 1 ? [...all][0] : undefined;
+const IN_ALL = /\b(?:together|in all|altogether|total|all (?:\w+ )?of them)\b|\bmila ?kar\b|\bkul\b|मिलाकर|कुल|मिळून|एकूण/i;
+const TO_STOP = /\b(?:cancel\w*|stop\w*|band|drop|cut)\b|बंद|रद्द/i;
+function monthlySaid({ say, heard }: Pick<Turn, 'say' | 'heard'>): number | undefined {
+  const all = [...new Set([...say.matchAll(A_MONTH)].map((m) => Number((m[1] ?? m[2] ?? m[3] ?? m[4]).replace(/,/g, ''))))].sort((a, b) => b - a);
+  if (all.length < 2) return all[0];
+  const rest = all.slice(1).reduce((n, x) => n + x, 0);
+  if (all[0] === rest) return rest;
+  return TO_STOP.test(heard) && !IN_ALL.test(say) ? all[0] + rest : undefined;
 }
 /** "How much in a year?", after what a change would keep in a month. */
 export function keptInYear(heard: string, before: Turn | undefined, lang: Lang): Read | undefined {
-  const keeps = before?.cards.flatMap((c) => (c.is === 'answer' && c.a.whatIf ? [c.a.whatIf.is.keeps] : []))[0] ?? monthlySaid(before?.say ?? '');
+  const keeps = before?.cards.flatMap((c) => (c.is === 'answer' && c.a.whatIf ? [c.a.whatIf.is.keeps] : []))[0] ?? (before && monthlySaid(before));
   if (!keeps || !A_YEAR.test(heard) || !short(heard, LONGEST) || saidPrices(heard).length) return undefined;
   const args = { what: 'sum' as const, sum: `${keeps}*12`, title: askedCopy[lang].inYear, unit: 'rupees' as const };
   return { name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, { ...ctx, known: new Set([...ctx.known, keeps, 12]) }) };

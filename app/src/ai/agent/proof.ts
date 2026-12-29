@@ -90,6 +90,8 @@ const BANK = /(?<![\p{L}\p{M}])(?<!into (?:a|an|the|your) )(?:banks?|(?<!bank )a
 function plainly(c: Claim, f: Fact, p: Proof, whole: string): boolean {
   if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
   if (c.pair) return partOf(c, f, p);
+  // "A weekend day takes ₹803" says whose price it is, whatever else could be had.
+  if (c.has && f.is === 'each' && !!f.of && subjectsOf(c).includes(f.of)) return true;
   if (STANDING.has(f.is) || c.has) return false;
   return /^(?:at|kind|small|skipped) /.test(f.of ?? '') || (f.is === 'spent' && !!f.month && (f.month === c.month || speaksOf(whole, f.month, p.now))) || ((c.beside || c.row) && !!f.of && f.of !== ALL && subjectsOf(c).some((s) => inside(f.of!, s))) || ['each', 'diff', 'heading', 'suggested'].includes(f.is) || (f.is === 'usual' && !!f.budget) || (['bill', 'monthly', 'keeps'].includes(f.is) && (!!f.of || !subjectsOf(c).length) && !BANK.test(c.sentence));
 }
@@ -115,6 +117,8 @@ const CARD_BILL = /\bcards?(?:'s)? (?:ka |ki |cha |che )?bills?\b|कार्�
 const BILLS_AND_ALL = /(?:bills?|payments?|बिल) (?:and|aur|और|आणि) (?:\p{L}+ )?(?:spending|expenses|kharch\w*|खर्च\S*)(?! of\s*₹?\s*$)|(?:spending|expenses|kharch|खर्च) (?:and|aur|और|आणि) (?:\p{L}+ )?(?:bills?|बिल)/iu;
 const SPENDING = /(?<![\p{L}\p{M}])(?:spending|expenses|everything|kharch[ae]?|खर्च[ाे]?)(?![\p{L}\p{M}])/iu;
 const BUDGETS = /(?<![\p{L}\p{M}])(?:budgets|बजट|बजेट\S*)(?![\p{L}\p{M}])/iu;
+/** What can still be spent is what the budgets have left. */
+const CAN_SPEND = /\bcan (?:still |safely |comfortably )*spend\b|\bsafe to spend\b|\bkharch\w* kar sak\w*|खर्च कर सक|खर्च करू शक/i;
 /** A fund for bad days is no goal of theirs, so a goal's figures aren't its. */
 const FUND = /emergency (?:fund|money|saving\w*)|इमरजेंसी फंड|आपत्कालीन निधी/iu;
 const FUND_OF = /(?:emergency fund|इमरजेंसी फंड|आपत्कालीन निधी)\s+(?:of|is|needs|should be)?\s*(?:about |around |only )?₹?\s*$/iu;
@@ -176,7 +180,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
     const made = (more: Fact[][] = [], may: (f: Fact) => boolean = () => true) => worked({ is: c.is.includes('saved') && PUT_ASIDE.test(c.sentence) ? [...c.is, 'bill'] : c.is, asked: [...p.given].filter((x) => x >= 100 && !p.sums?.has(x)), sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => may(f) && (isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? ''))), whole: bare(whole) });
     if (!mine.length && all.length) { wrong(`${n} counts their pay, and they suppose that none comes.`); continue; }
-    if (A_YEARS.test(around(c).after) && mine.length > 0 && mine.every((f) => ['bill', 'monthly', 'keeps', 'usual'].includes(f.is) && f.of !== 'what if')) { wrong(`${told(mine[0])}, each month and not in a year.`); continue; }
+    if (A_YEARS.test(around(c).after) && mine.length > 0 && mine.every((f) => (['bill', 'monthly', 'keeps', 'usual'].includes(f.is) || (f.is === 'spent' && !!f.month)) && f.of !== 'what if')) { wrong(`${told(mine[0])}, each month and not in a year.`); continue; }
     if (unlike(c, rows, p)) { wrong(`${n} takes what stays from what goes out, which is no amount. Leave it out.`); continue; }
     const less = keptWrong(c, p, whole, (may) => made([], may));
     if (less) { bad.push({ said: c.said, sentence: c.sentence, ...less }); continue; }
@@ -194,6 +198,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (right.every((f) => f.is === 'bill' && (!f.of || ['regular', 'usual month'].includes(f.of))) && (SPENDING.test(c.clause) || Object.values(around(c)).some((x) => typeof x === 'string' && BILLS_AND_ALL.test(x))) && isUsual(c.sentence)) { wrong(`${told(right[0])}, and not all that a usual month takes.`); continue; }
       const fund = FUND.test(c.sentence) && right.every((f) => FUNDS.has(f.is) && p.facts.some((g) => g.is === 'target' && g.of === f.of) && !FUND.test(f.names?.join(' ') ?? '') && !f.names?.some((x) => bare(c.sentence).includes(bare(x))));
       if (fund || (NEEDED.test(c.clause) && right.every((f) => f.is === 'monthly')) || (FUND_OF.test(c.sentence.slice(0, c.said.at)) && right.every((f) => ['usual', 'bill', 'spent'].includes(f.is)))) { wrong(`${told(right[0])}, not what you said.`); continue; }
+      // "Your usual month is ₹8,385", of which that is only a part that nobody named.
+      if (c.is[0] === 'usual' && !subjectsOf(c).length && right.every((f) => f.is === 'usual' && f.names?.length && !f.names.some((x) => bare(whole).includes(bare(x))))) { wrong(`${told(right[0])}, and not all that a usual month takes.`); continue; }
       if (once) { wrong(`${told(right[0])} once, and not every month.`); continue; }
       // "Swiggy and Zomato took ₹2,731": theirs together.
       const group = c.group.length > 1 && right.find((f) => addsUp(c.group, f, p));
@@ -204,7 +210,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       // "₹13,731 is free, for the trip too": what is free is nobody's, and so is a price for each month that a tool worked out.
       const nobodys = (f: Fact) => !f.of && ((c.monthly && f.is === 'monthly') || (goals && ONE.has(f.is) && c.is.includes(f.is)));
       // "You can still spend ₹4,190 across your budgets" is what is left in them, and not what is free.
-      const inBudgets = c.is.includes('free') && BUDGETS.test(c.sentence) && own.some((f) => f.is === 'left' && f.of === ALL);
+      const inBudgets = c.is.includes('free') && (BUDGETS.test(c.sentence) || CAN_SPEND.test(c.sentence)) && own.some((f) => f.is === 'left' && f.of === ALL);
       const exact = inBudgets || own.some(nobodys) || right.some(nobodys) || own.some((f) => (!c.is.length || same(c, f) || also(c, f)) && (f.of || !subjectsOf(c).length || !c.here) && (f.of !== EVERYDAY || subjectsOf(c).includes(EVERYDAY))) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
       const others = exact ? [] : truthFor(c, p);
       // A price they named is theirs, whatever a result also says of that amount.

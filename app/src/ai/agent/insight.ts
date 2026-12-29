@@ -93,9 +93,11 @@ export function normalText(ctx: ToolCtx): Told | undefined {
   };
 }
 
+/** Two days of seven, in percent. */
+const EVEN = 29;
 /** "What if I cook on weekdays and order only at weekends?" is a change to work out, and not this. */
 export const WEEKENDS = /^(?!.*(?:\bif\b|\bagar\b|\bcook\w*|\bonly\b|\bsirf\b|अगर|जर |सिर्फ|फक्त|खाना बना|स्वयंपाक))(?=.*(?:\bweek ?ends?\b|वीकेंड|वीकएंड|शनिवार|रविवार))(?=.*(?:\bmore\b|\bless\b|\bcompar\w*|\bvs\b|\bversus\b|\bweek ?days?\b|\bzyada\b|\bjyada\b|\bjast\b|ज़्यादा|ज्यादा|जास्त))(?=.*(?:\bspen[dt]\w*|\bkharch\w*|\border\w*|खर्च))/i;
-/** A day at the weekend against a day in the week, over all the whole weeks that were seen. */
+/** What the weekends of the last weeks took of all of it. A day has no amount of its own here, so it is a share. */
 export function weekendText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const back = 8 * 7;
@@ -104,18 +106,18 @@ export function weekendText(ctx: ToolCtx): Told | undefined {
   if (rows.length < 14) return undefined;
   const isEnd = (t: number) => new Date(t).getDay() % 6 === 0;
   const [ends, week] = [rows.filter((e) => isEnd(e.ts)), rows.filter((e) => !isEnd(e.ts))];
-  const each = (all: typeof rows, days: number) => Math.round(sum(all.map((e) => e.s.amount)) / days);
-  const [end, day] = [each(ends, 16), each(week, 40)];
+  const [end, day] = [ends, week].map((all) => Math.round(sum(all.map((e) => e.s.amount))));
+  const share = percent(end, end + day);
   const kinds = new Map<string, number>();
   for (const e of ends) kinds.set(e.name, (kinds.get(e.name) ?? 0) + e.s.amount);
   const [top] = [...kinds].sort((a, b) => b[1] - a[1]);
   return {
     text: joined([
-      `Say first: ${end > day * 1.1 ? 'yes, more at weekends' : end < day * 0.9 ? 'no, less at weekends' : 'about the same'}. A weekend day takes about ${rupees(end)} and a weekday about ${rupees(day)}, over the last 8 weeks.`,
-      top && `The largest place at weekends in those weeks: ${top[0]}.`,
-      'Only these weeks are counted, so say so in a few words.',
+      `Say first: ${share > EVEN + 3 ? 'yes, more at weekends' : share < EVEN - 3 ? 'no, less at weekends' : 'about the same'}. Weekends took ${rupees(end)} of ${rupees(end + day)} in the last 8 weeks. That is ${share}% of the spending in ${EVEN}% of the days.`,
+      top && `The largest place at weekends in those weeks: ${top[0]}, ${rupees(top[1])}.`,
+      'Say that these are the last 8 weeks, and give no amount for a day.',
     ]),
-    facts: [{ amount: end, is: 'each', of: 'weekend' }, { amount: day, is: 'each', of: 'weekday' }],
+    facts: [{ amount: end, is: 'spent', of: 'weekend', names: ['weekends', 'weekend'] }, { amount: day, is: 'spent', of: 'weekday', names: ['weekdays', 'weekday'] }, { amount: end + day, is: 'spent', of: 'eight weeks' }, ...(top ? [{ amount: Math.round(top[1]), is: 'spent', of: 'weekend top', names: [top[0]] } as Fact] : [])],
   };
 }
 
@@ -139,7 +141,7 @@ export function ruleText(ctx: ToolCtx): Told | undefined {
       `Needs here are EMIs, insurance, bills, rent, groceries and travel. Savings are what stays, with ${rupees(invest)} of investing in it. It is a rough guide and not a law.`,
       kept >= want[2] ? 'The step: move that part out on payday, because money that only stays over gets spent.' : 'The step: begin with 10% on payday and go up with the next raise.',
     ]),
-    facts: [...want.map((amount): Fact => ({ amount, is: 'suggested', of: 'rule' })), { amount: needs, is: 'usual', of: 'needs' }, { amount: wants, is: 'usual', of: 'wants' }, { amount: Math.max(0, kept), is: 'keeps', of: 'rule' }, { amount: invest, is: 'bill', of: 'invest' }],
+    facts: [...want.map((amount, i): Fact => ({ amount, is: 'suggested', of: ['needs', 'wants', 'rule'][i] })), { amount: needs, is: 'usual', of: 'needs', names: ['needs'] }, { amount: wants, is: 'usual', of: 'wants', names: ['wants'] }, { amount: Math.max(0, kept), is: 'keeps', of: 'rule' }, { amount: invest, is: 'bill', of: 'invest' }],
   };
 }
 
@@ -151,18 +153,18 @@ export function raiseText(more: number, ctx: ToolCtx): Told {
   const { l, now } = ctx;
   const n = nextMonth(l, now);
   const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
-  const on = g && g.checked === 'now' && g.left > 0 ? reachedOn(g.left, withMore(g.perDay, more), now) : undefined;
+  const half = Math.round(more / 2);
+  const on = g && g.checked === 'now' && g.left > 0 ? reachedOn(g.left, withMore(g.perDay, half), now) : undefined;
   const reserve = n && Math.round(((n.usual + n.apart) * 3) / 100) * 100;
-  const months = reserve && Math.ceil(reserve / more);
   const date = (d: Date) => `${longDate(d, EN)}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
   return {
     text: joined([
       `${rupees(more)} more every month. Say first: decide where it goes before the first one comes, or it is spent without being noticed.`,
-      on && g!.arrivesOn && +on < +g!.arrivesOn && `All of it to ${l.goal.name}: reached on ${date(on)} instead of ${date(g!.arrivesOn)}.`,
-      !!reserve && `All of it to a reserve: three usual months, ${rupees(reserve)}, are there in ${months} months.`,
-      `A simple split: half, ${rupees(more / 2)}, moved away on payday, first for the goal and then for the reserve, and the other half for the month. No new EMI on the strength of it.`,
+      `A simple split: half, ${rupees(half)}, moved away on payday, and the other half for the month. No new EMI on the strength of it.`,
+      on && g!.arrivesOn && +on < +g!.arrivesOn && `What that half does: ${l.goal.name} is reached on ${date(on)} instead of ${date(g!.arrivesOn)}.`,
+      !!reserve && `${on ? 'After that the same half' : 'That half'} builds a reserve of three usual months, ${rupees(reserve)}, which takes ${Math.ceil(reserve / half)} months.`,
     ]),
-    facts: [{ amount: more, is: 'pay', of: 'more' }, { amount: Math.round(more / 2), is: 'suggested', of: 'raise' }, ...(reserve ? [{ amount: reserve, is: 'suggested', of: 'fund' } as Fact] : [])],
+    facts: [{ amount: more, is: 'pay', of: 'more' }, { amount: half, is: 'suggested', of: 'raise' }, ...(reserve ? [{ amount: reserve, is: 'suggested', of: 'fund' } as Fact] : [])],
   };
 }
 
