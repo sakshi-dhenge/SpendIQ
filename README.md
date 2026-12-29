@@ -211,7 +211,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 
 ## With thanks to
 
-The line icons are from [Lucide](https://lucide.dev), and the typefaces are Figtree and Anek Devanagari. Their licences are in [`docs/licenses`](docs/licenses).
+The line icons are from [Lucide](https://lucide.dev), and the typefaces are Figtree and Anek Devanagari, with Rozha One, Noto Serif, Noto Serif Devanagari and Tiro Devanagari Hindi in the monthly recap. Their licences are in [`docs/licenses`](docs/licenses).
 
 ## Team
 
