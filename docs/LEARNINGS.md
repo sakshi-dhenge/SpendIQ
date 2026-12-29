@@ -10,31 +10,28 @@ holds the reasons.
 |---|---|
 | "Why is there a − in amounts? It is obvious they are spends." | No minus signs. An amount says what it is in words: "₹840 left", "₹3,400 over". A bare number gets read as money spent. |
 | "The move to options take too much space. Be smart about what matters." | Never a wall of chips. Show the four or five likely choices as one line of icons, with the current one marked. The rest wait under "Other". |
-| "Home doesn't feel cohesive or elegant." | One look for every page: the same sky behind it, the same soft white cards, the same coloured icon for a budget everywhere it appears. A page with its own style looks like another app. |
+| "Home doesn't feel cohesive or elegant." | One look for every page: the same light, number, line and ground, and the same coloured icon for a budget everywhere it appears. A page with its own style looks like another app. |
 | "The clicks in the calendar aren't polished." | A tap needs an answer the eye can follow. The ring travels to the day, the list comes from the side you moved to, and nothing below it jumps. Sliding a finger works wherever tapping does. |
 | "This for today, cost numbers… cringe to read." | Money is always the month's. No amount per day or per week. Only when somebody asks for a daily average do they get one, with the month beside it. |
-| "Why ask the user and burden them?" | Sort and guess first, and let them correct it. One correction covers every later payment to that place. |
-| "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
+| "Why ask the user and burden them?" "The more work we take off their plate the better." | Sort and guess first, and let them correct it. One correction covers every later payment to that place. Do every step except the last one: ordering and paying stay with them. |
 | "Showing just 'Over' does not make any sense." | The live alert shows the amount spent this month, coloured green, amber or red. The limit and how far over are one tap away. A verdict without its number tells nobody anything. |
 | "Don't add Hindi in live alerts. It should be visible and nudge." | Alerts over other apps are English only. They get louder with the budget: green only sits there, amber and red also drop down with two soft buzzes, and speak once more before paying. The card a tap opens leads with the same number in the same colour. |
-| "'There's dal at home' is the most stupid thing ever, and really cringe. This is a premium app." | Words left for yourself were our favourite idea, and in the first pitch. Shown over a food app they read as a cheap joke about somebody's kitchen. The whole feature is gone, from the card, the alert, the widget, Savvy and the pitch. Never bring it back in another form. |
-| "We can never assume or judge what somebody has or doesn't have, in groceries or food." | "Milk, eggs and bread are due", "About to order?" and "You usually order around now" were guesses from old payments, and are gone too. The app sees payments and nothing else. It says what was paid and what is left, watches only what it was asked to watch, and when somebody asks what they need or should cook, it says it can't see that. |
+| "'There's dal at home' is the most stupid thing ever, and really cringe. This is a premium app." "We can never assume or judge what somebody has or doesn't have, in groceries or food." | Words left for yourself were our favourite idea, and in the first pitch. Shown over a food app they read as a cheap joke about somebody's kitchen. "Milk, eggs and bread are due", "About to order?" and "You usually order around now" were guesses from old payments. All of it is gone, from the card, the alert, the widget, Savvy and the pitch, and none of it comes back in another form. The app sees payments and nothing else. It says what was paid and what is left, watches only what it was asked to watch, and when somebody asks what they need or should cook, it says it can't see that. |
 | "We won't have such cheap statements." | Cut every line that cheers, coaxes or tries to be your friend: "so enjoy it", "while the habit is warm", "if the urge has passed", "it happens", "the way you'd tell a friend". Say the fact and the next step: "Already counted in your budget." Read every line aloud and ask if a bank's best app would print it. |
-| "The sticks progress bar can be better. Keep the notification clean, the sizes polished, and the alert's icon and text fully red or green." | Android draws its own bar as a thick stick beside a thin one, and lets no app restyle it, so the live alert has no bar: the words carry it, all in one colour. The banner is ours to draw. It has three sizes of type, one job each: the amount large, what it was for, then what is left. Under them is one even bar, and once over, the end past the budget is darker. |
-| "Remove 'I'm buying' and 'Not now' from the notification. People won't do the whole journey of what they are buying." | An alert asks for nothing. In the few seconds before paying, a nudge has to work for somebody who never taps it. Talking it through stays one tap away, for those who want to. |
+| "The sticks progress bar can be better. Keep the notification clean, the sizes polished, and the alert's icon and text fully red or green." "Can't the alert show it as a picture too? Colours, clean, premium, the same through the app." | Android draws its own bar as a thick stick beside a thin one, so we first gave the live alert no bar, and it read like a text message. The phone does let an app colour each part of that bar itself (`parts` in `LiveBudget.kt`). The alert now carries the same line as the app, with its icon and every word in one colour, so what is learned in one place is read in the others. Before deciding the phone won't allow something, try setting it part by part. The banner is ours to draw: three sizes of type with one job each, over one even bar that is darker past the budget. |
+| "Remove 'I'm buying' and 'Not now' from the notification. People won't do the whole journey of what they are buying. How do we make them more aware?" | An alert asks for nothing. In the few seconds before paying, a nudge has to work for somebody who never taps it, so awareness comes without a tap: one new fact as the shop opens, the total before paying, what changed after. A line that never changes stops being seen, so the fact is another one each day. Talking it through stays one tap away. Stopping somebody is stronger, so the pause is theirs to switch on, and the way past it is one tap. |
 | "The notification text is not well formatted. It looks chaotic, not elegant." | The phone sets the first line of a live alert in large type, about 26 letters wide. Ours wrapped and left one word alone, over two more lines with three amounts. Now it is two lines that never wrap: what is spent, then what is left or how far over. Test an alert on the real phone, with real five-digit amounts and not only the tidy sample ones. |
 | "Why double, and the same info given twice?" | Two things on one screen never say the same number. The total is beside the camera, so the banner leads with the difference. The bank has just said what was paid, so the line after paying leads with where that leaves the month. Before adding a line, look at what is already on the screen, including what other apps put there. |
-| "People won't do the whole journey. How do we make them more aware?" | Awareness has to come without a tap: one new fact as the shop opens, the total before paying, what changed after. A line that never changes stops being seen, so the fact is another one each day. Stopping somebody is stronger, so the pause is theirs to switch on, and the way past it is one tap. |
-| "I don't like this stick bar design. I have told you many times." | We had fixed it each time only where it was pointed at, and it lived on in the black card, Home, the widget and a budget's page. When something is turned down, find every place it is used and every close relative, and change them all that day. A budget is one solid bar everywhere: what is spent, then in colour the one amount that matters. |
-| "Can't the alert show it as a picture too? Colours, clean, premium, the same through the app." | Words alone made the alert read like a text message. It now carries the same bar as the app, so what is learned in one place is read in the others. |
-| "Nothing cheap, nothing that looks like a template. Something they haven't seen in any app, and still easy to read." | A tidy screen isn't a memorable one. The look has to come from what only this app is about, money left and time passing, and do something on every surface. Then check the other half: is the number understood in a second, with no legend? |
+| "I don't like this stick bar design. I have told you many times." | We had fixed it each time only where it was pointed at, and it lived on in the black card, Home, the widget and a budget's page. When something is turned down, find every place it is used and every close relative, and change them all that day. A budget is one solid bar everywhere: what is spent, then in colour the one amount that matters. Fine sticks stay in one place: as the voice, while someone speaks. |
+| "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." Then: "Nothing cheap, nothing that looks like a template. Something they haven't seen in any app, and still easy to read." | No pictures standing in for data, and no theme built on one person's goal. A tidy screen isn't a memorable one either. The look has to come from what only this app is about, money left and time passing, and do something on every surface. Then check the other half: is the number understood in a second, with no legend? |
 | "It should feel live: smooth animations and transitions." | Things move from where they were to where they belong, the page answers the finger, and everything comes to rest. A page that is swapped for another feels like a website. |
-| "I want light and dark mode." | Both are chosen, not turned round. Every colour has a value for each in `ui/tokens.ts`, and `look.test.ts` checks that words can be read in both. |
-| "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
+| "I want light and dark mode." Then: "Drop the 4 different time thing, and keep one dark and one light mode overall theme only." | One light theme and one dark, the same at every hour, both chosen and neither turned round. Every colour has a value for each in `ui/tokens.ts`, and `look.test.ts` checks that words can be read in both. We had drawn a sky for each part of the day, and green and amber words that read well by day had a contrast of 1.8 at night. Words on the light are ink, and every screen is looked at in both themes. |
+| "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. The dark theme is a dark page, and not that black. |
 | "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
-| "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The time of day sets the sky. |
 | "Too much clutter on the screen." | Before adding something, take something away. |
-| "Audit all the design elements. Look at margins, padding and borders." | One system, written down in [DESIGN.md](DESIGN.md) and checked by a test. Pages take their sizes from it and never add their own. |
+| "Audit all the design elements. Look at margins, padding and borders." | "It feels inconsistent" became a list once we counted: 22 gaps, 41 corner sizes, 29 text sizes, 15 border colours, six button shapes and four left edges. One system is written down in [DESIGN.md](DESIGN.md), and the same count is a test, so it can't creep back. Pages take their sizes from it and never add their own. |
+| "Looks good but not enough polished and consistent." "Spacing and formatting and having screen awareness." | The right idea is half of it. After it, go over every screen for the same things: one scale, one left edge, the line at the same height, nothing wrapped into a lone word, and the whole screen used well from 360 to 430 wide. The font, the pieces and the background belong to the language too, on all four surfaces. |
+| "Not just thinking from the visualisation angle but also product and user experience and usefulness. Let's have such persons and aspects in md files." "Keep in mind the problem statement, and the goal of winning this hackathon and what matters for that." | A change that looks right can still do nothing for the person. [CLAUDE.md](../CLAUDE.md) names eight people to look as, one at a time, and [PRODUCT.md](PRODUCT.md) has the question each screen answers and what the judges score. Write a screen's question before drawing it. |
 | "The graph bar on Home seems useless. I don't know what to interpret from it." | A picture on Home has to answer the question they came with: what would this purchase leave me? A record of the days gone by belongs on the Calendar. If it needs a sentence to explain it, keep the sentence and drop the picture. |
 | "None of the four options feels useful. What else would I like to see to understand my money?" | We had drawn the same number four ways. Before redrawing, list what the person wants to know and what the screen is missing. Here it was the bank balance and the card bill. |
 | "The bank and card page is really poor. The visuals and the information can be much better." | The tap repeated the number that was tapped, over a plain table. A tap has to answer the next question, and an account should look like the card in their wallet. |
@@ -49,13 +46,12 @@ holds the reasons.
 | "Not a person's name. Something about money. Only English." | We offered women's names, then Hindi words. The voice is Savvy: an English word that says what she is good at. Ask what kind of name before offering a list. |
 | "Keep the mic open, and I press it again to shut it." | It stopped by itself after a short silence, so a pause to think cut people off. Now it stays open until the second tap, and "Tap when you’re done" stands over it. Only the card over another app still ends by itself, because it also opens by itself. |
 | "Is this using AI or what?" | Every typed question had been answered by the phone alone. AI was offered only on the microphone, so someone who typed was never asked and never got it. The first question of either kind now asks. |
-| "And if I want to split rapid with 3 of my friends": "this did not answer my query." | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). A shop they misspelt is found by its name in the month. |
-| "It didn't answer my question, right?" (they asked to split a ride among four) | An answer that shows something near the question is a wrong answer. Savvy has tools for sums, lookups, the web, shops and actions, and she goes round until the question itself is answered. |
+| "And if I want to split rapid with 3 of my friends": "this did not answer my query." "It didn't answer my question, right?" | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. An answer that shows something near the question is a wrong answer, and so is "you would have to add the two". The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). Savvy has tools for sums, lookups, the web, shops and actions, and she goes round until the question itself is answered. A shop they misspelt is found by its name in the month. |
 | "I can't scroll up to what I asked before, and my chats are gone when I come back." | A talk is one page: the newest answer has the screen and the last one peeks above it. Chats are kept on the phone, by day, and a chat goes on if you return within half an hour. |
 | "The Savvy screen is not good. The question and its answer are not easy to understand. See how ChatGPT does it." | We had invented our own way to read an answer: an amount floating in one place, words in another, and the question somewhere below. People already know how to read a chat. Keep that order (question, one clear sentence, reason, picture, sources) and spend originality on what only we have: a picture made of their own payments. |
 | "I asked for tips and what I can carry into next month. The answer wasn't clear at all." | Two questions got one paragraph that answered neither first. The first sentence answers in the words of the question and has to stand alone. A second question gets its own answer. Each idea carries the amount it would keep. |
 | "I liked that it mentions its sources." | One quiet line under every answer: how many payments, which bank, which site. A tap shows all of it. |
-| "Balances and pay can go too, so it can find something useful." | A promise changed, so every place that made it had to change on the same day: the page of what AI sees, the sheet behind an answer, the README, PRIVACY, DATA and the test. |
+| "Balances and pay can go too, so it can find something useful." | A promise changed, so every place that made it had to change on the same day: the page of what AI sees, the sheet behind an answer, the first run, the README and its picture, PRIVACY, DATA and the test. The first run still said balances are ignored, and the README's picture still said "No names. No rupees. No dates." |
 
 ## How we work
 
@@ -72,7 +68,8 @@ holds the reasons.
 - **For a new look, show several finished directions and build none of them.** Different designers draw the same screens with the same
   real numbers, moving, without seeing each other's work. People can say what they like about a picture, and rarely about a
   plan. Give the designers the freedom that was given to us: our first brief asked for mismatches in today's screens and could
-  only have led back to them.
+  only have led back to them. Put all of them on one page to open in a browser: each with a name and a number to answer with,
+  the same screen side by side, every movement named, in light and in dark. Shown one after another, they couldn't be compared.
 - **Leave the laptop usable.** One heavy job at a time, two test browsers at most, and servers and build daemons stopped when
   they aren't needed.
 - **Show the AI's calls, don't describe them.** The phone draws the picture before the AI answers, so nobody could tell whether
@@ -83,21 +80,19 @@ holds the reasons.
   several of them overspent, and payments with odd names. Look at each screen in that state too (`home` overspent, an empty
   month, long Hindi words, a small phone).
 - **When every budget is over, the budgets are wrong.** Say that our first guess was off and offer what they usually spend.
-- **Look at the night sky too.** Green and amber words that read well in daylight had a contrast of 1.8 at night. Words on the
-  sky are always ink, and colour stays on the cards.
 - **Open the last row on the page.** Its buttons came up underneath the bar, where nobody would find them.
 - **Numbers shown together must add up.** "12 months" and ₹7,340 a month came to ₹1,920 less than the ₹90,000 goal beside them.
   Multiply out every pair of numbers on a screen, because a judge will.
 - **Follow a sum to its end before showing it.** "Free to save" first left out card purchases after the bill, and then the money
   already put aside for the goal. Spending from a budget must not make it go up either. A test holds that now.
-- **When the app starts keeping something new, read every promise again.** The first run still said balances are ignored.
 - **One fact, one wording.** The same renewal was certain on Home and only likely on its own page.
-- **Count before you clean.** "It feels inconsistent" became a list once we counted: 41 corner sizes and four left edges. The
-  same count is now a test, so it can't creep back.
 - **Undo takes back one change, never the whole month.** Ours put back a saved copy, which also threw away a payment that came in
   meanwhile. Reverse only what that tap did.
 - **Look for the same thing done twice.** Home had two microphones and three ways to undo. Each was fine alone.
 - **Change shared pieces, not pages.** When one page is restyled alone, the app falls apart into styles.
+- **A rule has one home.** `CLAUDE.md` said the live alert has no bar after it had one, because the rule stood in two places
+  and was changed in one. `CLAUDE.md` holds what every session needs, `PRODUCT.md` what the app is for, `DESIGN.md` how it looks
+  and moves, and this file the reasons. Write a rule once, with its reason, and link to it. Guides that grow get followed less.
 - **An offer never pushes out something due.** The card for bank emails took the place of a renewal leaving the next day. Offers
   wait for a quiet day.
 - **Try a reader on wordings someone else collected.** Ours read all of its own test emails and 73 of 89 new ones. The misses
@@ -114,7 +109,7 @@ holds the reasons.
 - **Reanimated's `entering` on the web takes a view out of the layout**, so its parent shrinks. Use `Rise` in `ui/night.tsx`.
 - **Animate transforms and opacity, not width or height.** A hundred ticks are one path under a sliding window for this reason.
 - **A page that stays mounted under another one keeps its Back handler.** Register it only while the page is focused.
-- **Loops that never end keep the screen drawing.** Every movement comes to rest, the clouds too.
+- **Loops that never end keep the screen drawing.** Every movement comes to rest.
 - **Devanagari sits higher than Latin and is cut at the top.** `T` in `ui/kit.tsx` corrects both, so never use a bare `Text`.
 - **The Devanagari font draws no middle dot.** "··82" lost its dots in Hindi and Marathi. Use "••82", and look at every sign in all three languages.
 - **A disabled button needs to look disabled.** The press animation once overwrote its opacity.
@@ -186,9 +181,6 @@ holds the reasons.
   joined alike everywhere. Only the grey ones share a mark now, and a sentence names no more budgets than can be drawn one by one.
 - **A payment towards a bill nobody saw isn't for this month.** It was taken off this month's card purchases, so Home said ₹0
   on a card with ₹18,833 bought on it.
-- **Never hand a sum back.** "You would have to add the two" is not an answer. Words like that send her back to her tools once.
-- **"Undo" said aloud is a command too.** "इसे वापस लो" added another payment, because only the button knew how to undo. The
-  words for it are read first now, before anything else.
 - **A card asks the log whether it was done.** It remembered that by itself, so a chat opened again offered the same plan twice.
 - **Money set aside isn't free.** Keeping ₹1,200 for a dinner made "Free to save" go up, because the budget had let go of it.
 - **"Split Rapido" is one ride, and "split that" is what's on the screen.** Nobody shares a month of rides. An uneven share keeps
@@ -202,25 +194,29 @@ holds the reasons.
 - **A picture the phone is sure of never waits for words.** "What if I skipped Swiggy?" showed "Thinking" for ten seconds while
   the phone already had the answer. Its card is there at once now, and her words take the thinking line's place above it.
   We measured first. When the phone was sure of its own reading, she ended with that same picture 11 times out of 11, and otherwise
-  8 out of 15. So only the sure ones come early.
+  8 out of 15. So only the sure ones come early. "How can I save more?" had the same wait on an empty page while the phone held
+  the whole list. Its rows come at once now, she adds which one to start with, and a list written by a model can't leave one out.
 - **Say what an amount is measured against.** "₹1,565 kept a month" stood over two payments of ₹788. It was right, because it is
   the average of the last months, but nobody could know. The card says so now, and names the month its payments are from.
 - **Test Hindi against Marathi with our own copy.** "जानेवारीचं प्लॅन कर" was answered in Hindi, because the phone knew only a few
   Marathi words. Each word now counts for one of the two. All 2,577 Hindi and Marathi lines in `src/i18n` are a ready test set.
-- **Rent is not the answer to "where did my money go?"** The largest part was ₹21,000 to one person, and Savvy said just that. The
-  phone now tells her what comes every month by itself, so she names it in a few words and goes on to what they chose.
+- **Rent is not news.** The largest part of "where did my money go?" was ₹21,000 to one person, and Savvy said just that. The
+  phone now tells her what comes every month by itself, so she names it in passing and goes on to what they chose. "Your biggest
+  expense" names it and then says the largest besides it.
 - **"Most went on food" needs the picture of the whole.** The breakdown was drawn only when her words said its total. A part of it
   counts now too.
 - **An answer should finish the job.** "Split my last Uber ride" gave a number, and the rest was left to them. Its card now has the
   people to change, the message to send, and one switch that counts only their share, so the budget gets the rest back.
-- **"Do not undo that" was an undo.** So was "how do I undo that?". Anything that changes money at a word needs its refusals and
-  its questions as tests, beside its commands.
+- **"Undo" said aloud is a command, and "do not undo that" is not.** "इसे वापस लो" added another payment, because only the button
+  knew how to undo. The words for it are read first now. Then "do not undo that" and "how do I undo that?" did undo. Anything
+  that changes money at a word needs its refusals and its questions as tests, beside its commands.
 - **Undo means the newest thing, however it was done.** They logged a ride, tapped "Set it aside" on a plan, and "undo that" took
   the ride. What was said and what was tapped are now compared by when they happened.
 - **A card changed by hand has to change her sentence.** The card said ₹80 each and the words above it ₹60, and after reopening the
   card had forgotten too. The change is kept with the answer, the words are written again, and the next question starts from it.
 - **A short second question leans on the card before it.** "Make it five", "we also paid 90 for parking", "no, the ride before
-  that", "and for Swiggy?" and "no, the auto was 80" name almost nothing. `ai/agent/followUps.ts` reads them against that card.
+  that", "and for Swiggy?", "no, the auto was 80", "how many times did I pay them?" and "both together?" name almost nothing.
+  `ai/agent/followUps.ts` reads them against that card, also when there is no AI.
 - **"How much can I still spend?" had two answers.** English gave what the budgets had left and Hindi what was spare in the bank.
   One question has to lead to one number in every language, so each is tested in all three.
 - **When the model may call a tool only one way, the phone has to follow the same rule.** The phone sent a SIP without a rate, which
@@ -243,7 +239,6 @@ holds the reasons.
 - **After an amount is added, the name has to change too.** "₹330 for Uber" was wrong once the parking was in it.
 - **A rule about one language, told to the model for all of them, brings that language back.** The English story came out in Hindi. Each
   language gets only its own rule.
-- **Rent is not news.** It is the largest payment of every month, so "your biggest expense" names it in passing and then says the largest besides it.
 
 - **An answer about a goal has to draw the amount they named.** "20,000 for Goa" stood beside a card that still said ₹24,333 to go. The card now
   shows the 20,000 in it, and the ₹4,333 left.
@@ -256,8 +251,6 @@ holds the reasons.
 - **One missing spelling turns a question into another one.** The phone knew "किराणा" and not "किराने", so "किराने पर कितना बचा है" gave what was
   spent. "Bhai, kitna uda diya?" was answered with a hello.
 
-- **What the phone already knows should be on the screen before she speaks.** "How can I save more?" waited five seconds on an empty page while
-  the phone had the whole list. The rows now come at once, she adds which one to start with, and a list written by a model can't leave one out.
 - **The README's picture is part of the promise.** It still said "No names. No rupees. No dates." after amounts and dates began to go. When
   what we send changes, look for every page and picture that speaks of it.
 - **Ask it the way people do at a festival or in a hurry.** "How much on Diwali?" said ₹0 because Diwali was read as a shop, "over Christmas" as
@@ -270,9 +263,6 @@ holds the reasons.
   ones without the AI, and 42 were wrong or unclear: a dinner saved under Shopping, "set my budget to 3,000" read as a purchase, "how much
   was on my card?" answered with ₹0. All of them are in `ai/agent/alone.test.ts` now, and new ones belong there too.
 - **"Can you" is manners, not a question.** Strip it before reading a request, or the budget is never set (`ai/agent/plainWords.ts`).
-- **A follow-up points at what is on the screen.** "How many times did I pay them?", "the day before that?" and "both together?" each need the
-  card before them, also when there is no AI.
-- **Say what she never does, and not that the AI is missing.** "Send 500 to Aman" was told that the demo has no AI, as if the AI could pay.
 - **"Biryani, 500" is said before paying.** With no verb and ₹200 or more on food or shopping, show what it would leave, and offer "I paid it".
 - **Show the best moment at any hour.** Something that came up only after 9 pm was never seen by anyone who tried the pretend food app at lunch.
 
@@ -302,7 +292,8 @@ holds the reasons.
 - **Deciding against it is the moment the app exists for.** "Nahi lena", "leave it" and "I'll skip it" after "can I buy it?" got "nothing was changed". They
   keep the money now, count towards the goal, and can be undone.
 - **Say what is missing, not that something is.** "That needs my AI" was the answer to a language we don't speak, a price in a shop, the gold rate and
-  "why should I use this?". Each has its own honest sentence now, and says what the full app does there.
+  "why should I use this?". Each has its own honest sentence now, and says what the full app does there. "Send 500 to Aman" was
+  told that the demo has no AI, as if the AI could pay: say what she never does.
 - **"I'll remember that" has to say what.** A salary, the rent and a goal all got the same words, so nobody could tell whether they were understood.
   The card names the fact now: "Rent: ₹12,000 a month".
 - **Look at who spent it.** "My friend spent 500 on pizza" took ₹500 out of the food budget.
