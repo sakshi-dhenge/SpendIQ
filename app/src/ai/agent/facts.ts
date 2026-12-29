@@ -297,7 +297,7 @@ export function monthPlan(ctx: ToolCtx, ...scenario: Pay): MonthPlan | undefined
 }
 
 /** "What if I earn nothing next month?" Their usual pay must not stand in the answer. */
-const NO_PAY = /\b(?:no|without|zero|lose|lost|losing)\b[^.?!]{0,20}\b(?:pay|salary|income|job|earnings?)\b|\b(?:don'?t|do not|didn'?t|won'?t|not|earn|get)\b[^.?!]{0,16}\b(?:earn|get paid|nothing)\b|\b(?:salary|pagaa?r|income|kamai|tankhwah|naukri)\b[^.?!]{0,16}\b(?:nahi\w*|na|band|chali|nah?i)\b|\b(?:nahi\w*|na)\b[^.?!]{0,8}\bkama\w*|\bkama\w*[^.?!]{0,8}\bnahi\w*|(?:सैलरी|तनख़?्वाह|कमाई|पगार|नौकरी|नोकरी|इनकम)[^।.?!]{0,16}(?:नहीं|नाही|बंद|न )|(?:नहीं|नाही)[^।.?!]{0,8}कमा|कमा[^।.?!]{0,10}(?:नहीं|नाही)/i;
+const NO_PAY = /\b(?:got|get|getting|am|be) (?:fired|laid off|sacked|let go)\b|\blaid off\b|\blayoffs?\b|\bnaukri (?:chali|gayi|geli)\w*|\b(?:no|without|zero|lose|lost|losing)\b[^.?!]{0,20}\b(?:pay|salary|income|job|earnings?)\b|\b(?:don'?t|do not|didn'?t|won'?t|not|earn|get)\b[^.?!]{0,16}\b(?:earn|get paid|nothing)\b|\b(?:salary|pagaa?r|income|kamai|tankhwah|naukri)\b[^.?!]{0,16}\b(?:nahi\w*|na|band|chali|nah?i)\b|\b(?:nahi\w*|na)\b[^.?!]{0,8}\bkama\w*|\bkama\w*[^.?!]{0,8}\bnahi\w*|(?:सैलरी|तनख़?्वाह|कमाई|पगार|नौकरी|नोकरी|इनकम)[^।.?!]{0,16}(?:नहीं|नाही|बंद|न )|(?:नहीं|नाही)[^।.?!]{0,8}कमा|कमा[^।.?!]{0,10}(?:नहीं|नाही)/i;
 const ZERO_PAY = /\b(?:salary|income|pay|earn)\s+(?:(?:is|was|of|becomes?)\s+)?(?:zero\b|₹?0\b(?![.,]\d))/i;
 export const withoutPay = (heard: string) => NO_PAY.test(heard) || ZERO_PAY.test(heard);
 /** Next month as the last whole ones went, part by part, with the gap and what could close it. */

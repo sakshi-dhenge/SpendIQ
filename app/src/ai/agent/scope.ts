@@ -60,4 +60,5 @@ const OTHERS = [
 const MINE = /\b(?:my|mera|mere|meri|majh\w*|i) (?:\w+ ){0,3}(?:spen\w*|expens\w*|budget|money|bills?|payments?|kharch\w*|savings?|loans?|salary|paise|paisa|month)\b|मेर[ाेी] .*(?:खर्च|पैस|बजट|बिल)|माझ\S* .*(?:खर्च|पैस|बजेट|बिल)|\b(?:cost|price|spen[dt]|paid|how much|kitn\w*|₹)\b|कितन|किती|₹/i;
 /** "Python that adds up my expenses": what they are after is the sum. */
 export const halfHis = (heard: string) => OTHERS.some((x) => x.test(heard)) && !notHis(heard);
-export const notHis = (heard: string) => OTHERS.some((x) => x.test(heard)) && (!MINE.test(heard) || OTHERS[7].test(heard) || OTHERS[5].test(heard) || OTHERS[4].test(heard));
+const ABOUT_MONEY = /\b(?:money|spending|savings?|budget|salary|finance\w*|paise|paisa|kharch\w*|swiggy|zomato)\b|पैस|खर्च|बजट|बजेट/i;
+export const notHis = (heard: string) => OTHERS.some((x) => x.test(heard)) && !(OTHERS[1].test(heard) && ABOUT_MONEY.test(heard) && OTHERS.filter((x) => x.test(heard)).length === 1) && (!MINE.test(heard) || OTHERS[7].test(heard) || OTHERS[5].test(heard) || OTHERS[4].test(heard));

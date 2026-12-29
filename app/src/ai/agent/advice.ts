@@ -203,7 +203,7 @@ export function assetText(ctx: ToolCtx): Told {
 
 const EACH_MONTH = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar) mah\w*|\bmahine (?:ka|ke|ki)\b|हर मह|महीने (?:का|के|की)|दर मह|महिन्याला/i;
 const CAN_I = /\b(?:can|could|should|may) (?:i|we)\b|\bafford\b|\bis it (?:ok|okay|fine|possible|too much)\b|\b(?:de|bhej|kar|le) (?:sakt[aei]|paa?ung[aei]|paa?ug[aei])\b|\bchalega\b|(?:दे|भेज|कर|ले) (?:सकत|पाऊ)|शकत|परवड|चलेल/i;
-const NOT_OUT = /\bsav(?:e|ing)\b|\bbacha\w*|\binvest\w*|\bsip\b|\bearn\w*|\bemi\b|\bgoal\b|\bbudget\b|\blimit\b|बचा|बचत|निवेश|ईएमआ|लक्ष्य|वाचव|साठव/i;
+const NOT_OUT = /\bsav(?:e|ing)\b|\bbacha\w*|\binvest\w*|\bsip\b|\bearn\w*|\bemi\b|\bgoal\b|\bbudget\b|\blimit\b|\bcut\w*\b|\breduc\w*|\bless\b|\bkam (?:kar|karn)\w*|बचा|बचत|निवेश|ईएमआ|लक्ष्य|वाचव|साठव|कम कर|कमी कर/i;
 /** "I want to send 5,000 to my parents every month. Can I?" is held against a usual month, and never against what is free once. */
 export const everyMonth = (heard: string, amounts: number[]) => (amounts.length === 1 && amounts[0] >= 100 && EACH_MONTH.test(heard) && CAN_I.test(heard) && !NOT_OUT.test(heard) && !SUPPOSES.test(heard) ? amounts[0] : undefined);
 export function everyMonthText(amount: number, ctx: ToolCtx): Told {

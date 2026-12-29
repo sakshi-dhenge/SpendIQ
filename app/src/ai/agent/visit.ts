@@ -42,12 +42,13 @@ export function funText(ctx: ToolCtx): Told {
 /** "What will my party cost me?" has no figure anywhere, and nothing they paid is one. */
 export const WILL_COST = /\bwhat (?:will|would|does|might) .{2,40} cost\b|\bhow much (?:will|would|does|might) .{2,40}\b(?:cost|take)\b|\bkitna (?:kharch|kharcha) (?:hoga|aayega|lagega)\b|कितना (?:खर्च|ख़र्च) (?:होगा|आएगा|लगेगा)|किती खर्च (?:येईल|होईल)/i;
 const TO_COME = /\b(?:party|trip|wedding|birthday|holiday|vacation|new year\w*|festival|dinner|function|move|moving|shaa?di|lagna)\b|पार्टी|ट्रिप|शादी|लग्न|जन्मदिन|वाढदिवस/i;
-export const asksItsCost = (heard: string) => WILL_COST.test(heard) && TO_COME.test(heard) && !saidPrices(heard).length;
+const AFFORDS = /\b(?:can|could|will|would) (?:i|we) (?:be able to )?(?:afford|manage|do)\b.*\b(?:trip|holiday|vacation|wedding|party|honeymoon|festival)\b/i;
+export const asksItsCost = (heard: string) => (WILL_COST.test(heard) || AFFORDS.test(heard)) && TO_COME.test(heard) && !saidPrices(heard).length;
 export function itsCostText(ctx: ToolCtx): Told {
   const { free } = moneyOf(ctx);
   return {
     text: joined([
-      'They ask what something still to come will cost. Nobody can know that, so say it first, and never call anything they have paid the cost of it.',
+      AFFORDS.test(ctx.heard) ? 'They ask whether they can afford something still to come, and name no price. Say first that it depends on what it costs.' : 'They ask what something still to come will cost. Nobody can know that, so say it first, and never call anything they have paid the cost of it.',
       free && (free.free > 0 ? `What is there for it: ${rupees(free.free)} is free now, after the bills, the budgets and the goals.` : 'Nothing is free for it now, so it has to stay very small, or wait for the pay.'),
       'Then ask in one short question how many people, and what they have in mind, so that you can say what it would leave. Two or three sentences, and no plan.',
     ]),

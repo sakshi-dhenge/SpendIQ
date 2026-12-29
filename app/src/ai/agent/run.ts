@@ -58,7 +58,8 @@ import { knownFirst } from './known/tool.ts';
 import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { rememberComing } from './coming.ts';
-import { sendsMoney } from './visit.ts';
+import { MEMBERSHIP } from './open.ts';
+import { asksItsCost, sendsMoney } from './visit.ts';
 import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
@@ -972,7 +973,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // They said how to show it, so what it is about was read for sure.
   const shown = r.wish?.left ? [mostLeft()] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
-  const needs = again || deciding || shown ? undefined : needsIn(words, l, at, lang, talk);
+  // Without the AI, the phone asks for the price itself.
+  const needs = again || deciding || shown || (!ctx.ai && asksItsCost(words)) ? undefined : needsIn(words, l, at, lang, talk);
   // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
   const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
   const explicit = r.goals ? (specific || readStatus('goal')) : personal;
@@ -1060,7 +1062,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     if (cards.length) r.early = turnOf(r, { say: '', cards, by: 'phone' });
   }
   // What is known of the matter goes in beside their own figures, for a warning of fraud and for "what is" too. Their month being short changes which facts fit.
-  const facts = notHis(heard) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
+  const facts = notHis(heard) || MEMBERSHIP.test(heard) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
   if (facts) r.steps.push(await r.phone([{ name: 'known', args: facts.args, run: async () => facts.made }]));
   r.works('look', agentCopy[lang].working.think);
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });

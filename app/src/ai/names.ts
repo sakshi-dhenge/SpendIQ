@@ -130,7 +130,7 @@ const BUDGETS = ['food', 'shopping', 'groceries', 'travel'].map((id) => ({ id, n
 const ORDINARY_NOW = new Date(2026, 0, 15);
 const ordinaryCache = new Map<string, boolean>();
 /** "Bank charges, late payment fee" is how a bank writes it, and no word of it is anybody's name. */
-const FEES = /^(?:charges?|fees?|interest|penalt(?:y|ies)|late|payments?|finance|bank)$/i;
+const FEES = /^(?:membership|subscription|monthly|yearly|charges?|fees?|interest|penalt(?:y|ies)|late|payments?|finance|bank)$/i;
 /** Words the app itself understands, a day, a number, a relation or a thing to buy: "mummy", "31", "petrol". */
 function isOrdinary(w: string): boolean {
   if (!w || COMMON.has(w) || shopWords.has(w) || /\d/.test(w)) return true;
