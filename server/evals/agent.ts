@@ -1,4 +1,4 @@
-/** Synthetic only. SARVAM_URL=http://127.0.0.1:8792 node --experimental-strip-types evals/agent.ts [case numbers...] */
+/** Invented questions only. See "Does it understand people?" in the README for how to run it. */
 import type { Before, Call, Final, Reply, Request as Turn } from '../../app/src/ai/agent/types.ts';
 import type { Brief } from '../../app/src/ai/wire.ts';
 import { mask } from '../../app/src/ai/outbound.ts';
@@ -9,8 +9,12 @@ import { LiveProvider } from '../src/live.ts';
 import { Sarvam } from '../src/sarvam.ts';
 import { readSettings } from '../src/settings.ts';
 
-const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_URL: process.env.SARVAM_URL, SARVAM_AGENT_MODEL: process.env.SARVAM_AGENT_MODEL, DAILY_LIMIT: '500' });
-if (!settings.sarvamUrl) throw new Error('Use a local stand-in');
+const { SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL, MAX_CALLS } = process.env;
+// Real calls cost money, so a run says first how many it may make.
+const most = SARVAM_URL ? Infinity : Number(MAX_CALLS);
+if (!(most > 0)) throw new Error('Set SARVAM_URL to a local stand-in, or MAX_CALLS to the most real calls this run may make');
+const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL, DAILY_LIMIT: '500' });
+const used = { calls: 0, input: 0, cached: 0, output: 0, thinking: 0 };
 const month: Brief = {
   today: '2026-12-26',
   budgets: [
@@ -116,16 +120,26 @@ let failures = 0;
 const selected = process.argv.slice(2).map(Number);
 for (const [i, one] of cases.entries()) {
   if (selected.length && !selected.includes(i + 1)) continue;
+  if (used.calls >= most) { console.log(JSON.stringify({ stopped: 'MAX_CALLS', before: i + 1 })); failures++; break; }
   const start = Date.now();
   const seconds = () => (Date.now() - start) / 1000;
   const data: Turn = { heard: one.q, brief: one.brief ?? month, lang: one.lang ?? 'en-IN', steps: [], before: one.before };
   let tokens = 0, modelCalls = 0, rounds = 0, first: number | undefined, answer: Final | undefined;
   const errors = new Set<string>();
-  const provider = new LiveProvider(new Sarvam('', { base: settings.sarvamUrl, fetch: async (url, init) => {
+  const provider = new LiveProvider(new Sarvam(settings.apiKey, { base: settings.sarvamUrl, fetch: async (url, init) => {
     if (privateText(String(init?.body))) { errors.add('BLOCK private data'); throw new Error('Private data'); }
+    if (used.calls >= most) { errors.add('MAX_CALLS'); throw new Error('MAX_CALLS'); }
     modelCalls++;
+    used.calls++;
     const response = await fetch(url, init);
-    if (response.ok) tokens += (await response.clone().json()).usage.total_tokens;
+    if (response.ok) {
+      const { usage } = await response.clone().json();
+      tokens += usage.total_tokens;
+      used.input += usage.prompt_tokens;
+      used.cached += usage.prompt_tokens_details?.cached_tokens ?? 0;
+      used.output += usage.completion_tokens;
+      used.thinking += usage.completion_tokens_details?.reasoning_tokens ?? 0;
+    }
     return response;
   } }), undefined, settings.agentModel);
   const app = createApp({ settings, provider, allow: () => true, clientIp: () => '127.0.0.1' });
@@ -163,5 +177,7 @@ for (const [i, one] of cases.entries()) {
   if (errors.size) failures++;
   console.log(JSON.stringify({ n: i + 1, synthetic: true, question: one.q, calls, answer, seconds: seconds(), first, modelCalls, repairs: modelCalls - rounds, tokens, errors: [...errors] }));
 }
-console.log(JSON.stringify({ failures }));
+// Sarvam 105B on 29 December 2026: ₹10, ₹0.25 cached and ₹25 for a million tokens in and out, before GST.
+const rupees = ((used.input - used.cached) * 10 + used.cached * 0.25 + used.output * 25) / 1e6;
+console.log(JSON.stringify({ failures, ...used, ...(!settings.sarvamUrl && { rupees: +rupees.toFixed(2) }) }));
 process.exitCode = failures ? 1 : 0;

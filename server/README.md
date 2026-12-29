@@ -134,6 +134,9 @@ SARVAM_URL=http://127.0.0.1:8790 npm run eval -- 3 14        # only these cases,
 
 It prints one line for each case, with the time and the tokens. Those are the stand-in's and say nothing about Sarvam.
 
+To ask Sarvam itself, leave `SARVAM_URL` out, put the key in the environment and say how many calls the run may make. It stops there, and
+the last line has the tokens and the price: `MAX_CALLS=30 npm run eval -- 1 4 14`.
+
 What the phone understands with no model has its own test, [reader.test.ts](../app/src/services/reader.test.ts): 78 requests and 44
 pictures in English, Hindi, Marathi and a mix, where the two it still misreads are listed.
 

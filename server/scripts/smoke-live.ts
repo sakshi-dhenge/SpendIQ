@@ -1,4 +1,4 @@
-/** Calls each Sarvam product once with made-up input. Run: npm run smoke */
+/** Calls each Sarvam product once with made-up input, about ₹1.20 in all. Run: npm run smoke, or npm run smoke -- agent thinking for some of them. */
 import { brief } from '../evals/brief.ts';
 import { LiveProvider, NO_THINKING } from '../src/live.ts';
 import type { Clip, Provider } from '../src/provider.ts';
@@ -15,10 +15,12 @@ if (!key && !base) {
 const sarvam = new Sarvam(key, { base });
 const provider: Provider = new LiveProvider(sarvam);
 const categories = [{ id: 'food', name: 'Food' }, { id: 'groceries', name: 'Groceries' }, { id: 'travel', name: 'Travel' }];
+const wanted = process.argv.slice(2).map(s => s.toLowerCase());
 let failures = 0;
 
 /** `ok` checks the answer itself: the live provider hides some model failures behind its fallback. */
 async function run<T>(product: string, call: () => Promise<T>, ok: (value: T) => boolean, show = (value: T) => JSON.stringify(value)): Promise<T | undefined> {
+  if (wanted.length && !wanted.some(w => product.toLowerCase().includes(w))) return undefined;
   const start = performance.now();
   try {
     const value = await call();
@@ -73,7 +75,11 @@ await run('Sarvam 105B (typed purchase)', async () => {
 await run('Sarvam 105B (thinking is off)', async () => {
   const reply = await fetch((base ?? 'https://api.sarvam.ai') + '/v2/chat/completions', {
     method: 'POST', redirect: 'manual', headers: { ...(key && { 'api-subscription-key': key }), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'sarvam-105b', reasoning_effort: NO_THINKING, max_tokens: 300, messages: [{ role: 'user', content: 'Is 750 more than 90 + 640? Yes or no.' }] }),
+    body: JSON.stringify({
+      model: 'sarvam-105b', reasoning_effort: NO_THINKING, max_tokens: 300, messages: [{ role: 'user', content: 'Is 750 more than 90 + 640?' }],
+      // Every call we make asks for a schema or a tool. Without one it thinks, whatever reasoning_effort says.
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: { type: 'object', properties: { yes: { type: 'boolean' } }, required: ['yes'], additionalProperties: false } } },
+    }),
   });
   const { choices, usage } = await reply.json() as { choices?: { message: { reasoning_content?: string | null } }[]; usage?: object };
   return { status: reply.status, thought: !!choices?.[0]?.message.reasoning_content, usage };

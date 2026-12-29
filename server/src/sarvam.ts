@@ -9,7 +9,10 @@ const BASE = 'https://api.sarvam.ai';
 
 const transcribed = z.object({ transcript: z.string() });
 const chatted = z.object({
-  usage: z.object({ prompt_tokens_details: z.object({ cached_tokens: z.int().nonnegative().nullish() }).nullish() }).nullish().catch(undefined),
+  usage: z.object({
+    prompt_tokens_details: z.object({ cached_tokens: z.int().nonnegative().nullish() }).nullish(),
+    completion_tokens_details: z.object({ reasoning_tokens: z.int().nonnegative().nullish() }).nullish(),
+  }).nullish().catch(undefined),
   choices: z.array(z.object({
     message: z.object({
       content: z.string().nullish(),
@@ -70,6 +73,8 @@ export class Sarvam {
     const { choices, usage } = await this.#json('/v2/chat/completions', { ...json(request), timeoutMs: 8_000, deadline, ...options }, chatted);
     const cached = usage?.prompt_tokens_details?.cached_tokens;
     if (cached != null) console.info('sarvam cached input tokens', cached);
+    const thinking = usage?.completion_tokens_details?.reasoning_tokens;
+    if (thinking) console.warn('sarvam thinking tokens', thinking);
     return choices[0].message;
   }
 
