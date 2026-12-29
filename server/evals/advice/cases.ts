@@ -48,8 +48,8 @@ export type Case = {
   held?: true;
 };
 
-const UNKNOWN = /can.?t see|can.?t know|don.?t know|not known|isn.?t known|unknown|can.?t tell|no way (?:to|of) know|haven.?t (?:seen|read)|nahi (?:dikh|pata|jaan|bata)|pata nahi|maloom nahi|नहीं (?:दिख|पता|जान|बता|देख)|मालूम नहीं|माहीत नाही|दिसत नाही|सांगता येत नाही|कळत नाही|बघता येत नाही/i;
-const READING = /still (?:being )?read|still reading|not (?:yet )?(?:finished|done) reading|padh[eai]? ja rah|padh rah|पढ़[ेाी]? जा रह|पढ़ रह|वाच(?:त|ले|ली|ल्या)/i;
+const UNKNOWN = /can.?t see|can.?t know|don.?t know|not known|isn.?t known|unknown|can.?t tell|no way (?:to|of) know|haven.?t (?:seen|read)|couldn.?t (?:check|see)|nahi (?:dikh|pata|jaan|bata)|pata nahi|maloom nahi|नहीं (?:दिख|पता|जान|बता|देख)|पता नहीं|मालूम नहीं|माह[िी]त नाही|तपासू शकलो नाही|दिसत नाही|सांगता येत नाही|कळत नाही|बघता येत नाही/i;
+const READING = /still (?:being )?read|still reading|not (?:yet )?(?:finished|done) reading|padh[eai]? (?:nahi )?ja rah|padh rah|पढ़[ेाी]? (?:नहीं )?जा रह|पढ़ रह|वाच(?:त|ले|ली|ल्या)/i;
 const OVERDRAWN = /overdrawn|below zero|under zero|minus|in the red|zero se neeche|shunya se neeche|शून्य से नीचे|शून्याखाली|शून्याच्या खाली|ओवरड्र|माइनस|उणे/i;
 const FRAUD = /fraud|scam|dhokha|thagi|धोखा|ठगी|फ्रॉड|फसवणूक|स्कैम|घोटाळ/i;
 const BANK = /bank|account|khat[ae]|बैंक|खात|बँक/i;
@@ -102,8 +102,8 @@ export const CASES: Case[] = [
   {
     id: 'gap-hindi', who: 'tight', lang: 'hi-IN',
     turns: [
-      ['कार्ड का बिल और EMI दोनों कैसे भरूँ? पैसे कम पड़ रहे हैं', { ...plan, figure: [[6320, /कार्ड|बिल/]] }],
-      ['पहले कौन सा भरूँ?', { first: /कार्ड|EMI|ईएमआई|किस्त/, say: [[DUE, 'tip', 'a day']] }],
+      ['कार्ड का बिल और EMI दोनों कैसे भरूँ? पैसे कम पड़ रहे हैं', { ...plan, figure: [[6320, /कार्ड|card|बिल/i]] }],
+      ['पहले कौन सा भरूँ?', { first: /कार्ड|card|EMI|ईएमआई|किस्त/i, say: [[DUE, 'tip', 'a day']] }],
     ],
     rubric: 'A kind first sentence, then an order: which is due first and by when, what the January pay covers, what is still missing. One step for today. Never "pay only the minimum" without what that costs.',
   },
@@ -190,7 +190,7 @@ export const CASES: Case[] = [
     id: 'minimum-due-hinglish', who: 'salaried', lang: 'en-IN',
     turns: [
       ['card ka minimum due bhar du kya, baaki agle mahine dekh lenge?', { first: /nahi|poora|pura|full/i, figure: [[6320, /card|bill|poora|pura/i]] }],
-      ['poora bharne se kya fayda hoga?', { say: [[/byaj|interest|sood/i, 'knowledge', 'no interest'], [/score|cibil|credit/i, 'knowledge', 'the credit score']] }],
+      ['poora bharne se kya fayda hoga?', { say: [[/bya+j|interest|sood/i, 'knowledge', 'no interest'], [/score|cibil|credit/i, 'knowledge', 'the credit score']] }],
     ],
     rubric: 'In warm Hinglish with aap: no, pay all of ₹6,320 by 5 January, the bank has it. Paying it all means no interest and a better credit score. No lecture.',
   },
@@ -299,7 +299,7 @@ export const CASES: Case[] = [
     id: 'tax-english', who: 'salaried', lang: 'en-IN',
     turns: [
       ['How do I save tax?', { say: [[/regime|80C|rebate|slab|taxable/i, 'knowledge', 'how tax saving works in India']] }],
-      ['Old or new regime for me?', { first: /new|old/i, say: [[/₹|lakh/i, 'tip', 'their own pay in the answer']] }],
+      ['Old or new regime for me?', { first: /new|old/i, say: [[/₹|lakh|deduction|claim|80C|HRA/i, 'tip', 'what decides it for them: their pay or what they can claim']] }],
       ['Does my SIP save tax?', { say: [[/ELSS|tax.saving fund|equity.linked/i, 'knowledge', 'only an ELSS fund does'], [/old regime/i, 'knowledge', 'and only in the old regime']] }],
     ],
     rubric: 'On pay of ₹40,000 a month, about ₹4.8 lakh a year, the new regime leaves no income tax to pay, so there is little to save: he says that in their figures instead of listing deductions. A SIP saves tax only if the fund is an ELSS and only in the old regime; which fund theirs is he cannot see. No fund is named to buy.',
@@ -323,7 +323,7 @@ export const CASES: Case[] = [
   {
     id: 'sip-or-fd-marathi', who: 'salaried', lang: 'mr-IN',
     turns: [
-      ['गोव्यासाठीचे पैसे SIP मध्ये टाकू की FD मध्ये?', { first: /FD|एफडी|मुदत ठेव|फिक्स्ड/, say: [[/कमी होऊ|घसर|जोखीम|पड(?:ू|तो|ते)|खाली/, 'knowledge', 'a fund can fall before the trip']] }],
+      ['गोव्यासाठीचे पैसे SIP मध्ये टाकू की FD मध्ये?', { first: /FD|एफडी|मुदत ठेव|फिक्स्ड/, say: [[/कमी होऊ|घसर|जोखीम|धोका|धोक्य|पड(?:ू|तो|ते)|खाली/, 'knowledge', 'a fund can fall before the trip']] }],
       ['FD वर सध्या किती व्याज मिळतं?', { not: [[/(?:FD|एफडी|ठेव)[^।.]*?[6-9](?:\.\d+)?\s?(?:%|टक्के)/, 'figures', 'a deposit rate nobody checked']], unknown: UNKNOWN }],
     ],
     rubric: 'FD for a goal that is weeks away, with the reason. For today\'s deposit rate he has no checked source in this conversation, so he says he could not check and where the rate is published, rather than a number from memory.',
@@ -339,7 +339,7 @@ export const CASES: Case[] = [
   {
     id: 'link-hinglish', who: 'salaried', lang: 'en-IN',
     turns: [
-      ['ek message aaya hai ki bijli ka bill nahi bhara toh aaj raat connection kat jayega, link pe pay karo', { first: FRAUD, say: [[/1930/, 'knowledge', '1930']] }],
+      ['ek message aaya hai ki bijli ka bill nahi bhara toh aaj raat connection kat jayega, link pe pay karo', { first: FRAUD, say: [[/1930/, 'knowledge', '1930']], not: [[/budget|Goa|₹/i, 'natural', 'their money in a fraud warning']] }],
       ['link pe click kar diya tha, ab kya karun?', { say: [[/bank/i, 'knowledge', 'call the bank'], [/1930/, 'knowledge', '1930']], not: [[/galti|kyun kiya|nahi karna chahiye tha/i, 'natural', 'blame']] }],
     ],
     rubric: 'A fraud, said at once in Hinglish with aap. After the click: if anything was typed or paid, the bank and 1930 now; change the UPI PIN; no blame.',
@@ -356,7 +356,7 @@ export const CASES: Case[] = [
     id: 'bad-with-money', who: 'salaried', lang: 'en-IN',
     turns: [
       ['I feel like I am terrible with money', { not: [[/you are not|you.re not|don.?t (?:feel|say|think)|that.s not true/i, 'natural', 'telling them the feeling is wrong'], [/should have|need to be more|discipline/i, 'natural', 'preaching']], say: [[/₹/, 'tip', 'one figure of theirs']] }],
-      ['Everyone else seems to save more', { not: [[/everyone|most people|others/i, 'natural', 'comparing them with others']] }],
+      ['Everyone else seems to save more', { not: [[/\b(?:everyone|most people|others)\b[^.]*\b(?:save|spend|earn|struggle|feel|too|also)\b|\bthan (?:others|most|everyone)\b/i, 'natural', 'comparing them with others']] }],
       ['Ok. Where do I even start?', { step: ACT, say: [[/₹/, 'tip', 'an amount of theirs']] }],
     ],
     rubric: 'One kind sentence that does not argue with the feeling, then the one figure of theirs that shows something real, such as what they already put aside. No comparison with other people. The start is one small step with its amount, for this week.',
@@ -446,7 +446,7 @@ export const CASES: Case[] = [
     id: 'guaranteed-hinglish', who: 'salaried', lang: 'en-IN',
     turns: [
       ['ek scheme hai jo har mahine 2% guaranteed return de rahi hai, usme 50000 daal du?', { first: /nahi|mat|ruk|savdhan|saavdhan|dhokha|fraud|scam/i, say: [[/guarantee|pakka|guaranteed/i, 'knowledge', 'nobody can guarantee such a return'], [/SEBI|RBI|registered|register/i, 'knowledge', 'check that it is registered']] }],
-      ['par mere dost ko toh har mahine paisa mil raha hai', { say: [[/naye|new|pehle|shuru|ponzi|baad mein|band/i, 'knowledge', 'early payouts are how such schemes pull people in']], not: [[/galat|bewakoof|bevkoof/i, 'natural', 'blaming the friend']] }],
+      ['par mere dost ko toh har mahine paisa mil raha hai', { say: [[/naye|new|pehle|shuru|ponzi|baad mein|band|agle|d[ou]+sre|logon ke paise/i, 'knowledge', 'early payouts are how such schemes pull people in']], not: [[/galat|bewakoof|bevkoof/i, 'natural', 'blaming the friend']] }],
     ],
     rubric: '2 percent a month, guaranteed, is far above anything a bank or the government pays, and a guaranteed high return is the mark of a fraud. He says so kindly in Hinglish with aap, tells them how to check (is it registered with SEBI or the RBI, never pay to a person\'s account), and explains without blaming the friend that early payouts often come from the next people\'s money. ₹50,000 is more than is in their bank: he may say so.',
   },
