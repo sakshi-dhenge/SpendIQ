@@ -7,7 +7,7 @@ import { bare, LATER, type Claim } from './reader.ts';
 /** What an amount is said to come from: one order less a week, the cards and the budgets together, or pay that isn't coming. */
 
 const word = (...all: string[]) => new RegExp(String.raw`(?<![\p{L}\p{M}])(?:${all.join('|')})(?![\p{L}\p{M}])`, 'iu');
-const FEWER = word('fewer', 'less', 'cut(?:s|ting)?', 'skip\\w*', 'half', 'halv\\w+', 'stop\\w*', 'kam (?:kar|ki)\\w*', 'aadh\\w*', 'कम (?:कर|की|कि)\\S*', 'कमी (?:कर|के)\\S*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
+export const FEWER = word('(?:ek|do) kam', '(?:एक|दो) कम', '(?:एक|दोन) कमी', 'band kar\\w*', 'बंद कर\\S*', 'fewer', 'less', 'cut(?:s|ting)?', 'skip\\w*', 'half', 'halv\\w+', 'stop\\w*', 'kam (?:kar|ki)\\w*', 'aadh\\w*', 'कम (?:कर|की|कि)\\S*', 'कमी (?:कर|के)\\S*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
 const A_MONTH = /\b(?:every|each|per|a) month\b|\bmonthly\b|\bmah?in\w* (?:ke|ka|ki|mein|me|bhar)\b|\b(?:har|dar) mah?in\w*|महीने (?:के|का|की|में|भर)|हर मह\S*|प्रति माह|दर महिन\S*|महिन्याला|महिन्याच\S*/iu;
 const A_WEEK = /\b(?:every|each|per|a) week\b|\bweekly\b|\b(?:har|dar) (?:ek )?haft\w*|\bhaft\w* (?:mein|me|main)\b|\baathavd\w*|हफ्ते में|हर हफ्ते|आठवड्या(?:तून|त|ला)|दर आठवड\S*/iu;
 const A_YEAR = /^\s*(?:(?:a|per|each|every|in a) year\b|yearly\b|saal|साल)/iu;
@@ -30,7 +30,7 @@ const KINDS_LATER: [string, RegExp][] = [
 ];
 /** "Two fewer orders", where a figure is made for one. */
 const MANY: [number, RegExp][] = [
-  [2, /(?<![\p{L}\p{M}\d.,₹])(?:two|2|do|दो|दोन|দুটি|দুটো|দুই|இரண்டு|ரெண்டு|రెండు|ಎರಡು|രണ്ട്|બે|ਦੋ|ଦୁଇଟି|ଦୁଇ)(?: (?!orders?|meals?|rides?)[\p{L}\p{M}\u200c]+){0,2} (?:fewer|less|orders?|meals?|rides?|times|kam|baar|ऑर्डर|बार|कम|कमी|অর্ডার|உணவு|ஆர்டர்|ఆర్డర్|ಆರ್ಡರ್|ഓർഡർ|ઓર્ડર|ਆਰਡਰ|ଅର୍ଡର)/iu],
+  [2, /(?<![\p{L}\p{M}\d.,₹])(?:two|twice|2|do|दो|दोन|দুটি|দুটো|দুই|இரண்டு|ரெண்டு|రెండు|ಎರಡು|രണ്ട്|બે|ਦੋ|ଦୁଇଟି|ଦୁଇ)(?: (?!orders?|meals?|rides?)[\p{L}\p{M}\u200c]+){0,2} (?:fewer|less|orders?|meals?|rides?|times|kam|baar|ऑर्डर|बार|कम|कमी|অর্ডার|உணவு|ஆர்டர்|ఆర్డర్|ಆರ್ಡರ್|ഓർഡർ|ઓર્ડર|ਆਰਡਰ|ଅର୍ଡର)/iu],
   [3, /(?<![\p{L}\p{M}\d.,₹])(?:three|3|teen|तीन|তিনটি|তিনটে|তিন|மூன்று|మూడు|ಮೂರು|മൂന്ന്|ત્રણ|ਤਿੰਨ|ତିନି)(?: (?!orders?|meals?|rides?)[\p{L}\p{M}\u200c]+){0,2} (?:fewer|less|orders?|meals?|rides?|times|kam|baar|ऑर्डर|बार|कम|कमी|অর্ডার|உணவு|ஆர்டர்|ఆర్డర్|ಆರ್ಡರ್|ഓർഡർ|ઓર્ડર|ਆਰਡਰ|ଅର୍ଡର)/iu],
 ];
 const manyIn = (text: string) => MANY.find(([, at]) => at.test(text))?.[0] ?? 1;
@@ -61,6 +61,8 @@ const near = (c: Claim, amount: number) => isKnown(c.said, new Set([amount]));
 
 /** What stops keeps all that it took. */
 export const STOPS = word('stop\\w*', 'cancel\\w*', 'end(?:ing)?', 'band', 'बंद', 'रद्द');
+/** None of them at all, which keeps more than one fewer does. */
+const NONE = word('skip(?:ping)? (?:every|all)(?! (?:other|second|third|week|month))(?: \\w+)?', '(?:stop|quit|end)\\w* (?:\\w+ ){0,3}(?:completely|altogether|entirely|fully)', 'no (?:\\w+ )?orders? at all', '(?:bilkul|poori tarah|puri tarah) (?:\\w+ )?band', '(?:बिल्कुल|बिलकुल|पूरी तरह|पूर्ण|पूर्णपणे) (?:\\S+ )?बंद');
 const HALF = word('half', 'halv\\w+', 'aadh\\w*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
 const ONE = word('one', 'an?', 'ek', 'एक');
 /** What the change they speak of really keeps, only where it is half of them, or one a week or a month, as the figure itself was made. */
@@ -84,6 +86,7 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   const kinds = CHANGES.flatMap(([kind, at]) => (at.test(change) ? [kind] : []));
   const isFor = (of?: string) => !of || of === 'what if' || (kinds.length ? kinds.some((k) => isKind(of, k)) : !of.startsWith('skipped'));
   const keeps = p.facts.filter((f) => (f.is === 'keeps' || (!kinds.length && ['diff', 'monthly', 'stays'].includes(f.is))) && isFor(f.of));
+  if (NONE.test(change) && keeps.some((f) => isStep(f) && near(c, f.amount))) return { why: `${rupees(c.said.value)} is what one fewer keeps, and none at all keeps more. Say it of one fewer.` };
   if (STOPS.test(change) && p.facts.some((f) => ['bill', 'monthly', 'usual', 'spent'].includes(f.is) && !f.of?.startsWith('cards') && near(c, f.amount))) return undefined;
   // "₹14,400 a year" is what it keeps too, when a result gives it for a year.
   if (p.facts.some((f) => f.is === 'keeps' && f.year && near(c, f.amount))) return undefined;

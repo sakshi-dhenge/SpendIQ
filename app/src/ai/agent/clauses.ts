@@ -65,6 +65,10 @@ const PLAN: Record<Voice, Partial<Record<Is, (n: string) => string>>> = {
   'mr-IN': { stays: (n) => `या प्लॅनने पुढच्या महिन्यात ${n} उरतील`, short: (n) => `या प्लॅननेही पुढच्या महिन्यात ${n} कमी पडतील` },
 };
 
+/** Of days or of a sum that is put by, whose names are no place where money goes. */
+const NO_PLACE = /^(?:week(?:end|day)|top day|eight weeks|needs|wants|fund)/;
+/** What would be no sentence a person says, or not a true one: "₹2,59,000 went", with nobody, no place and no month in it. */
+const unsaid = (f: Fact, name: string) => !!f.year || NO_PLACE.test(f.of ?? '') || (f.is === 'spent' && !name && !f.month) || (f.is === 'usual' && !!name && !f.budget) || (f.is === 'bill' && !name && !f.of);
 /** Undefined for a kind with no sentence, a day that has to be said with it, or a month further back, which the words can't name yet. */
 export function clausesOf(f: Fact, voice: Voice, now: Date): string[] {
   // A plan is of the month to come, and what it leaves is no figure of this one.
@@ -77,6 +81,7 @@ export function clausesOf(f: Fact, voice: Voice, now: Date): string[] {
   const name = w?.name ?? (f.of === ALL ? '' : f.names?.[0] ?? '');
   // Without a name it would be told of everything.
   if (!name && f.of && f.of !== ALL && !['cards', 'usual month'].includes(f.of)) return [];
+  if (unsaid(f, name)) return [];
   const joined = voice === 'en-IN' ? { in: name && ` in ${name}`, on: name && ` ${w ? w.on : `at ${name}`}` }
     : voice === 'hinglish' ? { in: name && `${name} ke liye `, on: name && `${name} par ` }
       : { in: name && `${w ? w.for : voice === 'mr-IN' ? `${name} साठी` : `${name} के लिए`} `, on: name && `${w ? w.on : voice === 'mr-IN' ? `${name} वर` : `${name} पर`} ` };
@@ -103,7 +108,8 @@ export function plainer(say: string, proof: Proof, whole: string, voice: Voice, 
       if (!vague.length || read.bad.length) return [x];
       // Without a word for it, only the number says that this is Travel's limit, and another ₹2,500 is as likely.
       if (vague.some(({ fact: f }) => f.budget && !(f.names ?? [f.budget.name]).some((n) => bare(whole).includes(bare(n))))) { left.push(...vague); return [x]; }
-      const clauses = read.facts.map((f) => clauseOf(f, voice, proof.now, turn));
+      // The same figure may be known with its place or its month, and then it can be said.
+      const clauses = read.facts.map((f) => clauseOf(f, voice, proof.now, turn) ?? proof.facts.flatMap((o) => (o.amount === f.amount && o.is === f.is && !f.year && !o.year ? clauseOf(o, voice, proof.now, turn) ?? [] : []))[0]);
       if (clauses.some((c) => !c) || read.facts.length < amountsOf(x).length) { left.push(...vague); return [x]; }
       const own = [...new Set(clauses as string[])].filter((c) => !said.has(c));
       for (const c of own) said.add(c);

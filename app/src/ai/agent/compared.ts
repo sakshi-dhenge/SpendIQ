@@ -80,5 +80,47 @@ function pointed(sentence: string, before: string, last: Fact[], p: Proof): stri
   return `${rupees(all.at(-1)!.value)} is not what a usual month leaves${stays ? `: that is ${rupees(stays.amount)}` : ''}.`;
 }
 
+/** "₹3,229 a month, which is extra in the bank": what changes would keep isn't there yet. */
+const WHICH = /^[^₹.!?।]*?,?\s(?:which|that|jo|जो|जे|je)(?![\p{L}\p{M}])([^₹.;!?।]*)/iu;
+const IN_BANK = word('in (?:the|your) (?:bank|account)', 'bank (?:mein|me)', 'बैंक में', 'खाते में', 'बँकेत', 'खात्यात');
+function notThere(sentence: string, p: Proof): string | undefined {
+  for (const x of moneyIn(sentence)) {
+    const which = WHICH.exec(sentence.slice(x.end))?.[1];
+    const mine = p.facts.filter((f) => isKnown(x, new Set([f.amount])));
+    if (which && IN_BANK.test(which) && !NOT.test(which) && mine.length && mine.every((f) => ['keeps', 'diff', 'each'].includes(f.is))) return `${told(mine[0])}, and it is not in the bank now.`;
+  }
+  return undefined;
+}
+/** "Most of your pay goes to ₹13,731": money that is still there went nowhere. */
+const GOES = /(?<![\p{L}])(?:goes|go|went|going) (?:in)?to (?:the |your |about )*₹?\s*$/iu;
+function wentTo(sentence: string, p: Proof): string | undefined {
+  const x = moneyIn(sentence).find((m) => GOES.test(sentence.slice(0, m.at)) && p.facts.some((f) => isKnown(m, new Set([f.amount]))) && p.facts.every((f) => !isKnown(m, new Set([f.amount])) || ['free', 'bank'].includes(f.is)));
+  return x && `${told(p.facts.find((f) => isKnown(x, new Set([f.amount])))!)}, and nothing that money goes to.`;
+}
+/** "₹32,730 minus ₹8,460 minus ₹6,050", said to be an amount that it isn't. */
+const TAKES = /^\s*(?:-|−|–|minus|less)\s*(?:the |your )?₹?\s*$/iu;
+function chained(sentence: string, before: string, last: Fact[]): string | undefined {
+  const all = moneyIn(sentence);
+  const from = all.findIndex((x, i) => i + 1 < all.length && TAKES.test(sentence.slice(x.end, all[i + 1].at)));
+  if (from < 0) return undefined;
+  let [to, sum] = [from, all[from].value];
+  while (to + 1 < all.length && TAKES.test(sentence.slice(all[to].end, all[to + 1].at))) sum -= all[++to].value;
+  const said = [...all.slice(0, from), ...all.slice(to + 1)].map((x) => x.value);
+  const meant = said.length ? said : POINTS.test(sentence) ? [...moneyIn(before).map((x) => x.value), ...last.map((f) => f.amount)] : [];
+  return meant.length && !meant.some((n) => Math.abs(n - Math.abs(sum)) <= 1) ? `Those come to ${rupees(Math.abs(sum))}, and you said ${rupees(meant.at(-1)!)}. Leave the sum out.` : undefined;
+}
+/** What is free is there once. An amount that so many months of something else add up to never grows out of it. */
+const GROWS = word('(?:grows?|adds? up|builds? up|turns?) (?:up )?(?:in)?to', 'becomes?', '(?:badhkar|badh ke) \\S+', 'ban (?:jayega|jayenge|jaega)', '(?:बढ़कर|बढकर)', 'बन जा\\S+', 'होतील');
+const YEARS = /(\d+)[\s-]*(?:years?|saal|साल|वर्ष\S*)/iu;
+function grown(sentence: string, last: Fact[], factsOf: (x: string) => Fact[], p: Proof): string | undefined {
+  const years = Number(YEARS.exec(sentence)?.[1] ?? 0);
+  const all = moneyIn(sentence);
+  if (!years || !all.length || !GROWS.test(sentence)) return undefined;
+  const from = all.length > 1 ? factsOf(sentence) : last;
+  const source = from.find((f) => ['free', 'bank'].includes(f.is));
+  const monthly = source && p.facts.find((f) => ['stays', 'monthly', 'keeps', 'suggested'].includes(f.is) && f.amount !== source.amount && Math.abs(all.at(-1)!.value / (f.amount * 12 * years) - 1) < 0.02);
+  return monthly && !from.some((f) => f.amount === monthly.amount) ? `${told(source)} once. ${rupees(all.at(-1)!.value)} is what ${rupees(monthly.amount)} put by every month comes to in ${years} years.` : undefined;
+}
+
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p)];
+export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last)];
