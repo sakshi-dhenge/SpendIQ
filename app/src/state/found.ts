@@ -73,7 +73,7 @@ export function offerFor(l: Ledger, at: Date, d: Pick<Daily, 'muted' | 'rests' |
   const day = dayKey(at);
   const facts = factsOf(l, at, d.muted).filter((f) => !((d.rests[f.id]?.until ?? '') > day));
   const banners = bannersOf(l, at);
-  // Where the month stands is there every day, so her first line comes from it only when little else is new.
+  // Where the month stands is there every day, so his first line comes from it only when little else is new.
   const out = dayOut({ facts, hello: facts.length < FEW ? hellosOf(l, at) : [], asks: questionsOf(l, at), banners, liked: d.liked }, l.spends);
   return out && { request: out.request, sent: { real: out.real, facts, banners: banners.map(({ budget, lines }) => ({ budget, ids: lines.map((x) => `${budget}:${x.id}`) })) } };
 }

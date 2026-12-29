@@ -81,7 +81,7 @@ const ALL_MS = 14_000;
 const STAND_IN_MS = 75_000;
 /** With less than this left, a second try at the sentence would only make them wait. */
 const REPAIR_MS = 2500;
-/** Somebody asked in a language whose words aren't on this phone yet. After this her answer comes with English around it. */
+/** Somebody asked in a language whose words aren't on this phone yet. After this his answer comes with English around it. */
 const WORDS_MS = 1500;
 const KEPT = 600;
 const PICTURES = 2;
@@ -147,7 +147,7 @@ class Round {
   get talk() { return this.ctx.talk; }
   get left() { return (coach.standIn?.() ? STAND_IN_MS : ALL_MS) - (Date.now() - this.started); }
 
-  /** Everything she may quote. */
+  /** Everything he may quote. */
   known(): { known: Set<number>; given: Set<number> } {
     const said = [this.heard, ...this.talk.turns.map((t) => t.heard)];
     const web = (r: Ran) => r.call.name === 'web' || r.call.name === 'shops';
@@ -165,7 +165,7 @@ class Round {
     return { id, l: this.now(), now: this.at, lang: this.lang, heard: this.heard, earlier: this.talk.turns.at(-1)?.heard ?? '', talk: this.talk, signal: this.signal, ...this.known(),
       ...(this.ctx.upi && { upi: this.ctx.upi }), spoken: this.spoken, done: this.done };
   }
-  /** What she is doing, with what she found so far under it. */
+  /** What he is doing, with what he found so far under it. */
   works(tool: ToolName, line: string) { this.on.working({ tool, line: this.typed ? lineInLetters(line, this.lang) : line, done: howOf(this, false).did.map((x) => x.line), ...(this.early && { early: this.early }) }); }
   /** Keeps what a call gave. Its text is masked here, whichever tool wrote it. */
   take(call: Call, made: Made): Result {
@@ -284,7 +284,7 @@ async function runCalls(r: Round, calls: Call[]): Promise<void> {
   r.steps.push({ calls: ready.map((c) => ({ ...c, args: masked(r.ran.find((x) => x.call.id === c.id)?.call.args ?? {}, r) })), results: ready.flatMap((c) => results.get(c.id) ?? []) });
 }
 
-/** One line for each thing she did, for whoever wants to see how she got there. */
+/** One line for each thing he did, for whoever wants to see how he got there. */
 function howOf(r: Round, byModel: boolean): How {
   const say = agentCopy[r.lang].did;
   const did = r.ran.flatMap(({ call, made }): How['did'] => {
@@ -403,7 +403,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   if (read.bad.length) return { bad: read.bad };
   return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true) };
 }
-/** Her sentence was no good twice. The pictures she chose are still right, so they stay, with the phone's words. */
+/** His sentence was no good twice. The pictures he chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {
   const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]);
   if (!chosen.length) return ownTurn(r, true);
@@ -453,7 +453,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
   return undefined;
 }
 
-/** Whatever was done in it is taken back, so stopping her really stops her. */
+/** Whatever was done in it is taken back, so stopping him really stops him. */
 function stopped(r: Round): undefined {
   for (const { made } of r.ran) if (made.card?.is === 'done' && made.card.undo) takeBack(made.card.undo);
   return undefined;
@@ -661,7 +661,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
-    // These stay whatever she says, so nobody waits for them. A question read for sure is nearly always answered with its own picture.
+    // These stay whatever he says, so nobody waits for them. A question read for sure is nearly always answered with its own picture.
     const staying = r.ran.flatMap((x) => (x.made.card && stays(x.made.card, heard) ? [x.made.card] : []));
     const own = sure ? r.ran.find((x) => x.made.card?.is === 'look' && !r.guessed.has(x.call.id) && !isEmpty(x.made.card))?.made.card : undefined;
     const cards = staying.length ? unique(staying) : own ? [own] : [];
@@ -682,7 +682,7 @@ export const agentFor = (ctx: AgentCtx) => (heard: string, on: On, signal: Abort
 
 /** The one thing worth beginning with now, decided here and never by the model. Undefined when nothing is new. */
 export const noticedNow = (ctx: AgentCtx): Noticed | undefined => noticedIn((ctx.ledger ?? ledgerNow)(), (ctx.now ?? now)(), ctx.lang);
-/** A notification they tapped, as her opening. `about` is the nudge's own, and its words are the ones they read. */
+/** A notification they tapped, as his opening. `about` is the nudge's own, and its words are the ones they read. */
 export const openerFor = (about: string, title: string, body: string, ctx: AgentCtx): Noticed => openerIn((ctx.ledger ?? ledgerNow)(), (ctx.now ?? now)(), about, title, body, ctx.lang);
 export async function openWith(noticed: Noticed, ctx: AgentCtx, on: On = { working() {} }, signal: AbortSignal = new AbortController().signal): Promise<Turn | undefined> {
   const r = new Round('', ctx, on, signal, undefined, noticed);

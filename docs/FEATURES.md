@@ -18,7 +18,7 @@ The [README](../README.md) tells the one moment that matters: the moment before 
    After ₹500 to Swiggy, with 6 days to go". This needs the build that reads bank messages.
    The Swiggy demo supplies its own cart total and a sample message. Only the demo can preview the total automatically.
 5. **Leaving without buying counts too:** "Opened Swiggy 5 times, paid twice" stands on Home, as a fact and not as praise.
-6. **Talk:** tap the amount for where the month went, and ask Chanakya from there: "Biryani, paanch sau". She shows what this
+6. **Talk:** tap the amount for where the month went, and ask Chanakya from there: "Biryani, paanch sau". He shows what this
    leaves for the rest of the month.
 7. **Skip it:** from the banner or the card. Pick one of three amounts taken from what you usually pay there, type it, or leave it
    out: "₹400 or so, not spent". Then Undo, or leave the shop. If you order there within two hours after all, the skip is taken back.
@@ -62,9 +62,9 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - Every bank account and card on one page, drawn like the card in your wallet. Swipe between them to see what leaves the
   bank next and what is left after it, what the card bill needs and by when, about how much paying only the minimum would
   add, and how much of the limit is used.
-- **Chanakya noticed:** once a day she reads what your phone worked out and chooses what matters today: the one thing that leads
-  "Good to know", whether it is worth a notification, her first line and three questions on her own page, and the fact each budget's
-  banner shows over a shop. The phone proves every fact first and shows its own sentence of the one she chose. One tap shows the payments. What you saw and
+- **Chanakya noticed:** once a day he reads what your phone worked out and chooses what matters today: the one thing that leads
+  "Good to know", whether it is worth a notification, his first line and three questions on his own page, and the fact each budget's
+  banner shows over a shop. The phone proves every fact first and shows its own sentence of the one he chose. One tap shows the payments. What you saw and
   didn't open rests for a week.
 - **A month planned for you:** say "Plan January for me". A card shows what goes out anyway, a limit for each budget taken from
   your own usual months, and what stays. One tap starts those budgets on the 1st, and it can be undone.
@@ -85,15 +85,15 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - **Eleven languages:** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The first run offers
   the phone's own. It can be changed under More, and on the web page before anything else.
 - **Chanakya** answers in the language you ask in, or a mix, by voice or typing, whatever language the app is in. Ask what is in your bank, why food is high,
-  what the month will end at, or whether an FD or a SIP fits your goal. She looks in your payments, does the sum on the
-  phone and reads today's rates on the web. "How I got this" shows who did what: Sarvam's part, the phone's part and every payment. [AGENT.md](AGENT.md) says how she thinks.
-- **She does things too:** adds several payments from one sentence, splits a ride with friends and prepares the message,
+  what the month will end at, or whether an FD or a SIP fits your goal. He looks in your payments, does the sum on the
+  phone and reads today's rates on the web. "How I got this" shows who did what: Sarvam's part, the phone's part and every payment. [AGENT.md](AGENT.md) says how he thinks.
+- **He does things too:** adds several payments from one sentence, splits a ride with friends and prepares the message,
   makes room for a plan, sets a reminder at the hour you say, or tells you when a budget passes an amount. Each has an undo, and
   "undo that" or "इसे वापस लो" works too.
-- **She answers with no network as well.** What is left, where it went, a split, a what-if, a plan for next month and what you just
-  paid need nobody but the phone. Advice, meanings and today's rates need the AI, and she says so.
+- **He answers with no network as well.** What is left, where it went, a split, a what-if, a plan for next month and what you just
+  paid need nobody but the phone. Advice, meanings and today's rates need the AI, and he says so.
 - **The talk stays.** Scroll up to what you asked before, and open earlier chats. They are saved on the phone only.
-- **She starts it when it matters.** A notification or a line on Home opens the chat with its reason and its offer, so
+- **He starts it when it matters.** A notification or a line on Home opens the chat with its reason and its offer, so
   you can just ask "why?".
 
 ## The shopping helper

@@ -30,7 +30,7 @@ async function last(questions: string[]) {
 
 const ROWS: [string[], RegExp][] = [
   // What they did, and what they want changed. Hindi typed in English letters is answered in them.
-  [['yaar metro mein iss mahine kitne paise gaye'], /₹600\*\* is mahine Metro par/], [['yaar metro mein iss mahine kitne paise gaye', 'aur zomato'], /is mahine Zomato par/], [['ya mahinyat kiti kharch zala'], /₹14,260\*\* ya mahinyat kharch/], [['mausam kaisa hai aaj'], /nahi dekh sakti/],
+  [['yaar metro mein iss mahine kitne paise gaye'], /₹600\*\* is mahine Metro par/], [['yaar metro mein iss mahine kitne paise gaye', 'aur zomato'], /is mahine Zomato par/], [['ya mahinyat kiti kharch zala'], /₹14,260\*\* ya mahinyat kharch/], [['mausam kaisa hai aaj'], /nahi dekh sakta/],
   [['maine na kal doston ke saath bahar khaya tha, 650 maine pay kiya tha, wo add karna zara'], /25 December ke kharch mein khan[ae] ke ₹650/],
   [['That last Uber ride was 250, please correct it'], /Uber is ₹250 now, not ₹259/],
   [['Can you set my shopping budget to 3000 a month?'], /Shopping is ₹3,000 a month now/],
@@ -70,7 +70,7 @@ const ROWS: [string[], RegExp][] = [
   [['What am I saving for again?'], /₹13,250/],
   [['What am I saving for again?', 'How much more do I need?', 'What if I put in another 2000 today?'], /₹11,250/],
   [['I want to go to Goa in March, help me save 15000 by then'], /₹15,000 would cover all of it/],
-  // Who she is, and what she can’t do.
+  // Who he is, and what he can’t do.
   [['Hey Chanakya, who am I talking to?'], /I’m Chanakya/], [['What can I ask you without connecting my bank?'], /I’m Chanakya/],
   [['Are you seeing my real payments right now?'], /These payments are invented/], [['How do you know what I spent?'], /These payments are invented/],
   [['Can you check if my train to Mumbai is running late?'], /can’t look that up/], [['No, leave it as it is'], /Nothing was changed/],

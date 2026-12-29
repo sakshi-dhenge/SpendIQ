@@ -3,7 +3,7 @@ import type { Lang } from '../core/types.ts';
 import { mr as joined, type CategoryWords } from './words.ts';
 import { inEvery } from './every.ts';
 
-/** What Chanakya says while she works, for what she did, and when only the phone can answer. */
+/** What Chanakya says while he works, for what he did, and when only the phone can answer. */
 
 const and = (xs: string[], word: string) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`);
 const day = (key: string, lang: Lang) => longDate(new Date(`${key}T00:00:00`), lang);
@@ -26,7 +26,7 @@ const en = {
     forecast: 'Working out where the month is heading', work: 'Doing the sums', status: 'Checking what is left', bank: 'Checking your accounts', knows: 'Remembering what you told me', bills: 'Checking what is due',
     shops: (what: string) => `Asking the shops about ${what}`, food: 'Looking at your own orders', web: 'Reading about it', do: 'Getting that done', ready: 'Getting it ready', think: 'Thinking',
   },
-  /** One line of how she got there, for each tool. */
+  /** One line of how he got there, for each tool. */
   did: {
     look: (found: string) => `Looked at your payments: ${found}`, rows: (n: number) => `Read ${n === 1 ? 'one payment' : `${n} payments`}`, status: (found: string) => `Checked: ${found}`,
     shops: (names: string[]) => (names.length ? `Asked ${and(names, 'and')}` : 'Asked the shops, and none answered'), web: (sites: string[]) => (sites.length ? `Read ${and(sites, 'and')}` : 'Searched the web and found nothing to use'),
@@ -94,9 +94,9 @@ const hi: AgentCopy = {
     weekday: name => `इस महीने हर ${name} का खर्च`,
   },
   working: {
-    look: 'आपके पेमेंट देख रही हूँ', lookAt: (names) => `${and(names, 'और')} के पेमेंट देख रही हूँ`, compare: 'दोनों को साथ रखकर देख रही हूँ', repeats: 'हर महीने कटने वाले पेमेंट देख रही हूँ', odd: 'कुछ अजीब तो नहीं, देख रही हूँ',
-    forecast: 'महीना कहाँ रुकेगा, हिसाब लगा रही हूँ', work: 'हिसाब लगा रही हूँ', status: 'कितना बाकी है, देख रही हूँ', bank: 'आपके खाते देख रही हूँ', knows: 'आपने जो बताया था, याद कर रही हूँ', bills: 'क्या कटने वाला है, देख रही हूँ',
-    shops: (what) => `दुकानों से ${what} के दाम पूछ रही हूँ`, food: 'आपके अपने ऑर्डर देख रही हूँ', web: 'इसके बारे में पढ़ रही हूँ', do: 'कर रही हूँ', ready: 'तैयार कर रही हूँ', think: 'सोच रही हूँ',
+    look: 'आपके पेमेंट देख रहा हूँ', lookAt: (names) => `${and(names, 'और')} के पेमेंट देख रहा हूँ`, compare: 'दोनों को साथ रखकर देख रहा हूँ', repeats: 'हर महीने कटने वाले पेमेंट देख रहा हूँ', odd: 'कुछ अजीब तो नहीं, देख रहा हूँ',
+    forecast: 'महीना कहाँ रुकेगा, हिसाब लगा रहा हूँ', work: 'हिसाब लगा रहा हूँ', status: 'कितना बाकी है, देख रहा हूँ', bank: 'आपके खाते देख रहा हूँ', knows: 'आपने जो बताया था, याद कर रहा हूँ', bills: 'क्या कटने वाला है, देख रहा हूँ',
+    shops: (what) => `दुकानों से ${what} के दाम पूछ रहा हूँ`, food: 'आपके अपने ऑर्डर देख रहा हूँ', web: 'इसके बारे में पढ़ रहा हूँ', do: 'कर रहा हूँ', ready: 'तैयार कर रहा हूँ', think: 'सोच रहा हूँ',
   },
   did: {
     look: (found) => `आपके पेमेंट देखे: ${found}`, rows: (n) => `${n} ${n === 1 ? 'पेमेंट पढ़ा' : 'पेमेंट पढ़े'}`, status: (found) => `देखा: ${found}`,
@@ -113,12 +113,12 @@ const hi: AgentCopy = {
   },
   done: {
     several: (n) => `${n} पेमेंट जोड़ दिए`, just: 'अभी जोड़े', amended: (what, n, was) => `${what}: ${rupees(was)} की जगह ${rupees(n)} कर दिया`,
-    fromBank: 'बैंक से आया', keepsIt: 'यह पेमेंट बैंक से आया है, इसलिए मैं इसे नहीं हटाती। कैलेंडर में इसे दूसरे बजट में डाल सकते हैं।',
+    fromBank: 'बैंक से आया', keepsIt: 'यह पेमेंट बैंक से आया है, इसलिए मैं इसे नहीं हटाता। कैलेंडर में इसे दूसरे बजट में डाल सकते हैं।',
     removed: (what, n, on) => `हटा दिया: ${what}, ${rupees(n)}, ${day(on, 'hi-IN')}`, under: (what, budget) => `${what} अब ${budget} में है`,
     added: (n, what, on) => `${on ? `${day(on, 'hi-IN')} के खर्च में ` : ''}${what} के ${rupees(n)} जोड़ दिए`, aside: (n, what) => `${what} के लिए ${rupees(n)} अलग रख दिए`,
     moved: (n, from, to) => `${from.budgetOf} से ${rupees(n)} ${to.budgetOf} में डाल दिए`, limit: (what, n) => `${what.budget} अब महीने का ${rupees(n)} है`,
-    goal: (name, n) => `आपका लक्ष्य: ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? what : what.owner} की बात अब मैं खुद नहीं छेड़ूँगी`, knows: 'मैं याद रखूँगी',
-    watch: (what, n) => `${what} ${rupees(n)} तक पहुँचते ही बताऊँगी`,
+    goal: (name, n) => `आपका लक्ष्य: ${name}, ${rupees(n)}`, quiet: (what) => `${typeof what === 'string' ? what : what.owner} की बात अब मैं खुद नहीं छेड़ूँगा`, knows: 'मैं याद रखूँगा',
+    watch: (what, n) => `${what} ${rupees(n)} तक पहुँचते ही बताऊँगा`,
     remind: (on, at) => `याद दिलाना: ${day(on, 'hi-IN')}${at ? `, ${clock(at, 'hi-IN')}` : ''}`,
     back: (line) => `वापस ले लिया: ${line}`, nothing: 'यहाँ वापस लेने को कुछ नहीं है।', share: 'आपका मैसेज तैयार है', open: (site) => `${site} खुलेगा`,
   },
@@ -136,13 +136,13 @@ const hi: AgentCopy = {
   lastOne: (name, n, on) => `**${rupees(n)}**, ${name} पर, ${on} को। यही आखिरी था।`,
   noReply: {
     late: 'जवाब नहीं आया। फिर से पूछने के लिए अपने सवाल पर टैप कीजिए।',
-    lost: 'कनेक्ट नहीं हो पाई। इंटरनेट देख लीजिए, फिर अपने सवाल पर टैप कीजिए।',
+    lost: 'कनेक्ट नहीं हो पाया। इंटरनेट देख लीजिए, फिर अपने सवाल पर टैप कीजिए।',
     busy: 'दिक्कत मेरी तरफ़ है। एक मिनट बाद अपने सवाल पर टैप कीजिए।',
-    limit: 'आज AI के जवाबों की लिमिट पूरी हो गई। यह सुबह 5:30 बजे फिर शुरू होगी। आपके पेमेंट, बजट और लक्ष्य के बारे में अब भी बता सकती हूँ।',
+    limit: 'आज AI के जवाबों की लिमिट पूरी हो गई। यह सुबह 5:30 बजे फिर शुरू होगी। आपके पेमेंट, बजट और लक्ष्य के बारे में अब भी बता सकता हूँ।',
   },
-  privateNames: 'मैं निजी टैग के पीछे के नाम नहीं बता सकती। किसी खास पेमेंट के बारे में पूछिए।',
+  privateNames: 'मैं निजी टैग के पीछे के नाम नहीं बता सकता। किसी खास पेमेंट के बारे में पूछिए।',
   repeatList: 'मैंने कुछ नहीं जोड़ा। हर चीज़ के साथ उसकी कीमत बताइए।',
-  sorry: 'इसका जवाब अभी नहीं दे पा रही। आपके पेमेंट, बजट और लक्ष्य के बारे में बता सकती हूँ।',
+  sorry: 'इसका जवाब अभी नहीं दे पा रहा। आपके पेमेंट, बजट और लक्ष्य के बारे में बता सकता हूँ।',
   noAI: 'इसके लिए मेरा AI चाहिए, और यह डेमो उसके बिना चल रहा है। पेमेंट, बजट या लक्ष्य के बारे में पूछिए।',
   unread: 'आपके पेमेंट में यह नहीं दिखा।',
   private: 'यह आपकी स्क्रीन पर है।',
@@ -160,9 +160,9 @@ const mr: AgentCopy = {
     weekday: name => `या महिन्यातला ${name}चा खर्च`,
   },
   working: {
-    look: 'तुमची पेमेंट्स बघतेय', lookAt: (names) => `${and(names, 'आणि')} ची पेमेंट्स बघतेय`, compare: 'दोन्ही शेजारी ठेवून बघतेय', repeats: 'दर महिन्याला कापली जाणारी पेमेंट्स बघतेय', odd: 'काही वेगळं आहे का ते बघतेय',
-    forecast: 'महिना कुठे थांबेल याचा हिशोब करतेय', work: 'हिशोब करतेय', status: 'किती उरलंय ते बघतेय', bank: 'तुमची खाती बघतेय', knows: 'तुम्ही सांगितलेलं आठवतेय', bills: 'काय कापलं जाणार आहे ते बघतेय',
-    shops: (what) => `दुकानांना ${what} ची किंमत विचारतेय`, food: 'तुमच्याच ऑर्डर्स बघतेय', web: 'याबद्दल वाचतेय', do: 'करतेय', ready: 'तयार करतेय', think: 'विचार करतेय',
+    look: 'तुमची पेमेंट्स बघतोय', lookAt: (names) => `${and(names, 'आणि')} ची पेमेंट्स बघतोय`, compare: 'दोन्ही शेजारी ठेवून बघतोय', repeats: 'दर महिन्याला कापली जाणारी पेमेंट्स बघतोय', odd: 'काही वेगळं आहे का ते बघतोय',
+    forecast: 'महिना कुठे थांबेल याचा हिशोब करतोय', work: 'हिशोब करतोय', status: 'किती उरलंय ते बघतोय', bank: 'तुमची खाती बघतोय', knows: 'तुम्ही सांगितलेलं आठवतोय', bills: 'काय कापलं जाणार आहे ते बघतोय',
+    shops: (what) => `दुकानांना ${what} ची किंमत विचारतोय`, food: 'तुमच्याच ऑर्डर्स बघतोय', web: 'याबद्दल वाचतोय', do: 'करतोय', ready: 'तयार करतोय', think: 'विचार करतोय',
   },
   did: {
     look: (found) => `तुमची पेमेंट्स बघितली: ${found}`, rows: (n) => `${n} ${n === 1 ? 'पेमेंट वाचलं' : 'पेमेंट्स वाचली'}`, status: (found) => `बघितलं: ${found}`,
