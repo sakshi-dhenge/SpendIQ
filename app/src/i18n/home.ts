@@ -1,8 +1,8 @@
 import type { DayPart } from '../brain/now.ts';
-import { count, longDate, rupees } from '../core/format.ts';
+import { count, rupees } from '../core/format.ts';
 import type { Every } from '../core/repeats.ts';
 import type { Lang } from '../core/types.ts';
-import { mr, type CategoryWords as W } from './words.ts';
+import type { CategoryWords as W } from './words.ts';
 
 const listed = (names: string[], and: string) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}` : names[0]);
 
