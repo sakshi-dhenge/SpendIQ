@@ -12,6 +12,7 @@ import { numerals } from '../services/parse.ts';
 import { planCopy, whenWords } from './plan.ts';
 import { whereCopy } from './where.ts';
 import { categoryWords, mr as joined } from './words.ts';
+import { monthlyCopy } from './monthly.ts';
 import { inEvery } from './every.ts';
 
 type Reason = { more: boolean; count: number; before: number };
@@ -406,7 +407,7 @@ function sliceWords(of: Money, l: Pick<Ledger, 'categories'>, lang: Lang) {
     when: whenWords(of.period, of.span, lang),
     at: [of.days && say.onDays[of.days], of.time && say.atHours[of.time]].filter(Boolean).join(' '),
     without: of.without?.length ? say.without(of.without.join(planCopy[lang].and)) : '',
-    above: of.above ? say.above(of.above) : '',
+    threshold: of.above ? say.above(of.above) : of.below ? monthlyCopy[lang].below(of.below) : '',
   };
 }
 
@@ -416,13 +417,13 @@ const daysSoFar = (which: 'weekdays' | 'weekends', now: Date) => Array.from({ le
 function sideBySide(d: Versus, l: Ledger, now: Date, lang: Lang): Words {
   const say = lookCopy[lang];
   const [a, b] = d.slices.map((x) => sliceWords(x.of, l, lang));
-  const fields = ['on', 'at', 'when', 'without', 'above'] as const;
+  const fields = ['on', 'at', 'when', 'without', 'threshold'] as const;
   const differ = fields.filter((k) => a[k] !== b[k]);
   // "All of it" has no words of its own, so the days it covers stand in for it.
   const named = (x: typeof a) => differ.map((k) => x[k] || (k === 'on' ? say.everything : '')).filter(Boolean).join(' ') || x.when;
   const [one, two] = [named(a), named(b)];
   const [on, when] = [differ.includes('on') ? undefined : a.on, differ.includes('when') ? '' : a.when];
-  const both = [on ? say.spent(on, when).trim() : when, !differ.includes('at') && a.at && say.onlyAt(a.at), ...(['without', 'above'] as const).map((k) => !differ.includes(k) && a[k])].filter(Boolean);
+  const both = [on ? say.spent(on, when).trim() : when, !differ.includes('at') && a.at && say.onlyAt(a.at), ...(['without', 'threshold'] as const).map((k) => !differ.includes(k) && a[k])].filter(Boolean);
   const [x, y] = d.slices.map((s) => sizeOf(s, d.show));
   const text = [x === y ? say.alike(one, two) : say.apart(one, two, x > y, d.show === 'times'), ...both].join(', ');
   // Two days of a week against five say little without how many days each had.
@@ -456,8 +457,8 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   // An average has a sentence of its own. Everything else is counted or added up.
   const average = 'show' in d && d.show === 'average';
   const show = 'show' in d && d.show === 'times';
-  const { on, when, at, without, above } = sliceWords(of, l, lang);
-  const only = [at && say.onlyAt(at), without, d.as !== 'list' && above].filter(Boolean);
+  const { on, when, at, without, threshold } = sliceWords(of, l, lang);
+  const only = [at && say.onlyAt(at), without, (d.as !== 'list' || !of.above) && threshold].filter(Boolean);
   const lead = (text: string) => [text, ...only].join(', ');
   const plain = lead((average ? say.each : show ? say.made : say.spent)(on, when));
   const none = planCopy[lang].spentText(0);
@@ -534,7 +535,8 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
     };
   }
   if (d.as === 'total') {
-    const { by } = d;
+    // For a limit on each payment, the count explains the total better than last month.
+    const by = threshold ? undefined : d.by;
     const until = longDate(new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate())), lang);
     if (show) return { lead: plain, note: [by && say.moreTimes(Math.abs(by), by > 0, until), say.cameTo(d.amount)].filter(Boolean).join(' '), spoken: inPayments };
     if (average) return { lead: plain, note: say.eachNote(count, d.amount), spoken: `${capital(spokenRupees(leading(d), lang))} ${say.each(on, when)}${say.end}` };

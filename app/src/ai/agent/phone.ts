@@ -23,7 +23,7 @@ export type Read = { name: ToolName; args: object; run: (ctx: ToolCtx) => Promis
 export const onlyReads = (r: Read) => r.name === 'look' || r.name === 'status';
 
 const periodOf = (of: Money, before = ''): object => (of.span ? { [`${before}period`]: 'custom', [`${before}from`]: of.span.from, [`${before}to`]: of.span.to } : { [`${before}period`]: of.period });
-const filtersOf = ({ budget, names, without, above, days, time }: Money) => Object.fromEntries(Object.entries({ budget, names, without, above, days, time }).filter(([, v]) => v !== undefined));
+const filtersOf = ({ budget, names, without, above, below, days, time }: Money) => Object.fromEntries(Object.entries({ budget, names, without, above, below, days, time }).filter(([, v]) => v !== undefined));
 const showOf = (l: Look): Pick<LookArgs, 'show'> => ('show' in l && l.show ? { show: l.show === 'times' ? 'count' : l.show } : {});
 /** A look in the words of the tool. */
 function argsOf(l: Exclude<Look, { as: 'route' | 'sum' | 'picked' }>): Partial<LookArgs> {

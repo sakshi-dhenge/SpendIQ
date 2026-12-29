@@ -6,19 +6,19 @@ import { askedLang, goesOn, replyLang, typedIn } from '../../core/replyLang.ts';
 import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import { isLater, stopOf } from '../../core/langs.ts';
 import type { Lang } from '../../core/types.ts';
-import { digits, spelled } from '../../core/when.ts';
+import { digits, pastIn, spelled } from '../../core/when.ts';
 import { agentCopy } from '../../i18n/agent.ts';
 import { sameAsked } from '../../i18n/asks.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { languageCopy } from '../../i18n/language.ts';
 import { hasWords, loadWords } from '../../i18n/load.ts';
+import { monthlyCopy } from '../../i18n/monthly.ts';
 import { scopeCopy } from '../../i18n/scope.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
 import type { Failed, Trouble } from '../../services/live.ts';
-import { asksSave, GOAL } from '../../services/asked.ts';
-import { askedFor } from '../../services/asked.ts';
+import { askedFor, asksSave, GOAL, namesIn as subjectsIn } from '../../services/asked.ts';
 import { saysPaid } from '../../services/paid.ts';
 import { guessCategory, itemIn, numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import { readScreen } from '../../services/screenRead.ts';
@@ -631,7 +631,12 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
-  const sure = complete && !partial && trusted(screen, l);
+  const slices = screen.looks.flatMap((x) => 'of' in x && x.of ? [x.of] : []);
+  const filtered = slices.some((x) => x.above || x.below);
+  const unparsedLimit = !complete && slices.length > 0 && (filtered || saidPrices(words).length > 0);
+  const unknownBudget = !reads.length && /\bbudget\b|बजट|बजेट/i.test(words) && !guessCategory(words, l.categories) && subjectsIn(pastIn(words, at).rest, l.categories).length > 0;
+  const known = trusted(screen, l) && !unparsedLimit && !unknownBudget;
+  const sure = complete && !partial && known;
   /** Something to do, or a greeting: the phone needs nobody for it, so it is there at once. */
   const atOnce = screen.looks.every((x) => x.as === 'route' && (AT_ONCE.has(x.route.kind) || (x.route.kind === 'talk' && !['okay', 'save'].includes(x.route.about))));
   const asks = ctx.ai && coach.mode === 'live';
@@ -653,6 +658,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
       return finish(r, turnOf(r, { say: cantCopy[lang][l.demo ? 'prices' : 'pricesOwn'], cards: [], by: 'phone' }), item ? only({ kind: 'price', item, categoryId: guessCategory(item, l.categories) }) : undefined);
     }
     if (partial) return finish(r, turnOf(r, { say: agentCopy[lang].repeatList, cards: [], by: 'phone' }, asked));
+    // A missing shop or an unread part of a filter gives no evidence of zero spending.
+    if (plain ? !plain.length : !known) return finish(r, turnOf(r, { say: monthlyCopy[lang].unsure, next: agentCopy[lang].tryThese, cards: [], by: 'phone' }, asked));
     let near: Read[] = [];
     const told = reads.length || asked || ASKS.test(words) ? [] : readAnything(words, at, l.categories.find((c) => c.icon === 'groceries')?.id);
     if (told.length) { const id = nextId(talk); r.take({ id, name: 'do', args: { what: 'remember' } }, rememberTold(told, { id, lang })); }
@@ -683,7 +690,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const about = reads.length && sure ? undefined : aboutApp(heard, !!l.demo, false, lang);
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   // What isn't his to answer needs nothing looked up, and no picture.
-  const hints = partial || notHis(heard) ? [] : surely ?? hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns));
+  // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
+  const hints = partial || notHis(heard) ? [] : surely ?? (!known ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
@@ -699,7 +707,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (turn) return finish(r, turn);
   // Nothing of its own was run, so what the phone read is the best there is.
   const own = r.ran.filter((x) => !r.guessed.has(x.call.id));
-  if (!own.length && !sure && !partial && (reads.some(x => x.name === 'do') || !trusted(screen, l))) return finish(r, ownTurn(r, true));
+  if (!own.length && !sure && !partial && (reads.some(x => x.name === 'do') || !known)) return finish(r, ownTurn(r, true));
   return own.some((x) => x.made.card && x.call.name !== 'web') ? finish(r, ownTurn(r, true), screen) : alone(true);
 }
 

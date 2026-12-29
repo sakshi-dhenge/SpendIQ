@@ -250,15 +250,19 @@ export function parsePurchase(text: string, cats: CategoryHint[], fallbackCatego
 const OVER_IT = /(?: ?(?:se|च्या|से) (?:upar|uper|zyaa?da|jyaa?da|bad[ae]|ऊपर|ज्यादा|बड[ेी])| ?(?:chya|च्या) (?:var|वर[\u0900-\u097f]*)| ?(?:peksha|पेक्षा) (?:jaa?st|moth[ey]|जास्त|मोठ[\u0900-\u097f]*)|(?:च्या|पेक्षा) (?:वर|जास्त|मोठ)[\u0900-\u097f]*| or more)(?= |$)/;
 const OVER = /\b(?:above|over|more than|greater than|bigger than|larger than)(?= )/;
 
-/** "Payments above 500": the amount, and the words without it. */
-export function aboveIn(text: string): { text: string; above?: number } {
+const UNDER = /\b(?:under|below|less than|smaller than)(?= )/;
+const UNDER_IT = /(?: ?(?:se|से) (?:kam|nee?che|niche|कम|नीचे)| ?(?:peksha|पेक्षा) (?:kami|कमी[\u0900-\u097f]*)| ?(?:chya|च्या) (?:khali|खाली[\u0900-\u097f]*))(?= |$)/;
+
+/** The amount each payment must be above or below, and the words without it. */
+export function thresholdIn(text: string): { text: string; above?: number; below?: number } {
   const join = (words: string[]) => words.join(' ').trim();
-  const [after, before] = [OVER.exec(text), OVER_IT.exec(text)];
+  const [under, underIt] = [UNDER.exec(text), UNDER_IT.exec(text)];
+  const [after, before] = [under ?? OVER.exec(text), underIt ?? OVER_IT.exec(text)];
   if (after) {
     const words = text.slice(after.index + after[0].length).trim().split(' ');
     for (const n of [4, 3, 2, 1]) if (n <= words.length && readAmount(join(words.slice(0, n))) && /[\d\p{L}]/u.test(words[n - 1])) {
       const least = [1, 2, 3, 4].find((k) => readAmount(join(words.slice(0, k))) === readAmount(join(words.slice(0, n))))!;
-      return { above: readAmount(join(words.slice(0, n))), text: join([text.slice(0, after.index).trim(), ...words.slice(least)]) };
+      return { [under ? 'below' : 'above']: readAmount(join(words.slice(0, n))), text: join([text.slice(0, after.index).trim(), ...words.slice(least)]) };
     }
   }
   if (before) {
@@ -266,7 +270,7 @@ export function aboveIn(text: string): { text: string; above?: number } {
     for (const n of [4, 3, 2, 1]) if (n <= words.length && readAmount(join(words.slice(-n)))) {
       const amount = readAmount(join(words.slice(-n)));
       const least = [1, 2, 3, 4].find((k) => readAmount(join(words.slice(-k))) === amount)!;
-      return { above: amount, text: join([...words.slice(0, -least), text.slice(before.index + before[0].length).trim()]) };
+      return { [underIt ? 'below' : 'above']: amount, text: join([...words.slice(0, -least), text.slice(before.index + before[0].length).trim()]) };
     }
   }
   return { text };

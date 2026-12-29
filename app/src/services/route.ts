@@ -5,7 +5,7 @@ import { looseKind } from '../core/things.ts';
 import { dayIn, digits, pastIn, spelled, wordsOf } from '../core/when.ts';
 import { askedFor, asksSpent, GOAL, LEFT } from './asked.ts';
 import { paidIn, saysNo, saysPaid, setsAside } from './paid.ts';
-import { aboveIn, guessCategory, itemIn, readAmount } from './parse.ts';
+import { thresholdIn, guessCategory, itemIn, readAmount } from './parse.ts';
 import type { CategoryHint } from './types.ts';
 
 const CAN_I = /\bafford\b|\bcan (i|we) (buy|get|order|spend|have|do)\b|\b(le|kha|kharid|kar|ja|mangwa) sak|\bparvad|\b(?:should|shall) (?:i|we) (?:buy|get|order|book|go|have|take|spend|pay)\b|\bis ₹?\d[\d,]*k? (?:too much|too high|ok(?:ay)?|fine|reasonable|alright) for\b|\bis it (?:ok(?:ay)?|fine|alright|wise|smart) (?:to|if i)\b|\b(?:thinking (?:of|about)|planning to|want to|wanna|going to) (?:buy|get|order|book)\w*|\b(?:jau|jaau?n|karu|karoon|kharidu|khareedu|kharidun|mangau|mangaun|mangwau|mangwaun|lu|lun|loon|le ?lu|lelu)\b(?:.*\bkya\b|\s*$)|\blen[aei] (?:hai|h|chahiye|chahta|chahti)\b|\bghyaych\w*|\bgheu\b|लेन[ाेी] (?:है|चाह)|(?:लूँ|लूं|जाऊँ|जाऊं|खरीदूँ|खरीदूं|मँगाऊँ|मंगाऊं) क्या|घ्यायच|ले सक|खा सक|खरीद सक|कर सक|जा सक|(?:मँगवा|मंगवा|मँगा|मंगा) सक|परवड|मागवू शक|घेऊ शक|खाऊ शक|करू शक|जाऊ शक/;
@@ -89,8 +89,8 @@ const asked = (text: string, cats: CategoryHint[]): AskRoute =>
 const PAYMENTS = /\b(payments?|transactions?|orders|spends|kharch\w*)\b|पेमेंट|व्यवहार|खर्च/;
 /** "Payments above 500" has an amount that nobody paid and nobody plans to. */
 function isLimit(text: string): boolean {
-  const { above, text: rest } = aboveIn(wordsOf(text).join(' '));
-  return !!above && !readAmount(rest) && PAYMENTS.test(rest) && !saysPaid(text) && !CAN_I.test(text.toLowerCase());
+  const { above, below, text: rest } = thresholdIn(wordsOf(text).join(' '));
+  return !!(above || below) && !readAmount(rest) && (PAYMENTS.test(rest) || asksSpent(rest)) && !saysPaid(text) && !CAN_I.test(text.toLowerCase());
 }
 
 /** "Chai 20" is small and paid already. "Biryani, paanch sau" is what people say before they pay, over a food app and here. */
