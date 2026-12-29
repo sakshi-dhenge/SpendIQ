@@ -10,7 +10,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 1. Try the Swiggy demo. The black pill shows ₹5,160 already spent on food. With ₹840 left, the ₹500 cart would leave ₹340. Change the order, pay in the sample month, or tap “Skip it”. Nothing is ordered.
 2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. She answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
-3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them.
+3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 
 ![Eight screens of SpendIQ: Home, the budget preview over the Swiggy demo, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
