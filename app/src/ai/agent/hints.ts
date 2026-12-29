@@ -19,6 +19,7 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { STILL } from './facts.ts';
+import { factRead } from './plainFacts.ts';
 import { whatIfIn } from './whatIf.ts';
 
 /**
@@ -147,6 +148,8 @@ function whatIfRead(heard: string, l: World, lang: Lang): Read[] | undefined {
   const args = { what: 'what_if' as const, ...change, title: whatIfCopy[lang].title, unit: 'rupees' as const };
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
 }
+const FASTER = /\b(?:faster|sooner|quicker|quickly|speed up)\b|\bjaldi\b|\blavkar\b|जल्दी|लवकर/i;
+const TOO_MUCH = /\btoo much\b|\boverspen\w*|\b(?:bahut|zyada) (?:zyada )?kharch\b|बहुत (?:ज़्यादा |ज्यादा )?खर्च|ज़्यादा खर्च (?:कर|हो)|जास्त खर्च (?:कर|हो)/i;
 const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g[eo]t)\b|\bagar\b.*\b(?:kharch|kharid|khareed|lu|loon|le liya)\b|अगर.*(?:खर्च|खरीद|लूँ|लूं|ले लि)|जर.*(?:खर्च|घेत|विकत)/i;
 /** What a question plainly wants, whoever answers it. */
 export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {
@@ -162,6 +165,10 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   const budget = guessCategory(heard, l.categories);
   if (price && !more && budget && IF_BOUGHT.test(t) && !KEEPS.test(t)) return [acts({ what: 'plan', amount: price, budget })];
   if (LANDS.test(t) && !/\bplan\b|\blast\b|\bsave\b/i.test(t) && (!BUDGET.test(t) || /\bover\b|\bcross\b|\bexceed\b/i.test(t)) && !saidPrices(heard).length) return [seen({ as: 'forecast', period: 'this_month' })];
+  const fact = factRead(heard, l, now, lang);
+  if (fact) return [fact];
+  if (FASTER.test(t) && aimsAt(t, heard, l) && !price) return [readStatus('ways'), readStatus('goal')];
+  if (TOO_MUCH.test(t) && budget && !brandIn(heard)) return [readBudget(budget), seen({ as: 'total', period: 'this_month', budget })];
   const card = (x: string) => CARD.test(x) && WHICH.test(x);
   if (card(t) || card(before)) return [readStatus('which_card', brandIn(heard))];
   if (STILL.test(t) && !NEXT.test(t) && !brandIn(heard) && !price) return [budget ? readBudget(budget) : readStatus('left')];

@@ -224,6 +224,12 @@ holds the reasons.
 - **"Every rupee you skip brings next month closer to normal" said nothing.** A month that is over now names the budget that did it, by how
   much, and whether the bank covers it.
 
+- **Try the plain questions first, not the clever ones.** "What is my rent?", "will my money last till payday?" and "am I spending too much on
+  food?" had no answer without the AI, while "what if I halve Swiggy" did. Rent, pay and whether it lasts are now answered on the phone
+  (`ai/agent/plainFacts.ts`), and "how much did I earn" no longer says "₹0 on earn".
+- **One missing spelling turns a question into another one.** The phone knew "किराणा" and not "किराने", so "किराने पर कितना बचा है" gave what was
+  spent. "Bhai, kitna uda diya?" was answered with a hello.
+
 ## Machines and phones
 
 - `expo lint` installs ESLint and changes `package.json` when it isn't set up. Don't run it here.

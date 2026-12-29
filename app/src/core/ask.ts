@@ -318,7 +318,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: s.left < 0 ? t.category.over(w) : t.category.left(w, tillMonthEnd(now, lang)),
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
-      text: s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? t.category.ask : t.category.none,
+      text: s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? planCopy[lang].left.of(s.spent, c.limit) : t.category.none,
       ...(!missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
     };
   }

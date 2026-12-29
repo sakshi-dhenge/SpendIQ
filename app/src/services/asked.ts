@@ -10,7 +10,7 @@ import type { CategoryHint } from './types.ts';
 export const LEFT = /\bleft\b|\bremaining\b|\bbalance\b|\bbach(a|e|i|ta|te|ega|enge)?\b|\bbaa?ki\b|\bbaaki\b|\bur(la|le|li|lay)\b|बच(ा|े|ी|ता|ते|ेगा|ेंगे)?(?=[\s?।.,]|$)|उर(ल|त)|शिल्लक|बाकी|बैलेंस|बॅलन्स/;
 /** The three facts at the top of Home, asked aloud. */
 const BANK = /\b(bank|account|khat[ae])\b|बैंक|बँक|खात[ाेय]|अकाउंट/;
-const BALANCE = /\bbalance\b|बैलेंस|बॅलन्स/;
+const BALANCE = /\bbalance\b|\bnet worth\b|\bhow much (?:money )?do (?:i|we) have\b|बैलेंस|बॅलन्स/;
 const CARD = /\b(credit )?card\b|कार्ड/;
 const OWED = /\b(bill|dues?|owe|owed|outstanding|limit)\b|बिल|बकाया|थकबाकी/;
 const CAN_SAVE = /\bhow much (can|could|should) (i|we) (save|put away)\b|\bfree to save\b|\bkitn\w* (paisa |paise )?bacha? (sakt|pa)|कितन\S* (पैसे |पैसा )?बचा (सकत|पा)|किती (पैसे )?वाचव(ू|ता)/;
@@ -38,14 +38,15 @@ const GOING = /\b(jan[ae]|karn[aei]|len[aei]|dekhn[aei]) (hai|h|hain)\b|\b(want 
 
 const TALK: [RegExp, Extract<AskRoute, { kind: 'talk' }>['about']][] = [
   [/\bhow (can|do|should|to) (i |we )?save\b|\bsave (more|money)\b|\bdo to save\b|\b(kaise|kase) (bacha|vachav)|\bbachat kaise|कैसे बचा|(कसे|कशी|कसं) वाचव|बचत कैसे/, 'save'],
-  [/\bwhat should (?:i|we) do(?: (?:now|today|next|first|this month))?\s*\??\s*$|\b(?:any|give me|some|a) (?:good |money |saving )?(?:advice|tips?|suggestions?)\b|\bhelp me save\b|\bwhat (?:can|could|should) (?:i|we) (?:skip|cut|cut down|stop|reduce)\s*\??\s*$|\b(?:ab|aaj) (?:kya|kay) kar\w*|(?:अब|आज|आता) (?:क्या करूँ|क्या करूं|काय करू)|(?:कोई|एखाद[ाी]) (?:सलाह|सुझाव|टिप|सल्ला)/, 'save'],
+  [/\bwhat should (?:i|we) do(?: (?:now|today|next|first|this month))?\s*\??\s*$|\b(?:any|give me|some|a) (?:good |money |saving )?(?:advice|tips?|suggestions?)\b|\bhelp me save\b|\bba?cha(?:ne|t) k[aei] tari\w*|(?:बचाने|बचत) (?:का|के|की) (?:तरीक|टिप)|(?:वाचवायच|बचतीच)\S* (?:मार्ग|उपाय)|\bwhat (?:can|could|should) (?:i|we) (?:skip|cut|cut down|stop|reduce)\s*\??\s*$|\b(?:ab|aaj) (?:kya|kay) kar\w*|(?:अब|आज|आता) (?:क्या करूँ|क्या करूं|काय करू)|(?:कोई|एखाद[ाी]) (?:सलाह|सुझाव|टिप|सल्ला)/, 'save'],
   [/\b(am i|are we) (doing|okay|ok|on track|fine)\b|\bhow am i doing\b|\bmonth kaisa\b|\bsab theek\b|महीना कैसा|महिना कसा/, 'okay'],
   [/\bwho (are|r) (you|u)\b|\bwhat (are|can) you\b|\b(tum|aap|tu) (kaun|kon|kya)\b|\bkaun ho\b|\byour name\b|(तुम|आप|तू) (कौन|क्या)|(तू|तुम्ही) (कोण|काय)/, 'who'],
   [/\bjokes?\b|chutkula|चुटकुल|विनोद|जोक/, 'joke'],
   [/^(ok |okay |great |many )?(thanks|thank|thx|tysm|shukriya|dhanya\w*|शुक्रिया|धन्यवाद|थैंक|आभार)/, 'thanks'],
   [/^(hi+|hello|hey+|hii|yo|namaste|namaskar|hola|good (morning|afternoon|evening|night)|bhai|नमस्ते|नमस्कार|हाय|हेलो|हॅलो|सुप्रभात)\b|^(नमस्ते|नमस्कार|हाय|हेलो|हॅलो)|\b(kaise ho|kaisa hai|kaisi ho|kya haal|how are you)\b|कैसे हो|कैसा है|कसा आहेस|कसे आहात/, 'hi'],
 ];
-const talkIn = (t: string) => TALK.find(([r]) => r.test(t))?.[1];
+/** "Bhai, kitna uda diya?" greets and asks, and the question is what matters. */
+const talkIn = (t: string) => { const about = TALK.find(([r]) => r.test(t))?.[1]; return about === 'hi' && (HOW_MUCH.test(t) || GONE.test(t)) ? undefined : about; };
 
 /** Everything around the name of a thing in a question about money. What is left without these is what they mean. */
 const AROUND = new RegExp(`^(${[
