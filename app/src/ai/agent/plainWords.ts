@@ -83,7 +83,7 @@ const dated = (s: string) => s.replace(/(?<![\d/])(\d{1,2})[/-](\d{1,2})(?:[/-]\
 export function plainWords(heard: string): string {
   heard = wellHeard(heard);
   const bare = dated(longhand(heard)).replace(CALLS, '').replace(LEAD_IN, '').replace(MANNERS, '');
-  const asked = bare === dated(longhand(heard)) ? bare : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me$/i, '');
+  const asked = bare === dated(longhand(heard)) ? bare : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me(?=\s*\?*$)/i, '');
   return SAME.reduce((s, [from, to]) => s.replace(from, to), asked.replace(ITSELF, '')).trim();
 }
 
@@ -106,7 +106,9 @@ const AN_AI = /\b(?:are|r) (?:you|u) (?:an? |really |even )*(?:ai|bot|robot|huma
 const MODEL = /\b(?:which|what|kaun ?s[ai]|kon ?s[ai]|konta|konti)\b.*\b(?:model|ai|llm)\b|\b(?:ai|sarvam)\b.*\b(?:part|here|used?|using|do|does|kya|where|kahan|how)\b|\bhow\b.*\b(?:sarvam|ai)\b|\b(?:is|does) (?:this|it) .*\b(?:ai|sarvam)\b|(?:कौन|कोणत|कहाँ|कुठे|कैसे|कसं).*(?:मॉडल|मॉडेल|AI|एआई|सर्वम|Sarvam)/iu;
 const MAKER = /\bwho (?:made|built|created|designed|owns|developed|is behind)\b|\b(?:kis ?ne|kon[iy]?) (?:banay\w*|banavl\w*)\b|\b(?:made|built) by who\b|(?:किसने|कोणी) (?:बनाय|बनवल)/i;
 const COSTS = /\b(?:are|is) (?:you|it|this|(?:the|this) app|spendiq) (?:free|paid)\b|\bhow much (?:do|does) (?:you|it|this|(?:the|this) app|spendiq) (?:cost|charge)\b|\b(?:free|paid) (?:hai|app|or paid)\b|(?:फ़्री|फ्री|मुफ़्त|मुफ्त|मोफत) (?:है|आहे)/i;
-const SAFE = /\b(?:steal|sell|share|leak|misuse|hack|store|see|read|access|chura\w*|bech\w*)\b.*\b(?:my|mera|mere|meri|the)?\s*(?:data|money|details?|info\w*|payments?|sms|messages|bank)\b|\b(?:is|are) (?:my|this|it|the|your) ?(?:data|app|money|payments?|details?)? ?(?:safe|secure|private)\b|\b(?:privacy|safe hai|secure hai|surakshit)\b|\bcan i trust\b|\bwhere (?:is|does|do) (?:my|the) (?:data|payments?|details) (?:go|stay|stored|kept)\b|(?:डेटा|पैसे|जानकारी|माहिती).*(?:सुरक्षित|सेफ|चोर|बेच|विक)/i;
+/** "Do you send my payments to an AI?" Only the phone knows what really goes, so no model answers it. */
+const GOES_OUT = /\b(?:send|sent|sending|share|shared|sharing|upload\w*|give|go(?:es)?|going|bhej\w*|jaa?t[aei])\b.*\b(?:ai|sarvam|servers?|cloud|anyone|anybody|companies|company|internet|outside|third part\w*|kisi ko|bahar)\b|\bwhat (?:does|do|can) (?:the )?(?:ai|sarvam|you|chanakya) (?:see|know about me|send|read)\b|(?:भेज|जात[ाेी]).*(?:AI|एआई|सर्वम|सर्वर|बाहर|किसी को)|(?:AI|एआई|सर्वम|सर्वर|बाहेर|कोणाला).*(?:भेज|पाठव|जात|दिस|दिख)/i;
+const SAFE = /\b(?:steal|sell|share|leak|misuse|hack|store|see|read|access|chura\w*|bech\w*)\b.*\b(?:my|mera|mere|meri|the)?\s*(?:data|money|details?|info\w*|payments?|sms|messages|bank)\b|\b(?:is|are) (?:my|this|it|the|your) ?(?:\w+ ){0,3}(?:safe|secure|private)\b(?! (?:to|place))|\b(?:privacy|safe hai|secure hai|surakshit)\b|\bcan i trust\b|\bwhere (?:is|does|do) (?:my|the) (?:data|payments?|details) (?:go|stay|stored|kept)\b|(?:डेटा|पैसे|जानकारी|माहिती).*(?:सुरक्षित|सेफ|चोर|बेच|विक)/i;
 const WHOSE = /\bwhose\b.*\b(?:money|data|payments?|month|account|this)\b|\bkis ?k[aei] (?:pais\w*|data|payments?|account)\b|(?:किसके|किसका|किसकी|कोणाचे|कोणाचा) (?:पैसे|डेटा|पेमेंट|अकाउंट|खाते)/i;
 
 /** A question about the language itself. */
@@ -142,11 +144,13 @@ export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lan
   if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${alone ? say.model : say.modelOwn}` : say.maker };
   if (LANGUAGES.test(t) && !askedLang(t)) return { say: say.languages };
   if (!ABOUT_MONEY.test(t) && ON_OPENING.test(t)) return { say: say.onOpening };
-  if (!amount && WHY_THIS.test(t)) return { say: say.why };
+  if (!amount && WHY_THIS.test(t)) return { say: (OTHER_AI.test(t) && say.whyNotAi) || say.why };
   if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
   if (!amount && LOST.test(t)) return { say: say.lost };
   if (OTHER_AI.test(t) && ABOUT_HER.test(t)) return { say: alone ? say.notThem : say.notThemOwn };
   if (AN_AI.test(t)) return { say: say.anAi + (alone ? say.model : say.modelOwn) };
+  if (!amount && GOES_OUT.test(t) && !/\bhow much\b|\bkitn\w*|\bkiti\b|\bdid i\b|कितन|किती/i.test(t) && /\b(?:my|mera|mere|meri|data|details?|payments?|you|the|ai|sarvam|chanakya)\b|मेर|माझ|डेटा|पेमेंट/i.test(t)) return { say: say.safe };
+  if (!amount && SAFE.test(t) && /\bdata\b|\bprivacy\b|\bbank details\b|डेटा/i.test(t)) return { say: say.safe };
   if (!amount && !MONEY.test(t)) {
     if (MODEL.test(t)) return { say: alone ? say.model : say.modelOwn };
     if (COSTS.test(t)) return { say: say.free };

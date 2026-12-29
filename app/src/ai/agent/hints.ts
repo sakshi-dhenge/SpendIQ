@@ -26,6 +26,7 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { SHOWS_SUM } from './better.ts';
+import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
@@ -139,8 +140,10 @@ const KEEPS = /\bsav(?:e|ing)\b|\bbacha\w*|\bvacha?v\w*|बचा|बचत|व�
 const HELPS = /\bhelp\b|\b(?:trip|holiday|vacation|wedding|shaadi)\b.*\bplan\b|\bmadad\b|मदद|मदत/i;
 const planIn = ({ looks }: Screen, heard: string) => (!HELPS.test(heard) && looks.length === 1 && looks[0].as === 'route' && looks[0].route.kind === 'plan' && !LOAN.test(heard) && !KEEPS.test(heard) && !isLimit(heard) && !(CARD.test(heard) && WHICH.test(heard)) ? looks[0] : undefined);
 /** "I want to spend 3000 on a concert on the 31st" asks for nothing but the plan, and the phone has all of it. */
+/** "Can I get a new phone for 20,000?" is the same, asked. */
+const MAY_GET = /^\s*(?:(?:so|ok(?:ay)?|and|then|hey)[\s,]+)*(?:can|could|may) (?:i|we) (?:please |just |also |really )?(?:buy|get|book|take)\b|\b(?:kharid|khareed|le) ?(?:lu|loon|lun|sakt[aei] (?:hu|hoon|hun|hain|hai))\b|(?:खरीद|ख़रीद|ले) ?(?:लूँ|लूं|सकत[ाेी])|(?:घेऊ|विकत घेऊ)(?: का| शकत[ोे])/iu;
 export const plansOne = (screen: Screen, heard: string, now: Date): boolean =>
-  !!planIn(screen, heard) && !ASKS.test(heard) && heard.trim().split(/\s+/).length <= LONGEST_PLAN && saidPrices(dayIn(digits(heard), now).rest).length === 1;
+  !!planIn(screen, heard) && (!ASKS.test(heard) || (MAY_GET.test(heard) && !/\b(?:emi|loan|if|agar)\b|ईएमआ|लोन|कर्ज|अगर|जर /i.test(heard))) && heard.trim().split(/\s+/).length <= LONGEST_PLAN && saidPrices(dayIn(digits(heard), now).rest).length === 1;
 
 export const readStatus = (of: StatusArgs['of'], place?: string): Read => { const args = { of, ...(place && { place }) }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
 /** Every budget, with the one that has the most left as the answer. */
@@ -348,6 +351,14 @@ export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) &&
  * Questions with an answer of their own, read before anything else can take them for the goal, a purchase or a plan of the month:
  * loans, a feeling, a present, a trip with a price, "save or cut first?" and cooking. With nobody to ask, the phone says its part.
  */
+/** A read whose text for the model is worked out by `make`, with what each amount in it is. */
+const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[] } | undefined): Read => ({ ...read, run: async (ctx) => {
+  const made = await read.run(ctx);
+  const own = made.failed ? undefined : make(ctx);
+  return own ? { ...made, text: own.text, facts: [...(made.facts ?? []), ...own.facts] } : made;
+} });
+const ADDS_MORE = /(?=.*(?:\badd\b|\bput\b|\bsave\b|\bgive\b|\bdaal\w*|\bdal\w*|\bjod\w*|\brakh\w*|डाल|जोड़|जोड|रख|टाक|ठेव))(?=.*(?:\bmonth|\bmonthly\b|\bmahin\w*|महीन|महिन))/i;
+const WHICH_PLAN = /(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|कौन|कोणत))(?=.*(?:\bcancel\w*|\bstop\b|\bcut\b|\bband\b|\bdrop\b|बंद|रद्द))(?=.*(?:\bsubscri\w*|\bplans?\b|\bmemberships?\b|सब्सक्रि|सबस्क्रि|मेंबरशिप))/i;
 export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: Talk): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
   if (whatIfRead(heard, l, lang)) return undefined;
@@ -366,6 +377,19 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
     if (free !== undefined && talk.turns.at(-1)?.say.includes(rupees(Math.abs(free)))) return [noted(readStatus('free'), () => 'They want to see how that figure is made. Write out the sum after "How:", every part with its amount and what it is, up to the figure. Then say in one sentence why their own count can differ, and nothing about habits.')];
   }
+  const amounts = saidPrices(heard).filter((n) => n >= 100);
+  if (ROAST.test(heard) && !priced) return [worked(seen({ as: 'split', period: 'this_month', by: 'place' }), roastText)];
+  if (RULE.test(heard)) return [worked(readStatus('next_month'), ruleText)];
+  if (asksRaise(heard) && amounts.length === 1) return [worked(readStatus('goal'), (ctx) => raiseText(amounts[0], ctx))];
+  if (!priced && !guessCategory(heard, l.categories)) {
+    if (HEALTH.test(heard)) return [worked(readStatus('free'), healthText)];
+    if (WORRY.test(heard)) return [worked(readStatus('free'), (ctx) => healthText(ctx, true))];
+    if (NORMAL.test(heard) && heard.trim().split(/\s+/).length <= 8) return [worked(readStatus('left'), normalText)];
+  }
+  if (WEEKENDS.test(heard) && !priced) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), weekendText)];
+  if (WHICH_PLAN.test(heard)) return [noted(seen({ as: 'repeats', period: 'this_month' }), () => 'They ask which one to stop, so choose: name the one to look at first and why, by its day or its size, then the next. The card lists them all, so make no list. Stop it only if they no longer use it.')];
+  // "What if I add 2,000 more every month?" goes on about the goal that was just told of.
+  if (talk && amounts.length === 1 && ADDS_MORE.test(heard) && hasGoal(l.goal) && `${talk.turns.at(-1)?.heard} ${talk.turns.at(-1)?.say}`.toLowerCase().includes(l.goal.name.toLowerCase())) return [noted(readStatus('goal'), () => `They ask what ${rupees(amounts[0])} more every month changes: say the day it is reached then, and how much sooner that is.`)];
   if (WILL_COME.test(heard) && !priced) return [noted(readStatus('next_month'), () => 'They ask what will come in. Nobody can see that, so say first that you can\'t know it yet. Then what a usual month takes, as the least a good month has to cover, and that they plan on their leanest month.')];
   // Money for home is no leak. It is only looked at when the rest doesn't reach.
   if (SENDS_HOME.test(heard) && !priced) return [noted(readStatus('free'), () => { const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free; return `They ask whether to send less home. ${free === undefined ? 'What is free isn\'t known, so say that it depends on that.' : free >= 0 ? 'Nothing is short now, so say first that there is no need to, with what is free. Then the one change of their own that keeps the most, if they want more room.' : 'The month is short, so say first that something they choose themselves goes before it, and only then a little less for home, agreed with them.'}`; }), { ...readStatus('ways'), guess: true }];
