@@ -1,5 +1,8 @@
 # Horizon, the design language
 
+> 29 December: the look is still being chosen from several different designs, and Horizon is one of them. The app today has none
+> of them yet. The questions, spacing, colour meanings and checks below hold for whichever wins.
+
 For whoever draws or builds a screen on any of the four surfaces. [PRODUCT.md](PRODUCT.md) says what each screen is for. Values
 live in `app/src/ui/tokens.ts`, the pieces in `app/src/ui/`, and `design.test.ts` fails when a page makes up a gap, a corner, a
 text size or a colour. `TODO(values)` marks a value the new look hasn't fixed yet. Ask for it, and don't guess.
