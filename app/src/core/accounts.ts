@@ -205,7 +205,7 @@ export function remember(old: Told[], told: Told[]): Told[] {
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
 export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. Without a bill, what was bought this month. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
-export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; uncertainCard?: true; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; settled?: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
+export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; /** What is known while the whole isn't, to be shown under its own bank's name. `at` is there when it is an old balance as it was told, and `more` when all that is missing is a bank that never sends one, so there can only be more. */ known?: { amount: number; banks: number; account: string; at?: string; more?: true }; uncertainCard?: true; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; settled?: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
 const DAY = 86_400_000;
@@ -382,9 +382,14 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   const next = cards.flatMap((k) => k.bill ?? []).sort((a, b) => a.due.localeCompare(b.due))[0];
   const onCards = cards.reduce((n, k) => n + k.owed, 0);
   const inBank = sum(banks);
+  const whole = banks.length && !quiet.length && !lost.size && Number.isFinite(inBank);
+  const old = latest(balances.filter((b) => b.account && Number.isFinite(b.amount) && nowMs - Date.parse(b.at) > FRESH_BALANCE), 'balance');
+  const known = whole ? undefined
+    : banks.length && Number.isFinite(inBank) ? { amount: inBank, banks: banks.length, account: banks[0].account, ...(!lost.size && { more: true as const }) }
+      : old && { amount: old.amount, banks: 1, account: old.account, at: old.at };
   const result: AccountsNow = {
     banks, quiet, ...(stale && { stale }),
-    ...(banks.length && !quiet.length && !lost.size && Number.isFinite(inBank) && { inBank }),
+    ...(whole ? { inBank } : known && { known }),
     ...(uncertainCard || !Number.isFinite(onCards) ? { uncertainCard: true, cards: [], onCards: 0 } : { cards, onCards, ...(settled.length && { settled }), ...(next && { next }) }),
   };
   if (prep.results.size >= 16) prep.results.clear();

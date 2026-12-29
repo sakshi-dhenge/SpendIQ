@@ -280,7 +280,12 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
   if (of === 'card') return a.cards.length
     ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? (a.next.due < dayKey(now) ? accountCopy[lang].page.was : say.due)(a.next.left, day(a.next.due)) : a.cards.some((k) => !k.billed) ? accountCopy[lang].page.noBill : say.noBill }
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
-  if (a.inBank === undefined || (of === 'free' && !f)) return { ...PLAIN, headline: say.noBalance, text: a.stale || a.quiet.length ? accountCopy[lang].needs : say.noBalanceText, open: '/money?of=bank' };
+  if (of === 'bank' && a.inBank === undefined && a.known) {
+    const k = a.known;
+    const b = a.banks[0];
+    return { ...PLAIN, here: true, headline: rupees(Math.abs(k.amount)), after: k.amount < 0 ? accountCopy[lang].sheet.short : '', text: k.banks > 1 ? accountCopy[lang].banks(k.banks) : (b?.worked ? say.worked : say.told)(bankOf(k.account), day(k.at ?? b.at)) };
+  }
+  if ((of === 'free' ? !f : a.inBank === undefined)) return { ...PLAIN, headline: say.noBalance, text: a.stale || a.quiet.length ? accountCopy[lang].needs : say.noBalanceText, open: '/money?of=bank' };
   const first = comesFirst(0, l, now);
   if (of === 'free' && f) {
     const short = f.free < 0;
@@ -292,7 +297,7 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
     };
   }
   const b = a.banks[0];
-  return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: a.banks.length > 1 ? accountCopy[lang].banks(a.banks.length) : b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
+  return { ...PLAIN, here: true, headline: rupees(a.inBank!), after: sheet.bank, text: a.banks.length > 1 ? accountCopy[lang].banks(a.banks.length) : b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
 }
 
 /** A budget, or the month: what is spent and what stays, or how far over it is. */

@@ -73,8 +73,10 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const promised = own.reduce((n, w) => n + w.promised, 0);
   const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
   const valid = validLimits(s.categories) && [cushion, rent ?? 0, promised].every((n) => Number.isFinite(n) && n >= 0);
-  const available = !valid || accounts.uncertainCard || accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
-  const free = available && Object.values(available).every(Number.isFinite) ? available : undefined;
+  // A bank that never sends its balance can only add to what is free. It can also close a gap, so without it nobody is told they are short.
+  const has = accounts.inBank ?? (accounts.known?.more && accounts.known.amount);
+  const available = !valid || accounts.uncertainCard || has === undefined ? undefined : freeToSave(has, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const free = available && Object.values(available).every(Number.isFinite) && (accounts.inBank !== undefined || available.free >= 0) ? available : undefined;
   // The goal that is needed first is the first to have its money.
   let left = free?.goal ?? promised;
   const wallets = own.map((w) => { const has = Math.min(left, w.promised); left -= has; return { ...w, has }; });

@@ -166,13 +166,14 @@ test('a second pay counts only once it arrives, even when it is on the same day'
   assert.equal(usualPay([...told, pay('2027-02-05T08:00', 35000), pay('2027-03-01T09:00', 12000)], 0, new Date('2027-03-04T11:00')), 15000);
 });
 
-test('an incomplete or conflicting bank total never funds a wallet or a payday', () => {
+test('a conflicting bank total never funds a wallet or a payday', () => {
   for (const seed of seeds.slice(0, 64)) {
     const { now, base, stale, partial, reading, conflict, impossible } = uncertain(seed);
     for (const [why, l] of Object.entries({ stale, partial, reading, conflict, imported: { ...conflict, told: remember([], conflict.told) }, impossible })) {
       const { accounts: a, free } = moneyNow(l, now);
       assert.equal(a.inBank, why === 'impossible' ? 8100 + seed : undefined, why);
       assert.equal(a.next?.left, ['reading', 'impossible'].includes(why) ? undefined : 550, why);
+      if (why === 'partial') continue;
       assert.equal(free, undefined, why);
       assert.equal(tillPayday(l, now), undefined, why);
       assert.doesNotMatch(moneyText('free', context(l, now)), /is free to save|lasts till payday|NaN|Infinity/, why);
@@ -180,6 +181,23 @@ test('an incomplete or conflicting bank total never funds a wallet or a payday',
     const corrected = { ...conflict.told[2], amount: 8100 + seed };
     assert.equal(accountsNow(remember(base.told, [corrected]), base.spends, now).inBank, 8100 + seed);
     assert.equal(accountsNow([...base.told, corrected], base.spends, now).inBank, 8100 + seed);
+  }
+});
+
+test('a bank that never sends its balance hides nothing that is known, and never makes anybody short', () => {
+  for (const seed of seeds.slice(0, 64)) {
+    const { now, base, partial, conflict, stale } = uncertain(seed);
+    const part = moneyNow(partial, now), whole = moneyNow(base, now);
+    assert.equal(part.accounts.known?.amount, whole.accounts.inBank);
+    assert.equal(part.accounts.known?.more, true);
+    if (part.free) assert.ok(part.free.free >= 0);
+    assert.match(moneyText('free', context(partial, now)), /Not counted, because the current balance is unknown/);
+    assert.match(moneyText('bank', context(partial, now)), /overall bank balance is unknown/);
+    const poor = { ...partial, told: partial.told.map((r) => (r.kind === 'balance' ? { ...r, amount: 200 } : r)) };
+    assert.equal(moneyNow(poor, now).free, undefined);
+    assert.doesNotMatch(moneyText('free', context(poor, now)), /short|missing/);
+    assert.equal(accountsNow(conflict.told, conflict.spends, now).known, undefined);
+    assert.ok(accountsNow(stale.told, stale.spends, now).known?.at);
   }
 });
 
@@ -442,6 +460,7 @@ test('an unknown bank never covers a bill, and an impossible bill cannot get a n
       const bill = nowCards(l, now).find((c) => c.kind === 'bill');
       const free = answer({ kind: 'money', of: 'free' }, l, now);
       if (l === base) { assert.match(bill!.body, /covers/); continue; }
+      if (l === partial) { assert.doesNotMatch(bill?.body ?? '', /covers|your bank has/); continue; }
       assert.doesNotMatch(free.headline, /₹/);
       if (l === reading || l === impossible) {
         assert.equal(bill, undefined);
@@ -486,17 +505,14 @@ test('withhold only dependent totals, retaining all 26 applicable figures in the
     const { accounts: a, free } = moneyNow({ ...l, told: l.told ?? [] }, now);
     return [a.inBank, a.cards.length ? a.onCards : undefined, a.next?.left, free?.free, tillPayday(l, now)?.there].map((n) => Number(Number.isFinite(n)));
   };
-  let withheld = 0;
   for (const seed of seeds.slice(0, 64)) {
     const { now, ...cases } = uncertain(seed);
     for (const [kind, l] of Object.entries(cases)) {
       const got = visible(l, now);
-      const expected = ['base', 'future'].includes(kind) ? [1, 1, 1, 1, 1] : kind === 'reading' ? [0, 0, 0, 0, 0] : kind === 'impossible' ? [1, 0, 0, 0, 0] : [0, 1, 1, 0, 0];
+      const expected = ['base', 'future'].includes(kind) ? [1, 1, 1, 1, 1] : kind === 'reading' ? [0, 0, 0, 0, 0] : kind === 'impossible' ? [1, 0, 0, 0, 0] : kind === 'partial' ? [0, 1, 1, ...(got[3] ? [1, 1] : [0, 0])] : [0, 1, 1, 0, 0];
       assert.deepEqual(got, expected, kind + ' ' + seed);
-      withheld += got.length - total(got);
     }
   }
-  assert.equal(withheld, 1152);
   const read = (file: string) => JSON.parse(readFileSync(new URL('../../' + file, import.meta.url), 'utf8'));
   const people = [...['student', 'emis', 'family'].map((id) => ({ saved: read('public/people/' + id + '.json') })), ...read('sim/samples.json')];
   const counts = [0, 0, 0, 0, 0];

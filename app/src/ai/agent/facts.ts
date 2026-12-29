@@ -144,13 +144,14 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
   if (a.uncertainCard) return joined([of !== 'card' && banks, 'The card bill is out of date or inconsistent. What is owed and what is free are unknown. Ask for the latest statement.']);
   if (of === 'card' && a.settled) cards.push(...a.settled.map((k) => `${bank(k.account)} card: the bill is paid, nothing outstanding.`));
   if (of === 'card') return cards.length ? joined([...cards, a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card balance is known from their messages.';
-  if (!f || a.inBank === undefined) return joined([banks, 'What is free is not known. They can add a current balance in the app.', ...cards, of === 'free' && !withoutPay(ctx.heard) && usualText(ctx)]);
+  if (!f || (a.inBank === undefined && of === 'bank')) return joined([banks, 'What is free is not known. They can add a current balance in the app.', ...cards, of === 'free' && !withoutPay(ctx.heard) && usualText(ctx)]);
   const till = tillPayText(ctx);
   if (of === 'bank') return joined([banks, till, ...cards]);
   const next = monthName(new Date(now.getFullYear(), now.getMonth() + 1, 1), EN);
   return joined([
     f.free === 0 ? '₹0 is free. Nothing is left to save after setting money aside.' : f.free < 0 ? `${rupees(-f.free)} short: the bank has less than what is owed on cards, what leaves before the next pay and the budgets need. ${WHEN_SHORT}` : `${rupees(f.free)} is free to save now: it's what stays after their bills${[', the budgets', f.cushion && `the ${rupees(f.cushion)} they always keep`, f.goal && `their goal wallets`].filter(Boolean).join(', ')}, all taken out already. It is free to use: it can be saved, or carried into ${next} and spent.`,
     `How: ${held(f.bank)} in the bank, less ${rupees(f.card)} owed on cards, ${rupees(f.coming)} of regular payments that leave before the next pay, ${rupees(f.budgets)} the budgets still need${f.cushion ? `, ${rupees(f.cushion)} they always keep in the bank` : ''}${f.goal ? `, ${rupees(f.goal)} in the virtual wallets for their goals` : ''}.`,
+    a.inBank === undefined && `${missing.trim()} What is there comes on top.`,
     till, ...cards, !withoutPay(ctx.heard) && usualText(ctx),
   ]);
 }
