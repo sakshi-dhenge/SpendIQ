@@ -26,5 +26,5 @@ export const waysCopy: (typeof Copy)['en-IN'] = {
   home: (n) => `ತಿಂಗಳಿಗೆ ${rupees(n)} ಉಳಿಸಬಹುದು`,
   homeNote: (first, more) => (more ? `${first}, ಇನ್ನೂ ${more}` : first),
   go: 'ದಾರಿಗಳನ್ನು ನೋಡಿ', choose: 'ಶುರು ಮಾಡೋಕೆ ಒಂದು ಆರಿಸಿ',
-  start: { title: 'ಉಳಿಸೋದನ್ನು ಯಾವುದರಿಂದ ಶುರು ಮಾಡಲಿ?', note: 'ಚಾಣಕ್ಯ ಜೊತೆ ಮಾತಾಡಿ ನೋಡಿ' },
+  start: { title: 'ಉಳಿಸೋದನ್ನು ಯಾವುದರಿಂದ ಶುರು ಮಾಡಲಿ?', note: 'ಚಾಣಕ್ಯಳ ಜೊತೆ ಮಾತಾಡಿ ನೋಡಿ' },
 };

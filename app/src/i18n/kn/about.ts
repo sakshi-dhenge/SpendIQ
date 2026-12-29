@@ -14,7 +14,7 @@ export const aboutCopy: (typeof Copy)['en-IN'] = {
     quiet: { title: 'ಯಾವ ಸಮಯದಲ್ಲಿ ಮೆಸೇಜ್ ಬೇಡ?', why: 'ಆ ಸಮಯದಲ್ಲಿ ಏನೂ ಕಳಿಸಲ್ಲ.' },
     pack: (x) => ({ title: `${alli(x)} ಯಾವ ಪ್ಯಾಕ್ ಹೋಲಿಸಬೇಕು?`, why: 'ಪ್ರತಿ ಅಂಗಡಿಯಲ್ಲೂ ಒಂದೇ ಪ್ಯಾಕ್ ಹೋಲಿಸೋಕೆ.' }),
     splits: (x) => ({ title: `${x}: ಇದೆಲ್ಲ ನಿಮ್ಮದೇನಾ, ಹಂಚಿಕೊಳ್ತೀರಾ?`, why: 'ಹಂಚಿಕೊಂಡರೆ ನಿಮ್ಮ ಪಾಲು ಮಾತ್ರ ಲೆಕ್ಕ ಹಾಕ್ತೀನಿ.' }),
-    worth: (x) => ({ title: `${x}: ಇದಕ್ಕೆ ಖರ್ಚು ಸರಿನಾ?`, why: 'ಯಾವುದರ ಬಗ್ಗೆ ಹೇಳಬೇಕಿಲ್ಲ ಅಂತ ತಿಳ್ಕೊಳ್ತೀನಿ.' }),
+    worth: (x) => ({ title: `${x}: ಇದಕ್ಕೆ ಖರ್ಚು ಸರಿಯಾ?`, why: 'ಯಾವುದರ ಬಗ್ಗೆ ಹೇಳಬೇಕಿಲ್ಲ ಅಂತ ತಿಳ್ಕೊಳ್ತೀನಿ.' }),
   },
   bills: { rent: 'ಬಾಡಿಗೆ', emi: 'EMI', family: 'ಮನೆಗೆ ಕಳಿಸೋದು', sip: 'SIP', insurance: 'ಇನ್ಶೂರೆನ್ಸ್' },
   fact: {
@@ -32,7 +32,7 @@ export const aboutCopy: (typeof Copy)['en-IN'] = {
     card: (bank, kind) => `ನಿಮ್ಮ ಹತ್ರ ${bank} ${kind === 'credit' ? 'ಕ್ರೆಡಿಟ್' : 'ಡೆಬಿಟ್'} ಕಾರ್ಡ್ ಇದೆ`,
     worth: (item, yes) => (yes ? `${ge(item)} ಖರ್ಚು ಸರಿ ಅಂದಿದ್ದೀರಿ` : `${ge(item)} ಖರ್ಚು ಬೇಕಿಲ್ಲ ಅಂದಿದ್ದೀರಿ`),
     splits: (category, n) => (n === 1 ? `${category}: ನಿಮಗೆ ಮಾತ್ರ ಕೊಳ್ತೀರಿ` : `${category}: ${n} ಜನ ಹಂಚಿಕೊಳ್ತೀರಿ`),
-    afterPayday: (p) => `ನಿಮ್ಮ ಖರ್ಚಿನ ${p}% ಸಂಬಳ ಬಂದ ವಾರದಲ್ಲೇ ಆಗುತ್ತೆ`,
+    afterPayday: (p) => `ನಿಮ್ಮ ಖರ್ಚಿನ ${p}% ಸಂಬಳ ಬಂದ ನಂತರದ ಒಂದು ವಾರದಲ್ಲೇ ಆಗುತ್ತೆ`,
     small: (n) => `30 ದಿನದಲ್ಲಿ ₹200 ಒಳಗಿನ ಪೇಮೆಂಟ್‌ಗಳು ಸೇರಿ ${n}`,
     skipper: (c) => coachCopy.traits.skipper(c && categoryWords('kn-IN', c)),
   },

@@ -10,7 +10,7 @@ export const productNames: (typeof Names)['en-IN'] = {
 export const packUnits: (typeof Units)['en-IN'] = { g: ['గ్రా', 'కిలో'], ml: ['మి.లీ', 'లీటర్'], pc: ['', ''] };
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'పాలు, గుడ్లు, బ్రెడ్ ఎక్కడ తక్కువ ధర?',
+  idea: 'పాలు, గుడ్లు, బ్రెడ్ ఎక్కడ చవక?',
   list: (xs) => listed(xs),
   size: (s) => `సైజ్ ${s}`,
   sample: 'శాంపిల్ ధరలు',
@@ -40,7 +40,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   opened: (shop) => `${shop} తెరిచి ఉంది.`,
   openedNote: 'ఒక్కోదాన్ని ట్యాప్ చేస్తే అక్కడ కనిపిస్తుంది. చూసుకుని, వాళ్ల యాప్‌లోనే పే చేయండి.',
   now: { title: 'ఇది ఇప్పుడే కావాలా?', body: (left, w, date) => `${date} దాకా ${w.for} ${rupees(left)} ఉంది.`, wait: 'ఆగొచ్చు', need: 'ఇప్పుడే కావాలి' },
-  later: { title: (month) => `దీనికి ${month} అయితే మంచిది.`, body: 'ధర చూస్తూ ఉంటాను, మీ నెలలో సరిపోయినప్పుడు ఒక్కసారి చెప్తాను.', no: 'వద్దు', watch: 'చూస్తూ ఉండండి' },
+  later: { title: (month) => `దీనికి ${month} అయితే మంచిది.`, body: 'ధర చూస్తూ ఉంటాను, ఈ నెల బడ్జెట్‌లో సరిపోయినప్పుడు ఒక్కసారి చెప్తాను.', no: 'వద్దు', watch: 'చూస్తూ ఉండండి' },
   watching: { title: (item) => `${item} ధర చూస్తున్నాను.`, under: (n) => `${rupees(n)} లోపు`, body: 'సరిపోయినప్పుడు ఒక్కసారి చెప్తాను. అప్పటిదాకా మీరు ఏమీ చేయక్కర్లేదు.', see: 'నా లిస్ట్ చూడండి' },
   noneUnder: (n) => `${rupees(n)} లోపు ఇంకా ఏదీ లేదు.`,
   lowest: (shop, n) => `అన్నిటికంటే తక్కువ ${te(shop, 'లో')}, ${rupees(n)}.`,
@@ -51,8 +51,8 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannotNote: 'ప్రస్తుతానికి కిరాణా ధరలు పోల్చగలను.',
   unclear: 'ఏం వెతకాలి?',
   unclearNote: '“పాలు, గుడ్లు, బ్రెడ్” లేదా “3,000 లోపు రన్నింగ్ షూస్” లాగా చెప్పండి.',
-  failed: 'షాపులని చేరుకోలేకపోయాను.',
-  failedNote: 'కాసేపాగి మళ్లీ ప్రయత్నించండి.',
+  failed: 'షాపులకి కనెక్ట్ కాలేకపోయాను.',
+  failedNote: 'కాసేపు ఆగి మళ్లీ ప్రయత్నించండి.',
   again: 'మళ్లీ ప్రయత్నించండి',
   done: 'అయింది',
 };

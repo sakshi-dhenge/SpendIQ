@@ -4,8 +4,8 @@ import { alli, days, ge, ginta, pays } from './ends.ts';
 
 export const storyCopy: (typeof Copy)['en-IN'] = {
   row: (month) => `30 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ನಿಮ್ಮ ${month}`,
-  rowNote: 'ನಿಮ್ಮ ಪೇಮೆಂಟ್‌ಗಳಿಂದ, ಚಾಣಕ್ಯ ಮಾತಲ್ಲಿ',
-  nudge: (month) => ({ title: `30 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ನಿಮ್ಮ ${month}`, body: 'ನಿಮ್ಮ ಪೇಮೆಂಟ್‌ಗಳಿಂದ, ಚಾಣಕ್ಯ ಮಾತಾಡಿ ಹೇಳ್ತಾಳೆ.' }),
+  rowNote: 'ನಿಮ್ಮ ಪೇಮೆಂಟ್‌ಗಳಿಂದ, ಚಾಣಕ್ಯಳ ಮಾತಲ್ಲಿ',
+  nudge: (month) => ({ title: `30 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ನಿಮ್ಮ ${month}`, body: 'ನಿಮ್ಮ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ನೋಡಿ ಚಾಣಕ್ಯ ನಿಮ್ಮ ತಿಂಗಳ ಕಥೆ ಹೇಳ್ತಾಳೆ.' }),
   all: (month, count, amount, soFar) => `${alli(month)} ${soFar ? 'ಇಲ್ಲಿಯವರೆಗೆ ' : ''}${pays(count)}, ಒಟ್ಟು ${rupees(amount)}.`,
   where: (first, amount, then, most, monthly) => `${most ? 'ಜಾಸ್ತಿ ಹೋಗಿದ್ದು' : 'ನನಗೆ ಹೆಸರು ಗೊತ್ತಿರೋದರಲ್ಲಿ ಜಾಸ್ತಿ ಹೋಗಿದ್ದು'} ${first}: ${rupees(amount)}.${then.length ? ` ಆಮೇಲೆ ${then.join(', ')}.` : ''}${monthly ? ` ಪ್ರತಿ ತಿಂಗಳು ಹೋಗೋ ${rupees(monthly)} ಇದರಲ್ಲಿ ಇಲ್ಲ.` : ''}`,
   changed: (by, more, before, sameDay) => `${sameDay ? `${before} ತಿಂಗಳ ಇದೇ ದಿನಕ್ಕಿಂತ` : ginta(before)} ಇದು ${rupees(by)} ${more ? 'ಜಾಸ್ತಿ' : 'ಕಡಿಮೆ'}.`,
@@ -21,7 +21,7 @@ export const storyCopy: (typeof Copy)['en-IN'] = {
   kept: 'ಉಳಿಯೋದು',
   days: (till, month) => `1–${till} ${month}`,
   ask: 'ಚಾಣಕ್ಯಳನ್ನು ಕೇಳಿ',
-  plan: (month) => ({ label: `${month} ಪ್ಲಾನ್`, ask: `ನನಗೆ ${month} ಪ್ಲಾನ್ ಮಾಡಿ ಕೊಡು` }),
+  plan: (month) => ({ label: `${month} ಪ್ಲಾನ್`, ask: `ನನಗೆ ${month} ಪ್ಲಾನ್ ಮಾಡಿ ಕೊಡಿ` }),
   question: (what) => `ಮುಂದಿನ ತಿಂಗಳು ಇದನ್ನು ಹೇಗೆ ಶುರು ಮಾಡೋದು: ${what}?`,
   close: 'ಮುಚ್ಚಿ',
   sound: (on) => (on ? 'ವಾಯ್ಸ್ ಆಫ್ ಮಾಡಿ' : 'ವಾಯ್ಸ್ ಆನ್ ಮಾಡಿ'),

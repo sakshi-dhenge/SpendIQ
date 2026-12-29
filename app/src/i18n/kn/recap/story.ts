@@ -25,7 +25,7 @@ const badge = ({ who, count: n, of }: BadgeOf[0], { month, soFar }: BadgeOf[1]) 
 
 export const recapStoryCopy: Story = {
   headline(p, { month, before, soFar }) {
-    const by = `${p.till} ${before} ಹೊತ್ತಿ`;
+    const by = `${before} ${p.till}ರವರೆಗಿನ ಖರ್ಚಿ`;
     return { name: soFar ? `ನಿಮ್ಮ ${month}, ಇಲ್ಲಿಯವರೆಗೆ` : `ನಿಮ್ಮ ${month}`, title: rupees(p.total), line: lines(`${pays(p.count)}.`, p.before && (p.before.way === 'same' ? `ಹೆಚ್ಚುಕಡಿಮೆ ${soFar ? `${by}ನ` : na(before)}ಷ್ಟೇ.` : `${soFar ? `${by}ಗಿಂತ` : ginta(before)} ${p.before.percent}% ${p.before.way === 'less' ? 'ಕಡಿಮೆ' : 'ಜಾಸ್ತಿ'}.`)) };
   },
   danger: (p) => ({ name: 'ನಿಮ್ಮ ಡೇಂಜರ್ ಝೋನ್', title: `${weekdayName(p.weekday, T)}ಗಳು${!p.from && p.to === 24 ? '' : `, ${span(p.from, p.to)}`}.`, line: `ಆಗ ${rupees(p.spent)} ಹೋಗಿದೆ, ಫುಡ್, ಶಾಪಿಂಗ್ ದುಡ್ಡಿನ ${p.percent}%.` }),
@@ -45,7 +45,7 @@ export const recapStoryCopy: Story = {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${inda(was)} ${ge(now)}`;
     const from = lines(p.fromPlan > 0 && `ಪ್ಲಾನ್‌ನಿಂದ ${rupees(p.fromPlan)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `ಬೇಡ ಅಂದಿದ್ದರಿಂದ ${rupees(p.fromSkips)}.`);
-    return { name: 'ಗೋಲ್ ಸ್ಪೀಡ್', counted: `${alli(rupees(p.target))} ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: `${moved}.`, line: `${p.goal}.\n${from}` }) };
+    return { name: 'ಗೋಲ್ ಪ್ರಗತಿ', counted: `${alli(rupees(p.target))} ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: `${moved}.`, line: `${p.goal}.\n${from}` }) };
   },
   badge: (p, m) => ({ name: `ನಿಮ್ಮ ${m.month} ಬ್ಯಾಡ್ಜ್`, ...badge(p, m) }),
 };

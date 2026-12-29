@@ -11,6 +11,6 @@ export const featureCopy: (typeof Copy)['en-IN'] = {
   gap: { title: 'ಎಲ್ಲಕ್ಕಿಂತ ದೊಡ್ಡ ಗ್ಯಾಪ್', days, line: (from, to) => `${from} – ${to}: ಫುಡ್ ಆ್ಯಪ್‌ಗಳಿಗೆ ಏನೂ ಕೊಟ್ಟಿಲ್ಲ.` },
   journeys: { title: 'ಕ್ಯಾಬ್, ಎಲ್ಲ ಸೇರಿ', line: (count, each) => `${pays(count)}, ಪ್ರತಿ ಸಲ ಸುಮಾರು ${each}.` },
   repeat: { title: 'ಅದೇ ಜಾಗ, ಅದೇ ಬೆಲೆ', line: (amount, times) => `ಒಂದೇ ಕಡೆ ${amount}, ${times} ಸಲ.`, named: (place, amount, times) => `${place}: ${amount}, ${times} ಸಲ.` },
-  three: { title: 'ಮೂರು ದೊಡ್ಡ ಪೇಮೆಂಟ್‌ಗಳು', line: 'ಅಂಗಡಿಗಳಲ್ಲಿ ಆದ ಖರ್ಚಿನಲ್ಲಿ ಇಷ್ಟು ಭಾಗ ಈ ಪೇಮೆಂಟ್‌ಗಳಲ್ಲೇ ಇದೆ.' },
-  halfway: { title: 'ಅರ್ಧ ಖರ್ಚು ಈ ದಿನಕ್ಕೇ', line: (n, rest) => `ಅಂಗಡಿಗಳಲ್ಲಿ ಮೊದಲ ಅರ್ಧ ಖರ್ಚು ${n} ದಿನದಲ್ಲಿ ಆಯ್ತು. ಉಳಿದ ಅರ್ಧ ${rest} ದಿನದಲ್ಲಿ.` },
+  three: { title: 'ಅತಿ ದೊಡ್ಡ ಮೂರು ಪೇಮೆಂಟ್‌ಗಳು', line: 'ಅಂಗಡಿಗಳಲ್ಲಿ ಮಾಡಿದ ಖರ್ಚಿನ ಇಷ್ಟು ಭಾಗ ಈ ಮೂರು ಪೇಮೆಂಟ್‌ಗಳದ್ದೇ.' },
+  halfway: { title: 'ಅರ್ಧ ಖರ್ಚು ಈ ತಾರೀಖಿಗೇ', line: (n, rest) => `ಅಂಗಡಿಗಳಲ್ಲಿ ಮೊದಲ ಅರ್ಧ ಖರ್ಚು ${n} ದಿನದಲ್ಲಿ ಆಯ್ತು. ಉಳಿದ ಅರ್ಧ ${rest} ದಿನದಲ್ಲಿ.` },
 };

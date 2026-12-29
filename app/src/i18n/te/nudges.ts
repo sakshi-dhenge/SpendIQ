@@ -3,7 +3,7 @@ import type { nudgeWords as Words } from '../nudges.ts';
 import { listed, te } from './ends.ts';
 
 export const nudgeWords: (typeof Words)['en-IN'] = {
-  plan: (amount, what) => ({ title: `ఈరోజు ${what} ${rupees(amount)} పక్కన పెట్టారు`, body: 'ఇది ముందే మీ బడ్జెట్‌లో లెక్కలో ఉంది.' }),
+  plan: (amount, what) => ({ title: `ఈరోజు ${what} ${rupees(amount)} పక్కన పెట్టారు`, body: 'దీన్ని మీ బడ్జెట్‌లో ముందే లెక్కించాను.' }),
   watch: (items, prices, sample) => ({ title: `${listed(items)}: ఈరోజు చూద్దామనుకున్నారు`, body: prices.length ? `${sample ? 'శాంపిల్ ధరలు. ' : ''}చివరిగా చూసిన ${prices.length > 1 ? 'ధరలు' : 'ధర'}: ${listed(prices)}.` : 'ఇప్పుడు చూద్దామా?' }),
   wish: (item, amount) => ({ title: `${item} ఇంకా కావాలా?`, body: `మీరు 24 గంటలు ఆగారు. స్కిప్ చేస్తే ${rupees(amount)} మీ దగ్గరే ఉంటుంది.` }),
   reached: (cat, amount) => ({ title: `${cat.name} ఖర్చు ${te(rupees(amount), 'కి')} చేరింది`, body: 'చెప్పమని అడిగారు. ఎక్కడికి వెళ్లిందో చూస్తారా?' }),

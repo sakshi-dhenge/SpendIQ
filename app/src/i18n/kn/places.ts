@@ -22,7 +22,7 @@ export const placesCopy: (typeof Copy)['en-IN'] = {
     bank: {
       from: 'ಬ್ಯಾಂಕ್ ಮೆಸೇಜ್, ಸ್ಯಾಂಪಲ್',
       body: (n) => `UPI ಮೂಲಕ Khaana ಗೆ ${rupees(n)} ಕೊಟ್ಟಿದ್ದೀರಿ.`,
-      added: 'SpendIQ ಇದನ್ನು ನಿಮ್ಮ ತಿಂಗಳಿಗೆ ಸೇರಿಸಿದೆ.',
+      added: 'SpendIQ ಇದನ್ನು ಈ ತಿಂಗಳ ಖರ್ಚಿಗೆ ಸೇರಿಸಿದೆ.',
       notAdded: 'ಇದು ಡೆಮೊ ಪೇಮೆಂಟ್, ಹಾಗಾಗಿ ನಿಮ್ಮ ಸ್ವಂತ ತಿಂಗಳು ಬದಲಾಗಿಲ್ಲ.',
     },
   },

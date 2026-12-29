@@ -7,7 +7,7 @@ export const jobsCopy: (typeof Copy)['en-IN'] = {
   cards: {
     listed: (d) => (d ? `${d} ദിവസമായി നിങ്ങളുടെ ലിസ്റ്റിൽ` : 'ഇന്ന് മുതൽ നിങ്ങളുടെ ലിസ്റ്റിൽ'), listedSample: (d) => `${d} ദിവസമായി നിങ്ങളുടെ ലിസ്റ്റിൽ, സാമ്പിൾ വില`,
     was: (n, was, sample) => [n, was && `മുമ്പ് ${was}`, sample && 'സാമ്പിൾ വില'].filter(Boolean).join(', '),
-    fits: (x, _many, sure) => (sure ? `${x} ഇപ്പോൾ മാസത്തിൽ ഒതുങ്ങും` : `${x} ഇപ്പോൾ മാസത്തിൽ ഒതുങ്ങിയേക്കാം`),
+    fits: (x, _many, sure) => (sure ? `${x} ഇപ്പോൾ മാസത്തെ ബജറ്റിൽ ഒതുങ്ങും` : `${x} ഇപ്പോൾ മാസത്തെ ബജറ്റിൽ ഒതുങ്ങിയേക്കാം`),
     price: (n, was, plus) => `${plus ? 'ഡെലിവറി കൂട്ടാതെ ' : ''}${n}${was ? `, മുമ്പ് ${was}` : ''}.`,
     left: (n, id) => `ഈ മാസം ${budgetWords[id].for} ${n} ഉണ്ട്.`,
     bought: (x) => `${x} വാങ്ങിയോ?`, boughtNote: 'വാങ്ങിയെങ്കിൽ, വില നോക്കുന്നത് നിർത്താം.',
@@ -23,9 +23,9 @@ export const jobsCopy: (typeof Copy)['en-IN'] = {
     unchecked: 'ഇതുവരെ വില കിട്ടിയില്ല',
     waits: {
       limit: (n, inclusive) => (inclusive ? `${n} അല്ലെങ്കിൽ അതിലും കുറവായാൽ പറയാം` : `${n}-ൽ താഴെയായാൽ പറയാം`),
-      date: (d) => `അപ്പോഴും മാസത്തിൽ ഒതുങ്ങുമെങ്കിൽ, ${on(longDate(d, 'ml-IN'))} പറയാം`,
+      date: (d) => `അപ്പോഴും മാസത്തെ ബജറ്റിൽ ഒതുങ്ങുമെങ്കിൽ, ${on(longDate(d, 'ml-IN'))} പറയാം`,
       money: (id) => `വില കുഴപ്പമില്ല, പക്ഷേ ഈ മാസത്തെ ${at(budgetWords[id].budget)} ഒതുങ്ങില്ല`,
-      nothing: 'ഈ മാസത്തിൽ ഒതുങ്ങും',
+      nothing: 'ഈ മാസത്തെ ബജറ്റിൽ ഒതുങ്ങും',
       perhaps: 'ഡെലിവറി കൂട്ടിയാലും ഒതുങ്ങിയേക്കാം',
     },
     seen: (checked) => `നോക്കിയത് ${checked}`,

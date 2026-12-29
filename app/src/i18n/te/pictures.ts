@@ -19,7 +19,7 @@ export const pictureCopy: (typeof Copy)['en-IN'] = {
   times: (name, n) => `${name}: ${n} రెట్లు`,
   higher: (name) => `${name} ఎక్కువ`, alike: 'దాదాపు సమానం', only: (name) => `${name} మాత్రమే`,
   leaves: (n, date) => `${date} నాటికి ${rupees(n)} వెళ్తుంది`, allLeaves: (date) => `ఇదంతా ${date} నాటికి వెళ్తుంది`,
-  left: (p) => (p ? `${p}% మిగిలింది` : 'ఏమీ మిగల్లేదు'), free: (p) => `ఇందులో ${p}% ఖాళీగా ఉంది`, saved: (p) => `${p}% పూర్తయింది`,
+  left: (p) => (p ? `${p}% మిగిలింది` : 'ఏమీ మిగల్లేదు'), free: (p) => `ఇందులో ${p}% అందుబాటులో ఉంది`, saved: (p) => `${p}% పూర్తయింది`,
   goes: (from, to) => `${from}% నుంచి ${te(`${to}%`, 'కి')}`, over: (p) => `బడ్జెట్ కంటే ${p}% ఎక్కువ`,
   plan: {
     now: 'ఇప్పుడు', after: 'తర్వాత', short: (n) => `${rupees(n)} తక్కువ`,

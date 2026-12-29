@@ -4,7 +4,7 @@ import { from as out, than, turned, within } from './forms.ts';
 
 export const pictureHours: (typeof Hours)['en-IN'] = { morning: 'രാവിലെ', afternoon: 'ഉച്ചയ്ക്ക്', evening: 'വൈകിട്ട്', night: 'രാത്രി', no_time: 'സമയം അറിയാത്തവ' };
 
-const most = (what: string, times: boolean) => `${what}: കൂടുതൽ ${times ? 'പേയ്മെന്റ്' : 'ചെലവ്'}`;
+const most = (what: string, times: boolean) => `${what}: ഏറ്റവും കൂടുതൽ ${times ? 'പേയ്മെന്റ്' : 'ചെലവ്'}`;
 
 export const pictureCopy: (typeof Copy)['en-IN'] = {
   below: (month, since) => `${since ? `${turned(since)} മുതൽ` : 'മാസം മുഴുവൻ'} ${than(month)} കുറവ്`,
@@ -18,7 +18,7 @@ export const pictureCopy: (typeof Copy)['en-IN'] = {
   already: (month) => `${month} ഇപ്പോൾത്തന്നെ ഏറ്റവും കൂടുതൽ`,
   usual: (n) => `സാധാരണ ${rupees(n)}`,
   cut: 'സ്ഥലം പോരാത്തതിനാൽ ഇതിന്റെ ഉയരം കുറച്ചാണ് കാണിക്കുന്നത്',
-  most: (name, half) => (half ? `പകുതിയിലേറെ ${name}` : `കൂടുതൽ ${name}`),
+  most: (name, half) => (half ? `പകുതിയിലേറെ ${name}` : `ഏറ്റവും കൂടുതൽ ${name}`),
   reason: (name) => `ഏറ്റവും വലിയ മാറ്റം ${name}`,
   times: (name, n) => `${name} ${n === 2 ? 'ഇരട്ടി' : `${n} മടങ്ങ്`}`,
   higher: (name) => `${name} കൂടുതൽ`, alike: 'ഏതാണ്ട് ഒരുപോലെ', only: (name) => `${name} മാത്രം`,

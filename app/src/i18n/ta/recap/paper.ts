@@ -9,11 +9,11 @@ const n12 = (n: number) => COUNTS[n] ?? String(n);
 /** Alone: "ஒன்று". */
 const alone = (n: number) => (n === 1 ? 'ஒன்று' : n === 11 ? 'பதினொன்று' : n12(n));
 const hour = (h: number) => `${h < 4 ? 'இரவு' : h < 12 ? 'காலை' : h < 16 ? 'மதியம்' : h < 19 ? 'மாலை' : 'இரவு'} ${h % 12 || 12}`;
-const span = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'நாள் முழுக்க' : `${hour(to)} வரை`) : to >= 24 ? `${hour(from)}-க்குப் பிறகு` : `${hour(from)} முதல் ${hour(to)}`);
+const span = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'நாள் முழுக்க' : `${hour(to)} வரை`) : to >= 24 ? `${hour(from)}-க்குப் பிறகு` : `${hour(from)} முதல் ${hour(to)} வரை`);
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => `${month} செய்திகள்`,
-  sections: { danger: 'உங்கள் டேஞ்சர் ஜோன்', loyal: 'அதிகம் போன இடம்', leak: 'சத்தமில்லாத கசிவு', veto: '“வேண்டாம்” கோப்பை', goal: 'இலக்கின் வேகம்', badge: 'மாத பேட்ஜ்' },
+  sections: { danger: 'உங்கள் டேஞ்சர் ஜோன்', loyal: 'அடிக்கடி சென்ற இடம்', leak: 'கண்ணில் படாத செலவு', veto: '“வேண்டாம்” கோப்பை', goal: 'இலக்கில் முன்னேற்றம்', badge: 'மாத பேட்ஜ்' },
   edition: (soFar) => (soFar ? 'இதுவரை' : 'முழு மாதம்'),
   from: (d) => `1 முதல் ${longDate(d, TA)} ${d.getFullYear()} வரை`,
   on: (d) => `${dayName(d, TA)}, ${longDate(d, TA)} ${d.getFullYear()}`,
@@ -30,18 +30,18 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
   regularAt: (shop) => `${shop}: வழக்கமான இடம்`,
   visits: (p) => `${n12(p.visits)} ${p.food ? 'ஆர்டர்' : 'முறை'}`,
   each: (n) => `ஒரு முறைக்குச் சுமார் ${rupees(n)}`,
-  drops: (n) => `சொட்டு சொட்டாக ${rupees(n)}`,
+  drops: (n) => `கொஞ்சம் கொஞ்சமாக ${rupees(n)}`,
   small: (p) => `${n12(p.count)} பேமெண்ட், ஒவ்வொன்றும் ${rupees(p.under)}-க்குக் குறைவு. பயணச் செலவு இதில் இல்லை.`,
   often: (names) => `அதிக முறை: ${names.map(whole).join(', ')}.`,
   noes: (n) => `செலவாகவில்லை, ${n12(n)} முறை வேண்டாம் என்றதால்`,
-  largest: (item, n) => `பெரிய “வேண்டாம்”: ${item}, ${n}.`,
+  largest: (item, n) => `தவிர்த்த பெரிய செலவு: ${item}, ${n}.`,
   stopped: (name, n) => `${name} நிறுத்தியதாகச் சொன்னீர்கள், ${rupees(n)}.`,
   packed: (goal, percent, isTrip) => `${goal}, ${percent}% ${isTrip ? 'தயார்' : 'சேர்ந்தது'}`,
   of: (p) => `${rupees(p.target)}-ல் ${rupees(p.saved)}`,
   sources: (p) => (p.fromPlan && p.fromSkips ? `பிளானிலிருந்து ${rupees(p.fromPlan)}, ${whole(`வேண்டாம் என்றதால் ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'எல்லாம் வேண்டாம் என்றதால் சேர்ந்தது.' : 'எல்லாம் பிளானிலிருந்து.'),
   began: (percent, x) => `${x.month} தொடக்கத்தில் ${percent}%`,
   winner: (x) => `${x.month} மாத விருது`,
-  who: { slayer: 'சப்ஸ்கிரிப்ஷன் வேட்டைக்காரர்', midnight: 'நள்ளிரவு ஃபுடி', after8: '8 மணிக்கு மேல் ஃபுடி', minimalist: 'அளவோடு செலவு', sayer: '“வேண்டாம்” நிபுணர்', tracker: 'கணக்கில் பக்கா' },
+  who: { slayer: 'சப்ஸ்கிரிப்ஷனுக்கு விடை', midnight: 'நள்ளிரவு ஃபுடி', after8: 'இரவு 8க்குப் பின் ஃபுடி', minimalist: 'அளவோடு செலவு', sayer: '“வேண்டாம்” நிபுணர்', tracker: 'கணக்கில் பக்கா' },
   why: {
     slayer: ({ count }) => `${n12(count)} பிளான் நிறுத்தியதாகச் சொன்னீர்கள்.`,
     midnight: ({ count, of }) => `${n12(of!)} ஃபுட் ஆர்டரில் ${alone(count)} ${whole('இரவு 11-க்குப் பிறகு.')}`,

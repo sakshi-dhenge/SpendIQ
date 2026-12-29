@@ -11,7 +11,7 @@ const whole = (words: string) => (words.length < 24 ? words.replaceAll(' ', '\u0
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => month,
-  sections: { danger: 'మీ డేంజర్ జోన్', loyal: 'ఎక్కువసార్లు ఇక్కడే', leak: 'గమనించని ఖర్చు', veto: '“వద్దు” ట్రోఫీ', goal: 'గోల్ స్పీడ్', badge: 'నెల బ్యాడ్జ్' },
+  sections: { danger: 'మీ డేంజర్ జోన్', loyal: 'ఎక్కువసార్లు ఇక్కడే', leak: 'గమనించని ఖర్చు', veto: '“వద్దు” ట్రోఫీ', goal: 'గోల్ పురోగతి', badge: 'నెల బ్యాడ్జ్' },
   edition: (soFar) => (soFar ? 'ఇప్పటిదాకా' : 'నెల మొత్తం'),
   from: (d) => `1 నుంచి ${longDate(d, T)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, T)}, ${longDate(d, T)} ${d.getFullYear()}`,

@@ -24,6 +24,6 @@ export const foundLines: (typeof Lines)['en-IN'] = {
       : { title: `${f.a} ఎక్కువ, ${f.b} తక్కువ`, note: `${f.through}వ తేదీ దాకా చూస్తే, గత నెల కంటే ${f.a} ఖర్చు ${f.last} నుంచి ${te(f.total, 'కి')} పెరిగింది. ${f.b} ${f.was} నుంచి ${te(f.other, 'కి')} తగ్గింది.` }),
   creep: (f) => ({ title: `${f.a} ఒక్కో పేమెంట్‌కి ${f.more} ఎక్కువ`, note: `${by(f)} ${f.count} పేమెంట్ల సగటు ${f.average}. గత నెల ఇదే తేదీకి ${f.before}.` }),
   more_for_less: (f) => ({ title: `${f.a} ఎక్కువసార్లు, కానీ తక్కువ ఖర్చు`, note: `${by(f)} ${f.count} పేమెంట్లకి ${f.total}. గత నెల ఇదే తేదీకి ${f.lastCount} పేమెంట్లకి ${f.last}.` }),
-  win: (f) => ({ title: `${f.a} ఖర్చు తగ్గుతూ వస్తోంది`, note: `ప్రతి నెల మొదటి ${f.through} రోజుల్లో: ${te(f.old, 'లో')} ${f.earlier}, ${te(f.prev, 'లో')} ${f.last}, ${te(f.m, 'లో')} ${f.total}.` }),
+  win: (f) => ({ title: `${f.a} ఖర్చు తక్కువగానే ఉంది`, note: `ప్రతి నెల మొదటి ${f.through} రోజుల్లో: ${te(f.old, 'లో')} ${f.earlier}, ${te(f.prev, 'లో')} ${f.last}, ${te(f.m, 'లో')} ${f.total}.` }),
   cluster: (f) => ({ title: `${f.a} ఎక్కువ ఖర్చు ${f.time}`, note: `${by(f)} ${f.all ? `అయిన ${f.total} మొత్తం` : `అయిన ${f.total}లో ${f.part}`} ${{ morning: 'ఉదయం 5 నుంచి మధ్యాహ్నం 12 మధ్య', afternoon: 'మధ్యాహ్నం 12 నుంచి సాయంత్రం 5 మధ్య', evening: 'సాయంత్రం 5 నుంచి రాత్రి 9 మధ్య', night: 'రాత్రి 9 నుంచి ఉదయం 5 మధ్య', weekdays: 'సోమవారం నుంచి శుక్రవారం మధ్య', weekends: 'శని, ఆదివారాల్లో' }[f.when as 'night']} వెళ్లింది.` }),
 };

@@ -4,7 +4,7 @@ import { days, te } from './ends.ts';
 
 const T = 'te-IN';
 
-export const feeWords: (typeof Fees)['en-IN'] = { bounced: 'బౌన్స్ అయిన పేమెంట్‌కి', late: 'ఆలస్యంగా కట్టినందుకు', balance: 'బ్యాలెన్స్ తక్కువ ఉన్నందుకు', sms: 'SMS అలర్ట్‌లకి', limit: 'లిమిట్ దాటినందుకు', foreign: 'విదేశీ పేమెంట్‌కి', interest: 'వడ్డీ', cash: 'క్యాష్ తీసినందుకు', card: 'కార్డ్ ఉన్నందుకు' };
+export const feeWords: (typeof Fees)['en-IN'] = { bounced: 'బౌన్స్ అయిన పేమెంట్‌కి', late: 'ఆలస్యంగా కట్టినందుకు', balance: 'బ్యాలెన్స్ తక్కువ ఉన్నందుకు', sms: 'SMS అలర్ట్‌లకి', limit: 'లిమిట్ దాటినందుకు', foreign: 'వేరే కరెన్సీలో కట్టినందుకు', interest: 'వడ్డీ', cash: 'క్యాష్ తీసినందుకు', card: 'కార్డ్ ఉన్నందుకు' };
 
 export const insightCopy: (typeof Copy)['en-IN'] = {
   double: (f) => ({ title: `${te(f.place, 'లో')} రెండుసార్లు కట్టారా?`, note: `${date(f.on, T)}, ${f.minutes === 1 ? 'ఒక్క నిమిషం' : `${f.minutes} నిమిషాల`} తేడాలో ${rupees(f.amount)} చొప్పున రెండుసార్లు. ఒకటి పొరపాటైతే తిరిగి అడగొచ్చు.`, action: 'పేమెంట్ చూడండి' }),
@@ -19,7 +19,7 @@ export const insightCopy: (typeof Copy)['en-IN'] = {
   cabs: (f) => ({ title: `${f.count} క్యాబ్ రైడ్లు, ${rupees(f.all)}`, note: `ఒక రైడ్ సుమారు ${rupees(f.each)}, మీ మెట్రో ట్రిప్ సుమారు ${rupees(f.fare)}. రెండుసార్లు మెట్రోలో వెళ్తే ${rupees(f.keeps)} మిగులుతుంది.`, action: 'ట్రావెల్ చూడండి' }),
   big_one: (f) => ({ title: `ఒక్క పేమెంట్‌తో ${words(T, f).budget} దాటింది`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `అది లేకపోతే ఇంకా ${rupees(f.without)} మిగిలేది.` : 'అది లేకపోతే సరిగ్గా బడ్జెట్‌లో ఉండేది.'}`, action: 'బడ్జెట్ చూడండి' }),
   month: (f) => ({ title: `${words(T, f).on} మామూలు కంటే ${rupees(f.by)} ${f.way === 'less' ? 'తక్కువ' : 'ఎక్కువ'}`, note: `ఇప్పటిదాకా ${f.spent ? rupees(f.spent) : 'ఏమీ లేదు'}. గత రెండు నెలల్లో ఇదే రోజుకి సుమారు ${rupees(f.usual)} అయింది.`, action: 'బడ్జెట్ చూడండి' }),
-  free: (f) => ({ title: `${te(f.goal, 'కి')} ఇప్పుడు ${rupees(f.amount)} వేయొచ్చు`, note: `${f.all ? 'దానికి ఇక అంతే కావాలి' : `దాంతో అది ${days(f.days)} ముందుగా పూర్తవుతుంది`}${f.of > f.amount ? `. సేవ్ చేయగలిగిన ${rupees(f.of)}లో ఇది ఒక భాగం` : ''}. కార్డ్, రాబోయే పేమెంట్లు, బడ్జెట్ల డబ్బు ముందే పక్కన ఉంది.`, action: 'ఎలాగో చూడండి' }),
+  free: (f) => ({ title: `${te(f.goal, 'కి')} ఇప్పుడు ${rupees(f.amount)} వేయొచ్చు`, note: `${f.all ? 'దానికి ఇక అంతే కావాలి' : `దాంతో అది ${days(f.days)} ముందుగా పూర్తవుతుంది`}${f.of > f.amount ? `. సేవ్ చేయగలిగిన ${rupees(f.of)}లో ఇది ఒక భాగం` : ''}. కార్డ్ బిల్లు, రెన్యువల్స్, బడ్జెట్ల డబ్బు ముందే పక్కన ఉంది.`, action: 'ఎలాగో చూడండి' }),
   ahead: (f) => ({ title: `${f.goal} ${days(f.days)} ముందుంది`, note: `ప్లాన్ కంటే అదనంగా స్కిప్ చేసిందీ, వేసిందీ కలిపి ${rupees(f.extra)}. ఇప్పుడు ${date(f.by, T)} నాటికి పూర్తవ్వొచ్చు.`, action: 'గోల్ చూడండి' }),
-  refund: (f) => ({ title: `${f.place} నుంచి ${rupees(f.amount)} తిరిగి వచ్చింది`, note: f.budget ? `అది మళ్లీ మీ ${te(words(T, f).budgetOf, 'లో')} చేరింది.` : 'అది ఇక ఖర్చులో లెక్కలోకి రాదు.', action: 'పేమెంట్ చూడండి' }),
+  refund: (f) => ({ title: `${f.place} నుంచి ${rupees(f.amount)} తిరిగి వచ్చింది`, note: f.budget ? `అది మళ్లీ మీ ${te(words(T, f).budgetOf, 'లో')} చేరింది.` : 'దాన్ని ఇక ఖర్చుగా లెక్కించను.', action: 'పేమెంట్ చూడండి' }),
 };

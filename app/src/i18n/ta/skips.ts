@@ -3,7 +3,7 @@ import { rupees } from '../../core/format.ts';
 
 export const skipsCopy: (typeof Copy)['en-IN'] = {
   on: (shop) => (shop ? `${shop}-ல் தவிர்த்தது` : 'தவிர்த்தது'),
-  ask: 'சுமாராக எவ்வளவு இருக்கும்?', leaveOut: 'தொகை வேண்டாம்', typeIt: 'டைப் செய்ய', back: 'பின்னால்', save: 'முடிந்தது',
+  ask: 'சுமாராக எவ்வளவு இருக்கும்?', leaveOut: 'தொகை வேண்டாம்', typeIt: 'டைப் செய்ய', back: 'பின்செல்ல', save: 'முடிந்தது',
   range: ({ from, to }) => (to === undefined ? `${rupees(from)}-க்கு மேல்` : `${rupees(from)} முதல் ${rupees(to)}`),
   about: (n) => `சுமார் ${n}`, least: (n) => `${n} அல்லது அதற்கு மேல்`,
   tail: { exact: '', about: 'சுமாராக', least: 'அல்லது அதற்கு மேல்' },
@@ -19,5 +19,5 @@ export const skipsCopy: (typeof Copy)['en-IN'] = {
   nudges: (n, of) => `${of} அலர்ட்டில் ${n} முறை தவிர்த்தது`,
   skipped: (n) => `${n} தவிர்த்தது`, ordered: (n) => `${n} ஆர்டர்`, neither: (n) => `${n} பேமெண்ட் இல்லை`,
   noAmount: 'தொகை இல்லை', remove: 'இதை நீக்க',
-  removed: 'நீக்கியாயிற்று', changed: (name, n) => `${name}, ${n}`,
+  removed: 'நீக்கப்பட்டது', changed: (name, n) => `${name}, ${n}`,
 };

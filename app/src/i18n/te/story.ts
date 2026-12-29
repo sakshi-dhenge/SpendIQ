@@ -5,7 +5,7 @@ import { days, te } from './ends.ts';
 export const storyCopy: (typeof Copy)['en-IN'] = {
   row: (month) => `30 సెకన్లలో మీ ${month}`,
   rowNote: 'మీ పేమెంట్లతో, చాణక్య మాటల్లో',
-  nudge: (month) => ({ title: `30 సెకన్లలో మీ ${month}`, body: 'మీ పేమెంట్లతో, చాణక్య మాట్లాడి చెప్తుంది.' }),
+  nudge: (month) => ({ title: `30 సెకన్లలో మీ ${month}`, body: 'మీ పేమెంట్ల ఆధారంగా చాణక్య మీ నెల కథ చెప్తుంది.' }),
   all: (month, count, amount, soFar) => `${te(month, 'లో')} ${soFar ? 'ఇప్పటిదాకా ' : ''}${count} పేమెంట్లు, మొత్తం ${rupees(amount)}.`,
   where: (first, amount, then, most, monthly) => `${most ? 'ఎక్కువగా వెళ్లింది' : 'నాకు పేరు తెలిసినవాటిలో ఎక్కువగా వెళ్లింది'} ${first}: ${rupees(amount)}.${then.length ? ` తర్వాత ${then.join(', ')}.` : ''}${monthly ? ` ప్రతి నెల వెళ్లే ${rupees(monthly)} ఇందులో లేదు.` : ''}`,
   changed: (by, more, before, sameDay) => `${sameDay ? `${te(before, 'లో')} ఇదే రోజు` : before} కంటే ఇది ${rupees(by)} ${more ? 'ఎక్కువ' : 'తక్కువ'}.`,
@@ -21,7 +21,7 @@ export const storyCopy: (typeof Copy)['en-IN'] = {
   kept: 'మిగిలేది',
   days: (till, month) => `1–${till} ${month}`,
   ask: 'చాణక్యని అడగండి',
-  plan: (month) => ({ label: `${month} ప్లాన్`, ask: `నాకు ${month} ప్లాన్ చేసి ఇవ్వు` }),
+  plan: (month) => ({ label: `${month} ప్లాన్`, ask: `నాకు ${month} ప్లాన్ చేసి ఇవ్వండి` }),
   question: (what) => `వచ్చే నెల దీన్ని ఎలా మొదలుపెట్టాలి: ${what}?`,
   close: 'మూసేయండి',
   sound: (on) => (on ? 'వాయిస్ ఆఫ్ చేయండి' : 'వాయిస్ ఆన్ చేయండి'),

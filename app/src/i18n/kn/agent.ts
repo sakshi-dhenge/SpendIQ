@@ -13,7 +13,7 @@ export const agentCopy: (typeof Copy)['en-IN'] = {
     room: (c) => `${alli(c.budgetOf)} ಇದಕ್ಕೆ ಜಾಗ ಇದೆ.`,
     move: (n, from, to) => `${inda(from.budgetOf)} ${ge(to.budgetOf)} ${rupees(n)} ಬದಲಿಸಿ`,
     why: (c) => `${c.budget} ಯಾಕೆ ಮೀರಿದೆ?`,
-    stop: (name) => `${name} ನಿಲ್ಲಿಸೋದು ಹೇಗೆ?`, keep: 'ಇದನ್ನು ಮುಂದುವರಿಸೋದು ಬೇಕಾ?', enough: 'ಇದಕ್ಕೆ ನನ್ನ ಹತ್ರ ಸಾಕಷ್ಟು ಇದೆಯಾ?', less: 'ಇದರ ಮೇಲಿನ ಖರ್ಚು ಹೇಗೆ ಕಡಿಮೆ ಮಾಡಬಹುದು?',
+    stop: (name) => `${name} ನಿಲ್ಲಿಸೋದು ಹೇಗೆ?`, keep: 'ಇದನ್ನು ಮುಂದುವರಿಸೋದು ಒಳ್ಳೇದಾ?', enough: 'ಇದಕ್ಕೆ ನನ್ನ ಹತ್ರ ಸಾಕಷ್ಟು ಇದೆಯಾ?', less: 'ಇದರ ಮೇಲಿನ ಖರ್ಚು ಹೇಗೆ ಕಡಿಮೆ ಮಾಡಬಹುದು?',
     typical: (name, group, amount) => `ಹೆಚ್ಚಾಗಿ ${group}. ಈ ತಿಂಗಳ ${name}ಗಳ ಖರ್ಚಿನಲ್ಲಿ ${rupees(amount)} ಅಲ್ಲಿಗೇ ಹೋಗಿದೆ.`,
     weekday: (name) => `ಈ ತಿಂಗಳ ${name}ಗಳು`,
   },

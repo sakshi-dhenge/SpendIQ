@@ -1,8 +1,8 @@
 import type { automationCopy as Copy } from '../automation.ts';
 
 export const automationCopy: (typeof Copy)['en-IN'] = {
-  title: 'షాపింగ్ యాప్ తెరిచినప్పుడు చూపించు',
-  note: 'iPhoneలో ఇది మీరే సెట్ చేయాలి. ఒక్కసారికి కొన్ని నిమిషాలు పడుతుంది.',
+  title: 'షాపింగ్ యాప్ తెరిచినప్పుడు చూపించండి',
+  note: 'iPhoneలో ఇది మీరే సెట్ చేయాలి. ఒక్కసారే, కొన్ని నిమిషాలు చాలు.',
   start: {
     ios27: 'Shortcutsలో + ట్యాప్ చేసి, “Automation”, తర్వాత “App” ఎంచుకోండి. షార్ట్‌కట్ గురించి రాయమంటే, ముందు “Edit” ట్యాప్ చేయండి.',
     earlier: 'Shortcutsలో “Automation” తెరిచి, + ట్యాప్ చేసి “App” ఎంచుకోండి.',

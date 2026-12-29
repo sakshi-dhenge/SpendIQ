@@ -4,11 +4,11 @@ import { te } from './ends.ts';
 
 export const skipsCopy: (typeof Copy)['en-IN'] = {
   on: (shop) => (shop ? `${te(shop, 'లో')} స్కిప్ చేశారు` : 'స్కిప్ చేశారు'),
-  ask: 'అది సుమారు ఎంత?', leaveOut: 'ఎంతో వద్దు', typeIt: 'టైప్ చేస్తాను', back: 'వెనక్కి', save: 'అయింది',
+  ask: 'అది సుమారు ఎంత?', leaveOut: 'మొత్తం వద్దు', typeIt: 'టైప్ చేస్తాను', back: 'వెనక్కి', save: 'అయింది',
   range: ({ from, to }) => (to === undefined ? `${rupees(from)} కంటే ఎక్కువ` : `${rupees(from)} నుంచి ${rupees(to)}`),
   about: (n) => `సుమారు ${n}`, least: (n) => `కనీసం ${n}`,
-  tail: { exact: '', about: 'దాకా', least: 'లేదా ఎక్కువ' },
-  beside: { exact: 'ఖర్చు కాలేదు', about: 'దాకా ఖర్చు కాలేదు', least: 'లేదా ఎక్కువ, ఖర్చు కాలేదు' },
+  tail: { exact: '', about: 'దగ్గరగా', least: 'లేదా ఎక్కువ' },
+  beside: { exact: 'ఖర్చు కాలేదు', about: 'దగ్గరగా ఖర్చు కాలేదు', least: 'లేదా ఎక్కువ, ఖర్చు కాలేదు' },
   inMonth: (n, month) => `${te(month, 'లో')} ${n} ${n === 1 ? 'స్కిప్' : 'స్కిప్‌లు'}`,
   first: (month) => `${te(month, 'లో')} మీ మొదటి స్కిప్`,
   together: (n) => `మొత్తం ${n}`,

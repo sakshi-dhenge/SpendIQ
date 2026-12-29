@@ -4,7 +4,7 @@ import { within } from './forms.ts';
 
 export const askedCopy: (typeof Copy)['en-IN'] = {
   goal: {
-    target: (name) => `${name} இலக்கு`, saved: (name) => `${name} இலக்குக்கு இதுவரை சேர்ந்தது`, when: (name) => `அன்று ${name} முழுவதும் சேரும்`, pace: (name, date) => `ஒரு மாதத்துக்கு வைத்தால், ${name} ${date} அன்று முடியும்`,
+    target: (name) => `${name} இலக்கு`, saved: (name) => `${name} இலக்குக்கு இதுவரை சேர்ந்தது`, when: (name) => `அன்று ${name} முழுவதும் சேரும்`, pace: (name, date) => `மாதம் வைத்தால் ${date} அன்று ${name} இலக்கை அடையலாம்`,
     toGo: (n) => `இன்னும் ${rupees(n)} சேர்க்க வேண்டும்.`, has: (n) => `இதுவரை ${rupees(n)} சேர்ந்தது.`, by: (n, date) => `மாதம் ${rupees(n)} வைத்தால் ${date} அன்று முடியும்.`, days: (days, n) => `அதற்கு இன்னும் ${days} நாள், மாதம் ${rupees(n)} வைத்தால்.`,
   },
   keep: {
@@ -18,7 +18,7 @@ export const askedCopy: (typeof Copy)['en-IN'] = {
   paidWith: { card: (card) => `${card} மூலம் கட்டியது.`, bank: (bank) => `${bank} அக்கவுண்ட்டிலிருந்து போனது.`, unknown: 'எதிலிருந்து என்று பேங்க் மெசேஜில் இல்லை.', row: (name, n, on) => `${name}, ${rupees(n)}, ${on}.`, line: (from, n) => `${from}: ${rupees(n)}` },
   topOne: (name, n, on) => `பெரியது **${rupees(n)}**: ${name}, ${on}.`,
   thisOne: (name, n, on) => `**${rupees(n)}**, ${name}, ${on}.`,
-  skipped: { line: (what, n) => `தவிர்த்தது ${what}, ${rupees(n)}`, note: (all, left) => `எதுவும் செலவாகக் கணக்காகவில்லை. ${left ? `${left} ` : ''}தவிர்த்ததால் இந்த மாதம் ${all} செலவாகவில்லை.` },
+  skipped: { line: (what, n) => `தவிர்த்தது ${what}, ${rupees(n)}`, note: (all, left) => `எதையும் செலவில் சேர்க்கவில்லை. ${left ? `${left} ` : ''}தவிர்த்ததால் இந்த மாதம் ${all} செலவாகவில்லை.` },
   back: 'மற்றவர்கள் தர வேண்டியது',
   inYear: 'ஒரு வருடத்தில் மிச்சமாவது',
   sum: 'மொத்தம்',

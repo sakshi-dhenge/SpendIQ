@@ -10,7 +10,7 @@ export const productNames: (typeof Names)['en-IN'] = {
 export const packUnits: (typeof Units)['en-IN'] = { g: ['ಗ್ರಾಂ', 'ಕೆಜಿ'], ml: ['ಮಿ.ಲೀ', 'ಲೀಟರ್'], pc: ['', ''] };
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'ಹಾಲು, ಮೊಟ್ಟೆ, ಬ್ರೆಡ್ ಎಲ್ಲಿ ಕಡಿಮೆ ಬೆಲೆ?',
+  idea: 'ಹಾಲು, ಮೊಟ್ಟೆ, ಬ್ರೆಡ್ ಎಲ್ಲಿ ಅಗ್ಗ?',
   list: (xs) => listed(xs),
   size: (s) => `ಸೈಜ್ ${s}`,
   sample: 'ಸ್ಯಾಂಪಲ್ ಬೆಲೆಗಳು',
@@ -40,7 +40,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   opened: (shop) => `${shop} ತೆರೆದಿದೆ.`,
   openedNote: 'ಒಂದೊಂದನ್ನೂ ಟ್ಯಾಪ್ ಮಾಡಿದರೆ ಅಲ್ಲಿ ಕಾಣುತ್ತೆ. ನೋಡಿಕೊಂಡು, ಅವರ ಆ್ಯಪ್‌ನಲ್ಲೇ ಪೇ ಮಾಡಿ.',
   now: { title: 'ಇದು ಈಗಲೇ ಬೇಕಾ?', body: (left, w, date) => `${date} ತನಕ ${w.for} ${rupees(left)} ಇದೆ.`, wait: 'ಕಾಯಬಹುದು', need: 'ಈಗಲೇ ಬೇಕು' },
-  later: { title: (month) => `ಇದಕ್ಕೆ ${month} ಆದರೆ ಒಳ್ಳೇದು.`, body: 'ಬೆಲೆ ನೋಡ್ತಾ ಇರ್ತೀನಿ, ನಿಮ್ಮ ತಿಂಗಳಿಗೆ ಹೊಂದಿದಾಗ ಒಂದು ಸಲ ಹೇಳ್ತೀನಿ.', no: 'ಬೇಡ', watch: 'ನೋಡ್ತಾ ಇರಿ' },
+  later: { title: (month) => `ಇದಕ್ಕೆ ${month} ಆದರೆ ಒಳ್ಳೇದು.`, body: 'ಬೆಲೆ ನೋಡ್ತಾ ಇರ್ತೀನಿ, ಈ ತಿಂಗಳ ಬಜೆಟ್‌ಗೆ ಹೊಂದಿದಾಗ ಒಂದು ಸಲ ಹೇಳ್ತೀನಿ.', no: 'ಬೇಡ', watch: 'ನೋಡ್ತಾ ಇರಿ' },
   watching: { title: (item) => `${item} ಬೆಲೆ ನೋಡ್ತಿದ್ದೀನಿ.`, under: (n) => `${rupees(n)} ಒಳಗೆ`, body: 'ಹೊಂದಿದಾಗ ಒಂದು ಸಲ ಹೇಳ್ತೀನಿ. ಅಲ್ಲಿಯವರೆಗೆ ನೀವು ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.', see: 'ನನ್ನ ಲಿಸ್ಟ್ ನೋಡಿ' },
   noneUnder: (n) => `${rupees(n)} ಒಳಗೆ ಇನ್ನೂ ಯಾವುದೂ ಇಲ್ಲ.`,
   lowest: (shop, n) => `ಎಲ್ಲಕ್ಕಿಂತ ಕಡಿಮೆ ${alli(shop)}, ${rupees(n)}.`,
@@ -51,7 +51,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannotNote: 'ಸದ್ಯಕ್ಕೆ ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಬಲ್ಲೆ.',
   unclear: 'ಏನು ಹುಡುಕಬೇಕು?',
   unclearNote: '“ಹಾಲು, ಮೊಟ್ಟೆ, ಬ್ರೆಡ್” ಅಥವಾ “3,000 ಒಳಗೆ ರನ್ನಿಂಗ್ ಶೂಸ್” ಅಂತ ಹೇಳಿ.',
-  failed: 'ಅಂಗಡಿಗಳನ್ನು ತಲುಪೋಕೆ ಆಗಲಿಲ್ಲ.',
+  failed: 'ಅಂಗಡಿಗಳಿಗೆ ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ.',
   failedNote: 'ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   again: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   done: 'ಆಯ್ತು',

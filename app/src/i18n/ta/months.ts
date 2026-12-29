@@ -15,6 +15,6 @@ export const monthsCopy: (typeof Copy)['en-IN'] = {
   stood: 'தனித்துத் தெரிந்தவை',
   budget: (w, by) => `${w.on} ${rupees(Math.abs(by))} ${by < 0 ? 'குறைவு' : 'அதிகம்'}`,
   budgetNote: (spent, before, month) => `${rupees(spent)}, ${month} மாதம் ${rupees(before)}`,
-  largest: (date) => `பெரிய பேமெண்ட், ${date}`,
+  largest: (date) => `மிகப் பெரிய பேமெண்ட், ${date}`,
   short: (n) => (n >= 100_000 ? `₹${oneDecimal(n / 100_000)}L` : rupees(n)),
 };

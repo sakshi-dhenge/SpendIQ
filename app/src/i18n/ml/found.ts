@@ -17,7 +17,7 @@ const by = (f: { today: boolean; through: number }) => (f.today ? 'ഈ മാസ
 export const foundLines: (typeof Lines)['en-IN'] = {
   on: (x) => x,
   shift: (f) => (f.perPayment
-    ? { title: `${f.a} കൂടുതൽ തവണ, ${f.b} ചെറിയ തുക`, note: `${by(f)} ${f.count} തവണ, കഴിഞ്ഞ മാസം ഇതേ ദിവസം വരെ ${f.lastCount} തവണ. ${f.than === 'grocery' ? 'കടയിലെ ബില്ലിന്റെ ശരാശരി' : `${f.b} ശരാശരി`} ${f.was}-ൽ നിന്ന് ${f.other} ആയി കുറഞ്ഞു.` }
+    ? { title: `${f.a} കൂടുതൽ തവണ, ${f.b} ശരാശരി കുറഞ്ഞു`, note: `${by(f)} ${f.count} തവണ, കഴിഞ്ഞ മാസം ഇതേ ദിവസം വരെ ${f.lastCount} തവണ. ${f.than === 'grocery' ? 'കടയിലെ ബില്ലിന്റെ ശരാശരി' : `${f.b} ശരാശരി`} ${f.was}-ൽ നിന്ന് ${f.other} ആയി കുറഞ്ഞു.` }
     : { title: `${f.a} കൂടുതൽ, ${f.b} കുറവ്`, note: `${f.through}-ാം തീയതി വരെ: ${f.a} കഴിഞ്ഞ മാസം ${f.last}, ഈ മാസം ${f.total}. ${f.b} ${f.was}-ൽ നിന്ന് ${f.other} ആയി കുറഞ്ഞു.` }),
   creep: (f) => ({ title: `${f.a} · ഓരോ തവണയും ${f.more} കൂടുതൽ`, note: `${by(f)} ${f.count} പേയ്മെന്റിന്റെ ശരാശരി ${f.average}. കഴിഞ്ഞ മാസം ഇതേ തീയതി വരെ ${f.before}.` }),
   more_for_less: (f) => ({ title: `${f.a}: കൂടുതൽ തവണ, പക്ഷേ ചെലവ് കുറവ്`, note: `${by(f)} ${f.count} പേയ്മെന്റ്, ആകെ ${f.total}. കഴിഞ്ഞ മാസം ഇതേ തീയതി വരെ ${f.lastCount} പേയ്മെന്റ്, ${f.last}.` }),
