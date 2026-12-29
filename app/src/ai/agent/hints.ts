@@ -184,12 +184,14 @@ function lastPlace(heard: string, l: World): string | undefined {
 }
 const ORDERED = /\border\b|ऑर्डर/i;
 /** "Split Rapido with 3 friends" is about the last ride, because that is the one they shared. All of them go only by a word that says so. */
-function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang): Read[] | undefined {
+function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang, now: Date): Read[] | undefined {
   const people = asksSplit(heard) ? peopleIn(heard) : undefined;
   if (!people) return undefined;
   const args = { what: 'sum' as const, sum: '', title: agentCopy[lang].each, unit: 'rupees' as const };
   // "1,260 plus 90 delivery, between three of us" has all it needs.
-  const said = saidPrices(heard).filter((n) => n > 12);
+  // "From the 19th" is the day of the bill, and not its price.
+  const { span, rest } = pastIn(heard, now);
+  const said = saidPrices(span ? rest : heard).filter((n) => n > 12);
   if (said.length) {
     args.sum = said.length > 1 ? `(${said.join('+')})/${people}` : `${said[0]}/${people}`;
     return /\bminus\b|\bless\b|\boff\b|\bdiscount\b|कम|छूट|वजा/i.test(heard) ? undefined : [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
@@ -200,7 +202,7 @@ function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang): Read[]
   if (!place || !('name' in place)) return undefined;
   const names = [place.name];
   return [
-    MANY.test(heard) || (!brandIn(heard) && THAT.test(heard)) ? phoneReads({ looks: [{ as: 'total', of: { ...(of ?? { period: 'this_month' }), names } }] }, heard)[0] : seen({ as: 'list', period: 'this_month', names, order: 'latest', top: 1 }),
+    MANY.test(heard) || (!brandIn(heard) && THAT.test(heard)) ? phoneReads({ looks: [{ as: 'total', of: { ...(of ?? { period: 'this_month' }), names } }] }, heard)[0] : seen({ as: 'list', ...(span ? { period: 'custom' as const, ...span } : { period: 'this_month' as const }), names, order: 'latest', top: 1 }),
     { name: 'work_out', args, run: (ctx) => { args.sum = `{${[...ctx.talk.values.keys()].at(-1)}}/${people}`; return workOutTool.run(args as never, ctx); } },
   ];
 }
@@ -269,7 +271,7 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   const stop = stopIn(heard, l, now);
   if (stop) return [stop];
   if (MONTHS.test(heard) && !saidPrices(heard).length && !guessCategory(heard, l.categories) && !brandIn(heard)) return [seen({ as: 'months', period: 'this_month' })];
-  const sums = calcIn(heard, lang) ?? splitIn(heard, screen, l, lang) ?? monthlyIn(heard, lang);
+  const sums = calcIn(heard, lang) ?? splitIn(heard, screen, l, lang, now) ?? monthlyIn(heard, lang);
   if (sums) return sums;
   // "What if I spent 800 on shoes?" asks what it would leave, and the plan says so without changing anything.
   const [price, more] = saidPrices(heard);

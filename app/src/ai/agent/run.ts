@@ -53,7 +53,7 @@ import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, MEANING, mostLeft, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
-import { asksFalse, HELPLINES, isScam, notHis, speaksOfDying } from './scope.ts';
+import { asksFalse, halfHis, HELPLINES, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
 import { lookCard } from './tools/look.ts';
@@ -415,8 +415,8 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   const wished = named.length || !r.wish?.look ? undefined : r.ran.find((x) => x.made.card?.is === 'look' && !x.made.failed && x.made.card.look === r.wish!.look)?.made.card;
   const chosen = wished ? [wished] : named;
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
-  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!wished || (!!final.draw && final.draw.as !== 'none' && numbersSaid(final.say)));
-  const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...(isScam(r.heard) || notHis(r.heard) ? [] : drawn)]);
+  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!wished || (!!final.draw && final.draw.as !== 'none' && (MEANING.test(r.heard) ? /₹/.test(final.say) : numbersSaid(final.say))));
+  const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...(isScam(r.heard) || notHis(r.heard) || halfHis(r.heard) ? [] : drawn)]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
   if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
@@ -728,7 +728,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
-  const hints = partial || notHis(heard) || isScam(heard) ? [] : surely ?? (!known ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const hints = partial || notHis(heard) || isScam(heard) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
