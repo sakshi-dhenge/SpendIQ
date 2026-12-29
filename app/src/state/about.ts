@@ -48,11 +48,10 @@ export const useAbout = create<About>()(
         for (const t of told) {
           if (t.key === 'goal') {
             // Another name is another goal. The one they had stays, and one they have already is only picked.
-            const { name } = t.value;
-            const known = main.otherGoals.find((g) => g.name.toLowerCase() === name.toLowerCase());
+            const known = [main.goal, ...main.otherGoals].find((g) => hasGoal(g) && g.name.toLowerCase() === t.value.name.toLowerCase());
             if (known) main.pickGoal(goalId(known));
-            else if (main.ready && hasGoal(main.goal) && name.toLowerCase() !== main.goal.name.toLowerCase() && main.otherGoals.length < MOST_GOALS - 1) main.startGoal();
-            main.setGoal(goalForStore(t.value, useStore.getState().goal, main.ready ? now() : new Date()));
+            else if (main.ready && hasGoal(main.goal) && main.otherGoals.length < MOST_GOALS - 1) main.startGoal();
+            main.setGoal(goalForStore(known ? { ...t.value, name: known.name } : t.value, useStore.getState().goal, main.ready ? now() : new Date()));
           }
           if (t.key === 'pay') main.setProfile({ monthlyPay: t.value });
           if (t.key === 'bill' && t.subject === 'rent') main.setProfile({ rent: t.value.amount });

@@ -7,7 +7,7 @@ import { tipsFor } from '../../brain/tips.ts';
 import { wayKey, type Way } from '../../brain/ways.ts';
 import { read } from '../../core/about.ts';
 import { longDate, monthName } from '../../core/format.ts';
-import { payOffer, type GoalState } from '../../core/goal.ts';
+import { daysTo, payOffer, type GoalState } from '../../core/goal.ts';
 import { categoryState, goalId, hasGoal } from '../../core/money.ts';
 import { nthPayday, paydays } from '../../core/pay.ts';
 import { Coach } from '../../features/Coach.tsx';
@@ -101,18 +101,18 @@ function Picked() {
     aside: () => router.push(`/wallet?do=add${offer ? `&id=${offer.id}` : ''}` as Href),
     balance: () => router.push('/money?of=bank'),
     ways: () => router.push('/ways'),
-    move: () => { feedback('confirm'); setGoal({ planDays: Math.round((+g.arrivesOn! - +new Date(`${goal.startedOn}T00:00:00`)) / 86_400_000) }); },
+    move: () => { feedback('confirm'); setGoal({ planDays: daysTo(goal, g.arrivesOn!) }); },
     again: () => { feedback('confirm'); setGoal({ paused: undefined }); },
     finish: () => { feedback('confirm'); justDid(did.finished(goal.name, g.wallet), finishGoal()); },
   };
   return (
     <>
       <Card>
-        <T size="h1" w="s" color={tip ? c.saved : undefined} accessibilityLiveRegion="polite">{tip ? say.by(goalDay(tip.on, t, lang)) : page.head}</T>
+        <T size="h1" w="s" accessibilityRole="header" color={tip ? c.saved : undefined} accessibilityLiveRegion="polite">{tip ? say.by(goalDay(tip.on, t, lang)) : page.head}</T>
         <GoalLine goal={goal} g={g} spends={l.spends} now={t} lang={lang} still={still} sooner={tip?.on} />
         <View style={{ gap: 4 }}><T size="big" w="s">{page.title}</T>{page.note ? <T color={c.sub}>{page.note}</T> : null}</View>
         {/* The tip that puts money aside is this button's own act, so while it is open the amount stands here. */}
-        {tip?.put ? <Button label={say.putNow(tip.put)} onPress={() => router.push(`/wallet?do=add&amount=${tip.put}` as Href)} /> : page.press ? <Button label={page.press.label} onPress={press[page.press.do]} /> : null}
+        {tip?.put ? <Button label={say.putNow(tip.put)} onPress={() => router.push(`/wallet?do=add&amount=${tip.put}${g.fits ? `&plan=${daysTo(goal, tip.on)}` : ''}` as Href)} /> : page.press ? <Button label={page.press.label} onPress={press[page.press.do]} /> : null}
       </Card>
       {tips.length ? (
         <Section label={his ? say.picks : say.tips}>
@@ -120,7 +120,7 @@ function Picked() {
             <Row key={x.id} first={!i} icon={x.way ? categories.find((k) => k.id === x.way!.budget)?.icon ?? 'repeat' : 'cash'} title={tipTitle(x, lang)} open={tried === x.id} arrow="none" onPress={() => { feedback('tick'); setTried(tried === x.id ? undefined : x.id); }}
               right={<T size="small" w="s" color={c.saved} style={COLUMN}>{say.sooner(x.days)}</T>}>
               <T size="small" color={c.sub}>{x.way ? wayWords(x.way, lang).why : say.putNote}</T>
-              {x.way ? <Act way={x.way} /> : null}
+              {x.way ? <Act way={x.way} plan={g.fits ? daysTo(goal, x.on) : undefined} /> : null}
             </Row>
           ))}
         </Section>
@@ -135,8 +135,8 @@ function Picked() {
   );
 }
 
-/** The one thing a tip can do. Its other answers are on the page of ways. */
-function Act({ way }: { way: Way }) {
+/** The one thing a tip can do. Its other answers are on the page of ways. `plan` moves the goal to the day it showed, so what they saw is what they get. */
+function Act({ way, plan }: { way: Way; plan?: number }) {
   const { lang } = useCopy();
   const s = useStore();
   const t = useNow();
@@ -144,7 +144,7 @@ function Act({ way }: { way: Way }) {
   const k = s.categories.find((x) => x.id === way.budget);
   if (k && categoryState(k, s.spends, t).left >= way.saves) {
     const words = categoryWords(lang, k);
-    return <Button kind="soft" label={say.lower(words, way.saves)} onPress={() => { feedback('confirm'); useDid.getState().say(wayKey(way.id, t)); justDid(say.lowered(words, k.limit - way.saves), andBack(useStore, () => s.resize(k.id, -way.saves))); }} />;
+    return <Button kind="soft" label={say.lower(words, way.saves)} onPress={() => { feedback('confirm'); useDid.getState().say(wayKey(way.id, t)); justDid(say.lowered(words, k.limit - way.saves), andBack(useStore, () => { s.resize(k.id, -way.saves); if (plan) s.setGoal({ planDays: plan }); })); }} />;
   }
   return <Button kind="soft" label={way.kind === 'twice' ? say.plans : way.kind === 'card' ? say.theCard : say.see} onPress={() => router.push(way.go as Href)} />;
 }
@@ -161,11 +161,12 @@ function Inside({ g, t }: { g: GoalState; t: Date }) {
     return by === 'pay' || by === 'left' ? old.months([...new Set(names)]) : undefined;
   };
   const amount = (n: number) => <Amount value={n} w="s" style={COLUMN} />;
+  const came = ORDER.filter((by) => g.from[by] > 0);
   return (
     <View>
-      <Cap>{old.from}</Cap>
-      {ORDER.filter((by) => g.from[by] > 0).map((by, i) => <Row key={by} first={!i} title={old.by[by]} note={months(by)} right={amount(g.from[by])} arrow="room" />)}
-      {g.beside ? <Row title={old.by.beside} right={amount(g.beside)} arrow="room" /> : null}
+      {came.map((by, i) => <Row key={by} first={!i} title={old.by[by]} note={months(by)} right={amount(g.from[by])} arrow="room" />)}
+      {/* When nothing was put aside, the payments under it say it all. */}
+      {g.beside && came.length ? <Row title={old.by.beside} right={amount(g.beside)} arrow="room" /> : null}
       {g.short && g.checked === 'now' ? <T size="small" color={c.sub} style={{ paddingBottom: 12 }}>{old.short(g.wallet, g.promised)}</T> : null}
       {g.payments.length ? <Cap>{old.paidFor}</Cap> : null}
       {[...g.payments].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item || payeeName(s.merchant, lang)} note={old.paidOn(longDate(new Date(s.at), lang))} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} right={amount(s.amount)} />)}

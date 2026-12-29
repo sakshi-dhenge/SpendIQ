@@ -21,11 +21,14 @@ export function allTips(l: Ledger, now: Date): Tip[] {
   if (!hasGoal(l.goal) || l.goal.paused || !g.left || !arrivesOn || g.perDay <= 0 || g.short || g.checked !== 'now') return [];
   const wins = (on: Date) => Math.round((+arrivesOn - +on) / DAY);
   const half = Math.min(canAdd(l, now), g.left) / 2;
-  const put = ROUND.find((n) => n <= half);
+  // When twice the rest is free, today can be the day.
+  // Once a day is enough to ask for it.
+  const asked = l.goal.wallet?.some((r) => r.by === 'free' && dayKey(new Date(r.at)) === dayKey(now));
+  const put = asked ? undefined : canAdd(l, now) >= g.left * 2 && g.left <= ROUND[0] ? g.left : ROUND.find((n) => n <= half);
   const once = put ? reachedOn(g.left - put, g.perDay, now) : undefined;
   const ways = waysOf(l, now).map((way): Tip => { const on = reachedOn(g.left, withMore(g.perDay, way.saves), now); return { id: way.id, days: wins(on), on, way }; });
   const ease = (x: Tip) => (x.way ? EASY.indexOf(x.way.kind) : -1);
-  const all = [...(put && once ? [{ id: `put:${dayKey(now)}`, days: wins(once), on: once, put }] : []), ...ways].filter((x) => x.days >= 1).sort((a, b) => b.days - a.days || ease(a) - ease(b));
+  const all = [...(put && once ? [{ id: `put:${put}`, days: wins(once), on: once, put }] : []), ...ways].filter((x) => x.days >= 1).sort((a, b) => b.days - a.days || ease(a) - ease(b));
   return onePerBudget(all);
 }
 const onePerBudget = (all: Tip[]) => all.filter((x, i) => !x.way?.budget || all.findIndex((y) => y.way?.budget === x.way!.budget) === i);

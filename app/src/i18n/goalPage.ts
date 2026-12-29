@@ -1,6 +1,7 @@
 import type { Tip } from '../brain/tips.ts';
 import { longDate, rupees } from '../core/format.ts';
 import type { GoalState, PayOffer } from '../core/goal.ts';
+import { keptApart } from '../core/merchants.ts';
 import type { Category, Goal, Lang } from '../core/types.ts';
 import { inEvery } from './every.ts';
 import { checkedWords, goalCopy } from './goal.ts';
@@ -25,7 +26,8 @@ const en = {
   tips: 'Get there sooner', picks: 'Chanakya’s picks for today',
   put: (n: number) => `Put ${rupees(n)} aside today`, putNote: 'It’s free now. No bill or budget needs it.',
   putNow: (n: number) => `Put ${rupees(n)} aside`,
-  sooner: (days: number) => (days >= 60 ? `${Math.round(days / 30)} months sooner` : `${days === 1 ? '1 day' : `${days} days`} sooner`),
+  /** In weeks from four of them on, and in months from four of those, so that a list of them can be compared. */
+  sooner: (days: number) => (days >= 120 ? `${Math.round(days / 30)} months sooner` : days >= 28 ? `${Math.round(days / 7)} weeks sooner` : `${days === 1 ? '1 day' : `${days} days`} sooner`),
   /** Under the amount that is still missing, on Home. */
   toGo: (date?: string) => (date ? `to go by ${date}` : 'to go'),
   each: (n: number, payday: boolean) => `Put aside ${rupees(n)} each ${payday ? 'payday' : 'month'}`,
@@ -48,7 +50,7 @@ const en = {
   },
   ready: 'It’s ready to use', readyNote: 'Finishing the goal makes its money free again.',
   none: 'Nothing saved yet',
-  safe: { bank: 'It’s still in your bank.', part: 'Part of it is paid. The rest is still in your bank.', paid: 'All of it is already paid.', none: 'Money you put aside stays in your bank.' },
+  safe: { bank: 'It’s still in your bank.', part: 'Part of it is paid. The rest is still in your bank.', paid: 'All of it is already paid.', invested: 'All of it is invested.', none: 'Money you put aside stays in your bank.' },
   aside: 'Put money aside', out: 'Take money out',
   /** Said where money is put aside, for somebody who has never heard of it. */
   wallet: 'It goes in your virtual wallet. The money stays in your bank, and SpendIQ only keeps count of it.',
@@ -72,7 +74,7 @@ const hi: Copy = {
   tips: 'जल्दी पहुँचें', picks: 'आज के लिए चाणक्य के सुझाव',
   put: (n) => `आज ${rupees(n)} अलग रखें`, putNote: 'ये अभी खाली हैं। किसी बिल या बजट को इनकी ज़रूरत नहीं।',
   putNow: (n) => `${rupees(n)} अलग रखें`,
-  sooner: (days) => (days >= 60 ? `${Math.round(days / 30)} महीने पहले` : `${days} दिन पहले`),
+  sooner: (days) => (days >= 120 ? `${Math.round(days / 30)} महीने पहले` : days >= 28 ? `${Math.round(days / 7)} हफ़्ते पहले` : `${days} दिन पहले`),
   toGo: (date) => (date ? `और चाहिए, ${date} तक` : 'और चाहिए'),
   each: (n, payday) => `हर ${payday ? 'सैलरी पर' : 'महीने'} ${rupees(n)} अलग रखें`,
   last: (payday) => `${payday ? 'अगली सैलरी पर' : 'अगले महीने'} इतने अलग रखें, तो पूरा हो जाएगा`,
@@ -93,7 +95,7 @@ const hi: Copy = {
   },
   ready: 'अब इस्तेमाल कर सकते हैं', readyNote: 'लक्ष्य पूरा करने पर इसके पैसे फिर खाली हो जाएँगे।',
   none: 'अभी कुछ नहीं जुड़ा',
-  safe: { bank: 'ये आपके बैंक में ही हैं।', part: 'कुछ दे चुके हैं। बाकी आपके बैंक में ही हैं।', paid: 'ये सब दे चुके हैं।', none: 'अलग रखे पैसे आपके बैंक में ही रहते हैं।' },
+  safe: { bank: 'ये आपके बैंक में ही हैं।', part: 'कुछ दे चुके हैं। बाकी आपके बैंक में ही हैं।', paid: 'ये सब दे चुके हैं।', invested: 'ये सब निवेश हो चुके हैं।', none: 'अलग रखे पैसे आपके बैंक में ही रहते हैं।' },
   aside: 'पैसे अलग रखें', out: 'पैसे निकालें',
   wallet: 'ये आपके वर्चुअल वॉलेट में जाएँगे। पैसे बैंक में ही रहते हैं, SpendIQ सिर्फ़ हिसाब रखता है।',
   cantOut: 'बैंक को अभी इन पैसों की ज़रूरत कहीं और है, इसलिए निकालने को कुछ नहीं है।',
@@ -113,7 +115,7 @@ const mrCopy: Copy = {
   tips: 'लवकर पोहोचा', picks: 'आजसाठी चाणक्यचे सल्ले',
   put: (n) => `आज ${rupees(n)} बाजूला ठेवा`, putNote: 'ते आता मोकळे आहेत. कोणत्याही बिलाला किंवा बजेटला त्यांची गरज नाही.',
   putNow: (n) => `${rupees(n)} बाजूला ठेवा`,
-  sooner: (days) => (days >= 60 ? `${Math.round(days / 30)} महिने आधी` : `${days} दिवस आधी`),
+  sooner: (days) => (days >= 120 ? `${Math.round(days / 30)} महिने आधी` : days >= 28 ? `${Math.round(days / 7)} आठवडे आधी` : `${days} दिवस आधी`),
   toGo: (date) => (date ? `आणखी हवेत, ${mr(date, 'पर्यंत')}` : 'आणखी हवेत'),
   each: (n, payday) => `${payday ? 'प्रत्येक पगाराला' : 'दर महिन्याला'} ${rupees(n)} बाजूला ठेवा`,
   last: (payday) => `${payday ? 'पुढच्या पगाराला' : 'पुढच्या महिन्यात'} एवढे बाजूला ठेवा, म्हणजे पूर्ण होईल`,
@@ -134,7 +136,7 @@ const mrCopy: Copy = {
   },
   ready: 'आता वापरता येतील', readyNote: 'ध्येय पूर्ण केलं की त्याचे पैसे पुन्हा मोकळे होतील.',
   none: 'अजून काही जमलं नाही',
-  safe: { bank: 'ते तुमच्या बँकेतच आहेत.', part: 'काही दिले आहेत. बाकीचे तुमच्या बँकेतच आहेत.', paid: 'ते सगळे दिले आहेत.', none: 'बाजूला ठेवलेले पैसे तुमच्या बँकेतच राहतात.' },
+  safe: { bank: 'ते तुमच्या बँकेतच आहेत.', part: 'काही दिले आहेत. बाकीचे तुमच्या बँकेतच आहेत.', paid: 'ते सगळे दिले आहेत.', invested: 'ते सगळे गुंतवले आहेत.', none: 'बाजूला ठेवलेले पैसे तुमच्या बँकेतच राहतात.' },
   aside: 'पैसे बाजूला ठेवा', out: 'पैसे काढा',
   wallet: 'ते तुमच्या व्हर्च्युअल वॉलेटमध्ये जातील. पैसे बँकेतच राहतात, SpendIQ फक्त हिशोब ठेवतं.',
   cantOut: 'बँकेला आता हे पैसे दुसरीकडे हवेत, म्हणून काढायला काही नाही.',
@@ -165,7 +167,7 @@ export function goalPage(goal: Goal, g: GoalState, { now, lang, can, categories,
   const foot = {
     row: g.saved ? old.page.from : say.none,
     // Without today's balance nobody can say it is there, only that nothing moves it.
-    safe: !g.saved || g.checked !== 'now' ? say.safe.none : !g.paid ? say.safe.bank : g.wallet ? say.safe.part : say.safe.paid,
+    safe: !g.saved || g.checked !== 'now' ? say.safe.none : !g.paid ? say.safe.bank : g.wallet ? say.safe.part : g.payments.every((s) => keptApart(s) === 'invest') ? say.safe.invested : say.safe.paid,
   };
   if (!g.left) return { ...foot, head: say.full, title: say.ready, note: say.readyNote, press: { do: 'finish', label: old.page.finish } };
   if (goal.paused) return { ...foot, head: old.page.paused, title: old.page.pausedNote, press: { do: 'again', label: old.page.again } };

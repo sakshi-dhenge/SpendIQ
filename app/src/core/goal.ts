@@ -239,5 +239,8 @@ function work(l: GoalLedger, now: Date, taken: number, { free, wallets, promised
   };
 }
 
+/** The plan that reaches the goal on this day. */
+export const daysTo = (goal: Goal, day: Date) => Math.round((+day - +new Date(`${goal.startedOn}T00:00:00`)) / DAY);
+
 /** Days sooner the goal comes with this much more in its wallet and the rest as it goes. 0 while there is no day to move. */
 export const daysCloser = (amount: number, g: Pick<GoalState, 'perDay' | 'left'>) => (g.perDay > 0 ? Math.min(amount, g.left) / g.perDay : 0);

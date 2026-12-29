@@ -23,8 +23,8 @@ const CUSHIONS = [2000, 5000, 10_000, 20_000];
 
 /** One amount: into the goal's virtual wallet, out of it, or what should always stay in the bank. `id` is the payday it is the answer to. */
 export default function WalletSheet() {
-  const { do: what, id, amount } = useLocalSearchParams<{ do?: string; id?: string; amount?: string }>();
-  return <Sheet onClose={leave}>{what === 'cushion' ? <Cushion /> : what === 'out' ? <Move out /> : <Move payday={id} ask={Number(amount) || undefined} />}</Sheet>;
+  const { do: what, id, amount, plan } = useLocalSearchParams<{ do?: string; id?: string; amount?: string; plan?: string }>();
+  return <Sheet onClose={leave}>{what === 'cushion' ? <Cushion /> : what === 'out' ? <Move out /> : <Move payday={id} ask={Number(amount) || undefined} plan={Number(plan) || undefined} />}</Sheet>;
 }
 
 function Type({ label, amount, onChange, onDone }: { label: string; amount: number; onChange: (n: number) => void; onDone: () => void }) {
@@ -37,8 +37,8 @@ function Type({ label, amount, onChange, onDone }: { label: string; amount: numb
 }
 const Head = ({ title, note }: { title: string; note: string }) => <View><T size="big" w="s" accessibilityRole="header">{title}</T><T color={c.sub}>{note}</T></View>;
 
-function Move({ out, payday, ask }: { out?: boolean; payday?: string; /** What a tip named. */ ask?: number }) {
-  const { goal, categories } = useStore();
+function Move({ out, payday, ask, plan }: { out?: boolean; payday?: string; /** What a tip named, and the days of the plan it brings. */ ask?: number; plan?: number }) {
+  const { goal, categories, setGoal } = useStore();
   const { lang } = useCopy();
   const { sheet: say, ...all } = goalCopy[lang];
   const t = useNow();
@@ -54,7 +54,10 @@ function Move({ out, payday, ask }: { out?: boolean; payday?: string; /** What a
     if (!n || n > most) return;
     feedback('confirm');
     const step: Step = out ? { do: 'take_out', id: `out-${Date.now().toString(36)}`, amount: n, goal: goal.name } : { do: 'add', id: payday ?? `free-${Date.now().toString(36)}`, by: payday ? 'pay' : 'free', amount: n, goal: goal.name };
-    justDid(out && g.checked !== 'now' ? page.tookOut(n) : stepLine(step, categories, lang, true).title, act({ kind: 'do', about: 'goal', steps: [step] }));
+    const put = act({ kind: 'do', about: 'goal', steps: [step] });
+    const day = plan && ask && n >= ask ? andBack(useStore, () => setGoal({ planDays: plan })) : undefined;
+    const undo = () => { day?.(); put?.(); };
+    justDid(out && g.checked !== 'now' ? page.tookOut(n) : stepLine(step, categories, lang, true).title, undo);
     leave();
   };
   const title = out ? say.out : say.add(goal.name);

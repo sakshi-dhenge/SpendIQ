@@ -48,10 +48,11 @@ export function GoalLine({ goal, g, spends, now, lang, still, sooner }: { goal: 
   const ahead = (day?: Date) => `M${hx.toFixed(1)} ${hy.toFixed(1)}L${(day ? x(+day) : x(until)).toFixed(1)} ${(day ? y(goal.target) : hy).toFixed(1)}`;
   const amount = rupees(g.saved), full = rupees(goal.target);
   const [aw, fw] = [wide(amount, 'small') + 8, wide(full, 'small') + 8];
-  // The amount ends over the point, clear of the dots, and over whatever part of the line is higher there. Where the goal's own amount is close it goes under.
-  const left = Math.min(width - aw, Math.max(0, hx + HERE - aw));
-  const top = Math.min(...past.filter((p) => x(p.t) > left - 8).map((p) => y(p.size))) - 28;
-  const over = top >= TOP - 24 && (top > 24 || left + aw < width - fw - 8);
+  // The amount ends over the point, clear of the dots, and over whatever part of the line is higher there. Close to the top it stands beside the goal's own amount, and in its place once all of it is there.
+  const beside = Math.min(width - aw, Math.max(0, hx + HERE - aw));
+  const top = Math.min(...past.filter((p) => x(p.t) > beside - 8).map((p) => y(p.size))) - 28;
+  const high = top < TOP;
+  const left = !high ? beside : g.left ? Math.max(0, Math.min(beside, width - fw - 12 - aw)) : width - aw;
   const end = sooner ?? lands;
   const [today, day] = [say.today, end && shortDate(end, lang)];
   const [tw, dw] = [wide(today, 'tiny') + 4, day ? wide(day, 'tiny') + 4 : 0];
@@ -75,7 +76,7 @@ export function GoalLine({ goal, g, spends, now, lang, still, sooner }: { goal: 
           </Reveal>
           {sooner ? <Sooner key={+sooner} d={ahead(sooner)} x={x(+sooner)} width={width} still={still} /> : null}
           <Said at={at} from={0.4} style={{ position: 'absolute', left: hx - HERE / 2, top: hy - HERE / 2, width: HERE, height: HERE, borderRadius: HERE / 2, backgroundColor: c.saved, borderWidth: 2, borderColor: c.page }}>{null}</Said>
-          <Said at={at} from={0.5} style={{ position: 'absolute', width: aw, left, top: over ? Math.max(0, top) : hy + 8 }}><T size="small" w="s" color={c.saved} numberOfLines={1} style={{ textAlign: 'center' }}>{amount}</T></Said>
+          {g.saved ? <Said at={at} from={0.5} style={{ position: 'absolute', width: aw, left, top: high ? 4 : top }}><T size="small" w="s" color={c.saved} numberOfLines={1} style={{ textAlign: 'center' }}>{amount}</T></Said> : null}
           {g.left ? <T size="small" color={c.sub} numberOfLines={1} style={{ position: 'absolute', right: 0, top: 4, width: fw, textAlign: 'right' }}>{full}</T> : null}
           {apart ? <T size="tiny" color={c.sub} numberOfLines={1} style={{ position: 'absolute', left: tx, width: tw, top: TOP + HIGH + 8, textAlign: 'center' }}>{today}</T> : null}
           {day ? <T size="tiny" w="s" color={sooner ? c.saved : c.ink} numberOfLines={1} style={{ position: 'absolute', left: dx, width: dw, top: TOP + HIGH + 8, textAlign: 'center' }}>{day}</T> : null}

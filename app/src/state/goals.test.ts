@@ -11,7 +11,7 @@ const { useStore } = await import('./store.ts');
 const { useAbout } = await import('./about.ts');
 const { useDid, world } = await import('./did.ts');
 const { removeSkip } = await import('./skips.ts');
-const { goalsNow, goalState, monthLeaves } = await import('../core/goal.ts');
+const { daysTo, goalsNow, goalState, monthLeaves } = await import('../core/goal.ts');
 const { moneyNow, placesOf } = await import('../core/moneyNow.ts');
 const { goalId, walletOf } = await import('../core/money.ts');
 const { tipsFor, allTips } = await import('../brain/tips.ts');
@@ -105,6 +105,23 @@ test('a month saved before there could be two opens as it was', async () => {
   await storage.setItem('spendiq', JSON.stringify(saved));
   await useStore.persist.rehydrate();
   assert.deepEqual([s().goal.name, s().goal.wallet!.length, s().otherGoals], ['Goa trip', 8, []]);
+});
+
+test('what a tip showed is the day they get, and it isn’t asked for twice', () => {
+  const [tip] = allTips(world(), at());
+  assert.deepEqual([tip.put, tip.days], [5000, 23]);
+  put(5000);
+  s().setGoal({ planDays: daysTo(s().goal, tip.on) });
+  const g = goalState(world(), at());
+  assert.deepEqual([+g.arrivesOn!, g.fits], [+tip.on, true]);
+  assert.ok(!allTips(world(), at()).some((x) => x.put));
+  // A change that keeps money every month pays for the sooner day it brings.
+  s().pickGoal('safety');
+  const was = goalState(world(), at()).each;
+  const way = allTips(world(), at()).find((x) => x.way)!;
+  s().setGoal({ planDays: daysTo(s().goal, way.on) });
+  const then = goalState(world(), at());
+  assert.ok(then.fits && then.each - was <= way.way!.saves, `${then.each} after ${was}, and ${way.way!.saves} kept`);
 });
 
 test('a tip wins a day or more, and Chanakya’s order stands only for today, this goal and what is still true', () => {

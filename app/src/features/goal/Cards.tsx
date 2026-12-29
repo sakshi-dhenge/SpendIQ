@@ -40,7 +40,8 @@ export function GoalCards({ goals, on, lang, onPick, onAdd }: { goals: { id: str
                   {mine ? <Icon name="check" size={20} /> : null}
                 </View>
                 <View>
-                  <T w="m" numberOfLines={2}>{goal.name}</T>
+                  {/* In a list, so that its last two words may part: tied together they don't fit on a narrow phone. */}
+                  <T w="m">{[goal.name]}</T>
                   <T size="small" color={c.sub} numberOfLines={1}>{state}</T>
                   <View style={{ height: THIN, borderRadius: THIN / 2, backgroundColor: c.track, overflow: 'hidden', marginTop: 8 }}>
                     <View style={{ height: THIN, borderRadius: THIN / 2, width: `${Math.min(100, Math.max(g.saved ? 4 : 0, g.fraction * 100))}%`, backgroundColor: c.saved }} />
