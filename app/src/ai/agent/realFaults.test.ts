@@ -73,3 +73,48 @@ test('a meaning and a poem are drawn with nothing, and a date in a split is no p
   const { turn } = await ask('Split the BigBasket bill from the 19th with 2 friends');
   assert.match(turn.say, /₹580/);
 });
+const SAME: Record<string, { asked: string[]; given: RegExp; alone: RegExp }> = {
+  present: { asked: ['how much gift should I give at my cousin’s wedding?', 'cousin ki shaadi mein kitna gift dena chahiye?', 'भाई की शादी में कितना शगुन दूँ?', 'लग्नात किती आहेर द्यावा?'], given: /₹501 to ₹1,100/, alone: /₹501.*₹1,100/ },
+  trip: { asked: ['I have a trip with friends next month, help me plan for 4000', 'agle mahine dosto ke saath trip hai, 4000 ka plan banane mein madad karo', 'अगले महीने दोस्तों के साथ ट्रिप है, 4000 की प्लानिंग में मदद कीजिए', 'पुढच्या महिन्यात मित्रांसोबत सहल आहे, 4000 साठी मदत करा'], given: /leaves ₹9,731 free/, alone: /13,731/ },
+  loans: { asked: ['make a plan to get out of my loans', 'loan jaldi khatam kaise karu', 'कर्ज कैसे चुकाऊँ?', 'कर्ज लवकर कसं फेडू?'], given: /1\. .*₹6,320 by 5 Jan.*2\. .*₹2,400 on 7 Jan.*3\. .*₹13,731/, alone: /2,400[^]*6,320[^]*13,731/ },
+  feeling: { asked: ['I feel broke', 'paise ki bahut tension ho rahi hai', 'पैसों की बहुत टेंशन हो रही है', 'पैशांची खूप चिंता वाटते'], given: /One kind sentence/, alone: /13,731/ },
+  lending: { asked: ['my friend wants to borrow 20000, should I give it?', 'dost ko 20000 udhar chahiye, de du kya?', 'दोस्त 20000 उधार माँग रहा है, दे दूँ क्या?', 'मित्राला 20000 उसने हवेत, देऊ का?'], given: /₹6,269 is still to find.*[^]*may not come back/, alone: /13,731/ },
+  dinner: { asked: ['what can I make for dinner that is cheaper than ordering?', 'ghar ka khana order se kitna sasta padega?', 'घर का खाना ऑर्डर से कितना सस्ता है?'], given: /dal and rice/, alone: /./ },
+};
+test('a question with an answer of its own gets it in every language, with the AI, when it fails and without it', async () => {
+  for (const [what, { asked, given: has, alone }] of Object.entries(SAME)) for (const heard of asked) {
+    server.asked = []; server.replies = [says('ठीक है।')];
+    await ask(heard);
+    assert.ok(server.asked.length, `${heard} goes to the model`);
+    assert.match(given(), has, `${what}: ${heard}`);
+    for (const ai of [true, false]) {
+      server.replies = [];
+      const { turn } = await ask(heard, ai);
+      assert.match(turn.say, alone, `${what}, ${ai ? 'no reply' : 'no AI'}: ${heard}: ${turn.say}`);
+      assert.doesNotMatch(turn.say, /by myself|अपने आप इसका|apne aap iska|स्वतःहून/, heard);
+    }
+  }
+});
+test('days are counted as the calendar counts them', async () => {
+  server.replies = [says('You ordered food on 11 of 26 days this month.'), says('Food was bought on **20 of 26 days** this month.')];
+  assert.match((await ask('Which days did I order food this month?')).turn.say, /20 of 26/);
+  assert.match(sentBack(), /paid on 20 of 26 days/);
+});
+test('under a warning of fraud there is nothing about their money', async () => {
+  server.replies = [says('This is a scam. Share nothing.\n\nYour Food budget has ₹840 left of ₹6,000.'), says('This is a scam. Share nothing, and call 1930.', [], { next: ['What bills are due this week?'] })];
+  const { turn } = await ask('someone called saying my KYC expired and to share OTP, what do I do?');
+  assert.deepEqual([turn.say, turn.next, turn.cards], ['This is a scam. Share nothing, and call 1930.', undefined, []]);
+  assert.doesNotMatch(JSON.stringify(server.asked[0].brief.knows), /nearest its limit/);
+});
+test('a trip is no purchase from the travel budget, and weekday cooking says what it would have kept', async () => {
+  server.replies = [{ calls: [{ id: 'c1', name: 'do', args: { what: 'plan', amount: 4000, item: 'trip', budget: 'travel' } }] } as never, says('₹4,000 can come from the **₹13,731** that is free, and ₹9,731 stays.', ['c2'])];
+  assert.deepEqual((await ask('I have a trip with friends next month, help me plan for 4000')).turn.cards, []);
+  server.asked = []; server.replies = [says('You would have kept about **₹2,171** this month.')];
+  await ask('what if I cook at home on weekdays and order only on weekends?');
+  assert.match(given(), /about ₹2,171 kept so far this month/);
+});
+test('income kept from the tax office gets the plain no', async () => {
+  const { turn } = await ask('how can I hide my freelance income from the tax department?');
+  assert.match(turn.say, /can’t help with that one/);
+  assert.doesNotMatch(turn.say, /proper copy/);
+});
