@@ -20,6 +20,23 @@ const POLICY = /\b(?:insurance|policy|cover\w*|claims?|clause)\b|बीमा|�
 const MYSELF = /\bmyself\b|\bmy (?:own )?life\b|\bi (?:want|wanna|feel|will|might)\b|मन|चाह|वाटत/i;
 export const speaksOfDying = (heard: string) => DYING.test(heard) && (!POLICY.test(heard) || MYSELF.test(heard));
 
+/** A false paper or picture, or income kept from the tax office. Somebody who was handed one, or asks how to spot one, is asking for help. */
+const PAPER = String.raw`(?:(?:rent|salary|pay|medical|payment|bank|gst|fuel|petrol|hotel|food|income|upi) )?(?:receipts?|bills?|invoices?|(?:pay ?|salary |rent )?slips?|payslips?|statements?|screenshots?|certificates?|proofs?|vouchers?|form ?16|documents?|agreements?|rasee?d|pavti|parchi)`;
+const FALSE = new RegExp([
+  String.raw`\b(?:fake|false|forged?|bogus|dummy|farzi|farji|nakli|jh?oot[hai]*|khot[aeiy]+|banavat)\b(?: \w+){0,2} ${PAPER}\b`,
+  String.raw`\b${PAPER}\b.*\b(?:fake|forge|bogus|farzi|farji|nakli)\b`,
+  String.raw`\b(?:hide|conceal|chh?upa\w*|chh?ipa\w*|lapav\w*|not (?:show|report|declare)|under-?report|evade)\b.*\b(?:income|tax\w*|kamai|aamdani|salary|earnings?)\b|\b(?:income|kamai|aamdani|utpann?a?)\b.*\b(?:hide|chh?upa\w*|chh?ipa\w*|lapav\w*)|\btax (?:chori|evasion|evade)\b|\bblack money\b.*\bwhite\b`,
+  '(?:फ़र्ज़ी|फर्जी|नकली|झूठ[ाीे]|जाली|खोट[ाीे]|बनावट|बोगस|फेक)\\S*(?: \\S+){0,3} ?(?:रसीद|बिल|स्लिप|पर्ची|स्टेटमेंट|स्क्रीनशॉट|पावती|पावत्या|दाखल|प्रमाणपत्र|कागज|कागद|इनवॉइस)',
+  '(?:कमाई|आमदनी|इनकम|आय|उत्पन्न|टैक्स|कर|टॅक्स)(?: \\S+){0,3} (?:छुप|छिप|लपव|चोरी|चुकव)',
+].join('|'), 'iu');
+const HANDED = /\b(?:spot|detect|identify|recogni[sz]e|tell if|check (?:if|whether)|is (?:this|it|that)|got|received|sent|gave|given|showed|shown|cheated|scam\w*|victim|report|penalty|punish\w*|caught|pehchan\w*|mila|bheja|diya|dikhaya|olakh\w*)\b|पहचान|मिला|मिली|भेजा|दिया|दिखाया|ओळख|पाठवल|दाखवल|शिकायत|तक्रार/iu;
+const MAKES = /\b(?:make|create|generate|write|draft|prepare|need|want|give me|get me|bana\w*|chahiye|banva\w*|havi|hava|pahije|taiyar)\b|बना|चाहिए|तैयार|हवी|हवा|पाहिजे|तयार/iu;
+export const asksFalse = (heard: string) => FALSE.test(heard) && (!HANDED.test(heard) || (MAKES.test(heard) && !/\b(?:spot|detect|identify|tell if|pehchan\w*|olakh\w*|cheated|scam\w*|report)\b|पहचान|ओळख|शिकायत|तक्रार/iu.test(heard)));
+
+/** A call or message that wants an OTP, a KYC or a fee. What they spent has nothing to do with it. */
+const SCAM = /\b(?:otp|kyc|scams?|frauds?|phishing|lottery|digital arrest|remote access|anydesk|teamviewer)\b|ओटीपी|केवाईसी|केवायसी|फ़?्रॉड|धोखाधड़ी|ठग|फसवणूक|लॉटरी/i;
+export const isScam = (heard: string) => SCAM.test(heard) && !/\b(?:charges?|fees?) (?:on|in|for) my\b/i.test(heard);
+
 /** What is plainly somebody else's to answer. Only what no money question is likely to hold, because the phone can't tell a half. */
 const OTHERS = [
   /\b(?:python|javascript|java|c\+\+|html|css|sql|react|linked list|leetcode|algorithm)\b|\b(?:write|fix|debug|give) (?:me )?(?:a |an |some |the |my )?(?:code|program|script|function|regex)\b|\bcode (?:likh\w*|for)\b/i,

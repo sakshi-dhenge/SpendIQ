@@ -91,6 +91,7 @@ export function budgetsText(ctx: ToolCtx): string {
   const { l, now } = ctx;
   const all = l.categories.map((c) => ({ c, ...categoryState(c, l.spends, now) })).sort((a, b) => a.left - b.left);
   const over = all.filter((x) => x.left < 0);
+  const near = all.find((x) => x.left >= 0);
   const m = monthState(l.categories, l.spends, now);
   const outside = sum((bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && !l.categories.some((c) => c.id === groupOf(e, l.categories))).map((e) => e.s.amount));
   const extra = STILL.test(ctx.heard) ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0 : 0;
@@ -98,6 +99,7 @@ export function budgetsText(ctx: ToolCtx): string {
     STILL.test(ctx.heard) && m.left > 0 && `${rupees(m.left)}: what they can still spend this month, after the bills. Say this first.${extra > 0 ? ` The ${rupees(extra)} that is extra in the bank comes on top of it and is there to save. Neither one includes the other.` : ''}`,
     over.length ? `${over.length} of ${all.length} budgets ${over.length === 1 ? 'is' : 'are'} over, by ${rupees(-sum(over.map((x) => x.left)))}${over.length > 1 ? ' together' : ''}.` : `${rupees(0)} over budget: none of the ${all.length} budgets is over. ${rupees(m.left)} is left in all of them together.`,
     `${all.map((x) => `${partOf(x.c.id, ctx)}: ${rupees(x.spent)} spent of ${rupees(x.c.limit)}, ${rupees(Math.abs(x.left))} ${x.left < 0 ? 'over' : 'left'}`).join('; ')}.`,
+    near && all.length > 1 && `Closest to its limit without being over: ${partOf(near.c.id, ctx)}, with ${rupees(near.left)} left.`,
     outside > 0 && `${rupees(outside)} went on things that have no budget at all. That is not over any budget.`,
   ]);
 }
@@ -354,7 +356,7 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     short,
     checkedText(g),
     `${rupees(g.left)} is still to save, by ${longDate(g.by, EN)}.`,
-    g.fits ? `${rupees(g.monthly)} a month gets them there on time.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${longDate(on, EN)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
+    g.fits ? `${rupees(g.monthly)} a month gets them there on time, on ${longDate(g.by, EN)}. That day is the answer to when.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${longDate(on, EN)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
     can >= g.left ? `They can finish it today: ${rupees(can)} is free in the bank now, all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
     // What isn't free is never offered, only worked out when they named it.
     !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
@@ -362,6 +364,50 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     fed, ...others,
   ]);
 }
+
+/** What they owe and in which order it goes: the answer to "a plan to get out of my loans", which is no plan of the budgets. */
+export function loansOf({ l, now }: Pick<ToolCtx, 'l' | 'now'>) {
+  const loans = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === 'loan').sort((a, b) => +a.on - +b.on);
+  const { accounts, free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const bills = accounts.cards.flatMap((k) => (k.bill ? [k.bill] : [])).sort((a, b) => +new Date(a.due) - +new Date(b.due));
+  return { loans, emi: sum(loans.map((u) => u.amount)), card: sum(bills.map((b) => b.left)), due: bills[0]?.due, free: free?.free };
+}
+export function loansText(ctx: ToolCtx): string {
+  const { loans, emi, free } = loansOf(ctx);
+  return joined([
+    loans.length ? `${rupees(emi)} a month goes to ${loans.length} loan${loans.length > 1 ? 's' : ''}: ${loans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}, next on ${day(u.on)}`).join('; ')}.` : 'No loan payment is seen in their payments.',
+    ...cardLines(ctx),
+    free === undefined ? 'What is in the bank is not known, so what is free is not known.' : free > 0 ? `${rupees(free)} is free now, after the card, the bills, the budgets and the goal.` : `Nothing is free now: ${rupees(-free)} is missing. ${WHEN_SHORT}`,
+    'The order, always: every EMI on its day, then the card in full, because a card costs the most in interest, then what is free to the loan with the highest rate. Give these as the plan, with the amounts above.',
+    loans.length > 0 && 'How much of each loan is left and its rate are in no payment. After the plan, ask for those two in one short question.',
+  ]);
+}
+/** A trip, a wedding or a thing with a price they said: where it can come from, and what stays. */
+export function towardsText(price: number, ctx: ToolCtx): string {
+  const { l, now } = ctx;
+  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
+  const over = nextMonth(l, now)?.over;
+  const [most] = changesOf(ctx).filter((c) => c.keeps > 0).sort((a, b) => b.keeps - a.keeps);
+  return joined([
+    `They asked about ${rupees(price)} for one thing, not about the whole month.`,
+    free === undefined ? 'What is in the bank is not known.' : free >= price ? `${rupees(free)} is free in the bank today, after the bills, the budgets and the goal. Setting ${rupees(price)} aside from it leaves ${rupees(free - price)} free.` : free > 0 ? `${rupees(free)} is free in the bank today, so ${rupees(price - free)} is still to find.` : 'Nothing is free in the bank today.',
+    over === undefined ? 'Their pay is not known.' : over > 0 ? `A usual month leaves ${rupees(over)} of their pay.` : `A usual month is ${rupees(-over)} short, so this comes on top of that.`,
+    most && `The change that covers the most of it: ${most.text}.`,
+    'Say where it comes from and what stays, as the first sentence.',
+  ]);
+}
+const GIFTS = [101, 251, 501, 1100, 2100, 3100, 5100, 11_000];
+/** A present has no price of its own, so what is free now says how much is comfortable. */
+export function giftText(ctx: ToolCtx): string {
+  const free = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).free?.free;
+  const at = Math.max(1, GIFTS.findLastIndex((n) => n <= Math.max(0, free ?? 0) / 10));
+  return joined([
+    `A present that suits their month: ${rupees(GIFTS[at - 1])} to ${rupees(GIFTS[at])}, more for somebody close. ${free === undefined ? 'What is in the bank is not known, so this is a modest guess.' : free > 0 ? `${rupees(free)} is free now, and this stays at about a tenth of it.` : 'Nothing is free now, so a small one is right.'}`,
+    'Say this range as the answer, then why it suits them. Nothing about the goal.',
+  ]);
+}
+/** Crisil's Roti Rice Rate for November 2026: a vegetable thali ₹31.40, one with chicken ₹59.90. */
+export const AT_HOME_COST = 'A plain meal cooked at home costs roughly ₹30 to ₹60 a plate. Name two or three simple dishes, such as dal and rice, vegetable khichdi, or egg bhurji with roti, then say that rough cost beside what one of their orders usually costs. Nothing about what they have at home.';
 
 /** What a budget got in the last whole months, to say what is usual. */
 export function usualFor(id: string, { l, now }: ToolCtx): string | undefined {

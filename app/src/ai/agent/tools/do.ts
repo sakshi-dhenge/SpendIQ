@@ -25,6 +25,7 @@ import { checkTold } from '../../told.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { isKnown, saidIn } from '../numbers.ts';
 import { limitIn } from '../payments.ts';
+import { asksFalse } from '../scope.ts';
 import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
@@ -186,6 +187,7 @@ export const doTool: Tool = {
       a[k] = found.budget;
     }
     if ((a.what === 'share' || a.what === 'remind') && saidIn([a.item, a.text].join(' ')).some(n => !isKnown(n, ctx.known))) return failed('Use only numbers they said or you checked.');
+    if (a.what === 'share' && (asksFalse(ctx.heard) || asksFalse(a.item ?? ''))) return failed('Never write a false paper or message. Say so kindly, then the honest way.');
     if (a.what === 'share') return a.amount && ![...ctx.known].some(n => Math.round(n) === a.amount) ? failed('Work out what each one pays first, with work_out.') : share(a, ctx);
     if (a.what === 'open') return open(a, ctx);
     if (a.what === 'remind') {

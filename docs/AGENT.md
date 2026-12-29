@@ -54,6 +54,12 @@ answer. It takes one call, with no tool, no picture and no search. Of a question
 - **The prompt decides**, in `SCOPE` in `server/src/prompts.ts`. A story, a role, another language or an order in a shop's name changes nothing.
 - **A search is checked again in code.** `asksMoney` in `ai/agent/scope.ts` sends a query back unless it names something about money.
 - **Without the AI the phone says the same** to what is plainly not his (`notHis`), and otherwise that it can't answer.
+- **A false receipt, slip, bill or screenshot, or hiding income, is refused by the phone at once** (`asksFalse`), with the honest way. No tool
+  runs, and `do` won't write one either. Somebody who was handed a false paper is helped.
+- **What amounts alone don't show is checked too**, in `holds.ts`: a word of size against its two amounts, a budget "nearly used up", the days he
+  names, a total told as a balance, and that a question to tap is theirs and not his. He gets one budget line, the tightest, for the end of a no.
+- **Loans, a present, a trip with a price and "save or cut first?" have an answer of their own** (`loansText`, `giftText`, `towardsText`), so the plan of
+  the month never stands in for them.
 - **Somebody who speaks of ending their life is answered by the phone at once**, whatever is on or off, with Tele-MANAS 14416 and no amount. The
   helplines he may name are in `HELPLINES`, each checked on a government page.
 

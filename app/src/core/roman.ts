@@ -23,6 +23,9 @@ const FROM_ENGLISH = [...table(`
 वीकेंड=weekend, विकेंड=weekend, डिलीवरी=delivery, डिलिव्हरी=delivery, कैब=cab, कॅब=cab, ऑटो=auto, मेट्रो=metro, पेट्रोल=petrol, कैलेंडर=calendar, कॅलेंडर=calendar, मेन्यू=menu, कैंसल=cancel, कॅन्सल=cancel, ऑनलाइन=online, ऑनलाईन=online, कनेक्शन=connection, कंप्यूटर=computer, कॉम्प्युटर=computer
 मॉडल=model, मॉडेल=model, सर्वर=server, सेकंड=second, नंबर=number, ट्रिप=trip, मॉर्निंग=morning, ईवनिंग=evening, फ़ूड=food, फूड=food, स्क्रीन=screen, टैग=tag, टॅग=tag, वेब=web, लिंक=link, स्कॅन=scan, स्कैन=scan, रिचार्ज=recharge, कंट्रोल=control, प्रोफ़ाइल=profile, प्रोफाइल=profile
 चॅट=chat, चैट=chat, हॉस्पिटल=hospital, सिनेमा=cinema, करेंसी=currency, निफ्टी=Nifty, यूपीआई=UPI, यूपीआय=UPI, एसआईपी=SIP, एसआयपी=SIP, ईएमआई=EMI, ईएमआय=EMI, एफडी=FD, रिमाइंडर=reminder
+वर्चुअल=virtual, व्हर्च्युअल=virtual, वॉलेट=wallet, ऑफ़र=offer, ऑफर=offer, एक्स्ट्रा=extra, ट्रांसफ़र=transfer, ट्रान्सफर=transfer, ऑटोपे=autopay, रेफ़रेंस=reference, रेफरन्स=reference, हिस्ट्री=history, अलर्ट=alert, बाउंस=bounce, बाउन्स=bounce, स्ट्रीमिंग=streaming, स्टोरेज=storage, मैंडेट=mandate, मँडेट=mandate, पॉइंट=point, लिमिट=limit
+कॉफ़ी=coffee, कॉफी=coffee, स्नैक्स=snacks, स्नॅक्स=snacks, चॉकलेट=chocolate, रेस्टोरेंट=restaurant, रेस्टॉरंट=restaurant, हेडफ़ोन=headphone, ईयरफ़ोन=earphone, शर्ट=shirt, पैक=pack, पॅक=pack, कॉलेज=college, कार्ट=cart, विशलिस्ट=wishlist
+इनबॉक्स=inbox, बॉक्स=box, प्लैटफ़ॉर्म=platform, नोटिफ़िकेशन=notification, नोटिफिकेशन=notification, फ़िल्टर=filter, फिल्टर=filter, फ़ोटो=photo, फ़ाइल=file, फाइल=file, परमिशन=permission, सेटिंग=setting, कैटेगरी=category, कॅटेगरी=category, कॉपी=copy, पासवर्ड=password, रिकॉर्डिंग=recording, रेकॉर्डिंग=recording, कॉल=call, शॉर्टकट=shortcut, कनेक्ट=connect, सैंपल=sample, सॅम्पल=sample
 जानेवारी=January, फेब्रुवारी=February, एप्रिल=April, जुलै=July, ऑगस्ट=August, सप्टेंबर=September, ऑक्टोबर=October, नोव्हेंबर=November, डिसेंबर=December
 `)].sort((a, b) => b[0].length - a[0].length);
 

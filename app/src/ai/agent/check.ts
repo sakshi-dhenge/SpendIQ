@@ -5,6 +5,7 @@ import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
+import { daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
 import { HELPLINES } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
@@ -50,16 +51,24 @@ const fair = (say: string, lang?: Lang) => {
 };
 
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[] };
-export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false }: { /** Something was done for this question. */ acted?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
+export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, paidOn, budgets, spent, told = '' }: { /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const own = apart(tidy(fair(final.say, lang)), final.next ?? []);
   const say = inParts(cutTo(own.say, WORDS.say));
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
-  const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
+  const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && theirs(x) && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
   const all = plainOf(say);
   const bad: string[] = [];
   if (!say) bad.push('There is no sentence in it.');
   const wrong = [...new Set(saidIn(all).filter((x) => !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
+  const off = paidOn?.size ? daysSaid(all).filter((d) => !paidOn.has(d)) : [];
+  if (off.length) bad.push(`Nothing like that was paid on ${off.join(' or ')}. It was on ${[...paidOn!].sort((a, b) => a - b).join(', ')}. With more than six days, say how many they are and which cost the most.`);
+  const size = oversized(all, budgets);
+  if (size) bad.push(size);
+  const held = spent && spentAsHeld(all, spent);
+  if (held) bad.push(`₹${held} is what was spent, and no balance. What the wallet holds is in status goal, and what the bank holds in status bank. Say that, or that you can't see it.`);
+  const rest = restSaid(all);
+  if (rest && !/\bthe (?:rest|others?)\b/i.test(told)) bad.push(`No result says what "${rest}". Leave that out.`);
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');

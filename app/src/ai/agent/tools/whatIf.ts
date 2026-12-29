@@ -15,7 +15,7 @@ export type WhatIfArgs = { names?: string[]; budget?: string; keep?: 'half' | 'n
 
 const EN = 'en-IN';
 const INSTEAD = /\b(?:metro|bus|auto|train|walk\w*|cycle|cook\w*|instead)\b|मेट्रो|बस से|ऑटो|रिक्षा|पैदल|खाना बना|स्वयंपाक|ऐवजी|के बजाय/i;
-const PART_OF_WEEK = /\bweek ?(?:days?|ends?)\b/i;
+export const PART_OF_WEEK = /\bweek ?(?:days?|ends?)\b/i;
 /** What the payments are called: orders and cabs by their own word, a single shop by its name, a budget by its own. */
 function aboutOf(ids: string[], names: string[] | undefined, budget: string | undefined, ctx: ToolCtx, lang = namesIn(ctx)): About {
   const { byId } = bookOf(ctx.l.spends);
@@ -33,6 +33,7 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
   const change: Change | undefined = a.keep ? { keep: a.keep } : a.fewer ? { fewer: a.fewer } : a.amount ? { extra: a.amount } : undefined;
   if (!change) return failed('Say what changes: keep "half" or "none", fewer with a count, or amount for rupees more a month.');
   const cuts = !('extra' in change);
+  if (cuts && PART_OF_WEEK.test(ctx.heard)) return failed('This counts every day of the week, and they asked about weekdays or weekends only. Use look as total with days weekdays or weekends, and say that amount.');
   if (cuts && !a.names?.length && !a.budget) return failed('Say what it is about: names of shops or things, or a budget id.');
   const found = cuts ? which({ period: 'this_month', names: a.names, budget: a.budget }, ctx) : undefined;
   if (found && 'problem' in found) return failed(found.problem);
@@ -53,7 +54,6 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
     `Their payments, the day and ${o.limit && c ? `a button that sets ${categoryWords(EN, c).name} to ${rupees(o.limit)} for ${next}` : 'what it does'} are drawn under your words, so say this in one or two sentences, don't describe the picture, and quote the numbers as they are.`,
     // What takes its place is in no payment of theirs.
     cuts && INSTEAD.test(ctx.heard) && 'What they would do instead costs something too, and that isn’t in this sum. Say so in a few words, and ask what it costs.',
-    cuts && PART_OF_WEEK.test(ctx.heard) && 'This counts every day of the week. They asked about weekdays or weekends only, so look at those days as a total, say that amount for this month, and don’t show this.',
     // The dates above are in English, and his should be written as theirs are.
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');

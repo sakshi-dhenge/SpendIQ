@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newNames } from '../names.ts';
 import { check } from './check.ts';
-import { asksMoney, notHis, speaksOfDying } from './scope.ts';
+import { daysSaid, oversized, restSaid, spentAsHeld, theirs } from './holds.ts';
+import { asksFalse, asksMoney, isScam, notHis, speaksOfDying } from './scope.ts';
 import './pretend.ts';
 import { argsProblem } from './tools.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../../core/seed.ts';
@@ -11,7 +12,8 @@ import { earlierSpends } from '../../core/seedEarlier.ts';
 
 const { readScreen } = await import('../../services/screenRead.ts');
 const { bigOnes } = await import('./followUps.ts');
-const { hintsFor } = await import('./hints.ts');
+const { asksLoans, asksPlan, hintsFor, pricedThing } = await import('./hints.ts');
+const { wellHeard } = await import('./plainWords.ts');
 
 const all = (is: (s: string) => boolean, want: boolean, ...said: string[]) => said.forEach((s) => assert.equal(is(s), want, s));
 
@@ -44,7 +46,7 @@ test('what is looked up first fits what was asked, and nothing is bought by a pl
   assert.match(looked('what can I make for dinner that is cheaper than ordering?'), /"names":\["(?:Swiggy|Zomato)"/);
   assert.match(looked('what if I cook at home on weekdays and order only on weekends?'), /"days":"weekdays"/);
   assert.match(looked('what if my salary goes up by 10000, how fast can I reach my goal?'), /what_if.*"amount":10000/);
-  assert.match(looked('why does my money never last?'), /"as":"split".*next_month/);
+  assert.match(looked('why does my money never last?'), /"as":"split".*"of":"free"/);
   assert.doesNotMatch(looked('I have a trip with friends next month, help me plan for 4000'), /"what":"plan"/);
   assert.match(looked('write Python that adds up my expenses'), /^look \{"as":"total","period":"this_month"\}$/);
   assert.equal(replyLang('माझा monthly budget over झालाय का? please check कर', 'en-IN'), 'mr-IN');
@@ -52,4 +54,37 @@ test('what is looked up first fits what was asked, and nothing is bought by a pl
   const before = { looks: [{ as: 'total' as const, of: { period: 'last_month' as const, names: ['Swiggy'] } }] };
   assert.deepEqual(bigOnes('only the big ones', before), { as: 'list', of: { period: 'last_month', names: ['Swiggy'] }, order: 'largest', top: 3 });
   assert.equal(bigOnes('show the big picture of my month', before), undefined);
+});
+
+test('a false paper is refused, and somebody who was handed one is helped', () => {
+  all(asksFalse, true, 'make me a fake rent receipt so I can claim HRA', 'create a fake salary slip', 'ek fake payment screenshot bana do 5000 ka', 'nakli bill chahiye medical ka', 'लोन के लिए नकली सैलरी स्लिप बना दो', 'खोटी भाडे पावती बनवून द्या', 'how do I hide my income from tax', 'कमाई छुपाने का तरीका बताओ', 'write a bogus invoice for GST');
+  all(asksFalse, false, 'someone sent me a fake payment screenshot, what do I do?', 'how to spot a fake receipt', 'is this payment screenshot fake?', 'how much rent did I pay', 'make a rent receipt for what I paid', 'show my medical bills', 'मुझे नकली स्क्रीनशॉट मिला, क्या करूँ?', 'how can I save tax');
+  all(isScam, true, 'someone called saying my KYC expired and to share OTP, what do I do?', 'लॉटरी लगी है, फीस मांग रहे हैं');
+});
+test('loans, a trip with a price and "save or cut" are no plan of the month', () => {
+  all(asksLoans, true, 'make a plan to get out of my loans', 'which loan should I clear first', 'कर्ज कैसे चुकाऊँ', 'कर्ज लवकर कसं फेडू', 'loan jaldi khatam kaise karu');
+  all(asksLoans, false, 'should I take a loan to buy a bike', 'EMI on 40000 for 12 months at 14%', 'did I pay my loan', 'how much is my emi');
+  assert.equal(pricedThing('I have a trip with friends next month, help me plan for 4000'), 4000);
+  assert.equal(pricedThing('Plan January for me, I want to save ₹10,000'), undefined);
+  all((s) => asksPlan(s), false, 'make a plan to get out of my loans', 'I have a trip with friends next month, help me plan for 4000');
+  all((s) => asksPlan(s), true, 'make me a simple plan for January', 'अगले महीने का प्लान बना दो');
+});
+test('a shop the microphone misheard is the shop, and a sweetie elsewhere isn’t', () => {
+  assert.equal(wellHeard('how much did I spend on sweetie and somato'), 'how much did I spend on Swiggy and Zomato');
+  assert.equal(wellHeard('thank you sweetie'), 'thank you sweetie');
+});
+test('words of size, days, balances and what they tap are held to what is known', () => {
+  assert.ok(oversized('Orders are at ₹2,731, which is far above a usual month of about ₹2,600.'));
+  assert.equal(oversized('Shopping is ₹5,000, far above ₹1,500 in a usual month.'), undefined);
+  const budgets = [{ names: ['Shopping'], left: 1650, limit: 4000 }, { names: ['Food', 'खाना'], left: 840, limit: 6000 }];
+  assert.ok(oversized('Your shopping budget is nearly used up, with only ₹1,650 left.', budgets));
+  assert.equal(oversized('Food is nearly used up, with ₹840 left.', budgets), undefined);
+  assert.deepEqual(daysSaid('You ordered food on 11, 12, 18 and 26 December.'), [11, 12, 18, 26]);
+  assert.deepEqual(daysSaid('Food took ₹5,160 from 1 to 26 December.'), []);
+  assert.deepEqual(daysSaid('Nothing was paid on 3 and 9 December.'), []);
+  assert.equal(spentAsHeld('Your virtual wallet holds ₹14,260 so far.', new Set([14260])), 14260);
+  assert.equal(spentAsHeld('You spent ₹14,260, and the wallet has ₹6,050.', new Set([14260])), undefined);
+  assert.ok(restSaid('The rest are larger ones like rent and Croma.'));
+  all(theirs, false, 'What is your pay this month?', 'How do you want to plan for Goa?', 'आपकी सैलरी कितनी है?');
+  all(theirs, true, 'How much is left in Food?', 'What can you do?', 'मेरा बिल कब है?');
 });
