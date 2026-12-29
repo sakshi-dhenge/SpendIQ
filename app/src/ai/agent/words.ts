@@ -1,3 +1,5 @@
+import { meaning } from './switch.ts';
+
 /**
  * An answer as it is written: paragraphs, short lists and a few words in bold. Everything that shows, says or keeps an answer
  * reads it here, so it looks the same everywhere, and anything else a model puts around its words is gone.
@@ -95,12 +97,19 @@ export function rowOf(b: Block): Line | undefined {
 const flat = (b: Block) => b.spans.map((s) => s.text).join('');
 /** Without marks, for a sentence that is kept, sent back or compared. */
 export const plainOf = (say: string) => blocksOf(say).map(flat).join('\n');
-/** The part worth hearing: everything up to the first list, which is for the eyes. */
+const [ROWS, ROW_WORDS] = [4, 14];
+/** The part worth hearing: the sentences, and what each row of a list is, since the steps of a plan are the answer. A reason under a row is for the eyes. */
 export function aloudOf(say: string): string {
   const all = blocksOf(say);
   const list = all.findIndex((b) => b.is === 'item');
-  const heard = list > 0 ? all.slice(0, list) : all;
-  return heard.map(flat).join(' ').replace(/:$/, '.');
+  if (list < 0 || !meaning.on) return (list > 0 ? all.slice(0, list) : all).map(flat).join(' ').replace(/:$/, '.');
+  const rows = all.slice(list).filter((b) => b.is === 'item').slice(0, ROWS).map((b) => {
+    const row = rowOf(b);
+    const text = (row ? [row.name, [row.amount, row.per].filter(Boolean).join(' ')].filter(Boolean).join(': ') : flat(b)).replace(/[.।\s]+$/, '');
+    // Half a row could lose the word that says what its amount is.
+    return row || text.split(/\s+/).length <= ROW_WORDS ? text : /^[^.।;]+/.exec(text)![0];
+  });
+  return [...all.slice(0, list).map(flat), `${rows.join('; ')}${/[\u0900-\u097f]/.test(rows.join('')) && /।/.test(say) ? '।' : '.'}`].filter((x) => x.length > 1).join(' ');
 }
 export const wordsIn = (say: string) => plainOf(say).split(/\s+/).filter(Boolean).length;
 /** Cut after a whole sentence or a whole line, never in the middle of one. */

@@ -149,9 +149,12 @@ You are ${NAME}, the voice of SpendIQ. In Hindi or Marathi in Devanagari your na
 
 /**
  * A place for handles: names such as {bank.now} that he would write where an amount of theirs belongs, and that code replaces
- * with a whole reviewed clause. Empty until the phone sends handles, and then this says how to use them.
+ * with a whole reviewed clause. The phone sends them only while its switch for them is on.
  */
-const HANDLES = '';
+const HANDLES = `
+- A result may begin with Handles: {food.left} ₹840 is left in Food; and so on. Then never write that amount yourself. Put the handle where that whole clause belongs, and the app writes the clause in their language. Add no words that say what it is, and use only handles you were given. Amounts from the web, from known, from their own words or from a sum are written as they are.
+  "{food.left}. Cook at home till Thursday and you are fine."
+  "{plan.stays}. पहले 5 जनवरी का कार्ड बिल अलग रखिए: {sbi_card.bill}."`;
 
 /** First in the prompt after who he is: a wrong figure is the one fault that sinks an answer. */
 const FIGURES = `# Figures are never wrong

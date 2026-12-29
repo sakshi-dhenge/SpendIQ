@@ -61,8 +61,8 @@ test('an EMI is worked out once its rate and months are known, and never taken f
   }
 });
 
-test('two amounts of one result may be said as their sum, and any other new number may not', async () => {
-  for (const [more, by] of [[0, 'ai'], [1, 'phone']] as const) {
+test('a sum he made himself is no more proven than any other new number', async () => {
+  for (const [more, by] of [[0, 'phone'], [1, 'phone']] as const) {
     const both = async (): Promise<ReturnType<typeof says>> => {
       const [a, b] = server.asked[0].steps[0].results[0].text.split('\n')[1].match(/₹[\d,]+/g)!.map((x) => Number(x.replace(/\D/g, '')));
       return says(`Those two together took ₹${a + b + more}.`);

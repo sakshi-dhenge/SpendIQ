@@ -4,6 +4,7 @@ import type { ShopJob, ShopResult } from '../../core/shopping.ts';
 import type { Lang } from '../../core/types.ts';
 import type { Tell } from '../../core/about.ts';
 import type { Spec } from './charts.ts';
+import type { Fact } from './meaning.ts';
 import type { Brief, Out } from '../wire.ts';
 
 /**
@@ -100,6 +101,8 @@ export type Turn = {
   basis?: Card[];
   /** The card each amount in the words came from: "₹8,791" to "c1". */
   links?: Record<string, string>;
+  /** What the amounts in the words are, so that a later answer knows when one of them no longer holds. */
+  said?: Fact[];
   by: 'phone' | 'ai';
   from?: 'agent';
   how?: How;

@@ -8,6 +8,8 @@ import { argsProblem } from './tools.ts';
 export const server = {
   mode: 'live', standIn: false, asked: [] as Request[], searched: [] as { query: string }[],
   replies: [] as (Reply | Error | (() => Promise<Reply>))[], found: [] as Found[], shop: undefined as ((job: ShopJob) => ShopResult) | undefined,
+  /** The first sentence of a reply as it streams in, and what the voice was then made ready for. */
+  lead: undefined as string | undefined, voiced: [] as string[],
 };
 Object.assign(globalThis, { server });
 const STUB: Record<string, string> = {
@@ -15,7 +17,8 @@ const STUB: Record<string, string> = {
   '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
   '/services/coach.ts': `const s = globalThis.server;
     export const coach = { get mode() { return s.mode; }, standIn: () => s.standIn,
-      agent: async (q) => { s.asked.push(structuredClone(q)); const r = s.replies.shift(); if (!r || r instanceof Error) throw r ?? new Error('offline'); return typeof r === 'function' ? r() : r; },
+      prefetch: (text) => void s.voiced.push(text),
+      agent: async (q, signal, onLead) => { s.asked.push(structuredClone(q)); if (s.lead) onLead?.(s.lead); const r = s.replies.shift(); if (!r || r instanceof Error) throw r ?? new Error('offline'); return typeof r === 'function' ? r() : r; },
       search: async (q) => { s.searched.push(q); return { found: s.found }; }, shop: async (ask) => { if (!s.shop) throw new Error('No shop'); return s.shop(ask.job); } };`,
 };
 registerHooks({ resolve: (name, context, next) => {
