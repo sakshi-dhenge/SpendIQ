@@ -175,6 +175,31 @@ const PAY_FILL = new Set(('k l comes come coming credited credit gets get got ar
   'हर महीने महीना महीनों आती आता आते मिलती मिलता मिलते होती होता मेरी मेरा मेरे हमारी कुल हाथ सिर्फ दिन को ' +
   'दर महिन्याला महिना येतो येते येतात मिळतो मिळते मिळतात माझा माझी माझे आमचा असतो असते होतो होते जमा एकूण हातात फक्त').split(' ').map(plain));
 
+const NO_BEFORE = /^(no|zero|0|nil|without|don't|dont|not|बिना|शून्य)$/;
+const NO_AFTER = /^(0|zero|nil|none|free|nahi+n?|nai|नहीं|नही|नाही|शून्य)$/;
+const NO_LINK = new Set(('a an any my the pay paying have having is it was koi bhi abhi ka ke ki to ₹ rs rupees hai lagta lagti dena deta deti bharna padta कोई भी अभी का की तो है लगता देना देता देती भरना पड़ता सध्या काही मला आहे द्यावं द्यायचं').split(' ').map(plain));
+const UNSURE = /^(pata|maloom|sure|know|yaad|पता|मालूम|याद|माहीत|माहित|आठवत)$/;
+/** "No rent", "rent is zero", "किराया नहीं है". Living with no rent is an answer too, and it must not be heard as a missing amount. */
+function takeNone(words: string[]): { none: BillKind[]; rest: string[] } {
+  const none: BillKind[] = [];
+  const rest = [...words];
+  for (let i = 0; i < rest.length; i++) {
+    const kind = kindOf(rest[i]);
+    if (!kind || kind === 'pay') continue;
+    let [a, b] = [i - 1, i + 1];
+    while (NO_LINK.has(rest[a])) a--;
+    while (NO_LINK.has(rest[b])) b++;
+    const [before, after] = [NO_BEFORE.test(rest[a] ?? ''), NO_AFTER.test(rest[b] ?? '') && !UNSURE.test(rest[b + 1] ?? '')];
+    if (!before && !after) continue;
+    if (after) while (NO_LINK.has(rest[b + 1])) b++;
+    none.push(kind);
+    const from = before ? a : i;
+    rest.splice(from, (after ? b : i) - from + 1, ',');
+    i = from;
+  }
+  return { none, rest };
+}
+
 /** "Salary on the 1st, rent eight thousand, five thousand goes home." Each part needs a word for what it is. */
 function readMoney(heard: string): Heard {
   type Part = { kind?: Kind; day?: number | 'last'; words: string[]; paid?: true };
@@ -182,7 +207,7 @@ function readMoney(heard: string): Heard {
   const amountOf = (p: Part) => readAmount(p.words.join(' '));
   /** Only then can an amount be the salary. "Flat 10,000" after a payday is somebody's rent, in a word we don't know. */
   const plainlyPay = (p: Part) => p.words.every((w) => isNumber(w) || MONEY.has(w) || FILL.has(w) || PAY_FILL.has(w) || kindOf(w) === 'pay');
-  const words = markDays(heard);
+  const { none, rest: words } = takeNone(markDays(heard));
   words.forEach((w, i) => {
     let p = parts[parts.length - 1];
     const kind = kindOf(w);
@@ -225,9 +250,10 @@ function readMoney(heard: string): Heard {
   if (!told.length) {
     // A bare "1st" answers "When are you paid?".
     const days = parts.flatMap((p) => p.day ?? []);
-    return days.length === 1 ? { told: [{ key: 'payday', value: days[0] }], complete } : { told: [], complete: false };
+    if (days.length === 1) told.push({ key: 'payday', value: days[0] });
+    else if (!none.length) return { told: [], complete: false };
   }
-  return { told, complete };
+  return { told: [...told, ...none.map((subject): Tell => ({ key: 'bill', subject, value: { amount: 0 } }))], complete };
 }
 
 /** `subject` is what the question was about, such as the category that may be shared. */
@@ -308,5 +334,7 @@ export function fromModel(a: ModelAnswer, heard: string, now: Date): Heard {
 /** The model's reading when it found something, or else our own. */
 export function settle(asked: 'goal' | 'money', { heard, answer }: Answered, now: Date): Heard {
   const model = answer && fromModel(answer, heard, now);
-  return model?.told.length ? model : readReply(asked, heard, now);
+  const ours = readReply(asked, heard, now);
+  // The model's zero means "not said", so a bill they said they don't have comes from our own reader.
+  return model?.told.length ? { ...model, told: [...model.told, ...ours.told.filter((t) => t.key === 'bill' && !t.value.amount && !model.told.some((m) => m.key === 'bill' && m.subject === t.subject))] } : ours;
 }

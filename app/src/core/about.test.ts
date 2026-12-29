@@ -181,6 +181,11 @@ test('an amount with no word for it is the salary, because that is what was aske
   for (const [heard, ...bills] of [['8000 rent 5000 emi', bill('rent', 8000), bill('emi', 5000)], ['8000 rent, 5000 home', bill('rent', 8000), bill('family', 5000)], ['rent 12000', bill('rent', 12000)]] as const)
     assert.deepEqual(readReply('money', heard, now), { told: bills, complete: true }, heard);
   assert.deepEqual(readReply('money', 'flat 10000, rent 8000', now), { told: [bill('rent', 8000)], complete: false });
+  for (const heard of ['55,000, no rent', '55000 no rent', '55,000, rent 0', '55,000 and I don\'t pay any rent', 'rent is zero, salary 55,000', 'no rent, 55000', '55,000, rent nahi hai', '55,000, koi rent nahi', '55,000, किराया नहीं है', '55,000, भाडं नाही'])
+    assert.deepEqual(readReply('money', heard, now), { told: [pay(55000), bill('rent', 0)], complete: true }, heard);
+  assert.deepEqual(readReply('money', 'no rent', now), { told: [bill('rent', 0)], complete: true });
+  assert.deepEqual(readReply('money', '55,000, no rent, no loan', now).told, [pay(55000), bill('rent', 0), bill('emi', 0)]);
+  assert.equal(readReply('money', '55,000, rent nahi pata', now).told.some((t) => t.key === 'bill'), false);
   assert.deepEqual(readReply('money', '5th rent 12000', now), readAnswer('money', '5th rent 12000', now));
   assert.deepEqual(settle('money', { heard: '55,000, rent 12,000', answer: null }, now).told, [pay(55000), bill('rent', 12000)]);
 });

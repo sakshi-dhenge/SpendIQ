@@ -77,24 +77,28 @@ function Sides({ less, more, children }: { less: [string, () => void]; more: [st
 const stepOf = (n: number) => (n >= 100_000 ? 5000 : n >= 10_000 ? 1000 : 500);
 const MOST = 99_99_999;
 /** Type the amount, or nudge it with the buttons at its sides. */
-export function AmountEdit({ value, onChange, label, lang }: { value: number; onChange: (n: number) => void; label: string; lang: Lang }) {
+export function AmountEdit({ value, start = 0, onChange, label, lang, onNone }: { value?: number; /** Where the buttons begin while there is no amount. It is never filled in for them. */ start?: number; onChange: (n: number) => void; label: string; lang: Lang; /** Nothing to pay is an answer here, one tap away. */ onNone?: () => void }) {
   const t = startCopy[lang];
-  const [text, setText] = useState(rupees(value));
+  const [text, setText] = useState(value === undefined ? '' : rupees(value));
   const set = (n: number) => { setText(rupees(n)); onChange(n); };
-  const by = (sign: 1 | -1) => () => set(Math.min(MOST, Math.max(500, value + sign * stepOf(value - (sign < 0 ? 1 : 0)))));
-  return (
+  const by = (sign: 1 | -1) => () => set(value === undefined ? start : Math.min(MOST, Math.max(onNone ? 0 : 500, value + sign * stepOf(value - (sign < 0 ? 1 : 0)))));
+  const field = (
     <Sides less={[`${label}, ${t.less}`, by(-1)]} more={[`${label}, ${t.more}`, by(1)]}>
       <TextInput
         accessibilityLabel={label}
         value={text}
         keyboardType="number-pad"
         selectTextOnFocus
-        onChangeText={(s) => { const n = Number(s.replace(/\D/g, '').slice(0, 7)); setText(n ? rupees(n) : ''); if (n) onChange(n); }}
-        onBlur={() => setText(rupees(value))}
+        onChangeText={(s) => { const n = Number(s.replace(/\D/g, '').slice(0, 7)); setText(n || (onNone && /0/.test(s)) ? rupees(n) : ''); if (n || (onNone && /0/.test(s))) onChange(n); }}
+        placeholder="₹"
+        placeholderTextColor={c.sub}
+        onBlur={() => setText(value === undefined ? '' : rupees(value))}
         style={[typed('en-IN', 'body', 's'), { flex: 1, minWidth: 0, height: tall.button, textAlign: 'center' }]}
       />
     </Sides>
   );
+  if (!onNone) return field;
+  return <View style={{ gap: 12 }}>{field}<Chips quiet options={[[0, t.none]]} value={value === 0 ? 0 : undefined} onPick={() => { set(0); onNone(); }} /></View>;
 }
 
 const DAYS = [...Array.from({ length: 31 }, (_, i) => i + 1), 'last' as const];

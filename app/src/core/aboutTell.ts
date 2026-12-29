@@ -13,7 +13,8 @@ export function readAnything(heard: string, now: Date, groceries = 'groceries'):
   if (SHOE.test(heard)) return readAnswer('shoeSize', heard, now).told;
   if (SHARED.test(heard)) return readAnswer('splits', heard, now, groceries).told;
   const wantsGoal = GOAL.test(heard);
-  const money = readAnswer('money', heard, now).told;
+  // "No rent" is an answer to the first run's question. It isn't a bill to keep.
+  const money = readAnswer('money', heard, now).told.filter((t) => t.key !== 'bill' || t.value.amount);
   // A bare date also reads as a payday, so outside a question the sentence has to name the salary or a bill.
   if (!wantsGoal && money.some((t) => t.key !== 'payday' || /salary|paid|payday|सैलरी|वेतन|तनख्वाह|पगार|pagar|tankhwah/iu.test(heard))) return money;
   const told = readAnswer('goal', heard, now).told;

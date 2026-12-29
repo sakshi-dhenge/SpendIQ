@@ -31,8 +31,6 @@ function fromTold(told: Tell[]): { draft: Draft; others: Tell[] } {
   return { draft, others };
 }
 
-const Amount = ({ value, start, label, lang, onChange }: { value?: number; start: number; label: string; lang: Lang; onChange: (n: number) => void }) =>
-  <AmountEdit value={useStart(value, start, onChange)} onChange={onChange} label={label} lang={lang} />;
 function Payday({ value, onChange, t }: { value?: number | 'last'; onChange: (d: number | 'last') => void; t: StartCopy }) {
   const day = useStart(value, 1, onChange);
   return <><Chips quiet options={([1, 5, 7, 10, 'last'] as const).map((d): [number | 'last', string] => [d, t.day(d)])} value={day} onPick={onChange} /><DayEdit value={day} last onChange={onChange} t={t} /></>;
@@ -54,12 +52,12 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
 
   const shown = ans.draft ? fromTold(readReply('money', ans.draft, new Date()).told).draft : money;
   const change = (d: Draft) => setMoney((m) => ({ ...m, ...d }));
-  const said = !!(money.payday || money.pay || BILLS.some((id) => money[id]));
+  const said = !!(money.payday || money.pay || BILLS.some((id) => money[id] !== undefined));
   const all: Row[] = [
     { id: 'payday', label: t.row.payday, value: shown.payday ? t.day(shown.payday) : undefined, edit: <Payday value={money.payday} t={t} onChange={(payday) => change({ payday })} /> },
     ...(['pay', ...BILLS] as const).map((id) => ({
-      id, label: t.row[id], value: shown[id] ? rupees(shown[id]) : undefined,
-      edit: <Amount value={money[id]} start={START[id]} label={t.row[id]} lang={lang} onChange={(n) => change({ [id]: n })} />,
+      id, label: t.row[id], value: shown[id] ? rupees(shown[id]) : shown[id] === 0 ? t.none : undefined,
+      edit: <AmountEdit value={money[id]} start={START[id]} label={t.row[id]} lang={lang} onChange={(n) => change({ [id]: n })} onNone={id === 'pay' ? undefined : () => setOpen(undefined)} />,
     })),
   ];
   // Only what they said, so it never reads as a form. Rent is offered once there is a salary to take it from.
@@ -70,12 +68,13 @@ export function useMoneyStep({ lang, still, goal, next }: { lang: Lang; still: b
   if (answering) return { ...answering, page, foot: skip, back: ans.rest };
   const extra = others.filter((o): o is Extract<Tell, { key: 'bill' }> => o.key === 'bill' && !(BILLS as readonly string[]).includes(o.subject));
   const bills = [...BILLS.flatMap((id) => (money[id] ? [{ id, amount: money[id] }] : [])), ...extra.map((o) => ({ id: o.subject, amount: o.value.amount }))];
-  if (!said && !bills.length)
+  // "No rent" on its own still leaves the question that was asked.
+  if (!money.pay && !money.payday && !bills.length)
     return { card: { at: missed ? 'missed' : 'ask', title: <Big>{missed ? t.missedMoney : t.money}</Big>, below: <Small>{missed ? t.missedMoneyNote : t.moneyNote}</Small> }, actions: ans.ways, page, foot: skip };
 
   const month = monthView(t, money.pay ?? 0, bills, goal);
   // A salary alone is enough to begin with.
-  const v = money.pay && !bills.length && !money.payday ? { ...month, title: t.payIs(rupees(money.pay)), note: t.billsLater } : month;
+  const v = money.pay && !bills.length && !money.payday ? { ...month, title: t.payIs(rupees(money.pay)), note: money.rent === 0 ? undefined : t.billsLater } : month;
   const save = () => next([
     ...(money.payday ? [{ key: 'payday', value: money.payday } as const] : []),
     ...(money.pay ? [{ key: 'pay', value: money.pay } as const] : []),
