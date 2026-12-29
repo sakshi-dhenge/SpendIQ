@@ -584,7 +584,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
   const fact = factIn(heard, at);
-  const personal = fact === 'rent' ? factRead(heard, l, at, lang) : undefined;
+  const personal = fact === 'payday' || fact === 'rent' ? factRead(heard, l, at, lang) : undefined;
   const words = r.goals || personal ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
