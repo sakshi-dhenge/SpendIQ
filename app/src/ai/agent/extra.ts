@@ -218,7 +218,7 @@ export function missesText(ctx: ToolCtx): Told {
 }
 
 const RENT_SHARE = 0.3;
-export const RENT_HIGH = /(?=.*\brent\b)(?=.*\b(?:too (?:high|much)|high|okay|ok|fine|reasonable|how much|kitna|zyada|jyada|should)\b)(?!.*\b(?:buy|own|or)\b)|(?=.*(?:किराया|भाडं|भाडे))(?=.*(?:ज़्यादा|ज्यादा|जास्त|कितना|किती))/i;
+export const RENT_HIGH = /(?=.*\brent\b)(?=.*\b(?:too (?:high|much)|high|okay|ok|fine|reasonable|zyada|jyada|should)\b)(?!.*\b(?:buy|own|or)\b)|(?=.*(?:किराया|भाडं|भाडे))(?=.*(?:ज़्यादा|ज्यादा|जास्त))/i;
 export function rentText(ctx: ToolCtx): Told | undefined {
   const pay = nextMonth(ctx.l, ctx.now)?.pay;
   if (!pay) return undefined;
@@ -242,7 +242,7 @@ export function scoreText(ctx: ToolCtx): Told {
   };
 }
 
-const WEEKEND = /\bweek ?end\b|\b(?:saturday|sunday)\b|वीकेंड|वीकएंड/i;
+const WEEKEND = /\bweek ?end\b|वीकेंड|वीकएंड/i;
 const TO_PLAN = /\bplan\w*|\bideas?\b|\bwhat (?:can|should|could) i do\b|\bkya kar\w*|प्लान|प्लॅन|क्या कर|काय कर/i;
 /** "Plan my weekend under 1,000": what of it goes where, so that the parts add up to what they said. */
 export const plansWeekend = (heard: string, amounts: number[]) => (amounts.length === 1 && WEEKEND.test(heard) && TO_PLAN.test(heard) ? amounts[0] : undefined);

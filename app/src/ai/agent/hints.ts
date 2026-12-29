@@ -33,7 +33,7 @@ import { personText, betterText, cantSave, cantSaveText, correctedText, corrects
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
-import { factRead, reads, skippedAnswer } from './plainFacts.ts';
+import { factIn, factRead, reads, skippedAnswer } from './plainFacts.ts';
 import type { Talk, ToolCtx } from './context.ts';
 import type { Fact } from './meaning.ts';
 import { scopeCopy } from '../../i18n/scope.ts';
@@ -406,7 +406,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (NEW_CARD.test(heard)) return [noted(readStatus('card'), (ctx) => newCardText(ctx).text, true)];
     if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', true, (ctx) => retiresText(ctx)?.facts ?? [])];
     if (CHALLENGE.test(heard)) return [worked(readStatus('ways'), challengeText)];
-    if (LASTS.test(heard)) return [worked(readStatus('free'), lastsText)];
+    if (LASTS.test(heard)) return [worked((factIn(heard, now) === 'lasts' ? factRead(heard, l, now, lang) : undefined) ?? readStatus('free'), lastsText)];
     if (IF_ME.test(heard)) return [worked(readStatus('ways'), (ctx) => betterText(ctx, true))];
     if (SKIPPED.test(heard)) return [readStatus('saved')];
     if (SCORE.test(heard)) return [noted(readStatus('card'), (ctx) => scoreText(ctx).text, true)];
