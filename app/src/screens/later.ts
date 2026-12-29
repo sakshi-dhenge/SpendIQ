@@ -33,4 +33,5 @@ export { namesToSort } from '../ai/outbound.ts';
 export { coach } from '../services/coach.ts';
 export { startJobs } from '../features/jobCheck.ts';
 export { ReadError } from '../moment/ReadErrorView.tsx';
+export * as mailRuntime from '../core/mailRuntime.ts';
 export { startSeen } from '../state/seen.ts';

@@ -7,9 +7,8 @@ import { mailIds, onlyMail } from '../core/money.ts';
 import type { Mailbox, Trouble } from '../core/readMail.ts';
 import { guard } from '../guard';
 import type { Spend } from '../core/types.ts';
+import { loadMailRuntime } from './mailLoader';
 import { now, sampleRestarted, useStore } from './store.ts';
-
-const loadMailRuntime = () => import('../core/mailRuntime.ts');
 
 /** Reading the banks' emails. Google's key is only ever in memory, and no email is kept: only what `importMail` makes of it. */
 export type Inbox = {

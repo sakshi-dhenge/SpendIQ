@@ -16,9 +16,9 @@ config.transformer.minifierConfig = {
 };
 
 const path = require('node:path');
-// Reanimated marks its barrel as having side effects, so Metro keeps unused layout animation presets on web.
-// Only Fade*, Slide*, ZoomIn, and LinearTransition are used in this app; drop the unused preset files on web only.
-const UNUSED_REANIMATED = /react-native-reanimated\/lib\/module\/layoutReanimation\/(?:(?:defaultAnimations|web\/animation)\/(?:Bounce|Flip|Lightspeed|Pinwheel|Roll|Rotate|Stretch)|defaultTransitions\/(?:CurvedTransition|EntryExitTransition|FadingTransition|JumpingTransition|SequencedTransition))\.js$/;
+// Reanimated marks its barrel as having side effects, so Metro keeps unused presets, sensors, screen transitions, and Jest helpers on web.
+// Drop only modules that SpendIQ never imports or animates (web export only; Android stays untouched).
+const UNUSED_REANIMATED = /react-native-reanimated\/lib\/module\/(?:layoutReanimation\/(?:(?:defaultAnimations|web\/animation)\/(?:Bounce|Flip|Lightspeed|Pinwheel|Roll|Rotate|Stretch)|defaultTransitions\/(?:CurvedTransition|EntryExitTransition|FadingTransition|JumpingTransition|SequencedTransition))|screenTransition\/.+|jestUtils|component\/(?:PerformanceMonitor|SharedTransitionBoundary|ReducedMotionConfig|LayoutAnimationConfig)|hook\/(?:useAnimatedKeyboard|useAnimatedSensor|useScrollOffset|useTimestamp)|common\/style\/processors\/(?:backgroundImage|filter))\.js$/;
 // Files imported with `.ts` so Node tests resolve them natively, swapped to lean web implementations by Metro.
 const WEB_SWAPS = new Map([
   [path.resolve(__dirname, 'src/guard/intent.ts'), path.resolve(__dirname, 'src/guard/intentWeb.ts')],
