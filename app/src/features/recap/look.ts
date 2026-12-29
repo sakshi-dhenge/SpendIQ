@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { PageKind, PageOf, Recap } from '../../brain/recap/index.ts';
+import type { Page, PageKind, PageOf, Recap } from '../../brain/recap/index.ts';
 import type { Standing } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import type { Choice } from '../Renewal.tsx';
@@ -40,6 +40,9 @@ export type PageProps<K extends PageKind = PageKind> = {
   /** The room there is. A page fills it exactly and never scrolls. */
   width: number;
   height: number;
+  /** With `bleed`, how much of that the bars cover at each end: words and buttons stay between them. Both are 0 without it. */
+  top: number;
+  bottom: number;
   /** It is the page in front. The others are drawn too, so a movement should wait for this. */
   here: boolean;
   /** Reduced motion: show the end of every movement at once. */
@@ -47,15 +50,17 @@ export type PageProps<K extends PageKind = PageKind> = {
 };
 
 /** `ink` is also the button's ground, and `page` the words on it. `track` is the empty part of the lines at the top. */
-export type LookColours = { page: string; ink: string; track: string };
+export type LookColours = { page: string; ink: string; track: string; /** The page is dark, so the phone's own clock and signs have to be light. */ dark?: boolean };
 
 export type Look = {
   id: string;
   /** Whether chance may pick it. Without this it opens only when asked for by name. */
   drawn: boolean;
   colours: LookColours;
-  /** The page is dark, so the phone's own clock and signs have to be light. */
-  dark?: boolean;
+  /** The colours of one page, where they aren't the same on all. The pager takes those of the page in front. */
+  coloursOf?(page: Page, recap: Recap): LookColours;
+  /** The pages take the whole screen, under the phone's own signs too, and the bars lie over them with no ground of their own. */
+  bleed?: true;
   /** The font of the pager's buttons, once it is loaded. The app's own when left out. */
   font?: string;
   /** A hook that loads fonts and pictures. The recap waits for it. */
