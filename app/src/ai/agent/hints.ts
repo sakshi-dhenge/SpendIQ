@@ -1,10 +1,12 @@
 import { bookOf } from '../../core/book.ts';
+import { longDate } from '../../core/format.ts';
 import { hasGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import type { Look, Money, Screen } from '../../core/screen.ts';
 import { asksSplit } from '../../core/sum.ts';
 import { dayIn, digits, spelled } from '../../core/when.ts';
 import { setsAside } from '../../services/paid.ts';
+import { asksLast, lastOf } from './followUps.ts';
 import { ASKS, isLimit, PASSES } from './payments.ts';
 import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
@@ -174,8 +176,15 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   if (price && budget && ASKED_OVER.test(t) && PASSES.test(t)) return [readBudget(budget)];
   const card = (x: string) => CARD.test(x) && WHICH.test(x);
   if (card(t) || card(before)) return [readStatus('which_card', brandIn(heard))];
-  if (STILL.test(t) && !NEXT.test(t) && !brandIn(heard) && !price) return [budget ? readBudget(budget) : readStatus('left')];
-  if (/\bsubscri\w*|सब्सक्रि|सबस्क्रि/i.test(t) && !brandIn(heard) && !SAVE.test(t)) return [seen({ as: 'repeats', period: 'this_month' })];
+  // "Where did most of it go, and how much is left to spend?" is two questions.
+  const went = /\bwhere\b|\bkaha\w*|कहाँ|कहां|कुठे/i.test(t) ? phoneReads({ looks: screen.looks.filter((x) => x.as === 'split').slice(0, 1) }, heard) : [];
+  if (STILL.test(t) && (went.length || !NEXT.test(t)) && !brandIn(heard) && !price) return [...went, budget ? readBudget(budget) : readStatus('left')];
+  const last = asksLast(heard) ? lastOf(heard, l) : undefined;
+  if (last) {
+    const [row] = phoneReads({ looks: [{ as: 'picked', title: last.name, ids: [last.s.id] }] }, heard);
+    return [{ ...row, run: async (ctx) => ({ ...(await row.run(ctx)), say: agentCopy[lang].lastOne(last.name, last.s.amount, longDate(new Date(last.ts), lang)) }) }];
+  }
+  if (/\bsubscri\w*|सब्सक्रि|सबस्क्रि/i.test(t) && !brandIn(heard) && !SAVE.test(t)) return phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard);
   return undefined;
 }
 /** With nobody to ask, what a word of the question points to is better than nothing, unless it asks what something means or has an amount of its own to work with. */

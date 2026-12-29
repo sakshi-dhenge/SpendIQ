@@ -82,6 +82,26 @@ export function amend(id: string, amount: number, ctx: ToolCtx): Made {
   return done(ctx, agentCopy[lang].done.amended(was.merchant, amount, was.amount), back, `${was.merchant} is ${rupees(amount)} now, and not ${rupees(was.amount)}`, text);
 }
 
+/** One payment they asked to take out of the month. */
+export function remove(id: string, ctx: ToolCtx): Made {
+  const { lang } = ctx;
+  const row = useStore.getState().spends.find((x) => x.id === id)!;
+  const back = undoable(() => useStore.setState((s) => ({ spends: s.spends.filter((x) => x.id !== id) })));
+  return done(ctx, agentCopy[lang].done.removed(row.merchant, row.amount, dayKey(new Date(row.at))), back, `${row.merchant}, ${rupees(row.amount)}, is taken out of the month`);
+}
+
+/** The payment they just added, put under the budget they name. */
+export function putUnder(id: string, budget: string, ctx: ToolCtx): Made {
+  const { lang, l, now } = ctx;
+  const { spends, recategorise } = useStore.getState();
+  const w = categoryWords(lang, l.categories.find((c) => c.id === budget)!);
+  const was = spends.find((x) => x.id === id)!;
+  const back = was.categoryId === budget ? undefined : recategorise(id, budget);
+  const { text } = answer({ kind: 'log', amount: was.amount, item: was.merchant, categoryId: budget }, { ...l, spends: useStore.getState().spends }, now, lang);
+  const line = agentCopy[lang].done.under(was.merchant, w.name);
+  return back ? done(ctx, line, back, `${was.merchant} is under ${budget} now`, text) : { text: `${was.merchant} is under ${budget} already`, say: '', card: { id: ctx.id, is: 'done', line, note: text } };
+}
+
 function log(a: DoArgs, ctx: ToolCtx): Made {
   const { l, now, lang, heard } = ctx;
   const spoken = heard || ctx.earlier;

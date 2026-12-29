@@ -25,17 +25,18 @@ import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
 import { keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
-import { amendIn, askedBefore, splitAgain } from './followUps.ts';
+import { aboutIt, amendIn, askedBefore, earlierIn, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
-import { limitIn, paymentIn, paymentsIn, saysUndo, tellMeIn } from './payments.ts';
+import { ASKS, limitIn, paymentIn, paymentsIn, saysUndo, tellMeIn } from './payments.ts';
+import { cantIn, meaningIn, plainWords } from './plainWords.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { isEmpty, picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
-import { amend, leaveNote, logTogether, rememberTold } from './tools/do.ts';
+import { amend, leaveNote, logTogether, putUnder, rememberTold, remove } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
@@ -325,7 +326,7 @@ function ownTurn(r: Round, asked: boolean, again = false): Turn {
   const say = agentCopy[r.lang];
   const with_ = r.ran.filter((x) => (x.made.card || x.made.say) && !r.guessed.has(x.call.id));
   if (!with_.length && r.noReply) return turnOf(r, { say: say.noReply, next: [r.heard], cards: [], by: 'phone' }, asked);
-  if (!with_.length) return turnOf(r, { say: coach.mode === 'live' ? say.sorry : say.noAI, cards: [], by: 'phone' }, asked);
+  if (!with_.length) return turnOf(r, { say: coach.mode === 'live' ? say.sorry : say.noAI, cards: [], by: 'phone', ...(coach.mode !== 'live' && { next: say.tryThese }) }, asked);
   const lastStep = new Set(r.steps.at(-1)?.calls.map((c) => c.id));
   const ordered = [...with_.filter((x) => lastStep.has(x.call.id)), ...with_.filter((x) => !lastStep.has(x.call.id)).reverse()]
     // A sum is what the looks before it were for.
@@ -335,7 +336,10 @@ function ownTurn(r: Round, asked: boolean, again = false): Turn {
   const lead = [...cards.filter((c) => c.is !== 'web'), ...cards.filter((c) => c.is === 'web')];
   const first = ordered.find((x) => x.made.card === lead[0]) ?? ordered[0];
   const sentence = first.made.say || ordered.map((x) => x.made.say).find(Boolean) || (lead.every((c) => c.is === 'web') ? say.sorry : '');
-  return turnOf(r, { say: sentence, cards: unique(lead).filter((c) => c.is !== 'web').slice(0, PICTURES), by: 'phone', ...(again && { next: [r.heard] }) }, asked);
+  // "Biryani, 500" may also be something they have paid for already.
+  const plan = first.call.name === 'do' && (first.call.args as { what?: string; item?: string; amount?: number });
+  const paid = plan && plan.what === 'plan' && plan.item && plan.amount && !ASKS.test(r.heard) && r.heard.trim().split(/\s+/).length <= 5 ? [say.paidIt(plan.item, plan.amount)] : undefined;
+  return turnOf(r, { say: sentence, ...(paid && { next: paid }), cards: unique(lead).filter((c) => c.is !== 'web').slice(0, PICTURES), by: 'phone', ...(again && { next: [r.heard] }) }, asked);
 }
 
 /** The payments the model named out of numbered rows, as a card of their own. */
@@ -464,7 +468,13 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   if (/\b(?:person|payee|health)_\d+\b|\b(?:private|person|payee|health|hidden|masked) (?:tags?|aliases|ids?)\b|\bnames? behind .*tags?\b|(?:निजी|खासगी|व्यक्तीचे) टॅ?ै?ग/iu.test(heard)) {
     return finish(r, turnOf(r, { say: agentCopy[lang].privateNames, cards: [], by: 'phone' }));
   }
-  if (saysUndo(heard)) return finish(r, takenBack(r));
+  const back = saysUndo(heard) ? undefined : backIn(heard, talk.turns.at(-1));
+  if (back?.row && l.spends.some((s) => s.id === back.row)) {
+    const id = nextId(talk);
+    r.take({ id, name: 'do', args: { what: 'log' } }, remove(back.row, r.toolCtx(id)));
+    return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
+  }
+  if (saysUndo(heard) || back) return finish(r, takenBack(r));
   // A word for their later self is kept as it was said, and only what is left of the sentence is a question.
   const note = noteIn(heard, at, l.categories);
   if (note) {
@@ -472,7 +482,8 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     r.take({ id, name: 'do', args: { what: 'remember', text: 'A note to themselves' } }, leaveNote(note.note, { id, lang, clip }));
     if (!note.rest.trim()) return finish(r, ownTurn(r, false));
   }
-  const words = note?.rest ?? heard;
+  const rest = note?.rest ?? heard;
+  const words = withTheirName(plainWords(rest), talk.turns.at(-1));
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {
@@ -480,6 +491,21 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     r.take({ id, name: 'do', args: { what: 'log' } }, amend(wrong.id, wrong.amount, r.toolCtx(id)));
     await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.just, ids: [wrong.id] }] }, ''));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []).reverse(), by: 'phone' }));
+  }
+  const under = again ? undefined : underIn(words, talk.turns.at(-1), l);
+  if (under) {
+    const id = nextId(talk);
+    r.take({ id, name: 'do', args: { what: 'log' } }, putUnder(under.id, under.budget, r.toolCtx(id)));
+    return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
+  }
+  const gone = again ? undefined : removeIn(words, l);
+  if (gone) {
+    // What the bank said would come back with its next message, so only what they told us can be taken out.
+    const told = ['voice', 'manual'].includes(l.spends.find((s) => s.id === gone)!.source);
+    const id = nextId(talk);
+    if (told) r.take({ id, name: 'do', args: { what: 'log' } }, remove(gone, r.toolCtx(id)));
+    else await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.fromBank, ids: [gone] }] }, ''));
+    return finish(r, turnOf(r, { say: told ? '' : agentCopy[lang].done.keepsIt, cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   const single = again ? undefined : paymentIn(words, l.categories, at);
   const payments = again ? undefined : paymentsIn(words, l.categories, at) ?? (single && [single]);
@@ -501,12 +527,13 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     return finish(r, ownTurn(r, false));
   }
   const previous = talk.turns.at(-1);
-  const tap = previous?.from === 'savvy' && previous.next?.[0] === words && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
+  const tap = previous?.from === 'savvy' && previous.next?.[0] === rest && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
   const calendar = weekdayLook(words, l, at, lang);
-  const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at);
+  const local = tap ?? calendar?.look ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   const [screen, complete] = [named(reading.screen, l), reading.sure];
-  const plain = again ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
+  const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
+  const plain = again ?? (both ? [both] : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
   const read = plain ?? phoneReads(screen, words);
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
@@ -517,7 +544,13 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const asks = ctx.ai && coach.mode === 'live';
 
   /** The phone alone. It also keeps what they told it, when that is all the sentence was. */
+  // "How much more do I need?" after the goal is about the goal, and so is what comes after it.
+  const of = (reads[0]?.args as { of?: string } | undefined)?.of;
+  const shown: Screen = of === 'goal' ? { looks: [{ as: 'route', route: { kind: 'goal' } }] } : of === 'card' ? { looks: [{ as: 'route', route: { kind: 'money', of: 'card' } }] } : screen;
   const alone = async (asked: boolean) => {
+    const means = meaningIn(words, lang);
+    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(rest, !!l.demo, lang);
+    if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
     if (partial) return finish(r, turnOf(r, { say: agentCopy[lang].repeatList, cards: [], by: 'phone' }, asked));
     let near: Read[] = [];
     const told = reads.length || asked || /[?？]/.test(words) ? [] : readAnything(words, at, l.categories.find((c) => c.icon === 'groceries')?.id);
@@ -525,7 +558,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     // What they paid goes in first, so that every answer after it already counts it.
     else r.steps.push(await r.phone([...(reads.length ? reads : near = nearest(words, screen, l, at, lang))].sort((a, b) => Number(b.name === 'do') - Number(a.name === 'do'))));
     // It is the nearest the phone has, so the question itself can still be asked again.
-    return signal.aborted ? stopped(r) : finish(r, ownTurn(r, asked, asked && near.length > 0), screen);
+    return signal.aborted ? stopped(r) : finish(r, ownTurn(r, asked, asked && near.length > 0), shown);
   };
 
   if (calendar) {
@@ -537,7 +570,6 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
-  const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
   const hints = partial ? [] : again ?? (both ? [both] : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));

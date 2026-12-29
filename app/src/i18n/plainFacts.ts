@@ -12,6 +12,11 @@ const en = {
     stays: (n: number) => `After those and your budgets, ${rupees(n)} stays in the bank.`, extra: (n: number) => `After your card, what renews and your budgets, ${rupees(n)} stays in the bank.`,
     cut: 'Spend less than the budgets allow, and pay the bills first.',
   },
+  over: { none: 'None of your budgets is over.', after: 'over budget this month', left: (name: string, n: number) => `${name}: ${rupees(n)} left`, by: (name: string, n: number) => `${name}: ${rupees(n)} over` },
+  onCard: { after: 'of your spending went on a card this month', none: 'Nothing was spent on a card this month.', made: (n: number, rows: string) => `${n === 1 ? 'One payment' : `${n} payments`}: ${rows}.` },
+  arrived: { title: 'I don’t keep track of when your pay arrives.', text: (n: number) => `It is ${rupees(n)} a month, as far as I know.` },
+  due: { after: (date: string) => `due by ${date}`, none: (date: string) => `Nothing regular is due by ${date}.`, card: 'Card bill', cardNext: (n: number, date: string) => `The card bill, ${rupees(n)}, is due on ${date}.` },
+  year: 'subscriptions for a year',
 };
 type Copy = typeof en;
 const hi: Copy = {
@@ -23,6 +28,11 @@ const hi: Copy = {
     stays: (n) => `इनके और बजट के बाद बैंक में ${rupees(n)} बचेंगे।`, extra: (n) => `कार्ड, रिन्यू होने वाली चीज़ों और बजट के बाद बैंक में ${rupees(n)} बचेंगे।`,
     cut: 'बजट से कम खर्च कीजिए, और बिल सबसे पहले भरिए।',
   },
+  over: { none: 'कोई बजट पार नहीं हुआ है।', after: 'इस महीने बजट से ज़्यादा', left: (name, n) => `${name}: ${rupees(n)} बाकी`, by: (name, n) => `${name}: ${rupees(n)} ज़्यादा` },
+  onCard: { after: 'इस महीने कार्ड से खर्च', none: 'इस महीने कार्ड से कुछ खर्च नहीं हुआ।', made: (n, rows) => `${n} पेमेंट: ${rows}।` },
+  arrived: { title: 'सैलरी कब आई, यह मैं नहीं देखती।', text: (n) => `जहाँ तक मुझे पता है, यह महीने की ${rupees(n)} है।` },
+  due: { after: (date) => `${date} तक जाने हैं`, none: (date) => `${date} तक कोई तय पेमेंट नहीं है।`, card: 'कार्ड का बिल', cardNext: (n, date) => `कार्ड का बिल ${date} तक भरना है: ${rupees(n)}।` },
+  year: 'साल भर के सब्सक्रिप्शन',
 };
 const mrCopy: Copy = {
   rent: { after: 'दर महिन्याला जातात, बहुतेक भाडं', next: (date) => `पुढचं ${mr(date, 'च्या')} आसपास.`, share: (percent) => `हे तुमच्या पगाराच्या ${percent}% आहे.`, none: 'भाड्याचं पेमेंट अजून दिसलं नाही.', noneText: 'दोनदा दिल्यावर ते इथे दिसेल.' },
@@ -33,5 +43,10 @@ const mrCopy: Copy = {
     stays: (n) => `ती आणि बजेट वजा केल्यावर बँकेत ${rupees(n)} उरतील.`, extra: (n) => `कार्ड, रिन्यू होणारी पेमेंट्स आणि बजेट वजा केल्यावर बँकेत ${rupees(n)} उरतील.`,
     cut: 'बजेटपेक्षा कमी खर्च करा, आणि बिलं आधी भरा.',
   },
+  over: { none: 'कोणतंही बजेट ओलांडलेलं नाही.', after: 'या महिन्यात बजेटपेक्षा जास्त', left: (name, n) => `${name}: ${rupees(n)} बाकी`, by: (name, n) => `${name}: ${rupees(n)} जास्त` },
+  onCard: { after: 'या महिन्यात कार्डने खर्च', none: 'या महिन्यात कार्डने काही खर्च झाला नाही.', made: (n, rows) => `${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}: ${rows}.` },
+  arrived: { title: 'पगार कधी आला ते मी पाहत नाही.', text: (n) => `मला माहीत आहे त्याप्रमाणे तो महिन्याला ${rupees(n)} आहे.` },
+  due: { after: (date) => `${mr(date, 'पर्यंत')} जाणार`, none: (date) => `${mr(date, 'पर्यंत')} कोणतंही ठरलेलं पेमेंट नाही.`, card: 'कार्डचं बिल', cardNext: (n, date) => `कार्डचं बिल ${mr(date, 'पर्यंत')} भरायचं आहे: ${rupees(n)}.` },
+  year: 'वर्षभराची सबस्क्रिप्शन्स',
 };
 export const plainFactCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

@@ -69,7 +69,7 @@ export type Look =
   /** Where this month is heading. */
   | { as: 'forecast'; of: Money }
   /** What comes back every month, and what looks odd. `brain/looks.ts` works these two out. */
-  | { as: 'repeats' }
+  | { as: 'repeats'; /** Only what can be stopped, without loans, cover and investing. */ only?: 'plans' }
   | { as: 'odd' }
   /** Payments the model picked out, by their ids. Only the phone makes one, and it is never sent. */
   | { as: 'picked'; title: string; ids: string[] }
@@ -127,7 +127,7 @@ export type Drawn = (
    */
   | { as: 'forecast'; of: Money; amount: number; count: number; ids: string[]; low: number; middle: number; high: number; months: number; due: number }
   /** `amount` is what all of them take in an average month. */
-  | { as: 'repeats'; of: Money; list: Repeat[]; amount: number; count: number }
+  | { as: 'repeats'; of: Money; only?: 'plans'; list: Repeat[]; amount: number; count: number }
   | { as: 'odd'; of: Money; found: Odd[]; amount: number; count: number }
   /** `title` is the name of the payments the model picked out. */
   | { as: 'list'; of: Money; order: 'largest' | 'latest'; top?: number; amount: number; ids: string[]; title?: string }) & {

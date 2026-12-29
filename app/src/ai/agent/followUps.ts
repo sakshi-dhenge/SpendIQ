@@ -1,14 +1,19 @@
 import { bookOf } from '../../core/book.ts';
-import type { Drawn, Look } from '../../core/screen.ts';
+import { hasGoal } from '../../core/money.ts';
+import type { Drawn, Look, Screen } from '../../core/screen.ts';
 import { asksSplit } from '../../core/sum.ts';
 import { digits, spelled } from '../../core/when.ts';
 import type { Lang } from '../../core/types.ts';
 import { brandIn } from '../../core/where.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { guessCategory, numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import type { World } from './context.ts';
 import { phoneReads, type Read } from './phone.ts';
+import { before as timeBefore } from './tools/look.ts';
+import { status, type StatusArgs } from './tools/status.ts';
 import { workOutTool } from './tools/workOut.ts';
+import { placeSaid } from './which.ts';
 import type { Turn } from './types.ts';
 
 /**
@@ -73,11 +78,85 @@ const NAMES = /^\s*(?:and|or|what about|how about|aur|ani|phir|और|आणि|
 const namesOnly = (heard: string) => short(heard, 6) && NAMES.test(heard) && !!brandIn(heard) && !saidPrices(heard).length;
 export const askedBefore = (heard: string, turns: Turn[]): string | undefined => (namesOnly(heard) ? turns.findLast((t) => t.heard && !namesOnly(t.heard))?.heard : undefined);
 
+/** The payments the last turn added, which can still be undone. */
+const justAdded = (before: Turn | undefined): string[] => (before?.cards.some((c) => c.is === 'done' && !!c.undo) ? before.cards.flatMap((c) => (c.is === 'look' && c.look.as === 'picked' ? c.look.ids : [])) : []);
+/** "It was 180, not 160": the wrong amount is only said to be wrong. */
+const NOT_THAT = /[,\s]+(?:and )?(?:not|instead of) (?:₹|rs\.? ?)?\d[\d,]*|(?:₹|rs\.? ?)?\d[\d,]* (?:nahi\w*|nahin|नहीं|नाही|नव्हत\S*)[,\s]+|\d[\d,]* (?:की जगह|ऐवजी|ki jagah) /i;
+const FIXES = /\b(?:correct|fix|change|update|edit|should (?:be|have been)|actually|wrong|galat|(?:sahi|theek|thik) kar\w*)\b|गलत|ग़लत|(?:सही|ठीक) कर|बदल|दुरुस्त|चुकीच/i;
+const THE_LAST = /\b(?:last|latest|recent|previous|aakh?ri|pichh?l[aei])\b|आख़?िरी|पिछल|शेवटच/i;
+const ONE_ROW = /\b(?:payment|ride|order|trip|transaction|entry|one|bill)\b|पेमेंट|ऑर्डर|राइड|सफ़?र/i;
+/** The latest payment to the place they name: "that last Uber ride". */
+export function lastOf(heard: string, l: World) {
+  const brand = brandIn(heard);
+  if (!brand || !(THE_LAST.test(heard) || ONE_ROW.test(heard))) return undefined;
+  const place = placeSaid(brand, l);
+  return 'name' in place ? bookOf(l.spends).rows.filter((e) => e.paid && e.name === place.name).sort((a, b) => b.ts - a.ts)[0] : undefined;
+}
+/** "How much was the last Uber ride?" and "when did I last order from Swiggy?" ask for that one payment. */
+export const asksLast = (heard: string) => ((THE_LAST.test(heard) && ONE_ROW.test(heard)) || /\bwhen did i last\b|\blast time\b|\baakh?ri baar\b|आख़?िरी बार|शेवटच्या वेळी/i.test(heard)) && !/\b(?:last|previous|pichh?l[aei]) (?:\d+|month|week|weekend|year|night|mahin\w*|haft\w*|payments|orders|rides|few)\b|पिछल\S* (?:महीन|हफ़?्त)/i.test(heard) && !saidPrices(heard).length;
+const REMOVES = /^\s*(?:please )?(?:delete|remove|erase|take out)\b|\b(?:delete|remove) kar\w*|\bhata (?:do|dijiye|dena)\b|हटा (?:दो|दीजिए|देना)|डिलीट|काढून टाक/i;
+/** "Delete my most recent Swiggy payment": one row, the latest there. A whole shop is never removed. */
+export function removeIn(heard: string, l: World): string | undefined {
+  return REMOVES.test(heard) && !/\b(?:all|every|payments|orders|rides)\b|सारे|सभी|सगळ/i.test(heard) && !saidPrices(heard).length ? lastOf(heard, l)?.s.id : undefined;
+}
+/** "Can you put that under food?", right after it was added. */
+const PUTS = /\b(?:put|move|count|file|log|add|make|change)\b.*\b(?:under|in|into|to|as)\b|\b(?:me|mein) (?:daal|dal|rakh)\w*|में (?:डाल|रख)|मध्ये (?:टाक|ठेव)/i;
+export function underIn(heard: string, before: Turn | undefined, l: World): { id: string; budget: string } | undefined {
+  const [id, more] = justAdded(before);
+  const budget = guessCategory(heard, l.categories);
+  return id && !more && budget && PUTS.test(heard) && !saidPrices(heard).length && short(heard, 9) ? { id, budget } : undefined;
+}
+/** "Don't add it, my office paid", right after it was added. */
+const TAKES_BACK = /\b(?:do ?n['’]?t|do not) (?:add|log|count|save|record) (?:it|that|this)\b|\b(?:remove|delete|cancel|undo) (?:it|that|this)\b|\b(?:mat|na) (?:jod\w*|add kar\w*)\b|\bhata (?:do|dijiye|dena)\b|मत जोड़?|हटा (?:दो|दीजिए)|नको जोड|काढून टाक/i;
+const takesBack = (heard: string) => TAKES_BACK.test(heard) && !/\d/.test(heard) && short(heard, 12);
+/** The payment itself goes, also when its amount was put right in between. Anything else that was done is undone. */
+export const backIn = (heard: string, before: Turn | undefined): { row?: string } | undefined => (before?.cards.some((c) => c.is === 'done' && !!c.undo) && takesBack(heard) ? { row: justAdded(before).length === 1 ? justAdded(before)[0] : undefined } : undefined);
+
+/** "How many times did I pay them?" after "Which shop got the most?" is about the shop that led. */
+const THEM = /\b(?:them|there|that (?:shop|store|place|app|one)|unko|unhe|wahan?|wahin|tithe)\b|उनको|उन्हें|वहाँ|वहां|तिथे|त्यांना/i;
+export function withTheirName(heard: string, before: Turn | undefined): string {
+  if (!THEM.test(heard) || brandIn(heard)) return heard;
+  const top = before?.cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'split' && c.drawn.by === 'place' ? c.drawn.parts.slice(0, 1) : []))[0];
+  return top?.name ? heard.replace(THEM, top.name) : heard;
+}
+
+/** "And the day before that?", "was that more than the weekend before?" */
+const EARLIER = /\bthe (?:day|week|weekend|month) before\b|\b(?:day|week|weekend|month) before (?:that|last)\b|\b(?:us ?se|uske|usse) pehle (?:ke |ka |wal[aei] )?(?:din|haft\w*|mahin\w*|weekend)\b|(?:उससे|उसके) पहले (?:के |का |वाल[ाेी] )?(?:दिन|हफ़?्त|महीन|वीकेंड)|त्या(?:च्या)?आधीच\S* (?:दिवस|दिवश|आठवड|महिन|वीकेंड)/i;
+const AGAINST = /\b(?:more|less|higher|lower|than|compar\w*|zyada|jyada|kam)\b|ज़?्यादा|ज्यादा|कम|जास्त|कमी/i;
+export function earlierIn(heard: string, last: Screen | undefined, now: Date): Look | undefined {
+  const prior = last?.looks[0];
+  if (!EARLIER.test(heard) || /\bday before yesterday\b/i.test(heard) || !prior || !('of' in prior) || !prior.of) return undefined;
+  const than = timeBefore(prior.of, now);
+  return AGAINST.test(heard) ? { as: 'versus', of: prior.of, than } : { as: 'total', of: than };
+}
+
+const ASKS_DUE = /\bdue\b|\bwhen\b|\bdate\b|\bminimum\b|\bfull\b|\bkab\b|कब|कधी|तारीख/i;
+const ASKS_MORE = /\b(?:need|left|to go|remaining|more|chahiye|baa?ki)\b|बाक|चाहिए|लागतील|उरल/i;
+const PUT_IN = /\b(?:put|add|save|keep|throw|daal\w*|dal\w*|jama)\b|डाल|जमा|टाकल|ठेवल/i;
+const A_YEAR = /\b(?:a|per|every|whole|in a|one) year\b|\byearly\b|\bannual\w*|\bsaal\b|साल|वर्षा/i;
+/** A short question that leaves out what it is about: the card, the goal or the subscriptions that were just on the screen. */
+export function aboutIt(heard: string, last: Screen | undefined, before: Turn | undefined, l: World, lang: Lang): Read[] | undefined {
+  const lead = before?.cards.flatMap((c) => (c.is === 'look' && c.look.as === 'repeats' ? [c.look] : []))[0] ?? last?.looks[0];
+  if (!lead || !short(heard, LONGEST) || brandIn(heard) || guessCategory(heard, l.categories)) return undefined;
+  const route = lead.as === 'route' ? lead.route : undefined;
+  const [price, other] = saidPrices(heard);
+  if (route?.kind === 'money' && route.of === 'card' && !price && ASKS_DUE.test(heard)) return [readStatusOf('card')];
+  if ((route?.kind === 'goal' || (route?.kind === 'talk' && route.about === 'save')) && hasGoal(l.goal) && (price ? !other && PUT_IN.test(heard) : ASKS_MORE.test(heard) && /\bhow much\b|\bkitn\w*|\bkiti\b|कितन|किती/i.test(heard))) return [readStatusOf('goal')];
+  if (price && !other && hasGoal(l.goal) && PUT_IN.test(heard) && /\bwhat if\b|\bagar\b|अगर|जर /i.test(heard)) return [readStatusOf('goal')];
+  if (lead.as === 'repeats' && !price && A_YEAR.test(heard)) {
+    const args = { what: 'sum' as const, sum: '', title: plainFactCopy[lang].year, unit: 'rupees' as const };
+    return [phoneReads({ looks: [lead] }, heard)[0], { name: 'work_out', args, run: (ctx) => { args.sum = `{${[...ctx.talk.values.keys()].at(-1)}}*12`; return workOutTool.run(args as never, ctx); } }];
+  }
+  return undefined;
+}
+const readStatusOf = (of: StatusArgs['of']): Read => ({ name: 'status', args: { of }, run: (ctx) => status.run({ of } as never, ctx) });
+
 /** "No, the auto was 80", said right after it was added as 60. */
-export function amendIn(heard: string, before: Turn | undefined, l: World): { id: string; amount: number } | undefined {
-  const done = before?.cards.some((c) => c.is === 'done' && !!c.undo);
-  const ids = done ? before!.cards.flatMap((c) => (c.is === 'look' && c.look.as === 'picked' ? c.look.ids : [])) : [];
+export function amendIn(whole: string, before: Turn | undefined, l: World): { id: string; amount: number } | undefined {
+  const ids = justAdded(before);
+  const heard = whole.replace(NOT_THAT, ' ');
   const [amount, other] = saidPrices(heard);
+  if (!ids.length && FIXES.test(heard)) { const last = lastOf(heard, l); return last && amount && !other ? { id: last.s.id, amount } : undefined; }
   if (!ids.length || !amount || other || !short(heard, 8) || /[?？]/.test(heard) || !(NO.test(heard) || WAS.test(heard))) return undefined;
   const { byId } = bookOf(l.spends);
   const budget = guessCategory(heard, l.categories);

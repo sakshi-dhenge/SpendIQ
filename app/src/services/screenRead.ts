@@ -17,10 +17,10 @@ const HOW_MUCH = /\bhow much\b|\btotal\b|\bkitn\w*|\bkiti\b|कितन|कि�
 const SUM = /\btotal\b|(^| )(कुल|एकूण)( |$)/;
 const WHERE = /\bwhere\b|\b(kaha?n?|kidhar|kuthe)\b|\bon what\b|\bkis (cheez|chiz|pe|par)\b|कहा|किधर|कुठे|किस (चीज|पर|पे)|कशावर/;
 const SPLIT = /\bsplit\b|\bbreak ?(up|down)\b|\bbifurcat\w*|\b(category|budget) ?wise\b|\bhisaa?b\b|\bhishob\b|\bbatwaa?ra\b|स्प्लिट|ब्रेकअप|ब्रेकडाउन|ब[ंँ]टवार|हिसाब|हिशोब|हिशेब|विभागणी/;
-const BY_PLACE = /\b(jagah|dukaa?n|shop|place)s? ke hisaa?b\b|(जगह|दुकान) के हिसाब|(दुकान|ठिकाण)ा?नुसार|\b(shop|place|merchant|app)s? ?wise\b|\b(by|which|kaun ?s[ei]|kis|kont(ya|i)) (shops?|places?|apps?|dukaa?n)\b|(किस|कौन ?सी|कोणत्या) (दुकान|जगह|ऐप|ॲप|ठिकाण)/;
+const BY_PLACE = /\b(jagah|dukaa?n|shop|place)s? ke hisaa?b\b|(जगह|दुकान) के हिसाब|(दुकान|ठिकाण)ा?नुसार|\b(shop|place|merchant|app)s? ?wise\b|\b(by|which|kaun ?s[ei]|kis|kont(ya|i)) (shops?|stores?|places?|apps?|dukaa?n)\b|(किस|कौन ?सी|कोणत्या) (दुकान|जगह|ऐप|ॲप|ठिकाण)/;
 /** "Who did I pay the most?" is asked about shops as much as people. */
 const WHO = /\b(?:who|whom) (?:did|do|have) (?:i|we) (?:pay|paid|give|gave|spen[dt])\b|\bkis(?:ko|e)\b|(^| )(?:किसको|किसे|कुणाला|कोणाला)( |$)/;
-const ONE_MOST = /\b(biggest|largest|highest|costliest) (payment|transaction|spend|expense|purchase|order)\b|(सबसे (बड|महंग)|(सगळ्यात|सर्वात) (मोठ|महाग))\S* (पेमेंट|खर्च)/;
+const ONE_MOST = /\b(biggest|largest|highest|costliest) (?:(?:upi|online|single|one) )?(payment|transaction|spend|expense|purchase|order)\b|(सबसे (बड|महंग)|(सगळ्यात|सर्वात) (मोठ|महाग))\S* (पेमेंट|खर्च)/;
 const BY_DAY = /\bwhich (days?|dates?)\b|\b(day|date) ?wise\b|\b(by|each|every|per) (day|date)\b|\bdin ke hisaa?b\b|दिन के हिसाब|\bdaily\b|\b(kis|kaun ?se|har|konta|kontya|roz ke?) (din|divas\w*)\b|\broz ka\b|(किस|कौन ?से|हर|कोणत्या) (दिन|दिवश)|रोज का|दिवसानुसार/;
 const BY_WEEKDAY = /(^| )वारा?नुसार|वार के हिसाब|\bday of the week\b|\b(by|which|each|per|kaun ?s[aei]) weekdays?\b|\bweekday ?wise\b/;
 const BY_HOUR = /\bby (the )?(hour|time)\b|\bhour(ly| ?wise)\b|\b(ghante|time|samay) ke hisaa?b\b|(घंटे|समय|वक्त) के हिसाब|(तासा|वेळे)नुसार|\b(what|which|kis|kya|konti?y?a?) (time|samay|waqt|vel\w*)\b|\btime of (the )?day\b|\bkitne baje\b|(किस|कोणत्या) (समय|वक्त|टाइम|वेळ)|कितने बजे/;
@@ -177,7 +177,7 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   const than = other && (other.period || other.span) && edited(of, spanOf(other));
   if (than && !sameMoney(of, than)) return [{ as: 'versus', of, than }];
   const by: By | undefined = BY_WEEKDAY.test(t) ? 'weekday' : BY_DAY.test(t) ? 'day' : BY_HOUR.test(t) ? 'hour' : BY_PLACE.test(t) || WHO.test(t) ? 'place' : undefined;
-  const list: Look[] = LIST.test(t) ? [{ as: 'list', of, order: LATEST.test(t.replace(LAST_MONTH, '').replace(/last (week|night)/g, '')) ? 'latest' : 'largest' }] : [];
+  const list: Look[] = LIST.test(t) && !ONE_MOST.test(t) ? [{ as: 'list', of, order: LATEST.test(t.replace(LAST_MONTH, '').replace(/last (week|night)/g, '')) ? 'latest' : 'largest' }] : [];
   const sum: Look[] = SUM.test(t) ? [{ as: 'total', of }] : [];
   if (by) return [...sum, { as: 'split', of, by }, ...list];
   if (list.length) return list;
@@ -236,9 +236,9 @@ export function readScreen(said: string, last: Screen | undefined, { categories 
   const isWhole = (r: AskRoute) => read.length > 1 && r.kind === 'category_left' && LEFT.test(t);
   const routes = read.map((r) => (isWhole(r) ? r : settle(r, heard, lastRoute, now, categories)));
   const asksMoney = MONEY.test(t) || HOW_MUCH.test(t) || TIMES.test(t) || WHO.test(t);
-  // A whole question of its own starts afresh. "And", or half a question, goes on from the last one.
+  // A whole question of its own starts afresh. "And", or half a question, goes on from the last one: "how much was it last month?"
   const other = THAN.test(t) && mine.when ? pastIn(mine.left, now) : undefined;
-  const fresh = !AND.test(t) && (ALL.test(t) || WHO.test(t) || ONE_MOST.test(t) || !!(other?.period || other?.span) || (asksMoney && (mine.when || mine.subject)));
+  const fresh = !AND.test(t) && (ALL.test(t) || WHO.test(t) || ONE_MOST.test(t) || !!(other?.period || other?.span) || (asksMoney && (mine.subject || (mine.when && MONEY.test(t)))));
   const kept = fresh ? undefined : before;
   // "Get me the split of food" keeps the month and drops the weekends.
   const whole = mine.subject ? !AND.test(t) && (SPLIT.test(t) || LIST.test(t)) : ALL.test(t);
@@ -329,7 +329,7 @@ function usedAll(heard: string, said: Said, looks: Look[], cats: CategoryHint[],
     [/^(most|highest|sabse|sarvat)$|^(सबसे|सगळ्यात|सर्वात)$/, most], [MORE, versus || said.asksIf || (most && /most|sabse|sarvat|सबसे|सगळ्यात|सर्वात|zyaa?da|jaa?st|ज्यादा|जास्त/.test(said.text))], [LESS, versus],
     [/^(biggest|largest|top|bad[aei]|expensive|costliest)$|^(बड|मोठ)/, listed('largest') || isRoute('biggest')], [LATEST, listed('latest')],
     [/^(who|whom|kisko|kise|किसको|किसे|कुणाला|कोणाला)$/, split('place')],
-    [/^(shops?|places?|apps?|merchants?|jagah|dukaa?no?|जगह|दुकान.*|ठिकाण.*|ऐप|ॲप)$/, split('place')], [/^(days?|dates?|daily|din|divas\w*|roz|दिन|दिवस.*|दिवश.*|रोज)$/, split('day')],
+    [/^(shops?|stores?|places?|apps?|merchants?|jagah|dukaa?no?|जगह|दुकान.*|ठिकाण.*|ऐप|ॲप)$/, split('place')], [/^(days?|dates?|daily|din|divas\w*|roz|दिन|दिवस.*|दिवश.*|रोज)$/, split('day')],
     [/^(hour|hourly|time|day|baje|ghante|samay|waqt|vel\w*|समय|वक्त|वेळ.*|घंटे|बजे)$/, split('hour')], [/^(weekdays?|week|day)$|^(वार|वारानुसार)$/, split('weekday')],
     [/^(which|kaun|kaunse|kaunsa|kis|kont\w*|कौन|किस|कोणत.*)$/, split() || listed()], [/^(payments?|transactions?|list|पेमेंट.*|व्यवहार)$/, listed() || has((x) => 'show' in x && !!x.show)],
     [/^(orders?|ordered|rides?|trips?|ऑर्डर)$/, money.length > 0], [/^(many|times|often|baar|bar|dafa|vela|बार|वेळा)$/, has((x) => 'show' in x && !!x.show)], [ALL, money.length > 0],

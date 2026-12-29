@@ -240,6 +240,14 @@ holds the reasons.
   usual month's pay leftover is not known".
 - **A model capitalises.** A tag for a person came back as "Payee_1" at the start of a suggested question and was shown as it was. Names are now put
   back whatever the capitals.
+- **Let somebody else ask.** After a hundred questions of our own nearly all were right. A reviewer who had never seen the app asked 83 new
+  ones without the AI, and 42 were wrong or unclear: a dinner saved under Shopping, "set my budget to 3,000" read as a purchase, "how much
+  was on my card?" answered with ₹0. All of them are in `ai/agent/alone.test.ts` now, and new ones belong there too.
+- **"Can you" is manners, not a question.** Strip it before reading a request, or the budget is never set (`ai/agent/plainWords.ts`).
+- **A follow-up points at what is on the screen.** "How many times did I pay them?", "the day before that?" and "both together?" each need the
+  card before them, also when there is no AI.
+- **Say what she never does, and not that the AI is missing.** "Send 500 to Aman" was told that the demo has no AI, as if the AI could pay.
+- **"Biryani, 500" is said before paying.** With no verb and ₹200 or more on food or shopping, show what it would leave, and offer "I paid it".
 - **Show the best moment at any hour.** The note to yourself came up only after 9 pm, so anyone who tried the pretend food app at lunch never saw it.
 
 ## Machines and phones

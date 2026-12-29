@@ -15,7 +15,7 @@ const spoken = new Map<string, string>([
 ].flatMap(([words, value]) => words.split(' ').map(w => [w, value] as const)));
 
 /** "Add auto 60" and "चाय 20 जोड़ दो" ask for one thing, so nobody wonders whether they mean to buy it. */
-const ADDS = /^\s*(?:please )?(?:add|log|record|enter|put down|note(?: down)?)\b|\b(?:add|note|log|entry) ?(?:kar(?:o|na|do|a)?|kar ?(?:do|de|dijiye))\b|\b(?:jod|likh) ?(?:do|lo|de|dijiye)\b|(?:जोड़|जोड़|लिख|ऐड कर|नोट कर) ?(?:दो|लो|दे|दीजिए|लीजिए|ो)?(?=\s*[.।]?\s*$)|(?:टाक|नोंदव|लिहून ठेव|जोड)(?:ा|ून दे)?(?=\s*[.।]?\s*$)/iu;
+const ADDS = /^\s*(?:please )?(?:add|log|record|enter|put down|note(?: down)?)\b|\b(?:add|note|log|entry) ?(?:kar ?(?:do|de|dena|dijiye)|kar(?:o|na|a)?)(?: (?:zara|na|please|yaar))?\b|\b(?:jod|likh) ?(?:do|lo|de|dijiye)\b|(?:जोड़|जोड़|लिख|ऐड कर|नोट कर) ?(?:दो|लो|दे|दीजिए|लीजिए|ो)?(?=\s*[.।]?\s*$)|(?:टाक|नोंदव|लिहून ठेव|जोड)(?:ा|ून दे)?(?=\s*[.।]?\s*$)/iu;
 const ELSEWHERE = /\b(?:goals?|wish ?list|list|budget|limit|remind\w*|plan|later|tomorrow|next|every|cart|basket)\b|\bon \d|लक्ष्य|ध्येय|बजट|बजेट|लिस्ट|यादी/i;
 const asPaid = (heard: string) => (ADDS.test(heard) && !ELSEWHERE.test(heard) ? `paid ${heard.replace(ADDS, ' ').trim()}` : heard);
 

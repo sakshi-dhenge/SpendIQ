@@ -307,7 +307,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: t.goal.after(l.goal.name),
       fraction: g.fraction,
       tone: 'saved',
-      text: t.goal.text(g.saved, monthlyPlan(l.goal), longDate(g.arrivesOn, lang)),
+      text: route.put ? planCopy[lang].goalPut.all(route.put, route.put - g.left) : t.goal.text(g.saved, monthlyPlan(l.goal), longDate(g.arrivesOn, lang)),
       bar: [{ text: planCopy[lang].bar.saved(g.saved), size: g.saved, is: 'saved' }, { text: planCopy[lang].bar.toGo(g.left), size: g.left, is: 'left' }],
     };
   }

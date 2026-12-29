@@ -49,9 +49,13 @@ function than(a: LookArgs, of: Money, ctx: ToolCtx): 'last_month' | Money | { pr
   if (sameThing && (!a.than_period || (monthsBack(of, ctx.now) === 0 && monthsBack(money, ctx.now) === 1))) return monthsBack(of, ctx.now) === undefined ? before(of, ctx.now) : 'last_month';
   return sameMoney(of, money) ? { problem: 'Both sides are the same payments. Change than_period, than_names or than_budget.' } : money;
 }
-/** The same number of days, just before. This week is held against last week up to the same weekday. */
-function before(of: Money, now: Date): Money {
-  const n = of.period === 'this_week' || of.period === 'last_week' ? 7 : daysOf(of, now);
+/** The same number of days, just before. This week is held against last week up to the same weekday, and a weekend against the one before. */
+export function before(of: Money, now: Date): Money {
+  const back = monthsBack(of, now);
+  if (back === 0) { const { span: _, ...rest } = of; return { ...rest, period: 'last_month' }; }
+  if (back) return { ...of, period: 'this_month', span: { from: keyOf(new Date(now.getFullYear(), now.getMonth() - back - 1, 1)), to: keyOf(new Date(now.getFullYear(), now.getMonth() - back, 0)) } };
+  const long = daysOf(of, now);
+  const n = of.period === 'this_week' || of.period === 'last_week' || (long === 2 && datesIn(of, now)[0].getDay() === 6) ? 7 : long;
   const [from, to] = [...datesIn(of, now)].map((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
   return { ...of, period: 'this_month', span: { from: keyOf(from), to: keyOf(to) } };
 }
@@ -65,7 +69,7 @@ function datesIn(of: Money, now: Date): [Date, Date] {
 }
 
 export function drawnFor(look: Look, { l, now }: ToolCtx): Drawn | undefined {
-  if (look.as === 'repeats') return drawRepeats(l, now);
+  if (look.as === 'repeats') return drawRepeats(l, now, look.only);
   if (look.as === 'odd') return drawOdd(l, now);
   // A rent day is not a spending habit. Keep named searches literal.
   if (look.as === 'split' && (look.by === 'weekday' || look.by === 'hour') && !look.of.names) {

@@ -24,7 +24,7 @@ export function replyLang(heard: string, app: Lang): Lang {
 
 /** Hindi and Marathi typed in English letters. Two such words make a sentence of it, because "se" and "par" are English too. */
 const ROMAN_MR = /\b(?:kiti|majh[aeio]\w*|zal[aei]|jhal[aei]|aahe\w*|ahet?|madhe|sathi|kuthe|ks[ae]|kas[ae]|mahinya\w*|vachv\w*|vachav\w*|pahije|paishe|sang\w*|kele|kela|gele|gela|mala|amhi|tumhi|jast|kharcha)\b/gi;
-const ROMAN_HI = /\b(?:hai|hain|tha|thi|kya|kitn[aei]|mer[aei]|kaise|kahan?|kyu+n?|kharch\w*|pais[ae]|kar(?:u|oon?|na|ke|do|du)|mujhe|nahi|nahin|aur|mahine|mein|ka|ki|ke|ko|pe|par|se|bacha\w*|sabse|zyada|jyada|batao|bataiye|raha|rahi|rahe|jaa?|gay[ae]|du|dun|liye|wala|wale|sakt[aei]|chahiye|abhi|aaj|yaar|bhai|kab|kam|band|itna|bhi|hua|hui|aap\w*)\b/gi;
+const ROMAN_HI = /\b(?:teen|paa?nch|sau|haza+r|pacha+s|hai|hain|tha|thi|kya|kitn[aei]|mer[aei]|kaise|kahan?|kyu+n?|kharch\w*|pais[ae]|kar(?:u|oon?|na|ke|do|du)|mujhe|nahi|nahin|aur|mahine|mein|ka|ki|ke|ko|pe|par|se|bacha\w*|sabse|zyada|jyada|batao|bataiye|raha|rahi|rahe|jaa?|gay[ae]|du|dun|liye|wala|wale|sakt[aei]|chahiye|abhi|aaj|yaar|bhai|kab|kam|band|itna|bhi|hua|hui|aap\w*)\b/gi;
 export function romanIn(heard: string): 'hi-IN' | 'mr-IN' | undefined {
   const count = (r: RegExp) => new Set(heard.toLowerCase().match(r) ?? []).size;
   const [mr, hi] = [count(ROMAN_MR), count(ROMAN_HI)];

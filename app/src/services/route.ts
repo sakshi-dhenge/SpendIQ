@@ -73,7 +73,7 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
     return { kind: 'plan', amount, ...(categoryId && { categoryId }), ...(item && { item }) };
   }
   if (GOAL.test(t)) return { kind: 'goal' };
-  if (/leave|debit|autopay|mandate|subscription|renew|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
+  if (/\bleaves?\b(?! (?:it|that|them|this|out|as|alone)\b)|debit|autopay|mandate|subscription|renew|due next|katega|कटेगा|कटने|कापले/.test(t)) return { kind: 'next_debit' };
   if (categoryId) return { kind: 'category_left', categoryId };
   return /today|aaj|आज/.test(t) && SPENDING.test(t) ? { kind: 'today' } : { kind: 'unknown' };
 }
@@ -89,13 +89,17 @@ function isLimit(text: string): boolean {
   return !!above && !readAmount(rest) && PAYMENTS.test(rest) && !saysPaid(text) && !CAN_I.test(text.toLowerCase());
 }
 
+/** "Chai 20" is small and paid already. "Biryani, paanch sau" is what people say before they pay, over a food app and here. */
+const isThinking = (r: Extract<AskRoute, { kind: 'log' }>) => r.amount >= 200 && !r.yesterday && (r.categoryId === 'food' || r.categoryId === 'shopping');
+
 /** What they already paid for comes first, so "bread and milk 90" isn't taken for a shopping list. A thing no budget knows may be one: "iPhone 15". */
 function one(text: string, cats: CategoryHint[], now: Date): AskRoute {
   if (MOVE.test(text.toLowerCase()) && moveIn(text, cats)) return asked(text, cats);
   // "Tell me when it is under 2,000" has a price, and in Marathi even a word for "paid".
   if (offlineJob(text).kind === 'watch_price') return { kind: 'shop' };
   const limit = isLimit(text);
-  const paid = limit ? undefined : paidIn(text, cats, now);
+  const said = limit ? undefined : paidIn(text, cats, now);
+  const paid = said && !saysPaid(text) && isThinking(said) ? undefined : said;
   return paid && (paid.categoryId || saysPaid(text) || !isShopping(text)) ? paid : limit ? { kind: 'unknown' } : asked(text, cats);
 }
 

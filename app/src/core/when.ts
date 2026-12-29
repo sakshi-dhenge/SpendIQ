@@ -65,6 +65,8 @@ const TODAY = /^(today|tonight|aaj|आज|आजच.*)$/;
 const BEFORE_THAT = /^(parso|parson|परसों|परवा|परवाच.*)$/;
 const FIRST = /^(first|pehl[ae]|pahl[ae]|पहल[ाे]|पहिल्या)$/;
 const TO = /^(to|till|se|से|ते|tak)$/;
+const BETWEEN = /^(between|beech|bich|bee?ch|बीच|दरम्यान.*)$/;
+const AND = /^(and|aur|ani|n|और|आणि)$/;
 const OF = /^(of|in|ke|ki|के|की|च्या)$/;
 const ON_DATE = /^(tarikh|tareekh|ko|la|तारीख|तारखे.*|को|ला)$/;
 /** Months that are also everyday words need an "in" or a date beside them. */
@@ -130,8 +132,9 @@ export function pastIn(said: string, now: Date): Past {
     }
     const weekday = WEEKDAYS.findIndex((r) => r.test(prev ? a : w));
     if (weekday >= 0) return day(i, 1 + skip, back((now.getDay() - weekday + 7) % 7 || 7));
-    // "5 to 10 December", "5-10 December".
-    const gap = TO.test(a) ? 2 : 1;
+    // "5 to 10 December", "5-10 December", "between 5 and 10 December".
+    const between = AND.test(a) && [words[i - 1] ?? '', ...words.slice(i + 3, i + 7)].some((x) => BETWEEN.test(x));
+    const gap = TO.test(a) || between ? 2 : 1;
     const [end, endMonth] = [date(words[i + gap]), monthOf(words[i + gap + 1])];
     if (date(w) && end > date(w) && endMonth >= 0) return cut(i, gap + 2, { span: { from: dated(date(w), endMonth), to: dated(end, endMonth) } });
     if (date(w) && monthOf(a) >= 0) return day(i, 2, dated(date(w), monthOf(a)));

@@ -27,6 +27,7 @@ export const inWords = (a: AskAnswer, lang: Lang) => [a.after ? `**${a.headline}
 export const aloud = (a: AskAnswer) => [a.after ? `${a.headline} ${a.after}` : a.headline, a.text, ...(a.lines ?? [])].filter(Boolean).map((x) => ended(x)).join(' ');
 const ended = (s: string, lang?: Lang) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}${lang === 'hi-IN' ? '।' : '.'}`);
 const MOST = 6;
+const CAN_I = /\b(?:can|may|should) (?:i|we)\b|\b(?:mangwa|kha|le|kar) (?:sakt[aei]|lu|loon|lun)\b|सकत[ाेी]|(?:मँगवा|मंगवा|खा|ले) (?:लूँ|लूं)|शकत[ोेा]|मागवू का|घेऊ का/i;
 const MONTHLY = /\b(?:a|per|every|each) month\b|\bmonthly\b|\b(?:har|dar) mahin\w*|हर महीने|महीने के|दर महिन|महिन्याला/i;
 
 /** Shows an answer of `core/ask.ts`. */
@@ -43,6 +44,12 @@ export function routeCard(route: Answered, ctx: ToolCtx): Made {
   }
   if ((route.kind === 'left' || route.kind === 'today') && !missingStart(l, now)) return answerCard(answer(route, l, now, lang), budgetsText(ctx), ctx);
   const of = (x: Lang) => answer(route, l, now, x);
+  // "Can I order dinner?" wants a yes or a no before the amount.
+  if (route.kind === 'category_left' && CAN_I.test(ctx.heard) && !missingStart(l, now)) {
+    const made = answerCard(of(lang), aloud(of('en-IN')), ctx);
+    const left = categoryState(l.categories.find((c) => c.id === route.categoryId) ?? l.categories[0], l.spends, now).left;
+    return { ...made, say: left > 0 ? agentCopy[lang].yesTo(left) : `${agentCopy[lang].notFrom} ${made.say}` };
+  }
   return answerCard(of(lang), aloud(of('en-IN')), ctx);
 }
 

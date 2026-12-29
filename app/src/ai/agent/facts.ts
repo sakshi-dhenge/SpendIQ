@@ -79,7 +79,7 @@ export function billsText(ctx: ToolCtx): { text: string; value: number } {
 }
 
 /** What the budgets still allow this month. What is spare in the bank after them is another question. */
-export const STILL = /\bhow much (?:more |else |money )?(?:can|could|may|should) (?:i|we) (?:still |safely )?spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
+export const STILL = /\bhow much (?:more |else |money |of (?:that|it|this) )?(?:can|could|may|should) (?:i|we) (?:(?:still|safely|actually|really) )*spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
 
 /** Every budget, those that are over first, and what no budget covers. */
 export function budgetsText(ctx: ToolCtx): string {

@@ -7,22 +7,23 @@ import { double } from './insights/double.ts';
 import { fees } from './insights/fees.ts';
 import { chargesOf, DAY, planName, recentAll } from './insights/look.ts';
 import { priceUp } from './insights/priceUp.ts';
+import { repeatIs } from './nextMonth.ts';
 import type { Ledger } from './now.ts';
 
 /** The two looks that need more than the payments themselves: what comes back by itself, and what looks odd. */
 
 const OF = { period: 'this_month' } as const;
 
-/** Every charge still running, the soonest first. */
-export function drawRepeats(l: Ledger, now: Date): Drawn {
+/** Every charge still running, the soonest first, or only the subscriptions among them. */
+export function drawRepeats(l: Ledger, now: Date, only?: 'plans'): Drawn {
   const rose = new Map(priceUp.look(l, now).map((x) => [x.about, Number(x.facts.was)]));
-  const all = running(l.spends, now, l.choices);
+  const all = running(l.spends, now, l.choices).filter((u) => !only || repeatIs(u, l) === 'plan');
   const list = all.map((u): Repeat => {
     const last = chargesOf(u, l.spends).findLast((s) => s.amount === u.amount);
     const was = rose.get(u.key);
     return { key: u.key, name: planName(u), amount: u.amount, every: u.every, on: dayKey(u.on), owed: u.owed, ...(was && { was }), ids: last ? [last.id] : [] };
   });
-  return { as: 'repeats', of: OF, list, amount: monthlyTotal(all), count: list.length };
+  return { as: 'repeats', of: OF, ...(only && { only }), list, amount: monthlyTotal(all), count: list.length };
 }
 
 /** How far back a payment can still be asked about, and how much of a shop's past its usual amount is worked out from. */

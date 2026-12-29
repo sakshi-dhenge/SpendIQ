@@ -131,7 +131,7 @@ const en = {
   range: (low: number, high: number, months: number) => (low === high ? `Going by the same days of ${months === 1 ? 'last month' : `the last ${months} months`}.` : `Between ${rupees(low)} and ${rupees(high)}, going by the same days of the last ${months} months.`),
   stillDue: (n: number) => `${rupees(n)} of regular charges are still to come, and aren’t in this.`,
   early: 'I need one whole month to go by before I can say where this one ends.',
-  regular: 'in regular charges in a usual month',
+  regular: 'in regular charges in a usual month', plans: 'in subscriptions in a usual month', nonePlans: 'I don’t see any subscription.',
   nextCharge: (n: number, name: string, amount: number, date: string) => `${n === 1 ? 'One charge' : `${n} charges`}. The next is ${name}, ${rupees(amount)}, on ${date}.`,
   noneRegular: 'I don’t see anything that comes back every month.',
   odd: (n: number) => (n ? `${n === 1 ? 'payment' : 'payments'} worth a look` : 'payments look odd'),
@@ -230,7 +230,7 @@ const hi: Copy = {
   range: (low, high, months) => (low === high ? `${months === 1 ? 'पिछले महीने' : `पिछले ${months} महीनों`} के इन्हीं दिनों के हिसाब से।` : `${rupees(low)} से ${rupees(high)} के बीच, पिछले ${months} महीनों के इन्हीं दिनों के हिसाब से।`),
   stillDue: (n) => `${rupees(n)} के तय पेमेंट अभी कटने बाकी हैं, वे इसमें नहीं हैं।`,
   early: 'एक पूरा महीना देख लूँ, फिर बता पाऊँगी कि यह महीना कहाँ रुकेगा।',
-  regular: 'आम महीने में अपने आप कटने वाले पेमेंट',
+  regular: 'आम महीने में अपने आप कटने वाले पेमेंट', plans: 'आम महीने में सब्सक्रिप्शन के', nonePlans: 'कोई सब्सक्रिप्शन नहीं दिखा।',
   nextCharge: (n, name, amount, date) => `${n} पेमेंट। अगला ${name}, ${rupees(amount)}, ${date} को।`,
   noneRegular: 'हर महीने कटने वाला कुछ नहीं दिखा।',
   odd: (n) => (n ? 'पेमेंट देखने लायक' : 'अजीब पेमेंट'),
@@ -326,7 +326,7 @@ const mr: Copy = {
   range: (low, high, months) => (low === high ? `${months === 1 ? 'मागच्या महिन्यातल्या' : `मागच्या ${months} महिन्यांतल्या`} याच दिवसांवरून.` : `${rupees(low)} ते ${rupees(high)} च्या दरम्यान, मागच्या ${months} महिन्यांतल्या याच दिवसांवरून.`),
   stillDue: (n) => `${rupees(n)} ची ठरलेली पेमेंट्स अजून कापली जायची आहेत, ती यात नाहीत.`,
   early: 'एक पूर्ण महिना बघू दे, मग हा महिना कुठे थांबेल ते सांगू शकेन.',
-  regular: 'साधारण एका महिन्यात आपोआप कापली जाणारी पेमेंट्स',
+  regular: 'साधारण एका महिन्यात आपोआप कापली जाणारी पेमेंट्स', plans: 'साधारण एका महिन्यात सबस्क्रिप्शनचे', nonePlans: 'कोणतंही सबस्क्रिप्शन दिसलं नाही.',
   nextCharge: (n, name, amount, date) => `${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}. पुढचं ${name}, ${rupees(amount)}, ${joined(date, 'ला')}.`,
   noneRegular: 'दर महिन्याला कापलं जाणारं काही दिसलं नाही.',
   odd: (n) => (n ? (n === 1 ? 'पेमेंट बघण्यासारखं' : 'पेमेंट्स बघण्यासारखी') : 'वेगळी पेमेंट्स'),
@@ -432,8 +432,9 @@ function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   if (d.as === 'odd') return { lead: say.odd(d.found.length), note: d.found.length ? d.found.slice(0, 2).map((x) => oddLine(x, lang)).join(' ') : say.noOdd, spoken: d.found.length ? `${capital(times(d.found.length, lang))} ${say.odd(d.found.length)}${say.end}` : say.noOdd };
   if (d.as === 'repeats') {
     const next = [...d.list].sort((a, b) => (a.on < b.on ? -1 : 1))[0];
-    if (!next) return { lead: say.regular, note: say.noneRegular, spoken: say.noneRegular };
-    return { lead: say.regular, note: say.nextCharge(d.list.length, next.name, next.amount, longDate(dated(next.on), lang)), spoken: `${capital(spokenRupees(d.amount, lang))} ${say.regular}${say.end}` };
+    const lead = d.only ? say.plans : say.regular;
+    if (!next) return { lead, note: d.only ? say.nonePlans : say.noneRegular, spoken: d.only ? say.nonePlans : say.noneRegular };
+    return { lead, note: say.nextCharge(d.list.length, next.name, next.amount, longDate(dated(next.on), lang)), spoken: `${capital(spokenRupees(d.amount, lang))} ${lead}${say.end}` };
   }
   const { of } = d;
   // An average has a sentence of its own. Everything else is counted or added up.
