@@ -45,6 +45,7 @@ import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
 import { clauseOf, plainer, type Voice } from './clauses.ts';
 import { amountsOf, broken, judge, without, type Proof, type Wrong } from './proof.ts';
 import { meaning } from './switch.ts';
+import { couldBeBetter } from './better.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
@@ -586,18 +587,22 @@ function noteOn(r: Round, final: Final, { bad, wrong = [] }: Checked_): string {
 async function askedAgain(r: Round, final: Final, read: Checked_): Promise<{ turn: Turn; final: Final } | { tried: Final[] }> {
   const note: Step = { calls: [], results: [{ id: 'answer', text: resultOut(noteOn(r, final, read), r.l.spends, r.talk.names).slice(0, MOST_RESULT) }] };
   const tried: Final[] = [];
+  let fair: { turn: Turn; final: Final } | undefined;
   const read_ = (reply: Reply | undefined) => {
     if (!reply || !('answer' in reply)) return undefined;
     r.typedAs = reply.typed ?? r.typedAs;
     const { turn } = withAnswer(r, reply.answer);
-    if (!turn) tried.push(reply.answer);
-    return turn && { turn, final: reply.answer };
+    if (!turn) { tried.push(reply.answer); return undefined; }
+    const one = { turn, final: reply.answer };
+    if (!couldBeBetter(turn.say, r.heard, r.talk.turns.at(-1)).length) return one;
+    fair ??= one;
+    return undefined;
   };
   const put = askModel(r, true, [...r.steps, note], false).then(read_);
   const fresh = askModel(r, true).then(read_);
   const soon = <T>(x: Promise<T>) => Promise.race([x, new Promise<undefined>((go) => setTimeout(go, 0))]);
   const one = await Promise.race([fresh, put.then(async (x) => x && ((await soon(fresh)) ?? x))]);
-  return one ?? (await fresh) ?? (await put) ?? { tried };
+  return one ?? (await fresh) ?? (await put) ?? fair ?? { tried };
 }
 /** What isn't known and what would settle it, without an amount. */
 function notKnown(r: Round, proof?: Pick<Proof, 'unknown'>): string {
@@ -697,7 +702,8 @@ async function rounds(r: Round): Promise<Turn | undefined> {
         continue;
       }
       const read = withAnswer(r, final);
-      if (read.turn) return withTold(r, read.turn, final);
+      const more = read.turn && meaning.on ? couldBeBetter(read.turn.say, r.heard, r.talk.turns.at(-1)) : [];
+      if (read.turn && !more.length) return withTold(r, read.turn, final);
       r.last = true;
       if (!meaning.on) {
         if (repaired || r.left < REPAIR_MS) return withTold(r, withoutSay(r, final), final);
@@ -707,9 +713,10 @@ async function rounds(r: Round): Promise<Turn | undefined> {
       }
       r.more = Math.max(0, MEND_MS - r.left);
       r.works('look', agentCopy[r.lang].working.think);
-      const again = await askedAgain(r, final, read);
+      const again = await askedAgain(r, final, more.length ? { bad: more } : read);
       if (r.signal.aborted) return undefined;
       if ('turn' in again) return withTold(r, again.turn, again.final);
+      if (read.turn) return withTold(r, read.turn, final);
       const kept = [final, ...again.tried].map((x) => trimmed(r, x)).find((x) => x);
       return withTold(r, kept ?? withoutSay(r, again.tried[0] ?? final), final);
     }

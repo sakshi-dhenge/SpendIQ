@@ -16,7 +16,9 @@ import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
 /** Holds what he wants to say against what is known, before anybody sees or hears it. */
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
-const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
+const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily(?! (?:spend|need|expens|use))|roz(?!mar|\s+k[aei]\s+khar)|रोज़?(?![\u0900-\u097F])|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
+/** A claim about everybody else, which nothing here can show. */
+const OTHERS = /\b(?:more|less|better|worse|fewer) than (?:most|many|other|the average) (?:people|person|others|families|users)\b|\bthan most\b(?! of)|\b(?:zyada|adhik)?tar logo?n? se\b|ज़्यादातर लोगों से|ज्यादातर लोगों से|बहुतेक लोकांपेक्षा|इतरांपेक्षा/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
 /** Says that he did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
@@ -90,7 +92,8 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
   if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
-  if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');
+  if (/[{}]|<[\p{L}][^<>\n]*>/u.test(all)) bad.push('Write the amount itself, not {c1} and no <brackets>. Without the amount, answer without it.');
+  if (OTHERS.test(all)) bad.push('Nobody knows what other people spend or save. Leave them out.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
   return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }), ...(judged?.bad.length && { wrong: judged.bad }) };
 }

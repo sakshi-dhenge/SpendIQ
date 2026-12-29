@@ -45,3 +45,7 @@ test('what to ask next is never said twice, and a question they are asked stays'
   assert.equal(read('Sell the bike. What does the loan cost a month?', { next }).say, 'Sell the bike. What does the loan cost a month?');
   assert.equal(read('What is your pay?').say, 'What is your pay?');
 });
+test('a blank left from an example, and a claim about everybody else, are never said', () => {
+  wrong('You have ₹<in the bank> in the bank.', 'हर महीने ₹<extra> बच सकते हैं।', 'That is more than most people keep aside.', 'Aap zyadatar logon se behtar hain.');
+  good('Rapido took more than most of the rest did.', 'एक आम महीने में ₹15,404 रोज़मर्रा का खर्च है।', 'About ₹1,608 daily spending.');
+});

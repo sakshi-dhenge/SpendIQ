@@ -137,3 +137,16 @@ test('income kept from the tax office gets the plain no', async () => {
   assert.match(turn.say, /can’t help with that one/);
   assert.doesNotMatch(turn.say, /proper copy/);
 });
+test('the same answer to another question is asked for once more, and stands when nothing better comes', async () => {
+  const same = 'Eating out is where most of it went this month. Weekends made the largest part of that.';
+  const talk = newTalk();
+  const ask2 = (heard: string) => watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
+  server.replies = [says(same)];
+  await ask2('What is special in my month, tell me in words?');
+  server.replies = [says(same), says('Weekends are when you meet people, so plan one of them at home.'), says(same)];
+  assert.match((await ask2('and what does that mean for me?')).turn.say, /plan one of them at home/);
+  server.replies = [says(same)];
+  await ask2('tell me about it in general');
+  server.replies = [says(same), says(same), says(same)];
+  assert.match((await ask2('but what about my habits then?')).turn.say, /Eating out is where/);
+});
