@@ -43,4 +43,10 @@ export const talks: Record<string, { who: string; asks: Asked[] }> = {
   kirana: { who: 'Couple', asks: [{ q: 'किराने पर इस महीने कितना गया और कहाँ सबसे ज़्यादा?' }] },
   marathiPlan: { who: 'Deep', asks: [{ q: 'पुढच्या महिन्यात पैसे पुरतील का? काय कमी करू?' }] },
   goal: { who: 'Salaried', asks: [{ q: 'Will I reach my Goa goal on time? What if I put in 5000 extra?' }] },
+  // What an outside reviewer broke: short second questions, and questions that mix a meaning with their own money.
+  splitMore: { who: 'Salaried', asks: [{ q: 'Split my last Uber with 3 friends', facts: [['60']] }, { q: 'we also paid 90 for parking', facts: [['82.50']] }, { q: 'make it 5 people', facts: [['66']] }] },
+  cardMore: { who: 'Deep', asks: [{ q: 'Which card should I use on Amazon?' }, { q: 'and for Swiggy?' }] },
+  sipGoa: { who: 'Salaried', asks: [{ q: 'If I invest ₹2000 every month for 3 years how much will I put in and is that enough for my Goa trip?', facts: [['72,000']] }, { q: 'What is SIP in simple words? Can I lose money?' }] },
+  hiLeft: { who: 'Salaried', asks: [{ q: 'इस महीने बिल के बाद मैं और कितना खर्च कर सकता हूँ?', facts: [['9,095']] }] },
+  wantSave: { who: 'Deep', asks: [{ q: 'Plan January for me, I want to save ₹10,000', facts: [['18,160', '10,000']] }] },
 };

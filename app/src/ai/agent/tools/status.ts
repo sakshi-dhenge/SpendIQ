@@ -22,13 +22,13 @@ export type StatusArgs = { of: 'left' | 'budget' | 'goal' | 'bills' | 'bank' | '
 type Answered = Exclude<AskRoute, { kind: 'shop' }>;
 
 /** An answer in words, for the model or, with its figure in bold, for them. */
-export const inWords = (a: AskAnswer) => [a.after ? `**${a.headline}** ${a.after}` : a.headline, a.text, ...(a.lines?.length ? [''] : [])].filter(Boolean).map(ended).join(' ') + (a.lines ?? []).map((x) => `\n- ${x}`).join('');
-export const aloud = (a: AskAnswer) => [a.after ? `${a.headline} ${a.after}` : a.headline, a.text, ...(a.lines ?? [])].filter(Boolean).map(ended).join(' ');
-const ended = (s: string) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}.`);
+export const inWords = (a: AskAnswer, lang: Lang) => [a.after ? `**${a.headline}** ${a.after}` : a.headline, a.text, ...(a.lines?.length ? [''] : [])].filter(Boolean).map((x) => ended(x, lang)).join(' ') + (a.lines ?? []).map((x) => `\n- ${x}`).join('');
+export const aloud = (a: AskAnswer) => [a.after ? `${a.headline} ${a.after}` : a.headline, a.text, ...(a.lines ?? [])].filter(Boolean).map((x) => ended(x)).join(' ');
+const ended = (s: string, lang?: Lang) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}${lang === 'hi-IN' ? '।' : '.'}`);
 const MOST = 6;
 
 /** Shows an answer of `core/ask.ts`. */
-export const answerCard = (a: AskAnswer, inEnglish: string, ctx: Pick<ToolCtx, 'id'>): Made => ({ text: inEnglish, card: { id: ctx.id, is: 'answer', a }, say: inWords(a) });
+export const answerCard = (a: AskAnswer, inEnglish: string, ctx: Pick<ToolCtx, 'id' | 'lang'>): Made => ({ text: inEnglish, card: { id: ctx.id, is: 'answer', a }, say: inWords(a, ctx.lang) });
 export function routeCard(route: Answered, ctx: ToolCtx): Made {
   const { l, now, lang } = ctx;
   if (route.kind === 'talk' && route.about === 'okay' && comesFirst(0, l, now)) route = { kind: 'money', of: 'free' };
@@ -57,7 +57,7 @@ function knows(ctx: ToolCtx): Made {
   const a = answer({ kind: 'about' }, l, now, lang);
   const known = knowsFor(facts, l, ctx.heard, now, ctx.talk.names);
   const lines = facts.slice(0, MOST).map((f) => factLine(f, lang, l.categories));
-  return { text: `What they told you is listed on their screen.${known.length ? ` You know: ${known.join('; ')}.` : ' There is little so far.'}`, say: inWords(a), card: { id: ctx.id, is: 'answer', a: { ...a, lines } } };
+  return { text: `What they told you is listed on their screen.${known.length ? ` You know: ${known.join('; ')}.` : ' There is little so far.'}`, say: inWords(a, lang), card: { id: ctx.id, is: 'answer', a: { ...a, lines } } };
 }
 
 export const status: Tool = {

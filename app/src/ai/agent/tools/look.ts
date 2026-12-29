@@ -11,9 +11,11 @@ import { monthsOf } from '../../../core/months.ts';
 import { changeOf, draw, monthsBack, REST, sameMoney, sizeOf, type By, type Drawn, type Gap, type Look, type Money, type Mover, type Part, type Show } from '../../../core/screen.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { leadingText, partName, wordsFor } from '../../../i18n/screen.ts';
+import { storyCopy } from '../../../i18n/story.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, payeeOf, who, type Made, type Tool, type ToolCtx } from '../context.ts';
-import { CHOSEN, repeatsText } from '../facts.ts';
+import { CHOSEN } from '../../../brain/habits.ts';
+import { repeatsText } from '../facts.ts';
 import { datesOf, daysOf, labelOf, which, type Filters } from '../which.ts';
 
 /** Reads past payments. Every result begins with its amount and says which payments and which days are in it. */
@@ -172,7 +174,7 @@ function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, { l, now }: ToolCt
 const insideIds = (d: Extract<Drawn, { as: 'total' }>, { l, now }: ToolCtx) => { const all = draw({ as: 'list', of: d.of, order: 'latest' }, l, now); return all?.as === 'list' ? all.ids.map((id) => bookOf(l.spends).byId.get(id)!) : []; };
 /** Where most of it went, by place, and how much is everything else. */
 /** The largest part of a month is often rent, which is no answer to "where did my money go?" So it is named as what it is, with what they chose beside it. */
-function byItself(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string | undefined {
+function besideRent(parts: Part[], ctx: ToolCtx) {
   const { l, now } = ctx;
   const regular = running(l.spends, now, l.choices).flatMap((u) => {
     const is = repeatIs(u, l);
@@ -181,7 +183,12 @@ function byItself(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): strin
   const inPart = (p: Part) => regular.filter((x) => p.ids.includes(x.s.id));
   const chosen = parts.filter((p) => p.key !== REST).map((p) => { const own = inPart(p); return { p, amount: p.amount - own.reduce((n, x) => n + x.s.amount, 0), count: p.count - own.length }; }).sort((a, b) => b.amount - a.amount)[0];
   const [top] = parts[0] ? inPart(parts[0]).sort((a, b) => b.s.amount - a.s.amount) : [];
-  if (!top || !chosen || top.s.amount <= chosen.amount) return undefined;
+  return top && chosen && top.s.amount > chosen.amount ? { top, chosen } : undefined;
+}
+function byItself(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string | undefined {
+  const found = besideRent(parts, ctx);
+  if (!found) return undefined;
+  const { top, chosen } = found;
   return `${rupees(top.s.amount)} to ${payeeOf(ctx, top.s.id)} goes every month, the same amount${top.is === 'person' || top.is === 'rent' ? ', so it looks like rent' : ''}. Say that in a few words, and then the largest they choose themselves: ${name(chosen.p)}, ${rupees(chosen.amount)} in ${pays(chosen.count)}.`;
 }
 function largestPlaces(of: Money, ctx: ToolCtx): string | undefined {
@@ -212,7 +219,9 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function lookCard(look: Look, drawn: Drawn, ctx: ToolCtx, notes: string[] = []): Made {
   const inside = insideOf(drawn, ctx);
   const { lead, note } = wordsFor(drawn, ctx.l, ctx.now, ctx.lang);
-  const own = drawn.as === 'odd' ? note : `**${leadingText(drawn, ctx.lang)}** ${drawn.as === 'sum' ? drawn.title : lead}${ctx.lang === 'hi-IN' ? '।' : '.'} ${note}`.trim();
+  const rent = drawn.as === 'split' && drawn.by === 'budget' && !drawn.show && !drawn.of.names && !drawn.of.budget ? besideRent(drawn.parts, ctx) : undefined;
+  const said = rent && drawn.as === 'split' ? storyCopy[ctx.lang].where(partName(rent.chosen.p, 'budget', ctx.l, ctx.lang), rent.chosen.amount, [], true, rent.top.s.amount) : note;
+  const own = drawn.as === 'odd' ? note : `**${leadingText(drawn, ctx.lang)}** ${drawn.as === 'sum' ? drawn.title : lead}${ctx.lang === 'hi-IN' ? '।' : '.'} ${said}`.trim();
   const [first, ...more] = textOf(drawn, ctx).split('\n');
   return { text: [first, ...notes, coverage(drawn, ctx), ...more].filter(Boolean).join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: own };
 }

@@ -18,6 +18,7 @@ import { placeSaid } from './which.ts';
 import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
+import { STILL } from './facts.ts';
 import { whatIfIn } from './whatIf.ts';
 
 /**
@@ -146,8 +147,6 @@ function whatIfRead(heard: string, l: World, lang: Lang): Read[] | undefined {
   const args = { what: 'what_if' as const, ...change, title: whatIfCopy[lang].title, unit: 'rupees' as const };
   return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
 }
-/** What the budgets still allow this month. What is spare in the bank after them is another question. */
-const STILL = /\bhow much (?:more |else |money )?(?:can|could|may|should) (?:i|we) (?:still |safely )?spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
 const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g[eo]t)\b|\bagar\b.*\b(?:kharch|kharid|khareed|lu|loon|le liya)\b|अगर.*(?:खर्च|खरीद|लूँ|लूं|ले लि)|जर.*(?:खर्च|घेत|विकत)/i;
 /** What a question plainly wants, whoever answers it. */
 export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {

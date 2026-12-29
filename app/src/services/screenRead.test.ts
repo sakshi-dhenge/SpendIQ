@@ -113,3 +113,13 @@ test('the number in a hidden name is no day and no amount', () => {
     assert.deepEqual(readScreen(heard, undefined, { categories }, NOW).screen.looks, [total(month({ names: [who] }))], heard);
   }
 });
+
+test('a whole question after a talk about one shop is about everything, and who and which shop are the same to ask', () => {
+  const last = readScreen('How much on Zomato and Swiggy?', undefined, { categories }, NOW).screen;
+  const of = (heard: string) => { const [x] = readScreen(heard, last, { categories }, NOW).screen.looks; return 'of' in x ? x.of?.names : undefined; };
+  for (const heard of ['Compare October and November', 'who did I pay the most?', 'kisko sabse zyada paise diye?', 'biggest payment this month']) assert.equal(of(heard), undefined, heard);
+  assert.deepEqual(of('and in November?'), ['Zomato', 'Swiggy']);
+  assert.deepEqual(readScreen('Zomato aur Swiggy mein kisme zyada gaya?', undefined, { categories }, NOW).screen.looks.flatMap((x) => ('of' in x && x.of?.names) || []), ['Zomato', 'Swiggy', 'Zomato', 'Swiggy']);
+  const [who] = readScreen('who did I pay the most?', undefined, { categories }, NOW).screen.looks;
+  assert.ok(who.as === 'split' && who.by === 'place');
+});

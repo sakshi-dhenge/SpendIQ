@@ -3,12 +3,13 @@ import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
 import { placeFor, type Kind } from '../core/merchants.ts';
 import { dayKey } from '../core/money.ts';
+import { moneyNow } from '../core/moneyNow.ts';
 import { mayStop, monthlyTotal, standing, upcoming, type Upcoming } from '../core/repeats.ts';
 import type { AskAnswer } from '../core/ask.ts';
 import type { Lang } from '../core/types.ts';
 import { wayWords, waysCopy } from '../i18n/ways.ts';
+import { fewerAMonth, habitsOf } from './habits.ts';
 import { cabs } from './insights/cabs.ts';
-import { orders } from './insights/orders.ts';
 import { twice } from './insights/twice.ts';
 import type { Insight } from './insights/index.ts';
 import type { Ledger } from './now.ts';
@@ -16,12 +17,15 @@ import type { Ledger } from './now.ts';
 /** One change that would keep money every month, with the sum it keeps. */
 export type Way = {
   id: string;
-  kind: 'orders' | 'cabs' | 'twice' | 'plan' | 'card';
+  kind: 'habit' | 'cabs' | 'twice' | 'plan' | 'card';
   /** Rupees a month. */
   saves: number;
   /** The month it was seen in. */
   at: Date;
   facts: Insight['facts'];
+  /** The payments it is about, and how many of them it would spare. */
+  proof?: string[];
+  fewer?: number;
   /** The budget it comes out of. */
   budget?: string;
   /** The name of the plan that would go, or of the shop they pay most. A tip from AI is about this. */
@@ -33,7 +37,7 @@ export type Way = {
 };
 
 /** Until here a month is too young to show a habit, so the one before it speaks. */
-const YOUNG = 10;
+export const YOUNG = 10;
 /** A plan is worth a thought when its next payment is close. */
 const NEAR = 14;
 const SOON = 2;
@@ -53,16 +57,16 @@ function mostPaid(l: Ledger, proof: string[], kind: Kind): string | undefined {
   return [...paid].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-const feesOf = (l: Ledger, w: Way, now: Date) => platformFees(orders.look(l, w.at).flatMap((x) => l.spends.filter((s) => x.proof.includes(s.id))), now);
+/** With more, the list is a wall and none of them gets started. */
+const HABITS = 3;
+/** Food by app has its own name, because its tips and what they put aside are kept under it. */
+const idOf = (kind: Kind) => (kind === 'food_app' ? 'orders' : `habit:${kind}`);
 
 /** Every change that would keep money, the one that can't wait first and then the largest. */
 export function waysOf(l: Ledger, now: Date): Way[] {
-  const last = asOf(1, now);
-  const habit = (rule: typeof orders, saves: (x: Insight) => number, budget: string, kind: Kind): Way[] => {
-    const at = rule.look(l, now).length || now.getDate() > YOUNG ? now : last;
-    return rule.look(l, at).map((x) => ({ id: x.id, kind: rule.kind as Way['kind'], saves: saves(x), at, facts: x.facts, budget, about: mostPaid(l, x.proof, kind), go: x.go! }));
-  };
-  const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), go: x.go! }));
+  const at = now.getDate() > YOUNG ? now : asOf(1, now);
+  const rides = cabs.look(l, at).map((x): Way => ({ id: x.id, kind: 'cabs', saves: Number(x.facts.keeps), at, facts: x.facts, budget: 'travel', about: mostPaid(l, x.proof, 'cab'), proof: x.proof, fewer: Number(x.facts.swaps), go: x.go! }));
+  const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), proof: x.proof, go: x.go! }));
   const doubled = twice.look(l, now).map((x) => x.about);
   const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
   const card = cardWay(l, now);
@@ -70,25 +74,33 @@ export function waysOf(l: Ledger, now: Date): Way[] {
     id: `card:${card.card.id}`, kind: 'card', saves: card.saves, at: card.at, about: card.card.name, go: `/accounts?of=${encodeURIComponent(card.account)}`,
     facts: { name: card.card.name, percent: card.rate.percent, missed: card.missed, ...(card.rate.where !== 'online' && { places: card.places.slice(0, 2).join('|') }) },
   }] : [];
+  const habits = habitsOf(l, at).filter((h) => !(h.of === 'cab' && rides.length)).slice(0, HABITS).map((h): Way => {
+    const fees = h.of === 'food_app' ? platformFees(h.rows.map((e) => e.s), now) : 0;
+    const proof = h.rows.map((e) => e.s.id);
+    const own = l.categories.some((c) => c.id === h.budget);
+    return { id: idOf(h.of), kind: 'habit', saves: h.saves, at, facts: { of: h.of, n: h.n, every: h.every, count: h.count, all: h.all, each: h.each, ...(fees && { fees }) }, ...(own && { budget: h.budget }), about: mostPaid(l, proof, h.of), proof, fewer: fewerAMonth(h), go: own ? `/category/${h.budget}` : '/where' };
+  });
   const all: Way[] = [
     ...(next ? [{ id: `plan:${next.key}`, kind: 'plan' as const, saves: monthlyTotal([next]), at: now, facts: { name: next.merchant }, about: next.merchant, charge: next, go: '/repeats' }] : []),
     ...plans,
-    ...habit(orders, (x) => x.saves!, 'food', 'food_app').map((w) => { const fees = feesOf(l, w, now); return fees ? { ...w, facts: { ...w.facts, fees } } : w; }),
+    ...habits,
     ...cards,
     // One suggestion of this size is enough, and the card changes nothing about how they travel.
-    ...(card ? [] : habit(cabs, (x) => Number(x.facts.keeps), 'travel', 'cab')),
+    ...(card ? [] : rides),
   ];
   return all.filter((w) => w.saves > 0 && !l.said?.[wayKey(w.id, now)] && ![w.id, w.kind, w.budget].some((x) => x && l.quiet?.includes(x)))
     .sort((a, b) => Number(isSoon(b)) - Number(isSoon(a)) || b.saves - a.saves);
 }
+const LEAST_FREE = 500;
 export const waysTotal = (ways: Way[]) => ways.reduce((n, w) => n + w.saves, 0);
 
 /** "How can I save more?" The same ways as the page, so the coach never says another number. */
 export function waysAnswer(l: Ledger, now: Date, lang: Lang): AskAnswer | undefined {
   const ways = waysOf(l, now);
   if (!ways.length) return undefined;
+  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0;
   return {
-    headline: rupees(waysTotal(ways)), after: waysCopy[lang].keep, fraction: 0, tone: 'plain', text: '', open: '/ways',
-    lines: ways.slice(0, 3).map((w) => `${wayWords(w, lang).title}: ${rupees(w.saves)}`),
+    headline: rupees(waysTotal(ways)), after: waysCopy[lang].keep, fraction: 0, tone: 'plain', text: free >= LEAST_FREE ? waysCopy[lang].now(free) : '', open: '/ways',
+    lines: ways.map((w) => `${wayWords(w, lang).title}: ${rupees(w.saves)}`),
   };
 }

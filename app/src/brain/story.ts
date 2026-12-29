@@ -12,11 +12,8 @@ import { payeeName } from '../i18n/payee.ts';
 import { partName } from '../i18n/screen.ts';
 import { storyCopy } from '../i18n/story.ts';
 import { wayWords } from '../i18n/ways.ts';
-import { cabs } from './insights/cabs.ts';
 import { cantWait, insightsOf, type Insight } from './insights/index.ts';
 import { chargesOf } from './insights/look.ts';
-import { orders } from './insights/orders.ts';
-import { twice } from './insights/twice.ts';
 import { knownOf } from './know.ts';
 import { repeatIs } from './nextMonth.ts';
 import type { Ledger } from './now.ts';
@@ -56,7 +53,6 @@ const EACH = [0, 48, 40, 32];
 /** Home says these itself, or they aren't about payments. */
 const NOT_NEWS = ['free', 'ahead', 'found'];
 /** A habit loses this many of its payments. */
-const FEWER = 2;
 
 type Ids = { amount: (id: string) => number; time: (id: string) => number };
 const group = (key: string, label: string, tone: Tone, ids: string[], { amount }: Ids): Group => ({ key, label, tone, marks: ids.filter((id) => amount(id) > 0).map((id) => ({ ids: [id], size: amount(id) })) });
@@ -75,16 +71,16 @@ const firstSentence = (text: string) => text.split(/(?<=[.।?]) /)[0];
 
 /** The payments a way to save is about, and which of them it would spare. */
 function paymentsOfWay(w: Way, l: Ledger): { kept: string[]; others: string[] } {
-  const rule = { orders, cabs, twice }[w.kind as 'orders' | 'cabs' | 'twice'];
   if (w.charge) return { kept: chargesOf(w.charge, l.spends).slice(-1).map((s) => s.id), others: [] };
-  const proof = rule?.look(l, w.at).find((x) => x.id === w.id)?.proof ?? [];
+  const proof = w.proof ?? [];
   if (w.kind === 'twice') {
     const { byId } = bookOf(l.spends);
     const least = proof.filter((id) => byId.get(id)?.name === w.facts.least || byId.get(id)?.s.merchant === w.facts.least);
     const kept = least.length ? least : proof.slice(-1);
     return { kept, others: proof.filter((id) => !kept.includes(id)) };
   }
-  return { kept: proof.slice(-FEWER), others: proof.slice(0, -FEWER) };
+  const fewer = w.fewer ?? 1;
+  return { kept: proof.slice(-fewer), others: proof.slice(0, -fewer) };
 }
 
 /** The story of the month `back` months ago, or nothing when there is too little to tell. */

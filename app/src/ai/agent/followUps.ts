@@ -53,7 +53,9 @@ export function splitAgain(heard: string, before: Turn | undefined, l: World, la
   };
   if (price) {
     if (other || asksSplit(heard)) return undefined;
-    if (FEE.test(heard) || (MORE.test(heard) && US.test(heard))) return [share(`(${total}+${price})/${people}`)];
+    const fee = FEE.exec(heard)?.[0].toLowerCase();
+    // The card then says "Uber + parking", because the whole sum isn't for the ride any more.
+    if (fee || (MORE.test(heard) && US.test(heard))) return [share(`(${total}+${price})/${people}`, { ...(what && { what: fee ? `${what} + ${fee}` : what }), ...(on && { on }) })];
     return NO.test(heard) && !guessCategory(heard, l.categories) ? [share(`${price}/${people}`)] : undefined;
   }
   if (BEFORE.test(heard)) {

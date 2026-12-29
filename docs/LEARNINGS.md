@@ -208,6 +208,17 @@ holds the reasons.
 - **Say where an answer comes from, and only that.** "What is a SIP?" claimed to come from their bank, because the phone had looked
   something up in case.
 
+- **The first question of our track had the thinnest answer.** "How can I save more?" said "Stop Netflix: ₹649" and nothing else, for someone
+  who eats out 27 times a month, because ways to save only knew three special cases. It now comes from what the person
+  chooses most (`brain/habits.ts`), and Home, the page and Savvy read the same list.
+- **Say a change the way people live it.** "Two fewer meals out a week" can be pictured. "Nine fewer a month" and "spend 25% less" can't.
+  It is never more than half of what they do now, and three cups of tea are left alone.
+- **"Not this month" can be untrue.** The budgets had no room for headphones, and the bank had ₹23,920 to spare. Say both, with what stays.
+- **After an amount is added, the name has to change too.** "₹330 for Uber" was wrong once the parking was in it.
+- **A rule about one language, told to the model for all of them, brings that language back.** The English story came out in Hindi. Each
+  language gets only its own rule.
+- **Rent is not news.** It is the largest payment of every month, so "your biggest expense" names it in passing and then says the largest besides it.
+
 ## Machines and phones
 
 - `expo lint` installs ESLint and changes `package.json` when it isn't set up. Don't run it here.

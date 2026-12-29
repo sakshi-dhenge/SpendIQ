@@ -6,6 +6,7 @@ import { waysCopy, wayWords } from '../i18n/ways.ts';
 import { planNudges } from '../nudges/plan.ts';
 import { knownOf } from './know.ts';
 import { homeCards, type Ledger } from './now.ts';
+import { fewerAMonth, habitsOf } from './habits.ts';
 import { wayKey, waysAnswer, waysOf, waysTotal } from './ways.ts';
 
 const NOW = new Date(DEMO_NOW);
@@ -13,41 +14,51 @@ const l: Ledger = { categories: seedCategories, spends: [...earlierSpends, ...se
 
 test('what leaves tomorrow comes first, then what keeps most, and the sum is their sum', () => {
   const ways = waysOf(l, NOW);
-  assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['orders', 540], ['cabs', 320]]);
-  assert.equal(waysTotal(ways), 1159);
+  assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['habit', 1040], ['habit', 900], ['habit', 680], ['cabs', 320]]);
+  assert.equal(waysTotal(ways), 3239);
   assert.deepEqual(ways.map((w) => wayWords(w, 'en-IN')), [
     { title: 'Stop Video streaming', why: 'Renews tomorrow. Only if you no longer use it.' },
-    { title: 'Two fewer food orders', why: '10 in December, ₹2,731. About ₹176 was platform fees.' },
+    { title: 'One fewer food order a week', why: '10 in December, ₹2,731. About ₹176 was platform fees.' },
+    { title: 'One fewer online order a month', why: '3 in December, about ₹899 each' },
+    { title: 'One fewer meal out a week', why: '10 in December, about ₹170 each' },
     { title: 'Metro for two cab rides', why: '5 in December, about ₹220 each. Metro is about ₹60.' },
   ]);
 });
 
 test('the right card takes the place of the metro, and is told where it counts', () => {
   const ways = waysOf({ ...l, told: seedTold }, NOW);
-  assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['orders', 540], ['card', 310]]);
-  assert.deepEqual(wayWords(ways[2], 'en-IN'), { title: 'Use SBI Cashback online', why: '₹6,251 went another way in December.' });
-  for (const lang of ['hi-IN', 'mr-IN'] as const) assert.doesNotMatch(Object.values(wayWords(ways[2], lang)).join(), /undefined|NaN/);
+  assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['habit', 1040], ['habit', 900], ['habit', 680], ['card', 310]]);
+  assert.deepEqual(wayWords(ways[4], 'en-IN'), { title: 'Use SBI Cashback online', why: '₹6,251 went another way in December.' });
+  for (const lang of ['hi-IN', 'mr-IN'] as const) assert.doesNotMatch(Object.values(wayWords(ways[4], lang)).join(), /undefined|NaN/);
 });
 
 test('put aside is gone till the month ends, and silenced stays gone', () => {
-  assert.deepEqual(waysOf({ ...l, said: { [wayKey('orders', NOW)]: '2026-12-26' } }, NOW).map((w) => w.kind), ['plan', 'cabs']);
-  assert.deepEqual(waysOf({ ...l, quiet: ['food'] }, NOW).map((w) => w.kind), ['plan', 'cabs']);
+  assert.deepEqual(waysOf({ ...l, said: { [wayKey('orders', NOW)]: '2026-12-26' } }, NOW).map((w) => w.id), ['plan:videostreaming', 'habit:online', 'habit:eating_out', 'cabs']);
+  assert.deepEqual(waysOf({ ...l, quiet: ['food'] }, NOW).map((w) => w.id), ['plan:videostreaming', 'habit:online', 'cabs']);
   assert.notEqual(wayKey('orders', NOW), wayKey('orders', new Date(2027, 0, 2)));
 });
 
 test('in the first days of a month the one before it speaks, and is named', () => {
   const ways = waysOf(l, new Date(2027, 0, 3, 10));
-  const orders = ways.find((w) => w.kind === 'orders')!;
+  const orders = ways.find((w) => w.id === 'orders')!;
   assert.match(wayWords(orders, 'en-IN').why, /in December/);
   // By the middle of a month without orders the habit is over.
-  assert.equal(waysOf(l, new Date(2027, 0, 15, 10)).some((w) => w.kind === 'orders'), false);
+  assert.equal(waysOf(l, new Date(2027, 0, 15, 10)).some((w) => w.id === 'orders'), false);
 });
 
 test('the coach says the same sum as the page, and nothing when there is nothing', () => {
   const a = waysAnswer(l, NOW, 'en-IN')!;
-  assert.deepEqual([a.headline, a.after, a.open], ['₹1,159', waysCopy['en-IN'].keep, '/ways']);
-  assert.deepEqual(a.lines, ['Stop Video streaming: ₹299', 'Two fewer food orders: ₹540', 'Metro for two cab rides: ₹320']);
+  assert.deepEqual([a.headline, a.after, a.open], ['₹3,239', waysCopy['en-IN'].keep, '/ways']);
+  assert.deepEqual(a.lines, ['Stop Video streaming: ₹299', 'One fewer food order a week: ₹1,040', 'One fewer online order a month: ₹900', 'One fewer meal out a week: ₹680', 'Metro for two cab rides: ₹320']);
   assert.equal(waysAnswer({ ...l, spends: [] }, NOW, 'en-IN'), undefined);
+});
+
+test('the change is never more than half of what they do now, and a single dear buy is no habit', () => {
+  const eat = (n: number, amount: number) => Array.from({ length: n }, (_, i) => ({ id: `e${i}-${amount}`, at: new Date(2026, 11, 1 + (i % 25), 13).toISOString(), merchant: 'McDonalds', amount, categoryId: 'food', source: 'sms' as const }));
+  const of = (spends: ReturnType<typeof eat>) => habitsOf({ ...l, spends: [...earlierSpends.filter((s) => s.categoryId !== 'food'), ...spends] } as Ledger, NOW).find((h) => h.of === 'eating_out');
+  for (const n of [2, 4, 5, 9, 15, 24]) { const h = of(eat(n, 400)); assert.ok(h && fewerAMonth(h) <= Math.max(1, (n * 30) / 26 / 2), `${n} meals`); assert.equal(h.saves, fewerAMonth(h) * 400); }
+  assert.equal(of(eat(3, 60)), undefined, 'three cups of tea are nobody’s problem');
+  assert.equal(of([...eat(4, 400), ...eat(1, 9000)])?.each, 400);
 });
 
 test('every way has words in three languages', () => {

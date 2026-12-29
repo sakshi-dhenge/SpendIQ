@@ -17,13 +17,16 @@ import { useDid, world } from '../state/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Chip, COLUMN, OnPage, Panel, Section, T } from '../ui/kit.tsx';
+import type { IconName } from '../ui/Icon.tsx';
 import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Total } from '../ui/Total.tsx';
 import { c } from '../ui/tokens.ts';
 import { Listed } from '../ui/Unfold.tsx';
 
-const ICON = { orders: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat', card: 'cash' } as const;
+const ICON = { habit: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat', card: 'cash' } as const;
+const HABIT_ICON: Partial<Record<string, IconName>> = { cab: 'travel', online: 'shopping', fun: 'ticket' };
+const iconOf = (w: Way) => (w.kind === 'habit' && HABIT_ICON[String(w.facts.of)]) || ICON[w.kind];
 /** Money to put right or put away once. It isn't in the monthly sum above it. */
 const ONCE = ['double', 'part_paid', 'fees', 'price_up', 'baskets', 'free'];
 
@@ -91,7 +94,7 @@ function Then({ w, now, first, open, onOpen }: One & { first: boolean; open: boo
   const { lang } = useCopy();
   const { title, why } = wayWords(w, lang);
   return (
-    <Row first={first} icon={ICON[w.kind]} title={title} note={why} open={open} onPress={onOpen} right={<T w="s" style={COLUMN}>{rupees(w.saves)}</T>}>
+    <Row first={first} icon={iconOf(w)} title={title} note={why} open={open} onPress={onOpen} right={<T w="s" style={COLUMN}>{rupees(w.saves)}</T>}>
       {w.charge ? <PlanAnswers w={w} /> : <HabitAnswers w={w} now={now} />}
     </Row>
   );

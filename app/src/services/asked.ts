@@ -49,9 +49,9 @@ const talkIn = (t: string) => TALK.find(([r]) => r.test(t))?.[1];
 /** Everything around the name of a thing in a question about money. What is left without these is what they mean. */
 const AROUND = new RegExp(`^(${[
   'how|much|many|what|whats|where|when|which|who|did|do|does|have|has|had|i|im|ive|we|my|me|our|the|a|an|this|that|it|its|is|was|were|are|be|been|on|at|to|for|from|in|of|with|by|all|total|altogether|so|far|just|only|please|tell|show|give|gave|spent|spend|spending|spends|expenses?|paid|pay|payments?|bought|buy|buying|cost|costs|went|gone|go|get|money|cash flow|rupees?|rs|inr|amount|left|up|out|about|and|also|compare|vs|versus|more|most|than|or|between|month|months|week|weeks|day|days|year|now|till|until|yet|you|can|should|save|saved|remaining|balance|budget|account|bank|using|via|through|orders?|ordering|today|morning|night|evening|really|actually|ever|even|ok|okay|hey|hi|bro|per|each|every|average|usually|low|high|less|big|biggest|largest|highest|expensive|costliest|single|purchase|thing|things|stuff|one|other|others|s',
-  'kitn[aei]|kitni|kya|kab|kaun|kon|kaunsa|kaisa|kaise|kaha|kahan|kyu|kyun|kyon|mera|mere|meri|maine|mene|main|mein|mai|me|mujhe|hum|humne|ne|ko|ka|ke|ki|pe|par|per|se|tak|liye|wala|wale|wali|hai|hain|ho|hu[ae]|hui|aay[ai]|aaye|aya|tha|the|thi|gay[aei]|gaye|kiy[ae]|kiye|kar|karke|kart[ae]|diy[aei]|diye|lag[aei]|laga|liy[ae]|ud[ai]\\w*|kharch\\w*|pais[ae]|paison|rupay[ae]?|rupaiya|bach\\w*|baa?ki|batao|bata|bataiye|zyada|jyada|sabse|kam|aur|ya|aaj|ab|abhi|bhai|yaar|wo|woh|ye|yeh|poora|pura|saar[aei]|mahin\\w*|haft\\w*|hafte|din|bada|badi|bade|mehnga|kharid[aei]|total|hisaab|hisab|dikhao|dikha|de|do|na|toh|to|bhi|hi|phir|raat|subah',
+  'kitn[aei]|kitni|kya|kab|kaun|kon|kaunsa|kaisa|kaise|kaha|kahan|kyu|kyun|kyon|mera|mere|meri|maine|mene|main|mein|mai|me|mujhe|hum|humne|ne|ko|ka|ke|ki|pe|par|per|se|tak|liye|wala|wale|wali|hai|hain|ho|hu[ae]|hui|aay[ai]|aaye|aya|tha|the|thi|gay[aei]|gaye|kiy[ae]|kiye|kar|karke|kart[ae]|diy[aei]|diye|lag[aei]|laga|liy[ae]|ud[ai]\\w*|kharch\\w*|pais[ae]|paison|rupay[ae]?|rupaiya|bach\\w*|baa?ki|batao|bata|bataiye|zyada|jyada|sabse|kam|aur|ya|aaj|ab|abhi|bhai|yaar|wo|woh|ye|yeh|poora|pura|saar[aei]|mahin\\w*|haft\\w*|hafte|din|bada|badi|bade|mehnga|kharid[aei]|total|hisaab|hisab|dikhao|dikha|de|do|na|toh|to|bhi|hi|phir|raat|subah|kis|kis(?:me|mein|pe|par|ko|ka|ke|ki|se)|kise|dono|donon',
   'kiti|zal[aei]|jhal[aei]|gel[aei]|majh[aei]|mi|mala|aahe|ahe|aahet|var|madhe|sathi|url[aei]|ani|sarvat|jast',
-  'कितन.*|आय.*|आए|आल.*|क्या|कब|कौन.*|कहाँ|कहां|कैसे|क्यों|मेर.*|मैंने|मैने|मैं|में|मे|मुझे|हम|हमने|ने|को|का|के|की|पर|पे|से|तक|लिए|वाल.*|है|हैं|हो|हुआ|हुई|हुए|था|थे|थी|गया|गए|गये|गई|किय.*|किए|दिय.*|दिए|लगा|लगे|लगी|लिय.*|उड़.*|उड.*|खर्च.*|पैस.*|रुप.*|बच.*|बाकी|बताओ|बताइए|सबसे|ज्यादा|और|या|आज|अब|अभी|यह|ये|वो|पूरा|कुल|सब|महीन.*|हफ्त.*|दिन.*|भी|बड़.*|बड.*|महंग.*|जाता|जाते|जाती',
+  'कितन.*|आय.*|आए|आल.*|क्या|कब|कौन.*|कहाँ|कहां|कैसे|क्यों|मेर.*|मैंने|मैने|मैं|में|मे|मुझे|हम|हमने|ने|को|का|के|की|पर|पे|से|तक|लिए|वाल.*|है|हैं|हो|हुआ|हुई|हुए|था|थे|थी|गया|गए|गये|गई|किय.*|किए|दिय.*|दिए|लगा|लगे|लगी|लिय.*|उड़.*|उड.*|खर्च.*|पैस.*|रुप.*|बच.*|बाकी|बताओ|बताइए|सबसे|ज्यादा|और|या|आज|अब|अभी|यह|ये|वो|पूरा|कुल|सब|महीन.*|हफ्त.*|दिन.*|भी|बड़.*|बड.*|महंग.*|जाता|जाते|जाती|किस|किसे|किस(?:में|मे|को|का|के|की|पर|पे|से)|दोनों|दोनो',
   'किती|कधी|कुठे|काय|माझ.*|मी|मला|आम्ही|झाल.*|गेल.*|केल.*|दिल.*|लागल.*|आहे|आहेत|वर|मध्ये|साठी|ला|ची|चा|चे|चं|आणि|किंवा|सगळ.*|सर्वात|जास्त|उरल.*|शिल्लक|एकूण|महिन.*|आठवड.*|दिवस.*|मोठ.*|वाचव.*|हिशोब|सांग.*|तर|पण|हे|ते|तो|ती|होत.*',
 ].join('|')})$`);
 const OF = /^(ka|ke|ki|का|के|की|च[ाेीं])$/;
@@ -120,7 +120,9 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   const past = pastIn(heard, now);
   const named = namesIn(past.rest, cats);
   const amount = readAmount(past.rest);
-  const talk = route.kind === 'unknown' ? talkIn(t.trim()) : undefined;
+  // "मैं ज़्यादा पैसे कैसे बचाऊँ" is no question about the most or about what was saved, whatever its words were read as.
+  const about = talkIn(t.trim());
+  const talk = route.kind === 'unknown' || (about === 'save' && !amount) ? about : undefined;
   if (TELL_ME.test(t)) return { kind: 'unknown' };
   const budget = budgetIn(past.rest, cats);
   if (BIGGEST.test(t)) return { kind: 'biggest', ...when(past), ...(budget && { categoryId: budget }) };

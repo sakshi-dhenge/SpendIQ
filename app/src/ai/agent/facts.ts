@@ -1,7 +1,9 @@
 import { insightsOf } from '../../brain/insights/index.ts';
 import { chargesOf } from '../../brain/insights/look.ts';
 import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/nextMonth.ts';
-import { waysOf } from '../../brain/ways.ts';
+import { CHOSEN, chosenIn, isOneOff, middleOf } from '../../brain/habits.ts';
+import { asOf } from '../../core/days.ts';
+import { waysOf, waysTotal, YOUNG } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
@@ -75,6 +77,9 @@ export function billsText(ctx: ToolCtx): { text: string; value: number } {
   ]) };
 }
 
+/** What the budgets still allow this month. What is spare in the bank after them is another question. */
+export const STILL = /\bhow much (?:more |else |money )?(?:can|could|may|should) (?:i|we) (?:still |safely )?spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
+
 /** Every budget, those that are over first, and what no budget covers. */
 export function budgetsText(ctx: ToolCtx): string {
   const { l, now } = ctx;
@@ -82,7 +87,9 @@ export function budgetsText(ctx: ToolCtx): string {
   const over = all.filter((x) => x.left < 0);
   const m = monthState(l.categories, l.spends, now);
   const outside = sum((bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && !l.categories.some((c) => c.id === groupOf(e, l.categories))).map((e) => e.s.amount));
+  const extra = STILL.test(ctx.heard) ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0 : 0;
   return joined([
+    STILL.test(ctx.heard) && m.left > 0 && `${rupees(m.left)}: what they can still spend this month, after the bills. Say this first.${extra > 0 ? ` The ${rupees(extra)} that is extra in the bank comes on top of it and is there to save. Neither one includes the other.` : ''}`,
     over.length ? `${over.length} of ${all.length} budgets ${over.length === 1 ? 'is' : 'are'} over, by ${rupees(-sum(over.map((x) => x.left)))}${over.length > 1 ? ' together' : ''}.` : `${rupees(0)} over budget: none of the ${all.length} budgets is over. ${rupees(m.left)} is left in all of them together.`,
     `${all.map((x) => `${partOf(x.c.id, ctx)}: ${rupees(x.spent)} spent of ${rupees(x.c.limit)}, ${rupees(Math.abs(x.left))} ${x.left < 0 ? 'over' : 'left'}`).join('; ')}.`,
     outside > 0 && `${rupees(outside)} went on things that have no budget at all. That is not over any budget.`,
@@ -133,48 +140,30 @@ function usualText({ l, now }: ToolCtx): string | undefined {
   return `${name}, if it goes like a usual month: pay ${rupees(n.pay!)}, less ${rupees(n.usual)} of everyday spending${n.apart ? ` and ${rupees(n.apart)} of regular payments` : ''}. ${n.over < 0 ? `That is ${rupees(-n.over)} more than the pay, so it is short before anything new is added, and a new EMI makes it worse` : `${rupees(n.over)} of that month's pay stays over`}.`;
 }
 
-/** Things decided each time. Weekly groceries, medicine and fuel are not where to save first. */
-export const CHOSEN: Kind[] = ['food_app', 'eating_out', 'quick', 'online', 'store', 'cab', 'fun'];
-const YOUNG = 10;
-const isOneOff = (e: Entry, usual: number) => e.s.amount > 2000 && e.s.amount > 4 * usual;
 type Change = { text: string; keeps: number; amount: number; what: string; budget: string };
-/** What one of them usually costs. The middle one, because a single fridge would make every purchase look dear. */
-export function middleOf(amounts: number[]): number {
-  if (!amounts.length) return 0;
-  const s = [...amounts].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-/** What they choose most, the largest first, and what a little less of each would keep. */
-function changesOf(ctx: ToolCtx): Change[] {
+/** What they choose most, the largest first, and what a little less of each would keep. A plan for a month its pay doesn't cover needs more than a little. */
+function changesOf(ctx: ToolCtx, planning = false): Change[] {
   const { l, now } = ctx;
   // A month that has just begun shows no habit yet, so the one before it speaks.
-  const back = now.getDate() > YOUNG ? 0 : 1;
-  const when = back ? `in ${monthName(new Date(now.getFullYear(), now.getMonth() - 1, 1), EN)}` : 'so far this month';
-  const rows = (bookOf(l.spends).months.get(monthOf(now) - back) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
+  const young = now.getDate() <= YOUNG;
+  const at = young ? asOf(1, now) : now;
+  const when = young ? `in ${monthName(at, EN)}` : 'so far this month';
   const ways = waysOf(l, now);
-  // With pay that doesn't last the month, two orders fewer would only sound like help.
-  const hard = (nextMonth(l, now)?.over ?? 0) < 0;
+  const hard = planning && (nextMonth(l, now)?.over ?? 0) < 0;
   return CHOSEN.flatMap((kind): Change[] => {
-    const all = rows.filter((e) => e.kind === kind);
-    const usual = middleOf(all.map((e) => e.s.amount));
-    // A television says nothing about a habit, and leaving one out isn't something to repeat every month.
-    const mine = all.filter((e) => !isOneOff(e, usual));
+    const mine = chosenIn(l, at, kind);
     if (mine.length < 2) return [];
     const amount = Math.round(sum(mine.map((e) => e.s.amount)));
     const what = partName({ key: kind, name: '', kind, amount, count: 0, ids: [] }, 'reason', l, namesIn(ctx));
-    const way = ways.find((w) => (w.kind === 'orders' && kind === 'food_app') || (w.kind === 'cabs' && kind === 'cab'));
+    const way = ways.find((w) => (w.kind === 'habit' && w.facts.of === kind) || (w.kind === 'cabs' && kind === 'cab'));
     const each = middleOf(mine.map((e) => e.s.amount));
-    const few = mine.length < 5;
-    // Groceries left out of one order are bought in another, so nothing is promised for them.
-    const small = kind === 'quick' ? 0 : way?.saves ?? tens(few ? each : each * 2);
     const half = tens(each * Math.floor(mine.length / 2));
-    const halve = hard && kind !== 'quick' && way?.kind !== 'cabs' && half > small;
-    const keeps = halve ? half : small;
-    const keep = way?.kind === 'cabs' ? `Metro instead of two of them keeps ${rupees(keeps)} a month`
-      : kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
-        : halve ? `Half as many keep about ${rupees(keeps)} a month`
-        : few ? `Leaving out one keeps about ${rupees(keeps)}` : `Two fewer keep about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}`;
+    // Groceries left out of one order are bought in another, so nothing is promised for them.
+    const halve = hard && kind !== 'quick' && way?.kind !== 'cabs' && half > (way?.saves ?? 0);
+    const keeps = halve ? half : way?.saves ?? 0;
+    const keep = kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
+      : halve ? `Half as many keep about ${rupees(half)} a month`
+        : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : 'No change is suggested here';
     return [{ what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)}). ${keep}` }];
   }).sort((a, b) => b.amount - a.amount).slice(0, 4);
 }
@@ -193,23 +182,21 @@ function topOf(rows: Entry[]): string {
 export function waysText(ctx: ToolCtx): string {
   const { l, now } = ctx;
   const changes = changesOf(ctx);
-  const plans = waysOf(l, now).filter((w) => w.kind === 'plan' || w.kind === 'twice');
+  const ways = waysOf(l, now);
   const seen = insightsOf(l, now).filter((x) => ['month', 'baskets', 'fees', 'priceUp', 'price_up', 'double'].includes(x.kind)).slice(0, 3).map((x) => insightWords(x, EN));
-  const best = changes.filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps).slice(0, 2);
   const { free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   return joined([
-    f && f.free > 0 && best.length > 0 && `How much they can save: ${rupees(f.free)} right now, because it is extra in the bank, and about ${rupees(sum(best.map((x) => x.keeps)))} a month from now on with ${best.length > 1 ? 'two changes' : 'one change'}, on ${best.map((x) => `${x.what.toLowerCase()} (${rupees(x.keeps)})`).join(' and ')}.`,
+    ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of the changes listed under your words: ${ways.map((w) => { const { title, why } = wayWords(w, EN); return `${title}, ${rupees(w.saves)} (${why.replace(/\.$/, '')})`; }).join('; ')}. Say this sum and the largest one or two of them.`,
+    f && f.free > 0 && `${rupees(f.free)} more could be saved once, right now, because it is extra in the bank.`,
     changes.length ? `What they choose themselves, the largest first: ${changes.map((x) => x.text).join('. ')}.` : 'No habit stands out that could simply shrink.',
-    !(f && f.free > 0) && best.length > 1 && `${best.map((x) => `${rupees(x.keeps)} on ${x.what.toLowerCase()}`).join(' and ')} together keep about ${rupees(sum(best.map((x) => x.keeps)))} a month.`,
     largeOnes(ctx),
-    plans.length > 0 && `Plans: ${plans.map((w) => { const { title, why } = wayWords(w, EN); return `${title}, ${rupees(w.saves)} a month (${why})`; }).join('; ')}`,
     unplacedText(ctx),
     seen.length > 0 && `Noticed: ${seen.map((x) => [x.title, x.note].filter(Boolean).join('. ')).join(' ')}`,
   ]);
 }
 
 /** The changes a plan is made with, so that its words, its limits and its card all say the same. */
-const chosenOf = (ctx: ToolCtx) => changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps).slice(0, 2);
+const chosenOf = (ctx: ToolCtx) => changesOf(ctx, true).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps).slice(0, 2);
 /** The month to come: what goes anyway, a limit for each budget they use, and what stays. */
 export function monthPlan(ctx: ToolCtx): MonthPlan | undefined {
   const { l, now } = ctx;

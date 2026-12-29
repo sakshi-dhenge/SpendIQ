@@ -315,13 +315,13 @@ test('what they say they paid is added at once by the phone, on the day they sai
 test('nobody is told that something was done or will be, unless it was: she gets her tools back once to do it', async () => {
   const promise = says('I’ll remind you to cancel Netflix on 8 January.');
   server.replies = [promise, calls(['do', { what: 'remind', text: 'Cancel Netflix', on: '2027-01-08' }]), says('A reminder for 8 January is ready. Tap it to save it.')];
-  const { turn } = await ask('remind me to cancel netflix on 8 january');
+  const { turn } = await ask('remind me to cancel netflix a day before it renews');
   assert.ok(turn.cards.some((c) => c.is === 'done' && c.tap?.do === 'remind'));
   assert.equal(server.asked[1].last, undefined, 'it can still do it');
   assert.match(server.asked[1].steps.at(-1)!.results[0].text, /call do now/);
   // Ready is not set: only their tap does that.
   Object.assign(server, { asked: [], replies: [calls(['do', { what: 'remind', text: 'Cancel Netflix', on: '2027-01-08' }]), says('I’ve set a reminder for 8 January.'), says('It is ready for 8 January. One tap adds it.')] });
-  assert.match((await ask('remind me to cancel netflix on 8 january')).turn.say, /One tap/);
+  assert.match((await ask('remind me to cancel netflix a day before it renews')).turn.say, /One tap/);
   for (const say of ['I’ll remind you on the 8th.', 'Added ₹60 for the auto.', 'मैं आपको याद दिला दूँगी।', 'ठीक है, जोड़ दिया।', 'Theek hai, main yaad dila dungi.', 'मी तुम्हाला आठवण करून देईन.']) {
     Object.assign(server, { asked: [], replies: [says(say), says(say), says(say)] });
     assert.doesNotMatch((await ask(UNSURE)).turn.say, /remind|Added|याद|जोड़|dila|आठवण/, say);
@@ -568,7 +568,7 @@ test('a bill on the screen is shared again with one thing changed', async () => 
   assert.deepEqual(await after('Split my last Rapido with 3 friends').then((x) => [x.total, x.people, x.what]), [187, 4, 'Rapido']);
   assert.deepEqual(await after('make it 5 people').then((x) => [x.total, x.people, x.what]), [187, 5, 'Rapido']);
   assert.deepEqual(await after('no, the ride before that').then((x) => [x.total, x.people]), [300, 5]);
-  assert.deepEqual(await after('we also paid 90 for parking').then((x) => [x.total, x.people, x.each, x.what]), [390, 5, 78, 'Rapido']);
+  assert.deepEqual(await after('we also paid 90 for parking').then((x) => [x.total, x.people, x.each, x.what]), [390, 5, 78, 'Rapido + parking']);
   assert.deepEqual(await after('4 लोग थे').then((x) => [x.total, x.people]), [390, 4]);
   assert.deepEqual(await after('Split 1200 between 3 of us').then((x) => [x.total, x.people, x.what]), [1200, 3, undefined], 'a new bill is a new bill');
   assert.equal(await after('add auto 60'), undefined);
@@ -652,4 +652,16 @@ test('"how do I stop Netflix" leads to its own way out, and whether to stop it s
     const { turn } = await ask(words, ctxOf({ ai: false, ledger }));
     assert.ok(!turn.cards.some((c) => c.is === 'answer' && c.a.open?.startsWith('/repeats?of=')), words);
   }
+});
+
+test('a reminder with its day and its words needs nobody else, and only their tap sets it', async () => {
+  const { remindIn } = await import('./remind.ts');
+  for (const [words, on, text, time] of [
+    ['Remind me to pay rent on 3 January', '2027-01-03', 'pay rent'], ['please remind me on 8 january to cancel Netflix', '2027-01-08', 'cancel Netflix'],
+    ['remind me to call the bank tomorrow at 6 pm', '2026-12-27', 'call the bank', '18:00'], ['3 जनवरी को किराया भरने की याद दिलाना', '2027-01-03', 'किराया भरना'],
+    ['3 जानेवारीला भाडं भरायची आठवण कर', '2027-01-03', 'भाडं भरायचं'], ['kal bijli ka bill bharne ki yaad dila dena', '2026-12-27', 'bijli ka bill bharne'],
+  ]) assert.deepEqual(remindIn(words, NOW), { on, text, ...(time && { time }) }, words);
+  for (const words of ['Remind me a day before my card bill', 'remind me every Sunday to cook', 'remind me what I spent on food', 'I will pay rent on 3 January']) assert.equal(remindIn(words, NOW), undefined, words);
+  const { turn } = await ask('Remind me to pay rent on 3 January');
+  assert.ok(turn.cards[0].is === 'done' && turn.cards[0].tap?.do === 'remind' && !server.asked.length);
 });

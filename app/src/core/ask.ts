@@ -188,10 +188,19 @@ function spentAnswer(route: Of<'spent'>, l: Ledger, now: Date, lang: Lang): AskA
 function biggestAnswer(route: Of<'biggest'>, l: Ledger, now: Date, lang: Lang): AskAnswer {
   const say = planCopy[lang];
   const c = l.categories.find((x) => x.id === route.categoryId);
-  const top = largest(paidIn(route, l, now).filter((x) => countsAsSpent(x) && (!c || x.categoryId === c.id)));
+  const all = paidIn(route, l, now).filter((x) => !c || x.categoryId === c.id);
+  const paid = all.filter(countsAsSpent);
+  const top = largest(paid);
   const when = whenWords(route.period, route.span, lang);
   if (!top) return { ...PLAIN, headline: rupees(0), after: say.spent(c && categoryWords(lang, c), when), text: say.spentText(0) };
-  return { ...PLAIN, headline: rupees(top.amount), after: say.biggest.after(c && categoryWords(lang, c), when), text: `${[placeFor(top)?.name ?? top.merchant, top.item, longDate(new Date(top.at), lang)].filter(Boolean).join(', ')}${lang === 'hi-IN' ? '।' : '.'} ${say.biggest.regular}` };
+  const nameOf = (x: Spend) => placeFor(x)?.name ?? x.merchant;
+  const row = (x: Spend) => [nameOf(x), x.item, longDate(new Date(x.at), lang)].filter(Boolean).join(', ');
+  // Rent to a person is their largest payment and no news to them, so the largest they chose is said beside it.
+  const monthly = running(l.spends, now, l.choices).filter((u) => u.every === 'month');
+  const comesBack = (x: Spend) => monthly.some((u) => u.merchant === nameOf(x) && Math.abs(x.amount - u.amount) < u.amount * 0.1);
+  const next = comesBack(top) ? largest(paid.filter((x) => !comesBack(x))) : undefined;
+  const more = next ? say.biggest.monthly(rupees(next.amount), row(next)) : largest(all) !== top ? say.biggest.regular : '';
+  return { ...PLAIN, headline: rupees(top.amount), after: say.biggest.after(c && categoryWords(lang, c), when), text: `${row(top)}${lang === 'hi-IN' ? '।' : '.'} ${more}`.trim() };
 }
 
 /** What skipping kept this month, as on the Calendar. The goal has its own figure. */
@@ -314,6 +323,9 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const say = planCopy[lang];
     const goal = hasGoal(l.goal) && p.verdict === 'room' ? ` ${say.goalStays(l.goal.name, longDate(goalState(l.goal, l.skips, now).arrivesOn, lang))}` : '';
     const nextStart = longDate(new Date(now.getFullYear(), now.getMonth() + 1, 1), lang);
+    // No budget has the room, and the bank does. Saying only "no" would hide that.
+    const extra = p.verdict === 'waits' || p.verdict === 'never' ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0 : 0;
+    if (extra >= route.amount && !p.later) return { ...PLAIN, tone: 'low', plan: p, headline: say.outside, text: say.outsideText(p.short, extra, extra - route.amount, p.verdict === 'waits' ? nextStart : undefined) };
     return {
       headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict as 'fits' | 'tight' | 'waits' | 'never'],
       after: '', fraction: 0, tone: p.verdict === 'fits' || p.verdict === 'room' ? 'plain' : 'low', plan: p,
