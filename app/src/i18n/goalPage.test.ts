@@ -33,7 +33,7 @@ test('just begun, nearly there, reached and past its day keep the same shape', (
   const begun = { ...goal({ wallet: [] }), spends: family.spends.map(({ goal: _, ...s }) => s) };
   assert.deepEqual(words(begun), ['There by 1 October', 'Put aside ₹2,600 each payday', 'You wanted it by 31 March. Money you put aside today brings it closer.', 'aside', 'Nothing saved yet', 'Money you put aside stays in your bank.']);
   const last = adding(9000, { planDays: 65 });
-  assert.deepEqual(words(last).slice(0, 4), ['There by 4 January', 'Put that aside on your next payday, and you’re there', 'The next one is 1 January. I’ll ask you then.', 'aside']);
+  assert.deepEqual(words(last).slice(0, 4), ['There by 4 January', 'Put the rest aside on your next payday', 'The next one is 1 January. I’ll ask you then.', 'aside']);
   assert.deepEqual(words(adding(13_201)), ['All saved', 'It’s ready to use', 'Finishing the goal makes its money free again.', 'finish', 'Where it came from', 'Part of it is paid. The rest is still in your bank.']);
   const passed = goal({ startedOn: '2026-10-01', planDays: 80 });
   assert.equal(pageOf(passed).note, '20 December has passed, so I counted on from today.');
