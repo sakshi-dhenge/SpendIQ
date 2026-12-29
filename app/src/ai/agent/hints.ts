@@ -426,7 +426,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (NEW_CARD.test(heard)) return [noted(readStatus('card'), (ctx) => newCardText(ctx).text, true)];
     if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
     if (CHALLENGE.test(heard)) return [worked(readStatus('ways'), (ctx) => challengeText(ctx, HARDER.test(heard)))];
-    if (KEEPS_PLAN.test(heard) && !WHICH_PLAN.test(heard)) return [worked(seen({ as: 'repeats', period: 'this_month' }), keepsPlanText)];
+    if (KEEPS_PLAN.test(heard) && !WHICH_PLAN.test(heard)) return [worked(phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard)[0], keepsPlanText)];
     if (PASS.test(heard)) return [worked(readStatus('left'), passText)];
     if (SMART_NOW.test(heard)) return [worked(readStatus('free'), todayText)];
     if (spentTooMuch(heard) && !about) return [worked(readStatus('left'), tooMuchText)];

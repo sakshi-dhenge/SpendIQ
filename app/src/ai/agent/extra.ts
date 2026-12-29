@@ -28,6 +28,7 @@ const ONCE = /\bbonus\b|\bwindfall\b|\b(?:tax|gst|itr) refund\b|\blotter\w*|\bin
 const USE = /\bwhat (?:should|do|can|to|would)\b|\bhow (?:should|do|can|to|best)\b|\bwhere (?:should|do|can|to)\b|\bbest (?:way|use)\b|\bkya kar\w*|\bkaha\w* (?:lag|dal|daal)\w*|\bkaise use\b|\bkay kar\w*|क्या कर|कहाँ (?:लगा|डाल)|काय कर|कुठे/i;
 /** "I got a bonus of 25,000, what should I do with it?" */
 export const comesOnce = (heard: string, amounts: number[]) => (amounts.length === 1 && ONCE.test(heard) && USE.test(heard) ? amounts[0] : undefined);
+const monthsOf = (n: number, month: number) => { const half = Math.round((n / month) * 2) / 2; return half < 1 ? 'half a month' : half === 1 ? 'one' : half === 1.5 ? 'one and a half' : half >= 3 ? 'all' : half === 2 ? 'two' : 'two and a half'; };
 /** What is owed comes first, then the reserve, with a little for themselves. A goal it could finish is the other choice, because the pay it takes is free again. */
 export function onceText(amount: number, ctx: ToolCtx): Told {
   const { l, now } = ctx;
@@ -44,7 +45,7 @@ export function onceText(amount: number, ctx: ToolCtx): Told {
     text: joined([
       `${rupees(amount)} comes once, so it can change something that lasts. Say first where most of it goes, then the rest as short rows, in this order:`,
       owed > 0 && `1. ${rupees(owed)} to the card bill, because the bank doesn't cover it and its interest is the most expensive there is.`,
-      `${owed > 0 ? 2 : 1}. ${rupees(kept)} ${low ? 'to a reserve, in the bank or an FD, because three usual months are not there yet' : 'to what is furthest away, a reserve or a long goal'}.${n ? ` A usual month takes ${rupees(n.usual + n.apart)}.` : ''}`,
+      `${owed > 0 ? 2 : 1}. ${rupees(kept)} ${low ? 'to a reserve, in the bank or an FD, because three usual months are not there yet' : 'to what is furthest away, a reserve or a long goal'}.${n && low ? ` A usual month takes ${rupees(n.usual + n.apart)}, so this is about ${monthsOf(kept, n.usual + n.apart)} of the three: a good start, and not all of it.` : ''}`,
       `${owed > 0 ? 3 : 2}. ${rupees(treat)}, a tenth, for something they enjoy, so that the rest really stays.`,
       ends && `The other choice: ${rupees(g!.left)} of it finishes ${l.goal.name} today, and then the ${rupees(g!.monthly)} a month it takes is free for the reserve. Name it in one sentence.`,
       'No new EMI on the strength of it. Move it on the day it comes. Say nothing about this month\'s budgets.',
@@ -99,7 +100,7 @@ export function retiresText(ctx: ToolCtx): Told | undefined {
     facts: [
       { amount: month, is: 'usual' }, ...(['usual', 'suggested', 'target'] as const).map((is): Fact => ({ amount: year, is, of: 'year' })),
       ...[from, to].flatMap((amount) => (['suggested', 'target'] as const).map((is): Fact => ({ amount, is, of: 'retire' }))),
-      ...(put ? (['suggested', 'stays'] as const).map((is): Fact => ({ amount: put, is, of: 'retire:put' })) : []),
+      ...(put ? (['suggested', 'stays', 'free', 'saved'] as const).map((is): Fact => ({ amount: put, is, of: 'retire:put' })) : []),
       ...(n.over ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' } as Fact] : []),
     ],
   };
@@ -201,7 +202,7 @@ export function othersText(ctx: ToolCtx): Told {
   return {
     text: joined([
       'Say in half a sentence that you see only their money, so you have no true figure for other people. Give none.',
-      share !== undefined && n!.over! > 0 && `Then what can be said: a common aim is to keep 20% of the pay. A usual month leaves them ${rupees(n!.over!)} of ${rupees(n!.pay!)}, ${share}%, so ${share >= 20 ? 'they are well above it' : 'they are below it'}, if it really is put away.`,
+      share !== undefined && n!.over! > 0 && `Then what can be said: a common aim is to keep 20% of the pay. ${rupees(n!.over!)} stays with them in a usual month, ${share}% of the pay, so ${share >= 20 ? 'they can be well above it' : 'they are below it'}, if it really is put away.`,
     ]),
     facts: n?.over !== undefined ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' }] : [],
   };
@@ -283,7 +284,7 @@ export function weekendPlan(most: number, ctx: ToolCtx, fits = false): Told {
     text: joined([
       fits ? `They ask whether the weekend of ${rupees(most)} fits. Say this first: ${all ? 'yes, all of it' : 'not all of it'}. ${how}`
         : `They want a plan for a weekend with ${rupees(most)} in all. Write three short rows, each with its amount, that add up to it: up to ${rupees(meal)} for one good meal out, up to ${rupees(fun)} for one thing to do, such as a film or a museum, and ${rupees(rest)} for getting there. Add one free thing, such as a walk or a park.`,
-      !fits && `Whether it fits: ${all ? 'yes' : 'not all of it'}. ${how} One short sentence about that is enough.`,
+      !fits && !all && `It doesn't all fit this month, so say so in one short sentence: ${how}`,
       'You don\'t know what is on or what it costs there, so name no film, place or price of your own. Offer to look something up.',
     ]),
     facts: [{ amount: most, is: 'suggested', of: 'weekend' }, { amount: meal, is: 'suggested', of: 'meal' }, { amount: fun, is: 'suggested', of: 'fun' }, { amount: rest, is: 'suggested', of: 'way' }],
@@ -329,7 +330,7 @@ export function vehicleText(price: number, big: 'car' | 'bike', ctx: ToolCtx, on
       'Nothing about this month\'s budgets.',
     ]),
     facts: [
-      { amount: price, is: 'target', of: big }, ...(['suggested', 'bill', 'monthly'] as const).map((is): Fact => ({ amount: emi, is, of: 'loan:new' })), ...(['suggested', 'bill'] as const).map((is): Fact => ({ amount: safe.most, is, of: 'loan:safe' })),
+      { amount: price, is: 'target', of: big }, ...(['suggested', 'bill', 'monthly'] as const).map((is): Fact => ({ amount: emi, is, of: 'loan:new' })), ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: safe.most, is, of: 'loan:safe' })),
       ...(rides ? [{ amount: Math.round(rides), is: 'usual', of: 'travel' } as Fact] : []),
     ],
   };

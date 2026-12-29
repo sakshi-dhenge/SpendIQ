@@ -1,3 +1,4 @@
+import { rupees } from '../../core/format.ts';
 import { meaning } from './switch.ts';
 
 /**
@@ -97,6 +98,8 @@ export function rowOf(b: Block): Line | undefined {
 }
 const flat = (b: Block) => b.spans.map((s) => s.text).join('');
 /** Without marks, for a sentence that is kept, sent back or compared. */
+/** An amount with its commas in odd places, "₹1,3731", as India writes it. */
+export const tidied = (say: string) => say.replace(/₹(\s?)(\d[\d,]*,[\d,]*\d)(?![\d.]*\d)/g, (all, gap: string, n: string) => (Number(n.replaceAll(',', '')) ? `₹${gap}${rupees(Number(n.replaceAll(',', ''))).slice(1)}` : all));
 export const plainOf = (say: string) => blocksOf(say).map(flat).join('\n');
 const [ROWS, ROW_WORDS] = [4, 14];
 /** The part worth hearing: the sentences, and what each row of a list is, since the steps of a plan are the answer. A reason under a row is for the eyes. */

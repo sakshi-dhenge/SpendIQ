@@ -78,7 +78,7 @@ import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
-import { aloudOf, plainOf, tidy } from './words.ts';
+import { aloudOf, plainOf, tidy, tidied } from './words.ts';
 
 /**
  * One question from beginning to end. The phone reads it first and looks up what it is sure of, so that most questions need the
@@ -358,7 +358,8 @@ function howOf(r: Round, byModel: boolean): How {
   return { did, ...(byModel && { model: coach.standIn?.() ? 'stand-in' : 'sarvam-105b-conversations', ms: Date.now() - r.started }) };
 }
 type Parts = Pick<Turn, 'say' | 'cards' | 'by' | 'next'>;
-function turnOf(r: Round, { say, cards: chosen, by, next }: Parts, asked = false, { draw, show }: Partial<Pick<Final, 'draw' | 'show'>> = {}): Turn {
+function turnOf(r: Round, { say: written, cards: chosen, by, next }: Parts, asked = false, { draw, show }: Partial<Pick<Final, 'draw' | 'show'>> = {}): Turn {
+  const say = tidied(written);
   const cards = drawnAs(chosen, { wish: r.wish, draw, mine: by === 'phone' || (!draw && !show?.length), before: r.talk.turns.at(-1) });
   const basis = basisOf(r, cards, say);
   const links = linksOf(say, r);

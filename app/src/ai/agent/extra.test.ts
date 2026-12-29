@@ -14,7 +14,7 @@ beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: 
 
 /** A question, what is worked out for it, and an answer made of that which has to stand. */
 const RIGHT: [string, RegExp, string][] = [
-  ['I got a bonus of 25000, what should I do?', /1\. ₹22,500 to a reserve.*2\. ₹2,500, a tenth.*₹13,250 of it finishes Goa trip today/s, 'Put **₹22,500** into a reserve, in the bank or an FD, because three usual months aren’t there yet. Keep ₹2,500 for something you enjoy.\n\nThe other choice is to finish the Goa trip today with ₹13,250.'],
+  ['I got a bonus of 25000, what should I do?', /1\. ₹22,500 to a reserve.*about one of the three: a good start.*2\. ₹2,500, a tenth.*₹13,250 of it finishes Goa trip today/s, 'Put **₹22,500** into a reserve, in the bank or an FD, because three usual months aren’t there yet. Keep ₹2,500 for something you enjoy.\n\nThe other choice is to finish the Goa trip today with ₹13,250.'],
   ['How long will my money last?', /it lasts till pay comes on 1 Jan, with ₹13,731 free.*about 33 days/s, 'Till your pay on 1 January, with **₹13,731** free after the bills and the budgets. Without any pay it would last about 33 days.'],
   ['Will I have money left at the end of the month?', /it lasts till pay comes on 1 Jan, with ₹13,731 free/, 'Yes. **₹13,731** is free after the bills and the budgets, and pay comes on 1 January.'],
   ['Can I retire early?', /A usual month takes ₹21,602, a year about ₹2,59,000, so about ₹65,00,000 to ₹78,00,000/, 'It depends on how much stays each month, and for how many years. Today ₹18,398 stays, 46% of your pay.\n\nThe common rule is 25 to 30 times a year’s spending. For you that is roughly **₹65,00,000 to ₹78,00,000** in today’s prices. At which age would you like to stop?'],
@@ -82,4 +82,22 @@ test('advice with nothing worked out for it gets how their month stands, and a p
   server.asked = []; server.replies = [says('Okay.'), says('Okay.')];
   await ask('What is the gold price today?');
   assert.doesNotMatch(given(), /how their month stands/);
+});
+test('an amount with its comma in the wrong place is written as India writes it', async () => {
+  server.replies = [says('**₹1,3731** is free, and the bank has ₹32730.')];
+  assert.match((await ask('How much is free to save?')).turn.say, /₹13,731/);
+});
+test('a year of subscriptions is those alone, and no loan or investing', async () => {
+  const talk = newTalk();
+  server.replies = [says('Only if you opened it in most of the last few weeks.')];
+  await ask('Is it worth paying for Netflix if I also have Prime?', talk);
+  server.asked = []; server.replies = [says('**₹20,976** a year for four of them.'), says('X')];
+  const { turn } = await ask('So how much do I pay for subscriptions in a year?', talk);
+  assert.match(given(), /20,976/); assert.doesNotMatch(given(), /95,976/);
+  assert.match(turn.say, /₹20,976/);
+});
+test('without pay, how long the bank lasts comes first', async () => {
+  server.replies = [says('About 1 month and 3 days.')];
+  await ask('What happens if I lose my job tomorrow?');
+  assert.match(given(), /Say this first: How long the bank lasts without pay: about 1 month and 3 days/);
 });

@@ -145,7 +145,7 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
       'Nothing about this month\'s budgets: they don\'t decide this.',
     ]),
     facts: [
-      ...(['suggested', 'bill'] as const).map((is): Fact => ({ amount: s.most, is, of: 'loan:safe' })), { amount: s.over, is: 'stays' }, { amount: s.pay, is: 'pay' }, ...(s.has ? [{ amount: s.has, is: 'bill', of: 'loan' } as Fact] : []),
+      ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: s.most, is, of: 'loan:safe' })), { amount: s.over, is: 'stays' }, { amount: s.pay, is: 'pay' }, ...(s.has ? [{ amount: s.has, is: 'bill', of: 'loan' } as Fact] : []),
       ...(lends ? [{ amount: lends, is: 'suggested', of: 'loan:borrowed' } as Fact, { amount: Math.round(lends / 0.8 / 50_000) * 50_000, is: 'suggested', of: 'price' } as Fact] : []),
     ],
   };
