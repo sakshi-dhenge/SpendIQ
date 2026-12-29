@@ -61,6 +61,10 @@ holds the reasons.
 | "Balances and pay can go too, so it can find something useful." | A promise changed, so every place that made it had to change on the same day: the page of what AI sees, the sheet behind an answer, the first run, the README and its picture, PRIVACY, DATA and the test. The first run still said balances are ignored, and the README's picture still said "No names. No rupees. No dates." |
 | "Can we get richer information from the email or from the SMS, so the user has a bit more context of where the transaction is coming from?" | A list stays quiet and the payment's own page is complete. A row says the two most useful things its picture and heading don't, whole or not at all. A payment to nobody is called by how it was paid, such as "UPI payment". Only what the bank said is shown, so a row can be missing, but never guessed. |
 | "Club the page into categories. Give a toggle at category and app level. Detect new apps, and by default all will be selected in food and shopping." | One card for each budget, with a switch for all of it and one for each app. Ask only where the answer isn't obvious: shops are on from the start, a new one needs nothing, and we save only what somebody changed. |
+| "In onboarding there can be no rent, or rent can be 0 as well." | The row for rent opened with ₹8,000 already in it, so passing it by meant agreeing to a rent. A field about somebody's life starts empty, and "None" is an answer with its own button, in every language and by voice. |
+| "Make the demo a journey into our product. Explain the features on the side and let people really use the phone. No need for morning, afternoon." | The page beside the phone had controls for us. A visitor needs a reason to touch the phone, so it now explains one thing at a time, takes the phone there, and lets go. Nothing asks for a choice before something has been seen. |
+| "The live words looked janky, and once they didn't show up on time. It should be consistent." | Two pieces of the page drew the same sentence, and each wrote over the other. One card owns the words, they only grow, and a word that was shown never jumps back. |
+| "The whole point of Document AI is the document understanding Sarvam has. I just don't want personal data to leave the device." | We had answered a question about privacy by using Sarvam less. Privacy is what goes out, and not who reads it: the phone covers every private thing in a copy of the page, the person sees that copy, Sarvam reads it, and the phone checks the sums. |
 
 ## How we work
 
@@ -79,6 +83,9 @@ holds the reasons.
   plan. Give the designers the freedom that was given to us: our first brief asked for mismatches in today's screens and could
   only have led back to them. Put all of them on one page to open in a browser: each with a name and a number to answer with,
   the same screen side by side, every movement named, in light and in dark. Shown one after another, they couldn't be compared.
+- **Open the live page while it is being published.** For some seconds after a publish, one place on the network has the new page and
+  not yet its code. Our address answered for a missing file with the page itself, told the browser to keep it for a year, and that
+  visitor had a blank app for good. A missing file is now a 404 that nobody keeps, and the page tries again by itself.
 - **Leave the laptop usable.** One heavy job at a time, two test browsers at most, and servers and build daemons stopped when
   they aren't needed.
 - **Show the AI's calls, don't describe them.** The phone draws the picture before the AI answers, so nobody could tell whether
