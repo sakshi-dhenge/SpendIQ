@@ -1,6 +1,6 @@
-# How Savvy thinks
+# How Chanakya thinks
 
-Savvy is an agent: a model that chooses tools, a phone that runs them, and a loop that ends when she calls `answer`. This page is
+Chanakya is an agent: a model that chooses tools, a phone that runs them, and a loop that ends when she calls `answer`. This page is
 the whole design. The types are in `app/src/ai/agent/types.ts`.
 
 ```

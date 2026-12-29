@@ -24,7 +24,7 @@ export type ReadSpends = { spends: NewSpend[]; partial?: true };
 
 export interface Provider {
   notice?(request: NoticeRequest): Promise<Claim[]>;
-  /** A month's plain sentences in Savvy's voice, one for each. */
+  /** A month's plain sentences in Chanakya's voice, one for each. */
   story?(request: StoryRequest): Promise<string[]>;
   understand(text: string, lang: Lang, categories: CategoryHint[]): Promise<Understood>;
   places(names: string[]): Promise<PlaceMatch[]>;

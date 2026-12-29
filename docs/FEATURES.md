@@ -42,7 +42,7 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - **Ways to save:** one figure for what you could keep each month, and the few changes that make it, each with its
   number, its reason and a button. The phone works all of it out with plain code: two music plans at once, orders and cab
   rides that add up, a renewal you may not use, a bank fee to ask back, money that has no job. Ask
-  "How can I save more?" and Savvy starts from the same list, so you can talk it over.
+  "How can I save more?" and Chanakya starts from the same list, so you can talk it over.
 - Monthly budgets, savings goals, and a calendar where a bigger bubble is a costlier day. Home says what is in the bank
   and on the card, two things to do, and what is good to know. Two arrows turn Home, the Calendar, a budget and "Where it
   went" to any earlier month, with what it cost, how it compares and what stood out. Tapping a payment opens it, to move
@@ -54,7 +54,7 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 - Every bank account and card on one page, drawn like the card in your wallet. Swipe between them to see what leaves the
   bank next and what is left after it, what the card bill needs and by when, about how much paying only the minimum would
   add, and how much of the limit is used.
-- **Savvy noticed:** once a day, if your payments changed, she looks for one pattern worth knowing, such as "Cabs cost you
+- **Chanakya noticed:** once a day, if your payments changed, she looks for one pattern worth knowing, such as "Cabs cost you
   most in the evening". The model only proposes. The phone checks it against three months of payments and writes the
   sentence, and one tap shows the payments and asks how to spend less.
 - **A month planned for you:** say "Plan January for me". A card shows what goes out anyway, a limit for each budget taken from
@@ -72,7 +72,7 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 ## Talking to it
 
-- **Savvy** answers in Hindi, English, Marathi or a mix, by voice or typing. Ask what is in your bank, why food is high,
+- **Chanakya** answers in Hindi, English, Marathi or a mix, by voice or typing. Ask what is in your bank, why food is high,
   what the month will end at, or whether an FD or a SIP fits your goal. She looks in your payments, does the sum on the
   phone and reads today's rates on the web. "How I got this" shows who did what: Sarvam's part, the phone's part and every payment. [AGENT.md](AGENT.md) says how she thinks.
 - **She does things too:** adds several payments from one sentence, splits a ride with friends and prepares the message,

@@ -24,7 +24,7 @@ type Doing = {
    */
   decide: { standing: Standing; steps?: { title: string; body: string }; choices: [Choice, Choice] };
   /**
-   * Two buttons with their words. `plan` is the main one: it plans the next month with Savvy, and is there only while the month
+   * Two buttons with their words. `plan` is the main one: it plans the next month with Chanakya, and is there only while the month
    * told is still going on. `ways` opens "Ways to save", is the quieter one, and is left out when that page would be empty.
    */
   ahead: { plan?: Choice; ways?: Choice };

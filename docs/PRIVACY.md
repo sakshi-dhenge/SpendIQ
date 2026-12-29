@@ -17,7 +17,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - On Android both are read when you open the app, and about once an hour while it is closed, so the widget and the
   notifications stay up to date. Bank messages are also read when one arrives within 15 minutes of a shop or payment app being open. Turn either one off, and the phone stops looking for it.
 - On Android the phone's own list of opened apps is checked while the screen is on. Of all of it, only the times you opened a shop you picked are
-  kept, for two weeks, to say "Opened Swiggy 5 times, paid twice". They stay on the phone, unless you ask Savvy about that line.
+  kept, for two weeks, to say "Opened Swiggy 5 times, paid twice". They stay on the phone, unless you ask Chanakya about that line.
 - Your payments are saved on the phone only, and Android doesn't copy them to a Google backup.
 
 ## What goes to AI
@@ -27,7 +27,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **What goes with a question:** your words, your budgets, the places where most money went, the totals of earlier
   months, your goal, and a few things you told it, such as rent or a gym you want to keep. Shops, dates and amounts are in
   it. If a question needs single payments, up to 40 at a time go: day, time, place and amount.
-- **What Savvy's tools find:** a few short lines for each tool, with the same people hidden.
+- **What Chanakya's tools find:** a few short lines for each tool, with the same people hidden.
 - **Your bank and pay, when a question needs them:** "What can I carry into January?" can't be answered without them. The
   balance, the card bill and your pay then go as amounts, with the bank's name and never an account number.
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
@@ -42,7 +42,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **A search of the web:** only the words of the search and its language go, at most 120 characters. The phone refuses a
   search that names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say. The
   search itself is run by Google, through SerpApi, and not by Sarvam.
-- **Savvy noticed:** at most once a day, counts, totals and averages for three months, by kind, by known shop, and by time of
+- **Chanakya noticed:** at most once a day, counts, totals and averages for three months, by kind, by known shop, and by time of
   day. No single payment, no person and no shop we don't recognise.
 - **Your month in 30 seconds:** three to five finished sentences about the month, with shops and amounts and with tags in
   place of people. Only when the story is opened, and nothing in the app leads to it now.
@@ -51,7 +51,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 ## How you can check
 
 "What AI sees" in More shows exactly what a question would send right now, made by the same code. Under an answer from
-Savvy, one tap shows what she did to get there.
+Chanakya, one tap shows what she did to get there.
 
 ## What we don't claim
 

@@ -12,7 +12,7 @@ import { useAI } from '../../state/ai.ts';
 import { now, useStore } from '../../state/store.ts';
 
 /**
- * Savvy's own wording of a month's story. It is asked for at most once a day for each month, when its row is really on the
+ * Chanakya's own wording of a month's story. It is asked for at most once a day for each month, when its row is really on the
  * screen or the story is opened, and kept for that day by the sentences it was made from: when a payment changes one of them,
  * the old wording no longer fits and the phone's own stands.
  */

@@ -15,7 +15,7 @@ export function Grow({ i, up, still, children, style }: { i: number; up?: boolea
   return <Animated.View style={[{ transformOrigin: up ? 'bottom' : 'left' }, style, grow]}>{children}</Animated.View>;
 }
 
-/** One solid bar in parts. It is how a budget looks everywhere: in Savvy's answers, on its own page and on the card. Never a row of sticks. */
+/** One solid bar in parts. It is how a budget looks everywhere: in Chanakya's answers, on its own page and on the card. Never a row of sticks. */
 export function Parts({ parts }: { parts: { size: number; colour: string }[] }) {
   const shown = parts.filter((x) => x.size > 0);
   const all = shown.reduce((n, x) => n + x.size, 0) || 1;

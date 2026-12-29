@@ -2,7 +2,7 @@ import { clock, exactly, longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr as joined, type CategoryWords } from './words.ts';
 
-/** What Savvy says while she works, for what she did, and when only the phone can answer. */
+/** What Chanakya says while she works, for what she did, and when only the phone can answer. */
 
 const and = (xs: string[], word: string) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`);
 const day = (key: string, lang: Lang) => longDate(new Date(`${key}T00:00:00`), lang);

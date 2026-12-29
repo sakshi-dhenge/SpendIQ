@@ -3,14 +3,14 @@ import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
 
 /**
- * The month as Savvy tells it. These are the phone's own sentences: plain, true, and good enough to stand alone. The model
+ * The month as Chanakya tells it. These are the phone's own sentences: plain, true, and good enough to stand alone. The model
  * may only say the same thing more warmly, and `lineHolds` in `brain/story.ts` decides whether it did.
  */
 const en = {
   /** The row that opens it. */
   row: (month: string) => `Your ${month} in 30 seconds`,
-  rowNote: 'Savvy tells it, with your own payments',
-  nudge: (month: string) => ({ title: `Your ${month}, in 30 seconds`, body: 'Savvy tells it aloud, with your own payments.' }),
+  rowNote: 'Chanakya tells it, with your own payments',
+  nudge: (month: string) => ({ title: `Your ${month}, in 30 seconds`, body: 'Chanakya tells it aloud, with your own payments.' }),
   all: (month: string, count: number, amount: number, soFar: boolean) => (soFar ? `So far in ${month}, ${count} payments have come to ${rupees(amount)}.` : `In ${month}, ${count} payments came to ${rupees(amount)}.`),
   /** `most` is false when what couldn't be placed is larger than anything with a name. `monthly` went out as it does every month, such as rent, and isn't in `amount`. */
   where: (first: string, amount: number, then: string[], most: boolean, monthly: number) => `${most ? `${first} took the most` : `Of what I can name, ${first} took the most`}, ${rupees(amount)}.${then.length ? ` Then ${then.join(' and ')}.` : ''}${monthly ? ` That is besides the ${rupees(monthly)} that goes every month.` : ''}`,
@@ -31,7 +31,7 @@ const en = {
   /** Under the marks that would be kept. Their amount is in the sentence. */
   kept: 'Kept',
   days: (till: number, month: string) => `1–${till} ${month}`,
-  ask: 'Ask Savvy',
+  ask: 'Ask Chanakya',
   /** The month to come, laid out as a card with one tap that starts it. */
   plan: (month: string) => ({ label: `Plan ${month}`, ask: `Plan ${month} for me` }),
   question: (what: string) => `How do I start with this next month: ${what}?`,
@@ -44,7 +44,7 @@ export type StoryCopy = typeof en;
 
 const hi: StoryCopy = {
   row: (month) => `आपका ${month}, 30 सेकंड में`,
-  rowNote: 'Savvy सुनाएगी, आपके अपने पेमेंट के साथ',
+  rowNote: 'चाणक्य सुनाएगी, आपके अपने पेमेंट के साथ',
   nudge: (month) => ({ title: `आपका ${month}, 30 सेकंड में`, body: 'आपके अपने पेमेंट के साथ, बोलकर सुनिए।' }),
   all: (month, count, amount, soFar) => (soFar ? `${month} में अब तक ${count} पेमेंट हुए, कुल ${rupees(amount)}।` : `${month} में ${count} पेमेंट हुए, कुल ${rupees(amount)}।`),
   where: (first, amount, then, most, monthly) => `${most ? '' : 'जो पहचान में आया, उसमें '}सबसे ज़्यादा ${first}: ${rupees(amount)}।${then.length ? ` उसके बाद ${then.join(' और ')}।` : ''}${monthly ? ` हर महीने जाने वाले ${rupees(monthly)} इससे अलग हैं।` : ''}`,
@@ -60,7 +60,7 @@ const hi: StoryCopy = {
   stop: '।',
   kept: 'बचेंगे',
   days: (till, month) => `1–${till} ${month}`,
-  ask: 'Savvy से पूछें',
+  ask: 'चाणक्य से पूछें',
   plan: (month) => ({ label: `${month} का प्लान बनाएँ`, ask: `मेरे लिए ${month} का प्लान बनाइए` }),
   question: (what) => `अगले महीने यह कैसे शुरू करूँ: ${what}?`,
   close: 'बंद करें',
@@ -71,7 +71,7 @@ const hi: StoryCopy = {
 
 const mrCopy: StoryCopy = {
   row: (month) => `तुमचा ${month}, 30 सेकंदांत`,
-  rowNote: 'Savvy सांगेल, तुमच्याच पेमेंटसह',
+  rowNote: 'चाणक्य सांगेल, तुमच्याच पेमेंटसह',
   nudge: (month) => ({ title: `तुमचा ${month}, 30 सेकंदांत`, body: 'तुमच्याच पेमेंटसह, बोलून ऐका.' }),
   all: (month, count, amount, soFar) => (soFar ? `${mr(month, 'मध्ये')} आतापर्यंत ${count === 1 ? '1 पेमेंट झालं' : `${count} पेमेंट्स झाली`}, एकूण ${rupees(amount)}.` : `${mr(month, 'मध्ये')} ${count === 1 ? '1 पेमेंट झालं' : `${count} पेमेंट्स झाली`}, एकूण ${rupees(amount)}.`),
   where: (first, amount, then, most, monthly) => `${most ? '' : 'जे ओळखता आलं, त्यात '}सगळ्यात जास्त ${first}: ${rupees(amount)}.${then.length ? ` त्यानंतर ${then.join(' आणि ')}.` : ''}${monthly ? ` दर महिन्याला जाणारे ${rupees(monthly)} यापेक्षा वेगळे आहेत.` : ''}`,
@@ -87,7 +87,7 @@ const mrCopy: StoryCopy = {
   stop: '.',
   kept: 'वाचतील',
   days: (till, month) => `1–${till} ${month}`,
-  ask: 'Savvy ला विचारा',
+  ask: 'चाणक्यला विचारा',
   plan: (month) => ({ label: `${mr(month, 'चा')} प्लॅन करा`, ask: `माझ्यासाठी ${mr(month, 'चा')} प्लॅन करा` }),
   question: (what) => `पुढच्या महिन्यात हे कसं सुरू करू: ${what}?`,
   close: 'बंद करा',

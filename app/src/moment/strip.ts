@@ -46,7 +46,7 @@ export function leftBars({ left, take }: { left: number; take: number }) {
 /** Neighbours overlap a little, or a hairline of black shows between them. */
 const SEAM = 1;
 
-/** Between two parts of a bar, and how round its two ends are: as in Savvy's answers. */
+/** Between two parts of a bar, and how round its two ends are: as in Chanakya's answers. */
 const PART_GAP = 2;
 const END = 4;
 /** The least a part takes, so a small purchase is still seen. */

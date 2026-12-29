@@ -156,7 +156,7 @@ test('names are hidden in the words, stay the same for a conversation, and come 
   for (const same of ['mummy ko 2000 bheje', '31 ko dosto ke saath dinner, 1200', 'Swiggy pe kitna gaya?', 'why is it more than last month?', 'das hazaar ghar jaata hai', 'raat ko kis pe zyada gaya?', 'खाने पर कितना गया?', 'काल भाजीला 90 दिले',
     'move 500 from shopping to food', 'Can I still go to Goa in February?', 'doctor ko 500 diye', 'Diwali pe kya kya liya?', 'auto ke 60 diye', 'या महिन्यात का वाढला?']) assert.equal(hide(same), same);
   // Our own voice is no person, unless money went to somebody of that name.
-  for (const same of [`Hi ${VOICE_NAME}`, `${VOICE_NAME}, Swiggy pe kitna gaya?`]) assert.equal(hide(same), same);
+  for (const same of [`Hi ${VOICE_NAME}`, `${VOICE_NAME}, Swiggy pe kitna gaya?`, 'चाणक्य, इस महीने कितना खर्च हुआ?']) assert.equal(hide(same), same);
   assert.ok(!hide(`${VOICE_NAME} ko 500 diye`).includes(VOICE_NAME));
   assert.equal(hide('paid 150000 for a bike'), 'paid 1,50,000 for a bike');
 });

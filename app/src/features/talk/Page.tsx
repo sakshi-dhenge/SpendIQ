@@ -72,7 +72,7 @@ function helloFor(l: Ledger, now: Date, lang: Lang): string | undefined {
 }
 
 /**
- * A conversation with Savvy. What they said is on the right, and her answer is plain words on the page with one picture that
+ * A conversation with Chanakya. What they said is on the right, and her answer is plain words on the page with one picture that
  * proves it. The newest question goes to the top, so its answer is read from the start, and the field never leaves the bottom.
  */
 export default function Ask() {

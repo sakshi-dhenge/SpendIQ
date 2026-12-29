@@ -28,7 +28,7 @@ export function useLedger() {
 const NONE: Turn[] = [];
 
 /**
- * One conversation with Savvy: listening, working and the answers. The answers themselves come from `ai/agent/run.ts` and are
+ * One conversation with Chanakya: listening, working and the answers. The answers themselves come from `ai/agent/run.ts` and are
  * kept in `state/chats.ts`. This only knows what is going on right now.
  */
 export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earlier one to open. */ chat?: string }) {

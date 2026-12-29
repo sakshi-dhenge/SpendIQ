@@ -299,7 +299,7 @@ function turnOf(r: Round, { say, cards, by, next }: Parts, asked = false): Turn 
   const asks = by === 'ai' ? fresh(next, r) : next ?? [];
   const turn: Turn = {
     id: r.id, at: r.at.toISOString(), heard: r.heard, lang: r.lang, say, cards, by, how: howOf(r, asked),
-    ...(basis.length && { basis }), ...(Object.keys(links).length && { links }), ...(asks.length && { next: asks }), ...(r.noticed && { from: 'savvy' as const }),
+    ...(basis.length && { basis }), ...(Object.keys(links).length && { links }), ...(asks.length && { next: asks }), ...(r.noticed && { from: 'agent' as const }),
   };
   return r.typed ? inLetters(turn, r.ctx.lang) : turn;
 }
@@ -556,7 +556,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   }
   if (goesAhead(words, talk.last)) return finish(r, turnOf(r, { say: cantCopy[lang].oncePaid, next: [cantCopy[lang].bought], cards: [], by: 'phone' }));
   const previous = talk.turns.at(-1);
-  const tap = previous?.from === 'savvy' && previous.next?.[0] === heard && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
+  const tap = previous?.from === 'agent' && previous.next?.[0] === heard && talk.suggestion?.turn === previous.id ? talk.suggestion.look : undefined;
   const calendar = weekdayLook(words, l, at, lang);
   const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? againstThat(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
