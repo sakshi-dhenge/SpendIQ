@@ -34,7 +34,7 @@ import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
-import { aboutIt, againstThat, amendIn, askedBefore, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
+import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
@@ -604,7 +604,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   const calendar = weekdayLook(words, l, at, lang);
   r.wish = tap || deciding ? undefined : wishIn(heard, talk.turns.at(-1), l, at);
-  const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? r.wish?.look ?? againstThat(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
+  const local = tap ?? (deciding && { as: 'route' as const, route: deciding }) ?? calendar?.look ?? r.wish?.look ?? againstThat(words, talk.last) ?? bigOnes(words, talk.last) ?? excludedPayee(words, talk.last) ?? withoutAmount(words, talk.last, l, at) ?? earlierIn(words, talk.last, at);
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   // "Are you sure, 500?" asks. Nothing in it was paid.
   const doubt = /^\s*(?:are|is|do|does|was|were|will|would)\b/i.test(words) && !saysPaid(words) && reading.screen.looks.some((x) => x.as === 'route' && x.route.kind === 'log');

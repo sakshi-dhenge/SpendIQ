@@ -21,6 +21,7 @@ import { reachedOn, withMore } from '../../core/whatIf.ts';
 import { monthlyTotal, running, type Every, type Upcoming } from '../../core/repeats.ts';
 import { insightWords } from '../../i18n/insights.ts';
 import { partName } from '../../i18n/screen.ts';
+import { spelled } from '../../core/when.ts';
 import { wayWords } from '../../i18n/ways.ts';
 import { agentCopy } from '../../i18n/agent.ts';
 import { asksSave } from '../../services/asked.ts';
@@ -197,6 +198,13 @@ function targetText(want: number, ways: Way[], ctx: ToolCtx): string {
     free >= want && `What is extra in the bank would cover ${Math.floor(free / want) === 1 ? 'one month' : `${Math.floor(free / want)} months`} of ${rupees(want)} already.`,
   ]);
 }
+/** "1 lakh in a year" and "30,000 in 6 months" are amounts for that long. Without a time, it is a month's. */
+function monthsFor(heard: string): number {
+  const t = spelled(heard);
+  const [, years] = /(?:(\d{1,2})\s+)?(?:years?\b|saal\b|varsh\w*|साल|वर्ष)/i.exec(t) ?? [];
+  if (years !== undefined || /\byear\b|\bsaal\b|\bvarsh|साल|वर्ष/i.test(t)) return 12 * (Number(years) || 1);
+  return Number(/(\d{1,2})\s*(?:months?\b|mahin\w*|महीन|महिन)/i.exec(t)?.[1]) || 1;
+}
 /** Everything the phone can stand behind when they ask how to save. */
 export function waysText(ctx: ToolCtx): string {
   const { l, now, lang } = ctx;
@@ -204,10 +212,13 @@ export function waysText(ctx: ToolCtx): string {
   const ways = waysFor(l, now, guessCategory(ctx.heard, l.categories));
   const seen = insightsOf(l, now).filter((x) => ['month', 'baskets', 'fees', 'priceUp', 'price_up', 'double'].includes(x.kind)).slice(0, 3).map((x) => insightWords(x, EN));
   const { free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
-  const target = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
+  const whole = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
+  const months = monthsFor(ctx.heard);
+  const target = whole && Math.ceil(whole / months);
   return joined([
     f && f.free > 0 && `${rupees(f.free)} could go to savings today, because it is extra in the bank after everything that is due. That is once. The changes below keep money every month. Say both.`,
     ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of these: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}. ${asksSave(ctx.heard) ? 'They stand as rows under your words already, so write no list. Say the sum, then which one to start with and why, in two or three sentences.' : 'Say the sum, then every one of them as a row, with its name as it is written here: "a week" and "a month" belong to it.'}`,
+    target !== undefined && months > 1 && `${rupees(whole!)} in ${months} months is ${rupees(target)} a month.`,
     target !== undefined && targetText(target, ways, ctx),
     changes.length ? `What they choose themselves, the largest first: ${changes.map((x) => x.text).join('. ')}.` : 'No habit stands out that could simply shrink.',
     largeOnes(ctx),
@@ -344,7 +355,7 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     g.fits ? `${rupees(g.monthly)} a month gets them there on time.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${longDate(on, EN)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
     can >= g.left ? `They can finish it today: ${rupees(can)} is free in the bank now, all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
     // What isn't free is never offered, only worked out when they named it.
-    !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} once, now, and the same each month: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
+    !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
     monthly && !!said && `${rupees(extra)} more every month: reached on ${longDate(monthly, EN)}, ${sooner(monthly)}.`,
   ]);
 }

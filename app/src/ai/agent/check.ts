@@ -7,7 +7,7 @@ import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
 import { HELPLINES } from './scope.ts';
 import type { Final, Source } from './types.ts';
-import { cutTo, inParts, plainOf, tidy } from './words.ts';
+import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
 
 /** Holds what he wants to say against what is known, before anybody sees or hears it. */
 
@@ -51,9 +51,10 @@ const fair = (say: string, lang?: Lang) => {
 
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[] };
 export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false }: { /** Something was done for this question. */ acted?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
-  const say = inParts(cutTo(tidy(fair(final.say, lang)), WORDS.say));
+  const own = apart(tidy(fair(final.say, lang)), final.next ?? []);
+  const say = inParts(cutTo(own.say, WORDS.say));
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
-  const next = (final.next ?? []).map((x) => plainOf(tidy(x))).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
+  const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
   const all = plainOf(say);
   const bad: string[] = [];
   if (!say) bad.push('There is no sentence in it.');

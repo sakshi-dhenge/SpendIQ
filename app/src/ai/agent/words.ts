@@ -23,6 +23,17 @@ export function tidy(raw: string): string {
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/(^|\n)(- [^\n]*)\n\n(?=- )/g, '$1$2\n').trim();
 }
 
+const same = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]+/gu, ' ').trim();
+/** What to ask next stands under the words as something to tap. A model also writes it at the end of them, and one question they are asked stays. */
+export function apart(say: string, next: string[]): { say: string; next: string[] } {
+  const asks: string[] = [];
+  const offered = new Set(next.map(same));
+  let rest = say.trimEnd();
+  for (let m; (m = /(?:^|(?<=[.!?।]\**)\s+|\n+)([^.!?।\n]+[?？])$/u.exec(rest)) && !m[1].startsWith('- ');) { asks.unshift(m[1].trim()); rest = rest.slice(0, m.index).trimEnd(); }
+  if (!rest || !asks.length || (asks.length === 1 && !offered.has(same(asks[0])))) return { say, next };
+  return { say: rest, next: next.length ? next : asks.slice(0, 2) };
+}
+
 const LONG = 34;
 const HOLDS = 2;
 /** A paragraph longer than a glance becomes several, two sentences in each. Lists and short ones stay as they are. */
