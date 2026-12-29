@@ -33,6 +33,9 @@ import { minutes } from '../Swiggy.tsx';
 import { OnSky } from '../OnSky.tsx';
 import { Peek } from './Peek.tsx';
 import { SampleMessage } from './SampleMessage.tsx';
+import { beginWith, lookAround } from '../person';
+import { youCopy } from '../../i18n/you.ts';
+import { yourMonth } from '../../core/yours.ts';
 import { saveFirstRun, type FirstRunAnswers } from './save.ts';
 import { useFoundStep } from './useFoundStep.tsx';
 import { useGoalStep } from './useGoalStep.tsx';
@@ -79,7 +82,7 @@ function hoursOf(spends: Spend[]) {
 }
 
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
-export function FirstRun() {
+export function FirstRun({ demo }: { /** The live demo: the same questions, and then an invented month that fits the answers. */ demo?: boolean }) {
   const { profile, categories, spends, finishSetup } = useStore();
   const lang = profile.lang;
   const t = startCopy[lang];
@@ -89,6 +92,8 @@ export function FirstRun() {
   const [goal, setGoal] = useState<Tell[]>([]);
   const [look, setLook] = useState<FirstLook>();
   const [counted, setCounted] = useState(0);
+  /** The live demo: all they answered. */
+  const [mine, setMine] = useState<Tell[]>([]);
   const [wrong, setWrong] = useState<string>();
   const [canRead, setCanRead] = useState(false);
   /** Looking around with the sample person, so nothing here is kept. */
@@ -129,18 +134,36 @@ export function FirstRun() {
   const home = () => router.replace('/');
   const endTour = () => { finishSetup(true); home(); };
   /** The sample month has its own clock. */
-  const today = () => (tour ? storeNow() : new Date());
+  const today = () => (tour || demo ? storeNow() : new Date());
 
   const answers = (told: Told): FirstRunAnswers => ({ chose: told.chose, said: [...goal, ...told.said], spends: look?.spends ?? [], wrong: wrong ? [wrong] : [], readMessages: !!look });
   /** Saved before the permissions, which open the phone's own settings: Android may close the app behind them. */
   const finish = (told: Told) => {
     if (tour) return endTour();
+    if (demo) { const all = [...goal, ...told.said]; setMine(all); return all.length ? go('ask') : void lookAround(); }
     saveFirstRun(answers(told));
     if (guard.platform === 'web') home();
     else go('needs');
   };
 
+  /** Their month, made while the payments are counted. */
+  const make = async (read: boolean) => {
+    if (read) {
+      const { spends: rows } = yourMonth(mine);
+      setLook({ spends: rows, noticed: [], isThisRent: [] });
+      go('read');
+      await count(rows.length);
+    }
+    if (alive.current && !(await beginWith(mine))) { setScene('ask'); justDid(youCopy[lang].failed); }
+  };
+  const count = async (all: number) => {
+    await pause(still ? 0 : 700);
+    for (let i = 1; i <= 14 && !still; i++) { setCounted(Math.round((all * i) / 14)); await pause(80); }
+    setCounted(all);
+    await pause(500);
+  };
   const readMessages = async () => {
+    if (demo) return make(true);
     if ((await guard.request('messages')) !== 'granted') { setLook(undefined); return go('money'); }
     await show(firstLook(guard.messagesSince).catch(() => undefined));
   };
@@ -168,8 +191,8 @@ export function FirstRun() {
   };
 
   const wanted = goal.find((g) => g.key === 'goal');
-  const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalEachMonth(wanted.value, new Date()) } : undefined;
-  const goalStep = useGoalStep({ lang, still, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
+  const saving = tour ? sampleSaving : wanted?.key === 'goal' ? { name: wanted.value.name, amount: goalEachMonth(wanted.value, today()) } : undefined;
+  const goalStep = useGoalStep({ lang, still, today, next: (told) => { setGoal(told); go(canRead ? 'ask' : 'money'); } });
   const moneyStep = useMoneyStep({ lang, still, goal: saving, next: (told) => finish({ chose: [], said: told }) });
   const foundStep = useFoundStep({ look, lang, still, goal: saving, from: tour ? t.tour.note : t.foundNote, skip: tour ? t.tour.skip : t.skip, next: finish, say: (text, undo) => justDid(text, undo, foot.current - Math.max(inset.bottom, 12) + 8) });
   const needsStep = useNeedsStep({ done: home });
@@ -184,18 +207,23 @@ export function FirstRun() {
     const at = storeNow();
     const shop = screenCopy[lang].shop;
     return {
-      card: { at: 'hello', title: <Hello lang={lang} offer={offer} still={still || chose} />, below: <Small>{t.about}</Small> },
+      card: { at: 'hello', title: <Hello lang={lang} offer={offer} still={still || chose} />, below: <Small>{demo ? youCopy[lang].first : t.about}</Small> },
       page: (
         <View style={{ gap: 12 }}>
-          <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at))} line={shop.arrives(minutes)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />
-          <Whisper>{t.peek}</Whisper>
+          {demo ? null : <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at))} line={shop.arrives(minutes)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />}
+          {demo ? null : <Whisper>{t.peek}</Whisper>}
           <Segments options={offer.map((id): [Lang, string] => [id, LANGUAGES[id].name])} value={to ?? lang} onPick={(id) => { setChose(true); void chooseLanguage(id); }} />
           {failed ? <Whisper>{languageCopy[lang].failed(LANGUAGES[failed].name)}</Whisper> : null}
           <Tap onPress={() => { setChose(true); router.push('/language'); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T size="small" w="m" color={c.onSky}>{languageCopy[lang].all}</T></Tap>
           <Whisper>{t.mix}</Whisper>
         </View>
       ),
-      actions: (
+      actions: demo ? (
+        <View style={{ gap: 8 }}>
+          <Button label={youCopy[lang].begin} onPress={() => go('goal')} />
+          <Button kind="soft" label={youCopy[lang].look} onPress={() => void lookAround()} />
+        </View>
+      ) : (
         <View style={{ gap: 8 }}>
           <Button label={t.own} onPress={() => { setTour(false); setLook(undefined); go('goal'); }} />
           <Button kind="soft" label={t.sample} onPress={() => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); }} />
@@ -205,11 +233,12 @@ export function FirstRun() {
   };
   const ask = (): StepView => ({
     card: { at: 'ask', title: <Big>{t.ask}</Big>, below: <Small>{t.askNote}</Small> },
-    actions: <Pair><NightButton label={t.notNow} onPress={() => { setLook(undefined); go('money'); }} /><NightButton kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair>,
+    actions: <Pair><NightButton label={t.notNow} onPress={() => { if (demo) return void make(false); setLook(undefined); go('money'); }} /><NightButton kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair>,
     page: (
       <View style={{ gap: 16 }}>
         <SampleMessage t={t} still={still} />
         <OnPage><T w="s">{t.keep}</T><T color={air.sub}>{t.ignore}</T></OnPage>
+        {demo ? <Whisper>{youCopy[lang].invented}</Whisper> : null}
       </View>
     ),
   });
@@ -243,7 +272,7 @@ export function FirstRun() {
   };
   const steps: Record<Scene, () => StepView> = {
     hello, goal: () => goalStep, ask, truth, found: () => foundStep, money: () => moneyStep, needs: () => needsStep,
-    read: () => ({ card: { at: 'read', line: [tour ? t.tour.reading : t.reading], title: counted ? <Big>{t.found(counted)}</Big> : undefined, strip: counted && look ? { m: 'hours', h: hoursOf(look.spends.slice(0, counted)), lit: 36 } : { m: 'think' } } }),
+    read: () => ({ card: { at: 'read', line: [demo ? youCopy[lang].reading : tour ? t.tour.reading : t.reading], title: counted ? <Big>{t.found(counted)}</Big> : undefined, strip: counted && look ? { m: 'hours', h: hoursOf(look.spends.slice(0, counted)), lit: 36 } : { m: 'think' } } }),
   };
   const view = steps[scene]();
 

@@ -7,7 +7,11 @@ import { categoryState } from '../core/money.ts';
 import { showMonth } from '../features/month.ts';
 import { visitSample } from '../features/start/visit.ts';
 import { useStoryWords } from '../features/story/words.ts';
-import type { PersonId } from '../i18n/people.ts';
+import type { Tell } from '../core/about.ts';
+import { yourMonth } from '../core/yours.ts';
+import { READER } from '../core/messageImport.ts';
+import { DEMO_NOW } from '../core/seed.ts';
+import type { Who } from '../i18n/you.ts';
 import { useAbout } from './about.ts';
 import { useAI } from './ai.ts';
 import { useCards } from './cards.ts';
@@ -26,24 +30,26 @@ import { useVisits } from './visits.ts';
 
 /** The live demo only: whose month is open, and whether the first page has been seen. Nothing on a phone imports this file. */
 type Person = {
-  id: PersonId; met: boolean; /** Counts the changes, so that the pages start afresh with each. */ turn: number;
+  id: Who; met: boolean; /** Counts the changes, so that the pages start afresh with each. */ turn: number;
   /** The mark of the file, or of the sample, that this month began as. */
   of?: string;
   /** The mark of the month on its first day. Not set for one that was opened before there were marks. */
   first?: string;
   /** What is left for food in the months put aside that were changed, because what is said of a person is about their month before that. */
-  left: Partial<Record<PersonId, Left>>;
+  left: Partial<Record<Who, Left>>;
+  /** The visitor has answered the first questions, so there is a month of theirs to open. */
+  yours?: boolean;
 };
 /** `name` is the budget's. Null in a month without that budget. */
 export type Left = { amount: number; name: string } | null;
 export const usePerson = create<Person>()(
   persist((): Person => ({ id: 'sample', met: false, turn: 0, left: {} }), {
-    name: 'spendiq-person', storage: createJSONStorage(() => AsyncStorage), partialize: ({ id, met, of, first, left }) => ({ id, met, of, first, left }),
+    name: 'spendiq-person', storage: createJSONStorage(() => AsyncStorage), partialize: ({ id, met, of, first, left, yours }) => ({ id, met, of, first, left, yours }),
   }),
 );
 
 /** Nobody here while they use the demo with their own money, or answer its first questions. */
-export const personNow = (): PersonId | undefined => { const { demo, ready } = useStore.getState(); return demo && ready ? usePerson.getState().id : undefined; };
+export const personNow = (): Who | undefined => { const { demo, ready } = useStore.getState(); return demo && ready ? usePerson.getState().id : undefined; };
 
 /** What a person's file may hold, besides the main store. Never the visitor's own: their AI answer and which page they have seen. */
 const OTHERS = [useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useTells, useChats, usePlaces, useFound, useCards];
@@ -79,7 +85,7 @@ export function foodLeft(): Left {
   const food = categories.find((k) => k.id === 'food');
   return food ? { amount: categoryState(food, spends, now()).left, name: food.name } : null;
 }
-const without = (left: Person['left'], id: PersonId) => { const { [id]: _, ...rest } = left; return rest; };
+const without = (left: Person['left'], id: Who) => { const { [id]: _, ...rest } = left; return rest; };
 
 /** Whether they did anything in the month that is open. */
 export function useChanged(): boolean {
@@ -131,7 +137,7 @@ export async function putAside() {
 }
 
 /** What they left, while it still belongs to the month as it is made today. */
-async function asideOf(id: PersonId, of: string): Promise<Aside | undefined> {
+async function asideOf(id: Who, of: string): Promise<Aside | undefined> {
   try {
     const was = JSON.parse(await AsyncStorage.getItem(KEPT + id) ?? 'null') as Aside | null;
     return was?.of === of && was.stores?.[nameOf(useStore)] ? was : undefined;
@@ -159,13 +165,30 @@ async function put(bytes: Bytes): Promise<boolean> {
   return true;
 }
 
+/** The visitor's month as it began, so that it can start again too. */
+const YOURS = 'spendiq-yours';
+/** Makes a month around what they answered, and opens it at Home. Their answers stay in this browser. */
+export async function openYours(told: Tell[]): Promise<boolean> {
+  const { profile, categories, goal, otherGoals, spends, skips, told: bank, book, verdicts } = yourMonth(told);
+  const { lang, look } = useStore.getState().profile;
+  const state = {
+    demo: true, ready: true, demoClock: DEMO_NOW, profile: { ...profile, lang, look }, categories, goal, otherGoals, spends, skips, told: bank,
+    pastGoals: [], wishes: [], forgotten: [], nudges: true, pause: false, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
+  };
+  const file: Bytes = { [nameOf(useStore)]: JSON.stringify({ state, version: 1 }), [nameOf(useAbout)]: JSON.stringify({ state: { book, verdicts }, version: 1 }) };
+  await AsyncStorage.setItem(YOURS, JSON.stringify(file));
+  const opened = await openPerson('you', true);
+  if (opened) usePerson.setState({ yours: true, met: true });
+  return opened;
+}
+
 let asked = 0;
 let last: Promise<unknown> = Promise.resolve();
 /**
  * Opens the app as another invented person, at Home, with what the visitor did there before, or from its first day when `afresh`.
  * The language, the look and the answer about AI are the visitor's and stay. False when the month couldn't be fetched, and then nothing has changed.
  */
-export function openPerson(id: PersonId, afresh = false): Promise<boolean> {
+export function openPerson(id: Who, afresh = false): Promise<boolean> {
   const mine = ++asked;
   // One at a time, so that no month is put aside half open.
   const opened = last.then(() => open(id, afresh, mine));
@@ -173,7 +196,7 @@ export function openPerson(id: PersonId, afresh = false): Promise<boolean> {
   return opened;
 }
 
-async function open(id: PersonId, afresh: boolean, mine: number): Promise<boolean> {
+async function open(id: Who, afresh: boolean, mine: number): Promise<boolean> {
   // A later tap wins.
   if (mine !== asked) return true;
   if (id === personNow() && !afresh) { home(); return true; }
@@ -181,10 +204,10 @@ async function open(id: PersonId, afresh: boolean, mine: number): Promise<boolea
   let of = SAMPLE;
   if (id !== 'sample') {
     try {
-      const r = await fetch(`/people/${id}.json`);
-      const text = await r.text();
+      const r = id === 'you' ? undefined : await fetch(`/people/${id}.json`);
+      const text = r ? await r.text() : await AsyncStorage.getItem(YOURS) ?? '{}';
       file = JSON.parse(text) as Bytes;
-      if (!r.ok || !file.spendiq) return false;
+      if (r && !r.ok || !file.spendiq) return false;
       of = markOf(text);
     } catch { return false; }
     if (mine !== asked) return true;

@@ -8,9 +8,15 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install.
 
-1. **Smart nudge.** SpendIQ nudges you whenever you open a shopping or food app. Open the Swiggy demo: as on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says what is left. Tap “Skip it”, or order and pay. The bank's message comes, and SpendIQ says what is left now. Nothing is ordered.
-2. **Ask Chanakya** "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there.
-3. **Virtual wallet.** Money you set aside for a goal. It never leaves your bank, but SpendIQ stops counting it as free to spend.
+It starts as the app does on a new phone. Say what you are saving for and what you earn, and it makes an invented month around your answers: your bank, a card, budgets and a goal that add up. Or skip that and look at a sample month. Then try these, one tap each:
+
+1. **Smart nudge.** SpendIQ nudges you whenever you open a shopping or food app. In the Swiggy demo a black pill shows what you have already spent on food, and an alert says what is left. Tap “Skip it”, or order and pay. The bank's message comes, and SpendIQ says what is left now. Nothing is ordered.
+2. **Smart notifications.** A bill, a renewal or a low budget, told in time with one thing to do.
+3. **Ask Chanakya** "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there.
+4. **Virtual wallet.** Money set aside for a goal. It stays in your bank, but no longer counts as free to spend.
+5. **Sorted by itself.** Every payment finds its own category.
+6. **Your money insights, as a reel.** What stood out in your month, one page at a time.
+7. **Automatic tracking.** On your own phone it reads bank texts and emails after a yes. You can add bank statements, receipts and UPI Lite screenshots too.
 
 Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 

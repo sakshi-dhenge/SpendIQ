@@ -8,16 +8,16 @@ type Tour = { tour: string; sarvam: (languages: number) => string; language: str
 
 /** `month` is the name of the month the demo is in. */
 export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
-  'en-IN': (month) => ({
+  'en-IN': () => ({
     sarvam: (n) => `Sarvam’s AI hears, answers and speaks in ${n}\u00a0languages.`,
     tour: 'Try it in the phone', language: 'Language', android: 'Android app', code: 'Code on GitHub',
     stops: {
       home: { name: 'Your month, sorted', go: 'See your money', text: 'On your own phone, SpendIQ reads the bank’s texts and emails after a yes, and sorts every payment. There is nothing to type.' },
-      before: { name: 'Smart nudge', go: 'See the food budget', text: 'SpendIQ nudges you whenever you open a shopping or food app, so you know what’s left before you pay.' },
-      ask: { name: 'Ask Chanakya', go: 'Ask Chanakya', text: `Ask by voice or text, in ${LANGS.length}\u00a0languages. Sarvam understands the question, and your phone does the maths.` },
-      calendar: { name: 'Where it went', go: 'See every place', text: 'The stronger the colour, the more was spent that day. Tap a day to see its payments.' },
-      goals: { name: 'Virtual wallet', go: 'Find ways to save', text: 'Money you set aside for a goal. It never leaves your bank, but SpendIQ stops counting it as free to spend.' },
-      month: { name: `${month} as a story`, go: 'Replay the story', text: 'What stood out this month, one page at a time. Tap the right side to go on.' },
+      before: { name: 'Smart nudge', go: 'See the food budget', text: 'SpendIQ nudges you whenever you open a shopping or food app.' },
+      ask: { name: 'Ask Chanakya', go: 'Ask Chanakya', text: `In ${LANGS.length}\u00a0languages. Privacy first: no personal details from your payments go to AI.` },
+      calendar: { name: 'Sorted by itself', go: 'See every place', text: 'Every payment finds its own category, day by day.' },
+      goals: { name: 'Virtual wallet', go: 'Find ways to save', text: 'Money set aside for a goal. It stays in your bank, but no longer counts as free to spend.' },
+      month: { name: 'Your money insights, as a reel', go: 'Replay the story', text: 'What stood out in your month, one page at a time.' },
       sees: { name: 'What AI sees', go: 'Show the budget details', text: 'The exact words and amounts a question sends to Sarvam. Names, phone numbers and account numbers from your payments stay on the phone.' },
     },
   }),

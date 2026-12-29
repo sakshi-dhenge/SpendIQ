@@ -202,7 +202,7 @@ const en = {
   },
   /** The way into the live demo on the web: beside the phone on a laptop, and a first page on a phone. */
   stage: {
-    tagline: 'Your budget speaks up before you pay.',
+    tagline: 'A proactive agent for smarter spending.',
     open: 'Open Swiggy',
     back: 'Back to SpendIQ',
     month: (name: string) => `See ${name} so far`,

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import type { Tell } from '../core/about.ts';
 import { didCopy } from '../i18n/did.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -15,6 +16,8 @@ import { visitSample } from './start/visit.ts';
 export const useChangePerson = (): { title: string; value?: string; onPress: () => void } | undefined => undefined;
 export const useStarters = (): string[] | undefined => undefined;
 export const leaving = async () => {};
+export const beginWith = async (_: Tell[]): Promise<boolean> => false;
+export const lookAround = async () => {};
 export const toSample = () => visitSample().then(() => router.replace('/'));
 
 export function StartAgain(_: { told?: boolean }) {

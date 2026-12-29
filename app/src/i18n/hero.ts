@@ -4,8 +4,8 @@ import { inEvery } from './every.ts';
 const en = {
   /** From wherever a row has taken the phone. */
   home: 'Back to Home',
-  /** The line that everything else is folded behind. */
-  more: 'What else it does',
+  notify: { name: 'Smart notifications', text: 'A bill, a renewal or a low budget, told in time with one thing to do.' },
+  gather: { name: 'Automatic tracking', text: 'Reads bank texts and emails securely. Add statements or UPI Lite screenshots.' },
   /** Heard after the name of a row they have opened. */
   tried: 'Tried',
 };

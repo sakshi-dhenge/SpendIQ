@@ -1,5 +1,5 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -7,37 +7,38 @@ import { monthName } from '../core/format.ts';
 import { heroCopy } from '../i18n/hero.ts';
 import { tourCopy, type StopId } from '../i18n/tour.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { useNow } from '../state/store.ts';
+import { useBanner } from '../nudges/banner.ts';
+import { nudgeForNow } from '../nudges/plan.ts';
+import { world } from '../state/did.ts';
+import { now, useNow } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
-import { Button, Panel, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
-import { OPENS } from '../ui/reveal.ts';
+import { OnPage, Panel, Section, T, Tap } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
-import { c, PAD } from '../ui/tokens.ts';
-import { Turn, Unfold } from '../ui/Unfold.tsx';
+import { c, radius } from '../ui/tokens.ts';
 
-/** The live demo's guide: three things to try, each one tap away in the phone, and the rest behind one line. */
+/** The live demo's guide: what the app does, each one tap away in the phone. */
+type Id = StopId | 'notify' | 'gather';
 /** `tab` is one of the four main pages, which are already there. */
-type Stop = { id: StopId; icon?: IconName; href: string; tab?: boolean; at: string[] };
+type Stop = { id: Id; icon: IconName; href: string; tab?: boolean; at: string[] };
 
-const HERO: Stop[] = [
-  { id: 'before', icon: 'bell', href: '/shop', at: ['/shop'] },
+const STOPS: Stop[] = [
+  { id: 'before', icon: 'shopping', href: '/shop', at: ['/shop'] },
+  { id: 'notify', icon: 'bell', href: '/', tab: true, at: [] },
   { id: 'ask', icon: 'mic', href: '/ask?type=1', at: ['/ask', '/chats'] },
   { id: 'goals', icon: 'wallet', href: '/goal', tab: true, at: ['/goal'] },
+  { id: 'calendar', icon: 'calendar', href: '/calendar', tab: true, at: ['/calendar'] },
+  { id: 'month', icon: 'play', href: '/recap', at: ['/recap', '/story'] },
+  { id: 'gather', icon: 'message', href: '/add', at: ['/add', '/mail'] },
 ];
-const HOME: Stop = { id: 'home', href: '/', tab: true, at: ['/'] };
-const MORE: Stop[] = [
-  { id: 'calendar', href: '/calendar', tab: true, at: ['/calendar'] },
-  { id: 'month', href: '/recap', at: ['/recap', '/story'] },
-  HOME,
-  { id: 'sees', href: '/sees', at: ['/sees'] },
-];
-const ALL = [...HERO, ...MORE];
+/** How long Home stands there before its notification drops in. */
+const DROPS = 700;
 
 /** What this visitor has opened. A refresh keeps it, and the next visit starts without it. */
-const useTried = create<{ ids: StopId[] }>()(persist((): { ids: StopId[] } => ({ ids: [] }), { name: 'spendiq-tried', storage: createJSONStorage(() => sessionStorage) }));
-const tried = (id: StopId) => useTried.setState(({ ids }) => (ids.includes(id) ? { ids } : { ids: [...ids, id] }));
+const useTried = create<{ ids: Id[] }>()(persist((): { ids: Id[] } => ({ ids: [] }), { name: 'spendiq-tried', storage: createJSONStorage(() => sessionStorage) }));
+const tried = (id: Id) => useTried.setState(({ ids }) => (ids.includes(id) ? { ids } : { ids: [...ids, id] }));
 
 let turn = 0;
+let drops: ReturnType<typeof setTimeout> | undefined;
 /** Takes the phone there from wherever it is. A shop starts from its beginning each time, also when it is open already. */
 function show({ id, href, tab }: Stop) {
   tried(id);
@@ -48,77 +49,77 @@ function show({ id, href, tab }: Stop) {
   }
   if (router.canDismiss()) router.dismissAll();
   if (tab) router.navigate(href as Href); else router.push(href as Href);
+  clearTimeout(drops);
+  // The one that fits this moment of the month that is open, as the phone would send it.
+  if (id === 'notify') drops = setTimeout(() => useBanner.setState({ nudge: nudgeForNow(world(), now()) }), DROPS);
 }
 
-function useWords(): (id: StopId) => { name: string; text: string } {
+const goHome = () => { clearTimeout(drops); useBanner.setState({ nudge: undefined }); if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
+
+function useWords(): (id: Id) => { name: string; text: string } {
   const { lang } = useCopy();
   const { stops } = tourCopy[lang](monthName(useNow(), lang));
-  return (id) => stops[id];
+  return (id) => (id === 'notify' || id === 'gather' ? heroCopy[lang][id] : stops[id]);
 }
 
 /** In line with the words above the card. */
 const Mark = ({ name, color }: { name: IconName; color?: string }) => <View style={{ alignSelf: 'flex-start' }}><Icon name={name} size={24} color={color} /></View>;
 
-/** Beside the phone. It works both ways: a row moves the phone, and moving around in the phone opens the row that explains where they are. */
-export function Guide({ compact }: { compact?: boolean }) {
+/** Beside the phone. It works both ways: a row moves the phone, and moving around in the phone marks the row that is about it. */
+export function Guide({ roomy }: { /** Every row says what it is. Without the height for it, only the one in the phone does. */ roomy: boolean }) {
   const { lang } = useCopy();
   const say = heroCopy[lang];
   const words = useWords();
   const { ids } = useTried();
   const path = usePathname();
-  const here = ALL.find((x) => x.at.includes(path))?.id;
+  const here = STOPS.find((x) => x.at.includes(path))?.id;
   const [on, setOn] = useState(here);
-  const [more, setMore] = useState(false);
-  useEffect(() => { if (here) { setOn(here); tried(here); } }, [here]);
-  const still = useReducedMotion();
-  const rest = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
-    if (!more) return;
-    const id = setTimeout(() => (rest.current as unknown as HTMLElement | null)?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }), still ? 0 : OPENS + 40);
-    return () => clearTimeout(id);
-  }, [more, still]);
-  const row = (x: Stop, i: number) => {
-    const { name, text } = words(x.id);
-    const now = on === x.id;
-    const been = !!x.icon && !now && ids.includes(x.id);
-    return (
-      <Row
-        key={x.id} first={!i} compact={compact || !x.icon} open={now} onPress={() => { setOn(x.id); show(x); }}
-        icon={x.icon ? <Mark name={x.icon} color={now ? c.ink : c.sub} /> : undefined}
-        title={<T w={now ? 's' : 'm'}>{name}</T>} label={been ? `${name}. ${say.tried}` : name}
-        right={been ? <Icon name="check" size={16} color={c.sub} /> : undefined}>
-        <T color={c.sub}>{text}</T>
-      </Row>
-    );
-  };
+    if (here) { setOn(here); tried(here); }
+    // Back at Home nothing is being shown any more, but for the notification that drops in there.
+    else if (path === '/') setOn((x) => (x === 'notify' ? x : undefined));
+  }, [here, path]);
   return (
-    <View style={{ gap: 4 }}>
-      <Section label={tourCopy[lang]('').tour}>{HERO.map(row)}</Section>
-      {/* Wherever a row has taken the phone, one tap brings the app's first page back. */}
-      {path === '/' ? null : <View style={{ paddingTop: 8 }}><Button label={say.home} icon="home" onPress={() => show(HOME)} /></View>}
-      <View ref={rest}>
-        <Tap aria-expanded={more} accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T size="small" w="m">{say.more}</T><Turn open={more} />
-        </Tap>
-        <Unfold open={more}><Panel>{MORE.map(row)}</Panel></Unfold>
-      </View>
+    <View style={{ gap: 8 }}>
+      <OnPage style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T size="small" w="m" color={c.onSky}>{tourCopy[lang]('').tour}</T>
+        {/* Wherever a row has taken the phone, one tap brings the app's first page back. The first run has its own way past it. */}
+        {path === '/' || path === '/setup' ? null : (
+          <Tap onPress={goHome} style={{ minHeight: 44, borderRadius: radius.full, paddingHorizontal: 16, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="home" size={18} color={c.page} /><T size="small" w="s" color={c.page}>{say.home}</T>
+          </Tap>
+        )}
+      </OnPage>
+      <Panel>
+        {STOPS.map((x, i) => {
+          const { name, text } = words(x.id);
+          const here = on === x.id;
+          const been = !here && ids.includes(x.id);
+          return (
+            <Row
+              key={x.id} first={!i} compact label={`${name}. ${text}${been ? ` ${say.tried}` : ''}`} onPress={() => { setOn(x.id); show(x); }}
+              icon={<Mark name={x.icon} color={here ? c.ink : c.sub} />} title={<T w={here ? 's' : 'm'}>{name}</T>} note={roomy || here ? text : undefined}
+              right={been ? <Icon name="check" size={16} color={c.sub} /> : undefined} />
+          );
+        })}
+      </Panel>
     </View>
   );
 }
 
-/** On a phone the first of them is the page's one button, so the others are its rows. `leaving` is told which it is. */
-export function GuideRows({ leaving }: { leaving: (id: StopId) => void }) {
+/** The same on a phone, where each opens its page. `leaving` is told which it is. */
+export function GuideRows({ leaving }: { leaving: (id: Id) => void }) {
   const { lang } = useCopy();
   const words = useWords();
   const { ids } = useTried();
   return (
     <Section>
-      {HERO.slice(1).map((x, i) => {
-        const { name } = words(x.id);
+      {STOPS.map((x, i) => {
+        const { name, text } = words(x.id);
         const been = ids.includes(x.id);
         return (
           <Row
-            key={x.id} first={!i} icon={<Mark name={x.icon!} />} title={name} label={been ? `${name}. ${heroCopy[lang].tried}` : name}
+            key={x.id} first={!i} icon={<Mark name={x.icon} />} title={name} note={text} label={`${name}. ${text}${been ? ` ${heroCopy[lang].tried}` : ''}`}
             right={been ? <Icon name="check" size={16} color={c.sub} /> : undefined} onPress={() => { leaving(x.id); show(x); }} />
         );
       })}
@@ -126,15 +127,15 @@ export function GuideRows({ leaving }: { leaving: (id: StopId) => void }) {
   );
 }
 
-const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'https://github.com/sakshi-dhenge/SpendIQ' } as const;
+export const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'https://github.com/sakshi-dhenge/SpendIQ' } as const;
 
 /** The two places to go from here. */
-export function Links() {
+export function Links({ only }: { /** The page has the other one somewhere better. */ only?: 'code' }) {
   const { lang } = useCopy();
   const say = tourCopy[lang]('');
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 }}>
-      {(['android', 'code'] as const).map((x) => (
+      {(only ? [only] : (['android', 'code'] as const)).map((x) => (
         <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T size="small" w="s">{say[x]}</T><Icon name="next" size={16} />
         </Tap>

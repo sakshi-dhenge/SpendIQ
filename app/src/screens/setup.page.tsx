@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirmedRent, tell } from '../core/about.ts';
@@ -112,8 +112,8 @@ function Permissions() {
 /** The first run. After it, the few settings nothing else offers, each on its own small page that saves and goes back. */
 export default function Setup() {
   const [first] = useState(() => !useStore.getState().ready);
-  const { step } = useLocalSearchParams<{ step?: string }>();
-  if (first) return <FirstRun />;
+  const { step, demo } = useLocalSearchParams<{ step?: string; /** The live demo's first run, whose answers make an invented month. */ demo?: string }>();
+  if (first || (demo && Platform.OS === 'web')) return <FirstRun demo={!first} />;
   const Page = step ? PAGES[step] : undefined;
   return Page ? <Page /> : <Redirect href="/more" />;
 }

@@ -219,6 +219,10 @@ export const PAD = 16;
 export const TEXT = EDGE + PAD;
 
 /** Round ends are for things to press. A soft corner holds things. */
+/** The app's icon, the same in both looks. */
+export const logo = { tile: '#000000', track: '#3a403d', budget: '#5fd99c', line: '#ffffff' } as const;
+/** A code for a camera is black on white in both looks. */
+export const printed = { paper: '#ffffff', line: '#000000' } as const;
 export const radius = { full: 999, card: 24, sheet: 32, inner: 16, mark: 8, night: 34 } as const;
 /** An outline: chosen, typed in, or still to come. */
 export const RING = 1.5;

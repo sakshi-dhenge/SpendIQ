@@ -414,3 +414,7 @@ holds the reasons.
 - **One thing to look at first.** Chanakya's answers were calm but every line had the same size, so nobody knew where to look. Now one amount leads, its words
   sit under it, and the rest is smaller, quieter or closed until touched. The next drawing had the order right and too much air: space is there to group
   things, so what belongs together sits close and an ordinary answer fits one screen.
+- **A row that opens has to close.** The demo's rows folded out as they moved the phone, so the arrow that looked like "close" played the feature again. Now
+  every feature says what it is all the time, a tap goes there, and one button brings Home back.
+- **Let a visitor start as a user does.** The demo opened in the middle of somebody else's month. Now it asks what they earn and what they save for, and makes
+  the month around that. Only the bank balance is worked out backwards, from the same sum the app shows, so no page can disagree with another.
