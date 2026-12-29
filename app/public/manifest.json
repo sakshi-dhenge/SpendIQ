@@ -1,0 +1,11 @@
+{
+  "name": "SpendIQ",
+  "short_name": "SpendIQ",
+  "description": "See what a purchase does to your month, before you pay.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dbe8f4",
+  "theme_color": "#b9d4ec",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

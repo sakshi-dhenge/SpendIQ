@@ -70,6 +70,7 @@ jobs:
         run: |
           node -e "const fs=require('fs'),c=JSON.parse(fs.readFileSync('app.json'));c.expo.experiments={...c.expo.experiments,baseUrl:'/SpendIQ/demo'};fs.writeFileSync('app.json',JSON.stringify(c))"
           npx expo export --platform web --output-dir ../out/demo
+          sed -i 's#href="/\(touch-icon.png\|manifest.json\)"#href="/SpendIQ/demo/\1"#' ../out/demo/index.html
 
       # GitHub Pages answers unknown addresses with 404.html, so a refresh on /demo/calendar opens the app again.
       - name: Add the download page
