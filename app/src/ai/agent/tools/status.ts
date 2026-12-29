@@ -17,7 +17,7 @@ import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
 import type { Fact } from '../meaning.ts';
 import { goalProgress, goalsAsked } from '../namedGoals.ts';
-import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, SMALL, smallText, usualFor, waysText, whichCard } from '../facts.ts';
+import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, orderText, SMALL, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 import { backFacts, planFacts, smallFacts } from './meant.ts';
 
@@ -86,14 +86,15 @@ export const status: Tool = {
   async run(a: StatusArgs, ctx) {
     const { l, now, lang } = ctx;
     const meaning = <T extends Made>(made: T, facts: () => Fact[]): T => ({ ...made, facts: facts() });
-    if (a.of === 'bank' || a.of === 'card' || a.of === 'free') return routeCard({ kind: 'money', of: a.of }, ctx);
+    const owed = () => orderText(ctx)?.facts ?? [];
+    if (a.of === 'bank' || a.of === 'card' || a.of === 'free') return meaning(routeCard({ kind: 'money', of: a.of }, ctx), owed);
     if (a.of === 'bills') return bills(ctx);
     if (a.of === 'knows') return knows(ctx);
     if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
     if (a.of === 'which_card') { const made = whichCard(ctx, a.place); return meaning(made, () => backFacts(made.text)); }
     if (a.of === 'loans') {
       const { loans, emi, card, due, free } = loansOf(ctx);
-      return { text: loansText(ctx), say: scopeCopy[lang].loans({ emi, card, ...(loans[0] && !(due && due < dayKey(loans[0].on)) && { first: longDate(loans[0].on, lang) }), ...(due && { due: longDate(new Date(`${due}T00:00:00`), lang) }), ...(free !== undefined && { free }) }), value: emi || undefined };
+      return { text: loansText(ctx), say: scopeCopy[lang].loans({ emi, card, ...(loans[0] && !(due && due < dayKey(loans[0].on)) && { first: longDate(loans[0].on, lang) }), ...(due && { due: longDate(new Date(`${due}T00:00:00`), lang) }), ...(free !== undefined && { free }) }), value: emi || undefined, facts: owed() };
     }
     if (a.of === 'small') return meaning({ text: smallText(ctx) }, () => smallFacts(ctx, SMALL));
     if (a.of === 'next_month') {

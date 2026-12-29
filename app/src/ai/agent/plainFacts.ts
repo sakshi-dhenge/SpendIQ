@@ -24,6 +24,9 @@ import { categoryWords } from '../../i18n/words.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { useAbout } from '../../state/about.ts';
 import { namedIn } from './cardFacts.ts';
+import { fundPace } from './coming.ts';
+import { joined } from './facts.ts';
+import { firstRupees } from './numbers.ts';
 import { placesIn } from './which.ts';
 import type { World } from './context.ts';
 import type { Read } from './phone.ts';
@@ -36,7 +39,7 @@ const RENT = /\b(?:my|house|flat|room|pg) rent\b|\brent (?:due|this month|kitn\w
 const PAY = /\b(?:do|did|am) (?:i|we) (?:earn|make|getting paid|get paid)\b|\bmy (?:monthly )?(?:salary|pay|income)\b|\bmeri (?:salary|tankhwah|pagar|income)\b|\bmajha pagar\b|मेरी (?:सैलरी|तनख़?्वाह|आमदनी)|माझा पगार/i;
 /** "Where did my salary go" and "is it enough till salary" are other questions. */
 const NOT_PAY = /\b(?:go|goes|went|gone|left|till|until|last|before|come|when|spen[dt]|gay[ai])\b|कहाँ|कहां|कुठे|तक|पर्यंत|कब|कधी|खर्च/i;
-const LASTS = /\bkitn\w* din\b.*\bchal\w*|\bkiti divas\b.*\bpur\w*|\bhow (?:long|many days)\b.*\b(?:last|go)\b|कितने दिन.*चल|किती दिवस.*पुर|\b(?:tab|salary|tankhwah|pay ?day) tak\b.*\bchal\w*|(?:तब|सैलरी|तनख़?्वाह) तक.*चल|\b(?:last(?! (?:month|week|year|salary|pay|time))|enough|survive|manage|suffice)\b.*\b(?:pay ?day|salary|month ?end|month)\b|\b(?:salary|pagar|mahin[ae]|month) (?:ke end |end )?tak\b.*\bchal\w*|\bpagar\w* .*\bpur(?:til|el)\b|(?:सैलरी|महीने|तनख़?्वाह).*तक.*चल|(?:पगार|महिन).*पुर(?:तील|ेल)/i;
+const LASTS = /\bkab tak\b.*\bchal\w*|कब तक.*चल|कधीपर्यंत.*पुर|\bkitn\w* din\b.*\bchal\w*|\bkiti divas\b.*\bpur\w*|\bhow (?:long|many days)\b.*\b(?:last|go)\b|कितने दिन.*चल|किती दिवस.*पुर|\b(?:tab|salary|tankhwah|pay ?day) tak\b.*\bchal\w*|(?:तब|सैलरी|तनख़?्वाह) तक.*चल|\b(?:last(?! (?:month|week|year|salary|pay|time))|enough|survive|manage|suffice)\b.*\b(?:pay ?day|salary|month ?end|month)\b|\b(?:salary|pagar|mahin[ae]|month) (?:ke end |end )?tak\b.*\bchal\w*|\bpagar\w* .*\bpur(?:til|el)\b|(?:सैलरी|महीने|तनख़?्वाह).*तक.*चल|(?:पगार|महिन).*पुर(?:तील|ेल)/i;
 const OWN = 0.3;
 
 /** "Does that include rent?" */
@@ -266,5 +269,9 @@ const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', l
 export function factRead(heard: string, l: World, now: Date, lang: Lang): Read | undefined {
   const fact = factIn(heard, now) ?? (ASKS.test(heard) && !saidPrices(heard).length && chargesSaid(heard, l, now).length ? 'next_one' : undefined);
   const a = fact && factAnswer(fact, l, now, lang, heard);
-  return a && { name: 'status', args: { of: OF[fact] }, run: async (ctx) => answerCard(a, aloud(factAnswer(fact, l, now, 'en-IN', heard)!), ctx) };
+  return a && { name: 'status', args: { of: OF[fact] }, run: async (ctx) => {
+    const text = aloud(factAnswer(fact, l, now, 'en-IN', heard)!);
+    const pace = fact === 'cushion' ? fundPace(firstRupees(text) ?? 0, ctx) : undefined;
+    return { ...answerCard(a, joined([text, pace?.text]), ctx), ...(pace && { facts: pace.facts }) };
+  } };
 }

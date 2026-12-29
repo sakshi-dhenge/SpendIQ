@@ -55,6 +55,7 @@ import { goalPart, goalRead } from './goalFacts.ts';
 import { knownFirst } from './known/tool.ts';
 import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
+import { rememberComing } from './coming.ts';
 import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
@@ -796,6 +797,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (isLater(letters) && !same && !askedLang(said)) return readElsewhere(r);
   const heard = same ?? said;
   suppose(talk, heard);
+  rememberComing(talk, heard, pricedThing(heard), at);
   if (asksFalse(heard)) return finish(r, turnOf(r, { say: scopeCopy[lang].false(/\brent|\bhra\b|किराय|किराए|भाड|bhad[ae]|kiraya/i.test(heard)), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }));
   if (hidesIncome(heard)) {
     const [left] = (await readStatus('left').run(r.toolCtx(nextId(talk)))).say?.split('\n') ?? [];
@@ -901,7 +903,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // They said how to show it, so what it is about was read for sure.
   const shown = r.wish?.left ? [mostLeft()] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
-  const needs = again || deciding || shown ? undefined : needsIn(words, l, lang);
+  const needs = again || deciding || shown ? undefined : needsIn(words, l, at, lang, talk);
   // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
   const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
   const explicit = r.goals ? (specific || readStatus('goal')) : personal;

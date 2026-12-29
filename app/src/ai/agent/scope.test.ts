@@ -41,7 +41,7 @@ test('a helpline’s number may be said though no result has it', () => {
 test('what is looked up first fits what was asked, and nothing is bought by a plan', () => {
   const l = { spends: [...earlierSpends, ...seedSpends], categories: seedCategories, goal: seedGoal, profile: seedProfile, skips: seedSkips, told: seedTold, choices: {}, watches: [] } as never;
   const now = new Date(DEMO_NOW);
-  const looked = (q: string) => { const { screen, sure } = readScreen(q, undefined, l, now); return (needsIn(q, l, 'en-IN') ?? hintsFor(q, screen, sure, l, now, 'en-IN')).map((x) => `${x.name} ${JSON.stringify(x.args)}`).join(' '); };
+  const looked = (q: string) => { const { screen, sure } = readScreen(q, undefined, l, now); return (needsIn(q, l, now, 'en-IN') ?? hintsFor(q, screen, sure, l, now, 'en-IN')).map((x) => `${x.name} ${JSON.stringify(x.args)}`).join(' '); };
   assert.match(looked('what were my 3 biggest spends this month'), /"top":3/);
   assert.match(looked('what can I make for dinner that is cheaper than ordering?'), /"names":\["(?:Swiggy|Zomato)"/);
   assert.match(looked('what if I cook at home on weekdays and order only on weekends?'), /"days":"weekdays"/);

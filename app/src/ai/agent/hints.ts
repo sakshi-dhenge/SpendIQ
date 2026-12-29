@@ -1,6 +1,7 @@
 import { bookOf } from '../../core/book.ts';
 import { longDate, rupees } from '../../core/format.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { draw, leading, type Look, type Money, type Screen } from '../../core/screen.ts';
 import { asksSplit, groupIn } from '../../core/sum.ts';
@@ -24,10 +25,12 @@ import { placeSaid } from './which.ts';
 import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
-import { AT_HOME_COST, giftRange, giftText, STILL, towardsText } from './facts.ts';
+import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
+import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
 import { factRead, reads, skippedAnswer } from './plainFacts.ts';
-import type { ToolCtx } from './context.ts';
+import type { Talk, ToolCtx } from './context.ts';
+import type { Fact } from './meaning.ts';
 import { scopeCopy } from '../../i18n/scope.ts';
 import { halfHis } from './scope.ts';
 import { savesOn, whatIfIn } from './whatIf.ts';
@@ -54,9 +57,21 @@ const NEW_LOAN = /\b(?:take|taking|get|apply|need|buy|lena|le lu|ghy\w*) (?:an? 
 export const asksLoans = (heard: string) => LOANS.test(heard) && RID.test(heard) && !NEW_LOAN.test(heard) && !saidPrices(heard).some((n) => n >= 100);
 /** One thing with a price, "a trip next month, plan for 4,000", and not the month around it. */
 const ONE_THING = /\b(?:trip|holiday|vacation|tour|picnic|wedding|shaadi|shadi|lagna|party|birthday|festival|diwali|function|concert|sahal|ghum\w*|ghoom\w*|fir\w* jaa?\w*)\b|ट्रिप|यात्रा|घूमने|शादी|लग्न|सहल|फिराय|पार्टी|जन्मदिन|वाढदिवस|दिवाळी|दिवाली/i;
+const GUESS = /\bguess\b|\broughly\b|\bandaa?z\w*|अंदाज/i;
+const PAYS = /\b(?:pay|cover|clear|bhar\w*|chuka\w*|chuk\w*)\b|भर|चुका|फेड/i;
+const DUE = /\b(?:cards?|bills?|emis?|dues?)\b|कार्ड|बिल|ईएमआई|ईएमआय|किस्त|हप्त/i;
+const HOW = /\bhow (?:do|can|will|should|to)\b|\bkais[ea]\b|\bkas[ae]\b|कैसे|कस[ंेा]/i;
+const FIRST = /\bfirst\b|\bpehle\b|\baadhi\b|पहले|आधी/i;
+const WAIT = /\bcan(?:['’]?t|not)? wait\b|\bruk (?:sak\w*|jaa?y\w*)\b|\b(?:nahi|nahin) ruk\w*|रुक सक|थांबू शक|थांबेल/i;
+/** "How do I pay the card and the EMI?", "which one first?", "what can wait?" */
+export const asksOrder = (heard: string) => (PAYS.test(heard) && ((DUE.test(heard) && HOW.test(heard)) || FIRST.test(heard))) || WAIT.test(heard);
+
+/** "There is a wedding in February, it takes 15,000. How do I save for it?" A cost ahead, and not one that was paid. */
+const TO_FIND = /\bsav(?:e|ing)\b|\bneed\w*|\btakes?\b|\bcosts?\b|\bset aside\b|\bcollect\b|\barrange\b|\bjod\w*|\bjuta\w*|\bbacha\w*|\blag(?:ega|enge|egi|ne|til|el)\b|\bchahiye\b|\bhave\b|जोड़|जोड|जुटा|बचा|लगेंगे|लगेगा|चाहिए|लागतील|लागेल|वाचव|जमव|साठव/i;
+const HOW_TO = /\bhow\b|\bcan i\b|\bpossible\b|\bkais[ea]\b|\bkas[ae]\b|\bho (?:paa?y\w*|sak\w*)\b|कैसे|कस[ंेा]|हो पा|हो सक|जमेल|शक्य/i;
 /** Money somebody wants from them. It is no purchase, and no loan of their own. */
 const LENDS = /\b(?:should|can|could) i (?:lend|loan)\b|\b(?:friend|cousin|brother|sister|uncle|colleague|relative|neighbour|dost|bhai)\b.*\b(?:borrow|udha+r|lend)\b|(?:दोस्त|भाई|मित्र|भाऊ|रिश्तेदार|नातेवाईक).*(?:उधार|उसन)/i;
-export const pricedThing = (heard: string): number | undefined => { const said = saidPrices(heard).filter((n) => n >= 100); return said.length === 1 && (LENDS.test(heard) || (ONE_THING.test(heard) && (NEXT.test(heard) || HELPS.test(heard)))) ? said[0] : undefined; };
+export const pricedThing = (heard: string): number | undefined => { const said = saidPrices(heard).filter((n) => n >= 100); return said.length === 1 && (LENDS.test(heard) || (ONE_THING.test(heard) && (NEXT.test(heard) || HELPS.test(heard) || (TO_FIND.test(heard) && HOW_TO.test(heard))))) ? said[0] : undefined; };
 /** "Save first or cut first?" asks him to choose. A plan of the month would only add to it. */
 const CHOOSES = /(?:\bsav\w*|\bbach\w*|बच|वाचव).*(?:\bor\b|\bya\b|\bki\b|(?<![\p{L}\p{M}])(?:या|की|किंवा)(?![\p{L}\p{M}])).*(?:\bcut|\bspend|\bkharch|खर्च)|(?:\bcut|\bspend|\bkharch|खर्च).*(?:\bor\b|\bya\b|(?<![\p{L}\p{M}])(?:या|की|किंवा)(?![\p{L}\p{M}])).*(?:\bsav|\bbach|बच|वाचव)/iu;
 const CHOOSE_NOTE = 'They ask which comes first, so choose one in the first sentence. When something is free now: put that away first, today, because it is already there, then cut the one thing that keeps the most. When a month is short: cut first, because there is nothing to put away. No plan of the month.';
@@ -67,10 +82,10 @@ const FEELS = /\b(?:i (?:feel|am feeling)|i['’]?m (?:feeling|so|very|really)) 
 const AND = /\b(?:and|also|aur|ani|plus)\b|(?<![\p{L}\p{M}])(?:और|आणि|व|तथा)(?![\p{L}\p{M}])/iu;
 export const asksBoth = (heard: string, l: World) => AND.test(heard) && (aimsAt(heard, heard, l) || (heard.match(/\b(?:how|when|what|which|where|who|kitn\w*|kab|kahan?|kiti|kadhi)\b|कितन|कब|कहा|किती|कधी|कुठ/gi) ?? []).length > 1);
 /** The phone's own look at something, with a line for him that no card says. `own` leaves only the note, without the card, and may bring the phone's own words. */
-const noted = (read: Read, note: (ctx: ToolCtx) => string, own?: true | ((ctx: ToolCtx) => string)): Read => ({ ...read, run: async (ctx) => {
+const noted = (read: Read, note: (ctx: ToolCtx) => string, own?: true | ((ctx: ToolCtx) => string), means?: (ctx: ToolCtx) => Fact[]): Read => ({ ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   if (made.failed) return made;
-  if (own) return { text: note(ctx), say: own === true ? made.say : own(ctx) };
+  if (own) return { text: note(ctx), say: own === true ? made.say : own(ctx), ...(means && { facts: means(ctx) }) };
   return { ...made, text: `${made.text.split('\n').filter((x) => !x.startsWith('From now on, ')).join('\n')}\n${note(ctx)}` };
 } });
 const WEEKDAYS = /\bweek ?days?\b|\bhaft\w* ke din\b|\bsomvaar se\b|वीकडे|हफ़?्ते के दिन|सोमवार से|कामाच्या दिवशी|सोमवार ते/i;
@@ -325,17 +340,22 @@ export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) &&
  * Questions with an answer of their own, read before anything else can take them for the goal, a purchase or a plan of the month:
  * loans, a feeling, a present, a trip with a price, "save or cut first?" and cooking. With nobody to ask, the phone says its part.
  */
-export function needsIn(heard: string, l: World, lang: Lang): Read[] | undefined {
+export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: Talk): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
   if (whatIfRead(heard, l, lang)) return undefined;
   if (asksLoans(heard)) return [readStatus('loans')];
+  // Nobody guesses what a bank holds, and a figure of something else would look like that guess.
+  if (GUESS.test(heard) && heard.trim().split(/\s+/).length <= 7 && moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.inBank === undefined) return [noted(readStatus('bank'), () => 'They ask for a guess of what isn\'t known. Say in the first sentence that you can\'t guess it, because a wrong amount would mislead them, then how it gets known. No other amounts.')];
+  if (asksOrder(heard) && !saidPrices(heard).length) return [noted(readStatus('card'), (ctx) => orderText(ctx)?.text ?? '')];
   const priced = saidPrices(heard).length > 0;
   // Somebody who feels bad about money needs one figure and one step, and not the month to come.
   if (FEELS.test(heard) && !priced && !guessCategory(heard, l.categories)) return [noted(readStatus('free'), () => 'One kind sentence, then one figure that helps, then one small step for today. No other amounts and no plan.')];
   if (GIFT.test(t) && HOW_MUCH.test(t) && !priced && !SPENT.test(t)) return [noted(readStatus('free'), giftText, (ctx) => scopeCopy[ctx.lang].gift(giftRange(ctx)))];
-  const toward = pricedThing(heard);
+  // "Goa and the wedding, are both possible?" goes on about a cost they told of just before.
+  const on = !priced && talk && goesOnAbout(talk, heard) ? talk.coming?.price : undefined;
+  const toward = on ?? pricedThing(heard);
   const goal = hasGoal(l.goal) && l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w));
-  if (toward && !goal) return [noted(readStatus('free'), (ctx) => `${towardsText(toward, ctx)}${LENDS.test(heard) ? ' It is money to lend and may not come back: choose yes, a smaller sum or no, by what is free. Then one tip: lend only what they can do without, and agree on a day in a message.' : ''}`, true)];
+  if (toward && (!goal || on)) return [noted(readStatus('free'), (ctx) => `${towardsText(toward, ctx)}${LENDS.test(heard) ? ' It is money to lend and may not come back: choose yes, a smaller sum or no, by what is free. Then one tip: lend only what they can do without, and agree on a day in a message.' : ''}`, true, (ctx) => towardsFacts(toward, ctx))];
   if (CHOOSES.test(heard)) return [noted(readStatus('free'), () => CHOOSE_NOTE), { ...readStatus('ways'), guess: true }];
   // Cooking has no price in their payments, so what the orders take is theirs, and the plate is a public figure.
   const orders = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.kind === 'food_app' && e.paid ? [e.name] : [])))].slice(0, 4);

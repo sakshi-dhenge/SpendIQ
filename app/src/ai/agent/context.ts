@@ -41,6 +41,8 @@ export type Talk = {
   month?: { of: unknown[]; made: Month };
   /** They supposed a month without pay: for how many more questions that holds. */
   noPay?: number;
+  /** A cost ahead they told of, such as a wedding, and for how many more questions it holds. */
+  coming?: { price: number; by?: string; said: string; turns: number };
   count: number;
   /** What their last question in English letters was typed in, such as Tamil. A short one after it goes on in the same. */
   typedAs?: Lang;

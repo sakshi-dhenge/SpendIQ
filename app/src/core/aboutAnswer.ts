@@ -73,6 +73,8 @@ function takeDate(words: string[], now: Date): { by?: string; rest: string[] } {
   }
   return { rest: words };
 }
+/** The day in what they said, such as "by February", which runs to the end of it. */
+export const daySaid = (heard: string, now: Date) => takeDate(wordsOf(heard), now).by;
 
 const FILL = new Set(('just month worth i im i\'m am we want to go going saving save for a an the my buy buying get getting need take around about roughly maybe like would and it will should cost costs be in with is so some something please of on think ' +
   'mujhe mujhko hum humein ko ke liye ka ki jana jaana hai hain lena leni karna kharidna chahiye paise bachana karib kareeb lagbhag aur main ' +
