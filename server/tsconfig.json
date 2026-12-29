@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "scripts", "evals", "dev"],
+  "include": ["src", "web", "test", "scripts", "evals", "dev"],
   "exclude": ["evals/app.ts"]
 }

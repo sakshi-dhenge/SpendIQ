@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "spendiq",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // The web build of ../../app, made by `npm run deploy:web`.
+    "directory": "./dist",
+    // A page opened by its own address, such as /calendar, is the app too.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/v1/*", "/health"]
+  },
+  "services": [{ "binding": "SERVER", "service": "spendiq-server" }]
+}

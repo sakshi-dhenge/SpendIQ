@@ -120,6 +120,8 @@ test('only listed origins may call from a browser, including when a call fails',
   const from = (origin: string) => app.request('/v1/purchase', { method: 'POST', headers: { origin } });
   assert.equal((await from('http://localhost:8081')).headers.get('access-control-allow-origin'), 'http://localhost:8081');
   assert.equal((await from('https://evil.example')).headers.get('access-control-allow-origin'), null);
+  // The web app under the server's own address needs no listing.
+  assert.deepEqual([(await from('http://localhost')).status, (await from('https://evil.example')).status], [400, 403]);
 });
 
 test('another website can’t spend the money with a form, and a phone, which sends no Origin, still can', async () => {

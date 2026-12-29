@@ -139,9 +139,10 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
   app.use(cors({ origin: settings.corsOrigins, allowMethods: ['GET', 'POST'], allowHeaders: ['content-type', 'authorization'], maxAge: 86_400 }));
   app.use('/v1/*', async (c, next) => {
     if (c.req.path === '/v1/agent' || c.req.path === '/v1/search') c.header('Cache-Control', 'no-store');
-    // CORS stops another website from reading an answer, not from sending the form that costs money. Phones send no Origin.
+    // CORS stops another website from reading an answer, not from sending the form that costs money. Phones send no Origin,
+    // and the web app under the server's own address sends that address.
     const origin = c.req.header('origin');
-    if (c.req.method === 'POST' && origin !== undefined && !settings.corsOrigins.includes(origin)) {
+    if (c.req.method === 'POST' && origin !== undefined && origin !== new URL(c.req.url).origin && !settings.corsOrigins.includes(origin)) {
       throw invalid('This website can’t use the server.', 403);
     }
     if (token && !timingSafeEqual(token, digest(c.req.header('authorization') ?? ''))) {
