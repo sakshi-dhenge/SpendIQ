@@ -3,7 +3,7 @@ import { readAnything } from '../../core/aboutTell.ts';
 import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
 import { noteIn } from '../../core/notes.ts';
-import { askedLang, replyLang } from '../../core/replyLang.ts';
+import { askedLang, replyLang, romanIn } from '../../core/replyLang.ts';
 import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits, spelled } from '../../core/when.ts';
@@ -30,6 +30,7 @@ import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
 import { goalRead } from './goalFacts.ts';
+import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
@@ -106,6 +107,8 @@ class Round {
   readonly l: World;
   readonly at: Date;
   readonly lang: Lang;
+  /** They typed Hindi or Marathi in English letters, so what the phone says is written that way too. */
+  readonly typed: boolean;
   readonly noticed?: Noticed;
   brief?: Brief;
   early?: Turn;
@@ -115,8 +118,15 @@ class Round {
     this.at = (ctx.now ?? now)();
     // "Only in English, please" holds until they ask for another.
     ctx.talk.lang = askedLang(heard) ?? ctx.talk.lang;
-    this.lang = ctx.talk.lang ?? (heard ? replyLang(heard, ctx.lang) : ctx.lang);
+    const lang = ctx.talk.lang ?? (heard ? replyLang(heard, ctx.lang) : ctx.lang);
+    // "Aur Zomato?" is too short to tell, so it goes on as the question before it.
+    const goesOn = heard.trim().split(/\s+/).length <= 4 && !/\b(?:the|is|what|how|and|my|for|to|was|show|which)\b/i.test(heard) ? romanIn(ctx.talk.turns.at(-1)?.heard ?? '') : undefined;
+    const typed = lang === 'en-IN' && !ctx.talk.lang && heard && !/[\u0900-\u097f]/.test(heard) ? romanIn(heard) ?? goesOn : undefined;
+    this.typed = !!typed;
+    this.lang = typed ?? lang;
   }
+  /** The language the model is told to answer in. It writes Hindi in English letters by itself. */
+  get told(): Lang { return this.typed ? this.ctx.lang : this.lang; }
   get talk() { return this.ctx.talk; }
   get left() { return (coach.standIn?.() ? STAND_IN_MS : ALL_MS) - (Date.now() - this.started); }
 
@@ -139,7 +149,7 @@ class Round {
       ...(this.ctx.upi && { upi: this.ctx.upi }), ...(this.clip && { clip: this.clip }), done: this.done };
   }
   /** What she is doing, with what she found so far under it. */
-  works(tool: ToolName, line: string) { this.on.working({ tool, line, done: howOf(this, false).did.map((x) => x.line), ...(this.early && { early: this.early }) }); }
+  works(tool: ToolName, line: string) { this.on.working({ tool, line: this.typed ? lineInLetters(line, this.lang) : line, done: howOf(this, false).did.map((x) => x.line), ...(this.early && { early: this.early }) }); }
   /** Keeps what a call gave. Its text is masked here, whichever tool wrote it. */
   take(call: Call, made: Made): Result {
     let text: string;
@@ -209,7 +219,7 @@ async function inTime<T>(r: Round, ms: number, run: (signal: AbortSignal) => Pro
 
 function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
-    const { l, at, talk, lang } = r;
+    const { l, at, talk, told: lang } = r;
     r.brief ??= briefFor(l, current(useAbout.getState().book, at), at, talk.names, '', monthOf(r));
     const brief = { ...r.brief, budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
@@ -286,10 +296,11 @@ function turnOf(r: Round, { say, cards, by, next }: Parts, asked = false): Turn 
   const basis = basisOf(r, cards, say);
   const links = linksOf(say, r);
   const asks = by === 'ai' ? fresh(next, r) : next ?? [];
-  return {
+  const turn: Turn = {
     id: r.id, at: r.at.toISOString(), heard: r.heard, lang: r.lang, say, cards, by, how: howOf(r, asked),
     ...(basis.length && { basis }), ...(Object.keys(links).length && { links }), ...(asks.length && { next: asks }), ...(r.noticed && { from: 'savvy' as const }),
   };
+  return r.typed ? inLetters(turn, r.ctx.lang) : turn;
 }
 /** What to ask next, without what they have just asked. */
 function fresh(next: string[] | undefined, r: Round): string[] {
@@ -378,7 +389,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
     return { bad: ['Omit private tags unless needed to identify a payment in a current result.'] };
   }
-  const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.lang, heard: r.heard, acted: acted(r, final) });
+  const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
   return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true) };
 }

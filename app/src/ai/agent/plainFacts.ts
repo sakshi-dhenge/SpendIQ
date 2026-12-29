@@ -23,7 +23,7 @@ import { aloud, answerCard, type StatusArgs } from './tools/status.ts';
 /** What people ask about the fixed parts of a month. The phone knows each of them, so none has to wait for a model. */
 
 const ASKS = /\bhow much\b|\bwhat\b|\bwhen\b|\bkitn[aei]\b|\bkab\b|\bkiti\b|\bkadhi\b|कितन|कब|किती|कधी|[?？]/i;
-const RENT = /\b(?:my|house|flat|room|pg) rent\b|\brent (?:due|this month)\b|\b(?:for|on|in|is) rent\b|\bkiraya\b|\bbhad[ae]\b|किराया|किराये|किराए|भाडं|भाडे/i;
+const RENT = /\b(?:my|house|flat|room|pg) rent\b|\brent (?:due|this month|kitn\w*|kiti)\b|\b(?:for|on|in|is) rent\b|\bkiraya\b|\bbhad[ae]\b|किराया|किराये|किराए|भाडं|भाडे/i;
 const PAY = /\b(?:do|did|am) (?:i|we) (?:earn|make|getting paid|get paid)\b|\bmy (?:monthly )?(?:salary|pay|income)\b|\bmeri (?:salary|tankhwah|pagar|income)\b|\bmajha pagar\b|मेरी (?:सैलरी|तनख़?्वाह|आमदनी)|माझा पगार/i;
 /** "Where did my salary go" and "is it enough till salary" are other questions. */
 const NOT_PAY = /\b(?:go|goes|went|gone|left|till|until|last|before|come|when|spen[dt]|gay[ai])\b|कहाँ|कहां|कुठे|तक|पर्यंत|कब|कधी|खर्च/i;

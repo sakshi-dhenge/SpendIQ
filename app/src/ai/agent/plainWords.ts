@@ -10,6 +10,8 @@ import { saidPrices } from '../../services/parse.ts';
 const MANNERS = /^\s*(?:(?:hey|hi|ok(?:ay)?|so|well|look|listen|arre?|bhai|yaar|savvy|please)[\s,]+)*(?:can|could|will|would) you (?:(?:please|just|kindly|also|quickly) )*(?=\p{L})/iu;
 /** "It's nearly the end of the month, can you just tell me where it went?": the question begins after "tell me". */
 const LEAD_IN = /^[^?₹\d]{8,90}?[,.]\s*(?:can|could|will|would) you (?:(?:please|just|kindly|also) )*(?=tell me\b|show me\b)/i;
+/** "Arre bhai, kitna uda diya?" calls out first, and neither word is a shop or a greeting. */
+const CALLS = /^\s*(?:(?:arr?e+y?|yaa?r|bhai|oye|अरे|यार|भाई|अहो|अगं)[\s,!]+)+(?=(?:\S+\s+){2,}\S)/iu;
 const SAME: [RegExp, string][] = [
   [/\b(yesterday|today|tonight)['’]s\b/gi, '$1'],
   [/\b(?:i(?:['’]ve| have)? )?still (?:got|have)(?: left)?(?: to (?:play with|spend|use))?\b|\b(?:got )?(?:left )?to play with\b/gi, 'left to spend'],
@@ -22,16 +24,16 @@ const SAME: [RegExp, string][] = [
 /** "460, actually sorry, it was 640": the amount they put right in the same breath is the one they mean. */
 const ITSELF = /(?:₹|rs\.? ?)?\d[\d,]*(?: (?:rupees|rs|रुपये|रुपए))?[\s,.]+(?:(?:oh|no|wait|sorry|actually|i mean|make that|arre|nahi+n?|matlab|नहीं|नाही|मतलब|अरे|सॉरी)[\s,.]+)+(?:(?:it|that) (?:was|is) |make (?:it|that) |it['’]s )?(?=(?:₹|rs\.? ?)?\d)/i;
 export function plainWords(heard: string): string {
-  const bare = heard.replace(LEAD_IN, '').replace(MANNERS, '');
+  const bare = heard.replace(CALLS, '').replace(LEAD_IN, '').replace(MANNERS, '');
   const asked = bare === heard ? heard : bare.replace(/\s*[?？]+\s*$/, /\b(?:how|what|when|where|which|who|why)\b/i.test(bare) ? '?' : '').replace(/\s+for me$/i, '');
   return SAME.reduce((s, [from, to]) => s.replace(from, to), asked.replace(ITSELF, '')).trim();
 }
 
 /** Things she never does, can't know, or that change nothing. */
-const PAYS = /^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:(?:for me|now|today|right now|please)\s*)*[.!]?$|^(?:please )?recharge\b|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/i;
+const PAYS = /\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b(?=.*\d)|\d.*\b(?:bhejo|bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b|^(?:please )?(?:send|transfer|pay)\b(?=.*(?:₹|\d))(?!.*\b(?:how|what|month|every)\b)|^(?:please )?(?:pay|clear|settle) (?:off )?(?:my|the) (?:\S+ ){0,3}(?:bill|rent|emi|dues?|loan)\s*(?:(?:for me|now|today|right now|please)\s*)*[.!]?$|^(?:please )?recharge\b|^(?:please )?(?:order|book) (?:me|us|a|an|some)\b|(?:को|ko) ₹?\d[\d,]*(?: \S+)? (?:भेज|ट्रांसफर|bhej|transfer)\S* ?(?:do|दो|dena|देना|dijiye|दीजिए)?[.।]?$|ला ₹?\d[\d,]*(?: \S+)? पाठव\S*[.]?$/i;
 const OWED = /\b(?:owes?|owed) me\b|\bhas(?:n['’]?t| not) paid me back\b|\bmujhe\b.*\b(?:den[ae]|lautan[ae]) (?:hain?|h)\b|मुझे .*(?:देने|लौटाने) (?:हैं|है)|मला .*(?:द्यायचे|देणं) आहे/i;
 const OWER = /\b(\p{Lu}\p{L}+) (?:still )?owes? me\b|^(\p{L}+) (?:ko|को) (?:mujhe|मुझे)/u;
-const LIVE = /\b(?:weather|forecast for (?:today|tomorrow)|temperature|raining|cricket|match score|news|traffic|pnr|running late|on time|delayed|(?:train|flight) status)\b|मौसम|हवामान|क्रिकेट|समाचार|बातम्या/i;
+const LIVE = /\b(?:weather|mausam|baa?rish|paus|forecast for (?:today|tomorrow)|temperature|raining|cricket|match score|news|traffic|pnr|running late|on time|delayed|(?:train|flight) status)\b|मौसम|बारिश|पाऊस|हवामान|क्रिकेट|समाचार|बातम्या/i;
 const MONEY = /\b(?:spen[dt]|paid|cost|budget|goal|goa|save|bill|salary|card)\b|खर्च|बजट|बजेट|बिल/i;
 const SOURCE = /\b(?:real|actual|fake|dummy|sample|demo|made[- ]up|invented)\b.*\b(?:payments?|data|money|transactions?|numbers?|month|bank)\b|\b(?:payments?|data|numbers?|month|transactions?)\b.*\b(?:real|fake|dummy|sample|demo|made[- ]up|invented)\b|\bhow (?:do|did|would|can) you (?:know|get|see|find)\b(?!.* about me)|\bwhere (?:do|did) you (?:get|read|see)\b|\b(?:tumhe|aapko) (?:ye |yeh )?kaise (?:pata|maa?loom)\b|\b(?:asli|nakli)\b.*\b(?:data|payments?)\b|(?:असली|नकली|नक़ली|खरं|खरा|खोट[ाी])(?=.*(?:डेटा|पेमेंट|है|आहे))|(?:तुम्हें|आपको) .*कैसे (?:पता|मालूम)|तुला .*कसं (?:कळ|माहीत|समज)/i;
 const LEAVE = /^(?:(?:no|nah|nope|nahi|nahin|nako|नहीं|नाही|नको)[,.! ]+)?(?:leave (?:it|that|them)(?: (?:as (?:it|they) (?:is|are)|alone|be))?|never ?mind|forget (?:it|that)|no thanks?(?: you)?|not now|reh?ne do|jaa?ne do|रहने दो|रहने दीजिए|जाने दो|राहू (?:दे|द्या)|असू (?:दे|द्या))[.!। ]*$|^(?:no|nah|nope|nahi|nahin|nako|नहीं|नाही|नको)[.!। ]*$/i;

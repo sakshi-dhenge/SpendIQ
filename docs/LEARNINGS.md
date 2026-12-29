@@ -254,6 +254,13 @@ holds the reasons.
   SBI card. Before an answer goes out, check that it names the same card, day and kind of amount as the question (`cardFacts.ts`, `plainFacts.ts`).
 - "460, actually sorry, it was 640" is one payment of 640. People put themselves right in the same breath (`plainWords.ts`).
 - "Add 300 for petrol on 23 December" belongs to the 23rd. It had been kept as a plan for next year.
+- **"Almost paid" is not paid.** "I almost paid 850 for shoes but put them back" was written down as money spent. A sentence that has a paid
+  word and an amount can still be about something they left (`leftIt` in `paid.ts`), or a bill for three people. Read those first.
+- **Answer the part that was asked.** "What was the target?", "which card was that?", "what is the last date?" and "how much a month?" all got
+  the same summary. Each has its own number in front now (`goalFacts.ts`, `thatOne.ts`, `cardFacts.ts`).
+- "Yes, with one change" hides the change. Say it: "Yes, if ₹615 moves from shopping."
+- **Answer in the letters they typed.** Hindi typed in English letters got English back. Every sentence is still written once, in Devanagari,
+  and `core/roman.ts` spells it. Add a word there when it reads oddly.
 - Nothing to buy is offered from 10 pm to 6 am. A price for headphones came right after somebody had skipped a biryani.
 - When somebody walks away from a purchase, say what they still have. The food app closed without a word.
 - A public demo without a server has to say what the AI would do there, and that it did not do it. Judges could not see where Sarvam came in.

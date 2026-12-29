@@ -39,7 +39,7 @@ const GOING = /\b(jan[ae]|karn[aei]|len[aei]|dekhn[aei]) (hai|h|hain)\b|\b(want 
 const TALK: [RegExp, Extract<AskRoute, { kind: 'talk' }>['about']][] = [
   [/\bhow (can|do|should|to) (i |we )?save\b|\bsave (more|money)\b|\bdo to save\b|\b(kaise|kase) (bacha|vachav)|\bbachat kaise|कैसे बचा|(कसे|कशी|कसं) वाचव|बचत कैसे/, 'save'],
   [/\bwhat should (?:i|we) do(?: (?:now|today|next|first|this month))?\s*\??\s*$|\b(?:any|give me|some|a) (?:good |money |saving )?(?:advice|tips?|suggestions?)\b|\bhelp me save\b|\bwhere (?:can|could|should|do) (?:i|we) save\b|\bspend less\b|\bkaha\w* (?:\w+ )?bach[au]\w*|(?:कहाँ|कहां) (?:\S+ )?बचा|कुठे (?:\S+ )?वाचव|\bba?cha(?:ne|t) k[aei] tari\w*|(?:बचाने|बचत) (?:का|के|की) (?:तरीक|टिप)|(?:वाचवायच|बचतीच)\S* (?:मार्ग|उपाय)|\bwhat (?:can|could|should) (?:i|we) (?:skip|cut|cut down|stop|reduce)\s*\??\s*$|\b(?:ab|aaj) (?:kya|kay) kar\w*|(?:अब|आज|आता) (?:क्या करूँ|क्या करूं|काय करू)|(?:कोई|एखाद[ाी]) (?:सलाह|सुझाव|टिप|सल्ला)/, 'save'],
-  [/\b(am i|are we) (doing|okay|ok|on track|fine)\b|\bhow am i doing\b|\bmonth kaisa\b|\bsab theek\b|महीना कैसा|महिना कसा/, 'okay'],
+  [/\b(am i|are we) (doing|okay|ok|on track|fine)\b|\bhow am i doing\b|\bmonth kaisa\b|\b(?:kaisa|kaise|kaisi) (?:kar|chal) rah\w*|\bmahin[ae] kaisa\b|\bsab theek\b|महीना कैसा|महिना कसा/, 'okay'],
   [/\bwho (are|r) (you|u)\b|\bwho am i (?:talking|speaking|chatting) (?:to|with)\b|\bwhat (?:can|could|should|do) i ask\b|\bwhat (are|can) you\b|\b(tum|aap|tu) (kaun|kon|kya)\b|\bkaun ho\b|\byour name\b|(तुम|आप|तू) (कौन|क्या)|(तू|तुम्ही) (कोण|काय)/, 'who'],
   [/\bjokes?\b|chutkula|चुटकुल|विनोद|जोक/, 'joke'],
   [/^(ok |okay |great |many )?(thanks|thank|thx|tysm|shukriya|dhanya\w*|शुक्रिया|धन्यवाद|थैंक|आभार)/, 'thanks'],

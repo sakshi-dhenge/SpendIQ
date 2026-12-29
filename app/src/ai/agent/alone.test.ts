@@ -29,15 +29,16 @@ async function last(questions: string[]) {
 }
 
 const ROWS: [string[], RegExp][] = [
-  // What they did, and what they want changed.
-  [['maine na kal doston ke saath bahar khaya tha, 650 maine pay kiya tha, wo add karna zara'], /₹650 for Food on 25 December/],
+  // What they did, and what they want changed. Hindi typed in English letters is answered in them.
+  [['yaar metro mein iss mahine kitne paise gaye'], /₹600\*\* is mahine Metro par/], [['yaar metro mein iss mahine kitne paise gaye', 'aur zomato'], /is mahine Zomato par/], [['ya mahinyat kiti kharch zala'], /₹14,260\*\* ya mahinyat kharch/], [['mausam kaisa hai aaj'], /nahi dekh sakti/],
+  [['maine na kal doston ke saath bahar khaya tha, 650 maine pay kiya tha, wo add karna zara'], /25 December ke kharch mein khan[ae] ke ₹650/],
   [['That last Uber ride was 250, please correct it'], /Uber is ₹250 now, not ₹259/],
   [['Can you set my shopping budget to 3000 a month?'], /Shopping is ₹3,000 a month now/],
   [['Paid 160 cash for an auto to work', 'Sorry it was 180, not 160'], /Auto is ₹180 now, not ₹160/],
   [['Paid 160 cash for an auto to work', 'Sorry it was 180, not 160', 'Actually don\u2019t add it, my office paid'], /Removed Auto, ₹180/],
   [['Log 350 for lunch at Vaishali today', 'Can you put that under food?'], /is under Food/],
   [['Delete my most recent Swiggy payment'], /came from your bank, so I don’t take it out/],
-  [['kal chai pe 40 diye the add kar de'], /Added ₹40 for chai on 25 December$/],
+  [['kal chai pe 40 diye the add kar de'], /25 December ke kharch mein chai ke ₹40 jod diye$/],
   [['Set my food budget to 7000', 'undo it'], /Taken back: Food is ₹7,000/],
   // What only sounds like something to buy.
   [['I covered dinner, 1200 for me and two friends. How much do they each owe me?'], /₹400/],
@@ -95,11 +96,11 @@ const ROWS: [string[], RegExp][] = [
   [['बैंक में कितने पैसे बचे हैं और महीने के आखिर तक कितना खर्च कर सकती हूँ?'], /₹32,730.*₹4,190/s],
   [['फोन की ईएमआई कितनी है और अगली किस तारीख को कटेगी?'], /₹2,400.*7 जनवरी/],
   [['Give me a quick breakdown of December so far'], /₹14,260.*Food/],
-  [['EMI aur SIP mein kya difference hai?'], /splits a price.*mutual fund/s],
+  [['EMI aur SIP mein kya difference hai?'], /^\*\*EMI kisi.*SIP yani/s],
   [['What is a SIP?'], /fixed amount that goes into a mutual fund/], [['SIP or FD, which is better?'], /By when you need it/], [['FD क्या है?'], /फिक्स्ड डिपॉज़िट/],
   // Spoken Hinglish, Hindi and Marathi. What never left the account isn't written down, and a shared bill isn't theirs alone.
   [['I almost paid 850 for shoes today but put them back, please count that as a skip'], /Skipped shoes, ₹850/], [['I almost paid 850 for shoes today but put them back, please count that as a skip', 'How much have I saved by skipping shopping now'], /₹2,072/],
-  [['I almost paid 850 for shoes today but put them back, please count that as a skip', 'How much is left for shopping?'], /₹1,650/], [['aaj 600 ka pizza nahi mangaya'], /Pizza|pizza, ₹600/],
+  [['I almost paid 850 for shoes today but put them back, please count that as a skip', 'How much is left for shopping?'], /₹1,650/], [['aaj 600 ka pizza nahi mangaya'], /[Pp]izza nahi liya, ₹600 bache/],
   [['आज जेवणाचे 900 रुपये मी भरले तिघांत वाटून दे'], /₹300/], [['आज जेवणाचे 900 रुपये मी भरले तिघांत वाटून दे', 'बाकी दोघांकडून किती येणार मला'], /₹600/], [['kal ki 480 wali mithai hum chaar logon mein split kar de', 'ab mera share kitna hai'], /₹120/],
   [['sbi card ka bill kitna bana hai iss baar', 'last date kya hai iski'], /^\*\*5/], [['sbi card ka bill kitna bana hai iss baar', 'sirf minimum bharu toh kya hoga'], /₹6,000.*₹320/], [['माझ्या क्रेडिट कार्डचं किती भरायचंय आता', 'कधीपर्यंत'], /5 जानेवारी/],
   [['How much did I pay for the headphones from Croma last month', 'Which card did I use for that'], /HDFC card.*₹3,499.*6 November/], [['How much did I pay for the headphones from Croma last month', 'Which card did I use for that', 'Is that bill settled'], /Nothing is owed on your HDFC card/],
