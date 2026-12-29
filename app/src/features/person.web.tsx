@@ -8,20 +8,19 @@ import { useCopy } from '../i18n/useCopy.ts';
 import { justDid } from '../state/justDid.ts';
 import { openPerson, personNow, putAside, useChanged, usePerson } from '../state/people.ts';
 import { useStore } from '../state/store.ts';
-import { Panel, T } from '../ui/kit.tsx';
+import { T } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
 import { ChoicePair } from './Renewal.tsx';
 import { useStageState, WIDE } from './stageState.ts';
 
-/** The way to the other people, on a phone. On a laptop the same rows are always beside the app. */
-export function ChangePerson() {
+/** The way to the other people, on a phone, as a row's words. On a laptop the same rows are always beside the app. */
+export function useChangePerson(): { title: string; value?: string; onPress: () => void } | undefined {
   const { lang, copy } = useCopy();
   const id = usePerson((x) => x.id);
   const demo = useStore((x) => x.demo);
-  if (useWindowDimensions().width >= WIDE || PEOPLE.length < 2) return null;
-  const who = peopleCopy[lang][id];
-  return <Panel><Row first icon="calendar" title={copy.stage.change} note={demo ? who.name : undefined} onPress={() => useStageState.setState({ choosing: true })} /></Panel>;
+  if (useWindowDimensions().width >= WIDE || PEOPLE.length < 2) return undefined;
+  return { title: copy.stage.change, value: demo ? peopleCopy[lang][id].name : undefined, onPress: () => useStageState.setState({ choosing: true }) };
 }
 
 /** What to ask first, for the person whose month is open. */

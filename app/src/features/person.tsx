@@ -12,7 +12,7 @@ import { ChoicePair } from './Renewal.tsx';
 import { visitSample } from './start/visit.ts';
 
 /** Only the live demo on the web has people to choose from, and keeps the month of each. `person.web.tsx` is that. */
-export const ChangePerson = () => null;
+export const useChangePerson = (): { title: string; value?: string; onPress: () => void } | undefined => undefined;
 export const useStarters = (): string[] | undefined => undefined;
 export const leaving = async () => {};
 export const toSample = () => visitSample().then(() => router.replace('/'));
