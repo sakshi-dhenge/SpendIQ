@@ -1,7 +1,6 @@
 import { dayKey } from '../../core/money.ts';
 import { verified } from '../found/prove.ts';
 import type { Ledger } from '../now.ts';
-import { ahead } from './ahead.ts';
 import { baskets } from './baskets.ts';
 import { bigOne } from './bigOne.ts';
 import { cabs } from './cabs.ts';
@@ -23,7 +22,7 @@ export type { Insight, Rule } from './types.ts';
 /** Waiting a day with these can cost money, so they come before everything else, in this order. */
 const CANT_WAIT: Rule[] = [double, short, partPaid];
 /** Among these, what frees more money comes first, and then the order here. */
-const CAN_WAIT: Rule[] = [fees, twice, priceUp, orders, visits, bigOne, free, month, baskets, cabs, refund, ahead];
+const CAN_WAIT: Rule[] = [fees, twice, priceUp, orders, visits, bigOne, free, month, baskets, cabs, refund];
 export const RULES: Rule[] = [...CANT_WAIT, ...CAN_WAIT];
 export const cantWait = (x: Insight) => CANT_WAIT.some((r) => r.kind === x.kind);
 
@@ -43,7 +42,6 @@ type CachedInsights = {
   choices: Ledger['choices'];
   quiet: Ledger['quiet'];
   visits: Ledger['visits'];
-  goalElsewhere: boolean;
   result: Insight[];
 };
 const insightsCache = new WeakMap<Ledger['spends'], CachedInsights[]>();
@@ -51,12 +49,11 @@ const insightsCache = new WeakMap<Ledger['spends'], CachedInsights[]>();
 /** Every true and useful thing in their own payments, the most urgent first and then what saves most. */
 export function insightsOf(l: Ledger, now: Date): Insight[] {
   const at = +now;
-  const goalElsewhere = !!(l as { goalElsewhere?: boolean }).goalElsewhere;
   const list = insightsCache.get(l.spends);
   const hit = list?.find((c) =>
     c.at === at && c.found === l.found && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
     c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told && c.payday === l.payday &&
-    c.choices === l.choices && c.quiet === l.quiet && c.visits === l.visits && c.goalElsewhere === goalElsewhere);
+    c.choices === l.choices && c.quiet === l.quiet && c.visits === l.visits);
   if (hit) return hit.result;
 
   const look = (rules: Rule[]) => rules.flatMap((r) => r.look(l, now));
@@ -73,7 +70,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const entry: CachedInsights = {
     found: l.found,
     at, categories: l.categories, skips: l.skips, goal: l.goal, joinedOn: l.joinedOn,
-    profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, visits: l.visits, goalElsewhere, result,
+    profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, visits: l.visits, result,
   };
   if (!list) insightsCache.set(l.spends, [entry]);
   else {

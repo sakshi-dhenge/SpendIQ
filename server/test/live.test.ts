@@ -27,7 +27,7 @@ const body = async (res: Response | Promise<Response>) => (await res).json();
 
 test('hear transcribes once, returns only the words, and leaves the next request to the phone', async () => {
   const live = liveApp({ [LISTEN]: reply({ transcript: '  कितना बचा है?  ', request_id: 'ignored' }) });
-  const response = await post(live.app, '/v1/hear', { audio: clip('video/mp4'), lang: 'hi-IN', terms: JSON.stringify(['Swiggy', 'Food', 'Swiggy']) });
+  const response = await post(live.app, '/v1/hear', { audio: clip('video/mp4'), lang: 'hi-IN', terms: JSON.stringify(['Rapido', 'Food', 'Rapido']) });
   assert.deepEqual(await response.json(), { heard: 'कितना बचा है?' });
   assert.deepEqual(live.sent.map(r => r.path), [LISTEN]);
   assert.equal(live.sent[0].headers.get('api-subscription-key'), KEY);
@@ -35,7 +35,7 @@ test('hear transcribes once, returns only the words, and leaves the next request
   assert.deepEqual([form.get('model'), form.get('mode'), form.get('language_code')], ['saaras:v4', 'codemix', 'hi-IN']);
   const terms = JSON.parse(String(form.get('keyterms')));
   assert.ok(terms.includes(NAME) && terms.includes('UPI'));
-  assert.deepEqual(terms.slice(-2), ['Swiggy', 'Food']);
+  assert.deepEqual(terms.slice(-2), ['Rapido', 'Food']);
   assert.equal((form.get('file') as File).type, 'audio/mp4');
 });
 

@@ -91,12 +91,12 @@ Eight steps: **2, 4, 8, 12, 16, 24, 32, 48.** If a gap looks wrong, move one ste
 - **Corners** (`radius`): `card` holds things, `inner` sits inside a group, `full` is for what can be pressed, and `night` is
   the black card's alone. A tap takes at least 44, even on something drawn smaller.
 - **One hairline** (`Hair`), from where the words start. A shadow is only for what can be picked up: the undo line, the thumb of
-  a choice, the handle on the Goals chart.
+  a choice.
 
 ## Numbers
 
 - **A number says who told it and when:** "IDFC First, yesterday", "Counted from 25 Dec", or "about" with the usual rate under it.
-- **Money that has a job isn't free.** The bank's number less the card, renewals, budgets and the goal is what can be saved.
+- **Money that has a job isn't free.** The bank's number less the cards, bills before the next pay, budgets, what they always keep and the virtual wallet is free to save. Only `FreeRow` and "Where your money is" draw it.
 - **Numbers shown together add up,** and a tap tells something new: the next question the number raises, never the number again.
 
 ## The pieces

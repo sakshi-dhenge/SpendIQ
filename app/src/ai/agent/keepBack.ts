@@ -1,6 +1,7 @@
 import type { AskAnswer } from '../../core/ask.ts';
 import { tillMonthEnd } from '../../core/format.ts';
-import { categoryState, daysCloser, hasGoal, missingStart } from '../../core/money.ts';
+import { daysCloser, goalState } from '../../core/goal.ts';
+import { categoryState, hasGoal, missingStart } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { askedCopy } from '../../i18n/asked.ts';
 import { coachCopy } from '../../i18n/coach.ts';
@@ -28,7 +29,7 @@ function keepAnswer(amount: number, only: string | undefined, l: World, now: Dat
   const till = tillMonthEnd(now, lang);
   const rows = l.categories.map((c) => ({ c, w: categoryWords(lang, c), left: categoryState(c, l.spends, now).left })).filter((x) => x.left > 0).sort((a, b) => b.left - a.left);
   const plain = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
-  const days = hasGoal(l.goal) ? Math.round(daysCloser(amount, l.goal)) : 0;
+  const days = hasGoal(l.goal) ? Math.round(daysCloser(amount, goalState(l, now))) : 0;
   const sooner = days > 0 ? ` ${coachCopy[lang].answers.talk.sooner(l.goal.name, days)}` : '';
   const from = only ? rows.find((x) => x.c.id === only) : rows[0];
   if (from && from.left >= amount) return { ...plain, tone: 'saved', headline: copy.from(amount, from.w), text: `${copy.fromText(from.left, till, from.left - amount, from.w)}${sooner}` };

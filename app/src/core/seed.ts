@@ -42,10 +42,13 @@ const SAID: Record<string, Pick<Spend, 'written' | 'where' | 'via'>> = {
   Metro: { written: 'Bangalore Metro Rail Corporation' }, DMart: { written: 'Avenue Supermarts Limited', where: 'Bengaluru' }, 'Burger King': { written: 'Restaurant Brands Asia', where: 'Bengaluru' },
   Rapido: { written: 'Roppen Transportation Services' }, Myntra: { via: 'Razorpay' }, 'Tea stall': { via: 'BharatPe' }, 'Udupi Café': { via: 'Paytm' }, 'Dosa Corner': { via: 'PhonePe' },
 };
+export const SAMPLE_GOAL = 'goa';
 const ON_CARD = ['DMart', 'Burger King', 'Smilecraftblr', 'Trimtalesindirana'];
 
 /** The last balance came with the last payment, so nothing has to be worked out. The bill and what was bought after it make 8,460. */
 export const seedTold: Told[] = [
+  { kind: 'came', account: SAMPLE_BANK, at: '2026-11-01T09:12:00', amount: 40_000, pay: 'said' },
+  { kind: 'came', account: SAMPLE_BANK, at: day(1, '08:55'), amount: 40_000, pay: 'said' },
   { kind: 'balance', account: SAMPLE_BANK, at: day(25, '16:05'), amount: 32_730 },
   { kind: 'bill', account: SAMPLE_CARD, at: day(18, '09:10'), amount: 6320, least: 320, due: '2027-01-05' },
   { kind: 'limit', account: SAMPLE_CARD, at: day(24, '18:20'), amount: 91_540 },
@@ -88,7 +91,7 @@ export const seedSkips: Skip[] = (
     [3, 'Dinner order', 349, 'food', 'Swiggy'], [8, 'Dessert', 260, 'food', 'Zomato'], [9, 'Coffee', 120, 'food'],
     [14, 'Snacks order', 299, 'food', 'Zomato'], [16, 'Sunglasses', 799, 'shopping', 'Amazon'], [21, 'Earphones case', 423, 'shopping', 'Amazon'],
   ] as const
-).map(([d, item, amount, categoryId, shop], i) => ({ id: `demo-s${i}`, at: day(d, '21:00'), item, amount, categoryId, ...(shop && { shop }) }));
+).map(([d, item, amount, categoryId, shop], i) => ({ id: `demo-s${i}`, at: day(d, '21:00'), item, amount, categoryId, goal: amount, ...(shop && { shop }) }));
 
 export const seedCategories: Category[] = [
   { id: 'food', name: 'Food', icon: 'food', limit: 6000, goal: { kind: 'limit' } },
@@ -97,7 +100,14 @@ export const seedCategories: Category[] = [
   { id: 'travel', name: 'Travel', icon: 'travel', limit: 2500, goal: { kind: 'limit' } },
 ];
 
-export const seedGoal: Goal = { name: 'Goa trip', target: 22500, startedOn: '2026-11-28', planDays: 90, picture: 'sample:beach' };
+/** Put in on two paydays and after each skip. The flight, a payment of November, came out of it. */
+export const seedGoal: Goal = {
+  id: SAMPLE_GOAL, name: 'Goa trip', target: 22500, startedOn: '2026-10-29', planDays: 120, picture: 'sample:beach',
+  wallet: [
+    { id: 'pay-2026-11-01', at: '2026-11-01T09:40:00', amount: 3500, by: 'pay' }, { id: 'pay-2026-12-01', at: day(1, '19:20'), amount: 3500, by: 'pay' },
+    ...seedSkips.map(({ id, at, amount }) => ({ id, at, amount, by: 'skip' as const })),
+  ],
+};
 
 export const seedProfile: Profile = {
   lang: 'en-IN',

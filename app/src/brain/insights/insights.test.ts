@@ -135,24 +135,18 @@ test('month: each budget against the last two by this day, never a part against 
   silent(ledger([...past, food(12, 5700)], { categories: roomy }), 'month', 'more, and it fits the month');
 });
 
-const goal = { name: 'Goa trip', target: 9000, startedOn: '2026-12-10', planDays: 90 };
+const goal = { name: 'Goa trip', target: 9000, startedOn: '2026-12-10', planDays: 90, wallet: [{ id: 'w', at: '2026-12-10T10:00:00', amount: 1000, by: 'free' as const }] };
 test('free: what has no job this month, and how much sooner it brings the goal', () => {
-  // The budgets keep 17,500, and the goal has 1,000 of its own already.
+  // The budgets keep 17,500, and the goal’s wallet has 1,000 already.
   const l = (bank: number, more: Partial<Ledger> = {}) => ledger([], { goal, told: [balance(bank)], ...more });
   speaks(l(20500), 'free', { amount: 2000, goal: 'Goa trip', days: 20, all: 0 });
-  // A month of the plan is 3,000, and the button on the sheet offers the same.
-  speaks(l(30000), 'free', { amount: 3000, goal: 'Goa trip', days: 30, all: 0 });
+  // Never more than the goal still needs.
+  speaks(l(30000), 'free', { of: 11500, amount: 8000, goal: 'Goa trip', all: 1 });
   silent(l(18900), 'free', 'too little to bring up');
   silent(l(20500, { profile: { ...seedProfile, rent: 12000 } }), 'free', 'the rent has not left yet');
   const rent = [9, 10, 11].map((m) => pay(day(1, m), 'Kamala Devi', 5000));
   const late = new Date('2026-12-28T10:00:00');
   silent(l(20500, { spends: [...rent, pay(day(1), 'Kamala Devi', 5000)], told: [balance(20500, '2026-12-28T09:00:00')] }), 'free', 'it is needed on the 1st', late);
-});
-
-test('ahead: skips bring the goal sooner', () => {
-  const skip = (amount: number) => ({ id: 's', at: '2026-12-15T10:00:00', item: 'Dinner', amount, categoryId: 'food' });
-  speaks(ledger([], { goal, skips: [skip(900)] }), 'ahead', { days: 9, extra: 900, by: '2027-03-01' });
-  silent(ledger([], { goal, skips: [skip(200)] }), 'ahead', 'two days are not news');
 });
 
 test('refund: for a week after it came', () => {
@@ -168,9 +162,9 @@ test('refund: for a week after it came', () => {
 const sample: Ledger = { categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold, demo: true };
 test('the sample month: what cannot wait first, then what saves most, and nothing they silenced', () => {
   const now = new Date(DEMO_NOW);
-  assert.deepEqual(insightsOf(sample, now).map((x) => x.id), ['orders', 'free', 'cabs', 'ahead']);
+  assert.deepEqual(insightsOf(sample, now).map((x) => x.id), ['orders', 'free', 'cabs']);
   assert.deepEqual(insightsOf({ ...sample, quiet: ['goal', 'food'] }, now).map((x) => x.id), ['cabs']);
-  assert.deepEqual(insightsOf({ ...sample, quiet: ['orders', 'free'] }, now).map((x) => x.id), ['cabs', 'ahead']);
+  assert.deepEqual(insightsOf({ ...sample, quiet: ['orders', 'free'] }, now).map((x) => x.id), ['cabs']);
   const more = ledger([...many(9, (i) => order(i + 1)), pay(day(9), 'Spotify', 119, { repeats: true }), pay(day(11), 'JioSaavn', 99, { repeats: true })], { told: [balance(100), bill(5000, day(22))] });
   assert.deepEqual(insightsOf(more, NOW).map((x) => x.id), ['short:HDFC', 'orders', 'twice:music']);
 });

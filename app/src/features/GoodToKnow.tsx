@@ -17,7 +17,7 @@ import { homeCopy } from '../i18n/home.ts';
 import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { openNudge } from '../nudges/opened.ts';
-import { useDid } from '../state/did.ts';
+import { useDid, world } from '../state/did.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
@@ -40,7 +40,7 @@ export function GoodToKnow({ known: all, ways, now, top, scroll }: { scroll: Sha
   const choices = useRepeatChoices((x) => x.choices);
   const [open, setOpen] = useState(false);
   const known = ways.length ? all.filter((x) => x.daily || !x.insight || !IN_WAYS.includes(x.insight)) : all;
-  const goal = goalKnown({ ...s, choices }, now);
+  const goal = goalKnown({ ...s, choices, payday: world().payday }, now);
   const [first, ...rest] = known;
   const skips = sumOf(skipsIn(s.skips, now));
   const folded = rest.length + (skips.count ? 1 : 0);

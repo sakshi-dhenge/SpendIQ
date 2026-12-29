@@ -43,7 +43,7 @@ export function SplitRow({ row, all, categories, first, back }: { row: Split[num
   const nameOf = useNames(categories);
   const apart = all === undefined ? row.id as Apart : undefined;
   const name = apart ? say.apart[apart] : nameOf(row.id);
-  const icon = apart === 'subscription' ? 'repeat' : apart ?? categories.find((k) => k.id === row.id)?.icon ?? (row.id as SolidName);
+  const icon = apart === 'subscription' ? 'repeat' : apart === 'goal' ? 'target' : apart ?? categories.find((k) => k.id === row.id)?.icon ?? (row.id as SolidName);
   const rest = row.places.length - 1;
   const share = all ? Math.round((row.total / all) * 100) : undefined;
   const percent = share === undefined ? '' : share ? share + '%' : '<1%';

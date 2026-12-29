@@ -118,17 +118,16 @@ test('a typed balance gives way when the bank speaks', () => {
   assert.equal(usualBank([pay(1, '2026-12-01T10:00:00', 'HDFC'), pay(1, '2026-12-02T10:00:00', 'HDFC'), pay(1, '2026-12-02T10:00:00', 'SBI Card 82')]), 'HDFC');
 });
 
-test('free to save is the bank less everything that already has a job, and spending from a budget doesn’t change it', () => {
-  const coming = [{ amount: 299, on: new Date('2026-12-27T08:00:00') }, { amount: 3000, on: new Date('2027-01-05T08:00:00') }];
-  const before = freeToSave(accountsNow(T, [], now), coming, 4190, 1000, now)!;
-  assert.deepEqual(before, { bank: 20_000, card: 6000, coming: 299, budgets: 4190, goal: 1000, free: 8511 });
-  const after = freeToSave(accountsNow(T, [pay(500, '2026-12-26T12:00:00', 'IDFC First')], now), coming, 3690, 1000, now)!;
-  assert.equal(after.free, before.free);
-  assert.equal(freeToSave(accountsNow([], [], now), coming, 4190, 1000, now), undefined);
-  // The goal keeps what the bank really has for it, and is never a reason to be short.
-  assert.deepEqual([freeToSave(accountsNow(T, [], now), coming, 4190, 15_000, now)!.goal, freeToSave(accountsNow(T, [], now), coming, 4190, 15_000, now)!.free], [9511, 0]);
-  const short = freeToSave(accountsNow(T, [], now), coming, 20_000, 15_000, now)!;
-  assert.deepEqual([short.goal, short.free], [0, -6299]);
+test('free is the bank less everything that already has a job, and spending from a budget doesn’t change it', () => {
+  const of = (spends: Spend[], budgets: number, wallet: number, cushion = 0) => { const a = accountsNow(T, spends, now); return freeToSave(a.inBank!, a.onCards, 299, budgets, wallet, cushion); };
+  const before = of([], 4190, 1000);
+  assert.deepEqual(before, { bank: 20_000, card: 6000, coming: 299, budgets: 4190, goal: 1000, cushion: 0, free: 8511 });
+  assert.equal(of([pay(500, '2026-12-26T12:00:00', 'IDFC First')], 3690, 1000).free, before.free);
+  // The wallet holds what the bank really has for it, and is never a reason to be short.
+  assert.deepEqual([of([], 4190, 15_000).goal, of([], 4190, 15_000).free], [9511, 0]);
+  // When it runs short, Free goes first, then the wallet, and the cushion last.
+  assert.deepEqual([of([], 4190, 6000, 5000), of([], 9000, 6000, 5000)].map((f) => [f.goal, f.cushion, f.free]), [[4511, 5000, 0], [0, 4701, 0]]);
+  assert.deepEqual([of([], 20_000, 15_000, 5000)].map((f) => [f.goal, f.cushion, f.free]), [[0, 0, -6299]]);
 });
 
 test('each account knows what leaves it next, and a card keeps what renews on it for its own bill', () => {

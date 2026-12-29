@@ -7,12 +7,13 @@ import { hasTime } from '../core/details.ts';
 import { clock, longDate, rupees } from '../core/format.ts';
 import { isOnePayee } from '../core/learned.ts';
 import { isFinance, keptApart, NO_BUDGET, type Finance, type Kind } from '../core/merchants.ts';
-import type { Payment } from '../core/money.ts';
+import { dayKey, goalId, hasGoal, type Payment } from '../core/money.ts';
 import type { Spend } from '../core/types.ts';
 import { againAt, apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
 import { budgetOptions, Choices } from '../features/Choices.tsx';
 import { againLine, detailRows, titleOf } from '../i18n/details.ts';
 import { didCopy } from '../i18n/did.ts';
+import { goalCopy } from '../i18n/goal.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -21,7 +22,7 @@ import { categoryWords } from '../i18n/words.ts';
 import { usePlaces } from '../state/places.ts';
 import { now, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Amount, Badge, CategoryBadge, Chip, COLUMN, feedback, Hair, T, Tap } from '../ui/kit.tsx';
+import { Amount, Badge, CategoryBadge, Chip, COLUMN, feedback, Hair, T, Tap, Toggle } from '../ui/kit.tsx';
 import { Segments } from '../ui/Segments.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
@@ -64,7 +65,8 @@ function One({ s }: { s: Payment }) {
   const { lang, copy } = useCopy();
   const say = whereCopy[lang];
   const know = knowCopy[lang];
-  const share = useStore((x) => x.share);
+  const { share, goal, payForGoal } = useStore();
+  const day = dayKey(new Date(s.at));
   const [was] = useState({ to: startOf(s), shared: !!s.shared });
   const known = isOnePayee(s);
   const d = new Date(s.at);
@@ -87,6 +89,13 @@ function One({ s }: { s: Payment }) {
             <T w="s">{know.people(people)}</T>
           </Stepper>
         </View>
+      )}
+      {plan || !(s.goal === goalId(goal) || (hasGoal(goal) && day >= goal.startedOn)) ? null : (
+        <Tap accessibilityRole="switch" aria-checked={!!s.goal} onPress={() => { feedback('tick'); payForGoal(s.id, !s.goal); }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, paddingTop: 16 }}>
+          <Hair />
+          <T w="m" style={{ flexShrink: 1 }}>{goalCopy[lang].page.wasFor(goal.name)}</T>
+          <Toggle on={!!s.goal} />
+        </Tap>
       )}
       <Details s={s} />
     </>

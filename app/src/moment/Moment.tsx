@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { cardFor } from '../core/cards.ts';
-import { clock, dayName, dueDate, monthName, rupees } from '../core/format.ts';
+import { clock, dayName, monthName, rupees } from '../core/format.ts';
 import { stepLine } from '../core/ask.ts';
-import { dayKey, dayTotals, goalState, hasGoal, weigh } from '../core/money.ts';
+import { daysCloser, goalState } from '../core/goal.ts';
+import { dayKey, dayTotals, hasGoal, weigh } from '../core/money.ts';
 import { comesFirst } from '../core/moneyNow.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
 import { mostOf } from '../core/where.ts';
@@ -20,9 +21,9 @@ import type { Intent, SkipRange } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { usePinWidget } from '../guard/usePinWidget.ts';
 import { firstWords } from '../i18n/accounts.ts';
+import { goalCopy } from '../i18n/goal.ts';
 import { cardsCopy, cardTitle } from '../i18n/cards.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
-import { planCopy } from '../i18n/plan.ts';
 import { monthOfSkips, skipsCopy } from '../i18n/skips.ts';
 import { storyCopy } from '../i18n/story.ts';
 import { whereCopy } from '../i18n/where.ts';
@@ -34,7 +35,7 @@ import { coach } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
 import { useAbout } from '../state/about.ts';
 import { useCards } from '../state/cards.ts';
-import { useDid } from '../state/did.ts';
+import { useDid, world } from '../state/did.ts';
 import { useJobs } from '../state/jobs.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { now, useNow, useStore } from '../state/store.ts';
@@ -45,7 +46,6 @@ import { night, PAD, radius, tall as SIZE } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
 import { GoalPicture } from './GoalPicture.tsx';
 import { paidIn } from './pillData.ts';
-import { Places } from './Places.tsx';
 import { Strip } from './Strip.tsx';
 import { stripHeight, type StripMode } from './strip.ts';
 
@@ -135,10 +135,11 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
   const cat = categories.find((x) => x.id === (intent?.categoryId ?? categoryId)) ?? categories[0];
   const named = categoryWords(profile.lang, cat);
   const { month: state, today } = dayTotals(cat, spends, t);
-  const verdict = intent && step.s === 'weigh' ? weigh(intent.amount, cat, spends, profile, goal, skips, t, intent.item) : undefined;
+  const verdict = intent && step.s === 'weigh' ? weigh(intent.amount, cat, spends, profile, t, intent.item) : undefined;
   /** The budget has room and the bank doesn't. What they set money aside for was settled when they planned it. */
-  const needed = (amount: number) => { const first = comesFirst(amount, { told, spends, choices: useRepeatChoices.getState().choices }, now()); return first && firstWords(first, profile.lang, now()); };
-  const g = goalState(goal, skips, t);
+  const needed = (amount: number) => { const first = comesFirst(amount, world(), now()); return first && firstWords(first, profile.lang, now()); };
+  const g = goalState(world(), t);
+  const wallet = goalCopy[profile.lang];
   const went = useMemo(() => (step.s === 'open' && !today.plan ? mostOf(cat.id, spends, categories, t).slice(0, PLACES) : []), [step.s, !today.plan, cat.id, spends, categories, t]);
 
   const ranges = useMemo(() => rangesFor(spends, { shop: shopName, categoryId: cat.id }, t), [spends, shopName, cat.id, t.getTime()]);
@@ -213,7 +214,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     setStep({ s: 'weigh', intent: i });
     if (quiet) return;
     const c2 = categories.find((x) => x.id === i.categoryId) ?? cat;
-    const v = weigh(i.amount, c2, spends, profile, goal, skips, now(), i.item);
+    const v = weigh(i.amount, c2, spends, profile, now(), i.item);
     if (v.plan) return void coach.speak(v.fits ? copy.itsPlanned(v.plan.amount) : copy.overPlan(i.amount - v.plan.amount), profile.lang);
     // Its text names a balance, and what is read aloud leaves the phone. The title is enough to hear.
     const first = v.fits && needed(i.amount);
@@ -293,6 +294,9 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     if (also) useDid.getState().undo(also);
     setAlso(undefined);
   };
+  /** What a skip can put in the wallet: no more than its budget still has, or than the goal still needs. */
+  const canPut = (amount: number, left: number) => (hasGoal(goal) && !goal.paused && !useDid.getState().quiet.includes('goal') ? Math.round(Math.min(amount, Math.max(0, left), g.left + (also ? amount : 0))) : 0);
+  const putButton = (skipId: string, amount: number) => <NightButton label={copy.put(amount, goal.name)} kind="save" onPress={() => andAlso('goal', [{ do: 'save', skipId, from: cat.id, amount, goal: goal.name }])} />;
   const undo = () => {
     if (step.s !== 'done') return;
     notAlso();
@@ -377,7 +381,9 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     const one = sumOf([mine]);
     const month = sumOf(skipsIn(skips, t));
     const told = monthOfSkips(profile.lang, month, monthName(t, profile.lang));
-    line = [skipSay.on(mine.shop), aside(copy.undo, () => { takeBack('skip', mine.id); feedback('tick'); setStep({ s: 'open' }); })];
+    const sent = also ? (mine.goal ?? 0) : 0;
+    const [left, put] = [state.left + sent, canPut(mine.amount, state.left + sent)];
+    line = [skipSay.on(mine.shop), aside(copy.undo, () => { notAlso(); takeBack('skip', mine.id); feedback('tick'); setStep({ s: 'open' }); })];
     title = one.amount ? (
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
@@ -387,7 +393,13 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
         <Note>{told}</Note>
       </View>
     ) : <Title>{told}</Title>;
-    below = onLeaveApp ? <NightButton label={shopName ? skipSay.leave(shopName) : copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton label={copy.done} kind="light" onPress={leave} />;
+    const exit = onLeaveApp ? <NightButton flex={1} label={shopName ? skipSay.leave(shopName) : copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton flex={1} label={copy.done} kind="light" onPress={leave} />;
+    below = (
+      <>
+        {one.amount ? <Note>{also ? `${wallet.did.add(sent, goal.name)}. ${wallet.keeps}` : left < 0 ? copy.staysOver(-left, mine.amount - left, named) : copy.leftNow(left, named)}</Note> : null}
+        {put && !also ? <View style={{ gap: 8 }}>{putButton(mine.id, put)}{exit}</View> : exit}
+      </>
+    );
   } else if (step.s === 'talk') {
     const listening = !live || ear.on;
     line = [!live ? copy.sampleVoice : ear.on ? copy.listening : copy.thinking];
@@ -455,7 +467,9 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
       );
     } else {
       strip = bar(had, it.amount, !!why);
-      const [a, b, z] = copy.closer(goal.name, { days: verdict.daysCloser, done: verdict.completesGoal, amount: it.amount });
+      // Only what the budget still has can go to the goal, so nothing more is promised for skipping.
+      const could = canPut(it.amount, state.left);
+      const [a, b, z] = copy.closer(goal.name, { days: Math.floor(daysCloser(could, g)), done: could >= g.left, amount: could });
       const answer = (x: 'planned' | 'felt') => { feedback('tick'); coach.hush(); setStep({ ...step, why: x }); };
       const worth = !fits && !why && isWorthIt(book, it.item, t);
       const treat = cat.icon === 'food' && why === 'felt' ? treatDay(cat.id, spends, t) : undefined;
@@ -468,7 +482,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
         </>
       ) : why === 'felt' ? (
         <>
-          {g.left > 0 ? (
+          {could > 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <GoalPicture picture={goal.picture} />
               <View style={{ flex: 1 }}>
@@ -494,48 +508,22 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     }
   } else if (step.s === 'done') {
     const { intent: it, how } = step;
-    const plans = planCopy[profile.lang];
     const has = state.left < 0 ? copy.nowOver(-state.left, named) : copy.leftNow(state.left, named);
     line = [it.item, rupees(it.amount)];
     if (how === 'skip') {
-      // What the budget and the goal are without this choice, so both places can say what they would become.
       const sent = also ? (skips.find((x) => x.id === step.id)?.goal ?? 0) : 0;
       const left = state.left + sent;
-      const keeps = Math.min(it.amount, Math.max(0, left));
-      const before = goalState(goal, skips.filter((x) => x.id !== step.id), t);
-      const sooner = goalState(goal, [...skips.filter((x) => x.id !== step.id), { id: '', at: t.toISOString(), item: '', categoryId: cat.id, amount: keeps }], t);
-      if (!hasGoal(goal) || !keeps || before.left <= 0) {
-        title = <Title>{copy.kept(it.amount, state.left <= 0 ? undefined : named)}</Title>;
-        strip = bar(state.left, 0, true);
-        below = (
-          <>
-            <Note>{has}</Note>
-            {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
-          </>
-        );
-      } else {
-        if (also) line = [copy.goalHolds(g.saved, goal.target)];
-        title = !also ? <Title>{plans.kept.title(rupees(keeps))}</Title> : g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : before.daysLeft !== g.daysLeft ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Title>{`${goal.name},`}</Title>
-            <Title>{dueDate(g.arrivesOn, t, profile.lang)}</Title>
-          </View>
-        ) : <Title>{copy.nearer(keeps, goal.name)}</Title>;
-        strip = also ? { m: 'goal', base: before.saved / goal.target, add: (g.saved - before.saved) / goal.target } : bar(left, 0, true);
-        below = (
-          <>
-            <Note>{also ? copy.simulated : copy.where}</Note>
-            <Places
-              label={copy.where} at={also ? 'goal' : 'budget'}
-              onPick={(id) => { if (id === 'goal') andAlso('goal', [{ do: 'save', skipId: step.id, from: cat.id, amount: keeps, goal: goal.name }]); else { notAlso(); feedback('tick'); } }}
-              places={[
-                { id: 'budget', picture: <View style={{ width: 44, height: 44, borderRadius: radius.full, backgroundColor: night.ring, alignItems: 'center', justifyContent: 'center' }}><Icon name={cat.icon} size={21} color={night.ink} /></View>, name: named.name, colour: night.ink, says: copy.stays(left, named) },
-                { id: 'goal', picture: <GoalPicture picture={goal.picture} size={44} />, name: goal.name, colour: night.saved, says: `${copy.sooner(before.daysLeft - sooner.daysLeft, keeps)} ${copy.stays(left - keeps, named)}` },
-              ]} />
-            {pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit)}
-          </>
-        );
-      }
+      const put = canPut(it.amount, left);
+      const undoes = pair(<NightButton flex={1} label={copy.undo} onPress={undo} />, exit);
+      if (also) line = [copy.goalHolds(g.saved, goal.target)];
+      title = <Title>{!also ? copy.kept(it.amount) : g.left <= 0 ? copy.goalDone(goal.name) : wallet.did.add(sent, goal.name)}</Title>;
+      strip = also ? { m: 'goal', base: Math.max(0, g.saved - sent) / goal.target, add: sent / goal.target } : bar(state.left, 0, true);
+      below = (
+        <>
+          <Note>{also ? wallet.keeps : left < 0 ? copy.staysOver(-left, it.amount - left, named) : has}</Note>
+          {put && !also ? <View style={{ gap: 8 }}>{putButton(step.id, put)}{undoes}</View> : undoes}
+        </>
+      );
     } else if (how === 'wait') {
       title = <Title>{copy.askAt(clock(t, profile.lang))}</Title>;
       strip = bar(state.left, 0, true);

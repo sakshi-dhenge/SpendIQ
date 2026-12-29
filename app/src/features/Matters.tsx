@@ -23,7 +23,7 @@ import { INSIGHT_ICON } from './insightIcon.ts';
 import { useJobChoices } from './JobLead.tsx';
 import { ChoicePair, useRenewal, type Choice } from './Renewal.tsx';
 
-const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', costs: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', debit: 'repeat', same: 'search', sweep: 'check', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
+const ICON: Record<NowCard['kind'], IconName | SolidName> = { bill: 'bills', costs: 'bills', after_plan: 'calendar', plan_day: 'calendar', went: 'repeat', wish: 'clock', watch: 'clock', over: 'target', risk_hour: 'clock', debit: 'repeat', same: 'search', pay: 'tab_goal', spent: 'tab_goal', left: 'tab_goal', cushion: 'cash', kept: 'check', learn: 'search', reached: 'plane', review: 'unsorted' };
 /** Two answers that weigh the same, or one that is not the likely one: these are read before anything is tapped. */
 const READ_FIRST: NowCard['kind'][] = ['same', 'plan_day'];
 const ABOUT_ONE: NowCard['kind'][] = ['over', 'watch'];
@@ -77,8 +77,8 @@ function Plain({ card: k, first, main, open, toggle, onDone }: Shown) {
     if (undo) justDid(a.do.kind === 'do' ? a.do.steps.map((x) => stepLine(x, categories, lang, true).title).join(', ') : didCopy[lang].done, undo);
   };
   const step = likely?.do.kind === 'do' ? likely.do.steps[0] : undefined;
-  const label = k.kind === 'learn' || k.kind === 'reached' ? say.pill[k.kind]
-    : step?.do === 'move' ? say.pill.move(step.amount) : step?.do === 'sweep' ? say.pill.put(step.amount) : likely?.label;
+  const label = k.kind === 'learn' ? say.pill.learn
+    : step?.do === 'move' ? say.pill.move(step.amount) : likely?.label;
   const others = main ? (k.choices ?? []).filter((x) => x !== likely && x.do.kind !== 'how_much' && short(x.label)).map((x) => ({ label: x.label, onPress: () => run(x) })) : [];
   const pills = likely && label && short(label) && !READ_FIRST.includes(k.kind) ? [{ label, onPress: () => run(likely) }, ...others] : [];
   // With one way on and nothing more to read, the row itself is that way.

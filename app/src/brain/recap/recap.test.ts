@@ -103,10 +103,10 @@ test('veto: a plan they cancelled counts once, at one charge, in the month they 
 
 test('goal: from the start of the month to now, with the plan and the skips apart', () => {
   const g = page(sample, 'goal')!;
-  assert.deepEqual([g.goal, g.thing, g.saved, g.target, g.fromPlan, g.fromSkips, Math.round(g.was * 100), Math.round(g.now * 100)], ['Goa trip', 'trip', 9250, 22500, 7000, 2250, 2, 41]);
+  assert.deepEqual([g.goal, g.thing, g.saved, g.target, g.added, g.fromSkips, Math.round(g.was * 100), Math.round(g.now * 100)], ['Goa trip', 'trip', 9250, 22500, 7000, 2250, 16, 41]);
   assert.equal(page({ ...sample, goal: { ...seedGoal, target: 0 } }, 'goal'), undefined);
-  assert.equal(page({ ...sample, goal: { ...seedGoal, startedOn: '2026-12-26' }, skips: seedSkips }, 'goal'), undefined, 'it hasn’t moved');
-  assert.equal(page({ ...sample, goal: { ...seedGoal, target: 3000, planDays: 10 } }, 'goal')!.now, 1);
+  assert.equal(page({ ...sample, goal: { ...seedGoal, id: 'new', startedOn: '2026-12-26', wallet: [] }, skips: seedSkips }, 'goal'), undefined, 'it hasn’t moved');
+  assert.equal(page({ ...sample, goal: { ...seedGoal, target: 5000, planDays: 10 } }, 'goal')!.now, 1);
 });
 
 const who = (l: Ledger, now = NOW, back = 0) => { const { who: is, count, of } = page(l, 'badge', now, back)!; return of === undefined ? [is, count] : [is, count, of]; };

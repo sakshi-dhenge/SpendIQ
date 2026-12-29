@@ -68,7 +68,7 @@ const en: Copy = {
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} to ${now}`;
-    const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} from your plan${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} from saying no.`);
+    const from = lines(p.added > 0 && `${rupees(p.added)} you added${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} from saying no.`);
     return { name: 'Your goal', counted: `${rupees(p.saved)} of ${rupees(p.target)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: was === now ? `${now} there.` : `From ${moved}.`, line: `${p.goal}.\n${from}` }) };
   },
   badge: (p, m) => ({ name: `Your ${m.month} badge`, ...badgeEn(p, m) }),
@@ -107,7 +107,7 @@ const hi: Copy = {
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} से ${now}`;
-    const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} आपके प्लान से${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} ना कहने से।`);
+    const from = lines(p.added > 0 && `${rupees(p.added)} आपने डाले${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} ना कहने से।`);
     return { name: 'आपका लक्ष्य', counted: `${rupees(p.target)} में से ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} तक`, line: `${p.goal}।\n${from}` }) };
   },
   badge: (p, m) => ({ name: `${m.month} का बैज`, ...badgeHi(p, m) }),
@@ -146,7 +146,7 @@ const mr: Copy = {
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} ते ${now}`;
-    const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} तुमच्या प्लॅनमधून${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} नकार देऊन.`);
+    const from = lines(p.added > 0 && `${rupees(p.added)} तुम्ही टाकले${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} नकार देऊन.`);
     return { name: 'तुमचं ध्येय', counted: `${rupees(p.target)} पैकी ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} पर्यंत`, line: `${p.goal}.\n${from}` }) };
   },
   badge: (p, m) => ({ name: `${m.month}चा बॅज`, ...badgeMr(p, m) }),

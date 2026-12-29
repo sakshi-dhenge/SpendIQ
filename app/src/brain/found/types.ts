@@ -44,4 +44,4 @@ export const MOST_OFFERED = { facts: 10, hello: 2, asks: 10, banners: 4, lines: 
 
 /** The rest is what an older version of the app sends: tables, and patterns for the model to propose. The server still answers it. */
 export const MAX_ROWS = 48;
-export const RULES = ['double', 'short', 'part_paid', 'fees', 'twice', 'price_up', 'orders', 'big_one', 'free', 'month', 'baskets', 'cabs', 'refund', 'ahead'] as const;
+export const RULES = ['double', 'short', 'part_paid', 'fees', 'twice', 'price_up', 'orders', 'big_one', 'free', 'month', 'baskets', 'cabs', 'refund'] as const;

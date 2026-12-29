@@ -1,6 +1,8 @@
-import { dayKey, goalState, hasGoal, toGoal } from '../core/money.ts';
-import { moneyNow } from '../core/moneyNow.ts';
+import { longDate } from '../core/format.ts';
+import { goalState, type GoalLedger } from '../core/goal.ts';
+import { dayKey, hasGoal } from '../core/money.ts';
 import { mayStop, standing, upcoming } from '../core/repeats.ts';
+import { goalCopy } from '../i18n/goal.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { insightWords } from '../i18n/insights.ts';
 import type { DayFact } from './found/types.ts';
@@ -11,12 +13,11 @@ import { nowCards, tells, type Ledger } from './now.ts';
 export type Known = { id: string; /** The day it is about. An insight without one wears the picture of its rule. */ on?: Date; insight?: string; title: string; note: string; amount?: number; /** Still to come, and close. */ soon?: boolean; go?: string; /** The one chosen for today. */ daily?: true };
 
 const DAY = 86_400_000;
-const NOBODY_TOLD: NonNullable<Ledger['told']> = [];
 /** Tomorrow's renewal can be stopped, so that one is something to do. */
 const RENEWAL = { from: 2, until: 14 };
 
 /** The goal has its own line, and what is free to save is one of the facts. */
-export const SAID_ALREADY = ['free', 'ahead'];
+export const SAID_ALREADY = ['free'];
 /** Said together by the row that leads to `ways`, so none of them is said again under it. */
 export const IN_WAYS = ['orders', 'cabs', 'twice'];
 /** After this many days on Home it has been read, and waits behind the newer ones. */
@@ -47,15 +48,13 @@ export function knownOf(l: Ledger, now: Date, lead?: DayFact): Known[] {
   return [...first, ...told, ...found.filter((x) => x.insight === undefined), ...found.filter((x) => x.insight && !x.old), ...coming, ...found.filter((x) => x.insight && x.old)];
 }
 
-/** The goal as one line: how much sooner their skips have made it, or how it stands against its plan. While the month is short it only waits. */
-export function goalKnown(l: Pick<Ledger, 'goal' | 'skips' | 'profile' | 'spends' | 'categories' | 'told' | 'choices'> & { goalElsewhere?: boolean }, now: Date): Known | undefined {
+/** The goal as one line: what there is of it and the day it is there, or that part of its wallet is needed elsewhere. */
+export function goalKnown(l: GoalLedger & Pick<Ledger, 'profile'>, now: Date): Known | undefined {
   if (!hasGoal(l.goal)) return undefined;
-  const g = goalState(l.goal, l.skips, now);
-  const say = homeCopy[l.profile.lang];
-  const mine = l.skips.filter((s) => new Date(s.at) >= new Date(`${l.goal.startedOn}T00:00:00`) && toGoal(s) > 0);
-  const sooner = mine.length ? goalState(l.goal, l.skips.filter((s) => !mine.includes(s)), now).daysLeft - g.daysLeft : 0;
-  const plan = new Date(`${l.goal.startedOn}T00:00:00`);
-  plan.setDate(plan.getDate() + l.goal.planDays);
-  const short = (moneyNow({ ...l, told: l.told ?? NOBODY_TOLD }, now, l.choices).free?.free ?? 0) < 0;
-  return { id: 'goal', on: g.arrivesOn, title: l.goal.name, note: g.left > 0 && short ? say.known.goalWaits : g.left > 0 && sooner > 0 ? say.known.skipped(mine.length, sooner) : g.left > 0 ? say.known.goal(g.saved, Math.round((plan.getTime() - g.arrivesOn.getTime()) / DAY)) : say.goalDone, go: '/goal' };
+  const g = goalState(l, now);
+  const { lang } = l.profile;
+  const say = homeCopy[lang];
+  const note = l.goal.paused ? say.known.goalPaused : !g.left ? say.goalDone : g.checked === 'now' && g.short ? goalCopy[lang].page.short(g.wallet, g.promised)
+    : g.saved ? say.known.goal(g.saved, l.goal.target, g.arrivesOn && longDate(g.arrivesOn, lang)) : say.known.goalEmpty;
+  return { id: 'goal', on: g.arrivesOn ?? g.by, title: l.goal.name, note, go: '/goal' };
 }

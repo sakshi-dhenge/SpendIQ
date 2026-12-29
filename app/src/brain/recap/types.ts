@@ -17,8 +17,8 @@ export type LoyalPage = { is: 'loyal'; shop: string; food: boolean; visits: numb
 export type LeakPage = { is: 'leak'; under: number; count: number; spent: number; places: { name: string; count: number }[] };
 /** What they said no to: `count` is the skips and the cancelled plans together, and `amount` is what those would have cost once. */
 export type VetoPage = { is: 'veto'; amount: number; how?: Roughly; count: number; skips: Refused[]; cancelled: { name: string; amount: number }[] };
-/** From `was` at the start of the month to `now`, both 0 to 1. `fromPlan` is assumed to be put aside and `fromSkips` is what they passed on. Together they are `saved`. */
-export type GoalPage = { is: 'goal'; goal: string; thing?: Thing; saved: number; target: number; fromPlan: number; fromSkips: number; was: number; now: number };
+/** From `was` at the start of the month to `now`, both 0 to 1. `fromSkips` is what they passed on and put in, and `added` is everything else they put in or paid. Together they are `saved`. */
+export type GoalPage = { is: 'goal'; goal: string; thing?: Thing; saved: number; target: number; added: number; fromSkips: number; was: number; now: number };
 export type Persona = 'slayer' | 'midnight' | 'after8' | 'minimalist' | 'sayer' | 'tracker';
 /** `count` is of cancelled plans, late orders, budgets, skips or payments, by who it is. With `of`, that many orders in all. */
 export type BadgePage = { is: 'badge'; who: Persona; count: number; of?: number };

@@ -11,8 +11,10 @@ import { ChoicePair } from '../../features/Renewal.tsx';
 import { useAlerts } from '../../features/start/useAlerts.ts';
 import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
 import { usePinWidget } from '../../guard/usePinWidget.ts';
+import { rupees } from '../../core/format.ts';
 import { factLine } from '../../i18n/about.ts';
 import { didCopy } from '../../i18n/did.ts';
+import { goalCopy } from '../../i18n/goal.ts';
 import { jobsCopy } from '../../i18n/jobs.ts';
 import { knowCopy } from '../../i18n/know.ts';
 import { placesCopy } from '../../i18n/places.ts';
@@ -84,6 +86,7 @@ export default function More() {
         <Row first icon="language" title={say.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} onPress={go('/language')} />
         <Row icon="image" title={say.look.title} below={<Segments options={[['auto', say.look.auto], ['light', say.look.light], ['dark', say.look.dark]]} value={s.profile.look ?? 'auto'} onPick={(id) => s.setProfile({ look: id === 'auto' ? undefined : id })} />} />
         <Row icon="cash" title={copy.setup.pay.title} note={copy.setup.pay.note} onPress={go('/setup?step=2')} />
+        <Row icon="shield" title={goalCopy[lang].cushion.title} note={s.profile.cushion ? undefined : goalCopy[lang].cushion.note} right={s.profile.cushion ? <T w="s">{rupees(s.profile.cushion)}</T> : undefined} onPress={go('/wallet?do=cushion')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" title={copy.setup.apps.title} note={alerts.on === false ? copy.setup.apps.off : say.permissions} onPress={go('/setup?step=5')} />
         <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />

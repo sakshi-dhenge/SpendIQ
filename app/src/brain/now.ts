@@ -1,7 +1,8 @@
 import type { App } from '../core/apps.ts';
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
-import { countsAsSpent, categoryState, dailyPlan, dayKey, goalState, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
+import { countsAsSpent, categoryState, dayKey, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
+import { canAdd, goalState, maybeForGoal, payOffer } from '../core/goal.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { canStop, mayStop, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
@@ -9,10 +10,11 @@ import { paidOf } from '../core/share.ts';
 import { isSkip, sumOf } from '../core/skips.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish, Visit } from '../core/types.ts';
 import { accountsNow } from '../core/accounts.ts';
-import { comesFirst } from '../core/moneyNow.ts';
+import { comesFirst, underCushion } from '../core/moneyNow.ts';
 import { bankOf, isCard } from '../core/banks.ts';
 import { accountCopy, firstWords } from '../i18n/accounts.ts';
 import { coachCopy } from '../i18n/coach.ts';
+import { goalCopy } from '../i18n/goal.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { insightWords } from '../i18n/insights.ts';
@@ -67,7 +69,7 @@ export type NowCard = {
 export type Draft = Omit<NowCard, 'score'>;
 
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
-type Kind = 'bill' | 'costs' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'sweep' | 'kept' | 'learn' | 'reached' | 'review';
+type Kind = 'bill' | 'costs' | 'after_plan' | 'went' | 'wish' | 'plan_day' | 'over' | 'risk_hour' | 'watch' | 'debit' | 'same' | 'pay' | 'spent' | 'left' | 'cushion' | 'kept' | 'learn' | 'reached' | 'review';
 type Rule = {
   score: number;
   /** Where it moves to at some hours. */
@@ -93,7 +95,11 @@ export const RULES: Record<Kind, Rule> = {
   risk_hour: { score: 89, rests: true },
   // They wanted it a day ago, so it can wait for what is about this hour.
   wish: { score: 88.5, asked: true },
-  sweep: { score: 84 },
+  // Their pay is whole only for a few days, and only they can say what a payment was for.
+  pay: { score: 90 },
+  cushion: { score: 88.8, asked: true },
+  spent: { score: 86 },
+  left: { score: 84 },
   kept: { score: 78 },
   watch: { score: 74, at: { day: 88 }, asked: true },
   learn: { score: 73 },
@@ -181,7 +187,9 @@ export function habitsOn(l: Ledger, now: Date): HabitTime[] {
 const ASK_DAYS = 3;
 const planned = (l: Ledger, now: Date) => l.spends.filter((s) => s.source === 'plan').map((s) => ({ s, ago: daysSince(new Date(s.at), theirDay(now)) })).filter((p) => p.ago >= 0 && p.ago <= ASK_DAYS);
 
-const SWEEP_UNTIL = 5;
+const LEFT_UNTIL = 5;
+/** Less than this isn't worth a question. */
+const WORTH_ADDING = 100;
 /** What last month's budgets finished with, once nothing in it is open, and only when all of that month is known. */
 export function lastMonthLeft(l: Ledger, now: Date): { month: string; end: Date; left: number } | undefined {
   const end = new Date(now.getFullYear(), now.getMonth(), 0);
@@ -203,11 +211,9 @@ function whereKept(l: Ledger, now: Date) {
   const mine = l.skips.filter((s) => s.amount > 0 && new Date(s.at) <= now && dayKey(theirDay(new Date(s.at))) === day && !quiet(s.categoryId));
   const inBudget = l.categories.map((c) => ({ c, n: Math.min(Math.max(0, categoryState(c, l.spends, now).left), mine.filter((s) => s.categoryId === c.id && inMonth(s.at, now)).reduce((n, s) => n + s.amount - toGoal(s), 0)) })).filter((x) => x.n > 0);
   const inGoal = hasGoal(l.goal) && !quiet('goal') ? mine.reduce((n, s) => n + toGoal(s), 0) : 0;
-  const goal = goalState(l.goal, l.skips, now);
-  const without = goalState(l.goal, l.skips.filter((s) => !mine.includes(s)), now);
   const last = mine.at(-1);
   const hour = last ? new Date(last.at).getHours() : 0;
-  return { inBudget, inGoal, goal, how: sumOf(mine).how, sooner: without.daysLeft - goal.daysLeft, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
+  return { inBudget, inGoal, how: sumOf(mine).how, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
 }
 
 type CachedNow = {
@@ -229,7 +235,6 @@ type CachedNow = {
   payday: Ledger['payday'];
   jobs: Ledger['jobs'];
   demo: Ledger['demo'];
-  goalElsewhere: boolean;
   result: NowCard[];
 };
 const nowCardsCache = new WeakMap<Payment[], CachedNow[]>();
@@ -237,7 +242,6 @@ const nowCardsCache = new WeakMap<Payment[], CachedNow[]>();
 /** Everything true and worth raising at this hour, the most important first. `light` skips rules that notifications never use. */
 export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
   const at = +now;
-  const goalElsewhere = !!(l as { goalElsewhere?: boolean }).goalElsewhere;
   if (!light) {
     const list = nowCardsCache.get(l.spends);
     const hit = list?.find((c) =>
@@ -245,7 +249,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
       c.goal === l.goal && c.joinedOn === l.joinedOn && c.profile === l.profile && c.choices === l.choices &&
       c.opened === l.opened && c.forgotten === l.forgotten && c.quiet === l.quiet && c.log === l.log &&
       c.said === l.said && c.same === l.same && c.told === l.told && c.payday === l.payday && c.jobs === l.jobs &&
-      c.demo === l.demo && c.goalElsewhere === goalElsewhere);
+      c.demo === l.demo);
     if (hit) return hit.result;
   }
 
@@ -255,7 +259,8 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
   const words = (id: string) => categoryWords(lang, l.categories.find((c) => c.id === id) ?? { id: 'other', name: 'Other' });
   const cards: Draft[] = !light && l.jobs ? jobCards(l.jobs, { ...l, demo: !!l.demo }, now) : [];
   const part = dayPart(now);
-  const goal = goalState(l.goal, l.skips, now);
+  const goal = goalState(l, now);
+  const wallet = goalCopy[lang];
   const unsure = missingStart(l, now);
 
   if (!light) {
@@ -367,20 +372,44 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     cards.push({ id: `same-${b.id}`, kind: 'same', tone: 'ink', why: t.same.why, title: t.same.title, body: t.same.body(a.merchant, b.merchant, paidOf(b), onDate(new Date(b.at), lang)), choices: [{ label: t.same.no, do: same(false) }, { label: t.same.yes, do: same(true) }] });
   }
 
-  if (hasGoal(l.goal) && goal.left > 0 && now.getDate() <= SWEEP_UNTIL) {
+  const pay = light || unsure ? undefined : payOffer(l, now, goal);
+  if (pay) {
+    const say = wallet.pay;
+    cards.push({
+      id: pay.id, kind: 'pay', about: 'goal', tone: 'ink', why: '', title: say.title(pay.pay), body: say.body(pay.amount, l.goal.name, pay.pay - pay.amount),
+      choices: [{ label: say.leave, do: { kind: 'leave', what: pay.id } }, { label: say.other, do: { kind: 'open', route: `/wallet?do=add&id=${pay.id}` } }, { label: say.put(pay.amount), do: { kind: 'do', about: 'goal', steps: [{ do: 'add', id: pay.id, by: 'pay', amount: pay.amount, goal: l.goal.name }] } }],
+    });
+  }
+
+  // One question about the same money at a time: the pay first, then what the month before it left.
+  if (hasGoal(l.goal) && !l.goal.paused && goal.left > 0 && !pay && now.getDate() <= LEFT_UNTIL) {
     const last = lastMonthLeft(l, now);
-    const id = last && `sweep-${last.month}`;
-    const over = !last || l.said?.[id!] || l.log?.some((d) => !d.undone && d.steps.some((s) => s.do === 'sweep' && s.month === last.month));
-    // Less than a day's worth would not move the date.
-    if (last && !over && !comesFirst(last.left, l, now) && last.left >= Math.min(goal.left, dailyPlan(l.goal))) {
-      const amount = Math.min(last.left, goal.left);
-      const then = goalState(l.goal, [...l.skips, { id: id!, at: now.toISOString(), item: '', categoryId: '', amount }], now);
+    const id = last && `left-${last.month}`;
+    const over = !last || l.said?.[id!] || l.goal.wallet?.some((r) => r.id === id) || l.log?.some((d) => !d.undone && d.steps.some((s) => s.do === 'add' && s.id === id));
+    // A notification is planned days ahead, when no balance is known yet, so it says "if anything is left".
+    const amount = over ? 0 : Math.min(last.left, goal.left, light ? last.left : canAdd(l, now));
+    if (last && amount >= Math.min(goal.left, WORTH_ADDING)) {
       cards.push({
-        id: id!, kind: 'sweep', about: 'goal', tone: 'saved', why: t.sweep.why, title: t.sweep.title(monthName(last.end, lang), last.left),
-        body: then.left ? t.sweep.body(l.goal.name, longDate(then.arrivesOn, lang), goal.daysLeft - then.daysLeft) : t.sweep.finishes(l.goal.name, amount),
-        choices: [{ label: t.sweep.leave, do: { kind: 'leave', what: id! } }, { label: t.sweep.put(amount), do: { kind: 'do', about: 'goal', steps: [{ do: 'sweep', month: last.month, amount, goal: l.goal.name }] } }],
+        id: id!, kind: 'left', about: 'goal', tone: 'saved', why: '', title: wallet.left.title(monthName(last.end, lang), last.left), body: wallet.left.body(amount, l.goal.name),
+        choices: [{ label: wallet.left.leave, do: { kind: 'leave', what: id! } }, { label: wallet.pay.put(amount), do: { kind: 'do', about: 'goal', steps: [{ do: 'add', id: id!, by: 'left', amount, goal: l.goal.name }] } }],
       });
     }
+  }
+
+  const mine = light ? undefined : maybeForGoal(l, now);
+  if (mine) {
+    const say = wallet.spent;
+    cards.push({
+      id: `spent-${mine.id}`, kind: 'spent', about: 'goal', tone: 'ink', why: '', title: say.title(mine.amount, mine.merchant || mine.item || words(mine.categoryId).name, l.goal.name), body: say.body,
+      choices: [{ label: say.no, do: { kind: 'leave', what: `spent-${mine.id}` } }, { label: say.yes, do: { kind: 'do', about: 'goal', steps: [{ do: 'for_goal', spendId: mine.id, amount: mine.amount, goal: l.goal.name }] } }],
+    });
+  }
+
+  const under = light ? undefined : underCushion(l, now);
+  if (under) {
+    const say = wallet.cushion;
+    const name = under.bill ? accountCopy[lang].page.bill(bankOf(under.name)) : under.name;
+    cards.push({ id: `cushion-${dayKey(under.on)}`, kind: 'cushion', tone: 'low', why: '', title: say.under(under.by, under.cushion), body: say.after(name, longDate(under.on, lang)), action: { label: say.see, do: { kind: 'open', route: '/holds' } } });
   }
 
   if (!light) {
@@ -389,7 +418,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     if (kept && stays + kept.inGoal > 0) {
       const k = say.kept;
       const lastDay = categoryState(l.categories[0], l.spends, now).daysToGo === 1;
-      const goalLine = kept.sooner > 0 ? k.goal(l.goal.name, longDate(kept.goal.arrivesOn, lang), kept.sooner) : k.sent(kept.inGoal, l.goal.name);
+      const goalLine = k.sent(kept.inGoal, l.goal.name);
       const budgetLine = k.budget(kept.inBudget.length === 1 ? words(kept.inBudget[0].c.id) : undefined, lastDay);
       cards.push({
         id: 'kept', kind: 'kept', tone: 'saved', why: k[kept.when], title: k.title(skipAmount(lang, { amount: stays + kept.inGoal, how: kept.how })),
@@ -400,8 +429,8 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     if (unsure) {
       cards.push({ id: 'learn', kind: 'learn', tone: 'ink', why: l.spends.length ? t.learn.whySome : t.learn.whyNone, title: t.learn.title, body: t.learn.body, action: { label: t.learn.action, do: { kind: 'open', route: '/add' } } });
     }
-    if (hasGoal(l.goal) && !goal.left) {
-      cards.push({ id: 'reached', kind: 'reached', about: 'goal', tone: 'saved', fraction: 1, why: t.reached.why, title: t.reached.title(l.goal.name), body: t.reached.body, action: { label: t.reached.action, do: { kind: 'open', route: '/setup?step=4' } } });
+    if (hasGoal(l.goal) && !l.goal.paused && !goal.left && goal.checked === 'now') {
+      cards.push({ id: 'reached', kind: 'reached', about: 'goal', tone: 'saved', fraction: 1, why: '', title: wallet.reached.title(l.goal.name), body: wallet.reached.body, action: { label: wallet.reached.action, do: { kind: 'open', route: '/goal' } } });
     }
     const r = toReview(l.spends).find((s) => new Date(s.at) <= now && s.amount >= WORTH_ASKING && s.categoryId === NO_BUDGET && !placeFor(s));
     if (r && daysSince(new Date(r.at), now) <= REMEMBERED_DAYS) {
@@ -419,7 +448,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     const entry: CachedNow = {
       at, categories: l.categories, skips: l.skips, wishes: l.wishes, goal: l.goal, joinedOn: l.joinedOn,
       profile: l.profile, choices: l.choices, opened: l.opened, forgotten: l.forgotten, quiet: l.quiet,
-      log: l.log, said: l.said, same: l.same, told: l.told, payday: l.payday, jobs: l.jobs, demo: l.demo, goalElsewhere, result,
+      log: l.log, said: l.said, same: l.same, told: l.told, payday: l.payday, jobs: l.jobs, demo: l.demo, result,
     };
     const list = nowCardsCache.get(l.spends);
     if (!list) nowCardsCache.set(l.spends, [entry]);

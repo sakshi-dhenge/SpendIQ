@@ -11,8 +11,9 @@ import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.t
 import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 import { cardFor, cardOf, cardsRest } from '../../core/cards.ts';
 import { placeOf, type Kind } from '../../core/merchants.ts';
-import { categoryState, dailyPlan, dayKey, goalState, hasGoal, monthlyPlan, monthState } from '../../core/money.ts';
-import { moneyNow, stillToSpend } from '../../core/moneyNow.ts';
+import { canAdd, goalState, type GoalState } from '../../core/goal.ts';
+import { categoryState, dayKey, hasGoal, monthState } from '../../core/money.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
 import { monthsOf } from '../../core/months.ts';
 import type { MonthPlan } from '../../core/plan.ts';
 import { paceOf } from '../../core/pace.ts';
@@ -110,10 +111,10 @@ function cardLines({ l, now }: ToolCtx): string[] {
 /** What the bank has against what leaves before the next pay. */
 function tillPayText(ctx: ToolCtx): string | undefined {
   const { l, now } = ctx;
-  const t = tillPayday(l, stillToSpend(l, now), now);
+  const t = tillPayday(l, now);
   if (!t) return undefined;
   const due = [...t.bills.map((b) => `${bank(b.account)} card bill ${rupees(b.left)} on ${day(b.due)}`), ...t.repeats.map((u) => `${payee(u, ctx)} ${rupees(u.amount)} on ${day(u.on)}`)];
-  return `Until payday, ${longDate(t.on, EN)}: ${due.length ? due.join('; ') : 'no bill and no regular payment is due before it'}. ${t.there < 0 ? `It doesn't last till payday: ${rupees(-t.there)} is missing after the ${rupees(t.budgets)} left in the budgets` : t.budgets || due.length ? `It lasts till payday: ${rupees(t.budgets)} is left in the budgets, and after all of that ${rupees(t.there)} would still be in the bank` : 'It lasts till payday, because nothing has to be paid before it. The budgets are used up, so anything more is spent from what is in the bank'}.`;
+  return `Until payday, ${longDate(t.on, EN)}: ${due.length ? due.join('; ') : 'no bill and no regular payment is due before it'}. ${t.there < 0 ? `It doesn't last till payday: ${rupees(-t.there)} is missing after the ${rupees(t.budgets)} the budgets still need` : `It lasts till payday, and after everything that has a job ${rupees(t.there)} is free`}.`;
 }
 const WHEN_SHORT = 'When spending less can\'t close the gap: food, rent and bills come first, ask the lender for a smaller EMI or more time before the due date, pay at least the minimum on a card, and take no new loan.';
 /** What the banks and cards said, with every step of a sum, so that nothing in it has to be guessed. */
@@ -126,11 +127,10 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
   const banks = `${rupees(a.inBank)} in the bank now: ${a.banks.map((b) => `${bank(b.account)} ${rupees(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.`;
   const till = tillPayText(ctx);
   if (of === 'bank') return joined([banks, till, ...cards]);
-  const end = day(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   const next = monthName(new Date(now.getFullYear(), now.getMonth() + 1, 1), EN);
   return joined([
-    f.free < 0 ? `${rupees(-f.free)} short: the bank has less than their card bills, the payments still due and this month's budgets need. ${WHEN_SHORT}` : `${rupees(f.free)} is extra now: it's what stays in the bank after their bills${f.goal ? `, this month's budgets and their ${l.goal.name || 'goal'} money, which is already taken out` : ' and this month\'s budgets'}. It is free to use: it can be saved, or carried into ${next} and spent.`,
-    `How: ${rupees(f.bank)} in the bank, less ${rupees(f.card)} owed on cards, ${rupees(f.coming)} of regular payments due by ${end}, ${rupees(f.budgets)} left in this month's budgets${f.goal ? ` and ${rupees(f.goal)} saved for the goal` : ''}.`,
+    f.free < 0 ? `${rupees(-f.free)} short: the bank has less than what is owed on cards, what leaves before the next pay and the budgets need. ${WHEN_SHORT}` : `${rupees(f.free)} is free to save now: it's what stays after their bills${[', the budgets', f.cushion && `the ${rupees(f.cushion)} they always keep`, f.goal && `their virtual wallet for ${l.goal.name}`].filter(Boolean).join(', ')}, all taken out already. It is free to use: it can be saved, or carried into ${next} and spent.`,
+    `How: ${rupees(f.bank)} in the bank, less ${rupees(f.card)} owed on cards, ${rupees(f.coming)} of regular payments that leave before the next pay, ${rupees(f.budgets)} the budgets still need${f.cushion ? `, ${rupees(f.cushion)} they always keep in the bank` : ''}${f.goal ? `, ${rupees(f.goal)} in the virtual wallet for the goal` : ''}.`,
     till, ...cards, usualText(ctx),
   ]);
 }
@@ -313,35 +313,39 @@ export function whichCard({ l, now, heard, lang }: ToolCtx, place = ''): { text:
 }
 
 const EXTRA = 5000;
-/** The goal by its plan, and what putting in more would change. */
+/** How sure the wallet is, for the model. An old balance is never told as today's. */
+const checkedText = (g: GoalState) => ({
+  now: '', none: 'No bank balance is known, so nobody can say whether the bank still has it. They can add their balance once in the app.',
+  old: `The last balance is from ${g.told ? longDate(new Date(g.told), EN) : 'some time ago'}, so what is there today is not known.`,
+  part: `${rupees(g.away ?? 0)} went to another account of theirs whose balance is not known, so only a part can be checked.`,
+})[g.checked];
+/** The goal: what is really there, what gets them to it, and what putting in more would change. */
 export function goalText({ l, now, heard }: ToolCtx): string {
   if (!hasGoal(l.goal)) return 'They have no goal yet. They can set one with a name, an amount and a date.';
-  const g = goalState(l.goal, l.skips, now);
+  const g = goalState(l, now);
   const name = l.goal.name || 'the goal';
-  if (!g.left) return `${name} is reached: ${rupees(l.goal.target)} saved.`;
-  const plan = monthlyPlan(l.goal);
+  const there = `${rupees(g.saved)} of ${rupees(l.goal.target)} for ${name} is there: ${g.paid ? `${rupees(g.paid)} already paid for it and ` : ''}${rupees(g.wallet)} in its virtual wallet. That money stays in their bank and SpendIQ only keeps count of it.`;
+  const from = ([['on paydays', g.from.pay], ['from what they skipped', g.from.skip], ['from free money', g.from.free], ['left over from a month', g.from.left], ['from before', g.from.had]] as const).filter(([, n]) => n > 0).map(([what, n]) => `${rupees(n)} ${what}`);
+  if (l.goal.paused) return joined([`${name} is paused, so its money counts as free.`, there]);
+  const short = g.short > 0 && g.checked === 'now' && `They put in ${rupees(g.promised)}, and ${rupees(g.short)} of it is needed for other things this month${g.took ? `, mostly ${'card' in g.took ? `the ${rupees(g.took.card)} on their card` : 'budget' in g.took ? `the ${g.took.budget} budget, ${rupees(g.took.amount)} over` : `a payment of ${rupees(g.took.amount)}`}` : ''}. It fills again by itself when the bank has room.`;
+  if (!g.left) return joined([there, `${name} is reached.`, checkedText(g)]);
+  const can = Math.min(canAdd(l, now), g.left);
   const said = saidPrices(heard).find((n) => n >= 100 && n < l.goal.target);
   const extra = said ?? Math.min(EXTRA, g.left);
-  const perDay = dailyPlan(l.goal);
-  const sooner = (d: Date) => { const n = Math.round((+g.arrivesOn - +d) / 86_400_000); return n >= 14 ? `${Math.round(n / 7)} weeks sooner` : `${n} days sooner`; };
-  const [once, monthly] = [reachedOn(g.left - extra, perDay, now), reachedOn(g.left, withMore(perDay, extra), now)];
-  const { free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
-  const n = nextMonth(l, now);
-  const onceNow = extra < g.left ? `${rupees(extra)} once, now, and the ${rupees(plan)} a month kept up as well: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.` : `${rupees(extra)} now would reach it at once.`;
-  // What is there already reaches it, so what a month leaves doesn't matter any more.
-  if (f && f.free >= g.left) return joined([
-    `They can finish ${name} today, which is the surest way: ${rupees(f.free)} is extra in the bank now, the ${rupees(g.left)} still to save comes out of it, and ${rupees(f.free - g.left)} stays extra.`,
-    `${rupees(g.saved)} of ${rupees(l.goal.target)} is there, if the plan was kept.`,
-    !!said && said < g.left && `${rupees(said)} of it now would leave ${rupees(g.left - said)} to save, which the rest of what is extra covers as well.`,
-    `Or month by month: on time, ${longDate(g.arrivesOn, EN)}, with ${rupees(plan)} put aside every month. ${onceNow}`,
-  ]);
+  const on = g.arrivesOn;
+  const sooner = (d: Date) => { const n = on ? Math.round((+on - +d) / 86_400_000) : 0; return n >= 14 ? `${Math.round(n / 7)} weeks sooner` : `${n} days sooner`; };
+  const [once, monthly] = on ? [reachedOn(g.left - extra, g.perDay, now), reachedOn(g.left, withMore(g.perDay, extra), now)] : [];
   return joined([
-    `${rupees(g.left)} still to save for ${name}: ${rupees(g.saved)} of ${rupees(l.goal.target)} is there, if the plan was kept.`,
-    f && (f.free > 0 ? `${rupees(f.free)} is extra in the bank now.` : `Nothing is extra in the bank now. After the card bills, what is still due and the budgets, ${rupees(-f.free)} is missing.`),
-    `It is on time, ${longDate(g.arrivesOn, EN)}, only if ${rupees(plan)} is put aside every month.`,
-    n?.over !== undefined && (n.over >= plan ? `A usual month leaves ${rupees(n.over)} of their pay, enough for the plan.` : n.over > 0 ? `A usual month leaves ${rupees(n.over)} of their pay, ${rupees(plan - n.over)} less than the plan needs. It has to come from spending less or from what is extra now.` : 'A usual month leaves nothing of their pay, so the plan needs less spending first.'),
-    onceNow,
-    `${rupees(extra)} more every month, so ${rupees(plan + extra)} a month: reached on ${longDate(monthly, EN)}, ${sooner(monthly)}.`,
+    there,
+    from.length > 0 && `It came from: ${from.join(', ')}.`,
+    short,
+    checkedText(g),
+    `${rupees(g.left)} is still to save, by ${longDate(g.by, EN)}.`,
+    g.fits ? `${rupees(g.monthly)} a month gets them there on time.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${longDate(on, EN)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
+    can >= g.left ? `They can finish it today: ${rupees(can)} is free in the bank now, all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
+    // What isn't free is never offered, only worked out when they named it.
+    !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} once, now, and the same each month: ${rupees(g.left - extra)} left to save, reached on ${longDate(once, EN)}, ${sooner(once)}.`,
+    monthly && !!said && `${rupees(extra)} more every month: reached on ${longDate(monthly, EN)}, ${sooner(monthly)}.`,
   ]);
 }
 

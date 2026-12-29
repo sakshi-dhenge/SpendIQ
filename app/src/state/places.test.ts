@@ -72,7 +72,7 @@ test('at most 40 names go at once, one call at a time', async () => {
   const name = (i: number) => `Qv${String.fromCharCode(97 + (i % 26), 97 + Math.floor(i / 26))}onix`;
   s().importSpends(Array.from({ length: 45 }, (_, i) => pay(name(i))));
   s().importSpends([pay('Brevantia')]);
-  await new Promise((r) => setTimeout(r, 40));
+  for (let i = 0; i < 100 && (server.sent.length < 2 || p().busy); i++) await settled();
   assert.deepEqual(server.sent.map((x) => x.length), [40, 6]);
   assert.equal(p().busy, false);
 });
