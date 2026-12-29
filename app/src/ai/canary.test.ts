@@ -18,7 +18,9 @@ const NUMBERS = ['9876543210', '98765 43210', '4111111111111111', '123456789012'
 const replies: Reply[] = [];
 const sent: { path: string; body: string }[] = [];
 const spoken: string[] = [];
-const read = async (body: unknown): Promise<string> => (body instanceof FormData ? [...body].map(([k, v]) => `${k}=${String(v)}`).join('\n') : String(body));
+const read = async (body: unknown): Promise<string> => body instanceof FormData
+  ? (await Promise.all([...body].map(async ([k, v]) => `${k}=${typeof v === 'string' ? v : v.name + '\n' + await v.text()}`))).join('\n')
+  : String(body);
 const answer = async (url: string, init: { body: unknown }) => {
   sent.push({ path: new URL(url).pathname, body: await read(init.body) });
   if (url.endsWith('/v1/agent')) return new Response(JSON.stringify(replies.shift() ?? { answer: { say: 'Fine.', show: [] } }));
@@ -68,6 +70,13 @@ test('nobody in an invented ledger can be found in anything that is sent', async
   const file = { uri: 'x', name: 'x', mime: 'x' };
   await c.hear(file, 'en-IN');
   await c.readDocument(file, 'receipt', seedCategories);
+  const { examples } = await import('../core/statement/examples.ts');
+  const { preview } = await import('../core/statement/share.ts');
+  const page = preview(examples.IDFC, [[640, 240]])!;
+  await assert.rejects(c.readDocument(file, 'statement', seedCategories), /preview/);
+  await assert.rejects(liveCoach('https://example.test', undefined, () => ledger, () => false).readDocument(page.file, 'statement', []), /off/);
+  await c.readDocument(page.file, 'statement', [{ id: 'other', name: 'Fatima' }]);
+  assert.match(sent.at(-1)!.body, /payments.pdf[\s\S]*%PDF-[\s\S]*person_1/);
   const { terms } = Object.fromEntries(sent[0].body.split('\n').map((x) => x.split('=')));
   assert.deepEqual(JSON.parse(terms), ['Food', 'Shopping', 'Groceries', 'Travel', 'Swiggy', 'Quillonix']);
   c.listen!('en-IN', { ready() {}, words() {}, closed() {} }).cancel();

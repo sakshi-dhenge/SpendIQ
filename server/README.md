@@ -337,7 +337,10 @@ Deploy the server before it when both have changed.
 
 Sarvam keeps uploaded documents and results for a period it sets, and its API has no way to delete them. The server asks
 Extract only for the date, payee, amount and payment reference, and removes account, card and phone numbers from the
-result. The original file, with everything printed on it, still goes to Sarvam.
+result. Receipts and UPI Lite screenshots go whole. For a bank statement the phone sends only the newly drawn
+copy the person approved. It keeps dates, methods, recognised shops, payee tags, amounts and running balances in place.
+The phone checks the returned debit and balance in paise against the page and restores the real names and references.
+Redrawing happens in the app. The endpoint does not sanitise files on behalf of other clients.
 
 For chat calls, Sarvam's [data retention page](https://docs.sarvam.ai/api/platform/data-retention.md) says a workspace's data is
 kept with no end date until its Owner sets a period, and that Model APIs can be set to "No retention". Set that in the

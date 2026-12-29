@@ -7,6 +7,7 @@ import type { Fact } from '../core/about.ts';
 import type { Ledger } from '../core/ask.ts';
 import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
 import { leftOver, payeeKey } from '../core/learned.ts';
+import { statementPdf } from '../core/statement/share.ts';
 import type { Kind } from '../core/merchants.ts';
 import { categoryState, dayKey, fromMail, goalState, hasGoal } from '../core/money.ts';
 import { monthsOf } from '../core/months.ts';
@@ -127,8 +128,16 @@ export function termsOut({ spends, categories }: Pick<Ledger, 'spends' | 'catego
 }
 /** The recording goes as it is, whoever they talk about in it. The app says so before the first one. */
 export const clipOut = (clip: Upload, lang: Lang, terms: Out<string[]>) => form({ lang, ...(terms.length && { terms }) }, { name: 'audio', part: clip });
-/** A file they chose goes whole, because reading it is what they asked for. */
-export const fileOut = (file: Upload, kind: DocumentKind, cats: CategoryHint[]) => form({ lang: 'en-IN', categories: hints(cats), kind }, { name: 'file', part: file });
+export function fileOut(file: Upload, kind: DocumentKind, cats: CategoryHint[]) {
+  if (kind === 'statement') {
+    const pdf = new Blob([statementPdf(file)], { type: 'application/pdf' });
+    // The endpoint needs a category. No budget names or other facts accompany the preview.
+    const data = form({ lang: 'en-IN', categories: [{ id: 'other', name: 'Other' }], kind });
+    data.append('file', pdf, 'payments.pdf');
+    return data;
+  }
+  return form({ lang: 'en-IN', categories: hints(cats), kind }, { name: 'file', part: file });
+}
 export function shopOut(ask: ShopAsk, lang: Lang, facts: ShopFacts, spends: Spend[], names: Names) {
   const hide = (s: string) => maskWords(s, spends, names);
   const packs = facts.usualPacks && Object.fromEntries(Object.entries(facts.usualPacks).map(([k, v]) => [hide(k), v]));

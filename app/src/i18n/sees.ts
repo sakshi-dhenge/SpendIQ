@@ -27,7 +27,7 @@ const en = {
   read: { title: 'Read every word', note: 'Exactly as your first question would send it' } as Line, question: 'Your question',
   hidden: 'Who is hidden', here: 'On your phone', there: 'What AI gets',
   web: { title: 'When I search the web', note: 'Only the words of the search go, through our server to Google. None of your amounts, and nobody you paid.' } as Line,
-  never: { title: 'Never sent', note: 'Phone numbers, emails, UPI IDs, account and card numbers, and passwords or codes. People and health places go only as tags like “person_1”. An amount you say in a question goes with it.' } as Line,
+  never: { title: 'Never sent', note: 'Phone numbers, emails, UPI IDs, account and card numbers, and passwords or codes. People and health places go only as tags like “person_1”. An amount you say in a question goes with it. Your phone redraws bank statements with grey bars over private details. After you approve the copy, Sarvam reads only that copy, including dates, shops, amounts and balances.' } as Line,
   voice: (ai: string): Line => ({ title: 'When you speak', note: `The recording itself goes to ${ai} to be written down, with any name you say in it. On the price card and in the first setup, this happens with the switch off too. When it’s on, the names of your budgets and usual shops go along, so they are spelt right.` }),
 };
 export type SeesCopy = typeof en;
@@ -53,7 +53,7 @@ const hi: SeesCopy = {
   read: { title: 'हर शब्द पढ़ें', note: 'ठीक वैसा ही, जैसा पहले सवाल के साथ जाएगा' }, question: 'आपका सवाल',
   hidden: 'किसका नाम छिपा है', here: 'आपके फ़ोन पर', there: 'AI को क्या मिलता है',
   web: { title: 'जब वेब पर खोजा जाता है', note: 'सिर्फ़ खोज के शब्द जाते हैं, हमारे सर्वर से Google तक। आपकी कोई रकम नहीं, और न ही यह कि किसे पैसे दिए।' },
-  never: { title: 'कभी नहीं भेजा जाता', note: 'फ़ोन नंबर, ईमेल, UPI ID, खाते और कार्ड के नंबर, पासवर्ड या OTP। लोगों और इलाज की जगहों के नाम की जगह “person_1” जैसा टैग जाता है। जो रकम आप खुद सवाल में बोलें, वह सवाल के साथ जाती है।' },
+  never: { title: 'कभी नहीं भेजा जाता', note: 'फ़ोन नंबर, ईमेल, UPI ID, खाते और कार्ड के नंबर, पासवर्ड या OTP। लोगों और इलाज की जगहों के नाम की जगह “person_1” जैसा टैग जाता है। जो रकम आप खुद सवाल में बोलें, वह सवाल के साथ जाती है। फ़ोन स्टेटमेंट की निजी जानकारी ढककर नई कॉपी बनाता है। आपकी मंज़ूरी पर Sarvam सिर्फ़ वही कॉपी पढ़ता है, जिसमें तारीख़ें, दुकानें, रकम और बैलेंस हैं।' },
   voice: (ai) => ({ title: 'जब आप बोलें', note: `आपकी रिकॉर्डिंग लिखे जाने के लिए वैसी ही भेजी जाती है, उसमें लिए गए नामों के साथ। उसे ${ai} लिखता है। दाम वाले कार्ड पर और शुरुआती सेटअप में यह स्विच बंद होने पर भी होता है। स्विच चालू हो तो सही लिखने के लिए आपके बजट और दुकानों के नाम भी साथ जाते हैं।` }),
 };
 
@@ -78,7 +78,7 @@ const mr: SeesCopy = {
   read: { title: 'प्रत्येक शब्द वाचा', note: 'पहिल्या प्रश्नासोबत जसं जाईल अगदी तसंच' }, question: 'तुमचा प्रश्न',
   hidden: 'कोणाचं नाव लपवलं आहे', here: 'तुमच्या फोनवर', there: 'AI ला काय मिळतं',
   web: { title: 'वेबवर शोधलं जातं तेव्हा', note: 'फक्त शोधाचे शब्द जातात, आमच्या सर्व्हरवरून Google कडे. तुमची कुठलीही रक्कम नाही, आणि कोणाला पैसे दिले तेही नाही.' },
-  never: { title: 'कधीच पाठवलं जात नाही', note: 'फोन नंबर, ईमेल, UPI ID, खात्याचे आणि कार्डचे नंबर, पासवर्ड किंवा OTP. लोक आणि उपचारांची ठिकाणं यांच्या नावाऐवजी “person_1” सारखा टॅग जातो. तुम्ही स्वतः प्रश्नात सांगितलेली रक्कम प्रश्नासोबत जाते.' },
+  never: { title: 'कधीच पाठवलं जात नाही', note: 'फोन नंबर, ईमेल, UPI ID, खात्याचे आणि कार्डचे नंबर, पासवर्ड किंवा OTP. लोक आणि उपचारांची ठिकाणं यांच्या नावाऐवजी “person_1” सारखा टॅग जातो. तुम्ही स्वतः प्रश्नात सांगितलेली रक्कम प्रश्नासोबत जाते. फोन स्टेटमेंटमधली खासगी माहिती झाकून नवी प्रत बनवतो. तुमच्या परवानगीनंतर Sarvam फक्त तीच प्रत वाचतं. त्यात तारखा, दुकानं, रकमा आणि शिल्लक असते.' },
   voice: (ai) => ({ title: 'तुम्ही बोलता तेव्हा', note: `तुमचं रेकॉर्डिंग लिहून घेण्यासाठी जसंच्या तसं पाठवलं जातं, त्यात घेतलेल्या नावांसकट. ते ${ai} लिहून घेतं. किमतीच्या कार्डवर आणि सुरुवातीच्या सेटअपमध्ये हे स्विच बंद असतानाही होतं. स्विच चालू असेल तर नीट लिहिता यावं म्हणून तुमच्या बजेटची आणि दुकानांची नावंही सोबत जातात.` }),
 };
 

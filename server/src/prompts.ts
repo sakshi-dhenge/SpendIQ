@@ -111,7 +111,8 @@ const reference = text('12-digit UPI reference (RRN) or bank UTR. Never an accou
 export const EXTRACT_SCHEMAS: Record<DocumentKind, object> = {
   statement: table('Every transaction in the statement table, across all pages, in printed order', {
     date: text('Transaction date as printed. Never the value date'),
-    payee: text('Shop, company or person paid, from the narration, without codes or numbers'),
+    payee: text('Shop or person tag as printed in the narration. Preserve person_1 and similar tags exactly'),
+    balance: amount('Running balance after this transaction, including paise. Negative for an overdraft. Null if missing'),
     debit: amount('Withdrawal or debit amount. Null for a deposit'),
     credit: amount('Deposit or credit amount. Null for a withdrawal'),
     reference,
