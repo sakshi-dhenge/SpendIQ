@@ -61,6 +61,9 @@ const A_MONTH = /\b(?:a|per|every|each) month\b|\bmonthly\b|\bhar mah?ine\b|\bma
 const MONTHS = /(\d+)[\s-]*(?:months?|mah?ine|mah?ina|महीन\S*|महिन\S*)/giu;
 const A_YEAR = /\b(?:a|one|per) year\b|\bek saal\b|एक साल|साल भर|वर्षभर|एका वर्षा/iu;
 
+const RESERVE = /reserve|emergency|cushion|safety|rainy day|रिजर्व|रिज़र्व|इमरजेंसी|राखीव|आपत्काल/iu;
+const COUNT: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, do: 2, teen: 3, chaar: 4, char: 4, paanch: 5, chhe: 6, दो: 2, दोन: 2, तीन: 3, चार: 4, पांच: 5, पाच: 5, छह: 6, सहा: 6 };
+const SO_MANY = /(?<![\p{L}\p{M}\d.,₹])(\d+|two|three|four|five|six|do|teen|chaa?r|paanch|chhe|दो|दोन|तीन|चार|पांच|पाच|छह|सहा)[\s-]+(?:\p{L}+ )?(?:months?|mah?in\w*|महीन\S*|महिन\S*)/giu;
 const [GAPS, RESTS, FREED, BY_MONTH, HALVED]: Set<Is>[] = [new Set(['short', 'to_go', 'diff', 'over']), new Set(['left', 'stays', 'keeps']), new Set(['left', 'stays', 'keeps', 'free']), new Set(['monthly', 'each', 'keeps', 'to_go', 'bill', 'spent', 'saved']), new Set(['keeps', 'monthly', 'left', 'spent', 'each', 'free'])];
 const OF_KIND: Record<Kind, Set<Is>> = { owed: new Set(['bill', 'owed', 'to_go', 'spent', 'monthly']), keeps: new Set(['keeps', 'monthly', 'free']), spent: new Set(['spent']), usual: new Set(['usual', 'spent', 'monthly']), saved: new Set(['saved', 'keeps']) };
 
@@ -100,4 +103,10 @@ export function worked({ is, asked, sentence, later, hits, rows, facts, whole }:
   if (A_YEAR.test(sentence) && (!is.length || is.some((x) => ['keeps', 'monthly', 'bill', 'spent', 'saved', 'diff'].includes(x))) && [...all, ...facts].some((f) => ['monthly', 'bill', 'keeps', 'interest'].includes(f.is) && !f.year && !cards(f) && hits(f.amount * 12))) return out('keeps');
   if (HALF.test(sentence) && may(HALVED) && facts.some((f) => ['spent', 'usual'].includes(f.is) && (hits(Math.floor(f.amount / 2)) || hits(Math.ceil(f.amount / 2))))) return out('keeps');
   return undefined;
+}
+/** "₹64,806 as a reserve, three usual months": so many times what a month takes, with the number of months said. */
+export function soManyMonths(sentence: string, whole: string, facts: Fact[], hits: (n: number) => boolean): Fact | undefined {
+  if (!RESERVE.test(sentence)) return undefined;
+  const months = facts.filter((f) => f.is === 'usual' && (f.of === 'usual month' || !f.of)).map((f) => f.amount);
+  return [...whole.matchAll(SO_MANY)].some((m) => { const n = Number(m[1]) || COUNT[m[1].toLowerCase()]; return n > 1 && months.some((x) => hits(x * n)); }) ? { amount: 0, is: 'suggested', of: WORKED } : undefined;
 }

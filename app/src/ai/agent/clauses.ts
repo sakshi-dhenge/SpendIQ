@@ -67,8 +67,10 @@ const PLAN: Record<Voice, Partial<Record<Is, (n: string) => string>>> = {
 
 /** Of days or of a sum that is put by, whose names are no place where money goes. */
 const NO_PLACE = /^(?:week(?:end|day)|top day|eight weeks|needs|wants|fund)/;
+/** What always belongs to somebody or something, so without it nobody knows what the amount is of: "in all the budgets" is a guess. */
+const OF_ONE = new Set<Is>(['left', 'limit', 'over', 'stays', 'bill', 'target', 'to_go']);
 /** What would be no sentence a person says, or not a true one: "₹2,59,000 went", with nobody, no place and no month in it. */
-const unsaid = (f: Fact, name: string) => !!f.year || NO_PLACE.test(f.of ?? '') || (f.is === 'spent' && !name && !f.month) || (f.is === 'usual' && !!name && !f.budget) || (f.is === 'bill' && !name && !f.of);
+const unsaid = (f: Fact, name: string) => !!f.year || NO_PLACE.test(f.of ?? '') || (f.is === 'spent' && !name && !f.month) || (f.is === 'usual' && !!name && !f.budget) || (!f.of && !name && OF_ONE.has(f.is));
 /** Undefined for a kind with no sentence, a day that has to be said with it, or a month further back, which the words can't name yet. */
 export function clausesOf(f: Fact, voice: Voice, now: Date): string[] {
   // A plan is of the month to come, and what it leaves is no figure of this one.
@@ -107,6 +109,7 @@ export function plainer(say: string, proof: Proof, whole: string, voice: Voice, 
       const vague = under ? read.vague.filter((v) => under.some((u) => u.said.text === v.said.text && u.fact === v.fact)) : read.vague;
       if (!vague.length || read.bad.length) return [x];
       // Without a word for it, only the number says that this is Travel's limit, and another ₹2,500 is as likely.
+      if (vague.some((v) => v.toDo)) { left.push(...vague); return [x]; }
       if (vague.some(({ fact: f }) => f.budget && !(f.names ?? [f.budget.name]).some((n) => bare(whole).includes(bare(n))))) { left.push(...vague); return [x]; }
       // The same figure may be known with its place or its month, and then it can be said.
       const clauses = read.facts.map((f) => clauseOf(f, voice, proof.now, turn) ?? proof.facts.flatMap((o) => (o.amount === f.amount && o.is === f.is && !f.year && !o.year ? clauseOf(o, voice, proof.now, turn) ?? [] : []))[0]);

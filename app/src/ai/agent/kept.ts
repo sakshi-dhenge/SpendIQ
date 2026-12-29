@@ -7,7 +7,7 @@ import { bare, LATER, type Claim } from './reader.ts';
 /** What an amount is said to come from: one order less a week, the cards and the budgets together, or pay that isn't coming. */
 
 const word = (...all: string[]) => new RegExp(String.raw`(?<![\p{L}\p{M}])(?:${all.join('|')})(?![\p{L}\p{M}])`, 'iu');
-export const FEWER = word('(?:ek|do) kam', '(?:एक|दो) कम', '(?:एक|दोन) कमी', 'band kar\\w*', 'बंद कर\\S*', 'fewer', 'less', 'cut(?:s|ting)?', 'skip\\w*', 'half', 'halv\\w+', 'stop\\w*', 'kam (?:kar|ki)\\w*', 'aadh\\w*', 'कम (?:कर|की|कि)\\S*', 'कमी (?:कर|के)\\S*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
+export const FEWER = word('(?:ek|do) kam', '(?:एक|दो) कम', '(?:एक|दोन) कमी', 'band kar\\w*', 'बंद कर\\S*', 'fewer', 'less', 'cut(?:s|ting)?', 'skip\\w*', 'half', 'halv\\w+', 'stop\\w*', 'kam (?:kar|ki)\\w*', 'aadh\\w*', 'कम (?:कर|की|कि|खा)\\S*', 'kam kha\\w*', 'कमी (?:कर|के)\\S*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
 const A_MONTH = /\b(?:every|each|per|a) month\b|\bmonthly\b|\bmah?in\w* (?:ke|ka|ki|mein|me|bhar)\b|\b(?:har|dar) mah?in\w*|महीने (?:के|का|की|में|भर)|हर मह\S*|प्रति माह|दर महिन\S*|महिन्याला|महिन्याच\S*/iu;
 const A_WEEK = /\b(?:every|each|per|a) week\b|\bweekly\b|\b(?:har|dar) (?:ek )?haft\w*|\bhaft\w* (?:mein|me|main)\b|\baathavd\w*|हफ्ते में|हर हफ्ते|आठवड्या(?:तून|त|ला)|दर आठवड\S*/iu;
 const A_YEAR = /^\s*(?:(?:a|per|each|every|in a) year\b|yearly\b|saal|साल)/iu;
@@ -36,11 +36,25 @@ const MANY: [number, RegExp][] = [
 const manyIn = (text: string) => MANY.find(([, at]) => at.test(text))?.[0] ?? 1;
 /** What one of these less keeps, as it is worked out for one a week or one a month. */
 const isStep = (f: Fact) => f.is === 'keeps' && (f.of === 'orders' || !!f.of?.startsWith('habit:'));
+/** "ऑनलाइन शॉपिंग ₹2,747": a way of spending by its own name, which holds the name of a budget. */
+export const isNamedKind = (f: Fact, text: string) => { const named = CHANGES.flatMap(([k, at]) => (at.test(text) ? [k] : [])); return ['spent', 'each'].includes(f.is) && named.length === 1 && f.of === `kind ${named[0]}`; };
 const isKind = (of: string | undefined, k: string) => of === `kind ${k}` || of === `habit:${k}` || (k === 'food_app' && of === 'orders') || (k === 'cab' && !!of?.startsWith('cabs'));
 const POINTS = /^\W*(?:that|this|it|which|isse|usse|इससे|उससे|यातून|त्यातून|याने|त्याने)(?![\p{L}\p{M}])/iu;
 
 const THESE = word('(?:in |un )?dono', 'both', 'the two', 'these two', 'together', 'milakar', '(?:इन |उन )?दोनों', 'दोन्ही', 'मिलाकर', 'मिळून');
 
+/** "Online shopping took ₹2,747, one order less from that": the change is of what was named before it. */
+const OF_THAT = word('(?:from|of|out of) (?:that|it|those|these|them)', '(?:us|is|un|in)me(?:in)?(?: se)?', '(?:उस|इस|उन|इन)में(?: से)?', 'त्यातून', 'यातून', 'त्यात\\S*', 'त्यापैकी', 'यापैकी');
+const kindsIn = (text: string) => CHANGES.flatMap(([kind, at]) => (at.test(text) ? [kind] : []));
+const MEALS = word('food', 'swiggy', 'zomato', 'khaa?n[ae]', 'meals?', '(?<!quick )delivery', 'खान[ाे]', 'खाण\\S*', 'जेव\\S*', 'फूड', 'डिलीवरी', 'डिलिव्हरी');
+/** What the change is of, and whether that is sure. An order that nobody called food may be of whatever else was named. */
+function kindsOf(change: string, earlier: string[]): { kinds: string[]; sure: boolean } {
+  const here = kindsIn(change);
+  const [said] = earlier.map((x) => kindsIn(x)).filter((x) => x.length);
+  if (!said || here.some((k) => k !== 'food_app') || MEALS.test(change)) return { kinds: here, sure: true };
+  if (OF_THAT.test(change)) return { kinds: said, sure: said.length === 1 };
+  return here.length && !said.includes('food_app') ? { kinds: [...here, ...said], sure: false } : { kinds: here, sure: true };
+}
 /** What stands between this amount and the ones beside it. */
 export function around({ said, sentence }: Claim): { before: string; after: string; last: boolean } {
   // "₹400 to ₹600 a month" is one amount.
@@ -83,9 +97,12 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   const [after] = all.split(AND);
   const change = FEWER.test(before) ? before : last && FEWER.test(after) ? after : POINTS.test(before) || THESE.test(before) ? sentenceBefore(whole, c.sentence) : '';
   if (!FEWER.test(change) || !(A_WEEK.test(change) || A_MONTH.test(change) || A_MONTH.test(before + after))) return undefined;
-  const kinds = CHANGES.flatMap(([kind, at]) => (at.test(change) ? [kind] : []));
+  const at = c.sentence.indexOf(change);
+  const { kinds, sure } = kindsOf(change, change ? [...(at > 0 ? [c.sentence.slice(0, at)] : []), sentenceBefore(whole, at >= 0 ? c.sentence : change)] : []);
   const isFor = (of?: string) => !of || of === 'what if' || (kinds.length ? kinds.some((k) => isKind(of, k)) : !of.startsWith('skipped'));
-  const keeps = p.facts.filter((f) => (f.is === 'keeps' || (!kinds.length && ['diff', 'monthly', 'stays'].includes(f.is))) && isFor(f.of));
+  // To the rupee what another habit keeps, so a figure without a name doesn't make it this one's.
+  const others = kinds.length > 0 && p.facts.some((f) => isStep(f) && f.amount === c.said.value && !isFor(f.of));
+  const keeps = p.facts.filter((f) => !(others && !f.of) && (f.is === 'keeps' || (!kinds.length && ['diff', 'monthly', 'stays'].includes(f.is))) && isFor(f.of));
   if (NONE.test(change) && keeps.some((f) => isStep(f) && near(c, f.amount))) return { why: `${rupees(c.said.value)} is what one fewer keeps, and none at all keeps more. Say it of one fewer.` };
   if (STOPS.test(change) && p.facts.some((f) => ['bill', 'monthly', 'usual', 'spent'].includes(f.is) && !f.of?.startsWith('cards') && near(c, f.amount))) return undefined;
   // "₹14,400 a year" is what it keeps too, when a result gives it for a year.
@@ -105,7 +122,7 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   if (parts?.some((n) => keeps.some((f) => f.amount === n) || p.facts.some((f) => f.amount === n && ['each', 'spent', 'usual'].includes(f.is) && !!f.of && isFor(f.of)))) return undefined;
   // The limits of a plan are cuts of their own.
   if (made((f) => !kinds.length || (!!f.of && (isFor(f.of) || c.of.includes(f.of)))) || (PLAN.test(c.sentence) && p.facts.some((f) => f.amount === c.said.value && ['diff', 'keeps', 'left', 'spent'].includes(f.is) && f.of !== 'skipped'))) return undefined;
-  const so = kinds.length === 1 ? rightOne(kinds[0], change, p) : undefined;
+  const so = sure && kinds.length === 1 ? rightOne(kinds[0], change, p) : undefined;
   return { why: `No result says that this change keeps ${rupees(c.said.value)} a month${so ? `. It keeps ${rupees(so.amount)}` : ''}.`, ...(so && { truth: so }) };
 }
 
@@ -129,12 +146,16 @@ function together(c: Claim, p: Proof, change: string, whole: string): boolean {
   if (!THESE.test(c.sentence)) return false;
   const text = `${sentenceBefore(whole, c.sentence)} ${change} ${c.sentence}`;
   const each = CHANGES.flatMap(([kind, at]) => (at.test(text) ? [p.facts.find((f) => isStep(f) && isKind(f.of, kind))?.amount ?? NaN] : []));
-  return each.length > 1 && near(c, each.reduce((n, x) => n + x, 0));
+  const sum = (all: number[]) => all.length > 1 && near(c, all.reduce((n, x) => n + x, 0));
+  // "These two", each told with its own amount somewhere before.
+  const told = bare(whole);
+  const said = [...new Set(saidIn(told.slice(0, Math.max(0, told.indexOf(c.sentence)))).filter((x) => x.money && p.facts.some((f) => isStep(f) && f.amount === x.value)).map((x) => x.value))];
+  return sum(each) || sum(said) || sum(said.slice(-2));
 }
 /** What no result says in so many words and follows from what each change keeps: two of them together, or two and three times the same one. */
 export function reckoned(c: Claim, p: Proof, whole: string): Fact | undefined {
   const later = LATER.test(c.sentence);
-  if (!later && !c.is.includes('keeps') && !(c.monthly && !c.is.length)) return undefined;
+  if (!later && !c.is.includes('keeps') && !(c.monthly && (!c.is.length || c.loose))) return undefined;
   const [{ before }, last] = [around(c), sentenceBefore(whole, c.sentence)];
   const [less, kinds] = later ? [LESS_LATER, KINDS_LATER] as const : [FEWER, CHANGES] as const;
   const change = less.test(before) ? before : last;
