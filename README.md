@@ -12,7 +12,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
 3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 
-![Eight screens of SpendIQ: Home, the budget preview over the Swiggy demo, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
+![Eight screens of SpendIQ: Home, the food budget alert over the Swiggy demo, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. The web demo and the Android app talk to Sarvam's models through our server. All visitors share one small daily limit, and once it is used up the phone answers by itself. [The whole list is below](#where-it-stands).
 
