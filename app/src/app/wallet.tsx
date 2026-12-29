@@ -4,6 +4,7 @@ import { TextInput, View } from 'react-native';
 import { stepLine } from '../core/ask.ts';
 import type { Step } from '../core/plan.ts';
 import { act } from '../features/act.ts';
+import { putAside } from '../features/putAside.ts';
 import { useGoal } from '../features/useGoal.ts';
 import { rupees } from '../core/format.ts';
 import { cushionHas, payOffer } from '../core/goal.ts';
@@ -23,8 +24,8 @@ const CUSHIONS = [2000, 5000, 10_000, 20_000];
 
 /** One amount: into the goal's virtual wallet, out of it, or what should always stay in the bank. `id` is the payday it is the answer to. */
 export default function WalletSheet() {
-  const { do: what, id, amount, plan } = useLocalSearchParams<{ do?: string; id?: string; amount?: string; plan?: string }>();
-  return <Sheet onClose={leave}>{what === 'cushion' ? <Cushion /> : what === 'out' ? <Move out /> : <Move payday={id} ask={Number(amount) || undefined} plan={Number(plan) || undefined} />}</Sheet>;
+  const { do: what, id } = useLocalSearchParams<{ do?: string; id?: string }>();
+  return <Sheet onClose={leave}>{what === 'cushion' ? <Cushion /> : what === 'out' ? <Move out /> : <Move payday={id} />}</Sheet>;
 }
 
 function Type({ label, amount, onChange, onDone }: { label: string; amount: number; onChange: (n: number) => void; onDone: () => void }) {
@@ -37,8 +38,8 @@ function Type({ label, amount, onChange, onDone }: { label: string; amount: numb
 }
 const Head = ({ title, note }: { title: string; note: string }) => <View><T size="big" w="s" accessibilityRole="header">{title}</T><T color={c.sub}>{note}</T></View>;
 
-function Move({ out, payday, ask, plan }: { out?: boolean; payday?: string; /** What a tip named, and the days of the plan it brings. */ ask?: number; plan?: number }) {
-  const { goal, categories, setGoal } = useStore();
+function Move({ out, payday }: { out?: boolean; payday?: string }) {
+  const { goal, categories } = useStore();
   const { lang } = useCopy();
   const { sheet: say, ...all } = goalCopy[lang];
   const t = useNow();
@@ -48,16 +49,16 @@ function Move({ out, payday, ask, plan }: { out?: boolean; payday?: string; /** 
   // While the bank doesn't have all of it, taking some out frees nothing, so no amount is offered.
   const most = out ? (g.short ? 0 : g.wallet) : Math.min(can, g.left + g.short);
   // What the goal's page asks for is there already, so putting it aside is one more tap.
-  const [amount, setAmount] = useState(() => (out ? 0 : Math.min(most, ask ?? payOffer(l, t, g)?.amount ?? g.each)));
+  const [amount, setAmount] = useState(() => (out ? 0 : Math.min(most, payOffer(l, t, g)?.amount ?? g.each)));
   const over = amount > most;
   const go = (n: number) => {
     if (!n || n > most) return;
-    feedback('confirm');
-    const step: Step = out ? { do: 'take_out', id: `out-${Date.now().toString(36)}`, amount: n, goal: goal.name } : { do: 'add', id: payday ?? `free-${Date.now().toString(36)}`, by: payday ? 'pay' : 'free', amount: n, goal: goal.name };
-    const put = act({ kind: 'do', about: 'goal', steps: [step] });
-    const day = plan && ask && n >= ask ? andBack(useStore, () => setGoal({ planDays: plan })) : undefined;
-    const undo = () => { day?.(); put?.(); };
-    justDid(out && g.checked !== 'now' ? page.tookOut(n) : stepLine(step, categories, lang, true).title, undo);
+    if (out) {
+      feedback('confirm');
+      const step: Step = { do: 'take_out', id: `out-${Date.now().toString(36)}`, amount: n, goal: goal.name };
+      const undo = act({ kind: 'do', about: 'goal', steps: [step] });
+      justDid(g.checked !== 'now' ? page.tookOut(n) : stepLine(step, categories, lang, true).title, undo);
+    } else putAside(n, lang, { payday });
     leave();
   };
   const title = out ? say.out : say.add(goal.name);

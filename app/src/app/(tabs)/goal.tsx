@@ -14,6 +14,7 @@ import { Coach } from '../../features/Coach.tsx';
 import { GoalCards } from '../../features/goal/Cards.tsx';
 import { GoalLine } from '../../features/goal/Line.tsx';
 import { OnSky } from '../../features/OnSky.tsx';
+import { putAside } from '../../features/putAside.ts';
 import { useGoalStep } from '../../features/start/useGoalStep.tsx';
 import { useGoal } from '../../features/useGoal.ts';
 import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
@@ -111,8 +112,8 @@ function Picked() {
         <T size="h1" w="s" accessibilityRole="header" color={tip ? c.saved : undefined} accessibilityLiveRegion="polite">{tip ? say.by(goalDay(tip.on, t, lang)) : page.head}</T>
         <GoalLine goal={goal} g={g} spends={l.spends} now={t} lang={lang} still={still} sooner={tip?.on} />
         <View style={{ gap: 4 }}><T size="big" w="s">{page.title}</T>{page.note ? <T color={c.sub}>{page.note}</T> : null}</View>
-        {/* The tip that puts money aside is this button's own act, so while it is open the amount stands here. */}
-        {tip?.put ? <Button label={say.putNow(tip.put)} onPress={() => router.push(`/wallet?do=add&amount=${tip.put}${g.fits ? `&plan=${daysTo(goal, tip.on)}` : ''}` as Href)} /> : page.press ? <Button label={page.press.label} onPress={press[page.press.do]} /> : null}
+        {/* The tip that puts money aside is this button's own act, so while it is open the amount stands here, and one tap does it. */}
+        {tip?.put ? <Button label={say.putNow(tip.put)} onPress={() => { setTried(undefined); putAside(tip.put!, lang, { plan: g.fits ? daysTo(goal, tip.on) : undefined }); }} /> : page.press ? <Button label={page.press.label} onPress={press[page.press.do]} /> : null}
       </Card>
       {tips.length ? (
         <Section label={his ? say.picks : say.tips}>
