@@ -102,7 +102,7 @@ export default function Calendar() {
         <Glide at={`${back}-${sel}`} way={way}>
           <View>
             {day.rows.map((s, i) => <SpendRow key={s.id} s={s} first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
-            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={say.savedFor(toGoal(s) ? goalName(goal) : undefined)} />)}
+            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={[say.savedFor(toGoal(s) ? goalName(goal) : undefined), goalName(goal) && toGoal(s) && toGoal(s) < s.amount ? rupees(toGoal(s)) : ''].filter(Boolean).join(' · ')} />)}
             {sel >= today || back ? day.due.map((u, i) => <Row key={u.key} first={!i && !day.rows.length && !day.kept.length} icon="repeat" title={payeeName(u.merchant, lang)} note={say.likely} right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} onPress={() => router.push('/repeats')} />) : null}
             {/* What asks for something is a way there. */}
             {nothing ? asks ? <Row first title={<T color={c.sub}>{empty}</T>} onPress={() => router.push(asks)} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{empty}</T> : null}
