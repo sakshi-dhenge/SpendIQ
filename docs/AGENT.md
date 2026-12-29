@@ -64,6 +64,20 @@ answer. It takes one call, with no tool, no picture and no search. Of a question
 - **Somebody who speaks of ending their life is answered by the phone at once**, whatever is on or off, with Tele-MANAS 14416 and no amount. The
   helplines he may name are in `HELPLINES`, each checked on a government page.
 
+## Advice is worked out before he speaks
+
+A model handed a pile of figures picks one and reasons from it. So a question that wants advice gets a verdict and its sum from the phone, and
+he puts it in words:
+
+- **`advice.ts`**: reaching payday, the costliest habit and how to break it, a safe EMI, a car or a home, gold and shares, beginning to invest.
+- **`aware.ts`**: what they haven't noticed, when they spend the most, their month as a story, why saving fails, something kind.
+- **`extra.ts`**: a bonus, how long the money lasts, retiring, tax, a vehicle against rides, a weekend to plan, a challenge, two shops, one more card.
+- **`insight.ts`** and **`coming.ts`**: how healthy it is, what is usual for them, a raise, and a cost ahead by its day.
+- **`brief.ts`** is for all the others: their month in eight lines, each saying what it already contains, so that no budget is taken off twice.
+
+Each of them gives its amounts a meaning in `facts`, or the check would refuse a true sentence. `advice.test.ts`, `aware.test.ts` and
+`extra.test.ts` hold the question, what is worked out for it, and a right answer that has to reach the person as it is.
+
 ## When nobody answers
 
 A card that stays whatever the model says (a what-if, a plan, a bill to share) is on the screen while the model is still thinking, and

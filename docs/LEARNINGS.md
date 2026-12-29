@@ -458,3 +458,17 @@ holds the reasons.
   better note.
 - **Keep a group of questions nobody tuned for.** Written after the prompt was final and asked once (`--part unseen`). Its figures are read from the
   sample by code, because a hand-typed figure in a check is one more thing that can be wrong.
+- **A verdict that is worked out beats a pile of figures.** Given everything about their month, the model picked one budget and reasoned from that. Given
+  "yes, on time, because it takes X a month", it said so, warmly. What decides an answer is a sum, so the phone does it (`advice.ts`, `extra.ts`).
+- **Write some questions and don't look at what they bring.** The ones we had worked on came out well, and the fresh ones showed the gap was a general
+  one: advice about nothing we had thought of. That became a brief of the month for every such question, and not twenty more patches.
+- **A true sentence that is refused is as bad as a false one that passes.** It costs a second call, and the second answer is mostly thinner. For every
+  worked answer, say the right reply in three natural ways and see that each one stands.
+- **Handles didn't work.** Letting the model write `{bank.now}` and filling the figure in afterwards broke sentences in every language with cases, and
+  it wrote handles that don't exist. Figures in words, checked afterwards, read better and were as safe.
+- **The larger and the thinking model weren't better here.** On the same questions both scored a little lower than the conversations model and took longer.
+- **Ask what a stranger types first.** Not "how much is left in Food", but "tell me something I don't know", "am I doing okay?" and "are you better than
+  ChatGPT?". Fifty such talks, read by eye, found more than any score.
+- **"Plan my weekend" isn't an order.** One word made the app put money aside when it was asked for help. Something is only done when the thing it is for
+  was named.
+- **No average for a day, not even inside a worked answer.** Weekends are told as a share of the spending and of the days.
