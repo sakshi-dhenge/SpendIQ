@@ -67,9 +67,11 @@ test('danger: silent with too few payments that have a time, too few in the wind
   assert.deepEqual(page(december(...three, ...others(5, 100), noTime), 'danger'), { is: 'danger', weekday: 6, from: 12, to: 17, spent: 1500, count: 3, of: 3000, percent: 50 });
 });
 
-test('loyal: the shop with the most money, unless they were there less than three times', () => {
+test('loyal: the shop with the most money among those visited at least three times', () => {
   assert.deepEqual(page(sample, 'loyal'), { is: 'loyal', shop: 'Swiggy', food: true, visits: 6, spent: 1831, each: 305 });
-  assert.equal(page(plus(pay('12-20T13:00', 'Croma', 4000, { categoryId: 'shopping' })), 'loyal'), undefined);
+  assert.equal(page(plus(pay('12-20T13:00', 'Croma', 4000, { categoryId: 'shopping' })), 'loyal')!.shop, 'Swiggy');
+  const onceEach = ['Swiggy', 'Zomato', 'DMart', 'Myntra', 'AJIO', 'Croma', 'Blinkit', 'Zepto'].map((s, i) => pay(`12-0${i < 3 ? 5 : 7}T${13 + (i % 3)}:10`, s, 300));
+  assert.equal(page(december(...onceEach), 'loyal'), undefined);
   assert.deepEqual(page(plus(...visits(3, 'Decathlon', 1000, 13, { categoryId: 'shopping' })), 'loyal'), { is: 'loyal', shop: 'Decathlon', food: false, visits: 3, spent: 3000, each: 1000 });
   // Neither a cab nor a person is a shop.
   assert.equal(page(plus(...visits(4, 'Uber', 900, 13, { categoryId: 'travel' }), ...visits(4, 'Rohit Sharma', 900, 13, { categoryId: 'other' })), 'loyal')!.shop, 'Swiggy');
