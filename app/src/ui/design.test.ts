@@ -4,8 +4,9 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
 const SRC = join(import.meta.dirname, '..');
-/** The sizes themselves, a made-up shop that has to look like somebody else's app, and the phone and its banner drawn for the web version. */
-const OWN = ['ui/tokens.ts', 'ui/design.test.ts', 'app/shop.tsx', 'features/Khaana.tsx', 'features/Stage.web.tsx', 'moment/Banner.tsx'];
+/** The sizes themselves, a made-up shop that has to look like somebody else's app, the phone and its banner drawn for the web version, and the recap's own looks. */
+const OWN = ['ui/tokens.ts', 'ui/design.test.ts', 'app/shop.tsx', 'features/Khaana.tsx', 'features/Stage.web.tsx', 'moment/Banner.tsx',
+  'features/recap/paper/style.ts', 'features/recap/story/style.ts', 'features/recap/magazine/style.ts'];
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.') && !OWN.includes(f));
 
 /** Every use of a style in the app that `bad` doesn't allow, as file:line, so it can be opened. */

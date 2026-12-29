@@ -26,6 +26,9 @@ const P = {
   /** A page to begin on. */
   write: ['M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7', 'M18.4 2.6a2.1 2.1 0 0 1 3 3l-9 9a2 2 0 0 1-.9.5l-2.9.9a.5.5 0 0 1-.6-.6l.9-2.9a2 2 0 0 1 .5-.9z'],
   down: ['M12 5v14', 'm19 12-7 7-7-7'],
+  up: ['M12 19V5', 'm5 12 7-7 7 7'],
+  pause: ['M8 5v14', 'M16 5v14'],
+  play: ['M7 4.5v15l12-7.5Z'],
   /** What they could say next. */
   reply: ['M4 4v7a4 4 0 0 0 4 4h12', 'm15 10 5 5-5 5'],
   /** Leads out of the app, to a shop or a page. */

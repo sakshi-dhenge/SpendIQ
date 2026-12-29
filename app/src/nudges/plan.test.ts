@@ -70,7 +70,13 @@ test('the most valuable goes first: a charge that can be stopped before a budget
   const plan = planNudges(l, d('2026-12-25T18:00'));
   assert.deepEqual(times(plan), ['2026-12-26 16:00 Video streaming takes ₹299 tomorrow', '2026-12-28 19:30 Food is tight till the month ends']);
   // The month's story can only come on the 1st, so what is left of the month waits for the next day of ours.
-  assert.deepEqual(times(planNudges(l, d('2026-12-30T12:00'))).slice(-2), ['2027-01-01 10:00 Your December, in 30 seconds', '2027-01-03 10:00 December is done']);
+  assert.deepEqual(times(planNudges(l, d('2026-12-30T12:00'))).slice(-2), ['2027-01-01 10:00 Your December', '2027-01-03 10:00 December is done']);
+});
+
+test('the first of a month opens its recap, or its story where there is too little for one', () => {
+  const first = (of: Ledger) => planNudges(of, d('2026-12-31T21:00')).filter((n) => n.about === 'story-2026-12').map((n) => [n.route, n.title]);
+  assert.deepEqual(first(l), [['/recap?back=1', 'Your December']]);
+  assert.deepEqual(first({ ...l, skips: [] }), [['/story?back=1', 'Your December, in 30 seconds']]);
 });
 
 test('a day that brings something they asked for brings nothing else', () => {

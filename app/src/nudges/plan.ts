@@ -1,5 +1,6 @@
 import { cantWait, insightsOf } from '../brain/insights/index.ts';
 import { habitsOn, leavingTomorrow, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
+import { recapOf } from '../brain/recap/index.ts';
 import { storyOf } from '../brain/story.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
@@ -12,6 +13,7 @@ import { insightWords } from '../i18n/insights.ts';
 import { nudgeCopy } from '../i18n/nudges.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { productName } from '../i18n/shopping.ts';
+import { recapCopy } from '../i18n/recap.ts';
 import { storyCopy } from '../i18n/story.ts';
 import { categoryWords } from '../i18n/words.ts';
 
@@ -129,7 +131,8 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   if (sweep) out.push({ rank: 0, ...nudge(`month-${sweep.id}`, ten, '/', t.month(monthName(addDays(ten, -ten.getDate()), lang), l.goal.name)) });
 
   // The month that just ended is told once, on its first morning, and comes before anything else of ours that day.
-  if (ten.getDate() === 1 && storyOf(l, ten, 1, lang)) out.push({ rank: -1, ...nudge(`story-${dayKey(addDays(ten, -1)).slice(0, 7)}`, ten, '/story?back=1', storyCopy[lang].nudge(monthName(addDays(ten, -1), lang))) });
+  const recap = ten.getDate() === 1 && !!recapOf(l, ten, 1);
+  if (recap || (ten.getDate() === 1 && storyOf(l, ten, 1, lang))) out.push({ rank: -1, ...nudge(`story-${dayKey(addDays(ten, -1)).slice(0, 7)}`, ten, recap ? '/recap?back=1' : '/story?back=1', (recap ? recapCopy : storyCopy)[lang].nudge(monthName(addDays(ten, -1), lang))) });
 
   // Late enough to be on the phone, early enough to stop tomorrow's charge.
   const four = at(day, 16);
