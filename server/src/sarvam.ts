@@ -14,8 +14,8 @@ const BASE = 'https://api.sarvam.ai';
  * In paise, before GST, from https://docs.sarvam.ai/api/getting-started/pricing.md on 29 December 2026.
  * Sarvam calls the price of 105B introductory "through the end of 2026", so read it again after that.
  */
-const PRICE = {
-  chat: { in: 1000, out: 2500 }, // a million tokens
+export const PRICE = {
+  chat: { in: 1000, cached: 25, out: 2500 }, // a million tokens
   prism: 400, // a million tokens
   hearing: 49, // a minute
   speech: 200, // a thousand characters
