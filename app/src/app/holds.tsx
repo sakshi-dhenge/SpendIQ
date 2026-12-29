@@ -29,7 +29,7 @@ export default function Holds() {
   /** The way to choose it, while it has no row of its own above. */
   const always = (
     <Panel>
-      <Row first icon="shield" title={keep.title} note={cushion ? (f && f.cushion < cushion && !old.length ? keep.below(cushion - f.cushion) : undefined) : keep.note} onPress={() => router.push('/wallet?do=cushion' as Href)} right={cushion ? <Amount value={cushion} w="s" style={COLUMN} /> : <T color={c.sub}>{keep.off}</T>} />
+      <Row first title={keep.title} label={cushion ? undefined : `${keep.title}, ${keep.off}. ${keep.note}`} note={cushion && f && f.cushion < cushion && !old.length ? keep.below(cushion - f.cushion) : undefined} onPress={() => router.push('/wallet?do=cushion' as Href)} right={cushion ? <Amount value={cushion} w="s" style={COLUMN} /> : <T color={c.sub}>{keep.off}</T>} />
     </Panel>
   );
   // An old number is never shown as today's, so without a balance of these days there is only the way to give one.
