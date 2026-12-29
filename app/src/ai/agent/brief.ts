@@ -32,7 +32,7 @@ export function briefText(ctx: ToolCtx): { text: string; facts: Fact[] } | undef
   const lines = [
     n?.pay && n.over !== undefined && `Pay is ${rupees(n.pay)} a month${pay ? `, next on ${shortDate(pay.on, EN)}` : ''}. A usual month takes ${rupees(n.usual + n.apart)} in all and ${n.over < 0 ? `is ${rupees(-n.over)} short` : `leaves ${rupees(n.over)}`}.`,
     n && n.parts.length > 0 && `Everyday spending in a usual month: ${listed(n.parts.slice(0, 4).map((p) => `${partOf(p.id, ctx)} ${rupees(p.usual)}`))}.`,
-    a.inBank !== undefined && free && `The bank has ${rupees(Math.max(0, a.inBank))} now. ${free.free >= 0 ? `Really free of that: ${rupees(free.free)}. The bills, the budgets and the goals are already taken off, so take nothing off it again.` : `It is ${rupees(-free.free)} short for what is due.`}`,
+    a.inBank !== undefined && free && `${a.inBank < 0 ? `The bank is overdrawn by ${rupees(-a.inBank)}` : `The bank has ${rupees(a.inBank)} now`}. ${free.free >= 0 ? `Really free of that: ${rupees(free.free)}. The bills, the budgets and the goals are already taken off, so take nothing off it again.` : `It is ${rupees(-free.free)} short for what is due.`}`,
     bill && `A card bill of ${rupees(bill.left)} is due on ${shortDate(new Date(`${bill.due}T00:00:00`), EN)}${a.inBank !== undefined && a.inBank >= bill.left ? ', and the bank covers it' : ''}.`,
     g && g.checked === 'now' && g.left > 0 && `${l.goal.name}: ${rupees(g.left)} to go, ${rupees(g.monthly)} a month, ${g.fits ? 'on time' : 'late at this pace'}.`,
     reserve && `Reserve: ${reserve.text}.`,

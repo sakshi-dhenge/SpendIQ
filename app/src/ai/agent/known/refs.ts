@@ -376,13 +376,13 @@ const all: Omit<Ref, 'read'>[] = [
   // Tax
   {
     id: 'tax-regimes', topic: 'tax', until: BUDGET, source: TAX, search: 'new tax regime vs old tax regime slabs current year salaried',
-    fact: 'The new tax regime applies by itself: lower rates, few deductions. The old one has higher rates, and allows 80C, 80D and HRA. A salaried person can choose each year in a return filed on time.',
+    fact: 'The new tax regime applies by itself: lower rates, few deductions. The old one has higher rates, and allows deductions for PF, life and health cover, and rent. A salaried person can choose each year in a return filed on time.',
     when: 'Choosing a regime', step: 'Put pay and deductions into the calculator on incometax.gov.in for both.', careful: 'Slabs change with a Budget, so look up this year\'s.',
     asks: ['regime', 'tax or which', 'tax save salary', 'tax less', 'regime or', 'tax salary save'],
   },
   {
     id: 'tax-deductions', topic: 'tax', until: BUDGET, source: page('Income Tax Department', 'https://www.incometax.gov.in/iec/foportal/help/new-tax-vs-old-tax-regime-faqs'), search: 'old tax regime deductions 80C 80D HRA limits current year new Income Tax Act section numbers',
-    fact: '80C for PF, PPF, life cover and tuition fees, 80D for health cover, and HRA for rent lower the tax only in the old regime. In the new one they change nothing.',
+    fact: '80C, section 123 since April 2026, for PF, PPF, ELSS funds, life cover and tuition fees, ₹1,50,000 a year in all, 80D for health cover, and HRA for rent lower the tax only in the old regime. In the new one they change nothing.',
     when: 'Buying something "to save tax"', step: 'Settle the regime first, then count what is already paid, such as PF and rent.', careful: 'The Income-tax Act of 2025 gave these sections new numbers for pay from April 2026.',
     asks: ['deduction', 'hra', 'tax rent', 'tax insurance', 'tax invest save', 'tax ppf', 'tax proof'],
   },

@@ -19,6 +19,7 @@ of date for two months. Meanwhile the app is safe: an entry past its `until` isn
 | `save-epf` | 28 February 2027 | New withdrawal rules were approved on 19 November 2026, and we couldn't confirm that they are in force |
 | `save-ppf` | 31 March 2027 | The financial year ends |
 | `NO_TAX` in [extra.ts](../app/src/ai/agent/extra.ts) | 31 March 2027 | The salary without income tax in the new regime. After that day it isn't said until it is renewed |
+| `ELSS_MOST` in [extra.ts](../app/src/ai/agent/extra.ts) | 31 March 2027 | What a tax-saving fund, PF and life cover lower together in the old regime. It goes with `NO_TAX` |
 | 34 others | 31 December 2027 | A rule of RBI, IRDAI or the law, looked at once a year |
 | 29 principles | never | "Never enter a PIN to receive money" doesn't go out of date |
 

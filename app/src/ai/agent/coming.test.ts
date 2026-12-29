@@ -19,7 +19,7 @@ const ctxOf = (heard: string, l = sample, talk = newTalk()) => ({ id: 'c1', l, n
 test('who is short until payday is told that the pay comes before the bill', () => {
   const said = orderText(ctxOf('how do I pay the card and the EMI?', withBank(3100)))!;
   assert.ok(said.fits);
-  assert.match(said.text, /^Say this first: their pay, usually ₹40,000, comes on 1 Jan\. That is before the SBI card bill, ₹6,320 on 5 Jan and the Bajaj Finance EMI, ₹2,400 on 7 Jan/);
+  assert.match(said.text, /^Say this first: their pay, usually ₹40,000, comes first, on 1 Jan\. After it comes the SBI card bill, ₹6,320 on 5 Jan and the Bajaj Finance EMI, ₹2,400 on 7 Jan/);
   // Nobody is sent to the bank for more time when the pay is there before the bill.
   assert.doesNotMatch(moneyText('free', ctxOf('will I make it to payday?', withBank(3100))), /ask the lender|minimum on a card/);
 });

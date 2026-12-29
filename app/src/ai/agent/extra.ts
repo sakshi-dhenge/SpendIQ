@@ -65,7 +65,7 @@ export function onceText(amount: number, ctx: ToolCtx): Told {
   };
 }
 
-export const LASTS = /\b(?:money|anything|kuch|pais[ae])\b.*\b(?:left|bach\w*|remain\w*)\b.*\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b|\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b.*\b(?:money|pais[ae]|kitn[ae]|how much)\b.*\b(?:left|bach\w*|remain\w*)\b|\bhow (?:long|many (?:days|months|weeks))\b.*\b(?:money|cash|savings|balance|it|this)\b.*\b(?:last|go|survive|run|enough)\w*|\bhow long (?:can|could|would|will) i (?:survive|last|manage)\b|\b(?:kitne|kitna) (?:din|mahine|time|samay)\b.*\b(?:chal\w*|tik\w*)|कितने (?:दिन|महीने).*(?:चल|टिक)|किती (?:दिवस|महिने).*(?:पुर|चाल|टिक)/i;
+export const LASTS = /\b(?:when (?:will|do|would)|will|am) i (?:run(?:ning)?) out\b|\bpais[ae] kab (?:tak )?khatam\b|\bkab tak\b.*\bchal\w*|कब तक.*चल|(?:किती दिवस|कधीपर्यंत).*(?:पुर|चाल)|\b(?:money|anything|kuch|pais[ae])\b.*\b(?:left|bach\w*|remain\w*)\b.*\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b|\b(?:end of (?:the |this )?month|month ?end|mahin\w* ke (?:aa?khir|end))\b.*\b(?:money|pais[ae]|kitn[ae]|how much)\b.*\b(?:left|bach\w*|remain\w*)\b|\bhow (?:long|many (?:days|months|weeks))\b.*\b(?:money|cash|savings|balance|it|this)\b.*\b(?:last|go|survive|run|enough)\w*|\bhow long (?:can|could|would|will) i (?:survive|last|manage)\b|\b(?:kitne|kitna) (?:din|mahine|time|samay)\b.*\b(?:chal\w*|tik\w*)|कितने (?:दिन|महीने).*(?:चल|टिक)|किती (?:दिवस|महिने).*(?:पुर|चाल|टिक)/i;
 /** To payday, and without any pay: two different answers, and people mean one of them. */
 export function lastsText(ctx: ToolCtx): Told | undefined {
   const { accounts: a, free } = moneyOf(ctx);
@@ -199,6 +199,8 @@ export const TAX = /\btax(?:es)?\b|\bitr\b|टैक्स|आयकर|कर �
 const NO_TAX = { salary: 12_75_000, until: '2027-03-31' };
 /** What reaches the bank is less than the salary on paper, so the limit is only used with room to spare. */
 const ROOM = 0.75;
+const FUND = /\bsips?\b|\bmutual funds?\b|\belss\b|एसआईपी|एसआयपी|म्यूच्यु?अल फंड/i;
+const ELSS_MOST = 1_50_000;
 export function taxText(ctx: ToolCtx): Told {
   const n = nextMonth(ctx.l, ctx.now);
   const year = n?.pay ? n.pay * 12 : undefined;
@@ -207,11 +209,12 @@ export function taxText(ctx: ToolCtx): Told {
     text: joined([
       'They ask about income tax, and not about putting money by. Nothing about their budgets or habits.',
       year !== undefined && `${rupees(n!.pay!)} a month reaches their bank, about ${rupees(year)} a year. The salary on paper is a little more.`,
-      none && `Say this first: on that salary no income tax is due in the new regime, where a salary up to ${rupees(NO_TAX.salary)} a year has none until March 2027. So nothing has to be bought to save tax. If tax was cut from the pay, a return filed on time brings it back.`,
+      FUND.test(ctx.heard) && ctx.now.toISOString().slice(0, 10) <= NO_TAX.until && `Say this first: an ordinary SIP saves no tax. Only one in an ELSS fund does, and only in the old regime: up to ${rupees(ELSS_MOST)} a year, together with PF and life cover, and every instalment stays locked for three years.${none ? ' On their salary there is no tax to save in the new regime, so it is no reason to choose a fund.' : ''}`,
+      none && !FUND.test(ctx.heard) && `Say this first: on that salary no income tax is due in the new regime, where a salary up to ${rupees(NO_TAX.salary)} a year has none until March 2027. So nothing has to be bought to save tax. If tax was cut from the pay, a return filed on time brings it back.`,
       !none && year !== undefined && 'Say first which regime to look at and why, in one sentence.',
       year === undefined && `What they earn isn't known. Say first: a salary up to ${rupees(NO_TAX.salary)} a year has no income tax in the new regime until March 2027, and then ask what they earn in a year.`,
     ]),
-    facts: year === undefined ? [{ amount: NO_TAX.salary, is: 'suggested', of: 'tax' }] : [{ amount: Math.round(year), is: 'pay', of: 'year' }, { amount: Math.round(n!.pay!), is: 'pay' }, { amount: NO_TAX.salary, is: 'suggested', of: 'tax' }],
+    facts: year === undefined ? [{ amount: NO_TAX.salary, is: 'suggested', of: 'tax' }] : [{ amount: Math.round(year), is: 'pay', of: 'year' }, { amount: Math.round(n!.pay!), is: 'pay' }, { amount: NO_TAX.salary, is: 'suggested', of: 'tax' }, { amount: NO_TAX.salary, is: 'limit', of: 'tax' }, { amount: ELSS_MOST, is: 'limit', of: 'tax' }],
   };
 }
 
@@ -226,6 +229,41 @@ export function othersText(ctx: ToolCtx): Told {
       share !== undefined && n!.over! > 0 && `Then what can be said: a common aim is to keep 20% of the pay. ${rupees(n!.over!)} stays with them in a usual month, ${share}% of the pay, so ${share >= 20 ? 'they can be well above it' : 'they are below it'}, if it really is put away.`,
     ]),
     facts: n?.over !== undefined ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' }] : [],
+  };
+}
+
+export const SAVINGS_RATE = /\bsavings? rate\b|\bhow much (?:of (?:my|the) (?:salary|pay|income|money) )?should i (?:save|be saving)\b|\bhow much should i save\b|\bkitna (?:save|bachana|bachat) (?:karna )?(?:chahiye|sahi)\b|कितना (?:बचाना|सेव) (?:करना )?चाहिए|किती (?:वाचवायला|बचत) .*(?:पाहिजे|हवी)/i;
+/** A common aim beside what a month of theirs leaves, and the sum to move on payday. */
+export function savingsRateText(ctx: ToolCtx): Told | undefined {
+  const n = nextMonth(ctx.l, ctx.now);
+  if (!n?.pay || n.over === undefined) return undefined;
+  const fifth = Math.round((n.pay * 0.2) / 100) * 100;
+  const half = Math.floor(n.over / 200) * 100;
+  const move = Math.min(Math.max(fifth, half), Math.floor(n.over / 100) * 100);
+  return {
+    text: n.over <= 0 ? joined([
+      `Say this first: 20% of the pay is a common aim, ${rupees(fifth)} for them, and today their month has no room for it, because it costs ${rupees(-n.over)} more than the pay. So begin with the one change that keeps the most, and move just that much on payday.`,
+    ]) : joined([
+      `Say this first: 20% of the pay is a common aim, ${rupees(fifth)} for them.${n.over >= fifth ? ` They can do more: a usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of it.` : ` A usual month leaves ${rupees(n.over)}, so begin below it.`}`,
+      `The sum to set: ${rupees(move)} on payday, before spending anything. It is what they can keep up in a lean month too.`,
+      'Two or three sentences. Nothing about this month\'s budgets.',
+    ]),
+    facts: [{ amount: fifth, is: 'suggested', of: 'rate' }, { amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' }],
+  };
+}
+
+export const TEACHES_ME = /\bteach me\b.*\b(?:thing|something|lesson|tip|money|finance)\b|\b(?:one|a) (?:money|finance|financial) (?:lesson|tip|fact)\b|\b(?:kuch|ek cheez|ek baat) (?:sikha|seekha|samjha)\w*|कुछ (?:सिखा|समझा)|एक बात सिखा|काहीतरी शिकव/i;
+/** One idea that fits them today, and their own figure for it. */
+export function teachText(ctx: ToolCtx): Told | undefined {
+  const [weak] = signsOf(ctx).filter((x) => !x.good);
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  if (!weak && !top) return undefined;
+  return {
+    text: joined([
+      'Teach one idea about money: its name, what it means in a sentence with an everyday picture, and then what it is in their own figures. Three or four sentences, no list, no lecture.',
+      weak ? `The idea that fits them now is behind this: ${weak.text}. The step: ${weak.step}.` : `The idea that fits them now: small things that repeat cost more than large ones that don't. Theirs: ${top!.text}.`,
+    ]),
+    facts: [],
   };
 }
 
@@ -407,7 +445,7 @@ export function tipsText(ctx: ToolCtx): Told | undefined {
   return { text: joined([`They want ways to spend less. Write ${all.length} short rows, one for each of these and in this order: what to change, and what that keeps a month. Nothing else before them than one short sentence, and no other amount:`, ...all.map((x, i) => `${i + 1}. ${x.text}.`)]), facts: [] };
 }
 
-export const SMART_NOW = /\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*/i;
+export const SMART_NOW = /\baaj (?:main |mai |hi |phir )?kya kar\w*|\bwhat (?:should|do|can) i do (?:first )?today\b|आज (?:मैं |मी |फिर )?(?:क्या|काय) कर|\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*/i;
 /** One thing to do today: the money that is free, before it is spent, or the bill when nothing is. */
 export function todayText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;

@@ -58,6 +58,18 @@ test('a month with nothing in it gets no verdict', async () => {
   assert.match(await asks(none, 'What is my worst spending habit?'), /No payment is known here yet/);
   assert.doesNotMatch(await asks(none, 'Plan my weekend under 1000|Will that fit in my budget?'), /not all of it/);
 });
+const seeded = (amount?: number) => ({ categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, choices: {}, watches: [],
+  told: seedTold.flatMap((t) => (t.kind === 'balance' && amount !== undefined ? [{ ...t, amount }] : [t])) }) as unknown as World;
+test('where to begin, what to do today and until when are one thing each, and an overdrawn bank never has ₹0', async () => {
+  assert.match(await asks(seeded(), 'I feel like I am terrible with money|Where do I even start?'), /one thing only\.\nSay this first: move the ₹13,731/);
+  assert.match(await asks(seeded(3100), 'yaar bahut tension ho rahi hai paise ko lekar|kuch samajh nahi aa raha kahan se shuru karun'), /one thing only.*pay the bills first/s);
+  assert.match(await asks(seeded(3100), 'theek hai, aaj kya karun?'), /hold back today.*₹8,720 aside/s);
+  assert.match(await asks(seeded(), 'मतलब कितने बचे हैं?|और कब तक चलेंगे?'), /it lasts till pay comes on 1 Jan/);
+  assert.match(await asks(seeded(3100), 'कार्ड का बिल और EMI दोनों कैसे भरूँ?'), /comes first, on 1 Jan\. After it comes the SBI card bill/);
+  assert.match(await asks(seeded(-4500), 'How do I get back above zero?'), /₹4,500 is what is missing to zero, and their pay on 1 Jan brings it back the same day: ₹35,500/);
+  assert.match(await asks(seeded(-4500), 'Is it wise to start a small business now?'), /The bank is overdrawn by ₹4,500/);
+  assert.match(await asks(seeded(), 'Does my SIP save tax?'), /an ordinary SIP saves no tax\. Only one in an ELSS fund does, and only in the old regime: up to ₹1,50,000/);
+});
 test('good habits don\'t hide that money is missing today, and an unknown bank is said', async () => {
   const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, choices: {}, watches: [] };
   const bank = (amount?: number) => ({ ...l, told: seedTold.flatMap((t) => (t.kind !== 'balance' ? [t] : amount === undefined ? [] : [{ ...t, amount }])) }) as unknown as World;
@@ -96,4 +108,20 @@ test('money that comes every month from home counts as what comes in, and plain 
   assert.match(await asks(l, 'How do I save tax?'), /₹14,000 a month reaches their bank/);
   assert.match(await asks(l, 'How healthy are my finances?'), /nothing is missing today|mostly healthy/);
   assert.match(await asks(monthOf('emis'), 'Tell me something about my spending that I don\'t know'), /2 charges lately/);
+});
+test('with no pay, what stops first and what stays paid are two different answers', async () => {
+  const lost = 'If I lose my job in January, how long will my money last?';
+  assert.match(await asks(seeded(), `${lost}|What should I stop first?`), /1\. the subscriptions: .*₹1,748 a month.*2\. investing.*₹3,000 a month/s);
+  assert.match(await asks(seeded(), `${lost}|And what must I keep paying no matter what?`), /1\. food and home.*the EMI: Bajaj Finance, ₹2,400 a month.*₹6,320 by 5 Jan.*insurance.*₹850 a month/s);
+});
+test('what a stranger asks next: a house in some years, a gift, a savings rate, a lesson, weekends without rent', async () => {
+  assert.match(await asks(seeded(), 'Will I be able to buy a house in 5 years?'), /not yet.*home loan of only about ₹10,40,000.*They speak of 5 years: the same ₹9,100 put aside every month until then is about ₹5,40,000/s);
+  assert.match(await asks(seeded(), 'How much should I spend on a wedding gift?'), /₹501 to ₹1,100/);
+  assert.match(await asks(seeded(), 'What is a good savings rate for me?'), /₹8,000 for them\. They can do more: a usual month leaves ₹18,398, 46% of it\.\nThe sum to set: ₹9,100/);
+  assert.match(await asks(monthOf('emis'), 'How much should I save every month?'), /today their month has no room for it/);
+  assert.match(await asks(seeded(), 'Teach me one thing about money today'), /The idea that fits them now is behind this: without pay the bank would last about 33 days/);
+  assert.match(await asks(seeded(), 'How can I spend smarter on groceries?'), /₹4,100: Groceries budget.*spend smarter on it, and not simply less/s);
+  assert.match(await asks(seeded(), 'When will I run out of money?'), /it lasts till pay comes on 1 Jan/);
+  assert.match(await asks(monthOf('emis'), 'I spend too much on weekends, help me'), /without money to people, such as rent/);
+  assert.match(await asks(seeded(), 'kya main weekend pe zyada kharch karta hoon?'), /Weekends took ₹12,850 of ₹30,039 in the last 8 weeks\. That is 43%/);
 });
