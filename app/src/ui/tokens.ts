@@ -69,7 +69,10 @@ export const night = {
   lowGone: '#3d2f1a',
 } as const;
 /** What is around the black card and never inside it: the app behind it, dimmed, and the camera hole. */
-export const outside = { veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
+export const outside = {
+  /** Our banner over another app, as `LiveBudget.kt` draws it. `past` is the end of the bar beyond the budget. */
+  banner: { bg: '#ffffff', ink: '#1b1f1d', sub: '#5b635f', ok: '#1f9d61', low: '#c77a00', over: '#e5484d', past: '#a3222a' },
+  veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
 
 export type Tone = Record<keyof typeof night, string>;
 /** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */

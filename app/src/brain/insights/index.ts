@@ -16,13 +16,14 @@ import { refund } from './refund.ts';
 import { short } from './short.ts';
 import { twice } from './twice.ts';
 import type { Insight, Rule } from './types.ts';
+import { visits } from './visits.ts';
 
 export type { Insight, Rule } from './types.ts';
 
 /** Waiting a day with these can cost money, so they come before everything else, in this order. */
 const CANT_WAIT: Rule[] = [double, short, partPaid];
 /** Among these, what frees more money comes first, and then the order here. */
-const CAN_WAIT: Rule[] = [fees, twice, priceUp, orders, bigOne, free, month, baskets, cabs, refund, ahead];
+const CAN_WAIT: Rule[] = [fees, twice, priceUp, orders, visits, bigOne, free, month, baskets, cabs, refund, ahead];
 export const RULES: Rule[] = [...CANT_WAIT, ...CAN_WAIT];
 export const cantWait = (x: Insight) => CANT_WAIT.some((r) => r.kind === x.kind);
 
@@ -41,6 +42,7 @@ type CachedInsights = {
   payday: Ledger['payday'];
   choices: Ledger['choices'];
   quiet: Ledger['quiet'];
+  visits: Ledger['visits'];
   goalElsewhere: boolean;
   result: Insight[];
 };
@@ -54,7 +56,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const hit = list?.find((c) =>
     c.at === at && c.found === l.found && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
     c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told && c.payday === l.payday &&
-    c.choices === l.choices && c.quiet === l.quiet && c.goalElsewhere === goalElsewhere);
+    c.choices === l.choices && c.quiet === l.quiet && c.visits === l.visits && c.goalElsewhere === goalElsewhere);
   if (hit) return hit.result;
 
   const look = (rules: Rule[]) => rules.flatMap((r) => r.look(l, now));
@@ -71,7 +73,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const entry: CachedInsights = {
     found: l.found,
     at, categories: l.categories, skips: l.skips, goal: l.goal, joinedOn: l.joinedOn,
-    profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, goalElsewhere, result,
+    profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, visits: l.visits, goalElsewhere, result,
   };
   if (!list) insightsCache.set(l.spends, [entry]);
   else {

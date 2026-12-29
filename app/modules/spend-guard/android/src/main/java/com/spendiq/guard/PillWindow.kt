@@ -13,12 +13,15 @@ import android.view.WindowManager.LayoutParams
 import androidx.core.view.WindowInsetsCompat
 import kotlin.math.roundToInt
 
+/** A service has no screen of its own, so newer phones want to be told which one a window over other apps is for. */
+internal fun Context.overlayContext() = if (Build.VERSION.SDK_INT >= 30) {
+  val displays = requireNotNull(getSystemService(DisplayManager::class.java))
+  val display = requireNotNull(displays.getDisplay(Display.DEFAULT_DISPLAY))
+  createDisplayContext(display).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+} else this
+
 internal class PillWindow(private val context: Context) {
-  private val windowContext = if (Build.VERSION.SDK_INT >= 30) {
-    val displays = requireNotNull(context.getSystemService(DisplayManager::class.java))
-    val display = requireNotNull(displays.getDisplay(Display.DEFAULT_DISPLAY))
-    context.createDisplayContext(display).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-  } else context
+  private val windowContext = context.overlayContext()
   private val manager = requireNotNull(windowContext.getSystemService(WindowManager::class.java))
   private var view: PillView? = null
   private var animator: ValueAnimator? = null

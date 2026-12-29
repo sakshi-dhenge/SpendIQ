@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideInUp, SlideOutDown, SlideOutUp } from 'react-native-reanimated';
@@ -10,16 +10,21 @@ import { khaana, MENU, Plate, type Dish } from '../features/Khaana.tsx';
 import { useStageState } from '../features/stageState.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { Banner, type Said } from '../moment/Banner.tsx';
 import { Moment } from '../moment/Moment.tsx';
+import { nudgeFor, paidNudge } from '../moment/nudge.ts';
+import { Pause } from '../moment/Pause.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
+import { world } from '../state/did.ts';
 import { justDid } from '../state/justDid.ts';
 import { now, useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
 
 const BANK_AFTER = 900;
-const BANK_FOR = 8000;
+const BANK_FOR = 2600;
+const BANNER_FOR = 8000;
 const red = { minHeight: 40, borderRadius: 12, backgroundColor: khaana.red, justifyContent: 'center', paddingHorizontal: 18 } as const;
 
 /**
@@ -27,7 +32,9 @@ const red = { minHeight: 40, borderRadius: 12, backgroundColor: khaana.red, just
  * every button works, up to a pretend payment and the bank message that follows it.
  */
 export default function Shop() {
-  const { categories, spends, profile, demo, importSpends, resolvePayment } = useStore();
+  const { categories, spends, profile, demo, pause, importSpends, resolvePayment } = useStore();
+  /** More opens it this way to show the pause, whatever the switch says. */
+  const { show } = useLocalSearchParams<{ show?: string }>();
   const { lang, copy } = useCopy();
   const say = copy.shop;
   const p = placesCopy[lang].shop;
@@ -39,8 +46,8 @@ export default function Shop() {
   const [arrived, setArrived] = useState(false);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false);
-  /** From the first step towards paying until the amount is tapped, it stays wide. */
-  const [nudged, setNudged] = useState(false);
+  const [banner, setBanner] = useState<Said>();
+  const [paused, setPaused] = useState(false);
   /** What was already in the month when they came in. */
   const [before] = useState(() => new Set(spends.map((s) => s.id)));
   const [cart, setCart] = useState<Dish['id'][]>([]);
@@ -49,46 +56,63 @@ export default function Shop() {
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
   const { left } = categoryState(food, spends, t);
   const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t)), [food, spends, t.getTime()]);
+  const nudge = useMemo(() => nudgeFor(world(), food, t), [food, spends, t.getTime()]);
   const items = MENU.filter((m) => cart.includes(m.id));
   const total = items.reduce((n, m) => n + m.price, 0);
   useEffect(() => {
-    const id = setTimeout(() => setArrived(true), 700);
+    const id = setTimeout(() => {
+      setArrived(true);
+      // As the phone does it: the pause if they asked for one, and otherwise a banner. Neither while there is room.
+      if (nudge && (show === 'pause' || (pause && pill.tone === 'over'))) setPaused(true);
+      else if (nudge) setBanner({ ...pill, ...nudge });
+    }, 700);
     return () => clearTimeout(id);
   }, []);
   useEffect(() => {
-    useStageState.setState({ covered: open });
+    if (!banner) return;
+    const id = setTimeout(() => setBanner(undefined), BANNER_FOR);
+    return () => clearTimeout(id);
+  }, [banner]);
+  useEffect(() => {
+    useStageState.setState({ covered: open || paused });
     return () => useStageState.setState({ covered: false });
-  }, [open]);
+  }, [open, paused]);
   useEffect(() => {
     if (bank === undefined) return;
     const id = setTimeout(() => setBank(undefined), BANK_FOR);
     return () => clearTimeout(id);
   }, [bank]);
 
+  const under = (hole ? 5 : Math.max(inset.top, 12) + 2) + 50;
+  const ask = () => { setSeen(true); setBanner(undefined); setOpen(true); };
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const add = (id: Dish['id']) => {
-    setNudged(true);
     setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   };
-  const order = () => {
-    setNudged(true);
-    setCart((c) => (c.includes(MENU[0].id) ? c : [MENU[0].id, ...c]));
+  const toPay = () => {
     setSheet('cart');
+    setBanner(nudge && { ...pill, ...nudge, detail: nudge.before });
+  };
+  const order = () => {
+    setCart((c) => (c.includes(MENU[0].id) ? c : [MENU[0].id, ...c]));
+    toPay();
   };
   const pay = () => {
     const paid = total;
     setSheet('paid');
+    setBanner(undefined);
+    let after: Said | undefined;
     // Only the sample month takes a pretend payment. A real month must never hold one.
     if (demo) {
       const row: Spend = { id: `khaana-${Date.now().toString(36)}`, at: now().toISOString(), merchant: 'Khaana', amount: paid, categoryId: food.id, source: 'sms' };
       const told = toldFor(row, spends.filter((s) => !before.has(s.id)));
       importSpends([row]);
       if (told) resolvePayment(told.id, row.id, true);
+      after = paidNudge(world(), [row], now(), () => true);
     }
-    // The new amount shows wide for a moment, as it would on the phone, and says nothing more.
-    setNudged(false);
-    setSeen(false);
+    // The bank speaks first. What it did to the month comes from that message.
     setTimeout(() => setBank(paid), BANK_AFTER);
+    if (after) setTimeout(() => setBanner(after), BANK_AFTER + BANK_FOR);
   };
   const done = () => { setSheet(undefined); setCart([]); };
   const slowest = Math.max(0, ...items.map((m) => m.mins));
@@ -138,7 +162,7 @@ export default function Shop() {
 
       {cart.length && !sheet ? (
         <Animated.View entering={reduced ? undefined : SlideInDown.duration(260)} exiting={reduced ? undefined : SlideOutDown.duration(160)} style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(inset.bottom, 14) }}>
-          <Tap onPress={() => { setNudged(true); setSheet('cart'); }} style={{ minHeight: 58, borderRadius: 16, backgroundColor: khaana.red, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
+          <Tap onPress={toPay} style={{ minHeight: 58, borderRadius: 16, backgroundColor: khaana.red, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
             <T w="s" color="#fff">{p.cart(items.length, total)}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T w="s" color="#fff">{p.viewCart}</T><Icon name="next" size={16} color="#fff" /></View>
           </Tap>
@@ -189,7 +213,7 @@ export default function Shop() {
       ) : null}
 
       {bank !== undefined ? (
-        <Animated.View accessibilityLiveRegion="polite" pointerEvents="none" entering={reduced ? undefined : SlideInUp.duration(320)} exiting={reduced ? undefined : SlideOutUp.duration(200)} style={{ position: 'absolute', top: (hole ? 5 : Math.max(inset.top, 12) + 2) + 50, left: 10, right: 10, borderRadius: 20, backgroundColor: '#fff', padding: 14, flexDirection: 'row', gap: 12, boxShadow: '0 10px 30px rgba(17,20,19,.22)' }}>
+        <Animated.View accessibilityLiveRegion="polite" pointerEvents="none" entering={reduced ? undefined : SlideInUp.duration(320)} exiting={reduced ? undefined : SlideOutUp.duration(200)} style={{ position: 'absolute', top: under, left: 10, right: 10, borderRadius: 20, backgroundColor: '#fff', padding: 14, flexDirection: 'row', gap: 12, boxShadow: '0 10px 30px rgba(17,20,19,.22)' }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#e8ecf4', alignItems: 'center', justifyContent: 'center' }}><Icon name="message" size={18} color="#3b4f7a" /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <T size="small" color="#5b635f">{p.bank.from}</T>
@@ -201,9 +225,11 @@ export default function Shop() {
 
       {arrived && !open ? (
         <Animated.View entering={reduced || seen ? undefined : SlideInUp.duration(420)} style={{ position: 'absolute', top: hole ? 5 : Math.max(inset.top, 12) + 2, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
-          <Pill data={pill} startSmall={seen} hold={nudged} onPress={() => { setSeen(true); setNudged(false); setOpen(true); }} />
+          <Pill data={pill} startSmall onPress={ask} />
         </Animated.View>
       ) : null}
+      {banner && !open ? <View pointerEvents="box-none" style={{ position: 'absolute', top: under, left: 10, right: 10 }}><Banner key={banner.title + banner.detail} said={banner} onPress={ask} /></View> : null}
+      {paused && nudge ? <Pause says={nudge} tone={pill.tone} top={under} onGo={() => setPaused(false)} onLeave={leave} /> : null}
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />

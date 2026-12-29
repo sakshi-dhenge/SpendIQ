@@ -7,6 +7,7 @@ import { monthName } from '../core/format.ts';
 import * as about from '../core/about.ts';
 import { withLimit } from '../core/budgets.ts';
 import { dayKey } from '../core/money.ts';
+import { seedVisits } from '../core/seed.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { useAbout } from './about.ts';
 import { useCards } from './cards.ts';
@@ -14,6 +15,7 @@ import { reactToFound, todayFound } from './found.ts';
 import { useJobs } from './jobs.ts';
 import { useRepeatChoices } from './repeats.ts';
 import { useTells } from './tells.ts';
+import { useVisits } from './visits.ts';
 import { now, samePayment, sampleRestarted, undoable, useStore } from './store.ts';
 
 type Data = { log: Did[]; /** What they asked us to stop bringing up: a budget's id, or "goal". */ quiet: string[]; /** The last day the app pointed out a habit, or was told "leave it", by what it was. */ said: Record<string, string>; sample: boolean };
@@ -154,6 +156,7 @@ let cachedWorld: {
   choices: ReturnType<typeof useRepeatChoices.getState>['choices'];
   tells: ReturnType<typeof useTells.getState>['tells'];
   cards: ReturnType<typeof useCards.getState>['picked'];
+  visits: Ledger['visits'];
   value: Ledger;
 } | undefined;
 
@@ -166,11 +169,12 @@ export function world(): Ledger {
   const { book } = useAbout.getState();
   const { tells } = useTells.getState();
   const cards = useCards.getState().picked;
+  const visits = s.demo ? seedVisits : useVisits.getState().seen;
   const found = todayFound();
-  if (cachedWorld && cachedWorld.found === found && cachedWorld.cards === cards && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
+  if (cachedWorld && cachedWorld.found === found && cachedWorld.visits === visits && cachedWorld.cards === cards && cachedWorld.tells === tells && cachedWorld.book === book && cachedWorld.s === s && cachedWorld.did === did && cachedWorld.jobs === jobs && cachedWorld.choices === choices) {
     return cachedWorld.value;
   }
-  const value: Ledger = { ...s, found, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, cards, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
-  cachedWorld = { found, book, s, did, jobs, choices, tells, cards, value };
+  const value: Ledger = { ...s, found, quiet: did.quiet, log: did.log, said: did.said, jobs, choices, tells, cards, visits, same: samePayment(s), payday: about.read(book, ['payday'], now()).have.payday };
+  cachedWorld = { found, book, s, did, jobs, choices, tells, cards, visits, value };
   return value;
 }

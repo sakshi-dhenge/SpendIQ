@@ -2,6 +2,8 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { importMessages } from '../core/messageImport.ts';
 import { dayKey } from '../core/money.ts';
+import { paidNudge } from '../moment/nudge.ts';
+import { world } from '../state/did.ts';
 import '../state/places.ts';
 import { useStore } from '../state/store.ts';
 import { guard } from './index';
@@ -16,7 +18,9 @@ async function read() {
   const { setState } = useMessageStatus;
   setState({ reading: true });
   try {
+    const before = new Set(useStore.getState().spends.map((s) => s.id));
     const added = await importMessages(useStore.getState, guard.messagesSince);
+    if (added) sayPaid(before);
     const day = dayKey(new Date());
     setState((s) => ({ failed: false, day, added: (s.day === day ? s.added : 0) + (added ?? 0) }));
   } catch {
@@ -26,6 +30,13 @@ async function read() {
   } finally {
     setState({ reading: false });
   }
+}
+
+/** Says what a payment did, over whatever app they are in now. Inside SpendIQ the page already shows it. */
+function sayPaid(before: Set<string>) {
+  if (!guard.paid || AppState.currentState === 'active') return;
+  const said = paidNudge(world(), useStore.getState().spends.filter((s) => !before.has(s.id)), new Date());
+  if (said) void guard.paid(said).catch(() => console.warn('The payment could not be shown'));
 }
 
 /** One read at a time. A change during a read asks for one more when `followUp` is set. Ends when all of it is read. */

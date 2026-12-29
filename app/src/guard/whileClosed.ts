@@ -25,13 +25,23 @@ export function hasSource(): boolean {
   return ready && !demo && (readMessages || useMail.getState().inboxes.some((x) => !x.lapsed));
 }
 
-async function readBoth(planning: number) {
+async function readTexts() {
   // The notifications and the widget are made from all of these. Payday is in `useAbout`, and shops are sorted only when `useAI` is on.
   await Promise.all([useStore, useAbout, useAI, useMail, usePlaces, useDid, useJobs, useRepeatChoices].map(loaded));
-  if (!hasSource()) return;
+  if (!hasSource()) return false;
   // The app's pages start this, and none is open now.
   startGuardSync();
   await checkMessages().catch(() => console.warn('Bank messages could not be checked'));
+  return true;
+}
+
+/** A text came soon after they were in a shop or a payment app. `messages.ts` says what it did to the month. */
+export async function readPaid(limit = 20_000) {
+  await Promise.race([readTexts().then(guardSaved), rest(limit)]);
+}
+
+async function readBoth(planning: number) {
+  if (!(await readTexts())) return;
   await useMail.getState().read();
   // New shops may still be on their way to a budget.
   if (usePlaces.getState().busy) await new Promise<void>((done) => { const stop = usePlaces.subscribe((p) => { if (!p.busy) { stop(); done(); } }); });

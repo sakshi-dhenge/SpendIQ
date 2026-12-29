@@ -5,6 +5,7 @@ import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
+import { usePause } from '../../features/usePause.ts';
 import { ChoicePair } from '../../features/Renewal.tsx';
 import { useAlerts } from '../../features/start/useAlerts.ts';
 import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
@@ -45,6 +46,7 @@ export default function More() {
   const waiting = s.wishes.length + jobs.watches.length;
   const due = running(s.spends, t, choices);
   const nudges = useNudgeSettings();
+  const pause = usePause();
   const alerts = useAlerts();
   const visiting = useVisiting();
   const [tools, setTools] = useState(false);
@@ -85,6 +87,7 @@ export default function More() {
         <Row icon="phone" {...say.permissions} note={alerts.on === false ? copy.setup.apps.off : say.permissions.note} onPress={go('/setup?step=5')} />
         <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
+        {pause ? <Row icon="clock" title={pause.title} note={pause.note} label={pause.title} on={pause.on} onPress={pause.toggle} /> : null}
       </Section>
 
       {/* The sample tools are for looking around, so they wait behind one row. */}
@@ -92,6 +95,7 @@ export default function More() {
         <Row first icon="store" {...p.tryOut} open={tools} onPress={() => { setTools(!tools); setAsking(false); }}>
           <View>
             <Row {...say.bubble} onPress={go('/shop')} />
+            {pause ? <Row {...pause.show} onPress={go('/shop?show=pause')} /> : null}
             {nudges.preview ? <Row title={nudges.preview.title} note={nudges.preview.note} onPress={nudges.preview.ready ? nudges.preview.show : undefined} /> : null}
             {s.demo ? (
               <Row

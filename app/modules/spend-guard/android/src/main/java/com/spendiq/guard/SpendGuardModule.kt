@@ -16,6 +16,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import org.json.JSONObject
 
 @Suppress("DEPRECATION")
 internal fun Context.hasUsageAccess() =
@@ -126,7 +127,7 @@ class SpendGuardModule : Module() {
         // Phones hide an app's own live updates while it is open, so step aside to let the person see it.
         LiveBudget(context).run {
           show(pkg, categoryId, pill, forMillis = 20_000)
-          if (pill.tone != "ok") nudge(pkg, categoryId, pill)
+          nudge(pkg, categoryId, pill)
         }
         appContext.currentActivity?.moveTaskToBack(true)
       } else {
@@ -134,6 +135,14 @@ class SpendGuardModule : Module() {
       }
       Unit
     }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("paid") { json: String ->
+      if (context.guardPrefs().isOff() || context.guardPrefs().isPaused()) return@AsyncFunction
+      val said = JSONObject(json)
+      LiveBudget(context).paid(Said(said), said.getString("categoryId"))
+    }
+
+    AsyncFunction("visits") { context.guardPrefs().visits() }
 
     AsyncFunction("messagesSince") { since: Long ->
       check(permission("messages") == "granted") { "Allow messages first" }

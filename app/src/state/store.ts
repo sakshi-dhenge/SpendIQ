@@ -35,6 +35,8 @@ type Data = {
   forgotten: string[];
   /** Whether the phone may speak up on its own. */
   nudges: boolean;
+  /** Whether a shop waits five seconds behind a card while its budget is over. Off until they ask for it. */
+  pause: boolean;
   /** What it has said and is about to say, so a new plan never repeats itself. */
   nudgeLog: NudgeLog[];
   /** Whether payments are read from bank messages. Android only, and only in the build that can ask for it. */
@@ -80,6 +82,7 @@ type Actions = {
   share(id: string, people?: number): void;
   forget(traitId: string): void;
   setNudges(on: boolean): void;
+  setPause(on: boolean): void;
   setReadMessages(on: boolean): void;
   finishSetup(demo: boolean): void;
   resetDemo(): void;
@@ -89,7 +92,7 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: [...earlierSpends, ...seedSpends], told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: [...earlierSpends, ...seedSpends], told: seedTold, goalElsewhere: false, skips: seedSkips, wishes: [], forgotten: [], nudges: true, pause: false, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
@@ -192,7 +195,7 @@ function restore(s: Data): Data {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
     profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips, wishes, forgotten, nudgeLog,
     told: (Array.isArray(s.told) ? s.told : s.demo ? seedTold : []).filter((x) => typeof x?.account === 'string' && Number.isFinite(x.amount) && date(x.at)), goalElsewhere: s.goalElsewhere === true,
-    nudges: s.nudges !== false, readMessages: s.readMessages === true,
+    nudges: s.nudges !== false, pause: s.pause === true, readMessages: s.readMessages === true,
     messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0, readBy: s.readBy,
   };
 }
@@ -326,13 +329,14 @@ export const useStore = create<Data & Actions>()(
       share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),
+      setPause: (pause) => set({ pause }),
       setReadMessages: (readMessages) => set({ readMessages }),
       finishSetup: (demo) =>
         set((s) =>
           demo ? { ready: true, demo } : { ready: true, demo, joinedOn: dayKey(new Date()), spends: [], told: [], goalElsewhere: false, skips: [], wishes: [], goal: { ...s.goal, picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
-      resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges })),
+      resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges, pause: s.pause })),
       leaveDemo: () => set((s) => demoData(s.profile.lang)),
     }),
     {

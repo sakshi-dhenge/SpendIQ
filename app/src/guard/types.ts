@@ -1,6 +1,6 @@
 import type { Message } from '../core/bankMessages.ts';
 import type { BudgetTone } from '../core/money.ts';
-import type { CategoryIcon } from '../core/types.ts';
+import type { CategoryIcon, Visit } from '../core/types.ts';
 
 /**
  * The "guard" notices that a watched app opened and shows the budget at the top of the screen.
@@ -32,7 +32,24 @@ export type Pill = {
   /** Green, amber and red over other apps. */
   tone: BudgetTone;
   icon: CategoryIcon;
+  /** Only while the budget is low or over. */
+  nudge?: Nudge;
 };
+
+/** What is said over a shop's app without being asked. Every line is ready, because JavaScript is asleep by then. */
+export type Nudge = {
+  /** Never the amount spent, which is beside the camera: "₹160 over your food budget". */
+  title: string;
+  /** One fact, a different one each day: "₹1,240 more than by this day in November". */
+  detail: string;
+  /** In its place as a payment app opens: "Before you pay: ₹5,160 spent this month". */
+  before: string;
+  /** On the pause: "3 days to go", and what the money could do instead: "Goa trip needs ₹8,300 more". */
+  days: string; pause: string;
+};
+
+/** "₹489 paid to Swiggy", "Food is now ₹649 over, 3 days to go". */
+export type PaidNudge = Pick<Pill, 'fraction' | 'over' | 'tone' | 'icon'> & { title: string; detail: string; categoryId: string };
 
 export type WidgetDay = {
   kind: 'left' | 'over' | 'plan' | 'kept';
@@ -56,6 +73,8 @@ export type GuardConfig = {
   days: Record<string, Pill>[];
   /** Milliseconds before the pill shrinks to a ring. */
   collapseAfter: number;
+  /** They asked for a pause as a shop opens while its budget is over. */
+  pause: boolean;
 };
 
 export interface Guard {
@@ -90,6 +109,10 @@ export interface Guard {
   clearMailToken?(token: string): Promise<void>;
   /** Ends the permission at Google too. */
   revokeMail?(account: string): Promise<void>;
+  /** Shows what a payment that just left did to the month. */
+  paid?(n: PaidNudge): Promise<void>;
+  /** When the watched apps were opened in the last two weeks. */
+  visits?(): Promise<Visit[]>;
   /** Closes the card and goes to the phone's home screen instead. */
   leaveApp(): Promise<void>;
 }

@@ -1,5 +1,6 @@
 package com.spendiq.guard
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,6 +14,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -39,6 +41,11 @@ class GuardService : Service() {
     private const val PAUSE = "com.spendiq.guard.PAUSE"
     private const val RESUME = "com.spendiq.guard.RESUME"
     private const val LOOK_BACK_MS = 10_000L
+    private const val PAID_TASK = "com.spendiq.guard.PaidTask"
+    /** How long after a shop or a payment app was open a text can still be about a payment made there. As `FRESH` in `nudge.ts`. */
+    private const val PAID_WITHIN_MS = 15 * 60_000L
+    /** The phone announces one text several times. */
+    private const val TEXT_SETTLES_MS = 1_500L
     @Volatile var running = false
       private set
   }
@@ -48,6 +55,7 @@ class GuardService : Service() {
   private val tracker = ForegroundTracker()
   private val overlay by lazy { PillWindow(this) }
   private val live by lazy { LiveBudget(this) }
+  private val pause by lazy { PauseWindow(this) }
   private val prefs by lazy { guardPrefs() }
   private val usage by lazy { requireNotNull(getSystemService(UsageStatsManager::class.java)) }
   private val power by lazy { requireNotNull(getSystemService(PowerManager::class.java)) }
@@ -57,6 +65,9 @@ class GuardService : Service() {
 
   private var lastWidget: JSONObject? = null
   private var saidPaused = false
+  private var inbox: InboxWatch? = null
+  private var reading: Job? = null
+  private var spentAt = 0L
 
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
     if (key == CONFIG) {
@@ -157,6 +168,7 @@ class GuardService : Service() {
 
   private fun startPolling() {
     if (!running || polling?.isActive == true || !power.isInteractive || prefs.isPaused()) return
+    watchTexts()
     // The clock's own tick gets here on the next day.
     if (saidPaused) {
       saidPaused = false
@@ -191,6 +203,7 @@ class GuardService : Service() {
             val moment = pkg == packageName && event.className == MOMENT_ACTIVITY
             val active = config ?: continue
             val category = active.watched[pkg]?.takeIf(active.pills::containsKey)
+            if (category != null || pkg in active.payments) spentAt = event.timeStamp
             when (tracker.resumed(pkg, category != null, moment, pkg in active.payments, event.timeStamp)) {
               ForegroundTracker.Change.ENTER -> show(pkg, requireNotNull(category), active)
               ForegroundTracker.Change.PAY -> paying(active)
@@ -224,10 +237,16 @@ class GuardService : Service() {
   }
 
   private fun show(pkg: String, category: String, config: GuardConfig) {
+    prefs.addVisit(pkg)
     val pill = config.livePill(category, pkg) ?: return hide()
     if (LiveBudget.available(this) && !(inCall() && Settings.canDrawOverlays(this))) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
-    if (pill.tone != "ok" && firstToday("$pkg ${pill.tone}")) live.nudge(pkg, category, pill)
+    val nudge = pill.nudge ?: return
+    val first = firstToday("$pkg ${pill.tone}")
+    val stop = config.pause && pill.tone == "over" && !inCall() && Settings.canDrawOverlays(this) && firstToday("$pkg pause")
+    // The pause has said it already.
+    if (stop && pause.show(nudge)) return
+    if (first) live.nudge(pkg, category, pill)
   }
 
   /** The alert makes way for the payment, and a budget that is low or over gets one last word before the money goes. */
@@ -236,7 +255,25 @@ class GuardService : Service() {
     val pkg = tracker.visiting() ?: return
     val category = config.watched[pkg] ?: return
     val pill = config.livePill(category, pkg) ?: return
-    if (pill.tone != "ok") live.nudge(pkg, category, pill, paying = true)
+    live.nudge(pkg, category, pill, paying = true)
+  }
+
+  /** The bank's text is the only sign that a payment went through. The app reads it and says what it did to the month. */
+  private fun watchTexts() {
+    if (inbox != null || checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return
+    inbox = InboxWatch(this) {
+      if (tracker.visiting() == null && System.currentTimeMillis() - spentAt > PAID_WITHIN_MS) return@InboxWatch
+      reading?.cancel()
+      reading = scope.launch {
+        delay(TEXT_SETTLES_MS)
+        if (prefs.isPaused()) return@launch
+        try {
+          startService(Intent().setClassName(this@GuardService, PAID_TASK))
+        } catch (error: IllegalStateException) {
+          Log.w("SpendGuard", "Android refused to read the payment", error)
+        }
+      }
+    }.also { it.start() }
   }
 
   /** A banner each time they open the app would only teach them to swipe it away. */
@@ -253,6 +290,7 @@ class GuardService : Service() {
 
   private fun hide() {
     overlay.hide()
+    pause.hide()
     live.hide()
   }
 
@@ -264,6 +302,7 @@ class GuardService : Service() {
   override fun onDestroy() {
     running = false
     unregisterReceiver(screen)
+    inbox?.stop()
     prefs.unregisterOnSharedPreferenceChangeListener(changes)
     scope.cancel()
     suspendPolling()

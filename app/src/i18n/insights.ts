@@ -17,6 +17,8 @@ type Facts = {
   price_up: { name: string; was: number; now: number; more: number; year: number };
   orders: { count: number; all: number; each: number; fewer: number; saves: number };
   baskets: { count: number; all: number; each: number };
+  /** Times an app was opened in a week, and times they paid there. */
+  visits: { app: string; opened: number; paid: number };
   cabs: { count: number; all: number; each: number; fare: number; swaps: number; keeps: number };
   big_one: Budget & { place: string; amount: number; without: number; on: string };
   month: Budget & { way: 'less' | 'more'; by: number; spent: number; usual: number };
@@ -24,6 +26,7 @@ type Facts = {
   ahead: { goal: string; days: number; extra: number; by: string };
   refund: Budget & { amount: number; place: string };
 };
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 type Copy = { [K in keyof Facts]: (f: Facts[K]) => InsightWords };
 
 const date = (day: string, lang: Lang) => longDate(new Date(`${day}T00:00:00`), lang);
@@ -51,6 +54,7 @@ const en: Copy = {
   twice: (f) => ({ title: `${f.count === 2 ? 'Two' : f.count} ${{ music: 'music', video: 'streaming', storage: 'storage', ai: 'AI' }[f.job]} plans at once`, note: `${f.names}: ${rupees(f.all)} a month. Without ${f.least} you’d keep ${rupees(f.saves)} of it.`, action: 'See repeat charges' }),
   price_up: (f) => ({ title: `${f.name} went up by ${rupees(f.more)}`, note: `It was ${rupees(f.was)} and is ${rupees(f.now)} now. Over a year that’s ${rupees(f.year)} more.`, action: 'See repeat charges' }),
   orders: (f) => ({ title: `${f.count} food orders this month`, note: `${rupees(f.all)} in all, about ${rupees(f.each)} each. Two fewer next month would keep about ${rupees(f.saves)}.`, action: 'See food' }),
+  visits: (f) => ({ title: `Opened ${f.app} ${times(f.opened)}, paid ${f.paid ? times(f.paid) : 'nothing'}`, note: 'In the last 7 days, from the payments I can see.', action: 'See the payments' }),
   baskets: (f) => ({ title: `${f.count} small grocery deliveries`, note: `About ${rupees(f.each)} each this month. Each can carry its own fees, and one bigger basket pays them once.`, action: 'See groceries' }),
   cabs: (f) => ({ title: `${f.count} cab rides, ${rupees(f.all)}`, note: `About ${rupees(f.each)} a ride, and your metro trips are about ${rupees(f.fare)}. Swapping two would keep ${rupees(f.keeps)}.`, action: 'See travel' }),
   big_one: (f) => ({ title: `One payment took ${words('en-IN', f).inline} over`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `Without it, ${rupees(f.without)} would still be left.` : 'Without it, you’d be right on budget.'}`, action: 'See the budget' }),
@@ -68,6 +72,7 @@ const hi: Copy = {
   twice: (f) => ({ title: `एक साथ ${f.count} ${{ music: 'म्यूज़िक', video: 'स्ट्रीमिंग', storage: 'स्टोरेज', ai: 'AI' }[f.job]} प्लान`, note: `${f.names}: महीने के ${rupees(f.all)}। ${f.least} न रखें तो इसमें से ${rupees(f.saves)} बचेंगे।`, action: 'हर महीने के पेमेंट देखें' }),
   price_up: (f) => ({ title: `${f.name} ${rupees(f.more)} महँगा हुआ`, note: `पहले ${rupees(f.was)} था, अब ${rupees(f.now)} है। साल भर में ${rupees(f.year)} ज़्यादा।`, action: 'हर महीने के पेमेंट देखें' }),
   orders: (f) => ({ title: `इस महीने खाने के ${f.count} ऑर्डर`, note: `कुल ${rupees(f.all)}, हर बार करीब ${rupees(f.each)}। अगले महीने दो कम हों तो करीब ${rupees(f.saves)} बचेंगे।`, action: 'खाने का खर्च देखें' }),
+  visits: (f) => ({ title: `${f.app} ${f.opened} बार खोला, ${f.paid ? `पेमेंट ${f.paid} बार` : 'पेमेंट एक भी नहीं'}`, note: 'पिछले 7 दिनों में, जितने पेमेंट मुझे दिखे।', action: 'पेमेंट देखें' }),
   baskets: (f) => ({ title: `किराने की ${f.count} छोटी डिलीवरी`, note: `इस महीने हर बार करीब ${rupees(f.each)}। हर ऑर्डर पर अलग चार्ज लग सकता है, एक बड़े ऑर्डर पर एक ही बार।`, action: 'किराना देखें' }),
   cabs: (f) => ({ title: `${f.count} कैब राइड, ${rupees(f.all)}`, note: `एक राइड करीब ${rupees(f.each)} की, और मेट्रो करीब ${rupees(f.fare)} की। दो बार मेट्रो लें तो ${rupees(f.keeps)} बचेंगे।`, action: 'सफ़र का खर्च देखें' }),
   big_one: (f) => ({ title: `एक पेमेंट से ${words('hi-IN', f).budget} पार`, note: `${f.place}, ${rupees(f.amount)}। ${f.without ? `यह न होता तो ${rupees(f.without)} बाकी रहते।` : 'यह न होता तो बजट पूरा-पूरा रहता।'}`, action: 'बजट देखें' }),
@@ -85,6 +90,7 @@ const mrCopy: Copy = {
   twice: (f) => ({ title: `एकाच वेळी ${f.count} ${{ music: 'म्युझिक', video: 'स्ट्रीमिंग', storage: 'स्टोरेज', ai: 'AI' }[f.job]} प्लॅन`, note: `${f.names}: महिन्याला ${rupees(f.all)}. ${f.least} नसेल तर त्यातले ${rupees(f.saves)} वाचतील.`, action: 'दर महिन्याची पेमेंट्स बघा' }),
   price_up: (f) => ({ title: `${f.name} ${rupees(f.more)} महाग झालं`, note: `आधी ${rupees(f.was)} होतं, आता ${rupees(f.now)} आहे. वर्षभरात ${rupees(f.year)} जास्त.`, action: 'दर महिन्याची पेमेंट्स बघा' }),
   orders: (f) => ({ title: `या महिन्यात जेवणाच्या ${f.count} ऑर्डर`, note: `एकूण ${rupees(f.all)}, प्रत्येक वेळी सुमारे ${rupees(f.each)}. पुढच्या महिन्यात दोन कमी केल्या तर सुमारे ${rupees(f.saves)} वाचतील.`, action: 'खाण्याचा खर्च बघा' }),
+  visits: (f) => ({ title: `${f.app} ${f.opened} वेळा उघडलं, ${f.paid ? `पेमेंट ${f.paid} वेळा` : 'पेमेंट एकही नाही'}`, note: 'गेल्या 7 दिवसांत, मला दिसलेल्या पेमेंटनुसार.', action: 'पेमेंट पाहा' }),
   baskets: (f) => ({ title: `किराण्याच्या ${f.count} छोट्या डिलिव्हरी`, note: `या महिन्यात प्रत्येक वेळी सुमारे ${rupees(f.each)}. प्रत्येक ऑर्डरला वेगळा चार्ज लागू शकतो, एका मोठ्या ऑर्डरला एकदाच.`, action: 'किराणा बघा' }),
   cabs: (f) => ({ title: `${f.count} कॅब राइड, ${rupees(f.all)}`, note: `एक राइड सुमारे ${rupees(f.each)}, आणि मेट्रो सुमारे ${rupees(f.fare)}. दोन वेळा मेट्रोने गेलात तर ${rupees(f.keeps)} वाचतील.`, action: 'प्रवासाचा खर्च बघा' }),
   big_one: (f) => ({ title: `एका पेमेंटमुळे ${words('mr-IN', f).budget} ओलांडलं`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `ते नसतं तर ${rupees(f.without)} बाकी असते.` : 'ते नसतं तर बजेट अगदी बरोबर असतं.'}`, action: 'बजेट बघा' }),

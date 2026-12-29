@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
@@ -27,6 +28,17 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import java.util.Calendar
 import kotlin.math.roundToInt
+import org.json.JSONObject
+
+/** What an alert or a banner says, and the budget it draws. */
+internal class Said(
+  val title: String, val detail: String, val fraction: Float, val over: Float, val tone: String, val icon: String
+) {
+  constructor(json: JSONObject) : this(
+    json.getString("title"), json.getString("detail"), json.getDouble("fraction").toFloat(), json.getDouble("over").toFloat(),
+    json.getString("tone"), json.getString("icon")
+  )
+}
 
 /**
  * The budget drawn by the phone itself: a chip in the status bar, or a Live Alert around the camera on a OnePlus.
@@ -39,6 +51,9 @@ internal class LiveBudget(private val context: Context) {
     private const val NUDGE_CHANNEL = "budget_nudge"
     private const val NUDGE_ID = 3
     private const val NUDGE_MS = 8_000L
+    private const val PAID_ID = 4
+    /** Long enough to find in the list once the payment app is closed. */
+    private const val PAID_MS = 10 * 60_000L
     /**
      * OnePlus and Oppo draw the icon and the amount beside the camera white, whatever colour the alert has. Their own keys,
      * not written down anywhere official, give both the budget's colour. Other phones ignore them.
@@ -79,7 +94,8 @@ internal class LiveBudget(private val context: Context) {
       set(Calendar.MILLISECOND, 0)
     }.timeInMillis
     val remaining = (midnight - System.currentTimeMillis()).coerceAtLeast(1L)
-    fun alert() = base(CHANNEL, pkg, category, pill)
+    val said = pill.saying(pill.title, pill.detail)
+    fun alert() = base(CHANNEL, said, card(pkg, category))
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -100,12 +116,33 @@ internal class LiveBudget(private val context: Context) {
         // Permission may have changed since the check. The ordinary alert needs no promotion.
       }
     }
-    manager.notify(ID, alert().drawn(pill).setSilent(true).build())
+    manager.notify(ID, alert().drawn(said).setSilent(true).build())
     showing = pkg
   }
 
-  /** Drops down over the open app with two soft buzzes and no sound, then goes by itself. The alert beside the camera stays. */
+  /**
+   * Drops down over the open app and goes by itself. The amount spent is beside the camera then, so this one leads with the
+   * difference. As a payment app opens, the alert has made way for it and the amount is said here.
+   */
   fun nudge(pkg: String, category: String, pill: Pill, paying: Boolean = false) {
+    val nudge = pill.nudge ?: return
+    drop(NUDGE_ID, pill.saying(nudge.title, if (paying) nudge.before else nudge.detail), card(pkg, category), NUDGE_MS)
+  }
+
+  /** What a payment that just left did to the month. It isn't about the open app, so `hide` leaves it. */
+  fun paid(said: Said, category: String) = drop(
+    PAID_ID, said,
+    PendingIntent.getActivity(
+      context, 1,
+      Intent(Intent.ACTION_VIEW, Uri.parse("spendiq://category/$category")).setPackage(context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    ),
+    PAID_MS
+  )
+
+  /** Two soft buzzes and no sound. */
+  private fun drop(id: Int, said: Said, tap: PendingIntent, forMillis: Long) {
     if (Build.VERSION.SDK_INT < 26 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
     manager.createNotificationChannel(
       NotificationChannel(NUDGE_CHANNEL, "When a budget is low or over", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -115,46 +152,51 @@ internal class LiveBudget(private val context: Context) {
         setShowBadge(false)
       }
     )
-    manager.notify(NUDGE_ID, base(NUDGE_CHANNEL, pkg, category, pill)
-      .drawn(pill, if (paying) "Before you pay: ${pill.detail}" else pill.detail)
+    manager.notify(id, base(NUDGE_CHANNEL, said, tap)
+      .drawn(said)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setAutoCancel(true)
-      .setTimeoutAfter(NUDGE_MS)
+      .setTimeoutAfter(forMillis)
       .build())
   }
 
-  private fun base(channel: String, pkg: String, category: String, pill: Pill): NotificationCompat.Builder {
-    val colour = colourOf(pill)
+  private fun Pill.saying(title: String, detail: String) = Said(title, detail, fraction, over, tone, icon)
+
+  /** Opens our card over the shop. */
+  private fun card(pkg: String, category: String) = PendingIntent.getActivity(
+    context, 0,
+    Intent().setClassName(context, MOMENT_ACTIVITY)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+      .putExtra("pkg", pkg).putExtra("categoryId", category),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+  )
+
+  private fun base(channel: String, said: Said, tap: PendingIntent): NotificationCompat.Builder {
+    val colour = colourOf(said)
     return NotificationCompat.Builder(context, channel)
-      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, colour)))
+      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(said.icon, colour)))
       .setColor(colour)
       .addExtras(Bundle().apply {
-        val bright = when (pill.tone) {
+        val bright = when (said.tone) {
           "over" -> 0xfff5554f
           "low" -> 0xffeb9a24
           else -> 0xff30c07c
         }.toInt()
-        putParcelable(OPLUS_ICON, Icon.createWithBitmap(iconBitmap(pill.icon, bright)))
+        putParcelable(OPLUS_ICON, Icon.createWithBitmap(iconBitmap(said.icon, bright)))
         putInt(OPLUS_TEXT, bright)
       })
-      .setContentTitle(pill.title)
-      .setContentText(pill.detail)
+      .setContentTitle(said.title)
+      .setContentText(said.detail)
       .setShowWhen(false)
-      .setContentIntent(PendingIntent.getActivity(
-        context, 0,
-        Intent().setClassName(context, MOMENT_ACTIVITY)
-          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-          .putExtra("pkg", pkg).putExtra("categoryId", category),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-      ))
+      .setContentIntent(tap)
   }
 
   /** Our own type and bar, inside the phone's own frame. */
-  private fun NotificationCompat.Builder.drawn(pill: Pill, detail: String = pill.detail): NotificationCompat.Builder {
-    val colour = colourOf(pill)
-    val title = SpannableString(pill.title).apply {
-      AMOUNT.find(pill.title)?.range?.let { at ->
+  private fun NotificationCompat.Builder.drawn(said: Said): NotificationCompat.Builder {
+    val colour = colourOf(said)
+    val title = SpannableString(said.title).apply {
+      AMOUNT.find(said.title)?.range?.let { at ->
         for (span in listOf(ForegroundColorSpan(colour), RelativeSizeSpan(1.4f), StyleSpan(Typeface.BOLD))) {
           setSpan(span, at.first, at.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -162,18 +204,17 @@ internal class LiveBudget(private val context: Context) {
     }
     val card = RemoteViews(context.packageName, R.layout.budget_alert).apply {
       setTextViewText(R.id.alert_title, title)
-      setTextViewText(R.id.alert_detail, detail)
-      setImageViewBitmap(R.id.alert_bar, bar(pill, colour))
+      setTextViewText(R.id.alert_detail, said.detail)
+      setImageViewBitmap(R.id.alert_bar, bar(said, colour))
     }
-    return setContentText(detail)
-      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+    return setStyle(NotificationCompat.DecoratedCustomViewStyle())
       .setCustomContentView(card)
       .setCustomHeadsUpContentView(card)
       .setCustomBigContentView(card)
   }
 
   /** One even bar: what is spent in full colour, what is left in a pale one. Once over, the end past the budget is darker. */
-  private fun bar(pill: Pill, colour: Int): Bitmap {
+  private fun bar(said: Said, colour: Int): Bitmap {
     // About as wide as the phone will show it, so stretching to fit leaves the ends round.
     val width = (context.resources.configuration.screenWidthDp - 96).coerceIn(200, 420).toFloat()
     val height = 6f
@@ -182,19 +223,19 @@ internal class LiveBudget(private val context: Context) {
       Canvas(it).apply {
         scale(3f, 3f)
         val r = height / 2
-        paint.color = if (pill.over > 0) PAST else colour and 0xffffff or 0x33000000
+        paint.color = if (said.over > 0) PAST else colour and 0xffffff or 0x33000000
         drawRoundRect(0f, 0f, width, height, r, r, paint)
         paint.color = colour
-        if (pill.over > 0) {
-          val budget = width * (1 - pill.over).coerceIn(0.04f, 0.96f)
+        if (said.over > 0) {
+          val budget = width * (1 - said.over).coerceIn(0.04f, 0.96f)
           drawPath(Path().apply { addRoundRect(0f, 0f, budget, height, floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r), Path.Direction.CW) }, paint)
-        } else if (pill.fraction > 0) drawRoundRect(0f, 0f, maxOf(height, width * pill.fraction), height, r, r, paint)
+        } else if (said.fraction > 0) drawRoundRect(0f, 0f, maxOf(height, width * said.fraction), height, r, r, paint)
       }
     }
   }
 
   /** Each is clear on the white of the notification list and on the black beside the camera. */
-  private fun colourOf(pill: Pill) = when (pill.tone) {
+  private fun colourOf(said: Said) = when (said.tone) {
     "over" -> 0xffe5484d
     "low" -> 0xffc77a00
     else -> 0xff1f9d61

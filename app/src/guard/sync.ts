@@ -2,7 +2,9 @@ import { AppState } from 'react-native';
 import { WATCHABLE, categoryForApp } from '../core/apps.ts';
 import { guessed } from '../core/budgets.ts';
 import { dayKey, dayTotals } from '../core/money.ts';
+import { nudgeFor } from '../moment/nudge.ts';
 import { partAt, pillFor } from '../moment/pillData.ts';
+import { useDid, world } from '../state/did.ts';
 import { now, useStore } from '../state/store.ts';
 import { guard } from './index';
 import { widgetOn } from './widget.ts';
@@ -16,18 +18,20 @@ let cached: { inputs: unknown[]; write: Promise<void> } | undefined;
 function sync(resumed = false) {
   if (!useStore.persist.hasHydrated()) return;
   const ledger = useStore.getState();
-  const { categories, spends, profile, ready, demo, demoClock, skips, goal } = ledger;
+  const { categories, spends, profile, ready, demo, demoClock, skips, goal, told, pause } = ledger;
+  const { quiet } = useDid.getState();
   const android = guard.platform === 'android';
   const t = now();
   const phone = new Date();
   const from = new Date(phone.getFullYear(), phone.getMonth(), phone.getDate()).getTime();
-  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal];
+  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal, told, pause, quiet];
   const previous = cached;
   if (previous && inputs.every((v, i) => v === previous.inputs[i])) {
     if (ready && resumed) checkPermissions(previous.write);
     return;
   }
   const known = ready && !guessed(ledger);
+  const all = world();
   const ahead = <T>(make: (day: Date) => T) => {
     const first = make(t);
     // The sample month stands still while the phone's date moves on.
@@ -42,10 +46,11 @@ function sync(resumed = false) {
     hereTill: demo ? from + DAYS_AHEAD * 86_400_000 : new Date(t.getFullYear(), t.getMonth() + 1, 1).getTime(),
     days: ready ? ahead((day) => Object.fromEntries(categories.map((k) => {
       const { month, today } = dayTotals(k, spends, day);
-      return [k.id, pillFor(k, month, today)];
+      return [k.id, { ...pillFor(k, month, today), nudge: known ? nudgeFor(all, k, day) : undefined }];
     }))) : [],
     widget: android && known ? ahead((day) => widgetOn(ledger, day)) : undefined,
     collapseAfter: 4000,
+    pause,
   });
   cached = { inputs, write };
   if (ready) checkPermissions(write);
@@ -98,5 +103,6 @@ export function startGuardSync() {
   useStore.persist.onFinishHydration(() => syncSoon());
   syncSoon();
   useStore.subscribe(() => syncSoon());
+  useDid.subscribe(() => syncSoon());
   AppState.addEventListener('change', (s) => s === 'active' && syncSoon(true));
 }

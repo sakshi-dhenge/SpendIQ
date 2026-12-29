@@ -1,0 +1,34 @@
+<!-- The same card as `Pause.tsx`, for over another app. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent" android:layout_height="match_parent">
+  <View android:id="@+id/pause_veil" android:background="#80080a09" android:contentDescription="Go on"
+    android:layout_width="match_parent" android:layout_height="match_parent" />
+  <FrameLayout android:id="@+id/pause_card" android:background="@drawable/pause_card" android:clickable="true"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="8dp"
+    android:accessibilityLiveRegion="polite">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+      android:padding="24dp">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/pause_amount" android:fontFamily="@font/figtree_semibold" android:textColor="#ff6257"
+          android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center_vertical"
+          android:letterSpacing="-0.025" android:maxLines="1" android:includeFontPadding="false"
+          android:autoSizeTextType="uniform" android:autoSizeMinTextSize="24dp" android:autoSizeMaxTextSize="48dp" />
+        <TextView android:id="@+id/pause_days" android:fontFamily="@font/figtree_medium" android:textColor="#a6aeaa"
+          android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp"
+          android:includeFontPadding="false" android:textSize="14sp" />
+      </LinearLayout>
+      <TextView android:id="@+id/pause_what" android:fontFamily="@font/figtree_medium" android:textColor="#f3f5f4"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false"
+        android:letterSpacing="-0.01" android:textSize="18sp" />
+      <TextView android:id="@+id/pause_line" android:fontFamily="@font/figtree_medium" android:textColor="#a6aeaa"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:includeFontPadding="false" android:textSize="16sp" />
+      <TextView android:id="@+id/pause_leave" android:fontFamily="@font/figtree_semibold" android:textColor="#111413"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+        android:layout_marginTop="24dp" android:background="@drawable/pause_leave" android:gravity="center"
+        android:includeFontPadding="false" android:text="Not today" android:textSize="16sp" />
+    </LinearLayout>
+    <View android:id="@+id/pause_time" android:background="#a6aeaa" android:layout_gravity="bottom"
+      android:layout_width="match_parent" android:layout_height="3dp" />
+  </FrameLayout>
+</FrameLayout>

@@ -41,9 +41,20 @@ internal data class Pill(
   val over: Float,
   val icon: String,
   val tone: String,
+  /** Only while the budget is low or over. */
+  val nudge: Nudge? = null,
   /** A line of its own once opened: what this app took of the month. */
   val aside: String? = null
 )
+
+/** `Nudge` in `types.ts` says what each line is. */
+internal class Nudge(json: JSONObject) {
+  val title: String = json.getString("title")
+  val detail: String = json.getString("detail")
+  val before: String = json.getString("before")
+  val days: String = json.getString("days")
+  val pause: String = json.getString("pause")
+}
 
 internal class GuardConfig(json: String) {
   private val config = JSONObject(json)
@@ -63,6 +74,8 @@ internal class GuardConfig(json: String) {
   }.orEmpty()
   val start = config.optString("start", "Tap to start")
   val ask = config.optString("ask", "Ask SpendIQ")
+  /** They asked for a pause as a shop opens while its budget is over. */
+  val pause = config.optBoolean("pause")
   private val from = config.getLong("from")
   private val days = config.getJSONArray("days").let { list ->
     (0 until list.length()).map { pillsOf(list.getJSONObject(it)) }
@@ -88,7 +101,8 @@ internal class GuardConfig(json: String) {
       p.getString("text"), p.getString("label"), p.getString("short"), p.getString("title"), p.getString("detail"),
       p.getDouble("fraction").coerceIn(0.0, 1.0).toFloat(),
       p.optDouble("over", 0.0).coerceIn(0.0, 1.0).toFloat(),
-      p.getString("icon"), p.getString("tone")
+      p.getString("icon"), p.getString("tone"),
+      p.optJSONObject("nudge")?.let(::Nudge)
     )
   }
 }

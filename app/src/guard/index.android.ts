@@ -2,10 +2,13 @@ import { requireNativeModule, type EventSubscription } from 'expo';
 import { UPI_APPS } from '../core/subscriptions.ts';
 import { widgetCopy } from '../i18n/widget.ts';
 import { useStore } from '../state/store.ts';
+import type { Visit } from '../core/types.ts';
 import type { Guard } from './types.ts';
 
 type Mail = 'mailToken' | 'clearMailToken' | 'revokeMail';
-const native = requireNativeModule<Omit<Guard, 'pinWidget' | Mail | 'platform' | 'start' | 'configure' | 'onInboxChanged'> & Required<Pick<Guard, Mail>> & {
+const native = requireNativeModule<Omit<Guard, 'pinWidget' | Mail | 'platform' | 'start' | 'configure' | 'onInboxChanged' | 'paid' | 'visits'> & Required<Pick<Guard, Mail>> & {
+  paid(json: string): Promise<void>;
+  visits(): Promise<Visit[]>;
   pinWidget: NonNullable<Guard['pinWidget']>;
   start(enable: boolean): Promise<void>;
   configure(json: string): Promise<void>;
@@ -34,6 +37,8 @@ export const guard: Guard = {
     return () => sub.remove();
   },
   leaveApp: () => native.leaveApp(),
+  paid: (n) => native.paid(JSON.stringify(n)),
+  visits: () => native.visits(),
   mailToken: (account, ask) => native.mailToken(account, ask),
   clearMailToken: (token) => native.clearMailToken(token),
   revokeMail: (account) => native.revokeMail(account),

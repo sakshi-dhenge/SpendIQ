@@ -5,7 +5,7 @@ import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { canStop, mayStop, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
-import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
+import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish, Visit } from '../core/types.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { comesFirst } from '../core/moneyNow.ts';
 import { bankOf, isCard } from '../core/banks.ts';
@@ -123,6 +123,8 @@ export type Ledger = {
   jobs?: JobState;
   /** "Tell me when food passes 3,000." */
   tells?: { categoryId: string; amount: number }[];
+  /** When each app they chose was opened in the last two weeks. The phone counts, and it stays there. */
+  visits?: Visit[];
   demo?: boolean;
 };
 

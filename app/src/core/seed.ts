@@ -1,4 +1,4 @@
-import type { Category, Goal, Profile, Skip, Spend, Told } from './types.ts';
+import type { Category, Goal, Profile, Skip, Spend, Told, Visit } from './types.ts';
 
 /** Made-up December for the demo. Totals: food 5,160, shopping 2,350, groceries 4,100, travel 1,700. */
 export const DEMO_NOW = '2026-12-26T23:04:00';
@@ -96,3 +96,6 @@ export const seedProfile: Profile = {
   monthlyHours: 176,
   watchedApps: ['in.swiggy.android', 'com.application.zomato', 'com.grofers.customerapp', 'in.amazon.mShop.android.shopping'],
 };
+
+/** Five looks at one app in the sample's last week. Two of them ended in an order. */
+export const seedVisits: Visit[] = ['19T21:05', '20T20:32', '22T13:10', '23T20:51', '25T22:18'].map((at) => ({ pkg: 'in.swiggy.android', at: Date.parse(`2026-12-${at}:00`) }));

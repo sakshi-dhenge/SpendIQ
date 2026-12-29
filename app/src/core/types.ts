@@ -103,6 +103,9 @@ export type Profile = {
   watchedApps: string[];
 };
 
+/** One time a shop's app was opened. */
+export type Visit = { pkg: string; /** Epoch milliseconds. */ at: number };
+
 /** What the user said they are about to buy. */
 export type Intent = {
   item: string;

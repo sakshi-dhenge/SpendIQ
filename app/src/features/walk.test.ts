@@ -84,16 +84,17 @@ const planDinner = () => {
  * `phone` is a notification arriving with the app closed. `THEY` is something the person does.
  */
 const MONTH_END = `
-26 Dec 18:00  home   Video streaming renews tomorrow  +  Headphones fit now  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
+26 Dec 18:00  home   Video streaming renews tomorrow  +  Headphones fit now  |  10 food orders this month  |  Opened Swiggy 5 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
 26 Dec 19:30  phone  Food is tight till the month ends. ₹840 was left when you last looked. Ask me before the next one.
-26 Dec 22:00  home   Video streaming renews tomorrow  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
+26 Dec 22:00  home   Video streaming renews tomorrow  |  10 food orders this month  |  Opened Swiggy 4 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
 26 Dec 23:04  THEY   skip a ₹500 biryani, and leave it in the budget
-26 Dec 23:04  home   Video streaming renews tomorrow  |  You kept ₹500  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
-27 Dec 00:00  home   (quiet)  |  You kept ₹500  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
-27 Dec 06:00  home   Headphones fit now  |  You kept ₹500  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
+26 Dec 23:04  home   Video streaming renews tomorrow  |  You kept ₹500  |  10 food orders this month  |  Opened Swiggy 4 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
+27 Dec 00:00  home   (quiet)  |  You kept ₹500  |  10 food orders this month  |  Opened Swiggy 4 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
+27 Dec 06:00  home   Headphones fit now  |  You kept ₹500  |  10 food orders this month  |  Opened Swiggy 4 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
 27 Dec 10:30  THEY   plan a ₹1,200 dinner on the 31st
-27 Dec 10:30  home   (quiet)  |  You kept ₹500  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
-27 Dec 11:00  home   (quiet)  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
+27 Dec 10:30  home   (quiet)  |  You kept ₹500  |  10 food orders this month  |  Opened Swiggy 4 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
+27 Dec 11:00  home   (quiet)  |  10 food orders this month  |  Opened Swiggy 4 times, paid twice  |  5 cab rides, ₹1,100  |  Music plan renews
+27 Dec 21:00  home   (quiet)  |  10 food orders this month  |  5 cab rides, ₹1,100  |  Music plan renews
 28 Dec 19:15  THEY   say "stop telling me about food"
 28 Dec 19:15  home   (quiet)  |  5 cab rides, ₹1,100  |  Music plan renews
 31 Dec 05:00  home   ₹1,200 is ready for dinner today.  |  5 cab rides, ₹1,100  |  Music plan renews

@@ -175,6 +175,16 @@ test('the sample month: what cannot wait first, then what saves most, and nothin
   assert.deepEqual(insightsOf(more, NOW).map((x) => x.id), ['short:HDFC', 'orders', 'twice:music']);
 });
 
+test('looking at a shop often and paying there seldom is counted, and only the last seven days', () => {
+  const swiggy = (d: number) => ({ pkg: 'in.swiggy.android', at: Date.parse(`${day(d)}T20:00:00`) });
+  const look = (days: number[], orders: number[]) => insightsOf(ledger(orders.map((d) => pay(day(d), 'Swiggy', 300)), { visits: days.map(swiggy) }), NOW).filter((x) => x.kind === 'visits');
+  const [x] = look([15, 16, 17, 18, 19], [16, 18]);
+  assert.deepEqual([x.facts, insightWords(x, 'en-IN').title], [{ app: 'Swiggy', opened: 5, paid: 2 }, 'Opened Swiggy 5 times, paid twice']);
+  spoken.push(x);
+  assert.equal(insightWords(look([15, 16, 17, 18], [])[0], 'en-IN').title, 'Opened Swiggy 4 times, paid nothing');
+  assert.deepEqual([look([15, 16, 17, 18], [15, 16, 17]), look([1, 2, 3, 4, 19], []), look([18, 19], [])], [[], [], []]);
+});
+
 test('two rules that saw the same payments speak once', () => {
   const months = [...seen(10), ...seen(11), ...many(6, (i) => order(i + 1, 10)), ...many(6, (i) => order(i + 1, 11))];
   const all = insightsOf(ledger([...months, ...many(19, (i) => order(i + 1))]), NOW).filter((x) => x.about === 'food');
