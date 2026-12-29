@@ -346,6 +346,11 @@ holds the reasons.
   one tap, and a button that is easy to hit by mistake should only pause.
 - **Build for a phone with `npm run phone`, never by hand.** A hand-made build had version number 1 and no SMS reading, and Android refused it as
   older than the one installed. Never uninstall to get past that: it deletes their data.
+- **A library that builds in a debug app can still break the release.** The PDF reader refers to a picture decoder that isn't in the app, and only the
+  release build, which removes unused code, stops at that. Its `consumer-rules.pro` says so now. Build the release after adding anything native.
+- **Read the exit code of the build, not of the command after it.** A failed Android build looked finished, because the last command in the line was `tail`.
+- **`git apply --unidiff-zero` puts a change at the wrong line** once an earlier change in the same file is left out. Build the staged file from the old one
+  line by line instead, and test the commit in a clean copy, which is how we noticed.
 
 ## The real model
 
@@ -371,3 +376,6 @@ holds the reasons.
   smallest text of a page in Tamil, Malayalam and Telugu before calling it done.
 - **A list of languages hides in many places.** Hindi and Marathi were named in prompts, voices, digits, names to hide, amounts and tests. One table
   each for how a language is written (`ai/inLanguage.ts`) and which there are (`core/langs.ts`) now feeds all of them.
+- **Let it choose, and keep our own sentence.** For a day Sarvam also reworded what it had chosen for Home and the month's pages. We guarded that with
+  a hundred lines of word rules in three languages, half of the replies still came back empty, and one line read "in the2 months". Now it returns ids
+  only: a tenth of the output, every sentence as we tested it, and the same in every language.

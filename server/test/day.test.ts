@@ -27,8 +27,9 @@ test('one strict 105B call without reasoning that can only choose what was offer
     return { content };
   } }, readDay(data));
   assert.deepEqual(await ask(JSON.stringify(good)), good);
+  assert.deepEqual(await ask(JSON.stringify({ ...good, hello: '', asks: [] })), { ...good, hello: '', asks: [] }, 'a part it left out');
   for (const broken of ['bad', JSON.stringify({ ...good, home: 'f7' }), JSON.stringify({ ...good, total: 42 })]) assert.deepEqual(await ask(broken), {});
-  assert.equal(calls, 4);
+  assert.equal(calls, 5);
 });
 
 test('the same address answers the day and an older version of the app', async () => {

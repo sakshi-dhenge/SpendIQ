@@ -53,11 +53,12 @@ test('only recognised places contribute, gaps are whole days, time-free statemen
 });
 
 test('the editor chooses among the pages the phone offered, in its order, and too few change nothing', () => {
-  const pages = ask.facts.slice(0, 5).map((f) => f.id).reverse();
+  const pages = ask.facts.map((f) => f.id).filter((x) => x !== 'goal' && x !== 'veto').slice(0, 5).reverse();
   assert.equal(ask.facts.length, candidates(r).length);
   const picks = readPicks(ask, { pages: [...pages, pages[0], 'invented'] });
   assert.deepEqual(picks, pages);
   assert.deepEqual(edition(r, picks).pages.slice(1, -1).map(id), pages);
+  assert.deepEqual(edition(r, ['goal', ...pages, 'veto']).pages.slice(1, -1).map(id), [...pages, 'veto', 'goal'], 'the goal closes the month');
   for (const reply of [{ pages: pages.slice(1) }, { pages: [{ id: pages[0] }] }, undefined]) assert.deepEqual(edition(r, readPicks(ask, reply)), edition(r));
 });
 

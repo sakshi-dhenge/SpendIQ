@@ -37,17 +37,18 @@ export async function day(client: Pick<Sarvam, 'chat'>, offered: DayRequest): Pr
   const one = (all: string[]) => z.enum(all as [string, ...string[]]);
   const { facts, hello, asks, banners } = offered;
   const lines = ids(banners.flat());
-  const reply = z.strictObject({
-    home: one(['', ...ids(facts)]), tell: z.boolean(), hello: one(['', ...ids(facts), ...ids(hello)]),
-    ...(asks.length && { asks: z.array(one(ids(asks))).max(3) }),
-    ...(lines.length && { banners: z.array(one(lines)).max(banners.length) }),
+  // Asked for whole, or it leaves parts out. A reply with a part missing is still worth the rest.
+  const reply = (whole: boolean) => z.strictObject({
+    home: one(['', ...ids(facts)]), tell: z.boolean(), hello: one([...(whole && facts.length > 1 ? [] : ['']), ...ids(facts), ...ids(hello)]),
+    ...(asks.length && { asks: z.array(one(ids(asks))).min(whole ? Math.min(3, asks.length) : 0).max(3) }),
+    ...(lines.length && { banners: z.array(one(lines)).min(whole ? banners.length : 0).max(banners.length) }),
   });
   const { content } = await client.chat({
     model: 'sarvam-105b', reasoning_effort: null, temperature: 0.2, max_tokens: 300,
     messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: JSON.stringify(offered) }],
-    response_format: { type: 'json_schema', json_schema: { name: 'day', strict: true, schema: z.toJSONSchema(reply, { target: 'draft-7' }) } },
+    response_format: { type: 'json_schema', json_schema: { name: 'day', strict: true, schema: z.toJSONSchema(reply(true), { target: 'draft-7' }) } },
   }, Date.now() + 30_000, { retry: false, timeoutMs: 25_000 });
   let parsed: unknown;
   try { parsed = JSON.parse(content ?? ''); } catch { return {}; }
-  return reply.safeParse(parsed).data ?? {};
+  return reply(false).safeParse(parsed).data ?? {};
 }
