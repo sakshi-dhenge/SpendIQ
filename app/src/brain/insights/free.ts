@@ -28,6 +28,6 @@ export const free: Rule = {
     const next = running(l.spends, now, l.choices).filter((u) => u.inDays <= SOON && !inMonth(u.on.toISOString(), now));
     if (amount < Math.min(LEAST, goal.left) || amount <= 0 || left.free - amount < total(next)) return [];
     const then = goalState(l.goal, [...l.skips, { id: 'free', at: now.toISOString(), item: '', categoryId: '', amount }], now);
-    return [{ id: 'free', kind: 'free', about: 'goal', facts: { amount, goal: l.goal.name, days: goal.daysLeft - then.daysLeft, all: then.left ? 0 : 1 }, proof: [], go: '/money?of=free' }];
+    return [{ id: 'free', kind: 'free', about: 'goal', facts: { amount, of: Math.round(left.free), goal: l.goal.name, days: goal.daysLeft - then.daysLeft, all: then.left ? 0 : 1 }, proof: [], go: '/money?of=free' }];
   },
 };

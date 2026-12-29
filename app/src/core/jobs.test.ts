@@ -146,6 +146,14 @@ test('Home says "may fit" until delivery is known', () => {
   assert.equal(card(true), 'Headphones may fit now');
 });
 
+test('nothing is offered to buy just after they spent, and it comes back later', () => {
+  const at = day(26, '13:00').toISOString();
+  const state = { ...jobs, bought: [], watches: [{ ...watch, seen: [{ at, price: 149_900, shop: 'Amazon' }] }] };
+  const order = { id: 'o', at: '2026-12-26T14:00:00', merchant: 'Swiggy', categoryId: 'food', amount: 500, source: 'sms' as const };
+  const on = (time: string) => jobCards(state, { ...ledger, spends: [...seedSpends, order] }, day(26, time)).length;
+  assert.deepEqual([on('13:30'), on('14:05'), on('16:59'), on('17:05')], [1, 0, 0, 1]);
+});
+
 test('groceries come up the day they are due and the next, then they have most likely been bought elsewhere', () => {
   const on = (d: number) => jobCards({ ...jobs, watches: [] }, ledger, day(d)).length;
   assert.deepEqual([25, 26, 27, 28, 30].map(on), [0, 1, 1, 0, 0]);

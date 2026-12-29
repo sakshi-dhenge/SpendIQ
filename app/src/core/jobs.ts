@@ -102,6 +102,10 @@ const usable = <T extends Price>(prices: T[], now: Date, demo: boolean) => price
 export const pricesOf = (w: Watch, now: Date, demo: boolean) => usable(w.seen, now, demo);
 
 const NIGHT = { from: 22, till: 6 };
+const SETTLE_MS = 3 * 3_600_000;
+/** Something from one of their budgets was paid in the last three hours. */
+const justSpent = (l: Pick<Money, 'spends' | 'categories'>, now: Date) =>
+  l.spends.some((s) => s.source !== 'plan' && Date.parse(s.at) <= +now && +now - Date.parse(s.at) < SETTLE_MS && l.categories.some((c) => c.id === s.categoryId && c.limit > 0));
 /** Older than this, a price is no reason to interrupt anyone. */
 const FRESH_MS = 24 * 3_600_000;
 
@@ -152,8 +156,8 @@ export function jobCards(jobs: JobState, l: JobLedger, now: Date): (Draft & { jo
     });
   }
 
-  // Late at night is when things are bought on a whim, so an offer to buy waits for the morning.
-  const late = now.getHours() >= NIGHT.from || now.getHours() < NIGHT.till;
+  // Late at night is when things are bought on a whim, so an offer to buy waits for the morning. Just after they spent, it waits too.
+  const late = now.getHours() >= NIGHT.from || now.getHours() < NIGHT.till || justSpent(l, now);
   for (const w of jobs.watches) {
     const seen = pricesOf(w, now, l.demo);
     const price = seen.at(-1);

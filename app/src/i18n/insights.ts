@@ -20,7 +20,7 @@ type Facts = {
   cabs: { count: number; all: number; each: number; fare: number; swaps: number; keeps: number };
   big_one: Budget & { place: string; amount: number; without: number; on: string };
   month: Budget & { way: 'less' | 'more'; by: number; spent: number; usual: number };
-  free: { amount: number; goal: string; days: number; all: number };
+  free: { amount: number; /** All that is free to save, which this is a part of. */ of: number; goal: string; days: number; all: number };
   ahead: { goal: string; days: number; extra: number; by: string };
   refund: Budget & { amount: number; place: string };
 };
@@ -55,7 +55,7 @@ const en: Copy = {
   cabs: (f) => ({ title: `${f.count} cab rides, ${rupees(f.all)}`, note: `About ${rupees(f.each)} a ride, and your metro trips are about ${rupees(f.fare)}. Swapping two would keep ${rupees(f.keeps)}.`, action: 'See travel' }),
   big_one: (f) => ({ title: `One payment took ${words('en-IN', f).inline} over`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `Without it, ${rupees(f.without)} would still be left.` : 'Without it, you’d be right on budget.'}`, action: 'See the budget' }),
   month: (f) => ({ title: `${rupees(f.by)} ${f.way} ${words('en-IN', f).on} than usual`, note: `${f.spent ? rupees(f.spent) : 'Nothing'} so far. By this day in the last two months it was about ${rupees(f.usual)}.`, action: 'See the budget' }),
-  free: (f) => ({ title: `${rupees(f.amount)} can go to ${f.goal} now`, note: `That’s ${f.all ? 'all it still needs' : f.days === 1 ? 'a day sooner' : `${f.days} days sooner`}, with your card and this month’s renewals and budgets kept aside.`, action: 'See how' }),
+  free: (f) => ({ title: `${rupees(f.amount)} can go to ${f.goal} now`, note: `That’s ${f.all ? 'all it still needs' : f.days === 1 ? 'a day sooner' : `${f.days} days sooner`}, out of the ${rupees(f.of)} free to save. Your card, renewals and budgets are already kept aside.`, action: 'See how' }),
   ahead: (f) => ({ title: `${f.goal} is ${f.days} days ahead`, note: `You skipped or added ${rupees(f.extra)} on top of the plan. It’s likely by ${date(f.by, 'en-IN')} now.`, action: 'See the goal' }),
   refund: (f) => ({ title: `${rupees(f.amount)} came back from ${f.place}`, note: f.budget ? `It’s back in your ${words('en-IN', f).budgetOf}.` : 'It no longer counts as spent.', action: 'See the payment' }),
 };
@@ -72,7 +72,7 @@ const hi: Copy = {
   cabs: (f) => ({ title: `${f.count} कैब राइड, ${rupees(f.all)}`, note: `एक राइड करीब ${rupees(f.each)} की, और मेट्रो करीब ${rupees(f.fare)} की। दो बार मेट्रो लें तो ${rupees(f.keeps)} बचेंगे।`, action: 'सफ़र का खर्च देखें' }),
   big_one: (f) => ({ title: `एक पेमेंट से ${words('hi-IN', f).budget} पार`, note: `${f.place}, ${rupees(f.amount)}। ${f.without ? `यह न होता तो ${rupees(f.without)} बाकी रहते।` : 'यह न होता तो बजट पूरा-पूरा रहता।'}`, action: 'बजट देखें' }),
   month: (f) => ({ title: `${words('hi-IN', f).on} ${rupees(f.by)} ${f.way === 'less' ? 'कम' : 'ज़्यादा'} खर्च`, note: `${f.spent ? `अब तक ${rupees(f.spent)}` : 'अब तक कुछ नहीं'}। पिछले दो महीनों में इस तारीख़ तक करीब ${rupees(f.usual)} हुए थे।`, action: 'बजट देखें' }),
-  free: (f) => ({ title: `${f.goal} के लिए ${rupees(f.amount)} बचा सकते हैं`, note: `${f.all ? 'बस इतना ही बाकी है।' : `यह ${f.days} दिन पहले पूरा हो जाएगा।`} कार्ड, और इस महीने के बजट व कटने वाले पेमेंट के पैसे पहले ही अलग हैं।`, action: 'कैसे, देखें' }),
+  free: (f) => ({ title: `${f.goal} के लिए ${rupees(f.amount)} बचा सकते हैं`, note: `${f.all ? 'बस इतना ही बाकी है।' : `यह ${f.days} दिन पहले पूरा हो जाएगा।`} आप कुल ${rupees(f.of)} बचा सकते हैं, यह उसी में से है। कार्ड, बजट और कटने वाले पेमेंट के पैसे पहले ही अलग हैं।`, action: 'कैसे, देखें' }),
   ahead: (f) => ({ title: `${f.goal} ${f.days} दिन आगे है`, note: `आपने प्लान से ऊपर ${rupees(f.extra)} बचाए। अब यह ${date(f.by, 'hi-IN')} तक हो सकता है।`, action: 'लक्ष्य देखें' }),
   refund: (f) => ({ title: `${f.place} से ${rupees(f.amount)} वापस आए`, note: f.budget ? `यह रकम ${words('hi-IN', f).budgetOf} में वापस जुड़ गई है।` : 'यह रकम अब खर्च में नहीं गिनी जाती।', action: 'पेमेंट देखें' }),
 };
@@ -89,7 +89,7 @@ const mrCopy: Copy = {
   cabs: (f) => ({ title: `${f.count} कॅब राइड, ${rupees(f.all)}`, note: `एक राइड सुमारे ${rupees(f.each)}, आणि मेट्रो सुमारे ${rupees(f.fare)}. दोन वेळा मेट्रोने गेलात तर ${rupees(f.keeps)} वाचतील.`, action: 'प्रवासाचा खर्च बघा' }),
   big_one: (f) => ({ title: `एका पेमेंटमुळे ${words('mr-IN', f).budget} ओलांडलं`, note: `${f.place}, ${rupees(f.amount)}. ${f.without ? `ते नसतं तर ${rupees(f.without)} बाकी असते.` : 'ते नसतं तर बजेट अगदी बरोबर असतं.'}`, action: 'बजेट बघा' }),
   month: (f) => ({ title: `${words('mr-IN', f).on} ${rupees(f.by)} ${f.way === 'less' ? 'कमी' : 'जास्त'} खर्च`, note: `${f.spent ? `आतापर्यंत ${rupees(f.spent)}` : 'आतापर्यंत काही नाही'}. मागच्या दोन महिन्यांत या तारखेपर्यंत सुमारे ${rupees(f.usual)} झाले होते.`, action: 'बजेट बघा' }),
-  free: (f) => ({ title: `${mr(f.goal, 'साठी')} ${rupees(f.amount)} ठेवता येतील`, note: `${f.all ? 'फक्त एवढेच बाकी आहेत.' : `ते ${f.days} दिवस आधी पूर्ण होईल.`} कार्ड आणि या महिन्याची पेमेंट्स व बजेट्स यांचे पैसे आधीच वेगळे आहेत.`, action: 'कसं ते बघा' }),
+  free: (f) => ({ title: `${mr(f.goal, 'साठी')} ${rupees(f.amount)} ठेवता येतील`, note: `${f.all ? 'फक्त एवढेच बाकी आहेत.' : `ते ${f.days} दिवस आधी पूर्ण होईल.`} एकूण ${rupees(f.of)} वाचवता येतील, हे त्यातलेच आहेत. कार्ड, पेमेंट्स आणि बजेट्स यांचे पैसे आधीच वेगळे आहेत.`, action: 'कसं ते बघा' }),
   ahead: (f) => ({ title: `${f.goal} ${f.days} दिवस पुढे आहे`, note: `तुम्ही प्लॅनपेक्षा ${rupees(f.extra)} जास्त वाचवले. आता हे ${mr(date(f.by, 'mr-IN'), 'पर्यंत')} होऊ शकतं.`, action: 'ध्येय बघा' }),
   refund: (f) => ({ title: `${mr(f.place, 'कडून')} ${rupees(f.amount)} परत आले`, note: f.budget ? `ही रक्कम ${words('mr-IN', f).budgetOf}मध्ये परत आली आहे.` : 'ही रक्कम आता खर्चात मोजली जात नाही.', action: 'पेमेंट बघा' }),
 };
