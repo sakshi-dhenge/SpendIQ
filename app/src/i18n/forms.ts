@@ -8,7 +8,7 @@ type Copy = {
   /** The months before this one, after what this one came to. */ monthsWere: (months: { name: string; amount: string }[]) => string;
   /** The budget with the most left. */ mostLeft: (budget: string) => string; /** The same, as the answer. */ mostLeftSay: (budget: string, amount: string) => string;
   spent: string; count: string; average: string; all: string;
-  /** The step of a picture, where two of one form stand beside each other. */
+  /** The step of a picture, where two of one form stand beside each other. It has a fifth of the card's width. */
   by: Record<'month' | 'week' | 'day' | 'weekday' | 'hour' | 'budget' | 'place', string>;
 };
 export const formCopy = inEvery<Copy>('formCopy', {
@@ -18,7 +18,7 @@ export const formCopy = inEvery<Copy>('formCopy', {
     monthsWere: (all) => `${all.map((m, i) => (i ? `${m.name} ${m.amount}` : `${m.name} was ${m.amount}`)).join(' and ')}.`,
     topWeek: (week, times) => `${week} ${times ? 'had the most payments' : 'cost the most'}`,
     spent: 'Spent', count: 'Payments', average: 'Each', all: 'Total',
-    by: { month: 'Month by month', week: 'Week by week', day: 'Day by day', weekday: 'By weekday', hour: 'By time of day', budget: 'By budget', place: 'By place' },
+    by: { month: 'By month', week: 'By week', day: 'By day', weekday: 'By weekday', hour: 'By time', budget: 'By budget', place: 'By place' },
   },
   'hi-IN': {
     dearest: (name) => `सबसे बड़े पेमेंट: ${name}`, cell: (row, column) => `सबसे ज़्यादा: ${row}, ${column}`,
@@ -26,7 +26,7 @@ export const formCopy = inEvery<Copy>('formCopy', {
     monthsWere: (all) => `${all.map((m) => `${m.name} में ${m.amount}`).join(' और ')} खर्च हुए थे।`,
     topWeek: (week, times) => `सबसे ज़्यादा ${times ? 'पेमेंट' : 'खर्च'}: ${week}`,
     spent: 'खर्च', count: 'पेमेंट', average: 'हर बार', all: 'कुल',
-    by: { month: 'महीने के हिसाब से', week: 'हफ़्ते के हिसाब से', day: 'दिन के हिसाब से', weekday: 'वार के हिसाब से', hour: 'समय के हिसाब से', budget: 'बजट के हिसाब से', place: 'जगह के हिसाब से' },
+    by: { month: 'महीने', week: 'हफ़्ते', day: 'दिन', weekday: 'वार', hour: 'समय', budget: 'बजट', place: 'जगह' },
   },
   'mr-IN': {
     dearest: (name) => `सर्वात मोठे पेमेंट: ${name}`, cell: (row, column) => `सर्वात जास्त: ${row}, ${column}`,
@@ -34,6 +34,6 @@ export const formCopy = inEvery<Copy>('formCopy', {
     monthsWere: (all) => `${all.map((m) => `${joined(m.name, 'मध्ये')} ${m.amount}`).join(' आणि ')} खर्च झाले होते.`,
     topWeek: (week, times) => `सर्वात जास्त ${times ? 'पेमेंट' : 'खर्च'}: ${week}`,
     spent: 'खर्च', count: 'पेमेंट्स', average: 'दर वेळी', all: 'एकूण',
-    by: { month: 'महिन्यानुसार', week: 'आठवड्यानुसार', day: 'दिवसानुसार', weekday: 'वारानुसार', hour: 'वेळेनुसार', budget: 'बजेटनुसार', place: 'ठिकाणानुसार' },
+    by: { month: 'महिने', week: 'आठवडे', day: 'दिवस', weekday: 'वार', hour: 'वेळ', budget: 'बजेट', place: 'ठिकाण' },
   },
 });

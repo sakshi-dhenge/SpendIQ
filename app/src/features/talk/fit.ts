@@ -27,7 +27,7 @@ type Versus = Extract<Drawn, { as: 'versus' }>;
 type Group = { key: string; name: string; short: string; rows: Entry[]; colour?: string; icon?: string; rest?: true };
 type Window = [from: Date, to: Date];
 
-const MOST = { months: 6, weeks: 8, days: 31, bars: 8, pieces: 4, lines: 4, rows: 6, columns: 6, slices: 6 };
+const MOST = { months: 6, weeks: 8, days: 31, bars: 8, places: 6, pieces: 4, lines: 4, rows: 6, columns: 6, slices: 6 };
 /** One step this many times the next one would press all the others flat. */
 const GIANT = 3;
 export const isTime = (x?: Axis) => !!x && x !== 'budget' && x !== 'place';
@@ -182,6 +182,8 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   // The second step: a month beside a budget, two shops, or this month and the one before.
   const sides: { key: string; name: string; rows: Entry[] }[] | undefined = two ? two.slices.map((x, i) => ({ key: String(i), name: sideName(two, i as 0 | 1, l, now, lang), rows: months ? read(x.of) : known(x.ids) }))
     : than && !months ? than.slices.map((x, i) => ({ key: String(i), name: sideName(than, i as 0 | 1, l, now, lang), rows: known(x.ids) })) : undefined;
+  /** Two different things are named by the one that comes to more over all the steps. */
+  const more = two && sides ? sides.reduce((a, b) => (sizeOf(sizeIn(b.rows), show) > sizeOf(sizeIn(a.rows), show) ? b : a)) : undefined;
   if (sides && (by === 'day' || by === 'week') && (than || spec.as !== 'bars')) return undefined;
 
   if (spec.as === 'table') {
@@ -228,12 +230,15 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
     });
     const sizes = drawn[0].points.map((p) => p.size);
     const mark = by === 'day' ? sizes.length - 1 : largest(sizes, steps);
-    const title = drawn.length > 1 ? say.most(drawn[0].name, false) : by === 'day' ? titleOf(steps[largest(steps.map((g) => sizeOf(sizeIn(g.rows), show)), steps)], 0) : titleOf(steps[mark], 0);
-    return { is: 'lines', title, steps: steps.map(({ key, name, short }) => ({ key, name, short })), lines: drawn, mark, most: Math.max(1, ...drawn.flatMap((x) => x.points.map((p) => p.size))) };
+    const title = more ? say.higher(more.name) : drawn.length > 1 ? say.most(drawn[0].name, false) : by === 'day' ? titleOf(steps[largest(steps.map((g) => sizeOf(sizeIn(g.rows), show)), steps)], 0) : titleOf(steps[mark], 0);
+    const last = dateOf(by === 'month' ? `${steps.at(-1)!.key}-01` : steps.at(-1)!.key);
+    const ends = by === 'month' ? new Date(last.getFullYear(), last.getMonth() + 1, 1) : plus(last, 7);
+    const open = by !== 'day' && +ends > +plus(now, 1);
+    return { is: 'lines', ...(open && { open: true as const }), title, steps: steps.map(({ key, name, short }) => ({ key, name, short })), lines: drawn, mark, most: Math.max(1, ...drawn.flatMap((x) => x.points.map((p) => p.size))) };
   }
 
   // Bars.
-  const all = cut(MOST.bars, sides ? sides.flatMap((x) => x.rows) : rows);
+  const all = cut(by === 'place' ? MOST.places : MOST.bars, sides ? sides.flatMap((x) => x.rows) : rows);
   if (filled(all) < 2) return undefined;
   const kinds = split && show !== 'average' ? groupsOf(split, rows, when, MOST.pieces + 1, show, ctx) : undefined;
   const ahead = by === 'month' && !show && !sides && monthsBack({ period: 'this_month' }, now) === 0 ? draw({ as: 'forecast', of }, l, now) : undefined;
@@ -261,7 +266,7 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   const finding = all[sides && than ? mark : largest(sizes, all)];
   return {
     is: 'bars', lie: !isTime(by), bars, mark, most: cutAt, colour: colourFor(idsOf(rows), l), ...(usual && { usual }),
-    title: sides && than ? say.reason(finding.name) : titleOf(finding, sizes[largest(sizes, all)] / Math.max(1, sum(sizes))),
+    title: more ? say.higher(more.name) : sides && than ? say.reason(finding.name) : titleOf(finding, sizes[largest(sizes, all)] / Math.max(1, sum(sizes))),
     ...(sides && { sides: [sides[0].name, sides[1].name] as [string, string] }),
     ...(kinds && { kinds: kinds.map((k, i) => ({ key: k.key, name: k.name, colour: k.colour ?? (i ? [c.faint, c.sub, c.step, c.track][i - 1] : colourFor(idsOf(kinds[0].rows), l)) })) }),
   };

@@ -71,11 +71,19 @@ test('two shops share one scale, and the month before stands beside this one up 
   assert.equal(sum(v.bars.map((b) => b.before!)), 4330);
 });
 
+test('two things over the months are named by the larger one, and a month that isn’t over stays open', () => {
+  const pair: Look = { as: 'versus', of: { ...MONTH, names: ['Zomato'] }, than: { ...MONTH, names: ['Swiggy'] } };
+  for (const as of ['bars', 'line'] as const) assert.match((shown(pair, { as, by: 'month' })!.figure as Chart).title, /Swiggy/);
+  const line = (of: Money, by: 'month' | 'day') => { const f = shown({ as: 'months', of }, { as: 'line', by, split: 'place' })!.figure; return f.is === 'lines' ? f.open : 'no lines'; };
+  assert.equal(line(FOOD, 'month'), true);
+  assert.equal(line(FOOD, 'day'), undefined);
+});
+
 test('one giant one is cut, many become everything else, and too little to draw is left out', () => {
   const pay = (id: string, day: number, merchant: string, amount: number): Spend => ({ id, at: `2026-12-${String(day).padStart(2, '0')}T10:00:00`, merchant, amount, categoryId: 'food', source: 'manual' });
   const many = world(Array.from({ length: 14 }, (_, i) => pay(`m${i}`, i + 1, `Shop number ${String.fromCharCode(65 + i)}`, 100 + i)));
   const f = shown({ as: 'split', of: MONTH, by: 'place' }, { as: 'bars', by: 'place' }, many)!.figure;
-  assert.ok(f.is === 'bars' && f.bars.length === 8 && f.bars.at(-1)!.rest && !f.bars[f.mark].rest);
+  assert.ok(f.is === 'bars' && f.bars.length === 6 && f.bars.at(-1)!.rest && !f.bars[f.mark].rest);
   assert.equal(sum(f.bars.map((b) => b.size)), total(MONTH, many));
   const top = shown({ as: 'split', of: MONTH, by: 'place' }, { as: 'bars', by: 'place', top: 3 }, many)!.figure;
   assert.ok(top.is === 'bars' && top.bars.length === 4);
@@ -115,11 +123,15 @@ const ASKED: [string, string][] = [
   ['and how much spent month on month on food', 'months food bars.month'], ['swiggy har mahine kitna', 'months Swiggy bars.month'], ['खाने पर हर महीने कितना खर्च हुआ?', 'months food bars.month'], ['खाण्यावर दर महिन्याला किती खर्च झाला?', 'months food bars.month'],
   ['Which days did I order food this month?', 'split food calendar.day'], ['kaunse din zyada kharch hota hai', 'split  bars.weekday'], ['week by week spending', 'total  bars.week'], ['top 5 shops', 'split  bars.place'],
   ['kis time pe zyada kharch hota hai', 'split  bars.hour'], ['mahine ke end tak kitna kharch hoga', 'forecast  line.day'], ['kyun badha kharch', 'versus  steps'], ['table mein dikhao', 'split  table'], ['How much is left for food? Just the number.', '  none'],
+  ['how much did I spend on food each day this month', 'split food calendar.day'], ['roz kitna kharch hua is mahine', 'split  calendar.day'], ['this month against last month by weekday', 'versus  bars.weekday.last'], ['is mahine vs pichhle mahine by weekday', 'versus  bars.weekday.last'],
+  ['food and groceries month by month', 'versus food/groceries bars.month'], ['Zomato vs Swiggy month by month', 'versus Zomato/Swiggy bars.month'],
+  // One month back is no row of months, and what a day may cost or comes to is one amount.
+  ['pichhle mahine kitna kharch hua', ''], ['How much can I spend each day this month?', ''], ['how much do I spend each day on average', ''],
   // Bills, saving and sums sound alike and are other questions.
   ['How much is going out every month for music and cloud storage together', ''], ['मेरे कौन कौन से पैसे हर महीने अपने आप कटते हैं', ''], ['हर महीने कितना अलग रखूँ', ''], ['14 टक्के, 12 महिने', ''], ['How much can I spend by month end?', ''], ['If I stop Netflix every month, how soon is Goa?', ''], ['Good morning', ''],
 ];
 test('how they want to see it is read from their own words', () => {
-  const said = (q: string) => { const w = wishIn(q, undefined, l, NOW); const of = w?.look && 'of' in w.look ? w.look.of : undefined; return w ? `${w.look?.as ?? ''} ${of?.budget ?? of?.names?.join() ?? ''} ${[w.draw.as, w.draw.by].filter(Boolean).join('.')}` : ''; };
+  const said = (q: string) => { const w = wishIn(q, undefined, l, NOW); const of = w?.look && 'of' in w.look ? w.look.of : undefined; const than = w?.look?.as === 'versus' && typeof w.look.than === 'object' ? `/${w.look.than.budget ?? w.look.than.names?.join()}` : ''; return w ? `${w.look?.as ?? ''} ${of?.budget ?? of?.names?.join() ?? ''}${than} ${[w.draw.as, w.draw.by, w.look?.as === 'versus' && w.draw.by && w.draw.against && 'last'].filter(Boolean).join('.')}` : ''; };
   assert.deepEqual(ASKED.map(([q]) => [q, said(q)]), ASKED);
 });
 
