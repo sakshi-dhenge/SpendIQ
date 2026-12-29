@@ -1,6 +1,7 @@
 import { bookOf } from '../../core/book.ts';
 import { habitFacts } from './tools/meant.ts';
 import { drawnFor } from './tools/look.ts';
+import type { Drawn } from '../../core/screen.ts';
 import type { Month } from '../outbound.ts';
 import { payeeOf, who, type Made, type ToolCtx, type World } from './context.ts';
 import { EVERYDAY, familyOf, keyOf, lookFacts, monthFacts, placeKey, standing, type Fact } from './meaning.ts';
@@ -20,6 +21,7 @@ export const sameStamp = (a: Stamp | undefined, b: Stamp) => a === b || (!!a && 
 export type Found = { call: Call; made: Made; said: Result; /** The ledger it was read from. */ stamp?: Stamp };
 type Asked = { l: World; now: Date; talk: ToolCtx['talk']; ran: Found[]; month?: Month; /** Said by them or by a page. */ given: ReadonlySet<number> };
 
+const isSum = (c?: Card) => c?.is === 'look' && c.look.as === 'sum';
 const looksOf = (cards: Card[]) => cards.flatMap((c) => (c.is === 'look' && c.look.as !== 'route' ? [c] : []));
 /** The meaning of what a look drew, by the payments in it. */
 export function factsOfLook(card: Extract<Card, { is: 'look' }>, l: World, now: Date, talk: ToolCtx['talk']): Fact[] {
@@ -63,6 +65,9 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   const tagged: Fact[] = [];
   const own = new Set(given);
   const supposed = new Set<number>();
+  /** What each sum was made from. That it was worked out says nothing of what it is. */
+  const sums = new Map<number, number[]>();
+  const summed = (d: Drawn) => { if (d.as !== 'sum' || d.unit || !/[-+*/]/.test(d.sum)) return; const [value, parts] = [Math.round(d.value), [...numbersOf([d.working])]]; if (!given.has(value) && !parts.every((n) => given.has(n))) sums.set(value, parts); };
   const texts: { text: string; is?: Is; call?: Call; fresh: boolean }[] = [];
   for (const { call, made, said, stamp: from } of ran) {
     if (made.failed) continue;
@@ -77,6 +82,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     if (made.rows) tagged.push(...paymentFacts(made.rows, l, talk));
     if (made.facts) tagged.push(...agreeing(made.facts, firm, fresh));
     // A sum they asked for and a thing that was done are theirs. What they mean stands beside them on the card.
+    if (made.card?.is === 'look') summed(made.card.drawn);
     if (call.name === 'work_out' || call.name === 'do') { if (!made.facts) for (const n of numbersOf([said.text])) own.add(n); } else if (fresh) texts.push({ text: said.text, call, fresh });
   }
   // A habit and what less of it keeps stand in many of the phone's own texts.
@@ -87,11 +93,11 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   for (const t of turns) {
     const same = sameStamp(talk.stamps.get(t.id), stamp);
     for (const c of looksOf([...t.cards, ...(t.basis ?? [])])) {
-      if (c.look.as === 'sum') { if (same) for (const n of numbersOf([String(Math.round(c.drawn.as === 'sum' ? c.drawn.value : 0))])) own.add(n); continue; }
+      if (c.look.as === 'sum') { if (same) summed(c.drawn); if (same) for (const n of numbersOf([String(Math.round(c.drawn.as === 'sum' ? c.drawn.value : 0))])) own.add(n); continue; }
       const drawn = same ? c.drawn : drawnFor(c.look, { l, now } as ToolCtx);
       if (drawn) tagged.push(...factsOfLook({ ...c, drawn, ...(!same && { inside: undefined }) }, l, now, talk));
     }
-    if (same) for (const r of talk.saw.get(t.id) ?? []) texts.push({ text: r.text, fresh: false, ...(talk.cards.get(r.id)?.is === 'look' && { is: 'spent' as const }) });
+    if (same) for (const r of talk.saw.get(t.id) ?? []) if (!isSum(talk.cards.get(r.id))) texts.push({ text: r.text, fresh: false, ...(talk.cards.get(r.id)?.is === 'look' && { is: 'spent' as const }) });
   }
   // What was told while the ledger was the same as now is as true as it was then.
   for (const t of turns) if (t.said && sameStamp(talk.stamps.get(t.id), stamp)) tagged.push(...t.said);
@@ -103,7 +109,8 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   const bare: { call: Call; said: Said }[] = [];
   for (const { text, is, call, fresh } of texts) {
     const read = readFrom(text, names, facts, now, is);
-    facts.push(...agreeing(read.facts, firm, fresh));
+    // "₹13,250 of what is free" doesn't make ₹13,250 free: what the ledger says of an amount goes before what a text seems to.
+    facts.push(...agreeing(read.facts, firm, fresh).filter((f) => !['free', 'bank', 'left'].includes(f.is) || !firm.some((x) => x.amount === f.amount && familyOf(x.is) !== f.is)));
     for (const x of read.supposed) supposed.add(x.value);
     if (call) bare.push(...read.bare.filter((x) => !given.has(x.value)).map((said) => ({ call, said })));
   }
@@ -120,5 +127,5 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     const gone = !is && unknown.some((u) => u.is.includes(was.is));
     if ((KNOWN.has(familyOf(was.is)) || was.is === 'saved' || was.is === 'spent') && (is || gone) && (!was.month || was.month === monthKey(now))) changed.push({ was, ...(is && { now: is }), ...(why && { why }) });
   }
-  return { now, names, facts, unknown, given: own, supposed, old, changed, bare, steady: turns.some((t) => t.said?.length) && !old.length && !changed.length };
+  return { now, names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length };
 }

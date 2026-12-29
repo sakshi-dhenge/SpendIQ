@@ -19,6 +19,8 @@ const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolis
 const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily(?! (?:spend|need|expens|use))|roz(?!mar|\s+k[aei]\s+khar)|रोज़?(?![\u0900-\u097F])|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
 /** A claim about everybody else, which nothing here can show. */
 const OTHERS = /\b(?:more|less|better|worse|fewer) than (?:most|many|other|the average) (?:people|person|others|families|users)\b|\bthan most\b(?! of)|\b(?:zyada|adhik)?tar logo?n? se\b|ज़्यादातर लोगों से|ज्यादातर लोगों से|बहुतेक लोकांपेक्षा|इतरांपेक्षा/iu;
+/** Something of his that waits for their tap. */
+const READY = /\btap\b[^.]{0,30}\bsends?\b|\bmessage (?:to [^.]{1,30} )?is ready\b|\bready to send\b|\bbhejne ke liye taiyar\b|\btap (?:karte|kar[eo]|karein)[^.]{0,30}\bbhej|(?:भेजने के लिए|पाठवायला) तैयार|संदेश तयार/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
 /** Says that he did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
@@ -56,7 +58,7 @@ const fair = (say: string, lang?: Lang) => {
 };
 
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; /** The amounts among `bad`, each with its sentence. */ wrong?: Wrong[] };
-export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, paidOn, budgets, spent, told = '', proof }: { /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
+export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof }: { /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const own = apart(tidy(fair(final.say, lang)), final.next ?? []);
   const say = inParts(cutTo(own.say, WORDS.say));
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
@@ -70,7 +72,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   if (judged && proof) {
     for (const x of judged.bad) if (!wrong.includes(x.said.text)) bad.push(x.why);
-    const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${heard} ${before}`, (x) => judge(x, proof, all).facts)].filter((x) => x !== undefined);
+    const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${proof.before ?? ''} ${heard} ${before}`, (x) => judge(x, proof, all).facts)].filter((x) => x !== undefined);
     bad.push(...more);
   }
   const off = paidOn?.size ? daysSaid(all).filter((d) => !paidOn.has(d)) : [];
@@ -91,6 +93,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
   if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
+  if (!acted && ready === false && READY.test(say)) bad.push('No message was written, so nothing is ready to send. Give them the words to send in your answer.');
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]|<[\p{L}][^<>\n]*>/u.test(all)) bad.push('Write the amount itself, not {c1} and no <brackets>. Without the amount, answer without it.');
   if (OTHERS.test(all)) bad.push('Nobody knows what other people spend or save. Leave them out.');

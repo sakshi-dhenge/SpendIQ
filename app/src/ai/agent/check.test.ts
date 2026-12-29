@@ -49,3 +49,9 @@ test('a blank left from an example, and a claim about everybody else, are never 
   wrong('You have ₹<in the bank> in the bank.', 'हर महीने ₹<extra> बच सकते हैं।', 'That is more than most people keep aside.', 'Aap zyadatar logon se behtar hain.');
   good('Rapido took more than most of the rest did.', 'एक आम महीने में ₹15,404 रोज़मर्रा का खर्च है।', 'About ₹1,608 daily spending.');
 });
+test('a message is ready only when one was written, and "the rest" may be what stays', () => {
+  const ready = (say: string, is: boolean) => check({ say, show: [] }, { known, sources, names: newNames(), ready: is }).bad.length > 0;
+  assert.deepEqual([ready('One tap on the card will send it to your cousin.', false), ready('One tap on the card will send it to your cousin.', true), ready('The message is ready.', false)], [true, false, true]);
+  good('The rest is what stays for you.', 'After that, only the rest is left for the month.');
+  wrong('The rest were larger ones, like rent.');
+});

@@ -475,7 +475,7 @@ function withAnswer(r: Round, given: Final): Checked_ {
     if (left.length) return { bad: left.map((x) => `Say in plain words what ${x.said.text} is.`), wrong: left.map((x) => ({ said: x.said, sentence: x.sentence, fact: x.fact, why: `Say in plain words what ${x.said.text} is.` })) };
     final = { ...final, say };
   }
-  const read = check(final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
+  const read = check(final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r) });
   if (read.bad.length) return { bad: read.bad, ...(read.wrong && { wrong: read.wrong }) };
   return { bad: [], turn: { ...turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final), ...(read.said && { said: read.said }) } };
 }
@@ -559,7 +559,7 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
   const left = withoutFaults(r, without(final.say, proof, whole, answered ? () => undefined : mendedIn(r)));
   const rest = answered ? sentencesOf(left).filter((x) => !amountsOf(x).length && !/[:：]\s*$/.test(x)).join(' ') : left;
   if (wordsIn(rest) < 4) return about || !amountsOf(own.say).length ? own : { ...own, say: notKnown(r) };
-  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
+  const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
   if (bad.length || !say) return own;
   return { ...own, say: answered ? `${own.say}\n\n${say}` : amountsOf(say).length ? say : `${say}\n\n${notKnown(r)}`, ...(!answered && { next: [] }) };
 }

@@ -13,7 +13,7 @@ export type Is =
   | 'target' | 'saved' | 'to_go' | 'monthly' | 'keeps' | 'stays' | 'suggested';
 /** Whose it is: "food" to a budget's id. Names are in small letters and without the dot under a letter. */
 export type Names = ReadonlyMap<string, string>;
-export type Claim = { said: Said; /** Empty when nothing beside it says what it is. */ is: Is[]; /** Who or what is named beside it. */ of: string[]; /** Of all budgets or banks together. */ all: boolean; /** Of a month as it usually goes. */ usual: boolean; /** "2026-12", when one month is meant and it is the only amount there. */ month?: string; sentence: string; /** It says that this is not so: "not overdrawn by ₹500". */ denied: boolean; /** Only a loose word such as "on your card" says it. */ loose: boolean; /** One payment, and not all of a place or a budget. */ single: boolean; /** It supposes something, or tells what comes after a change. */ supposed: boolean; /** It speaks of an answer given before. */ earlier: boolean; /** What the line over a row says, when the row says nothing. */ lead?: Is[]; /** "₹10,799 of ₹24,000": the other amount. */ pair?: { value: number; whole: boolean }; /** Said to be there or theirs: "Food has ₹369". */ has: boolean; /** Nothing but a name stands in its clause: "Food: ₹5,160". */ beside: boolean; /** The largest or the smallest of several. */ most: boolean; /** A row of a list. */ row: boolean; /** The name stands in its own part of the sentence, and wasn't carried over from the one before. */ here: boolean; /** Everybody named since the amount before it: "Swiggy and Zomato took ₹2,731". */ group: string[]; /** Told as something of every month. */ monthly: boolean };
+export type Claim = { said: Said; /** Empty when nothing beside it says what it is. */ is: Is[]; /** Who or what is named beside it. */ of: string[]; /** Of all budgets or banks together. */ all: boolean; /** Of a month as it usually goes. */ usual: boolean; /** "2026-12", when one month is meant and it is the only amount there. */ month?: string; sentence: string; /** It says that this is not so: "not overdrawn by ₹500". */ denied: boolean; /** Only a loose word such as "on your card" says it. */ loose: boolean; /** One payment, and not all of a place or a budget. */ single: boolean; /** It supposes something, or tells what comes after a change. */ supposed: boolean; /** It speaks of an answer given before. */ earlier: boolean; /** What the line over a row says, when the row says nothing. */ lead?: Is[]; /** "₹10,799 of ₹24,000": the other amount. */ pair?: { value: number; whole: boolean }; /** Said to be there or theirs: "Food has ₹369". */ has: boolean; /** Nothing but a name stands in its clause: "Food: ₹5,160". */ beside: boolean; /** The largest or the smallest of several. */ most: boolean; /** A row of a list. */ row: boolean; /** The name stands in its own part of the sentence, and wasn't carried over from the one before. */ here: boolean; /** Everybody named since the amount before it: "Swiggy and Zomato took ₹2,731". */ group: string[]; /** Told as something of every month. */ monthly: boolean; /** The part of the sentence it stands in. */ clause: string };
 
 /** The dot under a Devanagari letter is written in two ways or not at all. */
 export const bare = (s: string) => digits(s).normalize('NFC').replace(/\u093c/g, '').replace(/[*_’]/g, (x) => (x === '’' ? "'" : ' ')).toLowerCase();
@@ -24,9 +24,9 @@ const word = (...all: string[]) => new RegExp(`${B}(?:${all.join('|')})${E}`, 'g
 const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts when nothing else is said of the amount. */ weak?: true }[] = [
   { is: ['to_go'], at: word('still to (?:save|go|find|reach)', '(?:left|remaining|more) to (?:save|go|find|collect)', 'to go', 'still needs?(?: to be saved)?', 'aur (?:chahiye|bachan[ae]|jod\\w*)', '(?:jod|bacha)n[ae] (?:baa?ki|hai|hain)', 'ajun (?:have|lagtil|jamv\\w*|sathv\\w*)', 'और (?:चाहिए|जोड़ने|जोडने|बचाने|जमा करने)(?: हैं| है)?', '(?:जोडने|बचाने) (?:बाकी|हैं)', '(?:अजून|आणखी) (?:हवे\\S*|लाग\\S*|साठव\\S*|जमव\\S*|जमा करा\\S*)') },
   { is: ['to_go'], at: /(?<=needs?\s+(?:about |only )?₹?[\d,.]+\s+)more(?![\p{L}\p{M}])/giu },
-  { is: ['diff'], at: word('(?:went|gone) (?:up|down) by', '(?:has|have) added', '(?:up|down) by', '(?:rose|fell|grew|dropped) by', '(?:more|less|higher|lower) by') },
+  { is: ['diff'], at: word('extra (?:went|gone|spent|kharch|gay[aei]|lag[aei])','(?:went|gone) (?:up|down) by', '(?:has|have) added', '(?:up|down) by', '(?:rose|fell|grew|dropped) by', '(?:more|less|higher|lower) by') },
   { is: ['stays', 'free'], at: /(?<=(?:stays?|leaves|leaving|carry)\s+(?:you )?(?:with )?(?:about )?₹?[\d,.]+\s+)over(?![\p{L}\p{M}])/giu },
-  { is: ['interest'], at: word('(?<!(?:avoid|no|any|free of|without|zero|extra)(?: the)? )interest(?!-free)', 'byaa?j', 'ब्याज', 'व्याज'), near: 1 },
+  { is: ['interest'], at: word('(?:extra |more )?(?<!(?:avoid|no|any|free of|without|zero)(?: the)? (?:extra |more )?)interest(?!-free)', 'byaa?j', 'ब्याज', 'व्याज'), near: 1 },
   { is: ['overdrawn'], at: word('(?:back )?(?:above|up to|back to) zero', 'zero se upar', 'शून्य से ऊपर', 'शून्याच्या वर') },
   { is: ['free'], at: word('free to (?:save|spend|use|move|put(?: aside)?)') },
   { is: ['free'], at: word('can (?:safely |easily |comfortably |still )?(?:spend|use)(?: safely)?', '(?:kharch|use) kar sak\\w*', '(?:kharch|use) karne ke liye', 'खर्च करने के लिए', 'खर्च करायला', 'खर्च कर सक\\S*', 'खर्च करू शक\\S*') },
@@ -93,6 +93,7 @@ const HAS = /\b(?:has|have|holds?|holding|got|with)\b|(?:mein|me|paas|में|
 const STAYS = new Set<Is>(['left', 'keeps', 'stays']);
 const SINGLE = /(?<![\p{L}\p{M}])(?:orders?|payments?|meals?|once|yesterday|today|largest|biggest|highest|each|average|usually|ride|bill|on \d{1,2}|kal|aaj|sabse|ek|har|कल|आज|सबसे|हर|एक|औसत|काल|सर्वात|प्रत्येक|सरासरी)(?![\p{L}\p{M}])|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|जन|फर|मार्च|अप्रै|एप्रि|मई|मे|जू|जु|अग|ऑग|सि|सप|अक्|ऑक्|नव|नोव्|दिस|डिस)/iu;
 const EARLIER = /(?<![\p{L}\p{M}])(?:earlier|before|previously|(?:i|i'd|i had) (?:said|told|gave)|was wrong|out of date|no longer|mistake|sorry|changed|updated|pehle|pahle|galat|maine|aadhi|adhi|chuk(?:la|li|lo|un|ich\w*)|badal\w*|पहले|गलत|गलती|मैंने|बदल\S*|आधी|चुकल\S*|चुकीच\S*|चुकून|मघाशी|म्हटल\S*|म्हणाल\S*|সরি|আগে|ভুল|முன்பு|தவறு|ముందు|తప్పు|ಮೊದಲು|ತಪ್ಪು|നേരത്തെ|തെറ്റ്\S*|પહેલાં|ખોટ\S*|ਪਹਿਲਾਂ|ਗਲਤ|ଆଗରୁ|ଭୁଲ)(?![\p{L}\p{M}])/iu;
+export const isUsual = (say: string) => USUAL.test(say);
 export const speaksOfEarlier = (say: string) => EARLIER.test(bare(say));
 /** "₹840 of ₹6,000": the second is the whole. "₹6,000 में से ₹840": the first is. */
 const OF = /^\s*(?:\/|(?:is |was )?(?:out )?of(?: (?:the|your|a|its|total))*)\s*₹?\s*$/i;
@@ -101,6 +102,8 @@ const WHOLES = new Set<Is>(['limit', 'target', 'pay', 'bank', 'owed', 'minimum']
 const MONTHLY = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar) mah?in\w*|हर महीने|हर माह|प्रति माह|दर महिन/iu;
 const BESIDE_MONTHLY = /^\s*(?:(?:every|each|per|a) month\b|monthly\b|har mah?in\w*|हर महीने|दर महिन)/iu;
 const AFTER_BILLS = /(?<![\p{L}\p{M}])after (?:\p{L}+ ){0,3}(?:bills?|cards?|budgets?|everything|dues)(?![\p{L}\p{M}])|के बाद|ke baad|नंतर/iu;
+/** What a month is compared with isn't the month of the amount. */
+const THAN = /(?<![\p{L}\p{M}])(?:from|than|against|versus|over) (?:in )?(?:last month|\p{L}+)/giu;
 const THEY = /^\W*(?:they|both|these two|dono|donon|दोनों|दोन्ही)(?![\p{L}\p{M}])/iu;
 const NEAR = 3;
 
@@ -170,13 +173,13 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
     if (!all.length) { before = [...new Set([...names].flatMap(([name, of]) => (nameHere(name, sentence) ? [of] : [])))]; return []; }
     const cuts = [0, ...[...sentence.matchAll(APART)].flatMap((m) => [m.index, m.index + m[0].length]), sentence.length];
     const [supposed, earlier] = [SUPPOSED.test(sentence), EARLIER.test(sentence)];
-    const found = new Map<Said, Claim>(all.map((said) => [said, { said, is: [], of: [], all: false, usual: false, sentence: sentence.trim(), denied: false, loose: false, single: SINGLE.test(sentence), supposed, earlier, beside: false, here: false, group: [], monthly: false, row, most: MOST.test(sentence), has: HAS.test(sentence.slice(Math.max(0, said.at - 24), said.end + 12)), ...(row && lead.length && { lead }) }]));
+    const found = new Map<Said, Claim>(all.map((said) => [said, { said, is: [], of: [], all: false, usual: false, sentence: sentence.trim(), denied: false, loose: false, single: SINGLE.test(sentence), supposed, earlier, beside: false, here: false, group: [], monthly: false, clause: '', row, most: MOST.test(sentence), has: HAS.test(sentence.slice(Math.max(0, said.at - 24), said.end + 12)), ...(row && lead.length && { lead }) }]));
     let named: string[] = [];
     // "They took ₹2,731" speaks of whoever the sentence before named.
     let since: string[] = THEY.test(sentence) ? before : [];
     before = [...new Set([...names].flatMap(([name, of]) => (nameHere(name, sentence) ? [of] : [])))];
     // A month beside another amount is that one's.
-    const quiet = cuts.flatMap((a, i) => (i % 2 || all.some((x) => x.at >= a && x.at < cuts[i + 1]) ? [] : [sentence.slice(a, cuts[i + 1])])).join(' , ');
+    const quiet = cuts.flatMap((a, i) => (i % 2 || all.some((x) => x.at >= a && x.at < cuts[i + 1]) ? [] : [sentence.slice(a, cuts[i + 1])])).join(' , ').replace(THAN, ' ');
     for (let i = 0; i + 1 < cuts.length; i += 2) {
       const [a, b] = [cuts[i], cuts[i + 1]];
       const clause = sentence.slice(a, b);
@@ -189,7 +192,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
       since = [];
       const one = mine.length === 1;
       const monthOf = (x: Said, n: number) => (one ? monthIn(clause, now) ?? monthIn(quiet, now) : monthBeside(sentence.slice(n ? mine[n - 1].end : a, x.at), sentence.slice(x.end, mine[n + 1]?.at ?? b), now));
-      for (const [n, x] of mine.entries()) { const month = monthOf(x, n); Object.assign(found.get(x)!, { group, monthly: one ? MONTHLY.test(clause) : BESIDE_MONTHLY.test(sentence.slice(x.end, b)), of: here.length ? here : named, here: here.length > 0, beside: here.length > 0 && apart(clause.replace(/\d[\d,.]*/g, ' ').replace(WHEN, ' '), names) === 0, all: TOGETHER.test(clause), usual: USUAL.test(clause), ...(month && { month }) }); }
+      for (const [n, x] of mine.entries()) { const month = monthOf(x, n); Object.assign(found.get(x)!, { group, clause, monthly: one ? MONTHLY.test(clause) : BESIDE_MONTHLY.test(sentence.slice(x.end, b)), of: here.length ? here : named, here: here.length > 0, beside: here.length > 0 && apart(clause.replace(/\d[\d,.]*/g, ' ').replace(WHEN, ' '), names) === 0, all: TOGETHER.test(clause), usual: USUAL.test(clause), ...(month && { month }) }); }
       const denied = !ours && NOT.test(clause);
       // "Not paid yet" and "no more than" deny something else. Only a plain no beside the word itself is one.
       if (denied && !DENIED.test(clause)) continue;
@@ -234,7 +237,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
         // "₹456 more was spent", than the budget has.
         if (later && c.is.includes('spent')) c.is = ['spent', 'over'];
         if (OF_PAY.test(clause) && c.is.every((k) => STAYS.has(k))) Object.assign(c, { is: ['stays'], of: ['usual month'] });
-        else if (c.usual && c.is.every((k) => k === 'spent')) c.is = ['usual'];
+        else if (c.usual && c.is.every((k) => k === 'spent') && !cues.some((q) => q.is[0] === 'bill')) c.is = ['usual'];
       }
     }
     for (let i = 0; i + 1 < cuts.length; i += 2) for (const x of all) if (x.at >= cuts[i] && x.end <= cuts[i + 1] && MORE.test(sentence.slice(x.end, cuts[i + 1])) && !found.get(x)!.is.some((is) => MORE_OF.has(is))) found.get(x)!.is = ['diff'];
