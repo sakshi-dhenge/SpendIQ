@@ -134,7 +134,7 @@ paragraphs of reason, what was done with Undo, one quiet line of where it came f
 newest question moves to the top. While she works, one line says what she is doing. She speaks aloud only when they spoke.
 
 **The card and banners over other apps** are the same page in black: one number in green, amber or red, a few words, the bar,
-and on the card the two places that got the most and one way out. The banner is ours to draw (`bar` in `LiveBudget.kt`): the amount, what it was for, what is left, one even bar.
+and on the card the two places that got the most and "Skip it". The banner is ours to draw (`bar` in `LiveBudget.kt`): the amount, what it was for, what is left, one even bar, and one button.
 
 **The phone's own alert and widget.** Android lays the live alert out: two lines that never wrap, one colour for the icon and
 every word, and our bar in coloured parts (`parts` in `LiveBudget.kt`). Beside the camera it shows what this budget has paid

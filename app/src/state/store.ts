@@ -10,6 +10,7 @@ import { remember } from '../core/accounts.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
+import { sameVisit, withoutPaid, type Price } from '../core/skips.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Wish } from '../core/types.ts';
 import type { NudgeLog } from '../nudges/plan.ts';
 
@@ -57,6 +58,9 @@ type Actions = {
   resize(id: string, by: number): void;
   /** Notes how much of a skip went to the goal. 0 leaves all of it in its budget. */
   markGoal(skipId: string, amount: number): void;
+  /** They left a shop. It counts at once and without rupees, and `priceSkip` says what it would have cost. A second tap on one visit is the same skip. */
+  skipShop(s: { item: string; categoryId: string; shop?: string }): string;
+  priceSkip(id: string, price: Price): void;
   /** These four return the id of what they added. */
   skip(i: Intent): string;
   wait(i: Intent): string;
@@ -178,6 +182,9 @@ const validSpend = (x: Payment) => purchase(x) && date(x.at) && typeof x.merchan
   (x.id === undefined || typeof x.id === 'string') && (x.matchedIds === undefined || strings(x.matchedIds)) &&
   (!x.shared || (Number.isFinite(x.shared.paid) && Number.isFinite(x.shared.people)));
 
+/** A sample month saved by an older version doesn't say which shop its own skips were at. */
+const shopOfSample = (x: Skip): Skip => { const shop = !x.shop && seedSkips.find((y) => y.id === x.id)?.shop; return shop ? { ...x, shop } : x; };
+
 function restore(s: Data): Data {
   const { profile, goal, spends, categories, skips = [], wishes = [], forgotten = [], nudgeLog = [] } = s;
   if (typeof s.demo !== 'boolean' || typeof s.ready !== 'boolean' || (s.demo && !date(s.demoClock)) ||
@@ -186,14 +193,14 @@ function restore(s: Data): Data {
       typeof goal?.name !== 'string' || !date(goal.startedOn) || !Number.isFinite(goal.target) || !Number.isFinite(goal.planDays) ||
       !Array.isArray(categories) || !categories.length || !categories.every(c => typeof c?.id === 'string' && typeof c.name === 'string' && Number.isFinite(c.limit) && c.goal?.kind) ||
       !Array.isArray(spends) || !spends.every(x => validSpend(x) && (!x.reservation || validSpend(x.reservation))) ||
-      !Array.isArray(skips) || !skips.every(x => purchase(x) && date(x.at) && typeof x.item === 'string') ||
+      !Array.isArray(skips) || !skips.every(x => purchase(x) && date(x.at) && typeof x.item === 'string' && (!x.range || Number.isFinite(x.range.from))) ||
       !Array.isArray(wishes) || !wishes.every(x => purchase(x) && date(x.addedAt) && date(x.readyAt) && typeof x.item === 'string') ||
       !strings(forgotten) || !Array.isArray(nudgeLog) || !nudgeLog.every(x => typeof x?.id === 'string' && typeof x.about === 'string' && date(x.at))) {
     throw Error('Unreadable saved data');
   }
   return {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
-    profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips, wishes, forgotten, nudgeLog,
+    profile, goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips: s.demo ? skips.map(shopOfSample) : skips, wishes, forgotten, nudgeLog,
     told: (Array.isArray(s.told) ? s.told : s.demo ? seedTold : []).filter((x) => typeof x?.account === 'string' && Number.isFinite(x.amount) && date(x.at)), goalElsewhere: s.goalElsewhere === true,
     nudges: s.nudges !== false, pause: s.pause === true, readMessages: s.readMessages === true,
     messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0, readBy: s.readBy,
@@ -240,6 +247,14 @@ export const useStore = create<Data & Actions>()(
         set((s) => ({ skips: [...s.skips, added], ...(reservation && { spends: s.spends.filter((x) => x !== reservation) }) }));
         return added.id;
       },
+      skipShop: ({ item, categoryId, shop }) => {
+        const same = sameVisit(get().skips, shop, now());
+        if (same) return same.id;
+        const added: Skip = { id: id(), at: now().toISOString(), item, amount: 0, categoryId, goal: 0, ...(shop && { shop }) };
+        set((s) => ({ skips: [...s.skips, added] }));
+        return added.id;
+      },
+      priceSkip: (which, { amount, range }) => set((s) => ({ skips: s.skips.map((x) => (x.id === which ? { ...x, amount, range } : x)) })),
       wait: ({ item, amount, categoryId }) => {
         const t = now();
         const added: Wish = { id: id(), item, amount, categoryId, addedAt: t.toISOString(), readyAt: new Date(t.getTime() + 86_400_000).toISOString() };
@@ -278,15 +293,18 @@ export const useStore = create<Data & Actions>()(
       dropWish: (w) => set((s) => ({ wishes: s.wishes.filter((x) => x.id !== w) })),
       importSpends: (incoming, readAt, settle = (rows) => rows) => get().importBatch(incoming, [], readAt, settle),
       importBatch: (incoming, facts, readAt, settle = (rows) => rows) => {
-        const { spends, told } = get();
+        const { spends, told, skips } = get();
         const r = mergeSpends(spends, incoming);
         const merged = r.ledger === spends ? spends : fillPlans(r.ledger, spends.length);
         const rows = importSettle(settle(merged));
         const nextTold = facts.length ? remember(told, facts) : told;
         const toldChanged = nextTold !== told && !sameTold(told, nextTold);
+        const had = new Set(spends.map((s) => s.id));
+        const kept = rows === spends ? skips : withoutPaid(skips, rows.filter((s) => !had.has(s.id)));
         if (rows !== spends || toldChanged || readAt !== undefined) {
           set({
             ...(rows !== spends && { spends: rows }),
+            ...(kept !== skips && { skips: kept }),
             ...(toldChanged && { told: nextTold }),
             ...(readAt !== undefined && { messagesReadAt: readAt, readBy: READER }),
           });

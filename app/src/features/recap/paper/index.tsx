@@ -100,7 +100,7 @@ function Veto({ page, recap, lang }: PageProps<'veto'>) {
   return (
     <>
       <Picture name="trophy" style={{ marginBottom: tight ? 8 : 16 }}>
-        {(w) => <Svg width={w} height={w * 360 / CUP} viewBox={`0 0 ${CUP} 360`} style={{ position: 'absolute' }}><Engraved at="translate(150 300)" width={176} height={42}>{rupees(page.amount)}</Engraved></Svg>}
+        {(w) => <Svg width={w} height={w * 360 / CUP} viewBox={`0 0 ${CUP} 360`} style={{ position: 'absolute' }}><Engraved at="translate(150 300)" width={176} height={42}>{`${page.how ? '~' : ''}${rupees(page.amount)}`}</Engraved></Svg>}
       </Picture>
       <Head size={14.6} short={12.4} center lines={2}>{title}</Head>
       {lines.map((x) => <Words key={x} center style={{ marginTop: tight ? 4 : 12, marginBottom: tight ? 0 : 8 }}>{x}</Words>)}

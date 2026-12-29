@@ -18,6 +18,7 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
   notifications stay up to date. Bank messages are also read when one arrives within 15 minutes of a shop or payment app being open. Turn either one off, and the phone stops looking for it.
 - On Android the phone's own list of opened apps is checked while the screen is on. Of all of it, only the times you opened a shop you picked are
   kept, for two weeks, to say "Opened Swiggy 5 times, paid twice". They stay on the phone, unless you ask Chanakya about that line.
+  When a budget banner was shown over one of these shops is kept for about a year, on the phone only, to say how many ended in a skip.
 - Your payments are saved on the phone only, and Android doesn't copy them to a Google backup.
 
 ## What goes to AI

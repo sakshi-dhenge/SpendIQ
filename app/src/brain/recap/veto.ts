@@ -1,5 +1,6 @@
 import { inMonth } from '../../core/money.ts';
 import { choiceKey, standing, upcoming } from '../../core/repeats.ts';
+import { skipsIn, sumOf } from '../../core/skips.ts';
 import type { Skip } from '../../core/types.ts';
 import { planName } from '../insights/look.ts';
 import type { Ledger } from '../now.ts';
@@ -7,7 +8,8 @@ import type { When } from './look.ts';
 import { namedAs } from './things.ts';
 import type { Refused, VetoPage } from './types.ts';
 
-const refused = (s: Skip): Refused => ({ id: s.id, amount: s.amount, on: new Date(s.at), budget: s.categoryId, ...namedAs(s.item) });
+const roughly = (skips: Skip[]) => { const { how } = sumOf(skips); return how === 'exact' ? {} : { how }; };
+const refused = (s: Skip): Refused => ({ id: s.id, amount: s.amount, ...roughly([s]), on: new Date(s.at), budget: s.categoryId, ...namedAs(s.item) });
 
 /** The plans they said they cancelled in this month, each at one charge. One that was charged again since then is still running. */
 function cancelledIn(l: Ledger, { now, at }: When): VetoPage['cancelled'] {
@@ -23,8 +25,11 @@ function cancelledIn(l: Ledger, { now, at }: When): VetoPage['cancelled'] {
 }
 
 export function veto(l: Ledger, when: When): VetoPage | undefined {
-  const skips = l.skips.filter((s) => s.amount > 0 && inMonth(s.at, when.at) && new Date(s.at) <= when.at).sort((a, b) => a.at.localeCompare(b.at)).map(refused);
+  const mine = skipsIn(l.skips, when.at).filter((s) => new Date(s.at) <= when.at).sort((a, b) => a.at.localeCompare(b.at));
+  const skips = mine.map(refused);
   const cancelled = cancelledIn(l, when);
   const all = [...skips, ...cancelled];
-  return all.length ? { is: 'veto', amount: all.reduce((n, x) => n + x.amount, 0), count: all.length, skips, cancelled } : undefined;
+  const amount = all.reduce((n, x) => n + x.amount, 0);
+  // The page is about money, so skips without an amount can't fill it by themselves.
+  return amount ? { is: 'veto', amount, ...roughly(mine), count: all.length, skips, cancelled } : undefined;
 }

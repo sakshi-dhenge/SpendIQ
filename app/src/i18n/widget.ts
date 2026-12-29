@@ -1,4 +1,4 @@
-import { count, rupees } from '../core/format.ts';
+import { count } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
 
@@ -8,7 +8,7 @@ const en = {
   /** Beside the amount. */
   over: 'over this month',
   plan: (item: string) => `for ${item} today`, counted: 'Already in your budget',
-  kept: (n: number) => `You kept ${rupees(n)}`, saved: 'kept', stays: 'Still in your budget',
+  kept: (n: string) => `You kept ${n}`, saved: 'kept', stays: 'Still in your budget',
   sooner: (goal: string, days: number) => days ? `${goal} comes ${count(days, 'day')} sooner` : `Closer to ${goal}`,
 };
 
@@ -19,7 +19,7 @@ export const widgetCopy: Record<Lang, typeof en> = {
     pin: { title: 'होम स्क्रीन पर जोड़ें', note: 'SpendIQ खोले बिना देखें कि कितना बाकी है।' },
     over: 'इस महीने ज़्यादा',
     plan: (item) => `आज ${item} के लिए`, counted: 'बजट में पहले से है',
-    kept: (n) => `आपने ${rupees(n)} बचाए`, saved: 'बचाए', stays: 'अभी भी आपके बजट में हैं',
+    kept: (n) => `आपने ${n} बचाए`, saved: 'बचाए', stays: 'अभी भी आपके बजट में हैं',
     sooner: (goal, days) => days ? `${goal} अब ${days} दिन पहले` : `${goal} अब और क़रीब है`,
   },
   'mr-IN': {
@@ -27,7 +27,7 @@ export const widgetCopy: Record<Lang, typeof en> = {
     pin: { title: 'होम स्क्रीनवर जोडा', note: 'SpendIQ न उघडता किती बाकी आहेत ते पाहा.' },
     over: 'या महिन्यात जास्त',
     plan: (item) => `आज ${mr(item, 'साठी')}`, counted: 'बजेटमध्ये आधीच धरलंय',
-    kept: (n) => `तुम्ही ${rupees(n)} वाचवले`, saved: 'वाचवले', stays: 'अजूनही तुमच्या बजेटमध्ये आहेत',
+    kept: (n) => `तुम्ही ${n} वाचवले`, saved: 'वाचवले', stays: 'अजूनही तुमच्या बजेटमध्ये आहेत',
     sooner: (goal, days) => days ? `${goal} आता ${days} दिवस आधी` : `${goal} आता आणखी जवळ आहे`,
   },
 };

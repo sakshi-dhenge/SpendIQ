@@ -1,5 +1,6 @@
 import { countable } from './money.ts';
 import type { Upcoming } from './repeats.ts';
+import { isSkip } from './skips.ts';
 import type { Skip, Spend } from './types.ts';
 
 /** One day of the calendar. `paid` leaves out money set aside for it, which nobody has spent yet. */
@@ -16,7 +17,7 @@ export function daysOf(l: { spends: Spend[]; skips: Skip[]; due: Upcoming[] }, o
     if (s.source === 'plan') day.aside += s.amount;
     else day.paid += s.amount;
   }
-  for (const s of l.skips) if (s.amount > 0) here(new Date(s.at))?.kept.push(s);
+  for (const s of l.skips) if (isSkip(s)) here(new Date(s.at))?.kept.push(s);
   for (const u of l.due) { const day = here(u.on); if (day) { day.due.push(u); day.coming += u.amount; } }
   days.forEach((d) => d.rows.sort((a, b) => b.at.localeCompare(a.at)));
   return days;

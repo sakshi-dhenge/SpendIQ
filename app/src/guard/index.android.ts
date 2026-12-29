@@ -6,9 +6,10 @@ import type { Visit } from '../core/types.ts';
 import type { Guard } from './types.ts';
 
 type Mail = 'mailToken' | 'clearMailToken' | 'revokeMail';
-const native = requireNativeModule<Omit<Guard, 'pinWidget' | Mail | 'platform' | 'start' | 'configure' | 'onInboxChanged' | 'paid' | 'visits' | 'microphoneTaken'> & Required<Pick<Guard, Mail>> & {
+const native = requireNativeModule<Omit<Guard, 'pinWidget' | Mail | 'platform' | 'start' | 'configure' | 'onInboxChanged' | 'paid' | 'visits' | 'nudges' | 'microphoneTaken'> & Required<Pick<Guard, Mail>> & {
   paid(json: string): Promise<void>;
   visits(): Promise<Visit[]>;
+  nudges(): Promise<Visit[]>;
   microphoneTaken(): Promise<boolean>;
   pinWidget: NonNullable<Guard['pinWidget']>;
   start(enable: boolean): Promise<void>;
@@ -40,6 +41,7 @@ export const guard: Guard = {
   leaveApp: () => native.leaveApp(),
   paid: (n) => native.paid(JSON.stringify(n)),
   visits: () => native.visits(),
+  nudges: () => native.nudges(),
   microphoneTaken: () => native.microphoneTaken(),
   mailToken: (account, ask) => native.mailToken(account, ask),
   clearMailToken: (token) => native.clearMailToken(token),

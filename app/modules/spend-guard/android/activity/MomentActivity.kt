@@ -17,6 +17,7 @@ class MomentActivity : ReactActivity() {
         putString("pkg", intent.getStringExtra("pkg"))
         putString("categoryId", intent.getStringExtra("categoryId"))
         putBoolean("typing", intent.getBooleanExtra("typing", false))
+        putBoolean("skip", intent.getBooleanExtra("skip", false))
       }
     }
   )

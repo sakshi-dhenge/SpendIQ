@@ -13,10 +13,12 @@ import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type MonthPlan, type Plan, type Step } from './plan.ts';
 import { reachedOn, type WhatIf } from './whatIf.ts';
 import type { About } from '../i18n/whatIf.ts';
-import { countsAsSpent, categoryState, countable, dailyPlan, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
+import { countsAsSpent, categoryState, countable, dailyPlan, dayKey, daysCloser, goalName, goalState, hasGoal, missingStart, monthlyPlan, monthState } from './money.ts';
 import { canStop, running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
 import { financeWord, matching } from './things.ts';
+import { skipsIn, sumOf } from './skips.ts';
+import { skipAmount, skipsCopy, withTail } from '../i18n/skips.ts';
 import type { Span } from './when.ts';
 import { spentWhere, splitOf, topPlaces, type Loose } from './where.ts';
 import { plain, serviceFor } from './subscriptions.ts';
@@ -208,10 +210,12 @@ function biggestAnswer(route: Of<'biggest'>, l: Ledger, now: Date, lang: Lang): 
 /** What skipping kept this month, as on the Calendar. The goal has its own figure. */
 function savedAnswer(l: Ledger, now: Date, lang: Lang): AskAnswer {
   const say = planCopy[lang].savedNow;
-  const mine = l.skips.filter((x) => x.amount > 0 && inMonth(x.at, now)).sort((a, b) => b.amount - a.amount);
+  const mine = skipsIn(l.skips, now).sort((a, b) => b.amount - a.amount);
+  const { count, amount, how } = sumOf(mine);
   const g = hasGoal(l.goal) ? say.goal(l.goal.name, goalState(l.goal, l.skips, now).saved, l.goal.target) : '';
   if (!mine.length) return { ...PLAIN, headline: say.none, text: g };
-  return { ...PLAIN, tone: 'saved', headline: rupees(mine.reduce((n, x) => n + x.amount, 0)), after: say.after, text: `${say.text(mine.length, mine[0].item, mine[0].amount)} ${g}`.trim() };
+  if (!amount) return { ...PLAIN, headline: skipsCopy[lang].inMonth(count, monthName(now, lang)), text: g };
+  return { ...PLAIN, tone: 'saved', headline: rupees(amount), after: withTail(lang, how, say.after), text: `${say.text(count, mine[0].item, skipAmount(lang, sumOf([mine[0]])))} ${g}`.trim() };
 }
 
 function talkAnswer(about: Of<'talk'>['about'], l: Ledger, now: Date, lang: Lang): AskAnswer {

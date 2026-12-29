@@ -76,10 +76,10 @@ export const seedSpends: Spend[] = [
 
 export const seedSkips: Skip[] = (
   [
-    [3, 'Dinner order', 349, 'food'], [8, 'Dessert', 260, 'food'], [9, 'Coffee', 120, 'food'],
-    [14, 'Snacks order', 299, 'food'], [16, 'Sunglasses', 799, 'shopping'], [21, 'Earphones case', 423, 'shopping'],
+    [3, 'Dinner order', 349, 'food', 'Swiggy'], [8, 'Dessert', 260, 'food', 'Zomato'], [9, 'Coffee', 120, 'food'],
+    [14, 'Snacks order', 299, 'food', 'Zomato'], [16, 'Sunglasses', 799, 'shopping', 'Amazon'], [21, 'Earphones case', 423, 'shopping', 'Amazon'],
   ] as const
-).map(([d, item, amount, categoryId], i) => ({ id: `demo-s${i}`, at: day(d, '21:00'), item, amount, categoryId }));
+).map(([d, item, amount, categoryId, shop], i) => ({ id: `demo-s${i}`, at: day(d, '21:00'), item, amount, categoryId, ...(shop && { shop }) }));
 
 export const seedCategories: Category[] = [
   { id: 'food', name: 'Food', icon: 'food', limit: 6000, goal: { kind: 'limit' } },
@@ -99,3 +99,12 @@ export const seedProfile: Profile = {
 
 /** Five looks at one app in the sample's last week. Two of them ended in an order. */
 export const seedVisits: Visit[] = ['19T21:05', '20T20:32', '22T13:10', '23T20:51', '25T22:18'].map((at) => ({ pkg: 'in.swiggy.android', at: Date.parse(`2026-12-${at}:00`) }));
+
+/** Banners the sample month was shown. Five ended in the skips above, four in the orders of that evening, and two in neither. */
+export const seedNudges: Visit[] = (
+  [
+    ['in.swiggy.android', '03T20:58'], ['com.application.zomato', '08T20:58'], ['com.application.zomato', '14T20:58'], ['in.amazon.mShop.android.shopping', '16T20:58'],
+    ['in.swiggy.android', '18T20:21'], ['in.swiggy.android', '20T20:32'], ['in.amazon.mShop.android.shopping', '21T20:58'], ['in.swiggy.android', '22T13:10'],
+    ['in.swiggy.android', '23T20:51'], ['com.application.zomato', '24T21:06'], ['in.swiggy.android', '25T22:18'],
+  ] as const
+).map(([pkg, at]) => ({ pkg, at: Date.parse(`2026-12-${at}:00`) }));

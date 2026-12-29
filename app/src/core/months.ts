@@ -1,6 +1,7 @@
 import { asOf } from './days.ts';
 import type { Kind } from './merchants.ts';
 import { countsAsSpent, type BudgetTone } from './money.ts';
+import { skipsIn, sumOf, type SkipSum } from './skips.ts';
 import type { Skip, Spend } from './types.ts';
 import { apartOf, spentWhere, topPlaces, type WherePlace } from './where.ts';
 
@@ -57,7 +58,7 @@ export type StoodOut =
   /** Of the shops and apps they kept going back to, the one that got the most. */
   | { kind: 'place'; place: WherePlace & { kind: Kind } }
   | { kind: 'largest'; spend: Spend }
-  | { kind: 'skipped'; amount: number }
+  | ({ kind: 'skipped' } & SkipSum)
   | { kind: 'invested'; amount: number };
 
 const MOVED = 300;
@@ -81,8 +82,8 @@ export function stoodOut(l: { spends: Spend[]; skips: Skip[]; categories: { id: 
   const inIt = (iso: string) => index(new Date(iso)) === index(at);
   const largest = l.spends.reduce<Spend | undefined>((n, s) => (s.source !== 'plan' && countsAsSpent(s) && inIt(s.at) && s.merchant !== 'Unknown payee' && s.amount > (n?.amount ?? 0) ? s : n), undefined);
   if (largest && largest.amount >= LARGE) out.push({ kind: 'largest', spend: largest });
-  const skipped = l.skips.reduce((n, s) => n + (inIt(s.at) ? Math.max(0, s.amount) : 0), 0);
-  if (skipped) out.push({ kind: 'skipped', amount: skipped });
+  const skipped = sumOf(skipsIn(l.skips, at));
+  if (skipped.count) out.push({ kind: 'skipped', ...skipped });
   const invested = apartOf(l.spends, at).find((r) => r.id === 'invest')?.total;
   if (invested) out.push({ kind: 'invested', amount: invested });
   return out;

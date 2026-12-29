@@ -1,4 +1,5 @@
 import { countsAsSpent } from '../core/money.ts';
+import { isSkip } from '../core/skips.ts';
 import type { Category, Lang, Skip, Spend } from '../core/types.ts';
 import { coachCopy } from '../i18n/coach.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -21,7 +22,7 @@ export function learn(spends: Spend[], all: Skip[], categories: Category[], lang
   if (hit) return hit.result;
 
   // What a month had left over goes to the goal as a row of its own, and nobody skipped anything for it.
-  const skips = all.filter((s) => s.amount > 0);
+  const skips = all.filter(isSkip);
   const t = coachCopy[lang].traits;
   const out: Trait[] = [];
 

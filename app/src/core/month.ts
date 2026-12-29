@@ -1,4 +1,5 @@
 import { countable, dayKey, dayTotals, type Today } from './money.ts';
+import { isSkip } from './skips.ts';
 import type { Category, Skip, Spend } from './types.ts';
 
 export type Planned = { item: string; amount: number; categoryId: string };
@@ -36,7 +37,7 @@ export function monthOf(l: { categories: Category[]; spends: Spend[]; skips: Ski
   }
   const parts = l.categories.map((c) => ({ c, ...dayTotals(c, l.spends, now) }));
   const each = new Map(parts.map(({ c, month, today, shares }) => [c.id, Math.max(0, Math.floor((month.left - (today.plan ? 0 : today.left)) / Math.max(1, shares - 1)))]));
-  const kept = new Set(l.skips.filter((s) => s.amount > 0).map((s) => dayKey(new Date(s.at))));
+  const kept = new Set(l.skips.filter(isSkip).map((s) => dayKey(new Date(s.at))));
   const known = l.knownFrom ?? '';
   const sum = (f: (p: (typeof parts)[number]) => number) => parts.reduce((n, p) => n + f(p), 0);
   const today = { left: sum((p) => p.today.left), share: sum((p) => p.today.share), spent: spent[date], parts: parts.map((p) => ({ id: p.c.id, today: p.today, monthLeft: p.month.left, fraction: p.month.fraction })) };

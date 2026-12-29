@@ -1,8 +1,10 @@
 import { rupees } from '../core/format.ts';
 import { dayKey, goalState, monthState, toGoal } from '../core/money.ts';
 import { monthOf, type Month } from '../core/month.ts';
+import { sumOf } from '../core/skips.ts';
 import type { Category, Goal, Lang, Skip, Spend } from '../core/types.ts';
 import { momentCopy } from '../i18n/moment.ts';
+import { skipAmount, withTail } from '../i18n/skips.ts';
 import { widgetCopy } from '../i18n/widget.ts';
 import type { WidgetDay } from './types.ts';
 
@@ -24,9 +26,10 @@ function message(l: Ledger, month: Month, day: Date) {
   if (skip && kept) {
     const before = goalState(l.goal, l.skips.filter((s) => s !== skip), day);
     const sent = toGoal(skip);
+    const { how } = sumOf([skip]);
     const closer = before.daysLeft - goalState(l.goal, l.skips, day).daysLeft;
     return {
-      kind: 'kept', amount: rupees(kept), headline: t.kept(kept), caption: t.saved,
+      kind: 'kept', amount: rupees(kept), headline: t.kept(skipAmount(lang, { amount: kept, how })), caption: withTail(lang, how, t.saved),
       detail: sent && before.left && dayKey(day) >= l.goal.startedOn ? t.sooner(l.goal.name, closer) : t.stays,
     } as const;
   }

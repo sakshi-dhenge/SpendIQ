@@ -20,7 +20,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 Most apps tell you about a small spend after the money is gone. SpendIQ speaks up before it goes.
 
-1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner adds how far over and one fact from your month. It speaks once more as you go to pay, and once the money has left. If you ask for it, a shop waits five seconds while its budget is over.
+1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner adds how far over and one fact from your month, with one button: "Skip it". Say about how much it was in one tap, and the month keeps count. It speaks once more as you go to pay, and once the money has left. If you ask for it, a shop waits five seconds while its budget is over.
 2. **Talk:** tap the amount to see where the month went, and ask Chanakya from there. Say "Biryani, paanch sau", and she shows what this leaves for the rest of the month.
 3. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.
 4. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, and one tap undoes them.

@@ -2,14 +2,16 @@ import { answer, budgetFor, paidRow, type AskRoute } from '../../../core/ask.ts'
 import type { Tell } from '../../../core/about.ts';
 import { withLimit } from '../../../core/budgets.ts';
 import { exactly, rupees } from '../../../core/format.ts';
+import { skipsIn, sumOf } from '../../../core/skips.ts';
 import { sharesOut } from '../../../core/sum.ts';
-import { categoryState, dayKey, goalName, inMonth } from '../../../core/money.ts';
+import { categoryState, dayKey, goalName } from '../../../core/money.ts';
 import type { Category, Lang } from '../../../core/types.ts';
 import { dayIn, digits } from '../../../core/when.ts';
 import { factLine } from '../../../i18n/about.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { askedCopy } from '../../../i18n/asked.ts';
 import { planCopy } from '../../../i18n/plan.ts';
+import { skipAmount } from '../../../i18n/skips.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { saysNo, saysYesterday, setsAside } from '../../../services/paid.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
@@ -95,7 +97,7 @@ export function skipped({ amount, budget, item }: { amount: number; budget: stri
   const w = categoryWords(lang, c);
   const back = andBack(useStore, () => useStore.getState().skip({ heard: ctx.heard, item: item ? item.replace(/^\p{L}/u, (x) => x.toUpperCase()) : w.name, amount, categoryId: budget }));
   const { skips } = useStore.getState();
-  const kept = skips.filter((x) => inMonth(x.at, now)).reduce((n, x) => n + x.amount, 0);
+  const kept = skipAmount(lang, sumOf(skipsIn(skips, now)));
   const { left } = categoryState(c, l.spends, now);
   const copy = askedCopy[lang].skipped;
   return done(ctx, copy.line(item ?? w.inline, amount), back, `${item ?? c.name}, ${rupees(amount)}, is kept as skipped and not as spent`, copy.note(kept, left > 0 ? planCopy[lang].log.left(left, w) : ''));

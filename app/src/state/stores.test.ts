@@ -14,6 +14,8 @@ const { useAbout } = await import('./about.ts');
 const { useQuestion } = await import('./question.ts');
 const { useJobs } = await import('./jobs.ts');
 const { useDid, world } = await import('./did.ts');
+const { removeSkip } = await import('./skips.ts');
+const { skippedAnswer } = await import('../ai/agent/plainFacts.ts');
 const { importMessages } = await import('../core/messageImport.ts');
 const { makeRoom } = await import('../core/plan.ts');
 const { dayKey, categoryState, countable, cumulative, goalState, todayState } = await import('../core/money.ts');
@@ -359,4 +361,57 @@ test('remembered sums reflect a new payment, a changed budget, and a new day at 
   const nextMonth = new Date(t1.getFullYear(), t1.getMonth() + 1, 2, 10, 0);
   assert.equal(countable(s().spends, nextMonth).length, 0);
   assert.equal(cumulative(s().categories, s().spends, nextMonth).at(-1), 0);
+});
+
+test('a skip counts from the first tap, takes an amount later, and one visit is one skip', () => {
+  const before = s().skips.length;
+  const id = s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' });
+  const mine = () => s().skips.find((x) => x.id === id);
+  assert.deepEqual([mine()?.amount, mine()?.goal], [0, 0]);
+  assert.equal(s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' }), id);
+  assert.equal(s().skips.length, before + 1);
+  s().priceSkip(id, { amount: 400, range: { from: 300, to: 500 } });
+  assert.deepEqual([mine()?.amount, mine()?.range], [400, { from: 300, to: 500 }]);
+  s().priceSkip(id, { amount: 420 });
+  assert.deepEqual([mine()?.amount, mine()?.range], [420, undefined], 'a typed amount is no longer a range');
+});
+
+test('removing a skip can be undone, with what of it went to the goal', () => {
+  const id = s().skip(intent('Jacket', 500));
+  const limit = () => s().categories.find((c) => c.id === 'groceries')!.limit;
+  const usual = limit();
+  useDid.getState().doIt('goal', [{ do: 'save', skipId: id, from: 'groceries', amount: 300, goal: 'Goa trip' }]);
+  const undo = removeSkip(id);
+  assert.deepEqual([s().skips.some((x) => x.id === id), limit()], [false, usual]);
+  undo();
+  assert.deepEqual([s().skips.find((x) => x.id === id)?.goal, limit()], [300, usual - 300]);
+});
+
+test('a payment at the shop takes the skip back in the same import', () => {
+  const id = s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' });
+  const row = (merchant: string) => ({ id: `late-${merchant}`, at: s().demoClock, merchant, amount: 330, categoryId: 'food', source: 'sms' as const });
+  s().importSpends([row('Zomato')]);
+  assert.ok(s().skips.some((x) => x.id === id));
+  s().importSpends([row('Swiggy')]);
+  assert.ok(!s().skips.some((x) => x.id === id));
+});
+
+test('skips saved before there were ranges still load, beside new ones', async () => {
+  const old = { id: 'old', at: '2026-12-03T21:00:00', item: 'Dinner order', amount: 349, categoryId: 'food' };
+  useStore.setState({ skips: [old, { ...old, id: 'new', amount: 500, range: { from: 500 }, shop: 'Swiggy', goal: 0 }] });
+  await useStore.persist.rehydrate();
+  assert.deepEqual(s().skips.map((x) => [x.id, x.amount, x.range?.from]), [['old', 349, undefined], ['new', 500, 500]]);
+  // The sample's own skips learn their shop, or none of its nudges would seem to have worked.
+  useStore.setState({ skips: [{ ...old, id: 'demo-s0' }] });
+  await useStore.persist.rehydrate();
+  assert.equal(s().skips[0].shop, 'Swiggy');
+});
+
+test('Chanakya says a range as about, and counts a skip without an amount', () => {
+  const one = { id: 'a', at: '2026-12-26T20:00:00', item: 'Swiggy', shop: 'Swiggy', categoryId: 'food', goal: 0, amount: 400, range: { from: 300, to: 500 } };
+  const none = { ...one, id: 'b', amount: 0, range: undefined };
+  const said = (...skips: (typeof one | typeof none)[]) => { useStore.setState({ skips }); const a = skippedAnswer('food', world() as never, new Date(s().demoClock), 'en-IN'); return [a.headline, a.after, a.lines]; };
+  assert.deepEqual(said(one), ['₹400', 'or so kept by skipping food this month', ['Swiggy, about ₹400']]);
+  assert.deepEqual(said(one, none), ['₹400', 'or more kept by skipping food this month', ['Swiggy, about ₹400', 'Swiggy, No amount']]);
+  assert.equal(said(none)[0], '1 skip in December');
 });

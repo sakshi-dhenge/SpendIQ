@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideInUp, SlideOutDown, SlideOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,14 +17,15 @@ import { Pause } from '../moment/Pause.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
 import { world } from '../state/did.ts';
-import { justDid } from '../state/justDid.ts';
 import { now, useNow, useStore } from '../state/store.ts';
+import { useVisits } from '../state/visits.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
 
 const BANK_AFTER = 900;
 const BANK_FOR = 2600;
 const BANNER_FOR = 8000;
+const SHOP = 'Khaana';
 const red = { minHeight: 40, borderRadius: 12, backgroundColor: khaana.red, justifyContent: 'center', paddingHorizontal: 18 } as const;
 
 /**
@@ -45,6 +46,8 @@ export default function Shop() {
   const hole = Platform.OS === 'web' && inset.top >= 40;
   const [arrived, setArrived] = useState(false);
   const [open, setOpen] = useState(false);
+  /** They tapped "Skip it" on the banner, so the card opens at its question. */
+  const [skipping, setSkipping] = useState(false);
   const [seen, setSeen] = useState(false);
   const [banner, setBanner] = useState<Said>();
   const [paused, setPaused] = useState(false);
@@ -54,17 +57,25 @@ export default function Shop() {
   const [sheet, setSheet] = useState<'cart' | 'paid'>();
   const [bank, setBank] = useState<number>();
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
-  const { left } = categoryState(food, spends, t);
   const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t)), [food, spends, t.getTime()]);
   const nudge = useMemo(() => nudgeFor(world(), food, t), [food, spends, t.getTime()]);
   const items = MENU.filter((m) => cart.includes(m.id));
   const total = items.reduce((n, m) => n + m.price, 0);
+  /** As the phone counts them: the banners of one visit are one nudge. */
+  const counted = useRef(false);
+  const nudged = (says: Said) => {
+    setBanner(says);
+    if (demo && !counted.current) useVisits.setState((v) => ({ pretend: [...v.pretend, { pkg: SHOP, at: +now() }] }));
+    counted.current = true;
+  };
+  // Nothing done in a pretend shop may stay in a real month.
+  useEffect(() => demo ? undefined : () => { const { skips, takeBack } = useStore.getState(); for (const s of skips) if (s.shop === SHOP) takeBack('skip', s.id); }, [demo]);
   useEffect(() => {
     const id = setTimeout(() => {
       setArrived(true);
       // As the phone does it: the pause if they asked for one, and otherwise a banner. Neither while there is room.
       if (nudge && (show === 'pause' || (pause && pill.tone === 'over'))) setPaused(true);
-      else if (nudge) setBanner({ ...pill, ...nudge });
+      else if (nudge) nudged({ ...pill, ...nudge });
     }, 700);
     return () => clearTimeout(id);
   }, []);
@@ -84,14 +95,15 @@ export default function Shop() {
   }, [bank]);
 
   const under = (hole ? 5 : Math.max(inset.top, 12) + 2) + 50;
-  const ask = () => { setSeen(true); setBanner(undefined); setOpen(true); };
+  const ask = () => { setSeen(true); setBanner(undefined); setSkipping(false); setOpen(true); };
+  const skip = () => { ask(); setSkipping(true); };
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const add = (id: Dish['id']) => {
     setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   };
   const toPay = () => {
     setSheet('cart');
-    setBanner(nudge && { ...pill, ...nudge, detail: nudge.before });
+    if (nudge) nudged({ ...pill, ...nudge, detail: nudge.before });
   };
   const order = () => {
     setCart((c) => (c.includes(MENU[0].id) ? c : [MENU[0].id, ...c]));
@@ -104,7 +116,7 @@ export default function Shop() {
     let after: Said | undefined;
     // Only the sample month takes a pretend payment. A real month must never hold one.
     if (demo) {
-      const row: Spend = { id: `khaana-${Date.now().toString(36)}`, at: now().toISOString(), merchant: 'Khaana', amount: paid, categoryId: food.id, source: 'sms' };
+      const row: Spend = { id: `khaana-${Date.now().toString(36)}`, at: now().toISOString(), merchant: SHOP, amount: paid, categoryId: food.id, source: 'sms' };
       const told = toldFor(row, spends.filter((s) => !before.has(s.id)));
       importSpends([row]);
       if (told) resolvePayment(told.id, row.id, true);
@@ -229,12 +241,12 @@ export default function Shop() {
           <Pill data={pill} startSmall onPress={ask} />
         </Animated.View>
       ) : null}
-      {banner && !open ? <View pointerEvents="box-none" style={{ position: 'absolute', top: under, left: 10, right: 10 }}><Banner key={banner.title + banner.detail} said={banner} onPress={ask} /></View> : null}
+      {banner && !open ? <View pointerEvents="box-none" style={{ position: 'absolute', top: under, left: 10, right: 10 }}><Banner key={banner.title + banner.detail} said={banner} onPress={ask} onSkip={sheet === 'paid' ? undefined : skip} /></View> : null}
       {paused && nudge ? <Pause says={nudge} tone={pill.tone} top={under} onGo={() => setPaused(false)} onLeave={leave} /> : null}
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} exiting={reduced ? undefined : FadeOut.duration(90)} style={{ position: 'absolute', inset: 0 }}>
           <Pressable accessibilityLabel={copy.close} onPress={() => setOpen(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.5)' }} />
-          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" shop={{ kind: 'food_app' }} onClose={() => setOpen(false)} onAsk={() => { setOpen(false); router.push('/ask'); }} onLeaveApp={leave} onNotToday={left > 0 ? () => justDid(say.left(rupees(left))) : undefined} /></View>
+          <View style={{ paddingTop: hole ? 6 : Math.max(inset.top, 8), paddingHorizontal: 8 }}><Moment categoryId="food" start={skipping ? 'skip' : undefined} shop={{ kind: 'food_app', name: SHOP }} onClose={() => setOpen(false)} onAsk={() => { setOpen(false); router.push('/ask'); }} onLeaveApp={leave} /></View>
         </Animated.View>
       ) : null}
     </View>

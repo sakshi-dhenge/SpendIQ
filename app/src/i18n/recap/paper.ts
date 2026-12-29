@@ -2,6 +2,7 @@ import type { BadgePage, DangerPage, GoalPage, HeadlinePage, LeakPage, LoyalPage
 import { dayName, longDate, monthName, rupees, weekdayName } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { itemWords } from '../items.ts';
+import { skipAmount } from '../skips.ts';
 import { mr as joined } from '../words.ts';
 
 /** The month being told and the one before it. */
@@ -38,7 +39,7 @@ const en = {
   often: (names: string[]) => `Most often: ${names.map(whole).join(', ')}.`,
 
   noes: (n: number): string => (n === 1 ? 'saved by saying no once' : `saved by saying no ${n === 2 ? 'twice' : `${small(n)} times`}`),
-  largest: (item: string, n: number) => `The largest no: ${item}, ${rupees(n)}.`,
+  largest: (item: string, n: string) => `The largest no: ${item}, ${n}.`,
   stopped: (name: string, n: number) => `You told us that you stopped ${name}, ${rupees(n)}.`,
 
   packed: (goal: string, percent: number, isTrip: boolean) => `${goal}, ${percent}% ${isTrip ? 'packed' : 'there'}`,
@@ -102,7 +103,7 @@ const hi: PaperWords = {
   often: (names) => `सबसे ज़्यादा बार: ${names.map(whole).join(', ')}।`,
 
   noes: (n) => `${hiN(n)} बार ना कहकर बचाए`,
-  largest: (item, n) => `सबसे बड़ी ना: ${item}, ${rupees(n)}।`,
+  largest: (item, n) => `सबसे बड़ी ना: ${item}, ${n}।`,
   stopped: (name, n) => `आपने बताया कि ${name} बंद किया, ${rupees(n)}।`,
 
   packed: (goal, n) => `${goal}, ${n}% तैयार`,
@@ -157,7 +158,7 @@ const mr: PaperWords = {
   often: (names) => `सर्वात जास्त वेळा: ${names.map(whole).join(', ')}.`,
 
   noes: (n) => `${mrN(n)} वेळा नाही म्हणून वाचले`,
-  largest: (item, n) => `सर्वात मोठा नकार: ${item}, ${rupees(n)}.`,
+  largest: (item, n) => `सर्वात मोठा नकार: ${item}, ${n}.`,
   stopped: (name, n) => `${name} बंद केल्याचं तुम्ही सांगितलं, ${rupees(n)}.`,
 
   packed: (goal, n) => `${goal}, ${n}% तयार`,
@@ -193,7 +194,7 @@ const headline = (p: HeadlinePage, t: PaperWords, x: In): Told => ({
 function veto(p: VetoPage, t: PaperWords, lang: Lang): Told {
   const [stopped] = p.cancelled;
   const named = p.skips.filter((s) => s.item).reduce<VetoPage['skips'][number] | undefined>((a, b) => (!a || b.amount > a.amount ? b : a), undefined);
-  return { title: t.noes(p.count), lines: stopped ? [t.stopped(stopped.name, stopped.amount)] : named && p.count > 1 ? [t.largest(itemWords(lang, named.item!), named.amount)] : [] };
+  return { title: t.noes(p.count), lines: stopped ? [t.stopped(stopped.name, stopped.amount)] : named && p.count > 1 ? [t.largest(itemWords(lang, named.item!), skipAmount(lang, named))] : [] };
 }
 
 /** What a page says, in the order it is read. The drawing takes its words from here too, so Listen reads what is on the page. */
@@ -212,16 +213,16 @@ export function told(p: Page, r: Recap, lang: Lang): Told {
 }
 
 /** The numbers that stand in the pictures belong in front of the words when they are heard. */
-function aloud(p: Page, { title, lines }: Told, t: PaperWords): string[] {
+function aloud(p: Page, { title, lines }: Told, t: PaperWords, lang: Lang): string[] {
   switch (p.is) {
     case 'headline': return [title, rupees(p.total), ...lines];
     case 'danger': return [title, `${p.percent}% ${lines[0]}`];
     case 'loyal': return [title, `${lines[0]}, ${rupees(p.spent)}`, lines[1]];
-    case 'veto': return [`${rupees(p.amount)} ${title}`, ...lines];
+    case 'veto': return [`${skipAmount(lang, p)} ${title}`, ...lines];
     default: return [title, ...lines];
   }
 }
 export function saidOf(p: Page, r: Recap, lang: Lang): string {
   const t = paperCopy[lang];
-  return aloud(p, told(p, r, lang), t).map((x) => (/[.?!।]$/.test(x) ? x : `${x}${t.end}`)).join(' ');
+  return aloud(p, told(p, r, lang), t, lang).map((x) => (/[.?!।]$/.test(x) ? x : `${x}${t.end}`)).join(' ');
 }

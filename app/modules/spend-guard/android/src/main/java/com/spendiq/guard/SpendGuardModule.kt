@@ -154,6 +154,8 @@ class SpendGuardModule : Module() {
 
     AsyncFunction("visits") { context.guardPrefs().visits() }
 
+    AsyncFunction("nudges") { context.guardPrefs().nudges() }
+
     AsyncFunction("messagesSince") { since: Long ->
       check(permission("messages") == "granted") { "Allow messages first" }
       context.messagesSince(since)

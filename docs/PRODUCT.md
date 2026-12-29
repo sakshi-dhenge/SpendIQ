@@ -29,8 +29,8 @@ The moment before paying. It has to work flawlessly before anything around it gr
    month. The card itself never asks what they are buying.
 3. **Decide:** it asks one thing, planned or just felt like it. Planned gets a plain yes or no. Felt like it also gets the goal,
    and a day to wait. What fits the month is never questioned.
-4. **Act:** a skipped amount moves the goal closer, and the next tap leaves the shopping app. Transfers are simulated and always
-   labelled so.
+4. **Act:** "Skip it" asks about how much it was, in one tap, and the next tap leaves the shopping app. The month keeps the list, and
+   each skip can be changed or removed. A skip adds nothing to a goal by itself. Transfers are simulated and always labelled so.
 
 Around it: a first run that finds pay and bills in bank messages, spend logging (statements, UPI Lite screenshots, receipts,
 voice), one main goal, the calendar, repeat charges and how to cancel them, and voice questions.
@@ -46,12 +46,14 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | Surface | The question they bring | The answer in three seconds | What they can do next |
 |---|---|---|---|
 | The capsule beside the camera | "How much has gone on this already?" | What this budget has paid this month, in green, amber or red | Nothing, or open it for the limit and the difference |
-| A banner, when low or over | "Does this one matter?" | How little is left or how far over, and one fact from their own month | Nothing is asked. A tap opens the card |
-| The black card over a shop | "Where has it all gone?" | The amount, how far over or what is left, and the two places that got the most | "Not today" leaves the shop, or ask Chanakya aloud. Nothing is asked |
+| A banner, when low or over | "Does this one matter?" | How little is left or how far over, and one fact from their own month | Nothing is asked. "Skip it" notes the skip, and a tap opens the card |
+| The black card over a shop | "Where has it all gone?" | The amount, how far over or what is left, and the two places that got the most | "Skip it", or ask Chanakya aloud. Nothing is asked before a tap |
+| After "Skip it" | "Do I have to work it out?" | Three amounts from what they usually pay there | One tap, type it, or leave it out. Then Undo, or leave the shop |
 | The pause, if they switched it on | "Do I still want this?" | How far over, and what the goal still needs | "Not today", or one tap beside it to go in |
 | The line after paying | "What did that do?" | Where the payment leaves the month | Nothing |
 | Home | "Where does my month stand?" | What is left to spend | Two things to do at most, a budget, the microphone |
 | A budget | "How is this one doing?" | What is left, or how far over | Its payments, and the months before |
+| Skips, from Home or a past month | "Do I ever really stop?" | How many this month, about how much together, and how many banners ended in one | Change the amount or remove one, with Undo |
 | Calendar | "What did that day cost?" | The day's amount | Another day by tap or slide, or a payment |
 | Goals | "When do I get there?" | What is saved, and the day | Slide to another day and see what it takes a month |
 | Chanakya | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
@@ -76,7 +78,9 @@ settled.
 - **Streaks, badges, confetti and cheering.** Shame makes people avoid their money. One true consequence does more. The one badge
   is on the last page of the month's recap ([LEARNINGS.md](LEARNINGS.md) says why).
 - **A bargain as a reason to buy.** A lower price waits until they have decided to buy, or it fits their month.
-- **A question inside an alert.** In the seconds before paying, a nudge has to work for somebody who never taps it.
+- **A question inside an alert.** In the seconds before paying, a nudge has to work for somebody who never taps it. Its one button,
+  "Skip it", is there to use or not. How much it was is asked on our card, after that tap.
+- **"Saved you ₹400".** A skip is money not spent that day, and nobody knows if it was spent the next. We say "₹400 or so, not spent".
 - **Hindi and Marathi in alerts over other apps.** They are English in every language of the app.
 - **The name of a fund, share or policy.** Chanakya says which kind fits and why.
 - **A second AI.** One Chanakya, with one prompt, one switch and one page about privacy.

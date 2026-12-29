@@ -1,6 +1,7 @@
 import type { HeadlinePage, Persona } from '../../brain/recap/index.ts';
 import type { Lang } from '../../core/types.ts';
 import { rupees } from '../../core/format.ts';
+import { low } from '../items.ts';
 import { mr } from '../words.ts';
 
 /** `now` is the month told, `before` the one before it, and `till` the day of the month it is told up to, while it is still going on. */
@@ -9,8 +10,6 @@ type Before = NonNullable<HeadlinePage['before']>;
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Inside an English sentence, unless it is written in capitals. */
-const low = (s: string) => (/^[A-Z][^A-Z]*$/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const list = (of: string[], and: string) => (of.length > 1 ? `${of.slice(0, -1).join(', ')} ${and} ${of.at(-1)}` : of.join(''));
 
 const hourEn = (h: number) => (h === 12 ? 'noon' : `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`);
@@ -46,7 +45,7 @@ const en = {
   veto: 'The veto trophy',
   unspent: 'not spent',
   saidNo: (n: number) => (n === 1 ? 'You said no once.' : `You said no ${n} times.`),
-  largest: (item: string, amount: number) => `The largest was ${low(item)}, ${rupees(amount)}.`,
+  largest: (item: string, amount: string) => `The largest was ${low(item)}, ${amount}.`,
   cancelled: (names: string[]) => `You cancelled ${list(names, 'and')}.`,
   goal: 'Goal momentum',
   there: (percent: number) => `${percent}% there`,
@@ -89,7 +88,7 @@ const hi: MagazineCopy = {
   veto: 'वीटो ट्रॉफ़ी',
   unspent: 'बच गए',
   saidNo: (n) => `आपने ${n} बार मना किया।`,
-  largest: (item, amount) => `सबसे बड़ी चीज़: ${item}, ${rupees(amount)}।`,
+  largest: (item, amount) => `सबसे बड़ी चीज़: ${item}, ${amount}।`,
   cancelled: (names) => `आपने ${list(names, 'और')} बंद किया।`,
   goal: 'लक्ष्य की रफ़्तार',
   there: (percent) => `${percent}% पूरा`,
@@ -131,7 +130,7 @@ const mrCopy: MagazineCopy = {
   veto: 'व्हेटो ट्रॉफी',
   unspent: 'वाचले',
   saidNo: (n) => `तुम्ही ${n} वेळा नाही म्हणालात.`,
-  largest: (item, amount) => `सर्वात मोठी गोष्ट: ${item}, ${rupees(amount)}.`,
+  largest: (item, amount) => `सर्वात मोठी गोष्ट: ${item}, ${amount}.`,
   cancelled: (names) => `तुम्ही ${list(names, 'आणि')} बंद केलं.`,
   goal: 'ध्येयाचा वेग',
   there: (percent) => `${percent}% पूर्ण`,

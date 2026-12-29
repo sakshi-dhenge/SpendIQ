@@ -12,14 +12,16 @@ import { comesFirst } from '../core/moneyNow.ts';
 import { makeRoom, treatDay, type Step as Change } from '../core/plan.ts';
 import { mostOf } from '../core/where.ts';
 import { isWorthIt } from '../core/worth.ts';
+import { priceOf, rangesFor, skipsIn, sumOf, type Price } from '../core/skips.ts';
 import type { Kind } from '../core/merchants.ts';
-import type { Intent } from '../core/types.ts';
+import type { Intent, SkipRange } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { usePinWidget } from '../guard/usePinWidget.ts';
 import { firstWords } from '../i18n/accounts.ts';
 import { cardsCopy, cardTitle } from '../i18n/cards.ts';
 import { momentCopy, nameIn } from '../i18n/moment.ts';
 import { planCopy } from '../i18n/plan.ts';
+import { monthOfSkips, skipsCopy } from '../i18n/skips.ts';
 import { storyCopy } from '../i18n/story.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { widgetCopy } from '../i18n/widget.ts';
@@ -61,27 +63,33 @@ type Step =
   | { s: 'price'; intent: Intent }
   /** `why` is their answer to the one question. A purchase that fits comfortably is never asked. */
   | { s: 'weigh'; intent: Intent; why?: 'planned' | 'felt' }
+  /** They tapped "Skip it". The skip `id` counts already, and this asks what it would have cost. */
+  | { s: 'cost'; id: string; typing?: boolean }
+  | { s: 'skipped'; id: string }
   /** `id` is the skip, the wish or the payment, or for a later day what was done to make room for it. */
   | { s: 'done'; how: 'skip' | 'wait' | 'buy' | 'later'; id: string; intent: Intent; why?: 'planned' | 'felt'; steps?: Change[]; on?: Date };
 
 const Title = ({ children }: { children: string }) => <T w="s" size="h1" color={night.ink}>{children}</T>;
 const Note = ({ children }: { children: string }) => <T size="small" color={night.sub}>{children}</T>;
 
-/** They have already said they want to weigh a purchase, and how they will enter it. */
-export type MomentStart = 'buy' | 'type';
+/** What they have already said: that they want to weigh a purchase, and how they will enter it, or that they skip it. */
+export type MomentStart = 'buy' | 'type' | 'skip';
 /** As many places as fit without turning the card into a list. */
 const PLACES = 2;
 
 /**
- * Opened from the alert, it shows the month and asks nothing. Only with `start` does it go through a purchase.
+ * Opened from the alert, it shows the month and asks nothing before a tap. With `start` it goes through a purchase or a skip.
  * `onLeaveApp` takes them out of the shopping app underneath, and `shop` is that app. Without them, the card was opened from inside SpendIQ.
  */
-export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind }; onClose: () => void; /** To Chanakya, already listening. */ onAsk: () => void; onLeaveApp?: () => void; /** They walked away without buying. */ onNotToday?: () => void; quiet?: boolean; start?: MomentStart }) {
-  const { categories, spends, skips, goal, profile, demo, told, skip, wait, buy, takeBack } = useStore();
+export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, start, shop }: { categoryId: string; shop?: { place?: string; kind?: Kind; /** For a shop we don't know, such as the pretend one. */ name?: string }; onClose: () => void; /** To Chanakya, already listening. */ onAsk: () => void; onLeaveApp?: () => void; quiet?: boolean; start?: MomentStart }) {
+  const { categories, spends, skips, goal, profile, demo, told, skip, skipShop, priceSkip, wait, buy, takeBack } = useStore();
   // The sample voice must never put a made-up purchase into someone's real ledger.
   const live = coach.mode === 'live';
   const canTalk = live || demo;
-  const [step, setStep] = useState<Step>({ s: 'open' });
+  const [chosen, setStep] = useState<Step>({ s: 'open' });
+  const mine = 'id' in chosen && chosen.s !== 'done' ? skips.find((x) => x.id === chosen.id) : undefined;
+  // A payment there can take the skip back while the card is still open.
+  const step: Step = (chosen.s === 'cost' || chosen.s === 'skipped') && !mine ? { s: 'open' } : chosen;
   const pin = usePinWidget(step.s === 'done' && step.how === 'skip' && 'offer');
   const [draft, setDraft] = useState('');
   const [words, setWords] = useState(0);
@@ -100,7 +108,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
   const top = useSafeAreaInsets().top;
   const keyboard = useKeyboardTop();
   const scroll = useRef<ScrollViewInstance>(null);
-  const typing = step.s === 'type' || step.s === 'price';
+  const typing = step.s === 'type' || step.s === 'price' || (step.s === 'cost' && !!step.typing);
   const room = keyboard.bottom - Math.max(top, 8) - 8;
   const [measured, setMeasured] = useState(0);
   const overflow = measured > room;
@@ -115,6 +123,8 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
   /** Why they are saving, in their own words. Theirs say more here than any of ours. */
   const reason = book.facts.find((f) => f.key === 'goalWhy')?.value;
   const copy = momentCopy[profile.lang];
+  const skipSay = skipsCopy[profile.lang];
+  const shopName = shop?.name ?? shop?.place;
   const hints = useMemo(() => categories.map(({ id, name }) => ({ id, name })), [categories]);
 
   const intent = 'intent' in step ? step.intent : undefined;
@@ -126,6 +136,8 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
   const needed = (amount: number) => { const first = comesFirst(amount, { told, spends, choices: useRepeatChoices.getState().choices }, now()); return first && firstWords(first, profile.lang, now()); };
   const g = goalState(goal, skips, t);
   const went = useMemo(() => (step.s === 'open' && !today.plan ? mostOf(cat.id, spends, categories, t).slice(0, PLACES) : []), [step.s, !today.plan, cat.id, spends, categories, t]);
+
+  const ranges = useMemo(() => rangesFor(spends, { shop: shopName, categoryId: cat.id }, t), [spends, shopName, cat.id, t.getTime()]);
 
   useEffect(() => {
     if (full) grow.value = reduced ? 1 : withSpring(1, SPRING);
@@ -233,8 +245,20 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
     setStep({ s: 'type' });
   };
 
+  const skipIt = () => {
+    feedback('confirm');
+    setDraft('');
+    setStep({ s: 'cost', id: skipShop({ item: shopName ?? cat.name, categoryId: cat.id, shop: shopName }) });
+  };
+  const costs = (id: string, price: Price) => {
+    priceSkip(id, price);
+    feedback('confirm');
+    setStep({ s: 'skipped', id });
+  };
+
   useEffect(() => {
-    if (start) (start === 'buy' && canTalk ? talk : type)();
+    if (start === 'skip') skipIt();
+    else if (start) (start === 'buy' && canTalk ? talk : type)();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -280,6 +304,9 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
   const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
 
+  /** A way out in words, at the end of the quiet line. */
+  const aside = (label: string, onPress: () => void) => <Tap onPress={onPress} hitSlop={{ top: 8, bottom: 8, left: 12, right: 8 }} style={{ minHeight: 32, justifyContent: 'center' }}><T size="small" w="m" color={night.ink}>{label}</T></Tap>;
+
   // One card in four parts: a quiet line, the answer, the drawing, and what they can do about it.
   let line: [string, ReactNode?] = [''];
   let title: ReactNode;
@@ -314,10 +341,42 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
         ) : null}
         {pair(
           <NightButton flex={1.2} label={storyCopy[profile.lang].ask} icon="mic" onPress={() => exitCard('ask')} />,
-          <NightButton flex={1} label={copy.notToday} kind="light" onPress={() => { onNotToday?.(); exitCard('home'); }} />,
+          <NightButton flex={1} label={copy.skipIt} kind="light" onPress={skipIt} />,
         )}
       </>
     );
+  } else if (step.s === 'cost') {
+    const { id } = step;
+    const ok = readAmount(draft);
+    line = [skipSay.on(shopName), aside(skipSay.leaveOut, () => costs(id, { amount: 0 }))];
+    title = <Title>{skipSay.ask}</Title>;
+    const cost = (range: SkipRange) => <NightButton key={range.from} flex={1} label={skipSay.range(range)} onPress={() => costs(id, priceOf(range))} />;
+    below = step.typing ? (
+      <>
+        <TextInput autoFocus value={draft} onChangeText={setDraft} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={night.sub} accessibilityLabel={skipSay.ask} style={field} onSubmitEditing={() => { if (ok > 0) costs(id, { amount: ok }); }} />
+        {pair(<NightButton flex={1} label={skipSay.back} onPress={() => setStep({ s: 'cost', id })} />, <NightButton flex={1.4} label={skipSay.save} kind="light" onPress={() => { if (ok > 0) costs(id, { amount: ok }); }} />)}
+      </>
+    ) : (
+      <View style={{ gap: 8 }}>
+        {pair(cost(ranges[0]), cost(ranges[1]))}
+        {pair(cost(ranges[2]), <NightButton flex={1} label={skipSay.typeIt} onPress={() => setStep({ s: 'cost', id, typing: true })} />)}
+      </View>
+    );
+  } else if (step.s === 'skipped' && mine) {
+    const one = sumOf([mine]);
+    const month = sumOf(skipsIn(skips, t));
+    const told = monthOfSkips(profile.lang, month, monthName(t, profile.lang));
+    line = [skipSay.on(mine.shop), aside(copy.undo, () => { takeBack('skip', mine.id); feedback('tick'); setStep({ s: 'open' }); })];
+    title = one.amount ? (
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <Amount value={one.amount} size="hero" w="s" color={night.saved} />
+          <T color={night.sub}>{skipSay.beside[one.how]}</T>
+        </View>
+        <Note>{told}</Note>
+      </View>
+    ) : <Title>{told}</Title>;
+    below = onLeaveApp ? <NightButton label={shopName ? skipSay.leave(shopName) : copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton label={copy.done} kind="light" onPress={leave} />;
   } else if (step.s === 'talk') {
     const listening = !live || ear.on;
     line = [!live ? copy.sampleVoice : ear.on ? copy.listening : copy.thinking];
@@ -445,7 +504,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
         );
       } else {
         if (also) line = [copy.goalHolds(g.saved, goal.target)];
-        title = !also ? <Title>{plans.kept.title(keeps)}</Title> : g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : before.daysLeft !== g.daysLeft ? (
+        title = !also ? <Title>{plans.kept.title(rupees(keeps))}</Title> : g.left <= 0 ? <Title>{copy.goalDone(goal.name)}</Title> : before.daysLeft !== g.daysLeft ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Title>{`${goal.name},`}</Title>
             <Title>{dueDate(g.arrivesOn, t, profile.lang)}</Title>
@@ -504,7 +563,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, onNotToday, qui
       );
     }
   }
-  const at = `${step.s}${'why' in step ? step.why : ''}${choosing}`;
+  const at = `${step.s}${'why' in step ? step.why : ''}${'typing' in step}${choosing}`;
   const inner = full - PAD * 2;
 
   return (

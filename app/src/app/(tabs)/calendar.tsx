@@ -4,8 +4,9 @@ import { View } from 'react-native';
 import { asOf, daysOf } from '../../core/days.ts';
 import { longDate, rupees } from '../../core/format.ts';
 import { costlyDay, usualDay } from '../../core/heat.ts';
-import { goalName, missingStart } from '../../core/money.ts';
+import { goalName, missingStart, toGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
+import { skipsIn, sumOf } from '../../core/skips.ts';
 import { splitOf } from '../../core/where.ts';
 import { showMonth, useMonths, useMonthShown } from '../../features/month.ts';
 import { MonthGrid } from '../../features/MonthGrid.tsx';
@@ -13,6 +14,7 @@ import { MonthArrows, titleOf } from '../../features/Months.tsx';
 import { SkipRow, SpendRow } from '../../features/SpendRow.tsx';
 import { SplitTop } from '../../features/Where.tsx';
 import { placesCopy } from '../../i18n/places.ts';
+import { skipAmount } from '../../i18n/skips.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { whereCopy } from '../../i18n/where.ts';
 import { payeeName } from '../../i18n/payee.ts';
@@ -49,7 +51,7 @@ export default function Calendar() {
     const days = daysOf({ spends, skips, due: back ? [] : running(spends, now, choices) }, at);
     return {
       days, usual: usualDay(spends, at), costly: costlyDay(spends, at), where: splitOf(spends, categories, at),
-      spent: days.reduce((n, d) => n + d.paid, 0), kept: days.reduce((n, d) => n + d.kept.reduce((m, s) => m + s.amount, 0), 0),
+      spent: days.reduce((n, d) => n + d.paid, 0), kept: sumOf(skipsIn(skips, at)),
       aside: days.some((d) => d.aside), coming: days.some((d) => d.coming),
     };
   }, [spends, skips, categories, choices, at.getTime()]);
@@ -68,7 +70,7 @@ export default function Calendar() {
   };
   const marks = [
     month.spent ? [<View key="b" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Dot color={c.heat[1]} /><Dot size={12} color={c.heat[4]} /></View>, p.costlier] as const : undefined,
-    month.kept ? [<Dot key="k" size={6} color={c.saved} />, say.legend] as const : undefined,
+    month.kept.count ? [<Dot key="k" size={6} color={c.saved} />, say.legend] as const : undefined,
     month.aside ? [<Dot key="a" size={12} ring="dashed" color={c.faint} />, p.aside] as const : undefined,
     month.coming ? [<Dot key="c" ring="solid" />, p.charge] as const : undefined,
   ].filter((x) => x !== undefined);
@@ -81,7 +83,7 @@ export default function Calendar() {
       note={(
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
           <T w="m" color={c.onSky} style={COLUMN}>{say.total(month.spent)}</T>
-          {month.kept ? <T w="m" color={c.onSky} style={COLUMN}>{say.kept(month.kept)}</T> : null}
+          {month.kept.amount ? <T w="m" color={c.onSky} style={COLUMN}>{say.kept(skipAmount(lang, month.kept))}</T> : null}
         </View>
       )}
       right={<MonthArrows back={back} months={months} onTurn={showMonth} />}>
@@ -100,7 +102,7 @@ export default function Calendar() {
         <Glide at={`${back}-${sel}`} way={way}>
           <View>
             {day.rows.map((s, i) => <SpendRow key={s.id} s={s} first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
-            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={say.savedFor(goalName(goal))} alone={!day.rows.length} />)}
+            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={say.savedFor(toGoal(s) ? goalName(goal) : undefined)} />)}
             {sel >= today || back ? day.due.map((u, i) => <Row key={u.key} first={!i && !day.rows.length && !day.kept.length} icon="repeat" title={payeeName(u.merchant, lang)} note={say.likely} right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} onPress={() => router.push('/repeats')} />) : null}
             {/* What asks for something is a way there. */}
             {nothing ? asks ? <Row first title={<T color={c.sub}>{empty}</T>} onPress={() => router.push(asks)} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{empty}</T> : null}

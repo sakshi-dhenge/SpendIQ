@@ -29,7 +29,7 @@ const en = {
     skipped: 'Saved by skipping',
     /** Under the month's name. */
     total: (n: number) => `${rupees(n)} spent`,
-    kept: (n: number) => `${rupees(n)} skipped`,
+    kept: (n: string) => `${n} skipped`,
     earlier: 'The month before',
     later: 'The month after',
     day: (x: DaySaid) => said([longDate(x.date, 'en-IN'), x.spent !== undefined && (x.unknown ? 'not added yet' : `${rupees(x.spent)} spent`), x.skipped && 'skipped a purchase', x.debit && 'a repeat charge is due']),
@@ -215,7 +215,7 @@ const en = {
     },
   },
   shop: {
-    note: 'Pretend food app, delivering to Home', tap: (left: string) => `Tap ${left} at the top before you order`, left: (n: string) => `Left it. ${n} is still there for food.`,
+    note: 'Pretend food app, delivering to Home', tap: (left: string) => `Tap ${left} at the top before you order`,
     leave: 'Leave the food app',
     search: 'Biryani, dosa, dessert',
     arrives: (mins: number) => `At your door in ${mins} minutes`,
@@ -259,7 +259,7 @@ const hi: ScreenCopy = {
     spentIn: (month) => `${month} में खर्च`,
     skipped: 'छोड़कर बचाए',
     total: (n) => `${rupees(n)} खर्च`,
-    kept: (n) => `${rupees(n)} बचाए`,
+    kept: (n) => `${n} बचाए`,
     earlier: 'पिछला महीना',
     later: 'अगला महीना',
     day: (x) => said([longDate(x.date, 'hi-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अभी जुड़ा नहीं' : `${rupees(x.spent)} खर्च`), x.skipped && 'कुछ छोड़ा', x.debit && 'पेमेंट कटने वाला है']),
@@ -441,7 +441,7 @@ const hi: ScreenCopy = {
     },
   },
   shop: {
-    note: 'नकली फ़ूड ऐप, डिलीवरी घर पर', tap: (left) => `ऑर्डर से पहले ऊपर “${left}” पर टैप करें`, left: (n) => `छोड़ दिया। खाने के ${n} अभी भी बाकी हैं।`,
+    note: 'नकली फ़ूड ऐप, डिलीवरी घर पर', tap: (left) => `ऑर्डर से पहले ऊपर “${left}” पर टैप करें`,
     leave: 'फ़ूड ऐप से बाहर जाएँ',
     search: 'बिरयानी, डोसा, मीठा',
     arrives: (n) => `${n} मिनट में घर पर`,
@@ -482,7 +482,7 @@ const mrCopy: ScreenCopy = {
     spentIn: (month) => `${mr(month, 'मध्ये')} खर्च`,
     skipped: 'सोडून वाचवले',
     total: (n) => `${rupees(n)} खर्च`,
-    kept: (n) => `${rupees(n)} वाचवले`,
+    kept: (n) => `${n} वाचवले`,
     earlier: 'मागचा महिना',
     later: 'पुढचा महिना',
     day: (x) => said([longDate(x.date, 'mr-IN'), x.spent !== undefined && (x.unknown ? 'खर्च अजून जोडला नाही' : `${rupees(x.spent)} खर्च`), x.skipped && 'काहीतरी सोडलं', x.debit && 'पेमेंट कापलं जाणार आहे']),
@@ -664,7 +664,7 @@ const mrCopy: ScreenCopy = {
     },
   },
   shop: {
-    note: 'खोटं फूड ॲप, डिलिव्हरी घरी', tap: (left) => `ऑर्डर करण्याआधी वर “${left}” वर टॅप करा`, left: (n) => `सोडून दिलं. खाण्यासाठी ${n} अजून बाकी आहेत.`,
+    note: 'खोटं फूड ॲप, डिलिव्हरी घरी', tap: (left) => `ऑर्डर करण्याआधी वर “${left}” वर टॅप करा`,
     leave: 'फूड ॲपमधून बाहेर पडा',
     search: 'बिर्याणी, डोसा, गोड',
     arrives: (n) => `${n} मिनिटांत घरी`,

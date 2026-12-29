@@ -1,6 +1,7 @@
 import { learn } from '../brain/traits.ts';
 import { current, idOf, type Book, type Fact, type Noticed, type Tell, type Values } from './about.ts';
 import { countsAsSpent, dayKey, hasGoal } from './money.ts';
+import { isSkip } from './skips.ts';
 import type { Category, Goal, Profile, Skip, Spend } from './types.ts';
 
 /** "Biryani, ₹500. Worth it?" and what they answered. */
@@ -39,7 +40,7 @@ export function noticedFrom({ spends, skips, categories, verdicts, payday }: See
   const within = <T extends { at: string }>(xs: T[], days: number) =>
     xs.filter((x) => new Date(x.at) <= now && now.getTime() - new Date(x.at).getTime() <= days * DAY);
   const recent = within(spends, HABIT_DAYS).filter(countsAsSpent);
-  const recentSkips = within(skips, HABIT_DAYS);
+  const recentSkips = within(skips, HABIT_DAYS).filter(isSkip);
   const out: Noticed[] = [];
 
   for (const t of learn(recent, recentSkips, categories)) {

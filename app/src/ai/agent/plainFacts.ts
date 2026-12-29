@@ -3,15 +3,17 @@ import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/next
 import { accountsNow } from '../../core/accounts.ts';
 import type { AskAnswer } from '../../core/ask.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
-import { longDate, rupees } from '../../core/format.ts';
+import { longDate, monthName, rupees } from '../../core/format.ts';
 import { categoryState, inMonth, missingStart } from '../../core/money.ts';
 import { moneyNow, stillToSpend } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { paidOf } from '../../core/share.ts';
+import { skipsIn, sumOf } from '../../core/skips.ts';
 import type { Lang } from '../../core/types.ts';
 import { dayIn, digits, pastIn } from '../../core/when.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { planCopy } from '../../i18n/plan.ts';
+import { skipAmount, skipsCopy, withTail } from '../../i18n/skips.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { namedIn } from './cardFacts.ts';
@@ -219,8 +221,11 @@ export function ifLimitAnswer(budget: string, limit: number, l: World, now: Date
 export function skippedAnswer(budget: string, l: World, now: Date, lang: Lang): AskAnswer {
   const copy = plainFactCopy[lang].skipped;
   const w = categoryWords(lang, l.categories.find((x) => x.id === budget)!);
-  const mine = l.skips.filter((x) => x.categoryId === budget && x.amount > 0 && inMonth(x.at, now)).sort((a, b) => b.amount - a.amount);
-  return mine.length ? { ...PLAIN, tone: 'saved', headline: rupees(mine.reduce((n, x) => n + x.amount, 0)), after: copy.after(w), text: '', lines: mine.slice(0, 6).map((x) => copy.line(x.item, x.amount)) } : { ...PLAIN, headline: copy.none(w) };
+  const mine = skipsIn(l.skips, now).filter((x) => x.categoryId === budget).sort((a, b) => b.amount - a.amount);
+  const { count, amount, how } = sumOf(mine);
+  if (!count) return { ...PLAIN, headline: copy.none(w) };
+  const lines = mine.slice(0, 6).map((x) => copy.line(x.item, x.amount ? skipAmount(lang, sumOf([x])) : skipsCopy[lang].noAmount));
+  return amount ? { ...PLAIN, tone: 'saved', headline: rupees(amount), after: withTail(lang, how, copy.after(w)), text: '', lines } : { ...PLAIN, headline: skipsCopy[lang].inMonth(count, monthName(now, lang)), text: '', lines };
 }
 /** An answer the phone has ready, as something to read for the turn. */
 export const reads = (of: StatusArgs['of'], make: (lang: Lang) => AskAnswer, lang: Lang): Read => ({ name: 'status', args: { of }, run: async (ctx) => answerCard(make(lang), aloud(make('en-IN')), ctx) });

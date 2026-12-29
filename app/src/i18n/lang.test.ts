@@ -15,6 +15,7 @@ import { accountCopy } from './accounts.ts';
 import { homeCopy } from './home.ts';
 import { itemWords } from './items.ts';
 import { screenCopy } from './screens.ts';
+import { monthOfSkips, skipsCopy } from './skips.ts';
 import { startCopy } from './start.ts';
 import { categoryWords } from './words.ts';
 
@@ -180,4 +181,13 @@ test('what the sample month bought is said in Hindi and Marathi, and an unknown 
     assert.equal(itemWords(lang, 'Zoravia'), 'Zoravia');
   }
   assert.equal(itemWords('en-IN', 'Dinner'), 'Dinner');
+});
+
+test('a skip is said in Hindi and Marathi, however well its amount is known', () => {
+  for (const lang of NATIVE) {
+    const say = skipsCopy[lang];
+    const lines = [...Object.values(say).flatMap((x) => (typeof x === 'string' ? [x] : typeof x === 'object' ? Object.values(x) : [])), say.on('Dabba'), say.on(), say.leave('Dabba'), say.range({ from: 300, to: 500 }), say.range({ from: 500 }), say.notSpent(monthName(at('08:30'), lang)), say.none('₹'), say.nudges(5, 12), say.skipped(5), say.ordered(4), say.neither(3),
+      ...(['exact', 'about', 'least'] as const).flatMap((how) => [1, 5].map((count) => monthOfSkips(lang, { count, amount: 1540, how }, monthName(at('08:30'), lang))))];
+    lines.filter(Boolean).forEach((x) => { native(x); assert.match(x, DEVANAGARI); });
+  }
 });

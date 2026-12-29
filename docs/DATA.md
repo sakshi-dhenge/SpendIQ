@@ -28,6 +28,9 @@ the rest. Everything but the last runs on the phone.
   (`guard/whileClosed.ts`). A text that arrives within 15 minutes of a shop or payment app being open is read at once
   (`GuardService.kt` starts `PaidTask.kt`), so the line after paying comes while they still hold the phone.
 - Opens of the shops they picked are counted by the phone's service (`Visits.kt`), kept for 14 days, and read by one insight.
+- Banners that were really shown are counted beside them, at most one an hour for each app, and kept for 400 days, for "5 of 12 nudges ended in
+  a skip". A skip keeps its shop and the range they picked (`Skip` in `core/types.ts`). `amount` is the middle of that range, for adding up, and
+  0 when it was left out. A payment to that shop within two hours takes the skip back (`core/skips.ts`).
 - History is read once: six months of texts and of emails (`FIRST_READ_DAYS`). It is read again only when our own rules get better: raise `READER`
   or `MAIL_READER`, and payments the person corrected stay as they are.
 - An email forwarded from one account to another keeps its own id (`letters`), so it is one payment. Removing an account takes away

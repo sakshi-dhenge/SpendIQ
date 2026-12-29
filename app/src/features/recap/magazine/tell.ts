@@ -3,6 +3,7 @@ import { monthName, rupees, weekdayName } from '../../../core/format.ts';
 import type { Lang } from '../../../core/types.ts';
 import { itemWords } from '../../../i18n/items.ts';
 import { magazineCopy } from '../../../i18n/recap/magazine.ts';
+import { skipAmount, withTail } from '../../../i18n/skips.ts';
 import { beachIn } from './match.ts';
 
 export type PictureName = 'bag' | 'cone' | 'bowl' | 'tap' | 'trophy' | 'coconut' | 'rosette';
@@ -25,8 +26,8 @@ function leakOf(p: LeakPage, lang: Lang): Told {
 function vetoOf(p: VetoPage, lang: Lang): Told {
   const say = magazineCopy[lang];
   const largest = p.skips.filter((s) => s.item).sort((a, b) => b.amount - a.amount)[0];
-  const more = p.cancelled.length ? [say.cancelled(p.cancelled.map((x) => x.name))] : largest && p.skips.length > 1 ? [say.largest(itemWords(lang, largest.item!), largest.amount)] : [];
-  return { picture: 'trophy', name: say.veto, head: [rupees(p.amount), say.unspent], lines: [say.saidNo(p.count), ...more] };
+  const more = p.cancelled.length ? [say.cancelled(p.cancelled.map((x) => x.name))] : largest && p.skips.length > 1 ? [say.largest(itemWords(lang, largest.item!), skipAmount(lang, largest))] : [];
+  return { picture: 'trophy', name: say.veto, head: [rupees(p.amount), withTail(lang, p.how, say.unspent)], lines: [say.saidNo(p.count), ...more] };
 }
 
 /** Never 100 before it is all there. */

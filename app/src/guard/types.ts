@@ -112,6 +112,8 @@ export interface Guard {
   visits?(): Promise<Visit[]>;
   /** Whether a call or another app has the microphone, which then gives us silence and no error. */
   microphoneTaken?(): Promise<boolean>;
+  /** When a banner about a low or over budget was really shown over a watched app, once for each visit. */
+  nudges?(): Promise<Visit[]>;
   /** Closes the card and goes to the phone's home screen instead. */
   leaveApp(): Promise<void>;
 }

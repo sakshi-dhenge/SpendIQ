@@ -64,11 +64,18 @@ export type Told = {
   via?: 'mail';
 };
 
+/** What a skipped thing would have cost, as they said it: "₹300 to ₹500", or "over ₹500" without an end. */
+export type SkipRange = { from: number; to?: number };
+
 export type Skip = {
   id: string;
   at: string;
   item: string;
+  /** With a `range`, its middle. 0 when they left the amount out: it is still a skip. */
   amount: number;
+  range?: SkipRange;
+  /** The shop whose app they left. A payment there soon after takes the skip back. */
+  shop?: string;
   categoryId: string;
   /** Rupees of it that went to the goal. 0 while it stays in its budget. Not set on a skip from before there was a choice: all of that went to the goal. */
   goal?: number;

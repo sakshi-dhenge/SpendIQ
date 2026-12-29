@@ -5,6 +5,7 @@ import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
 import { canStop, mayStop, running, standing, upcoming, type Choices, type Upcoming } from '../core/repeats.ts';
 import { paidOf } from '../core/share.ts';
+import { isSkip, sumOf } from '../core/skips.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told, Wish, Visit } from '../core/types.ts';
 import { accountsNow } from '../core/accounts.ts';
 import { comesFirst } from '../core/moneyNow.ts';
@@ -14,6 +15,7 @@ import { coachCopy } from '../i18n/coach.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { insightWords } from '../i18n/insights.ts';
+import { skipAmount } from '../i18n/skips.ts';
 import type { Choice as DailyChoice } from './found/types.ts';
 import { cantWait, insightsOf } from './insights/index.ts';
 import { learn } from './traits.ts';
@@ -202,7 +204,7 @@ function whereKept(l: Ledger, now: Date) {
   const without = goalState(l.goal, l.skips.filter((s) => !mine.includes(s)), now);
   const last = mine.at(-1);
   const hour = last ? new Date(last.at).getHours() : 0;
-  return { inBudget, inGoal, goal, sooner: without.daysLeft - goal.daysLeft, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
+  return { inBudget, inGoal, goal, how: sumOf(mine).how, sooner: without.daysLeft - goal.daysLeft, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
 }
 
 type CachedNow = {
@@ -387,8 +389,8 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
       const goalLine = kept.sooner > 0 ? k.goal(l.goal.name, longDate(kept.goal.arrivesOn, lang), kept.sooner) : k.sent(kept.inGoal, l.goal.name);
       const budgetLine = k.budget(kept.inBudget.length === 1 ? words(kept.inBudget[0].c.id) : undefined, lastDay);
       cards.push({
-        id: 'kept', kind: 'kept', tone: 'saved', why: k[kept.when], title: k.title(stays + kept.inGoal),
-        body: !stays ? goalLine : !kept.inGoal ? budgetLine : `${k.sent(kept.inGoal, l.goal.name)} ${k.rest(stays)}`,
+        id: 'kept', kind: 'kept', tone: 'saved', why: k[kept.when], title: k.title(skipAmount(lang, { amount: stays + kept.inGoal, how: kept.how })),
+        body: !stays ? goalLine : !kept.inGoal ? budgetLine : `${k.sent(kept.inGoal, l.goal.name)} ${k.rest(skipAmount(lang, { amount: stays, how: kept.how }))}`,
       });
     }
 
@@ -405,7 +407,7 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
   }
 
   const today = dayKey(theirDay(now));
-  const skipped = new Set(l.skips.filter((s) => s.amount > 0 && dayKey(theirDay(new Date(s.at))) === today).map((s) => s.categoryId));
+  const skipped = new Set(l.skips.filter((s) => isSkip(s) && dayKey(theirDay(new Date(s.at))) === today).map((s) => s.categoryId));
   const result = cards
     .filter(({ kind, about }) => !about || RULES[kind].asked || !(l.quiet?.includes(about) || (RULES[kind].rests && skipped.has(about))))
     .map((c) => ({ ...c, score: RULES[c.kind].at?.[part] ?? RULES[c.kind].score }))

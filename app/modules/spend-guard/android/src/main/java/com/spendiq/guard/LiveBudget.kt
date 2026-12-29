@@ -128,7 +128,10 @@ internal class LiveBudget(private val context: Context) {
    */
   fun nudge(pkg: String, category: String, pill: Pill, paying: Boolean = false): Boolean {
     val nudge = pill.nudge ?: return false
-    return drop(NUDGE_ID, pill.saying(nudge.title, if (paying) nudge.before else nudge.detail), card(pkg, category), NUDGE_MS)
+    return drop(
+      NUDGE_ID, pill.saying(nudge.title, if (paying) nudge.before else nudge.detail), card(pkg, category), NUDGE_MS,
+      skip = card(pkg, category, skipping = true)
+    )
   }
 
   /** What a payment that just left did to the month. It isn't about the open app, so `hide` leaves it. */
@@ -143,8 +146,8 @@ internal class LiveBudget(private val context: Context) {
     PAID_MS
   )
 
-  /** Two soft buzzes and no sound. False when the phone doesn't let us. */
-  private fun drop(id: Int, said: Said, tap: PendingIntent, forMillis: Long): Boolean {
+  /** Two soft buzzes and no sound. False when the phone doesn't let us. [skip] is its one button. */
+  private fun drop(id: Int, said: Said, tap: PendingIntent, forMillis: Long, skip: PendingIntent? = null): Boolean {
     if (Build.VERSION.SDK_INT < 26 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
     manager.createNotificationChannel(
       NotificationChannel(NUDGE_CHANNEL, "When a budget is low or over", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -154,8 +157,11 @@ internal class LiveBudget(private val context: Context) {
         setShowBadge(false)
       }
     )
+    // They can switch this one kind off in the phone's settings.
+    if (manager.getNotificationChannel(NUDGE_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
     manager.notify(id, base(NUDGE_CHANNEL, said, tap)
       .drawn(said)
+      .apply { if (skip != null) addAction(0, "Skip it", skip) }
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setAutoCancel(true)
@@ -166,12 +172,12 @@ internal class LiveBudget(private val context: Context) {
 
   private fun Pill.saying(title: String, detail: String) = Said(title, detail, fraction, over, tone, icon)
 
-  /** Opens our card over the shop. */
-  private fun card(pkg: String, category: String) = PendingIntent.getActivity(
-    context, 0,
+  /** Opens our card over the shop, or straight at "About how much was it?". Android tells the two apart by their number, not by their extras. */
+  private fun card(pkg: String, category: String, skipping: Boolean = false) = PendingIntent.getActivity(
+    context, if (skipping) 2 else 0,
     Intent().setClassName(context, MOMENT_ACTIVITY)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-      .putExtra("pkg", pkg).putExtra("categoryId", category),
+      .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("skip", skipping),
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
   )
 

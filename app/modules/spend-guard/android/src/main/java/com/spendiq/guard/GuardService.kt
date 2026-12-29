@@ -257,7 +257,7 @@ class GuardService : Service() {
     // The pause has said it already.
     if (stop && pause.show(nudge)) return true
     // During a call the amount waits behind it, out of sight, so the banner is all they see.
-    return (first || inCall()) && live.nudge(pkg, category, pill)
+    return (first || inCall()) && banner(pkg, category, pill)
   }
 
   /** The alert makes way for the payment, and a budget that is low or over gets one last word before the money goes. */
@@ -266,7 +266,14 @@ class GuardService : Service() {
     val pkg = tracker.visiting() ?: return
     val category = config.watched[pkg] ?: return
     val pill = config.pills[category] ?: return
-    live.nudge(pkg, category, pill, paying = true)
+    banner(pkg, category, pill, paying = true)
+  }
+
+  /** Counted only when the phone let it through, so "5 of 12 nudges" is about banners they could see. */
+  private fun banner(pkg: String, category: String, pill: Pill, paying: Boolean = false): Boolean {
+    val shown = live.nudge(pkg, category, pill, paying)
+    if (shown) prefs.addNudge(pkg)
+    return shown
   }
 
   /** The bank's text is the only sign that a payment went through. The app reads it and says what it did to the month. */

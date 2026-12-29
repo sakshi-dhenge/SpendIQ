@@ -4,15 +4,15 @@ import { View } from 'react-native';
 import { asOf } from '../core/days.ts';
 import { longDate, monthName, rupees } from '../core/format.ts';
 import { budgetOfKind, placeFor } from '../core/merchants.ts';
-import { goalName } from '../core/money.ts';
 import { monthsOf, stoodOut, type MonthSum, type StoodOut } from '../core/months.ts';
 import type { CategoryIcon } from '../core/types.ts';
 import { monthsCopy } from '../i18n/months.ts';
+import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { useNow, useStore } from '../state/store.ts';
-import { Amount, Badge, Cap, Card, CategoryBadge, Hair, OnPage, Panel, T } from '../ui/kit.tsx';
+import { Amount, Badge, Cap, Card, CategoryBadge, COLUMN, Hair, OnPage, Panel, T } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c, PAD } from '../ui/tokens.ts';
 import { Total } from '../ui/Total.tsx';
@@ -22,8 +22,8 @@ import { PastRecap } from './recap/Row.tsx';
 
 /** Home for a month that is over. Nothing in it can still be changed, so it asks for nothing: what went, how it compares, and what stood out. */
 export function PastMonth({ back, months, width, onPick }: { back: number; months: MonthSum[]; width: number; onPick: (back: number) => void }) {
-  const { spends, skips, categories, goal } = useStore();
-  const { lang, copy } = useCopy();
+  const { spends, skips, categories } = useStore();
+  const { lang } = useCopy();
   const say = monthsCopy[lang];
   const where = whereCopy[lang];
   const now = useNow();
@@ -42,7 +42,7 @@ export function PastMonth({ back, months, width, onPick }: { back: number; month
     }
     if (x.kind === 'place') return <Row key={x.kind} {...row} icon={<CategoryBadge icon={budgetOfKind(x.place.kind) as CategoryIcon} />} title={x.place.name} note={where.times(x.place.kind, x.place.count)} right={<Amount value={x.place.total} w="s" />} arrow="room" />;
     if (x.kind === 'largest') return <Row key={x.kind} {...row} icon="bills" title={placeFor(x.spend)?.name ?? x.spend.merchant} note={say.largest(longDate(new Date(x.spend.at), lang))} right={<Amount value={x.spend.amount} w="s" />} onPress={() => router.push({ pathname: '/payment', params: { id: x.spend.id } })} />;
-    if (x.kind === 'skipped') return <Row key={x.kind} {...row} icon={<Badge icon="check" saved />} title={copy.calendar.savedFor(goalName(goal))} right={<Amount value={x.amount} w="s" />} arrow="room" />;
+    if (x.kind === 'skipped') return <Row key={x.kind} {...row} icon={<Badge icon="check" saved />} title={skipsCopy[lang].inMonth(x.count, name)} right={x.amount ? <T w="s" style={COLUMN}>{skipAmount(lang, x)}</T> : null} onPress={() => router.push({ pathname: '/skips', params: { back } })} />;
     return <Row key={x.kind} {...row} icon={<Badge icon="invest" saved />} title={where.apart.invest} note={where.apartNote} right={<Amount value={x.amount} w="s" />} arrow="room" />;
   };
 

@@ -1,5 +1,6 @@
 import type { BadgePage, Page, Recap } from '../../brain/recap/index.ts';
 import { count, monthName, rupees } from '../../core/format.ts';
+import { skipAmount } from '../skips.ts';
 
 /** The words of the plain look. It is for checking the facts, so it is in English only and is never drawn by chance. */
 const EN = 'en-IN';
@@ -32,7 +33,7 @@ export function told(p: Page, r: Recap): Told {
     case 'danger': return { title: `${DAYS[p.weekday]}, ${clock(p.from)} to ${clock(p.to)}`, lines: [`${p.percent}% of food and shopping money`, `${rupees(p.spent)} of ${rupees(p.of)}, in ${count(p.count, 'payment')}`] };
     case 'loyal': return { title: p.shop, lines: [`${count(p.visits, p.food ? 'order' : 'visit')}, ${rupees(p.spent)}`, `About ${rupees(p.each)} each time`] };
     case 'leak': return { title: `${rupees(p.spent)} in small payments`, lines: [`${count(p.count, 'payment')} under ${rupees(p.under)}, travel left out`, ...(p.places.length ? [`Most often ${names(p.places.map((x) => x.name))}`] : [])] };
-    case 'veto': return { title: `${rupees(p.amount)} not spent`, lines: [`Said no ${count(p.count, 'time')}`, ...(p.cancelled.length ? [`Cancelled: ${names(p.cancelled.map((x) => x.name))}`] : [])] };
+    case 'veto': return { title: `${skipAmount(EN, p)} not spent`, lines: [`Said no ${count(p.count, 'time')}`, ...(p.cancelled.length ? [`Cancelled: ${names(p.cancelled.map((x) => x.name))}`] : [])] };
     case 'goal': return { title: `${p.goal}, ${part(p.now)}`, lines: [`From ${part(p.was)} at the start of the month`, `${rupees(p.saved)} of ${rupees(p.target)}`, [p.fromPlan ? `${rupees(p.fromPlan)} from your plan` : '', p.fromSkips ? `${rupees(p.fromSkips)} from saying no` : ''].filter(Boolean).join(', ')] };
     case 'badge': return badge(p);
   }

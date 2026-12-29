@@ -3,10 +3,12 @@ import type { ReactNode } from 'react';
 import { keptOf } from '../core/accounts.ts';
 import { clock, rupees, shortDate } from '../core/format.ts';
 import { placeFor } from '../core/merchants.ts';
+import { sumOf } from '../core/skips.ts';
 import type { Category, Skip, Spend } from '../core/types.ts';
 import { itemWords } from '../i18n/items.ts';
 import { knowCopy } from '../i18n/know.ts';
 import { payeeName } from '../i18n/payee.ts';
+import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { CategoryBadge, COLUMN, SavedBadge, T } from '../ui/kit.tsx';
@@ -33,8 +35,9 @@ export function SpendRow({ s, category, withDate, plain, whole, first, lead }: {
   return <Row first={first} icon={icon} title={name(plan ? s.merchant : payeeName(placeFor(s)?.name ?? s.merchant, lang))} note={note} right={amount(whole ? keptOf(s) : s.amount)} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} />;
 }
 
-/** A purchase that didn't happen. There is nothing to open, so it only keeps the room of an arrow. */
-export function SkipRow({ s, meta, first, alone }: { s: Skip; meta: string; first?: boolean; /** No row beside it has an arrow. */ alone?: boolean }) {
+/** A purchase that didn't happen. A tap opens it, to change its amount or take it out. */
+export function SkipRow({ s, meta, first }: { s: Skip; meta: string; first?: boolean }) {
   const { lang } = useCopy();
-  return <Row first={first} icon={<SavedBadge />} title={name(itemWords(lang, s.item))} note={meta} right={amount(s.amount, c.saved)} arrow={alone ? 'none' : 'room'} />;
+  const says = s.amount ? skipAmount(lang, sumOf([s])) : undefined;
+  return <Row first={first} icon={<SavedBadge />} title={name(itemWords(lang, s.item))} note={meta} right={says ? <T w="s" color={c.saved} style={COLUMN}>{says}</T> : <T size="small" color={c.sub}>{skipsCopy[lang].noAmount}</T>} onPress={() => router.push({ pathname: '/skip', params: { id: s.id } })} />;
 }

@@ -6,18 +6,21 @@ import { foundCopy } from '../i18n/found.ts';
 import { reactToFound, useFound } from '../state/found.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { VisibleFinding } from './DailyFinding.tsx';
+import { monthName } from '../core/format.ts';
+import { skipsIn, sumOf } from '../core/skips.ts';
 import { goalKnown, seenKey, type Known } from '../brain/know.ts';
 import { waysTotal, type Way } from '../brain/ways.ts';
 import { wayWords, waysCopy } from '../i18n/ways.ts';
 import { aboutCopy } from '../i18n/about.ts';
 import { homeCopy } from '../i18n/home.ts';
+import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { openNudge } from '../nudges/opened.ts';
 import { useDid } from '../state/did.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
 import { useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
-import { Amount, Cap, Hair, Panel, T, Tap } from '../ui/kit.tsx';
+import { Amount, Cap, COLUMN, Hair, Panel, SavedBadge, T, Tap } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c, tall } from '../ui/tokens.ts';
 import { Turn, Unfold } from '../ui/Unfold.tsx';
@@ -41,6 +44,8 @@ export function GoodToKnow({ known: all, ways, now, top, scroll }: { scroll: Sha
   const known = ways.length ? all.filter((x) => !x.insight || !IN_WAYS.includes(x.insight)) : all;
   const goal = goalKnown({ ...s, choices }, now);
   const [first, ...rest] = known;
+  const skips = sumOf(skipsIn(s.skips, now));
+  const folded = rest.length + (skips.count ? 1 : 0);
   const daily = first?.insight === 'found';
   const copy = foundCopy[lang];
   const dismiss = () => {
@@ -55,9 +60,9 @@ export function GoodToKnow({ known: all, ways, now, top, scroll }: { scroll: Sha
   );
   return (
     <Panel>
-      <Cap right={rest.length || daily ? (
+      <Cap right={folded || daily ? (
         <Tap onPress={() => setOpen(!open)} hitSlop={12} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <T size="small" w="m" color={c.sub}>{open ? say.less : rest.length ? say.more(rest.length) : copy.options}</T><Turn open={open} />
+          <T size="small" w="m" color={c.sub}>{open ? say.less : folded ? say.more(folded) : copy.options}</T><Turn open={open} />
         </Tap>
       ) : undefined}>{say.know}</Cap>
       {daily ? <>
@@ -69,7 +74,10 @@ export function GoodToKnow({ known: all, ways, now, top, scroll }: { scroll: Sha
       {/* A renewal that can't wait is among the things to do already, so a habit is named here. */}
       {ways.length ? <Row first={!daily && !top} icon="cash" title={save.home(waysTotal(ways))} note={save.homeNote(wayWords(ways.find((w) => !w.charge) ?? ways[0], lang).title, ways.length - 1)} onPress={() => router.push('/ways')} /> : null}
       {first && !daily ? line(first, !top && !ways.length) : null}
-      {rest.length ? <Unfold open={open}><View>{rest.map((k) => line(k))}</View></Unfold> : null}
+      {folded ? <Unfold open={open}><View>
+        {rest.map((k) => line(k))}
+        {skips.count ? <Row icon={<SavedBadge />} title={skipsCopy[lang].inMonth(skips.count, monthName(now, lang))} right={skips.amount ? <T w="s" style={COLUMN}>{skipAmount(lang, skips)}</T> : null} onPress={() => router.push('/skips')} /> : null}
+      </View></Unfold> : null}
       {goal ? line(goal, !first && !top && !ways.length) : <Row first={!first && !top && !ways.length} icon="target" title={aboutCopy[lang].ask.goal.title} onPress={() => router.navigate('/goal')} />}
     </Panel>
   );

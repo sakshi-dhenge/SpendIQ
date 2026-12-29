@@ -10,7 +10,8 @@ The [README](../README.md) tells the one moment that matters: the moment before 
    does this ([IPHONE.md](IPHONE.md)).
 2. **A banner when it matters, on Android:** once a day for each app, and only in amber or red. It gives the difference and one
    fact from their own month, another one each day: "₹160 over your food budget. ₹830 more than by this day in November". A card
-   bill due within three days comes first. It says the total once more as a payment app opens. It needs no answer.
+   bill due within three days comes first. It says the total once more as a payment app opens. It needs no answer. Its one
+   button, "Skip it", opens our card at "About how much was it?".
 3. **A pause, if you ask for one, on Android:** switched on in More, a shop that opens while its budget is over waits behind a card for five
    seconds: how far over, and what your goal still needs. "Not today" leaves the shop. A tap beside the card goes straight in.
 4. **Right after paying, on Android:** the bank's text comes, and one line says where that leaves the month: "₹660 over your food budget.
@@ -18,11 +19,15 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 5. **Leaving without buying counts too:** "Opened Swiggy 5 times, paid twice" stands on Home, as a fact and not as praise.
 6. **Talk:** tap the amount for where the month went, and ask Chanakya from there: "Biryani, paanch sau". She shows what this
    leaves for the rest of the month.
-7. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
+7. **Skip it:** from the banner or the card. Pick one of three amounts taken from what you usually pay there, type it, or leave it
+   out: "₹400 or so, not spent". Then Undo, or leave the shop. If you order there within two hours after all, the skip is taken back.
+8. **Your skips:** the month's count, about how much together, and how many banners ended in one, month by month. Tap a skip to
+   change its amount or remove it. It opens from "Good to know" on Home and from a past month.
+9. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
    the money goes. A rupee is only ever counted in one place.
-8. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
+10. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
    tap undoes them.
-9. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
+11. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
    about how much. It counts the month's cap, and stays silent when a card bill is late or the bank is short.
 
 ## Outside the app

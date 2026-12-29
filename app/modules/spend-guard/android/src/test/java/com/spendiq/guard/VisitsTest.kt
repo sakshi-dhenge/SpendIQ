@@ -14,6 +14,13 @@ class VisitsTest {
     assertEquals(2, withVisit(once, "other", minutes(1)).size)
   }
 
+  @Test fun theBannersOfOneOrderAreOneNudge() {
+    val once = withNudge(emptyList(), "shop", now)
+    assertEquals(once, withNudge(once, "shop", minutes(59)))
+    assertEquals(2, withNudge(once, "shop", minutes(60)).size)
+    assertEquals("a month is still there after the visits are gone", 2, withNudge(once, "shop", minutes(60 * 24 * 60)).size)
+  }
+
   @Test fun anOldVisitIsForgotten() {
     val old = withVisit(emptyList(), "shop", now)
     assertEquals(listOf("${minutes(15 * 24 * 60)} shop"), withVisit(old, "shop", minutes(15 * 24 * 60)))

@@ -1,3 +1,4 @@
+import { WATCHABLE } from '../core/apps.ts';
 import type { Lang } from '../core/types.ts';
 
 /** Everyday things a payment is for, in [Hindi, Marathi]. The ledger keeps them in English, so they are only turned as they are shown. */
@@ -26,6 +27,9 @@ const WORDS: Record<string, [string, string]> = {
   'term insurance': ['टर्म इंश्योरेंस', 'टर्म इन्शुरन्स'],
   'weekly groceries': ['हफ़्ते का किराना', 'आठवड्याचा किराणा'],
 };
+
+/** A thing inside an English sentence: "Dinner" becomes "dinner", while "PVR movie" and a shop's name stay. */
+export const low = (s: string) => (/^[A-Z][^A-Z]*$/.test(s) && !WATCHABLE.some((a) => a.name === s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 /** What was bought, in their language when it is a common word, and as it was written when it isn't. */
 export function itemWords(lang: Lang, item: string): string {
