@@ -23,7 +23,8 @@ function text(at: string, en: string, it: string) {
   const left = (it.match(LATIN) ?? []).filter((w) => !FINE.test(w) && en.includes(w));
   if (!own.test(it) && /[A-Za-z]{4}/.test(en) && left.length) say(at, `still English: ${it}`);
   const n = (s: string) => (s.match(/\d+/g) ?? []).sort().join();
-  if (n(en) !== n(it)) say(at, `numbers differ: "${en}" / "${it}"`);
+  // An amount said aloud is in words in English, and may be in digits here.
+  if (n(en) !== n(it) && !/\bhundred\b/.test(en)) say(at, `numbers differ: "${en}" / "${it}"`);
 }
 function walk(at: string, en: unknown, it: unknown) {
   if (it === undefined) return say(at, 'missing');
