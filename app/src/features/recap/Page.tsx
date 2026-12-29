@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 import { recapOf, type DecidePage, type Page, type PageKind, type Recap, type WorthPage } from '../../brain/recap/index.ts';
@@ -67,12 +66,10 @@ function Told({ recap, look, now, start }: { recap: Recap; look: Look; now: Date
   const waits = useWaits(recap.pages);
   if (!ready) return <View style={{ flex: 1, backgroundColor: look.colours.page }} />;
   const say = look.say as Record<PageKind, (page: Page, recap: Recap, lang: string) => string>;
+  const colours = recap.pages.map((page) => look.coloursOf?.(page, recap) ?? look.colours);
   return (
-    <>
-      <StatusBar style={look.dark ? 'light' : 'dark'} />
-      <Pager seconds={recap.pages.map(secondsFor)} waits={waits} words={(i) => say[recap.pages[i].is](recap.pages[i], recap, lang)} colours={look.colours} font={look.font} start={start} onClose={leave}>
-        {(i, shown) => <OnePage {...shown} page={recap.pages[i]} recap={recap} lang={lang} now={now} Drawn={look.pages[recap.pages[i].is] as ComponentType<PageProps>} />}
-      </Pager>
-    </>
+    <Pager seconds={recap.pages.map(secondsFor)} waits={waits} words={(i) => say[recap.pages[i].is](recap.pages[i], recap, lang)} colours={colours} font={look.font} bleed={look.bleed} start={start} onClose={leave}>
+      {(i, shown) => <OnePage {...shown} page={recap.pages[i]} recap={recap} lang={lang} now={now} Drawn={look.pages[recap.pages[i].is] as ComponentType<PageProps>} />}
+    </Pager>
   );
 }

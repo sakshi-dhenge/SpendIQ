@@ -1,5 +1,6 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, AppState, BackHandler, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +19,9 @@ const LINE = 4;
 /** A page takes about this long to move. A second tap in that time counts from where it is going. */
 const MOVING_MS = 600;
 
-export type Shown = { here: boolean; still: boolean; width: number; height: number; restart: () => void };
+/** The lines and the buttons at the top, and the row of Next, without what the phone needs at its edges. */
+const BAR = { lines: 12, top: 44, gap: 8 };
+export type Shown = { here: boolean; still: boolean; width: number; height: number; top: number; bottom: number; restart: () => void };
 type Props = {
   /** Seconds for each page. */
   seconds: number[];
@@ -26,8 +29,11 @@ type Props = {
   waits: boolean[];
   /** What Listen reads for a page. */
   words: (i: number) => string;
-  colours: LookColours;
+  /** The colours for each page: of the lines, the buttons, the ground and the phone's own signs. */
+  colours: LookColours[];
   font?: string;
+  /** The pages lie under the bars. */
+  bleed?: boolean;
   start?: number;
   onClose: () => void;
   children: (i: number, shown: Shown) => ReactNode;
@@ -51,11 +57,11 @@ function useAwake() {
   return awake;
 }
 
-function Time({ p, state, colours }: { p: SharedValue<number>; state: 'done' | 'now' | 'next'; colours: LookColours }) {
+function Time({ p, state, ink, track }: { p: SharedValue<number>; state: 'done' | 'now' | 'next'; ink: string; track: string }) {
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: state === 'done' ? 1 : state === 'now' ? p.value : 0 }] }), [state]);
   return (
-    <View style={{ flex: 1, height: LINE, borderRadius: LINE / 2, backgroundColor: colours.track, overflow: 'hidden' }}>
-      <Animated.View style={[{ flex: 1, borderRadius: LINE / 2, backgroundColor: colours.ink, transformOrigin: [0, 0, 0] }, fill]} />
+    <View style={{ flex: 1, height: LINE, borderRadius: LINE / 2, backgroundColor: track, overflow: 'hidden' }}>
+      <Animated.View style={[{ flex: 1, borderRadius: LINE / 2, backgroundColor: ink, transformOrigin: [0, 0, 0] }, fill]} />
     </View>
   );
 }
@@ -69,7 +75,7 @@ const Top = ({ icon, label, onPress, on, ink, written }: TopProps) => (
 );
 
 /** Full pages that move up, each for its own time. The clock is the pager's, and what is on a page is not its business. */
-export function Pager({ seconds, waits, words, colours, font, start = 0, onClose, children }: Props) {
+export function Pager({ seconds, waits, words, colours, font, bleed, start = 0, onClose, children }: Props) {
   const { lang } = useCopy();
   const say = recapCopy[lang];
   const inset = useSafeAreaInsets();
@@ -85,6 +91,8 @@ export function Pager({ seconds, waits, words, colours, font, start = 0, onClose
   const [dragged, setDragged] = useState(false);
   const [talking, setTalking] = useState(false);
   const [again, setAgain] = useState(0);
+  // Given anew on every page, it would pull the pages back while they move.
+  const opensAt = useMemo(() => ({ x: 0, y: i * (box?.height ?? 0) }), [box]);
   const list = useRef<ScrollViewInstance>(null);
   const pages = useRef<(ViewInstance | null)[]>([]);
   const p = useSharedValue(0);
@@ -158,17 +166,24 @@ export function Pager({ seconds, waits, words, colours, font, start = 0, onClose
 
   const mouse = WEB ? { onPointerDown: (e: { nativeEvent: { pointerType?: string } }) => { if (e.nativeEvent.pointerType === 'mouse') setTouched(true); } } : {};
   const written = font ? { fontFamily: font } : null;
-  const look = { ink: colours.ink, written };
+  const { ink, page: ground, track, dark } = colours[i];
+  const look = { ink, written };
+  const [above, below] = [Math.max(inset.top, 8), Math.max(inset.bottom, 12)];
+  const covers = bleed ? { top: above + BAR.lines + BAR.top, bottom: below + BAR.gap + tall.button } : { top: 0, bottom: 0 };
+  const over = (end: 'top' | 'bottom') => (bleed ? ({ position: 'absolute', left: 0, right: 0, [end]: 0, zIndex: 1 } as const) : null);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colours.page, paddingTop: Math.max(inset.top, 8), paddingBottom: Math.max(inset.bottom, 12) }}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ flexDirection: 'row', gap: 4, paddingTop: 8, paddingHorizontal: SIDE }}>
-        {seconds.map((_, k) => <Time key={k} p={p} state={k < i ? 'done' : k === i ? 'now' : 'next'} colours={colours} />)}
-      </View>
-      <View style={{ height: 44, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SIDE - 8 }}>
-        <Top {...look} icon="close" label={say.close} onPress={onClose} />
-        {canPause({ last, calm }) ? <Top {...look} icon={paused ? 'play' : 'pause'} label={paused ? say.play : say.pause} onPress={() => setPaused(!paused)} /> : null}
-        <Top {...look} icon="sound" label={talking ? say.stop : say.listen} on={talking} onPress={listen} />
+    <View style={{ flex: 1, backgroundColor: ground }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <View pointerEvents="box-none" style={[{ paddingTop: above }, over('top')]}>
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ height: BAR.lines, flexDirection: 'row', gap: 4, paddingTop: 8, paddingHorizontal: SIDE }}>
+          {seconds.map((_, k) => <Time key={k} p={p} state={k < i ? 'done' : k === i ? 'now' : 'next'} ink={ink} track={track} />)}
+        </View>
+        <View pointerEvents="box-none" style={{ height: BAR.top, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: SIDE - 8 }}>
+          <Top {...look} icon="close" label={say.close} onPress={onClose} />
+          {canPause({ last, calm }) ? <Top {...look} icon={paused ? 'play' : 'pause'} label={paused ? say.play : say.pause} onPress={() => setPaused(!paused)} /> : null}
+          <Top {...look} icon="sound" label={talking ? say.stop : say.listen} on={talking} onPress={listen} />
+        </View>
       </View>
       <View
         style={{ flex: 1, ...(WEB ? { userSelect: 'none' } : null) }}
@@ -177,30 +192,30 @@ export function Pager({ seconds, waits, words, colours, font, start = 0, onClose
         {box ? (
           <ScrollView
             ref={list} pagingEnabled showsVerticalScrollIndicator={false} overScrollMode="never" bounces={false} scrollEventThrottle={16}
-            contentOffset={{ x: 0, y: i * box.height }}
+            contentOffset={opensAt}
             onScrollBeginDrag={() => { moving.current.until = 0; setDragged(true); }} onScrollEndDrag={() => setDragged(false)}
             onScroll={(e) => { const k = Math.round(e.nativeEvent.contentOffset.y / box.height); if (k !== i && k >= 0 && k < count) setI(k); }}>
             {seconds.map((_, k) => (
               <View key={k} ref={(v) => { pages.current[k] = v; }} accessibilityElementsHidden={k !== i} importantForAccessibility={k === i ? 'auto' : 'no-hide-descendants'} aria-hidden={k !== i} style={{ width: box.width, height: box.height, overflow: 'hidden' }}>
-                {children(k, { here: k === i, still, width: box.width, height: box.height, restart: () => setAgain((n) => n + 1) })}
+                {children(k, { here: k === i, still, width: box.width, height: box.height, ...covers, restart: () => setAgain((n) => n + 1) })}
               </View>
             ))}
           </ScrollView>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, paddingHorizontal: SIDE }}>
-        <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
-          <T w="s" color={colours.ink} style={written}>{say.of(i + 1, count)}</T>
-          {(waits[i] && !last) || paused ? <T size="small" color={colours.ink} style={written}>{waits[i] && !last ? say.waits : say.paused}</T> : null}
+      <View pointerEvents="box-none" style={[{ height: BAR.gap + tall.button + below, paddingTop: BAR.gap, paddingBottom: below, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: SIDE }, over('bottom')]}>
+        <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+          <T w="s" color={ink} style={written}>{say.of(i + 1, count)}</T>
+          {(waits[i] && !last) || paused ? <T size="small" color={ink} style={written}>{waits[i] && !last ? say.waits : say.paused}</T> : null}
         </View>
         {i ? (
-          <Tap accessibilityLabel={say.back} onPress={back} style={{ width: tall.button, height: tall.button, borderRadius: tall.button / 2, alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 ${RING}px ${colours.ink}` }}>
-            <Icon name="up" size={20} color={colours.ink} />
+          <Tap accessibilityLabel={say.back} onPress={back} style={{ width: tall.button, height: tall.button, borderRadius: tall.button / 2, alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 ${RING}px ${ink}` }}>
+            <Icon name="up" size={20} color={ink} />
           </Tap>
         ) : null}
-        <Tap onPress={next} style={{ height: tall.button, borderRadius: radius.full, paddingHorizontal: 24, backgroundColor: colours.ink, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T w="s" color={colours.page} style={written}>{last ? say.close : say.next}</T>
-          {last ? null : <Icon name="down" size={20} color={colours.page} />}
+        <Tap onPress={next} style={{ height: tall.button, borderRadius: radius.full, paddingHorizontal: 24, backgroundColor: ink, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T w="s" color={ground} style={written}>{last ? say.close : say.next}</T>
+          {last ? null : <Icon name="down" size={20} color={ground} />}
         </Tap>
       </View>
     </View>
