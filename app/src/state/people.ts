@@ -15,7 +15,6 @@ import { useFound } from './found.ts';
 import { useJobs } from './jobs.ts';
 import { usePlaces } from './places.ts';
 import { useQuestion } from './question.ts';
-import { useRecapLooks } from './recap.ts';
 import { useRepeatChoices } from './repeats.ts';
 import { sampleRestarted, useStore } from './store.ts';
 import { useTells } from './tells.ts';
@@ -41,7 +40,7 @@ else { const stop = useStore.persist.onFinishHydration(() => { stop(); start(); 
 useStore.subscribe((a, b) => { if (useStore.persist.hasHydrated() && sampleRestarted(a, b)) usePerson.setState({ id: 'sample' }); });
 
 /** What a person's file may hold, besides the main store. Never the visitor's own: their AI answer and which page they have seen. */
-const OTHERS = [useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useTells, useChats, usePlaces, useFound, useRecapLooks, useCards];
+const OTHERS = [useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useTells, useChats, usePlaces, useFound, useCards];
 const nameOf = (s: { persist: { getOptions(): { name?: string } } }) => s.persist.getOptions().name!;
 
 let asked = 0;

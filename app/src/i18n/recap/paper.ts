@@ -14,7 +14,7 @@ const whole = (words: string) => (words.length < 24 ? words.replaceAll(' ', '\u0
 
 const en = {
   paper: (month: string) => `The ${month}`,
-  sections: { danger: 'Your danger zone', loyal: 'Most loyal to', leak: 'The silent leak', veto: 'The veto trophy', goal: 'Goal momentum', badge: 'Monthly badge' },
+  sections: { danger: 'When you spent the most', loyal: 'Where you went back', leak: 'Small payments, added up', veto: 'What you skipped', goal: 'Your goal', badge: 'Monthly badge' },
   edition: (soFar: boolean): string => (soFar ? 'So far' : 'The month'),
   from: (d: Date) => `1 to ${longDate(d, 'en-IN')} ${d.getFullYear()}`,
   on: (d: Date) => `${dayName(d, 'en-IN')}, ${longDate(d, 'en-IN')} ${d.getFullYear()}`,
@@ -78,7 +78,7 @@ const hiHour = (h: number) => (h < NOON ? `सुबह ${h}` : h < 16 ? `दो
 const hiSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'पूरे दिन' : `${hiHour(to)} से पहले`) : to >= 24 ? `${hiHour(from)} के बाद` : `${hiHour(from)} से ${hiHour(to)}`);
 const hi: PaperWords = {
   paper: (m) => m,
-  sections: { danger: 'आपका डेंजर ज़ोन', loyal: 'सबसे पसंदीदा दुकान', leak: 'चुपचाप रिसाव', veto: 'ना की ट्रॉफ़ी', goal: 'लक्ष्य की रफ़्तार', badge: 'महीने का बैज' },
+  sections: { danger: 'सबसे ज़्यादा खर्च कब हुआ', loyal: 'जहाँ आप बार-बार गए', leak: 'छोटे पेमेंट, जोड़कर', veto: 'जो आपने छोड़ा', goal: 'आपका लक्ष्य', badge: 'महीने का बैज' },
   edition: (soFar) => (soFar ? 'अब तक' : 'पूरा महीना'),
   from: (d) => `1 से ${longDate(d, HI)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, HI)}, ${longDate(d, HI)} ${d.getFullYear()}`,
@@ -133,7 +133,7 @@ const mrHour = (h: number) => (h < NOON ? `सकाळी ${h}` : h < 16 ? `द
 const mrSpan = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'दिवसभर' : `${mrHour(to)} च्या आधी`) : to >= 24 ? `${mrHour(from)} नंतर` : `${mrHour(from)} ते ${mrHour(to)}`);
 const mr: PaperWords = {
   paper: (m) => m,
-  sections: { danger: 'तुमचा डेंजर झोन', loyal: 'सर्वात आवडतं दुकान', leak: 'गुपचूप गळती', veto: 'नकाराची ट्रॉफी', goal: 'ध्येयाचा वेग', badge: 'महिन्याचा बॅज' },
+  sections: { danger: 'सर्वात जास्त खर्च कधी झाला', loyal: 'जिथे तुम्ही पुन्हा गेलात', leak: 'छोटी पेमेंट्स, मिळून', veto: 'जे तुम्ही सोडलं', goal: 'तुमचं ध्येय', badge: 'महिन्याचा बॅज' },
   edition: (soFar) => (soFar ? 'आतापर्यंत' : 'पूर्ण महिना'),
   from: (d) => `1 ते ${longDate(d, MR)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, MR)}, ${longDate(d, MR)} ${d.getFullYear()}`,

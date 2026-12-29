@@ -34,7 +34,7 @@ test('the seven pages say what was asked for', () => {
   ]);
 });
 
-test('the danger zone names its hours, and never an impulse', () => {
+test('when most was spent names its hours, and never an impulse', () => {
   const hours = (from: number, to: number) => told({ ...pages.danger, from, to }, recap, 'en-IN').title;
   assert.deepEqual([hours(0, 12), hours(0, 24), hours(20, 24), hours(17, 20), hours(12, 24)], ['Saturdays, before noon', 'Saturdays, all day', 'Saturdays, after 8 pm', 'Saturdays, 5 pm to 8 pm', 'Saturdays, after noon']);
   for (const p of all) assert.doesNotMatch(says(p), /impulse|fee|waste|should|midnight/i);
