@@ -72,7 +72,8 @@ settled.
 - **Guessing what they have, need or are about to do.** We see payments and nothing else. A line about somebody's kitchen read
   as a cheap joke, and a guess from an hour, an app or a payday is the same mistake.
 - **Amounts for a day or a week, and costs in working days.** Money is the month's. Smaller units scold.
-- **Streaks, badges, confetti and cheering.** Shame makes people avoid their money. One true consequence does more.
+- **Streaks, badges, confetti and cheering.** Shame makes people avoid their money. One true consequence does more. The one badge
+  is on the last page of the month's recap ([LEARNINGS.md](LEARNINGS.md) says why).
 - **A bargain as a reason to buy.** A lower price waits until they have decided to buy, or it fits their month.
 - **A question inside an alert.** In the seconds before paying, a nudge has to work for somebody who never taps it.
 - **Hindi and Marathi in alerts over other apps.** They are English in every language of the app.
