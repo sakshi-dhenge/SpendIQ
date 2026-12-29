@@ -1,7 +1,7 @@
 import type { Word } from './read.ts';
 
 // Invented statements. Same coordinates for the reader tests and for drawing device fixtures.
-function line(y: number, ...cells: [number, string][]): Word[] {
+export function line(y: number, ...cells: [number, string][]): Word[] {
   return cells.flatMap(([start, s]) => {
     let x = start;
     return s.split(' ').map((text) => {
