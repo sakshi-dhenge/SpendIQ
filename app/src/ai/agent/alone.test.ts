@@ -158,3 +158,30 @@ test('the demo answers what people really ask, with no AI', async () => {
   for (const [questions, want] of ROWS) { const got = await last(questions); if (!want.test(got)) wrong.push(`${questions.join(' > ')}\n   ${got}`); }
   assert.deepEqual(wrong, []);
 });
+
+test('the wallet, skips and recurring payments each have their own total', async () => {
+  assert.match(await last(['What is my virtual wallet balance?']), /₹6,050/);
+  assert.match(await last(['How many purchases did I skip?']), /6 skips.*₹2,250/s);
+  assert.match(await last(['What are my recurring payments?']), /₹7,998/);
+});
+
+test('the card bill is still due when two other payments fall on the same day', async () => {
+  assert.match(await last(['What bills are due next?']), /₹299.*₹3,000.*₹6,320/s);
+});
+
+test('a new question can change the measure and drop the previous filter', async () => {
+  const spent = 'How much did I spend on groceries this month?';
+  assert.match(await last([spent, 'How much is left for groceries?']), /₹900/);
+  assert.match(await last([spent, 'How much did I spend?']), /₹14,260/);
+  assert.match(await last([spent, 'How much can I spend today?']), /no daily limit.*₹4,190/is);
+  // Ten ₹60 Metro rides are on the boundary. Only the ₹30 tea is below it.
+  assert.match(await last([spent, 'How much did I spend on payments below ₹60?']), /₹30\b/);
+});
+
+test('no number is better than a total for the wrong shop, budget or range', async () => {
+  for (const question of ['How much did I spend at Flibbertigibbet?', 'What is my Flibbertigibbet budget?', 'How much did I spend on payments between ₹100 and ₹200?']) {
+    const out = await last([question]);
+    assert.match(out, /can’t answer.*payments/i);
+    assert.doesNotMatch(out, /₹/);
+  }
+});

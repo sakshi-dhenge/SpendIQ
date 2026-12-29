@@ -33,6 +33,7 @@ export type Money = {
   without?: string[];
   /** "Five hundred se upar." An amount they said themselves. */
   above?: number;
+  below?: number;
   /** Monday to Friday, or Saturday and Sunday. */
   days?: 'weekdays' | 'weekends';
   /** "Raat ko." A payment whose time we don't know is in none of them. */
@@ -165,10 +166,10 @@ export function paymentsFor(of: Money, l: Ledger, [start, end]: [Date, Date]): E
   const named = of.names && new Set(of.names.flatMap(find));
   const out = (of.without ?? []).map((n) => ({ budget: budgetIn(spelled(n), l.categories), n })).map(({ budget, n }) => (budget ? { budget } : { rows: new Set(find(n)) }));
   // "Payments above 1,000" asks for every one of them, the rent and the EMI too.
-  return rows.filter((e) => (named ? named.has(e.s) : isSpent(e) || (!!of.above && !of.budget))
+  return rows.filter((e) => (named ? named.has(e.s) : isSpent(e) || (!!(of.above || of.below) && !of.budget))
     && (!of.budget || (isSpent(e) && groupOf(e, l.categories) === of.budget))
     && !out.some((x) => (x.rows ? x.rows.has(e.s) : isSpent(e) && groupOf(e, l.categories) === x.budget))
-    && e.s.amount > (of.above ?? 0)
+    && e.s.amount > (of.above ?? 0) && e.s.amount < (of.below ?? Infinity)
     && (!of.days || (of.days === 'weekends') === (e.weekday === 0 || e.weekday === 6))
     && (!of.time || e.part === of.time));
 }
@@ -329,7 +330,7 @@ function forecast(asked: Money, l: Ledger, now: Date): Drawn {
     return sum(paymentsFor(of, l, [new Date(Math.min(+new Date(y, m, now.getDate() + 1), +new Date(y, m + 1, 1))), new Date(y, m + 1, 1)]));
   }).sort((a, b) => a - b);
   const end = +new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const narrow = of.budget || of.names || of.without || of.above || of.days || of.time;
+  const narrow = of.budget || of.names || of.without || of.above || of.below || of.days || of.time;
   const apart = new Set(bookOf(l.spends).rows.flatMap((e) => (e.apart ? [e.s.merchant, e.name] : [])));
   const due = narrow ? 0 : running(l.spends, now, l.choices).filter((u) => +u.on < end && apart.has(u.merchant)).reduce((n, u) => n + u.amount, 0);
   const at = (more: number) => Math.round(amount + more);

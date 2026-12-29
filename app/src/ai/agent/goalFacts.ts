@@ -5,6 +5,8 @@ import { hasGoal } from '../../core/money.ts';
 import type { Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
 import { askedCopy } from '../../i18n/asked.ts';
+import { checkedWords, goalCopy } from '../../i18n/goal.ts';
+import { goalPageCopy } from '../../i18n/goalPage.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import type { World } from './context.ts';
@@ -14,6 +16,8 @@ import { status } from './tools/status.ts';
 
 /** One part of the goal, when that is what they asked: how much it is, what is saved, the day, or what to put by each month. */
 
+const WALLET = /\b(?:(?:virtual|goal) wallet|in (?:my|the) wallet|wallet balance)\b|(?:वर्चुअल|व्हर्च्युअल|व्हर्चुअल|वर्च्युअल) वॉलेट/i;
+const BALANCE = /\bbalance\b|बैलेंस|बॅलन्स|शिल्लक/i;
 const HOW_MUCH = /\bhow much\b|\bwhat(?:['’]?s| is| was)\b|\bkitn[aei]\b|\bkiti\b|कितन|किती/i;
 const TARGET = /\b(?:target|total goal|goal amount)\b|\bhow (?:big|much) is (?:my|the) goal\b|टार्गेट|(?:लक्ष्य|ध्येय)\S* (?:कितन|किती)|(?:कितन|किती)\S* (?:का|चं|की|ची) (?:लक्ष्य|ध्येय)/i;
 const MONTHLY = /\b(?:a|per|every|each) month\b|\bmonthly\b|\b(?:har|dar|mah?ine) ?(?:mahin\w*|ka|ke)\b|हर महीने|महीने (?:का|के|में)|दर महिन|महिन्याला/i;
@@ -56,6 +60,17 @@ function paceAnswer(each: number, l: World, now: Date, lang: Lang): AskAnswer {
 }
 /** `named` says whether their words name the goal. */
 export function goalRead(heard: string, named: boolean, last: Screen | undefined, l: World, now: Date, lang: Lang): Read | undefined {
+  if (WALLET.test(heard) && (HOW_MUCH.test(heard) || BALANCE.test(heard)) && !saidPrices(heard).length) {
+    if (!hasGoal(l.goal)) return { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) };
+    const g = goalState(l, now);
+    return reads('goal', (x) => {
+      const copy = goalCopy[x];
+      const { took } = goalPageCopy[x];
+      const why = g.took && 'cushion' in g.took ? took.cushion : took.other;
+      const text = g.checked !== 'now' ? checkedWords(g, now, x) : g.short ? `${why} ${took.back}` : copy.keeps;
+      return { headline: copy.page.inWallet(g.wallet), after: '', fraction: 0, tone: 'saved', text };
+    }, lang);
+  }
   if (!hasGoal(l.goal) || guessCategory(heard, l.categories)) return undefined;
   const lead = last?.looks[0];
   const about = lead?.as === 'route' && lead.route.kind === 'goal' && heard.trim().split(/\s+/).length <= 9;

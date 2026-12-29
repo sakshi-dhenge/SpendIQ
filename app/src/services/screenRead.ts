@@ -4,7 +4,7 @@ import { financeWord, isThing } from '../core/things.ts';
 import { dayIn, digits, pastIn, spelled, wordsOf, type Past } from '../core/when.ts';
 import { brandIn } from '../core/where.ts';
 import { budgetIn, namesIn, theirs } from './asked.ts';
-import { aboveIn, guessCategory } from './parse.ts';
+import { thresholdIn, guessCategory } from './parse.ts';
 import { routesOffline, settle } from './route.ts';
 import type { CategoryHint } from './types.ts';
 
@@ -44,6 +44,7 @@ const LEFT = /\b(left|remaining|bach[aie]|baki|baaki|url[aei])\b|बच(ा|े|
 const TIMES = /\bhow (many times|often)\b|\bhow many (payments?|orders?|transactions?|rides?|trips?)\b|\b(kitni|kitne) (baar|bar|dafa|orders?|payments?|rides?)\b|\bkiti (vela|wela|orders?|payments?)\b|कितनी (बार|दफा)|कितने (ऑर्डर|पेमेंट)|किती (वेळा|ऑर्डर|पेमेंट)/;
 /** Two things are to stand beside each other: "Swiggy vs Zomato", "Swiggy pe zyada ya Zomato pe". */
 const OR = /\b(or|ya|kiwa)\b|(^| )(या|किंवा)( |$)/;
+const REFERS_BACK = /\b(it|them|there|that|these|those|unme|isme|usme|waha\w*)\b|इस पर|उस पर|इनमें|उनमें|वहाँ|तिथे|यावर|त्यावर/;
 const AND = /^(and|aur|also|or|what about|ani|और|आणि|ani|फिर|मग)( |$)/;
 
 const AFTER_IT = /\b(?:without|except(?: for)?|excluding|other than|apart from|leaving out|not counting)\b/;
@@ -115,8 +116,8 @@ const spanOf = (p: Past): Edit => (p.span ? { period: 'this_month', span: p.span
 function moneyIn(heard: string, now: Date, cats: CategoryHint[]): Said {
   // "Good morning" is a greeting, and not a part of the day.
   const t = join(wordsOf(heard.replace(/\bgood (?:morning|afternoon|evening|night)\b/gi, ' ')));
-  const limit = aboveIn(t);
-  const asksIf = !!limit.above && ASKS_IF.test(t) && !EACH.test(t);
+  const limit = thresholdIn(t);
+  const asksIf = !!(limit.above || limit.below) && ASKS_IF.test(t) && !EACH.test(t);
   const { hours, days, text } = hoursIn(limit.text);
   const rest = withoutIn(text, heard, now, cats);
   const past = pastIn(rest.text, now);
@@ -129,7 +130,7 @@ function moneyIn(heard: string, now: Date, cats: CategoryHint[]): Said {
     text: rest.text, left: past.rest, asksIf, when: !!(past.period || past.span), subject: !!(budgets.length || names.length), pair,
     but: {
       ...((past.period || past.span) && spanOf(past)), ...(names.length ? { budget: null, names } : budgets.length && { budget: budgets[0] }),
-      ...(rest.without && { without: rest.without }), ...(limit.above && !asksIf && { above: limit.above }), ...(hours.length === 1 && { time: hours[0] }), ...(days.length === 1 && { days: days[0] }),
+      ...(rest.without && { without: rest.without }), ...(limit.above && !asksIf && { above: limit.above, below: null }), ...(limit.below && !asksIf && { below: limit.below, above: null }), ...(hours.length === 1 && { time: hours[0] }), ...(days.length === 1 && { days: days[0] }),
     },
   };
 }
@@ -191,7 +192,7 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   const sum: Look[] = SUM.test(t) ? [{ as: 'total', of }] : [];
   if (by) return [...sum, { as: 'split', of, by }, ...list];
   if (list.length) return list;
-  const { names, above } = said.but;
+  const { names, above, below } = said.but;
   const narrow = !!(of.budget || of.names);
   if (WHERE.test(t) || SPLIT.test(t)) {
     if (narrow && HOW_MUCH.test(t)) return [{ as: 'total', of }, ...whereIn(of)];
@@ -200,7 +201,7 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   // "How much on Swiggy and Zomato?"
   if (names && !names.some(financeWord) && (HOW_MUCH.test(t) || TIMES.test(t)) && !LEFT.test(t)) return [names.length > 1 ? { as: 'split', of, by: 'place' } : { as: 'total', of }];
   if (TIMES.test(t) || (sum.length && said.when && !LEFT.test(t))) return [{ as: 'total', of }];
-  return above && !HOW_MUCH.test(t) ? [{ as: 'list', of, order: 'largest' }] : [];
+  return (above || below) && !HOW_MUCH.test(t) ? [{ as: 'list', of, order: 'largest' }] : [];
 }
 
 const slicesOf = (x: Look): Money[] => (x.as === 'versus' && x.than !== 'last_month' ? [x.of, x.than] : 'of' in x && x.of ? [x.of] : []);
@@ -225,7 +226,7 @@ function again(last: Screen, of: Money, but: Edit, now: Date): Look[] {
 
 /** "Sab dikhao", "show everything": the same picture without its filters. */
 const SHOW_ALL = /^(?:(?:and|aur|ok|now|ab|please|show|see|me|ani|और|अब|आणि|मुझे|मला|mujhe|mala) )*(?:it all|all|everything|sab(?: ?kuch)?|saara|sagl[aeo]|सब(?: ?कुछ)?|सारा|सगळ[\u0900-\u097f]*)(?: (?:of it|dikha\w*|dakhav\w*|batao|do|na|दिखा[\u0900-\u097f]*|दाखव[\u0900-\u097f]*|दो|बता[\u0900-\u097f]*))*$/;
-const NO_FILTERS: Edit = { budget: null, names: null, without: null, above: null, days: null, time: null };
+const NO_FILTERS: Edit = { budget: null, names: null, without: null, above: null, below: null, days: null, time: null };
 
 /** `sure` is true only when every word that carries meaning was used, so the picture can be drawn before anyone else is asked. */
 export type Read = { screen: Screen; sure: boolean };
@@ -248,7 +249,8 @@ export function readScreen(said: string, last: Screen | undefined, { categories 
   const asksMoney = MONEY.test(t) || HOW_MUCH.test(t) || TIMES.test(t) || WHO.test(t);
   // A whole question of its own starts afresh. "And", or half a question, goes on from the last one: "how much was it last month?"
   const other = THAN.test(t) && mine.when ? pastIn(mine.left, now) : undefined;
-  const fresh = !AND.test(t) && (ALL.test(t) || WHO.test(t) || ONE_MOST.test(t) || !!(other?.period || other?.span) || (asksMoney && (mine.subject || (mine.when && MONEY.test(t)))));
+  const ownTotal = HOW_MUCH.test(t) && MONEY.test(t) && !REFERS_BACK.test(t);
+  const fresh = !AND.test(t) && (ownTotal || ALL.test(t) || WHO.test(t) || ONE_MOST.test(t) || !!(other?.period || other?.span) || ((but.above || but.below) && (asksMoney || LIST.test(t))) || (asksMoney && (mine.subject || (mine.when && MONEY.test(t)))));
   const kept = fresh ? undefined : before;
   // "Get me the split of food" keeps the month and drops the weekends.
   const whole = mine.subject ? !AND.test(t) && (SPLIT.test(t) || LIST.test(t)) : ALL.test(t);
@@ -276,7 +278,7 @@ export function readScreen(said: string, last: Screen | undefined, { categories 
     if (ways.length) return beside(ways);
     if (kept && why && words <= 3) return beside(waysIn(`${mine.text} more`, of, mine, kept, now));
     if (kept && (changes || spending) && words <= (AND.test(t) ? 8 : 6)) return beside(again(last!, of, but, now));
-    if (mine.asksIf || ((but.without || but.above || but.days || but.time) && (spending || asksMoney || words <= 3))) return beside([{ as: 'total', of }]);
+    if (mine.asksIf || ((but.without || but.above || but.below || but.days || but.time) && (spending || asksMoney || words <= 3))) return beside([{ as: 'total', of }]);
     // "How much on food this month?" asks what went. Only "left" asks what is left.
     if ((asksMoney || mine.when) && !LEFT.test(t) && routes.every((r) => r.kind === 'category_left')) return [{ as: 'total', of }];
     return routes.flatMap((r) => lookFor(r, of));
@@ -316,7 +318,7 @@ function usedAll(heard: string, said: Said, looks: Look[], cats: CategoryHint[],
 
   const { but } = said;
   // Shops, a part of the day or a limit, and an answer that isn't about spending.
-  if (!money.length && (but.without || but.above || but.days || but.time || said.pair)) return false;
+  if (!money.length && (but.without || but.above || but.below || but.days || but.time || said.pair)) return false;
   const plan = routes.find((r) => r.kind === 'plan');
   const log = routes.find((r) => r.kind === 'log');
   const monthly = isRoute('left', 'category_left', 'saved', 'money') && but.period === 'this_month' && !but.span;
@@ -342,6 +344,7 @@ function usedAll(heard: string, said: Said, looks: Look[], cats: CategoryHint[],
     [/^(shops?|stores?|places?|apps?|merchants?|jagah|dukaa?no?|जगह|दुकान.*|ठिकाण.*|ऐप|ॲप)$/, split('place')], [/^(days?|dates?|daily|din|divas\w*|roz|दिन|दिवस.*|दिवश.*|रोज)$/, split('day')],
     [/^(hour|hourly|time|day|baje|ghante|samay|waqt|vel\w*|समय|वक्त|वेळ.*|घंटे|बजे)$/, split('hour')], [/^(weekdays?|week|day)$|^(वार|वारानुसार)$/, split('weekday')],
     [/^(which|kaun|kaunse|kaunsa|kis|kont\w*|कौन|किस|कोणत.*)$/, split() || listed()], [/^(payments?|transactions?|list|पेमेंट.*|व्यवहार)$/, listed() || has((x) => 'show' in x && !!x.show)],
+    [/^(small|tiny|little|make|made|payments?|transactions?|पेमेंट.*|व्यवहार|छोट.*|लहान)$/, !!(but.above || but.below)],
     [/^(orders?|ordered|rides?|trips?|ऑर्डर)$/, money.length > 0], [/^(many|times|often|baar|bar|dafa|vela|बार|वेळा)$/, has((x) => 'show' in x && !!x.show)], [ALL, money.length > 0],
     [/^(more|than|\d+)$/, said.asksIf], [LEFT, isRoute('left', 'category_left')], [/^budget|बजट|बजेट/, isRoute('left', 'category_left')], [/^(today|aaj|आज)$/, isRoute('today')],
     [/^(goa|goal|trip|far|door|dur|गोवा|दूर|लक्ष्य|ध्येय|ट्रिप)$/, isRoute('goal')], [/^(saved?|bacha\w*|बचा.*|वाचव.*)$/, isRoute('saved')],
