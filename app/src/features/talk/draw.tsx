@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -80,14 +80,20 @@ export function Kinds({ name, note, rows, ledger, lang }: { name?: string; note?
 /** About how wide a word is drawn, enough to keep two of them apart. Our letters are wider than Latin ones. */
 export const wide = (text: string, size: 'tiny' | 'small') => 4 + [...text].reduce((n, x) => n + (/\p{M}/u.test(x) ? 0.25 : /[\u0900-\u0dff]/.test(x) ? 0.8 : /[A-Zmw₹%]/.test(x) ? 0.72 : /[ .,ilj]/.test(x) ? 0.3 : 0.56), 0) * (size === 'tiny' ? 12 : 14);
 
-/** A finger along things that stand side by side, each `slot` wide. An up or down move still belongs to the page. */
+/**
+ * A finger along things that stand side by side, each `slot` wide. An up or down move still belongs to the page. `press` is for a
+ * tap on one of them: a mouse that lets go after sliding also presses where it began, and that isn't meant.
+ */
 export function useSlide(left: number, slot: number, count: number, pick: (i: number) => void) {
   const last = useSharedValue(-1);
+  /** When the last slide ended, and never while one goes on. */
+  const ended = useRef(0);
+  const slid = (going: boolean) => { ended.current = going ? Infinity : Date.now(); };
   const move = (e: { x: number }) => {
     'worklet';
     const i = Math.min(count - 1, Math.max(0, Math.floor((e.x - left) / Math.max(1, slot))));
     if (last.value !== i) { last.value = i; scheduleOnRN(pick, i); }
   };
-  const config: PanGestureConfig = { activeOffsetX: [-8, 8], failOffsetY: [-8, 8], onActivate: move, onUpdate: move, onDeactivate: () => { 'worklet'; last.value = -1; } };
-  return usePanGesture(config);
+  const config: PanGestureConfig = { activeOffsetX: [-8, 8], failOffsetY: [-8, 8], onActivate: (e) => { 'worklet'; scheduleOnRN(slid, true); move(e); }, onUpdate: move, onDeactivate: () => { 'worklet'; last.value = -1; scheduleOnRN(slid, false); } };
+  return { gesture: usePanGesture(config), press: (i: number) => { if (Date.now() - ended.current > 250) pick(i); } };
 }

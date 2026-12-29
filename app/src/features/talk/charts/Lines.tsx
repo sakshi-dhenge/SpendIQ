@@ -47,11 +47,11 @@ export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
   return (
     <View>
       <View style={{ paddingBottom: 12, gap: 8 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-        <GestureDetector gesture={slide} touchAction="pan-y">
+        <GestureDetector gesture={slide.gesture} touchAction="pan-y">
           <View>
             <Tap accessibilityRole="adjustable" accessibilityLabel={f.title} accessibilityValue={{ text: [step.name, ...here.map((l) => (one ? l.p.right : `${l.name} ${l.p.right}`))].join(', ') }}
               accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => pick(i + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
-              onPress={(e: GestureResponderEvent) => { const { locationX, offsetX } = e.nativeEvent as unknown as { locationX?: number; offsetX?: number }; pick(Math.min(n - 1, Math.floor((locationX ?? offsetX ?? 0) / Math.max(1, slot)))); }}
+              onPress={(e: GestureResponderEvent) => { const { locationX, offsetX } = e.nativeEvent as unknown as { locationX?: number; offsetX?: number }; slide.press(Math.min(n - 1, Math.floor((locationX ?? offsetX ?? 0) / Math.max(1, slot)))); }}
               style={{ height: LABEL + HIGH + 2 }}>
               {width ? (
                 <View pointerEvents="none" style={{ width, height: LABEL + HIGH + 2 }}>

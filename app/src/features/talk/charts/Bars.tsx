@@ -80,12 +80,12 @@ function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number 
   const note = cut ? wayCopy[lang].cut : on.soft && payments ? talkCopy[lang].soFar(payments) : payments;
   const field_ = (
     <View style={{ width: field }}>
-      <GestureDetector gesture={slide} touchAction="pan-y">
+      <GestureDetector gesture={slide.gesture} touchAction="pan-y">
         <View style={{ height: HIGH + LABEL + 4 }}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: RING, backgroundColor: c.edge }} />
           <View style={{ flex: 1, flexDirection: 'row', marginLeft: left }}>
             {f.bars.map((x, j) => (
-              <Tap key={x.key} accessibilityLabel={[x.name, x.right, x.was && `${f.sides?.[1] ?? ''} ${x.was}`, x.size > f.most && wayCopy[lang].cut].filter(Boolean).join(', ')} accessibilityState={{ selected: j === i }} onPress={() => pick(j)} style={{ width: slot, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <Tap key={x.key} accessibilityLabel={[x.name, x.right, x.was && `${f.sides?.[1] ?? ''} ${x.was}`, x.size > f.most && wayCopy[lang].cut].filter(Boolean).join(', ')} accessibilityState={{ selected: j === i }} onPress={() => slide.press(j)} style={{ width: slot, alignItems: 'center', justifyContent: 'flex-end' }}>
                 <Drawn at={at} turn={turnOf(j, n)} out="bottom" style={{ width: broad, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
                   {x.before === undefined ? null : <View style={{ flex: 1, height: x.before ? Math.max(2, high(x.before)) : 0, ...TOP, backgroundColor: c.step }} />}
                   <Standing x={x} on={j === i} high={high} cut={x.size > f.most} colour={x.colour ?? colour} paired={paired} />
