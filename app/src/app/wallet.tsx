@@ -6,7 +6,9 @@ import type { Step } from '../core/plan.ts';
 import { act } from '../features/act.ts';
 import { useGoal } from '../features/useGoal.ts';
 import { rupees } from '../core/format.ts';
+import { payOffer } from '../core/goal.ts';
 import { goalCopy } from '../i18n/goal.ts';
+import { goalPageCopy } from '../i18n/goalPage.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { useNow, useStore } from '../state/store.ts';
@@ -28,7 +30,7 @@ function Type({ label, amount, onChange, onDone }: { label: string; amount: numb
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: tall.button, paddingHorizontal: PAD, borderRadius: radius.inner, backgroundColor: c.soft }}>
       <T w="s" size="big">₹</T>
-      <TextInput autoFocus value={grouped(amount)} onChangeText={(x) => onChange(digits(x))} onSubmitEditing={onDone} keyboardType="number-pad" accessibilityLabel={label} style={[typed('en-IN', 'big', 's'), { flex: 1, minWidth: 0, height: tall.button }]} />
+      <TextInput autoFocus selectTextOnFocus value={grouped(amount)} onChangeText={(x) => onChange(digits(x))} onSubmitEditing={onDone} keyboardType="number-pad" accessibilityLabel={label} style={[typed('en-IN', 'big', 's'), { flex: 1, minWidth: 0, height: tall.button }]} />
     </View>
   );
 }
@@ -38,10 +40,13 @@ function Move({ out, payday }: { out?: boolean; payday?: string }) {
   const { goal, categories } = useStore();
   const { lang } = useCopy();
   const { sheet: say, ...all } = goalCopy[lang];
-  const { g, can, money } = useGoal(useNow());
+  const t = useNow();
+  const { l, g, can, money } = useGoal(t);
+  const page = goalPageCopy[lang];
   const free = Math.max(0, money.free?.free ?? 0);
-  const [amount, setAmount] = useState(0);
   const most = out ? g.promised : Math.min(can, g.left + g.short);
+  // What the goal's page asks for is there already, so putting it aside is one more tap.
+  const [amount, setAmount] = useState(() => (out ? 0 : Math.min(most, payOffer(l, t, g)?.amount ?? g.each)));
   const over = amount > most;
   const go = (n: number) => {
     if (!n || n > most) return;
@@ -57,7 +62,8 @@ function Move({ out, payday }: { out?: boolean; payday?: string }) {
       <Head title={title} note={out ? (over ? say.outMore : say.has)(most) : over && most < can ? say.enough(goal.name, most) : (over ? say.more : say.free)(free)} />
       <Type label={title} amount={amount} onChange={setAmount} onDone={() => go(amount)} />
       <View style={{ flexDirection: 'row' }}><Chip label={(!out && most < can ? say.rest : say.all)(most)} onPress={() => go(most)} /></View>
-      <Button label={out ? all.takeOut : all.add} disabled={!amount || over} onPress={() => go(amount)} />
+      <Button label={out ? page.out : page.aside} disabled={!amount || over} onPress={() => go(amount)} />
+      {out ? null : <T size="small" color={c.sub}>{page.wallet}</T>}
     </View>
   );
 }

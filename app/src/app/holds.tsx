@@ -4,6 +4,7 @@ import { hasGoal } from '../core/money.ts';
 import { isFresh, placesOf } from '../core/moneyNow.ts';
 import { useGoal } from '../features/useGoal.ts';
 import { checkedWords, goalCopy } from '../i18n/goal.ts';
+import { goalPageCopy } from '../i18n/goalPage.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Amount, Button, Card, COLUMN, Dot, OnPage, Panel, T, Whisper } from '../ui/kit.tsx';
@@ -57,7 +58,7 @@ export default function Holds() {
           <T size="big" w="s" color={p.short ? c.over : undefined}>{p.short ? say.short(p.short) : f.free > 0 ? say.isFree(f.free) : say.none}</T>
           <T color={c.sub}>{p.short ? say.shortNote : f.free > 0 ? say.freeNote : say.noneNote}</T>
         </View>
-        {can > 0 && goalLeft ? <Button label={all.add} onPress={() => router.push('/wallet?do=add' as Href)} /> : can > 0 && !hasGoal(goal) ? <Button label={say.start} onPress={() => router.navigate('/goal')} /> : null}
+        {can > 0 && goalLeft ? <Button label={goalPageCopy[lang].aside} onPress={() => router.push('/wallet?do=add' as Href)} /> : can > 0 && !hasGoal(goal) ? <Button label={say.start} onPress={() => router.navigate('/goal')} /> : null}
       </Card>
       {always}
       <Whisper>{checked}</Whisper>

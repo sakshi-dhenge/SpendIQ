@@ -130,7 +130,10 @@ Motion says where something came from and what changed. A page that is swapped f
 
 **The app.** The four main pages share one sky and one bar, and other pages open over them. Home has three groups: the facts
 never move, "To do" holds two things at most and only the first has a filled button, and "Good to know" has no buttons. A short
-answer from the coach stays under the number. Home and the Calendar share the month, and one that is over asks for nothing:
+answer from the coach stays under the number. Goals answers three questions
+and holds nothing else: how far (one amount, one bar in one colour, the day), how (one sentence, one filled button, at most one quicker
+way), and is it safe (one quiet line). The rest opens from the row that says what is saved. Every state, from just begun to past its
+day, keeps this shape and shows three amounts at most (`goalPage`). Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
 **Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their

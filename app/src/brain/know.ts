@@ -1,8 +1,8 @@
-import { longDate } from '../core/format.ts';
+import { rupees } from '../core/format.ts';
 import { goalState, type GoalLedger } from '../core/goal.ts';
 import { dayKey, hasGoal } from '../core/money.ts';
 import { mayStop, standing, upcoming } from '../core/repeats.ts';
-import { goalCopy } from '../i18n/goal.ts';
+import { toGoWords } from '../i18n/goalPage.ts';
 import { homeCopy } from '../i18n/home.ts';
 import { insightWords } from '../i18n/insights.ts';
 import type { DayFact } from './found/types.ts';
@@ -48,13 +48,12 @@ export function knownOf(l: Ledger, now: Date, lead?: DayFact): Known[] {
   return [...first, ...told, ...found.filter((x) => x.insight === undefined), ...found.filter((x) => x.insight && !x.old), ...coming, ...found.filter((x) => x.insight && x.old)];
 }
 
-/** The goal as one line: what there is of it and the day it is there, or that part of its wallet is needed elsewhere. */
+/** The goal as one line, with the number and the words its own page opens with. */
 export function goalKnown(l: GoalLedger & Pick<Ledger, 'profile'>, now: Date): Known | undefined {
   if (!hasGoal(l.goal)) return undefined;
   const g = goalState(l, now);
   const { lang } = l.profile;
   const say = homeCopy[lang];
-  const note = l.goal.paused ? say.known.goalPaused : !g.left ? say.goalDone : g.checked === 'now' && g.short ? goalCopy[lang].page.short(g.wallet, g.promised)
-    : g.saved ? say.known.goal(g.saved, l.goal.target, g.arrivesOn && longDate(g.arrivesOn, lang)) : say.known.goalEmpty;
+  const note = l.goal.paused ? say.known.goalPaused : !g.left ? say.goalDone : `${rupees(g.left)} ${toGoWords(g, now, lang)}`;
   return { id: 'goal', on: g.arrivesOn ?? g.by, title: l.goal.name, note, go: '/goal' };
 }
