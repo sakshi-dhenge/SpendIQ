@@ -51,7 +51,7 @@ const SAME: [RegExp, string][] = [
   [/^.*\b(?:something|anything) (?:interesting|new|useful|i should know)\b.*$|^.*\b(?:surprise me|any insights?|give me an insight)\b.*$/i, 'compare it with last month'], [/^.*\bkuch (?:naya|interesting|khaas|khas)\b.*$/i, 'pichle mahine se compare karo'],
   // "Lu ya nahi?" asks, and its no is half of the question.
   [/\s+or not\s*[?？]*\s*$/i, '?'], [/\s+(?:ya|ki) (?:nahi\w*|na|mat|nako)\s*[?？]*\s*$/i, ' kya?'], [/\s+या (?:नहीं|ना|न)\s*[?？।]*\s*$/, ' क्या?'], [/\s+(?:की|किंवा) (?:नाही|नको)\s*[?？।]*\s*$/, ' का?'],
-  [/\b(?:eat|ate|eating|eaten|dine|dined|dining) out(?:side)?\b/gi, 'spend on food'], [/\bbaa?har (?:ka )?(?:khay[aei]|khan[aei])\b/gi, 'khane par kharch'],
+  [/\b(?:eat|ate|eating|eaten|dine|dined|dining) out(?:side)?\b/gi, 'spend on eating out'], [/\bbaa?har (?:ka )?(?:khay[aei]|khan[aei])\b/gi, 'bahar khane par kharch'],
   [/\b(yesterday|today|tonight)['’]s\b/gi, '$1'],
   [/\b(?:i(?:['’]ve| have)? )?still (?:got|have)(?: left)?(?: to (?:play with|spend|use))?\b|\b(?:got )?(?:left )?to play with\b/gi, 'left to spend'],
   [/\b(?:(?:my|meri|mer[ai]|mazh?[ai]|majh?[ai]) )?(?:salary|pagar|tankhwah) (?:khat[ae]?m|khallas|sam?pl\w*|(?:is |got )?(?:over|finished))\b(?: (?:ho ?gay[aie]|zal\w*|ka))?|(?:(?:मेर[ीा]|माझा) )?(?:पगार|सैलरी|तनख़?्वाह) (?:संपल\S*|खत्म|ख़त्म)(?: (?:हो गई|हो गया|का))?/gi, 'how much is left'],

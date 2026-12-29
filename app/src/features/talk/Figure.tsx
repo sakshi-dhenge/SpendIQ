@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { bookOf } from '../../core/book.ts';
+import { saidInLetters } from '../../ai/agent/letters.ts';
 import type { BarPart, Ledger } from '../../core/ask.ts';
 import { rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
@@ -144,7 +145,9 @@ export function Bar({ title, parts, slabs, still }: { title?: string; parts: Bar
   );
 }
 
-function Few({ ids, ledger, lang, onAll }: { ids: string[]; ledger: Ledger; lang: Lang; onAll: () => void }) {
+/** "All 50 payments", in the language and the letters of the answer. */
+const allOf = (n: number, lang: Lang, letters?: Lang) => (letters ? saidInLetters(talkCopy[letters].all(n), letters) : talkCopy[lang].all(n));
+function Few({ ids, ledger, lang, letters, onAll }: { ids: string[]; ledger: Ledger; lang: Lang; letters?: Lang; onAll: () => void }) {
   const { byId } = bookOf(ledger.spends);
   const rows = ids.flatMap((id) => byId.get(id)?.s ?? []);
   // One more than fits is shown too, rather than a row that says there is one more.
@@ -152,7 +155,7 @@ function Few({ ids, ledger, lang, onAll }: { ids: string[]; ledger: Ledger; lang
   return (
     <View>
       {shown.map((s, i) => <SpendRow key={s.id} s={s} category={ledger.categories.find((x) => x.id === s.categoryId)} withDate first={!i} />)}
-      {shown.length < rows.length ? <Row title={<T w="m">{talkCopy[lang].all(rows.length)}</T>} onPress={onAll} /> : null}
+      {shown.length < rows.length ? <Row title={<T w="m">{allOf(rows.length, lang, letters)}</T>} onPress={onAll} /> : null}
     </View>
   );
 }
@@ -161,7 +164,7 @@ function Rows({ figure: f, ledger, lang }: Of<'rows'>) {
   return <LineRows first lines={f.lines} ledger={ledger} lang={lang} open={open} onOpen={setOpen} />;
 }
 
-type Rest = { ledger: Ledger; lang: Lang; still: boolean };
+type Rest = { ledger: Ledger; lang: Lang; /** His words are in this language, in English letters. */ letters?: Lang; still: boolean };
 function draws(f: Figure | Chart, rest: Rest, onAll: () => void) {
   switch (f.is) {
     case 'bars': return <Bars chart={f} {...rest} />;
@@ -177,7 +180,7 @@ function draws(f: Figure | Chart, rest: Rest, onAll: () => void) {
     case 'coming': return <Coming figure={f} {...rest} />;
     case 'bar': return <View style={{ paddingBottom: 12 }}><Bar parts={f.parts} still={rest.still} /></View>;
     case 'rows': return <Rows figure={f} {...rest} />;
-    case 'payments': return <Few ids={f.ids} ledger={rest.ledger} lang={rest.lang} onAll={onAll} />;
+    case 'payments': return <Few ids={f.ids} ledger={rest.ledger} lang={rest.lang} letters={rest.letters} onAll={onAll} />;
   }
 }
 
@@ -185,7 +188,7 @@ function draws(f: Figure | Chart, rest: Rest, onAll: () => void) {
  * Any picture of `figure.ts` or `chart.ts`, on a card with what it found on top. In its corner is the way to see the same
  * money another way: a tap changes the picture in its place, and the other ways stand under the title.
  */
-export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, lang }: Rest & { figure: Figure | Chart; /** With the one on show, always in the same order. */ ways?: Way[]; way?: string; onWay?: (key: string) => void; onAll: () => void }) {
+export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, lang, letters }: Rest & { figure: Figure | Chart; /** With the one on show, always in the same order. */ ways?: Way[]; way?: string; onWay?: (key: string) => void; onAll: () => void }) {
   const reduced = useReducedMotion();
   const [choosing, setChoosing] = useState(false);
   const at = ways?.findIndex((x) => x.key === way) ?? -1;
@@ -203,7 +206,7 @@ export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, 
     if (!few) setChoosing(!choosing);
   };
   if (f.is === 'payments' && !f.ids.some((id) => bookOf(ledger.spends).byId.has(id))) return null;
-  const title = 'title' in f ? f.title : many ? talkCopy[lang].all((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length) : undefined;
+  const title = 'title' in f ? f.title : many ? allOf((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length, lang, letters) : undefined;
   return (
     <Wide>
       <Panel>
@@ -214,7 +217,7 @@ export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, 
           </View>
         ) : null}
         {many && !few ? <Unfold open={choosing}><View style={{ paddingTop: 4, paddingBottom: 12 }}><Ways ways={ways} at={at} onPick={(i) => onWay(ways[i].key)} lang={lang} /></View></Unfold> : null}
-        <Glide at={way ?? f.is} way={at < from ? -1 : 1}>{draws(f, { ledger, lang, still: reduced || (still && !live) }, onAll)}</Glide>
+        <Glide at={way ?? f.is} way={at < from ? -1 : 1}>{draws(f, { ledger, lang, letters, still: reduced || (still && !live) }, onAll)}</Glide>
       </Panel>
     </Wide>
   );

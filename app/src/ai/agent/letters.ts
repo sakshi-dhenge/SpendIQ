@@ -15,5 +15,7 @@ function spelledIn<T>(x: T, marathi: boolean, key = ''): T {
   return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, spelledIn(v, marathi, k)])) as T : x;
 }
 /** An answer for somebody who types Hindi or Marathi in English letters: his words in those letters, and the labels around them as the app has them. */
-export const inLetters = (turn: Turn, app: Lang): Turn => ({ ...spelledIn(turn, turn.lang === 'mr-IN'), heard: turn.heard, lang: app });
+export const inLetters = (turn: Turn, app: Lang): Turn => ({ ...spelledIn(turn, turn.lang === 'mr-IN'), heard: turn.heard, lang: app, letters: turn.lang });
+/** What a picture says, made in `lang` and spelled in English letters. */
+export const saidInLetters = <T>(x: T, lang: Lang): T => spelledIn(x, lang === 'mr-IN');
 export const lineInLetters = (line: string, lang: Lang) => roman(line, lang === 'mr-IN', true);
