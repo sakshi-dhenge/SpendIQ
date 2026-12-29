@@ -8,17 +8,19 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install. The film comes before 30 December.
 
-1. On a laptop, the left side explains one feature at a time, and the phone beside it goes there. Everything in the phone works. Press "Open a food app", and then "₹5,160" at its top.
+1. Try the Swiggy demo. The black pill shows ₹5,160 already spent on food. With ₹840 left, the ₹500 cart would leave ₹340. Change the order, pay in the sample month, or tap “Skip it”. Nothing is ordered.
 2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. She answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
 3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them.
 
-![Eight screens of SpendIQ: Home, the budget card over a food app, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
+![Eight screens of SpendIQ: Home, the budget preview over the Swiggy demo, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. The web demo and the Android app talk to Sarvam's models through our server. All visitors share one small daily limit, and once it is used up the phone answers by itself. [The whole list is below](#where-it-stands).
 
 ## The moment before you pay
 
 Most apps tell you about a small spend after the money is gone. SpendIQ speaks up before it goes.
+
+The demo draws its own Swiggy screen with invented restaurants, dishes and prices. It knows the cart total, so it can show the result and record a skip without asking. On a real phone SpendIQ can’t read a cart. Tell Chanakya the price to see what it would leave. The demo has no connection to Swiggy. The [Swiggy logo](https://en.wikipedia.org/wiki/File:Swiggy_Logo.svg) comes from [Swiggy](https://www.swiggy.com/home).
 
 1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner adds how far over and one fact from your month, with one button: "Skip it". Say about how much it was in one tap, and the month keeps count. It speaks once more as you go to pay, and once the money has left. If you ask for it, a shop waits five seconds while its budget is over.
 2. **Talk:** tap the amount to see where the month went, and ask Chanakya from there. Say "Biryani, paanch sau", and she shows what this leaves for the rest of the month.
@@ -141,7 +143,7 @@ npm install
 npm run web
 ```
 
-Open it in a wide browser window to get the tour, a phone that works and a pretend food app. The phone's own reader answers typed questions.
+Open it in a wide browser window to get the tour, a phone that works and the Swiggy demo. The phone's own reader answers typed questions.
 
 ### On Android
 

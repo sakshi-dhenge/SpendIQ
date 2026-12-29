@@ -14,8 +14,9 @@ The [README](../README.md) tells the one moment that matters: the moment before 
    button, "Skip it", opens our card at "About how much was it?".
 3. **A pause, if you ask for one, on Android:** switched on in More, a shop that opens while its budget is over waits behind a card for five
    seconds: how far over, and what your goal still needs. "Not today" leaves the shop. A tap beside the card goes straight in.
-4. **Right after paying, on Android:** the bank's text comes, and one line says where that leaves the month: "₹660 over your food budget.
-   After ₹500 to Khaana, with 6 days to go". This needs the build that reads bank messages.
+4. **Right after paying, on Android:** the bank's text comes, and one line says where that leaves the month: "₹340 left for food.
+   After ₹500 to Swiggy, with 6 days to go". This needs the build that reads bank messages.
+   The Swiggy demo supplies its own cart total and a sample message. Only the demo can preview the total automatically.
 5. **Leaving without buying counts too:** "Opened Swiggy 5 times, paid twice" stands on Home, as a fact and not as praise.
 6. **Talk:** tap the amount for where the month went, and ask Chanakya from there: "Biryani, paanch sau". She shows what this
    leaves for the rest of the month.
