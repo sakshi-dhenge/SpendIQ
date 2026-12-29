@@ -142,7 +142,7 @@ export default function Shop() {
     if (Date.now() - since.current < DOUBLE) return;
     if (page === 'paid') leave(); else if (page === 'upi') pay(); else if (page === 'cart') go('upi'); else go('cart');
   };
-  const main = page === 'paid' ? { label: copy.stage.back } : page === 'upi' ? { label: p.pay(total) } : page === 'cart' ? { label: p.pay(total), side: ['UPI', bank].filter(Boolean).join(' · '), icon: 'next' as const } : { label: p.viewCart, side: p.cart(count, total), icon: 'shopping' as const };
+  const main = page === 'paid' ? { label: p.done } : page === 'upi' ? { label: p.pay(total) } : page === 'cart' ? { label: p.pay(total), side: ['UPI', bank].filter(Boolean).join(' · '), icon: 'next' as const } : { label: p.viewCart, side: p.cart(count, total), icon: 'shopping' as const };
   const upi = page === 'upi';
   const top = upi ? paper : warm;
 
