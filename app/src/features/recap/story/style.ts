@@ -9,18 +9,21 @@ export const SIDE = 24;
 const bars = (page: string): LookColours => ({ page, ink: '#fff0d2', track: 'rgba(255,240,210,0.32)', dark: true });
 /** The ground of a scene is its own darkest colour. The words on a pale button are written in it too. */
 export const GROUND: Record<SceneName, LookColours> = {
-  city: bars('#172c44'), blue: bars('#0f1c3c'), night: bars('#0c1530'), home: bars('#0c1530'), shop: bars('#122a3c'), bay: bars('#12374e'),
+  city: bars('#172c44'), street: bars('#113544'), dusk: bars('#0d1836'), door: bars('#0c1530'), tap: bars('#0e2f3e'), shop: bars('#122a3c'), bay: bars('#12374e'), roof: bars('#0c1530'),
 };
 export const EDGE_OF_BUTTON = '#e9b98f';
+/** The name of a page, over its headline, and the full part of the goal's bar. */
+export const GOLD = '#f7c37a';
 
 export const READING: TextStyle = { fontSize: 19, lineHeight: 26, letterSpacing: 0 };
+export const NAME: TextStyle = { fontSize: 18, lineHeight: 24, letterSpacing: 0 };
 export const COUNTED: TextStyle = { fontSize: 24, lineHeight: 32, letterSpacing: -0.3 };
 /** The width of a line to read, and the space between the parts of a page's words. */
 export const MEASURE = 292;
 export const GAP = 12;
 
 const DEVANAGARI = /[\u0900-\u097F]/;
-const SIZES = [64, 52, 46, 40, 35, 30, 26];
+const SIZES = [88, 76, 64, 52, 46, 40, 35, 30, 26];
 /** A headline gets no smaller than this to leave a picture alone, only to fit the width. */
 const LEAST = 35;
 /** Letters of this font are about half as wide as they are tall. */
@@ -39,7 +42,7 @@ function halves(words: string[]): string[] {
 }
 
 /** A headline in at most two lines, at the largest size that fits the width and, if it can, the height. */
-export function headline(text: string, { width, height, largest }: { width: number; height: number; largest: number }): { lines: string; style: TextStyle } {
+export function headline(text: string, { width, height, largest }: { width: number; height: number; largest: number }): { lines: string; style: TextStyle & { marginTop: number } } {
   const deva = DEVANAGARI.test(text);
   const lineOf = (size: number) => Math.round(size * (deva ? 1.26 : 1.02));
   const ways = [[text], halves(text.split(' '))];
