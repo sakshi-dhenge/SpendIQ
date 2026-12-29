@@ -29,6 +29,7 @@ const MORE = new Set(['minimum', 'cant', 'late', 'missed', 'fraud', 'failed', 'w
 /** They ask for a figure of their own month, and for nothing an entry could add. */
 export const isOwn = (heard: string, found: ReadonlyMap<string, number>) => OWN.test(heard) && ![...found.keys()].some((x) => MORE.has(x));
 
+const THEY_FAIL = /\b(?:i|we|main|mai|hum|mi|mee)\b(?: \w+){0,2} fail\w*|मैं(?: \S+){0,2} फ़?ेल|मी(?: \S+){0,2} फेल/i;
 const plansOf = (refs: readonly Ref[]) => refs.flatMap((ref) => ref.asks.map((ask) => ({ ref, broad: ask.startsWith('?'), ideas: ask.replace('?', '').split(' ') })));
 const PLANS = plansOf(REFS);
 
@@ -36,6 +37,8 @@ const PLANS = plansOf(REFS);
 export function pick(heard: string, today: string, month: MonthNow = {}, refs: readonly Ref[] = REFS): Picked {
   const plans = refs === REFS ? PLANS : plansOf(refs);
   const found = ideasIn(heard);
+  // "What if I fail?" is about them, and no payment that went wrong.
+  if (THEY_FAIL.test(heard)) found.delete('failed');
   if (month.short) found.set('~short', 0);
   const none: Picked = { refs: [], old: [] };
   if (!found.size || isOwn(heard, found)) return none;

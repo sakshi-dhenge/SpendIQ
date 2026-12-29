@@ -24,7 +24,7 @@ const NONE = /\bstop\b|\bquit\b|\bcancel\b|\bgive up\b|\bno more\b|\bdrop\b|\bsk
 const NOT = /\b(?:didn['’]?t|did not|don['’]?t|do not|hadn['’]?t|had not|never|na|nahi\w*|nako|nasta\w*)\b|नहीं|नही(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])न(?![\p{L}\p{M}])|नसत|नाही|नको/iu;
 const FEWER = /(\d+)\s+(?:\S+\s+){0,2}?(?:fewer|less|kam|kami|कम|कमी)(?![\p{L}\p{M}])|(?:fewer|less)\s+(\d+)/iu;
 const MORE = /\b(?:more|extra|aur|zyada|jyada|jaa?st)\b|और|ज्यादा|जास्त|अधिक/i;
-const SAVES = /\bsav(?:e|ing)\b|\bput\b|\bbacha\w*|\bvacha?v\w*|\bjama\b|बचा|बचत|वाचव|जमा|ठेव/i;
+const SAVES = /\bsav(?:e|ing)\b|\bput\b|\badd\b|\bdaal\w*|\bbacha\w*|\bvacha?v\w*|\bjama\b|बचा|बचत|वाचव|जमा|ठेव|डाल|जोड़|टाक/i;
 const PAY = /\b(?:salary|pay|income|pagar|tankhwah)\b|सैलरी|तनख़?्वाह|पगार/i;
 const UP = /\b(?:goes?|went|gets?) up\b|\bincreas\w*|\braised?\b|\bhike\b|\bmore\b|\b(?:badh|vadh)\w*|बढ|वाढ/i;
 const ORDERS = /\border\w*|\bdeliver\w*|\bmanga\w*|\bmagav\w*|ऑर्डर|डिलि?व|मंगव|मँगव|मंगा|मागव/i;
@@ -47,7 +47,7 @@ export function whatIfIn(heard: string, l: Pick<World, 'spends' | 'categories'>)
   const prices = saidPrices(heard).filter((n) => n >= 100);
   // More pay is that much more to put by.
   if (PAY.test(t) && UP.test(t) && prices.length === 1) return { amount: prices[0] };
-  if (MORE.test(t) && SAVES.test(t) && prices.length === 1 && !HALF.test(t) && !NONE.test(t)) return { amount: prices[0] };
+  if (MORE.test(t) && SAVES.test(t) && prices.length === 1 && !HALF.test(t) && !NONE.test(t) && !guessCategory(heard, l.categories)) return { amount: prices[0] };
   const counted = COUNTS.reduce((s, [word, n]) => s.replace(word, String(n)), t);
   const [, a, b] = FEWER.exec(counted) ?? [];
   const n = Number(a ?? b ?? 0);

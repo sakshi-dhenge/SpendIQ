@@ -44,11 +44,12 @@ export function comingFacts(ctx: ToolCtx): { text: string; facts: Fact[] } | und
   const [first, ...later] = goals;
   const together = each + (first ? first.g.monthly : 0);
   const spare = leaves - together;
-  const name = what(coming.said)[0] ?? 'it';
+  const [named] = what(coming.said);
+  const name = named ?? 'it';
   const fits = spare >= 0;
   return {
     text: joined([
-      `From their pay: by ${monthName(by, EN)} ${pays.length === 1 ? `one pay comes, on ${day(pays[0])}: all ${rupees(each)} has to come from it` : `${pays.length} pays come, on ${listed(pays.map(day))}: ${rupees(each)} from each is enough for "${name}"`}.`,
+      `From their pay: by ${monthName(by, EN)} ${pays.length === 1 ? `one pay comes, on ${day(pays[0])}: all ${rupees(each)} has to come from it` : `${pays.length} pays come, on ${listed(pays.map(day))}: ${rupees(each)} from each is enough${named ? ` for "${named}"` : ''}`}.`,
       first && `${first.goal.name} takes ${rupees(first.g.monthly)} a month to be on time, so both together take ${rupees(together)} a month.`,
       fits ? `A usual month leaves ${rupees(leaves)}, so ${first ? 'both fit' : 'it fits'}, with ${rupees(spare)} a month to spare.${later.length ? ` ${later.map((x) => x.goal.name).join(' and ')} gets what is left of that until then.` : ''} When they ask whether it can be done, say yes first. When they ask how, say ${rupees(each)} from each pay first.`
         : `A usual month leaves ${rupees(Math.max(0, leaves))}, so ${rupees(-spare)} a month is missing. Say that first, then the choice: use what is free now for it, or let ${first ? first.goal.name : 'its day'} come later.`,
@@ -64,7 +65,7 @@ export function comingFacts(ctx: ToolCtx): { text: string; facts: Fact[] } | und
 }
 
 /** A trip, a wedding or a thing with a price they said: where it can come from, and what stays. */
-export function towardsText(price: number, ctx: ToolCtx): string {
+export function towardsText(price: number, ctx: ToolCtx, lent = false): string {
   const { l, now } = ctx;
   const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
   const projection = nextMonth(l, now);
@@ -74,10 +75,10 @@ export function towardsText(price: number, ctx: ToolCtx): string {
   return joined([
     `They asked about ${rupees(price)} for one thing, not about the whole month.`,
     ahead?.text,
-    free === undefined ? 'What is in the bank is not known.' : free >= price ? `${rupees(free)} is free in the bank today, after the bills, the budgets and the goal. Setting ${rupees(price)} aside from it leaves ${rupees(free - price)} free.` : free > 0 ? `${rupees(free)} is free in the bank today${ahead ? ' as well, and any of it can go towards this now' : `, so ${rupees(price - free)} is still to find`}.` : 'Nothing is free in the bank today.',
+    free === undefined ? 'What is in the bank is not known.' : free >= price ? `${rupees(free)} is free in the bank today, after the bills, the budgets and the goal. Setting ${rupees(price)} aside from it leaves ${rupees(free - price)} free.` : free > 0 ? `${rupees(free)} is free in the bank today${lent ? '' : ahead ? ' as well, and any of it can go towards this now' : `, so ${rupees(price - free)} is still to find`}.` : 'Nothing is free in the bank today.',
     !projection ? 'There is no whole month to estimate the surplus from.' : over === undefined ? 'Their pay is not known.' : over === 0 ? 'A usual month leaves nothing over.' : over > 0 ? `A usual month leaves ${rupees(over)} of their pay.` : `A usual month is ${rupees(-over)} short, so this comes on top of that.`,
-    most && `The change that covers the most of it: ${most.text}.`,
-    !ahead && 'Say where it comes from and what stays, as the first sentence.',
+    !lent && most && `The change that covers the most of it: ${most.text}.`,
+    !lent && !ahead && 'Say where it comes from and what stays, as the first sentence.',
   ]);
 }
 /** How long an emergency fund takes from what a usual month leaves, after the goals they save for already. */

@@ -453,9 +453,11 @@ const waits = (r: Round) => r.ran.some((x) => x.made.card?.is === 'done' && !!x.
 /** "One tap on the card" may be of the last answer's too. */
 const hasCard = (r: Round) => r.ran.some((x) => !!x.made.card && !x.made.failed) || !!r.talk.turns.at(-1)?.cards.length;
 
+const spelledFor = (x: Final, lang: Lang): Final => (/[\u0900-\u097f]/.test([x.say, ...(x.next ?? [])].join(' ')) ? { ...x, say: x.say.split('\n').map((line) => lineInLetters(line, lang)).join('\n'), ...(x.next && { next: x.next.map((s) => lineInLetters(s, lang)) }) } : x);
 type Checked_ = { turn?: Turn; bad: string[]; /** Which amounts, in which sentence. */ wrong?: Wrong[] };
 function withAnswer(r: Round, given: Final): Checked_ {
-  let final = given;
+  // They typed Hindi or Marathi in English letters and the answer came in its own script. The phone spells it, so nobody is asked again.
+  let final = r.typedAs === 'hi-IN' || r.typedAs === 'mr-IN' ? spelledFor(given, r.typedAs) : given;
   const { talk } = r;
   const picked = pickedCard(r, final);
   const named = final.show.flatMap((id) => talk.cards.get(id) ?? []);
