@@ -36,3 +36,16 @@ test('what is still being read may be said twice, because nothing new is known',
   const say = 'Bank ka balance abhi padha ja raha hai, isliye exact amount nahi pata. Kuch der baad phir se check kijiye.';
   assert.deepEqual(couldBeBetter(say, 'toh card ka bill bhar sakta hoon ya nahi?', { heard: 'bank mein kitna hai?', say }), []);
 });
+
+test('a yes said in the words of the result is a yes, and the other way round is not', () => {
+  const told = 'Say first: yes, more at weekends. Weekends took ₹12,850 of ₹30,039 in the last 8 weeks.';
+  const heard = 'I spend too much on weekends, help me';
+  for (const say of ['More at weekends. That is 43% of the spending in 29% of the days.', 'Weekend par zyada jaata hai.', 'वीकेंड पर ज़्यादा जाता है।', 'वीकेंडला जास्त खर्च होतो.']) assert.deepEqual(couldBeBetter(say, heard, undefined, told), [], say);
+  for (const say of ['Less at weekends. That is 43% of the spending in 29% of the days.', 'That is 43% of the spending in 29% of the days.', 'Weekdays take more than weekends.', 'Weekend par kam jaata hai, weekday par zyada.', 'वीकेंड पर कम जाता है।', 'वीकेंडला कमी खर्च होतो.']) assert.equal(couldBeBetter(say, heard, undefined, told).length, 1, say);
+});
+
+test('what to change is a thing to do, and what costs the most alone is not', () => {
+  assert.deepEqual(couldBeBetter('The main thing to change is food orders: ₹2,731 this month in 10 orders.', 'And what do I do about it?'), []);
+  assert.deepEqual(couldBeBetter('One fewer order a week keeps about ₹1,040 a month.', 'And what do I do about it?'), []);
+  assert.equal(couldBeBetter('Food orders are the largest: ₹2,731 this month in 10 orders.', 'And what do I do about it?').length, 1);
+});

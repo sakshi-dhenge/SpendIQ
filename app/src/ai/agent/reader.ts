@@ -50,6 +50,8 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['keeps'], at: word('(?:can|could|would|will|you\'d|you\'ll) (?:still |also )?(?:save|keep|put (?:by|away|aside))', 'to (?:save|keep)', 'saves?', 'keeps?', 'kept', 'saving', 'bacha sak\\w*', 'bacha (?:loge|paoge|lenge|de\\w*|sakenge)', 'बचा (?:द|ल)\\S+', 'bachat', 'bachao\\w*', 'vachv\\w*', 'बचा सक\\S*', 'बचा पा\\S*', 'बचत', 'वाचव\\S*', 'वाच(?:तील|तो|तात|ेल|तील)') },
   { is: ['saved'], at: word('saved', 'set aside', 'put (?:by|aside|away)', 'in (?:the|your|its) (?:\\p{L}+ )?(?:virtual )?wallet', 'wallet (?:has|holds|mein|me|madhe)', 'jama', 'jud[ae] (?:hai|hain|gaye)', 'jod[ae] (?:hai|hain)', 'jaml\\w*', 'जमा', 'जमल\\S*', 'जुड\\S*', 'जोडे', 'वॉलेट(?: में|मध्ये)', 'साठल\\S*', 'साठवल\\S*') },
   { is: ['free'], at: word('free(?! up)', 'spare', 'extra', 'safe to (?:spend|save)', 'khali', 'फ्री', 'मोकळ\\S*', 'खाली', 'अतिरिक्त', 'जास्तीच\\S*', 'एक्स्ट्रा', 'faa?ltu', 'फालतू') },
+  // "₹1,748 a month leaves the bank" goes out of it, and "₹1,748 leaves ₹900" is another word.
+  { is: ['bill', 'monthly'], at: word('(?:leaves?|leaving|left) (?:the|your) (?:\\p{L}+ )?(?:bank|account)', '(?:bank|khat[ae]|account) se (?:nikal|kat|ja)\\w*', '(?:बैंक|खाते|अकाउंट) से (?:निकल|कट|जा)\\S*', '(?:बँके|खात्या)तून (?:जा|निघ|कट)\\S*') },
   // "It stays under 40% of your pay" says how high it is, and not what is there.
   { is: ['stays'], at: word('stays?(?: over)?(?! (?:well )?(?:under|below|within|inside|at|on|in)(?![\\p{L}]))', 'carry', 'carried', 'leaves', 'leaving') },
   { is: ['left', 'keeps', 'to_go', 'bill', 'owed'], at: word('baa?ki', 'बाकी') },
@@ -61,6 +63,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   // "Over ₹5,000" and "over 3 months" are other words.
   { is: ['over'], at: new RegExp(`${B}(?:overspent|past (?:its |the |your )?(?:budget|limit)|over (?:its |the |your |their |my )?(?:budget|limit)|over by|blown by|beyond (?:the |its |your )?(?:plan|budget|limit)|over(?= ?(?:$|[.,;:!?]|in |on |for |this |already|so far))|(?:(?:limit|budget) )?(?:se |ke )?(?:upar|paar)|cross\\w*|(?:limit|budget) se (?:zyada|jyada|jast)|(?:zyada|jyada) ho ga\\w+|(?:की |के )?(?:लिमिट|बजट) (?:से|के) (?:ऊपर|पार|ज्यादा)|(?:से )?ऊपर(?: (?:चला|चले) ग\\S+)?|ज्यादा (?:हो|चल[ाे]) ग\\S+|(?:के|से) पार|ओलांड\\S*|(?:(?:लिमिट|बजेट|मर्यादे)च्या )?वर गेल\\S*|(?:लिमिट|बजेट|मर्यादे)(?:च्या वर|पेक्षा जास्त)|पेक्षा जास्त)${E}`, 'giu') },
   { is: ['pay'], at: word('salary', '(?:your|monthly|usual) pay', 'take-?home(?: pay)?', 'income', 'kamai', 'कमाई', 'उत्पन्न', 'pagaa?r', 'tankhwah', 'सैलरी', 'तनख्वाह', 'पगार', 'वेतन'), noun: true, near: 0, weak: true },
+  { is: ['pay'], at: /(?<=\d (?:ki )?)pay (?=(?:comes?|arrives?|lands?|reaches|is here|aa?te|aa?ye|aayeg\w*|aane)(?![\p{L}]))/giu, near: 0, weak: true },
   { is: ['left', 'keeps', 'stays'], at: word('bach ja\\w+', 'बच जा\\S+') },
   { is: ['spent'], at: word('spen[dt]\\w*', 'went', 'goes', 'gone', 'took', 'taken', 'takes?', 'paid', 'used(?: up)?', 'costs?', 'cost you', 'charged', 'kharch\\w*', 'gay[aei]', 'ja(?:t|a?t)[aei]', 'jaatat', 'gel[aei]', 'lag[aei]', 'diy[ae]', 'खर्च\\S*', 'गए', 'गये', 'गया', 'गई', 'जात[ाेी]', 'जातात', 'गेल\\S*', 'लग[ाेी]', 'दिए', 'दिये') },
   // "Weekend ne ₹12,850 liye" took it, and "ke liye" is for.
@@ -108,6 +111,8 @@ const MORE = /^\s*(?:rupees |रुपये |रुपए )?(?:more|less|higher
 const MORE_OF = new Set<Is>(['free', 'left', 'to_go', 'keeps', 'over', 'short']);
 const MOST = /(?<![\p{L}\p{M}])(?:biggest|largest|highest|smallest|lowest|most expensive|sabse(?! pehle)|सबसे(?! पहले)|सर्वात(?! आधी)|सगळ्यात(?! आधी))(?![\p{L}\p{M}])/iu;
 const WHEN = /(?<![\p{L}\p{M}])(?:(?:this|last) month|is mah?ine|(?:इस|पिछले) महीने|(?:या|मागच्या) महिन्यात|today|yesterday|आज|कल|काल|aaj|kal|jan\p{L}*|feb\p{L}*|nov\p{L}*|dec\p{L}*|नवंबर|दिसंबर|जनवरी|डिसेंबर|नोव्हेंबर|जानेवारी|spending|payments?)(?![\p{L}\p{M}])/giu;
+/** "Start with food orders: ₹2,731" is no amount that is there. */
+const BEGIN_WITH = /\b(?:start|begin(?:n)?)(?:ing)? with\b/giu;
 const HAS = /\b(?:has|have|holds?|holding|got|with)\b|(?:mein|me|paas|में|पास|[\u0900-\u097f]त|मध्ये|कडे) (?:\p{L}+ )?₹?[\d,.]+ (?:hain?|हैं|है|आहेत?)/iu;
 const STAYS = new Set<Is>(['left', 'keeps', 'stays']);
 const SINGLE = /(?<![\p{L}\p{M}])(?:orders?|payments?|meals?|once|yesterday|today|largest|biggest|highest|each|average|usually|ride|bill|on \d{1,2}|kal|aaj|sabse|ek|har|कल|आज|सबसे|हर|एक|औसत|काल|सर्वात|प्रत्येक|सरासरी)(?![\p{L}\p{M}])|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|जन|फर|मार्च|अप्रै|एप्रि|मई|मे|जू|जु|अग|ऑग|सि|सप|अक्|ऑक्|नव|नोव्|दिस|डिस)/iu;
@@ -211,7 +216,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
     if (!all.length) { before = [...new Set([...names].flatMap(([name, of]) => (nameHere(name, sentence) ? [of] : [])))]; return []; }
     const cuts = [0, ...[...sentence.matchAll(APART)].flatMap((m) => [m.index, m.index + m[0].length]), sentence.length];
     const [supposed, earlier] = [SUPPOSED.test(sentence), EARLIER.test(sentence)];
-    const found = new Map<Said, Claim>(all.map((said) => [said, { said, is: [], of: [], all: false, usual: false, sentence: sentence.trim(), denied: false, loose: false, single: SINGLE.test(sentence), supposed, earlier, beside: false, here: false, group: [], monthly: false, clause: '', row, most: MOST.test(sentence), has: HAS.test(sentence.slice(Math.max(0, said.at - 24), said.end + 12)), ...(row && lead.length && { lead }) }]));
+    const found = new Map<Said, Claim>(all.map((said) => [said, { said, is: [], of: [], all: false, usual: false, sentence: sentence.trim(), denied: false, loose: false, single: SINGLE.test(sentence), supposed, earlier, beside: false, here: false, group: [], monthly: false, clause: '', row, most: MOST.test(sentence), has: HAS.test(sentence.replace(BEGIN_WITH, (x) => ' '.repeat(x.length)).slice(Math.max(0, said.at - 24), said.end + 12)), ...(row && lead.length && { lead }) }]));
     let named: string[] = [];
     // "They took ₹2,731" speaks of whoever the sentence before named.
     let since: string[] = THEY.test(sentence) ? before : [];
