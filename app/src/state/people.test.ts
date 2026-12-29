@@ -28,7 +28,7 @@ const STUB: Record<string, string> = {
 };
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
 await import('./room.ts');
-const { openPerson, personNow, usePerson } = await import('./people.ts');
+const { openPerson, personNow, putAside, usePerson } = await import('./people.ts');
 const { useStore } = await import('./store.ts');
 const { useAI } = await import('./ai.ts');
 const { useChats } = await import('./chats.ts');
@@ -136,6 +136,16 @@ test('what they did in a month is there when they come back to it, and in no oth
   assert.equal(here(), begun);
   await openPerson('student');
   assert.equal(here(), theirs);
+});
+
+test('a month is still there after a look at the first questions for their own money', async () => {
+  await openPerson('sample', true);
+  useStore.getState().resize('food', 500);
+  const left = here();
+  await putAside();
+  useStore.getState().leaveDemo();
+  await openPerson('sample');
+  assert.deepEqual([here(), useStore.getState().ready], [left, true]);
 });
 
 test('a month starts from its first day when its file has changed or its copy can’t be read', async () => {

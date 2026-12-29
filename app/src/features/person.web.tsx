@@ -45,7 +45,7 @@ export function StartAgain({ told }: { told?: boolean }) {
     justDid(opened ? say.begun : copy.stage.failed);
   };
   return (
-    <Row title={say.again} note={told ? say.line : undefined} open={asking} onPress={() => setAsking(!asking)}>
+    <Row title={say.again} note={told && !asking ? say.line : undefined} open={asking} onPress={() => setAsking(!asking)}>
       <T size="small" color={c.sub}>{didCopy[lang].wipes}</T>
       <ChoicePair lead choices={[{ label: placesCopy[lang].more.stay, onPress: () => setAsking(false) }, { label: didCopy[lang].restart, onPress: () => void again() }]} />
     </Row>

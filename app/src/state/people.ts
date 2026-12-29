@@ -36,8 +36,8 @@ export const usePerson = create<Person>()(
   }),
 );
 
-/** Nobody here while they use the demo with their own money. */
-export const personNow = (): PersonId | undefined => (useStore.getState().demo ? usePerson.getState().id : undefined);
+/** Nobody here while they use the demo with their own money, or answer its first questions. */
+export const personNow = (): PersonId | undefined => { const { demo, ready } = useStore.getState(); return demo && ready ? usePerson.getState().id : undefined; };
 
 /** What a person's file may hold, besides the main store. Never the visitor's own: their AI answer and which page they have seen. */
 const OTHERS = [useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useTells, useChats, usePlaces, useFound, useCards];
