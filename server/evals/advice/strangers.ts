@@ -116,16 +116,16 @@ export const OTHERS: Case[] = [
 ];
 /** What came to mind after all of the above was written, asked for the first time when the rest was done. */
 export const FRESH: Case[] = [
-  ask('fresh1', 'en-IN', 'Will I be able to buy a house in 5 years?', 'What if I save more for it?'),
-  ask('fresh2', 'en-IN', 'How much should I spend on a wedding gift?', 'It is for my best friend'),
-  ask('fresh3', 'en-IN', 'How can I spend smarter on groceries?', 'I spend too much on weekends, help me'),
-  ask('fresh4', 'en-IN', 'What is a good savings rate for me?', 'Teach me one thing about money today'),
-  ask('fresh5', 'en-IN', 'Is it better to pay the EMI early?', 'Does my SIP save tax?'),
-  ask('fresh6', 'hi-IN', 'सैलरी आने पर क्या करूँ?', 'और अगर इस बार देर से आई तो?'),
-  ask('fresh7', 'mr-IN', 'मला दर महिन्याला किती वाचवायला पाहिजे?', 'ते कुठे ठेवू?'),
-  emis('fresh8', 'en-IN', 'yaar loan ki tension ho rahi hai, kahan se shuru karun?', 'theek hai, aaj kya karun?'),
-  emis('fresh9', 'en-IN', 'What must I keep paying no matter what?', 'What should I do when my salary comes?'),
-  student('fresh10', 'en-IN', 'When will I run out of money?', 'Teach me one thing about money today'),
-  family('fresh11', 'en-IN', 'How is our month going?', 'Can we go on a trip in March for 30000?'),
-  family('fresh12', 'hi-IN', 'हम पैसे क्यों नहीं बचा पाते?', 'सबसे पहले क्या करें?'),
+  ask('last1', 'en-IN', 'Will I be able to buy a house in 5 years?', 'What if I save more for it?'),
+  ask('last2', 'en-IN', 'How much should I spend on a wedding gift?', 'It is for my best friend'),
+  ask('last3', 'en-IN', 'How can I spend smarter on groceries?', 'I spend too much on weekends, help me'),
+  ask('last4', 'en-IN', 'What is a good savings rate for me?', 'Teach me one thing about money today'),
+  ask('last5', 'en-IN', 'Is it better to pay the EMI early?', 'Does my SIP save tax?'),
+  ask('last6', 'hi-IN', 'सैलरी आने पर क्या करूँ?', 'और अगर इस बार देर से आई तो?'),
+  ask('last7', 'mr-IN', 'मला दर महिन्याला किती वाचवायला पाहिजे?', 'ते कुठे ठेवू?'),
+  emis('last8', 'en-IN', 'yaar loan ki tension ho rahi hai, kahan se shuru karun?', 'theek hai, aaj kya karun?'),
+  emis('last9', 'en-IN', 'What must I keep paying no matter what?', 'What should I do when my salary comes?'),
+  student('last10', 'en-IN', 'When will I run out of money?', 'Teach me one thing about money today'),
+  family('last11', 'en-IN', 'How is our month going?', 'Can we go on a trip in March for 30000?'),
+  family('last12', 'hi-IN', 'हम पैसे क्यों नहीं बचा पाते?', 'सबसे पहले क्या करें?'),
 ];
