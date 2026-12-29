@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rupees } from '../core/format.ts';
@@ -10,6 +10,7 @@ import type { Spend } from '../core/types.ts';
 import { Checkout, payBar, Restaurant, ShopHeader, SwiggyHome, useSwiggy } from '../features/Swiggy.tsx';
 import { useStageState } from '../features/stageState.ts';
 import { Upi } from '../features/Upi.tsx';
+import { useStepBack } from '../features/useStepBack.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Banner, BankText, type Said } from '../moment/Banner.tsx';
@@ -19,7 +20,7 @@ import { Pause } from '../moment/Pause.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
 import { world } from '../state/did.ts';
-import { now, useNow, useStore } from '../state/store.ts';
+import { now, sampleRestarted, useNow, useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
@@ -38,7 +39,13 @@ type Page = 'home' | 'menu' | 'cart' | 'upi' | 'paid';
 /** What is dropped down over the app now: as the shop opens, as the payment page opens, the bank's text, and what the payment changed. */
 type Drop = { is: 'open' | 'before' | 'after'; said: Said } | { is: 'bank'; from: string; body: string };
 /** The cart outlives a look at another page, as it does in the real app. Forgotten with the page. */
-let kept: Basket = { from: 0, dishes: starter };
+const fresh: Basket = { from: 0, dishes: starter };
+let kept = fresh;
+/** Where the open shop stands. Another look or language draws the whole app again, and then it goes on from here. */
+type Place = { page: Page; restaurant: { index: number; first?: Dish }; basket: Basket; show?: string };
+let open: Place | undefined;
+// Another person's month has another cart.
+useStore.subscribe((a, b) => { if (a.demo !== b.demo || sampleRestarted(a, b)) { kept = fresh; open = undefined; } });
 
 /**
  * A pretend Swiggy with the phone around it. SpendIQ knows here what it knows on a real phone, and no more: that a shop opened, that a payment
@@ -57,10 +64,14 @@ export default function Shop() {
   const real = Platform.OS !== 'web';
   /** Inside the page's own phone, whose foot says that this is a demo. */
   const framed = !real && inset.top > 0;
-  const [card, setCard] = useState<'budget' | 'skip' | undefined>(show === 'skip' || show === 'budget' ? show : undefined);
-  const [basket, setBasket] = useState<Basket>(kept);
-  const [page, setPage] = useState<Page>(show === 'cart' ? 'cart' : 'home');
-  const [restaurant, setRestaurant] = useState<{ index: number; first?: Dish }>({ index: basket.from });
+  const [was] = useState(() => (open?.show === show ? open : undefined));
+  const [card, setCard] = useState<'budget' | 'skip' | undefined>(!was && (show === 'skip' || show === 'budget') ? show : undefined);
+  const [basket, setBasket] = useState<Basket>(was?.basket ?? kept);
+  const [page, setPage] = useState<Page>(was?.page ?? (show === 'cart' ? 'cart' : 'home'));
+  const [restaurant, setRestaurant] = useState<Place['restaurant']>(was?.restaurant ?? { index: basket.from });
+  const here = useRef<Place>(undefined);
+  useEffect(() => { open = here.current = { page, restaurant, basket, show }; }, [page, restaurant, basket, show]);
+  useEffect(() => () => { if (open === here.current) open = undefined; }, []);
   const [drop, setDrop] = useState<Drop>();
   const since = useRef(0);
   const owed = useRef<Spend | undefined>(undefined);
@@ -72,7 +83,6 @@ export default function Shop() {
   const pill = pillFor(food, month, today);
   const [paused, setPaused] = useState(() => !!nudgeFor(world(), food, t) && (show === 'pause' || (pause && pill.tone === 'over')));
   const ask = useCallback(() => { setDrop(undefined); setCard('budget'); }, []);
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   /** What SpendIQ says of the budget as it stands. Nothing while it has room, or when today was planned. */
   const speak = (is: 'open' | 'before') => {
@@ -100,7 +110,9 @@ export default function Shop() {
   useEffect(() => {
     // Closing or refreshing the page runs no goodbye of React's.
     if (!real) window.addEventListener('pagehide', settle);
-    return () => { if (!real) window.removeEventListener('pagehide', settle); settle(); };
+    // What the last person owed isn't the next one's.
+    const off = useStore.subscribe((a, b) => { if (a.demo !== b.demo || sampleRestarted(a, b)) owed.current = undefined; });
+    return () => { off(); if (!real) window.removeEventListener('pagehide', settle); settle(); };
   }, [settle, real]);
 
   useEffect(() => {
@@ -129,22 +141,15 @@ export default function Shop() {
 
   const go = (next: Page) => { since.current = Date.now(); setDrop(undefined); setPage(next); };
   const back = page === 'upi' ? () => go('cart') : page === 'cart' ? () => { setRestaurant({ index: basket.from }); go('menu'); } : page === 'menu' ? () => go('home') : undefined;
-  useEffect(() => {
-    const on = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (card) { setCard(undefined); return true; }
-      if (!back) return false;
-      back();
-      return true;
-    });
-    return () => on.remove();
-  });
+  const goTo = useStepBack(card ? () => setCard(undefined) : page === 'paid' ? undefined : back);
+  const leave = () => goTo(() => (router.canGoBack() ? router.back() : router.replace('/')));
   const change = (dish: Dish, by: number) => setBasket((b) => (kept = changed(b, page === 'cart' ? b.from : restaurant.index, dish, by)));
   useEffect(() => { if (page === 'cart' && !count) go('menu'); }, [page, count]);
 
   const pay = () => {
     if (page !== 'upi' || !total || owed.current) return;
     owed.current = demo ? orderPayment(total, now(), bank) : undefined;
-    kept = { from: 0, dishes: starter };
+    kept = fresh;
     go('paid');
   };
   const press = () => {
@@ -158,7 +163,7 @@ export default function Shop() {
   return (
     <View style={{ flex: 1, backgroundColor: page === 'cart' ? soft : paper }}>
       {/* A touch on the shop sends the alert back up. It has been seen. */}
-      <View style={{ flex: 1 }} onTouchStart={() => { if (drop && drop.is !== 'bank') setDrop(undefined); }}>
+      <View style={{ flex: 1 }} onPointerDown={() => { if (drop && drop.is !== 'bank') setDrop(undefined); }}>
         <View style={{ height: real ? Math.max(inset.top, PHONE_BAR) : PHONE_BAR, backgroundColor: top }} />
         {upi ? null : <ShopHeader back={page === 'paid' ? undefined : back} leave={leave} place={page === 'home' || page === 'paid' ? undefined : page === 'cart' ? basket.from : restaurant.index} eta={page === 'cart'} />}
         <Animated.View key={page} entering={reduced || page === 'home' ? undefined : FadeIn.duration(150)} style={{ flex: 1 }}>
@@ -192,7 +197,7 @@ export default function Shop() {
           <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setCard(undefined)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,10,9,.62)' }} />
           <View style={{ paddingTop: PHONE_BAR + 4, paddingHorizontal: 8 }}>
             <Moment categoryId={food.id} start={card === 'skip' ? 'skip' : undefined} shop={{ kind: 'food_app', name: SHOP }}
-              onClose={() => setCard(undefined)} onAsk={() => { setCard(undefined); router.push('/ask'); }} onLeaveApp={leave} />
+              onClose={() => setCard(undefined)} onAsk={() => goTo(() => { setCard(undefined); router.push('/ask'); })} onLeaveApp={leave} />
           </View>
         </Animated.View>
       ) : null}
