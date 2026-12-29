@@ -3,6 +3,7 @@ import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/next
 import { confirmedRent } from '../../core/about.ts';
 import { accountsNow } from '../../core/accounts.ts';
 import type { AskAnswer } from '../../core/ask.ts';
+import { isCard } from '../../core/banks.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { longDate, monthName, rupees } from '../../core/format.ts';
 import { categoryState, inMonth, missingStart } from '../../core/money.ts';
@@ -122,17 +123,18 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     const copy = plainFactCopy[lang].newEmi;
     // "A 60,000 phone on EMI" gives the whole price. "An EMI of 3k" gives the month's part of it.
     const [price] = saidPrices(heard);
+    if (!Number.isFinite(price) || price <= 0) return undefined;
     const whole = !A_MONTHS.test(heard) || (!!guessCategory(heard, l.categories) && !/\b(?:month|mah\w*)\b|मह/i.test(heard));
     const more = whole ? Math.ceil(price / 12) : price;
     const now_ = running(l.spends, now, l.choices).filter((u) => u.every === 'month' && repeatIs(u, l) === 'loan').reduce((n, u) => n + u.amount, 0);
     const over = nextMonth(l, now)?.over;
-    const text = [now_ ? copy.already(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - Math.max(0, over)))].filter(Boolean).join(' ');
-    if (whole) return { ...PLAIN, tone: over !== undefined && over < more ? 'low' : 'plain', headline: rupees(more), after: copy.aYear(price), text: [now_ ? copy.others(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - Math.max(0, over)))].filter(Boolean).join(' ') };
+    const text = [now_ ? copy.already(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - over))].filter(Boolean).join(' ');
+    if (whole) return { ...PLAIN, tone: over !== undefined && over < more ? 'low' : 'plain', headline: rupees(more), after: copy.aYear(price), text: [now_ ? copy.others(now_) : '', over === undefined ? '' : over >= more ? copy.fits(Math.round(over - more)) : copy.short(Math.round(more - over))].filter(Boolean).join(' ') };
     return { ...PLAIN, tone: over !== undefined && over < more ? 'low' : 'plain', headline: rupees(now_ + more), after: copy.after, text };
   }
   if (fact === 'a_day') {
     const last = pastIn(heard, now).period === 'last_month';
-    const paid = (bookOf(l.spends).months.get(monthOf(now) - Number(last)) ?? []).filter(isSpent);
+    const paid = (bookOf(l.spends).months.get(monthOf(now) - Number(last)) ?? []).filter((e) => e.ts <= +now && isSpent(e));
     const [spent, days] = [paid.reduce((n, e) => n + e.s.amount, 0), last ? new Date(now.getFullYear(), now.getMonth(), 0).getDate() : now.getDate()];
     return paid.length ? { ...PLAIN, headline: rupees(Math.round(spent / days)), after: last ? plainFactCopy[lang].aDay.before : plainFactCopy[lang].aDay.after, text: plainFactCopy[lang].aDay.from(spent, days, paid.length) } : undefined;
   }
@@ -148,7 +150,7 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     if (known) {
       const copy = aboutCopy[lang];
       const headline = copy.fact.bill(copy.bills.rent, rupees(known.amount), known.day);
-      const paid = bookOf(l.spends).rows.find((e) => e.paid && inMonth(e.s.at, now) && paidOf(e.s) === known.amount);
+      const paid = bookOf(l.spends).rows.find((e) => e.paid && e.ts <= +now && inMonth(e.s.at, now) && paidOf(e.s) === known.amount);
       const words = confirmedCopy[lang];
       return { ...PLAIN, headline, text: !known.amount ? '' : words.rent(paid ? longDate(new Date(paid.s.at), lang) : undefined) };
     }
@@ -183,11 +185,15 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
   }
   if (fact === 'on_card') {
     const copy = plainFactCopy[lang].onCard;
-    const all = accountsNow(l.told ?? [], l.spends, now).cards;
-    const named = namedIn(heard, all);
-    const cards = new Set((named.length ? named : all).map((c) => c.account));
+    const a = accountsNow(l.told ?? [], l.spends, now);
+    if (a.reading) return undefined;
+    // A fully paid card may no longer be among the open balances.
+    const all = new Set(a.cards.map((c) => c.account));
+    for (const s of l.spends) if (s.account && isCard(s.account) && inMonth(s.at, now) && Date.parse(s.at) <= +now && s.source !== 'plan') all.add(s.account);
+    const named = namedIn(heard, [...all].map((account) => ({ account })));
+    const cards = named.length ? new Set(named.map((c) => c.account)) : all;
     if (!cards.size) return undefined;
-    const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && !!e.s.account && cards.has(e.s.account)).sort((a, b) => b.s.amount - a.s.amount);
+    const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now && !!e.s.account && cards.has(e.s.account)).sort((a, b) => b.s.amount - a.s.amount);
     const list = rows.slice(0, 4).map((e) => `${e.name} ${rupees(e.s.amount)}`).join(', ');
     return rows.length ? { ...PLAIN, headline: rupees(rows.reduce((n, e) => n + e.s.amount, 0)), after: copy.after, text: copy.made(rows.length, list) } : { ...PLAIN, headline: copy.none };
   }
@@ -214,11 +220,13 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     const by = dueBy(heard, now);
     if (!by) return undefined;
     const line = planCopy[lang].noRepeat.line;
-    const bills = accountsNow(l.told ?? [], l.spends, now).cards.flatMap((c) => (c.bill && c.bill.left > 0 ? [{ amount: c.bill.left, on: dayOf(c.bill.due) }] : []));
+    const a = accountsNow(l.told ?? [], l.spends, now);
+    if (a.reading || a.uncertainCard) return undefined;
+    const bills = a.cards.flatMap((c) => (c.bill && c.bill.left > 0 ? [{ amount: c.bill.left, on: dayOf(c.bill.due) }] : []));
     const soon = [...running(l.spends, now, l.choices).map((u) => ({ name: u.merchant, amount: u.amount, on: u.on })), ...bills.map((b) => ({ ...b, name: copy.card }))].filter((x) => x.on <= by).sort((a, b) => +a.on - +b.on);
-    const later = bills.find((b) => b.on > by);
+    const later = bills.filter((b) => b.on > by).sort((a, b) => +a.on - +b.on)[0];
     const text = later ? copy.cardNext(later.amount, longDate(later.on, lang)) : '';
-    return soon.length ? { ...PLAIN, headline: rupees(soon.reduce((n, x) => n + x.amount, 0)), after: copy.after(longDate(by, lang)), text, lines: soon.slice(0, 6).map((x) => line(x.name, x.amount, longDate(x.on, lang))) } : { ...PLAIN, headline: copy.none(longDate(by, lang)), text };
+    return soon.length ? { ...PLAIN, headline: rupees(soon.reduce((n, x) => n + x.amount, 0)), after: copy.after(longDate(by, lang)), text, lines: soon.map((x) => line(x.name, x.amount, longDate(x.on, lang))) } : { ...PLAIN, headline: copy.none(longDate(by, lang)), text };
   }
   const copy = plainFactCopy[lang].lasts;
   const till = tillPayday(l, now);
@@ -236,9 +244,9 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
 /** What a new limit would leave, with nothing changed. */
 export function ifLimitAnswer(budget: string, limit: number, l: World, now: Date, lang: Lang): AskAnswer {
   const c = l.categories.find((x) => x.id === budget)!;
-  const { spent } = categoryState(c, l.spends, now);
+  const { spent, planned = 0 } = categoryState(c, l.spends, now);
   const [copy, w, left] = [plainFactCopy[lang].ifLimit, categoryWords(lang, c), limit - spent];
-  return { ...PLAIN, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? copy.over(w) : copy.left(w), text: `${copy.spent(spent)} ${copy.stays(c.limit)}` };
+  return { ...PLAIN, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? copy.over(w) : copy.left(w), text: `${copy.spent(spent - planned)} ${copy.stays(c.limit)}` };
 }
 /** "How much of that was food?" after what skipping kept. */
 export function skippedAnswer(budget: string, l: World, now: Date, lang: Lang): AskAnswer {

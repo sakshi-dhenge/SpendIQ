@@ -325,7 +325,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     // Without a bill, what was paid this month was for an earlier one, so it takes nothing off what was bought since.
     const extra = bill ? Math.max(0, paid - bill.amount) : 0;
     const limit = latest(acctRows, 'limit');
-    return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && { limit: limit.amount }) };
+    return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && Number.isFinite(limit.amount) && limit.amount >= 0 && nowMs - Date.parse(limit.at) <= FRESH_BALANCE && { limit: limit.amount }) };
   }).filter((k) => k.owed > 0 || k.limit !== undefined);
   const recent = nowMs - QUIET_DAYS * DAY;
   const bankNames = new Set(banks.map((b) => b.account));

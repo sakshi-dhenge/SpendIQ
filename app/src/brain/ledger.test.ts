@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newTalk, type ToolCtx, type World } from '../ai/agent/context.ts';
-import { moneyText, monthPlan, nextMonthText, waysText } from '../ai/agent/facts.ts';
+import '../ai/agent/pretend.ts';
+import { billsText, budgetsText, giftText, goalText, loansText, moneyText, monthPlan, nextMonthText, towardsText, waysText } from '../ai/agent/facts.ts';
 import { accountsNow, remember, toldBy } from '../core/accounts.ts';
 import { firstLook } from '../core/messageImport.ts';
 import { goalsNow } from '../core/goal.ts';
@@ -11,10 +12,15 @@ import { moneyNow, partsOf } from '../core/moneyNow.ts';
 import { monthsOf } from '../core/months.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSpends, seedTold } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
-import { outcomeOf, whatIfOf } from '../core/whatIf.ts';
+import { outcomeOf, reachedOn, whatIfOf } from '../core/whatIf.ts';
 import { invented, key, uncertain } from './invented.ts';
 import { nextMonth, tillPayday } from './nextMonth.ts';
 import { waysOf, waysTotal } from './ways.ts';
+
+const { factAnswer, ifLimitAnswer } = await import('../ai/agent/plainFacts.ts');
+const { cardRead } = await import('../ai/agent/cardFacts.ts');
+const { goalRead } = await import('../ai/agent/goalFacts.ts');
+const { whatIfMade } = await import('../ai/agent/tools/whatIf.ts');
 
 const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const rs = (n: number) => '₹' + n.toLocaleString('en-IN');
@@ -94,6 +100,12 @@ test('whole months, projected pay, changes of habit and the plan all start from 
     assert.equal(total(n!.parts.map((p) => p.usual)), usual, where);
     const plan = monthPlan(ctx)!;
     assert.equal(plan.month, ym(-1));
+    if (history === 1) {
+      const raw = l.categories.map((c) => total(before.filter((s) => s.categoryId === c.id).map((s) => s.amount)));
+      const limits = raw.map((amount) => amount - amount % 100).filter(Boolean);
+      const anyway = usual - total(raw.filter((amount) => amount >= 100));
+      assert.deepEqual([plan.anyway, plan.budgets.map((b) => b.limit).sort(), plan.stays], [anyway, limits.sort(), pay && pay - anyway - total(limits)], where);
+    }
     assert.equal(plan.stays, pay && pay - plan.anyway - total(plan.budgets.map((b) => b.limit)), where);
     const none = context(l, now, 'What if I earn nothing next month?');
     assert.equal(monthPlan(none)?.pay, undefined);
@@ -193,6 +205,8 @@ test('the same bank reference on a later email still means one payment, until a 
     const sms = { rowId: 's', at: +now - 2 * 86400000, from: 'VM-HDFCBK-S', text };
     const mail = { rowId: 'm', at: +now - 86400000, from: 'mail:HDFC', text: text.replace('02/01', '03/01') };
     const reversal = { ...sms, rowId: 'r', at: +now, text: 'Rs.' + i + ' debited from A/c XX1234 has been reversed. UPI Ref ' + ref };
+    const single = await firstLook(async () => [mail], +now);
+    assert.equal(single.spends[0]?.amount, i);
     for (const rows of [[sms, mail], [mail, sms], [sms, mail, reversal]]) {
       const { spends } = await firstLook(async () => rows, +now);
       assert.equal(total(spends.map((s) => s.amount)), rows.length === 2 ? i : 0);
@@ -218,4 +232,108 @@ test('cash leaves the bank once, and the later purchase takes room in the budget
     assert.equal(accountsNow(base.told, rows, now).inBank, 7700 + seed);
     assert.equal(categoryState(seedCategories[0], rows, now).left, 5900);
   }
+});
+
+test('reserved money reduces room without being called spent, even in a trial budget', () => {
+  const { base, now } = uncertain(1);
+  const l = { ...base, categories: [seedCategories[0]], spends: [...base.spends, { ...base.spends[0], id: 'later', source: 'plan' as const, amount: 800 }] };
+  const words = budgetsText(context(l, now));
+  assert.match(words, /₹100 spent.*₹800.*planned.*₹5,100 left/);
+  assert.match(ifLimitAnswer('food', 700, l, now, 'en-IN').text, /₹100 is spent/);
+  assert.match(budgetsText(context({ ...l, categories: [] }, now)), /no budgets/i);
+  const poor = { ...l, told: [{ ...base.told[0], amount: -400 }] };
+  assert.doesNotMatch(budgetsText(context(poor, now, 'How much can I spend?')), /can still spend.*after the bills/);
+});
+
+test('a zero margin is neither short nor spare, and no history is not the same as no pay', () => {
+  const { base, now } = uncertain(1);
+  const spends = Array.from({ length: 10 }, (_, i) => ({ ...base.spends[0], id: String(i), at: '2026-12-' + String(i + 1).padStart(2, '0') + 'T09:00' }));
+  const l = { ...base, goal: { ...base.goal, target: 0 }, otherGoals: [], categories: [], spends, told: [{ ...base.told[0], amount: 0 }], profile: { ...base.profile, monthlyPay: 1000, cushion: 0 } };
+  const ctx = context(l, now, 'save 500 a month');
+  for (const text of [moneyText('free', ctx), loansText(ctx), towardsText(999, ctx), waysText(ctx), giftText(ctx)]) {
+    assert.doesNotMatch(text, /₹0 (?:is missing|short|is free to save now)|free to use|a present that suits/i);
+  }
+  assert.doesNotMatch(towardsText(999, context({ ...l, spends: [] }, now)), /pay is not known/);
+  assert.match(towardsText(999, context({ ...l, profile: { ...l.profile, monthlyPay: 800 } }, now)), /₹200 short/);
+  assert.match(factAnswer('new_emi', { ...l, profile: { ...l.profile, monthlyPay: 800 } }, now, 'en-IN', 'Can I take another EMI of 400?')!.text, /₹600/);
+});
+
+test('an unfinished reading never leaks through another answer', async () => {
+  const { reading, now } = uncertain(1);
+  const ctx = context(reading, now);
+  for (const fact of ['lasts', 'on_card', 'due'] as const) assert.equal(factAnswer(fact, reading, now, 'en-IN', 'due this month'), undefined);
+  assert.equal(cardRead('what is the minimum due?', { heard: '', say: '' }, reading, now, 'en-IN'), undefined);
+  for (const text of [billsText(ctx).text, loansText(ctx), towardsText(1000, ctx), giftText(ctx)]) assert.doesNotMatch(text, /₹550|₹8,101|is free now|suits their month/);
+});
+
+const cardWords = async (heard: string, l: World, now: Date) => {
+  const read = cardRead(heard, { heard: '', say: '' }, l, now, 'en-IN');
+  return (await read?.run(context(l, now, heard)))?.text;
+};
+test('one named card, the earliest due date, and the net of a shared refund', async () => {
+  const { base, now } = uncertain(1);
+  const later = { ...base.told[1], account: 'Axis 11', amount: 700, due: '2027-01-13' };
+  const bought = { ...base.spends[0], account: 'Axis 11', amount: 175, shared: { paid: 400, people: 2 }, refunded: { amount: 50, ids: ['back'] } };
+  const l = { ...base, told: [base.told[0], later, base.told[1]], spends: [bought] };
+  assert.match((await cardWords('When is my card bill due?', l, now))!, /1 January/);
+  assert.match((await cardWords('What stays in bank after Axis bill?', l, now))!, /₹7,501/);
+  assert.match((await cardWords('What stays in bank after Axis card?', l, now))!, /₹7,151/);
+  assert.match((await cardWords('How much is my Axis card bill?', l, now))!, /^₹700/);
+  assert.match((await cardWords('How much on Axis card since bill?', l, now))!, /₹350.*Market ₹350/);
+  const paid = { ...l, told: [base.told[0], { ...later, at: key(now) + 'T18:00:00' }, { ...later, kind: 'paid' as const, at: key(now) + 'T19:00:00' }] };
+  assert.equal(factAnswer('on_card', paid, now, 'en-IN', 'spent on Axis card')?.headline, '₹175');
+});
+
+test('no bill seen is different from paid, and yesterday’s bill is overdue', async () => {
+  const { base, now } = uncertain(1);
+  const l = { ...base, told: base.told.slice(0, 1), spends: [{ ...base.spends[0], account: 'Axis 11' }] };
+  assert.match(moneyText('card', context(l, now)), /this month.*bill.*unknown/i);
+  assert.equal(await cardWords('How much on Axis card since bill?', l, now), undefined);
+  assert.doesNotMatch((await cardWords('What is the minimum due?', l, now)) ?? '', /No card bill is waiting/);
+  const late = { ...base, told: [base.told[0], { ...base.told[1], due: '2026-12-31' }] };
+  assert.match(moneyText('card', context(late, now)), /was due on 31 Dec/);
+  assert.doesNotMatch(moneyText('card', context(late, now)), /adds no interest/);
+  assert.match((await cardWords('What is the minimum due?', late, now))!, /was due/);
+  assert.doesNotMatch(billsText(context(late, now)).text, /ICICI 22|by 31 Dec/);
+  const limit = { ...base.told[1], kind: 'limit' as const, amount: 5555, at: '2026-11-25T11:00:00' };
+  assert.doesNotMatch((await cardWords('What is the free credit limit?', { ...base, told: [...base.told, limit] }, now))!, /₹5,555/);
+});
+
+test('a past deadline or an unverified wallet cannot promise arrival, and a paused goal still exists', async () => {
+  const { base, now, stale } = uncertain(1);
+  const goal = { id: 'test', name: 'Trip', startedOn: '2026-11-01', planDays: 30, target: 4000, wallet: [{ id: 'w', at: '2026-12-01', amount: 500, by: 'had' as const }] };
+  const l = { ...base, goal, otherGoals: [] };
+  assert.match(goalText(context(l, now)), /passed/);
+  const full = { ...stale, goal: { ...goal, target: 500 }, otherGoals: [] };
+  assert.doesNotMatch(goalText(context(full, now)), /Trip is reached|is there:|stays in their bank/);
+  const heard = 'When will I reach Trip if I save 500 a month?';
+  const old = { ...stale, goal, otherGoals: [] };
+  const read = goalRead(heard, true, undefined, old, now, 'en-IN');
+  assert.doesNotMatch((await read?.run(context(old, now, heard)))?.text ?? '', /days at|days if/);
+  const paused = { ...l, goal: { ...goal, paused: true as const } };
+  const made = whatIfMade({ amount: 500 }, context(paused, now));
+  assert.match(made.text, /₹6,000/);
+  assert.doesNotMatch(made.text, /no goal|sooner/);
+});
+
+test('zero salary scenarios cannot count the usual pay', () => {
+  const { l, now } = seeds.map(invented).find(({ history, l }) => history && l.profile.monthlyPay)!;
+  for (const heard of ['What if my salary is zero?', 'What if I earn ₹0 next month?', 'If I earn nothing next month']) {
+    assert.equal(monthPlan(context(l, now, heard))?.pay, undefined, heard);
+  }
+  assert.equal(monthPlan(context(l, now, 'What if I earn ₹0.50 more?'))?.pay, l.profile.monthlyPay);
+});
+
+test('a goal date survives a round trip through its daily amount', () => {
+  const { now, base } = uncertain(1);
+  for (let days = 1; days < 366; days++) {
+    const left = 100 + days;
+    assert.equal(key(reachedOn(left, left / days, now)), key(new Date(2027, 0, 1 + days)));
+    const w = whatIfOf({}, { extra: 200 }, base, now)!;
+    const o = outcomeOf({ ...w, goal: { name: 'Trip', left, perDay: left / days } }, 200);
+    const faster = Math.ceil(left * days * 365 / (365 * left + 12 * 200 * days));
+    assert.equal(o.goal?.sooner, days - faster);
+  }
+  for (const amount of [Infinity, NaN, -100]) assert.equal(whatIfMade({ amount }, context(base, now)).failed, true);
+  assert.equal(factAnswer('new_emi', base, now, 'en-IN', 'What EMI?'), undefined);
 });
