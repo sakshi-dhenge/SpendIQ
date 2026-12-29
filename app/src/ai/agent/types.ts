@@ -61,7 +61,7 @@ export type Found = Source & { text: string };
 /* On the phone. */
 
 /** Something that can be shown. It holds its numbers, so an old answer still says what it said. */
-export type Card = { id: string; /** How she chose to draw it, and what they changed that to on the card. */ draw?: Spec; way?: Spec } & (
+export type Card = { id: string; /** How it was chosen to be drawn, and what they changed that to on the card. */ draw?: Spec; way?: Spec } & (
   | { is: 'look'; look: Look; drawn: Drawn; /** What a total or a sum is made of. */ inside?: Drawn }
   /** A budget, the goal, the bank, a bill: anything `core/ask.ts` answers. */
   | { is: 'answer'; a: AskAnswer }

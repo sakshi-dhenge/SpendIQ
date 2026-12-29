@@ -68,6 +68,7 @@ holds the reasons.
 | "How generic is the statement reading, and how many types can it handle?" | It knew five layouts, and we only noticed when asked. Read a table by what its columns mean, never by whose it is, and keep an invented example of every layout with a test that nothing private is in the copy that leaves the phone. |
 | "Use the real Swiggy, with its logo and name." | An invented food app needed explaining, and a real one is understood at once. The sample shows the app people know, with one quiet line that says it is a demo and orders nothing. |
 | "Name it virtual wallet, and let me keep a cushion that always stays in my account." | Setting money aside is a promise about the balance, so it needs a name people already have a picture of. The free amount leaves out the wallet, the bills to come and the cushion, and is the same number on every page. |
+| "Why this same visualisation? We should make it dynamic, based on the need, and the model should know which to choose and when." | "Month on month on food" got the line of this month over the last, as nearly every question did. The model chose the money and never the picture, and one fixed drawing hung on each kind of result. Which money and how to show it are two choices now. The model, the phone's reader and the person all make the second one in the same few words, and one amount gets no picture at all. |
 
 ## How we work
 

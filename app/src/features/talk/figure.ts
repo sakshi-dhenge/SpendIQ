@@ -21,7 +21,7 @@ import { filled, keyOf, others, usual } from '../../ai/agent/charts.ts';
 import type { ToolCtx } from '../../ai/agent/context.ts';
 import { drawnFor } from '../../ai/agent/tools/look.ts';
 import { formCopy } from '../../i18n/forms.ts';
-import { chartOf, moneyOf, twoThings } from './fit.ts';
+import { chartOf, leftChart, moneyOf, twoThings } from './fit.ts';
 import type { Chart, Spec, Way } from './chart.ts';
 
 /**
@@ -348,7 +348,7 @@ const MOST_WAYS = 4;
 /** An old answer whose payments changed since would tell another story than its sentence. */
 const still = (card: Extract<Card, { is: 'look' }>, { l, now }: Ctx) => { const again = drawnFor(card.look, { l, now } as ToolCtx); return !again || (leading(again) === leading(card.drawn) && ('count' in again && 'count' in card.drawn ? again.count === card.drawn.count : true)); };
 type Try = { spec: Spec; key: string; figure: Figure | Chart };
-/** Every way this money can be drawn well: the one she chose, the phone's own, and the others the catalogue knows. */
+/** Every way this money can be drawn well: the one that was chosen, the phone's own, and the others the catalogue knows. */
 function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, ctx: Ctx): Try[] {
   const d = card.drawn;
   const of = moneyOf(d);
@@ -371,13 +371,14 @@ function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, c
   }
   return all.slice(0, MOST_WAYS);
 }
-/** The pictures of one answer with the ways each can change. `draw` on a card is what she asked for, and `way` what they changed it to. */
+/** The pictures of one answer with the ways each can change. `draw` on a card is what was asked for, and `way` what they changed it to. */
 export function shownOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: string): Map<string, Shown | undefined> {
   const ctx = { l, now, lang };
   const own = figuresOf(cards, l, now, lang, say);
   return new Map(cards.map((card): [string, Shown | undefined] => {
     if (card.draw?.as === 'none' && !card.way) return [card.id, undefined];
     const figure = own.get(card.id);
+    if (card.is === 'answer' && card.draw?.as === 'bars' && figure?.is === 'bar') return [card.id, { figure: leftChart(ctx) ?? figure, ways: [] }];
     if (card.is !== 'look' || (!figure && !card.draw && !card.way)) return [card.id, figure && { figure, ways: [] }];
     const all = triesOf(card, figure, ctx);
     const on = (card.way && all.find((t) => t.key === keyOf(card.way!))) ?? all[0];

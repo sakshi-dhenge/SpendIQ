@@ -21,7 +21,7 @@ type Entry = {
   /** Whether a second step can stand inside it. */ split?: true;
 };
 export const FORMS: Record<Form, Entry> = {
-  bars: { when: 'amounts to compare: month on month, weekdays, hours, or the largest places', by: ['month', 'week', 'day', 'weekday', 'hour', 'budget', 'place'], split: true },
+  bars: { when: 'amounts to compare: month on month, weekdays, hours, the largest places, or two things without by', by: ['month', 'week', 'day', 'weekday', 'hour', 'budget', 'place'], split: true },
   line: { when: 'pace: day by day against last_month', by: ['day', 'month', 'week'], split: true },
   parts: { when: 'where it went, shares of one total', by: ['budget', 'place'] },
   pie: { when: 'only when they say pie', by: ['budget', 'place'] },

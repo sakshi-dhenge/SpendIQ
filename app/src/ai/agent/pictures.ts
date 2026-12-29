@@ -30,12 +30,13 @@ export const isEmpty = (c: Card) => isLook(c) && 'count' in c.drawn && c.drawn.c
 /** Its lines are the advice itself, which the words already give. */
 const repeatsWords = (c: Card) => c.is === 'answer' && c.a.open === '/ways';
 
-export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Card): Card[] {
+/** `meant` when the model also said how to draw it: "on 11, 12 and 18 December" goes with a calendar and has no amount in it. */
+export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Card, meant = false): Card[] {
   const said = numbersOf([say]);
   const first = numbersOf([say.trim().split(/(?<=[.।!?])\s|\n/)[0]]);
   const textOf = (c: Card) => ran.find((x) => x.card.id === c.id)?.text;
   // An earlier turn's result that is asked for again has no text here, and was chosen on purpose.
-  const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && (c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
+  const kept = chosen.filter((c) => c.is !== 'web' && !isEmpty(c) && !repeatsWords(c) && ((meant && isLook(c)) || c.is === 'shops' || c.is === 'done' || textOf(c) === undefined || isSaid(c, textOf(c)!, said)));
   const drawn = (c: Card) => (isLook(c) ? !isEmpty(c) && CLEAR.includes(c.drawn.as) : c.is === 'answer' && !!c.a.bar && !c.a.plan);
   const mine = ran.filter(({ card, text }) => drawn(card) && isSaid(card, text, said, first))
     .map((x) => x.card).sort((a, b) => Number(leads(b, said)) - Number(leads(a, said)) || rank(a) - rank(b));
@@ -52,7 +53,8 @@ export function drawnAs(cards: Card[], { wish, draw, by, before }: { wish?: Wish
   const first = cards.find(isLook);
   return cards.map((card): Card => {
     // "Just the number" goes for a bar as much as for a chart.
-    if (!isLook(card)) return wish?.draw.as === 'none' && card.is === 'answer' ? { ...card, draw: wish.draw } : card;
+    const said = wish?.named ? wish.draw : draw ?? wish?.draw;
+    if (!isLook(card)) return card.is === 'answer' && !first && said && (said.as === 'none' || said.by === 'budget') ? { ...card, draw: said } : card;
     const mine = card === first ? (wish?.named ? wish.draw : draw ?? wish?.draw) : wish?.draw.as === 'none' ? wish.draw : undefined;
     const spec = mine ?? (by === 'phone' ? ownSpec(card) : undefined);
     const key = keyOf(spec ?? usual(card.drawn));

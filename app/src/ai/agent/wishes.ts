@@ -12,7 +12,7 @@ import { placeSaid } from './which.ts';
  * "table mein dikhao". It gives the look that has the money and the same small spec the model writes, so with or without AI there is one way to draw.
  */
 
-export type Wish = { /** What to look up for it. Left out, the question is read as always. */ look?: Look; draw: Spec; /** They named the picture itself, so nothing else may be drawn. */ named?: true };
+export type Wish = { /** What to look up for it. Left out, the question is read as always. */ look?: Look; /** Every budget with what it has left, which no look at payments holds. */ left?: true; draw: Spec; /** They named the picture itself, so nothing else may be drawn. */ named?: true };
 
 const FORMS_SAID: [Form, RegExp][] = [
   ['pie', /\bpie\b|\bdon?ut\b|पाई चार्ट|पाय चार्ट|(?:^|\s)पाई(?=\s)/],
@@ -53,6 +53,7 @@ const LEAVES = /\bkya kya kat\w*|\b(?:which|what) (?:date|day)s?\b.*\b(?:leav\w*
 const PAYMENTS = /\b(?:payments?|transactions?|orders|rides)\b|पेमेंट|व्यवहार/;
 const BY_BUDGET = /\bby (?:budget|category|categories)\b|\b(?:budget|category)[- ]?wise\b|(?:बजट|कैटेगरी) के हिसाब|बजेटनुसार/;
 const BY_PLACE = /\bby (?:shop|place|store|merchant|app)s?\b|\b(?:shop|place|merchant|app)[- ]?wise\b|\b(?:jagah|dukaa?n) ke hisaa?b\b|(?:जगह|दुकान) के हिसाब|(?:ठिकाणा|दुकाना)नुसार/;
+const MOST_LEFT = /\b(?:which|what|kis|kaun ?s[ae]|konty?a)\b.*\bbudgets?\b.*\b(?:left|bach\w*|remaining|baa?ki)\b|\bbudgets?\b.*\b(?:left|bach\w*|remaining|baa?ki)\b.*\b(?:most|order|sabse|each|all)\b|(?:किस|कौन ?से|कोणत्या) बज[टे].*(?:बच|बाकी|उर|शिल्लक)/;
 const FEW = /\b(?:last|latest|recent|newest|aakh?ri) (\S+) (?:payments|transactions|orders|spends)\b|(?:पिछले|आखिरी|आख़िरी) (\S+) पेमेंट|शेवटचे (\S+) पेमेंट/;
 /** Only how to show it, with nothing in it that names other money. */
 const SHOWS = /\b(?:show|as|in|make|draw|give|see|plot|instead|dikha\w*|dikhao|bana\w*|kar\w*|dakhav\w*|chart|graph|wise|by|same|wahi|vahi|and|ab|what about|now)\b|दिखा|बना|दाखव|वही|अब|चार्ट|ग्राफ|तेच/;
@@ -134,6 +135,7 @@ export function wishIn(heard: string, last: Turn | undefined, l: World, now: Dat
   const plain = (of: Money | undefined): Money | undefined => { if (!of) return undefined; const { span: _, period: __, ...rest } = of; return { ...month, ...rest }; };
   const wish = (look: Look | undefined, draw: Spec): Wish | undefined => look && { look, draw: form ? { ...draw, as: form } : draw, ...(form && { named: true as const }) };
   const [spent, kept] = [plain(own), own];
+  if (MOST_LEFT.test(t) && !said?.budget) return { left: true, draw: { as: 'bars', by: 'budget' } };
   if (LEAVES.test(t) && !/\bemis?\b|\bsips?\b|\bbills?\b|ईएमआ|एसआ|बिल/.test(t)) return { look: { as: 'repeats' }, draw: { as: 'calendar' } };
   if (AVERAGE.test(t) && !PER_TIME.test(t) && !WEEKDAYS.test(t) && !HOURS.test(t) && kept && (kept.names || kept.budget)) return wish({ as: 'total', of: kept, show: 'average' }, { as: 'none' });
   if (WHY.test(t) && UP.test(t)) return { ...(spent && !(said && (said.period !== 'this_month' || said.span)) && !/\b(?:october|november|september|than in)\b/.test(t) && { look: { as: 'versus' as const, of: spent, than: 'last_month' as const } }), draw: { as: 'steps' } };

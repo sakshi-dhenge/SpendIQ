@@ -397,7 +397,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   const picked = pickedCard(r, final);
   const chosen = final.show.flatMap((id) => talk.cards.get(id) ?? []);
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
-  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked);
+  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!final.draw && final.draw.as !== 'none');
   const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...drawn]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
@@ -616,7 +616,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const emi = onEmi(words, talk.last);
   const onIt = emi ? factRead(emi, l, at, lang) : undefined;
   // They said how to show it, so what it is about was read for sure.
-  const shown = r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
+  const shown = r.wish?.left ? [readStatus('left')] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
   const surely = again ?? shown ?? (top ? [top] : undefined) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);

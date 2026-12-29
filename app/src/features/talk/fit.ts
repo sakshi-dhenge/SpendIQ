@@ -3,12 +3,13 @@ import type { ToolCtx } from '../../ai/agent/context.ts';
 import { range } from '../../core/ask.ts';
 import { bookOf, groupOf, type Entry } from '../../core/book.ts';
 import { daysShort, monthName, monthShort, rupees, shortDate, weekdayName } from '../../core/format.ts';
-import { dayKey } from '../../core/money.ts';
+import { categoryState, dayKey } from '../../core/money.ts';
 import { monthsOf } from '../../core/months.ts';
 import { DAY_PARTS, draw, monthsBack, paymentsFor, REST, sizeOf, type DayPart, type Drawn, type Money, type Part, type Show } from '../../core/screen.ts';
 import { formCopy } from '../../i18n/forms.ts';
 import { pictureCopy } from '../../i18n/pictures.ts';
 import { partName } from '../../i18n/screen.ts';
+import { categoryWords } from '../../i18n/words.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { c } from '../../ui/tokens.ts';
 import type { Axis, Chart, Mark, Spec } from './chart.ts';
@@ -16,7 +17,7 @@ import { between, budgetColour, climb, colourFor, inTime, versus, whole, type Ct
 import { sideName } from './look.ts';
 
 /**
- * Fits what she asked for to the money it is about. A spec says how to show, a look says which payments, and every number is
+ * Fits what was asked for to the money it is about. A spec says how to show, a look says which payments, and every number is
  * added up here from those payments. What can't be drawn well comes back as nothing, and `figure.ts` then takes the next best.
  */
 
@@ -103,6 +104,14 @@ function sortedInto(groups: Group[], by: Axis, rows: Entry[], ctx: Ctx): Entry[]
   return out;
 }
 
+/** What each budget has left, the most first. It isn't spending, so a bar opens nothing. */
+export function leftChart({ l, now, lang }: Ctx): Chart | undefined {
+  const all = l.categories.filter((x) => x.limit > 0).map((x) => ({ x, left: Math.max(0, categoryState(x, l.spends, now).left), name: categoryWords(lang, x).name })).sort((a, b) => b.left - a.left);
+  if (all.length < 2 || !all[0].left) return undefined;
+  const bars = all.map(({ x, left, name }): Mark => ({ key: x.id, short: name, name, size: left, right: rupees(left), ids: [], icon: x.icon, colour: budgetColour(x.icon) ?? c.step }));
+  return { is: 'bars', lie: true, title: formCopy[lang].mostLeft(all[0].name), bars, mark: 0, most: all[0].left, colour: c.saved };
+}
+
 /** Every number of a chart: the payments in its stretch, in the steps of `by`, and again in the steps of `split`. */
 export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
   const { l, now, lang } = ctx;
@@ -136,7 +145,7 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
 
   const months = by === 'month' || split === 'month';
   const when = windowOf(of, months, isTime(by) ? spec.top : undefined, ctx);
-  // A rent day is no habit, so weekdays and hours leave out what comes every month, as they do in her words.
+  // A rent day is no habit, so weekdays and hours leave out what comes every month, as they do in the words.
   const habit = !of.names && (by === 'weekday' || by === 'hour' || split === 'weekday' || split === 'hour');
   const skip = habit ? new Set(idsOf(paymentsFor(of, l, when))) : undefined;
   if (skip) { const x = drawnFor({ as: 'split', of, by: 'weekday' }, { l, now } as ToolCtx); if (x?.as === 'split') for (const p of x.parts) for (const id of p.ids) skip.delete(id); }
