@@ -120,7 +120,6 @@ export type Goal = {
 export type Profile = {
   lang: Lang;
   monthlyPay: number;
-  monthlyHours: number;
   rent?: number;
   /** Where the budget may show, only where they changed it. `core/apps.ts` has what holds without a word from them. */
   apps?: Record<string, boolean>;

@@ -375,10 +375,12 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const has = categoryState(c, l.spends, now).left;
     const gap = from && !p.later && has > 0 && route.amount > has ? ` ${say.gap(route.amount - has)}` : '';
     return {
-      headline: from ? say.roomFrom(from.amount, categoryWords(lang, l.categories.find((x) => x.id === from.from)!)) : p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict as 'fits' | 'tight' | 'waits' | 'never'],
+      headline: from ? say.roomFrom(from.amount, categoryWords(lang, l.categories.find((x) => x.id === from.from)!)) : p.verdict === 'room' ? say.room(p.steps.length - 1) : p.verdict === 'fits' ? say.fits(p.left, w, p.later ? monthName(on, lang) : undefined) : say[p.verdict as 'tight' | 'waits' | 'never'],
       after: '', fraction: 0, tone: p.verdict === 'fits' || p.verdict === 'room' ? 'plain' : 'low', plan: p,
       text: p.verdict === 'waits' ? say.waitsText(p.short, nextStart)
         : p.verdict === 'never' ? say.neverText(c.limit, w)
+        // What it leaves is in the first sentence already.
+        : p.verdict === 'fits' ? ''
         : say.leaves(p.left, w, p.later ? monthName(on, lang) : undefined) + gap + goal,
     };
   }

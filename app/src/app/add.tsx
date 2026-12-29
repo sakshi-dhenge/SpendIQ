@@ -286,13 +286,6 @@ export default function Add() {
   if (statement) return <StatementFlow close={() => setStatement(false)} />;
   return (
     <Screen title={t.title} back>
-      {/* A payment waiting for an answer is the only thing here that needs them, so it leads. A tap marks a budget, and the button files it. */}
-      {r ? (
-        <Suggestion key={r.id} why={t.review} title={payeeName(r.merchant, lang)} amount={r.amount} body={`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}>
-          <Choices label={t.review} options={choices} value={guess?.id} onPick={(id) => { feedback('tick'); setMark({ of: r.id, to: id }); }} />
-          {guess ? <Button label={t.confirm(guess.name)} onPress={() => file(r, guess)} /> : null}
-        </Suggestion>
-      ) : null}
       <Unfold open={!!said} appear>
         {said ? <View accessibilityLiveRegion="polite"><Panel><Row first icon="check" title={said.title} note={said.note} /></Panel></View> : null}
       </Unfold>
@@ -318,6 +311,13 @@ export default function Add() {
           <Whisper>{samples ? t.footSample : t.footLive}</Whisper>
         </>
       )}
+      {/* A payment waiting for an answer comes after what they opened the page for. A tap marks a budget, and the button files it. */}
+      {r ? (
+        <Suggestion key={r.id} why={t.review} title={payeeName(r.merchant, lang)} amount={r.amount} body={`${longDate(new Date(r.at), lang)}, ${clock(new Date(r.at), lang)}`}>
+          <Choices label={t.review} options={choices} value={guess?.id} onPick={(id) => { feedback('tick'); setMark({ of: r.id, to: id }); }} />
+          {guess ? <Button label={t.confirm(guess.name)} onPress={() => file(r, guess)} /> : null}
+        </Suggestion>
+      ) : null}
     </Screen>
   );
 }

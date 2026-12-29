@@ -196,7 +196,7 @@ function restore(s: Data): Data {
   const { goal, spends, categories, skips = [], wishes = [], forgotten = [], nudgeLog = [] } = s;
   if (typeof s.demo !== 'boolean' || typeof s.ready !== 'boolean' || (s.demo && !date(s.demoClock)) ||
       !['en-IN', 'hi-IN', 'mr-IN'].includes(profile?.lang) || (watchedApps !== undefined && !strings(watchedApps)) || (profile.apps !== undefined && !switches(profile.apps)) ||
-      !Number.isFinite(profile.monthlyPay) || !Number.isFinite(profile.monthlyHours) ||
+      !Number.isFinite(profile.monthlyPay) ||
       typeof goal?.name !== 'string' || !date(goal.startedOn) || !Number.isFinite(goal.target) || !Number.isFinite(goal.planDays) ||
       !Array.isArray(categories) || !categories.length || !categories.every(c => typeof c?.id === 'string' && typeof c.name === 'string' && Number.isFinite(c.limit) && c.goal?.kind) ||
       !Array.isArray(spends) || !spends.every(x => validSpend(x) && (!x.reservation || validSpend(x.reservation))) ||

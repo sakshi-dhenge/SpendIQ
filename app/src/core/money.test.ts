@@ -21,9 +21,8 @@ test('demo month matches every figure in the locked design', () => {
   assert.equal(cumulative(seedCategories, [...seedSpends, rent], now).at(-1), monthState(seedCategories, [...seedSpends, rent], now).spent);
 });
 
-test('the biryani decision card: 2.2 hours, 340 left, 68 a day, 2 days closer', () => {
+test('the biryani decision card: 340 left, 68 a day, 2 days closer', () => {
   const v = weigh(500, food, seedSpends, seedProfile, seedGoal, seedSkips, now);
-  assert.equal(oneDecimal(v.hours), '2.2');
   assert.deepEqual([v.before.perDay, v.after.left, v.after.perDay, v.daysCloser], [140, 340, 68, 2]);
 });
 

@@ -18,7 +18,7 @@ const en = {
   all: (n: number) => `All ${n} payments`,
   /** Over what made two amounts differ. */
   changed: 'What changed',
-  ask: `Ask ${VOICE_NAME}`, stop: 'Stop', aloud: 'Read it aloud', latest: 'Go to the latest answer',
+  ask: `Ask ${VOICE_NAME}`, stop: 'Stop', aloud: 'Read it aloud', /** Under an answer of the phone, while AI is off. */ alone: 'Answered on this phone. Sarvam is off.', latest: 'Go to the latest answer',
   /** The first line of an empty chat. Compared with the same days of the month before. */
   hello: { title: 'Ask me anything', lighter: (n: number, month: string) => `You’ve spent **${rupees(n)} less** than by this day in ${month}.`, heavier: (n: number, month: string) => `You’ve spent **${rupees(n)} more** than by this day in ${month}.`, left: (n: number) => `You have **${rupees(n)}** left to spend this month.` },
   /** The line under an answer: what it rests on. */
@@ -91,7 +91,7 @@ const hi: Copy = {
   more: (n) => `${n} और दिखाएँ`,
   all: (n) => `सभी ${n} पेमेंट`,
   changed: 'क्या बदला',
-  ask: `${VOICE_NAME} से पूछें`, stop: 'रोकें', aloud: 'पढ़कर सुनाएँ', latest: 'सबसे नए जवाब पर जाएँ',
+  ask: `${VOICE_NAME} से पूछें`, stop: 'रोकें', aloud: 'पढ़कर सुनाएँ', alone: 'जवाब इसी फ़ोन ने दिया। Sarvam बंद है।', latest: 'सबसे नए जवाब पर जाएँ',
   hello: { title: 'कुछ भी पूछिए', lighter: (n, month) => `${month} में इस दिन तक जितना खर्च था, उससे अब तक **${rupees(n)} कम** है।`, heavier: (n, month) => `${month} में इस दिन तक जितना खर्च था, उससे अब तक **${rupees(n)} ज़्यादा** है।`, left: (n) => `इस महीने खर्च के लिए **${rupees(n)}** बाकी हैं।` },
   proof: { from: (what) => `${what} से`, bank: 'आपके बैंक और कार्ड', noticed: 'आपके बारे में जो मुझे पता है', sum: 'हिसाब', pages: 'जो पेज पढ़े', none: 'यह आम जानकारी है, आपके पेमेंट से नहीं।' },
   noTime: 'पता नहीं',
@@ -147,7 +147,7 @@ const mr: Copy = {
   more: (n) => `आणखी ${n} दाखवा`,
   all: (n) => `सर्व ${n} पेमेंट्स`,
   changed: 'काय बदललं',
-  ask: `${VOICE_NAME} ला विचारा`, stop: 'थांबवा', aloud: 'वाचून दाखवा', latest: 'सगळ्यात नव्या उत्तराकडे जा',
+  ask: `${VOICE_NAME} ला विचारा`, stop: 'थांबवा', aloud: 'वाचून दाखवा', alone: 'उत्तर याच फोनने दिलं. Sarvam बंद आहे.', latest: 'सगळ्यात नव्या उत्तराकडे जा',
   hello: { title: 'काहीही विचारा', lighter: (n, month) => `${month} मध्ये या दिवसापर्यंत झालेल्या खर्चापेक्षा आत्ता **${rupees(n)} कमी** खर्च झाला आहे.`, heavier: (n, month) => `${month} मध्ये या दिवसापर्यंत झालेल्या खर्चापेक्षा आत्ता **${rupees(n)} जास्त** खर्च झाला आहे.`, left: (n) => `या महिन्यात खर्चासाठी **${rupees(n)}** बाकी आहेत.` },
   proof: { from: (what) => `${what} यावरून`, bank: 'तुमची बँक आणि कार्ड', noticed: 'तुमच्याबद्दल मला जे माहीत आहे', sum: 'हिशोब', pages: 'वाचलेली पानं', none: 'ही सर्वसाधारण माहिती आहे, तुमच्या पेमेंट्सवरून नाही.' },
   noTime: 'माहीत नाही',
