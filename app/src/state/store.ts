@@ -61,8 +61,8 @@ type Actions = {
   resize(id: string, by: number): void;
   /** Notes how much of a skip went to the goal. 0 leaves all of it in its budget. */
   markGoal(skipId: string, amount: number): void;
-  /** They left a shop. It counts at once and without rupees, and `priceSkip` says what it would have cost. A second tap on one visit is the same skip. */
-  skipShop(s: { item: string; categoryId: string; shop?: string }): string;
+  /** They left a shop. Only the demo knows the cost up front. Otherwise `priceSkip` records it later. A second tap on one visit is the same skip. */
+  skipShop(s: { item: string; categoryId: string; shop?: string; amount?: number }): string;
   priceSkip(id: string, price: Price): void;
   /** These four return the id of what they added. */
   skip(i: Intent): string;
@@ -255,10 +255,13 @@ export const useStore = create<Data & Actions>()(
         set((s) => ({ skips: [...s.skips, added], ...(reservation && { spends: s.spends.filter((x) => x !== reservation) }) }));
         return added.id;
       },
-      skipShop: ({ item, categoryId, shop }) => {
+      skipShop: ({ item, categoryId, shop, amount }) => {
         const same = sameVisit(get().skips, shop, now());
-        if (same) return same.id;
-        const added: Skip = { id: id(), at: now().toISOString(), item, amount: 0, categoryId, goal: 0, ...(shop && { shop }) };
+        if (same) {
+          if (amount !== undefined) get().priceSkip(same.id, { amount });
+          return same.id;
+        }
+        const added: Skip = { id: id(), at: now().toISOString(), item, amount: amount ?? 0, categoryId, goal: 0, ...(shop && { shop }) };
         set((s) => ({ skips: [...s.skips, added] }));
         return added.id;
       },

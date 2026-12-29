@@ -217,7 +217,7 @@ test('a goal that needs less than the month left takes only that much', () => {
 });
 
 test('whether two rows are one payment is asked before anything that counts both', () => {
-  const [a, b] = [spent('2026-12-26T23:00', 500), spent('2026-12-26T23:04', 500, { merchant: 'Khaana', source: 'sms' })];
+  const [a, b] = [spent('2026-12-26T23:00', 500), spent('2026-12-26T23:04', 500, { merchant: 'Swiggy', source: 'sms' })];
   const kinds = nowCards({ ...l, spends: [...seedSpends, a, b], same: [a, b] }, new Date(DEMO_NOW)).map((k) => k.kind);
   assert.deepEqual(kinds.slice(0, 2), ['same', 'over']);
 });

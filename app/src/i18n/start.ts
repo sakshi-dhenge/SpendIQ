@@ -33,7 +33,7 @@ export type StartCopy = {
 };
 
 const en: StartCopy = {
-  mix: 'You can mix them in one sentence.', about: 'I show what a purchase does to the rest of your month, before you pay.', peek: 'When a food app opens, what you’ve spent on food sits beside the camera. Tap it to try.', sample: 'Look around with a sample month', own: 'Start with my own money', skip: 'Skip this', type: 'Type', retype: 'Type again', speak: 'Speak', done: 'Done', back: 'Back',
+  mix: 'You can mix them in one sentence.', about: 'I show what a purchase does to the rest of your month, before you pay.', peek: 'In the Swiggy demo, what you’ve spent on food sits beside the camera. Tap it to try.', sample: 'Look around with a sample month', own: 'Start with my own money', skip: 'Skip this', type: 'Type', retype: 'Type again', speak: 'Speak', done: 'Done', back: 'Back',
   listening: 'Listening', thinking: 'One second', again: 'Say it again', right: 'That’s right', ok: 'Continue', add: 'Add', none: 'None', remove: 'Remove', undo: 'Undo',
   micOff: 'The microphone is off. You can type it here.', missed: 'I couldn’t hear that. You can type it here.',
   less: 'Less', more: 'More',
@@ -63,7 +63,7 @@ const en: StartCopy = {
 };
 
 const hi: StartCopy = {
-  mix: 'इन्हें एक ही वाक्य में मिला सकते हैं।', about: 'पैसे देने से पहले दिखाऊँगी कि बाकी महीने पर क्या असर होगा।', peek: 'फ़ूड ऐप खुलते ही कैमरे के पास दिखता है कि इस महीने खाने पर कितना खर्च हुआ। टैप करके देखें।', sample: 'सैंपल महीने के साथ देखें', own: 'अपने पैसों से शुरू करें', skip: 'इसे छोड़ें', type: 'लिखें', retype: 'फिर से लिखें', speak: 'बोलें', done: 'हो गया', back: 'पीछे',
+  mix: 'इन्हें एक ही वाक्य में मिला सकते हैं।', about: 'पैसे देने से पहले दिखाऊँगी कि बाकी महीने पर क्या असर होगा।', peek: 'Swiggy डेमो में कैमरे के पास दिखता है कि इस महीने खाने पर कितना खर्च हुआ। टैप करके देखें।', sample: 'सैंपल महीने के साथ देखें', own: 'अपने पैसों से शुरू करें', skip: 'इसे छोड़ें', type: 'लिखें', retype: 'फिर से लिखें', speak: 'बोलें', done: 'हो गया', back: 'पीछे',
   listening: 'सुन रही हूँ', thinking: 'एक पल', again: 'फिर से बोलें', right: 'सही है', ok: 'आगे बढ़ें', add: 'जोड़ें', none: 'नहीं है', remove: 'हटाएँ', undo: 'वापस लें',
   micOff: 'माइक बंद है। यहाँ लिख सकते हैं।', missed: 'सुनाई नहीं दिया। यहाँ लिख सकते हैं।',
   less: 'कम करें', more: 'बढ़ाएँ',
@@ -93,7 +93,7 @@ const hi: StartCopy = {
 };
 
 const mr: StartCopy = {
-  mix: 'एकाच वाक्यात मिसळल्या तरी चालेल.', about: 'पैसे देण्याआधी दाखवेन, उरलेल्या महिन्यावर काय परिणाम होईल ते.', peek: 'फूड ॲप उघडताच या महिन्यात खाण्यावर किती खर्च झाला ते कॅमेऱ्याजवळ दिसतं. टॅप करून बघा.', sample: 'सॅम्पल महिना घेऊन बघा', own: 'माझ्या पैशांनी सुरुवात करा', skip: 'हे सोडा', type: 'लिहा', retype: 'पुन्हा लिहा', speak: 'बोला', done: 'झालं', back: 'मागे',
+  mix: 'एकाच वाक्यात मिसळल्या तरी चालेल.', about: 'पैसे देण्याआधी दाखवेन, उरलेल्या महिन्यावर काय परिणाम होईल ते.', peek: 'Swiggy डेमोमध्ये या महिन्यात खाण्यावर किती खर्च झाला ते कॅमेऱ्याजवळ दिसतं. टॅप करून बघा.', sample: 'सॅम्पल महिना घेऊन बघा', own: 'माझ्या पैशांनी सुरुवात करा', skip: 'हे सोडा', type: 'लिहा', retype: 'पुन्हा लिहा', speak: 'बोला', done: 'झालं', back: 'मागे',
   listening: 'ऐकते आहे', thinking: 'एक क्षण', again: 'पुन्हा सांगा', right: 'बरोबर आहे', ok: 'पुढे चला', add: 'जोडा', none: 'नाही', remove: 'काढून टाका', undo: 'मागे घ्या',
   micOff: 'माइक बंद आहे. इथे लिहिता येईल.', missed: 'ऐकू आलं नाही. इथे लिहिता येईल.',
   less: 'कमी करा', more: 'वाढवा',

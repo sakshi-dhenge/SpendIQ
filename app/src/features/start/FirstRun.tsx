@@ -26,7 +26,7 @@ import { Segments } from '../../ui/Segments.tsx';
 import { Fade } from '../../ui/Fade.tsx';
 import { air, c, EDGE, TEXT } from '../../ui/tokens.ts';
 import { Big, Coach, Small } from '../Coach.tsx';
-import { MENU } from '../Khaana.tsx';
+import { minutes } from '../Swiggy.tsx';
 import { OnSky } from '../OnSky.tsx';
 import { Peek } from './Peek.tsx';
 import { SampleMessage } from './SampleMessage.tsx';
@@ -176,7 +176,7 @@ export function FirstRun() {
       card: { at: 'hello', title: <Hello lang={lang} still={still || chose} />, below: <Small>{t.about}</Small> },
       page: (
         <View style={{ gap: 12 }}>
-          <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at))} line={shop.arrives(MENU[0].mins)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />
+          <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at))} line={shop.arrives(minutes)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />
           <Whisper>{t.peek}</Whisper>
           <Segments options={LANGS.map(([id, name]): [Lang, string] => [id, name])} value={lang} onPick={(id) => { setChose(true); setProfile({ lang: id }); }} />
           <Whisper>{t.mix}</Whisper>

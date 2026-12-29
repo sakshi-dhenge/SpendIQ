@@ -104,7 +104,7 @@ test('"payments above 500" is a question and not a payment', () => {
 });
 
 test('a budget said with a long vowel is that budget, whatever route was picked', () => {
-  for (const said of ['khaane pe kitna gaya', 'khaana pe kitna gaya', 'khane pe kitna gaya', 'jevnavar kiti gele', 'jewan pe kitna gaya', 'खाने पर कितना गया', 'जेवणावर किती गेले'])
+  for (const said of ['khaane pe kitna gaya', ...['a', 'aa'].map((vowel) => `kh${vowel}na pe kitna gaya`), 'khane pe kitna gaya', 'jevnavar kiti gele', 'jewan pe kitna gaya', 'खाने पर कितना गया', 'जेवणावर किती गेले'])
     for (const picked of [{ kind: 'spent', period: 'this_month', categoryId: 'food' }, { kind: 'unknown' }] as const) assert.deepEqual(settle(picked, said, undefined, NOW, categories), { kind: 'spent', period: 'this_month', categoryId: 'food' }, said);
 });
 
