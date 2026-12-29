@@ -1,7 +1,7 @@
 import { chosenIn } from '../../brain/habits.ts';
-import { nextMonth } from '../../brain/nextMonth.ts';
+import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { rupees, shortDate } from '../../core/format.ts';
-import { goalState } from '../../core/goal.ts';
+import { goalState, monthLeaves } from '../../core/goal.ts';
 import { categoryState, dayKey, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import type { Kind } from '../../core/merchants.ts';
@@ -25,8 +25,19 @@ const moneyOf = ({ l, now }: ToolCtx) => moneyNow({ ...l, told: l.told ?? [] }, 
 const TILL_PAY = /\bto (?:my |the )?(?:next )?(?:pay ?day|salary|pay(?:che(?:ck|que)))\b|\b(?:till?|until|before|tak)\b.*\b(?:salary|pay ?day|pay(?:che(?:ck|que))?|paid|month ?end|end of (?:the |this )?month)\b|\b(?:salary|pagaa?r|tankhwah|payday|mahin\w* ke (?:aa?khir|end)|month ?end) (?:\w+ )?(?:tak|paryant)\b|(?:सैलरी|तनख़?्वाह|पगार|महीने के (?:आखिर|आख़िर|अंत)|महिन्याच्या (?:शेवट|अखेर))\S* .*(?:तक|पर्यंत)|पगार ?होईपर्यंत/i;
 const GONE = /\b(?:money|salary|pay|cash|pais[ae]|pagaa?r|tankhwah)\b.{0,30}\b(?:khatam|khatm|gone|finished|over|ran out|run(?:ning)? out|samp\w*)\b|\b(?:ran|running|run) out of (?:money|cash)\b|(?:पैसे|पैसा|सैलरी|पगार).{0,30}(?:ख़त्म|खत्म|ख़तम|खतम|संप)/i;
 const MANAGE = /\bhow\b|\bmanage\b|\bsurvive\b|\bstretch\b|\bget through\b|\bmake it\b|\bwhat (?:do|should|can) i\b|\bkais[ea]\b|\bkas[ae]\b|\bkya kar\w*|कैसे|कस[ंेा]|क्या कर|काय कर/i;
+const EVERY_MONTH = /\b(?:every|each|har|dar) (?:\w+ )?(?:month|mahin\w*)\b|\bhamesha\b|\balways\b|हर महीने|हमेशा|दर महिन्या|नेहमी/i;
+/** "Every month the money is gone" is about their months, and not about the days to payday. */
+export const goneEveryMonth = (heard: string) => EVERY_MONTH.test(heard) && GONE.test(heard) && !TILL_PAY.test(heard);
 /** "How do I manage till my salary comes?", "my money is gone already, what do I do?" */
 export const asksTillPay = (heard: string) => (TILL_PAY.test(heard) || GONE.test(heard)) && MANAGE.test(heard);
+/** What the bank has to live on until pay, after everything that has to leave before it and no more: of a card that pay covers, the minimum. */
+export function toPayday(ctx: ToolCtx): number | undefined {
+  const { l, now } = ctx;
+  const { accounts: a } = moneyOf(ctx);
+  const [pay, order] = [nextPay(ctx), orderText(ctx)];
+  if (!pay || !order?.fits || a.inBank === undefined) return undefined;
+  return Math.round(a.inBank - order.least - sum(running(l.spends, now, l.choices).filter((u) => u.on < pay.on && repeatIs(u, l) !== 'loan').map((u) => u.amount)));
+}
 /** What is there, what leaves before the next pay, what each budget still allows, and what comes first on payday. */
 export function tillPayPlan(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
@@ -43,17 +54,20 @@ export function tillPayPlan(ctx: ToolCtx): Told | undefined {
   const some = rooms.filter((x) => x.left > 0);
   const days = Math.max(1, Math.round((+on - +new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000));
   const tight = free.free < 0;
+  const goes = sum(before.map((x) => x.amount));
+  const short = goes > Math.max(0, a.inBank);
+  const there = toPayday(ctx);
   return {
     text: joined([
       `Say this first: ${tight ? 'it is tight but it can be done' : 'it reaches'}. ${pay ? `Pay comes on ${day(on)}, in ${days} day${days === 1 ? '' : 's'},` : `When pay comes isn't known, so this is until the month ends, in ${days} day${days === 1 ? '' : 's'},`} and the bank ${a.inBank < 0 ? `is overdrawn by ${rupees(-a.inBank)}` : `has ${rupees(a.inBank)} now`}.`,
       'Then the plan, as two or three short rows, each with what to do and its amount:',
-      before.length > 0 ? `- Leave ${rupees(sum(before.map((x) => x.amount)))} for what goes out before that: ${listed(before.map((x) => `${x.what} ${rupees(x.amount)} on ${day(x.on)}`))}.` : '- Nothing leaves by itself before that day.',
+      short ? `- ${listed(before.map((x) => `${x.what} ${rupees(x.amount)} on ${day(x.on)}`))} fall before that, more than the bank has. What to do about it stands below${there && there > 0 ? `, and then ${rupees(there)} is there to live on until pay comes` : ''}.` : before.length > 0 ? `- Leave ${rupees(goes)} for what goes out before that: ${listed(before.map((x) => `${x.what} ${rupees(x.amount)} on ${day(x.on)}`))}.` : '- Nothing leaves by itself before that day.',
       some.length > 0 ? `- Stay inside what the budgets still allow until the month ends: ${listed(some.map((x) => `${partOf(x.c.id, ctx)} ${rupees(x.left)}`))}. ${partOf(some[0].c.id, ctx)} is the tightest.` : '- Every budget is used up, so only food and what can\'t wait until pay comes.',
       '- Anything they only want, such as clothes or a gadget, waits until pay comes.',
-      tight ? order?.text.replace(/^Say this first: /, 'On payday: ') : `${rupees(free.free)} is still free after all of that, so nothing has to be borrowed. Say so, because it calms.`,
+      tight ? order?.text.replace(/^Say this first: their/, short ? 'Their' : 'On payday: their') : `${rupees(free.free)} is still free after all of that, so nothing has to be borrowed. Say so, because it calms.`,
       !tight && pay && order?.fits && order.facts[0]?.amount > 0 && `On ${day(pay.on)}, when pay comes: first ${rupees(order.facts[0].amount)} aside for the card bill and the EMIs, then the rest of the month.`,
     ]),
-    facts: [{ amount: sum(before.map((x) => x.amount)), is: 'bill', of: 'due' }, ...(order?.facts ?? [])],
+    facts: [{ amount: goes, is: 'bill', of: 'due' }, ...(there && there > 0 ? (['stays', 'free'] as const).map((is): Fact => ({ amount: there, is, of: 'till:pay' })) : []), ...(order?.facts ?? [])],
   };
 }
 
@@ -130,6 +144,18 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
   const s = safeEmi(ctx);
   const rent = big === 'home' && /\brent\b|\bkira[ay]\w*|किरा|भाड/i.test(ctx.heard);
   const renting = 'Buying a home makes sense when they stay at least seven or eight years, a fifth of the price is there without touching their reserve, and the EMI isn\'t far above the rent. Otherwise renting and putting the difference aside is better. Ask where they want to live and what the rent is there.';
+  // Somebody without a salary still has a month that leaves something.
+  const spare = s ? undefined : monthLeaves(ctx.l, ctx.now);
+  if (spare !== undefined && big !== 'home') {
+    const most = Math.max(0, hundreds(spare / 2));
+    const lends = big && most ? borrows(most, LOAN[big]) : 0;
+    return { facts: [{ amount: Math.abs(spare), is: spare < 0 ? 'short' : 'stays' }, ...(most ? (['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: most, is, of: 'loan:safe' })) : []), ...(lends ? [{ amount: lends, is: 'suggested', of: 'loan' } as Fact] : [])], text: joined([
+      spare <= 0 ? `Say this first: not now, because a usual month already takes ${rupees(-spare)} more than comes in.` : !most ? `Say this first: not now, because a usual month leaves only ${rupees(spare)}.`
+        : big && lends < FEW[big] ? `Say this first: not yet. A usual month leaves ${rupees(spare)}, so an EMI of up to about ${rupees(most)} is safe, and that is a ${LOAN[big].what} of only about ${rupees(lends)} over ${LOAN[big].years} years.` : `Say this first: up to about ${rupees(most)} a month. A usual month leaves ${rupees(spare)}, and half of that is safe.`,
+      big ? 'What works instead: save for it as a goal, or look at a used one. Fuel, insurance and service come on top every month. Ask which price they have in mind.' : 'A lender also asks for a regular income, so ask what comes in and how surely.',
+      'Nothing about this month\'s budgets.',
+    ]) };
+  }
   if (!s) return { facts: [], text: joined(['What comes in every month isn\'t known here, so no amount can be called safe. Say the rule that works for most people: all EMIs together under 40% of what comes in, and at most half of what a month leaves. Then ask what comes in each month.', rent && renting]) };
   const now = s.has ? ` with the ${rupees(s.has)} of EMI they already pay` : '';
   if (!s.most) return { facts: [{ amount: Math.abs(s.over), is: s.over < 0 ? 'short' : 'stays' }], text: joined([`Say this first: no new EMI now, because ${s.over < 0 ? `a usual month already costs ${rupees(-s.over)} more than the pay` : `a usual month leaves only ${rupees(s.over)}`}. What would change it: one EMI that ends, or the change that keeps the most.`, rent && renting]) };

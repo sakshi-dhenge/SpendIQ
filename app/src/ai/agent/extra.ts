@@ -6,7 +6,7 @@ import { rupees, shortDate } from '../../core/format.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthlyCost, running } from '../../core/repeats.ts';
-import { bigThing, LOAN, safeEmi } from './advice.ts';
+import { bigThing, LOAN, safeEmi, toPayday } from './advice.ts';
 import type { ToolCtx } from './context.ts';
 import { changesOf, joined, nextPay, orderText, payee, repeatsText } from './facts.ts';
 import { normalText, signsOf } from './insight.ts';
@@ -31,8 +31,10 @@ const USE = /\bwhat (?:should|do|can|to|would)\b|\bhow (?:should|do|can|to|best)
 export const comesOnce = (heard: string, amounts: number[]) => (amounts.length === 1 && ONCE.test(heard) && USE.test(heard) ? amounts[0] : undefined);
 const isReserve = (name: string) => /emergency|reserve|rainy|savings?\b|इमरजेंसी|इमर्जन्सी|आपत्काल/i.test(name);
 const monthsOf = (n: number, month: number) => { const half = Math.round((n / month) * 2) / 2; return half < 1 ? 'half a month' : half === 1 ? 'one' : half === 1.5 ? 'one and a half' : half >= 3 ? 'all' : half === 2 ? 'two' : 'two and a half'; };
+/** A tenth is for themselves. */
+export const treatOf = (stays: number) => Math.round(stays / 1000) * 100;
 /** The part of the bills that the bank can't pay, up to the money that came. */
-function owedOf(amount: number, ctx: ToolCtx) {
+export function owedOf(amount: number, ctx: ToolCtx) {
   const { accounts: a } = moneyOf(ctx);
   const bills = sum(a.cards.flatMap((k) => (k.bill ? [k.bill.left] : [])));
   return { a, bills, owed: a.inBank === undefined ? 0 : Math.min(amount, Math.max(0, bills - a.inBank)) };
@@ -41,7 +43,7 @@ function owedOf(amount: number, ctx: ToolCtx) {
 export function onceText(amount: number, ctx: ToolCtx): Told {
   const { l, now } = ctx;
   const { a, bills, owed } = owedOf(amount, ctx);
-  const treat = Math.round((amount - owed) / 1000) * 100;
+  const treat = treatOf(amount - owed);
   const kept = amount - owed - treat;
   const n = nextMonth(l, now);
   const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
@@ -70,12 +72,21 @@ export function lastsText(ctx: ToolCtx): Told | undefined {
   const pay = nextPay(ctx);
   const without = signsOf(ctx).find((x) => /without pay/.test(x.text));
   if (!free || a.inBank === undefined) return undefined;
+  const there = free.free < 0 ? toPayday(ctx) : undefined;
+  if (pay && there && there > 0) return {
+    text: joined([
+      `Say this first: it reaches pay on ${shortDate(pay.on, EN)} if no more than ${rupees(there)} goes out until then. That is what the bank has after what must leave before that day.`,
+      `Then why it is tight: ${rupees(-free.free)} is missing for everything that is owed and planned, so the bills need that pay.`,
+      `What has to happen: ${orderText(ctx)!.short}.`,
+    ]),
+    facts: [...(['stays', 'free', 'limit'] as const).map((is): Fact => ({ amount: there, is, of: 'till:pay' })), ...orderText(ctx)!.facts],
+  };
   return {
     text: joined([
       free.free >= 0 ? `Say this first: it lasts till ${pay ? `pay comes on ${shortDate(pay.on, EN)}` : 'the end of the month'}, with ${rupees(free.free)} free after the bills and the budgets.`
         : `Say this first: it doesn't reach ${pay ? `pay on ${shortDate(pay.on, EN)}` : 'the end of the month'}, ${rupees(-free.free)} is missing for the bills and the budgets.`,
       without && `If no pay came at all: ${without.text}.`,
-      free.free < 0 ? orderText(ctx)?.text ?? 'The step: what is due first, and only food and what can\'t wait until pay comes.' : !without?.good && without && `The step: ${without.step}.`,
+      free.free < 0 ? orderText(ctx)?.text.replace(/^Say this first: /, 'Then: ') ?? 'The step: what is due first, and only food and what can\'t wait until pay comes.' : !without?.good && without && `The step: ${without.step}.`,
     ]),
     facts: [],
   };
@@ -240,10 +251,13 @@ export const MISSES = /(?=.*\b(?:skip|miss|don['’]?t pay|not pay|didn['’]?t 
 export function missesText(ctx: ToolCtx): Told {
   const { accounts: a } = moneyOf(ctx);
   const bill = a.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
+  const pay = nextPay(ctx);
+  const late = bill && pay ? Math.round((+pay.on - +new Date(`${bill.due}T00:00:00`)) / 86_400_000) : undefined;
   return {
     text: joined([
       'They ask what happens when a card bill isn\'t paid. Say it plainly and first: a late fee, interest on everything bought from the first day, and after a while a mark on the credit score.',
       bill && `Theirs: ${rupees(bill.left)}, due on ${shortDate(new Date(`${bill.due}T00:00:00`), EN)}.${a.inBank !== undefined ? (a.inBank >= bill.left ? ` The bank has ${rupees(a.inBank)}, so there is no need to miss it.` : ' The bank doesn\'t cover it now.') : ''}${bill.least ? ` If it can't be paid in full, at least the minimum of ${rupees(bill.least)} by that day keeps the late fee and the mark away. The interest still comes.` : ''}`,
+      late !== undefined && late > 0 && late <= 3 && a.inBank !== undefined && a.inBank < bill!.left && `Their pay comes on ${shortDate(pay!.on, EN)}, ${late} day${late === 1 ? '' : 's'} after that. A card counts as late only after more than three days, so the minimum now and the rest on that day keeps the fee and the mark away. That is the step to give.`,
       'Nothing about the budgets.',
     ]),
     facts: [],
@@ -302,7 +316,7 @@ export function weekendPlan(most: number, ctx: ToolCtx, fits = false): Told {
   const has = (x: { name: string; left: number }) => (x.left > 0 ? `${x.name} has ${rupees(x.left)} left` : `${x.name} has nothing left`);
   const how = joined([
     `${[...holds.filter((x) => x.ok).map((x) => `${has(x)} for the ${rupees(x.needs)}`), ...lacks.map((x) => `${has(x)}, so ${x.by === x.needs ? `the ${rupees(x.needs)}` : `${rupees(x.by)} of the ${rupees(x.needs)}`} comes out of what is free`)].join(', and ')}.`,
-    all && `The ${rupees(fun)} for the outing comes out of the ${rupees(free!.free)} that is free.`,
+    all && `The ${rupees(fun)} for the outing comes out of the ${rupees(free!.free)} that is free, and ${rupees(free!.free - takes)} of that stays.`,
   ]);
   return {
     text: joined([
@@ -311,7 +325,7 @@ export function weekendPlan(most: number, ctx: ToolCtx, fits = false): Told {
       !fits && lacks.length > 0 && `One short sentence after them: ${how}`,
       'You don\'t know what is on or what it costs there, so name no film, place or price of your own. Offer to look something up.',
     ]),
-    facts: [...(lacks.length ? [{ amount: takes, is: 'suggested', of: 'weekend:free' } as Fact, ...lacks.map((x): Fact => ({ amount: x.by, is: 'suggested', of: `weekend:${x.name}` }))] : []), { amount: most, is: 'suggested', of: 'weekend' }, { amount: meal, is: 'suggested', of: 'meal' }, { amount: fun, is: 'suggested', of: 'fun' }, { amount: rest, is: 'suggested', of: 'way' }],
+    facts: [...(all ? [{ amount: free!.free - takes, is: 'stays', of: 'weekend' } as Fact, { amount: free!.free - takes, is: 'free', of: 'weekend' } as Fact] : []), ...(lacks.length ? [{ amount: takes, is: 'suggested', of: 'weekend:free' } as Fact, ...lacks.map((x): Fact => ({ amount: x.by, is: 'suggested', of: `weekend:${x.name}` }))] : []), { amount: most, is: 'suggested', of: 'weekend' }, { amount: meal, is: 'suggested', of: 'meal' }, { amount: fun, is: 'suggested', of: 'fun' }, { amount: rest, is: 'suggested', of: 'way' }],
   };
 }
 
@@ -406,7 +420,7 @@ export function todayText(ctx: ToolCtx): Told | undefined {
       `Say this first: move the ${rupees(free.free)} that is free away from the spending money today, ${low ? 'into a reserve, in the bank or an FD' : 'to what is furthest away'}. Why: it is left after every bill, budget and goal, and what stays in the account gets spent.${low ? ` And ${low.text}.` : ''}`,
       ends && `The other good use: ${rupees(g!.left)} of it finishes ${l.goal.name} today. ${g!.fits ? 'It is on time from the pay anyway, so the reserve comes first.' : ''}`,
       'One thing, in two or three sentences, and no list.',
-    ]) : joined([`Say this first: hold back today and keep what the bank has for what can't wait, because ${rupees(-free.free)} is missing for what is due.`, orderText(ctx)?.text ?? (weak?.step && `The step: ${weak.step}.`), 'One thing to do today, in two or three sentences, and no list.']),
+    ]) : joined([`Say this first: hold back today and keep what the bank has for what can't wait, because ${rupees(-free.free)} is missing for what is due.`, (orderText(ctx)?.fits ? `What has to happen: ${orderText(ctx)!.short}. Nobody needs more time or a new loan for it.` : orderText(ctx)?.text) ?? (weak?.step && `The step: ${weak.step}.`), 'One thing to do today, in two or three sentences, and no list.']),
     facts: free.free > 0 ? [{ amount: free.free, is: 'suggested', of: 'today' }] : [],
   };
 }

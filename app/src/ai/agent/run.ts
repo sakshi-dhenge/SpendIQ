@@ -66,6 +66,8 @@ import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { comesOnce } from './extra.ts';
+import { asksPayday, buysWithIt } from './owes.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
@@ -867,7 +869,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
   const fact = factIn(heard, at);
-  const personal = fact === 'payday' || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
+  const personal = (fact === 'payday' && !asksPayday(heard, false)) || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
   const words = r.goals || personal ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
@@ -1012,7 +1014,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // "Should I buy shoes?" needs only the price, and "can I order pizza?" what is left for it. A model asked first made both of them vague.
   const outing = EATS_OUT.test(heard) && MAY_BUY.test(heard) && l.categories.some((c) => c.id === 'food');
   const route = outing ? { kind: 'category_left' as const, categoryId: 'food' } : screen.looks.length === 1 && screen.looks[0].as === 'route' ? screen.looks[0].route : undefined;
-  const wants = !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && (outing || (MAY_BUY.test(words) && !NO_THING.test(words)));
+  // "Can I buy a phone with it?" is about money that just came, and that has its own answer.
+  const came = buysWithIt(heard) && comesOnce(talk.turns.at(-1)?.heard ?? '', saidPrices(talk.turns.at(-1)?.heard ?? ''));
+  const wants = !came && !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && (outing || (MAY_BUY.test(words) && !NO_THING.test(words)));
   const thing = wants && route.kind !== 'category_left' ? (route.kind === 'price' ? route : askedFor({ kind: 'unknown' }, words, undefined, at, l.categories)) : undefined;
   if (wants && (thing?.kind === 'price' || route.kind === 'category_left')) {
     const one = only(thing?.kind === 'price' ? thing : route);

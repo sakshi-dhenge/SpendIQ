@@ -26,10 +26,11 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
-import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, SMART_NOW, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
+import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SCORE, scoreText, SMART_NOW, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
-import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
-import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
+import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, goneEveryMonth, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
+import { asksPayday, buysWithIt, endsFirstText, endsLoanFirst, onceForThing, paydayText } from './owes.ts';
+import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
 import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL } from './facts.ts';
@@ -382,6 +383,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   // "What if I skip the card bill?" is about what follows, and no change of a habit.
   if (MISSES.test(heard) && !saidPrices(heard).length) return [worked(readStatus('card'), missesText)];
   if (whatIfRead(heard, l, lang)) return undefined;
+  if (endsLoanFirst(heard, talk?.turns.at(-1)) && !saidPrices(heard).length) return [worked(readStatus('loans'), endsFirstText)];
   if (asksLoans(heard)) return [readStatus('loans')];
   // Nobody guesses what a bank holds, and a figure of something else would look like that guess.
   if (GUESS.test(heard) && heard.trim().split(/\s+/).length <= 7 && moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.inBank === undefined) return [noted(readStatus('bank'), () => 'They ask for a guess of what isn\'t known. Say in the first sentence that you can\'t guess it, because a wrong amount would mislead them, then how it gets known. No other amounts.')];
@@ -390,6 +392,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   // Somebody who feels bad about money needs one figure and one step, and not the month to come.
   const about = guessCategory(heard, l.categories);
   if (FEELS.test(heard) && !priced) return [noted(about ? readBudget(about) : readStatus('free'), () => `They feel bad about money. Begin with one kind sentence that takes the feeling seriously: one month doesn't decide anything, and looking at it is the hard part. Then one figure that helps${about ? ', what is still left of that budget' : ''}, then one small step for today. No other amounts, no plan and no lecture.`)];
+  if (goneEveryMonth(heard) && !priced) return [worked(readStatus('ways'), cantSaveText)];
   if (asksTillPay(heard) && !priced) return [worked(readStatus('free'), tillPayPlan)];
   if (GIFT.test(t) && HOW_MUCH.test(t) && !priced && !SPENT.test(t)) return [noted(readStatus('free'), giftText, (ctx) => scopeCopy[ctx.lang].gift(giftRange(ctx)))];
   // "Goa and the wedding, are both possible?" goes on about a cost they told of just before.
@@ -408,6 +411,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   const said = before ? saidPrices(before.heard).filter((n) => n >= 100) : [];
   const came = before && !priced && comesOnce(before.heard, said);
   if (came && aimsAt(t, heard, l)) return [noted(readStatus('free'), (ctx) => onceForGoal(came, ctx)?.text ?? onceText(came, ctx).text, true, (ctx) => onceForGoal(came, ctx)?.facts ?? [])];
+  if (came && buysWithIt(heard) && !vehicleIn(heard)) return [noted(readStatus('free'), (ctx) => onceForThing(came, owedOf(came, ctx).owed).text, true, (ctx) => onceForThing(came, owedOf(came, ctx).owed).facts)];
+  if (!priced && asksPayday(heard, !!before && (SMART_NOW.test(before.heard) || asksTillPay(before.heard) || LASTS.test(before.heard)))) return [worked(readStatus('free'), paydayText)];
   // A price just said still counts when they go on about how to pay it.
   const vehicle = amounts.length === 1 ? vehicleIn(heard) : undefined;
   if (vehicle) return [noted(readStatus('next_month'), (ctx) => (vehicleText(amounts[0], vehicle, ctx, ON_LOAN.test(heard)) ?? safeEmiText(ctx, vehicle)).text, unsure, (ctx) => (vehicleText(amounts[0], vehicle, ctx) ?? safeEmiText(ctx, vehicle)).facts)];
@@ -458,6 +463,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (!priced && !about) {
     if (UNNOTICED.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), unnoticedText)];
     if (WHEN_MOST.test(heard) && !brandIn(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), whenText)];
+    if (MONTH_GOES.test(heard)) return [worked(readStatus('left'), monthGoesText)];
     if (MY_MONTH.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'budget' }), monthText)];
     if (GETS_BETTER.test(heard)) return [worked(readStatus('ways'), betterText)];
     if (HEALTH.test(heard)) return [worked(readStatus('free'), healthText)];

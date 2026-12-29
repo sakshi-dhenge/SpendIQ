@@ -1,0 +1,81 @@
+import { rupees } from '../../core/format.ts';
+import { goalState, monthLeaves } from '../../core/goal.ts';
+import { hasGoal } from '../../core/money.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
+import type { ToolCtx } from './context.ts';
+import { changesOf, day, joined, listed, loansOf, nextPay, orderText, payee } from './facts.ts';
+import { treatOf } from './extra.ts';
+import type { Fact } from './meaning.ts';
+
+/** What somebody with loans asks: which one to end first, what their pay does on the day it comes, and what money that came once can still buy. */
+
+type Told = { text: string; facts: Fact[] };
+const sum = (all: number[]) => all.reduce((n, x) => n + x, 0);
+
+const ENDS_FIRST = /(?=.*(?:\bwhich\b|\bkaun\w*|\bkons\w*|\bkont\w*|कौन|कोणत))(?=.*(?:\bfirst\b|\bpehle\b|\baadhi\b|पहले|पहिल|आधी))(?=.*(?:\bclos\w*|\bfinish\w*|\bend\b|\bpre-?pay\w*|\bclear\b|\bpay off\b|\bget rid\b|\bkhatam\b|\bband\b|\bchuk\w*|\bfed\w*|ख़?त्म|बंद|चुक|फेड|संपव))/i;
+const LOANS = /\bloans?\b|\bdebts?\b|\bemis?\b|\bkarz\w*|\bkarj\w*|लोन|कर्ज|क़र्ज़|ईएमआई|ईएमआय|हप्त/i;
+/** "Which loan should I close first?", also right after they spoke of their loans. */
+export const endsLoanFirst = (heard: string, last?: { heard: string }) => ENDS_FIRST.test(heard) && (LOANS.test(heard) || (!!last && LOANS.test(last.heard)));
+/** The rate decides, and no payment shows a rate. So the rule comes with the question for it, and nothing is made up. */
+export function endsFirstText(ctx: ToolCtx): Told {
+  const { loans, free } = loansOf(ctx);
+  if (!loans.length) return { text: 'No loan payment is seen in their payments. Say so, then the rule: the loan with the highest rate first, because it costs the most for every rupee that is left.', facts: [] };
+  const [least] = [...loans].sort((a, b) => a.amount - b.amount);
+  return {
+    text: joined([
+      'Say this first: the loan with the highest rate, because it costs the most for every rupee that is left. If two rates are close, the one with the least left, because its whole EMI is free the soonest.',
+      `Theirs: ${listed(loans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)} a month`))}. No payment shows a rate or what is left of a loan, so ask for these two. Never name one of them as the first yourself.`,
+      `When one ends, its EMI goes to the next: from ${payee(least, ctx)} alone that is ${rupees(least.amount)} a month.`,
+      'Until then every EMI goes out on its own day. None of them can wait, and a card bill is no loan: it is paid in full before anything extra goes to a loan.',
+      free !== undefined && free < 0 && `Nothing is extra for it now: ${rupees(-free)} is missing for what is due.`,
+    ]),
+    facts: loans.map((u): Fact => ({ amount: u.amount, is: 'monthly', of: 'loan' })),
+  };
+}
+
+const ON_PAYDAY = /\b(?:after|once|when|as soon as)\b.*\b(?:salary|pay|pay ?day|paid)\b|\b(?:salary|pagaa?r|tankhwah|pay)\b.*\b(?:aa?ne|mil\w*|aa ?jaa?\w*|aaye\w*|aali|aalya\w*|zal\w*)\b.*\b(?:baad|ke baad|par|pe|nantar|kya|kay)\b|\bon pay ?day\b|(?:सैलरी|तनख़?्वाह).*(?:आने|मिलने|आए).*(?:बाद|पर|क्या)|पगार.*(?:झाल्या|आल्या|मिळाल्या).*(?:नंतर|वर|काय)/i;
+const TO_DO = /\bwhat (?:should|do|to|can)\b|\bhow (?:should|do|can|to)\b|\bkya kar\w*|\bkay kar\w*|क्या कर|काय कर/i;
+const SHORT = 7;
+/** "What should I do when my salary comes?", and "and after my salary comes?" right after an answer about today or the days to payday. */
+export const asksPayday = (heard: string, wasNow: boolean) => ON_PAYDAY.test(heard) && (wasNow ? heard.trim().split(/\s+/).length <= SHORT || TO_DO.test(heard) : TO_DO.test(heard));
+/** What a pay does on its first day: what is due out of it, the goal, and then the month. */
+export function paydayText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const pay = nextPay(ctx);
+  if (!pay) return undefined;
+  const order = orderText(ctx);
+  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
+  const due = order?.fits ? sum(order.out.map((x) => x.amount)) : 0;
+  const over = monthLeaves(l, now) ?? 0;
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  const saves = g && g.checked === 'now' && g.left > 0 && g.fits && (free ?? 0) >= 0 ? g.monthly : 0;
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  // A month that leaves enough closes the gap by itself.
+  const behind = free !== undefined && free < 0 && over < -free ? -free : 0;
+  return {
+    text: joined([
+      `They ask about the day pay comes: usually ${rupees(pay.amount)} on ${day(pay.on)}. Say what to do with it on that day, as two or three short rows, in this order:`,
+      due > 0 ? `1. ${rupees(due)} aside first, for what is due out of it: ${order!.out.map((x) => x.what).join('; ')}.` : order && !order.fits ? `1. ${order.text}` : '1. Nothing is due out of it at once.',
+      saves > 0 ? `2. ${rupees(saves)} for ${l.goal.name}, before spending anything.` : behind ? `2. ${rupees(behind)} is still missing then for the rest that is owed and planned, so the month begins behind. Don't promise that the pay solves it.${top ? ` What closes it bit by bit: ${top.text}.` : ''}` : '2. A fixed sum away for a reserve, before spending anything.',
+      '3. The rest is for the month.',
+    ]),
+    facts: [{ amount: Math.round(pay.amount), is: 'pay' }, ...(order?.facts ?? []), ...(due ? [{ amount: due, is: 'suggested', of: 'payday' } as Fact] : []), ...(saves ? [{ amount: saves, is: 'monthly', of: 'goal' } as Fact] : []), ...(behind ? [{ amount: behind, is: 'short' } as Fact] : [])],
+  };
+}
+
+const WITH_IT = /\b(?:with|from|out of|using) (?:it|this|that)\b|\b(?:isse|is se|usse|us se|is paise|un paiso\w*|isme|usme|tyat\w*|yat\w*)\b|(?:इससे|उससे|इसमें|उसमें|त्यात|यात)/i;
+const BUYS = /\b(?:buy|get|afford|order|purchase|upgrade)\b|\b(?:kharid|khareed|le lu|le loo|le sak|la sak)\w*|खरीद|ख़रीद|ले (?:लूँ|लूं|सक)|घेऊ/i;
+export const buysWithIt = (heard: string) => WITH_IT.test(heard) && BUYS.test(heard);
+/** "Can I buy a phone with it?", after money that came once: the bills and the small part for themselves decide, and no budget. */
+export function onceForThing(amount: number, owed: number): Told {
+  const stays = amount - owed;
+  const treat = treatOf(stays);
+  return {
+    text: joined([
+      `They ask whether the ${rupees(amount)} that came once can buy it. Say this first: yes, one of up to about ${rupees(treat)} without touching what lasts${owed > 0 ? `, after ${rupees(owed)} of it went to what is owed` : ''}.`,
+      `More than that is possible, up to the ${rupees(stays)} that ${owed > 0 ? 'stays' : 'came'}, but every rupee of it comes out of the reserve. No EMI for it.`,
+      'Then ask in one short question what the one they have in mind costs. Nothing about this month\'s budgets.',
+    ]),
+    facts: [{ amount, is: 'pay', of: 'once' }, { amount: treat, is: 'suggested', of: 'treat' }, { amount: treat, is: 'limit', of: 'treat' }, { amount: stays, is: 'stays', of: 'once' }, ...(owed ? [{ amount: owed, is: 'suggested', of: 'owed' } as Fact] : [])],
+  };
+}

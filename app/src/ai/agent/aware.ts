@@ -4,7 +4,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { goalState } from '../../core/goal.ts';
 import { rupees, shortDate } from '../../core/format.ts';
-import { hasGoal, monthState } from '../../core/money.ts';
+import { categoryState, hasGoal, monthState } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { insightWords } from '../../i18n/insights.ts';
 import type { ToolCtx } from './context.ts';
@@ -113,6 +113,27 @@ export function monthText(ctx: ToolCtx): Told | undefined {
       a.inBank !== undefined && `4. The bank has ${a.inBank < 0 ? `nothing, it is overdrawn by ${rupees(-a.inBank)}` : rupees(a.inBank)} now${bill ? `, and a card bill of ${rupees(bill.left)} is still to be paid from what comes` : ''}.`,
       free && `5. ${free.free >= 0 ? `${rupees(free.free)} is really free after everything that has a job` : `${rupees(-free.free)} is missing for what is due`}.`,
       'End with whether it is a good month.',
+    ]),
+    facts: [],
+  };
+}
+
+export const MONTH_GOES = /^\s*am i on track(?: this month)?\s*\??\s*$|\bhow(?:['’]s| is| has) (?:my|our|this|the) month\b|\bhow(?:['’]s| is| has) (?:my|our|this|the) .{0,12}month (?:been |look\w*|go\w*|do\w*|so far)|\bhow am i doing this month\b|\b(?:mera|hamara|apna|yeh?|maza|majha|aamcha) ?(?:ye |is )?(?:mahin\w*) kais[ae]\b|\bmahin[ae] kas[ae]\b|महीना कैसा|महिना कसा/i;
+/** Whether the month goes well, said first, with what stands behind it. The budgets are on the card already. */
+export function monthGoesText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const { free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const rooms = l.categories.filter((c) => c.limit > 0).map((c) => ({ name: partOf(c.id, ctx), left: categoryState(c, l.spends, now).left })).sort((x, y) => x.left - y.left);
+  if (!rooms.length || !l.spends.length) return undefined;
+  const [over, inside] = [rooms.filter((x) => x.left < 0), rooms.filter((x) => x.left >= 0)];
+  const missing = !!free && free.free < 0;
+  return {
+    text: joined([
+      `Say this first: ${missing ? `it is tight, because ${rupees(-free.free)} is missing for what is due` : over.length > inside.length ? 'more went than planned' : over.length ? `good on the whole, with ${over.length === 1 ? 'one budget' : `${over.length} budgets`} over` : 'it goes well, every budget holds'}.`,
+      over.length > 0 && `Over: ${listed(over.map((x) => `${x.name} by ${rupees(-x.left)}`))}.`,
+      inside.length > 0 && `The least left without being over: ${inside[0].name}, ${rupees(inside[0].left)}.`,
+      free ? free.free >= 0 && `${rupees(free.free)} is free in the bank after the bills and the budgets.` : 'What the bank has isn\'t known. Don\'t bring it up.',
+      'Then the one thing to watch until the month ends. Two or three sentences and no list, because the card shows the budgets.',
     ]),
     facts: [],
   };

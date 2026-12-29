@@ -66,3 +66,27 @@ test('good habits don\'t hide that money is missing today, and an unknown bank i
   assert.match(await asks(bank(-4500), 'What is my net worth?'), /the bank is overdrawn by ₹4,500, and ₹8,460 is owed on cards/);
   assert.match(await asks(bank(-4500), 'I got a bonus of 25000, what should I do?|What if I just finish the goal with it?'), /not yet\. ₹10,820 of it goes to what the bank can't pay now/);
 });
+test('a card that falls two days before the pay gets the minimum now and the rest on payday, and nobody is told to put aside what the bank doesn\'t have', async () => {
+  const l = monthOf('emis');
+  assert.match(await asks(l, 'salary tak kaise chalega?'), /by 30 Dec at least the minimum, ₹613 of the Yes Bank card bill.*on 1 Jan the rest of it, ₹11,645.*2 days after its day.*Never tell them to put ₹12,258 aside now/s);
+  assert.match(await asks(l, 'How long will my money last?'), /it reaches pay on 1 Jan if no more than ₹5,912 goes out until then/);
+  assert.match(await asks(l, 'What is the smartest thing I can do with my money today?|And after my salary comes?'), /1\. ₹22,525 aside first.*2\. ₹9,148 is still missing/s);
+  assert.match(await asks(l, 'How do I get out of my loans?'), /one loan at a time.*1\. Now: by 30 Dec the minimum/s);
+  assert.match(await asks(l, 'How do I get out of my loans?|Which one should I close first?'), /the loan with the highest rate.*Never name one of them as the first yourself/s);
+  assert.match(await asks(l, 'What happens if I skip my credit card payment?'), /Their pay comes on 1 Jan, 2 days after that/);
+  assert.match(await asks(l, 'yaar har mahine paise khatam ho jaate hain, kya karun?'), /A usual month costs ₹120 more than the pay/);
+  assert.match(await asks(l, 'I got a bonus of 25000, what should I do?|Can I buy a phone with it?'), /up to about ₹1,900 without touching what lasts, after ₹5,584 of it went to what is owed/);
+});
+test('who has no salary still hears what a month carries, and a plan says what stays free after it', async () => {
+  const l = monthOf('student');
+  assert.match(await asks(l, 'Can I afford a bike?'), /not yet\. A usual month leaves ₹841, so an EMI of up to about ₹400 is safe/);
+  assert.match(await asks(l, 'Plan my weekend under 500'), /₹3,040 that is free, and ₹2,640 of that stays/);
+});
+test('how the month goes is a verdict first, and their month is never called his', async () => {
+  assert.match(await asks(monthOf('family'), 'How is our month going?'), /good on the whole, with one budget over.*Groceries by ₹573.*Food, ₹369.*₹14,783 is free/s);
+  assert.match(await asks(monthOf('family'), 'आमचा महिना कसा चालला आहे?'), /good on the whole/);
+  assert.match(await asks(monthOf('emis'), 'how is my month going'), /it is tight, because ₹9,148 is missing/);
+  Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('आमचा महिना ठीक चालला आहे. किराणा ₹573 ने जास्त आहे.')], found: [], shop: undefined });
+  const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'mr-IN', ai: true, ledger: () => monthOf('family'), now: () => new Date(DEMO_NOW) })('आमचा महिना कसा चालला आहे?', on, s));
+  assert.match(turn.say, /तुमचा महिना/); assert.doesNotMatch(turn.say, /आमच/);
+});

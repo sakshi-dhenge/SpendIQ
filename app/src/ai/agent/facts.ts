@@ -439,8 +439,11 @@ export function nextPay({ l, now, heard, talk }: ToolCtx): { on: Date; amount: n
   return amount ? { on: nthPayday(1, l, now), amount } : undefined;
 }
 
+/** RBI: a card is past due, and a late fee is due, only after more than three days. */
+const GRACE = 3;
 /** What has to be paid, by its day, and whether the bank and the next pay reach. Undefined when the bank or a card isn't known. */
-export function orderText(ctx: ToolCtx): { text: string; fits: boolean; facts: Fact[] } | undefined {
+type Order = { text: string; fits: boolean; facts: Fact[]; /** What is due out of the next pay, and what the bank has to give before it. */ out: { what: string; amount: number }[]; least: number; /** The same in one breath, for an answer that is about more than this. */ short: string };
+export function orderText(ctx: ToolCtx): Order | undefined {
   const { l, now } = ctx;
   const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   if (a.reading || a.inBank === undefined || a.uncertainCard) return undefined;
@@ -462,15 +465,32 @@ export function orderText(ctx: ToolCtx): { text: string; fits: boolean; facts: F
   const loose = regular.filter((u) => ['invest', 'plan'].includes(repeatIs(u, l))).slice(0, 3);
   const waits = loose.length > 0 && `Can wait or stop: ${loose.map((u) => `${name(u)} ${rupees(u.amount)}${repeatIs(u, l) === 'invest' ? ', which may skip a month' : ''}`).join('; ')}.`;
   const facts: Fact[] = [{ amount: sum(after.map((x) => x.amount)), is: 'bill', of: 'due' }, { amount: sum(due.map((x) => x.amount)), is: 'bill', of: 'due' }];
-  if (fits && pay && after.length) return { fits, facts, text: joined([
+  const out = after.map((x) => ({ what: line(x), amount: x.amount }));
+  const least = sum(before.map((x) => x.amount));
+  const aside = pay && after.length ? `on ${day(pay.on)}, when pay comes, ${rupees(sum(after.map((x) => x.amount)))} aside for ${listed(after.map((x) => x.what))}` : '';
+  if (fits && pay && after.length) return { fits, facts, out, least, short: aside, text: joined([
     `Say this first: their pay, usually ${rupees(pay.amount)}, comes on ${day(pay.on)}. That is before ${listed(after.map(line))}, so ${after.length > 1 ? 'all of it' : 'the whole of it'} can be paid from that pay. Nobody needs more time or a minimum payment then.`,
     before.length > 0 && `Before that day the bank pays ${listed(before.map(line))}.`,
     `Until ${day(pay.on)} ${a.inBank > 0 ? `the ${rupees(a.inBank)} in the bank is for food, travel and what leaves by itself` : 'nothing is there to spend, so only food and what can\'t wait'}. The step: on ${day(pay.on)}, put ${rupees(sum(after.map((x) => x.amount)))} aside for these before anything else.`,
     waits,
   ]) };
-  if (fits) return { fits, facts, text: `The bank covers what has to be paid: ${listed(due.map(line))}.` };
+  if (fits) return { fits, facts, out, least, short: `the bank covers ${listed(due.map(line))}`, text: `The bank covers what has to be paid: ${listed(due.map(line))}.` };
+  // The card falls before the pay that covers it: the least on its day, and the rest as soon as pay is there.
+  const cardsNow = before.filter((x) => x.least);
+  const leastNow = sum(cardsNow.map((x) => x.least!)) + sum(before.filter((x) => !x.least).map((x) => x.amount));
+  if (pay && !early && cardsNow.length && a.inBank >= leastNow && has + pay.amount >= sum(after.map((x) => x.amount))) {
+    const rest = sum(cardsNow.map((x) => x.amount - x.least!));
+    const [onPay, all] = [sum(after.map((x) => x.amount)), rest + sum(after.map((x) => x.amount))];
+    const late = Math.round((+new Date(`${dayKey(pay.on)}T00:00:00`) - Math.min(...cardsNow.map((x) => +new Date(`${x.on}T00:00:00`)))) / 86_400_000);
+    return { fits: true, least: leastNow, short: `by ${day(cardsNow[0].on)} the minimum, ${listed(cardsNow.map((x) => `${rupees(x.least!)} of ${x.what}`))}, and on ${day(pay.on)}, when pay comes, the rest of it, ${rupees(rest)}${onPay ? `, and ${rupees(onPay)} aside for ${listed(after.map((x) => x.what))}` : ''}`, out: [{ what: `the rest of ${listed(cardsNow.map((x) => x.what))}, ${rupees(rest)}`, amount: rest }, ...out], facts: [{ amount: all, is: 'bill', of: 'payday' }, { amount: rest, is: 'bill', of: 'card:rest' }, { amount: rest, is: 'owed', of: 'card:rest' }, ...facts, { amount: leastNow, is: 'minimum' }], text: joined([
+      `Say this first: their pay, usually ${rupees(pay.amount)}, comes on ${day(pay.on)} and covers what is due. Only ${listed(cardsNow.map(line))} falls before it, and the bank has ${rupees(a.inBank)}.`,
+      `The plan, in this order: 1. by ${day(cardsNow[0].on)} at least the minimum, ${listed(cardsNow.map((x) => `${rupees(x.least!)} of ${x.what}`))}, from what is in the bank; 2. on ${day(pay.on)} the rest of it, ${rupees(rest)}, as soon as pay is there${late <= GRACE ? `. That is ${late} day${late === 1 ? '' : 's'} after its day, and a card is reported late or charged a late fee only after more than three, so what it costs is some interest` : ', because it costs interest until then'}${after.length ? `; 3. ${rupees(onPay)} of that pay aside for ${listed(after.map(line))}. No EMI needs more time, because that pay comes before ${after.length > 1 ? 'them' : 'it'}` : ''}.`,
+      `Never tell them to put ${rupees(sum(before.map((x) => x.amount)))} aside now: the bank doesn't have it.`,
+      waits,
+    ]) };
+  }
   const cards = due.filter((x) => x.least);
-  return { fits, facts, text: joined([
+  return { fits, facts, out, least, short: '', text: joined([
     `What to pay first when it doesn't reach for all: 1. food and rent; ${[
       ...due.filter((x) => !x.least).map((x) => `${line(x)}, because a missed EMI stays on the credit record`),
       ...cards.map((x) => `at least the minimum of ${x.what}, ${rupees(x.least!)} by ${day(x.on)}, and the rest of it ${pay ? `when pay comes on ${day(pay.on)}` : 'as soon as money comes'}, because it costs interest until then`),
@@ -493,6 +513,16 @@ export function loansText(ctx: ToolCtx): string {
   const order = orderText(ctx);
   const cards = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.flatMap((k) => (k.bill ? [{ on: k.bill.due, text: `${bank(k.account)} card, the whole bill, ${rupees(k.bill.left)} ${k.bill.due < dayKey(now) ? 'was due on' : 'by'} ${day(k.bill.due)}: a card costs the most in interest` }] : []));
   const steps = [...cards, ...loans.map((u) => ({ on: dayKey(u.on), text: `${payee(u, ctx)} EMI, ${rupees(u.amount)} on ${day(u.on)}, and every month on its day` }))].sort((a, b) => a.on.localeCompare(b.on)).map((x) => x.text);
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  // When the month is short, the days before and after pay are the plan, and the way out comes after them.
+  if (free !== undefined && free < 0 && order?.fits) return joined([
+    `Say this first: ${loans.length > 1 ? 'one loan at a time, and no new one until they are gone' : 'no new loan, and what is extra goes to this one'}. ${loans.length ? `${rupees(emi)} a month goes to ${loans.length} loan${loans.length > 1 ? 's' : ''}: ${listed(loans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}`))}.` : ''}`,
+    'Then the steps, as short rows:',
+    `1. Now: ${order.short}.`,
+    loans.length > 1 ? '2. Every EMI on its day, and whatever is extra to the loan with the highest rate. When one ends, its EMI goes onto the next, so each ends sooner than the one before.' : '2. Every EMI on its day, and whatever is extra goes to the loan.',
+    top && `3. Where something extra comes from: ${top.text}.`,
+    loans.length > 0 && 'How much of each loan is left and its rate are in no payment, and nor is any interest. After the steps, ask for those two in one short question.',
+  ]);
   if (free !== undefined && free > 0) steps.push(`what is extra, ${rupees(free)} now after the card, the bills, the budgets and the goal: to the loan with the highest rate`);
   return joined([
     loans.length ? `${rupees(emi)} a month goes to ${loans.length} loan${loans.length > 1 ? 's' : ''}.` : 'No loan payment is seen in their payments.',
