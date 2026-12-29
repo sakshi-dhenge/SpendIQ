@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { retryChunk } from '../core/retry.ts';
-import type { ReadError as ReadErrorType } from './ReadError.tsx';
+import type { ReadError as ReadErrorType } from './ReadErrorView.tsx';
 
 const LazyReadError = lazy(() => retryChunk(() => import('../screens/later.ts').then((m) => ({ default: m.ReadError }))));
 

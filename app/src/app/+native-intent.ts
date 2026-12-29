@@ -1,1 +1,1 @@
-export { redirectSystemPath } from '../guard/intent';
+export { redirectSystemPath } from '../guard/intent.ts';

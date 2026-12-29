@@ -11,7 +11,7 @@ import { NightButton } from '../../ui/night.tsx';
 import { c, PAD, radius, RING, tall } from '../../ui/tokens.ts';
 import { useListen } from '../../voice/useListen.ts';
 import { Big, Small, type CoachView } from '../Coach.tsx';
-import { hasLiveCoach, loadStartCoach } from './startCoach';
+import { hasLiveCoach, loadStartCoach, warmStartCoach } from './startCoach';
 
 type State = { s: 'rest' } | { s: 'talk' } | { s: 'type'; note?: string } | { s: 'think'; words?: string };
 
@@ -26,7 +26,12 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
   const turn = useRef(0);
   const heard = useRef(onHeard);
   heard.current = onHeard;
-  useEffect(() => () => { turn.current++; }, []);
+  const [live, setLive] = useState(hasLiveCoach);
+  useEffect(() => {
+    let alive = true;
+    warmStartCoach((ok) => { if (alive) setLive(ok); });
+    return () => { alive = false; turn.current++; };
+  }, []);
 
   const type = (note?: string) => { setDraft(''); setState({ s: 'type', note }); };
   const say = async (said: string | PickedFile) => {
@@ -72,11 +77,12 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
     } };
     return undefined;
   };
+  const voice = live && !waitsForYes();
   /** Type and Speak, or Type alone where there is no voice to hear them. */
-  const ways = canTalk()
+  const ways = voice
     ? <Pair><NightButton label={t.type} onPress={() => type()} /><NightButton kind="light" icon="mic" label={t.speak} onPress={talk} /></Pair>
     : <NightButton kind="light" label={t.type} onPress={() => type()} />;
-  const again = <NightButton label={canTalk() ? t.again : t.retype} onPress={() => (canTalk() ? talk() : type())} />;
+  const again = <NightButton label={voice ? t.again : t.retype} onPress={() => (voice ? talk() : type())} />;
   return { card, ways, again, rest, busy: state.s !== 'rest', draft: state.s === 'type' ? draft : '' };
 }
 

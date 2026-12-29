@@ -31,4 +31,4 @@ export { nudgeForNow } from '../nudges/plan.ts';
 export { namesToSort } from '../ai/outbound.ts';
 export { coach } from '../services/coach.ts';
 export { startJobs } from '../features/jobCheck.ts';
-export { ReadError } from '../moment/ReadError.tsx';
+export { ReadError } from '../moment/ReadErrorView.tsx';

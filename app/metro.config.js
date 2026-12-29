@@ -15,14 +15,22 @@ config.transformer.minifierConfig = {
   },
 };
 
+const path = require('node:path');
 // Reanimated marks its barrel as having side effects, so Metro keeps unused layout animation presets on web.
 // Only Fade*, Slide*, ZoomIn, and LinearTransition are used in this app; drop the unused preset files on web only.
 const UNUSED_REANIMATED = /react-native-reanimated\/lib\/module\/layoutReanimation\/(?:(?:defaultAnimations|web\/animation)\/(?:Bounce|Flip|Lightspeed|Pinwheel|Roll|Rotate|Stretch)|defaultTransitions\/(?:CurvedTransition|EntryExitTransition|FadingTransition|JumpingTransition|SequencedTransition))\.js$/;
+// Files imported with `.ts` so Node tests resolve them natively, swapped to lean web implementations by Metro.
+const WEB_SWAPS = new Map([
+  [path.resolve(__dirname, 'src/guard/intent.ts'), path.resolve(__dirname, 'src/guard/intentWeb.ts')],
+  [path.resolve(__dirname, 'src/state/placesSort.ts'), path.resolve(__dirname, 'src/state/placesSortWeb.ts')],
+]);
 const prevResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const res = prevResolve ? prevResolve(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
-  if (platform === 'web' && res.type === 'sourceFile' && UNUSED_REANIMATED.test(res.filePath.replace(/\\/g, '/'))) {
-    return { type: 'empty' };
+  if (platform === 'web' && res.type === 'sourceFile') {
+    const swap = WEB_SWAPS.get(path.resolve(res.filePath));
+    if (swap) return { type: 'sourceFile', filePath: swap };
+    if (UNUSED_REANIMATED.test(res.filePath.replace(/\\/g, '/'))) return { type: 'empty' };
   }
   return res;
 };

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { ReadError } from '../moment/ReadError';
 import { useSaved } from '../moment/saved.ts';
-import { startGuardSync } from '../guard/sync';
+import { startGuardSync } from '../guard/syncSlot';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';

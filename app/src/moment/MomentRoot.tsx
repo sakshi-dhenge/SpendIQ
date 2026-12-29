@@ -5,7 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { everyApp } from '../core/apps.ts';
 import { guard } from '../guard';
 import { checkMessages } from '../guard/messages.ts';
-import { startGuardSync } from '../guard/sync';
+import { startGuardSync } from '../guard/sync.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
