@@ -1,6 +1,3 @@
-import type { Lang } from '../../core/types.ts';
-
-export type Style = 'paper' | 'story' | 'magazine';
+/** One page the phone can draw, as the editor sees it: always in English, without a shop's name. */
 export type Offer = { id: string; weight: number; title: string; focus: string; line: string };
-export type RecapAsk = { lang: Lang; look: Style; facts: Offer[] };
-export type Picked = { id: string; title?: string; line?: string };
+export type RecapAsk = { facts: Offer[] };

@@ -63,7 +63,6 @@ function narration(words: Word[], payee: string | undefined, marks: Map<Word, Ma
     }
     if (parts.length) marks.set(word, parts);
   }
-  return named;
 }
 
 /** Only recognise fields here. Direction, reconciliation and import are decided after Extract replies. */
@@ -72,17 +71,17 @@ export function preview(pages: Word[][], sizes: [number, number][]) {
   if (sizes.some((s) => s.some((n) => !Number.isFinite(n) || n <= 0 || n > 5000))) return;
   const fields = locate(pages);
   const names = new Map<string, string>();
-  const labels = new Map<Entry, string>();
+  const rows = new Set<Entry>();
   const marks = new Map<Word, Mark[]>();
   for (const entry of fields.entries) {
     const candidate = payment(entry, fields.account);
     const who = candidate?.spend.merchant;
     if (who && !shops.has(who) && !names.has(who)) names.set(who, 'person_' + (names.size + 1));
     const payee = who && (names.get(who) ?? who);
-    const named = narration(entry.words, payee, marks);
-    if (payee) labels.set(entry, named ? payee : 'Unknown payee');
+    narration(entry.words, payee, marks);
+    if (payee) rows.add(entry);
   }
-  if (!labels.size) return;
+  if (!rows.size) return;
   const sheets = pages.map((page, i) => {
     const [width, height] = sizes[i].map(round);
     return { width, height, marks: page.flatMap((word) => {
@@ -95,7 +94,7 @@ export function preview(pages: Word[][], sizes: [number, number][]) {
   if (sheets.some((s) => s.marks.some((m) => ![m.x, m.y, m.w].every(Number.isFinite) || m.x < 0 || m.y < 0 || m.x > s.width || m.y > s.height || m.w > s.width))) return;
   const file = Object.freeze({ uri: '', mime: 'application/pdf', name: 'payments.pdf' });
   copies.set(file, pdf(sheets));
-  return { file, sheets, fields, labels };
+  return { file, sheets, fields, rows };
 }
 export type Preview = NonNullable<ReturnType<typeof preview>>;
 
@@ -106,19 +105,18 @@ export function statementPdf(file: object): string {
   return body;
 }
 
-/** Restore only from the same physical row, including its exact paise and balance. Ignore model-supplied ids and references. */
+/**
+ * Restore only from the same printed row. Its day, its amount and the balance after it, all to the paisa, are found together only once,
+ * so the name in the answer isn't needed: on a page that begins in the middle of a payment it can be two names.
+ */
 export function restore(prepared: Preview, answer: Extracted[]) {
   const matched = new Map<Entry, Extracted>();
-  const key = (s: string) => s.toLowerCase().replace(/[ _]/g, '');
   for (const row of answer) {
     const check = row.check;
-    if (!check?.dated || typeof row.merchant !== 'string' || typeof row.at !== 'string') continue;
-    for (const [entry, label] of prepared.labels) {
-      if (matched.has(entry) || entry.day !== row.at || key(label) !== key(row.merchant)) continue;
-      if (entry.balance !== check.balance || check.debit !== (entry.out ?? entry.unsigned) || row.amount !== Math.round(check.debit / 100)) continue;
-      matched.set(entry, row);
-      break;
-    }
+    if (!check?.dated) continue;
+    const entry = [...prepared.rows].find((e) => !matched.has(e) && e.day === row.at && e.balance === check.balance
+      && check.debit === (e.out ?? e.unsigned) && row.amount === Math.round(check.debit / 100));
+    if (entry) matched.set(entry, row);
   }
   const result = checkRows(prepared.fields, false, matched);
   result.partial ||= matched.size !== answer.length;

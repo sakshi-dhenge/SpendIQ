@@ -2,9 +2,6 @@ import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { AppState, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { useAI } from '../../state/ai.ts';
-import { useRecapLooks } from '../../state/recap.ts';
-import { drawable } from './look.ts';
-import { LOOKS } from './looks.ts';
 import { askEditor } from './words.ts';
 import { isDue, recapOf, type Recap } from '../../brain/recap/index.ts';
 import { monthName } from '../../core/format.ts';
@@ -38,16 +35,15 @@ export function RecapRow({ recap }: { recap: Recap }) {
     // The row can start below the fold. Stop measuring once the whole row clears the tab bar.
     let active = true;
     const timer = setInterval(() => {
-      if (AppState.currentState !== 'active' || !useRecapLooks.persist.hasHydrated()) return;
+      if (AppState.currentState !== 'active' ) return;
       box.current?.measureInWindow((x, y, w, h) => {
         if (!active || w <= 0 || h <= 0 || x < 0 || x + w > width + 1 || y < 0 || y + h > height - 96) return;
         clearInterval(timer);
-        const look = useRecapLooks.getState().draw(recap.id, drawable(LOOKS));
-        void askEditor(recap, lang, look);
+        void askEditor(recap);
       });
     }, 900);
     return () => { active = false; clearInterval(timer); };
-  }, [on, focused, recap, lang, height, width]);
+  }, [on, focused, recap, height, width]);
   return <View ref={box} collapsable={false}><Row first icon="calendar" title={say.row(monthName(recap.at, lang), recap.soFar)} note={say.rowNote} onPress={() => router.push({ pathname: '/recap', params: { back: recap.back } })} /></View>;
 }
 

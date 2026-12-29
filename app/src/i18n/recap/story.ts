@@ -153,11 +153,6 @@ const mr: Copy = {
 
 const COPY: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
 
-function edited(words: Words, edit?: { title?: string; line?: string }): Words {
-  if (!edit) return words;
-  return { ...words, name: edit.title ?? words.name, line: edit.line ?? words.line, ...(edit.line && { counted: undefined }) };
-}
-
 export function storyWords(p: Page, { at, soFar }: Recap, lang: Lang): Words {
   const say = COPY[lang];
   const months: Months = { month: monthName(at, lang), before: monthName(new Date(at.getFullYear(), at.getMonth() - 1, 1), lang), soFar };
@@ -167,11 +162,11 @@ export function storyWords(p: Page, { at, soFar }: Recap, lang: Lang): Words {
       return { name: d.title, title: d.hero, line: d.line };
     }
     case 'headline': return say.headline(p, months);
-    case 'danger': return edited(say.danger(p), p.edit);
-    case 'loyal': return edited(say.loyal(p), p.edit);
-    case 'leak': return edited(say.leak(p), p.edit);
-    case 'veto': return edited(say.veto(p), p.edit);
-    case 'goal': return edited(say.goal(p), p.edit);
+    case 'danger': return say.danger(p);
+    case 'loyal': return say.loyal(p);
+    case 'leak': return say.leak(p);
+    case 'veto': return say.veto(p);
+    case 'goal': return say.goal(p);
     case 'badge': return say.badge(p, months);
   }
 }

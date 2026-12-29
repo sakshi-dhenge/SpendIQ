@@ -59,6 +59,8 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
   month, about ₹270 each". They hold shops, amounts, your goal and the name of a card, and sometimes one large payment. A sentence that
   names a person, a clinic or a payee we don't recognise isn't sent at all, and neither is your balance, your pay or how often you
   opened an app. Which kinds of sentence you opened before goes along. "What AI sees" lists today's.
+- **Your month's pages:** when you open them, once a day. Up to 15 short English lines with totals and counts, such as "10 payments under
+  ₹200", so that the ones that say most about this month come first. No shop, person, goal name or single payment.
 - **Your month in 30 seconds:** three to five finished sentences about the month, with shops and amounts and with tags in
   place of people. Only when the story is opened, and nothing in the app leads to it now.
 - **A price search** can carry your usual pack or shoe size, and nothing else about you.

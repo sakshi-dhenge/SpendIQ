@@ -212,10 +212,10 @@ const FEWEST_WORDS = 5;
  * first amount among them, and it may name nothing the sentence didn't: `names` are the shops, people, budgets and the goal
  * the phone knows, and any other word in Latin letters is taken for a name too.
  */
-export function lineHolds(own: string, got: string, lang: Lang, names: string[] = [], minimum = FEWEST_WORDS): boolean {
+export function lineHolds(own: string, got: string, lang: Lang, names: string[] = []): boolean {
   const line = got.trim();
   const count = wordsOf(line).length;
-  if (count < minimum || count > MOST_WORDS || /[!@{}<>\n]/.test(line) || TAG.test(line)) return false;
+  if (count < FEWEST_WORDS || count > MOST_WORDS || /[!@{}<>\n]/.test(line) || TAG.test(line)) return false;
   if ((lang !== 'en-IN') !== /[\u0900-\u097F]/.test(line)) return false;
   const [mine, theirs] = [digitsOf(own), digitsOf(line)];
   if (theirs.some((n) => !mine.includes(n))) return false;

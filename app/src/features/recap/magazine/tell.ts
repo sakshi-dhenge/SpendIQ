@@ -49,12 +49,6 @@ function badgeOf(p: BadgePage, r: Recap, lang: Lang): Told {
 }
 
 export function tell(p: Page, r: Recap, lang: Lang): Told {
-  const own = original(p, r, lang);
-  if (p.is === 'feature' || !('edit' in p) || !p.edit) return own;
-  return { ...own, name: p.edit.title ?? own.name, lines: p.edit.line ? [p.edit.line, ...own.lines.slice(1)] : own.lines };
-}
-
-function original(p: Page, r: Recap, lang: Lang): Told {
   const say = magazineCopy[lang];
   switch (p.is) {
     case 'feature': {

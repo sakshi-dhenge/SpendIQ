@@ -63,7 +63,7 @@ The [README](../README.md) tells the one moment that matters: the moment before 
   add, and how much of the limit is used.
 - **Chanakya noticed:** once a day she reads what your phone worked out and chooses what matters today: the one thing that leads
   "Good to know", whether it is worth a notification, her first line and three questions on her own page, and the fact each budget's
-  banner shows over a shop. The phone proves every fact first and checks her words after. One tap shows the payments. What you saw and
+  banner shows over a shop. The phone proves every fact first and shows its own sentence of the one she chose. One tap shows the payments. What you saw and
   didn't open rests for a week.
 - **A month planned for you:** say "Plan January for me". A card shows what goes out anyway, a limit for each budget taken from
   your own usual months, and what stays. One tap starts those budgets on the 1st, and it can be undone.

@@ -62,8 +62,10 @@ test('Extract supplies direction on a layout with a single amount column. The ph
   assert.equal(result.proved.length, 3);
   assert.deepEqual([result.checked, result.unchecked], [4, []]);
   assert.deepEqual([result.proved[0].merchant, result.proved[0].ref], ['Fatima Demowala', '634712340182']);
+  // A page that begins in the middle of a payment can bring two names into one row. The numbers still say which it is.
+  assert.equal(restore(page, [{ ...answer[1], merchant: 'person_1 Swiggy' }]).proved[0].merchant, 'Swiggy');
   const first = answer[0];
-  for (const changed of [{ amount: 70 }, { merchant: 'person_2' }, { at: '2026-12-08' }, { check: { ...first.check, debit: 16001 } },
+  for (const changed of [{ amount: 70 }, { at: '2026-12-08' }, { check: { ...first.check, debit: 16001 } },
     { check: { ...first.check, balance: 984026 } }, { check: { ...first.check, dated: false } }]) {
     const bad = restore(page, [{ ...first, ...changed }]);
     assert.equal(bad.proved.length, 0);

@@ -99,7 +99,7 @@ test('every pattern is found without being proposed, the strongest first, one fo
 });
 
 test('Home, late taps and notifications use the current proof, with the two-per-week and spacing limits', () => {
-  const found: Choice = { day: '2026-12-20', lang: 'en-IN', id: 'found:2026-12-20', claim: claim('creep'), tell: true };
+  const found: Choice = { day: '2026-12-20', id: 'found:2026-12-20', claim: claim('creep'), tell: true };
   const l = { ...ledger(up), found };
   const first = (x: Ledger, t = now) => knownOf(x, t, leadOf(x, t))[0];
   const current = insightsOf(l, now).find(x => x.kind === 'found')!;

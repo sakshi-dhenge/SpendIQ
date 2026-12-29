@@ -23,7 +23,7 @@ const spends = [12, 11, 10].flatMap(month => Array.from({ length: 12 }, (_, i): 
 })));
 const sent: Out<DayAsk>[] = [];
 /** Takes the first fact there is, as it is. */
-const answer = (request: DayAsk) => ({ home: { fact: request.facts[0]?.id ?? '', title: '', note: '' }, tell: true, hello: { fact: '', line: '' }, asks: [], banners: [] });
+const answer = (request: DayAsk) => ({ home: request.facts[0]?.id ?? '', tell: true, hello: '', asks: [], banners: [] });
 const search = () => prepareToday(world, async request => { sent.push(request); return answer(request); });
 const lead = () => { const { found } = world(); return found?.claim?.subject; };
 function advance(day: number, changed = true) {
@@ -90,7 +90,7 @@ test('a broken, empty or invented answer leaves the phone’s own Home, and a dr
   const at = new Date('2026-12-20T13:00:00');
   const home = () => knownOf(world(), at, leadOf(world(), at));
   const own = home();
-  for (const reply of [undefined, 'x', {}, { home: 3, asks: 'q1', banners: [{}] }, { home: { fact: 'f99', title: 'Cabs cost ₹9 more', note: 'Your 5 payments so far this month averaged ₹9.' }, tell: true, hello: { fact: 'f98', line: 'x' }, asks: ['q77'], banners: ['b9_9'] }]) {
+  for (const reply of [undefined, 'x', {}, { home: 3, asks: 'q1', banners: [{}] }, { home: 'f99', tell: true, hello: 'f98', asks: ['q77'], banners: ['b9_9'] }]) {
     useFound.setState({ sample: { muted: [], rests: {}, liked: [] } });
     await prepareToday(world, async () => reply);
     assert.deepEqual(home(), own);

@@ -1,8 +1,9 @@
-import type { Lang } from '../../core/types.ts';
-import { caption } from '../../i18n/recap/features.ts';
-import { lineHolds } from '../story.ts';
+import { rupees } from '../../core/format.ts';
+import { display } from '../../i18n/recap/features.ts';
 import type { Inside, Recap } from './types.ts';
-import type { Offer, Picked, RecapAsk } from './wire.ts';
+import type { Offer, RecapAsk } from './wire.ts';
+
+const FEWEST = 5;
 
 const idOf = (p: Inside) => p.is === 'feature' ? p.fact.id : p.is;
 function weight(p: Inside): number {
@@ -34,61 +35,38 @@ function local(all: Inside[]): Inside[] {
     chosen.push(p);
     if (chosen.length === 6) break;
   }
-  for (const p of all) if (chosen.length < 5 && !chosen.includes(p)) chosen.push(p);
+  for (const p of all) if (chosen.length < FEWEST && !chosen.includes(p)) chosen.push(p);
   const end = (p: Inside) => p.is === 'goal' ? 2 : p.is === 'veto' ? 1 : 0;
   return chosen.sort((a, b) => end(a) - end(b));
 }
 
-export const offerFor = (r: Recap, lang: Lang): Offer[] => candidates(r).map(p => ({
-  id: idOf(p), weight: Math.min(100, Math.round(weight(p))), ...caption(p, r.at, lang),
-}));
-
-// A number keeps its unit and its place, even if a second number happens to be in the sentence.
-const figures = (s: string) => (s.match(/₹?\d[\d,]*(?:\.\d+)?%?/g) ?? []).map(x => x.replaceAll(',', '')).join('|');
-const wrong = /[−+]|-\s*[₹\d]|\p{Extended_Pictographic}|\b(saved|save|must|should|need|spent too|waste|only you|great|deserve|missed)\b|बचाए|बचत|बचाया|तुम |तू |चाहिए|हवे|पाहिजे|[?@!<>\n]/iu;
-const tokens = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
-const connectors = tokens('the a an of on for to in that this at and your were was is came total went with across you paid payments आपका आपके आपकी आपने के का की में और पर यह से ने लिए हुए कुल तुम्ही तुमचा तुमचे तुमच्या ही या आणि मध्ये ते च्या ची चा एकूण झाले काळात आता');
-const synonyms: Record<string, string> = {
-  goal: 'progress target मंज़िल प्रगती वाटचाल', repeat: 'repeat recurring repeats repeated दोहराई पुन्हा',
-  gap: 'gap orders order break अंतर विराम ऑर्डरमधली उसंत', baskets: 'groceries totals delivery shopping किराना किराणा',
-  journeys: 'rides cabs trips सफ़र प्रवास', weekend: 'weekends weekday weekdays shop totals',
-  busy: 'busiest day date places', clock: 'night morning hours', orders: 'apps restaurants bills',
-  three: 'largest payments मोठ्या पेमेंट्सचा वाटा', halfway: 'half spending', loyal: 'regular visits', leak: 'smaller amounts पेमेंट्स',
-  danger: 'peak time spending',
-};
-function checked(fact: Offer, got: unknown, lang: Lang, title = false): string | undefined {
-  const own = title ? fact.title : fact.line;
-  if (typeof got !== 'string' || got.length > (title ? 24 : 110) || wrong.test(got) || got === own) return;
-  if (!lineHolds(own, got, lang, [], title ? 1 : 4) || figures(own) !== figures(got)) return;
-  const words = tokens(own);
-  if (title) words.push(...tokens(synonyms[fact.id] ?? ''));
-  if (title && fact.id === 'veto' && !/not spent|नहीं|नाही/i.test(got)) return;
-  const said = tokens(got);
-  if (!said.length || said.some(w => !words.includes(w) && !connectors.includes(w))) return;
-  if (!title && words.some(w => !connectors.includes(w) && !said.includes(w))) return;
-  if (title && !said.some(w => words.includes(w) && !connectors.includes(w))) return;
-  return got.trim();
+/** What the editor reads of a page: fixed English words and figures, never the name of a shop, a goal or a skipped thing. */
+function asOffered(p: Inside, at: Date): Omit<Offer, 'id' | 'weight'> {
+  switch (p.is) {
+    case 'feature': {
+      const fact = p.fact.id === 'repeat' ? { ...p.fact, place: undefined } : p.fact;
+      const { hero, title, line, rows } = display({ is: 'feature', fact }, at, 'en-IN');
+      return { title, line, focus: fact.id === 'three' ? hero : [hero, ...(rows ?? []).map((r) => r.join(' '))].join(' · ') };
+    }
+    case 'danger': return { title: 'Peak hours', focus: `${p.percent}%`, line: `${rupees(p.spent)} of ${rupees(p.of)} on food and shopping went in these hours.` };
+    case 'loyal': return { title: 'One shop, again and again', focus: String(p.visits), line: `${rupees(p.spent)} in all, about ${rupees(p.each)} each time.` };
+    case 'leak': return { title: 'Small payments', focus: rupees(p.spent), line: `${p.count} payments under ${rupees(p.under)}, excluding travel.` };
+    case 'veto': return { title: 'What they said no to', focus: String(p.count), line: 'So many times this month, and the money was not spent.' };
+    case 'goal': return { title: 'Their goal', focus: rupees(p.target), line: `${rupees(p.saved)} of ${rupees(p.target)} is there now.` };
+  }
 }
+export const offerFor = (r: Recap): Offer[] => candidates(r).map(p => ({ id: idOf(p), weight: Math.min(100, Math.round(weight(p))), ...asOffered(p, r.at) }));
 
-/** Never accept a page the phone did not offer. A bad line costs just that line. */
-export function readPicks(ask: RecapAsk, reply: unknown): Picked[] {
+/** The pages it chose, among those the phone offered. Too few tell no month. */
+export function readPicks(ask: RecapAsk, reply: unknown): string[] {
   const pages = (reply as { pages?: unknown } | null)?.pages;
   if (!Array.isArray(pages) || pages.length > 8) return [];
-  const picks: Picked[] = [];
-  for (const page of pages) {
-    const fact = ask.facts.find(f => f.id === page?.id);
-    if (!fact || picks.some(p => p.id === fact.id)) continue;
-    picks.push({ id: fact.id, title: checked(fact, page.title, ask.lang, true), line: checked(fact, page.line, ask.lang) });
-  }
-  return picks.length >= 5 ? picks : [];
+  const picks = [...new Set(pages)].filter((id): id is string => ask.facts.some((f) => f.id === id));
+  return picks.length >= FEWEST ? picks : [];
 }
 
-export function edition(r: Recap, picks: Picked[] = []): Recap {
+export function edition(r: Recap, picks: string[] = []): Recap {
   const all = candidates(r);
-  const edited = picks.flatMap(({ id, ...edit }) => {
-    const p = all.find(x => idOf(x) === id);
-    if (!p) return [];
-    return [edit.title || edit.line ? { ...p, edit: { ...(edit.title && { title: edit.title }), ...(edit.line && { line: edit.line }) } } : p];
-  });
-  return { ...r, pages: [r.pages[0], ...(edited.length >= 5 ? edited : local(all)), r.pages.at(-1)!] };
+  const chosen = picks.flatMap((id) => all.find((p) => idOf(p) === id) ?? []);
+  return { ...r, pages: [r.pages[0], ...(chosen.length >= FEWEST ? chosen : local(all)), r.pages.at(-1)!] };
 }

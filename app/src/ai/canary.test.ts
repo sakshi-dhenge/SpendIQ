@@ -155,7 +155,7 @@ test('the call of the day holds sentences about shops, and none about a person, 
   // Whatever a rule may say one day, a sentence with somebody in it is left out here.
   const say = (line: string) => ({ id: line, line });
   const own = ['Fatima Demowala got ₹9,000', 'चिंटू को ₹500 गए', 'Smilecraft took ₹1,003', 'Zoravia went up by ₹40', 'Paid 123456789012 twice', 'fatima.demo@okbank got ₹40'];
-  const out1 = out.dayOut({ facts: [...own, 'Swiggy went up by ₹40'].map((x) => ({ id: x, kind: 'month', title: x, note: 'It was ₹100 and is ₹140 now.' })), hello: own.map(say), asks: [...own, 'How much did I spend on Swiggy?'].map(say), banners: [{ budget: 'food', lines: own.map(say) }], liked: [] }, 'en-IN', spends)!;
+  const out1 = out.dayOut({ facts: [...own, 'Swiggy went up by ₹40'].map((x) => ({ id: x, kind: 'month', title: x, note: 'It was ₹100 and is ₹140 now.' })), hello: own.map(say), asks: [...own, 'How much did I spend on Swiggy?'].map(say), banners: [{ budget: 'food', lines: own.map(say) }], liked: [] }, spends)!;
   assert.deepEqual([out1.request.facts.map((x) => x.line), out1.request.hello, out1.request.asks.map((x) => x.line), out1.request.banners], [['Swiggy went up by ₹40. It was ₹100 and is ₹140 now.'], [], ['How much did I spend on Swiggy?'], []]);
   await c.notice!(out1.request, new AbortController().signal);
   assert.deepEqual([...new Set(sent.map((x) => x.path))], ['/v1/notice']);
@@ -217,13 +217,11 @@ test('the monthly editor gets fixed captions and figures, never a name, payment,
   const { seedSpends, seedSkips, seedProfile } = await import('../core/seed.ts');
   const recap = recapOf({ ...ledger, spends: [...spends, ...seedSpends], skips: seedSkips, wishes: [], profile: seedProfile }, NOW, 0)!;
   const c = liveCoach('https://example.test', 'token', () => ledger);
-  for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
-    const request = out.recapOut(recap, lang, 'paper')!;
-    assert.ok(request.facts.length >= 5);
-    await c.recap!(request, new AbortController().signal);
-    const { path, body } = sent.at(-1)!;
-    assert.equal(path, '/v1/recap');
-    for (const secret of [...NAMES, ...NUMBERS, ...KEPT, 'swiggy', 'running', 'merchant', 'quillonix']) assert.ok(!body.toLowerCase().includes(secret), secret);
-    assert.doesNotMatch(body, /@|\p{Nd}{6}/u);
-  }
+  const request = out.recapOut(recap)!;
+  assert.ok(request.facts.length >= 5);
+  await c.recap!(request, new AbortController().signal);
+  const { path, body } = sent.at(-1)!;
+  assert.equal(path, '/v1/recap');
+  for (const secret of [...NAMES, ...NUMBERS, ...KEPT, 'swiggy', 'running', 'merchant', 'quillonix']) assert.ok(!body.toLowerCase().includes(secret), secret);
+  assert.doesNotMatch(body, /@|\p{Nd}{6}/u);
 });

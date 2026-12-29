@@ -23,7 +23,7 @@ export type Persona = 'slayer' | 'midnight' | 'after8' | 'minimalist' | 'sayer' 
 /** `count` is of cancelled plans, late orders, budgets, skips or payments, by who it is. With `of`, that many orders in all. */
 export type BadgePage = { is: 'badge'; who: Persona; count: number; of?: number };
 export type FeaturePage = { is: 'feature'; fact: Fact };
-export type Inside = (DangerPage | LoyalPage | LeakPage | VetoPage | GoalPage | FeaturePage) & { edit?: { title?: string; line?: string } };
+export type Inside = (DangerPage | LoyalPage | LeakPage | VetoPage | GoalPage | FeaturePage);
 export type Page = HeadlinePage | Inside | BadgePage;
 
 export type PageKind = Page['is'];

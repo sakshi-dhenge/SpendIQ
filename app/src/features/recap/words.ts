@@ -3,27 +3,23 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { recapOut } from '../../ai/outbound.ts';
 import { readPicks } from '../../brain/recap/editor.ts';
-import type { Picked } from '../../brain/recap/wire.ts';
 import type { Recap } from '../../brain/recap/types.ts';
 import { dayKey } from '../../core/money.ts';
-import type { Lang } from '../../core/types.ts';
 import { coach } from '../../services/coach.ts';
 import { useAI } from '../../state/ai.ts';
 import { now } from '../../state/store.ts';
 import { owner } from './person';
 
-type Kept = { day: string; months: Record<string, { key: string; picks: Picked[] }> };
+type Kept = { day: string; months: Record<string, { key: string; picks: string[] }> };
 const useEdits = create<Kept>()(persist((): Kept => ({ day: '', months: {} }), {
   name: 'spendiq-recap-edits', storage: createJSONStorage(() => AsyncStorage),
 }));
 
 const slot = (r: Recap) => owner() + '/' + r.id;
 const today = () => dayKey(now());
-const askFor = (r: Recap, lang: Lang, look: string) =>
-  look === 'paper' || look === 'story' || look === 'magazine' ? recapOut(r, lang, look) : undefined;
 
-/** Count an attempt before waiting for the network. A failure, another look or another language cannot spend it again. */
-export async function askEditor(r: Recap, lang: Lang, look: string) {
+/** Count an attempt before waiting for the network. A failure cannot spend it again. */
+export async function askEditor(r: Recap) {
   if (!coach.recap || !useAI.getState().on) return;
   const month = slot(r), day = today();
   if (!useEdits.persist.hasHydrated()) await new Promise<void>(done => {
@@ -33,10 +29,10 @@ export async function askEditor(r: Recap, lang: Lang, look: string) {
   const was = useEdits.getState();
   const months = day === was.day ? was.months : {};
   if (months[month]) return;
-  const ask = askFor(r, lang, look);
+  const ask = recapOut(r);
   if (!ask) return;
   const key = JSON.stringify(ask);
-  const pending = { key, picks: [] };
+  const pending = { key, picks: [] as string[] };
   useEdits.setState({ day, months: { ...months, [month]: pending } });
   try {
     const reply = await coach.recap(ask, new AbortController().signal);
@@ -50,14 +46,14 @@ export async function askEditor(r: Recap, lang: Lang, look: string) {
   }
 }
 
-/** When a payment changes the evidence, old words no longer apply. */
-export function picksFor(r: Recap, lang: Lang, look: string): Picked[] | undefined {
+/** When a payment changes the evidence, what was chosen from it no longer applies. */
+export function picksFor(r: Recap): string[] | undefined {
   const state = useEdits.getState();
   const kept = state.months[slot(r)];
-  if (useAI.getState().on && state.day === today() && kept?.picks.length && kept.key === JSON.stringify(askFor(r, lang, look))) return kept.picks;
+  if (useAI.getState().on && state.day === today() && kept?.picks.length && kept.key === JSON.stringify(recapOut(r))) return kept.picks;
 }
 
-export function usePicks(r: Recap, lang: Lang, look: string) {
+export function usePicks(r: Recap) {
   const on = useAI(s => s.on);
-  return useEdits(() => on ? picksFor(r, lang, look) : undefined);
+  return useEdits(() => on ? picksFor(r) : undefined);
 }

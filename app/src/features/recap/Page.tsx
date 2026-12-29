@@ -45,10 +45,9 @@ export default function RecapPage() {
 type Opened = { ledger: Ledger; recap: Recap; now: Date; start: number };
 function InLook({ ledger, recap, look: forced, now, start }: Opened & { look?: Look }) {
   const [look] = useState<Look>(() => forced ?? lookBy(useRecapLooks.getState().draw(recap.id, drawable(LOOKS)))!);
-  const { lang } = useCopy();
-  const picks = usePicks(recap, lang, look.id);
+  const picks = usePicks(recap);
   const [fixed, fix] = useState<Recap>();
-  useEffect(() => { void askEditor(recap, lang, look.id); }, [recap, lang, look]);
+  useEffect(() => { void askEditor(recap); }, [recap]);
   // Only the cover can gain a new set of inside pages. Once the reader moves, lock the order.
   const told = fixed ?? toldBy(look, edition(recap, picks));
   return <Told ledger={ledger} recap={told} onRead={() => fix(told)} look={look} now={now} start={start} />;

@@ -11,7 +11,7 @@ const phone = {
   async recap(ask: RecapAsk) {
     phone.calls++;
     if (phone.fails) throw new Error('offline');
-    return { pages: ask.facts.slice(0, 5) };
+    return { pages: ask.facts.slice(0, 5).map((f) => f.id) };
   },
 };
 Object.assign(globalThis, { recapPhone: phone });
@@ -26,10 +26,10 @@ registerHooks({ resolve: (name, context, next) => stubs[name] ? { url: 'data:tex
 const { askEditor, picksFor } = await import('./words.ts');
 const ledger = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold };
 const r = recapOf(ledger, phone.now, 0)!;
-const open = () => askEditor(r, 'en-IN', 'paper');
-const picks = () => picksFor(r, 'en-IN', 'paper');
+const open = () => askEditor(r);
+const picks = () => picksFor(r);
 
-test('one attempt per person, day and month, including races, offline and language changes', async () => {
+test('one attempt per person, day and month, including races and offline', async () => {
   await open();
   assert.equal(phone.calls, 0);
   phone.on = true;
@@ -38,12 +38,9 @@ test('one attempt per person, day and month, including races, offline and langua
   assert.equal(picks()?.length, 5);
   const reload = './words.ts?restart';
   const again = await import(reload);
-  await again.askEditor(r, 'en-IN', 'paper');
-  assert.equal(again.picksFor(r, 'en-IN', 'paper')?.length, 5);
-  await askEditor(r, 'mr-IN', 'story');
-  assert.equal(phone.calls, 1);
-  assert.equal(picksFor(r, 'mr-IN', 'story'), undefined);
-  assert.equal(picksFor({ ...r, extras: [] }, 'en-IN', 'paper'), undefined);
+  await again.askEditor(r);
+  assert.equal(again.picksFor(r)?.length, 5);
+  assert.equal(picksFor({ ...r, extras: [] }), undefined);
   phone.on = false;
   assert.equal(picks(), undefined);
   phone.on = true;
@@ -56,7 +53,7 @@ test('one attempt per person, day and month, including races, offline and langua
   phone.owner = 'sample';
   assert.equal(picks()?.length, 5);
   phone.fails = false;
-  await askEditor(recapOf(ledger, phone.now, 1)!, 'en-IN', 'story');
+  await askEditor(recapOf(ledger, phone.now, 1)!);
   assert.equal(phone.calls, 3);
   phone.now.setDate(phone.now.getDate() + 1);
   assert.equal(picks(), undefined);

@@ -1,4 +1,4 @@
-import { caption, display, spokenRows } from './features.ts';
+import { display, spokenRows } from './features.ts';
 import type { BadgePage, DangerPage, GoalPage, HeadlinePage, LeakPage, LoyalPage, Page, PageOf, Persona, Recap, VetoPage } from '../../brain/recap/index.ts';
 import { dayName, longDate, monthName, rupees, weekdayName } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
@@ -208,11 +208,11 @@ export function told(p: Page, r: Recap, lang: Lang): Told {
       return { title: d.title, lines: [d.hero, ...spokenRows(d), d.line] };
     }
     case 'headline': return headline(p, t, x);
-    case 'danger': return { title: t.hours(p), lines: [p.edit?.line ?? t.share(p)] };
-    case 'loyal': return { title: t.regularAt(p.shop), lines: [t.visits(p), p.edit?.line ?? t.each(p.each)] };
-    case 'leak': return { title: t.drops(p.spent), lines: [p.edit?.line ?? t.small(p), ...(p.places.length ? [t.often(p.places.map((s) => s.name))] : [])] };
-    case 'veto': return p.edit?.line ? { title: caption(p, r.at, lang).title, lines: [p.edit.line] } : veto(p, t, lang);
-    case 'goal': return { title: t.packed(p.goal, percentOf(p.now), p.thing === 'trip'), lines: [p.edit?.line ?? t.of(p), t.sources(p)] };
+    case 'danger': return { title: t.hours(p), lines: [t.share(p)] };
+    case 'loyal': return { title: t.regularAt(p.shop), lines: [t.visits(p), t.each(p.each)] };
+    case 'leak': return { title: t.drops(p.spent), lines: [t.small(p), ...(p.places.length ? [t.often(p.places.map((s) => s.name))] : [])] };
+    case 'veto': return veto(p, t, lang);
+    case 'goal': return { title: t.packed(p.goal, percentOf(p.now), p.thing === 'trip'), lines: [t.of(p), t.sources(p)] };
     case 'badge': return { title: t.who[p.who], lines: [t.why[p.who](p as BadgePage, x)] };
   }
 }
@@ -222,7 +222,7 @@ function aloud(p: Page, { title, lines }: Told, t: PaperWords, lang: Lang): stri
   switch (p.is) {
     case 'headline': return [title, rupees(p.total), ...lines];
     case 'danger': return [title, `${p.percent}% ${lines[0]}`];
-    case 'loyal': return [title, p.edit?.line ? lines[0] : `${lines[0]}, ${rupees(p.spent)}`, lines[1]];
+    case 'loyal': return [title, `${lines[0]}, ${rupees(p.spent)}`, lines[1]];
     case 'veto': return [`${skipAmount(lang, p)} ${title}`, ...lines];
     default: return [title, ...lines];
   }

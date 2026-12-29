@@ -1,5 +1,4 @@
 import { accountsNow } from '../../core/accounts.ts';
-import { bookOf } from '../../core/book.ts';
 import { monthName } from '../../core/format.ts';
 import { placeFor } from '../../core/merchants.ts';
 import { categoryState, dayKey, hasGoal, missingStart, monthState } from '../../core/money.ts';
@@ -18,9 +17,8 @@ import type { Insight } from '../insights/types.ts';
 import { IN_WAYS, SAID_ALREADY } from '../know.ts';
 import type { Ledger } from '../now.ts';
 import { waysOf, type Way } from '../ways.ts';
-import { firstLineHolds, saidHolds, textOf } from './holds.ts';
 import { patternsOf, verified } from './prove.ts';
-import { KINDS, type Choice, type Claim, type DayFact, type Line, type Said } from './types.ts';
+import { KINDS, textOf, type Choice, type Claim, type DayFact, type Line } from './types.ts';
 
 /**
  * What a day can be made of. The phone works out every fact and every question here, the model chooses among them once a
@@ -32,8 +30,8 @@ const STAYS = ['visits'];
 /** A renewal that is close is a thing to do, and has a card of its own. */
 const isHabit = (w: Way) => !w.charge;
 
-/** Today's choice, or nothing on any other day and in another language. */
-export const choiceNow = (l: Pick<Ledger, 'found' | 'profile'>, now: Date): Choice | undefined => (l.found?.day === dayKey(now) && l.found.lang === l.profile.lang ? l.found : undefined);
+/** Today's choice, or nothing on any other day. */
+export const choiceNow = (l: Pick<Ledger, 'found'>, now: Date): Choice | undefined => (l.found?.day === dayKey(now) ? l.found : undefined);
 
 export const claimKey = (c: Claim) => [c.shape, c.subject, c.other, c.when].join(':');
 const ofInsight = (x: Insight, lang: Lang): DayFact => { const { title, note } = insightWords(x, lang); return { id: x.id, kind: x.kind, title, note, about: x.about }; };
@@ -43,7 +41,7 @@ export const wayFact = (id: string) => `way:${id}`;
 function ofWay(w: Way, lang: Lang): DayFact {
   const { title, why } = wayWords(w, lang);
   // What it keeps, and where that comes from. The rest is on the page a tap opens.
-  return { id: wayFact(w.id), kind: 'way', title, note: textOf({ title: waysCopy[lang].home(w.saves), note: why.split(/(?<=[.।]) /)[0] }, lang), about: w.budget };
+  return { id: wayFact(w.id), kind: 'way', title, note: textOf({ title: waysCopy[lang].home(w.saves), note: why.split(/(?<=[.।]) /)[0] }), about: w.budget };
 }
 
 /** Everything proved that could lead "Good to know" today. What can't wait leads by itself and isn't offered. */
@@ -71,16 +69,11 @@ function factNow(l: Ledger, now: Date, id: string, claim?: Claim): DayFact | und
   return w && ofWay(w, lang);
 }
 
-/** Every name her words could wrongly bring in. "Other" is a budget and also a word. */
-const namesOf = (l: Ledger) => [...new Set([...bookOf(l.spends).rows.map((e) => e.name), ...l.categories.filter((c) => c.id !== 'other').map((c) => c.name), l.goal.name])].filter((n) => /\p{L}/u.test(n));
-
-/** The fact that leads Home today, in her words while they still fit it, and otherwise in the phone's. */
-export function leadOf(l: Ledger, now: Date): (DayFact & { hers: boolean }) | undefined {
+/** The fact that leads Home today. */
+export function leadOf(l: Ledger, now: Date): DayFact | undefined {
   const c = choiceNow(l, now);
   const fact = c?.id ? factNow(l, now, c.id, c.claim) : undefined;
-  if (!c || !fact) return undefined;
-  const hers = !!c.words && saidHolds(fact, c.words, c.lang, namesOf(l));
-  return { ...fact, id: c.id, ...(hers && c.words), hers };
+  return c && fact && { ...fact, id: c.id };
 }
 
 /** Where the month stands, for her first line on a day without one of her own. */
@@ -97,19 +90,19 @@ function standing(l: Pick<Ledger, 'categories' | 'spends'> & Parameters<typeof d
 const unmarked = (s: string) => s.replace(/\*\*/g, '');
 export const hellosOf = (l: Ledger, now: Date): Line[] => standing(l, now, l.profile.lang).map((x) => ({ ...x, line: unmarked(x.line) }));
 
+/** A first line is read at a glance. A title that has its amount says enough, and another one takes the sentence after it too. */
+const LONGEST = 110;
+function atAGlance(fact: DayFact): string {
+  const line = textOf({ ...fact, note: fact.note.split(/(?<=[.।]) /)[0] });
+  return /₹/.test(fact.title) || line.length > LONGEST ? fact.title : line;
+}
 /** Her first line on her own page: one true thing about their month, with its first amount in bold. */
 export function helloFor(l: Ledger, now: Date): string | undefined {
-  const { lang } = l.profile;
-  const own = standing(l, now, lang);
-  const c = choiceNow(l, now);
-  if (c?.hello) {
-    const { id, line, claim } = c.hello;
-    const mine = own.find((x) => x.id === id);
-    const fact = mine ? undefined : factNow(l, now, id, claim);
-    const text = mine ? unmarked(mine.line) : fact && textOf(fact, lang);
-    if (text && firstLineHolds(text, line, lang, namesOf(l))) return line.trim().replace(/₹\s?\d[\d,]*/, '**$&**');
-  }
-  return own[0]?.line;
+  const own = standing(l, now, l.profile.lang);
+  const hello = choiceNow(l, now)?.hello;
+  const fact = hello && factNow(l, now, hello.id, hello.claim);
+  if (fact) return atAGlance(fact).replace(/₹\s?\d[\d,]*/, '**$&**');
+  return (own.find((x) => x.id === hello?.id) ?? own[0])?.line;
 }
 
 const NEXT_DAYS = 7;
@@ -151,29 +144,23 @@ export function startersOf(l: Ledger, now: Date): string[] {
   return [...new Set([...chosen, ...all].map((x) => x.line))].slice(0, 3);
 }
 
-/** What came back, with the phone's own ids in it again. Anything that wasn't offered, or doesn't hold, is left out. */
+/** What came back, with the phone's own ids in it again. Anything that wasn't offered is left out. */
 export function readDay(reply: unknown, sent: { real: ReadonlyMap<string, string>; facts: DayFact[]; banners: { budget: string; ids: string[] }[] }, l: Ledger, now: Date): Choice | undefined {
   if (!reply || typeof reply !== 'object') return undefined;
-  const r = reply as { home?: { fact?: unknown; title?: unknown; note?: unknown }; tell?: unknown; hello?: { fact?: unknown; line?: unknown }; asks?: unknown; banners?: unknown };
-  const text = (x: unknown) => (typeof x === 'string' ? x.trim().replace(/\s*;\s*/g, ', ') : '');
+  const r = reply as Partial<Record<'home' | 'tell' | 'hello' | 'asks' | 'banners', unknown>>;
   const real = (x: unknown) => (typeof x === 'string' ? sent.real.get(x) : undefined);
   const list = (x: unknown) => (Array.isArray(x) ? [...new Set(x.flatMap((i) => real(i) ?? []))] : []);
-  const { lang } = l.profile;
-  const names = namesOf(l);
-  const fact = sent.facts.find((f) => f.id === real(r.home?.fact));
-  const words: Said = { title: text(r.home?.title), note: text(r.home?.note) };
-  const helloId = real(r.hello?.fact);
-  const helloFact = sent.facts.find((f) => f.id === helloId);
-  const helloText = helloFact ? textOf(helloFact, lang) : hellosOf(l, now).find((x) => x.id === helloId)?.line;
-  const line = text(r.hello?.line);
+  const factOf = (x: unknown) => sent.facts.find((f) => f.id === real(x));
+  const [fact, hello] = [factOf(r.home), factOf(r.hello)];
+  const helloId = hello?.id ?? hellosOf(l, now).find((x) => x.id === real(r.hello))?.id;
   const asks = list(r.asks).filter((id) => questionsOf(l, now).some((x) => x.id === id)).slice(0, 3);
   const chosen = list(r.banners);
   const banner = Object.fromEntries(sent.banners.flatMap(({ budget, ids }) => { const id = chosen.find((x) => ids.includes(x)); return id ? [[budget, id.slice(budget.length + 1)]] : []; }));
   const day = dayKey(now);
   return {
-    day, lang, id: fact ? (fact.claim ? `found:${day}` : fact.id) : '',
-    ...(fact && { kind: fact.kind, claim: fact.claim, about: fact.about, ...(saidHolds(fact, words, lang, names) && { words }), tell: r.tell === true && worthTelling(fact) }),
-    ...(helloId && helloId !== fact?.id && helloText && firstLineHolds(helloText, line, lang, names) && { hello: { id: helloId, line, ...(helloFact?.claim && { claim: helloFact.claim }) } }),
+    day, id: fact ? (fact.claim ? `found:${day}` : fact.id) : '',
+    ...(fact && { kind: fact.kind, claim: fact.claim, about: fact.about, tell: r.tell === true && worthTelling(fact) }),
+    ...(helloId && helloId !== fact?.id && { hello: { id: helloId, ...(hello?.claim && { claim: hello.claim }) } }),
     ...(asks.length && { asks }), ...(Object.keys(banner).length && { banner }),
   };
 }

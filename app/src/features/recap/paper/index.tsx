@@ -15,7 +15,7 @@ type Named = keyof PaperWords['sections'];
 /** An inside page, with its name beside the name of the paper. */
 const inside = <K extends PageKind & Named>(is: K, Page: (props: PageProps<K>) => React.ReactNode) =>
   function Inside(props: PageProps<K>) {
-    return <Leaf {...props} section={('edit' in props.page && props.page.edit?.title) || paperCopy[props.lang].sections[is]}><Page {...props} /></Leaf>;
+    return <Leaf {...props} section={paperCopy[props.lang].sections[is]}><Page {...props} /></Leaf>;
   };
 /** White words on a black strip, over what they announce. */
 const Strip = ({ children }: { children: string }) => <View style={{ minHeight: 32, backgroundColor: INK, justifyContent: 'center' }}><Kick size={20} color={PAPER} center style={OPEN}>{children}</Kick></View>;
@@ -91,9 +91,9 @@ function Loyal({ page, recap, lang }: PageProps<'loyal'>) {
       </Picture>
       <Line />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: tight ? 4 : 8 }}>
-        <Kick size={26}>{lines[0]}</Kick>{!page.edit?.line && <Kick size={26}>{rupees(page.spent)}</Kick>}
+        <Kick size={26}>{lines[0]}</Kick><Kick size={26}>{rupees(page.spent)}</Kick>
       </View>
-      <Words style={{ marginTop: 4, marginBottom: tight ? 0 : 8 }}>{page.edit?.line ?? `${lines[1]}${paperCopy[lang].end}`}</Words>
+      <Words style={{ marginTop: 4, marginBottom: tight ? 0 : 8 }}>{`${lines[1]}${paperCopy[lang].end}`}</Words>
     </>
   );
 }
@@ -137,7 +137,7 @@ function Goal({ page, recap, lang }: PageProps<'goal'>) {
       {hasCase ? null : <Figure style={{ marginVertical: tight ? 4 : 12 }}>{`${percentOf(page.now)}%`}</Figure>}
       <Packing was={page.was} now={page.now} hasCase={hasCase} />
       <Words size={18} line={1.3} style={{ marginTop: 4 }}>{t.began(percentOf(page.was), x)}</Words>
-      <Kick size={page.edit?.line ? 18 : 26} style={{ marginTop: tight ? 4 : 12 }}>{lines[0]}</Kick>
+      <Kick size={26} style={{ marginTop: tight ? 4 : 12 }}>{lines[0]}</Kick>
       <Words style={{ marginTop: 4, marginBottom: tight ? 0 : 8 }}>{lines[1]}</Words>
     </>
   );

@@ -1,9 +1,8 @@
-import type { FeaturePage, Inside } from '../../brain/recap/types.ts';
+import type { FeaturePage } from '../../brain/recap/types.ts';
 import { rupees as money, shortDate } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 
-type Caption = { title: string; line: string };
-export type Display = Caption & { hero: string; rows?: [string, string][]; running?: number[] };
+export type Display = { title: string; line: string; hero: string; rows?: [string, string][]; running?: number[] };
 
 /** Two sums side by side are named by the larger one, and `more` says by how much it is ahead of the other. */
 const en = {
@@ -21,12 +20,6 @@ const en = {
   },
   three: { title: 'The biggest three', line: 'That much of your spending at shops was in just these payments.' },
   halfway: { title: 'Half of it, gone by', line: (days: number, rest: number) => `The first half of your shop spending took ${days} days. The rest took ${rest}.` },
-  /** Pages with words of their own. These are what the AI may word again. */
-  danger: { title: 'Peak hours', line: (spent: string, of: string) => `${spent} of ${of} on food and shopping went in these hours.` },
-  loyal: { title: 'Return visits', line: (spent: string, each: string) => `${spent} in all, about ${each} each time.` },
-  leak: { title: 'Small payments', line: (count: number, under: string) => `${count} payments under ${under}, excluding travel.` },
-  veto: { title: 'Not spent', line: (count: number) => `You said no ${count === 1 ? 'once' : `${count} times`} this month.` },
-  goal: { title: 'Towards the goal', line: (there: string, of: string) => `${there} of ${of} is there now.` },
 };
 export type FeatureCopy = typeof en;
 
@@ -42,11 +35,6 @@ const hi: FeatureCopy = {
   repeat: { title: 'वही जगह, वही रकम', line: (amount, times) => `एक ही जगह ${amount}, ${times} बार।`, named: (place, amount, times) => `${place} पर ${amount}, ${times} बार।` },
   three: { title: 'तीन सबसे बड़े पेमेंट', line: 'दुकानों पर हुए खर्च का इतना हिस्सा बस इन्हीं पेमेंट में था।' },
   halfway: { title: 'आधा खर्च इस दिन तक', line: (days, rest) => `दुकानों का आधा खर्च ${days} दिन में हुआ, बाकी आधा ${rest} दिन में।` },
-  danger: { title: 'सबसे ज़्यादा खर्च कब', line: (spent, of) => `खाने और शॉपिंग के ${of} में से ${spent} इन्हीं घंटों में खर्च हुए।` },
-  loyal: { title: 'बार-बार यहाँ', line: (spent, each) => `कुल ${spent}, हर बार करीब ${each}।` },
-  leak: { title: 'छोटे पेमेंट', line: (count, under) => `सफ़र को छोड़कर ${under} से कम के ${count} पेमेंट।` },
-  veto: { title: 'खर्च नहीं हुए', line: (count) => `आपने इस महीने ${count} बार मना किया।` },
-  goal: { title: 'लक्ष्य की ओर', line: (there, of) => `${of} में से ${there} अब मौजूद हैं।` },
 };
 
 const mr: FeatureCopy = {
@@ -61,55 +49,27 @@ const mr: FeatureCopy = {
   repeat: { title: 'तीच जागा, तीच रक्कम', line: (amount, times) => `एकाच ठिकाणी ${amount}, ${times} वेळा.`, named: (place, amount, times) => `${place}: ${amount}, ${times} वेळा.` },
   three: { title: 'तीन सगळ्यात मोठी पेमेंट्स', line: 'दुकानांवरच्या खर्चाचा एवढा वाटा फक्त या पेमेंट्सचा होता.' },
   halfway: { title: 'निम्मा खर्च या दिवसापर्यंत', line: (days, rest) => `दुकानांवरचा निम्मा खर्च ${days} दिवसांत झाला, उरलेला ${rest} दिवसांत.` },
-  danger: { title: 'सगळ्यात जास्त खर्च कधी', line: (spent, of) => `जेवण आणि खरेदीच्या ${of} पैकी ${spent} याच वेळेत खर्च झाले.` },
-  loyal: { title: 'पुन्हा इथे', line: (spent, each) => `एकूण ${spent}, दर वेळी साधारण ${each}.` },
-  leak: { title: 'लहान पेमेंट्स', line: (count, under) => `प्रवास वगळता ${under} पेक्षा कमी रकमेची ${count} पेमेंट्स.` },
-  veto: { title: 'खर्च झाले नाहीत', line: (count) => `तुम्ही या महिन्यात ${count} वेळा नाही म्हटलं.` },
-  goal: { title: 'ध्येयाकडे', line: (there, of) => `${of} पैकी ${there} आता आहेत.` },
 };
 export const featureCopy: Record<Lang, FeatureCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
 
-/** The labels and the drawing stay on the phone, even when a different headline is chosen. */
-export function display({ fact: f, edit }: FeaturePage & { edit?: Partial<Caption> }, at: Date, lang: Lang): Display {
+export function display({ fact: f }: FeaturePage, at: Date, lang: Lang): Display {
   const t = featureCopy[lang];
   const date = (n: number) => shortDate(new Date(at.getFullYear(), at.getMonth(), n), lang);
   const pair = (say: FeatureCopy['clock'], a: number, b: number): Display => {
     const ahead = a >= b ? 'a' : 'b';
-    // Its title names the sum above the line, so no other one can stand there.
-    return { hero: money(Math.max(a, b)), rows: [[say.a, money(a)], [say.b, money(b)]], line: say.more[ahead](money(Math.abs(a - b))), ...edit, title: say[ahead] };
+    return { hero: money(Math.max(a, b)), rows: [[say.a, money(a)], [say.b, money(b)]], line: say.more[ahead](money(Math.abs(a - b))), title: say[ahead] };
   };
   switch (f.id) {
     case 'clock': return pair(t.clock, f.morning, f.night);
     case 'baskets': return pair(t.baskets, f.quick, f.grocery);
     case 'orders': return pair(t.orders, f.delivery, f.out);
     case 'weekend': return pair(t.weekend, f.weekends, f.weekdays);
-    case 'busy': return { title: t.busy.title, hero: date(f.day), line: t.busy.line(f.count, f.places), ...edit };
-    case 'gap': return { title: t.gap.title, hero: t.gap.days(f.days), line: t.gap.line(date(f.from), date(f.to)), ...edit };
-    case 'journeys': return { title: t.journeys.title, hero: money(f.spent), line: t.journeys.line(f.count, money(f.spent / f.count)), ...edit };
-    case 'repeat': return {
-      title: t.repeat.title, hero: money(f.spent), line: t.repeat.line(money(f.amount), f.times), ...edit,
-      // The place is only ever named here, on the phone. Words from outside don't know it, so they don't replace this line.
-      ...(f.place && { line: t.repeat.named(f.place, money(f.amount), f.times) }),
-    };
-    case 'three': return { title: t.three.title, hero: `${f.percent}%`, rows: f.amounts.map((n, i) => [String(i + 1), money(n)]), line: t.three.line, ...edit };
-    case 'halfway': return { title: t.halfway.title, hero: date(f.day), running: f.running, line: t.halfway.line(f.day, f.running.length - f.day), ...edit };
-  }
-}
-
-/** Only fixed words and figures, never the name of a shop, goal or skipped item. */
-export function caption(p: Inside, at: Date, lang: Lang): Caption & { focus: string } {
-  const t = featureCopy[lang];
-  switch (p.is) {
-    case 'feature': {
-      const fact = p.fact.id === 'repeat' ? { ...p.fact, place: undefined } : p.fact;
-      const { hero, title, line, rows } = display({ is: 'feature', fact }, at, lang);
-      return { title, line, focus: fact.id === 'three' ? hero : [hero, ...(rows ?? []).map((r) => r.join(' '))].join(' · ') };
-    }
-    case 'danger': return { title: t.danger.title, focus: `${p.percent}%`, line: t.danger.line(money(p.spent), money(p.of)) };
-    case 'loyal': return { title: t.loyal.title, focus: String(p.visits), line: t.loyal.line(money(p.spent), money(p.each)) };
-    case 'leak': return { title: t.leak.title, focus: money(p.spent), line: t.leak.line(p.count, money(p.under)) };
-    case 'veto': return { title: t.veto.title, focus: String(p.count), line: t.veto.line(p.count) };
-    case 'goal': return { title: t.goal.title, focus: money(p.target), line: t.goal.line(money(p.saved), money(p.target)) };
+    case 'busy': return { title: t.busy.title, hero: date(f.day), line: t.busy.line(f.count, f.places) };
+    case 'gap': return { title: t.gap.title, hero: t.gap.days(f.days), line: t.gap.line(date(f.from), date(f.to)) };
+    case 'journeys': return { title: t.journeys.title, hero: money(f.spent), line: t.journeys.line(f.count, money(f.spent / f.count)) };
+    case 'repeat': return { title: t.repeat.title, hero: money(f.spent), line: f.place ? t.repeat.named(f.place, money(f.amount), f.times) : t.repeat.line(money(f.amount), f.times) };
+    case 'three': return { title: t.three.title, hero: `${f.percent}%`, rows: f.amounts.map((n, i) => [String(i + 1), money(n)]), line: t.three.line };
+    case 'halfway': return { title: t.halfway.title, hero: date(f.day), running: f.running, line: t.halfway.line(f.day, f.running.length - f.day) };
   }
 }
 

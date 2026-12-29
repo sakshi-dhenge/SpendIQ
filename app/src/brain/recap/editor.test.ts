@@ -13,7 +13,7 @@ import { recapOf, type Page } from './index.ts';
 const sample: Ledger = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold };
 const now = new Date(DEMO_NOW);
 const r = recapOf(sample, now, 0)!;
-const ask: RecapAsk = { look: 'story', lang: 'en-IN', facts: offerFor(r, 'en-IN') };
+const ask: RecapAsk = { facts: offerFor(r) };
 const id = (p: Page) => p.is === 'feature' ? p.fact.id : p.is;
 
 test('the four invented months differ from each other and from their own November, without AI', () => {
@@ -27,12 +27,7 @@ test('the four invented months differ from each other and from their own Novembe
       assert.equal(pages.at(-1), raw.pages.at(-1));
       assert.ok(pages.length >= 7 && pages.length <= 10);
       assert.equal(new Set(pages.map(id)).size, pages.length);
-      for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) {
-        for (const fact of offerFor(raw, lang)) {
-          assert.doesNotMatch(JSON.stringify(fact), /undefined|NaN|@|!|\d{6}/);
-          if (lang !== 'en-IN') assert.doesNotMatch(fact.title + fact.line + fact.focus, /[A-Za-z]/);
-        }
-      }
+      for (const fact of offerFor(raw)) assert.doesNotMatch(JSON.stringify(fact), /undefined|NaN|@|!|\d{6}|Swiggy|Metro/);
       return pages.map(id).join(',');
     };
     const december = list(0);
@@ -57,23 +52,13 @@ test('only recognised places contribute, gaps are whole days, time-free statemen
   assert.ok(busy?.id === 'busy' && busy.count === 7 && busy.places === 3);
 });
 
-test('unoffered pages, repetitions, invented names and numbers cannot replace local evidence', () => {
-  const pages = ask.facts.slice(0, 5).reverse().map(({ id, title, line }) => ({ id, title, line }));
-  const repeat = pages.find(p => p.id === 'repeat')!;
-  repeat.line = '₹999 at the same place, 10 times.';
-  repeat.title = 'Fatima got ₹999';
-  const picks = readPicks(ask, { pages: [...pages, pages[0], { id: 'invented' }] });
-  assert.deepEqual(picks.map(p => p.id), pages.map(p => p.id));
-  assert.equal(picks.find(p => p.id === 'repeat')!.line, undefined);
-  assert.equal(picks.find(p => p.id === 'repeat')!.title, undefined);
-  assert.deepEqual(edition(r, picks).pages.slice(1, -1).map(id), pages.map(p => p.id));
-  assert.deepEqual(edition(r, readPicks(ask, { pages: pages.slice(1) })), edition(r));
+test('the editor chooses among the pages the phone offered, in its order, and too few change nothing', () => {
+  const pages = ask.facts.slice(0, 5).map((f) => f.id).reverse();
   assert.equal(ask.facts.length, candidates(r).length);
-  repeat.title = 'Repeat payments';
-  repeat.line = '10 times at the same place, ₹60.';
-  const edited = readPicks(ask, { pages }).find(p => p.id === 'repeat')!;
-  assert.equal(edited.title, repeat.title);
-  assert.equal(edited.line, undefined, 'the amount and the count moved');
+  const picks = readPicks(ask, { pages: [...pages, pages[0], 'invented'] });
+  assert.deepEqual(picks, pages);
+  assert.deepEqual(edition(r, picks).pages.slice(1, -1).map(id), pages);
+  for (const reply of [{ pages: pages.slice(1) }, { pages: [{ id: pages[0] }] }, undefined]) assert.deepEqual(edition(r, readPicks(ask, reply)), edition(r));
 });
 
 test('the sample comparisons reconcile and the cumulative line crosses halfway on its stated day', () => {
@@ -92,19 +77,4 @@ test('the sample comparisons reconcile and the cumulative line crosses halfway o
   const before = recapOf(sample, now, 1)!;
   const three = before.extras!.find(f => f.id === 'three')!;
   assert.deepEqual([three.amounts, three.percent], [[3499, 1850, 1140], 41]);
-});
-
-test('fresh phrasing can stand, but changing units or turning a skip into saving cannot', () => {
-  const pages = ask.facts.slice(0, 5).map(({ id, title, line }) => ({ id, title, line }));
-  const repeat = pages.find(p => p.id === 'repeat')!;
-  const veto = pages.find(p => p.id === 'veto')!;
-  veto.line = 'You saved money 6 times this month.';
-  veto.title = 'Spent';
-  const read = (id: string) => readPicks(ask, { pages }).find(p => p.id === id)!;
-  assert.equal(read('veto').line, undefined);
-  assert.equal(read('veto').title, undefined);
-  repeat.line = 'At the same place: ₹60, 10 times.';
-  assert.equal(read('repeat').line, repeat.line);
-  repeat.line = 'At the same place: 60, ₹10 times.';
-  assert.equal(read('repeat').line, undefined);
 });
