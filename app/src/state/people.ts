@@ -14,6 +14,7 @@ import { useChats } from './chats.ts';
 import { useDid } from './did.ts';
 import { useFound } from './found.ts';
 import { useJobs } from './jobs.ts';
+import { settleOwed } from './owed.ts';
 import { usePlaces } from './places.ts';
 import { useQuestion } from './question.ts';
 import { useRepeatChoices } from './repeats.ts';
@@ -104,6 +105,8 @@ type Aside = { of: string; first?: string; stores: Bytes };
 
 /** Keeps the month that is open for when they come back to it. Their own money waits in `features/start/visit.ts`. */
 export async function putAside() {
+  // What they have paid for is in it, though the bank's message is still on its way.
+  settleOwed();
   const id = personNow();
   const { of, first } = usePerson.getState();
   if (!id || !of) return;

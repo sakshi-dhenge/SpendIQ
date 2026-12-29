@@ -4,9 +4,8 @@ import { Platform, Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rupees } from '../core/format.ts';
-import { dayTotals, toldFor } from '../core/money.ts';
+import { dayTotals } from '../core/money.ts';
 import { bankOf, bankText, billFor, changed, orderPayment, SHOP, starter, type Basket, type Dish } from '../core/order.ts';
-import type { Spend } from '../core/types.ts';
 import { Checkout, payBar, Restaurant, ShopHeader, SwiggyHome, useSwiggy } from '../features/Swiggy.tsx';
 import { useStageState } from '../features/stageState.ts';
 import { Upi } from '../features/Upi.tsx';
@@ -20,6 +19,7 @@ import { Pause } from '../moment/Pause.tsx';
 import { Pill } from '../moment/Pill.tsx';
 import { pillFor } from '../moment/pillData.ts';
 import { world } from '../state/did.ts';
+import { owe, owing, settleOwed } from '../state/owed.ts';
 import { now, sampleRestarted, useNow, useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -74,7 +74,6 @@ export default function Shop() {
   useEffect(() => () => { if (open === here.current) open = undefined; }, []);
   const [drop, setDrop] = useState<Drop>();
   const since = useRef(0);
-  const owed = useRef<Spend | undefined>(undefined);
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
   const bill = billFor(basket.dishes);
   const { total, count } = bill;
@@ -96,24 +95,11 @@ export default function Shop() {
     const at = +now();
     useVisits.setState((v) => (v.pretend.some((x) => x.pkg === SHOP && at - x.at < VISIT) ? v : { pretend: [...v.pretend, { pkg: SHOP, at }] }));
   };
-  /** The payment joins the month once, when its message is read or as they leave before that. */
-  const settle = useCallback(() => {
-    const row = owed.current;
-    if (!row) return undefined;
-    owed.current = undefined;
-    const s = useStore.getState();
-    const match = toldFor(row, s.spends.filter((x) => x.source !== 'sms' && now().getTime() - Date.parse(x.at) < VISIT));
-    s.importSpends([row]);
-    if (match) s.resolvePayment(match.id, row.id, true);
-    return row;
-  }, []);
   useEffect(() => {
     // Closing or refreshing the page runs no goodbye of React's.
-    if (!real) window.addEventListener('pagehide', settle);
-    // What the last person owed isn't the next one's.
-    const off = useStore.subscribe((a, b) => { if (a.demo !== b.demo || sampleRestarted(a, b)) owed.current = undefined; });
-    return () => { off(); if (!real) window.removeEventListener('pagehide', settle); settle(); };
-  }, [settle, real]);
+    if (!real) window.addEventListener('pagehide', settleOwed);
+    return () => { if (!real) window.removeEventListener('pagehide', settleOwed); settleOwed(); };
+  }, [real]);
 
   useEffect(() => {
     if (card || paused || page !== 'home') return;
@@ -124,16 +110,16 @@ export default function Shop() {
   useEffect(() => {
     if (page !== 'upi' && page !== 'paid') return;
     if (page === 'upi') { const id = setTimeout(() => speak('before'), WAITS.upi); return () => clearTimeout(id); }
-    const row = owed.current;
+    const row = owing();
     if (!row) return;
     const text = setTimeout(() => { setDrop({ is: 'bank', ...bankText(row.account, row.amount, now()) }); }, WAITS.bank);
     const read = setTimeout(() => {
-      const paid = settle();
+      const paid = settleOwed();
       const said = paid && paidNudge(world(), [paid], now(), () => true);
       setDrop(said ? { is: 'after', said } : undefined);
     }, WAITS.bank + WAITS.read);
     return () => { clearTimeout(text); clearTimeout(read); };
-  }, [page, settle]);
+  }, [page]);
   useEffect(() => {
     useStageState.setState({ covered: !!card || paused, openBudget: ask });
     return () => useStageState.setState({ covered: false, openBudget: undefined });
@@ -147,8 +133,8 @@ export default function Shop() {
   useEffect(() => { if (page === 'cart' && !count) go('menu'); }, [page, count]);
 
   const pay = () => {
-    if (page !== 'upi' || !total || owed.current) return;
-    owed.current = demo ? orderPayment(total, now(), bank) : undefined;
+    if (page !== 'upi' || !total || owing()) return;
+    if (demo) owe(orderPayment(total, now(), bank));
     kept = fresh;
     go('paid');
   };
