@@ -78,6 +78,7 @@ holds the reasons.
 | "Someone seeing this first will have no idea what this is." | The first page began with a shop's logo and three equal buttons. It starts with what the app does in one sentence now, shows it at work on a phone, and has one filled button. |
 | "Chanakya is he." | We had made the voice before the name. A name brings its own person, so the words, the voice and the prompts follow it in every language. |
 | "Crystal clear. Any new user should not feel too much complexity in understanding the page." | Pages had grown by adding: the limit stood three times on a budget's page, a yearly sum beside the monthly one, a second total under the first. A number appears once, history and sources wait behind a tap, and a link that says "See them" opens exactly those. |
+| On the real model, "which day do I spend most on eating out" got bars of all spending, and Swiggy against Zomato showed "Zomato: ₹0". | A picture is checked against its sentence like an amount is: the same money, or no picture. Our own score had passed the first one, because it looked at the kind of chart and not at whose money was in it. |
 
 ## How we work
 

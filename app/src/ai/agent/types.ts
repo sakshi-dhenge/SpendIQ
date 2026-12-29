@@ -89,6 +89,8 @@ export type Turn = {
   /** Empty when he began. */
   heard: string;
   lang: Lang;
+  /** The language his words are in when they are written in English letters. `lang` is then the app's. */
+  letters?: Lang;
   /** The answer in words, as `words.ts` reads it. Empty when what was done says it all. */
   say: string;
   next?: string[];

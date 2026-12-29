@@ -345,6 +345,15 @@ export type Leaving = { key: string; /** The payee, or the card whose bill it is
 const AHEAD_DAYS = 31;
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
+/** The part still owed on each statement, with the day it is due. */
+export function cardBills(a: AccountsNow, now: Date): Leaving[] {
+  return a.cards.flatMap((k): Leaving[] => {
+    if (!k.bill) return [];
+    const on = new Date(`${k.bill.due}T00:00:00`);
+    return [{ key: `bill-${k.account}`, name: k.account, bill: true, amount: k.bill.left, on, inDays: Math.round((on.getTime() - midnight(now).getTime()) / DAY) }];
+  });
+}
+
 /**
  * What will leave this bank account in the next month, soonest first. What renews on a card is left out, because it comes
  * with that card's bill. A bill leaves the bank that paid the last one, and anything we can't place leaves the first bank.
@@ -353,11 +362,7 @@ export function leaving(account: string, a: AccountsNow, soon: { key: string; me
   const main = a.banks[0]?.account;
   const ours = (from?: string) => (from && a.banks.some((b) => b.account === from) ? from : main);
   const payer = ours(latest(told, 'bill paid')?.account);
-  const bills = payer !== account ? [] : a.cards.flatMap((k): Leaving[] => {
-    if (!k.bill) return [];
-    const on = new Date(`${k.bill.due}T00:00:00`);
-    return [{ key: `bill-${k.account}`, name: k.account, bill: true, amount: k.bill.left, on, inDays: Math.round((on.getTime() - midnight(now).getTime()) / DAY) }];
-  });
+  const bills = payer === account ? cardBills(a, now) : [];
   const renews = soon.filter((u) => !(u.account && isCard(u.account)) && ours(u.account) === account).map((u): Leaving => ({ key: u.key, name: u.merchant, amount: u.amount, on: u.on, inDays: u.inDays }));
   return [...bills, ...renews].filter((x) => x.inDays <= AHEAD_DAYS).sort((x, y) => x.inDays - y.inDays);
 }

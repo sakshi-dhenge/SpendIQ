@@ -3,6 +3,7 @@ import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { blocksOf, ledBy, plainOf, rowOf, type Block, type Line } from '../../ai/agent/words.ts';
+import { saidInLetters } from '../../ai/agent/letters.ts';
 import { canTakeBack, takeBack } from '../../ai/agent/undo.ts';
 import type { Card, Turn } from '../../ai/agent/types.ts';
 import type { AskAnswer, Ledger } from '../../core/ask.ts';
@@ -265,7 +266,7 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   // "Added ₹240 for auto" has said all there is about one payment, so its row isn't drawn again under it.
   const added = cards.some((x) => x.is === 'done' && x.undo);
   // Worked out once for an answer, and not again while somebody types under it. The colours are in it, so a change of look counts.
-  const figures = useMemo(() => shownOf(cards, ledger, now, lang, turn.say), [turn, ledger, c.page]);
+  const figures = useMemo(() => { const all = shownOf(cards, ledger, now, turn.letters ?? lang, turn.say); return turn.letters ? new Map([...all].map(([id, x]) => [id, x && saidInLetters(x, turn.letters!)])) : all; }, [turn, ledger, c.page]);
   const node = (card: Card): ReactNode => {
     if (card.is === 'done') return <Done card={card} lang={lang} />;
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
@@ -275,7 +276,7 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
     const drawn = shown?.figure;
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
     const more = card.is === 'answer' ? <More a={card.a} drawn={drawn?.is === 'coming'} said={turn.say} lang={lang} still={still} ledger={ledger} onChange={(a, words) => change({ ...card, a }, words)} /> : null;
-    return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} still={still} onAll={() => how(card.id)} ways={shown?.ways ?? []} way={shown?.way} onWay={(way) => change(changedTo(card, way, ledger, now, lang, turn.say), turn.say)} /> : null}{more}</View> : null;
+    return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} letters={turn.letters} still={still} onAll={() => how(card.id)} ways={shown?.ways ?? []} way={shown?.way} onWay={(way) => change(changedTo(card, way, ledger, now, lang, turn.say), turn.say)} /> : null}{more}</View> : null;
   };
   const ready = cards.flatMap((x) => (x.is === 'done' && x.tap && !x.undone ? [x.tap] : []))[0];
   const words = blocksOf(turn.say).length;

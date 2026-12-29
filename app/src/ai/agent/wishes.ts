@@ -1,4 +1,5 @@
 import type { Look, Money } from '../../core/screen.ts';
+import { kindsSaid } from '../../core/things.ts';
 import { digits, pastIn, spelled } from '../../core/when.ts';
 import { moneySaid } from '../../services/screenRead.ts';
 import { guessCategory, numberWord, saidPrices } from '../../services/parse.ts';
@@ -105,7 +106,8 @@ function twoIn(heard: string, l: World, now: Date): [Money, Money] | undefined {
   return names.length === 2 && names[0] !== names[1] && all.every((x) => (x.names?.length ?? 1) === 1) ? [all[0], all[1]] : undefined;
 }
 /** Their words without the ones that say how to show it, so that "top five places" is never taken for a shop. */
-const without = (heard: string) => [FEW, EACH_DAY, MONTHLY, WEEKLY, WEEKDAYS, DATES, HOURS, PACE, SHARES, TOP, RANK, PLACES, JUST_WORDS, ...FORMS_SAID.map(([, r]) => r)]
+const without = (heard: string) => `${cutOf(heard)} ${kindsSaid(digits(heard).toLowerCase()).filter((x) => !cutOf(heard).includes(x)).join(' ')}`.trim();
+const cutOf = (heard: string) => [FEW, EACH_DAY, MONTHLY, WEEKLY, WEEKDAYS, DATES, HOURS, PACE, SHARES, TOP, RANK, PLACES, JUST_WORDS, ...FORMS_SAID.map(([, r]) => r)]
   .reduce((t, r) => t.replace(new RegExp(r.source, 'g'), ' '), digits(heard).toLowerCase()).replace(/\b(?:go(?:es|ing)?|up|down|show|chart|graph|day|whole|more|around|the rest|compare|per|as|we|order)\b|से अब तक/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** The last money that was on the screen, if the last answer was about their spending. */
@@ -122,7 +124,10 @@ export function shownAgain(heard: string, last: Turn | undefined, l: World, now:
   if (!seen || (!form && !by) || !SHOWS.test(t) || heard.trim().split(/\s+/).length > LONGEST || saidPrices(heard).some((n) => n > 12)) return undefined;
   const asked = without(heard);
   if (guessCategory(asked, l.categories) || moneySaid(asked, l, now).names?.some((n) => 'name' in placeSaid(n, l)) || (pastIn(asked, now).period && by !== 'month')) return undefined;
-  const of = (seen.look as { of: Money }).of;
+  const first = (seen.look as { of: Money }).of;
+  // Two shops in one pie are both in it.
+  const other = seen.look.as === 'versus' && typeof seen.look.than === 'object' ? seen.look.than : undefined;
+  const of = other?.names && first.names && (form === 'pie' || form === 'list') ? { ...first, names: [...first.names, ...other.names] } : first;
   const top = monthsIn(t);
   // Two things stay two things, and a month beside the one before it stays that.
   if (by && isTime(by) && seen.look.as === 'versus' && seen.look.than !== 'last_month') return { look: seen.look, draw: drawBy(by, form), named: true };

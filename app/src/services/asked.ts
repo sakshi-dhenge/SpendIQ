@@ -43,7 +43,7 @@ const ASKS_ELSE = /\b(?:upar|neeche|niche|above|over|below|under|than|zyada|jyad
 const GOING = /\b(jan[ae]|karn[aei]|len[aei]|dekhn[aei]) (hai|h|hain)\b|\b(want to|going to|planning)\b|(जान|करन|देखन|लेन)[ाेी] है|(जायच|करायच|बघायच|घ्यायच)/;
 
 const TALK: [RegExp, Extract<AskRoute, { kind: 'talk' }>['about']][] = [
-  [/\bhow (can|do|should|to) (i |we )?save\b|\bsave (more|money)\b|\bdo to save\b|\b(kaise|kase) (bacha|vachav)|\bbachat kaise|कैसे बचा|(कसे|कशी|कसं) वाचव|बचत कैसे/, 'save'],
+  [/\bhow (can|do|should|to) (i |we )?save\b|\bsave (more|money)\b|\bdo to save\b|\b(kaise|kase) (bacha|vachav)|\bbachat kaise|कैसे बचा|(कसे|कशी|कसं) वाचव|बचत कैसे|खर्च (कसा|कशी|कसे) कमी/, 'save'],
   [/\bwhat should (?:i|we) do(?: (?:now|today|next|first|this month))?\s*\??\s*$|\b(?:any|give me|some|a) (?:good |money |saving )?(?:advice|tips?|suggestions?)\b|\bhelp me save\b|\bwhere (?:can|could|should|do) (?:i|we) save\b|\bspend less\b|\bkaha\w* (?:\w+ )?bach[au]\w*|(?:कहाँ|कहां) (?:\S+ )?बचा|कुठे (?:\S+ )?वाचव|\bba?cha(?:ne|t) k[aei] tari\w*|(?:बचाने|बचत) (?:का|के|की) (?:तरीक|टिप)|(?:वाचवायच|बचतीच)\S* (?:मार्ग|उपाय)|\bwhat (?:can|could|should) (?:i|we) (?:skip|cut|cut down|stop|reduce)\s*\??\s*$|\b(?:ab|aaj) (?:kya|kay) kar\w*|(?:अब|आज|आता) (?:क्या करूँ|क्या करूं|काय करू)|(?:कोई|एखाद[ाी]) (?:सलाह|सुझाव|टिप|सल्ला)/, 'save'],
   [/\b(am i|are we) (doing|okay|ok|on track|fine)\b|\bhow am i doing\b|\bmonth kaisa\b|\b(?:kaisa|kaise|kaisi) (?:kar|chal) rah\w*|\bmahin[ae] kaisa\b|\bsab theek\b|महीना कैसा|महिना कसा/, 'okay'],
   [/\bwho (are|r) (you|u)\b|^(?:help(?: me)?|madad|start|test(?:ing)?|menu|मदद|मदत)\s*[!?.]*$|\bk(?:ya|ay)(?: k(?:ya|ay))? (?:kar|karu) (?:sak|shak)\w*(?: (?:ho|hain?|aahe))?\s*\??$|\bwho am i (?:talking|speaking|chatting) (?:to|with)\b|\bwhat (?:can|could|should|do) i ask\b|\bwhat (are|can) you\b|\b(tum|aap|tu) (kaun|kon|kya)\b|\bkaun ho\b|\byour name\b|(तुम|आप|तू) (कौन|क्या)|(तू|तुम्ही) (कोण|काय)/, 'who'],
@@ -141,6 +141,7 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   if (TELL_ME.test(t)) return { kind: 'unknown' };
   const budget = budgetIn(past.rest, cats);
   if (BIGGEST.test(t)) return { kind: 'biggest', ...when(past), ...(budget && { categoryId: budget }) };
+  if (!amount && !budget && GOAL.test(t) && LEFT.test(t) && !BANK.test(t) && !CARD.test(t)) return { kind: 'goal' };
   const held = amount || budget ? undefined : heldIn(t);
   if (held) return { kind: 'money', of: held };
   if (talk) return { kind: 'talk', about: talk };
@@ -159,7 +160,7 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   if (route.kind === 'goal' && GOAL.test(t)) return undefined;
   if (GOAL.test(t) && (AHEAD.test(t) || route.kind === 'unknown') && route.kind !== 'spent') return { kind: 'goal' };
   if (route.kind === 'spent' || asksSpent(t) || (VERSUS.test(t) && named.filter(brandIn).length > 1)) return spentRoute(heard, route, now, cats);
-  const next = last?.kind === 'spent' ? followed(heard, last, now, cats) : undefined;
+  const next = last?.kind === 'spent' && !LEFT.test(t) ? followed(heard, last, now, cats) : undefined;
   if (next) return next;
   if (LEFT.test(t) && !guessCategory(t, cats) && !named.length) return { kind: 'left' };
   if (route.kind !== 'unknown' || !BUYING.test(t) || NOT_A_THING.test(t)) return undefined;

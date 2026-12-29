@@ -15,7 +15,7 @@ import { categoryWords } from '../../i18n/words.ts';
 /** Turns what a call says into the payments it is about, and puts right what a model or a microphone often gets wrong. */
 
 export type Filters = {
-  period?: string; from?: string; to?: string; budget?: string; names?: string[]; without?: string[]; above?: number;
+  period?: string; from?: string; to?: string; budget?: string; names?: string[]; without?: string[]; above?: number; below?: number;
   days?: Money['days']; time?: Money['time'];
 };
 /** `notes` tell the model what was read another way, so that it can say so. */
@@ -106,7 +106,7 @@ export function which(f: Filters, ctx: Pick<ToolCtx, 'l' | 'now' | 'talk'>): Whi
   const without = (f.without ?? []).map((said) => { const found = placeSaid(said, l); return 'name' in found ? found.name : said; });
   return {
     notes,
-    of: { ...when, ...(budget && { budget }), ...(names.length && { names }), ...(without.length && { without }), ...(f.above && { above: f.above }), ...(f.days && { days: f.days }), ...(f.time && { time: f.time }) },
+    of: { ...when, ...(budget && { budget }), ...(names.length && { names }), ...(without.length && { without }), ...(f.above && { above: f.above }), ...(f.below && { below: f.below }), ...(f.days && { days: f.days }), ...(f.time && { time: f.time }) },
   };
 }
 
@@ -125,6 +125,6 @@ export function labelOf(of: Money, ctx: Pick<ToolCtx, 'l' | 'talk' | 'lang' | 'h
   const hide = (s: string) => maskName(s, ctx.l.spends, ctx.talk.names);
   return [
     of.names?.map(hide).join(' and ') ?? (of.budget ? `${c ? categoryWords(namesIn(ctx), c).name : of.budget} budget` : 'All spending'),
-    of.without && `without ${of.without.map(hide).join(' and ')}`, of.above && `above ${rupees(of.above)}`, of.days, of.time && (of.time === 'night' ? 'at night' : `in the ${of.time}`),
+    of.without && `without ${of.without.map(hide).join(' and ')}`, of.above && `above ${rupees(of.above)}`, of.below && `below ${rupees(of.below)}`, of.days, of.time && (of.time === 'night' ? 'at night' : `in the ${of.time}`),
   ].filter(Boolean).join(', ');
 }

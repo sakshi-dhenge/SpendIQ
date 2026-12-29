@@ -98,6 +98,11 @@ Which money and how to show it are two choices. `show` names a result, and `draw
   model chose. "As a table" after an answer is the same money again, so nobody is asked.
 - **Show it another way** changes a card in place, without AI, and the choice stays with that answer (`way` on the card).
 - The picture that already stands right above, of the same money, isn't drawn a second time.
+- **A picture is of the same money as the sentence.** When the words say amounts and the chosen result has none of them, the result that has them
+  is drawn, or nothing (`picturesFor`). Two results that come to one picture are drawn once. Two places stand as one bar each.
+- "Eating out", "delivery apps" and "quick delivery" are kinds of place (`core/things.ts`), smaller than the food or groceries budget. The phone and
+  `look` read them alike.
+- An answer in Hindi or Marathi in English letters has its picture in the same words and letters (`saidInLetters`).
 
 What each looks like is in [DESIGN.md](DESIGN.md#chanakyas-pictures).
 
