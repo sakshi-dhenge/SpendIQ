@@ -192,10 +192,10 @@ function First() {
             <T color={c.onSky}>{door.what}</T>
           </OnPage>
           <PhoneTop onPress={go('/shop')} onSkip={go('/shop?show=skip')} />
-          <Button label={youCopy[lang].begin} onPress={go(BEGIN)} />
+          <Button label={youCopy[lang].start} onPress={go(BEGIN)} />
         </View>
         <View style={{ gap: 12 }}>
-          <GuideRows leaving={(id) => { if (id === 'goals') met(); }} />
+          <GuideRows leaving={(id) => { if (id === 'goals' || id === 'notify') met(); }} />
           <Section><Row first title={say.look} onPress={met} /><Row title={youCopy[lang].install} onPress={install} /></Section>
         </View>
         {PEOPLE.length > 1 ? (

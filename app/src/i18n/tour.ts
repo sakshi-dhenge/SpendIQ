@@ -14,7 +14,7 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
     stops: {
       home: { name: 'Your month, sorted', go: 'See your money', text: 'On your own phone, SpendIQ reads the bank’s texts and emails after a yes, and sorts every payment. There is nothing to type.' },
       before: { name: 'Smart nudge', go: 'See the food budget', text: 'SpendIQ nudges you whenever you open a shopping or food app.' },
-      ask: { name: 'Ask Chanakya', go: 'Ask Chanakya', text: `In ${LANGS.length}\u00a0languages. Privacy first: no personal details from your payments go to AI.` },
+      ask: { name: 'Ask Chanakya', go: 'Ask Chanakya', text: `In ${LANGS.length}\u00a0languages. Privacy first: people’s names, phone and account numbers in payments are never sent.` },
       calendar: { name: 'Sorted by itself', go: 'See every place', text: 'Every payment finds its own category, day by day.' },
       goals: { name: 'Virtual wallet', go: 'Find ways to save', text: 'Money set aside for a goal. It stays in your bank, but no longer counts as free to spend.' },
       month: { name: 'Your money insights, as a reel', go: 'Replay the story', text: 'What stood out in your month, one page at a time.' },

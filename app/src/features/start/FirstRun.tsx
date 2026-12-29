@@ -24,6 +24,7 @@ import { chooseLanguage, phoneLanguage, useChoosing } from '../../state/language
 import { now as storeNow, useStore } from '../../state/store.ts';
 import { Button, OnPage, Pair, Panel, T, Tap, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
+import { Icon } from '../../ui/Icon.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { Segments } from '../../ui/Segments.tsx';
 import { Fade } from '../../ui/Fade.tsx';
@@ -232,13 +233,12 @@ export function FirstRun({ demo }: { /** The live demo: the same questions, and 
     };
   };
   const ask = (): StepView => ({
-    card: { at: 'ask', title: <Big>{t.ask}</Big>, below: <Small>{t.askNote}</Small> },
+    card: { at: 'ask', title: <Big>{t.ask}</Big>, below: <Small>{demo ? youCopy[lang].invented : t.askNote}</Small> },
     actions: <Pair><NightButton label={t.notNow} onPress={() => { if (demo) return void make(false); setLook(undefined); go('money'); }} /><NightButton kind="light" label={t.yes} onPress={() => void readMessages()} /></Pair>,
     page: (
       <View style={{ gap: 16 }}>
         <SampleMessage t={t} still={still} />
         <OnPage><T w="s">{t.keep}</T><T color={air.sub}>{t.ignore}</T></OnPage>
-        {demo ? <Whisper>{youCopy[lang].invented}</Whisper> : null}
       </View>
     ),
   });
@@ -294,6 +294,7 @@ export function FirstRun({ demo }: { /** The live demo: the same questions, and 
   return (
     <OnSky>
     <View style={{ height: keyboard.bottom, flexShrink: 1, paddingTop: Math.max(inset.top, 12) }}>
+      {demo && scene !== 'hello' && scene !== 'read' ? <Tap accessibilityLabel={t.back} onPress={() => back.current()} style={{ width: 44, height: 44, marginLeft: EDGE - 4, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={24} /></Tap> : null}
       <ScrollView
         ref={scroll}
         onLayout={revealField}

@@ -39,9 +39,12 @@ const tried = (id: Id) => useTried.setState(({ ids }) => (ids.includes(id) ? { i
 
 let turn = 0;
 let drops: ReturnType<typeof setTimeout> | undefined;
+/** The last notification goes when something else is shown. */
+const quiet = () => { clearTimeout(drops); useBanner.setState({ nudge: undefined }); };
 /** Takes the phone there from wherever it is. A shop starts from its beginning each time, also when it is open already. */
 function show({ id, href, tab }: Stop) {
   tried(id);
+  quiet();
   if (href.startsWith('/shop')) {
     const to = `${href}${href.includes('?') ? '&' : '?'}turn=${++turn}` as Href;
     // Closing pages first would send the browser back, and the shop would take that for its own Back.
@@ -49,12 +52,11 @@ function show({ id, href, tab }: Stop) {
   }
   if (router.canDismiss()) router.dismissAll();
   if (tab) router.navigate(href as Href); else router.push(href as Href);
-  clearTimeout(drops);
   // The one that fits this moment of the month that is open, as the phone would send it.
   if (id === 'notify') drops = setTimeout(() => useBanner.setState({ nudge: nudgeForNow(world(), now()) }), DROPS);
 }
 
-const goHome = () => { clearTimeout(drops); useBanner.setState({ nudge: undefined }); if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
+const goHome = () => { quiet(); if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
 
 function useWords(): (id: Id) => { name: string; text: string } {
   const { lang } = useCopy();
@@ -127,7 +129,7 @@ export function GuideRows({ leaving }: { leaving: (id: Id) => void }) {
   );
 }
 
-export const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'https://github.com/sakshi-dhenge/SpendIQ' } as const;
+export const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/#install', code: 'https://github.com/sakshi-dhenge/SpendIQ' } as const;
 
 /** The two places to go from here. */
 export function Links({ only }: { /** The page has the other one somewhere better. */ only?: 'code' }) {

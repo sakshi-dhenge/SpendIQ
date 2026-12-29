@@ -213,7 +213,8 @@ function readMoney(heard: string): Heard {
     const day = w.startsWith('@') ? (w === '@last' ? 'last' : Number(w.slice(1))) : undefined;
     const startsNumber = isNumber(w) && !isNumber(words[i - 1] ?? '');
     const full = p.kind && (amountOf(p) > 0 || (p.kind === 'pay' && p.day));
-    const joins = /^(and|aur|और|आणि)$/.test(w) && !isNumber(words[i - 1] ?? '');
+    // "Two thousand and five hundred" is one amount. "50k and rent 10k" is two.
+    const joins = /^(and|aur|और|आणि)$/.test(w) && (!isNumber(words[i - 1] ?? '') || [1, 2].some((n) => kindOf(words[i + n] ?? '') && !words.slice(i + 1, i + n).some(isNumber)));
     if (w === ',' || joins || (full && ((kind && kind !== p.kind) || startsNumber)) || (p.kind === 'pay' && kind && kind !== 'pay')) parts.push(p = { words: [] });
     if (w === ',' || joins) return;
     // The more exact word wins: "home loan" is a loan.
