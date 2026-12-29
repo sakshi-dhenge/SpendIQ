@@ -110,7 +110,7 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
   const say = cantCopy[lang];
   const t = longhand(heard).trim();
   if (LEAVE.test(t)) return { say: say.leave };
-  if (HEARD.test(t) || (askedLang(t) && t.split(/\s+/).length <= 5 && !/\d/.test(t) && !MONEY.test(t))) return { say: say.heard };
+  if (HEARD.test(t) || !/[\p{L}\d]/u.test(t) || (askedLang(t) && t.split(/\s+/).length <= 5 && !/\d/.test(t) && !MONEY.test(t))) return { say: say.heard };
   if (PAYS.test(t)) return { say: say.pays };
   const [amount] = saidPrices(t);
   if (OWED.test(t) && amount && !asksSplit(t)) { const who = OWER.exec(t); return { say: say.owed, next: [say.askFor(who?.[1] ?? who?.[2], amount)] }; }
@@ -118,7 +118,7 @@ export function cantIn(heard: string, demo: boolean, lang: Lang): Cant | undefin
   if (notMine(t) && !leftIt(t)) return { say: say.notMine };
   if (borrowed(t) && amount) return { say: say.borrowed, next: [say.giveBack(amount)] };
   if (SOURCE.test(t) || WHOSE.test(t)) return { say: demo ? say.sample : say.own };
-  if (MAKER.test(t)) return { say: say.maker };
+  if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${demo ? say.model : say.modelOwn}` : say.maker };
   if (LANGUAGES.test(t)) return { say: say.languages };
   if (!amount && WHY_THIS.test(t)) return { say: say.why };
   if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }

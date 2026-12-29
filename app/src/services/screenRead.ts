@@ -175,6 +175,8 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   // "December vs October": two times that don't follow each other.
   const other = said.when && THAN.test(t) ? pastIn(said.left, now) : undefined;
   const than = other && (other.period || other.span) && edited(of, spanOf(other));
+  // This month isn't over, so against the one before it only the same days count.
+  if (than && [monthsBack(of, now), monthsBack(than, now)].sort().join() === '0,1') return [{ as: 'versus', of: edited(of, { period: 'this_month' }), than: 'last_month' }];
   if (than && !sameMoney(of, than)) return [{ as: 'versus', of, than }];
   const by: By | undefined = BY_WEEKDAY.test(t) ? 'weekday' : BY_DAY.test(t) ? 'day' : BY_HOUR.test(t) ? 'hour' : BY_PLACE.test(t) || WHO.test(t) ? 'place' : undefined;
   const list: Look[] = LIST.test(t) && !ONE_MOST.test(t) ? [{ as: 'list', of, order: LATEST.test(t.replace(LAST_MONTH, '').replace(/last (week|night)/g, '')) ? 'latest' : 'largest' }] : [];

@@ -32,7 +32,7 @@ const en = {
   modelOwn: 'SpendIQ is built on Sarvam: Saaras v4 hears you, sarvam-105b understands and chooses what to look up, and Bulbul v4 speaks. This phone does every sum.',
   maker: 'A team of two, for Sarvam’s Year-End Hackathon. One designs, one builds.',
   free: 'Yes, it is a free prototype. I never pay, order or move money, so nothing here can cost you anything.',
-  safe: 'Your payments stay on this phone. AI is off until you turn it on. After that, a question goes without people’s names, phone numbers or account numbers. “What AI sees” in More shows every word that would go.',
+  safe: 'Your payments stay on this phone. AI is off until you turn it on. After that, a question goes without phone numbers, account numbers or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
 };
 type Copy = typeof en;
 const hi: Copy = {
@@ -64,7 +64,7 @@ const hi: Copy = {
   modelOwn: 'SpendIQ Sarvam पर बना है: Saaras v4 सुनता है, sarvam-105b समझता है और तय करता है कि क्या देखना है, और Bulbul v4 बोलता है। हिसाब यह फोन करता है।',
   maker: 'दो लोगों की टीम ने, Sarvam के Year-End Hackathon के लिए। एक डिज़ाइन करता है, एक बनाता है।',
   free: 'हाँ, यह एक फ़्री प्रोटोटाइप है। मैं न पैसे भेजती हूँ, न ऑर्डर करती हूँ, इसलिए यहाँ आपका कोई पैसा नहीं लगता।',
-  safe: 'आपके पेमेंट इसी फोन पर रहते हैं। AI तब तक बंद है जब तक आप उसे चालू न करें। उसके बाद भी सवाल लोगों के नाम, फोन नंबर और अकाउंट नंबर के बिना जाता है। “और” में “AI क्या देखता है” पर हर शब्द दिखता है।',
+  safe: 'आपके पेमेंट इसी फोन पर रहते हैं। AI तब तक बंद है जब तक आप उसे चालू न करें। उसके बाद भी सवाल फोन नंबर, अकाउंट नंबर और उन लोगों के नाम के बिना जाता है जिन्हें आप पैसे देते हैं, जब तक आप खुद कोई नाम न बोलें। “और” में “AI क्या देखता है” पर हर शब्द दिखता है।',
 };
 const mr: Copy = {
   pays: 'मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे काहीच कापलं गेलं नाही. ते तुमच्या UPI ॲपमधून होतं. त्यानंतर महिन्यात किती उरेल ते मी दाखवू शकते.',
@@ -95,6 +95,6 @@ const mr: Copy = {
   modelOwn: 'SpendIQ Sarvam वर बनलं आहे: Saaras v4 ऐकतं, sarvam-105b समजून घेतं आणि काय बघायचं ते ठरवतं, आणि Bulbul v4 बोलतं. हिशोब हा फोन करतो.',
   maker: 'दोघांच्या टीमने, Sarvam च्या Year-End Hackathon साठी. एक जण डिझाइन करतं, एक जण बनवतं.',
   free: 'हो, हा एक फ्री प्रोटोटाइप आहे. मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे इथे तुमचे काही पैसे लागत नाहीत.',
-  safe: 'तुमची पेमेंट्स याच फोनवर राहतात. तुम्ही सुरू करेपर्यंत AI बंद असतं. त्यानंतरही प्रश्न लोकांची नावं, फोन नंबर आणि अकाउंट नंबर यांच्याशिवाय जातो. “आणखी” मध्ये “AI ला काय दिसतं” इथे प्रत्येक शब्द दिसतो.',
+  safe: 'तुमची पेमेंट्स याच फोनवर राहतात. तुम्ही सुरू करेपर्यंत AI बंद असतं. त्यानंतरही प्रश्न फोन नंबर, अकाउंट नंबर आणि तुम्ही ज्यांना पैसे देता त्यांच्या नावांशिवाय जातो, तुम्ही स्वतः नाव बोलला नाहीत तर. “आणखी” मध्ये “AI ला काय दिसतं” इथे प्रत्येक शब्द दिसतो.',
 };
 export const cantCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

@@ -68,6 +68,8 @@ export function routeQuestion(text: string, cats: CategoryHint[]): AskRoute {
   const amount = priceIn(text);
   // "Auto ke 60 nahi diye" has a price and nothing to plan.
   if (amount && !text.includes('?') && !CAN_I.test(t) && saysPaid(text) && !setsAside(text)) return { kind: 'unknown' };
+  // "Can I afford the Goa trip for 15000?" is what they are saving for.
+  if (amount && !categoryId && /\bgoa\b|गोव/i.test(t) && GOAL.test(t) && CAN_I.test(t) && !setsAside(text)) return { kind: 'goal' };
   if (amount && (categoryId || CAN_I.test(t) || setsAside(text))) {
     const item = itemIn(text, cats);
     return { kind: 'plan', amount, ...(categoryId && { categoryId }), ...(item && { item }) };

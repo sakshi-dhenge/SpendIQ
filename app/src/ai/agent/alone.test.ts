@@ -136,7 +136,8 @@ const ROWS: [string[], RegExp][] = [
   // Somebody else's money, or money that came in, is never written down as spent. Rent they paid is.
   [['my friend spent 500 on pizza', 'how much is left for food'], /₹840/], [['i paid nothing for lunch, office treat'], /nothing was added/], [["i didn't buy the shoes"], /Nothing was changed/], [['got 5000 from mom'], /not what comes in/], [['paid rent 12000 yesterday'], /Rent: ₹12,000 a month/], [['mujhe 3000 bachane hai'], /₹3,000.*₹1,650/s], [['200 to rahul for lunch'], /Added ₹200/],
   [['can i buy airpods for 12000', 'what if i pay by emi'], /₹1,000.*₹12,000/], [['can i buy airpods for 12000', 'ok forget it, i wont buy'], /Nothing was changed/], [['what subscriptions do i have', 'which one should i cancel'], /₹1,748/], [['show me payments above 1000'], /₹6,600.*3 payments/], [['kiti paise shillak ahet'], /₹4,190/],
-  [['can you speak hindi'], /English, Hindi and Marathi/], [['is 800 too much for dinner?'], /Yes, if ₹660/], [['is 800 too much for dinner?', 'what about 300'], /₹160/], [['top 3 shops this month'], /Swiggy/], [['chai pe 20 rupaye diye'], /Chai ke ₹20/],
+  [['who built you? are you using sarvam?'], /team of two.*sarvam-105b/s], [['compare november and december'], /₹339/], [['can i afford a trip to goa 15000 next month'], /₹13,250/],
+  [['help'], /before you pay/], [['🙂'], /tell me the price/], [['can you speak hindi'], /English, Hindi and Marathi/], [['is 800 too much for dinner?'], /Yes, if ₹660/], [['is 800 too much for dinner?', 'what about 300'], /₹160/], [['top 3 shops this month'], /Swiggy/], [['chai pe 20 rupaye diye'], /Chai ke ₹20/],
   [['petrol pe kitna jata hai har mahine'], /₹0.*petrol/], [['mera budget khatam ho gaya kya'], /Koi (?:bhi )?budget/i],
 ];
 test('the demo answers what people really ask, with no AI', async () => {
