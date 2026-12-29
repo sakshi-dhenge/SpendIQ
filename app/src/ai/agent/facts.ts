@@ -165,14 +165,14 @@ function usualText({ l, now }: ToolCtx): string | undefined {
 
 type Change = { text: string; keeps: number; amount: number; what: string; budget: string };
 /** What they choose most, the largest first, and what a little less of each would keep. A plan for a month its pay doesn't cover needs more than a little. */
-function changesOf(ctx: ToolCtx, planning = false): Change[] {
+function changesOf(ctx: ToolCtx, plan?: { short: boolean }): Change[] {
   const { l, now } = ctx;
   // A month that has just begun shows no habit yet, so the one before it speaks.
   const young = now.getDate() <= YOUNG;
   const at = young ? asOf(1, now) : now;
   const when = young ? `in ${monthName(at, EN)}` : 'so far this month';
   const ways = waysOf(l, now);
-  const hard = planning && !withoutPay(ctx.heard) && (nextMonth(l, now)?.over ?? 0) < 0;
+  const hard = plan?.short;
   return CHOSEN.flatMap((kind): Change[] => {
     const mine = chosenIn(l, at, kind);
     if (mine.length < 2) return [];
@@ -184,7 +184,8 @@ function changesOf(ctx: ToolCtx, planning = false): Change[] {
     // Groceries left out of one order are bought in another, so nothing is promised for them.
     const halve = hard && kind !== 'quick' && way?.kind !== 'cabs' && half > (way?.saves ?? 0);
     const keeps = halve ? half : way?.saves ?? 0;
-    const keep = kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
+    const keep = plan ? (halve ? 'Try half as many' : way ? wayWords(way, EN).title : '')
+      : kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
       : halve ? `Half as many keep about ${rupees(half)} a month`
         : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : '';
     return [{ what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
@@ -244,25 +245,34 @@ export function waysText(ctx: ToolCtx): string {
   ]);
 }
 
-/** The changes a plan is made with, so that its words, its limits and its card all say the same. */
-const chosenOf = (ctx: ToolCtx) => changesOf(ctx, true).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps).slice(0, 2);
-/** The month to come: what goes anyway, a limit for each budget they use, and what stays. */
-export function monthPlan(ctx: ToolCtx): MonthPlan | undefined {
+// Omitted means read the question. An explicitly unknown pay must never fall back to the usual salary.
+type Pay = [] | [pay: number | undefined];
+function proposal(ctx: ToolCtx, scenario: Pay) {
   const { l, now } = ctx;
-  const n = nextMonth(l, now);
-  if (!n) return undefined;
-  const best = chosenOf(ctx);
+  const usual = nextMonth(l, now);
+  if (!usual) return undefined;
+  const amount = scenario.length ? scenario[0] : withoutPay(ctx.heard) ? 0 : usual.pay;
+  const pay = amount !== undefined && Number.isFinite(amount) && amount >= 0 ? amount : undefined;
+  const over = pay === undefined ? undefined : pay - usual.usual - usual.apart;
+  const n = { ...usual, pay, over };
+  const best = changesOf(ctx, { short: over !== undefined && over < 0 }).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps).slice(0, 2);
   const budgets = l.categories.flatMap((c) => {
     const usual = n.parts.find((x) => x.id === c.id)?.usual ?? 0;
     const limit = Math.floor((usual - sum(best.filter((x) => x.budget === c.id).map((x) => x.keeps))) / 100) * 100;
     return limit > 0 ? [{ id: c.id, usual, limit }] : [];
   }).sort((a, b) => b.limit - a.limit);
-  const loose = n.parts.filter((x) => !l.categories.some((c) => c.id === x.id));
+  const loose = n.parts.filter((x) => !budgets.some((b) => b.id === x.id));
   const anyway = n.apart + n.usual - sum(budgets.map((x) => x.usual));
-  return {
+  const plan: MonthPlan = {
     month: dayKey(n.at).slice(0, 7), budgets, anyway, anywayOf: [...n.apartOf.map((x) => ({ id: x.is as string, usual: x.amount })), ...loose].sort((a, b) => b.usual - a.usual).map((x) => x.id),
-    ...(n.pay && !withoutPay(ctx.heard) && { pay: n.pay, stays: n.pay - anyway - sum(budgets.map((x) => x.limit)) }),
+    ...(pay !== undefined && { pay, stays: pay - anyway - sum(budgets.map((x) => x.limit)) }),
   };
+  return { n, plan, best: best.filter((x) => budgets.some((b) => b.id === x.budget)) };
+}
+
+/** The limits on the card are also the limits the person can set. */
+export function monthPlan(ctx: ToolCtx, ...scenario: Pay): MonthPlan | undefined {
+  return proposal(ctx, scenario)?.plan;
 }
 
 /** "What if I earn nothing next month?" Their usual pay must not stand in the answer. */
@@ -271,34 +281,35 @@ const ZERO_PAY = /\b(?:salary|income|pay|earn)\s+(?:(?:is|was|of|becomes?)\s+)?(
 export const withoutPay = (heard: string) => NO_PAY.test(heard) || ZERO_PAY.test(heard);
 /** Next month as the last whole ones went, part by part, with the gap and what could close it. */
 const WANTS = /\bsav(?:e|ing)\b|\bbacha\w*|\bvacha?v\w*|बचा|बचत|वाचव/i;
-export function nextMonthText(ctx: ToolCtx): string {
+export function nextMonthText(ctx: ToolCtx, ...scenario: Pay): string {
   const { l, now } = ctx;
-  const usually = nextMonth(l, now);
-  if (!usually) return 'No whole month was seen yet, so next month can\'t be told.';
-  const none = withoutPay(ctx.heard);
-  const n = none ? { ...usually, pay: undefined, over: undefined } : usually;
+  const result = proposal(ctx, scenario);
+  if (!result) return "No whole month was seen yet, so next month can't be told.";
+  const { n, plan, best } = result;
+  const none = n.pay === 0;
   const name = monthName(n.at, EN);
-  const best = chosenOf(ctx);
-  const kept = sum(best.map((x) => x.keeps));
-  const plan = monthPlan(ctx)!;
+  // Rounding a limit down asks for a little more restraint. Quote that cut, never the unrounded suggestion.
+  const kept = sum(plan.budgets.map((b) => b.usual - b.limit));
   const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const least = a.cards.find((k) => k.bill?.due === a.next?.due)?.bill?.least;
   const limits = l.categories.map((c) => `${partOf(c.id, ctx)} ${rupees(c.limit)}`).join(', ');
   const want = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
   return joined([
-    plan.stays !== undefined && `${rupees(Math.abs(plan.stays))} ${plan.stays < 0 ? 'is still missing' : 'stays'} in ${name} with the plan drawn under your words. For a plan, say this first.`,
+    !none && plan.stays !== undefined && `${rupees(Math.abs(plan.stays))} ${plan.stays < 0 ? 'is still missing' : 'stays'} in ${name} with the plan drawn under your words. For a plan, say this first.`,
     want !== undefined && plan.stays !== undefined && (plan.stays >= want ? `They want to save ${rupees(want)}, and this plan leaves that.` : `They want to save ${rupees(want)}. This plan is ${rupees(want - plan.stays)} away from it, so say that too.`),
     none ? `They ask about a ${name} with no pay at all. ${rupees(n.usual + n.apart)} goes out in a usual month, so all of it would have to come from what is in the bank. Say this amount first, and never count their usual pay.${a.reading || a.inBank === undefined ? ' What the bank has is not known yet, so say that too.' : ''}`
       : n.over === undefined ? `${rupees(n.usual + n.apart)}: what ${name} takes if it goes like a usual month. Their pay is not known, so nobody can say what stays over. Ask them for it.`
       : n.over < 0 ? `${rupees(-n.over)} is missing in ${name} if it goes like a usual month, without the plan: pay ${rupees(n.pay!)}, against ${rupees(n.usual)} of everyday spending${n.apart ? ` and ${rupees(n.apart)} that leaves by itself` : ''}.` : `${rupees(n.over)} stays over in ${name} if it goes like a usual month, without the plan: pay ${rupees(n.pay!)}, against ${rupees(n.usual + n.apart)} going out.`,
+    none && plan.stays !== undefined && `With the plan and no pay, ${rupees(Math.abs(plan.stays))} would have to come from the bank.`,
     n.apartOf.length > 0 && `Leaves by itself: ${n.apartOf.map((x) => `${rupees(x.amount)} ${IS[x.is]}`).join('; ')}.`,
     `Everyday spending in a usual month, the average of ${n.of} whole month${n.of === 1 ? '' : 's'}: ${n.parts.map((x) => `${partOf(x.id, ctx)} ${rupees(x.usual)}`).join(', ')}. In all ${rupees(n.usual)}.`,
-    n.over !== undefined && kept + n.over < 0 && WHEN_SHORT,
+    plan.stays !== undefined && plan.stays < 0 && WHEN_SHORT,
     n.over !== undefined && n.over < 0 && unplacedText(ctx),
     a.next && `${rupees(a.next.left)} of card bill ${a.next.due < dayKey(now) ? 'was' : 'is'} due on ${day(a.next.due)}, for things already bought. ${a.inBank === undefined ? '' : `The bank has ${held(a.inBank)} now${a.inBank < a.next.left ? `, not enough to pay all of it${least && a.next.due >= dayKey(now) ? `. At least the minimum of ${rupees(least)} has to be paid by that day` : ''}` : ''}.`}`,
-    best.length > 0 && `What could change: ${best.map((x) => x.text).join('. ')}. Together these changes keep about ${rupees(kept)}${n.over !== undefined && n.over < 0 ? (kept + n.over < 0 ? ', which is far from closing the gap' : ', which closes the gap') : ''}. Only changes reflected in the limits below are counted in the plan.`,
+    best.length > 0 && `Ways to work towards those limits: ${best.map((x) => x.text).join('. ')}.`,
+    plan.budgets.length > 0 && `The limits below mean ${rupees(kept)} less than a usual month in all, including the rounding down to whole hundreds. Count only these cuts.`,
     !(n.over !== undefined && n.over < 0) && unplacedText(ctx),
-    plan.budgets.length > 0 && `The plan, with a button that starts it on 1 ${name}: ${rupees(plan.anyway)} goes anyway, then ${plan.budgets.map((x) => `${partOf(x.id, ctx)} ${rupees(x.limit)}, where a usual month takes ${rupees(x.usual)}`).join('; ')}.`,
+    plan.budgets.length > 0 && `The plan, with a button that starts it on 1 ${name}: ${rupees(plan.anyway)} goes anyway, then ${plan.budgets.map((x) => `${partOf(x.id, ctx)} ${rupees(x.limit)}, where a usual month takes ${rupees(x.usual)}, cut ${rupees(x.usual - x.limit)}`).join('; ')}.`,
     limits && `Their budgets now: ${limits}.`,
   ]);
 }

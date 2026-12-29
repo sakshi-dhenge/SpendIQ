@@ -35,6 +35,7 @@ test('a month without pay never counts the pay', () => {
   const n = nextMonth(none.l, now)!;
   assert.ok(nextMonthText(none).startsWith(`They ask about a January with no pay at all. ${rupees(n.usual + n.apart)} goes out`), nextMonthText(none));
   assert.doesNotMatch(nextMonthText(none), /₹8,000/);
-  assert.deepEqual([monthPlan(none)!.pay, monthPlan(none)!.stays], [undefined, undefined]);
+  const plan = monthPlan(none)!;
+  assert.deepEqual([plan.pay, plan.stays], [0, -plan.anyway - plan.budgets.reduce((sum, x) => sum + x.limit, 0)]);
   assert.match(nextMonthText(ctx('plan January', [balance(24_500)])), /₹8,000/);
 });

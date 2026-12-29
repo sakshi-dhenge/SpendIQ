@@ -116,7 +116,7 @@ test('whole months, projected pay, changes of habit and the plan all start from 
     }
     assert.equal(plan.stays, pay && pay - plan.anyway - total(plan.budgets.map((b) => b.limit)), where);
     const none = context(l, now, 'What if I earn nothing next month?');
-    assert.equal(monthPlan(none)?.pay, undefined);
+    assert.equal(monthPlan(none)?.pay, 0);
     assert.ok(nextMonthText(none).includes('no pay at all. ' + rs(usual) + ' goes out'), where);
     for (const c of l.categories) {
       const amounts = before.filter((s) => s.categoryId === c.id).map((s) => s.amount).sort((a, b) => a - b);
@@ -321,8 +321,8 @@ test('a past deadline or an unverified wallet cannot promise arrival, and a paus
 
 test('zero salary scenarios cannot count the usual pay', () => {
   const { l, now } = seeds.map(invented).find(({ history, l }) => history && l.profile.monthlyPay)!;
-  for (const heard of ['What if my salary is zero?', 'What if I earn ₹0 next month?', 'If I earn nothing next month']) {
-    assert.equal(monthPlan(context(l, now, heard))?.pay, undefined, heard);
+  for (const heard of ['Next month salary 0 hai', 'agle mahine salary zero hogi', 'What if my salary is zero?', 'What if I earn ₹0 next month?', 'If I earn nothing next month']) {
+    assert.equal(monthPlan(context(l, now, heard))?.pay, 0, heard);
   }
   assert.equal(monthPlan(context(l, now, 'What if I earn ₹0.50 more?'))?.pay, l.profile.monthlyPay);
 });
@@ -505,4 +505,30 @@ test('withhold only dependent totals, retaining all 26 applicable figures in the
     visible(l, new Date(l.demoClock)).forEach((v, i) => counts[i] += v);
   }
   assert.deepEqual(counts, [8, 6, 4, 8, 0]);
+});
+
+test('January cuts come from the limits shown, down to the last rupee, for every pay scenario', () => {
+  const { l } = invented(0);
+  const now = new Date('2026-12-26T12:00:00');
+  const ctx = context({ ...l, spends: [...earlierSpends, ...seedSpends], categories: seedCategories, goal: { ...seedGoal, wallet: [] }, otherGoals: [], told: [], profile: { ...l.profile, monthlyPay: 8000 } }, now, 'Plan January');
+  const words = nextMonthText(ctx);
+  assert.match(words, /₹13,602 is missing/);
+  assert.match(words, /₹2,444/);
+  assert.doesNotMatch(words, /₹2,200/);
+  assert.match(words, /^₹11,158 is still missing/);
+  for (const pay of [0, undefined, 8000, 60000]) {
+    const m = monthPlan(ctx, pay)!;
+    const text = nextMonthText(ctx, pay);
+    assert.equal(m.pay, pay);
+    const cuts = total(m.budgets.map((b) => b.usual - b.limit));
+    for (const b of m.budgets) {
+      assert.equal(b.limit % 100, 0);
+      assert.ok(text.includes('cut ' + rs(b.usual - b.limit)), text);
+    }
+    assert.ok(text.includes(rs(cuts) + ' less'), text);
+    assert.equal(m.stays, pay === undefined ? undefined : pay - 21602 + cuts);
+    if (pay === 0) assert.match(text, /no pay at all/);
+    if (pay === undefined) assert.match(text, /pay is not known/);
+    if (pay !== 8000) assert.doesNotMatch(text, /₹8,000/);
+  }
 });
