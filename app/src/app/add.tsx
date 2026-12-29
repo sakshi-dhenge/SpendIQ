@@ -252,6 +252,7 @@ export default function Add() {
   const spent = startCopy[lang].spent;
   const [busy, setBusy] = useState<DocumentKind>();
   const [said, setSaid] = useState<{ title: string; note: string }>();
+  const [read, setRead] = useState<string[]>([]);
   // Samples are for the sample month. They must never land in a real ledger.
   const samples = coach.mode === 'mock' || waitsForYes();
   const off = samples && !s.demo;
@@ -263,7 +264,9 @@ export default function Add() {
       if (!file) return;
       setBusy(kind);
       const { spends: found, partial } = await coach.readDocument(file, kind, s.categories);
+      const had = new Set(useStore.getState().spends.map((x) => x.id));
       const r = s.importSpends(found);
+      setRead(useStore.getState().spends.flatMap((x) => (had.has(x.id) ? [] : [x.id])));
       setSaid({ title: r.added ? t.added(r.added) : t.nothingNew, note: partial ? t.partial : r.duplicates ? t.duplicates(r.duplicates) : t.once });
     } catch {
       setSaid({ title: t.failed, note: t.failedNote });
@@ -273,7 +276,8 @@ export default function Add() {
   };
   // The first read of bank messages can raise many questions. One at a time, and the next takes the place of an answer.
   const [mark, setMark] = useState<{ of: string; to: string }>();
-  const [r] = toReview(s.spends);
+  // The sample month has some from the start. There only what was just read in is asked about.
+  const [r] = toReview(s.spends).filter((x) => !s.demo || read.includes(x.id));
   // "Other" is where a payment waits until they say, so it is never shown as our guess.
   const choices = budgetOptions(s.categories, lang);
   const marked = mark?.of === r?.id ? mark?.to : r && r.categoryId !== NO_BUDGET ? r.categoryId : undefined;
