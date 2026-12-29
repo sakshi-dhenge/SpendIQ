@@ -44,6 +44,26 @@ function lasting(sentence: string, results: string): string | undefined {
   return off.length ? `No result says that money lasts ${off.map((x) => x.said).join(' ')}. Say how long only as a result says it, or leave it out.` : undefined;
 }
 
+const BUILDS = word('build\\w*', 'reach\\w*', 'save up', 'get there', 'takes?(?: you)?', 'fund', 'goal', 'ban(?:ane|ega|egi|enge)', 'jod\\w*', 'lag(?:enge|ega|te)', 'बन(?:ाने|ेगा)', 'जोड\\S*', 'लग(?:ेंगे|ेगा|ते)', 'लाग\\S*', 'साठ\\S*');
+/** How long the bank lasts, told as the time it takes to save something. */
+function otherTime(sentence: string, results: string): string | undefined {
+  const [, line] = /How long the bank lasts without pay: about ([^,.]+)/i.exec(results) ?? [];
+  if (!line || LASTS.test(sentence) || !BUILDS.test(sentence)) return undefined;
+  const said = new Set(timesIn(sentence).map((x) => x.key));
+  return timesIn(line).every((x) => said.has(x.key)) ? `${line} is how long the bank lasts without pay, and not what you said. No result says how long that takes.` : undefined;
+}
+
+const PAID_OUT = word('after (?:\\p{L}+ ){0,4}(?:bills?|budgets?|payments?|everything|dues)', '(?:sab|sabhi|bills?|budgets?) (?:\\p{L}+ ){0,3}ke baad', '(?:सब|सभी|बिल|बजट) (?:\\S+ ){0,3}के बाद', '(?:सगळ\\S*|सर्व|बिल\\S*|बजेट\\S*) (?:\\S+ ){0,3}(?:झाल्यावर|नंतर|दिल्यावर)');
+const REMAINS = word('left', 'remain\\w*', 'there', 'taken out', 'bach\\w*', 'hain?', 'है', 'हैं', 'बच\\S*', 'उर\\S*', 'आहे', 'आहेत');
+const POINTS = /^\W*(?:that|this|it|yeh?|woh?|यह|ये|वह|हे|ते)(?![\p{L}\p{M}])/iu;
+/** Nothing is taken out of the bank yet, and a budget's rest is its limit less what was spent. `before` is what the last sentence with an amount told. */
+function takenOut(sentence: string, facts: Fact[], before: Fact[]): string | undefined {
+  if (!PAID_OUT.test(sentence) || !REMAINS.test(sentence) || /\?\s*$/.test(sentence)) return undefined;
+  const of = facts.length ? facts : POINTS.test(sentence) ? before : [];
+  if (of.length && of.every((f) => f.is === 'bank')) return `${told(of[0])} before any bill is paid or anything is set aside. Never say that it is what stays after them.`;
+  return of.length && of.every((f) => f.is === 'left') && !/\bbudgets?\b|बजट|बजेट/iu.test(PAID_OUT.exec(sentence)![0]) ? `${told(of[0])}: the limit less what was spent. No bill is taken out of it.` : undefined;
+}
+
 const ADDED = word('together', 'combined', 'plus', 'milakar', 'milake', 'मिलाकर', 'मिळून');
 const BESIDES = word('besides(?: that| this)?', 'in addition', 'on top of that', 'iske alawa', 'iske alava', 'इसके अलावा', 'याशिवाय', 'त्याशिवाय');
 const OF_THAT = /^\s*of (?:that|it|this|which)(?![\p{L}\p{M}])/iu;
@@ -64,5 +84,5 @@ const takenBack = (sentence: string, p: Proof) => (p.steady && MISTAKEN.test(sen
 /** `results` is what the tools said, with their own words. */
 export function claimed(say: string, p: Proof, results: string, factsOf: (sentence: string) => Fact[]): string[] {
   let before: Fact[] = [];
-  return bare(say).split(ENDS).flatMap((x) => { const facts = factsOf(x); const all = [enough(x, p), takenBack(x, p), lasting(x, results), twice(x, facts, before, p)]; if (facts.length) before = facts; return all; }).filter((x) => x !== undefined);
+  return bare(say).split(ENDS).flatMap((x) => { const facts = factsOf(x); const all = [enough(x, p), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), twice(x, facts, before, p)]; if (facts.length) before = facts; return all; }).filter((x) => x !== undefined);
 }

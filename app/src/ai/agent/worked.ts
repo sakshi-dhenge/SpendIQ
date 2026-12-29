@@ -35,6 +35,8 @@ function adds(rows: Fact[][], least: number, hits: (sum: number) => boolean, kin
     if (had.length === 5) return undefined;
     for (let i = from; i < rows.length; i++) for (const f of rows[i]) {
       const k = KIND[f.is];
+      // What they need and what is saved make no amount together.
+      if (f.is === 'saved' ? had.some(isSaid) : isSaid(f) && had.some((h) => h.is === 'saved')) continue;
       if (!k || (kinds && !kinds.includes(k)) || (kind && !isSaid(f) && k !== kind) || had.some((h) => overlap(h, f))) continue;
       const found = go(i + 1, [...had, f], sum + f.amount);
       if (found) return found;

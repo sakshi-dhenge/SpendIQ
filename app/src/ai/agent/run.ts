@@ -43,7 +43,7 @@ import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePla
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
 import { clauseOf, plainer, type Voice } from './clauses.ts';
-import { amountsOf, broken, judge, without, type Proof, type Wrong } from './proof.ts';
+import { amountsOf, broken, follows, judge, without, type Proof, type Wrong } from './proof.ts';
 import { meaning } from './switch.ts';
 import { couldBeBetter } from './better.ts';
 import { numbersOf } from './numbers.ts';
@@ -537,7 +537,17 @@ function trimmed(r: Round, given: Final): Turn | undefined {
 function withoutFaults(r: Round, say: string): string {
   const badIn = (x: string) => withAnswer(r, { say: x, show: [], next: [] }).bad;
   const off = new Set(badIn(say).filter((x) => !x.startsWith('Say all of it')));
-  return off.size ? say.split('\n').map((line) => line.split(/(?<=[.!?।])\s+/).filter((x) => !x.trim() || !badIn(x).some((b) => off.has(b))).join(' ')).join('\n').trim() : say;
+  if (!off.size) return say;
+  // "That is what is left after the bills" is only wrong beside the amount it speaks of, and goes with it.
+  let before: string | undefined = '';
+  const stays = (x: string) => {
+    if (!x.trim()) return true;
+    const tied = follows(x);
+    const fine = !(tied && before === undefined) && !badIn(x).some((b) => off.has(b)) && !(tied && before && badIn(`${before} ${x}`).some((b) => off.has(b) && !badIn(before!).includes(b)));
+    before = fine ? x : undefined;
+    return fine;
+  };
+  return say.split('\n').map((line) => line.split(/(?<=[.!?।])\s+/).filter(stays).join(' ')).join('\n').trim();
 }
 
 /** No sentence of his can stand. The pictures he chose are still right, so they stay, with the phone's words. */
@@ -559,7 +569,7 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
   const about = !his.size || asksBoth(r.heard, r.l) || amountsOf(own.say).some((x) => his.has(x.value)) || [...ours].some((x) => named.has(x));
   const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id)) && about;
   const left = withoutFaults(r, without(final.say, proof, whole, answered ? () => undefined : mendedIn(r)));
-  const rest = answered ? sentencesOf(left).filter((x) => !amountsOf(x).length && !/[:：]\s*$/.test(x)).join(' ') : left;
+  const rest = answered ? sentencesOf(left).filter((x, i, all) => !amountsOf(x).length && !/[:：]\s*$/.test(x) && !(follows(x) && i > 0 && amountsOf(all[i - 1]).length)).join(' ') : left;
   if (wordsIn(rest) < 4) return about || !amountsOf(own.say).length ? own : { ...own, say: notKnown(r) };
   const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
   if (bad.length || !say) return own;
@@ -571,7 +581,7 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
  */
 function noteOn(r: Round, final: Final, { bad, wrong = [] }: Checked_): string {
   const facts = [...new Set(wrong.flatMap((x) => x.truth ?? (x.fact?.is === 'spent' ? [] : x.fact ?? [])))];
-  const may = [...new Set(facts.flatMap((f) => clauseOf(f, 'en-IN', r.at) ?? []))].slice(0, 3);
+  const may = [...new Set(facts.flatMap((f) => (f.is === 'keeps' ? `that change keeps ${rupees(f.amount)} a month` : clauseOf(f, 'en-IN', r.at) ?? [])))].slice(0, 3);
   const whys = new Set(wrong.map((x) => x.why));
   return [
     `You answered: "${final.say}".`,

@@ -127,5 +127,5 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     const gone = !is && unknown.some((u) => u.is.includes(was.is));
     if ((KNOWN.has(familyOf(was.is)) || was.is === 'saved' || was.is === 'spent') && (is || gone) && (!was.month || was.month === monthKey(now))) changed.push({ was, ...(is && { now: is }), ...(why && { why }) });
   }
-  return { now, names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length };
+  return { now, names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay };
 }
