@@ -12,6 +12,7 @@ const en = {
   next: 'Next',
   back: 'Previous page',
   close: 'Close',
+  ways: 'See ways to save',
 };
 export type RecapCopy = typeof en;
 
@@ -26,6 +27,7 @@ const hi: RecapCopy = {
   next: 'आगे',
   back: 'पिछला पन्ना',
   close: 'बंद करें',
+  ways: 'बचाने के तरीके देखें',
 };
 
 const mr: RecapCopy = {
@@ -39,6 +41,7 @@ const mr: RecapCopy = {
   next: 'पुढे',
   back: 'मागचं पान',
   close: 'बंद करा',
+  ways: 'वाचवायचे मार्ग बघा',
 };
 
 export const recapCopy: Record<Lang, RecapCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

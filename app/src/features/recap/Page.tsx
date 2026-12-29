@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ComponentType } from 'react';
 import { View } from 'react-native';
-import { recapOf, type DecidePage, type Page, type PageKind, type Recap, type WorthPage } from '../../brain/recap/index.ts';
+import { recapOf, type DecidePage, type Page, type PageKind, type Recap } from '../../brain/recap/index.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
-import { useAbout } from '../../state/about.ts';
 import { world } from '../../state/did.ts';
 import { useRecapLooks } from '../../state/recap.ts';
 import { useNow } from '../../state/store.ts';
 import { c } from '../../ui/tokens.ts';
 import { useRepeatFacts } from '../useRepeatFacts.ts';
-import { aheadActs, useDecide, useWaits, useWorth } from './acts.ts';
+import { aheadActs, useDecide, useWaits } from './acts.ts';
 import { secondsFor } from './clock.ts';
 import { drawable, type Look, type PageProps } from './look.ts';
 import { lookBy, LOOKS } from './looks.ts';
@@ -26,9 +25,6 @@ function useLooksRead() {
 }
 
 type Any = Omit<PageProps, 'page' | 'acts'> & { page: Page; restart: () => void; Drawn: ComponentType<PageProps> };
-function Worth({ restart, Drawn, ...rest }: Any & { page: WorthPage }) {
-  return <Drawn {...rest} acts={{ ...useWorth(rest.page), restart }} />;
-}
 function Decide({ restart, Drawn, ...rest }: Any & { page: DecidePage }) {
   const { opened } = useRepeatFacts(rest.now);
   // The phone tells when the app was last opened a moment after the recap is there.
@@ -36,10 +32,9 @@ function Decide({ restart, Drawn, ...rest }: Any & { page: DecidePage }) {
   return <Drawn {...rest} page={{ ...rest.page, ...(at && { opened: at }) }} acts={{ ...useDecide(rest.page), restart }} />;
 }
 function OnePage(x: Any) {
-  if (x.page.is === 'worth') return <Worth {...x} page={x.page} />;
   if (x.page.is === 'decide') return <Decide {...x} page={x.page} />;
   const { restart, Drawn, ...rest } = x;
-  return <Drawn {...rest} acts={{ ...(x.page.is === 'ahead' && aheadActs(x.page)), restart }} />;
+  return <Drawn {...rest} acts={{ ...(x.page.is === 'ahead' && aheadActs(x.page, x.recap, x.lang)), restart }} />;
 }
 
 /** `page` counts from 1, and `look` opens one by name without keeping it. Both are for trying a look and for showing one. */
@@ -49,7 +44,7 @@ export default function RecapPage() {
   const repeats = useRepeatFacts(now);
   const read = useLooksRead();
   // It is told as it was when it opened: an answer or a new payment never moves the pages under their eyes.
-  const [recap] = useState(() => { const { verdicts, book } = useAbout.getState(); return recapOf({ ...world(), ...repeats, verdicts, removed: book.removed }, now, whole(asked.back)); });
+  const [recap] = useState(() => recapOf({ ...world(), ...repeats }, now, whole(asked.back)));
   useEffect(() => { if (!recap) leave(); }, [recap]);
   if (!recap || !read) return <View style={{ flex: 1, backgroundColor: c.page }} />;
   return <InLook recap={recap} look={lookBy(asked.look)} now={now} start={whole(asked.page) - 1} />;

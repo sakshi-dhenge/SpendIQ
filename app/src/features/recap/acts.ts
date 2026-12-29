@@ -1,25 +1,20 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { answerTo, type AheadPage, type DecidePage, type Page, type WorthPage } from '../../brain/recap/index.ts';
+import type { AheadPage, DecidePage, Page, Recap } from '../../brain/recap/index.ts';
+import { monthName } from '../../core/format.ts';
 import { standing, type Standing } from '../../core/repeats.ts';
-import { answerWorth, takeWorthBack } from '../../state/worth.ts';
-import { useAbout } from '../../state/about.ts';
+import type { Lang } from '../../core/types.ts';
+import { recapCopy } from '../../i18n/recap.ts';
+import { storyCopy } from '../../i18n/story.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
-import { feedback } from '../../ui/kit.tsx';
-import { useRenewal } from '../Renewal.tsx';
+import { useRenewal, type Choice } from '../Renewal.tsx';
 
 const isOpen = (s: Standing) => s === 'open' || s === 'asking';
 
 /** Which pages are still waiting for an answer. */
 export function useWaits(pages: Page[]): boolean[] {
-  const verdicts = useAbout((s) => s.verdicts);
   const choices = useRepeatChoices((s) => s.choices);
-  return useMemo(() => pages.map((p) => (p.is === 'worth' ? answerTo(p, verdicts) === undefined : p.is === 'decide' && isOpen(standing(p.charge, choices)))), [pages, verdicts, choices]);
-}
-
-export function useWorth(page: WorthPage) {
-  const answer = useAbout((s) => answerTo(page, s.verdicts));
-  return { answer, say: (worth: boolean) => { feedback('confirm'); answerWorth(page, worth); }, change: () => takeWorthBack(page) };
+  return useMemo(() => pages.map((p) => p.is === 'decide' && isOpen(standing(p.charge, choices))), [pages, choices]);
 }
 
 export function useDecide({ charge }: DecidePage) {
@@ -27,4 +22,12 @@ export function useDecide({ charge }: DecidePage) {
   return { standing: now, ...useRenewal(charge, now === 'asking') };
 }
 
-export const aheadActs = (page: AheadPage) => (page.ways ? { ways: () => router.push('/ways') } : {});
+type Next = { plan?: Choice; ways?: Choice };
+export function aheadActs(page: AheadPage, recap: Recap, lang: Lang): Next {
+  const plan = storyCopy[lang].plan(monthName(new Date(recap.at.getFullYear(), recap.at.getMonth() + 1, 1), lang));
+  return {
+    // The month after an earlier one is already here, so there is nothing to plan.
+    ...(recap.soFar && { plan: { label: plan.label, onPress: () => router.replace({ pathname: '/ask', params: { q: plan.ask } }) } }),
+    ...(page.ways && { ways: { label: recapCopy[lang].ways, onPress: () => router.push('/ways') } }),
+  };
+}

@@ -18,15 +18,16 @@ type Doing = {
   story: object;
   habit: object;
   unbought: object;
-  /** `answer` is what they said about this purchase, now or earlier. `change` takes it back, and has to be on the page once there is one. */
-  worth: { answer?: boolean; say(worth: boolean): void; change(): void };
   /**
    * `choices` are two buttons with their words, and change by themselves: keep it or how to stop it, then the way out of
    * `steps`. Once `standing` is "kept" or "cancelled" it is decided and they have no use. Undo stands at the bottom of the app.
    */
   decide: { standing: Standing; steps?: { title: string; body: string }; choices: [Choice, Choice] };
-  /** Opens "Ways to save". Left out when that page would be empty. */
-  ahead: { ways?(): void };
+  /**
+   * Two buttons with their words. `plan` is the main one: it plans the next month with Savvy, and is there only while the month
+   * told is still going on. `ways` opens "Ways to save", is the quieter one, and is left out when that page would be empty.
+   */
+  ahead: { plan?: Choice; ways?: Choice };
 };
 /** `restart` gives the page its whole time again. Call it when a tap shows something new to read. */
 export type Acts<K extends PageKind> = Doing[K] & { restart(): void };

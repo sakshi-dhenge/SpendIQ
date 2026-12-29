@@ -29,15 +29,6 @@ function Story({ page, recap, acts }: PageProps<'story'>) {
     </Plain>
   );
 }
-function Worth({ page, recap, acts }: PageProps<'worth'>) {
-  return (
-    <Plain page={page} recap={recap}>
-      {acts.answer === undefined
-        ? <Pair><Button kind="soft" label={plainCopy.yes} onPress={() => acts.say(true)} /><Button kind="soft" label={plainCopy.no} onPress={() => acts.say(false)} /></Pair>
-        : <><T size="h1" w="s">{acts.answer ? plainCopy.yes : plainCopy.no}</T><Button kind="soft" label={plainCopy.change} onPress={acts.change} /></>}
-    </Plain>
-  );
-}
 function Decide({ page, recap, acts }: PageProps<'decide'>) {
   const { standing, steps, choices } = acts;
   return (
@@ -51,7 +42,7 @@ function Decide({ page, recap, acts }: PageProps<'decide'>) {
     </Plain>
   );
 }
-const Ahead = ({ page, recap, acts }: PageProps<'ahead'>) => <Plain page={page} recap={recap}>{acts.ways ? <Button label={plainCopy.ways} onPress={acts.ways} /> : null}</Plain>;
+const Ahead = ({ page, recap, acts }: PageProps<'ahead'>) => <Plain page={page} recap={recap}>{acts.plan ? <Button {...acts.plan} /> : null}{acts.ways ? <Button kind="soft" {...acts.ways} /> : null}</Plain>;
 
 const says = (page: Page, recap: Recap) => { const { title, lines } = told(page, recap); return `${[title, ...lines].join('. ')}.`; };
 
@@ -60,6 +51,8 @@ export const plain: Look = {
   id: 'plain',
   drawn: false,
   colours: { page: c.page, ink: c.ink, track: c.soft },
-  pages: { cover: Tells, story: Story, habit: Tells, unbought: Tells, worth: Worth, decide: Decide, ahead: Ahead },
-  say: { cover: says, story: says, habit: says, unbought: says, worth: says, decide: says, ahead: says },
+  // Read again for each recap, because the app's own colours can change.
+  coloursOf: () => ({ page: c.page, ink: c.ink, track: c.soft }),
+  pages: { cover: Tells, story: Story, habit: Tells, unbought: Tells, decide: Decide, ahead: Ahead },
+  say: { cover: says, story: says, habit: says, unbought: says, decide: says, ahead: says },
 };

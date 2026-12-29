@@ -1,4 +1,4 @@
-import { LATE_FROM, type AheadPage, type CoverPage, type DecidePage, type HabitPage, type Page, type Recap, type StoryPage, type UnboughtPage, type WorthPage } from '../../brain/recap/index.ts';
+import { LATE_FROM, type AheadPage, type CoverPage, type DecidePage, type HabitPage, type Page, type Recap, type StoryPage, type UnboughtPage } from '../../brain/recap/index.ts';
 import { count, longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 
 /** The words of the plain look. It is for checking the facts, so it is in English only and is never drawn by chance. */
@@ -25,10 +25,6 @@ const unbought = (p: UnboughtPage): Told => ({
   title: p.quiet.length ? `${p.quiet.length} days with nothing bought` : `You passed on ${count(p.count, 'thing')}`,
   lines: [...(p.quiet.length ? p.quiet.flatMap((d) => d.skips) : p.skips).map((s) => `${s.item ?? s.budget}, ${rupees(s.amount)}, ${shortDate(s.on, EN)}`), `${count(p.count, 'skip')}, ${rupees(p.amount)} in all`],
 });
-const worth = (p: WorthPage): Told => ({
-  title: `${p.bought.item}: worth it?`,
-  lines: [`${rupees(p.bought.amount)} at ${p.bought.shop} on ${day(p.bought.on)}`, ...p.earlier.map((x) => `${monthName(x.on, EN)}: ${rupees(x.amount)}`), ...p.said.map((s) => `${s.subject}: worth it ${s.yes} of ${s.of}`)],
-});
 const decide = (p: DecidePage): Told => ({
   title: `${p.charge.merchant}, ${rupees(p.charge.amount)}`,
   lines: [p.charge.inDays === 1 ? 'Renews tomorrow' : `Renews on ${day(p.charge.on)}`, ...(p.opened ? [`Last opened on ${day(p.opened)}`] : [])],
@@ -44,9 +40,8 @@ export function told(p: Page, r: Recap): Told {
     case 'story': return story(p, r);
     case 'habit': return habit(p, r);
     case 'unbought': return unbought(p);
-    case 'worth': return worth(p);
     case 'decide': return decide(p);
     case 'ahead': return ahead(p);
   }
 }
-export const plainCopy = { out: 'Take it out', putBack: 'Put it back', yes: 'Worth it', no: 'Not worth it', change: 'Change my answer', ways: 'See ways to save', done: { kept: 'You are keeping it', cancelled: 'You cancelled it' } };
+export const plainCopy = { out: 'Take it out', putBack: 'Put it back', done: { kept: 'You are keeping it', cancelled: 'You cancelled it' } };

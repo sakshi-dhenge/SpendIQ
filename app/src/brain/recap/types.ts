@@ -1,10 +1,5 @@
-import type { Verdict } from '../../core/aboutNotice.ts';
 import type { Upcoming } from '../../core/repeats.ts';
-import type { Ledger } from '../now.ts';
 import type { Thing } from './things.ts';
-
-/** `verdicts` are their answers to "Worth it?", and `removed` the facts they took out of what we know about them. */
-export type RecapLedger = Ledger & { verdicts?: Verdict[]; removed?: string[] };
 
 /** Something bought or passed on. `item` is what the ledger calls it, and `thing` is set when it is one we have a word and a picture for. */
 export type Named = { item?: string; thing?: Thing };
@@ -34,14 +29,6 @@ export type CabsPage = { is: 'habit'; of: 'cabs'; count: number; spent: number; 
 export type HabitPage = OrdersPage | CabsPage;
 /** `quiet` has the days with nothing bought and something passed on. With fewer than two it is empty, and only `skips` can be told. */
 export type UnboughtPage = { is: 'unbought'; quiet: { on: Date; skips: Refused[] }[]; skips: Refused[]; count: number; amount: number; largest: Refused };
-export type WorthPage = {
-  is: 'worth';
-  bought: Bought & { item: string };
-  /** What the same thing cost in earlier months, oldest first. Empty with fewer than two. */
-  earlier: { amount: number; on: Date }[];
-  /** What they usually say about other things: "yes" `yes` times out of `of`. */
-  said: { subject: string; yes: number; of: number }[];
-};
 /** A subscription that is about to renew. `opened` is when they last opened its app, which only Android can tell. */
 export type DecidePage = { is: 'decide'; charge: Upcoming; thing?: Thing; opened?: Date };
 /** `was` is when the goal would have come without what they skipped. `fewer` is a change that would keep money, in rupees a month. */
@@ -52,7 +39,7 @@ export type AheadPage = {
   /** Whether "Ways to save" has anything on it. */
   ways: boolean;
 };
-export type Fact = StoryPage | HabitPage | UnboughtPage | WorthPage | DecidePage | AheadPage;
+export type Fact = StoryPage | HabitPage | UnboughtPage | DecidePage | AheadPage;
 /** `lead` is the fact it opens with. `budgets` is only known for the month that is still going on: how many, and the ids of the nearly used and the overspent. All are within their limits while `over` is empty. */
 export type CoverPage = { is: 'cover'; lead: Fact; budgets?: { count: number; low: string[]; over: string[] } };
 export type Page = CoverPage | Fact;
