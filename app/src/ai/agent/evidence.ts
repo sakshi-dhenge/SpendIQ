@@ -1,7 +1,8 @@
+import { bookOf } from '../../core/book.ts';
 import { drawnFor } from './tools/look.ts';
 import type { Month } from '../outbound.ts';
 import { payeeOf, who, type Made, type ToolCtx, type World } from './context.ts';
-import { familyOf, keyOf, lookFacts, monthFacts, standing, type Fact } from './meaning.ts';
+import { familyOf, keyOf, lookFacts, monthFacts, placeKey, standing, type Fact } from './meaning.ts';
 import { numbersOf, type Said } from './numbers.ts';
 import { namesOf, readFrom, type Change, type Proof } from './proof.ts';
 import { monthKey, type Is, type Names } from './reader.ts';
@@ -24,6 +25,9 @@ export function factsOfLook(card: Extract<Card, { is: 'look' }>, l: World, now: 
   const ctx = { l, talk };
   return [card.drawn, ...(card.inside ? [card.inside] : [])].flatMap((d) => lookFacts(d, l, now, (id) => payeeOf(ctx, id), (name, id) => (id ? who(ctx, id, name) : name)));
 }
+
+/** The payments behind numbered rows. */
+const paymentFacts = (ids: string[], l: World, talk: ToolCtx['talk']): Fact[] => { const { byId } = bookOf(l.spends); return ids.flatMap((id): Fact[] => { const e = byId.get(id); return e ? [{ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([payeeOf({ l, talk }, id), e.name])] }] : []; }); };
 
 /** Told at every moment, so whatever another source says of them has to agree. */
 const KNOWN = new Set<Is>(['bank', 'left', 'free', 'limit', 'owed', 'target', 'to_go', 'minimum', 'pay']);
@@ -68,6 +72,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
       if (fresh) texts.push({ text: said.text, is: 'spent', call, fresh });
       continue;
     }
+    if (made.rows) tagged.push(...paymentFacts(made.rows, l, talk));
     if (made.facts) tagged.push(...agreeing(made.facts, firm, fresh));
     // A sum they asked for and a thing that was done are theirs. What they mean stands beside them on the card.
     if (call.name === 'work_out' || call.name === 'do') { if (!made.facts) for (const n of numbersOf([said.text])) own.add(n); } else if (fresh) texts.push({ text: said.text, call, fresh });
@@ -90,7 +95,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   for (const { text, is, call, fresh } of texts) {
     const read = readFrom(text, names, is ? [] : facts, now, is);
     facts.push(...agreeing(read.facts, firm, fresh));
-    if (call) bare.push(...read.bare.map((said) => ({ call, said })));
+    if (call) bare.push(...read.bare.filter((x) => !given.has(x.value)).map((said) => ({ call, said })));
   }
   const seen = new Set<string>();
   for (const t of turns) for (const was of t.said ?? []) {

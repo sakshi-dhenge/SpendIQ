@@ -301,7 +301,7 @@ function unplacedText(ctx: ToolCtx): string | undefined {
   return `${rupees(all)} this month went to payees the app can't place, the largest ${top.map((e) => `${rupees(e.s.amount)} on ${day(e.day)}${e.name === 'Unknown payee' ? ', where the bank named nobody' : ` to ${payeeOf(ctx, e.s.id)}`}`).join(' and ')}. Only they know what it was for, so it is worth asking them.`;
 }
 
-const SMALL = 200;
+export const SMALL = 200;
 /** The payments nobody notices one by one. */
 export function smallText(ctx: ToolCtx): string {
   const { l, now } = ctx;

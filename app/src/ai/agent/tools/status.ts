@@ -15,9 +15,11 @@ import { knowsFor } from '../../knows.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
+import type { Fact } from '../meaning.ts';
 import { goalProgress, goalsAsked } from '../namedGoals.ts';
-import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCard } from '../facts.ts';
+import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, SMALL, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
+import { backFacts, habitFacts, planFacts, skipFacts, smallFacts } from './meant.ts';
 
 /** What is left, what is coming and what is known, in the words the rest of the app uses for it. */
 
@@ -83,17 +85,21 @@ export const status: Tool = {
   working: (a: StatusArgs, lang) => { const say = agentCopy[lang].working; return ['bank', 'card', 'free', 'next_month', 'which_card'].includes(a.of) ? say.bank : a.of === 'bills' ? say.bills : a.of === 'knows' || a.of === 'did' ? say.knows : say.status; },
   async run(a: StatusArgs, ctx) {
     const { l, now, lang } = ctx;
+    const meaning = <T extends Made>(made: T, facts: () => Fact[]): T => ({ ...made, facts: facts() });
     if (a.of === 'bank' || a.of === 'card' || a.of === 'free') return routeCard({ kind: 'money', of: a.of }, ctx);
     if (a.of === 'bills') return bills(ctx);
     if (a.of === 'knows') return knows(ctx);
-    if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
-    if (a.of === 'which_card') return whichCard(ctx, a.place);
+    if (a.of === 'ways') return meaning(routeCard({ kind: 'talk', about: 'save' }, ctx), () => habitFacts(ctx));
+    if (a.of === 'which_card') { const made = whichCard(ctx, a.place); return meaning(made, () => backFacts(made.text)); }
     if (a.of === 'loans') {
       const { loans, emi, card, due, free } = loansOf(ctx);
       return { text: loansText(ctx), say: scopeCopy[lang].loans({ emi, card, ...(loans[0] && !(due && due < dayKey(loans[0].on)) && { first: longDate(loans[0].on, lang) }), ...(due && { due: longDate(new Date(`${due}T00:00:00`), lang) }), ...(free !== undefined && { free }) }), value: emi || undefined };
     }
-    if (a.of === 'small') return { text: smallText(ctx) };
-    if (a.of === 'next_month') { const plan = monthPlan(ctx); return plan ? answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx) : { text: nextMonthText(ctx) }; }
+    if (a.of === 'small') return meaning({ text: smallText(ctx) }, () => smallFacts(ctx, SMALL));
+    if (a.of === 'next_month') {
+      const plan = monthPlan(ctx);
+      return plan ? meaning(answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx), () => [...planFacts(plan, saidPrices(ctx.heard), ctx), ...habitFacts(ctx)]) : { text: nextMonthText(ctx) };
+    }
     if (a.of === 'budget') {
       const found = placeSaid(a.budget ?? '', l);
       if (!('budget' in found)) return failed(`Name a budget by its id: ${l.categories.map((c) => c.id).join(', ')}. For a shop, use look.`);
@@ -102,6 +108,6 @@ export const status: Tool = {
       const { spent } = categoryState(c, l.spends, now);
       return missingStart(l, now) ? made : { ...made, text: `${made.text}\n${categoryWords(namesIn(ctx), c).name}: ${rupees(spent)} spent of ${rupees(c.limit)} this month.${usualFor(c.id, ctx) ? `\n${usualFor(c.id, ctx)}` : ''}` };
     }
-    return routeCard({ kind: a.of }, ctx);
+    return a.of === 'saved' ? meaning(routeCard({ kind: a.of }, ctx), () => skipFacts(ctx)) : routeCard({ kind: a.of }, ctx);
   },
 };

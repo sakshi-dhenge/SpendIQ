@@ -105,17 +105,19 @@ export function standing(l: World, now: Date): Standing {
 
   for (const { id, goal, g } of goalsNow(l, now)) {
     const about = { of: id, names: [goal.name] };
+    // Only a part of what is saved, so it doesn't carry the goal's name.
+    const part = (of: string) => ({ of: `${id} ${of}` });
     add(goal.target, 'target', about);
     add(g.saved, 'saved', about);
-    if (g.wallet !== g.saved) add(g.wallet, 'saved', { ...about, of: `${id} wallet` });
-    if (g.paid) add(g.paid, 'spent', { ...about, of: `${id} paid` });
+    if (g.wallet !== g.saved) add(g.wallet, 'saved', part('wallet'));
+    if (g.paid) add(g.paid, 'spent', part('paid'));
     if (g.promised !== g.wallet) add(g.promised, 'keeps', about);
     add(g.left, 'to_go', about);
     for (const n of [g.monthly, g.each, g.fed, g.smaller]) add(n, 'monthly', about);
-    if (g.short) add(g.short, 'short', { ...about, of: `${id} wallet` });
-    if (g.away) add(g.away, 'keeps', { ...about, of: `${id} away` });
-    if (g.leaves !== undefined) signed(g.leaves, 'stays', 'short', { of: 'usual month' });
-    for (const n of Object.values(g.from)) if (n) add(n, 'saved', { ...about, of: `${id} from` });
+    if (g.short) add(g.short, 'short', part('wallet'));
+    if (g.away) add(g.away, 'keeps', part('away'));
+    if (g.leaves !== undefined) signed(g.leaves, 'stays', 'short', part('leaves'));
+    for (const n of Object.values(g.from)) if (n) add(n, 'saved', part('from'));
   }
   if (promised) add(promised, 'saved', { of: 'promised' });
 
@@ -150,7 +152,7 @@ export function monthFacts({ budgets, places, months }: Month, now: Date): Fact[
   ];
 }
 
-const placeKey = (name: string) => `at ${bare(name)}`;
+export const placeKey = (name: string) => `at ${bare(name)}`;
 /** The month a look is about, when it is about one. */
 const monthOf = (of: Money, now: Date) => { const back = monthsBack(of, now); return back === undefined ? {} : { month: monthKey(now, back) }; };
 /** `called` gives a payment's payee as the model reads it, and `named` a part of a split. */

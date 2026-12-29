@@ -8,6 +8,7 @@ import { categoryWords } from '../../../i18n/words.ts';
 import { whatIfCopy, whatIfSay, type About } from '../../../i18n/whatIf.ts';
 import { failed, namesIn, type Made, type ToolCtx } from '../context.ts';
 import { which } from '../which.ts';
+import { whatIfFacts } from './meant.ts';
 
 /** "What if I order half as much?" The phone works it out from their own payments, and the card lets them try it by hand. */
 
@@ -58,5 +59,5 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');
   const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: about && !w.charge ? whatIfCopy[lang].basis(w.of, w.keeps === w.usual ? undefined : w.usual) : '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '', ...(about && { about: about(lang) }) } };
-  return { text, card: { id: ctx.id, is: 'answer', a: answer }, say: whatIfSay(w, about?.(lang), lang, true), value: w.keeps };
+  return { text, card: { id: ctx.id, is: 'answer', a: answer }, say: whatIfSay(w, about?.(lang), lang, true), value: w.keeps, facts: whatIfFacts(w) };
 }

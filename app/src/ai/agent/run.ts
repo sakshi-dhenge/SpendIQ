@@ -65,6 +65,7 @@ import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDyi
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
 import { speaksOfEarlier } from './reader.ts';
+import { told } from './meaning.ts';
 import { drawnFor, lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
@@ -103,6 +104,8 @@ const MEND_MS = 8000;
 const WORDS_MS = 1500;
 const KEPT = 600;
 const MOST_KNOWN = 8;
+/** The server refuses a longer line. */
+const KNOWS_LONG = 160;
 /** A number of theirs, or a day. A helpline's is neither. */
 const numbersSaid = (say: string) => [...numbersOf([say])].some((n) => !HELPLINES.includes(n));
 const PICTURES = 2;
@@ -290,13 +293,23 @@ function written(r: Round, final: Final, proof: Proof): { final: Final; bad: str
   return { final: { ...final, say }, bad };
 }
 
+/** What he said earlier and is another figure now, told before he answers, so that he can say so himself. */
+function changedSince(r: Round): string[] {
+  if (!meaning.on || !r.talk.turns.length || isScam(r.heard)) return [];
+  return proofOf(r).changed.slice(0, 2).flatMap(({ was, now, why }) => {
+    const line = `Earlier you said ${rupees(was.amount)}. ${now ? `Now ${told(now)}` : 'It is not known any more'}.${why ? ` Why: ${why}.` : ''} If you mention it, say that it changed.`;
+    try { return line.length <= KNOWS_LONG ? [resultOut(line, r.l.spends, r.talk.names)] : []; } catch { return []; }
+  });
+}
+
 function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
     const { l, at, talk, told: lang } = r;
     r.brief ??= briefFor(l, current(useAbout.getState().book, at), at, talk.names, '', monthOf(r));
     // It ends a refusal, and has no place beside a fraud.
     const tight = isScam(r.heard) ? undefined : tightest(r);
-    const brief = { ...r.brief, knows: [...r.brief.knows.slice(0, MOST_KNOWN - 1), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
+    const since = changedSince(r);
+    const brief = { ...r.brief, knows: [...since, ...r.brief.knows.slice(0, MOST_KNOWN - 1 - since.length), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
     const request: Request = {
       heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: withHandles(r, r.steps.slice(-MOST_STEPS)), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),

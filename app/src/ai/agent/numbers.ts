@@ -51,7 +51,7 @@ export function isKnown(x: Pick<Said, 'value' | 'about' | 'slack'> & { text?: st
   if (x.value <= 12 && Number.isInteger(x.value)) return true;
   for (const k of known) {
     if (near(x.value, k, x.slack)) return true;
-    if (x.about && isRound(x.value) && near(x.value, k, meaning.on ? Math.min(rounded(x.value), k * 0.05) : k * 0.1)) return true;
+    if (x.about && (meaning.on ? near(x.value, k, Math.min(rounded(x.value), k * 0.05)) : isRound(x.value) && near(x.value, k, k * 0.1))) return true;
   }
   return false;
 }
