@@ -1,4 +1,4 @@
-import type { foundCopy as Copy, foundKinds as Kinds, foundLines as Lines, foundTimes as Times } from '../found.ts';
+import type { askCopy as Asks, foundCopy as Copy, foundKinds as Kinds, foundLines as Lines, foundTimes as Times } from '../found.ts';
 
 export const foundCopy: (typeof Copy)['en-IN'] = {
   noticed: 'ਚਾਣਕਿਆ ਨੇ ਵੇਖਿਆ',
@@ -6,6 +6,11 @@ export const foundCopy: (typeof Copy)['en-IN'] = {
   dismiss: 'ਕੰਮ ਦਾ ਨਹੀਂ',
   quiet: 'ਹੁਣ ਇਸ ਵਿਸ਼ੇ ਤੇ ਨਹੀਂ ਦੱਸਾਂਗੀ',
   payments: 'ਇਹ ਪੇਮੈਂਟ',
+};
+
+export const askCopy: (typeof Asks)['en-IN'] = {
+  where: (c) => `ਇਸ ਮਹੀਨੇ ${c.on} ਪੈਸੇ ਕਿੱਥੇ ਗਏ?`, less: (c) => `${c.on} ਖ਼ਰਚ ਕਿਵੇਂ ਘਟਾਵਾਂ?`, versus: (c) => `ਪਿਛਲੇ ਮਹੀਨੇ ਦੇ ਮੁਕਾਬਲੇ ${c.on} ਕਿੰਨਾ ਖ਼ਰਚ ਹੋਇਆ?`,
+  shop: (name) => `ਇਸ ਮਹੀਨੇ ${name} ਤੇ ਕਿੰਨਾ ਖ਼ਰਚ ਹੋਇਆ?`, bill: 'ਮੇਰਾ ਕਾਰਡ ਬਿੱਲ ਕਦੋਂ ਭਰਨਾ ਹੈ?', plans: 'ਮੇਰੀਆਂ ਕਿਹੜੀਆਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨਾਂ ਚੱਲ ਰਹੀਆਂ ਹਨ?',
 };
 
 export const foundKinds: (typeof Kinds)['en-IN'] = {
