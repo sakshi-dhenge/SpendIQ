@@ -50,7 +50,7 @@ import { Strip } from './Strip.tsx';
 import { stripHeight, type StripMode } from './strip.ts';
 
 /** Where the card grows from. A real phone's own bubble is narrower than the one on the demo phone. */
-const PILL = { w: Platform.OS === 'web' ? 184 : 126, h: 38 };
+const PILL = { w: Platform.OS === 'web' ? 160 : 126, h: 32 };
 /** Less than this back isn't worth a line. */
 const LEAST_BACK = 10;
 /** Between the card's parts. */
