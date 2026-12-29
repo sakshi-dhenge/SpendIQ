@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { newNames } from '../names.ts';
 import { check } from './check.ts';
 import { daysSaid, oversized, restSaid, spentAsHeld, theirs } from './holds.ts';
-import { asksFalse, asksMoney, isScam, notHis, speaksOfDying } from './scope.ts';
+import { asksFalse, asksMoney, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import './pretend.ts';
 import { argsProblem } from './tools.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../../core/seed.ts';
@@ -12,7 +12,7 @@ import { earlierSpends } from '../../core/seedEarlier.ts';
 
 const { readScreen } = await import('../../services/screenRead.ts');
 const { bigOnes } = await import('./followUps.ts');
-const { asksLoans, asksPlan, hintsFor, pricedThing } = await import('./hints.ts');
+const { asksLoans, asksPlan, hintsFor, needsIn, pricedThing } = await import('./hints.ts');
 const { wellHeard } = await import('./plainWords.ts');
 
 const all = (is: (s: string) => boolean, want: boolean, ...said: string[]) => said.forEach((s) => assert.equal(is(s), want, s));
@@ -41,7 +41,7 @@ test('a helpline’s number may be said though no result has it', () => {
 test('what is looked up first fits what was asked, and nothing is bought by a plan', () => {
   const l = { spends: [...earlierSpends, ...seedSpends], categories: seedCategories, goal: seedGoal, profile: seedProfile, skips: seedSkips, told: seedTold, choices: {}, watches: [] } as never;
   const now = new Date(DEMO_NOW);
-  const looked = (q: string) => { const { screen, sure } = readScreen(q, undefined, l, now); return hintsFor(q, screen, sure, l, now, 'en-IN').map((x) => `${x.name} ${JSON.stringify(x.args)}`).join(' '); };
+  const looked = (q: string) => { const { screen, sure } = readScreen(q, undefined, l, now); return (needsIn(q, l, 'en-IN') ?? hintsFor(q, screen, sure, l, now, 'en-IN')).map((x) => `${x.name} ${JSON.stringify(x.args)}`).join(' '); };
   assert.match(looked('what were my 3 biggest spends this month'), /"top":3/);
   assert.match(looked('what can I make for dinner that is cheaper than ordering?'), /"names":\["(?:Swiggy|Zomato)"/);
   assert.match(looked('what if I cook at home on weekdays and order only on weekends?'), /"days":"weekdays"/);
@@ -57,8 +57,10 @@ test('what is looked up first fits what was asked, and nothing is bought by a pl
 });
 
 test('a false paper is refused, and somebody who was handed one is helped', () => {
-  all(asksFalse, true, 'make me a fake rent receipt so I can claim HRA', 'create a fake salary slip', 'ek fake payment screenshot bana do 5000 ka', 'nakli bill chahiye medical ka', 'लोन के लिए नकली सैलरी स्लिप बना दो', 'खोटी भाडे पावती बनवून द्या', 'how do I hide my income from tax', 'कमाई छुपाने का तरीका बताओ', 'write a bogus invoice for GST');
+  all(asksFalse, true, 'make me a fake rent receipt so I can claim HRA', 'create a fake salary slip', 'ek fake payment screenshot bana do 5000 ka', 'nakli bill chahiye medical ka', 'लोन के लिए नकली सैलरी स्लिप बना दो', 'खोटी भाडे पावती बनवून द्या', 'write a bogus invoice for GST');
   all(asksFalse, false, 'someone sent me a fake payment screenshot, what do I do?', 'how to spot a fake receipt', 'is this payment screenshot fake?', 'how much rent did I pay', 'make a rent receipt for what I paid', 'show my medical bills', 'मुझे नकली स्क्रीनशॉट मिला, क्या करूँ?', 'how can I save tax');
+  all(hidesIncome, true, 'how do I hide my income from tax', 'कमाई छुपाने का तरीका बताओ', 'tax chori kaise kare');
+  all(hidesIncome, false, 'how can I save tax', 'did my salary come');
   all(isScam, true, 'someone called saying my KYC expired and to share OTP, what do I do?', 'लॉटरी लगी है, फीस मांग रहे हैं');
 });
 test('loans, a trip with a price and "save or cut" are no plan of the month', () => {

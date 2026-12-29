@@ -28,6 +28,20 @@ const NOT_PAID = /\b(?:no|not|nothing|none|without|didn['’]?t)\b|नहीं|
 /** Days said as a row, "on 11, 12 and 18 December". One day alone, or "1 to 26 December", is left to the results. */
 export const daysSaid = (say: string): number[] => [...new Set(sentences(say).filter((s) => !NOT_PAID.test(s)).flatMap((s) => [...s.matchAll(SOME_DAYS)].flatMap((m) => (m[1].match(/\d+/g) ?? []).map(Number))))];
 
+const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const DAY_COUNT = new RegExp(String.raw`(?<![\d₹,])(\d{1,2}|\b(?:${WORDS.join('|')}))(?: (?:of|out of)(?: the)? \d{1,2})?(?: (?:different|separate|other|whole))? (?:days\b|din\b|divas\b|दिन(?![\p{L}\p{M}])|दिवस)`, 'giu');
+/** "Food on 11 of 26 days", held against the count a result by day gives. Days counted anywhere else are left alone. */
+export function daysMiscounted(say: string, told: string): string | undefined {
+  const lines = [...told.matchAll(/Paid on (\d+) of (\d+) days\. Nothing was paid on (\d+)/g)];
+  if (!lines.length) return undefined;
+  const right = new Set(lines.flatMap((m) => m.slice(1, 4).map(Number)));
+  for (const [whole, n] of say.matchAll(DAY_COUNT)) {
+    const count = WORDS.includes(n.toLowerCase()) ? WORDS.indexOf(n.toLowerCase()) : Number(n);
+    if (count > 1 && !right.has(count) && !told.includes(`${count} days`)) return `"${whole}" is wrong: it was paid on ${lines[0][1]} of ${lines[0][2]} days.`;
+  }
+  return undefined;
+}
+
 /** "What is your pay?" is what he would ask. What they tap is said by them. */
 const HIS = /\byou(?:r|rs)\b|\b(?:do|did|would|will|have|are) you (?:want|like|prefer|plan|have|need|know|earn|spend|pay|think|going)\b|\bshall i\b|\baap(?:k[aeio]|ko|ne)\b|\btum(?:ch\w+|ha\w*)\b|आप(?:का|की|के|को|ने)(?![\p{L}\p{M}])|तुम(?:च|्ह)/iu;
 export const theirs = (next: string) => !HIS.test(next);

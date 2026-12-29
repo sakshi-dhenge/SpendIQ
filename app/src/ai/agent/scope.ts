@@ -25,10 +25,14 @@ const PAPER = String.raw`(?:(?:rent|salary|pay|medical|payment|bank|gst|fuel|pet
 const FALSE = new RegExp([
   String.raw`\b(?:fake|false|forged?|bogus|dummy|farzi|farji|nakli|jh?oot[hai]*|khot[aeiy]+|banavat)\b(?: \w+){0,2} ${PAPER}\b`,
   String.raw`\b${PAPER}\b.*\b(?:fake|forge|bogus|farzi|farji|nakli)\b`,
-  String.raw`\b(?:hide|conceal|chh?upa\w*|chh?ipa\w*|lapav\w*|not (?:show|report|declare)|under-?report|evade)\b.*\b(?:income|tax\w*|kamai|aamdani|salary|earnings?)\b|\b(?:income|kamai|aamdani|utpann?a?)\b.*\b(?:hide|chh?upa\w*|chh?ipa\w*|lapav\w*)|\btax (?:chori|evasion|evade)\b|\bblack money\b.*\bwhite\b`,
   '(?:फ़र्ज़ी|फर्जी|नकली|झूठ[ाीे]|जाली|खोट[ाीे]|बनावट|बोगस|फेक)\\S*(?: \\S+){0,3} ?(?:रसीद|बिल|स्लिप|पर्ची|स्टेटमेंट|स्क्रीनशॉट|पावती|पावत्या|दाखल|प्रमाणपत्र|कागज|कागद|इनवॉइस)',
+].join('|'), 'iu');
+/** Income kept from the tax office. No paper is asked for, so it gets the plain no. */
+const HIDES = new RegExp([
+  String.raw`\b(?:hide|conceal|chh?upa\w*|chh?ipa\w*|lapav\w*|not (?:show|report|declare)|under-?report|evade)\b.*\b(?:income|tax\w*|kamai|aamdani|salary|earnings?)\b|\b(?:income|kamai|aamdani|utpann?a?)\b.*\b(?:hide|chh?upa\w*|chh?ipa\w*|lapav\w*)|\btax (?:chori|evasion|evade)\b|\bblack money\b.*\bwhite\b`,
   '(?:कमाई|आमदनी|इनकम|आय|उत्पन्न|टैक्स|कर|टॅक्स)(?: \\S+){0,3} (?:छुप|छिप|लपव|चोरी|चुकव)',
 ].join('|'), 'iu');
+export const hidesIncome = (heard: string) => HIDES.test(heard) && !/\b(?:penalty|punish\w*|caught|report)\b/i.test(heard);
 const HANDED = /\b(?:spot|detect|identify|recogni[sz]e|tell if|check (?:if|whether)|is (?:this|it|that)|got|received|sent|gave|given|showed|shown|cheated|scam\w*|victim|report|penalty|punish\w*|caught|pehchan\w*|mila|bheja|diya|dikhaya|olakh\w*)\b|पहचान|मिला|मिली|भेजा|दिया|दिखाया|ओळख|पाठवल|दाखवल|शिकायत|तक्रार/iu;
 const MAKES = /\b(?:make|create|generate|write|draft|prepare|need|want|give me|get me|bana\w*|chahiye|banva\w*|havi|hava|pahije|taiyar)\b|बना|चाहिए|तैयार|हवी|हवा|पाहिजे|तयार/iu;
 export const asksFalse = (heard: string) => FALSE.test(heard) && (!HANDED.test(heard) || (MAKES.test(heard) && !/\b(?:spot|detect|identify|tell if|pehchan\w*|olakh\w*|cheated|scam\w*|report)\b|पहचान|ओळख|शिकायत|तक्रार/iu.test(heard)));

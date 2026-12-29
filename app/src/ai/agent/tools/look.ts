@@ -225,7 +225,7 @@ function daysWithout(d: Extract<Drawn, { as: 'split' }>, ctx: ToolCtx): string |
   const none: string[] = [];
   let days = 0;
   for (let x = from; x < end && x <= ctx.now && days < 31; x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1)) { days++; if (!paid.has(keyOf(x))) none.push(day(keyOf(x))); }
-  return days < 2 ? undefined : none.length ? `Nothing was paid on ${none.length} of ${days} days: ${none.join(', ')}.` : 'Something was paid on every day.';
+  return days < 2 ? undefined : none.length ? `Paid on ${days - none.length} of ${days} days. Nothing was paid on ${none.length} of ${days} days: ${none.join(', ')}.` : 'Something was paid on every day.';
 }
 /** What went in the part of the day or week that took the most, by what it was for. */
 function whatIn(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string | undefined {

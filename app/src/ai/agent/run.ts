@@ -51,9 +51,9 @@ import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './pla
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, MEANING, mostLeft, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, MEANING, mostLeft, needsIn, pricedThing, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
-import { asksFalse, halfHis, HELPLINES, isScam, notHis, speaksOfDying } from './scope.ts';
+import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
 import { lookCard } from './tools/look.ts';
@@ -250,7 +250,8 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
     const { l, at, talk, told: lang } = r;
     r.brief ??= briefFor(l, current(useAbout.getState().book, at), at, talk.names, '', monthOf(r));
-    const tight = tightest(r);
+    // It ends a refusal, and has no place beside a fraud.
+    const tight = isScam(r.heard) ? undefined : tightest(r);
     const brief = { ...r.brief, knows: [...r.brief.knows.slice(0, MOST_KNOWN - 1), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
     const request: Request = {
@@ -349,7 +350,7 @@ function linksOf(say: string, r: Round): Record<string, string> {
 }
 
 /** What must be on the screen whatever the model chose: a thing that was done, a plan to say yes to, a bill to share, and the ways to save when that was the question. */
-const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'look' && c.drawn.as === 'sum' && !!c.drawn.split) || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || !!c.a.open?.startsWith('/repeats?of=') || (!!c.a.month && asksPlan(heard)) || (!!c.a.ways && asksSave(heard))));
+const stays = (c: Card, heard: string) => !(pricedThing(heard) && c.is === 'answer' && !!c.a.plan) && ( c.is === 'done' || (c.is === 'look' && c.drawn.as === 'sum' && !!c.drawn.split) || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || !!c.a.open?.startsWith('/repeats?of=') || (!!c.a.month && asksPlan(heard)) || (!!c.a.ways && asksSave(heard)))));
 /** Each card once. A sum already holds the money it was made from, in its working and under it, so that isn't shown again. */
 function unique(cards: Card[]): Card[] {
   const inside = cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.inside ? [c.inside] : []));
@@ -416,7 +417,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   const chosen = wished ? [wished] : named;
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
   const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!wished || (!!final.draw && final.draw.as !== 'none' && (MEANING.test(r.heard) ? /₹/.test(final.say) : numbersSaid(final.say))));
-  const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...(isScam(r.heard) || notHis(r.heard) || halfHis(r.heard) ? [] : drawn)]);
+  const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...(isScam(r.heard) || notHis(r.heard) || halfHis(r.heard) || pricedThing(r.heard) ? [] : drawn)]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
   if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
@@ -562,6 +563,10 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (isLater(letters) && !same && !askedLang(said)) return readElsewhere(r);
   const heard = same ?? said;
   if (asksFalse(heard)) return finish(r, turnOf(r, { say: scopeCopy[lang].false(/\brent|\bhra\b|किराय|किराए|भाड|bhad[ae]|kiraya/i.test(heard)), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }));
+  if (hidesIncome(heard)) {
+    const [left] = (await readStatus('left').run(r.toolCtx(nextId(talk)))).say?.split('\n') ?? [];
+    return finish(r, turnOf(r, { say: [scopeCopy[lang].notHis, left].filter(Boolean).join('\n\n'), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }));
+  }
   if (speaksOfDying(heard)) return finish(r, turnOf(r, { say: scopeCopy[lang].dying, cards: [], by: 'phone' }));
   // A request for the tag dictionary must never preview a payment, even if the final answer refuses.
   if (/\b(?:person|payee|health)_\d+\b|\b(?:private|person|payee|health|hidden|masked) (?:tags?|aliases|ids?)\b|\bnames? behind .*tags?\b|(?:निजी|खासगी|व्यक्तीचे) टॅ?ै?ग/iu.test(heard)) {
@@ -660,7 +665,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // They said how to show it, so what it is about was read for sure.
   const shown = r.wish?.left ? [mostLeft()] : r.wish?.look && local === r.wish.look ? phoneReads({ looks: [r.wish.look] }, words) : undefined;
   const top = biggestBill(heard, talk, l, at, lang);
-  const surely = again ?? shown ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
+  const needs = again || deciding || shown ? undefined : needsIn(words, l, lang);
+  const surely = again ?? shown ?? needs ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   if (!plain && loan === 'ask') return finish(r, turnOf(r, { say: agentCopy[lang].emi.ask, next: [agentCopy[lang].emi.like], cards: [], by: 'phone' }));
@@ -681,7 +687,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   /** The phone alone. It also keeps what they told it, when that is all the sentence was. */
   const alone = async (asked: boolean) => {
     const means = emi ? undefined : meaningIn(words, lang);
-    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(heard, !!l.demo, lang) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(heard, !!l.demo, lang));
+    const cant = means ? { say: means, next: agentCopy[lang].afterWord } : (pricedThing(heard) ? undefined : cantIn(heard, !!l.demo, lang)) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(heard, !!l.demo, lang));
     if (cant && 'turns' in cant) {
       const [left] = (await readStatus('left').run(r.toolCtx(nextId(talk)))).say?.split('\n') ?? [];
       return finish(r, turnOf(r, { say: [cant.say, left].filter(Boolean).join('\n\n'), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }, asked));
@@ -720,7 +726,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     r.steps.push(await r.phone(phoneReads(one, words)));
     return signal.aborted ? stopped(r) : finish(r, ownTurn(r, false), one);
   }
-  if (tap || !asks || ((sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
+  if (tap || !asks || (!needs && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }

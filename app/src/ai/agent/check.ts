@@ -5,8 +5,8 @@ import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
-import { daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
-import { HELPLINES } from './scope.ts';
+import { daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
+import { HELPLINES, isScam } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
 
@@ -63,6 +63,9 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   const off = paidOn?.size ? daysSaid(all).filter((d) => !paidOn.has(d)) : [];
   if (off.length) bad.push(`Nothing like that was paid on ${off.join(' or ')}. It was on ${[...paidOn!].sort((a, b) => a - b).join(', ')}. With more than six days, say how many they are and which cost the most.`);
+  const count = daysMiscounted(all, told);
+  if (count) bad.push(count);
+  if (isScam(heard) && !saidIn(heard).length && /₹/.test(all)) bad.push('Under a warning of fraud, say nothing about their money or budgets.');
   const size = oversized(all, budgets);
   if (size) bad.push(size);
   const held = spent && spentAsHeld(all, spent);
@@ -77,5 +80,5 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
-  return { say: digits(unmask(say, names)), next: unmask(next, names).map(digits), bad };
+  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad };
 }

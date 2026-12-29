@@ -2,7 +2,7 @@ import { waysAnswer } from '../../../brain/ways.ts';
 import { current } from '../../../core/about.ts';
 import { answer, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
 import { dueDay, longDate, rupees } from '../../../core/format.ts';
-import { categoryState, missingStart } from '../../../core/money.ts';
+import { categoryState, dayKey, missingStart } from '../../../core/money.ts';
 import { comesFirst } from '../../../core/moneyNow.ts';
 import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
@@ -87,7 +87,7 @@ export const status: Tool = {
     if (a.of === 'which_card') return whichCard(ctx, a.place);
     if (a.of === 'loans') {
       const { loans, emi, card, due, free } = loansOf(ctx);
-      return { text: loansText(ctx), say: scopeCopy[lang].loans({ emi, card, ...(loans[0] && { first: longDate(loans[0].on, lang) }), ...(due && { due: longDate(new Date(`${due}T00:00:00`), lang) }), ...(free !== undefined && { free }) }), value: emi || undefined };
+      return { text: loansText(ctx), say: scopeCopy[lang].loans({ emi, card, ...(loans[0] && !(due && due < dayKey(loans[0].on)) && { first: longDate(loans[0].on, lang) }), ...(due && { due: longDate(new Date(`${due}T00:00:00`), lang) }), ...(free !== undefined && { free }) }), value: emi || undefined };
     }
     if (a.of === 'small') return { text: smallText(ctx) };
     if (a.of === 'next_month') { const plan = monthPlan(ctx); return plan ? answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx) : { text: nextMonthText(ctx) }; }

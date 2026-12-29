@@ -373,13 +373,16 @@ export function loansOf({ l, now }: Pick<ToolCtx, 'l' | 'now'>) {
   return { loans, emi: sum(loans.map((u) => u.amount)), card: sum(bills.map((b) => b.left)), due: bills[0]?.due, free: free?.free };
 }
 export function loansText(ctx: ToolCtx): string {
+  const { l, now } = ctx;
   const { loans, emi, free } = loansOf(ctx);
+  const cards = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.flatMap((k) => (k.bill ? [{ on: k.bill.due, text: `${bank(k.account)} card, the whole bill, ${rupees(k.bill.left)} by ${day(k.bill.due)}: a card costs the most in interest` }] : []));
+  const steps = [...cards, ...loans.map((u) => ({ on: dayKey(u.on), text: `${payee(u, ctx)} EMI, ${rupees(u.amount)} on ${day(u.on)}, and every month on its day` }))].sort((a, b) => a.on.localeCompare(b.on)).map((x) => x.text);
+  if (free !== undefined && free > 0) steps.push(`what is extra, ${rupees(free)} now after the card, the bills, the budgets and the goal: to the loan with the highest rate`);
   return joined([
-    loans.length ? `${rupees(emi)} a month goes to ${loans.length} loan${loans.length > 1 ? 's' : ''}: ${loans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}, next on ${day(u.on)}`).join('; ')}.` : 'No loan payment is seen in their payments.',
-    ...cardLines(ctx),
-    free === undefined ? 'What is in the bank is not known, so what is free is not known.' : free > 0 ? `${rupees(free)} is free now, after the card, the bills, the budgets and the goal.` : `Nothing is free now: ${rupees(-free)} is missing. ${WHEN_SHORT}`,
-    'The order, always: every EMI on its day, then the card in full, because a card costs the most in interest, then what is free to the loan with the highest rate. Give these as the plan, with the amounts above.',
-    loans.length > 0 && 'How much of each loan is left and its rate are in no payment. After the plan, ask for those two in one short question.',
+    loans.length ? `${rupees(emi)} a month goes to ${loans.length} loan${loans.length > 1 ? 's' : ''}.` : 'No loan payment is seen in their payments.',
+    steps.length > 0 && `The plan, in the order of the days. Keep this order and write each as a row: ${steps.map((x, i) => `${i + 1}. ${x}`).join('; ')}.`,
+    free === undefined ? 'What is in the bank is not known, so what is extra is not known.' : free <= 0 && `Nothing is extra now: ${rupees(-free)} is missing. ${WHEN_SHORT}`,
+    loans.length > 0 && 'How much of each loan is left and its rate are in no payment, and nor is any interest. After the plan, ask for those two in one short question.',
   ]);
 }
 /** A trip, a wedding or a thing with a price they said: where it can come from, and what stays. */
@@ -397,12 +400,17 @@ export function towardsText(price: number, ctx: ToolCtx): string {
   ]);
 }
 const GIFTS = [101, 251, 501, 1100, 2100, 3100, 5100, 11_000];
+export function giftRange({ l, now }: Pick<ToolCtx, 'l' | 'now'>): [number, number] {
+  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
+  const at = Math.max(1, GIFTS.findLastIndex((n) => n <= Math.max(0, free ?? 0) / 10));
+  return [GIFTS[at - 1], GIFTS[at]];
+}
 /** A present has no price of its own, so what is free now says how much is comfortable. */
 export function giftText(ctx: ToolCtx): string {
   const free = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).free?.free;
-  const at = Math.max(1, GIFTS.findLastIndex((n) => n <= Math.max(0, free ?? 0) / 10));
+  const [from, to] = giftRange(ctx);
   return joined([
-    `A present that suits their month: ${rupees(GIFTS[at - 1])} to ${rupees(GIFTS[at])}, more for somebody close. ${free === undefined ? 'What is in the bank is not known, so this is a modest guess.' : free > 0 ? `${rupees(free)} is free now, and this stays at about a tenth of it.` : 'Nothing is free now, so a small one is right.'}`,
+    `A present that suits their month: ${rupees(from)} to ${rupees(to)}, more for somebody close. ${free === undefined ? 'What is in the bank is not known, so this is a modest guess.' : free > 0 ? `${rupees(free)} is free now, so this is a small part of it.` : 'Nothing is free now, so a small one is right.'}`,
     'Say this range as the answer, then why it suits them. Nothing about the goal.',
   ]);
 }
