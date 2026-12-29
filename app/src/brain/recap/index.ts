@@ -1,8 +1,9 @@
 import { categoryState, dayKey } from '../../core/money.ts';
+import { draw } from '../../core/screen.ts';
 import { ahead } from './ahead.ts';
 import { decide } from './decide.ts';
 import { habit } from './habit.ts';
-import { recorded, whenOf, type When } from './look.ts';
+import { monthAsked, recorded, whenOf, type When } from './look.ts';
 import { story } from './story.ts';
 import type { Ledger } from '../now.ts';
 import type { CoverPage, Fact, Recap } from './types.ts';
@@ -46,9 +47,11 @@ export function recapOf(ledger: Ledger, now: Date, back: number): Recap | undefi
   const when = whenOf(now, back);
   const facts = factsOf(l, when);
   if (facts.filter(isStrong).length < LEAST) return undefined;
+  const all = draw({ as: 'total', of: monthAsked(when) }, l, now);
+  if (all?.as !== 'total') return undefined;
   const lead = LEADS.flatMap((is) => facts.filter((f) => f.is === is))[0];
   const budgets = back ? undefined : budgetsOf(l, now);
-  return { id: `month:${dayKey(when.at).slice(0, 7)}`, kind: 'month', back, at: when.at, soFar: !back, pages: [{ is: 'cover', lead, ...(budgets && { budgets }) }, ...facts] };
+  return { id: `month:${dayKey(when.at).slice(0, 7)}`, kind: 'month', back, at: when.at, soFar: !back, pages: [{ is: 'cover', lead, count: all.count, total: all.amount, ...(budgets && { budgets }) }, ...facts] };
 }
 
 /** Whether to offer it: any month that is over, and this one in its last days. */
