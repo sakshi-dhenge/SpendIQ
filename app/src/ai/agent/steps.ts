@@ -1,12 +1,16 @@
 import { minimumAdds } from '../../core/accounts.ts';
 import { chosenIn } from '../../brain/habits.ts';
+import { repeatIs } from '../../brain/nextMonth.ts';
 import { brandIn } from '../../core/where.ts';
 import { rupees } from '../../core/format.ts';
+import { goalState } from '../../core/goal.ts';
+import { hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
+import { running } from '../../core/repeats.ts';
 import { spelled } from '../../core/when.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import type { Talk, ToolCtx, World } from './context.ts';
-import { changesOf, day, joined } from './facts.ts';
+import { changesOf, day, joined, listed, payee } from './facts.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
@@ -72,4 +76,44 @@ export function smarterText(ctx: ToolCtx, about: string): Told | undefined {
   }
   const change = changesOf(ctx).find((x) => x.budget === about && x.keeps);
   return change && c ? { text: joined(['They want to spend smarter on it, and not simply less. Say the one way that keeps the most, with its figure, in two or three sentences and without a lecture:', change.text]), facts: [{ amount: change.amount, is: 'spent', of: change.kind, month: monthKey(now) }] } : undefined;
+}
+
+/** "How much do I owe?" is everything of theirs that is still to be paid back, and not only the next bill. */
+export const OWES = /\b(?:how much|what|kitn[aei]) (?:do|is|does|all)? ?(?:i|we)? ?(?:owe|(?:my |mera |meri )?(?:total )?(?:debts?|dues|udhaar|karz\w*|karj\w*))\b|\b(?:my|mera|meri|total) (?:total )?(?:debts?|dues|karz\w*|karj\w*)\b|(?:मुझ पर|मुझपर|मेरा|माझ\S*) (?:कुल |एकूण )?(?:कितन\S* |किती )?(?:कर्ज|क़र्ज़|उधार|देणं)/i;
+export function owesText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const loans = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === 'loan');
+  const bill = a.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
+  const under = a.inBank !== undefined && a.inBank < 0 ? -a.inBank : 0;
+  if (!a.cards.length && !loans.length && !under) return undefined;
+  return {
+    text: joined([
+      `They ask what they owe in all. Say this first: ${a.onCards > 0 ? `${rupees(a.onCards)} on cards` : 'nothing on cards'}${under ? `, and the bank is overdrawn by ${rupees(under)}` : ''}.`,
+      !!bill && a.onCards > 0 && `Of that, ${bill.left < a.onCards ? `${rupees(bill.left)} is the bill due on ${day(new Date(`${bill.due}T00:00:00`))}, and the rest was bought after it` : `all of it is due on ${day(new Date(`${bill.due}T00:00:00`))}`}.`,
+      loans.length > 0 && `Then the loans: ${listed(loans.map((u) => `${payee(u, ctx)}, ${rupees(u.amount)} a month`))}. What is left of a loan is in no payment, so say that you can't see it and that the lender's app has it.`,
+      a.inBank !== undefined && a.onCards > 0 && (a.inBank >= a.onCards ? `The bank has ${rupees(a.inBank)}, so the cards are covered.` : `The bank has ${rupees(Math.max(0, a.inBank))}, which doesn't cover the cards yet.`),
+    ]),
+    facts: [{ amount: Math.round(a.onCards), is: 'owed' }, ...(under ? [{ amount: under, is: 'short' } as Fact] : []), ...loans.map((u): Fact => ({ amount: Math.round(u.amount), is: 'bill', of: 'loan' }))],
+  };
+}
+
+/** "Give me a new year resolution for my money" */
+export const RESOLVES = /\bresolutions?\b|\bnew year\b.{0,30}\b(?:promise|habit|start|plan|better|save|saving)\b|\b(?:naye|naya|nav\w*) (?:saal|varsh\w*)\b.{0,40}\b(?:kya|sankalp|bach\w*|vacha\w*|paise|money)\b|(?:नए|नये|नया|नवीन|नव्या) (?:साल|वर्ष)\S*.{0,40}(?:संकल्प|बच|वाच|पैस)|संकल्प/i;
+export function resolvesText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  const move = g && g.checked === 'now' && g.left > 0 && g.monthly > 0 ? g.monthly : undefined;
+  if (!top && !move) return undefined;
+  return {
+    text: joined([
+      'They want a resolution for the new year. Give one that can be kept, small and exact, made of their own month, in two or three warm sentences:',
+      top ? `The resolution: ${top.text}.` : `The resolution: on every payday, ${rupees(move!)} goes to ${l.goal.name} before anything is spent.`,
+      !!top && !!move && `If they want a second one: on every payday, ${rupees(move)} goes to ${l.goal.name} before anything is spent.`,
+      !!top && `Over a year the first keeps about ${rupees(top.keeps * 12)}.`,
+      'Say why this one: it is the habit that keeps the most, and one slip doesn\'t break it.',
+    ]),
+    facts: top ? [{ amount: top.keeps * 12, is: 'keeps', of: `habit:${top.kind}`, year: true }] : [],
+  };
 }

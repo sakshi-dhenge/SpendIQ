@@ -552,6 +552,8 @@ function trimmed(r: Round, given: Final): Turn | undefined {
   if (!hasHis(say, final.say) || wordsIn(say) < 4 || (!bad.length && !say.startsWith(first.trim()))) return undefined;
   return alone(say).turn;
 }
+/** "How much did I spend in 2026?", asked in that year. */
+const thisYear = (heard: string, now: Date) => heard.replace(/\b(?:in|during) (?:the year )?(20\d\d)\b(?=\s*[?.!]*\s*$)/i, (all, y: string) => (Number(y) === now.getFullYear() ? 'this year' : all));
 /** Our own words for one figure answer nothing alone. Something he said has to be left beside them. */
 const hasHis = (left: string, his: string) => { const said = new Set(sentencesOf(his).map((x) => x.trim())); return sentencesOf(left).some((x) => said.has(x.trim())); };
 /** Something else may be wrong with a sentence: a promise, blame, or how long money lasts. What is wrong alone and in the whole goes. */
@@ -882,7 +884,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
   const fact = factIn(heard, at);
   const personal = (fact === 'payday' && !asksPayday(heard, false)) || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
-  const words = r.goals || personal ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
+  const words = r.goals || personal ? heard : onward(withTheirName(plainWords(thisYear(stopIt(heard, talk, talk.turns.at(-1), l, at), at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {

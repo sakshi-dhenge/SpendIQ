@@ -33,7 +33,7 @@ import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsL
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, startText, WHERE_START, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
 import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
-import { asksItsInterest, halfOfIt, interestText, smarterText } from './steps.ts';
+import { asksItsInterest, halfOfIt, interestText, OWES, owesText, RESOLVES, resolvesText, smarterText } from './steps.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL, withoutPay } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
@@ -461,6 +461,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (TAX.test(heard)) return [noted(readStatus('next_month'), (ctx) => taxText(ctx).text, unsure, (ctx) => taxText(ctx).facts)];
     if (OTHERS.test(heard)) return [noted(readStatus('next_month'), (ctx) => othersText(ctx).text, unsure, (ctx) => othersText(ctx).facts)];
     if (SAVINGS_RATE.test(heard)) return [noted(readStatus('next_month'), (ctx) => savingsRateText(ctx)?.text ?? 'What comes in isn\'t known, so say the common aim of 20% of it, and ask what comes in each month.', unsure, (ctx) => savingsRateText(ctx)?.facts ?? [])];
+    if (OWES.test(heard)) return [worked(readStatus('card'), owesText)];
+    if (RESOLVES.test(heard)) return [worked(readStatus('ways'), resolvesText)];
     if (WORTH.test(heard)) return [worked(readStatus('bank'), worthText)];
     if (RENT_HIGH.test(heard)) return [noted(readStatus('next_month'), (ctx) => rentText(ctx)?.text ?? 'Their pay isn\'t known, so say that up to about 30% of the pay is comfortable, and ask for both.', unsure, (ctx) => rentText(ctx)?.facts ?? [])];
     if (TIPS.test(heard) && SAVE.test(t.replace(TIPS, ' ').replace(TIPS, ' '))) return [worked(readStatus('ways'), tipsText)];
