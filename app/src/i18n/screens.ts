@@ -1,4 +1,4 @@
-import { count, dayName, longDate, onDate, rupees, shortDate } from '../core/format.ts';
+import { count, dayName, longDate, onDate, rupees } from '../core/format.ts';
 import type { Spend } from '../core/types.ts';
 import { mr } from './words.ts';
 import { inEvery } from './every.ts';

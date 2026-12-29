@@ -14,7 +14,7 @@ import { c, partColour, tall } from '../ui/tokens.ts';
 /** On each side of the line, so the first and the last picture stand as far from the edge as what the cards below hold. */
 const SIDE = 4;
 
-/** The budgets on one card: what all of them have left, then each with its picture, its name, and a slim bar as long as what is left in it. `unsure` while the start of the month is missing, so none is called low. */
+/** The budgets on one card: what all of them have left, then each with its picture, its name, and a slim bar as long as what is left in it, or full and red when nothing is. `unsure` while the start of the month is missing, so none is called low. */
 export function Budgets({ categories, spends, now, unsure, left, note }: { categories: Category[]; spends: Spend[]; now: Date; unsure: boolean; /** What all of them have left together. */ left: number; note?: string }) {
   const { lang, copy } = useCopy();
   const say = homeCopy[lang];
@@ -36,7 +36,7 @@ export function Budgets({ categories, spends, now, unsure, left, note }: { categ
             <CategoryBadge icon={k.icon} />
             <View style={{ flex: 1, gap: 8 }}>
               <T w="m" numberOfLines={1}>{name}</T>
-              <Level fraction={k.limit ? b.left / k.limit : 0} color={low ? c.fast : partColour[k.icon]} />
+              <Level fraction={b.left < 0 ? 1 : k.limit ? b.left / k.limit : 0} color={b.left < 0 ? c.over : low ? c.fast : partColour[k.icon]} />
             </View>
             <View style={{ minWidth: 72, alignItems: 'flex-end' }}>
               <Amount value={Math.abs(b.left)} w="s" color={colour} style={COLUMN} />
