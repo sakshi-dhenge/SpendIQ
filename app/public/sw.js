@@ -87,8 +87,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  // Never intercept API calls, health checks, APK download redirects, or the SW script itself.
-  if (sameOrigin && (url.pathname.startsWith('/v1/') || url.pathname === '/health' || url.pathname === '/sw.js' || url.pathname === '/get' || url.pathname === '/get.html')) {
+  // Never intercept API calls, health checks, APK download redirects, SW script, or kill-switch URLs.
+  if (sameOrigin && (url.searchParams.has('nosw') || url.pathname.startsWith('/v1/') || url.pathname === '/health' || url.pathname === '/sw.js' || url.pathname === '/get' || url.pathname === '/get.html')) {
     return;
   }
 
