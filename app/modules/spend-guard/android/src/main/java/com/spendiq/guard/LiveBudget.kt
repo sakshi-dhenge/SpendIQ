@@ -1,6 +1,7 @@
 package com.spendiq.guard
 
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,10 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -60,7 +62,12 @@ internal class LiveBudget(private val context: Context) {
         .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val color = if (pill.warning) 0xffb35c00.toInt() else 0xff111413.toInt()
+    // Each is clear on the white of the notification list and on the black beside the camera.
+    val color = when (pill.tone) {
+      "over" -> 0xffe5484d
+      "low" -> 0xffc77a00
+      else -> 0xff1f9d61
+    }.toInt()
     val midnight = Calendar.getInstance().apply {
       add(Calendar.DATE, 1)
       set(Calendar.HOUR_OF_DAY, 0)
@@ -70,9 +77,10 @@ internal class LiveBudget(private val context: Context) {
     }.timeInMillis
     val remaining = (midnight - System.currentTimeMillis()).coerceAtLeast(1L)
     val builder = NotificationCompat.Builder(context, CHANNEL)
-      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon)))
-      .setContentTitle(pill.title)
+      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, color)))
+      .setContentTitle(coloured(pill.title, pill.tone))
       .setContentText(pill.detail)
+      .setSubText(pill.aside)
       .setShortCriticalText(pill.short)
       .setOngoing(true)
       .setStyle(NotificationCompat.ProgressStyle()
@@ -106,7 +114,7 @@ internal class LiveBudget(private val context: Context) {
     if (!supported()) return
     val pkg = showing ?: return
     val category = config?.watched?.get(pkg) ?: return hide()
-    val pill = config.livePill(category) ?: return hide()
+    val pill = config.livePill(category, pkg) ?: return hide()
     if (manager.activeNotifications.any { it.id == ID }) show(pkg, category, pill) else showing = null
   }
 
@@ -115,7 +123,21 @@ internal class LiveBudget(private val context: Context) {
     manager.cancel(ID)
   }
 
-  private fun iconBitmap(name: String): Bitmap {
+  /** Android 17 takes a meaning instead of a colour, and paints the amount green, amber or red itself. */
+  private fun coloured(title: String, tone: String): CharSequence {
+    val amount = Regex("₹[\\d,.]+").find(title)
+    if (Build.VERSION.SDK_INT < 37 || amount == null) return title
+    val meaning = when (tone) {
+      "over" -> Notification.SEMANTIC_STYLE_DANGER
+      "low" -> Notification.SEMANTIC_STYLE_CAUTION
+      else -> Notification.SEMANTIC_STYLE_SAFE
+    }
+    return SpannableString(title).apply {
+      setSpan(Notification.createSemanticStyleAnnotation(meaning), amount.range.first, amount.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+  }
+
+  private fun iconBitmap(name: String, colour: Int): Bitmap {
     val size = 96
     return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
       Canvas(it).apply {
@@ -123,7 +145,7 @@ internal class LiveBudget(private val context: Context) {
         scale(size / 30f, size / 30f)
         translate(3f, 3f)
         drawPath(iconPath(name), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-          color = Color.WHITE
+          color = colour
           style = Paint.Style.STROKE
           strokeWidth = 2f
           strokeJoin = Paint.Join.ROUND

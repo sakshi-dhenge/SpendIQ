@@ -1,4 +1,4 @@
-import { longDate, rupees } from '../core/format.ts';
+import { rupees } from '../core/format.ts';
 import type { Category, Lang } from '../core/types.ts';
 import { categoryWords, mr, type CategoryWords } from './words.ts';
 
@@ -6,16 +6,22 @@ type Copy = {
   budget: (cat: string) => string;
   daysToGo: (n: number) => string;
   over: string;
-  /** "₹840 left", where the budget's name is already beside it. */
-  left: (n: number) => string;
-  /** "₹840 left for food". */
+  /** "₹4,160 spent", where the budget's name is already beside it. */
+  spent: (n: number) => string;
+  /** "₹4,160 spent on food". */
+  spentOn: (n: number, w: CategoryWords) => string;
+  /** The line under it once opened: what is left or over, and of how much. */
+  leftOf: (n: number, limit: number) => string;
+  overOf: (n: number, limit: number) => string;
+  noLimit: string;
+  /** On the widget, under their own words: "₹840 left for food". */
   leftFor: (n: number, w: CategoryWords) => string;
+  /** What the open app took of it. */
+  partAt: (amount: string, app: string) => string;
   /** The words alone, beside the large amount. */
   thisMonth: string;
   monthTitle: (n: number, w: CategoryWords) => string;
-  /** "Till 31 December", and what to say when that is today. */
-  till: (lastDay: Date) => string;
-  lastDay: string;
+  spentAndPlanned: (n: number, planned: number, w: CategoryWords) => string;
   notToday: string;
   buying: string;
   listening: string;
@@ -99,12 +105,16 @@ export const momentCopy: Record<Lang, Copy> = {
     budget: (x) => `${x} budget`,
     daysToGo: (n) => (n === 1 ? 'Last day' : `${n} days to go`),
     over: 'over',
-    left: (n) => `${rupees(n)} left`,
+    spent: (n) => `${rupees(n)} spent`,
+    spentOn: (n, w) => `${rupees(n)} spent ${w.on}`,
+    leftOf: (n, limit) => `${rupees(n)} left of your ${rupees(limit)} budget`,
+    overOf: (n, limit) => `${rupees(n)} over your ${rupees(limit)} budget`,
+    noLimit: 'No budget set for this',
     leftFor: (n, w) => `${rupees(n)} left ${w.for}`,
+    partAt: (n, app) => `${n} on ${app}`,
     thisMonth: 'left this month',
-    monthTitle: (n, w) => `${w.name}: ${rupees(n)} left this month`,
-    till: (d) => `Till ${longDate(d, 'en-IN')}`,
-    lastDay: 'Last day of the month',
+    monthTitle: (n, w) => `${w.name}: ${rupees(n)} spent this month`,
+    spentAndPlanned: (n, planned, w) => `${w.name}: ${rupees(n)} spent, ${rupees(planned)} planned`,
     notToday: 'Not today',
     buying: 'I’m buying',
     listening: 'Listening',
@@ -171,12 +181,16 @@ export const momentCopy: Record<Lang, Copy> = {
     budget: (x) => `${x} का बजट`,
     daysToGo: (n) => (n === 1 ? 'आख़िरी दिन' : `${n} दिन बाकी`),
     over: 'ज़्यादा',
-    left: (n) => `${rupees(n)} बाकी`,
+    spent: (n) => `${rupees(n)} खर्च`,
+    spentOn: (n, w) => `${w.on} ${rupees(n)} खर्च`,
+    leftOf: (n, limit) => `${rupees(limit)} के बजट में से ${rupees(n)} बाकी`,
+    overOf: (n, limit) => `${rupees(limit)} के बजट से ${rupees(n)} ज़्यादा`,
+    noLimit: 'इसका बजट तय नहीं है',
     leftFor: (n, w) => `${w.for} ${rupees(n)} बाकी`,
+    partAt: (n, app) => `${app} पर ${n}`,
     thisMonth: 'इस महीने बाकी',
-    monthTitle: (n, w) => `${w.name}: इस महीने ${rupees(n)} बाकी`,
-    till: (d) => `${longDate(d, 'hi-IN')} तक`,
-    lastDay: 'महीने का आख़िरी दिन',
+    monthTitle: (n, w) => `${w.name}: इस महीने ${rupees(n)} खर्च`,
+    spentAndPlanned: (n, planned, w) => `${w.name}: ${rupees(n)} खर्च, ${rupees(planned)} पहले से तय`,
     notToday: 'आज नहीं',
     buying: 'कुछ लेना है',
     listening: 'सुन रही हूँ',
@@ -243,12 +257,16 @@ export const momentCopy: Record<Lang, Copy> = {
     budget: (x) => `${x} बजेट`,
     daysToGo: (n) => (n === 1 ? 'शेवटचा दिवस' : `${n} दिवस बाकी`),
     over: 'जास्त',
-    left: (n) => `${rupees(n)} बाकी`,
+    spent: (n) => `${rupees(n)} खर्च`,
+    spentOn: (n, w) => `${w.on} ${rupees(n)} खर्च`,
+    leftOf: (n, limit) => `${rupees(limit)} च्या बजेटमधले ${rupees(n)} बाकी`,
+    overOf: (n, limit) => `${rupees(limit)} च्या बजेटपेक्षा ${rupees(n)} जास्त`,
+    noLimit: 'याचं बजेट ठरलेलं नाही',
     leftFor: (n, w) => `${w.for} ${rupees(n)} बाकी`,
+    partAt: (n, app) => `${app} वर ${n}`,
     thisMonth: 'या महिन्यात बाकी',
-    monthTitle: (n, w) => `${w.name}: या महिन्यात ${rupees(n)} बाकी`,
-    till: (d) => mr(longDate(d, 'mr-IN'), 'पर्यंत'),
-    lastDay: 'महिन्याचा शेवटचा दिवस',
+    monthTitle: (n, w) => `${w.name}: या महिन्यात ${rupees(n)} खर्च`,
+    spentAndPlanned: (n, planned, w) => `${w.name}: ${rupees(n)} खर्च, ${rupees(planned)} आधीच ठरलेले`,
     notToday: 'आज नको',
     buying: 'घ्यायचं आहे',
     listening: 'ऐकते आहे',

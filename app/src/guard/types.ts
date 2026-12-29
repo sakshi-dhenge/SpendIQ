@@ -12,22 +12,23 @@ export type GuardPermission = 'usage' | 'live' | 'overlay' | 'microphone' | 'not
 export type PermissionState = 'granted' | 'denied' | 'unavailable';
 
 export type Pill = {
-  /** Shown while the pill is wide, for example "₹840 left for food". */
+  /** Shown while the pill is wide, for example "₹4,160 spent on food". */
   text: string;
-  /** Read out by TalkBack, for example "Food budget, ₹840 left". */
+  /** Read out by TalkBack, for example "Food budget, ₹4,160 spent. ₹840 left of your ₹5,000 budget". */
   label: string;
   /** The budget's name alone, for the iPhone's wider layouts and the list in Shortcuts: "Food budget". */
   budget: string;
-  /** The amount beside that name: "₹840 left". */
-  left: string;
-  /** Beside the camera or in the status bar, where only about six characters fit: "₹840". */
+  /** The amount beside that name: "₹4,160 spent". */
+  spent: string;
+  /** Beside the camera or in the status bar, where only about six characters fit: "₹4,160". */
   short: string;
-  /** The Live Update once opened: "Food: ₹840 left this month", then "Till 31 December", then a button. */
+  /** The Live Update once opened: "Food: ₹4,160 spent this month", then "₹840 left of your ₹5,000 budget", then a button. */
   title: string;
   detail: string;
   action: string;
-  /** Share of the budget left, 0 to 1, drawn as the ring or the bar. */
+  /** Share of the budget used, 0 to 1, drawn as the ring or the bar. */
   fraction: number;
+  /** Green, amber and red over other apps. */
   tone: BudgetTone;
   icon: CategoryIcon;
 };
@@ -49,7 +50,9 @@ export type WidgetDay = {
 
 export type GuardConfig = {
   widget?: WidgetDay[];
-  watched: { pkg: string; categoryId: string }[];
+  /** `here` is this app's own part of the month, true until `hereTill`, in epoch milliseconds. */
+  watched: { pkg: string; categoryId: string; here?: string }[];
+  hereTill: number;
   /** Local midnight, in epoch milliseconds, of the day `days[0]` belongs to. */
   from: number;
   /**

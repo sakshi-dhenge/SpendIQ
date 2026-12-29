@@ -34,14 +34,15 @@ internal data class Pill(
   val text: String,
   val label: String,
   val short: String,
-  val amount: String,
   val title: String,
   val detail: String,
   val action: String,
   val notNow: String,
   val fraction: Float,
   val icon: String,
-  val warning: Boolean
+  val tone: String,
+  /** A line of its own once opened: their own words from earlier, or what this app took of the month. */
+  val aside: String? = null
 )
 
 internal class GuardConfig(json: String) {
@@ -52,6 +53,10 @@ internal class GuardConfig(json: String) {
       val app = apps.getJSONObject(index)
       app.getString("pkg") to app.getString("categoryId")
     }
+  }
+  private val hereTill = config.optLong("hereTill")
+  private val here = config.getJSONArray("watched").let { apps ->
+    (0 until apps.length()).map { apps.getJSONObject(it) }.filter { it.has("here") }.associate { it.getString("pkg") to it.getString("here") }
   }
   val payments = config.optJSONArray("payments")?.let { list ->
     (0 until list.length()).map { list.getString(it) }.toSet()
@@ -83,20 +88,18 @@ internal class GuardConfig(json: String) {
     return WidgetState(day, notes)
   }
 
-  fun livePill(category: String): Pill? {
-    val pill = pills[category] ?: return null
-    val note = widget().notes.firstOrNull { it.getString("categoryId") == category } ?: return pill
-    return pill.copy(title = note.getString("quote"), detail = pill.title, short = pill.amount)
+  /** The amounts always stay. */
+  fun livePill(category: String, pkg: String? = null): Pill? {
+    val note = widget().notes.firstOrNull { it.getString("categoryId") == category }?.getString("quote")
+    return pills[category]?.copy(aside = note ?: here[pkg].takeIf { System.currentTimeMillis() < hereTill })
   }
 
   private fun pillsOf(budgets: JSONObject) = budgets.keys().asSequence().associateWith { id ->
     val p = budgets.getJSONObject(id)
     Pill(
-      p.getString("text"), p.getString("label"),
-      if (p.getString("tone") == "over") config.optString("over", "Over") else p.getString("short"),
-      p.getString("short"), p.getString("title"), p.getString("detail"), p.getString("action"), config.optString("notNow", "Not now"),
+      p.getString("text"), p.getString("label"), p.getString("short"), p.getString("title"), p.getString("detail"), p.getString("action"), config.optString("notNow", "Not now"),
       p.getDouble("fraction").coerceIn(0.0, 1.0).toFloat(),
-      p.getString("icon"), p.getString("tone") != "ok"
+      p.getString("icon"), p.getString("tone")
     )
   }
 }

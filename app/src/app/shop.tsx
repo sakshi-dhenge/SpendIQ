@@ -100,7 +100,7 @@ export default function Shop() {
           <View style={{ flex: 1 }}>
             <T w="s" size="h1" color={khaana.red}>Khaana</T>
             <T size="small" color={khaana.sub}>{say.note}</T>
-            {seen ? null : <T size="small" w="m" color={khaana.ink}>{say.tap(pill.left)}</T>}
+            {seen ? null : <T size="small" w="m" color={khaana.ink}>{say.tap(pill.spent)}</T>}
           </View>
           <Tap accessibilityLabel={say.leave} onPress={leave} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: khaana.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Tap>
         </View>

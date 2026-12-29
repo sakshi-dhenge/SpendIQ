@@ -5,7 +5,7 @@ struct Pill: Codable, Hashable {
   let text: String
   let label: String
   let budget: String
-  let left: String
+  let spent: String
   let short: String
   let detail: String
   let action: String

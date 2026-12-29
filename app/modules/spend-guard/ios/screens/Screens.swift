@@ -50,7 +50,7 @@ final class Screens: XCTestCase {
     save("app-3-setup-end")
     tap(app, "Show me how it looks")
     XCUIDevice.shared.press(.home)
-    see("Food budget, ₹840 left")
+    see("Food budget, ₹5,160 spent")
     save("app-4-compact")
     expand()
     save("app-5-expanded")
@@ -141,7 +141,7 @@ final class Screens: XCTestCase {
     choose("Play")
     save("shortcuts-after-play")
     describe(springboard, "shortcuts-after-play")
-    see("Food budget, ₹840 left")
+    see("Food budget, ₹5,160 spent")
     save("shortcuts-played")
 
     openSampleMonth()

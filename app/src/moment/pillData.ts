@@ -1,31 +1,38 @@
 import { rupees, shortRupees } from '../core/format.ts';
-import type { BudgetState, Today } from '../core/money.ts';
-import type { Category, Lang } from '../core/types.ts';
+import { countable, type BudgetState, type Today } from '../core/money.ts';
+import type { Category, Lang, Spend } from '../core/types.ts';
 import type { Pill } from '../guard/types.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { categoryWords } from '../i18n/words.ts';
 
-/** What this budget has left for the month. With `day`, the opened alert also names the date it has to last till. */
-export function pillFor(c: Category, s: BudgetState, today: Today, lang: Lang, day?: Date): Pill {
+/** What this budget has already paid out this month. Its colour says how the budget is doing, and opened it gives the limit and the difference. */
+export function pillFor(c: Category, s: BudgetState, today: Today, lang: Lang): Pill {
   const t = momentCopy[lang];
   const w = categoryWords(lang, c);
+  const planned = s.planned ?? 0;
+  const paid = s.spent - planned;
+  const spent = t.spent(paid);
   // Money they set aside for today is theirs to enjoy, however the rest of the budget is doing.
-  const plan = today.plan;
-  const over = s.left < 0 && !plan;
-  const left = plan ? `${rupees(plan.amount)} ${t.aside}` : over ? `${rupees(-s.left)} ${t.over}` : t.left(s.left);
-  const plain = !plan && !over;
+  const detail = today.plan ? t.enjoyPlan : s.limit <= 0 ? t.noLimit : s.left < 0 ? t.overOf(-s.left, s.limit) : t.leftOf(s.left, s.limit);
   const budget = t.budget(w.owner);
   return {
-    text: plain ? t.leftFor(s.left, w) : left,
-    label: `${budget}, ${left}`,
+    text: t.spentOn(paid, w),
+    label: `${budget}, ${spent}. ${detail}`,
     budget,
-    left,
-    short: over ? `−${shortRupees(-s.left)}` : shortRupees(plan ? plan.amount : s.left),
-    title: plain ? t.monthTitle(s.left, w) : `${budget}: ${left}`,
-    detail: plan ? t.enjoyPlan : over || !day ? t.daysToGo(s.daysToGo) : s.daysToGo === 1 ? t.lastDay : t.till(new Date(day.getFullYear(), day.getMonth() + 1, 0)),
+    spent,
+    short: shortRupees(paid),
+    title: planned ? t.spentAndPlanned(paid, planned, w) : t.monthTitle(paid, w),
+    detail,
     action: t.buying,
-    fraction: s.fraction,
-    tone: plan ? 'ok' : s.tone,
+    fraction: s.limit > 0 ? Math.max(0, Math.min(1, s.spent / s.limit)) : 0,
+    tone: today.plan || s.limit <= 0 ? 'ok' : s.tone,
     icon: c.icon,
   };
+}
+
+/** The part of it that went to the app now open: "₹2,340 on Swiggy". */
+export function partAt(app: { name: string; categoryId: string }, spends: Spend[], now: Date, lang: Lang): string | undefined {
+  const named = new RegExp(`\\b${app.name}\\b`, 'i');
+  const n = countable(spends, now).reduce((sum, s) => sum + (s.categoryId === app.categoryId && s.source !== 'plan' && named.test(s.merchant) ? s.amount : 0), 0);
+  return n > 0 ? momentCopy[lang].partAt(rupees(n), app.name) : undefined;
 }

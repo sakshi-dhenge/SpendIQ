@@ -67,7 +67,9 @@ export const night = {
   lowGone: '#3d2f1a',
 } as const;
 /** What is around the black card and never inside it: the app behind it, dimmed, and the camera hole. */
-export const outside = { veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
+export const outside = {
+  /** Over budget, on black. Only over other apps, where one colour has to say it all. */
+  over: '#ff7a6b', veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
 
 export type Tone = Record<keyof typeof night, string>;
 /** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */

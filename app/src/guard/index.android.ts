@@ -1,7 +1,6 @@
 import { requireNativeModule, type EventSubscription } from 'expo';
 import { UPI_APPS } from '../core/subscriptions.ts';
 import { widgetCopy } from '../i18n/widget.ts';
-import { momentCopy } from '../i18n/moment.ts';
 import { useStore } from '../state/store.ts';
 import type { Guard } from './types.ts';
 
@@ -20,10 +19,8 @@ export const guard: Guard = {
   request: (permission) => native.request(permission),
   configure: (config) => {
     const { lang } = useStore.getState().profile;
-    const copy = momentCopy[lang];
-    const over = lang === 'en-IN' ? 'Over' : copy.over;
     const { start, ask, notNow } = widgetCopy[lang];
-    return native.configure(JSON.stringify({ ...config, over, start, ask, notNow, payments: UPI_APPS.map((a) => a.pkg) }));
+    return native.configure(JSON.stringify({ ...config, start, ask, notNow, payments: UPI_APPS.map((a) => a.pkg) }));
   },
   start: (mode) => native.start(mode === 'enable'),
   stop: () => native.stop(),

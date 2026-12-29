@@ -27,6 +27,8 @@ export type BudgetState = {
   perDay: number;
   daysToGo: number;
   tone: BudgetTone;
+  /** The part of `spent` that is only set aside for a plan and not paid yet. */
+  planned?: number;
 };
 
 const toneOf = (left: number, limit: number): BudgetTone =>
@@ -109,7 +111,7 @@ export function dayTotals(c: Category, spends: Spend[], now: Date) {
   const planned = values?.plans.map((s) => ({ s, day: new Date(s.at).getDate() })) ?? [];
   const reservedDays = new Set(planned.filter((p) => p.day > date).map((p) => p.day)).size;
   const plan = planned.find((p) => p.day === date)?.s;
-  const month = budgetState(c.limit, values?.spent ?? 0, now, reservedDays + (plan ? 1 : 0));
+  const month: BudgetState = { ...budgetState(c.limit, values?.spent ?? 0, now, reservedDays + (plan ? 1 : 0)), planned: planned.reduce((n, p) => n + p.s.amount, 0) };
   const spent = values?.days[date] ?? 0;
   const shares = Math.max(1, month.daysToGo - reservedDays);
   const share = plan ? plan.amount : Math.max(0, Math.floor((month.left + spent) / shares));

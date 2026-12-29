@@ -19,12 +19,11 @@ const DAILY = /a day\b|per day|for today|today[’']s|days of|tomorrow has|र�
 function lines(lang: Lang): string[] {
   const c = momentCopy[lang];
   const w = categoryWords(lang, food);
-  const day = new Date('2026-12-31T00:00:00');
   return [
     ...[...Object.values(c), ...Object.values(widgetCopy[lang])].filter((x) => typeof x === 'string'),
     ...Object.values(widgetCopy[lang].pin),
     ...[340, 0].flatMap((n) => [c.leaves(n, w), c.notWas(n, 840, w), c.leftAfter(n, w), c.leftNow(n, w), c.stays(n, w)]),
-    c.left(840), c.leftFor(840, w), c.monthTitle(840, w), c.till(day), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500, w), c.kept(500),
+    c.spent(840), c.spentOn(840, w), c.leftFor(840, w), c.leftOf(840, 5000), c.overOf(840, 5000), c.partAt('₹840', 'Swiggy'), c.spentAndPlanned(840, 200, w), c.monthTitle(840, w), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500, w), c.kept(500),
     ...[true, false].flatMap((fits) => [[0, 700], [0, 0], [210, -210]].map(([overBy, left]) => c.spoken({ item: 'Biryani', fits, overBy, left }, w))),
   ];
 }
@@ -37,8 +36,8 @@ test('nothing on the pill, the card, the widget or read aloud is an amount for a
         const t = new Date(date);
         for (const k of seedCategories) {
           const { month, today } = dayTotals(k, spends, t);
-          const p = pillFor(k, month, today, lang, t);
-          said.push(p.text, p.label, p.left, p.title, p.detail);
+          const p = pillFor(k, month, today, lang);
+          said.push(p.text, p.label, p.spent, p.title, p.detail);
         }
         const note = { id: 'n', at: date, categoryId: 'food', words: 'dal', shown: 0 };
         const day = widgetOn({ demo: false, categories: seedCategories, spends, goal: seedGoal, skips: seedSkips, profile: { lang } }, [note], t);

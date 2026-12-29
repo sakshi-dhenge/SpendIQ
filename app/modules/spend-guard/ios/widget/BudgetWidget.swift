@@ -26,7 +26,7 @@ struct BudgetLiveActivity: Widget {
           else { CategoryIcon(pill: pill).font(.system(size: 22, weight: .semibold)).frame(maxHeight: .infinity) }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if !context.isStale { AmountLeft(pill: pill).frame(maxHeight: .infinity) }
+          if !context.isStale { AmountSpent(pill: pill).frame(maxHeight: .infinity) }
         }
         DynamicIslandExpandedRegion(.bottom) {
           if !context.isStale {
@@ -37,7 +37,7 @@ struct BudgetLiveActivity: Widget {
                 NameAndDetail(pill: pill, size: 14)
                 NameAndDetail(pill: pill, size: 13)
               }
-              ShareLeft(pill: pill)
+              ShareUsed(pill: pill)
               BuyingButton(state: state)
             }
           }
@@ -51,7 +51,7 @@ struct BudgetLiveActivity: Widget {
         if !context.isStale { ShortAmount(pill: pill) }
       } minimal: {
         if context.isStale { Expired() }
-        else { RingLeft(pill: pill, size: 23, symbol: true) }
+        else { RingUsed(pill: pill, size: 23, symbol: true) }
       }
       .widgetURL(state.card())
       .keylineTint(context.isStale ? .white : pill.tint)
@@ -74,9 +74,9 @@ private struct LockScreenBudget: View {
         CategoryIcon(pill: pill).font(.system(size: 17, weight: .semibold))
         BudgetName(pill: pill)
         Spacer(minLength: 8)
-        AmountLeft(pill: pill)
+        AmountSpent(pill: pill)
       }
-      ShareLeft(pill: pill)
+      ShareUsed(pill: pill)
       HStack(spacing: 12) {
         Detail(pill: pill)
         Spacer(minLength: 0)
@@ -103,7 +103,7 @@ private struct ShortAmount: View {
     ViewThatFits(in: .horizontal) {
       amount(15)
       amount(13)
-      RingLeft(pill: pill, size: 17, symbol: false)
+      RingUsed(pill: pill, size: 17, symbol: false)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(pill.label)
@@ -118,11 +118,11 @@ private struct ShortAmount: View {
   }
 }
 
-private struct AmountLeft: View {
+private struct AmountSpent: View {
   let pill: Pill
   var body: some View {
     // The budget's name is always beside it.
-    Text(pill.left)
+    Text(pill.spent)
       .font(.system(size: 20, weight: .semibold))
       .monospacedDigit()
       .foregroundStyle(pill.tint)
@@ -166,7 +166,7 @@ private struct Detail: View {
   }
 }
 
-private struct ShareLeft: View {
+private struct ShareUsed: View {
   let pill: Pill
   var body: some View {
     GeometryReader { space in
@@ -179,7 +179,7 @@ private struct ShareLeft: View {
   }
 }
 
-private struct RingLeft: View {
+private struct RingUsed: View {
   let pill: Pill
   let size: CGFloat
   let symbol: Bool
@@ -214,7 +214,14 @@ private struct BuyingButton: View {
 
 private extension Pill {
   var share: Double { min(max(fraction, 0), 1) }
-  var tint: Color { tone == "ok" ? .white : Color(red: 0xF0 / 255, green: 0xB4 / 255, blue: 0x5C / 255) }
+  /// Green while there is room, amber when little is left, red once over.
+  var tint: Color {
+    switch tone {
+    case "over": Color(red: 0xFF / 255, green: 0x7A / 255, blue: 0x6B / 255)
+    case "low": Color(red: 0xF0 / 255, green: 0xB4 / 255, blue: 0x5C / 255)
+    default: Color(red: 0x5F / 255, green: 0xD9 / 255, blue: 0x9C / 255)
+    }
+  }
 
   /// Apple's own symbols, so the icon takes the weight and height of the amount beside it.
   var symbol: String {

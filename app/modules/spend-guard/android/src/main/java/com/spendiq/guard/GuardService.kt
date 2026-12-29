@@ -222,7 +222,7 @@ class GuardService : Service() {
   }
 
   private fun show(pkg: String, category: String, config: GuardConfig) {
-    val pill = config.livePill(category) ?: return hide()
+    val pill = config.livePill(category, pkg) ?: return hide()
     if (LiveBudget.available(this) && !(inCall() && Settings.canDrawOverlays(this))) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
   }

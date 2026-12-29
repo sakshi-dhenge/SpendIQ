@@ -27,7 +27,11 @@ internal class PillView(context: Context, private var data: Pill) : View(context
     textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics)
   }
   private var icon = iconPath(data.icon)
-  private val tone get() = if (data.warning) 0xfff0b45c.toInt() else 0xfff3f5f4.toInt()
+  private val tone get() = when (data.tone) {
+    "over" -> 0xffff7a6b
+    "low" -> 0xfff0b45c
+    else -> 0xff5fd99c
+  }.toInt()
   var progress = 0f
 
   init {
@@ -65,6 +69,7 @@ internal class PillView(context: Context, private var data: Pill) : View(context
       canvas.drawPath(icon, stroke)
       canvas.restore()
 
+      text.color = tone
       text.alpha = alpha
       canvas.drawText(data.text, dp(TEXT_AT).toFloat(), radius - (text.ascent() + text.descent()) / 2, text)
     }

@@ -15,6 +15,7 @@ holds the reasons.
 | "This for today, cost numbers… cringe to read." | Money is always the month's. No amount per day or per week. Only when somebody asks for a daily average do they get one, with the month beside it. |
 | "Why ask the user and burden them?" | Sort and guess first, and let them correct it. One correction covers every later payment to that place. |
 | "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
+| "Showing just 'Over' does not make any sense." | The live alert shows the amount spent this month, coloured green, amber or red. The limit and how far over are one tap away. A verdict without its number tells nobody anything. |
 | "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
 | "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
 | "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The time of day sets the sky. |
