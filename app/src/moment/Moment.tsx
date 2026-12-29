@@ -387,12 +387,9 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     const put = sent ? 0 : canPut(mine.amount, left);
     line = [skipSay.on(mine.shop), aside(copy.undo, () => { notAlso(); takeBack('skip', mine.id); feedback('tick'); setStep({ s: 'open' }); })];
     title = one.amount ? (
-      <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <Amount value={one.amount} size="hero" w="s" color={night.saved} />
-          <T color={night.sub}>{skipSay.beside[one.how]}</T>
-        </View>
-        <Note>{told}</Note>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <Amount value={one.amount} size="hero" w="s" color={night.saved} />
+        <T color={night.sub}>{skipSay.beside[one.how]}</T>
       </View>
     ) : <Title>{told}</Title>;
     const exit = onLeaveApp ? <NightButton flex={1} label={shopName ? skipSay.leave(shopName) : copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton flex={1} label={copy.done} kind="light" onPress={leave} />;
