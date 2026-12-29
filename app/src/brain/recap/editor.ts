@@ -23,7 +23,11 @@ export function candidates(r: Recap): Inside[] {
     .sort((a, b) => weight(b) - weight(a));
 }
 
-/** A strong observation first, different kinds of evidence, then what they passed up and their goal. */
+/** What they passed up and their goal close a month, whoever chose the pages. */
+const end = (p: Inside) => p.is === 'goal' ? 2 : p.is === 'veto' ? 1 : 0;
+const closing = (pages: Inside[]) => [...pages].sort((a, b) => end(a) - end(b));
+
+/** A strong observation first, then different kinds of evidence. */
 function local(all: Inside[]): Inside[] {
   const chosen: Inside[] = [];
   const formats = new Set<string>();
@@ -36,8 +40,7 @@ function local(all: Inside[]): Inside[] {
     if (chosen.length === 6) break;
   }
   for (const p of all) if (chosen.length < FEWEST && !chosen.includes(p)) chosen.push(p);
-  const end = (p: Inside) => p.is === 'goal' ? 2 : p.is === 'veto' ? 1 : 0;
-  return chosen.sort((a, b) => end(a) - end(b));
+  return chosen;
 }
 
 /** What the editor reads of a page: fixed English words and figures, never the name of a shop, a goal or a skipped thing. */
@@ -68,5 +71,5 @@ export function readPicks(ask: RecapAsk, reply: unknown): string[] {
 export function edition(r: Recap, picks: string[] = []): Recap {
   const all = candidates(r);
   const chosen = picks.flatMap((id) => all.find((p) => idOf(p) === id) ?? []);
-  return { ...r, pages: [r.pages[0], ...(chosen.length >= FEWEST ? chosen : local(all)), r.pages.at(-1)!] };
+  return { ...r, pages: [r.pages[0], ...closing(chosen.length >= FEWEST ? chosen : local(all)), r.pages.at(-1)!] };
 }
