@@ -84,6 +84,7 @@ type Now = { arm: string; id: string; fresh: number; again: number; paise: numbe
 const here = new AsyncLocalStorage<Now>();
 class Stopped extends Error {}
 const sentAt: number[] = [];
+let turning = 0;
 /** Two numbers he may say that are in no result: the cyber crime line and Tele-MANAS. */
 const HELPLINES = '1930 14416';
 
@@ -113,8 +114,6 @@ const sarvam = new Sarvam(settings.apiKey, { base: settings.sarvamUrl, charge: (
   if (before !== undefined) { now.again++; return new Response(before, { headers: { 'content-type': 'application/json' } }); }
   const worst = !real ? 0 : chat ? atMost(body, JSON.parse(body).max_tokens, price) : ((JSON.parse(body).input?.length ?? 1000) * price.language) / 1000 * GST;
   if (!purse.take(worst)) throw new Stopped();
-  // Pay as you go allows 60 chat requests a minute.
-  while (real && sentAt.filter((t) => Date.now() - t < 60_000).length >= 55) await new Promise((r) => setTimeout(r, 500));
   sentAt.push(Date.now());
   now.fresh++;
   let cost: number | undefined;
@@ -161,7 +160,11 @@ async function talk(arm: string, one: Case): Promise<Result | undefined> {
   for (const [said, want] of one.turns) {
     const start = Date.now();
     const [calls, from] = [now.fresh + now.again, now.asked.length];
-    const turn: Turn | undefined = await here.run(now, () => agentFor(ctx)(said, { working() {} }, new AbortController().signal));
+    // Pay as you go allows 60 chat requests a minute. The wait is before a question and never inside it, where it would look like a model that
+    // didn't reply in time, and it leaves room for the calls of the questions already under way.
+    while (real && sentAt.filter((t) => Date.now() - t < 60_000).length + 5 * turning >= 55) await new Promise((r) => setTimeout(r, 500));
+    turning++;
+    const turn: Turn | undefined = await here.run(now, () => agentFor(ctx)(said, { working() {} }, new AbortController().signal)).finally(() => { turning--; });
     // A question that ran into the limit was answered by the phone alone, which says nothing about the model.
     if (purse.stopped) return undefined;
     const asked = now.asked.slice(from);

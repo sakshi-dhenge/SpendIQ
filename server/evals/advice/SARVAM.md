@@ -61,3 +61,19 @@ So these are open, and only a paid run on Sarvam answers them. The few to compar
 | `t03`, `t06` | Temperature 0.3 and 0.6 | 0 is our choice, 0.6 is theirs. Does he get figures as right, and sound less alike each time? |
 | `flagship` | `sarvam-105b`, thinking off | The same weights without the post-training for dialogue. Better at plans, or only stiffer? |
 | `think` | `sarvam-105b`, thinking `low`, `max_tokens` 4,096 | The only way to more thinking. For plans and challenged figures only, if it earns its seconds and its output tokens. |
+
+## Measured on Sarvam, 30 December 2026
+
+The first paid run: the 35 dev conversations, 95 questions, with the prompt as it was on main. These are ours, not Sarvam's pages.
+
+- **It is fast.** Half of the answers came in under a second, 1.4 calls a question, 2 paise a question with GST. So a second call
+  for a sum costs about a second and a paisa.
+- **It does sums in its head.** In 14 of 95 answers it wrote an amount that stood in no result, mostly its own arithmetic on
+  amounts that did. It answered at once where a tool had the figure.
+- **It copies amounts out of examples.** ₹12,400 and ₹1,560 stood in the prompt's examples and came back as the person's own
+  money. An example in a prompt for this model has no amount in it.
+- **It answered Hindi typed in English letters in Devanagari** twice, and the phone sent that back.
+- **No setting beat the one we have.** On the 19 conversations all four arms answered, leaving out the questions our own runner
+  spoiled: figures right in 39 of 44 answers as we run it, 38 of 41 at temperature 0.6, 24 of 31 on `sarvam-105b` without
+  thinking, 37 of 38 with thinking. Thinking looks better on figures and worse on the other checks, a second slower, on too few
+  answers to act on. The runner's brake has been put right since, so this is worth one clean run on plans only.

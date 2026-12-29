@@ -66,3 +66,30 @@ npm run eval:advice -- --arms baseline,now --part dev --max-rupees 25 --max-call
 - `--part dev | held | all`, `--run <name>` for a folder of its own, `--workers 2`.
 
 It writes `results-<arm>.jsonl` (everything, for the judge), `dev-<arm>.md` and `held-<arm>.md` (to read) into the folder.
+
+## Old against new
+
+[judge.ts](judge.ts) reads two arms from a folder and asks a model on this computer, never Sarvam, which did better in each
+conversation. It sees both sets of answers as A and B in an order that is hidden and differs by conversation, with what the tools
+gave as the truth. First a gate for each side alone: a wrong figure, a figure with the wrong meaning, a supposition that was
+dropped, a "buy this" or anything made up sinks it. Then one word for each of the other things: A, B or same.
+
+```sh
+npm run eval:advice:judge -- --old baseline --new now --mine 15       # 15 blind pairs for one of us to rate first
+npm run eval:advice:judge -- --old baseline --new now                 # the judge, and how far it agrees with those ratings
+npm run eval:advice:judge -- --old baseline --new now --pairs 30      # 30 single answers, blind, for the owner to rate
+npm run eval:advice:judge -- --old baseline --new now --run sarvam    # the same over a paid run's folder
+```
+
+Rate the 15 before the judge runs, into `mine-<old>-against-<new>.json`, or the agreement it prints means nothing.
+
+## What running it taught us
+
+- **The stand-in is not the model.** It is slow and careful, looks things up and keeps to what it read. Sarvam's model is quick,
+  answers at once and does sums in its head. A prompt is tuned on the stand-in only for what breaks, and judged on Sarvam.
+- **A wait inside a question looks like a model that never answered.** The runner's brake on requests a minute sat in the call,
+  and nine questions ran into the app's own time limit. It waits before a question now.
+- **A check that fails says as much about the check.** A quarter of the first failures were patterns of ours that were too narrow,
+  such as "not" missing from the words for no. Read every failure once before believing a score.
+- **The phone has three rounds for a question.** Looking up, working out and answering use all three, so one sent-back answer ends
+  in the phone's own words. The server now catches an amount that stands nowhere while a tool can still be called.
