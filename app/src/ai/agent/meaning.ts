@@ -32,6 +32,8 @@ export type Fact = {
   budget?: { id: string; name: string };
   /** "2026-12", for what belongs to one month. */
   month?: string;
+  /** It is for twelve months, and never for one. */
+  year?: true;
   /** The day a bank said it, when that is too long ago to be today's. */
   since?: string;
 };
@@ -210,7 +212,8 @@ export function lookFacts(d: Drawn, l: World, now: Date, called: (id: string) =>
 
 const whose = (f: Fact) => (f.of === ALL ? 'all of them together' : f.names?.[0]);
 /** A figure in words, for the model to put a sentence right with. */
-export function told(f: Fact): string {
+export const told = (f: Fact): string => `${meant(f)}${f.year ? ', for a whole year' : ''}`;
+function meant(f: Fact): string {
   const [n, who] = [rupees(f.amount), whose(f)];
   const on = who ? ` ${f.of?.startsWith('at ') ? 'at' : 'on'} ${who}` : '';
   switch (f.is) {

@@ -69,7 +69,7 @@ import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
 import { argsProblem, mended } from './tools.ts';
-import { bare, monthKey, speaksOfEarlier } from './reader.ts';
+import { bare, claimsIn, monthKey, speaksOfEarlier } from './reader.ts';
 import { told as factSaid, type Fact } from './meaning.ts';
 import { drawnFor, lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
@@ -409,10 +409,19 @@ function bothSaid(r: Round, says: (string | undefined)[]): string | undefined {
   return (asksBoth(r.heard, r.l) ? all.slice(0, 2) : all.slice(0, 1)).join('\n\n') || undefined;
 }
 
+/** A sum has the title the model gave it, so the phone only says it when that title is so. */
+function vouched(r: Round, { made: { card: c } }: Ran): boolean {
+  if (!meaning.on || c?.is !== 'look' || c.drawn.as !== 'sum') return true;
+  try {
+    const proof = proofOf(r);
+    // Of a title that can't be read nothing is known, unless every number in the sum is theirs.
+    return sound(c, r, proof) && (!isLater(r.lang) || !proof.sums?.has(Math.round(c.drawn.value)) || claimsIn(`${leadingText(c.drawn, r.lang)} ${c.drawn.title}`, proof.names, r.at).some((x) => x.is.length > 0));
+  } catch { return false; }
+}
 /** What is there when no answer came: the last round leads, in the phone's own words. */
 function ownTurn(r: Round, asked: boolean, again = false): Turn {
   const say = agentCopy[r.lang];
-  const with_ = r.ran.filter((x) => (x.made.card || x.made.say) && !r.guessed.has(x.call.id));
+  const with_ = r.ran.filter((x) => (x.made.card || x.made.say) && !r.guessed.has(x.call.id) && vouched(r, x));
   // Today's limit won't be gone in a minute, so only the others offer the question again.
   if (!with_.length && r.why) return turnOf(r, { say: say.noReply[r.why], ...(r.why !== 'limit' && { next: [r.heard] }), cards: [], by: 'phone' }, asked);
   if (!with_.length) return turnOf(r, { say: coach.mode === 'live' ? say.sorry : say.noAI, cards: [], by: 'phone', ...(coach.mode !== 'live' && { next: say.tryThese }) }, asked);
@@ -557,10 +566,11 @@ function withoutFaults(r: Round, say: string): string {
 
 /** No sentence of his can stand. The pictures he chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {
-  const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]);
+  const off = new Set(r.ran.filter((x) => !vouched(r, x)));
+  const chosen = unique([...final.show.flatMap((id) => r.talk.cards.get(id) ?? []), ...r.ran.flatMap((x) => x.made.card ?? []).filter((c) => stays(c, r.heard))]).filter((c) => ![...off].some((x) => x.made.card === c));
   if (!chosen.length) return withRest(r, final, ownTurn(r, true));
   // Whatever was looked up for the other half is said too, though he drew only one.
-  const say = bothSaid(r, [...chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say), ...r.ran.filter((x) => !r.guessed.has(x.call.id)).map((x) => x.made.say)]) ?? '';
+  const say = bothSaid(r, [...chosen.map((c) => r.ran.find((x) => x.made.card === c)?.made.say), ...r.ran.filter((x) => !r.guessed.has(x.call.id) && !off.has(x)).map((x) => x.made.say)]) ?? '';
   return withRest(r, final, turnOf(r, { say, cards: chosen.slice(0, PICTURES), by: 'phone' }, true));
 }
 /** The phone's own sentence for something it read for this question, first of all what has an amount in common with his answer. */
@@ -583,20 +593,28 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
   const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id)) && about;
   const left = withoutFaults(r, without(final.say, proof, whole, answered ? () => undefined : mendedIn(r)));
   const rest = answered ? sentencesOf(left).filter((x, i, all) => !amountsOf(x).length && !/[:：]\s*$/.test(x) && !(follows(x) && i > 0 && amountsOf(all[i - 1]).length)).join(' ') : left;
+  // What was looked up for this question and shares a figure or a name with what he said of it.
+  const read = lookedUp(r, his);
+  const near = !!read && (amountsOf(read.say).some((x) => his.has(x.value)) || [...proof.names].some(([name, of]) => named.has(of) && bare(read.say).includes(name)));
   // Only our own words for a figure are left, so what was looked up answers better.
-  if (!answered && wordsIn(rest) >= 4 && !hasHis(rest, final.say)) { const read = lookedUp(r, his); if (read) return read; }
+  if (!answered && read && wordsIn(rest) >= 4 && !hasHis(rest, final.say)) return read;
+  if (wordsIn(rest) < 4 && near && !r.ran.some((x) => x.made.say === own.say)) return read;
   if (wordsIn(rest) < 4) return about || !amountsOf(own.say).length ? own : { ...own, say: notKnown(r) };
   const { say, bad } = check({ ...final, say: rest, next: [] }, { proof, known: r.known().known, sources: r.talk.sources, names: r.talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final), ready: waits(r), card: hasCard(r), told: r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n') });
   if (bad.length || !say) return own;
-  return { ...own, say: answered ? `${own.say}\n\n${say}` : amountsOf(say).length ? say : `${say}\n\n${notKnown(r)}`, ...(!answered && { next: [] }) };
+  if (!answered && !amountsOf(say).length) {
+    // Words alone don't answer, and "I can't answer" never follows them. What was looked up for this question goes before them.
+    return near ? { ...read, say: `${read.say}\n\n${say}` } : { ...own, say, next: [] };
+  }
+  return { ...own, say: answered ? `${own.say}\n\n${say}` : say, ...(!answered && { next: [] }) };
 }
 /**
  * What goes back with an answer that can't stand: which sentence, and what may be said in its place. A model says a note after us, so
  * this one has no word that explains a figure.
  */
 function noteOn(r: Round, final: Final, { bad, wrong = [] }: Checked_): string {
-  const facts = [...new Set(wrong.flatMap((x) => x.truth ?? (x.fact?.is === 'spent' ? [] : x.fact ?? [])))];
-  const may = [...new Set(facts.flatMap((f) => (f.is === 'keeps' ? `that change keeps ${rupees(f.amount)} a month` : clauseOf(f, 'en-IN', r.at) ?? [])))].slice(0, 3);
+  const facts = [...new Set(wrong.flatMap((x) => x.truth ?? (x.fact?.is === 'spent' || (x.fact?.budget && !(x.fact.names ?? []).some((n) => bare(`${final.say} ${r.heard}`).includes(bare(n)))) ? [] : x.fact ?? [])))];
+  const may = [...new Set(facts.flatMap((f) => (f.is === 'keeps' ? `that change keeps ${rupees(f.amount)} a ${f.year ? 'year' : 'month'}` : clauseOf(f, 'en-IN', r.at) ?? [])))].slice(0, 3);
   const whys = new Set(wrong.map((x) => x.why));
   return [
     `You answered: "${final.say}".`,

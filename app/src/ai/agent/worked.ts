@@ -54,6 +54,7 @@ const ADDED = new RegExp(String.raw`${B}(?:together|both|total|totals|altogether
 const HALF = new RegExp(String.raw`${B}(?:half|halved?|halving|aadh\w*|आध[ाेी]|निम्म\S*|अर्ध\S*)${E}`, 'iu');
 const APART = new RegExp(String.raw`${B}(?:short|gap|missing|more|less|fewer|needs?|kam|kami|zyada|jyada|jast|chahiye|कम|कमी|ज्यादा|जास्त|चाहिए|अंतर|हवे\S*)${E}`, 'iu');
 const STAYING = new RegExp(String.raw`${B}(?:left|leav(?:es?|ing)|remain\w*|stays?|still|rest|bach\w*|baa?ki|ur(?:tat|til|el)|rah\w*|बच\S*|बाकी|उर\S*|शिल्लक|राह\S*|रह\S*)${E}|-`, 'iu');
+const LEAVING = new RegExp(String.raw`${B}(?:leav(?:es?|ing)|bach\w*|ur(?:tat|til|el)|बच\S*|उर\S*)${E}`, 'iu');
 const REST = new RegExp(String.raw`${B}(?:the rest|baa?ki|बाकी|उरलेल\S*)${E}`, 'iu');
 const CARD = new RegExp(String.raw`${B}(?:bills?|cards?|बिल\S*|कार्ड\S*)${E}`, 'iu');
 const A_MONTH = /\b(?:a|per|every|each) month\b|\bmonthly\b|\bhar mah?ine\b|\bmah?ine (?:ke|ka|ki|mein)\b|हर महीने|प्रति माह|दर महिन्याला|महिन्याला/iu;
@@ -84,15 +85,19 @@ export function worked({ is, asked, sentence, later, hits, rows, facts, whole }:
     if (have.is === 'saved' || !STAYING.test(sentence)) continue;
     if (have.is === 'free' || have.is === 'stays' ? may(FREED) : later && (may(RESTS) || is.includes('bank'))) { if (less((n) => have.amount - n)) return out(have.is === 'free' ? 'free' : 'stays'); }
   }
+  // "A ₹899 order would leave ₹751" of what a budget has left, whether or not that amount stands there too.
+  if (LEAVING.test(sentence) && may(RESTS)) for (const f of facts) if (f.is === 'left' && rows.some((row) => row.some((x) => (isSaid(x) || ['spent', 'each'].includes(x.is)) && x.amount < f.amount && hits(f.amount - x.amount)))) return out('left');
   // The rest of a bill after its minimum, or after what they said they pay of it.
   if (STAYING.test(sentence) && may(new Set(['left', 'stays', 'bill', 'owed', 'to_go', 'keeps', 'interest']))) for (const f of [...all, ...facts.filter((x) => x.is === 'bill')]) if (['bill', 'owed', 'target'].includes(f.is) && all.some((x) => (isSaid(x) || (x.is === 'minimum' && x.of === f.of)) && x.amount < f.amount && hits(f.amount - x.amount))) return out('bill');
-  if (APART.test(sentence) && may(new Set(['diff', 'short', 'over', 'spent']))) for (const f of all) if (['spent', 'usual'].includes(f.is) && all.some((x) => x.is === f.is && x.amount !== f.amount && (x.of === f.of || x.month === f.month) && hits(Math.abs(f.amount - x.amount)))) return out('diff');
+  if (APART.test(sentence) && may(new Set(['diff', 'short', 'over', 'spent']))) for (const f of all) if (['spent', 'usual'].includes(f.is) && all.some((x) => (x.is === f.is || (['spent', 'usual'].includes(x.is) && !!x.of && x.of === f.of)) && x.amount !== f.amount && (x.of === f.of || x.month === f.month) && hits(Math.abs(f.amount - x.amount)))) return out('diff');
   if (A_MONTH.test(sentence) && may(BY_MONTH)) {
     const months = [...[...whole.matchAll(MONTHS)].map((m) => Number(m[1])), ...(A_YEAR.test(whole) ? [12] : [])].filter((n) => n > 1);
     if (all.some((f) => (isSaid(f) || ['to_go', 'target', 'owed', 'bill'].includes(f.is)) && months.some((n) => hits(f.amount / n)))) return out('monthly');
   }
+  // Their own "₹2,000 more every month", for a year of it.
+  if (A_YEAR.test(sentence) && asked.some((n) => hits(n * 12))) return out('keeps');
   // Twelve times what a month takes or keeps, for a year of it.
-  if (A_YEAR.test(sentence) && (!is.length || is.some((x) => ['keeps', 'monthly', 'bill', 'spent', 'saved', 'diff'].includes(x))) && [...all, ...facts].some((f) => ['monthly', 'bill', 'keeps', 'interest'].includes(f.is) && !cards(f) && hits(f.amount * 12))) return out('keeps');
+  if (A_YEAR.test(sentence) && (!is.length || is.some((x) => ['keeps', 'monthly', 'bill', 'spent', 'saved', 'diff'].includes(x))) && [...all, ...facts].some((f) => ['monthly', 'bill', 'keeps', 'interest'].includes(f.is) && !f.year && !cards(f) && hits(f.amount * 12))) return out('keeps');
   if (HALF.test(sentence) && may(HALVED) && facts.some((f) => ['spent', 'usual'].includes(f.is) && (hits(Math.floor(f.amount / 2)) || hits(Math.ceil(f.amount / 2))))) return out('keeps');
   return undefined;
 }

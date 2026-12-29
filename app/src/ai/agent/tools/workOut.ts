@@ -69,6 +69,8 @@ function sum(a: WorkArgs, ctx: ToolCtx): Made {
     const shared = id && !more && blocksIn(plain)?.lit === 1 ? bookOf(ctx.l.spends).byId.get(id)?.s.shared : undefined;
     return shared ? shared.paid : talk.values.get(s);
   };
+  const year = /\*\s*12(?!\d)|(?<!\d)12\s*\*/.test(plain) && numbersIn(plain).find((n) => n > 12 && [...talk.saw.values()].flat().some((x) => new RegExp(`${rupees(n)} (?:a|in a|every) year`).test(x.text)));
+  if (year) return failed(`${rupees(year)} is for a whole year already, so twelve times it is wrong. Say ${rupees(year)} a year.`);
   const value = workOut(plain, valueOf);
   if (value === undefined) return failed(`${a.sum} can't be worked out, or comes to nothing or less. Use + - * / ( ), numbers and {c1}. When one side is smaller, turn it around and say which is more.`);
   const amount = (s: string) => {
