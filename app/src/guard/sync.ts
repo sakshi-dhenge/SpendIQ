@@ -1,9 +1,9 @@
 import { AppState } from 'react-native';
-import { WATCHABLE, categoryForApp } from '../core/apps.ts';
+import { categoryForApp } from '../core/apps.ts';
 import { guessed } from '../core/budgets.ts';
 import { dayKey, dayTotals } from '../core/money.ts';
 import { nudgeFor } from '../moment/nudge.ts';
-import { partAt, pillFor } from '../moment/pillData.ts';
+import { pillFor } from '../moment/pillData.ts';
 import { useDid, world } from '../state/did.ts';
 import { now, useStore } from '../state/store.ts';
 import { guard } from './index';
@@ -38,12 +38,8 @@ function sync(resumed = false) {
     return Array.from({ length: DAYS_AHEAD }, (_, i) => demo || !i ? first : make(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)));
   };
   const write = guard.configure({
-    watched: (known ? profile.watchedApps : []).map((pkg) => {
-      const app = WATCHABLE.find((a) => a.pkg === pkg);
-      return { pkg, categoryId: categoryForApp(pkg), here: app && partAt(app, spends, t) };
-    }),
+    watched: (known ? profile.watchedApps : []).map((pkg) => ({ pkg, categoryId: categoryForApp(pkg) })),
     from,
-    hereTill: demo ? from + DAYS_AHEAD * 86_400_000 : new Date(t.getFullYear(), t.getMonth() + 1, 1).getTime(),
     days: ready ? ahead((day) => Object.fromEntries(categories.map((k) => {
       const { month, today } = dayTotals(k, spends, day);
       return [k.id, { ...pillFor(k, month, today), nudge: known ? nudgeFor(all, k, day) : undefined }];

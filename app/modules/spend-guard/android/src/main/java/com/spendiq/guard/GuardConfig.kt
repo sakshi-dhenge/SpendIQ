@@ -42,9 +42,7 @@ internal data class Pill(
   val icon: String,
   val tone: String,
   /** Only while the budget is low or over. */
-  val nudge: Nudge? = null,
-  /** A line of its own once opened: what this app took of the month. */
-  val aside: String? = null
+  val nudge: Nudge? = null
 )
 
 /** `Nudge` in `types.ts` says what each line is. */
@@ -64,10 +62,6 @@ internal class GuardConfig(json: String) {
       val app = apps.getJSONObject(index)
       app.getString("pkg") to app.getString("categoryId")
     }
-  }
-  private val hereTill = config.optLong("hereTill")
-  private val here = config.getJSONArray("watched").let { apps ->
-    (0 until apps.length()).map { apps.getJSONObject(it) }.filter { it.has("here") }.associate { it.getString("pkg") to it.getString("here") }
   }
   val payments = config.optJSONArray("payments")?.let { list ->
     (0 until list.length()).map { list.getString(it) }.toSet()
@@ -91,9 +85,6 @@ internal class GuardConfig(json: String) {
   val pills: Map<String, Pill> get() = days.getOrNull(index(Calendar.getInstance())).orEmpty()
 
   fun widget(now: Calendar = Calendar.getInstance()): JSONObject? = config.optJSONArray("widget")?.optJSONObject(index(now))
-
-  fun livePill(category: String, pkg: String? = null): Pill? =
-    pills[category]?.copy(aside = here[pkg].takeIf { System.currentTimeMillis() < hereTill })
 
   private fun pillsOf(budgets: JSONObject) = budgets.keys().asSequence().associateWith { id ->
     val p = budgets.getJSONObject(id)

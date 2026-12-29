@@ -102,7 +102,10 @@ const FRESH = 15 * 60_000;
 /** The shops whose apps they asked it to watch. */
 const watched = (l: Ledger) => (s: Payment) => WATCHABLE.some((a) => l.profile.watchedApps.includes(a.pkg) && new RegExp(`\\b${a.name}\\b`, 'i').test(nameOf(s)));
 
-/** Once a payment has left: what it did to the month. `rows` are the payments just read. Silent while the budget has room. */
+/**
+ * Once a payment has left: where the month stands now. The bank has just said the amount, so this leads with what it changed.
+ * `rows` are the payments just read. Silent while the budget has room.
+ */
 export function paidNudge(l: Ledger, rows: Payment[], now: Date, asked = watched(l)): PaidNudge | undefined {
   const s = rows.filter((x) => x.source === 'sms' && x.amount > 0 && +now - Date.parse(x.at) <= FRESH && !isUnsorted(x)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   const c = s && l.categories.find((x) => x.id === s.categoryId);
@@ -111,8 +114,8 @@ export function paidNudge(l: Ledger, rows: Payment[], now: Date, asked = watched
   if (month.limit <= 0 || month.tone === 'ok' || today.plan) return undefined;
   // Every small payment would be noise. It speaks for a shop they asked it to watch, or when this one changed the colour.
   if (!asked(s) && budgetState(month.limit, month.spent - s.amount, now).tone === month.tone) return undefined;
-  const w = categoryWords('en-IN', c);
-  const after = month.left < 0 ? `${w.name} is now ${rupees(-month.left)} over` : month.left ? `${rupees(month.left)} left ${w.for}` : `${w.name} is now used up`;
+  const paid = `After ${rupees(paidOf(s))}${named(s) ? ` to ${nameOf(s)}` : ''}`;
+  const days = `${paid}, with ${daysLeft(month).toLowerCase()}`;
   const { fraction, over, tone, icon } = pillFor(c, month, today);
-  return { title: `${rupees(paidOf(s))} paid${named(s) ? ` to ${nameOf(s)}` : ''}`, detail: `${after}, ${daysLeft(month).toLowerCase()}`, fraction, over, tone, icon, categoryId: c.id };
+  return { title: gapOf(c, month), detail: days.length <= LINE ? days : paid, fraction, over, tone, icon, categoryId: c.id };
 }

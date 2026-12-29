@@ -22,7 +22,7 @@ export type Pill = {
   spent: string;
   /** Beside the camera or in the status bar, where only about six characters fit: "₹4,160". */
   short: string;
-  /** The alert once opened, and the banner: "₹4,160 spent on food this month", then "₹840 left of your ₹5,000 budget". */
+  /** The alert once opened: "₹4,160 spent on food", then "₹840 left of your ₹5,000 budget". */
   title: string;
   detail: string;
   /** Share of the budget used, 0 to 1, drawn as the ring or the bar. */
@@ -48,7 +48,7 @@ export type Nudge = {
   days: string; pause: string;
 };
 
-/** "₹489 paid to Swiggy", "Food is now ₹649 over, 3 days to go". */
+/** "₹649 over your food budget", "After ₹489 to Swiggy, with 3 days to go". */
 export type PaidNudge = Pick<Pill, 'fraction' | 'over' | 'tone' | 'icon'> & { title: string; detail: string; categoryId: string };
 
 export type WidgetDay = {
@@ -61,9 +61,7 @@ export type WidgetDay = {
 
 export type GuardConfig = {
   widget?: WidgetDay[];
-  /** `here` is this app's own part of the month, true until `hereTill`, in epoch milliseconds. */
-  watched: { pkg: string; categoryId: string; here?: string }[];
-  hereTill: number;
+  watched: { pkg: string; categoryId: string }[];
   /** Local midnight, in epoch milliseconds, of the day `days[0]` belongs to. */
   from: number;
   /**

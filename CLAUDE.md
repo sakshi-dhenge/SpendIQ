@@ -102,7 +102,8 @@ something else: the capsule, its card, the live alert and notifications.
   over. The icon and all its words take that colour. Opened, it gives the limit and the difference. No bar there: the phone
   draws its own as two sticks. The banner has our type and one even bar (`LiveBudget.kt`). Planned money is never called
   spent. It is in English in every language of the app. It interrupts only when low or over: a banner once a day per app,
-  and again as a payment app opens.
+  again as a payment app opens, and once the bank's text says the money left (`moment/nudge.ts` has every line). Each leads with a
+  number that isn't already on the screen, and none asks anything. The pause at a shop's door is theirs to switch on.
 - Type is Figtree, with Anek Devanagari for Hindi and Marathi. Charts, icons and ticks are hand-built. Tokens are in
   `src/ui/tokens.ts`, the icon in `assets/icon.svg`. What the coach is made of takes its colours from `useTone()`, so the same
   part works on black and on the sky.

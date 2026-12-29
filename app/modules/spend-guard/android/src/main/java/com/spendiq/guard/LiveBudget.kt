@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -102,12 +103,13 @@ internal class LiveBudget(private val context: Context) {
       .setTimeoutAfter(if (forMillis > 0) minOf(forMillis, remaining) else remaining)
     if (allowed(context)) {
       try {
-        // The phone lays this one out itself and takes no drawing from an app. Its own bar is a thick stick beside a thin one,
-        // so here the words do it alone. A line of its own above the title (setSubText) hides the text on a OnePlus.
+        // The phone lays this one out itself, in its own type, and takes no drawing from an app. Its bar is a thick stick beside
+        // a thin one, so two short lines do it alone: more of them, or one that wraps, reads as clutter in type this large.
+        // A line above the title (setSubText) hides the text on a OnePlus.
         manager.notify(ID, alert()
           .setContentTitle(coloured(pill.title, pill.tone))
           .setShortCriticalText(pill.short)
-          .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(pill.detail, pill.aside).joinToString("\n")))
+          .setStyle(NotificationCompat.BigTextStyle().bigText(pill.detail))
           .setRequestPromotedOngoing(true)
           .build())
         showing = pkg
@@ -234,19 +236,22 @@ internal class LiveBudget(private val context: Context) {
     }
   }
 
-  /** Each is clear on the white of the notification list and on the black beside the camera. */
-  private fun colourOf(said: Said) = when (said.tone) {
-    "over" -> 0xffe5484d
-    "low" -> 0xffc77a00
-    else -> 0xff1f9d61
-  }.toInt()
+  /** Clear on the white of the notification list, and as light as the phone's own red, amber and green once the list is dark. */
+  private fun colourOf(said: Said): Int {
+    val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    return when (said.tone) {
+      "over" -> if (dark) 0xffff7b70 else 0xffe5484d
+      "low" -> if (dark) 0xffffb547 else 0xffc77a00
+      else -> if (dark) 0xff5bd08c else 0xff1f9d61
+    }.toInt()
+  }
 
   /** Updates the amount in place. Once swiped away it stays away until the next visit. */
   fun refresh(config: GuardConfig?) {
     if (!supported()) return
     val pkg = showing ?: return
     val category = config?.watched?.get(pkg) ?: return hide()
-    val pill = config.livePill(category, pkg) ?: return hide()
+    val pill = config.pills[category] ?: return hide()
     if (manager.activeNotifications.any { it.id == ID }) show(pkg, category, pill) else showing = null
   }
 

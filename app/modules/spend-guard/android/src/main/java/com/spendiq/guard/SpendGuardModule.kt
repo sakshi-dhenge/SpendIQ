@@ -122,7 +122,7 @@ class SpendGuardModule : Module() {
       val config = GuardConfig(requireNotNull(context.guardPrefs().getString(CONFIG, null)))
       val pkg = config.watched.entries.firstOrNull { it.value == categoryId }?.key ?: context.packageName
       dismissPreview()
-      val pill = config.livePill(categoryId, pkg) ?: return@AsyncFunction
+      val pill = config.pills[categoryId] ?: return@AsyncFunction
       if (LiveBudget.available(context)) {
         // Phones hide an app's own live updates while it is open, so step aside to let the person see it.
         LiveBudget(context).run {

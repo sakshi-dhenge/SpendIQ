@@ -9,6 +9,8 @@ import { night, outside, PAD, radius } from '../ui/tokens.ts';
 
 /** As in `PauseWindow.kt`. */
 const STAYS = 5000;
+/** A large rupee sign has room of its own on its left. Without this it stands a little inside the words below it. */
+const OPTICAL = -2;
 
 /**
  * A shop has opened while its budget is over, and they asked for this moment before going in. One number, what else the money
@@ -31,7 +33,7 @@ export function Pause({ says, tone, top, onGo, onLeave }: { says: Nudge; tone: P
       <Pressable accessibilityLabel="Go on" onPress={onGo} style={{ position: 'absolute', inset: 0, backgroundColor: outside.veil }} />
       <Animated.View accessibilityLiveRegion="polite" entering={reduced ? undefined : SlideInUp.duration(460).easing(Easing.bezier(0.2, 0.9, 0.25, 1))} exiting={reduced ? undefined : SlideOutUp.duration(220)} style={{ marginTop: top, marginHorizontal: 8, borderRadius: radius.night, backgroundColor: night.bg, borderWidth: 1, borderColor: night.rim, padding: PAD + 6, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <T size="hero" w="s" color={tone === 'over' ? night.over : night.low}>{amount ?? before}</T>
+          <T size="hero" w="s" color={tone === 'over' ? night.over : night.low} style={{ marginLeft: OPTICAL }}>{amount ?? before}</T>
           <T size="small" color={night.sub}>{says.days}</T>
         </View>
         {amount ? <T size="big" w="m" color={night.ink}>{after.trim()}</T> : null}

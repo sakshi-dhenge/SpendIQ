@@ -223,7 +223,8 @@ export default function Shop() {
         </Animated.View>
       ) : null}
 
-      {arrived && !open ? (
+      {/* As on the phone, the amount makes way for a payment. */}
+      {arrived && !open && sheet !== 'cart' ? (
         <Animated.View entering={reduced || seen ? undefined : SlideInUp.duration(420)} style={{ position: 'absolute', top: hole ? 5 : Math.max(inset.top, 12) + 2, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
           <Pill data={pill} startSmall onPress={ask} />
         </Animated.View>

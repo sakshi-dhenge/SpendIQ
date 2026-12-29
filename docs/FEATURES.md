@@ -5,16 +5,23 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 ## At the moment of spending
 
 1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera:
-   "₹5,160". It is green while there is room, amber when little is left and red once over. Opened, it adds the budget, how far
-   over, and what that one app took: "₹1,831 on Swiggy, 6 orders". On Android, amber and red also drop down as a banner with
-   two soft buzzes, once a day for each app, and again as a payment app opens from there: "Before you pay". Green never
-   interrupts. On an iPhone, a one-time setup in Apple's Shortcuts app does this ([IPHONE.md](IPHONE.md)).
-2. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
-3. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
+   "₹5,160". It is green while there is room, amber when little is left and red once over. Opened, it adds one line: what is left or
+   how far over, and the budget. On an iPhone, a one-time setup in Apple's Shortcuts app
+   does this ([IPHONE.md](IPHONE.md)).
+2. **A banner when it matters, on Android:** once a day for each app, and only in amber or red. It gives the difference and one
+   fact from their own month, another one each day: "₹160 over your food budget. ₹830 more than by this day in November". A card
+   bill due within three days comes first. It says the total once more as a payment app opens. It needs no answer.
+3. **A pause, if you ask for one, on Android:** switched on in More, a shop that opens while its budget is over waits behind a card for five
+   seconds: how far over, and what your goal still needs. "Not today" leaves the shop. A tap beside the card goes straight in.
+4. **Right after paying, on Android:** the bank's text comes, and one line says where that leaves the month: "₹660 over your food budget.
+   After ₹500 to Khaana, with 6 days to go". This needs the build that reads bank messages.
+5. **Leaving without buying counts too:** "Opened Swiggy 5 times, paid twice" stands on Home, as a fact and not as praise.
+6. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
+7. **Decide:** it asks if you planned it or just felt like it. Then buy it, save it for Friday, or skip it and choose where
    the money goes. A rupee is only ever counted in one place.
-4. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
+8. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, one
    tap undoes them.
-5. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
+9. **Pay with the right card:** once you decided to buy, one line says which of your cards gives the most back there, and
    about how much. It counts the month's cap, and stays silent when a card bill is late or the bank is short.
 
 ## Outside the app

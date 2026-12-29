@@ -123,7 +123,7 @@ class GuardService : Service() {
     return NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.drawable.spend_guard_status)
       .setContentTitle(if (paused) "Budget alerts are paused" else "Budget alerts are on")
-      .setContentText(if (paused) "They come back tomorrow" else "Your budget shows when a shopping app opens")
+      .setContentText(if (paused) "They come back tomorrow" else null)
       .setOngoing(true)
       .setSilent(true)
       .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -238,7 +238,7 @@ class GuardService : Service() {
 
   private fun show(pkg: String, category: String, config: GuardConfig) {
     prefs.addVisit(pkg)
-    val pill = config.livePill(category, pkg) ?: return hide()
+    val pill = config.pills[category] ?: return hide()
     if (LiveBudget.available(this) && !(inCall() && Settings.canDrawOverlays(this))) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
     val nudge = pill.nudge ?: return
@@ -254,7 +254,7 @@ class GuardService : Service() {
     hide()
     val pkg = tracker.visiting() ?: return
     val category = config.watched[pkg] ?: return
-    val pill = config.livePill(category, pkg) ?: return
+    val pill = config.pills[category] ?: return
     live.nudge(pkg, category, pill, paying = true)
   }
 

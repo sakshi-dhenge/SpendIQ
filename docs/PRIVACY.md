@@ -15,7 +15,9 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
   and a shop's name learnt only from an email isn't sent either, not even to be read aloud. The page counts every email it
   opened, and one tap stops it, ends the permission at Google, and removes what it added.
 - On Android both are read when you open the app, and about once an hour while it is closed, so the widget and the
-  notifications stay up to date. Turn either one off, and the phone stops looking for it.
+  notifications stay up to date. Bank messages are also read when one arrives within 15 minutes of a shop or payment app being open. Turn either one off, and the phone stops looking for it.
+- On Android the phone's own list of opened apps is checked while the screen is on. Of all of it, only the times you opened a shop you picked are
+  kept, for two weeks, to say "Opened Swiggy 5 times, paid twice". They stay on the phone, unless you ask Savvy about that line.
 - Your payments are saved on the phone only, and Android doesn't copy them to a Google backup.
 
 ## What goes to AI

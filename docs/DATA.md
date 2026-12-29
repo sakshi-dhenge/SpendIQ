@@ -25,7 +25,9 @@ the rest. Everything but the last runs on the phone.
 | Bank emails, up to three Gmail accounts | For each account: `readAt`, and the ids it opened (`seen`) | Ids of mail from known banks in the last two days, then opens only the ones not in `seen` |
 
 - Both are read when the app opens, when a text arrives while it runs, and about once an hour while it is closed
-  (`guard/whileClosed.ts`).
+  (`guard/whileClosed.ts`). A text that arrives within 15 minutes of a shop or payment app being open is read at once
+  (`GuardService.kt` starts `PaidTask.kt`), so the line after paying comes while they still hold the phone.
+- Opens of the shops they picked are counted by the phone's service (`Visits.kt`), kept for 14 days, and read by one insight.
 - History is read once: 90 days of texts and of emails. It is read again only when our own rules get better: raise `READER`
   or `MAIL_READER`, and payments the person corrected stay as they are.
 - An email forwarded from one account to another keeps its own id (`letters`), so it is one payment. Removing an account takes away

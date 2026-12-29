@@ -43,11 +43,11 @@ test('after paying it says what that did to the month, once, and only when it ma
   const pay = (merchant: string, amount: number, time = '20:55'): Payment => ({ id: 'new', at: `2026-12-26T${time}:00`, merchant, amount, categoryId: 'food', source: 'sms' });
   const said = (row: Payment, limit: number) => { const x = l({ categories: food(limit) }); return paidNudge({ ...x, spends: [...x.spends, row] }, [row], at(26, '21:00')); };
   const over = said(pay('Swiggy', 489), 5000)!;
-  assert.deepEqual([over.title, over.detail, over.tone], ['₹489 paid to Swiggy', 'Food is now ₹649 over, 6 days to go', 'over']);
-  assert.equal(said(pay('Swiggy', 489), 6000)!.detail, '₹351 left for food, 6 days to go');
+  assert.deepEqual([over.title, over.detail, over.tone], ['₹649 over your food budget', 'After ₹489 to Swiggy, with 6 days to go', 'over']);
+  assert.equal(said(pay('Swiggy', 489), 6000)!.title, '₹351 left for food');
   assert.equal(said(pay('Swiggy', 489), 9000), undefined, 'there is room');
   assert.equal(said(pay('Swiggy', 489, '19:00'), 5000), undefined, 'an old message is no news');
   // A shop they didn't ask it to watch is only worth a word when this payment changed the colour.
   assert.equal(said(pay('Udupi Corner', 60), 5000), undefined);
-  assert.equal(said(pay('Udupi Corner', 900), 6000)!.detail, 'Food is now ₹60 over, 6 days to go');
+  assert.equal(said(pay('Udupi Corner', 900), 6000)!.title, '₹60 over your food budget');
 });
