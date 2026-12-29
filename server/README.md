@@ -53,7 +53,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 | `POST /v1/notice` | JSON `{facts, hello, asks, banners, liked}`: the day's true sentences under marks such as `f1`, without anybody's name. An app from before 29 December 2026 sends `{through, tables, …}` instead and gets `{claims}` | `{home, tell, hello, asks, banners}`: the marks it chose, or `{}` | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/recap` | JSON `{facts}`: 5 to 15 pages the phone could draw of a month, each with fixed words, figures and a weight | `{pages}`: 5 to 8 of their ids in the order to show them, or none | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/story` | JSON `{lang, lines}`: three to five plain sentences of one month, people as tags | `{lines}`, one warmer sentence for each, or none | One `sarvam-105b` call with a strict JSON schema. `/v1/speak` then says them |
-| `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |
+| `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | `web_search` of a [Managed Agent](https://docs.sarvam.ai/managed-agents/features/built-in-tools), or empty when unavailable. A mutual fund's price ([mfapi.in](https://www.mfapi.in)) or a currency in rupees ([frankfurter.dev](https://frankfurter.dev)) comes first, from `src/facts.ts` |
 | `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |
 | `GET /v1/listen` (WebSocket) | optional `?lang=hi-IN`, binary PCM frames | partial and final transcripts | realtime `saaras:v4` |
 | `POST /v1/answer` | form with `text`, `lang`, `asked` | `{heard, answer}` | `sarvam-105b` with a JSON schema |
@@ -249,9 +249,10 @@ No other shop is switched on. Checked on 27 December 2026 with plain requests, f
 | `SARVAM_AGENT_MODEL` | `sarvam-105b-conversations` | Model for `/v1/agent`. Also accepts `sarvam-105b`, which chose tools less well and took longer in our tests |
 | `QUICKCOMMERCE_API_KEY` | | Server only. Turns on live grocery prices in live mode |
 | `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Grocery searches per instance per day. Zero blocks them |
-| `SERPAPI_API_KEY` | | Server only. Turns on Google search and live Amazon.in and Flipkart prices in live mode |
+| `SERPAPI_API_KEY` | | Server only. Turns on live Amazon.in and Flipkart prices in live mode |
 | `SERPAPI_DAILY_LIMIT` | `40` | Amazon.in and Flipkart searches per instance per day. The free plan has 250 a month |
-| `SEARCH_DAILY_LIMIT` | `20` | Web searches per instance per UTC day, each also taking one paisa from `DAILY_RUPEES`. Zero disables search |
+| `SARVAM_SEARCH_AGENT` | | The id of your agent at Sarvam with web search on. `SARVAM_API_KEY=… node dev/search-agent.mjs` makes it once. Without it nothing is searched |
+| `SEARCH_DAILY_LIMIT` | `200` | Web searches in one UTC day. Sarvam has no published price for one, so each counts as ₹1 of `DAILY_RUPEES`. Zero disables search |
 | `OPEN_SHOPS_DAILY_LIMIT` | 200 | Free searches of brands' own shops a day, in live mode. `0` turns them off |
 | `FAIR_PRICES` | on | `off` stops the daily read of official average prices |
 | `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59`. Needed for any live price today |

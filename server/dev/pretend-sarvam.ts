@@ -119,9 +119,9 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
     let search;
     try { search = readSearch(body()); } catch { return json({ error: 'Invalid query' }, 422); }
     const prompt = `Search the live web once for this public Indian finance query: ${JSON.stringify(search.query)}.
-Return up to four real results from that search with exact HTTPS addresses and plain factual snippets under 400 characters.
+Return up to four real results from that search with exact HTTPS addresses and one plain factual highlight each, under 400 characters.
 Prefer official Indian regulators and banks, latest applicable dates first. No guessed links, dates or rates. Return an empty list if unavailable.`;
-    const shape = object({ organic_results: { type: 'array', maxItems: 4, items: object({ title: text, link: text, snippet: text, date: text }) } });
+    const shape = object({ results: { type: 'array', maxItems: 4, items: object({ title: text, url: text, highlights: { type: 'array', items: text }, published_date: text }) } });
     const results = JSON.parse(await web.search(prompt, shape));
     note('Searched the web', SEARCH, start, search.query, JSON.stringify(results));
     return json(results);

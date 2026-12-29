@@ -63,7 +63,7 @@ class Process {
         text: '', searched: false,
         done: (s) => {
           const searched = this.#turns.get(thread)?.searched;
-          end(() => done(requireSearch && !searched ? '{"organic_results":[]}' : s));
+          end(() => done(requireSearch && !searched ? '{"results":[]}' : s));
         },
         failed: (e) => end(() => failed(e)),
       });
