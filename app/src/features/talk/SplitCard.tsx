@@ -22,7 +22,7 @@ export type SplitDrawn = Sum & { split: NonNullable<Sum['split']> };
 const MOVES = LinearTransition.springify().damping(20).stiffness(220);
 
 /** One bill between friends, as equal pieces: theirs first, then what comes back. The number of people can be put right here. */
-export function SplitCard({ drawn, still, lang, onChange }: { drawn: SplitDrawn; still: boolean; lang: Lang; /** With another number of people, and her sentence for it. */ onChange: (drawn: SplitDrawn, say: string) => void }) {
+export function SplitCard({ drawn, still, lang, onChange }: { drawn: SplitDrawn; still: boolean; lang: Lang; /** With another number of people, and his sentence for it. */ onChange: (drawn: SplitDrawn, say: string) => void }) {
   const { split } = drawn;
   /** The one payment it is about, whose budget can get the rest back. */
   const id = drawn.ids.length === 1 ? drawn.ids[0] : undefined;

@@ -86,7 +86,7 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
   if (request.last && name !== 'answer') return { error: 'This is the last round. Call answer alone.' };
   let args: unknown;
   try { args = readArgs(choice.arguments); } catch { return { error: 'Arguments must be a JSON object.' }; }
-  args = name === 'answer' ? eased(args, current) : inTheirIds(mended(name, args), request.brief);
+  args = name === 'answer' ? eased(mended(name, args), current) : inTheirIds(mended(name, args), request.brief);
   const error = argsProblem(name, args);
   if (error) return { error };
   if (name === 'answer') {

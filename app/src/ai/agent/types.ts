@@ -3,6 +3,7 @@ import type { Drawn, Look } from '../../core/screen.ts';
 import type { ShopJob, ShopResult } from '../../core/shopping.ts';
 import type { Lang } from '../../core/types.ts';
 import type { Tell } from '../../core/about.ts';
+import type { Spec } from './charts.ts';
 import type { Brief, Out } from '../wire.ts';
 
 /**
@@ -44,6 +45,8 @@ export type Final = {
   say: string;
   /** The results to draw under it, by id. Usually one, and none when the words are enough. */
   show: string[];
+  /** How to draw the first of them. */
+  draw?: Spec;
   /** Out of the rows of one result: the ones that answer it, by number, and what they are. */
   pick?: { id: string; rows: number[]; title: string };
   /** What they may want to ask next, in their words. Three at most. */
@@ -58,7 +61,7 @@ export type Found = Source & { text: string };
 /* On the phone. */
 
 /** Something that can be shown. It holds its numbers, so an old answer still says what it said. */
-export type Card = { id: string } & (
+export type Card = { id: string; /** How it was chosen to be drawn, and what they changed that to on the card. */ draw?: Spec; way?: Spec } & (
   | { is: 'look'; look: Look; drawn: Drawn; /** What a total or a sum is made of. */ inside?: Drawn }
   /** A budget, the goal, the bank, a bill: anything `core/ask.ts` answers. */
   | { is: 'answer'; a: AskAnswer }

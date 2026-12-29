@@ -70,6 +70,7 @@ holds the reasons.
 | "Use the real Swiggy, with its logo and name." | An invented food app needed explaining, and a real one is understood at once. The sample shows the app people know, with one quiet line that says it is a demo and orders nothing. |
 | "Name it virtual wallet, and let me keep a cushion that always stays in my account." | Setting money aside is a promise about the balance, so it needs a name people already have a picture of. The free amount leaves out the wallet, the bills to come and the cushion, and is the same number on every page. |
 | "He should be smart about any money question, and not answer random things like coding." | The prompt had no line about it, so he wrote essays. What is his is written once, for the prompt, and the phone holds the same line for a search and without the AI. A no is one kind sentence, then something useful of their month. |
+| "Why this same visualisation? We should make it dynamic, based on the need, and the model should know which to choose and when." | "Month on month on food" got the line of this month over the last, as nearly every question did. The model chose the money and never the picture, and one fixed drawing hung on each kind of result. Which money and how to show it are two choices now. The model, the phone's reader and the person all make the second one in the same few words, and one amount gets no picture at all. |
 
 ## How we work
 
