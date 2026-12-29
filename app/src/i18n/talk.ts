@@ -38,7 +38,7 @@ const en = {
   /** Over the microphone while it is open. It stays open until they tap. */
   tapWhenDone: 'Tap when you’re done',
   /** The recording never reached whoever writes it down. */
-  noLine: 'The connection dropped. Try again, or type it.',
+  noLine: 'I can’t listen right now. Type it, or try again in a while.',
   /** Of a month that isn't over: what is likely still to come. */
   likely: (n: number) => `about ${rupees(n)} more`,
   /** What she calls the opening of a conversation she began herself. */
@@ -91,7 +91,7 @@ const hi: Copy = {
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
   listening: `${VOICE_NAME} सुन रही है`,
   tapWhenDone: 'बोल लेने के बाद टैप करें',
-  noLine: 'अभी कनेक्शन नहीं मिला। फिर से बोलें, या लिख दें।',
+  noLine: 'अभी सुन नहीं पा रही। लिख दीजिए, या थोड़ी देर बाद बोलिए।',
   likely: (n) => `करीब ${rupees(n)} और`,
   began: `${VOICE_NAME} ने देखा`,
   chats: {
@@ -138,7 +138,7 @@ const mr: Copy = {
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
   listening: `${VOICE_NAME} ऐकते आहे`,
   tapWhenDone: 'बोलून झालं की टॅप करा',
-  noLine: 'आत्ता कनेक्शन मिळालं नाही. पुन्हा बोला, किंवा लिहा.',
+  noLine: 'आत्ता ऐकता येत नाही. लिहा, किंवा थोड्या वेळाने बोला.',
   likely: (n) => `साधारण ${rupees(n)} आणखी`,
   began: `${VOICE_NAME} ला दिसलं`,
   chats: {

@@ -102,6 +102,8 @@ class Round {
   last?: true;
   failures = 0;
   noReply = false;
+  /** The server can't take questions now, for example when today's limit is used up. Asking again wouldn't help. */
+  closed = false;
   readonly heard: string;
   readonly ctx: AgentCtx;
   readonly on: On;
@@ -227,7 +229,10 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const request: Request = {
       heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: r.steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }),
     };
-    return coach.agent(requestFor(request), signal);
+    return coach.agent(requestFor(request), signal).catch((e: { code?: number }) => {
+      if (e.code === 429 || e.code === 503) r.closed = true;
+      throw e;
+    });
   });
 }
 
@@ -408,7 +413,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
   let sentBack = false;
   for (let n = 0; n < ROUNDS || repaired; n++) {
     const reply = await askModel(r, n >= ROUNDS - 1);
-    if (!reply) r.noReply = true;
+    if (!reply) r.noReply = !r.closed;
     if (r.signal.aborted || !reply) return undefined;
     if ('answer' in reply) {
       const final = reply.answer;

@@ -215,6 +215,15 @@ test('she is waited for fourteen seconds in all, and a stand-in for longer', asy
   }
 });
 
+test('when today’s limit is used up nobody is told to try again', async () => {
+  for (const code of [429, 503]) {
+    server.replies = [Object.assign(new Error('Today’s limit is used up.'), { code })];
+    const { turn } = await ask(UNSURE);
+    assert.match(turn.say, /can’t answer that one right now/);
+    assert.equal(turn.next?.includes(UNSURE) ?? false, false);
+  }
+});
+
 test('an old notification offers the current gap, and a tap covers just that amount offline with Undo', async () => {
   const { openerFor } = await import('./run.ts');
   const { categoryState } = await import('../../core/money.ts');
