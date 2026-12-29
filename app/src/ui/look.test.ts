@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { air, c, categoryColour, wear, type Look } from './tokens.ts';
+import { air, bankColour, c, cardMark, categoryColour, wear, type Look } from './tokens.ts';
 
 const part = (hex: string, i: number) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const light = (hex: string) => 0.2126 * part(hex, 1) + 0.7152 * part(hex, 3) + 0.0722 * part(hex, 5);
@@ -17,6 +17,8 @@ for (const look of ['light', 'dark'] satisfies Look[]) test(`words can be read o
   for (const [name, { bg, fg }] of Object.entries(categoryColour)) assert.ok(contrast(fg, bg) >= 4.5, `${name} ${contrast(fg, bg).toFixed(2)}`);
   for (const day of c.heat) assert.ok(contrast(c.ink, day) >= 4.5, `${day} ${contrast(c.ink, day).toFixed(2)}`);
   assert.ok(contrast(air.onInk, c.ink) >= 7);
+  // A bank's card keeps its own colour in both looks, so its words can't follow the page.
+  for (const [bank, ends] of Object.entries(bankColour)) for (const end of ends) assert.ok(contrast(cardMark.name, end) >= 4.45, `${bank} ${contrast(cardMark.name, end).toFixed(2)}`);
 });
 
 test('going back to light brings every colour back', () => {

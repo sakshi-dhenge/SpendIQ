@@ -83,10 +83,10 @@ function Plastic({ a, width }: { a: Account; width: number }) {
         </Svg>
       </View>
       <View style={{ flex: 1, padding: PAD, paddingHorizontal: PAD + 4, justifyContent: 'space-between' }}>
-        {line(<T size="big" w="s" color={c.page} numberOfLines={1} style={{ flexShrink: 1 }}>{bank || accountCopy[lang].bank}</T>, <T size="small" color={cardMark.words}>{a.credit ? say.card : say.bank}</T>)}
+        {line(<T size="big" w="s" color={cardMark.name} numberOfLines={1} style={{ flexShrink: 1 }}>{bank || accountCopy[lang].bank}</T>, <T size="small" color={cardMark.words}>{a.credit ? say.card : say.bank}</T>)}
         <View>
-          {a.amount === undefined ? <T size="big" w="s" color={c.page}>{say.none}</T> : <Amount value={a.amount} size="title" w="s" color={c.page} />}
-          {line(<T size="small" color={cardMark.words} style={{ flexShrink: 1 }}>{a.note}</T>, digits ? <T w="m" color={c.page}>{`•• ${digits}`}</T> : null)}
+          {a.amount === undefined ? <T size="big" w="s" color={cardMark.name}>{say.none}</T> : <Amount value={a.amount} size="title" w="s" color={cardMark.name} />}
+          {line(<T size="small" color={cardMark.words} style={{ flexShrink: 1 }}>{a.note}</T>, digits ? <T w="m" color={cardMark.name}>{`•• ${digits}`}</T> : null)}
         </View>
       </View>
     </View>

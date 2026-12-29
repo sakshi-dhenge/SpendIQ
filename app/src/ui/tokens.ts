@@ -199,7 +199,7 @@ export const bankColour: Record<string, readonly [string, string]> = {
   AU: ['#5b2c74', '#83509c'], RBL: ['#20396f', '#7a3e6b'], Amex: ['#1f5c74', '#35809a'], HSBC: ['#87201d', '#ab3f36'], OneCard: ['#3d4d5c', '#5d7181'], other: ['#1f5f57', '#37807a'],
 };
 /** The contact on a card, light to dark, and the soft shapes over its colour. */
-export const cardMark = { gold: '#f1dfb4', goldDeep: '#c9a968', goldLine: 'rgba(90,66,20,0.35)', sheen: 'rgba(255,255,255,0.09)', words: 'rgba(255,255,255,0.88)', off: 'rgba(20,22,28,0.24)' } as const;
+export const cardMark = { gold: '#f1dfb4', goldDeep: '#c9a968', goldLine: 'rgba(90,66,20,0.35)', sheen: 'rgba(255,255,255,0.09)', name: '#ffffff', words: 'rgba(255,255,255,0.88)', off: 'rgba(20,22,28,0.24)' } as const;
 
 /** Parts of one whole: four colours that stay apart for colour-blind eyes too, and greys for what no budget covers. */
 export const partColour: Record<string, string> = {
