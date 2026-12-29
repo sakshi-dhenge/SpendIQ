@@ -5,13 +5,13 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { everyApp } from '../core/apps.ts';
 import { guard } from '../guard';
 import { checkMessages } from '../guard/messages.ts';
-import { startGuardSync } from '../guard/sync.ts';
+import { startGuardSync } from '../guard/sync';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
 import { useAppFonts } from '../ui/fonts';
 import { outside } from '../ui/tokens.ts';
-import { ReadError } from './ReadError.tsx';
+import { ReadError } from './ReadError';
 import { useSaved } from './saved.ts';
 import { Moment, type MomentStart } from './Moment.tsx';
 

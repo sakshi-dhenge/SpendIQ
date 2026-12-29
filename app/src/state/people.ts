@@ -6,7 +6,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { categoryState } from '../core/money.ts';
 import { showMonth } from '../features/month.ts';
 import { visitSample } from '../features/start/visit.ts';
-import { useStoryWords } from '../features/story/words.ts';
+import { useStoryWords } from './storyWords.ts';
 import type { Tell } from '../core/about.ts';
 import { yourMonth } from '../core/yours.ts';
 import { READER } from '../core/messageImport.ts';

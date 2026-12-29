@@ -1,9 +1,9 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { ReadError } from '../moment/ReadError.tsx';
+import { ReadError } from '../moment/ReadError';
 import { useSaved } from '../moment/saved.ts';
-import { startGuardSync } from '../guard/sync.ts';
+import { startGuardSync } from '../guard/sync';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';

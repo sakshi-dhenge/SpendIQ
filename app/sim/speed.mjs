@@ -3,7 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { chromium } from 'playwright-core';
+
+const { chromium } = await import(process.env.PW_CORE || 'playwright-core');
 
 const { BASE, CHROME, OUT } = process.env;
 if (!BASE || !CHROME || !OUT) throw Error('BASE, CHROME and OUT must be set');

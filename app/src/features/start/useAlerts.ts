@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { guard } from '../../guard';
-import { canShow } from '../../guard/sync.ts';
+import { canShow } from '../../guard/sync';
 
 /** Whether the budget appears over other apps now, and its switch. Undefined where the phone has no such switch, or before it has said. */
 export function useAlerts() {

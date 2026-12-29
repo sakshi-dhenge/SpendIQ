@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 const SRC = join(import.meta.dirname, '..');
 /** The sizes themselves, a made-up shop that has to look like somebody else's app, the phone and its banner drawn for the web version, and the recap's own looks. */
-const OWN = ['ui/tokens.ts', 'ui/design.test.ts', 'app/shop.tsx', 'features/Swiggy.tsx', 'features/Stage.web.tsx', 'moment/Banner.tsx', 'features/Upi.tsx', 'ui/PhoneBar.tsx',
+const OWN = ['ui/tokens.ts', 'ui/design.test.ts', 'screens/shop.page.tsx', 'features/Swiggy.tsx', 'features/Stage.web.tsx', 'moment/Banner.tsx', 'features/Upi.tsx', 'ui/PhoneBar.tsx',
   'features/recap/paper/style.ts', 'features/recap/story/style.ts', 'features/recap/magazine/style.ts'];
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.') && !OWN.includes(f));
 
