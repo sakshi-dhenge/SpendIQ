@@ -63,7 +63,7 @@ const step = z.strictObject({ calls: z.array(call).max(4), results: z.array(resu
 const past = z.strictObject({ heard: z.string().max(MOST.heard), say: z.string().max(800), saw: z.array(result.extend({ text: text(600) })).max(16).optional() });
 const agent = z.strictObject({
   heard: text(MOST.heard), lang, brief, before: z.array(past).max(4).optional(),
-  steps: z.array(step).max(6), last: z.literal(true).optional(), typed: lang.optional(),
+  steps: z.array(step).max(6), last: z.literal(true).optional(), again: z.literal(true).optional(), typed: lang.optional(),
 });
 
 export function readAgent(raw: unknown): Request {

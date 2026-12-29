@@ -35,6 +35,8 @@ export type Request = {
   steps: Step[];
   /** No more tools: it has to answer with what it has. */
   last?: true;
+  /** Asked before, and what came couldn't stand. The same request would only bring the same words. */
+  again?: true;
   /** What a question in English letters is typed in, once the server has said so. `lang` is English then. */
   typed?: Lang;
 };

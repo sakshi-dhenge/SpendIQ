@@ -55,6 +55,7 @@ import { goalPart, goalRead } from './goalFacts.ts';
 import { knownFirst } from './known/tool.ts';
 import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
+import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
 import { factIn, factRead, ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
@@ -284,19 +285,19 @@ function changedSince(r: Round): string[] {
   });
 }
 
-function askModel(r: Round, last: boolean, steps = r.steps, /** Whether its voice is made ready while it writes. */ heard = true): Promise<Reply | undefined> {
+function askModel(r: Round, last: boolean, steps = r.steps, /** Asked before, so its voice isn't made ready while it writes, and other words are wanted. */ again = false): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
     const { l, at, talk, told: lang } = r;
     r.brief ??= briefFor(l, current(useAbout.getState().book, at), at, talk.names, '', monthOf(r));
     // It ends a refusal, and has no place beside a fraud.
     const tight = isScam(r.heard) ? undefined : tightest(r);
     const since = changedSince(r);
-    const brief = { ...r.brief, knows: [...since, ...r.brief.knows.slice(0, MOST_KNOWN - 1 - since.length), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
+    const brief = { ...r.brief, knows: [...since, ...(talk.noPay ? [SUPPOSED] : []), ...r.brief.knows.slice(0, MOST_KNOWN - 1 - since.length - Number(!!talk.noPay)), ...(tight ? [tight] : [])], budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
     const request: Request = {
-      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),
+      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(again && { again: true as const }), ...(r.typedAs && { typed: r.typedAs }),
     };
-    const onLead = r.spoken && heard ? (raw: string) => {
+    const onLead = r.spoken && !again ? (raw: string) => {
       const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
       // Its voice is only made ready here. Nothing is said before the whole answer was checked, and a wrong amount isn't worth a voice.
       if (text && !/(?:person|health|payee)_\d+/i.test(text) && !(meaning.on && !holds(text, proofOf(r)))) coach.prefetch?.(text, r.lang);
@@ -598,8 +599,8 @@ async function askedAgain(r: Round, final: Final, read: Checked_): Promise<{ tur
     fair ??= one;
     return undefined;
   };
-  const put = askModel(r, true, [...r.steps, note], false).then(read_);
-  const fresh = askModel(r, true).then(read_);
+  const put = askModel(r, true, [...r.steps, note], true).then(read_);
+  const fresh = askModel(r, true, r.steps, true).then(read_);
   const soon = <T>(x: Promise<T>) => Promise.race([x, new Promise<undefined>((go) => setTimeout(go, 0))]);
   const one = await Promise.race([fresh, put.then(async (x) => x && ((await soon(fresh)) ?? x))]);
   return one ?? (await fresh) ?? (await put) ?? fair ?? { tried };
@@ -794,6 +795,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // "In Tamil, please" is about the language, and the phone can say yes to it.
   if (isLater(letters) && !same && !askedLang(said)) return readElsewhere(r);
   const heard = same ?? said;
+  suppose(talk, heard);
   if (asksFalse(heard)) return finish(r, turnOf(r, { say: scopeCopy[lang].false(/\brent|\bhra\b|किराय|किराए|भाड|bhad[ae]|kiraya/i.test(heard)), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }));
   if (hidesIncome(heard)) {
     const [left] = (await readStatus('left').run(r.toolCtx(nextId(talk)))).say?.split('\n') ?? [];
@@ -971,7 +973,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
-  const hints = partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const nothingIn = supposesNoPay(heard) || goesOnFrom(talk, heard);
+  const hints = nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

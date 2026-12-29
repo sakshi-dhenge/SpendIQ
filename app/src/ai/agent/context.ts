@@ -39,6 +39,8 @@ export type Talk = {
   suggestion?: { turn: string; look: Look };
   /** The month at a glance stays the same through a conversation, so the model reads it once. */
   month?: { of: unknown[]; made: Month };
+  /** They supposed a month without pay: for how many more questions that holds. */
+  noPay?: number;
   count: number;
   /** What their last question in English letters was typed in, such as Tamil. A short one after it goes on in the same. */
   typedAs?: Lang;

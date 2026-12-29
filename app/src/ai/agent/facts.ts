@@ -267,7 +267,7 @@ function proposal(ctx: ToolCtx, scenario: Pay) {
   const { l, now } = ctx;
   const usual = nextMonth(l, now);
   if (!usual) return undefined;
-  const amount = scenario.length ? scenario[0] : withoutPay(ctx.heard) ? 0 : usual.pay;
+  const amount = scenario.length ? scenario[0] : withoutPay(ctx.heard) || ctx.talk?.noPay ? 0 : usual.pay;
   const pay = amount !== undefined && Number.isFinite(amount) && amount >= 0 ? amount : undefined;
   const over = pay === undefined ? undefined : pay - usual.usual - usual.apart;
   const n = { ...usual, pay, over };

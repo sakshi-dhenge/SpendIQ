@@ -217,7 +217,7 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
     const chatReq = {
       model, reasoning_effort: null, tools: forModel, messages,
       tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : 'required',
-      parallel_tool_calls: true, temperature: 0, max_tokens: 1400,
+      parallel_tool_calls: true, temperature: request.again ? 0.5 : 0, max_tokens: 1400,
     };
     let leadSent = false;
     let answerBuf = '';
