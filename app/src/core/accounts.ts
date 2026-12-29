@@ -12,14 +12,39 @@ import type { Spend, Told } from './types.ts';
 
 const N = String.raw`(-?\d[\d,]*(?:\.\d{1,2})?)(?![\dx*,])`;
 const RS = String.raw`(?:(?:rs|inr|₹)\s*[.:]?\s*)`;
-const LIMIT = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.?\s*(?:credit\s*)?(?:limit|lmt)\b\*?\s*(?:on your card\s*)?(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}`);
-const AS_ON = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.? bal(?:ance)?(?: in [^;]{1,40}?)? as on (?:yesterday:\s*)?(\d{1,2}[-/](?:[a-z]{3}|\d{1,2})[-/](?:\d{4}|\d{2})) is ${RS}${N}`);
-const BALANCES = [
-  new RegExp(String.raw`(?:\b(?:avl|avb|aval|avbl|avail(?:able)?|new|updated|total|current|clear)\.?\s*)*\bbal(?:ance)?\b\.?\s*(?:is\b|of\b)?\s*[:=-]?\s*${RS}?${N}(?:\s?(dr)\b)?`),
-  new RegExp(String.raw`\b(?:avl|avail\.?|avlbl)bal\s*(?:is\b)?\s*[:=-]?\s*${RS}?${N}`),
-  // Punjab National Bank leaves the word out after money arrives by UPI.
-  new RegExp(String.raw`\bavl\s+${RS}${N}`),
-];
+const LIMIT = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.?\s*(?:credit\s*)?(?:limit|lmt)\b\*?\s*(?:on your card\s*)?(?:is\b|of\b)?\s*(?:[:=]|-(?!\d))?\s*${RS}?${N}`);
+const AS_ON = /\b(?:avl|avbl|avail(?:able)?)\.? bal(?:ance)?(?: in [^;]{1,40}?)? as on (?:yesterday:\s*)?(\d{1,2}[-/](?:[a-z]{3}|\d{1,2})[-/](?:\d{4}|\d{2})) is\s*/;
+const BALANCE = /\b(?:(dr|cr|od)\.?\s+)?(?:avl|aval|avbl|avlbl|avail(?:able)?)?\.?\s*bal(?:ance)?\b\.?\s*(?:is\b|of\b)?\s*[:=]?\s*/;
+// Punjab National Bank leaves out "balance". A bank can also state the overdraft directly.
+const IMPLIED = /\bavl\s+(?=(?:rs|inr|₹))|\b(?=overdrawn by\b)/;
+
+/** Only markers next to this balance count. A debit elsewhere in the SMS says nothing about its sign. */
+function bankBalance(line: string, account: string, at: string, dated: RegExpExecArray | null): Told | undefined {
+  const label = dated ?? BALANCE.exec(line) ?? IMPLIED.exec(line);
+  if (!label) return undefined;
+  const after = line.slice(label.index + label[0].length).trimStart()
+    .replace(/[−–]/g, '-').replace(/([dc])\.r\b/g, '$1r').replace(/\((dr|cr|od)\)/g, '$1');
+  const number = /^([^0-9]{0,35})((?:\d+,)*\d+(?:\.\d{1,2})?)(?![\dx*]|[.,]\d)/.exec(after.slice(0, 80));
+  const unknown: Told = { kind: 'unreadable', account, at, amount: 0 };
+  if (!number) return /^(?:rs|inr|₹|[0-9+-])/.test(after) ? unknown : undefined;
+  const [, before, raw] = number;
+  const prefix = before.replace(/(?:rs|inr|₹)\s*[.:]?/g, '').replace(/\s/g, '');
+  const rest = after.slice(number[0].length).replace(/^\s*\/-/, '');
+  const suffix = /^(?:\s*(?:\)|(?:dr|cr|od)\b\.?|overdrawn\b|[+-](?=\s|$)))*/.exec(rest)![0];
+  const marks = (dated ? '' : label[1] ?? '') + prefix + suffix.replace(/\s/g, '');
+  const directions = marks.replace(/\./g, '').replace(/overdrawn(?:by)?|dr|od/g, '-').replace(/cr/g, '+');
+  if (/[^()+-]/.test(directions)) {
+    // A sentence about a balance isn't a balance report.
+    return /[a-z]/.test(prefix.replace(/overdrawnby|dr|cr|od/g, '')) ? undefined : unknown;
+  }
+  const bracketed = prefix.includes('(');
+  if (bracketed !== suffix.includes(')') || /\(.*\(|\)/.test(prefix) || /\).*\)/.test(suffix)) return unknown;
+  if (/[+-].*[+-]/.test(before + suffix) || /^\s*(?:[/±+?]|-\d)/.test(rest.slice(suffix.length))) return unknown;
+  const negative = bracketed || directions.includes('-');
+  if (negative && directions.includes('+')) return unknown;
+  const amount = whole(negative ? '-' + raw : raw);
+  return Number.isSafeInteger(amount) ? { kind: 'balance', account, at, amount } : unknown;
+}
 /** Money that isn't theirs to spend from the bank, and numbers that aren't money. */
 const NOT_BALANCE = /\bwallet\b|\bfastag\b|\bloan\b|\b(?:fixed|recurring|term) deposit|\b(?:fd|rd)\b|\breward|\bpoints\b|\bfolio\b|\bupi lite\b|\bmin(?:imum)?\.? (?:avg |average )?bal|\bmaintain\b|\botp\b|\bpre-?approved\b|\bapply\b/;
 
@@ -35,8 +60,10 @@ const CAME_IN = new RegExp(String.raw`(?:${MONEY}[^;\n]{0,40}?\b(?:credited|depo
 const NOT_IN = /\bdebited\b|\bspent\b|\bsent\b|\b(?:will|shall|to) be credited\b|\bfailed\b|\brequest/;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-const whole = (n: string) => Math.round(Number(n.replace(/,/g, '')));
+const whole = (n: string) => Math.round(Number(n.replace(/,/g, ''))) + 0;
 const two = (n: number) => String(n).padStart(2, '0');
+
+const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && dayKey(new Date(day + 'T00:00:00')) === day;
 
 function dueIn(line: string): string | undefined {
   const p = line.match(DUE);
@@ -90,10 +117,11 @@ function numbersIn(message: Message, parsed?: ReturnType<typeof paymentFromMessa
       if (!date) return [];
       // A previous day's closing balance includes the whole day. Today's can't include a later purchase.
       const asOf = date === dayKey(new Date(at)) ? paidAt('', at) : date + 'T23:59:59.999';
-      return [{ kind: 'balance', account, at: asOf, amount: whole(dated[2]) }];
+      const balance = bankBalance(rest, account, asOf, dated);
+      return balance ? [balance] : [];
     }
-    const balance = BALANCES.map((p) => p.exec(rest)).find(Boolean);
-    if (balance) return [{ kind: 'balance', account, at: time, amount: whole(balance[1]) * (balance[2] ? -1 : 1) }];
+    const balance = bankBalance(rest, account, time, null);
+    if (balance) return [balance];
   }
   // Without a balance, what moved still changes the last one told. A payment is already in the ledger.
   const out = parsed !== undefined ? (parsed ?? undefined) : paymentFromMessage(message);
@@ -139,6 +167,13 @@ function newestBill(rows: Told[]) {
   return last && rows.filter((r) => r.kind === 'bill' && r.amount === last.amount && r.due === last.due).reduce((a, b) => (b.at < a.at ? b : a));
 }
 
+function previousBalance(rows: Told[], last: Told) {
+  const at = Date.parse(last.at);
+  const near = rows.filter((r) => r !== last && r.kind === 'balance' && r.account === last.account && Math.abs(at - Date.parse(r.at)) <= 10 * 60_000);
+  // One identical echo must not hide a conflicting report at the same instant.
+  return near.find((r) => Date.parse(r.at) === at && r.amount !== last.amount) ?? latest(near, 'balance');
+}
+
 /** Adds what new messages told, and lets go of what a newer one replaced. Reading a message twice changes nothing. */
 export function remember(old: Told[], told: Told[]): Told[] {
   const every = [...new Map([...old, ...told].map((r) => [sameFact(r), r])).values()];
@@ -147,7 +182,9 @@ export function remember(old: Told[], told: Told[]): Told[] {
   const kept = accounts.flatMap((account) => {
     const rows = all.filter((r) => r.account === account);
     const [balance, bill, limit, name] = [latest(rows, 'balance'), newestBill(rows), latest(rows, 'limit'), latest(rows, 'name')];
-    const since = isCard(account) ? bill?.at : balance?.at;
+    // Keep the preceding snapshot and intervening movements until a close pair can be checked against the ledger.
+    const prior = balance && previousBalance(rows, balance);
+    const since = isCard(account) ? bill?.at : prior?.at ?? balance?.at;
     // A balance or bill may still be in a later batch of older mail.
     const recent = Date.parse(rows.at(-1)!.at) - 90 * DAY;
     const cutoff = since ? Date.parse(since) : recent;
@@ -158,7 +195,8 @@ export function remember(old: Told[], told: Told[]): Told[] {
     const foreign = rows.filter((r) => r.kind === 'foreign' && Date.parse(r.at) > recent);
     // Pay and what went to an account of their own are only remembered, long enough to know the next payday and the usual sum.
     const larger = rows.filter((r) => (r.kind === 'came' || r.kind === 'own') && Date.parse(r.at) > Date.parse(all.at(-1)!.at) - 130 * DAY);
-    return [balance, bill, limit, name, ...paidBills, ...moves, ...foreign, ...larger].filter((r) => r !== undefined);
+    const unclear = latest(rows, 'unreadable');
+    return [prior, balance, unclear && (!balance || unclear.at >= balance.at) ? unclear : undefined, bill, limit, name, ...paidBills, ...moves, ...foreign, ...larger].filter((r) => r !== undefined);
   });
   // What the person typed stands in for a bank that hadn't said anything yet.
   const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance' && !r.early);
@@ -167,13 +205,13 @@ export function remember(old: Told[], told: Told[]): Told[] {
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
 export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. Without a bill, what was bought this month. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
-export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
+export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; /** What is known while the whole isn't, to be shown under its own bank's name. `at` is there when it is an old balance as it was told, and `more` when all that is missing is a bank that never sends one, so there can only be more. */ known?: { amount: number; banks: number; account: string; at?: string; more?: true }; uncertainCard?: true; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; settled?: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
 const DAY = 86_400_000;
 /** What a payment took and kept, for everyone it was for. */
 export const keptOf = (s: Spend) => paidOf(s) - (s.refunded?.amount ?? 0);
-/** A bill this long past its day was paid somewhere we didn't see, or replaced by one we didn't get. */
+/** Without a newer statement we cannot tell what is owed this long past the due date. */
 const FORGET_BILL = 10;
 /** An account that hasn't paid for anything in this long isn't asked about. */
 const QUIET_DAYS = 45;
@@ -247,58 +285,88 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   if (hit) return hit;
 
   // Halfway through a first reading, the newest balance can be months old and every payment since would come off it.
-  const told = prep.told.some((r) => r.early) ? prep.told.filter((r) => !r.early) : prep.told;
+  if (allTold.some((r) => r.early)) return { reading: true, banks: [], quiet: [], cards: [], onCards: 0 };
+  const told = prep.told.filter((r) => Date.parse(r.at) <= nowMs);
   const { rows } = prep;
   const today = dayKey(now);
   const thisYm = today.slice(0, 7);
   const left = rows.filter((r) => r.ts <= nowMs);
-  const balances = told.filter((r) => r.kind === 'balance');
+  const snapshots = told.filter((r) => r.kind === 'balance');
+  const balances = [...new Set(snapshots.map((r) => r.account))].map((account) => latest(snapshots.filter((r) => r.account === account), 'balance')!);
   // Something bought with no account named, such as by voice, comes out of the one that spoke last.
   const main = latest(balances, 'balance')?.account;
-  const counted = balances.map((b): BankNow & { said: number } => {
-    const bTs = Date.parse(b.at);
+  function movementSince(b: Told, until: number) {
+    const start = Date.parse(b.at);
     let moved = 0;
     for (const r of told) {
-      if (r.account !== b.account || r.at <= b.at) continue;
+      if (r.account !== b.account || Date.parse(r.at) <= start || Date.parse(r.at) > until) continue;
       if (r.kind === 'in') moved += r.amount;
       else if (r.kind === 'out' || r.kind === 'bill paid') moved -= r.amount;
     }
-    // All that left. A refund comes back as its own message, so it is counted there.
-    for (const r of left) {
-      if (r.ts > bTs && (r.s.account ?? main) === b.account) moved -= r.paid;
+    // A refund comes back as its own credit.
+    for (const r of left) if (r.ts > start && r.ts <= until && (r.s.account ?? main) === b.account) moved -= r.paid;
+    return moved;
+  }
+  const lost = new Set(told.filter((r) => r.kind === 'unreadable' && !balances.some((b) => b.account === r.account && b.at > r.at)).map((r) => r.account));
+  let stale: string | undefined;
+  const banks = balances.flatMap((b): BankNow[] => {
+    const at = Date.parse(b.at);
+    const prior = previousBalance(snapshots, b);
+    const moved = movementSince(b, nowMs);
+    const amount = b.amount + moved;
+    const older = nowMs - at > FRESH_BALANCE;
+    const conflict = prior && prior.amount !== b.amount && prior.amount + movementSince(prior, at) !== b.amount;
+    // A bank may report an overdraft. Inferring one from incomplete movements is unsafe.
+    if (lost.has(b.account) || older || conflict || !Number.isFinite(amount) || (amount < 0 && b.amount >= 0)) {
+      if (older) stale = b.at;
+      lost.add(b.account);
+      return [];
     }
-    return { account: b.account, amount: b.amount + moved, at: b.at, worked: moved !== 0, said: b.amount };
+    return [{ account: b.account, amount: amount || 0, at: b.at, worked: moved !== 0 }];
   }).sort((a, b) => b.at.localeCompare(a.at));
-  // An account goes below zero only when its bank says so. Counting that ends there missed money that came in.
-  const lost = counted.filter((b) => b.amount < 0 && b.said >= 0);
-  const banks = counted.filter((b) => !lost.includes(b)).map(({ said: _, ...b }): BankNow => b);
   const cardSet = new Set<string>();
   for (const r of told) if (isCard(r.account)) cardSet.add(r.account);
   for (const r of left) if (r.card && r.ym === thisYm) cardSet.add(r.s.account!);
   const cardNames = [...cardSet];
   /** One payment from the bank settles one bill, even when two cards ask for the same sum. */
   const used = new Set<Told>();
+  // The card that acknowledged a payment gets it first. An equally sized bill on another card stays due.
+  for (const paid of told) {
+    if (paid.kind !== 'paid') continue;
+    const twin = told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.amount === paid.amount && Math.abs(Date.parse(r.at) - Date.parse(paid.at)) <= 3 * DAY);
+    if (twin) used.add(twin);
+  }
+  let uncertainCard = false;
+  const settled: CardNow[] = [];
   const cards = cardNames.map((account): CardNow => {
     const acctRows = told.filter((r) => r.account === account);
     const bill = newestBill(acctRows);
+    if (bill && (!bill.due || !validDay(bill.due) || !(bill.amount >= 0) || !Number.isFinite(bill.amount) ||
+      (bill.least !== undefined && !(bill.least >= 0 && bill.least <= bill.amount)))) uncertainCard = true;
     // Without a bill to start from, what was bought this month is all we can stand behind.
     const start = bill?.at ?? `${thisYm}-01T00:00:00`;
     const startTs = Date.parse(start);
-    const boughtRows = left.filter((r) => r.s.account === account && r.ts > startTs).sort((x, y) => y.ts - x.ts);
+    const boughtRows = left.filter((r) => r.s.account === account && (bill ? r.ts > startTs : r.ts >= startTs)).sort((x, y) => y.ts - x.ts);
     const bought = boughtRows.map((r) => r.s);
     const since = boughtRows.reduce((n, r) => n + r.kept, 0);
-    const byCard = sum(acctRows.filter((r) => r.kind === 'paid' && r.at > start));
+    const payments = acctRows.filter((r) => r.kind === 'paid' && r.at > start);
+    if (payments.some((r) => !Number.isFinite(r.amount) || r.amount < 0) || !Number.isFinite(since) || since < 0) uncertainCard = true;
+    const byCard = sum(payments);
     // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
     const from = bill && told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1);
     if (from) used.add(from);
     const byBank = from ? bill.amount : 0;
     const paid = Math.max(byCard, byBank);
     const old = !!bill?.due && Date.parse(today) - Date.parse(bill.due) > FORGET_BILL * DAY;
+    if (bill && old && paid < bill.amount) uncertainCard = true;
     const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;
     // Without a bill, what was paid this month was for an earlier one, so it takes nothing off what was bought since.
     const extra = bill ? Math.max(0, paid - bill.amount) : 0;
     const limit = latest(acctRows, 'limit');
-    return { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && { limit: limit.amount }) };
+    const card: CardNow = { account, owed: billLeft + Math.max(0, since - extra), since, bought, billed: !!bill, ...(billLeft && bill?.due && { bill: { left: billLeft, due: bill.due, ...(bill.least && !paid && bill.least < billLeft && { least: bill.least }) } }), ...(limit && Number.isFinite(limit.amount) && limit.amount >= 0 && nowMs - Date.parse(limit.at) <= FRESH_BALANCE && { limit: limit.amount }) };
+    // A recently settled bill is still answerable after the card leaves Home.
+    if (bill && !old && !card.owed && card.limit === undefined) settled.push(card);
+    return card;
   }).filter((k) => k.owed > 0 || k.limit !== undefined);
   const recent = nowMs - QUIET_DAYS * DAY;
   const bankNames = new Set(banks.map((b) => b.account));
@@ -306,10 +374,24 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   for (const r of left) {
     if (r.s.account && !r.card && r.ts >= recent && !bankNames.has(r.s.account)) quietSet.add(r.s.account);
   }
-  for (const b of lost) if (b.account) quietSet.add(b.account);
+  for (const r of told) {
+    if (movement(r) && r.account && !isCard(r.account) && Date.parse(r.at) >= recent && !bankNames.has(r.account)) quietSet.add(r.account);
+  }
+  for (const account of lost) if (account) quietSet.add(account);
   const quiet = [...quietSet];
   const next = cards.flatMap((k) => k.bill ?? []).sort((a, b) => a.due.localeCompare(b.due))[0];
-  const result: AccountsNow = { banks, quiet, ...(told !== prep.told && { reading: true as const }), cards, ...(banks.length && { inBank: sum(banks) }), onCards: cards.reduce((n, k) => n + k.owed, 0), ...(next && { next }) };
+  const onCards = cards.reduce((n, k) => n + k.owed, 0);
+  const inBank = sum(banks);
+  const whole = banks.length && !quiet.length && !lost.size && Number.isFinite(inBank);
+  const old = latest(balances.filter((b) => b.account && Number.isFinite(b.amount) && nowMs - Date.parse(b.at) > FRESH_BALANCE), 'balance');
+  const known = whole ? undefined
+    : banks.length && Number.isFinite(inBank) ? { amount: inBank, banks: banks.length, account: banks[0].account, ...(!lost.size && { more: true as const }) }
+      : old && { amount: old.amount, banks: 1, account: old.account, at: old.at };
+  const result: AccountsNow = {
+    banks, quiet, ...(stale && { stale }),
+    ...(whole ? { inBank } : known && { known }),
+    ...(uncertainCard || !Number.isFinite(onCards) ? { uncertainCard: true, cards: [], onCards: 0 } : { cards, onCards, ...(settled.length && { settled }), ...(next && { next }) }),
+  };
   if (prep.results.size >= 16) prep.results.clear();
   prep.results.set(nowMs, result);
   return result;

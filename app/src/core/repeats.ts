@@ -324,7 +324,8 @@ export function upcoming(spends: Spend[], now: Date): Upcoming[] {
 }
 
 /** What all of them cost in an average month, in whole rupees. */
-export const monthlyTotal = (list: Upcoming[]) => Math.round(list.reduce((n, u) => n + u.amount * rhythmOf(u.every).perMonth, 0));
+export const monthlyTotal = (list: Upcoming[]) => Math.round(monthlyCost(list));
+export const monthlyCost = (list: Upcoming[]) => list.reduce((n, u) => n + u.amount * rhythmOf(u.every).perMonth, 0);
 
 /** What the person decided about one charge. `kept` and `went` hold the day it was due, `cancelled` the day they said so. */
 export type Choice = { kept?: string; went?: string; cancelled?: string };

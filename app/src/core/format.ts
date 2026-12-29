@@ -3,9 +3,10 @@ import type { Lang } from './langs.ts';
 
 /** Indian digit grouping without Intl, which differs between Hermes, browsers and Node. */
 export function rupees(n: number) {
-  const s = String(Math.abs(Math.round(n)));
+  const whole = Math.round(n);
+  const s = String(Math.abs(whole));
   const head = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-  return `${n < 0 ? '-' : ''}₹${head ? `${head},` : ''}${s.slice(-3)}`;
+  return `${whole < 0 ? '-' : ''}₹${head ? `${head},` : ''}${s.slice(-3)}`;
 }
 
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

@@ -33,7 +33,16 @@ jobs:
           gh run download "$RUN" --name spendiq-arm64-v8a
           mv app-release.apk SpendIQ.apk
           gh release view android > /dev/null 2>&1 || gh release create android --title 'Newest Android build' --notes ''
-          gh release upload android SpendIQ.apk --clobber
+          # The new file is there before the old one goes, so the link is without a file for a second and not for the whole upload.
+          unzip -tq SpendIQ.apk
+          mv SpendIQ.apk SpendIQ-next.apk
+          gh release upload android SpendIQ-next.apk --clobber
+          asset() { gh api "repos/$GH_REPO/releases/tags/android" --jq ".assets[] | select(.name == \"$1\") | .id"; }
+          next=$(asset SpendIQ-next.apk)
+          old=$(asset SpendIQ.apk)
+          test -n "$next"
+          if [ -n "$old" ]; then gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"; fi
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$next" -f name=SpendIQ.apk --jq .name
           gh release edit android --latest --notes "Built from $SHA. For 64-bit phones on Android 7 or newer. It asks for no SMS permission."
 
   pages:
@@ -47,7 +56,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,5 +96,14 @@ jobs:
         with:
           path: out
 
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        id: deploy
+      # GitHub sometimes can't find files it was given a second earlier. The old page stays up meanwhile, and a second try puts it right.
+      - id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+
+      - id: again
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -64,6 +64,7 @@ export function goalRead(heard: string, named: boolean, last: Screen | undefined
     if (!hasGoal(l.goal)) return { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) };
     const g = goalState(l, now);
     return reads('goal', (x) => {
+      if (g.checked !== 'now' && l.told?.length) return { headline: checkedWords(g, now, x), after: '', fraction: 0, tone: 'plain', text: '' };
       const copy = goalCopy[x];
       const { took } = goalPageCopy[x];
       const why = g.took && 'cushion' in g.took ? took.cushion : took.other;
@@ -78,11 +79,11 @@ export function goalRead(heard: string, named: boolean, last: Screen | undefined
   // "If I put by 10,000 a month?" is the same goal at another pace.
   const [pace, more] = saidPrices(heard);
   const faster = pace && !more && named && MONTHLY.test(heard) && (WHEN.test(heard) || IF.test(heard)) && !/\byears?\b|\bsaal\b|\binvest\w*|साल|वर्ष/i.test(heard) && pace < l.goal.target;
-  if (faster && goalState(l, now).left > 0) return reads('goal', (x) => paceAnswer(pace, l, now, x), lang);
-  const part = goalPart(heard, about);
   const g = goalState(l, now);
+  if (faster && g.checked === 'now' && !l.goal.paused && g.left > 0) return reads('goal', (x) => paceAnswer(pace, l, now, x), lang);
+  const part = goalPart(heard, about);
   // Without a day it can reach, or with a balance too old to say, the whole answer is the honest one.
   if (!part || g.left <= 0 || l.goal.paused) return undefined;
-  const whole = part !== 'target' && (!g.arrivesOn || g.checked === 'old' || g.checked === 'none' || g.short > 0);
+  const whole = g.checked !== 'now' || (part !== 'target' && (!g.arrivesOn || g.short > 0));
   return part === 'to_go' || whole ? { name: 'status', args: { of: 'goal' }, run: (ctx) => status.run({ of: 'goal' } as never, ctx) } : reads('goal', (x) => goalAnswer(part, l, now, x), lang);
 }

@@ -111,11 +111,13 @@ const earned = (rows: Spend[], account: string, card: CreditCard, rate: Rate) =>
 const boughtIn = (l: Wallet, day: Date, now: Date) => l.spends.filter((s) => s.source !== 'plan' && s.amount > 0 && inMonth(s, day) && Date.parse(s.at) <= +now);
 
 /** Why no card should be named now. A month's interest on what is owed takes most of what any card gives back. */
-export function cardsRest(l: Wallet, now: Date, amount = 0): 'overdue' | 'part_paid' | 'bank' | undefined {
-  const { cards } = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
+export function cardsRest(l: Wallet, now: Date, amount = 0): 'overdue' | 'part_paid' | 'bank' | 'unknown' | undefined {
+  const { cards, reading, uncertainCard, quiet, stale } = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
+  if (reading || uncertainCard) return 'unknown';
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (cards.some((k) => k.bill && Date.parse(`${k.bill.due}T00:00:00`) < +today)) return 'overdue';
   if (cards.some((k) => k.bill && l.told?.some((t) => t.kind === 'bill' && t.due === k.bill!.due && bankOf(t.account) === bankOf(k.account) && (t.account === k.account || t.account.endsWith(' card')) && t.amount > k.bill!.left))) return 'part_paid';
+  if (stale || quiet.length) return 'unknown';
   return comesFirst(amount, l, now) ? 'bank' : undefined;
 }
 const NOBODY_TOLD: Told[] = [];

@@ -5,7 +5,7 @@ import { longDate, oneDecimal, rupees } from '../core/format.ts';
 import { spokenOf } from '../ai/agent/run.ts';
 import { proofOf } from '../features/talk/proof.ts';
 import { SpendRow } from '../features/SpendRow.tsx';
-import { talkCopy } from '../i18n/talk.ts';
+import { talkCopy, termsCopy } from '../i18n/talk.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { coach } from '../services/coach.ts';
 import { useChats } from '../state/chats.ts';
@@ -95,7 +95,7 @@ export default function How() {
           </Part>
         ) : null}
         <View style={{ paddingTop: 24, gap: 12 }}>
-          <T size="small" color={c.sub}>{say.how.stays}</T>
+          <T size="small" color={c.sub}>{`${say.how.stays} ${termsCopy[lang]}`}</T>
           <Button kind="soft" label={say.how.sees} onPress={() => { leave(); setTimeout(() => router.push('/sees'), 0); }} />
         </View>
       </ScrollView>

@@ -196,21 +196,18 @@ export const goalsNow = (l: GoalLedger, now: Date): { id: string; goal: Goal; g:
 const NOTHING = (now: Date): GoalState => ({ saved: 0, paid: 0, wallet: 0, promised: 0, short: 0, left: 0, fraction: 0, checked: 'none', from: NONE, beside: 0, lots: [], payments: [], by: midnight(now), monthly: 0, each: 0, fits: true, daysLeft: 0, arrivesOn: midnight(now), perDay: 0 });
 
 /** `taken` is what the goals that are needed sooner ask of a month. */
-function work(l: GoalLedger, now: Date, taken: number, { free, wallets, promised: together }: ReturnType<typeof moneyNow>): GoalState {
+function work(l: GoalLedger, now: Date, taken: number, { free, wallets }: ReturnType<typeof moneyNow>): GoalState {
   const { goal } = l;
   const today = midnight(now);
   const told = l.told ?? NOBODY_TOLD;
   const w = walletOf(goal, l.spends, now);
   const promised = goal.paused ? 0 : w.promised;
-  const { banks } = accountsNow(told, l.spends, now);
-  // An account they hardly use may say its number rarely. That only matters when the wallet needs its money.
-  const [fresh, old] = [true, false].map((x) => banks.filter((b) => isFresh(b, now) === x));
-  const sure = free ? Math.min(together, Math.max(0, fresh.reduce((n, b) => n + b.amount, 0) - free.card - free.coming - free.budgets - (l.profile?.cushion ?? 0))) : 0;
-  const stale = !free ? 'none' as const : old.length && (!fresh.length || sure < together) ? 'old' as const : undefined;
+  const { banks, stale: oldAt } = accountsNow(told, l.spends, now);
+  const stale = oldAt ? 'old' as const : !free ? 'none' as const : undefined;
   const wallet = stale ? promised : wallets.find((x) => x.id === goalId(goal))?.has ?? 0;
   const away = !stale && wallet < promised ? awayIn(l, now) : 0;
   const checked: Checked = stale ?? (away ? 'part' : 'now');
-  const at = (stale ? old : fresh).map((b) => b.at).sort().at(stale ? 0 : -1);
+  const at = oldAt ?? banks[0]?.at;
   const short = promised - wallet;
   const saved = w.paid + wallet;
   const left = goal.target - saved;

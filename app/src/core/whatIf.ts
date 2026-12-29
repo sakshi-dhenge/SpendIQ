@@ -53,7 +53,11 @@ const sum = (all: number[]) => all.reduce((n, x) => n + x, 0);
 const middle = (amounts: number[]) => { const s = [...amounts].sort((a, b) => a - b); const m = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 /** The day a goal is reached when `left` is still to save and `each` is put by every day. */
-export const reachedOn = (left: number, each: number, today: Date) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + Math.ceil(Math.max(0, left) / each));
+export function reachedOn(left: number, each: number, today: Date) {
+  // Dividing by a daily rate computed from this same date can give 13.000000000000002 days.
+  const days = Math.max(0, left) / each;
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() + Math.ceil(days - days * Number.EPSILON));
+}
 /** A day's saving with `more` rupees a month on top of it. */
 export const withMore = (perDay: number, more: number) => perDay + (more * 12) / 365;
 
@@ -83,7 +87,7 @@ export function whatIfOf(about: About, change: Change, l: World, now: Date, over
   const g = hasGoal(l.goal) ? goalState(l, now) : undefined;
   const base = {
     about, change, today: dayKey(now), next: dayKey(new Date(now.getFullYear(), now.getMonth() + 1, 1)).slice(0, 7),
-    ...(g && g.left > 0 && g.perDay > 0 && { goal: { name: l.goal.name, left: g.left, perDay: g.perDay } }),
+    ...(g && !l.goal.paused && (g.checked === 'now' || !l.told?.length) && g.left > 0 && g.perDay > 0 && { goal: { name: l.goal.name, left: g.left, perDay: g.perDay } }),
     ...(over !== undefined && over < 0 && { short: -over }),
   };
   if ('extra' in change) return { ...base, month: dayKey(now).slice(0, 7), payments: [], out: [], usual: 0, of: 0, each: 0, keeps: Math.round(change.extra) };

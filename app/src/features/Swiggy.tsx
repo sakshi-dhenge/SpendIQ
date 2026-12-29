@@ -29,7 +29,7 @@ export function Plate({ dish, size }: { dish: Dish; size: number }) {
     const rice = dish === 'biryani';
     return (
       <View style={{ width: size, height: size }} pointerEvents="none">
-        <Image accessible={false} fadeDuration={0} source={rice ? require('../../assets/recap/magazine/bowl.webp') : require('../../assets/recap/magazine/coco.webp')}
+        <Image accessible={false} fadeDuration={0} source={rice ? require('../../assets/shop/bowl.webp') : require('../../assets/shop/coco.webp')}
           style={{ position: 'absolute', width: size * 1.28, height: size * (rice ? 1.28 : 1.6), left: -size * 0.015, top: -size * (rice ? 0.085 : 0.06) }} />
       </View>
     );

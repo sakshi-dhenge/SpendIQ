@@ -20,9 +20,11 @@ const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor((xs.le
 const seen = new WeakMap<Told[], Paid[]>();
 /** Every payday we were told of, oldest first. A small sum from the same company, such as a claim, isn't one. */
 export function paydays(told: Told[], now: Date): Paid[] {
+  // A later instalment must not change today's pay or qualify an earlier credit as salary.
+  if (told.some((r) => r.early || Date.parse(r.at) > +now)) told = told.filter((r) => !r.early && Date.parse(r.at) <= +now);
   let all = seen.get(told);
   if (!all) {
-    const came = told.filter((r) => r.kind === 'came').sort((a, b) => a.at.localeCompare(b.at));
+    const came = told.filter((r) => r.kind === 'came' && knownPay(r.amount)).sort((a, b) => a.at.localeCompare(b.at));
     // What they moved between their own accounts, or got back the same day, isn't money that came.
     const own = came.filter((r) => !told.some((o) => (o.kind === 'own' || o.kind === 'out') && o.account !== r.account && o.amount === r.amount && Math.abs(Date.parse(o.at) - Date.parse(r.at)) <= 2 * DAY));
     const said = own.filter((r) => r.pay === 'said');
@@ -45,10 +47,14 @@ export function paydays(told: Told[], now: Date): Paid[] {
   return all.filter((p) => Date.parse(p.at) <= +now);
 }
 
+// Zero in the stored profile means no answer yet. A scenario can separately specify zero pay.
+export const knownPay = (amount?: number) => amount && amount > 0 && Number.isFinite(amount) ? amount : undefined;
+
 /** What comes in in a usual month: the middle one of the last three, so a bonus isn't counted on. Falls back to what they told us. */
 export function usualPay(told: Told[], said: number, now: Date): number {
-  const months = [1, 2, 3].map((k) => { const m = new Date(now.getFullYear(), now.getMonth() - k + 1, 1); return paydays(told, now).filter((p) => { const d = monthFor(new Date(p.at)); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).reduce((n, p) => n + p.amount, 0); }).filter((n) => n > 0);
-  return months.length > 1 || (months.length && !said) ? middle(months) : said;
+  const paid = paydays(told, now);
+  const months = [1, 2, 3].map((k) => { const m = new Date(now.getFullYear(), now.getMonth() - k + 1, 1); return paid.filter((p) => { const d = monthFor(new Date(p.at)); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).reduce((n, p) => n + p.amount, 0); }).filter((n) => n > 0);
+  return months.length > 1 || (months.length && !knownPay(said)) ? middle(months) : knownPay(said) ?? 0;
 }
 /** The month a pay is spent in. */
 const monthFor = (d: Date) => new Date(d.getFullYear(), d.getMonth() + (d.getDate() >= FOR_NEXT ? 1 : 0), 1);
@@ -69,11 +75,12 @@ function dayOfPay(told: Told[], said: number | 'last' | undefined, now: Date): n
 
 /** The paydays after today and up to `by`. */
 export function paydaysTo(by: Date, l: { told?: Told[]; payday?: number | 'last' }, now: Date): Date[] {
-  const day = dayOfPay(l.told ?? [], l.payday, now);
+  const day = l.payday === 'last' ? 31 : dayOfPay(l.told ?? [], l.payday, now);
   const today = midnight(now);
   const out: Date[] = [];
   for (let k = 0; out.length < 600; k++) {
     const d = on(now.getFullYear(), now.getMonth() + k, day);
+    if (l.payday === 'last') while (d.getDay() % 6 === 0) d.setDate(d.getDate() - 1);
     if (+d > +by) return out;
     if (+d > +today) out.push(d);
   }

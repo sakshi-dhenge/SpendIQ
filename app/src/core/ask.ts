@@ -160,7 +160,7 @@ const largest = (xs: Spend[]) => [...xs].sort((a, b) => b.amount - a.amount)[0];
 /** Everything really paid in those days. */
 const paidIn = (route: Of<'spent'> | Of<'biggest'>, l: Ledger, now: Date) => {
   const [from, to] = range(route.period, route.span, now);
-  return l.spends.filter((x) => x.source !== 'plan' && new Date(x.at) >= from && new Date(x.at) < to);
+  return l.spends.filter((x) => x.source !== 'plan' && Date.parse(x.at) <= +now && new Date(x.at) >= from && new Date(x.at) < to);
 };
 
 function spentAnswer(route: Of<'spent'>, l: Ledger, now: Date, lang: Lang): AskAnswer {
@@ -275,12 +275,19 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
   const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
   if (a.reading) return { ...PLAIN, headline: say.noBalance, text: `${mailCopy[lang].reading}.` };
+  if (a.uncertainCard && of !== 'bank') return { ...PLAIN, headline: accountCopy[lang].page.noBill };
+  if (of === 'card' && !a.cards.length && a.settled?.length) return { ...PLAIN, headline: accountCopy[lang].page.paid };
   if (of === 'card') return a.cards.length
-    ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? say.due(a.next.left, day(a.next.due)) : say.noBill }
+    ? { ...PLAIN, here: true, headline: rupees(a.onCards), after: sheet.card, text: a.next ? (a.next.due < dayKey(now) ? accountCopy[lang].page.was : say.due)(a.next.left, day(a.next.due)) : a.cards.some((k) => !k.billed) ? accountCopy[lang].page.noBill : say.noBill }
     : { ...PLAIN, headline: say.noCard, text: say.noCardText };
-  if (!f || a.inBank === undefined) return { ...PLAIN, headline: say.noBalance, text: say.noBalanceText, open: '/money?of=bank' };
+  if (of === 'bank' && a.inBank === undefined && a.known) {
+    const k = a.known;
+    const b = a.banks[0];
+    return { ...PLAIN, here: true, headline: rupees(Math.abs(k.amount)), after: k.amount < 0 ? accountCopy[lang].sheet.short : '', text: k.banks > 1 ? accountCopy[lang].banks(k.banks) : (b?.worked ? say.worked : say.told)(bankOf(k.account), day(k.at ?? b.at)) };
+  }
+  if ((of === 'free' ? !f : a.inBank === undefined)) return { ...PLAIN, headline: say.noBalance, text: a.stale || a.quiet.length ? accountCopy[lang].needs : say.noBalanceText, open: '/money?of=bank' };
   const first = comesFirst(0, l, now);
-  if (of === 'free') {
+  if (of === 'free' && f) {
     const short = f.free < 0;
     const kept = ([[sheet.kept.card, f.card], [sheet.kept.coming, f.coming], [sheet.kept.budgets, f.budgets], [goalCopy[lang].holds.cushion, f.cushion], [goalCopy[lang].holds.goal(l.goal.name), f.goal]] as const).filter(([, n]) => n > 0);
     return {
@@ -290,7 +297,7 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
     };
   }
   const b = a.banks[0];
-  return { ...PLAIN, here: true, headline: rupees(a.inBank), after: sheet.bank, text: b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
+  return { ...PLAIN, here: true, headline: rupees(a.inBank!), after: sheet.bank, text: a.banks.length > 1 ? accountCopy[lang].banks(a.banks.length) : b.worked ? say.worked(bankOf(b.account), day(b.at)) : say.told(bankOf(b.account), day(b.at)) };
 }
 
 /** A budget, or the month: what is spent and what stays, or how far over it is. */
@@ -314,6 +321,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
     const g = goalState(l, now);
+    if (l.told?.length && g.checked !== 'now') return { ...PLAIN, headline: checkedWords(g, now, lang) };
     if (route.put && route.put < g.left) {
       const [left, say] = [g.left - route.put, planCopy[lang]];
       return {
@@ -332,7 +340,8 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     };
   }
   if (route.kind === 'category_left') {
-    const c = l.categories.find((x) => x.id === route.categoryId) ?? l.categories[0];
+    const c = l.categories.find((x) => x.id === route.categoryId);
+    if (!c) return { ...PLAIN, headline: homeCopy[lang].start.title, text: homeCopy[lang].start.text };
     const s = categoryState(c, l.spends, now);
     const w = categoryWords(lang, c);
     return {
@@ -340,8 +349,8 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: s.left < 0 ? t.category.over(w) : t.category.left(w, tillMonthEnd(now, lang)),
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
-      text: s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? planCopy[lang].left.of(s.spent, c.limit) : t.category.none,
-      ...(!missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
+      text: s.planned ? `${planCopy[lang].left.of(s.spent - s.planned, c.limit)} ${planCopy[lang].aside(s.planned, w.for)}` : s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? planCopy[lang].left.of(s.spent, c.limit) : t.category.none,
+      ...(!s.planned && !missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
     };
   }
   if (route.kind === 'log') {
@@ -454,7 +463,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     };
   }
   if (route.kind === 'top_category') {
-    const all = countable(l.spends, now).filter(countsAsSpent);
+    const all = countable(l.spends, now).filter((s) => countsAsSpent(s) && Date.parse(s.at) <= +now);
     const total = all.reduce((n, s) => n + s.amount, 0);
     const ranked = l.categories
       .map((c) => ({ c, n: all.filter((s) => s.categoryId === c.id).reduce((n, s) => n + s.amount, 0) }))

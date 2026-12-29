@@ -21,7 +21,10 @@ import type { Ledger } from '../now.ts';
 import { allTips } from '../tips.ts';
 import { waysOf, type Way } from '../ways.ts';
 import { patternsOf, verified } from './prove.ts';
+import { choiceNow, claimKey } from './choice.ts';
 import { KINDS, textOf, type Choice, type Claim, type DayFact, type Line } from './types.ts';
+
+export { choiceNow, claimKey };
 
 /**
  * What a day can be made of. The phone works out every fact and every question here, the model chooses among them once a
@@ -34,9 +37,6 @@ const STAYS = ['visits'];
 const isHabit = (w: Way) => !w.charge;
 
 /** Today's choice, or nothing on any other day. */
-export const choiceNow = (l: Pick<Ledger, 'found'>, now: Date): Choice | undefined => (l.found?.day === dayKey(now) ? l.found : undefined);
-
-export const claimKey = (c: Claim) => [c.shape, c.subject, c.other, c.when].join(':');
 const ofInsight = (x: Insight, lang: Lang): DayFact => { const { title, note } = insightWords(x, lang); return { id: x.id, kind: x.kind, title, note, about: x.about }; };
 const ofPattern = (x: Insight, claim: Claim, lang: Lang): DayFact => ({ ...ofInsight(x, lang), id: claimKey(claim), kind: claim.shape, claim });
 /** An insight and a way to save can have one name: "orders" is both. */

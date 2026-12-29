@@ -9,7 +9,7 @@ import { goalState } from './goal.ts';
 import { categoryState, dayKey, hasGoal, monthState } from './money.ts';
 import { monthsOf } from './months.ts';
 import { running, type Every } from './repeats.ts';
-import { isSlot, slotsIn, workOut, written } from './sum.ts';
+import { isSlot, sharesOut, slotsIn, workOut, written } from './sum.ts';
 import { matching } from './things.ts';
 import { spelled, type Span } from './when.ts';
 
@@ -142,7 +142,7 @@ export const sizeOf = (x: { amount: number; count: number }, show?: Show) => (sh
 /** The one number that leads, which `wordsFor` finishes: how far apart two slices are, or else what was spent. It is a count when `show` is `times`. */
 export function leading(d: Drawn): number {
   if (d.as === 'list') return d.amount;
-  if (d.as === 'sum') return d.unit ? Math.round(d.value * 10) / 10 : Math.round(d.value);
+  if (d.as === 'sum') return d.unit ? Math.round(d.value * 10) / 10 : sharesOut(d.sum, d.value) ? Math.round(d.value * 100) / 100 : Math.round(d.value);
   if (d.as === 'odd') return d.found.length;
   if (d.as === 'months' || d.as === 'repeats') return d.amount;
   if (d.as === 'forecast') return d.middle;
@@ -156,11 +156,11 @@ const idsOf = (rows: Entry[]) => rows.map((e) => e.s.id);
 
 const HOUR = 3_600_000;
 /** The payments a question is about, between two moments. */
-export function paymentsFor(of: Money, l: Ledger, [start, end]: [Date, Date]): Entry[] {
+export function paymentsFor(of: Money, l: Ledger, [start, end]: [Date, Date], now?: Date): Entry[] {
   // "Friday night" goes on after midnight. In a longer stretch, a night belongs to the date it is on.
   const oneDay = of.span ? of.span.from === of.span.to : of.period === 'today' || of.period === 'yesterday';
   const [from, to] = of.time === 'night' && oneDay ? [+start + 5 * HOUR, +end + 5 * HOUR] : [+start, +end];
-  const rows = bookOf(l.spends).rows.filter((e) => e.paid && e.ts >= from && e.ts < to);
+  const rows = bookOf(l.spends).rows.filter((e) => e.paid && e.ts >= from && e.ts < to && (!now || e.ts <= +now));
   const find = (n: string) => matching(n, rows.map((e) => e.s));
   // Something they named is looked for everywhere, regular charges too: "how much on gym?"
   const named = of.names && new Set(of.names.flatMap(find));
@@ -234,7 +234,7 @@ const seenFrom = (l: Ledger, now: Date, backs: number[]): Gap | undefined => {
   if (back !== undefined) return { back, ...(months[back]?.from && { from: months[back].from }) };
   return backs.some((n) => hasForeignSpend(l.told ?? [], new Date(now.getFullYear(), now.getMonth() - n, 1))) ? 'abroad' : undefined;
 };
-const untimedIn = (of: Money, l: Ledger, when: [Date, Date]) => (of.time ? paymentsFor({ ...of, time: undefined }, l, when).filter((e) => e.part === 'no_time').length : 0);
+const untimedIn = (of: Money, l: Ledger, when: [Date, Date], now: Date) => (of.time ? paymentsFor({ ...of, time: undefined }, l, when, now).filter((e) => e.part === 'no_time').length : 0);
 
 /** A month and the one before it, both up to the same day. Undefined for a day, a week or any other stretch. */
 function monthBeside(of: Money, l: Ledger, now: Date) {
@@ -260,8 +260,8 @@ function versus({ of, than, show }: Extract<Look, { as: 'versus' }>, l: Ledger, 
   const ofs: [Money, Money] = [of, than === 'last_month' ? month!.than : than];
   if (sameMoney(...ofs)) return undefined;
   const when = month?.when ?? [range(of.period, of.span, now), range(ofs[1].period, ofs[1].span, now)];
-  const [mine, theirs] = ofs.map((x, i) => paymentsFor(x, l, when[i]));
-  const untimed = ofs.reduce((n, x, i) => n + untimedIn(x, l, when[i]), 0);
+  const [mine, theirs] = ofs.map((x, i) => paymentsFor(x, l, when[i], now));
+  const untimed = ofs.reduce((n, x, i) => n + untimedIn(x, l, when[i], now), 0);
   const backs = when.flatMap(([from, to]) => { const [a, b] = [from, new Date(+to - 1)].map((d) => monthOf(now) - monthOf(d)); return Array.from({ length: a - b + 1 }, (_, i) => a - i); });
   const together = +when[0][0] === +when[1][0] && +when[0][1] === +when[1][1];
   const gap = untimed ? 'no_time' : month ? month.gap : together ? undefined : seenFrom(l, now, backs);
@@ -274,7 +274,7 @@ function versus({ of, than, show }: Extract<Look, { as: 'versus' }>, l: Ledger, 
 function total({ of, show }: Extract<Look, { as: 'total' }>, rows: Entry[], l: Ledger, now: Date): Drawn {
   const size = { amount: sum(rows), count: rows.length };
   const month = rows.length ? monthBeside(of, l, now) : undefined;
-  const before = month && !month.back && !month.gap && !untimedIn(of, l, month.when[1]) && paymentsFor(of, l, month.when[1]);
+  const before = month && !month.back && !month.gap && !untimedIn(of, l, month.when[1], now) && paymentsFor(of, l, month.when[1], now);
   const top = rows.reduce<Entry | undefined>((a, b) => (!a || b.s.amount > a.s.amount || (b.s.amount === a.s.amount && b.ts > a.ts) ? b : a), undefined);
   return { as: 'total', of, ...(show && { show }), ...size, ...(top && { top: top.s.id }), ...(before && { by: sizeOf(size, show) - sizeOf({ amount: sum(before), count: before.length }, show) }) };
 }
@@ -283,7 +283,7 @@ function total({ of, show }: Extract<Look, { as: 'total' }>, rows: Entry[], l: L
 export const plainNumber = (n: number) => (n >= 400 ? rupees(n) : String(n));
 
 function sumUp({ of = { period: 'this_month' }, sum: asked, title, unit }: Extract<Look, { as: 'sum' }>, l: Ledger, now: Date): Drawn | undefined {
-  const rows = slotsIn(asked).some((s) => s === 'total' || s === 'count') ? paymentsFor(of, l, range(of.period, of.span, now)) : [];
+  const rows = slotsIn(asked).some((s) => s === 'total' || s === 'count') ? paymentsFor(of, l, range(of.period, of.span, now), now) : [];
   const [amount, count] = [sum(rows), rows.length];
   const budget = l.categories.find((c) => c.id === of.budget);
   const goal = hasGoal(l.goal) ? goalState(l, now) : undefined;
@@ -310,7 +310,7 @@ function monthsBeside(of: Money, l: Ledger, now: Date): Drawn {
   const seen = monthsOf(l.spends, now).slice(0, MOST_MONTHS);
   const months = seen.map(({ back, whole }): MonthPart => {
     const start = new Date(now.getFullYear(), now.getMonth() - back, 1);
-    const rows = paymentsFor(of, l, [start, new Date(start.getFullYear(), start.getMonth() + 1, 1)]);
+    const rows = paymentsFor(of, l, [start, new Date(start.getFullYear(), start.getMonth() + 1, 1)], now);
     return { key: dayKey(start).slice(0, 7), amount: sum(rows), count: rows.length, ids: idsOf(rows), back, whole };
   }).reverse();
   const whole = months.filter((m) => m.whole);
@@ -322,7 +322,7 @@ const middleOf = (sorted: number[]) => (sorted.length % 2 ? sorted[(sorted.lengt
 function forecast(asked: Money, l: Ledger, now: Date): Drawn {
   const { span: _, ...rest } = asked;
   const of: Money = { ...rest, period: 'this_month' };
-  const rows = paymentsFor(of, l, range('this_month', undefined, now));
+  const rows = paymentsFor(of, l, range('this_month', undefined, now), now);
   const amount = sum(rows);
   const later = monthsOf(l.spends, now).filter((m) => m.whole).slice(0, MOST_MONTHS).map(({ back }) => {
     const [y, m] = [now.getFullYear(), now.getMonth() - back];
@@ -345,15 +345,15 @@ export function draw(look: Look, l: Ledger, now: Date): Drawn | undefined {
   if (look.as === 'months') return monthsBeside(look.of, l, now);
   if (look.as === 'picked') {
     const { byId } = bookOf(l.spends);
-    const rows = [...new Set(look.ids)].flatMap((id) => byId.get(id) ?? []).sort(latest);
+    const rows = [...new Set(look.ids)].flatMap((id) => byId.get(id) ?? []).filter((e) => e.paid && e.ts <= +now).sort(latest);
     return { as: 'list', of: { period: 'this_month' }, order: 'latest', amount: sum(rows), ids: idsOf(rows), title: look.title };
   }
   if (look.as === 'sum') return sumUp(look, l, now);
   const { of } = look;
   if (look.as === 'versus') return versus(look, l, now);
   const when = range(of.period, of.span, now);
-  const rows = paymentsFor(of, l, when);
-  const missed = untimedIn(of, l, when);
+  const rows = paymentsFor(of, l, when, now);
+  const missed = untimedIn(of, l, when, now);
   const untimed = missed ? { untimed: missed } : {};
   if (look.as === 'total') return { ...total(look, rows, l, now), ...untimed };
   if (look.as === 'list') {

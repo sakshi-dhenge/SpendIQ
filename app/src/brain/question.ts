@@ -3,12 +3,9 @@ import { todayState } from '../core/money.ts';
 import { bigOrder, paidOf } from '../core/share.ts';
 import type { Category, Spend } from '../core/types.ts';
 import { dayPart } from './now.ts';
+import { askedAt, type HomeQuestion } from './questionTypes.ts';
 
-/** `again` is how many shared the last big order, offered first. */
-export type HomeQuestion =
-  | { kind: 'splits'; id: string; spendId: string; subject: string; usual: number; again?: number }
-  | { kind: 'worth'; id: string; spendId: string; subject: string };
-export const askedAt = (q: HomeQuestion) => ({ at: q.kind === 'splits' ? 'shared_spend' : 'morning_after', subject: q.subject }) as const;
+export { askedAt, type HomeQuestion };
 
 /** A night out ends after midnight, so the day turns at 5 am. */
 const DAY_TURNS = 5;

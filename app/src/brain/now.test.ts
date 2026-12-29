@@ -233,6 +233,15 @@ test('two rows that may be one payment are asked about in one tap', () => {
   assert.deepEqual(card.choices?.map((c) => c.do), [false, true].map((same) => ({ kind: 'same', first: a.id, second: b.id, same })));
 });
 
+test('the question about one payment names both, and is not asked about one long past or one nobody could tell apart', () => {
+  const ask = (day: string, x: Partial<Spend>, y: Partial<Spend>) => nowCards({ ...l, same: [spent(`${day}T20:00`, 500, x), spent(`${day}T20:04`, 500, y)] }, at('21:00')).find((k) => k.kind === 'same')?.body;
+  const text = { id: 'sms-1', source: 'sms', merchant: 'Unknown payee', account: 'HDFC' } as const, mail = { ...text, id: 'mail-1' };
+  assert.equal(ask('2026-12-18', text, mail), 'HDFC’s text and HDFC’s email, ₹500 each, on 18 December.');
+  assert.equal(ask('2026-12-18', text, { ...text, id: 'sms-2' }), undefined);
+  assert.equal(ask('2026-07-18', text, mail), undefined);
+  assert.equal(ask('2026-12-18', { merchant: 'Swiggy' }, { id: 'b', merchant: 'Swiggy' }), 'Swiggy and Swiggy, ₹500 each, on 18 December.');
+});
+
 test('Home tells of a refund, the next renewal and the goal, and asks nothing about them', () => {
   const back = at('09:00').getTime() - 86_400_000;
   const paid: Spend = { id: 'a', at: '2026-12-20T12:00:00', merchant: 'Nykaa', amount: 0, categoryId: 'shopping', source: 'sms', refunded: { amount: 349, ids: [`${back}-349`] } };
@@ -258,7 +267,7 @@ test('money that is lost by waiting is a thing to do, and is not said twice abou
   const twin = (id: string, minute: string): Spend => ({ id, at: `2026-12-26T13:0${minute}:10`, merchant: 'Croma', amount: 1499, categoryId: 'shopping', source: 'sms', ref: id });
   const { lead } = homeCards({ ...l, spends: [...seedSpends, twin('r1', '1'), twin('r2', '3')] }, at('14:00'));
   assert.deepEqual([lead?.title, lead?.action?.do], ['Paid twice at Croma?', { kind: 'open', route: '/payment?id=r2' }]);
-  const told = [{ kind: 'balance' as const, account: 'IDFC First', at: '2027-01-03T09:00:00', amount: 5000 }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
+  const told = [{ kind: 'balance' as const, account: 'IDFC First', at: '2027-01-02T09:00:00', amount: 5000 }, { kind: 'bill' as const, account: 'SBI 82', at: '2026-12-20T09:00:00', amount: 6320, due: '2027-01-05', least: 316 }];
   const kinds = (day: string) => nowCards({ ...l, spends: [], told }, new Date(day)).map((k) => k.kind).filter((k) => k === 'bill' || k === 'costs');
   assert.deepEqual([kinds('2027-01-02T10:00:00'), kinds('2027-01-04T10:00:00')], [['bill'], ['bill']]);
 });

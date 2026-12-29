@@ -1,7 +1,8 @@
-import { accountsNow, type CardNow } from '../../core/accounts.ts';
+import { accountsNow, keptOf, type CardNow } from '../../core/accounts.ts';
 import type { AskAnswer } from '../../core/ask.ts';
 import { bankOf } from '../../core/banks.ts';
 import { longDate, rupees } from '../../core/format.ts';
+import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { accountCopy } from '../../i18n/accounts.ts';
 import { askedCopy } from '../../i18n/asked.ts';
@@ -16,7 +17,7 @@ import { aloud, answerCard } from './tools/status.ts';
  * minimum, the free limit and another bank's card are different amounts.
  */
 
-type Ask = 'owed' | 'due' | 'only_minimum' | 'minimum' | 'limit' | 'since' | 'after_card' | 'after_bill';
+type Ask = 'bill' | 'owed' | 'due' | 'only_minimum' | 'minimum' | 'limit' | 'since' | 'after_card' | 'after_bill';
 const CARD = /\bcards?\b|\bcredit\b|कार्ड|क्रेडिट/i;
 const BANK = /\bbank\b|\baccount\b|\bkhat[ae]\b|बैंक|बँक|खात[ाेय]|अकाउंट/i;
 const OWED = /\b(?:bill|dues?|owe[ds]?|outstanding|baa?ki|balance)\b|\bhow much\b|\bkitn\w*|\bkiti\b|बिल|बकाया|बाकी|थकबाकी|कितन|किती/i;
@@ -36,7 +37,7 @@ const OTHER = /\bspen[dt]\w*|\bbought\b|\bkharch\w*|\bwhich\b|\bbest\b|\bshould\
 
 const first = (account: string) => bankOf(account).replace(/ card$/i, '');
 /** The card of the bank they name: "SBI", "my HDFC card". */
-export const namedIn = (heard: string, cards: CardNow[]) => cards.filter((k) => new RegExp(`(?<![\\p{L}\\p{M}])${first(k.account).split(' ')[0]}(?![\\p{L}\\p{M}])`, 'iu').test(heard));
+export const namedIn = <T extends Pick<CardNow, 'account'>>(heard: string, cards: T[]) => cards.filter((k) => new RegExp(`(?<![\\p{L}\\p{M}])${first(k.account).split(' ')[0]}(?![\\p{L}\\p{M}])`, 'iu').test(heard));
 
 function askIn(heard: string, named: boolean): Ask | undefined {
   if (SINCE.test(heard) && (CARD.test(heard) || named)) return 'since';
@@ -45,6 +46,7 @@ function askIn(heard: string, named: boolean): Ask | undefined {
   if (MINIMUM.test(heard)) return 'minimum';
   if (LIMIT.test(heard) || (named && /\blimit\b|लिमिट/i.test(heard))) return 'limit';
   if (CARD.test(heard) && BANK.test(heard) && STAYS.test(heard) && PAYING_IT.test(heard)) return 'after_card';
+  if (named && BILL.test(heard) && !/\bowe|outstanding/i.test(heard)) return 'bill';
   return named && OWED.test(heard) && (CARD.test(heard) || /\b(?:owe[ds]?|dues?|bill|outstanding)\b|बकाया|थकबाकी/i.test(heard)) ? 'owed' : undefined;
 }
 
@@ -52,50 +54,62 @@ const PLAIN = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
 function cardAnswer(ask: Ask, named: CardNow[], l: World, now: Date, lang: Lang): AskAnswer | undefined {
   const copy = cardFactCopy[lang];
   const told = l.told ?? [];
-  const { cards, inBank, onCards, next, reading } = accountsNow(told, l.spends, now);
-  if (reading) return undefined;
+  const { cards, settled, inBank, onCards, next, reading } = accountsNow(told, l.spends, now);
+  if (reading || named.length > 1) return undefined;
+  const bill = named.length ? named[0].bill : next;
   const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
+  const late = bill && bill.due < dayKey(now) ? accountCopy[lang].page.was(bill.left, day(bill.due)) : undefined;
   if (ask === 'after_card') {
-    if (inBank === undefined || !onCards) return undefined;
-    const left = inBank - onCards;
-    return { ...PLAIN, here: true, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? accountCopy[lang].sheet.short : copy.afterCard.after, text: next && next.left < onCards ? copy.afterCard.bill(next.left, day(next.due)) : '', sum: [{ name: accountCopy[lang].bank, amount: inBank }, { name: copy.afterCard.card, amount: onCards }] };
+    if ((named.length ? named : cards).some((k) => !k.billed)) return undefined;
+    const owed = named[0]?.owed ?? onCards;
+    if (inBank === undefined || !owed) return undefined;
+    const left = inBank - owed;
+    return { ...PLAIN, here: true, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? accountCopy[lang].sheet.short : copy.afterCard.after, text: late ?? (bill && bill.left < owed ? copy.afterCard.bill(bill.left, day(bill.due)) : ''), sum: [{ name: accountCopy[lang].bank, amount: inBank }, { name: copy.afterCard.card, amount: owed }] };
   }
-  if (ask === 'after_bill') return inBank === undefined || !next ? undefined : { ...PLAIN, tone: inBank < next.left ? 'low' : 'plain', headline: rupees(Math.abs(inBank - next.left)), after: inBank < next.left ? accountCopy[lang].sheet.short : copy.afterBill.after, text: copy.afterBill.bill(next.left, day(next.due)) };
-  const k = (named.length ? named : [...cards].sort((a, b) => Number(!!b.bill) - Number(!!a.bill) || b.owed - a.owed))[0];
+  if (ask === 'after_bill') return inBank === undefined || !bill ? undefined : { ...PLAIN, tone: inBank < bill.left ? 'low' : 'plain', headline: rupees(Math.abs(inBank - bill.left)), after: inBank < bill.left ? accountCopy[lang].sheet.short : copy.afterBill.after, text: late ?? copy.afterBill.bill(bill.left, day(bill.due)) };
+  const k = named[0] ?? (next && cards.find((c) => c.bill === next)) ?? [...cards].sort((a, b) => b.owed - a.owed)[0] ?? settled?.[0];
   if (!k) return undefined;
   const card = copy.name(first(k.account));
+  if (ask === 'bill' && k.billed && !k.bill) return { ...PLAIN, headline: accountCopy[lang].page.paid };
+  if (ask === 'bill') return k.bill && { ...PLAIN, headline: rupees(k.bill.left), after: copy.owed.after(card), text: late ?? accountCopy[lang].page.due(k.bill.left, day(k.bill.due)) };
+  if (!k.billed && ask !== 'limit') return ask === 'since' ? undefined : { ...PLAIN, headline: accountCopy[lang].page.noBill };
   if (ask === 'owed') {
-    if (k.owed) return { ...PLAIN, here: true, headline: rupees(k.owed), after: copy.owed.after(card), text: k.bill ? copy.owed.due(k.bill.left, day(k.bill.due)) : '' };
-    const last = told.filter((r) => r.kind === 'bill' && r.account === k.account).sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (k.owed) return { ...PLAIN, here: true, headline: rupees(k.owed), after: copy.owed.after(card), text: k.bill ? late ?? copy.owed.due(k.bill.left, day(k.bill.due)) : '' };
+    const last = told.filter((r) => r.kind === 'bill' && r.account === k.account && Date.parse(r.at) <= +now).sort((a, b) => b.at.localeCompare(a.at))[0];
     return { ...PLAIN, headline: copy.owed.none(card), text: last ? copy.owed.paid(last.amount) : '' };
   }
   if (ask === 'due') {
-    const bill = k.bill ?? undefined;
+    if (late) return { ...PLAIN, tone: 'low', headline: late };
+    const bill = k.bill;
     return bill && { ...PLAIN, headline: day(bill.due), after: askedCopy[lang].due.after(card), text: askedCopy[lang].due.text(bill.left, bill.least) };
   }
   if (ask === 'only_minimum') {
+    if (late) return { ...PLAIN, tone: 'low', headline: late };
     if (!k.bill?.least) return undefined;
     const say = askedCopy[lang].minimum;
     return { ...PLAIN, here: true, tone: 'low', headline: rupees(k.bill.left - k.bill.least), after: say.after(card), text: say.text(k.bill.least, day(k.bill.due)) };
   }
   if (ask === 'minimum') {
     if (!k.bill) return { ...PLAIN, headline: copy.minimum.none };
+    if (late) return { ...PLAIN, tone: 'low', headline: late };
     const text = copy.minimum.bill(k.bill.left, day(k.bill.due));
     return k.bill.least ? { ...PLAIN, here: true, headline: rupees(k.bill.least), after: copy.minimum.after(card), text } : { ...PLAIN, headline: copy.minimum.unknown, text };
   }
   if (ask === 'limit') {
-    const at = (x: CardNow) => told.filter((r) => r.kind === 'limit' && r.account === x.account).map((r) => r.at).sort().at(-1);
+    const at = (x: CardNow) => told.filter((r) => r.kind === 'limit' && r.account === x.account && Date.parse(r.at) <= +now).map((r) => r.at).sort().at(-1);
     if (k.limit === undefined) return { ...PLAIN, headline: copy.limit.unknown(card) };
     const others = named.length ? [] : cards.filter((x) => x !== k && x.limit !== undefined);
     return { ...PLAIN, here: true, headline: rupees(k.limit), after: copy.limit.after(card), text: at(k) ? copy.limit.said(day(at(k)!)) : '', ...(others.length && { lines: others.map((x) => copy.limit.line(copy.name(first(x.account)), x.limit!)) }) };
   }
-  const rows = k.bought.slice(0, 4).map((s) => `${s.merchant} ${rupees(s.shared?.paid ?? s.amount)}`).join(', ');
-  return k.since ? { ...PLAIN, headline: rupees(k.since), after: copy.since.after(card), text: plainFactCopy[lang].onCard.made(k.bought.length, rows) } : { ...PLAIN, headline: copy.since.none(card) };
+  const bought = k.bought.filter((s) => keptOf(s) > 0);
+  const rows = bought.slice(0, 4).map((s) => `${s.merchant} ${rupees(keptOf(s))}`).join(', ');
+  return k.since ? { ...PLAIN, headline: rupees(k.since), after: copy.since.after(card), text: plainFactCopy[lang].onCard.made(bought.length, rows) } : { ...PLAIN, headline: copy.since.none(card) };
 }
 
 /** `before` is what was asked and answered just before: "And the SBI one?" asks the same of another card, and "is that bill settled?" of the same one. */
 export function cardRead(heard: string, before: { heard: string; say: string }, l: World, now: Date, lang: Lang): Read | undefined {
-  const { cards } = accountsNow(l.told ?? [], l.spends, now);
+  const a = accountsNow(l.told ?? [], l.spends, now);
+  const cards = [...a.cards, ...(a.settled ?? [])];
   if (!cards.length) return undefined;
   const mine = namedIn(heard, cards);
   const short = heard.trim().split(/\s+/).length <= 8;
@@ -104,10 +118,10 @@ export function cardRead(heard: string, before: { heard: string; say: string }, 
   const due = WHEN.test(heard) && !OTHER.test(heard) && short && (CARD.test(heard) || mine.length > 0 || CARD.test(said)) && !/\bnext\b|\bdid\b|अगल|पुढ/i.test(heard);
   const settled = SETTLED.test(heard) && !CARD.test(heard) && short && earlier.length > 0;
   // "Bill bhar du to kya bachega?" after the bank's balance.
-  const afterBill = short && BILL.test(heard) && STAYS.test(heard) && PAYING_IT.test(heard) && !OTHER.test(heard) && (BANK.test(heard) || BANK.test(said));
+  const afterBill = BILL.test(heard) && STAYS.test(heard) && PAYING_IT.test(heard) && !OTHER.test(heard) && (BANK.test(heard) || BANK.test(said));
   const ask = (afterBill ? 'after_bill' as const : settled ? 'owed' as const : due ? 'due' as const : askIn(heard, mine.length > 0)) ?? (short && mine.length ? askIn(before.heard, namedIn(before.heard, cards).length > 0) : undefined);
   const named = mine.length ? mine : short ? earlier : [];
   const answer = (x: Lang) => (ask ? cardAnswer(ask, named, l, now, x) : undefined);
-  const a = answer(lang);
-  return a && { name: 'status', args: { of: 'card' }, run: async (ctx) => answerCard(a, aloud(answer('en-IN')!), ctx) };
+  const result = answer(lang);
+  return result && { name: 'status', args: { of: 'card' }, run: async (ctx) => answerCard(result, aloud(answer('en-IN')!), ctx) };
 }

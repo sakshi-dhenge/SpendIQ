@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { askedAt, type HomeQuestion } from '../brain/question.ts';
+import { askedAt, type HomeQuestion } from '../brain/questionTypes.ts';
 import type { Book } from '../core/about.ts';
 import type { Verdict } from '../core/aboutNotice.ts';
 import { dayKey } from '../core/money.ts';

@@ -33,7 +33,7 @@ export function monthOf(l: { categories: Category[]; spends: Spend[]; skips: Ski
     if (!ids.has(s.categoryId)) continue;
     const day = new Date(s.at).getDate();
     if (s.source === 'plan') planned[day].push({ item: s.merchant, amount: s.amount, categoryId: s.categoryId });
-    else spent[day] += s.amount;
+    else if (Date.parse(s.at) <= +now) spent[day] += s.amount;
   }
   const parts = l.categories.map((c) => ({ c, ...dayTotals(c, l.spends, now) }));
   const each = new Map(parts.map(({ c, month, today, shares }) => [c.id, Math.max(0, Math.floor((month.left - (today.plan ? 0 : today.left)) / Math.max(1, shares - 1)))]));

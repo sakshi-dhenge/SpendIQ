@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { clock, shortDate } from '../core/format.ts';
+import { bankOf } from '../core/banks.ts';
 import { dayKey } from '../core/money.ts';
 import { isFresh } from '../core/moneyNow.ts';
 import type { Lang } from '../core/types.ts';
@@ -38,11 +39,15 @@ export function Accounts({ now, width }: { now: Date; width: number }) {
   const a = accounts.reading ? { ...accounts, cards: [], next: undefined } : accounts;
   const half = a.cards.length ? width / 2 - PAD * 1.5 : width - PAD * 2;
   // Two amounts side by side are one size, or the shorter one would look like more.
-  const size = Math.min(...[a.inBank, a.cards.length ? a.onCards : undefined].map((n) => (n === undefined ? SIZE : fitted(n, SIZE, half))));
+  // Where the whole isn't known, what is known stands under its own bank's name, with the day when it is an old one.
+  const part = a.inBank === undefined ? a.known : undefined;
+  const bank = a.inBank ?? part?.amount;
+  const named = !part ? say.bank : `${part.banks > 1 ? say.banks(part.banks) : bankOf(part.account)}${part.at ? `, ${whenTold(part.at, now, lang)}` : ''}`;
+  const size = Math.min(...[bank, a.cards.length ? a.onCards : undefined].map((n) => (n === undefined ? SIZE : fitted(n, SIZE, half))));
   const late = a.next && a.next.due < dayKey(now) ? say.was(a.next.left, shortDate(new Date(`${a.next.due}T00:00:00`), lang)) : undefined;
   return (
     <Panel style={{ flexDirection: 'row', gap: PAD, paddingVertical: PAD }}>
-      {a.banks.length && a.inBank !== undefined ? <Fact label={say.bank} amount={a.inBank} size={size} width={half} onPress={open('bank')} /> : (
+      {bank !== undefined ? <Fact label={named} amount={bank} size={size} width={half} onPress={open('bank')} /> : (
         <View style={{ width: half, alignItems: 'flex-start', gap: 4 }}><T size="small" color={c.sub}>{say.bank}</T>{a.reading ? <T size="small">{mailCopy[lang].reading}</T> : <Chip label={say.add} onPress={type} />}</View>
       )}
       {a.cards.length ? <><View style={{ width: 1, backgroundColor: c.edge }} /><Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} size={size} width={half} onPress={open('card')} late={late} /></> : null}

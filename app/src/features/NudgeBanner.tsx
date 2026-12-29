@@ -2,10 +2,9 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeOut, SlideInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { nudgeCopy } from '../i18n/nudges.ts';
+import { useCopy } from '../i18n/useCopy.ts';
 import { useBanner } from '../nudges/banner.ts';
 import { openNudge } from '../nudges/opened.ts';
-import { useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { EDGE, night, PAD, radius } from '../ui/tokens.ts';
@@ -16,7 +15,7 @@ const hide = () => useBanner.setState({ nudge: undefined });
 /** A nudge as it would reach the lock screen, in the coach's black. */
 export function NudgeBanner() {
   const nudge = useBanner((s) => s.nudge);
-  const lang = useStore((s) => s.profile.lang);
+  const { copy } = useCopy();
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -33,7 +32,7 @@ export function NudgeBanner() {
         <T color={night.sub}>{nudge.body}</T>
       </Tap>
       <View style={{ padding: 4 }}>
-        <Tap accessibilityLabel={nudgeCopy(lang).settings.close} onPress={hide} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={night.sub} /></Tap>
+        <Tap accessibilityLabel={copy.close} onPress={hide} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={night.sub} /></Tap>
       </View>
     </Animated.View>
   );

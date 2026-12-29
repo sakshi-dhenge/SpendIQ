@@ -10,7 +10,7 @@ export type Where = { kind: Kind; total: number; count: number; places: WherePla
 
 const largest = (a: { total: number }, b: { total: number }) => b.total - a.total;
 
-const inMonth = (spends: Spend[], now: Date) => bookOf(spends).months.get(monthOf(now)) ?? [];
+const inMonth = (spends: Spend[], now: Date) => (bookOf(spends).months.get(monthOf(now)) ?? []).filter((e) => e.ts <= +now);
 
 /** All money already paid this month, including repeat charges and only our share of split bills. */
 export const whereItWent = (spends: Spend[], now: Date): Where => byKind(inMonth(spends, now).filter((e) => e.paid));
@@ -89,6 +89,8 @@ function split(spends: Spend[], categories: Category[], now: Date, apart: boolea
 /** The payments of one month to the place this one went to: which of them it is, in the order they were made, and what they come to. */
 export function againAt(s: Spend, spends: Spend[], categories: Category[]): { group: string; name: string; nth: number; of: number; total: number } | undefined {
   const month = new Date(s.at);
+  month.setMonth(month.getMonth() + 1, 0);
+  month.setHours(23, 59, 59, 999);
   for (const { id, places } of [...splitOf(spends, categories, month), ...apartOf(spends, month)]) {
     const p = places.find((x) => x.ids.includes(s.id));
     if (!p) continue;

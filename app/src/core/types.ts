@@ -70,7 +70,8 @@ export type Spend = {
 /** One number a bank or card message told. `bill paid` is the bank's side of paying a card, and `paid` is the card's. `name` says which card it is and has no number.
  * `came` is a larger sum that arrived and `own` one they moved to an account of theirs. Both are only remembered, and move no balance. */
 export type Told = {
-  kind: 'balance' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign' | 'name' | 'came' | 'own';
+  /** An unreadable balance supersedes older balances without supplying an amount. */
+  kind: 'balance' | 'unreadable' | 'limit' | 'bill' | 'paid' | 'bill paid' | 'in' | 'out' | 'foreign' | 'name' | 'came' | 'own';
   /** As in `Spend.account`. Empty when the person typed a balance before any bank was known. */
   account: string;
   at: string;

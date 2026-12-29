@@ -39,6 +39,7 @@ function splitFor(a: WorkArgs, sum: string, value: number, ids: string[], names:
 }
 
 function card(a: WorkArgs, value: number, working: string, text: string[], ctx: ToolCtx, from?: { sum: string; drawn?: Drawn }): Made {
+  if (!Number.isSafeInteger(Math.round(value)) || value < 0) return failed('The result is outside the range I can calculate reliably. Check the inputs.');
   const unit = a.unit === 'rupees' ? {} : { unit: a.unit };
   const one = from?.drawn && 'of' in from.drawn && (from.drawn.as === 'total' || from.drawn.as === 'split' || from.drawn.as === 'list') ? from.drawn : undefined;
   const list = one && (one.as === 'list' ? one : draw({ as: 'list', of: one.of, order: 'latest' }, ctx.l, ctx.now));
@@ -72,7 +73,7 @@ function sum(a: WorkArgs, ctx: ToolCtx): Made {
   if (value === undefined) return failed(`${a.sum} can't be worked out, or comes to nothing or less. Use + - * / ( ), numbers and {c1}. When one side is smaller, turn it around and say which is more.`);
   const amount = (s: string) => {
     const c = talk.cards.get(s);
-    return c?.is === 'look' && ((c.drawn.as === 'sum' && c.drawn.unit) || ('show' in c.drawn && c.drawn.show === 'times')) ? String(talk.values.get(s)) : rupees(valueOf(s)!);
+    return c?.is === 'look' && ((c.drawn.as === 'sum' && c.drawn.unit) || ('show' in c.drawn && c.drawn.show === 'times')) ? String(talk.values.get(s)) : exactly(valueOf(s)!);
   };
   const lead = refs.length === 1 ? talk.cards.get(refs[0]) : undefined;
   return card(a, value, written(plain, amount, plainNumber), [], ctx, { sum: plain, ...(lead?.is === 'look' && { drawn: lead.drawn }) });
@@ -81,30 +82,38 @@ function sum(a: WorkArgs, ctx: ToolCtx): Made {
 export const workOutTool: Tool = {
   working: (_: WorkArgs, lang) => agentCopy[lang].working.work,
   async run(a: WorkArgs, ctx) {
-    if (a.what === 'sum') return sum(a, ctx);
+    if (a.what === 'sum') return a.sum ? sum(a, ctx) : failed('Supply a sum.');
+    if (a.amount !== undefined && !Number.isFinite(a.amount)) return failed('Check the amount.');
     const { known, given, l, now } = ctx;
     if (a.what === 'what_if') return a.amount && !isSaid(a.amount, known) ? unsaid(a.amount, 'The amount') : whatIfMade(a, ctx);
     const say = agentCopy[ctx.lang].work;
     const en = agentCopy['en-IN'].work;
     const { rate, months = 0 } = a;
-    const amount = a.amount!;
+    const amount = a.amount;
+    if (!amount || amount < 0 || (a.what !== 'months_to_goal' && (!Number.isInteger(months) || months < 1 || months > 1200))) return failed('Ask for a positive amount and a term in whole months.');
+    if (rate === undefined && !['monthly_saving', 'months_to_goal'].includes(a.what)) return failed('Ask for the yearly rate.');
+    if (rate !== undefined && (!Number.isFinite(rate) || rate < 0 || rate > 100 || (rate > 0 && 1 + rate / 1200 === 1))) return failed('Check the yearly rate before calculating.');
+    if (a.extra !== undefined && (!Number.isFinite(a.extra) || a.extra < 0)) return failed('Check the extra amount.');
     if (!isSaid(amount, known)) return unsaid(amount, 'The amount');
     if (a.extra && !isSaid(a.extra, known)) return unsaid(a.extra, 'The amount');
     if (months > 12 && !counts(months, known) && !known.has(months)) return unsaid(months, 'The term');
     // A rate we made up would be a promise nobody can keep.
     if (rate !== undefined && !given.has(rate)) return failed(`They never said ${rate}% and no page did. Look the rate up with web, or ask them. Never guess one.`);
     const r = rate ?? 0;
-    const make = (value: number, words: string, inEnglish: string, ...more: string[]) => card(a, value, words, [inEnglish, ...more], ctx);
+    const args = { ...a, unit: a.what === 'months_to_goal' ? 'number' as const : 'rupees' as const };
+    const make = (value: number, words: string, inEnglish: string, ...more: string[]) => card(args, value, words, [inEnglish, ...more], ctx);
     if (a.what === 'emi') {
       const emi = emiFor(amount, r, months);
-      return make(emi, say.emi(amount, r, months), en.emi(amount, r, months), `In all ${rupees(emi * months)} is paid, and ${rupees(emi * months - amount)} of it is interest.`);
+      const rounded = Number.isInteger(emi) ? '' : ' The EMI shown is rounded. The total uses the unrounded instalment.';
+      return make(emi, say.emi(amount, r, months), en.emi(amount, r, months), `In all ${rupees(emi * months)} is paid, and ${rupees(emi * months - amount)} of it is interest.${rounded}`);
     }
     if (a.what === 'loan_left') {
       const owed = owedOn(amount, r, months);
       if (!a.extra) return make(owed, say.left(amount, r, months), en.left(amount, r, months), `That is what is owed today. The EMIs come to ${rupees(amount * months)}, so closing it now saves ${rupees(amount * months - owed)} of interest, before any closing fee.`);
-      const early = payEarly(amount, r, months, a.extra);
+      const payment = Math.min(owed, a.extra);
+      const early = payEarly(amount, r, months, payment);
       if (!early) return failed('That EMI never pays the loan off at this rate. Check the numbers with them.');
-      return make(early.saved, `${say.left(amount, r, months)}. ${say.early(a.extra, early.months)}`, en.left(amount, r, months), `Paying ${rupees(a.extra)} now saves that much interest and leaves ${early.months} EMIs, before any fee. Owed today: ${rupees(owed)}.`);
+      return make(early.saved, `${say.left(amount, r, months)}. ${say.early(payment, early.months)}`, en.left(amount, r, months), `Paying ${rupees(payment)} now saves that much interest and leaves ${early.months} EMIs, before any fee. Owed today: ${rupees(owed)}.`);
     }
     if (a.what === 'deposit') {
       const value = depositAfter(amount, r, months);
@@ -112,11 +121,13 @@ export const workOutTool: Tool = {
     }
     if (a.what === 'inflation') return make(priceAfter(amount, r, months), say.price(amount, r, months), en.price(amount, r, months));
     if (a.what === 'months_to_goal') {
-      const needed = a.extra ?? (hasGoal(l.goal) ? goalState(l, now).left : 0);
+      const goal = a.extra === undefined && hasGoal(l.goal) ? goalState(l, now) : undefined;
+      if (goal && l.told?.length && goal.checked !== 'now') return failed('The goal wallet is unverified. Ask how much is still needed.');
+      const needed = a.extra ?? goal?.left;
       if (!needed) return failed('There is no goal with something left to save. Give what is needed in extra, or ask them.');
-      const n = monthsFor(needed, amount, r);
+      const n = Math.max(1, monthsFor(needed, amount, r));
       if (!Number.isFinite(n) || n > 1200) return failed('That would take more than a hundred years. Say so kindly, and ask what they could put in.');
-      return make(n, say.months(needed, amount, rate), en.months(needed, amount, rate));
+      return make(n, say.months(needed, amount, rate), en.months(needed, amount, rate), ...(goal && goal.checked !== 'now' ? ['This assumes the recorded wallet is intact. Its balance is unverified.'] : []));
     }
     const value = savedAfter(amount, months, r, a.extra);
     const put = amount * months + (a.extra ?? 0);

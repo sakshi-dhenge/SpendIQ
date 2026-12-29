@@ -1,6 +1,6 @@
 import { accountsNow, FRESH_BALANCE, freeToSave, type AccountsNow, type Free } from './accounts.ts';
 import { countsAsSpent } from './merchants.ts';
-import { byDay, dayKey, goalId, goalsOf, inMonth, walletOf } from './money.ts';
+import { byDay, dayKey, goalId, goalsOf, inMonth, validLimits, walletOf } from './money.ts';
 import { moneyLasts, nthPayday, paydays } from './pay.ts';
 import { paceOf } from './pace.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
@@ -37,7 +37,7 @@ function inBudget(u: Upcoming, spends: Spend[], budgets: Set<string>): boolean {
 /** Rent they told us of that hasn't left this month and that no payment tells the day of, so nothing else has kept money for it. */
 function rentWaits(l: Bills, now: Date): number {
   const rent = l.profile?.rent;
-  return rent && !l.spends.some((s) => paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
+  return rent && !l.spends.some((s) => s.source !== 'plan' && Date.parse(s.at) <= +now && paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
 }
 /** What leaves before the next pay, past the end of the month too, without what a budget already keeps money for. */
 function leaves(l: Bills, now: Date, budgets = new Set<string>()): number {
@@ -72,7 +72,11 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const own = byDay(goalsOf(s)).filter((g) => !g.paused).map((g) => ({ id: goalId(g), name: g.name, promised: walletOf(g, s.spends, now).promised }));
   const promised = own.reduce((n, w) => n + w.promised, 0);
   const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
-  const free = accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const valid = validLimits(s.categories) && [cushion, rent ?? 0, promised].every((n) => Number.isFinite(n) && n >= 0);
+  // A bank that never sends its balance can only add to what is free. It can also close a gap, so without it nobody is told they are short.
+  const has = accounts.inBank ?? (accounts.known?.more && accounts.known.amount);
+  const available = !valid || accounts.uncertainCard || has === undefined ? undefined : freeToSave(has, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
+  const free = available && Object.values(available).every(Number.isFinite) && (accounts.inBank !== undefined || available.free >= 0) ? available : undefined;
   // The goal that is needed first is the first to have its money.
   let left = free?.goal ?? promised;
   const wallets = own.map((w) => { const has = Math.min(left, w.promised); left -= has; return { ...w, has }; });
@@ -108,7 +112,7 @@ const SEEN_AHEAD = 10;
 export function underCushion(l: Bills, now: Date): Under | undefined {
   const cushion = l.profile?.cushion ?? 0;
   const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
-  if (!cushion || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
+  if (!cushion || a.uncertainCard || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const told = l.told ?? NOBODY_TOLD;
   const pay = paydays(told, now).length || l.payday ? nthPayday(1, { told, payday: l.payday }, now) : undefined;
@@ -131,7 +135,7 @@ const NOBODY_TOLD: Told[] = [];
 /** Why the bank can't pay for this too. Undefined when it can, and when its balance is unknown or too old to say. */
 export function comesFirst(amount: number, l: Bills, now: Date): First | undefined {
   const a = accountsNow(l.told ?? NOBODY_TOLD, l.spends, now);
-  if (a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
+  if (a.uncertainCard || a.inBank === undefined || a.banks.some((b) => !isFresh(b, now))) return undefined;
   const has = Math.max(0, a.inBank);
   const coming = leaves(l, now);
   const short = (owed: number) => a.inBank! - owed < amount;

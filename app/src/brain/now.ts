@@ -1,3 +1,4 @@
+import { asOf } from '../core/days.ts';
 import type { App } from '../core/apps.ts';
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
@@ -14,6 +15,7 @@ import { comesFirst, underCushion } from '../core/moneyNow.ts';
 import { bankOf, isCard } from '../core/banks.ts';
 import { accountCopy, firstWords } from '../i18n/accounts.ts';
 import { coachCopy } from '../i18n/coach.ts';
+import { detailsCopy } from '../i18n/details.ts';
 import { goalCopy } from '../i18n/goal.ts';
 import { planCopy } from '../i18n/plan.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -192,7 +194,7 @@ const LEFT_UNTIL = 5;
 const WORTH_ADDING = 100;
 /** What last month's budgets finished with, once nothing in it is open, and only when all of that month is known. */
 export function lastMonthLeft(l: Ledger, now: Date): { month: string; end: Date; left: number } | undefined {
-  const end = new Date(now.getFullYear(), now.getMonth(), 0);
+  const end = asOf(1, now);
   const month = dayKey(end).slice(0, 7);
   const start = l.joinedOn ?? l.goal.startedOn;
   if (start.slice(0, 7) > month || missingStart(l, end) || !l.spends.some((s) => s.source !== 'plan' && inMonth(s.at, end))) return undefined;
@@ -243,6 +245,13 @@ type CachedNow = {
 const nowCardsCache = new WeakMap<Payment[], CachedNow[]>();
 
 /** Everything true and worth raising at this hour, the most important first. `light` skips rules that notifications never use. */
+/** What to call two payments that may be one. Where the bank named nobody it is where each was read, and two of those read in the same place can't be told apart by anybody. */
+function twoNames(two: [Payment, Payment], lang: Lang): [string, string] | undefined {
+  const { bank, by } = detailsCopy[lang];
+  const [a, b] = two.map((s) => (s.merchant === 'Unknown payee' ? bank(s.account ? bankOf(s.account) : '', s.id.startsWith('mail-') ? by.mail : by.text) : s.merchant));
+  return a === b && two.every((s) => s.merchant === 'Unknown payee') ? undefined : [a, b];
+}
+
 export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
   const at = +now;
   if (!light) {
@@ -369,10 +378,11 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     });
   }
 
-  if (!light && l.same) {
+  const names = !light && l.same && new Date(l.same[1].at) >= new Date(now.getFullYear(), now.getMonth() - 1, 1) ? twoNames(l.same, lang) : undefined;
+  if (l.same && names) {
     const [a, b] = l.same;
     const same = (yes: boolean): CardAction => ({ kind: 'same', first: a.id, second: b.id, same: yes });
-    cards.push({ id: `same-${b.id}`, kind: 'same', tone: 'ink', why: t.same.why, title: t.same.title, body: t.same.body(a.merchant, b.merchant, paidOf(b), onDate(new Date(b.at), lang)), choices: [{ label: t.same.no, do: same(false) }, { label: t.same.yes, do: same(true) }] });
+    cards.push({ id: `same-${b.id}`, kind: 'same', tone: 'ink', why: t.same.why, title: t.same.title, body: t.same.body(...names, paidOf(b), onDate(new Date(b.at), lang)), choices: [{ label: t.same.no, do: same(false) }, { label: t.same.yes, do: same(true) }] });
   }
 
   const pay = light || unsure ? undefined : payOffer(l, now, goal);

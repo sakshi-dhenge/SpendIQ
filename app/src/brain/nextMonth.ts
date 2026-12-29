@@ -2,7 +2,8 @@ import { bookOf, groupOf, isSpent, monthOf } from '../core/book.ts';
 import { keptApart, placeFor, type Kind } from '../core/merchants.ts';
 import { moneyNow, type Held } from '../core/moneyNow.ts';
 import { monthsOf } from '../core/months.ts';
-import { canStop, monthlyTotal, running, type Choices, type Upcoming } from '../core/repeats.ts';
+import { knownPay, nthPayday } from '../core/pay.ts';
+import { canStop, monthlyCost, monthlyTotal, running, type Choices, type Upcoming } from '../core/repeats.ts';
 import type { Category, Profile, Spend, Told } from '../core/types.ts';
 import { chargesOf } from './insights/look.ts';
 
@@ -31,6 +32,13 @@ export type NextMonth = {
   over?: number;
 };
 
+// Give the spare rupees to the largest fractions so the displayed parts add up to the rounded total.
+function rounded<K>(parts: Map<K, number>, total: number): [K, number][] {
+  const left = total - [...parts.values()].reduce((n, v) => n + Math.floor(v), 0);
+  return [...parts].sort((a, b) => b[1] % 1 - a[1] % 1)
+    .map(([id, n], i): [K, number] => [id, Math.floor(n) + Number(i < left)]).sort((a, b) => b[1] - a[1]);
+}
+
 export function nextMonth(l: Repeats & { categories?: Category[] }, now: Date): NextMonth | undefined {
   const whole = monthsOf(l.spends, now).filter((m) => m.whole).slice(0, 3);
   if (!whole.length) return undefined;
@@ -40,25 +48,21 @@ export function nextMonth(l: Repeats & { categories?: Category[] }, now: Date): 
   const apart = running(l.spends, now, l.choices).filter((u) => { const last = chargesOf(u, l.spends).at(-1); return !!last && !!keptApart(last); });
   const kinds = new Map<RepeatIs, Upcoming[]>();
   for (const u of apart) { const is = repeatIs(u, l); kinds.set(is, [...(kinds.get(is) ?? []), u]); }
-  const pay = l.profile?.monthlyPay || undefined;
-  const all = Math.round(monthlyTotal(apart));
+  const pay = knownPay(l.profile?.monthlyPay);
+  const all = monthlyTotal(apart);
+  const averages = new Map([...parts].map(([id, n]) => [id, n / whole.length]));
+  const costs = new Map([...kinds].map(([is, list]) => [is, monthlyCost(list)]));
   return {
     at: new Date(now.getFullYear(), now.getMonth() + 1, 1), usual, of: whole.length, apart: all,
-    parts: [...parts].map(([id, n]) => ({ id, usual: Math.round(n / whole.length) })).sort((a, b) => b.usual - a.usual),
-    apartOf: [...kinds].map(([is, list]) => ({ is, amount: monthlyTotal(list) })).sort((a, b) => b.amount - a.amount),
+    parts: rounded(averages, usual).map(([id, usual]) => ({ id, usual })),
+    apartOf: rounded(costs, all).map(([is, amount]) => ({ is, amount })),
     ...(pay && { pay, over: pay - usual - all }),
   };
 }
 
 /** The next day they are paid, never today. "Last" is the last working day. */
 export function nextPayday(payday: number | 'last', now: Date): Date {
-  const inMonth = (k: number) => {
-    const end = new Date(now.getFullYear(), now.getMonth() + k + 1, 0);
-    if (payday !== 'last') return new Date(end.getFullYear(), end.getMonth(), Math.min(payday, end.getDate()));
-    while (end.getDay() % 6 === 0) end.setDate(end.getDate() - 1);
-    return end;
-  };
-  return [0, 1, 2].map(inMonth).find((d) => +d > +now)!;
+  return nthPayday(1, { payday }, now);
 }
 
 /** Whether the bank reaches the next payday: what leaves before it, and what is free after that. `there` is the `free` of every page, below 0 when it falls short. */

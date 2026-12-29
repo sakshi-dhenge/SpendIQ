@@ -7,8 +7,8 @@ import { monthName } from '../core/format.ts';
 import { heroCopy } from '../i18n/hero.ts';
 import { tourCopy, type StopId } from '../i18n/tour.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { retryChunk } from '../core/retry.ts';
 import { useBanner } from '../nudges/banner.ts';
-import { nudgeForNow } from '../nudges/plan.ts';
 import { world } from '../state/did.ts';
 import { now, useNow } from '../state/store.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
@@ -40,7 +40,7 @@ const tried = (id: Id) => useTried.setState(({ ids }) => (ids.includes(id) ? { i
 let turn = 0;
 let drops: ReturnType<typeof setTimeout> | undefined;
 /** The last notification goes when something else is shown. */
-const quiet = () => { clearTimeout(drops); useBanner.setState({ nudge: undefined }); };
+const quiet = () => { turn++; clearTimeout(drops); useBanner.setState({ nudge: undefined }); };
 /** Takes the phone there from wherever it is. A shop starts from its beginning each time, also when it is open already. */
 function show({ id, href, tab }: Stop) {
   tried(id);
@@ -53,7 +53,14 @@ function show({ id, href, tab }: Stop) {
   if (router.canDismiss()) router.dismissAll();
   if (tab) router.navigate(href as Href); else router.push(href as Href);
   // The one that fits this moment of the month that is open, as the phone would send it.
-  if (id === 'notify') drops = setTimeout(() => useBanner.setState({ nudge: nudgeForNow(world(), now()) }), DROPS);
+  if (id === 'notify') {
+    const mine = turn;
+    drops = setTimeout(() => {
+      void retryChunk(() => import('../screens/later.ts')).then(({ nudgeForNow }) => {
+        if (turn === mine) useBanner.setState({ nudge: nudgeForNow(world(), now()) });
+      }).catch(() => {});
+    }, DROPS);
+  }
 }
 
 const goHome = () => { quiet(); if (router.canDismiss()) router.dismissAll(); router.navigate('/'); };
