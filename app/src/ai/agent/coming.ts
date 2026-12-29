@@ -93,7 +93,7 @@ export function fundPace(low: number, { l, now }: ToolCtx): { text: string; fact
   const months = Math.ceil(left / rest);
   return {
     text: `How long it takes to build: a usual month leaves ${rupees(leaves)}${others ? `, and their goals take ${rupees(others)} of it, so ${rupees(rest)} is left for this` : ''}. ${has ? `${rupees(has.g.saved)} is saved for it already. ` : ''}The first ${rupees(low)} is there in about ${months} month${months === 1 ? '' : 's'} at that pace.`,
-    facts: [{ amount: leaves, is: 'stays' }, ...(others ? [{ amount: others, is: 'monthly', of: 'coming all' }, { amount: rest, is: 'stays', of: 'coming' }] as Fact[] : [])],
+    facts: [{ amount: low, is: 'suggested', of: 'fund' }, { amount: leaves, is: 'stays' }, ...(has ? [{ amount: has.g.saved, is: 'saved', of: 'fund' } as Fact] : []), ...(others ? [{ amount: others, is: 'monthly', of: 'coming all' }, { amount: rest, is: 'stays', of: 'coming' }] as Fact[] : [])],
   };
 }
 /** What each amount of `towardsText` is, for the check. */
