@@ -111,14 +111,14 @@ const mrCopy: MagazineCopy = {
   payments: (n) => `${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}`,
   versus: (b, m) => {
     const than = m.till ? `${m.till} ${mr(m.before, 'पर्यंतच्या')} खर्चा` : mr(m.before, 'च्या खर्चा');
-    const said = !b ? undefined : b.way === 'same' ? `साधारण ${than}इतकाच` : `${than}पेक्षा ${b.percent}% ${b.way === 'less' ? 'कमी' : 'जास्त'}`;
+    const said = !b ? undefined : b.way === 'same' ? `साधारण ${than}इतकाच` : `${than}पेक्षा ${b.percent}%\u00a0${b.way === 'less' ? 'कमी' : 'जास्त'}`;
     if (m.till) return said ? `आतापर्यंत, ${said}.` : `${m.till} ${mr(m.now, 'पर्यंत')}.`;
     return said ? `${said}.` : 'हा पूर्ण महिन्याचा खर्च आहे.';
   },
   danger: 'तुमचा डेंजर झोन',
   weekday: (day) => day,
   hours: (from, to) => (to === 24 ? (from ? `${hourMr(from)} नंतर` : 'दिवसभर') : from ? `${hourMr(from)} ते ${hourMr(to)}` : `${hourMr(to)} आधी`),
-  part: (percent) => `खाण्यावरचे आणि शॉपिंगचे ${percent}% पैसे याच वेळेत गेले.`,
+  part: (percent) => `खाणं आणि शॉपिंगचे ${percent}% पैसे याच वेळेत.`,
   partOf: (spent, of) => `${rupees(of)} पैकी ${rupees(spent)}.`,
   loyal: 'तुमचं पक्कं ठिकाण',
   visits: (n, food) => (food ? `${n} ऑर्डर` : `${n} वेळा`),
@@ -136,7 +136,7 @@ const mrCopy: MagazineCopy = {
   goal: 'ध्येयाचा वेग',
   there: (percent) => `${percent}% पूर्ण`,
   saved: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)}.`,
-  from: (plan, skips) => `${[plan ? `${rupees(plan)} तुमच्या प्लॅनमधून` : '', skips ? `${rupees(skips)} नाही म्हटल्यामुळे` : ''].filter(Boolean).join(', ')}.`,
+  from: (plan, skips) => `${[plan ? `${rupees(plan)} प्लॅनमधून` : '', skips ? `${rupees(skips)} नाही म्हणून` : ''].filter(Boolean).join(', ')}.`,
   badge: (month) => `${mr(month, 'चा')} तुमचा बॅज`,
   who: (who, n, of) => ({
     slayer: { name: ['सबस्क्रिप्शन', 'विजेता'], mark: 'बंद', why: `तुम्ही ${n} प्लॅन बंद केले.` },

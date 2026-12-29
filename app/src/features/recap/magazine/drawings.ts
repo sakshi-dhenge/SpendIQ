@@ -44,10 +44,10 @@ export function drawingOf({ head, print, picture }: Told): Drawing {
     case 'bag': return { ...same, from: 78, to: 672, behind: [at(a, 82, 148)], print: printed(print!, 58, 274, 4, 92, 470, 24) };
     case 'cone': return { ...same, from: 96, to: 650, behind: [at(a, 92, 170)], front: [at(b, by(b, 74, 60), 634)] };
     case 'bowl': return { ...same, from: 92, to: 694, behind: [at(a, 120, 187)], front: [at(b, 112, 663)] };
-    case 'tap': return { ...same, from: 92, to: 690, behind: [at(a, by(a, 90, 96), 164)], front: [at(b, 140, 678)] };
+    case 'tap': return { ...same, from: 92, to: 698, behind: [at(a, by(a, 90, 96), 164)], front: [at(b, 140, 678)] };
     case 'trophy': return { ...same, from: 84, to: 654, behind: [at(a, 140, 184)], front: [at(b, by(b, 88, 84), 638)] };
     case 'coconut': return { ...same, from: 88, to: 650, behind: [at(a, 226, 256)], front: [at(b, by(b, 84, 70), 634)] };
-    case 'rosette': return { ...same, from: 96, to: 640, behind: [], front: [at(a, by(a, 76, 60), 548), at(b, by(b, 96, 72), 626)], print: printed(print!, 137, 126, 5, 76, 256, 20) };
+    case 'rosette': return { ...same, from: 96, to: 640, behind: [], front: [at(a, by(a, 76, 60), by(a, 548, 534)), at(b, by(b, 96, 72), by(b, 626, 610))], print: printed(print!, 137, 126, 5, 76, 256, 20) };
     default: {
       const lines = stacked(head);
       return { ...same, from: TOP - 8, to: lines.at(-1)!.feet + lines.at(-1)!.size * 0.3, behind: lines };
