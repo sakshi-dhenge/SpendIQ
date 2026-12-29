@@ -33,7 +33,16 @@ jobs:
           gh run download "$RUN" --name spendiq-arm64-v8a
           mv app-release.apk SpendIQ.apk
           gh release view android > /dev/null 2>&1 || gh release create android --title 'Newest Android build' --notes ''
-          gh release upload android SpendIQ.apk --clobber
+          # The new file is there before the old one goes, so the link is without a file for a second and not for the whole upload.
+          unzip -tq SpendIQ.apk
+          mv SpendIQ.apk SpendIQ-next.apk
+          gh release upload android SpendIQ-next.apk --clobber
+          asset() { gh api "repos/$GH_REPO/releases/tags/android" --jq ".assets[] | select(.name == \"$1\") | .id"; }
+          next=$(asset SpendIQ-next.apk)
+          old=$(asset SpendIQ.apk)
+          test -n "$next"
+          if [ -n "$old" ]; then gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"; fi
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$next" -f name=SpendIQ.apk --jq .name
           gh release edit android --latest --notes "Built from $SHA. For 64-bit phones on Android 7 or newer. It asks for no SMS permission."
 
   pages:
