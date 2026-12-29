@@ -13,6 +13,7 @@ import { firstWords } from '../i18n/accounts.ts';
 import { wayWords, waysCopy } from '../i18n/ways.ts';
 import { fewerAMonth, habitsOf } from './habits.ts';
 import { cabs } from './insights/cabs.ts';
+import { planName } from './insights/look.ts';
 import { twice } from './insights/twice.ts';
 import type { Insight } from './insights/index.ts';
 import type { Ledger } from './now.ts';
@@ -78,9 +79,10 @@ export function waysOf(l: Ledger, now: Date): Way[] {
   const before = at === now ? '' : '&back=1';
   const rides = cabs.look(l, at).map((x): Way => ({ id: x.id, kind: 'cabs', saves: Number(x.facts.keeps), at, facts: x.facts, budget: 'travel', about: mostPaid(l, x.proof, 'cab'), proof: x.proof, fewer: Number(x.facts.swaps), go: `${x.go}?kind=cab${before}` }));
   const doubledList = twice.look(l, now);
-  const plans = doubledList.map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), proof: x.proof, go: x.go! }));
-  const doubled = doubledList.map((x) => x.about);
-  const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
+  // Netflix can't be stopped on its own and again as one of two: the one that renews tomorrow speaks for both, and otherwise the pair does.
+  const inPair = (x: Insight, u: Upcoming) => String(x.facts.names).split(', ').includes(planName(u));
+  const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open' && (u.inDays <= SOON || !doubledList.some((x) => inPair(x, u))));
+  const plans = doubledList.filter((x) => !next || !inPair(x, next)).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), proof: x.proof, go: x.go! }));
   const card = cardWay(l, now);
   const cards: Way[] = card ? [{
     id: `card:${card.card.id}`, kind: 'card', saves: card.saves, at: card.at, about: card.card.name, go: `/accounts?of=${encodeURIComponent(card.account)}`,

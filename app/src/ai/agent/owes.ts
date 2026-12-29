@@ -57,9 +57,9 @@ export function paydayText(ctx: ToolCtx): Told | undefined {
       `They ask about the day pay comes: usually ${rupees(pay.amount)} on ${day(pay.on)}. Say what to do with it on that day, as two or three short rows, in this order:`,
       due > 0 ? `1. ${rupees(due)} aside first, for what is due out of it: ${order!.out.map((x) => x.what).join('; ')}.` : order && !order.fits ? `1. ${order.text}` : '1. Nothing is due out of it at once.',
       saves > 0 ? `2. ${rupees(saves)} for ${l.goal.name}, before spending anything.` : behind ? `2. ${rupees(behind)} is still missing then for the rest that is owed and planned, so the month begins behind. Don't promise that the pay solves it.${top ? ` What closes it bit by bit: ${top.text}.` : ''}` : '2. A fixed sum away for a reserve, before spending anything.',
-      '3. The rest is for the month.',
+      `3. The rest is for the month${due > 0 && pay.amount > due + saves ? `: ${rupees(pay.amount - due - saves)} of that pay` : ''}.`,
     ]),
-    facts: [{ amount: Math.round(pay.amount), is: 'pay' }, ...(order?.facts ?? []), ...(due ? [{ amount: due, is: 'suggested', of: 'payday' } as Fact] : []), ...(saves ? [{ amount: saves, is: 'monthly', of: 'goal' } as Fact] : []), ...(behind ? [{ amount: behind, is: 'short' } as Fact] : [])],
+    facts: [{ amount: Math.round(pay.amount), is: 'pay' }, ...(order?.facts ?? []), ...(due ? [{ amount: due, is: 'suggested', of: 'payday' } as Fact] : []), ...(due > 0 && pay.amount > due + saves ? (['stays', 'free'] as const).map((is): Fact => ({ amount: Math.round(pay.amount - due - saves), is, of: 'payday' })) : []), ...(saves ? [{ amount: saves, is: 'monthly', of: 'goal' } as Fact] : []), ...(behind ? [{ amount: behind, is: 'short' } as Fact] : [])],
   };
 }
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
@@ -107,4 +108,12 @@ test('nobody is told to stop paying a landlord, their help or a payee we don’t
   // A subscription we recognise is still offered.
   const netflix = waysOf({ ...own, spends: [...spends, ...monthly('NETFLIX', 649)] }, NOW).find((w) => w.kind === 'plan');
   assert.deepEqual([netflix?.about, netflix?.saves], ['Netflix', 649]);
+});
+test('two plans of one kind are counted once: the one that renews tomorrow speaks, and not the pair as well', () => {
+  const family = JSON.parse(JSON.parse(readFileSync(new URL('../../public/people/family.json', import.meta.url), 'utf8')).spendiq).state;
+  const ways = waysOf({ choices: {}, wishes: [], ...family } as unknown as Ledger, NOW);
+  assert.deepEqual(ways.filter((w) => ['plan', 'twice'].includes(w.kind)).map((w) => [w.kind, w.about, w.saves]), [['plan', 'Netflix', 199]]);
+  // Ten days earlier nothing renews at once, and the pair speaks for both.
+  const pair = waysOf({ choices: {}, wishes: [], ...family } as unknown as Ledger, new Date('2026-12-20T20:00:00'));
+  assert.deepEqual(pair.filter((w) => ['plan', 'twice'].includes(w.kind)).map((w) => w.kind), ['twice']);
 });
