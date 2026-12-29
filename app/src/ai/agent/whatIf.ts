@@ -5,6 +5,7 @@ import { brandIn } from '../../core/where.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import type { World } from './context.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
+import { placesIn } from './which.ts';
 
 /**
  * A plain "what if" as the phone reads it, so the sum is there before anybody is asked: "What if I order half as much?",
@@ -54,5 +55,8 @@ export function whatIfIn(heard: string, l: Pick<World, 'spends' | 'categories'>)
   const budget = guessCategory(heard, l.categories);
   if (budget) return { ...change, budget };
   const thing = wordsOf(heard).find((w) => w.length > 2 && isThing(w));
-  return thing ? { ...change, names: [thing] } : undefined;
+  if (thing) return { ...change, names: [thing] };
+  // "What if I drop the music plan?"
+  const named = placesIn(heard, [...new Set(paid.map((e) => e.name))]);
+  return named.length === 1 ? { ...change, names: named } : undefined;
 }

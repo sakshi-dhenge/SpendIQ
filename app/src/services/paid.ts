@@ -27,11 +27,15 @@ const NO = /^(don|dont|not|never|mat|nahi|nahin|nako|naka|मत|नहीं|�
 const YESTERDAY = /^(yesterday|kaal|काल|कालच.*)$/;
 const hasPaid = (ws: string[]) => ws.some((w) => PAID.test(w));
 
+/** "I almost paid 850 but put them back", "पिज़्ज़ा नहीं मँगाया": nothing was bought, so nothing is written down as spent. */
+const LEFT_IT = /\b(?:almost|nearly) (?:paid|bought|ordered|got|spent|took|booked)\b|\b(?:was|were) (?:about|going) to (?:pay|buy|order|get|spend|book)\b|\bput (?:it|them|that|those|these) (?:back|down)\b|\b(?:didn['’]?t|did not|never) (?:buy|order|get|take|book)\b|\bwalked away\b|\b(?:i |we )?(?:just )?skipped\b|\b(?:count|log|add|note) (?:it|that|this) as (?:a )?skip\w*|\b(?:wap[ae]s|vapas) rakh\w*|\bchh?od (?:diy[aei]|di)\b|\b(?:nahi\w*|nahin) (?:kharid[aei]|liy[aei]|li|mangay[aei]|mangwaya|order kiya)\b|\bparat thev\w*|वापस रख|(?:छोड़|छोड़) दि|नहीं (?:खरीद|ख़रीद|लिय|लिए|ली(?![\p{L}\p{M}])|मँगाय|मंगाय|मँगवाय|मंगवाय)|परत ठेव|सोडून दिल|(?:घेतल|मागवल)[ाेी]?(?:ं)? ?ना(?:ही|हीत)/iu;
+export const leftIt = (text: string) => LEFT_IT.test(text);
+
 /** They told us about money that has left: "auto ke 60 diye", "chai 20". Nothing when it is a question, a plan or a wish. */
 export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Extract<AskRoute, { kind: 'log' }> | undefined {
   const ws = wordsOf(text);
   const paid = hasPaid(ws);
-  if (text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
+  if (leftIt(text) || text.includes('?') || ws.some((w) => ASIDE.test(w) || NO.test(w)) || ws.some((w) => NOT_ONE.test(w)) || (!paid && ws.some((w) => NOT_YET.test(w))) || FROM_SOMEONE.test(ws.join(' '))) return undefined;
   // "Rahul ne 500 diye" is money that came in. "Main ne" is them.
   if (ws.some((w, i) => /^(ne|ने)$/.test(w) && !/^(main?|hu?m|मैं|हम)$/.test(ws[i - 1] ?? ''))) return undefined;
 

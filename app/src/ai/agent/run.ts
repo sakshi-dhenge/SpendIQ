@@ -6,12 +6,12 @@ import { noteIn } from '../../core/notes.ts';
 import { askedLang, replyLang } from '../../core/replyLang.ts';
 import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
-import { digits } from '../../core/when.ts';
+import { digits, spelled } from '../../core/when.ts';
 import { agentCopy } from '../../i18n/agent.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
-import { asksSave } from '../../services/asked.ts';
+import { asksSave, GOAL } from '../../services/asked.ts';
 import { numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import { readScreen } from '../../services/screenRead.ts';
 import { useAbout } from '../../state/about.ts';
@@ -25,20 +25,23 @@ import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
 import { keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
-import { aboutIt, amendIn, askedBefore, earlierIn, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
+import { aboutIt, amendIn, askedBefore, earlierIn, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
 import { cardRead } from './cardFacts.ts';
-import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, tellMeIn } from './payments.ts';
+import { goalRead } from './goalFacts.ts';
+import { keepRead } from './keepBack.ts';
+import { thatOne } from './thatOne.ts';
+import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
 import { ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
 import { cantIn, meaningIn, plainWords } from './plainWords.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { aimsAt, asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { isEmpty, picturesFor } from './pictures.ts';
 import { argsProblem } from './tools.ts';
 import { lookCard } from './tools/look.ts';
-import { amend, leaveNote, logTogether, putUnder, rememberTold, remove } from './tools/do.ts';
+import { amend, leaveNote, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
@@ -485,7 +488,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (!note.rest.trim()) return finish(r, ownTurn(r, false));
   }
   const rest = note?.rest ?? heard;
-  const words = withTheirName(plainWords(rest), talk.turns.at(-1));
+  const words = onward(withTheirName(plainWords(rest), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {
@@ -508,6 +511,12 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (told) r.take({ id, name: 'do', args: { what: 'log' } }, remove(gone, r.toolCtx(id)));
     else await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.fromBank, ids: [gone] }] }, ''));
     return finish(r, turnOf(r, { say: told ? '' : agentCopy[lang].done.keepsIt, cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
+  }
+  const left = again ? undefined : skipIn(words, l.categories);
+  if (left) {
+    const id = nextId(talk);
+    r.take({ id, name: 'do', args: { what: 'log' } }, skipped(left, r.toolCtx(id)));
+    return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   const single = again ? undefined : paymentIn(words, l.categories, at);
   const payments = again ? undefined : paymentsIn(words, l.categories, at) ?? (single && [single]);
@@ -535,9 +544,13 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   const [screen, complete] = [named(reading.screen, l), reading.sure];
   const supposed = ifLimitIn(words, l.categories);
-  const card = (said: string): Read[] | undefined => { const one = supposed ? readsOf('budget', (x) => ifLimitAnswer(supposed.budget, supposed.amount, l, at, x), lang) : cardRead(said, talk.turns.at(-1)?.heard ?? '', l, at, lang); return one && [one]; };
+  const before = talk.turns.at(-1);
+  const card = (said: string): Read[] | undefined => { const one = supposed ? readsOf('budget', (x) => ifLimitAnswer(supposed.budget, supposed.amount, l, at, x), lang) : cardRead(said, { heard: before?.heard ?? '', say: plainOf(before?.say ?? '') }, l, at, lang); return one && [one]; };
   const both = together(words, [...talk.cards.values()].flatMap((x) => (x.is === 'look' ? [x.look] : [])));
-  const plain = again ?? (both ? [both] : undefined) ?? card(words) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
+  /** What the phone reads for sure, whoever answers. */
+  const [part, more] = [goalRead(words, aimsAt(words, words, l) || GOAL.test(spelled(words)), talk.last, l, at, lang), keepRead(words, before?.heard ?? '', l, at, lang)];
+  const surely = again ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
+  const plain = surely ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns));
   const read = plain ?? phoneReads(screen, words);
   const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
@@ -574,7 +587,7 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
-  const hints = partial ? [] : again ?? card(words) ?? (both ? [both] : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const hints = partial ? [] : surely ?? hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

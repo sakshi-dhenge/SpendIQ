@@ -15,6 +15,7 @@ import { planCopy } from '../../i18n/plan.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { saidPrices } from '../../services/parse.ts';
 import { namedIn } from './cardFacts.ts';
+import { placesIn } from './which.ts';
 import type { World } from './context.ts';
 import type { Read } from './phone.ts';
 import { aloud, answerCard, type StatusArgs } from './tools/status.ts';
@@ -44,6 +45,15 @@ const NOT_SPENT = /\b(?:bill|due|owe\w*|limit|which|minimum|should|can|best)\b|�
 const KIND: [RegExp, RepeatIs][] = [[/\bemis?\b|\bloans?\b|ईएमआई|ईएमआय|किस्त|किश्त/i, 'loan'], [/\bsips?\b|एसआईपी|एसआयपी/i, 'invest'], [/\binsurance\b|\bpremium\b|बीमा|विमा/i, 'insurance']];
 const NEXT_ONE = /\bnext\b|\bwhen\b|\bdue\b|\bdate\b|\bkab\b|\bagl[aie]\b|\bpudh\w*|\bkadhi\b|कब|अगल|तारीख|पुढच|कधी|\bam i paying\b|\bdo i (?:pay|have)\b|\bi(?:['’]m| am) paying\b/i;
 const kindIn = (heard: string) => (NEXT_ONE.test(heard) && !/\b(?:last|pichh?l\w*|remind|cancel|stop|should|if)\b|पिछल|याद|अगर/i.test(heard) ? KIND.find(([r]) => r.test(heard))?.[1] : undefined);
+/** "How much is going out every month for music and cloud storage?" names the charges themselves. */
+const EVERY_MONTH = /\b(?:every|each|a|per) month\b|\bmonthly\b|\btogether\b|\b(?:har|dar) mahin\w*|हर मह|दर मह|महिन्याला|महीने (?:का|के)|मिलाकर|मिळून/i;
+const NOT_NOW = /\b(?:if|save|left|budget|goal|cancel|stop|spen[dt]|last)\b|\bbacha\w*|अगर|बचा|वाचव|जर /i;
+const chargesSaid = (heard: string, l: World, now: Date) => {
+  if (!EVERY_MONTH.test(heard) || NOT_NOW.test(heard)) return [];
+  const all = running(l.spends, now, l.choices);
+  const names = new Set(placesIn(heard, all.map((u) => u.merchant)));
+  return all.filter((u) => names.has(u.merchant));
+};
 /** "Which subscriptions have already been charged?" */
 const PLANS = /\bsubscri\w*|सब्सक्रि|सबस्क्रि/i;
 const CHARGED = /\b(?:already|been|got|were) (?:been )?(?:charged|paid|debited|renewed|taken|billed)\b|\b(?:charged|debited|renewed)\b.*\b(?:already|this month|so far)\b|\bkat (?:gay\w*|chuk\w*)|कट (?:गए|गये|गया|गई|चुक)|(?:कापल|कट)[\u0900-\u097f]* (?:गेल|झाल)/i;
@@ -124,7 +134,8 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
   }
   if (fact === 'next_one') {
     const copy = plainFactCopy[lang].nextOne;
-    const rows = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === kindIn(heard)).sort((a, b) => +a.on - +b.on);
+    const named = chargesSaid(heard, l, now);
+    const rows = (named.length ? named : running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === kindIn(heard))).sort((a, b) => +a.on - +b.on);
     if (!rows.length) return undefined;
     const [one, ...more] = rows;
     return more.length ? { ...PLAIN, headline: rupees(rows.reduce((n, u) => n + u.amount, 0)), after: copy.all(rows.length), text: '', lines: rows.map((u) => copy.line(u.merchant, u.amount, longDate(u.on, lang))) }
@@ -174,7 +185,7 @@ export const reads = (of: StatusArgs['of'], make: (lang: Lang) => AskAnswer, lan
 /** The server knows these questions by the part of `status` they belong to. */
 const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', lasts: 'bank', arrived: 'next_month', over: 'left', on_card: 'card', due: 'bills', charged: 'bills', next_one: 'bills' };
 export function factRead(heard: string, l: World, now: Date, lang: Lang): Read | undefined {
-  const fact = factIn(heard, now);
+  const fact = factIn(heard, now) ?? (ASKS.test(heard) && !saidPrices(heard).length && chargesSaid(heard, l, now).length ? 'next_one' : undefined);
   const a = fact && factAnswer(fact, l, now, lang, heard);
   return a && { name: 'status', args: { of: OF[fact] }, run: async (ctx) => answerCard(a, aloud(factAnswer(fact, l, now, 'en-IN', heard)!), ctx) };
 }

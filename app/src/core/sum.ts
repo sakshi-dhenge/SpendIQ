@@ -47,9 +47,12 @@ export function workOut(sum: string, valueOf: (slot: string) => number | undefin
 export const written = (sum: string, show: (slot: string) => string, number: (n: number) => string) => partsOf(sum)
   .map((p) => (p[0] === '{' ? show(p.slice(1, -1)) : /^\d/.test(p) ? number(Number(p)) : p === '/' ? ' ÷ ' : p === '*' ? ' × ' : p === '+' ? ' + ' : p === '-' ? ' − ' : p)).join('');
 
-const SPLIT = /\bsplit\b|\bper (?:head|person)\b|\bmy share\b|\beach (?:owe|pay)s?\b|\bhow much (?:do|does|did|should|will) (?:they|everyone|each|we) .*\b(?:owe|pay|give)\b|\bdivide\b|\bshare\b.*\b(?:with|between|among)\b|\bbaa?nt\w*|बाँट|बांट|वाट(?:ून|ा|प)|विभाग/i;
+const SPLIT = /\bsplit\b|\bper (?:head|person)\b|\bmy share\b|\beach (?:owe|pay)s?\b|\bhow much (?:do|does|did|should|will) (?:they|everyone|each|we) .*\b(?:owe|pay|give)\b|\bdivide\b|\bshare\b.*\b(?:with|between|among)\b|\bbaa?nt\w*|\bvaa?t(?:un|oon)\b|बाँट|बांट|वाट(?:ून|ा|प)|विभाग/i;
 /** Whether they ask to share a bill with others. */
 export const asksSplit = (heard: string) => SPLIT.test(heard);
+/** One word for all of them, whoever is asking counted in: "तिघांत", "हम चारों में", "hum teeno". */
+const GROUPS: [RegExp, number][] = [[/\bdon(?:o|on)\b|\bdogh\w*|दोनों|दोघ/i, 2], [/\bteen(?:o|on)\b|\btigh\w*|तीनों|तिघ/i, 3], [/\bcha+r(?:o|on)\b|\bcha?u?gh\w+|चारों|चौघ/i, 4]];
+export const groupIn = (heard: string): number | undefined => GROUPS.find(([r]) => r.test(heard))?.[1];
 /** One amount shared out, or taken several times, as `lit` of `all` equal blocks. */
 export function blocksIn(sum: string): { lit: number; all: number } | undefined {
   const [first, how, by, ...more] = partsOf(sum);

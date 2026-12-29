@@ -19,6 +19,8 @@ const THINGS: Thing[] = [
   { said: /^(cash|atm|nakad|नकद|रोख.*)$/, kinds: ['cash'] },
   { said: /^(salon|saloon|haircut|parlou?r|barber|naai|सैलून.*|सलून.*|हेयरकट|पार्लर.*)$/, words: ['salon', 'hair', 'parlour', 'parlor', 'barber', 'spa'] },
   { said: /^(clothes|clothing|clothe|kapd[eao]n?|kapade|कपड.*)$/, words: ['shirt', 'kurta', 'dress', 'jeans', 'tshirt', 'trouser', 'saree', 'jacket', 'clothes', 'कपड़े'] },
+  { said: /^(sweets?|mitha+i|मिठाई.*|मिठाया.*)$/, words: ['sweet', 'mithai', 'halwai', 'मिठाई'] },
+  { said: /^(vegetables?|veggies|sab[zj]i(?:yan)?|bhaji|सब्जी.*|सब्जि.*|भाजी.*|भाज्य.*)$/, words: ['vegetable', 'sabzi', 'bhaji', 'सब्जी', 'भाजी'] },
   { said: /^(auto|autos|rickshaw|riksha|ऑटो.*|रिक्श.*|रिक्षा.*)$/, words: ['auto', 'rickshaw', 'ऑटो', 'रिक्षा'] },
   { said: /^(metro|मेट्रो.*)$/, words: ['metro', 'मेट्रो'] },
   { said: /^(gym|जिम.*)$/, words: ['gym', 'fitness', 'जिम'] },

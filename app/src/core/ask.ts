@@ -112,7 +112,7 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
 
 const IN_ENGLISH: [RegExp, string][] = [[/नेटफ्लिक्स/, 'netflix'], [/हॉटस्टार/, 'hotstar'], [/स्पॉटिफ|स्पॉटीफ/, 'spotify'], [/यूट्यूब|युट्युब|यूट्युब/, 'youtube'], [/प्राइम|प्राईम/, 'amazon prime'], [/जिम/, 'gym']];
 /** Their name for a charge, "gym", against the bank's: "Gym membership". */
-function isCalled(u: Upcoming, said: string): boolean {
+export function isCalled(u: Upcoming, said: string): boolean {
   const name = IN_ENGLISH.find(([r]) => r.test(said))?.[1] ?? said;
   const service = serviceFor(name);
   if (service && u.service) return service === u.service;
@@ -353,12 +353,17 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     // No budget has the room, and the bank does. Saying only "no" would hide that.
     const extra = p.verdict === 'waits' || p.verdict === 'never' ? extraNow(l, now) : 0;
     if (extra >= route.amount && !p.later) return { ...PLAIN, tone: 'low', plan: p, headline: say.outside, text: say.outsideText(p.short, extra, extra - route.amount, p.verdict === 'waits' ? nextStart : undefined) };
+    // One move is all it takes, so the answer names it instead of counting it.
+    const moves = p.steps.filter((x) => x.do === 'move');
+    const from = p.verdict === 'room' && p.steps.length === 2 && moves.length === 1 ? moves[0] : undefined;
+    const has = categoryState(c, l.spends, now).left;
+    const gap = from && !p.later && has > 0 && route.amount > has ? ` ${say.gap(route.amount - has)}` : '';
     return {
-      headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict as 'fits' | 'tight' | 'waits' | 'never'],
+      headline: from ? say.roomFrom(from.amount, categoryWords(lang, l.categories.find((x) => x.id === from.from)!)) : p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict as 'fits' | 'tight' | 'waits' | 'never'],
       after: '', fraction: 0, tone: p.verdict === 'fits' || p.verdict === 'room' ? 'plain' : 'low', plan: p,
       text: p.verdict === 'waits' ? say.waitsText(p.short, nextStart)
         : p.verdict === 'never' ? say.neverText(c.limit, w)
-        : say.leaves(p.left, w, p.later ? monthName(on, lang) : undefined) + goal,
+        : say.leaves(p.left, w, p.later ? monthName(on, lang) : undefined) + gap + goal,
     };
   }
   if (route.kind === 'move') {

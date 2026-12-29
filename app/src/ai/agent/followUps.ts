@@ -6,6 +6,7 @@ import { digits, spelled } from '../../core/when.ts';
 import type { Lang } from '../../core/types.ts';
 import { brandIn } from '../../core/where.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { askedCopy } from '../../i18n/asked.ts';
 import { plainFactCopy } from '../../i18n/plainFacts.ts';
 import { guessCategory, numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import type { World } from './context.ts';
@@ -32,6 +33,9 @@ const OTHERS = /\b(?:friends?|others?|dosto?n?)\b|दोस्त|मित्�
 const NO = /^\s*(?:no|nope|nahi\w*|nahin|sorry|actually|arre)(?![\p{L}\p{M}])|^\s*(?:नहीं|नाही|नको|अरे)|\b(?:it|that) was\b/iu;
 const WAS = /\b(?:was|tha|thi|the|hot[aei]|hoti)\b|(?:^|\s)(?:था|थी|थे|होता|होती|होते)(?=\s|[.।]|$)/i;
 
+const MY_SHARE = /\b(?:my|mera|meri|mere|majh\w*) (?:share|part|hiss[ae]|va+ta)\b|मेर[ाेी] (?:हिस्स|शेयर)|माझा (?:वाटा|हिस्सा)/i;
+const THEY_OWE = /\b(?:others?|they|friends?|rest) .*\b(?:owe|give|pay)\b|\b(?:get|come) back\b|\b(?:baa?ki|dono|teeno|un) .*(?:dena|denge|milega|milenge|lena|aayega|aayenge)\b|(?:बाकी|दोस्तों|उन).*(?:देंगे|मिलेंगे|मिलेगा|लेने|आएँगे|आएंगे)|(?:बाकी|मित्रांक|दोघांक|तिघांक).*(?:येणार|मिळ|येतील|द्यायच|घ्यायच)/i;
+
 const short = (heard: string, most: number) => heard.trim().split(/\s+/).length <= most;
 type Split = Extract<Drawn, { as: 'sum' }>;
 const splitOf = (t: Turn | undefined) => t?.cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.drawn.split ? [c.drawn as Split & { split: NonNullable<Split['split']> }] : []))[0];
@@ -48,6 +52,10 @@ export function splitAgain(heard: string, before: Turn | undefined, l: World, la
   const { people, total, what, on } = card.split;
   const id = card.ids.length === 1 ? card.ids[0] : undefined;
   const [price, other] = saidPrices(heard).filter((n) => n > 12);
+  if (!price && THEY_OWE.test(heard)) {
+    const args = { what: 'sum' as const, sum: `(${total}/${people})*${people - 1}`, title: askedCopy[lang].back, unit: 'rupees' as const };
+    return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, { ...ctx, known: new Set([...ctx.known, total, people - 1]) }) }];
+  }
   const share = (sum: string, of = { ...(what && { what }), ...(on && { on }) }): Read => {
     const args = { what: 'sum' as const, sum, title: agentCopy[lang].each, unit: 'rupees' as const };
     // The whole of the bill was on the card, so it is known whatever the words said.
@@ -64,6 +72,7 @@ export function splitAgain(heard: string, before: Turn | undefined, l: World, la
     if (fee || (MORE.test(heard) && US.test(heard))) return [share(`(${total}+${price})/${people}`, { ...(what && { what: fee ? `${what} + ${fee}` : what }), ...(on && { on }) })];
     return NO.test(heard) && !guessCategory(heard, l.categories) ? [share(`${price}/${people}`)] : undefined;
   }
+  if (MY_SHARE.test(heard)) return [share(`${total}/${people}`)];
   if (BEFORE.test(heard)) {
     const { byId, rows } = bookOf(l.spends);
     const now = id && byId.get(id);
@@ -78,6 +87,10 @@ export function splitAgain(heard: string, before: Turn | undefined, l: World, la
 const NAMES = /^\s*(?:and|or|what about|how about|aur|ani|phir|और|आणि|या)(?=\s)|^\s*(?:for|on|at)\s/i;
 const namesOnly = (heard: string) => short(heard, 6) && NAMES.test(heard) && !!brandIn(heard) && !saidPrices(heard).length;
 export const askedBefore = (heard: string, turns: Turn[]): string | undefined => (namesOnly(heard) ? turns.findLast((t) => t.heard && !namesOnly(t.heard))?.heard : undefined);
+
+/** "And of that, how much on food?" goes on from the money that was on the screen, and says so in a way the reader doesn't know. */
+const OUT_OF = /\b(?:out )?of (?:that|this|it|these|those)\b|\b(?:us|is|un|in) ?me(?:in)?(?: ?se)?\b|(?:इस|उस|इन|उन)में(?: से)?|(?<![\p{L}\p{M}])(?:त्यात|यात)(?:ल[ेाी]|लं|ून)?(?![\p{L}\p{M}])/iu;
+export const onward = (heard: string, last: Screen | undefined): string => (OUT_OF.test(heard) && short(heard, LONGEST) && last?.looks.some((x) => 'of' in x && !!x.of) ? `${/[\u0900-\u097f]/.test(heard) ? 'और' : 'and'} ${heard.replace(OUT_OF, ' ').replace(/^\s*(?:and|aur|और|आणि)\s+/i, '').replace(/\s+/g, ' ').trim()}` : heard);
 
 /** The payments the last turn added, which can still be undone. */
 const justAdded = (before: Turn | undefined): string[] => (before?.cards.some((c) => c.is === 'done' && !!c.undo) ? before.cards.flatMap((c) => (c.is === 'look' && c.look.as === 'picked' ? c.look.ids : [])) : []);
@@ -95,7 +108,7 @@ export function lastOf(heard: string, l: World) {
 }
 /** "How much was the last Uber ride?" and "when did I last order from Swiggy?" ask for that one payment. */
 export const asksLast = (heard: string) => ((THE_LAST.test(heard) && ONE_ROW.test(heard)) || /\bwhen did i last\b|\blast time\b|\baakh?ri baar\b|आख़?िरी बार|शेवटच्या वेळी/i.test(heard)) && !/\b(?:last|previous|pichh?l[aei]) (?:\d+|month|week|weekend|year|night|mahin\w*|haft\w*|payments|orders|rides|few)\b|पिछल\S* (?:महीन|हफ़?्त)/i.test(heard) && !saidPrices(heard).length;
-const REMOVES = /^\s*(?:please )?(?:delete|remove|erase|take out)\b|\b(?:delete|remove) kar\w*|\bhata (?:do|dijiye|dena)\b|हटा (?:दो|दीजिए|देना)|डिलीट|काढून टाक/i;
+const REMOVES = /^\s*(?:please )?(?:delete|remove|erase|take out)\b|\b(?:delete|remove) kar\w*|\bhata (?:do|de|dijiye|dena)\b|हटा (?:दो|दे(?![\p{L}\p{M}])|दीजिए|देना)|डिलीट|काढून टाक/iu;
 /** "Delete my most recent Swiggy payment": one row, the latest there. A whole shop is never removed. */
 export function removeIn(heard: string, l: World): string | undefined {
   if (!REMOVES.test(heard) || /\b(?:all|every|payments|orders|rides)\b|सारे|सभी|सगळ/i.test(heard) || saidPrices(heard).length) return undefined;
@@ -113,7 +126,7 @@ export function underIn(heard: string, before: Turn | undefined, l: World): { id
   return id && !more && budget && PUTS.test(heard) && !saidPrices(heard).length && short(heard, 9) ? { id, budget } : undefined;
 }
 /** "Don't add it, my office paid", right after it was added. */
-const TAKES_BACK = /\b(?:do ?n['’]?t|do not) (?:add|log|count|save|record) (?:it|that|this)\b|\b(?:remove|delete|cancel|undo) (?:it|that|this)\b|\b(?:mat|na) (?:jod\w*|add kar\w*)\b|\bhata (?:do|dijiye|dena)\b|मत जोड़?|हटा (?:दो|दीजिए)|नको जोड|काढून टाक/i;
+const TAKES_BACK = /\b(?:do ?n['’]?t|do not) (?:add|log|count|save|record) (?:it|that|this)\b|\b(?:remove|delete|cancel|undo) (?:it|that|this)\b|\b(?:mat|na) (?:jod\w*|add kar\w*)\b|\bhata (?:do|de|dijiye|dena)\b|मत जोड़?|हटा (?:दो|दे(?![\p{L}\p{M}])|दीजिए)|नको जोड|काढून टाक/iu;
 const takesBack = (heard: string) => TAKES_BACK.test(heard) && !/\d/.test(heard) && short(heard, 12);
 /** The payment itself goes, also when its amount was put right in between. Anything else that was done is undone. */
 export const backIn = (heard: string, before: Turn | undefined): { row?: string } | undefined => (before?.cards.some((c) => c.is === 'done' && !!c.undo) && takesBack(heard) ? { row: justAdded(before).length === 1 ? justAdded(before)[0] : undefined } : undefined);

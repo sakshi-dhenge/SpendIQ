@@ -79,7 +79,7 @@ export function billsText(ctx: ToolCtx): { text: string; value: number } {
 }
 
 /** What the budgets still allow this month. What is spare in the bank after them is another question. */
-export const STILL = /\bhow much (?:more |else |money |of (?:that|it|this) )?(?:can|could|may|should) (?:i|we) (?:(?:still|safely|actually|really) )*spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
+export const STILL = /\bhow much (?:room|space)\b|\bhow much more can (?:i|we)\b|\bkitni jagah\b|\b(?:aur|abhi) kitn\w* (?:\w+ ){0,4}(?:kar|le|kharch|mangwa|kha) ?sak\w*|(?:और|अब) कितन.*(?:कर|ले|मँगवा|खा) सक|कितनी जगह|किती जागा|(?:अजून|आणखी) किती.*(?:करू|घेऊ|मागवू|खाऊ) शक|\bkitn\w* (?:\w+ ){0,2}(?:use|istemal) kar sak\w*|कितन.*इस्तेमाल कर सक|किती.*वापरू शक|\bhow much (?:more |else |money |of (?:that|it|this) )?(?:can|could|may|should) (?:i|we) (?:(?:still|safely|actually|really) )*spend\b|\b(?:left|remaining|safe) to spend\b|\bkitn[aei]\b.*\bkharch kar\w* sakt[aei]\b|\bkiti\b.*\bkharch kar\w* shak\w*|कितन.*खर्च कर सक|किती.*खर्च कर(?:ू|ु) शक/i;
 
 /** Every budget, those that are over first, and what no budget covers. */
 export function budgetsText(ctx: ToolCtx): string {

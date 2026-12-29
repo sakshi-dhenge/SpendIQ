@@ -57,6 +57,15 @@ export function placeSaid(said: string, l: Pick<World, 'spends' | 'categories'>)
   return close ? { name: close.p.name, was: said } : { near: all.slice(0, 8).map((p) => p.name) };
 }
 
+/** Words that are in many names and say nothing about which one is meant. */
+const COMMON = /^(plan|membership|subscription|mutual|fund|life|finance|store|shop|market|payment|bank|corner|stall|weekly|monthly|music plan|hdfc|icici|axis|sbi|kotak|the|and|for|tea)$/;
+const WRITTEN: [RegExp, string][] = [[/म्यू?[ज]़?ि?क/g, 'music'], [/क्लाउड/g, 'cloud'], [/स्टोरेज/g, 'storage'], [/जिम/g, 'gym'], [/स्ट्रीमिंग/g, 'streaming']];
+/** The places and charges they name by one word of it: "the music plan and cloud storage". */
+export function placesIn(heard: string, names: string[]): string[] {
+  const said = new Set(plain(spelled(WRITTEN.reduce((s, [r, w]) => s.replace(r, w), heard))).split(' '));
+  return names.filter((n) => plain(n).split(' ').some((w) => w.length > 2 && !COMMON.test(w) && said.has(w)));
+}
+
 const PERIODS: Period[] = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month'];
 const midnight = (key: string) => new Date(`${key}T00:00:00`);
 /** A stretch with a name goes by its name, because only then is it held against the month before it. */

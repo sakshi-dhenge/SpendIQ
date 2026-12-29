@@ -13,6 +13,10 @@ const LEAD_IN = /^[^?₹\d]{8,90}?[,.]\s*(?:can|could|will|would) you (?:(?:plea
 const SAME: [RegExp, string][] = [
   [/\b(yesterday|today|tonight)['’]s\b/gi, '$1'],
   [/\b(?:i(?:['’]ve| have)? )?still (?:got|have)(?: left)?(?: to (?:play with|spend|use))?\b|\b(?:got )?(?:left )?to play with\b/gi, 'left to spend'],
+  // Going about town has no word of its own in the budgets.
+  [/\b(?:getting around|commut(?:e|es|ing))\b|\b(?:aa?n[ae]|ana) ?-?(?:jaa?n[ae])\b/gi, 'travel'], [/आ[नव][ेा][- ]?जा[नव][ेा]/g, 'सफ़र'], [/(?:येण्या|जाण्या|ये|जा)[- ]?(?:जाण्या|येण्या|जा|ये)(?=वर|साठी|त|\s)/g, 'प्रवासा'],
+  // "Don't add it, I'm only asking" says that what came before it is no payment.
+  [/^.*\b(?:add|note|log|likh\w*|jod\w*) (?:mat|na) kar\w*[,.]?\s*(?:(?:bas|sirf) )?(?:(?:pooch|puch) rah[ai] (?:hu|hoon|hun)[,.]?\s*)?(?=\S)/i, ''],
   [/\b(?:chuck|splurg|blow|blew|burn)(?:ed|t|n|ing)?\b(?= (?:on|at)\b)/gi, 'spent'],
 ];
 /** "460, actually sorry, it was 640": the amount they put right in the same breath is the one they mean. */

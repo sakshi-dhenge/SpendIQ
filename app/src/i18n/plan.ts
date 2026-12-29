@@ -9,7 +9,7 @@ const low = (s: string) => (/^[A-Z][^A-Z]*$/.test(s) ? s.charAt(0).toLowerCase()
 /** What the app says when it makes a plan with someone, and when it keeps it. */
 const en = {
   fits: 'Yes, it fits.',
-  room: (n: number) => (n === 1 ? 'Yes, with one change.' : `Yes, with ${n} changes.`),
+  room: (n: number) => (n === 1 ? 'Yes, with one change.' : `Yes, with ${n} changes.`), roomFrom: (n: number, w: W) => `Yes, if ${rupees(n)} moves from ${w.inline}.`,
   tight: 'Yes, but the month gets tight.',
   waits: 'Not this month.',
   never: 'That’s more than a whole month.',
@@ -25,6 +25,7 @@ const en = {
   /** The goal with an amount put in once. */
   goalPut: { after: (name: string, n: number) => `to go for ${name} after ${rupees(n)}`, this: (n: number) => `${rupees(n)} now`, text: (on: string, was: string) => `At today’s pace that is ${on}, not ${was}.`, all: (n: number, over: number) => `${rupees(n)} would cover all of it${over ? `, with ${rupees(over)} to spare` : ''}.` },
   goalStays: (name: string, date: string) => `${name} stays on ${date}.`,
+  gap: (n: number) => `Without that, it would go ${rupees(n)} over.`,
   leaves: (left: number, w: W, month?: string) => (left ? `That leaves ${rupees(left)} ${w.for} ${month ? `in ${month}` : 'this month'}.` : `That uses up your ${w.budgetOf} for ${month ?? 'this month'}.`),
   waitsText: (n: number, date: string) => `Your other budgets can’t spare the ${rupees(n)} it still needs. It fits from ${date}.`,
   /** No budget has room, and the bank does. It is said plainly, with what it would leave. */
@@ -100,7 +101,7 @@ export type Period = keyof typeof en.periods;
 
 const hi: PlanCopy = {
   fits: 'हाँ, हो जाएगा।',
-  room: (n) => (n === 1 ? 'हाँ, एक बदलाव के साथ।' : `हाँ, ${n} बदलावों के साथ।`),
+  room: (n) => (n === 1 ? 'हाँ, एक बदलाव के साथ।' : `हाँ, ${n} बदलावों के साथ।`), roomFrom: (n, w) => `हाँ, अगर ${rupees(n)} ${w.budgetOf} से लें।`,
   tight: 'हाँ, पर बाकी महीने के लिए कम बचेगा।',
   waits: 'इस महीने नहीं।',
   never: 'यह पूरे महीने की रकम से ज़्यादा है।',
@@ -113,6 +114,7 @@ const hi: PlanCopy = {
   },
   goalPut: { after: (name, n) => `${name} के लिए और, ${rupees(n)} डालने के बाद`, this: (n) => `${rupees(n)} अभी`, text: (on, was) => `इसी रफ़्तार से ${was} की जगह ${on} तक पूरा।`, all: (n, over) => `${rupees(n)} से यह पूरा हो जाएगा${over ? `, और ${rupees(over)} बचेंगे` : ''}।` },
   goalStays: (name, date) => `${name} की तारीख ${date} ही रहेगी।`,
+  gap: (n) => `इसके बिना ${rupees(n)} कम पड़ेंगे।`,
   leaves: (left, w, month) => `${month ? `${month} में` : 'इस महीने'} ${left ? `${w.for} ${rupees(left)} बचेंगे` : `${w.budget} पूरा हो जाएगा`}।`,
   waitsText: (n, date) => `${rupees(n)} और चाहिए, और बाकी बजट में इतनी जगह नहीं है। ${date} से यह हो जाएगा।`,
   outside: 'आपके बजट से नहीं।',
@@ -174,7 +176,7 @@ const hi: PlanCopy = {
 
 const mrCopy: PlanCopy = {
   fits: 'हो, बसेल.',
-  room: (n) => (n === 1 ? 'हो, एका बदलाने.' : `हो, ${n} बदलांनी.`),
+  room: (n) => (n === 1 ? 'हो, एका बदलाने.' : `हो, ${n} बदलांनी.`), roomFrom: (n, w) => `हो, ${rupees(n)} ${w.budgetOf}मधून घेतले तर.`,
   tight: 'हो, पण उरलेल्या महिन्यासाठी कमी राहतील.',
   waits: 'या महिन्यात नाही.',
   never: 'हे पूर्ण महिन्याच्या रकमेपेक्षा जास्त आहे.',
@@ -187,6 +189,7 @@ const mrCopy: PlanCopy = {
   },
   goalPut: { after: (name, n) => `${mr(name, 'साठी')} अजून, ${rupees(n)} टाकल्यावर`, this: (n) => `${rupees(n)} आता`, text: (on, was) => `याच वेगाने ${was} ऐवजी ${on} पर्यंत पूर्ण.`, all: (n, over) => `${rupees(n)} मध्ये हे पूर्ण होईल${over ? `, आणि ${rupees(over)} उरतील` : ''}.` },
   goalStays: (name, date) => `${mr(name, 'ची')} तारीख ${date} हीच राहील.`,
+  gap: (n) => `त्याशिवाय ${rupees(n)} कमी पडतील.`,
   leaves: (left, w, month) => `${month ? mr(month, 'मध्ये') : 'या महिन्यात'} ${left ? `${w.for} ${rupees(left)} उरतील` : `${w.budget} पूर्ण वापरलं जाईल`}.`,
   waitsText: (n, date) => `अजून ${rupees(n)} लागतील, आणि बाकी बजेटमध्ये तेवढी जागा नाही. ${mr(date, 'पासून')} हे जमेल.`,
   outside: 'तुमच्या बजेटमधून नाही.',

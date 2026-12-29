@@ -3,11 +3,13 @@ import type { Tell } from '../../../core/about.ts';
 import { withLimit } from '../../../core/budgets.ts';
 import { exactly, rupees } from '../../../core/format.ts';
 import { sharesOut } from '../../../core/sum.ts';
-import { categoryState, dayKey, goalName } from '../../../core/money.ts';
+import { categoryState, dayKey, goalName, inMonth } from '../../../core/money.ts';
 import { noteIn, type Heard } from '../../../core/notes.ts';
 import type { Category, Lang } from '../../../core/types.ts';
 import { dayIn, digits } from '../../../core/when.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
+import { askedCopy } from '../../../i18n/asked.ts';
+import { planCopy } from '../../../i18n/plan.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { saysNo, saysYesterday, setsAside } from '../../../services/paid.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
@@ -89,6 +91,19 @@ export function remove(id: string, ctx: ToolCtx): Made {
   const row = useStore.getState().spends.find((x) => x.id === id)!;
   const back = undoable(() => useStore.setState((s) => ({ spends: s.spends.filter((x) => x.id !== id) })));
   return done(ctx, agentCopy[lang].done.removed(row.merchant, row.amount, dayKey(new Date(row.at))), back, `${row.merchant}, ${rupees(row.amount)}, is taken out of the month`);
+}
+
+/** Something they nearly bought. The amount moves nothing out of a budget, and counts as kept. */
+export function skipped({ amount, budget, item }: { amount: number; budget: string; item?: string }, ctx: ToolCtx): Made {
+  const { lang, l, now } = ctx;
+  const c = l.categories.find((x) => x.id === budget)!;
+  const w = categoryWords(lang, c);
+  const back = andBack(useStore, () => useStore.getState().skip({ heard: ctx.heard, item: item ? item.replace(/^\p{L}/u, (x) => x.toUpperCase()) : w.name, amount, categoryId: budget }));
+  const { skips } = useStore.getState();
+  const kept = skips.filter((x) => inMonth(x.at, now)).reduce((n, x) => n + x.amount, 0);
+  const { left } = categoryState(c, l.spends, now);
+  const copy = askedCopy[lang].skipped;
+  return done(ctx, copy.line(item ?? w.inline, amount), back, `${item ?? c.name}, ${rupees(amount)}, is kept as skipped and not as spent`, copy.note(kept, left > 0 ? planCopy[lang].log.left(left, w) : ''));
 }
 
 /** The payment they just added, put under the budget they name. */

@@ -1,8 +1,9 @@
 import type { AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
+import { asksSplit } from '../../core/sum.ts';
 import { digits, pastIn } from '../../core/when.ts';
-import { paidIn, saysNo, saysPaid, saysYesterday } from '../../services/paid.ts';
-import { guessCategory, saidPrices } from '../../services/parse.ts';
+import { leftIt, paidIn, saysNo, saysPaid, saysYesterday } from '../../services/paid.ts';
+import { guessCategory, itemIn, saidPrices } from '../../services/parse.ts';
 import type { CategoryHint } from '../../services/types.ts';
 
 type Paid = Extract<AskRoute, { kind: 'log' }>;
@@ -23,7 +24,7 @@ const asPaid = (heard: string) => (ADDS.test(heard) && !ELSEWHERE.test(heard) ? 
 /** Accept a list only as a whole. Neither half of a comparison or an unfinished list is a payment. */
 export function paymentsIn(said: string, cats: CategoryHint[], now: Date): Paid[] | undefined {
   const heard = asPaid(said);
-  if (saysNo(heard) || /[?？]|\b(?:maybe|perhaps|compare|versus|vs|or|split|budget|instead|plan|save|tomorrow|shayad|agar)\b|बजट|बजेट|शायद|अगर|कदाचित|उद्या/i.test(heard)) return;
+  if (saysNo(heard) || asksSplit(heard) || /[?？]|\b(?:maybe|perhaps|compare|versus|vs|or|split|budget|instead|plan|save|tomorrow|shayad|agar)\b|बजट|बजेट|शायद|अगर|कदाचित|उद्या/i.test(heard)) return;
   const text = digits(heard).toLowerCase().replace(/(\d),(?=\d)/g, '$1')
     .replace(/[\p{L}\p{M}]+/gu, w => spoken.get(w) ?? w)
     .replace(/(hundred|thousand) and /g, '$1 ');
@@ -57,11 +58,21 @@ export function paymentIn(whole: string, cats: CategoryHint[], now: Date): Paid 
   const { span, rest } = pastIn(digits(whole), now);
   const on = span && span.from === span.to && span.from < dayKey(now) ? span.from : undefined;
   const heard = asPaid(on ? rest.replace(/\s+(?:on|ko|को|ला|la)(?=\s|$)/i, ' ').trim() : whole);
-  if (!saysPaid(heard) || heard.trim().split(/\s+/).length > SHORT || saidPrices(heard).length !== 1 || ASKS.test(heard)) return;
+  if (!saysPaid(heard) || asksSplit(heard) || heard.trim().split(/\s+/).length > SHORT || saidPrices(heard).length !== 1 || ASKS.test(heard)) return;
   const row = paidIn(heard, cats, now);
   return row?.categoryId ? { ...row, ...(on && { on }) } : undefined;
 }
 const SHORT = 9;
+
+/** "I almost paid 850 for shoes, but put them back": it is kept as a skip, and never as money spent. */
+export function skipIn(heard: string, cats: CategoryHint[]): { amount: number; budget: string; item?: string } | undefined {
+  if (!leftIt(heard) || ASKS.test(heard) || heard.trim().split(/\s+/).length > LONG_SKIP) return;
+  const [amount, more] = saidPrices(heard);
+  const budget = guessCategory(heard, cats);
+  const item = itemIn(heard, cats);
+  return amount >= 20 && !more && budget ? { amount, budget, ...(item && { item }) } : undefined;
+}
+const LONG_SKIP = 22;
 
 /** "Set my food budget to 10,500" and "खाने का बजट 5,000 कर दो": the budget itself changes, and nothing is bought. */
 export function limitIn(heard: string, cats: (CategoryHint & { limit?: number })[]): { budget: string; amount: number } | undefined {

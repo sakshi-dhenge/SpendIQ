@@ -3,7 +3,7 @@ import { longDate } from '../../core/format.ts';
 import { hasGoal } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import type { Look, Money, Screen } from '../../core/screen.ts';
-import { asksSplit } from '../../core/sum.ts';
+import { asksSplit, groupIn } from '../../core/sum.ts';
 import { dayIn, digits, spelled } from '../../core/when.ts';
 import { setsAside } from '../../services/paid.ts';
 import { asksLast, lastOf } from './followUps.ts';
@@ -21,7 +21,7 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { STILL } from './facts.ts';
-import { factRead } from './plainFacts.ts';
+import { factRead, reads, skippedAnswer } from './plainFacts.ts';
 import { whatIfIn } from './whatIf.ts';
 
 /**
@@ -89,12 +89,17 @@ export function named({ looks }: Screen, l: World): Screen {
 }
 const BOTH = /\bboth\b|\ball together\b|\btogether\b|\bcombined\b|\bdono\b|\bdonhi\b|\bmila ?kar\b|दोनों|मिलाकर|दोन्ही|मिळून/i;
 const WHICH_MORE = /\b(?:which|who|more|zyada|jyada|jast)\b|ज़?्यादा|ज्यादा|जास्त/i;
+const APART = /\bdiffer\w*|\bf[ae]r[ak]k?\b|\bantar\b|अंतर|फ़?र्क|फरक/i;
+const sameAbout = (a: Money, b: Money) => JSON.stringify({ ...a, period: 0, span: 0 }) === JSON.stringify({ ...b, period: 0, span: 0 });
 /** "How much is that together?" is about the last two they asked for, and says neither. */
 export function together(heard: string, before: Look[]): Read | undefined {
-  if (!BOTH.test(heard) || saidPrices(heard).length) return;
+  if (!(BOTH.test(heard) || (APART.test(heard) && heard.trim().split(/\s+/).length <= 6)) || saidPrices(heard).length) return;
   // "Dono mein zyada kisko diya?" after the two were on one picture.
   const pair = before.flatMap((x) => (x.as === 'split' && x.by === 'place' && x.of.names?.length === 2 ? [x.of] : [])).at(-1);
   if (pair && WHICH_MORE.test(heard)) return seen({ as: 'versus', period: pair.period, names: [pair.names![0]], than_names: [pair.names![1]] } as LookArgs);
+  const two = before.flatMap((x) => (x.as === 'total' ? [x.of] : [])).slice(-2);
+  // "What's the difference?" after this week and the week before it.
+  if (APART.test(heard) && two.length === 2 && sameAbout(two[0], two[1]) && JSON.stringify(two[0]) !== JSON.stringify(two[1])) return phoneReads({ looks: [{ as: 'versus', of: two[0], than: two[1] }] }, heard)[0];
   const asked = before.flatMap((x) => (x.as === 'total' && x.of.names?.length === 1 ? [x.of] : [])).slice(-2);
   const [a, b] = asked;
   return b && a.names![0] !== b.names![0] && a.period === b.period && !a.span && !b.span ? seen({ as: 'total', period: b.period, names: [a.names![0], b.names![0]] }) : undefined;
@@ -103,6 +108,8 @@ const spending = (x: Look) => x.as === 'total' || x.as === 'split' || x.as === '
 
 /** Three friends and me are four, and "between four" is four. */
 function peopleIn(heard: string): number | undefined {
+  const all = groupIn(heard);
+  if (all) return all;
   const t = tokens(spelled(heard));
   const n = t.map((w) => (/^\d{1,2}$/.test(w) ? Number(w) : numberWord(w))).find((x) => x !== undefined && x > 1 && x <= 12);
   return n && (/\b(?:between|among|ways)\b|\bof us\b|\blogo?n\b|लोग|जण|हम |आम्ही |(?:दोस्तों|मित्रों) (?:में|के बीच)|मित्रांम|मैत्रिणींम|\bdosto?n? (?:me|mein)\b/i.test(heard) ? n : n + 1);
@@ -161,6 +168,8 @@ const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g
 const IN_BANK = /\b(?:bank|account|khat[ae])\b|बैंक|बँक|खात[ाेय]/i;
 const MAY_SPEND = /\b(?:can|could|may) (?:i|we) (?:still )?(?:actually )?spend\b|\bkharch\w* kar sak\w*|खर्च कर सक|खर्च करू शक/i;
 const ASKS_BUDGET = /\b(?:how much|what(?:['’]?s| is| was)?|show(?: me)?|kitn[aei]|kiti|batao|dikhao)\b.*\b(?:budget|limit)\b|\b(?:budget|limit)\b.*\b(?:kitn[aei]|kiti|kya)\b|(?:बजट|बजेट).*(?:कितन|किती|क्या|काय)|(?:कितन|किती).*(?:बजट|बजेट)/i;
+const BY_ITSELF = /\bapne ?aap\b.*\bkat\w*|अपने[- ]?आप.*कट|आपोआप.*(?:कट|जात|काप)|\bauto ?-?(?:debit|pay)\w*|\bautomatic\w*/i;
+const SKIPPING = /\b(?:sav\w*|kept|bach\w*)\b.*\bskip\w*|\bskip\w*.*\b(?:sav\w*|kept|bach\w*)\b|(?:छोड़|छोड़|न ख़?रीद).*बच|(?:सोडून|न घेऊन|न घेता).*वाच/i;
 const WENT_ON = /\b(?:spen[dt]|went|gone|used|kharch\w*)\b|खर्च/i;
 /** What a question plainly wants, whoever answers it. */
 export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {
@@ -180,6 +189,8 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   if (IN_BANK.test(t) && MAY_SPEND.test(t) && !price && !budget) return [readStatus('bank'), readStatus('left')];
   // A budget asked about by that word is the budget, and not what went on it.
   if (budget && !price && ASKS_BUDGET.test(t) && !WENT_ON.test(t) && !brandIn(heard)) return [readBudget(budget)];
+  // "How much did I save by skipping shopping?" is about those skips, and not all of them.
+  if (budget && !price && SKIPPING.test(t)) return [reads('saved', (x) => skippedAnswer(budget, l, now, x), lang)];
   const fact = factRead(heard, l, now, lang);
   if (fact) return [fact];
   if (FASTER.test(t) && aimsAt(t, heard, l) && !price) return [readStatus('ways'), readStatus('goal')];
@@ -196,6 +207,7 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
     const [row] = phoneReads({ looks: [{ as: 'picked', title: last.name, ids: [last.s.id] }] }, heard);
     return [{ ...row, run: async (ctx) => ({ ...(await row.run(ctx)), say: agentCopy[lang].lastOne(last.name, last.s.amount, longDate(new Date(last.ts), lang)) }) }];
   }
+  if (BY_ITSELF.test(t) && !brandIn(heard) && !price && !/\bcancel\b|\bstop\b|बंद/i.test(t)) return phoneReads({ looks: [{ as: 'repeats' }] }, heard);
   if (/\bsubscri\w*|सब्सक्रि|सबस्क्रि/i.test(t) && !brandIn(heard) && !SAVE.test(t)) return phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard);
   return undefined;
 }
@@ -204,7 +216,7 @@ export const nearest = (heard: string, screen: Screen, l: World, now: Date, lang
   (MEANING.test(heard) || saidPrices(heard).length ? [] : hintsFor(heard, screen, false, l, now, lang).filter(onlyReads).slice(0, 1).map(({ guess: _, ...x }) => x));
 
 /** They speak of the goal, by the word or by its own name. */
-const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) && (GOAL.test(t) || l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w)));
+export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) && (GOAL.test(t) || l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w)));
 
 /** `screen` is the phone's own reading, `sure` or not. */
 export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World, now: Date, lang: Lang, before = ''): Read[] {

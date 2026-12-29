@@ -189,7 +189,7 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   }
   // "How much on Swiggy and Zomato?"
   if (names && !names.some(financeWord) && (HOW_MUCH.test(t) || TIMES.test(t)) && !LEFT.test(t)) return [names.length > 1 ? { as: 'split', of, by: 'place' } : { as: 'total', of }];
-  if (TIMES.test(t)) return [{ as: 'total', of }];
+  if (TIMES.test(t) || (sum.length && said.when && !LEFT.test(t))) return [{ as: 'total', of }];
   return above && !HOW_MUCH.test(t) ? [{ as: 'list', of, order: 'largest' }] : [];
 }
 
