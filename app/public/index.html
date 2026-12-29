@@ -35,16 +35,16 @@
         height: 100%;
         flex: 1;
       }
-      /* First frame matching Stage.web.tsx so the real sky, headline, and phone frame appear before JS arrives. */
+      /* First frame matching Stage.web.tsx and FirstRun.tsx so the real greeting, language choice, and buttons work before JS arrives. */
       #boot {
         position: fixed;
         inset: 0;
         background: linear-gradient(180deg, #9db4d4 0%, #c8c4dc 34%, #efd0c6 68%, #f8f5f0 100%);
         color: #14161c;
         font-family: Figtree, system-ui, -apple-system, sans-serif;
-        pointer-events: none;
-        transition: opacity 0.18s ease-out;
+        transition: opacity 0.14s ease-out;
         overflow: hidden;
+        z-index: 10;
       }
       #boot.dark {
         background: linear-gradient(180deg, #1b254b 0%, #2d2642 45%, #111216 100%);
@@ -52,35 +52,82 @@
       }
       #boot.done {
         opacity: 0;
+        pointer-events: none;
+      }
+      #boot.shell .b-hello,
+      #boot.shell .b-mcta {
+        display: none;
       }
       #boot .b-wrap {
         height: 100%;
         display: flex;
         flex-direction: column;
-        padding: 20px 20px 24px;
+        padding: 12px 12px 24px;
         gap: 16px;
         box-sizing: border-box;
+      }
+      #boot .b-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 0 16px;
       }
       #boot .b-brand {
         display: flex;
         align-items: center;
         gap: 10px;
-        font: 600 22px/1.2 Figtree, system-ui, sans-serif;
-        letter-spacing: -0.02em;
+        font: 600 24px/32px Figtree, system-ui, sans-serif;
+        letter-spacing: -0.35px;
       }
       #boot .b-h1 {
         margin: 0;
-        font: 600 32px/1.18 Figtree, system-ui, sans-serif;
-        letter-spacing: -0.03em;
+        font: 600 32px/40px Figtree, system-ui, sans-serif;
+        letter-spacing: -0.6px;
       }
       #boot .b-sub {
-        margin: 8px 0 0;
-        font: 400 15px/1.45 Figtree, system-ui, sans-serif;
-        opacity: 0.78;
+        margin: -8px 0 0;
+        font: 400 16px/24px Figtree, system-ui, sans-serif;
+        color: #20242d;
       }
-      #boot .b-phone {
-        display: none;
+      #boot.dark .b-sub {
+        color: #ece8e4;
       }
+      #boot .b-btn {
+        min-height: 52px;
+        width: 100%;
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font: 600 16px/24px Figtree, system-ui, -apple-system, sans-serif;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: opacity 0.12s ease, transform 0.12s ease;
+      }
+      #boot .b-btn:active,
+      #boot .b-btn.b-picked {
+        opacity: 0.72;
+        transform: scale(0.985);
+      }
+      #boot .b-ink {
+        background: #14161c;
+        color: #ffffff;
+      }
+      #boot.dark .b-ink {
+        background: #f4f1ec;
+        color: #111216;
+      }
+      #boot .b-soft {
+        background: rgba(20, 22, 28, 0.06);
+        color: #14161c;
+      }
+      #boot.dark .b-soft {
+        background: rgba(244, 241, 236, 0.09);
+        color: #f4f1ec;
+      }
+      #boot .b-mcta {
+        margin-top: 8px;
+      }
+      #boot .b-phone-slot,
       #boot .b-right {
         display: none;
       }
@@ -100,23 +147,31 @@
         #boot .b-copy {
           width: 100%;
           max-width: 424px;
+          gap: 8px;
         }
-        #boot .b-h1 {
-          font-size: 38px;
-          line-height: 46px;
-          letter-spacing: -0.9px;
-          margin-top: 8px;
+        #boot .b-sub {
+          margin-top: 0;
+        }
+        #boot .b-mcta {
+          display: none;
+        }
+        #boot .b-phone-slot {
+          display: block;
+          --s: min(1.15, (100vh - 48px) / 868px);
+          width: calc(414px * var(--s));
+          height: calc(868px * var(--s));
+          flex-shrink: 0;
         }
         #boot .b-phone {
-          display: block;
-          width: calc(414px * min(1.15, (100vh - 48px) / 868px));
-          height: calc(868px * min(1.15, (100vh - 48px) / 868px));
-          flex-shrink: 0;
-          border-radius: 54px;
+          width: 414px;
+          height: 868px;
+          border-radius: 58px;
           background: #101211;
           padding: 12px;
           box-sizing: border-box;
-          box-shadow: 0 40px 90px -24px rgba(24, 32, 60, 0.45);
+          transform-origin: 0 0;
+          transform: scale(var(--s));
+          box-shadow: 0 40px 90px -24px rgba(24, 32, 60, 0.5);
         }
         #boot.dark .b-phone {
           background: #25272c;
@@ -125,24 +180,133 @@
         #boot .b-screen {
           width: 100%;
           height: 100%;
-          border-radius: 44px;
-          background: linear-gradient(180deg, #9db4d4 0%, #efd0c6 62%, #ffffff 100%);
+          border-radius: 46px;
+          background: linear-gradient(180deg, #98aecf 0%, #efd0d0 52%, #ffffff 100%);
           position: relative;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
         }
         #boot.dark .b-screen {
           background: linear-gradient(180deg, #1b254b 0%, #35253f 55%, #111216 100%);
         }
+        #boot .b-bar {
+          height: 48px;
+          padding: 0 26px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font: 600 14px/20px Figtree, system-ui, sans-serif;
+          flex-shrink: 0;
+        }
         #boot .b-dot {
           position: absolute;
           top: 17px;
-          left: 50%;
-          transform: translateX(-50%);
+          left: 188px;
           width: 14px;
           height: 14px;
           border-radius: 7px;
           background: #0b0d0f;
           border: 3px solid #1b2025;
           box-sizing: border-box;
+        }
+        #boot .b-hello {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+        }
+        #boot .b-body {
+          flex: 1;
+          padding: 24px 28px 16px;
+          box-sizing: border-box;
+        }
+        #boot .b-greet {
+          min-height: 72px;
+          margin: 0;
+          font: 600 48px/56px Figtree, system-ui, -apple-system, sans-serif;
+          letter-spacing: -1.2px;
+        }
+        #boot .b-lead {
+          margin: 16px 0 0;
+          font: 400 16px/24px Figtree, system-ui, -apple-system, sans-serif;
+          color: #242933;
+        }
+        #boot.dark .b-lead {
+          color: #d5d1ce;
+        }
+        #boot .b-wide {
+          margin: 24px -16px 0;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        #boot .b-seg {
+          height: 48px;
+          border-radius: 999px;
+          background: rgba(20, 22, 28, 0.06);
+          padding: 4px;
+          box-sizing: border-box;
+          display: flex;
+        }
+        #boot.dark .b-seg {
+          background: rgba(244, 241, 236, 0.09);
+        }
+        #boot .b-seg button {
+          flex: 1;
+          border: 0;
+          border-radius: 999px;
+          background: transparent;
+          color: inherit;
+          font: 500 14px/20px Figtree, system-ui, -apple-system, sans-serif;
+          cursor: pointer;
+          padding: 0 6px;
+        }
+        #boot .b-seg button[aria-checked='true'] {
+          background: #ffffff;
+          font-weight: 600;
+          box-shadow: 0 1px 3px rgba(18, 24, 44, 0.16);
+        }
+        #boot.dark .b-seg button[aria-checked='true'] {
+          background: #111216;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+        #boot .b-all {
+          min-height: 44px;
+          border: 0;
+          background: transparent;
+          color: #20242d;
+          font: 500 14px/20px Figtree, system-ui, -apple-system, sans-serif;
+          cursor: pointer;
+        }
+        #boot.dark .b-all {
+          color: #ece8e4;
+        }
+        #boot .b-mix {
+          margin: 0;
+          padding: 0 16px;
+          font: 400 14px/20px Figtree, system-ui, -apple-system, sans-serif;
+          color: #20242d;
+        }
+        #boot.dark .b-mix {
+          color: #ece8e4;
+        }
+        #boot .b-foot {
+          padding: 12px 12px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          background: #ffffff;
+        }
+        #boot.dark .b-foot {
+          background: #111216;
+        }
+      }
+      @media (min-width: 1400px) and (min-height: 760px) {
+        #boot .b-h1 {
+          font-size: 38px;
+          line-height: 46px;
+          letter-spacing: -0.9px;
         }
       }
       @media (min-width: 1180px) {
@@ -156,7 +320,7 @@
   <body>
     <noscript>SpendIQ needs JavaScript to run.</noscript>
     <div id="root"></div>
-    <div id="boot" aria-hidden="true">
+    <div id="boot">
       <div class="b-wrap">
         <div class="b-left">
           <div class="b-copy">
@@ -174,9 +338,45 @@
             </div>
             <p class="b-h1">A proactive agent for smarter spending.</p>
             <p class="b-sub">It gathers your money in one place, nudges you before you pay, and helps you save more.</p>
+            <button type="button" class="b-btn b-ink b-mcta" data-boot-act="phoneStart">Start with my own month</button>
           </div>
         </div>
-        <div class="b-phone"><div class="b-screen"><div class="b-dot"></div></div></div>
+        <div class="b-phone-slot">
+          <div class="b-phone">
+            <div class="b-screen">
+              <div class="b-bar" aria-hidden="true">
+                <span>11:04</span>
+                <svg width="62" height="14" viewBox="0 0 62 14">
+                  <path d="M0 9.5h2.6V13H0zM4.2 7h2.6v6H4.2zM8.4 4.2H11V13H8.4zM12.6 1.4h2.6V13h-2.6z" fill="currentColor" />
+                  <path d="M27 12.9l2.3-2.8a3.7 3.7 0 0 0-4.6 0zM22.5 7.5l1.5 1.8a4.8 4.8 0 0 1 6 0l1.5-1.8a7.2 7.2 0 0 0-9 0zM20.2 4.7l1.5 1.8a8.4 8.4 0 0 1 10.6 0l1.5-1.8a10.8 10.8 0 0 0-13.6 0z" fill="currentColor" />
+                  <rect x="38.6" y="1.6" width="20" height="11" rx="3.4" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.2" />
+                  <rect x="40.4" y="3.4" width="11.8" height="7.4" rx="1.8" fill="currentColor" />
+                  <path d="M60 5.2v3.8c.9-.3 1.4-1 1.4-1.9S60.9 5.5 60 5.2z" fill="currentColor" fill-opacity="0.5" />
+                </svg>
+              </div>
+              <div class="b-dot" aria-hidden="true"></div>
+              <div class="b-hello">
+                <div class="b-body">
+                  <p class="b-greet" id="b-greet">Hello.</p>
+                  <p class="b-lead">Answer two quick questions, then use the app as your own.</p>
+                  <div class="b-wide">
+                    <div class="b-seg" role="radiogroup" aria-label="Language">
+                      <button type="button" role="radio" aria-checked="true" data-boot-lang="en-IN">English</button>
+                      <button type="button" role="radio" aria-checked="false" data-boot-lang="hi-IN">हिन्दी</button>
+                      <button type="button" role="radio" aria-checked="false" data-boot-lang="mr-IN">मराठी</button>
+                    </div>
+                    <button type="button" class="b-all" data-boot-act="allLangs">All 11 languages</button>
+                    <p class="b-mix">You can mix them in one sentence.</p>
+                  </div>
+                </div>
+                <div class="b-foot">
+                  <button type="button" class="b-btn b-ink" data-boot-act="begin">Set up my month</button>
+                  <button type="button" class="b-btn b-soft" data-boot-act="look">Skip, show a sample month</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="b-right"></div>
       </div>
     </div>
@@ -184,15 +384,57 @@
       (function () {
         var root = document.getElementById('root');
         var boot = document.getElementById('boot');
-        // Light, unless they chose dark on an earlier visit.
-        try { if (JSON.parse(localStorage.getItem('spendiq')).state.profile.look === 'dark') boot.className = 'dark'; } catch (e) {}
-        var seen = new MutationObserver(look);
-        function look() {
-          if (!root.innerText.trim()) return;
+        var hellos = { 'en-IN': 'Hello.', 'hi-IN': 'नमस्ते।', 'mr-IN': 'नमस्कार.' };
+        var shell = location.pathname !== '/';
+        // Light, unless they chose dark on an earlier visit. Returning visitors open straight on Home, not the greeting.
+        try {
+          var saved = JSON.parse(localStorage.getItem('spendiq'));
+          if (saved && saved.state && saved.state.profile && saved.state.profile.look === 'dark') boot.classList.add('dark');
+          if (saved && saved.state && saved.state.demo === false) shell = true;
+        } catch (e) {}
+        try {
+          var person = JSON.parse(localStorage.getItem('spendiq-person'));
+          if (person && person.state && person.state.met) shell = true;
+        } catch (e) {}
+        if (shell) boot.classList.add('shell');
+        // Keep any tap made before JS is ready so React carries it out as soon as it mounts.
+        boot.addEventListener('click', function (e) {
+          var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+          if (!btn || boot.classList.contains('done')) return;
+          var q = (window.__spendiqBoot = window.__spendiqBoot || {});
+          var lang = btn.getAttribute('data-boot-lang');
+          if (lang) {
+            q.lang = lang;
+            boot.querySelectorAll('[data-boot-lang]').forEach(function (b) { b.setAttribute('aria-checked', b === btn ? 'true' : 'false'); });
+            var g = document.getElementById('b-greet');
+            if (g && hellos[lang]) g.textContent = hellos[lang];
+            return;
+          }
+          var act = btn.getAttribute('data-boot-act');
+          if (act) {
+            q.action = act;
+            boot.querySelectorAll('[data-boot-act]').forEach(function (b) { b.classList.toggle('b-picked', b === btn); });
+            btn.setAttribute('aria-busy', 'true');
+          }
+        });
+        var finished = false;
+        var fallbackTimer = 0;
+        function done() {
+          if (finished) return;
+          finished = true;
+          clearTimeout(fallbackTimer);
           seen.disconnect();
           sessionStorage.removeItem('tries');
           boot.classList.add('done');
-          setTimeout(function () { boot.remove(); }, 220);
+          setTimeout(function () { boot.remove(); }, 180);
+        }
+        window.__spendiqReady = done;
+        var seen = new MutationObserver(look);
+        function look() {
+          if (!root.innerText.trim()) return;
+          if (shell || innerWidth < 960) return done();
+          // On a fresh desktop visit, keep #boot over the phone until FirstRun mounts so the phone frame never flashes empty.
+          if (!fallbackTimer) fallbackTimer = setTimeout(done, 1800);
         }
         seen.observe(root, { childList: true, subtree: true, characterData: true });
         if ('serviceWorker' in navigator) {
