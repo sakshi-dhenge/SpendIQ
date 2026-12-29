@@ -16,7 +16,6 @@ class MomentActivity : ReactActivity() {
       override fun getLaunchOptions() = Bundle().apply {
         putString("pkg", intent.getStringExtra("pkg"))
         putString("categoryId", intent.getStringExtra("categoryId"))
-        putBoolean("buying", intent.getBooleanExtra("buying", false))
         putBoolean("typing", intent.getBooleanExtra("typing", false))
       }
     }

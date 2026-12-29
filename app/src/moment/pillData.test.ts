@@ -12,7 +12,7 @@ const calm = { share: 140, spent: 0, left: 140 };
 
 test('the alert says what is spent, in short and in full, and under it what is left of how much', () => {
   const p = pillFor(food, budgetState(5000, 4160, on26th), calm);
-  assert.deepEqual([p.short, p.text, p.title, p.detail, p.action], ['₹4,160', '₹4,160 spent on food', '₹4,160 spent on food this month', '₹840 left of your ₹5,000 budget', 'I’m buying']);
+  assert.deepEqual([p.short, p.text, p.title, p.detail], ['₹4,160', '₹4,160 spent on food', '₹4,160 spent on food this month', '₹840 left of your ₹5,000 budget']);
   assert.equal(p.label, 'Food budget, ₹4,160 spent. ₹840 left of your ₹5,000 budget');
 });
 

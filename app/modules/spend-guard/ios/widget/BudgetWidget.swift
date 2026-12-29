@@ -38,7 +38,6 @@ struct BudgetLiveActivity: Widget {
                 NameAndDetail(pill: pill, size: 13)
               }
               ShareUsed(pill: pill)
-              BuyingButton(state: state)
             }
           }
         }
@@ -77,11 +76,7 @@ private struct LockScreenBudget: View {
         AmountSpent(pill: pill)
       }
       ShareUsed(pill: pill)
-      HStack(spacing: 12) {
-        Detail(pill: pill)
-        Spacer(minLength: 0)
-        BuyingButton(state: state).fixedSize()
-      }
+      Detail(pill: pill).frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(16)
     // The tint alone lets the wallpaper through.
@@ -197,21 +192,6 @@ private struct RingUsed: View {
   }
 }
 
-private struct BuyingButton: View {
-  let state: BudgetAttributes.ContentState
-  var body: some View {
-    Link(destination: state.card(buying: true)) {
-      Text(state.pill.action)
-        .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(.white)
-        .lineLimit(1)
-        .padding(.horizontal, 20)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(.white.opacity(0.18), in: Capsule())
-    }
-  }
-}
-
 private extension Pill {
   var share: Double { min(max(fraction, 0), 1) }
   /// Green while there is room, amber when little is left, red once over.
@@ -237,12 +217,12 @@ private extension Pill {
 }
 
 private extension BudgetAttributes.ContentState {
-  /// The talk card. `buying` skips its first question.
-  func card(buying: Bool = false) -> URL {
+  /// The talk card.
+  func card() -> URL {
     var url = URLComponents()
     url.scheme = "spendiq"
     url.host = "moment"
-    url.queryItems = [URLQueryItem(name: "categoryId", value: categoryId)] + (buying ? [URLQueryItem(name: "buying", value: "1")] : [])
+    url.queryItems = [URLQueryItem(name: "categoryId", value: categoryId)]
     return url.url!
   }
 }

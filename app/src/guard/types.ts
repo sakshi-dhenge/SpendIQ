@@ -22,10 +22,9 @@ export type Pill = {
   spent: string;
   /** Beside the camera or in the status bar, where only about six characters fit: "₹4,160". */
   short: string;
-  /** The alert once opened, and the banner: "₹4,160 spent on food this month", then "₹840 left of your ₹5,000 budget", then a button. */
+  /** The alert once opened, and the banner: "₹4,160 spent on food this month", then "₹840 left of your ₹5,000 budget". */
   title: string;
   detail: string;
-  action: string;
   /** Share of the budget used, 0 to 1, drawn as the ring or the bar. */
   fraction: number;
   /** How much of what is spent lies past the budget, 0 to 1. The end of the banner's bar is darker by that much. */

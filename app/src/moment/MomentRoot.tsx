@@ -30,7 +30,7 @@ function Card({ categoryId, start, shop }: { categoryId: string; start?: MomentS
 }
 
 /** Second React root, mounted by Android over the watched app when the budget at the top is tapped. */
-export function MomentRoot({ pkg, categoryId = 'food', buying, typing }: { pkg?: string; categoryId?: string; buying?: boolean; typing?: boolean }) {
+export function MomentRoot({ pkg, categoryId = 'food', typing }: { pkg?: string; categoryId?: string; typing?: boolean }) {
   const fonts = useAppFonts();
   const { status, retry } = useSaved(stores);
   const ready = useStore((s) => s.ready);
@@ -41,7 +41,7 @@ export function MomentRoot({ pkg, categoryId = 'food', buying, typing }: { pkg?:
   if (status === 'failed' || !ready) return <ReadError retry={retry} close={close} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider><Card categoryId={categoryId} shop={WATCHABLE.find((a) => a.pkg === pkg)?.name} start={typing ? 'type' : buying ? 'buy' : undefined} /></SafeAreaProvider>
+      <SafeAreaProvider><Card categoryId={categoryId} shop={WATCHABLE.find((a) => a.pkg === pkg)?.name} start={typing ? 'type' : undefined} /></SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

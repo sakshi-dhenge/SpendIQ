@@ -20,8 +20,7 @@ export const guard: Guard = {
   configure: (config) => {
     const { lang } = useStore.getState().profile;
     const { start, ask } = widgetCopy[lang];
-    const { notNow } = widgetCopy['en-IN'];
-    return native.configure(JSON.stringify({ ...config, start, ask, notNow, payments: UPI_APPS.map((a) => a.pkg) }));
+    return native.configure(JSON.stringify({ ...config, start, ask, payments: UPI_APPS.map((a) => a.pkg) }));
   },
   start: (mode) => native.start(mode === 'enable'),
   stop: () => native.stop(),

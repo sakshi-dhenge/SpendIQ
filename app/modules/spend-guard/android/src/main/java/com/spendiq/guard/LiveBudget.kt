@@ -1,6 +1,5 @@
 package com.spendiq.guard
 
-import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -126,13 +125,6 @@ internal class LiveBudget(private val context: Context) {
   }
 
   private fun base(channel: String, pkg: String, category: String, pill: Pill): NotificationCompat.Builder {
-    fun card(buying: Boolean = false) = PendingIntent.getActivity(
-      context, if (buying) 1 else 0,
-      Intent().setClassName(context, MOMENT_ACTIVITY)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying),
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
     val colour = colourOf(pill)
     return NotificationCompat.Builder(context, channel)
       .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, colour)))
@@ -149,14 +141,16 @@ internal class LiveBudget(private val context: Context) {
       .setContentTitle(pill.title)
       .setContentText(pill.detail)
       .setShowWhen(false)
-      .setContentIntent(card())
-      .addAction(0, pill.action, card(buying = true))
-      .addAction(0, pill.notNow, PendingIntent.getActivity(
-        context, 2, Intent(context, NotNowActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+      .setContentIntent(PendingIntent.getActivity(
+        context, 0,
+        Intent().setClassName(context, MOMENT_ACTIVITY)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+          .putExtra("pkg", pkg).putExtra("categoryId", category),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       ))
   }
 
-  /** Our own type and bar, inside the phone's own frame and above its buttons. */
+  /** Our own type and bar, inside the phone's own frame. */
   private fun NotificationCompat.Builder.drawn(pill: Pill, detail: String = pill.detail): NotificationCompat.Builder {
     val colour = colourOf(pill)
     val title = SpannableString(pill.title).apply {
@@ -250,15 +244,5 @@ internal class LiveBudget(private val context: Context) {
         })
       }
     }
-  }
-}
-
-/** A notification action must open an activity directly. The preview has no guard watching for a return home. */
-class NotNowActivity : Activity() {
-  override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    LiveBudget(this).hide()
-    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    finish()
   }
 }

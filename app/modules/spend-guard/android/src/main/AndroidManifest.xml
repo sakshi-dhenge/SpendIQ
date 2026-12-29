@@ -25,9 +25,6 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/budget_widget" />
     </receiver>
-    <activity android:name=".NotNowActivity" android:exported="false"
-      android:excludeFromRecents="true" android:taskAffinity=""
-      android:theme="@android:style/Theme.NoDisplay" />
     <service
       android:name=".GuardService"
       android:exported="false"

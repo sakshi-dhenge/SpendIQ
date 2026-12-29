@@ -39,7 +39,7 @@ final class Screens: XCTestCase {
     }
   }
 
-  /// The real path: sample month, setup page, "Show me how it looks", then the button on the island.
+  /// The real path: sample month, setup page, "Show me how it looks", then a tap on the island.
   func testFromTheApp() throws {
     openSampleMonth()
     save("app-1-home")
@@ -54,22 +54,18 @@ final class Screens: XCTestCase {
     save("app-4-compact")
     expand()
     save("app-5-expanded")
-    tap(springboard, "I’m buying")
-    // The card asks its question only when it can hear. Without a server it plays a sample voice.
-    see("Type instead", in: app)
-    save("app-6-buying")
     // More than once, because the card must open every time however slowly the app starts.
     for _ in 1...4 {
       app.terminate()
       pause(2)
       island.tap()
       see("Not today", in: app)
-      save("app-7-tapped-from-closed")
+      save("app-6-tapped-from-closed")
       tap(app, "Not today")
       pause(1)
       XCTAssertFalse(app.buttons["Not today"].exists)
     }
-    save("app-8-after-the-card")
+    save("app-7-after-the-card")
   }
 
   /// The longest text on the setup page, in each language.

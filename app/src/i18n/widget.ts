@@ -3,7 +3,7 @@ import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
 
 const en = {
-  start: 'Tap to start', ask: 'Ask SpendIQ', notNow: 'Not now',
+  start: 'Tap to start', ask: 'Ask SpendIQ',
   pin: { title: 'Add to home screen', note: 'See what is left without opening SpendIQ.' },
   /** Beside the amount. */
   over: 'over this month',
@@ -15,7 +15,7 @@ const en = {
 export const widgetCopy: Record<Lang, typeof en> = {
   'en-IN': en,
   'hi-IN': {
-    start: 'शुरू करने के लिए टैप करें', ask: 'SpendIQ से पूछें', notNow: 'अभी नहीं',
+    start: 'शुरू करने के लिए टैप करें', ask: 'SpendIQ से पूछें',
     pin: { title: 'होम स्क्रीन पर जोड़ें', note: 'SpendIQ खोले बिना देखें कि कितना बाकी है।' },
     over: 'इस महीने ज़्यादा',
     plan: (item) => `आज ${item} के लिए`, counted: 'बजट में पहले से है',
@@ -23,7 +23,7 @@ export const widgetCopy: Record<Lang, typeof en> = {
     sooner: (goal, days) => days ? `${goal} अब ${days} दिन पहले` : `${goal} अब और क़रीब है`,
   },
   'mr-IN': {
-    start: 'सुरू करण्यासाठी टॅप करा', ask: 'SpendIQ ला विचारा', notNow: 'आत्ता नको',
+    start: 'सुरू करण्यासाठी टॅप करा', ask: 'SpendIQ ला विचारा',
     pin: { title: 'होम स्क्रीनवर जोडा', note: 'SpendIQ न उघडता किती बाकी आहेत ते पाहा.' },
     over: 'या महिन्यात जास्त',
     plan: (item) => `आज ${mr(item, 'साठी')}`, counted: 'बजेटमध्ये आधीच धरलंय',

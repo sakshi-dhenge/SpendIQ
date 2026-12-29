@@ -8,7 +8,6 @@ struct Pill: Codable, Hashable {
   let spent: String
   let short: String
   let detail: String
-  let action: String
   let fraction: Double
   let tone: String
   let icon: String

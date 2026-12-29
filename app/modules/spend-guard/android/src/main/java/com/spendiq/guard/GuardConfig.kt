@@ -36,8 +36,6 @@ internal data class Pill(
   val short: String,
   val title: String,
   val detail: String,
-  val action: String,
-  val notNow: String,
   val fraction: Float,
   /** How much of what is spent lies past the budget, 0 to 1. */
   val over: Float,
@@ -87,7 +85,7 @@ internal class GuardConfig(json: String) {
   private fun pillsOf(budgets: JSONObject) = budgets.keys().asSequence().associateWith { id ->
     val p = budgets.getJSONObject(id)
     Pill(
-      p.getString("text"), p.getString("label"), p.getString("short"), p.getString("title"), p.getString("detail"), p.getString("action"), config.optString("notNow", "Not now"),
+      p.getString("text"), p.getString("label"), p.getString("short"), p.getString("title"), p.getString("detail"),
       p.getDouble("fraction").coerceIn(0.0, 1.0).toFloat(),
       p.optDouble("over", 0.0).coerceIn(0.0, 1.0).toFloat(),
       p.getString("icon"), p.getString("tone")

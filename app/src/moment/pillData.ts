@@ -30,7 +30,6 @@ export function pillFor(c: Category, s: BudgetState, today: Today): Pill {
     short: shortRupees(paid),
     title: planned ? `${text}, ${rupees(planned)} planned` : `${text} this month`,
     detail,
-    action: t.buying,
     fraction: none ? 0 : Math.max(0, Math.min(1, s.spent / s.limit)),
     over: none || s.left >= 0 ? 0 : -s.left / s.spent,
     tone: today.plan || none ? 'ok' : s.tone,
