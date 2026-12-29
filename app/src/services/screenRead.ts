@@ -21,6 +21,8 @@ const BY_PLACE = /\b(jagah|dukaa?n|shop|place)s? ke hisaa?b\b|(जगह|दु�
 /** "Who did I pay the most?" is asked about shops as much as people. */
 const WHO = /\b(?:who|whom) (?:did|do|have) (?:i|we) (?:pay|paid|give|gave|spen[dt])\b|\bkis(?:ko|e)\b|(^| )(?:किसको|किसे|कुणाला|कोणाला)( |$)/;
 const ONE_MOST = /\b(biggest|largest|highest|costliest) (?:(?:upi|online|single|one) )?(payment|transaction|spend|expense|purchase|order)\b|(सबसे (बड|महंग)|(सगळ्यात|सर्वात) (मोठ|महाग))\S* (पेमेंट|खर्च)/;
+/** "My 3 biggest spends" are three. */
+const TOP_FEW = /\b(\d{1,2}) (?:biggest|largest|highest|most expensive|costliest)\b|\b(?:top|biggest|largest|highest) (\d{1,2}) (?:spen\w+|payments?|expenses?|purchases?|orders?|kharch\w*)|\bsabse bad[aei] (\d{1,2})\b|सबसे (?:बड़[ेाी]|बड[ेाी]) (\d{1,2})|(?:सगळ्यात|सर्वात) मोठ\S* (\d{1,2})/;
 const BY_DAY = /\bwhich (days?|dates?)\b|\b(day|date) ?wise\b|\b(by|each|every|per) (day|date)\b|\bdin ke hisaa?b\b|दिन के हिसाब|\bdaily\b|\b(kis|kaun ?se|har|konta|kontya|roz ke?) (din|divas\w*)\b|\broz ka\b|(किस|कौन ?से|हर|कोणत्या) (दिन|दिवश)|रोज का|दिवसानुसार/;
 const BY_WEEKDAY = /(^| )वारा?नुसार|वार के हिसाब|\bday of the week\b|\b(by|which|each|per|kaun ?s[aei]) weekdays?\b|\bweekday ?wise\b/;
 const BY_HOUR = /\bby (the )?(hour|time)\b|\bhour(ly| ?wise)\b|\b(ghante|time|samay) ke hisaa?b\b|(घंटे|समय|वक्त) के हिसाब|(तासा|वेळे)नुसार|\b(what|which|kis|kya|konti?y?a?) (time|samay|waqt|vel\w*)\b|\btime of (the )?day\b|\bkitne baje\b|(किस|कोणत्या) (समय|वक्त|टाइम|वेळ)|कितने बजे/;
@@ -179,6 +181,8 @@ function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: 
   if (than && [monthsBack(of, now), monthsBack(than, now)].sort().join() === '0,1') return [{ as: 'versus', of: edited(of, { period: 'this_month' }), than: 'last_month' }];
   if (than && !sameMoney(of, than)) return [{ as: 'versus', of, than }];
   const by: By | undefined = BY_WEEKDAY.test(t) ? 'weekday' : BY_DAY.test(t) ? 'day' : BY_HOUR.test(t) ? 'hour' : BY_PLACE.test(t) || WHO.test(t) ? 'place' : undefined;
+  const some = Number(TOP_FEW.exec(t)?.slice(1).find(Boolean));
+  if (some > 1 && some <= 10) return [{ as: 'list', of, order: 'largest', top: some }];
   const list: Look[] = LIST.test(t) && !ONE_MOST.test(t) ? [{ as: 'list', of, order: LATEST.test(t.replace(LAST_MONTH, '').replace(/last (week|night)/g, '')) ? 'latest' : 'largest' }] : [];
   const sum: Look[] = SUM.test(t) ? [{ as: 'total', of }] : [];
   if (by) return [...sum, { as: 'split', of, by }, ...list];
