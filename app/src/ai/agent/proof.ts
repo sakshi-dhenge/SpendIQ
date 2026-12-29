@@ -152,7 +152,8 @@ export function namesOf(facts: Fact[]): Names {
 export function readFrom(text: string, names: Names, known: Fact[], now: Date, otherwise?: Is): { facts: Fact[]; /** Amounts nobody said the meaning of. */ bare: Said[] } {
   const out: { facts: Fact[]; bare: Said[] } = { facts: [], bare: [] };
   for (const c of claimsIn(text, names, now, true)) {
-    if (known.some((f) => near(c.said, f))) continue;
+    // What is tagged already says more than the text does, such as the month.
+    if (known.some((f) => near(c.said, f) && (!otherwise || f.is === otherwise))) continue;
     const kinds = c.is.length ? c.is : otherwise ? [otherwise] : [];
     if (!kinds.length) { out.bare.push(c.said); continue; }
     for (const is of kinds) out.facts.push({ amount: c.said.value, is, ...(c.of.length === 1 && { of: c.of[0] }), ...(c.month && { month: c.month }) });

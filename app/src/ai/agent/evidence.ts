@@ -93,7 +93,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   const facts = [...firm, ...tagged];
   const bare: { call: Call; said: Said }[] = [];
   for (const { text, is, call, fresh } of texts) {
-    const read = readFrom(text, names, is ? [] : facts, now, is);
+    const read = readFrom(text, names, facts, now, is);
     facts.push(...agreeing(read.facts, firm, fresh));
     if (call) bare.push(...read.bare.filter((x) => !given.has(x.value)).map((said) => ({ call, said })));
   }
