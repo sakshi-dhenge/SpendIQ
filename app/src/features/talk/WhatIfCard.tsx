@@ -125,7 +125,7 @@ export function WhatIfCard({ whatIf: { is: w, label, about }, ledger, still, lan
             {width ? <Rolling value={keeps} size={32} width={width * 0.5} color={c.saved} quick={reduced} /> : null}
             <T color={c.sub} style={{ paddingBottom: 4 }}>{n ? say.aMonth : say.moreAMonth}</T>
           </View>
-          {n ? <T size="small" color={c.sub}>{whatIfCopy[lang].basis(w.of, keeps === w.usual ? undefined : w.usual)}</T> : null}
+          {n && !w.charge ? <T size="small" color={c.sub}>{whatIfCopy[lang].basis(w.of, keeps === w.usual ? undefined : w.usual)}</T> : null}
         </View>
         {n && width ? (
           <View style={{ gap: 8, paddingTop: 16 }}>

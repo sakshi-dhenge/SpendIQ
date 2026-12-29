@@ -98,6 +98,7 @@ export function factIn(heard: string, now: Date): Fact | undefined {
   if (CROSSED.test(heard) || HOW_FAR_OVER.test(heard)) return 'over';
   if (ON_CARD.test(heard) && WENT.test(heard) && !NOT_SPENT.test(heard)) return 'on_card';
   if (COUNTS_RENT.test(heard)) return 'rent';
+  if (RENT.test(heard) && /\btoo (?:high|much|big)\b|\b(?:zyada|jyada|jast|normal|okay|fair)\b|ज़?्यादा|जास्त/i.test(heard)) return 'rent';
   if (!ASKS.test(heard)) return undefined;
   return RENT.test(heard) ? 'rent' : PAY.test(heard) && !NOT_PAY.test(heard) ? 'pay' : undefined;
 }

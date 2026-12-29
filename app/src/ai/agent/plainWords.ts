@@ -42,6 +42,7 @@ const SAME: [RegExp, string][] = [
   [/^how (?:much|expensive|costly|big)(?: of)?(?: for)? (an?|the) (.{2,30}?) (?:can|could|should) i (?:afford|buy|get)\s*\??$/i, 'how much can i spend on $1 $2'],
   [/^(?:i )?(?:(?:just|finally) )?(?:got|received|have got) (?:paid|(?:my )?salary)(?: (?:today|just now|yesterday|now))?\s*[.!]?$|^(?:my )?salary (?:(?:is|has|just|got) )*(?:here|credited|arrived|come|came|in)(?: today)?\s*[.!]?$/i, 'what can i afford'], [/^(?:meri )?(?:salary|pagar|tankhwah) (?:aa ?ga\w+|aayi|mil ga\w+)(?: (?:hai|h))?\s*[.!]?$/i, 'kitna extra hai mere paas'],
   [/^what (?:should|can|do) i do with (?:it|that|this|the money|my (?:salary|money))\s*\??$/i, 'what should i do'], [/^what(?:['’]?s| is) my (?:biggest|main|worst) (?:problem|mistake|issue|leak|weakness)\s*\??$/i, 'how can i save more'],
+  [/^(?:so )?(?:should|can|shall|may) i (?:take|get|have) (?:a|an|another|one more) (?:personal |home |car |bike |education )?(?:loan|emi)\s*\??$/i, 'what will be left next month'], [/^(?:kya )?(?:main |mai )?(?:ek |ek aur )?(?:personal |home |car )?loan (?:le )?(?:lu|loon|lun|sakt[ai] hu)(?: kya)?\s*\??$/i, 'agle mahine kitna bachega'],
   // An evening out is paid from food.
   [/^(can|could|should|shall) (i|we) go out\b[^\d]*$/i, '$1 $2 order food'],
   [/\bmere paa?s (.{3,20}?) ke liye kitn\w* (?:hai|hain|h)\b/i, '$1 ke liye kitna bacha hai'],

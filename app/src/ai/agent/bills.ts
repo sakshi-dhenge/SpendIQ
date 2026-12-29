@@ -60,7 +60,7 @@ export function remindBill(heard: string, talk: About, before: Turn | undefined,
   const late = dayKey(early) <= dayKey(now);
   const copy = plainFactCopy[lang];
   if (dayKey(bill.on) < dayKey(now)) return undefined;
-  const read = acts({ what: 'remind', on: dayKey(late ? bill.on : early), text: copy.remindBill(bill.is === 'card' ? copy.due.card : bill.name, longDate(bill.on, lang)) });
+  const read = acts({ what: 'remind', on: dayKey(late ? bill.on : early), text: bill.is === 'card' ? copy.remindCard(longDate(bill.on, lang)) : copy.remindBill(bill.name, longDate(bill.on, lang)) });
   // The day is the bill's own, so its number needs nobody to have said it.
   return { ...read, run: (ctx) => read.run({ ...ctx, known: new Set([...ctx.known, bill.on.getDate()]) }) };
 }
