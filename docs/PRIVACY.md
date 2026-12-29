@@ -41,10 +41,10 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
   don't recognise go as tags such as `person_1`, and the names of people you pay stay on the phone. The one exception is a
   name you say aloud: it goes to Sarvam in the recording. A rule can also miss an unusual name that you type yourself.
-- **A bank statement:** your phone opens the PDF. The password is used only to open this file. The phone draws a new
-  copy with grey bars in place of personal details, account and card numbers, addresses, references and unknown words.
+- For **bank and credit card statements**, your phone opens the PDF. The password is used only to open this file. The phone draws a new
+  copy with grey bars in place of personal details, account and card numbers, addresses, references, credit limits, reward points and unknown words.
   People get tags such as `person_1`. With AI on, you see the copy first. Only when you tap **Read it** does Sarvam
-  Document AI get the copy, including dates, payment methods, known shops, amounts and balances. The original stays on
+  Document AI get the copy, including dates, payment methods, known shops, rupee amounts and bank balances. The original stays on
   your phone. A scan without text cannot be sent. With AI off or if the request fails, the phone tries the table itself.
 - **What goes whole:** a recording, because it has to be written down before anyone can be hidden in it, and a receipt
   or UPI Lite screenshot you choose to upload. While AI is on, the names of your budgets and usual shops go with a recording so they

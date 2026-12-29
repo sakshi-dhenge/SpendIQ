@@ -10,7 +10,7 @@ const en = {
   unavailable: 'Open a bank PDF in the SpendIQ phone app, or add payments by hand.',
   done: 'Done', fresh: 'New payments', total: (n: number) => `${count(n, 'payment')} in this statement`,
   split: (old: number, added: number) => `You already had ${old}. ${added} ${added === 1 ? 'is' : 'are'} new.`,
-  dates: (days: string) => `I couldn’t verify the balance on ${days}.`,
+  dates: (days: string) => `I couldn’t verify all payments on ${days}.`,
   failed: 'Sarvam couldn’t read the table. I kept only the payments I could verify here.',
   check: 'Check before adding', more: 'Show more',
 };
@@ -23,7 +23,7 @@ const hi: typeof en = {
   invalid: 'यह तालिका पढ़ नहीं पाई। बैंक से मिली PDF चुनिए या खर्च ख़ुद लिखिए।',
   unavailable: 'बैंक की PDF फ़ोन पर SpendIQ में खोलिए या खर्च ख़ुद लिखिए।',
   done: 'हो गया', fresh: 'नए भुगतान', total: (n) => `इस स्टेटमेंट में ${n} भुगतान`,
-  split: (old, added) => `${old} पहले से दर्ज थे। ${added} नए हैं।`, dates: (days) => `इन तारीख़ों का बैलेंस जाँच नहीं पाई। ${days}।`,
+  split: (old, added) => `${old} पहले से दर्ज थे। ${added} नए हैं।`, dates: (days) => `इन तारीख़ों के सभी भुगतान जाँच नहीं पाई। ${days}।`,
   failed: 'Sarvam तालिका पढ़ नहीं पाया। सिर्फ़ वही भुगतान जोड़े जो यहाँ जाँच पाई।',
   check: 'जोड़ने से पहले जाँचें', more: 'और दिखाएँ',
 };
@@ -36,7 +36,7 @@ const mr: typeof en = {
   invalid: 'हा तक्ता वाचता आला नाही. बँकेची PDF निवडा किंवा खर्च स्वतः लिहा.',
   unavailable: 'बँकेची PDF फोनवर SpendIQ मध्ये उघडा किंवा खर्च स्वतः लिहा.',
   done: 'झालं', fresh: 'नवीन पेमेंट', total: (n) => `या स्टेटमेंटमध्ये ${n} पेमेंट`,
-  split: (old, added) => `${old} आधीच नोंदवली होती. ${added} नवीन आहेत.`, dates: (days) => `या तारखांची शिल्लक तपासता आली नाही. ${days}.`,
+  split: (old, added) => `${old} आधीच नोंदवली होती. ${added} नवीन आहेत.`, dates: (days) => `या तारखांची सर्व पेमेंट तपासता आली नाहीत. ${days}.`,
   failed: 'Sarvam ला तक्ता वाचता आला नाही. इथे तपासता आली तेवढीच पेमेंट जोडली.',
   check: 'जोडण्याआधी तपासा', more: 'आणखी दाखवा',
 };

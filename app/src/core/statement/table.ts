@@ -1,6 +1,6 @@
 import type { Word } from './read.ts';
 
-type Column = 'serial' | 'date' | 'note' | 'ref' | 'value' | 'out' | 'in' | 'balance' | 'amount' | 'side' | 'branch';
+type Column = 'serial' | 'date' | 'note' | 'ref' | 'value' | 'out' | 'in' | 'balance' | 'amount' | 'side' | 'branch' | 'points' | 'foreign';
 export type Layout = Partial<Record<Column, number>>;
 export const joined = (words: Word[] = []) => words.map(w => w.text).join(' ');
 
@@ -11,7 +11,9 @@ const labels: [Column, RegExp][] = [
   ['value', /^value(?:dt|date)?$/],
   ['note', /^(?:(?:transaction|account)?(?:narration|description|particulars|remarks|details)|descriptionoftransaction|descriptionnarration)$/],
   ['ref', /^(?:(?:chq|cheque|ref|reference|instrument|tran)(?:no|number|num|details|id)?)+$/],
-  ['amount', /^(?:amount|amt|withdrawaldrdepositcr)(?:inr|rs)?$/],
+  ['points', /^(?:reward|bonus|loyalty)?(?:points?|pts)(?:earned)?$/],
+  ['foreign', /^(?:(?:foreigncurrency|fx|forex|original|foreign|usd|eur|gbp)(?:amount|amt)?|amount(?:usd|eur|gbp))$/],
+  ['amount', /^(?:inr|transaction|billing)?(?:amount|amt|withdrawaldrdepositcr)(?:inr|rs)?$/],
   ['side', /^(?:drcr|crdr|debitcredit|creditdebit)$/],
   ['out', /^(?:withdrawals?|debits?|dr|paidout|moneyout)(?:dr)?(?:amt|amount)?(?:inr|rs)?$/],
   ['in', /^(?:deposits?|credits?|cr|paidin|moneyin)(?:cr)?(?:amt|amount)?(?:inr|rs)?$/],
@@ -57,7 +59,7 @@ export function heading(lines: Word[][], at: number, visible: Map<Word, string>)
     const col = label(group);
     if (!col) continue;
     layout[col] ??= Math.min(...group.map(w => w.x));
-    names.push(...group);
+    if (col !== 'points' && col !== 'foreign') names.push(...group);
   }
   if (layout.date === undefined && layout.value !== undefined) {
     layout.date = layout.value;

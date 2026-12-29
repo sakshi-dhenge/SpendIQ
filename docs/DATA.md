@@ -49,11 +49,18 @@ uses PDFKit. The password is used once, in memory. Scans without words stay on t
 
 With AI on, `core/statement/share.ts` redraws up to 15 pages from an allow list. Each grey rectangle replaces text.
 The preview and PDF use the same positions. Only **Read it** sends the new PDF to Document AI. The upload code accepts
-only a copy made here. A response must point to a printed date, payee or tag, debit and balance, in paise. The phone
-checks the balance against the preceding row, restores payees and references locally and asks before adding an unchecked
-debit. Deposits affect the check only. With AI off, an unsupported upload or a failed request, `core/statement/read.ts`
-tries the table locally. A missing opening balance leaves the first debit for review. A layout without identifiable
-columns may need manual entry.
+only a copy made here. The phone restores names and references locally. Each returned debit must match a printed day
+and amount in paise and can count once.
+
+- **Bank accounts** also need the same running balance, checked against the previous balance. Deposits count only in
+  this check. With no opening balance the first debit needs review.
+- **Credit cards** have no running balance. The second reading must agree on the date and rupee amount, down to the
+  paisa. If a purchase total is printed, the purchases must add up to it. An instalment counts once as printed.
+  Bill payments and credits stay out. If two purchases have the same date and amount, both need a match.
+
+With AI off or a failed request the phone reads the table itself. It asks before adding unchecked debits, including
+card purchases without a second reading. The reader uses column headings and positions. A bank name only identifies
+the account. A table without recognisable columns may need manual entry.
 
 ## 2 and 3. One payment, one row
 
@@ -124,7 +131,7 @@ about it. It never does a sum. It may repeat an amount, and the phone looks for 
 | The month's pages (`/v1/recap`) | With AI on, once a day for a month that is opened. For each page the phone could draw: a fixed English title, its figures, and how unusual it is for them | The names of shops, people, goals and skipped things, single payments, and the charts. The model chooses the pages and their order |
 | The month's story (`/v1/story`) | With AI on, at most once a day and only when the story is opened. Nothing in the app leads to it now. Three to five finished sentences with their amounts, to be said more warmly. The phone keeps its own sentence when a number in the new one differs | Names of people, health places and unknown payees (tags instead), individual payments |
 | A search (`/v1/search`) | The words of the search, at most 120 characters | People's names, and a shop they paid or an amount of theirs that they didn't bring up |
-| A bank statement | After preview and consent, only a new PDF with table headings, dates, methods, known shops, tags, amounts and balances | Original, password, names, contact details, branch, identifiers and references |
+| A bank or credit card statement | After preview and consent, only a new PDF with table headings, dates, methods, known shops, tags, amounts and balances | Original, password, names, contact details, branch, identifiers, credit limits, points and references |
 | A recording, receipt or UPI Lite screenshot | All of it, and with a recording the names of budgets and usual shops | |
 | A shop to sort (`/v1/places`) | Its name, if it was paid by card | Amounts, dates, anything only an email told |
 | A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person |

@@ -112,9 +112,9 @@ export const EXTRACT_SCHEMAS: Record<DocumentKind, object> = {
   statement: table('Every transaction in the statement table, across all pages, in printed order', {
     date: text('Transaction date as printed. Never the value date'),
     payee: text('Shop or person tag as printed in the narration. Preserve person_1 and similar tags exactly'),
-    balance: amount('Running balance after this transaction, including paise. Negative for an overdraft. Null if missing'),
-    debit: amount('Withdrawal or debit amount. Null for a deposit'),
-    credit: amount('Deposit or credit amount. Null for a withdrawal'),
+    balance: amount('Running balance after this transaction, including paise. Negative for an overdraft. Null on credit card tables or when absent. Never use a credit limit or points'),
+    debit: amount('Withdrawal or debit in INR. On a credit card, the printed purchase or instalment amount. Null for deposits, refunds and Cr rows'),
+    credit: amount('Deposit, refund or credit marked Cr. Null for a withdrawal or purchase'),
     reference,
   }),
   upi_lite: table('Every payment in the UPI Lite history, in printed order', {
