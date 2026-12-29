@@ -423,6 +423,39 @@ test('a skip counts from the first tap, takes an amount later, and one visit is 
   assert.deepEqual([mine()?.amount, mine()?.range], [420, undefined], 'a typed amount is no longer a range');
 });
 
+test('a skip that turns out to have cost less keeps only that in the wallet, and its budget gets the rest back', () => {
+  const id = s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' });
+  const at = () => ({ limit: s().categories.find((c) => c.id === 'food')!.limit, sent: s().skips.find((x) => x.id === id)?.goal, wallet: s().goal.wallet!.find((r) => r.id === id)?.amount });
+  const usual = at().limit;
+  s().priceSkip(id, { amount: 500 });
+  useDid.getState().doIt('goal', [{ do: 'save', skipId: id, from: 'food', amount: 500, goal: 'Goa trip' }]);
+  s().priceSkip(id, { amount: 700 });
+  assert.deepEqual(at(), { limit: usual - 500, sent: 500, wallet: 500 }, 'a higher price moves nothing by itself');
+  s().priceSkip(id, { amount: 200 });
+  assert.deepEqual(at(), { limit: usual - 200, sent: 200, wallet: 200 });
+  const undo = removeSkip(id);
+  assert.equal(at().limit, usual);
+  undo();
+  assert.deepEqual(at(), { limit: usual - 200, sent: 200, wallet: 200 });
+  s().priceSkip(id, { amount: 0 });
+  assert.deepEqual(at(), { limit: usual, sent: 0, wallet: undefined });
+});
+
+test('three orders of one price in one minute are three payments, whatever was skipped between them', async () => {
+  const { samePayment } = await import('./store.ts');
+  const spent = () => categoryState(s().categories.find((c) => c.id === 'food')!, s().spends, new Date(s().demoClock)).spent;
+  const bank = () => accountsNow(s().told, s().spends, new Date(s().demoClock)).inBank!;
+  const [food, had] = [spent(), bank()];
+  for (const n of [1, 2, 3]) {
+    const id = s().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy' });
+    s().priceSkip(id, { amount: 400 });
+    useDid.getState().doIt('goal', [{ do: 'save', skipId: id, from: 'food', amount: 200, goal: 'Goa trip' }]);
+    s().importSpends([{ id: `order-${n}`, ref: `65420011830${n}`, at: s().demoClock, merchant: 'Swiggy', amount: 500, categoryId: 'food', source: 'sms', how: 'upi', account: 'IDFC First' }]);
+    assert.deepEqual([spent() - food, had - bank(), s().skips.some((x) => x.id === id), s().goal.wallet!.some((r) => r.id === id), samePayment(s())], [500 * n, 500 * n, false, false, undefined]);
+  }
+  assert.equal(s().categories.find((c) => c.id === 'food')!.limit, 6000);
+});
+
 test('removing a skip can be undone, with what of it went to the goal', () => {
   const id = s().skip(intent('Jacket', 500));
   const limit = () => s().categories.find((c) => c.id === 'groceries')!.limit;

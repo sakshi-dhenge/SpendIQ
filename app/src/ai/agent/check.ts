@@ -5,6 +5,7 @@ import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, saidIn } from './numbers.ts';
+import { HELPLINES } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { cutTo, inParts, plainOf, tidy } from './words.ts';
 
@@ -56,7 +57,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   const all = plainOf(say);
   const bad: string[] = [];
   if (!say) bad.push('There is no sentence in it.');
-  const wrong = [...new Set(saidIn(all).filter((x) => !isKnown(x, known)).map((x) => x.text))];
+  const wrong = [...new Set(saidIn(all).filter((x) => !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');

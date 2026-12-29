@@ -139,12 +139,22 @@ useStore.subscribe((a, b) => {
     again();
   }
 });
+/** A skip said to have cost less than what it put in the wallet: the wallet keeps the new amount, and its budget gets the rest back. */
+function lessSaved(skipId: string, amount: number) {
+  const did = useDid.getState().log.find((d) => !d.undone && !d.settled && d.steps.some((s) => s.do === 'save' && s.skipId === skipId));
+  if (!did) return useStore.getState().markGoal(skipId, amount);
+  useDid.getState().undo(did.id);
+  if (amount > 0) useDid.getState().doIt(did.about, did.steps.map((s) => (s.do === 'save' ? { ...s, amount } : s)));
+}
+
 /** What went to the wallet after a skip goes with that skip, whoever takes it back: they, or a payment at that shop an hour later. */
 const unsaved = new Map<string, () => void>();
 useStore.subscribe((a, b) => {
   if (a.skips === b.skips || a.demo !== b.demo || !useStore.persist.hasHydrated() || sampleRestarted(a, b)) return;
   for (const k of b.skips) {
-    if (!k.goal || a.skips.some((x) => x.id === k.id)) continue;
+    const still = a.skips.find((x) => x.id === k.id);
+    if (k.goal && still?.goal === k.goal && still.amount !== k.amount && still.amount < k.goal) lessSaved(k.id, still.amount);
+    if (!k.goal || still) continue;
     const did = useDid.getState().log.find((d) => !d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id));
     if (did) unsaved.set(k.id, useDid.getState().undo(did.id));
     useStore.getState().takeFromWallet(k.id);
@@ -153,7 +163,7 @@ useStore.subscribe((a, b) => {
     const again = unsaved.get(k.id)!;
     unsaved.delete(k.id);
     // An undo that put the whole store back has put the wallet and the budget back as well.
-    if (a.goal.wallet?.some((r) => r.id === k.id)) useDid.setState((x) => ({ log: x.log.map((d) => (d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id) ? { ...d, undone: undefined } : d)) }));
+    if (a.goal.wallet?.some((r) => r.id === k.id)) useDid.setState(({ log }) => { const last = log.findLast((d) => d.undone && d.steps.some((s) => s.do === 'save' && s.skipId === k.id)); return { log: log.map((d) => (d === last ? { ...d, undone: undefined } : d)) }; });
     else again();
   }
 });

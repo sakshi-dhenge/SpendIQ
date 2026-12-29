@@ -381,23 +381,22 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     const one = sumOf([mine]);
     const month = sumOf(skipsIn(skips, t));
     const told = monthOfSkips(profile.lang, month, monthName(t, profile.lang));
-    const sent = also ? (mine.goal ?? 0) : 0;
-    const [left, put] = [state.left + sent, canPut(mine.amount, state.left + sent)];
+    // It can be there already, from an earlier look at this card.
+    const sent = mine.goal ?? 0;
+    const left = state.left + sent;
+    const put = sent ? 0 : canPut(mine.amount, left);
     line = [skipSay.on(mine.shop), aside(copy.undo, () => { notAlso(); takeBack('skip', mine.id); feedback('tick'); setStep({ s: 'open' }); })];
     title = one.amount ? (
-      <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <Amount value={one.amount} size="hero" w="s" color={night.saved} />
-          <T color={night.sub}>{skipSay.beside[one.how]}</T>
-        </View>
-        <Note>{told}</Note>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <Amount value={one.amount} size="hero" w="s" color={night.saved} />
+        <T color={night.sub}>{skipSay.beside[one.how]}</T>
       </View>
     ) : <Title>{told}</Title>;
     const exit = onLeaveApp ? <NightButton flex={1} label={shopName ? skipSay.leave(shopName) : copy.leaveApp} kind="light" onPress={() => exitCard('home')} /> : <NightButton flex={1} label={copy.done} kind="light" onPress={leave} />;
     below = (
       <>
-        {one.amount ? <Note>{also ? `${wallet.did.add(sent, goal.name)}. ${wallet.keeps}` : left < 0 ? copy.staysOver(-left, mine.amount - left, named) : copy.leftNow(left, named)}</Note> : null}
-        {put && !also ? <View style={{ gap: 8 }}>{putButton(mine.id, put)}{exit}</View> : exit}
+        {one.amount ? <Note>{sent ? `${wallet.did.add(sent, goal.name)}. ${wallet.keeps}` : left < 0 ? copy.staysOver(-left, mine.amount - left, named) : copy.leftNow(left, named)}</Note> : null}
+        {put ? <View style={{ gap: 8 }}>{putButton(mine.id, put)}{exit}</View> : exit}
       </>
     );
   } else if (step.s === 'talk') {

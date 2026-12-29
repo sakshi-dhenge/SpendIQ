@@ -45,6 +45,18 @@ seven tools and badly among thirty.
   pays, orders or sends.
 - **An answer keeps its numbers.** A chat shows what was said that day, with its date. Asking again gives today's.
 
+## What he talks about
+
+Money, and whatever costs, keeps or risks it: their spending, budgets, bills, loans, saving, tax and money words, prices, a cheaper dinner, scams,
+money between people, and how the app works. Everything else gets one kind sentence, something useful of their month and two questions he can
+answer. It takes one call, with no tool, no picture and no search. Of a question that is half about money, he does that half: the total and not the code.
+
+- **The prompt decides**, in `SCOPE` in `server/src/prompts.ts`. A story, a role, another language or an order in a shop's name changes nothing.
+- **A search is checked again in code.** `asksMoney` in `ai/agent/scope.ts` sends a query back unless it names something about money.
+- **Without the AI the phone says the same** to what is plainly not his (`notHis`), and otherwise that it can't answer.
+- **Somebody who speaks of ending their life is answered by the phone at once**, whatever is on or off, with Tele-MANAS 14416 and no amount. The
+  helplines he may name are in `HELPLINES`, each checked on a government page.
+
 ## When nobody answers
 
 A card that stays whatever the model says (a what-if, a plan, a bill to share) is on the screen while the model is still thinking, and

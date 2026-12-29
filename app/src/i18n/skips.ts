@@ -22,7 +22,7 @@ const en = {
   notSpent: (month: string) => `not spent in ${month}`,
   none: (month: string) => `No skips in ${month}`,
   noneNote: 'When you leave a shop with “Skip it”, it shows up here.',
-  nudges: (n: number, of: number) => `${n} of ${count(of, 'nudge')} ended in a skip`,
+  nudges: (n: number, of: number) => `${n} of ${count(of, 'alert')} ended in a skip`,
   skipped: (n: number) => `${n} skipped`, ordered: (n: number) => `${n} ordered`, neither: (n: number) => `${n} no payment`,
   noAmount: 'No amount', remove: 'Remove this skip',
   removed: 'Skip removed', changed: (name: string, n: string) => `${name}, ${n}`,

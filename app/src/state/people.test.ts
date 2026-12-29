@@ -24,10 +24,11 @@ const STUB: Record<string, string> = {
   'expo/fetch': 'export const fetch = (...all) => globalThis.fetch(...all);',
   'expo-file-system': 'export class File {}; export const Paths = {};',
   '../voice/audio': 'export const playMp3 = async () => ({ stop() {}, done: Promise.resolve() }); export const uploadPart = async () => new Blob(["x"]);',
-  '@react-native-async-storage/async-storage': 'const m = globalThis.saved; export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
+  '@react-native-async-storage/async-storage': 'const m = globalThis.saved; export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => { if (globalThis.full) throw Error("QuotaExceededError"); m.set(k, v); }, removeItem: async (k) => void m.delete(k), getAllKeys: async () => [...m.keys()] };',
 };
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
-const { openPerson, personNow, usePerson } = await import('./people.ts');
+await import('./room.ts');
+const { openPerson, personNow, putAside, usePerson } = await import('./people.ts');
 const { useStore } = await import('./store.ts');
 const { useAI } = await import('./ai.ts');
 const { useChats } = await import('./chats.ts');
@@ -100,4 +101,104 @@ test('a month that can’t be fetched changes nothing', async () => {
   const before = useStore.getState().spends;
   assert.equal(await openPerson('family'), false);
   assert.deepEqual([useStore.getState().spends === before, personNow()], [true, 'sample']);
+});
+
+const here = () => { const { spends, skips, goal, categories } = useStore.getState(); return JSON.stringify([spends, skips, goal, categories, useChats.getState().chats]); };
+const first = () => usePerson.getState().first;
+
+test('what they did in a month is there when they come back to it, and in no other', async () => {
+  await openPerson('sample', true);
+  const begun = here();
+  useStore.getState().skipShop({ item: 'Swiggy', categoryId: 'food', shop: 'Swiggy', amount: 300 });
+  useStore.getState().resize('food', 500);
+  useChats.getState().put('mine', { id: 't', at: new Date().toISOString(), heard: 'Hello', say: 'Hi', cards: [], lang: 'en-IN', by: 'phone' } as never);
+  await soon();
+  const left = here();
+  assert.notEqual(left, begun);
+  await openPerson('student');
+  assert.equal(useStore.getState().goal.name, 'Headphones');
+  assert.equal(useChats.getState().chats.length, 0);
+  useStore.getState().setProfile({ look: 'light' });
+  useStore.getState().addToWallet({ id: 'w', by: 'free', amount: 50 });
+  const theirs = here();
+  await openPerson('sample');
+  assert.equal(here(), left);
+  assert.equal(useStore.getState().profile.look, 'light');
+  await openPerson('student');
+  assert.equal(here(), theirs);
+  // Two quick taps never leave one month under another's name.
+  await Promise.all([openPerson('sample'), openPerson('student'), openPerson('sample')]);
+  assert.deepEqual([personNow(), here()], ['sample', left]);
+  await openPerson('sample');
+  assert.equal(here(), left, 'choosing who is open already changes nothing');
+  // Only this month begins again.
+  await openPerson('sample', true);
+  assert.equal(here(), begun);
+  await openPerson('student');
+  assert.equal(here(), theirs);
+});
+
+test('a month is still there after a look at the first questions for their own money', async () => {
+  await openPerson('sample', true);
+  useStore.getState().resize('food', 500);
+  const left = here();
+  await putAside();
+  useStore.getState().leaveDemo();
+  await openPerson('sample');
+  assert.deepEqual([here(), useStore.getState().ready], [left, true]);
+});
+
+test('a month starts from its first day when its file has changed or its copy can’t be read', async () => {
+  await openPerson('student', true);
+  const begun = here();
+  const spoil: [string, (kept: string) => string][] = [
+    ['not a copy', () => '{'],
+    ['half a copy', () => '{"of":"x"}'],
+    ['broken payments', (kept) => { const k = JSON.parse(kept); k.stores.spendiq = '{"state":{"demo":true},"version":1}'; return JSON.stringify(k); }],
+    ['broken chats', (kept) => { const k = JSON.parse(kept); k.stores['spendiq-chats'] = '{"state":'; return JSON.stringify(k); }],
+  ];
+  for (const [why, how] of spoil) {
+    useStore.getState().resize('food', 500);
+    await openPerson('sample');
+    saved.set('spendiq-kept-student', how(saved.get('spendiq-kept-student')!));
+    assert.equal(await openPerson('student'), true);
+    assert.equal(here(), begun, why);
+    // It still saves.
+    useStore.getState().resize('food', 1);
+    await soon();
+    assert.equal(JSON.stringify(JSON.parse(saved.get('spendiq')!).state.categories), JSON.stringify(useStore.getState().categories), why);
+    await openPerson('student', true);
+  }
+  useStore.getState().resize('food', 500);
+  await openPerson('sample');
+  const main = JSON.parse(files.student.spendiq);
+  main.state.goal.name = 'Camera';
+  files.student = { ...files.student, spendiq: JSON.stringify(main) };
+  await openPerson('student');
+  assert.equal(useStore.getState().goal.name, 'Camera');
+});
+
+test('the mark of the first day is the same after a refresh, and in another language', async () => {
+  await openPerson('sample', true);
+  const mark = first();
+  await useStore.persist.rehydrate();
+  await openPerson('student');
+  useStore.getState().setProfile({ lang: 'mr-IN', look: 'dark' });
+  await openPerson('sample');
+  assert.equal(first(), mark);
+  await openPerson('sample', true);
+  assert.equal(first(), mark);
+});
+
+test('a browser that can’t save still opens every month and keeps it for this visit', async () => {
+  await openPerson('sample', true);
+  Object.assign(globalThis, { full: true });
+  try {
+    useStore.getState().resize('food', 500);
+    const left = here();
+    assert.equal(await openPerson('student'), true);
+    assert.equal(useStore.getState().goal.name, 'Camera');
+    assert.equal(await openPerson('sample'), true);
+    assert.equal(here(), left);
+  } finally { Object.assign(globalThis, { full: false }); }
 });
