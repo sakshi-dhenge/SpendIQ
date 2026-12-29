@@ -19,6 +19,7 @@ import { Matter, NowMatter } from '../../features/Matters.tsx';
 import { showMonth, useMonths, useMonthShown } from '../../features/month.ts';
 import { lastIsNews, LastMonth, MonthArrows, titleOf } from '../../features/Months.tsx';
 import { PastMonth } from '../../features/PastMonth.tsx';
+import { RecapRow, useRecapOffer } from '../../features/recap/Row.tsx';
 import { StoryRow, useStoryOffer } from '../../features/story/Row.tsx';
 import { Question, useHomeQuestion } from '../../features/Question.tsx';
 import { dayPassed } from '../../features/sky.ts';
@@ -76,6 +77,7 @@ export default function Home() {
   const facts = useAbout((x) => x.book.facts);
   const more = unplanned(s.categories, { pay: s.profile.monthlyPay, bills: facts.reduce((n, f) => n + (f.key === 'bill' ? f.value.amount : 0), 0), goal: hasGoal(s.goal) ? monthlyPlan(s.goal) : 0 });
   const months = useMonths();
+  const recap = useRecapOffer(0);
   const story = useStoryOffer(0);
   const back = Math.min(useMonthShown(), months.length - 1);
   /** The month that was on show before, to know which side the new one comes from. */
@@ -134,7 +136,7 @@ export default function Home() {
             {mail ? <MailMatter what={mail} first={!truer && !noPlan && !cards.length} /> : null}
           </Panel>
         ) : question ? null : <Panel><Row first icon={<Badge icon="check" saved />} title={<T w="s">{say.calm.title}</T>} note={say.calm.note} /></Panel>}
-        <GoodToKnow scroll={scroll} known={known} ways={ways} now={t} top={story ? <StoryRow story={story} scroll={scroll} /> : lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
+        <GoodToKnow scroll={scroll} known={known} ways={ways} now={t} top={recap ? <RecapRow recap={recap} /> : story ? <StoryRow story={story} scroll={scroll} /> : lastIsNews(months, t) ? <LastMonth months={months} onOpen={() => { ref.current?.scrollTo({ y: 0, animated: false }); showMonth(1); }} /> : null} />
           </View>}
         </Beside>
       </Animated.ScrollView>
