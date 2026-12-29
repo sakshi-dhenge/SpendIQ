@@ -29,6 +29,8 @@ function broken(words: string[], n: number): string[] {
   return best ?? [words.join(' ')];
 }
 
+/** Slightly smaller letters are better than one more line. */
+const NEAR = 0.86;
 /** A headline at `size`, or as much smaller as it takes to stay within `lines` lines of `room`. */
 export function fitted(words: string, room: number, size: number, lines: number): { text: string; size: number } {
   const all = words.split(' ');
@@ -37,7 +39,7 @@ export function fitted(words: string, room: number, size: number, lines: number)
     const text = broken(all, n);
     const fits = (room * 0.985) / Math.max(...text.map(headline));
     last = { text: text.join('\n'), size: Math.min(size, Math.floor(fits * 2) / 2) };
-    if (fits >= size) return last;
+    if (fits >= size * NEAR) return last;
   }
   return last;
 }

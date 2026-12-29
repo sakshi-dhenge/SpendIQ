@@ -134,16 +134,18 @@ export function Figure({ children, most = 1.3, style }: { children: string; most
   let drawing = null;
   if (box && box.height > 30) {
     const wideAs = (box.width - OFF) / wide;
-    let up = Math.min(most, (box.height - OFF - 14) / (CAP * wideAs));
+    // A comma hangs below the digits.
+    const deep = /,/.test(children) ? 1.24 : 1.04;
+    let up = Math.min(most, (box.height - OFF - 4) / (CAP * wideAs * deep));
     const k = up < 1 ? wideAs * up : wideAs;
     up = Math.max(1, up);
     const tall = CAP * k * up;
-    const [x, y] = [(box.width - OFF - wide * k) / 2, (box.height - OFF + tall) / 2 - 2];
+    const [x, y] = [(box.width - OFF - wide * k) / 2, (box.height - OFF - tall * deep) / 2 + tall];
     const all = marks.map((m, i) => <Path key={i} d={m.d} transform={`translate(${m.at} 0)`} />);
     drawing = (
       <Svg width={box.width} height={box.height}>
         <Defs><ClipPath id={id}><Path d={marks.map((m) => moved(m.d, x + OFF + m.at * k, y + OFF, k, k * up)).join('')} /></ClipPath></Defs>
-        <Path clipPath={`url(#${id})`} d={dots({ x: x + OFF, y: y + OFF - tall - 4, w: wide * k, h: tall * 1.28 }, 3.55)} stroke={INK} strokeWidth={3.3} strokeLinecap="round" fill="none" />
+        <Path clipPath={`url(#${id})`} d={dots({ x: x + OFF, y: y + OFF - tall - 4, w: wide * k, h: tall * deep + 8 }, 3.55)} stroke={INK} strokeWidth={3.3} strokeLinecap="round" fill="none" />
         <G fill={RED} transform={`translate(${x} ${y}) scale(${k} ${k * up})`}>{all}</G>
       </Svg>
     );
