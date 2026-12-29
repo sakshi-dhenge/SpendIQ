@@ -118,7 +118,7 @@ export default function Home() {
             </OnPage>
           ) : null}
         {noPlan ? null : <Accounts now={t} width={page.width} air={air} />}
-        {noPlan ? null : <Budgets top={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
+        {noPlan ? null : <Budgets below={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
         {noPlan || truer || cards.length || mail ? (
           <Panel>

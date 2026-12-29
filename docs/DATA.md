@@ -126,7 +126,7 @@ newest figure we found on 29 December. It follows the same 90 days.
 ## 5. AI, without giving the person away
 
 The phone finds and counts. AI does what code can't: understand a loose question, choose what to look at, and say one useful thing
-about it. It never does a sum. It may repeat an amount, and the phone looks for every number she says in what was found.
+about it. It never does a sum. It may repeat an amount, and the phone looks for every number he says in what was found.
 [AGENT.md](AGENT.md) has the whole loop.
 
 | | Goes | Never goes |

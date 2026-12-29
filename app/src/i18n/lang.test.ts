@@ -13,6 +13,7 @@ import { nudgeForNow, planNudges } from '../nudges/plan.ts';
 import { paidIn } from '../services/paid.ts';
 import { routesOffline, settle } from '../services/route.ts';
 import { accountCopy } from './accounts.ts';
+import { agentCopy } from './agent.ts';
 import { sameAsked } from './asks.ts';
 import { homeCopy } from './home.ts';
 import { itemWords } from './items.ts';
@@ -29,6 +30,13 @@ const own = (text: string, lang: Lang) => assert.ok(shareOf(text.replace(/[A-Za-
 const ledger = (lang: Lang): Ledger => ({ categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: { ...seedProfile, lang } });
 const at = (t: string) => new Date(`2026-12-26T${t}:00`);
 const spend = (categoryId: string, amount: number): Spend => ({ id: `x-${categoryId}`, at: '2026-12-26T08:20:00', merchant: 'Dabba', amount, categoryId, source: 'manual' });
+
+test('Chanakya speaks as a man while he checks payments', () => {
+  assert.match(agentCopy['hi-IN'].working.look, /रहा हूँ/);
+  assert.match(agentCopy['mr-IN'].working.look, /बघतोय/);
+  assert.match(agentCopy['gu-IN'].working.look, /રહ્યો છું/);
+  assert.match(agentCopy['pa-IN'].working.look, /ਰਿਹਾ ਹਾਂ/);
+});
 
 /** Names stay as they are written, and people say UPI in every language. Any other Latin word is a line we forgot. */
 const NAMES = [...new Set([...seedSpends.flatMap((s) => [s.merchant, s.item ?? s.merchant]), ...seedSkips.map((s) => s.item), seedGoal.name, 'Jacket', 'Dabba', 'Zoravia', 'IndiGo', 'SBI Card', 'UPI Lite', 'UPI', 'PDF'])].sort((a, b) => b.length - a.length);

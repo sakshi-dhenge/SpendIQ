@@ -69,7 +69,6 @@ export default function Calendar() {
     return [say.day({ date: new Date(at.getFullYear(), at.getMonth(), d), spent: later ? undefined : x.paid, unknown: d < from, skipped: x.kept.length > 0, debit: false }), x.aside ? p.asideDay(x.aside) : '', x.coming && d >= today ? p.chargeDay(x.coming) : ''].filter(Boolean).join(', ');
   };
   const marks = [
-    month.spent ? [<View key="b" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Dot color={c.heat[1]} /><Dot size={12} color={c.heat[4]} /></View>, p.costlier] as const : undefined,
     month.kept.count ? [<Dot key="k" size={6} color={c.saved} />, say.legend] as const : undefined,
     month.aside ? [<Dot key="a" size={12} ring="dashed" color={c.faint} />, p.aside] as const : undefined,
     month.coming ? [<Dot key="c" ring="solid" />, p.charge] as const : undefined,
@@ -102,7 +101,7 @@ export default function Calendar() {
         <Glide at={`${back}-${sel}`} way={way}>
           <View>
             {day.rows.map((s, i) => <SpendRow key={s.id} s={s} first={!i} category={categories.find((k) => k.id === s.categoryId)} />)}
-            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={say.savedFor(toGoal(s) ? goalName(goal) : undefined)} />)}
+            {day.kept.map((s, i) => <SkipRow key={s.id} s={s} first={!i && !day.rows.length} meta={[say.savedFor(toGoal(s) ? goalName(goal) : undefined), goalName(goal) && toGoal(s) && toGoal(s) < s.amount ? rupees(toGoal(s)) : ''].filter(Boolean).join(' · ')} />)}
             {sel >= today || back ? day.due.map((u, i) => <Row key={u.key} first={!i && !day.rows.length && !day.kept.length} icon="repeat" title={payeeName(u.merchant, lang)} note={say.likely} right={<T w="s" style={COLUMN}>{rupees(u.amount)}</T>} onPress={() => router.push('/repeats')} />) : null}
             {/* What asks for something is a way there. */}
             {nothing ? asks ? <Row first title={<T color={c.sub}>{empty}</T>} onPress={() => router.push(asks)} /> : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{empty}</T> : null}

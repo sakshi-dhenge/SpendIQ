@@ -54,7 +54,7 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
     // What takes its place is in no payment of theirs.
     cuts && INSTEAD.test(ctx.heard) && 'What they would do instead costs something too, and that isn’t in this sum. Say so in a few words, and ask what it costs.',
     cuts && PART_OF_WEEK.test(ctx.heard) && 'This counts every day of the week. They asked about weekdays or weekends only, so look at those days as a total, say that amount for this month, and don’t show this.',
-    // The dates above are in English, and hers should be written as theirs are.
+    // The dates above are in English, and his should be written as theirs are.
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');
   const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: about && !w.charge ? whatIfCopy[lang].basis(w.of, w.keeps === w.usual ? undefined : w.usual) : '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '', ...(about && { about: about(lang) }) } };

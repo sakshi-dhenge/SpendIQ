@@ -11,7 +11,7 @@ import { dayKey, goalId, hasGoal, type Payment } from '../core/money.ts';
 import type { Spend } from '../core/types.ts';
 import { againAt, apartOf, looseOf, splitOf, type SplitPlace } from '../core/where.ts';
 import { budgetOptions, Choices } from '../features/Choices.tsx';
-import { againLine, detailRows, titleOf } from '../i18n/details.ts';
+import { againLine, detailRows, titleOf, type DetailRow } from '../i18n/details.ts';
 import { didCopy } from '../i18n/did.ts';
 import { goalCopy } from '../i18n/goal.ts';
 import { knowCopy } from '../i18n/know.ts';
@@ -28,7 +28,7 @@ import { Sheet } from '../ui/Sheet.tsx';
 import type { SolidName } from '../ui/Solid.tsx';
 import { Stepper } from '../ui/Stepper.tsx';
 import { c } from '../ui/tokens.ts';
-import { Unfold } from '../ui/Unfold.tsx';
+import { Turn, Unfold } from '../ui/Unfold.tsx';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/calendar'));
 /** The most people one payment is split between. */
@@ -73,13 +73,14 @@ function One({ s }: { s: Payment }) {
   const plan = s.source === 'plan';
   const people = s.shared?.people ?? 1;
   const name = titleOf(s, lang, useStore((x) => x.categories).find((k) => k.id === s.categoryId));
+  const facts = detailRows(s, lang, useStore((x) => x.categories).find((k) => k.id === s.categoryId));
   const split = (n: number) => share(s.id, n === 1 && !was.shared ? undefined : n);
   return (
     <>
       <Mover
         name={name} was={was.to} loose={looseOf(s) ?? 'unsorted'}
         note={[longDate(d, lang), plan ? copy.spend.from.plan : hasTime(s) && clock(d, lang)].filter(Boolean).join(', ')}
-        amount={s.amount} aside={s.shared && people > 1 ? copy.of(s.shared.paid) : s.refunded ? say.back(s.refunded.amount) : undefined} once={!known}
+        amount={s.amount} more={facts.length ? <Facts rows={facts} /> : undefined} aside={s.shared && people > 1 ? copy.of(s.shared.paid) : s.refunded ? say.back(s.refunded.amount) : undefined} once={!known}
         move={(to) => (to.kind ? usePlaces.getState().teach(s.merchant, to, s.id) : useStore.getState().recategorise(s.id, to.categoryId))} />
       {plan ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, paddingTop: 16 }}>
@@ -97,7 +98,7 @@ function One({ s }: { s: Payment }) {
           <Toggle on={!!s.goal} />
         </Tap>
       )}
-      <Details s={s} />
+      <Again s={s} />
     </>
   );
 }
@@ -109,29 +110,32 @@ function Tall({ children }: { children: ReactNode }) {
   return <ScrollView scrollEnabled={full > most} onContentSizeChange={(_, h) => setFull(h)} showsVerticalScrollIndicator={false} style={{ maxHeight: most }}>{children}</ScrollView>;
 }
 
-/** Everything else the bank, the shop or they said about it, and how it sits among their own payments. Only what is known has a line. */
-function Details({ s }: { s: Payment }) {
+/** Everything else the bank, the shop or they said about it. Only what is known has a line. */
+const Facts = ({ rows }: { rows: DetailRow[] }) => (
+  <View style={{ gap: 8 }}>
+    {rows.map((r) => (
+      <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.value}`} style={{ flexDirection: 'row', gap: 12 }}>
+        <T size="small" color={c.sub} style={{ width: LABEL }}>{r.label}</T>
+        <T size="small" selectable={r.key === 'ref' || r.key === 'order'} style={{ flex: 1 }}>{r.value}</T>
+      </View>
+    ))}
+  </View>
+);
+
+/** How it sits among their own payments. */
+function Again({ s }: { s: Payment }) {
   const { lang } = useCopy();
   const { spends, categories } = useStore();
-  const rows = detailRows(s, lang, categories.find((k) => k.id === s.categoryId));
   const again = useMemo(() => againAt(s, spends, categories), [s, spends, categories]);
   const line = again && againLine(s, again, lang);
   const back = monthOf(now()) - monthOf(new Date(s.at));
-  if (!rows.length && !line) return null;
+  if (!line) return null;
   return (
-    <View style={{ gap: 8, marginTop: 16, paddingTop: 16 }}>
+    <View style={{ marginTop: 16, paddingTop: 16 }}>
       <Hair />
-      {rows.map((r) => (
-        <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.value}`} style={{ flexDirection: 'row', gap: 12 }}>
-          <T size="small" color={c.sub} style={{ width: LABEL }}>{r.label}</T>
-          <T size="small" selectable={r.key === 'ref' || r.key === 'order'} style={{ flex: 1 }}>{r.value}</T>
-        </View>
-      ))}
-      {line ? (
-        <Tap onPress={() => router.push({ pathname: '/payment', params: { place: again.name, group: again.group, ...(back > 0 && { back }) } })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: rows.length ? 8 : 0 }}>
-          <T size="small" w="m" style={{ flexShrink: 1 }}>{line}</T><Icon name="next" size={16} color={c.faint} />
-        </Tap>
-      ) : null}
+      <Tap onPress={() => router.push({ pathname: '/payment', params: { place: again.name, group: again.group, ...(back > 0 && { back }) } })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <T size="small" w="m" style={{ flexShrink: 1 }}>{line}</T><Icon name="next" size={16} color={c.faint} />
+      </Tap>
     </View>
   );
 }
@@ -165,14 +169,15 @@ function Place({ p, group }: { p: SplitPlace; group: string }) {
 }
 
 /** What it is, and the budgets in one line. The one it is in is marked, and the mark slides to the one they tap. */
-function Mover({ name, note, amount, aside, was, loose, once, move }: {
-  name: string; note: string; amount: number; aside?: string; was: To; /** Its picture while no budget covers it. */ loose: string;
+function Mover({ name, note, more, amount, aside, was, loose, once, move }: {
+  name: string; note: string; /** What a tap on the heading opens under it. */ more?: ReactNode; amount: number; aside?: string; was: To; /** Its picture while no budget covers it. */ loose: string;
   /** A person can be paid for many things, so only this payment moves. */ once?: boolean; move: (to: To) => () => void;
 }) {
   const { lang } = useCopy();
   const say = whereCopy[lang];
   const categories = useStore((s) => s.categories);
   const [to, setTo] = useState(was);
+  const [open, setOpen] = useState(false);
   const undo = useRef<() => void>(undefined);
   const same = (a: To, b: To) => a.categoryId === b.categoryId && a.kind === b.kind;
   const go = (next: To) => {
@@ -189,17 +194,18 @@ function Mover({ name, note, amount, aside, was, loose, once, move }: {
   const picture = budget ? <CategoryBadge icon={budget.icon} size={48} /> : <Badge icon={to.kind ?? (loose === 'subscription' ? 'repeat' : financeOf(loose) || categories.some((k) => k.id === loose) ? 'local' : loose) as SolidName} saved={to.kind === 'invest'} size={48} />;
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Tap disabled={!more} onPress={() => setOpen(!open)} accessibilityState={more ? { expanded: open } : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {picture}
         <View style={{ flex: 1 }}>
           <T size="big" w="s" numberOfLines={2} accessibilityRole="header">{name}</T>
-          <T size="small" color={c.sub}>{note}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T size="small" color={c.sub} style={{ flexShrink: 1 }}>{note}</T>{more ? <Turn open={open} /> : null}</View>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Amount value={amount} size="h1" w="s" />
           {aside ? <T size="small" color={c.sub}>{aside}</T> : null}
         </View>
-      </View>
+      </Tap>
+      {more ? <Unfold open={open}><View style={{ paddingTop: 16 }}>{more}</View></Unfold> : null}
       <View style={{ height: 16 }} />
       <Choices label={say.move.to(name)} options={budgetOptions(categories, lang)} value={budget ? budget.id : NO_BUDGET} onPick={(id) => go({ categoryId: id })} />
       <Unfold open={!budget}>

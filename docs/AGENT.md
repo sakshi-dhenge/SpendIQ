@@ -82,9 +82,20 @@ with the person's reply, and has the facts by then, so "why?" is enough.
 
 ## Words or a picture
 
-The model names results and never a drawing. The phone picks the picture from what the tool found (`features/talk/figure.ts`), and between two
-pictures of one result his sentence decides: one that names the largest part gets the parts, and any other the month's line. What each looks
-like is in [DESIGN.md](DESIGN.md#chanakyas-pictures).
+Which money and how to show it are two choices. `show` names a result, and `draw` says how it is drawn, in a small spec that never holds a number:
+`{"as":"bars","by":"month"}`, `{"as":"table","by":"budget","split":"month"}`, `{"as":"calendar"}`, or `{"as":"none"}` when the words are enough.
+
+- **One catalogue** (`ai/agent/charts.ts`) has every form, what it can be drawn by and the line that says when it fits. The tool's shape, the prompt
+  and the check are made from it, so a new form is one entry there, its numbers in `features/talk/fit.ts` and one drawing in `features/talk/charts/`.
+- **The phone works out every number.** `fit.ts` adds up the payments of the result in the steps that were asked for. When that can't be drawn well,
+  the next form in the catalogue takes its place, and nothing comes before a poor picture. An odd word in a spec is put right or left out
+  (`readSpec`), and never costs a round.
+- **The phone reads the same wish by itself** (`wishes.ts`): "month on month", "kaunse din", "table mein dikhao". What they name outright beats what the
+  model chose. "As a table" after an answer is the same money again, so nobody is asked.
+- **Show it another way** changes a card in place, without AI, and the choice stays with that answer (`way` on the card).
+- The picture that already stands right above, of the same money, isn't drawn a second time.
+
+What each looks like is in [DESIGN.md](DESIGN.md#chanakyas-pictures).
 
 `answer` says which of the two leads. When an amount, a list or a comparison answers the question, the picture does, and his sentence stands
 under it. When they asked for advice, a choice or a meaning, his words do (`lead: "words"`), and the result that proves it stands under them.

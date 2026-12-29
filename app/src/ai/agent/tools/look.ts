@@ -9,9 +9,10 @@ import { bookOf } from '../../../core/book.ts';
 import type { Kind } from '../../../core/merchants.ts';
 import { categoryState } from '../../../core/money.ts';
 import { monthsOf } from '../../../core/months.ts';
-import { changeOf, draw, monthsBack, REST, sameMoney, sizeOf, type By, type Drawn, type Gap, type Look, type Money, type Mover, type Part, type Show } from '../../../core/screen.ts';
+import { changeOf, draw, monthsBack, REST, sameMoney, sizeOf, type By, type Drawn, type Gap, type Look, type Money, type MonthPart, type Mover, type Part, type Show } from '../../../core/screen.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { leadingText, partName, wordsFor } from '../../../i18n/screen.ts';
+import { formCopy } from '../../../i18n/forms.ts';
 import { storyCopy } from '../../../i18n/story.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, payeeOf, who, type Made, type Tool, type ToolCtx } from '../context.ts';
@@ -120,7 +121,7 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
   } else if (d.as === 'months') {
     const whole = d.months.filter((m) => m.whole);
     lines.push(`${rupees(d.amount)}: ${whole.length ? `a usual month of ${labelOf(d.of, ctx)}, the average of ${whole.length} whole ${whole.length === 1 ? 'month' : 'months'}` : `${what}. No whole month was seen yet`}.`,
-      d.months.map((m) => `${monthShort(new Date(`${m.key}-01T00:00:00`), EN)} ${rupees(m.amount)} in ${pays(m.count)}${m.whole ? '' : m.back ? ' (only partly seen)' : ' (so far)'}`).join('; ') + '.');
+      d.months.map((m) => `${monthShort(new Date(`${m.key}-01T00:00:00`), EN)} ${rupees(m.amount)} in ${pays(m.count)}${m.whole ? '' : m.back ? ' (only partly seen)' : ' (so far)'}`).join('; ') + '.', monthsMove(d.months));
   } else if (d.as === 'list') {
     lines.push(`${rupees(d.amount)}: ${d.top ? `the ${d.order} ${d.ids.length} of ` : ''}${d.title ?? what}, ${pays(d.ids.length)}.`, d.ids.length > 0 && `${d.ids.slice(0, LISTED).map(row).join('; ')}${d.ids.length > LISTED ? `; and ${d.ids.length - LISTED} more` : ''}.`);
   } else if (d.as === 'versus') {
@@ -138,6 +139,7 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
   } else if (d.as === 'split') {
     lines.push(`${d.show ? sizeText(d, d.show) : rupees(d.amount)}: ${what}${d.show ? '' : `, ${pays(d.count)}`}, by ${d.by}${(d.by === 'weekday' || d.by === 'hour') && !d.of.names ? ', without what comes every month, such as rent' : ''}.`,
       d.count > 0 && `${d.parts.map((p) => `${partOf(p, d.by)} ${sizeText(p, d.show)}${d.show ? '' : `, ${percent(p.amount, d.amount)}`}`).join('; ')}.`,
+      d.by === 'day' && d.count > 0 && daysWithout(d, ctx),
       (d.by === 'budget' || d.by === 'place') && !d.of.names && !d.of.budget && byItself(d.parts, (p) => partOf(p, d.by), ctx),
       d.by === 'budget' && d.count > 0 && largestPlaces(d.of, ctx), (d.by === 'hour' || d.by === 'weekday') && whatIn(d.parts, (p) => partOf(p, d.by), ctx),
       // The month before still has its rent in it, so the two don't stand side by side.
@@ -166,6 +168,14 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
   }
   if (d.untimed && !(d.as === 'versus' && d.gap)) lines.push(`${pays(d.untimed)} came without a time and are left out.`);
   return lines.filter(Boolean).join('\n');
+}
+/** What a month on month answer says, so that nobody has to subtract: each step, and the highest. */
+function monthsMove(all: MonthPart[]): string | undefined {
+  const seen = all.filter((m) => m.count);
+  if (seen.length < 2) return undefined;
+  const name = (m: MonthPart) => `${monthName(new Date(`${m.key}-01T00:00:00`), EN)}${m.back ? '' : ' so far'}`;
+  const top = seen.reduce((a, b) => (b.amount > a.amount ? b : a));
+  return `${seen.slice(1).map((m, i) => `${name(m)} is ${m.amount === seen[i].amount ? 'the same as' : `${moreBy(m.amount - seen[i].amount)} than`} ${name(seen[i])}`).join('; ')}. The highest is ${name(top)}, ${rupees(top.amount)}.`;
 }
 /** The same money by this day of the month before. */
 function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, { l, now }: ToolCtx): string | undefined {
@@ -207,6 +217,16 @@ function largestPlaces(of: Money, ctx: ToolCtx): string | undefined {
   const sorts = of.budget && kinds.size > 1 ? ` By kind: ${[...kinds].sort((a, b) => b[1].amount - a[1].amount).map(([kind, k]) => `${partName({ key: kind, name: '', kind, amount: 0, count: 0, ids: [] }, 'reason', ctx.l, namesIn(ctx)).toLowerCase()} ${rupees(k.amount)} in ${pays(k.count)}`).join('; ')}.` : '';
   return `The places that got the most of it: ${top.map((p) => `${p.name && p.ids[0] ? who(ctx, p.ids[0], p.name) : p.name} ${rupees(p.amount)} in ${p.count}`).join('; ')}${rest > 0 ? `; everywhere else ${rupees(rest)}` : ''}.${sorts}`;
 }
+/** The days so far on which nothing was paid, which nobody can tell from the ones that were. */
+function daysWithout(d: Extract<Drawn, { as: 'split' }>, ctx: ToolCtx): string | undefined {
+  const [from, end] = range(d.of.period, d.of.span, ctx.now);
+  const { byId } = bookOf(ctx.l.spends);
+  const paid = new Set(d.parts.flatMap((p) => p.ids).map((id) => byId.get(id)!.day));
+  const none: string[] = [];
+  let days = 0;
+  for (let x = from; x < end && x <= ctx.now && days < 31; x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1)) { days++; if (!paid.has(keyOf(x))) none.push(day(keyOf(x))); }
+  return days < 2 ? undefined : none.length ? `Nothing was paid on ${none.length} of ${days} days: ${none.join(', ')}.` : 'Something was paid on every day.';
+}
 /** What went in the part of the day or week that took the most, by what it was for. */
 function whatIn(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string | undefined {
   const [top] = [...parts].sort((a, b) => b.amount - a.amount);
@@ -220,13 +240,24 @@ function whatIn(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string 
 const leadingOf = (d: Extract<Drawn, { as: 'sum' }>) => `${Math.round(d.value * 10) / 10}${d.unit === 'percent' ? '%' : ''}`;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** This month first, because it is the one they can still change, and then the ones before it. */
+function monthsSay({ of, months }: Extract<Drawn, { as: 'months' }>, { l, now, lang }: ToolCtx): string | undefined {
+  const last = months.at(-1);
+  const before = months.filter((m) => m.back && m.count).slice(-2);
+  if (!last || last.back || !last.count || !before.length) return undefined;
+  const { span: _, ...rest } = of;
+  const total = draw({ as: 'total', of: { ...rest, period: 'this_month' } }, l, now);
+  return total && `**${rupees(last.amount)}** ${wordsFor(total, l, now, lang).lead}${stopOf(lang)} ${formCopy[lang].monthsWere(before.map((m) => ({ name: monthName(new Date(`${m.key}-01T00:00:00`), lang), amount: rupees(m.amount) })))}`;
+}
+
 /** Makes the card and the text of a look. The phone's own first look goes through it too. */
 export function lookCard(look: Look, drawn: Drawn, ctx: ToolCtx, notes: string[] = []): Made {
   const inside = insideOf(drawn, ctx);
   const { lead, note } = wordsFor(drawn, ctx.l, ctx.now, ctx.lang);
   const rent = drawn.as === 'split' && drawn.by === 'budget' && !drawn.show && !drawn.of.names && !drawn.of.budget ? besideRent(drawn.parts, ctx) : undefined;
   const said = rent && drawn.as === 'split' ? storyCopy[ctx.lang].where(partName(rent.chosen.p, 'budget', ctx.l, ctx.lang), rent.chosen.amount, [], true, rent.top.s.amount) : note;
-  const own = drawn.as === 'odd' ? note : `**${leadingText(drawn, ctx.lang)}** ${drawn.as === 'sum' ? drawn.title : lead}${stopOf(ctx.lang)} ${said}`.trim();
+  const months = drawn.as === 'months' && !/\bmost\b|\bleast\b|\bhighest\b|\blowest\b|\bsabse\b|\busual\w*|\baverage\b|सबसे|सर्वात|सगळ्यात/i.test(ctx.heard) ? monthsSay(drawn, ctx) : undefined;
+  const own = months ?? (drawn.as === 'odd' ? note : `**${leadingText(drawn, ctx.lang)}** ${drawn.as === 'sum' ? drawn.title : lead}${stopOf(ctx.lang)} ${said}`.trim());
   const [first, ...more] = textOf(drawn, ctx).split('\n');
   return { text: [first, ...notes, coverage(drawn, ctx), ...more].filter(Boolean).join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: own };
 }

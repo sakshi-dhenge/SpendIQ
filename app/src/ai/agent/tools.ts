@@ -1,3 +1,4 @@
+import { AXES, FORM_NAMES, readSpec } from './charts.ts';
 import { asksMoney, NOT_MONEY } from './scope.ts';
 import type { ToolName } from './types.ts';
 
@@ -23,6 +24,9 @@ const theirs: Schema = { ...names, description: 'Only the places they named. Lea
 const money = whole(1_000_000_000);
 const day = whole(31);
 const title = words(60, 'One to five words in their language, no digits');
+const chart: Schema = { ...object({
+  as: one(...FORM_NAMES), by: one(...AXES), split: one(...AXES), against: one('last_month'), top: whole(12, 2), measure: one('count', 'average'), mark: words(40),
+}, ['as']), description: 'How to draw the first result in show. The app fills in every number' };
 const fact: Schema = { anyOf: [
   object({ key: one('worth'), subject: words(60), value: one('yes', 'no') }),
   object({ key: one('splits'), subject: budget, value: whole(100) }),
@@ -35,7 +39,7 @@ const tool = (name: ToolName | 'answer', description: string, parameters: Schema
   ({ type: 'function', function: { name, description, parameters } });
 
 export const tools = [
-  tool('look', 'Read past payments, including what changed. Use status for what is left, shops for new prices.\nWhere did it go? {"as":"split","period":"this_month","by":"budget"}. Typical ride? {"as":"total","names":["Rapido"],"period":"this_month","show":"average"}', object({
+  tool('look', 'Read past payments, including what changed. Use status for what is left, shops for new prices.\nWhere did it go? {"as":"split","period":"this_month","by":"budget"}. Month on month on food? {"as":"months","period":"this_month","budget":"food"}. Typical ride? {"as":"total","names":["Rapido"],"period":"this_month","show":"average"}', object({
     as: one('total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'),
     period, from: date, to: date, budget, names: theirs, without: names, above: money, days: one('weekdays', 'weekends'),
     time: one('morning', 'afternoon', 'evening', 'night'), by: one('budget', 'place', 'day', 'weekday', 'hour', 'month'),
@@ -69,9 +73,10 @@ export const tools = [
     what: one('log', 'plan', 'move', 'limit', 'goal', 'remember', 'quiet', 'remind', 'share', 'open', 'tell_me'),
     amount: money, item: words(100), budget, to_budget: budget, on: date, time: words(5, '24 hour time of a reminder, 18:00, only when they said one'), text: words(500), url: words(2048), fact,
   }, ['what'])),
-  tool('answer', 'Finish alone once you can answer or need clarification. Never combine with another call.\n{"say":"Food has taken **₹2,400** so far, ₹800 more than by this day last month.\n\nMost of the rise is Swiggy.","show":["c1"],"next":["Show my Swiggy orders"]}', object({
+  tool('answer', 'Finish alone once you can answer or need clarification. Never combine with another call.\n{"say":"Food has taken **₹2,400** so far, ₹800 more than by this day last month.\n\nMost of the rise is Swiggy.","show":["c1"],"draw":{"as":"steps"},"next":["Show my Swiggy orders"]}', object({
     say: words(1200, 'The whole answer, in short paragraphs. The first sentence is the answer. 20 to 60 words for a fact, at most 100'),
     show: { ...list(words(6), 3, 0), description: 'Result to draw as a chart under the words. One at most two, or [] when words are enough' },
+    draw: chart,
     pick: object({ id: words(6), rows: list(whole(149, 0), 150), title }),
     next: { ...list(words(120), 3, 0), description: 'What they may tap to ask next, in their own words and language, short' }, told: list(fact, 8, 0),
   }, ['say', 'show'])),
@@ -123,7 +128,7 @@ function validSum(expression: string) {
 export function mended(name: string, args: unknown): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
   const a = { ...args } as Record<string, unknown>;
-  for (const k of Object.keys(a)) if (a[k] === null || a[k] === '' || (Array.isArray(a[k]) && !(a[k] as unknown[]).length)) delete a[k];
+  for (const k of Object.keys(a)) if (a[k] === null || a[k] === '' || (Array.isArray(a[k]) && !(a[k] as unknown[]).length && k !== 'show')) delete a[k];
   if (name === 'look') {
     if (!a.period && !(a.from && a.to)) a.period = 'this_month';
     else if (a.from && a.to) a.period = 'custom';
@@ -138,6 +143,7 @@ export function mended(name: string, args: unknown): unknown {
     if (a.of !== 'budget') delete a.budget;
     if (a.of !== 'which_card') delete a.place;
   }
+  if (name === 'answer') { const draw = readSpec(a.draw); if (draw) a.draw = draw; else delete a.draw; }
   if (name === 'work_out' && a.what !== 'what_if') for (const k of ['names', 'budget', 'keep', 'fewer']) delete a[k];
   if (typeof a.title === 'string') a.title = a.title.replace(/[\p{N}₹{}]+/gu, '').trim().split(/\s+/).slice(0, 5).join(' ') || 'Result';
   return a;

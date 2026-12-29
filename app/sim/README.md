@@ -109,3 +109,11 @@ To add a case, add a line to a person in `more.ts`. A new bank or wording goes i
 - How well the AI sorts shops. A stand-in answers correctly for most of them and stays silent about the rest.
 - How well screenshots, statements and speech are read. They arrive here already read.
 - What the screens draw. The Calendar's sums are repeated here as `calendar.tsx` does them.
+
+### Download page and README pictures
+
+From the repository root, run `sh app/sim/site.sh /path/to/vm-try.sh` with the shared VM runner.
+It exports this checkout without a coach server, opens the invented sample month in Chromium and writes
+the 2× screens, both painted skies and the social preview to `site/img/`. It also builds the eight-screen
+README picture at `docs/look.webp` from the original captures.
+Check the sample amounts in the captions and alt text when the month changes.

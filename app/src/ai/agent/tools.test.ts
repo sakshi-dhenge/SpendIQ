@@ -181,7 +181,7 @@ test('sharing, opening and reminding only get ready, and an address has to come 
   assert.ok(argsProblem('do', { what: 'remind', text: 'Pay rent', on: '2027-01-03', time: '6 PM' }));
 });
 
-test('in Hindi and Marathi what she shows and says is in that language, and no amount has a minus', async () => {
+test('in Hindi and Marathi what he shows and says is in that language, and no amount has a minus', async () => {
   for (const lang of ['hi-IN', 'mr-IN'] as const) {
     for (const as of ['total', 'split', 'versus', 'list', 'months', 'repeats', 'odd', 'forecast']) {
       const made = await run('look', { as, period: 'this_month' }, 'x', { lang });

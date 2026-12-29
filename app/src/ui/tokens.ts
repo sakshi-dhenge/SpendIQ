@@ -107,8 +107,8 @@ export const night = {
 } as const;
 /** What is around the black card and never inside it: the app behind it, dimmed, and the camera hole. */
 export const outside = {
-  /** Our banner over another app, as `LiveBudget.kt` draws it. `within` is the part of the bar inside the budget. */
-  banner: { bg: '#ffffff', ink: '#1b1f1d', sub: '#5b635f', ok: '#1f9d61', low: '#c77a00', over: '#e5484d', within: '#cdd4d0' },
+  /** The bank's message, as the phone's Messages app shows it. */
+  text: { light: { paper: '#ffffff', ink: '#1b1c20', sub: '#5f636b', blue: '#2f6fe4' }, dark: { paper: '#2a2b31', ink: '#f3f3f5', sub: '#b4b6be', blue: '#3d7bea' } },
   veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
 
 export type Tone = Record<keyof typeof night, string>;

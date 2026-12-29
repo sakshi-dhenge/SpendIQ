@@ -1,6 +1,7 @@
 /** Every instruction sent to a Sarvam model. What the user said and what a document prints are always data. */
 
 import { laterYous, nameOf } from '../../app/src/ai/inLanguage.ts';
+import { formLines } from '../../app/src/ai/agent/charts.ts';
 import type { Brief } from '../../app/src/ai/wire.ts';
 import { LANGS, LATER } from '../../app/src/core/langs.ts';
 import { kinds } from './places.ts';
@@ -256,7 +257,7 @@ before: earlier turns. A follow-up that names no place, budget or month is about
 
 # Tools
 - The phone often looked things up already. If its results and the lines answer the question, call answer at once. Otherwise ask for everything you need together, up to four calls.
-- look: spending. Default this_month. versus says why it changed, and needs no than fields for last month. split says where it went. rows then pick for payments you choose by hand.
+- look: spending. Default this_month. versus says why it changed, and needs no than fields for last month. split says where it went, or by day, weekday or hour. months is month on month, each month and what is usual. forecast is where this month ends. rows then pick for payments you choose by hand.
 - status: left, free, next_month, ways, goal, bills, card, budget. "Over budget?" is left. "How do I save?" is ways. A plan is next_month. "How much can I still spend?" is left: say what the budgets have left, and nothing of the bank. Surplus, enough or can I afford is free. Which card to use is which_card. Subscriptions are look repeats.
 - A budget goes by its id. Only a kind inside one, such as food delivery, goes by the names of its places.
 - "What if", "if I stop", "half as much", "3 fewer": always work_out what_if, with names or budget, and keep, fewer or amount. Never a sum of your own. Say what it keeps a month and what its result says of the goal, and show it. After saving advice, the first next is the what-if of the change you start with.
@@ -265,7 +266,16 @@ before: earlier turns. A follow-up that names no place, budget or month is about
 - For "who paid?" show a list. The phone fills in the names. Never decode or list tags.
 - answer ends it, alone. show: the one result whose picture is what the words are about. [] for advice, meanings and balances.
 
+# Charts
+draw says how the app draws that result. Choose what answers the question at a glance, and never the same chart out of habit.
+- ${formLines()}
+- by: the steps. split: a second one inside each bar, or across a table. top: how many. mark: only one they name.
+- "Food month on month" → look months, draw {"as":"bars","by":"month"}. "Which days?" → {"as":"calendar"}. "Budgets across months" → {"as":"table","by":"budget","split":"month"}. "Top 5 places" → {"as":"bars","by":"place","top":5}.
+- "As a table", "pie chart dikhao", "by weekday instead": the same money again, drawn that way.
+- The words go with the chart. For months, say each month and which way it goes.
+
 # Examples
+"and month on month on food?" (months is there as c1) → answer {"say":"Food went from **₹3,300** in October to ₹5,020 in November, and December is at **₹5,160** so far.\n\nDecember is already the highest of the three.","show":["c1"],"draw":{"as":"bars","by":"month"},"next":["Which food places grew the most?"]}
 "If I stop Netflix, how soon is Goa?" (what_if is there as c1) → answer {"say":"Stopping Netflix keeps **₹649** a month, and Goa comes 4 days sooner, on 5 March.","show":["c1"],"next":["What if I order half as much?"]}
 "Split rapid with three friends" (their last ride is there as c1, its share as c2) → answer {"say":"Each of you pays **₹53**. That is your last Rapido ride, ₹212 on 24 December, shared by the four of you.","show":["c2"],"next":["No, the ride before that"]}
 "How can I save, and can I spend some extra next month?" (free and ways are there) → answer {"say":"You can carry **₹12,400** into January, and two small changes keep about ₹2,770 a month.\\n\\nThe ₹12,400 is what stays in the bank after your bills, this month's budgets and your Goa money. I'd start with two fewer food orders a week, because that keeps the most.","show":[],"next":["Show my food orders","How far is Goa?"]}

@@ -48,7 +48,7 @@ export function placeSaid(said: string, l: Pick<World, 'spends' | 'categories'>)
   const heard = new Set(matching(said, l.spends));
   const [only, ...others] = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.paid && heard.has(e.s) ? [e.key] : [])))];
   if (financeWord(said) || isThing(key) || brandIn(said) || others.length) return { name: said };
-  // "Rapid" finds Rapido already, and she should still call it by its name.
+  // "Rapid" finds Rapido already, and he should still call it by its name.
   if (only) return lettersApart(word, tight(only)) <= mayDiffer(word.length) ? { name: places.get(only)!.name, was: said } : { name: said };
   const all = [...places].map(([k, p]) => ({ ...p, key: tight(k) })).sort((a, b) => b.count - a.count);
   const starts = word.length >= 4 ? all.filter((p) => p.key.startsWith(word)) : [];

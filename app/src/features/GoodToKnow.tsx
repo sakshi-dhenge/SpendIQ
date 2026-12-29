@@ -28,7 +28,7 @@ import { Turn, Unfold } from '../ui/Unfold.tsx';
 import { useWhenSeen } from '../ui/useWhenSeen.ts';
 import { INSIGHT_ICON } from './insightIcon.ts';
 
-/** Something she noticed opens the chat with it, so that the next word can be "why?". */
+/** Something he noticed opens the chat with it, so that the next word can be "why?". */
 const explain = (k: Known) => { const about = `costs-${k.id}-home`; openNudge({ about, title: k.title, body: k.note, route: `/ask?begin=${encodeURIComponent(about)}` }); };
 
 /** What Home tells and never asks: what could be kept each month, the latest thing, then the goal. Anything between them opens in place. */

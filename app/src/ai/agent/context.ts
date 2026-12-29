@@ -127,11 +127,11 @@ export const failed = (text: string): Made => ({ text, failed: true });
 
 export type Tool = {
   run(args: never, ctx: ToolCtx): Promise<Made>;
-  /** What she is doing, in the person's language. */
+  /** What he is doing, in the person's language. */
   working(args: never, lang: Lang): string;
 };
 
-/** Budgets are called what the screen calls them. Hindi typed in English letters gets the English names, because she writes in those letters. */
+/** Budgets are called what the screen calls them. Hindi typed in English letters gets the English names, because he writes in those letters. */
 export const namesIn = ({ lang, heard }: Pick<ToolCtx, 'lang' | 'heard'>): Lang => (lang !== 'en-IN' && !romanIn(heard) ? lang : 'en-IN');
 
 /** What a payee is called in a text for the model. */

@@ -3,16 +3,16 @@ import { inEvery } from './every.ts';
 /** The live demo on a laptop: what the app does, one feature at a time, beside a phone that does it. */
 export type StopId = 'home' | 'before' | 'ask' | 'calendar' | 'goals' | 'month' | 'sees';
 type Stop = { name: string; text: string; /** The action for this stop. */ go: string };
-type Tour = { tour: string; sarvam: (languages: number) => string; next: (name: string) => string; language: string; android: string; code: string; stops: Record<StopId, Stop> };
+type Tour = { tour: string; sarvam: (languages: number) => string; language: string; android: string; code: string; stops: Record<StopId, Stop> };
 
 /** `month` is the name of the month the demo is in. */
 export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
   'en-IN': (month) => ({
-    sarvam: (n) => `Sarvam’s AI hears, answers and speaks in ${n}\u00a0languages.`, next: (name) => `Next: ${name}`,
+    sarvam: (n) => `Sarvam’s AI hears, answers and speaks in ${n}\u00a0languages.`,
     tour: 'What it does', language: 'Language', android: 'Android app', code: 'Code on GitHub',
     stops: {
       home: { name: 'Your month, sorted', go: 'See your money', text: 'On your own phone, SpendIQ reads the bank’s texts and emails after a yes, and sorts every payment. There is nothing to type.' },
-      before: { name: 'Before you pay', go: 'See the food budget', text: 'Tap the black pill to see what you’ve spent. Try paying in the Swiggy demo, or tap Skip it.' },
+      before: { name: 'Before you pay', go: 'See the food budget', text: 'As Swiggy opens, SpendIQ says what’s left for food. Order and pay to see it keep count, or tap Skip it.' },
       ask: { name: 'Ask Chanakya', go: 'Ask Chanakya', text: 'Speak or type in your language, or mix two. Sarvam understands the question. Your phone does the maths.' },
       calendar: { name: 'Where it went', go: 'See every place', text: 'The stronger the colour, the more was spent that day. Tap a day to see its payments.' },
       goals: { name: 'A goal with a date', go: 'Find ways to save', text: 'When it will arrive at today’s pace, and what would bring it closer.' },
@@ -21,11 +21,11 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
     },
   }),
   'hi-IN': (month) => ({
-    sarvam: (n) => `आपकी हाँ पर Sarvam का AI ${n} भाषाओं में सुनता है, जवाब देता है और बोलता है।`, next: (name) => `आगे: ${name}`,
+    sarvam: (n) => `आपकी हाँ पर Sarvam का AI ${n} भाषाओं में सुनता है, जवाब देता है और बोलता है।`,
     tour: 'यह क्या-क्या करता है', language: 'भाषा', android: 'Android ऐप', code: 'GitHub पर कोड',
     stops: {
       home: { name: 'पूरा महीना, एक जगह', go: 'अपना हिसाब देखें', text: 'आपके अपने फ़ोन पर SpendIQ, आपकी हाँ के बाद, बैंक के मैसेज और ईमेल पढ़कर हर पेमेंट को उसकी जगह रखता है। कुछ लिखना नहीं पड़ता।' },
-      before: { name: 'पेमेंट से पहले', go: 'खाने का बजट देखें', text: 'खर्च देखने के लिए ऊपर काली पट्टी पर टैप करें। Swiggy डेमो में पेमेंट करके देखें या “Skip it” दबाएँ।' },
+      before: { name: 'पेमेंट से पहले', go: 'खाने का बजट देखें', text: 'Swiggy खुलते ही SpendIQ बताता है कि खाने के लिए कितना बाकी है। ऑर्डर का पेमेंट करके देखिए, हिसाब अपने-आप बदलता है। या “Skip it” दबाइए।' },
       ask: { name: 'चाणक्य से पूछें', go: 'चाणक्य से पूछें', text: 'अपनी भाषा में बोलें या लिखें। दो भाषाएँ मिला भी सकते हैं। Sarvam सवाल समझता है और फ़ोन हिसाब करता है।' },
       calendar: { name: 'पैसे कहाँ गए', go: 'सभी जगहें देखें', text: 'रंग जितना गहरा, उस दिन खर्च उतना ज़्यादा। किसी दिन को दबाइए, उसके पेमेंट दिखेंगे।' },
       goals: { name: 'तारीख़ वाला लक्ष्य', go: 'बचत के तरीके देखें', text: 'आज की रफ़्तार से लक्ष्य कब पूरा होगा, और वह जल्दी कैसे हो सकता है।' },
@@ -34,11 +34,11 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
     },
   }),
   'mr-IN': (month) => ({
-    sarvam: (n) => `तुम्ही हो म्हटल्यावर Sarvam चं AI ${n} भाषांत ऐकतं, उत्तर देतं आणि बोलतं.`, next: (name) => `पुढे: ${name}`,
+    sarvam: (n) => `तुम्ही हो म्हटल्यावर Sarvam चं AI ${n} भाषांत ऐकतं, उत्तर देतं आणि बोलतं.`,
     tour: 'हे काय काय करतं', language: 'भाषा', android: 'Android ॲप', code: 'GitHub वर कोड',
     stops: {
       home: { name: 'पूर्ण महिना, एकाच ठिकाणी', go: 'तुमचे पैसे बघा', text: 'तुमच्या स्वतःच्या फोनवर SpendIQ, तुम्ही हो म्हटल्यावर, बँकेचे मेसेज आणि ईमेल वाचून प्रत्येक पेमेंट त्याच्या जागी ठेवतं. काही लिहावं लागत नाही.' },
-      before: { name: 'पैसे देण्याआधी', go: 'जेवणाचं बजेट बघा', text: 'खर्च बघायला वरच्या काळ्या पट्टीवर टॅप करा. Swiggy डेमोमध्ये पैसे भरून बघा किंवा “Skip it” दाबा.' },
+      before: { name: 'पैसे देण्याआधी', go: 'जेवणाचं बजेट बघा', text: 'Swiggy उघडताच SpendIQ सांगतं की जेवणासाठी किती बाकी आहे. ऑर्डरचे पैसे भरून बघा, हिशोब आपोआप बदलतो. किंवा “Skip it” दाबा.' },
       ask: { name: 'चाणक्यला विचारा', go: 'चाणक्यला विचारा', text: 'तुमच्या भाषेत बोला किंवा लिहा. दोन भाषा मिसळल्या तरी चालतील. Sarvam प्रश्न समजून घेतं आणि फोन हिशोब करतो.' },
       calendar: { name: 'पैसे कुठे गेले', go: 'सगळी ठिकाणं बघा', text: 'रंग जितका गडद, त्या दिवशी खर्च तितका जास्त. एखाद्या दिवसावर टॅप करा, त्याची पेमेंट्स दिसतील.' },
       goals: { name: 'तारीख असलेलं ध्येय', go: 'बचतीचे मार्ग बघा', text: 'आजच्या वेगाने ध्येय कधी पूर्ण होईल, आणि ते लवकर कसं होऊ शकतं.' },

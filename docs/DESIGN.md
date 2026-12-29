@@ -130,16 +130,21 @@ Motion says where something came from and what changed. A page that is swapped f
 
 **The app.** The four main pages share one sky and one bar, and other pages open over them. Home has three groups: the facts
 never move, "To do" holds two things at most and only the first has a filled button, and "Good to know" has no buttons. A short
-answer from the coach stays under the number. Home and the Calendar share the month, and one that is over asks for nothing:
+answer from the coach stays under the number. Goals answers three questions
+and holds nothing else: how far (one amount, one bar in one colour, the day), how (one sentence, one filled button, at most one quicker
+way), and is it safe (one quiet line). The rest opens from the row that says what is saved. Every state, from just begun to past its
+day, keeps this shape and shows three amounts at most (`goalPage`). Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
 **Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their
-question, her first sentence at `big`, which has to stand alone, the bar or the picture `figure.ts` chooses, at most two short
+question, his first sentence at `big`, which has to stand alone, the bar or the picture `figure.ts` chooses, at most two short
 paragraphs of reason, what was done with Undo, one quiet line of where it came from, and two things to ask next at most. The
-newest question moves to the top. While she works, one line says what she is doing. She speaks aloud only when they spoke.
+newest question moves to the top. While he works, one line says what he is doing. He speaks aloud only when they spoke.
 
 **The card and banners over other apps** are the same page in black: one number in green, amber or red, a few words, the bar,
-and on the card the two places that got the most and "Skip it". The banner is ours to draw (`bar` in `LiveBudget.kt`): the amount, what it was for, what is left, one even bar, and one button.
+and on the card the two places that got the most and "Skip it". It drops out of the camera and floats over the open app, below the
+phone's own bar, with our icon and "SpendIQ · now" first. It never takes room in somebody else's page. The demo draws the whole phone
+around it, the time, the signal and the bank's message included, and follows the same rule: only what a real phone knows may change an alert. The banner is ours to draw (`bar` in `LiveBudget.kt`): the amount, what it was for, what is left, one even bar, and one button.
 
 **The phone's own alert and widget.** Android lays the live alert out: two lines that never wrap, one colour for the icon and
 every word, and our bar in coloured parts (`parts` in `LiveBudget.kt`). Beside the camera it shows what this budget has paid
@@ -149,21 +154,26 @@ because it covers the top of somebody else's app, and for the web. The widget is
 
 ## Chanakya's pictures
 
-`figure.ts` picks one from what the tools found, and its sizes add up to the amount in her sentence. When they can't, there is none.
+A picture is there only when it says more than the sentence, and it is the simplest one that answers. Its sizes add up to the amount in the
+sentence. When they can't, there is none. How one is chosen is in [AGENT.md](AGENT.md#words-or-a-picture).
 
 | The question | The picture |
 |---|---|
-| How much this month | A line that climbs over last month's fainter one, with the gap named at today |
+| How much on food, yes or no, advice, a meaning | None. The sentence has said it |
+| Am I spending faster than last month | A line that climbs over last month's fainter one, with the gap named at today |
 | Where the month may end | The same line, going on dashed to the likely amount |
 | Where it went | One whole bar in the budgets' colours, the largest part's share over it, and a row for each part. Among shops only the largest has a colour |
 | By day | The calendar in small tiles, a costlier day deeper, the costliest ringed. Up to a week is columns |
-| By weekday, hour or month | A few wide columns, one of them dark with its amount. The usual month is a dashed line, and what this month may still add is a dashed outline |
+| Month on month, by week, weekday or hour | A few wide columns, one of them dark with its amount. The usual month is a dashed line, and what this month may still add is a dashed outline |
 | What changed | Steps from last month's amount to this month's, each from where the one before it ended. Less is green |
+| The largest places | Lying bars, the largest first, and everything else as one |
+| Several budgets over several months, or when they say table | A table with a sum at its foot |
+| When they say pie | A pie with the names and shares beside it. It is only offered otherwise |
 | Two shops | Two bars on one scale. What the larger has more is its own dark piece |
 | What repeats, bills to come | The weeks to come with those days filled, amber when within two days |
 | Can I buy it | The budget now and after on one scale. The purchase is a piece in the budget's colour, what another budget lends has that one's, and what is missing is red |
 
-- **A title, one number, one dark part.** The title says the finding and leaves the amount to the picture. An amount in her sentence isn't
+- **A title, one number, one dark part.** The title says the finding and leaves the amount to the picture. An amount in his sentence isn't
   said again when it can be helped.
 - **One scale, from zero.** One very large column is drawn cut, and its row says so.
 - **It draws itself once** (`useDraw`), in the order it is read, in about half a second. The same result is never drawn twice in one answer.

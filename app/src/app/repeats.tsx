@@ -51,7 +51,7 @@ export default function Repeats() {
   const total = monthlyTotal(live.map((x) => x.u));
   return (
     <Screen title={say.title} back>
-      <OnPage>{live.length ? <Total value={total} label={say.aMonth} note={say.aYear(total * 12)} /> : null}</OnPage>
+      <OnPage>{live.length ? <Total value={total} label={say.aMonth} /> : null}</OnPage>
       {live.length ? null : <Panel><Row first title={<T color={c.sub}>{say.none}</T>} onPress={() => router.push('/add')} /></Panel>}
       {lead ? <Leading key={lead.u.key} u={lead.u} now={lead.now} opened={opened[lead.u.key]} /> : null}
       {list.length ? (

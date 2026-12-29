@@ -124,7 +124,7 @@ key stays in the upstream handshake. No audio or transcript is logged.
 ## Does it understand people?
 
 [agent.ts](evals/agent.ts) asks invented questions in English, Hindi and Marathi: about payments, follow-ups, sums, learning about money,
-and things she must not do. The tools give canned results, including invented rates. It checks which tools were called, which result
+and things he must not do. The tools give canned results, including invented rates. It checks which tools were called, which result
 is shown, that every number in the answer was in a result, and that nothing private was sent. Run it against the local stand-in:
 
 ```sh

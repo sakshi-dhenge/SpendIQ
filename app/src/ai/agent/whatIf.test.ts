@@ -59,13 +59,13 @@ test('with nobody to ask, the phone answers with its own sum, its card, and the 
   }
 });
 
-test('she gets the sum before she is asked, needs one round, and its card stays whatever she shows', async () => {
+test('he gets the sum before he is asked, needs one round, and its card stays whatever he shows', async () => {
   server.replies = [says('Ordering half as much keeps a good bit every month.', [])];
   const { turn } = await ask('What if I order half as much?');
   const w = whatIfOn(turn)!;
   const first = server.asked[0].steps[0];
   assert.deepEqual([server.asked.length, turn.by, first.calls[0].name, (first.calls[0].args as { what: string }).what], [1, 'ai', 'work_out', 'what_if']);
-  assert.ok(w, 'the card is there though she showed nothing');
+  assert.ok(w, 'the card is there though he showed nothing');
   const goal = outcomeOf(w, w.keeps).goal!;
   assert.match(first.results[0].text, new RegExp(`^${rupees(w.keeps).replace('₹', '₹')} kept a month`));
   assert.ok(first.results[0].text.includes(`${goal.sooner} days sooner`), first.results[0].text);

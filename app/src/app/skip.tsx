@@ -8,6 +8,7 @@ import { itemWords } from '../i18n/items.ts';
 import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { readAmount } from '../services/parse.ts';
+import { useDid } from '../state/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { removeSkip } from '../state/skips.ts';
 import { now, useStore } from '../state/store.ts';
@@ -29,15 +30,19 @@ export default function SkipSheet() {
 function One({ s }: { s: Skip }) {
   const { lang, copy } = useCopy();
   const say = skipsCopy[lang];
-  const [typing, setTyping] = useState(false);
+  // An exact amount needs no ranges, only the right one in its place.
+  const exact = !!s.amount && !s.range;
+  const [typing, setTyping] = useState(exact);
   const [draft, setDraft] = useState('');
   const ranges = useMemo(() => rangesFor(useStore.getState().spends, { shop: s.shop, categoryId: s.categoryId }, now()), [s]);
   const name = itemWords(lang, s.item);
   const done = useRef(false);
   const once = (act: () => void) => { if (done.current) return; done.current = true; feedback('confirm'); act(); leave(); };
   const costs = (price: Price) => once(() => {
-    const back = andBack(useStore, () => useStore.getState().priceSkip(s.id, price));
-    justDid(say.changed(name, skipAmount(lang, sumOf([{ ...s, range: undefined, ...price }]))), back);
+    // A lower price can also take money out of the wallet, and that is written in the second store.
+    let store = () => {};
+    const did = andBack(useDid, () => { store = andBack(useStore, () => useStore.getState().priceSkip(s.id, price)); });
+    justDid(say.changed(name, skipAmount(lang, sumOf([{ ...s, range: undefined, ...price }]))), () => { store(); did(); });
   });
   const ok = readAmount(draft);
   const type = () => { if (ok > 0) costs({ amount: ok }); };
@@ -55,8 +60,8 @@ function One({ s }: { s: Skip }) {
       <T w="m">{say.ask}</T>
       {typing ? (
         <View style={{ gap: 8 }}>
-          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={type} keyboardType="decimal-pad" placeholder={s.amount && !s.range ? rupees(s.amount) : '₹'} placeholderTextColor={c.sub} accessibilityLabel={say.ask} style={[typed(lang), { minHeight: tall.button, borderRadius: radius.inner, backgroundColor: c.soft, paddingHorizontal: PAD }]} />
-          <Pair><Button kind="soft" label={say.back} onPress={() => setTyping(false)} /><Button label={say.save} disabled={!ok} onPress={type} /></Pair>
+          <TextInput autoFocus={!exact} value={draft} onChangeText={setDraft} onSubmitEditing={type} keyboardType="decimal-pad" placeholder={s.amount && !s.range ? rupees(s.amount) : '₹'} placeholderTextColor={c.sub} accessibilityLabel={say.ask} style={[typed(lang), { minHeight: tall.button, borderRadius: radius.inner, backgroundColor: c.soft, paddingHorizontal: PAD }]} />
+          {exact ? <Button label={say.save} disabled={!ok} onPress={type} /> : <Pair><Button kind="soft" label={say.back} onPress={() => setTyping(false)} /><Button label={say.save} disabled={!ok} onPress={type} /></Pair>}
         </View>
       ) : (
         <View style={{ gap: 8 }}>

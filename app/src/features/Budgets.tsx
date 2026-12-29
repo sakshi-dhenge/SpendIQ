@@ -15,7 +15,7 @@ import { c, PAD } from '../ui/tokens.ts';
 const SIDE = 4;
 
 /** The budgets on one card: picture, name, and how much is left or over, in words. A fifth one waits just past the edge. `unsure` while the start of the month is missing, so none is called low. */
-export function Budgets({ categories, spends, now, width, unsure, left, note, top: above }: { categories: Category[]; spends: Spend[]; now: Date; width: number; unsure: boolean; /** What all of them have left together. */ left: number; note?: string; /** A row over them on the same card. */ top?: ReactNode }) {
+export function Budgets({ categories, spends, now, width, unsure, left, note, below }: { categories: Category[]; spends: Spend[]; now: Date; width: number; unsure: boolean; /** What all of them have left together. */ left: number; note?: string; /** A row under them on the same card. */ below?: ReactNode }) {
   const { lang, copy } = useCopy();
   const say = homeCopy[lang];
   const states = categories.map((k) => categoryState(k, spends, now));
@@ -27,9 +27,7 @@ export function Budgets({ categories, spends, now, width, unsure, left, note, to
   return (
     <Panel style={{ paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: PAD }}>
-        {above}
-        <View style={{ paddingTop: above ? 12 : PAD }}>
-          {above ? <Hair /> : null}
+        <View style={{ paddingTop: PAD }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <T w="m">{left < 0 ? top.over : unsure ? top.first(monthName(now, lang)) : top.spend}</T>
             <Amount value={Math.abs(left)} size="big" w="s" color={left < 0 ? c.over : c.ink} />
@@ -41,6 +39,7 @@ export function Budgets({ categories, spends, now, width, unsure, left, note, to
         categories={categories} width={width} amounts={states.map((b) => Math.abs(b.left))} onPick={(k) => router.push({ pathname: '/category/[id]', params: { id: k.id } })}
         colour={(i) => (states[i].left < 0 ? c.over : states[i].tone !== 'ok' && !unsure ? c.low : c.ink)} under={mixed || left < 0 ? (i) => (states[i].left < 0 ? copy.over : copy.left) : undefined}
         says={(i) => (states[i].left < 0 ? say.budgetOver(-states[i].left) : say.budgetLeft(states[i].left))} />
+      {below ? <View style={{ paddingHorizontal: PAD }}><Hair />{below}</View> : null}
     </Panel>
   );
 }

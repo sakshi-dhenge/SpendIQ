@@ -6,10 +6,10 @@ import { daysShort, longDate } from '../../core/format.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
-import { feedback, Panel, T, Tap } from '../../ui/kit.tsx';
+import { feedback, T, Tap } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { c, radius, RING } from '../../ui/tokens.ts';
-import { hidden, Picked, Said, Title, useDraw, type At } from './draw.tsx';
+import { hidden, Picked, Said, useDraw, type At } from './draw.tsx';
 import type { Figure } from './figure.ts';
 import { LineRows, opens } from './Rows.tsx';
 
@@ -41,9 +41,8 @@ export function Days({ figure: f, ledger, lang, still }: { figure: Extract<Figur
   const [day, setDay] = useState(f.top);
   const on = f.days[day];
   return (
-    <Panel>
-      <View style={{ paddingVertical: 12, gap: 12 }}>
-        <Title>{f.title}</Title>
+    <View>
+      <View style={{ paddingTop: 4, paddingBottom: 12 }}>
         <Grid at={at} lang={lang} cells={[...Array.from({ length: f.offset }, () => null), ...f.days.map((d, i) => (
           <Tap key={d.key} disabled={!d.size} accessibilityLabel={`${d.name}, ${d.right}`} accessibilityState={{ selected: i === day }} onPress={() => { feedback('tick'); setDay(i); }}
             style={[tile, { backgroundColor: d.heat ? c.heat[d.heat - 1] : 'transparent' }, i === day && { borderWidth: RING, borderColor: c.ink }]}>
@@ -52,7 +51,7 @@ export function Days({ figure: f, ledger, lang, still }: { figure: Extract<Figur
         ))]} />
       </View>
       <Picked key={on.key} name={on.name} note={talkCopy[lang].payments(on.ids.length)} right={on.right} ids={on.ids} ledger={ledger} lang={lang} />
-    </Panel>
+    </View>
   );
 }
 
@@ -80,13 +79,12 @@ export function Coming({ figure: f, ledger, lang, still }: { figure: Extract<Fig
     );
   });
   return (
-    <Panel>
-      <View style={{ paddingVertical: 12, gap: 12 }}>
-        <Title>{f.title}</Title>
+    <View>
+      <View style={{ paddingTop: 4, paddingBottom: 12 }}>
         <Grid at={at} lang={lang} cells={cells} />
       </View>
       <LineRows lines={f.told ? [f.lines[on]] : shown} ledger={ledger} lang={lang} />
       {!f.told && shown.length < f.lines.length ? <Row title={talkCopy[lang].more(f.lines.length - shown.length)} arrow="open" onPress={() => setAll(true)} /> : null}
-    </Panel>
+    </View>
   );
 }

@@ -69,7 +69,7 @@ test('every language is heard, spoken and told a story in, and any other is refu
     const live = liveApp({ [HEAR]: reply({ transcript: 'ok' }), [SPEAK]: new Response('mp3', { headers: { 'content-type': 'audio/mpeg' } }) });
     assert.equal((await post(live.app, '/v1/hear', { audio: clip(), lang })).status, 200, lang);
     assert.equal((await speak(live.app, { text: 'ok', lang })).status, 200, lang);
-    assert.match((await live.to(SPEAK)[0].json()).speaker, /^[a-z]+_(?:en|hi|mr|bn|ta|te|kn|ml|gu|or)_[a-z]+$/);
+    assert.match((await live.to(SPEAK)[0].json()).speaker, /^[a-z]+_(?:en|hi|mr|bn|ta|te|kn|ml|gu|pa|or)_[a-z]+$/);
     assert.equal(readStory({ lang, lines }).lang, lang);
   }
   assert.equal((await post(liveApp({}).app, '/v1/hear', { audio: clip(), lang: 'ur-IN' })).status, 422);

@@ -1,30 +1,34 @@
 import { router, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { waysOf } from '../../brain/ways.ts';
 import { read } from '../../core/about.ts';
-import { dueDate, longDate, monthName, shortDate } from '../../core/format.ts';
-import type { GoalState } from '../../core/goal.ts';
-import { dayKey, hasGoal } from '../../core/money.ts';
+import { longDate, monthName } from '../../core/format.ts';
+import { payOffer, type GoalState } from '../../core/goal.ts';
+import { hasGoal } from '../../core/money.ts';
+import { nthPayday, paydays } from '../../core/pay.ts';
+import { reachedOn, withMore } from '../../core/whatIf.ts';
 import { Coach } from '../../features/Coach.tsx';
 import { OnSky } from '../../features/OnSky.tsx';
 import { useGoalStep } from '../../features/start/useGoalStep.tsx';
 import { useGoal } from '../../features/useGoal.ts';
+import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
 import { checkedWords, goalCopy } from '../../i18n/goal.ts';
+import { goalDay, goalPage, goalPageCopy } from '../../i18n/goalPage.ts';
 import { payeeName } from '../../i18n/payee.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
-import { categoryWords } from '../../i18n/words.ts';
+import { wayWords } from '../../i18n/ways.ts';
 import { GoalPicture } from '../../moment/GoalPicture.tsx';
 import { useAbout } from '../../state/about.ts';
-import { useDid } from '../../state/did.ts';
+import { world } from '../../state/did.ts';
 import { andBack, justDid } from '../../state/justDid.ts';
 import { useNow, useStore } from '../../state/store.ts';
-import { goalIcon } from '../../ui/goalIcon.ts';
-import { Amount, Badge, Button, Card, COLUMN, Dot, feedback, OnPage, Pair, Panel, Section, T, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
-
+import { Amount, Button, Cap, Card, COLUMN, feedback, OnPage, Panel, T, useReducedMotion, Wide } from '../../ui/kit.tsx';
 import { Parts } from '../../ui/Parts.tsx';
 import { Row } from '../../ui/Row.tsx';
 import { Screen } from '../../ui/Screen.tsx';
+import { Total } from '../../ui/Total.tsx';
 import { c, EDGE, TEXT } from '../../ui/tokens.ts';
 
 export default function GoalScreen() {
@@ -51,123 +55,84 @@ function Choose() {
   );
 }
 
-const wallet = (what: 'add' | 'out') => () => router.push(`/wallet?do=${what}` as Href);
 const ORDER = ['pay', 'skip', 'left', 'free', 'had'] as const;
+/** A change that brings the goal less than this much sooner isn't worth a line. */
+const WORTH = 7 * 86_400_000;
 
-/** Where the goal is: what is paid, what its virtual wallet holds, what gets them there, and where the money came from. */
+/** How far the goal is, what gets them there, and that the money is safe. Everything else is one tap behind. */
 function Goal() {
-  const goal = useStore((s) => s.goal);
-  const { lang, copy } = useCopy();
-  const { page: say, ...all } = goalCopy[lang];
+  const { goal, categories, setGoal, finishGoal } = useStore();
+  const { lang } = useCopy();
+  const { page: old, did } = goalCopy[lang];
+  const say = goalPageCopy[lang];
   const t = useNow();
-  const { g, can, money } = useGoal(t);
-  // Said on the first day the wallet is seen, and it is understood after that.
-  const known = useDid((s) => s.said.wallet);
-  useEffect(() => { if (!known && g.wallet) useDid.getState().say('wallet'); }, [known, !g.wallet]);
-  const sources = ORDER.filter((by) => g.from[by] > 0);
-  const noteOf = (by: (typeof ORDER)[number]) => {
-    const mine = g.lots.filter((x) => x.by === by);
-    if (by === 'skip') return say.skips(mine.length);
-    // What a month left was put in at the start of the next one.
-    const months = mine.map((x) => { const d = new Date(x.at); return monthName(by === 'left' ? new Date(d.getFullYear(), d.getMonth(), 0) : d, lang); });
-    return by === 'pay' || by === 'left' ? say.months([...new Set(months)]) : undefined;
+  const { l, g, can } = useGoal(t);
+  const repeats = useRepeatFacts(t);
+  const why = useAbout((s) => s.book).facts.find((f) => f.key === 'goalWhy')?.value;
+  const [open, setOpen] = useState(false);
+  const offer = payOffer(l, t, g);
+  const next = paydays(l.told ?? [], t).length ? nthPayday(1, l, t) : undefined;
+  const page = goalPage(goal, g, { now: t, lang, can, categories, next, offer });
+  // Their largest habit, once the plan holds as it is. Until then, one thing to do is enough.
+  const habit = useMemo(() => (g.fits && g.left && !g.short && g.checked === 'now' && !goal.paused ? waysOf({ ...world(), ...repeats }, t).find((w) => w.kind === 'habit') : undefined), [g, goal.paused, repeats, t.getTime()]);
+  const sooner = habit && g.arrivesOn && reachedOn(g.left, withMore(g.perDay, habit.saves), t);
+
+  const press = {
+    aside: () => router.push(`/wallet?do=add${offer ? `&id=${offer.id}` : ''}` as Href),
+    balance: () => router.push('/money?of=bank'),
+    ways: () => router.push('/ways'),
+    move: () => { feedback('confirm'); setGoal({ planDays: Math.round((+g.arrivesOn! - +new Date(`${goal.startedOn}T00:00:00`)) / 86_400_000) }); },
+    again: () => { feedback('confirm'); setGoal({ paused: undefined }); },
+    finish: () => { feedback('confirm'); justDid(did.finished(goal.name, g.wallet), andBack(useStore, finishGoal)); },
   };
-  const has = money.free && g.checked !== 'old' ? money.free.bank : undefined;
+  const quicker = !!sooner && +g.arrivesOn! - +sooner >= WORTH;
   return (
-    <Screen tab title={goal.name} right={goal.picture ? <GoalPicture picture={goal.picture} size={48} /> : <Badge icon={goalIcon(goal.name)} saved size={48} />}>
-      <OnPage>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginLeft: -2 }}>
-          <Amount value={g.saved} size="hero" w="s" />
-          <T w="m" color={c.onSky}>{copy.of(goal.target)}</T>
+    <Screen tab title={goal.name} note={why ? <T size="small" color={c.onSky}>{why}</T> : undefined} right={goal.picture ? <GoalPicture picture={goal.picture} size={48} /> : undefined}>
+      <OnPage style={{ gap: 12, paddingBottom: 12 }}>
+        <Total value={page.amount} label={page.label} />
+        <View accessible accessibilityRole="image" accessibilityLabel={say.bar(g.saved, goal.target)}>
+          <Parts parts={[{ size: g.saved, colour: c.saved }, { size: g.left, colour: c.track }]} />
         </View>
-        <View accessible accessibilityRole="image" accessibilityLabel={say.bar(g.paid, g.wallet, goal.target)} style={{ marginTop: 12, gap: 8 }}>
-          <Parts parts={[{ size: g.paid, colour: c.ink }, { size: g.wallet, colour: c.saved }, { size: g.left, colour: c.track }]} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
-            {g.paid ? <Key colour={c.ink} text={say.paid(g.paid)} /> : null}
-            {g.wallet || !g.paid ? <Key colour={c.saved} text={g.wallet ? say.inWallet(g.wallet) : say.empty} /> : null}
-          </View>
-        </View>
-        {g.wallet && (!known || known === dayKey(t)) ? <T size="small" color={c.onSky} style={{ paddingTop: 8 }}>{all.keeps}</T> : null}
       </OnPage>
-
-      {g.short && g.checked === 'now' && !goal.paused ? <Short g={g} /> : null}
-      <Plan g={g} can={can} />
-      {g.checked === 'now' ? null : (
-        <Card>
-          <T>{checkedWords(g, t, lang)}</T>
-          <Button kind="soft" label={all.checked.add} onPress={() => router.push('/money?of=bank')} />
-        </Card>
-      )}
-
-      {sources.length || g.beside ? (
-        <Section label={say.from}>
-          {sources.map((by, i) => <Row key={by} first={!i} title={say.by[by]} note={noteOf(by)} right={<Amount value={g.from[by]} w="s" style={COLUMN} />} />)}
-          {g.beside ? <Row first={!sources.length} title={say.by.beside} right={<Amount value={g.beside} w="s" style={COLUMN} />} /> : null}
-        </Section>
-      ) : null}
-      {g.payments.length ? (
-        <Section label={say.paidFor}>
-          {[...g.payments].reverse().map((s, i) => <Row key={s.id} first={!i} title={[s.item, payeeName(s.merchant, lang)].filter(Boolean).join(', ')} note={say.paidOn(longDate(new Date(s.at), lang))} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} right={<Amount value={s.amount} w="s" style={COLUMN} />} />)}
-        </Section>
-      ) : null}
+      <Card style={quicker ? { paddingBottom: 4 } : undefined}>
+        <View style={{ gap: 4 }}><T size="big" w="s">{page.title}</T>{page.note ? <T color={c.sub}>{page.note}</T> : null}</View>
+        {page.press ? <Button label={page.press.label} onPress={press[page.press.do]} /> : null}
+        {quicker ? <Row title={<T color={c.sub}>{say.faster(wayWords(habit, lang).title, goalDay(sooner, t, lang))}</T>} onPress={() => router.push('/ways')} /> : null}
+      </Card>
       <Panel>
-        {has === undefined ? null : <Row first title={say.where(has)} note={say.whereNote(Math.max(0, money.free!.free))} onPress={() => router.push('/holds' as Href)} />}
-        <Row first={has === undefined} title={say.change} onPress={() => router.push('/setup?step=4')} />
+        {g.saved || g.promised ? (
+          <Row first title={page.saved} note={page.safe} open={open} onPress={() => setOpen(!open)}><Inside g={g} t={t} /></Row>
+        ) : <Row first title={page.saved} note={page.safe} />}
+        <Row title={old.change} onPress={() => router.push('/setup?step=4')} />
       </Panel>
-      {g.checked === 'now' ? <Whisper>{checkedWords(g, t, lang)}</Whisper> : null}
     </Screen>
   );
 }
 
-const Key = ({ colour, text }: { colour: string; text: string }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot color={colour} /><T size="small" w="m">{text}</T></View>;
-
-/** Part of the wallet is needed elsewhere this month: how much is there, what took it, and that it comes back. */
-function Short({ g }: { g: GoalState }) {
+/** Where it came from, what is paid already, and the way to take some out. */
+function Inside({ g, t }: { g: GoalState; t: Date }) {
   const { lang } = useCopy();
-  const say = goalCopy[lang].page;
-  const categories = useStore((s) => s.categories);
-  const { took } = g;
-  const why = !took ? say.tookOther : 'card' in took ? say.tookCard(took.card) : 'budget' in took ? say.tookBudget(categoryWords(lang, categories.find((k) => k.id === took.budget)!), took.amount) : say.tookPayment([took.spend.item, payeeName(took.spend.merchant, lang)].filter(Boolean)[0]!, took.amount);
-  return <Card style={{ gap: 4 }}><T size="big" w="s">{say.short(g.wallet, g.promised)}</T><T color={c.sub}>{`${why} ${say.back}`}</T></Card>;
-}
-
-/** What a month has to put in and the day that brings. When their day asks more than a month leaves, one that fits, or an amount that does. */
-function Plan({ g, can }: { g: GoalState; can: number }) {
-  const { goal, setGoal, finishGoal } = useStore();
-  const { lang } = useCopy();
-  const { page: say, did, ...all } = goalCopy[lang];
-  const t = useNow();
-  // A Marathi ending can't stand on a month cut short.
-  const on = (d: Date) => dueDate(d, t, lang).replace(shortDate(d, lang), (short) => (lang === 'mr-IN' ? longDate(d, lang) : short));
-  const change = (to: Partial<typeof goal>) => { feedback('confirm'); setGoal(to); };
-  const planDays = (d: Date) => Math.round((+d - +new Date(`${goal.startedOn}T00:00:00`)) / 86_400_000);
-  if (goal.paused) return <Said title={say.paused} note={say.pausedNote}><Button label={say.again} onPress={() => change({ paused: undefined })} /></Said>;
-  if (!g.left) return (
-    <Said title={say.done} note={say.doneNote}>
-      <Button label={say.finish} onPress={() => { feedback('confirm'); justDid(did.finished(goal.name, g.wallet), andBack(useStore, finishGoal)); }} />
-    </Said>
-  );
-  const passed = +g.by <= +new Date(t.getFullYear(), t.getMonth(), t.getDate());
-  const date = on(g.by);
-  // Without anything free there is nothing to add, and one button leads a page.
-  const both = <Pair>{can ? <Button kind={g.fits ? undefined : 'soft'} label={all.add} onPress={wallet('add')} /> : null}{g.promised ? <Button kind="soft" label={all.takeOut} onPress={wallet('out')} /> : null}</Pair>;
-  if (g.fits) return <Said title={g.monthly >= g.left ? say.last(g.left, date) : say.pace(g.monthly, date)} note={say.paceNote}>{can || g.promised ? both : null}</Said>;
-  const { arrivesOn, smaller } = g;
+  const { page: old, holds } = goalCopy[lang];
+  const months = (by: (typeof ORDER)[number]) => {
+    const mine = g.lots.filter((x) => x.by === by);
+    if (by === 'skip') return old.skips(mine.length);
+    // What a month left was put in at the start of the next one.
+    const names = mine.map((x) => { const d = new Date(x.at); return monthName(by === 'left' ? new Date(d.getFullYear(), d.getMonth(), 0) : d, lang); });
+    return by === 'pay' || by === 'left' ? old.months([...new Set(names)]) : undefined;
+  };
+  const amount = (n: number) => <Amount value={n} w="s" style={COLUMN} />;
   return (
-    <>
-      <Said title={passed ? say.passed(date) : say.tooMuch(date, g.monthly)} note={g.leaves === undefined ? undefined : g.leaves > 0 ? say.leaves(Math.floor(g.leaves / 100) * 100) : say.leavesNone}>
-        {arrivesOn || smaller ? (
-          <Pair>
-            {arrivesOn ? <Button label={say.makeIt(on(arrivesOn))} onPress={() => change({ planDays: planDays(arrivesOn) })} /> : null}
-            {smaller ? <Button kind="soft" label={say.save(smaller)} onPress={() => change({ target: smaller })} /> : null}
-          </Pair>
-        ) : <Button kind="soft" label={say.change} onPress={() => router.push('/setup?step=4')} />}
-      </Said>
-      {can || g.promised ? <Card>{both}</Card> : null}
-    </>
+    <View>
+      <Cap>{old.from}</Cap>
+      {ORDER.filter((by) => g.from[by] > 0).map((by, i) => <Row key={by} first={!i} title={old.by[by]} note={months(by)} right={amount(g.from[by])} arrow="room" />)}
+      {g.beside ? <Row title={old.by.beside} right={amount(g.beside)} arrow="room" /> : null}
+      {g.short && g.checked === 'now' ? <T size="small" color={c.sub} style={{ paddingBottom: 12 }}>{old.short(g.wallet, g.promised)}</T> : null}
+      {g.payments.length ? <Cap>{old.paidFor}</Cap> : null}
+      {[...g.payments].reverse().map((s, i) => <Row key={s.id} first={!i} title={s.item || payeeName(s.merchant, lang)} note={old.paidOn(longDate(new Date(s.at), lang))} onPress={() => router.push({ pathname: '/payment', params: { id: s.id } })} right={amount(s.amount)} />)}
+      <View style={{ marginTop: 12 }}>
+        {g.checked === 'now' ? <Row title={holds.plain} note={checkedWords(g, t, lang)} onPress={() => router.push('/holds' as Href)} /> : null}
+        {g.wallet && !g.short ? <Row title={goalPageCopy[lang].out} onPress={() => router.push('/wallet?do=out' as Href)} /> : null}
+      </View>
+    </View>
   );
 }
-
-const Said = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
-  <Card><View style={{ gap: 4 }}><T size="big" w="s">{title}</T>{note ? <T color={c.sub}>{note}</T> : null}</View>{children}</Card>
-);

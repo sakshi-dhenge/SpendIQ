@@ -27,6 +27,11 @@ test('blame, an address nobody gave and an unfilled slot are caught, and stars, 
   assert.ok(long.say.split(/\s+/).length <= 130 && long.say.includes('\n\n') && long.say.endsWith('.'));
   assert.deepEqual(read('Fine.', { next: ['What about ₹777?', 'And last month?'] }).next, ['And last month?']);
 });
+test('a promise needs an action, in both current and older replies', () => {
+  wrong('याद दिला दूँगा।', 'याद दिला दूँगी।', 'याद दिलाऊँगा।', 'याद दिलाऊंगी।', 'जोड़ दूंगा।', 'बता दूँगा जब समय आएगा।',
+    'Yaad dila doonga.', 'Yaad dila dungi.', 'Yaad dilaunga.', 'Yaad dilaungi.', 'Set kar dunga.', 'Note kar doongi.',
+    'ਯਾਦ ਕਰਵਾਵਾਂਗਾ।', 'ਯਾਦ ਕਰਵਾਊਂਗੀ।', 'ਯਾਦ ਕਰਵਾ ਦਿਆਂਗਾ।', 'ਯਾਦ ਕਰਵਾ ਦਿਆਂਗੀ।');
+});
 test('he never guesses whether they are a woman or a man, and still speaks of himself', () => {
   wrong('दर्ज करना चाहती हैं?', 'क्या आप ज़्यादा खर्च करती हैं?', 'क्या जोड़ना चाहते हैं?');
   assert.equal(check({ say: 'हाँ, इसे ले सकती हैं।', show: [] }, { known, sources, names: newNames(), lang: 'hi-IN' }).say, 'हाँ, इसे ले सकते हैं।');

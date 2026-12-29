@@ -5,15 +5,14 @@ import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import { LANGUAGES } from '../../core/langs.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
-import { ChangePerson, startAgain } from '../../features/person';
+import { ChangePerson, leaving, StartAgain, toSample } from '../../features/person';
 import { usePause } from '../../features/usePause.ts';
 import { ChoicePair } from '../../features/Renewal.tsx';
 import { useAlerts } from '../../features/start/useAlerts.ts';
-import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
+import { comeBack, useVisiting } from '../../features/start/visit.ts';
 import { usePinWidget } from '../../guard/usePinWidget.ts';
 import { rupees } from '../../core/format.ts';
 import { factLine } from '../../i18n/about.ts';
-import { didCopy } from '../../i18n/did.ts';
 import { goalCopy } from '../../i18n/goal.ts';
 import { jobsCopy } from '../../i18n/jobs.ts';
 import { knowCopy } from '../../i18n/know.ts';
@@ -23,7 +22,6 @@ import { useCopy } from '../../i18n/useCopy.ts';
 import { widgetCopy } from '../../i18n/widget.ts';
 import { useAbout } from '../../state/about.ts';
 import { useJobs } from '../../state/jobs.ts';
-import { justDid } from '../../state/justDid.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { useNow, useStore } from '../../state/store.ts';
 import { Screen } from '../../ui/Screen.tsx';
@@ -55,8 +53,8 @@ export default function More() {
   const [failed, setFailed] = useState(false);
   const go = (href: Href) => () => router.push(href);
 
-  const visit = () => visitSample().then(() => router.replace('/'), () => { setAsking(false); setFailed(true); });
-  const back = () => void comeBack().then((ok) => ok && router.replace('/'));
+  const visit = () => toSample().catch(() => { setAsking(false); setFailed(true); });
+  const back = () => void leaving().then(comeBack).then((ok) => ok && router.replace('/'));
 
   return (
     <Screen tab title={say.title}>
@@ -80,33 +78,29 @@ export default function More() {
         <Row first icon="file" {...say.add} onPress={go('/add')} />
         <Row icon="repeat" title={say.repeats} note={due.length ? say.repeatsFound(due.length, monthlyTotal(due)) : say.repeatsNone} onPress={go('/repeats')} />
         <Row icon="groceries" title={jobsCopy[lang].page.title} note={waiting ? say.wishes(waiting) : jobsCopy[lang].page.does} onPress={go('/helper')} />
+        <Row icon="cash" title={copy.setup.pay.title} note={copy.setup.pay.note} onPress={go('/setup?step=2')} />
+        <Row icon="shield" title={goalCopy[lang].cushion.title} note={s.profile.cushion ? undefined : goalCopy[lang].cushion.note} right={s.profile.cushion ? <T w="s">{rupees(s.profile.cushion)}</T> : undefined} onPress={go('/wallet?do=cushion')} />
       </Section>
 
       <Section label={p.how}>
         <Row first icon="language" title={say.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} onPress={go('/language')} />
         <Row icon="image" title={say.look.title} below={<Segments options={[['auto', say.look.auto], ['light', say.look.light], ['dark', say.look.dark]]} value={s.profile.look ?? 'auto'} onPick={(id) => s.setProfile({ look: id === 'auto' ? undefined : id })} />} />
-        <Row icon="cash" title={copy.setup.pay.title} note={copy.setup.pay.note} onPress={go('/setup?step=2')} />
-        <Row icon="shield" title={goalCopy[lang].cushion.title} note={s.profile.cushion ? undefined : goalCopy[lang].cushion.note} right={s.profile.cushion ? <T w="s">{rupees(s.profile.cushion)}</T> : undefined} onPress={go('/wallet?do=cushion')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
         <Row icon="phone" title={copy.setup.apps.title} note={alerts.on === false ? copy.setup.apps.off : say.permissions} onPress={go('/setup?step=5')} />
-        <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
         {pause ? <Row icon="clock" title={pause.title} note={pause.note} label={pause.title} on={pause.on} onPress={pause.toggle} /> : null}
+        <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
       </Section>
 
       {/* The sample tools are for looking around, so they wait behind one row. */}
       <Section>
         <Row first icon="store" {...p.tryOut} open={tools} onPress={() => { setTools(!tools); setAsking(false); }}>
           <View>
-            <Row {...say.bubble} onPress={go('/shop')} />
+            <Row title={say.bubble.note} onPress={go('/shop')} />
             {pause ? <Row {...pause.show} onPress={go('/shop?show=pause')} /> : null}
             {nudges.preview ? <Row title={nudges.preview.title} note={nudges.preview.note} onPress={nudges.preview.ready ? nudges.preview.show : undefined} /> : null}
             {s.demo ? (
-              <Row
-                title={say.reset} open={asking} onPress={() => setAsking(!asking)}>
-                <T size="small" color={c.sub}>{didCopy[lang].wipes}</T>
-                <ChoicePair lead choices={[{ label: p.stay, onPress: () => setAsking(false) }, { label: didCopy[lang].restart, onPress: async () => { await startAgain(); setAsking(false); justDid(didCopy[lang].again); router.replace('/'); } }]} />
-              </Row>
+              <StartAgain told />
             ) : asking ? (
               <Row
                 title={p.putAside} note={p.putAsideNote}
@@ -119,7 +113,7 @@ export default function More() {
         </Row>
       </Section>
 
-      {s.demo && !visiting ? <View style={{ paddingTop: 12 }}><Button label={say.ownMoney} onPress={() => { s.leaveDemo(); router.replace('/setup'); }} /></View> : null}
+      {s.demo && !visiting ? <View style={{ paddingTop: 12 }}><Button label={say.ownMoney} onPress={() => void leaving().then(() => { s.leaveDemo(); router.replace('/setup'); })} /></View> : null}
     </Screen>
   );
 }

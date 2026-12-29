@@ -27,7 +27,7 @@ export const jobsCopy: (typeof Copy)['en-IN'] = {
     none: 'તમારી યાદીમાં હજુ કંઈ નથી',
     start: {
       watch: 'રનિંગ શૂઝ 2,000 થી ઓછા થાય ત્યારે જણાવજો',
-      watchNote: 'હું ભાવ જોતી રહીશ, અને એકવાર જણાવીશ',
+      watchNote: 'હું ભાવ જોતો રહીશ, અને એકવાર જણાવીશ',
     },
     at: (n, shop, plus, checked) => `${shop} પર ${n}${plus ? ', ડિલિવરી ચાર્જ વગર' : ''}, ${checked} તપાસ્યું`,
     checked: (h) => (h < 1 ? 'હમણાં જ' : h < 24 ? `${h} કલાક પહેલાં` : `${Math.floor(h / 24)} દિવસ પહેલાં`),
