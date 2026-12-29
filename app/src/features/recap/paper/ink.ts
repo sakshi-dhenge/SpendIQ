@@ -1,0 +1,26 @@
+import { PixelRatio } from 'react-native';
+
+/** The colours of the paper, and nothing else is printed on it. */
+export const PAPER = '#e9eae7';
+export const INK = '#14161c';
+export const RED = '#b3141d';
+export const TRACK = '#b9bab8';
+export const WHITE = '#fbfbf9';
+
+export const FONTS = { mast: 'PaperMast', head: 'PaperHead', headDeva: 'PaperHeadDeva', text: 'PaperText', italic: 'PaperTextItalic', textDeva: 'PaperTextDeva', button: 'AnekDevanagari_600SemiBold' } as const;
+
+export const PICTURES = {
+  headphones: require('../../../../assets/recap/paper/headphones.webp'),
+  sunglasses: require('../../../../assets/recap/paper/sunglasses.webp'),
+  pizza: require('../../../../assets/recap/paper/pizza.webp'),
+  streaming: require('../../../../assets/recap/paper/tv.webp'),
+  trip: require('../../../../assets/recap/paper/suitcase.webp'),
+};
+
+/** Everything grows with the width of the phone. `tight` is a short phone or enlarged text: lines close up and what can be missed goes. */
+export type Sheet = { side: number; room: number; cq: number; tight: boolean };
+export function sheetOf(width: number, height: number): Sheet {
+  const side = Math.max(width < 374 ? 18 : 24, (width - 480) / 2);
+  const room = width - side * 2;
+  return { side, room, cq: (room + 48) / 100, tight: height < 566 || (height < 680 && PixelRatio.getFontScale() > 1.05) };
+}
