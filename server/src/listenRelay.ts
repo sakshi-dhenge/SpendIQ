@@ -1,0 +1,70 @@
+export const MAX_FRAME = 16_000; // 500 ms at 16 kHz, signed 16-bit mono.
+const MAX_AUDIO = 30 * 16_000 * 2;
+const END = '{"event":"end"}';
+
+export const endpoint = (base = 'https://api.sarvam.ai') => base + '/speech-to-text-realtime/ws';
+
+export function speechUrl(address: string, language: string, terms?: string[]) {
+  const url = new URL(address);
+  url.search = new URLSearchParams({ language_code: language, model: 'saaras:v4', mode: 'codemix', ...(terms && { keyterms: JSON.stringify(terms) }),
+    stream_type: 'fast', encoding: 'linear16', sample_rate: '16000' }).toString();
+  return url;
+}
+
+type Frame = ArrayBuffer | string;
+type Phone = { send(text: string): void; close(code: number): void; readonly bufferedAmount: number };
+
+/** Buffer the handshake in order. The phone's end stops input, but only session.end completes the last transcript. */
+export function relay(phone: Phone, disconnect: (code: number) => void) {
+  let finished = false;
+  let ending = false;
+  let bytes = 0;
+  let send: ((frame: Frame) => void) | undefined;
+  const waiting: Frame[] = [];
+  const timer = setTimeout(() => stop(1008), 30_000);
+
+  function stop(code?: number) {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    waiting.length = 0;
+    disconnect(code ?? 1000);
+    if (code) phone.close(code);
+  }
+
+  return {
+    closed: () => stop(),
+    failed: () => stop(1011),
+    open(write: (frame: Frame) => void) {
+      if (finished) return;
+      send = write;
+      for (const frame of waiting) write(frame);
+      waiting.length = 0;
+    },
+    audio(data: unknown) {
+      if (finished) return;
+      if (ending) return stop(1008);
+      if (typeof data === 'string' && data.length <= MAX_FRAME && /^\s*\{\s*"event"\s*:\s*"end"\s*\}\s*$/.test(data)) ending = true;
+      else if (data instanceof ArrayBuffer && data.byteLength && data.byteLength % 2 === 0 && data.byteLength <= MAX_FRAME) {
+        bytes += data.byteLength;
+        if (bytes > MAX_AUDIO) return stop(1008);
+      } else return stop(1008);
+      const frame = typeof data === 'string' ? END : data;
+      if (send) send(frame);
+      else if (waiting.length < 250) waiting.push(frame);
+      else stop(1008);
+    },
+    transcript(raw: string) {
+      if (finished) return;
+      let message;
+      try { message = JSON.parse(raw); } catch { return stop(1011); }
+      const event = message?.event;
+      if (event === 'session.end') return stop(1000);
+      if (event === 'error') return stop(1011);
+      if (event !== 'transcript.partial' && event !== 'transcript.final') return;
+      if (typeof message.text !== 'string' || message.text.length > 500) return stop(1011);
+      if (phone.bufferedAmount > 64_000) return stop(1008);
+      phone.send(JSON.stringify({ event, text: message.text }));
+    },
+  };
+}

@@ -66,7 +66,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 
 - `amount` is 0 when the user said no price. The server drops a price the model can't back with words the user said.
 - `confident: false` means the app should ask which category it is.
-- [The summary of a month](../app/src/ai/wire.ts) has one exact shape. `/v1/agent` checks every field before reserving a unit.
+- [The summary of a month](../app/src/ai/wire.ts) has one exact shape. `/v1/agent` checks every field before any money is counted.
   Unknown fields, `@` or six consecutive digits in any string return 422. The log names only a known field. The phone must
   still remove personal details before sending anything.
 - [The agent contract](../app/src/ai/agent/types.ts) and [tool definitions](../app/src/ai/agent/tools.ts) are shared with the phone.
@@ -80,7 +80,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
   keeps the latest 40 calls in memory. Production has no such endpoint.
 - Fixed instructions come first. Then come today's date, known facts, the goal, complete months, budgets, places, up to four earlier
   turns and the question. An unseen previous month appears as a dash. Zero means that month was seen and there was no spending.
-  A round writes at most 1,024 tokens.
+  A round writes at most 1,400 tokens.
 - `answer` has the shape of [`ModelAnswer`](../app/src/core/aboutAnswer.ts), where 0 or an empty string means it wasn't said.
   It is `null` in mock mode or when the model fails, and the app reads `heard` with its own offline reader. The app
   also drops amounts that weren't said and works out the dates.
@@ -89,7 +89,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
   This is a heuristic. An unfamiliar personal name may still look like a business. The server does not log or store the names.
   `said` is the exact input. `name` is a readable version of up to 40 characters. The server drops unrecognised kinds,
   people, cash, unrelated names, duplicate replies and uncertain results. A failed call or unreadable reply returns an error.
-  One live batch costs one unit, has a 16-second deadline and does not retry. Mock mode only recognises sample shops.
+  One live batch is one call, has a 16-second deadline and does not retry. Mock mode only recognises sample shops.
 - `/v1/hear` has ten seconds including a possible retry. One round of `/v1/agent` has sixteen seconds, including one repair when
   the model's call is malformed. A failed or late model call is not retried. The server returns an error, and the phone answers
   with its own reader.
@@ -116,8 +116,8 @@ audio there. React Native can send the bearer header. Browser WebSockets cannot 
    `session.end`. Use `cancel()` to abandon the stream. An incomplete close should send the recording to `/v1/hear`.
 
 The relay uses [realtime Saaras](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe/realtime/ws),
-fast partials and automatic speech detection. It forwards no provider metadata or errors. One connection costs
-one unit, shares the minute and daily limits, and ends at 30 seconds or 960,000 audio bytes. The subscription
+fast partials and automatic speech detection. It forwards no provider metadata or errors. One connection counts
+as 25 paise, the price of its longest 30 seconds, shares the minute and daily limits, and ends at 30 seconds or 960,000 audio bytes. The subscription
 key stays in the upstream handshake. No audio or transcript is logged.
 
 ## Does it understand people?
@@ -180,10 +180,10 @@ own cache of up to an hour, and `seenAt` is when the price was really read.
 
 A search has nine seconds, including at most one retry after a server or connection error. QuickCommerceAPI's
 [status page](https://api.quickcommerceapi.com/v1/status) shows typical grocery searches taking 3.5 to 4.7 seconds. One attempt per shop and product counts
-against that key's daily limit and `DAILY_LIMIT`. Three products at four shops use 12 units before retries, and one product at
-Amazon and Flipkart uses two.
+against that key's daily limit, and takes one paisa from `DAILY_RUPEES`, so that zero stops shops too. Three products at four shops
+are 12 searches before retries, and one product at Amazon and Flipkart is two.
 Repeated lookups share the same in-flight request and cached result for two minutes in one server instance.
-The shopping counters are per process or Worker isolate and reset on restart. The shared `DAILY_LIMIT` below
+The shopping counters are per process or Worker isolate and reset on restart. The shared `DAILY_RUPEES` below
 also bounds shopping across Worker locations. All counters roll over at 5:30 AM IST.
 
 ### Free prices
@@ -245,37 +245,70 @@ No other shop is switched on. Checked on 27 December 2026 with plain requests, f
 | `QUICKCOMMERCE_DAILY_LIMIT` | `48` | Grocery searches per instance per day. Zero blocks them |
 | `SERPAPI_API_KEY` | | Server only. Turns on Google search and live Amazon.in and Flipkart prices in live mode |
 | `SERPAPI_DAILY_LIMIT` | `40` | Amazon.in and Flipkart searches per instance per day. The free plan has 250 a month |
-| `SEARCH_DAILY_LIMIT` | `20` | Web searches per instance per UTC day, also counted against `DAILY_LIMIT`. Zero disables search |
+| `SEARCH_DAILY_LIMIT` | `20` | Web searches per instance per UTC day, each also taking one paisa from `DAILY_RUPEES`. Zero disables search |
 | `OPEN_SHOPS_DAILY_LIMIT` | 200 | Free searches of brands' own shops a day, in live mode. `0` turns them off |
 | `FAIR_PRICES` | on | `off` stops the daily read of official average prices |
 | `SHOP_LOCATION` | | Where to look up prices when the app sends no location, as `12.97,77.59`. Needed for any live price today |
-| `DAILY_LIMIT` | `100` | Live request units across all clients per UTC day. Zero blocks live requests |
+| `DAILY_RUPEES` | `50` | The most Sarvam may cost in one UTC day, for everybody together, before GST. `0` stops every paid call |
 | `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |
 | `CORS_ORIGINS` | `http://localhost:8081` | Browser origins allowed to call the server, separated by commas |
-| `RATE_LIMIT_PER_MINUTE` | `30` | Calls per IP address. A document counts as 5. Node only: on Cloudflare it is in `wrangler.jsonc` |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Calls per IP address. A document counts as 5. This is about speed, not money. Node only: on Cloudflare it is in `wrangler.jsonc` |
 | `TRUSTED_PROXIES` | `0` | Reverse proxies in front of Node. Set 1 on most hosts, or everyone shares one limit |
 | `PORT` | `8787` | Node only |
 
 ## Protecting live credits
 
-The minute limit slows one IP. CORS only controls browsers. To block casual unauthenticated use, set a long random
+The minute limit, 120 calls, slows one IP. A POST from a website that isn't in `CORS_ORIGINS` gets 403, because CORS alone would let it
+send a form without reading the answer. The phone app sends no `Origin`, so it passes, and so does any script. To block casual unauthenticated use, set a long random
 `APP_TOKEN` and send `Authorization: Bearer <token>` over HTTPS. On Workers use `npx wrangler secret put APP_TOKEN`.
 A token embedded in an app can be extracted and replayed. Keep the Sarvam key on the server.
 
-The daily ceiling limits damage even with many IPs or a leaked token. Each valid live request reserves one unit
-before calling Sarvam, or five for a document. Failed calls still count. This approximates cost because retries,
-audio length and page counts vary. At the limit, HTTP 429 with `retryable: false` tells the app to switch offline.
-Health checks, preflight and mock mode are free.
+### At most this many rupees a day
 
-Node counts in memory in one process. Restarts reset it and replicas have separate counters, so the ceiling is
-approximate across restarts or multiple processes. Workers share one SQLite-backed Durable Object across locations.
-Its synchronous update persists only the UTC date and total. Deploy the binding and migration in `wrangler.jsonc`.
+`DAILY_RUPEES` is counted in whole paise in [sarvam.ts](src/sarvam.ts), at the one place where a call leaves for Sarvam. So retries, the
+agent's second try, and the category questions after a purchase or a document are all counted. Live
+transcription has its own connection and is counted in [app.ts](src/app.ts). Each call takes the most it can cost before it leaves:
+
+| Call | Counted as |
+|---|---|
+| Speech | Its characters. 600 letters are ₹1.20 |
+| A recording or a live stream | The longest Sarvam takes, 30 seconds: 25 paise. A file's size doesn't say how long it lasts |
+| A document | Its pages, at ₹1 for a receipt or UPI Lite and ₹2.50 for a statement. 15 pages of a statement are ₹37.50 |
+| Chat | Everything it is sent, plus its longest answer. About 13 paise for a round of the agent |
+| Category questions | Everything they are sent. A paisa or two |
+
+A question asked aloud, with one round of chat and a 300-letter answer read out, counts as about ₹1, so ₹50 is about 50 of them.
+The real bill is lower: most recordings and answers are shorter, and nothing is given back afterwards. GST comes on top. The prices
+are in one table in `sarvam.ts`, read on 29 December 2026. Sarvam calls its 105B price introductory until the end of 2026, so read
+the [price list](https://docs.sarvam.ai/api/getting-started/pricing.md) again in January.
+
+At the limit a call gets HTTP 429 with `retryable: false`, or our own reading of the words where the server has one, and the app
+goes on alone. Health checks, preflight, refused requests and mock mode are free. The day begins at 5:30 AM IST.
+
+Node counts in memory in one process, so a restart begins again and two copies count apart. Workers share one SQLite-backed Durable
+Object across locations. It keeps only the UTC date and the total, and changes both in one step, so calls made at the same moment
+can't pass the limit together. Each paid call waits for its answer first. Deploy the binding and migration in `wrangler.jsonc`.
+
+There is no share for each address. One script could use up the day, but never more than the day, and people in one office have one
+address.
+
+### Stop all spending now
+
+```sh
+RUPEES=0 npm run deploy
+```
+
+Run it in `server/`. Phones and the web demo need no new build: they answer from their own reader and the phone's voice. Only
+a recording can't be written down without Sarvam, so there the app asks them to type. A call already on its way still finishes. `npm run deploy` starts again at ₹50, and `RUPEES=200 npm run deploy` allows more. What was used today still counts.
+Don't use `SARVAM_MODE=mock` for this: it gives a recording in the sample month a made-up sentence. If Cloudflare can't be reached, turn
+the key off in Sarvam's dashboard.
 
 ## Cloudflare Workers
 
 `wrangler.jsonc` has the settings for `npm run worker`. To put the server online:
 
-1. `npx wrangler login`, then `npm run deploy`. It uses Sarvam for real, answers our web demo and phones, and stops after 1,000 calls a day.
+1. `npx wrangler login`, then `npm run deploy`. It uses Sarvam for real, answers our web demo and phones, and stops at ₹50 a day.
+   For another amount, put it in front: `RUPEES=200 npm run deploy`. `RUPEES=0` [stops all spending](#stop-all-spending-now).
 2. `npx wrangler secret put SARVAM_API_KEY`. Until this is set, every call fails and the app answers by itself.
 3. Open `https://<the address it printed>/health`. It should say `{"ok":true,"mode":"live"}`.
 4. Give that address to the builds as `EXPO_PUBLIC_COACH_URL`, in the `env` of the export step in `site.yml` and the build step in `android.yml`.

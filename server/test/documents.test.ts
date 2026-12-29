@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { deflateSync } from 'node:zlib';
+import { checkDocument } from '../src/pdf.ts';
 import { cleanMerchant, cleanRef, indiaDay, readDay, readTime, rowsFromExtract, wholeRupees } from '../src/documents.ts';
 
 const TODAY = '2026-12-26';
@@ -67,4 +69,33 @@ test('failed UPI Lite payments are not spends, and a receipt is one spend', () =
   const [row] = rowsFromExtract('receipt', receipt, { date: { confidence: 0.9, normalized_value: '2026-12-25' }, debit: { confidence: 0.95 } }, NOW);
   assert.deepEqual([row.at, row.amount, row.review, row.hint], ['2026-12-25', 684, false, 'Smart Bazaar: rice, dal']);
   assert.deepEqual(rowsFromExtract('receipt', { payee: null, debit: null }, {}, NOW), []);
+});
+
+test('PDF page limits include compressed pages alongside ordinary pages, even with an indirect length', async () => {
+  const page = '<</Type\t/Page/Parent 1 0 R>>';
+  const make = (n: number) => {
+    const compressed = deflateSync(page.repeat(n));
+    return Buffer.concat([Buffer.from('%PDF-1.7\n' + page + '\n2 0 obj<</Length 3 0 R/Type/ObjStm/Filter/FlateDecode>>stream\n'),
+      compressed, Buffer.from('\r\nendstream\nendobj\n3 0 obj\n' + compressed.length + '\nendobj')]);
+  };
+  assert.equal((await checkDocument(make(14))).pages, 15);
+  await assert.rejects(checkDocument(make(15)), { status: 413 });
+});
+
+test('PDFs with an unreadable compressed page count are refused even if a plain page is visible', async () => {
+  const broken = Buffer.from('%PDF-1.7\n<</Type/Page>>\n2 0 obj<</Type/ObjStm/Filter/FlateDecode>>stream\nbroken\nendstream');
+  await assert.rejects(checkDocument(broken), { status: 422 });
+});
+
+test('billing uses one page for pictures and ignores the PDF page tree itself', async () => {
+  assert.equal((await checkDocument(Uint8Array.of(255, 216, 255))).pages, 1);
+  const input = Buffer.from('prefix%PDF-1.7\n<</Type/Pages/Count 1>><</Type% comment\r\n/Page>>');
+  assert.equal((await checkDocument(input.subarray(6))).pages, 1);
+  await assert.rejects(checkDocument(Buffer.concat([input.subarray(6), Buffer.from('/Encrypt<<>>')])), { status: 422 });
+});
+
+test('hex escapes in PDF names cannot hide a page or an encryption entry', async () => {
+  const file = Buffer.from('%PDF-1.7\n<</Type/Page>>' + '<</T#79pe/P#61ge>>'.repeat(15));
+  await assert.rejects(checkDocument(file), { status: 413 });
+  await assert.rejects(checkDocument(Buffer.from('%PDF-1.7\n<</Type/Page>>trailer<</#45ncrypt 3 0 R>>')), { status: 422 });
 });

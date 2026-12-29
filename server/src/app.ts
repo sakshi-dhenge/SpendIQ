@@ -6,7 +6,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import { merchantName } from '../../app/src/services/types.ts';
 import { ApiError } from './errors.ts';
-import { type Allow, dailyLimit } from './limit.ts';
+import { type Allow, type Charge, dailyLimit, overLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
 import { readNotice } from './notice.ts';
@@ -16,14 +16,15 @@ import type { Clip, Lang, Provider } from './provider.ts';
 import { searcher } from './search.ts';
 import { readStory } from './story.ts';
 import { readAgent, readSearch } from './wire.ts';
-import { Sarvam } from './sarvam.ts';
+import { HEAR_COST, Sarvam } from './sarvam.ts';
 import { shop, sources } from './shopping/index.ts';
 import { facts, readyJob } from './shopping/parse.ts';
 import { modeName, type Settings } from './settings.ts';
 
 const MAX_FILE = 10_000_000;
 const MAX_TEXT = 500;
-const DOCUMENT_COST = 5;
+/** How many of an address's calls in a minute one document uses. */
+const DOCUMENT_CALLS = 5;
 
 const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
 const topic = z.enum(['goal', 'money']);
@@ -105,7 +106,8 @@ export type AppOptions = {
   clientIp: (c: Context) => string;
   provider?: Provider;
   listen?: (c: Context, language: Lang | 'auto', terms?: string[]) => Promise<Response>;
-  charge?: (cost: number) => boolean | Promise<boolean>;
+  /** All live calls take from this one amount: `Sarvam` for each of its own, and a shop or web search a paisa. */
+  charge?: Charge;
 };
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
@@ -115,19 +117,13 @@ function readJson(raw: unknown): unknown {
   try { return JSON.parse(raw); } catch { throw invalid('Send facts and job as JSON.'); }
 }
 
-export const makeProvider = (s: Settings): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl }), undefined, s.agentModel) : mockProvider);
+export const makeProvider = (s: Settings, charge: Charge): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl, charge }), undefined, s.agentModel) : mockProvider);
 
-export function createApp({ settings, allow, clientIp, listen, provider = makeProvider(settings), charge = dailyLimit(settings.dailyLimit) }: AppOptions) {
+export function createApp({ settings, allow, clientIp, listen, charge = dailyLimit(settings.dailyLimit), provider = makeProvider(settings, charge) }: AppOptions) {
   const app = new Hono();
   const registry = sources(settings, charge);
   const search = searcher(settings, charge);
   const token = settings.mode === 'live' && settings.appToken && digest(`Bearer ${settings.appToken}`);
-
-  async function reserve(cost = 1) {
-    if (settings.mode === 'live' && !(await charge(cost))) {
-      throw invalid('Daily limit reached. Use offline mode until midnight UTC.', 429);
-    }
-  }
 
   app.onError((error, c) => {
     if (error instanceof ApiError) {
@@ -143,10 +139,15 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
   app.use(cors({ origin: settings.corsOrigins, allowMethods: ['GET', 'POST'], allowHeaders: ['content-type', 'authorization'], maxAge: 86_400 }));
   app.use('/v1/*', async (c, next) => {
     if (c.req.path === '/v1/agent' || c.req.path === '/v1/search') c.header('Cache-Control', 'no-store');
+    // CORS stops another website from reading an answer, not from sending the form that costs money. Phones send no Origin.
+    const origin = c.req.header('origin');
+    if (c.req.method === 'POST' && origin !== undefined && !settings.corsOrigins.includes(origin)) {
+      throw invalid('This website can’t use the server.', 403);
+    }
     if (token && !timingSafeEqual(token, digest(c.req.header('authorization') ?? ''))) {
       throw invalid('A valid app token is required.', 401);
     }
-    const cost = c.req.path === '/v1/documents' ? DOCUMENT_COST : 1;
+    const cost = c.req.path === '/v1/documents' ? DOCUMENT_CALLS : 1;
     if (!(await allow(clientIp(c), cost))) {
       throw new ApiError(429, 'That’s a lot of requests. Wait a minute and try again.', { retryable: true, retryAfter: 60 });
     }
@@ -160,7 +161,6 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     const form = await readForm(c);
     const [language, cats] = [readLang(form), readCategories(form)];
     const said = readText(form);
-    await reserve();
     return c.json(await provider.understand(said, language, cats));
   });
 
@@ -169,28 +169,24 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     const language = readLang(form);
     const terms = keyterms(form.getAll('terms'));
     const clip = await readClip(form);
-    await reserve();
     c.header('Cache-Control', 'no-store');
     return c.json(await provider.hear(clip, language, settings.sarvamUrl ? undefined : terms));
   });
 
   app.post('/v1/agent', async (c) => {
     const request = readAgent(await c.req.json().catch(() => undefined));
-    await reserve();
     return c.json(await provider.agent(request));
   });
 
   app.post('/v1/notice', async (c) => {
     c.header('Cache-Control', 'no-store');
     const request = readNotice(await c.req.json().catch(() => undefined));
-    await reserve();
     return c.json({ claims: await provider.notice?.(request) ?? [] });
   });
 
   app.post('/v1/story', async (c) => {
     c.header('Cache-Control', 'no-store');
     const request = readStory(await c.req.json().catch(() => undefined));
-    await reserve();
     return c.json({ lines: await provider.story?.(request) ?? [] });
   });
 
@@ -207,7 +203,8 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     }
     if (!listen || settings.mode !== 'live') throw invalid('Use recorded audio instead.', 503);
     const language = check(z.union([lang, z.literal('auto')]), c.req.query('lang') ?? 'auto', 'Unsupported language.');
-    await reserve();
+    // This one goes to Sarvam past our client, so it is counted here.
+    if (!(await charge(HEAR_COST))) throw overLimit();
     // Only our own fixed words: names of shops don't belong in an address.
     return listen(c, language, settings.sarvamUrl ? undefined : commonTerms);
   });
@@ -217,13 +214,11 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     const language = readLang(form);
     const asked = check(topic, form.get('asked'), 'asked must be goal or money.');
     const said = readText(form);
-    await reserve();
     return c.json(await provider.answer(said, language, asked));
   });
 
   app.post('/v1/places', async (c) => {
     const body = check(payees, await c.req.json().catch(() => undefined), 'Send 1 to 40 merchant names of up to 60 characters each.');
-    await reserve();
     c.header('Cache-Control', 'no-store');
     return c.json({ places: await provider.places([...new Set(body.names)]) });
   });
@@ -239,7 +234,6 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     // A price being watched is already understood, so it costs no model call.
     const ready = form.has('job') ? check(readyJob, readJson(form.get('job')), 'Check the shopping job.') : undefined;
     const said = ready ? '' : readText(form);
-    if (!ready) await reserve();
     const request = ready ? { heard: '', job: ready } : await provider.shop(said, language);
     c.header('Cache-Control', 'no-store');
     if (c.req.header('Accept') !== 'application/x-ndjson') return c.json(await shop(request, context, registry));
@@ -255,7 +249,6 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
 
   app.post('/v1/speak', async (c) => {
     const body = check(speech, await c.req.json().catch(() => undefined), 'Send lang and up to 600 characters of spoken words, without digits.');
-    await reserve();
     const audio = await provider.speak(body.text, body.lang);
     return audio ? c.body(audio, 200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }) : c.body(null, 204);
   });
@@ -267,7 +260,6 @@ export function createApp({ settings, allow, clientIp, listen, provider = makePr
     const file = form.get('file');
     if (!(file instanceof File)) throw invalid('Send a file.');
     const document = await checkDocument(await readFile(file, 'file'));
-    await reserve(DOCUMENT_COST);
     return c.json(await provider.readDocument(document, documentKind, cats));
   });
 

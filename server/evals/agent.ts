@@ -13,7 +13,7 @@ const { SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL, MAX_CALLS } = process.en
 // Real calls cost money, so a run says first how many it may make.
 const most = SARVAM_URL ? Infinity : Number(MAX_CALLS);
 if (!(most > 0)) throw new Error('Set SARVAM_URL to a local stand-in, or MAX_CALLS to the most real calls this run may make');
-const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL, DAILY_LIMIT: '500' });
+const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL });
 const used = { calls: 0, input: 0, cached: 0, output: 0, thinking: 0 };
 const month: Brief = {
   today: '2026-12-26',

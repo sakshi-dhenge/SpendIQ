@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkArgs, tools } from '../../app/src/ai/agent/tools.ts';
 import { brief } from '../evals/brief.ts';
-import { sooner } from '../src/agent.ts';
 import { LiveProvider } from '../src/live.ts';
 import { Sarvam } from '../src/sarvam.ts';
 import { readSettings } from '../src/settings.ts';
@@ -100,18 +99,18 @@ test('a line break the model wrote straight into its JSON is read, not asked for
   assert.equal(live.sent.length, 1);
 });
 
-test('one charge covers a repair, with the exact problem sent as a tool result', async () => {
+test('a repair is charged too, with the exact problem sent as a tool result', async () => {
   const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_URL: 'http://localhost:8792', SARVAM_AGENT_MODEL: 'sarvam-105b-conversations' });
   const sent: { model: string; messages: { tool_calls: { id: string }[]; role: string; tool_call_id: string; content: string }[] }[] = [];
-  const provider = new LiveProvider(new Sarvam('', { base: settings.sarvamUrl, fetch: async (_, init) => {
+  const charges: number[] = [];
+  const provider = new LiveProvider(new Sarvam('', { base: settings.sarvamUrl, charge: n => !!charges.push(n), fetch: async (_, init) => {
     sent.push(JSON.parse(String(init?.body)));
     return sent.length === 1 ? choose(['look', { ...look, period: 'month' }]) : choose(['look', look]);
   } }), undefined, settings.agentModel);
-  const charges: number[] = [];
-  const app = makeApp({ settings, provider, charge: n => !!charges.push(n) });
+  const app = makeApp({ settings, provider });
   assert.deepEqual(await (await ask(app, question)).json(), { calls: [call] });
-  assert.deepEqual(charges, [1]);
   assert.equal(sent.length, 2);
+  assert.equal(charges.length, 2);
   assert.equal(sent[0].model, 'sarvam-105b-conversations');
   const [bad, problem] = sent[1].messages.slice(-2);
   assert.equal(bad.tool_calls[0].id, problem.tool_call_id);
@@ -176,14 +175,4 @@ test('an answer that runs on is repaired once, and a picture that isn’t there 
   const loose = liveApp({ [chat]: choose(['answer', { ...short, show: ['c1', 'c9'], next: ['a', 'b', 'c', 'd'], told: [] }]) });
   assert.deepEqual(await (await ask(loose.app, data)).json(), { answer: { ...short, next: ['a', 'b', 'c'] } });
   assert.equal(loose.sent.length, 1);
-});
-
-test('an answer that hangs is asked for once more, and a refusal is not', async () => {
-  let asked = 0;
-  assert.equal(await sooner(() => (++asked === 1 ? new Promise<string>(() => {}) : Promise.resolve('second')), 5), 'second');
-  assert.equal(asked, 2);
-  asked = 0;
-  await assert.rejects(sooner(() => { asked++; return Promise.reject(new Error('no')); }, 5), /no/);
-  await new Promise((done) => setTimeout(done, 15));
-  assert.equal(asked, 1);
 });

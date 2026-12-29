@@ -45,17 +45,6 @@ function history({ brief, before, lang, heard, steps }: Request): Message[] {
   return messages;
 }
 
-/** An answer usually takes three seconds. One that hangs is asked for a second time, and whichever comes first is used. */
-const HANGS_MS = 5500;
-export function sooner<T>(ask: () => Promise<T>, ms = HANGS_MS): Promise<T> {
-  return new Promise((done, fail) => {
-    let open = 0;
-    const one = () => { open++; ask().then((x) => { clearTimeout(again); done(x); }, (e: unknown) => { if (!--open) { clearTimeout(again); fail(e); } }); };
-    const again = setTimeout(one, ms);
-    one();
-  });
-}
-
 type Choice = { name: string; arguments: string };
 
 function namedRate(heard: string, rate: number) {
@@ -120,11 +109,11 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   const accepted = new Set<string>();
   const deadline = Date.now() + 16_000;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const { tool_calls } = await sooner(() => sarvam.chat({
+    const { tool_calls } = await sarvam.chat({
       model, reasoning_effort: null, tools, messages,
       tool_choice: request.last ? { type: 'function', function: { name: 'answer' } } : 'required',
       parallel_tool_calls: true, temperature: 0, max_tokens: 1400,
-    }, deadline, { retry: false, timeoutMs: 16_000 })).catch((error: unknown) => {
+    }, deadline, { retry: false, timeoutMs: 16_000 }).catch((error: unknown) => {
       if (calls.length && error instanceof ApiError) return { tool_calls: [] };
       throw error;
     });

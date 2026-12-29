@@ -15,6 +15,7 @@ export type Settings = {
   /** Used when the app sends no location, so a demo needs no location permission. */
   shopLocation?: { lat: number; lon: number };
   appToken: string;
+  /** The most that Sarvam may cost in one UTC day, in paise. */
   dailyLimit: number;
   corsOrigins: string[];
   ratePerMinute: number;
@@ -26,6 +27,12 @@ const count = (value: string | undefined, fallback: number) => {
   if (!Number.isSafeInteger(n) || n < 0) throw new Error('Limits and TRUSTED_PROXIES must be whole numbers');
   return n;
 };
+
+function paise(rupees: string | undefined, fallback: number) {
+  const n = Math.round(Number(rupees?.trim() || fallback) * 100);
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error('DAILY_RUPEES must be an amount in rupees, such as 50');
+  return n;
+}
 
 function place(raw?: string): Settings['shopLocation'] {
   const [lat, lon] = (raw ?? '').split(',').map((n) => Number.parseFloat(n));
@@ -67,9 +74,9 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     fairPrices: env.FAIR_PRICES?.trim().toLowerCase() !== 'off',
     shopLocation: place(env.SHOP_LOCATION),
     appToken: env.APP_TOKEN?.trim() ?? '',
-    dailyLimit: count(env.DAILY_LIMIT, 100),
+    dailyLimit: paise(env.DAILY_RUPEES, 50),
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:8081').split(',').map((o) => o.trim()).filter(Boolean),
-    ratePerMinute: count(env.RATE_LIMIT_PER_MINUTE, 30),
+    ratePerMinute: count(env.RATE_LIMIT_PER_MINUTE, 120),
     trustedProxies: count(env.TRUSTED_PROXIES, 0),
   };
 }

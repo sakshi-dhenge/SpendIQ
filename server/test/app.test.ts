@@ -3,9 +3,8 @@ import { test } from 'node:test';
 import { mergeSpends } from '../../app/src/core/money.ts';
 import { seedSpends } from '../../app/src/core/seed.ts';
 import { forwardedIp, memoryLimit } from '../src/limit.ts';
-import { mockProvider } from '../src/mock.ts';
 import { readSettings } from '../src/settings.ts';
-import { clip, makeApp, pdf, PNG, post, speak } from './helpers.ts';
+import { clip, liveApp, makeApp, pdf, PNG, post, reply, speak } from './helpers.ts';
 
 const app = makeApp();
 
@@ -123,35 +122,42 @@ test('only listed origins may call from a browser, including when a call fails',
   assert.equal((await from('https://evil.example')).headers.get('access-control-allow-origin'), null);
 });
 
+test('another website can’t spend the money with a form, and a phone, which sends no Origin, still can', async () => {
+  const { app: server, sent } = liveApp({ '/speech-to-text': reply({ transcript: 'tea' }) });
+  const send = (headers: Record<string, string>) => {
+    const body = new FormData();
+    body.set('lang', 'en-IN');
+    body.set('audio', clip());
+    return server.request('/v1/hear', { method: 'POST', headers, body });
+  };
+  for (const origin of ['https://evil.example', 'null', 'http://localhost:8081.evil.example', '']) assert.equal((await send({ origin })).status, 403, origin);
+  assert.equal(sent.length, 0);
+  assert.equal((await send({})).status, 200);
+  assert.equal((await send({ origin: 'http://localhost:8081' })).status, 200);
+});
+
 test('live mode refuses to start without a key', () => {
   assert.throws(() => readSettings({ SARVAM_MODE: 'live' }), /SARVAM_API_KEY/);
 });
 
 test('live authorization precedes charging, and all clients share the daily ceiling', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-26T23:59:59Z') });
-  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', APP_TOKEN: 'demo', DAILY_LIMIT: '1' });
-  const server = makeApp({ settings, provider: mockProvider, clientIp: (c) => c.req.header('ip')! });
+  // "hello" is five characters, which is exactly one paisa.
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', APP_TOKEN: 'demo', DAILY_RUPEES: '0.01' });
+  t.mock.method(globalThis, 'fetch', async () => new Response('mp3'));
+  const server = makeApp({ settings, clientIp: (c) => c.req.header('ip')! });
   const send = (ip: string, authorization = 'Bearer demo') => server.request('/v1/speak', {
     method: 'POST', headers: { ip, authorization }, body: JSON.stringify({ text: 'hello', lang: 'en-IN' }),
   });
   assert.equal((await server.request('/health')).status, 200);
   assert.equal((await send('a', '')).status, 401);
   assert.equal((await send('a', 'Bearer dem')).status, 401);
-  assert.equal((await send('a')).status, 204);
+  assert.equal((await send('a')).status, 200);
   const blocked = await send('b');
   assert.equal(blocked.status, 429);
   assert.equal((await blocked.json()).retryable, false);
   t.mock.timers.tick(1000);
-  assert.equal((await send('b')).status, 204);
-});
-
-test('only valid live requests count, documents cost five and the token is optional', async () => {
-  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', DAILY_LIMIT: '5' });
-  const server = makeApp({ settings, provider: mockProvider });
-  assert.equal((await post(server, '/v1/purchase', {})).status, 422);
-  assert.equal((await post(server, '/v1/documents', { kind: 'receipt', file: PNG })).status, 200);
-  assert.equal((await post(server, '/v1/purchase', { text: 'tea' })).status, 429);
-  assert.throws(() => readSettings({ DAILY_LIMIT: '-1' }));
+  assert.equal((await send('b')).status, 200);
 });
 
 test('a mock setup answer gives back the words for the app to read', async () => {

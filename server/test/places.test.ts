@@ -43,8 +43,7 @@ test('one structured call treats names as data and returns only grounded matches
 
 test('refuses non-names, extra fields and oversized batches before reserving any credits', async () => {
   let used = 0;
-  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'test' });
-  const app = makeApp({ settings, provider: mockProvider, charge: (n) => { used += n; return true; } });
+  const { app } = liveApp({ [CHAT]: chat('{"places":[]}') }, () => !!++used);
   for (const names of [null, [], [''], ['   '], ['x'.repeat(61)], [true], Array(41).fill('Test'), ['Demo@bank'],
     ['ATM cash'], ['Unknown payee'], ['Ravi Kumar'], ['Test 12/12/26'], ['Shop Rs 80'], ['Shop Rs80'], ['Shop 30'], ['Demo 123456789012'], ['Shop\nMore']]) {
     assert.equal((await post(app, { names })).status, 422);
@@ -56,14 +55,13 @@ test('refuses non-names, extra fields and oversized batches before reserving any
 });
 
 test('mock answers only for requested sample names and respects authentication and limits', async () => {
-  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'test', APP_TOKEN: 'demo', DAILY_LIMIT: '1' });
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'test', APP_TOKEN: 'demo' });
   const app = makeApp({ settings, provider: mockProvider });
   const body = { names: ['Dosa Corner', 'Somewhere else'] };
   assert.equal((await post(app, body)).status, 401);
   assert.deepEqual(await (await post(app, body, 'Bearer demo')).json(), { places: [
     { said: 'Dosa Corner', name: 'Dosa Corner', kind: 'eating_out' },
   ] });
-  assert.equal((await post(app, body, 'Bearer demo')).status, 429);
   assert.equal((await post(makeApp({ allow: () => false }), body)).status, 429);
 });
 

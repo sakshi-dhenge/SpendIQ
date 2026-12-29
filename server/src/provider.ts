@@ -9,7 +9,8 @@ import type { CategoryHint, DocumentKind, PlaceMatch } from '../../app/src/servi
 
 export type { CategoryHint, DocumentKind, Intent, Lang, ModelAnswer, Spend };
 
-export type Clip = { data: Uint8Array<ArrayBuffer>; mime: string };
+/** `pages` is what a document is charged by. */
+export type Clip = { data: Uint8Array<ArrayBuffer>; mime: string; pages?: number };
 
 /** confident is false when the app should ask the user to check the category. */
 export type Understood = Intent & { confident: boolean };

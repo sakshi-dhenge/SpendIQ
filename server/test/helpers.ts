@@ -1,4 +1,5 @@
 import { createApp } from '../src/app.ts';
+import type { Charge } from '../src/limit.ts';
 import { LiveProvider } from '../src/live.ts';
 import { Sarvam } from '../src/sarvam.ts';
 import { readSettings } from '../src/settings.ts';
@@ -17,7 +18,7 @@ export const reply = (body: unknown, status = 200, headers: Record<string, strin
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 
 /** The app in live mode, talking to a scripted Sarvam. Each path answers its replies in order, then repeats the last. */
-export function liveApp(script: Record<string, Reply | Reply[]>) {
+export function liveApp(script: Record<string, Reply | Reply[]>, charge: Charge = () => true) {
   const sent: Sent[] = [];
   const waits: number[] = [];
   const used = new Map<string, number>();
@@ -32,7 +33,7 @@ export function liveApp(script: Record<string, Reply | Reply[]>) {
     const next = replies[Math.min(n, replies.length - 1)];
     return typeof next === 'function' ? next(request) : next.clone();
   };
-  const provider = new LiveProvider(new Sarvam(KEY, { fetch: fakeFetch as typeof fetch, wait: async (ms) => { waits.push(ms); } }));
+  const provider = new LiveProvider(new Sarvam(KEY, { charge, fetch: fakeFetch as typeof fetch, wait: async (ms) => { waits.push(ms); } }));
   return { app: makeApp({ provider }), sent, waits, to: (path: string) => sent.filter((s) => s.path === path) };
 }
 

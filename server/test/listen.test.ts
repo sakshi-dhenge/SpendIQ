@@ -5,6 +5,7 @@ import { test, type TestContext } from 'node:test';
 import { serve } from '@hono/node-server';
 import { WebSocket, WebSocketServer } from 'ws';
 import { listen, realtime, sockets } from '../src/listen.ts';
+import { relay as startRelay } from '../src/listenRelay.ts';
 import { readSettings } from '../src/settings.ts';
 import { KEY, makeApp } from './helpers.ts';
 
@@ -16,7 +17,7 @@ async function relay(t: TestContext, local = false) {
   const remote = fake.address();
   assert.ok(remote && typeof remote !== 'string');
   const base = `http://127.0.0.1:${remote.port}`;
-  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: KEY, APP_TOKEN: 'demo', DAILY_LIMIT: '1', SARVAM_URL: local ? base : undefined });
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: KEY, APP_TOKEN: 'demo', DAILY_RUPEES: '0.25', SARVAM_URL: local ? base : undefined });
   const app = makeApp({
     settings,
     listen: listen(settings.apiKey, realtime(settings.sarvamUrl ?? base)),
@@ -126,4 +127,39 @@ test('a stand-in uses the same local origin for realtime speech with no key', { 
   assert.equal(new URL(request.url, 'http://localhost').pathname, '/speech-to-text-realtime/ws');
   ws.send(JSON.stringify({ event: 'session.end' }));
   await closed;
+});
+
+test('the relay queues through end, drains every final and closes once', () => {
+  const sent: unknown[] = [], frames: unknown[] = [], codes: number[] = [];
+  const session = startRelay({ bufferedAmount: 0, send: s => sent.push(JSON.parse(s)), close: c => codes.push(c) }, () => {});
+  const pcm = new ArrayBuffer(3200);
+  session.audio(pcm);
+  session.audio('{ "event": "end" }');
+  session.open(frame => frames.push(frame));
+  assert.deepEqual(frames, [pcm, '{"event":"end"}']);
+  const final = { event: 'transcript.final', text: 'test' };
+  session.transcript(JSON.stringify({ ...final, private: true }));
+  session.transcript(JSON.stringify(final));
+  assert.deepEqual(sent, [final, final]);
+  assert.deepEqual(codes, []);
+  session.transcript('{"event":"session.end"}');
+  session.failed();
+  assert.deepEqual(codes, [1000]);
+});
+
+test('the relay bounds the handshake and total PCM and stops on bad upstream data', () => {
+  const codes: number[] = [];
+  const start = () => startRelay({ bufferedAmount: 0, send: () => assert.fail(), close: c => codes.push(c) }, () => {});
+  const pending = start();
+  for (let i = 0; i < 250; i++) pending.audio(new ArrayBuffer(2));
+  assert.deepEqual(codes, []);
+  pending.audio(new ArrayBuffer(2));
+  const active = start();
+  active.open(() => {});
+  for (let i = 0; i < 60; i++) active.audio(new ArrayBuffer(16_000));
+  assert.deepEqual(codes, [1008]);
+  active.audio(new ArrayBuffer(2));
+  start().transcript('{"event":"error"}');
+  start().transcript('{"event":"transcript.final","text":false}');
+  assert.deepEqual(codes, [1008, 1008, 1011, 1011]);
 });
