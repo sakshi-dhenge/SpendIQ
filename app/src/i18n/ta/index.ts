@@ -11,6 +11,7 @@ export * from './dates.ts';
 export * from './details.ts';
 export * from './did.ts';
 export * from './found.ts';
+export * from './goal.ts';
 export * from './home.ts';
 export * from './insights.ts';
 export * from './items.ts';
