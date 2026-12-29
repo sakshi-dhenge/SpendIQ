@@ -10,7 +10,7 @@ import { c } from '../../ui/tokens.ts';
 import { useRepeatFacts } from '../useRepeatFacts.ts';
 import { aheadActs, useDecide, useWaits } from './acts.ts';
 import { secondsFor } from './clock.ts';
-import { drawable, type Look, type PageProps } from './look.ts';
+import { drawable, toldBy, type Look, type PageProps } from './look.ts';
 import { lookBy, LOOKS } from './looks.ts';
 import { Pager } from './Pager.tsx';
 
@@ -52,7 +52,8 @@ export default function RecapPage() {
 
 function InLook({ recap, look: forced, now, start }: { recap: Recap; look?: Look; now: Date; start: number }) {
   const [look] = useState<Look>(() => forced ?? lookBy(useRecapLooks.getState().draw(recap.id, drawable(LOOKS)))!);
-  return <Told recap={recap} look={look} now={now} start={start} />;
+  const [told] = useState(() => toldBy(look, recap));
+  return <Told recap={told} look={look} now={now} start={start} />;
 }
 
 function Told({ recap, look, now, start }: { recap: Recap; look: Look; now: Date; start: number }) {

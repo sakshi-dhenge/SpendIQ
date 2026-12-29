@@ -45,7 +45,8 @@ test('cover: how many payments there were and what they came to, as the pages an
 });
 
 test('cover: a month that is over counts all of it', () => {
-  const c = page(sample, 'cover', new Date('2026-12-03T10:00:00'), 1)!;
+  const skips = [4, 12, 20].map((d): Skip => ({ id: `n${d}`, at: `2026-11-${String(d).padStart(2, '0')}T21:00:00`, item: 'Shoes', amount: 900, categoryId: 'shopping' }));
+  const c = page({ ...sample, skips: [...skips, ...seedSkips] }, 'cover', new Date('2026-12-03T10:00:00'), 1)!;
   const nov = bookOf(sample.spends).months.get(monthOf(new Date(2026, 10, 1)))!.filter(isSpent);
   assert.deepEqual([c.count, c.total], [nov.length, nov.reduce((n, e) => n + e.s.amount, 0)]);
 });
