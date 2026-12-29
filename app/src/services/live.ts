@@ -7,7 +7,7 @@ import type { Answered } from '../core/aboutAnswer.ts';
 import type { Ledger } from '../core/ask.ts';
 import type { ShopEvent, ShopResult } from '../core/shopping.ts';
 import type { Intent, Lang, Spend } from '../core/types.ts';
-import { playMp3, uploadPart } from '../voice/audio';
+import * as audio from '../voice/audio';
 import type { Playing } from '../voice/player.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import type { Coach, PlaceMatch } from './types.ts';
@@ -44,13 +44,13 @@ const NEVER_LEFT = /resolve host|failed to connect|could not connect|connection 
 const AGAIN_MS = 800;
 
 /** One call to our server. The time limit covers reading the whole reply, not only its first byte. */
-async function reach<T>(url: string, init: RequestInit, ms: number, read: (r: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+async function reach<T>(url: string, init: RequestInit, ms: number, read: (r: Response) => Promise<T>, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<T> {
   const abort = new AbortController();
   const stop = () => abort.abort();
   if (signal?.aborted) stop();
   signal?.addEventListener('abort', stop);
   const timer = setTimeout(stop, ms);
-  const send = () => fetch(url, { ...init, signal: abort.signal });
+  const send = () => fetcher(url, { ...init, signal: abort.signal });
   let answered = false;
   try {
     const r = await send().catch(async (e: unknown) => {
@@ -101,11 +101,11 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
   const terms = () => termsOut(agreed() ? ledger() : { spends: [], categories: [] });
   /** When the connection was last lost, until something arrives again. */
   let lost = 0;
-  async function post<T>(path: string, body: Out<FormData> | Out<string>, ms: number, read: (r: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  async function post<T>(path: string, body: Out<FormData> | Out<string>, ms: number, read: (r: Response) => Promise<T>, signal?: AbortSignal, extra?: Record<string, string>, fetcher: typeof fetch = fetch): Promise<T> {
     const began = Date.now();
-    const headers = { ...(token ? { Authorization: `Bearer ${token}` } : null), ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : null) };
+    const headers = { ...(token ? { Authorization: `Bearer ${token}` } : null), ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : null), ...extra };
     try {
-      const got = await reach(url + path, { method: 'POST', body, headers }, ms, read, signal);
+      const got = await reach(url + path, { method: 'POST', body, headers }, ms, read, signal, fetcher);
       lost = 0;
       return got;
     } catch (e) {
@@ -123,10 +123,14 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
   let turn = 0;
   let playing: Playing | undefined;
   let fetching: AbortController[] = [];
+  type VoiceReady = { bytes: Uint8Array } | { stream: ReadableStream<Uint8Array> };
+  const prefetched = new Map<string, { abort: AbortController; ready: Promise<VoiceReady | undefined> }>();
   const hush = () => {
     turn++;
     fetching.forEach((f) => f.abort());
     fetching = [];
+    for (const p of prefetched.values()) p.abort.abort();
+    prefetched.clear();
     playing?.stop();
     playing = undefined;
     phoneVoice.hush();
@@ -146,24 +150,35 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
   const understandCache = new Map<string, { at: number; value: Promise<Intent> }>();
   const shopCache = new Map<string, { at: number; value: Promise<{ events: ShopEvent[]; result: ShopResult }> }>();
   const voiceCache = new Map<string, Uint8Array>();
+  const cacheVoice = (key: string, bytes: Uint8Array) => {
+    if (!bytes.length) return;
+    if (voiceCache.size >= 20) voiceCache.delete(voiceCache.keys().next().value!);
+    voiceCache.set(key, bytes);
+  };
 
-  /** Part of a line as an MP3. Nothing means the phone's own voice should say it. */
+  /** Part of a line as an MP3 (or live stream on browsers with MediaSource). Nothing means the phone's own voice should say it. */
+  const fetchVoice = (line: Out<{ text: string; lang: Lang }>, ms: number, abort: AbortController): Promise<VoiceReady | undefined> => {
+    const key = `${line.lang}:${line.text}`;
+    const hit = voiceCache.get(key);
+    if (hit) return Promise.resolve({ bytes: hit });
+    const streaming = typeof audio.playStream === 'function';
+    return post('/v1/speak', jsonOut(line), ms, async (r): Promise<VoiceReady | undefined> => {
+      if (r.status === 204) return undefined;
+      if (/text|json/.test(r.headers.get('content-type') ?? '')) throw new Error('A page came instead of sound');
+      if (streaming && r.body) return { stream: r.body };
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      cacheVoice(key, bytes);
+      return bytes.length ? { bytes } : undefined;
+    }, abort.signal, undefined, streaming ? (streamed as unknown as typeof fetch) : fetch).catch(() => undefined);
+  };
+
   const voice = (line: Out<{ text: string; lang: Lang }>, ms: number) => {
     const key = `${line.lang}:${line.text}`;
     const hit = voiceCache.get(key);
-    if (hit) return Promise.resolve(hit);
+    if (hit) return Promise.resolve({ bytes: hit } as VoiceReady);
     const abort = new AbortController();
     fetching.push(abort);
-    return post('/v1/speak', jsonOut(line), ms, async (r) => {
-      if (r.status === 204) return undefined;
-      if (/text|json/.test(r.headers.get('content-type') ?? '')) throw new Error('A page came instead of sound');
-      const bytes = new Uint8Array(await r.arrayBuffer());
-      if (bytes.length) {
-        if (voiceCache.size >= 20) voiceCache.delete(voiceCache.keys().next().value!);
-        voiceCache.set(key, bytes);
-      }
-      return bytes;
-    }, abort.signal).catch(() => undefined);
+    return fetchVoice(line, ms, abort);
   };
 
   return {
@@ -195,7 +210,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       socket.onclose = ({ code }) => finish(code === 1000);
       return { send: pcm => socket.send(pcm), end: () => socket.send('{"event":"end"}'), cancel: () => finish(false) };
     },
-    hear: async (clip, lang) => post('/v1/hear', clipOut(await uploadPart(clip), lang, terms()), HEAR_MS, async (r) => ((await r.json()) as { heard: string }).heard.trim()),
+    hear: async (clip, lang) => post('/v1/hear', clipOut(await audio.uploadPart(clip), lang, terms()), HEAR_MS, async (r) => ((await r.json()) as { heard: string }).heard.trim()),
     understand: async (words, lang, cats) => {
       const { text, back } = hiding(words);
       const key = JSON.stringify([lang, text, cats.map((c) => [c.id, c.name])]);
@@ -204,7 +219,35 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
     },
     notice: (request, signal) => post('/v1/notice', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
     story: (request, signal) => post('/v1/story', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
-    agent: (request, signal) => post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, signal),
+    agent: (request, signal, onLead) => {
+      if (!onLead) return post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, signal);
+      return post('/v1/agent', jsonOut(request), AGENT_MS, async (r) => {
+        if (!(r.headers.get('content-type') ?? '').includes('application/x-ndjson') || !r.body) return r.json() as Promise<AgentReply>;
+        const reader = r.body.getReader();
+        const decoder = new TextDecoder();
+        let rest = '';
+        let reply: AgentReply | undefined;
+        for (;;) {
+          const { done, value } = await reader.read();
+          const lines = (rest + (value ? decoder.decode(value, { stream: true }) : decoder.decode())).split('\n');
+          rest = done ? '' : lines.pop()!;
+          for (const line of lines) {
+            if (!line) continue;
+            const ev = JSON.parse(line) as { event: string; text?: string; reply?: AgentReply; status?: number; error?: string; retryable?: boolean };
+            if (ev.event === 'lead' && ev.text) onLead(ev.text);
+            else if (ev.event === 'reply' && ev.reply) reply = ev.reply;
+            else if (ev.event === 'error') {
+              const status = ev.status ?? 500;
+              const why: Trouble | undefined = status === 429 && ev.retryable === false ? 'limit' : status === 429 || status >= 500 ? 'busy' : undefined;
+              throw Object.assign(new Error(ev.error ?? `${status}`), { code: status, why });
+            }
+          }
+          if (done) break;
+        }
+        if (!reply) throw new Error('/v1/agent ended early');
+        return reply;
+      }, signal, { Accept: 'application/x-ndjson' }, streamed as unknown as typeof fetch);
+    },
     search: (request, signal) => post('/v1/search', jsonOut(request), HEAR_MS, (r) => r.json() as Promise<{ found: Found[] }>, signal),
     answer: async (words, lang, asked) => {
       const { text, back } = hiding(words);
@@ -262,18 +305,57 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       return unmask((await remember(shopCache, key, SHOP_TTL_MS, 12, run)).result, names);
     },
     hush,
+    prefetch(text, lang, here) {
+      if (here || Date.now() - lost < LOST_MS) return;
+      const line = voiceOut(text, lang, spends());
+      if (!line) return;
+      const key = `${line.lang}:${line.text}`;
+      if (voiceCache.has(key) || prefetched.has(key)) return;
+      if (prefetched.size >= 4) {
+        const oldest = prefetched.keys().next().value!;
+        prefetched.get(oldest)?.abort.abort();
+        prefetched.delete(oldest);
+      }
+      const abort = new AbortController();
+      prefetched.set(key, { abort, ready: fetchVoice(line, VOICE_MS, abort) });
+    },
     async speak(text, lang, here) {
-      hush();
       const lines = here || Date.now() - lost < LOST_MS ? [] : inTwo(text).map((part) => ({ part, line: voiceOut(part, lang, spends()) }));
-      if (!lines.length || lines.some((x) => !x.line)) return phoneVoice.speak(text, lang);
+      const firstKey = lines[0]?.line ? `${lines[0].line.lang}:${lines[0].line.text}` : undefined;
+      const reused = firstKey ? prefetched.get(firstKey) : undefined;
+      if (reused && firstKey) prefetched.delete(firstKey);
+      hush();
+      if (!lines.length || lines.some((x) => !x.line)) {
+        reused?.abort.abort();
+        return phoneVoice.speak(text, lang);
+      }
       const mine = turn;
-      const parts = lines.map(({ part, line }, i) => ({ part, mp3: voice(line!, i ? REST_MS : VOICE_MS) }));
-      for (const { part, mp3 } of parts) {
-        const bytes = await mp3;
-        if (mine !== turn) return;
+      if (reused) fetching.push(reused.abort);
+      const parts = lines.map(({ part, line }, i) => ({
+        part,
+        key: `${line!.lang}:${line!.text}`,
+        mp3: i === 0 && reused ? reused.ready : voice(line!, i ? REST_MS : VOICE_MS),
+      }));
+      for (const { part, key, mp3 } of parts) {
+        const ready = await mp3;
+        if (mine !== turn) {
+          if (ready && 'stream' in ready) void ready.stream.cancel().catch(() => {});
+          return;
+        }
         try {
-          if (!bytes?.length) throw new Error('No voice for this part');
-          const started = await playMp3(bytes);
+          if (!ready) throw new Error('No voice for this part');
+          let started: Playing | undefined;
+          if ('stream' in ready) {
+            started = await audio.playStream?.(ready.stream, (bytes) => cacheVoice(key, bytes));
+            if (!started) {
+              const bytes = new Uint8Array(await new Response(ready.stream).arrayBuffer());
+              cacheVoice(key, bytes);
+              if (!bytes.length) throw new Error('No voice for this part');
+              started = await audio.playMp3(bytes);
+            }
+          } else {
+            started = await audio.playMp3(ready.bytes);
+          }
           if (mine !== turn) return started.stop();
           playing = started;
           await started.done;
@@ -284,7 +366,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       }
     },
     async readDocument(file, kind, cats) {
-      const r = await post('/v1/documents', fileOut(await uploadPart(file), kind, cats), READ_MS, (x) => x.json() as Promise<{ spends: Spend[]; partial?: boolean }>);
+      const r = await post('/v1/documents', fileOut(await audio.uploadPart(file), kind, cats), READ_MS, (x) => x.json() as Promise<{ spends: Spend[]; partial?: boolean }>);
       return { spends: r.spends, partial: !!r.partial };
     },
   };

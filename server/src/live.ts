@@ -155,8 +155,8 @@ export class LiveProvider implements Provider {
     return picks;
   }
 
-  agent(request: AgentRequest) {
-    return nextRound(this.#sarvam, request, this.#agentModel);
+  agent(request: AgentRequest, onLead?: (text: string) => void) {
+    return nextRound(this.#sarvam, request, this.#agentModel, onLead);
   }
 
   async answer(heard: string, _lang: Lang, asked: Topic): Promise<Answered> {

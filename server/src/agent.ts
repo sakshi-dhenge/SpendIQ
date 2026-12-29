@@ -115,7 +115,48 @@ function replayArgs(raw: string) {
   }
 }
 
-export async function nextRound(sarvam: Sarvam, request: Request, model: Settings['agentModel']): Promise<Reply> {
+/** Extracts the first complete sentence of `answer`'s `say` field from a partial JSON arguments stream. */
+export function extractLead(partial: string): string | undefined {
+  const m = /"say"\s*:\s*"/.exec(partial);
+  if (!m) return undefined;
+  let out = '';
+  let i = m.index + m[0].length;
+  while (i < partial.length) {
+    const ch = partial[i++];
+    if (ch === '"') return completeLead(out);
+    let next = ch;
+    if (ch === '\\') {
+      if (i >= partial.length) return undefined;
+      const esc = partial[i++];
+      if (esc === 'n') next = '\n';
+      else if (esc === 'r') next = '\r';
+      else if (esc === 't') next = '\t';
+      else if (esc === 'u') {
+        if (i + 4 > partial.length) return undefined;
+        const code = Number.parseInt(partial.slice(i, i + 4), 16);
+        if (Number.isNaN(code)) return undefined;
+        next = String.fromCharCode(code);
+        i += 4;
+      } else next = esc;
+    }
+    if (/\s/.test(next)) {
+      const done = completeLead(out);
+      if (done) return done;
+    }
+    out += next;
+  }
+  return undefined;
+}
+
+function completeLead(raw: string): string | undefined {
+  const s = raw.trim();
+  if (s.length < 8 || !/[.!?।]\**$/.test(s) || /\bRs\.$/i.test(s)) return undefined;
+  if (/(?:person|health|payee)_\d+|\{c\d+\}/i.test(s)) return undefined;
+  if ((s.match(/\*\*/g)?.length ?? 0) % 2) return undefined;
+  return s;
+}
+
+export async function nextRound(sarvam: Sarvam, request: Request, model: Settings['agentModel'], onLead?: (text: string) => void): Promise<Reply> {
   const messages = history(request);
   const current = new Set(request.steps.flatMap(s => s.calls.map(c => c.id)));
   const earlier = new Set(request.before?.flatMap(t => t.saw?.map(r => r.id) ?? []));
@@ -125,11 +166,21 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   const deadline = Date.now() + 16_000;
   let finish = !!request.last;
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    const { tool_calls } = await sarvam.chat({
+    const chatReq = {
       model, reasoning_effort: null, tools, messages,
       tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : 'required',
       parallel_tool_calls: true, temperature: 0, max_tokens: 1400,
-    }, deadline, { retry: false, timeoutMs: 16_000 });
+    };
+    let leadSent = false;
+    let answerBuf = '';
+    const { tool_calls } = onLead && attempt === 0
+      ? await sarvam.chatStream(chatReq, (name, chunk) => {
+          if (leadSent || name !== 'answer') return;
+          answerBuf += chunk;
+          const lead = extractLead(answerBuf);
+          if (lead) { leadSent = true; onLead(lead); }
+        }, deadline, { retry: '429', timeoutMs: 16_000 })
+      : await sarvam.chat(chatReq, deadline, { retry: '429', timeoutMs: 16_000 });
     const choices = (tool_calls ?? []).slice(0, MAX_CALLS + 1).map(c => c.function);
     const errors: { choice: Choice; error: string }[] = [];
     let answer: Final | undefined, again = false;

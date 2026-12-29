@@ -188,7 +188,7 @@ export default function Ask() {
       {live ? null : <Whisper>{copy.ask.footSample}</Whisper>}
     </Wide>
   );
-  const hello = empty ? helloFor(s, t, lang) : undefined;
+  const hello = useMemo(() => (empty ? helloFor(s, t, lang) : undefined), [empty, s, t.getTime(), lang]);
   const status = note || (live && talk.hearing ? say.tapWhenDone : '');
   const statusLine = <T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{status}</T>;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;

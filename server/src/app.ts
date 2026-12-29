@@ -105,7 +105,7 @@ export type AppOptions = {
   allow: Allow;
   clientIp: (c: Context) => string;
   provider?: Provider;
-  listen?: (c: Context, language: Lang | 'auto', terms?: string[]) => Promise<Response>;
+  listen?: (c: Context, language: Lang | 'auto', terms?: string[], paid?: Promise<boolean>) => Promise<Response>;
   /** All live calls take from this one amount: `Sarvam` for each of its own, and a shop or web search a paisa. */
   charge?: Charge;
 };
@@ -175,7 +175,22 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
 
   app.post('/v1/agent', async (c) => {
     const request = readAgent(await c.req.json().catch(() => undefined));
-    return c.json(await provider.agent(request));
+    if (c.req.header('Accept') !== 'application/x-ndjson') return c.json(await provider.agent(request));
+    const encoder = new TextEncoder();
+    c.header('Content-Type', 'application/x-ndjson');
+    return c.body(new ReadableStream({
+      async start(controller) {
+        const send = (event: object) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
+        try {
+          const reply = await provider.agent(request, (text) => send({ event: 'lead', text }));
+          send({ event: 'reply', reply });
+        } catch (error) {
+          if (error instanceof ApiError) send({ event: 'error', status: error.status, error: error.message, retryable: error.retryable });
+          else send({ event: 'error', status: 500, error: 'Something went wrong. Try again.', retryable: true });
+        }
+        controller.close();
+      },
+    }));
   });
 
   app.post('/v1/notice', async (c) => {
@@ -204,9 +219,16 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
     if (!listen || settings.mode !== 'live') throw invalid('Use recorded audio instead.', 503);
     const language = check(z.union([lang, z.literal('auto')]), c.req.query('lang') ?? 'auto', 'Unsupported language.');
     // This one goes to Sarvam past our client, so it is counted here.
-    if (!(await charge(HEAR_COST))) throw overLimit();
+    const race = charge.parallel?.(HEAR_COST) ?? false;
+    const paid = charge(HEAR_COST);
+    if (paid === false) throw overLimit();
+    let pending: Promise<boolean> | undefined;
+    if (paid !== true) {
+      if (race) pending = paid;
+      else if (!(await paid)) throw overLimit();
+    }
     // Only our own fixed words: names of shops don't belong in an address.
-    return listen(c, language, settings.sarvamUrl ? undefined : commonTerms);
+    return listen(c, language, settings.sarvamUrl ? undefined : commonTerms, pending);
   });
 
   app.post('/v1/answer', async (c) => {

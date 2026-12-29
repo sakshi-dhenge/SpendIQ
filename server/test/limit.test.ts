@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { brief } from '../evals/brief.ts';
-import { type Charge, dailyLimit } from '../src/limit.ts';
+import { type Charge, dailyBudget, dailyLimit, leasedCharge } from '../src/limit.ts';
 import { Sarvam } from '../src/sarvam.ts';
 import { readSettings } from '../src/settings.ts';
 import { clip, liveApp, makeApp, pdf, post, reply, type Reply, speak } from './helpers.ts';
@@ -127,4 +127,46 @@ test('the limit is in rupees, may have paise, and is never read from a mistake',
   assert.equal(readSettings({ DAILY_RUPEES: '0' }).dailyLimit, 0);
   for (const DAILY_RUPEES of ['-1', '₹50', 'x']) assert.throws(() => readSettings({ DAILY_RUPEES }));
   assert.equal(dailyLimit(100)(Number.NaN), false);
+});
+
+test('leased budget serves warm calls without remote hops and caps cold exhaustion to at most one call', async () => {
+  let day = '2026-12-29';
+  let remoteCalls = 0;
+  const budget = dailyBudget(1000, undefined, () => day);
+  const charge = leasedCharge(1000, async (cost, want) => {
+    remoteCalls++;
+    await new Promise((r) => setTimeout(r, 2));
+    return budget(cost, want);
+  }, () => day);
+  const live = liveApp({ '/speech-to-text': reply({ transcript: 'tea' }) }, charge);
+
+  // The first call takes 100 paise, and the next three of 25 use it without asking again.
+  for (let i = 0; i < 4; i++) assert.equal((await post(live.app, '/v1/hear', { audio: clip() })).status, 200);
+  assert.equal(remoteCalls, 1);
+
+  // Drain the rest of the ₹10 (1000 paise) budget; once inside the last ₹5, every call checks strictly.
+  let ok = 4;
+  for (let i = 0; i < 40; i++) if ((await post(live.app, '/v1/hear', { audio: clip() })).status === 200) ok++;
+  assert.equal(ok, 40); // 40 * 25 = 1000 paise exact ceiling
+
+  // Fresh cold isolate hitting an already-exhausted remote budget under 30 concurrent calls: at most 1 call reaches upstream.
+  const empty = dailyBudget(0, undefined, () => day);
+  const cold = leasedCharge(5000, async (cost, want) => {
+    await new Promise((r) => setTimeout(r, 5));
+    return empty(cost, want);
+  }, () => day);
+  let upstreamSeen = 0;
+  const coldApp = liveApp({
+    '/speech-to-text': () => {
+      upstreamSeen++;
+      return new Promise((resolve) => setTimeout(() => resolve(reply({ transcript: 'tea' })), 30));
+    },
+  }, cold);
+  const statuses = await Promise.all(Array.from({ length: 30 }, async () => (await post(coldApp.app, '/v1/hear', { audio: clip() })).status));
+  assert.ok(statuses.every((s) => s === 429));
+  assert.ok(upstreamSeen <= 1, `expected at most 1 speculative call, saw ${upstreamSeen}`);
+
+  // Next UTC day resets exhausted state.
+  day = '2026-12-30';
+  assert.equal((await post(live.app, '/v1/hear', { audio: clip() })).status, 200);
 });

@@ -57,6 +57,7 @@ function connected(url: string): Coach {
     // no connection when the app opened learns the mode here.
     warm: () => (mode.now ? way.warm() : void mode().catch(() => {})),
     // An answer holds amounts and shops, so until they agree the phone reads it out itself.
+    prefetch: (text, lang, here) => live.prefetch?.(text, lang, here || !agreed()),
     speak: (text, lang, here) => live.speak(text, lang, here || !agreed()),
     async places(names) {
       // The sample month's shops are made up, so a live server may really sort them.

@@ -28,13 +28,16 @@ const FIRST_NAMES = 'aakash aarti aayush abdul abhijit abhinav abhishek aditya a
 const SURNAMES = 'achary acharya adhikari agarwal agrawal ahmed ahuja akhtar alam ansari arora asthana awasthi babu bagchi bahl bajpai balakrishnan banerjee banerji bansal barua basu batra bedi behera bhagat bhandari bharadwaj bhardwaj bhargava bhaskar bhat bhatt bhattacharya bhosale bhosle biswas bora bose chakraborty chakravarty chandra chaturvedi chaudhary chauhan chaurasia chavan chawla chhabra chopra choudhary chowdhury dalal das dave deo desai deshmukh deshpande desmukh devgan devi dey dhawan dhillon dixit dubey dutt dutta fernandes gaikwad gandhi ganguly garg ghosh gill goel gohil gokhale goswami gowda goyal grover guha gulati gupta handa hegde hussain iqbal iyer jadhav jain jaiswal jha johar johri joshi kadam kakkar kale kalra kamath kamble kannan kapoor kapur karnik kashyap katiyar kaur khan khandelwal khanna khatri khurana kohli krishnamurthy krishnan kulkarni kulshreshtha kumar kumari kundu lal lamba limaye luthra madan mahajan maharaj mahato maheshwari maity majumdar malhotra mandal mane mani mathur maurya mehta menon mishra mittal modi mohanty mondal more mukherjee munshi murthy murugan nagar naidu nair nambiar narang narayan narayanan natarajan nath nayak negi nigam oberoi ojha padhi panda pandey pandit parab parekh parikh parmar patel pathak pathan patil pawar pednekar phadke pillai pradhan prajapati prasad puri qureshi raghavan raina raj rajan rajput raju ram ramachandran ramakrishnan raman ramaswamy rana rao rastogi rathod rathore raval ravi rawal rawat reddy roy roychowdhury sah saha sahni sahu saini salunkhe samant sankar sankhla sarkar sathe savant sawant saxena sehgal seth sethi shah shaikh shanbhag shankar sharma shastri sheikh shenoy shetty shinde shirke shrivastav shrivastava shukla sidhu sikarwar singh singhal sinha sisodia solanki sonawane soni srinivasan srivastava subramaniam subramanian sundaram suri swamy talwar tandon taneja tendulkar thakkar thakre thakur thomas tiwari toor tripathi trivedi tyagi upadhyay upadhyaya vaidya varma vaswani venkataraman venkatesan verghese verma vohra vyas wagh walia yadav yadhav zaidi';
 
 const list = (s: string) => s.split(' ');
-const isPlace = (word = '') => /^hotels?$/.test(word) || shopWords.includes(word);
+const shopWords = SHOP_WORDS.flatMap(([, words]) => list(words));
+const shopWordSet = new Set(shopWords);
+const isPlace = (word = '') => /^hotels?$/.test(word) || shopWordSet.has(word);
 const names = new Set([...list(FIRST_NAMES), ...list(SURNAMES)]);
 const surnames = new Set(list(SURNAMES));
 /** Endings that names have and shops rarely do. */
 const NAME_ENDING = /\p{L}{3}(?:kar|bhai|ben|swamy|swami|murthy|appa|amma|jeet|preet|inder|endra)$/u;
 const isName = (w: string) => names.has(w) || NAME_ENDING.test(w);
-const shopWords = SHOP_WORDS.flatMap(([, words]) => list(words));
+/** Fast O(1) check matching `readName('Mr ' + w).person` for a single lowercase word. */
+export const isPersonWord = (w: string) => names.has(w) && !isPlace(w);
 const plainWords = new Set(list(PLAIN));
 const known = new Set([...shopWords, ...plainWords, ...names, ...[...names].map((n) => n + 's')]);
 

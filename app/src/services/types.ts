@@ -59,8 +59,8 @@ export interface Coach {
   notice?(request: Out<Notice>, signal: AbortSignal): Promise<unknown>;
   /** A month's own sentences, said more warmly. The phone checks each one before it uses it. */
   story?(request: Out<StoryAsk>, signal: AbortSignal): Promise<unknown>;
-  /** One round of a question: the tools it wants the phone to run next, or the answer. */
-  agent(request: Out<Request>, signal: AbortSignal): Promise<AgentReply>;
+  /** One round of a question: the tools it wants the phone to run next, or the answer. `onLead` fires with the first sentence while streaming. */
+  agent(request: Out<Request>, signal: AbortSignal, onLead?: (text: string) => void): Promise<AgentReply>;
   /** Looks something public up. The question is all that goes, never who asks. */
   search(request: Out<SearchRequest>, signal: AbortSignal): Promise<{ found: Found[] }>;
   /** Opens the way to our server ahead of time, so the first words don't wait for it. */
@@ -77,6 +77,8 @@ export interface Coach {
    * Speaks the line and resolves when playback ends. `here` keeps the words on the phone and uses its own voice. So does
    * a line that names a person.
    */
+  /** Starts fetching speech for a sentence ahead of `speak`, when `here` is false. */
+  prefetch?(text: string, lang: Lang, here?: boolean): void;
   speak(text: string, lang: Lang, here?: boolean): Promise<void>;
   hush(): void;
   /** `partial` means some pages couldn't be read, so the person should know spends may be missing. */

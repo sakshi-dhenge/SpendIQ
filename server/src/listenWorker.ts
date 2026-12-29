@@ -4,8 +4,11 @@ import { endpoint, relay, speechUrl } from './listenRelay.ts';
 
 declare const WebSocketPair: typeof Pair;
 
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
 export function listen(key: string, base?: string): NonNullable<AppOptions['listen']> {
-  return async (_, language, terms) => {
+  return async (c, language, terms, paid) => {
     const [client, phone] = Object.values(new WebSocketPair());
     phone.binaryType = 'arraybuffer';
     phone.accept();
@@ -15,6 +18,7 @@ export function listen(key: string, base?: string): NonNullable<AppOptions['list
       if (!upstream) abort.abort();
       else if (upstream.readyState === WebSocket.OPEN) upstream.close(code);
     });
+    paid?.then((ok) => { if (!ok) session.failed(); }, () => session.failed());
     phone.addEventListener('message', e => session.audio(e.data));
     phone.addEventListener('close', session.closed);
     phone.addEventListener('error', session.closed);
@@ -39,9 +43,9 @@ export function listen(key: string, base?: string): NonNullable<AppOptions['list
         ws.addEventListener('error', session.failed);
         ws.addEventListener('message', ({ data }) => {
           if (typeof data === 'string') {
-            if (data.length > 64_000 || new TextEncoder().encode(data).length > 64_000) return session.failed();
+            if (data.length > 64_000 || encoder.encode(data).length > 64_000) return session.failed();
             session.transcript(data);
-          } else if (data instanceof ArrayBuffer && data.byteLength <= 64_000) session.transcript(new TextDecoder().decode(data));
+          } else if (data instanceof ArrayBuffer && data.byteLength <= 64_000) session.transcript(decoder.decode(data));
           else session.failed();
         });
         session.open(frame => ws.send(frame));
@@ -51,8 +55,9 @@ export function listen(key: string, base?: string): NonNullable<AppOptions['list
         clearTimeout(timer);
       }
     }
-    // The accepted socket keeps the Durable Object alive while the upstream handshake runs.
-    void connect();
+    const pending = connect();
+    // Keep a plain Worker alive while the upstream handshake runs; the accepted socket keeps it alive after that.
+    try { c.executionCtx.waitUntil(pending); } catch { /* No ExecutionContext outside Workers. */ }
     return new Response(null, { status: 101, webSocket: client } as ResponseInit);
   };
 }

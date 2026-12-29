@@ -51,7 +51,7 @@ import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './t
 import { TOOL } from './tools/index.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
-import { aloudOf, plainOf } from './words.ts';
+import { aloudOf, plainOf, tidy } from './words.ts';
 
 /**
  * One question from beginning to end. The phone reads it first and looks up what it is sure of, so that most questions need the
@@ -234,7 +234,11 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const request: Request = {
       heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: r.steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }),
     };
-    return coach.agent(requestFor(request), signal).catch((e: Failed) => {
+    const onLead = r.spoken ? (raw: string) => {
+      const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
+      if (text && !/(?:person|health|payee)_\d+/i.test(text)) coach.prefetch?.(text, r.lang);
+    } : undefined;
+    return coach.agent(requestFor(request), signal, onLead).catch((e: Failed) => {
       r.why = e.why;
       throw e;
     });

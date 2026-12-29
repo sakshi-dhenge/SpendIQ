@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { createAudioPlayer } from 'expo-audio';
 import type { PickedFile } from '../services/types.ts';
-import { playUntilDone } from './player.ts';
+import { playUntilDone, type Playing } from './player.ts';
 
 /** A file as an upload part. The type is stated, because Android guesses a different one for .m4a on each version. */
 export const uploadPart = async (f: PickedFile): Promise<Blob> => {
@@ -17,3 +17,6 @@ export async function playMp3(bytes: Uint8Array) {
   await file.write(bytes);
   return playUntilDone(createAudioPlayer(file.uri));
 }
+
+/** Native phones write a short file first; web overrides this in `audio.web.ts` with MediaSource streaming. */
+export const playStream: ((body: ReadableStream<Uint8Array>, onComplete?: (bytes: Uint8Array) => void) => Promise<Playing | undefined>) | undefined = undefined;

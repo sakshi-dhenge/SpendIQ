@@ -223,3 +223,38 @@ test('the way is opened ahead at most once a minute, asks again after a failure,
   assert.equal(well.length, 2);
   assert.deepEqual(await way.ask(), { mode: 'live' });
 });
+
+test('streaming agent lead prefetches sentence 1 speech once and speak reuses it', async (t) => {
+  const seen: string[] = [];
+  const was = globalThis.fetch;
+  const wasLive = (globalThis as unknown as { __liveFetch: typeof fetch }).__liveFetch;
+  const handler = async (url: string, init?: RequestInit) => {
+    seen.push(new URL(url).pathname);
+    if (url.endsWith('/v1/agent')) {
+      return new Response(streamBody([
+        JSON.stringify({ event: 'lead', text: 'Food has ₹840 left.' }),
+        JSON.stringify({ event: 'reply', reply: { answer: { say: 'Food has ₹840 left.\n\nMost went to Swiggy.', show: [] } } }),
+      ]), { status: 200, headers: { 'content-type': 'application/x-ndjson' } });
+    }
+    if (url.endsWith('/v1/speak')) return new Response(new Uint8Array([9, 8, 7]), { status: 200 });
+    return new Response('{}', { status: 200 });
+  };
+  globalThis.fetch = handler as typeof fetch;
+  (globalThis as unknown as { __liveFetch: typeof fetch }).__liveFetch = handler as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = was;
+    (globalThis as unknown as { __liveFetch: typeof fetch }).__liveFetch = wasLive;
+  });
+
+  const c = liveCoach('https://example.test');
+  const leads: string[] = [];
+  const reply = await c.agent({ heard: 'food?', lang: 'en-IN', brief: { today: '2026-12-26', budgets: [], places: [], months: [], knows: [] }, steps: [] } as never, new AbortController().signal, (text) => {
+    leads.push(text);
+    c.prefetch?.(text, 'en-IN');
+  });
+  assert.deepEqual(leads, ['Food has ₹840 left.']);
+  assert.ok('answer' in reply);
+  await c.speak('Food has ₹840 left. Most went to Swiggy.', 'en-IN');
+  // 1 agent + 1 prefetched speak (sentence 1 reused!) + 1 speak (sentence 2) = 2 speaks total, not 3.
+  assert.equal(seen.filter((p) => p === '/v1/speak').length, 2);
+});

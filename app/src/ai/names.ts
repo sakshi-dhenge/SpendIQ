@@ -1,7 +1,7 @@
 import { bookOf, type Entry } from '../core/book.ts';
 import { placeOf } from '../core/merchants.ts';
 import { fromMail } from '../core/money.ts';
-import { readName, SHOP_WORDS } from '../core/payeeName.ts';
+import { isPersonWord, readName, SHOP_WORDS } from '../core/payeeName.ts';
 import { plain } from '../core/subscriptions.ts';
 import { financeWord, isThing, looseKind } from '../core/things.ts';
 import type { Spend } from '../core/types.ts';
@@ -52,7 +52,7 @@ const shopWords = new Set(SHOP_WORDS.flatMap(([, words]) => words.split(' ')));
 /** One person's trade, which stands beside their own name: "Pooja Tailor". */
 const TRADES = list('tailor tailors auto driver owner maid cook barber dentist physio doctor dr aunty uncle bhai didi');
 /** The first word or the family name of a person, from the lists in `payeeName.ts`. */
-const isName = (w: string) => /^[a-z]{3,}$/.test(w) && readName(`Mr ${w}`).person;
+const isName = (w: string) => /^[a-z]{3,}$/.test(w) && isPersonWord(w);
 /** In those lists, and far more often something else: "das hazaar", "why more", "aloo puri". */
 const NOT_NAMES = list('das more puri mane mani dev deo sah lal om rani modi kale sagar gold guru shah usha uma dey sana raj hari sapna asha kiran anand toor kajal payal chandan kamal');
 
@@ -116,11 +116,18 @@ export function whoIs(e: Entry, spends: Spend[], names: Names): string {
 const COMMON = list('kis kisi kisko kisne us un in is jis jin usko usne sab sabko dono log logon someone anyone everyone them him her it unknown payee savings saving account wallet bank company app card shop shopkeeper maid cook driver landlord owner guard watchman teacher tutor boss flatmates roommates friends family parents home ghar gharpe kaamwali doodhwala paperwala office team group tarikh tareekh date shaam sham dopahar diwali holi eid navratri christmas birthday shaadi '
   + 'किस किसी किसने उस उन इस इन जिस जिन सब दोनों लोगों कोणाला त्याला तिला त्यांना घर घरी बैंक बँक ऐप ॲप दुकान दुकानदार मालिक ड्राइवर ड्रायव्हर कामवाली बाई परिवार साथ सोबत तारीख तारखे सकाळ संध्याकाळ दुपार दिवाली दिवाळी होली ईद');
 const BUDGETS = ['food', 'shopping', 'groceries', 'travel'].map((id) => ({ id, name: id }));
+const ORDINARY_NOW = new Date(2026, 0, 15);
+const ordinaryCache = new Map<string, boolean>();
 /** Words the app itself understands, a day, a number, a relation or a thing to buy: "mummy", "31", "petrol". */
 function isOrdinary(w: string): boolean {
-  if (!w || COMMON.has(w) || shopWords.has(w) || /\d/.test(w) || numberWord(w) !== undefined || readAmount(w) || guessCategory(w, BUDGETS)) return true;
-  const now = new Date(2026, 0, 15);
-  return !namesIn(w, []).length || isThing(w) || !!financeWord(w) || pastIn(w, now).rest !== w || looseKind('', w, undefined) === 'person';
+  if (!w || COMMON.has(w) || shopWords.has(w) || /\d/.test(w)) return true;
+  const hit = ordinaryCache.get(w);
+  if (hit !== undefined) return hit;
+  const ok = numberWord(w) !== undefined || !!readAmount(w) || !!guessCategory(w, BUDGETS)
+    || !namesIn(w, []).length || isThing(w) || !!financeWord(w) || pastIn(w, ORDINARY_NOW).rest !== w || looseKind('', w, undefined) === 'person';
+  if (ordinaryCache.size >= 2000) ordinaryCache.clear();
+  ordinaryCache.set(w, ok);
+  return ok;
 }
 
 const saidKey = (real: string) => `said:${plain(spelled(real)) || real}`;
@@ -182,7 +189,10 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
   const bits = text.split(/([\p{L}\p{M}\p{N}_]+)/u);
   const at = bits.flatMap((_, i) => (i % 2 ? [i] : []));
   const word = (n: number) => bits[at[n]] ?? '';
-  const low = (n: number) => spelled(word(n));
+  const lows = at.map((idx) => spelled(bits[idx]));
+  const low = (n: number) => lows[n] ?? '';
+  const brands = at.map((idx) => !!brandIn(bits[idx]));
+  const isBrand = (n: number) => brands[n] ?? false;
   const beside = (n: number) => /^[\s.]*$/.test(bits[at[n] + 1] ?? '');
   const taken = new Array<true | undefined>(at.length);
   const put = (from: number, n: number, tag: string, end = '') => {
@@ -202,7 +212,7 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
     else if (heldBack.has(`said:${phrase}`) && !people.shown.has(phrase) && !(n === 1 && isOrdinary(phrase))) put(i, n, said(heldBack.get(`said:${phrase}`)!, Array.from({ length: n }, (_, k) => word(i + k)).join(' ')));
     else if ((people.shown.has(phrase) && !(n === 1 && isName(phrase))) || (n > 1 && Array.from({ length: n }, (_, k) => isName(low(i + k))).some(Boolean) && brandIn(phrase))) for (let k = i; k < i + n; k++) taken[k] = true;
   }
-  const kept = (i: number) => taken[i] || isOrdinary(low(i)) || (!!brandIn(word(i)) && !isName(low(i)));
+  const kept = (i: number) => taken[i] || isOrdinary(low(i)) || (isBrand(i) && !isName(low(i)));
   for (let i = 0; i < at.length; i++) {
     if (kept(i)) continue;
     const [stem, end] = stemOf(low(i));
@@ -232,7 +242,7 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
       if (k < 0 || !beside(k)) return false;
       return (low(k) === 'to' && GAVE.test(at.slice(0, k).map((_, x) => low(x)).join(' ')) && (k === i - 1 || /^\p{Lu}/u.test(word(i)))) || (low(k) === 'with' && /^\p{Lu}/u.test(word(i)));
     })());
-  const person = (i: number) => !taken[i] && !brandIn(word(i)) && ((isName(low(i)) && !NOT_NAMES.has(low(i))) || isMarked(i));
+  const person = (i: number) => !taken[i] && !isBrand(i) && ((isName(low(i)) && !NOT_NAMES.has(low(i))) || isMarked(i));
   for (let i = 0; i < at.length; i++) {
     if (!person(i)) continue;
     let n = 1;

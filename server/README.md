@@ -257,13 +257,13 @@ No other shop is switched on. Checked on 27 December 2026 with plain requests, f
 | `DAILY_RUPEES` | `50` | The most Sarvam may cost in one UTC day, for everybody together, before GST. `0` stops every paid call |
 | `APP_TOKEN` | | Optional shared secret for live requests to `/v1/*` |
 | `CORS_ORIGINS` | `http://localhost:8081` | Browser origins allowed to call the server, separated by commas |
-| `RATE_LIMIT_PER_MINUTE` | `120` | Calls per IP address. A document counts as 5. This is about speed, not money. Node only: on Cloudflare it is in `wrangler.jsonc` |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Calls per IP address. A document counts as 5. This is about speed, not money. Node only: on Cloudflare it is 240, in `wrangler.jsonc` |
 | `TRUSTED_PROXIES` | `0` | Reverse proxies in front of Node. Set 1 on most hosts, or everyone shares one limit |
 | `PORT` | `8787` | Node only |
 
 ## Protecting live credits
 
-The minute limit, 120 calls, slows one IP. A POST from a website that isn't in `CORS_ORIGINS` gets 403, because CORS alone would let it
+The minute limit slows one IP. A POST from a website that isn't in `CORS_ORIGINS` gets 403, because CORS alone would let it
 send a form without reading the answer. The phone app sends no `Origin`, so it passes, and so does any script. To block casual unauthenticated use, set a long random
 `APP_TOKEN` and send `Authorization: Bearer <token>` over HTTPS. On Workers use `npx wrangler secret put APP_TOKEN`.
 A token embedded in an app can be extracted and replayed. Keep the Sarvam key on the server.
@@ -292,7 +292,9 @@ goes on alone. Health checks, preflight, refused requests and mock mode are free
 
 Node counts in memory in one process, so a restart begins again and two copies count apart. Workers share one SQLite-backed Durable
 Object across locations. It keeps only the UTC date and the total, and changes both in one step, so calls made at the same moment
-can't pass the limit together. Each paid call waits for its answer first. Deploy the binding and migration in `wrangler.jsonc`.
+can't pass the limit together. So that a question doesn't wait for that object at every step, each copy of the Worker takes ₹1 at a
+time and spends from it. Its first call may leave while the answer is on its way, and is dropped when the answer is no. In the last
+₹5 of the day every call waits. What a copy took and didn't use is lost for the day. Deploy the binding and migration in `wrangler.jsonc`.
 
 There is no share for each address. One script could use up the day, but never more than the day, and people in one office have one
 address.
@@ -321,8 +323,8 @@ the key off in Sarvam's dashboard.
 
 - Reading a document polls every 3 seconds for up to 80 seconds. Workers allow this: waiting uses no CPU time, a request
   has no time limit while the phone stays connected, and the 25 polls stay under the free plan's 50 outgoing calls.
-- The free plan allows 10 ms of CPU per request. Live listening and documents may need more, so each runs in a short-lived
-  Durable Object of its own, which may take 30 seconds. It stores nothing.
+- The free plan allows 10 ms of CPU per request. Passing on 30 seconds of speech took 0.12 ms at most when measured, so listening runs
+  in the Worker itself. A document may need more, so it goes to one of eight Durable Objects, which may take 30 seconds and store nothing.
 - Cloudflare counts the rate limit separately in each of its locations.
 
 ## Privacy

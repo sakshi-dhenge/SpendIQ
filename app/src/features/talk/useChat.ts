@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { agentFor, newTalk, noticedNow, openerFor, openWith, refresh, spokenOf } from '../../ai/agent/run.ts';
 import type { Turn, Working } from '../../ai/agent/types.ts';
@@ -116,7 +116,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     setAsked(heard);
     return run.current;
   };
-  const aloud = (turn: Turn) => { coach.hush(); const words = spokenOf(turn); if (words) void coach.speak(words, turn.lang); };
+  const aloud = useCallback((turn: Turn) => { coach.hush(); const words = spokenOf(turn); if (words) void coach.speak(words, turn.lang); }, []);
   /** Shows the answer once it is whole, and says it when they spoke. */
   const follow = async (mine: number, heard: string, says: boolean, answer: (on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>) => {
     setThinking(true);
@@ -208,6 +208,9 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const turnOn = () => { ai.turnOn(); goOn(listen); };
   const notNow = () => { ai.notNow(); goOn(() => {}); };
   const anew = () => { start(''); setDraft(''); setChat(newId()); };
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  const stableAsk = useCallback((text: string) => { void askRef.current(text); }, []);
   // While they talk, the words understood so far stand where the question will.
   const said = asked || ear.words;
 
@@ -216,7 +219,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     // A phone can take a moment to open the microphone, and words said before that would be lost.
     hearing: listening && (!live || ear.on),
     levels: live ? ear.levels : undefined,
-    ask: (text: string) => void ask(text), begin, compare, listen, aloud, turnOn, notNow, fresh: anew,
+    ask: stableAsk, begin, compare, listen, aloud, turnOn, notNow, fresh: anew,
     /** Takes a question back while it is worked on, so it can be put another way. A recording has no words yet, so it can be sent again. */
     stop: () => {
       const [back, clip] = thinking ? [said, unheard.current] : [];

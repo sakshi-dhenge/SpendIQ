@@ -195,8 +195,8 @@ function Done({ card, lang }: { card: Extract<Card, { is: 'done' }>; lang: Lang 
 /** What it rests on, in one quiet line. The sheet behind it has every payment, sum and page. */
 function Source({ turn, onPress, onAloud }: { turn: Turn; onPress: () => void; onAloud?: () => void }) {
   const say = talkCopy[turn.lang];
-  const proof = proofOf(turn);
-  const sites = sitesOf(proof);
+  const proof = useMemo(() => proofOf(turn), [turn]);
+  const sites = useMemo(() => sitesOf(proof), [proof]);
   const parts = [
     ...(proof.payments.length ? [say.payments(proof.payments.length)] : []), ...(proof.bank ? [say.proof.bank] : []),
     ...sites.slice(0, 2), ...(sites.length > 2 ? [`+${sites.length - 2}`] : []),

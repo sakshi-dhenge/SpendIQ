@@ -203,3 +203,47 @@ test('an answer that runs on is repaired once, and a picture that isn’t there 
   assert.deepEqual(await (await ask(loose.app, data)).json(), { answer: { ...short, next: ['a', 'b', 'c'] } });
   assert.equal(loose.sent.length, 1);
 });
+
+test('streaming agent emits the first sentence early, skips private tags and retries once on 429', async () => {
+  const sse = (chunks: string[]) => new Response(new ReadableStream({
+    start(c) {
+      const enc = new TextEncoder();
+      c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, function: { name: 'answer', arguments: '' } }] } }] })}\n\n`));
+      for (const args of chunks) {
+        c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: args } }] } }] })}\n\n`));
+      }
+      c.enqueue(enc.encode('data: [DONE]\n\n'));
+      c.close();
+    },
+  }), { headers: { 'content-type': 'text/event-stream' } });
+
+  const busy = reply({ error: { code: 'rate_limit_exceeded_error' } }, 429, { 'retry-after': '1' });
+  const live = liveApp({
+    [chat]: [
+      busy,
+      sse(['{"say":"Food has **₹840** left.\\n\\n', 'Most went to Swiggy.","show":["c1"]}']),
+    ],
+  });
+  const res = await live.app.request('/v1/agent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Accept: 'application/x-ndjson' },
+    body: JSON.stringify({ ...question, steps: [step] }),
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') ?? '', /application\/x-ndjson/);
+  const events = (await res.text()).trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(events[0], { event: 'lead', text: 'Food has **₹840** left.' });
+  assert.equal(events[1].event, 'reply');
+  assert.equal(events[1].reply.answer.say, 'Food has **₹840** left.\n\nMost went to Swiggy.');
+  assert.equal(live.sent.length, 2);
+
+  // A sentence containing a private tag never emits a lead event for TTS prefetch.
+  const priv = liveApp({ [chat]: sse(['{"say":"Paid person_1 ₹500.\\n\\n', 'That leaves ₹840.","show":["c1"]}']) });
+  const privRes = await priv.app.request('/v1/agent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Accept: 'application/x-ndjson' },
+    body: JSON.stringify({ ...question, steps: [step] }),
+  });
+  const privEvents = (await privRes.text()).trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(privEvents.map((e: { event: string }) => e.event), ['reply']);
+});

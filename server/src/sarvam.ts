@@ -24,12 +24,14 @@ const PRICE = {
 /** Sarvam takes clips of up to 30 seconds. The size of a file doesn't say how long it lasts, so each counts as the longest. */
 export const HEAR_COST = Math.ceil(PRICE.hearing / 2);
 
-const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+const encoder = new TextEncoder();
+const bytes = (value: unknown) => encoder.encode(JSON.stringify(value)).length;
 
 /** The most a chat call can cost. Our own prompt and tools are English, at more than three letters a token. Text has never more tokens than bytes. */
-function chatCost(request: Chat) {
+function chatCost(request: Chat, serialized?: string) {
   const theirs = bytes(request.messages.slice(1));
-  const ours = (bytes(request) - theirs) / 3;
+  const total = serialized ? encoder.encode(serialized).length : bytes(request);
+  const ours = (total - theirs) / 3;
   return Math.ceil(((theirs + ours) * PRICE.chat.in + request.max_tokens * PRICE.chat.out) / 1e6);
 }
 
@@ -53,7 +55,7 @@ const jobStatus = z.object({ status: z.string(), error: z.object({ retryable: z.
 const jobResult = z.object({ status: z.string(), result: z.unknown(), annotations: z.unknown() });
 
 /** `cost` is the most one attempt can cost, in paise. Only what Sarvam gives for free may say 0. */
-type Call = { cost: number; method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; deadline?: number; retry?: boolean };
+type Call = { cost: number; method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; deadline?: number; retry?: boolean | '429' };
 
 export type Message =
   | { role: 'system' | 'user'; content: string }
@@ -101,12 +103,70 @@ export class Sarvam {
   }
 
   async chat(request: Chat, deadline?: number, options: Partial<Pick<Call, 'retry' | 'timeoutMs'>> = {}) {
-    const { choices, usage } = await this.#json('/v2/chat/completions', { cost: chatCost(request), ...json(request), timeoutMs: 8_000, deadline, ...options }, chatted);
-    const cached = usage?.prompt_tokens_details?.cached_tokens;
-    if (cached != null) console.info('sarvam cached input tokens', cached);
-    const thinking = usage?.completion_tokens_details?.reasoning_tokens;
-    if (thinking) console.warn('sarvam thinking tokens', thinking);
+    const body = JSON.stringify(request);
+    const { choices, usage } = await this.#json('/v2/chat/completions', {
+      cost: chatCost(request, body), body, headers: { 'content-type': 'application/json' }, timeoutMs: 8_000, deadline, ...options,
+    }, chatted);
+    logUsage(usage);
     return choices[0].message;
+  }
+
+  /** Streams SSE deltas from chat completions and falls back to plain JSON if an upstream answers non-streamed. */
+  async chatStream(
+    request: Chat,
+    onDelta: (name: string, argsChunk: string) => void,
+    deadline?: number,
+    options: Partial<Pick<Call, 'retry' | 'timeoutMs'>> = {},
+  ) {
+    const streamed = { ...request, stream: true };
+    const body = JSON.stringify(streamed);
+    return this.#call('/v2/chat/completions', {
+      cost: chatCost(streamed, body), body, headers: { 'content-type': 'application/json' }, timeoutMs: 8_000, deadline, ...options,
+    }, async (r) => {
+      const type = r.headers.get('content-type') ?? '';
+      if (!type.includes('text/event-stream') || !r.body) {
+        const parsed = chatted.safeParse(await r.json().catch(() => undefined));
+        if (!parsed.success) throw badReply();
+        logUsage(parsed.data.usage);
+        return parsed.data.choices[0].message;
+      }
+      const reader = r.body.getReader();
+      const streamDecoder = new TextDecoder();
+      let rest = '';
+      let content = '';
+      const calls: { function: { name: string; arguments: string } }[] = [];
+      let usage: z.infer<typeof chatted>['usage'];
+      for (;;) {
+        const { done, value } = await reader.read();
+        const lines = (rest + (value ? streamDecoder.decode(value, { stream: true }) : streamDecoder.decode())).split(/\r?\n/);
+        rest = done ? '' : lines.pop()!;
+        for (const raw of lines) {
+          if (!raw.startsWith('data:')) continue;
+          const payload = raw.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          let chunk: { usage?: z.infer<typeof chatted>['usage']; choices?: { delta?: { content?: string; tool_calls?: { index?: number; function?: { name?: string; arguments?: string } }[] } }[] };
+          try { chunk = JSON.parse(payload); } catch { continue; }
+          if (chunk.usage) usage = chunk.usage;
+          const delta = chunk.choices?.[0]?.delta;
+          if (!delta) continue;
+          if (typeof delta.content === 'string') content += delta.content;
+          for (const tc of delta.tool_calls ?? []) {
+            const idx = tc.index ?? 0;
+            const slot = (calls[idx] ??= { function: { name: '', arguments: '' } });
+            if (tc.function?.name) slot.function.name += tc.function.name;
+            if (tc.function?.arguments) {
+              slot.function.arguments += tc.function.arguments;
+              if (slot.function.name) onDelta(slot.function.name, tc.function.arguments);
+            }
+          }
+        }
+        if (done) break;
+      }
+      logUsage(usage);
+      const tool_calls = calls.filter(Boolean);
+      if (!tool_calls.length && !content) throw badReply();
+      return { content: content || null, tool_calls: tool_calls.length ? tool_calls : null };
+    });
   }
 
   async decide(state: unknown, questions: Record<string, object>, timeoutMs = 4_000, deadline?: number) {
@@ -160,10 +220,21 @@ export class Sarvam {
   async #call<T>(path: string, call: Call, read: (r: Response) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       // Waited for, or calls made at the same moment could pass the limit together. A retry may be billed too, unless its key says it is the same job.
-      if (call.cost && !(attempt && call.headers?.['Idempotency-Key']) && !(await this.#charge(call.cost))) throw overLimit();
+      let charged: Promise<boolean> | undefined;
+      if (call.cost && !(attempt && call.headers?.['Idempotency-Key'])) {
+        const race = this.#charge.parallel?.(call.cost) ?? false;
+        const result = this.#charge(call.cost);
+        if (result === false) throw overLimit();
+        if (result !== true) {
+          if (race) charged = result;
+          else if (!(await result)) throw overLimit();
+        }
+      }
       const remaining = (call.deadline ?? Infinity) - Date.now();
       if (remaining <= 0) throw timedOut();
       const abort = new AbortController();
+      let denied = false;
+      charged?.then((ok) => { if (!ok) { denied = true; abort.abort(); } }, () => { denied = true; abort.abort(); });
       const timer = setTimeout(() => abort.abort(), Math.min(call.timeoutMs, remaining));
       let failure: Failure;
       try {
@@ -175,9 +246,14 @@ export class Sarvam {
           // Some Sarvam routes redirect to plain http, which would send the key unencrypted.
           redirect: 'manual',
         });
+        if (charged && !(await charged)) {
+          await response.body?.cancel();
+          throw overLimit();
+        }
         if (response.ok) return await read(response);
         failure = await describe(response);
       } catch (error) {
+        if (denied) throw overLimit();
         if (error instanceof ApiError) throw error;
         throw abort.signal.aborted
           ? timedOut()
@@ -189,12 +265,20 @@ export class Sarvam {
       const code = path === '/v2/chat/completions' ? '' : ` ${failure.code}`;
       console.warn(`sarvam ${path.replace(/job\/(?!extract)[^/]+/, 'job/:id')} ${failure.status}${code}`);
       const delay = retryDelay(failure);
-      if (attempt > 0 || call.retry === false || delay === undefined) throw toApiError(failure);
+      const mayRetry = call.retry === '429' ? failure.status === 429 : call.retry !== false;
+      if (attempt > 0 || !mayRetry || delay === undefined) throw toApiError(failure);
       if (call.deadline && Date.now() + delay >= call.deadline) throw toApiError(failure);
       await this.wait(delay);
     }
   }
 }
+
+const logUsage = (usage: z.infer<typeof chatted>['usage']) => {
+  const cached = usage?.prompt_tokens_details?.cached_tokens;
+  if (cached != null) console.info('sarvam cached input tokens', cached);
+  const thinking = usage?.completion_tokens_details?.reasoning_tokens;
+  if (thinking) console.warn('sarvam thinking tokens', thinking);
+};
 
 const timedOut = () => new ApiError(504, 'That took too long. Try again.', { retryable: true });
 const badReply = () => new ApiError(502, 'The voice service sent a reply we couldn’t read. Try again.', { retryable: true });

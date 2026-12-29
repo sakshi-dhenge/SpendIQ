@@ -1,3 +1,4 @@
+import { bookOf } from '../core/book.ts';
 import { cardWay, platformFees } from '../core/cards.ts';
 import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
@@ -50,10 +51,11 @@ export const isSoon = (w: Way) => !!w.charge && w.charge.inDays <= SOON;
 
 /** The shop of one kind that took the most of these payments' money. */
 function mostPaid(l: Ledger, proof: string[], kind: Kind): string | undefined {
+  const { byId } = bookOf(l.spends);
   const paid = new Map<string, number>();
-  for (const s of l.spends) {
-    const place = proof.includes(s.id) ? placeFor(s) : undefined;
-    if (place?.kind === kind) paid.set(place.name, (paid.get(place.name) ?? 0) + s.amount);
+  for (const id of proof) {
+    const e = byId.get(id);
+    if (e?.kind === kind) paid.set(e.name, (paid.get(e.name) ?? 0) + e.s.amount);
   }
   return [...paid].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
@@ -63,12 +65,19 @@ const HABITS = 3;
 /** Food by app has its own name, because its tips and what they put aside are kept under it. */
 const idOf = (kind: Kind) => (kind === 'food_app' ? 'orders' : `habit:${kind}`);
 
+/** Home, the agent and its hints ask for the same day's list several times over. */
+let lastWays: { of: Ledger; day: string; result: Way[] } | undefined;
+
 /** Every change that would keep money, the one that can't wait first and then the largest. */
 export function waysOf(l: Ledger, now: Date): Way[] {
+  const day = dayKey(now);
+  const same = lastWays?.day === day && [...new Set([...Object.keys(l), ...Object.keys(lastWays.of)])].every((k) => l[k as keyof Ledger] === lastWays!.of[k as keyof Ledger]);
+  if (same) return lastWays!.result;
   const at = now.getDate() > YOUNG ? now : asOf(1, now);
   const rides = cabs.look(l, at).map((x): Way => ({ id: x.id, kind: 'cabs', saves: Number(x.facts.keeps), at, facts: x.facts, budget: 'travel', about: mostPaid(l, x.proof, 'cab'), proof: x.proof, fewer: Number(x.facts.swaps), go: x.go! }));
-  const plans = twice.look(l, now).map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), proof: x.proof, go: x.go! }));
-  const doubled = twice.look(l, now).map((x) => x.about);
+  const doubledList = twice.look(l, now);
+  const plans = doubledList.map((x): Way => ({ id: x.id, kind: 'twice', saves: x.saves!, at: now, facts: x.facts, about: String(x.facts.least), proof: x.proof, go: x.go! }));
+  const doubled = doubledList.map((x) => x.about);
   const next = upcoming(l.spends, now).find((u) => u.inDays <= NEAR && mayStop(u, l.profile.rent) && standing(u, l.choices) === 'open' && !doubled.includes(u.key));
   const card = cardWay(l, now);
   const cards: Way[] = card ? [{
@@ -89,8 +98,10 @@ export function waysOf(l: Ledger, now: Date): Way[] {
     // One suggestion of this size is enough, and the card changes nothing about how they travel.
     ...(card ? [] : rides),
   ];
-  return all.filter((w) => w.saves > 0 && !l.said?.[wayKey(w.id, now)] && ![w.id, w.kind, w.budget].some((x) => x && l.quiet?.includes(x)))
+  const result = all.filter((w) => w.saves > 0 && !l.said?.[wayKey(w.id, now)] && ![w.id, w.kind, w.budget].some((x) => x && l.quiet?.includes(x)))
     .sort((a, b) => Number(isSoon(b)) - Number(isSoon(a)) || b.saves - a.saves);
+  lastWays = { of: l, day, result };
+  return result;
 }
 const LEAST_FREE = 500;
 /** "How can I spend less on food?" is about the changes to food, when there are any. */

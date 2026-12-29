@@ -31,7 +31,7 @@ export interface Provider {
   places(names: string[]): Promise<PlaceMatch[]>;
   shop(text: string, lang: Lang): Promise<UnderstoodShop>;
   hear(clip: Clip, lang: Lang, terms?: string[]): Promise<{ heard: string }>;
-  agent(request: AgentRequest): Promise<AgentReply>;
+  agent(request: AgentRequest, onLead?: (text: string) => void): Promise<AgentReply>;
   answer(text: string, lang: Lang, asked: Topic): Promise<Answered>;
   /** MP3, or null when the app should use the phone's own voice. */
   speak(text: string, lang: Lang): Promise<ReadableStream<Uint8Array> | null>;

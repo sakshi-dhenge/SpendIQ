@@ -14,6 +14,7 @@
   ],
   // Set the key with `npx wrangler secret put SARVAM_API_KEY`, never here.
   "vars": { "SARVAM_MODE": "mock", "CORS_ORIGINS": "http://localhost:8081" },
-  // Counted per IP in each Cloudflare location. A document upload counts as 5.
-  "ratelimits": [{ "name": "RATE_LIMIT", "namespace_id": "4201", "simple": { "limit": 120, "period": 60 } }]
+  // Counted per IP in each Cloudflare location. A spoken question is about four, so a room on one Wi-Fi can ask
+  // 60 a minute, and one caller can't use up the day in minutes. A document upload counts as 5.
+  "ratelimits": [{ "name": "RATE_LIMIT", "namespace_id": "4201", "simple": { "limit": 240, "period": 60 } }]
 }
