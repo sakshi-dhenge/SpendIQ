@@ -72,7 +72,7 @@
   .tour input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 3px; }
   .tour input:checked + label strong, .tour label:hover strong { color: var(--green); }
   .tour input:checked + label::after { border: 0; border-radius: 50%; background: var(--green); }
-  .tour img { display: none; order: 1; width: min(100%, 306px); height: auto; margin: 24px auto 0; border-radius: 28px; box-shadow: 0 12px 48px #14161c1a; }
+  .tour img { display: none; width: min(100%, 306px); height: auto; margin: 8px auto 32px; border-radius: 28px; box-shadow: 0 12px 48px #14161c1a; }
   .tour input:checked + label + img { display: block; }
   .inside { background: var(--soft); border-radius: 24px; padding: 0 24px; }
   summary { padding: 24px 0; font-weight: 600; cursor: pointer; }
@@ -114,7 +114,7 @@
     <div class="hero">
       <div>
         <h1>Your budget <span>speaks up</span> before you pay.</h1>
-        <p class="lead">SpendIQ is an Android app that reads bank messages and shows what’s left as you open a shop or go to pay.</p>
+        <p class="lead">SpendIQ reads your bank’s messages on Android and shows what’s left in your food budget when you open Swiggy.</p>
         <a class="button" href="https://spendiq.spendiq-server.workers.dev/">Try it in your browser</a>
       </div>
       <figure class="phone">
@@ -129,13 +129,13 @@
     <h2 id="tour-title">Your month in SpendIQ</h2>
     <p class="people">Choose one of four fictional people in the <a href="https://spendiq.spendiq-server.workers.dev/">demo</a>. The shop isn’t connected to Swiggy and never places an order.</p>
     <input id="upi" type="radio" name="screen" checked>
-    <label for="upi"><strong>See what’s left before you pay</strong><span>The alert shows ₹840 left for food as Swiggy opens and again before you pay by UPI. SpendIQ reads the bank’s message, never your cart.</span></label>
+    <label for="upi"><strong>See what’s left before you pay</strong><span>The alert shows ₹840 left for food when Swiggy opens and again before you pay by UPI. SpendIQ never sees your cart.</span></label>
     <img src="img/upi.webp" width="780" height="1688" alt="A ₹500 UPI payment to Swiggy awaits confirmation. The alert still shows ₹840 left for food." loading="lazy">
     <input id="ask" type="radio" name="screen">
-    <label for="ask"><strong>Ask Chanakya which cost more</strong><span>Say “Swiggy vs Zomato” and he compares both using your payments. Speak or type in English or ten Indian languages.</span></label>
+    <label for="ask"><strong>Compare Swiggy and Zomato</strong><span>Ask Chanakya in English or ten Indian languages, by voice or text. He shows where you spent more and by how much.</span></label>
     <img src="img/ask.webp" width="780" height="1688" alt="Chanakya compares ₹1,831 on Swiggy with ₹900 on Zomato, a difference of ₹931." loading="lazy">
     <input id="goal" type="radio" name="screen">
-    <label for="goal"><strong>See how far you are from Goa</strong><span>With ₹13,250 to go, see how much to set aside each payday. Your virtual wallet keeps that money in the bank but leaves it out of what’s free to save.</span></label>
+    <label for="goal"><strong>Save for a trip to Goa</strong><span>See how much to put aside each payday. Money in your virtual wallet stays in the bank but no longer counts as free to save.</span></label>
     <img src="img/goal.webp" width="780" height="1688" alt="The Goa trip has ₹9,250 saved and ₹13,250 to go by 26 February. The plan sets aside ₹6,630 each payday." loading="lazy">
     <input id="calendar" type="radio" name="screen">
     <label for="calendar"><strong>Find the days that cost more</strong><span>A bigger circle means you spent more. Tap a date to see why.</span></label>
@@ -170,5 +170,10 @@
   </section>
   <footer>Made for the Sarvam AI Year-End Hackathon · Save More Money<a href="https://github.com/sakshi-dhenge/SpendIQ">Code on GitHub</a></footer>
 </main>
+<script>
+  document.querySelector('.tour').addEventListener('change', ({ target }) => {
+    if (matchMedia('(max-width: 49.99rem)').matches) target.labels[0].scrollIntoView();
+  });
+</script>
 </body>
 </html>
