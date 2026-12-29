@@ -107,6 +107,15 @@ export function namesToSort(spends: Spend[], now: Date, seen: ReadonlySet<string
 }
 
 export const jsonOut = (value: Out<object>): Out<string> => JSON.stringify(value) as Out<string>;
+/** That the app was opened, or its download tapped. It has no room for who: the site they came from is one of a few names or "other". */
+export type SeenKind = 'first' | 'day' | 'apk';
+const SITES: [string, RegExp][] = [['sarvam', /(^|\.)sarvam\.ai$/], ['github', /(^|\.)github\.(com|io)$/], ['google', /(^|\.)google\./], ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/], ['x', /(^|\.)(x|twitter)\.com$|^t\.co$/], ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/]];
+export function seenOut(kind: SeenKind, app: 'web' | 'android', referrer?: string): Out<string> {
+  let host = '';
+  try { host = referrer ? new URL(referrer).hostname : ''; } catch { host = 'other'; }
+  const from = app === 'android' ? undefined : host ? (SITES.find(([, r]) => r.test(host))?.[0] ?? 'other') : 'direct';
+  return jsonOut(sealed({ kind, app, ...(from && { from }) }));
+}
 export const placesOut = (names: Out<string>[]): Out<string> => jsonOut(sealed({ names: [...new Set(names)] }));
 type Upload = Blob | { uri: string };
 function form(fields: Record<string, unknown>, file?: { name: string; part: Upload }): Out<FormData> {

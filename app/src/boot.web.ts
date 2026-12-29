@@ -4,6 +4,6 @@ import { startMail } from './state/mail';
 export function boot() {
   startMail();
   setTimeout(() => {
-    void import('./screens/later.ts').then((m) => m.startJobs()).catch(() => {});
+    void import('./screens/later.ts').then((m) => { m.startJobs(); void m.startSeen(); }).catch(() => {});
   }, 2500);
 }

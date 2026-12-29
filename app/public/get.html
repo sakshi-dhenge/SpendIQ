@@ -15,5 +15,7 @@
 <a href="/">Try it in the browser</a>
 <script>
   // Only Android can install the app. Any other device gets the demo.
+  // The tap is counted, and nothing about who tapped.
+  if (/Android/i.test(navigator.userAgent) && !navigator.webdriver) fetch('/v1/seen', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: '{"kind":"apk","app":"web"}' }).catch(function () {});
   location.replace(/Android/i.test(navigator.userAgent) ? 'https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk' : '/');
 </script>

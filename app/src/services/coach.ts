@@ -5,7 +5,7 @@ import { sampleWords } from '../i18n/sample.ts';
 import type { Spend } from '../core/types.ts';
 import { useAI, waitsForYes } from '../state/ai.ts';
 import { now, useStore } from '../state/store.ts';
-import { liveCoach, wayTo } from './live.ts';
+import { liveCoach, tellSeen, wayTo } from './live.ts';
 import { parsePurchase } from './parse.ts';
 import { phoneVoice } from './phoneVoice.ts';
 import { askOnce, onlyTheirs } from './samples.ts';
@@ -97,3 +97,5 @@ function afterYes(coach: Coach): Coach {
 const talks = server ? connected(server) : mock;
 /** `sh server/dev/talk.sh` sets EXPO_PUBLIC_QUIET, so nothing is read aloud at a desk. */
 export const coach: Coach = process.env.EXPO_PUBLIC_QUIET ? { ...talks, speak: async () => {} } : talks;
+/** Adds one to our count of openings. A desk's own build, and one without a server, count nothing. */
+export const countSeen = server && !process.env.EXPO_PUBLIC_QUIET ? (row: Parameters<typeof tellSeen>[1]) => tellSeen(server, row) : undefined;

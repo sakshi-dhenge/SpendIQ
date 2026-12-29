@@ -32,3 +32,4 @@ export { namesToSort } from '../ai/outbound.ts';
 export { coach } from '../services/coach.ts';
 export { startJobs } from '../features/jobCheck.ts';
 export { ReadError } from '../moment/ReadErrorView.tsx';
+export { startSeen } from '../state/seen.ts';

@@ -18,6 +18,7 @@ import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
 import { searcher } from './search.ts';
 import { readRecap } from './recap.ts';
+import { countryOf, seenRow } from './seen.ts';
 import { readStory } from './story.ts';
 import { readAgent, readSearch } from './wire.ts';
 import { HEAR_COST, Sarvam } from './sarvam.ts';
@@ -114,9 +115,17 @@ export type AppOptions = {
   listen?: (c: Context, language: Lang | 'auto', terms?: string[], paid?: Promise<boolean>) => Promise<Response>;
   /** All live calls take from this one amount: `Sarvam` for each of its own, and a shop or web search a paisa. */
   charge?: Charge;
+  /** Adds one to a row of `seen.ts`, or without a row reads them all. */
+  seen?: (row?: string) => Promise<unknown>;
   /** Web searches left today, when more than one copy of the server has to share them. */
   searches?: Charge;
 };
+
+/** Goes on after the answer has left. Outside Cloudflare there is nothing to tell. */
+function behind(c: Context, work: Promise<unknown>) {
+  const quiet = work.catch(() => {});
+  try { c.executionCtx.waitUntil(quiet); } catch { /* no such thing here */ }
+}
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
@@ -127,7 +136,7 @@ function readJson(raw: unknown): unknown {
 
 export const makeProvider = (s: Settings, charge: Charge): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl, charge }), undefined, s.agentModel) : mockProvider);
 
-export function createApp({ settings, allow, clientIp, listen, charge = dailyLimit(settings.dailyLimit), provider = makeProvider(settings, charge), searches }: AppOptions) {
+export function createApp({ settings, allow, clientIp, listen, charge = dailyLimit(settings.dailyLimit), provider = makeProvider(settings, charge), searches, seen }: AppOptions) {
   const app = new Hono();
   const registry = sources(settings, charge);
   const search = searcher(settings, charge, undefined, searches);
@@ -166,6 +175,20 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
 
   app.get('/health', (c) => c.json({ ok: true, mode: modeName(settings) }));
 
+  // How many came, and nothing about who. Cloudflare names the country; the address itself goes no further than the limit above.
+  app.post('/v1/seen', async (c) => {
+    const row = seenRow(await c.req.json().catch(() => undefined), countryOf(c));
+    if (!row) throw invalid('Send what was opened.');
+    await seen?.(row);
+    return c.body(null, 204);
+  });
+  const reader = settings.seenKey && digest(`Bearer ${settings.seenKey}`);
+  app.get('/v1/seen', async (c) => {
+    if (!reader || !seen || !timingSafeEqual(reader, digest(c.req.header('authorization') ?? ''))) return c.notFound();
+    c.header('Cache-Control', 'no-store');
+    return c.json(await seen());
+  });
+
   app.post('/v1/purchase', async (c) => {
     const form = await readForm(c);
     const [language, cats] = [readLang(form), readCategories(form)];
@@ -184,6 +207,8 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
 
   app.post('/v1/agent', async (c) => {
     const request = readAgent(await c.req.json().catch(() => undefined));
+    // One question can come back a few times with what the phone looked up. Nobody waits for the count.
+    if (seen && !request.steps.length) behind(c, seen(`asked ${countryOf(c)}`));
     if (c.req.header('Accept') !== 'application/x-ndjson') return c.json(await provider.agent(request));
     const encoder = new TextEncoder();
     c.header('Content-Type', 'application/x-ndjson');
