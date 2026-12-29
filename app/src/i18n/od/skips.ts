@@ -1,0 +1,32 @@
+import { rupees } from '../../core/format.ts';
+import type { skipsCopy as Copy } from '../skips.ts';
+
+export const skipsCopy: (typeof Copy)['en-IN'] = {
+  on: (shop) => (shop ? `${shop}-ରେ ବାଦ୍ ଦେଲେ` : 'ବାଦ୍ ଦେଲେ'),
+  ask: 'ପ୍ରାୟ କେତେ ଟଙ୍କା ଥିଲା?',
+  leaveOut: 'ରାଶି ବାଦ୍ ଦିଅନ୍ତୁ',
+  typeIt: 'ଟାଇପ୍ କରନ୍ତୁ',
+  back: 'ପଛକୁ',
+  save: 'ହୋଇଗଲା',
+  range: ({ from, to }) => (to === undefined ? `${rupees(from)}-ରୁ ଅଧିକ` : `${rupees(from)}-ରୁ ${rupees(to)}`),
+  about: (n) => `ପ୍ରାୟ ${n}`,
+  least: (n) => `ଅତିକମରେ ${n}`,
+  tail: { exact: '', about: 'ପାଖାପାଖି', least: 'ବା ଅଧିକ' },
+  beside: { exact: 'ଖର୍ଚ୍ଚ ହେଲା ନାହିଁ', about: 'ପାଖାପାଖି, ଖର୍ଚ୍ଚ ହେଲା ନାହିଁ', least: 'ବା ଅଧିକ, ଖର୍ଚ୍ଚ ହେଲା ନାହିଁ' },
+  inMonth: (n, month) => `${month} ମାସରେ ${n} ଥର ବାଦ୍`,
+  first: (month) => `${month} ମାସରେ ପ୍ରଥମ ଥର ବାଦ୍`,
+  together: (n) => `ମୋଟ ${n}`,
+  leave: (shop) => `${shop}-ରୁ ବାହାରନ୍ତୁ`,
+  title: 'ଯାହା ବାଦ୍ ଦେଲେ',
+  notSpent: (month) => `${month} ମାସରେ ଖର୍ଚ୍ଚ ହେଲା ନାହିଁ`,
+  none: (month) => `${month} ମାସରେ କିଛି ବାଦ୍ ଦିଆଯାଇନାହିଁ`,
+  noneNote: 'କୌଣସି ସପିଂ ଆପ୍‌ରେ “ବାଦ୍ ଦିଅନ୍ତୁ” ବାଛି ବାହାରିଲେ, ତାହା ଏଠାରେ ଦେଖାଯିବ।',
+  nudges: (n, of) => `${of}ଟି ଆଲର୍ଟରୁ ${n} ଥର ବାଦ୍ ଦେଲେ`,
+  skipped: (n) => `${n}ଟି ବାଦ୍`,
+  ordered: (n) => `${n}ଟି ଅର୍ଡର୍`,
+  neither: (n) => `${n}ଟିରେ ପେମେଣ୍ଟ୍ ନାହିଁ`,
+  noAmount: 'ଟଙ୍କା ଲେଖା ନାହିଁ',
+  remove: 'ଏହାକୁ ତାଲିକାରୁ ହଟାନ୍ତୁ',
+  removed: 'ତାଲିକାରୁ ହଟାଗଲା',
+  changed: (name, n) => `${name}, ${n}`,
+};

@@ -1,0 +1,32 @@
+import { rupees } from '../../core/format.ts';
+import type { skipsCopy as Copy } from '../skips.ts';
+
+export const skipsCopy: (typeof Copy)['en-IN'] = {
+  on: (shop) => (shop ? `${shop}-এ বাদ দিয়েছেন` : 'বাদ দিয়েছেন'),
+  ask: 'মোটামুটি কত টাকা ছিল?',
+  leaveOut: 'অঙ্ক বাদ দিন',
+  typeIt: 'লিখে দিন',
+  back: 'ফিরুন',
+  save: 'হয়েছে',
+  range: ({ from, to }) => (to === undefined ? `${rupees(from)}-এর বেশি` : `${rupees(from)} থেকে ${rupees(to)}`),
+  about: (n) => `প্রায় ${n}`,
+  least: (n) => `কমপক্ষে ${n}`,
+  tail: { exact: '', about: 'মতো', least: 'বা তার বেশি' },
+  beside: { exact: 'খরচ হয়নি', about: 'মতো, খরচ হয়নি', least: 'বা তার বেশি, খরচ হয়নি' },
+  inMonth: (n, month) => `${month} মাসে ${n} বার বাদ`,
+  first: (month) => `${month} মাসে প্রথমবার বাদ`,
+  together: (n) => `মোট ${n}`,
+  leave: (shop) => `${shop} থেকে বেরোন`,
+  title: 'যা বাদ দিয়েছেন',
+  notSpent: (month) => `${month} মাসে খরচ হয়নি`,
+  none: (month) => `${month} মাসে কিছু বাদ দেওয়া হয়নি`,
+  noneNote: 'কোনো শপিং বা ফুড অ্যাপ থেকে “বাদ দিন” বেছে বেরিয়ে এলে, সেটা এখানে দেখাবে।',
+  nudges: (n, of) => `${of}টা অ্যালার্টের মধ্যে ${n} বার বাদ দিয়েছেন`,
+  skipped: (n) => `${n}টা বাদ`,
+  ordered: (n) => `${n}টা অর্ডার`,
+  neither: (n) => `${n}টায় পেমেন্ট হয়নি`,
+  noAmount: 'টাকা লেখা নেই',
+  remove: 'এটা তালিকা থেকে সরান',
+  removed: 'তালিকা থেকে সরানো হয়েছে',
+  changed: (name, n) => `${name}, ${n}`,
+};

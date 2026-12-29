@@ -1,0 +1,32 @@
+import { rupees } from '../../core/format.ts';
+import type { skipsCopy as Copy } from '../skips.ts';
+
+export const skipsCopy: (typeof Copy)['en-IN'] = {
+  on: (shop) => (shop ? `${shop} પર છોડ્યું` : 'છોડી દીધું'),
+  ask: 'આશરે કેટલાનું હતું?',
+  leaveOut: 'રકમ રહેવા દો',
+  typeIt: 'લખો',
+  back: 'પાછા',
+  save: 'થઈ ગયું',
+  range: ({ from, to }) => (to === undefined ? `${rupees(from)} થી વધુ` : `${rupees(from)} થી ${rupees(to)}`),
+  about: (n) => `આશરે ${n}`,
+  least: (n) => `${n} કે તેથી વધુ`,
+  tail: { exact: '', about: 'આસપાસ', least: 'કે વધુ' },
+  beside: { exact: 'ખર્ચ થયા નથી', about: 'આસપાસ, ખર્ચ થયા નથી', least: 'કે વધુ, ખર્ચ થયા નથી' },
+  inMonth: (n, month) => `${month} માં ${n} વાર છોડ્યું`,
+  first: (month) => `${month} માં પહેલી વાર છોડ્યું`,
+  together: (n) => `કુલ ${n}`,
+  leave: (shop) => `${shop} માંથી બહાર નીકળો`,
+  title: 'જે છોડ્યું',
+  notSpent: (month) => `${month} માં ખર્ચ થયા નથી`,
+  none: (month) => `${month} માં કંઈ છોડ્યું નથી`,
+  noneNote: 'જ્યારે તમે કોઈ એપ પર “છોડી દો” પસંદ કરશો, તે અહીં દેખાશે.',
+  nudges: (n, of) => `${of} માંથી ${n} એલર્ટ પછી તમે છોડ્યું`,
+  skipped: (n) => `${n} છોડ્યા`,
+  ordered: (n) => `${n} ઓર્ડર`,
+  neither: (n) => `${n} માં પેમેન્ટ નહીં`,
+  noAmount: 'રકમ નથી',
+  remove: 'આને યાદીમાંથી હટાવો',
+  removed: 'યાદીમાંથી હટાવી દીધું',
+  changed: (name, n) => `${name}, ${n}`,
+};

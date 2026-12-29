@@ -1,0 +1,57 @@
+import type { packUnits as Units, productNames as Names, shoppingCopy as Copy } from '../shopping.ts';
+import { rupees } from '../../core/format.ts';
+
+export const productNames: (typeof Names)['en-IN'] = {
+  milk: 'பால்', eggs: 'முட்டை', bread: 'பிரெட்', atta: 'கோதுமை மாவு', rice: 'அரிசி', dal: 'பருப்பு', paneer: 'பனீர்', curd: 'தயிர்', butter: 'வெண்ணெய்', oil: 'எண்ணெய்', sugar: 'சர்க்கரை', tea: 'டீத்தூள்',
+  coffee: 'காபித்தூள்', salt: 'உப்பு', onions: 'வெங்காயம்', potatoes: 'உருளைக்கிழங்கு', tomatoes: 'தக்காளி', bananas: 'வாழைப்பழம்', apples: 'ஆப்பிள்', poha: 'அவல்', soap: 'சோப்பு', detergent: 'சலவைத் தூள்',
+  biscuits: 'பிஸ்கட்', pizza: 'பீட்சா', shoes: 'ஷூ', headphones: 'ஹெட்போன்', earbuds: 'இயர்பட்ஸ்', phone: 'போன்', shirt: 'ஷர்ட்', backpack: 'பேக்பேக்', running: 'ரன்னிங்',
+};
+export const packUnits: (typeof Units)['en-IN'] = { g: ['கிராம்', 'கிலோ'], ml: ['மிலி', 'லிட்டர்'], pc: ['', ''] };
+
+export const shoppingCopy: (typeof Copy)['en-IN'] = {
+  idea: 'பால், முட்டை, பிரெட் எங்கே விலை குறைவு?',
+  list: (xs) => xs.join(', '),
+  size: (s) => `சைஸ் ${s}`,
+  sample: 'மாதிரி விலை',
+  live: 'இப்போதைய விலை',
+  choices: (n, from) => (n === 1 ? `ஒன்று கிடைத்தது, ${rupees(from)}.` : `${n} கிடைத்தது, ${rupees(from)} முதல்.`),
+  leftAt: (price, left, w) => `${rupees(price)} என்றால், ${w.for} ${rupees(left)} மீதி.`,
+  checking: (n) => (n ? `${n} கடைகளில் பார்க்கிறேன்` : 'கடைகளில் பார்க்கிறேன்'),
+  delivered: (shop, n) => `${shop}, டெலிவரியோடு ${rupees(n)}.`,
+  at: (shop, noFees) => `${shop}, ${noFees ? 'கட்டணம் சேர்க்காமல்' : 'டெலிவரியோடு'}`,
+  beforeFees: (shop, n) => `${shop}, கட்டணம் சேர்க்காமல் ${rupees(n)}.`,
+  row: {
+    waiting: 'பார்க்கிறேன்',
+    ready: 'விலை கிடைத்தது',
+    fees: (n) => `கட்டணம் ${rupees(n)} சேர்த்து`,
+    free: 'டெலிவரி இலவசம்',
+    noFees: 'கட்டணம் காட்டவில்லை',
+    missing: (items) => `${items} இல்லை`,
+    failed: 'பார்க்க முடியவில்லை',
+    other: (size) => `${size} மட்டும்`,
+  },
+  dearerByFees: (shop) => `${shop}: கட்டணம் சேர்க்காமல் குறைவு, சேர்த்தால் இல்லை.`,
+  unknownFees: (shop) => `${shop} கட்டணத்தைக் காட்டவில்லை, அதனால் அங்கே இன்னும் குறைவாக இருக்கலாம்.`,
+  leaves: (n, w) => `இதன் பிறகு ${w.for} ${rupees(n)} மீதி.`,
+  over: (n, w) => `${w.for} இருக்கும் மீதியை விட இது ${rupees(n)} அதிகம்.`,
+  notNow: 'இப்போது வேண்டாம்',
+  open: (shop) => `${shop} திறக்க`,
+  opened: (shop) => `${shop} திறந்துள்ளது.`,
+  openedNote: 'அங்கே தேட, ஒவ்வொன்றையும் தட்டுங்கள். சரிபார்த்துப் பணம் கட்டுவது அவர்கள் ஆப்பில், நீங்கள்தான்.',
+  now: { title: 'இது இப்போதே வேண்டுமா?', body: (left, w, date) => `${date} வரை ${w.for} ${rupees(left)} உள்ளது.`, wait: 'காத்திருக்கலாம்', need: 'இப்போதே வேண்டும்' },
+  later: { title: (month) => `${month} மாதம் இதற்குப் பொருத்தம்.`, body: 'விலையைத் தொடர்ந்து பார்த்து, உங்கள் மாதத்துக்குள் வரும்போது ஒருமுறை சொல்கிறேன்.', no: 'வேண்டாம்', watch: 'விலையைக் கவனிக்க' },
+  watching: { title: (item) => `${item}: கவனிக்கிறேன்.`, under: (n) => `${rupees(n)}-க்குள்`, body: 'மாதத்துக்குள் வந்ததும் ஒருமுறை சொல்கிறேன். அதுவரை நீங்கள் எதுவும் செய்ய வேண்டாம்.', see: 'என் பட்டியலைப் பார்க்க' },
+  noneUnder: (n) => `${rupees(n)}-க்குள் இன்னும் எதுவும் இல்லை.`,
+  lowest: (shop, n) => `மிகக் குறைந்த விலை ${rupees(n)}, ${shop}.`,
+  notFound: (item) => `${item} கிடைக்கவில்லை.`,
+  notHere: 'அங்கே இல்லை',
+  notFoundNote: 'நான் பார்க்கும் எந்தக் கடையிலும் இப்போது இல்லை.',
+  cannot: (item) => `${item} விலையை இன்னும் பார்க்க முடியாது.`,
+  cannotNote: 'இப்போதைக்கு மளிகையை ஒப்பிட முடியும்.',
+  unclear: 'எதைத் தேடட்டும்?',
+  unclearNote: '“பால், முட்டை, பிரெட்” அல்லது “3,000-க்குள் ரன்னிங் ஷூ” மாதிரி சொல்லுங்கள்.',
+  failed: 'கடைகளை அணுக முடியவில்லை.',
+  failedNote: 'கொஞ்ச நேரம் கழித்து முயலுங்கள்.',
+  again: 'மீண்டும் முயல',
+  done: 'முடிந்தது',
+};

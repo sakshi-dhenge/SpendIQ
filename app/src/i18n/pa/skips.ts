@@ -1,0 +1,32 @@
+import { rupees } from '../../core/format.ts';
+import type { skipsCopy as Copy } from '../skips.ts';
+
+export const skipsCopy: (typeof Copy)['en-IN'] = {
+  on: (shop) => (shop ? `${shop} ਤੇ ਛੱਡਿਆ` : 'ਛੱਡ ਦਿੱਤਾ'),
+  ask: 'ਲਗਭਗ ਕਿੰਨੇ ਦਾ ਸੀ?',
+  leaveOut: 'ਰਕਮ ਰਹਿਣ ਦਿਓ',
+  typeIt: 'ਲਿਖੋ',
+  back: 'ਪਿੱਛੇ',
+  save: 'ਹੋ ਗਿਆ',
+  range: ({ from, to }) => (to === undefined ? `${rupees(from)} ਤੋਂ ਵੱਧ` : `${rupees(from)} ਤੋਂ ${rupees(to)}`),
+  about: (n) => `ਲਗਭਗ ${n}`,
+  least: (n) => `${n} ਜਾਂ ਵੱਧ`,
+  tail: { exact: '', about: 'ਦੇ ਆਸ-ਪਾਸ', least: 'ਜਾਂ ਵੱਧ' },
+  beside: { exact: 'ਖ਼ਰਚ ਨਹੀਂ ਹੋਏ', about: 'ਦੇ ਆਸ-ਪਾਸ, ਖ਼ਰਚ ਨਹੀਂ ਹੋਏ', least: 'ਜਾਂ ਵੱਧ, ਖ਼ਰਚ ਨਹੀਂ ਹੋਏ' },
+  inMonth: (n, month) => `${month} ਵਿੱਚ ${n} ਵਾਰ ਛੱਡਿਆ`,
+  first: (month) => `${month} ਵਿੱਚ ਪਹਿਲੀ ਵਾਰ ਛੱਡਿਆ`,
+  together: (n) => `ਕੁੱਲ ${n}`,
+  leave: (shop) => `${shop} ਵਿੱਚੋਂ ਬਾਹਰ ਜਾਓ`,
+  title: 'ਜੋ ਛੱਡਿਆ',
+  notSpent: (month) => `${month} ਵਿੱਚ ਖ਼ਰਚ ਨਹੀਂ ਹੋਏ`,
+  none: (month) => `${month} ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਛੱਡਿਆ`,
+  noneNote: 'ਕਿਸੇ ਐਪ ਵਿੱਚ “ਛੱਡ ਦਿਓ” ਚੁਣਨ ’ਤੇ ਉਹ ਖ਼ਰੀਦ ਇੱਥੇ ਦਿਖੇਗੀ।',
+  nudges: (n, of) => `${of} ਵਿੱਚੋਂ ${n} ਅਲਰਟ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਛੱਡਿਆ`,
+  skipped: (n) => `${n} ਛੱਡੇ`,
+  ordered: (n) => `${n} ਆਰਡਰ`,
+  neither: (n) => `${n} ਵਿੱਚ ਪੇਮੈਂਟ ਨਹੀਂ`,
+  noAmount: 'ਰਕਮ ਨਹੀਂ',
+  remove: 'ਇਸਨੂੰ ਲਿਸਟ ਵਿੱਚੋਂ ਹਟਾਓ',
+  removed: 'ਲਿਸਟ ਵਿੱਚੋਂ ਹਟਾ ਦਿੱਤਾ',
+  changed: (name, n) => `${name}, ${n}`,
+};

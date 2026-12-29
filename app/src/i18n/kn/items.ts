@@ -1,0 +1,27 @@
+import type { itemNames as Names } from '../items.ts';
+
+export const itemNames: (typeof Names)['en-IN'] = {
+  auto: 'ಆಟೋ',
+  breakfast: 'ತಿಂಡಿ',
+  coffee: 'ಕಾಫಿ',
+  dessert: 'ಡೆಸರ್ಟ್',
+  dinner: 'ಡಿನ್ನರ್',
+  'dinner order': 'ಡಿನ್ನರ್ ಆರ್ಡರ್',
+  'dinner out': 'ಹೊರಗೆ ಡಿನ್ನರ್',
+  'earphones case': 'ಇಯರ್‌ಫೋನ್ಸ್ ಕೇಸ್',
+  headphones: 'ಹೆಡ್‌ಫೋನ್ಸ್',
+  kurta: 'ಕುರ್ತಾ',
+  lunch: 'ಲಂಚ್',
+  'lunch out': 'ಹೊರಗೆ ಲಂಚ್',
+  'lunch thali': 'ಲಂಚ್ ಥಾಲಿ',
+  'milk and bread': 'ಹಾಲು, ಬ್ರೆಡ್',
+  'phone cover': 'ಫೋನ್ ಕವರ್',
+  'phone emi': 'ಫೋನ್ EMI',
+  pizza: 'ಪಿಜ್ಜಾ',
+  shirt: 'ಶರ್ಟ್',
+  'snacks order': 'ಸ್ನ್ಯಾಕ್ಸ್ ಆರ್ಡರ್',
+  sunglasses: 'ಸನ್‌ಗ್ಲಾಸ್',
+  'tea and snacks': 'ಟೀ, ಸ್ನ್ಯಾಕ್ಸ್',
+  'term insurance': 'ಟರ್ಮ್ ಇನ್ಶೂರೆನ್ಸ್',
+  'weekly groceries': 'ವಾರದ ದಿನಸಿ',
+};

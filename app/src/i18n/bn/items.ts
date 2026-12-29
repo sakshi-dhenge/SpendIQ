@@ -1,0 +1,27 @@
+import type { itemNames as Copy } from '../items.ts';
+
+export const itemNames: (typeof Copy)['en-IN'] = {
+  auto: 'অটো',
+  breakfast: 'সকালের খাবার',
+  coffee: 'কফি',
+  dessert: 'মিষ্টি',
+  dinner: 'ডিনার',
+  'dinner order': 'ডিনার অর্ডার',
+  'dinner out': 'বাইরে ডিনার',
+  'earphones case': 'ইয়ারফোন কেস',
+  headphones: 'হেডফোন',
+  kurta: 'কুর্তা',
+  lunch: 'লাঞ্চ',
+  'lunch out': 'বাইরে লাঞ্চ',
+  'lunch thali': 'লাঞ্চ থালি',
+  'milk and bread': 'দুধ আর পাউরুটি',
+  'phone cover': 'ফোনের কভার',
+  'phone emi': 'ফোনের EMI',
+  pizza: 'পিৎজা',
+  shirt: 'শার্ট',
+  'snacks order': 'স্ন্যাকস অর্ডার',
+  sunglasses: 'সানগ্লাস',
+  'tea and snacks': 'চা-জলখাবার',
+  'term insurance': 'টার্ম ইনস্যুরেন্স',
+  'weekly groceries': 'সাপ্তাহিক বাজার',
+};

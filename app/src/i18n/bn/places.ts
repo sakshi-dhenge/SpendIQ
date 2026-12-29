@@ -1,0 +1,57 @@
+import { rupees, weekdayName } from '../../core/format.ts';
+import type { placesCopy as Copy } from '../places.ts';
+
+export const placesCopy: (typeof Copy)['en-IN'] = {
+  shop: {
+    offer: 'আজ রাতে ফ্রি ডেলিভারি',
+    added: 'যোগ হয়েছে',
+    remove: (dish) => `${dish} সরান`,
+    cart: (n, total) => `${n}টা আইটেম, ${rupees(total)}`,
+    viewCart: 'কার্ট দেখুন',
+    order: 'আপনার অর্ডার',
+    delivery: 'ডেলিভারি',
+    free: 'ফ্রি',
+    toPay: 'মোট দেয়',
+    pay: (n) => `${rupees(n)} দিন`,
+    pretend: 'নমুনা পেমেন্ট। আসল টাকা কাটবে না।',
+    placed: 'অর্ডার হয়েছে',
+    arriving: (mins) => `${mins} মিনিটে পৌঁছে যাবে`,
+    done: 'হয়েছে',
+    bank: {
+      from: 'ব্যাংক মেসেজ, নমুনা',
+      body: (n) => `UPI-তে Khaana-কে ${rupees(n)} দেওয়া হয়েছে।`,
+      added: 'SpendIQ এটা এ মাসের খরচে যোগ করেছে।',
+      notAdded: 'এটা নমুনা পেমেন্ট, তাই আপনার নিজের হিসেবে কিছু বদলায়নি।',
+    },
+  },
+  more: {
+    month: 'মাসের হিসেব',
+    how: 'আমি কীভাবে কাজ করি',
+    pay: { title: 'আয় আর কাজের সময়', note: 'আপনার এক ঘণ্টা কাজের মূল্য কত' },
+    income: 'আয় আর কাজের সময়',
+    tryOut: { title: 'চালিয়ে দেখুন', note: 'নমুনা ফুড অ্যাপ আর নমুনা অ্যালার্ট' },
+    sample: { title: 'নমুনা মাস দেখুন', note: 'ঘুরে দেখার জন্য কাল্পনিক একজনের মাস' },
+    putAside: 'আপনার হিসেব আলাদা রাখা হবে, মুছে যাবে না',
+    putAsideNote: 'এটা এই ফোনে যেমন আছে তেমনই থাকবে। নমুনা মাসে যা-ই করুন, এতে কোনো বদল হবে না, আর এই স্ক্রিন থেকেই ফিরে আসতে পারবেন।',
+    go: 'নমুনা মাস দেখুন',
+    stay: 'এখন নয়',
+    failed: 'আপনার হিসেব আলাদা রাখা যায়নি, তাই কিছু বদলায়নি।',
+    visiting: 'এটা নমুনা মাস। আপনার নিজের হিসেব এই ফোনেই আছে, যেমন রেখেছিলেন তেমনই।',
+    back: 'নিজের হিসেবে ফিরুন',
+  },
+  helper: {
+    promise: 'আমি শুধু দাম মিলিয়ে দেখি। অর্ডার আর পেমেন্ট আপনার হাতেই।',
+  },
+  add: {
+    tell: 'আমি কিছু কিনতে যাচ্ছি',
+  },
+  calendar: {
+    costly: (day) => `সাধারণত ${weekdayName(day, 'bn-IN')} আপনার সবচেয়ে বেশি খরচ হয়।`,
+    whyCostly: (day) => `${weekdayName(day, 'bn-IN')} আমার সবচেয়ে বেশি খরচ কেন হয়?`,
+    costlier: 'বেশি খরচ',
+    aside: 'আলাদা রাখা',
+    charge: 'টাকা কাটবে',
+    asideDay: (n) => `${rupees(n)} আলাদা রাখা আছে`,
+    chargeDay: (n) => `প্রায় ${rupees(n)} কাটবে`,
+  },
+};
