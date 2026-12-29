@@ -10,11 +10,11 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 1. Tap the food app on the first screen, and then "₹5,160" at its top.
 2. Look around the sample month, and ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
-3. Tap "How Sarvam does this" under an answer. This page has no server, so the phone answers alone. That line shows what each Sarvam model would do with your question.
+3. Tap the microphone and ask by voice, in English, Hindi, Marathi or a mix. Then tap "How I got this" under an answer to see each step.
 
 ![Eight screens of SpendIQ: Home, the budget card over a food app, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
-**Where it stands:** a working prototype with a sample month and invented people. Nothing has run on Sarvam's servers yet, because we have no key. Every AI path was tried with a stand-in model on a laptop. [The whole list is below](#where-it-stands).
+**Where it stands:** a working prototype with a sample month and invented people. The web demo and the Android app talk to Sarvam's models through our server. All visitors share one small daily limit, and once it is used up the phone answers by itself. [The whole list is below](#where-it-stands).
 
 ## The moment before you pay
 
@@ -51,12 +51,12 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 
 What is true today:
 
-- **Nothing has run on Sarvam's servers yet.** We have no key. Everything was tested with a stand-in: a general model from another company, behind the same requests. What it answers says nothing about how well Sarvam will do, and we give no accuracy or speed figures for Sarvam.
+- **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
 - **No Sarvam translation is used.** Every sentence of the app is written by hand in English, Hindi and Marathi, in [`app/src/i18n/`](app/src/i18n).
 - **Two things on this page are not Sarvam.** A search of the web is run by Google, through SerpApi. Shop prices are samples today, and live ones will come from price services.
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
 
-[`server/README.md`](server/README.md) has every endpoint, its limits and the checks to run once there is a key.
+[`server/README.md`](server/README.md) has every endpoint, its limits and the checks.
 
 ## How Chanakya answers
 
@@ -188,12 +188,11 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 
 ## Where it stands
 
-- **Sarvam:** no call has reached Sarvam's servers. The code for all five products is written and waits for a key.
-- **AI answers:** tried in a browser on a laptop, with a stand-in model and invented people.
-- **Without AI:** the phone's own reader answers typed words in English, Hindi and Marathi, with the same sums.
+- **Sarvam:** hearing, answering and speaking run live through our server, for the web demo and the Android app. So far only invented questions about the sample month have been used to test them.
+- **Without AI:** with no connection, or once the shared daily limit is used up, the phone's own reader answers typed words in English, Hindi and Marathi, with the same sums.
 - **Data:** the sample month and the invented people are made up. Shop prices are samples.
 - **Money:** nothing is paid, ordered or moved. Transfers to a goal are simulated and always labelled so.
-- **Builds made by this repository's workflows:** they don't hold a server address yet, so today they answer with the phone's own reader.
+- **Builds made by this repository's workflows:** they hold our server's address and no key. A copy you build yourself needs a server of your own.
 
 ## Read more
 

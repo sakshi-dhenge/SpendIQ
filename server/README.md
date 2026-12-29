@@ -54,7 +54,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 | `POST /v1/story` | JSON `{lang, lines}`: three to five plain sentences of one month, people as tags | `{lines}`, one warmer sentence for each, or none | One `sarvam-105b` call with a strict JSON schema. `/v1/speak` then says them |
 | `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |
 | `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |
-| `GET /v1/listen` (WebSocket, Node only) | optional `?lang=hi-IN`, binary PCM frames | partial and final transcripts | realtime `saaras:v4` |
+| `GET /v1/listen` (WebSocket) | optional `?lang=hi-IN`, binary PCM frames | partial and final transcripts | realtime `saaras:v4` |
 | `POST /v1/answer` | form with `text`, `lang`, `asked` | `{heard, answer}` | `sarvam-105b` with a JSON schema |
 | `POST /v1/places` | JSON `{names: string[]}` | `{places: [{said, name, kind}]}` | One `sarvam-105b` call with a [strict JSON schema](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2.md) |
 | `POST /v1/shop` | form with `lang`, `text` or `job`, optional `facts` JSON | `ShopResult` or newline-delimited `ShopEvent` | `sarvam-105b` with tools |
@@ -98,7 +98,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 - Spends are debits only. `needsReview` marks a row with a doubtful date, amount, payee or category.
 - Limits: 30 second clips, 10 MB files, 15 PDF pages, PDF, PNG or JPEG. Locked PDFs are refused with a way to fix them.
 
-## Live transcription on Node
+## Live transcription
 
 Open `wss://your-host/v1/listen?lang=mr-IN` with the same bearer header as `/v1/hear`. The language defaults to `auto`.
 Both ears use Saaras v4 in `codemix` mode to keep English words in Latin script alongside native words.
@@ -106,7 +106,7 @@ With a recording, `terms` in the form is a JSON list of at most 40 shop or budge
 numbers or @, and never a person's name. The server adds common money words, up to 50 in all. The live route uses only those
 words, because names of shops don't belong in an address that a host may log. The local stand-in receives none.
 
-WebSocket upgrades use GET. Plain POST returns 426. Mock mode and Workers return 503 on upgrade, so use recorded
+WebSocket upgrades use GET. Plain POST returns 426. Mock mode returns 503 on upgrade, so use recorded
 audio there. React Native can send the bearer header. Browser WebSockets cannot set it.
 
 1. After `coach.listen(lang, events)` signals `ready`, send raw mono signed 16-bit little-endian PCM at 16 kHz
@@ -116,7 +116,7 @@ audio there. React Native can send the bearer header. Browser WebSockets cannot 
    `session.end`. Use `cancel()` to abandon the stream. An incomplete close should send the recording to `/v1/hear`.
 
 The relay uses [realtime Saaras](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe/realtime/ws),
-fast partials and automatic speech detection. It forwards no provider metadata or errors. One connection counts
+fast partials, and `endpointing=manual`, because the person's tap ends the sentence. It forwards no provider metadata or errors. One connection counts
 as 25 paise, the price of its longest 30 seconds, shares the minute and daily limits, and ends at 30 seconds or 960,000 audio bytes. The subscription
 key stays in the upstream handshake. No audio or transcript is logged.
 
@@ -321,7 +321,8 @@ the key off in Sarvam's dashboard.
 
 - Reading a document polls every 3 seconds for up to 80 seconds. Workers allow this: waiting uses no CPU time, a request
   has no time limit while the phone stays connected, and the 25 polls stay under the free plan's 50 outgoing calls.
-- The free plan allows 10 ms of CPU per request. Large uploads may go over it, so use the paid plan for a public demo.
+- The free plan allows 10 ms of CPU per request. Live listening and documents may need more, so each runs in a short-lived
+  Durable Object of its own, which may take 30 seconds. It stores nothing.
 - Cloudflare counts the rate limit separately in each of its locations.
 
 ## Privacy

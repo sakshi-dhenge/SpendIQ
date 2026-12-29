@@ -334,3 +334,17 @@ holds the reasons.
   one tap, and a button that is easy to hit by mistake should only pause.
 - **Build for a phone with `npm run phone`, never by hand.** A hand-made build had version number 1 and no SMS reading, and Android refused it as
   older than the one installed. Never uninstall to get past that: it deletes their data.
+
+## The real model
+
+- **A paid call needs a yes first.** We ran a check that cost about a rupee right after getting the key, before the owner had said when it may be used. Say what will run, how many
+  calls and what it costs, then wait. The two evals that ask many questions stop at `MAX_CALLS`.
+- **Judge the whole app, not the model alone.** With canned results 12 answers of 12 failed our checks. In the app, where the phone looks things up
+  first and checks every number, 27 of 34 were good. `npm run eval:app` tests it that way.
+- **A model repeats a mistake at temperature 0.** Asked again for a sum with no rate, it sent the same call and the person got an error. The third try may
+  only answer now, so what is missing becomes a question to them.
+- **Put small slips right instead of asking again.** It listed every shop when it meant all spending, and looked up what it already had. Each cost a
+  round. `mended()` and `inTheirIds()` fix those without a call.
+- **"EMI on ₹40,000?" is a sum, not something to buy.** A question with a rate, a loan or a deposit in it is never read as a purchase.
+- **Their tap ends the sentence.** Waiting for a second of silence after it only adds a second to every question.
+- **What the README claims must be true of the app.** It said she listens live, and only the server could. Check each claim against the app that people install.
