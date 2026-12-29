@@ -3,7 +3,7 @@ import type { First } from '../../core/langs.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { ALL, EVERYDAY, type Fact } from './meaning.ts';
 import { amountsOf, judge, type Proof, type Vague } from './proof.ts';
-import { monthKey, type Is } from './reader.ts';
+import { bare, monthKey, type Is } from './reader.ts';
 
 /**
  * A figure in a short sentence of our own, with its sign, whose it is and when. Said this way it can't be told as something else, so
@@ -101,6 +101,8 @@ export function plainer(say: string, proof: Proof, whole: string, voice: Voice, 
       const read = judge(x, proof, whole);
       const vague = under ? read.vague.filter((v) => under.some((u) => u.said.text === v.said.text && u.fact === v.fact)) : read.vague;
       if (!vague.length || read.bad.length) return [x];
+      // Without a word for it, only the number says that this is Travel's limit, and another ₹2,500 is as likely.
+      if (vague.some(({ fact: f }) => f.budget && !(f.names ?? [f.budget.name]).some((n) => bare(whole).includes(bare(n))))) { left.push(...vague); return [x]; }
       const clauses = read.facts.map((f) => clauseOf(f, voice, proof.now, turn));
       if (clauses.some((c) => !c) || read.facts.length < amountsOf(x).length) { left.push(...vague); return [x]; }
       const own = [...new Set(clauses as string[])].filter((c) => !said.has(c));

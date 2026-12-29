@@ -17,6 +17,8 @@ import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
 const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily(?! (?:spend|need|expens|use))|roz(?!mar|\s+k[aei]\s+khar)|रोज़?(?![\u0900-\u097F])|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
+/** "By the same day last month", in the languages where a day is said like "a day". */
+const SAME_DAY = /(?:ಇದೇ|ಅದೇ|ఇదే|అదే|இதே|அதே|ഇതേ|അതേ|একই|এই|આ જ|એ જ|ਇਸੇ|ਉਸੇ|ଏହି|ସେହି|isi|usi|इसी|उसी|याच|त्याच)\s+(?:ದಿನಕ್ಕೆ|రోజుకు|நாளைக்கு|ഒരു ദിവസം|দিনে|રોજ|ਰੋਜ਼|ଦିନକୁ|roz|रोज)\s*(?=₹)/giu;
 /** A claim about everybody else, which nothing here can show. */
 const OTHERS = /\b(?:more|less|better|worse|fewer) than (?:most|many|other|the average) (?:people|person|others|families|users)\b|\bthan most\b(?! of)|\b(?:zyada|adhik)?tar logo?n? se\b|ज़्यादातर लोगों से|ज्यादातर लोगों से|बहुतेक लोकांपेक्षा|इतरांपेक्षा/iu;
 /** Something of his that waits for their tap. */
@@ -102,7 +104,10 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (debt) bad.push(`₹${debt} is below zero: money that is missing, not money they have. Say "overdrawn" or "below zero" in the same sentence.`);
   const rest = restSaid(all);
   if (rest && !/\bthe (?:rest|others?)\b/i.test(told)) bad.push(`No result says what "${rest}". Leave that out.`);
-  if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
+  const daily = DAILY.exec(all.replace(SAME_DAY, ' '))?.[0];
+  // A fine of ₹100 a day is a rule, and no habit of theirs.
+  const ruled = daily && new RegExp(`${/₹\s*[\d,]*\d/.exec(daily)?.[0].replace(/\s/g, '') ?? '(?!)'} (?:a|per|each|every|for (?:each|every)) day`, 'i').test(told);
+  if (daily && !ruled) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);

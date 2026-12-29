@@ -68,7 +68,8 @@ export const backFacts = (text: string): Fact[] => amountsOf(text).map((n) => ({
 export function whatIfFacts(w: WhatIf): Fact[] {
   const o = outcomeOf(w, w.keeps);
   const of = 'what if';
-  return ([[w.keeps, 'keeps'], [w.usual, 'usual'], [w.each, 'each'], [o.year, 'keeps'], [o.short?.was, 'short'], [o.short?.now, 'short']] as const)
+  return ([[w.keeps, 'keeps'], [w.usual, 'usual'], [w.each, 'each'], [o.short?.was, 'short'], [o.short?.now, 'short']] as const)
     .flatMap(([n, is]): Fact[] => (n ? [{ amount: Math.round(n), is, of }] : []))
+    .concat({ amount: Math.round(o.year), is: 'keeps', of, year: true })
     .concat(o.limit && w.budget ? [{ amount: o.limit, is: 'limit', of: w.budget.id, month: w.next }] : [], w.payments.map((p) => ({ amount: Math.round(p.amount), is: 'spent', month: w.month })));
 }

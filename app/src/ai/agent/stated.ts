@@ -63,14 +63,27 @@ const longsIn = (text: string) => [...bare(text).replace(/\u093c/g, '').matchAll
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const datesIn = (text: string) => [...text.toLowerCase().matchAll(/\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/g)].map((m) => ({ said: m[0], key: `${Number(m[1])} ${m[2]}`, day: Number(m[1]), month: MONTHS.indexOf(m[2]) }));
 const REACHES = word('reach\\w*', 'gets? (?:you )?(?:there|to)', 'complet\\w+', 'finish\\w*', 'hit', 'pahunch\\w*', 'poor[aeio]', 'pur[ai]', 'पहुंच\\S*', 'पहुँच\\S*', 'पूर[ाेी]', 'पूर्ण', 'पोहोच\\S*');
+const COMMON = /^(?:new|the|for|money|savings?|emergency|home|house|phone|car|bike|and)$/i;
+/** The same as how far off it is, or how much sooner. What is sooner is no time from today. */
+const COMES = word('(?:months?|weeks?|days?) away', '(?:is|are|leaves (?:it|the \\p{L}+)|comes?|arrives?|lands?) (?:\\p{L}+ )*(?:away|in|by|around|closer|nearer)', 'closer', 'nearer');
+const SOONER = word('sooner', 'earlier', 'forward', 'ahead', 'closer', 'nearer', 'quicker', 'faster', '(?:jaldi|pehle|pahle) (?:pahunch|poor|pur|ho|mil)\\w*', '(?:जल्दी|पहले) (?:पहुंच|पहुँच|पूर|हो|मिल)\\S*', 'लवकर', '(?:आधी|अगोदर) (?:पोहोच|पूर्ण|हो|मिळ)\\S*');
 const GOAL = word('goals?', 'target', 'trip', 'fund', 'ट्रिप\\S*', 'लक्ष्य', 'गोल', 'ध्येय\\S*', 'फंड');
+/** "3 to 4 months": the shorter end of it is said too. */
+const RANGE = /(?<![\p{L}\p{M}\d.,])(\d+|one|two|three|four|five|six|seven|eight|ek|do|teen|chaa?r|एक|दो|दोन|तीन|चार)\s*(?:to|or|se|ya|se lekar|से|या|ते|किंवा|-|–)\s*(?=(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|do|teen|chaa?r|paanch|दो|दोन|तीन|चार|पांच|पाच)[\s-]*(months?|mah?in\p{L}*|महीन\S*|महिन\S*|weeks?|haft\p{L}*|हफ्त\S*|आठवड\S*))/giu;
+const spread = (text: string) => bare(text).replace(/\b(?:a|another|one) (?:full |whole )?(month|week)(?= (?:or \w+ )?(?:closer|sooner|earlier|away|forward|ahead))/giu, '1 $1').replace(RANGE, (all, n: string, unit: string) => `${n} ${unit} ${all}`);
+/** A month without its day, "in April 2027". */
+const monthsIn = (text: string) => [...bare(text).matchAll(/(?<!\d(?:st|nd|rd|th)? )(?<![\p{L}])(?:in|by|around|roughly|about|to|until|till) (january|february|march|april|may|june|july|august|september|october|november|december)(?: (\d{4}))?(?![\p{L}])/giu)].map((m) => ({ said: `${m[1]}${m[2] ? ` ${m[2]}` : ''}`, month: MONTHS.indexOf(m[1].slice(0, 3)) }));
 /** When a goal is reached is worked out by the app, so a time or a day for it has to be there, or be how far off its day is. */
-function reaching(sentence: string, results: string, p: Proof): string | undefined {
-  if (!REACHES.test(sentence) || !(GOAL.test(sentence) || named(bare(sentence), p).some((of) => p.facts.some((f) => f.is === 'target' && f.of === of)))) return undefined;
+function reaching(sentence: string, before: string, results: string, p: Proof): string | undefined {
+  const sooner = SOONER.test(sentence);
+  // "Get to Goa" is the Goa trip.
+  const places = p.facts.flatMap((f) => (f.is === 'target' ? f.names ?? [] : [])).flatMap((n) => bare(n).split(/\s+/)).filter((w) => w.length > 2 && !COMMON.test(w));
+  const about = (x: string) => GOAL.test(x) || places.some((w) => word(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(bare(x))) || named(bare(x), p).some((of) => p.facts.some((f) => f.is === 'target' && f.of === of));
+  if (!(REACHES.test(sentence) || COMES.test(sentence) || sooner) || !(about(sentence) || (POINTS.test(sentence) && about(before)))) return undefined;
   const dates = [...datesIn(results), ...(p.days ?? []).map((d) => { const [, m, day] = d.split('-').map(Number); return { said: d, key: `${day} ${MONTHS[m - 1]}`, day, month: m - 1 }; })];
   const far = dates.map((d) => { const on = new Date(p.now.getFullYear(), d.month, d.day); if (+on < +p.now) on.setFullYear(on.getFullYear() + 1); return (+on - +p.now) / 86_400_000; });
   const known = longsIn(results).map((x) => x.days);
-  const off = [...longsIn(sentence).filter((x) => !known.some((n) => Math.abs(n - x.days) < 0.5) && !far.some((n) => Math.abs(n - x.days) <= x.slack + 1)), ...datesIn(sentence).filter((d) => !dates.some((x) => x.key === d.key))];
+  const off = [...longsIn(spread(sentence)).filter((x) => !known.some((n) => Math.abs(n - x.days) < 0.5) && !(!sooner && far.some((n) => Math.abs(n - x.days) <= x.slack + 1))), ...monthsIn(sentence).filter((x) => !dates.some((d) => d.month === x.month)), ...datesIn(sentence).filter((d) => !dates.some((x) => x.key === d.key))];
   return off.length ? `No result says ${off.map((x) => `"${x.said}"`).join(' or ')} for reaching the goal. Say only a time or a day that a result gives, or leave it out.` : undefined;
 }
 
@@ -98,4 +111,4 @@ const WHOLE_BILL = /\b(?:full|whole|entire|all of)\b|\b(?:poora|pura|poori)\b|�
 const spared = (sentence: string) => (LEAST.some(([least, none]) => least.test(sentence) && none.test(sentence)) && !WHOLE_BILL.test(sentence) ? 'Paying only the minimum still costs interest on the rest. Only the whole bill, paid by its day, has none.' : undefined);
 
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, results, p), dueThen(sentence, last, factsOf, p), spared(sentence)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence)];

@@ -3,6 +3,7 @@ import { claimsIn, bare } from './reader.ts';
 import { EVERYDAY, familyOf, told, type Fact } from './meaning.ts';
 import { isKnown } from './numbers.ts';
 import type { Proof } from './proof.ts';
+import { compared } from './compared.ts';
 import { stated } from './stated.ts';
 
 /** What a sentence claims of money without an amount that would show it: that it is enough, how long it lasts, and what is added up. */
@@ -37,7 +38,7 @@ function enough(sentence: string, p: Proof, facts: Fact[], before: Fact[], price
 
 const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, एक: 1, दो: 2, दोन: 2, तीन: 3, चार: 4 };
 const TIMES = /(?<![\p{L}\p{M}\d.,])(\d+(?:\.\d+)?|one|two|three|four|five|six|ek|do|teen|chaa?r|एक|दो|दोन|तीन|चार)[\s-]*(months?|mah?in\p{L}*|महीन\S*|महिन\S*|weeks?|haft\p{L}*|हफ्त\S*|आठवड\S*|days?|din|दिन|दिवस)(?![\p{L}\p{M}])/giu;
-const LASTS = word('lasts?', 'lasting', 'run(?:s|ning)? out', 'covers?', 'carry you', 'enough', 'survive', 'chal(?:ega|enge|egi|ta|te|jaayega|jayega|jayenge)', 'chal \\p{L}+', 'tik\\p{L}*', 'nikal \\p{L}+', 'चल(?:ेगा|ेंगे|ेगी|ते|ता|तील|ेल)', 'चल \\S+', 'पुर(?:तील|ेल|ेसे|तात)', 'टिक\\S*', 'भाग\\S*', 'निकल \\S+');
+const LASTS = word('lasts', 'last(?! (?:month|week|year|time|day|\\d))', 'lasting', 'run(?:s|ning)? out', 'covers?', 'carry you', 'enough', 'survive', 'chal(?:ega|enge|egi|ta|te|jaayega|jayega|jayenge)', 'chal \\p{L}+', 'tik\\p{L}*', 'nikal \\p{L}+', 'चल(?:ेगा|ेंगे|ेगी|ते|ता|तील|ेल)', 'चल \\S+', 'पुर(?:तील|ेल|ेसे|तात)', 'टिक\\S*', 'भाग\\S*', 'निकल \\S+');
 const unit = (x: string) => (/^(?:mo|ma|म)/iu.test(x) ? 'month' : /^(?:w|haf|हफ|आठ)/iu.test(x) ? 'week' : 'day');
 const timesIn = (text: string) => [...bare(text).matchAll(TIMES)].map((m) => ({ said: m[0], key: `${COUNT[m[1]] ?? Number(m[1])} ${unit(m[2])}` }));
 /** How long money lasts is a sum of its own, so a result has to give it. */
@@ -99,7 +100,7 @@ export function claimed(say: string, p: Proof, results: string, factsOf: (senten
   let [before, last]: [Fact[], string] = [[], ''];
   return bare(say).split(ENDS).flatMap((x) => {
     const facts = factsOf(x);
-    const all = [enough(x, p, facts, before, price), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), monthHolds(x, facts, before), twice(x, facts, before, p), ...stated(x, last, before, results, factsOf, p)];
+    const all = [enough(x, p, facts, before, price), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), monthHolds(x, facts, before), twice(x, facts, before, p), ...stated(x, last, before, results, factsOf, p), ...compared(x, last, before, results, factsOf, p)];
     if (facts.length) before = facts;
     last = x;
     return all;
