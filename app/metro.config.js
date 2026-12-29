@@ -1,5 +1,5 @@
-// Enable Metro graph optimization and tree shaking for production exports (works automatically in `expo export`).
-if (process.env.NODE_ENV === 'production' || process.argv.includes('export')) {
+// Tree shaking for the website only: `expo export`. Android is bundled by `expo export:embed`, and its app stays built the way it was tested.
+if (process.argv.includes('export')) {
   process.env.EXPO_UNSTABLE_METRO_OPTIMIZE_GRAPH ??= '1';
   process.env.EXPO_UNSTABLE_TREE_SHAKING ??= '1';
 }
