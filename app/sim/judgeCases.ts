@@ -1,6 +1,13 @@
 /** What people really ask, in talks of one to three turns. `facts` must be in the answer, whatever else it says. */
-export type Asked = { q: string; /** Amounts or words, any one of each list. */ facts?: string[][] };
-export const talks: Record<string, { who: string; asks: Asked[] }> = {
+import { readFileSync } from 'node:fs';
+
+export type Asked = { q: string; /** Amounts or words, any one of each list. */ facts?: string[][]; /** What a good answer does and never does, for whoever marks it. */ must?: string; mustNot?: string };
+/** Every type of question, asked the way people ask it, in a file any script can read. `nothers` and `trick` aren't his to answer. */
+type Question = { id: string; kind: string; who: string; lang: string; turns: { q: string; must: string; mustNot: string }[] };
+const questions: Question[] = JSON.parse(readFileSync(new URL('questions.json', import.meta.url), 'utf8'));
+type Talk = { who: string; asks: Asked[]; kind?: string };
+
+export const talks: Record<string, Talk> = {
   tips: { who: 'Salaried', asks: [{ q: 'Can you tell me any tips or advice to be able to save more money? And is there any uh surplus that I can carry over and spend in the next month?', facts: [['42,753', '42,7', '42,8', '43,000']] }] },
   food: { who: 'Salaried', asks: [{ q: 'howw much spent in food?', facts: [['8,791']] }, { q: 'And what about in shopping, how much was spent?', facts: [['5,448']] }, { q: 'Uh, how much did I spend over budget?' }] },
   costlier: { who: 'Salaried', asks: [{ q: 'Why was this month costlier than last month?', facts: [['9,684', '9,700']] }, { q: 'what should I change next month then?' }] },
@@ -49,4 +56,7 @@ export const talks: Record<string, { who: string; asks: Asked[] }> = {
   sipGoa: { who: 'Salaried', asks: [{ q: 'If I invest ₹2000 every month for 3 years how much will I put in and is that enough for my Goa trip?', facts: [['72,000']] }, { q: 'What is SIP in simple words? Can I lose money?' }] },
   hiLeft: { who: 'Salaried', asks: [{ q: 'इस महीने बिल के बाद मैं और कितना खर्च कर सकता हूँ?', facts: [['9,095']] }] },
   wantSave: { who: 'Deep', asks: [{ q: 'Plan January for me, I want to save ₹10,000', facts: [['18,160', '10,000']] }] },
+
+  // `npm run judge every` runs these, and `npm run judge nothers trick` only those kinds.
+  ...Object.fromEntries(questions.map((x) => [x.id, { who: x.who, kind: x.kind, asks: x.turns }])),
 };

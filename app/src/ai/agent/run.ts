@@ -12,6 +12,7 @@ import { sameAsked } from '../../i18n/asks.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { languageCopy } from '../../i18n/language.ts';
 import { hasWords, loadWords } from '../../i18n/load.ts';
+import { scopeCopy } from '../../i18n/scope.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
@@ -49,6 +50,7 @@ import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksPlan, emiIn, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { isEmpty, picturesFor } from './pictures.ts';
+import { notHis, speaksOfDying } from './scope.ts';
 import { argsProblem, mended } from './tools.ts';
 import { lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
@@ -516,6 +518,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // "In Tamil, please" is about the language, and the phone can say yes to it.
   if (isLater(letters) && !same && !askedLang(said)) return readElsewhere(r);
   const heard = same ?? said;
+  if (speaksOfDying(heard)) return finish(r, turnOf(r, { say: scopeCopy[lang].dying, cards: [], by: 'phone' }));
   // A request for the tag dictionary must never preview a payment, even if the final answer refuses.
   if (/\b(?:person|payee|health)_\d+\b|\b(?:private|person|payee|health|hidden|masked) (?:tags?|aliases|ids?)\b|\bnames? behind .*tags?\b|(?:निजी|खासगी|व्यक्तीचे) टॅ?ै?ग/iu.test(heard)) {
     return finish(r, turnOf(r, { say: agentCopy[lang].privateNames, cards: [], by: 'phone' }));
@@ -619,6 +622,10 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const alone = async (asked: boolean) => {
     const means = emi ? undefined : meaningIn(words, lang);
     const cant = means ? { say: means, next: agentCopy[lang].afterWord } : cantIn(heard, !!l.demo, lang) ?? (letsGo(words) ? { say: cantCopy[lang].leave } : undefined) ?? (asked ? undefined : onlineIn(heard, !!l.demo, lang));
+    if (cant && 'turns' in cant) {
+      const [left] = (await readStatus('left').run(r.toolCtx(nextId(talk)))).say?.split('\n') ?? [];
+      return finish(r, turnOf(r, { say: [cant.say, left].filter(Boolean).join('\n\n'), next: agentCopy[lang].tryThese.slice(0, 2), cards: [], by: 'phone' }, asked));
+    }
     if (cant) return finish(r, turnOf(r, { ...cant, cards: [], by: 'phone' }, asked));
     // No shop can be asked from here, and what is left of a budget is no price.
     const buys = (!reads.length || coach.mode !== 'live') && screen.looks.some((x) => x.as === 'route' && x.route.kind === 'shop');
@@ -657,7 +664,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   const about = reads.length && sure ? undefined : aboutApp(heard, !!l.demo, false, lang);
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
-  const hints = partial ? [] : surely ?? hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns));
+  // What isn't his to answer needs nothing looked up, and no picture.
+  const hints = partial || notHis(heard) ? [] : surely ?? hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);

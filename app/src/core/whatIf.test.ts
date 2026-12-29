@@ -70,8 +70,10 @@ test('the goal comes sooner by what is kept, starts from the day its plan says, 
     const o = outcomeOf(w, w.keeps);
     if (w.short) { short++; assert.equal(o.goal, undefined, where); assert.deepEqual(o.short, { was: w.short, now: Math.max(0, w.short - w.keeps) }, where); return; }
     if (!hasGoal(l.goal)) return assert.equal(o.year, w.keeps * 12, where);
-    dated++;
     const g = goalState(l, now);
+    // Nothing can be put by yet, so there is no day to bring closer.
+    if (!g.arrivesOn) return assert.equal(o.goal, undefined, where);
+    dated++;
     assert.equal(+o.goal!.was, +g.arrivesOn!, where);
     assert.equal(+outcomeOf(w, 0).goal!.on, +g.arrivesOn!, where);
     assert.ok(o.goal!.on <= o.goal!.was && o.goal!.sooner === Math.round((+o.goal!.was - +o.goal!.on) / 86_400_000), where);

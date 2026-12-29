@@ -1,3 +1,4 @@
+import { asksMoney, NOT_MONEY } from './scope.ts';
 import type { ToolName } from './types.ts';
 
 type Schema = (
@@ -63,7 +64,7 @@ export const tools = [
       amount: whole(100_000), unit: one('g', 'ml', 'pc') }, ['query']), 5),
     limit: { ...money, description: 'Maximum rupees they specified' },
   }, ['kind', 'items'])),
-  tool('web', 'Check a public money fact that can change. Never send personal details, amounts, payees or their history.\n{"query":"RBI current repo rate India"}', object({ query: words(120) })),
+  tool('web', 'Check a public money fact that can change: a rate, price, tax, offer, fund, rule or scam, and nothing else. Never send personal details, amounts, payees or their history.\n{"query":"RBI current repo rate India"}', object({ query: words(120) })),
   tool('do', 'Act in the app only on explicit intent. Never pay, order or send. Share, open and remind just prepare a tap.\n{"what":"plan","amount":800,"item":"shoes","budget":"shopping"}', object({
     what: one('log', 'plan', 'move', 'limit', 'goal', 'remember', 'quiet', 'remind', 'share', 'open', 'tell_me'),
     amount: money, item: words(100), budget, to_budget: budget, on: date, time: words(5, '24 hour time of a reminder, 18:00, only when they said one'), text: words(500), url: words(2048), fact,
@@ -174,6 +175,7 @@ export function argsProblem(name: string, args: unknown): string | undefined {
     }
   }
   if (name === 'web' && /(?:person|payee|health)_\d+/i.test(String(a.query))) return 'Remove private tags from the search';
+  if (name === 'web' && !asksMoney(String(a.query))) return NOT_MONEY;
   if (name === 'status' && a.of === 'budget' && !a.budget) return 'Supply the budget id';
   if (name === 'shops' && (a.items as object[]).some(i => ('amount' in i) !== ('unit' in i))) return 'Supply amount and unit together';
   if (name === 'do') {
