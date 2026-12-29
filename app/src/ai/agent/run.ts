@@ -483,6 +483,8 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   }
   const told = r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n');
   const proof = meaning.on ? proofOf(r) : undefined;
+  // It will be refused in an answer, so whoever wrote that text gives it a meaning. The amount itself stays out of the log.
+  for (const { call } of proof?.bare ?? []) console.warn(`No meaning for an amount from ${call.name} ${(call.args as { of?: string; what?: string } | undefined)?.of ?? (call.args as { what?: string } | undefined)?.what ?? ''}`);
   const own = proof ? written(r, final, proof) : { final, bad: [] };
   if (own.bad.length) return { bad: own.bad };
   const read = check(own.final, { proof, told, paidOn: paidOn(r), budgets: leftIn(r), spent: spentIn(r), known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });

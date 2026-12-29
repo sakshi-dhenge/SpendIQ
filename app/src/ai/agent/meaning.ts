@@ -10,6 +10,7 @@ import { isFresh, moneyNow } from '../../core/moneyNow.ts';
 import { usualPay } from '../../core/pay.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import { monthsBack, REST, sizeOf, type Drawn, type Money } from '../../core/screen.ts';
+import { skipsIn } from '../../core/skips.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import type { Month } from '../outbound.ts';
 import type { World } from './context.ts';
@@ -136,6 +137,9 @@ export function standing(l: World, now: Date): Standing {
   const regular = running(l.spends, now, l.choices);
   if (regular.length) add(monthlyTotal(regular), 'bill', { of: 'regular' });
   for (const u of regular) { const about = { of: `${repeatIs(u, l)}:${u.key}`, names: [u.merchant] }; add(u.amount, 'bill', about); if (monthlyTotal([u]) !== u.amount) add(monthlyTotal([u]), 'monthly', about); }
+  const skipped = skipsIn(l.skips ?? [], now).filter((x) => x.amount > 0);
+  if (skipped.length) add(skipped.reduce((n, x) => n + x.amount, 0), 'keeps', { of: 'skipped' });
+  for (const x of skipped) add(x.amount, 'keeps', { of: `skipped ${bare(x.item)}`, names: [x.item] });
   const ways = waysOf(l, now);
   if (ways.length) add(waysTotal(ways), 'keeps', { of: 'ways' });
   for (const w of ways) add(w.saves, 'keeps', { of: w.id });
@@ -217,6 +221,7 @@ export function told(f: Fact): string {
     case 'usual': return `${n} is what a usual month takes${who ? ` for ${who}` : ''}`;
     case 'each': return `${n} is one payment on average`;
     case 'diff': return `${n} is only the difference between two amounts`;
+    case 'suggested': return `${n} is only what the app suggests`;
     case 'heading': return `${n} is where the month may end`;
     case 'target': return `${n} is the whole goal${who ? `, ${who}` : ''}`;
     case 'saved': return `${n} is saved${who ? ` for ${who}` : ''}`;

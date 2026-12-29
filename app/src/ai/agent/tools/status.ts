@@ -19,7 +19,7 @@ import type { Fact } from '../meaning.ts';
 import { goalProgress, goalsAsked } from '../namedGoals.ts';
 import { billsText, budgetsText, goalText, loansOf, loansText, moneyText, monthPlan, nextMonthText, SMALL, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
-import { backFacts, habitFacts, planFacts, skipFacts, smallFacts } from './meant.ts';
+import { backFacts, planFacts, smallFacts } from './meant.ts';
 
 /** What is left, what is coming and what is known, in the words the rest of the app uses for it. */
 
@@ -89,7 +89,7 @@ export const status: Tool = {
     if (a.of === 'bank' || a.of === 'card' || a.of === 'free') return routeCard({ kind: 'money', of: a.of }, ctx);
     if (a.of === 'bills') return bills(ctx);
     if (a.of === 'knows') return knows(ctx);
-    if (a.of === 'ways') return meaning(routeCard({ kind: 'talk', about: 'save' }, ctx), () => habitFacts(ctx));
+    if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
     if (a.of === 'which_card') { const made = whichCard(ctx, a.place); return meaning(made, () => backFacts(made.text)); }
     if (a.of === 'loans') {
       const { loans, emi, card, due, free } = loansOf(ctx);
@@ -98,7 +98,7 @@ export const status: Tool = {
     if (a.of === 'small') return meaning({ text: smallText(ctx) }, () => smallFacts(ctx, SMALL));
     if (a.of === 'next_month') {
       const plan = monthPlan(ctx);
-      return plan ? meaning(answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx), () => [...planFacts(plan, saidPrices(ctx.heard), ctx), ...habitFacts(ctx)]) : { text: nextMonthText(ctx) };
+      return plan ? meaning(answerCard(monthAnswer(plan, lang), nextMonthText(ctx), ctx), () => planFacts(plan, saidPrices(ctx.heard), ctx)) : { text: nextMonthText(ctx) };
     }
     if (a.of === 'budget') {
       const found = placeSaid(a.budget ?? '', l);
@@ -108,6 +108,6 @@ export const status: Tool = {
       const { spent } = categoryState(c, l.spends, now);
       return missingStart(l, now) ? made : { ...made, text: `${made.text}\n${categoryWords(namesIn(ctx), c).name}: ${rupees(spent)} spent of ${rupees(c.limit)} this month.${usualFor(c.id, ctx) ? `\n${usualFor(c.id, ctx)}` : ''}` };
     }
-    return a.of === 'saved' ? meaning(routeCard({ kind: a.of }, ctx), () => skipFacts(ctx)) : routeCard({ kind: a.of }, ctx);
+    return routeCard({ kind: a.of }, ctx);
   },
 };

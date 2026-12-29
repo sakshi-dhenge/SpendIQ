@@ -18,6 +18,8 @@ export type Proof = {
   old: Fact[];
   /** Said by them, by a page or by a sum. */
   given: ReadonlySet<number>;
+  /** Worked out for something that isn't so yet, and only proven for a sentence that supposes it too. */
+  supposed: ReadonlySet<number>;
   /** The sentence is our own, made with the figures it says. What it supposes is worked out and stands nowhere else. */
   ours?: true;
 };
@@ -29,6 +31,9 @@ const FITS: Partial<Record<Is, Is[]>> = {
   left: ['left', 'free', 'stays', 'to_go', 'bank', 'saved', 'need'], over: ['over', 'short', 'overdrawn', 'diff'],
   spent: ['spent', 'usual', 'each', 'bill', 'owed', 'diff', 'heading', 'interest', 'saved', 'monthly', 'need'], limit: ['limit'], usual: ['usual', 'each', 'heading'],
   bill: ['bill', 'owed', 'spent', 'usual', 'monthly', 'each', 'interest'], owed: ['owed', 'bill', 'spent', 'interest', 'diff'], minimum: ['minimum'], pay: ['pay'],
+  each: ['each', 'usual', 'spent', 'monthly', 'bill', 'keeps', 'diff'], suggested: ['suggested', 'each', 'spent', 'usual', 'bill', 'keeps', 'free', 'diff', 'to_go', 'saved', 'monthly'],
+  monthly: ['monthly', 'bill', 'usual', 'keeps', 'each', 'to_go', 'pay', 'stays', 'spent', 'left', 'diff', 'suggested'],
+  diff: ['diff', 'short', 'over', 'to_go', 'left', 'free', 'keeps', 'monthly'],
   target: ['target'], saved: ['saved', 'keeps', 'stays'], to_go: ['to_go', 'short', 'monthly'],
   keeps: ['keeps', 'free', 'stays', 'monthly', 'usual', 'spent', 'each', 'diff', 'saved', 'to_go', 'interest', 'bill', 'need'],
 };
@@ -81,7 +86,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     }
     if (right.length) {
       const own = right.filter((f) => isOf(subjectsOf(c), f));
-      const exact = own.some((f) => !c.is.length || same(c, f)) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
+      // A figure that names nobody proves nothing of somebody who is named.
+      const exact = own.some((f) => (!c.is.length || same(c, f)) && (f.of || !subjectsOf(c).length)) || (c.single && c.is.includes('spent')) || (c.loose && own.some((f) => f.of));
       const others = exact ? [] : truthFor(c, p);
       if (others.length) { wrong(`${told(right[0])}. For what you said it of: ${others.slice(0, 2).map(told).join('; ')}.`); continue; }
       const these = own.length ? own : right;
@@ -100,6 +106,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (so.length) wrong(`${n} is not that. ${so.slice(0, 2).map(told).join('; ')}.`);
       continue;
     }
+    if (c.supposed && p.supposed.has(c.said.value)) continue;
     if (c.earlier && p.old.some((f) => near(c.said, f))) continue;
     if (unknown) { wrong(dont(unknown)); continue; }
     const so = truthFor(c, p).filter((f) => !near(c.said, f));
@@ -149,12 +156,13 @@ export function namesOf(facts: Fact[]): Names {
  * What a text of ours says about its amounts, for the ones that carry no tag. A figure that is known at every moment is only
  * taken when it agrees with what is known, so an old text can't bring an old figure back.
  */
-export function readFrom(text: string, names: Names, known: Fact[], now: Date, otherwise?: Is): { facts: Fact[]; /** Amounts nobody said the meaning of. */ bare: Said[] } {
-  const out: { facts: Fact[]; bare: Said[] } = { facts: [], bare: [] };
+export function readFrom(text: string, names: Names, known: Fact[], now: Date, otherwise?: Is): { facts: Fact[]; /** Amounts nobody said the meaning of. */ bare: Said[]; /** "₹150 would be left": worked out for something that isn't so yet. */ supposed: Said[] } {
+  const out: ReturnType<typeof readFrom> = { facts: [], bare: [], supposed: [] };
   for (const c of claimsIn(text, names, now, true)) {
-    // What is tagged already says more than the text does, such as the month.
-    if (known.some((f) => near(c.said, f) && (!otherwise || f.is === otherwise))) continue;
+    if (c.supposed) out.supposed.push(c.said);
     const kinds = c.is.length ? c.is : otherwise ? [otherwise] : [];
+    // What is tagged already says more than the text does, such as the month.
+    if (known.some((f) => near(c.said, f) && (!kinds.length || kinds.some((is) => familyOf(is) === familyOf(f.is))))) continue;
     if (!kinds.length) { out.bare.push(c.said); continue; }
     for (const is of kinds) out.facts.push({ amount: c.said.value, is, ...(c.of.length === 1 && { of: c.of[0] }), ...(c.month && { month: c.month }) });
   }

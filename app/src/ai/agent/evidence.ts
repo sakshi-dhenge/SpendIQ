@@ -1,4 +1,5 @@
 import { bookOf } from '../../core/book.ts';
+import { habitFacts } from './tools/meant.ts';
 import { drawnFor } from './tools/look.ts';
 import type { Month } from '../outbound.ts';
 import { payeeOf, who, type Made, type ToolCtx, type World } from './context.ts';
@@ -61,6 +62,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   if (month) firm.push(...monthFacts(month, now));
   const tagged: Fact[] = [];
   const own = new Set(given);
+  const supposed = new Set<number>();
   const texts: { text: string; is?: Is; call?: Call; fresh: boolean }[] = [];
   for (const { call, made, said, stamp: from } of ran) {
     if (made.failed) continue;
@@ -77,6 +79,8 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     // A sum they asked for and a thing that was done are theirs. What they mean stands beside them on the card.
     if (call.name === 'work_out' || call.name === 'do') { if (!made.facts) for (const n of numbersOf([said.text])) own.add(n); } else if (fresh) texts.push({ text: said.text, call, fresh });
   }
+  // A habit and what less of it keeps stand in many of the phone's own texts.
+  if (ran.some((x) => x.call.name === 'status' && !x.made.failed)) tagged.push(...habitFacts({ l, now, talk }));
   const old: Fact[] = [];
   const changed: Change[] = [];
   const turns = [...talk.turns].reverse();
@@ -95,6 +99,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   for (const { text, is, call, fresh } of texts) {
     const read = readFrom(text, names, facts, now, is);
     facts.push(...agreeing(read.facts, firm, fresh));
+    for (const x of read.supposed) supposed.add(x.value);
     if (call) bare.push(...read.bare.filter((x) => !given.has(x.value)).map((said) => ({ call, said })));
   }
   const seen = new Set<string>();
@@ -110,5 +115,5 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     const gone = !is && unknown.some((u) => u.is.includes(was.is));
     if ((KNOWN.has(familyOf(was.is)) || was.is === 'saved' || was.is === 'spent') && (is || gone) && (!was.month || was.month === monthKey(now))) changed.push({ was, ...(is && { now: is }), ...(why && { why }) });
   }
-  return { now, names, facts, unknown, given: own, old, changed, bare };
+  return { now, names, facts, unknown, given: own, supposed, old, changed, bare };
 }

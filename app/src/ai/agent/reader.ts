@@ -10,7 +10,7 @@ import { saidIn, type Said } from './numbers.ts';
 export type Is =
   | 'bank' | 'overdrawn' | 'owed' | 'bill' | 'minimum' | 'interest' | 'pay' | 'free' | 'short' | 'need'
   | 'limit' | 'spent' | 'left' | 'over' | 'usual' | 'each' | 'diff' | 'heading'
-  | 'target' | 'saved' | 'to_go' | 'monthly' | 'keeps' | 'stays';
+  | 'target' | 'saved' | 'to_go' | 'monthly' | 'keeps' | 'stays' | 'suggested';
 /** Whose it is: "food" to a budget's id. Names are in small letters and without the dot under a letter. */
 export type Names = ReadonlyMap<string, string>;
 export type Claim = { said: Said; /** Empty when nothing beside it says what it is. */ is: Is[]; /** Who or what is named beside it. */ of: string[]; /** Of all budgets or banks together. */ all: boolean; /** Of a month as it usually goes. */ usual: boolean; /** "2026-12", when one month is meant and it is the only amount there. */ month?: string; sentence: string; /** It says that this is not so: "not overdrawn by ₹500". */ denied: boolean; /** Only a loose word such as "on your card" says it. */ loose: boolean; /** One payment, and not all of a place or a budget. */ single: boolean; /** It supposes something, or tells what comes after a change. */ supposed: boolean; /** It speaks of an answer given before. */ earlier: boolean };
@@ -22,23 +22,25 @@ const E = String.raw`(?![\p{L}\p{M}])`;
 const word = (...all: string[]) => new RegExp(`${B}(?:${all.join('|')})${E}`, 'giu');
 /** The first that fits a stretch of words takes it, so the longer ones come first. `noun` is said before its amount: "the limit is ₹6,000". */
 const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts when nothing else is said of the amount. */ weak?: true }[] = [
-  { is: ['to_go'], at: word('still to (?:save|go|find|come)', '(?:left|remaining|more) to (?:save|go|find|collect)', 'to go', 'still needs?(?: to be saved)?', 'aur (?:chahiye|bachan[ae]|jod\\w*)', '(?:jod|bacha)n[ae] (?:baa?ki|hai|hain)', 'ajun (?:have|lagtil|jamv\\w*|sathv\\w*)', 'और (?:चाहिए|जोड़ने|जोडने|बचाने|जमा करने)(?: हैं| है)?', '(?:जोडने|बचाने) (?:बाकी|हैं)', '(?:अजून|आणखी) (?:हवे\\S*|लाग\\S*|साठव\\S*|जमव\\S*|जमा करा\\S*)') },
+  { is: ['to_go'], at: word('still to (?:save|go|find)', '(?:left|remaining|more) to (?:save|go|find|collect)', 'to go', 'still needs?(?: to be saved)?', 'aur (?:chahiye|bachan[ae]|jod\\w*)', '(?:jod|bacha)n[ae] (?:baa?ki|hai|hain)', 'ajun (?:have|lagtil|jamv\\w*|sathv\\w*)', 'और (?:चाहिए|जोड़ने|जोडने|बचाने|जमा करने)(?: हैं| है)?', '(?:जोडने|बचाने) (?:बाकी|हैं)', '(?:अजून|आणखी) (?:हवे\\S*|लाग\\S*|साठव\\S*|जमव\\S*|जमा करा\\S*)') },
   { is: ['free'], at: word('free to (?:save|spend|use|move|put(?: aside)?)') },
   { is: ['free'], at: word('can (?:safely |easily |comfortably |still )?(?:spend|use)(?: safely)?', '(?:kharch|use) kar sak\\w*', 'खर्च कर सक\\S*', 'खर्च करू शक\\S*') },
+  { is: ['limit'], at: word('budget (?:stays|remains)(?: at)?', 'you keep') , noun: true },
   { is: ['minimum'], at: word('minimum(?: due| amount)?', 'मिनिमम(?: ड्यू)?', 'न्यूनतम', 'किमान(?: रक्कम)?', 'the least'), noun: true },
-  { is: ['bill'], at: word('left to pay', 'still to be paid', '(?:card )?bills?', 'due', 'emis?', 'bharn[aei]', 'bharaych\\w*', 'बिल\\S*', 'ड्यू', 'ईएमआई', 'ईएमआय', 'भरन[ाेी]', 'भराय\\S*'), noun: true },
+  { is: ['bill'], at: word('left to pay', 'still to come', 'regular (?:payments?|charges?)', 'still to be paid', '(?:card )?bills?', 'due', 'emis?', 'bharn[aei]', 'bharaych\\w*', 'बिल\\S*', 'ड्यू', 'ईएमआई', 'ईएमआय', 'भरन[ाेी]', 'भराय\\S*'), noun: true },
   { is: ['bill', 'owed'], at: word('den[ae](?: baa?ki)? (?:hai|hain|honge)', 'देन[ाे](?: बाकी)? (?:है|हैं|होंगे)', 'द्याय\\S*') },
   { is: ['overdrawn'], at: word('overdrawn', 'overdraft', 'below zero', 'under zero', 'in the (?:red|minus)', 'minus', '(?:zero|shunya) se (?:neeche|niche)', 'माइनस\\S*', 'मायनस\\S*', 'शून्य(?: से)?', 'शून्याच्या', 'जीरो से', 'ओवरड्रा\\S*') },
   { is: ['keeps'], at: word('(?:can|could|would|will|you\'d|you\'ll) (?:still |also )?(?:save|keep|put (?:by|away|aside))', 'to (?:save|keep)', 'saves?', 'keeps?', 'kept', 'saving', 'bacha sak\\w*', 'bacha (?:loge|paoge|lenge)', 'bachat', 'bachao\\w*', 'vachv\\w*', 'बचा सक\\S*', 'बचा पा\\S*', 'बचत', 'वाचव\\S*', 'वाच(?:तील|तो|तात|ेल|तील)') },
   { is: ['saved'], at: word('saved', 'set aside', 'put (?:by|aside|away)', 'in (?:the|your|its) (?:\\p{L}+ )?(?:virtual )?wallet', 'wallet (?:has|holds|mein|me|madhe)', 'jama', 'jud[ae] (?:hai|hain|gaye)', 'jod[ae] (?:hai|hain)', 'jaml\\w*', 'जमा', 'जमल\\S*', 'जुड\\S*', 'जोडे', 'वॉलेट(?: में|मध्ये)', 'साठल\\S*', 'साठवल\\S*') },
-  { is: ['free'], at: word('free', 'spare', 'extra', 'safe to (?:spend|save)', 'khali', 'फ्री', 'मोकळ\\S*', 'खाली', 'अतिरिक्त', 'एक्स्ट्रा') },
+  { is: ['free'], at: word('free', 'spare', 'extra', 'safe to (?:spend|save)', 'khali', 'फ्री', 'मोकळ\\S*', 'खाली', 'अतिरिक्त', 'जास्तीच\\S*', 'एक्स्ट्रा') },
   { is: ['stays'], at: word('stays?(?: over)?', 'carry', 'carried', 'leaves') },
   { is: ['left', 'keeps', 'to_go', 'bill', 'owed'], at: word('baa?ki', 'बाकी') },
+  { is: ['left', 'keeps'], at: word('can give') },
   { is: ['left'], at: word('left over', 'left', 'remain(?:s|ing)?', 'still have', 'bach[aei](?: (?:hai|hain|hue|hua|gay[ae]))?', 'shillak', 'ur(?:le|la|li|lele|lela|leli)', 'reh gay[ae]', 'बच[ाेी](?: (?:हैं|है|हुए|हुआ|गए|गया))?', 'शिल्लक', 'उर(?:ला|ले|ली|लं|लेल\\S*)', 'रह ग\\S+', 'राहिल\\S*') },
   { is: ['left', 'keeps', 'stays'], at: word('bach(?:enge|ega|egi|te|ta)', 'ur(?:tat|to|til|el)', 'rah(?:enge|ega|til)', 'बच(?:ेंगे|ेगा|ेगी|ते|ता|ती)(?: (?:हैं|है))?', 'उर(?:तात|तो|ते|तील|ेल)', 'राह(?:तील|तात|ील|ते)', 'रह(?:ेंगे|ेगा| जाएंगे| जाएगा)') },
-  { is: ['short'], at: word('short(?:fall|age)?', 'missing', '(?:not|n\'t) covered', 'kam pad\\w*', 'kami\\w*', 'कम पड\\S*', 'की कमी', 'कमी(?: पड\\S*)?', 'अपुर\\S*') },
+  { is: ['short'], at: word('short(?:fall|age)?', 'missing', '(?:not|n\'t) covered', 'kam pad\\w*', 'kami\\w*', 'कम पड\\S*', '[कच]ी कमी', 'कमी पड\\S*', 'अपुर\\S*') },
   // "Over ₹5,000" and "over 3 months" are other words.
-  { is: ['over'], at: new RegExp(`${B}(?:overspent|over (?:its |the |your |their |my )?(?:budget|limit)|over by|over(?= ?(?:$|[.,;:!?]|in |on |this |already|so far))|(?:(?:limit|budget) )?(?:se |ke )?(?:upar|paar)|cross\\w*|(?:limit|budget) se (?:zyada|jyada|jast)|(?:की |के )?(?:लिमिट|बजट) (?:से|के) (?:ऊपर|पार|ज्यादा)|(?:से )?ऊपर(?: (?:चला|चले) ग\\S+)?|के पार|ओलांड\\S*|(?:(?:लिमिट|बजेट|मर्यादे)च्या )?वर गेल\\S*|(?:लिमिट|बजेट|मर्यादे)(?:च्या वर|पेक्षा जास्त)|पेक्षा जास्त)${E}`, 'giu') },
+  { is: ['over'], at: new RegExp(`${B}(?:overspent|over (?:its |the |your |their |my )?(?:budget|limit)|over by|over(?= ?(?:$|[.,;:!?]|in |on |this |already|so far))|(?:(?:limit|budget) )?(?:se |ke )?(?:upar|paar)|cross\\w*|(?:limit|budget) se (?:zyada|jyada|jast)|(?:की |के )?(?:लिमिट|बजट) (?:से|के) (?:ऊपर|पार|ज्यादा)|(?:से )?ऊपर(?: (?:चला|चले) ग\\S+)?|ज्यादा (?:हो|चल[ाे]) ग\\S+|के पार|ओलांड\\S*|(?:(?:लिमिट|बजेट|मर्यादे)च्या )?वर गेल\\S*|(?:लिमिट|बजेट|मर्यादे)(?:च्या वर|पेक्षा जास्त)|पेक्षा जास्त)${E}`, 'giu') },
   { is: ['spent'], at: word('spen[dt]\\w*', 'went', 'goes', 'gone', 'took', 'takes?', 'paid', 'used(?: up)?', 'costs?', 'cost you', 'charged', 'kharch\\w*', 'gay[aei]', 'ja(?:t|a?t)[aei]', 'jaatat', 'gel[aei]', 'lag[aei]', 'diy[ae]', 'खर्च\\S*', 'गए', 'गये', 'गया', 'गई', 'जात[ाेी]', 'जातात', 'गेल\\S*', 'लग[ाेी]', 'दिए', 'दिये') },
   { is: ['limit'], at: word('limits?(?: of| is)?', 'budget (?:is|of)', 'capped at', 'लिमिट\\S*', 'सीमा', 'मर्यादा'), noun: true },
   { is: ['bank'], at: word('in (?:the|your|my|their) (?:\\p{L}+ )?(?:bank|account)(?: account)?', 'in (?:the )?bank', 'banks? (?:has|have|holds|balance)', 'account (?:has|holds)', '(?:bank )?balance', 'bank (?:mein|me|main|madhe)', 'khat[ae] (?:mein|me)', 'khatyat', 'बैंक (?:में|बैलेंस)', 'बैंक खाते में', 'खाते में', 'बँकेत', 'बैंकेत', 'खात्यात\\S*', 'बैलेंस', 'बॅलन्स', 'बॅलेन्स'), noun: true },
@@ -46,6 +48,11 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['owed'], at: word('owed?', 'you owe', 'owes', 'owing', 'udhaa?r', 'उधार', 'देणं', 'देणे'), noun: true },
   { is: ['pay'], at: word('salary', '(?:your|monthly|usual) pay', 'income', 'pagaa?r', 'tankhwah', 'सैलरी', 'तनख्वाह', 'पगार', 'वेतन'), noun: true, near: 0, weak: true },
   { is: ['target'], at: word('target', 'goal (?:is|of)', 'goal amount', 'टार्गेट', 'लक्ष्य', 'ध्येय'), noun: true, near: 0 },
+  { is: ['each'], at: word('on average', 'an? average (?:day|order|payment)', 'austan', 'औसतन', 'सरासरी'), near: 1, weak: true },
+  { is: ['monthly'], at: /(?<=\d )(?:(?:a|per|every|each) month|har mah?ine|हर महीने|दर महिन्याला)/giu, weak: true },
+  { is: ['spent'], at: word('payments?', 'पेमेंट\\S*'), noun: true, weak: true },
+  // What the phone suggests is nothing they have or owe.
+  { is: ['suggested'], at: word('suits?(?: your| their)? month', 'presents?', 'gifts?', 'emergency fund', 'shagun', 'शगुन', 'गिफ्ट', 'आहेर', 'इमरजेंसी फंड', 'आपत्कालीन निधी'), noun: true, weak: true },
   // The eight later languages: only what stands right beside the one amount of a clause is read, in `claimsIn`.
   { is: ['left', 'keeps', 'to_go', 'bill', 'stays'], at: /বাকি|বেঁচে|মিতব্যয়|மீத[மி]\S*|மிச்ச\S*|మిగిలి\S*|మిగులు\S*|ಉಳಿದ\S*|ಉಳಿಯ\S*|ബാക്കി\S*|બાકી|બચ્\S*|ਬਾਕੀ|ਬਚ\S*|ବାକି|ବଳ\S*/gu },
   { is: ['spent'], at: /খরচ\S*|செலவ\S*|ఖర్చ\S*|ಖರ್ಚ\S*|ಖರ್ಚು\S*|ചെലവ\S*|ખર્ચ\S*|ਖਰਚ\S*|ਖ਼ਰਚ\S*|ଖର୍ଚ୍ଚ\S*/gu },
@@ -58,7 +65,7 @@ const EMPTY = new Set(`a an the is are was were be been it its it's that that's 
 hai hain he ho hoga honge hue hua tha the ka ki ke mein me main se ko par pe aapke aapka aapki aap abhi bas sirf rupaye rupay kul tak aahe aahet ahe ahet che cha chi chya aata phakt madhe
 है हैं हो होंगे होगा था थे का की के में से को पर आपके आपका आपकी आप अभी बस सिर्फ कुल तक रुपये रुपए रुपयांची रुपयांचा रुपयांचे आहे आहेत होते होता चे चा ची च्या तुमचे तुमचा तुमची तुमच्या तुम्ही तुम्हाला आता फक्त ने ला एकूण इतके इतका मध्ये साठी एवढे`.split(/\s+/));
 /** "with" begins what an amount stands beside, and "pan" is Marathi for but. A colon stays: "Food: ₹840 left". */
-const APART = /,(?!\d)|[;()–—]|:(?=\s*₹[\d,. ]+(?:is|are|है|हैं|hai|hain|आहे|आहेत)(?![\p{L}\p{M}]))|\s-\s|\.(?=\s)|(?<![\p{L}\p{M}])(?:and|but|while|because|though|although|whereas|against|than|compared|if|since|after|before|until|till|और|लेकिन|मगर|जबकि|क्योंकि|आणि|पण|कारण|aur|lekin|magar|jabki|kyunki|aani|ani)(?![\p{L}\p{M}])/giu;
+const APART = /,(?!\d)|[;()–—]|:(?=\s*₹[\d,. ]+(?:is|are|है|हैं|hai|hain|आहे|आहेत)(?![\p{L}\p{M}]))|\s-\s|\.(?=\s)|(?<![\p{L}\p{M}])(?:and|but|while|because|though|although|whereas|against|than|compared|if|since|after|before|until|till|ke baad|jhalyavar|के बाद|झाल्यावर|और|लेकिन|मगर|जबकि|क्योंकि|आणि|पण|कारण|aur|lekin|magar|jabki|kyunki|aani|ani)(?![\p{L}\p{M}])/giu;
 const ENDS = /(?<=[.!?।])\s+|\n+/;
 const NOT = /(?<![\p{L}\p{M}])(?:not|no|never|nothing|cannot|without|neither|isn't|aren't|don't|doesn't|didn't|won't|can't|wasn't|haven't|hasn't|nahi|nahin|nahee|nako|bina|नहीं|नाही|नाहीत|नको|नका|बिना|शिवाय)(?![\p{L}\p{M}])/iu;
 const DENIED = /\b(?:not|isn't|aren't|never|no longer) (?:\w+ )?(?:overdrawn|below zero|in the (?:red|minus)|short|over|left|free|missing|in the bank)\b|\b(?:minus|kam|upar|bach[aei]|baa?ki|free|bank mein \S+|short) (?:mein )?(?:nahi|nahin)\b|(?:माइनस में|मायनसमध्ये|शून्य से नीचे|कम|कमी|ऊपर|बचे|बचा|बाकी|शिल्लक|उरले|फ्री|मोकळे) (?:नहीं|नाही|नाहीत)/iu;
@@ -67,6 +74,10 @@ const TOGETHER = /(?<![\p{L}\p{M}])(?:all (?:of |the |your )*(?:budgets|banks|ac
 const USUAL = /(?<![\p{L}\p{M}])(?:(?:usual|normal|typical|average) month|usually|aa?m mahin\w*|nehmichya mahin\w*|आम महीन\S*|आम तौर|आमतौर|नेहमीच्या महिन\S*|साधारण महिन\S*)/iu;
 /** What stays of a month's pay is one figure, and what is free now another. */
 const OF_PAY = /(?<![\p{L}\p{M}])(?:pay|salary|pagaa?r\w*|tankhwah|सैलरी|तनख्वाह|पगार\S*)(?![\p{L}\p{M}])/iu;
+/** "₹830 more than in November", whatever else is said there. The clause ends before "than". */
+const MORE = /^\s*(?:rupees |रुपये |रुपए )?(?:more|less|higher|lower|zyada|jyada|jast|kam|ज्यादा|जास्त|कम|कमी)(?:\s+(?:now|so far|hai|hain|hue|है|हैं|हुए|आहे|आहेत))?\W*$/iu;
+/** "You can spend ₹840 more" is not that. */
+const MORE_OF = new Set<Is>(['free', 'left', 'to_go', 'keeps', 'over', 'short']);
 const STAYS = new Set<Is>(['left', 'keeps', 'stays']);
 const SINGLE = /(?<![\p{L}\p{M}])(?:orders?|payments?|meals?|once|yesterday|today|largest|biggest|highest|each|average|usually|ride|bill|on \d{1,2}|kal|aaj|sabse|ek|har|कल|आज|सबसे|हर|एक|औसत|काल|सर्वात|प्रत्येक|सरासरी)(?![\p{L}\p{M}])|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|जन|फर|मार्च|अप्रै|एप्रि|मई|मे|जू|जु|अग|ऑग|सि|सप|अक्|ऑक्|नव|नोव्|दिस|डिस)/iu;
 const EARLIER = /(?<![\p{L}\p{M}])(?:earlier|before|previously|(?:i|i'd|i had) (?:said|told|gave)|was wrong|out of date|no longer|mistake|sorry|changed|updated|pehle|pahle|galat|maine|aadhi|adhi|chuk\w*|badal\w*|पहले|गलत|गलती|मैंने|बदल\S*|आधी|चुक\S*|मघाशी|म्हटल\S*|म्हणाल\S*|সরি|আগে|ভুল|முன்பு|தவறு|ముందు|తప్పు|ಮೊದಲು|ತಪ್ಪು|നേരത്തെ|തെറ്റ്\S*|પહેલાં|ખોટ\S*|ਪਹਿਲਾਂ|ਗਲਤ|ଆଗରୁ|ଭୁଲ)(?![\p{L}\p{M}])/iu;
@@ -171,12 +182,15 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
         c.is = [...new Set(is)];
         // "In the bank there is ₹13,731 extra" has two words for it in every language, and here only one is known.
         if (later && c.is.includes('bank')) c.is = ['bank', 'free', 'stays'];
+        // "₹456 more was spent", than the budget has.
+        if (later && c.is.includes('spent')) c.is = ['spent', 'over'];
         if (OF_PAY.test(clause) && c.is.every((k) => STAYS.has(k))) Object.assign(c, { is: ['stays'], of: ['usual month'] });
         else if (c.usual && c.is.every((k) => k === 'spent')) c.is = ['usual'];
       }
     }
+    for (let i = 0; i + 1 < cuts.length; i += 2) for (const x of all) if (x.at >= cuts[i] && x.end <= cuts[i + 1] && MORE.test(sentence.slice(x.end, cuts[i + 1])) && !found.get(x)!.is.some((is) => MORE_OF.has(is))) found.get(x)!.is = ['diff'];
     // "₹2,400 on 7 Jan" in a row of bills says what it is only at the start of the row.
-    if (ours) for (const x of found.values()) if (!x.is.length) x.is = [...new Set(cuesIn(sentence).flatMap((c) => c.is))];
+    if (ours) for (const x of found.values()) if (!x.is.length) x.is = /^ of the ₹[\d,]+ left/.test(sentence.slice(x.said.end)) ? ['keeps'] : [...new Set(cuesIn(sentence).flatMap((c) => c.is))];
     return [...found.values()];
   });
 }
