@@ -63,6 +63,25 @@ export function paydayText(ctx: ToolCtx): Told | undefined {
   };
 }
 
+/** "How do I get back above zero?" */
+export const ABOVE_ZERO = /\b(?:above|over|out of|back to|past) (?:the )?(?:zero|minus|negative|overdraft|the red)\b|\bstop being overdrawn\b|\b(?:minus|zero|overdraft) (?:se|mein se) (?:bahar|upar|nikal\w*)\b|(?:माइनस|ज़ीरो|जीरो|शून्य) से (?:बाहर|ऊपर|निकल)|(?:मायनस|शून्या)\S* (?:बाहेर|वर)/i;
+export function aboveZeroText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const { inBank } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts;
+  const [pay, order] = [nextPay(ctx), orderText(ctx)];
+  if (inBank === undefined || inBank >= 0) return undefined;
+  const back = pay && pay.amount + inBank;
+  return {
+    text: joined([
+      `Say this first: ${rupees(-inBank)} is what is missing to zero${pay ? `, and their pay on ${day(pay.on)} brings it back the same day: ${rupees(back!)} is there then` : '. The next money that comes in goes there first'}.`,
+      'Until then only food and what can\'t wait, because every payment goes further below and an overdraft costs interest and a fee.',
+      order?.fits && order.short && `Then, so that it stays above: ${order.short}.`,
+      'Two or three sentences.',
+    ]),
+    facts: [{ amount: -inBank, is: 'short' }, ...(back ? [{ amount: Math.round(back), is: 'bank' } as Fact, { amount: Math.round(back), is: 'stays' } as Fact] : []), ...(order?.facts ?? [])],
+  };
+}
+
 const WITH_IT = /\b(?:with|from|out of|using) (?:it|this|that)\b|\b(?:isse|is se|usse|us se|is paise|un paiso\w*|isme|usme|tyat\w*|yat\w*)\b|(?:इससे|उससे|इसमें|उसमें|त्यात|यात)/i;
 const BUYS = /\b(?:buy|get|afford|order|purchase|upgrade)\b|\b(?:kharid|khareed|le lu|le loo|le sak|la sak)\w*|खरीद|ख़रीद|ले (?:लूँ|लूं|सक)|घेऊ/i;
 export const buysWithIt = (heard: string) => WITH_IT.test(heard) && BUYS.test(heard);

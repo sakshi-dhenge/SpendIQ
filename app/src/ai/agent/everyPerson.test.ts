@@ -58,6 +58,18 @@ test('a month with nothing in it gets no verdict', async () => {
   assert.match(await asks(none, 'What is my worst spending habit?'), /No payment is known here yet/);
   assert.doesNotMatch(await asks(none, 'Plan my weekend under 1000|Will that fit in my budget?'), /not all of it/);
 });
+const seeded = (amount?: number) => ({ categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, choices: {}, watches: [],
+  told: seedTold.flatMap((t) => (t.kind === 'balance' && amount !== undefined ? [{ ...t, amount }] : [t])) }) as unknown as World;
+test('where to begin, what to do today and until when are one thing each, and an overdrawn bank never has ₹0', async () => {
+  assert.match(await asks(seeded(), 'I feel like I am terrible with money|Where do I even start?'), /one thing only\.\nSay this first: move the ₹13,731/);
+  assert.match(await asks(seeded(3100), 'yaar bahut tension ho rahi hai paise ko lekar|kuch samajh nahi aa raha kahan se shuru karun'), /one thing only.*pay the bills first/s);
+  assert.match(await asks(seeded(3100), 'theek hai, aaj kya karun?'), /hold back today.*₹8,720 aside/s);
+  assert.match(await asks(seeded(), 'मतलब कितने बचे हैं?|और कब तक चलेंगे?'), /it lasts till pay comes on 1 Jan/);
+  assert.match(await asks(seeded(3100), 'कार्ड का बिल और EMI दोनों कैसे भरूँ?'), /comes first, on 1 Jan\. After it comes the SBI card bill/);
+  assert.match(await asks(seeded(-4500), 'How do I get back above zero?'), /₹4,500 is what is missing to zero, and their pay on 1 Jan brings it back the same day: ₹35,500/);
+  assert.match(await asks(seeded(-4500), 'Is it wise to start a small business now?'), /The bank is overdrawn by ₹4,500/);
+  assert.match(await asks(seeded(), 'Does my SIP save tax?'), /an ordinary SIP saves no tax\. Only one in an ELSS fund does, and only in the old regime: up to ₹1,50,000/);
+});
 test('good habits don\'t hide that money is missing today, and an unknown bank is said', async () => {
   const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, choices: {}, watches: [] };
   const bank = (amount?: number) => ({ ...l, told: seedTold.flatMap((t) => (t.kind !== 'balance' ? [t] : amount === undefined ? [] : [{ ...t, amount }])) }) as unknown as World;

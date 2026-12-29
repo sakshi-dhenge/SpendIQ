@@ -141,6 +141,13 @@ export function monthGoesText(ctx: ToolCtx): Told | undefined {
 
 export const GETS_BETTER = /\b(?:better|good|smarter|wiser|responsible|disciplined)\b.{0,20}\b(?:with|at|about) (?:my )?(?:money|finances?|spending|saving)\b|\b(?:manage|handle) (?:my )?(?:money|finances) (?:better|well|properly)\b|\bimprove (?:my )?(?:finances?|financial \w+|money \w+)\b|\bspend smarter\b|\bpais[ae] (?:\w+ )?(?:sambhal|manage kar)\w*|पैसे? (?:कैसे )?(?:संभाल|सँभाल|मैनेज)|पैसे कसे सांभाळ/i;
 /** Three things for them in the order that matters, each from their own month. */
+export const WHERE_START = /\bwhere (?:do|should|can|would) i (?:even |really |actually )?(?:start|begin)\b|\bkah(?:a|aa)n? se (?:shuru|start)\w*|कहाँ से शुरू|कहां से शुरू|कुठून (?:सुरू|सुरुवात)/i;
+/** Somebody who doesn't know where to begin gets one thing, and the smallest that counts. */
+export function startText(ctx: ToolCtx): Told {
+  const made = betterText(ctx);
+  const [, first] = made.text.split('\n');
+  return { ...made, text: `They don't know where to begin, so give one thing only, for today, with its figure and its reason, in two or three warm sentences and no list:\n${first.replace(/^1\. /, '')}\nSay that this is enough for today, and that you look at the next one together after it.` };
+}
 export function betterText(ctx: ToolCtx, asMe = false): Told {
   const { l, now } = ctx;
   const weak = signsOf(ctx).filter((x) => !x.good && x.step)[0];

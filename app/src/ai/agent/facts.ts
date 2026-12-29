@@ -469,7 +469,7 @@ export function orderText(ctx: ToolCtx): Order | undefined {
   const least = sum(before.map((x) => x.amount));
   const aside = pay && after.length ? `on ${day(pay.on)}, when pay comes, ${rupees(sum(after.map((x) => x.amount)))} aside for ${listed(after.map((x) => x.what))}` : '';
   if (fits && pay && after.length) return { fits, facts, out, least, short: aside, text: joined([
-    `Say this first: their pay, usually ${rupees(pay.amount)}, comes on ${day(pay.on)}. That is before ${listed(after.map(line))}, so ${after.length > 1 ? 'all of it' : 'the whole of it'} can be paid from that pay. Nobody needs more time or a minimum payment then.`,
+    `Say this first: their pay, usually ${rupees(pay.amount)}, comes first, on ${day(pay.on)}. After it comes ${listed(after.map(line))}, so ${after.length > 1 ? 'all of it' : 'the whole of it'} can be paid from that pay. Nobody needs more time or a minimum payment then.`,
     before.length > 0 && `Before that day the bank pays ${listed(before.map(line))}.`,
     `Until ${day(pay.on)} ${a.inBank > 0 ? `the ${rupees(a.inBank)} in the bank is for food, travel and what leaves by itself` : 'nothing is there to spend, so only food and what can\'t wait'}. The step: on ${day(pay.on)}, put ${rupees(sum(after.map((x) => x.amount)))} aside for these before anything else.`,
     waits,
