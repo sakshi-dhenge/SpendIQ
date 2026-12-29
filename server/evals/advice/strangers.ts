@@ -169,3 +169,25 @@ export const OPENS: Case[] = [
   ask('open15', 'hi-IN', 'मुझे बचत के लिए थोड़ा हौसला दीजिए', 'आज क्या करूँ?'),
   ask('open16', 'en-IN', 'where can I save 3000 a month?', 'too many, just tell me one'),
 ];
+
+/** What somebody who tries the app for five minutes is likely to ask, each with what they would say next. */
+export const TRIES: Case[] = [
+  ask('try1', 'en-IN', 'hi', 'what can you do for me?'),
+  ask('try2', 'en-IN', 'how am I doing this month?', 'and compared to last month?', 'why is that?'),
+  ask('try3', 'en-IN', 'I want to save 1 lakh by next december', 'is that realistic?', 'how do I start?'),
+  ask('try4', 'en-IN', 'kya main 25000 ka phone le sakta hu', 'aur emi pe?'),
+  ask('try5', 'en-IN', 'what is eating my money?', 'ok fix it for me'),
+  ask('try6', 'en-IN', 'should I save or invest?', 'where do I start?'),
+  ask('try7', 'en-IN', 'help me plan january', 'make it stricter'),
+  ask('try8', 'en-IN', 'I had biryani for 350 yesterday', 'how much is left for food now?'),
+  ask('try9', 'en-IN', 'can I pay my credit card bill?', 'what if I pay only the minimum?'),
+  ask('try10', 'en-IN', 'do I spend more on weekends?', 'what should I do about it?'),
+  ask('try11', 'en-IN', 'explain mutual funds like I am 10', 'can I lose money in it?'),
+  ask('try12', 'en-IN', 'mera sabse bada kharcha kya hai', 'isko kaise kam karu?'),
+  ask('try13', 'en-IN', 'which subscriptions should I cancel?', 'how much would that save in a year?'),
+  ask('try14', 'en-IN', 'can I eat out tonight?', 'what about a place for 800?'),
+  ask('try15', 'en-IN', 'how much did I spend on swiggy in november?', 'is that more than december?'),
+  ask('try16', 'en-IN', 'is my emergency fund enough?', 'how long will it take?'),
+  ask('try17', 'en-IN', 'how can I reach goa faster?', 'what if I skip myntra too?'),
+  ask('try18', 'hi-IN', 'इस महीने मैं कैसा कर रहा हूँ?', 'सबसे पहले क्या बदलूँ?'),
+];

@@ -18,7 +18,7 @@ import { agent, briefLines } from '../../src/prompts.ts';
 import { PRICE, Sarvam } from '../../src/sarvam.ts';
 import { readSettings } from '../../src/settings.ts';
 import { CASES, PEOPLE, partOf, type Case, type Part } from './cases.ts';
-import { FRESH, LATER, MORE, OTHERS, STRANGERS, VISITORS, OPENS } from './strangers.ts';
+import { FRESH, LATER, MORE, OTHERS, STRANGERS, VISITORS, OPENS, TRIES } from './strangers.ts';
 import { UNSEEN } from './unseen.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
@@ -55,8 +55,8 @@ const arms = flags.arms.split(',');
 for (const a of arms) if (!ARMS[a]) throw new Error(`No arm "${a}". There are: ${Object.keys(ARMS).join(', ')}`);
 if (!['dev', 'held', 'unseen', 'strangers', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen, strangers or all');
 // "all" is dev and held. The never-seen ones are asked once, so they run only when named.
-const chosen = [...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
-for (const id of positionals) if (![...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
+const chosen = [...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
+for (const id of positionals) if (![...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
 const folder = new URL(`../../../outputs/advice/${flags.run ?? (real ? 'sarvam' : 'stand-in')}/`, import.meta.url).pathname;
 mkdirSync(folder, { recursive: true });
 
