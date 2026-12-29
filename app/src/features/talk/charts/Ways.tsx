@@ -19,7 +19,7 @@ export const Another = ({ form, open, onPress, lang }: { form: Form; /** Left ou
   </Tap>
 );
 
-const HIGH = 60;
+const HIGH = 64;
 const INSET = 4;
 /** Every way the same money can be drawn, in one line. The thumb slides to the one that is chosen, as it does for a budget. */
 export function Ways({ ways, at, onPick, lang }: { ways: Way[]; at: number; onPick: (i: number) => void; lang: Lang }) {
@@ -36,7 +36,7 @@ export function Ways({ ways, at, onPick, lang }: { ways: Way[]; at: number; onPi
         {ways.map((w, i) => (
           <Tap key={w.key} accessibilityRole="radio" accessibilityState={{ selected: i === at, checked: i === at }} onPress={() => { if (i === at) return; feedback('tick'); onPick(i); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2 }}>
             <Icon name={picture[w.form]} size={20} color={i === at ? c.ink : c.sub} />
-            <T size="tiny" w={i === at ? 's' : 'm'} color={i === at ? c.ink : c.sub} numberOfLines={1}>{w.name}</T>
+            <T size="tiny" w={i === at ? 's' : 'm'} color={i === at ? c.ink : c.sub} numberOfLines={2} style={{ textAlign: 'center' }}>{w.name || (w.form === 'none' ? '' : wayCopy[lang].name[w.form])}</T>
           </Tap>
         ))}
       </View>

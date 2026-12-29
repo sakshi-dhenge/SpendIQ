@@ -23,12 +23,14 @@ export function Table({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
   const [width, setWidth] = useState(0);
   const [[row, col], setOn] = useState<[number, number]>(f.mark ?? [0, 0]);
   const on = f.rows[row]?.cells[col];
-  const names = Math.min(width * NAMES.share, Math.max(NAMES.least, ...f.rows.map((r) => wide(r.name, 'small') + 12)));
+  const wanted = Math.min(width * NAMES.share, Math.max(NAMES.least, ...f.rows.map((r) => wide(r.name, 'small') + 12)));
   const need = Math.max(CELL.least, ...[...f.heads, ...f.rows.flatMap((r) => r.cells.map((x) => x.right))].map((x) => wide(x, 'small') + CELL.room));
-  const room = width - names;
+  const room = width - wanted;
   // Only whole columns are on show, so no amount is ever cut in two.
   const fit = Math.max(1, Math.min(f.heads.length, Math.floor(room / need)));
   const each = Math.floor(room / fit);
+  // The names take the odd point that is left, or the next column would show its edge.
+  const names = width - each * fit;
   const slides = fit < f.heads.length;
   const far = f.heads.length - fit;
   const view = useRef<ScrollViewInstance>(null);
@@ -53,7 +55,7 @@ export function Table({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
               {f.rows.map((r, i) => line(i, <T {...hidden} size="small" w={r.foot ? 's' : 'm'} numberOfLines={2} style={{ flex: 1, paddingRight: 8 }}>{r.name}</T>, r.foot))}
             </View>
             <ScrollView ref={view} horizontal scrollEnabled={slides} showsHorizontalScrollIndicator={false} snapToInterval={each} decelerationRate="fast" scrollEventThrottle={32}
-              onContentSizeChange={() => view.current?.scrollTo({ x: start * each, animated: false })} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / each); if (next !== from) setFrom(next); }} style={{ width: room }}>
+              onContentSizeChange={() => view.current?.scrollTo({ x: start * each, animated: false })} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / each); if (next !== from) setFrom(next); }} style={{ width: each * fit }}>
               <View style={{ width: each * f.heads.length }}>
                 <View {...hidden} style={{ height: HEAD, flexDirection: 'row', alignItems: 'center' }}>
                   {f.heads.map((h, j) => <T key={j} size="small" w={j === col ? 's' : 'r'} color={j === col ? c.ink : c.sub} numberOfLines={1} style={{ width: each, paddingRight: 8, textAlign: 'right' }}>{h}</T>)}

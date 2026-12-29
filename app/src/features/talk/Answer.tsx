@@ -49,7 +49,7 @@ export const Bubble = ({ children, spoken }: { children: string; spoken?: boolea
   </Wide>
 );
 
-/** Her words: the answer a little larger, then short paragraphs and lists. An amount in bold opens what it was made of. */
+/** His words: the answer a little larger, then short paragraphs and lists. An amount in bold opens what it was made of. */
 function Said({ turn, categories, still, onProof }: { turn: Turn; categories: Category[]; still: boolean; onProof: (card: string) => void }) {
   // Ideas, limits and steps with their amounts are easier to compare as rows than inside sentences.
   const parts = useMemo(() => {
@@ -106,7 +106,7 @@ function Point({ text, first }: { text: string; first: boolean }) {
   if (!name) return <Row first={first} title={<T>{text}</T>} />;
   return /^[₹\d][^\s]*$/.test(rest) ? <Row first={first} title={name} right={<T w="s" style={COLUMN}>{rest}</T>} /> : <Row first={first} title={name} note={rest} />;
 }
-/** What an answer of the phone holds that her words don't: its rows, a plan to say yes to, and where to do something about it. */
+/** What an answer of the phone holds that his words don't: its rows, a plan to say yes to, and where to do something about it. */
 function More({ a, drawn, said, lang, still, ledger, onChange }: { a: AskAnswer; /** Its lines are on the picture. */ drawn: boolean; said: string; lang: Lang; still: boolean; ledger: Ledger; onChange: (a: AskAnswer, say: string) => void }) {
   if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} onChange={(whatIf, say) => onChange({ ...a, whatIf, headline: plainOf(say) }, say)} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
@@ -243,7 +243,7 @@ const Asks = ({ next, onAsk }: { next: string[]; onAsk: (q: string) => void }) =
   </View>
 );
 
-/** A card makes room for her words instead of jumping. */
+/** A card makes room for his words instead of jumping. */
 const MOVES = LinearTransition.springify().damping(20).stiffness(180);
 export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
   <Rise still={still} wait={160}>
@@ -254,8 +254,8 @@ export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
   </Rise>
 );
 
-/** One question and all of its answer: her words, what they rest on as a picture, what to do, and where it came from. */
-export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; /** What she is doing while only the cards are there. Her words take this line's place. */ thinking?: string; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
+/** One question and all of its answer: his words, what they rest on as a picture, what to do, and where it came from. */
+export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; /** What he is doing while only the cards are there. His words take this line's place. */ thinking?: string; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
   const { lang } = turn;
   const say = talkCopy[lang];
   const still = !fresh;

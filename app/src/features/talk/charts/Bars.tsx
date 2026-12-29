@@ -169,15 +169,16 @@ function Lying({ chart: f, ledger, lang, still, width }: Of & { width: number })
         return (
           <View key={x.key}>
             <Tap disabled={!x.ids.length} accessibilityLabel={[x.name, x.right, x.was && `${f.sides?.[1] ?? ''} ${x.was}`].filter(Boolean).join(', ')} accessibilityState={alone ? undefined : { expanded: opened }} onPress={() => (alone ? router.push({ pathname: '/payment', params: { id: x.ids[0] } }) : setOpen(opened ? undefined : x.key))}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 8 }}>
               {icons ? <Badge icon={(x.icon as IconName | undefined) ?? 'other'} /> : null}
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <T w="m" numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
                   <T w="s" style={COLUMN}>{x.right}</T>
                 </View>
-                <Lain x={x} i={i} n={shown.length} at={at} most={f.most} kinds={f.kinds} colour={x.rest ? c.step : x.colour ?? (i === f.mark ? (f.colour === c.faint ? c.ink : f.colour) : c.step)} room={room} was={was(x, i)} />
-                {x.size > f.most ? <T size="tiny" color={c.sub}>{wayCopy[lang].cut}</T> : null}
+                {/* Everything else is many things together, so a bar for it would only make the others look small. */}
+                {x.rest && x.size > f.most ? null : <Lain x={x} i={i} n={shown.length} at={at} most={f.most} kinds={f.kinds} colour={x.rest ? c.step : x.colour ?? (i === f.mark ? (f.colour === c.faint ? c.ink : f.colour) : c.step)} room={room} was={was(x, i)} />}
+                {x.size > f.most && !x.rest ? <T size="tiny" color={c.sub}>{wayCopy[lang].cut}</T> : null}
               </View>
               <View style={{ width: 16 }}>{!x.ids.length ? null : alone ? <Icon name="next" size={16} color={c.faint} /> : <Arrow open={opened} />}</View>
             </Tap>
