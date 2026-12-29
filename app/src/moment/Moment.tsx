@@ -51,6 +51,8 @@ import { stripHeight, type StripMode } from './strip.ts';
 
 /** Where the card grows from. A real phone's own bubble is narrower than the one on the demo phone. */
 const PILL = { w: Platform.OS === 'web' ? 160 : 126, h: 32 };
+/** On a phone the first line stands on both sides of the camera. In a browser the card opens below the drawn one. */
+const TOP = Platform.OS === 'web' ? 12 : 4;
 /** Less than this back isn't worth a line. */
 const LEAST_BACK = 10;
 /** Between the card's parts. */
@@ -579,11 +581,11 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
           {full ? (
             <Animated.View
               onLayout={(e) => {
-                const h = e.nativeEvent.layout.height + 4 + PAD;
+                const h = e.nativeEvent.layout.height + TOP + PAD;
                 setMeasured(h);
                 tall.value = reduced || typing ? h : withSpring(h, SPRING);
               }}
-              style={[{ position: 'absolute', top: 4, left: PAD, width: inner }, ink]}>
+              style={[{ position: 'absolute', top: TOP, left: PAD, width: inner }, ink]}>
               {/* The drawing floats over the room kept for it, so it slides to its next place instead of jumping there. */}
               <View
                 onLayout={(e) => {

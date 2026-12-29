@@ -52,9 +52,11 @@ function usePick() {
 }
 
 const nothing = () => {};
-/** How much of the phone the first page shows: its top, down to the first dishes. */
-const PEEK = 300;
+/** The phone of the first page: drawn as wide as a real one, made to fit, and faded out below the first dishes. */
+const PHONE = 402;
+const PEEK = 306;
 const BEZEL = 9;
+const FADE = { maskImage: 'linear-gradient(#000 74%, transparent)' } as object;
 
 /** The top of a phone with Swiggy open, just as it is a tap later: the pill around the camera, and what SpendIQ says of the budget. */
 function PhoneTop({ onPress }: { onPress: () => void }) {
@@ -66,9 +68,10 @@ function PhoneTop({ onPress }: { onPress: () => void }) {
   const { month, today } = dayTotals(food, spends, t);
   const pill = pillFor(food, month, today);
   const nudge = nudgeFor(world(), food, t);
+  const scale = (useWindowDimensions().width - 2 * EDGE) / PHONE;
   return (
-    <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={{ height: PEEK, overflow: 'hidden' }}>
-      <View {...hidden} pointerEvents="none" style={{ height: PEEK * 2, borderRadius: 46, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
+    <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={[{ height: PEEK * scale, overflow: 'hidden' }, FADE]}>
+      <View {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
         <View style={{ backgroundColor: swiggy.warm }}><PhoneBar at={t} ink={swiggy.ink}><Pill data={pill} startSmall onPress={nothing} /></PhoneBar></View>
         <ShopHeader leave={nothing} />
         <SwiggyHome visit={nothing} />
@@ -110,10 +113,8 @@ function First() {
             <T size="title" w="s" accessibilityRole="header">{say.tagline}</T>
             <T color={c.onSky}>{door.what}</T>
           </OnPage>
-          <View>
-            <PhoneTop onPress={go('/shop')} />
-            <Button label={door.tryIt} onPress={go('/shop')} />
-          </View>
+          <PhoneTop onPress={go('/shop')} />
+          <Button label={door.tryIt} onPress={go('/shop')} />
         </View>
         <Section>
           <Row first title={talkCopy[lang].ask} note={tourCopy[lang]('').sarvam(LANGS.length)} onPress={go('/ask?type=1')} />

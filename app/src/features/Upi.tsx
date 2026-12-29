@@ -18,7 +18,8 @@ export function Upi({ amount, bank, back }: { amount: number; bank?: string; bac
         <Tap accessibilityLabel={copy.back} onPress={back} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" color={ink} /></Tap>
         <T w="s" color={ink}>{say.title}</T>
       </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingBottom: 24 }}>
+      {/* Below where an alert ends, also on a short screen. */}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 104 }}>
         <SwiggyLogo height={56} icon />
         <T color={sub} style={{ marginTop: 10 }}>{say.to(SHOP)}</T>
         <Amount value={amount} size="hero" w="s" color={ink} />
