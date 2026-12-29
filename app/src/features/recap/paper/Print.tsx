@@ -99,7 +99,7 @@ export function Leaf({ width, height, here, still, recap, lang, section, childre
 
 /** A picture takes the room the words leave. */
 export function Picture({ thing, style, right }: { thing: Thing; style?: StyleProp<ViewStyle>; right?: boolean }) {
-  return <Land style={[{ flex: 1, minHeight: 56 }, style]}><Shot source={PICTURES[thing]} right={right} /></Land>;
+  return <Land style={[{ flex: 1, minHeight: 56 }, style]}><Shot {...PICTURES[thing]} right={right} /></Land>;
 }
 export function Land({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const p = useArrival(500);
@@ -107,14 +107,13 @@ export function Land({ children, style }: { children: ReactNode; style?: StylePr
   return <Animated.View style={[landed, style]}>{children}</Animated.View>;
 }
 /** `right` puts it in the lower right corner of its room, where a contained picture would float. */
-export function Shot({ source, right }: { source: number; right?: boolean }) {
+function Shot({ source, shape, right }: { source: number; shape: number; right?: boolean }) {
   const [box, set] = useState<{ width: number; height: number }>();
-  const { width: w = 1, height: h = 1 } = Image.resolveAssetSource(source);
   if (!right) return <Image source={source} resizeMode="contain" fadeDuration={0} accessible={false} style={{ position: 'absolute', width: '100%', height: '100%' }} />;
-  const k = box ? Math.min(box.width / w, box.height / h) : 0;
+  const wide = box ? Math.min(box.width, box.height * shape) : 0;
   return (
     <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }} onLayout={(e) => set(e.nativeEvent.layout)}>
-      <Image source={source} fadeDuration={0} accessible={false} style={{ width: w * k, height: h * k }} />
+      <Image source={source} fadeDuration={0} accessible={false} style={{ width: wide, height: wide / shape }} />
     </View>
   );
 }

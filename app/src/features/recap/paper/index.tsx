@@ -215,6 +215,6 @@ export const paper: Look = {
     const [ready, failed] = useFonts({ ...LATIN, ...NATIVE });
     return ready || !!failed;
   },
-  pages: { cover: Cover, story: Story, habit: Habit, unbought: Unbought, decide: Decide, ahead: Ahead },
-  say: { cover: saidOf, story: saidOf, habit: saidOf, unbought: saidOf, decide: saidOf, ahead: saidOf },
+  pages: { cover: Cover, story: Story, habit: Habit, unbought: Unbought, decide: Decide, ahead: Ahead, worth: (() => null) as never },
+  say: { cover: saidOf, story: saidOf, habit: saidOf, unbought: saidOf, decide: saidOf, ahead: saidOf, worth: (() => '') as never },
 };

@@ -9,12 +9,13 @@ export const WHITE = '#fbfbf9';
 
 export const FONTS = { mast: 'PaperMast', head: 'PaperHead', headDeva: 'PaperHeadDeva', text: 'PaperText', italic: 'PaperTextItalic', textDeva: 'PaperTextDeva', button: 'AnekDevanagari_600SemiBold' } as const;
 
+/** `shape` is width over height. */
 export const PICTURES = {
-  headphones: require('../../../../assets/recap/paper/headphones.webp'),
-  sunglasses: require('../../../../assets/recap/paper/sunglasses.webp'),
-  pizza: require('../../../../assets/recap/paper/pizza.webp'),
-  streaming: require('../../../../assets/recap/paper/tv.webp'),
-  trip: require('../../../../assets/recap/paper/suitcase.webp'),
+  headphones: { source: require('../../../../assets/recap/paper/headphones.webp'), shape: 900 / 982 },
+  sunglasses: { source: require('../../../../assets/recap/paper/sunglasses.webp'), shape: 1050 / 473 },
+  pizza: { source: require('../../../../assets/recap/paper/pizza.webp'), shape: 990 / 863 },
+  streaming: { source: require('../../../../assets/recap/paper/tv.webp'), shape: 900 / 1135 },
+  trip: { source: require('../../../../assets/recap/paper/suitcase.webp'), shape: 1020 / 858 },
 };
 
 /** Everything grows with the width of the phone. `tight` is a short phone or enlarged text: lines close up and what can be missed goes. */
