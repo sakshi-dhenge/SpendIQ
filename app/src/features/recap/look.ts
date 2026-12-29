@@ -64,12 +64,19 @@ export type Look = {
   bleed?: true;
   /** The font of the pager's buttons, once it is loaded. The app's own when left out. */
   font?: string;
+  /** Whether this look tells a page. The first and the last are always there, and without this every page is. */
+  tells?(page: Page, recap: Recap): boolean;
   /** A hook that loads fonts and pictures. The recap waits for it. */
   useReady?(): boolean;
   pages: { [K in PageKind]: ComponentType<PageProps<K>> };
   /** What Listen reads for a page, as whole sentences. The cover's says how many payments there were and what they came to. */
   say: { [K in PageKind]: (page: PageOf<K>, recap: Recap, lang: Lang) => string };
 };
+
+/** The recap with only the pages this look tells. */
+export function toldBy(look: Pick<Look, 'tells'>, recap: Recap): Recap {
+  return { ...recap, pages: recap.pages.filter((p, i, all) => !i || i === all.length - 1 || (look.tells?.(p, recap) ?? true)) };
+}
 
 /** What chance picks from. A look that isn't drawn stands in only until there is another. */
 export function drawable(looks: Pick<Look, 'id' | 'drawn'>[]): string[] {

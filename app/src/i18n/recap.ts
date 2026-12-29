@@ -13,6 +13,9 @@ const en = {
   back: 'Previous page',
   close: 'Close',
   ways: 'See ways to save',
+  row: (month: string, soFar: boolean): string => (soFar ? `Your ${month}, so far` : `Your ${month}`),
+  rowNote: 'What stood out, a page at a time',
+  nudge: (month: string) => ({ title: `Your ${month}`, body: 'What stood out in your own payments, a page at a time.' }),
 };
 export type RecapCopy = typeof en;
 
@@ -28,6 +31,9 @@ const hi: RecapCopy = {
   back: 'पिछला पन्ना',
   close: 'बंद करें',
   ways: 'बचाने के तरीके देखें',
+  row: (month, soFar) => (soFar ? `आपका ${month}, अब तक` : `आपका ${month}`),
+  rowNote: 'जो ख़ास रहा, एक-एक पन्ने पर',
+  nudge: (month) => ({ title: `आपका ${month}`, body: 'आपके अपने पेमेंट में जो ख़ास रहा, एक-एक पन्ने पर।' }),
 };
 
 const mr: RecapCopy = {
@@ -42,6 +48,9 @@ const mr: RecapCopy = {
   back: 'मागचं पान',
   close: 'बंद करा',
   ways: 'वाचवायचे मार्ग बघा',
+  row: (month, soFar) => (soFar ? `तुमचा ${month}, आतापर्यंत` : `तुमचा ${month}`),
+  rowNote: 'जे विशेष ठरलं, एकेका पानावर',
+  nudge: (month) => ({ title: `तुमचा ${month}`, body: 'तुमच्या पेमेंट्समध्ये जे विशेष ठरलं, एकेका पानावर.' }),
 };
 
 export const recapCopy: Record<Lang, RecapCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };

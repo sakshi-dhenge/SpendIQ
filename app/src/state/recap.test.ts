@@ -8,9 +8,11 @@ const PHONE: Record<string, string> = {
   '@react-native-async-storage/async-storage': 'const m = new Map(); export default { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => void m.set(k, v), removeItem: async (k) => void m.delete(k) };',
 };
 registerHooks({ resolve: (name, context, next) => (PHONE[name] ? { url: `data:text/javascript,${encodeURIComponent(PHONE[name])}`, shortCircuit: true } : next(name, context)) });
-const { useStore } = await import('./store.ts');
+const { now, useStore } = await import('./store.ts');
 const { useRecapLooks } = await import('./recap.ts');
-const { drawable } = await import('../features/recap/look.ts');
+const { drawable, toldBy } = await import('../features/recap/look.ts');
+const { recapOf } = await import('../brain/recap/index.ts');
+const { world } = await import('./did.ts');
 while (![useStore, useRecapLooks].every((s) => s.persist.hasHydrated())) await new Promise((r) => setTimeout(r, 1));
 
 const looks = () => useRecapLooks.getState();
@@ -43,4 +45,12 @@ test('starting the sample month again forgets its looks', () => {
 test('chance never picks the plain look once there is another', () => {
   assert.deepEqual(drawable([{ id: 'plain', drawn: false }]), ['plain']);
   assert.deepEqual(drawable([{ id: 'plain', drawn: false }, { id: 'paper', drawn: true }, { id: 'poster', drawn: true }]), ['paper', 'poster']);
+});
+
+test('a look can leave pages out, but never the first or the last', () => {
+  const recap = recapOf(world(), now(), 0)!;
+  const kinds = (tells?: (p: { is: string }) => boolean) => toldBy({ tells }, recap).pages.map((p) => p.is);
+  assert.deepEqual(kinds(), recap.pages.map((p) => p.is));
+  assert.deepEqual(kinds((p) => p.is !== 'habit'), ['cover', 'story', 'unbought', 'decide', 'ahead']);
+  assert.deepEqual(kinds(() => false), ['cover', 'ahead']);
 });
