@@ -1,4 +1,4 @@
-import { dayName, longDate, onDate, rupees, shortDate } from '../../core/format.ts';
+import { dayName, longDate, onDate, rupees } from '../../core/format.ts';
 import type { screenCopy as Copy } from '../screens.ts';
 
 const said = (parts: (string | false | undefined)[]) => parts.filter(Boolean).join(', ');
@@ -61,31 +61,6 @@ export const screenCopy: (typeof Copy)['en-IN'] = {
     compareNote: 'ડિલિવરી ચાર્જ સહિત',
     payments: (paid, aside) => said([paid > 0 && `${paid} પેમેન્ટ`, aside > 0 && `${aside} અલગ રાખ્યા`]),
     none: 'હજુ કંઈ ખર્ચ થયો નથી',
-  },
-  goal: {
-    simulated: 'બચત ફક્ત હિસાબમાં છે. પૈસા ટ્રાન્સફર થતા નથી.',
-    chart: (saved, eta, extra) => (!eta
-      ? `${rupees(saved)} જમા. ગોલ પૂરો થયો`
-      : extra
-        ? `${rupees(saved)} જમા. દર મહિને ${rupees(extra)} વધુ મૂકો તો ${longDate(eta, 'gu-IN')} સુધીમાં પૂરો`
-        : `${rupees(saved)} જમા. ${longDate(eta, 'gu-IN')} સુધીમાં પૂરો`),
-    started: (d) => `${shortDate(d, 'gu-IN')} એ શરૂ`,
-    done: 'તમે પૂરા પૈસા જમા કરી લીધા',
-    doneNote: 'હવે પછીનો ગોલ પસંદ કરો.',
-    next: 'આગળનો ગોલ નક્કી કરો',
-    sooner: (extra, days) => `દર મહિને ${rupees(extra)} વધુ મૂકો તો ${days} દિવસ વહેલા પૂરો થશે.`,
-    pace: (aMonth, d, early) => `દર મહિને ${rupees(aMonth)} મૂકો તો ${longDate(d, 'gu-IN')} સુધીમાં પૂરો${early > 0 ? `, ${early} દિવસ વહેલા` : ''}.`,
-    fewerAWeek: (n) => `એટલે અઠવાડિયામાં આશરે ${n} ફૂડ ઓર્ડર ઓછા.`,
-    fewerEvery: (weeks) => `એટલે દર ${weeks} અઠવાડિયે એક ફૂડ ઓર્ડર ઓછો.`,
-    tryAnother: 'બીજી તારીખ અજમાવો.',
-    drag: 'વહેલું જોઈએ છે? તારીખ ખસેડો.',
-    reset: 'મારા પ્લાન પર પાછા',
-    from: 'પૈસા ક્યાંથી આવ્યા',
-    plan: 'તમારો પ્લાન',
-    days: (n) => `${n} દિવસ`,
-    skips: 'જે તમે છોડ્યું',
-    list: 'છોડેલી ખરીદીઓ',
-    listEmpty: 'તમે છોડેલી કોઈ ખરીદીના પૈસા આ ગોલમાં ગયા નથી.',
   },
   add: {
     title: 'ખર્ચ ઉમેરો',

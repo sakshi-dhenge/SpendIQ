@@ -4,7 +4,7 @@ import type { waysCopy as Copy } from '../ways.ts';
 export const waysCopy: (typeof Copy)['en-IN'] = {
   title: 'બચતના રસ્તા',
   keep: 'તમે દર મહિને બચાવી શકો',
-  sooner: (goal, days) => `આવો દરેક મહિનો ${goal} ને ${days} દિવસ વધુ નજીક લાવશે.`,
+  sooner: (goal, days) => `વર્ચ્યુઅલ વૉલેટમાં મૂકો તો આવો દરેક મહિનો ${goal} ને ${days} દિવસ નજીક લાવશે.`,
   then: 'પછી',
   also: 'આ પણ જોવા જેવું છે',
   less: (of, n, week) => {

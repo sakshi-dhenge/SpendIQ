@@ -1,4 +1,4 @@
-import { dayName, longDate, onDate, rupees, shortDate } from '../../core/format.ts';
+import { dayName, longDate, onDate, rupees } from '../../core/format.ts';
 import type { screenCopy as Copy } from '../screens.ts';
 
 const said = (parts: (string | false | undefined)[]) => parts.filter(Boolean).join(', ');
@@ -47,27 +47,6 @@ export const screenCopy: (typeof Copy)['en-IN'] = {
     compareNote: 'ଡେଲିଭରି ଚାର୍ଜ୍ ଧରି',
     payments: (paid, aside) => said([paid > 0 && `${paid}ଟି ପେମେଣ୍ଟ୍`, aside > 0 && `${aside}ଟିର ଟଙ୍କା ଅଲଗା ରଖା`]),
     none: 'ଏଯାଏଁ କିଛି ଖର୍ଚ୍ଚ ହୋଇନାହିଁ',
-  },
-  goal: {
-    simulated: 'ଏ ଜମା କେବଳ ହିସାବରେ। ପ୍ରକୃତରେ ଟଙ୍କା ଯାଏ ନାହିଁ।',
-    chart: (saved, eta, extra) => (!eta ? `${rupees(saved)} ଜମା। ଲକ୍ଷ୍ୟ ପୂରଣ ହେଲା` : extra ? `${rupees(saved)} ଜମା। ମାସକୁ ଆଉ ${rupees(extra)} ଦେଲେ ${longDate(eta, 'od-IN')} ସୁଦ୍ଧା ହେବ` : `${rupees(saved)} ଜମା। ${longDate(eta, 'od-IN')} ସୁଦ୍ଧା ହେବ`),
-    started: (d) => `${shortDate(d, 'od-IN')} ଆରମ୍ଭ`,
-    done: 'ପୂରା ଟଙ୍କା ଜମା ହୋଇଗଲା',
-    doneNote: 'ଏବେ ପରବର୍ତ୍ତୀ ଲକ୍ଷ୍ୟ ବାଛନ୍ତୁ।',
-    next: 'ପରବର୍ତ୍ତୀ ଲକ୍ଷ୍ୟ ରଖନ୍ତୁ',
-    sooner: (extra, days) => `ମାସକୁ ଆଉ ${rupees(extra)} ଦେଲେ ${days} ଦିନ ଆଗରୁ ହୋଇଯିବ।`,
-    pace: (aMonth, d, early) => `ମାସକୁ ${rupees(aMonth)} ଜମାଇଲେ ${longDate(d, 'od-IN')} ସୁଦ୍ଧା ହେବ${early > 0 ? `, ${early} ଦିନ ଆଗରୁ` : ''}।`,
-    fewerAWeek: (n) => `ଅର୍ଥାତ୍ ସପ୍ତାହରେ ପ୍ରାୟ ${n}ଟି ଖାଇବା ଅର୍ଡର୍ କମ୍।`,
-    fewerEvery: (weeks) => `ଅର୍ଥାତ୍ ପ୍ରତି ${weeks} ସପ୍ତାହରେ ଗୋଟିଏ ଖାଇବା ଅର୍ଡର୍ କମ୍।`,
-    tryAnother: 'ଅନ୍ୟ କୌଣସି ତାରିଖ ଦେଖନ୍ତୁ।',
-    drag: 'ଆହୁରି ଶୀଘ୍ର ଚାହାନ୍ତି? ତାରିଖ ଘୁଞ୍ଚାନ୍ତୁ।',
-    reset: 'ମୋ ପ୍ଲାନକୁ ଫେରନ୍ତୁ',
-    from: 'କେଉଁଠୁ ଜମା ହେଲା',
-    plan: 'ଆପଣଙ୍କ ପ୍ଲାନ୍',
-    days: (n) => `${n} ଦିନ`,
-    skips: 'ଯାହା ବାଦ୍ ଦେଲେ',
-    list: 'ବାଦ୍ ଦେଇଥିବା କିଣାକିଣି',
-    listEmpty: 'ଯାହା କିଣିନାହାନ୍ତି, ତା’ର ଟଙ୍କା ଏଯାଏଁ ଏହି ଲକ୍ଷ୍ୟରେ ଯୋଡ଼ା ହୋଇନାହିଁ।',
   },
   add: {
     title: 'ଖର୍ଚ୍ଚ ଯୋଡ଼ନ୍ତୁ',

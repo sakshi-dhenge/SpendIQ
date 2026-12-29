@@ -48,12 +48,10 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   after: { why: 'আপনি এটা প্ল্যান করেছিলেন', title: (item) => `${item ? `${item}-এ` : 'এতে'} কত খরচ হলো?`, body: (n) => `${rupees(n)} আলাদা রেখেছিলাম।`, same: (n) => rupees(n), less: 'অন্য অঙ্ক', no: 'হয়নি', save: 'এটাই', back: 'ফিরুন' },
   kept: {
     today: 'আজ', lastNight: 'গতকাল রাতে', yesterday: 'গতকাল', title: (n) => `${n} খরচ করেননি।`,
-    goal: (name, date, days) => `${name} এখন ${date}-এ, ${days} দিন আগে।`,
     budget: (w, lastDay) => `টাকাটা এখনো আপনার ${w?.budgetOf ?? 'বাজেট'}েই আছে${lastDay ? '' : ' সামনের দিনগুলোর জন্য'}।`,
-    sent: (n, name) => `${rupees(n)} গেছে ${name}-এ।`,
+    sent: (n, name) => `${name}-এর জন্য ${rupees(n)} ভার্চুয়াল ওয়ালেটে আছে।`,
     rest: (n) => `${n} এখনো আপনার বাজেটেই আছে।`,
   },
-  saved: (n, goal) => `${rupees(n)} গেছে ${goal}-এ`,
   moved: (n, from, to) => `${from.budgetOf} থেকে ${rupees(n)} ${to.budgetOf}ে সরানো হয়েছে।`,
   movedText: (to, w, from, v) => `এখন ${w.for} ${rupees(to)} আছে, আর ${v.for} ${rupees(from)}।`,
   cantMove: (n, w) => `${w.budgetOf}ে দেওয়ার মতো মাত্র ${rupees(n)} আছে।`,
@@ -91,7 +89,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     after: 'এ মাসে কেনাকাটা বাদ দেওয়ায় খরচ হয়নি',
     none: 'এই মাসে এখনো কিছু বাদ দেওয়া হয়নি।',
     text: (count, top, n) => (count === 1 ? `ওটা ছিল ${top}, ${n}।` : `${count}টা জিনিস। সবচেয়ে বড় ছিল ${top}, ${n}।`),
-    goal: (name, saved, target) => `${name}-এর জন্য ${rupees(target)}-এর মধ্যে ${rupees(saved)} জমেছে, শুধু হিসাবে।`,
+    goal: (name, saved, target) => `${name}-এর জন্য ${rupees(target)}-এর মধ্যে ${rupees(saved)} জমেছে।`,
   },
   biggest: {
     after: (w, when) => `${when} ${w ? `${w.on} ` : ''}সবচেয়ে বড় পেমেন্ট`,

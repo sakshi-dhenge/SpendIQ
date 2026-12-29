@@ -41,7 +41,7 @@ export const whereCopy: (typeof Copy)['en-IN'] = {
   },
   apartTitle: 'ଅଲଗା ରଖାଯାଇଛି',
   apartNote: 'ଏହି ପେମେଣ୍ଟଗୁଡ଼ିକ ଖର୍ଚ୍ଚରେ ଗଣାଯାଏ ନାହିଁ।',
-  apart: { invest: 'ନିବେଶ', loan: 'EMI ଓ ଲୋନ୍', insurance: 'ବୀମା', subscription: 'ନିୟମିତ ପେମେଣ୍ଟ୍' },
+  apart: { goal: 'ଆପଣଙ୍କ ଲକ୍ଷ୍ୟ ପାଇଁ ଦିଆ', invest: 'ନିବେଶ', loan: 'EMI ଓ ଲୋନ୍', insurance: 'ବୀମା', subscription: 'ନିୟମିତ ପେମେଣ୍ଟ୍' },
   paidFor: {
     invest: (when) => `${when} ନିବେଶ କଲେ`,
     loan: (when) => `${when} EMI ଓ ଲୋନରେ ଦେଲେ`,

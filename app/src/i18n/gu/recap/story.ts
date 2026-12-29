@@ -72,7 +72,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} થી ${now}`;
     const from = lines(
-      p.fromPlan > 0 && `${rupees(p.fromPlan)} તમારા પ્લાનમાંથી${p.fromSkips > 0 ? ',' : '.'}`,
+      p.added > 0 && `${rupees(p.added)} તમે ઉમેર્યા${p.fromSkips > 0 ? ',' : '.'}`,
       p.fromSkips > 0 && `${rupees(p.fromSkips)} ના કહેવાથી.`,
     );
     return {

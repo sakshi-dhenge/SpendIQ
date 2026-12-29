@@ -35,7 +35,7 @@ export const magazineCopy: (typeof Copy)['en-IN'] = {
   goa: 'ਗੋਆ',
   there: (percent) => `${percent}% ਪੂਰਾ`,
   saved: (saved, target) => `${rupees(target)} ਵਿੱਚੋਂ ${rupees(saved)}।`,
-  from: (plan, skips) => `${[plan ? `${rupees(plan)} ਤੁਹਾਡੇ ਪਲਾਨ ਤੋਂ` : '', skips ? `${rupees(skips)} ਨਾਂਹ ਕਰਨ ਨਾਲ` : ''].filter(Boolean).join(', ')}।`,
+  from: (added, skips) => `${[added ? `${rupees(added)} ਤੁਸੀਂ ਜੋੜੇ` : '', skips ? `${rupees(skips)} ਨਾਂਹ ਕਰਨ ਨਾਲ` : ''].filter(Boolean).join(', ')}।`,
   badge: (month) => `${month} ਦਾ ਤੁਹਾਡਾ ਬੈਜ`,
   who: (who, n, of) => ({
     slayer: { name: ['ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਨੂੰ', 'ਅਲਵਿਦਾ'], mark: 'ਬੰਦ', why: `ਤੁਹਾਡੇ ਵੱਲੋਂ ਬੰਦ ਕੀਤੇ ਪਲਾਨ: ${n}।` },

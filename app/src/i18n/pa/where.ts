@@ -41,7 +41,7 @@ export const whereCopy: (typeof Copy)['en-IN'] = {
   },
   apartTitle: 'ਖ਼ਰਚ ਤੋਂ ਵੱਖ',
   apartNote: 'ਇਹ ਪੇਮੈਂਟ ਖ਼ਰਚ ਵਿੱਚ ਨਹੀਂ ਗਿਣੇ ਜਾਂਦੇ।',
-  apart: { invest: 'ਨਿਵੇਸ਼', loan: 'EMI ਅਤੇ ਲੋਨ', insurance: 'ਬੀਮਾ', subscription: 'ਨਿਯਮਿਤ ਪੇਮੈਂਟ' },
+  apart: { goal: 'ਤੁਹਾਡੇ ਟੀਚੇ ਲਈ ਦਿੱਤੇ', invest: 'ਨਿਵੇਸ਼', loan: 'EMI ਅਤੇ ਲੋਨ', insurance: 'ਬੀਮਾ', subscription: 'ਨਿਯਮਿਤ ਪੇਮੈਂਟ' },
   paidFor: {
     invest: (when) => `${when} ਨਿਵੇਸ਼ ਕੀਤਾ`,
     loan: (when) => `${when} EMI ਅਤੇ ਲੋਨ ਵਿੱਚ ਦਿੱਤੇ`,

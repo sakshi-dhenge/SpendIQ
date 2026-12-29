@@ -74,25 +74,11 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       order: 'ਆਰਡਰ ਕਰਨਾ ਹੈ',
       buy: 'ਕੁਝ ਖ਼ਰੀਦਣਾ ਹੈ',
     },
-    reached: {
-      why: 'ਟੀਚਾ ਪੂਰਾ ਹੋਇਆ',
-      title: (goal) => `${goal} ਲਈ ਪੂਰੇ ਪੈਸੇ ਜਮ੍ਹਾਂ ਹੋ ਗਏ`,
-      body: 'ਹੁਣ ਅਗਲਾ ਟੀਚਾ ਚੁਣੋ।',
-      action: 'ਅਗਲਾ ਟੀਚਾ ਤੈਅ ਕਰੋ',
-    },
     review: {
       why: 'ਮੈਨੂੰ ਪੱਕਾ ਪਤਾ ਨਹੀਂ ਲੱਗਾ',
       title: (merchant) => `${merchant} ਕਿਸ ਬਜਟ ਵਿੱਚ ਰੱਖੀਏ?`,
       body: (n, on) => `${on} ${rupees(n)}। ਇੱਕ ਟੈਪ ਕਰੋ, ਮੈਂ ਯਾਦ ਰੱਖਾਂਗੀ।`,
       action: 'ਬਜਟ ਚੁਣੋ',
-    },
-    sweep: {
-      why: 'ਨਵਾਂ ਮਹੀਨਾ',
-      title: (month, n) => `${month} ਪੂਰਾ ਹੋਣ ਤੇ ${rupees(n)} ਬਾਕੀ ਰਹੇ।`,
-      body: (goal, date, days) => `${goal} ਵਿੱਚ ਪਾਈਏ? ਇਸ ਨਾਲ ${date} ਤੱਕ ਪੂਰਾ ਹੋਵੇਗਾ, ${days} ਦਿਨ ਪਹਿਲਾਂ।`,
-      finishes: (goal, n) => `${goal} ਲਈ ਸਿਰਫ਼ ${rupees(n)} ਹੋਰ ਚਾਹੀਦੇ ਹਨ। ਇਸ ਨਾਲ ਇਹ ਪੂਰਾ ਹੋ ਜਾਵੇਗਾ।`,
-      leave: 'ਰਹਿਣ ਦਿਓ',
-      put: (n) => `${rupees(n)} ਪਾਓ`,
     },
     same: {
       why: 'ਦੋ ਵਾਰ ਗਿਣਿਆ ਗਿਆ?',
@@ -114,7 +100,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
   answers: {
     goal: {
       after: (name) => `${name} ਲਈ ਹਾਲੇ ਹੋਰ ਜਮ੍ਹਾਂ ਕਰਨੇ ਹਨ`,
-      text: (saved, aMonth, date) => `ਹੁਣ ਤੱਕ ${rupees(saved)} ਜਮ੍ਹਾਂ ਹੋਏ ਹਨ। ਹਰ ਮਹੀਨੇ ${rupees(aMonth)} ਜੋੜਨ ਨਾਲ ${date} ਤੱਕ ਪੂਰਾ ਹੋਵੇਗਾ।`,
+      text: (saved, aMonth, date) => `${saved ? `ਹੁਣ ਤੱਕ ${rupees(saved)} ਜਮ੍ਹਾਂ ਹੋਏ ਹਨ।` : 'ਵਰਚੁਅਲ ਵਾਲਿਟ ਵਿੱਚ ਹਾਲੇ ਕੁਝ ਨਹੀਂ ਹੈ।'} ${date ? `ਹਰ ਮਹੀਨੇ ${rupees(aMonth)} ਜੋੜਨ ਨਾਲ ${date} ਤੱਕ ਪੂਰਾ ਹੋਵੇਗਾ।` : 'ਆਮ ਮਹੀਨੇ ਵਿੱਚ ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਬਚਦਾ, ਇਸ ਲਈ ਮੈਂ ਤਰੀਕ ਨਹੀਂ ਦੱਸ ਸਕਦੀ।'}`,
     },
     category: {
       over: (w) => `${w.budgetOf} ਨਾਲੋਂ ਵੱਧ`,
@@ -150,7 +136,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       whoText: 'ਮੈਂ ਇਸੇ ਫ਼ੋਨ ਤੇ ਤੁਹਾਡੇ ਪੇਮੈਂਟ ਪੜ੍ਹਦੀ ਹਾਂ ਅਤੇ ਪੇਮੈਂਟ ਤੋਂ ਪਹਿਲਾਂ ਦਿਖਾਉਂਦੀ ਹਾਂ ਕਿ ਖ਼ਰੀਦਾਰੀ ਦਾ ਮਹੀਨੇ ਤੇ ਕੀ ਅਸਰ ਹੋਵੇਗਾ।',
       save: (place) => `${place} ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ।`,
       saveText: (place, total, count, each) => `ਇਸ ਮਹੀਨੇ ${place} ਤੇ ${rupees(total)} ਗਏ, ਹਰ ਵਾਰ ਲਗਭਗ ${rupees(each)}। ${count} ਵਿੱਚੋਂ ਇੱਕ ਛੱਡ ਦਿਓ ਤਾਂ ਉਹ ਪੈਸਾ ਤੁਹਾਡਾ।`,
-      sooner: (goal, days) => `ਇਸ ਨਾਲ ${goal} ${days} ਦਿਨ ਹੋਰ ਨੇੜੇ ਆਵੇਗਾ।`,
+      sooner: (goal, days) => `ਵਰਚੁਅਲ ਵਾਲਿਟ ਵਿੱਚ ਪਾਓ ਤਾਂ ${goal} ${days} ਦਿਨ ਨੇੜੇ ਆਵੇਗਾ।`,
       saveNone: 'ਇੱਕ ਅਜਿਹੀ ਚੀਜ਼ ਛੱਡੋ ਜੋ ਸੱਚਮੁੱਚ ਨਾ ਚਾਹੀਦੀ ਹੋਵੇ।',
       saveNoneText: 'ਖ਼ਰੀਦਣ ਤੋਂ ਪਹਿਲਾਂ ਦੱਸੋ, ਮੈਂ ਦਿਖਾਵਾਂਗੀ ਕਿ ਮਹੀਨੇ ਤੇ ਕੀ ਅਸਰ ਹੋਵੇਗਾ।',
     },

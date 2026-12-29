@@ -1,4 +1,4 @@
-import { dayName, longDate, onDate, rupees, shortDate } from '../../core/format.ts';
+import { dayName, longDate, onDate, rupees } from '../../core/format.ts';
 import type { screenCopy as Copy } from '../screens.ts';
 
 const said = (parts: (string | false | undefined)[]) => parts.filter(Boolean).join(', ');
@@ -61,31 +61,6 @@ export const screenCopy: (typeof Copy)['en-IN'] = {
     compareNote: 'ਡਿਲੀਵਰੀ ਚਾਰਜ ਸਮੇਤ',
     payments: (paid, aside) => said([paid > 0 && `${paid} ਪੇਮੈਂਟ`, aside > 0 && `${aside} ਵੱਖਰੇ ਰੱਖੇ`]),
     none: 'ਹਾਲੇ ਕੁਝ ਖ਼ਰਚ ਨਹੀਂ ਹੋਇਆ',
-  },
-  goal: {
-    simulated: 'ਬਚਤ ਸਿਰਫ਼ ਹਿਸਾਬ ਵਿੱਚ ਹੈ। ਪੈਸੇ ਟ੍ਰਾਂਸਫ਼ਰ ਨਹੀਂ ਹੁੰਦੇ।',
-    chart: (saved, eta, extra) => (!eta
-      ? `${rupees(saved)} ਜਮ੍ਹਾਂ। ਟੀਚਾ ਪੂਰਾ ਹੋਇਆ`
-      : extra
-        ? `${rupees(saved)} ਜਮ੍ਹਾਂ। ਹਰ ਮਹੀਨੇ ${rupees(extra)} ਹੋਰ ਜੋੜੋ ਤਾਂ ${longDate(eta, 'pa-IN')} ਤੱਕ ਪੂਰਾ`
-        : `${rupees(saved)} ਜਮ੍ਹਾਂ। ${longDate(eta, 'pa-IN')} ਤੱਕ ਪੂਰਾ`),
-    started: (d) => `${shortDate(d, 'pa-IN')} ਨੂੰ ਸ਼ੁਰੂ`,
-    done: 'ਪੂਰੇ ਪੈਸੇ ਜਮ੍ਹਾਂ ਹੋ ਗਏ',
-    doneNote: 'ਹੁਣ ਅਗਲਾ ਟੀਚਾ ਚੁਣੋ।',
-    next: 'ਅਗਲਾ ਟੀਚਾ ਤੈਅ ਕਰੋ',
-    sooner: (extra, days) => `ਹਰ ਮਹੀਨੇ ${rupees(extra)} ਹੋਰ ਜੋੜਨ ਨਾਲ ${days} ਦਿਨ ਪਹਿਲਾਂ ਪੂਰਾ ਹੋਵੇਗਾ।`,
-    pace: (aMonth, d, early) => `ਹਰ ਮਹੀਨੇ ${rupees(aMonth)} ਜੋੜਨ ਨਾਲ ${longDate(d, 'pa-IN')} ਤੱਕ ਪੂਰਾ${early > 0 ? `, ${early} ਦਿਨ ਪਹਿਲਾਂ` : ''}।`,
-    fewerAWeek: (n) => `ਯਾਨੀ ਹਫ਼ਤੇ ਵਿੱਚ ਲਗਭਗ ${n} ਫ਼ੂਡ ਆਰਡਰ ਘੱਟ।`,
-    fewerEvery: (weeks) => `ਯਾਨੀ ਹਰ ${weeks} ਹਫ਼ਤੇ ਵਿੱਚ ਇੱਕ ਫ਼ੂਡ ਆਰਡਰ ਘੱਟ।`,
-    tryAnother: 'ਕੋਈ ਹੋਰ ਤਰੀਕ ਵੇਖੋ।',
-    drag: 'ਜਲਦੀ ਚਾਹੀਦਾ ਹੈ? ਤਰੀਕ ਖਿਸਕਾਓ।',
-    reset: 'ਮੇਰੇ ਪਲਾਨ ਤੇ ਵਾਪਸ',
-    from: 'ਪੈਸੇ ਕਿੱਥੋਂ ਆਏ',
-    plan: 'ਤੁਹਾਡਾ ਪਲਾਨ',
-    days: (n) => `${n} ਦਿਨ`,
-    skips: 'ਜੋ ਤੁਸੀਂ ਛੱਡਿਆ',
-    list: 'ਛੱਡੀਆਂ ਖ਼ਰੀਦਾਰੀਆਂ',
-    listEmpty: 'ਤੁਹਾਡੀ ਛੱਡੀ ਹੋਈ ਕਿਸੇ ਚੀਜ਼ ਦੇ ਪੈਸੇ ਇਸ ਟੀਚੇ ਵਿੱਚ ਨਹੀਂ ਗਏ।',
   },
   add: {
     title: 'ਖ਼ਰਚ ਜੋੜੋ',

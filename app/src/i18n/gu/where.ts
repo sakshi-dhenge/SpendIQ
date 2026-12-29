@@ -41,7 +41,7 @@ export const whereCopy: (typeof Copy)['en-IN'] = {
   },
   apartTitle: 'ખર્ચથી અલગ',
   apartNote: 'આ પેમેન્ટ ખર્ચમાં ગણાતા નથી.',
-  apart: { invest: 'રોકાણ', loan: 'EMI અને લોન', insurance: 'વીમો', subscription: 'નિયમિત પેમેન્ટ' },
+  apart: { goal: 'તમારા ગોલ માટે ચૂકવ્યા', invest: 'રોકાણ', loan: 'EMI અને લોન', insurance: 'વીમો', subscription: 'નિયમિત પેમેન્ટ' },
   paidFor: {
     invest: (when) => `${when} રોકાણ કર્યું`,
     loan: (when) => `${when} EMI અને લોનમાં ચૂકવ્યા`,

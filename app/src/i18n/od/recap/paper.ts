@@ -42,7 +42,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
 
   packed: (goal, n, _isTrip) => `${goal}, ${n}% ପୂରଣ`,
   of: (p) => `${rupees(p.target)}-ରୁ ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `${rupees(p.fromPlan)} ପ୍ଲାନରୁ, ${whole(`${rupees(p.fromSkips)} ନା କହିବାରୁ।`)}` : p.fromSkips ? 'ସବୁ ଟଙ୍କା ନା କହିବାରୁ।' : 'ସବୁ ଟଙ୍କା ଆପଣଙ୍କ ପ୍ଲାନରୁ।'),
+  sources: (p) => (p.added && p.fromSkips ? `${rupees(p.added)} ଆପଣ ଯୋଡ଼ିଛନ୍ତି, ${whole(`${rupees(p.fromSkips)} ନା କହିବାରୁ।`)}` : p.fromSkips ? 'ସବୁ ଟଙ୍କା ନା କହିବାରୁ।' : 'ସବୁ ଟଙ୍କା ଆପଣ ଯୋଡ଼ିଛନ୍ତି।'),
   began: (n, x) => `${x.month} ଆରମ୍ଭରେ ${n}%`,
 
   winner: (x) => `${x.month} ମାସର ପୁରସ୍କାର`,

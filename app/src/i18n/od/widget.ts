@@ -10,5 +10,5 @@ export const widgetCopy: (typeof Copy)['en-IN'] = {
   kept: (n) => `${n} ଖର୍ଚ୍ଚ କଲେ ନାହିଁ`,
   saved: 'ଖର୍ଚ୍ଚ ହେଲା ନାହିଁ',
   stays: 'ଏବେ ବି ଆପଣଙ୍କ ବଜେଟରେ ଅଛି',
-  sooner: (goal, days) => (days ? `${goal} ${days} ଦିନ ଆଗେଇଲା` : `${goal}-ର ଆହୁରି ପାଖକୁ`),
+  sooner: (goal, days) => (days ? `ଯୋଡ଼ାଗଲା, ${goal} ${days} ଦିନ ଆଗେଇଲା` : `${goal} ପାଇଁ ୱାଲେଟରେ ଅଛି`),
 };

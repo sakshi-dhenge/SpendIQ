@@ -45,7 +45,7 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${was} থেকে ${now}`;
-    const from = lines(p.fromPlan > 0 && `${rupees(p.fromPlan)} আপনার প্ল্যান থেকে${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} কেনাকাটা বাদ দেওয়ায়।`);
+    const from = lines(p.added > 0 && `${rupees(p.added)} আপনি যোগ করেছেন${p.fromSkips > 0 ? ',' : '।'}`, p.fromSkips > 0 && `${rupees(p.fromSkips)} কেনাকাটা বাদ দেওয়ায়।`);
     return { name: 'আপনার লক্ষ্য', counted: `${rupees(p.target)}-এর মধ্যে ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: `${moved} পর্যন্ত`, line: `${p.goal}।\n${from}` }) };
   },
   badge: (p, m) => ({ name: `${m.month} মাসের ব্যাজ`, ...badgeBn(p, m) }),

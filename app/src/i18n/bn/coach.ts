@@ -70,25 +70,11 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       order: 'অর্ডার করতে যাচ্ছি',
       buy: 'কিছু কিনতে চাই',
     },
-    reached: {
-      why: 'লক্ষ্য পূরণ হয়েছে',
-      title: (goal) => `${goal}-এর পুরো টাকা জমে গেছে`,
-      body: 'এবার পরের লক্ষ্য ঠিক করুন।',
-      action: 'পরের লক্ষ্য ঠিক করুন',
-    },
     review: {
       why: 'নিশ্চিত হতে পারিনি',
       title: (merchant) => `${merchant} কোন বাজেটে রাখব?`,
       body: (n, on) => `${on} ${rupees(n)}। একবার ট্যাপ করে বললে মনে রাখব।`,
       action: 'ঠিক করুন',
-    },
-    sweep: {
-      why: 'নতুন মাস',
-      title: (month, n) => `${month} শেষে ${rupees(n)} বাকি ছিল।`,
-      body: (goal, date, days) => `${goal}-এ রাখবেন? তাহলে ${date}-এই হয়ে যাবে, ${days} দিন আগে।`,
-      finishes: (goal, n) => `${goal}-এর আর মাত্র ${rupees(n)} বাকি। এতে পুরোটাই হয়ে যাবে।`,
-      leave: 'থাক',
-      put: (n) => `${rupees(n)} রাখুন`,
     },
     same: {
       why: 'দুবার ধরা হলো কি?',
@@ -110,7 +96,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
   answers: {
     goal: {
       after: (name) => `${name}-এর জন্য আরও জমাতে হবে`,
-      text: (saved, aMonth, date) => `এখন পর্যন্ত ${rupees(saved)} জমেছে। মাসে ${rupees(aMonth)} জমালে ${date}-এর মধ্যে হয়ে যাবে।`,
+      text: (saved, aMonth, date) => `${saved ? `এখন পর্যন্ত ${rupees(saved)} জমেছে।` : 'ভার্চুয়াল ওয়ালেটে এখনো কিছু নেই।'} ${date ? `মাসে ${rupees(aMonth)} জমালে ${date}-এর মধ্যে হয়ে যাবে।` : 'সাধারণ মাসে এর জন্য কিছু বাকি থাকে না, তাই তারিখ বলতে পারছি না।'}`,
     },
     category: {
       over: (w) => `${w.budgetOf}ের চেয়ে বেশি`,
@@ -146,7 +132,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       whoText: 'আমি এই ফোনেই আপনার পেমেন্ট পড়ি, আর টাকা দেওয়ার আগেই দেখাই কিছু কিনলে এ মাসে কত বাকি থাকবে।',
       save: (place) => `${place} দিয়ে শুরু করুন।`,
       saveText: (place, total, count, each) => `এই মাসে ${place}-এ ${rupees(total)} গেছে, প্রতিবার প্রায় ${rupees(each)}। ${count}টার মধ্যে একটা বাদ দিলেই টাকাটা আপনার কাছে থাকবে।`,
-      sooner: (goal, days) => `এতে ${goal} ${days} দিন আরও কাছে চলে আসবে।`,
+      sooner: (goal, days) => `ভার্চুয়াল ওয়ালেটে রাখলে ${goal} ${days} দিন কাছে আসবে।`,
       saveNone: 'যা খুব একটা কিনতে ইচ্ছে করছে না, এমন একটা জিনিস বাদ দিন।',
       saveNoneText: 'কেনার আগে আমাকে বলুন, আমি দেখাব এ মাসে কত বাকি থাকবে।',
     },

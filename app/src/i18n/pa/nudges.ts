@@ -23,7 +23,7 @@ export const nudgeWords: (typeof Copy)['en-IN'] = {
   }),
   month: (month, goal) => ({
     title: `${month} ਪੂਰਾ ਹੋਇਆ`,
-    body: `ਜੇ ਕੁਝ ਬਾਕੀ ਰਿਹਾ ਹੈ, ਤਾਂ ਇੱਕ ਟੈਪ ਨਾਲ ${goal} ਵਿੱਚ ਪਾਇਆ ਜਾ ਸਕਦਾ ਹੈ।`,
+    body: `ਜੇ ਕੁਝ ਬਾਕੀ ਰਿਹਾ ਹੈ, ਤਾਂ ਇੱਕ ਟੈਪ ਨਾਲ ${goal} ਲਈ ਵਰਚੁਅਲ ਵਾਲਿਟ ਵਿੱਚ ਪਾਇਆ ਜਾ ਸਕਦਾ ਹੈ।`,
   }),
   debit: (merchant, amount) => ({
     title: `ਕੱਲ੍ਹ ${merchant} ਦੇ ${rupees(amount)} ਕੱਟਣਗੇ`,
