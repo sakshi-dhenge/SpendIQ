@@ -297,6 +297,19 @@ export function Stage({ children }: { children: ReactNode }) {
     met();
     router.push(BEGIN);
   }, [seen, demo, width, path]);
+  // Prefetch the rest of the screens once the first frame is settled so sidebar and tab taps are instant.
+  useEffect(() => {
+    let idle: number | undefined;
+    const warm = () => { void import('../screens/later.ts').catch(() => {}); };
+    const timer = setTimeout(() => {
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(warm, { timeout: 2000 });
+      else warm();
+    }, 1200);
+    return () => {
+      clearTimeout(timer);
+      if (idle !== undefined && typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);
+    };
+  }, []);
   const app = <Fragment key={turn}>{children}</Fragment>;
   if (narrow) {
     return <><View ref={behind} aria-hidden={hiddenApp} style={{ flex: 1 }}>{under ? app : null}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
