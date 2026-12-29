@@ -69,7 +69,7 @@ export const knowCopy: (typeof Copy)['en-IN'] = {
     allYoursBody: (w) => `${w.name} பகிர்வது பற்றி இனி கேட்க மாட்டேன்.`,
     noProblem: 'பரவாயில்லை.',
     noProblemBody: 'குறைந்தது ஒரு மாதம் இதைக் கேட்க மாட்டேன்.',
-    worth: (item, n) => `${item}, ${rupees(n)}. கொடுத்த பணத்துக்கு மதிப்பிருந்ததா?`,
+    worth: (item, n) => `${item}, ${rupees(n)}. விலைக்கு ஏற்றதா?`,
     worthWhy: 'எதைப் பற்றிப் பேசாமல் விடலாம் என்று தெரிந்துகொள்ள.',
     yes: 'ஆமாம்',
     no: 'அவ்வளவாக இல்லை',

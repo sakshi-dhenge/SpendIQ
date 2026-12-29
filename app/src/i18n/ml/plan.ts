@@ -66,7 +66,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   each: (name, n, count) => `${name} ${rupees(n)}, ${count === 1 ? 'ഒരു പേയ്മെന്റ്' : `${count} പേയ്മെന്റ്`}`,
   notSeen: { title: (what, when) => `${when} ${what} പേയ്മെന്റ് ഒന്നും കാണുന്നില്ല.`, all: (n, w) => `${w.for} ആകെ ${rupees(n)}.`, add: 'വേറെ വഴിക്ക് കൊടുത്തതാണെങ്കിൽ, തുക പറയൂ, ചേർക്കാം.' },
   left: { after: 'ഈ മാസം ബാക്കി', over: 'ഈ മാസം കൂടുതൽ',
-    tight: (w, n, till) => `ടൈറ്റായിട്ടുള്ളത് ${w.name}: ${till} ${rupees(n)}.`, usedUp: (w) => `${w.budget} തീർന്നു.`, overOne: (w, n) => `${w.budget} കടന്നത് ${rupees(n)}.`,
+    tight: (w, n, till) => `ടൈറ്റായിട്ടുള്ളത് ${w.name}: ${till} ${rupees(n)}.`, usedUp: (w) => `${w.budget} തീർന്നു.`, overOne: (w, n) => `${w.name}: ബജറ്റിനെക്കാൾ ${rupees(n)} കൂടുതൽ.`,
     most: (w, n) => `ബജറ്റ് ഏറ്റവും കൂടുതൽ കടന്നത് ${w.name}, ${rupees(n)}.`, covered: (n) => `ബാങ്കിൽ ഇതിനുള്ള പണമുണ്ട്: ബില്ലുകൾ കഴിഞ്ഞും ${rupees(n)} അധികമുണ്ട്.`,
     of: (spent, limit) => `ചെലവ് ${rupees(spent)}, ബജറ്റ് ${rupees(limit)}.`, spare: (w, n) => `${at(w.budget)} ${rupees(n)} ബാക്കിയുണ്ട്.`,
     easy: (till) => `ഇത് ${till} തികയണം, ഒരു ബജറ്റും ടൈറ്റല്ല.` },

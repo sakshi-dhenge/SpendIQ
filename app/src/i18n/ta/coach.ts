@@ -49,7 +49,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
     },
     over: {
       why: 'இந்த மாதம்',
-      title: (w, by) => `${w.budget}டை விட ${rupees(by)} அதிகம்`,
+      title: (w, by) => `${w.name}: பட்ஜெட்டை விட ${rupees(by)} அதிகம்`,
       cover: (from, free) => `${from.budgetOf}டில் ${rupees(free)} மீதி உள்ளது. அதில் கொஞ்சம் எடுத்தால் மாதம் பிளான்படி போகும்.`,
       covers: (from, free) => `${from.budgetOf}டில் ${rupees(free)} மீதி உள்ளது, இதைச் சரிசெய்யப் போதும்.`,
       part: (from, free) => `${from.budgetOf}டில் ${rupees(free)} மீதி உள்ளது.`,

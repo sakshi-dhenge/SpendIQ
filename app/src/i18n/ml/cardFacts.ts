@@ -15,5 +15,5 @@ export const cardFactCopy: (typeof Copy)['en-IN'] = {
   limit: { after: (card) => `${card}, ഇനിയും ഉപയോഗിക്കാവുന്നത്`, said: (on) => `${onDay(on)} ബാങ്ക് പറഞ്ഞത്.`, unknown: (card) => `${card}: ലിമിറ്റിൽ എത്ര ബാക്കിയുണ്ടെന്ന് ബാങ്ക് ഇതുവരെ പറഞ്ഞിട്ടില്ല.`, line: (card, n) => `${card}: ${rupees(n)}` },
   since: { after: (card) => `${card}, അവസാന ബില്ലിന് ശേഷം`, none: (card) => `${card}: അവസാന ബില്ലിന് ശേഷം ഒന്നും വാങ്ങിയിട്ടില്ല.` },
   afterBill: { after: 'കാർഡ് ബിൽ കഴിഞ്ഞ് ബാങ്കിൽ ബാക്കി', bill: (n, on) => `ബിൽ ${rupees(n)}, ${within(on)}.` },
-  afterCard: { after: 'കാർഡ് മുഴുവൻ അടച്ചാൽ ബാങ്കിൽ ബാക്കി', bill: (n, on) => `കാർഡിൽ ${rupees(n)} മാത്രം ${within(on)} അടച്ചാൽ മതി.`, card: 'കാർഡ് മുഴുവൻ' },
+  afterCard: { after: 'കാർഡിലെ മുഴുവൻ തുകയും അടച്ചാൽ ബാങ്കിൽ ബാക്കി', bill: (n, on) => `കാർഡിൽ ${rupees(n)} മാത്രം ${within(on)} അടച്ചാൽ മതി.`, card: 'കാർഡ് മുഴുവൻ' },
 };
