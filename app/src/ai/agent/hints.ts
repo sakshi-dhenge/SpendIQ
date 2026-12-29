@@ -243,6 +243,8 @@ export function emiIn(heard: string, previous: string, lang: Lang): Read[] | 'as
 }
 /** Where this month will end, and not a plan for it. */
 const LANDS = /\b(?:land|end up|forecast|predict\w*|on pace)\b|\bby (?:the )?(?:month ?end|end of (?:the |this )?month)\b|(?:महीने|महिन्या\S*) \S*(?:आखिर|अंत|शेवट|अखेर)\S* (?:तक|पर्यंत)/i;
+/** "Teach me how tax saving works, old regime vs new": nothing they paid is an answer to it, whatever "saving" and "vs" could be read as. */
+export const TEACHES = /\bteach me\b|\bexplain how\b|\bhow (?:does|do) (?!i\b|we\b|you\b|my\b)(?:\w+ ){1,4}works?\b|\b(?:old|new|tax) regimes?\b|सिखा(?:इए|ओ|एँ)|शिकव/i;
 /** What a word or its meaning is, or which kind of investment is better: nothing of theirs answers it. */
 export const MEANING = /\b(?:what (?:is|are|does)|explain|meaning|matlab|kya (?:hai|hota|hoti))\b.*\b(?:sip|fd|rd|ppf|epf|nps|emi|etf|gst|mutual funds?|index funds?|inflation|credit score|cibil|compound\w*|interest|insurance|repo)\b|\b(?:sip|fd|rd|ppf|nps|emi|cibil|mutual funds?)\b.*\b(?:matlab|kya (?:hai|hota|hoti)|mhanje|better|or|vs)\b|(?:मतलब|म्हणजे|क्या (?:है|होता|होती))/i;
 /** "What if I order half as much?" is a sum of the phone's, whatever else the words could be read as. */
@@ -314,7 +316,7 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
 }
 /** With nobody to ask, what a word of the question points to is better than nothing, unless it asks what something means or has an amount of its own to work with. */
 export const nearest = (heard: string, screen: Screen, l: World, now: Date, lang: Lang): Read[] =>
-  (MEANING.test(heard) || saidPrices(heard).length ? [] : hintsFor(heard, screen, false, l, now, lang).filter(onlyReads).slice(0, 1).map(({ guess: _, ...x }) => x));
+  (MEANING.test(heard) || TEACHES.test(heard) || saidPrices(heard).length ? [] : hintsFor(heard, screen, false, l, now, lang).filter(onlyReads).slice(0, 1).map(({ guess: _, ...x }) => x));
 
 /** They speak of the goal, by the word or by its own name. */
 export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) && (GOAL.test(t) || l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w)));

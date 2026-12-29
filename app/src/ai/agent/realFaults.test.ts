@@ -105,6 +105,14 @@ test('the phone’s own word on a present is a whole sentence with its reason, i
     assert.match((await ask(heard, ai)).turn.say, said, heard);
   }
 });
+test('a question to be taught is never answered with what they spent', async () => {
+  for (const heard of ['teach me how tax saving works, old regime vs new', 'how does a credit score work?']) {
+    server.asked = []; server.replies = [];
+    const { turn } = await ask(heard);
+    assert.deepEqual([turn.cards, given()], [[], ''], heard);
+    assert.doesNotMatch(turn.say, /₹/, heard);
+  }
+});
 test('days are counted as the calendar counts them', async () => {
   server.replies = [says('You ordered food on 11 of 26 days this month.'), says('Food was bought on **20 of 26 days** this month.')];
   assert.match((await ask('Which days did I order food this month?')).turn.say, /20 of 26/);

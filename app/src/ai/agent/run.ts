@@ -51,7 +51,7 @@ import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './pla
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, MEANING, mostLeft, needsIn, pricedThing, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
@@ -445,7 +445,7 @@ function spentIn(r: Round): ReadonlySet<number> {
 /** The budget nearest its limit, so that whatever he says of a budget without looking is so. */
 function tightest(r: Round): string | undefined {
   const [first] = r.l.categories.map((c) => ({ name: categoryWords(namesIn(r), c).name, limit: c.limit, left: categoryState(c, r.l.spends, r.at).left })).filter((x) => x.limit > 0).sort((a, b) => a.left / a.limit - b.left / b.limit);
-  return first && (first.left < 0 ? `the budget most over is ${first.name}: ${rupees(-first.left)} over its ${rupees(first.limit)}` : `the budget nearest its limit is ${first.name}: ${rupees(first.left)} left of ${rupees(first.limit)}`);
+  return first && (first.left < 0 ? `the budget most over is ${first.name}, by ${rupees(-first.left)}` : `the budget nearest its limit is ${first.name}: ${rupees(first.left)} left of ${rupees(first.limit)}`);
 }
 
 /** His sentence was no good twice. The pictures he chose are still right, so they stay, with the phone's words. */
@@ -670,8 +670,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   if (!plain && loan === 'ask') return finish(r, turnOf(r, { say: agentCopy[lang].emi.ask, next: [agentCopy[lang].emi.like], cards: [], by: 'phone' }));
-  const read = plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
-  const reads = plain ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
+  const read = TEACHES.test(words) && !plain?.some((x) => x.name === 'do') ? [] : plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
+  const reads = plain && read.length ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
   const slices = screen.looks.flatMap((x) => 'of' in x && x.of ? [x.of] : []);
@@ -734,7 +734,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   if (about) return finish(r, turnOf(r, { ...about, cards: [], by: 'phone' }));
   // What isn't his to answer needs nothing looked up, and no picture.
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
-  const hints = partial || notHis(heard) || isScam(heard) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
+  const hints = partial || notHis(heard) || isScam(heard) || TEACHES.test(words) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns)));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
