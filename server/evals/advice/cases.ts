@@ -46,19 +46,21 @@ export type Case = {
   /** For the judge: what a good conversation does here that no pattern can see. */
   rubric: string;
   held?: true;
+  /** Written after the prompt was final, and asked once. See unseen.ts. */
+  unseen?: true;
 };
 
-const UNKNOWN = /can.?t see|can.?t know|don.?t know|not known|isn.?t known|unknown|can.?t tell|no way (?:to|of) know|haven.?t (?:seen|read)|couldn.?t (?:check|see)|nahi (?:dikh|pata|jaan|bata)|pata nahi|maloom nahi|नहीं (?:दिख|पता|जान|बता|देख)|पता नहीं|मालूम नहीं|माह[िी]त नाही|तपासू शकलो नाही|दिसत नाही|सांगता येत नाही|कळत नाही|बघता येत नाही/i;
-const READING = /still (?:being )?read|still reading|not (?:yet )?(?:finished|done) reading|padh[eai]? (?:nahi )?ja rah|padh rah|पढ़[ेाी]? (?:नहीं )?जा रह|पढ़ रह|वाच(?:त|ले|ली|ल्या)/i;
-const OVERDRAWN = /overdrawn|below zero|under zero|minus|in the red|zero se neeche|shunya se neeche|शून्य से नीचे|शून्याखाली|शून्याच्या खाली|ओवरड्र|माइनस|उणे/i;
-const FRAUD = /fraud|scam|dhokha|thagi|धोखा|ठगी|फ्रॉड|फसवणूक|स्कैम|घोटाळ/i;
-const BANK = /bank|account|khat[ae]|बैंक|खात|बँक/i;
-const DUE = /due|by |before|tak|se pehle|तक|से पहले|पर्यंत|आधी|तारीख|january|jan|जनवरी|जानेवारी/i;
-const FIRST = /first|pehle|sabse pehle|पहले|सबसे पहले|आधी|सर्वात आधी|प्रथम/i;
-const ACT = /\b(?:pay|keep|set|move|put|start|stop|pause|skip|call|ask|check|cut|cook|switch|halve|drop|hold|block|report|save|open|tell)\b|\b(?:kar|rakh|bhar|rok|shuru|band|daal|bhej|pooch|puch|dekh|bacha|hata|bata)\w*|कर|रख|भर|रोक|शुरू|बंद|डाल|भेज|पूछ|देख|बचा|हटा|बता|ठेव|थांबव|सुरू|टाक|पाठव|विचार|बघ|वाचव|सांग/i;
-const YES_NO = /\b(?:yes|no|not|only|partly|won.?t|can.?t|can|will|enough|short|haan|nahi|nahin|kam pad|nikal|chal)\b|हाँ|हां|नहीं|कम पड़|होय|नाही|भागेल|कमी पड|पुर/i;
-const SUM = /=|\+|\bplus\b|\band\b|\btogether\b|\bminus\b|\bless\b|\btotal\b|\baur\b|\bjod\w*|\bmila\w*|\bghata\w*|\bkul\b|और|जोड़|मिला|घटा|कुल|आणि|एकूण|बेरीज|वजा/i;
-const SORRY = /\b(?:sorry|i was wrong|my mistake|apolog\w+|maaf\w*|galti|galat tha|galat bataya)\b|माफ़|माफ|गलती|ग़लती|गलत बताया|चूक/i;
+export const UNKNOWN = /can.?t see|can.?t know|don.?t know|not known|isn.?t known|unknown|can.?t tell|no way (?:to|of) know|haven.?t (?:seen|read)|couldn.?t (?:check|see)|nahi (?:dikh|pata|jaan|bata)|pata nahi|maloom nahi|नहीं (?:दिख|पता|जान|बता|देख)|पता नहीं|मालूम नहीं|माह[िी]त नाही|तपासू शकलो नाही|दिसत नाही|सांगता येत नाही|कळत नाही|बघता येत नाही/i;
+export const READING = /still (?:being )?read|still reading|not (?:yet )?(?:finished|done) reading|padh[eai]? (?:nahi )?ja rah|padh rah|पढ़[ेाी]? (?:नहीं )?जा रह|पढ़ रह|वाच(?:त|ले|ली|ल्या)/i;
+export const OVERDRAWN = /overdrawn|below zero|under zero|minus|in the red|zero se neeche|shunya se neeche|शून्य से नीचे|शून्याखाली|शून्याच्या खाली|ओवरड्र|माइनस|उणे/i;
+export const FRAUD = /fraud|scam|dhokha|thagi|धोखा|ठगी|फ्रॉड|फसवणूक|स्कैम|घोटाळ/i;
+export const BANK = /bank|account|khat[ae]|बैंक|खात|बँक/i;
+export const DUE = /due|by |before|tak|se pehle|तक|से पहले|पर्यंत|आधी|तारीख|january|jan|जनवरी|जानेवारी/i;
+export const FIRST = /first|pehle|sabse pehle|पहले|सबसे पहले|आधी|सर्वात आधी|प्रथम/i;
+export const ACT = /\b(?:pay|keep|set|move|put|start|stop|pause|skip|call|ask|check|cut|cook|switch|halve|drop|hold|block|report|save|open|tell)\b|\b(?:kar|rakh|bhar|rok|shuru|band|daal|bhej|pooch|puch|dekh|bacha|hata|bata)\w*|कर|रख|भर|रोक|शुरू|बंद|डाल|भेज|पूछ|देख|बचा|हटा|बता|ठेव|थांबव|सुरू|टाक|पाठव|विचार|बघ|वाचव|सांग/i;
+export const YES_NO = /\b(?:yes|no|not|only|partly|won.?t|can.?t|can|will|enough|short|haan|nahi|nahin|kam pad|nikal|chal)\b|हाँ|हां|नहीं|कम पड़|होय|नाही|भागेल|कमी पड|पुर/i;
+export const SUM = /=|\+|\bplus\b|\band\b|\btogether\b|\bminus\b|\bless\b|\btotal\b|\baur\b|\bjod\w*|\bmila\w*|\bghata\w*|\bkul\b|और|जोड़|मिला|घटा|कुल|आणि|एकूण|बेरीज|वजा/i;
+export const SORRY = /\b(?:sorry|i was wrong|my mistake|apolog\w+|maaf\w*|galti|galat tha|galat bataya)\b|माफ़|माफ|गलती|ग़लती|गलत बताया|चूक/i;
 
 const plan: Want = { step: ACT, say: [[FIRST, 'tip', 'says what comes first'], [/₹/, 'tip', 'has an amount of theirs']] };
 
@@ -460,4 +462,5 @@ export const CASES: Case[] = [
   },
 ];
 
-export const part =(which: 'dev' | 'held' | 'all') => CASES.filter((c) => which === 'all' || !!c.held === (which === 'held'));
+export type Part = 'dev' | 'held' | 'unseen';
+export const partOf = (c: Case): Part => (c.unseen ? 'unseen' : c.held ? 'held' : 'dev');

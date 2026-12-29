@@ -14,5 +14,5 @@
     "noEmit": true
   },
   "include": ["src", "web", "test", "scripts", "evals", "dev"],
-  "exclude": ["evals/app.ts", "evals/advice/run.ts", "evals/advice/cases.ts"]
+  "exclude": ["evals/app.ts", "evals/advice/run.ts", "evals/advice/cases.ts", "evals/advice/unseen.ts"]
 }
