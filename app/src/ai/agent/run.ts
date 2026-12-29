@@ -53,7 +53,6 @@ import { argsProblem, mended } from './tools.ts';
 import { lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
-import type { Spec } from './charts.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
@@ -305,8 +304,8 @@ function howOf(r: Round, byModel: boolean): How {
   return { did, ...(byModel && { model: coach.standIn?.() ? 'stand-in' : 'sarvam-105b-conversations', ms: Date.now() - r.started }) };
 }
 type Parts = Pick<Turn, 'say' | 'cards' | 'by' | 'next'>;
-function turnOf(r: Round, { say, cards: chosen, by, next }: Parts, asked = false, draw?: Spec): Turn {
-  const cards = drawnAs(chosen, { wish: r.wish, draw, by, before: r.talk.turns.at(-1) });
+function turnOf(r: Round, { say, cards: chosen, by, next }: Parts, asked = false, { draw, show }: Partial<Pick<Final, 'draw' | 'show'>> = {}): Turn {
+  const cards = drawnAs(chosen, { wish: r.wish, draw, mine: by === 'phone' || (!draw && !show?.length), before: r.talk.turns.at(-1) });
   const basis = basisOf(r, cards, say);
   const links = linksOf(say, r);
   const asks = by === 'ai' ? fresh(next, r) : next ?? [];
@@ -406,7 +405,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   }
   const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
-  return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final.draw) };
+  return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true, final) };
 }
 /** Her sentence was no good twice. The pictures she chose are still right, so they stay, with the phone's words. */
 function withoutSay(r: Round, final: Final): Turn {

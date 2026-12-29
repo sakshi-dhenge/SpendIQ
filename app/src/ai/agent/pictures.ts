@@ -46,17 +46,17 @@ export function picturesFor(say: string, chosen: Card[], ran: Ran[], picked?: Ca
 const rank = (c: Card) => (isLook(c) ? CLEAR.indexOf(c.drawn.as) : CLEAR.length);
 
 /**
- * How the pictures of an answer are drawn. A picture they named comes first, then what the model chose, and then what the phone read in their words.
+ * How the pictures of an answer are drawn. What the phone read in their own words comes first, and then what the model chose.
  * The picture that is on the page already, right above, isn't drawn a second time.
  */
-export function drawnAs(cards: Card[], { wish, draw, by, before }: { wish?: Wish; draw?: Spec; by: Turn['by']; before?: Turn }): Card[] {
+export function drawnAs(cards: Card[], { wish, draw, mine: own, before }: { wish?: Wish; draw?: Spec; /** The phone put them there, and nobody chose a picture. */ mine: boolean; before?: Turn }): Card[] {
   const first = cards.find(isLook);
   return cards.map((card): Card => {
     // "Just the number" goes for a bar as much as for a chart.
-    const said = wish?.named ? wish.draw : draw ?? wish?.draw;
+    const said = wish?.draw ?? draw;
     if (!isLook(card)) return card.is === 'answer' && !first && said && (said.as === 'none' || said.by === 'budget') ? { ...card, draw: said } : card;
-    const mine = card === first ? (wish?.named ? wish.draw : draw ?? wish?.draw) : wish?.draw.as === 'none' ? wish.draw : undefined;
-    const spec = mine ?? (by === 'phone' ? ownSpec(card) : undefined);
+    const mine = card === first ? wish?.draw ?? draw : wish?.draw.as === 'none' ? wish.draw : undefined;
+    const spec = mine ?? (own ? ownSpec(card) : undefined);
     const key = keyOf(spec ?? usual(card.drawn));
     const again = !mine && before?.cards.some((x) => isLook(x) && x.drawn.as === card.drawn.as && same(x, card) && keyOf(x.way ?? x.draw ?? usual(x.drawn)) === key);
     return again ? { ...card, draw: { as: 'none' } } : spec ? { ...card, draw: spec } : card;

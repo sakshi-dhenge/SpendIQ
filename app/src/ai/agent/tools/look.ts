@@ -139,6 +139,7 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
   } else if (d.as === 'split') {
     lines.push(`${d.show ? sizeText(d, d.show) : rupees(d.amount)}: ${what}${d.show ? '' : `, ${pays(d.count)}`}, by ${d.by}${(d.by === 'weekday' || d.by === 'hour') && !d.of.names ? ', without what comes every month, such as rent' : ''}.`,
       d.count > 0 && `${d.parts.map((p) => `${partOf(p, d.by)} ${sizeText(p, d.show)}${d.show ? '' : `, ${percent(p.amount, d.amount)}`}`).join('; ')}.`,
+      d.by === 'day' && d.count > 0 && daysWithout(d, ctx),
       (d.by === 'budget' || d.by === 'place') && !d.of.names && !d.of.budget && byItself(d.parts, (p) => partOf(p, d.by), ctx),
       d.by === 'budget' && d.count > 0 && largestPlaces(d.of, ctx), (d.by === 'hour' || d.by === 'weekday') && whatIn(d.parts, (p) => partOf(p, d.by), ctx),
       // The month before still has its rent in it, so the two don't stand side by side.
@@ -215,6 +216,16 @@ function largestPlaces(of: Money, ctx: ToolCtx): string | undefined {
   for (const e of by.parts.flatMap((p) => p.ids).map((id) => bookOf(ctx.l.spends).byId.get(id)!)) { const k = kinds.get(e.kind ?? 'local') ?? { amount: 0, count: 0 }; k.amount += e.s.amount; k.count++; kinds.set(e.kind ?? 'local', k); }
   const sorts = of.budget && kinds.size > 1 ? ` By kind: ${[...kinds].sort((a, b) => b[1].amount - a[1].amount).map(([kind, k]) => `${partName({ key: kind, name: '', kind, amount: 0, count: 0, ids: [] }, 'reason', ctx.l, namesIn(ctx)).toLowerCase()} ${rupees(k.amount)} in ${pays(k.count)}`).join('; ')}.` : '';
   return `The places that got the most of it: ${top.map((p) => `${p.name && p.ids[0] ? who(ctx, p.ids[0], p.name) : p.name} ${rupees(p.amount)} in ${p.count}`).join('; ')}${rest > 0 ? `; everywhere else ${rupees(rest)}` : ''}.${sorts}`;
+}
+/** The days so far on which nothing was paid, which nobody can tell from the ones that were. */
+function daysWithout(d: Extract<Drawn, { as: 'split' }>, ctx: ToolCtx): string | undefined {
+  const [from, end] = range(d.of.period, d.of.span, ctx.now);
+  const { byId } = bookOf(ctx.l.spends);
+  const paid = new Set(d.parts.flatMap((p) => p.ids).map((id) => byId.get(id)!.day));
+  const none: string[] = [];
+  let days = 0;
+  for (let x = from; x < end && x <= ctx.now && days < 31; x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1)) { days++; if (!paid.has(keyOf(x))) none.push(day(keyOf(x))); }
+  return days < 2 ? undefined : none.length ? `Nothing was paid on ${none.length} of ${days} days: ${none.join(', ')}.` : 'Something was paid on every day.';
 }
 /** What went in the part of the day or week that took the most, by what it was for. */
 function whatIn(parts: Part[], name: (p: Part) => string, ctx: ToolCtx): string | undefined {
