@@ -6,7 +6,11 @@ SpendIQ is an app for Android and iPhone that keeps the promises you make to you
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
-**[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. Tap the black capsule. The film comes before 30 December.
+**[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. The film comes before 30 December.
+
+1. Tap the food app on the first screen, and then "₹840 left" at its top.
+2. Look around the sample month, and ask Savvy "How can I save more?" or "swiggy aur zomato mila ke kitna gaya?".
+3. Tap "How Sarvam does this" under an answer. This page has no server, so the phone answers alone. That line shows what each Sarvam model would do with your question.
 
 ![Eight screens of SpendIQ: Home in the morning, the budget card over a food app with a note to yourself, Savvy answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
 
