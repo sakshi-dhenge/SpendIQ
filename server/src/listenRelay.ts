@@ -1,13 +1,15 @@
 export const MAX_FRAME = 16_000; // 500 ms at 16 kHz, signed 16-bit mono.
 const MAX_AUDIO = 30 * 16_000 * 2;
-const END = '{"event":"end"}';
+/** The person's tap begins and ends what they say. Waiting for silence instead would add a second to every question. */
+const START = '{"event":"speech_start"}';
+const END = ['{"event":"speech_end"}', '{"event":"end"}'];
 
 export const endpoint = (base = 'https://api.sarvam.ai') => base + '/speech-to-text-realtime/ws';
 
 export function speechUrl(address: string, language: string, terms?: string[]) {
   const url = new URL(address);
   url.search = new URLSearchParams({ language_code: language, model: 'saaras:v4', mode: 'codemix', ...(terms && { keyterms: JSON.stringify(terms) }),
-    stream_type: 'fast', encoding: 'linear16', sample_rate: '16000' }).toString();
+    stream_type: 'fast', endpointing: 'manual', encoding: 'linear16', sample_rate: '16000' }).toString();
   return url;
 }
 
@@ -38,6 +40,7 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
     open(write: (frame: Frame) => void) {
       if (finished) return;
       send = write;
+      write(START);
       for (const frame of waiting) write(frame);
       waiting.length = 0;
     },
@@ -49,9 +52,9 @@ export function relay(phone: Phone, disconnect: (code: number) => void) {
         bytes += data.byteLength;
         if (bytes > MAX_AUDIO) return stop(1008);
       } else return stop(1008);
-      const frame = typeof data === 'string' ? END : data;
-      if (send) send(frame);
-      else if (waiting.length < 250) waiting.push(frame);
+      const frames = typeof data === 'string' ? END : [data];
+      if (send) frames.forEach(send);
+      else if (waiting.length < 250) waiting.push(...frames);
       else stop(1008);
     },
     transcript(raw: string) {

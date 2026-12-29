@@ -48,10 +48,11 @@ test('binary PCM reaches the authenticated upstream and only partial and final t
     assert.ok(terms.includes(NAME));
     query.delete('keyterms');
     assert.deepEqual(Object.fromEntries(query), { model: 'saaras:v4', language_code: 'mr-IN', sample_rate: '16000',
-      encoding: 'linear16', mode: 'codemix', stream_type: 'fast' });
+      encoding: 'linear16', mode: 'codemix', stream_type: 'fast', endpointing: 'manual' });
     ws.send(JSON.stringify({ event: 'session.begin' }));
     ws.on('message', (data, binary) => {
       frames.push(binary ? Buffer.from(data as Buffer) : data.toString());
+      if (!binary && !data.toString().includes('"end"')) return;
       ws.send(JSON.stringify({ event: binary ? 'transcript.partial' : 'transcript.final', text: binary ? 'किती' : 'किती खर्च झाला?', extra: 'private' }));
       if (!binary) ws.send(JSON.stringify({ event: 'session.end' }));
     });
@@ -66,7 +67,7 @@ test('binary PCM reaches the authenticated upstream and only partial and final t
   phone.send(audio);
   phone.send('{"event":"end"}');
   assert.equal((await once(phone, 'close'))[0], 1000);
-  assert.deepEqual(frames, [audio, '{"event":"end"}']);
+  assert.deepEqual(frames, ['{"event":"speech_start"}', audio, '{"event":"speech_end"}', '{"event":"end"}']);
   assert.deepEqual(messages, [{ event: 'transcript.partial', text: 'किती' }, { event: 'transcript.final', text: 'किती खर्च झाला?' }]);
   await assert.rejects(once(new WebSocket(url, { headers }), 'open'), /429/);
 });
@@ -136,7 +137,8 @@ test('the relay queues through end, drains every final and closes once', () => {
   session.audio(pcm);
   session.audio('{ "event": "end" }');
   session.open(frame => frames.push(frame));
-  assert.deepEqual(frames, [pcm, '{"event":"end"}']);
+  assert.equal(frames[1], pcm);
+  assert.deepEqual([frames[0], ...frames.slice(2)], ['{"event":"speech_start"}', '{"event":"speech_end"}', '{"event":"end"}']);
   const final = { event: 'transcript.final', text: 'test' };
   session.transcript(JSON.stringify({ ...final, private: true }));
   session.transcript(JSON.stringify(final));

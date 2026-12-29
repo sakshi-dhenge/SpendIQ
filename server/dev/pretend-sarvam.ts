@@ -158,6 +158,7 @@ new WebSocketServer({ server, path: '/speech-to-text-realtime/ws' }).on('connect
   const sound: Buffer[] = [];
   phone.on('message', async (data, binary) => {
     if (binary) return void sound.push(data as Buffer);
+    if (!String(data).includes('"end"')) return;
     const said = await hear(Buffer.concat(sound), language, true).catch(() => '');
     phone.send(JSON.stringify({ event: 'transcript.final', text: said }));
     phone.send(JSON.stringify({ event: 'session.end' }));
