@@ -13,11 +13,11 @@ const solid = (colour: string, alpha = 1) => mixed(colour, colour, 0, alpha);
 
 /**
  * How the marks of one part are coloured. A budget keeps its own colour through the whole story, between the light one of its
- * part of a bar and the dark one of its icon, so it holds on every sky. What no budget covers is a grey, and money that would
+ * part of a bar and the dark one of its icon, so it holds on every page. What no budget covers is a grey, and money that would
  * be kept is the green of everything saved.
  */
 export function paintFor(part: Part, { spends, categories }: { spends: Spend[]; categories: Category[] }): (m: PlacedMark, /** Among everything too small for a name. */ rest?: boolean) => Paint {
-  // `REST` is a payment the sentence isn't about: a soft ink, which reads on the sky and on the page it ends in.
+  // `REST` is a payment the sentence isn't about: a soft ink, which reads on the backdrop and on the page it ends in.
   const [INK, SAVED, REST] = [solid(c.ink), solid(c.saved), solid(c.ink, 0.34)];
   const { byId } = bookOf(spends);
   const own = (id: string): Paint => {

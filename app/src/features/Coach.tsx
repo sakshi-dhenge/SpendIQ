@@ -16,7 +16,7 @@ export type CoachView = { line?: [string, string?]; title?: ReactNode; strip?: S
 export const Big = ({ children, small, color = c.ink }: { children: string; small?: boolean; color?: string }) => <T size={small ? 'h1' : 'title'} w="s" accessibilityRole="header" color={color}>{children}</T>;
 export const Small = ({ children }: { children: string }) => <T color={useTone().sub}>{children}</T>;
 
-/** What the coach says, straight on the sky. `at` names the thought, so its words rise again only when it changes, while the same bars carry on from the voice into the answer. */
+/** What the coach says, straight on the backdrop. `at` names the thought, so its words rise again only when it changes, while the same bars carry on from the voice into the answer. */
 export function Coach({ at, line, title, strip = { m: 'none' }, marks, labels, levels, below, still }: CoachView & { at: string; still: boolean }) {
   const tone = useTone();
   const [width, setWidth] = useState(0);

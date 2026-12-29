@@ -12,9 +12,14 @@ const refused = (s: Skip): Refused => ({ id: s.id, amount: s.amount, on: new Dat
 /** The plans they said they cancelled in this month, each at one charge. One that was charged again since then is still running. */
 function cancelledIn(l: Ledger, { now, at }: When): VetoPage['cancelled'] {
   const { choices = {} } = l;
-  return upcoming(l.spends, now)
-    .filter((u) => { const day = choices[choiceKey(u, choices)]?.cancelled; return !!day && standing(u, choices) === 'cancelled' && inMonth(`${day}T00:00:00`, at); })
-    .map((u) => ({ name: planName(u), amount: u.amount }));
+  const plans = (day: Date) => upcoming(l.spends, day).map((u) => ({ u, key: choiceKey(u, choices) }));
+  return Object.entries(choices).flatMap(([key, { cancelled }]) => {
+    if (!cancelled || !inMonth(`${cancelled}T00:00:00`, at)) return [];
+    // A plan that stopped is no longer expected later on, so it is looked up on the day they said so.
+    const then = plans(new Date(`${cancelled}T23:59:59`)).find((x) => x.key === key);
+    const since = plans(now).find((x) => x.key === key);
+    return then && (!since || standing(since.u, choices) === 'cancelled') ? [{ name: planName(then.u), amount: then.u.amount }] : [];
+  });
 }
 
 export function veto(l: Ledger, when: When): VetoPage | undefined {

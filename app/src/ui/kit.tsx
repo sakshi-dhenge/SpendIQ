@@ -201,12 +201,12 @@ export const Cap = ({ children, right }: { children: string; right?: ReactNode }
   </View>
 );
 
-/** Words or a drawing straight on the sky, in line with what the cards hold. */
+/** Words or a drawing straight on the backdrop, in line with what the cards hold. */
 export const OnPage = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ paddingHorizontal: PAD }, style]}>{children}</View>;
 /** A page of the coach has no cards of its own, so its words keep the whole distance. This lets a card reach its usual place there. */
 export const Wide = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ marginHorizontal: -PAD }, style]}>{children}</View>;
 
-/** One group: a quiet name on the sky and its card. The page keeps 12 between any two things, and a name asks for 12 more. */
+/** One group: a quiet name on the backdrop and its card. The page keeps 12 between any two things, and a name asks for 12 more. */
 export const Section = ({ label, right, children }: { label?: string; right?: ReactNode; children: ReactNode }) => (
   <View style={{ marginTop: label ? 12 : 0, gap: 8 }}>
     {label ? <OnPage style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}><T size="small" w="m" color={c.onSky} accessibilityRole="header">{label}</T>{right}</OnPage> : null}
@@ -270,7 +270,7 @@ export function Button({ label, onPress, kind = 'ink', icon, disabled, said, sty
 export const Pair = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', gap: 8 }}>{Children.map(children, (x) => (x ? <View style={{ flex: 1 }}>{x}</View> : null))}</View>;
 
 /** The small button, beside words or among a few answers. `on` marks the one that is chosen or likely. */
-export function Chip({ label, on, onPress, icon, said, pick, sky }: Press & { on?: boolean; /** One of a few that exclude each other. */ pick?: boolean; /** Straight on the sky, where it is as white as a card. */ sky?: boolean }) {
+export function Chip({ label, on, onPress, icon, said, pick, sky }: Press & { on?: boolean; /** One of a few that exclude each other. */ pick?: boolean; /** Straight on the backdrop, where it is as white as a card. */ sky?: boolean }) {
   const fg = on ? c.page : c.ink;
   return (
     <Tap accessibilityLabel={said} accessibilityRole={pick ? 'radio' : 'button'} accessibilityState={pick ? { selected: !!on, checked: !!on } : undefined} onPress={onPress} hitSlop={4} style={{ minHeight: tall.small, borderRadius: radius.full, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : sky ? c.panel : c.soft }}>
@@ -280,7 +280,7 @@ export function Chip({ label, on, onPress, icon, said, pick, sky }: Press & { on
   );
 }
 
-/** A picture to press instead of a word. On the sky it stands on the white of a card. */
+/** A picture to press instead of a word. On the backdrop it stands on the white of a card. */
 export function Round({ icon, label, onPress, disabled, size = tall.small, fill = c.soft, color = c.ink, state }: { icon: IconName | ReactNode; label: string; onPress: () => void; disabled?: boolean; size?: number; fill?: string; color?: string; state?: PressableProps['accessibilityState'] }) {
   return (
     <Tap accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} hitSlop={size < 44 ? 4 : undefined} style={{ width: size, height: size, borderRadius: radius.full, backgroundColor: fill, opacity: disabled ? 0.4 : 1, alignItems: 'center', justifyContent: 'center' }}>

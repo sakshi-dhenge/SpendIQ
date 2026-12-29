@@ -21,7 +21,7 @@ export type StripMode =
   /** Rupees per half hour from 6 am to midnight, with those from bar `lit` on standing out. */
   | { m: 'hours'; h: number[]; lit: number };
 
-export type BarShape = { x: number; y: number; w: number; h: number; left: number; right: number; /** Its job. Black and the sky each have a colour for it. */ colour: keyof Tone; delay: number; colourDelay: number };
+export type BarShape = { x: number; y: number; w: number; h: number; left: number; right: number; /** Its job. Black and the backdrop each have a colour for it. */ colour: keyof Tone; delay: number; colourDelay: number };
 
 const VOICE_H = 44;
 const GOAL_H = 8;

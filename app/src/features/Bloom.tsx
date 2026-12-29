@@ -17,7 +17,7 @@ export function Bloom({ open, x, y, width, height, children }: { open: SharedVal
   };
   const disc = useAnimatedStyle(() => ({ transform: [{ scale: size(open.value) }] }), [reach]);
   const inside = useAnimatedStyle(() => ({ transform: [{ scale: 1 / size(open.value) }] }), [reach]);
-  // The bottom of the sky is white, like the page. Lower down, its colour is behind the microphone from the start.
+  // The bottom of the backdrop is the colour of the page. Lower down, its colour is behind the microphone from the start.
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: height * 0.42 * (1 - open.value) }] }), [height]);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
