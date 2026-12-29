@@ -48,12 +48,14 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 | `sarvam-prism` | Helps sort receipts, screenshots and purchases when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
 | Bulbul v4 Flash, streamed | Reads the answer aloud as it is made, with one voice for each language | `/v1/speak` | The phone's own voice |
 | Document AI Extract | Reads a cleaned copy of a statement, a receipt or a UPI Lite screenshot into payments | `/v1/documents` | The phone checks statement balances and can read tables offline. You can also add a payment by hand |
+| Managed Agents, `web_search` | Finds today's public facts, such as the repo rate or a bank's FD rate, with a link to every page | `/v1/search` | Chanakya says she couldn't check, and gives no figure |
 
 What is true today:
 
 - **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
 - **No Sarvam translation is used.** Every sentence of the app is written by hand in English, Hindi and Marathi, in [`app/src/i18n/`](app/src/i18n).
-- **Two things in the app are not Sarvam.** A search of the web needs a key for SerpApi, which asks Google. Our server has none yet, so Chanakya says that she can't look something up. Shop prices are samples today.
+- **Chanakya searches the web with Sarvam too.** Only the words of the search go, to the `web_search` tool of a Sarvam Managed Agent. She reads up to four pages, official ones first, and shows them under her answer. Our server then deletes the search at Sarvam.
+- **One thing in the app isn't Sarvam:** shop prices, which are samples today.
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
 
 [`server/README.md`](server/README.md) has every endpoint, its limits and the checks.

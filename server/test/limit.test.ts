@@ -105,7 +105,7 @@ test('calls made at the same moment cannot pass the limit together', async () =>
 });
 
 test('at zero nothing leaves, and the app gets an answer of its own or a refusal it does not retry', async (t) => {
-  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SERPAPI_API_KEY: 'fake', SHOP_LOCATION: '12.97,77.59', DAILY_RUPEES: '0' });
+  const settings = readSettings({ SARVAM_MODE: 'live', SARVAM_API_KEY: 'fake', SARVAM_SEARCH_AGENT: 'fake', SERPAPI_API_KEY: 'fake', SHOP_LOCATION: '12.97,77.59', DAILY_RUPEES: '0' });
   const out = t.mock.method(globalThis, 'fetch', async () => { throw new Error('This would have cost money'); });
   let opened = 0;
   const app = makeApp({ settings, listen: async () => { opened++; return new Response(); } });

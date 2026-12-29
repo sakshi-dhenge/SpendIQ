@@ -110,6 +110,8 @@ export type AppOptions = {
   listen?: (c: Context, language: Lang | 'auto', terms?: string[], paid?: Promise<boolean>) => Promise<Response>;
   /** All live calls take from this one amount: `Sarvam` for each of its own, and a shop or web search a paisa. */
   charge?: Charge;
+  /** Web searches left today, when more than one copy of the server has to share them. */
+  searches?: Charge;
 };
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
@@ -121,10 +123,10 @@ function readJson(raw: unknown): unknown {
 
 export const makeProvider = (s: Settings, charge: Charge): Provider => (s.mode === 'live' ? new LiveProvider(new Sarvam(s.apiKey, { base: s.sarvamUrl, charge }), undefined, s.agentModel) : mockProvider);
 
-export function createApp({ settings, allow, clientIp, listen, charge = dailyLimit(settings.dailyLimit), provider = makeProvider(settings, charge) }: AppOptions) {
+export function createApp({ settings, allow, clientIp, listen, charge = dailyLimit(settings.dailyLimit), provider = makeProvider(settings, charge), searches }: AppOptions) {
   const app = new Hono();
   const registry = sources(settings, charge);
-  const search = searcher(settings, charge);
+  const search = searcher(settings, charge, undefined, searches);
   const token = settings.mode === 'live' && settings.appToken && digest(`Bearer ${settings.appToken}`);
 
   app.onError((error, c) => {
