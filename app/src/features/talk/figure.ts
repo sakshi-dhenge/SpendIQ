@@ -91,6 +91,8 @@ export function colourFor(ids: string[], l: Ledger): string {
 }
 
 export type Ctx = { l: Ledger; now: Date; lang: Lang };
+/** "delivery apps", as they said it, begins like any other name. */
+export const capital = (s: string) => s.replace(/^\p{Ll}/u, (x) => x.toUpperCase());
 const countOf = (n: number, lang: Lang) => talkCopy[lang].payments(n);
 
 /** What was spent by the end of each day, from nothing on day 0. */
@@ -222,7 +224,7 @@ export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ct
   const [say, talk] = [pictureCopy[lang], talkCopy[lang]];
   const times = d.show === 'times';
   const text = (n: number) => (times ? countOf(n, lang) : rupees(n));
-  const sides = d.slices.map((x, i): Side => ({ key: String(i), name: sideName(d, i as 0 | 1, l, now, lang), size: sizeOf(x, d.show), right: text(sizeOf(x, d.show)), ids: x.ids })) as [Side, Side];
+  const sides = d.slices.map((x, i): Side => ({ key: String(i), name: capital(sideName(d, i as 0 | 1, l, now, lang)), size: sizeOf(x, d.show), right: text(sizeOf(x, d.show)), ids: x.ids })) as [Side, Side];
   const [mine, other] = sides;
   const movers = moversOf(d).map((m) => ({ m, by: times ? m.nowCount - m.beforeCount : m.now - m.before })).filter((x) => x.by);
   if (!plain && movers.length && mine.size && other.size && sum(movers.map((x) => x.by)) === mine.size - other.size) {
@@ -249,7 +251,7 @@ export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ct
   const ratio = Math.abs(half - exact) <= 0.05 * exact ? half : 0;
   const size = more.size - less.size;
   return {
-    is: 'pair', sides, title: !less.size ? say.only(more.name) : more.size / less.size < 1.05 ? say.alike : ratio >= 1.5 && !d.show ? say.times(more.name, ratio) : say.higher(more.name),
+    is: 'pair', sides, title: !less.size ? say.only(more.name) : more.size / less.size < 1.05 ? say.alike : ratio >= 1.5 && !d.show ? say.times(more.name, ratio) : d.than === 'last_month' ? say.higher(more.name) : say.most(more.name, false),
     ...(size && less.size && { more: { at: at as 0 | 1, size, text: (times ? talk.timesThan : talk.than)(size, true) } }),
   };
 }
@@ -378,10 +380,18 @@ function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, c
 export function shownOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: string): Map<string, Shown | undefined> {
   const ctx = { l, now, lang };
   const own = figuresOf(cards, l, now, lang, say);
+  const amounts = new Set((say.match(/₹\s?\d[\d,]*/g) ?? []).map((x) => x.replace(/\s/g, '')));
+  const drawn = new Set<string>();
+  /** Two results can come to one picture, and it is there once. */
+  const once = ([id, x]: [string, Shown | undefined]): [string, Shown | undefined] => { const key = x && JSON.stringify(x.figure); if (!key || drawn.has(key)) return [id, undefined]; drawn.add(key); return [id, x]; };
   return new Map(cards.map((card): [string, Shown | undefined] => {
     if (card.draw?.as === 'none' && !card.way) return [card.id, undefined];
     const figure = own.get(card.id);
-    if (card.is === 'answer' && card.draw?.as === 'bars' && figure?.is === 'bar') return [card.id, { figure: leftChart(ctx) ?? figure, ways: [] }];
+    if (card.is === 'answer' && card.draw?.as === 'bars' && figure?.is === 'bar') {
+      // Every budget with what is left, but only for words that say what is left.
+      const all = leftChart(ctx);
+      return [card.id, { figure: all?.is === 'bars' && all.bars.some((b) => amounts.has(b.right)) ? all : figure, ways: [] }];
+    }
     if (card.is !== 'look' || (!figure && !card.draw && !card.way)) return [card.id, figure && { figure, ways: [] }];
     const all = triesOf(card, figure, ctx);
     const on = (card.way && all.find((t) => t.key === keyOf(card.way!))) ?? all[0];
@@ -389,7 +399,7 @@ export function shownOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: st
     const copy = formCopy[lang];
     const ways = all.map((t): Way => ({ key: t.key, form: t.spec.as, name: all.some((x) => x !== t && x.spec.as === t.spec.as) && t.spec.by ? copy.by[t.spec.split ?? t.spec.by] : '' }));
     return [card.id, { figure: on.figure, way: on.key, ways: ways.length > 1 ? ways : [] }];
-  }));
+  }).map(once));
 }
 /** The card as it is once they chose another way. */
 export function changedTo(card: Card, key: string, l: Ledger, now: Date, lang: Lang, say: string): Card {

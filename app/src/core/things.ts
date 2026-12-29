@@ -32,10 +32,21 @@ const THINGS: Thing[] = [
 ];
 /** Shop words already have every spelling: "doodh" and "दूध" are milk. */
 const PRODUCTS: Thing[] = Object.values(products).map((all) => ({ said: new RegExp(`^(${all.split(' ').join('|')})$`), words: all.split(' ') }));
+/** Kinds of place whose name is more than one word. They are read before single words, or "eating out" would be nothing and "food delivery" all of food. */
+const PLACES: { said: string; kinds: Kind[] }[] = [
+  { said: 'eating out|eat out|ate out|dining out|dine out|restaurants?|ba+ha*r (?:ka |ke )?kha+n[aei]|baher (?:khan\\w*|jevan\\w*)|बाहर (?:का |के )?खान[\\u0900-\\u097f]*|बाहेर[\\u0900-\\u097f]* (?:खाण|खाय|जेव)[\\u0900-\\u097f]*|रेस्टोरेंट[\\u0900-\\u097f]*|रेस्टॉरंट[\\u0900-\\u097f]*', kinds: ['eating_out'] },
+  { said: '(?:food )?delivery apps?|food apps?|food deliver(?:y|ies)|(?:फूड )?डिलीवरी ऐप[\\u0900-\\u097f]*|फूड डिलि?ली?व्?हरी[\\u0900-\\u097f]*|फूड डिलीवरी', kinds: ['food_app'] },
+  { said: 'quick (?:delivery|commerce)(?: apps?)?', kinds: ['quick'] },
+];
+/** The kinds of place a sentence names, each in the words it was said in. */
+const inText = PLACES.map(({ said }) => new RegExp(`(?<=^| )(?:${said})(?= |$)`));
+export const kindsSaid = (text: string): string[] => inText.flatMap((r) => r.exec(text)?.[0].replace(/^(?:eat|ate|din(?:e|ing)) out$/, 'eating out') ?? []);
+export const withoutKinds = (text: string) => inText.reduce((t, r) => t.replace(r, ' '), text).replace(/ +/g, ' ').trim();
+const placeKind = (name: string) => PLACES.find(({ said }) => new RegExp(`^(?:${said})$`).test(name.trim().toLowerCase()))?.kinds;
 const thingFor = (word: string) => [...THINGS, ...PRODUCTS].find((t) => t.said.test(word));
 
 /** A word for a thing we know by more than its name: "petrol", "doctor", "दूध". */
-export const isThing = (word: string) => !!thingFor(spelled(word));
+export const isThing = (word: string) => !!placeKind(word) || !!thingFor(spelled(word));
 
 /** The three totals in “Kept apart”. A specific fund or shop is still looked up by name. */
 export function financeWord(word: string) {
@@ -64,6 +75,8 @@ export function looseKind(said: string, item: string | undefined, to: string | u
 const starts = (text: string, word: string) => ` ${text}`.includes(` ${word}`);
 /** The payments that are for something they named: a brand, a kind of place, or a word in the shop's name or the item. */
 export function matching(name: string, spends: Spend[]): Spend[] {
+  const kinds = placeKind(name);
+  if (kinds) return spends.filter((s) => { const at = placeFor(s); return !!at && kinds.includes(at.kind); });
   const brand = placeOf(name);
   const byPlace = brand?.sure ? spends.filter((s) => placeFor(s)?.name === brand.name) : [];
   if (byPlace.length) return byPlace;

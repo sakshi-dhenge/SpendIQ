@@ -1,6 +1,6 @@
 import type { AskRoute } from '../core/ask.ts';
 import { edited, MOST_LOOKS, monthsBack, sameMoney, type By, type Edit, type Look, type Money, type Screen } from '../core/screen.ts';
-import { financeWord, isThing } from '../core/things.ts';
+import { financeWord, isThing, kindsSaid, withoutKinds } from '../core/things.ts';
 import { dayIn, digits, pastIn, spelled, wordsOf, type Past } from '../core/when.ts';
 import { brandIn } from '../core/where.ts';
 import { budgetIn, namesIn, theirs } from './asked.ts';
@@ -121,8 +121,10 @@ function moneyIn(heard: string, now: Date, cats: CategoryHint[]): Said {
   const { hours, days, text } = hoursIn(limit.text);
   const rest = withoutIn(text, heard, now, cats);
   const past = pastIn(rest.text, now);
-  const budgets = [...new Set(past.rest.split(' ').flatMap((w) => budgetIn(w, cats) ?? []))];
-  const names = namesIn(past.rest, cats).filter((n) => brandIn(n) || n.split(' ').some(isThing)).map((n) => theirs(n, heard));
+  const places = kindsSaid(past.rest);
+  const others = withoutKinds(past.rest);
+  const budgets = [...new Set(others.split(' ').flatMap((w) => budgetIn(w, cats) ?? []))];
+  const names = [...places, ...namesIn(others, cats).filter((n) => brandIn(n) || n.split(' ').some(isThing)).map((n) => theirs(n, heard))];
   const sides = THAN.test(t) || (OR.test(t) && (MORE.test(t) || LESS.test(t)));
   const pairOf = <T>(two: T[], edit: (x: T) => Edit): Pair | undefined => (two.length === 2 ? [edit(two[0]), edit(two[1])] : undefined);
   const pair = pairOf(days, (x) => ({ days: x })) ?? pairOf(hours, (time) => ({ time })) ?? (sides && !LAST_MONTH.test(t) ? pairOf(names, (n) => ({ budget: null, names: [n] })) ?? (names.length ? undefined : pairOf(budgets, (budget) => ({ budget }))) : undefined);
@@ -173,7 +175,8 @@ function comparedIn(t: string, of: Money, said: Said, kept: Money | undefined, n
 
 /** How they want to see it. Empty when they didn't say. */
 function waysIn(t: string, of: Money, said: Said, kept: Money | undefined, now: Date): Look[] {
-  if (said.pair && !SPLIT.test(t) && !WHERE.test(t)) return [{ as: 'versus', of: edited(of, said.pair[0]), than: edited(of, said.pair[1]) }];
+  // "Swiggy ya Zomato, kis pe zyada" asks which of the two, and not where the money went.
+  if (said.pair && !SPLIT.test(t) && (!!said.pair[0].names || !WHERE.test(t))) return [{ as: 'versus', of: edited(of, said.pair[0]), than: edited(of, said.pair[1]) }];
   const month = comparedIn(t, of, said, kept, now);
   if (month) {
     // A week or a day has no month before it, so what it is made of is the reason.
@@ -245,7 +248,10 @@ export function readScreen(said: string, last: Screen | undefined, { categories 
   const read = routesOffline(heard, categories, now);
   // Of two questions, `settle` would read the second one into both.
   const isWhole = (r: AskRoute) => read.length > 1 && r.kind === 'category_left' && LEFT.test(t);
-  const routes = read.map((r) => (isWhole(r) ? r : settle(r, heard, lastRoute, now, categories)));
+  const places = kindsSaid(mine.left);
+  const routes = read.map((r) => (isWhole(r) ? r : settle(r, heard, lastRoute, now, categories)))
+    // "Eating out" is a part of food, and not all of it.
+    .map((r): AskRoute => (places.length && r.kind === 'spent' && !r.names ? { ...r, categoryId: undefined, names: places } : r));
   const asksMoney = MONEY.test(t) || HOW_MUCH.test(t) || TIMES.test(t) || WHO.test(t);
   // A whole question of its own starts afresh. "And", or half a question, goes on from the last one: "how much was it last month?"
   const other = THAN.test(t) && mine.when ? pastIn(mine.left, now) : undefined;
@@ -332,6 +338,7 @@ function usedAll(heard: string, said: Said, looks: Look[], cats: CategoryHint[],
     if (looks.some((x) => x.as === 'versus' && (x.than === 'last_month' ? back !== undefined && [0, 1].includes(back - monthsBack(x.of, now)!) : sameMoney(x.than, edited(x.of, spanOf(other)))))) rest = other.rest;
   }
   const names = money.flatMap((x) => [...(x.names ?? []), ...(x.without ?? [])]).concat(routes.flatMap((r) => ('names' in r && r.names) || ('name' in r && r.name ? [r.name] : [])));
+  if (names.some((n) => kindsSaid(n).length)) rest = withoutKinds(rest);
   const budgets = [...money.flatMap((x) => x.budget ?? []), ...routes.flatMap((r) => ('categoryId' in r && r.categoryId) || [])];
   const isNamed = (w: string) => names.some((n) => (brandIn(w) === n || spelled(n).split(' ').some((x) => w === x || (x.length > 2 && w.startsWith(x)))) && (!!brandIn(n) || isThing(w))) || (!!financeWord(w) && names.includes(financeWord(w)!));
   const isBudget = (w: string) => { const id = guessCategory(w, cats); return !!id && budgets.includes(id) && (!!budgetIn(w, cats) || !!log || !!plan); };
