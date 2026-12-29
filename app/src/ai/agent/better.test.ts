@@ -31,3 +31,8 @@ test('asked for the sum he writes it out, and asked what to do he gives somethin
   assert.equal(couldBeBetter('हफ़्ते में एक ऑर्डर कम कीजिए।', 'तो क्या करूँ?').length, 0);
   assert.equal(couldBeBetter('आठवड्यात एक ऑर्डर कमी करा.', 'मग मी काय करू?').length, 0);
 });
+
+test('what is still being read may be said twice, because nothing new is known', () => {
+  const say = 'Bank ka balance abhi padha ja raha hai, isliye exact amount nahi pata. Kuch der baad phir se check kijiye.';
+  assert.deepEqual(couldBeBetter(say, 'toh card ka bill bhar sakta hoon ya nahi?', { heard: 'bank mein kitna hai?', say }), []);
+});

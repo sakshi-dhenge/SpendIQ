@@ -10,9 +10,11 @@ const AGAIN = /\b(?:again|repeat|once more|say that|phir se|dobara|fir se|wapas 
 const same = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{Nd}]+/gu, ' ').trim();
 const sentences = (say: string) => plainOf(say).split(/(?<=[.!?।])\s+|\n+/).map(same).filter((x) => x.split(' ').length >= 4);
 
+/** What isn't known yet is still not known when they ask again, and another go at it only invents something. */
+const NOT_YET = /\b(?:still|being) (?:being )?read\b|\b(?:padh|read)\w* (?:ja|ho|kar) rah\w*|पढ़ा जा|पढ़े जा|पढ़ रह|वाचल[ाीे] जात|वाचत आह|\bnot known yet\b/i;
 /** Most of it was said in the turn before, to another question. */
 export function repeats(say: string, last: { heard: string; say: string } | undefined, heard: string): boolean {
-  if (!last?.say || AGAIN.test(heard) || same(last.heard) === same(heard)) return false;
+  if (!last?.say || NOT_YET.test(say) || AGAIN.test(heard) || same(last.heard) === same(heard)) return false;
   const now = sentences(say);
   const was = new Set(sentences(last.say));
   return now.length > 0 && now.filter((x) => was.has(x)).length * 2 > now.length;
