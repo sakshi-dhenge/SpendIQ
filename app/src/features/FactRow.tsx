@@ -12,6 +12,7 @@ import { Row } from '../ui/Row.tsx';
 import { c, radius } from '../ui/tokens.ts';
 import { AmountEdit, Chips, DateEdit, DayEdit, monthEnd, TextEdit } from './start/Rows.tsx';
 import { dayKey } from '../core/money.ts';
+import { now } from '../state/store.ts';
 
 /** Some facts only inform, so their line says that and not when we speak. */
 const useOf = (f: Fact) => (f.key === 'habit' && ['small_spends', 'good_at_skipping', 'after_payday'].includes(f.subject) ? 'pattern' : f.key);
@@ -22,12 +23,12 @@ function Editor({ f, lang, onChange }: { f: Tell; lang: Lang; onChange: (t: Tell
   const s = startCopy[lang];
   switch (f.key) {
     case 'goal': {
-      const by = f.value.by ?? monthEnd(dayKey(new Date()), 3);
+      const by = f.value.by ?? monthEnd(dayKey(now()), 3, now());
       return (
         <>
           <TextEdit label={s.row.name} value={f.value.name} max={28} lang={lang} onChange={(name) => name && onChange({ ...f, value: { ...f.value, name } })} />
           <AmountEdit label={s.row.amount} value={f.value.amount ?? 20_000} lang={lang} onChange={(amount) => onChange({ ...f, value: { ...f.value, amount } })} />
-          <DateEdit value={by} lang={lang} onChange={(d) => onChange({ ...f, value: { ...f.value, by: d } })} />
+          <DateEdit value={by} now={now()} lang={lang} onChange={(d) => onChange({ ...f, value: { ...f.value, by: d } })} />
         </>
       );
     }

@@ -1,7 +1,7 @@
 import type { App } from '../core/apps.ts';
 import { jobCards, type JobState } from '../core/jobs.ts';
 import { dueDay, longDate, monthName, onDate, tillMonthEnd } from '../core/format.ts';
-import { countsAsSpent, categoryState, dayKey, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
+import { countsAsSpent, categoryState, dayKey, goalsOfSkip, hasGoal, inMonth, missingStart, monthState, toGoal, type Payment } from '../core/money.ts';
 import { canAdd, goalState, maybeForGoal, payOffer } from '../core/goal.ts';
 import type { Did, Step } from '../core/plan.ts';
 import { NO_BUDGET, placeFor } from '../core/merchants.ts';
@@ -210,10 +210,12 @@ function whereKept(l: Ledger, now: Date) {
   const quiet = (x: string) => !!l.quiet?.includes(x);
   const mine = l.skips.filter((s) => s.amount > 0 && new Date(s.at) <= now && dayKey(theirDay(new Date(s.at))) === day && !quiet(s.categoryId));
   const inBudget = l.categories.map((c) => ({ c, n: Math.min(Math.max(0, categoryState(c, l.spends, now).left), mine.filter((s) => s.categoryId === c.id && inMonth(s.at, now)).reduce((n, s) => n + s.amount - toGoal(s), 0)) })).filter((x) => x.n > 0);
-  const inGoal = hasGoal(l.goal) && !quiet('goal') ? mine.reduce((n, s) => n + toGoal(s), 0) : 0;
+  const sent = quiet('goal') ? [] : mine.flatMap((s) => { const got = toGoal(s) ? goalsOfSkip(l, s.id)[0] : undefined; return got ? [{ amount: toGoal(s), name: got.name }] : []; });
+  const inGoal = sent.reduce((n, s) => n + s.amount, 0);
+  const goals = [...new Set(sent.map((s) => s.name))].join(', ');
   const last = mine.at(-1);
   const hour = last ? new Date(last.at).getHours() : 0;
-  return { inBudget, inGoal, how: sumOf(mine).how, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
+  return { inBudget, inGoal, goals, how: sumOf(mine).how, when: evening ? 'today' as const : hour >= 18 || hour < 5 ? 'lastNight' as const : 'yesterday' as const };
 }
 
 type CachedNow = {
@@ -419,11 +421,11 @@ export function nowCards(l: Ledger, now: Date, light = false): NowCard[] {
     if (kept && stays + kept.inGoal > 0) {
       const k = say.kept;
       const lastDay = categoryState(l.categories[0], l.spends, now).daysToGo === 1;
-      const goalLine = k.sent(kept.inGoal, l.goal.name);
+      const goalLine = k.sent(kept.inGoal, kept.goals);
       const budgetLine = k.budget(kept.inBudget.length === 1 ? words(kept.inBudget[0].c.id) : undefined, lastDay);
       cards.push({
         id: 'kept', kind: 'kept', tone: 'saved', why: k[kept.when], title: k.title(skipAmount(lang, { amount: stays + kept.inGoal, how: kept.how })),
-        body: !stays ? goalLine : !kept.inGoal ? budgetLine : `${k.sent(kept.inGoal, l.goal.name)} ${k.rest(skipAmount(lang, { amount: stays, how: kept.how }))}`,
+        body: !stays ? goalLine : !kept.inGoal ? budgetLine : `${k.sent(kept.inGoal, kept.goals)} ${k.rest(skipAmount(lang, { amount: stays, how: kept.how }))}`,
       });
     }
 

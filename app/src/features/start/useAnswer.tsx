@@ -19,7 +19,7 @@ type State = { s: 'rest' } | { s: 'talk' } | { s: 'type'; note?: string } | { s:
 export const canTalk = () => coach.mode === 'live' && !waitsForYes();
 
 /** One answer, spoken or typed, read into facts. `onHeard` gets them, and may find that nothing was understood. */
-export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Heard) => void) {
+export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Heard) => void, today = () => new Date()) {
   const [state, setState] = useState<State>({ s: 'rest' });
   const [draft, setDraft] = useState('');
   const t = startCopy[lang];
@@ -35,14 +35,14 @@ export function useAnswer(asked: 'goal' | 'money', lang: Lang, onHeard: (h: Hear
     const words = typeof said === 'string' ? said.trim() : await coach.hear(said, lang).catch((e: { code?: number }) => (e.code === 422 ? '' : undefined));
     if (mine !== turn.current) return;
     if (!words) return type(words === undefined ? talkCopy[lang].noLine : t.missed);
-    const offline = readReply(asked, words, new Date());
+    const offline = readReply(asked, words, today());
     // Words our own reader understood in full need no model.
     if (!offline.complete) {
       setState({ s: 'think', words });
       const answer = await coach.answer(words, lang, asked).catch(() => undefined);
       if (mine !== turn.current) return;
       setState({ s: 'rest' });
-      return heard.current(answer ? settle(asked, answer, new Date()) : offline);
+      return heard.current(answer ? settle(asked, answer, today()) : offline);
     }
     setState({ s: 'rest' });
     heard.current(offline);

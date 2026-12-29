@@ -95,6 +95,9 @@ export function placesOf(f: Free): Places {
   return { bank: f.bank, card, coming, budgets, cushion, goal, free: left, short: Math.max(0, -f.free) };
 }
 
+/** The bank in three parts that add up to it: free, in the virtual wallets, and what cards, bills, budgets and the cushion need. */
+export const partsOf = (f: Free) => { const { bank, free, goal, short } = placesOf(f); const all = Math.max(0, bank); return { bank: all, free, wallet: goal, rest: all - free - goal, short }; };
+
 /** Only a balance told lately says what is there today. */
 export const isFresh = (b: { at: string }, now: Date) => +now - Date.parse(b.at) <= FRESH_BALANCE;
 

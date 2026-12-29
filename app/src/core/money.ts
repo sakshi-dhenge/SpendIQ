@@ -186,6 +186,7 @@ export const goalsOf = (l: Goals): Goal[] => [l.goal, ...(l.otherGoals ?? [])].f
 export const byDay = (goals: Goal[]): Goal[] => [...goals].sort((a, b) => +goalBy(a) - +goalBy(b) || goalId(a).localeCompare(goalId(b)));
 /** With more, nothing is left for any of them. */
 export const MOST_GOALS = 4;
+export const roomForGoal = (l: Goals) => goalsOf(l).length < MOST_GOALS;
 /** The same ledger with another of their goals picked. */
 export function withPicked<L extends Goals>(l: L, id: string): L {
   const goal = (l.otherGoals ?? []).find((g) => goalId(g) === id);
@@ -238,6 +239,15 @@ export const missingStart = (l: { goal: Goal; spends: Spend[]; joinedOn?: string
 
 /** What of a skip is in the goal's wallet. The rest stayed in its budget. */
 export const toGoal = (s: Skip) => s.goal ?? 0;
+/** The goals whose wallet a skip went to, whichever is picked now. A finished goal still got it. */
+export const goalsOfSkip = (l: Goals & { pastGoals?: Goal[] }, id: string): Goal[] => [...goalsOf(l), ...(l.pastGoals ?? [])].filter((g) => g.wallet?.some((r) => r.id === id));
+/** A few amounts by the goal each one went to, in the order they came. `name` is the one it had then, for a goal that is gone. */
+export function byGoal(l: Goals & { pastGoals?: Goal[] }, sent: { amount: number; to?: string; goal: string }[]): { name: string; amount: number }[] {
+  const all = [...goalsOf(l), ...(l.pastGoals ?? [])];
+  const sums = new Map<string, number>();
+  for (const s of sent) { const name = all.find((g) => goalId(g) === s.to)?.name ?? s.goal; sums.set(name, (sums.get(name) ?? 0) + s.amount); }
+  return [...sums].map(([name, amount]) => ({ name, amount }));
+}
 
 export type Verdict = {
   before: BudgetState;

@@ -111,14 +111,14 @@ export function DayEdit<D extends number | 'last'>({ value, onChange, last, t }:
 
 const at = (day: string) => new Date(`${day}T00:00:00`);
 /** The end of the month `by` months away, but never one that has passed. */
-export function monthEnd(day: string, by: number): string {
+export function monthEnd(day: string, by: number, now = new Date()): string {
   const d = at(day);
   const end = new Date(d.getFullYear(), d.getMonth() + by + 1, 0);
-  return end > new Date() ? dayKey(end) : day;
+  return end > now ? dayKey(end) : day;
 }
-export const DateEdit = ({ value, onChange, lang }: { value: string; onChange: (d: string) => void; lang: Lang }) => {
+export const DateEdit = ({ value, onChange, lang, now }: { value: string; onChange: (d: string) => void; lang: Lang; /** The sample month has its own clock. */ now?: Date }) => {
   const t = startCopy[lang];
-  return <Sides less={[t.less, () => onChange(monthEnd(value, -1))]} more={[t.more, () => onChange(monthEnd(value, 1))]}><T w="s" style={{ textAlign: 'center', flex: 1 }}>{goalDate(value, new Date(), lang)}</T></Sides>;
+  return <Sides less={[t.less, () => onChange(monthEnd(value, -1, now))]} more={[t.more, () => onChange(monthEnd(value, 1, now))]}><T w="s" style={{ textAlign: 'center', flex: 1 }}>{goalDate(value, now ?? new Date(), lang)}</T></Sides>;
 };
 
 export const Chips = <V extends string | number>({ options, value, onPick, quiet }: { options: [V, string][]; value?: V; onPick: (v: V) => void; /** On a card, not on the backdrop. */ quiet?: boolean }) => (

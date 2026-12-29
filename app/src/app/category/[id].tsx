@@ -5,7 +5,7 @@ import { chosenIn } from '../../brain/habits.ts';
 import { asOf } from '../../core/days.ts';
 import { daysShort, dayName, longDate, monthName, shortDate } from '../../core/format.ts';
 import type { Kind } from '../../core/merchants.ts';
-import { categoryState, countable, dayKey, hasGoal } from '../../core/money.ts';
+import { byGoal, categoryState, countable, dayKey } from '../../core/money.ts';
 import type { Category, Spend } from '../../core/types.ts';
 import { useMonths } from '../../features/month.ts';
 import { MonthArrows, MonthBars, monthNote } from '../../features/Months.tsx';
@@ -53,7 +53,7 @@ function Now({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
 
 export default function CategoryScreen() {
   const { id, back: ago, kind } = useLocalSearchParams<{ id: string; back?: string; /** Only these payments, for a suggestion that is about them. */ kind?: Kind }>();
-  const { categories, spends, goal, saveCategory } = useStore();
+  const { categories, spends, goal, otherGoals, pastGoals, saveCategory } = useStore();
   const log = useDid((x) => x.log);
   const { lang, copy } = useCopy();
   const say = copy.category;
@@ -69,7 +69,7 @@ export default function CategoryScreen() {
   const rows = (kind ? chosenIn({ spends }, t, kind).map((e) => e.s) : countable(spends, t).filter((s) => s.categoryId === k.id)).sort((a, z) => z.at.localeCompare(a.at));
   const aside = rows.filter((s) => s.source === 'plan').length;
   // What went to the goal's wallet made this month's limit smaller, so the page says where it is.
-  const saved = log.flatMap((d) => (d.undone || d.settled ? [] : d.steps)).reduce((n, x) => (x.do === 'save' && x.from === k.id ? n + x.amount : n), 0);
+  const sent = log.flatMap((d) => (d.undone || d.settled ? [] : d.steps)).flatMap((x) => (x.do === 'save' && x.from === k.id ? [x] : []));
   const nudge = (by: number) => {
     const limit = Math.max(500, k.limit + by);
     saveCategory({ ...k, limit, goal: k.goal.kind === 'save' ? { ...k.goal, amount: Math.max(0, k.goal.usual - limit) } : k.goal });
@@ -81,7 +81,7 @@ export default function CategoryScreen() {
       {/* The limit is this month's. What it was in an earlier one isn't kept, so nothing is said about it. */}
       {kind ? null : <Section>
         {back ? null : <Row
-          first title={say.limit} note={saved && hasGoal(goal) ? goalCopy[lang].did.add(saved, goal.name) : undefined}
+          first title={say.limit} note={byGoal({ goal, otherGoals, pastGoals }, sent).map((x) => goalCopy[lang].did.add(x.amount, x.name)).join('\n') || undefined}
           right={(
             <Stepper less={{ label: say.lower, off: k.limit <= 500, onPress: () => nudge(-500) }} more={{ label: say.raise, onPress: () => nudge(500) }}>
               <Amount value={k.limit} w="s" style={COLUMN} />
