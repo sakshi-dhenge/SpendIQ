@@ -27,7 +27,8 @@ export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, {
   let from = 0;
   const taken = f.slices.map((x) => Math.max(LEAST, x.size / Math.max(1, all)));
   const whole = taken.reduce((n, x) => n + x, 0);
-  const shares = sharesOf(f.slices.map((x) => x.size));
+  // Rounded as on every other page, so the same money never has two shares.
+  const shares = f.slices.map((x) => Math.round((100 * x.size) / Math.max(1, all)));
   const slices = f.slices.map((x, i) => { const start = from; from += taken[i] / whole; return { ...x, start, end: from, colour: x.rest ? c.track : own(x) ?? grey[plain++], share: shares[i] }; });
   const on = slices.find((x) => x.key === key);
   const pick = (k: string) => { feedback('tick'); setKey(k === key ? undefined : k); };
@@ -57,15 +58,6 @@ export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, {
   );
 }
 
-/** Whole percents that add up to 100: those cut off most are rounded up first. */
-function sharesOf(sizes: number[]) {
-  const all = Math.max(1, sizes.reduce((n, x) => n + x, 0));
-  const exact = sizes.map((x) => (100 * x) / all);
-  const out = exact.map(Math.floor);
-  const order = exact.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0]);
-  for (let k = 0, left = 100 - out.reduce((n, x) => n + x, 0); k < left && k < order.length; k++) out[order[k][1]]++;
-  return out;
-}
 /** A piece of the ring, clockwise from the top. */
 function arc(from: number, to: number) {
   const [mid, r] = [RING.size / 2, (RING.size - RING.thick) / 2];
