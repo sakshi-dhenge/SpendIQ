@@ -171,10 +171,11 @@ export default function Ask() {
   /** One line each: those that fit on one come first. */
   const room1 = (page?.width ?? 390) - 2 * TEXT - 28;
   const fits = (x: string) => (wide(x, 'small') * 16) / 14 <= room1;
+  const asks = [...new Set([...ideas.filter(fits), ...ideasFor(s, t).filter(fits), ...ideas])];
   const examples = (
     <Wide style={{ gap: 8 }}>
       <Panel>
-        {[...ideas.filter(fits), ...ideas.filter((x) => !fits(x))].slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} title={<T>{x}</T>} onPress={() => talk.ask(x)} />)}
+        {asks.slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} compact title={<T>{x}</T>} onPress={() => talk.ask(x)} />)}
       </Panel>
       {live ? null : <Whisper>{copy.ask.footSample}</Whisper>}
     </Wide>

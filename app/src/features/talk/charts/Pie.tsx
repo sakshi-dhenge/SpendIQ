@@ -42,7 +42,7 @@ export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, {
             {slices.map((x) => <Path key={x.key} d={arc(x.start + GAP / 2, x.end - GAP / 2)} stroke={x.colour} strokeWidth={RING.thick} fill="none" opacity={!on || on === x ? 1 : 0.3} onPress={() => pick(x.key)} />)}
           </Svg>
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: RING.thick, right: RING.thick, alignItems: 'center', justifyContent: 'center' }}>
-            <T size="big" w="s" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={COLUMN}>{on ? on.right : f.all}</T>
+            <T size={(on ? on.right : f.all).length > 7 ? 'small' : 'big'} w="s" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={COLUMN}>{on ? on.right : f.all}</T>
           </View>
         </Said>
         <View style={{ flex: 1 }}>

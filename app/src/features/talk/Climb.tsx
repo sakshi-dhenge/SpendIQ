@@ -13,7 +13,7 @@ import type { Figure } from './figure.ts';
 
 /** The room for the lines, and over them for two names, one above the other. */
 const HIGH = 80;
-const ABOVE = 40;
+const ABOVE = 48;
 const NAME = 20;
 const LINE = 2.5;
 /** This month, which is what they asked about. */

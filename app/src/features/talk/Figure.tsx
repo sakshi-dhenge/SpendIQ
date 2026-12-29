@@ -205,7 +205,10 @@ export function FigureView({ figure: f, ways, way, onWay, onAll, still, ledger, 
     if (!few) setChoosing(!choosing);
   };
   if (f.is === 'payments' && !f.ids.some((id) => bookOf(ledger.spends).byId.has(id))) return null;
-  const title = f.is === 'whole' ? (told.includes(f.lines[0].title) ? undefined : f.title) : 'title' in f ? f.title : many ? allOf((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length, lang, letters) : undefined;
+  // "Food took the most" goes when his words have named it. Any other finding is news.
+  const most = f.is === 'whole' ? f.lines[0].title : f.is === 'bars' && f.lie && !f.sides ? f.bars[f.mark]?.name : undefined;
+  // A language may bend the name, and the share is written the same in all of them.
+  const title = (most && told.includes(most)) || (f.is === 'whole' && told.includes(f.share)) ? undefined : 'title' in f ? f.title : many ? allOf((f.is === 'payments' ? f.ids : f.lines.flatMap((x) => x.ids)).length, lang, letters) : undefined;
   return (
     <Wide>
       <Panel>
