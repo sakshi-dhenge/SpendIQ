@@ -202,7 +202,7 @@ function splitIn(heard: string, { looks }: Screen, l: World, lang: Lang, now: Da
   if (!place || !('name' in place)) return undefined;
   const names = [place.name];
   return [
-    MANY.test(heard) || (!brandIn(heard) && THAT.test(heard)) ? phoneReads({ looks: [{ as: 'total', of: { ...(of ?? { period: 'this_month' }), names } }] }, heard)[0] : seen({ as: 'list', ...(span ? { period: 'custom' as const, ...span } : { period: 'this_month' as const }), names, order: 'latest', top: 1 }),
+    MANY.test(heard) || (!brandIn(heard) && THAT.test(heard)) ? phoneReads({ looks: [{ as: 'total', of: { ...(of ?? { period: 'this_month' }), names } }] }, heard)[0] : seen({ as: 'list', ...(span ? { period: 'custom' as const, from: span.from, to: span.to } : { period: 'this_month' as const }), names, order: 'latest', top: 1 }),
     { name: 'work_out', args, run: (ctx) => { args.sum = `{${[...ctx.talk.values.keys()].at(-1)}}/${people}`; return workOutTool.run(args as never, ctx); } },
   ];
 }
