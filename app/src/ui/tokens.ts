@@ -1,6 +1,6 @@
 import type { CategoryIcon } from '../core/types.ts';
 
-export const c = {
+const light = {
   page: '#ffffff',
   /** Every group of things sits on one of these, over the sky. */
   panel: 'rgba(255,255,255,0.8)',
@@ -33,7 +33,36 @@ export const c = {
   heat: ['#daf5e5', '#c8efd8', '#aee5c3', '#8fd9ac', '#68c78f'],
   /** The bar of a month whose budget is low or over: beside others, and as the one on show. */
   lowBar: ['#f8e2bd', '#e9b057'],
-} as const;
+};
+type Colours = typeof light;
+
+/** Chosen for a dark page, not turned round from the light one. Each word on it reads at 4.5 or more (`look.test.ts`). */
+const dark: Colours = {
+  page: '#111216',
+  panel: 'rgba(28,29,35,0.84)',
+  soft: 'rgba(244,241,236,0.09)',
+  halo: 'rgba(244,241,236,0.16)',
+  ink: '#f4f1ec',
+  sub: '#aba9ad',
+  onSky: '#ece8e4',
+  edge: '#2d2e35',
+  faint: '#7d7b83',
+  track: '#2e2f36',
+  step: '#4a4b54',
+  saved: '#6fd6a3',
+  savedSoft: '#17322a',
+  low: '#f2b35c',
+  fast: '#f2a33c',
+  plan: '#2f6b52',
+  dim: 'rgba(0,0,0,0.55)',
+  shade: 'rgba(0,0,0,0.5)',
+  heat: ['#17302a', '#1c4035', '#225041', '#28624f', '#2f755d'],
+  lowBar: ['#4a3617', '#e9a544'],
+};
+
+export type Look = 'light' | 'dark';
+/** The colours of the page as it is now. `wear` changes them, and the whole app is drawn again after it (`app/_layout.tsx`). Read them while drawing, never at the top of a file. */
+export const c: Colours = { ...light };
 
 /** The pill and its card. Pure black, so it merges with the camera cutout. */
 export const night = {
@@ -73,7 +102,7 @@ export const outside = {
 
 export type Tone = Record<keyof typeof night, string>;
 /** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */
-export const air: Tone = {
+const airLight: Tone = {
   bg: 'transparent',
   ink: c.ink,
   sub: '#242933',
@@ -97,9 +126,33 @@ export const air: Tone = {
   savedBefore: '#6fb193',
   lowGone: '#e3cdb4',
 };
+const airDark: Tone = {
+  bg: 'transparent',
+  ink: dark.ink,
+  sub: '#d5d1ce',
+  line: '#3a3b43',
+  button: 'rgba(244,241,236,0.12)',
+  row: 'rgba(40,41,48,0.8)',
+  ring: '#4a4b54',
+  rim: 'transparent',
+  saved: dark.saved,
+  savedInk: '#0c1f17',
+  low: dark.low,
+  over: '#ff8a6b',
+  idle: 'rgba(244,241,236,0.24)',
+  spent: 'rgba(244,241,236,0.86)',
+  left: 'rgba(244,241,236,0.24)',
+  onInk: '#111216',
+  quiet: '#7d7b83',
+  track: 'rgba(244,241,236,0.1)',
+  savedBefore: '#2f6b52',
+  lowGone: '#4a3617',
+};
+export const air: Tone = { ...airLight };
 
 /** A category's tile: a light tint of its `partColour`, with the icon in a dark one. */
-export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = {
+type Tiles = Record<CategoryIcon, { bg: string; fg: string }>;
+const tilesLight: Tiles = {
   food: { bg: '#fdebe0', fg: '#a9501a' },
   shopping: { bg: '#ebe8fc', fg: '#5443c2' },
   groceries: { bg: '#dcf3f1', fg: '#0d706b' },
@@ -107,6 +160,22 @@ export const categoryColour: Record<CategoryIcon, { bg: string; fg: string }> = 
   bills: { bg: '#e8ecf4', fg: '#3b4f7a' },
   other: { bg: '#e0e3e9', fg: '#454a55' },
 };
+const tilesDark: Tiles = {
+  food: { bg: '#36241a', fg: '#f6a876' },
+  shopping: { bg: '#29263f', fg: '#b8afff' },
+  groceries: { bg: '#163231', fg: '#6fd5cf' },
+  travel: { bg: '#38212d', fg: '#f6a3c3' },
+  bills: { bg: '#252b38', fg: '#adc0e6' },
+  other: { bg: '#2b2c33', fg: '#c2c1c6' },
+};
+export const categoryColour: Tiles = { ...tilesLight };
+
+export function wear(look: Look) {
+  const on = look === 'dark';
+  Object.assign(c, on ? dark : light);
+  Object.assign(air, on ? airDark : airLight);
+  Object.assign(categoryColour, on ? tilesDark : tilesLight);
+}
 
 /**
  * A bank's own colour, deep enough for white words, from one corner of its card to the other. A bank that isn't here gets

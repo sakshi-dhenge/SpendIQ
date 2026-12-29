@@ -101,6 +101,8 @@ export type Profile = {
   monthlyHours: number;
   rent?: number;
   watchedApps: string[];
+  /** Light or dark, when they chose one. Otherwise it is as the phone's. */
+  look?: 'light' | 'dark';
 };
 
 /** One time a shop's app was opened. */

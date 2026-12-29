@@ -15,6 +15,9 @@ Add to it when either happens again.
   they save more, notice their own habits, change them, and need the app less over time.
 - **For the product:** best in class, not good for a hackathon. Useful first, then elegant, calm and smooth. It feels
   alive because it is proactive, easy to talk to, and clearly built around this one person.
+- **For the look:** somebody who has seen every money app says "I haven't seen that before", and still understands the number
+  in a second. Rich and premium, in light and in dark, and one language on all four surfaces: the app, Savvy, the
+  card and banners over other apps, and the phone's own alert and widget. [docs/DESIGN.md](docs/DESIGN.md) is that language.
 - **For the hackathon:** we are here to win this track. Research deeply, rebuild a part from scratch when it deserves it,
   and keep polishing past good enough. A version that works stays ready at every step, because a demo beats a promise.
 

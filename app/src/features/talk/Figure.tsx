@@ -111,21 +111,21 @@ function Pair({ sides, still }: { sides: { name: string; size: number; right: st
   );
 }
 
-const FILL: Record<BarPart['is'], string> = { gone: c.ink, kept: c.step, left: c.track, low: c.fast, saved: c.saved };
-const WORD: Record<BarPart['is'], string> = { gone: c.ink, kept: c.sub, left: c.sub, low: c.low, saved: c.saved };
+const fillOf = (is: BarPart['is']) => ({ gone: c.ink, kept: c.step, left: c.track, low: c.fast, saved: c.saved })[is];
+const wordOf = (is: BarPart['is']) => ({ gone: c.ink, kept: c.sub, left: c.sub, low: c.low, saved: c.saved })[is];
 /** One whole. Each part is named under its own end of the bar. */
 export function Whole({ parts, still }: { parts: BarPart[]; still: boolean }) {
   const shown = parts.filter((x) => x.size > 0);
   return (
     <View accessible accessibilityLabel={parts.map((x) => x.text).join(', ')} style={{ gap: 8 }}>
-      <Grow i={0} still={still}><Parts parts={shown.map((x) => ({ size: x.size, colour: FILL[x.is] }))} /></Grow>
+      <Grow i={0} still={still}><Parts parts={shown.map((x) => ({ size: x.size, colour: fillOf(x.is) }))} /></Grow>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
         {parts.map((x, i) => {
           const amount = rupees(x.size);
           const align = !i ? 'left' : i === parts.length - 1 ? 'right' : 'center';
           return (
             <View key={x.text} style={{ flexShrink: 1 }}>
-              <T w="s" color={WORD[x.is]} style={{ textAlign: align }}>{x.text.includes(amount) ? amount : x.text}</T>
+              <T w="s" color={wordOf(x.is)} style={{ textAlign: align }}>{x.text.includes(amount) ? amount : x.text}</T>
               {x.text.includes(amount) ? <T size="small" color={c.sub} style={{ textAlign: align }}>{x.text.replace(amount, '').trim()}</T> : null}
             </View>
           );

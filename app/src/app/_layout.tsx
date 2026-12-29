@@ -16,7 +16,8 @@ import { useAbout } from '../state/about.ts';
 import { useChats } from '../state/chats.ts';
 import { useMail } from '../state/mail.ts';
 import { useStore } from '../state/store.ts';
-import { c } from '../ui/tokens.ts';
+import { c, wear } from '../ui/tokens.ts';
+import { useLook } from '../ui/useLook.ts';
 
 /** Puts Home beneath whatever a link opens, so the budget card never sits over an empty page and closing it leads somewhere. */
 export const unstable_settings = { anchor: '(tabs)' };
@@ -27,7 +28,12 @@ SplashScreen.setOptions({ duration: 220, fade: true });
 
 const stores = [useStore.persist, useAbout.persist, useMail.persist, useChats.persist];
 
+let worn: string | undefined;
+
 export default function Layout() {
+  const look = useLook();
+  // Before anything under it is drawn. The new key below then draws all of it again.
+  if (worn !== look) { wear(look); worn = look; }
   const fonts = useAppFonts();
   const { status, retry } = useSaved(stores);
   const ready = fonts && status === 'ready';
@@ -45,9 +51,9 @@ export default function Layout() {
   if (status === 'failed') return <ReadError retry={retry} />;
   if (!ready) return null;
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <Stage>
-        <StatusBar style="dark" />
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.page }}>
+      <Stage key={look}>
+        <StatusBar style={look === 'dark' ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'android' ? 'ios_from_right' : 'default', contentStyle: { backgroundColor: c.page } }}>
           <Stack.Screen name="ask" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="story" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />

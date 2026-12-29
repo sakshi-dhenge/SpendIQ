@@ -14,8 +14,9 @@ const WORDS: [string, true?][] = [
 function Word({ text, keep, i, still }: { text: string; keep?: true; i: number; still: boolean }) {
   const p = useSharedValue(still ? 1 : 0);
   useEffect(() => { if (!still) p.value = withDelay(keep ? 350 + i * 70 : 1000, withTiming(1, { duration: keep ? 420 : 700 })); }, [still, keep, i, p]);
-  const back = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], ['rgba(17,20,19,0)', keep ? 'rgba(17,20,19,1)' : 'rgba(17,20,19,0)']) }));
-  const ink = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], [c.ink, keep ? '#ffffff' : '#a3aaa6']) }));
+  const { ink: dark, page, faint } = c;
+  const back = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], ['transparent', keep ? dark : 'transparent']) }));
+  const ink = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], [dark, keep ? page : faint]) }));
   return (
     <Animated.View style={[{ borderRadius: radius.mark, paddingHorizontal: keep ? 4 : 0, paddingVertical: 2 }, back]}>
       <Animated.Text style={[typed('en-IN', 'body', keep ? 's' : 'r'), COLUMN, ink]}>{text}</Animated.Text>

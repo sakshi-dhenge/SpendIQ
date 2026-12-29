@@ -40,7 +40,8 @@ function Mark({ bar, wide, colour, still, few, label, onPress }: { bar: Bar; wid
   useEffect(() => { x.value = still ? bar.x : withSpring(bar.x, SPRING); }, [bar.x, still, x]);
   useEffect(() => { k.value = still ? Number(bar.out) : withSpring(Number(bar.out), SPRING); }, [bar.out, still, k]);
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: -LIFT * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))) }] }));
-  const fill = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(Math.min(1, Math.max(0, k.value)), [0, 1], [colour, c.saved]) }));
+  const { saved } = c;
+  const fill = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(Math.min(1, Math.max(0, k.value)), [0, 1], [colour, saved]) }));
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, bottom: 0, width: wide, height: TALL + LIFT + (few ? FEW.words : 0) }, place]}>
       <Tap accessibilityRole="switch" accessibilityState={{ checked: bar.out }} accessibilityLabel={label} onPress={onPress} style={{ flex: 1, justifyContent: 'flex-end', alignItems: few ? 'flex-start' : 'center' }}>

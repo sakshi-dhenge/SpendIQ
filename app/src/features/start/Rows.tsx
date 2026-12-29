@@ -60,15 +60,15 @@ export function Rows({ rows, open, onOpen, lang, still }: { rows: Row[]; open?: 
 }
 
 /** A field on a card. */
-const box = { minHeight: tall.button, backgroundColor: c.soft } as const;
+const box = () => ({ minHeight: tall.button, backgroundColor: c.soft });
 
 export const TextEdit = ({ value, onChange, label, max, lang }: { value?: string; onChange: (v?: string) => void; label: string; max: number; lang: Lang }) => (
-  <TextInput accessibilityLabel={label} defaultValue={value} maxLength={max} onChangeText={(s) => onChange(s.trim() || undefined)} style={[typed(lang, 'body', 's'), box, { borderRadius: radius.inner, paddingHorizontal: PAD }]} />
+  <TextInput accessibilityLabel={label} defaultValue={value} maxLength={max} onChangeText={(s) => onChange(s.trim() || undefined)} style={[typed(lang, 'body', 's'), box(), { borderRadius: radius.inner, paddingHorizontal: PAD }]} />
 );
 
 function Sides({ less, more, children }: { less: [string, () => void]; more: [string, () => void]; children: ReactNode }) {
   return (
-    <View style={[box, { borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 }]}>
+    <View style={[box(), { borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 }]}>
       <Step label={less[0]} onPress={less[1]} fill={c.page} />{children}<Step plus label={more[0]} onPress={more[1]} fill={c.page} />
     </View>
   );

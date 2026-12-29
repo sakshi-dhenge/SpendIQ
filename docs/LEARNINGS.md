@@ -25,6 +25,11 @@ holds the reasons.
 | "The notification text is not well formatted. It looks chaotic, not elegant." | The phone sets the first line of a live alert in large type, about 26 letters wide. Ours wrapped and left one word alone, over two more lines with three amounts. Now it is two lines that never wrap: what is spent, then what is left or how far over. Test an alert on the real phone, with real five-digit amounts and not only the tidy sample ones. |
 | "Why double, and the same info given twice?" | Two things on one screen never say the same number. The total is beside the camera, so the banner leads with the difference. The bank has just said what was paid, so the line after paying leads with where that leaves the month. Before adding a line, look at what is already on the screen, including what other apps put there. |
 | "People won't do the whole journey. How do we make them more aware?" | Awareness has to come without a tap: one new fact as the shop opens, the total before paying, what changed after. A line that never changes stops being seen, so the fact is another one each day. Stopping somebody is stronger, so the pause is theirs to switch on, and the way past it is one tap. |
+| "I don't like this stick bar design. I have told you many times." | We had fixed it each time only where it was pointed at, and it lived on in the black card, Home, the widget and a budget's page. When something is turned down, find every place it is used and every close relative, and change them all that day. A budget is one solid bar everywhere: what is spent, then in colour the one amount that matters. |
+| "Can't the alert show it as a picture too? Colours, clean, premium, the same through the app." | Words alone made the alert read like a text message. It now carries the same bar as the app, so what is learned in one place is read in the others. |
+| "Nothing cheap, nothing that looks like a template. Something they haven't seen in any app, and still easy to read." | A tidy screen isn't a memorable one. The look has to come from what only this app is about, money left and time passing, and do something on every surface. Then check the other half: is the number understood in a second, with no legend? |
+| "It should feel live: smooth animations and transitions." | Things move from where they were to where they belong, the page answers the finger, and everything comes to rest. A page that is swapped for another feels like a website. |
+| "I want light and dark mode." | Both are chosen, not turned round. Every colour has a value for each in `ui/tokens.ts`, and `look.test.ts` checks that words can be read in both. |
 | "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
 | "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
 | "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The time of day sets the sky. |
@@ -64,6 +69,12 @@ holds the reasons.
   A score says a screen has no obvious fault. It doesn't say it feels right.
 - **Show something that can be touched, early.** A still picture hid that the calendar felt rough. For a change of look, make a
   small prototype with real motion before rebuilding pages.
+- **For a new look, show several finished directions and build none of them.** Different designers draw the same screens with the same
+  real numbers, moving, without seeing each other's work. People can say what they like about a picture, and rarely about a
+  plan. Give the designers the freedom that was given to us: our first brief asked for mismatches in today's screens and could
+  only have led back to them.
+- **Leave the laptop usable.** One heavy job at a time, two test browsers at most, and servers and build daemons stopped when
+  they aren't needed.
 - **Show the AI's calls, don't describe them.** The phone draws the picture before the AI answers, so nobody could tell whether
   it was used at all. The page for trying the app lists each call with what was sent and what came back (`server/dev/dev.html`).
 - **Tests are silent.** The page tests read every answer aloud on the laptop somebody was working at. Scripts switch the voice

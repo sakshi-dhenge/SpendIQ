@@ -9,10 +9,7 @@ export type Paint = [number, number, number, number];
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixed = (from: string, to: string, by: number, alpha = 1): Paint => { const [a, b] = [rgb(from), rgb(to)]; return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * by)).concat(alpha) as Paint; };
 
-/** A payment that isn't what the sentence is about, in the soft ink of money still left on Home, which reads on a dark sky and on the white it ends in. */
-const REST: Paint = [20, 22, 28, 0.34];
-const INK = mixed(c.ink, c.ink, 0);
-const SAVED = mixed(c.saved, c.saved, 0);
+const solid = (colour: string, alpha = 1) => mixed(colour, colour, 0, alpha);
 
 /**
  * How the marks of one part are coloured. A budget keeps its own colour through the whole story, between the light one of its
@@ -20,6 +17,8 @@ const SAVED = mixed(c.saved, c.saved, 0);
  * be kept is the green of everything saved.
  */
 export function paintFor(part: Part, { spends, categories }: { spends: Spend[]; categories: Category[] }): (m: PlacedMark, /** Among everything too small for a name. */ rest?: boolean) => Paint {
+  // `REST` is a payment the sentence isn't about: a soft ink, which reads on the sky and on the page it ends in.
+  const [INK, SAVED, REST] = [solid(c.ink), solid(c.saved), solid(c.ink, 0.34)];
   const { byId } = bookOf(spends);
   const own = (id: string): Paint => {
     const e = byId.get(id);
