@@ -92,6 +92,10 @@ function inTwo(text: string): string[] {
   return m ? [m[1], m[2]] : [text];
 }
 
+/** One opening of the app, for our count. It also gets through while the page is being left. */
+export const tellSeen = async (url: string, row: Out<string>): Promise<boolean> =>
+  (await fetch(url + '/v1/seen', { method: 'POST', body: row, headers: { 'Content-Type': 'application/json' }, keepalive: true })).ok;
+
 /**
  * Our server, which holds the Sarvam key. `post` takes only what `ai/outbound.ts` made. `ledger` is there to know who to hide
  * in their words. Of it only the names of shops and budgets go with a recording, and only once they `agreed`.

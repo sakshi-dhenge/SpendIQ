@@ -11,7 +11,7 @@ import { useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
 import { useAppFonts } from '../ui/fonts';
 import { outside } from '../ui/tokens.ts';
-import { ReadError } from './ReadError.tsx';
+import { ReadError } from './ReadError';
 import { useSaved } from './saved.ts';
 import { Moment, type MomentStart } from './Moment.tsx';
 

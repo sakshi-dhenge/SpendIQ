@@ -196,3 +196,8 @@ const mr: Copy = {
     sample: { title: 'Sarvam चं AI ही पेमेंट्स पाहील.', note: 'ही व्यक्ती आणि ही पेमेंट्स काल्पनिक आहेत. तुमचा प्रश्न Sarvam कडे जातो, आणि बोलून विचारलं तर रेकॉर्डिंगही. दिवसातून एकदा पैसे कुठे आणि कधी गेले तेही बघतो.' } },
 };
 export const talkCopy = inEvery<Copy>('talkCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
+
+/** Under the first questions, and under how an answer was made. The whole of it is in docs/TERMS.md. */
+export const termsCopy = inEvery<string>('termsCopy', {
+  'en-IN': 'General information, not investment advice.', 'hi-IN': 'यह सामान्य जानकारी है, निवेश की सलाह नहीं।', 'mr-IN': 'ही सर्वसाधारण माहिती आहे, गुंतवणुकीचा सल्ला नाही.',
+});

@@ -13,7 +13,7 @@ import { useStore } from '../state/store.ts';
 import { T } from '../ui/kit.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c } from '../ui/tokens.ts';
-import { ChoicePair } from './Renewal.tsx';
+import { ChoicePair } from '../ui/ChoicePair.tsx';
 import { useStageState, WIDE } from './stageState.ts';
 
 /** The way to the other people, on a phone, as a row's words. On a laptop the same rows are always beside the app. */

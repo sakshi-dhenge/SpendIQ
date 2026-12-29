@@ -30,6 +30,10 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **In the live demo** what you change is saved in your browser, one copy for each invented person, and no other visitor sees it.
   There is no sign-in, and our server doesn't keep who you are or what you changed. "Start this month again" removes the copy of the month that
   is open, and clearing the site's data in your browser removes all of them. If the browser can't save, they last until you refresh.
+- **How many people open SpendIQ is counted, not who.** Once a day the app or the demo tells our server "opened for the first time" or "opened on another
+  day", and the download page tells it that Download was tapped. The server also counts how many questions Chanakya got. It keeps one number a day for each
+  of these, by country, and for the demo by the kind of site the visitor came from, such as GitHub or Google. No id is made for you, and no
+  address, phone model, question or amount is kept with it. The code is [`seen.ts`](../server/src/seen.ts).
 
 ## What goes to AI
 

@@ -2,20 +2,29 @@ import type { DurableObjectNamespace, DurableObjectState, ExecutionContext, Requ
 import { createApp } from './app.ts';
 import { type BudgetGrant, dailyBudget, leasedCharge, memoryLimit } from './limit.ts';
 import { listen } from './listenWorker.ts';
+import { seenCounter } from './seen.ts';
 import { readSettings } from './settings.ts';
 
 type RateLimit = { limit(options: { key: string; delta?: number }): Promise<{ success: boolean }> };
 type Env = { RATE_LIMIT?: RateLimit; BUDGET: DurableObjectNamespace; SESSIONS: DurableObjectNamespace } & Record<string, unknown>;
 
-// One SQLite-backed Durable Object for all locations. Only a day and the paise spent are stored.
+// One SQLite-backed Durable Object for all locations. Only a day and the paise spent are stored, and under another name how often the app was opened.
 export class Budget {
   readonly #budget: (cost: number, want?: number) => BudgetGrant;
+  readonly #seen: ReturnType<typeof seenCounter>;
 
   constructor(ctx: DurableObjectState, env: Record<string, string>) {
     this.#budget = dailyBudget(readSettings(env).dailyLimit, ctx.storage.kv);
+    this.#seen = seenCounter(ctx.storage.kv);
   }
 
   fetch(request: Request) {
+    const { host, searchParams } = new URL(request.url);
+    if (host === 'seen') {
+      const row = searchParams.get('row');
+      if (row) this.#seen.add(row);
+      return Response.json(row ? {} : this.#seen.read());
+    }
     const [rawCost, rawWant] = new URL(request.url).pathname.slice(1).split('/');
     const cost = Number(rawCost);
     const want = rawWant === undefined ? cost : Number(rawWant);
@@ -40,7 +49,9 @@ function start(env: Env, session = false) {
   // The same counter under another name. Each search takes its share of the day, so the day ends after the set number.
   const share = settings.searchDailyLimit ? Math.ceil(settings.dailyLimit / settings.searchDailyLimit) : settings.dailyLimit + 1;
   const searches = async () => (await env.BUDGET.getByName('searches', placement).fetch(`https://budget/${share}`)).ok;
+  const seen = async (row?: string) => (await env.BUDGET.getByName('seen', placement).fetch(`https://seen/${row ? '?row=' + encodeURIComponent(row) : ''}`)).json();
   return createApp({
+    seen,
     settings: session ? { ...settings, fairPrices: false } : settings,
     listen: session ? undefined : listen(settings.apiKey, settings.sarvamUrl),
     charge,

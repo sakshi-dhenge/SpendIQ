@@ -215,6 +215,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 | [`docs/AGENT.md`](docs/AGENT.md) | How Chanakya thinks: seven tools, one loop, and the rules |
 | [`docs/DATA.md`](docs/DATA.md) | How a bank text becomes a payment, an insight and an answer, in five layers |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | What is read, kept and sent |
+| [`docs/TERMS.md`](docs/TERMS.md) | General information, not investment advice, and what else to know |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Everything the app does |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Sizes, corners, rows and buttons, checked by a test |
 | [`docs/LEARNINGS.md`](docs/LEARNINGS.md) | Feedback we got and mistakes we made |

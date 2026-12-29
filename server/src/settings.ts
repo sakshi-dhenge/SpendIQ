@@ -17,6 +17,8 @@ export type Settings = {
   /** Used when the app sends no location, so a demo needs no location permission. */
   shopLocation?: { lat: number; lon: number };
   appToken: string;
+  /** Opens the counts of `seen.ts`. Without one nobody can read them. */
+  seenKey: string;
   /** The most that Sarvam may cost in one UTC day, in paise. */
   dailyLimit: number;
   corsOrigins: string[];
@@ -77,6 +79,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     fairPrices: env.FAIR_PRICES?.trim().toLowerCase() !== 'off',
     shopLocation: place(env.SHOP_LOCATION),
     appToken: env.APP_TOKEN?.trim() ?? '',
+    seenKey: env.SEEN_KEY?.trim() ?? '',
     dailyLimit: paise(env.DAILY_RUPEES, 50),
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:8081').split(',').map((o) => o.trim()).filter(Boolean),
     ratePerMinute: count(env.RATE_LIMIT_PER_MINUTE, 120),

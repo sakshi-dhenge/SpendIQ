@@ -1,6 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
 import { newNames, unmask } from '../../ai/names.ts';
 import { storyOut } from '../../ai/outbound.ts';
 import { lineHolds, type Story } from '../../brain/story.ts';
@@ -10,14 +7,9 @@ import type { Lang, Spend } from '../../core/types.ts';
 import { coach } from '../../services/coach.ts';
 import { useAI } from '../../state/ai.ts';
 import { now, useStore } from '../../state/store.ts';
+import { useStoryWords } from '../../state/storyWords.ts';
 
-/**
- * Chanakya's own wording of a month's story. It is asked for at most once a day for each month, when its row is really on the
- * screen or the story is opened, and kept for that day by the sentences it was made from: when a payment changes one of them,
- * the old wording no longer fits and the phone's own stands.
- */
-type Kept = { day: string; /** By `monthOf`: whether that month was asked for today, and how it went. */ asked: Record<string, 'got' | 'failed'>; /** By `keyOf`. A line is empty where the phone's own sentence stays. */ lines: Record<string, string[]> };
-export const useStoryWords = create<Kept>()(persist((): Kept => ({ day: '', asked: {}, lines: {} }), { name: 'spendiq-story', version: 2, storage: createJSONStorage(() => AsyncStorage) }));
+export { useStoryWords };
 
 const keyOf = (story: Story, lang: Lang) => `${lang}\n${story.parts.map((p) => p.line).join('\n')}`;
 const monthOf = (story: Story, lang: Lang) => `${useStore.getState().demo ? 'sample' : 'mine'} ${lang} ${dayKey(story.at).slice(0, 7)}`;

@@ -1,4 +1,4 @@
-import { choiceNow } from '../brain/found/day.ts';
+import { choiceNow } from '../brain/found/choice.ts';
 import type { Line } from '../brain/found/types.ts';
 import type { Ledger } from '../brain/now.ts';
 import { byThisDay, named, nameOf, planName, tens, thisMonth, total } from '../brain/insights/look.ts';

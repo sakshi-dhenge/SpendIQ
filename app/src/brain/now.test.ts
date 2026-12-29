@@ -233,6 +233,15 @@ test('two rows that may be one payment are asked about in one tap', () => {
   assert.deepEqual(card.choices?.map((c) => c.do), [false, true].map((same) => ({ kind: 'same', first: a.id, second: b.id, same })));
 });
 
+test('the question about one payment names both, and is not asked about one long past or one nobody could tell apart', () => {
+  const ask = (day: string, x: Partial<Spend>, y: Partial<Spend>) => nowCards({ ...l, same: [spent(`${day}T20:00`, 500, x), spent(`${day}T20:04`, 500, y)] }, at('21:00')).find((k) => k.kind === 'same')?.body;
+  const text = { id: 'sms-1', source: 'sms', merchant: 'Unknown payee', account: 'HDFC' } as const, mail = { ...text, id: 'mail-1' };
+  assert.equal(ask('2026-12-18', text, mail), 'HDFC’s text and HDFC’s email, ₹500 each, on 18 December.');
+  assert.equal(ask('2026-12-18', text, { ...text, id: 'sms-2' }), undefined);
+  assert.equal(ask('2026-07-18', text, mail), undefined);
+  assert.equal(ask('2026-12-18', { merchant: 'Swiggy' }, { id: 'b', merchant: 'Swiggy' }), 'Swiggy and Swiggy, ₹500 each, on 18 December.');
+});
+
 test('Home tells of a refund, the next renewal and the goal, and asks nothing about them', () => {
   const back = at('09:00').getTime() - 86_400_000;
   const paid: Spend = { id: 'a', at: '2026-12-20T12:00:00', merchant: 'Nykaa', amount: 0, categoryId: 'shopping', source: 'sms', refunded: { amount: 349, ids: [`${back}-349`] } };

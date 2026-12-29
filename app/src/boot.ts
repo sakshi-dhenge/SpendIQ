@@ -7,6 +7,7 @@ import { readPaid } from './guard/whileClosed';
 import { MomentRoot } from './moment/MomentRoot';
 import { startNudges } from './nudges';
 import { startMail } from './state/mail';
+import { startSeen } from './state/seen';
 
 export function boot() {
   // Outside React, so these also work while only the card over another app is open.
@@ -24,6 +25,7 @@ export function boot() {
     startMail();
     startVisits();
     startJobs();
+    void startSeen();
   }
   if (AppState.currentState === 'active') opened();
   else {

@@ -9,7 +9,7 @@ import { helloFor, startersOf } from '../../brain/found/day.ts';
 import { ideasFor } from '../../brain/now.ts';
 import { homeCopy } from '../../i18n/home.ts';
 import { shoppingCopy } from '../../i18n/shopping.ts';
-import { talkCopy, VOICE_NAME } from '../../i18n/talk.ts';
+import { talkCopy, termsCopy, VOICE_NAME } from '../../i18n/talk.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { takeOpened } from '../../nudges/opened.ts';
 import { useAI } from '../../state/ai.ts';
@@ -177,7 +177,7 @@ export default function Ask() {
       <Panel>
         {asks.slice(0, shop ? 1 : 3).map((x, i) => <Row key={x} first={!i} compact title={<T>{x}</T>} onPress={() => talk.ask(x)} />)}
       </Panel>
-      {live ? null : <Whisper>{copy.ask.footSample}</Whisper>}
+      <Whisper>{live ? termsCopy[lang] : `${copy.ask.footSample} ${termsCopy[lang]}`}</Whisper>
     </Wide>
   );
   const hello = useMemo(() => (empty ? helloFor(world(), t) : undefined), [empty, s, t.getTime(), lang, ai, chosen]);
