@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { line } from './examples.ts';
+import { examples, line } from './examples.ts';
 import { locate, readStatement } from './read.ts';
 import { preview, statementPdf } from './share.ts';
 
@@ -47,4 +47,51 @@ test('three heading lines, a branch and a direction column, and negative balance
   const clean = preview([page], [[640, 240]])!;
   assert.doesNotMatch(statementPdf(clean.file), /48295|Money|Paid/);
   assert.doesNotMatch(clean.sheets[0].marks.filter(m => m.y >= 75).map(m => m.text).join(' '), /Branch/);
+});
+
+test('the same rules locate and reconcile different banks, including one outside the directory', () => {
+  const expected = [
+    ['Kotak', 'Kotak', 'Swiggy', 2], ['PNB', 'PNB', 'Blinkit'], ['Baroda', 'Bank of Baroda', 'Swiggy'],
+    ['Canara', 'Canara', 'BigBasket'], ['Union', 'Union Bank', 'Amazon'], ['IndusInd', 'IndusInd', 'Swiggy,Uber', 2],
+    ['Yes', 'Yes Bank', 'Blinkit'], ['Federal', 'Federal', 'Swiggy'], ['AU', 'AU', 'Uber'], ['Cooperative', undefined, 'Amazon'],
+  ] as const;
+  for (const [name, account, shops, checked = 1] of expected) {
+    const r = readStatement(examples[name]);
+    assert.deepEqual([r.checked, r.partial, r.unchecked, r.proved.map(s => s.merchant).join(',')], [checked, false, [], shops], name);
+    assert.ok(r.proved.every(s => s.account === account), name);
+  }
+});
+
+test('every invented PDF replaces private fields in both the drawn copy and the displayed text', () => {
+  for (const [name, pages] of Object.entries(examples)) {
+    const copy = preview(pages, pages.map(() => [640, 320]));
+    assert.ok(copy, name);
+    const body = Buffer.from(statementPdf(copy.file)).toString('latin1');
+    const printed = copy.sheets.flatMap(s => s.marks.flatMap(m => m.text ?? []));
+    assert.deepEqual([...body.matchAll(/\((.*)\) Tj/g)].map(m => m[1]), printed);
+    // The fixed-width offsets in the PDF cross-reference table are structural, outside the page streams.
+    for (const text of [printed.join(' '), body.split('\nxref\n')[0]]) {
+      assert.doesNotMatch(text, /@|Fatima|Demowala|Orchard|Lane|asha|okbank|DEMO0|Rainfield|Folio|Customer|IFSC|\d{6}/i, name);
+    }
+  }
+});
+
+test('repeated headings and a footer do not break a payment across pages', () => {
+  const first = [...heading, ...line(85, [20, '01-Dec-26'], [130, 'UPI/DR/634712340183/']), ...line(130, [20, 'Page 1 of 2'])];
+  const second = [...heading, ...line(70, [130, 'Swiggy'], [360, '20.25'], [530, '80.25']),
+    ...row(90, '02-Dec-26', '60.00'), ...line(120, [20, 'Opening Balance'], [530, '100.50'])];
+  const result = readStatement([first, second]);
+  assert.deepEqual([result.checked, result.unchecked, result.proved.map(s => s.merchant)], [2, [], ['Swiggy', 'Blinkit']]);
+  assert.equal(result.proved[0].ref, '634712340183');
+});
+
+test('a debit without a provable direction or with conflicting columns is offered for review', () => {
+  const unknown = examples.IDFC[0].filter(w => w.y !== 50 && w.y <= 90);
+  const both = [...opening, ...heading, ...row(80, '01-Dec-26', '80.25').map(w => w.text === '0.00' ? { ...w, text: '1.00' } : w)];
+  for (const page of [unknown, both]) {
+    const r = readStatement([page]);
+    assert.equal(r.pending.length, 1);
+    assert.deepEqual(r.proved, []);
+    assert.equal(r.unchecked.length, 1);
+  }
 });

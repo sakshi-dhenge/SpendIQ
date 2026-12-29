@@ -10,6 +10,17 @@ const BANKS: [RegExp, string][] = [
 ];
 const CARDS_ONLY = ['SBI Card', 'BOBCARD', 'OneCard', 'Amex'];
 
+const printedNames = new Map(BANKS.map(([, name]) => [name.toLowerCase(), name]));
+printedNames.set('state bank of india', 'SBI');
+printedNames.set('punjab national bank', 'PNB');
+printedNames.set('american express', 'Amex');
+const printedBank = new RegExp('\\b(' + [...printedNames.keys()].join('|') + ')\\b', 'i');
+
+export function statementBank(title: string): string | undefined {
+  const name = printedBank.exec(title.replace(/[ \t]+/g, ' '))?.[1];
+  return name && printedNames.get(name.toLowerCase());
+}
+
 /** Whether a message came as an email. */
 export const byMail = (from: string) => from.startsWith('mail:');
 

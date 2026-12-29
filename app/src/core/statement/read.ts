@@ -1,5 +1,5 @@
 import { refIn } from '../bankMessages.ts';
-import { accountIn, isCard } from '../banks.ts';
+import { isCard, statementBank } from '../banks.ts';
 import { detailsIn } from '../details.ts';
 import { isFinance, NO_BUDGET, placeOf } from '../merchants.ts';
 import { pageDates, periodOf } from './dates.ts';
@@ -9,7 +9,7 @@ import type { Spend } from '../types.ts';
 /** Coordinates in PDF points from the top left. Nothing from a page is persisted. */
 export type Word = { text: string; x: number; y: number; w: number };
 type Entry = {
-  day: string; note: string; words: Word[]; ref?: string; out?: number; in?: number; unsigned?: number; balance?: number;
+  day: string; uncertain?: boolean; note: string; words: Word[]; ref?: string; out?: number; in?: number; unsigned?: number; balance?: number;
 };
 type Candidate = { spend: Spend; paise: number };
 export type Check = { debit: number; balance: number; dated: boolean };
@@ -43,7 +43,9 @@ function amounts(cols: Cells) {
     if (!dr && !cr) unsigned = n;
   }
   if (out && /(?:dr\.?\)?|\))$/i.test(joined(cols.out))) out = Math.abs(out);
-  return { out, in: incoming, unsigned };
+  const uncertain = !!(out && incoming) || (out ?? 0) < 0 || (incoming ?? 0) < 0 || /cr\.?\)?$/i.test(joined(cols.out))
+    || (!!side && !/^(dr|cr)\.?$/i.test(side));
+  return { out, in: incoming, unsigned, uncertain };
 }
 
 function openingAt(line: Word[]) {
@@ -72,14 +74,9 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
   const tables = pages.map(linesOf);
   const period = periodOf(tables[0]?.slice(0, 25).map(joined) ?? [], today);
   let previous: string | undefined;
+  let fragment: Cells | undefined;
   for (const lines of tables) {
     if (!lines.length) partial = true;
-    if (!account && !entries.length) {
-      const title = lines.slice(0, 20).map((l) => l.map((w) => w.text).join(' ')).join('\n').split(/\b(?:narration|particulars|remarks|description)\b/i)[0];
-      const bank = title.match(/\b(HDFC|ICICI|SBI|State Bank of India|Axis|IDFC FIRST)\b/i)?.[1].toUpperCase();
-      const sender = bank === 'HDFC' ? 'HDFCBK' : bank === 'STATE BANK OF INDIA' ? 'SBI' : bank;
-      if (sender) account = accountIn(sender, title);
-    }
     const data: Cells[] = [];
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -94,6 +91,7 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
       }
       const head = heading(lines, i, visible);
       if (head) {
+        if (!layout) account = statementBank(lines.slice(0, i).map(joined).join('\n'));
         layout = head.layout;
         i = head.end;
         continue;
@@ -103,7 +101,8 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
     }
     const date = pageDates(data.map(c => joined(c.date)), period);
     for (let i = 0; i < data.length; i++) {
-      const cols = data[i], next = data[i + 1];
+      let cols = data[i];
+      const next = data[i + 1];
       let printed = joined(cols.date);
       if (printed && next?.date && (!hasAmount(cols) || !hasAmount(next))) {
         const combined = printed + (/[./-]$/.test(printed) ? '' : ' ') + joined(next.date);
@@ -112,6 +111,18 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
           if (!hasAmount(cols)) Object.assign(cols, next, { date: cols.date });
           i++;
         }
+      }
+      if (fragment) {
+        if (printed) partial = true;
+        else {
+          cols = { ...fragment, ...cols, note: [...(fragment.note ?? []), ...(cols.note ?? [])] };
+          printed = joined(cols.date);
+        }
+        fragment = undefined;
+      }
+      if (printed && date(printed) && !hasAmount(cols)) {
+        fragment = cols;
+        continue;
       }
       const note = joined(cols.note);
       const last = entries.at(-1);
@@ -125,7 +136,7 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
       if (printed) previous = date(printed);
       const day = previous;
       const balance = money(joined(cols.balance));
-      const { out, in: incoming, unsigned } = amounts(cols);
+      const { out, in: incoming, unsigned, uncertain } = amounts(cols);
       if (!day) {
         if (hasAmount(cols)) {
           partial = true;
@@ -133,7 +144,7 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
         }
         continue;
       }
-      if (!out && !incoming && !unsigned || (out && incoming) || (out ?? 0) < 0 || (incoming ?? 0) < 0) {
+      if (!out && !incoming && !unsigned) {
         missed.add(day);
         entries.push({ day, balance, note: '', words: [] });
         continue;
@@ -143,9 +154,10 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
       if (value) visible.set(cols.value![0], value);
       for (const k of ['balance', 'out', 'in', 'amount'] as const) showMoney(cols[k], visible);
       if (cols.side && /^(?:dr|cr)\.?$/i.test(joined(cols.side))) visible.set(cols.side[0], joined(cols.side));
-      entries.push({ day, note, words: cols.note ?? [], ref: joined(cols.ref), out, in: incoming, unsigned, balance });
+      entries.push({ day, uncertain, note, words: cols.note ?? [], ref: joined(cols.ref), out, in: incoming, unsigned, balance });
     }
   }
+  if (fragment) partial = true;
   if (entries.length > 1 && entries[0].day > entries.at(-1)!.day) entries.reverse();
   return { entries, opening, account, missed, partial, visible };
 }
@@ -200,10 +212,9 @@ export function checkRows(fields: Fields, picture: boolean, answer?: Map<Entry, 
     const read = answer?.get(row);
     const candidate = candidates[i];
     const incoming = row.unsigned && before !== undefined && before + row.unsigned === row.balance;
-    const outgoing = row.unsigned && before !== undefined && before - row.unsigned === row.balance;
     const debit = row.out ?? (read && !incoming ? row.unsigned : undefined);
-    const valid = !!incoming || (before !== undefined && row.balance !== undefined && !!(debit || row.in)
-      && before - (debit ?? 0) + (row.in ?? 0) === row.balance);
+    const valid = !row.uncertain && (!!incoming || (before !== undefined && row.balance !== undefined && !!(debit || row.in)
+      && before - (debit ?? 0) + (row.in ?? 0) === row.balance));
     before = row.balance;
     if (valid) result.checked++;
     else missed.add(row.day);
@@ -216,7 +227,7 @@ export function checkRows(fields: Fields, picture: boolean, answer?: Map<Entry, 
     seen.set(key, n);
     spend.id = key + '-' + n;
     if (valid && (!answer || read)) result.proved.push(spend);
-    else if (row.out || read || outgoing) {
+    else {
       if (answer && !read) result.partial = true;
       result.pending.push(candidate);
     }
