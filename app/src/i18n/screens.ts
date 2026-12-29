@@ -208,7 +208,7 @@ const en = {
     month: (name: string) => `See ${name} so far`,
     whose: 'Whose month?',
     foot: 'Everyone here is invented. What you change stays in this browser.',
-    look: 'Open budgets and goals',
+    look: 'Open the app',
     change: 'Change person',
     failed: 'I couldn’t open that month. Check your internet and try again.',
   },

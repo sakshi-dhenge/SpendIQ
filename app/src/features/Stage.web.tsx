@@ -1,9 +1,8 @@
 import { router, usePathname, type Href } from 'expo-router';
 import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { monthName } from '../core/format.ts';
 import { keepCopy } from '../i18n/keep.ts';
 import { languageCopy } from '../i18n/language.ts';
 import { dayTotals } from '../core/money.ts';
@@ -18,17 +17,17 @@ import { world } from '../state/did.ts';
 import { ShopHeader, SwiggyHome, useSwiggy } from './Swiggy.tsx';
 import { doorCopy } from '../i18n/door.ts';
 import { PEOPLE, peopleCopy, type PersonId } from '../i18n/people.ts';
-import { LANGS, LANGUAGES } from '../core/langs.ts';
-import { talkCopy } from '../i18n/talk.ts';
-import { tourCopy, type StopId } from '../i18n/tour.ts';
+import { LANGUAGES } from '../core/langs.ts';
+import { tourCopy } from '../i18n/tour.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { foodLeft, openPerson, useChanged, usePerson } from '../state/people.ts';
 import { useNow, useStore } from '../state/store.ts';
+import { Guide, GuideRows, Links } from './Guide.web.tsx';
 import { Languages } from './Languages.tsx';
 import { StartAgain } from './person.web.tsx';
 import { Backdrop } from '../ui/Backdrop.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, Chip, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Button, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
 import { hidden, PHONE_BAR, PhoneBar } from '../ui/PhoneBar.tsx';
 import { Row } from '../ui/Row.tsx';
@@ -69,7 +68,8 @@ function useLines(): (id: PersonId) => string | undefined {
   };
 }
 
-function People({ label, onPick }: { label?: string; onPick: (id: PersonId) => void }) {
+/** One line for each. `told` adds what is true about them, on the page that is only for choosing. */
+function People({ label, told, onPick }: { label?: string; told?: boolean; onPick: (id: PersonId) => void }) {
   const { lang, copy } = useCopy();
   const open = usePerson((s) => s.id);
   const demo = useStore((s) => s.demo);
@@ -79,7 +79,9 @@ function People({ label, onPick }: { label?: string; onPick: (id: PersonId) => v
       <Section label={label}>
         {PEOPLE.map(({ id }, i) => {
           const on = demo && id === open;
-          return <Row key={id} first={!i} title={<T w={on ? 's' : 'm'}>{peopleCopy[lang][id].name}</T>} note={lineOf(id)} arrow="none" right={on ? <Icon name="check" size={20} /> : null} onPress={() => onPick(id)} />;
+          const { name } = peopleCopy[lang][id];
+          const line = lineOf(id);
+          return <Row key={id} first={!i} on={on} role="radio" label={line ? `${name}. ${line}` : name} title={<T w={on ? 's' : 'm'}>{name}</T>} note={told ? line : undefined} right={<View>{on ? <Icon name="check" size={20} /> : null}</View>} onPress={() => onPick(id)} />;
         })}
       </Section>
     </View>
@@ -102,7 +104,7 @@ function Choose() {
             <T size="h1" w="s" accessibilityRole="header" style={{ flex: 1 }}>{say.whose}</T>
           </View>
         </OnPage>
-        <People onPick={(id) => goTo(() => pick(id))} />
+        <People told onPick={(id) => goTo(() => pick(id))} />
         <OnPage><T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T></OnPage>
       </ScrollView>
     </View>
@@ -146,16 +148,18 @@ function PhoneTop({ onPress, onSkip }: { onPress: () => void; onSkip: () => void
   );
 }
 
-/** On a phone there is no room beside the app, so a page comes before it: what the app is, seen at work, and one thing to do. It lies over Home, which is ready underneath. */
+/**
+ * On a phone there is no room beside the app, so a page comes before it: what the app is, seen at work, and four things to try. It lies over Home,
+ * which is ready underneath, and it is there again after each of them, until they open one of the main pages.
+ */
 function First() {
   const { lang, copy } = useCopy();
   const say = copy.stage;
   const door = doorCopy[lang];
   const still = useReducedMotion();
-  const month = monthName(useNow(), lang);
   const { pick, failed } = usePick();
   const [choosing, setChoosing] = useState(false);
-  const go = (href: Href) => () => { met(); open(href); };
+  const go = (href: Href) => () => open(href);
   return (
     <Animated.View exiting={still ? undefined : FadeOut.duration(220)} style={{ position: 'absolute', inset: 0, backgroundColor: c.page }}>
       <Backdrop />
@@ -177,73 +181,20 @@ function First() {
           <PhoneTop onPress={go('/shop')} onSkip={go('/shop?show=skip')} />
           <Button label={door.tryIt} onPress={go('/shop')} />
         </View>
-        <Section>
-          <Row first title={talkCopy[lang].ask} note={tourCopy[lang]('').sarvam(LANGS.length)} onPress={go('/ask?type=1')} />
-          <Row title={say.month(month)} onPress={go('/recap')} />
-          <Row title={say.look} onPress={() => { met(); router.replace('/'); }} />
-        </Section>
+        <View style={{ gap: 12 }}>
+          <GuideRows leaving={(id) => { if (id === 'goals') met(); }} />
+          <Section><Row first title={say.look} onPress={met} /></Section>
+        </View>
         {PEOPLE.length > 1 ? (
           <People label={say.whose} onPick={(id) => void pick(id)} />
         ) : null}
         <OnPage style={{ gap: 8 }}>
           <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
           <T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T>
+          <Links />
         </OnPage>
       </ScrollView>
     </Animated.View>
-  );
-}
-
-/** One stop for each thing the app does. `at` are the pages of the phone that belong to it. */
-const TOUR: { id: StopId; href: Href; at: string[] }[] = [
-  { id: 'before', href: '/shop', at: ['/shop'] },
-  { id: 'ask', href: '/ask?type=1', at: ['/ask', '/chats'] },
-  { id: 'calendar', href: '/calendar', at: ['/calendar'] },
-  { id: 'goals', href: '/goal', at: ['/goal'] },
-  { id: 'month', href: '/recap', at: ['/recap', '/story'] },
-  { id: 'home', href: '/', at: ['/'] },
-  { id: 'sees', href: '/sees', at: ['/sees'] },
-];
-const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'https://github.com/sakshi-dhenge/SpendIQ' } as const;
-
-/**
- * The features, one open at a time, and the phone beside them is on its page. It works both ways: opening one moves the phone, and
- * moving around in the phone opens the one that explains where they are.
- */
-function Tour({ compact }: { compact?: boolean }) {
-  const { lang } = useCopy();
-  const say = tourCopy[lang](monthName(useNow(), lang));
-  const openBudget = useStageState((s) => s.openBudget);
-  const person = usePerson((s) => s.id);
-  const question = peopleCopy[lang][person].asks[person === 'sample' ? 1 : 0];
-  const path = usePathname();
-  const [on, setOn] = useState<StopId>(() => TOUR.find((x) => x.at.includes(path))?.id ?? 'home');
-  useEffect(() => { const here = TOUR.find((x) => x.at.includes(path)); if (here) setOn(here.id); }, [path]);
-  const go = ({ id, href }: (typeof TOUR)[number]) => {
-    setOn(id);
-    if (router.canDismiss()) router.dismissAll();
-    router.navigate(href);
-  };
-  const act = (id: StopId) => {
-    switch (id) {
-      case 'before': return openBudget ? openBudget() : open('/shop?show=budget');
-      case 'ask': return router.replace({ pathname: '/ask', params: { q: question } });
-      case 'calendar': return router.push('/where');
-      case 'goals': return router.push('/ways');
-      case 'month': return router.replace('/recap?page=1');
-      case 'home': return router.push('/accounts');
-      case 'sees': return router.replace('/sees?show=budgets');
-    }
-  };
-  return (
-    <Section label={say.tour}>
-      {TOUR.map((x, i) => (
-        <Row key={x.id} first={!i} compact={compact} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
-          <T color={c.sub}>{say.stops[x.id].text}</T>
-          <View style={{ alignSelf: 'flex-start' }}><Chip label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} /></View>
-        </Row>
-      ))}
-    </Section>
   );
 }
 
@@ -251,7 +202,6 @@ function Tour({ compact }: { compact?: boolean }) {
 function Around() {
   const { lang, copy } = useCopy();
   const say = copy.stage;
-  const tour = tourCopy[lang]('');
   const [choosing, setChoosing] = useState(false);
   const { pick, failed } = usePick();
   return (
@@ -260,20 +210,14 @@ function Around() {
         <People label={say.whose} onPick={(id) => void pick(id)} />
       ) : null}
       <Section>
-        <Row first title={tour.language} note={tour.sarvam(LANGS.length)} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
+        <Row first title={tourCopy[lang]('').language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
           <Languages onDone={() => setChoosing(false)} />
         </Row>
         <StartAgain />
       </Section>
-      <OnPage style={{ gap: 12, paddingTop: 4 }}>
-        <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
-        <View style={{ flexDirection: 'row', gap: 20 }}>
-          {(['android', 'code'] as const).map((x) => (
-            <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <T size="small" w="s">{tour[x]}</T><Icon name="next" size={14} />
-            </Tap>
-          ))}
-        </View>
+      <OnPage style={{ gap: 4, paddingTop: 4 }}>
+        <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : say.foot}</T>
+        <Links />
       </OnPage>
     </View>
   );
@@ -282,7 +226,7 @@ function Around() {
 /** From this width the people have a side of their own. */
 const THREE = 1180;
 
-/** The demo's way in. On a wide browser the app is in a phone between what it does and whose month it shows. On a phone a first page comes before it, once. */
+/** The demo's way in. On a wide browser the app is in a phone between what it does and whose month it shows. On a phone a first page comes before it. */
 export function Stage({ children }: { children: ReactNode }) {
   const { width, height } = useWindowDimensions();
   const { lang, copy } = useCopy();
@@ -337,7 +281,7 @@ export function Stage({ children }: { children: ReactNode }) {
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <Backdrop />
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Math.min(88, width * (width < 1360 ? 0.03 : 0.045)), paddingHorizontal: width < 1360 ? 24 : 32 }}>
-        <ScrollView showsVerticalScrollIndicator={!three} style={three ? side : { maxWidth: 400, height }} contentContainerStyle={inner(424, true)}>
+        <ScrollView showsVerticalScrollIndicator={!three} style={three ? side : { maxWidth: 400, height }} contentContainerStyle={{ ...inner(424, true), paddingTop: three ? Math.max(16, (height - (short ? 480 : 620)) / 3) : short ? 16 : 24 }}>
           <Rise still={still}>
             <OnPage style={{ gap: short ? 4 : 8 }}>
               <T size="big" w="s">SpendIQ</T>
@@ -345,7 +289,7 @@ export function Stage({ children }: { children: ReactNode }) {
               <T color={c.onSky}>{doorCopy[lang].what}</T>
             </OnPage>
           </Rise>
-          <Rise still={still} wait={120}><Tour compact={short} /></Rise>
+          <Rise still={still} wait={120}><Guide compact={short} /></Rise>
           {!three && shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           {three ? null : <Rise still={still} wait={200}><Around /></Rise>}
         </ScrollView>
@@ -359,7 +303,7 @@ export function Stage({ children }: { children: ReactNode }) {
           </View>
         </View>
         {three ? (
-          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: short ? 16 : Math.max(24, (height - 560) / 2) }}>
+          <ScrollView showsVerticalScrollIndicator={false} style={side} contentContainerStyle={{ ...inner(336), paddingTop: Math.max(16, (height - 440) / 2) }}>
             <Rise still={still} wait={200}><Around /></Rise>
             {shopping ? <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage> : null}
           </ScrollView>

@@ -29,7 +29,7 @@ export function Row({ icon, title, note, right, act, below, onPress, open, child
   open?: boolean; children?: ReactNode;
   first?: boolean; label?: string; hint?: string;
   /** Makes the row a switch, drawn at its end unless `right` draws it another way. Without `onPress` it can't be turned. */
-  on?: boolean; role?: 'switch' | 'checkbox';
+  on?: boolean; role?: 'switch' | 'checkbox' | 'radio';
   /** `room` keeps the place of an arrow, so amounts stay in line in a list where other rows have one. */
   arrow?: 'go' | 'open' | 'room' | 'none';
   /** Tighter vertical room for a short laptop sidebar, still 44 tall to tap. */

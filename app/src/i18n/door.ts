@@ -3,7 +3,7 @@ import { inEvery } from './every.ts';
 /** The live demo's first page on a phone, and the page of its pretend shop where the money leaves. */
 const en = {
   /** Under the tagline: what the app does, for somebody who has never heard of it. */
-  what: 'SpendIQ reads your bank’s messages, sorts every payment, and tells you what’s left as you open Swiggy or Amazon.',
+  what: 'SpendIQ reads your bank’s messages, and says what’s left as you open Swiggy or Amazon.',
   /** The one filled button. */
   tryIt: 'Try it with a demo order',
   upi: { title: 'Pay with UPI', to: (shop: string) => `Paying ${shop}`, from: 'From', bank: (name: string) => `${name} account`, account: 'Your bank account' },
