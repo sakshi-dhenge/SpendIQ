@@ -4,6 +4,7 @@ import { clock, shortDate } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
 import { isFresh } from '../core/moneyNow.ts';
 import type { Lang } from '../core/types.ts';
+import { mailCopy } from '../i18n/mail.ts';
 import { accountCopy } from '../i18n/accounts.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useStore } from '../state/store.ts';
@@ -32,7 +33,9 @@ export function Accounts({ now, width }: { now: Date; width: number }) {
   const s = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = accountCopy[lang];
-  const { accounts: a } = useAccounts(s, now);
+  const { accounts } = useAccounts(s, now);
+  // Until their emails are read to the end, what the cards owe is as unknown as what the bank has.
+  const a = accounts.reading ? { ...accounts, cards: [], next: undefined } : accounts;
   const half = a.cards.length ? width / 2 - PAD * 1.5 : width - PAD * 2;
   // Two amounts side by side are one size, or the shorter one would look like more.
   const size = Math.min(...[a.inBank, a.cards.length ? a.onCards : undefined].map((n) => (n === undefined ? SIZE : fitted(n, SIZE, half))));
@@ -40,7 +43,7 @@ export function Accounts({ now, width }: { now: Date; width: number }) {
   return (
     <Panel style={{ flexDirection: 'row', gap: PAD, paddingVertical: PAD }}>
       {a.banks.length && a.inBank !== undefined ? <Fact label={say.bank} amount={a.inBank} size={size} width={half} onPress={open('bank')} /> : (
-        <View style={{ width: half, alignItems: 'flex-start', gap: 4 }}><T size="small" color={c.sub}>{say.bank}</T><Chip label={say.add} onPress={type} /></View>
+        <View style={{ width: half, alignItems: 'flex-start', gap: 4 }}><T size="small" color={c.sub}>{say.bank}</T>{a.reading ? <T size="small">{mailCopy[lang].reading}</T> : <Chip label={say.add} onPress={type} />}</View>
       )}
       {a.cards.length ? <><View style={{ width: 1, backgroundColor: c.edge }} /><Fact label={a.cards.length > 1 ? say.cards : say.card} amount={a.onCards} size={size} width={half} onPress={open('card')} late={late} /></> : null}
     </Panel>

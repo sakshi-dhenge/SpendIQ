@@ -136,7 +136,7 @@ export const onImportSettle = (f: ImportSettle) => { importSettle = f; };
 const sameTold = (a: Told[], b: Told[]) =>
   a.length === b.length && a.every((x, i) => {
     const y = b[i];
-    return x.kind === y.kind && x.account === y.account && x.at === y.at && x.amount === y.amount && x.due === y.due && x.least === y.least && x.via === y.via;
+    return x.kind === y.kind && x.account === y.account && x.at === y.at && x.amount === y.amount && x.due === y.due && x.least === y.least && x.via === y.via && x.early === y.early;
   });
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;

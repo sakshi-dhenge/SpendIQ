@@ -120,20 +120,24 @@ function tillPayText(ctx: ToolCtx): string | undefined {
   return `Until payday, ${longDate(t.on, EN)}: ${due.length ? due.join('; ') : 'no bill and no regular payment is due before it'}. ${t.there < 0 ? `It doesn't last till payday: ${rupees(-t.there)} is missing after the ${rupees(t.budgets)} the budgets still need` : `It lasts till payday, and after everything that has a job ${rupees(t.there)} is free`}.`;
 }
 const WHEN_SHORT = 'When spending less can\'t close the gap: food, rent and bills come first, ask the lender for a smaller EMI or more time before the due date, pay at least the minimum on a card, and take no new loan.';
+/** What a bank holds, in words. A minus is easily lost on the way to an answer, and then a debt sounds like money. */
+const held = (n: number) => (n < 0 ? `${rupees(-n)} overdrawn, so there is no money in it` : rupees(n));
+const READING = 'Their bank emails are still being read from the beginning, so what the bank has and what the cards owe is not known yet, and an amount said earlier in this conversation may be wrong. Say so plainly, give no amount for either, and ask them to try again in a few minutes.';
 /** What the banks and cards said, with every step of a sum, so that nothing in it has to be guessed. */
 export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
   const { l, now } = ctx;
   const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  if (a.reading) return READING;
   const cards = cardLines(ctx);
-  if (of === 'card') return cards.length ? joined([...cards, 'A card costs nothing when the whole bill is paid by its day, every month. When part of a bill is left, everything new is charged interest from the day it is bought. Autopay for the full bill, not the minimum, makes sure of it.', a.inBank !== undefined && `${rupees(a.inBank)} is in the bank now.`]) : 'No card was seen in their messages.';
+  if (of === 'card') return cards.length ? joined([...cards, 'A card costs nothing when the whole bill is paid by its day, every month. When part of a bill is left, everything new is charged interest from the day it is bought. Autopay for the full bill, not the minimum, makes sure of it.', a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card was seen in their messages.';
   if (!f || a.inBank === undefined) return joined(['No bank balance is known yet, so what is free is not known. They can add it once in the app.', of === 'free' && usualText(ctx)]);
-  const banks = `${rupees(a.inBank)} in the bank now: ${a.banks.map((b) => `${bank(b.account)} ${rupees(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.`;
+  const banks = `${a.inBank < 0 ? `The bank is below zero: ${held(a.inBank)}. Say "overdrawn" or "below zero" with that amount` : `${rupees(a.inBank)} in the bank now`}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.${a.quiet.length ? ` Not counted, because its balance is not known: ${a.quiet.map(bank).join(', ')}.` : ''}`;
   const till = tillPayText(ctx);
   if (of === 'bank') return joined([banks, till, ...cards]);
   const next = monthName(new Date(now.getFullYear(), now.getMonth() + 1, 1), EN);
   return joined([
     f.free < 0 ? `${rupees(-f.free)} short: the bank has less than what is owed on cards, what leaves before the next pay and the budgets need. ${WHEN_SHORT}` : `${rupees(f.free)} is free to save now: it's what stays after their bills${[', the budgets', f.cushion && `the ${rupees(f.cushion)} they always keep`, f.goal && `their virtual wallet for ${l.goal.name}`].filter(Boolean).join(', ')}, all taken out already. It is free to use: it can be saved, or carried into ${next} and spent.`,
-    `How: ${rupees(f.bank)} in the bank, less ${rupees(f.card)} owed on cards, ${rupees(f.coming)} of regular payments that leave before the next pay, ${rupees(f.budgets)} the budgets still need${f.cushion ? `, ${rupees(f.cushion)} they always keep in the bank` : ''}${f.goal ? `, ${rupees(f.goal)} in the virtual wallet for the goal` : ''}.`,
+    `How: ${held(f.bank)} in the bank, less ${rupees(f.card)} owed on cards, ${rupees(f.coming)} of regular payments that leave before the next pay, ${rupees(f.budgets)} the budgets still need${f.cushion ? `, ${rupees(f.cushion)} they always keep in the bank` : ''}${f.goal ? `, ${rupees(f.goal)} in the virtual wallet for the goal` : ''}.`,
     till, ...cards, usualText(ctx),
   ]);
 }
@@ -246,16 +250,21 @@ export function monthPlan(ctx: ToolCtx): MonthPlan | undefined {
   const anyway = n.apart + n.usual - sum(budgets.map((x) => x.usual));
   return {
     month: dayKey(n.at).slice(0, 7), budgets, anyway, anywayOf: [...n.apartOf.map((x) => ({ id: x.is as string, usual: x.amount })), ...loose].sort((a, b) => b.usual - a.usual).map((x) => x.id),
-    ...(n.pay && { pay: n.pay, stays: n.pay - anyway - sum(budgets.map((x) => x.limit)) }),
+    ...(n.pay && !withoutPay(ctx.heard) && { pay: n.pay, stays: n.pay - anyway - sum(budgets.map((x) => x.limit)) }),
   };
 }
 
+/** "What if I earn nothing next month?" Their usual pay must not stand in the answer. */
+const NO_PAY = /\b(?:no|without|zero|lose|lost|losing)\b[^.?!]{0,20}\b(?:pay|salary|income|job|earnings?)\b|\b(?:don'?t|do not|didn'?t|won'?t|not|earn|get)\b[^.?!]{0,16}\b(?:earn|get paid|nothing)\b|\b(?:salary|pagaa?r|income|kamai|tankhwah|naukri)\b[^.?!]{0,16}\b(?:nahi\w*|na|band|chali|nah?i)\b|\b(?:nahi\w*|na)\b[^.?!]{0,8}\bkama\w*|\bkama\w*[^.?!]{0,8}\bnahi\w*|(?:सैलरी|तनख़?्वाह|कमाई|पगार|नौकरी|नोकरी|इनकम)[^।.?!]{0,16}(?:नहीं|नाही|बंद|न )|(?:नहीं|नाही)[^।.?!]{0,8}कमा|कमा[^।.?!]{0,10}(?:नहीं|नाही)/i;
+export const withoutPay = (heard: string) => NO_PAY.test(heard);
 /** Next month as the last whole ones went, part by part, with the gap and what could close it. */
 const WANTS = /\bsav(?:e|ing)\b|\bbacha\w*|\bvacha?v\w*|बचा|बचत|वाचव/i;
 export function nextMonthText(ctx: ToolCtx): string {
   const { l, now } = ctx;
-  const n = nextMonth(l, now);
-  if (!n) return 'No whole month was seen yet, so next month can\'t be told.';
+  const usually = nextMonth(l, now);
+  if (!usually) return 'No whole month was seen yet, so next month can\'t be told.';
+  const none = withoutPay(ctx.heard);
+  const n = none ? { ...usually, pay: undefined, over: undefined } : usually;
   const name = monthName(n.at, EN);
   const best = chosenOf(ctx);
   const kept = sum(best.map((x) => x.keeps));
@@ -267,13 +276,14 @@ export function nextMonthText(ctx: ToolCtx): string {
   return joined([
     plan.stays !== undefined && `${rupees(Math.abs(plan.stays))} ${plan.stays < 0 ? 'is still missing' : 'stays'} in ${name} with the plan drawn under your words. For a plan, say this first.`,
     want !== undefined && plan.stays !== undefined && (plan.stays >= want ? `They want to save ${rupees(want)}, and this plan leaves that.` : `They want to save ${rupees(want)}. This plan is ${rupees(want - plan.stays)} away from it, so say that too.`),
-    n.over === undefined ? `${rupees(n.usual + n.apart)}: what ${name} takes if it goes like a usual month. Their pay is not known, so nobody can say what stays over. Ask them for it.`
+    none ? `They ask about a ${name} with no pay at all. ${rupees(n.usual + n.apart)} goes out in a usual month, so all of it would have to come from what is in the bank. Say this amount first, and never count their usual pay.${a.reading || a.inBank === undefined ? ' What the bank has is not known yet, so say that too.' : ''}`
+      : n.over === undefined ? `${rupees(n.usual + n.apart)}: what ${name} takes if it goes like a usual month. Their pay is not known, so nobody can say what stays over. Ask them for it.`
       : n.over < 0 ? `${rupees(-n.over)} is missing in ${name} if it goes like a usual month, without the plan: pay ${rupees(n.pay!)}, against ${rupees(n.usual)} of everyday spending${n.apart ? ` and ${rupees(n.apart)} that leaves by itself` : ''}.` : `${rupees(n.over)} stays over in ${name} if it goes like a usual month, without the plan: pay ${rupees(n.pay!)}, against ${rupees(n.usual + n.apart)} going out.`,
     n.apartOf.length > 0 && `Leaves by itself: ${n.apartOf.map((x) => `${rupees(x.amount)} ${IS[x.is]}`).join('; ')}.`,
     `Everyday spending in a usual month, the average of the last ${n.of}: ${n.parts.slice(0, 7).map((x) => `${partOf(x.id, ctx)} ${rupees(x.usual)}`).join(', ')}. In all ${rupees(n.usual)}.`,
     n.over !== undefined && kept + n.over < 0 && WHEN_SHORT,
     n.over !== undefined && n.over < 0 && unplacedText(ctx),
-    a.next && `${rupees(a.next.left)} of card bill is due on ${day(a.next.due)}, for things already bought. ${a.inBank === undefined ? '' : `The bank has ${rupees(a.inBank)} now${a.inBank < a.next.left ? `, not enough to pay all of it${least ? `. At least the minimum of ${rupees(least)} has to be paid by that day` : ''}` : ''}.`}`,
+    a.next && `${rupees(a.next.left)} of card bill is due on ${day(a.next.due)}, for things already bought. ${a.inBank === undefined ? '' : `The bank has ${held(a.inBank)} now${a.inBank < a.next.left ? `, not enough to pay all of it${least ? `. At least the minimum of ${rupees(least)} has to be paid by that day` : ''}` : ''}.`}`,
     best.length > 0 && `What could change: ${best.map((x) => x.text).join('. ')}. Together these changes keep about ${rupees(kept)}${n.over !== undefined && n.over < 0 ? (kept + n.over < 0 ? ', which is far from closing the gap' : ', which closes the gap') : ''}. The plan counts them already.`,
     !(n.over !== undefined && n.over < 0) && unplacedText(ctx),
     plan.budgets.length > 0 && `The plan, with a button that starts it on 1 ${name}: ${rupees(plan.anyway)} goes anyway, then ${plan.budgets.map((x) => `${partOf(x.id, ctx)} ${rupees(x.limit)}, where a usual month takes ${rupees(x.usual)}`).join('; ')}.`,

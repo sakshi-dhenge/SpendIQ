@@ -345,6 +345,12 @@ holds the reasons.
 - **Fix the kind of question, not the sentence.** Four blind rounds by three different models found faults in about half of all answers each time,
   though every fault of the round before was fixed. New testers use new words. After a round, ask twenty more questions of the same kind yourself. We did that
   after the fourth, and the fifth found faults in one answer of five.
+- **A minus sign is not a detail.** Tidying took the minus off every amount, so an account below zero was read out as money in the bank. What a result
+  means goes in its words, "overdrawn", and an answer that says such an amount without them is sent back.
+- **Half-read is not known.** A new email reader starts again from the oldest email, and until it ended, an old balance less every payment since was told as
+  today's. It changed with every question. Until everything is read, the app says it is still reading and gives no amount. A balance that counting takes below
+  zero isn't known either: money came in that we never saw.
+- **"What if I earn nothing" is a question about no pay.** The answer still counted the usual pay. What they suppose comes before what we know.
 
 ## Machines and phones
 

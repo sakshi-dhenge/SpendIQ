@@ -52,14 +52,15 @@ const PLAIN = { after: '', fraction: 0, tone: 'plain', text: '' } as const;
 function cardAnswer(ask: Ask, named: CardNow[], l: World, now: Date, lang: Lang): AskAnswer | undefined {
   const copy = cardFactCopy[lang];
   const told = l.told ?? [];
-  const { cards, inBank, onCards, next } = accountsNow(told, l.spends, now);
+  const { cards, inBank, onCards, next, reading } = accountsNow(told, l.spends, now);
+  if (reading) return undefined;
   const day = (iso: string) => longDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso), lang);
   if (ask === 'after_card') {
     if (inBank === undefined || !onCards) return undefined;
     const left = inBank - onCards;
-    return { ...PLAIN, here: true, tone: left < 0 ? 'low' : 'plain', headline: rupees(left), after: copy.afterCard.after, text: next && next.left < onCards ? copy.afterCard.bill(next.left, day(next.due)) : '', sum: [{ name: accountCopy[lang].bank, amount: inBank }, { name: copy.afterCard.card, amount: onCards }] };
+    return { ...PLAIN, here: true, tone: left < 0 ? 'low' : 'plain', headline: rupees(Math.abs(left)), after: left < 0 ? accountCopy[lang].sheet.short : copy.afterCard.after, text: next && next.left < onCards ? copy.afterCard.bill(next.left, day(next.due)) : '', sum: [{ name: accountCopy[lang].bank, amount: inBank }, { name: copy.afterCard.card, amount: onCards }] };
   }
-  if (ask === 'after_bill') return inBank === undefined || !next ? undefined : { ...PLAIN, tone: inBank < next.left ? 'low' : 'plain', headline: rupees(inBank - next.left), after: copy.afterBill.after, text: copy.afterBill.bill(next.left, day(next.due)) };
+  if (ask === 'after_bill') return inBank === undefined || !next ? undefined : { ...PLAIN, tone: inBank < next.left ? 'low' : 'plain', headline: rupees(Math.abs(inBank - next.left)), after: inBank < next.left ? accountCopy[lang].sheet.short : copy.afterBill.after, text: copy.afterBill.bill(next.left, day(next.due)) };
   const k = (named.length ? named : [...cards].sort((a, b) => Number(!!b.bill) - Number(!!a.bill) || b.owed - a.owed))[0];
   if (!k) return undefined;
   const card = copy.name(first(k.account));

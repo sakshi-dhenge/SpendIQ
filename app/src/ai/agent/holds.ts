@@ -50,6 +50,14 @@ export const theirs = (next: string) => !HIS.test(next);
 const HOLDS = /\b(?:wallet|balance|khat[ae] mein)\b|वॉलेट|बैलेंस|बॅलन्स|खाते में|खात्यात/i;
 export const spentAsHeld = (say: string, spent: ReadonlySet<number>) => sentences(say).filter((s) => HOLDS.test(s) && !/\b(?:spent|went|spend|kharch)\b|खर्च/i.test(s)).flatMap(amountsIn).find((n) => spent.has(n));
 
+const BELOW = /\b(?:overdrawn|overdraft|below|minus|negative|short|missing|less|owes?|under)\b|\bkam(?:i)?\b|\bkami\b|माइनस|मायनस|शून्य|ज़ीरो|जीरो|निगेटिव|ओवरड्रा|कम|कमी|शॉर्ट|மைனஸ்|மைனஸ|మైనస్|ಮೈನಸ್|മൈനസ്|মাইনাস|માઈનસ|માઇનસ|ਮਾਈਨਸ|ਮਾਇਨਸ|ମାଇନସ/i;
+const UNDER = /-₹\s?(\d[\d,]*)|₹\s?(\d[\d,]*) overdrawn/g;
+/** What a result gave as below zero, said as if it were there. */
+export function debtAsMoney(say: string, told: string): number | undefined {
+  const under = new Set([...told.matchAll(UNDER)].map((m) => Number((m[1] ?? m[2]).replace(/,/g, ''))));
+  return under.size ? sentences(say).filter((s) => !BELOW.test(s)).flatMap(amountsIn).find((n) => under.has(n)) : undefined;
+}
+
 /** Whatever isn't in the picture: "the rest are larger ones like rent". */
 const OTHERS = /\b(?:the (?:rest|others|remaining ones)|other (?:payments|ones)) (?:are|were|is|was|went)\b/i;
 export const restSaid = (say: string) => OTHERS.exec(say)?.[0];

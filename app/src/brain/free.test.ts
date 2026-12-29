@@ -27,7 +27,10 @@ const people: [string, Saved][] = [
 const shown = (l: Ledger, now: Date) => Math.abs(moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free!.free);
 
 function same(l: Ledger, now: Date, where: string) {
-  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free!.free;
+  const all = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  // A small balance that the day's payments take below zero isn't known, so nobody says what is free.
+  if (!all.free) { assert.equal(all.accounts.quiet.length, 1, where); return 0; }
+  const free = all.free.free;
   assert.equal(answer({ kind: 'money', of: 'free' }, l, now, 'en-IN').headline, rupees(shown(l, now)), where);
   assert.ok(moneyText('free', { l, now, lang: 'en-IN', heard: 'how much is free?' } as ToolCtx).startsWith(rupees(shown(l, now))), where);
   assert.equal(tillPayday({ ...l, payday: l.payday ?? 1 }, now)!.there, moneyNow({ ...l, payday: l.payday ?? 1, told: l.told ?? [] }, now, l.choices).free!.free, where);
@@ -45,18 +48,21 @@ function same(l: Ledger, now: Date, where: string) {
     assert.ok(free <= 0, `${where}: ₹${free} is called free, and ₹${accounts.onCards + leaves} still leaves of ₹${accounts.inBank}`);
     assert.deepEqual([canAdd(l, now), cards.length, said], [0, 0, undefined], where);
   }
+  return 1;
 }
 
 test('how much is free is one number on Home, on “Your money”, in Chanakya’s words, in a notice and till payday, for everyone in the demo', () => {
-  for (const [who, l] of people.slice(0, 4)) same(l, new Date(l.demoClock), who);
+  for (const [who, l] of people.slice(0, 4)) assert.equal(same(l, new Date(l.demoClock), who), 1, who);
 });
 
 test('it is the same on every day of the invented people, and nothing is offered while a bill before the next pay isn’t covered', () => {
+  let [known, days] = [0, 0];
   for (const [who, l] of people) for (let back = 60; back >= 0; back -= 2) {
     const now = new Date(+new Date(l.demoClock) - back * 86_400_000);
     const account = l.told?.find((r) => r.kind === 'balance')?.account ?? 'HDFC';
-    for (const amount of [1500, 9000, 40_000]) same({ ...l, told: [...(l.told ?? []).filter((r) => r.kind !== 'balance' && Date.parse(r.at) <= +now), { kind: 'balance', account, at: now.toISOString(), amount }] }, now, `${who}, ${dayKey(now)}, ₹${amount}`);
+    for (const amount of [1500, 9000, 40_000]) days++, known += same({ ...l, told: [...(l.told ?? []).filter((r) => r.kind !== 'balance' && Date.parse(r.at) <= +now), { kind: 'balance', account, at: now.toISOString(), amount }] }, now, `${who}, ${dayKey(now)}, ₹${amount}`);
   }
+  assert.ok(known > days * 0.9, `${known} of ${days}`);
 });
 
 test('no page works it out for itself', () => {
