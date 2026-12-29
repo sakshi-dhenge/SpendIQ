@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { confirmedRent, tell } from '../core/about.ts';
 import { APP_BUDGETS, appOn, appsToShow, budgetOn, switchApp, switchBudget } from '../core/apps.ts';
 import { firstBudgets } from '../core/budgets.ts';
 import { dueDate, rupees } from '../core/format.ts';
@@ -17,6 +18,7 @@ import type { GuardPermission } from '../guard/types.ts';
 import { goalCopy } from '../i18n/goal.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
+import { useAbout } from '../state/about.ts';
 import { world } from '../state/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { now, useStore } from '../state/store.ts';
@@ -135,12 +137,18 @@ function Page({ title, note, children, save }: { title: string; note: string; ch
 function Pay() {
   const s = useStore();
   const t = useCopy().copy.setup.pay;
+  const rent = confirmedRent(useAbout((a) => a.book), s.profile.rent, now());
   // Half-typed numbers stay here until Save, so leaving midway can't save a zero.
-  const [d, setD] = useState({ pay: s.profile.monthlyPay, rent: s.profile.rent ?? 0 });
+  const [d, setD] = useState({ pay: s.profile.monthlyPay, rent: rent?.amount ?? 0 });
   const keep = () => {
     // Someone who skipped this at the start has only the default budgets. Their first salary is what makes a plan.
     const first = !s.profile.monthlyPay && !s.spends.length;
-    s.setProfile({ monthlyPay: d.pay, rent: d.rent || undefined });
+    // A sample rent known only from their answers must not reserve another bill in the bank.
+    const separate = s.demo && s.profile.rent === undefined && rent !== undefined;
+    s.setProfile({ monthlyPay: d.pay, ...(!separate && { rent: d.rent || undefined }) });
+    if (d.rent !== (rent?.amount ?? 0)) {
+      useAbout.setState(({ book }) => ({ book: tell(book, [{ key: 'bill', subject: 'rent', value: { ...rent, amount: d.rent } }], 'chose', now()) }));
+    }
     if (first) for (const k of firstBudgets(s.categories, [], { pay: d.pay, bills: d.rent, goal: Math.min(s.goal.target, monthlyPlan(s.goal)) }, now())) s.saveCategory(k);
   };
   return (

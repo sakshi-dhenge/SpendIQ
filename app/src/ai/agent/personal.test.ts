@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { emptyBook } from '../../core/about.ts';
+import { emptyBook, tell } from '../../core/about.ts';
 import { withSample } from '../../core/aboutSample.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } from '../../core/seed.ts';
 import { earlierSpends } from '../../core/seedEarlier.ts';
 import type { World } from './context.ts';
@@ -52,4 +53,15 @@ test('a goal by name or kind wins over the last question without changing the se
   await check(person('family'), ['School fees'], /₹10,799.*₹24,000/, 'School fees');
   await check(person('student'), ['Headphones'], /₹1,040.*₹6,000/, 'Headphones');
   await check(person('emis'), ['How much have I saved for emergencies?'], /₹600.*₹4,000/, 'Emergency money');
+});
+
+test('confirmed rent keeps its day and stays distinct from a debit', async () => {
+  const l = person('first');
+  await check(l, ['How much is my rent?'], /₹12,000.*3rd.*haven’t seen/);
+  useAbout.setState(({ book }) => ({ book: tell(book, [{ key: 'bill', subject: 'rent', value: { amount: 15000, day: 3 } }], 'chose', now) }));
+  await check(l, ['How much is my rent?'], /₹15,000.*3rd.*haven’t seen/);
+  assert.equal(moneyNow({ ...l, told: l.told! }, now, l.choices).free?.free, 13731);
+  for (const [id, rent] of [['student', '6,500'], ['emis', '9,500'], ['family', '15,500']]) {
+    await check(person(id), ['How much is my rent?'], new RegExp(rent + '.*I saw a payment'));
+  }
 });

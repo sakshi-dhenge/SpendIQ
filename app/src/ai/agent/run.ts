@@ -47,7 +47,7 @@ import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { thatOne } from './thatOne.ts';
 import { ASKS, ifLimitIn, limitAgain, limitIn, paymentIn, paymentsIn, saysUndo, skipIn, tellMeIn } from './payments.ts';
-import { factRead, ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
+import { factIn, factRead, ifLimitAnswer, reads as readsOf } from './plainFacts.ts';
 import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './plainWords.ts';
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
@@ -583,7 +583,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
-  const words = r.goals ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
+  const fact = factIn(heard, at);
+  const personal = fact === 'rent' ? factRead(heard, l, at, lang) : undefined;
+  const words = r.goals || personal ? heard : onward(withTheirName(plainWords(stopIt(heard, talk, talk.turns.at(-1), l, at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {
@@ -672,7 +674,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const needs = again || deciding || shown ? undefined : needsIn(words, l, lang);
   // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
   const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
-  const explicit = r.goals ? (specific || readStatus('goal')) : undefined;
+  const explicit = r.goals ? (specific || readStatus('goal')) : personal;
   const surely = explicit ? [explicit] : again ?? shown ?? needs ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
