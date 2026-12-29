@@ -152,16 +152,21 @@ because it covers the top of somebody else's app, and for the web. The widget is
 
 ## Chanakya's pictures
 
-`figure.ts` picks one from what the tools found, and its sizes add up to the amount in his sentence. When they can't, there is none.
+A picture is there only when it says more than the sentence, and it is the simplest one that answers. Its sizes add up to the amount in the
+sentence. When they can't, there is none. How one is chosen is in [AGENT.md](AGENT.md#words-or-a-picture).
 
 | The question | The picture |
 |---|---|
-| How much this month | A line that climbs over last month's fainter one, with the gap named at today |
+| How much on food, yes or no, advice, a meaning | None. The sentence has said it |
+| Am I spending faster than last month | A line that climbs over last month's fainter one, with the gap named at today |
 | Where the month may end | The same line, going on dashed to the likely amount |
 | Where it went | One whole bar in the budgets' colours, the largest part's share over it, and a row for each part. Among shops only the largest has a colour |
 | By day | The calendar in small tiles, a costlier day deeper, the costliest ringed. Up to a week is columns |
-| By weekday, hour or month | A few wide columns, one of them dark with its amount. The usual month is a dashed line, and what this month may still add is a dashed outline |
+| Month on month, by week, weekday or hour | A few wide columns, one of them dark with its amount. The usual month is a dashed line, and what this month may still add is a dashed outline |
 | What changed | Steps from last month's amount to this month's, each from where the one before it ended. Less is green |
+| The largest places | Lying bars, the largest first, and everything else as one |
+| Several budgets over several months, or when they say table | A table with a sum at its foot |
+| When they say pie | A pie with the names and shares beside it. It is only offered otherwise |
 | Two shops | Two bars on one scale. What the larger has more is its own dark piece |
 | What repeats, bills to come | The weeks to come with those days filled, amber when within two days |
 | Can I buy it | The budget now and after on one scale. The purchase is a piece in the budget's colour, what another budget lends has that one's, and what is missing is red |

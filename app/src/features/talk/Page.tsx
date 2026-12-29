@@ -58,14 +58,14 @@ function Ground({ soft, height }: { soft: string; height: number }) {
 }
 
 /**
- * A conversation with Chanakya. What they said is on the right, and her answer is plain words on the page with one picture that
+ * A conversation with Chanakya. What they said is on the right, and his answer is plain words on the page with one picture that
  * proves it. The newest question goes to the top, so its answer is read from the start, and the field never leaves the bottom.
  */
 export default function Ask() {
   const s = useLedger();
   const { lang, copy } = useCopy();
   const t = useNow();
-  const { q, share, chat, begin, type } = useLocalSearchParams<{ q?: string; share?: string; chat?: string; /** She speaks first. */ begin?: string; /** Opened by a button that isn't a microphone, so she waits. */ type?: string }>();
+  const { q, share, chat, begin, type } = useLocalSearchParams<{ q?: string; share?: string; chat?: string; /** He speaks first. */ begin?: string; /** Opened by a button that isn't a microphone, so he waits. */ type?: string }>();
   const inset = useSafeAreaInsets();
   const [page, setPage] = useState<{ width: number; height: number }>();
   const reduced = useReducedMotion();

@@ -111,7 +111,8 @@ type Said = {
 const spanOf = (p: Past): Edit => (p.span ? { period: 'this_month', span: p.span } : { period: p.period });
 
 function moneyIn(heard: string, now: Date, cats: CategoryHint[]): Said {
-  const t = join(wordsOf(heard));
+  // "Good morning" is a greeting, and not a part of the day.
+  const t = join(wordsOf(heard.replace(/\bgood (?:morning|afternoon|evening|night)\b/gi, ' ')));
   const limit = aboveIn(t);
   const asksIf = !!limit.above && ASKS_IF.test(t) && !EACH.test(t);
   const { hours, days, text } = hoursIn(limit.text);
@@ -134,6 +135,9 @@ function moneyIn(heard: string, now: Date, cats: CategoryHint[]): Said {
 /** What was said, on top of what the last screen was about. What they left out of food says nothing about shopping. */
 const onTopOf = ({ but, subject }: Said, before: Money | undefined): Money =>
   edited(before ?? { period: 'this_month' }, but.without && before?.without && !subject ? { ...but, without: [...new Set([...before.without, ...but.without])].slice(0, 4) } : but);
+
+/** The money a sentence names, with nothing else read from it. */
+export const moneySaid = (heard: string, { categories }: Budgets, now: Date): Money => onTopOf(moneyIn(digits(heard), now, categories), undefined);
 
 /** Where it went: the budgets, and then the shops. One budget has only shops in it. */
 const whereIn = (of: Money): Look[] => [...(of.budget || of.names ? [] : [{ as: 'split', of, by: 'budget' } as const]), { as: 'split', of, by: 'place' }];

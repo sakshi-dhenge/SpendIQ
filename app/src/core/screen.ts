@@ -155,7 +155,7 @@ const idsOf = (rows: Entry[]) => rows.map((e) => e.s.id);
 
 const HOUR = 3_600_000;
 /** The payments a question is about, between two moments. */
-function paymentsFor(of: Money, l: Ledger, [start, end]: [Date, Date]): Entry[] {
+export function paymentsFor(of: Money, l: Ledger, [start, end]: [Date, Date]): Entry[] {
   // "Friday night" goes on after midnight. In a longer stretch, a night belongs to the date it is on.
   const oneDay = of.span ? of.span.from === of.span.to : of.period === 'today' || of.period === 'yesterday';
   const [from, to] = of.time === 'night' && oneDay ? [+start + 5 * HOUR, +end + 5 * HOUR] : [+start, +end];
