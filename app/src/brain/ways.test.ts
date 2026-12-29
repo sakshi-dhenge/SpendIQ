@@ -56,9 +56,20 @@ test('the coach says the same sum as the page, and nothing when there is nothing
 test('the change is never more than half of what they do now, and a single dear buy is no habit', () => {
   const eat = (n: number, amount: number) => Array.from({ length: n }, (_, i) => ({ id: `e${i}-${amount}`, at: new Date(2026, 11, 1 + (i % 25), 13).toISOString(), merchant: 'McDonalds', amount, categoryId: 'food', source: 'sms' as const }));
   const of = (spends: ReturnType<typeof eat>) => habitsOf({ ...l, spends: [...earlierSpends.filter((s) => s.categoryId !== 'food'), ...spends] } as Ledger, NOW).find((h) => h.of === 'eating_out');
-  for (const n of [2, 4, 5, 9, 15, 24]) { const h = of(eat(n, 400)); assert.ok(h && fewerAMonth(h) <= Math.max(1, (n * 30) / 26 / 2), `${n} meals`); assert.equal(h.saves, fewerAMonth(h) * 400); }
+  for (const n of [3, 4, 5, 9, 15, 24]) { const h = of(eat(n, 400)); assert.ok(h && fewerAMonth(h) <= Math.max(1, (n * 30) / 26 / 2), `${n} meals`); assert.equal(h.saves, fewerAMonth(h) * 400); }
   assert.equal(of(eat(3, 60)), undefined, 'three cups of tea are nobody’s problem');
   assert.equal(of([...eat(4, 400), ...eat(1, 9000)])?.each, 400);
+});
+
+test('a month that is over says which budget did it, and a budget that is over says its two sums', async () => {
+  const { answer } = await import('../core/ask.ts');
+  const spends = [...l.spends, { id: 'big', at: new Date(2026, 11, 20, 12).toISOString(), merchant: 'Croma', amount: 60_000, categoryId: 'shopping', source: 'sms' as const }];
+  for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as const) for (const route of [{ kind: 'left' }, { kind: 'category_left', categoryId: 'shopping' }] as const) {
+    const a = answer(route, { ...l, spends }, NOW, lang);
+    assert.match(a.text, /₹/, `${lang} ${route.kind}`);
+    assert.doesNotMatch(a.text, /undefined|NaN/);
+  }
+  assert.match(answer({ kind: 'left' }, { ...l, spends }, NOW, 'en-IN').text, /^Shopping is furthest over, by ₹/);
 });
 
 test('every way has words in three languages', () => {

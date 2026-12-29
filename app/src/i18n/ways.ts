@@ -16,7 +16,7 @@ const en = {
   sooner: (goal: string, days: number) => `Each month of that brings ${goal} ${days === 1 ? 'a day' : `${days} days`} closer.`,
   then: 'Then', also: 'Worth a look too',
   less: ((of, n, week) => {
-    const [one, more] = ({ food_app: ['food order', 'food orders'], eating_out: ['meal out', 'meals out'], cab: ['ride', 'rides'], online: ['online order', 'online orders'] } as Partial<Record<Kind, string[]>>)[of] ?? ['outing', 'outings'];
+    const [one, more] = ({ food_app: ['food order', 'food orders'], eating_out: ['meal out', 'meals out'], cab: ['ride', 'rides'], online: ['online order', 'online orders'], store: ['shopping trip', 'shopping trips'] } as Partial<Record<Kind, string[]>>)[of] ?? ['outing', 'outings'];
     return `${n === 1 ? `One fewer ${one}` : `Two fewer ${more}`} a ${week ? 'week' : 'month'}`;
   }) as Less,
   seen: (month: string, count: number, each: number) => `${count} in ${month}, about ${rupees(each)} each`,
@@ -46,7 +46,7 @@ const hi: WaysCopy = {
   then: 'इसके बाद', also: 'ये भी देख लें',
   less: (of, n, week) => {
     const [when, many] = [week ? 'हफ़्ते में' : 'महीने में', n === 1 ? 'एक' : 'दो'];
-    return of === 'eating_out' ? `${when} ${many} बार कम बाहर खाना` : of === 'food_app' ? `${when} खाने ${n === 1 ? 'का' : 'के'} ${many} ऑर्डर कम` : `${when} ${many} ${of === 'cab' ? 'राइड' : of === 'online' ? 'ऑनलाइन ऑर्डर' : 'आउटिंग'} कम`;
+    return of === 'eating_out' ? `${when} ${many} बार कम बाहर खाना` : of === 'store' ? `${when} ${many} बार कम शॉपिंग` : of === 'food_app' ? `${when} खाने ${n === 1 ? 'का' : 'के'} ${many} ऑर्डर कम` : `${when} ${many} ${of === 'cab' ? 'राइड' : of === 'online' ? 'ऑनलाइन ऑर्डर' : 'आउटिंग'} कम`;
   },
   seen: (month, count, each) => `${month} में ${count}, हर बार करीब ${rupees(each)}`,
   seenFees: (month, count, all, fees) => `${month} में ${count}, कुल ${rupees(all)}। करीब ${rupees(fees)} प्लेटफ़ॉर्म फ़ीस।`,
@@ -73,7 +73,7 @@ const mrCopy: WaysCopy = {
   then: 'त्यानंतर', also: 'हेही बघून घ्या',
   less: (of, n, week) => {
     const [when, many] = [week ? 'आठवड्यात' : 'महिन्यात', n === 1 ? 'एक' : 'दोन'];
-    return of === 'eating_out' ? `${when} ${n === 1 ? 'एकदा' : 'दोनदा'} कमी बाहेर खाणं` : of === 'food_app' ? `${when} ${n === 1 ? 'जेवणाची' : 'जेवणाच्या'} ${many} ऑर्डर कमी` : `${when} ${many} ${of === 'cab' ? 'राइड' : of === 'online' ? 'ऑनलाइन ऑर्डर' : 'आउटिंग'} कमी`;
+    return of === 'eating_out' || of === 'store' ? `${when} ${n === 1 ? 'एकदा' : 'दोनदा'} कमी ${of === 'store' ? 'शॉपिंग' : 'बाहेर खाणं'}` : of === 'food_app' ? `${when} ${n === 1 ? 'जेवणाची' : 'जेवणाच्या'} ${many} ऑर्डर कमी` : `${when} ${many} ${of === 'cab' ? 'राइड' : of === 'online' ? 'ऑनलाइन ऑर्डर' : 'आउटिंग'} कमी`;
   },
   seen: (month, count, each) => `${mr(month, 'मध्ये')} ${count}, प्रत्येक वेळी सुमारे ${rupees(each)}`,
   seenFees: (month, count, all, fees) => `${mr(month, 'मध्ये')} ${count}, एकूण ${rupees(all)}. सुमारे ${rupees(fees)} प्लॅटफॉर्म फी.`,

@@ -11,9 +11,9 @@ import { planCopy, whenWords, type Period } from '../i18n/plan.ts';
 import { dayName, dueDay, longDate, monthName, rupees, tillMonthEnd } from './format.ts';
 import type { Watch } from './jobs.ts';
 import { makeRoom, type Did, type MonthPlan, type Plan, type Step } from './plan.ts';
-import type { WhatIf } from './whatIf.ts';
+import { reachedOn, type WhatIf } from './whatIf.ts';
 import type { About } from '../i18n/whatIf.ts';
-import { countsAsSpent, categoryState, countable, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
+import { countsAsSpent, categoryState, countable, dailyPlan, dayKey, daysCloser, goalName, goalState, hasGoal, inMonth, missingStart, monthlyPlan, monthState } from './money.ts';
 import { canStop, running, type Choices, type Upcoming } from './repeats.ts';
 import { isFinance, keptApart, NO_BUDGET, placeFor, placeOf, type Kind } from './merchants.ts';
 import { financeWord, matching } from './things.ts';
@@ -24,7 +24,7 @@ import { whereCopy } from '../i18n/where.ts';
 
 /** What the model decides about a question. The app answers from its own ledger. */
 export type AskRoute =
-  | { kind: 'goal' }
+  | { kind: 'goal'; /** An amount they would put in once, today. */ put?: number }
   | { kind: 'category_left'; categoryId: string }
   /** "Dinner on the 31st, 1,200." The day is read on the phone, from what they said. */
   | { kind: 'plan'; amount: number; categoryId?: string; item?: string; on?: string }
@@ -238,6 +238,23 @@ function tightest(l: Ledger, now: Date, lang: Lang): string {
   return first.s.left > 0 ? say.tight(first.w, first.s.left, till) : first.s.left ? say.overOne(first.w, -first.s.left) : say.usedUp(first.w);
 }
 
+const extraNow = (l: Ledger, now: Date) => Math.max(0, moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0);
+/** A month that is over: which budget did it, and whether the bank can carry it. */
+function furthest(l: Ledger, now: Date, lang: Lang): string {
+  const say = planCopy[lang].left;
+  const [worst] = l.categories.map((c) => ({ c, left: categoryState(c, l.spends, now).left })).sort((a, b) => a.left - b.left);
+  const extra = extraNow(l, now);
+  return [worst && worst.left < 0 && say.most(categoryWords(lang, worst.c), -worst.left), extra > 0 && say.covered(extra)].filter(Boolean).join(' ');
+}
+/** A budget that is over: its two sums, and the budget that could make up for it. */
+function roomFor(id: string, l: Ledger, now: Date, lang: Lang): string {
+  const say = planCopy[lang].left;
+  const all = l.categories.map((c) => ({ c, ...categoryState(c, l.spends, now) }));
+  const own = all.find((x) => x.c.id === id)!;
+  const [other] = all.filter((x) => x.left >= -own.left).sort((a, b) => b.left - a.left);
+  return [say.of(own.spent, own.c.limit), other && say.spare(categoryWords(lang, other.c), other.left)].filter(Boolean).join(' ');
+}
+
 /** The same numbers as Home, and where they come from. */
 function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: Lang): AskAnswer {
   const { sheet, said: say } = accountCopy[lang];
@@ -275,6 +292,14 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
   if (route.kind === 'goal') {
     if (!hasGoal(l.goal)) return { headline: t.noGoal.headline, after: '', fraction: 0, tone: 'plain', text: t.noGoal.text };
     const g = goalState(l.goal, l.skips, now);
+    if (route.put && route.put < g.left) {
+      const [left, say] = [g.left - route.put, planCopy[lang]];
+      return {
+        headline: rupees(left), after: say.goalPut.after(l.goal.name, route.put), fraction: g.fraction, tone: 'saved',
+        text: say.goalPut.text(longDate(reachedOn(left, dailyPlan(l.goal), now), lang), longDate(g.arrivesOn, lang)),
+        bar: [{ text: say.bar.saved(g.saved), size: g.saved, is: 'saved' }, { text: say.goalPut.this(route.put), size: route.put, is: 'kept' }, { text: say.bar.toGo(left), size: left, is: 'left' }],
+      };
+    }
     return {
       headline: rupees(g.left),
       after: t.goal.after(l.goal.name),
@@ -293,7 +318,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
       after: s.left < 0 ? t.category.over(w) : t.category.left(w, tillMonthEnd(now, lang)),
       fraction: s.fraction,
       tone: s.tone === 'ok' ? 'plain' : 'low',
-      text: s.left < 0 ? t.category.overText : s.left > 0 ? t.category.ask : t.category.none,
+      text: s.left < 0 ? roomFor(c.id, l, now, lang) : s.left > 0 ? t.category.ask : t.category.none,
       ...(!missingStart(l, now) && { bar: spentBar(s.spent, s.left, s.tone !== 'ok', lang) }),
     };
   }
@@ -324,7 +349,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const goal = hasGoal(l.goal) && p.verdict === 'room' ? ` ${say.goalStays(l.goal.name, longDate(goalState(l.goal, l.skips, now).arrivesOn, lang))}` : '';
     const nextStart = longDate(new Date(now.getFullYear(), now.getMonth() + 1, 1), lang);
     // No budget has the room, and the bank does. Saying only "no" would hide that.
-    const extra = p.verdict === 'waits' || p.verdict === 'never' ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0 : 0;
+    const extra = p.verdict === 'waits' || p.verdict === 'never' ? extraNow(l, now) : 0;
     if (extra >= route.amount && !p.later) return { ...PLAIN, tone: 'low', plan: p, headline: say.outside, text: say.outsideText(p.short, extra, extra - route.amount, p.verdict === 'waits' ? nextStart : undefined) };
     return {
       headline: p.verdict === 'room' ? say.room(p.steps.length - 1) : say[p.verdict as 'fits' | 'tight' | 'waits' | 'never'],
@@ -355,7 +380,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const m = monthState(l.categories, l.spends, now);
     const say = planCopy[lang].left;
     if (missingStart(l, now)) return { headline: rupees(m.left), after: t.unsure.after, fraction: m.fraction, tone: 'plain', text: t.unsure.text };
-    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? t.category.overText : tightest(l, now, lang), bar: spentBar(m.limit - m.left, m.left, m.tone !== 'ok', lang) };
+    return { headline: rupees(Math.abs(m.left)), after: m.left < 0 ? say.over : say.after, fraction: m.fraction, tone: m.tone === 'ok' ? 'plain' : 'low', text: m.left < 0 ? furthest(l, now, lang) : tightest(l, now, lang), bar: spentBar(m.limit - m.left, m.left, m.tone !== 'ok', lang) };
   }
   if (route.kind === 'price') {
     const c = budgetFor(route.categoryId, l.categories);

@@ -13,6 +13,7 @@ import { useAbout } from '../../../state/about.ts';
 import { knowsFor } from '../../knows.ts';
 import { categoryWords } from '../../../i18n/words.ts';
 import { failed, namesIn, type Made, type Tool, type ToolCtx } from '../context.ts';
+import { saidPrices } from '../../../services/parse.ts';
 import { billsText, budgetsText, goalText, moneyText, monthPlan, nextMonthText, smallText, usualFor, waysText, whichCard } from '../facts.ts';
 import { placeSaid } from '../which.ts';
 
@@ -26,6 +27,7 @@ export const inWords = (a: AskAnswer, lang: Lang) => [a.after ? `**${a.headline}
 export const aloud = (a: AskAnswer) => [a.after ? `${a.headline} ${a.after}` : a.headline, a.text, ...(a.lines ?? [])].filter(Boolean).map((x) => ended(x)).join(' ');
 const ended = (s: string, lang?: Lang) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}${lang === 'hi-IN' ? '।' : '.'}`);
 const MOST = 6;
+const MONTHLY = /\b(?:a|per|every|each) month\b|\bmonthly\b|\b(?:har|dar) mahin\w*|हर महीने|महीने के|दर महिन|महिन्याला/i;
 
 /** Shows an answer of `core/ask.ts`. */
 export const answerCard = (a: AskAnswer, inEnglish: string, ctx: Pick<ToolCtx, 'id' | 'lang'>): Made => ({ text: inEnglish, card: { id: ctx.id, is: 'answer', a }, say: inWords(a, ctx.lang) });
@@ -34,7 +36,11 @@ export function routeCard(route: Answered, ctx: ToolCtx): Made {
   if (route.kind === 'talk' && route.about === 'okay' && comesFirst(0, l, now)) route = { kind: 'money', of: 'free' };
   if (route.kind === 'money') return answerCard(answer(route, l, now, lang), moneyText(route.of, ctx), ctx);
   if (route.kind === 'talk' && route.about === 'save') return answerCard(waysAnswer(l, now, lang) ?? answer(route, l, now, lang), waysText(ctx), ctx);
-  if (route.kind === 'goal') return answerCard(answer(route, l, now, lang), goalText(ctx), ctx);
+  if (route.kind === 'goal') {
+    // "20,000 for Goa" is drawn with the 20,000 in it. An amount a month is another question.
+    const put = MONTHLY.test(ctx.heard) ? undefined : saidPrices(ctx.heard).find((n) => n >= 100);
+    return answerCard(answer({ ...route, ...(put && { put }) }, l, now, lang), goalText(ctx), ctx);
+  }
   if ((route.kind === 'left' || route.kind === 'today') && !missingStart(l, now)) return answerCard(answer(route, l, now, lang), budgetsText(ctx), ctx);
   const of = (x: Lang) => answer(route, l, now, x);
   return answerCard(of(lang), aloud(of('en-IN')), ctx);

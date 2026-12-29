@@ -3,7 +3,7 @@ import { chargesOf } from '../../brain/insights/look.ts';
 import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/nextMonth.ts';
 import { CHOSEN, chosenIn, isOneOff, middleOf } from '../../brain/habits.ts';
 import { asOf } from '../../core/days.ts';
-import { waysOf, waysTotal, YOUNG } from '../../brain/ways.ts';
+import { waysOf, waysTotal, YOUNG, type Way } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
@@ -137,7 +137,8 @@ function usualText({ l, now }: ToolCtx): string | undefined {
   if (!n) return undefined;
   const name = monthName(n.at, EN);
   if (n.over === undefined) return `${name}, if it goes like a usual month: everyday spending ${rupees(n.usual)}${n.apart ? ` and ${rupees(n.apart)} of regular payments` : ''}. Their pay is not known, so nobody can say what stays over. Ask them for it.`;
-  return `${name}, if it goes like a usual month: pay ${rupees(n.pay!)}, less ${rupees(n.usual)} of everyday spending${n.apart ? ` and ${rupees(n.apart)} of regular payments` : ''}. ${n.over < 0 ? `That is ${rupees(-n.over)} more than the pay, so it is short before anything new is added, and a new EMI makes it worse` : `${rupees(n.over)} of that month's pay stays over`}.`;
+  const how = `pay ${rupees(n.pay!)}, less ${rupees(n.usual)} of everyday spending${n.apart ? ` and ${rupees(n.apart)} of regular payments` : ''}`;
+  return n.over < 0 ? `A usual month is ${rupees(-n.over)} short: ${how}. ${name} starts that way too, before anything new is added, and a new EMI makes it worse.` : `${name}, if it goes like a usual month: ${how}. ${rupees(n.over)} of that month's pay stays over.`;
 }
 
 type Change = { text: string; keeps: number; amount: number; what: string; budget: string };
@@ -163,8 +164,8 @@ function changesOf(ctx: ToolCtx, planning = false): Change[] {
     const keeps = halve ? half : way?.saves ?? 0;
     const keep = kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
       : halve ? `Half as many keep about ${rupees(half)} a month`
-        : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : 'No change is suggested here';
-    return [{ what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)}). ${keep}` }];
+        : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : '';
+    return [{ what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
   }).sort((a, b) => b.amount - a.amount).slice(0, 4);
 }
 /** Single large purchases of this month, which explain it and don't come back by themselves. */
@@ -178,16 +179,32 @@ function topOf(rows: Entry[]): string {
   for (const e of rows) { const p = places.get(e.key) ?? { name: e.name, n: 0, count: 0 }; p.n += e.s.amount; p.count++; places.set(e.key, p); }
   return [...places.values()].sort((a, b) => b.n - a.n).slice(0, 2).map((p) => `${p.name} ${rupees(p.n)} in ${p.count}`).join(', ');
 }
+/** "I want to save 10,000 a month": what a usual month leaves, what the changes add, and what is still to find. */
+function targetText(want: number, ways: Way[], ctx: ToolCtx): string {
+  const { l, now } = ctx;
+  const n = nextMonth(l, now);
+  const over = n?.over;
+  const keeps = waysTotal(ways);
+  const free = Math.max(0, moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0);
+  const gap = want - keeps - (over ?? 0);
+  return joined([
+    over === undefined ? `They want to save ${rupees(want)} a month. These changes keep ${rupees(keeps)} of it${keeps < want ? `, so ${rupees(want - keeps)} a month has to come from their pay, which is not known. Ask them for it` : ', which is enough'}.`
+      : `They want to save ${rupees(want)} a month. A usual month leaves ${over > 0 ? `${rupees(over)} of their pay` : `nothing: it is ${rupees(-over)} short`}, and these changes keep ${rupees(keeps)}. ${gap > 0 ? `${rupees(gap)} a month is still to find` : 'Together that is enough'}.`,
+    free >= want && `What is extra in the bank would cover ${Math.floor(free / want) === 1 ? 'one month' : `${Math.floor(free / want)} months`} of ${rupees(want)} already.`,
+  ]);
+}
 /** Everything the phone can stand behind when they ask how to save. */
 export function waysText(ctx: ToolCtx): string {
-  const { l, now } = ctx;
+  const { l, now, lang } = ctx;
   const changes = changesOf(ctx);
   const ways = waysOf(l, now);
   const seen = insightsOf(l, now).filter((x) => ['month', 'baskets', 'fees', 'priceUp', 'price_up', 'double'].includes(x.kind)).slice(0, 3).map((x) => insightWords(x, EN));
   const { free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const target = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
   return joined([
-    ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of the changes listed under your words: ${ways.map((w) => { const { title, why } = wayWords(w, EN); return `${title}, ${rupees(w.saves)} (${why.replace(/\.$/, '')})`; }).join('; ')}. Say this sum and the largest one or two of them.`,
-    f && f.free > 0 && `${rupees(f.free)} more could be saved once, right now, because it is extra in the bank.`,
+    f && f.free > 0 && `${rupees(f.free)} could go to savings today, because it is extra in the bank after everything that is due. That is once. The changes below keep money every month. Say both.`,
+    ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of these: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}. Say the sum, then every one of them as a row, with its name as it is written here: "a week" and "a month" belong to it.`,
+    target !== undefined && targetText(target, ways, ctx),
     changes.length ? `What they choose themselves, the largest first: ${changes.map((x) => x.text).join('. ')}.` : 'No habit stands out that could simply shrink.',
     largeOnes(ctx),
     unplacedText(ctx),

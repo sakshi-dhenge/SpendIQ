@@ -123,7 +123,6 @@ const en = {
     category: {
       over: (w: W) => `over ${w.for}`,
       left: (w: W, till: string) => `left ${w.for} ${till}`,
-      overText: 'Every rupee you skip now brings next month closer to normal.',
       ask: 'Tell me what it costs, and I’ll show what stays.',
       none: 'The rest of the month is already spoken for here.',
     },
@@ -272,7 +271,6 @@ const hi: CoachCopy = {
     category: {
       over: (w) => `${w.budgetOf} से ज़्यादा`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
-      overText: 'अब हर छोड़ी हुई चीज़ अगले महीने को सँभालेगी।',
       ask: 'दाम बता दीजिए, फिर मैं दिखा दूँगी कि कितना बचेगा।',
       none: 'इस महीने इसमें अब और जगह नहीं है।',
     },
@@ -415,7 +413,6 @@ const mrCopy: CoachCopy = {
     category: {
       over: (w) => `${w.budgetOf}पेक्षा जास्त`,
       left: (w, till) => `${w.for} बाकी, ${till}`,
-      overText: 'आता जे सोडाल, त्याने पुढचा महिना सावरेल.',
       ask: 'किंमत सांगा, मग किती उरेल ते मी दाखवते.',
       none: 'या महिन्यात यात आता जागा उरलेली नाही.',
     },

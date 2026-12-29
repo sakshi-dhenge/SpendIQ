@@ -3,10 +3,11 @@ import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
 import { placeFor, type Kind } from '../core/merchants.ts';
 import { dayKey } from '../core/money.ts';
-import { moneyNow } from '../core/moneyNow.ts';
+import { comesFirst, moneyNow } from '../core/moneyNow.ts';
 import { mayStop, monthlyTotal, standing, upcoming, type Upcoming } from '../core/repeats.ts';
 import type { AskAnswer } from '../core/ask.ts';
 import type { Lang } from '../core/types.ts';
+import { firstWords } from '../i18n/accounts.ts';
 import { wayWords, waysCopy } from '../i18n/ways.ts';
 import { fewerAMonth, habitsOf } from './habits.ts';
 import { cabs } from './insights/cabs.ts';
@@ -98,9 +99,11 @@ export const waysTotal = (ways: Way[]) => ways.reduce((n, w) => n + w.saves, 0);
 export function waysAnswer(l: Ledger, now: Date, lang: Lang): AskAnswer | undefined {
   const ways = waysOf(l, now);
   if (!ways.length) return undefined;
-  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0;
+  // With a bill the bank can't pay yet, putting money away is the second thing to do.
+  const first = comesFirst(0, l, now);
+  const free = first ? 0 : moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0;
   return {
-    headline: rupees(waysTotal(ways)), after: waysCopy[lang].keep, fraction: 0, tone: 'plain', text: free >= LEAST_FREE ? waysCopy[lang].now(free) : '', open: '/ways',
+    headline: rupees(waysTotal(ways)), after: waysCopy[lang].keep, fraction: 0, tone: 'plain', text: first ? firstWords(first, lang, now).text : free >= LEAST_FREE ? waysCopy[lang].now(free) : '', open: '/ways',
     lines: ways.map((w) => `${wayWords(w, lang).title}: ${rupees(w.saves)}`),
   };
 }

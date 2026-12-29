@@ -1,4 +1,5 @@
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../core/book.ts';
+import { asOf } from '../core/days.ts';
 import { placeFor, type Kind } from '../core/merchants.ts';
 import { missingStart } from '../core/money.ts';
 import { easing, tens } from './insights/look.ts';
@@ -7,7 +8,7 @@ import type { Ledger } from './now.ts';
 /** Things decided each time. Weekly groceries, medicine and fuel are not where to save first. */
 export const CHOSEN: Kind[] = ['food_app', 'eating_out', 'quick', 'online', 'store', 'cab', 'fun'];
 /** The ones a smaller number of is a change. A grocery left out of one order is bought in another. */
-const FEWER: Kind[] = ['food_app', 'eating_out', 'online', 'cab', 'fun'];
+const FEWER: Kind[] = ['food_app', 'eating_out', 'online', 'store', 'cab', 'fun'];
 
 /** A television says nothing about a habit, and leaving one out isn't something to repeat every month. */
 export const isOneOff = (e: Entry, usual: number) => e.s.amount > 2000 && e.s.amount > 4 * usual;
@@ -49,6 +50,8 @@ export function habitsOf(l: Ledger, at: Date): Habit[] {
     const each = middleOf(rows.map((e) => e.s.amount));
     const less = rows.length ? easy(rows.length, at.getDate(), each) : undefined;
     if (!less || easing(l, at, (s) => placeFor(s)?.kind === of, rows.length)) return [];
+    // Two of something once is a month like any other. Two of it in both months is a habit.
+    if (rows.length < 3 && chosenIn(l, asOf(1, at), of).length < 2) return [];
     const saves = tens(each * fewerAMonth(less));
     return saves < WORTH ? [] : [{ of, ...less, count: rows.length, all: Math.round(rows.reduce((n, e) => n + e.s.amount, 0)), each: Math.round(each), saves, budget: groupOf(rows.at(-1)!, l.categories), rows }];
   }).sort((a, b) => b.saves - a.saves);

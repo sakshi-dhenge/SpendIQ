@@ -219,6 +219,11 @@ holds the reasons.
   language gets only its own rule.
 - **Rent is not news.** It is the largest payment of every month, so "your biggest expense" names it in passing and then says the largest besides it.
 
+- **An answer about a goal has to draw the amount they named.** "20,000 for Goa" stood beside a card that still said ₹24,333 to go. The card now
+  shows the 20,000 in it, and the ₹4,333 left.
+- **"Every rupee you skip brings next month closer to normal" said nothing.** A month that is over now names the budget that did it, by how
+  much, and whether the bank covers it.
+
 ## Machines and phones
 
 - `expo lint` installs ESLint and changes `package.json` when it isn't set up. Don't run it here.

@@ -84,6 +84,8 @@ async function mark(key: string, told: Told[]): Promise<Marks[]> {
 async function main() {
   const keys = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(talks);
   const people: Person[] = JSON.parse(readFileSync('sim/samples.json', 'utf8'));
+  const unknown = keys.filter((k) => !talks[k]);
+  if (unknown.length) throw new Error(`No talk is called ${unknown.join(', ')}`);
   const queue = [...keys];
   const done = new Map<string, { told: Told[]; marks: Marks[] }>();
   const lane = async () => {

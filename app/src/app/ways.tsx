@@ -25,7 +25,7 @@ import { c } from '../ui/tokens.ts';
 import { Listed } from '../ui/Unfold.tsx';
 
 const ICON = { habit: 'food', cabs: 'travel', twice: 'repeat', plan: 'repeat', card: 'cash' } as const;
-const HABIT_ICON: Partial<Record<string, IconName>> = { cab: 'travel', online: 'shopping', fun: 'ticket' };
+const HABIT_ICON: Partial<Record<string, IconName>> = { cab: 'travel', online: 'shopping', store: 'shopping', fun: 'ticket' };
 const iconOf = (w: Way) => (w.kind === 'habit' && HABIT_ICON[String(w.facts.of)]) || ICON[w.kind];
 /** Money to put right or put away once. It isn't in the monthly sum above it. */
 const ONCE = ['double', 'part_paid', 'fees', 'price_up', 'baskets', 'free'];
