@@ -1,5 +1,5 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -269,7 +269,7 @@ function Around() {
         <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
         <View style={{ flexDirection: 'row', gap: 20 }}>
           {(['android', 'code'] as const).map((x) => (
-            <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Tap key={x} accessibilityRole="link" onPress={() => void Linking.openURL(LINKS[x])} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <T size="small" w="s">{tour[x]}</T><Icon name="next" size={14} />
             </Tap>
           ))}
@@ -295,15 +295,29 @@ export function Stage({ children }: { children: ReactNode }) {
   const shopping = path === '/shop';
   const dark = useLook() === 'dark';
   const demo = useStore((s) => s.demo);
+  const behind = useRef<ComponentRef<typeof View>>(null);
+  const narrow = width < WIDE;
+  const hiddenApp = narrow && ((demo && !seen && path === '/') || choosing);
+  useEffect(() => {
+    const el = behind.current as unknown as HTMLElement | null;
+    if (el) el.inert = hiddenApp;
+  }, [hiddenApp]);
+  useEffect(() => {
+    if (typeof document === 'undefined' || document.getElementById('spendiq-focus')) return;
+    const style = document.createElement('style');
+    style.id = 'spendiq-focus';
+    style.textContent = '[role="button"]:focus:not(:focus-visible),[role="tab"]:focus:not(:focus-visible),[role="link"]:focus:not(:focus-visible),[role="radio"]:focus:not(:focus-visible),[role="switch"]:focus:not(:focus-visible){outline:none}[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="radio"]:focus-visible,[role="switch"]:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:8px}';
+    document.head.appendChild(style);
+  }, []);
   useEffect(() => {
     if (seen || !demo || width < WIDE || path !== '/') return;
     met();
     router.push('/shop');
   }, [seen, demo, width, path]);
   const app = <Fragment key={turn}>{children}</Fragment>;
-  if (width < WIDE) {
+  if (narrow) {
     const first = demo && !seen && path === '/';
-    return <><View aria-hidden={first || choosing} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
+    return <><View ref={behind} aria-hidden={hiddenApp} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
   }
   /** As tall as the window allows, up to a little larger than life. */
   const short = height < 780;
