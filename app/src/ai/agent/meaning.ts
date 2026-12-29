@@ -9,6 +9,7 @@ import { categoryState, missingStart, monthState } from '../../core/money.ts';
 import { isFresh, moneyNow } from '../../core/moneyNow.ts';
 import { usualPay } from '../../core/pay.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
+import { range } from '../../core/ask.ts';
 import { monthsBack, REST, sizeOf, type Drawn, type Money } from '../../core/screen.ts';
 import { skipsIn } from '../../core/skips.ts';
 import { partName } from '../../i18n/screen.ts';
@@ -32,6 +33,8 @@ export type Fact = {
   budget?: { id: string; name: string };
   /** "2026-12", for what belongs to one month. */
   month?: string;
+  /** 0 for what belongs to this week, and 1 for the week before it. */
+  week?: 0 | 1;
   /** It is for twelve months, and never for one. */
   year?: true;
   /** The day a bank said it, when that is too long ago to be today's. */
@@ -42,6 +45,7 @@ export type Unknown = { is: Is[]; of?: string; why: string; settles: string };
 /** What is so at this moment, whatever was looked at. */
 export type Standing = { facts: Fact[]; unknown: Unknown[] };
 
+const DAY = 86_400_000;
 export const ALL = 'all';
 /** A usual month's spending without its regular payments. */
 export const EVERYDAY = 'everyday';
@@ -168,6 +172,12 @@ export function monthFacts({ budgets, places, months }: Month, now: Date): Fact[
 export const placeKey = (name: string) => `at ${bare(name)}`;
 /** The month a look is about, when it is about one. */
 const monthOf = (of: Money, now: Date) => { const back = monthsBack(of, now); return back === undefined ? {} : { month: monthKey(now, back) }; };
+/** The same for a week, or for its days so far. */
+const weekOf = (of: Money, now: Date): Pick<Fact, 'week'> => {
+  const [from, end] = range(of.period, of.span, now);
+  const back = range('this_week', undefined, now)[0].getTime() - from.getTime();
+  return of.span?.days || end.getTime() - from.getTime() > 7.1 * DAY || end.getTime() - from.getTime() <= 1.1 * DAY ? {} : Math.abs(back) < DAY / 2 ? { week: 0 } : Math.abs(back - 7 * DAY) < DAY / 2 ? { week: 1 } : {};
+};
 /** `called` gives a payment's payee as the model reads it, and `named` a part of a split. */
 export function lookFacts(d: Drawn, l: World, now: Date, called: (id: string) => string, named: (name: string, id?: string) => string): Fact[] {
   const out: Fact[] = [];
@@ -178,7 +188,7 @@ export function lookFacts(d: Drawn, l: World, now: Date, called: (id: string) =>
   /** Only a slice of a budget, such as its weekends, isn't what the budget took. */
   const about = (of: Money): Partial<Fact> => {
     const whole = !of.without && !of.above && !of.below && !of.days && !of.time;
-    return { ...(of.names?.length === 1 ? place(of.names[0]) : of.budget && whole && !of.names ? budget(of.budget) : {}), ...monthOf(of, now) };
+    return { ...(of.names?.length === 1 ? place(of.names[0]) : of.budget && whole && !of.names ? budget(of.budget) : {}), ...monthOf(of, now), ...weekOf(of, now) };
   };
   const payment = (id: string, month: Partial<Fact> = {}) => { const e = byId.get(id); if (e) add(e.s.amount, 'spent', { ...place(e.name, id), names: [...new Set([called(id), e.name])], ...month }); };
   const parts = (all: { key: string; name: string; amount: number; count: number; ids: string[]; kind?: unknown }[], by: string, month: Partial<Fact>) => {
@@ -228,7 +238,7 @@ function meant(f: Fact): string {
     case 'short': return `${n} is missing`;
     case 'need': return f.of === 'cushion' ? `${n} is what they always keep` : `${n} is what the budgets still need`;
     case 'limit': return `${n} is the limit${who ? ` of ${who}` : ''}`;
-    case 'spent': return `${n} was spent${on}${f.month ? ` in ${f.month}` : ''}`;
+    case 'spent': return `${n} was spent${on}${f.month ? ` in ${f.month}` : f.week === undefined ? '' : f.week ? ' in the week before this one' : ' this week'}`;
     case 'left': return `${n} is left${who ? ` in ${who}` : ''}`;
     case 'over': return `${n} is how much ${who ?? 'it'} is over its limit`;
     case 'usual': return `${n} is what a usual month takes${who ? ` for ${who}` : ''}`;
