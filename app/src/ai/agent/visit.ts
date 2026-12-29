@@ -31,7 +31,8 @@ export function funText(ctx: ToolCtx): Told {
   const g = goalOf(ctx);
   return {
     text: joined([
-      'They want something playful, and you are good at it. Write exactly what they ask for, about their own month: four to six short lines, warm and funny, in the language they wrote in. A poem or a song rhymes. Asked for it again, or funnier, write new lines. Laugh with them, never at them, and never say that you can\'t.',
+      'They want something playful, and you are good at it. Write exactly what they ask for, about their own month: four to six short lines, warm and funny, in the language they wrote in. Asked for it again, or funnier, write new lines. Laugh with them, never at them, and never say that you can\'t.',
+      'A poem, a rap or a song is in verse and not in sentences: at most eight words a line, a new line after each, and every two lines rhyme. The form, with words of your own and never these: "The doorbell rang at half past eight,\\nmy dinner came, my diet can wait.\\nThe pan looked up and softly cried,\\n\'I haven\'t seen an egg be fried.\'"',
       `What to make it of. Use one or two of these figures and no other: ${[top && `${top.what} took ${rupees(top.amount)} this month`, g && `${rupees(g.left)} is still to save for ${ctx.l.goal.name}`].filter(Boolean).join('; ') || 'their month has just begun'}.`,
     ]),
     facts: [],
@@ -121,7 +122,7 @@ export function byWhenText(price: number, ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       `They ask when they can buy it, at ${rupees(price)}. Say this first: in about ${all.n} month${all.n === 1 ? '' : 's'}, by ${said(all)}, when ${rupees(move)} goes aside for it on every payday, without a loan and without touching what is free now.`,
-      free > 0 && with_.n < all.n && `With the ${rupees(free)} that is free now put in as well: ${with_.n <= 0 ? 'now' : `about ${with_.n} month${with_.n === 1 ? '' : 's'}, by ${said(with_)}`}. That leaves nothing extra in the bank, so say so.`,
+      free > 0 && with_.n < all.n && `With the ${rupees(free)} that is free now put in as well: ${with_.n <= 0 ? 'now' : `about ${with_.n} month${with_.n === 1 ? '' : 's'}, by ${said(with_)}`}. Say too that nothing extra is left in the bank then.`,
       g && `${ctx.l.goal.name} needs ${rupees(g.monthly)} a month until ${day(g.by)}, from what a month leaves too. If both don't fit, the phone waits.`,
       'A cheaper one comes sooner by the same sum. Two or three sentences.',
     ]),
@@ -175,15 +176,17 @@ export function getsRichText(ctx: ToolCtx): Told {
   const move = monthlyMove(ctx);
   const YEARS = 10;
   const put = move && Math.floor((move * 12 * YEARS) / 10_000) * 10_000;
+  const takes = nextMonth(ctx.l, ctx.now);
+  const usual = takes?.pay && takes.over !== undefined ? Math.round((takes.pay - takes.over) / 100) * 100 : undefined;
   const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
   return {
     text: joined([
       'They ask how to become rich. Say first that it comes from keeping a part of every pay for many years, and from no trick or tip.',
       move ? `Theirs: ${rupees(move)} put away on every payday is ${rupees(put!)} in ${YEARS} years, before anything it earns.` : `A month of theirs leaves nothing for it yet, so it begins with one change${top ? `: ${top.text}` : ''}.`,
-      'The order: a reserve of three usual months first, then money for the long run, such as a low-cost index fund. It can fall in some years, so promise nothing. That is general and no advice to buy.',
+      `The order: a reserve of three usual months first${usual ? `, about ${rupees(usual * 3)}` : ''}, then money for the long run, such as a low-cost index fund, which can also fall in some years. Say that this is general and no advice to buy.`,
       'Three or four sentences.',
     ]),
-    facts: move ? [{ amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: put!, is: 'suggested', of: 'rich' }, { amount: put!, is: 'saved', of: 'rich' }] : [],
+    facts: move ? [{ amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: put!, is: 'suggested', of: 'rich' }, { amount: put!, is: 'saved', of: 'rich' }, ...(usual ? [{ amount: usual * 3, is: 'suggested', of: 'fund' } as Fact] : [])] : [],
   };
 }
 
@@ -262,7 +265,7 @@ export function anotherWayText(ctx: ToolCtx, last: Last): Told | undefined {
   return {
     text: joined([
       'They say that this way doesn\'t suit them. Agree in half a sentence, don\'t defend it and don\'t repeat it. Then one other way for the same thing:',
-      low && high && low !== high && low.each < high.each && `their rides cost very different amounts: ${low.name} about ${rupees(low.each)} a ride, ${high.name} about ${rupees(high.each)}. So the cheaper one when they must ride, and the other way only on days without hurry.`,
+      low && high && low.each < high.each && `one ride usually costs them: ${each.map((x) => `${x.name} about ${rupees(x.each)}`).join(', ')}. So the cheapest one when they must ride, and the other way only on days without hurry.`,
       change && `The habit: ${change.text}. Half of it changed is still worth it.`,
     ]),
     facts: each.map((x) => ({ amount: x.each, is: 'each', of: placeKey(x.name), names: [x.name] })),
@@ -271,3 +274,25 @@ export function anotherWayText(ctx: ToolCtx, last: Last): Told | undefined {
 /** "Transfer 500 to mom": he never sends anything, whether or not the AI is on. */
 export const sendsMoney = (heard: string) => /^\s*(?:(?:please|can you|could you|hey|ok)[\s,]+)*(?:send|transfer|bhej\w*)\b.*(?:₹|\d)|\b(?:ko|को)\b.*(?:₹|\d).*\b(?:bhej\w*|transfer kar\w*)\b|(?:₹|\d).*\b(?:bhej (?:do|de|dijiye)|transfer kar(?:o| do| de))\b|(?:को|ला) ₹?\d[\d,]*.*(?:भेज|पाठव|ट्रांसफर)/i.test(heard) && !/\b(?:how|what|when|if|every|can i|should i|har|kya)\b|[?？]/i.test(heard);
 export const whoTheyPay = (heard: string) => /\b(?:who|whom|names?|list|people)\b.*\b(?:i|we)(?:['’]ve| have)? (?:pay|paid|send|sent|transfer\w*)\b|\bkis(?:ko|e|-kis ko) (?:pais\w*|pay)\b|किस(?:को|े) (?:पैसे|पेमेंट)|कोणाला (?:पैसे|दिले)/i.test(heard) && !saidPrices(heard).length;
+/** "I am broke lol": a feeling said lightly, beside what is really there. */
+export const saysBroke = (heard: string) => /\b(?:i['’]?m|i am|we are|main|mai|mein)\b.{0,14}\b(?:broke|poor|penniless|out of money|kangal|kangaal|garib|gareeb)\b|\bpaise khatam\b|मैं .{0,10}(?:कंगाल|ग़?रीब)/i.test(heard) && words(heard) <= 8 && !/[?？]|\bam i\b/i.test(heard) && !saidPrices(heard).length;
+export function brokeText(ctx: ToolCtx): Told | undefined {
+  const { accounts: a, free } = moneyOf(ctx);
+  if (!free) return undefined;
+  const pay = nextPay(ctx);
+  return {
+    text: joined([
+      `They say it lightly, so answer lightly, in two short sentences. ${free.free > 0 ? `Say this first: not broke at all. ${rupees(free.free)} is free now, after every bill, budget and goal.` : `Say this first: tight, yes, and not for ever. ${rupees(-free.free)} is missing for what is due.`}`,
+      pay && `Their pay comes on ${day(pay.on)}.`,
+      a.inBank !== undefined && free.free <= 0 && 'Until then only food and what can\'t wait.',
+      'No list and no plan. Offer in a few words to find one thing to change.',
+    ]),
+    facts: [],
+  };
+}
+const WHAT_THEN = /^\s*(?:(?:seriously|really|honestly|ok(?:ay)?|so|but|no|fine|haha|lol|sach mein|theek hai)[\s,]+)*(?:though[\s,]+)?(?:what (?:do|should|can) i (?:really |actually )?do(?: now| then| about it)?|(?:to|toh|ab) (?:main |mai )?kya kar(?:u|un|oon|na chahiye))\s*(?:though|now|then)?\s*[?.]*\s*$/i;
+/** "Seriously though, what do I do?" */
+export const wantsOneStep = (heard: string, last: Last) => !!last && saysBroke(last.heard) && WHAT_THEN.test(heard);
+/** "Why not?", right after he said that he sends no money. */
+export const asksWhyNot = (heard: string, last: Last, refused: string) => !!last && last.say === refused && /^\s*(?:but |ok |and )?(?:why(?: not| can['’]?t you)?|kyu?n?(?: nahi)?|क्यों(?: नहीं)?|का(?: नाही)?)\s*[?.]*\s*$/i.test(heard);
+export const whyNotText = (): Told => ({ text: 'They ask why you don\'t send money. Say why in two sentences: SpendIQ only reads the payments that were made, and it has no key to their bank, on purpose, so nothing can ever be moved by mistake or by somebody else. Sending stays in their own UPI app, with their own PIN. No figures.', facts: [] });

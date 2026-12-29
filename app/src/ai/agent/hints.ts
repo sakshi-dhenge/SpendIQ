@@ -33,7 +33,8 @@ import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsL
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, startText, WHERE_START, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
 import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
-import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksTrust, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
+import { cantCopy } from '../../i18n/cant.ts';
+import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
 import { asksItsInterest, halfOfIt, interestText, OWES, owesText, RESOLVES, resolvesText, smarterText } from './steps.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL, withoutPay } from './facts.ts';
@@ -299,6 +300,7 @@ function changeRead(change: WhatIfArgs, lang: Lang): Read {
 const PAID_IT = /\b(?:did|have) (?:i|we) (?:already )?(?:pay|paid|cleared?)\b|\b(?:bhar[aei]|bhar (?:di|diy[ae]|chuk\w*)|de (?:di|diy[ae])|bharl[aei]|bharla)\b.*\b(?:kya|ka)\s*[?？]?\s*$|(?:भर[ाीे]?|दे|भरल[ंाी]?)(?: (?:दिय|दी|चुक)\S*)? ?(?:है |हैं |आहे )?(?:क्या|का)\s*[?？]?\s*$|\bkya\b.*\b(?:bhar|de) (?:di|diy[ae]|chuk\w*)\b/i;
 const COUNTS = /\b(?:how|when|what|which|where|who|kitn\w*|kab|kiti|kadhi)\b|कितन|कब|किती|कधी/i;
 const RENT = /^(?:rent|kiraya|bhad[ae]|किराय.*|किराए|भाड.*)$/i;
+const BETTER_MONTH = /\b(?:which|what) month\b.*\b(?:better|best|good|cheaper|cheapest)\b|\bbest month\b|\bkaun ?s[ae] mahin\w* .*\b(?:accha|achha|behtar|better|best)\b|कौन सा महीना .*(?:अच्छा|बेहतर)|कोणता महिना .*(?:चांगला|बरा)/i;
 const FASTER = /\b(?:faster|sooner|quicker|quickly|speed up)\b|\bjaldi\b|\blavkar\b|जल्दी|लवकर/i;
 const TOO_MUCH = /\btoo much\b|\boverspen\w*|\b(?:bahut|zyada) (?:zyada )?kharch\b|बहुत (?:ज़्यादा |ज्यादा )?खर्च|ज़्यादा खर्च (?:कर|हो)|जास्त खर्च (?:कर|हो)/i;
 const ASKED_OVER = /^\s*(?:is|are|has|have|did|kya)\b|\bkya\s*\??\s*$|क्या|का\s*[?？]?\s*$/i;
@@ -390,6 +392,10 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   // "How do I stop ordering?" wants to know how, and not what it would keep.
   const last = talk?.turns.at(-1);
   if (asksFun(heard, last)) return [spoken(readStatus('left'), funText)];
+  if (saysBroke(heard)) return [spoken(readStatus('free'), brokeText)];
+  if (wantsOneStep(heard, last)) return [spoken(readStatus('free'), todayText)];
+  if (asksWhyNot(heard, last, cantCopy[lang].pays)) return [spoken(readStatus('left'), whyNotText)];
+  if (BETTER_MONTH.test(heard) && !brandIn(heard) && !guessCategory(heard, l.categories)) return [noted(seen({ as: 'months', period: 'this_month' }), () => 'They ask which month was better, so choose, and say it first with its amount: the better one is the whole month that cost the least, and this month isn\'t over yet. Put the other whole month beside it, and give no reason that isn\'t above.')];
   const cost = answersCost(heard, last);
   if (cost) return [spoken(readStatus('free'), (ctx) => costFitsText(cost, ctx))];
   if (asksItsCost(heard)) return [spoken(readStatus('free'), itsCostText)];

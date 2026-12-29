@@ -98,6 +98,7 @@ export function habitText(ctx: ToolCtx, how: boolean): Told | undefined {
   const all = changesOf(ctx, undefined, said ? CHOSEN.length : 4).filter((x) => x.kind !== 'quick');
   const top = all.find((x) => x.kind === said) ?? all[0];
   if (!top) return undefined;
+  const one = top.keeps ? '' : ' Fewer of them keep what each one costs, once each, so give no amount for a month.';
   const mine = chosenIn(l, now, top.kind);
   const parts = new Map<string, number>();
   for (const e of mine) parts.set(e.part, (parts.get(e.part) ?? 0) + 1);
@@ -106,8 +107,8 @@ export function habitText(ctx: ToolCtx, how: boolean): Told | undefined {
   const next = all.find((x) => x !== top);
   return {
     text: joined([
-      how ? `They ask how to change this habit: ${top.text}.${often}` : `Say first which one, by its name, and that it costs the most of what they choose themselves: ${top.text}.${often}`,
-      how ? `What helps people change it: ${ASK_HOW[top.kind] ?? 'Decide beforehand how often, and leave a day between wanting it and paying for it'}. Give two of these as steps for this week, then the amount that one fewer keeps.` : 'Then the one change with what it keeps, by its full name. Speak of it as a habit that costs them, never as a fault of theirs.',
+      how ? `They ask how to change this habit: ${top.text}.${one}${often}` : `Say first which one, by its name, and that it costs the most of what they choose themselves: ${top.text}.${often}`,
+      how ? `What helps people change it: ${ASK_HOW[top.kind] ?? 'Decide beforehand how often, and leave a day between wanting it and paying for it'}. Give two of these as steps for this week${top.keeps ? ', then the amount that one fewer keeps' : ''}.` : 'Then the one change with what it keeps, by its full name. Speak of it as a habit that costs them, never as a fault of theirs.',
       !how && next && `After it comes: ${next.text}. Leave it out unless they ask for more.`,
     ]),
     facts: [],
