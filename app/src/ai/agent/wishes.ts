@@ -2,7 +2,7 @@ import type { Look, Money } from '../../core/screen.ts';
 import { digits, pastIn, spelled } from '../../core/when.ts';
 import { moneySaid } from '../../services/screenRead.ts';
 import { guessCategory, numberWord, saidPrices } from '../../services/parse.ts';
-import { filled, usual, type Axis, type Form, type Spec } from './charts.ts';
+import { filled, TIMES, usual, type Axis, type Form, type Spec } from './charts.ts';
 import type { World } from './context.ts';
 import type { Card, Turn } from './types.ts';
 import { placeSaid } from './which.ts';
@@ -23,9 +23,9 @@ const FORMS_SAID: [Form, RegExp][] = [
   ['list', /\bas a list\b|\blist mein\b/],
 ];
 const JUST_WORDS = /\bjust (?:the |a |tell me the )?(?:number|amount|figure|total)\b|\b(?:only|sirf|bas|fakt) (?:the )?(?:number|amount|figure|aakda)\b|\bno (?:chart|graph|picture)s?\b|\b(?:just |only )?(?:a )?yes or no\b|\bhaa?n ya na\b|सिर्फ़? (?:नंबर|रकम|आंकड़ा)|हाँ या ना|फक्त (?:आकडा|रक्कम)/;
-const MONTHLY = /\bmonth[- ]?(?:on|by|over|after|to)[- ]month\b|\bmonth[- ]?wise\b|\bmonthly\b|\b(?:each|every|per|by) months?\b|\b(?:har|dar|prati) (?:ek )?mah[ie]e?n\w*|\bmahin\w* (?:ke hisaa?b|dar mahin\w*|wise|war)\b|\b(?:last|past|previous|pichh?l[ei]) (?:few |kuch )?(?:\w+ )?(?:months|mahin\w*)\b|(?:हर|दर|प्रति) मह[ीि]न|मह[ीि]न[ेा] (?:के हिसाब|दर मह)|महिन्यानुसार|(?:पिछले|मागच्या|गेल्या) \S+ मह[ीि]न/;
+const MONTHLY = /\bmonth[- ]?(?:on|by|over|after|to)[- ]month\b|\bmonth[- ]?wise\b|\bmonthly\b|\b(?:each|every|per|by) months?\b(?! ?end)|\b(?:har|dar|prati) (?:ek )?mah[ie]e?n\w*|\bmahin\w* (?:ke hisaa?b|dar mahin\w*|wise|war)\b|\b(?:last|past|previous|pichh?l[ei]) (?:few |kuch )?(?:\w+ )?(?:months|mahin\w*)\b|(?:हर|दर|प्रति) मह[ीि]न|मह[ीि]न[ेा] (?:के हिसाब|दर मह)|महिन्यानुसार|(?:पिछले|मागच्या|गेल्या) \S+ मह[ीि]न/;
 /** Said like this it can only be about how the months compare. "Every month" may as well be about what leaves by itself. */
-const FOR_SURE = /\bmonth[- ]?(?:on|by|over|after|to)[- ]month\b|\bmonth[- ]?wise\b|\bby months?\b|\bmahin\w* (?:ke hisaa?b|wise|war)\b|मह[ीि]न[ेा] के हिसाब|महिन्यानुसार/;
+const FOR_SURE = /\bmonth[- ]?(?:on|by|over|after|to)[- ]month\b|\bmonth[- ]?wise\b|\bby months?\b(?! ?end)|\bmahin\w* (?:ke hisaa?b|wise|war|dar mahin\w*)\b|मह[ीि]न[ेा] (?:के हिसाब|दर मह)|महिन्यानुसार/;
 const SPENDS = /\bspen[dt]\w*|\bkharch\w*|\bcost\w*|\border\w*|\bkitn\w*|\bkiti\b|\bhow much\b|\bshow\b|\bcompar\w*|\bdikha\w*|खर्च|कितन|किती|दिखा|दाखव/;
 const TREND = /\bgoing (?:up|down)\b|\b(?:is|are|has|have) .*\b(?:increas|decreas|ris|grow|grown|fall)\w*|\btrends?\b|\bbadh (?:rah|ta|te)\w*|\bvadhat\b|बढ़? ?रह|बढ रह|वाढत/;
 /** What goes out by itself every month is another question, and so is what could be kept. */
@@ -53,9 +53,11 @@ const LEAVES = /\bkya kya kat\w*|\b(?:which|what) (?:date|day)s?\b.*\b(?:leav\w*
 const PAYMENTS = /\b(?:payments?|transactions?|orders|rides)\b|पेमेंट|व्यवहार/;
 const BY_BUDGET = /\bby (?:budget|category|categories)\b|\b(?:budget|category)[- ]?wise\b|(?:बजट|कैटेगरी) के हिसाब|बजेटनुसार/;
 const BY_PLACE = /\bby (?:shop|place|store|merchant|app)s?\b|\b(?:shop|place|merchant|app)[- ]?wise\b|\b(?:jagah|dukaa?n) ke hisaa?b\b|(?:जगह|दुकान) के हिसाब|(?:ठिकाणा|दुकाना)नुसार/;
+const FEW = /\b(?:last|latest|recent|newest|aakh?ri) (\S+) (?:payments|transactions|orders|spends)\b|(?:पिछले|आखिरी|आख़िरी) (\S+) पेमेंट|शेवटचे (\S+) पेमेंट/;
 /** Only how to show it, with nothing in it that names other money. */
 const SHOWS = /\b(?:show|as|in|make|draw|give|see|plot|instead|dikha\w*|dikhao|bana\w*|kar\w*|dakhav\w*|chart|graph|wise|by|same|wahi|vahi|and|ab|what about|now)\b|दिखा|बना|दाखव|वही|अब|चार्ट|ग्राफ|तेच/;
 
+const isTime = (x: Axis) => (TIMES as readonly Axis[]).includes(x);
 const wordsIn = (heard: string) => `${digits(heard).toLowerCase()} ${spelled(heard)}`;
 function numberIn(w: string | undefined): number | undefined {
   const n = w === undefined ? undefined : /^\d{1,2}$/.test(w) ? Number(w) : numberWord(w);
@@ -88,7 +90,7 @@ function moneyOf(heard: string, l: World, now: Date): Money | undefined {
   return of.names ? { ...of, names: of.names.map((n) => { const f = placeSaid(n, l); return 'name' in f ? f.name : n; }) } : of;
 }
 /** Their words without the ones that say how to show it, so that "top five places" is never taken for a shop. */
-const without = (heard: string) => [MONTHLY, WEEKLY, WEEKDAYS, DATES, HOURS, PACE, SHARES, TOP, RANK, PLACES, JUST_WORDS, ...FORMS_SAID.map(([, r]) => r)]
+const without = (heard: string) => [FEW, MONTHLY, WEEKLY, WEEKDAYS, DATES, HOURS, PACE, SHARES, TOP, RANK, PLACES, JUST_WORDS, ...FORMS_SAID.map(([, r]) => r)]
   .reduce((t, r) => t.replace(new RegExp(r.source, 'g'), ' '), digits(heard).toLowerCase()).replace(/\b(?:go(?:es|ing)?|up|down|show|chart|graph|day|whole|more|around|the rest|compare|per|as|we|order)\b|से अब तक/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** The last money that was on the screen, if the last answer was about their spending. */
@@ -107,6 +109,9 @@ export function shownAgain(heard: string, last: Turn | undefined, l: World, now:
   if (guessCategory(asked, l.categories) || moneySaid(asked, l, now).names?.some((n) => 'name' in placeSaid(n, l)) || (pastIn(asked, now).period && by !== 'month')) return undefined;
   const of = (seen.look as { of: Money }).of;
   const top = monthsIn(t);
+  // Two things stay two things, and a month beside the one before it stays that.
+  if (by && isTime(by) && seen.look.as === 'versus' && seen.look.than !== 'last_month') return { look: seen.look, draw: drawBy(by, form), named: true };
+  if (form && !by && form !== 'pie' && form !== 'list' && ((seen.look.as === 'versus' && seen.look.than === 'last_month') || seen.draw?.as === 'steps')) return { look: { as: 'versus', of, than: 'last_month' }, draw: { as: form, by: form === 'line' || form === 'calendar' ? 'day' : of.budget || of.names ? 'place' : 'budget', against: 'last_month' }, named: true };
   if (by) return { look: lookBy(by, of), draw: { ...drawBy(by, form), ...(top && { top }) }, named: true };
   const narrow = !!of.budget || !!of.names;
   // A pie needs parts, and a table of one amount is no table.
@@ -131,7 +136,10 @@ export function wishIn(heard: string, last: Turn | undefined, l: World, now: Dat
   const [spent, kept] = [plain(own), own];
   if (LEAVES.test(t) && !/\bemis?\b|\bsips?\b|\bbills?\b|ईएमआ|एसआ|बिल/.test(t)) return { look: { as: 'repeats' }, draw: { as: 'calendar' } };
   if (AVERAGE.test(t) && !PER_TIME.test(t) && !WEEKDAYS.test(t) && !HOURS.test(t) && kept && (kept.names || kept.budget)) return wish({ as: 'total', of: kept, show: 'average' }, { as: 'none' });
-  if (WHY.test(t) && UP.test(t)) return { draw: { as: 'steps' } };
+  if (WHY.test(t) && UP.test(t)) return { ...(spent && !(said && (said.period !== 'this_month' || said.span)) && !/\b(?:october|november|september|than in)\b/.test(t) && { look: { as: 'versus' as const, of: spent, than: 'last_month' as const } }), draw: { as: 'steps' } };
+  const few = FEW.exec(t);
+  const count = numberIn(few?.[1] ?? few?.[2] ?? few?.[3]);
+  if (count && kept) return wish({ as: 'list', of: kept, order: 'latest', top: count }, { as: 'list' });
   if (PACE.test(t) && spent) return wish({ as: 'total', of: spent }, { as: 'line', by: 'day', against: 'last_month' });
   if (AHEAD.test(t) && ENDS.test(t) && !/\bleft\b|\bbach\w*|\bsave\b|\bplan\b|\blast\b|\bcan i\b|\bsak\w*\b|बच|सक|शक|उर/.test(t) && spent) return wish({ as: 'forecast', of: spent }, { as: 'line', by: 'day' });
   if (TO_COME.test(t) && !MONTHLY.test(t)) return undefined;

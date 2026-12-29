@@ -22,7 +22,7 @@ function isSaid(card: Card, text: string, said: ReadonlySet<number>, first = sai
   if (leads(card, said)) return true;
   // A large number that the words never mention would only puzzle them. "Most went on food" is told by one part of a split, and a
   // comparison by either side.
-  if (isLook(card)) return (card.drawn.as === 'versus' ? card.drawn.slices : card.drawn.as === 'split' ? card.drawn.parts : []).some((x) => x.amount > 12 && first.has(Math.round(x.amount)));
+  if (isLook(card)) return (card.drawn.as === 'months' ? card.drawn.months : card.drawn.as === 'versus' ? card.drawn.slices : card.drawn.as === 'split' ? card.drawn.parts : []).some((x) => x.amount > 12 && first.has(Math.round(x.amount)));
   return [...numbersOf(text.match(/₹\s?[\d,]+/g) ?? [])].some((n) => said.has(n));
 }
 const same = (a: Card, b: Card) => a.id === b.id || (isLook(a) && isLook(b) && a.drawn.as !== 'repeats' && a.drawn.as !== 'odd' && b.drawn.as !== 'repeats' && b.drawn.as !== 'odd' && sameMoney(a.drawn.of, b.drawn.of));

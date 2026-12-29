@@ -87,6 +87,8 @@ export function usual(d: Drawn, two = false): Spec {
 
 /** Other forms for the same money, the best first. They answer the same question, so the steps stay what they were. */
 export function others(s: Spec, d: Drawn, { narrow, two }: About): Spec[] {
+  // The last five payments are only themselves.
+  if (d.as === 'list' && d.top) return [];
   const m = s.measure && { measure: s.measure };
   const top = s.top && { top: s.top };
   const thing: Axis = narrow ? 'place' : 'budget';
@@ -94,7 +96,7 @@ export function others(s: Spec, d: Drawn, { narrow, two }: About): Spec[] {
   const by = s.by;
   if (s.as === 'steps' || d.as === 'versus' || (s.against && s.as !== 'line')) return [{ as: 'steps', ...m }, { as: 'bars', by: thing, against: 'last_month', ...m }, { as: 'table', by: thing, against: 'last_month', ...m }, { as: 'line', by: 'day', against: 'last_month' }];
   if (by === 'month' || by === 'week') return [{ as: 'bars', by, ...m, ...top }, { as: 'line', by, ...m, ...top }, { as: 'table', by, ...top }, { as: 'bars', by, split: thing, ...m, ...top }];
-  if (by === 'weekday' || by === 'hour') return [{ as: 'bars', by, ...m }, { as: 'table', by }, { as: 'bars', by, split: thing, ...m }, { as: 'calendar', by: 'day', ...m }];
+  if (by === 'weekday' || by === 'hour') return [{ as: 'bars', by, ...m }, { as: 'table', by }, { as: 'calendar', by: 'day', ...m }];
   if (by === 'day' || s.as === 'list') return [...(s.as === 'list' ? [s] : []), { as: 'line', by: 'day', against: 'last_month' }, { as: 'calendar', by: 'day', ...m }, { as: 'bars', by: 'week', ...m }, { as: 'parts', by: thing, ...m }, { as: 'list' }];
   const of = by ?? thing;
   return [{ as: 'parts', by: of, ...m }, { as: 'bars', by: of, ...m, ...top }, { as: 'pie', by: of, ...m }, { as: 'table', by: of, ...top }, { as: 'table', by: of, split: 'month', ...top }];

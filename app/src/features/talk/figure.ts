@@ -344,7 +344,7 @@ export function figuresOf(cards: Card[], l: Ledger, now: Date, lang: Lang, say: 
 
 /** One result as it is on the page: the picture, and the other ways to see the same money. */
 export type Shown = { figure: Figure | Chart; /** The key of the one on show, and of each it can change to. */ way?: string; ways: Way[] };
-const MOST_WAYS = 5;
+const MOST_WAYS = 4;
 /** An old answer whose payments changed since would tell another story than its sentence. */
 const still = (card: Extract<Card, { is: 'look' }>, { l, now }: Ctx) => { const again = drawnFor(card.look, { l, now } as ToolCtx); return !again || (leading(again) === leading(card.drawn) && ('count' in again && 'count' in card.drawn ? again.count === card.drawn.count : true)); };
 type Try = { spec: Spec; key: string; figure: Figure | Chart };
@@ -352,9 +352,10 @@ type Try = { spec: Spec; key: string; figure: Figure | Chart };
 function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, ctx: Ctx): Try[] {
   const d = card.drawn;
   const of = moneyOf(d);
-  if (!of || !still(card, ctx)) return [];
+  if (!of || ('count' in d && !d.count) || !still(card, ctx)) return [];
   const about = { narrow: !!of.budget || !!of.names, two: twoThings(d) };
   const first = card.draw && card.draw.as !== 'none' ? filled(card.draw, d, about) : filled(own?.is === 'whole' ? { as: 'parts' } : usual(d, about.two), d, about);
+  const months = (s: Spec) => s.by === 'month' || s.split === 'month';
   const all: Try[] = [];
   const seen = new Set<string>();
   for (const [i, x] of [first, ...others(first, d, about)].entries()) {
@@ -363,6 +364,8 @@ function triesOf(card: Extract<Card, { is: 'look' }>, own: Figure | undefined, c
     const figure = (!card.draw && !i && own) || chartOf(spec, d, ctx);
     const key = keyOf(spec);
     if (!figure || seen.has(key) || all.some((t) => JSON.stringify(t.figure) === JSON.stringify(figure))) continue;
+    // What was asked for can't be drawn, and other months than they asked about are no answer to it.
+    if (!all.length && i && months(spec) && !months(first)) continue;
     seen.add(key);
     all.push({ spec, key, figure });
   }

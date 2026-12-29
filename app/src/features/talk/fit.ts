@@ -196,9 +196,11 @@ export function chartOf(spec: Spec, d: Drawn, ctx: Ctx): Drawing | undefined {
     let mark: [number, number] = [0, 0];
     body.forEach((r, i) => r.cells.slice(0, inside).forEach((x, j) => { if (!shown[i].rest && !(across?.[j] as Group | undefined)?.rest && x.size > body[mark[0]].cells[mark[1]].size) mark = [i, j]; }));
     const best = shown[mark[0]];
+    // Beside the month before, what changed most is the finding.
+    const moved = than && !two ? [...shown].filter((g) => !g.rest).sort((a, b) => { const by_ = (g: Group) => { const r = body.find((x) => x.key === g.key)!; return Math.abs(r.cells[0].size - r.cells[1].size); }; return by_(b) - by_(a); })[0] : undefined;
     const heads = across ? [...across.map((x) => ('short' in x ? (x as Group).short : x.name)), ...(sides || show === 'average' ? [] : [own.all])] : [own.spent, own.count];
     return {
-      is: 'table', heads, mark, title: across ? own.cell(best.name, across[mark[1]].name) : titleOf(best, sizeIn(best.rows).amount / Math.max(1, sizeIn(everyone).amount)),
+      is: 'table', heads, mark, title: moved ? say.reason(moved.name) : across ? own.cell(...(isTime(by) ? [across[mark[1]].name, best.name] : [best.name, across[mark[1]].name]) as [string, string]) : titleOf(best, sizeIn(best.rows).amount / Math.max(1, sizeIn(everyone).amount)),
       rows: [...body, ...(show === 'average' ? [] : [{ key: '=', name: own.all, cells: cellsOf(own.all, shown.flatMap((g) => g.rows)), foot: true as const }])],
     };
   }
