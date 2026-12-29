@@ -132,7 +132,7 @@ Motion says where something came from and what changed. A page that is swapped f
 what matters at its right. What explains it shows when it is tapped, and a screen reader hears it from the start. A second
 line stays only where the row would not be understood without it. Home is what can still be spent: the bank and the cards
 side by side, then every budget with a slim bar as long as what is left in it, in the budget's own colour, amber when little
-is left and red when it is over. Then one thing to do, never two, and what is good to know. A bill the
+is left. One that is over has an empty bar and says by how much in red. Then one thing to do, never two, and what is good to know. A bill the
 bank can't pay stands above the budgets, or what is left to spend would sound like good news. Goals is where the money is:
 one slim level (`ui/BankLevel.tsx`) that divides the bank from top to bottom, each part as tall as its share, and always
 adding up to it. Only Goals and "Where your money is" use it, so Home and Goals never look alike. A colour in it means the

@@ -98,7 +98,7 @@ function Line({ part: p, amount, to, at: i, last }: { part: Part; amount: number
   const said = [p.name, rupees(p.amount), p.note?.text].filter(Boolean).join(', ');
   return (
     <Animated.View style={[{ flexDirection: 'row', gap: 16 }, box]}>
-      <Animated.View style={[{ width: WIDE, backgroundColor: p.colour, transformOrigin: 'top', ...(i ? null : { borderTopLeftRadius: WIDE / 2, borderTopRightRadius: WIDE / 2 }), ...(last ? { borderBottomLeftRadius: WIDE / 2, borderBottomRightRadius: WIDE / 2 } : null) }, pour]} />
+      <Animated.View style={[{ width: WIDE, backgroundColor: (p.size ?? p.amount) > 0 ? p.colour : c.track, transformOrigin: 'top', ...(i ? null : { borderTopLeftRadius: WIDE / 2, borderTopRightRadius: WIDE / 2 }), ...(last ? { borderBottomLeftRadius: WIDE / 2, borderBottomRightRadius: WIDE / 2 } : null) }, pour]} />
       <Animated.View style={[{ flex: 1 }, words]}>
         {i ? <Hair /> : null}
         {p.onPress ? <Tap accessibilityLabel={said} {...(opens ? { accessibilityState: { expanded: p.open }, 'aria-expanded': p.open } : null)} onPress={p.onPress} style={shape}>{line}</Tap>

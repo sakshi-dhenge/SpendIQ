@@ -36,7 +36,7 @@ export function Budgets({ categories, spends, now, unsure, left, note }: { categ
             <CategoryBadge icon={k.icon} />
             <View style={{ flex: 1, gap: 8 }}>
               <T w="m" numberOfLines={1}>{name}</T>
-              <Level fraction={b.left < 0 ? 1 : k.limit ? b.left / k.limit : 0} color={b.left < 0 ? c.over : low ? c.fast : partColour[k.icon]} />
+              <Level fraction={k.limit ? b.left / k.limit : 0} color={low ? c.fast : partColour[k.icon]} />
             </View>
             <View style={{ minWidth: 72, alignItems: 'flex-end' }}>
               <Amount value={Math.abs(b.left)} w="s" color={colour} style={COLUMN} />

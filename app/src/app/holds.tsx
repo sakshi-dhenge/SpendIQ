@@ -46,7 +46,7 @@ export default function Holds() {
   const parts = [
     part('card', say.card, p.card, f.card, c.step), part('coming', say.coming, p.coming, f.coming, c.faint), part('budgets', say.budgets, p.budgets, f.budgets, c.sub),
     part('cushion', say.cushion, p.cushion, cushion, c.step, { onPress: cushioned }),
-    ...wallets.map((w) => part(w.id, say.goal(w.name), w.has, w.promised, c.saved, { icon: 'wallet', ink: c.saved })), part('free', say.free, p.free, 0, c.plan, { big: 'h1' }),
+    part('free', say.free, p.free, 0, c.plan, { big: 'h1' }), ...wallets.map((w) => part(w.id, say.goal(w.name), w.has, w.promised, c.saved, { icon: 'wallet', ink: c.saved })),
   ].filter((x) => x.amount > 0 || x.note);
   const goalLeft = hasGoal(goal) && !goal.paused;
   return (
