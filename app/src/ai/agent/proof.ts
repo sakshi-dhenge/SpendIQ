@@ -45,6 +45,9 @@ const GOAL = new Set<Is>(['saved', 'target', 'to_go']);
 /** Shared between budgets, so "in all" is a claim of its own. */
 const SHARED = new Set<Is>(['left', 'over', 'limit']);
 
+/** Told of a month as a whole, so "a month" beside one doesn't say which it is. */
+const WHOLE_MONTH = new Set<Is>(['usual', 'pay', 'stays', 'left', 'free']);
+
 const near = (x: Said, f: { amount: number }) => isKnown(x, new Set([f.amount]));
 /** "Bachenge" may be what is left, kept or stays, and never what a month takes. Only a plain "keeps" is said of a bill that stops. */
 const KEPT: Is[] = ['keeps', 'free', 'stays', 'saved', 'left', 'to_go', 'diff'];
@@ -110,7 +113,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const others = exact ? [] : truthFor(c, p);
       if (others.length) { wrong(`${told(right[0])}. For what you said it of: ${others.slice(0, 2).map(told).join('; ')}.`); continue; }
       const these = own.length ? own : right;
-      const dated = c.is.some((is) => ['spent', 'left', 'over'].includes(is)) && !LATER.test(c.sentence) && these.every((f) => f.month);
+      const dated = (c.is.length ? c.is.some((is) => ['spent', 'left', 'over'].includes(is)) : !!c.month) && !LATER.test(c.sentence) && these.every((f) => f.month);
       const next = monthKey(p.now, -1);
       if (dated && c.month && c.month !== next && !these.some((f) => f.month === c.month)) { const so = truthFor(c, p); wrong(`${told(these[0])}, not in ${c.month}.${so.length ? ` For that month: ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       if (dated && !c.month && !these.some((f) => f.month === monthKey(p.now) || speaksOf(whole, f.month!, p.now))) { wrong(`${told(these[0])}. Say which month that is.`); continue; }
@@ -120,7 +123,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (sum && !these.some((f) => f !== sum && f.of !== sum.of)) { wrong(`${told(sum)}, all of them together and not one.`); continue; }
       const fact = these.find((f) => c.is.includes(f.is)) ?? these[0];
       facts.push(fact);
-      if (!p.ours && (!c.is.length || (c.loose && c.has && STANDING.has(fact.is))) && !p.supposed.has(c.said.value) && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p)) && !elsewhere)) vague.push({ sentence: c.sentence, said: c.said, fact });
+      if (!p.ours && (!c.is.length || (c.loose && ((c.has && STANDING.has(fact.is)) || (c.is[0] === 'monthly' && WHOLE_MONTH.has(fact.is))))) && !p.supposed.has(c.said.value) && !p.given.has(c.said.value) && !LATER.test(c.sentence) && !(own.some((f) => plainly(c, f, p)) && !elsewhere)) vague.push({ sentence: c.sentence, said: c.said, fact });
       continue;
     }
     const unknown = unknownFor(c, p);

@@ -130,7 +130,8 @@ export function standing(l: World, now: Date): Standing {
     const usual = { of: 'usual month' };
     add(n.usual, 'usual', usual);
     if (n.apart) { add(n.apart, 'bill', usual); add(n.usual + n.apart, 'usual', usual); }
-    if (n.over !== undefined) signed(n.over, 'stays', 'short', usual);
+    const over = n.over ?? goalsNow(l, now)[0]?.g.leaves;
+    if (over !== undefined) signed(over, 'stays', 'short', usual);
     for (const p of n.parts) { const c = l.categories.find((x) => x.id === p.id); add(p.usual, 'usual', c ? aboutBudget(c) : { of: p.id }); }
     for (const x of n.apartOf) add(x.amount, 'bill', { of: x.is });
   }

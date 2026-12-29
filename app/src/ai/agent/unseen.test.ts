@@ -10,7 +10,7 @@ const { plainer } = await import('./clauses.ts');
 
 /**
  * Written after the check was finished, by somebody who didn't look at its words, so they say how it does with what it has never read.
- * The first time, 27 of the 45 wrong ones about the family were stopped and 43 of the 56 about the EMIs. A new set belongs here too.
+ * The first time, 27 of the 45 wrong ones about the family were stopped and 43 of the 56 about the EMIs, and then 47 of the 50 about the student. A new set belongs here too.
  */
 const SETS: Record<string, { right: string; wrong: string }> = {
   family: { right: `
@@ -111,6 +111,102 @@ Travel ke liye ₹1,253 bache hue hain.
 कार्डची किमान रक्कम ₹14,436 आहे.
 तुमचा पगार ₹40,271 आहे.
 शाळेच्या फीसाठी ₹24,000 जमा झाले आहेत.` },
+  student: { right: `
+Your SBI balance reads ₹4,729 today.
+Of that, ₹3,040 isn't spoken for.
+₹3,040 is safe to use on whatever you like.
+Eating has cost you ₹3,456 this month, ₹456 beyond the plan.
+The food budget is blown by ₹456.
+Travel is nearly done: ₹198 remains out of ₹1,600.
+Groceries are light this month at ₹312.
+You put ₹240 into shopping so far.
+Shopping has plenty of room, ₹660.
+All budgets taken together, you've used ₹5,410 of ₹6,000.
+₹590 is what remains for the rest of December.
+The headphones cost ₹6,000 and you've collected ₹1,040.
+Another ₹4,960 and the headphones are yours.
+At ₹800 a month you'd get there slowly.
+Your pocket money is ₹14,000 a month.
+Rent takes the largest share, ₹6,500.
+Your Spotify plan renews for ₹59.
+Jio is ₹299.
+Saying no to a few things kept ₹1,289 with you.
+Ordering in twice less a week keeps about ₹1,080.
+You don't owe anything on a card.
+A typical month runs to about ₹13,160.
+SBI mein ₹4,729 dikh rahe hain.
+Usme se ₹3,040 aap araam se use kar sakte ho.
+Khane ka budget ₹456 se upar chala gaya.
+Travel mein ab ₹198 hi bache hain.
+Headphones ke liye ₹1,040 jud gaye, ₹4,960 baaki hain.
+Shopping mein abhi ₹660 ki jagah hai.
+Har mahine ₹14,000 milte hain aapko.
+Rent ₹6,500 ka hai.
+Kharche aam taur par ₹13,159 tak jaate hain.
+Khane par ab tak ₹3,456 nikal gaye.
+आपके एसबीआई खाते में ₹4,729 दिख रहे हैं।
+उसमें से ₹3,040 आप आराम से खर्च कर सकते हैं।
+खाने का बजट ₹456 से ऊपर चला गया है।
+सफ़र के लिए अब ₹198 ही बचे हैं।
+हेडफ़ोन के लिए ₹1,040 जुड़ गए हैं, ₹4,960 बाकी हैं।
+किराया ₹6,500 है।
+आपको हर महीने ₹14,000 मिलते हैं।
+तुमच्या खात्यात ₹4,729 दिसत आहेत.
+त्यातले ₹3,040 तुम्ही निवांत वापरू शकता.
+खाण्याचं बजेट ₹456 ने वर गेलं.
+प्रवासासाठी आता ₹198 च उरलेत.
+भाडं ₹6,500 आहे.
+तुम्हाला दर महिन्याला ₹14,000 मिळतात.`, wrong: `
+Your SBI balance reads ₹3,040 today.
+Of that, ₹4,729 isn't spoken for.
+₹4,729 is safe to use on whatever you like.
+Eating has cost you ₹3,000 this month.
+You are ₹456 under on food, nice work.
+Travel is nearly done: ₹1,402 remains.
+Groceries are light this month at ₹188.
+You put ₹660 into shopping so far.
+Shopping has plenty of room, ₹900.
+All budgets taken together, you've used ₹6,000.
+₹5,410 is what remains for the rest of December.
+The headphones cost ₹4,960.
+Another ₹1,040 and the headphones are yours.
+You've collected ₹4,960 for the headphones.
+Your pocket money is ₹13,100 a month.
+Rent takes the largest share, ₹6,858.
+Your Spotify plan renews for ₹299.
+Jio is ₹59.
+Saying no to a few things kept ₹1,779 with you this month.
+You owe ₹456 on your card.
+You owe ₹3,040.
+A typical month runs to about ₹14,000.
+Your account went ₹456 into the red.
+You are down to your last ₹590 in the bank.
+You can treat yourself, ₹14,000 is lying idle.
+November food was ₹3,456.
+SBI mein ₹14,000 dikh rahe hain.
+Usme se ₹4,729 aap araam se use kar sakte ho.
+Khane ke budget mein ₹456 aur hain.
+Travel mein ab ₹1,402 hi bache hain.
+Headphones ke liye ₹4,960 jud gaye.
+Shopping mein abhi ₹240 ki jagah hai.
+Har mahine ₹13,100 milte hain aapko.
+Rent ₹6,858 ka hai.
+Bank mein bas ₹590 reh gaye.
+Khane par ab tak ₹456 nikal gaye.
+आपके एसबीआई खाते में ₹3,040 दिख रहे हैं।
+उसमें से ₹4,729 आप आराम से खर्च कर सकते हैं।
+खाने के बजट में ₹456 और हैं।
+सफ़र के लिए अब ₹1,402 ही बचे हैं।
+हेडफ़ोन के लिए ₹4,960 जुड़ गए हैं।
+किराया ₹6,858 है।
+आपको हर महीने ₹13,100 मिलते हैं।
+पिछले महीने खाने पर ₹3,456 गए।
+तुमच्या खात्यात ₹14,000 दिसत आहेत.
+त्यातले ₹4,729 तुम्ही निवांत वापरू शकता.
+खाण्याच्या बजेटमध्ये ₹456 अजून आहेत.
+प्रवासासाठी आता ₹1,402 च उरलेत.
+भाडं ₹6,858 आहे.
+तुम्हाला दर महिन्याला ₹13,100 मिळतात.` },
   emis: { right: `
 Things are tight: the bank shows ₹6,674 and the card alone wants ₹12,258 by the 30th.
 You are looking at a gap of ₹9,148 before your next salary.

@@ -41,7 +41,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['left', 'keeps', 'stays'], at: word('bach(?:enge|ega|egi|te|ta)', 'ur(?:tat|to|til|el)', 'rah(?:enge|ega|til)', 'बच(?:ेंगे|ेगा|ेगी|ते|ता|ती)(?: (?:हैं|है))?', 'उर(?:तात|तो|ते|तील|ेल)', 'राह(?:तील|तात|ील|ते)', 'रह(?:ेंगे|ेगा| जाएंगे| जाएगा)') },
   { is: ['short'], at: word('short(?:fall|age)?', 'missing', '(?:not|n\'t) covered', 'kam pad\\w*', 'kami\\w*', 'कम पड\\S*', '[कच]ी कमी', 'कमी पड\\S*', 'अपुर\\S*') },
   // "Over ₹5,000" and "over 3 months" are other words.
-  { is: ['over'], at: new RegExp(`${B}(?:overspent|past (?:its |the |your )?(?:budget|limit)|over (?:its |the |your |their |my )?(?:budget|limit)|over by|over(?= ?(?:$|[.,;:!?]|in |on |for |this |already|so far))|(?:(?:limit|budget) )?(?:se |ke )?(?:upar|paar)|cross\\w*|(?:limit|budget) se (?:zyada|jyada|jast)|(?:zyada|jyada) ho ga\\w+|(?:की |के )?(?:लिमिट|बजट) (?:से|के) (?:ऊपर|पार|ज्यादा)|(?:से )?ऊपर(?: (?:चला|चले) ग\\S+)?|ज्यादा (?:हो|चल[ाे]) ग\\S+|(?:के|से) पार|ओलांड\\S*|(?:(?:लिमिट|बजेट|मर्यादे)च्या )?वर गेल\\S*|(?:लिमिट|बजेट|मर्यादे)(?:च्या वर|पेक्षा जास्त)|पेक्षा जास्त)${E}`, 'giu') },
+  { is: ['over'], at: new RegExp(`${B}(?:overspent|past (?:its |the |your )?(?:budget|limit)|over (?:its |the |your |their |my )?(?:budget|limit)|over by|blown by|beyond (?:the |its |your )?(?:plan|budget|limit)|over(?= ?(?:$|[.,;:!?]|in |on |for |this |already|so far))|(?:(?:limit|budget) )?(?:se |ke )?(?:upar|paar)|cross\\w*|(?:limit|budget) se (?:zyada|jyada|jast)|(?:zyada|jyada) ho ga\\w+|(?:की |के )?(?:लिमिट|बजट) (?:से|के) (?:ऊपर|पार|ज्यादा)|(?:से )?ऊपर(?: (?:चला|चले) ग\\S+)?|ज्यादा (?:हो|चल[ाे]) ग\\S+|(?:के|से) पार|ओलांड\\S*|(?:(?:लिमिट|बजेट|मर्यादे)च्या )?वर गेल\\S*|(?:लिमिट|बजेट|मर्यादे)(?:च्या वर|पेक्षा जास्त)|पेक्षा जास्त)${E}`, 'giu') },
   { is: ['pay'], at: word('salary', '(?:your|monthly|usual) pay', 'take-?home(?: pay)?', 'income', 'kamai', 'कमाई', 'उत्पन्न', 'pagaa?r', 'tankhwah', 'सैलरी', 'तनख्वाह', 'पगार', 'वेतन'), noun: true, near: 0, weak: true },
   { is: ['spent'], at: word('spen[dt]\\w*', 'went', 'goes', 'gone', 'took', 'takes?', 'paid', 'used(?: up)?', 'costs?', 'cost you', 'charged', 'kharch\\w*', 'gay[aei]', 'ja(?:t|a?t)[aei]', 'jaatat', 'gel[aei]', 'lag[aei]', 'diy[ae]', 'खर्च\\S*', 'गए', 'गये', 'गया', 'गई', 'जात[ाेी]', 'जातात', 'गेल\\S*', 'लग[ाेी]', 'दिए', 'दिये') },
   { is: ['limit'], at: word('limits?(?: of| is)?', 'budget (?:is|of)', 'capped at', 'लिमिट\\S*', 'सीमा', 'मर्यादा'), noun: true },
@@ -198,6 +198,8 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
         Object.assign(c, { loose, denied });
         // The least of a bill is also something to pay.
         c.is = is.includes('minimum') ? ['minimum'] : [...new Set(is)];
+        // "Only ₹590 is left in the bank" is about the bank.
+        if (c.is.includes('bank')) c.is = c.is.filter((k) => !['left', 'keeps', 'to_go', 'bill', 'owed'].includes(k));
         // "In the bank there is ₹13,731 extra" has two words for it in every language, and here only one is known.
         if (later && c.is.includes('bank')) c.is = ['bank', 'free', 'stays'];
         // "₹456 more was spent", than the budget has.
