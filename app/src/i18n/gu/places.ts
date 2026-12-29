@@ -16,8 +16,6 @@ export const placesCopy: (typeof Copy)['en-IN'] = {
     pay: (n) => `${rupees(n)} ચૂકવો`,
     pretend: 'આ ડેમો છે. Swiggy સાથે જોડાયેલું નથી, કોઈ ઓર્ડર નહીં થાય.',
     placed: 'ડેમો ઓર્ડર થઈ ગયો',
-    after: (left) => `આ પછી ${rupees(Math.abs(left))} ${left < 0 ? 'વધુ' : 'બાકી'}`,
-    inCart: (left, total) => `ખાવા માટે અત્યારે ${rupees(Math.abs(left))} ${left < 0 ? 'વધુ' : 'બાકી'} · કાર્ટમાં ${rupees(total)}`,
     done: 'થઈ ગયું',
     bank: {
       from: 'બેંક મેસેજ, સેમ્પલ',

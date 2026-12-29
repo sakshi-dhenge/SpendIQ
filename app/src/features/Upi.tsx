@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { SHOP } from '../core/order.ts';
-import { placesCopy } from '../i18n/places.ts';
+import { doorCopy } from '../i18n/door.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Amount, T, Tap } from '../ui/kit.tsx';
@@ -11,7 +11,7 @@ import { SwiggyLogo } from './SwiggyLogo.tsx';
 export function Upi({ amount, bank, back }: { amount: number; bank?: string; back: () => void }) {
   const { ink, sub, soft } = useSwiggy();
   const { lang, copy } = useCopy();
-  const say = placesCopy[lang].upi;
+  const say = doorCopy[lang].upi;
   return (
     <View style={{ flex: 1, paddingHorizontal: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 }}>

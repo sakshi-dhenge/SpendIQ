@@ -3,19 +3,20 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { clockDigits, monthName } from '../core/format.ts';
+import { monthName } from '../core/format.ts';
 import { keepCopy } from '../i18n/keep.ts';
 import { languageCopy } from '../i18n/language.ts';
-import { categoryState } from '../core/money.ts';
-import { billFor, starter } from '../core/order.ts';
+import { categoryState, dayTotals } from '../core/money.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { Banner } from '../moment/Banner.tsx';
-import { orderPreview } from '../moment/orderPreview.ts';
+import { nudgeFor } from '../moment/nudge.ts';
 import { Pill } from '../moment/Pill.tsx';
-import { Plate, useSwiggy } from './Swiggy.tsx';
-import { SwiggyLogo } from './SwiggyLogo.tsx';
+import { pillFor } from '../moment/pillData.ts';
+import { world } from '../state/did.ts';
+import { ShopHeader, SwiggyHome, useSwiggy } from './Swiggy.tsx';
+import { doorCopy } from '../i18n/door.ts';
 import { PEOPLE, peopleCopy, type PersonId } from '../i18n/people.ts';
 import { LANGS, LANGUAGES } from '../core/langs.ts';
 import { talkCopy } from '../i18n/talk.ts';
@@ -29,12 +30,13 @@ import { Backdrop } from '../ui/Backdrop.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
+import { hidden, PHONE_BAR, PhoneBar } from '../ui/PhoneBar.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c, EDGE } from '../ui/tokens.ts';
 import { useLook } from '../ui/useLook.ts';
 import { useStageState, WIDE } from './stageState.ts';
 
-const INSETS = { top: 44, bottom: 14, left: 0, right: 0 };
+const INSETS = { top: PHONE_BAR, bottom: 14, left: 0, right: 0 };
 
 /** From wherever they are, so that the way back from it always leads to Home. */
 const open = (href: Href) => {
@@ -43,91 +45,90 @@ const open = (href: Href) => {
 };
 const met = () => { usePerson.setState({ met: true }); useStageState.setState({ choosing: false }); };
 
-/** The three things to try first. Only the first is filled. */
-function Doors({ sky }: { /** Straight on the sky, where a quiet button is as white as a card. */ sky?: boolean }) {
-  const { lang, copy } = useCopy();
-  const say = copy.stage;
-  const month = monthName(useNow(), lang);
-  const shopping = usePathname() === '/shop';
-  const quiet = sky ? { backgroundColor: c.panel } : undefined;
-  const go = (href: Href) => () => { met(); open(href); };
-  return (
-    <View style={{ gap: 8 }}>
-      {shopping ? <Button label={say.back} onPress={() => router.replace('/')} /> : <Button label={say.open} onPress={go('/shop')} />}
-      <Button kind="soft" label={talkCopy[lang].ask} style={quiet} onPress={go('/ask?type=1')} />
-      <Button kind="soft" label={say.month(month)} style={quiet} onPress={go('/recap')} />
-    </View>
-  );
-}
-
 function usePick() {
   const [failed, setFailed] = useState(false);
   const pick = async (id: PersonId) => { const opened = await openPerson(id); setFailed(!opened); if (opened) met(); };
   return { failed, pick };
 }
 
-function FirstOrder() {
+const nothing = () => {};
+/** How much of the phone the first page shows: its top, down to the first dishes. */
+const PEEK = 300;
+const BEZEL = 9;
+
+/** The top of a phone with Swiggy open, just as it is a tap later: the pill around the camera, and what SpendIQ says of the budget. */
+function PhoneTop({ onPress }: { onPress: () => void }) {
   const swiggy = useSwiggy();
-  const { lang, copy } = useCopy();
+  const { lang } = useCopy();
   const { categories, spends } = useStore();
+  const t = useNow();
   const food = categories.find((x) => x.id === 'food') ?? categories[0];
-  const { total, count } = billFor(starter);
-  const { pill, banner } = orderPreview(food, spends, useNow(), total);
-  const see = (show: 'budget' | 'skip' | 'cart') => { met(); open({ pathname: '/shop', params: { show } }); };
+  const { month, today } = dayTotals(food, spends, t);
+  const pill = pillFor(food, month, today);
+  const nudge = nudgeFor(world(), food, t);
   return (
-    <View style={{ padding: 12, gap: 8, borderRadius: 26, backgroundColor: swiggy.warm }}>
-      <View style={{ alignItems: 'center' }}><Pill data={pill} startSmall onPress={() => see('budget')} /></View>
-      <Tap onPress={() => see('cart')} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 12, gap: 8 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <SwiggyLogo height={28} />
-          <T color={swiggy.ink} w="s">{copy.shop.menu.biryani}</T>
-          <T size="small" color={swiggy.green} w="s">{placesCopy[lang].shop.viewCart} · {placesCopy[lang].shop.cart(count, total)}</T>
-        </View>
-        <View style={{ overflow: 'hidden', borderRadius: 20 }}><Plate dish="biryani" size={104} /></View>
-      </Tap>
-      {banner ? <Banner said={banner} onPress={() => see('budget')} onSkip={() => see('skip')} /> : null}
-    </View>
+    <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={{ height: PEEK, overflow: 'hidden' }}>
+      <View {...hidden} pointerEvents="none" style={{ height: PEEK * 2, borderRadius: 46, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: swiggy.warm }}><PhoneBar at={t} ink={swiggy.ink}><Pill data={pill} startSmall onPress={nothing} /></PhoneBar></View>
+        <ShopHeader leave={nothing} />
+        <SwiggyHome visit={nothing} />
+        {nudge ? (
+          <View style={{ position: 'absolute', top: PHONE_BAR + 4, left: 8, right: 8 }}>
+            <Banner said={{ fraction: pill.fraction, over: pill.over, tone: pill.tone, icon: pill.icon, title: nudge.title, detail: nudge.detail }} onPress={nothing} onSkip={nothing} />
+          </View>
+        ) : null}
+      </View>
+    </Tap>
   );
 }
 
-/** On a phone there is no room beside the app, so the panel is a page before it. It lies over Home, which is ready underneath. */
+/** On a phone there is no room beside the app, so a page comes before it: what the app is, seen at work, and one thing to do. It lies over Home, which is ready underneath. */
 function First() {
   const { lang, copy } = useCopy();
   const say = copy.stage;
+  const door = doorCopy[lang];
   const still = useReducedMotion();
+  const month = monthName(useNow(), lang);
   const { pick, failed } = usePick();
   const [choosing, setChoosing] = useState(false);
+  const go = (href: Href) => () => { met(); open(href); };
   return (
     <Animated.View exiting={still ? undefined : FadeOut.duration(220)} style={{ position: 'absolute', inset: 0, backgroundColor: c.page }}>
       <Backdrop />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 16, paddingTop: 24, paddingBottom: 24, paddingHorizontal: EDGE }}>
-        <View style={{ gap: 12 }}>
-          <OnPage style={{ gap: 4 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 24, paddingTop: 12, paddingBottom: 24, paddingHorizontal: EDGE }}>
+        <View style={{ gap: 16 }}>
+          <OnPage>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <T size="title" w="s" accessibilityRole="header">SpendIQ</T>
+              <T w="s">SpendIQ</T>
               <Tap accessibilityLabel={`${languageCopy[lang].title}. ${LANGUAGES[lang].name}`} accessibilityState={{ expanded: choosing }} onPress={() => setChoosing(!choosing)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <T w="m">{LANGUAGES[lang].name}</T><Icon name={choosing ? 'up' : 'down'} size={16} />
+                <T size="small" w="m">{LANGUAGES[lang].name}</T><Icon name={choosing ? 'up' : 'down'} size={16} />
               </Tap>
             </View>
-            <T size="big">{say.tagline}</T>
-            <T color={c.onSky}>{tourCopy[lang]('').sarvam(LANGS.length)}</T>
           </OnPage>
           {choosing ? <Section><Languages onDone={() => setChoosing(false)} /></Section> : null}
-        </View>
-        <FirstOrder />
-        <View style={{ gap: 24 }}>
-          <Doors sky />
-          {PEOPLE.length > 1 ? (
-            <Section label={say.whose}>
-              {PEOPLE.map(({ id }, i) => <Row key={id} first={!i} title={peopleCopy[lang][id].name} note={peopleCopy[lang][id].line} onPress={() => void pick(id)} />)}
-            </Section>
-          ) : null}
-          <View style={{ gap: 8 }}>
-            <OnPage><T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : say.foot}</T></OnPage>
-            <Button kind="soft" label={say.look} onPress={() => { met(); router.replace('/'); }} />
+          <OnPage style={{ gap: 8 }}>
+            <T size="title" w="s" accessibilityRole="header">{say.tagline}</T>
+            <T color={c.onSky}>{door.what}</T>
+          </OnPage>
+          <View>
+            <PhoneTop onPress={go('/shop')} />
+            <Button label={door.tryIt} onPress={go('/shop')} />
           </View>
         </View>
-        <OnPage><T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T></OnPage>
+        <Section>
+          <Row first title={talkCopy[lang].ask} note={tourCopy[lang]('').sarvam(LANGS.length)} onPress={go('/ask?type=1')} />
+          <Row title={say.month(month)} onPress={go('/recap')} />
+          <Row title={say.look} onPress={() => { met(); router.replace('/'); }} />
+        </Section>
+        {PEOPLE.length > 1 ? (
+          <Section label={say.whose}>
+            {PEOPLE.map(({ id }, i) => <Row key={id} first={!i} title={peopleCopy[lang][id].name} note={peopleCopy[lang][id].line} onPress={() => void pick(id)} />)}
+          </Section>
+        ) : null}
+        <OnPage style={{ gap: 8 }}>
+          <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
+          <T size="small" color={c.onSky}>{placesCopy[lang].shop.pretend}</T>
+        </OnPage>
       </ScrollView>
     </Animated.View>
   );
@@ -292,10 +293,7 @@ export function Stage({ children }: { children: ReactNode }) {
           <View style={{ width: 414, height: 868, borderRadius: 58, backgroundColor: dark ? '#25272c' : '#101211', padding: 12, transformOrigin: '0 0', transform: [{ scale }], boxShadow: dark ? '0 40px 90px -20px rgba(0,0,0,.7)' : '0 40px 90px -24px rgba(24,32,60,.5)' }}>
             <View style={{ flex: 1, borderRadius: 46, overflow: 'hidden', backgroundColor: c.page }}>
               <SafeAreaInsetsContext.Provider value={INSETS}>{app}</SafeAreaInsetsContext.Provider>
-              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44, opacity: covered ? 0 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 26 }}>
-                <T w="s" style={{ fontSize: 14, opacity: shopping ? 0 : 1 }}>{clockDigits(t)}</T>
-                <View style={{ width: 24, height: 12, borderRadius: 4, borderWidth: 1.5, borderColor: c.ink, padding: 1.5 }}><View style={{ width: '72%', height: '100%', borderRadius: 1.5, backgroundColor: c.ink }} /></View>
-              </View>
+              {covered || shopping ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}><PhoneBar at={t} ink={c.ink} /></View>}
               <View pointerEvents="none" style={{ position: 'absolute', top: 17, left: 188, width: 14, height: 14, borderRadius: 7, backgroundColor: '#0b0d0f', borderWidth: 3, borderColor: '#1b2025' }} />
             </View>
           </View>

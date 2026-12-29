@@ -11,8 +11,6 @@ const en = {
     pay: (n: number) => `Pay ${rupees(n)}`,
     pretend: 'Demo screen. Not connected to Swiggy, nothing is ordered.',
     placed: 'Demo order placed', done: 'Done',
-    after: (left: number) => `${rupees(Math.abs(left))} ${left < 0 ? 'over' : 'left'} after this`,
-    inCart: (left: number, total: number) => `${rupees(Math.abs(left))} ${left < 0 ? 'over food budget' : 'left for food'} now · ${rupees(total)} in cart`,
     bank: {
       from: 'Bank message, sample',
       body: (n: number) => `${rupees(n)} paid to Swiggy by UPI.`,
@@ -61,8 +59,6 @@ const hi: PlacesCopy = {
     pay: (n) => `${rupees(n)} चुकाएँ`,
     pretend: 'यह डेमो है। Swiggy से जुड़ा नहीं है। कोई ऑर्डर नहीं जाएगा।',
     placed: 'डेमो ऑर्डर हो गया', done: 'ठीक है',
-    after: (left) => `इसके बाद ${rupees(Math.abs(left))} ${left < 0 ? 'ज़्यादा' : 'बाकी'}`,
-    inCart: (left, total) => `खाने के लिए अभी ${rupees(Math.abs(left))} ${left < 0 ? 'ज़्यादा' : 'बाकी'} · कार्ट में ${rupees(total)}`,
     bank: {
       from: 'बैंक का मैसेज, सैंपल',
       body: (n) => `UPI से Swiggy को ${rupees(n)} दिए गए।`,
@@ -109,8 +105,6 @@ const mr: PlacesCopy = {
     pay: (n) => `${rupees(n)} भरा`,
     pretend: 'हा डेमो आहे. Swiggy शी जोडलेला नाही. ऑर्डर जाणार नाही.',
     placed: 'डेमो ऑर्डर झाली', done: 'ठीक आहे',
-    after: (left) => `यानंतर ${rupees(Math.abs(left))} ${left < 0 ? 'जास्त' : 'उरतील'}`,
-    inCart: (left, total) => `जेवणासाठी आता ${rupees(Math.abs(left))} ${left < 0 ? 'जास्त' : 'बाकी'} · कार्टमध्ये ${rupees(total)}`,
     bank: {
       from: 'बँकेचा मेसेज, नमुना',
       body: (n) => `UPI ने Swiggy ला ${rupees(n)} दिले.`,

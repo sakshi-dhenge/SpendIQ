@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { rupees } from '../core/format.ts';
-import { billFor, MENU, type Cart, type Dish } from '../core/order.ts';
+import { billFor, KITCHENS, MENU, type Cart, type Dish } from '../core/order.ts';
 import { placesCopy } from '../i18n/places.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -76,7 +76,8 @@ export function SwiggyHome({ visit }: { visit: (index: number, dish?: Dish) => v
   const [notice, setNotice] = useState(false);
   const match = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
   const dishes = MENU.filter(({ id }) => match(s.menu[id]) || match(s.types[id]));
-  const near = outlets.map((_, i) => i).filter((i) => match(s.outlets[i]) || dishes.length > 0);
+  const found = (i: number) => dishes.find(({ id }) => KITCHENS[i].includes(id))?.id;
+  const near = outlets.map((_, i) => i).filter((i) => match(s.outlets[i]) || found(i));
   return (
     <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16 }}>
       <View style={{ ...row, backgroundColor: paper, borderColor: line, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, boxShadow: '0 3px 10px rgba(32,24,16,.06)' }}>
@@ -113,7 +114,7 @@ export function SwiggyHome({ visit }: { visit: (index: number, dish?: Dish) => v
       <View style={{ gap: 12 }}>
         <T size="big" w="s" color={ink}>{near.length ? s.near : s.empty}</T>
         {near.map((i) => (
-          <Tap key={i} onPress={() => visit(i, search ? dishes[0]?.id : undefined)} style={{ ...row, gap: 14 }}>
+          <Tap key={i} onPress={() => visit(i, search ? found(i) : undefined)} style={{ ...row, gap: 14 }}>
             <View style={{ ...centre, width: 104, height: 92, borderRadius: 18, backgroundColor: i ? '#ead0a0' : '#783720', overflow: 'hidden' }}><Plate size={112} dish={outlets[i].dish} /></View>
             <View style={{ flex: 1, gap: 4 }}>
               <T w="s" size="big" color={ink}>{s.outlets[i]}</T>
@@ -140,7 +141,7 @@ function Quantity({ id, cart, change }: Selection & { id: Dish }) {
     <View style={{ ...row, gap: 0, justifyContent: 'center', borderRadius: 12, backgroundColor: paper, borderColor: line, borderWidth: 1, boxShadow: '0 2px 6px rgba(0,0,0,.06)' }}>
       {n ? <>
         <Tap accessibilityLabel={placesCopy[lang].shop.remove(s.menu[id])} style={button} onPress={() => change(id, -1)}><T w="s" size="big" color={green}>−</T></Tap>
-        <T w="s" color={green} accessibilityLiveRegion="polite">{n}</T>
+        <T w="s" color={green} accessibilityLiveRegion="polite" style={{ minWidth: 24, textAlign: 'center' }}>{n}</T>
         <Tap accessibilityLabel={add} style={button} onPress={() => change(id, 1)}><Icon name="add" color={green} size={17} /></Tap>
       </> : <Tap accessibilityLabel={add} style={{ ...button, width: 100 }} onPress={() => change(id, 1)}><T w="s" color={green}>{s.add}</T></Tap>}
     </View>
@@ -148,16 +149,11 @@ function Quantity({ id, cart, change }: Selection & { id: Dish }) {
 }
 
 export function Restaurant({ index, first, ...selection }: Selection & { index: number; first?: Dish }) {
-  const { ink, line, green, warm, paper, meat } = useSwiggy();
+  const { ink, line, green, warm, meat } = useSwiggy();
   const { copy: { shop: s } } = useCopy();
-  const featured = first ?? outlets[index].dish;
-  const menu = [...MENU].sort((a, b) => Number(b.id === featured) - Number(a.id === featured));
+  const menu = MENU.filter(({ id }) => KITCHENS[index].includes(id)).sort((a, b) => Number(b.id === first) - Number(a.id === first));
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16 }}>
-      <View style={{ ...panel, backgroundColor: paper, gap: 6, borderWidth: 1, borderColor: line }}>
-        <T size="h1" w="s" color={ink}>{s.outlets[index]}</T>
-        <Rating index={index} />
-      </View>
       <T w="s" size="big" color={ink}>{s.recommended}</T>
       {menu.map(({ id, price }) => (
         <View key={id} style={{ ...row, paddingBottom: 16, borderBottomWidth: 1, borderColor: line }}>
@@ -178,7 +174,7 @@ export function Restaurant({ index, first, ...selection }: Selection & { index: 
   );
 }
 
-export function Checkout({ index, cart, change, bill }: Selection & { index: number; bill: ReturnType<typeof billFor> }) {
+export function Checkout({ cart, change, bill }: Selection & { bill: ReturnType<typeof billFor> }) {
   const { ink, sub, line, paper, soft } = useSwiggy();
   const { lang, copy } = useCopy();
   const s = copy.shop;
@@ -186,8 +182,6 @@ export function Checkout({ index, cart, change, bill }: Selection & { index: num
   return (
     <ScrollView showsVerticalScrollIndicator={false} style={{ backgroundColor: soft }} contentContainerStyle={{ gap: 12, padding: 12 }}>
       <View style={{ ...panel, backgroundColor: paper }}>
-        <T w="s" size="big" color={ink}>{s.outlets[index]}</T>
-        <View style={row}><Icon name="clock" size={16} color={sub} /><T size="small" color={sub}>{s.arrives(outlets[index].mins)}</T></View>
         {MENU.filter(({ id }) => cart[id]).map(({ id, price }) => (
           <View key={id} style={row}>
             <T w="m" color={ink} style={{ flex: 1 }}>{s.menu[id]}</T>
@@ -212,19 +206,26 @@ export function Checkout({ index, cart, change, bill }: Selection & { index: num
   );
 }
 
-export function ShopHeader({ back, leave }: { back?: () => void; leave: () => void }) {
-  const { ink, sub, paper, warm } = useSwiggy();
+/** Home has the shop's own name on it. A restaurant and its cart have the restaurant's, with one way back. */
+export function ShopHeader({ back, leave, place, eta }: { back?: () => void; leave: () => void; place?: number; /** The cart says when it comes, and the menu what others think of it. */ eta?: boolean }) {
+  const { ink, sub, warm } = useSwiggy();
   const { copy } = useCopy();
-  const round = { ...centre, width: 44, height: 44, borderRadius: 22, backgroundColor: paper };
+  const end = { ...centre, width: 44, height: 44 };
   return (
-    <View style={{ ...row, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: warm }}>
-      {back ? <Tap accessibilityLabel={copy.back} onPress={back} style={round}><Icon name="back" color={ink} /></Tap> : <SwiggyLogo height={30} />}
-      <View style={{ flex: 1 }}>
-        <View style={{ ...row, gap: 4 }}><Icon name="pin" color={orange} size={16} /><T w="s" color={ink}>{copy.shop.home}</T></View>
-        <T size="tiny" color={sub}>{copy.shop.address}</T>
-      </View>
-      {back ? <SwiggyLogo height={30} icon /> : null}
-      <Tap accessibilityLabel={copy.shop.leave} onPress={leave} style={round}><Icon name="close" color={ink} /></Tap>
+    <View style={{ ...row, gap: 4, minHeight: 60, paddingLeft: back ? 6 : 16, paddingRight: 6, paddingBottom: 8, backgroundColor: warm }}>
+      {back ? <Tap accessibilityLabel={copy.back} onPress={back} style={end}><Icon name="back" color={ink} /></Tap> : <View style={{ marginRight: 8 }}><SwiggyLogo height={30} /></View>}
+      {place === undefined ? (
+        <View style={{ flex: 1 }}>
+          <View style={{ ...row, gap: 4 }}><Icon name="pin" color={orange} size={16} /><T w="s" color={ink}>{copy.shop.home}</T></View>
+          <T size="tiny" color={sub}>{copy.shop.address}</T>
+        </View>
+      ) : (
+        <View style={{ flex: 1, gap: 2 }}>
+          <T w="s" size="big" color={ink} numberOfLines={1}>{copy.shop.outlets[place]}</T>
+          {eta ? <T size="small" color={sub}>{copy.shop.arrives(outlets[place].mins)}</T> : <Rating index={place} />}
+        </View>
+      )}
+      <Tap accessibilityLabel={copy.shop.leave} onPress={leave} style={end}><Icon name="close" color={ink} /></Tap>
     </View>
   );
 }

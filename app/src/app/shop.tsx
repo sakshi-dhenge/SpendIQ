@@ -28,7 +28,7 @@ import { night } from '../ui/tokens.ts';
 import { useLook } from '../ui/useLook.ts';
 
 /** How long after a page the phone speaks, and how long the bank's message stays before SpendIQ has read it. */
-const WAITS = { open: 800, upi: 550, bank: 1100, read: 2800 };
+const WAITS = { open: 800, upi: 550, bank: 900, read: 2400 };
 /** The next page's button stands where this one's was, so a second tap of a hurried finger is not for it. */
 const DOUBLE = 450;
 /** One visit gets one alert, however often they look in (`Visits.kt`). */
@@ -97,7 +97,11 @@ export default function Shop() {
     if (match) s.resolvePayment(match.id, row.id, true);
     return row;
   }, []);
-  useEffect(() => () => { settle(); }, [settle]);
+  useEffect(() => {
+    // Closing or refreshing the page runs no goodbye of React's.
+    if (!real) window.addEventListener('pagehide', settle);
+    return () => { if (!real) window.removeEventListener('pagehide', settle); settle(); };
+  }, [settle, real]);
 
   useEffect(() => {
     if (card || paused || page !== 'home') return;
@@ -156,11 +160,11 @@ export default function Shop() {
       {/* A touch on the shop sends the alert back up. It has been seen. */}
       <View style={{ flex: 1 }} onTouchStart={() => { if (drop && drop.is !== 'bank') setDrop(undefined); }}>
         <View style={{ height: real ? Math.max(inset.top, PHONE_BAR) : PHONE_BAR, backgroundColor: top }} />
-        {upi ? null : <ShopHeader back={page === 'paid' ? undefined : back} leave={leave} place={page === 'home' || page === 'paid' ? undefined : page === 'cart' ? basket.from : restaurant.index} />}
+        {upi ? null : <ShopHeader back={page === 'paid' ? undefined : back} leave={leave} place={page === 'home' || page === 'paid' ? undefined : page === 'cart' ? basket.from : restaurant.index} eta={page === 'cart'} />}
         <Animated.View key={page} entering={reduced || page === 'home' ? undefined : FadeIn.duration(150)} style={{ flex: 1 }}>
           {page === 'home' ? <SwiggyHome visit={(index, first) => { setRestaurant({ index, first }); go('menu'); }} />
             : page === 'menu' ? <Restaurant {...restaurant} cart={basket.from === restaurant.index ? basket.dishes : {}} change={change} />
-            : page === 'cart' ? <Checkout index={basket.from} cart={basket.dishes} change={change} bill={bill} />
+            : page === 'cart' ? <Checkout cart={basket.dishes} change={change} bill={bill} />
             : upi ? <Upi amount={total} bank={bank} back={back!} />
             : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32 }}>
                 <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: payBar, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={28} color={white} /></View>
