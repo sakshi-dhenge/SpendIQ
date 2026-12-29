@@ -18,9 +18,19 @@ export function repeats(say: string, last: { heard: string; say: string } | unde
   return now.length > 0 && now.filter((x) => was.has(x)).length * 2 > now.length;
 }
 
+/** "Show me the sum", "how can it be that much?" */
+export const SHOWS_SUM = /\b(?:show|give|tell|walk)\b.{0,20}\b(?:sum|math|maths|calculation|working|breakup|break-?down)\b|\bhow (?:did|do|have) you (?:get|got|work|calculate|arrive|count)\w*|\bhow is (?:that|it|this) (?:made|worked|calculated)\b|\bhow can (?:it|that|this)(?: \w+)? be\b|\bhisaab (?:dikha|bata|samjha)\w*|\bkaise (?:nika\w*|aaya|ho sakta)\b|हिसाब (?:दिखा|बता|समझा)|कैसे (?:निकाल|निकल|आया|हो सकता)|हिशोब (?:दाखव|सांग|समजाव)|कसं (?:काढल|आलं)|कसा काय/i;
+/** "What do I do about it?", "kya karun?" */
+const WHAT_DO = /\bwhat (?:do|should|can|must) i (?:do|change|fix)\b|\bwhere do i (?:even )?(?:start|begin)\b|\bkya kar(?:u|un|oon?|na chahiye)\b|\bkahan se shuru\b|क्या करूँ|क्या करूं|क्या करना चाहिए|कहाँ से शुरू|काय करू|कुठून सुरू/i;
+/** Something to do, in any of the words he uses for it. */
+const STEP = /\b(?:pay|keep|set|move|put|start|begin|stop|pause|skip|call|ask|check|cut|cook|cancel|plan|use|save|wait|choose|pick|leave|write|add|limit|clear|avoid|call|tell|report|don['’]?t)\b|\b(?:kijiye|kijie|dijiye|dijie|lijiye|lijie|rakh(?:iye|en|ein|ie)|kar(?:iye|en|ein|ie)|bhar(?:iye|en|ein|ie|na)|rok(?:iye|en|ein|ie)|bataiye|poochh?iye|chhod(?:iye|en|ein))\b|(?:की|दी|ली)जि(?:ए|ये)|(?:कर|रख|भर|रोक|छोड़|छोड|बना|बता|पूछ|घटा|हटा)(?:िए|िये|इए|इये|ें|एँ|एं)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])(?:करा|ठेवा|भरा|थांबवा|टाळा|घ्या|द्या|वाचवा|सांगा|विचारा|बघा)(?![\p{L}\p{M}])/iu;
+const amounts = (say: string) => (plainOf(say).match(/₹\s?[\d,]+/g) ?? []).length;
+
 export function couldBeBetter(say: string, heard: string, last?: { heard: string; say: string }): string[] {
   return [
     ...(repeats(say, last, heard) ? ['They heard this in your last answer and asked something else. Answer that, with what is new: the reason, how it is made, the next step, or what would change it.'] : []),
+    ...(SHOWS_SUM.test(heard) && amounts(say) < 3 && amounts(say) > 0 ? ['They asked how the figure is made. Write the sum out: each part with its amount and what it is, up to the figure. Every part stands in a result.'] : []),
+    ...(WHAT_DO.test(heard) && !STEP.test(say) ? ['They asked what to do. Begin with one thing to do this week that a result gives, such as a change that keeps money or a bill to pay, with its own figure.'] : []),
     ...(isScam(heard) && !/1930/.test(say) ? ['It is a fraud. Say so first, and that 1930 is the number to call at once if a code was given or money has gone.'] : []),
   ];
 }

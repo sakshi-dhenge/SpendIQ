@@ -55,3 +55,20 @@ test('how long an emergency fund takes is worked out, and a bank that isn’t kn
   assert.match((await needsIn('Just guess roughly', unknown, now, 'en-IN')![0].run!(ctxOf('Just guess roughly', unknown))).text, /can't guess it/);
   assert.equal(needsIn('Just guess roughly', sample, now, 'en-IN'), undefined);
 });
+
+test('a yes or a no comes first for lending, for the minimum and for less money home, and pay to come is never told', async () => {
+  const said = async (q: string, l = sample, talk = newTalk()) => (await needsIn(q, l, now, 'en-IN', talk)![0].run!(ctxOf(q, l, talk))).text;
+  assert.match(await said('My cousin wants to borrow 20,000 from me. Can I give it?'), /Say this first: not all of it, ₹13,731 at the most/);
+  assert.match(await said('My cousin wants to borrow 5,000 from me. Can I give it?'), /Say this first: yes/);
+  assert.match(await said('My cousin wants to borrow 5,000 from me. Can I give it?', withBank(3100)), /Say this first: no/);
+  assert.match(await said('घर पर हर महीने पैसे भेजता हूँ, वो कम कर दूँ क्या?'), /say first that there is no need to/);
+  assert.match(await said('घर पर हर महीने पैसे भेजता हूँ, वो कम कर दूँ क्या?', withBank(3100)), /goes before it/);
+  for (const q of ['What will I earn in January?', 'अगले महीने कितना आएगा?']) assert.match(await said(q), /you can't know it yet/);
+  const talk = newTalk();
+  talk.turns.push({ id: 't1', at: '', heard: 'How much can I save?', lang: 'en-IN', say: 'You can save **₹13,731** today.', cards: [], by: 'ai' });
+  assert.match(await said("That can't be right, show me the sum.", sample, talk), /Write out the sum after "How:"/);
+  const { cardRead } = await import('./cardFacts.ts');
+  const least = async (l: World) => (await cardRead('card ka minimum due bhar du kya, baaki agle mahine dekh lenge?', { heard: '', say: '' }, l, now, 'en-IN')!.run!(ctxOf('', l))).text;
+  assert.match(await least(sample), /Say this first: no, not only the minimum\. The bank has the whole bill, ₹6,320, so pay all of it by 5 January/);
+  assert.match(await least(withBank(3100)), /Pay as far above the minimum/);
+});
