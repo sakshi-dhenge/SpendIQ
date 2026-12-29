@@ -96,7 +96,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
     const sub = AppState.addEventListener('change', (to) => { if (to === 'active') coach.warm?.(); });
     return () => sub.remove();
   }, []);
-  // Each new step of hers starts the wait again.
+  // Each new step of his starts the wait again.
   useEffect(() => {
     setSlow(false);
     if (!thinking) return undefined;
@@ -162,7 +162,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
       return turn && spoken ? { ...turn, how: { did: [], ...turn.how, heard: { ms: heardIn } } } : turn;
     });
   };
-  /** She begins, with the notification they tapped or something the phone noticed. False when there is nothing worth saying. */
+  /** He begins, with the notification they tapped or something the phone noticed. False when there is nothing worth saying. */
   const begin = (tapped?: { about: string; title: string; body: string }) => {
     const ctx = context();
     const noticed = tapped ? openerFor(tapped.about, tapped.title, tapped.body, ctx) : noticedNow(ctx);

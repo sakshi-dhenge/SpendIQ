@@ -14,6 +14,6 @@ function spelledIn<T>(x: T, marathi: boolean, key = ''): T {
   if (Array.isArray(x)) return x.map((y) => spelledIn(y, marathi, key)) as T;
   return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, spelledIn(v, marathi, k)])) as T : x;
 }
-/** An answer for somebody who types Hindi or Marathi in English letters: her words in those letters, and the labels around them as the app has them. */
+/** An answer for somebody who types Hindi or Marathi in English letters: his words in those letters, and the labels around them as the app has them. */
 export const inLetters = (turn: Turn, app: Lang): Turn => ({ ...spelledIn(turn, turn.lang === 'mr-IN'), heard: turn.heard, lang: app });
 export const lineInLetters = (line: string, lang: Lang) => roman(line, lang === 'mr-IN', true);

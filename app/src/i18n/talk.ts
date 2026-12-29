@@ -1,7 +1,7 @@
 import { count, rupees } from '../core/format.ts';
 import { inEvery } from './every.ts';
 
-/** What the voice is called. She speaks as a warm young woman, with respect. The name stands only here. */
+/** What the voice is called. He speaks as a warm, wise man, with respect. The name stands only here. */
 export const VOICE_NAME = 'Chanakya';
 /** The same name as somebody says it in Hindi or Marathi. */
 export const VOICE_NAMES = [VOICE_NAME, 'चाणक्य'];
@@ -53,7 +53,7 @@ const en = {
   resend: 'Tap here to send what you said.',
   /** Of a month that isn't over: what is likely still to come. */
   likely: (n: number) => `about ${rupees(n)} more`,
-  /** What she calls the opening of a conversation she began herself. */
+  /** What he calls the opening of a conversation he began himself. */
   began: `${VOICE_NAME} noticed`,
   chats: {
     title: 'Chats', old: 'Earlier chats', fresh: 'New chat', today: 'Today', yesterday: 'Yesterday',
@@ -62,7 +62,7 @@ const en = {
   },
   /** On the button of something that is ready. The last tap is theirs. */
   tap: { share: 'Send it', remind: 'Add to calendar' },
-  /** The sheet behind her sentence: who did what. */
+  /** The sheet behind his sentence: who did what. */
   how: {
     title: 'How I got this', open: 'How I got this',
     heard: ['Wrote down what you said', 'Sarvam Saaras'], chose: ['Chose what to look at', 'Sarvam 105B'], said: ['Said it aloud', 'Sarvam Bulbul'],
@@ -103,15 +103,15 @@ const hi: Copy = {
     unusual: (was) => `यहाँ आमतौर पर ${was} के आसपास`, first_large: () => 'पहली बार, और बड़ी रकम',
   },
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
-  listening: `${VOICE_NAME} सुन रही है`,
+  listening: `${VOICE_NAME} सुन रहा है`,
   tapWhenDone: 'बोल लेने के बाद टैप करें',
-  slow: 'इस बार थोड़ा ज़्यादा समय लग रहा है। मैं देख रही हूँ।',
+  slow: 'इस बार थोड़ा ज़्यादा समय लग रहा है। मैं देख रहा हूँ।',
   unheard: {
-    lost: 'कनेक्ट नहीं हो पाई। इंटरनेट देख लीजिए, फिर यहाँ टैप करके अपनी बात भेजिए।',
+    lost: 'कनेक्ट नहीं हो पाया। इंटरनेट देख लीजिए, फिर यहाँ टैप करके अपनी बात भेजिए।',
     busy: 'दिक्कत मेरी तरफ़ है। एक मिनट बाद यहाँ टैप करके अपनी बात भेजिए।',
     limit: 'आज बोलकर पूछने की लिमिट पूरी हो गई। आप अब भी लिखकर पूछ सकते हैं।',
   },
-  noLine: 'अभी सुन नहीं पा रही। यहाँ लिख सकते हैं।',
+  noLine: 'अभी सुन नहीं पा रहा। यहाँ लिख सकते हैं।',
   taken: 'माइक अभी किसी और ऐप के पास है, शायद कॉल चल रही है। कॉल के बाद फिर पूछिए या यहाँ लिख दीजिए।',
   resend: 'यहाँ टैप करके अपनी बात भेजिए।',
   likely: (n) => `करीब ${rupees(n)} और`,
@@ -136,8 +136,8 @@ const hi: Copy = {
     },
   },
   undo: 'वापस लें', undone: 'वापस ले लिया',
-  ai: { title: 'Sarvam का AI आपकी बात सुनेगा और आपके पेमेंट देखेगा।', note: 'दुकानें, तारीख़ें और रकम जाती हैं, और सवाल के लिए ज़रूरी हो तो बैलेंस और सैलरी भी। लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहते हैं, जब तक आप उन्हें बोलकर न बताएँ। दिन में एक बार यह भी देखती हूँ कि पैसे कहाँ और कब जाते हैं।', on: 'चालू करें', off: 'अभी नहीं',
-    sample: { title: 'Sarvam का AI ये पेमेंट देखेगा।', note: 'यह व्यक्ति और ये पेमेंट काल्पनिक हैं। आपका सवाल Sarvam को जाता है, और बोलकर पूछें तो रिकॉर्डिंग भी। दिन में एक बार यह भी देखती हूँ कि पैसे कहाँ और कब गए।' } },
+  ai: { title: 'Sarvam का AI आपकी बात सुनेगा और आपके पेमेंट देखेगा।', note: 'दुकानें, तारीख़ें और रकम जाती हैं, और सवाल के लिए ज़रूरी हो तो बैलेंस और सैलरी भी। लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहते हैं, जब तक आप उन्हें बोलकर न बताएँ। दिन में एक बार यह भी देखता हूँ कि पैसे कहाँ और कब जाते हैं।', on: 'चालू करें', off: 'अभी नहीं',
+    sample: { title: 'Sarvam का AI ये पेमेंट देखेगा।', note: 'यह व्यक्ति और ये पेमेंट काल्पनिक हैं। आपका सवाल Sarvam को जाता है, और बोलकर पूछें तो रिकॉर्डिंग भी। दिन में एक बार यह भी देखता हूँ कि पैसे कहाँ और कब गए।' } },
 };
 const mr: Copy = {
   often: (now, before) => `${now ? `${now} ${now === 1 ? 'पेमेंट' : 'पेमेंट्स'}` : 'एकही पेमेंट नाही'}, आधी ${before || 'एकही नाही'}`,
@@ -159,9 +159,9 @@ const mr: Copy = {
     unusual: (was) => `इथे सहसा ${was} च्या आसपास`, first_large: () => 'पहिल्यांदाच, आणि मोठी रक्कम',
   },
   days: { weekdays: 'सोम-शुक्र', weekends: 'वीकेंड' },
-  listening: `${VOICE_NAME} ऐकते आहे`,
+  listening: `${VOICE_NAME} ऐकतो आहे`,
   tapWhenDone: 'बोलून झालं की टॅप करा',
-  slow: 'नेहमीपेक्षा थोडा जास्त वेळ लागतोय. मी बघते आहे.',
+  slow: 'नेहमीपेक्षा थोडा जास्त वेळ लागतोय. मी बघतो आहे.',
   unheard: {
     lost: 'कनेक्ट होता आलं नाही. इंटरनेट तपासा आणि मग इथे टॅप करून तुमचं बोलणं पाठवा.',
     busy: 'अडचण माझ्या बाजूला आहे. एका मिनिटाने इथे टॅप करून तुमचं बोलणं पाठवा.',
@@ -192,7 +192,7 @@ const mr: Copy = {
     },
   },
   undo: 'मागे घ्या', undone: 'मागे घेतलं',
-  ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'दुकानं, तारखा आणि रकमा जातात, आणि प्रश्नासाठी गरज असेल तर बॅलन्स आणि पगारही. लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहतात, जोपर्यंत तुम्ही ते बोलून सांगत नाही. दिवसातून एकदा पैसे कुठे आणि कधी जातात तेही बघते.', on: 'सुरू करा', off: 'आत्ता नको',
-    sample: { title: 'Sarvam चं AI ही पेमेंट्स पाहील.', note: 'ही व्यक्ती आणि ही पेमेंट्स काल्पनिक आहेत. तुमचा प्रश्न Sarvam कडे जातो, आणि बोलून विचारलं तर रेकॉर्डिंगही. दिवसातून एकदा पैसे कुठे आणि कधी गेले तेही बघते.' } },
+  ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'दुकानं, तारखा आणि रकमा जातात, आणि प्रश्नासाठी गरज असेल तर बॅलन्स आणि पगारही. लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहतात, जोपर्यंत तुम्ही ते बोलून सांगत नाही. दिवसातून एकदा पैसे कुठे आणि कधी जातात तेही बघतो.', on: 'सुरू करा', off: 'आत्ता नको',
+    sample: { title: 'Sarvam चं AI ही पेमेंट्स पाहील.', note: 'ही व्यक्ती आणि ही पेमेंट्स काल्पनिक आहेत. तुमचा प्रश्न Sarvam कडे जातो, आणि बोलून विचारलं तर रेकॉर्डिंगही. दिवसातून एकदा पैसे कुठे आणि कधी गेले तेही बघतो.' } },
 };
 export const talkCopy = inEvery<Copy>('talkCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

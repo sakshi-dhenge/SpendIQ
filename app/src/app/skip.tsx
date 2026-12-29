@@ -8,6 +8,7 @@ import { itemWords } from '../i18n/items.ts';
 import { skipAmount, skipsCopy } from '../i18n/skips.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { readAmount } from '../services/parse.ts';
+import { useDid } from '../state/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { removeSkip } from '../state/skips.ts';
 import { now, useStore } from '../state/store.ts';
@@ -36,8 +37,10 @@ function One({ s }: { s: Skip }) {
   const done = useRef(false);
   const once = (act: () => void) => { if (done.current) return; done.current = true; feedback('confirm'); act(); leave(); };
   const costs = (price: Price) => once(() => {
-    const back = andBack(useStore, () => useStore.getState().priceSkip(s.id, price));
-    justDid(say.changed(name, skipAmount(lang, sumOf([{ ...s, range: undefined, ...price }]))), back);
+    // A lower price can also take money out of the wallet, and that is written in the second store.
+    let store = () => {};
+    const did = andBack(useDid, () => { store = andBack(useStore, () => useStore.getState().priceSkip(s.id, price)); });
+    justDid(say.changed(name, skipAmount(lang, sumOf([{ ...s, range: undefined, ...price }]))), () => { store(); did(); });
   });
   const ok = readAmount(draft);
   const type = () => { if (ok > 0) costs({ amount: ok }); };

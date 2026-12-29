@@ -17,13 +17,14 @@ function around(text: string) {
   });
   const amount = words.findIndex((w) => w.startsWith('₹'));
   const best = amount > 0 ? cuts[amount] : cuts.reduce((x, y) => (y.side < x.side ? y : x));
-  return { ...best, width: Math.max(184, 2 * (best.side + EDGE + CAMERA)) };
+  return { ...best, width: Math.max(176, 2 * (best.side + EDGE + CAMERA)) };
 }
-const ICON = 20;
-const EDGE = 13;
+const ICON = 18;
+const EDGE = 12;
 /** From the middle of the camera to the nearest word. */
 const CAMERA = 13;
-const SMALL = 38;
+/** As tall as the phone's own capsule. */
+const SMALL = 32;
 const briefWidth = (amount: string) => 2 * (Math.max(ICON, wide(amount)) + EDGE + CAMERA);
 
 /** The icon and every word take the budget's colour, so one look is enough. */
@@ -60,7 +61,7 @@ export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false, 
   const brief = useAnimatedStyle(() => ({ opacity: 1 - open.value }));
   return (
     <Tap style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={data.label} onPress={onPress}>
-      <Animated.View style={[{ height: SMALL, borderRadius: SMALL / 2, backgroundColor: night.bg, overflow: 'hidden', alignItems: 'center' }, shell]}>
+      <Animated.View style={[{ height: SMALL, borderRadius: SMALL / 2, backgroundColor: night.bg, borderWidth: 1, borderColor: night.rim, overflow: 'hidden', alignItems: 'center' }, shell]}>
         <Animated.View style={[{ position: 'absolute', width: WIDE, height: SMALL, paddingHorizontal: EDGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, full]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Icon name={data.icon} size={ICON} color={tone} />
@@ -72,7 +73,7 @@ export function Pill({ data, onPress, collapseAfter = 4000, startSmall = false, 
           <Icon name={data.icon} size={ICON} color={tone} />
           <T size="small" w="s" color={tone} numberOfLines={1}>{data.short}</T>
         </Animated.View>
-        <View style={{ position: 'absolute', top: 12, width: 14, height: 14, borderRadius: 14 / 2, backgroundColor: outside.lens, borderWidth: 3, borderColor: outside.lensRim }} />
+        <View style={{ position: 'absolute', top: 8, width: 14, height: 14, borderRadius: 14 / 2, backgroundColor: outside.lens, borderWidth: 3, borderColor: outside.lensRim }} />
       </Animated.View>
     </Tap>
   );

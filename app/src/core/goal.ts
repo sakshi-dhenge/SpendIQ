@@ -1,7 +1,7 @@
 import { nextMonth } from '../brain/nextMonth.ts';
 import { accountsNow, type Free } from './accounts.ts';
 import { categoryState, countsAsSpent, dayKey, goalBy, hasGoal, inMonth, monthlyPlan, walletOf, type Wallet } from './money.ts';
-import { isFresh, moneyNow, type Held } from './moneyNow.ts';
+import { isFresh, moneyNow, placesOf, type Held } from './moneyNow.ts';
 import { placeFor } from './merchants.ts';
 import { nthPayday, paydays, paydaysTo, usualPay } from './pay.ts';
 import { running, type Choices } from './repeats.ts';
@@ -27,8 +27,8 @@ export type GoalLedger = Omit<Held, 'told' | 'profile'> & {
 
 /** How the wallet was checked: with today's money, with a balance too old to say, not at all, or only with a part, because money went to an account of theirs we can't see. */
 export type Checked = 'now' | 'old' | 'none' | 'part';
-/** Why some of it isn't there: what is owed on the cards, or the largest thing this month that wasn't meant to happen, a budget that ran over or one payment outside the budgets. */
-export type Took = { card: number } | { budget: string; amount: number } | { spend: Spend; amount: number };
+/** Why some of it isn't there: what is owed on the cards, what they always keep, or the one thing this month that wasn't meant to happen and is large enough to explain it, a budget that ran over or one payment outside the budgets. */
+export type Took = { card: number } | { cushion: number } | { budget: string; amount: number } | { spend: Spend; amount: number };
 
 export type GoalState = {
   /** Paid for the goal and still in the wallet. Never more than there is. */
@@ -97,6 +97,12 @@ export function canAdd(l: GoalLedger, now: Date): number {
   return !free || a.banks.some((b) => !isFresh(b, now)) ? 0 : down(free.free, 10);
 }
 
+/** How much of what they always want to keep the bank has room for today. Not known without a balance of these days. */
+export function cushionHas(l: GoalLedger, now: Date): number | undefined {
+  const { accounts: a, free } = moneyNow({ ...l, told: l.told ?? NOBODY_TOLD }, now, l.choices);
+  return !free || a.banks.some((b) => !isFresh(b, now)) ? undefined : placesOf(free).cushion;
+}
+
 /** Days after pay comes in which it is worth asking. */
 const ASK_DAYS = 5;
 export type PayOffer = { id: string; pay: number; amount: number; at: string };
@@ -144,14 +150,17 @@ export function maybeForGoal(l: GoalLedger, now: Date): Spend | undefined {
 }
 
 /** What a budget that ran over, or a payment nobody planned for, took this month. */
-function tookFrom(l: GoalLedger, f: Free | undefined, now: Date): Took | undefined {
+function tookFrom(l: GoalLedger, f: Free | undefined, short: number, now: Date): Took | undefined {
   if (f && f.card > 0 && f.bank - f.card - f.coming - f.budgets < 0 && f.card >= f.coming + f.budgets) return { card: f.card };
   const over = l.categories.map((c) => ({ budget: c.id, amount: -categoryState(c, l.spends, now).left })).sort((a, b) => b.amount - a.amount)[0];
   const ids = new Set(l.categories.map((c) => c.id));
   const regular = new Set(running(l.spends, now, l.choices).map((u) => u.merchant));
   const spend = l.spends.filter((s) => countsAsSpent(s) && !ids.has(s.categoryId) && inMonth(s.at, now) && Date.parse(s.at) <= +now && !regular.has(s.merchant) && s.amount !== l.profile?.rent).sort((a, b) => b.amount - a.amount)[0];
-  if (spend && spend.amount >= Math.max(0, over?.amount ?? 0)) return { spend, amount: spend.amount };
-  return over && over.amount > 0 ? over : undefined;
+  // Something smaller than what is missing isn't the reason for it.
+  if (spend && spend.amount >= Math.max(short, over?.amount ?? 0)) return { spend, amount: spend.amount };
+  if (over && over.amount >= short) return over;
+  // Without the cushion all of it would be there.
+  return f && f.cushion > 0 && f.bank - f.card - f.coming - f.budgets >= f.goal ? { cushion: l.profile?.cushion ?? f.cushion } : undefined;
 }
 
 const NONE = { pay: 0, skip: 0, free: 0, left: 0, had: 0 };
@@ -191,7 +200,7 @@ function work(l: GoalLedger, now: Date): GoalState {
   const left = goal.target - saved;
   const by = goalBy(goal);
   const base = {
-    saved, paid: w.paid, wallet, promised, short, ...(short > 0 && { took: tookFrom(l, free, now) }), left, fraction: saved / goal.target, checked, ...(at && { told: at }), ...(away && { away }),
+    saved, paid: w.paid, wallet, promised, short, ...(short > 0 && { took: tookFrom(l, free, short, now) }), left, fraction: saved / goal.target, checked, ...(at && { told: at }), ...(away && { away }),
     from: w.from, beside: w.beside, lots: w.lots, payments: w.payments, by,
   };
   if (left <= 0) return { ...base, left: 0, monthly: 0, each: 0, fits: true, arrivesOn: today, daysLeft: 0, perDay: 0 };

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { showMonth } from '../features/month.ts';
@@ -16,75 +17,178 @@ import { useJobs } from './jobs.ts';
 import { usePlaces } from './places.ts';
 import { useQuestion } from './question.ts';
 import { useRepeatChoices } from './repeats.ts';
+import { KEPT } from './room.ts';
 import { sampleRestarted, useStore } from './store.ts';
 import { useTells } from './tells.ts';
 import { useVisits } from './visits.ts';
 
 /** The live demo only: whose month is open, and whether the first page has been seen. Nothing on a phone imports this file. */
-type Person = { id: PersonId; met: boolean; /** Counts the changes, so that the pages start afresh with each. */ turn: number };
+type Person = {
+  id: PersonId; met: boolean; /** Counts the changes, so that the pages start afresh with each. */ turn: number;
+  /** The mark of the file, or of the sample, that this month began as. */
+  of?: string;
+  /** The mark of the month on its first day. Not set for one that was opened before there were marks. */
+  first?: string;
+};
 export const usePerson = create<Person>()(
   persist((): Person => ({ id: 'sample', met: false, turn: 0 }), {
-    name: 'spendiq-person', storage: createJSONStorage(() => AsyncStorage), partialize: ({ id, met }) => ({ id, met }),
+    name: 'spendiq-person', storage: createJSONStorage(() => AsyncStorage), partialize: ({ id, met, of, first }) => ({ id, met, of, first }),
   }),
 );
 
-/** Nobody here while they use the demo with their own money. */
-export const personNow = (): PersonId | undefined => (useStore.getState().demo ? usePerson.getState().id : undefined);
-
-// A link opens on somebody's month, never on the questions of a first run.
-const start = () => { const { ready, finishSetup } = useStore.getState(); if (!ready) finishSetup(true); };
-if (useStore.persist.hasHydrated()) start();
-else { const stop = useStore.persist.onFinishHydration(() => { stop(); start(); }); }
-
-// Whoever starts the sample month in another way gets the first person.
-useStore.subscribe((a, b) => { if (useStore.persist.hasHydrated() && sampleRestarted(a, b)) usePerson.setState({ id: 'sample' }); });
+/** Nobody here while they use the demo with their own money, or answer its first questions. */
+export const personNow = (): PersonId | undefined => { const { demo, ready } = useStore.getState(); return demo && ready ? usePerson.getState().id : undefined; };
 
 /** What a person's file may hold, besides the main store. Never the visitor's own: their AI answer and which page they have seen. */
 const OTHERS = [useAbout, useJobs, useRepeatChoices, useQuestion, useDid, useTells, useChats, usePlaces, useFound, useCards];
+/** The main store first, because the others save themselves when it changes. */
+const STORES = [useStore, ...OTHERS, useStoryWords];
 const nameOf = (s: { persist: { getOptions(): { name?: string } } }) => s.persist.getOptions().name!;
+type Bytes = Record<string, string>;
 
-let asked = 0;
-/**
- * Opens the app as another invented person, at Home. The language, the look and the answer about AI are the visitor's and stay.
- * Everything else of the last person goes. False when their month couldn't be fetched, and then nothing has changed.
- */
-export async function openPerson(id: PersonId): Promise<boolean> {
-  const mine = ++asked;
-  let file: Record<string, string> = {};
-  if (id !== 'sample') {
-    try {
-      const r = await fetch(`/people/${id}.json`);
-      file = await r.json() as typeof file;
-      if (!r.ok || !file.spendiq) return false;
-    } catch { return false; }
-    // A later tap wins.
-    if (mine !== asked) return true;
-  }
-  // A visitor's own month is put aside, as the sample month does it.
-  await visitSample();
-  const { lang, look } = useStore.getState().profile;
-  const { on, asked: answered } = useAI.getState();
+/** Short, and different for every text we have. */
+function markOf(text: string): string {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < text.length; i++) { const ch = text.charCodeAt(i); a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677); }
+  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+const SAMPLE = markOf(JSON.stringify(useStore.getInitialState()));
+
+/** Everything a visitor can change in a month. Not what the app notes by itself, nor the language and the look, which are theirs in every month. */
+function stands(): string {
+  const { categories, goal, spends, skips, wishes, told, pastGoals, forgotten, nudges, pause, profile: { lang: _, look: __, ...profile } } = useStore.getState();
+  const { book } = useAbout.getState();
+  return markOf(JSON.stringify([
+    categories, goal, wishes, pastGoals, forgotten, nudges, pause, profile, told.length,
+    spends.map((x) => [x.at, x.amount, x.merchant, x.categoryId, x.goal, x.shared]), skips.map((x) => [x.id, x.amount, x.goal]),
+    book.facts.filter((f) => f.from !== 'noticed').map((f) => [f.key, f.subject, f.from]), book.removed,
+    useChats.getState().chats.length, useDid.getState().log.length, useDid.getState().quiet, useTells.getState().tells,
+    useJobs.getState().watches.map((w) => [w.id, w.limit]), useRepeatChoices.getState().choices, useCards.getState().picked,
+  ]));
+}
+
+/** Whether they did anything in the month that is open. */
+export function useChanged(): boolean {
+  const { first, turn } = usePerson();
+  const all = [useStore(), useAbout((s) => s.book), useChats((s) => s.chats), useDid(), useTells((s) => s.tells), useJobs((s) => s.watches), useRepeatChoices((s) => s.choices), useCards((s) => s.picked)];
+  const now = useMemo(stands, [...all, turn]);
+  return now !== first;
+}
+
+const whenRead = (s: (typeof STORES)[number] | typeof usePerson, then: () => void) => {
+  if (s.persist.hasHydrated()) return then();
+  const stop = s.persist.onFinishHydration(() => { stop(); then(); });
+};
+const allRead = Promise.all([usePerson, ...STORES].map((s) => new Promise<void>((done) => whenRead(s, done))));
+
+// A link opens on somebody's month, never on the questions of a first run.
+whenRead(useStore, () => {
+  const { ready, finishSetup } = useStore.getState();
+  if (ready) return;
+  finishSetup(true);
+  void allRead.then(() => usePerson.setState({ id: 'sample', of: SAMPLE, first: stands() }));
+});
+
+// Whoever comes in by a link to another page has seen the app, so its first page is not put before Home later.
+whenRead(usePerson, () => { if ((globalThis.location?.pathname ?? '/') !== '/') usePerson.setState({ met: true }); });
+
+// Whoever starts the sample month in another way gets the first person.
+useStore.subscribe((a, b) => {
+  if (!useStore.persist.hasHydrated() || !sampleRestarted(a, b)) return;
+  usePerson.setState({ id: 'sample', of: SAMPLE, first: undefined });
+  // The other stores hear of it after this one.
+  queueMicrotask(() => { if (usePerson.getState().id === 'sample' && !usePerson.getState().first) usePerson.setState({ first: stands() }); });
+});
+
+type Aside = { of: string; first?: string; stores: Bytes };
+
+/** Keeps the month that is open for when they come back to it. Their own money waits in `features/start/visit.ts`. */
+export async function putAside() {
+  const id = personNow();
+  const { of, first } = usePerson.getState();
+  if (!id || !of) return;
+  const stores: Bytes = {};
+  for (const s of STORES) { const bytes = await AsyncStorage.getItem(nameOf(s)); if (bytes) stores[nameOf(s)] = bytes; }
+  await AsyncStorage.setItem(KEPT + id, JSON.stringify({ of, first, stores } satisfies Aside));
+}
+
+/** What they left, while it still belongs to the month as it is made today. */
+async function asideOf(id: PersonId, of: string): Promise<Aside | undefined> {
+  try {
+    const was = JSON.parse(await AsyncStorage.getItem(KEPT + id) ?? 'null') as Aside | null;
+    return was?.of === of && was.stores?.[nameOf(useStore)] ? was : undefined;
+  } catch { return undefined; }
+}
+
+/** Puts a month in the stores. False when a part of it can't be read. */
+async function put(bytes: Bytes): Promise<boolean> {
   // Every store empties itself when the sample starts again. These few don't listen for it.
   useStore.getState().resetDemo();
   useStore.setState({ nudges: true, pause: false });
   useVisits.setState({ pretend: [] });
   useStoryWords.setState({ asked: {}, lines: {} });
-  if (id !== 'sample') {
-    await AsyncStorage.setItem(nameOf(useStore), file.spendiq);
-    await useStore.persist.rehydrate();
-    // After the main store, because the others save themselves when it changes.
-    for (const s of OTHERS) {
-      const bytes = file[nameOf(s)];
-      if (!bytes) continue;
-      await AsyncStorage.setItem(nameOf(s), bytes);
-      await s.persist.rehydrate();
-    }
+  for (const s of STORES) {
+    const saved = bytes[nameOf(s)];
+    if (!saved) continue;
+    // Read in the same moment as it is written. In between, a store that is still busy could save the last month over it.
+    await Promise.all([AsyncStorage.setItem(nameOf(s), saved), s.persist.rehydrate()]);
+    if (s.persist.hasHydrated()) continue;
+    // A store that failed to read no longer saves, until it has read that there is nothing.
+    await AsyncStorage.removeItem(nameOf(s));
+    await s.persist.rehydrate();
+    return false;
   }
+  return true;
+}
+
+let asked = 0;
+let last: Promise<unknown> = Promise.resolve();
+/**
+ * Opens the app as another invented person, at Home, with what the visitor did there before, or from its first day when `afresh`.
+ * The language, the look and the answer about AI are the visitor's and stay. False when the month couldn't be fetched, and then nothing has changed.
+ */
+export function openPerson(id: PersonId, afresh = false): Promise<boolean> {
+  const mine = ++asked;
+  // One at a time, so that no month is put aside half open.
+  const opened = last.then(() => open(id, afresh, mine));
+  last = opened.catch(() => {});
+  return opened;
+}
+
+async function open(id: PersonId, afresh: boolean, mine: number): Promise<boolean> {
+  // A later tap wins.
+  if (mine !== asked) return true;
+  if (id === personNow() && !afresh) { home(); return true; }
+  let file: Bytes = {};
+  let of = SAMPLE;
+  if (id !== 'sample') {
+    try {
+      const r = await fetch(`/people/${id}.json`);
+      const text = await r.text();
+      file = JSON.parse(text) as Bytes;
+      if (!r.ok || !file.spendiq) return false;
+      of = markOf(text);
+    } catch { return false; }
+    if (mine !== asked) return true;
+  }
+  if (id !== personNow()) await putAside();
+  // A visitor's own month is put aside, as the sample month does it.
+  await visitSample();
+  const { lang, look } = useStore.getState().profile;
+  const { on, asked: answered } = useAI.getState();
+  const was = afresh ? undefined : await asideOf(id, of);
+  const back = !!was && await put({ ...file, ...was.stores });
+  if (!back) await put(file);
+  await AsyncStorage.removeItem(KEPT + id);
   useStore.getState().setProfile({ lang, look });
   useAI.setState({ on, asked: answered });
+  usePerson.setState((s) => ({ id, of, first: back ? was.first : stands(), turn: s.turn + 1 }));
+  home();
+  return true;
+}
+
+function home() {
   showMonth(0);
-  usePerson.setState((s) => ({ id, turn: s.turn + 1 }));
   if (router.canDismiss()) router.dismissAll();
   router.replace('/');
-  return true;
 }

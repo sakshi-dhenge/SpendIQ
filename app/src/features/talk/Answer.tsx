@@ -28,7 +28,7 @@ import { Row } from '../../ui/Row.tsx';
 import { c, PAD, radius, tall } from '../../ui/tokens.ts';
 import { shopPage } from '../shopFacts.ts';
 import { FigureView } from './Figure.tsx';
-import { figuresOf } from './figure.ts';
+import { changedTo, shownOf } from './figure.ts';
 import { offersIn, timeOf } from './look.ts';
 import { MonthCard } from './MonthCard.tsx';
 import { PlanCard } from './PlanCard.tsx';
@@ -49,7 +49,7 @@ export const Bubble = ({ children, spoken }: { children: string; spoken?: boolea
   </Wide>
 );
 
-/** Her words: the answer a little larger, then short paragraphs and lists. An amount in bold opens what it was made of. */
+/** His words: the answer a little larger, then short paragraphs and lists. An amount in bold opens what it was made of. */
 function Said({ turn, categories, still, onProof }: { turn: Turn; categories: Category[]; still: boolean; onProof: (card: string) => void }) {
   // Ideas, limits and steps with their amounts are easier to compare as rows than inside sentences.
   const parts = useMemo(() => {
@@ -106,7 +106,7 @@ function Point({ text, first }: { text: string; first: boolean }) {
   if (!name) return <Row first={first} title={<T>{text}</T>} />;
   return /^[₹\d][^\s]*$/.test(rest) ? <Row first={first} title={name} right={<T w="s" style={COLUMN}>{rest}</T>} /> : <Row first={first} title={name} note={rest} />;
 }
-/** What an answer of the phone holds that her words don't: its rows, a plan to say yes to, and where to do something about it. */
+/** What an answer of the phone holds that his words don't: its rows, a plan to say yes to, and where to do something about it. */
 function More({ a, drawn, said, lang, still, ledger, onChange }: { a: AskAnswer; /** Its lines are on the picture. */ drawn: boolean; said: string; lang: Lang; still: boolean; ledger: Ledger; onChange: (a: AskAnswer, say: string) => void }) {
   if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} onChange={(whatIf, say) => onChange({ ...a, whatIf, headline: plainOf(say) }, say)} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
@@ -243,7 +243,7 @@ const Asks = ({ next, onAsk }: { next: string[]; onAsk: (q: string) => void }) =
   </View>
 );
 
-/** A card makes room for her words instead of jumping. */
+/** A card makes room for his words instead of jumping. */
 const MOVES = LinearTransition.springify().damping(20).stiffness(180);
 export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
   <Rise still={still} wait={160}>
@@ -254,8 +254,8 @@ export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
   </Rise>
 );
 
-/** One question and all of its answer: her words, what they rest on as a picture, what to do, and where it came from. */
-export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; /** What she is doing while only the cards are there. Her words take this line's place. */ thinking?: string; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
+/** One question and all of its answer: his words, what they rest on as a picture, what to do, and where it came from. */
+export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; /** What he is doing while only the cards are there. His words take this line's place. */ thinking?: string; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
   const { lang } = turn;
   const say = talkCopy[lang];
   const still = !fresh;
@@ -265,16 +265,17 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   // "Added ₹240 for auto" has said all there is about one payment, so its row isn't drawn again under it.
   const added = cards.some((x) => x.is === 'done' && x.undo);
   // Worked out once for an answer, and not again while somebody types under it. The colours are in it, so a change of look counts.
-  const figures = useMemo(() => figuresOf(cards, ledger, now, lang, turn.say), [turn, ledger, c.page]);
+  const figures = useMemo(() => shownOf(cards, ledger, now, lang, turn.say), [turn, ledger, c.page]);
   const node = (card: Card): ReactNode => {
     if (card.is === 'done') return <Done card={card} lang={lang} />;
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
     const change = (now: Card, words: string) => useChats.getState().changed(turn.id, now, words);
     if (card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split) return <SplitCard drawn={card.drawn as SplitDrawn} still={still} lang={lang} onChange={(drawn, words) => change({ ...card, drawn }, words)} />;
-    const drawn = figures.get(card.id);
+    const shown = figures.get(card.id);
+    const drawn = shown?.figure;
     const figure = added && drawn?.is === 'payments' && drawn.ids.length === 1 ? undefined : drawn;
     const more = card.is === 'answer' ? <More a={card.a} drawn={drawn?.is === 'coming'} said={turn.say} lang={lang} still={still} ledger={ledger} onChange={(a, words) => change({ ...card, a }, words)} /> : null;
-    return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} still={still} onAll={() => how(card.id)} /> : null}{more}</View> : null;
+    return figure || more ? <View style={{ gap: 12 }}>{figure ? <FigureView figure={figure} ledger={ledger} lang={lang} still={still} onAll={() => how(card.id)} ways={shown?.ways ?? []} way={shown?.way} onWay={(way) => change(changedTo(card, way, ledger, now, lang, turn.say), turn.say)} /> : null}{more}</View> : null;
   };
   const ready = cards.flatMap((x) => (x.is === 'done' && x.tap && !x.undone ? [x.tap] : []))[0];
   const words = blocksOf(turn.say).length;

@@ -80,7 +80,7 @@ function Line({ width, to, colour, still, end }: { width: number; to: number; co
  * A change to try out: their own payments of that kind, the ones left out standing apart in green, and under them what it
  * does to the goal's day. A tap on a payment leaves it out or puts it back, and the amount and the day follow at once.
  */
-export function WhatIfCard({ whatIf: { is: w, label, about }, ledger, still, lang, onChange }: { whatIf: WhatIfShown; ledger: Ledger; still: boolean; lang: Lang; /** With the payments they left out by hand, and her sentence for it. */ onChange: (whatIf: WhatIfShown, say: string) => void }) {
+export function WhatIfCard({ whatIf: { is: w, label, about }, ledger, still, lang, onChange }: { whatIf: WhatIfShown; ledger: Ledger; still: boolean; lang: Lang; /** With the payments they left out by hand, and his sentence for it. */ onChange: (whatIf: WhatIfShown, say: string) => void }) {
   const say = whatIfCopy[lang].card;
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);

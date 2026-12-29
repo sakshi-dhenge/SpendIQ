@@ -4,6 +4,7 @@ import { hasGoal } from '../core/money.ts';
 import { isFresh, placesOf } from '../core/moneyNow.ts';
 import { useGoal } from '../features/useGoal.ts';
 import { checkedWords, goalCopy } from '../i18n/goal.ts';
+import { goalPageCopy } from '../i18n/goalPage.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Amount, Button, Card, COLUMN, Dot, OnPage, Panel, T, Whisper } from '../ui/kit.tsx';
@@ -24,6 +25,7 @@ export default function Holds() {
   const told = (old.length ? old : banks).map((b) => b.at).sort().at(old.length ? 0 : -1);
   const checked = checkedWords({ checked: !told ? 'none' : old.length ? 'old' : 'now', ...(told && { told }) }, t, lang);
   const cushion = profile.cushion ?? 0;
+  /** The way to choose it, while it has no row of its own above. */
   const always = (
     <Panel>
       <Row first icon="shield" title={keep.title} note={cushion ? (f && f.cushion < cushion && !old.length ? keep.below(cushion - f.cushion) : undefined) : keep.note} onPress={() => router.push('/wallet?do=cushion' as Href)} right={cushion ? <Amount value={cushion} w="s" style={COLUMN} /> : <T color={c.sub}>{keep.off}</T>} />
@@ -48,7 +50,7 @@ export default function Holds() {
       <Panel>
         {parts.map(([id, has, needs, colour], i) => (
           <Row
-            key={id} first={!i} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Dot color={colour} /><T w="m" style={{ flexShrink: 1 }}>{id === 'goal' ? say.goal(goal.name) : say[id]}</T></View>}
+            key={id} first={!i} onPress={id === 'cushion' ? () => router.push('/wallet?do=cushion' as Href) : undefined} arrow={id === 'cushion' ? 'go' : 'room'} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Dot color={colour} /><T w="m" style={{ flexShrink: 1 }}>{id === 'goal' ? say.goal(goal.name) : say[id]}</T></View>}
             right={<View style={{ alignItems: 'flex-end' }}><Amount value={has} w="s" style={COLUMN} />{needs > has ? <T size="small" color={c.over}>{say.of(needs)}</T> : null}</View>} />
         ))}
       </Panel>
@@ -57,9 +59,9 @@ export default function Holds() {
           <T size="big" w="s" color={p.short ? c.over : undefined}>{p.short ? say.short(p.short) : f.free > 0 ? say.isFree(f.free) : say.none}</T>
           <T color={c.sub}>{p.short ? say.shortNote : f.free > 0 ? say.freeNote : say.noneNote}</T>
         </View>
-        {can > 0 && goalLeft ? <Button label={all.add} onPress={() => router.push('/wallet?do=add' as Href)} /> : can > 0 && !hasGoal(goal) ? <Button label={say.start} onPress={() => router.navigate('/goal')} /> : null}
+        {can > 0 && goalLeft ? <Button label={goalPageCopy[lang].aside} onPress={() => router.push('/wallet?do=add' as Href)} /> : can > 0 && !hasGoal(goal) ? <Button label={say.start} onPress={() => router.navigate('/goal')} /> : null}
       </Card>
-      {always}
+      {cushion ? null : always}
       <Whisper>{checked}</Whisper>
     </Screen>
   );

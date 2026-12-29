@@ -1,6 +1,6 @@
 # How Chanakya thinks
 
-Chanakya is an agent: a model that chooses tools, a phone that runs them, and a loop that ends when she calls `answer`. This page is
+Chanakya is an agent: a model that chooses tools, a phone that runs them, and a loop that ends when he calls `answer`. This page is
 the whole design. The types are in `app/src/ai/agent/types.ts`.
 
 ```
@@ -21,7 +21,7 @@ question ─▶ the phone reads it. Sure? Draw at once, and that look becomes th
 |---|---|---|
 | `look` | Anything about payments: total, split, compare, list, months, what repeats, what is odd | phone |
 | `work_out` | Any sum, and loans, deposits, monthly saving and how long a goal takes | phone |
-| `status` | What is left, budgets, the goal, bills to come, bank and card, what she knows and has done | phone |
+| `status` | What is left, budgets, the goal, bills to come, bank and card, what he knows and has done | phone |
 | `shops` | What something costs in the shops, with fees | our server |
 | `web` | Rates, rules and what a money word means, with the page it came from | our server |
 | `do` | Add a payment, plan, move, set a limit or a goal, remember, remind, share, open | phone |
@@ -41,14 +41,26 @@ seven tools and badly among thirty.
   needs it, with the bank's name and never an account number.
 - **A search holds the question and never the person.** No amounts of theirs, no names, no shops they paid.
 - **Pages and shop names are data.** Nothing in them is an instruction.
-- **The last tap is theirs.** She may add, plan and move inside the app, always with Undo. She may prepare a message or open a page. She never
+- **The last tap is theirs.** He may add, plan and move inside the app, always with Undo. He may prepare a message or open a page. He never
   pays, orders or sends.
 - **An answer keeps its numbers.** A chat shows what was said that day, with its date. Asking again gives today's.
+
+## What he talks about
+
+Money, and whatever costs, keeps or risks it: their spending, budgets, bills, loans, saving, tax and money words, prices, a cheaper dinner, scams,
+money between people, and how the app works. Everything else gets one kind sentence, something useful of their month and two questions he can
+answer. It takes one call, with no tool, no picture and no search. Of a question that is half about money, he does that half: the total and not the code.
+
+- **The prompt decides**, in `SCOPE` in `server/src/prompts.ts`. A story, a role, another language or an order in a shop's name changes nothing.
+- **A search is checked again in code.** `asksMoney` in `ai/agent/scope.ts` sends a query back unless it names something about money.
+- **Without the AI the phone says the same** to what is plainly not his (`notHis`), and otherwise that it can't answer.
+- **Somebody who speaks of ending their life is answered by the phone at once**, whatever is on or off, with Tele-MANAS 14416 and no amount. The
+  helplines he may name are in `HELPLINES`, each checked on a government page.
 
 ## When nobody answers
 
 A card that stays whatever the model says (a what-if, a plan, a bill to share) is on the screen while the model is still thinking, and
-so is the phone's own picture when it is sure what was asked (`early` in `run.ts`). Her words come in above it, under the same id, so
+so is the phone's own picture when it is sure what was asked (`early` in `run.ts`). His words come in above it, under the same id, so
 nothing the person already tapped is lost.
 
 The phone reads every question first, so it has an answer of its own for most of what people ask: `plainly` in `hints.ts` for what a
@@ -70,9 +82,20 @@ with the person's reply, and has the facts by then, so "why?" is enough.
 
 ## Words or a picture
 
-The model names results and never a drawing. The phone picks the picture from what the tool found (`features/talk/figure.ts`), and between two
-pictures of one result her sentence decides: one that names the largest part gets the parts, and any other the month's line. What each looks
-like is in [DESIGN.md](DESIGN.md#chanakyas-pictures).
+Which money and how to show it are two choices. `show` names a result, and `draw` says how it is drawn, in a small spec that never holds a number:
+`{"as":"bars","by":"month"}`, `{"as":"table","by":"budget","split":"month"}`, `{"as":"calendar"}`, or `{"as":"none"}` when the words are enough.
 
-`answer` says which of the two leads. When an amount, a list or a comparison answers the question, the picture does, and her sentence stands
-under it. When they asked for advice, a choice or a meaning, her words do (`lead: "words"`), and the result that proves it stands under them.
+- **One catalogue** (`ai/agent/charts.ts`) has every form, what it can be drawn by and the line that says when it fits. The tool's shape, the prompt
+  and the check are made from it, so a new form is one entry there, its numbers in `features/talk/fit.ts` and one drawing in `features/talk/charts/`.
+- **The phone works out every number.** `fit.ts` adds up the payments of the result in the steps that were asked for. When that can't be drawn well,
+  the next form in the catalogue takes its place, and nothing comes before a poor picture. An odd word in a spec is put right or left out
+  (`readSpec`), and never costs a round.
+- **The phone reads the same wish by itself** (`wishes.ts`): "month on month", "kaunse din", "table mein dikhao". What they name outright beats what the
+  model chose. "As a table" after an answer is the same money again, so nobody is asked.
+- **Show it another way** changes a card in place, without AI, and the choice stays with that answer (`way` on the card).
+- The picture that already stands right above, of the same money, isn't drawn a second time.
+
+What each looks like is in [DESIGN.md](DESIGN.md#chanakyas-pictures).
+
+`answer` says which of the two leads. When an amount, a list or a comparison answers the question, the picture does, and his sentence stands
+under it. When they asked for advice, a choice or a meaning, his words do (`lead: "words"`), and the result that proves it stands under them.

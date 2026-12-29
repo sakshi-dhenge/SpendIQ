@@ -25,7 +25,11 @@ Two more commands talk to Chanakya as these people. They need the server running
     npm run talk             # conversations with an answer we know, such as "split that with 3 friends"
     npm run judge            # new questions, scored by a second model on five marks
 
-`samples.json` holds five of them after their quarter, so that these two and the story's tests have the same months.
+`npm run judge every` asks the hundred in `questions.json`: every type of question, what isn't his to answer, and tricks. Each has what a good answer
+must and must not do. A kind or a name runs only that.
+
+`samples.json` holds five of them after their quarter, so that these two and the story's tests have the same months. When the app saves something
+new, make them again: `node sim/browser.ts Salaried`, and the same for Couple, Freelancer, Student and Deep, printed into one JSON list.
 
 ## Who is in it
 

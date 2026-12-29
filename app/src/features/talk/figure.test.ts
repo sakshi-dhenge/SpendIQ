@@ -48,7 +48,7 @@ test('days stand on a calendar, a week or less in columns, and both keep the emp
   assert.equal(figure({ as: 'split', by: 'day', of: { period: 'this_month', span: { from: '2026-10-01', to: '2026-12-26' } } }).f?.is, 'rows');
 });
 
-test('the month climbs to its amount, and the gap is the one her sentence says', () => {
+test('the month climbs to its amount, and the gap is the one his sentence says', () => {
   for (const money of [MONTH, { ...MONTH, budget: 'food' }, { ...MONTH, names: ['Swiggy'] }]) {
     const { drawn, f } = figure({ as: 'total', of: money }, PARTS);
     const line = only(f, 'climb');
@@ -77,7 +77,7 @@ test('an old answer whose payments changed since never draws another amount', ()
   assert.notEqual(pictureOf(drawn, { ledger: later })?.is, 'climb');
 });
 
-test('the likely end of the month is the amount she says, inside its lowest and highest', () => {
+test('the likely end of the month is the amount he says, inside its lowest and highest', () => {
   const { drawn, f } = figure({ as: 'forecast', of: MONTH });
   const { ahead, now, amount } = only(f, 'climb');
   assert.ok(drawn.as === 'forecast' && ahead);
@@ -153,7 +153,7 @@ test('what repeats stands on the weeks to come, in the order of its days', () =>
   assert.deepEqual(Object.entries(f.on).filter(([, x]) => x.soon).map(([day]) => day), near.map((r) => r.on).filter((d) => d <= '2026-12-28'));
 });
 
-test('the bills she lists stand on the weeks to come, and past charges never do', () => {
+test('the bills he lists stand on the weeks to come, and past charges never do', () => {
   const next = leavingNext(l, NOW, 'en-IN');
   const line = (u: (typeof next)[number]) => `${u.merchant}, ${rupees(u.amount)}, ${dueDay(u.inDays, u.on, 'en-IN')}`;
   const a: AskAnswer = { headline: rupees(next[0].amount), after: `for ${next[0].merchant}`, fraction: 0, tone: 'plain', text: '', lines: next.slice(1, 5).map(line) };
@@ -163,6 +163,14 @@ test('the bills she lists stand on the weeks to come, and past charges never do'
   assert.equal(f.told, undefined);
   assert.equal(only(figureOf(card(a), l, NOW, 'en-IN', a.lines!.join('\n')), 'coming').told, true);
   assert.equal(figureOf(card({ ...a, lines: next.slice(0, 3).map((u) => `${u.merchant}, ${rupees(u.amount)}, on 2 December`) }), l, NOW, 'en-IN'), undefined);
+});
+
+test('a pair says how many times as much only when that is nearly true', () => {
+  const title = (more: number) => {
+    const spends = [pay('a', '2026-12-20T12:00:00', more), { ...pay('b', '2026-12-21T12:00:00', 1000), merchant: 'Zomato' }];
+    return only(figure({ as: 'versus', of: { ...MONTH, names: ['Swiggy'] }, than: { ...MONTH, names: ['Zomato'] } }, { ledger: { ...l, spends } }).f, 'pair').title;
+  };
+  assert.deepEqual([1260, 1500, 1800, 2030].map(title), ['Swiggy is higher', 'Swiggy took 1.5 times as much', 'Swiggy is higher', 'Swiggy took twice as much']);
 });
 
 test('the same money split twice is drawn once', () => {

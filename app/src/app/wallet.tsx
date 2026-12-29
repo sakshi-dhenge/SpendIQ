@@ -6,8 +6,11 @@ import type { Step } from '../core/plan.ts';
 import { act } from '../features/act.ts';
 import { useGoal } from '../features/useGoal.ts';
 import { rupees } from '../core/format.ts';
+import { cushionHas, payOffer } from '../core/goal.ts';
 import { goalCopy } from '../i18n/goal.ts';
+import { cushionSaid, goalPageCopy } from '../i18n/goalPage.ts';
 import { useCopy } from '../i18n/useCopy.ts';
+import { world } from '../state/did.ts';
 import { andBack, justDid } from '../state/justDid.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { digits, grouped } from '../ui/digits.ts';
@@ -28,7 +31,7 @@ function Type({ label, amount, onChange, onDone }: { label: string; amount: numb
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: tall.button, paddingHorizontal: PAD, borderRadius: radius.inner, backgroundColor: c.soft }}>
       <T w="s" size="big">₹</T>
-      <TextInput autoFocus value={grouped(amount)} onChangeText={(x) => onChange(digits(x))} onSubmitEditing={onDone} keyboardType="number-pad" accessibilityLabel={label} style={[typed('en-IN', 'big', 's'), { flex: 1, minWidth: 0, height: tall.button }]} />
+      <TextInput autoFocus selectTextOnFocus value={grouped(amount)} onChangeText={(x) => onChange(digits(x))} onSubmitEditing={onDone} keyboardType="number-pad" accessibilityLabel={label} style={[typed('en-IN', 'big', 's'), { flex: 1, minWidth: 0, height: tall.button }]} />
     </View>
   );
 }
@@ -38,26 +41,31 @@ function Move({ out, payday }: { out?: boolean; payday?: string }) {
   const { goal, categories } = useStore();
   const { lang } = useCopy();
   const { sheet: say, ...all } = goalCopy[lang];
-  const { g, can, money } = useGoal(useNow());
+  const t = useNow();
+  const { l, g, can, money } = useGoal(t);
+  const page = goalPageCopy[lang];
   const free = Math.max(0, money.free?.free ?? 0);
-  const [amount, setAmount] = useState(0);
-  const most = out ? g.promised : Math.min(can, g.left + g.short);
+  // While the bank doesn't have all of it, taking some out frees nothing, so no amount is offered.
+  const most = out ? (g.short ? 0 : g.wallet) : Math.min(can, g.left + g.short);
+  // What the goal's page asks for is there already, so putting it aside is one more tap.
+  const [amount, setAmount] = useState(() => (out ? 0 : Math.min(most, payOffer(l, t, g)?.amount ?? g.each)));
   const over = amount > most;
   const go = (n: number) => {
     if (!n || n > most) return;
     feedback('confirm');
     const step: Step = out ? { do: 'take_out', id: `out-${Date.now().toString(36)}`, amount: n, goal: goal.name } : { do: 'add', id: payday ?? `free-${Date.now().toString(36)}`, by: payday ? 'pay' : 'free', amount: n, goal: goal.name };
-    justDid(stepLine(step, categories, lang, true).title, act({ kind: 'do', about: 'goal', steps: [step] }));
+    justDid(out && g.checked !== 'now' ? page.tookOut(n) : stepLine(step, categories, lang, true).title, act({ kind: 'do', about: 'goal', steps: [step] }));
     leave();
   };
   const title = out ? say.out : say.add(goal.name);
-  if (!most) return <View style={{ gap: 16 }}><Head title={title} note={out ? all.page.empty : say.none} /></View>;
+  if (!most) return <View style={{ gap: 16 }}><Head title={title} note={out ? (g.short ? page.cantOut : all.page.empty) : say.none} /></View>;
   return (
     <View style={{ gap: 16 }}>
       <Head title={title} note={out ? (over ? say.outMore : say.has)(most) : over && most < can ? say.enough(goal.name, most) : (over ? say.more : say.free)(free)} />
       <Type label={title} amount={amount} onChange={setAmount} onDone={() => go(amount)} />
       <View style={{ flexDirection: 'row' }}><Chip label={(!out && most < can ? say.rest : say.all)(most)} onPress={() => go(most)} /></View>
-      <Button label={out ? all.takeOut : all.add} disabled={!amount || over} onPress={() => go(amount)} />
+      <Button label={out ? page.out : page.aside} disabled={!amount || over} onPress={() => go(amount)} />
+      {out ? null : <T size="small" color={c.sub}>{page.wallet}</T>}
     </View>
   );
 }
@@ -66,12 +74,14 @@ function Cushion() {
   const { profile, setProfile } = useStore();
   const { lang } = useCopy();
   const { cushion: say } = goalCopy[lang];
+  const t = useNow();
   const [typing, setTyping] = useState(false);
   const [amount, setAmount] = useState(0);
   const now = profile.cushion ?? 0;
   const keep = (n: number) => {
     feedback('confirm');
-    justDid(n ? say.did(n) : say.gone, andBack(useStore, () => setProfile({ cushion: n || undefined })));
+    const undo = andBack(useStore, () => setProfile({ cushion: n || undefined }));
+    justDid(n ? cushionSaid(n, cushionHas(world(), t), lang) : say.gone, undo);
     leave();
   };
   return (

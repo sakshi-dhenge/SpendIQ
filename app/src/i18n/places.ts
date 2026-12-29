@@ -11,8 +11,6 @@ const en = {
     pay: (n: number) => `Pay ${rupees(n)}`,
     pretend: 'Demo screen. Not connected to Swiggy, nothing is ordered.',
     placed: 'Demo order placed', done: 'Done',
-    after: (left: number) => `${rupees(Math.abs(left))} ${left < 0 ? 'over' : 'left'} after this`,
-    inCart: (left: number, total: number) => `${rupees(Math.abs(left))} ${left < 0 ? 'over food budget' : 'left for food'} now · ${rupees(total)} in cart`,
     bank: {
       from: 'Bank message, sample',
       body: (n: number) => `${rupees(n)} paid to Swiggy by UPI.`,
@@ -61,8 +59,6 @@ const hi: PlacesCopy = {
     pay: (n) => `${rupees(n)} चुकाएँ`,
     pretend: 'यह डेमो है। Swiggy से जुड़ा नहीं है। कोई ऑर्डर नहीं जाएगा।',
     placed: 'डेमो ऑर्डर हो गया', done: 'ठीक है',
-    after: (left) => `इसके बाद ${rupees(Math.abs(left))} ${left < 0 ? 'ज़्यादा' : 'बाकी'}`,
-    inCart: (left, total) => `खाने के लिए अभी ${rupees(Math.abs(left))} ${left < 0 ? 'ज़्यादा' : 'बाकी'} · कार्ट में ${rupees(total)}`,
     bank: {
       from: 'बैंक का मैसेज, सैंपल',
       body: (n) => `UPI से Swiggy को ${rupees(n)} दिए गए।`,
@@ -79,12 +75,12 @@ const hi: PlacesCopy = {
     putAsideNote: 'वह इसी फ़ोन पर जैसा है वैसा रहेगा। सैंपल महीने में आप जो भी करें, उस पर असर नहीं पड़ेगा, और इसी स्क्रीन से वह वापस आ जाएगा।',
     go: 'सैंपल महीना देखें',
     stay: 'अभी नहीं',
-    failed: 'आपका महीना अलग नहीं रख पाई, इसलिए कुछ नहीं बदला।',
+    failed: 'आपका महीना अलग नहीं रख पाया, इसलिए कुछ नहीं बदला।',
     visiting: 'यह सैंपल महीना है। आपका अपना महीना इसी फ़ोन पर है, जैसा आपने छोड़ा था।',
     back: 'अपने महीने पर लौटें',
   },
   helper: {
-    promise: 'मैं सिर्फ़ दाम देखती हूँ। ऑर्डर और पेमेंट आपके हाथ में है।',
+    promise: 'मैं सिर्फ़ दाम देखता हूँ। ऑर्डर और पेमेंट आपके हाथ में है।',
   },
   add: {
     tell: 'कुछ ख़रीदना है',
@@ -109,8 +105,6 @@ const mr: PlacesCopy = {
     pay: (n) => `${rupees(n)} भरा`,
     pretend: 'हा डेमो आहे. Swiggy शी जोडलेला नाही. ऑर्डर जाणार नाही.',
     placed: 'डेमो ऑर्डर झाली', done: 'ठीक आहे',
-    after: (left) => `यानंतर ${rupees(Math.abs(left))} ${left < 0 ? 'जास्त' : 'उरतील'}`,
-    inCart: (left, total) => `जेवणासाठी आता ${rupees(Math.abs(left))} ${left < 0 ? 'जास्त' : 'बाकी'} · कार्टमध्ये ${rupees(total)}`,
     bank: {
       from: 'बँकेचा मेसेज, नमुना',
       body: (n) => `UPI ने Swiggy ला ${rupees(n)} दिले.`,
@@ -132,7 +126,7 @@ const mr: PlacesCopy = {
     back: 'माझ्या महिन्यावर परत जा',
   },
   helper: {
-    promise: 'मी फक्त भाव बघते. ऑर्डर आणि पेमेंट तुम्हीच करता.',
+    promise: 'मी फक्त भाव बघतो. ऑर्डर आणि पेमेंट तुम्हीच करता.',
   },
   add: {
     tell: 'काहीतरी घ्यायचंय',

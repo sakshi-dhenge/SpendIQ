@@ -181,7 +181,7 @@ test('speech reaches the app as it is generated', async () => {
   push.close();
   const sent = await live.sent[0].json();
   assert.equal(sent.text, line.text);
-  assert.deepEqual([sent.model, sent.speaker, sent.language_code, sent.output_audio_codec], ['bulbul:v4-flash', 'ishita_mr_conversational', 'mr-IN', 'mp3']);
+  assert.deepEqual([sent.model, sent.speaker, sent.language_code, sent.output_audio_codec], ['bulbul:v4-flash', 'nilesh_mr_conversation', 'mr-IN', 'mp3']);
   assert.equal((await speak(liveApp({ [SPEAK]: failed(500) }).app, { text: 'hi', lang: 'en-IN' })).status, 502);
 });
 

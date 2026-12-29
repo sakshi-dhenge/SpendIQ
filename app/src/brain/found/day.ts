@@ -76,7 +76,7 @@ export function leadOf(l: Ledger, now: Date): DayFact | undefined {
   return c && fact && { ...fact, id: c.id };
 }
 
-/** Where the month stands, for her first line on a day without one of her own. */
+/** Where the month stands, for his first line on a day without one of his own. */
 function standing(l: Pick<Ledger, 'categories' | 'spends'> & Parameters<typeof draw>[1], now: Date, lang: Lang): Line[] {
   const say = talkCopy[lang].hello;
   const d = draw({ as: 'versus', of: { period: 'this_month' }, than: 'last_month' }, l, now);
@@ -96,7 +96,7 @@ function atAGlance(fact: DayFact): string {
   const line = textOf({ ...fact, note: fact.note.split(/(?<=[.।]) /)[0] });
   return /₹/.test(fact.title) || line.length > LONGEST ? fact.title : line;
 }
-/** Her first line on her own page: one true thing about their month, with its first amount in bold. */
+/** His first line on his own page: one true thing about their month, with its first amount in bold. */
 export function helloFor(l: Ledger, now: Date): string | undefined {
   const own = standing(l, now, l.profile.lang);
   const hello = choiceNow(l, now)?.hello;
@@ -106,7 +106,7 @@ export function helloFor(l: Ledger, now: Date): string | undefined {
 }
 
 const NEXT_DAYS = 7;
-/** What she can answer with their payments, made of what is true today. The first three are what every day can start with. */
+/** What he can answer with their payments, made of what is true today. The first three are what every day can start with. */
 export function questionsOf(l: Ledger, now: Date): Line[] {
   const { lang } = l.profile;
   const t = coachCopy[lang].ideas;
@@ -137,7 +137,7 @@ export function questionsOf(l: Ledger, now: Date): Line[] {
   ];
   return all.filter((x): x is Line => !!x);
 }
-/** The three her page starts with: the ones chosen for today that still fit, and then the usual ones. */
+/** The three his page starts with: the ones chosen for today that still fit, and then the usual ones. */
 export function startersOf(l: Ledger, now: Date): string[] {
   const all = questionsOf(l, now);
   const chosen = (choiceNow(l, now)?.asks ?? []).flatMap((id) => all.find((x) => x.id === id) ?? []);

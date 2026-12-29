@@ -49,7 +49,7 @@ export function whatIfMade(a: WhatIfArgs, ctx: ToolCtx): Made {
       : o.goal ? (o.goal.sooner < 1 ? `${o.goal.name} stays on ${day(o.goal.was)}: it moves by less than a day.` : `${o.goal.name}: as planned it is reached on ${day(o.goal.was)}. With ${rupees(w.keeps)} more a month it is reached on ${day(o.goal.on)}, ${o.goal.sooner} days sooner${o.goal.sooner >= 14 ? `, about ${Math.round(o.goal.sooner / 7)} weeks` : ''}.`)
         : `In a year that is ${rupees(o.year)}. They have no goal, so there is no date.`,
     `Their payments, the day and ${o.limit && c ? `a button that sets ${categoryWords(EN, c).name} to ${rupees(o.limit)} for ${next}` : 'what it does'} are drawn under your words, so say this in one or two sentences, don't describe the picture, and quote the numbers as they are.`,
-    // The dates above are in English, and hers should be written as theirs are.
+    // The dates above are in English, and his should be written as theirs are.
     lang !== EN && `In their language: ${whatIfSay(w, about?.(lang), lang)}`,
   ].filter(Boolean).join('\n');
   const answer: AskAnswer = { headline: whatIfSay(w, about?.(lang), lang), after: about && !w.charge ? whatIfCopy[lang].basis(w.of, w.keeps === w.usual ? undefined : w.usual) : '', fraction: 0, tone: 'saved', text: '', whatIf: { is: w, label: about ? whatIfCopy[lang].label(about(lang)) : '', ...(about && { about: about(lang) }) } };

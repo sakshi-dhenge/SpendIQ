@@ -1,7 +1,7 @@
 import { sampleLeft, sampleRestarted, useStore } from '../../state/store.ts';
 
 /**
- * The way back for everything she did, by the id on its card. It is kept only while the app is open: after a restart the change
+ * The way back for everything he did, by the id on its card. It is kept only while the app is open: after a restart the change
  * has been lived with, and its own page is where it is changed again.
  */
 const back = new Map<string, () => void>();

@@ -22,24 +22,23 @@ import { story, type StoryRequest } from './story.ts';
 const SURE = 0.8;
 
 /**
- * The top-ranked care voice in Sarvam's guide for English and Hindi is the same person. The other languages have no ranking, so each
- * is a woman's voice in the calmest style that language has. The IDs are from the list of speakers in Sarvam's API reference, and
- * ishita, roopa, kavitha, pooja and simran are under "female voices" on docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices,
- * both read on 29 December 2026. For Tamil, Kannada, Malayalam and Odia the docs don't say who is speaking: listen before trusting them.
- * No Punjabi voice there is known to be a woman's, so Punjabi has the Hindi voice of one who is.
+ * Chanakya is a man. In English and Hindi he is Shubh, the man Sarvam's guide ranks first for care in English, and first of the men in
+ * the same style in Hindi. The other languages have no ranking, so each has a man's voice in the calmest style that language has.
+ * The IDs are from docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/{best-practices,voices}, read on 29 December 2026. The docs
+ * don't say who is a man outside English and Hindi: listen before trusting them.
  */
 const VOICES: Record<Lang, string> = {
-  'en-IN': 'aparna_en_companion',
-  'hi-IN': 'aparna_hi_customer',
-  'mr-IN': 'ishita_mr_conversational',
-  'bn-IN': 'roopa_bn_conversational',
-  'ta-IN': 'nila_ta_customer',
-  'te-IN': 'kavitha_te_conversation',
-  'kn-IN': 'chaitra_kn_conversation',
-  'ml-IN': 'anagha_ml_companion',
-  'gu-IN': 'pooja_gu_conversational',
-  'pa-IN': 'simran_hi_conversation',
-  'od-IN': 'rashmita_or_companion',
+  'en-IN': 'shubh_hi_customer',
+  'hi-IN': 'shubh_hi_customer',
+  'mr-IN': 'nilesh_mr_conversation',
+  'bn-IN': 'arnab_bn_conversation',
+  'ta-IN': 'arun_ta_customer',
+  'te-IN': 'charan_te_companion',
+  'kn-IN': 'chetan_kn_conversation',
+  'ml-IN': 'midhun_ml_companion',
+  'gu-IN': 'bhavik_gu_conversation',
+  'pa-IN': 'anand_pa_conversation',
+  'od-IN': 'niranjan_or_companion',
 };
 
 // 25 polls keeps a document under the 50 outgoing calls that a free Cloudflare Worker may make per request.

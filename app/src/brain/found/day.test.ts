@@ -27,7 +27,7 @@ function open(id: string, lang: Lang = 'en-IN'): { l: Ledger; now: Date } {
 }
 const none = { muted: [], rests: {}, liked: [] };
 
-test('what comes back is used only where it was offered, and it changes Home, her page and the banner', () => {
+test('what comes back is used only where it was offered, and it changes Home, his page and the banner', () => {
   const { l, now } = open('emis');
   const o = offerFor(l, now, none)!;
   const by = (list: { id: string; line: string }[], is: RegExp) => list.find((x) => is.test(x.line))!;

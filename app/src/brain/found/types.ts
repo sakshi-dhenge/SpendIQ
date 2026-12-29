@@ -17,19 +17,19 @@ export type Stats = [count: number, total: number, average: number];
 
 /** One thing the phone has proved, in its own two sentences. `id` is the insight's or the way's own, and a pattern has `claim` too. */
 export type DayFact = { id: string; kind: string; title: string; note: string; claim?: Claim; about?: string };
-/** A line that can be chosen: a question she can answer, or one fact for a banner. */
+/** A line that can be chosen: a question he can answer, or one fact for a banner. */
 export type Line = { id: string; line: string };
 /** A fact as one text. A title has no full stop of its own, so it gets the one its note ends with. */
 export const textOf = ({ title, note }: Pick<DayFact, 'title' | 'note'>) => `${title.trim()}${/[.।?]$/.test(title.trim()) ? '' : note.trim().endsWith('।') ? '।' : '.'} ${note.trim()}`;
 
-/** What today is made of. She chooses, by id, and every sentence is the phone's own, worked out again each time it is read. */
+/** What today is made of. He chooses, by id, and every sentence is the phone's own, worked out again each time it is read. */
 export type Choice = {
   day: string;
   /** Empty when nothing was worth the place. */
   id: string; kind?: string; claim?: Claim; about?: string;
   /** Worth a notification too. */
   tell?: boolean;
-  /** What her first line on her own page is about. */
+  /** What his first line on his own page is about. */
   hello?: { id: string; claim?: Claim };
   /** The questions to start with, by their ids. */
   asks?: string[];
