@@ -14,8 +14,8 @@ import { placesIn } from './which.ts';
  * "Netflix band kar du to Goa kab?", "जर मी 3 कॅब कमी घेतल्या तर?". Only a change it is sure of, about something they pay.
  */
 
-const IF = /\bwhat if\b|\bif (?:i|we)\b|\bsuppose\b|\bagar\b|\byadi\b|\bjar\b|\b(?:du|dun|doo?n|dunga|dungi|karu|karun|karoo?n|lu|lun|loo?n|diya|diye) toh?\b|\bkel\w* tar\b|\b(?:chh?od|band kar|cancel kar) (?:du|dun|doo?n)\b|अगर|यदि|(?<![\p{L}\p{M}])जर(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])त[ोर](?![\p{L}\p{M}])/iu;
-const HALF = /\bhalf\b|\bhalve\b|\baadh[aei]\b|\badh[aei]\b|\bnimm[aeiy]\w*|\bardh[aei]\b|आध[ाेी]|निम्म|अर्ध/i;
+export const IF = /\bwhat if\b|\bif (?:i|we)\b|\bsuppose\b|\bagar\b|\byadi\b|\bjar\b|\b(?:du|dun|doo?n|dunga|dungi|karu|karun|karoo?n|lu|lun|loo?n|diya|diye) toh?\b|\bkel\w* tar\b|\b(?:chh?od|band kar|cancel kar) (?:du|dun|doo?n)\b|अगर|यदि|(?<![\p{L}\p{M}])जर(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])त[ोर](?![\p{L}\p{M}])/iu;
+export const HALF = /\bhalf\b|\bhalve\b|\baadh[aei]\b|\badh[aei]\b|\bnimm[aeiy]\w*|\bardh[aei]\b|आध[ाेी]|निम्म|अर्ध/i;
 /** "I want to stop ordering food" is a wish, and what it would keep is the best answer to it. */
 const WISH = /\b(?:want|wanna|need|trying|try|help me|how (?:do|can) i) (?:\S+ ){0,3}?(?:stop|quit|cut|reduce|(?:order|spend|pay)(?:ing)? less)\b|\bhow (?:to|do i|can i) (?:spend|pay|order) less\b|\bkam (?:karo|kaise|karein|karu\w*)\b|\b(?:band|kam) karn[ae] (?:hai|h|chahta|chahti)\b|(?:बंद|कम) करना (?:है|चाह)|(?:बंद|कमी) करायच/i;
 const LESS = /\bcut (?:down|back)\b|\breduc\w*|\b(?:order|spend|pay)(?:ing)? less\b|\bkam (?:kar\w*|kaise)|\bkami ke?l\w*|कम कर|कमी के|कमी कर/i;

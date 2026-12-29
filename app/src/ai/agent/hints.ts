@@ -29,10 +29,12 @@ import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
 import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SAVINGS_RATE, savingsRateText, SCORE, scoreText, SMART_NOW, TEACHES_ME, teachText, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, goneEveryMonth, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
-import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, onceForThing, paydayText, withoutPayRead, withoutPayText } from './owes.ts';
+import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, getsLess, onceForThing, paydayText, withoutPayRead, withoutPayText } from './owes.ts';
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, startText, WHERE_START, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
 import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
+import { asksItsInterest, halfOfIt, interestText, smarterText } from './steps.ts';
+import type { WhatIfArgs } from './tools/whatIf.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, stepFacts, STILL, withoutPay } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
 import { factIn, factRead, reads, skippedAnswer } from './plainFacts.ts';
@@ -286,8 +288,11 @@ function whatIfRead(heard: string, l: World, lang: Lang, last = ''): Read[] | un
   if (!change || (change.amount === undefined && PART_OF_WEEK.test(heard))) return undefined;
   // There is nothing to leave out of what was never paid, and saying so is the answer.
   if (change.names?.length && !change.names.some((n) => n === 'cabs' || matching(n, l.spends).length)) return phoneReads({ looks: [{ as: 'total', of: { period: 'this_month', names: change.names } }] }, heard);
+  return [changeRead(change, lang)];
+}
+function changeRead(change: WhatIfArgs, lang: Lang): Read {
   const args = { what: 'what_if' as const, ...change, title: whatIfCopy[lang].title, unit: 'rupees' as const };
-  return [{ name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) }];
+  return { name: 'work_out', args, run: (ctx) => workOutTool.run(args as never, ctx) };
 }
 /** "Did I pay the electricity bill?" is answered by the payment itself, or by there being none. */
 const PAID_IT = /\b(?:did|have) (?:i|we) (?:already )?(?:pay|paid|cleared?)\b|\b(?:bhar[aei]|bhar (?:di|diy[ae]|chuk\w*)|de (?:di|diy[ae])|bharl[aei]|bharla)\b.*\b(?:kya|ka)\s*[?？]?\s*$|(?:भर[ाीे]?|दे|भरल[ंाी]?)(?: (?:दिय|दी|चुक)\S*)? ?(?:है |हैं |आहे )?(?:क्या|का)\s*[?？]?\s*$|\bkya\b.*\b(?:bhar|de) (?:di|diy[ae]|chuk\w*)\b/i;
@@ -384,6 +389,9 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   // "What if I skip the card bill?" is about what follows, and no change of a habit.
   if (MISSES.test(heard) && !saidPrices(heard).length) return [worked(readStatus('card'), missesText)];
   if (whatIfRead(heard, l, lang)) return undefined;
+  const half = halfOfIt(heard, talk, l);
+  if (half) return [changeRead(half, lang)];
+  if (asksItsInterest(heard, talk?.turns.at(-1))) return [worked(readStatus('card'), interestText)];
   if (endsLoanFirst(heard, talk?.turns.at(-1)) && !saidPrices(heard).length) return [worked(readStatus('loans'), endsFirstText)];
   if (asksLoans(heard)) return [readStatus('loans')];
   // Nobody guesses what a bank holds, and a figure of something else would look like that guess.
@@ -396,8 +404,9 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   const what = priced ? undefined : withoutPayRead(heard);
   const lean = what === 'keep' || talk?.noPay || withoutPay(heard) ? what : undefined;
   if (lean) return [worked(readStatus('bills'), (ctx) => withoutPayText(ctx, lean))];
+  if (getsLess(heard) && !priced) return [worked(readStatus('bills'), (ctx) => withoutPayText(ctx, 'less'))];
   if (ABOVE_ZERO.test(heard) && !priced) return [worked(readStatus('bank'), aboveZeroText)];
-  if (about && !priced && SMARTER.test(heard)) return [noted(seen({ as: 'total', period: 'this_month', budget: about }), () => 'They want to spend smarter on it, and not simply less. Find in the places and kinds above the one habit that costs the most for what it brings, such as many small quick deliveries, and say one way to get the same for less, with its figure. Two or three sentences and no lecture.')];
+  if (about && !priced && SMARTER.test(heard)) return [worked(seen({ as: 'total', period: 'this_month', budget: about }), (ctx) => smarterText(ctx, about))];
   if (goneEveryMonth(heard) && !priced) return [worked(readStatus('ways'), cantSaveText)];
   if (asksTillPay(heard) && !priced) return [worked(readStatus('free'), tillPayPlan)];
   if (GIFT.test(t) && HOW_MUCH.test(t) && !priced && (!SPENT.test(t) || /\bshould i\b/i.test(t))) return [noted(readStatus('free'), giftText, (ctx) => scopeCopy[ctx.lang].gift(giftRange(ctx)))];

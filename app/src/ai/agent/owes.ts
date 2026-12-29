@@ -69,7 +69,11 @@ const STOPS = /\bwhat (?:should|can|do|could|would) i (?:stop|cut|drop|cancel|pa
 const KEEPS = /\bwhat (?:must|do|should|will) i (?:\w+ )?(?:keep paying|have to pay|need to pay|still pay)\b|\bkeep paying\b|\bno matter what\b|\bkya (?:dena|bharna) (?:hi )?(?:padega|zaroori)\b|क्या (?:देना|भरना) (?:ही )?(?:पड़ेगा|ज़रूरी|जरूरी)|काय (?:भरावंच|द्यावंच|भरायलाच) /i;
 /** With no pay, or a month that is short: what goes first, and what may not go. */
 export const withoutPayRead = (heard: string) => (KEEPS.test(heard) ? 'keep' as const : STOPS.test(heard) ? 'stop' as const : undefined);
-export function withoutPayText(ctx: ToolCtx, is: 'keep' | 'stop'): Told | undefined {
+const LESS_CAME = /\b(?:earn\w*|income|salary|pay|pagar|kamai|kamaya|kamayi)\b.{0,24}?\b(?:less|lower|drops?|dropped|falls?|fell|kam|kami)\b|\b(?:less|lower|smaller) (?:income|pay|salary)\b|(?:कमाई|सैलरी|सॅलरी|तनख़?्वाह|आमदनी|पगार|उत्पन्न|मिळकत)\S* .{0,14}?(?:कम|कमी)(?![\p{L}\p{M}])/iu;
+const THEN = /\bif\b|\bwhat (?:do|should|can|to)\b|\bagar\b|\btoh?\b|\bkya kar\w*|अगर|(?<![\p{L}\p{M}])(?:तो|जर|तर)(?![\p{L}\p{M}])|क्या कर|काय कर/iu;
+/** "Is mahine kamai kam hui toh kya karun?" */
+export const getsLess = (heard: string) => LESS_CAME.test(heard) && THEN.test(heard) && !/\bkam se kam\b|कम से कम|कमीत कमी/i.test(heard) && heard.trim().split(/\s+/).length <= 14;
+export function withoutPayText(ctx: ToolCtx, is: 'keep' | 'stop' | 'less'): Told | undefined {
   const { l, now } = ctx;
   const out = running(l.spends, now, l.choices);
   const of = (kind: string) => out.filter((u) => repeatIs(u, l) === kind);
@@ -80,9 +84,15 @@ export function withoutPayText(ctx: ToolCtx, is: 'keep' | 'stop'): Told | undefi
   const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
   const keeps = [row(rents, 'rent'), row(home, 'the bills of the home'), row(loans, loans.length > 1 ? 'the EMIs' : 'the EMI'), bill && `the card bill of ${rupees(bill.left)} by ${day(new Date(`${bill.due}T00:00:00`))}${bill.least ? `, and at the very least its minimum of ${rupees(bill.least)}` : ''}`, row(covers, 'insurance, because the cover ends when it lapses')].filter((x) => !!x);
   const stops = [row(plans, 'the subscriptions'), row(invests, 'investing, which may pause, and what is in it stays theirs'), top && `the largest habit of their own. ${top.text}`].filter((x) => !!x);
-  if (!(is === 'keep' ? keeps : stops).length) return undefined;
+  if (!(is === 'stop' ? stops : keeps).length) return undefined;
   return {
-    text: is === 'keep' ? joined([
+    text: is === 'less' ? joined([
+      'They ask what to do in a month that brings less. Say it in this order, in three or four short sentences, and begin with what to pay:',
+      `1. Paid first, whatever comes in: food and home, ${keeps.join('; ')}.`,
+      stops.length > 0 && `2. What gives way first: ${[...stops.slice(0, 2), ...(stops.length > 2 ? stops.slice(-1) : [])].join('; ')}.`,
+      `${stops.length ? '3' : '2'}. The reserve is there for what is still missing. A new loan comes last.`,
+      'Don\'t say how many days the bank lasts, and don\'t scare them.',
+    ]) : is === 'keep' ? joined([
       'They ask what has to be paid without fail. Say it as short rows in this order, food first:', `1. food and home`, ...keeps.map((x, i) => `${i + 2}. ${x}`),
       'Then in one sentence: if one of them can\'t be kept, call before its day and ask for more time. No new loan for it.',
     ]) : joined([

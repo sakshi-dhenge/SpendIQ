@@ -160,7 +160,7 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
         : rent ? `Say this first: rent for now, unless a home there costs about ${rupees(Math.round(lends! / 0.8 / 50_000) * 50_000)} or less.`
         : lends! < FEW[big!] ? `Say this first: not yet. Their month carries an EMI of up to about ${rupees(s.most)}, and that is a ${loan!.what} of only about ${rupees(lends!)} over ${loan!.years} years.`
         : `Say this first: yes, one with an EMI of up to about ${rupees(s.most)} a month. That is a ${loan!.what} of about ${rupees(lends!)} over ${loan!.years} years.`,
-      `Why ${rupees(s.most)}: all EMIs together stay under 40% of the ${rupees(s.pay)} pay${now}, and it takes at most half of the ${rupees(s.over)} that a usual month leaves.`,
+      `Why ${rupees(s.most)}: all EMIs together stay under 40% of the ${rupees(s.pay)} pay${now}, and it takes at most half of the ${rupees(s.over)} that a usual month leaves without it. With it, about ${rupees(s.over - s.most)} would stay.`,
       loan && `An EMI of ${rupees(s.most)} carries a ${loan.what} of about ${rupees(lends!)} over ${loan.years} years, at a rate of about ${loan.rate}%. The bank's own rate decides, so call it rough.`,
       years > 0 && years <= 20 && `They speak of ${years} years: the same ${rupees(s.most)} put aside every month until then is about ${rupees(put)} for the down payment, before anything it earns.`,
       big && big !== 'home' && 'Insurance, fuel and service come on top every month, so the EMI should stay well below that. A down payment of a fifth or more makes it smaller.',
@@ -168,7 +168,7 @@ export function safeEmiText(ctx: ToolCtx, big?: Big): Told {
       'Nothing about this month\'s budgets: they don\'t decide this.',
     ]),
     facts: [
-      ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: s.most, is, of: 'loan:safe' })), ...(put ? (['suggested', 'saved', 'stays'] as const).map((is): Fact => ({ amount: put, is, of: 'loan:down' })) : []), { amount: s.over, is: 'stays' }, { amount: s.pay, is: 'pay' }, ...(s.has ? [{ amount: s.has, is: 'bill', of: 'loan' } as Fact] : []),
+      ...(['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: s.most, is, of: 'loan:safe' })), ...(put ? (['suggested', 'saved', 'stays'] as const).map((is): Fact => ({ amount: put, is, of: 'loan:down' })) : []), { amount: s.over, is: 'stays' }, { amount: s.over - s.most, is: 'stays', of: 'loan:after' }, { amount: s.pay, is: 'pay' }, ...(s.has ? [{ amount: s.has, is: 'bill', of: 'loan' } as Fact] : []),
       ...(lends ? [{ amount: lends, is: 'suggested', of: 'loan:borrowed' } as Fact, { amount: Math.round(lends / 0.8 / 50_000) * 50_000, is: 'suggested', of: 'price' } as Fact] : []),
     ],
   };

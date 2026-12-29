@@ -8,7 +8,7 @@ import { moneyNow } from '../../core/moneyNow.ts';
 import { reachedOn, withMore } from '../../core/whatIf.ts';
 import type { ToolCtx } from './context.ts';
 import { joined, listed, partOf } from './facts.ts';
-import { ALL, type Fact } from './meaning.ts';
+import { ALL, placeKey, type Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
 
 /**
@@ -123,8 +123,9 @@ export function weekendText(ctx: ToolCtx): Told | undefined {
       `Say first: ${share > EVEN + 3 ? 'yes, more at weekends' : share < EVEN - 3 ? 'no, less at weekends' : 'about the same'}. Weekends took ${rupees(end)} of ${rupees(end + day)} in the last 8 weeks${rows.length < seen.length ? ', without money to people, such as rent' : ''}. That is ${share}% of the spending in ${EVEN}% of the days.`,
       top && `The largest place at weekends in those weeks: ${top[0]}, ${rupees(top[1])}.`,
       'Say that these are the last 8 weeks, and give no amount for a day.',
+      'If they want help with it, one step: decide on Friday which one thing this weekend is for, and what it may cost. Moving an order to a weekday keeps nothing, so promise no amount for it.',
     ]),
-    facts: [{ amount: end, is: 'spent', of: 'weekend', names: ['weekends', 'weekend'] }, { amount: day, is: 'spent', of: 'weekday', names: ['weekdays', 'weekday'] }, { amount: end + day, is: 'spent', of: 'eight weeks' }, ...(top ? [{ amount: Math.round(top[1]), is: 'spent', of: 'weekend top', names: [top[0]] } as Fact] : [])],
+    facts: [{ amount: end, is: 'spent', of: 'weekend', names: ['weekends', 'weekend'] }, { amount: day, is: 'spent', of: 'weekday', names: ['weekdays', 'weekday'] }, { amount: end + day, is: 'spent', of: 'eight weeks' }, ...(top ? [{ amount: Math.round(top[1]), is: 'spent', of: placeKey(top[0]), names: [top[0]] } as Fact] : [])],
   };
 }
 

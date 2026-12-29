@@ -1,0 +1,75 @@
+import { minimumAdds } from '../../core/accounts.ts';
+import { chosenIn } from '../../brain/habits.ts';
+import { brandIn } from '../../core/where.ts';
+import { rupees } from '../../core/format.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
+import { spelled } from '../../core/when.ts';
+import { guessCategory, saidPrices } from '../../services/parse.ts';
+import type { Talk, ToolCtx, World } from './context.ts';
+import { changesOf, day, joined } from './facts.ts';
+import type { Fact } from './meaning.ts';
+import { monthKey } from './reader.ts';
+import type { WhatIfArgs } from './tools/whatIf.ts';
+import { HALF, IF } from './whatIf.ts';
+import { plainOf } from './words.ts';
+
+/** Short questions that go on from the last answer, and questions that want a way to do it and no list of payments. */
+
+type Told = { text: string; facts: Fact[] };
+const sum = (all: number[]) => Math.round(all.reduce((n, x) => n + x, 0));
+const wordsIn = (x: string) => x.trim().split(/\s+/).length;
+
+const PAYS = /\bpay\w*\b|\bbhar\w*\b|\bbill\b|भर|बिल/i;
+/** "Aadha kar du toh?" says nothing of what, so it is about what the chat was about last. */
+export function halfOfIt(heard: string, talk: Talk | undefined, l: Pick<World, 'categories'>): WhatIfArgs | undefined {
+  const t = spelled(heard);
+  if (!talk || !HALF.test(t) || !IF.test(t) || PAYS.test(t) || wordsIn(heard) > 7 || saidPrices(heard).length || brandIn(heard) || guessCategory(heard, l.categories)) return undefined;
+  for (const turn of talk.turns.slice(-4).reverse()) {
+    const of = turn.cards.flatMap((c) => (c.is === 'look' && 'of' in c.look && c.look.of ? [c.look.of] : []))[0];
+    if (of?.names?.length) return { names: of.names, keep: 'half' };
+    const budget = of?.budget ?? guessCategory(turn.heard, l.categories);
+    if (budget) return { budget, keep: 'half' };
+  }
+  return undefined;
+}
+
+const INTEREST = /\binterest\b|\bbyaa?j\b|\bvyaa?j\b|ब्याज|व्याज/i;
+const ELSEWHERE = /\b(?:fd|rd|deposits?|savings?|sip|loans?|emis?|ppf|epf)\b|एफडी|लोन|कर्ज|ईएमआई|ठेव|बचत/i;
+const ON_CARD = /\bcards?\b|\bminimum\b|कार्ड|मिनिमम|न्यूनतम|किमान/i;
+/** "How much interest is that?", right after the card or its minimum was the subject. */
+export const asksItsInterest = (heard: string, last?: { heard: string; say: string }) => INTEREST.test(heard) && !ELSEWHERE.test(heard) && !saidPrices(heard).length && wordsIn(heard) <= 9 && !!last && ON_CARD.test(`${last.heard} ${plainOf(last.say)}`);
+export function interestText({ l, now }: ToolCtx): Told | undefined {
+  const bill = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.flatMap((k) => (k.bill?.least ? [k.bill] : []))[0];
+  const more = bill && minimumAdds(bill);
+  if (!bill || !more) return undefined;
+  const open = bill.left - bill.least!;
+  return {
+    text: joined([
+      `They ask what that interest comes to. Say this first: about ${rupees(more)} a month, on the ${rupees(open)} that stays open when only the minimum of ${rupees(bill.least!)} is paid, and again every month until it is paid.`,
+      `It is worked out at what cards usually take, so call it about. Their own rate is printed on the card's statement.`,
+      `Paying all ${rupees(bill.left)} by ${day(new Date(`${bill.due}T00:00:00`))} costs no interest.`,
+    ]),
+    facts: [{ amount: more, is: 'bill', of: 'interest' }, { amount: open, is: 'owed', of: 'card' }],
+  };
+}
+
+/** The same for less: a way to buy, and not only an amount to leave out. */
+export function smarterText(ctx: ToolCtx, about: string): Told | undefined {
+  const { l, now } = ctx;
+  const c = l.categories.find((x) => x.id === about);
+  const [quick, shops] = (['quick', 'grocery'] as const).map((kind) => chosenIn(l, now, kind));
+  if (about === 'groceries' && quick.length > 1) {
+    const [q, s] = [quick, shops].map((all) => sum(all.map((e) => e.s.amount)));
+    const month = monthKey(now);
+    return {
+      text: joined([
+        'They want to spend smarter on groceries, and not go without. Say one way and why, in two or three sentences:',
+        `Quick deliveries took ${rupees(q)} in ${quick.length} orders this month${s ? `, and shop visits ${rupees(s)} in ${shops.length}` : ''}. The way: gather what is needed on a list, and order it in one or two larger ones a week, or fetch it in one shop visit. Every small order carries its own fee, and something extra.`,
+        'What that keeps is in no payment, so promise no amount and no "one order less keeps". The groceries are needed anyway.',
+      ]),
+      facts: [{ amount: q, is: 'spent', of: 'quick', month }, ...(s ? [{ amount: s, is: 'spent', of: 'grocery', month } as Fact] : [])],
+    };
+  }
+  const change = changesOf(ctx).find((x) => x.budget === about && x.keeps);
+  return change && c ? { text: joined(['They want to spend smarter on it, and not simply less. Say the one way that keeps the most, with its figure, in two or three sentences and without a lecture:', change.text]), facts: [{ amount: change.amount, is: 'spent', of: change.kind, month: monthKey(now) }] } : undefined;
+}

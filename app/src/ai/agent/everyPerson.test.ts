@@ -121,8 +121,19 @@ test('what a stranger asks next: a house in some years, a gift, a savings rate, 
   assert.match(await asks(monthOf('emis'), 'How much should I save every month?'), /today their month has no room for it/);
   assert.match(await asks(monthOf('family'), 'What is a good savings rate for us?'), /₹12,800 for them\. A usual month leaves ₹5,111, so begin below it\.\nThe sum to set: ₹2,500 on payday/);
   assert.match(await asks(seeded(), 'Teach me one thing about money today'), /The idea that fits them now is behind this: without pay the bank would last about 33 days/);
-  assert.match(await asks(seeded(), 'How can I spend smarter on groceries?'), /₹4,100: Groceries budget.*spend smarter on it, and not simply less/s);
+  assert.match(await asks(seeded(), 'How can I spend smarter on groceries?'), /₹2,150 in 6 orders this month, and shop visits ₹1,950 in 4\. The way: gather what is needed.*promise no amount/s);
+  assert.match(await asks(seeded(), 'How can I spend smarter on food?'), /the one way that keeps the most.*One fewer food order a week keeps about ₹1,040/s);
   assert.match(await asks(seeded(), 'When will I run out of money?'), /it lasts till pay comes on 1 Jan/);
   assert.match(await asks(monthOf('emis'), 'I spend too much on weekends, help me'), /without money to people, such as rent/);
   assert.match(await asks(seeded(), 'kya main weekend pe zyada kharch karta hoon?'), /Weekends took ₹12,850 of ₹30,039 in the last 8 weeks\. That is 43%/);
+});
+test('a short question goes on from the last one: half of what, and which interest', async () => {
+  assert.match(await asks(seeded(), 'food pe is mahine kitna kharch hua?|kyun badha?|aadha kar du toh?'), /₹2,080 kept a month: Spending half as much on food/);
+  assert.match(await asks(seeded(), 'food pe is mahine kitna kharch hua?|What if I halve it?'), /kept a month/);
+  assert.match(await asks(seeded(), 'Should I pay just the minimum on my card this time?|How much interest is that?'), /about ₹250 a month, on the ₹6,000 that stays open/);
+  assert.match(await asks(seeded(), 'Kya sirf minimum bhar du?|Kitna byaj lagega?'), /about ₹250 a month/);
+});
+test('a month that brings less says what is paid first and what gives way, and never how few days are left', async () => {
+  for (const heard of ['इस महीने कमाई कम हुई तो क्या करूँ?', 'Is mahine kamai kam hui toh kya karun?', 'What should I do if I earn less this month?', 'या महिन्यात पगार कमी आला तर काय करू?']) assert.match(await asks(seeded(11400), heard), /1\. Paid first, whatever comes in: food and home.*2\. What gives way first: the subscriptions.*3\. The reserve/s, heard);
+  assert.doesNotMatch(await asks(seeded(), 'How much less did I pay Swiggy this month?'), /brings less/);
 });

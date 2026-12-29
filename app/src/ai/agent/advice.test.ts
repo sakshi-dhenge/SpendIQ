@@ -15,6 +15,10 @@ beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: 
 
 /** What the model is given for a question, and an answer made of it that has to reach them as it is. */
 const RIGHT: [string, RegExp, string][] = [
+  ['I spend too much on weekends, help me', /decide on Friday which one thing/, 'Yes, weekends take a large share: ₹12,850 of ₹30,039 in the last 8 weeks. That is 43% of the spending in 29% of the days. AJIO alone took ₹2,801 at weekends in that span.\n\nDecide on Friday which one thing this weekend is for, and what it may cost.'],
+  ['How can I spend smarter on groceries?', /in one or two larger ones a week/, 'Order less often, not less food. Quick deliveries took **₹2,150** in 6 orders this month, and shop visits ₹1,950 in 4.\n\nKeep a list, and order it once a week or fetch it in one shop visit. Every small order carries its own fee.'],
+  ['Will I be able to buy a house in 5 years?', /With it, about ₹9,298 would stay/, 'Not yet. Your month carries an EMI of up to about **₹9,100**, and that is a home loan of only about ₹10,40,000 over 20 years. With it, about ₹9,298 of a usual month would stay. If you put the same ₹9,100 aside every month for 5 years, you have about ₹5,40,000 for a down payment, before any growth.'],
+  ['What should I do if I earn less this month?', /1\. Paid first, whatever comes in/, 'Pay what has to be paid first: food, home, the EMI of ₹2,400 and the card bill of **₹6,320** by 5 January. Then pause the subscriptions, ₹1,748 a month, and the investing of ₹3,000, which stays yours. The reserve is for what is still missing, and a new loan comes last.'],
   ['Will I reach my Goa goal on time?', /Say this first: yes, on time, because it takes ₹6,630 a month/, 'Yes, on time. The Goa trip needs **₹6,630 a month**, and a usual month leaves ₹18,398. ₹13,250 is still to save by 26 February 2027.'],
   ['What is my worst spending habit?', /Say first which one.*Delivery apps: ₹2,731/, 'Delivery apps. They took **₹2,731** in 10 orders this month, the most of what you choose yourself. One fewer food order a week keeps about ₹1,040 a month.'],
   ['How do I stop ordering so much food?', /how to change this habit: Delivery apps/, 'Take your saved card out of the app, so every order needs a moment.\n\nTurn off its notifications too. One fewer order a week keeps about **₹1,040 a month**.'],
@@ -73,4 +77,26 @@ test('a verdict left out, a change without its name and their budgets in a quest
   assert.equal(couldBeBetter('हफ़्ते में एक ऑर्डर कम करने से ₹1,040 हर महीने बच सकते हैं।', 'इसे कम करने का आसान तरीका बताइए').length, 0);
   assert.equal(couldBeBetter('I could not see today’s price. You have ₹840 left in Food.', 'What is the gold price today?').length, 1);
   assert.equal(couldBeBetter('Around the festivals it moves a lot, so look on the day you buy.', 'What is the gold price today?').length, 0);
+});
+
+test('half of it, and the interest of it, are answered from what the chat is about', async () => {
+  for (const [first, then, right] of [
+    ['food pe is mahine kitna kharch hua?', 'aadha kar du toh?', 'Khane par aadha kharch karne se mahine ke **₹2,080** bachenge, aur Goa trip 15 din pehle, 11 February ko poora hoga.'],
+    ['Should I pay just the minimum on my card this time?', 'How much interest is that?', 'About **₹250 a month**, on the ₹6,000 that stays open after the minimum of ₹320. Your own rate is printed on the card statement. Paying all ₹6,320 by 5 January costs no interest.'],
+  ]) {
+    const talk = newTalk();
+    server.replies = [says('Okay.'), says('Okay.')];
+    await ask(first, talk);
+    server.asked = []; server.replies = [says(right)];
+    const { turn } = await ask(then, talk);
+    assert.equal(server.asked.length, 1, then); assert.ok(turn.say.includes(right.slice(0, 30)), turn.say);
+  }
+});
+test('a deposit has no rate that nobody looked up', async () => {
+  const rate = 'I couldn’t check today’s rate, and the bank’s own website has it.';
+  for (const guess of ['An FD pays about 6 to 7 percent now.', 'साधारणपणे FD वर 6 ते 7 टक्के मिळतात.', 'A savings account gives you 3%.']) {
+    server.asked = []; server.replies = [says(`${rate} ${guess}`), says(`${rate} ${guess}`)];
+    const { turn } = await ask('Where should I keep my emergency money?');
+    assert.doesNotMatch(turn.say, /percent|टक्के|%/, guess); assert.match(turn.say, /website/);
+  }
 });

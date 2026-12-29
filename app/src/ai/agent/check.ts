@@ -61,6 +61,15 @@ const LEAVES = new RegExp([
 ].join('|'), 'iu');
 export const leaves = (say: string) => LEAVES.test(plainOf(say));
 export const UNFINISHED = 'Your answer left them a sum or a check to do. work_out, look and status do it now: call what is missing. For a SIP without a rate, work out what they put in. For what a month needs, look as months.';
+/** What a bank pays on money changes by the week, so a rate that nothing gave is a guess. */
+const DEPOSIT = /\b(?:fds?|rds?|fixed deposits?|recurring deposits?|term deposits?|savings accounts?|liquid funds?|ppf|epf)\b|एफ़?डी|आरडी|फिक्स्?ड|फ़िक्स्?ड|मुदत ठेव|ठेवी|बचत खात/i;
+const RATE = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–|se|से|ते)\s*(\d+(?:\.\d+)?))?\s*(?:%|per ?cent(?:age)?\b|प्रतिशत|टक्के|फ़?ीसदी|pratishat\b)(?!\s*(?:of|part|share|का|की|हिस्स|भाग|ka|ki|hiss\w*)(?![\p{L}\p{M}]))/giu;
+const ratesIn = (text: string) => [...text.matchAll(RATE)].flatMap((x) => [x[1], x[2]].flatMap((n) => (n ? [Number(n)] : [])));
+/** `given` is what the tools said, and any number of theirs is theirs to go on from. */
+const guessedRate = (say: string, given: string, heard: string) => {
+  const known = new Set([...ratesIn(given), ...(heard.match(/\d+(?:\.\d+)?/g) ?? []).map(Number)]);
+  return say.split(/(?<=[.!?।])\s+|\n+/).some((x) => DEPOSIT.test(x) && ratesIn(x).some((n) => !known.has(n)));
+};
 /** What the thing they ask about costs. */
 const priceIn = (heard: string) => { const all = saidIn(heard).filter((x) => x.value >= 100 && (x.money || !(x.value >= 1990 && x.value < 2100))).map((x) => x.value); return all.length ? Math.max(...all) : undefined; };
 /** Verbs that say whether the person is a woman or a man. Of himself he says हूँ. */
@@ -104,6 +113,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (size) bad.push(size);
   const held = spent && spentAsHeld(all, spent);
   if (held) bad.push(`₹${held} is what was spent, and no balance. What the wallet holds is in status goal, and what the bank holds in status bank. Say that, or that you can't see it.`);
+  if (guessedRate(all, `${told} ${proof?.before ?? ''}`, `${heard} ${before}`)) bad.push('No result gave that rate. Rates of deposits change, so say no percentage: say that you couldn\'t check today\'s, and that the bank\'s own website has it.');
   const debt = debtAsMoney(all, told);
   if (debt) bad.push(`₹${debt} is below zero: money that is missing, not money they have. Say "overdrawn" or "below zero" in the same sentence.`);
   const rest = restSaid(all);
