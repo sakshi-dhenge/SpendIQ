@@ -9,18 +9,22 @@ const at = (font: typeof HEAD, ch: string, deva: boolean) => {
 };
 /** How wide the words are at size 1. Letters that join are narrower than their sum, so Devanagari is never cut. */
 export const widthOf = (words: string, font = HEAD) => [...words].reduce((sum, ch) => sum + at(font, ch, isDeva(words)), 0) / 100;
+/** The letters of a headline stand this much closer, in parts of its size. */
+export const CLOSER = 0.014;
+const headline = (words: string) => widthOf(words) - (isDeva(words) ? 0 : words.length * CLOSER);
 export const mastWidth = (words: string) => widthOf(words, MAST);
 
-/** The words in `n` lines with the longest as short as it can be. */
+/** The words in `n` lines as even as they can be. */
 function broken(words: string[], n: number): string[] {
   if (n <= 1 || words.length <= 1) return [words.join(' ')];
   let best: string[] | undefined;
   let least = Infinity;
   for (let i = 1; i <= words.length - n + 1; i++) {
     const lines = [words.slice(0, i).join(' '), ...broken(words.slice(i), n - 1)];
-    const most = Math.max(...lines.map((x) => widthOf(x)));
-    // Two breaks as good as each other: a full first line reads better than a lone word.
-    if (most <= least) [best, least] = [lines, most];
+    const wide = lines.map(headline);
+    // A short word alone on the first line reads as a mistake, and at the end it doesn't.
+    const cost = Math.max(...wide) + Math.max(0, wide[1] - wide[0]) * 0.3;
+    if (cost <= least) [best, least] = [lines, cost];
   }
   return best ?? [words.join(' ')];
 }
@@ -31,7 +35,7 @@ export function fitted(words: string, room: number, size: number, lines: number)
   let last = { text: words, size };
   for (let n = 1; n <= Math.min(lines, all.length); n++) {
     const text = broken(all, n);
-    const fits = (room * 0.985) / Math.max(...text.map((x) => widthOf(x)));
+    const fits = (room * 0.985) / Math.max(...text.map(headline));
     last = { text: text.join('\n'), size: Math.min(size, Math.floor(fits * 2) / 2) };
     if (fits >= size) return last;
   }

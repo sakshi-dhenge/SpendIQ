@@ -136,7 +136,7 @@ function Refusals({ page, recap, lang, now }: PageProps<'unbought'>) {
   const categories = useStore((s) => s.categories);
   const { title, lines } = told(page, recap, lang, now);
   const { thing } = page.largest;
-  const nameOf = (x: Refused) => { const c = categories.find((k) => k.id === x.budget); return x.item ?? (c ? categoryWords(lang, c).name : ''); };
+  const nameOf = (x: Refused) => { const c = categories.find((k) => k.id === x.budget); return x.item ? t.ad(x.item) : (c ? categoryWords(lang, c).name : ''); };
   return (
     <>
       {thing ? <Picture thing={thing} style={{ marginHorizontal: -6, marginBottom: 8 }} /> : <Figure most={1.25} style={{ marginBottom: 6 }}>{figureOf(page)}</Figure>}
@@ -170,7 +170,7 @@ function Notice({ page, lang, acts }: PageProps<'decide'>) {
   return (
     <View style={{ flex: 1, padding: 2.5, boxShadow: `inset 0 0 0 1.5px ${INK}` }}>
       <View style={{ flex: 1, padding: pad, boxShadow: `inset 0 0 0 5px ${INK}` }}>
-        <Head size={21} short={17} line={0.9} center room={room - pad * 2 - 12} lines={2}>{t.letGo}</Head>
+        <Head size={21} short={17} line={0.9} center room={room - pad * 2 - 12} lines={1}>{t.letGo}</Head>
         {page.thing ? <Picture thing={page.thing} style={{ marginVertical: tight ? 4 : 10 }} /> : <Figure style={{ marginVertical: 4 }}>{figureOf(page)}</Figure>}
         <Kick size={24} center>{steps ? steps.title : t.charge(page)}</Kick>
         <Words center={!steps} style={{ marginTop: 4 }}>{steps ? steps.body : isDone ? t[standing] : standing === 'asking' ? t.asking : t.renews(page)}</Words>
@@ -195,7 +195,10 @@ function Leads({ page, recap, lang, now, acts }: PageProps<'ahead'>) {
         <><Figure style={{ marginTop: 8 }}>{figureOf(page)}</Figure>{end.how === 'left' ? null : <Kick size={26} center style={{ marginBottom: 12 }}>{longDate(end.on, lang).replace(/^\d+ /, '')}</Kick>}</>
       )}
       {rest.length ? <Words>{rest.join(' ')}</Words> : null}
-      {acts.ways ? <Press dark label={t.ways} onPress={acts.ways} style={{ marginTop: 12 }} /> : null}
+      <View style={{ marginTop: 12, gap: tight ? 6 : 10 }}>
+        {acts.plan ? <Press dark {...acts.plan} /> : null}
+        {acts.ways ? <Press {...acts.ways} /> : null}
+      </View>
       {tight ? null : <Deck center style={{ marginTop: 10 }}>{t.end(insideOf(recap, lang))}</Deck>}
     </>
   );
@@ -215,6 +218,6 @@ export const paper: Look = {
     const [ready, failed] = useFonts({ ...LATIN, ...NATIVE });
     return ready || !!failed;
   },
-  pages: { cover: Cover, story: Story, habit: Habit, unbought: Unbought, decide: Decide, ahead: Ahead, worth: (() => null) as never },
-  say: { cover: saidOf, story: saidOf, habit: saidOf, unbought: saidOf, decide: saidOf, ahead: saidOf, worth: (() => '') as never },
+  pages: { cover: Cover, story: Story, habit: Habit, unbought: Unbought, decide: Decide, ahead: Ahead },
+  say: { cover: saidOf, story: saidOf, habit: saidOf, unbought: saidOf, decide: saidOf, ahead: saidOf },
 };

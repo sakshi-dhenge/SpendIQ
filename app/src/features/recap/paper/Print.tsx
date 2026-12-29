@@ -8,7 +8,7 @@ import { insideOf, paperCopy } from '../../../i18n/recap/paper.ts';
 import type { Recap } from '../../../brain/recap/index.ts';
 import { Tap } from '../../../ui/kit.tsx';
 import { dots } from './dots.ts';
-import { fitted, isDeva, mastWidth } from './fit.ts';
+import { CLOSER, fitted, isDeva, mastWidth } from './fit.ts';
 import { FONTS, INK, PAPER, PICTURES, RED, sheetOf, type Sheet } from './ink.ts';
 import { FIGURES } from './type.ts';
 
@@ -52,7 +52,7 @@ export function Head({ children, size = 13.2, short = 11.6, line = 0.96, lines =
   const fit = fitted(children, room ?? all, cq * (tight ? short : size) * (own ? 0.86 : 1), lines);
   const under = own ? 0 : Math.ceil(fit.size * 0.1);
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1} style={[{ fontFamily: own ? FONTS.headDeva : FONTS.head, fontSize: fit.size, lineHeight: Math.round(fit.size * (own ? 1.24 : line)), letterSpacing: own ? 0 : -fit.size * 0.014, color, textAlign: center ? 'center' : 'left', paddingBottom: under, marginBottom: -under }, style]}>{fit.text}</Text>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1} style={[{ fontFamily: own ? FONTS.headDeva : FONTS.head, fontSize: fit.size, lineHeight: Math.round(fit.size * (own ? 1.24 : line)), letterSpacing: own ? 0 : -fit.size * CLOSER, color, textAlign: center ? 'center' : 'left', paddingBottom: under, marginBottom: -under }, style]}>{fit.text}</Text>
   );
 }
 
@@ -71,7 +71,7 @@ export const Line = ({ thick = 1.5, style }: { thick?: number; style?: StyleProp
 export function Mast({ children }: { children: string }) {
   const { room } = useSheet();
   const own = isDeva(children);
-  const size = Math.min(room * 0.24, (room * (own ? 0.9 : 1.02)) / mastWidth(children));
+  const size = Math.min(room * 0.24, (room * (own ? 0.9 : 0.99)) / mastWidth(children));
   return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: FONTS.mast, fontSize: size, lineHeight: Math.round(size * (own ? 1.3 : 1.04)), color: RED, textAlign: 'center', marginHorizontal: -8 }}>{children}</Text>;
 }
 

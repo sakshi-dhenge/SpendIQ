@@ -1,6 +1,7 @@
-import type { AheadPage, Bought, CabsPage, CoverPage, DecidePage, Fact, OrdersPage, Page, Recap, StoryPage, UnboughtPage } from '../../brain/recap/index.ts';
-import { dayName, dueDay, longDate, monthName, rupees } from '../../core/format.ts';
+import type { AheadPage, Bought, CabsPage, CoverPage, DecidePage, Fact, OrdersPage, Page, Recap, StoryPage, Thing, UnboughtPage } from '../../brain/recap/index.ts';
+import { dayName, dueDay, longDate, monthName, onDate, rupees } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
+import { mr as joined } from '../words.ts';
 
 /** The month being told and the one before it. */
 type In = { month: string; before: string; soFar: boolean; at: Date };
@@ -10,12 +11,14 @@ type Early = Extract<AheadPage['end'], { how: 'early' }>;
 const en = {
   paper: (month: string) => `The ${month}`,
   sections: { story: 'The month so far', whole: 'The whole month', habit: 'The habit', unbought: 'Not bought', decide: 'Small ads', ahead: 'Where it leads' },
-  edition: (soFar: boolean) => (soFar ? 'So far' : 'The month'),
+  edition: (soFar: boolean): string => (soFar ? 'So far' : 'The month'),
   from: (d: Date) => `1 to ${longDate(d, 'en-IN')} ${d.getFullYear()}`,
   on: (d: Date) => `${dayName(d, 'en-IN')}, ${longDate(d, 'en-IN')} ${d.getFullYear()}`,
   picture: 'File picture',
-  weather: (over: number) => (over ? 'Budget weather: some cloud' : 'Budget weather: fair'),
+  weather: (over: number): string => (over ? 'Budget weather: some cloud' : 'Budget weather: fair'),
   budgets: (all: number, over: number) => (!over ? (all === 1 ? 'Your one budget is within its limit.' : `All ${small(all)} are within their limits.`) : `${Small(all - over)} of ${small(all)} ${all - over === 1 ? 'is within its limit' : 'are within their limits'}.`),
+
+  payments: (n: number, total: number) => `${n} payment${n === 1 ? '' : 's'}, ${rupees(total)} in all`,
 
   bigBuy: { headphones: (m: string) => `${m} bought the headphones`, sunglasses: (m: string) => `${m} bought the sunglasses` },
   bigBill: (m: string) => `${m} paid one big bill`,
@@ -28,7 +31,7 @@ const en = {
   against: (p: StoryPage, x: In) => `Against ${x.before}${x.soFar ? `, by the ${nth(p.till)}` : ''}. ${p.big.thing === 'headphones' || p.big.thing === 'sunglasses' ? `One pair of ${p.big.thing} explains it.` : 'One payment explains it.'}`,
   without: (p: StoryPage, x: In, fine: boolean) => `Against ${x.before} without ${p.big.thing === 'headphones' || p.big.thing === 'sunglasses' ? `its ${p.big.thing}` : 'that payment'}.${fine ? ' Still within every budget.' : ''}`,
   takeOut: (b: Bought) => (b.thing === 'headphones' || b.thing === 'sunglasses' ? `Take out the ${b.thing}` : 'Take out that payment'),
-  putBack: (b: Bought) => (b.thing === 'headphones' || b.thing === 'sunglasses' ? 'Put them back' : 'Put it back'),
+  putBack: (b: Bought): string => (b.thing === 'headphones' || b.thing === 'sunglasses' ? 'Put them back' : 'Put it back'),
   day: (n: number) => nth(n),
   regular: 'Regular payments are left out.',
 
@@ -61,6 +64,8 @@ const en = {
   quiet: (days: number, x: In) => `No purchase was recorded on ${small(days)} days ${x.soFar ? 'this month' : `in ${x.month}`}. On each, you had said no to something.`,
   passed: (n: number, x: In) => `You said no to ${n === 1 ? 'one thing' : `${small(n)} things`} ${x.soFar ? 'this month' : `in ${x.month}`}.`,
   notWanted: 'Not wanted',
+  /** There is room for a word or two. */
+  ad: (item: string) => item.replace(/ order$/i, ''),
   refusals: (p: UnboughtPage, x: In) => `${Small(p.count)} refusal${p.count === 1 ? '' : 's'}${x.soFar ? ' so far' : ''}, ${rupees(p.amount)} in all.`,
 
   letGo: 'To let go',
@@ -76,7 +81,6 @@ const en = {
   likely: (e: AheadGoal, now: Date) => `Likely by ${far(e.on, now)}${e.how === 'early' ? ' now' : ''}.`,
   was: (e: Early) => `It was ${e.was.getMonth() === e.on.getMonth() ? `the ${nth(e.was.getDate())}` : longDate(e.was, 'en-IN')}, before your ${e.skips === 1 ? 'skip' : `${small(e.skips)} skips`}.`,
   fewer: (f: { count: number; keeps: number }) => `${Small(f.count)} fewer food orders a month would keep about ${rupees(f.keeps)}.`,
-  ways: 'See ways to save',
   end: (x: In) => `That was ${x.month}${x.soFar ? ', so far' : ''}.`,
 };
 export type PaperWords = typeof en;
@@ -87,9 +91,170 @@ const Small = (n: number) => { const w = small(n); return w[0].toUpperCase() + w
 const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 /** "Goa trip" is Goa in a headline. */
 const place = (goal: string) => goal.replace(/ trip$/i, '') || goal;
-const far = (d: Date, now: Date) => longDate(d, 'en-IN') + (+d - +now > 300 * 86_400_000 ? ` ${d.getFullYear()}` : '');
+const far = (d: Date, now: Date, lang: Lang = 'en-IN') => longDate(d, lang) + (+d - +now > 300 * 86_400_000 ? ` ${d.getFullYear()}` : '');
 
-export const paperCopy: Record<Lang, PaperWords> = { 'en-IN': en, 'hi-IN': en, 'mr-IN': en };
+const HI = 'hi-IN';
+const HI_COUNTS = ['शून्य', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह'];
+const hiN = (n: number) => HI_COUNTS[n] ?? String(n);
+const HI_THING: Partial<Record<Thing, string>> = { headphones: 'हेडफ़ोन', sunglasses: 'चश्मा' };
+const hiThing = (b: Bought) => (b.thing && HI_THING[b.thing]) || 'वह पेमेंट';
+const hi: PaperWords = {
+  paper: (m) => m,
+  sections: { story: 'महीना, अब तक', whole: 'पूरा महीना', habit: 'आदत', unbought: 'जो नहीं लिया', decide: 'छोटे विज्ञापन', ahead: 'आगे क्या' },
+  edition: (soFar) => (soFar ? 'अब तक' : 'पूरा महीना'),
+  from: (d) => `1 से ${longDate(d, HI)} ${d.getFullYear()}`,
+  on: (d) => `${dayName(d, HI)}, ${longDate(d, HI)} ${d.getFullYear()}`,
+  picture: 'फ़ाइल फ़ोटो',
+  weather: (over) => (over ? 'बजट का मौसम: थोड़े बादल' : 'बजट का मौसम: साफ़'),
+  budgets: (all, over) => (over ? `${hiN(all)} में से ${hiN(all - over)} सीमा के अंदर ${all - over === 1 ? 'है' : 'हैं'}।` : all === 1 ? 'आपका एक बजट सीमा के अंदर है।' : `सभी ${hiN(all)} सीमा के अंदर हैं।`),
+  payments: (n, total) => `${n} पेमेंट, कुल ${rupees(total)}`,
+
+  bigBuy: { headphones: (m) => `${m} ने हेडफ़ोन ख़रीदे`, sunglasses: (m) => `${m} ने धूप का चश्मा ख़रीदा` },
+  bigBill: (m) => `${m} का एक बड़ा बिल`,
+  explains: (p, x) => `${x.month} ${x.soFar ? `अब तक ${rupees(p.less)} कम है` : `${rupees(p.less)} कम रहा`}, और वजह है एक ख़रीदारी।`,
+  paidAt: (b) => (b.item && b.item !== b.shop ? `${b.item}, ${onDate(b.on, HI)} ${b.shop} से।` : `${onDate(b.on, HI)} ${b.shop} पर पेमेंट।`),
+  thisExplains: (p, x) => `${x.month} ${x.soFar ? `अब तक ${rupees(p.less)} कम है` : `${rupees(p.less)} कम रहा`}, और वजह यही है।`,
+
+  lower: (n, x) => `${x.month} में ${rupees(n)} कम ख़र्च`,
+  higher: (n, x) => `${x.month} में ${rupees(n)} ज़्यादा ख़र्च`,
+  against: (p, x) => `${x.soFar ? `${p.till} तारीख़ तक, ` : ''}${x.before} के मुक़ाबले। वजह है ${p.big.thing && HI_THING[p.big.thing] ? `एक ${HI_THING[p.big.thing]}` : 'एक पेमेंट'}।`,
+  without: (p, x, fine) => `${hiThing(p.big)} हटाकर, ${x.before} के मुक़ाबले।${fine ? ' फिर भी हर बजट के अंदर।' : ''}`,
+  takeOut: (b) => `${hiThing(b)} हटाकर देखें`,
+  putBack: () => 'वापस जोड़ें',
+  day: (n) => `${n} तारीख़`,
+  regular: 'हर महीने के तय पेमेंट इसमें नहीं हैं।',
+
+  dinner: 'डिनर ऐप से आया',
+  food: 'खाना ऐप से आया',
+  ordersLine: (p) => `${hiN(p.count)} ऑर्डर${p.late === undefined ? '' : p.late === p.count ? ', सब रात 8 के बाद' : p.late ? `, ${hiN(p.late)} रात 8 के बाद` : ', रात 8 के बाद एक भी नहीं'}।`,
+  after: 'रात 8 के बाद',
+  earlier: 'रात 8 से पहले',
+  ordersText: (p, x) => {
+    const came = `कुल ${rupees(p.spent)} लगे।`;
+    if (!p.before?.count) return came;
+    const [n, cost] = [p.count - p.before.count, p.spent - p.before.spent];
+    const then = `${x.before} में ${x.soFar ? 'इस दिन तक ' : ''}${hiN(p.before.count)} ऑर्डर ${rupees(p.before.spent)} ${p.before.count === 1 ? 'का था' : 'के थे'}।`;
+    if (!cost) return `${came} ${then}`;
+    const [orders, money] = [`${hiN(Math.abs(n))} ऑर्डर`, rupees(Math.abs(cost))];
+    const [more, less] = ['ज़्यादा', 'कम'];
+    const end = !n ? `ऑर्डर उतने ही, पर ${money} ${cost > 0 ? more : less}` : n > 0 === cost > 0 ? `${orders} और ${money} ${cost > 0 ? more : less}` : `${orders} ${n > 0 ? more : less}, पर ${money} ${cost > 0 ? more : less}`;
+    return `${came} ${then} यानी ${end}।`;
+  },
+  cabs: (p) => `${hiN(p.count)} बार कैब, ${hiN(p.metro.count)} बार मेट्रो`,
+  cabsLine: 'शहर एक, किराए दो।',
+  cab: 'कैब से',
+  metro: 'मेट्रो से',
+  rides: (n) => `${hiN(n)} बार`,
+  each: (n) => `हर बार क़रीब ${rupees(n)}`,
+  cabsText: (p) => `${hiN(p.swaps)} बार कैब की जगह मेट्रो लें, तो क़रीब ${rupees(p.keeps)} बचेंगे।`,
+
+  stays: { headphones: 'हेडफ़ोन दुकान में ही रहे', sunglasses: 'चश्मा दुकान में ही रहा', pizza: 'पिज़्ज़ा दुकान में ही रहा' },
+  notThis: (item) => `${item}? इस बार नहीं`,
+  left: 'देखा, और वहीं छोड़ दिया',
+  quiet: (days, x) => `${x.soFar ? 'इस महीने' : `${x.month} में`} ${hiN(days)} दिन कोई ख़रीदारी दर्ज नहीं हुई। उनमें से हर दिन आपने किसी चीज़ को ना कहा था।`,
+  passed: (n, x) => `${x.soFar ? 'इस महीने' : `${x.month} में`} आपने ${n === 1 ? 'एक चीज़' : `${hiN(n)} चीज़ों`} को ना कहा।`,
+  notWanted: 'नहीं चाहिए',
+  ad: (item) => item.replace(/ order$/i, ''),
+  refusals: (p, x) => `${x.soFar ? 'अब तक ' : ''}${hiN(p.count)} बार ना, कुल ${rupees(p.amount)}।`,
+
+  letGo: 'छोड़ दें?',
+  charge: (p) => `${p.charge.merchant}, ${rupees(p.charge.amount)}`,
+  renews: (p) => `${dueDay(p.charge.inDays, p.charge.on, HI)} रिन्यू होगा।${p.opened ? ` आख़िरी बार ${onDate(p.opened, HI)} खोला था।` : ''}`,
+  asking: 'क्या आपने इसे बंद कर दिया?',
+  kept: 'यह चालू रहेगा।',
+  cancelled: 'आपने बताया कि यह बंद हो गया।',
+
+  early: (e) => `${place(e.goal)}, ${hiN(e.days)} दिन पहले`,
+  onTrack: (e) => `${place(e.goal)} की राह सही है`,
+  leftFor: (n, x) => `${x.month} के लिए ${rupees(n)} बाकी`,
+  likely: (e, now) => `${e.how === 'early' ? 'अब ' : ''}${far(e.on, now, HI)} तक हो सकता है।`,
+  was: (e) => `${e.skips === 1 ? 'एक चीज़' : `${hiN(e.skips)} चीज़ें`} छोड़ने से पहले तारीख़ ${longDate(e.was, HI)} थी।`,
+  fewer: (f) => `महीने में ${hiN(f.count)} फ़ूड ऑर्डर कम करें, तो क़रीब ${rupees(f.keeps)} बचेंगे।`,
+  end: (x) => `यह था ${x.month}${x.soFar ? ', अब तक' : ''}।`,
+};
+
+const MR = 'mr-IN';
+const MR_COUNTS = ['शून्य', 'एक', 'दोन', 'तीन', 'चार', 'पाच', 'सहा', 'सात', 'आठ', 'नऊ', 'दहा', 'अकरा', 'बारा'];
+const mrN = (n: number) => MR_COUNTS[n] ?? String(n);
+const MR_THING: Partial<Record<Thing, string>> = { headphones: 'हेडफोन', sunglasses: 'गॉगल' };
+const mrThing = (b: Bought) => (b.thing && MR_THING[b.thing]) || 'ते पेमेंट';
+const mrOrders = (n: number) => `${mrN(n)} ${n === 1 ? 'ऑर्डर' : 'ऑर्डर्स'}`;
+const mr: PaperWords = {
+  paper: (m) => m,
+  sections: { story: 'महिना, आतापर्यंत', whole: 'पूर्ण महिना', habit: 'सवय', unbought: 'जे घेतलं नाही', decide: 'छोट्या जाहिराती', ahead: 'पुढे काय' },
+  edition: (soFar) => (soFar ? 'आतापर्यंत' : 'पूर्ण महिना'),
+  from: (d) => `1 ते ${longDate(d, MR)} ${d.getFullYear()}`,
+  on: (d) => `${dayName(d, MR)}, ${longDate(d, MR)} ${d.getFullYear()}`,
+  picture: 'संग्रहित छायाचित्र',
+  weather: (over) => (over ? 'बजेटचं हवामान: थोडे ढग' : 'बजेटचं हवामान: स्वच्छ'),
+  budgets: (all, over) => (over ? `${mrN(all)} पैकी ${mrN(all - over)} मर्यादेत ${all - over === 1 ? 'आहे' : 'आहेत'}.` : all === 1 ? 'तुमचं एक बजेट मर्यादेत आहे.' : `सगळी ${mrN(all)} मर्यादेत आहेत.`),
+  payments: (n, total) => `${n} ${n === 1 ? 'पेमेंट' : 'पेमेंट्स'}, एकूण ${rupees(total)}`,
+
+  bigBuy: { headphones: (m) => `${joined(m, 'ने')} हेडफोन घेतले`, sunglasses: (m) => `${joined(m, 'ने')} गॉगल घेतला` },
+  bigBill: (m) => `${joined(m, 'चं')} एक मोठं बिल`,
+  explains: (p, x) => `${x.month} ${x.soFar ? `आतापर्यंत ${rupees(p.less)} कमी आहे` : `${rupees(p.less)} कमी होता`}, आणि कारण एकच खरेदी.`,
+  paidAt: (b) => (b.item && b.item !== b.shop ? `${b.item}, ${onDate(b.on, MR)} ${joined(b.shop, 'मधून')}.` : `${onDate(b.on, MR)} ${joined(b.shop, 'ला')} पेमेंट.`),
+  thisExplains: (p, x) => `${x.month} ${x.soFar ? `आतापर्यंत ${rupees(p.less)} कमी आहे` : `${rupees(p.less)} कमी होता`}, आणि कारण हेच.`,
+
+  lower: (n, x) => `${joined(x.month, 'मध्ये')} ${rupees(n)} कमी खर्च`,
+  higher: (n, x) => `${joined(x.month, 'मध्ये')} ${rupees(n)} जास्त खर्च`,
+  against: (p, x) => `${x.soFar ? `${p.till} तारखेपर्यंत, ` : ''}${joined(x.before, 'च्या')} तुलनेत. कारण ${p.big.thing && MR_THING[p.big.thing] ? `एक ${MR_THING[p.big.thing]}` : 'एक पेमेंट'}.`,
+  without: (p, x, fine) => `${mrThing(p.big)} वगळून, ${joined(x.before, 'च्या')} तुलनेत.${fine ? ' तरीही प्रत्येक बजेटच्या आत.' : ''}`,
+  takeOut: (b) => `${mrThing(b)} वगळून बघा`,
+  putBack: () => 'परत जोडा',
+  day: (n) => `${n} तारीख`,
+  regular: 'दर महिन्याची ठरलेली पेमेंट्स यात नाहीत.',
+
+  dinner: 'रात्रीचं जेवण ॲपवरून आलं',
+  food: 'खाणं ॲपवरून आलं',
+  ordersLine: (p) => `${mrOrders(p.count)}${p.late === undefined ? '' : p.late === p.count ? ', सगळ्या रात्री 8 नंतर' : p.late ? `, ${mrN(p.late)} रात्री 8 नंतर` : ', रात्री 8 नंतर एकही नाही'}.`,
+  after: 'रात्री 8 नंतर',
+  earlier: 'रात्री 8 च्या आधी',
+  ordersText: (p, x) => {
+    const came = `एकूण ${rupees(p.spent)} लागले.`;
+    if (!p.before?.count) return came;
+    const [n, cost] = [p.count - p.before.count, p.spent - p.before.spent];
+    const then = `${joined(x.before, 'मध्ये')} ${x.soFar ? 'या दिवसापर्यंत ' : ''}${mrOrders(p.before.count)} ${rupees(p.before.spent)} ${p.before.count === 1 ? 'ची होती' : 'च्या होत्या'}.`;
+    if (!cost) return `${came} ${then}`;
+    const [orders, money] = [mrOrders(Math.abs(n)), rupees(Math.abs(cost))];
+    const [more, less] = ['जास्त', 'कमी'];
+    const end = !n ? `ऑर्डर्स तेवढ्याच, पण ${money} ${cost > 0 ? more : less}` : n > 0 === cost > 0 ? `${orders} आणि ${money} ${cost > 0 ? more : less}` : `${orders} ${n > 0 ? more : less}, पण ${money} ${cost > 0 ? more : less}`;
+    return `${came} ${then} म्हणजे ${end}.`;
+  },
+  cabs: (p) => `${mrN(p.count)} वेळा कॅब, ${mrN(p.metro.count)} वेळा मेट्रो`,
+  cabsLine: 'शहर एक, भाडी दोन.',
+  cab: 'कॅबने',
+  metro: 'मेट्रोने',
+  rides: (n) => `${mrN(n)} वेळा`,
+  each: (n) => `दर वेळी सुमारे ${rupees(n)}`,
+  cabsText: (p) => `${mrN(p.swaps)} वेळा कॅबऐवजी मेट्रोने गेलात, तर सुमारे ${rupees(p.keeps)} वाचतील.`,
+
+  stays: { headphones: 'हेडफोन दुकानातच राहिले', sunglasses: 'गॉगल दुकानातच राहिला', pizza: 'पिझ्झा दुकानातच राहिला' },
+  notThis: (item) => `${item}? या वेळी नाही`,
+  left: 'पाहिलं, आणि तिथेच सोडलं',
+  quiet: (days, x) => `${x.soFar ? 'या महिन्यात' : joined(x.month, 'मध्ये')} ${mrN(days)} दिवस एकही खरेदी नोंदली गेली नाही. त्या प्रत्येक दिवशी तुम्ही कशाला तरी नाही म्हटलं होतं.`,
+  passed: (n, x) => `${x.soFar ? 'या महिन्यात' : joined(x.month, 'मध्ये')} तुम्ही ${n === 1 ? 'एका गोष्टीला' : `${mrN(n)} गोष्टींना`} नाही म्हटलं.`,
+  notWanted: 'नको आहे',
+  ad: (item) => item.replace(/ order$/i, ''),
+  refusals: (p, x) => `${x.soFar ? 'आतापर्यंत ' : ''}${mrN(p.count)} वेळा नाही, एकूण ${rupees(p.amount)}.`,
+
+  letGo: 'सोडायचं का?',
+  charge: (p) => `${p.charge.merchant}, ${rupees(p.charge.amount)}`,
+  renews: (p) => `${dueDay(p.charge.inDays, p.charge.on, MR)} रिन्यू होईल.${p.opened ? ` शेवटचं ${onDate(p.opened, MR)} उघडलं होतं.` : ''}`,
+  asking: 'तुम्ही हे बंद केलं का?',
+  kept: 'हे चालू राहील.',
+  cancelled: 'हे बंद केल्याचं तुम्ही सांगितलं.',
+
+  early: (e) => `${place(e.goal)}, ${mrN(e.days)} दिवस आधी`,
+  onTrack: (e) => `${place(e.goal)} मार्गावर आहे`,
+  leftFor: (n, x) => `${joined(x.month, 'साठी')} ${rupees(n)} बाकी`,
+  likely: (e, now) => `${e.how === 'early' ? 'आता ' : ''}${far(e.on, now, MR)} पर्यंत शक्य आहे.`,
+  was: (e) => `${e.skips === 1 ? 'एक गोष्ट' : `${mrN(e.skips)} गोष्टी`} सोडण्याआधी तारीख ${longDate(e.was, MR)} होती.`,
+  fewer: (f) => `महिन्यात ${mrN(f.count)} फूड ऑर्डर्स कमी केल्या, तर सुमारे ${rupees(f.keeps)} वाचतील.`,
+  end: (x) => `हा होता ${x.month}${x.soFar ? ', आतापर्यंत' : ''}.`,
+};
+
+export const paperCopy: Record<Lang, PaperWords> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
 
 export const insideOf = (r: Recap, lang: Lang): In => ({ month: monthName(r.at, lang), before: monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), lang), soFar: r.soFar, at: r.at });
 /** All of them within their limits, as the cover said. */
